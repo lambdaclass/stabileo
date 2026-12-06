@@ -76,6 +76,45 @@ test.describe('@smoke research', () => {
     }
   });
 
+  test('the gallery lists Stabileo’s own papers apart from the catalogue and filters them by track', async ({ page }) => {
+    await page.goto('/en/research/');
+    const own = page.locator('#stabileo-research');
+    await expect(own.getByRole('heading', { name: 'Original research by Stabileo' })).toBeVisible();
+    const cards = own.locator('.rs-g-own-card');
+    const numbers = () => cards.locator('.rs-g-own-no').allInnerTexts();
+    const ownPapers = catalog.papers.filter((paper) => paper.id.startsWith('carrone-2026-'));
+    const catalogue = catalog.papers.filter((paper) => !EXPERIMENTS.some((experiment) => experiment.paperId === paper.id));
+    await expect(cards).toHaveCount(19);
+    expect(ownPapers).toHaveLength(19);
+    await expect(page.locator('.rs-g-list .rs-g-card')).toHaveCount(catalogue.length - 19);
+    for (const paper of ownPapers) {
+      await expect(own.locator(`a[href="https://doi.org/${paper.doi}"]`)).toHaveCount(1);
+      await expect(page.locator(`.rs-g-list a[href="https://doi.org/${paper.doi}"]`)).toHaveCount(0);
+    }
+    await expect(cards.locator('.rs-g-status', { hasText: 'Proposed' })).toHaveCount(19);
+    expect(await page.locator('.rs-g-run').evaluate((run) => {
+      const section = document.getElementById('stabileo-research')!;
+      const list = document.querySelector('.rs-g-list')!;
+      return run.getBoundingClientRect().bottom <= section.getBoundingClientRect().top && section.getBoundingClientRect().bottom <= list.getBoundingClientRect().top;
+    })).toBe(true);
+
+    const tracks = own.getByRole('group', { name: 'Track' });
+    const all = tracks.getByRole('button', { name: 'All (19)', exact: true });
+    const math = tracks.getByRole('button', { name: 'Applied math & formal verification (10)', exact: true });
+    const engineering = tracks.getByRole('button', { name: 'Structural, seismic & geotechnical (9)', exact: true });
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
+    await math.click();
+    await expect(math).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards).toHaveCount(10);
+    expect(await numbers()).toEqual(['01', '02', '08', '09', '12', '13', '14', '15', '16', '17']);
+    await engineering.click();
+    await expect(cards).toHaveCount(9);
+    expect(await numbers()).toEqual(['03', '04', '05', '06', '07', '10', '11', '18', '19']);
+    await all.click();
+    await expect(cards).toHaveCount(19);
+    await expect(page.locator('.rs-g-list .rs-g-card')).toHaveCount(catalogue.length - 19);
+  });
+
   test('the phase-field page replaces its prerendered copy only once the replay has arrived, so the viewer does not jump', async ({ page }) => {
     let release!: () => void;
     const held = new Promise<void>((resolve) => { release = resolve; });
