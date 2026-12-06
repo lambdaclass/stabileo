@@ -9,6 +9,7 @@
   import { findPost, inLocale, type Block } from '../../lib/blog';
   import { publicI18n } from '../../lib/i18n/store.svelte';
   import PostEmbed from './PostEmbed.svelte';
+  import CoveragePanel from './CoveragePanel.svelte';
   import Shot from '../landing/Shot.svelte';
   import PublicLink from '../landing/PublicLink.svelte';
   import { smartQuotes as q } from '../../lib/blog/typography';
@@ -87,6 +88,8 @@
       ></video>
       <figcaption>{q(block.caption)}</figcaption>
     </figure>
+  {:else if block.k === 'coverage'}
+    <CoveragePanel labels={block.labels} />
   {:else if block.k === 'embed'}
     <PostEmbed query={block.query} mode={block.mode} label={block.label} />
   {:else if block.k === 'table'}
