@@ -66,6 +66,12 @@ export type Block =
    * we do not publish.
    */
   | { k: 'ext'; href: string; label: string; t: string }
+  /**
+   * A pointer to Stabileo's own research on stabileo.com: one paper's page when
+   * `paper` gives its number ('04'), or the section that lists all of them when
+   * it is left out. `t` says why the reader would follow it; `label` is the link text.
+   */
+  | { k: 'research'; paper?: string; label: string; t: string }
   /** `base` must exist under /screenshots as -800/-1600 .avif and .webp; `w`/`h` are the 1600 file's pixels. */
   | { k: 'img'; base: string; w: number; h: number; alt: string; caption: string };
 
@@ -154,7 +160,7 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
   const parts: string[] = [body.title, body.excerpt];
   for (const b of body.blocks) {
     if (b.k === 'link') parts.push(b.t, linkTitle?.(b.slug) ?? '');
-    else if (b.k === 'ext' || b.k === 'app') parts.push(b.t, b.label);
+    else if (b.k === 'ext' || b.k === 'app' || b.k === 'research') parts.push(b.t, b.label);
     else if (b.k === 'p' || b.k === 'h' || b.k === 'quote' || b.k === 'note') parts.push(b.t);
     else if (b.k === 'ul' || b.k === 'ol') parts.push(...b.items);
     else if (b.k === 'embed') parts.push(b.label);

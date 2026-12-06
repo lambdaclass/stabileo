@@ -350,6 +350,17 @@
   color: var(--fg-2);
 }
 
+/* One paper of a series: the cards sit close together, numbered like the papers. */
+.landing.blog .post-link.post-paper {
+  margin: 0.75rem 0;
+}
+
+.landing.blog .post-paper-n {
+  font-family: var(--lp-mono);
+  font-weight: 700;
+  color: var(--lp-accent);
+}
+
 /* ─── TABLES ─────────────────────────────────────────────────────────────── */
 
 .landing.blog .post-figure {

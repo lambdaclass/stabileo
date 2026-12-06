@@ -59,6 +59,15 @@
       <span class="post-link-lead">{q(block.t)}</span>
       <a href={block.href} class="link-arrow" rel="noopener" target="_blank">{block.label}</a>
     </aside>
+  {:else if block.k === 'research'}
+    {@const paper = block.paper ? stabileoPaperPath(block.paper) : '/research#stabileo-research'}
+    {#if paper}
+      <aside class="post-link" class:post-paper={block.paper}>
+        {#if block.paper}<span class="post-paper-n">{block.paper}</span>{/if}
+        <span class="post-link-lead">{q(block.t)}</span>
+        <PublicLink to={paper} class="link-arrow">{block.label}</PublicLink>
+      </aside>
+    {/if}
   {:else if block.k === 'app'}
     <aside class="post-link">
       <span class="post-link-lead">{q(block.t)}</span>

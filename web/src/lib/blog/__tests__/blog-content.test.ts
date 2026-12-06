@@ -20,6 +20,7 @@ import huAdvisories from '../translations/hu/safety-advisories';
 import { readingMinutes, wordCount, addTranslations, inLocale, type Block, type Localized, type PostBody } from '../types';
 import { type PublicLocale, dictFor } from '../../i18n/store.svelte';
 import { completeLocales } from '../../i18n/locales/all';
+import { stabileoPaperPath } from '../../research/stabileo-paper-pages';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -168,6 +169,8 @@ describe('blog posts', () => {
                     ? `${b.k}:${b.src}:${b.w}x${b.h}`
                   : b.k === 'link'
                     ? `link:${b.slug}`
+                  : b.k === 'research'
+                    ? `research:${b.paper ?? ''}`
                     : b.k === 'ext'
                       ? `ext:${expectedLocale && expectedLocale !== 'en'
                         ? b.href.replace(/(\/docs\/releases\/v0\.6\.[01])\.md$/, `$1.${expectedLocale}.md`)
@@ -197,6 +200,16 @@ describe('blog posts', () => {
             if (b.k !== 'link') continue;
             expect(findPost(b.slug), `${locale}: no post "${b.slug}"`).toBeTruthy();
             expect(b.slug).not.toBe(post.slug);
+          }
+        }
+      });
+
+      it('links only to Stabileo papers that have a page', () => {
+        for (const locale of written(post)) {
+          for (const b of post.i18n[locale]!.blocks) {
+            if (b.k !== 'research') continue;
+            if (b.paper !== undefined) expect(stabileoPaperPath(b.paper), `${locale}: no paper ${b.paper}`).toBeTruthy();
+            expect(b.label.trim()).not.toBe('');
           }
         }
       });
