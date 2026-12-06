@@ -700,12 +700,23 @@ exit 0
         smoke_only = next(p.name for p in sorted((ROOT / 'web/e2e').glob('*.spec.ts')) if p.name not in selection.ALL_SLOW_SET)
         self.assertEqual(selection.slow_specs_for_path(f'web/e2e/{smoke_only}'), ())
 
-    def test_lean_proofs_select_no_slow_specs_but_keep_the_full_scope_like_verify(self):
-        for paths in [['lean/FrictionalDuality/Core.lean'], ['lean/lakefile.toml', 'lean/README.md'],
-                      ['verify/Certify.lean', 'lean/StructLean.lean']]:
+    def test_lean_proofs_narrow_out_of_rust_and_web_while_verify_keeps_full_scope(self):
+        for paths in [['lean/FrictionalDuality/Core.lean'], ['lean/lakefile.toml', 'lean/README.md']]:
             with self.subTest(paths=paths):
                 for path in paths:
                     self.assertEqual(selection.slow_specs_for_path(path), ())
+                for event in ('pull_request', 'merge_group'):
+                    result = selection.select(event, paths, ROOT)
+                    self.assertEqual(result['scope'], 'docs')
+                    self.assert_docs(result)
+                    self.assertEqual(result['slow_e2e'], 'false')
+                    self.assertEqual(json.loads(result['slow_specs']), [])
+        mixed = ['lean/BuildingCodes/Axioms.lean', 'web/src/components/research/codes/CodeAuditPage.svelte',
+                 'web/src/components/site/site-nav.ts']
+        self.assert_site(selection.select('pull_request', mixed, ROOT))
+        self.assert_site(selection.select('merge_group', mixed, ROOT), queue=True)
+        for paths in [['verify/Certify.lean'], ['verify/Certify.lean', 'lean/StructLean.lean']]:
+            with self.subTest(paths=paths):
                 queued = selection.select('merge_group', paths, ROOT)
                 self.assertEqual(queued['slow_e2e'], 'false')
                 self.assertEqual(json.loads(queued['slow_specs']), [])
