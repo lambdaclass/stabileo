@@ -12,9 +12,10 @@ const body: PostBody = {
       "k": "img",
       "base": "language-variant-settings",
       "w": 1600,
-      "h": 1000,
+      "h": 942,
       "alt": "Einstellungen von Stabileo: Im Abschnitt Allgemein zeigt die Sprachauswahl Español, und rechts daneben ist die Variantenauswahl mit sieben Ländern geöffnet, jedes mit seiner Flagge: Argentinien (Standard), Uruguay, Chile, Peru, Kolumbien, Mexiko und Spanien.",
-      "caption": "Die Variantenauswahl steht rechts neben der Sprache, in den Einstellungen und in der oberen Leiste. Sie erscheint nur bei Sprachen mit Varianten."
+      "caption": "Die Variantenauswahl steht rechts neben der Sprache, in den Einstellungen und in der oberen Leiste. Sie erscheint nur bei Sprachen mit Varianten.",
+      "cutout": true
     },
     {
       "k": "h",

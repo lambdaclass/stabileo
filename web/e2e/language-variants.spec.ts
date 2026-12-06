@@ -36,5 +36,17 @@ test('the glossary post lets the reader switch language and shows each country\'
   await expect(explorer).toHaveAttribute('data-language', 'en');
   await expect(explorer.locator('tr[data-concept]')).toHaveCount(REGIONAL_GLOSSARIES.en.entries.length);
   await expect(explorer.locator('tr[data-concept="storey"] td').nth(1)).toHaveText('storey');
-  await expect(explorer.getByTestId('glossary-suggest')).toHaveAttribute('href', /github\.com\/lambdaclass\/stabileo\/issues\/new/);
+});
+
+test('the country list in Settings opens whole on screen, upward when the section sits low', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await setAppLanguage(page, 'es');
+  await page.getByTestId('rb-settings').first().click();
+  await page.getByTestId('cfg-variant-button').click();
+  const list = await page.getByTestId('cfg-variant-list').boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(list).not.toBeNull();
+  expect(list!.y).toBeGreaterThanOrEqual(0);
+  expect(list!.y + list!.height).toBeLessThanOrEqual(viewport.height);
+  await expect(page.getByTestId('cfg-variant-list').locator('[data-value="es-ES"]')).toBeInViewport();
 });

@@ -23,9 +23,10 @@ export const howDoYouSayItInYourCountry: Post = {
           "k": "img",
           "base": "language-variant-settings",
           "w": 1600,
-          "h": 1000,
+          "h": 942,
           "alt": "Stabileo settings panel: in the General section, the language selector shows Español and, to its right, the variant selector is open with seven countries, each with its flag: Argentina (default), Uruguay, Chile, Peru, Colombia, Mexico and Spain.",
-          "caption": "The variant selector sits to the right of the language, in Settings and in the top bar. It only appears for languages that have variants."
+          "caption": "The variant selector sits to the right of the language, in Settings and in the top bar. It only appears for languages that have variants.",
+          "cutout": true
         },
         {
           "k": "h",
@@ -148,9 +149,10 @@ export const howDoYouSayItInYourCountry: Post = {
           "k": "img",
           "base": "language-variant-settings",
           "w": 1600,
-          "h": 1000,
+          "h": 942,
           "alt": "Panel de configuración de Stabileo: en la sección General, el selector de idioma muestra Español y, a su derecha, el selector de variante está abierto con siete países, cada uno con su bandera: Argentina (predeterminada), Uruguay, Chile, Perú, Colombia, México y España.",
-          "caption": "El selector de variante está a la derecha del idioma, en la configuración y en la barra superior. Sólo aparece en los idiomas que tienen variantes."
+          "caption": "El selector de variante está a la derecha del idioma, en la configuración y en la barra superior. Sólo aparece en los idiomas que tienen variantes.",
+          "cutout": true
         },
         {
           "k": "h",
@@ -273,9 +275,10 @@ export const howDoYouSayItInYourCountry: Post = {
           "k": "img",
           "base": "language-variant-settings",
           "w": 1600,
-          "h": 1000,
+          "h": 942,
           "alt": "Painel de configurações do Stabileo: na seção Geral, o seletor de idioma mostra Español e, à direita, o seletor de variante está aberto com sete países, cada um com sua bandeira: Argentina (padrão), Uruguai, Chile, Peru, Colômbia, México e Espanha.",
-          "caption": "O seletor de variante fica à direita do idioma, nas configurações e na barra superior. Ele só aparece nos idiomas que têm variantes."
+          "caption": "O seletor de variante fica à direita do idioma, nas configurações e na barra superior. Ele só aparece nos idiomas que têm variantes.",
+          "cutout": true
         },
         {
           "k": "h",

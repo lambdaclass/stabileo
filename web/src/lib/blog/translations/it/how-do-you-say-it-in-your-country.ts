@@ -12,9 +12,10 @@ const body: PostBody = {
       "k": "img",
       "base": "language-variant-settings",
       "w": 1600,
-      "h": 1000,
+      "h": 942,
       "alt": "Pannello delle impostazioni di Stabileo: nella sezione Generale, il selettore della lingua mostra Español e, alla sua destra, il selettore della variante è aperto con sette paesi, ognuno con la sua bandiera: Argentina (predefinita), Uruguay, Cile, Perù, Colombia, Messico e Spagna.",
-      "caption": "Il selettore della variante si trova a destra della lingua, nelle impostazioni e nella barra superiore. Compare solo per le lingue che hanno varianti."
+      "caption": "Il selettore della variante si trova a destra della lingua, nelle impostazioni e nella barra superiore. Compare solo per le lingue che hanno varianti.",
+      "cutout": true
     },
     {
       "k": "h",

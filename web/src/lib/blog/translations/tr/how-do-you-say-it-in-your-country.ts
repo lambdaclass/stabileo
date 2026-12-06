@@ -12,9 +12,10 @@ const body: PostBody = {
       "k": "img",
       "base": "language-variant-settings",
       "w": 1600,
-      "h": 1000,
+      "h": 942,
       "alt": "Stabileo ayarlar paneli: Genel bölümünde dil seçici Español gösteriyor ve sağında çeşit seçici, her biri bayrağıyla yedi ülkeyle açık: Arjantin (varsayılan), Uruguay, Şili, Peru, Kolombiya, Meksika ve İspanya.",
-      "caption": "Çeşit seçici, ayarlarda ve üst çubukta dilin sağında yer alır. Yalnızca çeşitleri olan dillerde görünür."
+      "caption": "Çeşit seçici, ayarlarda ve üst çubukta dilin sağında yer alır. Yalnızca çeşitleri olan dillerde görünür.",
+      "cutout": true
     },
     {
       "k": "h",

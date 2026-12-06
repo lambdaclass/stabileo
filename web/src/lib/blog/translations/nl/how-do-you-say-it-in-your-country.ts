@@ -12,9 +12,10 @@ const body: PostBody = {
       "k": "img",
       "base": "language-variant-settings",
       "w": 1600,
-      "h": 1000,
+      "h": 942,
       "alt": "Instellingen van Stabileo: in het onderdeel Algemeen toont de taalkeuze Español en rechts daarvan staat de variantkeuze open met zeven landen, elk met zijn vlag: Argentinië (standaard), Uruguay, Chili, Peru, Colombia, Mexico en Spanje.",
-      "caption": "De variantkeuze staat rechts van de taal, in de instellingen en in de bovenste balk. Ze verschijnt alleen bij talen met varianten."
+      "caption": "De variantkeuze staat rechts van de taal, in de instellingen en in de bovenste balk. Ze verschijnt alleen bij talen met varianten.",
+      "cutout": true
     },
     {
       "k": "h",

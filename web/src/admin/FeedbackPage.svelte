@@ -31,6 +31,7 @@
   }
 
   const offset = $derived(Number(adminFeedback.params.offset ?? 0));
+  const glossaryOnly = $derived(adminFeedback.params.kind === 'glossary');
   const sender = $derived(adminFeedback.params.account_id ? String(adminFeedback.params.owner_label ?? '') : null);
 
   function reply(f: { kind: string; message: string; account: { email: string; name: string } | null }): string {
@@ -57,6 +58,9 @@
         {f ? t(`admin.feedback.status.${f}`) : t('admin.status.all')}
       </button>
     {/each}
+    <button class="ins-btn" class:on={glossaryOnly} onclick={() => adminFeedback.load({ kind: glossaryOnly ? undefined : 'glossary', offset: 0 })} data-testid="admin-feedback-kind-glossary">
+      {t('feedbackForm.kind.glossary')}
+    </button>
     {#if sender !== null}
       <span class="ins-tag accent" data-testid="admin-feedback-sender">
         {tp('admin.feedback.senderFilter', { sender })}
