@@ -70,7 +70,7 @@ test.describe('@smoke torsion of edge beams under one-sided slab load (#1401)', 
       if (viewport.width < 600) {
         await loadModel(page, 'rc-design-qa-8');
         await page.keyboard.press('Escape');
-        await page.getByRole('navigation').getByRole('button', { name: 'PRO' }).click();
+        await page.getByTestId('pmt-stage-model').click();
         await page.getByRole('button', { name: 'Loads', exact: true }).click();
         await page.getByTestId('pro-auto-loads-btn').click();
       } else {

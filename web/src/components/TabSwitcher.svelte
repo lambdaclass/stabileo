@@ -313,15 +313,15 @@
   .mts-row.active .mts-badge { color: var(--st-accent); border-color: color-mix(in srgb, var(--st-accent) 45%, transparent); }
   .mts-meta .mts-badge { font-size: 0.56rem; line-height: 1.3; padding: 0 0.2rem; }
 
-  .mts.desk { flex: 0 1 auto; min-width: 0; }
-  .mts.desk .mts-fit { flex: 0 1 auto; container-type: normal; }
+  .mts.desk { flex: 0 1 22rem; min-width: 4.5rem; }
+  .mts.desk .mts-fit { flex: 1 1 auto; min-width: 0; container-type: normal; }
   .mts.desk .mts-trigger {
     flex-direction: row;
     align-items: center;
     gap: 0.45rem;
     height: 30px;
-    width: auto;
-    min-width: 12rem;
+    width: 100%;
+    min-width: 0;
     max-width: 22rem;
     padding: 0 0.55rem 0 0.4rem;
     background: color-mix(in srgb, var(--st-accent) 8%, transparent);
@@ -330,7 +330,7 @@
     border-radius: 4px 4px 0 0;
   }
   .mts.desk .mts-trigger:hover { background: color-mix(in srgb, var(--st-accent) 14%, transparent); }
-  .mts.desk .mts-name { flex: 1 1 auto; font-size: 0.85rem; font-weight: 500; }
+  .mts.desk .mts-name { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; font-weight: 500; }
   .mts.desk .mts-meta { flex: none; gap: 0.45rem; font-size: 0.72rem; }
   .mts.desk .mts-panel { right: auto; max-height: min(70vh, 30rem); z-index: 502; }
   .mts.desk .mts-switch { min-height: 36px; font-size: 0.84rem; }
