@@ -43,6 +43,7 @@ describe('variant registry', () => {
     expect(detectVariant('en', ['fr-FR', 'en_IN'])?.id).toBe('en-IN');
     expect(detectVariant('es', ['es-VE'])?.id).toBe('es-AR');
     expect(detectVariant('pt', ['en-US'])?.id).toBe('pt-BR');
+    expect(detectVariant('es', [])?.id).toBe('es-AR');
   });
 
   it('finds only offered variants and draws regional-indicator flags', () => {
