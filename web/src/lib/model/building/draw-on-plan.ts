@@ -8,6 +8,7 @@ import type { Level } from '../grid';
 import { PHYSICAL_GROUP_KIND } from '../physical/types';
 import { declare, nextName } from './declare';
 import { beamEnds, supportsAtLevel, type Support } from './plan-supports';
+import { slabIsFlange } from './typology-defaults';
 
 export type P2 = { x: number; y: number };
 
@@ -243,6 +244,8 @@ export interface BeamOnPlan {
   typology?: string;
   /** The top face on the level (the slab's top), the axis half a depth below. */
   topFlush?: boolean;
+  /** Where the axis lies below the level, m (`beamAxisZ`); takes the place of `topFlush`. */
+  axisZ?: number;
 }
 
 /**
@@ -338,7 +341,7 @@ export function placeBeamOnPlan(d: BeamOnPlan): PlanPlaced {
       const id = there ?? modelStore.addElement(p.node, q.node);
       const shift = (st: Station) => {
         const n = modelStore.nodes.get(st.node)!, a = onAxis(st.s);
-        return { x: a.x - n.x, y: a.y - n.y, z: d.topFlush ? -height / 2 : 0 };
+        return { x: a.x - n.x, y: a.y - n.y, z: d.axisZ ?? (d.topFlush ? -height / 2 : 0) };
       };
       const i = shift(p), j = shift(q);
       const any = [i, j].some((v) => Math.hypot(v.x, v.y, v.z) > 1e-9);
@@ -349,6 +352,8 @@ export function placeBeamOnPlan(d: BeamOnPlan): PlanPlaced {
     out.groupId = declare(nextName('V')(), { elements: mine }, {
       kind: 'beam', provenance: 'declared', levelFrom: d.level.id, levelTo: d.level.id,
       ...(d.typology ? { typology: d.typology } : {}),
+      ...(slabIsFlange(d.typology) ? {} : { flange: false as const }),
+      ...(d.typology === 'postTensioned' ? { tendon: { profile: 'parabolic' as const, cover: 0.06 } } : {}),
     });
     out.created = 1;
     out.bars = mine;
@@ -407,5 +412,34 @@ export function beamSnapPoints(z: number): Array<P2 & { kind: 'corner' | 'face' 
     out.push({ ...bm.A, kind: 'center' }, { ...bm.B, kind: 'center' }, { x: (bm.A.x + bm.B.x) / 2, y: (bm.A.y + bm.B.y) / 2, kind: 'face' });
     for (const p of [bm.A, bm.B]) for (const s of [1, -1]) out.push({ x: p.x + n.x * s, y: p.y + n.y * s, kind: 'corner' });
   }
+  return out;
+}
+
+export interface BraceOnPlan {
+  /** Where it starts, at the storey's floor, and where it ends, at its ceiling, in plan. */
+  a: P2; b: P2; zFrom: number; zTo: number;
+  materialId: number; sectionId: number;
+}
+
+/**
+ * A diagonal drawn on the plan, from a point at the storey's floor to one at its ceiling: an end
+ * inside a column's footprint takes the column's node there, so it braces the frame; otherwise a
+ * node is made, or taken where one already is. Both ends pinned. Declared one physical brace.
+ */
+export function placeBraceOnPlan(d: BraceOnPlan): PlanPlaced {
+  if (Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y) < 0.05 || Math.abs(d.zTo - d.zFrom) < 0.05) return { created: 0, bars: [], refused: 'length' };
+  const out: PlanPlaced = { created: 0, bars: [] };
+  modelStore.batch(() => {
+    const nodeAt = nodeFinder();
+    const end = (p: P2, z: number) => columnsAtLevel(z).find((c) => inside(c.footprint, p, INSIDE_M))?.node ?? nodeAt(p.x, p.y, z);
+    const i = end(d.a, d.zFrom), j = end(d.b, d.zTo);
+    if (i === j || barBetween(i, j) !== undefined) return;
+    const id = modelStore.addElement(i, j);
+    const pin = { my: true, mz: true, t: false };
+    modelStore.updateElement(id, { sectionId: d.sectionId, materialId: d.materialId, releaseI: pin, releaseJ: pin } as never);
+    out.groupId = declare(nextName('D')(), { elements: [id] }, { kind: 'brace', provenance: 'declared', typology: 'steel' });
+    out.created = 1;
+    out.bars = [id];
+  });
   return out;
 }

@@ -92,6 +92,7 @@ if (BUILD_FEATURES.proPlatesUnified && BUILD_FEATURES.proRcSheets) {
 
       await page.getByTestId('pr-stage-model').click();
       await ribbonCmd(page, 'building');
+      await page.getByTestId('building-tab-site').click();
       await page.getByTestId('building-rebar-grade').selectOption('ADN 500');
       await page.getByTestId('building-general-more').locator('> summary').click();
       await expect(page.getByTestId('building-general-more').getByTestId('design-data-fy')).toHaveValue('500');

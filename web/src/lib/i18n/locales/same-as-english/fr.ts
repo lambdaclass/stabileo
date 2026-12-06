@@ -870,4 +870,13 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.spend.source',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
+  'building.storeys.diaphragm',
+  'building.storeys.axesN',
+  'building.cols.section',
+  'building.cols.sections',
+  'aids.ortho',
+  'aids.direction',
+  'planDraw.slabMode.rect',
+  'planDraw.key.load',
+  'planDraw.loadMode.rect',
 ];

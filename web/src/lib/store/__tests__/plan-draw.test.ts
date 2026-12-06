@@ -76,6 +76,7 @@ describe('drawing on the plan', () => {
   it('draws a slab as a rectangle on the ceiling, and says which of its sides no beam carries', () => {
     uiStore.nodeCreateZ = 0;
     planDraw.start('slab');
+    planDraw.setMode('rect');
     expect(planDraw.z).toBe(3);
     planDraw.add({ x: 0, y: 0 });
     planDraw.hover = { x: 4, y: 3 };
@@ -84,6 +85,7 @@ describe('drawing on the plan', () => {
     planDraw.add({ x: 4, y: 3 });
     const slab = [...modelStore.model.groups.values()].find((g) => (g.data as { kind?: string } | undefined)?.kind === 'slab');
     expect(slab?.data).toMatchObject({ levelTo: 'N1', edges: ['free', 'free', 'free', 'free'] });
+    planDraw.setMode('panel');
   });
 
   it('turns each snap off on its own, and all of them at once', () => {
@@ -115,5 +117,54 @@ describe('drawing on the plan', () => {
     expect(uiStore.renderMode3D).toBe('sections');
     planDraw.stop();
     expect(uiStore.renderMode3D).toBe('wireframe');
+  });
+
+  it("hangs a flat beam's axis inside the slab and a dropped one's under it, from the level's nodes; the slab fills the panel the beams close, and a hole is cut in it", () => {
+    uiStore.nodeCreateZ = 0;
+    planDraw.start('column');
+    planDraw.setMode('point');
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) planDraw.add({ x, y });
+    planDraw.start('beam');
+    planDraw.setMode('axis');
+    planDraw.beam.typology = 'flat';
+    planDraw.add({ x: 0, y: 0 }); planDraw.add({ x: 6, y: 0 });
+    planDraw.beam.typology = 'dropped';
+    for (const [a, b] of [[[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) { planDraw.add({ x: a[0], y: a[1] }); planDraw.add({ x: b[0], y: b[1] }); }
+    const beamZ = (x: number, y: number) => {
+      const e = [...modelStore.elements.values()].find((el) => { const i = modelStore.nodes.get(el.nodeI)!, j = modelStore.nodes.get(el.nodeJ)!; return (i.z ?? 0) > 2 && Math.abs((i.x + j.x) / 2 - x) < 1e-6 && Math.abs((i.y + j.y) / 2 - y) < 1e-6; });
+      return (e as { offset?: { i: { z: number } } } | undefined)?.offset?.i.z;
+    };
+    expect(beamZ(3, 0)).toBeCloseTo(-0.15 / 2, 6);
+    expect(beamZ(6, 2.5)).toBeCloseTo(-0.5 / 2, 6);
+    planDraw.start('slab');
+    planDraw.setMode('panel');
+    planDraw.add({ x: 2, y: 2 });
+    const slab = [...modelStore.model.groups.values()].find((g) => (g.data as { kind?: string } | undefined)?.kind === 'slab');
+    expect(slab).toBeDefined();
+    const ns = (slab!.members.nodes ?? []).map((id) => modelStore.nodes.get(id)!);
+    expect(Math.max(...ns.map((n) => n.x)) - Math.min(...ns.map((n) => n.x))).toBeCloseTo(6, 6);
+    const before = (slab!.members.nodes ?? []).length;
+    planDraw.setMode('hole');
+    for (const [x, y] of [[2, 2], [3, 2], [3, 3], [2, 3]] as const) planDraw.add({ x, y });
+    planDraw.finish();
+    const after = modelStore.model.groups.get(slab!.id)!;
+    expect((after.members.nodes ?? []).length).toBe(before + 4);
+    planDraw.setMode('panel');
+  });
+
+  it('builds a stair along the walking line drawn, from the storey\'s floor to its ceiling, in one undo step', () => {
+    uiStore.nodeCreateZ = 0;
+    planDraw.start('stair');
+    planDraw.add({ x: 0, y: 0 });
+    planDraw.add({ x: 4.5, y: 0 });
+    expect(planDraw.circulation?.layout.risers).toBe(17);
+    planDraw.finish();
+    const g = [...modelStore.model.groups.values()].find((x) => (x.data as { kind?: string } | undefined)?.kind === 'stair');
+    expect(g).toBeDefined();
+    const zs = (g!.members.quads ?? []).flatMap((q) => modelStore.quads.get(q)!.nodes.map((n) => modelStore.nodes.get(n)!.z ?? 0));
+    expect(Math.min(...zs)).toBeCloseTo(0, 6);
+    expect(Math.max(...zs)).toBeCloseTo(3, 6);
+    historyStore.undo();
+    expect(modelStore.quads.size).toBe(0);
   });
 });
