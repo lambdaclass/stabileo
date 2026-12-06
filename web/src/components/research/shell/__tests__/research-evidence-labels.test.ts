@@ -3,7 +3,7 @@ import { render } from 'svelte/server';
 import { setPublicLocale } from '../../../../lib/i18n/store.svelte';
 import { PUBLIC_LOCALES } from '../../../../lib/i18n/offered';
 import { fieldName, statusName } from '../../i18n';
-import { strings as shells } from '../../shell1985/i18n';
+import { shellStrings } from '../../shell1985/i18n';
 import { strings as cantilevers } from '../../macneal1985/i18n';
 import Heyman from '../../heyman1966/ArchPage.svelte';
 import Shape from '../../feher2026/ShapePage.svelte';
@@ -53,6 +53,8 @@ it.each(PUBLIC_LOCALES)('identifies the loading convention, fixed-stiffness stud
     tr: ['s malzeme koordinatı', 'Eksenel rijitlik sabitken', 'Çatı', 'Yayımlanmış değerlerle'],
     it: ['coordinata materiale di riferimento s', 'rigidezza assiale fissa', 'copertura', 'valori pubblicati'],
     hu: ['s referencia-anyagkoordináta', 'rögzített tengelyirányú merevség', 'tető', 'közölt értékekkel'],
+    nl: ['materiaalcoördinaat s', 'vaste axiale stijfheid', 'dak', 'gepubliceerde waarden'],
+    ru: ['материальной координате s', 'фиксированной осевой жёсткости', 'кровли', 'опубликованными значениями'],
     zh: ['材料坐标 s', '轴向刚度不变', '屋面', '已发表数值'],
   }[locale];
   const paragraphs = shapeStrings().why.items.map(item => item.body).join(' ');
@@ -60,5 +62,5 @@ it.each(PUBLIC_LOCALES)('identifies the loading convention, fixed-stiffness stud
   expect(paragraphs).toContain(terms[1]);
   expect(cantilevers[locale].lead).toContain(terms[2]);
   expect(statusName('published-figures-compared')).toContain(terms[3]);
-  expect(shells[locale].paperText).toMatch(/\|u_y\| = 1[.,]8248 × 10⁻⁵ \(u_y = −1[.,]8248 × 10⁻⁵\)/);
+  expect(shellStrings(locale).paperText).toMatch(/\|u_y\| = 1[.,]8248 × 10⁻⁵ \(u_y = −1[.,]8248 × 10⁻⁵\)/);
 });

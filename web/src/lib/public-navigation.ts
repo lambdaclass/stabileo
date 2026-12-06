@@ -68,10 +68,19 @@ export function idlePrefetchPublicPages() {
  * copy, which stays on screen (and #app hidden, index.html) until the route's page has rendered.
  */
 export function resetPublicScroll(hash = '') {
+  retirePrerender()(hash);
+}
+
+/** Removes the prerendered copy now; the returned function restores its scroll and focus once the page has rendered. */
+export function retirePrerender() {
   const prerender = document.getElementById('prerender');
   const readTop = prerender?.querySelector<HTMLElement>('.landing')?.scrollTop ?? 0;
   const focused = prerender?.contains(document.activeElement) ? document.activeElement?.id : '';
   prerender?.remove();
+  return (hash = '') => restorePublicScroll(hash, readTop, focused);
+}
+
+function restorePublicScroll(hash: string, readTop: number, focused: string | undefined) {
   const root = document.querySelector<HTMLElement>('.landing');
   root?.scrollTo({ top: hash ? 0 : readTop, left: 0, behavior: 'instant' });
   if (focused) document.getElementById(focused)?.focus({ preventScroll: true });

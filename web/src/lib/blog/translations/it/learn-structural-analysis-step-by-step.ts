@@ -1,3 +1,4 @@
+import { courseMethodCounts } from '../../posts/course-method-counts';
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
@@ -10,7 +11,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Il corso è stato scritto da Bautista Chesta, ingegnere civile (FIUBA), e arriva in sei unità: la base comune, statica e metodi classici, linee d’influenza, secondo ordine e instabilità, analisi plastica e dinamica. È gratuito, come tutto Base: si apre nel browser, senza nulla da installare e senza account, e i testi sono in spagnolo, inglese, portoghese, tedesco, francese, turco, ungherese, italiano e cinese."
+      "t": "Il corso è stato scritto da Bautista Chesta, ingegnere civile (FIUBA), e arriva in sei unità: la base comune, statica e metodi classici, linee d’influenza, secondo ordine e instabilità, analisi plastica e dinamica. È gratuito, come tutto Base: si apre nel browser, senza nulla da installare e senza account, e i testi sono in spagnolo, inglese, portoghese, tedesco, francese, turco, ungherese, italiano, cinese e olandese."
     },
     {
       "k": "h",
@@ -44,7 +45,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "È l’unità più ampia: travi continue con l’equazione dei tre momenti e la distribuzione dei momenti, telai con il metodo delle rotazioni, distribuzione dei momenti con e senza spostamento laterale e metodo degli spostamenti, travature reticolari per nodi, per sezioni (Ritter) e con la matrice di compatibilità, e deformazioni per doppia integrazione, area dei momenti, lavori virtuali e Castigliano. Per una struttura cinematicamente stabile il conteggio dà il grado di iperstaticità. In generale dà il numero di ridondanze meno il numero di meccanismi (GH = 3·m + r − 3·n − c per un telaio piano, GH = m + r − 2·n per una travatura reticolare), tenendo conto delle cerniere interne e distinguendo l’iperstaticità esterna da quella interna."
+      "t": "È l’unità più ampia: travi continue con l’equazione dei tre momenti e la distribuzione dei momenti, telai con il metodo delle rotazioni, distribuzione dei momenti con e senza spostamento laterale e metodo degli spostamenti, travature reticolari per nodi, per sezioni (Ritter) e con la matrice di compatibilità, e deformazioni per doppia integrazione, area dei momenti, lavori virtuali e Castigliano. Per una struttura cinematicamente stabile il conteggio dà il grado di iperstaticità. In generale dà il numero di ridondanze meno il numero di meccanismi (GH = 3·m + r − 3·n − c per un telaio piano, GH = m + r − 2·n per una travatura reticolare), dove c conta gli svincoli indipendenti: una cerniera interna comune a tre estremi d’asta introduce due svincoli di momento indipendenti. Il conteggio è presentato con le cerniere interne scritte per esteso e suddivise nelle sue parti esterna e interna."
     },
     {
       "k": "p",
@@ -129,52 +130,52 @@ const body: PostBody = {
       "rows": [
         [
           "Metodo della rigidezza",
-          "1",
+          courseMethodCounts.stiffness,
           "Metodo matriciale, come procedura guidata"
         ],
         [
-          "Metodo della flessibilità",
-          "1",
+          "Metodo delle forze",
+          courseMethodCounts.flexibility,
           "Metodo delle forze, come procedura guidata"
         ],
         [
           "Travi continue",
-          "2",
+          courseMethodCounts.continuous,
           "Tre momenti (Clapeyron); distribuzione dei momenti (Hardy Cross)"
         ],
         [
           "Telai",
-          "4",
+          courseMethodCounts.frames,
           "Incognite cinematiche; distribuzione dei momenti senza e con spostamento laterale; metodo delle rotazioni"
         ],
         [
           "Travature reticolari",
-          "3",
+          courseMethodCounts.trusses,
           "Nodi; sezioni (Ritter); matrice di compatibilità"
         ],
         [
           "Deformazioni ed energia",
-          "5",
+          courseMethodCounts.deformation,
           "Doppia integrazione; area dei momenti; lavori virtuali; Castigliano; sollecitazioni interne per tagli"
         ],
         [
           "Linee d’influenza",
-          "1",
+          courseMethodCounts.influence,
           "Linea d’influenza"
         ],
         [
           "Secondo ordine e instabilità",
-          "4",
+          courseMethodCounts.secondOrder,
           "Secondo ordine con funzioni φ e con la matrice geometrica; instabilità per numero di modi e per autovalori"
         ],
         [
           "Analisi plastica",
-          "2",
+          courseMethodCounts.plastic,
           "Metodo cinematico; metodo statico (entrambi disattivati fino alla correzione di #758)"
         ],
         [
-          "Dinamica strutturale",
-          "3",
+          "Dinamica delle strutture",
+          courseMethodCounts.dynamics,
           "Un grado di libertà; più gradi di libertà per decomposizione modale; massa distribuita"
         ]
       ]

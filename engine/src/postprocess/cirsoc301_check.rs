@@ -812,7 +812,10 @@ fn torsional_buckling<T: Real>(
     let e: T = ex(m.e);
     let g: T = ex(m.g.unwrap_or(G_CIRSOC));
     let kz = m.kz.unwrap_or(1.0);
-    let lz = m.lz.unwrap_or(m.l);
+    let (lz, source) = m.lz.map_or((m.l, "Lz = L"), |length| (length, "Lz"));
+    let trace_length = |st: &mut Steps| {
+        st.push("e.torsionalLength", &[("source", s(source)), ("Lz", P::Operand(lz)), ("kz", P::Operand(kz))]);
+    };
     let kzl: T = ex::<T>(kz) * ex(lz);
     let (ky, kx) = (m.ky.unwrap_or(1.0), m.kx.unwrap_or(1.0));
     let j = m.j.unwrap_or(0.0);
@@ -827,6 +830,7 @@ fn torsional_buckling<T: Real>(
             return Ok(Torsional::None);
         }
         let fe = q(q(pi2::<T>() * e * ex(cw), kzl * kzl) + g * ex(j), ix + iy);
+        trace_length(st);
         st.push("e.e4Torsional", &[("Fe", n(fe.mid(), 1))]);
         return Ok(Torsional::Fe(fe));
     }
@@ -859,6 +863,7 @@ fn torsional_buckling<T: Real>(
         q(pi2::<T>() * e, (q(ex::<T>(ky) * ex(m.l), ry)).sq())
     };
     let fe = ftb_combine(fes, fez, hh);
+    trace_length(st);
     st.push("e.e4Ftb", &[("Fes", n(fes.mid(), 1)), ("Fez", n(fez.mid(), 1)), ("Fe", n(fe.mid(), 1))]);
     Ok(Torsional::Fe(fe))
 }

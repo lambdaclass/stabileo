@@ -4,7 +4,7 @@ const body: StandingPage['i18n']['en'] = {
   "title": "Quanto è affidabile Stabileo? Come si verificano i suoi risultati",
   "description": "Come Stabileo verifica i risultati: sette altri programmi FE, esempi pubblicati, limiti d’errore dimostrati in Lean e bollettini pubblici.",
   "eyebrow": "Affidabilità",
-  "lead": "Il software è verificato con cinque metodi, tra cui il confronto con altri sette programmi agli elementi finiti. Solo i risultati supportati ricevono un certificato numerico quando la verifica del limite d’errore riesce. La matematica del limite è dimostrata in Lean per l’analisi lineare, le combinazioni, l’analisi modale e il collasso plastico. I difetti che potrebbero aver influito su risultati già in uso vengono pubblicati come bollettini di sicurezza (alcune segnalazioni sono ancora in fase di valutazione, in pubblico), e l’elenco qui sotto dice quali sono risolti e in quale versione. Come qualsiasi programma di analisi, non verifica il tuo modello: carichi, vincoli e idealizzazione sono decisioni dell’ingegnere.",
+  "lead": "Il software è verificato con cinque metodi, tra cui il confronto con altri sette programmi agli elementi finiti. Solo i risultati supportati ricevono un certificato numerico quando la verifica del limite d’errore riesce. La dimostrazione in Lean del limite per la statica lineare non si estende ai certificati P-Δ, spettrali, armonici o delle storie temporali. Le combinazioni, l’analisi modale e il collasso plastico verificano ciascuno il proprio risultato con un limite specifico. I difetti che potrebbero aver influito su risultati già in uso vengono pubblicati come bollettini di sicurezza (alcune segnalazioni sono ancora in fase di valutazione, in pubblico), e l’elenco qui sotto dice quali sono risolti e in quale versione. Come qualsiasi programma di analisi, non verifica il tuo modello: carichi, vincoli e idealizzazione sono decisioni dell’ingegnere.",
   "blocks": [
     {
       "k": "h",
@@ -26,7 +26,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Per i risultati che lo consentono, Stabileo calcola, in aritmetica degli intervalli, un limite che contiene la soluzione esatta del sistema risolto; quando non può, il risultato è marcato come non certificato, con il motivo. La matematica di fondo è dimostrata in Lean per l’analisi lineare, le combinazioni, l’analisi modale e il collasso plastico. Per un telaio o una reticolare lineare, il riassemblaggio indipendente verifica le equazioni del modello quando il singolo risultato mostra «Verificato end-to-end»."
+      "t": "Per i risultati che lo consentono, Stabileo calcola, in aritmetica degli intervalli, un limite che contiene il valore esatto della grandezza certificata; quando non può, il risultato è marcato come non certificato, con il motivo. La matematica di fondo è dimostrata in Lean per l’analisi lineare, le combinazioni, l’analisi modale e il collasso plastico. Dalla 0.3.0, per telai e travature reticolari lineari il limite sugli spostamenti vale rispetto al modello solo quando il singolo risultato mostra “Verificato da capo a capo” dopo il riassemblaggio indipendente."
     },
     {
       "k": "link",
@@ -90,7 +90,7 @@ const body: StandingPage['i18n']['en'] = {
   "faq": [
     {
       "q": "Stabileo è affidabile per un lavoro reale di progettazione strutturale?",
-      "a": "Cinque metodi verificano il software, tra cui i benchmark con altri sette programmi agli elementi finiti. La certificazione numerica riguarda solo i risultati supportati e verificati, con limiti d’errore fondati su dimostrazioni in Lean per l’analisi lineare, le combinazioni, l’analisi modale e il collasso plastico. I difetti che potrebbero aver influito su risultati già in uso vengono pubblicati; quelli ancora in valutazione sono pubblici su GitHub. Non ha ancora avuto una revisione indipendente da parte di un ingegnere abilitato e il progetto normativo è ancora in sviluppo, quindi, come con qualsiasi programma, l’ingegnere rivede il modello e i risultati che governano."
+      "a": "Cinque metodi verificano il software, tra cui i benchmark con altri sette programmi agli elementi finiti. La certificazione numerica riguarda solo i risultati supportati e verificati, con un limite dimostrato in Lean per la statica lineare; i certificati P-Δ, spettrali, armonici e delle storie temporali hanno un altro ambito. Le combinazioni, l’analisi modale e il collasso plastico verificano ciascuno il proprio risultato con un limite specifico. I difetti che potrebbero aver influito su risultati già in uso vengono pubblicati; quelli ancora in valutazione sono pubblici su GitHub. Non ha ancora avuto una revisione indipendente da parte di un ingegnere abilitato e il progetto normativo è ancora in sviluppo, quindi, come con qualsiasi programma, l’ingegnere rivede il modello e i risultati che governano."
     },
     {
       "q": "Perché Stabileo pubblica bollettini di sicurezza?",

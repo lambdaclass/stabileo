@@ -64,10 +64,11 @@ it.each(['+Z', '+Y'] as const)('known wrong result: #2595 — stable loaded fram
   const mid = modelStore.addNode(2, 1);
   modelStore.addElement(left, mid, 'frame');
   modelStore.addSupport(left, 'pinned');
-  for (const node of [mid, right]) modelStore.addSupport(node, 'rollerX');
-  modelStore.addNodalLoad(right, 0, -1);
+  modelStore.addSupport(right, 'rollerX');
+  modelStore.addNodalLoad(mid, 0, -1);
   const result = validateAndSolve2D(modelStore.model);
   if (!result || typeof result === 'string') throw new Error(String(result));
+  expect(result.displacements.find(d => d.nodeId === mid)?.uz).toBeLessThan(0);
   expect([...result.reactions.values()].reduce((sum, r) => sum + r.rz, 0)).toBeCloseTo(1, 12);
 });
 

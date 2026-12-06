@@ -12,8 +12,8 @@ import { unfinishedProClaims } from '../pro-copy';
 
 it.each([
   ['course.plastic.trace.collapse', /stima incrementale/i],
-  ['course.dynamics.mdof.part.caption', /direzionale.*rᵀMr.*coordinate attive/],
-  ['course.dynamics.mass.lumped.why', /inerzia.*nulla.*sistema assemblato/],
+  ['course.dynamics.mdof.part.caption', /direzionale.*rᵀM\*r del modello ridotto sulle coordinate attive/],
+  ['course.dynamics.mass.lumped.why', /inerzia.*nulla.*matrice di massa assemblata/],
   ['course.second-order.doc.bk.internalMode', /una o più aste.*spostamenti nodali/i],
   ['course.second-order.bk.internalNote', /una o più aste.*spostamenti nodali/i],
   ['course.second-order.pd.ampLine', /rapporto.*secondo.*primo ordine/i],
@@ -59,7 +59,7 @@ it.each([
   ['safety-advisories', /SA-2026-039[^\]]*reimporta le sezioni/i],
   ['safety-advisories', /monoassiale[^.]*15 %.*biassiale.*direzione/],
   ['safety-advisories', /modello 2D.*piano X–Z.*solutore 3D/],
-  ['the-determinism-boundary', /equilibrio verticale.*ΣRz/],
+  ['the-determinism-boundary', /il bilancio delle forze verticali è esatto: ΣRz/],
   ['when-results-change', /può formare un meccanismo.*ruotare/],
   ['torsion-bredt-saint-venant', /componente parallela.*piano medio.*bordi stretti/],
   ['verificacion-flexion-cirsoc-201', /9\.6\.1\.2 della CIRSOC 201-2025/],
@@ -118,8 +118,8 @@ it.each([
 });
 
 it.each([
-  ['course.dynamics.mdof.part.caption', /rᵀMr.*coordinate attive/],
-  ['course.dynamics.mass.lumped.why', /inerzia nulla nel sistema assemblato/],
+  ['course.dynamics.mdof.part.caption', /rᵀM\*r del modello ridotto sulle coordinate attive/],
+  ['course.dynamics.mass.lumped.why', /inerzia nulla nella matrice di massa assemblata/],
   ['course.plastic.trace.collapse', /stima incrementale/i],
 ] as const)('known wrong result: #2595 — %s qualifies the reported quantity', (key, condition) => {
   expect(allDictFor('it')[key]).toMatch(condition);

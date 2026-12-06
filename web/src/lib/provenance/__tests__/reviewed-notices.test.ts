@@ -66,7 +66,7 @@ const regionalEntries = [
   'wind-at-landings',
   'wind-pressure-at-member-cuts',
 ];
-const locales = 'en es pt de fr tr zh hu ar hi id it ja ko ru'.split(' ');
+const locales = 'en es pt de fr tr zh hu ar hi id it ja ko ru nl'.split(' ');
 it.each(regionalEntries)('known wrong result: #2670 %s supplies a localized title and action for every supported reader', id => {
   const entry = RESULT_CHANGES.changes.find(change => change.id === id)!;
   for (const field of [entry.title, entry.explanation]) {
@@ -92,7 +92,7 @@ it('known wrong result: #2670 cover notices avoid a universal capacity percentag
   const covers = RESULT_CHANGES.changes.find(c => c.id === 'default-covers-table-20-5-1-3-1')!;
   const stock = RESULT_CHANGES.changes.find(c => c.id === 'schedule-spliced-stock')!;
   for (const msg of Object.values(covers.explanation)) expect(msg).not.toMatch(/[%％]/);
-  const workbook = ['workbook', 'libro', 'pasta', 'Arbeitsmapp', 'classeur', 'çalışma kitap', '工作簿', 'munkafüzet', 'المصنف', 'कार्यपुस्त', 'buku kerja', 'cartell', 'ワークブック', '통합 문서', 'книг'];
+  const workbook = ['workbook', 'libro', 'pasta', 'Arbeitsmapp', 'classeur', 'çalışma kitap', '工作簿', 'munkafüzet', 'المصنف', 'कार्यपुस्त', 'buku kerja', 'cartell', 'ワークブック', '통합 문서', 'книг', 'werkboek'];
   locales.forEach((locale, i) => expect((stock.explanation as Record<string,string>)[locale]?.toLocaleLowerCase()).toContain(workbook[i]!.toLocaleLowerCase()));
   expect(RESULT_CHANGES.changes.find(c => c.id === 'unified-pro-mesh-preparation')?.explanation.es).toContain('láminas con malla gruesa');
 });

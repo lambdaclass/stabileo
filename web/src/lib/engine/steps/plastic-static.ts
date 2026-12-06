@@ -53,7 +53,7 @@ export function buildPlasticStatic(ctx: MethodContext): StepDoc {
       blocks: [
         { kind: 'p', text: tx('course.plastic.st.elasticLead') },
         { kind: 'fig', sketch: { ...structureSketch(ctx.pm), dims: undefined, spanLoads: [], forces: [], couples: [], diagram: { color: 'moment', marks: true, unit: 'kN·m', members } }, caption: tx('course.plastic.doc.momentCaption', { lambda: numText(l1) }) },
-        { kind: 'calc', label: tx('course.plastic.st.firstYield'), formula: '\\lambda_1 = \\min_i \\frac{M_{p,i}}{|M_i|}', result: `\\boxed{\\lambda_1 = ${num(l1)} \\le \\lambda_c}` },
+        { kind: 'calc', label: tx('course.plastic.st.firstYield'), formula: '\\widehat{\\lambda}_1 = \\min_{i \\in S} \\frac{M_{p,i}}{|M_i|}', result: `\\boxed{\\widehat{\\lambda}_1 = ${num(l1)}}` },
         { kind: 'p', text: tx('course.plastic.st.elasticWhy'), detail: true },
       ],
     });
