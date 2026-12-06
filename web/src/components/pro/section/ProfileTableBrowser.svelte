@@ -67,8 +67,8 @@
 
   let cursor = $state(-1);
   $effect(() => {
-    void rows.length;
-    cursor = untrack(() => Math.max(0, rows.findIndex((r) => r.e.id === selected)));
+    const list = rows;
+    cursor = untrack(() => Math.max(0, list.findIndex((r) => r.e.id === selected)));
   });
   $effect(() => {
     search?.focus();

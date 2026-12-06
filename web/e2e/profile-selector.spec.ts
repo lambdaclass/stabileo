@@ -138,6 +138,16 @@ test.describe('@smoke the profile selector is usable from the keyboard alone', (
       await expect(trigger(page)).toHaveText(before);
     });
 
+  test('sorting again puts the cursor back on the selection, not on a row that moved under it', async ({ pro: page }) => {
+    await openPicker(page);
+    await page.getByTestId('profile-search').fill('HEB');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('[data-cursor="true"]')).toHaveAttribute('id', 'profile-row-2');
+    await page.getByTestId('profile-table-sort-name').click();
+    await expect(page.locator('[data-cursor="true"]')).toHaveAttribute('id', 'profile-row-0');
+  });
+
   test('ArrowDown then Enter picks the row after the current one', async ({ pro: page }) => {
     await openPicker(page);
     await page.getByTestId('profile-search').fill('HEB');
