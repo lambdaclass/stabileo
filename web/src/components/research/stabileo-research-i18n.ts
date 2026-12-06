@@ -29,7 +29,7 @@ export type StabileoResearchStrings = {
   papersHeading: string;
 };
 
-export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id', StabileoResearchStrings> = {
+export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja', StabileoResearchStrings> = {
   en: {
     title: 'Original research by Stabileo',
     lead: '19 open-access preprints written by the Stabileo team, published on Zenodo under CC BY 4.0 and backed by 18 Lean 4 libraries with 1,603 machine-checked declarations and no unfinished proofs. They follow two tracks: applied mathematics, optimal control and formal verification; and structural, seismic and geotechnical engineering.',
@@ -365,6 +365,15 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tabLiteratureCount: "{n} interaktif",
     tabCatalogueNote: "+ {n} makalah di katalog referensi",
     papersHeading: "{n} makalah terbuka",
+  },
+  ja: {
+    title: "Stabileoの独自研究",
+    lead: "Stabileoのチームが執筆した19本のオープンアクセスのプレプリントです。CC BY 4.0でZenodoに公開され、機械で検証された1,603個の宣言を持ち、未完成の証明を含まない18個のLean 4ライブラリに裏付けられています。二つの系統に分かれます：応用数学、最適制御、形式検証と、構造・地震・地盤工学です。",
+    portfolio: "Zenodoの全論文",
+    source: "GitHubのソースとLean 4の証明",
+    track: "系統",
+    tracks: { math: "応用数学と形式検証", engineering: "構造・地震・地盤" },
+    files: "Zenodoのファイル",
   },
 };
 
