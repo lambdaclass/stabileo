@@ -26,8 +26,11 @@ Neither floats over the model any more, and the 2D/3D button left Basic's bar be
 selector above switches it. PRO's bar opens the sheet on Model, Analyse or Design the way Basic's
 ribbon opens its panel. While a stage's commands are up they are the whole sheet. Inside a
 command the head reads "‹ Model" as the way back, beside the command's name; over the commands it
-offers the way back to the command. The selection chips choose what a tap selects, as on a
-desktop. A new project closes the sheet so its start card is not
+offers the way back to the command. What a tap selects is chosen from the pointer's caret, which
+also arms selecting; the sheet's head carries no chips. The three bars (2D, 3D and PRO) share nine
+equal slots, so File, undo, redo, the pointer and the view stand at the same place in every mode,
+with the carets in a corner of their slot. On a phone the gear opens Settings in the sheet, with
+the stage's commands folded away. A new project closes the sheet so its start card is not
 left underneath it.
 
 The command search also looks inside the panels: "stair", "waffle" or "second order" lead to the

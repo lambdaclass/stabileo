@@ -7511,7 +7511,6 @@ const zh: Translations = {
   "palette.none": "没有该名称的命令。",
   "palette.related": "相关",
   "pro.phoneBackToStage": "返回“{stage}”的命令",
-  "pro.phoneHideCommands": "隐藏命令",
   "solveSettings.button": "设置",
   "solveSettings.title": "求解之前",
   "solveSettings.noPlates": "此模型没有需要划分网格的板。",

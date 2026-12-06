@@ -7057,7 +7057,6 @@ const tr: Translations = {
   'palette.none': 'Bu adda komut yok.',
   'palette.related': "İlgili",
   'pro.phoneBackToStage': '{stage} komutlarına dön',
-  'pro.phoneHideCommands': 'Komutları gizle',
   'solveSettings.button': 'Ayarlar',
   'solveSettings.title': 'Çözmeden önce',
   'solveSettings.noPlates': 'Bu modelde ağ örülecek plak yok.',

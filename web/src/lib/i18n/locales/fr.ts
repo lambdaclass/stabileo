@@ -7050,7 +7050,6 @@ const fr: Translations = {
   'palette.none': 'Aucune commande de ce nom.',
   'palette.related': "En rapport",
   'pro.phoneBackToStage': 'Retour aux commandes de {stage}',
-  'pro.phoneHideCommands': 'Masquer les commandes',
   'solveSettings.button': 'Réglages',
   'solveSettings.title': 'Avant le calcul',
   'solveSettings.noPlates': 'Ce modèle n\'a pas de plaques à mailler.',

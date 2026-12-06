@@ -25,7 +25,7 @@
 
 <svelte:window onkeydown={(e) => { if (open && e.key === 'Escape') open = false; }} />
 
-<div class="pvb" class:split={actions.length > 1}>
+<div class="pvb">
   <button
     class="pvb-face"
     class:armed={picked.active?.() ?? false}
@@ -68,27 +68,46 @@
 {/if}
 
 <style>
-  .pvb { flex: 1 1 0; min-width: 0; display: flex; }
-  .pvb.split { flex: 1.35 1 0; }
-  .pvb-face, .pvb-more {
+  /* One slot of the bar like any other; the caret is a corner of it, as on Basic's Results. */
+  .pvb { position: relative; flex: 1 1 0; min-width: 0; display: flex; }
+  .pvb-face {
+    flex: 1 1 auto;
+    min-width: 0;
     min-height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
     background: none;
     border: 1px solid transparent;
+    border-radius: var(--st-radius);
     color: var(--st-text-2);
     cursor: pointer;
     touch-action: manipulation;
   }
-  .pvb-face { flex: 1 1 auto; min-width: 0; border-radius: var(--st-radius); }
-  .split .pvb-face { border-radius: var(--st-radius) 0 0 var(--st-radius); }
-  .pvb-more { flex: none; width: 16px; padding: 0; border-radius: 0 var(--st-radius) var(--st-radius) 0; }
-  .pvb-face:hover, .pvb-more:hover { color: var(--st-text); background: var(--st-surface-2); }
+  .pvb-more {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    /* A corner, never the middle: a tap on the icon must reach the face even in a 40 px slot. */
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 0 4px 4px 0;
+    background: none;
+    border: none;
+    border-radius: 0 0 var(--st-radius) 0;
+    color: var(--st-text-2);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .pvb-face:hover, .pvb-more:hover { color: var(--st-text); }
+  .pvb-face:hover { background: var(--st-surface-2); }
   .pvb-face.armed { background: var(--st-surface-3); color: var(--st-text); }
-  .pvb-more.open { background: var(--st-selected-bg); color: var(--st-accent); }
+  .pvb-more.open { color: var(--st-accent); }
   .pvb-glyph { font-size: 0.95rem; line-height: 1; }
-  .pvb-caret { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; }
+  .pvb-caret { width: 0; height: 0; border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; border-top: 4px solid currentColor; opacity: 0.75; }
 
   .pvb-backdrop { position: fixed; inset: 0; z-index: 600; }
   .pvb-menu {

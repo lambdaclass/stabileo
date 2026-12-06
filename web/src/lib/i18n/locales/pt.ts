@@ -7183,7 +7183,6 @@ const pt: Translations = {
   'palette.none': "Nenhum comando com esse nome.",
   'palette.related': "Relacionado",
   'pro.phoneBackToStage': 'Voltar aos comandos de {stage}',
-  'pro.phoneHideCommands': 'Ocultar os comandos',
   'solveSettings.button': 'Ajustes',
   'solveSettings.title': 'Antes de calcular',
   'solveSettings.noPlates': 'Este modelo não tem placas para malhar.',

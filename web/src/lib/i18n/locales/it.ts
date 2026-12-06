@@ -7348,7 +7348,6 @@ const it: Translations = {
   'palette.none': "Nessun comando con quel nome.",
   'palette.related': "Correlati",
   'pro.phoneBackToStage': 'Torna ai comandi di {stage}',
-  'pro.phoneHideCommands': 'Nascondi i comandi',
   'solveSettings.button': 'Impostazioni',
   'solveSettings.title': 'Prima del calcolo',
   'solveSettings.noPlates': 'Questo modello non ha piastre da meshare.',

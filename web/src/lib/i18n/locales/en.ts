@@ -7769,7 +7769,6 @@ const en: Record<string, string> = {
   'palette.none': "No command by that name.",
   'palette.related': "Related",
   'pro.phoneBackToStage': 'Back to the {stage} commands',
-  'pro.phoneHideCommands': 'Hide the commands',
   'solveSettings.button': 'Settings',
   'solveSettings.title': 'Before solving',
   'solveSettings.noPlates': 'This model has no plates to mesh.',

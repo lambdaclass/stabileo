@@ -7762,7 +7762,6 @@ const es: Record<string, string> = {
   'palette.none': "Ningún comando con ese nombre.",
   'palette.related': "Relacionado",
   'pro.phoneBackToStage': 'Volver a los comandos de {stage}',
-  'pro.phoneHideCommands': 'Ocultar los comandos',
   'solveSettings.button': 'Ajustes',
   'solveSettings.title': 'Antes de calcular',
   'solveSettings.noPlates': 'Este modelo no tiene placas para mallar.',

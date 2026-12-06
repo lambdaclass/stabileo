@@ -7403,7 +7403,6 @@ const nl: Translations = {
   "palette.none": "Geen opdracht met die naam.",
   "palette.related": "Gerelateerd",
   "pro.phoneBackToStage": "Terug naar de opdrachten van {stage}",
-  "pro.phoneHideCommands": "Opdrachten verbergen",
   "solveSettings.button": "Instellingen",
   "solveSettings.title": "Vóór het rekenen",
   "solveSettings.noPlates": "Dit model heeft geen platen om te meshen.",

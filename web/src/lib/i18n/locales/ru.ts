@@ -7479,7 +7479,6 @@ const ru: Translations = {
   'palette.none': "Нет команды с таким названием.",
   'palette.related': "Связанное",
   'pro.phoneBackToStage': 'Назад к командам «{stage}»',
-  'pro.phoneHideCommands': 'Скрыть команды',
   'solveSettings.button': 'Настройки',
   'solveSettings.title': 'Перед расчётом',
   'solveSettings.noPlates': 'В этой модели нет пластин для разбиения.',

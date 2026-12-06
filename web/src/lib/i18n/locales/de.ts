@@ -7050,7 +7050,6 @@ const de: Translations = {
   'palette.none': 'Kein Befehl mit diesem Namen.',
   'palette.related': "Verwandt",
   'pro.phoneBackToStage': 'Zurück zu den Befehlen von {stage}',
-  'pro.phoneHideCommands': 'Befehle ausblenden',
   'solveSettings.button': 'Optionen',
   'solveSettings.title': 'Vor dem Berechnen',
   'solveSettings.noPlates': 'Dieses Modell hat keine Platten zum Vernetzen.',

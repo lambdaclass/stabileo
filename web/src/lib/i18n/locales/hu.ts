@@ -6767,7 +6767,6 @@ const hu: Translations = {
   "palette.none": "Nincs ilyen nevű parancs.",
   "palette.related": "Kapcsolódó",
   "pro.phoneBackToStage": "Vissza a(z) {stage} parancsaihoz",
-  "pro.phoneHideCommands": "Parancsok elrejtése",
   "solveSettings.button": "Beállítások",
   "solveSettings.title": "Számítás előtt",
   "solveSettings.noPlates": "Ebben a modellben nincs hálózandó lemez.",

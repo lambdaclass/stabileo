@@ -251,19 +251,54 @@ test.describe('@smoke PRO phone sheet — the head says how to go back', () => {
     await expect(page.getByTestId('pm-place')).toHaveText(/members/i);
   });
 
-  test('with the pointer selecting, the chips choose what a tap takes', async ({ pro: page }) => {
+  test('the pointer\'s caret chooses what a tap selects, and arms selecting; the sheet head has no chips', async ({ pro: page }) => {
     await toPhone(page);
     await page.getByTestId('pmt-stage-model').click();
     await page.getByTestId('pm-cmd-elements').click();
-    await page.getByTestId('pmt-pointer').click();
-    await expect(page.getByTestId('pm-select-modes')).toBeVisible();
-    const members = page.getByTestId('pm-select-elements'), nodes = page.getByTestId('pm-select-nodes');
-    await expect(members).toHaveAttribute('aria-pressed', 'true');
-    await nodes.click();
-    await expect(nodes).toHaveAttribute('aria-pressed', 'true');
-    await expect(members).toHaveAttribute('aria-pressed', 'false');
-    await page.getByTestId('pm-select-all').click();
-    for (const k of ['nodes', 'elements', 'shells', 'supports', 'loads']) await expect(page.getByTestId(`pm-select-${k}`), k).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('pmt-pointer')).toHaveAttribute('data-tool', 'pan');
+    await page.getByTestId('pmt-pointer-more').click();
+    const menu = page.getByTestId('pmt-pointer-menu');
+    await menu.getByTestId('pmt-select-nodes').click();
+    await expect(page.getByTestId('pmt-pointer'), 'choosing what to select arms selecting').toHaveAttribute('data-tool', 'select');
+    await expect(menu.getByTestId('pmt-select-nodes')).toHaveAttribute('aria-pressed', 'true');
+    await expect(menu.getByTestId('pmt-select-elements')).toHaveAttribute('aria-pressed', 'false');
+    await menu.getByTestId('pmt-select-all').click();
+    for (const k of ['nodes', 'elements', 'shells', 'supports', 'loads']) await expect(menu.getByTestId(`pmt-select-${k}`), k).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('pm-select-modes')).toHaveCount(0);
+  });
+
+  test('the gear opens Settings in the sheet, over a stage\'s commands too, and closes it again', async ({ pro: page }) => {
+    await toPhone(page);
+    await page.getByTestId('pmt-stage-model').click();
+    await expect(page.getByTestId('pm-grid')).toBeVisible();
+    await page.getByTestId('pro-settings').click();
+    await expect(page.getByTestId('pm-grid')).toHaveCount(0);
+    await expect(page.getByTestId('pm-place')).toHaveText(/settings/i);
+    await expect(page.getByTestId('pro-settings')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('pmt-stage-model').click();
+    await expect(page.getByTestId('pm-grid')).toBeVisible();
+    await expect(page.getByTestId('pm-grid-toggle'), 'no way back to Settings from the commands').toHaveCount(0);
+    await page.getByTestId('pro-settings').click();
+    await expect(page.getByTestId('pm-place')).toHaveText(/settings/i);
+    await page.getByTestId('pro-settings').click();
+    await expect(page.locator('.pro-content')).toHaveCount(0);
+  });
+
+  test('the three bars line up slot by slot', async ({ page }) => {
+    await page.setViewportSize({ width: 430, height: 900 });
+    const slots = async (ids: string[]) => Promise.all(ids.map(async (id) => { const b = (await page.getByTestId(id).boundingBox())!; return [Math.round(b.x), Math.round(b.width)]; }));
+    await page.goto('/app/basic?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 45_000 });
+    const basic = await slots(['hdr-project', 'rb-pointer', 'rb-camera']);
+    await page.goto('/app/pro?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 45_000 });
+    const pro = await slots(['pmt-file', 'pmt-pointer', 'pmt-camera']);
+    for (let i = 0; i < 3; i++) {
+      expect(Math.abs(pro[i]![0]! - basic[i]![0]!), `slot ${i} at the same place`).toBeLessThanOrEqual(1);
+      expect(Math.abs(pro[i]![1]! - basic[i]![1]!), `slot ${i} as wide`).toBeLessThanOrEqual(1);
+    }
+    expect(Math.abs(pro[1]![1]! - (await page.getByTestId('pmt-stage-model').boundingBox())!.width), 'the pointer is a slot like the stages').toBeLessThanOrEqual(1);
   });
 });
 

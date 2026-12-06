@@ -1907,21 +1907,24 @@
           panel already exists for. Two ways of showing one thing is how the
           two modes drift apart, and Basic's is the one that was right.
         -->
+        {@const settingsShown = uiStore.proActiveTab === 'settings' && (uiStore.isMobile ? uiStore.rightDrawerOpen && !proPhoneStage.gridOpen : uiStore.proPanelVisible)}
         <button
           class="btn btn-settings"
-          class:on={uiStore.proPanelVisible && uiStore.proActiveTab === 'settings'}
+          class:on={settingsShown}
           onclick={() => {
-            /* A second press closes it, the way the other header controls do. */
-            if (uiStore.proPanelVisible && uiStore.proActiveTab === 'settings') {
-              uiStore.proPanelVisible = false;
+            /* A second press closes it, the way the other header controls do. On a phone the sheet
+               is what shows it, with the stage's commands folded away so they cannot cover it. */
+            if (settingsShown) {
+              if (uiStore.isMobile) uiStore.rightDrawerOpen = false; else uiStore.proPanelVisible = false;
             } else {
               uiStore.proActiveTab = 'settings';
               uiStore.proPanelVisible = true;
+              if (uiStore.isMobile) { proPhoneStage.settle(); uiStore.rightDrawerOpen = true; }
             }
           }}
           title={t('config.title')}
           aria-label={t('config.title')}
-          aria-pressed={uiStore.proPanelVisible && uiStore.proActiveTab === 'settings'}
+          aria-pressed={settingsShown}
           data-testid="pro-settings"
         ><Icon name="settings" size={16} /></button>
       {/if}
@@ -2022,6 +2025,7 @@
     {#if uiStore.appMode === 'pro' && uiStore.isMobile && !uiStore.viewerMode}
       <div class="pmt-wrap">
       <div class="pro-mobile-toolbar">
+        <div class="pmt-quick">
         <PhoneFileMenu pro onProject={() => { uiStore.proActiveTab = 'project'; proPhoneStage.settle(); uiStore.rightDrawerOpen = true; }}>
           {#snippet trigger({ open, toggle, label })}
             <button
@@ -2040,8 +2044,7 @@
         ><Icon name="undo" size={18} /></button>
         <button class="pmt-btn" onclick={() => historyStore.redo()} disabled={!historyStore.canRedo} title={t('toolbar.redo')}
         ><Icon name="redo" size={18} /></button>
-
-        <span class="pmt-rule" aria-hidden="true"></span>
+        </div>
 
         <PhonePointerButton onSelect={() => { proPhoneStage.gridOpen = false; uiStore.rightDrawerOpen = true; }} />
 
@@ -3923,15 +3926,24 @@
      divides the width there is and nothing scrolls. A stage button lit in the
      accent means its commands are what the sheet below is showing.
      ────────────────────────────────────────────────────────────────── */
+  /*
+     Nine equal slots, as Basic's row (`Ribbon.svelte`), so File, undo, redo and the pointer stand
+     at the same place in every mode and the view always takes the last slot. The 3 px are the
+     document trio's rule and its margin.
+  */
   .pro-mobile-toolbar {
+    --slot: calc((100% - 3px) / 9);
     display: flex;
     align-items: stretch;
-    gap: 1px;
-    padding: 2px 2px;
+    gap: 0;
+    padding: 3px 4px;
     background: var(--st-surface);
     border-bottom: 1px solid var(--st-hair);
     flex-shrink: 0;
   }
+  .pro-mobile-toolbar > .pmt-btn, .pro-mobile-toolbar > :global(.ppb), .pro-mobile-toolbar > :global(.pvb) { flex: 0 0 var(--slot); }
+  .pro-mobile-toolbar > :global(.pvb) { margin-left: auto; }
+  .pmt-quick { flex: 0 0 calc(var(--slot) * 3); display: flex; margin-right: 2px; border-right: 1px solid var(--st-hair); }
   .pmt-btn {
     flex: 1 1 0;
     min-width: 0;
@@ -3947,6 +3959,8 @@
   }
   .pmt-btn:hover:not(:disabled) { color: var(--st-text); background: var(--st-surface-2); }
   .pmt-btn:disabled { opacity: 0.34; cursor: default; }
+  /* Solve wears the accent, as on Basic's row and on the desktop ribbon. */
+  .pmt-solve:not(:disabled) { color: var(--st-accent); }
   .pmt-btn.open {
     background: var(--st-selected-bg);
     border-color: color-mix(in srgb, var(--st-accent) 45%, transparent);
@@ -3962,15 +3976,6 @@
      in 375 px, which is why this bar used to wrap onto a second line whenever
      Select was armed. Their styles went with them.
   */
-
-  /* The document trio reads as a group, the same way the ribbon's does. */
-  .pmt-rule {
-    flex: none;
-    width: 1px;
-    align-self: stretch;
-    background: var(--st-hair);
-    margin: 0 2px;
-  }
 
   /* ─── Mobile mode selector ─── */
   .mode-select-mobile {

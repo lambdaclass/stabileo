@@ -1112,6 +1112,8 @@
        along a row is least sensitive to.
     */
     .rb-row-phone {
+      /* Nine equal slots, as PRO's bar (`App.svelte`); the 3 px are the document trio's rule and margin. */
+      --slot: calc((100% - 3px) / 9);
       display: flex;
       align-items: stretch;
       gap: 0;
@@ -1129,8 +1131,10 @@
        content — without it the icons hold the row at its natural width and the
        whole arrangement silently goes back to scrolling.
     */
+    .rb-row-phone > :global(.ppb), .rb-row-phone > :global(.pvb) { flex: 0 0 var(--slot); }
+    .rb-row-phone > :global(.pvb) { margin-left: auto; }
     .rb-row-phone .rb-cmd {
-      flex: 1 1 0;
+      flex: 0 0 var(--slot);
       min-width: 0;
       min-height: 44px;
       padding: 0;
@@ -1144,7 +1148,7 @@
        so it stays in step if the row ever gains or loses a control.
     */
     .rb-row-phone .rb-quick {
-      flex: 3 1 0;
+      flex: 0 0 calc(var(--slot) * 3);
       min-width: 0;
       display: flex;
       margin: 0 2px 0 0;
