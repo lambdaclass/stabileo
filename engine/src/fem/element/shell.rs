@@ -5,6 +5,8 @@
 //! enhanced strains are solved inside each evaluation, which keeps the element free of history
 //! between iterations.
 
+use std::rc::Rc;
+
 use super::{Context, TangentKind};
 use crate::element::quad::{gauss_2x2, invert_small_matrix, jacobian_2d, project_to_2d, quad_local_axes, shape_derivatives, shape_functions, shear_b_nat, warp_offsets};
 use crate::fem::dof::{Dof, DofMap};
@@ -109,7 +111,7 @@ pub struct ShellElement {
     pub nodes: [u32; 4],
     pub material: u32,
     pub thickness: f64,
-    geometry: Box<Geometry>,
+    geometry: Rc<Geometry>,
     /// (height over the mid-surface, weight) of each layer.
     layers: Vec<(f64, f64)>,
     committed_enhanced: [f64; EAS],
@@ -142,7 +144,7 @@ impl ShellElement {
         if !(3..=7).contains(&layers) {
             return Err(format!("A plate takes 3 to 7 layers through its thickness, got {layers}"));
         }
-        let geometry = Box::new(Geometry::new(coords)?);
+        let geometry = Rc::new(Geometry::new(coords)?);
         let layers: Vec<(f64, f64)> = gauss_lobatto(layers).iter().map(|&(zeta, weight)| (0.5 * thickness * zeta, 0.5 * thickness * weight)).collect();
         let n = 4 * layers.len();
         Ok(ShellElement { nodes, material, thickness, geometry, layers, committed_enhanced: [0.0; EAS], trial_enhanced: [0.0; EAS], committed: vec![LayerState::default(); n], trial: vec![LayerState::default(); n] })
@@ -346,7 +348,7 @@ impl ShellElement {
     /// Force and tangent in the local axes for displacements of the nodes projected on the mean
     /// plane: `v` in total and `dv` since the committed state.
     fn local(&mut self, material: &Material, v: &[f64; 24], dv: &[f64; 24], tangent: Option<TangentKind>, force: &mut [f64; 24], stiffness: &mut [f64]) -> Result<(), String> {
-        let geometry = self.geometry.clone();
+        let geometry = Rc::clone(&self.geometry);
         let base: [[f64; 6]; 4] = std::array::from_fn(|g| Self::generalized_strain(&geometry.points[g], dv));
         let (pass, mut kaa_inverse) = self.settle(material, &geometry, &base)?;
         let mut sections = pass.sections;

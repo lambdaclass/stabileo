@@ -64,10 +64,20 @@ impl Element {
         }
     }
 
+    /// Whether the tangent is symmetric at every state the element can reach.
     pub fn symmetric_tangent(&self, materials: &[Material]) -> bool {
         match self {
             Element::Plane(e) => materials[e.material as usize].symmetric_tangent(),
-            Element::Shell(_) | Element::Link(_) | Element::Beam(_) => true,
+            Element::Shell(_) | Element::Beam(_) => true,
+            Element::Link(e) => e.symmetric_tangent(),
+        }
+    }
+
+    /// Whether the tangent is symmetric at the state last evaluated.
+    pub fn symmetric_now(&self, materials: &[Material]) -> bool {
+        match self {
+            Element::Link(e) => e.symmetric_now(),
+            other => other.symmetric_tangent(materials),
         }
     }
 }

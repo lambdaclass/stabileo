@@ -265,6 +265,22 @@ impl Reduction {
         self.apply_ties(u);
     }
 
+    /// Forces on every degree of freedom, gathered on the ones that are not tied: each tied one
+    /// hands its force to its masters, prescribed ones included.
+    pub fn gather(&self, full: &[f64]) -> Vec<f64> {
+        let mut out = full.to_vec();
+        for (t, &slave) in self.tie_slaves.iter().enumerate() {
+            let force = full[slave as usize];
+            out[slave as usize] = 0.0;
+            if force != 0.0 {
+                for &(master, c) in &self.tie_terms[self.tie_ptr[t] as usize..self.tie_ptr[t + 1] as usize] {
+                    out[master as usize] += c * force;
+                }
+            }
+        }
+        out
+    }
+
     /// Forces on every degree of freedom, gathered on the equations.
     pub fn reduce(&self, full: &[f64], out: &mut [f64]) {
         out.fill(0.0);
@@ -321,6 +337,7 @@ mod tests {
         assert_eq!(reduced, vec![5.0, 6.0]);
         r.add_correction(&mut u, &[1.0, -1.0], 2.0);
         assert_eq!(u, vec![0.0, 4.0, 2.0, 3.0]);
+        assert_eq!(r.gather(&[10.0, 1.0, 2.0, 8.0]), vec![10.0, 5.0, 6.0, 0.0]);
     }
 
     #[test]

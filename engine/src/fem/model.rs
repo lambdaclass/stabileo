@@ -63,7 +63,13 @@ impl Model {
         self.dofs.get(node, dof).map_or(0.0, |d| self.u[d as usize])
     }
 
+    /// Whether the tangent is symmetric at every state the model can reach.
     pub fn symmetric(&self) -> bool {
         self.elements.iter().all(|e| e.symmetric_tangent(&self.materials))
+    }
+
+    /// Whether the tangent is symmetric at the state last evaluated.
+    pub fn symmetric_now(&self) -> bool {
+        self.elements.iter().all(|e| e.symmetric_now(&self.materials))
     }
 }
