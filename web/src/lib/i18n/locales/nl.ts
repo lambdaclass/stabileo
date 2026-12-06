@@ -6961,6 +6961,7 @@ const nl: Translations = {
   "palette.find": "Een opdracht zoeken",
   "palette.placeholder": "Een opdracht zoeken…",
   "palette.none": "Geen opdracht met die naam.",
+  "palette.related": "Gerelateerd",
   "view.units": "Eenheden en decimalen",
   "view.decimalsAuto": "auto",
   "view.unitsHint": "Voor het lezen van resultaten: het model wordt altijd in kN en m opgeslagen. Zonder ingestelde decimalen volgen ze de grootte van het getal.",

@@ -229,3 +229,27 @@ test.describe('@smoke PRO phone bar — stages and File', () => {
     await expect(page.getByTestId('pp-autosave'), 'the Project tab is what the sheet shows').toHaveCount(1);
   });
 });
+
+test.describe('@smoke PRO phone sheet — the grid is the whole sheet while it is up', () => {
+  test('no tab content under the grid, no stale highlight, and the head looks like a control', async ({ pro: page }) => {
+    await toPhone(page);
+    await page.getByTestId('pmt-file').click();
+    await page.getByTestId('phone-file-menu').getByTestId('fm-project').click();
+    await expect(page.getByTestId('pp-autosave')).toBeVisible();
+
+    await page.getByTestId('pmt-stage-model').click();
+    await expect(page.getByTestId('pm-grid')).toBeVisible();
+    await expect(page.getByTestId('pp-autosave'), 'Project stays mounted but out of sight under the grid').toBeHidden();
+
+    await page.getByTestId('pm-cmd-building').click();
+    await page.getByTestId('pmt-stage-model').click();
+    await expect(page.getByTestId('pm-cmd-building')).not.toHaveClass(/active/);
+    const content = await page.locator('.pro-content').evaluate((el) => [...el.children].filter((c) => !c.classList.contains('pm-groups') && getComputedStyle(c).display !== 'none' && (c as HTMLElement).offsetHeight > 0).length);
+    expect(content, 'nothing but the grid shows in the sheet').toBe(0);
+
+    const head = page.getByTestId('pm-grid-toggle');
+    const style = await head.evaluate((el) => { const s = getComputedStyle(el); return { border: s.borderTopWidth, bg: s.backgroundColor }; });
+    expect(style.border).not.toBe('0px');
+    expect(style.bg).not.toBe('rgba(0, 0, 0, 0)');
+  });
+});

@@ -6913,6 +6913,7 @@ const de: Translations = {
   'palette.find': "Befehl suchen",
   'palette.placeholder': 'Befehl suchen…',
   'palette.none': 'Kein Befehl mit diesem Namen.',
+  'palette.related': "Verwandt",
   'view.units': 'Einheiten und Dezimalstellen',
   'view.decimalsAuto': 'auto',
   'view.unitsHint': 'Zum Ablesen der Ergebnisse: Das Modell wird immer in kN und m gespeichert. Ohne festgelegte Dezimalstellen richten sie sich nach der Größe der Zahl.',

@@ -6920,6 +6920,7 @@ const tr: Translations = {
   'palette.find': "Komut ara",
   'palette.placeholder': 'Komut bul…',
   'palette.none': 'Bu adda komut yok.',
+  'palette.related': "İlgili",
   'view.units': 'Birimler ve ondalıklar',
   'view.decimalsAuto': 'otomatik',
   'view.unitsHint': 'Sonuçları okumak için: model her zaman kN ve m cinsinden saklanır. Ondalık ayarlanmazsa sayının büyüklüğüne göre belirlenir.',

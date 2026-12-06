@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { addTab, closeTabList, loadModel, openBasicProjectPanel, openTabList, switchToTab, tabCount, tabModes } from './fixtures';
+import { BUILD_FEATURES } from './build-features';
 
 async function openBasic(page: Page) {
   await page.goto('/app/basic?e2e=1');
@@ -217,9 +218,11 @@ test.describe('@smoke examples and tutorials', () => {
       .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('start-example-', '')));
     await expect.poll(picks).toEqual(['portal-frame', 'pratt-truss', 'continuous-beam']);
     await page.getByTestId('ws-space').click();
-    await expect.poll(picks).toEqual(['3d-portal-frame', '3d-space-truss', '3d-nave-industrial']);
+    await expect.poll(picks).toEqual(['3d-portal-frame', '3d-space-truss', 'pro-simple-shed']);
     await page.getByTestId('ws-pro').click();
-    await expect.poll(picks).toEqual(['pro-edificio-7p', 'pro-concrete-wall-storehouse', 'la-bombonera']);
+    await expect.poll(picks).toEqual(BUILD_FEATURES.proPlatesUnified
+      ? ['pro-rc-party-wall', 'pro-rc-four-storey', 'pro-concrete-wall-storehouse']
+      : ['pro-concrete-wall-storehouse', 'la-bombonera', 'pro-plane-frame-seismic']);
   });
 
   test('every example is a shelf away in every mode: a PRO one turns a Basic tab to PRO, and back', async ({ page }) => {

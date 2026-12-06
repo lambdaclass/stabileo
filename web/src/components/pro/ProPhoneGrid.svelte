@@ -28,7 +28,7 @@
                     {@const on = !c.enabled || c.enabled()}
                     <button
                         class="pm-cell"
-                        class:active={shell.isActive(c)}
+                        class:active={!!c.diagram && shell.isActive(c)}
                         disabled={!on}
                         data-testid="pm-cmd-{c.id}"
                         onclick={() => shell.run(c)}

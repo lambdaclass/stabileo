@@ -7275,6 +7275,7 @@ const it: Translations = {
   'palette.find': "Cerca un comando",
   'palette.placeholder': "Cerca un comando…",
   'palette.none': "Nessun comando con quel nome.",
+  'palette.related': "Correlati",
   'view.units': "Unità e decimali",
   'view.decimalsAuto': "automatici",
   'view.unitsHint': "Per leggere i risultati: il modello è sempre memorizzato in kN e m. Senza decimali impostati, seguono la grandezza del numero.",

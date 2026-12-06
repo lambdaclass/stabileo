@@ -7329,6 +7329,7 @@ const zh: Translations = {
   "palette.find": "查找命令",
   "palette.placeholder": "查找命令…",
   "palette.none": "没有该名称的命令。",
+  "palette.related": "相关",
   "view.units": "单位和小数位",
   "view.decimalsAuto": "自动",
   "view.unitsHint": "用于读取结果：模型始终以 kN 和 m 存储。未设置小数位时，小数位随数值大小而定。",

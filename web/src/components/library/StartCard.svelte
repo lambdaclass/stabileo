@@ -1,19 +1,20 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { t } from '../../lib/i18n';
   import { modelStore, uiStore, tabManager } from '../../lib/store';
   import { examplesUi } from '../../lib/store/examples-ui.svelte';
   import { tourStore } from '../../lib/store/tour.svelte';
-  import { EXAMPLES_2D, EXAMPLES_3D, loadBasicExample } from '../../lib/examples/basic-examples';
-  import { PRO_EXAMPLES } from '../../lib/pro/example-catalog';
+  import { SHOWN_EXAMPLES_2D, SHOWN_EXAMPLES_3D, loadBasicExample } from '../../lib/examples/basic-examples';
+  import { SHOWN_PRO_EXAMPLES } from '../../lib/pro/example-catalog';
   import { loadProExample } from '../../lib/pro/load-pro-example';
   import ExamplePreview from './ExamplePreview.svelte';
 
-  let { mode }: { mode: 'basico' | 'pro' } = $props();
+  let { mode, onShow }: { mode: 'basico' | 'pro'; onShow?: () => void } = $props();
 
   const PICKS = {
     plane: ['portal-frame', 'pratt-truss', 'continuous-beam'],
-    space: ['3d-portal-frame', '3d-space-truss', '3d-nave-industrial'],
-    pro: ['pro-edificio-7p', 'pro-concrete-wall-storehouse', 'la-bombonera'],
+    space: ['3d-portal-frame', '3d-space-truss', 'pro-simple-shed'],
+    pro: ['pro-rc-party-wall', 'pro-rc-four-storey', 'pro-concrete-wall-storehouse', 'la-bombonera', 'pro-plane-frame-seismic'],
   } as const;
 
   const empty = $derived(modelStore.nodes.size === 0 && modelStore.elements.size === 0
@@ -21,16 +22,18 @@
   const visible = $derived(empty && !examplesUi.startOff && !examplesUi.view && !tourStore.isActive
     && !examplesUi.startDismissedFor(tabManager.activeTabId));
 
+  $effect(() => { if (visible) untrack(() => onShow?.()); });
+
   const shelf = $derived(mode === 'pro' ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane');
   const picks = $derived.by(() => {
-    if (shelf === 'pro') return PICKS.pro.map((id) => PRO_EXAMPLES.find((e) => e.id === id)).filter((e) => !!e).map((e) => ({ id: e!.id, nameKey: e!.nameKey }));
-    const list = shelf === 'space' ? EXAMPLES_3D : EXAMPLES_2D;
+    if (shelf === 'pro') return PICKS.pro.map((id) => SHOWN_PRO_EXAMPLES.find((e) => e.id === id)).filter((e) => !!e).slice(0, 3).map((e) => ({ id: e!.id, nameKey: e!.nameKey }));
+    const list = shelf === 'space' ? SHOWN_EXAMPLES_3D : SHOWN_EXAMPLES_2D;
     return PICKS[shelf].map((id) => list.find((e) => e.id === id)).filter((e) => !!e).map((e) => ({ id: e!.id, nameKey: e!.nameKey }));
   });
 
   function pick(id: string) {
     if (shelf === 'pro') {
-      const ex = PRO_EXAMPLES.find((e) => e.id === id);
+      const ex = SHOWN_PRO_EXAMPLES.find((e) => e.id === id);
       if (ex) void loadProExample(ex);
     } else {
       void loadBasicExample(id, shelf === 'space');
@@ -131,6 +134,6 @@
   }
 
   @media (max-width: 767px) {
-    .start { top: 96px; transform: translateX(-50%); padding: 10px 12px; gap: 8px; }
+    .start { top: 96px; transform: translateX(-50%); padding: 10px 12px; gap: 8px; max-height: calc(100% - 104px); overflow-y: auto; overscroll-behavior: contain; }
   }
 </style>
