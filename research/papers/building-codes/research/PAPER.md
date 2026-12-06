@@ -39,7 +39,7 @@ overlap only on CIRSOC 201 and 301, where they agree (section 2).
 | Encode a clause as a piecewise formula with its domain of application | Python, Z3 terms | `formal/axioms.py`, `formal/claims.py` |
 | Ask for a violation of an axiom inside the domain | Z3 (nonlinear real arithmetic) | `sat` with a witness, or `unsat` (no violation exists) |
 | Round the witness to short decimals and re-solve | Z3 | exact rational witness in `formal/certificates/axioms.json` |
-| Re-check the witness; prove general statements and repairs | Lean 4 with Mathlib | `formal/lean/BuildingCodes/Axioms.lean`, no `sorry` |
+| Re-check the witness; prove general statements and repairs | Lean 4 with Mathlib | `lean/BuildingCodes/Axioms.lean` (repository root), no `sorry` |
 | Real powers outside Z3 (0.658^x, z^(2/α)) | interval arithmetic (mpmath) | enclosures of the exact value |
 | Implied reliability | FORM, cross-checked by direct numerical integration | `formal/crosscode.py` |
 

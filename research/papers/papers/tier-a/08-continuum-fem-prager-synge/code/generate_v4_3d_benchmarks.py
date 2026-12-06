@@ -50,8 +50,9 @@ import skfem as fem
 CODE_DIR = Path(__file__).resolve().parent
 PAPER_DIR = CODE_DIR.parent
 REPO_ROOT = PAPER_DIR.parent.parent.parent
+LEAN_ROOT = REPO_ROOT.parent.parent / "lean"
 CERT_DIR = PAPER_DIR / "certificates_3d_p2"
-BIN_3D_P2 = REPO_ROOT / ".lake" / "build" / "bin" / "certcheckfem3d_p2"
+BIN_3D_P2 = LEAN_ROOT / ".lake" / "build" / "bin" / "certcheckfem3d_p2"
 CORE_JSON = CODE_DIR / "v4_3d_verified_results.json"
 SCALING_JSON = CODE_DIR / "v4_3d_scaling_results.json"
 
@@ -75,7 +76,7 @@ def _cpu_model() -> str:
 
 
 def _lean_toolchain() -> str:
-    tc = REPO_ROOT / "lean-toolchain"
+    tc = LEAN_ROOT / "lean-toolchain"
     return tc.read_text().strip() if tc.is_file() else "unknown"
 
 
@@ -670,7 +671,7 @@ def run_core_suite() -> Dict[str, Any]:
             "os": f"{platform.system()} {platform.release()}",
             "python": platform.python_version(),
             "lean_toolchain": _lean_toolchain(),
-            "binary": str(BIN_3D_P2.relative_to(REPO_ROOT)),
+            "binary": str(BIN_3D_P2.relative_to(LEAN_ROOT)),
         },
         "benchmarks": [],
     }
@@ -969,7 +970,7 @@ def run_scaling_suite() -> Dict[str, Any]:
             "os": f"{platform.system()} {platform.release()}",
             "python": platform.python_version(),
             "lean_toolchain": _lean_toolchain(),
-            "binary": str(BIN_3D_P2.relative_to(REPO_ROOT)),
+            "binary": str(BIN_3D_P2.relative_to(LEAN_ROOT)),
             "problem": "Unstructured jittered 3D clamped cantilever [0,2]x[0,1]x[0,1], lam=2, mu=1, b=(0,0,-4), t_y=-1 at x=2, seed=7",
             "note": "Every row was fully replayed by compiled `certcheckfem3d_p2 --instance` on temporary disk files that were deleted after verification.",
         },

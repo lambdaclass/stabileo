@@ -56,8 +56,9 @@ import scipy.sparse.linalg as spla
 CODE_DIR = Path(__file__).resolve().parent
 PAPER_DIR = CODE_DIR.parent
 REPO_ROOT = PAPER_DIR.parent.parent.parent
+LEAN_ROOT = REPO_ROOT.parent.parent / "lean"
 CERT_DIR = PAPER_DIR / "certificates_3d_p2"
-BIN_3D_P2 = REPO_ROOT / ".lake" / "build" / "bin" / "certcheckfem3d_p2"
+BIN_3D_P2 = LEAN_ROOT / ".lake" / "build" / "bin" / "certcheckfem3d_p2"
 CORE_LOG = CODE_DIR / "v4_3d_verified_results.json"
 SCALING_LOG = CODE_DIR / "v4_3d_scaling_results.json"
 OUT_JSON = CODE_DIR / "v4_3d_global_comparison.json"
@@ -831,7 +832,7 @@ def run_duplicate_midpoint_regression_test() -> Dict[str, Any]:
     v_disc = run_variant(perturb_uh=True)
     nd = base_cert["nodes"][orig_mid_id]
     return {
-        "binary": str(BIN_3D_P2.relative_to(REPO_ROOT)),
+        "binary": str(BIN_3D_P2.relative_to(LEAN_ROOT)),
         "base_benchmark": "cantilever_3d_p2_48",
         "positive_control_exit_code": res_pos.returncode,
         "positive_control_stdout": res_pos.stdout.strip(),
