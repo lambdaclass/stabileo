@@ -143,6 +143,7 @@ const fixedReleaseRanges: Record<PublicLocale, string> = {
   "it": "sono stati corretti i difetti da SA-2026-001 a 004 nella versione 0.2.0 e da SA-2026-005 a 020 nella versione 0.3.0",
   "tr": "SA-2026-001 ile 004 arası 0.2.0 sürümünde, SA-2026-005 ile 020 arası 0.3.0 sürümünde, SA-2026-021 ile 024 arası 0.4.0 sürümünde ve SA-2026-025 ile 047 arası 0.5.0 sürümünde iki istisna dışında düzeltildi",
   "zh": "SA-2026-001 至 004 已在 0.2.0 版本中修复，SA-2026-005 至 020 已在 0.3.0 版本中修复",
+  "ru": "SA-2026-001–004 исправлены в версии 0.2.0, SA-2026-005–020 в версии 0.3.0",
   "nl": "SA-2026-001 tot 004 zijn verholpen in versie 0.2.0 en SA-2026-005 tot 020 in versie 0.3.0"
 };
 

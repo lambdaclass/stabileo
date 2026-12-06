@@ -37,6 +37,7 @@ import hu from '../src/lib/i18n/locales/full/hu';
 import itFull from '../src/lib/i18n/locales/full/it';
 import zh from '../src/lib/i18n/locales/full/zh';
 import nl from '../src/lib/i18n/locales/full/nl';
+import ruFull from '../src/lib/i18n/locales/full/ru';
 import type { Locale } from '../src/lib/i18n/offered';
 import type { Page } from '@playwright/test';
 
@@ -44,14 +45,14 @@ const DICTS: Record<Locale, Record<string, string>> = {
   en: en as unknown as Record<string, string>,
   es: es as unknown as Record<string, string>,
   pt: pt as unknown as Record<string, string>,
-  de, fr, tr, hu, it: itFull, zh, nl,
+  de, fr, tr, hu, it: itFull, zh, nl, ru: ruFull,
 };
 
 /** What a key renders as in a language: a language still being translated shows the English for what it lacks. */
 const rendered = (locale: Locale, key: string) => DICTS[locale][key] ?? DICTS.en[key];
 
 /** Where a browser in this language lands: the language once it is complete, English until then. */
-const reach = (code: 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl') => (BUILD_OFFERED_LOCALES.includes(code) ? code : 'en');
+const reach = (code: 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru') => (BUILD_OFFERED_LOCALES.includes(code) ? code : 'en');
 
 /**
  * Boot PRO with NOTHING stored — the app must decide from the browser alone.
@@ -95,7 +96,7 @@ const SMOKE_DETECTION = [
 
 /** The rest of the sweep: same assertion, outside the blocking suite. */
 const FULL_DETECTION = [
-  ['de-DE', reach('de')], ['de-AT', reach('de')], ['tr-TR', reach('tr')], ['hu-HU', reach('hu')], ['it-CH', reach('it')], ['fr-CA', reach('fr')], ['ja-JP', 'en'], ['nl-NL', reach('nl')], ['nl-BE', reach('nl')], ['nl', reach('nl')], ['zh-CN', reach('zh')], ['zh-TW', reach('zh')], ['ru-RU', 'en'],
+  ['de-DE', reach('de')], ['de-AT', reach('de')], ['tr-TR', reach('tr')], ['hu-HU', reach('hu')], ['it-CH', reach('it')], ['fr-CA', reach('fr')], ['ja-JP', 'en'], ['nl-NL', reach('nl')], ['nl-BE', reach('nl')], ['nl', reach('nl')], ['zh-CN', reach('zh')], ['zh-TW', reach('zh')], ['ru-RU', reach('ru')], ['ru', reach('ru')],
 ] as const;
 
 test.describe('@smoke the language a browser gets', () => {

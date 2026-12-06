@@ -8,6 +8,7 @@ const LAZY_LOCALES: Record<string, () => Promise<{ default: Translations }>> = {
   it: () => import('./locales/browser/it'),
   zh: () => import('./locales/browser/zh'),
   nl: () => import('./locales/browser/nl'),
+  ru: () => import('./locales/browser/ru'),
   ...(__PUBLIC_FEATURES__.research ? { hu: () => import('./locales/browser/hu') } : {}),
 };
 
