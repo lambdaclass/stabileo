@@ -28,6 +28,8 @@
     label: (code: string) => string;
     /** Hidden unless the page's own styles show it on the button in place of the name. */
     short?: (code: string) => string;
+    /** What the closed button shows, when it should be shorter than the list entry. */
+    valueLabel?: (code: string) => string;
     onChange: (code: string) => void;
     /** For the screen reader, since the button shows only a language name. */
     ariaLabel: string;
@@ -37,7 +39,7 @@
   }
 
   let {
-    value, options, label, short, onChange, ariaLabel, drop = 'down', testid = 'locale-select',
+    value, options, label, short, valueLabel, onChange, ariaLabel, drop = 'down', testid = 'locale-select',
   }: Props = $props();
 
   let open = $state(false);
@@ -102,7 +104,7 @@
     onkeydown={onKey}
     data-testid="{testid}-button"
   >
-    <span class="ls-value">{label(value)}</span>
+    <span class="ls-value">{(valueLabel ?? label)(value)}</span>
     {#if short}<span class="ls-short">{short(value)}</span>{/if}
     <span class="ls-caret" aria-hidden="true"></span>
   </button>

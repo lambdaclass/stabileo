@@ -4667,6 +4667,8 @@ const zh: Translations = {
   "dsm.expectedValue": "期望值",
   "influence.unitLoad": "P=1",
   "app.language": "语言",
+  "app.languageVariant": "语言变体",
+  "app.languageVariantDefault": "默认",
   "lang.es": "Español",
   "lang.en": "English",
   "lang.pt": "Português",

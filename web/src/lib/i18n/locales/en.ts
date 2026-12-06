@@ -4884,6 +4884,8 @@ const en: Record<string, string> = {
   // ─── Influence line labels ───
   'influence.unitLoad': 'P=1',
   'app.language': 'Language',
+  'app.languageVariant': 'Language variant',
+  'app.languageVariantDefault': 'default',
   'lang.es': 'Espa\u00F1ol',
   'lang.en': 'English',
   'lang.pt': 'Portugu\u00EAs',

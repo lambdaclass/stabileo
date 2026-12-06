@@ -3969,6 +3969,8 @@ const hu: Translations = {
   "dsm.expectedValue": "Várt érték",
   "influence.unitLoad": "P=1",
   "app.language": "Nyelv",
+  "app.languageVariant": "Nyelvváltozat",
+  "app.languageVariantDefault": "alapértelmezett",
   "lang.es": "Español",
   "lang.en": "English",
   "lang.pt": "Português",

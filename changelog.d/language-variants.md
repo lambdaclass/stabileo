@@ -1,0 +1,4 @@
+### Added
+#### Country variants next to the language, and a glossary of terms between countries (2026-12-05)
+
+Settings and the top bar now offer, to the right of the language, the variant of each country: Spanish for Argentina (default), Uruguay, Chile, Peru, Colombia, Mexico and Spain; English for the United States (default), the United Kingdom, Canada, India and Australia; Portuguese for Brazil (default) and Portugal. A variant renames the terms that change between those countries (hormigón or concreto, platea or losa de cimentación, British spelling, betão and ficheiro) and leaves numbers, units, codes and results unchanged. The choice is kept per language and starts from the browser's region. The new blog post "How do you say it in your country?" carries the glossary behind it, built from counts in each country's official documents, for Spanish, English, Portuguese and French.

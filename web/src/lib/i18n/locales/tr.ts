@@ -4222,6 +4222,8 @@ const tr: Translations = {
   // ─── Influence line labels ───
   'influence.unitLoad': 'P=1',
   'app.language': 'Dil',
+  'app.languageVariant': 'Dil varyantı',
+  'app.languageVariantDefault': 'varsayılan',
   'lang.es': 'Español',
   'lang.en': 'English',
   'lang.pt': 'Português',

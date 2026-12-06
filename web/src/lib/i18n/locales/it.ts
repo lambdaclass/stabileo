@@ -4623,6 +4623,8 @@ const it: Translations = {
   'dsm.expectedValue': "Valore atteso",
   'influence.unitLoad': "P=1",
   'app.language': "Lingua",
+  'app.languageVariant': "Variante della lingua",
+  'app.languageVariantDefault': "predefinita",
   'lang.es': "Español",
   'lang.en': "English",
   'lang.pt': "Português",

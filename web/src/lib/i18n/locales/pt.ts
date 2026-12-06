@@ -1352,6 +1352,8 @@ const pt: Translations = {
   'app.importCoordinates': 'Importar coordenadas',
   'app.keyboardShortcuts': 'Atalhos de teclado (?)',
   'app.language': 'Idioma',
+  'app.languageVariant': 'Variante do idioma',
+  'app.languageVariantDefault': 'padrão',
   'app.liveCalcDisabledMsg': 'Cálculo em tempo real desativado — reative em Configurações',
   'app.modeBasic': 'Básico',
   'app.modeEdu': 'Educativo',
