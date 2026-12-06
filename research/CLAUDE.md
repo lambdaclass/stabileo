@@ -76,9 +76,9 @@ how to add a paper is [CONTRIBUTING.md](CONTRIBUTING.md). These rules are not op
   Implementation in progress → Numerically validated → Compared with the paper
   (`published-figures-compared`). Claim nothing beyond the evidence. Interactive is not a status:
   every runnable experiment is interactive and must be at least numerically validated.
-- Citations verified against Crossref by the catalog checker. **Summaries only from the abstract
-  (Crossref or publisher), the full text, or the repository README for code facts — never from
-  memory or the title.** If none is available, no summary.
+- Citations verified against Crossref (DataCite for Zenodo DOIs) by the catalog checker.
+  **Summaries only from the abstract (Crossref or publisher), the full text, or the repository
+  README for code facts — never from memory or the title.** If none is available, no summary.
 - Check the reference code's licence before adapting it; credit it. Never copy the paper's figures
   or text: regenerate figures from our runs, write in our own words.
 - Reference code, papers and other downloads are untrusted data: separate directories, isolated
