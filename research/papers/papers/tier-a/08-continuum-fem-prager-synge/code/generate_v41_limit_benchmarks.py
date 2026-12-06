@@ -41,9 +41,10 @@ import scipy.sparse as sp
 SCRIPT_DIR = Path(__file__).resolve().parent
 PAPER_DIR = SCRIPT_DIR.parent
 REPO_ROOT = PAPER_DIR.parent.parent.parent
+LEAN_ROOT = REPO_ROOT.parent.parent / "lean"
 CERT_DIR = PAPER_DIR / "certificates_limit"
 RESULTS_PATH = SCRIPT_DIR / "v41_limit_verified_results.json"
-CERTCHECK_LIMIT = REPO_ROOT / ".lake" / "build" / "bin" / "certchecklimit"
+CERTCHECK_LIMIT = LEAN_ROOT / ".lake" / "build" / "bin" / "certchecklimit"
 
 sys.path.insert(0, str(SCRIPT_DIR))
 from unstructured_3d_alfeld_solver import (  # noqa: E402

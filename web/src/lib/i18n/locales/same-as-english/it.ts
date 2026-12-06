@@ -230,6 +230,7 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "plan.found.size",
   "plan.setout.base",
   "plates.meshHeading",
+  "planDraw.key.slab",
   "pointMasses.izz",
   "post.sev.ok",
   "pro.adv.pdelta",

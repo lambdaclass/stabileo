@@ -65,6 +65,7 @@ import catalog from '../../../../../research/papers.json';
 import { EXPERIMENTS } from '../../../components/research/experiments';
 import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, researchLastReview } from '../../../components/research/locales';
 import { PAPER_LOCALES } from '../../../components/paper/locales';
+import { STABILEO_PAPER_PAGES, STABILEO_PAPER_ROOT, stabileoPaperPathOf } from '../../research/stabileo-paper-pages';
 import { PUBLIC_LOCALES } from '../offered';
 import { publishedLocales } from '../published';
 import { MOVED_PAGES, movedRoute } from '../../legacy-routes';
@@ -305,6 +306,12 @@ describe('every published URL is served, not redirected', () => {
     // A Chinese character fills the width of two Latin letters, so a Chinese line counts it twice.
     const lines = (s: string) => text(s).split('\n').map((l) => l.trim()).filter((l) => l.length + (l.match(/\p{Script=Han}/gu)?.length ?? 0) >= 30 && /\p{Ll}{3}|\p{Script=Han}{3}|\p{Script=Hiragana}{3}|\p{Script=Katakana}{3}|\p{Script=Hangul}{3}/u.test(l));
     const title = (page: string) => page.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
+    const paperIdOf = (path: string) => EXPERIMENTS.find((e) => e.path === path)?.paperId ?? catalog.papers.find((p) => stabileoPaperPathOf(p.id) === path)?.id;
+
+    it.each(STABILEO_PAPER_PAGES)('publishes Stabileo paper %s at /research/papers/%s, citing its catalogue entry', (_, slug) => {
+      expect(paperIdOf(`${STABILEO_PAPER_ROOT}/${slug}`)).toBe(`carrone-2026-${slug}`);
+      expect(RESEARCH_PAPER_PATHS).toContain(`${STABILEO_PAPER_ROOT}/${slug}`);
+    });
 
     it('lists every published research page in the sitemap, dated by its latest review', () => {
       const xml = readFileSync(SITEMAP, 'utf8');
@@ -336,7 +343,8 @@ describe('every published URL is served, not redirected', () => {
     });
 
     it.each(RESEARCH_PAPER_PATHS)('%s ships its content, a self canonical, no noindex and a citation of the paper', (path) => {
-      const paperId = EXPERIMENTS.find((e) => e.path === path)!.paperId;
+      const paperId = paperIdOf(path);
+      expect(paperId, `${path} cites no catalogue entry`).toBeTruthy();
       const doi = catalog.papers.find((p) => p.id === paperId)!.doi;
       for (const locale of publishedIn(path)) {
         const url = `${ORIGIN}/${locale}${path}/`;

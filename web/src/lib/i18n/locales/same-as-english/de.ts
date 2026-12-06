@@ -369,6 +369,8 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'otherCodes.col.status',
   'perf.cholesky',
   'physical.name',
+  'planDraw.key.beam',
+  'planDraw.key.wall',
   'pieces.dir.x',
   'pieces.dir.y',
   'pieces.dir.z',

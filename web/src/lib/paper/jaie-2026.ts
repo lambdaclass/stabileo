@@ -227,6 +227,4 @@ export const LABELS = {
   references: 'References',
 };
 
-/** The LaTeX-typeset English PDF, and the original Spanish paper as presented. */
-export const PDF_HREF = '/papers/jaie-2026/stabileo-jaie-2026.pdf';
-export const ORIGINAL_PDF_HREF = '/papers/jaie-2026/stabileo-jaie-2026-es.pdf';
+export { PDF_HREF, ORIGINAL_PDF_HREF } from './pdfs';
