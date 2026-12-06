@@ -583,7 +583,7 @@
   .pro-ribbon[data-fit='2'] .pr-cmd-label, .pro-ribbon[data-fit='3'] .pr-cmd-label { display: none; }
   .pro-ribbon[data-fit='2'] .pr-cmd, .pro-ribbon[data-fit='3'] .pr-cmd { min-width: 32px; }
   .pro-ribbon[data-fit='3'] .pr-stages { width: 38px; }
-  .pro-ribbon[data-fit='3'] .pr-stage { justify-content: center; padding: 0; }
+  .pro-ribbon[data-fit='3'] .pr-stage, .pro-ribbon[data-fit='4'] .pr-stage { justify-content: center; padding: 0; }
   .pro-ribbon[data-fit='3'] .pr-stage-label, .pro-ribbon[data-fit='3'] .pr-badge { display: none; }
   .pro-ribbon[data-fit='4'] .pr-group-label { display: none; }
   .pro-ribbon[data-fit='4'] .pr-cmd-label { display: none; }

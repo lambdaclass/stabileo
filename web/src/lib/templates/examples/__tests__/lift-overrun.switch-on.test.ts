@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { BUILDINGS } from '../../../../../scripts/pro-examples/buildings';
 import { codeToModel } from '../../../model/code/format';
-import { windHeightField } from '../../../engine/loads/wind-pressure-field';
+import { windHeightField, windHeightLoads } from '../../../engine/loads/wind-pressure-field';
 
 for (const id of ['pro-rc-lift-core', 'pro-rc-party-wall']) {
   for (const entry of ['generator', 'gallery']) {
@@ -30,6 +30,14 @@ for (const id of ['pro-rc-lift-core', 'pro-rc-party-wall']) {
       expect(tops.every(t => nodes.get(t.nodeId)!.z === roof), 'on the roof, where the frame ends').toBe(true);
       expect(tops.reduce((s, t) => s + t.force, 0), 'the unit pressure over the overrun, times the declared width').toBeCloseTo(cap - roof, 9);
       expect(whole.members).toEqual(below.members);
+      const e = 1.7, force = tops.reduce((s, t) => s + t.force, 0);
+      const lumped = (ecc: number) => windHeightLoads({ ...whole, members: [] }, axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, ecc).nodal.map(l => ({ ...l, p: nodes.get(l.nodeId)! }));
+      const plain = lumped(0), twisted = lumped(e);
+      const cx = plain.reduce((s, l) => s + l.p.x, 0) / plain.length, cy = plain.reduce((s, l) => s + l.p.y, 0) / plain.length;
+      const moment = (ls: typeof plain) => ls.reduce((s, l) => s + (l.p.x - cx) * l.fy - (l.p.y - cy) * l.fx + l.mz, 0);
+      expect(twisted.reduce((s, l) => s + l.fx, 0), 'the push, unchanged by the eccentricity').toBeCloseTo(axis === 'x' ? force : 0, 9);
+      expect(twisted.reduce((s, l) => s + l.fy, 0)).toBeCloseTo(axis === 'y' ? force : 0, 9);
+      expect(moment(twisted) - moment(plain), 'the torque, eccentricity times force').toBeCloseTo(e * force, 6);
     });
   }
 }
