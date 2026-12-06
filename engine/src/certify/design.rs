@@ -774,7 +774,11 @@ pub fn cirsoc301_ratio_enclosures(
     let has_axial = tiny.lt(n.abs());
     let has_mx = tiny.lt(mx);
     let inter_runs = tri_or(has_axial.and(tri_or(has_mx, has_my)), has_mx.and(has_my));
+    let single_angle = crate::postprocess::cirsoc301_check::shape_of(m.shape.as_deref()) == Some(crate::postprocess::cirsoc301_check::Shape::SingleAngle);
     let interaction = present(inter_runs, || {
+        if single_angle {
+            return Err(format!("{}: the H.2 interaction of a single angle is not enclosed", CIRSOC301_CHECK_NAMES[5]));
+        }
         // H.1: the axial ratio of the demand's sign (compression at Nu = 0), the
         // flexural ratios of both axes.
         let ar_t = ratio(CIRSOC301_CHECK_NAMES[0], t_dem, &cap_t);
