@@ -35,7 +35,10 @@ it('known wrong result: #1950 — switches off preserve main public routes, nav 
 it('known wrong result: #1916 — keeps Fehér main controls and hides only added sliders, explanations and Hungarian research', () => {
   off();
   for (const path of main.research) {
-    expect(publishedLocales(path), path).toEqual(main.researchLocales[path as keyof typeof main.researchLocales]);
+    const expected = [...main.researchLocales[path as keyof typeof main.researchLocales]];
+    expect(expected.indexOf('it'), path).toBe(expected.indexOf('zh') - 1);
+    expected.push('nl');
+    expect(publishedLocales(path), path).toEqual(expected);
   }
   const body = render(ShapePage).body;
   for (const id of ['shape-theta', 'shape-delta']) expect(body).toContain(`id="${id}"`);

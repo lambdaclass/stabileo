@@ -10,13 +10,17 @@ Two consecutive 4 m cantilever members with transverse loads ramping from zero t
 
 The shared fixed-end action calculation recognized a small ramp as uniform and integrated its starting intensity over the entire member. It now integrates the supplied endpoint intensities and interval, and retains each nonzero point force or couple. Rebuild copied worksheets that use fixed-end actions, including the direct stiffness load vector, Cross, slope-deflection, displacement and compatibility lessons. Saved production solver results use their own assembly.
 
-## Support couples under axial load
+## Recovered reactions in the worksheet
 
-In the planar compatibility lesson, apply a 10,000 kN axial force along a cantilever and opposing nodal couples of +10 and −9.999995 kN·m. The axial force acts along the line through the support, so moment equilibrium requires a support couple of −0.000005 kN·m. The old worksheet could show zero in the reaction table and omit the couple from the sketch even when it confirmed equilibrium. It compared the moment with a display threshold derived from the axial load. Reaction calculations, tables, sketches and comparisons now scale each quantity in its own units for either axial-deformation option. Regenerate any copied worksheets that combine large forces and small couples.
+In both axial extensibility modes a large axial load could hide a real, smaller support couple in the reaction sketch, table and comparison. The worksheet now displays the recovered values directly. The separate force and moment tolerances apply to equilibrium residuals. Regenerate any copied compatibility worksheet that combines forces and couples of very different magnitudes.
+
+Worksheet tables, point-load arrows and couple symbols also retain nonzero values below the former fixed display cutoffs. The plain-text and mathematical labels use scientific notation for small magnitudes.
 
 ## Printed steel verification steps
 
 Regenerate a CIRSOC 301 verification report to update its printed equations. The steps now convert products of stress in MPa and area in mm² to kN. The lateral-torsional buckling steps identify the nominal bending resistance as the lesser of the calculated buckling resistance and the plastic moment. The same three-member portal gives identical numerical verification data before and after these changes.
+
+Rebuild axial diagrams with interior point loads and recheck horizontal and vertical force balance separately. The worksheet now refuses nonzero axially distributed loads whose variation along the span it cannot recover. Use the linear frame analysis for those diagrams.
 
 ## Section forces and reference comparisons
 
@@ -29,6 +33,8 @@ Regenerate worksheets with opposing couples to see the raw support reaction in t
 Regenerate planar compatibility worksheets that include a concentrated member couple. The diagram now includes both bending moments at the exact load station. Previously it joined neighboring samples across the jump. Support-couple derivations also retain the operand precision needed to see cancellation.
 
 Worksheet equations and tables now format the mantissa and exponent together. In earlier Italian PR builds, a value immediately below a power of ten could be printed one order of magnitude too large. Regenerate copied worksheets that used scientific notation.
+
+A large horizontal load could hide a free joint’s vertical imbalance, and moving the moment origin could hide a missing support couple. The compatibility worksheet now assembles the end actions in each direction and checks the recovered support couple at the support itself. Rebuild the worksheet and check each horizontal, vertical and rotational equilibrium equation.
 
 ## Reading a printed substitution
 

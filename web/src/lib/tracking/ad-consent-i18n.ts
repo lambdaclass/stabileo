@@ -91,6 +91,13 @@ export const adConsentTranslations: Record<string, Record<string, string>> = {
     'adConsent.details': 'Meta：_fbp 和 _fbc，90 天。Google：_ga 和 _gcl_au，最长 2 年。Stabileo：stb_visit，30 天。您可以随时在网站底部或编辑器设置中的“广告 Cookie”处更改。Meta 和 Google 可能依据其自身政策在美国处理这些数据。',
     'adConsent.settingHint': '经您许可，Meta 和 Google 会衡量哪些广告为 Stabileo 带来了访客。撤回许可后，它们将不再接收数据，我们也会删除它们的 Cookie。',
   },
+  nl: {
+    'adConsent.label': 'Advertentiecookies',
+    'adConsent.text': 'Met jouw toestemming gebruiken we cookies van Meta en Google om te leren welke advertenties mensen naar Stabileo brengen.',
+    'adConsent.accept': 'Accepteren',
+    'adConsent.decline': 'Weigeren',
+    'adConsent.privacy': 'Privacy',
+  },
 };
 
 registerFeatureDictionaries(adConsentTranslations);

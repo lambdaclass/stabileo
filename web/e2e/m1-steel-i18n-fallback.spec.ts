@@ -86,6 +86,16 @@ test.describe('a stored locale the app no longer offers', () => {
     const body = await page.getByTestId('conn-experimental-banner').innerText();
     expect(body.trim().length).toBeGreaterThan(20);
 
+    await expect(page.getByTestId('conn-sec-bolts').locator('.title')).toHaveText('Bolts');
+    await expect(page.getByTestId('conn-sec-welds').locator('.title')).toHaveText('Welds');
+
+    const leak = await page.evaluate(() => {
+      const root = document.querySelector('.conn-tab') ?? document.body;
+      const text = root.textContent ?? '';
+      return ['検定', '支圧', '利用率']
+        .filter((w) => text.includes(w));
+    });
+    expect(leak, `Japanese strings leaked: ${leak.join(', ')}`).toEqual([]);
     const panel = page.locator('.conn-tab');
     await expect(panel).toBeVisible();
     for (const key of ['conn.verify', 'conn.bearing', 'conn.utilization', 'conn.boltCheck', 'conn.weldCheck']) {

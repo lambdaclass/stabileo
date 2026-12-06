@@ -1,4 +1,4 @@
-import { numbers } from '../../__tests__/localized-numbers';
+import { numbers as localizedNumbers } from '../../__tests__/localized-numbers';
 import { expect, it, vi } from 'vitest';
 import { benchmark, closedForm, DAMPING, difference, impliedRho, model, projection, recompute, roof, type Results } from '../benchmark';
 import { translations } from '../strings';
@@ -62,7 +62,12 @@ it('dispatches both combinations through production WASM wrappers with the modal
   } finally { vi.restoreAllMocks(); }
 });
 
+const numbers = (v: unknown) => JSON.stringify(v).match(/ρ = \(V_CQC² − V_SRSS²\) \/ \(2 V₁ V₂\)|det\([^)]*\)\s*=\s*0|[+−-]?\d+(?:\.\d+)*(?:[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?|[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g) ?? [];
 const equationNumbers = (v: unknown) => JSON.stringify(v).match(/[+−-]?\d+(?:\.\d+)*(?:[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/g) ?? [];
+
+it.each([['−20', '+20'], ['−20', '20'], ['10⁻⁸', '10⁸']])('distinguishes %s from %s in translated benchmark data', (original, mutation) => {
+  expect(numbers(original)).not.toEqual(numbers(mutation));
+});
 
 it.each([['−20', '20'], ['10⁻⁸', '10⁸']])('known wrong result: #2595 — numeric tokens distinguish %s from %s', (a, b) => {
   expect(equationNumbers(a)).not.toEqual(equationNumbers(b));
@@ -73,25 +78,29 @@ function checkEquations(equations: string) {
   expect(equations).toMatch(/ξ = 5\s*%/);
   expect(equations).toMatch(/K = \[\[1020, −20\], \[−20, 1230\]\] kN\/m(?![\p{L}\p{N}·/])/u);
   expect(equations).toContain('det(K − ω²M) = 0');
+  expect(equations).toContain('Sa = 1 m/s²');
+  expect(equations).toContain('ξ = 5%');
+  expect(equations).toMatch(/(?:are|son|são|Fundamentschubkräfte|valent|kuvvetleri|talpnyíróerők|sono|为|voet) Γ²Sa(?:[.。]|’dır\.)/u);
+  expect(numbers(equations).sort()).toEqual(numbers(translations.en.equations).sort());
   expect(equations).toMatch(/Sa = 1 m\/s²(?![\p{L}\p{N}·/^])/u);
   expect(equations).toMatch(/(?<![−+\-\s]) Γ²Sa(?=[.。’])/u);
   expect(equationNumbers(equations).sort()).toEqual(equationNumbers(translations.en.equations).sort());
 }
 
-it.each([['K − ω²M', 'K + ω²M'], ['m/s²', 'm/s']])('known wrong result: #2595 — rejects %s replaced by %s', (from, to) => {
+it.each([['K − ω²M', 'K + ω²M'], ['m/s²', 'm/s'], [') t', ') t/m'], ['kN/m', 'N/m']])('known wrong result: #2595 — rejects %s replaced by %s', (from, to) => {
   expect(() => checkEquations(translations.it.equations.replace(from, to))).toThrow();
 });
 
 it('supplies complete keys with the same numbers in all public locales', () => {
   checkEquations(translations.en.equations);
-  for (const locale of ['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const) {
+  for (const locale of ['es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'] as const) {
     expect(Object.keys(translations[locale]).sort()).toEqual(Object.keys(translations.en).sort());
     checkEquations(translations[locale].equations);
     expect(translations[locale].limitations).toHaveLength(3);
     expect(translations[locale].title).not.toEqual(translations.en.title);
     expect(translations[locale].lead).not.toEqual(translations.en.lead);
     for (const key of Object.keys(translations.en) as (keyof typeof translations.en)[]) {
-      expect(numbers(JSON.stringify(translations[locale][key]), locale).sort(), `${locale}.${key}`).toEqual(numbers(JSON.stringify(translations.en[key]), "en").sort());
+      expect(localizedNumbers(JSON.stringify(translations[locale][key]), locale).sort(), `${locale}.${key}`).toEqual(localizedNumbers(JSON.stringify(translations.en[key]), "en").sort());
     }
   }
 });
@@ -108,12 +117,25 @@ it('matches the closed form through the real production WASM boundary', async ()
   }
 });
 
+it('known wrong result: #2613 — rejects addition of squared modal base shears in the correlation equation', () => {
+  const source = translations.nl.impliedNote;
+  expect(numbers(source.replace('V_CQC² − V_SRSS²', 'V_CQC² + V_SRSS²'))).not.toEqual(numbers(source));
+});
+
 it('known wrong result: #2595 — the reduced stiffness matrix carries its force and length units', () => {
   expect(() => checkEquations(translations.it.equations.replace('kN/m', 'N/m'))).toThrow();
 });
 
+it('known wrong result: #2613 — changing the damping unit invalidates the equations', () => {
+  expect(() => checkEquations(translations.it.equations.replace('5%', '5‰'))).toThrow();
+});
+
 it('known wrong result: #2595 — modal base shear squares participation', () => {
   expect(() => checkEquations(translations.it.equations.replace('Γ²Sa', 'ΓSa'))).toThrow();
+});
+
+it('known wrong result: #2613 — rejects a reversed modal base shear', () => {
+  expect(() => checkEquations(translations.it.equations.replace('Γ²Sa', '−Γ²Sa'))).toThrow();
 });
 
 it('known wrong result: #2595 — rejects stiffness expressed per millimetre', () => {

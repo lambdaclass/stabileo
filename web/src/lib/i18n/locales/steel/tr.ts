@@ -1,4 +1,4 @@
-import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
+import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import type { Translations } from '../../types';
 
@@ -31,7 +31,7 @@ const steelTr: Translations = {
   'steel.notice.noDemands': 'Henüz tesir yok: modeli kombinasyonlarla çözün.',
 
   // ─── Assumptions of the existing checker ───
-  'steel.assume.unbracedLengthIsMemberLength': 'Desteksiz boy: fiziksel elemanınki (aralarında onları tutan hiçbir şey olmayan doğrusal segmentler birlikte alınır); çubukta bir Lb belirtilmişse o kullanılır.',
+  'steel.assume.unbracedLengthIsMemberLength': "Desteksiz boy: fiziksel elemanınki (aralarında onları tutan hiçbir şey olmayan doğrusal segmentler birlikte alınır); çubukta bir Lb belirtilmişse o kullanılır. Basınç başlığındaki yanal desteklerin konumları da desteksiz parça boyunu belirleyebilir.",
   'steel.assume.webAndFlangeThicknessInferred': 'Kesit belirtmediğinde gövde ve başlık kalınlıkları genişliğin kesirleri olarak tahmin edilir.',
   'steel.assume.ultimateStrengthInferred': 'Malzeme belirtmediğinde kopma dayanımı 1.25·fy olarak tahmin edilir.',
   'steel.assume.netAreaEqualsGross': 'Etkili net alan brüt alana eşit alınır: delik düşülmez ve kayma gecikmesi katsayısı uygulanmaz.',
@@ -369,7 +369,7 @@ const steelTr: Translations = {
   'generator.hint.roofBracing': 'Çatı düzleminde bir rüzgar kirişi. Aşıkların yerini tutmaz: yalnızca uç açıklıkları çaprazlamak iç çerçeveleri yanal tutulmasız bırakır.',
   'generator.ui.trussBracing': 'Kafes kirişler arası düşey çaprazlama',
   'generator.notice.bracingIncomplete': 'Seçilen çaprazlama tam bir yük yolu oluşturmuyor. Yol şudur: çatı düzlemi → kafes kirişler arası düşey çaprazlama → saçak hattı → saçak kirişleri → çaprazlı cephe → zemin. Yalnızca çatı düzlemini çaprazlamak, hâlâ kayan bir plağı üçgenler; yalnızca düşey çaprazlama ise çatıyı zemine ulaşmayan bir saçak hattına bağlar. Yine de oluşturulur: geometri geçerlidir ve kendi yönteminizle çaprazlayabilirsiniz.',
-  'generator.notice.bracingWithoutEaveBeams': 'Çaprazlama sistemi tam ancak saçak kirişleri yok: tepki zemine yalnızca çaprazlı açıklıklarda ulaşır ve ölçülen boyuna rijitlik bir mertebe düşer.',
+  'generator.notice.bracingWithoutEaveBeams': 'Çaprazlama sistemi tam ancak saçak kirişleri yok: tepki zemine yalnızca çaprazlı açıklıklarda ulaşır ve boyuna rijitlik belirgin biçimde düşebilir; ne kadar düşeceği geometriye, kesitlere ve çaprazlama düzenine bağlıdır.',
   'generator.hint.trussBracing': 'Komşu kafes kirişler arasında, her açıklıkta üç düzlemde düşey çaprazlar: iki saçak ve orta istasyon. Çatı düzlemini saçak hattına indiren budur.',
   'generator.assume.trussBracingTiesRoofToBearing': 'Kafes kirişler arası düşey çaprazlama: bina boyunca düşey düzlemlerde, bir çerçevenin üst başlığını sonraki çerçevenin oturma hattına bağlayan iki ucu mafsallı çaprazlar. Çatı düzlemini saçağa indiren eleman budur; hiçbir birleşim tasarlanmaz.',
   'generator.ui.material': 'Malzeme',
@@ -605,8 +605,10 @@ const steelTr: Translations = {
   'steel.f62.branch.slender': 'narin başlık (F.6.2(c))',
   'steel.f62.branch.undetermined': 'dal belirlenemedi',
   'steel.f62.missing.flangeGeometry': 'Başlık genişliği ve kalınlığı.',
+  "steel.f62.missing.symmetricSy": "I/H kesitin zayıf eksene göre atalet momenti veya elastik kesit modülü.",
+  "steel.f62.missing.minimumSy": "Kanal kesitin zayıf eksene göre en küçük elastik kesit modülü.",
   'steel.f62.missing.slendernessLimits': 'Tablo B.4.1b durum 14 için pozitif Fy girin: λpf = 0,38√(E/Fy), λrf = 1,00√(E/Fy).',
-  'steel.f62.lambdaLabel': 'Başlık narinliği λf',
+  'steel.f62.lambdaLabel': "Başlık narinliği λf (tam başlık genişliği b: I/H → b/(2·tf), U/C → b/tf)",
   'steel.f62.fcrLabel': 'Başlık narin çıkarsa Fcr (F.6.3)',
   'steel.workflow.clause.cb': 'Cb — moment gradyanı katsayısı (F.1.1)',
   'steel.workflow.clause.cbState': 'İstasyonlar varsa ve kesit F.1.1 kapsamındaysa moment diyagramından hesaplanır; aksi halde yönetmeliğin izin verdiği Cb = 1 alınır. Hesaplanması yanal desteği doğrulamaz.',
@@ -1262,7 +1264,7 @@ const steelTr: Translations = {
   'steel.tc.calc.xBarWeld': 'x̄ = {xBar} mm (Şekil D.3.1), L = {L} mm',
   'steel.tc.calc.hole': 'Delik: {hole} mm (Tablo J.3.3) + 2 mm = {dh} mm  (B.4.2.2)',
   'steel.tc.calc.chains': 'Düz zincir: {straight} mm²; zikzak zincir: {zig} mm²; büyük olan düşülür  (B.4.2.2)',
-  'steel.tc.calc.an': 'An = Ag − Σ delikler = {Ag} − {deduct} = {An} mm²  (B.4.2.2)',
+  'steel.tc.calc.an': "An = Ag − belirleyici net kesinti = {Ag} − {deduct} = {An} mm²  (B.4.2.2)",
   'steel.tc.calc.oneBolt': 'Sıra başına bir bulon: Ae = birleştirilen elemanların net alanı = {Aconn} − {deduct} = {Ae} mm²  (D.3(2)(a))',
   'steel.tc.calc.xBarBolt': 'x̄ = {xBar} mm (Şekil D.3.1), L = ({n} − 1)·{pitch} = {L} mm',
   'steel.tc.calc.aeAn': 'Ae = An·U = {An}·{U} = {Ae} mm²  (D.3(2)(a), D.3.1)',
@@ -1343,9 +1345,9 @@ const steelTr: Translations = {
   'c301.demand': '  {what} = {value}; oran = {ratio}',
   'c301.notEvaluated': '  DEĞERLENDİRİLMEDİ — {reason}',
   'c301.d.yieldTitle': '§D.2(a) — Brüt kesitte akma:',
-  'c301.d.yield': `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0.90·Pn = {phiPn} kN  (D.2.1)`,
+  'c301.d.yield': `  Ag = {Ag} mm²; Pn = Fy·Ag = ${yieldForce} = {Pn} kN; φPn = 0,90·Pn = {phiPn} kN  (D.2.1)`,
   'c301.d.ruptureTitle': '§D.2(b) — Etkin net kesitte kırılma:',
-  'c301.d.rupture': `  Ae = {Ae} mm²; Pn = Fu·Ae = ${ruptureForce} = {Pn} kN; φPn = 0.75·Pn = {phiPn} kN  (D.2.2)`,
+  'c301.d.rupture': `  Ae = {Ae} mm²; Pn = Fu·Ae = ${ruptureForce} = {Pn} kN; φPn = 0,75·Pn = {phiPn} kN  (D.2.2)`,
   'c301.d.governs': '  Belirleyici: {which}, φPn = {phiPn} kN',
   'c301.d.anGiven': '  An = {An} mm² (verilen)',
   'c301.d.anHoles': '  An = Ag − n·dh·t + Σs²t/4g = {Ag} − {count}·{dh}·{t} + {stagger} = {An} mm²  (dh = çekme kuvvetine dik nominal delik boyutu + 2 mm, J.3.3 / B.4.2.2)',
@@ -1367,7 +1369,8 @@ const steelTr: Translations = {
   'c301.e.compactQ': '  Narin eleman yok (Tablo B.4.1a): Q = 1',
   'c301.e.fcrInelastic': '  λc·√Q = {lam} ≤ 1,5 → Fcr = Q·0.658^(Q·λc²)·Fy = {Fcr} MPa  ({clause})',
   'c301.e.fcrElastic': '  λc·√Q = {lam} > 1,5 → Fcr = 0.877/λc²·Fy = {Fcr} MPa  ({clause})',
-  'c301.e.e4NotApplicable': '  §E.4: J/Cw yok; kz·Lz ≤ ky·L olan çift simetrili kesite uygulanmaz',
+  'c301.e.e4NotApplicable': "  §E.4: J veya Cw eksik, çift simetrili I/H kesiti. Etkin burulma boyu kz·Lz ≤ ky·L (zayıf eksende etkin eğilmeli burkulma boyu).",
+  'c301.e.torsionalLength': `  Burulma boyu: ${torsionalLengthTrace}`,
   'c301.e.e4Torsional': '  §E.4 burulmalı burkulma: Fe = [π²·E·Cw/(kz·Lz)² + G·J]/(Ix + Iy) = {Fe} MPa  (E.4.4)',
   'c301.e.e4Geometry': '  §E.4: e0 = {e0} mm, ro² = {ro2} × 100 mm², H = {H}  (E.4.10, E.4.11)',
   'c301.e.e4Tee': '  §E.4(a): Fcry = {Fcry} MPa, Fcrz = G·J/(Ag·ro²) = {Fcrz} MPa → Fcr = {Fcr} MPa  (E.4.2, E.4.3)',

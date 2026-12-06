@@ -27,7 +27,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "L'article 9.6.1.2 exige une armature minimale de flexion égale à la plus grande des deux valeurs 0.25·√f'c/fy·bw·d et 1.4/fy·bw·d. On la traite d'ordinaire comme un plancher que l'on n'atteint presque jamais. Dans les poutres de logements, on l'atteint tout le temps."
+      "t": "L'article 9.6.1.2 exige une armature minimale de flexion égale à la plus grande des deux valeurs 0.25·√f'c/fy·bw·d et 1.4/fy·bw·d. On la traite d'ordinaire comme un plancher que l'on n'atteint presque jamais. Dans les poutres de logements, on l'atteint tout le temps. Exprimer les deux résistances en MPa. As,min a l’unité de surface de bw·d."
     },
     {
       "k": "table",

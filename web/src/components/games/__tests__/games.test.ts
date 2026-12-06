@@ -10,7 +10,11 @@ import { hubStrings } from '../strings';
 import { loadGamesPage } from '../load-page';
 import GamesPage from '../GamesPage.svelte';
 
-const LOCALES = Object.keys(LOCALE_NAMES) as Locale[];
+const LOCALES: Locale[] = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh'];
+LOCALES.push('it', 'nl');
+for (const locale of Object.keys(LOCALE_NAMES) as Locale[]) {
+  if (!LOCALES.includes(locale)) LOCALES.push(locale);
+}
 const width = (s: string) => s.length + (s.match(/[\p{Script=Han}　-〿＀-￯]/gu)?.length ?? 0);
 afterEach(() => setPublicLocale('en'));
 
@@ -122,6 +126,17 @@ it.each(['meta', 'how.1'] as const)('describes both diagram types and asks for t
 it.each([0, 1, 2, 3])('labels %i remaining lives in French', n => {
   setPublicLocale('fr');
   expect(tg('livesLeft', { n })).toBe(`Vies restantes : ${n}`);
+});
+
+it.each(['nl', 'it'] as const)('known wrong result: #2613 — renders the games hub and card in %s', locale => {
+  setPublicLocale(locale);
+  expect(hubStrings[locale].title).toBe(locale === 'nl' ? 'Spellen' : 'Giochi');
+  expect(GAMES[0].copy[locale].title).toBe(gameStrings[locale].title);
+  const body = render(GamesPage, { props: { path: '/games' } }).body;
+  expect(body).toContain(hubStrings[locale].title);
+  const card = [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+    .some(([, attributes, contents]) => attributes.includes(`href="/${locale}/games/diagram-game/"`) && contents.includes(gameStrings[locale].title));
+  expect(card).toBe(true);
 });
 
 it('known wrong result: #2595 — the Italian games hub renders its own heading and diagram game card', () => {
