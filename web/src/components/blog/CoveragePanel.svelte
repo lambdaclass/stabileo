@@ -18,7 +18,7 @@
   const languages = $derived(new Intl.DisplayNames([locale], { type: 'language' }));
   const number = $derived(new Intl.NumberFormat(locale));
   const plural = $derived(new Intl.PluralRules(locale));
-  const counted = (of: CoverageArea, n: number) => labels.units[of][plural.select(n) === 'one' ? 'one' : 'other'].replace('{n}', number.format(n));
+  const counted = (of: CoverageArea, n: number) => (labels.units[of][plural.select(n)] ?? labels.units[of].other).replace('{n}', number.format(n));
 
   const capitalized = (text: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
   const region = (code: string) => regions.of(code) ?? code;

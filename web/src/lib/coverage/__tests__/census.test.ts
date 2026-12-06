@@ -94,6 +94,13 @@ describe('the coverage roadmap', () => {
     expect(pending(shipped, 'bridges', 'review')).toEqual([]);
   });
 
+  it('drops a planned code once the registries count it under their own key', () => {
+    const shipped: Census = { ...census, concrete: [...census.concrete, { key: 'nbr6118-2023', name: 'NBR 6118', country: 'BR' }], masonry: [...census.masonry, { key: 'TMS 402', name: 'TMS 402', country: 'US' }] };
+    expect(pending(census, 'concrete', 'planned').map((e) => e.name)).toContain('NBR 6118');
+    expect(pending(shipped, 'concrete', 'planned').map((e) => e.name)).not.toContain('NBR 6118');
+    expect(pending(shipped, 'masonry', 'planned')).toEqual([]);
+  });
+
   it('gives every entry a name the page can show', () => {
     for (const e of ROADMAP) expect(e.area === 'languages' || Boolean(e.name ?? e.country), `${e.area}:${e.key}`).toBe(true);
   });

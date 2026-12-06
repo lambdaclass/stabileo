@@ -60,7 +60,8 @@ function materials(): CensusEntry[] {
 function concrete(): CensusEntry[] {
   const sheets = SHEET_CODE_LIST.map((code) => ({ key: code, name: SHEET_CODES[code].name, country: SHEET_CODES[code].country }));
   const compact = (key: string) => key.replace(/-/g, '');
-  const calculator = DESIGN_CODES.filter((c) => c.implemented && c.key === `${c.id}-${c.edition}` && !sheets.some((s) => compact(s.key) === compact(c.key)))
+  const argentine = (c: (typeof DESIGN_CODES)[number]) => c.key === `${c.id}-${c.edition}` && REGULATIONS.some((r) => r.id === c.id && r.edition === c.edition);
+  const calculator = DESIGN_CODES.filter((c) => c.implemented && argentine(c) && !sheets.some((s) => compact(s.key) === compact(c.key)))
     .map((c) => ({ key: c.key, name: c.label, country: 'AR' }));
   return [...sheets, ...calculator];
 }

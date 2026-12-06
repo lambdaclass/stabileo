@@ -67,7 +67,7 @@ export function available(census: Census, area: CoverageArea): CensusEntry[] {
 }
 
 export function pending(census: Census, area: CoverageArea, state: RoadmapState): (CensusEntry | RoadmapEntry)[] {
-  const counted = new Set(census[area].map((e) => e.key));
+  const counted = new Set(census[area].flatMap((e) => (e.name ? [e.key, e.name] : [e.key])));
   const built = state === 'review' ? census[area].filter((e) => e.state === 'review') : [];
-  return [...built, ...ROADMAP.filter((e) => e.area === area && e.state === state && !counted.has(e.key))];
+  return [...built, ...ROADMAP.filter((e) => e.area === area && e.state === state && !counted.has(e.key) && !(e.name && counted.has(e.name)))];
 }
