@@ -7,6 +7,7 @@ import type { P2 } from './draw-on-plan';
 import { framingAt, slabFraming, type FramingAt, type SlabEdge } from './slab-on-plan';
 import { insidePolygon } from './slab-panels';
 import type { SlabOutline } from './slab-outlines';
+import { spanAngleOf, spanVector } from './slab-span';
 
 /**
  * - `framed`: every side on something, or a one-way slab with its joists held at both ends;
@@ -28,11 +29,11 @@ export interface SlabSupport {
 
 const ONE_WAY = new Set(['joist', 'hollowCore', 'composite']);
 
-/** The axis a one-way slab's joists run along, if it has one. */
-export function spanOf(o: { typology?: string }, data: unknown): 'x' | 'y' | null {
+/** The direction a one-way slab's joists run along, as a unit vector, if it has one. */
+export function spanOf(o: { typology?: string }, data: unknown): P2 | null {
   if (!ONE_WAY.has(o.typology ?? '')) return null;
-  const d = data as { ribs?: { direction?: 'x' | 'y' }; spanDirection?: 'x' | 'y' } | undefined;
-  return d?.ribs?.direction ?? d?.spanDirection ?? null;
+  const a = spanAngleOf(data);
+  return a === null ? null : spanVector(a);
 }
 
 /** Whether a column's footprint, by its corners, stands under the outline or on its edge. */
@@ -69,7 +70,7 @@ export function slabSupport(o: Pick<SlabOutline, 'id' | 'pts' | 'z' | 'typology'
   const span = spanOf(o, data);
   const rest = ((): SlabRest => {
     if (span) {
-      const d = span === 'x' ? { x: 1, y: 0 } : { x: 0, y: 1 };
+      const d = span;
       const mid = o.pts.reduce((s, p) => s + p.x * d.x + p.y * d.y, 0) / o.pts.length;
       const ends = sides.filter((e) => { const L = Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y); return L > 1e-9 && Math.abs((e.b.x - e.a.x) * d.x + (e.b.y - e.a.y) * d.y) / L < Math.SQRT1_2; });
       const at0 = (e: SlabEdge) => ((e.a.x + e.b.x) / 2) * d.x + ((e.a.y + e.b.y) / 2) * d.y < mid;

@@ -10,6 +10,7 @@ import { placeFrame, placeSlabs } from '../../model/building/build-on-grid';
 import { physicalGroups, declarePhysicalTypology } from '../physical';
 import { savePlankType, saveDeckProfile, setSlabSystem, specialPanels } from '../special-floors';
 import { memoriaInput } from '../memoria-inputs';
+import { readSlabPanel } from '../slab-panel-reading';
 import type { StructuralGrid } from '../../model/grid';
 import * as wasmSolver from '../../engine/wasm-solver';
 
@@ -64,6 +65,16 @@ describe('special slabs', () => {
     saveDeckProfile({ id: 'd1', name: 'D75', hr: 0.075, t: 0.0009, as: 0.0012, ycg: 0.0375, fy: 280, ribWidth: 0.15, ribSpacing: 0.3, weight: 0.12, phiMnDeck: 8 });
     setSlabSystem(`S${g2.id}`, { deckId: 'd1' });
     expect(specialPanels().find((p) => p.key === `S${g2.id}`)!.rows.map((r) => r.titleKey)).toContain('check.deck.flexure');
+
+    // Read at an angle: along an axis as before; at 45° the rows run along the diagonal.
+    const g1 = physicalGroups().find((g) => `S${g.id}` === ps[0]!.key)!;
+    const [rx, r0, ry, r90, r45] = [readSlabPanel(g1, 'x'), readSlabPanel(g1, undefined, 0), readSlabPanel(g1, 'y'), readSlabPanel(g1, undefined, 90), readSlabPanel(g1, undefined, 45)];
+    expect(r0!.pos.map((p) => p.at)).toEqual(rx!.pos.map((p) => p.at));
+    r0!.pos.forEach((p, i) => expect(p.m).toBeCloseTo(rx!.pos[i]!.m, 9));
+    r90!.neg.forEach((p, i) => expect(p.m).toBeCloseTo(ry!.neg[i]!.m, 6));
+    expect(r90!.dir).toBe('y');
+    expect(r45!.span).toBeCloseTo(12 / Math.SQRT2, 6);
+    expect(r45!.pos.length).toBeGreaterThan(rx!.pos.length);
 
     const m = memoriaInput((k) => k, 'en');
     expect(m.elements.filter((e) => e.id.startsWith('sp-'))).toHaveLength(2);

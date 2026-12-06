@@ -425,5 +425,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "rcSheets.cut.unplanned",
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',
-  "planDraw.key.load"
+  "planDraw.key.load",
+  "buildEdit.kindTyp"
 ];
