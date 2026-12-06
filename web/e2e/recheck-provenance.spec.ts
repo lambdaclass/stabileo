@@ -496,12 +496,17 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 810, height: 390 }
       if (viewport.height === 390) expect(overflow).toBeGreaterThan(0);
       if (overflow > 0) {
         await notice.hover();
-        await page.mouse.wheel(0, -overflow - 1);
-        await expect.poll(() => notice.evaluate(el => el.scrollTop)).toBe(0);
-        await page.mouse.wheel(0, overflow + 1);
-        // scrollHeight/clientHeight are integers; scrollTop can be fractional.
-        await expect.poll(() => notice.evaluate(el =>
-          Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop))).toBeLessThanOrEqual(1);
+        // A wheel sent while the previous one still animates is pulled back by it.
+        await expect(async () => {
+          await page.mouse.wheel(0, -overflow - 1);
+          expect(await notice.evaluate(el => el.scrollTop)).toBe(0);
+        }).toPass();
+        await expect(async () => {
+          await page.mouse.wheel(0, overflow + 1);
+          // scrollHeight/clientHeight are integers; scrollTop can be fractional.
+          expect(await notice.evaluate(el =>
+            Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop))).toBeLessThanOrEqual(1);
+        }).toPass();
       }
 
       // Use wheel input inside the notice for each target: scrollIntoViewIfNeeded

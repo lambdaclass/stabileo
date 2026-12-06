@@ -1,6 +1,6 @@
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
 import { test, expect, type Page } from '@playwright/test';
-import { pickLanguage } from './fixtures';
+import { closeTabList, openTabList, pickLanguage } from './fixtures';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHANGELOG } from '../src/lib/changelog';
@@ -378,7 +378,7 @@ test.describe('blog', () => {
     await expect(links.first()).toHaveAttribute('target', '_blank');
 
     await page.goto('/app/pro?example=validation-06&e2e=1');
-    await expect(page.getByRole('tab', { name: /Validación 06/ })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
+    await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Validación 06/, { timeout: 30_000 });
     await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
   });
 
@@ -409,15 +409,17 @@ test.describe('blog', () => {
     const first = await context.newPage();
     await first.clock.install();
     await first.goto('/app/basic?example=portal-frame&e2e=1');
-    await expect(first.getByRole('tab', { name: /Portal Frame/ })).toBeVisible({ timeout: 30_000 });
+    await expect(first.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Portal Frame/, { timeout: 30_000 });
     await first.clock.fastForward(31_000);
     await expect.poll(() => first.evaluate(() => localStorage.getItem('stabileo-workspace') ?? '')).toContain('Portal Frame');
     await first.close();
 
     const page = await context.newPage();
     await page.goto('/app/pro?example=validation-06&e2e=1');
-    await expect(page.getByRole('tab', { name: /Validación 06/ })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
-    await expect(page.getByRole('tab', { name: /Portal Frame/ })).toHaveCount(1);
+    await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Validación 06/, { timeout: 30_000 });
+    await openTabList(page);
+    await expect(page.getByTestId('tab-switcher-row').filter({ hasText: /Portal Frame/ })).toHaveCount(1);
+    await closeTabList(page);
     await expect(page).toHaveURL(/\/app\/pro/);
     await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
   });
