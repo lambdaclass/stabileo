@@ -1778,7 +1778,7 @@ const steelIt: Translations = {
   "steelSheet.missing.firstOrderHint": "I momenti vengono da un'analisi lineare e la compressione li amplifica: CIRSOC 301 e AISC 360 chiedono momenti del secondo ordine. Un'analisi P-Δ conferma queste aste.",
   "steelSheet.missing.count": "{n} non dichiarate",
   "steelSheet.missing.badge": "Mancano dati",
-  "steelSheet.missing.firstOrderShort": "{n} aste da confermare per il primo ordine",
+  "steelSheet.missing.firstOrderShort": "{n} aste da confermare con il secondo ordine",
   "steelSheet.proposal.noneSlender": "Nessun profilo della famiglia rispetta la snellezza: KL/r = {klr} contro un limite di {limit} ({clause}). Lo cambia una lunghezza di libera inflessione più corta (vincolare un punto intermedio, collegare le croci dove si incrociano), un'asta che lavori solo a trazione, una famiglia con raggio d'inerzia maggiore (tubi) o coppie di angolari con le imbottiture dichiarate.",
   "steelSheet.proposal.noneStrength": "Nessun profilo della famiglia verifica ciò che governa ({clause}). Prova un'altra famiglia, coppie di angolari con le imbottiture dichiarate o una geometria diversa: più appoggi, luce minore o l'asta vincolata.",
 };

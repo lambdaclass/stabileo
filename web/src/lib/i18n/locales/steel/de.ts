@@ -1833,7 +1833,7 @@ const steelDe: Translations = {
   'steelSheet.missing.firstOrderHint': 'Die Momente stammen aus einer linearen Berechnung, und die Druckkraft vergrößert sie: CIRSOC 301 und AISC 360 verlangen Momente nach Theorie II. Ordnung. Eine P-Δ-Berechnung bestätigt diese Stäbe.',
   'steelSheet.missing.count': '{n} nicht festgelegt',
   'steelSheet.missing.badge': 'Angaben fehlen',
-  'steelSheet.missing.firstOrderShort': '{n} Stäbe nach Theorie I. Ordnung zu bestätigen',
+  'steelSheet.missing.firstOrderShort': '{n} Stäbe mit Theorie II. Ordnung zu bestätigen',
   'steelSheet.proposal.noneSlender': 'Kein Profil der Reihe erfüllt die Schlankheit: KL/r = {klr} bei einer Grenze von {limit} ({clause}). Das ändert eine kürzere Knicklänge (einen Zwischenpunkt halten, Kreuzverbände am Kreuzungspunkt verbinden), ein nur auf Zug wirkender Stab, eine Reihe mit größerem Trägheitsradius (Rohre) oder Winkelpaare mit festgelegten Futterblechen.',
   'steelSheet.proposal.noneStrength': 'Kein Profil der Reihe erfüllt den maßgebenden Nachweis ({clause}). Eine andere Reihe, Winkelpaare mit festgelegten Futterblechen oder eine andere Geometrie versuchen: mehr Auflager, kürzere Spannweite oder den Stab halten.',
 };

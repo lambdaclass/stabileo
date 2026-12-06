@@ -22,7 +22,6 @@
   const settings = $derived.by(() => { void modelStore.designData; return { ...cutSettings(), round: orderRounding() }; });
   const byKey = $derived(new Map(pieces.map((p) => [p.key, p])));
   const cut = $derived(cutPiecesOf(pieces, t));
-  const keyOfName = $derived(new Map(cut.map((p) => [p.name, p.key])));
   const lines = $derived(sortLines(orderLines(cut, settings, { ...(role ? { role } : {}), ...(level ? { level } : {}) }), sort));
   const families = $derived(group === 'family' ? byFamily(lines).map((f) => ({ ...f, lines: sortLines(f.lines, sort) })) : null);
   const total = $derived(orderTotal(lines));
@@ -30,7 +29,7 @@
   const kg = (x: number) => num(x, 0);
   function toggle(k: string) { const n = new Set(opened); if (n.has(k)) n.delete(k); else n.add(k); opened = n; }
   function onWaste(e: Event) { const x = Number((e.currentTarget as HTMLInputElement).value); if (Number.isFinite(x) && x >= 0 && x <= 50) setCutSettings({ waste: x / 100 }); }
-  const open = (name: string) => { const p = byKey.get(keyOfName.get(name) ?? ''); if (p) onopen(p); };
+  const open = (key: string) => { const p = byKey.get(key); if (p) onopen(p); };
 </script>
 
 {#snippet line(l: OrderLine)}
@@ -52,7 +51,7 @@
         <tbody>
           {#each l.lengths as x (x.cutLength)}
             <tr><td class="n">{num(x.cutLength, 3)}</td><td class="n">{x.count}</td><td class="n">{kg(x.kg)}</td>
-              <td class="pcs">{#each x.names as name (name)}<button type="button" class="link" onclick={(e) => { e.stopPropagation(); open(name); }} data-testid="steel-order-piece">{name}</button>{/each}</td></tr>
+              <td class="pcs">{#each x.keys as key, k (key)}<button type="button" class="link" onclick={(e) => { e.stopPropagation(); open(key); }} data-testid="steel-order-piece">{x.names[k]}</button>{/each}</td></tr>
           {/each}
         </tbody>
       </table>

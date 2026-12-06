@@ -1833,7 +1833,7 @@ const steelFr: Translations = {
   'steelSheet.missing.firstOrderHint': 'Les moments viennent d\'une analyse linéaire et la compression les amplifie : CIRSOC 301 et AISC 360 demandent des moments du second ordre. Une analyse P-Δ confirme ces barres.',
   'steelSheet.missing.count': '{n} non déclarées',
   'steelSheet.missing.badge': 'Données manquantes',
-  'steelSheet.missing.firstOrderShort': '{n} barres à confirmer au premier ordre',
+  'steelSheet.missing.firstOrderShort': '{n} barres à confirmer au second ordre',
   'steelSheet.proposal.noneSlender': 'Aucun profil de la famille ne respecte l\'élancement : KL/r = {klr} pour une limite de {limit} ({clause}). Une longueur de flambement plus courte le change (maintenir un point intermédiaire, relier les croix là où elles se coupent), tout comme une barre travaillant en traction seule, une famille de plus grand rayon de giration (tubes) ou des paires de cornières avec leurs fourrures déclarées.',
   'steelSheet.proposal.noneStrength': 'Aucun profil de la famille ne vérifie ce qui gouverne ({clause}). Essayez une autre famille, des paires de cornières avec leurs fourrures déclarées ou une autre géométrie : plus d’appuis, une portée plus courte ou la barre maintenue.',
 };

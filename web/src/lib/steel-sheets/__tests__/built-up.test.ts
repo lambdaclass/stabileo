@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { modelStore } from '../../store/model.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import { historyStore } from '../../store/history.svelte';
@@ -93,6 +93,18 @@ describe('the typical joints declared from the sheet', () => {
   beforeAll(async () => { await initSolver(); });
   beforeEach(() => { uiStore.analysisMode = 'pro'; steelSheets.clear(); });
   afterEach(() => { uiStore.analysisMode = '3d'; });
+
+  it('declared while a check runs, are read once it ends: the sheet is never stamped with what it did not read', async () => {
+    const { brace } = truss(5);
+    await steelSheets.verify();
+    const running = steelSheets.verify();
+    await steelSheets.setTypical({ role: 'brace', connection: { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' } });
+    await running;
+    await vi.waitFor(() => expect(steelSheets.busy).toBe(false), { timeout: 20000 });
+    expect(steelSheets.outOfDate).toBe(false);
+    const rows = steelSheets.sheet!.groups.flatMap((g) => g.members).find((m) => m.elementId === brace)!.rows;
+    expect(JSON.stringify(rows.map((r) => r.derivationMessages ?? []))).not.toContain('endsMissing');
+  });
 
   it('are one undo step each, read again at once on the same solve, and cleared by declaring none', async () => {
     const { brace } = truss(5);

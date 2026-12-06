@@ -13,6 +13,8 @@ export interface OrderLength {
   count: number;
   kg: number;
   names: string[];
+  /** The pieces' keys, in the order of `names`. */
+  keys: string[];
 }
 
 export interface OrderLine {
@@ -28,11 +30,11 @@ export interface OrderLine {
   netKg: number;
   /** The lengths it is cut to, longest first. */
   lengths: OrderLength[];
-  /** Commercial bars the cuts take. */
+  /** Commercial bars bought: those the cuts nest into, or as many as the waste allowance asks, whichever is more. */
   bars: number;
   /** Pieces longer than a bar: each a special length or a splice. */
   tooLong: number;
-  /** kg asked for: the bars bought, the special lengths with the waste, rounded up to the project's step. */
+  /** kg asked for: whole bars, the special lengths with the waste, rounded up to the project's step. */
   orderKg: number;
 }
 
@@ -60,21 +62,22 @@ export function orderLines(pieces: readonly CutPiece[], s: OrderSettings, filter
     const byLength = new Map<number, OrderLength>();
     for (const p of list) {
       const c = mm(p.cutLength);
-      const l = byLength.get(c) ?? { cutLength: c, count: 0, kg: 0, names: [] };
-      l.count++; l.kg += kgPerM * c; l.names.push(p.name);
+      const l = byLength.get(c) ?? { cutLength: c, count: 0, kg: 0, names: [], keys: [] };
+      l.count++; l.kg += kgPerM * c; l.names.push(p.name); l.keys.push(p.key);
       byLength.set(c, l);
     }
     const cuts = list.map((p) => mm(p.cutLength));
     const { bars, tooLong } = nest(cuts, s.stock, s.kerf);
     const netKg = cuts.reduce((x, c) => x + c * kgPerM, 0);
+    const nested = cuts.filter((c) => c <= s.stock).reduce((x, c) => x + c, 0);
+    const barCount = Math.max(bars.length, Math.ceil((nested * (1 + s.waste)) / s.stock - 1e-9));
     const specialKg = tooLong.reduce((x, c) => x + c * kgPerM, 0) * (1 + s.waste);
-    const boughtKg = bars.length * s.stock * kgPerM + specialKg;
     return {
       key, profile: list[0]!.profile, grade: list[0]!.grade, family: list[0]!.family ?? list[0]!.profile.split(/\s/)[0]!,
       kgPerM, count: list.length, length: cuts.reduce((x, c) => x + c, 0), netKg,
       lengths: [...byLength.values()].sort((a, b) => b.cutLength - a.cutLength),
-      bars: bars.length, tooLong: tooLong.length,
-      orderKg: roundUp(Math.max(boughtKg, netKg * (1 + s.waste)), s.round),
+      bars: barCount, tooLong: tooLong.length,
+      orderKg: roundUp(barCount * s.stock * kgPerM + specialKg, s.round),
     };
   });
 }

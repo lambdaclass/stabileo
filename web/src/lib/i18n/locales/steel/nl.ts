@@ -1778,7 +1778,7 @@ const steelNl: Translations = {
   "steelSheet.missing.firstOrderHint": "De momenten komen uit een lineaire berekening en de druk vergroot ze: CIRSOC 301 en AISC 360 vragen om tweede-orde momenten. Een P-Δ-berekening bevestigt deze staven.",
   "steelSheet.missing.count": "{n} niet vastgelegd",
   "steelSheet.missing.badge": "Gegevens ontbreken",
-  "steelSheet.missing.firstOrderShort": "{n} staven te bevestigen wegens eerste orde",
+  "steelSheet.missing.firstOrderShort": "{n} staven te bevestigen met tweede-orde momenten",
   "steelSheet.proposal.noneSlender": "Geen profiel van de familie voldoet aan de slankheid: KL/r = {klr} tegen een grens van {limit} ({clause}). Een kortere kniklengte verandert dat (een tussenpunt steunen, kruisverbanden verbinden waar ze kruisen), net als een staaf die alleen op trek werkt, een familie met grotere traagheidsstraal (buizen) of paren hoekprofielen met vastgelegde vulplaten.",
   "steelSheet.proposal.noneStrength": "Geen profiel van de familie voldoet aan wat maatgevend is ({clause}). Probeer een andere familie, paren hoekprofielen met vastgelegde vulplaten of een andere geometrie: meer opleggingen, een kortere overspanning of de staaf gesteund.",
 };

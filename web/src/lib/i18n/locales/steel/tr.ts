@@ -1833,7 +1833,7 @@ const steelTr: Translations = {
   'steelSheet.missing.firstOrderHint': 'Momentler doğrusal analizden gelir ve basınç onları büyütür: CIRSOC 301 ve AISC 360 ikinci mertebe moment ister. Bir P-Δ analizi bu çubukları doğrular.',
   'steelSheet.missing.count': '{n} tanımlanmadı',
   'steelSheet.missing.badge': 'Eksik veri',
-  'steelSheet.missing.firstOrderShort': 'Birinci mertebe nedeniyle doğrulanacak {n} çubuk',
+  'steelSheet.missing.firstOrderShort': 'İkinci mertebe ile doğrulanacak {n} çubuk',
   'steelSheet.proposal.noneSlender': 'Ailenin hiçbir profili narinliği sağlamıyor: KL/r = {klr}, sınır {limit} ({clause}). Daha kısa bir burkulma boyu bunu değiştirir (bir ara noktayı tutmak, çaprazları kesiştikleri yerde birleştirmek); ayrıca yalnız çekmeye çalışan bir çubuk, daha büyük atalet yarıçaplı bir aile (borular) veya ara levhaları tanımlanmış köşebent çiftleri.',
   'steelSheet.proposal.noneStrength': 'Ailenin hiçbir profili belirleyici kontrolü sağlamıyor ({clause}). Başka bir aile, ara levhaları tanımlanmış köşebent çiftleri veya farklı bir geometri deneyin: daha fazla mesnet, daha kısa açıklık veya tutulmuş çubuk.',
 };

@@ -1659,7 +1659,7 @@ const steelPt: Record<string, string> = {
   'steelSheet.missing.firstOrderHint': 'Os momentos vêm de uma análise linear e a compressão os amplifica: CIRSOC 301 e AISC 360 pedem momentos de segunda ordem. Uma análise P-Δ confirma estas barras.',
   'steelSheet.missing.count': '{n} sem declarar',
   'steelSheet.missing.badge': 'Faltam dados',
-  'steelSheet.missing.firstOrderShort': '{n} barras a confirmar por primeira ordem',
+  'steelSheet.missing.firstOrderShort': '{n} barras a confirmar com segunda ordem',
   'steelSheet.proposal.noneSlender': 'Nenhum perfil da família atende a esbeltez: KL/r = {klr} e o limite é {limit} ({clause}). Muda com um comprimento de flambagem menor (travar um ponto intermediário, unir as diagonais em X onde se cruzam), com a barra trabalhando só à tração, outra família de maior raio de giração (tubos) ou pares de cantoneiras com espaçadores declarados.',
   'steelSheet.proposal.noneStrength': 'Nenhum perfil da família verifica o que governa ({clause}). Tente outra família, pares de cantoneiras com espaçadores declarados ou uma geometria diferente: mais apoios, menor vão ou a barra travada.',
 };

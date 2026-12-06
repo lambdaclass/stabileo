@@ -20,7 +20,10 @@
   }
   function patch(field: TypicalField, raw: string) {
     if (!joint) return;
-    set({ ...joint, [field]: typicalValue(field, Number(raw.replace(',', '.'))) } as TypicalConnection);
+    const { [field]: _old, ...rest } = joint as Record<string, unknown>;
+    void _old;
+    const value = typicalValue(field, Number(raw.replace(',', '.')));
+    set({ ...rest, ...(value !== undefined ? { [field]: value } : {}) } as TypicalConnection);
   }
   const val = (k: string) => ((joint as Record<string, unknown> | undefined)?.[k] as number | undefined) ?? '';
 </script>
@@ -32,14 +35,14 @@
   </select>
   {#if joint?.kind === 'bolted'}
     <div class="stj-f">
-      <label title={t('steel.tc.diameter')}>Ø<input type="number" min="6" step="1" max={TYPICAL_LIMITS.diameterMm.max} value={val('diameterMm')} onchange={(e) => patch('diameterMm', e.currentTarget.value)} data-testid="steel-joint-{role}-d" /></label>
-      <label title={t('steel.tc.boltsPerLine')}>{t('steelSheet.dd.n')}<input type="number" min="1" step="1" max={TYPICAL_LIMITS.boltsPerLine.max} value={val('boltsPerLine')} onchange={(e) => patch('boltsPerLine', e.currentTarget.value)} data-testid="steel-joint-{role}-n" /></label>
-      <label title={t('steel.tc.lines')}>{t('steelSheet.dd.lines')}<input type="number" min="1" step="1" max={TYPICAL_LIMITS.lines.max} value={val('lines')} onchange={(e) => patch('lines', e.currentTarget.value)} data-testid="steel-joint-{role}-lines" /></label>
-      <label title={t('steel.tc.pitch')}>{t('steelSheet.dd.pitch')}<input type="number" min="10" step="5" max={TYPICAL_LIMITS.pitchMm.max} value={val('pitchMm')} onchange={(e) => patch('pitchMm', e.currentTarget.value)} data-testid="steel-joint-{role}-pitch" /></label>
+      <label title={t('steel.tc.diameter')}>Ø<input type="number" min="6" step="1" max={TYPICAL_LIMITS.diameterMm.max} value={val('diameterMm')} disabled={steelSheets.busy} onchange={(e) => patch('diameterMm', e.currentTarget.value)} data-testid="steel-joint-{role}-d" /></label>
+      <label title={t('steel.tc.boltsPerLine')}>{t('steelSheet.dd.n')}<input type="number" min="1" step="1" max={TYPICAL_LIMITS.boltsPerLine.max} value={val('boltsPerLine')} disabled={steelSheets.busy} onchange={(e) => patch('boltsPerLine', e.currentTarget.value)} data-testid="steel-joint-{role}-n" /></label>
+      <label title={t('steel.tc.lines')}>{t('steelSheet.dd.lines')}<input type="number" min="1" step="1" max={TYPICAL_LIMITS.lines.max} value={val('lines')} disabled={steelSheets.busy} onchange={(e) => patch('lines', e.currentTarget.value)} data-testid="steel-joint-{role}-lines" /></label>
+      <label title={t('steel.tc.pitch')}>{t('steelSheet.dd.pitch')}<input type="number" min="10" step="5" max={TYPICAL_LIMITS.pitchMm.max} value={val('pitchMm')} disabled={steelSheets.busy} onchange={(e) => patch('pitchMm', e.currentTarget.value)} data-testid="steel-joint-{role}-pitch" /></label>
     </div>
   {:else if kind === 'weldedLong'}
     <div class="stj-f">
-      <label title={t('steel.tc.weldLength')}>{t('steelSheet.dd.weldL')}<input type="number" min="10" step="10" max={TYPICAL_LIMITS.lengthMm.max} value={val('lengthMm')} onchange={(e) => patch('lengthMm', e.currentTarget.value)} data-testid="steel-joint-{role}-weld" /></label>
+      <label title={t('steel.tc.weldLength')}>{t('steelSheet.dd.weldL')}<input type="number" min="10" step="10" max={TYPICAL_LIMITS.lengthMm.max} value={val('lengthMm')} disabled={steelSheets.busy} onchange={(e) => patch('lengthMm', e.currentTarget.value)} data-testid="steel-joint-{role}-weld" /></label>
       <Tip text={t('steel.tc.weldNoHoles')} />
     </div>
   {/if}

@@ -45,13 +45,17 @@ describe('the typical joints of a project', () => {
     expect(withTypicalAngle(bare, m, 3).angleCompression).toEqual({ endCondition: 'e5aLong', connectorSpacing: 1, connector: 'welded' });
     expect(withTypicalAngle({ angleCompression: { endCondition: 'concentric' } }, m, 3).angleCompression).toMatchObject({ endCondition: 'concentric', connectorSpacing: 1 });
     expect(withTypicalAngle(bare, {}, 3)).toEqual({ id: 1 });
+    const sections = new Map([[1, { shape: 'I' }], [2, { shape: 'L' }]]);
+    const member = (sectionId: number): { sectionId: number; angleCompression?: AngleCompressionInput } => ({ sectionId });
+    expect(withTypicalAngle(member(1), { ...m, sections }, 3).angleCompression).toBeUndefined();
+    expect(withTypicalAngle(member(2), { ...m, sections }, 3).angleCompression).toMatchObject({ endCondition: 'e5aLong' });
   });
 
   it('keeps a stored declaration and drops what no clause could read', () => {
     const d = migrateDesignData({
       version: 1,
       steelSheets: {
-        connections: { brace: { kind: 'bolted', connected: 'auto', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 }, beam: { kind: 'welded', weld: 'sideways' }, column: { kind: 'welded', connected: 'all', weld: 'longitudinal', lengthMm: -3 } },
+        connections: { brace: { kind: 'bolted', connected: 'auto', diameterMm: 16, holeKind: 'standard', boltsPerLine: 2, lines: 1, pitchMm: 50 }, beam: { kind: 'bolted', holeKind: 'slotted', diameterMm: 16 }, column: { kind: 'welded', connected: 'all', weld: 'longitudinal', lengthMm: -3 } },
         angles: { endCondition: 'e5zz', connectors: 2 },
         cut: { round: 500 },
         criteria: { builtUp: false, gapMm: 8 },

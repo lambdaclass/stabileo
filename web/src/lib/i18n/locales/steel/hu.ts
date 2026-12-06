@@ -1778,7 +1778,7 @@ const steelHu: Translations = {
   "steelSheet.missing.firstOrderHint": "A nyomatékok lineáris számításból származnak, és a nyomóerő felnagyítja őket: a CIRSOC 301 és az AISC 360 másodrendű nyomatékokat kér. Egy P-Δ számítás megerősíti ezeket a rudakat.",
   "steelSheet.missing.count": "{n} nincs megadva",
   "steelSheet.missing.badge": "Hiányzó adatok",
-  "steelSheet.missing.firstOrderShort": "{n} rúd elsőrendű nyomaték miatt megerősítendő",
+  "steelSheet.missing.firstOrderShort": "{n} rúd másodrendű nyomatékkal megerősítendő",
   "steelSheet.proposal.noneSlender": "A család egyetlen szelvénye sem felel meg a karcsúságnak: KL/r = {klr}, a határ {limit} ({clause}). Rövidebb kihajlási hossz változtat rajta (egy közbenső pont megtámasztása, a kereszteződő rudak összekötése), ahogy a csak húzott rúd, nagyobb inerciasugarú család (csövek) vagy megadott hézaglemezekkel ellátott szögacélpárok is.",
   "steelSheet.proposal.noneStrength": "A család egyetlen szelvénye sem felel meg a mértékadó ellenőrzésnek ({clause}). Próbáljon más családot, megadott hézaglemezekkel ellátott szögacélpárokat vagy más geometriát: több támasz, rövidebb fesztáv vagy megtámasztott rúd.",
 };

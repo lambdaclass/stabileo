@@ -257,13 +257,14 @@ function createSteelSheets() {
   const stopProposals = () => { proposalRun++; proposing = null; };
   /** Take a correction run's result as the sheet on screen; an engine refusal is shown, not thrown. */
   async function finish(run: () => Promise<FixRun>): Promise<void> {
+    const limits = limitsNow();
     const r = await run();
     fix = r;
     sheet = r.sheet;
     manual = [];
     // A failed solve hands back the sheet read before the profiles it wrote: never current.
     if (r.stopped === 'solveFailed') { error = 'steelSheet.error.solveFailed'; return; }
-    stampNow();
+    stampNow(limits);
     void propose(r.sheet);
   }
 
@@ -306,6 +307,8 @@ function createSteelSheets() {
    * Run `body` as the one long run on the sheet: busy while it runs, its progress shown. A run that
    * stops after editing the model says so: its changes stay, as one undo step.
    */
+  /** A joint or limit declared while a run was busy: the sheet is read again once it ends. */
+  let recheck = false;
   async function paced(opts: { rounds: boolean; edits: boolean }, body: (pace: Pace) => Promise<void>): Promise<void> {
     if (busy) return;
     busy = true;
@@ -327,6 +330,7 @@ function createSteelSheets() {
     } finally {
       if (run === paceRun) progress = null;
       busy = false;
+      if (recheck) { recheck = false; if (sheet && !fresh() && readable()) void paced({ rounds: false, edits: false }, check); }
     }
   }
 
@@ -336,10 +340,11 @@ function createSteelSheets() {
     const withheld = stationDemandBasis().withheld;
     if (withheld) { error = withheld; return; }
     await pace.at('checking', 0);
+    const limits = limitsNow();
     const next = await pace.run(buildSheetSteps(steelSheetCode()));
     sheet = next;
     manual = [];
-    stampNow();
+    stampNow(limits);
     void propose(next);
   }
 
@@ -348,7 +353,8 @@ function createSteelSheets() {
   // Deflection limits are edited on the views channel, which leaves modelVersion alone.
   const limitsNow = () => JSON.stringify([modelStore.deflectionLimits ?? null, steelTypicals()]);
   const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration && stamp.limits === limitsNow() && sheet?.code === steelSheetCode();
-  const stampNow = () => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration, limits: limitsNow() }; };
+  // The limits and joints a run read are those at its start: one edited meanwhile leaves the sheet out of date.
+  const stampNow = (limits = limitsNow()) => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration, limits }; };
 
   return {
     get code() { return steelSheetCode(); },
@@ -522,6 +528,7 @@ function createSteelSheets() {
         d.connections = Object.keys(connections).length ? connections : undefined;
       } else d.angles = patch.angles ?? undefined;
       setDesignData({ ...storedDesignData(), steelSheets: d });
+      if (busy) { recheck = true; return Promise.resolve(); }
       if (current) return this.verify();
       return Promise.resolve();
     },

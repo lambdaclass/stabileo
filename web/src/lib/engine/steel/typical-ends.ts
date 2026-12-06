@@ -85,10 +85,12 @@ export function withTypicalEnds(id: number, ends: readonly MemberEnd[], model: T
   return ends.map((x) => (x.connection ? x : { ...x, connection: typicalEnd(t, section) }));
 }
 
-/** The element as the steel check reads it: its own angle data, else the project's, the connectors spaced over `L`. */
-export function withTypicalAngle<E extends { angleCompression?: AngleCompressionInput }>(e: E, model: Pick<TypicalModel, 'designData'>, L: number): E {
+const isAngle = (s: SectionLike | undefined) => s?.shape === 'L' || s?.composition?.arrangement === 'doubleBack';
+
+/** The element as the steel check reads it: an angle's own data, else the project's, the connectors spaced over `L`. */
+export function withTypicalAngle<E extends { angleCompression?: AngleCompressionInput; sectionId?: number }>(e: E, model: Pick<TypicalModel, 'designData'> & { sections?: TypicalModel['sections'] }, L: number): E {
   const a = model.designData?.steelSheets?.angles;
-  if (!a) return e;
+  if (!a || (e.sectionId !== undefined && model.sections && !isAngle(model.sections.get(e.sectionId)))) return e;
   const own = e.angleCompression ?? {};
   const spacing = a.connectors && L > 0 ? L / (a.connectors + 1) : undefined;
   const next: AngleCompressionInput = {

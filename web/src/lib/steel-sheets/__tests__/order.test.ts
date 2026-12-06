@@ -24,6 +24,16 @@ describe('the steel order', () => {
     expect(ipe.orderKg).toBeCloseTo(2 * 12 * 42.2 + 13 * 42.2 * 1.05, 6);
   });
 
+  it('orders whole bars: the waste allowance adds bars, never kilos the bars do not have', () => {
+    const one = [piece('V1', 'IPE 300', 11)];
+    const lean = orderLines(one, { ...s, waste: 0 })[0]!;
+    expect(lean.bars).toBe(1);
+    expect(lean.orderKg).toBeCloseTo(12 * 42.2, 9);
+    const generous = orderLines(one, { ...s, waste: 0.5 })[0]!;
+    expect(generous.bars).toBe(2);
+    expect(generous.orderKg).toBeCloseTo(2 * 12 * 42.2, 9);
+  });
+
   it('rounds each profile up to the step the mill is ordered by, never down', () => {
     const lines = orderLines(pieces, { ...s, round: 500 });
     for (const l of lines) { expect(l.orderKg % 500).toBe(0); expect(l.orderKg).toBeGreaterThanOrEqual(l.netKg); }

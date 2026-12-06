@@ -397,9 +397,9 @@ function typicalConnectionsOf(raw: unknown): import('../engine/steel/typical-end
     if (c.kind === 'welded' && ['longitudinal', 'transverse', 'longitudinalAndTransverse'].includes(String(c.weld))) {
       const lengthMm = typicalValue('lengthMm', c.lengthMm);
       out[role] = { kind: 'welded', connected, weld: c.weld as WeldLayout, ...(lengthMm ? { lengthMm } : {}) };
-    } else if (c.kind === 'bolted') {
+    } else if (c.kind === 'bolted' && (c.holeKind === 'standard' || c.holeKind === 'oversize')) {
       const d = typicalValue('diameterMm', c.diameterMm), n = typicalValue('boltsPerLine', c.boltsPerLine), lines = typicalValue('lines', c.lines), pitch = typicalValue('pitchMm', c.pitchMm);
-      out[role] = { kind: 'bolted', connected, holeKind: c.holeKind === 'oversize' ? 'oversize' : 'standard', ...(d ? { diameterMm: d } : {}), ...(n ? { boltsPerLine: n } : {}), ...(lines ? { lines } : {}), ...(pitch ? { pitchMm: pitch } : {}) };
+      out[role] = { kind: 'bolted', connected, holeKind: c.holeKind as 'standard' | 'oversize', ...(d ? { diameterMm: d } : {}), ...(n ? { boltsPerLine: n } : {}), ...(lines ? { lines } : {}), ...(pitch ? { pitchMm: pitch } : {}) };
     }
   }
   return Object.keys(out).length ? out : undefined;

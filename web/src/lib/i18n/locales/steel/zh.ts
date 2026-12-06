@@ -1778,7 +1778,7 @@ const steelZh: Translations = {
   "steelSheet.missing.firstOrderHint": "弯矩来自线性分析，轴压会将其放大：CIRSOC 301 和 AISC 360 要求二阶弯矩。P-Δ 分析可确认这些杆件。",
   "steelSheet.missing.count": "{n} 未设定",
   "steelSheet.missing.badge": "缺少数据",
-  "steelSheet.missing.firstOrderShort": "因一阶需确认的杆件：{n}",
+  "steelSheet.missing.firstOrderShort": "需用二阶弯矩确认的杆件：{n}",
   "steelSheet.proposal.noneSlender": "该系列中没有型材满足长细比：KL/r = {klr}，限值为 {limit}（{clause}）。缩短计算长度可以改变这一点（在中间点设支撑、在交叉处连接交叉支撑），也可以让杆件只受拉、选用回转半径更大的系列（钢管）或设定填板的双角钢。",
   "steelSheet.proposal.noneStrength": "该系列中没有型材满足控制验算（{clause}）。请尝试其他系列、设定填板的双角钢或不同的几何形状：增加支座、减小跨度或对杆件设支撑。",
 };

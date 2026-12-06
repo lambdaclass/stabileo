@@ -1655,7 +1655,7 @@ const steelEn: Record<string, string> = {
   'steelSheet.missing.firstOrderHint': 'The moments come from a linear analysis and compression amplifies them: CIRSOC 301 and AISC 360 ask for second-order moments. A P-Δ analysis confirms these members.',
   'steelSheet.missing.count': '{n} not declared',
   'steelSheet.missing.badge': 'Data missing',
-  'steelSheet.missing.firstOrderShort': '{n} members to confirm on first order',
+  'steelSheet.missing.firstOrderShort': '{n} members to confirm with second-order moments',
   'steelSheet.proposal.noneSlender': 'No profile of the family meets the slenderness: KL/r = {klr} against a limit of {limit} ({clause}). A shorter buckling length changes it (brace an intermediate point, join crossed braces where they cross), as does a member working in tension only, a family with a larger radius of gyration (tubes) or pairs of angles with their fillers declared.',
   'steelSheet.proposal.noneStrength': 'No profile of the family passes what governs ({clause}). Try another family, pairs of angles with their fillers declared, or a different geometry: more supports, a shorter span or the member braced.',
 };
