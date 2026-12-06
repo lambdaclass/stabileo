@@ -2,5 +2,5 @@
 
 pub const DIAGNOSTIC_KEYS: &[&str] = &["diagnostics", "structuredDiagnostics"];
 pub const RECORD_KEYS: &[&str] = &["analysis", "caseResults", "cases", "combinationResults", "combinations", "compression", "envelope", "finalResults", "flexureStrong", "flexureWeak", "interaction", "linearResults", "maxAbsResults", "maxAbsResults3D", "members", "messages", "notEvaluated", "notes", "refusedMessage", "resolved", "results", "shear", "stages", "steps", "tension", "tensionConnection"];
-pub const MAP_KEYS: &[&str] = &["params", "values"];
-pub const OPAQUE_KEYS: &[&str] = &["params", "structuredDiagnostics", "values"];
+pub const MAP_KEYS: &[&str] = &["meta", "params", "values"];
+pub const OPAQUE_KEYS: &[&str] = &["meta", "params", "structuredDiagnostics", "values", "worst_eres_20st_baseline_audit"];
