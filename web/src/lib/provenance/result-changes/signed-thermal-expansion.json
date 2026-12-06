@@ -33,6 +33,8 @@
     "nl": "Gebruik opgegeven uitzettingscoëfficiënten van nul en negatieve uitzettingscoëfficiënten",
     "ja": "明示されたゼロまたは負の熱膨張係数を使用",
     "ko": "명시된 0 또는 음의 열팽창계수 사용",
+    "vi": "Dùng hệ số giãn nở nhiệt bằng không và âm như đã khai báo",
+    "pl": "Używaj zadeklarowanych zerowych i ujemnych współczynników rozszerzalności cieplnej",
     "ru": "Используйте заданные нулевые и отрицательные коэффициенты теплового расширения"
   },
   "explanation": {
@@ -51,6 +53,8 @@
     "nl": "Bereken thermisch belaste staven en schalen opnieuw waarvan het materiaal een uitzettingscoëfficiënt van nul of een negatieve uitzettingscoëfficiënt opgeeft. Bij verwarming is hun vrije thermische rek respectievelijk nul of negatief.",
     "ja": "材料の熱膨張係数にゼロまたは負の値を指定した部材およびシェルについて、温度荷重に対する応答を再計算してください。昇温時の自由熱ひずみはそれぞれゼロまたは負になります。",
     "ko": "열하중을 받는 부재와 셸의 재료에 열팽창계수가 0 또는 음수로 지정된 경우 다시 계산하세요. 온도가 올라가면 자유 열변형률은 각각 0 또는 음수가 됩니다.",
+    "vi": "Hãy tính lại các thanh và vỏ chịu tải nhiệt có vật liệu khai báo hệ số giãn nở bằng không hoặc âm. Khi bị nung nóng, biến dạng nhiệt tự do của chúng lần lượt bằng không hoặc âm.",
+    "pl": "Przelicz pręty i powłoki obciążone termicznie, których materiał deklaruje zerowy lub ujemny współczynnik rozszerzalności. Po ogrzaniu ich swobodne odkształcenie termiczne jest odpowiednio zerowe lub ujemne.",
     "ru": "Повторите расчёт стержней и оболочек на температурные воздействия, если для их материала задан нулевой или отрицательный коэффициент расширения. При нагреве свободная температурная деформация будет соответственно нулевой или отрицательной."
   },
   "changelog": {

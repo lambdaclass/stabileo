@@ -15,6 +15,26 @@ export const snapCard = {
     title: 'Как скорость освобождения влияет на асимметрию прощёлкивающей полосы',
     hook: 'Стальная полоса, зажатая под углом, прощёлкивает из перевёрнутой формы в естественную. Если медленно раздвигать концы, крошечная асимметрия вырастает в десятки раз за время скачка. При высоких скоростях освобождения пиковая асимметрия остаётся меньше удвоенного значения до прощёлкивания (A < 2).',
   },
+  id: {
+    title: 'Bagaimana kecepatan pelepasan memengaruhi asimetri pada strip yang snap',
+    hook: 'Strip baja yang dijepit pada sudut tertentu snap dari bentuk terbaliknya ke bentuk alaminya. Tarik ujung-ujungnya perlahan dan asimetri yang sangat kecil tumbuh puluhan kali lipat selama lompatan. Pada kecepatan pelepasan tinggi, asimetri puncak tetap di bawah dua kali nilai sebelum snap (A < 2).',
+  },
+  ja: {
+    title: 'リリース速度が跳躍ストリップの非対称性に与える影響',
+    hook: '角度をつけて固定した鋼ストリップは、反転した形から本来の形へ跳躍します。両端をゆっくり引き離すと、ごくわずかな非対称性が跳躍の間に数十倍に成長します。解放速度が高いと、非対称性のピークは跳躍前の値の 2 倍未満にとどまります (A < 2)。',
+  },
+  vi: {
+    title: 'Tốc độ nhả ảnh hưởng thế nào đến tính không đối xứng của dải vồng ngược',
+    hook: 'Một dải thép ngàm ở một góc nghiêng vồng ngược từ dạng đảo sang dạng tự nhiên. Kéo hai đầu ra xa nhau từ từ thì một độ không đối xứng rất nhỏ tăng lên hàng chục lần trong lúc vồng ngược. Ở tốc độ nhả cao, độ không đối xứng đỉnh vẫn nhỏ hơn hai lần giá trị trước khi vồng ngược (A < 2).',
+  },
+  ko: {
+    title: '해제 속도가 스냅 스트립의 비대칭에 미치는 영향',
+    hook: '비스듬히 고정된 강재 스트립은 뒤집힌 형상에서 원래 형상으로 스냅합니다. 양 끝을 천천히 당겨 벌리면 아주 작은 비대칭이 도약하는 동안 수십 배로 커집니다. 해제 속도가 높으면 최대 비대칭은 스냅 이전 값의 두 배 미만(A < 2)에 머뭅니다.',
+  },
+  pl: {
+    title: 'Jak prędkość uwalniania wpływa na asymetrię przeskakującej taśmy',
+    hook: 'Stalowa taśma zamocowana pod kątem przeskakuje z postaci odwróconej do naturalnej. Przy powolnym rozsuwaniu końców drobna asymetria rośnie kilkadziesiąt razy podczas przeskoku. Przy dużych prędkościach uwalniania szczytowa asymetria pozostaje poniżej dwukrotności wartości sprzed przeskoku (A < 2).',
+  },
   es: {
     title: 'Cómo afecta la velocidad de liberación a la asimetría de una lámina',
     hook: 'Una lámina de acero empotrada en ángulo salta de su forma invertida a la natural. Si los extremos se separan despacio, una asimetría mínima crece decenas de veces durante el salto. Al separar los extremos rápido, la asimetría máxima queda por debajo del doble de su valor previo al salto (A < 2).',
