@@ -33,7 +33,7 @@ it.each(['generator', 'file'])('known wrong result: #2670 every flight and landi
   expect(groups.filter(g => g.data?.liveOccupancy !== undefined)).toHaveLength(24);
 });
 
-it.each([false, true])('known wrong result: #2670 common stairs use projected live pressure and require tread actions, meshed %s', meshed => {
+it.each([false, true])('common stairs use projected live pressure and leave their tread actions to a note, meshed %s', meshed => {
   const add = (x: number, rise: number, stair: boolean) => {
     const outline = [[0, 0, 0], [2, 0, 0], [2, 2, rise], [0, 2, rise]].map(([dx, y, z]) => modelStore.addNode(x + dx!, y!, 3 + z!));
     const made = createPlate({ outline, materialId: 1, thickness: 0.15 });
@@ -56,10 +56,9 @@ it.each([false, true])('known wrong result: #2670 common stairs use projected li
     expect(keys.length).toBeGreaterThan(0);
     for (const id of keys) expect(pressure(id)).toBeCloseTo(target, 10);
   }
-  expect(result.blockedKeys.map(m => m.key)).toContain('loadPlan.blocked.concentratedRule');
-  expect(result.outcome).toBe('BLOCKED');
-  expect(applyLoadPlan(result, { clearExisting: false, bothSenses: true, nameOf: tp })).toBeDefined();
-  expect(modelStore.loads).toHaveLength(0);
+  expect(result.blockedKeys.map(m => m.key)).not.toContain('loadPlan.blocked.concentratedRule');
+  expect(result.assumptions.map(m => m.key)).toContain('loadPlan.note.stairTreadCheck');
+  expect(result.outcome).toBe('READY');
 });
 
 it('requires an occupancy decision on an older stair file before generating loads', () => {

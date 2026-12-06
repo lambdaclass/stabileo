@@ -186,7 +186,9 @@ export function windLoadCases(input: WindCasesInput): { cases: WindCaseLoads[]; 
     return out;
   };
   const total = (field: WindHeightResult) => [...field.loads.values(), ...field.baseLoads.values()].reduce((s, f) => s + f, 0);
-  const memberLateral = (a: WindAxis, s: Sense, k: number, e: number) => windHeightLoads(a.pressureField, a.axis === 'x' ? s * k : 0, a.axis === 'y' ? s * k : 0, k * e).distributed;
+  const lateral = (a: WindAxis, s: Sense, k: number, e: number) => windHeightLoads(a.pressureField, a.axis === 'x' ? s * k : 0, a.axis === 'y' ? s * k : 0, k * e);
+  const memberLateral = (a: WindAxis, s: Sense, k: number, e: number) => lateral(a, s, k, e).distributed;
+  const nodalLateral = (a: WindAxis, s: Sense, k: number, e: number) => lateral(a, s, k, e).nodal;
 
   for (const a of input.axes) {
     for (const s of sensesOf(a.axis)) {
@@ -200,7 +202,7 @@ export function windLoadCases(input: WindCasesInput): { cases: WindCaseLoads[]; 
       const gSigns: Array<1 | -1> = roof.length > 0 && a.gcpi > 0 ? [1, -1] : [1];
       for (const g of gSigns) {
         push(gSigns.length > 1 ? 'autoLoad.windCase1Gcpi' : 'autoLoad.windCase1',
-          { dir: dirTxt(a.axis, s), v, gcpi: signTxt(g) }, [], [...memberLateral(a, s, 1, 0), ...roofFor(a, s, g)]);
+          { dir: dirTxt(a.axis, s), v, gcpi: signTxt(g) }, nodalLateral(a, s, 1, 0), [...memberLateral(a, s, 1, 0), ...roofFor(a, s, g)]);
       }
       if (!minimumFirst) pushMinimum();
     }
@@ -213,7 +215,7 @@ export function windLoadCases(input: WindCasesInput): { cases: WindCaseLoads[]; 
       for (const s of sensesOf(a.axis)) {
         for (const es of [1, -1] as const) {
           push('autoLoad.windCase2', { dir: dirTxt(a.axis, s), e: signTxt(es), v },
-            [], [...memberLateral(a, s, 0.75, caseEccentricity(a, es)), ...scaled(roofFor(a, s, 1), 0.75)]);
+            nodalLateral(a, s, 0.75, caseEccentricity(a, es)), [...memberLateral(a, s, 0.75, caseEccentricity(a, es)), ...scaled(roofFor(a, s, 1), 0.75)]);
         }
       }
     }
@@ -229,11 +231,11 @@ export function windLoadCases(input: WindCasesInput): { cases: WindCaseLoads[]; 
   for (const [sx, sy] of quadrants) {
     const roofQ = larger(roofFor(ax, sx, 1), roofFor(ay, sy, 1));
     push('autoLoad.windCase3', { dirX: dirTxt('x', sx), dirY: dirTxt('y', sy), v },
-      [], [...memberLateral(ax, sx, 0.75, 0), ...memberLateral(ay, sy, 0.75, 0), ...roofQ]);
+      [...nodalLateral(ax, sx, 0.75, 0), ...nodalLateral(ay, sy, 0.75, 0)], [...memberLateral(ax, sx, 0.75, 0), ...memberLateral(ay, sy, 0.75, 0), ...roofQ]);
     if (set !== 'all') continue;
     for (const es of [1, -1] as const) {
       push('autoLoad.windCase4', { dirX: dirTxt('x', sx), dirY: dirTxt('y', sy), e: signTxt(es), v },
-        [],
+        [...nodalLateral(ax, sx, 0.563, caseEccentricity(ax, es)), ...nodalLateral(ay, sy, 0.563, caseEccentricity(ay, es))],
         [...memberLateral(ax, sx, 0.563, caseEccentricity(ax, es)), ...memberLateral(ay, sy, 0.563, caseEccentricity(ay, es)), ...scaled(roofQ, 0.75)]);
     }
   }

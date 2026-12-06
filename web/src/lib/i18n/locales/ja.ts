@@ -164,6 +164,7 @@ const ja: Translations = {
   "loadPlan.blocked.seismicMass.slopedMember": "標高 {elevation} m の地震荷重を生成できません。傾斜部材に有効質量があり、両端の階を定める床梁や水平構面がありません。",
   "loadPlan.blocked.seismicDisconnected": "静的等価地震荷重を生成するには、地震質量または平面幅に寄与するすべての要素が、少なくとも一つの支点を持つ一つの連結した構造に属している必要があります。",
   "loadPlan.blocked.concentratedRule": "{occupancy}にはCIRSOC 101 {article}に基づく集中荷重の検討が必要です。最も不利な位置は評価されません。自動生成は停止されています。これらの作用を手動でモデル化して検討してください。",
+  "loadPlan.note.stairTreadCheck": "{occupancy}：CIRSOC 101 {article} の集中荷重は各段の局所検定であり、構造全体の解析には入りません。手計算で検定してください。",
   "loadPlan.blocked.concentratedLive": "{occupancy}には、CIRSOC 101 §4.4に基づく{force} kNの集中積載荷重の検討が必要です。最も不利な位置と等分布荷重・集中荷重の代替条件は評価されません。自動生成は停止されています。これらの作用を手動でモデル化して検討してください。",
   "loadPlan.blocked.concentratedRoof": "CIRSOC 101 §4.4では、§4.8の屋根積載荷重とは別に、最も不利な位置での集中屋根荷重の検討が必要です。これらは評価されません。自動生成は停止されています。屋根への作用を手動でモデル化して検討してください。",
   "account.err.invalid_credentials": "メールアドレスまたはパスワードが正しくありません。",

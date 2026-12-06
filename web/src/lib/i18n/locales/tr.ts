@@ -27,6 +27,7 @@ const tr: Translations = {
 
   "loadPlan.blocked.seismicMassLocation": "Tüm düşey yüklerden kat kütlesinin konumu belirlenemiyor. Deprem yük durumları ve birleşimleri oluşturulamıyor.",
   "loadPlan.blocked.concentratedRule": "{occupancy} için CIRSOC 101 {article} uyarınca tekil yük kontrolü gerekir. En elverişsiz konumlar değerlendirilmez. Otomatik üretim engellendi; bu etkileri elle modelleyip kontrol edin.",
+  "loadPlan.note.stairTreadCheck": "{occupancy}: CIRSOC 101 {article} tekil yükü her basamağın yerel kontrolüdür; yapının analizine girmez. Elle kontrol edin.",
   "loadPlan.blocked.concentratedLive": "{occupancy} için CIRSOC 101 §4.4 uyarınca {force} kN tekil hareketli yük kontrolü gerekir. En elverişsiz konumlar ve düzgün yayılı/tekil yük alternatifi değerlendirilmez. Otomatik üretim engellendi; bu etkileri elle modelleyip kontrol edin.",
   "loadPlan.blocked.concentratedRoof": "CIRSOC 101 §4.4, §4.8 çatı hareketli yükünden ayrı olarak, en elverişsiz konumlarda tekil çatı etkileri gerektirir. Bu kontroller değerlendirilmez. Otomatik üretim engellendi; çatı etkilerini elle modelleyip kontrol edin.",
   "underAudit.text": "İnceleme sürüyor: iç denetimde otomatik yük oluşturma ve betonarme tasarımında hatalar bulundu. Düzeltmeler henüz tamamlanmadı. Bu sonuçları bir tasarımda kullanmadan önce bağımsız olarak kontrol edin.",
