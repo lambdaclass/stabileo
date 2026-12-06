@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Ahol a szerkezeti szabályok csődöt mondanak: 19 nyílt cikk, Lean-bizonyítások és 149 földrengés-felvétel",
-  "excerpt": "Legendre-burkoló szerint átrendezett, 1,3 %-kal kevesebb acéllal egy 8 szintes keret felső felére eső összeomlások aránya 73,2 %-ról 3,4 %-ra esik. Több súrlódás csökkenti egy kőpillér szokásos korlátját. 19 nyílt cikk arról, hol mondanak csődöt a szerkezeti szabályok. Mindez nem tervezőeszköz.",
+  "excerpt": "Tizenkilenc nyílt cikk a FIUBA-tól és a Stabileótól arról, hol mondanak csődöt a szerkezeti szabályok, az acélkeretektől és kőpillérektől a szeizmikus szigetelőkig és az ikerépületekig. Mögöttük 18 Lean 4 bizonyításkönyvtár és 149 földrengés-felvétel áll.",
   "blocks": [
     {
       "k": "p",
@@ -26,7 +26,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Kutatás, nem tervezőeszköz. Ezek előzetes közlemények: egyik sem ment még át folyóirati szakmai lektoráláson, és az alább megnevezett folyóiratok célpontok, nem elfogadások. A bennük foglaltak semmit sem változtatnak azon, ahogyan a Stabileo tervezési eredményt számít."
+      "t": "Ez a 19 kézirat nyílt preprint, folyóirati szakmai lektoráláson még nem ment át, az alább megnevezett folyóiratok pedig célpontok, nem elfogadások."
     },
     {
       "k": "h",
