@@ -13,6 +13,10 @@ const referenceScope: Record<keyof typeof strings, string> = {
   it: 'Solo per i casi verificati.',
   nl: 'Alleen voor de gecontroleerde gevallen.',
   ru: 'Только для проверенных случаев.',
+  id: 'Hanya untuk kasus yang diperiksa.',
+  ja: '検証したケースにのみ適用されます。',
+  vi: 'Chỉ cho các trường hợp đã kiểm tra.',
+  ko: '검토한 사례에만 해당합니다.',
   zh: '以下误差仅适用于核验算例。',
 };
 

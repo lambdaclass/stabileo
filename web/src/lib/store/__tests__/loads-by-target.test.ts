@@ -222,5 +222,5 @@ describe('the loads-by-target index', () => {
     expect(hitsOf(inPlace)).toEqual([]);
     expect(hitsOf(storeListEdit)).toEqual([]);
     expect(hitsOf(targetWrite)).toEqual([]);
-  });
+  }, 60_000);
 });

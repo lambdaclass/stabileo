@@ -25,8 +25,8 @@ it.each(locales)('known wrong result: #2595 — %s scopes the elastica criterion
 });
 
 it.each(Object.entries(strip))('known wrong result: #2595 — %s reports the sampled equilibria and qualifies the fold', (_, words) => {
-  expect(words.runText).toMatch(/sampled|muestread|amostrad|mintavét|campionat|abgetastet|échantillonn|örneklenen|bemonsterd|采样|выборочн/i);
-  for (const text of [words.cusp, words.interactive]) expect(text).toMatch(/possible fold|posible pliegue|possível dobra|lehetséges redő|possibile piega|mögliche Falte|pli possible|olası bir kıvrım|mogelijke vouw|возможная складка|可能.*折点/i);
+  expect(words.runText).toMatch(/sampled|muestread|amostrad|mintavét|campionat|abgetastet|échantillonn|örneklenen|bemonsterd|采样|выборочн|disampel|サンプル|lấy mẫu|표본/i);
+  for (const text of [words.cusp, words.interactive]) expect(text).toMatch(/possible fold|posible pliegue|possível dobra|lehetséges redő|possibile piega|mögliche Falte|pli possible|olası bir kıvrım|mogelijke vouw|возможная складка|可能.*折点|lipatan yang mungkin|折り返し点がある可能性|điểm gập có thể|접힘 가능성/i);
 });
 
 it.each(locales)('known wrong result: #2595 — %s identifies both deep-beam cases in the comparison', locale => {
@@ -51,5 +51,5 @@ it.each([
 });
 
 it.each(Object.entries(strip))('known wrong result: #2595 — %s qualifies the fold on the interactive research control', (_, words) => {
-  expect(words.runNote).toMatch(/possible fold|posible pliegue|possível dobra|lehetséges redő|possibile piega|mögliche Falte|pli possible|olası bir kıvrım|mogelijke vouw|возможная складка|可能.*折点/i);
+  expect(words.runNote).toMatch(/possible fold|posible pliegue|possível dobra|lehetséges redő|possibile piega|mögliche Falte|pli possible|olası bir kıvrım|mogelijke vouw|возможная складка|可能.*折点|lipatan yang mungkin|折り返し点がある可能性|điểm gập có thể|접힘 가능성/i);
 });
