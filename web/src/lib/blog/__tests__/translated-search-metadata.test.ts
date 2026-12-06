@@ -2,8 +2,8 @@ import { PUBLIC_LOCALES, type Locale } from '../../i18n/offered';
 import { describe, expect, it } from 'vitest';
 import { POSTS } from '..';
 import { completeLocales } from '../../i18n/locales/all';
+import { displayWidth as width } from '../../i18n/__tests__/display-width';
 
-const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/gu)?.length ?? 0);
 
 function checkMetadata(locale: Locale) {
   expect(PUBLIC_LOCALES).toContain(locale);
