@@ -40,7 +40,7 @@ for (const lang of BUILD_PUBLIC_LOCALES) {
       expect(box, id).not.toBeNull();
       expect(box.x + box.width).toBeLessThanOrEqual(1080);
     }
-    await expect(header.locator('[data-nav="autoresearch"]')).toHaveAttribute('href', /\/research\/codes\/$/);
+    await expect(header.locator('[data-nav="autoresearch"]')).toHaveAttribute('href', /\/autoresearch\/$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
