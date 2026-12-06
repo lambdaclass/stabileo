@@ -37,6 +37,11 @@ test('@smoke after a solve it asks to go over the joints, marks the crossing, an
   await page.evaluate(async () => { await window.__stabileoActions.solve(); });
   const prompt = page.getByTestId('joint-prompt');
   await expect(prompt).toHaveAttribute('data-state', 'ask');
+  const box = (await prompt.boundingBox())!;
+  for (const panel of await page.locator('aside.pro-sidebar:visible').all()) {
+    const p = (await panel.boundingBox())!;
+    expect(box.x >= p.x + p.width || box.x + box.width <= p.x, 'the prompt stands clear of the panel').toBe(true);
+  }
   await page.getByTestId('joint-prompt-yes').click();
   await expect(prompt).toHaveAttribute('data-state', 'done');
   await expect(page.getByTestId('joint-prompt-result')).toContainText('1');
