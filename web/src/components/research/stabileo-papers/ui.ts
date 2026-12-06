@@ -29,6 +29,8 @@ export type PaperUi = {
   previous: string;
   next: string;
   allPapers: string;
+  workingLabel: string;
+  workingNote: string;
 };
 
 export const paperUi: Record<PaperLocale, PaperUi> = {
@@ -61,6 +63,8 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     previous: 'Previous: Paper {n}',
     next: 'Next: Paper {n}',
     allPapers: 'All 19 papers',
+    workingLabel: 'Early working preprint.',
+    workingNote: 'This paper has not been through our internal blind audit yet: read its results as a draft.',
   },
   es: {
     research: 'Investigación',
@@ -91,6 +95,8 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     previous: 'Anterior: artículo {n}',
     next: 'Siguiente: artículo {n}',
     allPapers: 'Los 19 artículos',
+    workingLabel: 'Preprint de trabajo, en etapa temprana.',
+    workingNote: 'Este artículo todavía no pasó por nuestra auditoría ciega interna: sus resultados deben leerse como un borrador.',
   },
   pt: {
     research: 'Pesquisa',
@@ -121,5 +127,7 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     previous: 'Anterior: artigo {n}',
     next: 'Próximo: artigo {n}',
     allPapers: 'Os 19 artigos',
+    workingLabel: 'Preprint de trabalho, em fase inicial.',
+    workingNote: 'Este artigo ainda não passou pela nossa auditoria cega interna: seus resultados devem ser lidos como um rascunho.',
   },
 };

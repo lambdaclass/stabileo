@@ -100,7 +100,8 @@ test.describe('@smoke research', () => {
     await expect(badges.filter({ hasText: /^Working preprint$/ })).toHaveCount(1);
     await expect(cards.filter({ has: page.locator('.rs-g-own-no', { hasText: /^18$/ }) }).locator('.rs-g-status')).toHaveText('Working preprint');
     await expect(own.getByRole('link', { name: 'Overview of the 19 papers on the blog →', exact: true })).toHaveAttribute('href', '/en/blog/nineteen-papers-verified-structural-engineering/');
-    await expect(own.locator('a.rs-g-own-page')).toHaveCount(STABILEO_PAPER_PAGES.length);
+    expect(STABILEO_PAPER_PAGES.map(([number]) => number)).toEqual(Array.from({ length: 19 }, (_, i) => String(i + 1).padStart(2, '0')));
+    await expect(own.locator('a.rs-g-own-page')).toHaveCount(19);
     for (const [number, slug] of STABILEO_PAPER_PAGES) {
       const card = cards.filter({ has: page.locator('.rs-g-own-no', { hasText: new RegExp(`^${number}$`) }) });
       const href = `/en/research/papers/${slug}/`;
@@ -108,7 +109,7 @@ test.describe('@smoke research', () => {
       await expect(card.getByRole('link', { name: 'Read the plain-language summary →', exact: true })).toHaveAttribute('href', href);
     }
     const links = cards.locator('.rs-g-own-links a');
-    await expect(links).toHaveCount(38 + STABILEO_PAPER_PAGES.length);
+    await expect(links).toHaveCount(19 * 3);
     for (const viewport of [{ width: 1280, height: 900 }, { width: 360, height: 740 }]) {
       await page.setViewportSize(viewport);
       const small = await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect()).filter((box) => box.width < 44 || box.height < 44).length);

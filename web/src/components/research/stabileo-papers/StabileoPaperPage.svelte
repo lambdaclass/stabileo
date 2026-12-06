@@ -21,6 +21,7 @@
   const t = $derived(paperUi[locale]);
   const c = $derived(paper.copy[locale]);
   const track = $derived(stabileoResearchIn(locale).tracks[STABILEO_PAPERS[paper.paperId].track]);
+  const working = $derived(!!STABILEO_PAPERS[paper.paperId].working);
   const cite = $derived(bibtex(entry));
   const pages = STABILEO_PAPER_PAGES.map(([n]) => n);
   const at = $derived(pages.indexOf(number));
@@ -62,6 +63,8 @@
       <span class="sp-track">{track}</span>
       <span class="sp-badge">{t.license}</span>
     </p>
+
+    {#if working}<p class="sp-working" role="note"><strong>{t.workingLabel}</strong> {t.workingNote}</p>{/if}
 
     <h1>{c.headline}</h1>
     <p class="sp-summary">{c.summary}</p>
@@ -196,6 +199,23 @@
     border: 1px solid var(--hair);
     border-radius: 3px;
     padding: 0 0.4rem;
+  }
+  .sp-working {
+    max-width: 46rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--lp-accent);
+    border-left-width: 4px;
+    border-radius: 6px;
+    background: var(--lp-accent-dim);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  .sp-working strong {
+    color: var(--accent-text);
+  }
+  .sp-explorer-wrap {
+    margin-top: 2rem;
   }
   h1 {
     font-family: var(--lp-display);

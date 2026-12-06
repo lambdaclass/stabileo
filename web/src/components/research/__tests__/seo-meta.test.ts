@@ -72,7 +72,7 @@ it.each(STABILEO_PAPER_CONTENT)('$paperId states its own canonical path, the pla
       identifier: { propertyID: 'DOI', value: paper.doi },
     });
   }
-  expect(() => paperMeta({ paperId: 'carrone-2026-rigid-plastic-commutation', name: 'x', lead: 'x' }, 'en', labels)).toThrow(/has no page/);
+  expect(() => paperMeta({ paperId: 'carrone-2026-twentieth-paper', name: 'x', lead: 'x' }, 'en', labels)).toThrow(/has no page/);
 });
 
 it('publishes /paper in the languages PaperPage declares', () => {

@@ -307,7 +307,7 @@ describe('paper 19: inelastic pounding', () => {
 it('keeps every explorer out of the shared page and the content index, so each stays in its own lazy chunk', () => {
   const files = readdirSync(dir);
   const explorers = files.filter((f) => /Explorer\.svelte$/.test(f));
-  expect(explorers).toHaveLength(9);
+  expect(explorers).toHaveLength(14);
   for (const shared of ['StabileoPaperPage.svelte', 'papers.ts']) {
     const source = readFileSync(new URL(shared, dir), 'utf8');
     expect(source).not.toMatch(/Explorer|explorer-kit|-explorer'/);

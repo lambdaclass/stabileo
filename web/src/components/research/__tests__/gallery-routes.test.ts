@@ -41,7 +41,7 @@ describe('research route coverage', () => {
       expect(paperNumber(id)).toBe(number);
       expect(EXPERIMENTS.some((e) => e.paperId === id)).toBe(false);
     }
-    expect(stabileoPaperPathOf('carrone-2026-rigid-plastic-commutation')).toBeUndefined();
+    expect(stabileoPaperPathOf('carrone-2026-twentieth-paper')).toBeUndefined();
     expect(stabileoPaperPathOf('lee-frame-1968')).toBeUndefined();
   });
 });
