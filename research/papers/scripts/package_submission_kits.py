@@ -12,7 +12,7 @@ Outputs (written into gitignored `dist/`):
      for ALL 19 papers ID in {01..19}
      (Self-contained per-paper Zenodo preprint + artifact bundle: only that paper's
       PDFs, journal LaTeX folder if present, code/data, Lean 4 library if applicable,
-      lakefile.toml, lean-toolchain, and LICENSE—zero leakage of other unpublished papers.)
+      the lean/ workspace config, and LICENSE—zero leakage of other unpublished papers.)
   3. dist/arxiv/paper-<ID>-arxiv.tar.gz
      for ID in {01, 04, 06, 07, 08, 14, 15, 16, 17, 19}
      (Clean arXiv AutoTeX-ready source tarballs with pre-generated main.bbl,
@@ -39,6 +39,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+LEAN_ROOT = ROOT.parent.parent / "lean"
 DIST = ROOT / "dist"
 DIST_ZENODO = DIST / "zenodo"
 DIST_ARXIV = DIST / "arxiv"
@@ -316,16 +317,25 @@ def should_include(rel_path: Path) -> bool:
     return True
 
 
-def collect_repo_files() -> list[Path]:
+def archive_path(fpath: Path) -> Path:
+    if fpath.is_relative_to(LEAN_ROOT):
+        return Path("lean") / fpath.relative_to(LEAN_ROOT)
+    return fpath.relative_to(ROOT)
+
+
+def collect_tree(top: Path) -> list[Path]:
     files: list[Path] = []
-    for dirpath, dirnames, filenames in os.walk(ROOT):
+    for dirpath, dirnames, filenames in os.walk(top):
         dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDED_DIRS)
         for fname in sorted(filenames):
             fpath = Path(dirpath) / fname
-            rel = fpath.relative_to(ROOT)
-            if should_include(rel):
+            if should_include(archive_path(fpath)):
                 files.append(fpath)
     return files
+
+
+def collect_repo_files() -> list[Path]:
+    return collect_tree(ROOT) + collect_tree(LEAN_ROOT)
 
 
 def build_full_portfolio_tarball(version: str) -> None:
@@ -339,7 +349,7 @@ def build_full_portfolio_tarball(version: str) -> None:
     print(f"[1/3] Building full-portfolio Zenodo tarball ({len(files)} files) -> {tar_path.name}")
     with tarfile.open(tar_path, "w:gz", format=tarfile.PAX_FORMAT) as tf:
         for fpath in files:
-            rel = fpath.relative_to(ROOT)
+            rel = archive_path(fpath)
             tf.add(fpath, arcname=str(prefix / rel), recursive=False)
             if rel.suffix in {".pdf", ".lean", ".py", ".json", ".tex", ".typ", ".bib", ".rs", ".toml", ".nix"}:
                 manifest_lines.append(f"{sha256_file(fpath)}  {rel.as_posix()}")
@@ -368,27 +378,20 @@ def build_per_paper_zenodo_zips(version: str) -> None:
         if supp_pdf.exists():
             shutil.copy2(supp_pdf, DIST_ZENODO / f"paper-{pid}-supplement.pdf")
 
-        selected: list[Path] = []
-        # Include entire paper directory (cleaned of excluded files)
-        for dirpath, dirnames, filenames in os.walk(pdir):
-            dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDED_DIRS)
-            for fname in sorted(filenames):
-                fp = Path(dirpath) / fname
-                if should_include(fp.relative_to(ROOT)):
-                    selected.append(fp)
+        selected: list[Path] = collect_tree(pdir)
 
-        # Include that paper's Lean 4 library (if present) + shared Lean build config + root license
         if lean_name:
-            lean_dir = ROOT / lean_name
-            lean_root_file = ROOT / f"{lean_name}.lean"
+            lean_dir = LEAN_ROOT / lean_name
             if lean_dir.exists():
-                for dirpath, dirnames, filenames in os.walk(lean_dir):
-                    dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDED_DIRS)
-                    for fname in sorted(filenames):
-                        fp = Path(dirpath) / fname
-                        if should_include(fp.relative_to(ROOT)):
-                            selected.append(fp)
-            extra_files = [lean_root_file, ROOT / "lakefile.toml", ROOT / "lean-toolchain", ROOT / "LICENSE"]
+                selected.extend(collect_tree(lean_dir))
+            extra_files = [
+                LEAN_ROOT / f"{lean_name}.lean",
+                LEAN_ROOT / "lakefile.toml",
+                LEAN_ROOT / "lake-manifest.json",
+                LEAN_ROOT / "lean-toolchain",
+                LEAN_ROOT / "LICENSE",
+                ROOT / "LICENSE",
+            ]
         else:
             extra_files = [ROOT / "LICENSE"]
         for extra in extra_files:
@@ -396,12 +399,7 @@ def build_per_paper_zenodo_zips(version: str) -> None:
                 selected.append(extra)
         # Paper 08 also ships the certstruct Python SDK
         if pid == "08" and (ROOT / "certstruct").exists():
-            for dirpath, dirnames, filenames in os.walk(ROOT / "certstruct"):
-                dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDED_DIRS)
-                for fname in sorted(filenames):
-                    fp = Path(dirpath) / fname
-                    if should_include(fp.relative_to(ROOT)):
-                        selected.append(fp)
+            selected.extend(collect_tree(ROOT / "certstruct"))
         # Papers 16, 17, 19 reference the shared 149-record strong-motion manifest
         if pid in {"16", "17", "19"}:
             cat_manifest = ROOT / "earthquake-benchmark" / "data" / "catalog_manifest.json"
@@ -412,7 +410,7 @@ def build_per_paper_zenodo_zips(version: str) -> None:
         manifest_lines: list[str] = []
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
             for fp in selected:
-                rel = fp.relative_to(ROOT)
+                rel = archive_path(fp)
                 zf.write(fp, arcname=rel.as_posix())
                 manifest_lines.append(f"{sha256_file(fp)}  {rel.as_posix()}")
             zf.writestr("SHA256SUMS.txt", "\n".join(manifest_lines) + "\n")

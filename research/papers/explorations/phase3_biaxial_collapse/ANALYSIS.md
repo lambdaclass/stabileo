@@ -3,7 +3,7 @@
 **Authors:** Federico Carrone, Bautista Chesta, and Diego Kingston (FIUBA / Stabileo)  
 **Date:** December 2026  
 **Code & Data:** [`run_biaxial_collapse_study.py`](run_biaxial_collapse_study.py) · [`verified_biaxial_collapse_results.json`](verified_biaxial_collapse_results.json)  
-**Zero-`sorry` Lean 4 Proofs:** [`BiaxialCollapse/LpYieldCollapse.lean`](../../BiaxialCollapse/LpYieldCollapse.lean) (`lake build BiaxialCollapse` PASS, `0` errors, `0` warnings, `0 sorry`)
+**Zero-`sorry` Lean 4 Proofs:** [`BiaxialCollapse/LpYieldCollapse.lean`](../../../../lean/BiaxialCollapse/LpYieldCollapse.lean) (`lake build BiaxialCollapse` PASS, `0` errors, `0` warnings, `0 sorry`)
 
 ---
 
