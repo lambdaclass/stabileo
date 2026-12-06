@@ -416,6 +416,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "plan.slab.col.panel",
   "plan.slab.total",
   "plan.steel.param",
+  "planDraw.key.beam",
+  "planDraw.snapGroup.model",
   "plates.mesh",
   "plates.meshHeading",
   "plates.meshTitleOne",
