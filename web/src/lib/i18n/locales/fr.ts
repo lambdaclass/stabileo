@@ -4168,6 +4168,8 @@ const fr: Translations = {
   // ─── Influence line labels ───
   'influence.unitLoad': 'P=1',
   'app.language': 'Langue',
+  'app.languageVariant': 'Variante de la langue',
+  'app.languageVariantDefault': 'par défaut',
   'lang.es': 'Español',
   'lang.en': 'English',
   'lang.pt': 'Português',

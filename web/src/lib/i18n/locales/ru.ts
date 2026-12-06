@@ -4292,6 +4292,8 @@ const ru: Translations = {
   'dsm.expectedValue': "Ожидаемое значение",
   'influence.unitLoad': "P=1",
   'app.language': "Язык",
+  'app.languageVariant': "Вариант языка",
+  'app.languageVariantDefault': "по умолчанию",
   'lang.es': "Español",
   'lang.en': "English",
   'lang.pt': "Português",

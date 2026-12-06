@@ -66,6 +66,11 @@ export type Block =
    * we do not publish.
    */
   | { k: 'ext'; href: string; label: string; t: string }
+  /**
+   * The regional glossary explorer: the reader picks a language and gets, per concept, the term each
+   * country uses. `t` introduces it; the other fields are its labels in the post's language.
+   */
+  | { k: 'glossary'; t: string; main: string; secondary: string; concept: string; sources: string; words: string; suggest: string; codes: string; site: string }
   /** `base` must exist under /screenshots as -800/-1600 .avif and .webp; `w`/`h` are the 1600 file's pixels. */
   | { k: 'img'; base: string; w: number; h: number; alt: string; caption: string };
 
@@ -156,6 +161,7 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
     if (b.k === 'link') parts.push(b.t, linkTitle?.(b.slug) ?? '');
     else if (b.k === 'ext' || b.k === 'app') parts.push(b.t, b.label);
     else if (b.k === 'p' || b.k === 'h' || b.k === 'quote' || b.k === 'note') parts.push(b.t);
+    else if (b.k === 'glossary') parts.push(b.t);
     else if (b.k === 'ul' || b.k === 'ol') parts.push(...b.items);
     else if (b.k === 'embed') parts.push(b.label);
     else if (b.k === 'img') parts.push(b.caption);

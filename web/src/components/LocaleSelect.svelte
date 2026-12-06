@@ -26,6 +26,8 @@
     options: readonly string[];
     /** How to render one — a name, not a code. */
     label: (code: string) => string;
+    /** What the closed button shows, when it should be shorter than the list entry. */
+    valueLabel?: (code: string) => string;
     onChange: (code: string) => void;
     /** For the screen reader, since the button shows only a language name. */
     ariaLabel: string;
@@ -35,7 +37,7 @@
   }
 
   let {
-    value, options, label, onChange, ariaLabel, drop = 'down', testid = 'locale-select',
+    value, options, label, valueLabel, onChange, ariaLabel, drop = 'down', testid = 'locale-select',
   }: Props = $props();
 
   let open = $state(false);
@@ -100,7 +102,7 @@
     onkeydown={onKey}
     data-testid="{testid}-button"
   >
-    <span class="ls-value">{label(value)}</span>
+    <span class="ls-value">{(valueLabel ?? label)(value)}</span>
     <span class="ls-caret" aria-hidden="true"></span>
   </button>
 

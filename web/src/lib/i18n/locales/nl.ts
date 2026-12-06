@@ -4218,6 +4218,8 @@ const nl: Translations = {
   "dsm.expectedValue": "Verwachte waarde",
   "influence.unitLoad": "P=1",
   "app.language": "Taal",
+  "app.languageVariant": "Taalvariant",
+  "app.languageVariantDefault": "standaard",
   "lang.es": "Español",
   "lang.en": "English",
   "lang.pt": "Português",
