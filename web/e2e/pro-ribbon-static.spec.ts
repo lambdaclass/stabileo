@@ -37,6 +37,18 @@ test.describe('@smoke the PRO ribbon holds still', () => {
     await expect(page.getByTestId('pr-stage-analyse')).toHaveAttribute('aria-selected', 'true');
   });
 
+  test('the → Analyze under Model\'s Solve opens Analyse without solving, and both Solves wear the accent', async ({ pro: page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loadModel(page, '3d-portal-frame');
+    await page.getByTestId('pr-stage-model').click();
+    const accent = (id: string) => page.getByTestId(id).locator('.pr-icon').evaluate((el) => getComputedStyle(el).color);
+    const red = await accent('pr-solve-go');
+    await page.getByTestId('pr-go-analyse').click();
+    await expect(page.getByTestId('pr-stage-analyse')).toHaveAttribute('aria-selected', 'true');
+    expect(await page.evaluate(() => window.__stabileo.solveCount())).toBe(0);
+    expect(await accent('pr-cmd-solve')).toBe(red);
+  });
+
   test('a model without plates says so under Solve\'s settings', async ({ pro: page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await loadModel(page, '3d-portal-frame');

@@ -438,7 +438,10 @@
           {#if live}<span class="pr-cmd-label">{isSolving ? t('pro.solving') : t('pro.solve')}</span>{:else}<span class="pr-cmd-label" data-text={t('pro.solve')}></span>{/if}
         </button>
       </div>
-      {@render caption(`→ ${t('ribbon.tabAnalyse')}`, live)}
+      {#if live}
+        <button type="button" class="pr-group-label pr-go-link" onclick={() => { const a = STAGES.find((x) => x.id === 'analyse'); if (a) openStage(a); }}
+          title={t('ribbon.tabAnalyse')} data-testid="pr-go-analyse">→ {t('ribbon.tabAnalyse')}</button>
+      {:else}{@render caption(`→ ${t('ribbon.tabAnalyse')}`, false)}{/if}
     </section>
 {/snippet}
 
@@ -699,6 +702,11 @@
   .pr-go-btn { color: var(--st-text); }
   .pr-go-btn .pr-icon { color: var(--st-accent); }
   .pr-go .pr-group-label { color: var(--st-accent); }
+  .pr-go-link { padding: 0; border: none; background: none; cursor: pointer; border-radius: 2px; }
+  .pr-go-link:hover { text-decoration: underline; }
+  .pr-go-link:focus-visible { outline: 2px solid var(--st-accent); outline-offset: 1px; }
+  /* Analyse's Solve wears the accent like Model's, as Basic's does. */
+  .pr-split > .pr-cmd .pr-icon { color: var(--st-accent); }
 
   .pr-fill { flex: 1; }
 
