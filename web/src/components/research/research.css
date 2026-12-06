@@ -97,7 +97,7 @@
   .landing.research .rs-scrub { flex-wrap: wrap; }
   .landing.research .rs-scrub input { width: 8rem; min-width: 0; }
   .landing.research .rs-g-meta { flex-wrap: wrap; gap: 0.4rem; }
-  .landing.research .rs-g-card { grid-template-columns: 28px minmax(0, 1fr); }
+  .landing.research .rs-g-card:not(.rs-g-own-card) { grid-template-columns: 28px minmax(0, 1fr); }
   .landing.research .rs-g-status { white-space: normal; }
   .landing.research .rs-g-by,
   .landing.research .rs-citebox,

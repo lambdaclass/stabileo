@@ -6,7 +6,7 @@ const TOOLS_LINK = ['Tools', '/en/tools/'] as const;
 const PRO_CALC_LINK = BUILD_FEATURES.tools ? TOOLS_LINK : EXAMPLES_LINK;
 
 const GROUPS = [
-  { head: 'Product', links: [['Open the editor', null], ...(BUILD_FEATURES.tools ? [] : [EXAMPLES_LINK]), TOOLS_LINK, ['Pricing', '/en/prices/']] },
+  { head: 'Product', links: [['Open the editor', null], ...(BUILD_FEATURES.tools ? [] : [EXAMPLES_LINK]), TOOLS_LINK, ['Languages and codes', '/en/coverage/'], ['Pricing', '/en/prices/']] },
   { head: 'Verification', links: [['Reliability', '/en/reliability/'], ['Research', '/en/research/'], ['Paper', '/en/paper/'], ['CIRSOC', '/en/cirsoc/'], ['SAP2000 alternative', '/en/sap2000-alternative/'], ['ETABS alternative', '/en/etabs-alternative/'], ['STAAD.Pro alternative', '/en/staad-pro-alternative/']] },
   { head: 'Project', links: [['Blog', '/en/blog/'], ['Changelog', '/en/changelog/'], ...(BUILD_FEATURES.accounts ? [['Terms', '/en/terms/'], ['Privacy', '/en/privacy/']] as const : []), ['Documentation', /^https:\/\//], ['GitHub', 'https://github.com/lambdaclass/stabileo']] },
 ] as const;
@@ -70,6 +70,7 @@ test.describe('@smoke landing footer sitemap', () => {
     await expect(link('pro-calc', (BUILD_FEATURES.tools ? EXAMPLES_LINK : TOOLS_LINK)[1])).toHaveCount(0);
     await expect(link('verification', '/en/reliability/')).toHaveText('Reliability');
     await expect(link('verification', '/en/research/')).toHaveText('Research');
+    await expect(link('verification', '/en/paper/')).toHaveText('Paper · JAIE 2026');
     await link('verification', '/en/research/').click();
     await expect(page).toHaveURL(/\/en\/research\/$/);
   });
@@ -83,7 +84,7 @@ test.describe('@smoke landing footer sitemap', () => {
         const box = el.getBoundingClientRect();
         return { text: el.textContent?.trim(), height: box.height, width: box.width, right: box.right, font: parseFloat(getComputedStyle(el).fontSize) };
       }));
-      expect(links.length).toBe(GROUPS.reduce((total, group) => total + group.links.length, 0) + 2 + 1 + 1 + 4);
+      expect(links.length).toBe(GROUPS.reduce((total, group) => total + group.links.length, 0) + 2 + 1 + 1 + 5);
       for (const l of links) {
         expect(l.height, `${l.text} height`).toBeGreaterThanOrEqual(44);
         expect(l.width, `${l.text} width`).toBeGreaterThanOrEqual(44);

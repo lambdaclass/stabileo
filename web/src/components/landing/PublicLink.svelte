@@ -43,8 +43,8 @@
     'aria-label'?: string;
     'aria-current'?: 'page' | undefined;
     'data-nav'?: string;
-    'aria-hidden'?: 'true';
     tabindex?: number;
+    'aria-hidden'?: 'true';
     children: Snippet;
   };
   let { to, class: cls = '', children, ...rest }: Props = $props();

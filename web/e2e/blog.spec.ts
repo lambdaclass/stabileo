@@ -4,6 +4,7 @@ import { pickLanguage } from './fixtures';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHANGELOG } from '../src/lib/changelog';
+import { COVERAGE_AREAS } from '../src/lib/coverage/types';
 
 /**
  * The blog at /blog.
@@ -430,6 +431,29 @@ test.describe('blog', () => {
     await page.goto('/app/pro?example=validation-06&e2e=1');
     await expect(page.getByRole('tab', { name: /Validación 06/ })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
     await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
+  });
+
+  test('@smoke the coverage page counts each area from what is published', async ({ page }) => {
+    await boot(page, '/en/coverage/', 'en');
+    await expect(page.locator('.coverage-card')).toHaveCount(COVERAGE_AREAS.length);
+    await expect(page.locator('[data-area="languages"] .coverage-total')).toHaveText(`${BUILD_PUBLIC_LOCALES.length} languages`);
+    await expect(page.locator('[data-area="languages"] [data-state="available"] li')).toHaveCount(BUILD_PUBLIC_LOCALES.length);
+    await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Spanish');
+    await expect(page.locator('[data-area="concrete"] [data-state="available"]')).toContainText('ACI 318-19');
+    await expect(page.locator('[data-area="steel"] [data-state="available"]')).toContainText('CIRSOC 301-2018');
+    await expect(page.locator('[data-area="sections"] .coverage-total')).toHaveText(/^[\d,]+ sections$/);
+
+    const map = page.locator('[data-testid="coverage-map"]');
+    await expect(map.locator('path[data-country="AR"]')).toHaveAttribute('fill', 'var(--cov-available)');
+    await expect(map.locator('path[data-country="NG"]')).not.toHaveAttribute('fill', 'var(--wm-empty)');
+    await page.locator('[data-area-option="concrete"]').click();
+    await expect(page.locator('[data-area-option="concrete"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(map.locator('path[data-country="FR"]')).toHaveAttribute('fill', 'var(--cov-available)');
+    await expect(map.locator('path[data-country="NG"]')).toHaveAttribute('fill', 'var(--wm-empty)');
+
+    await boot(page, '/es/coverage/', 'es');
+    await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Inglés');
+    await expect(page.locator('[data-area="sections"] [data-state="available"]')).toContainText('Argentina');
   });
 
   test('@smoke a STAAD.Pro link keeps the open project and opens its model in a PRO tab of its own', async ({ context }) => {

@@ -18,6 +18,7 @@
  */
 import { PUBLIC_LOCALES, type PublicLocale } from '../i18n/store.svelte';
 import { BASE_LOCALES } from './base-locales';
+import type { AreaGroup, CoverageArea } from '../coverage/types';
 
 export type Block =
   | { k: 'h'; t: string }
@@ -43,6 +44,8 @@ export type Block =
    * It renders as a placeholder until clicked — see PostEmbed.svelte.
    */
   | { k: 'embed'; query: string; label: string; mode?: 'basic' | 'pro' }
+  /** The live panel of what Stabileo covers, counted from its registries at build time. `units` carry `{n}`. */
+  | { k: 'coverage'; labels: { groups: Record<AreaGroup, string>; areas: Record<CoverageArea, string>; units: Record<CoverageArea, Partial<Record<Intl.LDMLPluralRule, string>> & { one: string; other: string }>; available: string; review: string; planned: string; none: string; map: string; mapNote: string } }
   /** A link that opens the editor on a model in a new tab: `/app/<mode>?<query>`. */
   | { k: 'app'; query: string; label: string; t: string; mode?: 'basic' | 'pro' }
   /**
@@ -162,6 +165,7 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
     else if (b.k === 'embed') parts.push(b.label);
     else if (b.k === 'img') parts.push(b.caption);
     else if (b.k === 'photo' || b.k === 'video') parts.push(b.caption);
+    else if (b.k === 'coverage') parts.push(...Object.values(b.labels.areas));
     else parts.push(b.caption, ...b.head, ...b.rows.flat());
   }
   const text = parts.join(' ');
