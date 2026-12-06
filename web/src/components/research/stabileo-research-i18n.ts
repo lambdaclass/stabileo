@@ -29,7 +29,7 @@ export type StabileoResearchStrings = {
   papersHeading: string;
 };
 
-export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja', StabileoResearchStrings> = {
+export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi', StabileoResearchStrings> = {
   en: {
     title: 'Original research by Stabileo',
     lead: '19 open-access preprints written by the Stabileo team, published on Zenodo under CC BY 4.0 and backed by 18 Lean 4 libraries with 1,603 machine-checked declarations and no unfinished proofs. They follow two tracks: applied mathematics, optimal control and formal verification; and structural, seismic and geotechnical engineering.',
@@ -393,6 +393,15 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tabLiteratureCount: "インタラクティブ{n}件",
     tabCatalogueNote: "+ 参照カタログの論文{n}本",
     papersHeading: "オープン論文{n}本",
+  },
+  vi: {
+    title: "Nghiên cứu gốc của Stabileo",
+    lead: "19 bản tiền ấn phẩm truy cập mở do nhóm Stabileo viết, công bố trên Zenodo theo giấy phép CC BY 4.0 và được hỗ trợ bởi 18 thư viện Lean 4 với 1.603 khai báo được máy kiểm tra và không có chứng minh nào còn dang dở. Chúng đi theo hai hướng: toán ứng dụng, điều khiển tối ưu và kiểm chứng hình thức; và kỹ thuật kết cấu, động đất và địa kỹ thuật.",
+    portfolio: "Toàn bộ danh mục trên Zenodo",
+    source: "Mã nguồn và chứng minh Lean 4 trên GitHub",
+    track: "Hướng",
+    tracks: { math: "Toán ứng dụng và kiểm chứng hình thức", engineering: "Kết cấu, động đất và địa kỹ thuật" },
+    files: "Tệp trên Zenodo",
   },
 };
 

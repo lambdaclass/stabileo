@@ -15212,6 +15212,7 @@ const vi: Translations = {
   'landing.mapLoading': "Đang tải bản đồ…",
   'landing.mapUnavailable': "Bản đồ hiện không khả dụng. Hãy thử lại sau vài phút.",
   'landing.footStaad': "Giải pháp thay thế STAAD.Pro",
+  'landing.footCoverage': "Ngôn ngữ và tiêu chuẩn",
   'design.error.runSuperseded': "Trong khi lần thiết kế này đang tạm dừng, một lần thiết kế khác hoặc một thay đổi mô hình đã đến, nên nó đã dừng mà không có báo cáo. Hãy chạy lại.",
   'pro.deflBasisRefused': "Độ võng chưa được kiểm tra ({names}): {reason}",
   'verdict.project.held.deflectionUnverified': "{n} có độ võng chưa được kiểm tra",
