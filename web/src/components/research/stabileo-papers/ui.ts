@@ -15,6 +15,8 @@ export type PaperUi = {
   bibtex: string;
   overview: string;
   idea: string;
+  explore: string;
+  exploreNote: string;
   findings: string;
   figure: string;
   figureInEnglish: string;
@@ -45,6 +47,8 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     bibtex: 'Show BibTeX',
     overview: 'Overview of the 19 papers',
     idea: 'The idea in plain words',
+    explore: 'Try it yourself',
+    exploreNote: 'A live sketch built from the paper’s formulas and audited numbers. Move the controls and watch the result change.',
     findings: 'Key findings',
     figure: 'A figure from the paper',
     figureInEnglish: '',
@@ -73,6 +77,8 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     bibtex: 'Ver BibTeX',
     overview: 'Panorama de los 19 artículos',
     idea: 'La idea en pocas palabras',
+    explore: 'Probalo vos mismo',
+    exploreNote: 'Un esquema en vivo armado con las fórmulas y los números auditados del artículo. Mové los controles y mirá cómo cambia el resultado.',
     findings: 'Resultados principales',
     figure: 'Una figura del artículo',
     figureInEnglish: 'Los rótulos de la figura están en inglés, como en el artículo.',
@@ -101,6 +107,8 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     bibtex: 'Ver BibTeX',
     overview: 'Panorama dos 19 artigos',
     idea: 'A ideia em poucas palavras',
+    explore: 'Experimente você mesmo',
+    exploreNote: 'Um esquema ao vivo montado com as fórmulas e os números auditados do artigo. Mova os controles e veja o resultado mudar.',
     findings: 'Principais resultados',
     figure: 'Uma figura do artigo',
     figureInEnglish: 'Os rótulos da figura estão em inglês, como no artigo.',

@@ -24,7 +24,12 @@ export const researchDetails: Record<string, () => Promise<{ default: Component 
   '/research/benchmarks/riks-crisfield': () => import('./riksCrisfield/RiksCrisfieldPage.svelte'),
   '/research/papers/first-yield-collapse': () => import('./stabileo-papers/FirstYieldCollapse.svelte'),
   '/research/papers/legendre-shear-envelopes': () => import('./stabileo-papers/LegendreShearEnvelopes.svelte'),
+  '/research/papers/rocking-overturning': () => import('./stabileo-papers/RockingOverturning.svelte'),
+  '/research/papers/friction-pendulum': () => import('./stabileo-papers/FrictionPendulum.svelte'),
   '/research/papers/frictional-limit-analysis': () => import('./stabileo-papers/FrictionalLimitAnalysis.svelte'),
+  '/research/papers/geomechanics-limit-analysis': () => import('./stabileo-papers/GeomechanicsLimitAnalysis.svelte'),
+  '/research/papers/no-preview-isolation': () => import('./stabileo-papers/NoPreviewIsolation.svelte'),
+  '/research/papers/seismic-separation': () => import('./stabileo-papers/SeismicSeparation.svelte'),
   '/research/papers/inelastic-pounding': () => import('./stabileo-papers/InelasticPounding.svelte'),
 };
 

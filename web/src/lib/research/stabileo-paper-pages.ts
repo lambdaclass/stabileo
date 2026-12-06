@@ -3,7 +3,12 @@ export const STABILEO_PAPER_ROOT = '/research/papers';
 export const STABILEO_PAPER_PAGES: readonly (readonly [number: string, slug: string])[] = [
   ['01', 'first-yield-collapse'],
   ['04', 'legendre-shear-envelopes'],
+  ['06', 'rocking-overturning'],
+  ['07', 'friction-pendulum'],
   ['10', 'frictional-limit-analysis'],
+  ['11', 'geomechanics-limit-analysis'],
+  ['16', 'no-preview-isolation'],
+  ['17', 'seismic-separation'],
   ['19', 'inelastic-pounding'],
 ];
 

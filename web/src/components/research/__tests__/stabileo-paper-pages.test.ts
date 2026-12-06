@@ -5,7 +5,7 @@ import catalog from '../../../../../research/papers.json';
 import { publicI18n, setLocale } from '../../../lib/i18n/store.svelte';
 import { STABILEO_PAPER_PATHS, stabileoPaperPathOf } from '../../../lib/research/stabileo-paper-pages';
 import { loadResearchDetail } from '../load-detail';
-import { SOURCE_URL, paperNumber } from '../stabileo-research';
+import { SOURCE_URL, STABILEO_PAPERS, paperNumber } from '../stabileo-research';
 import { stabileoResearchStrings } from '../stabileo-research-i18n';
 import { bibtex } from '../stabileo-papers/bibtex';
 import { STABILEO_PAPER_CONTENT } from '../stabileo-papers/papers';
@@ -26,7 +26,7 @@ async function page(path: string) {
 }
 
 it('loads each Stabileo paper page lazily from load-detail, in number order', async () => {
-  expect(STABILEO_PAPER_CONTENT.map((p) => paperNumber(p.paperId))).toEqual(['01', '04', '10', '19']);
+  expect(STABILEO_PAPER_CONTENT.map((p) => paperNumber(p.paperId))).toEqual(['01', '04', '06', '07', '10', '11', '16', '17', '19']);
   for (const path of STABILEO_PAPER_PATHS) expect(typeof (await page(path))).toBe('function');
 });
 
@@ -82,7 +82,7 @@ it.each(STABILEO_PAPER_CONTENT)('$paperId renders the plain summary, the actions
     expect(body).toContain(`<h1>${escape(c.headline)}</h1>`);
     expect(body).toContain(escape(c.summary));
     expect(body).toContain(escape(t.paperOf.replace('{n}', number)));
-    expect(body).toContain(escape(stabileoResearchStrings[locale].tracks[entry.id.includes('first-yield') ? 'math' : 'engineering']));
+    expect(body).toContain(escape(stabileoResearchStrings[locale].tracks[STABILEO_PAPERS[entry.id].track]));
     expect(body).toContain('Preprint · CC BY 4.0');
     expect(body).toContain(`<cite lang="en">${escape(entry.crossref.title)}</cite>`);
     expect(body).toContain(`href="https://doi.org/${entry.doi}"`);
@@ -97,6 +97,9 @@ it.each(STABILEO_PAPER_CONTENT)('$paperId renders the plain summary, the actions
     expect(body).toContain(`alt="${escape(c.figureAlt)}"`);
     expect(body).toContain(`srcset="/screenshots/${p.figure.base}-800.avif 800w, /screenshots/${p.figure.base}-1600.avif 1600w"`);
     expect(body).toContain(escape(c.figureCaption));
+    expect(body).toContain(`<h2 id="sp-explore">${escape(t.explore)}</h2>`);
+    expect(body).toMatch(/<div class="ex">[\s\S]*type="range"|<div class="ex">[\s\S]*aria-pressed=/);
+    expect(body.indexOf('id="sp-explore"')).toBeLessThan(body.indexOf(`<h2>${escape(t.findings)}</h2>`));
     for (const item of [...c.machine, ...c.numerical, c.limits, t.notDesign]) expect(body).toContain(escape(item));
     expect(body).toContain(`href="/${locale}/research/#stabileo-research"`);
     const at = STABILEO_PAPER_PATHS.indexOf(stabileoPaperPathOf(p.paperId)!);
@@ -127,4 +130,9 @@ it('quotes the audited headline numbers of each paper in English', () => {
   for (const n of ['0.3685', '1/√2', '19', '4.8% to 61%', '147']) expect(text('carrone-2026-frictional-limit-analysis')).toContain(n);
   for (const n of ['55.7% to 63.1%', '2,384', '1,043', '1,341', '894', '62 proved declarations']) expect(text('carrone-2026-inelastic-pounding')).toContain(n);
   expect(text('carrone-2026-legendre-shear-envelopes')).toContain('no Lean 4 library');
+  for (const n of ['Exactly 2', '1/2', '5.50302', '22.8%', '26.5%', '7.24×', '116 proved declarations']) expect(text('carrone-2026-rocking-overturning')).toContain(n);
+  for (const n of ['0.37315', '16μ/π', '8μ/π', '1.90 to 1.97', '135 proved declarations']) expect(text('carrone-2026-friction-pendulum')).toContain(n);
+  for (const n of ['+16.24%', '9.1%', '59.5%', '9.16°', '22.62°', '+24.3%', '31/15', '47 proved declarations']) expect(text('carrone-2026-geomechanics-limit-analysis')).toContain(n);
+  for (const n of ['19.80%', 'v²/4', 'v²/8', 'about 8.6', 'about 1.5', '83 held-out', 'not a theorem', '76 proved theorems']) expect(text('carrone-2026-no-preview-isolation')).toContain(n);
+  for (const n of ['ASCE 7-22 §12.12.2', 'EN 1998-1 §4.4.2.7', '1.20 and 1.24', '√2 times', '117 proved declarations']) expect(text('carrone-2026-seismic-separation')).toContain(n);
 });

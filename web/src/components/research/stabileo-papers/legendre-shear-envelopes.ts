@@ -20,7 +20,7 @@ export const legendreShearEnvelopes: StabileoPaper = {
         { value: '0 of 149', text: 'The upper-story envelope removes governing top-story collapses from 8 to 20 stories, with at most about 5% more steel.' },
         { value: '99,028', text: 'Primary-suite trials on Stabileo behind these numbers. The envelope clearly beats the Chao–Goel–Lee distribution at 8 and 12 stories; at 20 stories the comparison is unresolved.' },
       ],
-      figureAlt: 'Three panels. Left: the shear of the second and third vibration modes grows toward the roof, to 4 and 8 times its value at the base. Middle: where the 8-story frame collapses; the code profile puts 108 of 149 collapses at the top story and both Legendre profiles put none there. Right: collapse capacity gains for 4- to 20-story frames.',
+      figureAlt: 'Three panels. Left: relative to the first mode, the story shear of the second and third vibration modes grows toward the roof, to 4 and 8 times that ratio at the base. Middle: where the 8-story frame collapses; the code profile puts 108 of 149 collapses at the top story and both Legendre profiles put none there. Right: collapse capacity gains for 4- to 20-story frames.',
       figureCaption: 'Higher modes load the top of a building far more than the code profile assumes (left). In the 8-story frame, the code profile collapses at the top story under 108 of 149 records; both Legendre profiles cut that to zero (middle).',
       machine: [
         'This paper has no Lean 4 library: its closed-form modal results are proved by hand in the manuscript.',
@@ -45,7 +45,7 @@ export const legendreShearEnvelopes: StabileoPaper = {
         { value: '0 de 149', text: 'La envolvente de los pisos superiores elimina los colapsos determinantes en el último piso de 8 a 20 pisos, con a lo sumo alrededor de un 5% más de acero.' },
         { value: '99.028', text: 'Corridas del conjunto principal en Stabileo detrás de estos números. La envolvente supera con claridad a la distribución de Chao–Goel–Lee en 8 y 12 pisos; en 20 pisos la comparación no se resuelve.' },
       ],
-      figureAlt: 'Tres paneles. Izquierda: el corte del segundo y del tercer modo de vibración crece hacia la azotea, hasta 4 y 8 veces su valor en la base. Centro: dónde colapsa el pórtico de 8 pisos; el perfil del reglamento pone 108 de 149 colapsos en el último piso y los dos perfiles de Legendre no ponen ninguno ahí. Derecha: ganancias de capacidad de colapso en pórticos de 4 a 20 pisos.',
+      figureAlt: 'Tres paneles. Izquierda: en relación con el primer modo, el corte de piso del segundo y del tercer modo de vibración crece hacia la azotea, hasta 4 y 8 veces esa relación en la base. Centro: dónde colapsa el pórtico de 8 pisos; el perfil del reglamento pone 108 de 149 colapsos en el último piso y los dos perfiles de Legendre no ponen ninguno ahí. Derecha: ganancias de capacidad de colapso en pórticos de 4 a 20 pisos.',
       figureCaption: 'Los modos altos cargan la parte superior del edificio mucho más de lo que supone el perfil del reglamento (izquierda). En el pórtico de 8 pisos, el perfil del reglamento colapsa en el último piso con 108 de 149 registros; los dos perfiles de Legendre lo llevan a cero (centro).',
       machine: [
         'Este artículo no tiene biblioteca de Lean 4: sus resultados modales en forma cerrada se demuestran a mano en el manuscrito.',
@@ -70,7 +70,7 @@ export const legendreShearEnvelopes: StabileoPaper = {
         { value: '0 de 149', text: 'A envoltória dos andares superiores elimina os colapsos determinantes no último andar de 8 a 20 andares, com no máximo cerca de 5% mais aço.' },
         { value: '99.028', text: 'Simulações do conjunto principal no Stabileo por trás desses números. A envoltória supera com clareza a distribuição de Chao–Goel–Lee em 8 e 12 andares; em 20 andares a comparação fica indefinida.' },
       ],
-      figureAlt: 'Três painéis. Esquerda: o cortante do segundo e do terceiro modo de vibração cresce em direção à cobertura, até 4 e 8 vezes seu valor na base. Centro: onde o pórtico de 8 andares colapsa; o perfil da norma põe 108 de 149 colapsos no último andar e os dois perfis de Legendre não põem nenhum ali. Direita: ganhos de capacidade de colapso em pórticos de 4 a 20 andares.',
+      figureAlt: 'Três painéis. Esquerda: em relação ao primeiro modo, o cortante de andar do segundo e do terceiro modo de vibração cresce em direção à cobertura, até 4 e 8 vezes essa razão na base. Centro: onde o pórtico de 8 andares colapsa; o perfil da norma põe 108 de 149 colapsos no último andar e os dois perfis de Legendre não põem nenhum ali. Direita: ganhos de capacidade de colapso em pórticos de 4 a 20 andares.',
       figureCaption: 'Os modos altos carregam o topo do edifício muito mais do que supõe o perfil da norma (esquerda). No pórtico de 8 andares, o perfil da norma colapsa no último andar com 108 de 149 registros; os dois perfis de Legendre levam isso a zero (centro).',
       machine: [
         'Este artigo não tem biblioteca em Lean 4: seus resultados modais em forma fechada são provados à mão no manuscrito.',

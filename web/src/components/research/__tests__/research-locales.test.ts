@@ -29,6 +29,15 @@ import { translations as shellArticle } from '../shell1985/article';
 import { STABILEO_PAPER_CONTENT } from '../stabileo-papers/papers';
 import { paperUi } from '../stabileo-papers/ui';
 import { stabileoPaperPathOf } from '../../../lib/research/stabileo-paper-pages';
+import { firstYieldStrings } from '../stabileo-papers/first-yield-explorer';
+import { legendreStrings } from '../stabileo-papers/legendre-explorer';
+import { rockingStrings } from '../stabileo-papers/rocking-phase-explorer';
+import { frictionStrings } from '../stabileo-papers/friction-pendulum-explorer';
+import { pierStrings } from '../stabileo-papers/stone-pier-explorer';
+import { davisStrings } from '../stabileo-papers/davis-soil-explorer';
+import { noPreviewStrings } from '../stabileo-papers/no-preview-explorer';
+import { separationStrings } from '../stabileo-papers/seismic-separation-explorer';
+import { poundingStrings } from '../stabileo-papers/pounding-explorer';
 
 const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'];
 const defined = (...dictionaries: object[]) => {
@@ -41,6 +50,18 @@ const either = (base: object, extra: object) => {
 };
 
 /** Every dictionary a page renders its own copy from: the page is written only in the languages all of them define. */
+const EXPLORER_STRINGS: Record<string, object> = {
+  'carrone-2026-first-yield-collapse': firstYieldStrings,
+  'carrone-2026-legendre-shear-envelopes': legendreStrings,
+  'carrone-2026-rocking-overturning': rockingStrings,
+  'carrone-2026-friction-pendulum': frictionStrings,
+  'carrone-2026-frictional-limit-analysis': pierStrings,
+  'carrone-2026-geomechanics-limit-analysis': davisStrings,
+  'carrone-2026-no-preview-isolation': noPreviewStrings,
+  'carrone-2026-seismic-separation': separationStrings,
+  'carrone-2026-inelastic-pounding': poundingStrings,
+};
+
 const DICTIONARIES: Record<string, object[]> = {
   [RESEARCH_GALLERY]: [galleryStrings, STRINGS, stabileoResearchStrings],
   '/research/optimization/andreassen-2011': [andreassen],
@@ -64,7 +85,7 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/benchmarks/riks-crisfield': [riks],
   '/research/fracture/shauer-2025': [either(STRINGS, shauerLocales)],
   '/research/benchmarks/shell-obstacle-course': [shell, shellArticle],
-  ...Object.fromEntries(STABILEO_PAPER_CONTENT.map((p) => [stabileoPaperPathOf(p.paperId)!, [paperUi, p.copy, stabileoResearchStrings]])),
+  ...Object.fromEntries(STABILEO_PAPER_CONTENT.map((p) => [stabileoPaperPathOf(p.paperId)!, [paperUi, p.copy, stabileoResearchStrings, EXPLORER_STRINGS[p.paperId]]])),
 };
 
 it('covers the gallery and every paper page', () => {
