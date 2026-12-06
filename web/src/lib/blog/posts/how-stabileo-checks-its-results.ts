@@ -25,6 +25,7 @@ export const howStabileoChecksItsResults: Post = {
   date: '2026-10-20',
   updated: '2026-10-22',
   order: 8,
+  cover: { shot: 'blog/covers/how-stabileo-checks-its-results' },
   authors: ['Federico Carrone'],
   tagKeys: ['blog.tag.verification', 'blog.tag.solver', 'blog.tag.ai'],
   i18n: {

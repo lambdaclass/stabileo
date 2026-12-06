@@ -147,7 +147,7 @@ test.describe('blog', () => {
       await cover.scrollIntoViewIfNeeded();
       const box = await cover.boundingBox();
       expect(box!.height, `card ${i} cover height`).toBeGreaterThan(80);
-      if ((await cover.getAttribute('data-cover')) === 'drawing') {
+      if (['drawing', 'release'].includes((await cover.getAttribute('data-cover')) ?? '')) {
         await expect(cover.locator('svg')).toBeVisible();
       } else {
         await expect

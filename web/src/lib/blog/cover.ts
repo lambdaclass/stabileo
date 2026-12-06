@@ -6,7 +6,8 @@ export type CoverMotif = 'frame' | 'beam' | 'section' | 'plan' | 'modes';
 export type PostCover =
   | { kind: 'image'; dir: 'screenshots' | 'photos'; base: string; w: number; h: number; alt: string }
   | { kind: 'poster'; src: string; w: number; h: number; alt: string }
-  | { kind: 'drawing'; motif: CoverMotif; seed: number };
+  | { kind: 'drawing'; motif: CoverMotif; seed: number }
+  | { kind: 'release'; version: string; seed: number };
 
 const MOTIF_BY_TAG: Record<string, CoverMotif> = {
   'blog.tag.verification': 'frame',
@@ -41,6 +42,13 @@ function seedOf(slug: string): number {
   return h;
 }
 
+function own(post: Post, locale: PublicLocale): PostCover | undefined {
+  const c = post.cover;
+  if (!c || typeof c === 'string') return undefined;
+  if ('release' in c) return { kind: 'release', version: c.release, seed: seedOf(post.slug) };
+  return { kind: 'image', dir: 'screenshots', base: c.shot, w: 1600, h: 1000, alt: inLocale(post.i18n, locale).title };
+}
+
 function pictures(post: Post, locale: PublicLocale): Block[] {
   const blocks = inLocale(post.i18n, locale).blocks.filter((b) => fromBlock(b));
   const named = blocks.find((b) => pictureStem(b) === post.cover);
@@ -53,6 +61,8 @@ function drawing(post: Post): PostCover {
 }
 
 export function postCover(post: Post, locale: PublicLocale): PostCover {
+  const mine = own(post, locale);
+  if (mine) return mine;
   const first = pictures(post, locale)[0];
   return (first && fromBlock(first)) ?? drawing(post);
 }
@@ -62,6 +72,11 @@ export function postCovers(posts: Post[], locale: PublicLocale): Map<string, Pos
   const used = new Set<string>();
   const covers = new Map<string, PostCover>();
   for (const post of posts) {
+    const mine = own(post, locale);
+    if (mine) {
+      covers.set(post.slug, mine);
+      continue;
+    }
     const picture = pictures(post, locale).find((b) => !used.has(pictureStem(b)!));
     if (picture) used.add(pictureStem(picture)!);
     covers.set(post.slug, (picture && fromBlock(picture)) ?? drawing(post));

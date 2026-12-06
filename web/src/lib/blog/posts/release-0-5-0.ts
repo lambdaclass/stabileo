@@ -7,6 +7,7 @@ export const release050: Post = {
   slug: 'stabileo-0-5-0',
   date: '2026-11-06',
   order: 16,
+  cover: { release: '0.5.0' },
   authors: ['Federico Carrone'],
   tagKeys: ['blog.tag.safety', 'blog.tag.verification', 'blog.tag.solver'],
   i18n: {

@@ -19,6 +19,7 @@
   import BlogBlocks from './BlogBlocks.svelte';
   import PostCover from './PostCover.svelte';
   import { postCovers } from '../../lib/blog/cover';
+  import { indexLayout } from '../../lib/blog/layout';
   import { findStandingPage } from '../../lib/blog/pages';
   import '../landing/landing.css';
   import './blog.css';
@@ -64,6 +65,7 @@
   const older = $derived(position >= 0 && position < POSTS_NEWEST_FIRST.length - 1 ? POSTS_NEWEST_FIRST[position + 1] : undefined);
   const body = $derived(post ? inLocale(post.i18n, publicI18n.locale) : undefined);
   const covers = $derived(postCovers(POSTS_NEWEST_FIRST, publicI18n.locale));
+  const slots = indexLayout(POSTS_NEWEST_FIRST);
 
 
   $effect(() => {
@@ -300,13 +302,13 @@
           <p class="lead">{t('blog.empty')}</p>
         {:else}
           <ul class="post-cards">
-            {#each POSTS_NEWEST_FIRST as p, i (p.slug)}
+            {#each slots as { item: p, variant, span, wide }, i (p.slug)}
               {@const b = inLocale(p.i18n, publicI18n.locale)}
-              <li class:featured={i === 0}>
-                <article class="post-card" class:post-card--featured={i === 0} data-slug={p.slug}>
+              <li class:featured={i === 0} class:wide-on-tablet={wide} style:--span={span}>
+                <article class="post-card post-card--{variant}" data-slug={p.slug}>
                   <PostCover
                     cover={covers.get(p.slug)!}
-                    sizes={i === 0 ? '(max-width: 52rem) 92vw, 620px' : '(max-width: 40rem) 92vw, (max-width: 64rem) 46vw, 340px'}
+                    sizes={i === 0 ? '(max-width: 52rem) 92vw, 620px' : variant === 'large' ? '(max-width: 40rem) 92vw, 540px' : variant === 'list' ? '(max-width: 40rem) 40vw, 220px' : '(max-width: 40rem) 92vw, 360px'}
                     eager={i === 0}
                   />
                   <div class="post-card-body">
@@ -317,7 +319,7 @@
                     <h2>
                       <PublicLink to={`/blog/${p.slug}`} class="post-card-title">{b.title}</PublicLink>
                     </h2>
-                    <p class="post-card-excerpt">{b.excerpt}</p>
+                    {#if variant !== 'small' && variant !== 'list'}<p class="post-card-excerpt">{b.excerpt}</p>{/if}
                     <div class="post-card-meta">
                       <time datetime={p.date}>{formatPostDate(p.date, publicI18n.locale)}</time>
                       <span>{tp('blog.readingTime', { n: postReadingMinutes(p, publicI18n.locale) })}</span>

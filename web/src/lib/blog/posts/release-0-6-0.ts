@@ -4,6 +4,7 @@ export const release060: Post = {
   slug: 'stabileo-0-6-0',
   date: '2026-11-14',
   "order": 17,
+  "cover": { "release": "0.6.0" },
   "authors": [
     "Federico Carrone"
   ],

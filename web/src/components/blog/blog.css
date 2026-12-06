@@ -49,14 +49,18 @@
   .landing.blog .post-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .landing.blog .post-cards > li.featured {
+  .landing.blog .post-cards > li.featured,
+  .landing.blog .post-cards > li.wide-on-tablet {
     grid-column: 1 / -1;
   }
 }
 
 @media (min-width: 64rem) {
   .landing.blog .post-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .landing.blog .post-cards > li {
+    grid-column: span var(--span, 4);
   }
 }
 
@@ -116,6 +120,37 @@
 
 .landing.blog .post-card--featured {
   border-color: var(--accent-text);
+}
+
+.landing.blog .post-card--large .post-card-title {
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+}
+
+.landing.blog .post-card--small .post-card-title {
+  font-size: 1.05rem;
+}
+
+.landing.blog .post-card--list {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: center;
+}
+
+.landing.blog .post-card--list .post-cover {
+  height: 100%;
+  aspect-ratio: auto;
+  min-height: 7.5rem;
+  border-bottom: 0;
+  border-right: 1px solid var(--card-hair);
+}
+
+.landing.blog .post-card--list .post-card-body {
+  padding: 0.85rem 1rem;
+  gap: 0.4rem;
+}
+
+.landing.blog .post-card--list .post-card-title {
+  font-size: 1.02rem;
 }
 
 .landing.blog .post-card--featured .post-card-body {
