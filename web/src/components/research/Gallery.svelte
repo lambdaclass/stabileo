@@ -12,7 +12,7 @@
   import { researchLocales } from '../../lib/i18n/research-routes';
   import { cardTitle } from './card-title';
   import { cardHook } from './card-hook';
-  import { summaryIn } from './catalogue-summaries';
+  import { summaryEntryIn } from './catalogue-summaries';
   import FieldIcon from './FieldIcon.svelte';
   import { EXPERIMENTS, COMING_NEXT, SHOW_COMING_NEXT } from './experiments';
   import { rs, fieldName, statusName } from './i18n';
@@ -116,9 +116,14 @@
             <div>
               <div class="rs-g-meta"><span class="rs-g-own-track rs-g-own-{t}">{o.tracks[t]}</span><span>{fieldName(p.area)} · {p.crossref.year}</span><span class="rs-g-status rs-g-{p.status}">{statusName(p.status)}</span></div>
               <h3 lang="en">{p.crossref.title}</h3>
-              <p class="rs-g-by" lang="en">{citation(p)} · <a href="https://doi.org/{p.doi}" rel="noreferrer" target="_blank">{"doi:"}{p.doi}</a>{#if files} · <a href={files} rel="noreferrer" target="_blank" lang={publicI18n.locale}>{o.files} ↗</a>{/if}</p>
+              <p class="rs-g-by" lang="en">{citation(p)}</p>
+              <div class="rs-g-actions rs-g-own-links">
+                <a href="https://doi.org/{p.doi}" rel="noreferrer" target="_blank" lang="en">{"doi:"}{p.doi}</a>
+                {#if files}<a href={files} rel="noreferrer" target="_blank">{o.files} ↗</a>{/if}
+              </div>
               {#if p.summary && p.summary_source}
-                <p class="rs-g-sum">{summaryIn(p, publicI18n.locale)}</p>
+                {@const sum = summaryEntryIn(p, publicI18n.locale)}
+                <p class="rs-g-sum" lang={sum.lang}>{sum.text}</p>
                 <p class="rs-g-by">{s.summaryIntro} {s.sourceLabel[p.summary_source as keyof typeof s.sourceLabel] ?? ''}.</p>
               {/if}
             </div>
@@ -151,7 +156,8 @@
             <h3 lang="en">{p.crossref.title}</h3>
             <p class="rs-g-by" lang="en">{citation(p)} · <a href="https://doi.org/{p.doi}" rel="noreferrer" target="_blank">{"doi:"}{p.doi}</a></p>
             {#if p.summary && p.summary_source}
-              <p class="rs-g-sum">{summaryIn(p, publicI18n.locale)}</p>
+              {@const sum = summaryEntryIn(p, publicI18n.locale)}
+              <p class="rs-g-sum" lang={sum.lang}>{sum.text}</p>
               <p class="rs-g-by">{s.summaryIntro} {s.sourceLabel[p.summary_source as keyof typeof s.sourceLabel] ?? ''}.</p>
             {/if}
             {#if p.id === 'ferrari-2025'}
@@ -425,6 +431,27 @@
   }
   .rs-g-own-card:last-child {
     border-bottom: 0;
+  }
+  .rs-g-own .rs-g-own-links {
+    gap: 0.4rem;
+    margin: 0.35rem 0 0.2rem;
+  }
+  .rs-g-own-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    box-sizing: border-box;
+    padding: 0 0.65rem;
+    border: 1px solid var(--hair);
+    border-radius: 3px;
+    font: 0.8125rem var(--lp-sans);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .rs-g-own-links a:hover {
+    border-color: currentColor;
   }
   .rs-g-own-no {
     font: 600 0.95rem/1.6 var(--lp-mono);
