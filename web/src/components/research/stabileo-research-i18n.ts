@@ -29,7 +29,7 @@ export type StabileoResearchStrings = {
   papersHeading: string;
 };
 
-export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi', StabileoResearchStrings> = {
+export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko', StabileoResearchStrings> = {
   en: {
     title: 'Original research by Stabileo',
     lead: '19 open-access preprints written by the Stabileo team, published on Zenodo under CC BY 4.0 and backed by 18 Lean 4 libraries with 1,603 machine-checked declarations and no unfinished proofs. They follow two tracks: applied mathematics, optimal control and formal verification; and structural, seismic and geotechnical engineering.',
@@ -421,6 +421,15 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tabLiteratureCount: "{n} tương tác",
     tabCatalogueNote: "+ {n} bài báo trong danh mục tham khảo",
     papersHeading: "{n} bài báo mở",
+  },
+  ko: {
+    title: "Stabileo의 독자 연구",
+    lead: "Stabileo 팀이 쓴 오픈 액세스 프리프린트 19편으로, CC BY 4.0으로 Zenodo에 공개했으며 기계로 검증한 선언 1,603개를 담고 미완성 증명이 없는 Lean 4 라이브러리 18개가 뒷받침합니다. 두 계열로 나뉩니다: 응용수학, 최적 제어, 형식 검증, 그리고 구조·지진·지반공학입니다.",
+    portfolio: "Zenodo의 전체 논문",
+    source: "GitHub의 소스와 Lean 4 증명",
+    track: "계열",
+    tracks: { math: "응용수학과 형식 검증", engineering: "구조·지진·지반" },
+    files: "Zenodo 파일",
   },
 };
 

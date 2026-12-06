@@ -45,7 +45,7 @@ it('marks each catalogue summary with the language it is written in', () => {
   expect(papers.length).toBeGreaterThan(0);
   for (const paper of papers) {
     for (const locale of ['de', 'fr', 'tr']) expect(summaryEntryIn(paper, locale), `${locale} ${paper.id}`).toEqual({ text: paper.summary, lang: 'en' });
-    for (const locale of ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi']) {
+    for (const locale of ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko']) {
       expect(summaryEntryIn(paper, locale), `${locale} ${paper.id}`).toEqual({ text: catalogueSummaryIn(paper, locale), lang: locale });
     }
     expect(summaryEntryIn({ ...paper, summary: 'A rewritten summary.' }, 'es')).toEqual({ text: 'A rewritten summary.', lang: 'en' });
