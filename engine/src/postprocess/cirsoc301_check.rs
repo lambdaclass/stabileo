@@ -2230,7 +2230,7 @@ fn angle_principal_geometry(ang: &AngleData) -> AnglePrincipal {
 /// angle from the geometric axis parallel to the short leg: (φMnw, φMnz, θ), for H.2. The toe in
 /// compression is not known, so each limit state is read at the worse toe and βw with the sign that
 /// lowers Mcr.
-fn angle_principal<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<(T, T, f64), Refusal> {
+pub(crate) fn angle_principal<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<(T, T, f64), Refusal> {
     let us = aisc(m);
     let ang = m.angle.as_ref().ok_or_else(|| refuse("angleData", &[]))?;
     let (bl, bs, t) = (ang.leg_long, ang.leg_short, ang.t);
@@ -2282,7 +2282,7 @@ fn angle_principal<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<(
 
 /// A single angle drawn with its long leg along `b`: the member's strong axis (the app's y, about
 /// which `h` bends) is then the one parallel to the long leg, not to the short one.
-fn long_leg_horizontal(m: &Cirsoc301MemberData) -> bool {
+pub(crate) fn long_leg_horizontal(m: &Cirsoc301MemberData) -> bool {
     m.b > m.h
 }
 
