@@ -75,7 +75,9 @@
     </span>
   </div>
 
-  <div class="chart" data-testid="metric-chart" data-mode={mode}>
+  <p class="top-caption">{t(`admin.life.caption.${mode}`)}</p>
+
+  <div class="chart" class:active={mode === 'active'} data-testid="metric-chart" data-mode={mode}>
     <span class="chart-peak">{peak}</span>
     <div class="chart-cols">
       {#each chart.buckets as d (d.day)}
@@ -97,12 +99,13 @@
 
   {#if data}
     <div class="cats" data-testid="lifecycle-categories">
+      <p class="cats-title">{tp('admin.life.strip', { n: data.accounts, day: shortDay(data.period.to) })}</p>
       <div class="cats-bar" aria-hidden="true">
         {#each shown as c (c)}<span class={`cat-${c}`} style={`width:${share(c)}%`}></span>{/each}
       </div>
       <div class="cats-row">
         {#each shown as c (c)}
-          <button type="button" class="cat" title={tp(`admin.life.catHelp.${c}`, { days: data.definition.min_days, window: data.definition.window })} onclick={() => openCategory(c)} data-testid={`lifecycle-${c}`}>
+          <button type="button" class="cat" class:on={mode === 'active' && c === 'active'} title={tp(`admin.life.catHelp.${c}`, { days: data.definition.min_days, window: data.definition.window })} onclick={() => openCategory(c)} data-testid={`lifecycle-${c}`}>
             <span class={`dot cat-${c}`}></span>{t(`admin.life.cat.${c}`)} <strong>{data.categories[c]}</strong>
           </button>
         {/each}
@@ -125,6 +128,10 @@
   .chart-col { position: relative; flex: 1; height: 100%; min-width: 0; }
   .chart-col:hover { background: var(--st-surface-2); }
   .bar { position: absolute; left: 12%; right: 12%; bottom: 0; border-radius: 2px 2px 0 0; background: var(--st-accent); }
+  .chart.active .bar { background: #3fa66b; }
+  .top-caption { margin: -2px 0 0; font-size: 0.7rem; color: var(--st-text-2); }
+  .cats-title { margin: 0; font-size: 0.72rem; font-weight: 600; color: var(--st-text); }
+  .cat.on { background: var(--st-surface-2); border-color: #3fa66b; color: var(--st-text); }
   .bar.all { background: color-mix(in srgb, var(--st-accent) 30%, var(--st-surface-3)); }
   .bar.solve { left: 30%; right: 30%; }
   .sw { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
@@ -133,7 +140,7 @@
   .ins-legend { min-height: 1em; margin-top: 0; }
   .range { margin-left: auto; font-family: var(--st-mono); }
 
-  .cats { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--st-hair); }
+  .cats { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--st-hair); }
   .cats-bar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: var(--st-surface-2); }
   .cats-row { display: flex; flex-wrap: wrap; gap: 4px 6px; }
   .cat { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; background: none; border: 1px solid transparent; border-radius: var(--st-radius); color: var(--st-text-2); font: inherit; font-size: 0.72rem; cursor: pointer; }

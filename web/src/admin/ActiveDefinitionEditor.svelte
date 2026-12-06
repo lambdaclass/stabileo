@@ -15,7 +15,7 @@
 </script>
 
 <div class="def" role="group" aria-label={t('admin.life.definition')} title={t('admin.life.definitionHelp')} data-testid="active-definition">
-  <span aria-hidden="true">≥</span>
+  <span class="def-lead">{t('admin.life.lead')}</span>
   <span class="def-step">
     <button type="button" disabled={d.minDays <= 1} onclick={() => set({ minDays: d.minDays - 1 })} aria-label={t('admin.life.fewer')} data-testid="active-days-less">−</button>
     <output data-testid="active-days">{d.minDays}</output>
@@ -35,7 +35,8 @@
 </div>
 
 <style>
-  .def { display: inline-flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--st-text-2); white-space: nowrap; }
+  .def { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 0.76rem; color: var(--st-text-2); }
+  .def-lead { color: var(--st-text); }
   .def-step { display: inline-flex; align-items: stretch; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .def-step button { width: 20px; padding: 0; background: var(--st-surface-2); border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .def-step button:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
