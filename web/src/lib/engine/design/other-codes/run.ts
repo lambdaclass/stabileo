@@ -93,14 +93,20 @@ export function memberContexts(
       ...(opts.designData ? { cover: kind === 'beam' ? opts.designData.cover.beam : opts.designData.cover.column, rebarFy: opts.designData.rebarFy } : {}),
     };
   };
-  /** Another element of a member's run, built on first use: the run's members need not all be in `ids`. */
+  /**
+   * Another element of a member's run, built on first use: the run's members need not all be in
+   * `ids`. The first one asked for builds every member of the runs of `ids` not built yet, with
+   * one station-demand pass, which per element was most of a sheet's time on a tower of angles.
+   */
   function sibling(id: number): MemberContext | null {
-    if (built.has(id)) return built.get(id)!;
-    const e = model.elements.get(id);
-    const raw = e ? (demands.get(id) ?? computeStationDemands(perCombo, combinations, { ...model, elements: new Map([[id, e]]) } as never).demands.get(id)) : undefined;
-    const ctx = e ? make(id, raw, false) : null;
-    built.set(id, ctx);
-    return ctx;
+    if (!built.has(id)) {
+      const missing = new Set<number>([id]);
+      for (const w of want ?? []) for (const r of runs.get(w)?.ids ?? []) if (!built.has(r)) missing.add(r);
+      const elements = new Map([...missing].map((m) => [m, model.elements.get(m)]).filter((x): x is [number, NonNullable<typeof x[1]>] => !!x[1]));
+      const extra = computeStationDemands(perCombo, combinations, { ...model, elements } as never).demands;
+      for (const m of missing) built.set(m, model.elements.has(m) ? make(m, demands.get(m) ?? extra.get(m), false) : null);
+    }
+    return built.get(id)!;
   }
   for (const id of model.elements.keys()) {
     if (want && !want.has(id)) continue;
