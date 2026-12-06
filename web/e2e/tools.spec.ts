@@ -247,8 +247,8 @@ for (const locale of BUILD_PUBLIC_LOCALES) test(`@smoke tools localized index ${
   await expect(page.locator('nav [data-nav="examples"]')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://stabileo.com/${locale}/tools/`);
   for (const lang of BUILD_PUBLIC_LOCALES) await expect(page.locator(`link[hreflang="${lang}"]`)).toHaveAttribute('href', `https://stabileo.com/${lang}/tools/`);
-  const languages = await page.locator('link[hreflang]').evaluateAll(links => links.map(link => link.getAttribute('hreflang')));
-  expect(languages.sort()).toEqual([...BUILD_PUBLIC_LOCALES, 'x-default'].sort());
+  const alternates = await page.locator('link[hreflang]').evaluateAll(links => links.map(link => link.getAttribute('hreflang')));
+  expect(alternates.sort()).toEqual([...BUILD_PUBLIC_LOCALES, 'x-default'].sort());
 });
 
 

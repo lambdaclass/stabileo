@@ -158,7 +158,7 @@ export const zh: Strings = {
   seed: '种子 θ₀',
   alpha: '夹具角 α',
   protocol: '方案',
-  protocols: { both: '两个夹具，带种子', one: '单夹具' },
+  protocols: { both: '两个夹具', one: '单夹具' },
   backToPaper: '回到回放的设置',
   run: '实时重新计算', stop: '停止', restart: '重新开始',
   computing: '正在用 Stabileo 计算……（先静力，后动力）',

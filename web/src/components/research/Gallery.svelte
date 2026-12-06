@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ferrariStrings } from './ferrari2025/strings';
+  import { ferrariCardCopy } from './ferrari2025/card';
   import { citation } from './catalogue';
   /**
    * /research: the experiments that run here first, then what is being built, then the
@@ -9,6 +9,7 @@
   import PublicLink from '../landing/PublicLink.svelte';
   import ResearchLink from './ResearchLink.svelte';
   import { isHttpUrl } from './urls';
+  import { researchLocales } from '../../lib/i18n/research-routes';
   import { cardTitle } from './card-title';
   import { cardHook } from './card-hook';
   import { summaryIn } from './catalogue-summaries';
@@ -49,6 +50,7 @@
     <h2 class="rs-g-h2">{s.runIt}</h2>
     <ul class="rs-g-run">
       {#each run as { e, p } (e.paperId)}
+        {@const languages = researchLocales(e.path)}
         <li class="rs-g-runcard">
           <ResearchLink to={e.path} class="rs-g-thumb" aria-label={cardTitle(e)}>
             {#if e.thumbnail && !thumbFailed[e.paperId]}
@@ -61,6 +63,9 @@
             <div class="rs-g-meta"><span>{fieldName(p.area)}</span><span class="rs-g-status rs-g-{p.status}">{statusName(p.status)}</span><span class="rs-g-status rs-g-interactive">{statusName('interactive')}</span></div>
             <h3><ResearchLink to={e.path}>{cardTitle(e)}</ResearchLink></h3>
             <p class="rs-g-hook">{cardHook(e)}</p>
+            {#if s.onlyEnglish && !languages.includes(publicI18n.locale)}
+              <p>{languages.length === 1 ? s.onlyEnglish : s.opensInEnglish}</p>
+            {/if}
             <p class="rs-g-by" lang="en">{p.crossref.title}. {citation(p)}.</p>
             <div class="rs-g-actions">
               <ResearchLink to={e.path} class="btn btn-primary btn-sm">{s.readRun}</ResearchLink>
@@ -110,7 +115,7 @@
               <p class="rs-g-by">{s.summaryIntro} {s.sourceLabel[p.summary_source as keyof typeof s.sourceLabel] ?? ''}.</p>
             {/if}
             {#if p.id === 'ferrari-2025'}
-              <p><PublicLink to="/research/stability/ferrari-sigmund-2025">{ferrariStrings().title}</PublicLink></p>
+              <p><PublicLink to="/research/stability/ferrari-sigmund-2025">{ferrariCardCopy().title}</PublicLink></p>
             {/if}
             {#if p.code.length}
               <p class="rs-g-by">{s.code}: {#each p.code as c, i (c.url)}{i ? ', ' : ''}{#if isHttpUrl(c.url)}<a href={c.url} rel="noreferrer" target="_blank">{c.url.replace('https://github.com/', '')}</a>{:else}{c.url}{/if} ({c.license === 'none' ? s.noLicence : c.license}){/each}</p>

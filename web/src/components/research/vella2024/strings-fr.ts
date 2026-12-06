@@ -34,7 +34,7 @@ export const fr: Strings = {
   rows: {
     'order-mu-a': 'Ordre de convergence de µ_A, |p − 2|',
     'order-mu-star': 'Ordre de convergence de µ*, |p − 2|',
-    'order-shallow-omega': 'Fréquence propre de l’arc surbaissé, |p − 2|',
+    'order-shallow-omega': 'Écart sur l’ordre de convergence en maillage de la fréquence propre, |p − 2|',
     'asymmetric-first': 'Ordre des instabilités, µ*/µ_A',
     'symmetric-protocol': 'Relâchement symétrique sans perturbation, maximum de |θ| (rad)',
     'slow-amplifies': 'Relâchement lent avec perturbation, 1/min(A)',
@@ -158,7 +158,7 @@ export const fr: Strings = {
   seed: 'Germe θ₀',
   alpha: 'Angle d’encastrement α',
   protocol: 'Protocole',
-  protocols: { both: 'Deux encastrements, avec germe', one: 'Un encastrement' },
+  protocols: { both: 'Deux encastrements', one: 'Un encastrement' },
   backToPaper: 'Revenir au réglage de la relecture',
   run: 'Recalculer en direct', stop: 'Arrêter', restart: 'Recommencer',
   computing: 'Calcul avec Stabileo… (statique, puis dynamique)',

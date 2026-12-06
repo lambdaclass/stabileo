@@ -24,7 +24,7 @@ export const zh: Strings = {
   tryDeep: '试试 α = 145°',
 
   checksHeading: '与已发表解的比较',
-  tableIntro: 'Rizzi、Cocchetti、Colasante 和 Rusconi（2010）在其表 1（第 469 页）中，针对四种包角列出了最小厚度 t/r、拱腰铰相对拱顶的角度 β 以及推力 h = H/(w r)，其中 w = γ t d。我们的计算使用 2·round(800·α/90) 个拱石；β 取拱腰铰附近偏心距所拟合抛物线的顶点。✓ 表示 t/r 和 h 的相对差在 10⁻⁴ 以内、β 的差在 0.01° 以内。',
+  tableIntro: 'Rizzi、Cocchetti、Colasante 和 Rusconi（2010）在其表 1（第 469 页）中，针对四种半张角 α 列出了最小厚度 t/r、拱腰铰相对拱顶的角度 β 以及推力 h = H/(w r)，其中 w = γ t d。我们的计算使用 2·round(800·α/90) 个拱石；β 取拱腰铰附近偏心距所拟合抛物线的顶点。✓ 表示 t/r 和 h 的相对差在 10⁻⁴ 以内、β 的差在 0.01° 以内。',
   table: { quantity: '量', published: '已发表', ours: 'Stabileo', difference: '差值' },
   milankovitch: 'α = {a}°，真实自重，对照 Milankovitch',
   ccr: 'α = {a}°，自重作用在中心线上，对照 CCR',

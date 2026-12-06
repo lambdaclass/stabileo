@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
-import { ensurePublicLocale, i18n } from '../../../lib/i18n/store.svelte';
+import { ensurePublicLocale, setLocale } from '../../../lib/i18n/store.svelte';
 import en from '../../../lib/i18n/locales/en';
 import hu from '../../../lib/i18n/locales/hu';
 import Truss from '../TrussFigure.svelte';
@@ -41,11 +41,11 @@ function expectSavedNumbers(state: ReturnType<typeof topologyAt>, index: number)
 
 afterEach(() => {
   vi.restoreAllMocks();
-  i18n.locale = 'en';
+  setLocale('en');
 });
 
 it('#2090 the topology caption and density select the same saved frame', () => {
-  i18n.locale = 'en';
+  setLocale('en');
   const initial = topologyAt(0);
   const firstTransitionBefore = topologyAt(0.19);
   const firstTransitionAfter = topologyAt(0.20);
@@ -67,7 +67,7 @@ it('#2090 the topology caption and density select the same saved frame', () => {
 it('#2090 the truss visibly identifies normalized deformation and near-zero members', async () => {
   for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr'] as const) {
     await ensurePublicLocale(locale);
-    i18n.locale = locale;
+    setLocale(locale);
     const { body } = render(Truss, { props: { prefersReducedMotion: true } });
     const caption = body.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/)![1];
     const labels = dictionary(locale);
