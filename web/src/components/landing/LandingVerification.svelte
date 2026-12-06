@@ -23,6 +23,7 @@
       <PublicLink to="/blog/safety-advisories" class="link-arrow">{t('landing.verifAdvisories')}</PublicLink>
       <PublicLink to="/reliability" class="link-arrow">{t('landing.footReliability')}</PublicLink>
       <PublicLink to="/research" class="link-arrow">{t('landing.navResearch')}</PublicLink>
+      <PublicLink to="/paper" class="link-arrow">{t('landing.navPaper')}{' · JAIE 2026'}</PublicLink>
     </p>
   </div>
 </section>
