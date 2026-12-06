@@ -117,8 +117,8 @@
   $effect(() => fullScreenWorkspace.enter(onclose));
   function choose(k: SheetTab) { tab = k; level = ''; openKey = null; }
   function exportCsv() {
-    if (!sheet || !isRole) return;
-    downloadText(piecesCsv(sheet.pieces, tab as never, proposals, t, (v) => t(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`)), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
+    if (!sheet || tab === 'cut' || tab === 'order') return;
+    downloadText(piecesCsv(sheet.pieces, tab, proposals, t, (v) => t(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`)), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
   }
   const openPiece = (p: { role: SheetTab; key: string }) => { tab = p.role; level = ''; failingOnly = false; proposedOnly = false; openKey = p.key; };
 </script>
