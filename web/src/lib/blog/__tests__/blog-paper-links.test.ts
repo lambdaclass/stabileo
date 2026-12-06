@@ -49,17 +49,23 @@ it.each([['es', 'es'], ['pt', 'pt'], ['de', 'en'], ['zh', 'en']] as [PublicLocal
 
 it('makes every paper number and DOI in the 19-papers post clickable, and the four papers with pages open them', () => {
   const post = findPost('nineteen-papers-verified-structural-engineering')!;
-  const blocks = post.i18n.en!.blocks;
-  const records = blocks.find((b): b is Extract<Block, { k: 'table' }> => b.k === 'table' && b.head.includes('DOI'))!;
-  const body = html([records]);
-  expect(records.rows).toHaveLength(20);
-  for (const [number, , doi] of records.rows) {
+  const records = post.i18n.en!.blocks.filter((b): b is Extract<Block, { k: 'table' }> => b.k === 'table' && b.head.includes('DOI'));
+  const body = html(records);
+  const rows = records.flatMap((table) => table.rows.map((row) => [row[0], row[table.head.indexOf('DOI')]] as const));
+  expect(records).toHaveLength(2);
+  expect(rows).toHaveLength(20);
+  expect(rows.filter(([number]) => /^\d\d$/.test(number)).map(([number]) => number).sort()).toEqual(Array.from({ length: 19 }, (_, i) => String(i + 1).padStart(2, '0')));
+  expect(new Set(rows.map(([, doi]) => doi)).size).toBe(20);
+  for (const [number, doi] of rows) {
+    expect(doi).toMatch(/^10\.5281\/zenodo\.\d+$/);
     expect(body).toContain(doiLink(doi));
     const slug = STABILEO_PAPER_SLUGS[number];
     if (slug) expect(body).toContain(`<a href="/en/research/papers/${slug}/"`);
     else if (/^\d\d$/.test(number)) expect(body).toContain(`<th scope="row">${doiLink(doi, number)}</th>`);
+    else expect(body).toContain(`<th scope="row">${number}</th>`);
   }
-  expect(Object.keys(STABILEO_PAPER_SLUGS).every((n) => records.rows.some(([row]) => row === n))).toBe(true);
+  expect(body.match(/<a href="\/en\/research\/papers\//g)).toHaveLength(4);
+  expect(Object.keys(STABILEO_PAPER_SLUGS).every((n) => rows.some(([row]) => row === n))).toBe(true);
 });
 
 it('keeps the paper index free of imports, so the blog never pulls research code into its chunk', () => {
