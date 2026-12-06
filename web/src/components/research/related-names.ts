@@ -176,6 +176,28 @@ export const LINK_NAMES: Record<string, Record<string, string>> = {
     "newmark-1959": "Integrazione nel tempo di Newmark: benchmark SDOF",
     "cqc-1981": "SRSS e CQC: benchmark di combinazione modale"
   },
+  'ru': {
+    "simply-supported-beam": "Калькулятор балки на двух шарнирных опорах",
+    "cantilever-beam": "Калькулятор прогиба консольной балки",
+    "column-buckling": "Калькулятор потери устойчивости колонны по Эйлеру",
+    "continuous-beam": "Калькулятор неразрезной балки",
+    "portal-frame": "Калькулятор портальной рамы",
+    "truss-2d": "Калькулятор 2D-фермы",
+    "influence-line": "Калькулятор линий влияния",
+    "beam-natural-frequency": "Калькулятор собственной частоты балки",
+    "macneal-harder-1985": "Тесты точности конечных элементов MacNeal–Harder",
+    "navier-plate": "Изгиб пластины по Навье: тест на рядах Фурье",
+    "mattiasson-elastica": "Эластика Mattiasson: большой прогиб консоли",
+    "ferrari-sigmund-2025": "Потеря устойчивости рамы Roorda: Ferrari–Sigmund",
+    "biggins-2026": "Прощёлкивание арки за счёт узора кривизны",
+    "lee-frame-1968": "Нелинейный тест рамы Ли (1968)",
+    "plastic-collapse": "Тест на пластическое разрушение портальной рамы",
+    "grossman-2026": "Ауксетические пружинные сети: Grossman–Boudaoud",
+    "pastrana-2026": "Поиск формы вантовой конструкции: метод плотностей усилий",
+    "riks-crisfield": "Прощёлкивание с длиной дуги: Riks–Crisfield",
+    "newmark-1959": "Интегрирование по времени Ньюмарка: тест для системы с одной степенью свободы",
+    "cqc-1981": "SRSS и CQC: тест комбинации форм колебаний"
+  },
   "zh": {
     "simply-supported-beam": "简支梁计算器",
     "cantilever-beam": "悬臂梁挠度计算器",
@@ -197,5 +219,27 @@ export const LINK_NAMES: Record<string, Record<string, string>> = {
     "riks-crisfield": "Riks–Crisfield 弧长法与突跳屈曲",
     "newmark-1959": "Newmark 时间积分：单自由度基准算例",
     "cqc-1981": "SRSS 与 CQC：模态组合基准算例"
+  },
+  "nl": {
+    "simply-supported-beam": "Rekentool voor een ligger op twee steunpunten",
+    "cantilever-beam": "Rekentool voor de doorbuiging van een uitkraging",
+    "column-buckling": "Rekentool voor Euler-knik van een kolom",
+    "continuous-beam": "Rekentool voor een doorlopende ligger",
+    "portal-frame": "Rekentool voor een portaal",
+    "truss-2d": "Rekentool voor een 2D-vakwerk",
+    "influence-line": "Rekentool voor invloedslijnen",
+    "beam-natural-frequency": "Rekentool voor de eigenfrequentie van een ligger",
+    "macneal-harder-1985": "MacNeal–Harder-benchmarks voor eindige elementen",
+    "navier-plate": "Navier-plaatbuiging: benchmark met Fourierreeks",
+    "mattiasson-elastica": "Mattiasson-elastica: grote doorbuiging van een uitkraging",
+    "ferrari-sigmund-2025": "Roorda-raamwerkknik: Ferrari–Sigmund",
+    "biggins-2026": "Doorklappen van een boog door krommingspatronen",
+    "lee-frame-1968": "Lee-raamwerk, niet-lineaire benchmark (1968)",
+    "plastic-collapse": "Benchmark plastisch bezwijken van een portaal",
+    "grossman-2026": "Auxetische veernetwerken: Grossman–Boudaoud",
+    "pastrana-2026": "Vormvinding van kabels: krachtdichtheidsmethode",
+    "riks-crisfield": "Riks–Crisfield: booglengtemethode en doorklappen",
+    "newmark-1959": "Newmark-tijdsintegratie: benchmark met één vrijheidsgraad",
+    "cqc-1981": "SRSS en CQC: benchmark voor modale combinatie"
   }
 };

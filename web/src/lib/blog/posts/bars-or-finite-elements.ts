@@ -77,7 +77,7 @@ export const barsOrFiniteElements: Post = {
     es: {
       title: '¿Barras o elementos finitos? No son dos métodos, son dos modelos',
       excerpt:
-        'Para una barra prismática, el método de las rigideces es el caso exacto de los elementos finitos. En las dos vigas ilustradas con L/h = 3 y L/h = 2, la flecha del modelo de barras es un 19 % y un 34 % menor, respectivamente, que en el modelo de lámina.',
+        'Para una viga prismática elástica lineal de Euler–Bernoulli con cargas nodales consistentes, se obtienen los desplazamientos nodales exactos. En las dos vigas ilustradas con L/h = 3 y L/h = 2, la flecha del modelo de barras es un 19 % y un 34 % menor, respectivamente, que en el modelo de lámina.',
       blocks: [
         { k: 'p', t: '"¿Lo calculo con el método de las rigideces o con elementos finitos?" es una pregunta que se escucha en cualquier cátedra y en cualquier oficina de cálculo, y está mal planteada. El problema es que presenta a las dos opciones como alternativas equivalentes, y no lo son.' },
         { k: 'p', t: 'El método de las rigideces es el método de los elementos finitos aplicado a barras. Entre un programa "de barras" y uno "de elementos finitos", lo que cambia es el modelo. Una barra es una teoría unidimensional de cómo se deforma una pieza; una cáscara es un continuo bidimensional discretizado. Elegir entre los dos es una decisión de ingeniería, y esta nota es sobre cuándo tomarla y qué cuesta equivocarse.' },
@@ -198,7 +198,7 @@ export const barsOrFiniteElements: Post = {
     en: {
       title: 'Frame members or finite elements? Two models, not two methods',
       excerpt:
-        'For a prismatic member, the stiffness method is the exact special case of the finite element method. For the two illustrated beams with L/h = 3 and L/h = 2, the frame deflections are respectively 19% and 34% smaller than the shell results.',
+        'For a prismatic linear-elastic Euler–Bernoulli beam with consistent nodal loads, the element gives exact nodal displacements. For the two illustrated beams with L/h = 3 and L/h = 2, the frame deflections are respectively 19% and 34% smaller than the shell results.',
       blocks: [
         { k: 'p', t: '"Should I use the stiffness method or finite elements?" comes up in every classroom and every design office, and it is the wrong question. The trouble is that it treats the two as interchangeable alternatives, and they are not.' },
         { k: 'p', t: 'The stiffness method is the finite element method applied to frame members. What separates a "frame" program from a "finite element" program is the model. A frame element carries a one-dimensional theory of how a member deforms; a shell mesh is a discretised two-dimensional continuum. Choosing between them is an engineering decision, and this post is about when to make it and what it costs to get it wrong.' },
@@ -319,7 +319,7 @@ export const barsOrFiniteElements: Post = {
     pt: {
       title: 'Barras ou elementos finitos? Não são dois métodos, são dois modelos',
       excerpt:
-        'Para uma barra prismática, o método da rigidez é o caso exato do método dos elementos finitos. Nas duas vigas ilustradas com L/h = 3 e L/h = 2, a flecha do modelo de barras é respectivamente 19% e 34% menor que a do modelo de casca.',
+        'Para uma viga prismática elástica linear de Euler–Bernoulli com cargas nodais consistentes, os deslocamentos nodais são exatos. Nas duas vigas ilustradas com L/h = 3 e L/h = 2, a flecha do modelo de barras é respectivamente 19% e 34% menor que a do modelo de casca.',
       blocks: [
         { k: 'p', t: '"Calculo pelo método da rigidez ou por elementos finitos?" é uma pergunta que se ouve em qualquer sala de aula e em qualquer escritório de projeto estrutural, e ela está mal formulada. O problema é que trata as duas opções como alternativas equivalentes, e elas não são.' },
         { k: 'p', t: 'O método da rigidez é o método dos elementos finitos aplicado a barras. O que muda entre um programa "de barras" e um "de elementos finitos" é o modelo. A barra é uma teoria unidimensional de como uma peça se deforma; a casca é um contínuo bidimensional discretizado. Escolher entre os dois é uma decisão de engenharia, e este artigo trata de quando tomá-la e de quanto custa errar.' },

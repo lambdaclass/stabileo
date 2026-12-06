@@ -106,7 +106,7 @@ const body: PostBody = {
       "items": [
         "Kabuklar, katı elemanlar, bağlayıcılar, eğrisel kirişler ve çarpılmalı burulma henüz yeniden kurulmuyor: bunlar hiçbir zaman kontrol edilmiş olarak değil, kapsam dışı olarak bildirilir.",
         "Denetleyicinin formülleri modelin mekaniğini kodlar. Hesap motorundan ayrı yazılmışlardır ve onunla karşılaştırılırlar, ancak kanıtlanmış değildirler.",
-        "Her sertifikada olduğu gibi, Rust uygulamasının Lean algoritmasına denk olduğu kanıtlanmış değildir.",
+        "Bu uçtan uca Rust denetleyicisinin Lean ile ispatlanmış algoritmaya denkliği kanıtlanmamıştır.",
         "Bir sertifika sonucun modele ait olduğunu söyler. Modelin yapıyı iyi temsil ettiğini söylemez: bu, mühendisin işi olmaya devam eder."
       ]
     },

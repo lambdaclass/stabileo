@@ -68,6 +68,14 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     metaTitle: 'Sviluppare un agente di calcolo strutturale sopra un solutore verificato (articolo in inglese) — Stabileo',
     metaDescription: 'L’articolo completo in inglese: un agente AI per il calcolo strutturale è affidabile solo se orchestra un solutore verificato e non produce mai un numero da solo.',
   },
+  ru: {
+    venue: 'Представлено на 29-й Аргентинской конференции по строительной инженерии (JAIE 2026).',
+    download: 'Скачать PDF',
+    original: 'Оригинал на испанском (PDF)',
+    language: '',
+    metaTitle: 'Разработка агента для расчёта конструкций на основе проверенного решателя (статья) — Stabileo',
+    metaDescription: 'Полный текст статьи: ИИ-агент для расчёта конструкций надёжен, только если он управляет проверенным решателем и никогда не выдаёт число сам.',
+  },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',
     download: '下载 PDF',
@@ -75,6 +83,14 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: '这是英文译本；西班牙语原文可供下载。',
     metaTitle: 'Developing a structural calculation agent on top of a verified solver（论文，英文）— Stabileo',
     metaDescription: '论文全文（英文）：用于结构计算的 AI 智能体，只有在调度经过验证的求解器、自己从不生成任何数值时，才是可靠的。',
+  },
+  nl: {
+    venue: 'Gepresenteerd op de 29e Argentijnse conferentie over constructief ontwerp (JAIE 2026).',
+    download: 'PDF downloaden',
+    original: 'Spaans origineel (PDF)',
+    language: 'Dit is de Engelse vertaling; het Spaanse origineel kun je downloaden.',
+    metaTitle: 'Developing a structural calculation agent on top of a verified solver (paper, in het Engels) — Stabileo',
+    metaDescription: 'Het volledige paper: een AI-agent voor constructieve berekeningen is alleen betrouwbaar als hij een geverifieerde solver aanstuurt en zelf nooit een getal produceert.',
   },
 };
 
