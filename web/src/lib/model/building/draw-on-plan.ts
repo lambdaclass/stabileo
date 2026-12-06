@@ -5,7 +5,7 @@ import { NodeIndex } from '../edit/node-index';
 import { splitAtNodes } from '../edit/cut-members';
 import type { Vec3 } from '../edit/affine';
 import type { Level } from '../grid';
-import { PHYSICAL_GROUP_KIND } from '../physical/types';
+import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { declare, nextName } from './declare';
 import { beamEnds, supportsAtLevel, type Support } from './plan-supports';
 import { slabIsFlange } from './typology-defaults';
@@ -18,6 +18,13 @@ const INSIDE_M = 0.01;
 export interface Footprint { center: P2; u: P2; v: P2; b: number; h: number }
 
 /** A column's footprint from two opposite corners, its sides along X and Y. */
+/** The distance from `p` to the segment from `a` to `b`. */
+export function distToSegment(p: P2, a: P2, b: P2): number {
+  const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+  const t = L2 > 1e-18 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2)) : 0;
+  return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
+}
+
 export function footprintFromCorners(p: P2, q: P2): Footprint {
   return { center: { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, u: { x: 1, y: 0 }, v: { x: 0, y: 1 }, b: Math.abs(q.x - p.x), h: Math.abs(q.y - p.y) };
 }
@@ -174,10 +181,23 @@ export function placeColumnOnPlan(c: ColumnOnPlan): PlanPlaced {
     const base = ends[0]!.node;
     const lowest = Math.min(...c.levels.map((l) => l.z));
     if (c.fixBase && spans[0] === 0 && Math.abs(lv[0]!.z - lowest) < 1e-9 && ![...modelStore.supports.values()].some((s) => s.nodeId === base)) modelStore.addSupport(base, 'fixed3d');
-    out.groupId = declare(nextName('C')(), { elements: mine }, {
-      kind: 'column', provenance: 'declared', levelFrom: lv[spans[0]!]!.id, levelTo: lv[spans[spans.length - 1]! + 1]!.id,
-      fixedPoint: [...c.fixedPoint], ...(c.typology ? { typology: c.typology } : {}),
+    const levelFrom = lv[spans[0]!]!.id, levelTo = lv[spans[spans.length - 1]! + 1]!.id;
+    // A column drawn on one below continues it, as in CYPECAD: one more span with its name.
+    const below = [...modelStore.model.groups.values()].find((g) => {
+      const d = g.data as PhysicalData | undefined;
+      return g.kind === PHYSICAL_GROUP_KIND && d?.kind === 'column' && d.levelTo === levelFrom
+        && (g.members.elements ?? []).some((id) => { const e = modelStore.elements.get(id); return e?.nodeI === base || e?.nodeJ === base; });
     });
+    if (below) {
+      modelStore.setGroupMembers(below.id, { ...below.members, elements: [...(below.members.elements ?? []), ...mine] });
+      modelStore.setGroupData(below.id, { ...(below.data ?? {}), levelTo } as Record<string, unknown>);
+      out.groupId = below.id;
+    } else {
+      out.groupId = declare(nextName('C')(), { elements: mine }, {
+        kind: 'column', provenance: 'declared', levelFrom, levelTo,
+        fixedPoint: [...c.fixedPoint], ...(c.typology ? { typology: c.typology } : {}),
+      });
+    }
     out.created = 1;
     out.bars = mine;
   });
@@ -208,6 +228,31 @@ export function columnsAtLevel(z: number): Array<{ node: number; footprint: Foot
     out.push({ node: at.id, element: e.id, footprint: { center: { x: at.x + (off?.x ?? 0), y: at.y + (off?.y ?? 0) }, u, v: { x: -u.y, y: u.x }, b: sec.b, h: sec.h } });
   }
   return out;
+}
+
+/**
+ * A column piece cut to b × h, growing from its fixed point as a new storey's section does: the
+ * point stays put, the bar's offsets follow the new centre, and its node does not move. One undo step.
+ */
+export function resizeColumnPiece(id: number, b: number, h: number, fixedPoint: [number, number]): boolean {
+  const e = modelStore.elements.get(id);
+  if (!e || b < 0.05 || h < 0.05) return false;
+  const zs = [e.nodeI, e.nodeJ].map((n) => modelStore.nodes.get(n)?.z ?? 0);
+  const at = columnsAtLevel(Math.max(...zs)).find((c) => c.element === id) ?? columnsAtLevel(Math.min(...zs)).find((c) => c.element === id);
+  if (!at) return false;
+  const f = at.footprint, [fx, fy] = fixedPoint;
+  const anchor = { x: f.center.x + f.u.x * fx * f.b / 2 + f.v.x * fy * f.h / 2, y: f.center.y + f.u.y * fx * f.b / 2 + f.v.y * fy * f.h / 2 };
+  const next: Footprint = { center: { x: anchor.x - f.u.x * fx * b / 2 - f.v.x * fy * h / 2, y: anchor.y - f.u.y * fx * b / 2 - f.v.y * fy * h / 2 }, u: f.u, v: f.v, b, h };
+  modelStore.batch(() => {
+    const ni = modelStore.nodes.get(e.nodeI)!, nj = modelStore.nodes.get(e.nodeJ)!;
+    const old = e.offset?.frame === 'global' ? e.offset : undefined;
+    const off = (n: { x: number; y: number }, z: number) => ({ x: next.center.x - n.x, y: next.center.y - n.y, z });
+    const i = off(ni, old?.i?.z ?? 0), j = off(nj, old?.j?.z ?? 0);
+    const any = [i, j].some((v) => Math.hypot(v.x, v.y, v.z) > 1e-9);
+    modelStore.updateElement(id, { offset: any ? { frame: 'global', i, j } : undefined } as never);
+    seatColumnSection(id, next);
+  });
+  return true;
 }
 
 function inside(f: Footprint, p: P2, tol: number): boolean {

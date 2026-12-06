@@ -6,6 +6,9 @@
   import { uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import type { BuildingIssue } from '../../../lib/model/building/review';
+  import { selectPhysical } from '../../../lib/model/building/edit-physical';
+  import { editCirculation } from '../../../lib/model/building/element-edits';
+  import { buildingUi } from '../../../lib/store/building-ui.svelte';
 
   let { issues }: { issues: BuildingIssue[] } = $props();
 
@@ -21,7 +24,13 @@
   });
   function go(i: BuildingIssue) {
     if (i.level) uiStore.setActiveLevel(i.level.z);
-    if (i.elements.length) uiStore.setSelection(new Set(), new Set(i.elements), false);
+    if (i.group !== undefined) selectPhysical([i.group]);
+    else if (i.elements.length) uiStore.setSelection(new Set(), new Set(i.elements), false);
+  }
+  /** A stair whose plates meet a slab, put on its supports as loads instead, which can be solved. */
+  function asLoads(i: BuildingIssue) {
+    if (i.group === undefined) return;
+    if (editCirculation(i.group, { asLoads: true }, buildingUi.material('slab')) === null) uiStore.toast(t('building.elements.refused.stair'), 'error');
   }
 </script>
 
@@ -29,14 +38,15 @@
   {#if issues.length === 0}
     <p class="br-ok" data-testid="building-review-ok">{t('building.review.none')}</p>
   {:else}
-    <p class="pk-hint">{tp('building.review.count', { n: issues.length })}</p>
+    <p class="pk-hint">{tp('building.review.count', { n: issues.filter((i) => i.severity !== 'info').length })}</p>
     {#each byStorey as s (s.name)}
       <h5 class="br-h">{s.name}</h5>
       <ul class="br-list">
         {#each s.list as i, k (k)}
-          <li><button class="br-item" class:err={i.severity === 'error'} onclick={() => go(i)} data-testid="building-issue-{i.kind}">
-            {tp(`building.review.${i.kind}`, { name: i.name ?? '' })}
-          </button></li>
+          <li class="br-row"><button class="br-item" class:err={i.severity === 'error'} class:info={i.severity === 'info'} onclick={() => go(i)} data-testid="building-issue-{i.kind}">
+            {tp(`building.review.${i.kind}`, { name: i.name ?? '', slab: i.slab ?? '', n: i.n ?? 0 })}
+          </button>
+          {#if i.kind === 'stairOnSlab'}<button class="pk-btn br-fix" onclick={() => asLoads(i)} data-testid="building-issue-fix-{i.name}">{t('building.review.stairAsLoads')}</button>{/if}</li>
         {/each}
       </ul>
     {/each}
@@ -50,5 +60,8 @@
   .br-item { width: 100%; text-align: left; border: none; border-left: 2px solid var(--st-warn); background: var(--st-surface-2); color: var(--st-text);
     font-size: 0.68rem; padding: 3px 6px; cursor: pointer; }
   .br-item.err { border-left-color: var(--st-danger, var(--st-accent)); }
+  .br-item.info { border-left-color: var(--st-hair-strong); color: var(--st-text-2); }
   .br-item:hover { background: var(--st-surface-3); }
+  .br-row { display: flex; gap: 4px; align-items: stretch; }
+  .br-fix { flex: none; font-size: 0.64rem; white-space: nowrap; }
 </style>
