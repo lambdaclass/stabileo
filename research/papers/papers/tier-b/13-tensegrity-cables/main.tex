@@ -1,0 +1,90 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.70in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}
+
+\title{\Large\bfseries End-to-End Certified Tensegrity Superstability and Unilateral Cable Snap-Back Bounds: Exact-$\mathbb{Q}$ $LDL^T$ Stress-Matrix Certification in Lean~4 and Variational $L^2$ Slackening Shock Envelopes}
+\author{Federico Carrone \and Bautista Chesta \and Diego Kingston}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Prestressed tensegrities and tension-only cable networks violate classical linear-elastic rigidity in two complementary ways: (i)~\emph{static underconstraint}, where kinematically indeterminate cable-strut assemblies ($m < 3n - 6$) achieve global stability solely through geometric prestress stiffness encoded in the Maxwell--Connelly stress matrix $\Omega \in \mathbb{R}^{n\times n}$, making floating-point rank and eigenvalue checks vulnerable to roundoff misclassification; and (ii)~\emph{dynamic unilateral slackening}, where excursions beyond prestress ($|x| > \delta_0$) switch off slack cables abruptly ($-50\%$ stiffness drop), invalidating linear taut-cable hazard barriers and generating violent snap-back shock loads upon re-tensioning. We present a unified, machine-checked Lean~4 theory (\texttt{TensegrityCables}, 33 kernel-audited theorems, zero \texttt{sorry}, core axioms only) paired with a compiled exact-rational verifier (\texttt{certchecktensegrity}). First, we formalize Maxwell's~(1864) Load-Path Theorem ($\sum T_e L_e - \sum C_e L_e = \sum_i \langle f_i, p_i\rangle$) and prove Connelly's~(1982) Global Superstability Theorem over $\mathbb{R}$ in all ambient dimensions $\mathbb{R}^{d'}$---for both unilateral geometric constraints and non-smooth unilateral elastic cable-strut energies ($\frac{1}{2}k_e(\max(0, L - L_{0,e}))^2$) with arbitrary slackening---via exact $LDL^T$ sum-of-squares witnesses ($\Omega = \sum_k d_k v_k v_k^T$, $d_k > 0$), affine-kernel complements ($PC + WV = I_n$), and dual no-conic-at-infinity tensors, plus Dirichlet-anchored uniqueness ($\Omega_{FF} \succ 0$). Second, proving global $C^1$ differentiability of the unilateral cable potential across $x = \pm\delta_0$, we establish exact damped $L^2$ Arias lower bounds for slackening onset ($4\zeta\delta_0^2$) and post-slackening excursions ($2\zeta(\Delta^2 + 2\Delta\delta_0 - \delta_0^2)$ with 100\% instanton attainment, and $2\zeta(\Delta^2+\delta_0^2)$ under rupture), proving that linear taut-cable analysis overestimates energy barriers by an exact factor approaching $2\times$, together with closed-form snap-back impact velocity bounds and single-cable Dynamic Amplification Factors $T_{\mathrm{peak}}/T_{\mathrm{stat}} \le 1 + \sqrt{1 + 2g/\delta_{\mathrm{stat}} + m v_0^2/(T_{\mathrm{stat}}\delta_{\mathrm{stat}})}$. Third, \texttt{certchecktensegrity} certifies all 8/8 canonical 2D/3D tensegrity and cable-dome benchmarks directly from raw rational coordinates in 67--119\,ms while rejecting 4/4 tampered certificates, and independent RK4 simulations verify our instanton barriers to $0.0000\%$ and quantify $3.32\times$--$4.25\times$ snap-back tension spikes on four realistic civil and aerospace cable structures.
+\end{abstract}
+
+\section{Introduction}
+Pin-jointed tensegrities and prestressed cable networks~\cite{snelson1965,fuller1962,geiger1986,motro2003,skelton2009} routinely contain fewer bars than Maxwell's bar-counting threshold ($m < 3n - 6$ in 3D), admitting zero-energy infinitesimal mechanisms in linear elasticity~\cite{calladine1978,pellegrino1986}. Global stability therefore derives from geometric prestress stiffness encoded in the Maxwell--Connelly equilibrium stress matrix $\Omega \in \mathbb{R}^{n\times n}$~\cite{connelly1982,connelly1996,guest2006}. Connelly's superstability theorem~\cite{connelly1982,connelly1999,zhang2007} guarantees universal global rigidity across all ambient dimensions $\mathbb{R}^{d'}$ whenever $\Omega p = 0$, $\Omega \succeq 0$, $\operatorname{rank}(\Omega) = n - d - 1$, and edge directions do not lie on a conic at infinity, yet floating-point eigensolvers~\cite{zhang2015} offer no zero-trust mathematical certificate. Under dynamic forcing, tension-only cables exhibit unilateral slackening ($-50\%$ tangent stiffness drop) and impulsive snap-back re-tensioning shocks~\cite{irvine1981,goeller1971} that break linear taut-cable $L^2$ Arias hazard estimates~\cite{drenick1970,freidlin1998}. We unify both phenomena inside a machine-checked Lean~4 library (\texttt{TensegrityCables}, 33 theorems, zero \texttt{sorry}) and native exact-$\mathbb{Q}$ verifier (\texttt{certchecktensegrity}).
+
+\section{Stress-Matrix Theory and Connelly Superstability}
+In \texttt{TensegrityCables/Superstability.lean}, a $d$-dimensional tensegrity $(p, E, \omega)$ with cables ($e \in E_C$, $\omega_e > 0$), struts ($e \in E_S$, $\omega_e < 0$), and signed incidences $\sigma_{e,i} = \delta_{a_e,i} - \delta_{b_e,i}$ defines the symmetric stress matrix
+\begin{equation}
+\Omega_{ij} := \sum_{e=0}^{m-1} \omega_e \sigma_{e,i} \sigma_{e,j}, \qquad \sum_{i,j}\Omega_{ij}\langle q_i, q_j\rangle = \sum_{e=0}^{m-1} \omega_e \|q_{a_e} - q_{b_e}\|^2.
+\end{equation}
+Nodal self-stress equilibrium holds iff $\Omega p^{(c)} = 0$ for all $c$ (\texttt{self\_stress\_equilibrium\_iff\_stress\_matrix\_kernel}), while external forces $f_i = (\Omega p)_i$ satisfy Maxwell's~(1864) Load-Path Theorem~\cite{maxwell1864} (\texttt{maxwell\_load\_path\_identity}, \texttt{maxwell\_self\_stress\_balance}):
+\begin{equation}
+\sum_{e\in E_C} T_e L_e - \sum_{e\in E_S} C_e L_e = \sum_{i=0}^{n-1} \langle f_i, p_i\rangle.
+\end{equation}
+
+\begin{theorem}[Connelly Global Superstability \& Unilateral Elastic Minimality]
+Let $(p, E, \omega)$ satisfy: (i)~\texttt{SelfStressed} ($\Omega p = 0$); (ii)~\texttt{LDLTCert}, $\Omega = \sum_{k=0}^{r-1} d_k v_k v_k^T$ with $d_k > 0$ and $r = n - d - 1$; (iii)~\texttt{AffineKernelCert}, $P C + W V = I_n$ for $P = [p^{(0)}, \dots, p^{(d-1)}, \mathbf{1}]$; and (iv)~\texttt{NoConicAtInfinityCert}, $\sum_e R_{a,b,e}\Delta_{e,c}\Delta_{e,c'} = \frac{1}{2}(\delta_{ac}\delta_{bc'} + \delta_{ac'}\delta_{bc})$. Then:
+(a)~every admissible configuration $q \in (\mathbb{R}^{d'})^n$ in any dimension $d' \ge 1$ obeying $\|q_{a_e}-q_{b_e}\| \le L_e$ on cables and $\ge L_e$ on struts is strictly congruent to $p$ (\texttt{connelly\_superstability\_strict\_global\_minimum}); and
+(b)~for unilateral elastic cable-strut strain energies $U_e^C(L) = \frac{1}{2}k_e(\max(0, L - L_{0,e}))^2$ and $U_e^S(L) = \frac{1}{2}k_e(\max(0, L_{0,e} - L))^2$ matching $\omega_e = k_e(L_e - L_{0,e})/L_e$, $U(q) \ge U(p)$ globally across all $q \in (\mathbb{R}^{d'})^n$ even with arbitrary cable slackening, with $U(q) = U(p) \Rightarrow q \cong p$ (\texttt{unilateral\_elastic\_tensegrity\_strict\_global\_minimum}).
+\end{theorem}
+
+For Dirichlet-anchored cable-nets and Geiger cable domes pinned on $A$, \texttt{anchored\_tensegrity\_global\_uniqueness} proves that free-node equilibrium plus an exact positive-definite factorization $\Omega_{FF} = \sum_k d_k V_k V_k^T$ ($d_k > 0$, $WV = I_F$) implies unique global equilibrium $q = p$.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{End-to-end exact-$\mathbb{Q}$ superstability audit across all 8 benchmarks verified by compiled Lean~4 \texttt{certchecktensegrity} in 67--119\,ms (8/8 pass; 4/4 tampered certificates rejected).}
+\label{tab:certs}
+\begin{tabular}{@{}lccccrrrrr@{}}
+\toprule
+Benchmark & Mode & $d$ & $n$ (fix) & C / S & Rank $r$ & $\lambda_{\min}^+$ & Pivots $d_k$ & $\sum T_e L_e / \sum C_e L_e$ & Lean (ms) \\
+\midrule
+\texttt{tensegrity\_2d\_snelson\_x} & free & 2 & 4 (0) & 4 / 2 & 1 & 4.000 & 1.00--1.00 & 16.0 / 16.0 & \textbf{PASS} (85) \\
+\texttt{tensegrity\_2d\_arch\_6node} & free & 2 & 6 (0) & 6 / 6 & 3 & 24.000 & 14.40--19.00 & 480.0 / 480.0 & \textbf{PASS} (86) \\
+\texttt{tensegrity\_3d\_snelson\_3prism} & free & 3 & 6 (0) & 9 / 3 & 2 & 4.000 & 1.50--2.00 & 111.9 / 111.9 & \textbf{PASS} (83) \\
+\texttt{tensegrity\_3d\_4prism} & free & 3 & 8 (0) & 12 / 4 & 4 & 0.764 & 0.25--2.00 & 36.0 / 36.0 & \textbf{PASS} (88) \\
+\texttt{tensegrity\_3d\_expanded\_octahedron} & free & 3 & 12 (0) & 24 / 6 & 8 & 1.000 & 0.71--2.50 & 144.0 / 144.0 & \textbf{PASS} (67) \\
+\texttt{tensegrity\_3d\_2stage\_tower} & free & 3 & 12 (0) & 33 / 6 & 8 & 6.000 & 3.85--17.67 & 1594.5 / 1594.5 & \textbf{PASS} (78) \\
+\texttt{tensegrity\_3d\_geiger\_cable\_dome} & anch. & 3 & 16 (8) & 20 / 4 & 8 & 2.000 & 6.61--10.00 & 480.0 / 72.0* & \textbf{PASS} (77) \\
+\texttt{tensegrity\_3d\_suspension\_deck\_bay} & anch. & 3 & 16 (8) & 18 / 2 & 8 & 2.877 & 5.53--11.50 & 656.0 / 16.0* & \textbf{PASS} (119) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Unilateral Cable Slackening and Snap-Back Bounds}
+In \texttt{TensegrityCables/CableSnapBack.lean}, we analyze the normalized opposing prestressed cable oscillator
+\begin{equation}
+\ddot{x} + 2\zeta\dot{x} + \tfrac{1}{2}\max(0, x+\delta_0) - \tfrac{1}{2}\max(0, \delta_0 - x) = u(t).
+\end{equation}
+Proving global $C^1$ differentiability of $y \mapsto \frac{1}{2}(\max(0,y))^2$ (\texttt{hasDerivAt\_half\_sq\_max\_zero}) across the slackening corners $x = \pm\delta_0$ yields exact variational energy theorems:
+
+\begin{theorem}[Slackening Arias Barriers, $2\times$ Unconservatism \& Snap-Back DAF]
+For every $\zeta > 0$, $\delta_0 > 0$:
+(i)~starting from rest, reaching $|x(T)| = \delta_0$ requires $\int_0^T u^2\,dt \ge 4\zeta\delta_0^2$, and reaching $x(T) \ge \Delta \ge \delta_0$ requires
+\begin{equation}
+\mathcal{E}^*_{\mathrm{slack}}(\Delta) = 2\zeta(\Delta^2 + 2\Delta\delta_0 - \delta_0^2) \le \int_0^T u(t)^2\,dt,
+\end{equation}
+100\% attained by the time-reversed instanton $u^* = 4\zeta\dot{x}$, while sudden opposing-cable rupture lowers the barrier to $\mathcal{E}^*_{\mathrm{rup}}(\Delta) = 2\zeta(\Delta^2 + \delta_0^2)$;
+(ii)~linear taut-cable analysis ($\mathcal{E}_{\mathrm{lin}} = 4\zeta\Delta^2$) overestimates true barriers by $2\Delta^2/(\Delta^2+2\Delta\delta_0-\delta_0^2) \to 2\times$ (and $2\Delta^2/(\Delta^2+\delta_0^2) \to 2\times$ under rupture);
+(iii)~unforced snap-back rebound from $x(0) = \Delta \ge \delta_0$ obeys $v_{\mathrm{imp}}^2 \le \frac{1}{2}(\Delta-\delta_0)(\Delta+3\delta_0)$ and $T_2/T_0 \le 1 + \Delta/\delta_0$; and
+(iv)~a single unilateral cable released from slack gap $g \ge 0$ with velocity $v_0$ obeys
+\begin{equation}
+\frac{T_{\mathrm{peak}}}{T_{\mathrm{stat}}} \le 1 + \sqrt{1 + \frac{2g}{\delta_{\mathrm{stat}}} + \frac{m v_0^2}{T_{\mathrm{stat}}\delta_{\mathrm{stat}}}},
+\end{equation}
+with exact equality at undamped peak arrest (\texttt{single\_cable\_snapback\_daf\_bound}).
+\end{theorem}
+
+Independent RK4 integrations verify the instanton barriers to $0.0000\%$ error across $\Delta/\delta_0 \in [1, 6]$ and confirm $1.34\times$--$1.53\times$ unilateral ($1.85\times$--$1.95\times$ rupture) linear unconservatism and $3.32\times$--$4.25\times$ damped snap-back tension spikes across a 220\,m cable-stayed bridge stay (13.95\,MN peak), 65\,m stadium cable-net roof (6.14\,MN), 300\,m guyed broadcast mast (2.45\,MN), and 12\,m deployable space tensegrity boom (51.0\,kN). All 8/8 exact-$\mathbb{Q}$ certificates pass \texttt{certchecktensegrity} (Table~\ref{tab:certs}) and 4/4 tampered certificates are rejected.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

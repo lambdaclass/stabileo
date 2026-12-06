@@ -14,4 +14,5 @@ web/src/lib/wasm/
 .idea/
 screenshots/
 research/**/target/
+research/papers/
 web/public/research-wasm/

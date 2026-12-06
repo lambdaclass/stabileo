@@ -1,0 +1,5 @@
+- Exact-rational Lean 4 Prager-Synge bounds for unstructured 3D P2 elasticity.
+- Principal smoothed 3D Alfeld duals stay within 1.007-1.025x of global FP.
+- At 3,072 sub-tets: 1.36 s 16-core local (6.09 s cert) vs 4.134 s 1-thread LU.
+- Compiled Lean replay checks 50,400 sub-tets (245,889 DOFs) in 33.93 s (843 MB).
+- Unsplit macro-tets fail on shear cases; degrade 1.073-1.707x (1.000x Neumann).

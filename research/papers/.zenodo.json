@@ -1,0 +1,62 @@
+{
+  "title": "Structural Mechanics, Building-Code Formal Verification & Seismic Engineering (v8.3.0): 19 Manuscripts, 18 Lean 4 Libraries, 7-Code Transcontinental Auditor, and 750-Record Real-Earthquake Studies",
+  "description": "A reproducible research portfolio (Nix Flakes + Typst 0.15.1 + TeX Live 2025 siamart & elsarticle + Lean 4.34.1 / Mathlib + Z3 SMT) comprising 19 complete manuscripts (10 with journal-native LaTeX submission bundles for JMPS, SIAP, SICON, EESD, and CMAME + 14 4-page ASCE-style Engineering Practice Companions), 18 Lake-registered zero-sorry Lean 4 libraries (844 theorems, 759 lemmas, 1,603 proved declarations across 88 submodule files and 62,618 LOC, core axioms only, plus 11 compiled certificate verifiers), a 7-code transcontinental building-code formal verifier across 3 continents (CIRSOC 301-2018, CIRSOC 201-2025, INPRES-CIRSOC 103-I, AISC 360-22, ACI 318-19/25, Eurocode 3, Eurocode 8 — 248 Z3 checks, 57 Tier-1/Tier-2 contradictions, 61 Lean 4 proofs, 5 audited errata dossiers), and a 750-record / 116-earthquake real strong-motion catalog backing Phase-2/3 seismic pounding, floor spectra, 345-pair biaxial collapse, and 284 real same-station mainshock-aftershock doublet studies. Version 8.3.0 adds Theorems 6 and 7 to Paper 01 (second-order kinetic hardening transition and kinetic rank-one coupled two-story dual-frame collapse-exponent dichotomy, backed by the 21-theorem zero-sorry Lean 4 library FirstYieldCollapseClock/ and reproducible verification suite verify_dual_frame_dichotomy.py) and expands Zenodo packaging to all 19 individual papers.",
+  "upload_type": "software",
+  "license": "cc-by-4.0",
+  "version": "8.3.0",
+  "creators": [
+    {
+      "name": "Carrone, Federico",
+      "affiliation": "Facultad de Ingeniería, Universidad de Buenos Aires, Buenos Aires, Argentina; Stabileo"
+    },
+    {
+      "name": "Chesta, Bautista",
+      "affiliation": "Facultad de Ingeniería, Universidad de Buenos Aires, Buenos Aires, Argentina; Stabileo"
+    },
+    {
+      "name": "Kingston, Diego",
+      "affiliation": "Facultad de Ingeniería, Universidad de Buenos Aires, Buenos Aires, Argentina; Stabileo"
+    }
+  ],
+  "keywords": [
+    "structural mechanics",
+    "formal verification",
+    "Lean 4",
+    "building codes",
+    "CIRSOC",
+    "AISC 360",
+    "ACI 318",
+    "Eurocode 3",
+    "Eurocode 8",
+    "rare-gap buckling",
+    "minimax preview control",
+    "inverse spectral theory",
+    "finite element method",
+    "Prager-Synge hypercircle",
+    "limit analysis",
+    "geomechanics",
+    "structural optimization",
+    "tensegrity",
+    "rocking dynamics",
+    "base isolation",
+    "Freidlin-Wentzell large deviations",
+    "P-Delta collapse",
+    "seismic pounding",
+    "biaxial collapse",
+    "mainshock-aftershock",
+    "StructLean"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/lambdaclass/stabileo",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://github.com/unbalancedparentheses/research-structural-engineering",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "access_right": "open"
+}
