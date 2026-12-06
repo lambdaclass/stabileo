@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Stabileo 基础模式中的结果复核对话框，列出影响旧版已保存项目的变更。",
-      "caption": "您的结果可能会变化：请重新运行受影响的项目"
+      "alt": "Stabileo PRO 示例库中的钢结构厂房，屋面荷载画在构件上。",
+      "caption": "屋面带荷载的厂房。0.6.1 修正了自动生成的雪荷载：屋面高差处的积雪（SA-2026-065）以及平面旋转的影响（SA-2026-067）。重新计算前请先重新生成荷载。"
     },
     {
       "k": "h",

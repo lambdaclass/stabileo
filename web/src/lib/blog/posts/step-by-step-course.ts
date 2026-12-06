@@ -5,6 +5,7 @@ export const stepByStepCourse: Post = {
   slug: 'learn-structural-analysis-step-by-step',
   date: '2026-11-05',
   order: 14,
+  cover: { shot: 'blog/covers/learn-structural-analysis-step-by-step' },
   authors: ['Federico Carrone'],
   tagKeys: ['blog.tag.education', 'blog.tag.theory'],
   i18n: {

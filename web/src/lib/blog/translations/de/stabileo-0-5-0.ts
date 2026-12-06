@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Seit 0.4.0 haben wir Stabileo weiter auf mehreren Wegen gleichzeitig geprüft: den Solver anhand veröffentlichter Lösungen und anderer Programme, die Bemessungsnachweise anhand durchgerechneter Beispiele, dasselbe Tragwerk mit geänderter Nummerierung, Skalierung und Lage sowie die Dateien, die frühere Versionen gespeichert haben. Dabei fanden wir dreiundzwanzig weitere Fehler, die falsche Ergebnisse oder Ergebnisse auf der unsicheren Seite liefern konnten. Zu jedem gibt es einen Sicherheitshinweis, der beschreibt, was falsch war, wer betroffen ist und was erneut geprüft werden muss. Zweiundzwanzig sind behoben; die plastische Traglastberechnung in 2D (SA-2026-044) bleibt verweigert, bis #758 behoben ist."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Eine Betonlagerhalle aus der Stabileo-PRO-Galerie, mit Wänden als Schalen und einem Dach aus Stahlfachwerkbindern.",
+      "caption": "Ein Modell mit Schalenwänden. Projekte mit Schalen, die vor 0.5.0 berechnet wurden, nennen beim Öffnen den Hinweis SA-2026-047."
+    },
+    {
       "k": "note",
       "t": "stabileo.com veröffentlicht jede Änderung, sobald sie gemergt ist. Die meisten dieser Korrekturen sind daher bereits online, jeweils seit dem Tag ihrer Übernahme. Projekte, die vor einer sie betreffenden Änderung gespeichert wurden, fordern beim Öffnen eine erneute Prüfung an, in der Sprache des Lesers. Bei zwei Korrekturen ist das nicht möglich: Ein vor #1295 aus 3D ausgeschnittenes 2D-Modell öffnet sich ohne Hinweis, weil das Modell selbst falsch war (SA-2026-035). Erstellen Sie den Schnitt erneut aus 3D oder berechnen Sie das Modell in 3D. Dasselbe gilt für einen vor #1310 aus Excel oder IFC importierten Rechteck- oder Rohrquerschnitt (SA-2026-039): Importieren Sie ihn erneut."
     },

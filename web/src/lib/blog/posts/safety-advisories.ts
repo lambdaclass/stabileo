@@ -22,6 +22,7 @@ export const safetyAdvisories: Post = {
   date: '2026-10-20',
   updated: '2026-11-21',
   order: 7,
+  cover: { shot: 'blog/covers/safety-advisories' },
   authors: ['Federico Carrone'],
   tagKeys: ['blog.tag.safety', 'blog.tag.verification'],
   i18n: {

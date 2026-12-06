@@ -6,6 +6,6 @@ export const LANDING_NAV = [
   ['tools', 'Tools', '/en/tools/'],
   ...(BUILD_FEATURES.diagramGame ? [['game', 'Games', '/en/games/']] : []),
   ['research', 'Research', '/en/research/'],
-  ['pricing', 'Pricing', '/en/#pricing'],
+  ['pricing', 'Pricing', '/en/prices/'],
   ['blog', 'Blog', '/en/blog/'],
 ];

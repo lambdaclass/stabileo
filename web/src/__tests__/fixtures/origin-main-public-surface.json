@@ -36,6 +36,7 @@
     "/examples/slab-on-columns",
     "/examples/tower",
     "/paper",
+    "/prices",
     "/reliability",
     "/research",
     "/research/benchmarks/cqc-1981",
@@ -96,8 +97,9 @@
       "key": "landing.navResearch"
     },
     {
-      "kind": "section",
+      "kind": "page",
       "id": "pricing",
+      "to": "/prices",
       "key": "landing.navPricing"
     },
     {
