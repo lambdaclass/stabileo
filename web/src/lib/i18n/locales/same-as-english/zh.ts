@@ -1,4 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
   "admin.allowlist.addPlaceholder",
@@ -235,6 +237,4 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "wb.stations13",
   "wb.stations5",
   "writeLoad.sameAsI",
-  'admin.ads.kpi.ctr',
-  'admin.ads.kpi.cpc',
 ];
