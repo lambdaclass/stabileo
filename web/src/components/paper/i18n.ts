@@ -262,6 +262,8 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: '',
     metaTitle: 'Tworzenie agenta do obliczeń konstrukcyjnych na bazie zweryfikowanego solwera (artykuł) — Stabileo',
     metaDescription: 'Pełny artykuł: agent AI do obliczeń konstrukcyjnych jest niezawodny tylko wtedy, gdy steruje zweryfikowanym solwerem i nigdy sam nie podaje liczb.',
+    more: "Więcej własnych badań Stabileo: 19 otwartych preprintów z dowodami w Lean 4 i interaktywnymi eksploratorami",
+    talk: "Notatki z wystąpienia na JAIE 2026",
   },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',

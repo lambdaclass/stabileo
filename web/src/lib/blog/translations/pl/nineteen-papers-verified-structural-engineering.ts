@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Gdzie zawodzą reguły konstrukcyjne: 19 otwartych prac, dowody w Lean i 149 zapisów trzęsień ziemi",
-  "excerpt": "Przy 1,3 % mniej stali, rozłożonej według obwiedni Legendre’a, udział zniszczeń w górnej połowie 8-kondygnacyjnej ramy spada z 73,2 % do 3,4 %. Większe tarcie obniża standardowe oszacowanie dla kamiennego filara. 19 otwartych prac o tym, gdzie zawodzą reguły. Żadna nie jest narzędziem projektowym.",
+  "excerpt": "Dziewiętnaście otwartych prac FIUBA i Stabileo o tym, gdzie zawodzą reguły konstrukcyjne, od stalowych ram i kamiennych filarów po izolatory sejsmiczne i bliźniacze budynki, popartych 18 bibliotekami dowodów Lean 4 i 149 zapisami ruchów podłoża.",
   "blocks": [
     {
       "k": "p",
@@ -26,7 +26,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Badania, nie narzędzie projektowe. To preprinty: żaden nie przeszedł jeszcze recenzji w czasopiśmie, a wymienione niżej czasopisma są celami, nie przyjęciami. Nic w nich nie zmienia sposobu, w jaki Stabileo oblicza wynik projektowy."
+      "t": "Te 19 rękopisów to otwarte preprinty, jeszcze bez recenzji w czasopiśmie, a wymienione niżej czasopisma są celami, nie przyjęciami."
     },
     {
       "k": "h",
