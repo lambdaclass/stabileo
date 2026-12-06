@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Aste di telaio o elementi finiti? Due modelli, non due metodi",
-  "excerpt": "Per un’asta prismatica, il metodo della rigidezza è il caso particolare esatto del metodo degli elementi finiti. Per le due travi illustrate con L/h = 3 e L/h = 2, le frecce del modello a telaio sono rispettivamente del 19% e del 34% inferiori a quelle del modello a guscio.",
+  "excerpt": "Per una trave prismatica elastica lineare di Euler–Bernoulli con carichi nodali consistenti, l’elemento dà spostamenti nodali esatti. Nelle due travi illustrate, con L/h = 3 e L/h = 2, il modello a telaio dà frecce rispettivamente del 19% e del 34% inferiori a quelle del modello a guscio.",
   "blocks": [
     {
       "k": "p",
@@ -242,7 +242,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "E questo cambia come si ripartisce il taglio. Prendi due pareti sulla stessa linea, una lunga 4 m e una 2 m, entrambe alte 3 m e collegate dal solaio. Con elementi di telaio, la parete corta prende l’11,1% del taglio. Con i gusci ne prende il 17,6%, il 58% in più di quanto preveda il modello a telaio. Queste sono le previsioni dei due modelli. Il modello a telaio assegna alla parete corta un taglio di progetto minore."
+      "t": "E questo cambia come si ripartisce il taglio. Prendi due pareti sulla stessa linea, una lunga 4 m e una 2 m, entrambe alte 3 m e collegate dal solaio. Con elementi di telaio, la parete corta prende l’11,1% del taglio. Per questi carichi e vincoli il modello a gusci prevede il 17,6%, il 58% in più di quanto preveda il modello a telaio. Il carico in più che il modello a telaio assegna alla parete lunga viene tolto a quella corta, che finisce progettata per meno taglio di quello previsto dal modello a gusci."
     },
     {
       "k": "h",

@@ -27,7 +27,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Artikel 9.6.1.2 verlangt eine Mindestbiegebewehrung gleich dem größeren Wert aus 0.25·√f'c/fy·bw·d und 1.4/fy·bw·d. Meist wird sie als Untergrenze behandelt, die fast nie erreicht wird. Bei Balken im Wohnungsbau wird sie ständig erreicht."
+      "t": "Artikel 9.6.1.2 verlangt eine Mindestbiegebewehrung gleich dem größeren Wert aus 0.25·√f'c/fy·bw·d und 1.4/fy·bw·d. Meist wird sie als Untergrenze behandelt, die fast nie erreicht wird. Bei Balken im Wohnungsbau wird sie ständig erreicht. Beide Festigkeiten in MPa einsetzen. As,min hat die Flächeneinheit von bw·d."
     },
     {
       "k": "table",
