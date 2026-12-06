@@ -137,7 +137,7 @@ fn end_plate_joint(forces: [[f64; 6]; 3]) -> JointInput {
         welds: WeldRule { throat: 0.006, strength: 0.75 * 0.6 * 480e3, criterion: dedaliano_engine::fem::connection::input::WeldCriterion::Elliptical { transverse: 1.5 } },
         weld_overrides: Vec::new(),
         foundation: None,
-        bearing: "lower".into(),
+        bearing: Some("lower".into()),
         cases: vec![CaseInput { id: "c1".into(), forces: ["lower", "upper", "beam"].iter().zip(forces).map(|(id, forces)| MemberForces { member: id.to_string(), forces }).collect() }],
         plate_factor: 0.9,
         options: OptionsInput { control: Control { first_step: 1.0, max_step: 1.0, ..OptionsInput::default().control }, ..OptionsInput::default() },
@@ -288,7 +288,7 @@ fn renaming_and_reordering_the_members_changes_nothing() {
     input.members.reverse();
     let rename = |id: &mut String| *id = format!("m-{id}");
     input.members.iter_mut().for_each(|m| rename(&mut m.id));
-    rename(&mut input.bearing);
+    rename(input.bearing.as_mut().unwrap());
     for case in input.cases.iter_mut() {
         case.forces.reverse();
         case.forces.iter_mut().for_each(|f| rename(&mut f.member));

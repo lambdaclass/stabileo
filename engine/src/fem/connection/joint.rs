@@ -25,8 +25,10 @@ pub struct JointInput {
     pub weld_overrides: Vec<WeldOverride>,
     #[serde(default)]
     pub foundation: Option<FoundationInput>,
-    /// The member whose far end holds the joint.
-    pub bearing: String,
+    /// The member whose far end holds the joint. A column base has none: its concrete and its
+    /// anchors hold it.
+    #[serde(default)]
+    pub bearing: Option<String>,
     pub cases: Vec<CaseInput>,
     /// The yield stress of every plate is multiplied by this for the analysis: the resistance
     /// factor of the design code.
@@ -274,7 +276,8 @@ pub struct CaseResult {
     pub utilization: f64,
     pub passes: bool,
     /// Force and moment the bearing member's support gives beyond that member's own end forces,
-    /// in the axes of its end: what the forces given leave out of balance at the node.
+    /// in the axes of its end: what the forces given leave out of balance at the node. Zero
+    /// when no member bears.
     pub unbalanced_force: [f64; 3],
     pub unbalanced_moment: [f64; 3],
 }
@@ -355,8 +358,10 @@ impl JointInput {
         if self.members.is_empty() {
             return Err("A joint needs at least one member".into());
         }
-        if !self.members.iter().any(|m| m.id == self.bearing) {
-            return Err(format!("The bearing member \"{}\" does not exist", self.bearing));
+        match &self.bearing {
+            Some(bearing) if !self.members.iter().any(|m| &m.id == bearing) => return Err(format!("The bearing member \"{bearing}\" does not exist")),
+            None if self.foundation.is_none() && !self.bolts.iter().any(|b| b.anchored.is_some()) => return Err("A joint needs a bearing member, a foundation or anchors to hold it".into()),
+            _ => {}
         }
         if !(self.plate_factor > 0.0) || !self.plate_factor.is_finite() {
             return Err("The plate factor must be positive".into());
@@ -497,7 +502,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
         let far = member.offset + member.length;
         let axes = [out, member.axes[1], cross(&out, &member.axes[1])];
         let point = add(&member.node, &out, far);
-        let supported = member.id == input.bearing;
+        let supported = input.bearing.as_ref() == Some(&member.id);
         ends.push(EndInput { id: member.id.clone(), plates: walls.iter().map(|p| p.id.clone()).collect(), point, axes, supported, held: None });
         end_geometry.push(EndGeometry { member: member.id.clone(), point, axes, supported });
         members.push((out, far));
@@ -675,7 +680,7 @@ pub fn preview_joint(input: &JointInput) -> Result<JointGeometry, String> {
 /// Assemble the joint and analyse it under each combination.
 pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
     let assembly = assemble(input)?;
-    let bearing = input.members.iter().position(|m| m.id == input.bearing).expect("validated");
+    let bearing = input.bearing.as_ref().map(|id| input.members.iter().position(|m| &m.id == id).expect("validated"));
     let mut cases = Vec::with_capacity(input.cases.len());
     for case in &input.cases {
         let mut connection = assembly.connection.clone();
@@ -685,7 +690,7 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
             let (force, moment) = end_load(&input.members[index], &forces.forces, assembly.members[index].1);
             let axes = &connection.ends[index].axes;
             let local = |v: [f64; 3]| -> [f64; 3] { std::array::from_fn(|a| dot(&axes[a], &v)) };
-            if index == bearing {
+            if Some(index) == bearing {
                 expected = (local(force), local(moment));
             } else {
                 connection.loads.push(EndLoadInput { end: forces.member.clone(), force: local(force), moment: local(moment) });
@@ -696,13 +701,13 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
         let worst = checks.iter().map(|c| c.ratio).fold(0.0, f64::max);
         let carried = analysis.load_factor >= 1.0 - 1e-9;
         let utilization = if carried { worst } else { worst.max(1.0 / analysis.load_factor.max(1e-6)) };
-        let support = &analysis.ends[bearing];
+        let support = bearing.map(|index| &analysis.ends[index]);
         cases.push(CaseResult {
             id: case.id.clone(),
             passes: carried && worst <= 1.0 + 1e-9,
             utilization,
-            unbalanced_force: std::array::from_fn(|a| support.reaction_force[a] - expected.0[a]),
-            unbalanced_moment: std::array::from_fn(|a| support.reaction_moment[a] - expected.1[a]),
+            unbalanced_force: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_force[a] - expected.0[a])),
+            unbalanced_moment: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_moment[a] - expected.1[a])),
             checks,
             analysis,
         });
