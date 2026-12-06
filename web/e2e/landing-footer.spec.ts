@@ -6,7 +6,7 @@ const TOOLS_LINK = ['Tools', '/en/tools/'] as const;
 const PRO_CALC_LINK = BUILD_FEATURES.tools ? TOOLS_LINK : EXAMPLES_LINK;
 
 const GROUPS = [
-  { head: 'Product', links: [['Open the editor', null], ...(BUILD_FEATURES.tools ? [] : [EXAMPLES_LINK]), TOOLS_LINK, ['Pricing', '/en/#pricing']] },
+  { head: 'Product', links: [['Open the editor', null], ...(BUILD_FEATURES.tools ? [] : [EXAMPLES_LINK]), TOOLS_LINK, ['Languages and codes', '/en/coverage/'], ['Pricing', '/en/#pricing']] },
   { head: 'Verification', links: [['Reliability', '/en/reliability/'], ['Research', '/en/research/'], ['Paper', '/en/paper/'], ['CIRSOC', '/en/cirsoc/'], ['SAP2000 alternative', '/en/sap2000-alternative/'], ['ETABS alternative', '/en/etabs-alternative/'], ['STAAD.Pro alternative', '/en/staad-pro-alternative/']] },
   { head: 'Project', links: [['Blog', '/en/blog/'], ['Changelog', '/en/changelog/'], ...(BUILD_FEATURES.accounts ? [['Terms', '/en/terms/'], ['Privacy', '/en/privacy/']] as const : []), ['Documentation', /^https:\/\//], ['GitHub', 'https://github.com/lambdaclass/stabileo']] },
 ] as const;

@@ -15299,6 +15299,7 @@ const ru: Translations = {
   'landing.mapLoading': "Загрузка карты…",
   'landing.mapUnavailable': "Карта сейчас недоступна. Попробуйте ещё раз через несколько минут.",
   'landing.footStaad': "Альтернатива STAAD.Pro",
+  'landing.footCoverage': "Языки и нормы",
   'design.error.runSuperseded': 'Пока этот подбор был приостановлен, запущен другой подбор или изменена модель, поэтому он остановлен без отчёта. Запустите его снова.',
   'pro.deflBasisRefused': "Прогибы не проверены ({names}): {reason}",
   'verdict.project.held.deflectionUnverified': "{n} с непроверенным прогибом",

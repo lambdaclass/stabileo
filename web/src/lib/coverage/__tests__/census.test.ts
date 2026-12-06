@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { computeCensus } from '../census';
+import { AREA_GROUPS, COVERAGE_AREAS, type Census } from '../types';
+import { ROADMAP, pending } from '../roadmap';
+import { PUBLIC_LOCALES } from '../../i18n/offered';
+import { PROFILE_FAMILIES } from '../../data/steel-profiles';
+import { ALL_GRADES } from '../../data/structural-grades';
+import { CONCRETE, TIMBER } from '../../data/non-metal-grades';
+import { SHEET_CODE_LIST, SHEET_CODES } from '../../rc-sheets/types';
+import { OTHER_CODES } from '../../engine/design/other-codes';
+import { OTHER_CODE_CATALOG } from '../../engine/design/other-codes/catalog';
+import { CENSUS_SOURCES, coverageCensusPlugin } from '../../../../scripts/coverage-census.mjs';
+import { STANDING_PAGES } from '../../blog/pages';
+import { FOREIGN_LOAD_OPTIONS, ROLE_CATALOG } from '../../codes/roles';
+import { unifiedPlates } from '../../features';
+
+const census = computeCensus();
+const sum = (area: keyof Census) => census[area].reduce((n, e) => n + (e.count ?? 0), 0);
+
+describe('the coverage census', () => {
+  it('counts every published language', () => {
+    expect(census.languages.map((e) => e.key)).toEqual([...PUBLIC_LOCALES]);
+  });
+
+  it('counts every steel section once, by the country of its standard', () => {
+    expect(sum('sections')).toBe(Object.values(PROFILE_FAMILIES).reduce((n, list) => n + list.length, 0));
+    expect(census.sections.every((e) => e.country && e.country.length === 2 && e.detail)).toBe(true);
+  });
+
+  it('counts every material grade, by region', () => {
+    expect(sum('materials')).toBe(ALL_GRADES.length + CONCRETE.length + TIMBER.length);
+  });
+
+  it('lists every concrete code the sheets design to, and the calculator edition beside them', () => {
+    const names = census.concrete.map((e) => e.name);
+    for (const code of SHEET_CODE_LIST) expect(names).toContain(SHEET_CODES[code].name);
+    expect(names).toContain('CIRSOC 201-2005');
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('lists CIRSOC 301 and every steel and cold-formed code a member can be checked to', () => {
+    const keys = census.steel.map((e) => e.key);
+    expect(keys).toContain('cirsoc-301-2018');
+    for (const code of OTHER_CODES.filter((c) => c.family !== 'concrete')) expect(keys).toContain(code.id);
+  });
+
+  it('lists the CIRSOC load, wind and seismic codes as available, and the foreign ones as on the way until the switch publishes them', () => {
+    const names = (area: 'loads' | 'wind' | 'seismic', state?: 'review') => census[area].filter((e) => e.state === state).map((e) => e.name);
+    expect(names('loads')).toEqual(expect.arrayContaining(['CIRSOC 101-2025', 'CIRSOC 104-2005']));
+    expect(names('wind')).toContain('CIRSOC 102-2025');
+    expect(names('seismic')).toContain('INPRES-CIRSOC 103-2018 Parte I');
+    const foreign = new Set(FOREIGN_LOAD_OPTIONS.map((o) => String(o.edition)));
+    const listed = [...census.loads, ...census.wind, ...census.seismic].filter((e) => foreign.has(e.name!));
+    expect(new Set(listed.map((e) => e.name))).toEqual(foreign);
+    expect(listed.every((e) => (e.state === 'review') === !unifiedPlates())).toBe(true);
+    const abroad = [...census.loads, ...census.wind, ...census.seismic].filter((e) => e.country !== 'AR');
+    expect(abroad.every((e) => (e.state === 'review') === !unifiedPlates())).toBe(true);
+    expect(ROLE_CATALOG.some((o) => foreign.has(String(o.edition)))).toBe(unifiedPlates());
+  });
+
+  it('lists the masonry and timber checks the design desk runs', () => {
+    expect(census.masonry.map((e) => e.name)).toEqual(['INPRES-CIRSOC 103-2018 Parte III']);
+    expect(census.timber.map((e) => e.name)).toEqual(['CIRSOC 601']);
+  });
+
+  it('names the other codes the checkers run, with their family', () => {
+    expect(Object.keys(OTHER_CODE_CATALOG).sort()).toEqual(OTHER_CODES.map((c) => c.id).sort());
+    for (const code of OTHER_CODES) expect(OTHER_CODE_CATALOG[code.id].family).toBe(code.family);
+  });
+
+  it('recounts in dev when a file the census reads changes, and not for anything else', () => {
+    for (const file of ['src/lib/i18n/offered.ts', 'src/lib/features.ts', 'config/features.json', 'src/lib/data/steel-profiles.ts', 'src/lib/codes/roles.ts', 'src/lib/rc-sheets/types.ts', 'src/lib/i18n/locales/complete/de.ts', 'src/lib/bridge/codes.ts', 'src/lib/engine/design/materials/timber.ts']) {
+      expect(CENSUS_SOURCES.test(`/repo/web/${file}`), file).toBe(true);
+    }
+    for (const file of ['src/lib/i18n/locales/es.ts', 'src/components/blog/CoveragePanel.svelte', 'src/lib/i18n/offered-research.ts', 'src/lib/featuresX.ts']) {
+      expect(CENSUS_SOURCES.test(`/repo/web/${file}`), file).toBe(false);
+    }
+  });
+
+  it('gives the page, through the plugin, the same census', async () => {
+    const plugin = coverageCensusPlugin() as unknown as { resolveId: (s: string) => string | null; load: (id: string) => Promise<string> };
+    const id = plugin.resolveId('virtual:coverage-census')!;
+    const code = await plugin.load(id);
+    expect(JSON.parse(code.replace(/^export default /, '').replace(/;$/, ''))).toEqual(census);
+  }, 60_000);
+});
+
+describe('the coverage roadmap', () => {
+  it('names each entry once in its area', () => {
+    const keys = ROADMAP.map((e) => `${e.area}:${e.key}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('drops an entry the census already counts', () => {
+    const before: Census = { ...census, languages: [{ key: 'es' }] };
+    const shipped: Census = { ...census, languages: [{ key: 'es' }, { key: 'ja' }] };
+    expect(pending(before, 'languages', 'review').map((e) => e.key)).toContain('ja');
+    expect(pending(shipped, 'languages', 'review').map((e) => e.key)).not.toContain('ja');
+  });
+
+  it('drops the bridge codes once the bridge module counts them', () => {
+    const shipped: Census = { ...census, bridges: [{ key: 'cirsoc801', name: 'CIRSOC 801', country: 'AR' }, { key: 'aashto', name: 'AASHTO LRFD 2012', country: 'US' }, { key: 'eurocode', name: 'EN 1991-2', country: 'EU' }] };
+    expect(pending(census, 'bridges', 'review').map((e) => e.key).sort()).toEqual(census.bridges.length ? [] : ['aashto', 'cirsoc801', 'eurocode']);
+    expect(pending(shipped, 'bridges', 'review')).toEqual([]);
+  });
+
+  it('drops a planned code once the registries count it under their own key', () => {
+    const shipped: Census = { ...census, concrete: [...census.concrete, { key: 'nbr6118-2023', name: 'NBR 6118', country: 'BR' }], masonry: [...census.masonry, { key: 'TMS 402', name: 'TMS 402', country: 'US' }] };
+    expect(pending(census, 'concrete', 'planned').map((e) => e.name)).toContain('NBR 6118');
+    expect(pending(shipped, 'concrete', 'planned').map((e) => e.name)).not.toContain('NBR 6118');
+    expect(pending(shipped, 'masonry', 'planned')).toEqual([]);
+  });
+
+  it('gives every entry a name the page can show', () => {
+    for (const e of ROADMAP) expect(e.area === 'languages' || Boolean(e.name ?? e.country), `${e.area}:${e.key}`).toBe(true);
+  });
+});
+
+describe('the coverage groups', () => {
+  it('put every area in one group, in the order of the cards', () => {
+    expect(AREA_GROUPS.flatMap(([, areas]) => areas)).toEqual([...COVERAGE_AREAS]);
+  });
+});
+
+describe('the coverage page', () => {
+  const page = STANDING_PAGES.find((p) => p.path === '/coverage')!;
+
+  it('carries one panel in every language, with a label for each area', () => {
+    for (const l of PUBLIC_LOCALES) {
+      const panels = page.i18n[l]!.blocks.filter((b) => b.k === 'coverage');
+      expect(panels, l).toHaveLength(1);
+      const { labels } = panels[0] as Extract<(typeof panels)[number], { k: 'coverage' }>;
+      for (const area of COVERAGE_AREAS) {
+        expect(labels.areas[area], `${l} ${area}`).toBeTruthy();
+        expect(labels.units[area].one, `${l} ${area}`).toContain('{n}');
+        expect(labels.units[area].other, `${l} ${area}`).toContain('{n}');
+      }
+      for (const [group] of AREA_GROUPS) expect(labels.groups[group].trim(), `${l} ${group}`).not.toBe('');
+      for (const key of ['available', 'review', 'planned', 'none', 'map', 'mapNote'] as const) expect(labels[key].trim(), `${l} ${key}`).not.toBe('');
+    }
+  });
+});
