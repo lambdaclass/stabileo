@@ -9,7 +9,7 @@ import { CONCRETE, TIMBER } from '../../data/non-metal-grades';
 import { SHEET_CODE_LIST, SHEET_CODES } from '../../rc-sheets/types';
 import { OTHER_CODES } from '../../engine/design/other-codes';
 import { OTHER_CODE_CATALOG } from '../../engine/design/other-codes/catalog';
-import { coverageCensusPlugin } from '../../../../scripts/coverage-census.mjs';
+import { CENSUS_SOURCES, coverageCensusPlugin } from '../../../../scripts/coverage-census.mjs';
 import { STANDING_PAGES } from '../../blog/pages';
 import { FOREIGN_LOAD_OPTIONS, ROLE_CATALOG } from '../../codes/roles';
 import { unifiedPlates } from '../../features';
@@ -66,6 +66,15 @@ describe('the coverage census', () => {
   it('names the other codes the checkers run, with their family', () => {
     expect(Object.keys(OTHER_CODE_CATALOG).sort()).toEqual(OTHER_CODES.map((c) => c.id).sort());
     for (const code of OTHER_CODES) expect(OTHER_CODE_CATALOG[code.id].family).toBe(code.family);
+  });
+
+  it('recounts in dev when a file the census reads changes, and not for anything else', () => {
+    for (const file of ['src/lib/i18n/offered.ts', 'src/lib/features.ts', 'config/features.json', 'src/lib/data/steel-profiles.ts', 'src/lib/codes/roles.ts', 'src/lib/rc-sheets/types.ts', 'src/lib/i18n/locales/complete/de.ts', 'src/lib/bridge/codes.ts', 'src/lib/engine/design/materials/timber.ts']) {
+      expect(CENSUS_SOURCES.test(`/repo/web/${file}`), file).toBe(true);
+    }
+    for (const file of ['src/lib/i18n/locales/es.ts', 'src/components/blog/CoveragePanel.svelte', 'src/lib/i18n/offered-research.ts', 'src/lib/featuresX.ts']) {
+      expect(CENSUS_SOURCES.test(`/repo/web/${file}`), file).toBe(false);
+    }
   });
 
   it('gives the page, through the plugin, the same census', async () => {

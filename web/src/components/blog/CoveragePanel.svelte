@@ -27,12 +27,24 @@
   const counted = (of: CoverageArea, n: number) => (labels.units[of][plural.select(n)] ?? labels.units[of].other).replace('{n}', number.format(n));
 
   const capitalized = (text: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
-  const region = (code: string) => regions.of(code) ?? code;
+  const region = (code: string) => {
+    try {
+      return regions.of(code) ?? code;
+    } catch {
+      return code;
+    }
+  };
   const COLOR: Record<MapState, string> = { available: 'var(--cov-available)', review: 'var(--cov-review)', planned: 'var(--cov-planned)' };
   const heading = (state: MapState) => labels[state];
 
   function nameOf(of: CoverageArea, entry: Entry): string {
-    if (of === 'languages') return capitalized(languages.of(entry.key) ?? entry.key);
+    if (of === 'languages') {
+      try {
+        return capitalized(languages.of(entry.key) ?? entry.key);
+      } catch {
+        return entry.key;
+      }
+    }
     return entry.name ?? (entry.country ? region(entry.country) : entry.key);
   }
 

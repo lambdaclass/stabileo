@@ -3,21 +3,25 @@ import { runnerImport } from 'vite';
 
 const ID = 'virtual:coverage-census';
 const RESOLVED = '\0' + ID;
-const SOURCES = /\/src\/lib\/(data|codes|coverage|rc-sheets|bridge|engine\/codes|engine\/design|i18n\/offered|i18n\/locales\/complete)\//;
+export const CENSUS_SOURCES = /\/src\/lib\/(?:(?:data|codes|coverage|rc-sheets|bridge|engine\/codes|engine\/design|i18n\/locales\/complete)\/|(?:i18n\/offered|features)\.ts$)|\/config\/(?:features\.json|public-features\.mjs)$/;
 
 export function coverageCensusPlugin() {
   let census;
+  let define = {};
   return {
     name: 'coverage-census',
+    configResolved(config) {
+      define = Object.fromEntries(Object.entries(config.define ?? {}).filter(([key]) => key.startsWith('__PUBLIC_FEATURES')));
+    },
     resolveId(source) { return source === ID ? RESOLVED : null; },
     async load(resolved) {
       if (resolved !== RESOLVED) return null;
-      census ??= (await runnerImport(fileURLToPath(new URL('../src/lib/coverage/census.ts', import.meta.url)), { configFile: false, logLevel: 'silent' })).module.computeCensus();
+      census ??= (await runnerImport(fileURLToPath(new URL('../src/lib/coverage/census.ts', import.meta.url)), { configFile: false, logLevel: 'silent', define })).module.computeCensus();
       return `export default ${JSON.stringify(census)};`;
     },
     configureServer(server) {
       const recount = (file) => {
-        if (!SOURCES.test(file.replace(/\\/g, '/'))) return;
+        if (!CENSUS_SOURCES.test(file.replace(/\\/g, '/'))) return;
         census = undefined;
         const module = server.moduleGraph.getModuleById(RESOLVED);
         if (module) void server.reloadModule(module);
