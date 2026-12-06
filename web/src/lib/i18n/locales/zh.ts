@@ -15743,6 +15743,8 @@ const zh: Translations = {
   "rcSheets.basis.none": "没有可用于设计的结果。",
   "rcSheets.solveFirst": "请先求解模型，再查看设计表。",
   "rcSheets.noPhysical": "设计表按物理构件（连续梁、柱、楼板）生成。模型中尚无此类构件。",
+  "rcSheets.bridgeElsewhere": "模型中的桥梁不在这些用于建筑的配筋表中配筋：它在“桥梁”的“配筋”步骤中按 {code} 单独配筋（桥面板、主梁、盖梁、桥墩和支座）。",
+  "rcSheets.toBridgeRebar": "前往桥梁配筋",
   "rcSheets.empty.beam": "没有矩形截面的混凝土梁。",
   "rcSheets.empty.column": "没有矩形截面的混凝土柱。",
   "rcSheets.empty.slab": "没有由壳单元表示且已指定厚度的楼板。",

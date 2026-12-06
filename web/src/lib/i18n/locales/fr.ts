@@ -16000,6 +16000,8 @@ const fr: Translations = {
   "rcSheets.basis.none": "Il n'y a pas de résultats pour dimensionner.",
   "rcSheets.solveFirst": "Calculez le modèle pour voir les feuilles.",
   "rcSheets.noPhysical": "Les feuilles se construisent par élément physique (poutre continue, poteau, dalle), et le modèle n'en a pas encore.",
+  "rcSheets.bridgeElsewhere": "Le pont du modèle n'est pas ferraillé dans ces tableaux, qui sont pour les bâtiments : il a son propre ferraillage dans Pont, étape Ferraillage, selon {code} (tablier, poutres, chevêtres, piles et appareils d'appui).",
+  "rcSheets.toBridgeRebar": "Aller au ferraillage du pont",
   "rcSheets.empty.beam": "Il n'y a pas de poutres en béton à section rectangulaire.",
   "rcSheets.empty.column": "Il n'y a pas de poteaux en béton à section rectangulaire.",
   "rcSheets.empty.slab": "Il n'y a pas de dalles avec coques et épaisseur définie.",

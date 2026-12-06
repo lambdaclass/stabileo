@@ -15719,6 +15719,8 @@ const it: Translations = {
   "rcSheets.basis.none": "Non ci sono risultati con cui progettare.",
   "rcSheets.solveFirst": "Risolvi il modello per vedere le tabelle.",
   "rcSheets.noPhysical": "Le tabelle sono costruite per elemento fisico (trave continua, pilastro, solaio) e il modello non ne ha ancora nessuno.",
+  "rcSheets.bridgeElsewhere": "Il ponte del modello non si arma in queste tabelle, che sono per edifici: ha la sua armatura in Ponte, passo Armatura, secondo {code} (impalcato, travi, pulvini, pile e appoggi).",
+  "rcSheets.toBridgeRebar": "Vai all'armatura del ponte",
   "rcSheets.empty.beam": "Non ci sono travi in calcestruzzo con sezione rettangolare.",
   "rcSheets.empty.column": "Non ci sono pilastri in calcestruzzo con sezione rettangolare.",
   "rcSheets.empty.slab": "Non ci sono solai con gusci e spessore assegnato.",

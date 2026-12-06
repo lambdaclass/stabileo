@@ -16001,6 +16001,8 @@ const tr: Translations = {
   "rcSheets.basis.none": "Tasarım için sonuç yok.",
   "rcSheets.solveFirst": "Tabloları görmek için modeli çözün.",
   "rcSheets.noPhysical": "Tablolar fiziksel eleman başına kurulur (sürekli kiriş, kolon, döşeme) ve modelde henüz yok.",
+  "rcSheets.bridgeElsewhere": "Modeldeki köprü, binalar için olan bu tablolarda donatılmaz: Köprü bölümünün Donatı adımında {code} ile kendi donatısı vardır (döşeme, kirişler, başlık kirişleri, ayaklar ve mesnetler).",
+  "rcSheets.toBridgeRebar": "Köprünün donatısına git",
   "rcSheets.empty.beam": "Dikdörtgen kesitli betonarme kiriş yok.",
   "rcSheets.empty.column": "Dikdörtgen kesitli betonarme kolon yok.",
   "rcSheets.empty.slab": "Kabuk elemanlı ve kalınlığı tanımlı döşeme yok.",

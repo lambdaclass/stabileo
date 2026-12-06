@@ -15720,6 +15720,8 @@ const hu: Translations = {
   "rcSheets.basis.none": "Nincsenek eredmények a méretezéshez.",
   "rcSheets.solveFirst": "Számítsa ki a modellt a táblázatok megtekintéséhez.",
   "rcSheets.noPhysical": "A táblázatok fizikai elemenként (folytatólagos gerenda, oszlop, födém) készülnek, és a modellben még nincs ilyen.",
+  "rcSheets.bridgeElsewhere": "A modell hídját nem ezek a táblázatok vasalják, amelyek épületekhez valók: saját vasalása van a Híd Vasalás lépésében, {code} szerint (pályalemez, főtartók, fejgerendák, pillérek és saruk).",
+  "rcSheets.toBridgeRebar": "Ugrás a híd vasalására",
   "rcSheets.empty.beam": "Nincsenek négyszögletes keresztmetszetű betongerendák.",
   "rcSheets.empty.column": "Nincsenek négyszögletes keresztmetszetű betonoszlopok.",
   "rcSheets.empty.slab": "Nincsenek héjakkal és megadott vastagsággal rendelkező födémek.",

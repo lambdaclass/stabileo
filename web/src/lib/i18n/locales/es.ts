@@ -16151,6 +16151,8 @@ const es: Record<string, string> = {
   "rcSheets.basis.none": "No hay resultados para diseñar.",
   "rcSheets.solveFirst": "Calculá el modelo para ver las planillas.",
   "rcSheets.noPhysical": "Las planillas se arman por elemento físico (viga continua, columna, losa) y el modelo todavía no los tiene.",
+  "rcSheets.bridgeElsewhere": "El puente del modelo no se arma en estas planillas, que son de edificios: tiene su propio armado en Puente, paso Armado, con {code} (tablero, vigas, cabezales, pilas y apoyos).",
+  "rcSheets.toBridgeRebar": "Ir al armado del puente",
   "rcSheets.empty.beam": "No hay vigas de hormigón con sección rectangular.",
   "rcSheets.empty.column": "No hay columnas de hormigón con sección rectangular.",
   "rcSheets.empty.slab": "No hay losas con placas y espesor definido.",

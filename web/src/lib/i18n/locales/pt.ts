@@ -15804,6 +15804,8 @@ const pt: Translations = {
   "rcSheets.basis.none": "Não há resultados para dimensionar.",
   "rcSheets.solveFirst": "Calcule o modelo para ver as planilhas.",
   "rcSheets.noPhysical": "As planilhas são montadas por elemento físico (viga contínua, pilar, laje), e o modelo ainda não os tem.",
+  "rcSheets.bridgeElsewhere": "A ponte do modelo não é armada nestas planilhas, que são de edifícios: ela tem sua própria armadura em Ponte, etapa Armadura, com {code} (tabuleiro, vigas, travessas, pilares e aparelhos de apoio).",
+  "rcSheets.toBridgeRebar": "Ir para a armadura da ponte",
   "rcSheets.empty.beam": "Não há vigas de concreto com seção retangular.",
   "rcSheets.empty.column": "Não há pilares de concreto com seção retangular.",
   "rcSheets.empty.slab": "Não há lajes com placas e espessura definida.",

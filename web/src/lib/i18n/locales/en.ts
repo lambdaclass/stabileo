@@ -16162,6 +16162,8 @@ const en: Record<string, string> = {
   "rcSheets.basis.none": "There are no results to design with.",
   "rcSheets.solveFirst": "Solve the model to see the sheets.",
   "rcSheets.noPhysical": "The sheets are built per physical member (continuous beam, column, slab), and the model has none yet.",
+  "rcSheets.bridgeElsewhere": "The model's bridge is not reinforced in these sheets, which are for buildings: it has its own reinforcement in Bridge, Rebar step, under {code} (deck, girders, caps, piers and bearings).",
+  "rcSheets.toBridgeRebar": "Go to the bridge's rebar",
   "rcSheets.empty.beam": "There are no concrete beams with a rectangular section.",
   "rcSheets.empty.column": "There are no concrete columns with a rectangular section.",
   "rcSheets.empty.slab": "There are no slabs with shells and a set thickness.",

@@ -16000,6 +16000,8 @@ const de: Translations = {
   "rcSheets.basis.none": "Es gibt keine Ergebnisse für die Bemessung.",
   "rcSheets.solveFirst": "Berechnen Sie das Modell, um die Tabellen zu sehen.",
   "rcSheets.noPhysical": "Die Tabellen werden pro physischem Bauteil aufgebaut (Durchlaufträger, Stütze, Platte), und das Modell hat noch keine.",
+  "rcSheets.bridgeElsewhere": "Die Brücke des Modells wird nicht in diesen Tabellen bewehrt, die für Gebäude sind: Sie hat ihre eigene Bewehrung unter Brücke, Schritt Bewehrung, nach {code} (Fahrbahnplatte, Träger, Pfeilerkopfbalken, Pfeiler und Lager).",
+  "rcSheets.toBridgeRebar": "Zur Bewehrung der Brücke",
   "rcSheets.empty.beam": "Es gibt keine Betonbalken mit Rechteckquerschnitt.",
   "rcSheets.empty.column": "Es gibt keine Betonstützen mit Rechteckquerschnitt.",
   "rcSheets.empty.slab": "Es gibt keine Platten mit Schalenelementen und festgelegter Dicke.",

@@ -186,6 +186,12 @@ test.describe('@smoke bridge mode', () => {
     const download = page.waitForEvent('download');
     await page.getByTestId('bridge-rebar-csv').click();
     expect((await download).suggestedFilename()).toMatch(/bending-schedule\.csv$/);
+
+    await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-cmd-rcSheets').click();
+    await expect(page.getByTestId('rc-bridge-notice')).toContainText('CIRSOC 802');
+    await page.getByTestId('rc-to-bridge-rebar').click();
+    await expect(page.getByTestId('bridge-rebar-total')).toBeVisible();
   });
 
   test('checks and reinforces the bridge to the Eurocode, from the site\'s shade temperatures to the schedule', async ({ pro: page }) => {

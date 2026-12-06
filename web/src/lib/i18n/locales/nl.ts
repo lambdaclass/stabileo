@@ -16293,6 +16293,8 @@ const nl: Translations = {
   "rcSheets.basis.none": "Er zijn geen resultaten om mee te ontwerpen.",
   "rcSheets.solveFirst": "Bereken het model om de bladen te zien.",
   "rcSheets.noPhysical": "De bladen worden per fysiek onderdeel opgebouwd (doorgaande ligger, kolom, vloer), en het model heeft er nog geen.",
+  "rcSheets.bridgeElsewhere": "De brug van het model wordt niet in deze bladen gewapend, die voor gebouwen zijn: ze heeft haar eigen wapening onder Brug, stap Wapening, volgens {code} (dek, liggers, kesp, pijlers en opleggingen).",
+  "rcSheets.toBridgeRebar": "Naar de wapening van de brug",
   "rcSheets.empty.beam": "Er zijn geen betonnen liggers met een rechthoekige doorsnede.",
   "rcSheets.empty.column": "Er zijn geen betonnen kolommen met een rechthoekige doorsnede.",
   "rcSheets.empty.slab": "Er zijn geen vloeren met schalen en een vastgestelde dikte.",
