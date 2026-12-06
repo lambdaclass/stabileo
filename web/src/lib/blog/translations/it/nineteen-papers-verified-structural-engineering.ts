@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Dove cedono le regole strutturali: 19 articoli aperti, dimostrazioni Lean e 149 registrazioni sismiche",
-  "excerpt": "Con l’1,3 % di acciaio in meno, ridistribuito secondo Legendre, la quota di collassi nella metà alta di un telaio a 8 piani cala dal 73,2 % al 3,4 %. Più attrito abbassa un limite standard di un pilastro di pietra. 19 articoli aperti: dove cedono le regole. Nessuno è uno strumento di progetto.",
+  "excerpt": "Diciannove articoli aperti di FIUBA e Stabileo su dove cedono le regole strutturali, dai telai in acciaio e dai pilastri in pietra agli isolatori sismici e agli edifici gemelli. Alle spalle, 18 librerie di dimostrazioni in Lean 4 e 149 registrazioni sismiche.",
   "blocks": [
     {
       "k": "p",
@@ -26,7 +26,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Ricerca, non uno strumento di progetto. Si tratta di preprint: nessuno è ancora passato per la revisione paritaria di una rivista, e le riviste indicate qui sotto sono obiettivi, non accettazioni. Nulla di quanto contengono cambia il modo in cui Stabileo calcola un risultato di progetto."
+      "t": "Questi 19 manoscritti sono preprint aperti, non ancora passati per la revisione paritaria di una rivista, e le riviste indicate qui sotto sono obiettivi, non accettazioni."
     },
     {
       "k": "h",
