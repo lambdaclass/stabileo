@@ -244,6 +244,8 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: '',
     metaTitle: '검증된 해석기 위에 구조 계산 에이전트 개발하기(논문) — Stabileo',
     metaDescription: '논문 전문: 구조 계산용 AI 에이전트는 검증된 해석기를 조율하기만 하고 스스로 수치를 만들어 내지 않을 때에만 신뢰할 수 있습니다.',
+    more: "Stabileo의 다른 독자 연구: Lean 4 증명과 인터랙티브 탐색기를 갖춘 공개 프리프린트 19편",
+    talk: "JAIE 2026 발표 노트",
   },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',

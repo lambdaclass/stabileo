@@ -192,6 +192,7 @@ export const aiTranslations: Record<string, Translations> = {
     'landingAi.aiPt4': '해석기 경고를 설명하고 결과에 관한 질문에 답합니다.',
     'landingAi.aiPt5': "DXF 건축 평면도를 읽고 그 위에 구조를 제안합니다: 기둥 그리드, 보, 슬래브, 계단, 엘리베이터 코어.",
     'landingAi.aiStatus': '패널은 이미 편집기에 들어 있으며, 브라우저에만 저장되는 본인의 Anthropic(Claude) 또는 OpenAI 키로 작동합니다. Stabileo 자체 AI 서비스는 이후에 제공됩니다.',
+    'landingAi.aiPaper': "JAIE 2026 논문 읽기: 검증된 솔버 위에서 동작하는 구조 에이전트",
     'landingAi.shotAiTitle': 'AI가 변경을 제안하고, 적용은 사용자가 합니다',
     'landingAi.shotAiAlt': 'Stabileo AI 패널: 일상 언어로 입력한 요청과, 적용 전에 AI가 제안하는 변경 사항입니다.',
   },
