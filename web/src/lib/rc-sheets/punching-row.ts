@@ -47,6 +47,8 @@ export interface PunchingFigure {
   reinforcement?: { legDiameter: number; legs: number; spacing: number; lines: number; extent: number; overCeiling: boolean; clause: string };
   /** Bottom bars drawn through the column, each way, and their diameter. */
   integrity?: { x: number; y: number; dia: number };
+  /** The share of the control perimeter openings within `reach` (m) of the column make ineffective (`punching-openings.ts`). */
+  opening?: { share: number; reach: number };
 }
 
 /** The governing shear as the check compares it, stresses on the critical section with the moment's share in them; the forces where no section was read. */

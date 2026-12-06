@@ -11,6 +11,16 @@ import { regulationsStore } from './regulations.svelte';
 import { rulesFor } from '../rc-sheets/codes';
 import { resultsStore } from './results.svelte';
 import { physicalGroups, physicalThickness } from './physical';
+import { flangeless, routeOf } from '../rc-sheets/typology-routes';
+import { lintelBeamDemand } from '../rc-sheets/lintel-demand';
+import { couplingLines, openingBars } from '../rc-sheets/wall-openings-row';
+import { withPunchingOpenings } from '../rc-sheets/punching-openings';
+import { ribDemands, type RibSystemInput } from '../rc-sheets/rib-demands';
+import { ribRow, withHeld, withRibs, type RibAdopted, type RibRow } from '../rc-sheets/rib-row';
+import { RIB_GROUP_KIND, ribSystem } from '../model/building/slab-ribs';
+import { spanAngleOf } from '../model/building/slab-span';
+import { slabOpeningBars } from '../rc-sheets/slab-openings';
+import { slabOutlines } from '../model/building/slab-outlines';
 import { physicalModelReadable } from './plates-from-shells';
 import { attachService } from './rc-sheets-service';
 import { materialFamilyOf } from '../model/material-family';
@@ -48,7 +58,7 @@ import type { ColumnRow, StackPlace } from '../rc-sheets/column-row';
 import { stackOver } from '../rc-sheets/column-stack';
 import { wallHeights, wallStacks } from '../rc-sheets/wall-stack';
 import { withWallJoint } from '../rc-sheets/wall-joint';
-import type { SlabRow } from '../rc-sheets/slab-row';
+import { SLAB_FACES, type SlabRow } from '../rc-sheets/slab-row';
 import type { WallRow } from '../rc-sheets/wall-row';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
 import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
@@ -376,15 +386,55 @@ function attachGravityShear(beams: readonly BeamDemand[]): void {
   }
 }
 
+/** A ribbed slab's solid heads round its columns: their depth, m; null where it has none. */
+function headDepth(g: { data?: unknown } | undefined): number | null {
+  const zones = (g?.data as { surface?: { zones?: Array<{ thickness?: number; kind?: string }> } } | undefined)?.surface?.zones ?? [];
+  const ts = zones.filter((z) => z.kind === 'drop' && (z.thickness ?? 0) > 0).map((z) => z.thickness!);
+  return ts.length ? Math.max(...ts) : null;
+}
+
+/** A ribbed slab's topping, m: the thickness its slab rows read where solid heads make its shells differ. */
+function toppingOf(g: { data?: unknown }): number | null {
+  const d = g.data as { typology?: string; ribs?: { c: number } } | undefined;
+  return (d?.typology === 'joist' || d?.typology === 'waffle') && d.ribs ? d.ribs.c : null;
+}
+
+/** The ribbed slabs' rib members, each slab's with its ribs' section, spacing and ways (`slab-ribs.ts`). */
+function ribSystemsOf(groups: DemandInput['groups']): RibSystemInput[] {
+  const out: RibSystemInput[] = [];
+  for (const g of modelStore.model.groups.values()) {
+    if (g.kind !== RIB_GROUP_KIND) continue;
+    const slabId = (g.data as { slab?: number } | undefined)?.slab;
+    const slab = slabId === undefined ? undefined : modelStore.model.groups.get(slabId);
+    const data = slab?.data as { typology?: string; ribs?: { h: number; c: number; spacing: number; rib: number } } | undefined;
+    if (!slab || !data?.ribs || (data.typology !== 'joist' && data.typology !== 'waffle')) continue;
+    const sys = ribSystem(data as never, spanAngleOf(data as never) ?? 0);
+    if (!sys) continue;
+    const elements = (g.members.elements ?? []).filter((id) => inConcrete(modelStore.elements.get(id)?.materialId));
+    if (!elements.length) continue;
+    const level = groups.find((x) => x.id === slab.id)?.level;
+    out.push({ slab: slab.id, name: slab.name, ...(level ? { level } : {}), typology: data.typology, bw: data.ribs.rib, h: data.ribs.h, hf: data.ribs.c, spacing: data.ribs.spacing, drop: sys.drop, angles: sys.angles, elements });
+  }
+  return out;
+}
+
 function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces: boolean; flange: boolean; flangeIn: (elementId: number) => boolean; swayKMin: number }): DemandInput {
   const supportsByNode = new Map([...modelStore.supports.values()].map((s) => [s.nodeId, s]));
   const namer = storeyNamer();
-  const groups: DemandGroup[] = physicalGroups().map((g) => ({
-    id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), ...(g.physical.stair || (g.physical.kind === 'slab' && g.physical.provenance === 'inferred') ? { stair: true } : {}),
-    elements: (g.members.elements ?? []).filter((id) => inConcrete(modelStore.elements.get(id)?.materialId)),
-    quads: (g.members.quads ?? []).filter((id) => inConcrete(modelStore.quads.get(id)?.materialId)),
-    plates: (g.members.plates ?? []).filter((id) => inConcrete(modelStore.plates.get(id)?.materialId)),
-  }));
+  const holesOf = new Map(slabOutlines().filter((o) => o.holes?.length).map((o) => [o.id, o.holes!] as const));
+  const groups: DemandGroup[] = physicalGroups().map((g) => {
+    const rc = routeOf(g.physical.kind, g.physical.typology) === 'rc';
+    return {
+      id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), ...(g.physical.stair || (g.physical.kind === 'slab' && g.physical.provenance === 'inferred') ? { stair: true } : {}),
+      ...(g.physical.typology ? { typology: g.physical.typology } : {}),
+      ...(g.physical.openings?.length ? { openings: g.physical.openings } : {}),
+      ...(g.physical.kind === 'slab' && holesOf.get(g.id)?.length ? { holes: holesOf.get(g.id) } : {}),
+      elements: rc ? (g.members.elements ?? []).filter((id) => inConcrete(modelStore.elements.get(id)?.materialId)) : [],
+      quads: rc ? (g.members.quads ?? []).filter((id) => inConcrete(modelStore.quads.get(id)?.materialId)) : [],
+      plates: rc ? (g.members.plates ?? []).filter((id) => inConcrete(modelStore.plates.get(id)?.materialId)) : [],
+    };
+  });
+  const noFlange = new Set(groups.filter((g) => g.kind === 'beam' && flangeless(g.typology)).flatMap((g) => g.elements));
   const storeys = sheetStoreys(groups.filter((g) => g.kind === 'column').flatMap((g) => g.elements), sets, opts.swayKMin);
   return {
     nodes: modelStore.nodes, elements: modelStore.elements as never, sections: modelStore.sections as never,
@@ -392,7 +442,7 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
     storeyOf: (id) => storeys.get(id),
     shells: { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates },
     groups, sets, dead, faces: opts.faces,
-    ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
+    ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) && !noFlange.has(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
     faceOffset: (id, end) => {
       const e = modelStore.elements.get(id);
       const sec = e ? modelStore.sections.get(e.sectionId) : undefined;
@@ -429,7 +479,7 @@ function fcOfShells(quads: number[], plates: number[]): number {
   return ids.length ? Math.min(...ids.map(fcOfMaterialId)) : DEFAULT_FC;
 }
 
-const demandCache = new WeakMap<object, { beams: ReturnType<typeof beamDemands>; columns: ReturnType<typeof columnDemands>; slabs: ReturnType<typeof slabDemands>; levels: LevelGeometry[]; walls: ReturnType<typeof wallDemands>; punching: ReturnType<typeof punchingDemands>; groupsRev: unknown; opts: string }>();
+const demandCache = new WeakMap<object, { beams: ReturnType<typeof beamDemands>; columns: ReturnType<typeof columnDemands>; slabs: ReturnType<typeof slabDemands>; levels: LevelGeometry[]; walls: ReturnType<typeof wallDemands>; punching: ReturnType<typeof punchingDemands>; ribs: ReturnType<typeof ribDemands>; groupsRev: unknown; opts: string }>();
 
 const rowCache = new WeakMap<object, Map<string, SheetRow>>();
 /** Each foundation layout designed for these footings' demands, by what it was designed with: one already compared is not designed again when another is looked at. */
@@ -567,18 +617,19 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     yield { phase: 'demands', done: 1, total: 5 };
     const columns = columnDemands(input);
     yield { phase: 'demands', done: 2, total: 5 };
-    const slabs = slabDemands(input, (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) : null; });
+    const slabs = slabDemands(input, (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) ?? toppingOf(pg) : null; });
     yield { phase: 'demands', done: 3, total: 5 };
     const walls = wallDemands(input);
     yield { phase: 'demands', done: 4, total: 5 };
     const punching = punchingDemands(input);
+    const ribs = ribDemands(input, ribSystemsOf(input.groups));
     const levels = [...new Set(slabs.map((d) => d.level ?? ''))].map((name) => {
       const zs = slabs.filter((d) => (d.level ?? '') === name && d.bounds).map((d) => d.bounds!.z);
       return levelGeometry(input, name, zs.length ? zs.reduce((a, z) => a + z, 0) / zs.length : 0);
     });
-    attachService(input, beams, slabs, levels, (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) : null; }, european, liveShare);
+    attachService(input, beams, slabs, levels, (g) => { const pg = byGroup.get(g.id); return pg ? physicalThickness(pg) ?? toppingOf(pg) : null; }, european, liveShare);
     attachGravityShear(beams);
-    dem = { beams, columns, slabs, levels, walls, punching, groupsRev, opts: optsKey };
+    dem = { beams, columns, slabs, levels, walls, punching, ribs, groupsRev, opts: optsKey };
     demandCache.set(key, dem);
   }
   const D = dem;
@@ -607,7 +658,13 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const ties = { tieDiameters: dd.stirrupDiametersMm, minTieSpacing: dd.minTieSpacingMm / 1000, aggregate: dd.maxAggregateMm };
   setBeamAggregate(dd.maxAggregateMm);
   setRowClearFactor(code === 'cirsoc201-2025' || code === 'aci318-19' ? Math.max(4 / 3, crit.columnRowClear) : crit.columnRowClear);
-  const coverOf = (kind: DesignKind, key: string) => memberCover(dd, kind, groupOf(key)?.members.elements ?? []);
+  const lowest = Math.min(0, ...(modelStore.grid?.levels ?? []).map((l) => l.z));
+  const onGround = (key: string) => {
+    const g = groupOf(key), t = g?.physical.typology;
+    if (t === 'foundation' || t === 'strap') return true;
+    return t === 'tie' && (g?.members.elements ?? []).every((id) => { const e = modelStore.elements.get(id); return !!e && [e.nodeI, e.nodeJ].every((n) => (modelStore.nodes.get(n)?.z ?? 0) <= lowest + 1e-3); });
+  };
+  const coverOf = (kind: DesignKind, key: string) => memberCover(dd, kind === 'beam' && onGround(key) ? 'footing' : kind, groupOf(key)?.members.elements ?? []);
   /** Chapter 18 for the beams of the lateral system only: a beam declared outside it takes the ordinary rules; one not declared is read as part of it. */
   const lateralBeam = (key: string) => {
     const g = groupOf(key);
@@ -700,6 +757,17 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     slab.push(withMissingForces(cached(d, [code, ctx, a, dec], () => rules.slabRow(d, ctx, a, fmt)), d.missing, d.combos?.length ?? 1));
     yield step();
   }
+  const ribsOf = new Map<number, RibRow[]>();
+  for (const d of D.ribs ?? []) {
+    const g = groupsById.get(d.slab);
+    const sd = D.slabs.find((x) => Number(x.key.split(':')[1]) === d.slab);
+    const ctx = { fc: fcOfShells(g?.members.quads ?? [], g?.members.plates ?? []), fy, cover: dd.covers.slab, diameters: dd.longDiametersMm, meshDiameters: slabBars, stirrupDia: dd.stirrupDiaMm,
+      ...(d.way === 0 ? { topping: { m: sd ? Math.max(0, ...SLAB_FACES.map((f) => Math.abs(sd.m[f].value))) : 0 } } : {}),
+      ...(d.way === 0 && headDepth(g) ? { heads: { h: headDepth(g)!, m: sd ? Math.max(sd.m.topX.value, sd.m.topY.value, 0) : 0 } } : {}) };
+    const row = ribRow(d, ctx, adoptedNow[d.key] as unknown as RibAdopted | undefined, fmt, code);
+    ribsOf.set(d.slab, [...(ribsOf.get(d.slab) ?? []), row]);
+  }
+  slab.forEach((r, i) => { const ribs = ribsOf.get(Number(r.key.split(':')[1])); if (ribs) slab[i] = withRibs(r, ribs); });
   const planOf = (g: LevelGeometry) => {
     const rows = atFloorHeight(slab.filter((r) => (r.level ?? '') === g.level));
     const fcs = rows.flatMap((r) => { const fc = rowFc.get(r.key); return fc === undefined ? [] : [fc]; });
@@ -721,6 +789,12 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     spanned.add(r.level ?? '');
   });
   if (spanned.size) slabPlans = D.levels.map((g) => (spanned.has(g.level) ? planOf(g) : slabPlans.find((p) => p.level === g.level))).filter((p): p is LevelPlan => !!p && p.panels.length > 0);
+  slab.forEach((r, i) => {
+    if (!r.demand.openings?.length) return;
+    const plan = slabPlans.find((p) => p.level === (r.level ?? ''));
+    const ld = (dia: number, top: boolean) => { const a = plan?.anchorage.find((x) => x.dia === dia); return (top ? a?.ldTop : a?.ld) ?? 0.6; };
+    slab[i] = { ...r, openingBars: slabOpeningBars(r, code, ld) };
+  });
   const wall: WallRow[] = [];
   const wallStack = wallStacks(D.walls);
   const wallHeight = wallHeights(D.walls, wallStack);
@@ -780,8 +854,20 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const onFootingWalls = new Set(founded ? feet.flatMap((f) => f.pier?.walls ?? []) : []);
   wall.forEach((r, i) => { if (onFootingWalls.has(r.key)) wall[i] = { ...r, onFooting: true }; });
   wall.forEach((r, i) => { wall[i] = withWallJoint(r, wall, code, fmt); });
+  wall.forEach((r, i) => {
+    if (!r.demand.openings?.length && !r.demand.lintels?.length) return;
+    const lintels = (r.demand.lintels ?? []).map((l) => {
+      const d = lintelBeamDemand(l, r.level);
+      const ctx = beamCtx(d);
+      const row = rules.beamRow(d, ctx, adoptedNow[l.key] as BeamAdopted | undefined, fmt);
+      const coupling = couplingLines(row, { code, seismic: !!seismic, fc: ctx.mat.fc, fy, cover: ctx.cover, diameters: dd.longDiametersMm });
+      return { ...row, verifications: [...row.verifications, ...coupling.lines], ...(coupling.diagonal ? { diagonal: coupling.diagonal } : {}), status: coupling.lines.some((x) => !x.ok) ? 'fail' as const : row.status };
+    });
+    wall[i] = withHeld({ ...r, ...(r.demand.openings?.length ? { openingBars: openingBars(code, r.req.curtains, dd.longDiametersMm, r.hLap) } : {}), ...(lintels.length ? { lintels } : {}) }, lintels, 'rcSheets.v.lintel');
+  });
   const punching: PunchingRow[] = [];
   const slabStrength = new Map<(typeof D.punching)[number]['slab'], number>();
+  const slabHoles = D.punching.length ? slabOutlines() : [];
   for (const d of D.punching) {
     let fc = slabStrength.get(d.slab);
     if (fc === undefined) {
@@ -799,7 +885,9 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     const ctx = { fc, fy, cover: dd.covers.slab, topBarDia: topBarAt(slab, d.level, slabBars), ...(ix && iy ? { integrity: { x: ix.bars, y: iy.bars, required: ix.required, dia: Math.max(ix.dia, iy.dia) } } : {}) };
     redesigners.set(d.key, ((x: typeof d, o?: RedesignWith) => rules.punchingRow(x, o?.fc ? { ...ctx, fc: o.fc } : ctx, fmt)) as Redesign);
     rowFc.set(d.key, ctx.fc);
-    punching.push(cached(d, [code, ctx, dec], () => rules.punchingRow(d, ctx, fmt)));
+    const jz = modelStore.nodes.get(d.joint.nodeId)?.z ?? 0;
+    const holes = slabHoles.filter((o) => Math.abs(o.z - jz) < 1e-3).flatMap((o) => o.holes ?? []);
+    punching.push(withPunchingOpenings(cached(d, [code, ctx, dec], () => rules.punchingRow(d, ctx, fmt)), code, holes));
     yield step();
   }
   const sort = <T extends { level?: string; name: string }>(rows: T[]) => rows.sort((a, b) => (a.level ?? '').localeCompare(b.level ?? '', undefined, { numeric: true }) || a.name.localeCompare(b.name, undefined, { numeric: true }));
@@ -854,14 +942,15 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const checkedBy = new Map(checked.map((x) => [x.key, x]));
   const columnsFinal = column.map((r) => (r.pier ? r : checkedBy.get(r.key) ?? r));
   if (seismic) for (const r of checked) jointAwareRedesign(r, checked, beam, (rows, beams) => jointChecks(rows, beams, modelStore.nodes, fmt, joint));
-  const covered = [...beam, ...columnsFinal, ...slab, ...wall].map(r => ({ key: r.key, members: r.demand.memberKeys ?? [] }));
+  const stair = sheetStairs({ code, fmt, adopted: adoptedNow, diameters: slabBars, cover: dd.covers.slab, fy, fcOf: (q) => fcOfShells(q, []), levelAt: storeyBelowNamer(), quads: concreteQuads() });
+  const covered = [...beam, ...columnsFinal, ...slab, ...wall, ...wall.flatMap((r) => r.lintels ?? [])].map(r => ({ key: r.key, members: r.demand.memberKeys ?? [] }))
+    .concat(stair.flatMap((r) => (r.demand.group !== undefined ? [{ key: `stair:${r.demand.group}`, members: r.demand.quads.map((q) => `q${q}`) }] : [])));
   const left = leftOut(code, covered, columnsFinal.map(r => {
     const loaded = r.demand.cases.filter(c => (c.tu ?? 0) > 0);
     return { name: r.name, level: r.level, b: r.b, h: r.h, fc: fcOfElements(groupOf(r.key)?.members.elements),
       tu: Math.max(0, ...loaded.map(c => c.tu!)), axialMin: Math.min(...loaded.map(c => c.axialRange?.min ?? -Infinity)) };
   }));
   const apart = rules.piers ? [] : allPiers;
-  const stair = sheetStairs({ code, fmt, adopted: adoptedNow, diameters: slabBars, cover: dd.covers.slab, fy, fcOf: (q) => fcOfShells(q, []), levelAt: storeyBelowNamer(), quads: concreteQuads() });
   return { stair: sort(stair), beam: sort(beam), line: sort(line), column: sort(withApart(columnsFinal, apart)), slab: sort(slab), slabPlan: slabPlans.sort((a, b) => a.level.localeCompare(b.level, undefined, { numeric: true })), wall: sort(withApart(wall, apart)), punching: sort(punching), levels: levelsUp([...beam, ...columnsFinal, ...slab, ...wall, ...punching, ...stair].map((r) => r.level)), footing, footingLayouts: footingLayouts.map((l) => ({ ...l, summary: layoutSummary(l.rows, code) })), foundation: chosen, code: codeName, basis, combos: sets.length, left };
 }
 
@@ -876,14 +965,14 @@ function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOut>[0]['
     const quads = (g.members.quads ?? []).filter(id => inConcrete(modelStore.quads.get(id)?.materialId));
     const plates = (g.members.plates ?? []).filter(id => inConcrete(modelStore.plates.get(id)?.materialId));
     return {
-      id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer),
+      id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), route: routeOf(g.physical.kind, g.physical.typology),
       elements: elements.length, shells: quads.length + plates.length,
       memberKeys: [...elements.map(id => `e${id}`), ...quads.map(id => `q${id}`), ...plates.map(id => `p${id}`)],
       noFc: [...(g.members.elements ?? []).map((id) => modelStore.elements.get(id)?.materialId), ...(g.members.quads ?? []).map((id) => modelStore.quads.get(id)?.materialId), ...(g.members.plates ?? []).map((id) => modelStore.plates.get(id)?.materialId)]
         .some((m) => m !== undefined && inConcrete(m) && concreteFc(modelStore.materials.get(m) as never) === undefined),
     };
   });
-  const looseElements = [...modelStore.elements.values()].filter((e) => !inGroups.elements.has(e.id) && inConcrete(e.materialId)).length;
+  const looseElements = [...modelStore.elements.values()].filter((e) => !inGroups.elements.has(e.id) && e.slabRib === undefined && inConcrete(e.materialId)).length;
   const looseShells = [...modelStore.quads.values()].filter((q) => !inGroups.quads.has(q.id) && inConcrete(q.materialId)).length
     + [...modelStore.plates.values()].filter((p) => !inGroups.plates.has(p.id) && inConcrete(p.materialId)).length;
   return sheetsLeftOut({ groups, looseElements, looseShells, covered, code, columns, defaultFc: DEFAULT_FC });

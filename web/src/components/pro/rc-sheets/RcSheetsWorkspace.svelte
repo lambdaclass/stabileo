@@ -302,7 +302,7 @@
                 <td class="n">{fmt(r.utilization, 2)}</td>
               {:else if r.family === 'stair'}
                 {@const bar = (b: { dia: number; spacing: number } | undefined) => (b ? meshLabel(b) : '—')}
-                <td data-testid="rc-stair-flight">{r.demand.spec.steps} × {fmt(r.demand.spec.riser * 100, 1)}/{fmt(r.demand.spec.tread * 100, 1)}{#if r.demand.source === 'model'}<span class="dim" title={t('rcSheets.stair.fromModel')}> · {t('rcSheets.stair.model')}</span>{/if}</td>
+                <td data-testid="rc-stair-flight">{#if r.demand.spec.ramp}{fmt(r.section.run, 2)} × {fmt(r.section.rise, 2)} m{:else}{r.demand.spec.steps} × {fmt(r.demand.spec.riser * 100, 1)}/{fmt(r.demand.spec.tread * 100, 1)}{/if}{#if r.demand.source === 'model'}<span class="dim" title={t('rcSheets.stair.fromModel')}> · {t('rcSheets.stair.model')}</span>{/if}</td>
                 <td class="n">{r.design ? f2(r.design.geometry.span) : '—'}</td>
                 <td class="n">{fmt(r.demand.spec.waist * 100, 0)}</td>
                 <td>{bar(r.adopted.main)}</td>
