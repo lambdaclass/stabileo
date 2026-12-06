@@ -12,7 +12,7 @@
   const { shell }: { shell: PhoneShell } = $props();
 
   const TAB_KEY: Record<string, string> = { ai: 'ai.title', settings: 'config.title', selection: 'ribbon.selection' };
-  const stageName = $derived(shell.onProject || !shell.stage ? '' : t(shell.stage.labelKey));
+  const stageName = $derived(!shell.stage || (shell.onProject && !shell.gridOpen) ? '' : t(shell.stage.labelKey));
   const place = $derived(
     shell.onProject ? t('ribbon.project')
     : shell.here ? (shell.here.label ?? t(shell.here.labelKey))
@@ -35,7 +35,7 @@
         {#if shell.here?.icon}<span class="pm-icon"><Icon name={shell.here.icon} size={15} rotate={shell.here.rotate ?? 0} /></span>{/if}
         <span class="pm-place" data-testid="pm-place">{place}</span>
       {/if}
-      <span class="pm-caret" aria-hidden="true"></span>
+      <span class="pm-chev" aria-hidden="true"><svg viewBox="0 0 12 8" width="12" height="8"><path d="M1.5 1.5L6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
     </button>
 
     {#if uiStore.currentTool === 'select'}
@@ -63,7 +63,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 0 48px 4px 8px;
+    padding: 0 48px 6px 8px;
     border-bottom: 1px solid var(--st-hair);
     flex-shrink: 0;
     background: var(--st-surface);
@@ -75,16 +75,21 @@
     gap: 6px;
     min-width: 0;
     min-height: 40px;
-    padding: 0 6px;
-    background: none;
-    border: none;
-    border-radius: var(--st-radius);
+    margin-top: 4px;
+    padding: 0 4px 0 10px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 8px;
     color: var(--st-text);
     font: inherit;
     text-align: left;
     cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.12s, border-color 0.12s;
   }
-  .pm-head:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: -2px; }
+  .pm-head:active { background: var(--st-surface-3); }
+  .pm-head.open { border-color: color-mix(in srgb, var(--st-accent) 55%, transparent); }
+  .pm-head:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
 
   .pm-stage {
     flex: none;
@@ -92,7 +97,7 @@
     font-size: 0.66rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--st-text-3);
+    color: var(--st-text-2);
   }
   .pm-sep { flex: none; color: var(--st-text-3); }
   .pm-icon { display: flex; flex: none; color: var(--st-accent); }
@@ -105,17 +110,20 @@
     font-weight: 600;
   }
 
-  .pm-caret {
+  .pm-chev {
     flex: none;
-    width: 0;
-    height: 0;
-    margin-left: 2px;
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-top: 5px solid var(--st-text-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin-left: auto;
+    border-radius: 6px;
+    background: var(--st-surface-3);
+    color: var(--st-text);
     transition: transform 0.15s;
   }
-  .pm-head.open .pm-caret { transform: rotate(180deg); }
+  .pm-head.open .pm-chev { transform: rotate(180deg); }
 
   .pm-select-modes {
     display: flex;

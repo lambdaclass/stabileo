@@ -8,6 +8,8 @@
   import { resultsStore } from '../../lib/store/results.svelte';
   import Icon from './Icon.svelte';
   import PhoneFileMenu from '../shell/PhoneFileMenu.svelte';
+  import PhonePointerButton from '../shell/PhonePointerButton.svelte';
+  import PhoneViewButton from '../shell/PhoneViewButton.svelte';
   import { runSolve } from '../../lib/actions/solve';
   import { TOOL_KEY_MAP, TOOL_DATA_TAB } from '../../lib/tool-keys';
 
@@ -334,8 +336,8 @@
    * they are also the two that are long — so those two collapse to a single
    * button each that opens the group, and everything else stays flat.
    *
-   * Nine controls: File, undo, redo, Move, Selection, Model, Solve,
-   * Advanced, Results. That is the whole application, and it very nearly fits
+   * Nine controls: File, undo, redo, the pointer, Model, Solve, Advanced,
+   * Results and the view. That is the whole application, and it very nearly fits
    * without scrolling at 375 px — see the size variant in the stylesheet.
    *
    * PRO already works this way, which is where the shape comes from.
@@ -397,7 +399,6 @@
 
   /** The phone's row, in order, with the one remaining cluster spliced in. */
   const PHONE_ROW: ({ kind: 'cmd'; cmd: Cmd } | { kind: 'cluster'; cluster: Cluster })[] = $derived([
-    ...cmdsOf('view').map((cmd) => ({ kind: 'cmd' as const, cmd })),
     { kind: 'cmd' as const, cmd: modelCmd },
     ...cmdsOf('analyse').map((cmd) => ({ kind: 'cmd' as const, cmd })),
     { kind: 'cluster' as const, cluster: CLUSTERS[0] },
@@ -724,8 +725,8 @@
   {#if narrow}
     <!--
       The phone row. Nine controls, no group captions, no horizontal scroll to
-      reach anything: File, undo, redo, Move, Selection, Model, Solve,
-      Advanced, Results.
+      reach anything: File, undo, redo, the pointer, Model, Solve,
+      Advanced, Results and the view.
     -->
     <div class="rb-row rb-row-phone">
       <!--
@@ -766,6 +767,7 @@
         ><Icon name="redo" size={19} /></button>
       </div>
 
+      <PhonePointerButton moveNodes testid="rb" onSelect={() => { openCluster = null; onOpenPanel('selection', { toggle: false }); }} />
       {#each PHONE_ROW as item (item.kind === 'cmd' ? item.cmd.id : item.cluster.id)}
         {#if item.kind === 'cmd'}
           {@render cmdButton(item.cmd, false)}
@@ -785,6 +787,7 @@
           </button>
         {/if}
       {/each}
+      <PhoneViewButton space={threeD} testid="rb" />
     </div>
 
     {#if openCluster}
@@ -1074,8 +1077,8 @@
      than the scale. See `PHONE_ROW` in the script for why: seventeen commands
      laid flat are 748 px of content in a 375 px row, so the interface becomes
      the swipe. Two long groups collapse to one button each and the row holds
-     nine controls — File, undo, redo, Move, Selection, Model, Solve,
-     Advanced, Results.
+     nine controls — File, undo, redo, the pointer, Model, Solve,
+     Advanced, Results and the view.
 
      Nine × 44 px is 396 px, so at 375 px the row still gives up about 20 px to
      a scroll and at 390 px and above it fits outright. Twenty pixels and four

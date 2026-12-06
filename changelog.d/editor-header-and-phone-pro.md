@@ -1,12 +1,29 @@
 ### Changed
-#### One tab dropdown at every width, a File menu on the phone, and PRO's phone sheet opened from its bar (2026-12-05)
+#### One tab dropdown at every width, phone bars that carry File, the pointer and the view, a deeper command search, and curated galleries (2026-12-05)
 
 The tabs are one dropdown in the header on a desktop too, and every tab in it carries its mode
 (`2D`, `3D`, `PRO`, or `3D → 2D` for a view). PRO's save status left the header; autosave
-failures still raise their toast. On a phone the document button is a File menu (new, open,
-examples, tutorials, save, project), the 2D/3D button left the bar because the mode selector
-above already switches it, and PRO's bar opens the sheet on Model, Analyse or Design the way
-Basic's ribbon opens its panel, under a one-line head, with no bottom bar. An analysis notice is
-one line over the model that opens on More and closes with ×; the results panel no longer
+failures still raise their toast.
+
+On a phone, Basic's and PRO's bars are drawn alike: a File menu (new, open, examples, tutorials,
+save, project), undo and redo, one pointer button that switches between moving the view and
+selecting (Basic's offers moving nodes from its caret), and the view control at the right end.
+Neither floats over the model any more, and the 2D/3D button left Basic's bar because the mode
+selector above switches it. PRO's bar opens the sheet on Model, Analyse or Design the way Basic's
+ribbon opens its panel. While a stage's commands are up they are the whole sheet, under a
+one-line head that reads as a control. A new project closes the sheet so its start card is not
+left underneath it.
+
+The command search also looks inside the panels: "stair", "waffle" or "second order" lead to the
+panel that holds them, with the text that matched. Its index is built when the search opens and
+dropped when it closes.
+
+An analysis notice is one line that opens on More and closes with ×; the results panel no longer
 repeats it in full, and it stays listed under Diagnostics. A notice that withholds results
 cannot be closed.
+
+The galleries are curated: fifteen plane examples ending on the three-storey building, PRO's
+simple shed in Basic 3D in place of the industrial building, and in PRO the CAD drawings, the
+long spans, the setback tower and the older concrete buildings left out of the list while
+staying loadable by id. With unified plates, PRO opens on the generated concrete buildings, now
+with their previews.

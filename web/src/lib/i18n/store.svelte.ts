@@ -144,6 +144,16 @@ function lookup(key: string, locale: string): string {
 	return (dict as any)[key] ?? (dicts.en as any)[key] ?? key;
 }
 
+/** The active locale's text of every key whose namespace (before the first dot) is in `namespaces`. */
+export function textsIn(namespaces: ReadonlySet<string>): Array<[key: string, text: string]> {
+	const out: Array<[string, string]> = [];
+	for (const key of Object.keys(dicts.en)) {
+		const dot = key.indexOf('.');
+		if (dot > 0 && namespaces.has(key.slice(0, dot))) out.push([key, lookup(key, _locale)]);
+	}
+	return out;
+}
+
 /**
  * Translate at an explicit locale, without touching the active one.
  *

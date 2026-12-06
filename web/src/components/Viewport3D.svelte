@@ -4754,15 +4754,14 @@
   {/if}
   <!-- Camera preset buttons -->
   <!--
-    Not on a PRO phone.
+    Not on a PRO or Basic phone.
     ──────────────────
     Nine buttons down the right edge cost a 44 px column of the only thing the
     reader came to look at, and the last of them sat behind the bottom sheet
     where nothing could reach it. PRO's phone bar carries the same set as one
-    split button. Basic keeps the stack: its bar has no room for it and its
-    canvas is not competing with a nine-high column.
+    split button, and so does Basic's.
   -->
-  {#if !(uiStore.isMobile && uiStore.appMode === 'pro')}
+  {#if !(uiStore.isMobile && (uiStore.appMode === 'pro' || uiStore.appMode === 'basico'))}
   <div class="camera-controls" class:view-dock={!uiStore.isMobile} data-tour="camera-controls" style:top={uiStore.isMobile ? `${uiStore.floatingToolsTopOffset}px` : undefined}>
     <!--
       ── Two buttons, not nine ────────────────────────────────────────

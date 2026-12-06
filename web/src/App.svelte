@@ -58,9 +58,10 @@
   import { deleteSelection } from './lib/actions/delete-selection';
   import { keyKeptByPanel } from './lib/utils/keeps-keys';
   import { overlayWasOpenAtKeydown } from './lib/utils/modal-overlay';
-  import { cameraActions } from './lib/pro/camera-actions';
   import SheetGrab from './components/SheetGrab.svelte';
   import PhoneFileMenu from './components/shell/PhoneFileMenu.svelte';
+  import PhonePointerButton from './components/shell/PhonePointerButton.svelte';
+  import PhoneViewButton from './components/shell/PhoneViewButton.svelte';
   import { proPhoneStage } from './lib/pro/phone-stage.svelte';
   import ProVideosOffer from './components/pro/ProVideosOffer.svelte';
   import ProViewer from './components/pro/ProViewer.svelte';
@@ -324,16 +325,6 @@
     { id: 'analyse', labelKey: 'ribbon.tabAnalyse', icon: 'moment' },
     { id: 'design', labelKey: 'proRibbon.stageDesign', icon: 'section' },
   ] as const;
-  let camMenu = $state(false);
-  let camPickId = $state('fit');
-  const camActions = $derived(cameraActions());
-  /*
-   * Falls back to the first action rather than to whatever `camPickId` held.
-   * The list is built from store state, so an id can stop existing if the set
-   * ever changes; a face that renders `undefined` is worse than one that has
-   * quietly gone back to Zoom-to-fit.
-   */
-  const camPicked = $derived(camActions.find((c) => c.id === camPickId) ?? camActions[0]);
 
   $effect(() => {
     const r = fitRequest.pending;
@@ -2029,20 +2020,6 @@
       as the screen at every width and never scrolls.
     -->
     {#if uiStore.appMode === 'pro' && uiStore.isMobile && !uiStore.viewerMode}
-      <!--
-        A positioned wrapper, so the camera menu resolves against THIS bar.
-        ──────────────────────────────────────────────────────────────────
-        `.pmt-menu` is absolute with `left: 4px; right: 4px` and no `top`, so
-        it drops from its static position under the row and takes its width
-        from whichever ancestor is positioned. Without this one that is a
-        distant ancestor, and the menu spans the page instead of the bar —
-        the same way Basic's cluster menu did before `.ribbon` was given a
-        `position`, and just as invisible until someone opens it on a phone.
-
-        This used to say "the stage menu", which the bar carried when the
-        stage selector lived up here. That moved into the sheet's left pill;
-        the camera menu is what needs the wrapper now.
-      -->
       <div class="pmt-wrap">
       <div class="pro-mobile-toolbar">
         <PhoneFileMenu pro onProject={() => { uiStore.proActiveTab = 'project'; proPhoneStage.settle(); uiStore.rightDrawerOpen = true; }}>
@@ -2066,22 +2043,7 @@
 
         <span class="pmt-rule" aria-hidden="true"></span>
 
-        <!--
-          Selection arms the pointer AND shows its options in the sheet below,
-          which is where a phone has room for five translated words. On a
-          desktop those chips ride in the bar; here the bar has six slots.
-        -->
-        <button
-          class="pmt-btn pmt-pointer"
-          class:armed={uiStore.currentTool === 'select'}
-          onclick={() => {
-            const on = uiStore.currentTool === 'select';
-            uiStore.currentTool = on ? 'pan' : 'select';
-            if (!on) { proPhoneStage.gridOpen = false; uiStore.rightDrawerOpen = true; }
-          }}
-          title={uiStore.currentTool === 'select' ? t('float.select') : t('float.pan')}
-          data-testid="pmt-pointer"
-        ><Icon name={uiStore.currentTool === 'select' ? 'select' : 'pan'} size={19} /></button>
+        <PhonePointerButton onSelect={() => { proPhoneStage.gridOpen = false; uiStore.rightDrawerOpen = true; }} />
 
         {#each PHONE_STAGES.filter((st) => st.id !== 'design' || uiStore.designInPro) as st (st.id)}
           <button
@@ -2131,60 +2093,8 @@
         ><Icon name="solve" size={19} /></button>
 
 
-        <!--
-          The camera stack, as one split button.
-          ──────────────────────────────────────
-          The face is whichever view control you used last — Zoom-to-fit until
-          you choose otherwise — and the caret opens the rest, each with its
-          name, because ⊤ and ⊡ and ⊟ are not self-explanatory at 11 px. The
-          nine buttons that used to run down the right edge of the model are
-          gone from it; see `lib/pro/camera-actions.ts`.
-        -->
-        <div class="pmt-split">
-          <button
-            class="pmt-btn pmt-cam"
-            onclick={() => camPicked.run()}
-            class:armed={camPicked.active?.() ?? false}
-            title={t(camPicked.labelKey)}
-            data-testid="pmt-camera"
-          >
-            {#if camPicked.icon}
-              <Icon name={camPicked.icon} size={19} />
-            {:else}
-              <span class="pmt-cam-glyph">{camPicked.glyph}</span>
-            {/if}
-          </button>
-          <button
-            class="pmt-cam-more"
-            class:open={camMenu}
-            onclick={() => camMenu = !camMenu}
-            aria-expanded={camMenu}
-            aria-label={t('viewport3d.zoomToFit')}
-            data-testid="pmt-camera-more"
-          ><span class="pmt-caret" aria-hidden="true"></span></button>
-        </div>
+        <PhoneViewButton space />
       </div>
-
-      {#if camMenu}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <div class="pmt-backdrop" onclick={() => camMenu = false}></div>
-        <div class="pmt-menu" data-testid="pmt-camera-menu">
-          {#each camActions as ca (ca.id)}
-            <button
-              class="pmt-menu-item pmt-cam-item"
-              class:active={ca.active?.() ?? false}
-              data-testid="pmt-cam-{ca.id}"
-              onclick={() => { camPickId = ca.id; ca.run(); camMenu = false; }}
-            >
-              <span class="pmt-cam-item-icon">
-                {#if ca.icon}<Icon name={ca.icon} size={17} />{:else}{ca.glyph}{/if}
-              </span>
-              <span>{t(ca.labelKey)}</span>
-            </button>
-          {/each}
-        </div>
-      {/if}
       </div>
     {/if}
 
@@ -2223,7 +2133,7 @@
         {#if uiStore.appMode === 'pro' && !uiStore.viewerMode}<ProDrawBar />{/if}
         {#if uiStore.appMode === 'basico' && !uiStore.isMobile && !uiStore.viewerMode}<ToolOptionsBar />{/if}
         {#if (uiStore.appMode === 'pro' || uiStore.appMode === 'basico') && !uiStore.viewerMode && !uiStore.embedMode && !eduStore.isHandout && !(deskDocked && deskUi.open)}
-          <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} />
+          <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} onShow={() => { if (uiStore.isMobile) { basicPanel = null; uiStore.rightDrawerOpen = false; } }} />
         {/if}
         {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar />{/if}<ProLinkedLayer />{/if}
         <!-- Instruction for the armed-but-unanswered stress mode. Inside the
@@ -4061,120 +3971,6 @@
     background: var(--st-hair);
     margin: 0 2px;
   }
-
-  /*
-     The camera split button: a face and a caret, sharing one slot's worth of
-     border so it reads as one control rather than two crowded ones.
-  */
-  .pmt-split {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    align-items: stretch;
-    gap: 0;
-  }
-  .pmt-split .pmt-cam {
-    flex: 1 1 0;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    border-right: none;
-  }
-  .pmt-cam-glyph { font-size: 0.95rem; line-height: 1; }
-
-  .pmt-cam-more {
-    flex: none;
-    width: 20px;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    border-radius: 0 var(--st-radius) var(--st-radius) 0;
-    color: var(--st-text-2);
-    cursor: pointer;
-  }
-  .pmt-cam-more.open { background: var(--st-surface-3); color: var(--st-text); }
-
-  .pmt-caret {
-    flex: none;
-    width: 0; height: 0;
-    border-left: 3.5px solid transparent;
-    border-right: 3.5px solid transparent;
-    border-top: 4px solid currentColor;
-    opacity: 0.75;
-  }
-
-  /* Icon and name on one row: ⊤ and ⊡ and ⊟ do not explain themselves. */
-  .pmt-cam-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-transform: none;
-    letter-spacing: 0.02em;
-    font-family: var(--st-sans);
-    font-size: 0.8rem;
-  }
-  .pmt-cam-item-icon {
-    flex: none;
-    width: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--st-text);
-  }
-
-  /* Same pattern as the Basic ribbon's cluster menu, including the backdrop:
-     without it the tap that dismisses the menu lands on the model behind it. */
-  .pmt-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 70;
-    background: transparent;
-  }
-  .pmt-menu {
-    position: absolute;
-    z-index: 71;
-    left: 4px;
-    right: 4px;
-    background: var(--st-surface);
-    border: 1px solid var(--st-hair-strong);
-    border-top: none;
-    border-radius: 0 0 8px 8px;
-    box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.55);
-    padding: 5px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .pmt-menu-item {
-    min-height: 44px;
-    padding: 0 12px;
-    text-align: left;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
-    border-radius: var(--st-radius);
-    color: var(--st-text-2);
-    font-family: var(--st-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .pmt-menu-item.active {
-    background: var(--st-selected-bg);
-    border-color: var(--st-accent);
-    color: var(--st-text);
-  }
-  /*
-     What was here: a second `.pmt-btn.active`, `.pmt-undo`, `.pmt-results` and
-     a duplicate `.pmt-sel`, all for the old fixed-size bar. They described
-     classes the markup no longer uses, and the `.pmt-sel` copy sat AFTER the
-     new one and quietly won — a 36 px chip painted as a 25 px one, which is
-     exactly the kind of cascade collision two rules for one class produce.
-  */
 
   /* ─── Mobile mode selector ─── */
   .mode-select-mobile {

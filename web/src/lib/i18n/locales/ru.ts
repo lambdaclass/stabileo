@@ -7465,6 +7465,7 @@ const ru: Translations = {
   'palette.find': "Найти команду",
   'palette.placeholder': "Найти команду…",
   'palette.none': "Нет команды с таким названием.",
+  'palette.related': "Связанное",
   'view.units': "Единицы и десятичные знаки",
   'view.decimalsAuto': "авто",
   'view.unitsHint': "Для чтения результатов: модель всегда хранится в kN и м. Если число знаков не задано, оно зависит от величины числа.",

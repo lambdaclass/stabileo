@@ -3389,9 +3389,10 @@
     <AxesAffordance hover={gizmoHover} size={76} z={2} />
   {/if}
 
+  {#if !(uiStore.isMobile && uiStore.appMode === 'basico')}
   <div class="viewport-controls" class:view-dock={!uiStore.isMobile} style:top={uiStore.isMobile ? `${uiStore.floatingToolsTopOffset}px` : undefined}>
     <!-- Pointer mode first: it is the control used most, and it took this slot
-         from zoom-to-fit, which moved down one. -->
+         from zoom-to-fit, which moved down one. A Basic phone carries both in its bar. -->
     <PointerModeButton />
     <button onclick={() => {
       if (modelStore.nodes.size === 0) return;
@@ -3400,6 +3401,7 @@
       <Icon name="fit" size={17} />
     </button>
   </div>
+  {/if}
 </div>
 
 <style>

@@ -2,52 +2,28 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { EXAMPLES_2D, EXAMPLES_3D } from '../basic-examples';
-import { PRO_EXAMPLES } from '../../data/pro-examples';
-import { getFixture, is2DFixture } from '../../templates/fixture-index';
-import { codeExampleText, type CodeExampleId } from '../../templates/examples';
-import { codeToModel } from '../../model/code/format';
-import { buildPreview, type ExamplePreview, type PreviewSource } from '../preview-geometry';
+import { PRO_EXAMPLES, publishedBuildingExamples, unifiedBuildingExamples } from '../../data/pro-examples';
+import { is2DFixture } from '../../templates/fixture-index';
+import { PUBLISHED_CODE_FILES } from '../../templates/examples';
+import { buildPreview, type ExamplePreview } from '../preview-geometry';
+import { sourceOf } from './preview-source';
 
 const FILE = fileURLToPath(new URL('../previews.generated.json', import.meta.url));
 
-type Raw = {
-  nodes: PreviewSource['nodes'];
-  elements: PreviewSource['elements'];
-  supports: PreviewSource['supports'];
-  quads?: { nodes: number[] }[];
-  plates?: { nodes: number[] }[];
-};
-
-const values = <T>(v: unknown): T[] => (Array.isArray(v) ? v.map((e) => (Array.isArray(e) ? e[1] : e)) as T[] : []);
-
-async function sourceOf(id: string, code: boolean): Promise<PreviewSource> {
-  let raw: Raw;
-  if (code) {
-    const parsed = codeToModel(await codeExampleText(id as CodeExampleId));
-    if (!parsed.snapshot) throw new Error(`${id} does not parse`);
-    const s = parsed.snapshot as Record<string, unknown>;
-    raw = { nodes: values(s.nodes), elements: values(s.elements), supports: values(s.supports), quads: values(s.quads), plates: values(s.plates) };
-  } else {
-    const loader = getFixture(id);
-    if (!loader) throw new Error(`${id} has no fixture`);
-    const m = await loader();
-    raw = (m.default ?? m) as Raw;
-  }
-  return {
-    nodes: raw.nodes,
-    elements: raw.elements,
-    supports: raw.supports ?? [],
-    shells: [...(raw.quads ?? []), ...(raw.plates ?? [])].map((q) => q.nodes),
-  };
-}
-
+/*
+ * The published gallery, the same in every profile: the generated buildings that replace some of
+ * its cards under unified plates draw from `previews.unified.generated.json` instead.
+ */
 async function computeAll(): Promise<Record<string, ExamplePreview>> {
   const out: Record<string, ExamplePreview> = {};
   const basic = [...EXAMPLES_2D, ...EXAMPLES_3D].map((e) => ({ id: e.id, code: false }));
-  const pro = PRO_EXAMPLES.map((e) => ({ id: e.id, code: e.source === 'code' }));
-  for (const { id, code } of [...basic, ...pro]) {
+  const generated = new Set(unifiedBuildingExamples().map((e) => e.id));
+  const published = new Set(publishedBuildingExamples.map((e) => e.id));
+  const pro = [...publishedBuildingExamples, ...PRO_EXAMPLES.filter((e) => !generated.has(e.id) && !published.has(e.id))]
+    .map((e) => ({ id: e.id, code: e.source === 'code', text: e.codeFile ?? PUBLISHED_CODE_FILES[e.id as keyof typeof PUBLISHED_CODE_FILES] }));
+  for (const { id, code, text } of [...basic.map((b) => ({ ...b, text: undefined })), ...pro]) {
     if (out[id]) continue;
-    out[id] = buildPreview(await sourceOf(id, code), !code && is2DFixture(id));
+    out[id] = buildPreview(await sourceOf(id, code, text), !code && is2DFixture(id));
   }
   return out;
 }

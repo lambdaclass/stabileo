@@ -30,7 +30,7 @@ test.describe('@slow deleting on a phone', () => {
       w.__e2eRefits = 0;
       window.addEventListener('stabileo-zoom-to-fit', () => { w.__e2eRefits++; });
     });
-    await page.getByTestId('rb-cmd-select').tap();
+    await page.getByTestId('rb-pointer').tap();
     await expect(page.getByTestId('basic-panel')).toHaveAttribute('data-panel', 'selection');
     await expect.poll(() => page.evaluate(() => (window as unknown as { __e2eRefits: number }).__e2eRefits)).toBeGreaterThan(0);
     // The fit can wait up to three frames for the canvas to settle: past those, the whole

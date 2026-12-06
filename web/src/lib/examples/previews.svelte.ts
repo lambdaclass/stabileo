@@ -6,7 +6,11 @@ let requested = false;
 function request(): void {
   if (requested) return;
   requested = true;
-  void import('./previews.generated.json').then((m) => { map = m.default as Record<string, ExamplePreview>; });
+  const base = import('./previews.generated.json').then((m) => m.default as Record<string, ExamplePreview>);
+  const unified = __PUBLIC_FEATURES__.proPlatesUnified
+    ? import('./previews.unified.generated.json').then((m) => m.default as Record<string, ExamplePreview>)
+    : Promise.resolve({});
+  void Promise.all([base, unified]).then(([b, u]) => { map = { ...b, ...u }; });
 }
 
 export const examplePreviews = {

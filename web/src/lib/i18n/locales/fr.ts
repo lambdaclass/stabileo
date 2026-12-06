@@ -7036,6 +7036,7 @@ const fr: Translations = {
   'palette.find': "Chercher une commande",
   'palette.placeholder': 'Rechercher une commande…',
   'palette.none': 'Aucune commande de ce nom.',
+  'palette.related': "En rapport",
   'view.units': 'Unités et décimales',
   'view.decimalsAuto': 'auto',
   'view.unitsHint': 'Pour la lecture des résultats : le modèle est toujours stocké en kN et m. Sans décimales fixées, elles suivent la taille du nombre.',

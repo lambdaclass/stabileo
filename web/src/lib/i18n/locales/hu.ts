@@ -6753,6 +6753,7 @@ const hu: Translations = {
   "palette.find": "Parancs keresése",
   "palette.placeholder": "Parancs keresése…",
   "palette.none": "Nincs ilyen nevű parancs.",
+  "palette.related": "Kapcsolódó",
   "view.units": "Mértékegységek és tizedesek",
   "view.decimalsAuto": "automatikus",
   "view.unitsHint": "Az eredmények olvasásához: a modell mindig kN-ban és m-ben tárolódik. Beállított tizedesek nélkül a szám nagyságát követik.",
