@@ -1,0 +1,72 @@
+[
+  {
+    "name": "lbracket_corbel_N2",
+    "verify_ms": 30.91,
+    "raw_output": "VERIFIED_ENERGY coarse_regions=6 stress_tris=24 kin_tris=24\n  lo=-12590719697/800000000 lo_floor6=-15.738400\n  hi=-4180447/800000 hi_ceil6=-5.225558\n  gap=8410272697/800000000 gap_ceil6=10.512841",
+    "coarse_regions": "6",
+    "stress_tris": "24",
+    "kin_tris": "24",
+    "lo": "-12590719697/800000000",
+    "lo_floor6": "-15.738400",
+    "hi": "-4180447/800000",
+    "hi_ceil6": "-5.225558",
+    "gap": "8410272697/800000000",
+    "gap_ceil6": "10.512841"
+  },
+  {
+    "name": "lbracket_corbel_N4",
+    "verify_ms": 50.68,
+    "raw_output": "VERIFIED_ENERGY coarse_regions=6 stress_tris=96 kin_tris=96\n  lo=-25459541115887159675908157113667/2222748431392957401772800000000 lo_floor6=-11.454082\n  hi=-22920012571/3000000000 hi_ceil6=-7.640004\n  gap=42388668929940607230373996091887/11113742156964787008864000000000 gap_ceil6=3.814078",
+    "coarse_regions": "6",
+    "stress_tris": "96",
+    "kin_tris": "96",
+    "lo": "-25459541115887159675908157113667/2222748431392957401772800000000",
+    "lo_floor6": "-11.454082",
+    "hi": "-22920012571/3000000000",
+    "hi_ceil6": "-7.640004",
+    "gap": "42388668929940607230373996091887/11113742156964787008864000000000",
+    "gap_ceil6": "3.814078"
+  },
+  {
+    "name": "prandtl_punch_vm_k4",
+    "verify_ms": 84.34,
+    "raw_output": "VERIFIED_LIMIT coarse_regions=4 stress_tris=105 kin_tris=128\n  lo=50481/10000 lo_floor6=5.048100\n  hi=17456979/3200000 hi_ceil6=5.455306\n  gap=1303059/3200000 gap_ceil6=0.407206",
+    "coarse_regions": "4",
+    "stress_tris": "105",
+    "kin_tris": "128",
+    "lo": "50481/10000",
+    "lo_floor6": "5.048100",
+    "hi": "17456979/3200000",
+    "hi_ceil6": "5.455306",
+    "gap": "1303059/3200000",
+    "gap_ceil6": "0.407206"
+  },
+  {
+    "name": "slope45_mohr_coulomb_N8",
+    "verify_ms": 81.0,
+    "raw_output": "VERIFIED_LIMIT coarse_regions=2 stress_tris=84 kin_tris=232\n  lo=125911/10000 lo_floor6=12.591100\n  hi=64907867/4000000 hi_ceil6=16.226967\n  gap=14543467/4000000 gap_ceil6=3.635867",
+    "coarse_regions": "2",
+    "stress_tris": "84",
+    "kin_tris": "232",
+    "lo": "125911/10000",
+    "lo_floor6": "12.591100",
+    "hi": "64907867/4000000",
+    "hi_ceil6": "16.226967",
+    "gap": "14543467/4000000",
+    "gap_ceil6": "3.635867"
+  },
+  {
+    "name": "masonry_dam_heyman_r8x4",
+    "verify_ms": 206.17,
+    "raw_output": "VERIFIED_LIMIT coarse_regions=2 stress_tris=71 kin_tris=71\n  lo=2183/500 lo_floor6=4.366000\n  hi=66996344035/12287998594 hi_ceil6=5.452178\n  gap=3336735543399/3071999648500 gap_ceil6=1.086178",
+    "coarse_regions": "2",
+    "stress_tris": "71",
+    "kin_tris": "71",
+    "lo": "2183/500",
+    "lo_floor6": "4.366000",
+    "hi": "66996344035/12287998594",
+    "hi_ceil6": "5.452178",
+    "gap": "3336735543399/3071999648500",
+    "gap_ceil6": "1.086178"
+  }
+]

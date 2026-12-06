@@ -1,0 +1,505 @@
+\documentclass[preprint,11pt,number]{elsarticle}
+
+\pdfsuppresswarningpagegroup=1
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=0.88in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{flafter}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{lineno}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\biboptions{sort&compress}
+
+\journal{Computer Methods in Applied Mechanics and Engineering}
+
+\renewcommand{\figurename}{Fig.}
+
+\newtheorem{theorem}{Theorem}
+
+% Allow long titled theorem headers to wrap naturally across lines
+\makeatletter
+\def\@opargbegintheorem#1#2#3{\trivlist
+  \let\baselinestretch\@blstr
+  \item[]{\bfseries #1\ #2\ (#3).}\ \itshape\ignorespaces}
+\makeatother
+
+% Neutralize elsarticle frontmatter macros inside hyperref PDF strings
+\pdfstringdefDisableCommands{%
+  \def\corref#1{}%
+  \def\cnotenum#1{}%
+}
+
+% Robust breakable monospace helper for long Lean/file identifiers (preserves copyable underscores)
+\DeclareRobustCommand{\codeus}{\textunderscore\allowbreak}
+\DeclareRobustCommand{\code}[1]{\textnormal{\ttfamily\small\let\_\codeus #1}}
+\DeclareRobustCommand{\codesm}[1]{\textnormal{\ttfamily\footnotesize\let\_\codeus #1}}
+\DeclareRobustCommand{\codexs}[1]{\textnormal{\ttfamily\scriptsize\let\_\codeus #1}}
+\DeclareRobustCommand{\codetiny}[1]{\textnormal{\ttfamily\fontsize{6.4pt}{7.6pt}\selectfont\let\_\codeus #1}}
+
+\setlength{\emergencystretch}{2em}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Sym}{\mathrm{Sym}}
+\newcommand{\RM}{\mathrm{RM}}
+\newcommand{\EReal}{\mathrm{EReal}}
+\DeclareMathOperator{\divop}{div}
+\DeclareMathOperator{\diag}{diag}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Exact-Rational Prager--Synge Error Certification for Unstructured 3D Linear Elasticity via Alfeld \texorpdfstring{$H(\mathrm{div})$}{H(div)} Stress Reconstruction}
+
+\author[fiuba,stabileo]{Federico Carrone\corref{cor1}}
+\ead{mail@fcarrone.com}
+\cortext[cor1]{Corresponding author.}
+
+\author[fiuba,stabileo]{Bautista Chesta}
+\author[fiuba,stabileo]{Diego Kingston}
+
+\affiliation[fiuba]{%
+  organization={Facultad de Ingenier\'{i}a, Universidad de Buenos Aires},
+  city={Buenos Aires},
+  country={Argentina}}
+
+\affiliation[stabileo]{%
+  organization={Stabileo},
+  city={Buenos Aires},
+  country={Argentina}}
+
+\begin{abstract}
+We develop an exact-rational, Lean~4--certified Prager--Synge error-bounding framework for unstructured 3D quadratic ($P_2$) tetrahedral elasticity. Decoupling untrusted floating-point solves from formal soundness, an external generator reconstructs strongly symmetric piecewise-affine $H(\mathrm{div})$ stresses on Alfeld splits via local vertex-patch equilibration and eliminates all equilibrium, jump, and Neumann residuals to exact \code{0/1} over $\Q$ via exact boundary-reaction balancing, additive BFS routing, and a Double-Piola reference inverse ($\mathrm{LCM}=8$). A machine-checked hybrid checker binds each certificate to an independent problem instance, audits exact-$\Q$ equilibrium, six-node face continuity, manifold incidence, and $6\times 6$ $LDL^\top$ compliance, and sums energy enclosures in outward-rounded dyadic intervals (\code{FixIv}), certifying continuum error and energy brackets conditional on external polyhedral realization and Sobolev/Korn lifting. On the 3D Fichera corner, adaptive refinement lowers the certified relative primal error bound from approximately $51.39\%$ (upward-rounded bound $51.39\%$, exact endpoint $51.3867\%$) to approximately $21.37\%$ (literal upward-rounded upper bound $21.38\%$; midpoint bound $\le 10.69\%$, $1{,}048$ sub-tets); on a clamped cantilever, compiled replay reaches $50{,}400$ sub-tets ($245{,}889$ DOFs) in $33.930$~s ($86.08$~s end-to-end, $842.6$~MB RSS). Against a floating-point global comparator on frozen displacements, smoothed local Alfeld duals stay within $1.007$--$1.025\times$ on principal smoothed cases ($1.073$--$1.088\times$ controls; $1.437$--$1.454\times$ unsmoothed) and eliminate comparator residuals ($10^{-14}$--$2.0\times 10^{-8}$) to exact zero. At $3{,}072$ sub-tets, 16-worker unsmoothed local equilibration takes $1.36$~s ($6.09$~s full local certification excluding the shared primal solve) versus $4.134$~s for single-threaded global sparse LU, while the tested unsplit macro-tet space is algebraically infeasible on shear cantilevers and the sliver and degrades $1.073$--$1.707\times$ on nontrivial feasible cases ($1.000\times$ on the constant-stress pure-Neumann control).
+\end{abstract}
+
+\begin{keyword}
+A posteriori error estimation \sep Prager--Synge theorem \sep Equilibrated stress reconstruction \sep 3D Alfeld split \sep Exact rational arithmetic \sep Formal verification (Lean~4)
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+\section{Introduction}\label{sec:intro}
+
+Finite-element simulations of three-dimensional linear elasticity underpin safety-critical structural engineering~\cite{hughes2000,timoshenko1970}, yet floating-point finite-element solvers return nodal displacements $u_h$ and post-processed stresses without a machine-checked bound on the true continuum discretization error $\|\sigma^* - \sigma_h\|_{C^{-1}}$ relative to the exact weak solution $(u^*, \sigma^*)$. Guaranteed a posteriori error estimation addresses this gap through the Prager--Synge hypercircle theorem~\cite{prager1947,synge1957}, classical 2D equilibrium stress finite-element models~\cite{fraeijs1965,watwood1968,johnson1978}, equilibrated-residual methods~\cite{kelly1984}, and constitutive relation error~\cite{ladeveze1983,ladeveze2005,ainsworth2000}: pairing any kinematically admissible $u_h$ ($\sigma_h = C \varepsilon(u_h)$) with any strongly symmetric equilibrated stress $\hat{\sigma} \in H(\mathrm{div}, \Omega; \Sym_3)$ ($\divop \hat{\sigma} + b = 0$ in $\Omega$, $\hat{\sigma} n = \overline{t}$ on $\Gamma_N$) yields constant-free two-sided energy brackets and guaranteed error bounds even at non-convex corner singularities~\cite{williams1952,ern2015,ern2020}.
+
+In floating-point implementations, however, quadrature errors, iterative solver residuals, and unverified face connectivity can silently violate equilibrium and invalidate the guaranteed upper bound. Building an auditable, formally verified 3D certification pipeline confronts four coupled obstacles: (i)~\emph{exact 3D strong-symmetry equilibrium} without quadrature truncation or floating-point drift; (ii)~\emph{square-root-free polynomial integration and manifold incidence} checking $\nu' = -\nu$ and six-node face continuity in $O(m \cdot d_{\max})$ algorithmic time; (iii)~\emph{avoiding rational denominator explosion} during global energy summation across $m > 10^4$ elements; and (iv)~\emph{decoupling solver complexity from formal soundness} so sparse KKT and \code{scikit-fem}~\cite{gustafsson2020} solvers remain entirely outside the proof kernel.
+
+\paragraph{Main Contributions and Headline Findings}
+Centered on unstructured 3D conforming quadratic ($P_2$) elasticity, this work delivers four concrete results:
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=4pt]
+  \item \emph{Exact-$\Q$ 3D Alfeld certification at scale:} On the 3D Fichera corner, certified local gap contributions drive 6-level exact-$\Q$ Rivara refinement~\cite{rivara1992} from approximately $51.39\%$ (upward-rounded bound $51.39\%$) down to approximately $21.37\%$ (literal upward-rounded upper bound $21.38\%$; midpoint bound $\le 10.69\%$, $168 \to 1{,}048$ sub-tets, $0.630$~s check); on an unstructured 3D clamped cantilever, compiled replay reaches \emph{50,400 sub-tetrahedra} ($245{,}889$ $P_2$ DOFs) in $33.930$~s ($86.08$~s end-to-end, $842.6$~MB RSS) with near-linear empirical scaling on the tested family ($0.67$--$0.75$~ms/sub-tet).
+  \item \emph{Head-to-head independent 3D global comparator:} Against an independent floating-point SciPy global compliance-weighted constrained least-squares 3D equilibrator on the exact frozen snapped $u_h$ and instances, our smoothed local Alfeld certified duals sit within numerical ratios $1.007$--$1.025\times$ of the floating-point global reference across the principal smoothed cases (Fichera, cantilever, thin-neck sliver, and cubic Navier; $1.073$--$1.088\times$ on controls; $1.437$--$1.454\times$ unsmoothed) and eliminate floating-point comparator residuals ($10^{-14}$--$2.0\times 10^{-8}$) to exact \code{0/1} over $\Q$. On the unsmoothed 16-worker cantilever scaling progression at $3{,}072$ sub-tets, 16-worker local equilibration runs in $1.36$~s ($6.09$~s full local certification excluding the shared primal solve) versus $4.134$~s for single-threaded global sparse LU (interpolated equilibration crossover $\approx 1{,}360$ sub-tets using the $0.712$~s single-run timing at $1{,}296$ sub-tets, where single-run variability reaches $1.419$~s). On the tested unsplit parent macro-tetrahedra, the 24-DOF affine symmetric element is algebraically infeasible on all shear-loaded cantilevers and the thin-neck sliver due to single-tet orthogonal-Neumann corner shear-symmetry contradictions ($n_1\cdot t_2 \ne n_2\cdot t_1$, corroborated numerically by Farkas vectors) and degrades by $1.073$--$1.707\times$ on nontrivial feasible cases ($1.000\times$ on the constant-stress pure-Neumann control).
+  \item \emph{Unified machine-checked Acceptance Theorem and exact Lean audit map:} Variational Lax--Milgram discharge~\cite{lax1954}, 10-node 3D $P_2$ polynomial Green/Divergence identities, $6\times 6$ $LDL^\top$ compliance positive definiteness, six-node global midpoint-ID face continuity, vertex-bucketed codimension-1 face incidence, outward-rounded \code{FixIv} summation~\cite{moore1966}, and independent problem-instance binding are proved in Lean~4.34.1~\cite{moura2021} under \{\code{Classical.choice}, \code{Quot.sound}, \code{propext}\} only (96 selected core declarations audited via \code{\#print axioms} in \code{scripts/check-axioms.sh} out of 137 public \code{theorem}/\code{lemma} declarations, plus 76 private = 213 total across 10 modules, zero \code{sorry}, \code{admit}, \code{native\_decide}, or \code{@[extern]}).
+  \item \emph{Explicit scope and appendices:} We state our trust boundary up front---the continuum brackets hold conditionally on external non-overlapping polyhedral geometric realization and standard Sobolev/Korn lifting onto $H^1_D(\Omega; \R^3)$ (or $H^1_D / \RM_D$, with an external Dirichlet lift $u^* = g + w$ for inhomogeneous Dirichlet data), while compiled CLI execution trusts the Lean~4 compiler/runtime, GMP, JSON parser, and decimal formatter. Compact Appendices~A--C document 2D $P_2$ and 3D $P_1$ baseline controls, the extruded plane-stress negative control and tamper suite, and a conditional static lower-bound limit-analysis reuse of the identical $H(\mathrm{div})$ kernel.
+\end{enumerate}
+
+\paragraph{Relationship to 3D Alfeld and Equilibrated-Flux Literature}
+Piecewise-affine strongly symmetric $H(\mathrm{div})$ stress spaces on 3D Alfeld splits are well established mathematically: Christiansen, Gopalakrishnan, Guzm\'{a}n, and Hu~\cite{christiansen2024} constructed the discrete 3D Alfeld elasticity complex, Gopalakrishnan, Guzm\'{a}n, and Lee~\cite{gopalakrishnan2024} generalized the 2D Johnson--Mercier~\cite{johnson1978} and 3D K\v{r}\'{i}\v{z}ek tetrahedral Alfeld stress elements to arbitrary dimensions, Guzm\'{a}n and Huang~\cite{guzman2026} studied hybridizable low-regularity elasticity complexes on tetrahedral Alfeld splits, and Ern, Guzm\'{a}n, Potu, and Vohral\'{i}k~\cite{ern2026} constructed local $L^2$-bounded commuting projections on Alfeld splits. Methodologically, our local patchwise equilibration also draws on the broader equilibrated-flux reconstruction literature for scalar/$H(\mathrm{div})$ and electromagnetic ($H(\mathrm{curl})$, edge-element, curl--curl, and eddy-current) problems~\cite{braess2008,ern2015,ern2020,chaumont2023,creuse2025}, which provide local patch-solve techniques rather than strongly symmetric 3D elasticity elements. On a single macro-tetrahedron $K^{\mathrm{Alfeld}}$, the 4-child broken affine symmetric representation carries \emph{96 raw coefficients} (4 sub-tets $\times$ 4 vertices $\times$ 6 symmetric entries), while enforcing the 54 linearly independent normal-traction continuity equations across the 6 internal Alfeld faces cuts out the classical \emph{42-dimensional internally conforming local Alfeld stress space} ($96 - 54 = 42$). Our contribution is therefore \emph{not} inventing a new 3D stress finite element; rather, it is turning this known 3D strongly symmetric Alfeld stress space into exact-$\Q$, instance-bound, independently machine-checkable Prager--Synge error bounds under explicit continuum hypotheses, together with a deterministic exact-rational repair algorithm and a head-to-head quantitative audit against global and unsplit-macro comparators.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig1_prager_synge_hypercircle_geometry.pdf}
+  \caption{(a)~Exact and perturbed Prager--Synge hypercircle in compliance norm $\|\cdot\|_{C^{-1}}$ around the Lax--Milgram weak solution $\sigma^* = A u^*$: orthogonal intersection of kinematically admissible stresses $\mathcal{K}$ and statically admissible stresses $\mathcal{S}$ places $\sigma^*$ on the sphere centered at $\sigma_m = \frac{1}{2}(\sigma_h + \hat{\sigma})$ of radius $R = \frac{1}{2}\eta$, while approximate fluxes with dual residual $\delta$ satisfy $\|\sigma^* - \sigma_h\| \le \eta + \delta$. (b)~Square-root-free edge/face normals $\nu_1 = -\nu_2 \in \Q^d$: exact affine normal-traction balance at shared corners proves pointwise $H(\mathrm{div})$ continuity and exact polynomial Green-identity cancellation for 2D $P_2$, 3D $P_1$, and 10-node 3D $P_2$ elements.}
+  \label{fig:hypercircle}
+\end{figure}
+
+\section{Methodology: Unified Theorem, Exact Algebra, and 3D Equilibration}\label{sec:method}
+
+\subsection{Variational Foundation, Korn Coercivity, and Acceptance Theorem}\label{sec:variational}
+
+Over any real vector space $S$ equipped with a symmetric positive-semidefinite compliance bilinear form \code{ComplianceSpace S} ($a(\sigma, \tau) = \int_\Omega \sigma : C^{-1} \tau \, dx$, $\|\sigma\|^2 := a(\sigma, \sigma)$), \code{PragerSynge.lean} formalizes Cauchy--Schwarz, orthogonality, the hypercircle identity $\|\sigma^* - \sigma_m\| = \frac{1}{2}\eta$ ($\sigma_m := \frac{1}{2}(\sigma_h + \hat{\sigma})$, $\eta := \|\sigma_h - \hat{\sigma}\|$), two-sided energy brackets, $2\times$ midpoint sharpening, and dual-adjoint goal-oriented Quantity-of-Interest brackets~\cite{prudhomme1999} (Fig.~\ref{fig:hypercircle}). For 3D continuum elasticity on a Lipschitz domain $\Omega$, we first define the physical linear strain-to-stress constitutive map $A : H^1(\Omega; \R^3) \to S$ ($u \mapsto C\varepsilon(u)$), the symmetric elastic bilinear form $B(u, v) := a(A u, A v)$ on $H^1(\Omega; \R^3) \times H^1(\Omega; \R^3)$, and the continuous external load functional $\ell \in H^1(\Omega; \R^3)^*$ ($\ell(v) = \int_\Omega b \cdot v \, dx + \int_{\Gamma_N} \overline{t} \cdot v \, dA$) on the ambient displacement space $H^1(\Omega; \R^3)$ before restricting test functions to $V_0 = H^1_{0,\Gamma_D}(\Omega; \R^3)$ (or its quotient $V_0 / \RM_D$). Rather than axiomatizing weak solutions, \code{HilbertLaxMilgram.lean} takes an abstract real Hilbert space $V$, linear constitutive map $A_V : V \to S$, coercive continuous form $B_V(u, v) = a(A_V u, A_V v)$, and load functional $\ell_V \in V^*$ (\code{HilbertElasticityProblem}, instantiated by restricting $A, B, \ell$ to $V = V_0$ or $V = V_0 / \RM_D$), constructs $(u^*, \sigma^* := A_V u^*)$ via Mathlib's Lax--Milgram equivalence (\code{IsCoercive.continuousLinearEquivOfBilin}) and Riesz representation (\code{InnerProductSpace.toDual}), and derives Clapeyron's identity $a(\sigma^*, \sigma^*) = \ell_V(u^*)$, a perturbed-equilibrium theorem (\code{hilbert\_elasticity\_perturbed\_residual\_prager\_synge}: $|a(\hat{\sigma}, A_V v) - \ell_V(v)| \le \delta \|A_V v\| \Rightarrow \|\sigma^* - \sigma_h\| \le \eta + \delta$), and a concrete 1D $C^1([0,L])$ Bochner integration-by-parts model (\code{continuum\_1d\_exact\_prager\_synge}).
+
+\paragraph{Korn Coercivity, Rigid-Body Quotients, and Inhomogeneous Dirichlet Lifts}
+On 3D Lipschitz domains with essential support $\Gamma_D$ preventing all six rigid-body motions, the constrained rigid-motion kernel $\RM_D := \{r \in V_0 : \varepsilon(r) = 0\} = \{0\}$ is trivial, so Korn's inequality makes the restriction of $B$ coercive directly on the homogeneous test space $V_0 = H^1_{0,\Gamma_D}(\Omega; \R^3)$. On \emph{pure-Neumann} ($\Gamma_D = \emptyset$, reaction rank~0) or \emph{roller-symmetry} problems (e.g., two orthogonal symmetry planes, reaction rank~5), $\RM_D$ is non-trivial. Crucially, \emph{Korn coercivity of $B$ on the quotient Hilbert space $V = V_0 / \RM_D$ is a geometric and functional property of $(\Omega, \Gamma_D)$ independent of the load $\ell$}, whereas \emph{rigid-body load compatibility ($\ell(r) = 0$ for all $r \in \RM_D$) is the necessary and sufficient condition for $\ell|_{V_0}$ to descend uniquely to $V^*$} so that Lax--Milgram applies and $\sigma^* = A u^*$ is invariant across rigid-body representatives. Our exact-$\Q$ Boundary-Reaction stage enforces this exact compatibility condition on every face-connected component and emits an explicit rigid-body witness $r \in \RM_D$ with $r^\top f_{\mathrm{imb}} \ne 0$ whenever it fails.
+
+For \emph{inhomogeneous Dirichlet data} $u = \overline{u}$ on $\Gamma_D$ (such as our cubic Navier benchmarks, where $b \equiv 0$, $\Gamma_N = \emptyset$, and $\overline{u} \ne 0$ produces positive strain energy despite $\ell \equiv 0$ on $V_0$), let $g \in H^1(\Omega; \R^3)$ be any Sobolev lift matching $\overline{u}$ on $\Gamma_D$ and decompose $u^* = g + w$ with $w \in V_0$. Using $B$ and $\ell$ on the ambient space $H^1(\Omega; \R^3)$, the shifted variational problem seeks $w \in V_0$ satisfying
+\begin{equation}\label{eq:dirichlet-lift}
+  B(w, v) = \ell(v) - B(g, v) \qquad \forall v \in V_0.
+\end{equation}
+When $\RM_D = \{0\}$, Lax--Milgram yields a unique $w \in V_0$; when $\RM_D \ne \{0\}$, $B(g, r) = 0$ identically for all $r \in \RM_D$, so under load compatibility ($\ell(r) = 0$ on $\RM_D$)~\eqref{eq:dirichlet-lift} has a unique solution $[w] \in V_0 / \RM_D$. In both cases the exact stress $\sigma^* := A(g + w) = A g + A w$ is uniquely determined and invariant under adding $r \in \RM_D$. Defining the continuum external load work $L^* := \ell(u^*)$ and continuum Dirichlet reaction work $D^* := a(\sigma^*, A g) - \ell(g) = \langle \sigma^* n, \overline{u} \rangle_{\Gamma_D}$ (which may vanish even for $\overline{u} \ne 0$, e.g., under a prescribed rigid translation), any kinematically admissible $u_h = g + w_h$ ($w_h \in V_0$) and equilibrated $\hat{\sigma}$ satisfy the affine virtual-work and Clapeyron identities $a(\sigma^*, \iota\sigma_h) = L_{\mathrm{ext}}(u_h) + D^*$, $a(\sigma^*, \iota\hat{\sigma}) = L^* + D(\hat{\sigma}, \overline{u})$, and $a(\sigma^*, \sigma^*) = L^* + D^*$ encapsulated in our Lean structure \code{ContinuumElasticityModel3DP2} (\code{Tet3DP2.lean}, L823--833).
+
+Let an \emph{independent problem instance} $\mathcal{I} = (C, S, L, d, \mathcal{N}_{\mathrm{spec}}, \mathcal{T}_{\mathrm{spec}})$ (\code{FEMInstance3DP2}) specify the rational $6\times 6$ compliance factorization, node coordinates, Dirichlet flags/values $(f_i, \overline{u}_i)$, tetrahedral corner and midpoint indices, piecewise-constant body loads $b_t \in \Q^3$, and boundary roles, and let a \emph{candidate certificate} $\mathcal{C} = (\mathcal{I}', S_{\mathrm{iv}}, u_h, \hat{\sigma}, L_{\mathrm{dual}}, U_{\mathrm{primal}}, \overline{\eta}^2)$ (\code{FEMHybridCert3D}) supply nodal displacements $u_h$, piecewise-affine element vertex stresses $\hat{\sigma}_t$, dyadic shift $S_{\mathrm{iv}} \in \N$, and claimed rational bounds.
+
+\begin{theorem}[Unified End-to-End 3D $P_2$ Acceptance Theorem]\label{thm:acceptance}
+\mbox{}\\[-0.2em]
+Suppose the executable Boolean predicate \code{checkFEM3DP2WithInstance} (\code{def}, \code{HybridVerifier3D.lean}, L622--623) accepts $(\mathcal{I}, \mathcal{C})$ (strictly enforcing zero equilibrium, traction-jump, and Neumann tolerances over $\Q$). Then \code{checkFEM3DP2WithInstance\_sound} (\code{theorem}, \code{HybridVerifier3D.lean}, L1944--1978, wrapping \code{checkFEM3DP2Hybrid\_sound}, L1697--1936) composed with \code{mesh3d\_p2\_prager\_synge\_continuum\_certification} (\code{theorem}, \code{Tet3DP2.lean}, L840--888) guarantees inside Lean~4's kernel:
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=4pt]
+  \item \emph{Instance binding \& exact discrete admissibility:} $\mathcal{C}.\mathrm{toInstance} = \mathcal{I}$ propositionally and \code{meshMatchesInstance} $\mathcal{I}$ $M$ holds; $(S, C, L, d)$ defines a symmetric positive-definite $6\times 6$ compliance tensor with $S = L \diag(d) L^\top$, $d_k > 0$, $C S = I_6$; every tetrahedron satisfies $V_6 > 0$ and exact midpoint geometry $2 m_e = v_i + v_j$; every interior face pairs via an odd vertex permutation ($\nu' = -\nu$) with matching global corner \emph{and} midpoint node IDs; strict codimension-1 manifold incidence (\code{ValidFaceIncidence3DP2}: boundary multiplicity~1, interior multiplicity~2 by corner triple) holds; $u_h$ matches prescribed Dirichlet DOFs identically (\code{M.KinAdmissible}); and $\hat{\sigma}$ satisfies exact-$\Q$ element equilibrium $\sum_{k=0}^3 \hat{\sigma}_t^{(k)} \nu_k = V_6 b_t$, pointwise $H(\mathrm{div})$ normal-traction balance $\hat{\sigma}_T \nu + \hat{\sigma}_{T'} \nu' = 0$, and exact Neumann boundary tractions (\code{Mesh3DP2Equilibrated}).
+  \item \emph{Certified discrete energy enclosures:} Letting $\Pi_h := \frac{1}{2} a_{\mathrm{mesh}}(\sigma_h, \sigma_h) - L_{\mathrm{ext}}(u_h)$, $\Pi_{\mathrm{dual}} := D(\hat{\sigma}, \overline{u}) - \frac{1}{2} a_{\mathrm{mesh}}(\hat{\sigma}, \hat{\sigma})$, and $\eta^2 := a_{\mathrm{mesh}}(\sigma_h - \hat{\sigma}, \sigma_h - \hat{\sigma})$, outward-rounded \code{FixIv} summation at denominator scale $2^{S_{\mathrm{iv}}}$ certifies
+  \begin{equation}\label{eq:acc-discrete}
+    L_{\mathrm{dual}} \le \Pi_{\mathrm{dual}}, \qquad \Pi_h \le U_{\mathrm{primal}}, \qquad \eta^2 \le \overline{\eta}^2.
+  \end{equation}
+  \item \emph{Guaranteed continuum brackets (conditional on external realization \& Korn coercivity):} Let $(E, a)$ be any continuum compliance space (\code{ComplianceSpace E}) equipped with a linear stress embedding $\iota : \mathrm{MeshStress3D}\,m \to_\R E$, an exact continuum stress $\sigma^* \in E$, and real scalars $L^*, D^* \in \R$ satisfying the four realization/identification hypotheses of \code{ContinuumElasticityModel3DP2}: (a)~isometry $a(\iota\sigma, \iota\tau) = a_{\mathrm{mesh}}(\sigma, \tau)$, (b)~primal weak identity $a(\sigma^*, \iota\sigma_h) = L_{\mathrm{ext}}(u_h) + D^*$, (c)~dual weak identity $a(\sigma^*, \iota\hat{\sigma}) = L^* + D(\hat{\sigma}, \overline{u})$, and (d)~Clapeyron's identity $a(\sigma^*, \sigma^*) = L^* + D^*$. Then the exact potential energy $\Pi^* := \frac{1}{2}\|\sigma^*\|^2 - L^*$ and exact stress $\sigma^*$ satisfy
+  \begin{equation}\label{eq:acc-continuum}
+    \begin{gathered}
+      L_{\mathrm{dual}} \le \Pi^* \le U_{\mathrm{primal}}, \\
+      \|\sigma^* - \iota\sigma_h\|_{C^{-1}}^2 \le \overline{\eta}^2, \qquad \|\sigma^* - \iota\hat{\sigma}\|_{C^{-1}}^2 \le \overline{\eta}^2, \\
+      \Bigl\|\sigma^* - \tfrac{1}{2}\iota(\sigma_h + \hat{\sigma})\Bigr\|_{C^{-1}} \le \tfrac{1}{2}\sqrt{\overline{\eta}^2}.
+    \end{gathered}
+  \end{equation}
+  When \code{checkHomogeneousDirichletHybrid3D} accepts and $D^* = 0$ (including compatible pure-Neumann meshes on $H^1 / \RM$ where $\Gamma_D = \emptyset$ makes $D(\hat{\sigma}, \overline{u}) = D^* = 0$),~\eqref{eq:acc-continuum} yields the two-sided strain-energy bracket $-U_{\mathrm{primal}} \le \frac{1}{2}\|\sigma^*\|^2 \le -L_{\mathrm{dual}}$; for pure displacement-driven problems ($L_{\mathrm{ext}} = L^* = 0$, allowing $D^* \ne 0$),~\eqref{eq:acc-continuum} directly yields $L_{\mathrm{dual}} \le \frac{1}{2}\|\sigma^*\|^2 \le U_{\mathrm{primal}}$ (\code{prager\_synge\_displacement\_energy\_bracket}). For homogeneous Dirichlet data (\code{M.HomogeneousDirichlet}), the \code{noncomputable def} \code{ContinuumFEM.hilbert\_elasticity\_constructs\_continuum\_model\_3d\_p2} (\code{HilbertLaxMilgram.lean}, L313--345) discharges hypotheses (b)--(d) with $D^* = 0$ directly from any Korn-coercive \code{HilbertElasticityProblem V S} given the isometry $\iota$, conforming realization $u_{h,V} \in V$ ($A_V u_{h,V} = \iota\sigma_h$, $\ell_V(u_{h,V}) = L_{\mathrm{ext}}(u_h)$), and continuum weak equilibrium $a(\iota\hat{\sigma}, A_V v) = \ell_V(v)$ ($\forall v \in V$). For inhomogeneous Dirichlet data ($u^* = g + w$ via~\eqref{eq:dirichlet-lift}, $D^* = a(\sigma^*, A g) - \ell(g)$), both the affine lift and the distributional $H(\mathrm{div})$ realization bridge populating \code{ContinuumElasticityModel3DP2} remain external to the Lean proof (as does the distributional realization bridge in the homogeneous case).
+  \item \emph{Complexity and TCB caveats:} Fixing the dyadic denominator at $2^{S_{\mathrm{iv}}}$ prevents LCM denominator blowup during energy summation \emph{but does not theoretically bound total bit complexity} (numerator bit-widths and local exact-$\Q$ stress bits remain data-dependent and are audited empirically). Executing the compiled binary further trusts the Lean~4 compiler/runtime, GMP, unverified JSON parser, and CLI decimal formatter.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Exact Typed Dependency Chain in Lean~4}
+Tracing acceptance from executable Boolean decision to conditional continuum bounds requires four typed links (repository commit \code{4c4cb68}, with Lean/artifact digests identical to \code{0a0bf179b7dd}): (1)~\code{def ContinuumFEM.\allowbreak checkFEM3DP2\allowbreak WithInstance} (\code{HybridVerifier3D.lean}, L622) verifies \code{cert.toInstance == inst} and delegates to \code{checkFEM3DP2\allowbreak Hybrid} (L618), which executes \code{checkCompliance3DRat} (\code{IntervalVerifier.lean}, L1711), local geometry/kinematic/equilibrium/half-face/incidence checks, and \code{compEnergies\allowbreak Hybrid3D} (not \code{checkHomogeneous\allowbreak Dirichlet\allowbreak Hybrid3D}, so nonzero-Dirichlet cubic Navier certificates are accepted); (2)~\code{theorem ContinuumFEM.\allowbreak checkFEM3DP2\allowbreak WithInstance\_sound} (\code{HybridVerifier3D.lean}, L1944, wrapping \code{theorem checkFEM3DP2\allowbreak Hybrid\_sound}, L1697, and combining \code{checkCompliance3DRat\_sound} in \code{Interval\allowbreak Verifier.lean} L1728, \code{checkValidFace\allowbreak Incidence\allowbreak Hybrid3D\_sound} L958, \code{compEnergies\allowbreak Hybrid3D\_sound} L1124, and \code{lemma checkHomogeneous\allowbreak Dirichlet\allowbreak Hybrid3D\_sound} L1664) returns propositional instance equality (\code{cert.toInstance = inst}), \code{meshMatches\allowbreak Instance}, \code{M.KinAdmissible}, \code{Mesh3DP2\allowbreak Equilibrated}, \code{ValidFace\allowbreak Incidence3DP2}, the implication \code{checkHomogeneous\allowbreak Dirichlet\allowbreak Hybrid3D cert.nodes = true} $\to$ \code{M.Homogeneous\allowbreak Dirichlet}, the discrete enclosures~\eqref{eq:acc-discrete}, and---for any \code{Continuum\allowbreak Elasticity\allowbreak Model3DP2}---the \emph{first two displayed lines} of~\eqref{eq:acc-continuum} (potential-energy bracket $L_{\mathrm{dual}} \le \Pi^* \le U_{\mathrm{primal}}$ and primal/dual error bounds $\|\sigma^* - \iota\sigma_h\|^2 \le \overline{\eta}^2$, $\|\sigma^* - \iota\hat{\sigma}\|^2 \le \overline{\eta}^2$); (3)~internally at L1934 those verified hypotheses discharge \code{theorem ContinuumFEM.\allowbreak mesh3d\_p2\_prager\_synge\_continuum\_certification} (\code{Tet3DP2.lean}, L840), while applying that theorem externally (via \code{prager\_synge\_hypercircle\_identity} / \code{prager\_synge\_hypercircle\_radius} in \code{PragerSynge.lean}, L183--205, combined with $\eta^2 \le \overline{\eta}^2$) yields the third displayed line of~\eqref{eq:acc-continuum} (the $2\times$-sharpened midpoint bound), and supplying \code{checkHomogeneous\allowbreak Dirichlet\allowbreak Hybrid3D} plus $D^* = 0$ yields the homogeneous strain-energy bracket; and (4)~for homogeneous Dirichlet BCs, \code{noncomputable def ContinuumFEM.\allowbreak hilbert\_elasticity\_constructs\_continuum\_model\_3d\_p2} (\code{Hilbert\allowbreak LaxMilgram.lean}, L313) constructs the \code{Continuum\allowbreak Elasticity\allowbreak Model3DP2} term from Mathlib's Lax--Milgram theorem (\code{theorem hilbert\_elasticity\_lax\_milgram\_existence\_uniqueness}, L75). Because~\eqref{eq:acc-continuum} requires only kinematic admissibility of $u_h$ and static admissibility of $\hat{\sigma}$, snapping untrusted floating-point \code{scikit-fem} displacements to exact dyadic rationals ($2^{-28}$) while keeping fixed Dirichlet DOFs exact preserves Theorem~\ref{thm:acceptance} without trusting stiffness assembly, linear solvers, or quadrature.
+
+\subsection{Exact 10-Node 3D \texorpdfstring{$P_2$}{P2} Algebra and Lean Checker-to-Lemma Map}\label{sec:p2algebra}
+
+On a positively oriented tetrahedron $T = (v_0, v_1, v_2, v_3)$ with six-volume $V_6 = \det[v_1 - v_0, v_2 - v_0, v_3 - v_0] > 0$, exact edge midpoints $2 m_e = v_i + v_j$, and Voigt order $(xx, yy, zz, yz, xz, xy)$, the \emph{area-scaled outward face normals} $\nu_f := (v_b - v_a) \times (v_c - v_a) = 2|f|\,n_f \in \Q^3$ (where $n_f$ is the unit outward normal and $|f|$ is the face area) avoid square roots in exact rational arithmetic and give $\nabla\lambda_k = -\nu_k / V_6$. Because a conforming quadratic displacement $v \in \mathcal{P}_2(T; \R^3)$ has affine engineering strain $\varepsilon(v)$ and $\hat{\sigma}_T \in \mathcal{P}_1(T; \Sym_3)$ is affine, all volume and surface integrals evaluate exactly as rational polynomials:
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=4pt]
+  \item \emph{Compliance inner product:} $\int_T \sigma^\top S \tau \, dV = \frac{V_6}{120}\bigl(\sum_{k=0}^3 (\sigma^{(k)})^\top S \tau^{(k)} + (\sum_k \sigma^{(k)})^\top S (\sum_k \tau^{(k)})\bigr)$.
+  \item \emph{Element equilibrium:} $\sum_{k=0}^3 \sigma^{(k)} \nu_k = V_6 b_T$ (equivalent to $\divop \hat{\sigma}_T + b_T = 0$).
+  \item \emph{Six-node bilinear face traction work:} On a triangular face $f$ with vertices $(v_0, v_1, v_2)$ and area-scaled outward normal $\nu_f = 2|f|\,n_f$, define the area-scaled nodal tractions $t_i := \hat{\sigma}_T(v_i)\nu_f = 2|f|\,\hat{\sigma}_T(v_i) n_f \in \R^3$ ($i \in \{0, 1, 2\}$), let $u_i := v(v_i)$ be the corner displacements, and let $m_i \in \R^3$ denote the displacement at the edge midpoint \emph{opposite} vertex $v_i$. Then (\code{faceCompWork3DP2}, \code{Tet3DP2.lean}, L130--153)
+  \begin{equation}\label{eq:face-p2}
+    \int_f (\hat{\sigma}_T n_f) \cdot v \, dA = \frac{1}{120}\biggl[ 2\sum_{i=0}^2 t_i \cdot u_i - \sum_{i \ne j} t_i \cdot u_j + 8\sum_{i \ne j} t_i \cdot m_j + 4\sum_{i=0}^2 t_i \cdot m_i \biggr],
+  \end{equation}
+  where the sums over $i \ne j$ run over all six ordered pairs $(i,j) \in \{0,1,2\}^2$. In particular, for constant physical traction $\hat{\sigma}_T n_f \equiv \tau$ ($t_i = 2|f|\tau$) and constant displacement $v \equiv u$,~\eqref{eq:face-p2} reduces identically to $\frac{1}{120}(6 - 6 + 48 + 12)(2|f|\,\tau \cdot u) = |f|\,\tau \cdot u$.
+\end{enumerate}
+
+\begin{theorem}[Exact 10-Node 3D $P_2$ Divergence, Cancellation, and Global Virtual Work]\label{thm:divergence}
+\mbox{}\\[-0.2em]
+Let $M$ be a positively oriented 10-node 3D $P_2$ tetrahedral mesh (\code{TetMesh3DP2}) with exact edge midpoints $2 m_e = v_i + v_j$.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+  \item \emph{Element Green identity:} On every non-degenerate tetrahedron ($V_6 \ne 0$), every $v \in \mathcal{P}_2(T; \R^3)$ and $\sigma \in \mathcal{P}_1(T; \Sym_3)$ satisfy $\int_T \sigma : \varepsilon(v) \, dV + \int_T (\divop \sigma) \cdot v \, dV = \sum_{f=0}^3 \int_f (\sigma n_f) \cdot v \, dA$ identically over $\R$ (\code{tet\_p2\_divergence\_identity}, \code{Tet3DP2.lean}, L203, reducing to 3D $P_1$ via \code{tet\_p2\_p1\_special\_case}, L292).
+  \item \emph{Interior-face cancellation:} If every matched interior face pairs via an odd vertex permutation ($\nu' = -\nu$) with identical global corner and opposite-edge midpoint IDs (\code{M.interior\_symm}) and $\hat{\sigma}$ satisfies vertex normal-traction balance $\hat{\sigma}_T \nu_f + \hat{\sigma}_{T'} \nu_{f'} = 0$ (\code{heq.interior\_traction}), then the sum of all interior face work terms vanishes identically for every conforming nodal 10-node $P_2$ displacement $u$ (\code{mesh3d\_p2\_interelement\_traction\_cancellation}, L510).
+  \item \emph{Loaded global virtual work:} If in addition $\hat{\sigma}$ satisfies (i)~elementwise equilibrium $\divop \hat{\sigma}_T + b_T = 0$ (equivalently $\sum_{k=0}^3 \hat{\sigma}_T^{(k)} \nu_k = V_6 b_T$, discharged per element by \code{tet\_p2\_equilibrium\_virtual\_work\_identity}, L332) and (ii)~prescribed Neumann tractions on every Neumann boundary face component (\code{heq.neumann\_bc}, completing \code{Mesh3DP2Equilibrated}), then every conforming $P_2$ displacement $u$ satisfies $\sum_T \int_T \hat{\sigma} : \varepsilon(u) \, dV = L_{\mathrm{ext}}(u) + D(\hat{\sigma}, u)$ (\code{mesh3d\_p2\_equilibrated\_virtual\_work}, L607). Finally, if $u_h$ is kinematically admissible on $\Gamma_D$ (\code{M.KinAdmissible}), then $D(\hat{\sigma}, u_h) = D(\hat{\sigma}, \overline{u})$ (\code{mesh3DP2DirichletWork\_eq\_uBar}, L762) and the compliance identity (\code{mesh3DP2CompInner\_primal\_eq\_virtualWork}, L731) yield $a_{\mathrm{mesh}}(\sigma_h, \hat{\sigma}) = L_{\mathrm{ext}}(u_h) + D(\hat{\sigma}, \overline{u})$.
+\end{enumerate}
+\end{theorem}
+
+Combining that mesh cross-term identity with the four continuum identities (a)--(d) in Theorem~\ref{thm:acceptance}(3) cancels all external and Dirichlet work in the error cross product:
+$a(\iota\sigma_h - \sigma^*, \iota\hat{\sigma} - \sigma^*) = [L_{\mathrm{ext}}(u_h) + D(\hat{\sigma}, \overline{u})] - [L_{\mathrm{ext}}(u_h) + D^*] - [L^* + D(\hat{\sigma}, \overline{u})] + [L^* + D^*] = 0$.
+Pythagoras then splits $\|\iota\sigma_h - \iota\hat{\sigma}\|^2 = \|\iota\sigma_h - \sigma^*\|^2 + \|\iota\hat{\sigma} - \sigma^*\|^2$ and gives $\Pi_h - \Pi^* = \frac{1}{2}\|\iota\sigma_h - \sigma^*\|^2 \ge 0$ and $\Pi^* - \Pi_{\mathrm{dual}} = \frac{1}{2}\|\iota\hat{\sigma} - \sigma^*\|^2 \ge 0$, directly establishing the hypercircle and two-sided brackets in~\eqref{eq:acc-continuum}.
+
+\paragraph{Exact Lean Checker-to-Lemma Map and Six-Node Midpoint Continuity}
+Table~\ref{tab:leanmap} maps the verified core Boolean predicates executed by \code{certcheckfem3d\_p2} to their formal soundness theorems across \code{IntervalVerifier.lean}, \code{Tet3D.lean}, \code{Tet3DP2.lean}, and \code{HybridVerifier3D.lean}. A subtle soundness point for quadratic $P_2$ meshes is \emph{six-node face continuity}: verifying only coordinate midpoints $2 m_e = v_i + v_j$ (\code{checkTetValidHybrid3D}, L220--233) would NOT prevent a forged mesh from assigning two \emph{distinct} global midpoint node IDs with identical coordinates---and different displacements $u_h$---on opposite sides of an interior face. In our Lean checker, \code{checkHalfFaceHybrid3D} (L289--294) explicitly requires \emph{both} global corner ID equality (\code{tetVIdxH3}) \emph{and} global edge-midpoint ID equality under the induced face-edge permutation (\code{tetMIdxH3 tet (tetFaceEdge f k) = tetMIdxH3 tet' (tetFaceEdge f' qk)} for $k \in \{0, 1, 2\}$). That global ID identity directly discharges the midpoint-trace substitution in \code{mesh3d\_p2\_interelement\_traction\_cancellation} (\code{Tet3DP2.lean}, L510--601) and transitively locks every interior edge across its face-connected star; non-manifold edge-only contact without shared faces remains explicitly inside the external geometric-realization hypothesis of \code{ContinuumElasticityModel3DP2}. In Section~\ref{sec:validation}, a live regression test confirms that cloning a single interior midpoint with identical coordinates and rewiring one adjacent tet (in both certificate and instance) is rejected by \code{certcheckfem3d\_p2} with exit code~1.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Lean~4 checker-to-lemma traceability map for the verified core predicates of \codesm{certcheckfem3d\_p2}. Line numbers refer to \codesm{ContinuumFEM/\allowbreak HybridVerifier3D.lean} unless another module is noted; virtual work and Prager--Synge lift reside in \codesm{Tet3DP2.lean}, \codesm{PragerSynge.lean}, and \codesm{HilbertLaxMilgram.lean}. The $O(m \cdot d_{\max})$ bound on face-incidence checking is an algorithmic cost bound (not a mechanized runtime theorem).}
+  \label{tab:leanmap}
+  \footnotesize
+  \setlength{\tabcolsep}{3.8pt}
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.35cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.8cm}@{}}
+    \toprule
+    \textbf{Core Checker Predicate} & \textbf{Exact Audit Condition} & \textbf{Soundness Theorem / Discharged Property} \\
+    \midrule
+    \codesm{checkCompliance3DRat} (\codesm{IntervalVerifier.lean}, L1711) & $S = L \diag(d) L^\top$, $d_k > 0$, $C S = I_6$ & \codesm{checkCompliance3DRat\_sound} (L1728) + \codesm{compliance3d\_ldlt\_pd} (\codesm{Tet3D.lean}) \\
+    \codesm{checkTetValidHybrid3D} (L220--233) & Node bounds, $V_6 > 0$, exact midpoints $2 m_e = v_i + v_j$ & \codesm{vol\_pos}, \codesm{mid\_geom} in \codesm{TetMesh3DP2} \\
+    \codesm{checkKinAdmissibleHybrid3D} (L235--240) & $u_{h,i,c} = \overline{u}_{i,c}$ on all fixed DOFs & \codesm{M.KinAdmissible} in \codesm{checkFEM3DP2Hybrid\_sound} \\
+    \codesm{checkHomogeneous\allowbreak DirichletHybrid3D} (L242--247; optional) & $\overline{u}_{i,c} = 0$ on all fixed DOFs (used only for hom.\ strain-energy corollary, not acceptance) & \codesm{checkHomogeneous\allowbreak DirichletHybrid3D\_sound} (L1664) $\to$ \codesm{M.HomogeneousDirichlet} \\
+    \codesm{checkTetEquilHybrid3D} (L250--258) & $\sum_k \hat{\sigma}_t^{(k)} \nu_k = V_6 b_t$ over $\Q$ & \codesm{elem\_div} $\to$ \codesm{tet\_p2\_equilibrium\_virtual\_work\_identity} \\
+    \codesm{checkHalfFaceHybrid3D} (L262--320) & Odd perm, \emph{6-node corner+mid ID eq.}\ (L289--294), $t + t' = 0$, exact BCs & \codesm{cross3D\_odd\_perm\_neg}, \codesm{mesh3d\_p2\_interelement\_traction\_cancellation} \\
+    \codesm{checkValidFace\allowbreak IncidenceHybrid3D} (L354--375) & Vertex-bucketed mult.~1 (bnd) / 2 (int) by corner triple ($O(m \cdot d_{\max})$ alg.) & \codesm{checkValidFace\allowbreak IncidenceHybrid3D\_sound} (L958) $\to$ \codesm{ValidFaceIncidence3DP2} \\
+    \codesm{compEnergiesHybrid3D} (L589--595) & Local exact-$\Q$ $\sigma_h - \hat{\sigma}$, outward-rounded \codesm{FixIv} (benchmark $S_{\mathrm{iv}} = 44$) & \codesm{compEnergiesHybrid3D\_sound} (L1124)~\eqref{eq:acc-discrete} \\
+    \codesm{checkFEM3DP2Hybrid} / \codesm{WithInstance} (L618--623) & Core predicates above (excl.\ optional hom.\ check); wrapper adds \codesm{cert.toInstance == inst} & \codesm{checkFEM3DP2Hybrid\_sound} (L1697), \codesm{WithInstance\_sound} (L1944): lines 1--2 of~\eqref{eq:acc-continuum} (midpoint via \codesm{PragerSynge.lean}) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Alfeld Reconstruction, Exact-\texorpdfstring{$\Q$}{Q} Repair, and Global 3D Comparators}\label{sec:alfeld}
+
+\paragraph{Local Alfeld Reconstruction \& Exact-$\Q$ Repair (\code{unstructured\_3d\_alfeld\_solver.py})}
+Subdividing each macro-tetrahedron $K$ into its 4-subtetrahedron Alfeld barycentric split $K^{\mathrm{Alfeld}}$~\cite{alfeld1984,christiansen2024,gopalakrishnan2024} gives 96 broken piecewise-affine symmetric coefficients whose 54 linearly independent internal-face continuity equations define the 42-dimensional internally conforming local space; combining those 54 rows with the 36 exterior-face traction and 12 sub-tet divergence rows gives a 102-row system of exact rank~96 (its 6 dependent rows are precisely the 6 rigid-body moments on $\partial K$). Our untrusted generator executes three decoupled stages:
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=4pt]
+  \item \emph{Primal $P_2$ solve \& vertex-patch equilibration:} Solves 3D elasticity with \code{scikit-fem} \code{ElementTetP2} (sparse direct solve, switching to Jacobi-CG above $12{,}000$ free DOFs), partitions element body loads into rigid-body-compatible $\mathcal{P}_0(K^{\mathrm{Alfeld}})$ loads $g_a$ weighted by vertex hat functions $\psi_a$, and solves independent sparse-KKT problems on each vertex star $\omega_a$~\cite{braess2008}: minimize $\frac{1}{2}\int_{\omega_a} (\tau_a - \psi_a \sigma_h) : C^{-1}(\tau_a - \psi_a \sigma_h)\,dV$ over $\tau_a \in \mathcal{P}_1(\omega_a^{\mathrm{Alfeld}}; \Sym_3) \cap H(\mathrm{div}, \omega_a)$ subject to $\divop\tau_a = -g_a$, zero normal traction on $\partial\omega_a \setminus \partial\Omega$, $L^2$-projected hat-weighted Neumann tractions on $\partial\omega_a \cap \Gamma_N$ incident to $a$, and free traction on Dirichlet components, then sum $\hat{\sigma} = \sum_a \tau_a$ (parallelized across 16 Python worker processes via \code{multiprocessing.Pool} for unsmoothed $n_{\mathrm{sm}} = 0$ scaling runs). When $n_{\mathrm{sm}} > 0$ (single-process), each divergence-free Schwarz smoothing pass reuses the factored patch KKT LU with zero divergence/boundary-traction RHS to solve $\min_{\delta\tau_a}\frac{1}{2}\|\hat{\sigma} + \delta\tau_a - \sigma_h\|_{C^{-1},\omega_a}^2$ subject to $\divop\delta\tau_a = 0$ and homogeneous patch-boundary tractions ($\hat{\sigma} \gets \hat{\sigma} + \delta\tau_a$).
+  \item \emph{Exact-$\Q$ Boundary-Reaction solve:} After snapping stresses to $2^{-32}$ and assigning one oriented exact-$\Q$ target traction per interior macro-face (splitting any initial traction jump $-j/2$ symmetrically across the two adjacent macro-tets), we assemble the per-component 6-row global reaction matrix $R$ over permissible Dirichlet/roller boundary DOFs about origin $O=(0,0,0)$ and solve $R q = -r$ in exact $\Q$ (uniformly handling rank-6 clamped, rank-5/3 roller, and rank-0 balanced pure-Neumann domains, or emitting a rigid-body witness $w \in \RM_D$ with $w^\top R = 0$, $w^\top r \ne 0$ if incompatible).
+  \item \emph{Additive BFS routing \& Double-Piola reference inverse ($\mathrm{LCM} = 8$):} On the reference unit tetrahedron $\hat{K}$ with vertices $\hat{v}_0=(0,0,0)$, $\hat{v}_1=(1,0,0)$, $\hat{v}_2=(0,1,0)$, $\hat{v}_3=(0,0,1)$ and barycenter $\hat{v}_4=(\tfrac{1}{4},\tfrac{1}{4},\tfrac{1}{4})$, the four Alfeld children $\hat{T}_s$ replace corner $s \in \{0,1,2,3\}$ with $\hat{v}_4$. Ordering the 96 unknowns as $4\text{ children} \times 4\text{ vertices} \times 6\text{ Voigt entries}$ and the 102 physical rows with area-scaled normals $\hat{\nu} = 2|\hat{f}|\hat{n}$ as 54 internal-face continuity rows ($0\text{--}53$), 36 exterior-face traction rows ($54\text{--}89$), and 12 sub-tet divergence rows ($90\text{--}101$), exact-$\Q$ Gaussian elimination selects 96 independent pivot rows (dropping 6 divergence rows $\{95,96,98,99,100,101\}$), yielding a sparse $96\times 96$ inverse with $1{,}620$ nonzeros, distinct denominators $\{1,2,4,8\}$ (exact $\mathrm{LCM} = 8$), and $\max_{i,j}|8 M_{96,ij}^{-1}| = 32$. The 6 dropped divergence rows hold automatically whenever each macro-tet $K$ satisfies the 6 rigid-body force and moment compatibility relations about $O$,
+  \[
+    \sum_{f=0}^3 F_{\mathrm{ext},f} + \sum_{e=1}^6 F_{\mathrm{int},e} + \sum_{s=0}^3 \tfrac{1}{6}\Delta d_s = 0, \qquad
+    \sum_{f=0}^3 M_{\mathrm{ext},f} + \sum_{e=1}^6 M_{\mathrm{int},e} + \sum_{s=0}^3 \tfrac{1}{6}(\bar{x}_s \times \Delta d_s) = 0,
+  \]
+  where each affine area-scaled face traction residual $(w_0,w_1,w_2)$ on triangle $(x_0,x_1,x_2)$ contributes $F = \tfrac{1}{6}(w_0+w_1+w_2)$ and $M = \tfrac{1}{24}\sum_{k=0}^2 (x_k + x_0 + x_1 + x_2)\times w_k$, and $\Delta d_s = V_{6,s} b_K - \sum_{\ell=0}^3 \hat{\sigma}_{s,\mathrm{init}}^{(\ell)} \nu_{s,\ell}$ is child $s$'s volume-load/divergence residual at centroid $\bar{x}_s$. During a bottom-up BFS sweep over each balanced component, for every non-root cell $u$ with parent $p$ across shared face $F=(x_0,x_1,x_2)$, a closed-form zero-pivot solver computes $(w_0,w_1,w_2)$ on $F$ (denominator $\|e_1 \times e_2\|^2$) with net force $-F_{\mathrm{sub}}(u)$ and torque $-M_{\mathrm{sub}}(u)$ and applies the sign-preserving update
+  \[
+    c_{u,k} \gets c_{u,k} + w_k, \qquad c_{p,\pi(k)} \gets c_{p,\pi(k)} - w_k
+  \]
+  (adding $+w_k$ to child $u$'s exterior correction on $F$ and subtracting $w_k$ from parent $p$'s correction at the matched global vertex $\pi(k)$), leaving their sum unchanged at each matched vertex and preserving exact zero jump across $F$ while transferring $(+F_{\mathrm{sub}}(u), +M_{\mathrm{sub}}(u))$ to $p$ until the root closes identically to zero. Using the reference-to-physical Double-Piola map $\sigma = (\det B)^{-1} B \hat{\sigma} B^\top$ and its physical-to-reference pullback inverse $\hat{\sigma} = (\det B) B^{-1} \sigma B^{-\top}$ (with area-scaled traction pullback $\hat{t} = B^{-1} t$), pulling each macro-tet's residuals back to $\hat{K}$, multiplying by the exact $96\times 96$ reference inverse, and pushing the correction forward eliminates all divergence, jump, and Neumann residuals to exact \code{0/1} over $\Q$.
+\end{enumerate}
+
+\paragraph{Independent Global 3D Strongly-Symmetric Comparators (\code{benchmark\_3d\_global\_equil.py})}
+To measure both the optimality gap of local Alfeld patch reconstruction and the structural necessity of the Alfeld split, we built a completely standalone NumPy/SciPy global 3D equilibrator that reads the \emph{exact frozen snapped displacement $u_h$ and serialized instance connectivity/loads} (verified via canonical \code{inst\_sha256} and \code{uh\_sha256}, with zero dependency on \code{unstructured\_3d\_alfeld\_solver.py} or \code{scikit-fem} on all archived certificates) and solves the global compliance-weighted constrained least-squares problem:
+\begin{equation}\label{eq:global-qp}
+  \min_x \frac{1}{2} (x - x_h)^\top H (x - x_h) \qquad \text{s.t.} \qquad A x = d,
+\end{equation}
+with 24 scalar unknowns per tetrahedron (4 vertex symmetric tensors $\times$ 6 Voigt entries), exact block-diagonal mass $H_T = \frac{V_T}{20}(I_4 + \mathbf{1}\mathbf{1}^\top) \otimes S$, element divergence rows ($3$ per tet), interior face continuity rows ($9$ per unique interior face), and prescribed Neumann traction rows (Dirichlet components free). Factoring $H = R_H^\top R_H$ in closed form via $M_4^{1/2} = I_4 + \frac{\sqrt{5}-1}{4}\mathbf{1}\mathbf{1}^\top$ and Cholesky $S = L_S L_S^\top$ reduces~\eqref{eq:global-qp} to minimum-2-norm $\tilde{A} z = \tilde{b}$ ($\tilde{A} = A R_H^{-1}$, $z = R_H (x - x_h)$), which we row-equilibrate and solve to machine precision via single-threaded proximal-point sparse normal equations $(\hat{A} \hat{A}^\top + \epsilon I)$ (\code{scipy.sparse.linalg.splu}) with iterative refinement ($z = \hat{A}^\top \lambda$ yields normalized KKT stationarity $\|H(x - x_h) - A^\top \mu\|_2 / \max(1, \|H(x - x_h)\|_2) \le 6.2\times 10^{-13}$ across all 22 benchmarks, while primal feasibility is audited separately in physical units via $\max_T \|\divop\hat{\sigma}_T + b_T\|_2$ and unit-normal traction residuals $\max \|(\hat{\sigma}_T + \hat{\sigma}_{T'}) n_f\|_2$, $\max |\hat{\sigma}_T n_f - \overline{t}|$). We evaluate two spaces on the \emph{identical} frozen childwise primal stress $x_h$:
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt,topsep=4pt]
+  \item \emph{Space~1 (Global Alfeld floating-point comparator):} All $m$ Alfeld sub-tetrahedra ($24 m$ stress DOFs, $H = H_{\mathrm{child}}$), supplying a high-accuracy numerical reference $\eta_{\mathrm{global}}$ for the achievable energy gap in the verifier space (normalized KKT stationarity $\le 6.2\times 10^{-13}$, separate primal physical divergence residual up to $2.0\times 10^{-8}$ and unit-normal jump up to $7.3\times 10^{-10}$ on the 8:1 sliver; we treat $\eta_{\mathrm{Af}} / \eta_{\mathrm{gl}}$ strictly as a numerical comparator ratio rather than a certified dual lower bound).
+  \item \emph{Space~2 (Unsplit parent macro-tetrahedra):} The $M = m / 4$ unsplit parent macro-tets before Alfeld splitting ($24 M$ stress DOFs). Letting $E := \mathrm{blockdiag}(E_{\mathrm{bary}} \otimes I_6)$ denote the exact restriction operator mapping each parent's 4 vertex stresses onto its 4 Alfeld children (shared corners copy identically; the barycenter receives the average $\tfrac{1}{4}\sum_{k=0}^3 \sigma^{(k)}$), the parent comparator minimizes the childwise compliance objective
+  \begin{equation}\label{eq:macro-qp}
+    \min_{x_{\mathrm{macro}}} \frac{1}{2} (E x_{\mathrm{macro}} - x_h)^\top H_{\mathrm{child}} (E x_{\mathrm{macro}} - x_h) \qquad \text{s.t.} \qquad A_{\mathrm{macro}} x_{\mathrm{macro}} = d_{\mathrm{macro}},
+  \end{equation}
+  whose expanded objective $\tfrac{1}{2} x_{\mathrm{macro}}^\top H_{\mathrm{macro}} x_{\mathrm{macro}} - b^\top x_{\mathrm{macro}} + \mathrm{const}$ has parent Hessian $H_{\mathrm{macro}} = E^\top H_{\mathrm{child}} E$ and normal-equation right-hand side $b := E^\top H_{\mathrm{child}} x_h$ (linear objective term $-b^\top x_{\mathrm{macro}}$, assembled equivalently via the exact $H_{\mathrm{child}}$-orthogonal projection $\bar{x}_h := H_{\mathrm{macro}}^{-1} b$, rather than sampling only the four parent corners), and reports $\eta_{\mathrm{macro}} = \|\sigma_h - E x_{\mathrm{macro}}^*\|_{C^{-1}}$ on the identical $u_h$. On shear-loaded cantilevers and the thin-neck sliver, direct algebraic inspection of orthogonal Neumann corner edges proves infeasibility (corroborated numerically by unit-norm Farkas vectors $\|A_{\mathrm{macro}}^\top y\|_2 \le 2.53\times 10^{-13}$ with $y^\top d_{\mathrm{macro}} > 0$).
+\end{itemize}
+
+\section{Main 3D Results: Head-to-Head Comparison, Adaptivity, and Scaling}\label{sec:results}
+
+All 3D benchmarks were executed on an AMD Ryzen~9 9950X3D (16-core, Linux~6.8, Lean~4.34.1; core/scaling generators on Python~3.12.3, \code{scikit-fem}~12.0.2; standalone global comparator on Python~3.14.10, NumPy~2.5.4, SciPy~1.18.1) and archived in \code{code/v4\_3d\_global\_comparison.json} (all 22 cases), \code{code/v4\_3d\_verified\_results.json}, and \code{code/v4\_3d\_scaling\_results.json}. All reported runtimes are single-run wall-clock measurements (without multi-run error bars); unsmoothed ($n_{\mathrm{sm}}=0$) local equilibration uses 16 worker processes (\code{multiprocessing.Pool}), whereas smoothed ($n_{\mathrm{sm}}>0$) local equilibration and SciPy \code{splu} run single-process.
+
+\subsection{Head-to-Head 3D Comparison: Global vs.\ Local Alfeld vs.\ Unsplit Macro}\label{sec:global3d}
+
+Table~\ref{tab:global3d} and Fig.~\ref{fig:global3d} present the centerpiece head-to-head comparison across 12 representative unstructured 3D $P_2$ benchmarks (out of 22 archived in \code{v4\_3d\_global\_comparison.json}) on the exact same frozen snapped $u_h$ and instances (shared primal FEM time reported separately), contrasting the standalone floating-point global numerical comparator, our local Alfeld exact-$\Q$ Lean-certified pipeline, and the tested unsplit macro-tet strongly symmetric space.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Head-to-head comparison on the \emph{exact frozen snapped $u_h$ and serialized instances} (\code{code/v4\_3d\_global\_comparison.json}, 12 representative rows out of 22 archived benchmarks). Shared primal FEM solve time $T_{\mathrm{FEM}}$ is listed separately; $T_{\mathrm{cert}}$ sums local equilibration $T_{\mathrm{Af,fp}}$ (single-process for $n_{\mathrm{sm}} > 0$, 16 workers for $n_{\mathrm{sm}} = 0$; \codesm{cubic\_navier\_1536} uses $n_{\mathrm{sm}} = 4$), exact-$\Q$ projection $T_{\mathrm{proj}}$, JSON serialization ($\le 0.03$~s here), and compiled Lean check $T_{\mathrm{Ln}}$. Global FP residuals report primal feasibility separately from normalized KKT stationarity ($\le 6.2\times 10^{-13}$): physical max element divergence $\max_T \|\divop\hat{\sigma}_T + b_T\|_2$ (force density) and unit-normal interior traction jump $\max \|(\hat{\sigma}_T + \hat{\sigma}_{T'}) n_f\|_2$ (stress units), contrasted with exact \code{0/1} residuals in Lean-certified Alfeld duals. Nominal 1,296-sub-tet global timings ($1.419$~s vs.\ $0.712$~s) share identical LU sparsity ($12.47$M nonzeros, 3 prox iters, $\eta_{\mathrm{global}} = 2.7653$) and reflect single-run wall-clock variability. On infeasible unsplit macro-tet cases, parenthetical values report corroborating Farkas norm $\|A^\top y\|_2$ ($y^\top d \in [0.131, 3.211] > 0$) and the exact count of single-tet boundary shear-symmetry corner conflicts (\code{crn}).}
+  \label{tab:global3d}
+  \fontsize{6.5pt}{7.9pt}\selectfont
+  \setlength{\tabcolsep}{1.35pt}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lrrrrrrrrrrl@{}}
+    \toprule
+    \textbf{3D Benchmark} & \textbf{$m$} & \textbf{$T_{\mathrm{FEM}}$} & \textbf{$\eta_{\mathrm{global}}$} & \textbf{$T_{\mathrm{gl,fp}}$} & \textbf{FP Res} & \textbf{$\eta_{\mathrm{Alfeld}}$} & \textbf{Ratio} & \textbf{$T_{\mathrm{Af,fp}}$} & \textbf{$T_{\mathrm{proj}}$+$T_{\mathrm{Ln}}$} & \textbf{$T_{\mathrm{cert}}$} & \textbf{Unsplit Macro} \\
+    & \textbf{(sub)} & \textbf{(s)} & & \textbf{(s)} & \textbf{(div/jmp)} & & \textbf{$\eta_{\mathrm{Af}}/\eta_{\mathrm{gl}}$} & \textbf{(s)} & \textbf{(s)} & \textbf{(s)} & \textbf{($M=m/4$)} \\
+    \midrule
+    \codetiny{fichera\_adapt\_L0} & 168 & 0.02 & 1.3205 & 0.046 & 1e-13/3e-14 & 1.3293 & \textbf{1.0067$\times$} & 0.40 & 0.11+0.12 & 0.63 & $\eta{=}1.5720$ (1.190$\times$, 0.03 s) \\
+    \codetiny{fichera\_adapt\_L5} & 1,048 & 0.06 & 0.5645 & 0.581 & 3e-13/3e-14 & 0.5738 & \textbf{1.0165$\times$} & 2.52 & 0.72+0.63 & 3.88 & $\eta{=}0.6074$ (1.076$\times$, 0.19 s) \\
+    \midrule
+    \codetiny{cubic\_navier\_192} & 192 & 0.02 & 0.3946 & 0.070 & 5e-14/8e-15 & 0.3982 & \textbf{1.0092$\times$} & 0.55 & 0.14+0.15 & 0.84 & $\eta{=}0.4769$ (1.209$\times$, 0.04 s) \\
+    \codetiny{cubic\_navier\_1536} & 1,536 & 0.10 & 0.1186 & 2.042 & 8e-14/4e-15 & 0.1215 & \textbf{1.0249$\times$} & 4.52 & 1.22+1.06 & 6.82 & $\eta{=}0.2024$ (\textbf{1.707$\times$}, 1.76 s) \\
+    \codetiny{cantilever\_1296} ($n_{\mathrm{sm}}{=}2$) & 1,296 & 0.07 & 2.7653 & 1.419 & 1e-11/8e-13 & 2.8027 & \textbf{1.0135$\times$} & 3.34 & 1.09+0.96 & 5.41 & \textbf{INFEAS} (2.7e-15, 6 crn) \\
+    \codetiny{thin\_neck\_sliver} & 768 & 0.04 & 47.871 & 1.037 & \textbf{2e-8/7e-10} & 48.301 & \textbf{1.0090$\times$} & 1.81 & 0.53+0.52 & 2.87 & \textbf{INFEAS} (2.5e-13, 4 crn) \\
+    \midrule
+    \codetiny{negctrl\_L1\_384} & 384 & 0.03 & 0.6254 & 0.207 & 4e-12/3e-13 & 0.6712 & 1.0732$\times$ & 0.99 & 0.26+0.26 & 1.51 & $\eta{=}0.6733$ (1.077$\times$); Ext 1.307$\times$ \\
+    \codetiny{negctrl\_L2\_3072} & 3,072 & 0.21 & 0.3877 & \textbf{8.339} & 2e-11/8e-13 & 0.4216 & 1.0876$\times$ & \textbf{8.28} & 2.18+1.80 & 12.28 & $\eta{=}0.4158$ (1.073$\times$); Ext 1.783$\times$ \\
+    \midrule
+    \codetiny{cant\_scale\_384} ($n_{\mathrm{sm}}{=}0$) & 384 & 0.03 & 4.0553 & 0.118 & 1e-11/1e-12 & 5.8267 & 1.4368$\times$ & 0.50 & 0.28+0.29 & 1.07 & \textbf{INFEAS} (4.2e-15, 4 crn) \\
+    \codetiny{cant\_scale\_1296} ($n_{\mathrm{sm}}{=}0$) & 1,296 & 0.07 & 2.7653 & 0.712 & 1e-11/8e-13 & 4.0193 & 1.4535$\times$ & 0.76 & 1.05+0.95 & 2.77 & \textbf{INFEAS} (2.7e-15, 6 crn) \\
+    \codetiny{cant\_scale\_3072} ($n_{\mathrm{sm}}{=}0$) & 3,072 & 0.22 & 2.2033 & \textbf{4.134} & 2e-11/8e-13 & 3.1726 & 1.4399$\times$ & \textbf{1.36} & 2.52+2.17 & 6.09 & \textbf{INFEAS} (3.0e-15, 8 crn) \\
+    \midrule
+    \codetiny{pure\_neumann\_rank0} & 24 & 0.01 & 3.45e-8 & 0.010 & 5e-16/2e-16 & 3.45e-8 & \textbf{1.0000$\times$} & 0.06 & 0.01+0.04 & 0.11 & $\eta{=}3.45\text{e-}8$ (1.000$\times$, 0.01 s) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.99\textwidth]{figures/fig5_3d_global_comparison_and_scaling.pdf}
+  \caption{(a)~Normalized energy-bracket width $W / W_{\mathrm{global}}$ ($W = U_{\mathrm{primal}} - L_{\mathrm{dual}}$) versus wall-clock time (excluding shared primal FEM) across five 3D benchmarks, contrasting floating-point global Alfeld reference (hollow), local Alfeld FP (gray), full exact-$\Q$ + Lean certification (solid), unsplit macro-tets ($\times$; infeasible on cantilevers), and extruded plane-stress ($\star$). (b)~3D Fichera adaptive convergence (\code{L0..L5}, $168 \to 1{,}048$ sub-tets) and cubic Navier convergence ($24 \to 1{,}536$ sub-tets), showing smoothed local Alfeld certification tracking the floating-point global reference within $1.007$--$1.025\times$ while unsplit macro-tets exhibit an observed three-level slope of $1.24$. (c)~Unsmoothed ($n_{\mathrm{sm}}=0$) 16-worker cantilever scaling ($384 \to 50{,}400$ sub-tets): at $3{,}072$ sub-tets, 16-worker local equilibration takes $1.36$~s ($6.09$~s full certification excluding primal FEM) vs.\ $4.134$~s for single-threaded global sparse LU ($48.8$M nonzeros, 3-level slope $\approx 1.70$; interpolated crossover $\approx 1{,}360$ sub-tets from the $0.712$~s single-run 1,296 timing), while full exact-$\Q$ certification reaches $50{,}400$ sub-tets ($33.930$~s Lean check, midpoint bound $\le 6.05\%$).}
+  \label{fig:global3d}
+\end{figure}
+
+Four scientific conclusions emerge directly from Table~\ref{tab:global3d} and Fig.~\ref{fig:global3d}:
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=4pt]
+  \item \emph{Smoothing quality of local Alfeld reconstruction:} With $n_{\mathrm{sm}} = 2$ local divergence-free Schwarz smoothing passes reusing the local patch LU factors (single-process), our certified Alfeld dual lies within \emph{0.67\%--1.77\%} of the floating-point global numerical reference across all six Fichera levels ($1.0067\times \to 1.0165\times$, peak $1.0177\times$ at \code{L4}), within \emph{1.35\%} on \code{cantilever\_1296} ($1.0135\times$, bracket width $3.928$ vs.\ $3.823$), within \emph{0.90\%} on the 8:1 pinched \code{thin\_neck\_sliver} ($1.0090\times$), and within \emph{2.49\%} on \code{cubic\_navier\_1536} ($1.0249\times$, $n_{\mathrm{sm}} = 4$, taking $4.52$~s local vs.\ $2.042$~s global). Control meshes sit at $1.0732$--$1.0876\times$ (\code{negctrl\_L1/L2}), while setting $n_{\mathrm{sm}} = 0$ on the three large-scale cantilever runs (\code{cant\_scale\_*}) trades a nearly constant $1.437$--$1.454\times$ factor in $\eta$ for a $\approx 3\times$ faster local equilibration phase.
+  \item \emph{Timing comparison (unsmoothed 16-worker local vs.\ single-threaded global LU):} Direct global normal-equations factorization is faster on small meshes ($0.046$--$0.581$~s up to $1{,}048$ sub-tets) and on smoothed single-process meshes up to $1{,}536$ sub-tets ($2.042$~s vs.\ $4.52$~s on \code{cubic\_navier\_1536}; near-parity at $8.339$~s vs.\ $8.28$~s on \code{negctrl\_L2\_3072}). However, 3D LU fill-in grows rapidly: across \code{cant\_scale} $384 \to 1{,}296 \to 3{,}072$, LU nonzeros grow from $2.30$M to $12.47$M to $48.77$M ($75.24$M nonzeros on \code{negctrl\_L2\_3072}), with an observed 3-level runtime slope of $1.70$ ($0.118 \to 0.712 \to 4.134$~s; visual guide $1.71$ in Fig.~\ref{fig:global3d}c). On the measured $3{,}072$-sub-tet unsmoothed ($n_{\mathrm{sm}} = 0$) cantilever, 16-worker local equilibration takes $1.36$~s ($6.09$~s full local certification excluding the shared primal solve) versus $4.134$~s for single-threaded global sparse LU. Log-log interpolation using the $0.712$~s single-run 1,296-sub-tet timing ($0.76$~s local) places the equilibration crossover near $\approx 1{,}360$ sub-tets, though the nominal \code{cantilever\_1296} single-run global timing ($1.419$~s) reflects wall-clock variability (repeated timings would be required to pin down a precise crossover); local certification then scales smoothly to $50{,}400$ sub-tets.
+  \item \emph{Why the Alfeld split is essential on the tested space and boundary configurations:} On a single unsplit parent tetrahedron carrying an affine symmetric stress $\sigma \in \mathcal{P}_1(K; \Sym_3)$, continuity of $\sigma$ to the common edge of two Neumann faces with normals $n_1, n_2$ and prescribed tractions $t_1 = \sigma n_1$, $t_2 = \sigma n_2$ forces the algebraic symmetry identity $n_1 \cdot t_2 = n_1^\top \sigma n_2 = n_2^\top \sigma n_1 = n_2 \cdot t_1$. On \emph{every} tested cantilever mesh ($48$--$3{,}072$ sub-tets, $[0,2]\times[0,1]\times[0,1]$), the loaded end face $x = 2$ ($n_1 = (1,0,0)^\top$, $t_1 = (0,-1,0)^\top$) meets the traction-free side $y = 0$ ($n_2 = (0,-1,0)^\top$, $t_2 = 0$) along $2$--$8$ corner edges (e.g., vertex $(2,0,0)$ in macro-tets $9, 70, 231, 540$ across $m = 48, 384, 1{,}296, 3{,}072$), violating $n_1 \cdot t_2 = 0 \ne 1 = n_2 \cdot t_1$; identically, on \code{thin\_neck\_sliver}, end face $x = 3$ ($t_1 = (1, -\tfrac{1}{2}, 0)^\top$) meets $y = 0$ ($t_2 = 0$) along $4$ edges (e.g., macro-tet $142$ at $(3,0,0)$), violating $0 \ne \tfrac{1}{2}$. Thus the tested unsplit $\mathcal{P}_1(\mathcal{T}_{\mathrm{macro}}; \Sym_3)$ space is \emph{algebraically infeasible} on all seven shear-loaded benchmarks, corroborated numerically by unit-norm Farkas vectors $\|A_{\mathrm{macro}}^\top y\|_2 \in [2.16\times 10^{-15}, 2.53\times 10^{-13}]$ and $y^\top d_{\mathrm{macro}} \in [0.131, 3.211] > 0$. The Alfeld split resolves these contradictions by inserting oblique interior faces so adjacent sub-tets can carry distinct tangential shear components while maintaining exact normal-traction continuity and strong symmetry. Even on the nontrivial feasible tested configurations (no corner shear discontinuity), unsplit macro-tets degrade by $1.073$--$1.707\times$ (matching at $1.000\times$ only on the constant-stress \code{pure\_neumann\_rank0} control): on \code{cubic\_navier\_1536}, $\eta_{\mathrm{macro}} = 0.2024$ is \emph{$1.707\times$ worse} than global Alfeld ($2.91\times$ wider bracket) with an observed three-level slope of $1.236$ on the interpolated-boundary problem (vs.\ Alfeld's $1.712$); on Fichera \code{L0..L5}, unsplit macro is $7.6\%$--$19.9\%$ worse than global Alfeld and strictly worse than local Alfeld at every level. (On \code{negctrl\_L2\_3072}, unsplit macro is feasible only because its extruded criss-cross base splits each corner square diagonally, yet still loses $7.3\%$ to global Alfeld while the extruded plane-stress dual loses $78.3\%$ / $3.18\times$ bracket width.)
+  \item \emph{Zero-residual certification vs.\ floating-point comparator drift:} Even with normalized KKT stationarity $\le 6.2\times 10^{-13}$, the independent global floating-point comparator retains nonzero primal physical residuals up to $\mathrm{div} = 2.0\times 10^{-8}$ (force density) and unit-normal $\mathrm{jmp} = 7.3\times 10^{-10}$ (stress units) on the ill-conditioned 8:1 \code{thin\_neck\_sliver} (and $\approx 10^{-11}$ on cantilevers). Acting on our local Alfeld reconstruction, exact-$\Q$ repair plus compiled Lean replay eliminates all equilibrium, jump, and Neumann residuals to exact \code{0/1} over $\Q$ at a transparent factor of $\approx 2$--$4\times$ over local floating-point equilibration (roughly an order of magnitude over the bare primal FEM solve at 50k scale).
+\end{enumerate}
+
+\subsection{Adaptive 3D Fichera Convergence and 50,400-Sub-Tet Scaling}\label{sec:scaling3d}
+
+Table~\ref{tab:scaling3d} completes the unstructured 3D $P_2$ audit across the full 6-level adaptive Fichera sequence, the 50,400-sub-tet cantilever scaling progression, and exactness/boundary-rank controls.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Exactness/boundary-rank controls, 6-level adaptive 3D Fichera corner (\code{L0..L5}, D\"{o}rfler $\theta = 0.45$, $[-1,1]^3 \setminus [0,1]^3$, $\lambda = 2, \mu = 1$ [$E = 8/3, \nu = 1/3$], clamped $x,y,z = -1$, $b_z = -2$, top traction $\overline{t}_z = -1$ on $z = 1$), and 50,400-sub-tet cantilever scaling progression (\code{v4\_3d\_verified\_results.json}, \code{v4\_3d\_scaling\_results.json}, $S_{\mathrm{iv}} = 44$, zero equilibrium/jump/BC tolerances). JSON serialization adds $0.0004$--$0.481$~s ($0.481$~s at $50{,}400$ sub-tets, $86.08$~s end-to-end). Letting $E_{\mathrm{low}} := -\text{\codesm{uIv.hi}} / 2^{S_{\mathrm{iv}}} > 0$ denote the certified strain-energy lower bound under homogeneous Dirichlet BCs, ``Primal $\eta$'' and ``Mid $\eta_m$'' report nearest-rounded two-decimal percentage diagnostics of the certified exact endpoint inequalities $\|\sigma^* - \iota\sigma_h\| / \|\sigma^*\| \le \sqrt{(\text{\codesm{eIv.hi}} / 2^{S_{\mathrm{iv}}}) / (2 E_{\mathrm{low}})}$ and $\|\sigma^* - \sigma_m\| / \|\sigma^*\| \le \frac{1}{2}\sqrt{(\text{\codesm{eIv.hi}} / 2^{S_{\mathrm{iv}}}) / (2 E_{\mathrm{low}})}$ (where literal two-decimal upper bounds require upward rounding, e.g.\ $21.3717\% \le 21.38\%$ at \codesm{fichera\_adapt\_L5} and $51.3867\% \le 51.39\%$ at \codesm{L0}).}
+  \label{tab:scaling3d}
+  \scriptsize
+  \setlength{\tabcolsep}{2.7pt}
+  \renewcommand{\arraystretch}{1.04}
+  \begin{tabular}{@{}lrrrrrrrrrr@{}}
+    \toprule
+    \textbf{3D $P_2$ Benchmark} & \textbf{Sub-Tets} & \textbf{$P_2$ DOFs} & \textbf{Bits (N/D)} & \textbf{Primal $\eta$} & \textbf{Mid $\eta_m$} & \textbf{FEM} & \textbf{Equil} & \textbf{Proj} & \textbf{Check} & \textbf{RSS} \\
+    \midrule
+    \codexs{quad\_analytic\_exact} & 48 & 315 & 6 / 3 & \textbf{0.00\%} & \textbf{0.00\%} & 0.00 s & 0.00 s & 0.00 s & 0.052 s & 82 MB \\
+    \codexs{quad\_solved\_48} & 48 & 315 & 41 / 38 & 0.41\% & \textbf{0.20\%} & 0.01 s & 0.12 s & 0.06 s & 0.057 s & 82 MB \\
+    \codexs{pure\_neumann\_rank0} & 24 & 171 & 1 / 1 & 0.0002\% & \textbf{0.0001\%} & 0.01 s & 0.06 s & 0.01 s & 0.039 s & 82 MB \\
+    \codexs{roller\_sym\_rank5} & 192 & 1,095 & 2 / 1 & \textbf{0.0000\%} & \textbf{0.0000\%} & 0.02 s & 0.46 s & 0.10 s & 0.105 s & 86 MB \\
+    \midrule
+    \codexs{fichera\_adapt\_L0} & 168 & 981 & 38 / 38 & 51.39\% & 25.69\% & 0.02 s & 0.40 s & 0.11 s & 0.124 s & 86 MB \\
+    \codexs{fichera\_adapt\_L1} & 240 & 1,323 & 39 / 39 & 41.94\% & 20.97\% & 0.02 s & 0.57 s & 0.16 s & 0.166 s & 86 MB \\
+    \codexs{fichera\_adapt\_L2} & 320 & 1,752 & 40 / 41 & 34.34\% & 17.17\% & 0.02 s & 0.73 s & 0.21 s & 0.210 s & 89 MB \\
+    \codexs{fichera\_adapt\_L3} & 432 & 2,316 & 40 / 41 & 30.76\% & 15.38\% & 0.03 s & 1.01 s & 0.29 s & 0.275 s & 86 MB \\
+    \codexs{fichera\_adapt\_L4} & 752 & 3,930 & 41 / 42 & 25.39\% & 12.69\% & 0.04 s & 1.80 s & 0.50 s & 0.463 s & 92 MB \\
+    \codexs{fichera\_adapt\_L5} & \textbf{1,048} & 5,484 & \textbf{43 / 44} & 21.37\% & \textbf{10.69\%} & 0.06 s & 2.52 s & 0.72 s & \textbf{0.630 s} & 95 MB \\
+    \midrule
+    \codexs{cant\_scale\_384} & 384 & 2,115 & 95 / 91 & 45.42\% & 22.71\% & 0.03 s & 0.50 s & 0.28 s & 0.288 s & 86 MB \\
+    \codexs{cant\_scale\_1296} & 1,296 & 6,771 & 121 / 119 & 30.99\% & 15.50\% & 0.07 s & 0.76 s & 1.05 s & 0.950 s & 101 MB \\
+    \codexs{cant\_scale\_3072} & 3,072 & 15,651 & 114 / 115 & 24.37\% & 12.19\% & 0.22 s & 1.36 s & 2.52 s & 2.174 s & 137 MB \\
+    \codexs{cant\_scale\_10368} & \textbf{10,368} & 51,555 & \textbf{104 / 100} & 17.97\% & \textbf{8.99\%} & 0.73 s & 3.82 s & 8.66 s & \textbf{7.181 s} & 257 MB \\
+    \codexs{cant\_scale\_50400} & \textbf{50,400} & \textbf{245,889} & \textbf{101 / 98} & 12.10\% & \textbf{6.05\%} & 6.09 s & 17.45 s & 28.12 s & \textbf{33.930 s} & 843 MB \\
+    \bottomrule
+  \end{tabular}
+  \vspace{-8pt}
+\end{table}
+
+On the non-convex 3D Fichera corner ($[-1,1]^3 \setminus [0,1]^3$, isotropic $E = 8/3$, $\nu = 1/3$ [$\lambda = 2$, $\mu = 1$], clamped on $x = -1$, $y = -1$, and $z = -1$, body load $b = (0,0,-2)^\top$, downward top traction $\overline{t} = (0,0,-1)^\top$ on $z = 1$, traction-free elsewhere), D\"{o}rfler marking ($\theta = 0.45$) on elementwise indicators $\eta_K^2 = \int_K (\sigma_h - \hat{\sigma})^\top S (\sigma_h - \hat{\sigma})\,dV$---which are certified local contributions to the global hypercircle gap ($\sum_K \eta_K^2 = \eta^2$), not guaranteed bounds on individual element errors---drives exact-$\Q$ Rivara bisection to cut the certified relative primal error \emph{bound} from approximately $51.39\%$ (exact endpoint $51.3867\%$, outward-rounded upper bound $51.39\%$; midpoint $\approx 25.69\%$, outward $25.70\%$) to approximately $21.37\%$ (exact endpoint $21.3717\%$, literal upward-rounded upper bound $21.38\%$; midpoint bound $\le 10.69\%$, outward strain-energy bracket $[3.603900, 3.768509]$) using only $1{,}048$ sub-tets, $43/44$-bit stresses, and $0.630$~s verification. Across the $131.25\times$ refinement of the unstructured jittered cantilever ($384 \to 50{,}400$ sub-tets, $12{,}600$ macro-tets, $245{,}889$ $P_2$ DOFs, $b_z = -4$, $\overline{t}_y = -1$), exact-$\Q$ bit-widths stay bounded in $95$--$121$ (num) / $91$--$119$ (den) up to BFS depth~72 with projection energy drift $4.67\times 10^{-10}$. On this scaling family, compiled Lean replay exhibits \emph{near-linear} empirical timing at $0.673$--$0.751$~ms/sub-tet ($33.930$~s and $842.6$~MB peak RSS for a $71.8$~MB certificate and $25.5$~MB instance); total end-to-end wall time at $50{,}400$ sub-tets is $86.08$~s: $6.09$~s primal FEM (7\%), $17.45$~s local equilibration (20\%), $28.12$~s exact-$\Q$ projection (33\%), $0.48$~s JSON I/O (1\%), and $33.93$~s Lean verification (39\%).
+
+\subsection{Exactness, Analytic Fidelity, Boundary-Rank, and Midpoint-Tamper Validation}\label{sec:validation}
+
+Four targeted validation audits confirm algebraic tightness and adversarial soundness:
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=4pt]
+  \item \emph{Manufactured quadratic zero-gap exactness:} On the jittered box $[0,2]\times[0,1]\times[0,1]$ ($\lambda = 2, \mu = 1$), we manufacture the exact quadratic displacement $u^*(x,y,z) = (x(x+y+z),\, x(x+y+2z),\, x(y+3z))$ (clamped $u = 0$ on $x = 0$) together with its exact constant body load $b = -\divop(C\varepsilon(u^*)) = (-20, -5, -3)^\top$ and affine Neumann tractions $\overline{t} = (C\varepsilon(u^*)) n$ on the remaining faces. On \code{quad\_analytic\_exact}, local exact-$\Q$ subtraction yields exact integer \code{eIv = [0, 0]} ($0.00\%$ bound); on \code{quad\_solved\_48}, local Alfeld reaches approximately $0.41\%$ primal / $0.20\%$ midpoint (upward-rounded $0.41\%$ / $0.21\%$) after 2 Schwarz sweeps, while the standalone floating-point global comparator recovers $\eta_{\mathrm{global}} = 0.0$ to machine precision (virtual-work consistency $2.0\times 10^{-13}$) because the globally affine stress $\sigma^* = C\varepsilon(u^*)$ simultaneously satisfies element equilibrium, zero interior traction jumps, and the manufactured Neumann tractions, placing $\sigma_h = \sigma^*$ directly in the equilibrated affine constraint set.
+  \item \emph{Cubic Navier $P_2$-interpolated boundary fidelity:} Auditing \code{manufactured\_cubic\_navier\_24/192/1536} confirms that the body load $b \equiv 0$ matches the harmonic divergence-free cubic Navier PDE identically and that every boundary corner and midpoint matches $u^*(x) = (x^3 - 3 x y^2, y^3 - 3 y z^2, z^3 - 3 z x^2)$ with zero nodal discrepancy. Because \code{FEMInstance3DP2} encodes boundary traces in piecewise-quadratic $P_2$, the serialized Dirichlet datum is the exact rational nodal $P_2$ interpolant $\mathcal{I}_h u^*$ (whose face-centroid discrepancy relative to the analytic $P_3$ trace decays at $O(h^3)$: $9.26\times 10^{-2} \to 1.16\times 10^{-2} \to 1.45\times 10^{-3}$). Thus Theorem~\ref{thm:acceptance} certifies exact zero-residual admissibility and energy enclosures for the continuum elasticity problem whose Dirichlet trace is that serialized $P_2$ datum $\mathcal{I}_h u^*$.
+  \item \emph{Boundary-rank generality \& incompatibility witnesses:} Rank-0 pure-Neumann (\code{pure\_neumann\_rank0}, $\eta = 3.45\times 10^{-8}$ from $2^{-28}$ displacement snapping, exact \code{FixIv} endpoints \code{eIv.hi = 24} and \code{-uIv.hi = 3298534883274} at $S_{\mathrm{iv}} = 44$ certifying $\sqrt{24 / (2 \cdot 3298534883274)} \le 1.91\times 10^{-4}\% < 2\times 10^{-4}\%$) and rank-5 two-plane roller symmetry (\code{roller\_sym\_rank5}, exact \code{eIv = [0, 0]}, $0.0000\%$) certify with 1--2 bit stresses, while unbalanced rank-5 nonzero-$F_z$ and rank-0 pure-couple loads trigger explicit exact-$\Q$ rigid-body incompatibility witnesses in \code{unstructured\_3d\_alfeld\_solver.py}.
+  \item \emph{Live six-node duplicate-midpoint-ID regression test:} Cloning interior midpoint node \code{29} (exact coords \code{(1/2, 1, 1)}) of \code{cantilever\_3d\_p2\_48} into node \code{105} with \emph{identical coordinates} and rewiring only tet~\code{0} face~\code{1} (opposite mate tet~\code{1} face~\code{0}, \code{perm = [0, 2, 1]}) consistently in \emph{both} the certificate and companion instance passes the instance-equality check (\code{cert.toInstance == inst}), midpoint geometry (\code{checkTetValidHybrid3D}), corner-triple incidence (\code{checkValidFaceIncidenceHybrid3D}), and element equilibrium (\code{checkTetEquilHybrid3D})---yet \code{.lake/build/bin/certcheckfem3d\_p2 -{}-instance} immediately rejects both the identical-$u_h$ and perturbed-$u_h$ variants with exit code~\code{1}. Because the compiled CLI emits a single boolean failure message rather than per-predicate diagnostics, exit code~\code{1} establishes end-to-end rejection while the displayed midpoint-ID mismatch in \code{checkHalfFaceHybrid3D} (L292--294) provides an explicit sufficient reason for rejection (without claiming it is the sole failing predicate, particularly on the perturbed-$u_h$ variant where energy checks can also fail), complementing the 36/36 automated tamper rejections in \ref{app:tamper}.
+\end{enumerate}
+
+\section{Formal Architecture, Reproducibility, and Limitations}\label{sec:architecture}
+
+\paragraph{Kernel Architecture, Audit Denominator, \& Reproducibility}
+Across 10 Lean~4.34.1 modules totaling $13{,}699$ lines (\code{autoImplicit = false}, zero warnings; Table~\ref{tab:lean-inventory}), \code{ContinuumFEM} contains \emph{137 public} and \emph{76 private} \code{theorem}/\code{lemma} declarations (\emph{213 total}, zero \code{sorry}, \code{admit}, \code{native\_decide}, custom \code{axiom}, \code{@[extern]}, or \code{@[implemented\_by]}). A dedicated audit script (\code{scripts/check-axioms.sh}) runs a static source scan over all 10 library modules, \code{ContinuumFEM.lean}, and all 5 CLI entrypoints, and audits \emph{96 selected core public declarations} via \code{\#print axioms} to confirm dependence solely on \{\code{Classical.choice}, \code{Quot.sound}, \code{propext}\}: \code{PragerSynge.lean} (14/27), \code{HilbertLaxMilgram.lean} (5/5), \code{MeshEquilibrium.lean} (14/19), \code{Tet3D.lean} (15/20), \code{Tet3DP2.lean} (6/9), \code{RatVerifier.lean} (7/7), \code{IntervalVerifier.lean} (12/19), \code{HybridVerifier3D.lean} (4/5), \code{ContinuumLimitAnalysis.lean} (13/16), and \code{LimitVerifier.lean} (6/10). All committed certificates and tamper suites replay via \code{lake build ContinuumFEM certcheckfem certcheckfem\_fast certcheckfem3d certcheckfem3d\_p2 certchecklimit}, \code{scripts/check-axioms.sh}, and \code{scripts/verify-certs-fem.sh}. Large scaling/adaptive JSONs (up to $71.8$~MB) regenerate via \code{code/generate\_v4\_3d\_benchmarks.py core|scaling}, while all 22 global vs.\ local Alfeld vs.\ unsplit-macro comparisons, the cubic Navier audit, and the live duplicate-midpoint-ID regression test reproduce directly via \code{code/benchmark\_3d\_global\_equil.py}. At repository commit \code{4c4cb68} (\url{https://github.com/unbalancedparentheses/research-structural-engineering}, with Lean/artifact digests identical to \code{0a0bf179b7dd}, and companion Zenodo release archive), the primary artifact SHA-256 prefixes (full 64-hex digests in \code{cmame/README.md}) are: \codesm{HybridVerifier3D.lean} (\codesm{72239056e530}), \codesm{Tet3DP2.lean} (\codesm{9eed24776f06}), \codesm{HilbertLaxMilgram.lean} (\codesm{57b0e26b0f04}), \codesm{check-axioms.sh} (\codesm{9bdea792c3af}), \codesm{verify-certs-fem.sh} (\codesm{83dd7d1a2620}), \codesm{unstructured\_3d\_alfeld\_solver.py} (\codesm{2056ec2282a5}), \codesm{benchmark\_3d\_global\_equil.py} (\codesm{2f1e8a6862df}), \codesm{v4\_3d\_global\_comparison.json} (\codesm{a279b6e9c06b}), \codesm{v4\_3d\_verified\_results.json} (\codesm{348bec67392e}), and \codesm{v4\_3d\_scaling\_results.json} (\codesm{a1ad4e896898}).
+
+\paragraph{Remaining Limitations}
+Four gaps remain for future work: (i)~formalizing non-overlapping polyhedral geometric realization, the inhomogeneous Dirichlet lift~\eqref{eq:dirichlet-lift}, and the distributional $H(\mathrm{div})$ Green-identity bridge in Mathlib to close the external Sobolev interface; (ii)~extending our independent 3D comparator to higher-order ($p \ge 2$) equilibrated-flux reconstructions~\cite{ern2020,ern2026} and compiled C++/FEniCSx parallel implementations beyond $50{,}400$ sub-tets on overkill references; (iii)~connecting our proved perturbed-equilibrium bound (\code{hilbert\_elasticity\_perturbed\_residual\_prager\_synge}) to a computable nonzero-tolerance checker where exact-$\Q$ repair is unnecessary; and (iv)~adding formally verified kinematic upper bounds ($\lambda_{\mathrm{kin}}$) for two-sided continuum plastic limit brackets.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Lean~4.34.1 formalization inventory of \code{ContinuumFEM/*.lean} (zero \code{sorry}, \code{admit}, \code{native\_decide}, custom axioms, \code{@[extern]}, or \code{@[implemented\_by]}). ``Audited'' counts the 96 selected core declarations verified by \code{\#print axioms} in \code{scripts/check-axioms.sh} to depend only on \{\code{Classical.choice}, \code{Quot.sound}, \code{propext}\}; ``Public'' and ``Priv.'' count all public and private \code{theorem}/\code{lemma} declarations (excluding \code{def}s such as \code{hilbert\_elasticity\_constructs\_continuum\_model\_3d\_p2}).}
+  \label{tab:lean-inventory}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}lrrrr>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Module (\codesm{ContinuumFEM/})} & \textbf{Lines} & \textbf{Aud.} & \textbf{Pub.} & \textbf{Priv.} & \textbf{Representative Verified Public Theorems} \\
+    \midrule
+    \codesm{PragerSynge.lean} & 446 & 14 & 27 & 0 & \codesm{prager\_synge\_hypercircle\_identity}, \codesm{prager\_synge\_guaranteed\_error\_bounds}, \codesm{prager\_synge\_goal\_oriented\_qoi\_bracket} \\
+    \codesm{HilbertLaxMilgram.lean} & 560 & 5 & 5 & 0 & \codesm{hilbert\_elasticity\_lax\_milgram\_existence\_uniqueness}, \codesm{hilbert\_elasticity\_perturbed\_residual\_prager\_synge}, \codesm{continuum\_1d\_exact\_prager\_synge} \\
+    \codesm{MeshEquilibrium.lean} & 1,032 & 14 & 19 & 1 & \codesm{triangle\_p2\_divergence\_identity}, \codesm{mesh\_equilibrated\_virtual\_work}, \codesm{mesh\_prager\_synge\_continuum\_certification} \\
+    \codesm{Tet3D.lean} & 1,187 & 15 & 20 & 3 & \codesm{compliance3d\_ldlt\_pd}, \codesm{cross3D\_odd\_perm\_neg}, \codesm{tet\_p1\_divergence\_identity}, \codesm{mesh3d\_prager\_synge\_continuum\_certification} \\
+    \codesm{Tet3DP2.lean} & 892 & 6 & 9 & 3 & \codesm{tet\_p2\_divergence\_identity}, \codesm{mesh3d\_p2\_interelement\_traction\_cancellation}, \codesm{mesh3d\_p2\_prager\_synge\_continuum\_certification} \\
+    \codesm{RatVerifier.lean} & 1,316 & 7 & 7 & 19 & \codesm{checkComplianceRat\_sound}, \codesm{checkNoHiddenInteriorEdgesRat\_sound}, \codesm{checkFEMCertRat\_sound} \\
+    \codesm{IntervalVerifier.lean} & 3,320 & 12 & 19 & 20 & \codesm{fixIv\_ofRat\_sound}, \codesm{checkCompliance3DRat\_sound}, \codesm{checkFEMFast2D\_sound}, \codesm{checkFEMFast3D\_sound} \\
+    \codesm{HybridVerifier3D.lean} & 1,980 & 4 & 5 & 13 & \codesm{checkValidFaceIncidenceHybrid3D\_sound}, \codesm{compEnergiesHybrid3D\_sound}, \codesm{checkFEM3DP2Hybrid\_sound}, \codesm{checkFEM3DP2WithInstance\_sound} \\
+    \codesm{ContinuumLimitAnalysis.lean} & 1,115 & 13 & 16 & 5 & \codesm{continuum\_limit\_weak\_duality}, \codesm{yield2DMohrCoulomb\_convex}, \codesm{yield3DDruckerPrager\_convex}, \codesm{unit\_cube\_3d\_von\_mises\_exact\_collapse} \\
+    \codesm{LimitVerifier.lean} & 1,851 & 6 & 10 & 12 & \codesm{checkValidEdgeIncidence2DRat\_sound}, \codesm{checkLimit2DWithInstance\_sound}, \codesm{checkLimit3DWithInstance\_sound} \\
+    \midrule
+    \textbf{Total (10 modules)} & \textbf{13,699} & \textbf{96} & \textbf{137} & \textbf{76} & \textbf{96/137 public (213 total, 0 \codesm{sorry}) audited via \codesm{\#print axioms}} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\clearpage
+\appendix
+\makeatletter
+\@addtoreset{figure}{section}
+\@addtoreset{table}{section}
+\makeatother
+\renewcommand{\theHfigure}{app.\thefigure}
+\renewcommand{\theHtable}{app.\thetable}
+
+\section{2D \texorpdfstring{$P_2$}{P2} and 3D \texorpdfstring{$P_1$}{P1} Baseline Elasticity Controls}\label{app:baseline}
+
+To cross-check the algebraic kernel across dimensions and stress constructions, Table~\ref{tab:baseline}, Fig.~\ref{fig:meshes}, and Fig.~\ref{fig:convergence} summarize three simpler specializations on classic 2D/3D benchmarks (\code{code/verified\_results.json}, \code{code/industrial\_verified\_results.json}): (i)~exact-$\Q$ 2D $P_2$ triangles (\code{RatVerifier.lean}) recovering $0.00\%$ on the distorted Irons patch test~\cite{irons1972} and pure bending, tightening Cook's membrane~\cite{cook1974} to an $8.25\%$ midpoint bound, and certifying the $270^\circ$ L-bracket, notched plate, and strip footing in $36.6$--$67.3$~ms; (ii)~dyadic Fraeijs de Veubeke--Sander (FVS) $C^1$ cubic Airy 2D $P_2$ (\code{IntervalVerifier.lean}, $S_{\mathrm{iv}} = 32$, denominator $\mathrm{LCM} = 4$, $36$--$38$ bit ints) scaling to \emph{16,384 triangles} ($66{,}178$ $P_2$ DOFs, cantilever midpoint bound \emph{0.42\%} in $52.25$~s, L-bracket $12{,}288$ tris \emph{2.90\%} in $35.16$~s); and (iii)~extruded 3D $P_1$ (\code{IntervalVerifier.lean}, $S_{\mathrm{iv}} = 28$) up to $6{,}144$ tets ($187.49$~s, $\approx 30.5$~ms/tet---$\approx 45\times$ slower per element than our strict-evaluated 3D $P_2$ hybrid verifier).
+
+\begin{table}[tbp]
+  \centering
+  \caption{Representative 2D $P_2$ (exact-$\Q$ and FVS Airy~\cite{fraeijs1965,sander1964}) and 3D $P_1$ baseline controls. \code{Gen Time} sums untrusted primal solve and equilibration; \code{Check Time} is compiled Lean replay alone. Direct-gap relative bound diagnostics $\sqrt{(\text{\codesm{eIv.hi}} / 2^{S_{\mathrm{iv}}}) / (2 E_{\mathrm{low}})}$ tighten $0.99\% \to 0.83\%$ at $16{,}384$ tris.}
+  \label{tab:baseline}
+  \fontsize{6.8pt}{8.2pt}\selectfont
+  \setlength{\tabcolsep}{1.5pt}
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabular}{@{}llrrrrrrrr@{}}
+    \toprule
+    \textbf{Baseline Benchmark} & \textbf{Formulation} & \textbf{Elements} & \textbf{Bits/Den} & \textbf{$E_{\mathrm{low}}$} & \textbf{$E_{\mathrm{high}}$} & \textbf{Primal $\eta$} & \textbf{Mid $\eta_m$} & \textbf{Gen Time} & \textbf{Check Time} \\
+    \midrule
+    \codetiny{patch\_tension\_exact} & 2D $P_2$ exact-$\Q$ & 8 tris & 1d den & 0.400000 & 0.400000 & \textbf{0.00\%} & \textbf{0.00\%} & 3.7 ms & 36.6 ms \\
+    \codetiny{cooks\_membrane\_refined} & 2D $P_2$ exact-$\Q$ & 64 tris & 43d den & 11.951198 & 12.276857 & 16.51\% & \textbf{8.25\%} & 71.3 ms & 67.3 ms \\
+    \codetiny{l\_shaped\_bracket} & 2D $P_2$ exact-$\Q$ & 48 tris & 10d den & 2.348336 & 2.530727 & 27.87\% & 13.93\% & 35.9 ms & 53.0 ms \\
+    \codetiny{strip\_footing\_continuum} & 2D $P_2$ exact-$\Q$ & 48 tris & 10d den & 0.246532 & 0.249551 & 11.07\% & \textbf{5.53\%} & 36.1 ms & 52.7 ms \\
+    \midrule
+    \codetiny{cantilever\_skfem\_1024} & 2D $P_2$ FVS ($S_{\mathrm{iv}}{=}32$) & 1,024 tris & 37 bits & 0.534153 & 0.534429 & 2.27\% & \textbf{1.13\%} & 0.048 s & 3.26 s \\
+    \codetiny{cantilever\_skfem\_4096} & 2D $P_2$ FVS ($S_{\mathrm{iv}}{=}32$) & 4,096 tris & 38 bits & 0.534222 & 0.534325 & 1.37\% & \textbf{0.68\%} & 0.211 s & 13.09 s \\
+    \codetiny{cantilever\_skfem\_16384} & 2D $P_2$ FVS ($S_{\mathrm{iv}}{=}32$) & \textbf{16,384 tris} & \textbf{38 bits} & 0.534236 & 0.534288 & 0.83\% & \textbf{0.42\%} & 1.328 s & \textbf{52.25 s} \\
+    \codetiny{l\_bracket\_skfem\_12288} & 2D $P_2$ FVS ($S_{\mathrm{iv}}{=}32$) & \textbf{12,288 tris} & \textbf{38 bits} & 0.024207 & 0.024295 & 5.79\% & \textbf{2.90\%} & 0.774 s & \textbf{35.16 s} \\
+    \midrule
+    \codetiny{patch3d\_triaxial\_exact} & 3D $P_1$ ($S_{\mathrm{iv}}{=}28$) & 24 tets & 32 bits & 0.085999 & 0.086001 & \textbf{0.07\%} & \textbf{0.04\%} & 0.005 s & 0.57 s \\
+    \codetiny{gravity\_column\_3d\_192} & 3D $P_1$ ($b_z{=}-4$) & 192 tets & 32 bits & 0.020814 & 0.021334 & 15.78\% & \textbf{7.89\%} & 0.008 s & 5.40 s \\
+    \codetiny{cantilever\_3d\_6144} & 3D $P_1$ extruded & \textbf{6,144 tets} & \textbf{33 bits} & 0.128263 & 0.133632 & 20.31\% & \textbf{10.16\%} & 0.147 s & \textbf{187.49 s} \\
+    \codetiny{l\_bracket\_3d\_2304} & 3D $P_1$ extruded & \textbf{2,304 tets} & \textbf{32 bits} & 0.021278 & 0.024714 & 40.10\% & \textbf{20.05\%} & 0.046 s & \textbf{66.00 s} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/fig2_continuum_meshes_and_stresses.pdf}
+  \caption{Certified 2D exact-$\Q$ Fraeijs de Veubeke criss-cross $P_2$ baselines colored by the computed midpoint von Mises stress field $\sigma_{\mathrm{vM}}(\sigma_m)$ (whose underlying stress $\sigma_m$ carries a global compliance-norm error guarantee, not a pointwise von Mises enclosure) with verified strain-energy brackets $[E_{\mathrm{low}}, E_{\mathrm{high}}]$: (a)~Cook's membrane (64 tris), (b)~$270^\circ$ L-bracket ($r^{-0.4555}$ Williams singularity), (c)~4:1 Timoshenko cantilever (32 tris), (d)~notched tension plate (60 tris).}
+  \label{fig:meshes}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig3_mesh_convergence_guaranteed_brackets.pdf}
+  \caption{2D FVS Airy and 3D $P_1$ baseline scaling from \code{scikit-fem}~12.0.2 (\code{divTol = jmpTol = 0}): (a)~2D error-bound decay up to $16{,}384$ tris (midpoint bound $0.42\%$) and $12{,}288$ tris ($2.90\%$); (b)~3D $P_1$ bracket tightening up to $6{,}144$ tets; (c)~near-linear empirical verification runtime on the tested baseline families ($\approx 3.0$~ms/tri in 2D, $36$--$38$ bit ints; $\approx 29$~ms/tet in 3D $P_1$, $32$--$33$ bit ints).}
+  \label{fig:convergence}
+\end{figure}
+
+\section{Extruded 3D Plane-Stress Control and Tamper Audit}\label{app:tamper}
+
+\paragraph{Shared-Instance Extruded Negative Control (\code{negctrl\_L1}, \code{negctrl\_L2})}
+Replaying an extruded 2D plane-stress FVS dual ($\hat{\sigma}_{zz} = \hat{\sigma}_{yz} = \hat{\sigma}_{xz} = 0$) and our 3D Alfeld dual against the \emph{exact same} on-disk instance file (\code{inst\_sha256}, byte-identical primal $u_h$) on the clamped 3D plate $[0,1]\times[0,1]\times[0,2]$ ($\nu = 0.4$, clamped $x = 0$, shear $\overline{t}_y = -1$ at $x = 1$) isolates the value of genuinely 3D stress spaces. At $384$ sub-tets ($E_{\mathrm{low}} = 2.302911$), extruded plane-stress stalls at $E_{\mathrm{high}} = 2.636938$ ($38.08\%$ bound, width $0.3340$) vs.\ 3D Alfeld $E_{\mathrm{high}} = 2.528146$ ($31.27\%$ bound, width $0.2252$, $1.48\times$ narrower). At $3{,}072$ sub-tets ($E_{\mathrm{low}} = 2.358127$), extruded plane-stress stalls at $E_{\mathrm{high}} = 2.596927$ ($31.82\%$ bound, width $0.2388$) while 3D Alfeld tightens to $E_{\mathrm{high}} = 2.447013$ ($19.41\%$ bound, midpoint bound $9.71\%$, width $0.0889$)---a \emph{$2.69\times$ bracket-width reduction} (floating-point global Alfeld numerical reference: $0.0751$, $17.85\%$, Table~\ref{tab:global3d}).
+
+\paragraph{Adversarial Tamper-Rejection Suite}
+\code{scripts/verify-certs-fem.sh} replays all 36 committed certificates across all five compiled verifiers (including exact SHA-256 and byte-for-byte stdout regression on the limit suite), verifies \emph{36/36} targeted tamper attacks exit with code~1 (17 baseline 2D/3D-$P_1$ tampers in Fig.~\ref{fig:audit}, 10 3D-$P_2$ Alfeld and \code{-{}-instance} tampers, and 9 limit-analysis tampers covering broken divergence, traction jumps, bad Neumann/roller BCs, non-PSD compliance pivots, forged bounds, warped $P_2$ midpoints, hidden interior edges/faces, non-manifold multiplicity-3 faces, even face permutations, mismatched instances, opposite-sheet negative yield RHS, and unphysical cone parameters), verifies \emph{2/2} opposite-sheet compression positive controls exit with code~0, and is complemented by the live six-node duplicate-midpoint-ID tamper rejection in \code{code/benchmark\_3d\_global\_equil.py}.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig4_certcheckfem_runtime_and_tamper_audit.pdf}
+  \caption{(a)~Primal direct-gap and midpoint ($\eta_m$) relative error bounds across exact-$\Q$ 2D, $16{,}384$-triangle 2D FVS, and 3D $P_1$ baselines. (b)~Compiled Lean verification latency (log scale). (c)~Adversarial tamper-rejection matrix for the baseline verifiers (extended to 36/36 rejections in \code{scripts/verify-certs-fem.sh} plus the duplicate-midpoint-ID regression test in \code{code/benchmark\_3d\_global\_equil.py}).}
+  \label{fig:audit}
+\end{figure}
+
+\section{Conditional Extension to Mesh Static Limit Analysis}\label{app:limit}
+
+Because strong $H(\mathrm{div})$ equilibrium (\code{MeshEquilibrated}, \code{Mesh3DEquilibrated}) is factored cleanly away from elastic compliance, the identical divergence and interelement traction-cancellation theorems directly certify statically admissible piecewise-affine stresses for plastic limit analysis and foundation bearing capacity~\cite{christiansen1996,lyamin2002,salgado2004} (\code{ContinuumLimitAnalysis.lean}, \code{LimitVerifier.lean}). Under dead plus proportional live loads ($b(\lambda) = b_0 + \lambda b_1$, $\overline{t}(\lambda) = \overline{t}_0 + \lambda \overline{t}_1$) with homogeneous Dirichlet supports ($v = 0$ on $\Gamma_D$), we define the extended-real mesh static supremum $\lambda_{\mathrm{stat}} \in \EReal$ and prove:
+
+\begin{theorem}[Conditional Mesh Static Lower-Bound Theorem]\label{thm:limit}
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=4pt]
+  \item \emph{Weak duality \& square-root-free yield convexity:} Any statically admissible $(\lambda, \sigma)$ certifies $(\lambda : \EReal) \le \lambda_{\mathrm{stat}}$; for any kinematic velocity $v$ with $L_1(v) > 0$ and dissipation bound $D_v \ge \sup_{\tau \in K} \langle \tau, v \rangle$, $\lambda \le (D_v - L_0(v)) / L_1(v)$. Algebraic discriminant Cauchy--Schwarz (zero \code{Real.sqrt}) proves convexity over $\R$ of 2D plane-strain von Mises/Tresca, 2D Mohr--Coulomb ($0 \le 2 c \cos\phi - (\sigma_{xx} + \sigma_{yy})\sin\phi$ and quadratic cone), 3D von Mises ($6 J_2 \le 2 Y^2$), and 3D Drucker--Prager ($0 \le \kappa - \alpha I_1$ and $6 J_2 \le 6 (\kappa - \alpha I_1)^2$), so vertex yield checks certify \emph{pointwise} yield admissibility on every simplex.
+  \item \emph{Instance-bound acceptance \& scope:} Accepting \code{(inst, cert)} certifies propositional instance equality, $m > 0$, physical cone parameters ($0 \le \sin\phi < 1$, $\alpha \ge 0$), nonzero live load, codimension-1 incidence, exact-$\Q$ equilibrium, and vertex yield (with non-negative cone-RHS guards blocking opposite-sheet acceptance), establishing a \emph{mesh static lower bound} $\lambda \le \lambda_{\mathrm{stat}}$. Lifting $\lambda$ to continuum collapse is \emph{conditional} on external geometric realization and the classical static limit theorem under \emph{associated normality}: yield-set monotonicity (\code{nonassociated\_comparison\_bound}) does \emph{not} certify safety for non-associated ($\psi < \phi$) materials~\cite{drescher1993}, nor are bounded-box lower bounds certified lower bounds on semi-infinite half-spaces.
+\end{enumerate}
+\end{theorem}
+
+Solving SOCPs in \code{Clarabel}~0.11.1 ($\rho = 0.9995$ in 2D, $0.999$ in 3D) and post-projecting to exact zero residual via 2D Clough--Tocher ($27\times 27$, $\mathrm{LCM} = 3$) or our 3D Alfeld projector ($\mathrm{LCM} = 8$) certifies five 2D/3D footing benchmarks and a unit-cube control in Table~\ref{tab:limit} (\code{code/v41\_limit\_verified\_results.json}, all \code{blend\_theta = 1}, outward-floored \code{Int.ediv} 6-decimal outputs).
+
+\clearpage
+\begin{table}[!htbp]
+  \centering
+  \caption{Conditional exact-$\Q$ 2D \& 3D mesh static limit benchmarks (\codesm{certchecklimit -{}-instance}, static lower bounds only) separating \codesm{Clarabel} SOCP solve, exact-$\Q$ projection, and compiled Lean check. Displayed $\lambda_{\mathrm{LB}}$ values are downward-rounded 6-decimal lower bounds (\codesm{Int.ediv}) of the exact certified rationals (shown in parentheses where compact). Finite-box lower bounds are distinguished explicitly from semi-infinite Prandtl~\cite{prandtl1920} half-space values ($2 + \pi \approx 5.141593$, $N_c \approx 17.593274$); on DP, $\alpha = 1/8$ approximates inscribed MC slope $0.125157$ at $\sin\phi = 5/13$ (hydrostatic apex $8/3$ vs.\ $12/5$).}
+  \label{tab:limit}
+  \fontsize{6.9pt}{8.3pt}\selectfont
+  \setlength{\tabcolsep}{1.85pt}
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabular}{@{}llrrrrrrl@{}}
+    \toprule
+    \textbf{Limit Benchmark} & \textbf{Yield / Domain} & \textbf{Elems} & \textbf{Bits} & \textbf{$\lambda_{\mathrm{LB}}$ (6-dec.\ floor)} & \textbf{SOCP} & \textbf{Proj} & \textbf{Check} & \textbf{Scope Note} \\
+    \midrule
+    \codetiny{unit\_cube\_3d\_vm} & 3D vM, $[0,1]^3$ & 6 tets & 1/1 & \textbf{1.000000} (\codetiny{1/1}) & 0.00 s & 0.00 s & 0.054 s & Static LB (no UB) \\
+    \codetiny{strip\_2d\_vm\_box} & 2D vM, $[0,5]\times[-5,0]$ & 846 tris & 44/44 & \textbf{5.084157} & 0.39 s & 0.26 s & 0.170 s & 98.9\% Prandtl 5.142 (box) \\
+    \codetiny{strip\_2d\_mc\_box} & 2D MC, $\sin\phi{=}5/13$ & 846 tris & 46/44 & \textbf{16.939779} & 0.26 s & 0.25 s & 0.147 s & 96.3\% Prandtl 17.593 (box) \\
+    \codetiny{strip\_2d\_mc\_grav} & 2D MC + $\gamma{=}1$ & 846 tris & 47/44 & \textbf{17.510131} & 0.24 s & 0.24 s & 0.150 s & Gravity dead load \\
+    \codetiny{square\_3d\_vm\_768} & 3D vM, $[0,4]^2\times[-4,0]$ & \textbf{768 tets} & 54/56 & \textbf{4.027329} & 1.41 s & 0.99 s & 0.382 s & Smooth uniform pressure \\
+    \codetiny{square\_3d\_dp\_768} & 3D DP, $\alpha{=}1/8$ & \textbf{768 tets} & 55/55 & \textbf{9.278875} (\codetiny{74231/8000}) & 1.80 s & 0.98 s & 0.379 s & Assoc.\ DP box LB \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section*{Declaration of Competing Interest}
+The authors declare that they are affiliated with Stabileo (Buenos Aires, Argentina), a structural engineering software organization, and have no other competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data Availability}
+All Lean~4.34.1 proof modules (\code{ContinuumFEM/*.lean}), compiled verifier entrypoints, axiom and tamper audit scripts (\code{scripts/check-axioms.sh}, \code{scripts/verify-certs-fem.sh}), Python reconstruction and comparator generators (\code{code/*.py}), committed certificates, and archived JSON benchmark logs (including all 22 cases in \code{code/v4\_3d\_global\_comparison.json}, keyed to repository commit \code{4c4cb68} with unchanged Lean/artifact digests from \code{0a0bf179b7dd} and full SHA-256 digests listed in \code{cmame/README.md}) are publicly available at \url{https://github.com/unbalancedparentheses/research-structural-engineering} and will be archived in a companion Zenodo release snapshot upon publication (also available from the corresponding author).
+
+\setlength{\bibsep}{3.5pt plus 0.5pt}
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+\end{document}

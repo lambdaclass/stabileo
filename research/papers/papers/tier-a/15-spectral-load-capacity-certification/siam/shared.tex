@@ -1,0 +1,121 @@
+% Shared preamble and metadata for SIAM Journal on Applied Mathematics (SIAP)
+% Main Article (main.tex) and Supplementary Materials (supplement.tex).
+% Verified under siamart220329.cls on TeX Live 2025; the cleveref compatibility
+% shim below is version-guarded with \@ifclassloaded{siamart220329} so that
+% switching to a newer class (e.g., siamart251216.cls) bypasses it automatically.
+% NOTE: Do NOT invoke \cref or \Cref; use explicit Section~\ref{...},
+% Theorem~\ref{...}, Lemma~\ref{...}, Remark~\ref{...}, Table~\ref{...},
+% Figure~\ref{...}, and \eqref{...} throughout.
+
+\usepackage{amsfonts,amssymb,mathtools}
+\usepackage{amsopn}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+% Prevent URL/monospace overflow in narrow SIAM single-column textwidth (5.125in)
+\usepackage{url}
+\urlstyle{tt}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\_\do\-\do\.\do\=}
+\makeatother
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\emergencystretch=1.2em
+
+% Custom remark environment styled identically to siamart remarks
+\newsiamremark{remark}{Remark}
+
+% Unique hyperref destinations across section-numbered and explicitly labeled theorems/lemmas/remarks
+\makeatletter
+\renewcommand{\theHtheorem}{\siamprelabel\arabic{section}.\arabic{theorem}}
+% TeX Live 2025 compatibility shim scoped strictly to siamart220329.cls
+% (cleveref 0.21.4 + hyperref + ntheorem). Explicit references (Theorem~\ref{...}, etc.)
+% are used throughout instead of \cref/\Cref; bypassing cleveref's legacy
+% \cref@override@label@type avoids crashes on shared theorem counters while
+% leaving newer class versions (such as siamart251216.cls) completely untouched.
+\@ifclassloaded{siamart220329}{%
+  \AtBeginDocument{%
+    \@ifundefined{cref@old@refstepcounter}{}{%
+      \def\refstepcounter@optarg[#1]#2{\cref@old@refstepcounter{#2}}%
+    }%
+  }%
+}{}
+\makeatother
+
+% Explicitly labeled theorem/lemma/remark environments preserving exact paper numbering
+% (Theorem 1, Theorems 2a-2e, Remark 3.1, Lemma 3.1, Theorem 3a, Lemma 3.2, Theorems 3b-3c,
+% Theorem 4, Remark 5.1) while keeping native siamart220329 typography and unique hyperref anchors.
+\newenvironment{namedtheorem}[2]{%
+  \def\thetheorem{#1}%
+  \begin{theorem}[#2]%
+}{%
+  \end{theorem}%
+}
+\newenvironment{namedlemma}[2]{%
+  \def\thetheorem{#1}%
+  \begin{lemma}[#2]%
+}{%
+  \end{lemma}%
+}
+\newenvironment{namedremark}[2]{%
+  \def\thetheorem{#1}%
+  \begin{remark}[#2]%
+}{%
+  \end{remark}%
+}
+
+% Standard mathematical macros
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\CP}{\mathbb{C}\mathbb{P}}
+\newcommand{\RP}{\mathbb{R}\mathbb{P}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\kbar}{\bar{k}}
+\newcommand{\mbar}{\bar{m}}
+\newcommand{\ubar}{\bar{u}}
+\newcommand{\kmin}{k_{\min}}
+\newcommand{\kmax}{k_{\max}}
+\newcommand{\Fmin}{F_{\min}}
+\newcommand{\Fmax}{F_{\max}}
+\newcommand{\Mtail}{M_{\mathrm{tail}}}
+\newcommand{\norm}[1]{\|#1\|}
+\newcommand{\abs}[1]{|#1|}
+\newcommand{\inner}[2]{\langle #1, #2 \rangle}
+
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\spn}{span}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\LC}{LC}
+\DeclareMathOperator{\interior}{int}
+\DeclareMathOperator{\poles}{poles}
+
+% Running headers: concise short title prevents collision between SIAM's automatic
+% "SUPPLEMENTARY MATERIALS: " prefix and right-aligned SM page numbers on odd pages.
+\headers{Spectral Load Capacity}{F. Carrone, B. Chesta, and D. Kingston}
+
+% Title and authors (exact required order and affiliations)
+\title{What Can a Complete Vibration Spectrum Certify About Static Load Capacity?}
+
+\author{Federico Carrone\thanks{Facultad de Ingenier\'ia, Universidad de Buenos Aires, Buenos Aires, Argentina, and Stabileo (\email{mail@fcarrone.com}; corresponding author).}
+\and Bautista Chesta\thanks{Facultad de Ingenier\'ia, Universidad de Buenos Aires, Buenos Aires, Argentina, and Stabileo.}
+\and Diego Kingston\footnotemark[2]}
+
+% Compact raggedright columns for tables
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% PDF metadata
+\ifpdf
+\hypersetup{
+  pdftitle={What Can a Complete Vibration Spectrum Certify About Static Load Capacity?},
+  pdfauthor={Federico Carrone, Bautista Chesta, and Diego Kingston}
+}
+\fi
