@@ -523,7 +523,7 @@ function isFaceOffset(off: { x?: number; y?: number; z?: number } | undefined, s
 }
 
 /** The shells of a plate inside one of its zones take the zone's thickness; the others the plate's. */
-function applyThicknessZones(quads: readonly number[], plates: readonly number[], surface: PlateSurface): void {
+function applyThicknessZones(quads: readonly number[], plates: readonly number[], surface: PlateSurface, zonesOnly = false): void {
   const zones = surface.zones ?? [];
   const inZone = (nodes: readonly number[]) => {
     const pts = nodes.map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
@@ -531,8 +531,8 @@ function applyThicknessZones(quads: readonly number[], plates: readonly number[]
     const c = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
     return zones.find((z) => pointInRing(c, z.outline));
   };
-  for (const q of quads) { const shell = modelStore.quads.get(q); if (shell) { const z = inZone(shell.nodes); const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updateQuad(q, { thickness: t }); } }
-  for (const q of plates) { const shell = modelStore.plates.get(q); if (shell) { const z = inZone(shell.nodes); const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updatePlate(q, { thickness: t }); } }
+  for (const q of quads) { const shell = modelStore.quads.get(q); if (shell) { const z = inZone(shell.nodes); if (!z && zonesOnly) continue; const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updateQuad(q, { thickness: t }); } }
+  for (const q of plates) { const shell = modelStore.plates.get(q); if (shell) { const z = inZone(shell.nodes); if (!z && zonesOnly) continue; const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updatePlate(q, { thickness: t }); } }
 }
 
 function pointInRing(p: { x: number; y: number }, ring: ReadonlyArray<[number, number]>): boolean {
@@ -1494,7 +1494,7 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
       for (const q of r.quads) modelStore.setShellOffset('quad', q, e.surface.offset);
       for (const t of r.plates) modelStore.setShellOffset('plate', t, e.surface.offset);
     }
-    applyThicknessZones(r.quads, r.plates, e.surface);
+    if (e.surface.zones?.length) applyThicknessZones(r.quads, r.plates, e.surface, true);
     seatPlateFace(r.quads, r.plates, e.surface);
     writeSurface(p.id, (s) => ({ ...s, mesh: p.spec, meshed: { ...meshedKey(p.signature), cells: r.quads.length + r.plates.length, quality: p.quality!, ...(supports.length ? {
       supported: supports.map(support => support.nodeId),
