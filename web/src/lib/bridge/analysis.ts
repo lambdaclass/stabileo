@@ -27,6 +27,9 @@ import { girderProps, laneBands, roadway, type BridgeSpec } from './spec';
 export type Resp = 'sb' | 'st' | 'sd' | 'm' | 'v';
 export const CASES: CaseKey[] = ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT'];
 
+/** What a cap, a column or a diaphragm reads at its ends: the permanent cases with braking and uniform temperature (per degree), which their combinations factor. */
+const PART_CASES: CaseKey[] = [...CASES, 'TU', 'BR'];
+
 export interface StationResult {
   s: number; span: number; x: number;
   dead: Record<CaseKey, Partial<Record<Resp, number>>>;
@@ -365,7 +368,7 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const partResults = pieces.map((p): PartResult => {
     const endOf = (end: 'start' | 'end'): PartEnd => {
       const qs = PART_Q[p.role], dead: PartEnd['dead'] = {};
-      for (const k of CASES) {
+      for (const k of PART_CASES) {
         const f = forces.get(k)?.get(p.member);
         if (f) dead[k] = Object.fromEntries(qs.map((q) => [q, f[`${FIELD[q]}${end === 'start' ? 'Start' : 'End'}` as keyof EndForces]]));
       }

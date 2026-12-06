@@ -25,6 +25,12 @@ function memberEnds(id: number): [number, number] | null {
   return e ? [e.nodeI, e.nodeJ] : null;
 }
 
+/** The bars' grade as the bending machine's file names it: the code's steel at the design yield. */
+function gradeOf(spec: { code: string; design: { fy: number } } | undefined): string {
+  const fy = spec?.design.fy ?? 420;
+  return spec?.code === 'eurocode' ? `B${Math.round(fy)}` : spec?.code === 'aashto' ? `A615 Gr ${Math.round(fy / 6.895 / 5) * 5}` : `ADN ${Math.round(fy)}`;
+}
+
 /** A support by what it is: abutments 1 and 2, piers by their order. */
 export function supportName(k: number): string {
   const n = bridgeData()?.spec.supports.length ?? 0;
@@ -148,7 +154,7 @@ export async function downloadBridgeRebar(kind: 'csv' | 'xlsx' | 'bvbs'): Promis
   const name = (modelStore.model.name || 'bridge').replace(/[^\w.-]+/g, '-');
   const { downloadResultText } = await import('../export/provenance-attach');
   if (kind === 'csv') { await downloadResultText(scheduleCsv(now.schedule, t), `${name}-bending-schedule.csv`, 'text/csv'); return; }
-  if (kind === 'bvbs') { await downloadResultText(scheduleBvbs(now.schedule, { project: name, index: '1', grade: 'ADN 420' }), `${name}.abs`, 'text/plain'); return; }
+  if (kind === 'bvbs') { await downloadResultText(scheduleBvbs(now.schedule, { project: name, index: '1', grade: gradeOf(bridgeData()?.spec) }), `${name}.abs`, 'text/plain'); return; }
   const { exportToExcel } = await import('../export/excel');
   await exportToExcel({ filename: `${name}-rebar.xlsx`, onlyExtras: true, extraSheets: rebarSheets(now.rb, now.schedule, now.ranks), provenance: false, modelOnly: true });
 }

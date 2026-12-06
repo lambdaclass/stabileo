@@ -194,7 +194,7 @@ export function finalCamber(cam: { prestress: number; weight: number }, slab: nu
 }
 
 export function checkPrecastGirder(spec: PrecastGirder, sts: StationResult[], at: { line: number; span: number; t: number }, defl?: { span: SpanDeflection; pedestrians: boolean }): GirderCheck {
-  if (spec.code === 'eurocode') return checkPrecastGirderEC(spec, sts, at);
+  if (spec.code === 'eurocode') return checkPrecastGirderEC(spec, sts, at, defl);
   const p = spec.prestress, g = spec.g, gd = { bt: spec.bt, bb: spec.bb };
   const fc = spec.fc, fci = spec.fci, fcd = spec.fcDeck;
   const li = at.line, span = at.span;

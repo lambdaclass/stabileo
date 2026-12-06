@@ -41,6 +41,9 @@ describe('the reinforcement of a girder bridge', () => {
     for (const k of ['girder', 'deck', 'deckPier', 'diaphragm', 'cap', 'column', 'pedestal']) expect(kinds, k).toContain(k);
     expect(rb.elements.filter((e) => e.kind === 'girder')).toHaveLength(10);
     expect(results.parts.filter((p) => p.role === 'column')).toHaveLength(2);
+    const col = results.parts.find((p) => p.role === 'column')!.ends.end;
+    expect(Math.abs(col.dead.BR?.My ?? 0) + Math.abs(col.dead.BR?.Mz ?? 0)).toBeGreaterThan(1);
+    expect(Math.abs(col.dead.TU?.My ?? 0) + Math.abs(col.dead.TU?.Mz ?? 0) + Math.abs(col.dead.TU?.Vy ?? 0) + Math.abs(col.dead.TU?.Vz ?? 0)).toBeGreaterThan(0);
     for (const e of rb.elements) for (const c of e.checks) expect(c.ratio, `${e.key} ${c.key}`).toBeLessThanOrEqual(1 + 1e-9);
     for (const e of rb.elements) expect(e.bars.every((b) => b.count >= 0 && Number.isFinite(b.count))).toBe(true);
   });

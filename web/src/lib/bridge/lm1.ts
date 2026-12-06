@@ -7,8 +7,9 @@
  * non-overlapping lanes, each numbered once, by dynamic programming over the lanes' places. The α
  * factors are unity (4.3.2(3) Note 2) and the dynamic amplification is in the values (4.3.2(1)).
  *
- * Besides the characteristic effects, the frequent ones (EN 1990 Table A2.1: ψ1 = 0.75 on TS,
- * 0.40 on UDL and footways) the serviceability checks of EN 1992-2 read.
+ * Footways carry 3 kN/m² with the traffic (gr1a) or 5 kN/m² on their own (gr3), the worse. Besides
+ * the characteristic effects, the frequent ones (EN 1990 Table A2.1: ψ1 = 0.75 on TS, 0.40 on UDL
+ * and footways) the serviceability checks of EN 1992-2 read.
  */
 import type { Sampling } from './live-load';
 
@@ -19,13 +20,13 @@ export interface LoadModel1 {
   remaining: number;
   axleGap: number; wheelGap: number;
   psi1: { ts: number; udl: number };
-  /** Footway load in gr1a, its combination value, kN/m² (EN 1991-2 Table 4.4a, 5.3.2.1). */
-  footway: number;
+  /** Footway load in gr1a, its combination value, and in gr3 on its own, its characteristic value, kN/m² (EN 1991-2 Table 4.4a, 5.3.2.1). */
+  footway: number; footwayAlone: number;
 }
 
 export const LM1: Readonly<LoadModel1> = Object.freeze({
   ts: [300, 200, 100], udl: [9, 2.5, 2.5], remaining: 2.5, axleGap: 1.2, wheelGap: 2.0,
-  psi1: { ts: 0.75, udl: 0.4 }, footway: 3,
+  psi1: { ts: 0.75, udl: 0.4 }, footway: 3, footwayAlone: 5,
 });
 
 /** Notional lanes on a carriageway `w` wide and their width (EN 1991-2 Table 4.1). */
@@ -63,7 +64,7 @@ export function lm1Envelope(values: Float64Array, smp: Sampling, lanes: { count:
     }
     return { pos, neg };
   };
-  const band = Math.max(1, Math.round(lanes.width / dt));
+  const band = Math.max(1, Math.floor(lanes.width / dt + 1e-9));
   const P = Math.max(1, nt - band);
   const tsMax = new Float64Array(P), tsMin = new Float64Array(P), uPos = new Float64Array(P), uNeg = new Float64Array(P);
   const a = new Float64Array(ns), b = new Float64Array(ns);
@@ -106,6 +107,7 @@ export function lm1Envelope(values: Float64Array, smp: Sampling, lanes: { count:
     return rest + best[0]![0]!;
   };
   let walkP = 0, walkN = 0;
+  const alone = m.footwayAlone / m.footway;
   if (smp.walk.n > 0) {
     for (let j = 0; j < smp.walk.n; j++) for (let i = 0; i < ns; i++) {
       let v = 0;
@@ -115,7 +117,8 @@ export function lm1Envelope(values: Float64Array, smp: Sampling, lanes: { count:
     }
   }
   return {
-    max: pick(1, 1, 1) + walkP, min: -pick(-1, 1, 1) + walkN,
-    freqMax: pick(1, m.psi1.ts, m.psi1.udl) + m.psi1.udl * walkP, freqMin: -pick(-1, m.psi1.ts, m.psi1.udl) + m.psi1.udl * walkN,
+    max: Math.max(pick(1, 1, 1) + walkP, alone * walkP), min: Math.min(-pick(-1, 1, 1) + walkN, alone * walkN),
+    freqMax: Math.max(pick(1, m.psi1.ts, m.psi1.udl) + m.psi1.udl * walkP, m.psi1.udl * alone * walkP),
+    freqMin: Math.min(-pick(-1, m.psi1.ts, m.psi1.udl) + m.psi1.udl * walkN, m.psi1.udl * alone * walkN),
   };
 }

@@ -99,7 +99,7 @@ function aashto(code: BridgeCode): RcRules {
     hooked: (dia, fy, fc) => hookDevelopment(dia, fy, fc),
     lap: (dia, fy, fc, top) => lapLength(dia, fy, fc, top),
     distribution: (main, s) => Math.min(0.67, 3840 / Math.sqrt(Math.max(300, s * 1000)) / 100) * main,
-    surface: (b, h, fy) => shrinkageSteel(b, h, fy),
+    surface: (b, h, _fc, fy) => shrinkageSteel(b, h, fy),
     surfaceSpacing: shrinkageSpacing,
     slabSpacing: (h) => ({ main: Math.min(1.5 * h, 0.45), secondary: Math.min(1.5 * h, 0.45) }),
     skin: (b, h, d, _fc, _fy, deep) => (deep ? { perMetre: 0.0015 * b, smax: Math.min(d / 4, 0.3) } : h > 0.9 ? { perMetre: Math.max(0, 0.001 * (d * 1000 - 760)) * 1e-3, smax: Math.min(d / 6, 0.3) } : null),

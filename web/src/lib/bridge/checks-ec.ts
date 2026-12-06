@@ -127,8 +127,8 @@ export function checkPrecastGirderEC(spec: PrecastGirder, sts: StationResult[], 
 
     const dcM = sum(st, 'm', ['DC1', 'DC2', 'DC3']), dwM = sum(st, 'm', ['DW']);
     const mu = { pos: uls(dcM, dwM, Math.max(0, env(st, 'm').max), 1), neg: uls(dcM, dwM, Math.min(0, env(st, 'm').min), -1) };
-    const flex = flexureEC(spec, cp, x, L, ls.fpe, fpd, lpt2, db, fbpd);
-    if (mu.pos > 0 && u >= lpt2) worst('flexure', mu.pos, flex.mr, st.s, 'kNm');
+    const flex = flexureEC(spec, cp, x, L, ls.fpe, fpd, lpt2, db, fbpd, ls.lpt);
+    if (mu.pos > 0 && u > 1e-6) worst('flexure', mu.pos, flex.mr, st.s, 'kNm');
     if (total.botMax > 0 && sx.bonded > 0) {
       const mrep = fctm(fck) * cp.sbot, zs = 0.9 * (cp.h - sx.yps);
       const active = sigmaChar < 0.6 * fpk ? sx.bonded : 0;
@@ -178,9 +178,9 @@ export function checkPrecastGirderEC(spec: PrecastGirder, sts: StationResult[], 
 }
 
 /** MRd of the composite section at x by strain compatibility, kN·m, and the strands' anchored stress there, MPa. */
-function flexureEC(spec: PrecastGirder, cp: CompositeProps, x: number, L: number, fpe: number, fpd: number, lpt2: number, db: number, fbpd: number): { mr: number; fpx: number } {
+function flexureEC(spec: PrecastGirder, cp: CompositeProps, x: number, L: number, fpe: number, fpd: number, lpt2: number, db: number, fbpd: number, lpt: number): { mr: number; fpx: number } {
   const p = spec.prestress;
-  const sx = strandAt(p, L, x);
+  const sx = strandAt(p, L, x, lpt);
   const cap = anchoredStress(Math.min(x, L - x), fpe, fpd, lpt2, db, fbpd);
   if (sx.bonded <= 0 || cap <= 0) return { mr: 0, fpx: 0 };
   const b = spec.width, hf = spec.slab, bt = spec.bt;
@@ -206,7 +206,7 @@ function flexureEC(spec: PrecastGirder, cp: CompositeProps, x: number, L: number
 /** MRd over a continuous pier from the deck's bars, the girder's bottom flange in compression, kN·m. */
 function negativeEC(spec: PrecastGirder, h: number): number {
   const as = spec.design.deckSteelNeg * 1e-4 * spec.width, fyd = spec.design.fy / GS, fcd = (0.85 * spec.fc) / GC;
-  const d = h - 0.06, x = (as * fyd) / (0.8 * fcd * spec.bb);
+  const d = h - 0.07, x = (as * fyd) / (0.8 * fcd * spec.bb);
   return as * fyd * (d - 0.4 * x) * 1000;
 }
 

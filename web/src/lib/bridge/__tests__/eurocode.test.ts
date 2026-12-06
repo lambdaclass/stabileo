@@ -16,9 +16,9 @@ import { lm1Envelope, notionalLanes } from '../lm1';
 import { sampleDeck, type DeckGrid } from '../live-load';
 import { defaultBridgeSpec } from '../spec';
 import { bridgeRebar, rebarSchedule } from '../rebar';
-import { combine } from '../rebar/rules';
+import { combine, rcRules } from '../rebar/rules';
 import { biaxialEC, designMomentEC, squashEC } from '../rebar/ec-column';
-import { barArea } from '../rebar/rc';
+import { barArea, shrinkageSteel } from '../rebar/rc';
 import { stripMoments } from '../rebar/strip';
 import { LIVE_LOAD } from '../codes';
 import type { PartEnd } from '../analysis';
@@ -42,6 +42,13 @@ describe('EN 1991-2 Load Model 1', () => {
     expect(notionalLanes(5)).toEqual({ count: 1, width: 3 });
     expect(notionalLanes(5.7)).toEqual({ count: 2, width: 2.85 });
     expect(notionalLanes(11)).toEqual({ count: 3, width: 3 });
+  });
+
+  it('places both notional lanes of a carriageway between 5.4 and 6 m wide', () => {
+    const one = deck(5.7, 20, (s) => (s <= 10 ? s / 2 : (20 - s) / 2));
+    const two = lm1Envelope(one.values, one.smp, notionalLanes(5.7)), single = lm1Envelope(one.values, one.smp, { count: 1, width: 2.85 });
+    expect(notionalLanes(5.7).count).toBe(2);
+    expect(two.max - single.max).toBeGreaterThan(200 * (5 + 4.4) * 0.9);
   });
 
   it('gives a 20 m span\'s midspan moment with one lane: the tandem on its axle line and the UDL, and its frequent value', () => {
@@ -107,6 +114,7 @@ describe('EN 1990 A2 and EN 1991-1-5 for the bridge', () => {
     expect(at(e, 'My', 1, 'freq')).toBeCloseTo(120 + Math.max(30 + 0.5 * tu, 0.6 * tu), 9);
     expect(at(e, 'My', 1, 'qp')).toBeCloseTo(120 + 0.5 * tu, 9);
     expect(concreteOf('eurocode').weight(40)).toBe(25);
+    expect(rcRules('cirsoc801').surface(11, 0.2, 30, 420, 12)).toBeCloseTo(shrinkageSteel(11, 0.2, 420), 12);
   });
 });
 
