@@ -6,7 +6,7 @@ export type PrerenderSwap = {
   carried: { seededBeforeSwap: boolean; before: boolean; active: string } | null;
 };
 
-type SwapWindow = { __prerenderSwap?: PrerenderSwap; __atPrerenderSwap?: () => void };
+type SwapWindow = { __prerenderSwap?: PrerenderSwap; __atPrerenderSwap?: () => void; __atFirstLiveFrame?: () => void };
 
 /**
  * Records the page as it is in the task that removes `#prerender`, before any frame renders the live copy.
@@ -14,6 +14,7 @@ type SwapWindow = { __prerenderSwap?: PrerenderSwap; __atPrerenderSwap?: () => v
  * The representative control is checked for a layout box and for taking focus; focus is then put back.
  * `carryFocus` removes `inert` from the prerendered control it names and focuses it as soon as the observer sees it inside `#prerender`.
  * A page's `window.__atPrerenderSwap` runs in the removal task, after the record is taken.
+ * The application restores focus after the observer callback of the removal, so `carried.active` is read in the first animation frame callback, before the live page is painted; `window.__atFirstLiveFrame` runs right after that read.
  */
 export async function recordPrerenderSwap(page: Page, carryFocus: string | null = null): Promise<void> {
   await page.addInitScript(selector => {
@@ -49,13 +50,17 @@ export async function recordPrerenderSwap(page: Page, carryFocus: string | null 
       const swap: PrerenderSwap = {
         transitions: [...new Set(transitions)].sort(),
         visibility: { app: getComputedStyle(app).visibility, control: control ? getComputedStyle(control).visibility : 'none', controlName: name(control), box, focusable, hiddenOnlyAtSwap: [] },
-        carried: selector ? { seededBeforeSwap: before !== null, before: before === true, active: name(active) } : null,
+        carried: selector ? { seededBeforeSwap: before !== null, before: before === true, active: 'none' } : null,
       };
       (window as SwapWindow).__atPrerenderSwap?.();
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        swap.visibility.hiddenOnlyAtSwap = [...new Set(hidden.filter(el => el.isConnected && getComputedStyle(el).visibility !== 'hidden').map(name))].sort();
-        (window as SwapWindow).__prerenderSwap = swap;
-      }));
+      requestAnimationFrame(() => {
+        if (swap.carried) swap.carried.active = name(document.activeElement);
+        (window as SwapWindow).__atFirstLiveFrame?.();
+        requestAnimationFrame(() => {
+          swap.visibility.hiddenOnlyAtSwap = [...new Set(hidden.filter(el => el.isConnected && getComputedStyle(el).visibility !== 'hidden').map(name))].sort();
+          (window as SwapWindow).__prerenderSwap = swap;
+        });
+      });
     });
     observer.observe(document, { childList: true, subtree: true });
   }, carryFocus);

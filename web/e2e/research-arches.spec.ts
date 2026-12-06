@@ -79,7 +79,7 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
   }
 }
 
-test('@smoke arches keeps focus on the width slider through the prerender swap, and reports a failure for a width chosen in the swap task', async ({ page }) => {
+test('@smoke arches keeps focus on the width slider through the prerender swap, and reports a failure for a width chosen before the live page is first painted', async ({ page }) => {
   await page.addInitScript(() => {
     const requests: unknown[] = [];
     class FailingWorker {
@@ -91,9 +91,9 @@ test('@smoke arches keeps focus on the width slider through the prerender swap, 
       }
       terminate() {}
     }
-    const swapWindow = window as unknown as { __archesRequests: unknown[]; __atPrerenderSwap: () => void };
+    const swapWindow = window as unknown as { __archesRequests: unknown[]; __atFirstLiveFrame: () => void };
     swapWindow.__archesRequests = requests;
-    swapWindow.__atPrerenderSwap = () => {
+    swapWindow.__atFirstLiveFrame = () => {
       const focused = document.activeElement as HTMLInputElement;
       focused.value = focused.max;
       focused.dispatchEvent(new Event('input', { bubbles: true }));
