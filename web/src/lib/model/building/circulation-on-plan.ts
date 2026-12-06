@@ -227,7 +227,7 @@ export function beamRunsUnder(edge: { a: P2; b: P2 }, z: number): Array<{ id: nu
   if (L < 1e-6) return [];
   const u = { x: (edge.b.x - edge.a.x) / L, y: (edge.b.y - edge.a.y) / L };
   const mid = { x: (edge.a.x + edge.b.x) / 2, y: (edge.a.y + edge.b.y) / 2 };
-  const out: Array<{ id: number; a: number; b: number }> = [];
+  const found: Array<{ id: number; a: number; b: number; off: number }> = [];
   for (const e of modelStore.elements.values()) {
     const ni = modelStore.nodes.get(e.nodeI), nj = modelStore.nodes.get(e.nodeJ);
     if (!framesLevel(e) || !ni || !nj || Math.abs((ni.z ?? 0) - z) > 1e-6 || Math.abs((nj.z ?? 0) - z) > 1e-6) continue;
@@ -235,13 +235,15 @@ export function beamRunsUnder(edge: { a: P2; b: P2 }, z: number): Array<{ id: nu
     if (len < 1e-6) continue;
     const d = { x: (nj.x - ni.x) / len, y: (nj.y - ni.y) / len };
     if (Math.abs(d.x * u.x + d.y * u.y) < 0.94) continue;
-    if (Math.abs((mid.x - ni.x) * -d.y + (mid.y - ni.y) * d.x) > 0.6) continue;
+    const off = Math.abs((mid.x - ni.x) * -d.y + (mid.y - ni.y) * d.x);
+    if (off > 0.6) continue;
     const t = (p: P2) => (p.x - ni.x) * d.x + (p.y - ni.y) * d.y;
     const [t0, t1] = [t(edge.a), t(edge.b)].sort((p, q) => p - q) as [number, number];
     const a = Math.max(0, t0), b = Math.min(len, t1);
-    if (b - a >= 1e-3) out.push({ id: e.id, a, b });
+    if (b - a >= 1e-3) found.push({ id: e.id, a, b, off });
   }
-  return out;
+  const nearest = Math.min(...found.map((f) => f.off));
+  return found.filter((f) => f.off <= nearest + 0.05).map(({ id, a, b }) => ({ id, a, b }));
 }
 
 /** Line loads `w` (kN/m, by case) along `edge` on the beam of level `z` that runs under it; the ids, or none without a beam. */

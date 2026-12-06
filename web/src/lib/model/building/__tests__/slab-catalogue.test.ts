@@ -52,4 +52,28 @@ describe('a precast slab seated in the model', () => {
     expect(loads()).toBe(n - 1);
     expect((physicalPlates().find((p) => p.id === r.groupId)!.group.data as { precast?: unknown }).precast).toBeUndefined();
   });
+
+  it('a joist slab turned hollow-core loses its ribs\' weight and system, and the planks bring their own once', () => {
+    const r = placeSlabOnPlan({ corners: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 5 }, { x: 0, y: 5 }], level: levels[1]!, thickness: 0.25, materialId: 1, typology: 'joist' });
+    const loads = () => [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad').length;
+    const bare = loads();
+    seatSlabSystem(r.groupId!, 'joist', DEFAULT_RIBS, 'x');
+    seatSlabSystem(r.groupId!, 'hollowCore', DEFAULT_RIBS, 'x');
+    const data = physicalPlates().find((p) => p.id === r.groupId)!.group.data as { ribs?: unknown; precast?: { loadId?: number } };
+    expect(data.ribs, 'the ribs are gone').toBeUndefined();
+    expect(loads(), 'the ribs\' load is replaced by the planks\', not added to').toBe(bare + (data.precast?.loadId !== undefined ? 1 : 0));
+  });
+
+  it('a hollow-core slab turned composite keeps no plank data, and back again no deck', () => {
+    const r = placeSlabOnPlan({ corners: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 5 }, { x: 0, y: 5 }], level: levels[1]!, thickness: 0.2, materialId: 1, typology: 'hollowCore' });
+    seatSlabSystem(r.groupId!, 'hollowCore', DEFAULT_RIBS, 'x');
+    seatSlabSystem(r.groupId!, 'composite', DEFAULT_RIBS, 'x');
+    let data = physicalPlates().find((p) => p.id === r.groupId)!.group.data as { hollowCore?: unknown; deck?: unknown };
+    expect(data.hollowCore).toBeUndefined();
+    expect(data.deck).toBeDefined();
+    seatSlabSystem(r.groupId!, 'hollowCore', DEFAULT_RIBS, 'x');
+    data = physicalPlates().find((p) => p.id === r.groupId)!.group.data as { hollowCore?: unknown; deck?: unknown };
+    expect(data.deck).toBeUndefined();
+    expect(data.hollowCore).toBeDefined();
+  });
 });

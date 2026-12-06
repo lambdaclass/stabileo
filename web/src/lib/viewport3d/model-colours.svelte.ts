@@ -126,6 +126,15 @@ export function physicalIndex(groups: ReadonlyMap<number, GroupLike>): PhysicalI
 }
 
 /** Whether members are coloured by what they are: in PRO, unless coloured by section, material or group. */
+export function colourSignature(groups: ReadonlyMap<number, GroupLike>): string {
+  const parts: string[] = [];
+  for (const g of groups.values()) {
+    const d = physicalDataOf(g as never);
+    if (d) parts.push(`${g.id}:${d.kind}:${d.typology ?? ''}:${(g.members.elements ?? []).join(',')}:${(g.members.quads ?? []).join(',')}:${(g.members.plates ?? []).join(',')}`);
+  }
+  return parts.join('|');
+}
+
 export const byElement = () => uiStore.analysisMode === 'pro' && uiStore.elementColorMode === 'uniform';
 
 type P3 = { x: number; y: number; z?: number };

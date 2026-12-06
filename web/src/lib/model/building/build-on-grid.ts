@@ -251,7 +251,9 @@ export function wallGridMesh(pt: (s: number, z: number) => Vec3, length: number,
     if (end || !top) onEnds.add(Math.round(z * 1e6) / 1e6);
   }
   const stations = (lo: number, hi: number, fixed: Iterable<number>): number[] => {
-    const keys = [...new Set([lo, hi, ...[...fixed].filter((x) => x > lo + 1e-6 && x < hi - 1e-6)])].sort((p, q) => p - q);
+    const keys = [lo];
+    for (const x of [...fixed].filter((v) => v > lo + 1e-4 && v < hi - 1e-4).sort((p, q) => p - q)) if (x - keys[keys.length - 1]! > 1e-4) keys.push(x);
+    keys.push(hi);
     const out: number[] = [keys[0]!];
     for (let i = 1; i < keys.length; i++) {
       const from = keys[i - 1]!, to = keys[i]!, n = Math.max(1, Math.ceil((to - from) / size - 1e-9));

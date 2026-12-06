@@ -29,8 +29,9 @@
   }
   function angle(e: Event & { currentTarget: HTMLInputElement }) {
     const v = num(e);
-    if (Number.isFinite(v)) edit({ angle: spanDegrees(v) });
-    e.currentTarget.value = String(Math.round(s.angle * 10) / 10);
+    const next = Number.isFinite(v) ? spanDegrees(v) : s.angle;
+    if (Number.isFinite(v)) edit({ angle: next });
+    e.currentTarget.value = String(Math.round(next * 10) / 10);
   }
 </script>
 

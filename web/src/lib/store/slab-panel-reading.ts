@@ -86,20 +86,27 @@ function systemWeightLoads(g: Group): Set<number> {
 type Results = ReturnType<typeof activePerCombo3D> extends Map<number, infer R> ? R : never;
 
 /** The panel's shells by row across the direction, keyed by the row's distance along it from the panel's first row. */
-function rowsAlong(quads: readonly Quad[], deg: number): Array<[number, number[]]> {
+export function rowsAlong(quads: readonly Quad[], deg: number): Array<[number, number[]]> {
   const u = spanVector(deg);
   const centroid = (q: Quad) => { const ps = q.nodes.map((n) => modelStore.nodes.get(n)!); return { x: ps.reduce((s, p) => s + p.x, 0) / ps.length, y: ps.reduce((s, p) => s + p.y, 0) / ps.length }; };
   const lo = Math.min(...quads.flatMap((q) => q.nodes.map((n) => { const p = modelStore.nodes.get(n)!; return p.x * u.x + p.y * u.y; })));
   const rowsBy = new Map<number, number[]>();
-  for (const q of quads) { const c = centroid(q); const at = Math.round((c.x * u.x + c.y * u.y - lo) * 100) / 100; rowsBy.set(at, [...(rowsBy.get(at) ?? []), q.id]); }
+  const square = Math.abs(u.x) > 0.999 || Math.abs(u.y) > 0.999;
+  const sizes = quads.map((q) => { const ps = q.nodes.map((n) => modelStore.nodes.get(n)!); return Math.max(...ps.map((p, i) => { const r = ps[(i + 1) % ps.length]!; return Math.hypot(r.x - p.x, r.y - p.y); })); }).sort((a, b) => a - b);
+  const strip = sizes[Math.floor(sizes.length / 2)] ?? 1;
+  for (const q of quads) {
+    const c = centroid(q), along = c.x * u.x + c.y * u.y - lo;
+    const at = square ? Math.round(along * 100) / 100 : Math.round((Math.floor(along / strip) + 0.5) * strip * 100) / 100;
+    rowsBy.set(at, [...(rowsBy.get(at) ?? []), q.id]);
+  }
   return [...rowsBy].sort((a, b) => a[0] - b[0]);
 }
 
 /** Mean bending moment across a row, per metre, about the face normal to the direction `deg`, in one result set; null when the row has none. */
-function rowMean(r: Results, rowIds: readonly number[], deg: number): number | null {
+export function rowMean(r: Results, rowIds: readonly number[], deg: number): number | null {
   const st = new Map([...(r.quadStresses ?? []), ...(r.plateStresses ?? [])].map((s) => [s.elementId, s]));
   const u = spanVector(deg);
-  const vals = rowIds.map((id) => st.get(id)).filter(Boolean).map((s) => s!.mx * u.x * u.x + s!.my * u.y * u.y + 2 * s!.mxy * u.x * u.y);
+  const vals = rowIds.map((id) => st.get(id)).filter(Boolean).map((s) => (s!.mx ?? 0) * u.x * u.x + (s!.my ?? 0) * u.y * u.y + 2 * (s!.mxy ?? 0) * u.x * u.y);
   return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
 }
 

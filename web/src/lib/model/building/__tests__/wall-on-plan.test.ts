@@ -5,6 +5,7 @@ import '../../../store/index';
 import { physicalGroups } from '../../../store/physical';
 import { beamFromRect, footprintAt, placeColumnOnPlan } from '../draw-on-plan';
 import { placeWallOnPlan } from '../wall-on-plan';
+import { wallGridMesh } from '../build-on-grid';
 import { wallsAtLevel } from '../plan-supports';
 import { slabFraming } from '../slab-on-plan';
 import type { Level } from '../../grid';
@@ -27,6 +28,13 @@ describe('a wall drawn on the plan', () => {
     expect(r.created).toBe(1);
     expect(r.skipped).toBe(1);
     expect(r.refused).toBe('opening');
+  });
+
+  it('meshed with an opening whose edge sums to a hair off a node already there, makes no sliver of cells', () => {
+    modelStore.addNode(1.2, 0, 0);
+    const m = wallGridMesh((s, z) => [s, 0, z], 4, 0, 3, [{ offset: 0.3, width: 0.9, sill: 0, height: 2.1 }], 0.5);
+    const widths = m.cells.map((c) => { const xs = c.map((i) => m.points[i]![0]); return Math.max(...xs) - Math.min(...xs); });
+    expect(Math.min(...widths)).toBeGreaterThan(1e-3);
   });
 
   it('stands on its level as thick as it was drawn', () => {

@@ -52,7 +52,7 @@
   import { circulationShellKeys } from '../lib/model/building/circulation-on-plan';
   import { isInternalZone } from '../lib/model/use-zones';
   import { asBuiltShown, buildingDetailSpecs, carriedUnderRay } from '../lib/viewport3d/building-detail';
-  import { byElement, modelColours } from '../lib/viewport3d/model-colours.svelte';
+  import { byElement, colourSignature, modelColours } from '../lib/viewport3d/model-colours.svelte';
   import { buildBuildingDetail, dimBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
   import { underlayView } from '../lib/store/underlay-view.svelte';
@@ -1561,9 +1561,10 @@
 
   $effect(() => { if (__PUBLIC_FEATURES__.proRcSheets && sceneHost.solo) untrack(() => { handleMouseLeave(); uiStore.clearSelection(); }); });
   // The colours by element: a change of scheme or colour, of how members are coloured, or of what an element is.
+  const colourGroups = $derived(byElement() ? colourSignature(modelStore.model.groups) : '');
   $effect(() => {
     if (sceneHeld()) return;
-    void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void modelStore.model.groups;
+    void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void colourGroups;
     untrack(() => { syncElements(); syncShells(); syncSelection(); });
     invalidate();
   });

@@ -158,6 +158,22 @@ describe('a stair put on its supports as loads', () => {
   });
 });
 
+describe('a stair on its supports beside a second, parallel beam', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('puts its head reaction once, on the beam it lands on', () => {
+    placeBeamOnPlan({ a: { x: 4.5, y: -2 }, b: { x: 4.5, y: 2 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    placeBeamOnPlan({ a: { x: 4.9, y: -2 }, b: { x: 4.9, y: 2 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    const lay = layoutCirculation(base);
+    const r = placeCirculationAsLoads(base, lay, { materialId: 1, waist: 0.15, live: 3 });
+    const total = modelStore.model.loads.filter((l) => l.type === 'distributed3d').reduce((t, l) => {
+      const d = l.data as unknown as { qZI: number; a?: number; b?: number };
+      return t - d.qZI * ((d.b ?? 0) - (d.a ?? 0));
+    }, 0);
+    expect(total, 'the reaction across the stair\'s width, not twice').toBeCloseTo(r.head * 1.2, 6);
+  });
+});
+
 describe('panels, beams by typology and ribbed slabs', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
 

@@ -57,10 +57,18 @@ export function ribbedModel(g: RibbedGeometry): { thickness: number; extraWeight
  * weight load it was given then, so a change of type leaves no stale load. Returns what it did.
  */
 export function seatSlabSystem(groupId: number, typology: string | undefined, ribs: Ribs, direction: SpanDir): { thickness: number; extraWeight: number } | null {
+  const before = (modelStore.model.groups.get(groupId)?.data as { ribs?: { loadId?: number } } | undefined)?.ribs;
+  if (before && (typology === 'hollowCore' || typology === 'composite')) {
+    modelStore.batch(() => {
+      if (before.loadId !== undefined && modelStore.model.groups.has(before.loadId)) removeFloorLoadDef(before.loadId);
+      setSlabSystem(`S${groupId}`, null);
+      patchGroupData(groupId, { ribs: undefined });
+      seatDropPanels(groupId);
+    });
+  }
   const precast = seatPrecastSystem(groupId, typology, direction);
   if (precast) return precast;
   const g = ribbedGeometry(typology, ribs);
-  const before = (modelStore.model.groups.get(groupId)?.data as { ribs?: { loadId?: number } } | undefined)?.ribs;
   if (!g && !before) return null;
   const m = g ? ribbedModel(g) : null;
   modelStore.batch(() => {
@@ -176,11 +184,13 @@ export function seatPrecastSystem(groupId: number, typology: string | undefined,
       const hc = hollowCore(depth, undefined, before?.width);
       weight = hc.weight;
       extra.hollowCore = { width: hc.width, cores: hc.cores, diameter: hc.diameter };
+      extra.deck = undefined;
     } else {
       const deck = deckOf(before?.deck);
       const cc = compositeConcrete(deck, depth);
       weight = cc.area * rho + deck.sheetWeight;
       extra.deck = { height: deck.height, pitch: deck.pitch, bottom: deck.bottom, top: deck.top };
+      extra.hollowCore = undefined;
     }
     // The plate keeps the topping; the planks or deck ribs are members under it (`slab-ribs.ts`).
     const ribs = ribSystem({ typology: kind, precast: { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(before?.width ? { width: before.width } : {}) } }, 0)!;
