@@ -13,7 +13,7 @@ import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
 
 const MATH = [1, 2, 8, 9, 12, 13, 14, 15, 16, 17];
 const ENGINEERING = [3, 4, 5, 6, 7, 10, 11, 18, 19];
-const ALL_LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'];
+const ALL_LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'];
 const live = new Set(EXPERIMENTS.map((e) => e.paperId));
 const catalogue = catalog.papers.filter((p) => !live.has(p.id));
 const numbersOf = (papers: { id: string }[]) => papers.map((p) => STABILEO_PAPERS[p.id].n);
@@ -44,7 +44,7 @@ it('filters the Stabileo papers by track: 19, then 10, then 9, then 19 again', (
   expect(inTrack(stabileoPapers, null)).toEqual(stabileoPapers);
 });
 
-it('writes every new string in all 11 languages, keeping placeholders and numbers', () => {
+it('writes every new string in every language, keeping placeholders and numbers', () => {
   expect(Object.keys(stabileoResearchStrings).sort()).toEqual([...ALL_LOCALES].sort());
   const flat = ({ tracks, ...rest }: StabileoResearchStrings): Record<string, string> => ({ ...rest, ...Object.fromEntries(TRACKS.map((t) => [`tracks.${t}`, tracks[t]])) });
   const en = flat(stabileoResearchStrings.en);

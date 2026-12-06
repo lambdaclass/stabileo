@@ -15312,6 +15312,7 @@ const id: Translations = {
   'landing.mapLoading': "Memuat peta…",
   'landing.mapUnavailable': "Peta tidak tersedia saat ini. Coba lagi dalam beberapa menit.",
   'landing.footStaad': "Alternatif STAAD.Pro",
+  'landing.footCoverage': "Bahasa dan standar",
   'design.error.runSuperseded': 'Proses desain lain atau perubahan model masuk saat proses ini dijeda, sehingga proses ini berhenti tanpa laporan. Jalankan lagi.',
   'pro.deflBasisRefused': "Lendutan tidak diverifikasi ({names}): {reason}",
   'verdict.project.held.deflectionUnverified': "{n} dengan lendutan yang tidak diverifikasi",
