@@ -102,6 +102,18 @@ const translations: Record<Locale, Record<ComparisonFailure, string>> = {
     'peak-step': "Пик на другом шаге",
     'iterations': "Отличается число итераций",
   },
+  id: {
+    'frame-order': "Frame hilang atau tidak berurutan",
+    'nonfinite-step': "Hasil langkah tidak valid",
+    'nonconverged': "Langkah tidak konvergen",
+    'load-coordinate-mismatch': "Waktu atau perpindahan berbeda",
+    'damage-max': "Kerusakan maksimum berbeda",
+    'fields': "Pemeriksaan medan nodal atau tegangan gagal",
+    'force-relative': "Toleransi gaya relatif terlampaui",
+    'force-absolute': "Toleransi gaya absolut terlampaui",
+    'peak-step': "Puncak terjadi pada langkah lain",
+    'iterations': "Jumlah iterasi berbeda",
+  },
   zh: {
     'frame-order': "帧缺失或顺序错误",
     'nonfinite-step': "步骤结果无效",

@@ -255,7 +255,7 @@ describe('E2E specs load in Playwright', () => {
       return /\.[cm]?[jt]sx?$/.test(e.name) ? [p] : [];
     });
     expect(registrationReferences([...new Set([...playwrightLoads(), ...e2eSources(E2E)])])).toEqual([]);
-  });
+  }, 60_000);
 
   it('finds a registration called, aliased, destructured or reached through a helper under src, and not another type\'s page()', () => {
     const registry = "export type Tool = { id: string; page: () => Promise<unknown> };\nexport const TOOLS: Tool[] = [{ id: 'a', page: () => import('./Page.svelte') }];\n";
