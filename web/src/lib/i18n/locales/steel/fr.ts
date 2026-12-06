@@ -1831,6 +1831,7 @@ const steelFr: Translations = {
   'steelSheet.unify.criteria': 'Critères',
   'steelSheet.unify.sets': 'Voir les groupes',
   'steelSheet.bracing.other': 'Autre espacement et longueurs de flambement',
+  'steelSheet.report.stale': 'La feuille acier n\'est pas à jour : recalculez-la pour que le rapport montre ses vérifications.',
 };
 
 export default withA360(steelFr, 'fr');

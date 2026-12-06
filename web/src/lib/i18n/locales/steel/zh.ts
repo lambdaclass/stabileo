@@ -1776,6 +1776,7 @@ const steelZh: Translations = {
   "steelSheet.unify.criteria": "准则",
   "steelSheet.unify.sets": "显示分组",
   "steelSheet.bracing.other": "其他间距和计算长度",
+  "steelSheet.report.stale": "钢结构表格未更新：请重新计算，以便报告显示其验算。",
 };
 
 export default withA360(steelZh, 'zh');

@@ -774,9 +774,10 @@ pub fn cirsoc301_ratio_enclosures(
     let has_axial = tiny.lt(n.abs());
     let has_mx = tiny.lt(mx);
     let inter_runs = tri_or(has_axial.and(tri_or(has_mx, has_my)), has_mx.and(has_my));
+    let single_angle = c3::shape_of(m.shape.as_deref()) == Some(c3::Shape::SingleAngle);
     let interaction = present(inter_runs, || {
-        // H.1: the axial ratio of the demand's sign (compression at Nu = 0), the
-        // flexural ratios of both axes.
+        // H.1 (H.2 for a single angle, on its principal axes): the axial ratio of the demand's
+        // sign (compression at Nu = 0), the flexural ratios of both axes.
         let ar_t = ratio(CIRSOC301_CHECK_NAMES[0], t_dem, &cap_t);
         let ar_c = ratio(CIRSOC301_CHECK_NAMES[1], c_dem, &cap_c);
         let ar = match n.lt(zero) {
@@ -784,6 +785,14 @@ pub fn cirsoc301_ratio_enclosures(
             Tri::False => ar_c?,
             Tri::Unknown => ar_t?.hull(ar_c?),
         };
+        if single_angle {
+            let (phi_w, phi_z, th) = c3::angle_principal::<Interval>(m, &mut c3::Steps::new(false)).map_err(|r| r.key)?;
+            let (c, s) = if c3::long_leg_horizontal(m) { (th.sin().abs(), th.cos().abs()) } else { (th.cos().abs(), th.sin().abs()) };
+            let (c, s) = (Interval::point(c), Interval::point(s));
+            let rw = ratio(CIRSOC301_CHECK_NAMES[5], mx * c + my * s, &Ok(phi_w))?;
+            let rz = ratio(CIRSOC301_CHECK_NAMES[5], mx * s + my * c, &Ok(phi_z))?;
+            return Ok(ar + rw + rz);
+        }
         let ry = flex_y_full.clone()?;
         Ok(cirsoc301_interaction(ar, flex_x, ry))
     })?;

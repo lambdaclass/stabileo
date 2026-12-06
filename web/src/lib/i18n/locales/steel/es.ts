@@ -1659,5 +1659,6 @@ const steelEs: Record<string, string> = {
   'steelSheet.unify.criteria': 'Criterios',
   'steelSheet.unify.sets': 'Ver grupos',
   'steelSheet.bracing.other': 'Otra separación y longitudes de pandeo',
+  'steelSheet.report.stale': 'La planilla de acero no está al día: recalculala para que el informe muestre sus verificaciones.',
 };
 export default withA360(steelEs, 'es');

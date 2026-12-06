@@ -178,7 +178,7 @@ pub fn traced_checks(m: &Ec3MemberData, f: &Ec3DesignForces) -> Ec3Checks {
     };
 
     // 6.2.8: past half Vpl,Rd the shear area carries a reduced yield strength (1 − ρ)·fy.
-    let rho = if vpl > 0.0 && v_ed > 0.5 * vpl { (2.0 * v_ed / vpl - 1.0).powi(2) } else { 0.0 };
+    let rho = if vpl > 0.0 && v_ed > 0.5 * vpl { (2.0 * v_ed / vpl - 1.0).powi(2).min(1.0) } else { 0.0 };
     let mc_y = caps.mc_y_rd;
     let my_v = if rho > 0.0 {
         match (m.geometry.clone(), plastic) {
@@ -311,13 +311,14 @@ fn finish(
                 Some(Ec3Geometry::Rhs { h, b, t }) => {
                     let aw = ((m.a - 2.0 * b * t) / m.a).min(0.5);
                     let af = ((m.a - 2.0 * h * t) / m.a).min(0.5);
-                    let ab = (1.66 / (1.0 - 1.13 * nn * nn)).min(6.0);
+                    let den = 1.0 - 1.13 * nn * nn;
+                    let ab = if den <= 1.66 / 6.0 { 6.0 } else { 1.66 / den };
                     ((mply * (1.0 - nn) / (1.0 - 0.5 * aw)).min(mply), (mplz * (1.0 - nn) / (1.0 - 0.5 * af)).min(mplz), ab, ab)
                 }
                 Some(Ec3Geometry::Chs { .. }) => (mply * (1.0 - nn.powf(1.7)), mplz * (1.0 - nn.powf(1.7)), 2.0, 2.0),
                 None => return refused(1.0, "6.2.9", "geometry", &[], st),
             };
-            if nn >= 1.0 {
+            if nn >= 1.0 || !(mny > 0.0 && mnz > 0.0) {
                 st.push("s.plastic", &[("n", n(nn, 3)), ("MNy", n(0.0, 2)), ("MNz", n(0.0, 2)), ("alpha", n(alpha, 2)), ("beta", n(beta, 2)), ("value", n(f64::INFINITY, 3))]);
                 return outcome(f64::INFINITY, 1.0, "6.2.9.1", Map::new(), st);
             }

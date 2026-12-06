@@ -51,7 +51,7 @@ import { levelNamer, measure } from './takeoff';
 import type { MemoriaElement, MemoriaInput, ScopeEntry } from '../report/memoria/types';
 import { lateralAnchorageRow, lateralReadingKey } from '../engine/design/lateral-anchorage-row';
 import { sheetDocuments } from './rc-sheets-documents';
-import { steelSheetDocuments } from '../steel-sheets/documents';
+import { staleSteelSheet, steelSheetDocuments } from '../steel-sheets/documents';
 
 const TOL = 0.05;
 type Tr = (key: string, params?: Record<string, string | number>) => string;
@@ -298,12 +298,14 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
   const sheets = __PUBLIC_FEATURES__.proRcSheets ? sheetDocuments?.report(tr, n2) : null;
   if (sheets) elements.push(...sheets.elements);
   const steelSheet = steelSheetDocuments(locale);
+  const stale = steelSheet ? null : staleSteelSheet(locale);
   const verified = new Map(verificationStore.steel.map((v) => [(v as { elementId: number }).elementId, v]));
-  for (const id of [...new Set([...verified.keys(), ...(steelSheet?.keys() ?? [])])].sort((a, b) => a - b)) {
+  for (const id of [...new Set([...verified.keys(), ...(steelSheet?.keys() ?? []), ...(stale?.ids ?? [])])].sort((a, b) => a - b)) {
     const v = verified.get(id);
     const own = steelSheet?.get(id);
-    if (!own && !v) continue;
-    elements.push({ id: `s${id}`, family: 'steel', name: elName(id, vertical(m.elements.get(id) ?? { nodeI: 0, nodeJ: 0 }) ? 'column' : 'beam'), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: own?.rows ?? steelCheckRows(v!), notes: own?.notes ?? [] });
+    const staleNote = stale?.ids.has(id) ? [stale.note] : [];
+    if (!own && !v && !staleNote.length) continue;
+    elements.push({ id: `s${id}`, family: 'steel', name: elName(id, vertical(m.elements.get(id) ?? { nodeI: 0, nodeJ: 0 }) ? 'column' : 'beam'), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: own?.rows ?? (v ? steelCheckRows(v) : []), notes: own?.notes ?? staleNote });
   }
   const punchingBy = new Map<string, CheckRow[]>();
   for (const a of detailingStore.assemblies) for (const r of a.families ?? []) {

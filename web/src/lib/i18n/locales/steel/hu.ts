@@ -1776,6 +1776,7 @@ const steelHu: Translations = {
   "steelSheet.unify.criteria": "Feltételek",
   "steelSheet.unify.sets": "Csoportok",
   "steelSheet.bracing.other": "Más osztás és kihajlási hosszak",
+  "steelSheet.report.stale": "Az acéllap nem naprakész: számolja újra, hogy a jelentés mutassa az ellenőrzéseit.",
 };
 
 export default withA360(steelHu, 'hu');

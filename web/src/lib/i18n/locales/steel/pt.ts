@@ -1657,5 +1657,6 @@ const steelPt: Record<string, string> = {
   'steelSheet.unify.criteria': 'Critérios',
   'steelSheet.unify.sets': 'Ver grupos',
   'steelSheet.bracing.other': 'Outro espaçamento e comprimentos de flambagem',
+  'steelSheet.report.stale': 'A planilha de aço não está atualizada: recalcule-a para que o relatório mostre suas verificações.',
 };
 export default withA360(steelPt, 'pt');

@@ -1776,6 +1776,7 @@ const steelIt: Translations = {
   "steelSheet.unify.criteria": "Criteri",
   "steelSheet.unify.sets": "Mostra gruppi",
   "steelSheet.bracing.other": "Altra spaziatura e lunghezze di libera inflessione",
+  "steelSheet.report.stale": "Il foglio acciaio non è aggiornato: ricalcolalo perché la relazione mostri le sue verifiche.",
 };
 
 export default withA360(steelIt, 'it');

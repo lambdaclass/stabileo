@@ -11,6 +11,7 @@ import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { steelSheets } from '../../store/steel-sheets.svelte';
 import { memoriaInput } from '../../store/memoria-inputs';
 import en from '../../i18n/locales/en';
+import steelEn from '../../i18n/locales/steel/en';
 
 function beam(): number {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); verificationStore.clear(); steelSheets.clear();
@@ -32,7 +33,7 @@ describe('the documents read the steel sheet in force', () => {
   beforeAll(async () => { await initSolver(); });
   afterEach(() => { uiStore.analysisMode = '3d'; });
 
-  it('reports a member with the sheet’s EN 1993-1-1 rows and their working, and not once the sheet is out of date', async () => {
+  it('reports a member with the sheet’s EN 1993-1-1 rows and their working, and once the sheet is out of date says so instead', async () => {
     uiStore.analysisMode = 'pro';
     const e = beam();
     await steelSheets.setCode('en1993-1-1');
@@ -47,5 +48,6 @@ describe('the documents read the steel sheet in force', () => {
     expect(steelSheets.outOfDate).toBe(true);
     const stale = memoriaInput(tr, 'en').elements.find((x) => x.id === `s${e}`);
     expect(stale?.rows.some((r) => r.code === 'en-1993-1-1') ?? false).toBe(false);
+    expect(stale?.notes).toContain((steelEn as Record<string, string>)['steelSheet.report.stale']);
   });
 });

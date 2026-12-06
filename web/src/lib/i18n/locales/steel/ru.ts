@@ -1774,6 +1774,7 @@ const steelRu: Translations = {
   "steelSheet.unify.criteria": "Критерии",
   "steelSheet.unify.sets": "Показать группы",
   "steelSheet.bracing.other": "Другой шаг и расчётные длины",
+  "steelSheet.report.stale": "Таблица стали устарела: пересчитайте её, чтобы отчёт показал её проверки.",
 };
 
 export default withA360(steelRu, 'ru');

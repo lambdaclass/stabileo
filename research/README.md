@@ -91,8 +91,10 @@ calendars. Once they are confirmed in Bitcoin, check them with `ots upgrade <fil
 Paper 04 runs its incremental dynamic analyses on Stabileo's own solver:
 `engine/src/solver/nonlinear_dynamic.rs` (2D steel moment frames with IMKBilin hinges)
 and the `engine/src/bin/stabileo_ida.rs` CLI. The campaign datasets are in
-`code/flagship_c_stabileo_v3_data.json` and `code/flagship_c_v4_supplement.json`, and the
-OpenSeesPy 3.8.0 cross-checks in `code/opensees_fema_p695/`. `code/verify_flagship_c.py`
+[`papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/flagship_c_stabileo_v3_data.json`](papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/flagship_c_stabileo_v3_data.json) and
+[`papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/flagship_c_v4_supplement.json`](papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/flagship_c_v4_supplement.json), and the
+OpenSeesPy 3.8.0 cross-checks in [`papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/opensees_fema_p695/`](papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/opensees_fema_p695/).
+[`papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/verify_flagship_c.py`](papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/verify_flagship_c.py)
 recomputes the paper's tables from the archived datasets. Paper 04 is not a runnable
 experiment page: research CI writes no `VALIDATION.json` for it and it has no
 `reference-results/MANIFEST.json`.

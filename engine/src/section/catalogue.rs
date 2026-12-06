@@ -530,8 +530,9 @@ pub fn tapered_i_section(
     if tip_thickness <= 0.0 {
         return Err("flange taper leaves no thickness at the tip".into());
     }
-    // The toe is bounded by the flange's thickness at the tip, as in `tapered_channel`.
-    let r_root = r_root.min(hb - tb).min(hh - tf);
+    // The toe is bounded by the flange's thickness at the tip, as in `tapered_channel`; the root by
+    // the clear web at the web face, which a flange thickening towards the web makes less than hh − tf.
+    let r_root = r_root.min(hb - tb).min(hh - tf).min(m * tb + c);
     let r_toe = r_toe.min(hb - tb).min(tip_thickness);
     // Both fillets share the overhang: sized apart, they could overlap and cross the outline.
     let (r_root, r_toe) = match r_root + r_toe {
@@ -647,29 +648,21 @@ pub fn angle_section_filleted(
     let n = arc_segments.max(1);
 
     let mut v: Vec<[f64; 2]> = vec![[0.0, 0.0], [b, 0.0]];
-    // Horizontal leg's toe, then the root fillet, then the vertical leg's toe.
-    // A toe radius equal to the thickness rounds the whole leg end: its arc then starts and ends
-    // on the outer faces, so those endpoints are dropped rather than left a rounding error apart.
+    // Horizontal leg's toe, then the root fillet, then the vertical leg's toe. Each toe arc's own
+    // ends stand for the face corners: a corner pushed beside them lands a rounding error away.
     let full_toe = r2 >= t;
     if r2 > 0.0 {
         let arc = arc_points(b - r2, t - r2, r2, 0.0, pi / 2.0, n);
-        if full_toe {
-            v.extend_from_slice(&arc[1..]);
-        } else {
-            v.push([b, t - r2]);
-            v.extend(arc);
-        }
+        v.extend_from_slice(if full_toe { &arc[1..] } else { &arc[..] });
     } else {
         v.push([b, t]);
     }
     if r1 > 0.0 {
-        v.push([t + r1, t]);
         v.extend(arc_points(t + r1, t + r1, r1, -pi / 2.0, -pi, n));
     } else {
         v.push([t, t]);
     }
     if r2 > 0.0 {
-        v.push([t, h - r2]);
         let mut arc = arc_points(t - r2, h - r2, r2, 0.0, pi / 2.0, n);
         if full_toe {
             arc.pop();
@@ -1294,6 +1287,45 @@ mod rolled_profile_validation {
         let (a, ix, _) = props(&g);
         assert!((a / 1.43 - 1.0).abs() < 0.006, "{a}");
         assert!((ix / 0.765 - 1.0).abs() < 0.008, "{ix}");
+    }
+
+    fn crosses(p: &[[f64; 2]]) -> Option<(usize, usize)> {
+        let side = |a: [f64; 2], b: [f64; 2], c: [f64; 2]| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        let n = p.len();
+        for i in 0..n {
+            for j in i + 2..n {
+                if i == 0 && j == n - 1 {
+                    continue;
+                }
+                let (a, b, c, d) = (p[i], p[(i + 1) % n], p[j], p[(j + 1) % n]);
+                if side(a, b, c) * side(a, b, d) < -1e-12 && side(c, d, a) * side(c, d, b) < -1e-12 {
+                    return Some((i, j));
+                }
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn a_root_fillet_larger_than_the_clear_web_at_a_thickening_flange_never_crosses_the_axis() {
+        // Flange 10 mm thick 40 mm out, sloping 1:2 towards the web: 22.5 mm of clear web at its face.
+        let g = tapered_i_section(100.0, 100.0, 10.0, 10.0, 0.5, 35.0, 0.0, 40.0, 8, src()).unwrap();
+        let v = &g.polygons[0].vertices;
+        assert_eq!(crosses(v), None, "the outline crosses itself");
+    }
+
+    #[test]
+    fn a_toe_rounded_short_of_the_thickness_leaves_no_sliver_edge() {
+        // GB ∠25x16x4 and ∠20x4: toe r/3 = 1.333 mm, where (t − r2) + r2 ≠ t in floating point.
+        for (h, b, t, r1, r2) in [(25.0, 16.0, 4.0, 3.5, 3.5 / 3.0 + 0.1667), (20.0, 20.0, 4.0, 3.5, 4.0 / 3.0), (25.0, 16.0, 4.0, 4.0, 4.0 / 3.0)] {
+            let g = angle_section_filleted(h, b, t, r1, r2, 8, src()).unwrap();
+            let v = &g.polygons[0].vertices;
+            for i in 0..v.len() {
+                let (p, q) = (v[i], v[(i + 1) % v.len()]);
+                let d = ((q[0] - p[0]).powi(2) + (q[1] - p[1]).powi(2)).sqrt();
+                assert!(d == 0.0 || d > 1e-6, "{h}x{b}x{t} r2 {r2}: edge {i} is a {d} sliver");
+            }
+        }
     }
 
     #[test]

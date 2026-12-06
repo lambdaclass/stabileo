@@ -1653,5 +1653,6 @@ const steelEn: Record<string, string> = {
   'steelSheet.unify.criteria': 'Criteria',
   'steelSheet.unify.sets': 'Show groups',
   'steelSheet.bracing.other': 'Other spacing and buckling lengths',
+  'steelSheet.report.stale': 'The steel sheet is out of date: recalculate it for the report to show its checks.',
 };
 export default withA360(steelEn, 'en');

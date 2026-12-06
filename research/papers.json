@@ -2416,7 +2416,7 @@
     "stochastic collapse",
     "Moreau sweeping process"
    ],
-   "summary": "Proves that for a gravity-destabilized (P–Δ) elastoplastic oscillator driven by weak white noise, the mean times to first yield and to collapse share the same Freidlin–Wentzell exponent, while every deterministic controlled path to collapse needs strictly more action; plastic slip produces the gap. The result also holds under Ornstein–Uhlenbeck forcing, and partial results extend to multi-story shear frames.",
+   "summary": "Proves that for a gravity-destabilized (P–Δ) elastoplastic oscillator driven by weak white noise, the mean times to first yield and to collapse share the same Freidlin–Wentzell exponent, while every deterministic controlled path to collapse needs strictly more action; plastic slip produces the gap. Under Ornstein–Uhlenbeck forcing the equality is proved for the overdamped oscillator; in the general underdamped case the matching stochastic collapse upper bound remains open. Partial results extend to multi-story shear frames.",
    "summary_source": "full-text",
    "code": [],
    "data": [
@@ -2510,7 +2510,7 @@
     "Arias intensity",
     "shear frames"
    ],
-   "summary": "Shows that under energy-bounded (Arias-intensity) base excitation the elastic-to-rigid stiffness limit of elastoplastic structures is singular: on a two-mass frame the minimum energy to reach a displacement drops by up to the mass ratio, and a base-fuse locking theorem keeps the upper stories rigid in rigid-plastic shear frames. Elastoplastic frames and 2D walls still undercut those rigid-plastic floors and invert the collapse mode, also across 149 recorded accelerograms.",
+   "summary": "Shows that under energy-bounded (Arias-intensity) base excitation the elastic-to-rigid stiffness limit of elastoplastic structures is singular: on a two-mass frame the minimum energy to reach a displacement jumps at the rigid limit by a factor of at least (m1 + m2)/m2, with equality for the large-displacement slopes, and a base-fuse locking theorem keeps the upper stories rigid in rigid-plastic shear frames. Elastoplastic frames and 2D walls still undercut those rigid-plastic floors and invert the collapse mode, also across 149 recorded accelerograms.",
    "summary_source": "full-text",
    "code": [],
    "data": [
@@ -2606,7 +2606,7 @@
     "quasipotential",
     "rocking block"
    ],
-   "summary": "Proves an action–dissipation quasipotential for the worst-case ground-motion energy of nonlinear structures, integrating energy-dependent damping along the whole climb to failure. It gives the closed-form ratio 2/(α + 1) between the exact and the equivalent-linear energy for velocity-power dampers, so equivalent linearization is conservative for friction and sub-linear dampers and unconservative for super-linear drag; extensions cover rocking blocks and 149 recorded accelerograms.",
+   "summary": "Proves an action–dissipation quasipotential for the worst-case ground-motion energy of nonlinear structures, integrating energy-dependent damping along the whole climb to failure. In the weak-dissipation limit it gives the closed-form ratio 2/(α + 1) between the exact and the equivalent-linear energy for velocity-power dampers, so in that limit equivalent linearization is conservative for friction and sub-linear dampers and unconservative for super-linear drag; extensions cover rocking blocks and 149 recorded accelerograms.",
    "summary_source": "full-text",
    "code": [],
    "data": [
@@ -2747,7 +2747,7 @@
     "tetrahedral elements",
     "certified computation"
    ],
-   "summary": "An exact-rational Prager–Synge error-bounding framework for 3D quadratic tetrahedral elasticity: an untrusted solver reconstructs equilibrated H(div) stresses on Alfeld splits, and a checker verified in Lean 4 confirms exact equilibrium and computes guaranteed energy error brackets. It drives adaptive refinement on the Fichera corner, and its local certificates come within 1% to 2.5% of a global optimal equilibrator.",
+   "summary": "An exact-rational Prager–Synge error-bounding framework for 3D quadratic tetrahedral elasticity: an untrusted solver reconstructs equilibrated H(div) stresses on Alfeld splits, and a checker verified in Lean 4 confirms exact equilibrium and computes energy error brackets, guaranteed for the continuum under external polyhedral-realization and Sobolev/Korn lifting assumptions. It drives adaptive refinement on the Fichera corner, and on the principal smoothed cases its local certificates come within 1.007–1.025× of a floating-point global comparator.",
    "summary_source": "full-text",
    "code": [],
    "data": [
@@ -3179,7 +3179,7 @@
     "SRSS combination",
     "critical excitation"
    ],
-   "summary": "Finds the largest relative displacement two linear oscillators can reach under one common ground acceleration whose response spectrum stays inside a design envelope, the question behind building-separation rules. In the light-damping limit it gives exact closed forms in the frequency detuning and locates where the SRSS rule stops being safe, between δ ≈ 1.20 and 1.24, with Lean 4 proofs and a 149-record benchmark.",
+   "summary": "Finds the largest relative displacement two linear oscillators can reach under one common ground acceleration whose response spectrum stays inside a design envelope, the question behind building-separation rules. In the light-damping limit, with the spectrum constraint imposed only at the two oscillator frequencies, it gives exact closed forms in the frequency detuning; with the full-spectrum constraint it gives bounds and certifies that the SRSS rule stops being safe between δ ≈ 1.20 and 1.24, with Lean 4 proofs and a 149-record benchmark.",
    "summary_source": "full-text",
    "code": [],
    "data": [

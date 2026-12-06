@@ -1831,6 +1831,7 @@ const steelTr: Translations = {
   'steelSheet.unify.criteria': 'Ölçütler',
   'steelSheet.unify.sets': 'Grupları göster',
   'steelSheet.bracing.other': 'Başka aralık ve burkulma boyları',
+  'steelSheet.report.stale': 'Çelik tablosu güncel değil: raporun kontrollerini göstermesi için yeniden hesaplayın.',
 };
 
 export default withA360(steelTr, 'tr');

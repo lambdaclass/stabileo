@@ -2230,7 +2230,7 @@ fn angle_principal_geometry(ang: &AngleData) -> AnglePrincipal {
 /// angle from the geometric axis parallel to the short leg: (φMnw, φMnz, θ), for H.2. The toe in
 /// compression is not known, so each limit state is read at the worse toe and βw with the sign that
 /// lowers Mcr.
-fn angle_principal<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<(T, T, f64), Refusal> {
+pub(crate) fn angle_principal<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<(T, T, f64), Refusal> {
     let us = aisc(m);
     let ang = m.angle.as_ref().ok_or_else(|| refuse("angleData", &[]))?;
     let (bl, bs, t) = (ang.leg_long, ang.leg_short, ang.t);
@@ -2282,7 +2282,7 @@ fn angle_principal<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Result<(
 
 /// A single angle drawn with its long leg along `b`: the member's strong axis (the app's y, about
 /// which `h` bends) is then the one parallel to the long leg, not to the short one.
-fn long_leg_horizontal(m: &Cirsoc301MemberData) -> bool {
+pub(crate) fn long_leg_horizontal(m: &Cirsoc301MemberData) -> bool {
     m.b > m.h
 }
 
@@ -2352,7 +2352,7 @@ fn tee_flexure<T: Real>(m: &Cirsoc301MemberData, double_angle: bool, st: &mut St
     let us = aisc(m);
     let clause = if us { "F9" } else { "F.9" };
     let (fy, e) = (m.fy, m.e);
-    let (d, bf, tf, tw, iy, j_given, leg_bt) = if double_angle {
+    let (d, bf, bs, tf, tw, iy, j_given, leg_bt) = if double_angle {
         let Some(ang) = &m.angle else { return Err((refuse("angleData", &[]), clause)) };
         let long_back = ang.back_to_back.as_deref().unwrap_or("long") == "long";
         let (web, out) = if long_back { (ang.leg_long, ang.leg_short) } else { (ang.leg_short, ang.leg_long) };
@@ -2360,14 +2360,15 @@ fn tee_flexure<T: Real>(m: &Cirsoc301MemberData, double_angle: bool, st: &mut St
         let (p, _) = angle_section(ang);
         let (_, ry) = double_angle_radii(ang, &p, gap);
         let a2 = 2.0 * p.area;
-        (web * 1000.0, (2.0 * out + gap) * 1000.0, ang.t * 1000.0, 2.0 * ang.t * 1000.0, a2 * ry * ry * 1e12, Some(2.0 * p.j * 1e12), Some(((web / ang.t), (out / ang.t))))
+        (web * 1000.0, (2.0 * out + gap) * 1000.0, 2.0 * out * 1000.0, ang.t * 1000.0, 2.0 * ang.t * 1000.0, a2 * ry * ry * 1e12, Some(2.0 * p.j * 1e12), Some(((web / ang.t), (out / ang.t))))
     } else {
-        (m.h * 1000.0, m.b * 1000.0, m.tf * 1000.0, m.tw * 1000.0, m.i_weak * 1e12, m.j.map(|j| j * 1e12), None)
+        (m.h * 1000.0, m.b * 1000.0, m.b * 1000.0, m.tf * 1000.0, m.tw * 1000.0, m.i_weak * 1e12, m.j.map(|j| j * 1e12), None)
     };
     if !(d > tf && bf > 0.0 && tf > 0.0 && tw > 0.0) {
         return Err((refuse("boxGeometry", &[]), clause));
     }
-    let af = bf * tf;
+    // The gap between a pair of angles is outline, not steel: `bs` carries the flange area.
+    let af = bs * tf;
     let aw = (d - tf) * tw;
     let area = af + aw;
     let ybar = (af * tf / 2.0 + aw * (tf + (d - tf) / 2.0)) / area;
@@ -2376,8 +2377,8 @@ fn tee_flexure<T: Real>(m: &Cirsoc301MemberData, double_angle: bool, st: &mut St
     let s_stem = ix / (d - ybar);
     let zx = if !double_angle { m.zx.map(|z| z * 1e9) } else { None }.unwrap_or_else(|| {
         if af >= area / 2.0 {
-            let yp = area / (2.0 * bf);
-            bf * yp * yp / 2.0 + bf * (tf - yp).powi(2) / 2.0 + aw * (tf + (d - tf) / 2.0 - yp)
+            let yp = area / (2.0 * bs);
+            bs * yp * yp / 2.0 + bs * (tf - yp).powi(2) / 2.0 + aw * (tf + (d - tf) / 2.0 - yp)
         } else {
             let yp = tf + (area / 2.0 - af) / tw;
             af * (yp - tf / 2.0) + tw * (yp - tf).powi(2) / 2.0 + tw * (d - yp).powi(2) / 2.0
