@@ -248,6 +248,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "plan.det.w.bars",
   "plan.detail.lapLength",
   "plan.found.size",
+  "planDraw.key.column",
+  "planDraw.key.slab",
   "pointMasses.izz",
   "post.sev.ok",
   "pro.adv.pdelta",
