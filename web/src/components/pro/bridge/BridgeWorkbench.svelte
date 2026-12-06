@@ -75,7 +75,7 @@
   function exportCsv() {
     if (!c) return;
     const head = STATION_HEAD, rows = stationRows(c);
-    void downloadResultText(toCsv(head, rows), beam ? `${beam.name}.csv` : c.span < 0 ? `${c.kind}-${c.line + 1}.csv` : `girder-${c.line + 1}-span-${c.span + 1}.csv`, 'text/csv');
+    void downloadResultText(toCsv(head, rows), beam ? `${beam.name.replace(/[^\p{L}\p{N} ._-]+/gu, '_').replace(/^\.+/, '') || 'girder'}.csv` : c.span < 0 ? `${c.kind}-${c.line + 1}.csv` : `girder-${c.line + 1}-span-${c.span + 1}.csv`, 'text/csv');
   }
 </script>
 

@@ -124,6 +124,13 @@ class BridgeUi {
     await this.run();
   }
 
+  /** Check the girders again with the strands their groups hold now; the analysis does not read them. */
+  recheckGirders(): void {
+    const data = bridgeData();
+    if (!data || !this.results || data.spec.deck.type !== 'girders') return;
+    this.checks = checkGirders(data.spec, this.results, ownStrands);
+  }
+
   /** Apply if needed, then solve and check. */
   async run(): Promise<void> {
     const before = this.inflight;

@@ -109,9 +109,12 @@ function modelData() {
  */
 const PROBE_K = 1e-3;
 
+/** Where along each span the live load's deflection is read, as fractions of it; the permanent deflection is read at its middle. */
+const DEFLECTION_AT = [0.4, 0.5, 0.6];
+
 /** `input` with a probe strut under each of `nodes`, standing on a node of its own 1 m below, held; and each probe's member. */
 export function withProbes(input: SolverInput3D, nodes: readonly number[]): { input: SolverInput3D; members: number[] } {
-  const next = (m: Map<number, unknown>) => Math.max(0, ...m.keys()) + 1;
+  const next = (m: Map<number, unknown>) => { let top = 0; for (const k of m.keys()) if (k > top) top = k; return top + 1; };
   const out = { ...input, nodes: new Map(input.nodes), elements: new Map(input.elements), supports: new Map(input.supports), materials: new Map(input.materials), sections: new Map(input.sections) };
   const mat = next(out.materials), sec = next(out.sections);
   out.materials.set(mat, { id: mat, e: PROBE_K / (1000 * 1e-3), nu: 0.2 });
@@ -245,10 +248,16 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
     return { line, resp, keys, stations };
   });
   const bearingRefs = map.bearings.map((b) => target(b.member, 'start', 'N'));
-  const deflAt = map.lines.flatMap((line, li) => [...new Set(line.stations.map((st) => st.span))].map((k) => {
+  const deflAt = map.lines.flatMap((line, li) => [...new Set(line.stations.map((st) => st.span))].flatMap((k) => {
     const sts = line.stations.filter((st) => st.span === k);
-    const mid = sts.reduce((a, b) => (Math.abs(b.x - 0.5) < Math.abs(a.x - 0.5) ? b : a));
-    return { li, span: k, node: mid.node, s: mid.s, length: sts[sts.length - 1]!.s - sts[0]!.s };
+    const length = sts[sts.length - 1]!.s - sts[0]!.s;
+    const near = (x: number) => sts.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+    const picks = new Map<number, { li: number; span: number; node: number; s: number; length: number; mid: boolean }>();
+    for (const x of DEFLECTION_AT) {
+      const st = near(x), prev = picks.get(st.node);
+      picks.set(st.node, { li, span: k, node: st.node, s: st.s, length, mid: (prev?.mid ?? false) || x === 0.5 });
+    }
+    return [...picks.values()];
   })).filter((d) => base.nodes.has(d.node));
   const { input: probed, members: probeMembers } = withProbes(base, deflAt.map((d) => d.node));
   const probes = probeMembers.map((m) => target(m, 'start', 'N'));
@@ -317,11 +326,19 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
     };
     return { support: first.support, line: first.line, member: first.member, members, dead: axial('DC1') + axial('DC2') + axial('DC3'), dw: axial('DW'), ll: env, br: horizontal('BR'), tu: horizontal('TU') };
   });
+  const spanDefl = new Map<string, SpanDeflection & { li: number }>();
   for (const d of deflAt) {
+    const env = envelopes[next++]!, live = Math.max(env.max, -env.min);
     const dead: Partial<Record<CaseKey, number>> = {};
     for (const k of CASES) { const m = moves.get(k)?.get(d.node); if (m) dead[k] = -m.uz; }
-    lines[d.li]!.deflections.push({ span: d.span, s: d.s, length: d.length, live: envelopes[next++]!.max, dead });
+    const key = `${d.li}:${d.span}`, prev = spanDefl.get(key);
+    if (!prev) spanDefl.set(key, { li: d.li, span: d.span, s: d.s, length: d.length, live, dead });
+    else {
+      if (live > prev.live) { prev.live = live; prev.s = d.s; }
+      if (d.mid) prev.dead = dead;
+    }
   }
+  for (const { li, ...d } of spanDefl.values()) lines[li]!.deflections.push(d);
   o.onProgress?.(1);
   if (base.elements.size > LARGE_BRIDGE) releaseIdlePool();
   return { lines, bearings, lanes, ms: performance.now() - t0 };

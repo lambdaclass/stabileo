@@ -60,7 +60,7 @@ export function applyBridge(spec: BridgeSpec, names: CaseNames, groupName: strin
   modelStore.bulkMutate(() => {
     const old = bridgeGroup();
     const previous = (old?.data as unknown as BridgeData | undefined)?.map;
-    const own = removeGirders();
+    const own = removeGirders(spec);
     const kept = previous ? removePrevious(previous, old?.id) : new Map<string, number>();
     map = write(plan, names, kept);
     writeGirders(spec, map, groupName, own);
@@ -77,13 +77,14 @@ export function applyBridge(spec: BridgeSpec, names: CaseNames, groupName: strin
 const ROLE: Partial<Record<CaseKey, CaseRole>> = { DC1: 'girder', DC2: 'slab', DC3: 'superimposed', DW: 'wearing', PS: 'none', PSLT: 'none', TU: 'none', BR: 'none' };
 
 /** Take out the prestressed girders the last application wrote, returning the strands changed on any of them by `line:span`. */
-function removeGirders(): Map<string, PrestressSpec> {
+function removeGirders(spec: BridgeSpec): Map<string, PrestressSpec> {
   const own = new Map<string, PrestressSpec>();
   for (const g of [...modelStore.model.groups.values()]) {
     if (g.kind !== PRESTRESSED_KIND) continue;
     const b = g.data as unknown as PrestressedBeam | undefined;
     if (!b?.bridge) continue;
-    if (b.bridge.ownStrands) own.set(`${b.bridge.line}:${b.bridge.span}`, b.prestress);
+    const same = (b.bridge.of === undefined || b.bridge.of === spec.deck.girderCount) && (b.bridge.spans === undefined || b.bridge.spans === spec.spans.length);
+    if (b.bridge.ownStrands && same) own.set(`${b.bridge.line}:${b.bridge.span}`, structuredClone(b.prestress));
     modelStore.removeGroup(g.id);
   }
   return own;
@@ -113,7 +114,7 @@ function writeGirders(spec: BridgeSpec, map: BridgeMap, bridgeName: string, own:
         prestress: structuredClone(strands ?? spec.prestress),
         design: { ...structuredClone(spec.design), endOverhang: end.overhang, bearingLength: end.bearing, endSteel: end.steel },
         roles, simpleStart: simple(k), simpleEnd: simple(k + 1),
-        bridge: { line: li, span: k, ...(strands ? { ownStrands: true } : {}) },
+        bridge: { line: li, span: k, of: d.girderCount, spans: spec.spans.length, ...(strands ? { ownStrands: true } : {}) },
       };
       modelStore.addGroup(`${bridgeName} G${li + 1}-S${k + 1}`, PRESTRESSED_KIND, { elements: members }, { origin: 'derived', data: beam as unknown as Record<string, unknown> });
     });

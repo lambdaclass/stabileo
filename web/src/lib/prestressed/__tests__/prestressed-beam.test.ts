@@ -13,6 +13,7 @@ import { checkGirders, checkPrecastGirder } from '../../bridge/checks';
 import { defaultBridgeSpec } from '../../bridge/spec';
 import { PRESTRESSED_KIND, beamOf, beamProps, memberChain, precastGirder, responsesOf, type PrestressedBeam } from '../beam';
 import { editPrestressed, prestressedChecks, prestressedFromSelection } from '../../store/prestressed.svelte';
+import { bridgeUi } from '../../store/bridge.svelte';
 
 const NAMES = { DC1: 'DC girders', DC2: 'DC slab', DC3: 'DC barriers', DW: 'DW', PS: 'PS', PSLT: 'PS long term', TU: 'TU', BR: 'BR' };
 const L = 30, N = 6, W = { girder: 12, slab: 13, deck: 4, live: 30 };
@@ -112,4 +113,28 @@ describe('the girders of a bridge', () => {
     expect(flex(own, 0)).toBeLessThan(flex(base, 0));
     expect(flex(own, 1)).toBeCloseTo(flex(base, 1), 9);
   });
+
+  it('take their own strands again when edited after the bridge\'s, and drop them when the bridge has other girders', () => {
+    const spec = defaultBridgeSpec();
+    applyBridge(spec, NAMES, 'Bridge');
+    const first = () => [...modelStore.model.groups.values()].find((g) => g.kind === PRESTRESSED_KIND && (g.data as unknown as PrestressedBeam).bridge!.line === 0 && (g.data as unknown as PrestressedBeam).bridge!.span === 0)!;
+    editPrestressed(first().id, (b) => { b.prestress.rows[0]!.count = 8; });
+    editPrestressed(first().id, (b) => { b.prestress = structuredClone(spec.prestress); b.bridge = { ...b.bridge!, ownStrands: false }; });
+    expect(ownStrands(0, 0)).toBeUndefined();
+    editPrestressed(first().id, (b) => { b.prestress.rows[0]!.count = 9; });
+    expect(ownStrands(0, 0)!.rows[0]!.count).toBe(9);
+    spec.deck.girderCount = 4;
+    applyBridge(spec, NAMES, 'Bridge');
+    expect(ownStrands(0, 0)).toBeUndefined();
+  });
+
+  it('are checked again at once when their strands change, the analysis standing', async () => {
+    bridgeUi.restore(undefined);
+    await bridgeUi.run();
+    const before = bridgeUi.checks.find((c) => c.line === 0 && c.span === 0)!.rows.find((x) => x.key === 'flexure')!.capacity;
+    const g = [...modelStore.model.groups.values()].find((x) => x.kind === PRESTRESSED_KIND && (x.data as unknown as PrestressedBeam).bridge!.line === 0 && (x.data as unknown as PrestressedBeam).bridge!.span === 0)!;
+    editPrestressed(g.id, (b) => { b.prestress.rows[0]!.count = 6; });
+    expect(bridgeUi.checks.find((c) => c.line === 0 && c.span === 0)!.rows.find((x) => x.key === 'flexure')!.capacity).toBeLessThan(before);
+    bridgeUi.restore(undefined);
+  }, 120000);
 });

@@ -38,7 +38,7 @@ function chainOf(ids: readonly number[]) {
 
 function stationsOf(ids: readonly number[]): BeamStation[] | null {
   const chain = chainOf(ids);
-  if (!chain) return null;
+  if (!chain || chain.some((m) => !modelStore.nodes.has(m.from) || !modelStore.nodes.has(m.to))) return null;
   return beamStations(chain, (n) => { const p = modelStore.nodes.get(n)!; return [p.x, p.y, p.z ?? 0]; });
 }
 
@@ -82,10 +82,13 @@ export function editPrestressed(groupId: number, fn: (b: PrestressedBeam) => voi
   const g = modelStore.model.groups.get(groupId);
   if (!g) return;
   const next = structuredClone(beamOf(g));
-  const before = JSON.stringify(next.prestress);
+  const before = JSON.stringify(next.prestress), wasOwn = next.bridge?.ownStrands;
   fn(next);
-  if (next.bridge && next.bridge.ownStrands !== false && JSON.stringify(next.prestress) !== before) next.bridge = { ...next.bridge, ownStrands: true };
+  const changed = JSON.stringify(next.prestress) !== before;
+  const released = wasOwn !== false && next.bridge?.ownStrands === false;
+  if (next.bridge && changed && !released) next.bridge = { ...next.bridge, ownStrands: true };
   modelStore.setGroupData(groupId, next as unknown as Record<string, unknown>);
+  if (next.bridge && changed) bridgeUi.recheckGirders();
 }
 
 /** What the exports read: every checked member, and the bridge while its analysis answers the model. */

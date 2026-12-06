@@ -44,7 +44,8 @@ export interface PrestressedBeam {
    * Written by bridge mode for its girder `line` over `span`; its analysis gives the effects.
    * `ownStrands`: the strands were changed on this girder, and writing the bridge again keeps them.
    */
-  bridge?: { line: number; span: number; ownStrands?: boolean };
+  /** A bridge's girder: its line and span, whether its strands are its own, and the girders and spans the bridge had when it was written. */
+  bridge?: { line: number; span: number; ownStrands?: boolean; of?: number; spans?: number };
 }
 
 export function defaultPrestressedBeam(): PrestressedBeam {

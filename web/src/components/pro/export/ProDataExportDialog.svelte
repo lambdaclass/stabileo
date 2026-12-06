@@ -91,7 +91,7 @@
   const extraShown = $derived.by(() => {
     if (!open) return new Set<string>();
     const o = prestressOutputs();
-    return new Set<string>([...(o.members.length ? ['Prestressed members', 'Prestress losses', 'Prestress checks', 'Prestress stations'] : []), ...(o.bridge ? ['Bridge bearings', 'Bridge live load'] : [])]);
+    return new Set<string>([...(o.members.length ? ['Prestressed members', ...(o.members.some((m) => m.check.losses) ? ['Prestress losses'] : []), 'Prestress checks', 'Prestress stations'] : []), ...(o.bridge ? ['Bridge bearings', 'Bridge live load'] : [])]);
   });
   const resultsShown = $derived(RESULTS.filter((n) => (!SHELL_RESULTS.has(n) || shells) && (!(PRESTRESS_SHEETS as readonly string[]).includes(n) || extraShown.has(n))));
   const on = (n: string) => !off.has(n);
