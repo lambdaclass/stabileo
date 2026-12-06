@@ -239,7 +239,7 @@ engine/src/postprocess/ec3_trace.rs: let n_ed = f.n_ed.unwrap_or(0.0);
 engine/src/postprocess/ec3_trace.rs: let (my_ed, mz_ed, v_ed) = (f.my_ed.unwrap_or(0.0).abs(), f.mz_ed.unwrap_or(0.0).abs(), f.v_ed.unwrap_or(0.0).abs());
 engine/src/postprocess/ec3_trace.rs: let (my_ed, mz_ed, v_ed) = (f.my_ed.unwrap_or(0.0).abs(), f.mz_ed.unwrap_or(0.0).abs(), f.v_ed.unwrap_or(0.0).abs());
 engine/src/postprocess/ec3_trace.rs: let (my_ed, mz_ed, v_ed) = (f.my_ed.unwrap_or(0.0).abs(), f.mz_ed.unwrap_or(0.0).abs(), f.v_ed.unwrap_or(0.0).abs());
-engine/src/postprocess/ec3_trace.rs: let rho = if vpl > 0.0 && v_ed > 0.5 * vpl { (2.0 * v_ed / vpl - 1.0).powi(2) } else { 0.0 };
+engine/src/postprocess/ec3_trace.rs: let rho = if vpl > 0.0 && v_ed > 0.5 * vpl { (2.0 * v_ed / vpl - 1.0).powi(2).min(1.0) } else { 0.0 };
 
 ## A certified CIRSOC 301 slenderness under an axial force of undecided sign: the enclosure spans the unloaded reading (0) and both limits' ratios, which is sound.
 engine/src/certify/design.rs: Interval::new(0.0, both.hi.max(0.0))
