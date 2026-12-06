@@ -54,7 +54,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.windCaseDir',
   'autoLoad.windDyn.system',
   'behaviour.linear',
-  'blog.eyebrow',
   'blog.tag.cirsoc',
   'blog.title',
   'bud.col.code',

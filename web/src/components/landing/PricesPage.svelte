@@ -7,8 +7,8 @@
 
   $effect(() => {
     applyPageMeta({
-      title: `${t('landing.navPricing')} — Stabileo`,
-      description: t('landing.pricingP'),
+      title: t('landing.pricesMetaTitle'),
+      description: t('landing.pricesMetaDescription'),
       locale: publicI18n.locale,
       path: '/prices',
       graph: [breadcrumbs(publicI18n.locale, [['Stabileo', '/'], [t('landing.navPricing'), '/prices']])],

@@ -44,14 +44,12 @@
 </script>
 
 <section class="sec sec--ink blog-head">
-  <div class="wrap">
-    <p class="eyebrow">
-      <span class="eyebrow-rule" aria-hidden="true"></span>
-      <span class="eyebrow-label">{t('blog.eyebrow')}</span>
-    </p>
+  <div class="wrap blog-masthead">
     <h1 class="display">{t('blog.title')}</h1>
-    <p class="lead">{t('blog.lead')}</p>
-    <p class="link-row"><PublicLink to="/changelog" class="link-arrow">{t('landing.footChangelog')}</PublicLink></p>
+    <div class="blog-intro">
+      <p class="lead">{t('blog.lead')}</p>
+      <p class="link-row"><PublicLink to="/changelog" class="link-arrow">{t('landing.footChangelog')}</PublicLink></p>
+    </div>
   </div>
 </section>
 
