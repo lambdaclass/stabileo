@@ -3,6 +3,8 @@ const overlay: Record<string, string> = {
   "bridge.deck.sidewalkLeft": "Acera izquierda",
   "bridge.deck.sidewalkRight": "Acera derecha",
   "bridge.issue.roadway": "La calzada entre barandas y aceras tiene que medir al menos 3 m.",
+  "bridge.loads.liveHint.ec": "Las aceras llevan 3 kN/m² junto al tránsito (gr1a) y 5 kN/m² solas (gr3, EN 1991-2 5.3.2.1). El Eurocódigo no reduce la carga por tránsito liviano.",
+  "bridge.loads.vehicle.ec": "LM1: tándems de 300, 200 y 100 kN por eje en los carriles 1 a 3 (ejes a 1,20 m, ruedas a 2,00 m), carga uniforme de 9 kN/m² en el carril 1 y 2,5 kN/m² en el resto; aceras con 3 kN/m² junto al tránsito.",
   "config.designLimits.torsion": "La torsión de compatibilidad sólo se toma con la rigidez torsional fisurada del análisis, y las vigas de atado no se diseñan como barras propias.",
   "designData.crit.footingMatShare": "Losa de cimentación en lugar de bases",
   "designData.crit.footingMatShare.hint": "Por encima de esta fracción de la planta cubierta por bases, la planilla avisa que conviene una losa de cimentación.",
