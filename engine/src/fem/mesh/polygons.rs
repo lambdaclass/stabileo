@@ -4,10 +4,18 @@
 //! of another, the edge is split there. Lines the sides of the triangles must follow (a wall, a
 //! loaded strip), points the mesh must have a node at and places where it must be finer are
 //! given beside the polygons.
+//!
+//! The points are set here and triangulated once, with the edges and lines as constraints: along
+//! every edge at the local size, a row beside each edge, rings that grow away from each place
+//! asked to be finer, and a hexagonal lattice of the mesh's own size over the rest, leaving out
+//! a point that would fall too near an edge or another point. The triangulation is not refined afterwards: a
+//! refinement that tells inside from outside by how many constraints it has crossed leaves
+//! every other region unrefined, and one that refines everything splits without end the slivers
+//! that rounding leaves outside a sloping edge.
 
 use std::collections::BTreeMap;
 
-use spade::{AngleLimit, ConstrainedDelaunayTriangulation, Point2, RefinementParameters, Triangulation};
+use spade::{ConstrainedDelaunayTriangulation, Point2, Triangulation};
 
 use super::TriangleMesh;
 use crate::fem::shape::TriangleBasis;
@@ -29,9 +37,15 @@ pub struct PolygonMesh {
 }
 
 const SNAP: f64 = 1e-9;
-/// How fast triangles grow away from a place asked to be finer: each ring of points this many
-/// times as far as the last.
-const GROWTH: f64 = 1.6;
+/// A point inside the polygons is left out when it falls nearer than these fractions of the
+/// local size to an edge or to a point already there.
+const BESIDE_AN_EDGE: f64 = 0.35;
+const BESIDE_A_POINT: f64 = 0.55;
+/// The rings round a place asked to be finer are this fraction of the local size apart.
+const BETWEEN_RINGS: f64 = 0.85;
+/// How fast triangles grow away from a place asked to be finer: their size there plus this
+/// less one times the distance.
+const GROWTH: f64 = 1.35;
 
 fn signed_area(loop_: &[[f64; 2]]) -> f64 {
     let n = loop_.len();
@@ -161,14 +175,18 @@ pub fn mesh_polygons(polygons: &[Vec<[f64; 2]>], lines: &[[[f64; 2]; 2]], points
     };
     let mut cdt: ConstrainedDelaunayTriangulation<Point2<f64>> = ConstrainedDelaunayTriangulation::new();
     let mut placed = BTreeMap::new();
-    let mut vertex = |cdt: &mut ConstrainedDelaunayTriangulation<Point2<f64>>, p: [f64; 2]| -> Result<_, String> {
+    let mut cells: BTreeMap<Place, Vec<[f64; 2]>> = BTreeMap::new();
+    let cell = |p: [f64; 2]| ((p[0] / size).floor() as i64, (p[1] / size).floor() as i64);
+    let mut vertex = |cdt: &mut ConstrainedDelaunayTriangulation<Point2<f64>>, cells: &mut BTreeMap<Place, Vec<[f64; 2]>>, p: [f64; 2]| -> Result<_, String> {
         if let Some(handle) = placed.get(&key(p, scale)) {
             return Ok(*handle);
         }
         let handle = cdt.insert(Point2::new(p[0], p[1])).map_err(|e| format!("The outline could not be triangulated: {e:?}"))?;
         placed.insert(key(p, scale), handle);
+        cells.entry(cell(p)).or_default().push(p);
         Ok(handle)
     };
+    let mut beside: Vec<([f64; 2], [f64; 2], f64)> = Vec::new();
     for (p, q) in edges.values() {
         let length = ((q[0] - p[0]).powi(2) + (q[1] - p[1]).powi(2)).sqrt();
         let mut chain = vec![0.0];
@@ -183,7 +201,11 @@ pub fn mesh_polygons(polygons: &[Vec<[f64; 2]>], lines: &[[[f64; 2]; 2]], points
             chain.push(s / length);
         }
         chain.push(1.0);
-        let handles = chain.iter().map(|&t| vertex(&mut cdt, if t == 0.0 { *p } else if t == 1.0 { *q } else { [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])] })).collect::<Result<Vec<_>, _>>()?;
+        for pair in chain.windows(2) {
+            let (middle, step) = (0.5 * (pair[0] + pair[1]), (pair[1] - pair[0]) * length);
+            beside.push(([p[0] + middle * (q[0] - p[0]), p[1] + middle * (q[1] - p[1])], [-(q[1] - p[1]) / length, (q[0] - p[0]) / length], step));
+        }
+        let handles = chain.iter().map(|&t| vertex(&mut cdt, &mut cells, if t == 0.0 { *p } else if t == 1.0 { *q } else { [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])] })).collect::<Result<Vec<_>, _>>()?;
         for pair in handles.windows(2) {
             if pair[0] != pair[1] {
                 if !cdt.can_add_constraint(pair[0], pair[1]) {
@@ -195,33 +217,57 @@ pub fn mesh_polygons(polygons: &[Vec<[f64; 2]>], lines: &[[[f64; 2]; 2]], points
     }
     for &p in points {
         if polygons.iter().any(|polygon| inside(p, polygon)) {
-            vertex(&mut cdt, p)?;
+            vertex(&mut cdt, &mut cells, p)?;
         }
     }
     let within = |p: [f64; 2]| polygons.iter().position(|polygon| inside(p, polygon));
-    for f in finer {
-        let mut radius = f.size;
-        let mut spacing = f.size;
-        while spacing < size {
-            let around = ((std::f64::consts::TAU * radius / spacing).round() as usize).max(6);
-            for k in 0..around {
-                let angle = std::f64::consts::TAU * (k as f64 + 0.5 * ((radius / f.size).log(GROWTH).round() as usize % 2) as f64) / around as f64;
-                let p = [f.at[0] + radius * angle.cos(), f.at[1] + radius * angle.sin()];
-                let clear = edges.values().all(|(a, b)| {
-                    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-                    let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
-                    ((p[0] - a[0] - t * dx).powi(2) + (p[1] - a[1] - t * dy).powi(2)).sqrt() > 0.4 * spacing
-                });
-                if clear && within(p).is_some() {
-                    vertex(&mut cdt, p)?;
-                }
-            }
-            radius *= GROWTH;
-            spacing = f.size + (GROWTH - 1.0) * radius;
+    let mut place = |cdt: &mut ConstrainedDelaunayTriangulation<Point2<f64>>, p: [f64; 2], spacing: f64| -> Result<(), String> {
+        if within(p).is_none() {
+            return Ok(());
+        }
+        let clear = edges.values().all(|(a, b)| {
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+            ((p[0] - a[0] - t * dx).powi(2) + (p[1] - a[1] - t * dy).powi(2)).sqrt() > BESIDE_AN_EDGE * spacing
+        });
+        let (cx, cy) = cell(p);
+        let crowded = (-1..=1).flat_map(|dx| (-1..=1).map(move |dy| (cx + dx, cy + dy))).any(|near| cells.get(&near).is_some_and(|there| there.iter().any(|q| ((q[0] - p[0]).powi(2) + (q[1] - p[1]).powi(2)).sqrt() < BESIDE_A_POINT * spacing)));
+        if clear && !crowded {
+            vertex(cdt, &mut cells, p)?;
+        }
+        Ok(())
+    };
+    for (middle, normal, step) in beside {
+        for side in [-1.0, 1.0] {
+            let reach = side * 0.75_f64.sqrt() * step;
+            place(&mut cdt, [middle[0] + reach * normal[0], middle[1] + reach * normal[1]], step)?;
         }
     }
-    let refinement = RefinementParameters::<f64>::new().with_angle_limit(AngleLimit::from_deg(28.0)).with_max_allowed_area(0.5 * size * size).with_max_additional_vertices(400_000).exclude_outer_faces(true);
-    cdt.refine(refinement);
+    for f in finer {
+        let mut radius = f.size;
+        let mut ring = 0;
+        loop {
+            let spacing = f.size + (GROWTH - 1.0) * radius;
+            if spacing >= size {
+                break;
+            }
+            let around = ((std::f64::consts::TAU * radius / spacing).round() as usize).max(6);
+            for k in 0..around {
+                let angle = std::f64::consts::TAU * (k as f64 + 0.5 * (ring % 2) as f64) / around as f64;
+                place(&mut cdt, [f.at[0] + radius * angle.cos(), f.at[1] + radius * angle.sin()], spacing)?;
+            }
+            radius = (radius + BETWEEN_RINGS * f.size) / (1.0 - BETWEEN_RINGS * (GROWTH - 1.0));
+            ring += 1;
+        }
+    }
+    let rise = 0.75_f64.sqrt() * size;
+    let (columns, rows) = (((high[0] - low[0]) / size).ceil() as usize + 1, ((high[1] - low[1]) / rise).ceil() as usize + 1);
+    for row in 0..=rows {
+        for column in 0..=columns {
+            let p = [(column as f64 + 0.5 * (row % 2) as f64) * size, row as f64 * rise];
+            place(&mut cdt, p, local(p))?;
+        }
+    }
 
     let positions: Vec<[f64; 2]> = cdt.vertices().map(|v| [v.position().x, v.position().y]).collect();
     let mut triangles: Vec<([usize; 3], u32)> = Vec::new();
@@ -377,6 +423,47 @@ mod tests {
             assert!(mesh.mesh.nodes.iter().all(|n| n[1] <= 5.0 + 1e-12), "nothing above the ground");
         }
         assert!(mesh_polygons(&layers(), &[[[1.0, 1.0], [1.0, 1.0]]], &[], &[], 1.0, 1).is_err());
+    }
+
+    fn smallest_angle(mesh: &PolygonMesh) -> f64 {
+        mesh.corners.iter().fold(f64::INFINITY, |least, c| {
+            let p = c.map(|n| mesh.mesh.nodes[n as usize]);
+            (0..3).fold(least, |least, k| {
+                let (a, b, d) = (p[k], p[(k + 1) % 3], p[(k + 2) % 3]);
+                let (u, v) = ([b[0] - a[0], b[1] - a[1]], [d[0] - a[0], d[1] - a[1]]);
+                least.min(((u[0] * v[0] + u[1] * v[1]) / ((u[0] * u[0] + u[1] * u[1]).sqrt() * (v[0] * v[0] + v[1] * v[1]).sqrt())).acos().to_degrees())
+            })
+        })
+    }
+
+    #[test]
+    fn no_triangle_is_a_sliver_whether_the_mesh_is_graded_or_its_outline_slopes() {
+        let mut polygons = layers();
+        polygons.push(vec![[4.0, 5.0], [6.0, 5.0], [6.0, 5.6], [4.0, 5.6]]);
+        let slope = vec![vec![[0.0, 0.0], [32.0, 0.0], [12.0, 10.0], [0.0, 10.0]]];
+        for size in [1.0, 0.5, 0.3] {
+            let graded = mesh_polygons(&polygons, &[[[0.0, 1.5], [10.0, 1.5]], [[3.0, 5.0], [3.0, 0.5]]], &[], &[Finer { at: [4.0, 5.0], size: size / 8.0 }, Finer { at: [6.0, 5.0], size: size / 8.0 }], size, 1).unwrap();
+            assert!(smallest_angle(&graded) > 12.0, "size {size}: {}", smallest_angle(&graded));
+            let sloping = mesh_polygons(&slope, &[], &[], &[Finer { at: [32.0, 0.0], size: size / 3.0 }], 2.0 * size, 1).unwrap();
+            assert!(smallest_angle(&sloping) > 15.0, "size {size}: {}", smallest_angle(&sloping));
+            assert!((area(&sloping, None) - 220.0).abs() < 1e-9);
+        }
+    }
+
+    #[test]
+    fn every_polygon_is_meshed_to_the_size_asked_whatever_lies_between_it_and_the_outside() {
+        let mut polygons = layers();
+        polygons.push(vec![[4.0, 5.0], [6.0, 5.0], [6.0, 5.6], [4.0, 5.6]]);
+        let mesh = mesh_polygons(&polygons, &[[[0.0, 1.5], [10.0, 1.5]], [[3.0, 5.0], [3.0, 0.5]]], &[], &[], 0.5, 1).unwrap();
+        for (polygon, expected) in [(0, 30.0), (1, 20.0), (2, 1.2)] {
+            let areas: Vec<f64> = mesh.corners.iter().zip(&mesh.polygon).filter(|(_, p)| **p == polygon).map(|(c, _)| {
+                let [a, b, d] = c.map(|n| mesh.mesh.nodes[n as usize]);
+                0.5 * ((b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1]))
+            }).collect();
+            assert!((areas.iter().sum::<f64>() - expected).abs() < 1e-9);
+            let largest = areas.iter().fold(0.0_f64, |m, a| m.max(*a));
+            assert!(largest <= 0.75 * 0.5 * 0.5, "polygon {polygon}: a triangle of {largest}, larger than the size asked allows");
+        }
     }
 
     #[test]
