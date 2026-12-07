@@ -39,6 +39,11 @@ fn a_plate_on_a_block_passes_the_column_load_into_the_concrete() {
     assert!(block.max_compression > 300.0 / 0.09 && block.max_compression < FC, "largest compression {}", block.max_compression);
     assert!(block.utilization < 0.2 && block.cracked_volume < 0.01, "{} {}", block.utilization, block.cracked_volume);
     assert!(block.quads.len() > 6 && block.quads.iter().flatten().all(|&n| (n as usize) < block.nodes.len()));
+    assert!(!block.section.is_empty() && block.section.iter().flatten().all(|&n| block.nodes[n as usize][1].abs() < 1e-9), "the block is cut through the plate's centre");
+    let under: Vec<f64> = block.section.iter().flatten().filter(|&&n| block.nodes[n as usize][2].abs() < 0.04 && block.nodes[n as usize][0].abs() < 0.1).map(|&n| block.min_stress[n as usize]).collect();
+    let deep: Vec<f64> = block.section.iter().flatten().filter(|&&n| block.nodes[n as usize][2] < -0.3 && block.nodes[n as usize][0].abs() < 0.1).map(|&n| block.min_stress[n as usize]).collect();
+    let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+    assert!(mean(&under) < 2.0 * mean(&deep), "the compression spreads with depth: {} under the plate, {} deep", mean(&under), mean(&deep));
     let pressed = block.min_stress.iter().cloned().fold(0.0, f64::min);
     assert!(pressed < 0.0 && block.max_stress.iter().all(|s| *s <= FT * (1.0 + 1e-6)));
 }

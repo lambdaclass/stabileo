@@ -25,6 +25,8 @@ pub struct BlockPart {
     /// Degrees of freedom of the held bottom face.
     pub held: Vec<u32>,
     pub contacts: Vec<ContactPoint>,
+    /// Where across the block the plane through the plate's centre lies, along its second axis.
+    pub cut: f64,
 }
 
 impl BlockPart {
@@ -102,7 +104,7 @@ pub fn build_block(input: &ConnectionInput, foundation: &FoundationInput, block:
     let size = block.mesh_size.unwrap_or_else(|| block.length.max(block.width).max(block.depth) / 4.0).max(near);
     let fine = |a: usize| -> Vec<f64> {
         let (lo, hi) = if a == 0 { pu } else { pw };
-        vec![lo, hi]
+        if a == 1 { vec![lo, -block.offset[1], hi] } else { vec![lo, hi] }
     };
     let depths = [0.0];
     let mesh = BlockMesh::new(
@@ -126,7 +128,7 @@ pub fn build_block(input: &ConnectionInput, foundation: &FoundationInput, block:
     }
     let elements = start..model.elements.len();
     let held = mesh.face_nodes(2, false).iter().flat_map(|&n| Dof::TRANSLATIONS.map(|d| model.dof((n + first_node) as usize, d).expect("a node of a solid"))).collect();
-    let mut part = BlockPart { mesh, first_node, elements, material, held, contacts: Vec::new() };
+    let mut part = BlockPart { mesh, first_node, elements, material, held, contacts: Vec::new(), cut: -block.offset[1] };
 
     let top = &part.mesh.stations[2];
     let layer = top[top.len() - 1] - top[top.len() - 2];
@@ -179,6 +181,8 @@ pub const CRUSHING_STRAIN: f64 = 0.0035;
 pub struct BlockResult {
     pub nodes: Vec<[f64; 3]>,
     pub quads: Vec<[u32; 4]>,
+    /// The block cut across by the plane through the plate's centre, along the plate.
+    pub section: Vec<[u32; 4]>,
     pub displacement: Vec<[f64; 3]>,
     /// Least principal stress, compression negative.
     pub min_stress: Vec<f64>,
@@ -253,23 +257,40 @@ pub fn block_result(part: &BlockPart, block: &BlockInput, model: &Model) -> Bloc
     }
     let skin = part.mesh.skin();
     let mut index = vec![u32::MAX; count];
-    let mut out = BlockResult { nodes: Vec::new(), quads: Vec::with_capacity(skin.len()), displacement: Vec::new(), min_stress: Vec::new(), max_stress: Vec::new(), min_strain: Vec::new(), cracked: Vec::new(), max_compression, max_crushing_strain: max_crushing, cracked_volume: if volume > 0.0 { cracked_volume / volume } else { 0.0 }, utilization: max_crushing / CRUSHING_STRAIN };
+    let mut out = BlockResult { nodes: Vec::new(), quads: Vec::with_capacity(skin.len()), section: Vec::new(), displacement: Vec::new(), min_stress: Vec::new(), max_stress: Vec::new(), min_strain: Vec::new(), cracked: Vec::new(), max_compression, max_crushing_strain: max_crushing, cracked_volume: if volume > 0.0 { cracked_volume / volume } else { 0.0 }, utilization: max_crushing / CRUSHING_STRAIN };
+    let cells = part.mesh.cells();
+    let across = &part.mesh.stations[1];
+    let tolerance = 1e-9 * (across[across.len() - 1] - across[0]);
+    let mut section = Vec::new();
+    for (e, nodes) in part.mesh.elements.iter().enumerate() {
+        let cj = (e / cells[0]) % cells[1];
+        if (across[cj] - part.cut).abs() <= tolerance {
+            let c = |i: usize, k: usize| nodes[i * order + m * m * (k * order)];
+            section.push([c(0, 0), c(1, 0), c(1, 1), c(0, 1)]);
+        }
+    }
+    let mut register = |n: u32, out: &mut BlockResult| -> u32 {
+        let n = n as usize;
+        if index[n] == u32::MAX {
+            index[n] = out.nodes.len() as u32;
+            let global = n + part.first_node as usize;
+            out.nodes.push(part.mesh.nodes[n]);
+            out.displacement.push(Dof::TRANSLATIONS.map(|d| model.displacement(global, d)));
+            let k = seen[n].max(1) as f64;
+            out.min_stress.push(sums[n][0] / k);
+            out.max_stress.push(sums[n][1] / k);
+            out.min_strain.push(sums[n][2] / k);
+            out.cracked.push(sums[n][3] / k);
+        }
+        index[n]
+    };
+    for quad in section {
+        let q = quad.map(|n| register(n, &mut out));
+        out.section.push(q);
+    }
     for (quad, _) in skin {
-        out.quads.push(quad.map(|n| {
-            let n = n as usize;
-            if index[n] == u32::MAX {
-                index[n] = out.nodes.len() as u32;
-                let global = n + part.first_node as usize;
-                out.nodes.push(part.mesh.nodes[n]);
-                out.displacement.push(Dof::TRANSLATIONS.map(|d| model.displacement(global, d)));
-                let k = seen[n].max(1) as f64;
-                out.min_stress.push(sums[n][0] / k);
-                out.max_stress.push(sums[n][1] / k);
-                out.min_strain.push(sums[n][2] / k);
-                out.cracked.push(sums[n][3] / k);
-            }
-            index[n]
-        }));
+        let q = quad.map(|n| register(n, &mut out));
+        out.quads.push(q);
     }
     out
 }
