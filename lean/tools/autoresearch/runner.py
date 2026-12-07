@@ -154,20 +154,31 @@ def _solve_one_problem(
             except ProviderError as exc:
                 attempts += 1
                 dt = monotonic_fn() - t0
-                print(
-                    f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} -> provider_error ({dt:.1f}s): {exc}",
-                    flush=True,
-                )
-                store.append_event(
-                    ConsumptionEvent(
-                        timestamp=utc_now(),
+                if gpu_instance is not None:
+                    gpu_instance.bill_elapsed(
+                        store,
                         run_id=run_id,
                         problem_id=problem.problem_id,
-                        provider=cfg.preset.provider,
                         model=cfg.effective_model,
                         status="provider_error",
                         note=f"r{round_idx + 1}.s{sample_idx + 1}: {str(exc)[:160]}",
+                        monotonic_fn=monotonic_fn,
                     )
+                else:
+                    store.append_event(
+                        ConsumptionEvent(
+                            timestamp=utc_now(),
+                            run_id=run_id,
+                            problem_id=problem.problem_id,
+                            provider=cfg.preset.provider,
+                            model=cfg.effective_model,
+                            status="provider_error",
+                            note=f"r{round_idx + 1}.s{sample_idx + 1}: {str(exc)[:160]}",
+                        )
+                    )
+                print(
+                    f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} -> provider_error ({dt:.1f}s): {exc}",
+                    flush=True,
                 )
                 continue
             attempts += 1
@@ -321,8 +332,24 @@ def run_problems_loop(
                 vast_manager = VastGPUManager(os.environ.get("VAST_API_KEY", ""), store)
             label = problems[0].problem_id if len(problems) == 1 else "ALL"
             summary = store.summary(run_id=run_id)
-            rem_gpu_s = max(60.0, (cfg.budget.max_gpu_minutes_per_day - summary["gpu_minutes_today"]) * 60.0)
-            bounded_ready_timeout_s = min(float(cfg.vast_ready_timeout_s), rem_gpu_s)
+            rem_gpu_s = (cfg.budget.max_gpu_minutes_per_day - summary["gpu_minutes_today"]) * 60.0
+            eff_max_dph = cfg.vast_max_dph_override if cfg.vast_max_dph_override is not None else cfg.preset.vast_max_dph_usd
+            rem_usd = min(
+                cfg.budget.max_usd_per_run - summary["usd_run"],
+                cfg.budget.max_usd_per_day - summary["usd_today"],
+            )
+            rem_usd_s = (rem_usd / eff_max_dph) * 3600.0 if eff_max_dph > 0 else 0.0
+            bounded_ready_timeout_s = min(float(cfg.vast_ready_timeout_s), rem_gpu_s, rem_usd_s)
+            if bounded_ready_timeout_s <= 0.0:
+                return [
+                    RunOutcome(
+                        run_id=run_id,
+                        problem_id=problems[0].problem_id,
+                        proved=False,
+                        attempts=0,
+                        stop_reason="remaining GPU/USD budget too low to boot Vast.ai instance",
+                    )
+                ]
             with vast_manager.ephemeral_gpu(
                 cfg.preset,
                 run_id=run_id,
@@ -338,7 +365,7 @@ def run_problems_loop(
                     model=cfg.effective_model,
                     api_key=gpu.vllm_api_key,
                     enable_forced_close=True,
-                    should_continue=store.is_enabled,
+                    should_continue=lambda: store.is_enabled() and store.check_budget(cfg.budget, run_id)[0],
                 )
                 return _execute_all(client, gpu_instance=gpu)
 

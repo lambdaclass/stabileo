@@ -105,12 +105,12 @@ PRESETS: dict[str, ModelPreset] = {
         vast_max_dph_usd=1.50,
         vast_disk_gb=120,
         vast_onstart=(
-            "(git clone --depth 1 https://github.com/jasontitus/loopedqwen /opt/loopedqwen && "
+            "nohup sh -c 'git clone --depth 1 https://github.com/jasontitus/loopedqwen /opt/loopedqwen && "
             "cd /opt/loopedqwen && pip install -q -e . && "
             "vllm serve \"${VAST_MODEL:-${LOOPEDQWEN_MODEL:-Qwen/Qwen3-32B}}\" "
             "--served-model-name \"${VAST_SERVED_MODEL:-loopedqwen}\" "
-            "--host 0.0.0.0 --port 8000 --max-model-len 16384) "
-            "> /var/log/vllm.log 2>&1 &"
+            "--host 0.0.0.0 --port 8000 --max-model-len 16384' "
+            "> /var/log/vllm.log 2>&1 < /dev/null &"
         ),
         temperature=0.6,
         top_p=0.95,

@@ -171,7 +171,7 @@ def _sanitized_lean_env() -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if k in _LEAN_ENV_ALLOWLIST}
     elan_bin = Path.home() / ".elan" / "bin"
     if elan_bin.is_dir():
-        cur_path = env.get("PATH", "")
+        cur_path = env.get("PATH") or os.defpath
         if str(elan_bin) not in cur_path.split(os.pathsep):
             env["PATH"] = f"{elan_bin}{os.pathsep}{cur_path}" if cur_path else str(elan_bin)
     return env

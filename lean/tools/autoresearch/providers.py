@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from dataclasses import dataclass
 import json
+import math
 import os
 import re
 import secrets
@@ -49,14 +50,14 @@ def default_http_json(
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+        with _open_no_redirect(req, timeout=timeout_s) as resp:
             raw = resp.read().decode("utf-8", errors="replace")
             return json.loads(raw) if raw.strip() else {}
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:400]
+        detail = _redact_secrets(exc.read().decode("utf-8", errors="replace")[:400])
         raise ProviderError(f"HTTP {exc.code} from {url}: {detail}", status_code=exc.code) from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        reason = getattr(exc, "reason", exc)
+        reason = _redact_secrets(str(getattr(exc, "reason", exc)))
         raise ProviderError(f"Network error talking to {url}: {reason}") from exc
 
 
@@ -66,11 +67,17 @@ FORCED_CLOSE_THINKING = (
 )
 
 _MAX_SSE_LINE_BYTES = 65536
+_MAX_SSE_TOTAL_BYTES = 2 * 1024 * 1024
 _MAX_LOG_BYTES = 65536
+_ANSI_CTRL_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def _sanitize_terminal_text(text: str) -> str:
+    return _ANSI_CTRL_RE.sub("", text)
 
 
 def _redact_secrets(text: str, extra_secrets: tuple[str, ...] = ()) -> str:
-    redacted = text
+    redacted = _sanitize_terminal_text(text)
     candidates = [
         os.environ.get("VAST_API_KEY", ""),
         os.environ.get("OPENROUTER_API_KEY", ""),
@@ -89,12 +96,19 @@ def _is_allowed_vast_log_url(url: str) -> bool:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "https" or not parsed.hostname:
         return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    if parsed.port not in (None, 443):
+        return False
     host = parsed.hostname.lower().rstrip(".")
-    return (
-        host == "vast.ai"
-        or host.endswith(".vast.ai")
-        or host.endswith(".amazonaws.com")
-    )
+    if host == "vast.ai" or host.endswith(".vast.ai"):
+        return True
+    # Vast.ai stores requested container logs on signed S3 URLs (vast*-logs / vast-logs buckets).
+    if re.fullmatch(r"vast[a-z0-9-]*\.s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com", host):
+        return True
+    if host in ("s3.amazonaws.com", "s3.us-west-2.amazonaws.com", "s3.us-east-1.amazonaws.com") and parsed.path.startswith("/vast"):
+        return True
+    return False
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -102,11 +116,17 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _open_no_redirect(req: urllib.request.Request, *, timeout: float):
+    opener = urllib.request.build_opener(_NoRedirectHandler)
+    return opener.open(req, timeout=timeout)
+
+
 def default_http_sse_chat(
     url: str,
     headers: dict[str, str],
     payload: dict[str, Any],
     timeout_s: float = 600.0,
+    extra_secrets: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Stream an OpenAI-compatible chat/completions SSE response into a standard completion dict."""
     stream_payload = {
@@ -118,6 +138,7 @@ def default_http_sse_chat(
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     content_parts: list[str] = []
     reasoning_parts: list[str] = []
+    total_text_bytes = 0
     finish_reason: str | None = None
     saw_done = False
     usage: dict[str, Any] = {}
@@ -126,7 +147,7 @@ def default_http_sse_chat(
     deadline = started + timeout_s
     last_log = started
     try:
-        with urllib.request.urlopen(req, timeout=min(120.0, timeout_s)) as resp:
+        with _open_no_redirect(req, timeout=min(120.0, timeout_s)) as resp:
             while True:
                 now = time.monotonic()
                 if now > deadline:
@@ -150,7 +171,7 @@ def default_http_sse_chat(
                 except json.JSONDecodeError:
                     continue
                 if isinstance(event, dict) and event.get("error"):
-                    err_detail = _redact_secrets(str(event["error"])[:300])
+                    err_detail = _redact_secrets(str(event["error"])[:300], extra_secrets=extra_secrets)
                     raise ProviderError(f"Streaming error event from {url}: {err_detail}")
                 if isinstance(event.get("usage"), dict) and event["usage"]:
                     usage = event["usage"]
@@ -163,9 +184,15 @@ def default_http_sse_chat(
                     r_chunk = delta.get("reasoning") or delta.get("reasoning_content") or ""
                     c_chunk = delta.get("content") or ""
                     if r_chunk:
+                        total_text_bytes += len(r_chunk.encode("utf-8", errors="replace"))
+                        if total_text_bytes > _MAX_SSE_TOTAL_BYTES:
+                            raise ProviderError(f"SSE stream exceeded {_MAX_SSE_TOTAL_BYTES} byte cap from {url}")
                         reasoning_parts.append(r_chunk)
                         chunks += 1
                     if c_chunk:
+                        total_text_bytes += len(c_chunk.encode("utf-8", errors="replace"))
+                        if total_text_bytes > _MAX_SSE_TOTAL_BYTES:
+                            raise ProviderError(f"SSE stream exceeded {_MAX_SSE_TOTAL_BYTES} byte cap from {url}")
                         content_parts.append(c_chunk)
                         chunks += 1
                 if now - last_log >= 30.0:
@@ -176,10 +203,10 @@ def default_http_sse_chat(
                     )
                     last_log = now
     except urllib.error.HTTPError as exc:
-        detail = _redact_secrets(exc.read().decode("utf-8", errors="replace")[:400])
+        detail = _redact_secrets(exc.read().decode("utf-8", errors="replace")[:400], extra_secrets=extra_secrets)
         raise ProviderError(f"HTTP {exc.code} from {url}: {detail}", status_code=exc.code) from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        reason = _redact_secrets(str(getattr(exc, "reason", exc)))
+        reason = _redact_secrets(str(getattr(exc, "reason", exc)), extra_secrets=extra_secrets)
         raise ProviderError(f"Streaming error talking to {url}: {reason}") from exc
 
     if not saw_done and finish_reason is None:
@@ -235,7 +262,8 @@ class OpenAICompatClient:
     ) -> dict[str, Any]:
         url = f"{self.base_url}/chat/completions"
         if self._use_streaming:
-            return default_http_sse_chat(url, headers, payload, timeout_s=timeout_s)
+            extra = (self.api_key,) if self.api_key else ()
+            return default_http_sse_chat(url, headers, payload, timeout_s=timeout_s, extra_secrets=extra)
         return self._http("POST", url, headers, payload, timeout_s)
 
     def chat(
@@ -273,7 +301,10 @@ class OpenAICompatClient:
 
         def _usage_usd(u: dict[str, Any], p_tok: int, c_tok: int) -> float:
             if u.get("cost") is not None:
-                return float(u["cost"])
+                val = float(u["cost"])
+                if not math.isfinite(val) or val < 0.0:
+                    raise ProviderError(f"Invalid non-finite usage.cost from {self.base_url}: {val!r}")
+                return val
             return (p_tok * self.input_usd_per_mtok + c_tok * self.output_usd_per_mtok) / 1_000_000.0
 
         api_usd = _usage_usd(usage, prompt_tokens, completion_tokens)
@@ -533,6 +564,7 @@ class VastGPUManager:
         vllm_api_key: str,
         timeout_s: float = 1200.0,
         gpu: VastInstance | None = None,
+        max_dph_usd: float | None = None,
     ) -> str:
         started = self._monotonic()
         deadline = started + timeout_s
@@ -548,13 +580,17 @@ class VastGPUManager:
             if gpu is not None and inst.get("dph_total"):
                 try:
                     live_dph = float(inst["dph_total"])
-                    if live_dph > 0:
+                    if math.isfinite(live_dph) and live_dph > 0:
                         gpu.dph_total = live_dph
+                        if max_dph_usd is not None and live_dph > max_dph_usd * 1.05:
+                            raise ProviderError(
+                                f"Vast instance {instance_id} billed rate ${live_dph:.3f}/hr exceeds ceiling ${max_dph_usd:.2f}/hr"
+                            )
                 except (TypeError, ValueError):
                     pass
             actual_status = str(inst.get("actual_status") or "")
             status_msg = _redact_secrets(str(inst.get("status_msg") or "").strip(), (vllm_api_key,))
-            if actual_status in ("exited", "offline") and self._monotonic() - started > 45.0:
+            if actual_status == "exited" and self._monotonic() - started > 45.0:
                 log_tail = self.fetch_logs_tail(instance_id, extra_secrets=(vllm_api_key,))
                 if log_tail:
                     print(f"[vast] instance {instance_id} logs:\n{log_tail}", file=sys.stderr, flush=True)
@@ -670,6 +706,7 @@ class VastGPUManager:
                 vllm_api_key=vllm_api_key,
                 timeout_s=ready_timeout_s,
                 gpu=gpu,
+                max_dph_usd=max_dph,
             )
             yield gpu
         except BaseException:

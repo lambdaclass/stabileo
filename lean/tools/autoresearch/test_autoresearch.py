@@ -12,14 +12,6 @@ from unittest.mock import patch
 from tools.autoresearch.cli import main as cli_main
 from tools.autoresearch.config import PRESETS, BudgetPolicy, RunConfig
 from tools.autoresearch.ledger import ConsumptionEvent, StateLockError, StateStore, utc_now
-<<<<<<< HEAD
-from tools.autoresearch.providers import CompletionResult, OpenAICompatClient, ProviderError, VastGPUManager
-from tools.autoresearch.runner import RunOutcome, run_problem_loop, run_problems_loop
-from tools.autoresearch.worker import WorkerClient, WorkerError, _scrub_secrets, execute_claimed_run
-||||||| parent of 8605b5c4d1 (feat(lean): automate Goedel-Prover-V3-FP8 on Vast.ai with SSE streaming and forced-close thinking)
-from tools.autoresearch.providers import CompletionResult, OpenAICompatClient, ProviderError, VastGPUManager
-from tools.autoresearch.runner import run_problem_loop, run_problems_loop
-=======
 from tools.autoresearch.providers import (
     CompletionResult,
     FORCED_CLOSE_THINKING,
@@ -30,8 +22,8 @@ from tools.autoresearch.providers import (
     _redact_secrets,
     default_http_sse_chat,
 )
-from tools.autoresearch.runner import run_problem_loop, run_problems_loop
->>>>>>> 8605b5c4d1 (feat(lean): automate Goedel-Prover-V3-FP8 on Vast.ai with SSE streaming and forced-close thinking)
+from tools.autoresearch.runner import RunOutcome, run_problem_loop, run_problems_loop
+from tools.autoresearch.worker import WorkerClient, WorkerError, _scrub_secrets, execute_claimed_run
 from tools.autoresearch.verifier import (
     OpenProblem,
     VerifyResult,
@@ -638,13 +630,19 @@ class AutoresearchTests(unittest.TestCase):
                 with self.assertRaises(ProviderError):
                     mgr.launch_instance(offer, preset, vllm_api_key="tok-123", model_override=bad_model)
 
-            # Log URL allowlist blocks SSRF / local file reads and redacts secrets.
+            # Log URL allowlist blocks SSRF / local file reads / arbitrary S3 buckets / userinfo / non-443 ports and redacts secrets.
             self.assertTrue(_is_allowed_vast_log_url("https://vast-logs.s3.amazonaws.com/abc.log"))
             self.assertTrue(_is_allowed_vast_log_url("https://console.vast.ai/logs/123"))
+            self.assertFalse(_is_allowed_vast_log_url("https://arbitrary-bucket.s3.amazonaws.com/abc.log"))
+            self.assertFalse(_is_allowed_vast_log_url("https://user@console.vast.ai/logs/123"))
+            self.assertFalse(_is_allowed_vast_log_url("https://console.vast.ai:8443/logs/123"))
             self.assertFalse(_is_allowed_vast_log_url("http://169.254.169.254/latest/meta-data/"))
             self.assertFalse(_is_allowed_vast_log_url("file:///etc/passwd"))
             self.assertFalse(_is_allowed_vast_log_url("https://evil.example/vast.ai"))
-            self.assertEqual(_redact_secrets("Bearer supersecretkey99", ("supersecretkey99",)), "Bearer [REDACTED]")
+            self.assertEqual(
+                _redact_secrets("\x1b[31mBearer supersecretkey99\x1b[0m", ("supersecretkey99",)),
+                "Bearer [REDACTED]",
+            )
 
             mgr.destroy_instance(77701)
             self.assertIsNone(store.read_state()["active_vast_instance_id"])
@@ -725,7 +723,7 @@ class AutoresearchTests(unittest.TestCase):
             b'data: {"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":45}}\n',
             b"data: [DONE]\n",
         ]
-        with patch("urllib.request.urlopen", return_value=FakeResp(good_lines)):
+        with patch("tools.autoresearch.providers._open_no_redirect", return_value=FakeResp(good_lines)):
             res = default_http_sse_chat("http://127.0.0.1:8000/v1/chat/completions", {}, {"model": "m", "messages": []})
         self.assertEqual(res["choices"][0]["finish_reason"], "stop")
         self.assertEqual(res["choices"][0]["message"]["reasoning"], "think more")
@@ -733,10 +731,10 @@ class AutoresearchTests(unittest.TestCase):
         self.assertEqual(res["usage"]["completion_tokens"], 45)
 
         # Rejects SSE error events and truncated streams cleanly.
-        with patch("urllib.request.urlopen", return_value=FakeResp([b'data: {"error":{"message":"oom"}}\n'])):
+        with patch("tools.autoresearch.providers._open_no_redirect", return_value=FakeResp([b'data: {"error":{"message":"oom"}}\n'])):
             with self.assertRaises(ProviderError):
                 default_http_sse_chat("http://127.0.0.1:8000/v1/chat/completions", {}, {"model": "m", "messages": []})
-        with patch("urllib.request.urlopen", return_value=FakeResp([b'data: {"choices":[{"delta":{"reasoning":"cut"}}]}\n'])):
+        with patch("tools.autoresearch.providers._open_no_redirect", return_value=FakeResp([b'data: {"choices":[{"delta":{"reasoning":"cut"}}]}\n'])):
             with self.assertRaises(ProviderError):
                 default_http_sse_chat("http://127.0.0.1:8000/v1/chat/completions", {}, {"model": "m", "messages": []})
 
