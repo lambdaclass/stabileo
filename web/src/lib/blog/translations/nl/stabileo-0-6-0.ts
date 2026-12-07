@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "Een dialoogvenster voor het opnieuw controleren van resultaten in Stabileo Basic, met de wijzigingen die een ouder opgeslagen project raken.",
-      "caption": "Het dialoogvenster voor het opnieuw controleren van resultaten, zoals afgebeeld in het artikel over 0.5.0."
+      "alt": "Een tuibrug uit de Stabileo PRO-galerij, met rijdek, pylonen en tuien.",
+      "caption": "Een tuibrug. 0.6.0 voorkomt onder meer dat geavanceerde analyses tuien druksterkte geven (SA-2026-059) en corrigeert de omhullenden van bewegende belastingen (SA-2026-051 tot SA-2026-053)."
     },
     {
       "k": "h",

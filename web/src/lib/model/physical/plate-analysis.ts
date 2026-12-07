@@ -101,6 +101,21 @@ export function plateMeshGeometry(model: PlateAnalysisModel, group: PlateGroup, 
   return geo ? { geo } : { refused: 'ambiguousSweep' as const };
 }
 
+/**
+ * The shells of the stairs and ramps modelled with plates: a plate's mesh does not meet them, so
+ * they share a slab's nodes only where they were drawn onto them.
+ */
+export function detachedShells(model: Pick<PlateAnalysisModel, 'groups'>): Set<string> {
+  const out = new Set<string>();
+  for (const g of model.groups?.values() ?? []) {
+    const d = g.data as { kind?: string; circulation?: { asLoads?: unknown } } | undefined;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !d.circulation || d.circulation.asLoads) continue;
+    for (const q of g.members?.quads ?? []) out.add(`q${q}`);
+    for (const q of g.members?.plates ?? []) out.add(`p${q}`);
+  }
+  return out;
+}
+
 export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, spec: PlateMeshSpec) {
   const geometry = plateMeshGeometry(model, group, spec);
   if (geometry.refused) return geometry;
@@ -112,10 +127,11 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
     if (Array.isArray(g.members?.nodes)) for (const n of plateLoops(g).owned) owned.add(n);
   }
   const neighbours = new Set<number>();
-  for (const [shells, members] of [[model.quads, group.members.quads], [model.plates, group.members.plates]] as const) {
+  const detached = detachedShells(model);
+  for (const [prefix, shells, members] of [['q', model.quads, group.members.quads], ['p', model.plates, group.members.plates]] as const) {
     const memberIds = new Set(members);
     for (const shell of shells?.values() ?? []) {
-      if (!memberIds.has(shell.id)) shell.nodes.forEach(n => neighbours.add(n));
+      if (!memberIds.has(shell.id) && !detached.has(`${prefix}${shell.id}`)) shell.nodes.forEach(n => neighbours.add(n));
     }
   }
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);

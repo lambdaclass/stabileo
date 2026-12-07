@@ -1,7 +1,24 @@
 import { publicI18n, type PublicLocale } from '../../lib/i18n/store.svelte';
 
 /** The page around the paper; the paper itself is in English, translated from the Spanish original. */
-type PaperStrings = { venue: string; download: string; original: string; language: string; metaTitle: string; metaDescription: string };
+type PaperStrings = {
+  venue: string;
+  download: string;
+  original: string;
+  language: string;
+  metaTitle: string;
+  metaDescription: string;
+  more: string;
+  talk: string;
+  research: string;
+  own: string;
+  autoresearch: string;
+  autoresearchShort: string;
+  copyBibtex: string;
+  copied: string;
+  copyFailed: string;
+  bibtex: string;
+};
 
 const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperStrings>> = {
   es: {
@@ -11,6 +28,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: 'Esta es la traducción al inglés; el original en castellano se puede descargar.',
     metaTitle: 'Desarrollo de un agente estructural de cálculo sobre un solver verificado (artículo, en inglés) — Stabileo',
     metaDescription: 'El paper completo, en inglés: un agente de IA para cálculo estructural es confiable sólo si orquesta un solver verificado y no genera números por su cuenta.',
+    more: 'Más investigación original de Stabileo: 19 preprints abiertos, con demostraciones en Lean 4 y exploradores interactivos',
+    talk: 'Notas de la charla en las JAIE 2026',
+    research: 'Investigación',
+    own: 'Investigación original',
+    autoresearch: 'Autoresearch: auditoría verificada de reglamentos con Z3 y Lean 4',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: 'Copiar BibTeX',
+    copied: 'Copiado',
+    copyFailed: 'No se pudo copiar: seleccioná el BibTeX de abajo',
+    bibtex: 'Ver BibTeX',
   },
   en: {
     venue: 'Presented at the 29th Argentine Structural Engineering Conference (JAIE 2026).',
@@ -19,6 +46,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: '',
     metaTitle: 'Developing a structural calculation agent on top of a verified solver (paper) — Stabileo',
     metaDescription: 'The full paper: an AI agent for structural calculation is reliable only if it orchestrates a verified solver and never produces a number on its own.',
+    more: 'More original research by Stabileo: 19 open preprints, with Lean 4 proofs and interactive explorers',
+    talk: 'JAIE 2026 talk notes',
+    research: 'Research',
+    own: 'Original research',
+    autoresearch: 'Autoresearch: machine-checked building-code audit with Z3 and Lean 4',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: 'Copy BibTeX',
+    copied: 'Copied',
+    copyFailed: 'Could not copy: select the BibTeX below',
+    bibtex: 'Show BibTeX',
   },
   pt: {
     venue: 'Trabalho apresentado nas 29.ª Jornadas Argentinas de Engenharia Estrutural (JAIE 2026).',
@@ -27,6 +64,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: 'Esta é a tradução para o inglês; o original em espanhol pode ser baixado.',
     metaTitle: 'Developing a structural calculation agent on top of a verified solver (artigo, em inglês) — Stabileo',
     metaDescription: 'O artigo completo, em inglês: um agente de IA para cálculo estrutural só é confiável se orquestra um solver verificado e nunca produz um número por conta própria.',
+    more: 'Mais pesquisa original do Stabileo: 19 preprints abertos, com provas em Lean 4 e exploradores interativos',
+    talk: 'Notas da palestra nas JAIE 2026',
+    research: 'Pesquisa',
+    own: 'Pesquisa original',
+    autoresearch: 'Autoresearch: auditoria verificada de normas com Z3 e Lean 4',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: 'Copiar BibTeX',
+    copied: 'Copiado',
+    copyFailed: 'Não foi possível copiar: selecione o BibTeX abaixo',
+    bibtex: 'Ver BibTeX',
   },
   de: {
     venue: 'Vorgestellt auf den 29. Argentinischen Tagen des Konstruktiven Ingenieurbaus (JAIE 2026).',
@@ -35,6 +82,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: 'Dies ist die englische Übersetzung; das spanische Original steht zum Download bereit.',
     metaTitle: 'Developing a structural calculation agent on top of a verified solver (Fachartikel, auf Englisch) — Stabileo',
     metaDescription: 'Der vollständige Fachartikel auf Englisch: Ein KI-Agent für statische Berechnungen ist nur verlässlich, wenn er einen verifizierten Solver orchestriert und selbst keine Zahl erzeugt.',
+    more: 'Weitere eigene Forschung von Stabileo: 19 offene Preprints mit Beweisen in Lean 4 und interaktiven Explorern',
+    talk: 'Notizen zum Vortrag auf der JAIE 2026',
+    research: 'Forschung',
+    own: 'Eigene Forschung',
+    autoresearch: 'Autoresearch: maschinengeprüfte Normenprüfung mit Z3 und Lean 4',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: 'BibTeX kopieren',
+    copied: 'Kopiert',
+    copyFailed: 'Kopieren fehlgeschlagen: BibTeX unten markieren',
+    bibtex: 'BibTeX anzeigen',
   },
   fr: {
     venue: 'Article présenté aux 29es Journées argentines de génie des structures (JAIE 2026).',
@@ -43,6 +100,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: 'Voici la traduction anglaise ; l’original en espagnol est téléchargeable.',
     metaTitle: 'Developing a structural calculation agent on top of a verified solver (article, en anglais) — Stabileo',
     metaDescription: 'L’article complet, en anglais : un agent d’IA pour le calcul de structures n’est fiable que s’il orchestre un solveur vérifié sans produire lui-même de chiffres.',
+    more: 'Plus de recherche originale de Stabileo : 19 prépublications ouvertes, avec preuves Lean 4 et explorateurs interactifs',
+    talk: 'Notes de la présentation aux JAIE 2026',
+    research: 'Recherche',
+    own: 'Recherche originale',
+    autoresearch: 'Autoresearch : audit vérifié des normes avec Z3 et Lean 4',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: 'Copier le BibTeX',
+    copied: 'Copié',
+    copyFailed: 'Copie impossible : sélectionnez le BibTeX ci-dessous',
+    bibtex: 'Afficher le BibTeX',
   },
   tr: {
     venue: '29. Arjantin Yapı Mühendisliği Günleri’nde (JAIE 2026) sunulan bildiri.',
@@ -51,6 +118,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: 'Bu, makalenin İngilizce çevirisidir; İspanyolca aslı indirilebilir.',
     metaTitle: 'Developing a structural calculation agent on top of a verified solver (makale, İngilizce) — Stabileo',
     metaDescription: 'Makalenin İngilizce tamamı: yapısal hesap için bir yapay zekâ ajanı, ancak doğrulanmış bir çözücüyü yönetir ve kendisi hiçbir sayı üretmezse güvenilirdir.',
+    more: 'Stabileo’nun diğer özgün araştırmaları: Lean 4 ispatları ve etkileşimli gezginlerle 19 açık ön baskı',
+    talk: 'JAIE 2026 konuşma notları',
+    research: 'Araştırma',
+    own: 'Özgün araştırma',
+    autoresearch: 'Autoresearch: Z3 ve Lean 4 ile makine doğrulamalı yönetmelik denetimi',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: 'BibTeX’i kopyala',
+    copied: 'Kopyalandı',
+    copyFailed: 'Kopyalanamadı: aşağıdaki BibTeX’i seçin',
+    bibtex: 'BibTeX’i göster',
   },
   hu: {
     venue: 'Elhangzott a 29. Argentin Szerkezetépítő Mérnöki Konferencián (JAIE 2026).',
@@ -59,6 +136,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: 'Ez az angol fordítás; a spanyol nyelvű eredeti letölthető.',
     metaTitle: 'Developing a structural calculation agent on top of a verified solver (cikk, angol nyelven) — Stabileo',
     metaDescription: 'A teljes cikk angolul: egy szerkezetszámításra szolgáló MI-ügynök csak akkor megbízható, ha egy verifikált megoldót vezérel, és maga soha nem állít elő számot.',
+    more: 'További eredeti kutatás a Stabileótól: 19 nyílt preprint Lean 4 bizonyításokkal és interaktív felfedezőkkel',
+    talk: 'A JAIE 2026 előadás jegyzetei',
+    research: 'Kutatás',
+    own: 'Eredeti kutatás',
+    autoresearch: 'Autoresearch: gépileg ellenőrzött szabvány-audit Z3-mal és Lean 4-gyel',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: 'BibTeX másolása',
+    copied: 'Másolva',
+    copyFailed: 'Nem sikerült másolni: jelölje ki alább a BibTeX-et',
+    bibtex: 'BibTeX megjelenítése',
   },
   it: {
     venue: 'Presentato al 29º Congresso argentino di ingegneria strutturale (JAIE 2026).',
@@ -67,6 +154,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: 'Articolo in inglese. Il PDF originale è in spagnolo.',
     metaTitle: 'Sviluppare un agente di calcolo strutturale sopra un solutore verificato (articolo in inglese) — Stabileo',
     metaDescription: 'L’articolo completo in inglese: un agente AI per il calcolo strutturale è affidabile solo se orchestra un solutore verificato e non produce mai un numero da solo.',
+    more: 'Altra ricerca originale di Stabileo: 19 preprint aperti, con dimostrazioni in Lean 4 ed esploratori interattivi',
+    talk: 'Note dell’intervento alle JAIE 2026',
+    research: 'Ricerca',
+    own: 'Ricerca originale',
+    autoresearch: 'Autoresearch: audit verificato delle norme con Z3 e Lean 4',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: 'Copia BibTeX',
+    copied: 'Copiato',
+    copyFailed: 'Impossibile copiare: seleziona il BibTeX qui sotto',
+    bibtex: 'Mostra BibTeX',
   },
   ru: {
     venue: 'Представлено на 29-й Аргентинской конференции по строительной инженерии (JAIE 2026).',
@@ -75,6 +172,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: '',
     metaTitle: 'Разработка агента для расчёта конструкций на основе проверенного решателя (статья) — Stabileo',
     metaDescription: 'Полный текст статьи: ИИ-агент для расчёта конструкций надёжен, только если он управляет проверенным решателем и никогда не выдаёт число сам.',
+    more: 'Другие оригинальные исследования Stabileo: 19 открытых препринтов с доказательствами в Lean 4 и интерактивными демонстрациями',
+    talk: 'Заметки к докладу на JAIE 2026',
+    research: 'Исследования',
+    own: 'Оригинальные исследования',
+    autoresearch: 'Autoresearch: машинная проверка строительных норм в Z3 и Lean 4',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: 'Скопировать BibTeX',
+    copied: 'Скопировано',
+    copyFailed: 'Не удалось скопировать: выделите BibTeX ниже',
+    bibtex: 'Показать BibTeX',
   },
   zh: {
     venue: '发表于第 29 届阿根廷结构工程会议（JAIE 2026）。',
@@ -83,6 +190,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: '这是英文译本；西班牙语原文可供下载。',
     metaTitle: 'Developing a structural calculation agent on top of a verified solver（论文，英文）— Stabileo',
     metaDescription: '论文全文（英文）：用于结构计算的 AI 智能体，只有在调度经过验证的求解器、自己从不生成任何数值时，才是可靠的。',
+    more: 'Stabileo 的更多原创研究：19 篇开放预印本，附 Lean 4 证明和交互式演示',
+    talk: 'JAIE 2026 演讲笔记',
+    research: '研究',
+    own: '原创研究',
+    autoresearch: 'Autoresearch：使用 Z3 与 Lean 4 的机器验证建筑规范审计',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: '复制 BibTeX',
+    copied: '已复制',
+    copyFailed: '无法复制：请在下方选中 BibTeX',
+    bibtex: '显示 BibTeX',
   },
   nl: {
     venue: 'Gepresenteerd op de 29e Argentijnse conferentie over constructief ontwerp (JAIE 2026).',
@@ -91,6 +208,16 @@ const S: Record<'es' | 'en', PaperStrings> & Partial<Record<PublicLocale, PaperS
     language: 'Dit is de Engelse vertaling; het Spaanse origineel kun je downloaden.',
     metaTitle: 'Developing a structural calculation agent on top of a verified solver (paper, in het Engels) — Stabileo',
     metaDescription: 'Het volledige paper: een AI-agent voor constructieve berekeningen is alleen betrouwbaar als hij een geverifieerde solver aanstuurt en zelf nooit een getal produceert.',
+    more: 'Meer origineel onderzoek van Stabileo: 19 open preprints, met bewijzen in Lean 4 en interactieve verkenners',
+    talk: 'Aantekeningen bij de lezing op JAIE 2026',
+    research: 'Onderzoek',
+    own: 'Origineel onderzoek',
+    autoresearch: 'Autoresearch: machinaal gecontroleerde normcontrole met Z3 en Lean 4',
+    autoresearchShort: 'Autoresearch',
+    copyBibtex: 'BibTeX kopiëren',
+    copied: 'Gekopieerd',
+    copyFailed: 'Kopiëren mislukt: selecteer de BibTeX hieronder',
+    bibtex: 'BibTeX tonen',
   },
 };
 

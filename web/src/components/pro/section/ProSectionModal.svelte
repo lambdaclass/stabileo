@@ -11,13 +11,11 @@
    * would be offering a section the rest of PRO has nothing to say about. A test asserts the
    * third division never appears.
    *
-   * ── Why it is not `ProfileSelectorPanel` either ────────────────────
+   * ── The catalogue ───────────────────────────────────────────────────
    *
-   * It CONTAINS it. That panel already does search, family/body/design-code/depth filters,
-   * grouping, pinned comparison and full keyboard navigation, and its own header says the
-   * `ProfileSource` seam exists "so the general PRO section picker can hand it a different
-   * catalogue". This is that picker. Rewriting the browsing would have produced a second
-   * catalogue surface that could disagree with the generator's.
+   * It contains `ProfileTableBrowser`: search, scope, family and depth filters and every column
+   * of the property card, sortable and walkable from the keyboard, over a `ProfileSource` so a
+   * different catalogue can stand behind it.
    *
    * What this shell adds is what a popover anchored to a row could not have: a centred dialog,
    * a focus trap, focus restored to whatever opened it, a large preview, the composition and
@@ -34,7 +32,6 @@
   import { untrack } from 'svelte';
   import { t } from '../../../lib/i18n';
   import { parseNumericInput } from '../../../lib/utils/numeric-input';
-  import ProfileSelectorPanel from '../generators/ProfileSelectorPanel.svelte';
   import SectionFigure from '../generators/SectionFigure.svelte';
   import SectionDataSheet from './SectionDataSheet.svelte';
   import BuiltSectionPanel from './BuiltSectionPanel.svelte';
@@ -97,8 +94,6 @@
    * A way of building, not a third division: both produce a section with an outline.
    */
   let buildMode = $state<'template' | 'draw'>('template');
-  /** The catalogue as the searchable list, or as a table of every column. */
-  let browseMode = $state<'list' | 'table'>('list');
   let dimsOpen = $state(false);
   $effect.pre(() => {
     if (open && drawn) untrack(() => { division = 'build'; buildMode = 'draw'; });
@@ -143,7 +138,7 @@
    * Both halves were wrong at first and both were measured rather than reasoned about.
    *
    * **`$effect.pre`, not `$effect`.** Child effects run before parent effects in Svelte 5, and
-   * the dialog's body — `ProfileSelectorPanel` — focuses its own search box on mount. So by the
+   * the dialog's body — `ProfileTableBrowser` — focuses its own search box on mount. So by the
    * time a plain `$effect` in this component ran, `document.activeElement` was already
    * `profile-search`, INSIDE the dialog. Closing then restored focus to a node being removed and
    * the browser reset it to `<body>`. The instrumented probe read exactly that:
@@ -169,7 +164,7 @@
          * The search box wins when there is one.
          *
          * `data-autofocus` sits on the division tab, and focusing it stole focus from the
-         * catalogue's own search input — which `ProfileSelectorPanel` focuses on mount for the
+         * catalogue's own search input — which `ProfileTableBrowser` focuses on mount for the
          * reason its comment gives: the first thing anyone does is type. The panel's effect runs
          * on mount and this microtask runs after it, so the tab won every time.
          *
@@ -382,23 +377,7 @@
       <div class="body">
         <div class="browse">
           {#if division === 'standard'}
-            <div class="build-modes" role="radiogroup" aria-label={t('profileTable.view')}>
-              <button type="button" role="radio" aria-checked={browseMode === 'list'} class:active={browseMode === 'list'}
-                data-testid="browse-mode-list" onclick={() => (browseMode = 'list')}>{t('profileTable.list')}</button>
-              <button type="button" role="radio" aria-checked={browseMode === 'table'} class:active={browseMode === 'table'}
-                data-testid="browse-mode-table" onclick={() => (browseMode = 'table')}>{t('profileTable.table')}</button>
-            </div>
-          {/if}
-          {#if division === 'standard' && browseMode === 'table'}
             <ProfileTableBrowser {source} selected={draft.profileName} onPick={pick} />
-          {:else if division === 'standard'}
-            <ProfileSelectorPanel
-              selected={draft.profileName}
-              label={t('section.modal.standard')}
-              {source}
-              onPick={pick}
-              onClose={() => {}}
-            />
           {/if}
           {#if buildMounted && !catalogueOnly}
             <div hidden={division !== 'build'}>

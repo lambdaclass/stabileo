@@ -1,6 +1,6 @@
 /**
- * The structural grid in PRO: axes typed as bays, levels as storey heights, columns and beams laid
- * between axes as one undo step, and a grid read off an example. The arithmetic is pinned in
+ * The structural grid in PRO: axes typed as bays, levels as storey heights, a frame laid between
+ * axes as one undo step, and a grid read off an example. The arithmetic is pinned in
  * `model/__tests__/grid.test.ts`; this checks the panel drives it.
  */
 import { test, expect, placeFrameFromGrid } from './fixtures';
@@ -19,18 +19,10 @@ test.describe('@smoke structural grid', () => {
     await page.getByTestId('grid-generate-levels').click();
     await expect(page.getByTestId('grid-axis-3')).toBeVisible();
     await expect(page.getByTestId('grid-axis-B')).toBeVisible();
-    await expect(page.getByTestId('grid-level-N2')).toBeVisible();
+    await expect(page.getByTestId('storey-row-N2')).toBeVisible();
 
-    // Columns and beams between axes are placed in Building, each from its tool.
-    // 3 × 2 intersections, two storeys: 12 columns, then 2 × (4 + 3) beams.
-    await page.getByTestId('grid-open-building').click();
-    await expect(page.getByTestId('building-columns-place')).toContainText('12');
-    await page.getByTestId('building-columns-place').click();
-    await expect(page.getByTestId('building-result')).toContainText('12');
-    await page.getByTestId('building-tab-beams').click();
-    await expect(page.getByTestId('building-beams-place')).toContainText('14');
-    await page.getByTestId('building-beams-place').click();
-    await expect(page.getByTestId('building-result')).toContainText('14');
+    // A frame between the axes, as code builds one: the Building mode draws over templates.
+    await placeFrameFromGrid(page);
     const census = () => page.evaluate(() => window.__stabileo.modelCensus());
     expect((await census()).elements).toBe(26);
     expect((await census()).nodes).toBe(18);
@@ -40,11 +32,9 @@ test.describe('@smoke structural grid', () => {
     expect((await census()).elements).toBe(12);
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
     expect((await census()).elements).toBe(0);
-    // The grid itself is still there: it was a step of its own.
-    await page.getByTestId('pr-cmd-grid').click();
-    await expect(page.getByTestId('grid-axis-3')).toBeVisible();
+    await expect(page.getByTestId('grid-axis-3'), 'the grid was a step of its own').toBeVisible();
 
-    await page.getByTestId('grid-activate-N1').check();
+    await page.getByTestId('storey-activate-N1').check();
     expect(await page.evaluate(() => window.__stabileo.nodeCreateZ())).toBe(3);
   });
 
@@ -57,7 +47,6 @@ test.describe('@smoke structural grid', () => {
     await page.getByTestId('grid-generate-y').click();
     await page.getByTestId('grid-heights').fill('3');
     await page.getByTestId('grid-generate-levels').click();
-    await page.getByTestId('grid-open-building').click();
     await placeFrameFromGrid(page);
 
     await page.getByTestId('pr-cmd-loads').click();
@@ -82,6 +71,6 @@ test.describe('@smoke structural grid', () => {
     await page.getByTestId('pr-cmd-grid').click();
     await page.getByTestId('grid-from-model').click();
     await expect(page.getByTestId('grid-dir-x').locator('tbody tr').first()).toBeVisible();
-    await expect(page.getByTestId('grid-level-N1')).toBeVisible();
+    await expect(page.getByTestId('storey-row-N1')).toBeVisible();
   });
 });

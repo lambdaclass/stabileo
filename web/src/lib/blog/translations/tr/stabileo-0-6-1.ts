@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Stabileo Basic içinde, daha önce kaydedilmiş bir projeyi etkileyen değişiklikleri listeleyen sonuçları yeniden kontrol etme iletişim kutusu.",
-      "caption": "Sonuçlarınız değişebilir: etkilenen projeleri yeniden hesaplayın"
+      "alt": "Stabileo PRO galerisinden, çatı yükleri çubuklar üzerinde çizilmiş bir çelik hangar.",
+      "caption": "Çatısında yükler olan bir hangar. 0.6.1 üretilen kar yüklerini düzeltir: çatıdaki kot farkında birikme (SA-2026-065) ve planda dönmenin etkisi (SA-2026-067). Yeniden çözmeden önce yükleri yeniden üretin."
     },
     {
       "k": "h",

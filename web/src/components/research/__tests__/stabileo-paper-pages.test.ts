@@ -67,7 +67,7 @@ it.each(STABILEO_PAPER_CONTENT)('$paperId ships its figure at both widths in bot
 
 it.each(STABILEO_PAPER_CONTENT)('$paperId links its repository folder and its Lean library, which exist in this repository', (p) => {
   expect(existsSync(repo('research', 'papers', 'papers', p.folder)), p.folder).toBe(true);
-  if (p.lean) expect(existsSync(repo('research', 'papers', p.lean)), p.lean).toBe(true);
+  if (p.lean) expect(existsSync(repo('lean', p.lean)), p.lean).toBe(true);
   const entry = catalog.papers.find((e) => e.id === p.paperId)!;
   expect(!!p.lean).toBe((entry.dependencies as string[]).includes('Lean 4'));
 });
@@ -91,8 +91,12 @@ it.each(STABILEO_PAPER_CONTENT)('$paperId renders the plain summary, the actions
     expect(body).toContain(`href="https://doi.org/${entry.doi}"`);
     expect(body).toContain(`href="${SOURCE_URL}/papers/${p.folder}"`);
     expect(body).toContain(escape(p.lean ? t.codeLean : t.code));
-    expect(body.includes(`href="${SOURCE_URL}/${p.lean}"`)).toBe(!!p.lean);
+    expect(body.includes(`href="https://github.com/lambdaclass/stabileo/tree/main/lean/${p.lean}"`)).toBe(!!p.lean);
+    expect(body.includes(`sp-lean-badge`)).toBe(!!p.lean);
     expect(body).toContain(`href="/${locale}/blog/nineteen-papers-verified-structural-engineering/"`);
+    expect(body).toContain(`href="/${locale}/autoresearch/"`);
+    expect(body).toContain('class="sp-toc"');
+    expect(body.includes(`href="#sp-explore"`)).toBe(EXPLORERS.includes(number));
     expect(body).toMatch(new RegExp(`<button type="button" class="btn btn-ghost btn-sm"[^>]*>${t.copyBibtex}</button>`));
     expect(body).toContain(escape(bibtex(entry)));
     for (const paragraph of c.idea) expect(body).toContain(`<p>${escape(paragraph)}</p>`);

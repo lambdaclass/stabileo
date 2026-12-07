@@ -515,6 +515,16 @@ describe('inferSectionShape', () => {
     expect(inferSectionShape({ id: 1, name: 'HEM 200', a: 0.01, iz: 1e-4 })).toBe('H');
   });
 
+  it('a catalogue section the name rules do not know takes its family\'s shape', () => {
+    const shape = (name: string) => inferSectionShape({ id: 1, name, a: 0.01, iz: 1e-4 });
+    expect(shape('UKB 457x191x67')).toBe('I');
+    expect(shape('310UB40.4')).toBe('I');
+    expect(shape('HD 400 x 314')).toBe('H');
+    expect(shape('ISMC 200')).toBe('U');
+    expect(shape('HF RHS 200x100x10')).toBe('RHS');
+    expect(shape('STK 21.7x2')).toBe('CHS');
+  });
+
   it('UPN/UPE → U', () => {
     expect(inferSectionShape({ id: 1, name: 'UPN 200', a: 0.01, iz: 1e-4 })).toBe('U');
   });

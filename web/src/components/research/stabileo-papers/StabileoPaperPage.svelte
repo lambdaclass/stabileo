@@ -6,7 +6,7 @@
   import PublicLink from '../../landing/PublicLink.svelte';
   import Shot from '../../landing/Shot.svelte';
   import { paperHead } from '../head.svelte';
-  import { SOURCE_URL, STABILEO_PAPERS, paperNumber } from '../stabileo-research';
+  import { SOURCE_URL, STABILEO_PAPERS, displayTitle, paperNumber } from '../stabileo-research';
   import { stabileoResearchIn } from '../stabileo-research-i18n';
   import { bibtex } from './bibtex';
   import { paperLocale, type StabileoPaper } from './types';
@@ -27,6 +27,14 @@
   const at = $derived(pages.indexOf(number));
   const previous = $derived(at > 0 ? pages[at - 1] : null);
   const next = $derived(at >= 0 && at < pages.length - 1 ? pages[at + 1] : null);
+  const paperTitleOf = (num: string | null) => {
+    if (!num) return '';
+    const id = Object.keys(STABILEO_PAPERS).find((key) => paperNumber(key) === num);
+    const hit = id ? catalog.papers.find((item) => item.id === id) : undefined;
+    return hit ? displayTitle(hit.crossref.title) : '';
+  };
+  const previousTitle = $derived(paperTitleOf(previous));
+  const nextTitle = $derived(paperTitleOf(next));
   const n = (template: string, value: string) => template.replace('{n}', value);
 
   let copied = $state<'idle' | 'done' | 'failed'>('idle');
@@ -47,6 +55,7 @@
 
   $effect(() => {
     paperHead.current = { paperId: paper.paperId, name: c.headline, lead: c.summary };
+    return () => clearTimeout(reset);
   });
 </script>
 
@@ -56,12 +65,17 @@
       <PublicLink to="/research">{t.research}</PublicLink>
       <span aria-hidden="true">›</span>
       <PublicLink to="/research#stabileo-research">{t.own}</PublicLink>
+      <span class="sp-crumb-spacer" aria-hidden="true"></span>
+      <PublicLink to="/autoresearch" class="sp-crumb-auto">{t.autoresearch} →</PublicLink>
     </nav>
 
     <p class="sp-strip">
       <span class="sp-no">{n(t.paperOf, number)}</span>
       <span class="sp-track">{track}</span>
       <span class="sp-badge">{t.license}</span>
+      {#if paper.lean}
+        <a class="sp-badge sp-lean-badge" href="https://github.com/lambdaclass/stabileo/tree/main/lean/{paper.lean}" rel="noreferrer" target="_blank">{t.leanVerified} ↗</a>
+      {/if}
     </p>
 
     {#if working}<p class="sp-working" role="note"><strong>{t.workingLabel}</strong> {t.workingNote}</p>{/if}
@@ -77,64 +91,98 @@
 
     <div class="sp-actions">
       <a class="btn btn-primary btn-sm" href="https://doi.org/{entry.doi}" rel="noreferrer" target="_blank">{t.zenodo} ↗</a>
+      {#if explorer}
+        <a class="btn btn-ghost btn-sm sp-try-btn" href="#sp-explore">{t.tryModel} ↓</a>
+      {/if}
       <a class="btn btn-ghost btn-sm" href="{SOURCE_URL}/papers/{paper.folder}" rel="noreferrer" target="_blank">{paper.lean ? t.codeLean : t.code} ↗</a>
       <button type="button" class="btn btn-ghost btn-sm" onclick={copyCite} aria-describedby="sp-copy-status">{t.copyBibtex}</button>
-      <PublicLink to={OVERVIEW} class="btn btn-ghost btn-sm">{t.overview} →</PublicLink>
       <span id="sp-copy-status" class="sp-status" role="status">{copied === 'done' ? t.copied : copied === 'failed' ? t.copyFailed : ''}</span>
     </div>
-    <details class="sp-cite" open={showCite} ontoggle={(event) => (showCite = event.currentTarget.open)}>
-      <summary>{t.bibtex}</summary>
-      <pre lang="en">{cite}</pre>
-    </details>
-
-    <h2>{t.idea}</h2>
-    <div class="sp-prose">
-      {#each c.idea as paragraph (paragraph)}<p>{paragraph}</p>{/each}
+    <div class="sp-subactions">
+      <details class="sp-cite" open={showCite} ontoggle={(event) => (showCite = event.currentTarget.open)}>
+        <summary>{t.bibtex}</summary>
+        <pre lang="en">{cite}</pre>
+      </details>
+      <PublicLink to={OVERVIEW} class="sp-sublink">{t.overview} →</PublicLink>
     </div>
 
+    <nav class="sp-toc" aria-label={t.tocLabel}>
+      <a href="#sp-idea">{t.tocSummary}</a>
+      {#if explorer}<a href="#sp-explore">{t.tocExplore}</a>{/if}
+      <a href="#sp-findings">{t.tocFindings}</a>
+      <a href="#sp-figure">{t.tocFigure}</a>
+      <a href="#sp-checked">{t.tocChecked}</a>
+    </nav>
+
+    <section id="sp-idea" class="sp-section">
+      <h2>{t.idea}</h2>
+      <div class="sp-prose">
+        {#each c.idea as paragraph (paragraph)}<p>{paragraph}</p>{/each}
+      </div>
+    </section>
+
     {#if explorer}
-      <section class="sp-explorer-wrap" aria-labelledby="sp-explore">
+      <section class="sp-explorer-wrap sp-section" aria-labelledby="sp-explore">
         <h2 id="sp-explore">{t.explore}</h2>
         <p class="sp-explore-note">{t.exploreNote}</p>
         {@render explorer()}
       </section>
     {/if}
 
-    <h2>{t.findings}</h2>
-    <ul class="sp-findings">
-      {#each c.findings as finding (finding.value)}
-        <li><strong>{finding.value}</strong><span>{finding.text}</span></li>
-      {/each}
-    </ul>
+    <section id="sp-findings" class="sp-section">
+      <h2>{t.findings}</h2>
+      <ul class="sp-findings">
+        {#each c.findings as finding (finding.value)}
+          <li><strong>{finding.value}</strong><span>{finding.text}</span></li>
+        {/each}
+      </ul>
+    </section>
 
-    <h2>{t.figure}</h2>
-    <figure class="sp-figure">
-      <Shot base={paper.figure.base} w={paper.figure.w} h={paper.figure.h} alt={c.figureAlt} sizes="(max-width: 760px) 92vw, 960px" />
-      <figcaption>{c.figureCaption}{#if t.figureInEnglish}{' '}<span class="sp-note">{t.figureInEnglish}</span>{/if}</figcaption>
-    </figure>
+    <section id="sp-figure" class="sp-section">
+      <h2>{t.figure}</h2>
+      <figure class="sp-figure">
+        <Shot base={paper.figure.base} w={paper.figure.w} h={paper.figure.h} alt={c.figureAlt} sizes="(max-width: 760px) 92vw, 960px" />
+        <figcaption>{c.figureCaption}{#if t.figureInEnglish}{' '}<span class="sp-note">{t.figureInEnglish}</span>{/if}</figcaption>
+      </figure>
+    </section>
 
-    <h2>{t.checked}</h2>
-    <div class="sp-checks">
-      <section>
-        <h3>{t.machine}</h3>
-        <ul>{#each c.machine as item (item)}<li>{item}</li>{/each}</ul>
-        {#if paper.lean}<p><a href="{SOURCE_URL}/{paper.lean}" rel="noreferrer" target="_blank">{t.leanLibrary} ↗</a></p>{/if}
-      </section>
-      <section>
-        <h3>{t.numerical}</h3>
-        <ul>{#each c.numerical as item (item)}<li>{item}</li>{/each}</ul>
-      </section>
-      <section class="sp-scope">
-        <h3>{t.scope}</h3>
-        <p><strong>{t.notDesign}</strong></p>
-        <p>{c.limits}</p>
-      </section>
-    </div>
+    <section id="sp-checked" class="sp-section">
+      <h2>{t.checked}</h2>
+      <div class="sp-checks">
+        <section>
+          <h3>{t.machine}</h3>
+          <ul>{#each c.machine as item (item)}<li>{item}</li>{/each}</ul>
+          {#if paper.lean}<p><a href="https://github.com/lambdaclass/stabileo/tree/main/lean/{paper.lean}" rel="noreferrer" target="_blank">{t.leanLibrary} ↗</a></p>{/if}
+        </section>
+        <section>
+          <h3>{t.numerical}</h3>
+          <ul>{#each c.numerical as item (item)}<li>{item}</li>{/each}</ul>
+        </section>
+        <section class="sp-scope">
+          <h3>{t.scope}</h3>
+          <p><strong>{t.notDesign}</strong></p>
+          <p>{c.limits}</p>
+        </section>
+      </div>
+    </section>
 
     <nav class="sp-pager" aria-label={t.own}>
-      {#if previous}<PublicLink to={stabileoPaperPath(previous)!}>← {n(t.previous, previous)}</PublicLink>{/if}
-      <PublicLink to="/research#stabileo-research">{t.allPapers}</PublicLink>
-      {#if next}<PublicLink to={stabileoPaperPath(next)!}>{n(t.next, next)} →</PublicLink>{/if}
+      {#if previous}
+        <PublicLink to={stabileoPaperPath(previous)!} class="sp-pager-card sp-pager-prev">
+          <span class="sp-pager-kicker">← {n(t.previous, previous)}</span>
+          {#if previousTitle}<span class="sp-pager-title" lang="en">{previousTitle}</span>{/if}
+        </PublicLink>
+      {/if}
+      <div class="sp-pager-mid">
+        <PublicLink to="/research#stabileo-research">{t.allPapers}</PublicLink>
+        <PublicLink to="/autoresearch">{t.autoresearch} →</PublicLink>
+      </div>
+      {#if next}
+        <PublicLink to={stabileoPaperPath(next)!} class="sp-pager-card sp-pager-next">
+          <span class="sp-pager-kicker">{n(t.next, next)} →</span>
+          {#if nextTitle}<span class="sp-pager-title" lang="en">{nextTitle}</span>{/if}
+        </PublicLink>
+      {/if}
     </nav>
   </article>
 </section>
@@ -146,7 +194,7 @@
     color: var(--fg);
   }
   .sp-col {
-    max-width: 60rem;
+    max-width: 64rem;
   }
   .sp :global(a:link),
   .sp :global(a:visited) {
@@ -167,8 +215,17 @@
     font-size: 0.9rem;
     color: var(--fg-2);
   }
+  .sp-crumb-spacer {
+    flex: 1 1 auto;
+  }
+  .sp-crumb :global(.sp-crumb-auto) {
+    font: 500 var(--rs-micro, 0.78rem) var(--lp-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
   .sp-crumb :global(a),
-  .sp-pager :global(a),
+  .sp-subactions :global(a),
+  .sp-pager-mid :global(a),
   .sp-checks p a {
     display: inline-flex;
     align-items: center;
@@ -179,6 +236,7 @@
   .sp-strip {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem 1rem;
     margin: 1rem 0 0.75rem;
     font: 500 var(--rs-micro, 0.75rem) var(--lp-mono);
@@ -198,7 +256,17 @@
   .sp-badge {
     border: 1px solid var(--hair);
     border-radius: 3px;
-    padding: 0 0.4rem;
+    padding: 0.1rem 0.45rem;
+  }
+  .sp .sp-lean-badge:link,
+  .sp .sp-lean-badge:visited {
+    color: var(--ok);
+    border-color: var(--ok);
+    text-decoration: none;
+  }
+  .sp .sp-lean-badge:hover {
+    background: var(--card);
+    color: var(--ok);
   }
   .sp-working {
     max-width: 46rem;
@@ -249,20 +317,53 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    margin: 1.25rem 0 0.5rem;
+    margin: 1.25rem 0 0.25rem;
   }
   .sp-actions :global(.btn) {
     min-height: 44px;
     min-width: 44px;
+    padding-inline: 0.85rem;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     white-space: normal;
     line-height: 1.25;
   }
+  .sp .sp-try-btn:link,
+  .sp .sp-try-btn:visited {
+    border-color: var(--lp-accent);
+    color: var(--accent-text, var(--lp-accent));
+  }
+  .sp .sp-try-btn:hover {
+    background: var(--lp-accent-dim);
+  }
   .sp-status {
     font-size: 0.85rem;
     color: var(--ok, var(--fg-2));
+  }
+  .sp-subactions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.25rem 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .sp-subactions :global(.sp-sublink) {
+    font-size: 0.9rem;
+    color: var(--fg-2);
+    text-decoration: none;
+  }
+  .sp-subactions :global(.sp-sublink:hover) {
+    color: var(--lp-accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .sp-cite {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+  .sp-cite[open] {
+    flex: 1 1 100%;
   }
   .sp-cite summary {
     display: inline-flex;
@@ -280,6 +381,37 @@
     border-radius: 6px;
     font: 0.8rem/1.5 var(--lp-mono);
     user-select: all;
+  }
+  .sp-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.5rem 0 0.5rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--card-hair);
+  }
+  .sp-toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.2rem 0.85rem;
+    box-sizing: border-box;
+    border: 1px solid var(--card-hair);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--fg-2);
+    font: 500 0.85rem var(--lp-sans);
+    text-decoration: none;
+    transition: border-color 120ms ease, color 120ms ease;
+  }
+  .sp-toc a:hover {
+    border-color: var(--lp-accent);
+    color: var(--fg);
+  }
+  .sp-section,
+  #sp-explore {
+    scroll-margin-top: 5rem;
   }
   h2 {
     font-family: var(--lp-display);
@@ -582,12 +714,51 @@
     border-left: 3px solid var(--lp-accent);
   }
   .sp-pager {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    align-items: stretch;
+    gap: 0.75rem;
     margin-top: 2.5rem;
-    padding-top: 1rem;
+    padding-top: 1.25rem;
     border-top: 1px solid var(--card-hair);
+  }
+  .sp-pager :global(.sp-pager-card) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 44px;
+    padding: 0.75rem 0.95rem;
+    box-sizing: border-box;
+    background: var(--card);
+    border: 1px solid var(--card-hair);
+    border-radius: 6px;
+    text-decoration: none;
+    transition: border-color 120ms ease;
+  }
+  .sp-pager :global(.sp-pager-card:hover) {
+    border-color: var(--lp-accent);
+  }
+  .sp-pager :global(.sp-pager-next) {
+    text-align: end;
+  }
+  .sp-pager-kicker {
+    font: 500 var(--rs-micro, 0.75rem) var(--lp-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent-text, var(--lp-accent));
+  }
+  .sp-pager-title {
+    font-size: 0.9rem;
+    line-height: 1.35;
+    color: var(--fg);
+  }
+  .sp-pager-mid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    font-size: 0.9rem;
   }
 </style>

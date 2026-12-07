@@ -36,10 +36,12 @@ import {
   type ProfileFamily, type SectionShape, type SteelProfile,
 } from '../data/steel-profiles';
 import {
-  FAMILY_CLASSIFICATION, DESIGN_CODES, familiesForCode,
+  FAMILY_CLASSIFICATION, DESIGN_CODES, STANDARDS_BODIES, familiesForCode,
   type FamilyClassification, type SectionSeries, type GeometryFidelity,
 } from '../data/section-catalog';
 import { IRAM_L } from '../data/iram-angles';
+
+export { STANDARDS_BODIES };
 
 /** The catalogue name. What the model stores, and what `resolveProfile` looks up. */
 export type ProfileId = string;
@@ -161,7 +163,8 @@ export interface ProfileSource {
   byId(id: ProfileId): ProfileEntry | null;
   families(): readonly ProfileFamily[];
   classify(family: ProfileFamily): FamilyClassification;
-  designCodes(): readonly { id: string; label: string }[];
+  /** `region` is whose steels a profile picked under the code arrives in. */
+  designCodes(): readonly { id: string; label: string; region?: string }[];
   /**
    * Every dimensional standard the family's rows come from.
    *
@@ -294,7 +297,7 @@ export const steelProfileSource: ProfileSource = {
   byId: (id) => BY_ID.get(id) ?? null,
   families: () => FAMILY_LIST,
   classify: (family) => FAMILY_CLASSIFICATION[family],
-  designCodes: () => DESIGN_CODES.map((c) => ({ id: c.id, label: c.label })),
+  designCodes: () => DESIGN_CODES.map((c) => ({ id: c.id, label: c.label, region: c.region })),
   standards: (family) => standardsInFamily(family),
 };
 

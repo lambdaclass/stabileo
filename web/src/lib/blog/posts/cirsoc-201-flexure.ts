@@ -5,6 +5,7 @@ export const cirsoc201Flexure: Post = {
   "slug": "verificacion-flexion-cirsoc-201",
   "date": "2026-08-26",
   "order": 3,
+  "cover": { "shot": "blog/covers/verificacion-flexion-cirsoc-201" },
   "authors": [
     "Bautista Chesta"
   ],

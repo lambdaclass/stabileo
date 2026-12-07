@@ -126,7 +126,7 @@ interface Elem {
   semiRigid?: unknown; reinforcement?: unknown;
   tensionConnection?: { i?: TensionEndSnapshot; j?: TensionEndSnapshot };
   unbracedLength?: number;
-  bracing?: { top?: readonly unknown[]; bottom?: readonly unknown[] };
+  bracing?: { top?: readonly unknown[] | string; bottom?: readonly unknown[] | string };
   /** Set on the members of a curve drawn as one (`lib/model/curved-member.ts`). */
   arc?: { id: number; spec: ArcSpec };
   /** Insertion offsets at the two ends, global m (`model/element-3d-metadata.ts`). */
@@ -386,9 +386,9 @@ export function requiresCurrentLoadReview(feature: string): feature is 'unverifi
 
 function isStandardGravityRule(rule: unknown): boolean {
   if (rule === null || typeof rule !== 'object') return false;
-  const { direction, factor, elements, groupId } = rule as Partial<SelfWeightLoad>;
+  const { direction, factor, elements, groupId, exceptGroupId } = rule as Partial<SelfWeightLoad>;
   return direction === GRAVITY_SELF_WEIGHT.direction && factor === GRAVITY_SELF_WEIGHT.factor
-    && elements === undefined && groupId === undefined;
+    && elements === undefined && groupId === undefined && exceptGroupId === undefined;
 }
 
 function plateAnalysisModel(s: FeatureSnapshot): PlateAnalysisModel {

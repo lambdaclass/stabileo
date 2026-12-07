@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Dalla 0.4.0 abbiamo continuato a controllare Stabileo da più lati insieme: il solutore contro soluzioni pubblicate e altri programmi, le verifiche di progetto contro esempi svolti, la stessa struttura rinumerata, riscalata e spostata, e i file salvati dalle versioni precedenti. Ha portato a trovare altri ventitré difetti che potevano dare un risultato errato o non a favore di sicurezza. Ciascuno ha un bollettino che dice cosa non andava, chi è interessato e cosa ricontrollare. Ventuno sono corretti. Per SA-2026-040 la verifica a torsione resta incompleta e il collasso plastico 2D (SA-2026-044) resta rifiutato finché non si corregge #758."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Un magazzino in calcestruzzo della galleria PRO di Stabileo, con pareti modellate come gusci e copertura a capriate in acciaio.",
+      "caption": "Un modello con pareti a guscio. I progetti con gusci risolti prima della 0.5.0 citano l’avviso SA-2026-047 all’apertura."
+    },
+    {
       "k": "note",
       "t": "stabileo.com pubblica ogni modifica appena viene integrata, quindi la maggior parte di queste correzioni è già online, ciascuna dal giorno in cui è stata integrata. I progetti salvati prima di una modifica che li riguarda chiedono un ricontrollo quando vengono aperti, nella lingua del lettore. Due correzioni non possono farlo: un modello 2D ricavato da 3D prima di #1295 si apre senza avviso, perché a essere sbagliato era il modello (SA-2026-035). Riparti dal modello 3D originale e risolvi un nuovo ritaglio, oppure risolvi direttamente quel modello originale in 3D. Lo stesso vale per un rettangolo o un tubo importato da Excel o IFC prima di #1310 (SA-2026-039): importalo di nuovo."
     },

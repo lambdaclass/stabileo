@@ -41,6 +41,7 @@ export const researchDetails: Record<string, () => Promise<{ default: Component 
   '/research/papers/seismic-separation': () => import('./stabileo-papers/SeismicSeparation.svelte'),
   '/research/papers/biaxial-torsion': () => import('./stabileo-papers/BiaxialTorsion.svelte'),
   '/research/papers/inelastic-pounding': () => import('./stabileo-papers/InelasticPounding.svelte'),
+  '/autoresearch': () => import('./codes/CodeAuditPage.svelte'),
 };
 
 const researchData: Record<string, () => Promise<unknown>> = {

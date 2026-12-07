@@ -3,7 +3,7 @@
 **Prepared for:** AISC Committee on Specifications (informational technical note)  
 **Scope:** Base-text audit of Chapters E, F, G, and H of **ANSI/AISC 360-22** (*Specification for Structural Steel Buildings*, 2022; audited against the published base specification — verify against January 2025 / September 2026 AISC errata sheets prior to committee circulation)  
 **Audit Discipline:** All Tier-3 minor rounding, masked, and out-of-scope claims (including `§G2.2` beyond its $a/h \le 3$ applicability limit, `§H1.1` off-surface DCR index, `§E7.1` two-decimal `c2` table rounding, `§E3` `4.71` vs `1.5π`, and `§F8/F10/F11/G2.2` minor rounding steps) have been **purged**.  
-**Reproducible artifact:** [`codecheck/specs/aisc360_22.py`](../../codecheck/specs/aisc360_22.py) and [`CodeContradictions/Auto/Aisc36022.lean`](../../CodeContradictions/Auto/Aisc36022.lean) (`0 sorry`)
+**Reproducible artifact:** [`codecheck/specs/aisc360_22.py`](../../codecheck/specs/aisc360_22.py) and [`CodeContradictions/Auto/Aisc36022.lean`](../../../../lean/CodeContradictions/Auto/Aisc36022.lean) (`0 sorry`)
 
 ---
 
@@ -45,6 +45,6 @@ Under the encoded base-text parameter domains, Z3 certifies no discontinuity abo
 ## Reproduction
 
 ```bash
-nix develop --command python3 -I codecheck/run.py aisc360_22
-lake build CodeContradictions
+nix develop --command python3 -I research/papers/codecheck/run.py aisc360_22
+(cd lean && lake build CodeContradictions)
 ```

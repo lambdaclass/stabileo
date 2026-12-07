@@ -41,7 +41,7 @@ import type { EngineMessage } from '../../../codes/message';
 interface CheckLike { status: SteelStatus; ratio: number; clauseRef?: string; notEvaluatedMessage?: EngineMessage }
 
 /** The check names a verification carries, in the order a reader meets them. */
-const CHECKS = ['tension', 'compression', 'flexureZ', 'flexureY', 'shear', 'shearWeak', 'interaction'] as const;
+const CHECKS = ['tension', 'compression', 'flexureZ', 'flexureY', 'shear', 'shearWeak', 'interaction', 'slenderness'] as const;
 type CheckName = (typeof CHECKS)[number];
 
 function checksOf(v: Partial<Pick<SteelVerification, CheckName>>): Array<[CheckName, CheckLike]> {
@@ -75,9 +75,9 @@ export function steelVerdict(v: Partial<Pick<SteelVerification, CheckName>>): St
   return s.includes('warn') ? 'warn' : 'ok';
 }
 
-/** The largest ratio among the checks that ran and were evaluated. */
-export function steelRatio(v: Partial<Pick<SteelVerification, CheckName>>): number {
-  const r = checksOf(v).filter(([, c]) => c.status !== 'held').map(([, c]) => c.ratio);
+/** The largest ratio among the checks that ran and were evaluated; `strengthOnly` leaves out D.1/E.2. */
+export function steelRatio(v: Partial<Pick<SteelVerification, CheckName>>, strengthOnly = false): number {
+  const r = checksOf(v).filter(([k, c]) => c.status !== 'held' && !(strengthOnly && k === 'slenderness')).map(([, c]) => c.ratio);
   return r.length ? Math.max(...r) : 0;
 }
 
@@ -91,7 +91,10 @@ export const steelSeverity = (s: SteelStatus): number => (s === 'fail' ? 3 : s =
 export function worseSteel<V extends SteelVerification>(a: V, b: V): V {
   const sa = steelSeverity(a.overallStatus), sb = steelSeverity(b.overallStatus);
   if (sa !== sb) return sb > sa ? b : a;
-  return steelRatio(b) > steelRatio(a) ? b : a;
+  const ra = steelRatio(a), rb = steelRatio(b);
+  // kL/r is the same in every run of one sign: on a tie the strength checks pick the governing run.
+  if (ra !== rb) return rb > ra ? b : a;
+  return steelRatio(b, true) > steelRatio(a, true) ? b : a;
 }
 
 /** Whether the section's family has checks that read the fabrication (Fr, Tabla B.4.1 cases 1/2, 11/12, G.2's web). */

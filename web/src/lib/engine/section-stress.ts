@@ -4,7 +4,7 @@
 // No torsion (T=0) and no out-of-plane shear (V_z=0).
 
 import type { Section } from '../store/model.svelte';
-import { ALL_PROFILES, type SectionShape } from '../data/steel-profiles';
+import { familyToShape, profileByName, profileNamed, type SectionShape } from '../data/steel-profiles';
 import type { ElementForces } from './types';
 import { computeSectionStress2D, isWasmReady } from './wasm-solver';
 import { requireEngine } from './engine-unavailable';
@@ -98,6 +98,8 @@ export function inferSectionShape(sec: Section): SectionShape {
   if (name.startsWith('H.A. T ') || name.startsWith('HA T ')) return 'T';
   if (name.startsWith('H.A. L INV') || name.startsWith('HA L INV')) return 'invL';
   if (name.startsWith('C ') && sec.t) return 'C';
+  const known = profileByName(sec.name);
+  if (known) return familyToShape(known.family);
   if (sec.b && sec.h && !sec.tw && !sec.tf) return 'rect';
   return 'generic';
 }
@@ -134,7 +136,7 @@ export function resolveSectionGeometryLegacy(sec: Section): ResolvedSection {
 
   // Look up in profile catalog by name for missing properties
   const profile = (shape !== 'rect' && shape !== 'generic')
-    ? ALL_PROFILES.find(p => p.name.toUpperCase() === sec.name.toUpperCase())
+    ? profileNamed(sec.name)
     : undefined;
   if (profile) {
     if (tw == null && profile.tw) tw = profile.tw * 1e-3; // mm→m

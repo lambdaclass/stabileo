@@ -1,0 +1,207 @@
+"""CLI for turning the Stabileo Autoresearch prover loop ON/OFF, tracking spend, and running jobs."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+
+from .config import PRESETS, BudgetPolicy, RunConfig
+from .ledger import StateLockError, StateStore
+from .providers import ProviderError, VastGPUManager
+from .runner import run_problems_loop
+from .verifier import parse_open_problems
+
+
+def default_lean_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
+def cmd_on(store: StateStore, args: argparse.Namespace) -> int:
+    state = store.set_enabled(True, reason=args.reason or "manual_on")
+    print(f"Autoresearch loop: ON (updated_at={state['updated_at']}, reason={state['reason']})")
+    return 0
+
+
+def cmd_off(store: StateStore, args: argparse.Namespace) -> int:
+    state = store.set_enabled(False, reason=args.reason or "manual_off")
+    print(f"Autoresearch loop: OFF (updated_at={state['updated_at']}, reason={state['reason']})")
+    inst_id = state.get("active_vast_instance_id")
+    if inst_id is not None:
+        vast_key = os.environ.get("VAST_API_KEY", "").strip()
+        if vast_key:
+            try:
+                VastGPUManager(vast_key, store).destroy_instance(int(inst_id))
+                print(f"Destroyed active Vast.ai GPU instance {inst_id}")
+            except ProviderError as exc:
+                print(
+                    f"ERROR: failed to destroy Vast.ai instance {inst_id} (still recorded active): {exc}",
+                    file=sys.stderr,
+                )
+                return 1
+        else:
+            print(
+                f"ERROR: Vast.ai instance {inst_id} is still recorded active; "
+                "set VAST_API_KEY and re-run `off` to destroy it.",
+                file=sys.stderr,
+            )
+            return 1
+    return 0
+
+
+def cmd_status(store: StateStore, args: argparse.Namespace) -> int:
+    stats = store.summary()
+    if args.json:
+        print(json.dumps(stats, indent=2, sort_keys=True))
+        return 0
+    mode = "ON" if stats["enabled"] else "OFF"
+    print(f"Autoresearch loop : {mode} ({stats['state_reason']})")
+    print(f"Active Vast GPU   : {stats['active_vast_instance_id'] or 'none'}")
+    print(f"Spend today ({stats['day']}): ${stats['usd_today']:.4f}  (GPU: {stats['gpu_minutes_today']:.1f} min)")
+    print(f"Spend all-time    : ${stats['usd_total']:.4f}  (GPU: {stats['gpu_minutes_total']:.1f} min)")
+    print(
+        f"Tokens all-time   : {stats['prompt_tokens_total']:,} in / "
+        f"{stats['completion_tokens_total']:,} out"
+    )
+    print(f"Attempts / proved : {stats['attempts_total']} / {len(stats['proved_problems'])}")
+    if stats["proved_problems"]:
+        print(f"Proved problems   : {', '.join(stats['proved_problems'])}")
+    if stats["usd_by_provider"]:
+        by_p = ", ".join(f"{k}=${v:.4f}" for k, v in stats["usd_by_provider"].items())
+        print(f"By provider       : {by_p}")
+    return 0
+
+
+def cmd_presets(_store: StateStore, _args: argparse.Namespace) -> int:
+    for p in PRESETS.values():
+        cost = (
+            f"<= ${p.vast_max_dph_usd:.2f}/hr (VRAM >= {p.vast_min_vram_mb // 1000} GB)"
+            if p.provider == "vast"
+            else f"${p.input_usd_per_mtok:.2f}/${p.output_usd_per_mtok:.2f} per 1M tok"
+            if p.provider == "openrouter"
+            else "local endpoint ($0)"
+        )
+        print(f"  {p.name:22s} [{p.provider:13s}] {p.model:38s} {cost}")
+        print(f"      {p.description}")
+    return 0
+
+
+def cmd_problems(lean_root: Path) -> int:
+    problems = parse_open_problems(lean_root / "structlean" / "OPEN_PROBLEMS.md")
+    for prob in problems:
+        print(f"  {prob.problem_id:6s} [{prob.difficulty:22s}] {prob.theorem_name} — {prob.title}")
+    return 0
+
+
+def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int:
+    preset = PRESETS[args.preset]
+    problems = parse_open_problems(lean_root / "structlean" / "OPEN_PROBLEMS.md")
+    by_id = {p.problem_id.upper(): p for p in problems}
+    target_ids = [args.problem.upper()] if args.problem.upper() != "ALL" else [p.problem_id for p in problems]
+    missing = [pid for pid in target_ids if pid not in by_id]
+    if missing:
+        print(f"Unknown problem id(s): {', '.join(missing)}", file=sys.stderr)
+        return 2
+
+    cfg = RunConfig(
+        preset=preset,
+        budget=BudgetPolicy(
+            max_usd_per_run=args.max_usd_per_run,
+            max_usd_per_day=args.max_usd_per_day,
+            max_gpu_minutes_per_day=args.max_gpu_minutes_per_day,
+            max_attempts_per_problem=args.max_attempts,
+        ),
+        model_override=args.model or "",
+        base_url_override=args.base_url or "",
+        rounds=args.rounds,
+        samples_per_round=args.samples,
+        lean_timeout_s=args.lean_timeout,
+        forward_hf_token=args.forward_hf_token,
+        dry_run=args.dry_run,
+    )
+
+    target_problems = [by_id[pid] for pid in target_ids]
+    try:
+        outcomes = run_problems_loop(lean_root=lean_root, store=store, problems=target_problems, cfg=cfg)
+    except (ProviderError, StateLockError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    for outcome in outcomes:
+        print(
+            f"[{outcome.problem_id}] run={outcome.run_id} proved={outcome.proved} "
+            f"attempts={outcome.attempts} reason={outcome.stop_reason}"
+        )
+        if outcome.output_file:
+            print(f"  verified proof written to: {outcome.output_file}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="autoresearch",
+        description="Stabileo Autoresearch prover loop (OpenRouter + Vast.ai Goedel-Prover-V3 / LoopedQwen).",
+    )
+    parser.add_argument("--lean-root", type=Path, default=default_lean_root(), help="Path to lean/ workspace")
+    parser.add_argument("--state-dir", type=Path, default=None, help="Override .autoresearch state directory")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_on = sub.add_parser("on", help="Turn the Autoresearch loop ON")
+    p_on.add_argument("--reason", default="", help="Optional note recorded in state.json")
+
+    p_off = sub.add_parser("off", help="Turn the Autoresearch loop OFF and tear down any active Vast.ai GPU")
+    p_off.add_argument("--reason", default="", help="Optional note recorded in state.json")
+
+    p_status = sub.add_parser("status", help="Show ON/OFF state, spend, GPU minutes, and solved problems")
+    p_status.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+
+    sub.add_parser("presets", help="List built-in OpenRouter and Vast.ai presets")
+    sub.add_parser("problems", help="List open Lean 4 problems parsed from structlean/OPEN_PROBLEMS.md")
+
+    p_run = sub.add_parser("run", help="Run compiler-in-the-loop Lean 4 proving with hard budget caps")
+    p_run.add_argument("--preset", choices=sorted(PRESETS), default="vast-goedel-v3-fp8")
+    p_run.add_argument("--problem", default="OP-07", help="Problem ID (OP-01..OP-12 or ALL)")
+    p_run.add_argument("--model", default="", help="Override model ID")
+    p_run.add_argument("--base-url", default="", help="Override OpenAI-compatible base URL")
+    p_run.add_argument("--rounds", type=int, default=3, help="Compiler-feedback repair rounds")
+    p_run.add_argument("--samples", type=int, default=2, help="Proof candidates per round")
+    p_run.add_argument("--max-usd-per-run", type=float, default=2.00)
+    p_run.add_argument("--max-usd-per-day", type=float, default=5.00)
+    p_run.add_argument("--max-gpu-minutes-per-day", type=float, default=120.0)
+    p_run.add_argument("--max-attempts", type=int, default=16)
+    p_run.add_argument("--lean-timeout", type=int, default=120)
+    p_run.add_argument(
+        "--forward-hf-token",
+        action="store_true",
+        help="Explicitly opt in to forwarding HF_TOKEN to third-party Vast.ai GPU containers",
+    )
+    p_run.add_argument("--dry-run", action="store_true", help="Validate state, budget, and preset without spending")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    lean_root: Path = args.lean_root.resolve()
+    state_dir = args.state_dir.resolve() if args.state_dir else (lean_root / ".autoresearch")
+    store = StateStore(state_dir)
+
+    if args.command == "on":
+        return cmd_on(store, args)
+    if args.command == "off":
+        return cmd_off(store, args)
+    if args.command == "status":
+        return cmd_status(store, args)
+    if args.command == "presets":
+        return cmd_presets(store, args)
+    if args.command == "problems":
+        return cmd_problems(lean_root)
+    if args.command == "run":
+        return cmd_run(lean_root, store, args)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

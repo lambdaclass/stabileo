@@ -100,6 +100,8 @@ export interface ProjectDesignData {
   fire?: import('./special-elements').FireSettings;
   /** Corbels, coupling beams, beam openings, masonry walls, infills and connections (`store/special-elements.ts`). */
   specialElements?: import('./special-elements').SpecialElementsData;
+  /** The code the steel verification sheets check to, and how their cut list buys (`store/steel-sheets.svelte.ts`). */
+  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number }; criteria?: { target?: number; maxDepth?: number }; unify?: Partial<import('../steel-sheets/unify').UnifyCriteria> };
   /** The foreign codes the project also designs to, by material (`store/foreign-design.ts`). */
   foreignCodes?: import('./foreign-codes').ForeignCodes;
   /** The price bases, the one in use and the summary shares of the budget (`store/budget.ts`). */
@@ -123,6 +125,8 @@ export interface ProjectDesignData {
   frameToleranceMm?: number;
   /** Cover a person set for one member, m, by element id: it replaces its kind's (`covers`). */
   coverByElement?: Record<string, number>;
+  /** The material the Building mode draws each kind of element in, by material id. Absent: the model's first that fits. */
+  buildingMaterials?: Partial<Record<BuildingMaterialKind, number>>;
   /** The listings' columns and filters, and the waste added to the quantities (`store/listings.ts`). */
   listings?: { configs?: Record<string, { columns?: string[]; text?: string; failingOnly?: boolean }>; wastePct?: number };
   sheets?: {
@@ -329,6 +333,7 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
     ...(e.fire && typeof e.fire === 'object' ? { fire: e.fire as ProjectDesignData['fire'] } : {}),
     ...(e.specialElements && typeof e.specialElements === 'object' ? { specialElements: e.specialElements as ProjectDesignData['specialElements'] } : {}),
     ...(e.foreignCodes && typeof e.foreignCodes === 'object' ? { foreignCodes: e.foreignCodes as ProjectDesignData['foreignCodes'] } : {}),
+    ...steelSheetsOf(e.steelSheets),
     ...(e.site && typeof e.site === 'object' && Array.isArray((e.site as { phases?: unknown }).phases) ? { site: e.site as ProjectDesignData['site'] } : {}),
     ...(e.architecture && typeof e.architecture === 'object' && Array.isArray((e.architecture as { walls?: unknown }).walls) ? { architecture: e.architecture as ProjectDesignData['architecture'] } : {}),
     ...(e.federation && typeof e.federation === 'object' && Array.isArray((e.federation as { links?: unknown }).links) ? { federation: e.federation as ProjectDesignData['federation'] } : {}),
@@ -341,8 +346,16 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
       e.coverByElement && typeof e.coverByElement === 'object' && !Array.isArray(e.coverByElement)
         ? Object.fromEntries(Object.entries(e.coverByElement as Record<string, unknown>).filter((x): x is [string, number] => typeof x[1] === 'number' && Number.isFinite(x[1]) && x[1] >= 0 && x[1] < 0.2))
         : {}),
+    ...((m) => (Object.keys(m).length ? { buildingMaterials: m } : {}))(
+      e.buildingMaterials && typeof e.buildingMaterials === 'object' && !Array.isArray(e.buildingMaterials)
+        ? Object.fromEntries(Object.entries(e.buildingMaterials as Record<string, unknown>).filter((x): x is [string, number] => (BUILDING_MATERIAL_KINDS as readonly string[]).includes(x[0]) && Number.isInteger(x[1])))
+        : {}),
   };
 }
+
+/** What the Building mode states a material for: the concrete of each kind of element, and the structural steel and timber. */
+export const BUILDING_MATERIAL_KINDS = ['column', 'wall', 'beam', 'slab', 'foundation', 'steel', 'timber'] as const;
+export type BuildingMaterialKind = (typeof BUILDING_MATERIAL_KINDS)[number];
 
 /** The steel grades offered, with their yield strength, MPa. */
 export const REBAR_GRADES: ReadonlyArray<{ name: string; fy: number }> = [
@@ -352,6 +365,25 @@ export const REBAR_GRADES: ReadonlyArray<{ name: string; fy: number }> = [
 /** f'c of a concrete material: its own `fc` when stated, else the `fy` older projects kept it in. */
 export function concreteFc(m: { fc?: number; fy?: number } | undefined): number | undefined {
   return m?.fc ?? m?.fy;
+}
+
+function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
+  const r = (raw ?? {}) as { code?: unknown; cut?: { waste?: unknown; stock?: unknown }; criteria?: { target?: unknown; maxDepth?: unknown }; unify?: Record<string, unknown> };
+  const code = typeof r.code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1'].includes(r.code) ? r.code as NonNullable<ProjectDesignData['steelSheets']>['code'] : undefined;
+  const waste = typeof r.cut?.waste === 'number' && r.cut.waste >= 0 && r.cut.waste <= 0.5 ? r.cut.waste : undefined;
+  const stock = typeof r.cut?.stock === 'number' && r.cut.stock > 0 && r.cut.stock <= 24 ? r.cut.stock : undefined;
+  const cut = { ...(waste !== undefined ? { waste } : {}), ...(stock !== undefined ? { stock } : {}) };
+  const target = typeof r.criteria?.target === 'number' && r.criteria.target >= 0.5 && r.criteria.target <= 1 ? r.criteria.target : undefined;
+  const maxDepth = typeof r.criteria?.maxDepth === 'number' && r.criteria.maxDepth > 0 ? r.criteria.maxDepth : undefined;
+  const criteria = { ...(target !== undefined ? { target } : {}), ...(maxDepth !== undefined ? { maxDepth } : {}) };
+  const u = r.unify ?? {};
+  const unify = {
+    ...(typeof u.maxPerSet === 'number' && Number.isInteger(u.maxPerSet) && u.maxPerSet >= 1 && u.maxPerSet <= 6 ? { maxPerSet: u.maxPerSet } : {}),
+    ...(typeof u.extra === 'number' && u.extra >= 0 && u.extra <= 1 ? { extra: u.extra } : {}),
+    ...(['byLevel', 'chordsTogether', 'webTogether'] as const).reduce((o, k) => (typeof u[k] === 'boolean' ? { ...o, [k]: u[k] } : o), {}),
+  };
+  const out = { ...(code ? { code } : {}), ...(Object.keys(cut).length ? { cut } : {}), ...(Object.keys(criteria).length ? { criteria } : {}), ...(Object.keys(unify).length ? { unify } : {}) };
+  return Object.keys(out).length ? { steelSheets: out } : {};
 }
 
 /** A member's cover, m: the largest of its elements' covers, each the one a person set for it, else its kind's. */

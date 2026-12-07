@@ -7737,10 +7737,10 @@ DEALINGS IN THE SOFTWARE.
 
 ---
 
-## Cargo: serde_json 1.0.154
+## Cargo: serde_json 1.0.157
 
 - **Licence:** MIT OR Apache-2.0
-- **Source:** https://crates.io/crates/serde_json/1.0.154
+- **Source:** https://crates.io/crates/serde_json/1.0.157
 
 <details><summary>LICENSE-APACHE</summary>
 

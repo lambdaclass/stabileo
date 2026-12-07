@@ -166,6 +166,7 @@ let wasmSolveWithImperfections3d: ((json: string) => string) | null = null;
 
 // 3D influence line
 let wasmComputeInfluenceLine3d: ((json: string) => string) | null = null;
+let wasmComputeInfluenceMatrix3d: ((json: string) => string) | null = null;
 
 // Section analysis
 let wasmAnalyzeSection: ((json: string) => string) | null = null;
@@ -186,6 +187,7 @@ let wasmCheckSteelMembers: ((json: string) => string) | null = null;
 let wasmCheckRcMembers: ((json: string) => string) | null = null;
 let wasmCheckTimberMembers: ((json: string) => string) | null = null;
 let wasmCheckEc3Members: ((json: string) => string) | null = null;
+let wasmOpenMemberBuckling: ((json: string) => string) | null = null;
 let wasmCheckEc2Members: ((json: string) => string) | null = null;
 let wasmCheckCirsoc201Members: ((json: string) => string) | null = null;
 let wasmCheckCfsMembers: ((json: string) => string) | null = null;
@@ -380,6 +382,7 @@ export async function initSolver(): Promise<void> {
 
     // 3D influence line
     wasmComputeInfluenceLine3d = wasm.compute_influence_line_3d ?? null;
+    wasmComputeInfluenceMatrix3d = wasm.compute_influence_matrix_3d ?? null;
 
     // Section analysis
     wasmAnalyzeSection = wasm.analyze_section ?? null;
@@ -393,6 +396,7 @@ export async function initSolver(): Promise<void> {
     wasmCheckRcMembers = wasm.check_rc_members ?? null;
     wasmCheckTimberMembers = wasm.check_timber_members ?? null;
     wasmCheckEc3Members = wasm.check_ec3_members ?? null;
+    wasmOpenMemberBuckling = wasm.open_member_buckling ?? null;
     wasmCheckEc2Members = wasm.check_ec2_members ?? null;
     wasmCheckCirsoc201Members = wasm.check_cirsoc201_members ?? null;
     wasmCheckCfsMembers = wasm.check_cfs_members ?? null;
@@ -1874,6 +1878,11 @@ export function checkEc3Members(input: any): any {
   return runDesignCheck('Eurocode 3 steel member checks', wasmCheckEc3Members, input);
 }
 
+/** The elastic critical factor of a tee or an angle member (`postprocess::member_buckling`). Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
+export function openMemberBuckling(input: unknown): { factor: number | null; mirrorY: boolean; mirrorZ: boolean; theta: number; betaY: number; betaZ: number; elements: number; mode: Array<{ x: number; uy: number; uz: number; phi: number }> } {
+  return runDesignCheck('member buckling', wasmOpenMemberBuckling, input);
+}
+
 /** Eurocode 2 RC member checks via WASM. Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
 export function checkEc2Members(input: any): any {
   return runDesignCheck('Eurocode 2 RC member checks', wasmCheckEc2Members, input);
@@ -2351,6 +2360,17 @@ export function computeInfluenceLine3D(config: any): any {
   return JSON.parse(wasmComputeInfluenceLine3d(finiteWireJson(config)));
 }
 
+export type InfluenceTarget3D =
+  | { kind: 'member'; elementId: number; end: 'start' | 'end'; quantity: 'N' | 'Vy' | 'Vz' | 'T' | 'My' | 'Mz' }
+  | { kind: 'reaction'; nodeId: number; quantity: 'Fx' | 'Fy' | 'Fz' | 'Mx' | 'My' | 'Mz' };
+
+/** Responses at `targets` to a unit downward force at each load node: `values[t * loadNodes.length + k]`. */
+export function computeInfluenceMatrix3D(solver: SolverInput3D, loadNodes: readonly number[], targets: readonly InfluenceTarget3D[]): Float64Array {
+  if (!wasmReady || !wasmComputeInfluenceMatrix3d) throw new Error('WASM influence matrix 3D not available.');
+  const out = JSON.parse(wasmComputeInfluenceMatrix3d(finiteWireJson({ solver: input3DToWireObject(solver), loadNodes, targets }))) as { values: number[] };
+  return Float64Array.from(out.values);
+}
+
 // ─── Section Analysis ─────────────────────────────────────────────
 
 /** Analyze cross-section properties via WASM. */
@@ -2461,11 +2481,12 @@ export type SectionGeometryRequest =
   | { kind: 'chs'; d: number; t: number; arcSegments?: number }
   | { kind: 'iSection'; h: number; b: number; tw: number; tf: number; rootRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'ipn'; h: number; b: number; tw: number; tf: number; arcSegments?: number; profileId?: string; standard?: string }
+  | { kind: 'taperedI'; h: number; b: number; tw: number; tf: number; slope: number; rootRadius?: number; toeRadius?: number; taperRef: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'upn'; h: number; b: number; tw: number; tf: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'tee'; h: number; b: number; tw: number; tf: number; rootRadius?: number; toeRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'angle'; h: number; b: number; t: number; rootRadius?: number; toeRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'channel'; h: number; b: number; tw: number; tf: number; slope?: number; rootRadius?: number; toeRadius?: number; taperRef?: number; arcSegments?: number; profileId?: string; standard?: string }
-  | { kind: 'rhs'; b: number; h: number; t: number; cornerRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
+  | { kind: 'rhs'; b: number; h: number; t: number; cornerRadius?: number; innerRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'custom'; outer: Array<[number, number]>; holes?: Array<Array<[number, number]>> };
 
 /** Build canonical geometry and its derived properties. */
@@ -2651,10 +2672,21 @@ export interface PlasticResponse {
  * tee or a channel, and using the centroid understates the result. `Cw` is what
  * lateral-torsional buckling needs alongside `J`.
  */
+/** The plastic pass meshes the section, tens of ms each; strong and weak moduli and Cw of one profile ask for it with the same input. */
+const PLASTIC_MEMO_LIMIT = 1024;
+const plasticMemo = new Map<string, string>();
+
 export function analyzeSectionPlastic(input: {
   geometry: CanonicalGeometry;
   maxArea?: number;
 }): PlasticResponse {
   if (!wasmReady || !wasmAnalyzeSectionPlastic) throw new Error('WASM solver not initialized. Call initSolver() first.');
-  return JSON.parse(wasmAnalyzeSectionPlastic(JSON.stringify(input)));
+  const key = JSON.stringify(input);
+  let out = plasticMemo.get(key);
+  if (out === undefined) {
+    out = wasmAnalyzeSectionPlastic(key) as string;
+    if (plasticMemo.size >= PLASTIC_MEMO_LIMIT) plasticMemo.delete(plasticMemo.keys().next().value!);
+    plasticMemo.set(key, out);
+  }
+  return JSON.parse(out);
 }

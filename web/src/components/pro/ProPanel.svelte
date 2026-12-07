@@ -51,6 +51,7 @@
   import ProGroupsPanel from './ProGroupsPanel.svelte';
   import ProPhysicalPanel from './ProPhysicalPanel.svelte';
   import ProBuildingPanel from './ProBuildingPanel.svelte';
+  import ProBridgePanel from './ProBridgePanel.svelte';
   import ProFoundationModelPanel from './ProFoundationModelPanel.svelte';
   import ProCodePanel from './ProCodePanel.svelte';
   import ProViewPanel from './ProViewPanel.svelte';
@@ -90,8 +91,9 @@
   import { createPhoneShell } from '../../lib/pro/phone-shell.svelte';
   import ProPhoneNav from './ProPhoneNav.svelte';
   import ProPhoneGrid from './ProPhoneGrid.svelte';
+  import ProSteelSheetsTab from './steel-sheets/ProSteelSheetsTab.svelte';
 
-  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'rcSheets';
+  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'bridge' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'steelSheets' | 'rcSheets';
 
 
   // activeTab is shared via uiStore.proActiveTab so App.svelte can render the nav strip
@@ -215,6 +217,7 @@
     // on the panel it opens, which is two names for one place.
     connections: 'proRibbon.cmdSteelJoints', diagnostics: 'pro.tabDiagnostics',
     otherCodes: 'proRibbon.groupOtherCodes',
+    steelSheets: 'steelSheet.cmd',
     ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'rcSheets.cmd' } : {}),
     // Same rule for the two metallic destinations: the heading repeats the ribbon command
     // (`proRibbon.cmdGenerators` / `proRibbon.cmdSteelProfiles`), not the fallback
@@ -228,6 +231,7 @@
     code: 'code.title',
     view: 'view.title',
     building: 'building.title',
+    bridge: 'bridge.title',
     foundations: 'fdn.title',
     physical: 'physical.title',
   };
@@ -323,6 +327,8 @@
           <ProPhysicalPanel />
         {:else if activeTab === 'building'}
           <ProBuildingPanel />
+        {:else if activeTab === 'bridge'}
+          <ProBridgePanel />
         {:else if activeTab === 'foundations'}
           <ProFoundationModelPanel />
         {:else if activeTab === 'code'}
@@ -351,6 +357,8 @@
           <ProAdvancedTab bind:advancedResults={advancedResultsRef} />
         {:else if activeTab === 'results'}
           <ProResultsTab />
+        {:else if activeTab === 'steelSheets'}
+          <ProSteelSheetsTab />
         <!--
           Design's views (design, designData, steel, connections, otherCodes, desk) have no
           branch here: the Design stage is the desk, docked around the viewer, and those panels

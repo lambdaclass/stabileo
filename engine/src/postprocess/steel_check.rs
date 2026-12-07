@@ -247,6 +247,9 @@ pub struct SteelCheckResult {
 pub(crate) const PHI_C: f64 = 0.90; // Compression
 pub(crate) const PHI_T: f64 = 0.90; // Tension (yielding)
 pub(crate) const PHI_TR: f64 = 0.75; // Tension (rupture on the net section)
+/// D2(b) needs Fu and the effective net area of the end connection; without them rupture is not
+/// evaluated, never read on the gross section.
+pub const TENSION_NET: &str = "Tension D2(b): fu and the net section (an, uFactor) not given";
 pub(crate) const PHI_B: f64 = 0.90; // Flexure
 /// AISC G1 general case. The phi_v = 1.00 of G2.1(a) needs h/tw <= 2.24*sqrt(E/Fy),
 /// which cannot be verified from the properties supplied here, so the lower
@@ -309,6 +312,9 @@ fn check_single_member(member: &SteelMemberData, forces: &ElementDesignForces) -
 
     let tension_ratio =
         ledger.ratio_if_loaded("Tension D2", crate::check::positive_part(n), phi_pn_tension);
+    if tension_ratio > crate::check::TENSION_NET_FLOOR && (member.fu.is_none() || member.an.is_none()) {
+        ledger.flag(TENSION_NET);
+    }
     if n < 0.0 && member.compression_elements.is_none() {
         ledger.flag("Compression E7: compressionElements not given (Table B4.1a)");
     }

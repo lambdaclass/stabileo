@@ -1,4 +1,5 @@
-import type { ListUsersParams, SortBy, SortDir, StatusFilter } from '../lib/api/admin';
+import type { CategoryBasis, ListUsersParams, SortBy, SortDir, StatusFilter } from '../lib/api/admin';
+import { LIFECYCLE_CATEGORIES } from '../lib/api/marketing-admin';
 
 export const PAGE_SIZE = 50;
 
@@ -13,6 +14,7 @@ export interface ListQuery {
   activeWithin: number | null;
   inactiveFor: number | null;
   institution: string | null;
+  category: string;
 }
 
 export const DEFAULT_QUERY: ListQuery = {
@@ -26,6 +28,7 @@ export const DEFAULT_QUERY: ListQuery = {
   activeWithin: null,
   inactiveFor: null,
   institution: null,
+  category: 'all',
 };
 
 export const MAX_DAYS = 3650;
@@ -34,6 +37,8 @@ const STATUSES: readonly StatusFilter[] = ['all', 'active', 'disabled'];
 const SORTS: readonly SortBy[] = ['inserted_at', 'last_sign_in_at', 'last_active_at', 'email', 'name'];
 const DIRS: readonly SortDir[] = ['asc', 'desc'];
 export const CHANNELS = ['all', 'google', 'meta', 'search', 'social', 'referral', 'email', 'direct', 'other', 'unknown'] as const;
+
+export const CATEGORIES = ['all', ...LIFECYCLE_CATEGORIES] as const;
 
 export function days(value: string | number | null | undefined): number | null {
   const n = typeof value === 'number' ? value : Number.parseInt(value ?? '', 10);
@@ -58,6 +63,7 @@ export function parseQuery(search: string): ListQuery {
     channel: oneOf(qs.get('channel'), CHANNELS, 'all'),
     ...activity(qs),
     institution: qs.get('inst') || null,
+    category: oneOf(qs.get('cat'), CATEGORIES, 'all'),
   };
 }
 
@@ -87,18 +93,22 @@ export function toSearch(q: ListQuery): string {
   if (q.channel !== 'all') qs.set('channel', q.channel);
   activitySearch(q, qs);
   if (q.institution) qs.set('inst', q.institution);
+  if (q.category !== 'all') qs.set('cat', q.category);
   if (q.user) qs.set('user', q.user);
   const out = qs.toString();
   return out ? `?${out}` : '';
 }
 
-export function toParams(q: ListQuery): ListUsersParams {
+/** `basis` is the definition of active each row's category, and the category filter, are worked out with. */
+export function toParams(q: ListQuery, basis: CategoryBasis = {}): ListUsersParams {
   return {
     search: q.search.trim() || undefined,
     status: q.status,
     channel: q.channel === 'all' ? undefined : q.channel,
     ...activityParams(q),
     institution: q.institution ?? undefined,
+    category: q.category === 'all' ? undefined : q.category,
+    ...basis,
     sort_by: q.sortBy,
     sort_dir: q.sortDir,
     limit: PAGE_SIZE,

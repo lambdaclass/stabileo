@@ -2,6 +2,7 @@
   "revision": "013485aa2629a05672403919060cc1397f510fd1",
   "routes": [
     "/",
+    "/autoresearch",
     "/blog",
     "/blog/bars-or-finite-elements",
     "/blog/building-codes-worldwide",
@@ -37,6 +38,7 @@
     "/examples/slab-on-columns",
     "/examples/tower",
     "/paper",
+    "/prices",
     "/reliability",
     "/research",
     "/research/benchmarks/cqc-1981",
@@ -116,8 +118,15 @@
       "key": "landing.navResearch"
     },
     {
-      "kind": "section",
+      "kind": "page",
+      "id": "autoresearch",
+      "to": "/autoresearch",
+      "key": "landing.navAutoresearch"
+    },
+    {
+      "kind": "page",
       "id": "pricing",
+      "to": "/prices",
       "key": "landing.navPricing"
     },
     {

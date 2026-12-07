@@ -343,7 +343,7 @@ const elementFields = {
   localYx: true, localYy: true, localYz: true, rollAngle: true, offset: true, variableSection: true,
   behaviour: true, cablePretension: true, stiffness: true, semiRigid: true, arc: true, keptOver: true,
   reinforcement: true, unbracedLength: true, kStrong: true, kWeak: true, tensionConnection: true,
-  angleCompression: true, bracing: true, steelLoadHeight: true, composite: true,
+  angleCompression: true, bracing: true, steelLoadHeight: true, steelSlenderness: true, composite: true,
 } satisfies Record<keyof Element | 'hingeStart' | 'hingeEnd', true>;
 
 export function requireAuthoredMemberKeys(path: string, value: unknown): Record<string, unknown> {
@@ -526,7 +526,7 @@ const analysisFields = {
 } satisfies Record<keyof AnalysisSettings, true>;
 
 const selfWeightFields = {
-  caseId: true, direction: true, factor: true, elements: true, groupId: true,
+  caseId: true, direction: true, factor: true, elements: true, groupId: true, exceptGroupId: true,
 } satisfies Record<keyof SelfWeightLoad, true>;
 
 function requireAnalysisInput(value: unknown): void {
@@ -542,7 +542,7 @@ function requireAnalysisInput(value: unknown): void {
   arrayOf('analysis.selfWeight', analysis.selfWeight, (path, value) => {
     const weight = recordAt(path, value);
     requireKnownFields(path, weight, selfWeightFields);
-    recordNumbers(path, weight, { required: ['caseId', 'factor'], optional: ['groupId'] });
+    recordNumbers(path, weight, { required: ['caseId', 'factor'], optional: ['groupId', 'exceptGroupId'] });
     requireInputField(`${path}.direction`, weight.direction === 'X' || weight.direction === 'Y' || weight.direction === 'Z');
     if (weight.elements !== undefined) arrayOf(`${path}.elements`, weight.elements, numberAt);
   });
