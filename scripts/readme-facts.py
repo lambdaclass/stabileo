@@ -15,6 +15,7 @@ EXAMPLES = 'web/src/lib/data/pro-examples.ts'
 OFFERED = 'web/src/lib/i18n/offered.ts'
 COMPLETE = 'web/src/lib/i18n/locales/complete'
 FEATURES = 'web/config/features.json'
+ALWAYS_COMPLETE = ('es', 'en', 'pt')
 OFFERED_LIST = re.compile(r'export const OFFERED_LOCALES[^=]*=([^;]*);')
 # A literal code, or a spread offered only when a feature flag is on: ...(research ? ['hu' as const] : [])
 OFFERED_ITEM = re.compile(r"\.\.\.\((\w+) \? \[([^\]]*)\] : \[\]\)|'([a-z]{2})'")
@@ -102,7 +103,7 @@ def languages(root):
     offered = []
     for code in codes:
         flag = complete / f'{code}.ts'
-        if not flag.exists() or re.search(r'COMPLETE = true', flag.read_text(encoding='utf-8')):
+        if re.search(r'COMPLETE = true', flag.read_text(encoding='utf-8')) if flag.exists() else code in ALWAYS_COMPLETE:
             offered.append(code)
     return offered
 

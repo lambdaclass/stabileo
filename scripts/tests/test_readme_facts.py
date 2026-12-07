@@ -49,6 +49,7 @@ def repository(root):
     write(root, 'web/src/lib/i18n/locales/complete/de.ts', 'export const COMPLETE = true;\n')
     write(root, 'web/src/lib/i18n/locales/complete/tr.ts', 'export const COMPLETE = false;\n')
     write(root, 'web/src/lib/i18n/locales/complete/hu.ts', 'export const COMPLETE = true;\n')
+    write(root, 'web/src/lib/i18n/locales/complete/fr.ts', 'export const COMPLETE = true;\n')
     for name in facts.READMES:
         write(root, name, f'intro\n{facts.START}\nold\n{facts.END}\noutro\n')
 
@@ -106,6 +107,13 @@ class ReadmeFacts(unittest.TestCase):
             features(root, research=False)
             self.assertEqual(facts.languages(root), ['es', 'en', 'de', 'fr'])
 
+    def test_a_language_without_its_complete_flag_is_offered_only_if_it_is_es_en_or_pt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            repository(root)
+            (root / 'web/src/lib/i18n/locales/complete/fr.ts').unlink()
+            self.assertEqual(facts.languages(root), ['es', 'en', 'de', 'hu'])
+
     def test_a_gate_that_is_not_a_feature_stops_the_run(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
@@ -131,6 +139,7 @@ class ReadmeFacts(unittest.TestCase):
             root = pathlib.Path(directory)
             repository(root)
             write(root, 'web/src/lib/i18n/offered.ts', "export const OFFERED_LOCALES = (['es', 'xx'] as const);\n")
+            write(root, 'web/src/lib/i18n/locales/complete/xx.ts', 'export const COMPLETE = true;\n')
             with self.assertRaises(SystemExit) as stop:
                 facts.main(['--root', str(root)])
             self.assertIn('xx', str(stop.exception))
