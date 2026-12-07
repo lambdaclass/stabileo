@@ -1,7 +1,7 @@
 /**
  * Design groups of a steel sheet: the members a designer gives one profile. A named group of the
- * model is one; otherwise the members sharing a section, a grade and a role (columns, beams,
- * braces) are.
+ * model is one; otherwise the members sharing a section, a grade, a role (columns, beams, braces)
+ * and, when the caller knows it, a function (a truss's diagonals apart from the bracing crosses).
  */
 import type { Element, Node } from '../store/model.svelte';
 
@@ -34,6 +34,7 @@ export function steelGroups(
   elements: ReadonlyMap<number, Element>,
   nodes: ReadonlyMap<number, Pick<Node, 'x' | 'y' | 'z'>>,
   named: Iterable<{ id: number; name: string; members: { elements?: number[] } }> = [],
+  fnOf?: (id: number) => string | undefined,
 ): SteelGroup[] {
   const groupOf = new Map<number, { id: number; name: string }>();
   for (const g of named) for (const id of g.members.elements ?? []) if (!groupOf.has(id)) groupOf.set(id, { id: g.id, name: g.name });
@@ -43,7 +44,8 @@ export function steelGroups(
     if (!e) continue;
     const role = steelRole(e, nodes);
     const g = groupOf.get(id);
-    const key = g ? `g${g.id}m${e.materialId}` : `s${e.sectionId}m${e.materialId}${role}`;
+    const fn = fnOf?.(id);
+    const key = g ? `g${g.id}m${e.materialId}` : `s${e.sectionId}m${e.materialId}${role}${fn && fn !== role ? `:${fn}` : ''}`;
     const group = out.get(key) ?? { key, role, sectionId: e.sectionId, materialId: e.materialId, elementIds: [], ...(g ? { name: g.name } : {}) };
     group.elementIds.push(id);
     out.set(key, group);

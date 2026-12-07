@@ -224,6 +224,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "steel.tc.calc.rupture",
   "steel.tc.calc.u",
   "steel.tc.calc.yield",
+  "steelSheet.dd.weldL",
   "steps.m.crossBeams.rowDF",
   "steps.m.crossBeams.rowFEM",
   "stress.neutralAxisAbbr",

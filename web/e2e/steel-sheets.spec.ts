@@ -84,8 +84,8 @@ test.describe('the steel sheets', () => {
     await beam.click();
     const detail = page.getByTestId('steel-piece-detail');
     await expect(detail).toContainText('δ ≤ L/360');
-    await expect(detail.getByTestId('steel-piece-section')).toBeVisible();
-    await expect(detail.getByTestId('steel-piece-elevation')).toBeVisible();
+    await expect(detail.getByTestId('steel-piece-section')).toContainText('IPE 300');
+    await expect(detail.getByTestId('steel-piece-length')).toHaveText('6.000 m');
     await expect(detail.getByTestId('steel-member-sheet').or(detail.getByTestId('member-rows-sheet')).first()).toBeVisible();
     await expect(detail).toContainText(/F\.2|H\.1|G\.2/);
     await expect(detail.getByTestId('steel-profile-option-IPE 300')).toHaveAttribute('data-read', 'yes', { timeout: 15_000 });
@@ -100,7 +100,6 @@ test.describe('the steel sheets', () => {
     await expect(cut.getByTestId('steel-cut-mark')).toHaveCount(2);
     await expect(cut.getByTestId('steel-cut-state')).toHaveCount(2);
     await expect(cut.getByTestId('steel-cut-csv')).toBeEnabled();
-    await expect(cut.getByTestId('steel-cut-profile')).toContainText('IPE 300');
     expect(Number(await cut.getByTestId('steel-cut-total-kg').textContent())).toBeGreaterThan(0);
     await cut.getByTestId('steel-cut-piece').last().click();
     await expect(page.getByTestId('steel-piece-detail')).toBeVisible();
@@ -121,13 +120,13 @@ test.describe('the steel sheets', () => {
     const undoBefore = await page.evaluate(() => window.__stabileo.undoCount());
     await detail.getByTestId('steel-bracing-top-continuous').click();
     await expect(beam.getByTestId('steel-piece-lb-p3')).toHaveText('0.00 / 6.00');
-    await expect(detail.getByTestId('steel-piece-hold-top-continuous')).toHaveCount(1);
+    await expect(detail.getByTestId('steel-bracing-top-continuous')).toHaveClass(/\bon\b/);
     await expect(page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-stale')).toHaveCount(0);
     expect(Number(await beam.getByTestId('steel-piece-ratio').textContent())).toBeLessThanOrEqual(before);
     expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undoBefore + 1);
     await detail.getByTestId('steel-bracing-bottom-3').click();
     await expect(beam.getByTestId('steel-piece-lb-p3')).toHaveText('0.00 / 2.00');
-    await expect(detail.getByTestId('steel-piece-hold-bottom')).toHaveCount(4);
+    await expect(detail.getByTestId('steel-bracing-bottom-3')).toHaveClass(/\bon\b/);
   });
 
   test('@smoke a profile given in bulk to the picked pieces, then the whole portal unified to one profile per function', async ({ pro: page }) => {
@@ -145,11 +144,13 @@ test.describe('the steel sheets', () => {
     expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undo + 1);
     await expect(page.getByTestId('steel-piece-fn').first()).toHaveText(/Columna|Column/);
 
+    await page.getByTestId('steel-dd-toggle').click();
+    await page.getByTestId('steel-dd-drawer').getByTestId('steel-unify-max').selectOption('1');
     await page.getByTestId('steel-unify-open').click();
-    await page.getByTestId('steel-unify-max').selectOption('1');
-    await page.getByTestId('steel-unify-plan').click();
+    await expect(page.getByTestId('steel-unify-summary')).toContainText('→ 2', { timeout: 30_000 });
+    await page.getByTestId('steel-unify').locator('summary').click();
     const table = page.getByTestId('steel-unify-table');
-    await expect(table).toBeVisible({ timeout: 30_000 });
+    await expect(table).toBeVisible();
     await expect(table.locator('[data-testid="steel-unify-bin"][data-kind="column"]')).toHaveCount(1);
     await expect(table.locator('[data-testid="steel-unify-bin"][data-kind="beam"]')).toHaveCount(1);
     const beforeApply = await page.evaluate(() => window.__stabileo.undoCount());
@@ -182,6 +183,34 @@ test.describe('the steel sheets', () => {
     await expect(page.getByTestId('steel-piece-row').first()).toBeVisible();
   });
 
+  test('@smoke the order gives each profile its pieces by length and the weight to ask the mill for, rounded up; a typical joint is declared once', async ({ pro: page }) => {
+    await openPortalSheets(page);
+    await page.getByTestId('steel-tab-order').click();
+    const line = page.locator('[data-testid="steel-order-line"][data-profile="IPE 300"]');
+    await expect(line).toContainText('3');
+    const kg = () => line.getByTestId('steel-order-kg').textContent().then((x) => Number((x ?? '').replace(/[^\d.]/g, '')));
+    const unrounded = await kg();
+    await page.getByTestId('steel-order-round').selectOption('500');
+    await expect.poll(kg).toBe(Math.ceil(unrounded / 500) * 500);
+    await line.click();
+    const breakdown = page.getByTestId('steel-order-breakdown');
+    await expect(breakdown).toContainText(/\d+\.\d{3}/);
+    await breakdown.getByTestId('steel-order-piece').first().click();
+    await expect(page.getByTestId('steel-piece-detail')).toBeVisible();
+
+    await page.getByTestId('steel-dd-toggle').click();
+    const drawer = page.getByTestId('steel-dd-drawer');
+    await drawer.getByTestId('steel-joint-column-kind').selectOption('bolted');
+    await drawer.getByTestId('steel-joint-column-n').fill('2');
+    await drawer.getByTestId('steel-joint-column-n').blur();
+    await page.getByTestId('steel-sheets-close').click();
+    await page.getByTestId('steel-sheets-panel').getByTestId('steel-dd-edit').click();
+    const panelData = page.getByTestId('steel-sheets-panel').getByTestId('steel-design-data');
+    await expect(panelData.getByTestId('steel-joint-column-kind')).toHaveValue('bolted');
+    await expect(panelData.getByTestId('steel-joint-column-n')).toHaveValue('2');
+    await expect(panelData.getByTestId('steel-joint-column-d')).toHaveValue('16');
+  });
+
   test('@slow reads the shed by pieces in its three families, with the cut list of all of them', async ({ pro: page }) => {
     await openShedSheets(page);
     for (const tab of ['column', 'beam', 'brace']) {
@@ -193,7 +222,8 @@ test.describe('the steel sheets', () => {
     await page.getByTestId('steel-tab-cut').click();
     const cut = page.getByTestId('steel-cut-list');
     await expect(cut.getByTestId('steel-cut-mark').first()).toBeVisible();
-    await expect(cut.getByTestId('steel-cut-profile').filter({ hasText: 'IPE' }).first()).toBeVisible();
+    await page.getByTestId('steel-tab-order').click();
+    await expect(page.getByTestId('steel-order-line').filter({ hasText: 'IPE' }).first()).toBeVisible();
   });
 
   test('@smoke a lighter profile chosen in place fails once solved again, and adopting the proposals brings it back', async ({ pro: page }) => {
@@ -224,6 +254,14 @@ test.describe('the steel sheets', () => {
     await page.getByTestId('steel-only-failing').uncheck();
     await expect(beam).not.toHaveAttribute('data-verdict', 'fail');
     expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undoBefore + 1);
+    const adopted = (await beam.getByTestId('steel-piece-ratio').locator('xpath=..').locator('td.pf').textContent())!.trim();
+    const sections = await page.evaluate(() => window.__stabileo.sectionNames());
+    expect(sections).toContain(adopted);
+    expect(sections).not.toContain('IPE 80');
+    await page.getByTestId('steel-sheets-close').click();
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-sections').click();
+    await expect(page.getByText(adopted).first()).toBeVisible();
   });
 
   test('@smoke a tee bent over its length is checked by the general method of EN 1993-1-1, with the working and the buckled shape', async ({ pro: page }) => {
