@@ -55,7 +55,7 @@
     loading = true;
     loadError = null;
     void adminAuth
-      .call(() => adminApi.listUsers({ status: 'active', sort_by: 'last_active_at', sort_dir: 'desc', limit: 40 }))
+      .call(() => adminApi.listUsers({ status: 'active', sort_by: 'last_active_at', sort_dir: 'desc', limit: 100 }))
       .then((res) => {
         champions = rankChampions(res.data, 6);
       })

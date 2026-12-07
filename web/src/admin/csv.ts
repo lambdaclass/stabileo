@@ -4,7 +4,7 @@
  * ASCII or full-width formula triggers (=, +, -, @, ＝, ＋, －, ＠) with a leading `'`.
  */
 
-const FORMULA_PREFIX = /^(?:[\t\r\n]|[\s\u00A0]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
+const FORMULA_PREFIX = /^(?:[\t\r\n]|[\s\u00A0\p{Cf}]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/u;
 
 export function sanitizeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return '';

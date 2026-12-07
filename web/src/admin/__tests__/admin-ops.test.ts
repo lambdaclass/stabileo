@@ -17,6 +17,7 @@ describe('CSV export helper', () => {
     expect(sanitizeCsvCell('\n=1+1')).toBe('"\'\n=1+1"');
     expect(sanitizeCsvCell('  =CMD()')).toBe("'  =CMD()");
     expect(sanitizeCsvCell('＝SUM(A1)')).toBe("'＝SUM(A1)");
+    expect(sanitizeCsvCell('\u200B=CMD()')).toBe("'\u200B=CMD()");
     expect(sanitizeCsvCell('Hello, "World"')).toBe('"Hello, ""World"""');
     expect(sanitizeCsvCell(null)).toBe('');
 
@@ -34,19 +35,22 @@ describe('Feedback GitHub issue link builder', () => {
       id: 'fb-42',
       kind: 'bug',
       message:
-        'Crash when exporting beam. Email alice.engineer@example.com or call +1 555-867-5309. Link https://stabileo.com/m?tok=secret',
+        'Beam 1200-3400-560 mm failed. Email alice.engineer@example.com or call +1 555-867-5309. Link https://user:pw@stabileo.com/m?tok=secret#hash',
       page: '/editor?project=priv-99',
       app_version: '0.6.2',
     });
     expect(draft.title).toContain('[bug]');
+    expect(draft.body).toContain('1200-3400-560 mm');
     expect(draft.body).toContain('[redacted-email]');
     expect(draft.body).toContain('[redacted-phone]');
-    expect(draft.body).toContain('https://stabileo.com/m?[redacted]');
+    expect(draft.body).toContain('https://[redacted]@stabileo.com/m?[redacted]');
     expect(draft.body).toContain('Page: `/editor`');
     expect(draft.body).not.toContain('alice.engineer@example.com');
     expect(draft.body).not.toContain('555-867-5309');
     expect(draft.body).not.toContain('priv-99');
     expect(draft.body).not.toContain('tok=secret');
+    expect(draft.body).not.toContain('user:pw');
+    expect(draft.body).not.toContain('#hash');
     expect(draft.body).not.toContain('fb-42');
 
     const url = buildFeedbackIssueUrl({
@@ -141,9 +145,12 @@ describe('GrowthFunnelPanel', () => {
       daily: [],
     };
     const mismatchedAcq: Acquisition = { ...acq, period: { from: '2026-10-01', to: '2026-10-31' } };
+    const endMismatchAcq: Acquisition = { ...acq, period: { from: '2026-11-08', to: '2026-11-14' } };
 
     expect(acquisitionMatchesSummary(summary, acq)).toBe(true);
     expect(acquisitionMatchesSummary(summary, mismatchedAcq)).toBe(false);
+    expect(acquisitionMatchesSummary(summary, endMismatchAcq)).toBe(false);
+    expect(acquisitionMatchesSummary({ ...summary, since: null }, acq)).toBe(false);
     expect(acquisitionMatchesSummary({ ...summary, segment: 'pro' }, acq)).toBe(false);
 
     const { body } = render(GrowthFunnelPanel, { props: { summary, acquisition: acq } });

@@ -2,13 +2,17 @@ import type { AdminFeedback } from '../lib/api/admin';
 
 const REPO_ISSUES_URL = 'https://github.com/lambdaclass/stabileo/issues/new';
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-const PHONE_RE = /(?<!\w)(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)\d{3,4}[\s.-]?\d{3,4}(?!\w)/g;
-const URL_QUERY_RE = /(https?:\/\/[^\s?#]+)\?[^\s#)]+/gi;
+// Match explicit international (+CC ...) or standard parenthesized/3-3-4 phone numbers,
+// avoiding structural geometry triples like 1200-3400-560.
+const PHONE_RE = /(?<!\w)(?:\+\d{1,3}[\s.-](?:\(?\d{1,4}\)?[\s.-]?){2,4}\d{2,4}|\(\d{2,4}\)[\s.-]?\d{3,4}[\s.-]\d{4}|\d{3}[\s.-]\d{3}[\s.-]\d{4})(?!\w)/g;
+const URL_USERINFO_RE = /(https?:\/\/)[^\s/@]+@/gi;
+const URL_QUERY_HASH_RE = /(https?:\/\/[^\s?#]+)[?#][^\s)]+/gi;
 
 export function scrubFeedbackPii(text: string): string {
   return text
+    .replace(URL_USERINFO_RE, '$1[redacted]@')
+    .replace(URL_QUERY_HASH_RE, '$1?[redacted]')
     .replace(EMAIL_RE, '[redacted-email]')
-    .replace(URL_QUERY_RE, '$1?[redacted]')
     .replace(PHONE_RE, '[redacted-phone]')
     .trim();
 }
@@ -36,7 +40,7 @@ export interface FeedbackIssueDraft {
 
 /**
  * Create an editable, PII-scrubbed GitHub issue draft from an admin feedback item.
- * Strips reporter name, email, user-agent, embedded emails/phones, and page query params.
+ * Strips reporter name, email, user-agent, embedded emails/phones, URL credentials/query/fragments, and page query params.
  */
 export function buildFeedbackIssueDraft(
   item: Pick<AdminFeedback, 'id' | 'kind' | 'message' | 'page' | 'app_version'>,
@@ -65,8 +69,8 @@ export function buildFeedbackIssueDraft(
 
 export function buildGitHubIssueUrlFromDraft(draft: FeedbackIssueDraft): string {
   const qs = new URLSearchParams({
-    title: draft.title,
-    body: draft.body,
+    title: scrubFeedbackPii(draft.title),
+    body: scrubFeedbackPii(draft.body),
     labels: draft.labels,
   });
   return `${REPO_ISSUES_URL}?${qs.toString()}`;

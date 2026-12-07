@@ -34,10 +34,9 @@
     if (focusedIdx >= visibleRows.length) focusedIdx = Math.max(0, visibleRows.length - 1);
   });
 
-  function isEditableTarget(target: EventTarget | null): boolean {
-    if (!(target instanceof HTMLElement)) return false;
-    const tag = target.tagName;
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  function isInteractiveTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof Element)) return false;
+    return Boolean(target.closest('button,a,input,textarea,select,[contenteditable]'));
   }
 
   onMount(() => {
@@ -45,7 +44,7 @@
   });
 
   function onListKeydown(e: KeyboardEvent) {
-    if (e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || isInteractiveTarget(e.target)) return;
     if (issueDraft !== null || visibleRows.length === 0) return;
     const key = e.key.toLowerCase();
     if (key === 'j') {
@@ -291,8 +290,8 @@
   <nav class="ins-pager" aria-label={t('admin.users.pagination')}>
     <span>{tp('admin.users.range', { from: adminFeedback.total ? offset + 1 : 0, to: Math.min(offset + PAGE_SIZE, adminFeedback.total), total: adminFeedback.total })}</span>
     <span>
-      <button type="button" class="ins-btn" disabled={offset === 0} onclick={() => { issueDraft = null; void adminFeedback.load({ offset: Math.max(0, offset - PAGE_SIZE) }); }}>{t('admin.users.prev')}</button>
-      <button type="button" class="ins-btn" disabled={offset + PAGE_SIZE >= adminFeedback.total} onclick={() => { issueDraft = null; void adminFeedback.load({ offset: offset + PAGE_SIZE }); }}>{t('admin.users.next')}</button>
+      <button type="button" class="ins-btn" disabled={offset === 0} onclick={() => { issueDraft = null; focusedIdx = 0; void adminFeedback.load({ offset: Math.max(0, offset - PAGE_SIZE) }); }}>{t('admin.users.prev')}</button>
+      <button type="button" class="ins-btn" disabled={offset + PAGE_SIZE >= adminFeedback.total} onclick={() => { issueDraft = null; focusedIdx = 0; void adminFeedback.load({ offset: offset + PAGE_SIZE }); }}>{t('admin.users.next')}</button>
     </span>
   </nav>
 </section>

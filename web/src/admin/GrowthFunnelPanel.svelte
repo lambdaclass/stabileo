@@ -80,14 +80,16 @@
   export function acquisitionMatchesSummary(summary: InsightsSummary, acquisition: Acquisition | null): boolean {
     if (!acquisition) return false;
     if (summary.segment) return false;
-    if (summary.since) {
-      const sFrom = parseUtcDayMs(summary.since);
-      const aFrom = parseUtcDayMs(acquisition.period.from);
-      if (sFrom !== null && aFrom !== null && Math.abs(sFrom - aFrom) > DAY_MS) {
-        return false;
-      }
-    }
-    return true;
+    if (!summary.since || !summary.until) return false;
+    const sFrom = parseUtcDayMs(summary.since);
+    const aFrom = parseUtcDayMs(acquisition.period.from);
+    const untilMs = Date.parse(summary.until);
+    const sTo = Number.isFinite(untilMs)
+      ? parseUtcDayMs(new Date(untilMs - 1).toISOString().slice(0, 10))
+      : null;
+    const aTo = parseUtcDayMs(acquisition.period.to);
+    if (sFrom === null || aFrom === null || sTo === null || aTo === null) return false;
+    return Math.abs(sFrom - aFrom) <= DAY_MS && Math.abs(sTo - aTo) <= DAY_MS;
   }
 </script>
 
@@ -227,7 +229,7 @@
         {#if velocity.wowPct !== null}
           {velocity.wowPct >= 0 ? `+${velocity.wowPct}%` : `${velocity.wowPct}%`}
         {:else}
-          {formatNum(velocity.last7)}
+          —
         {/if}
       </strong>
       <span class="gfp-vel-meta">
