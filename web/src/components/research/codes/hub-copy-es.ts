@@ -198,4 +198,46 @@ export const es: HubStrings = {
       codecheck: { target: 'CIRSOC 301 · CIRSOC 201', title: 'La revisión de cláusulas encuentra E-02 y E-03 en los PDF oficiales', magnitude: 'Fcr sube 410,5% entre Lb = 1080 y 1084 mm · brecha de FL del 17%' },
     },
   },
+  tracker: {
+    heading: 'Seguimiento de erratas ante comités y errores upstream',
+    intro: 'Cada dossier verificado recorre cuatro etapas públicas desde la evidencia redactada hasta la edición corregida. Nada se marca como enviado hasta remitir formalmente la nota al comité.',
+    stageLabel: 'Etapa del ciclo',
+    stageOf: 'Etapa {i} de {n}: {stage}',
+    evidenceCounts: '{c} contradicciones · {p} demostraciones Lean 4',
+    openDoc: 'Leer nota técnica',
+    openBug: 'Leer informe de error',
+    stages: {
+      drafted: 'Borrador verificado',
+      submitted: 'Enviado',
+      acknowledged: 'Confirmado',
+      fixed: 'Corregido en edición',
+    },
+    items: {
+      inti: {
+        body: 'INTI-CIRSOC (Argentina)',
+        codes: 'CIRSOC 103-I · 201-2025 · 301-2018',
+        note: 'Dossier de erratas en español listo; cubre el −85,7% en distorsión, la inversión de hospitales en Zona 3 y el salto de +451% en Fcr.',
+      },
+      aci: {
+        body: 'Comité ACI 318 (EE. UU. y global)',
+        codes: 'ACI 318-19 / 318-25 §22.5.5.1.1',
+        note: 'Borrador listo; ACI 318-25 agregó un piso que redujo el salto de corte en una dirección de −51,8% a −37,5%.',
+      },
+      aisc: {
+        body: 'Comité de Especificaciones AISC (EE. UU.)',
+        codes: 'ANSI/AISC 360-22',
+        note: 'Borrador listo; cubre HSS circular con Ae > Ag (+1,2% de área efectiva) y la discontinuidad de −50,7% en λrf.',
+      },
+      cen: {
+        body: 'CEN/TC 250 (Europa · 34 países)',
+        codes: 'EN 1993-1-1 · EN 1998-1',
+        note: 'Borrador listo; cubre la inversión en columna HEB 400 más larga y el salto sísmico de +17,65%. Dos saltos de Clase 3–4 se mitigan en la segunda generación.',
+      },
+      opensees: {
+        body: 'OpenSees 3.8.0 (solver externo)',
+        codes: 'IMKBilin · revertToLastCommit()',
+        note: 'Informe reproducible listo; la rigidez tangente cae de 11,4× a 12,4× después de revertir un intento fallido.',
+      },
+    },
+  },
 };

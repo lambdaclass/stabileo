@@ -7,6 +7,7 @@
   import AutoresearchPipeline from './AutoresearchPipeline.svelte';
   import ClauseCliffExplorer from './ClauseCliffExplorer.svelte';
   import CodeFindings from './CodeFindings.svelte';
+  import CommitteeTracker from './CommitteeTracker.svelte';
   import DiscoveryFeed from './DiscoveryFeed.svelte';
   import GlobalComparisonCharts from './GlobalComparisonCharts.svelte';
   import LeanBlueprint from './LeanBlueprint.svelte';
@@ -16,7 +17,7 @@
   import OpenProvingBoard from './OpenProvingBoard.svelte';
   import WorldCodeMap from './WorldCodeMap.svelte';
   import { EXPLORER_STRINGS } from './copy-explorer';
-  import { CODECHECK_URL, CODE_AUDIT_PATH, CROSS_CODE, DOSSIERS, HUB, LEAN_ROOT, PAPER_URL, REPORT_URL, REPRODUCE, STATS, dossierUrl, type DossierId, type RegionFilter, type TierFilter } from './data';
+  import { CODECHECK_URL, CODE_AUDIT_PATH, CROSS_CODE, HUB, LEAN_ROOT, PAPER_URL, REPORT_URL, REPRODUCE, STATS, type RegionFilter, type TierFilter } from './data';
   import { HUB_STRINGS } from './hub-copy';
   import { AUDIT_STRINGS, auditLocale, fill } from './i18n';
   import { codeAuditHead, type SectionHead } from './meta';
@@ -29,7 +30,6 @@
   const x = $derived(EXPLORER_STRINGS[locale]);
   const lab = $derived(LAB_STRINGS[locale]);
   const url = $derived(publicUrl(CODE_AUDIT_PATH, locale));
-  const dossierIds = Object.keys(DOSSIERS) as DossierId[];
   const count = (n: number) => n.toLocaleString(locale);
 
   const stats = $derived([
@@ -194,11 +194,8 @@
         <h2 id="ca-reproduce">{t.reproduce.heading}</h2>
         <p class="ca-prose">{t.reproduce.intro} {t.reproduce.root}</p>
         <pre class="ca-pre" lang="en"><code>{REPRODUCE.join('\n')}</code></pre>
-        <h3>{t.reproduce.dossiers}</h3>
+        <CommitteeTracker />
         <ul class="ca-links ca-links-list">
-          {#each dossierIds as id (id)}
-            <li><a href={dossierUrl(id)} rel="noreferrer" target="_blank" data-kind="dossier">{t.reproduce.names[id]} ↗</a></li>
-          {/each}
           <li><a href={REPORT_URL} rel="noreferrer" target="_blank">{t.reproduce.report} ↗</a></li>
           <li><a href={LEAN_ROOT} rel="noreferrer" target="_blank" data-kind="lean">{t.reproduce.lean} ↗</a></li>
           <li><a href={CODECHECK_URL} rel="noreferrer" target="_blank">{t.reproduce.codecheck} ↗</a></li>

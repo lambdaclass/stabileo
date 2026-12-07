@@ -198,4 +198,46 @@ export const pt: HubStrings = {
       codecheck: { target: 'CIRSOC 301 · CIRSOC 201', title: 'A verificação de cláusulas encontra E-02 e E-03 nos PDFs oficiais', magnitude: 'Fcr sobe 410,5% entre Lb = 1080 e 1084 mm · lacuna de FL de 17%' },
     },
   },
+  tracker: {
+    heading: 'Acompanhamento de erratas em comitês e erros upstream',
+    intro: 'Cada dossiê verificado percorre quatro etapas públicas, da evidência redigida até a edição corrigida. Nada é marcado como enviado até que a nota seja formalmente encaminhada ao comitê.',
+    stageLabel: 'Etapa do ciclo',
+    stageOf: 'Etapa {i} de {n}: {stage}',
+    evidenceCounts: '{c} contradições · {p} provas Lean 4',
+    openDoc: 'Ler nota técnica',
+    openBug: 'Ler relatório de erro',
+    stages: {
+      drafted: 'Rascunho verificado',
+      submitted: 'Enviado',
+      acknowledged: 'Reconhecido',
+      fixed: 'Corrigido em edição',
+    },
+    items: {
+      inti: {
+        body: 'INTI-CIRSOC (Argentina)',
+        codes: 'CIRSOC 103-I · 201-2025 · 301-2018',
+        note: 'Dossiê de erratas em espanhol pronto; cobre o −85,7% no deslocamento, a inversão de hospitais na Zona 3 e o salto de +451% em Fcr.',
+      },
+      aci: {
+        body: 'Comitê ACI 318 (EUA e global)',
+        codes: 'ACI 318-19 / 318-25 §22.5.5.1.1',
+        note: 'Rascunho pronto; o ACI 318-25 adicionou um limite inferior que reduziu a queda de cisalhamento de −51,8% para −37,5%.',
+      },
+      aisc: {
+        body: 'Comitê de Especificações AISC (EUA)',
+        codes: 'ANSI/AISC 360-22',
+        note: 'Rascunho pronto; cobre HSS circular com Ae > Ag (+1,2% de área efetiva) e a descontinuidade de −50,7% em λrf.',
+      },
+      cen: {
+        body: 'CEN/TC 250 (Europa · 34 países)',
+        codes: 'EN 1993-1-1 · EN 1998-1',
+        note: 'Rascunho pronto; cobre a inversão na coluna HEB 400 mais longa e o salto sísmico de +17,65%. Dois saltos de Classe 3–4 são mitigados na segunda geração.',
+      },
+      opensees: {
+        body: 'OpenSees 3.8.0 (solver externo)',
+        codes: 'IMKBilin · revertToLastCommit()',
+        note: 'Relatório reproduzível pronto; a rigidez tangente cai de 11,4× para 12,4× após reverter um passo de tentativa falho.',
+      },
+    },
+  },
 };

@@ -198,4 +198,46 @@ export const en: HubStrings = {
       codecheck: { target: 'CIRSOC 301 · CIRSOC 201', title: 'The clause check finds E-02 and E-03 in the official PDFs', magnitude: '410.5% rise in Fcr between Lb = 1080 and 1084 mm · 17% FL gap' },
     },
   },
+  tracker: {
+    heading: 'Committee errata & upstream bug tracker',
+    intro: 'Every verified dossier follows four public stages from drafted evidence to corrected edition. Nothing is marked submitted until the committee note is formally sent.',
+    stageLabel: 'Lifecycle stage',
+    stageOf: 'Stage {i} of {n}: {stage}',
+    evidenceCounts: '{c} contradictions · {p} Lean 4 proofs',
+    openDoc: 'Read technical note',
+    openBug: 'Read bug report',
+    stages: {
+      drafted: 'Drafted',
+      submitted: 'Submitted',
+      acknowledged: 'Acknowledged',
+      fixed: 'Fixed in edition',
+    },
+    items: {
+      inti: {
+        body: 'INTI-CIRSOC (Argentina)',
+        codes: 'CIRSOC 103-I · 201-2025 · 301-2018',
+        note: 'Spanish errata dossier drafted; covers the −85.7% drift typo, Zone 3 hospital floor inversion, and +451% Fcr jump.',
+      },
+      aci: {
+        body: 'ACI Committee 318 (USA & global)',
+        codes: 'ACI 318-19 / 318-25 §22.5.5.1.1',
+        note: 'Drafted; ACI 318-25 added a lower bound that narrowed the one-way shear cliff from −51.8% to −37.5%.',
+      },
+      aisc: {
+        body: 'AISC Committee on Specifications (USA)',
+        codes: 'ANSI/AISC 360-22',
+        note: 'Drafted; covers round HSS Ae > Ag (+1.2% effective area) and the −50.7% rolled-shape discontinuity at λrf.',
+      },
+      cen: {
+        body: 'CEN/TC 250 (Europe · 34 nations)',
+        codes: 'EN 1993-1-1 · EN 1998-1',
+        note: 'Drafted; covers the HEB 400 longer-column inversion and +17.65% seismic step. Two Class 3–4 cliffs are mitigated in the second generation.',
+      },
+      opensees: {
+        body: 'OpenSees 3.8.0 (upstream solver)',
+        codes: 'IMKBilin · revertToLastCommit()',
+        note: 'Reproducible report drafted; tangent stiffness drops 11.4× to 12.4× after a failed trial step rollback.',
+      },
+    },
+  },
 };
