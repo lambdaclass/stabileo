@@ -347,6 +347,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: "Matematika terapan dan verifikasi formal", engineering: "Struktur, kegempaan, dan geoteknik" },
     files: "Berkas di Zenodo",
     overview: "Ikhtisar 19 makalah di blog",
+    codesAuditLead: "Kami memeriksa rumus standar struktur dan menerbitkan masalah terbuka dalam mekanika struktur.",
     plainSummary: "Baca ringkasan dalam bahasa sederhana",
     preprint: "Pracetak terbuka",
     preprintLean: "Pracetak terbuka · bukti Lean 4",
