@@ -6,16 +6,35 @@
 
   let { region = $bindable<RegionFilter>('all'), tier = $bindable<TierFilter>('all') }: { region?: RegionFilter; tier?: TierFilter } = $props();
 
+  let openState = $state<Record<string, boolean>>({});
   const t = $derived(AUDIT_STRINGS[auditLocale(publicI18n.locale)]);
   const groups = $derived(codeGroups(region, tier));
   const shown = $derived(filterFindings(region, tier));
   const tiers: TierFilter[] = ['all', 1, 2];
   const regionFilters: RegionFilter[] = ['all', ...REGIONS];
+  const filtered = $derived(region !== 'all' || tier !== 'all');
+  const filterKey = $derived(`${region}:${tier}`);
+
+  let prevFilterKey = '';
+  $effect(() => {
+    if (filterKey !== prevFilterKey) {
+      prevFilterKey = filterKey;
+      openState = {};
+    }
+  });
+
+  const isGroupOpen = (id: CodeId) => openState[id] ?? filtered;
+  const allOpen = $derived(groups.length > 0 && groups.every((g) => isGroupOpen(g.code.id)));
+  function toggleAll() {
+    const next = !allOpen;
+    openState = Object.fromEntries(groups.map((g) => [g.code.id, next]));
+  }
 
   const badge = (f: Finding) => (f.observation ? 'observation' : f.mitigated ? 'mitigated' : f.tier === 1 ? 'tier1' : 'tier2');
   const tierLabel = (v: TierFilter) => (v === 'all' ? t.audit.tierAll : v === 1 ? t.audit.tier1 : t.audit.tier2);
   const regionLabel = (v: RegionFilter) => (v === 'all' ? t.audit.all : t.audit.regions[v]);
   const sharedWith = (f: Finding, here: CodeId) => f.codes.filter((c) => c !== here).map((c) => codeOf(c).name);
+  const findingCount = (n: number) => fill(n === 1 ? t.audit.findingOne : t.audit.findingMany, { n });
 </script>
 
 <p class="ca-design" role="note" data-testid="ca-design-note">{t.designNote}</p>
@@ -40,95 +59,130 @@
     {/each}
   </div>
 </div>
-<p class="ca-count" aria-live="polite" data-testid="ca-count">{fill(t.audit.shown, { n: shown.length })}</p>
 
-{#each groups as group (group.code.id)}
-  <section class="ca-code" data-code={group.code.id}>
-    <header class="ca-code-head">
-      <h3>{group.code.name}</h3>
-      <p class="ca-code-scope">{t.codes[group.code.id]}</p>
-      <ul class="ca-code-meta">
-        {#if group.code.codecheck}
-          {@const cc = group.code.codecheck}
-          <li>{cc.examples ? fill(t.audit.examples, { n: cc.examples }) : t.audit.noExamples}</li>
-          <li>{fill(t.audit.contradictions, { n: cc.contradictions })}</li>
-          <li>{cc.handProofs ? fill(t.audit.handProofs, { n: cc.autoProofs, m: cc.handProofs }) : fill(t.audit.proofs, { n: cc.autoProofs })}</li>
-        {:else}
-          <li>{t.audit.survey}</li>
-        {/if}
-      </ul>
-      <ul class="ca-links">
-        {#if group.code.dossier}
-          <li><a href={dossierUrl(group.code.dossier)} rel="noreferrer" target="_blank" data-kind="dossier">{t.audit.dossier} ({t.audit.dossierLang[DOSSIERS[group.code.dossier].lang]}) ↗</a></li>
-        {/if}
-        <li><a href={leanUrl(group.code.module)} rel="noreferrer" target="_blank" data-kind="lean">{t.audit.module} ↗</a></li>
-      </ul>
-    </header>
-    <ul class="ca-cards">
-      {#each group.findings as finding (finding.id)}
-        {@const copy = t.findings[finding.id]}
-        <li class="ca-card ca-card-{badge(finding)}" data-finding={finding.id} data-scope={finding.scope} data-source={finding.source}>
-          <p class="ca-card-top">
-            <StatusPill kind={finding.observation ? 'observation' : 'defect'} />
-            <span class="ca-badge">{t.audit.badges[badge(finding)]}</span>
-            <span class="ca-clause">{copy.clause}</span>
-          </p>
-          <p class="ca-provenance">{t.audit.scopes[finding.scope]} · {t.audit.sources[finding.source]}</p>
-          <p class="ca-magnitude"><span class="ca-label">{t.audit.magnitude}</span><strong>{copy.magnitude}</strong></p>
-          <dl class="ca-detail">
-            <dt>{t.audit.what}</dt>
-            <dd>{copy.what}</dd>
-            <dt>{t.audit.fix}</dt>
-            <dd>{copy.fix}</dd>
-          </dl>
-          {#if sharedWith(finding, group.code.id).length}
-            <p class="ca-shared">{fill(t.audit.shared, { code: sharedWith(finding, group.code.id).join(', ') })}</p>
+<div class="ca-bar">
+  <p class="ca-count" aria-live="polite" data-testid="ca-count">{fill(t.audit.shown, { n: shown.length })}</p>
+  <button type="button" class="ca-pill ca-toggle" aria-pressed={allOpen} onclick={toggleAll}>
+    {allOpen ? t.audit.collapseAll : t.audit.expandAll}
+  </button>
+</div>
+
+<div class="ca-groups">
+  {#each groups as group (group.code.id)}
+    {@const leadFinding = group.findings[0]}
+    <details
+      class="ca-code"
+      data-code={group.code.id}
+      open={isGroupOpen(group.code.id)}
+      ontoggle={(e) => {
+        const next = e.currentTarget.open;
+        if (isGroupOpen(group.code.id) !== next) openState = { ...openState, [group.code.id]: next };
+      }}
+    >
+      <summary class="ca-code-summary">
+        <span class="ca-code-title-wrap">
+          <h3>{group.code.name}</h3>
+          <span class="ca-code-scope">{t.codes[group.code.id]}</span>
+        </span>
+        <span class="ca-code-right">
+          {#if leadFinding}
+            <span class="ca-code-peak">{t.findings[leadFinding.id].magnitude}</span>
           {/if}
-          <div class="ca-theorems">
-            <span class="ca-label">{t.audit.theorem}</span>
-            {#if finding.theorems.length}
-              <ul>
-                {#each finding.theorems as theorem (theorem.name)}
-                  <li><a href={leanUrl(theorem)} rel="noreferrer" target="_blank" data-kind="lean" lang="en"><code>{theorem.name}</code></a></li>
-                {/each}
-              </ul>
+          <span class="ca-code-count">{findingCount(group.findings.length)}</span>
+        </span>
+      </summary>
+
+      <div class="ca-code-body">
+        <header class="ca-code-head">
+          <ul class="ca-code-meta">
+            {#if group.code.codecheck}
+              {@const cc = group.code.codecheck}
+              <li>{cc.examples ? fill(t.audit.examples, { n: cc.examples }) : t.audit.noExamples}</li>
+              <li>{fill(t.audit.contradictions, { n: cc.contradictions })}</li>
+              <li>{cc.handProofs ? fill(t.audit.handProofs, { n: cc.autoProofs, m: cc.handProofs }) : fill(t.audit.proofs, { n: cc.autoProofs })}</li>
             {:else}
-              <p>{t.audit.noTheorem}</p>
+              <li>{t.audit.survey}</li>
             {/if}
-          </div>
+          </ul>
+          <ul class="ca-links">
+            {#if group.code.dossier}
+              <li><a href={dossierUrl(group.code.dossier)} rel="noreferrer" target="_blank" data-kind="dossier">{t.audit.dossier} ({t.audit.dossierLang[DOSSIERS[group.code.dossier].lang]}) ↗</a></li>
+            {/if}
+            <li><a href={leanUrl(group.code.module)} rel="noreferrer" target="_blank" data-kind="lean">{t.audit.module} ↗</a></li>
+          </ul>
+        </header>
+
+        <ul class="ca-cards">
+          {#each group.findings as finding (finding.id)}
+            {@const copy = t.findings[finding.id]}
+            <li class="ca-card ca-card-{badge(finding)}" data-finding={finding.id} data-scope={finding.scope} data-source={finding.source}>
+              <p class="ca-card-top">
+                <StatusPill kind={finding.observation ? 'observation' : 'defect'} />
+                <span class="ca-badge">{t.audit.badges[badge(finding)]}</span>
+                <span class="ca-clause">{copy.clause}</span>
+              </p>
+              <p class="ca-provenance">{t.audit.scopes[finding.scope]} · {t.audit.sources[finding.source]}</p>
+              <p class="ca-magnitude"><span class="ca-label">{t.audit.magnitude}</span><strong>{copy.magnitude}</strong></p>
+              <dl class="ca-detail">
+                <dt>{t.audit.what}</dt>
+                <dd>{copy.what}</dd>
+                <dt>{t.audit.fix}</dt>
+                <dd>{copy.fix}</dd>
+              </dl>
+              {#if sharedWith(finding, group.code.id).length}
+                <p class="ca-shared">{fill(t.audit.shared, { code: sharedWith(finding, group.code.id).join(', ') })}</p>
+              {/if}
+              <div class="ca-theorems">
+                <span class="ca-label">{t.audit.theorem}</span>
+                {#if finding.theorems.length}
+                  <ul>
+                    {#each finding.theorems as theorem (theorem.name)}
+                      <li><a href={leanUrl(theorem)} rel="noreferrer" target="_blank" data-kind="lean" lang="en"><code>{theorem.name}</code></a></li>
+                    {/each}
+                  </ul>
+                {:else}
+                  <p>{t.audit.noTheorem}</p>
+                {/if}
+              </div>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    </details>
+  {/each}
+</div>
+
+<details class="ca-controls-wrap">
+  <summary class="ca-controls-summary">
+    <h3 id="ca-controls">{t.controls.heading} <StatusPill kind="consistent" /></h3>
+  </summary>
+  <aside class="ca-controls" aria-labelledby="ca-controls">
+    <p>{t.controls.intro}</p>
+    <ul>
+      {#each AISC_CONTROLS as control (control)}<li data-control={control}>{t.controls.items[control]}</li>{/each}
+    </ul>
+    <h4>{t.controls.surveyHeading}</h4>
+    <ul>
+      {#each SURVEY_CONTROLS as control (control.id)}
+        <li data-control={control.id}>
+          {t.controls.survey[control.id]}
+          {#if control.theorem}
+            <a href={leanUrl(control.theorem)} rel="noreferrer" target="_blank" data-kind="lean" lang="en"><code>{control.theorem.name}</code></a>
+          {/if}
         </li>
       {/each}
     </ul>
-  </section>
-{/each}
-
-<aside class="ca-controls" aria-labelledby="ca-controls">
-  <h3 id="ca-controls">{t.controls.heading} <StatusPill kind="consistent" /></h3>
-  <p>{t.controls.intro}</p>
-  <ul>
-    {#each AISC_CONTROLS as control (control)}<li data-control={control}>{t.controls.items[control]}</li>{/each}
-  </ul>
-  <h4>{t.controls.surveyHeading}</h4>
-  <ul>
-    {#each SURVEY_CONTROLS as control (control.id)}
-      <li data-control={control.id}>
-        {t.controls.survey[control.id]}
-        {#if control.theorem}
-          <a href={leanUrl(control.theorem)} rel="noreferrer" target="_blank" data-kind="lean" lang="en"><code>{control.theorem.name}</code></a>
-        {/if}
-      </li>
-    {/each}
-  </ul>
-  <h4>{t.controls.laterHeading}</h4>
-  <ul>
-    {#each t.controls.later as item (item)}<li>{item}</li>{/each}
-  </ul>
-</aside>
+    <h4>{t.controls.laterHeading}</h4>
+    <ul>
+      {#each t.controls.later as item (item)}<li>{item}</li>{/each}
+    </ul>
+  </aside>
+</details>
 
 <style>
   h3 {
     font-size: 1.05rem;
-    margin: 0 0 0.5rem;
+    margin: 0;
     color: var(--fg);
   }
   h4 {
@@ -170,7 +224,7 @@
     color: var(--fg-2);
   }
   .ca-sub {
-    margin: 1.5rem 0 0.6rem;
+    margin: 1.25rem 0 0.6rem;
   }
   .ca-tiers {
     margin: 0 0 1rem;
@@ -227,25 +281,109 @@
     outline: 2px solid var(--lp-accent);
     outline-offset: 2px;
   }
+  .ca-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin: 0 0 0.75rem;
+  }
   .ca-count {
-    margin: 0 0 1rem;
+    margin: 0;
     color: var(--fg-2);
-    font-size: 0.88rem;
+    font-size: 0.9rem;
+  }
+  .ca-groups {
+    display: grid;
+    gap: 0.5rem;
   }
   .ca-code {
-    margin: 0 0 2rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--card-hair);
+    border: 1px solid var(--card-hair);
+    border-radius: 6px;
+    background: var(--card);
+    min-width: 0;
   }
-  .ca-code-head h3 {
+  .ca-code[open] {
+    border-color: var(--fg-2);
+  }
+  .ca-code-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    min-height: 54px;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .ca-code-summary::-webkit-details-marker {
+    display: none;
+  }
+  .ca-code-summary:focus-visible {
+    outline: 2px solid var(--lp-accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  .ca-code-title-wrap {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+    flex: 1 1 16rem;
+    padding-left: 1.25rem;
+    position: relative;
+  }
+  .ca-code-title-wrap::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    top: 0.05rem;
+    color: var(--lp-accent);
+    font-size: 0.95rem;
+    transition: transform 0.15s ease;
+  }
+  .ca-code[open] .ca-code-title-wrap::before {
+    transform: rotate(90deg);
+  }
+  .ca-code-summary h3 {
     font-family: var(--lp-display);
-    font-size: 1.25rem;
-    margin: 0;
+    font-size: 1.1rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
   }
   .ca-code-scope {
-    margin: 0.2rem 0 0.5rem;
     color: var(--fg-2);
-    font-size: 0.92rem;
+    font-size: 0.86rem;
+    line-height: 1.35;
+  }
+  .ca-code-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    max-width: 100%;
+  }
+  .ca-code-peak {
+    font: 600 0.82rem/1.3 var(--lp-mono);
+    color: var(--accent-text);
+    max-width: 24rem;
+    overflow-wrap: anywhere;
+  }
+  .ca-code-count {
+    font: 600 0.78rem/1.3 var(--lp-mono);
+    color: var(--fg-2);
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--card-hair);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .ca-code-body {
+    padding: 0 1rem 1.1rem;
+    border-top: 1px solid var(--card-hair);
+  }
+  .ca-code-head {
+    padding-top: 0.75rem;
   }
   .ca-code-meta {
     display: flex;
@@ -261,15 +399,15 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0 1rem;
-    margin: 0 0 0.75rem;
+    margin: 0 0 0.5rem;
     padding: 0;
     list-style: none;
     font-size: 0.9rem;
   }
   .ca-cards {
     display: grid;
-    gap: 0.75rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     margin: 0;
     padding: 0;
     list-style: none;
@@ -326,7 +464,7 @@
     gap: 0.1rem;
   }
   .ca-magnitude strong {
-    font: 600 1.35rem/1.2 var(--lp-display);
+    font: 600 1.25rem/1.25 var(--lp-display);
     color: var(--fg);
     overflow-wrap: anywhere;
   }
@@ -367,11 +505,49 @@
     color: var(--fg-2);
     font-size: 0.88rem;
   }
-  .ca-controls {
-    margin-top: 1rem;
-    padding: 0.25rem 0 0.25rem 1.1rem;
+  .ca-controls-wrap {
+    margin-top: 1.25rem;
+    border: 1px solid var(--card-hair);
     border-left: 3px solid var(--ok);
-    font-size: 0.95rem;
+    border-radius: 6px;
+    background: var(--card);
+  }
+  .ca-controls-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 48px;
+    padding: 0.65rem 1rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .ca-controls-summary::-webkit-details-marker {
+    display: none;
+  }
+  .ca-controls-summary::before {
+    content: '▸';
+    color: var(--ok);
+    font-size: 0.9rem;
+    transition: transform 0.15s ease;
+  }
+  .ca-controls-wrap[open] > .ca-controls-summary::before {
+    transform: rotate(90deg);
+  }
+  .ca-controls-summary:focus-visible {
+    outline: 2px solid var(--lp-accent);
+    outline-offset: 2px;
+  }
+  .ca-controls-summary h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.98rem;
+  }
+  .ca-controls {
+    padding: 0.5rem 1rem 1rem 1.25rem;
+    border-top: 1px solid var(--card-hair);
+    font-size: 0.93rem;
     line-height: 1.5;
   }
   .ca-controls p {

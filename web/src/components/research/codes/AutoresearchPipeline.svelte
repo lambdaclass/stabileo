@@ -87,26 +87,31 @@
     </div>
   </div>
 
-  <section class="ap-start" aria-labelledby="ap-start" data-testid="ap-start">
-    <h3 id="ap-start">{q.heading}</h3>
-    <p>{q.text}</p>
-    <pre lang="en"><code>{QUICKSTART}</code></pre>
-    <a class="ap-loop" href={AUTORESEARCH_URL} rel="noreferrer" target="_blank">{q.link} ↗</a>
-  </section>
+  <details class="ap-dev">
+    <summary class="ap-dev-summary">{q.toggle}</summary>
+    <div class="ap-dev-body">
+      <section class="ap-start" aria-labelledby="ap-start" data-testid="ap-start">
+        <h3 id="ap-start">{q.heading}</h3>
+        <p>{q.text}</p>
+        <pre lang="en"><code>{QUICKSTART}</code></pre>
+        <a class="ap-loop" href={AUTORESEARCH_URL} rel="noreferrer" target="_blank">{q.link} ↗</a>
+      </section>
 
-  <section class="ap-quick" aria-labelledby="ap-quick">
-    <h3 id="ap-quick">{h.pipeline.quickstart.heading}</h3>
-    <div class="ap-cols">
-      <div>
-        <p>{h.pipeline.quickstart.import}</p>
-        <pre lang="en"><code>{LAKE_REQUIRE}</code></pre>
-      </div>
-      <div>
-        <p>{h.pipeline.quickstart.verify}</p>
-        <pre lang="en"><code>{LAKE_VERIFY}</code></pre>
-      </div>
+      <section class="ap-quick" aria-labelledby="ap-quick">
+        <h3 id="ap-quick">{h.pipeline.quickstart.heading}</h3>
+        <div class="ap-cols">
+          <div>
+            <p>{h.pipeline.quickstart.import}</p>
+            <pre lang="en"><code>{LAKE_REQUIRE}</code></pre>
+          </div>
+          <div>
+            <p>{h.pipeline.quickstart.verify}</p>
+            <pre lang="en"><code>{LAKE_VERIFY}</code></pre>
+          </div>
+        </div>
+      </section>
     </div>
-  </section>
+  </details>
 </div>
 
 <style>
@@ -221,6 +226,42 @@
   .ap-item-feed .ap-key {
     border-color: var(--lp-accent);
     color: var(--accent-text);
+  }
+  .ap-dev {
+    min-width: 0;
+    border-top: 1px solid var(--card-hair);
+  }
+  .ap-dev-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.65rem 0;
+    cursor: pointer;
+    font: 600 0.92rem/1.4 var(--lp-sans);
+    color: var(--fg);
+    list-style: none;
+  }
+  .ap-dev-summary::-webkit-details-marker {
+    display: none;
+  }
+  .ap-dev-summary::before {
+    content: '▸';
+    color: var(--lp-accent);
+    font-size: 0.9rem;
+    transition: transform 0.15s ease;
+  }
+  .ap-dev[open] > .ap-dev-summary::before {
+    transform: rotate(90deg);
+  }
+  .ap-dev-summary:focus-visible {
+    outline: 2px solid var(--lp-accent);
+    outline-offset: 2px;
+  }
+  .ap-dev-body {
+    display: grid;
+    gap: 1.5rem;
+    padding-top: 0.5rem;
   }
   .ap-quick {
     min-width: 0;
