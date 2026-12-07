@@ -5,6 +5,7 @@ pub mod plane;
 pub mod plane_bar;
 pub mod plane_beam;
 pub mod shell;
+pub mod solid;
 
 use super::dof::DofMap;
 use super::material::Material;
@@ -29,6 +30,7 @@ pub enum Element {
     Bearing(bearing::HoleBearing),
     PlaneBeam(plane_beam::PlaneBeam),
     PlaneBar(plane_bar::PlaneBar),
+    Solid(solid::SolidElement),
 }
 
 impl Element {
@@ -41,6 +43,7 @@ impl Element {
             Element::Bearing(e) => e.activate(dofs),
             Element::PlaneBeam(e) => e.activate(dofs),
             Element::PlaneBar(e) => e.activate(dofs),
+            Element::Solid(e) => e.activate(dofs),
         }
     }
 
@@ -53,6 +56,7 @@ impl Element {
             Element::Bearing(e) => e.dofs(dofs),
             Element::PlaneBeam(e) => e.dofs(dofs),
             Element::PlaneBar(e) => e.dofs(dofs),
+            Element::Solid(e) => e.dofs(dofs),
         }
     }
 
@@ -67,6 +71,7 @@ impl Element {
             Element::Bearing(e) => e.evaluate(ctx, u, du, force, tangent),
             Element::PlaneBeam(e) => e.evaluate(ctx, u, du, force, tangent),
             Element::PlaneBar(e) => e.evaluate(ctx, u, du, force, tangent),
+            Element::Solid(e) => e.evaluate(ctx, u, du, force, tangent),
         }
     }
 
@@ -79,6 +84,7 @@ impl Element {
             Element::Bearing(e) => e.commit(),
             Element::PlaneBeam(e) => e.commit(),
             Element::PlaneBar(e) => e.commit(),
+            Element::Solid(e) => e.commit(),
         }
     }
 
@@ -86,6 +92,7 @@ impl Element {
     pub fn symmetric_tangent(&self, materials: &[Material]) -> bool {
         match self {
             Element::Plane(e) => materials[e.material as usize].symmetric_tangent(),
+            Element::Solid(e) => materials[e.material as usize].symmetric_tangent(),
             Element::Shell(_) | Element::Beam(_) | Element::Bearing(_) | Element::PlaneBeam(_) | Element::PlaneBar(_) => true,
             Element::Link(e) => e.symmetric_tangent(),
         }
