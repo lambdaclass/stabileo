@@ -7,6 +7,9 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { initSolver, solve, hasCanonicalGeometryExport, hasSectionFieldExport } from './src/lib/engine/wasm-solver';
 import type { SolverInput } from './src/lib/engine/types';
+import { backgroundChecks } from './src/lib/store/background-checks';
+
+backgroundChecks.set(false);
 
 /**
  * Test bootstrap: initialise the WASM engine once per worker.

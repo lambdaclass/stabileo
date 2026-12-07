@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -98,9 +99,41 @@ def cmd_problems(lean_root: Path) -> int:
 
 def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int:
     preset = PRESETS[args.preset]
+    for flag, val in (
+        ("--max-usd-per-run", args.max_usd_per_run),
+        ("--max-usd-per-day", args.max_usd_per_day),
+        ("--max-gpu-minutes-per-day", args.max_gpu_minutes_per_day),
+    ):
+        if not math.isfinite(val) or val < 0.0:
+            print(f"Invalid {flag}: must be a finite non-negative number", file=sys.stderr)
+            return 2
+    if args.max_dph is not None and (not math.isfinite(args.max_dph) or args.max_dph <= 0.0):
+        print("Invalid --max-dph: must be a finite positive number", file=sys.stderr)
+        return 2
+    if args.min_vram_gb is not None and args.min_vram_gb <= 0:
+        print("Invalid --min-vram-gb: must be a positive integer", file=sys.stderr)
+        return 2
+    for flag, val in (
+        ("--rounds", args.rounds),
+        ("--samples", args.samples),
+        ("--max-attempts", args.max_attempts),
+        ("--lean-timeout", args.lean_timeout),
+    ):
+        if val < 1:
+            print(f"Invalid {flag}: must be >= 1", file=sys.stderr)
+            return 2
+
     problems = parse_open_problems(lean_root / "structlean" / "OPEN_PROBLEMS.md")
     by_id = {p.problem_id.upper(): p for p in problems}
-    target_ids = [args.problem.upper()] if args.problem.upper() != "ALL" else [p.problem_id for p in problems]
+    raw_problem = args.problem.strip().upper()
+    if raw_problem == "ALL":
+        target_ids = [p.problem_id for p in problems]
+    else:
+        raw_parts = raw_problem.split(",")
+        if not raw_problem or any(not tok.strip() for tok in raw_parts):
+            print("Invalid --problem list: use OP-07, OP-07,OP-09, or ALL (no empty items)", file=sys.stderr)
+            return 2
+        target_ids = list(dict.fromkeys(tok.strip() for tok in raw_parts))
     missing = [pid for pid in target_ids if pid not in by_id]
     if missing:
         print(f"Unknown problem id(s): {', '.join(missing)}", file=sys.stderr)
@@ -119,6 +152,8 @@ def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int
         rounds=args.rounds,
         samples_per_round=args.samples,
         lean_timeout_s=args.lean_timeout,
+        vast_max_dph_override=args.max_dph,
+        vast_min_vram_override_mb=(args.min_vram_gb * 1000 if args.min_vram_gb else None),
         forward_hf_token=args.forward_hf_token,
         dry_run=args.dry_run,
     )
@@ -163,9 +198,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_run = sub.add_parser("run", help="Run compiler-in-the-loop Lean 4 proving with hard budget caps")
     p_run.add_argument("--preset", choices=sorted(PRESETS), default="vast-goedel-v3-fp8")
-    p_run.add_argument("--problem", default="OP-07", help="Problem ID (OP-01..OP-12 or ALL)")
+    p_run.add_argument("--problem", default="OP-07", help="Problem ID (OP-01..OP-12, comma list like OP-07,OP-09, or ALL)")
     p_run.add_argument("--model", default="", help="Override model ID")
     p_run.add_argument("--base-url", default="", help="Override OpenAI-compatible base URL")
+    p_run.add_argument("--max-dph", type=float, default=None, help="Override max Vast.ai $/hr ceiling")
+    p_run.add_argument("--min-vram-gb", type=int, default=None, help="Override minimum Vast.ai GPU VRAM in GB")
     p_run.add_argument("--rounds", type=int, default=3, help="Compiler-feedback repair rounds")
     p_run.add_argument("--samples", type=int, default=2, help="Proof candidates per round")
     p_run.add_argument("--max-usd-per-run", type=float, default=2.00)

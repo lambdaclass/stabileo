@@ -1,18 +1,34 @@
 <script lang="ts">
   import { publicI18n } from '../../../lib/i18n/store.svelte';
   import { HUB_STRINGS } from './hub-copy';
-  import { ADDING_A_CODE, BOARD_TABS, CODE_QUEUE, OPEN_PROBLEMS, OPEN_PROBLEMS_URL, OPEN_PROBLEM_COUNT, SOLVER_TARGETS, openProblemUrl, type BoardTab } from './hub';
+  import {
+    ADDING_A_CODE,
+    BOARD_TABS,
+    CODE_QUEUE,
+    DIFFICULTIES,
+    OPEN_PROBLEMS,
+    OPEN_PROBLEMS_URL,
+    OPEN_PROBLEM_COUNT,
+    SOLVER_TARGETS,
+    openProblemUrl,
+    type BoardTab,
+    type DifficultyFilter,
+  } from './hub';
   import { auditLocale, fill } from './i18n';
   import { codePrompt, solverPrompt, theoremPrompt } from './autoresearch';
   import CopyPrompt from './CopyPrompt.svelte';
   import StatusPill from './StatusPill.svelte';
 
-  let { tab = $bindable<BoardTab>('theorems') }: { tab?: BoardTab } = $props();
+  let { tab = $bindable<BoardTab>('theorems'), difficulty = $bindable<DifficultyFilter>('all') }: { tab?: BoardTab; difficulty?: DifficultyFilter } = $props();
 
   const locale = $derived(auditLocale(publicI18n.locale));
   const h = $derived(HUB_STRINGS[locale]);
   const b = $derived(h.board);
   const en = HUB_STRINGS.en;
+  const difficultyFilters: readonly DifficultyFilter[] = ['all', ...DIFFICULTIES];
+  const visibleProblems = $derived(difficulty === 'all' ? OPEN_PROBLEMS : OPEN_PROBLEMS.filter((p) => p.difficulty === difficulty));
+  const tabCount = (option: BoardTab) => (option === 'codes' ? CODE_QUEUE.length : option === 'theorems' ? OPEN_PROBLEMS.length : SOLVER_TARGETS.length);
+  const diffCount = (option: DifficultyFilter) => (option === 'all' ? OPEN_PROBLEMS.length : OPEN_PROBLEMS.filter((p) => p.difficulty === option).length);
 
   function keyed(event: KeyboardEvent) {
     const i = BOARD_TABS.indexOf(tab);
@@ -37,7 +53,7 @@
         tabindex={tab === option ? 0 : -1}
         data-board-tab={option}
         onclick={() => (tab = option)}
-        onkeydown={keyed}>{b.names[option]}</button
+        onkeydown={keyed}>{fill(b.names[option], { n: tabCount(option) })}</button
       >
     {/each}
   </div>
@@ -63,14 +79,27 @@
           {/each}
         </tbody>
       </table>
-      <a class="pb-cta" href={ADDING_A_CODE} rel="noreferrer" target="_blank">{b.queue.cta} ↗</a>
+      <a class="pb-cta" href={ADDING_A_CODE} rel="noreferrer" target="_blank">{b.queue.cta} <span aria-hidden="true">↗</span></a>
     {:else if tab === 'theorems'}
+      <div class="pb-filters" role="group" aria-label={b.problems.filterLabel}>
+        {#each difficultyFilters as option (option)}
+          <button
+            type="button"
+            class="pb-filter"
+            aria-pressed={difficulty === option}
+            data-difficulty-filter={option}
+            onclick={() => (difficulty = option)}>{fill(b.problems.filters[option], { n: diffCount(option) })}</button
+          >
+        {/each}
+      </div>
+
       <ul class="pb-list">
-        {#each OPEN_PROBLEMS as problem (problem.id)}
+        {#each visibleProblems as problem (problem.id)}
           {@const copy = b.problems.items[problem.id]}
-          <li data-problem={problem.id}>
+          <li id="problem-{problem.id.toLowerCase()}" data-problem={problem.id} data-difficulty={problem.difficulty}>
             <p class="pb-meta"><code>{problem.id}</code><span class="pb-difficulty pb-{problem.difficulty}">{b.problems.difficulties[problem.difficulty]}</span><span>{copy.domain}</span></p>
             <h3>{copy.title}</h3>
+            <p class="pb-lineage"><span>{b.problems.lineage}:</span> <code>{problem.lineage}</code></p>
             <dl class="pb-statement">
               <dt>{b.problems.goal}</dt>
               <dd>{copy.goal}</dd>
@@ -79,14 +108,14 @@
             </dl>
             <div class="pb-act">
               <StatusPill kind="ready" />
-              <a class="pb-link" href={openProblemUrl(problem)} rel="noreferrer" target="_blank" data-problem-link={problem.id}>{fill(b.problems.link, { id: problem.id })} ↗</a>
+              <a class="pb-link" href={openProblemUrl(problem)} rel="noreferrer" target="_blank" data-problem-link={problem.id}>{fill(b.problems.link, { id: problem.id })} <span aria-hidden="true">↗</span></a>
               <CopyPrompt text={theoremPrompt(problem.id, en.board.problems.items[problem.id].title)} target="{problem.id} {copy.title}" />
             </div>
           </li>
         {/each}
       </ul>
-      <p class="pb-shown" data-testid="pb-shown">{fill(b.problems.shown, { n: OPEN_PROBLEMS.length, m: OPEN_PROBLEM_COUNT })}</p>
-      <a class="pb-cta" href={OPEN_PROBLEMS_URL} rel="noreferrer" target="_blank">{b.problems.cta} ↗</a>
+      <p class="pb-shown" role="status" data-testid="pb-shown">{fill(b.problems.shown, { n: visibleProblems.length, m: OPEN_PROBLEM_COUNT })}</p>
+      <a class="pb-cta" href={OPEN_PROBLEMS_URL} rel="noreferrer" target="_blank">{b.problems.cta} <span aria-hidden="true">↗</span></a>
     {:else}
       <ul class="pb-list">
         {#each SOLVER_TARGETS as target (target.id)}
@@ -95,7 +124,7 @@
             <h3>{copy.title}</h3>
             <p>{copy.text}</p>
             <div class="pb-act"><StatusPill kind={target.id === 'masonry' ? 'ready' : 'spec'} /><CopyPrompt text={solverPrompt(target, en.board.solvers.items[target.id].title, en.board.solvers.items[target.id].text)} target={copy.title} /></div>
-            <a class="pb-cta" href={target.href} rel="noreferrer" target="_blank">{b.solvers.cta} ↗</a>
+            <a class="pb-cta" href={target.href} rel="noreferrer" target="_blank">{b.solvers.cta} <span aria-hidden="true">↗</span></a>
           </li>
         {/each}
       </ul>
@@ -134,7 +163,8 @@
     font-weight: 600;
   }
   .pb-tab:focus-visible,
-  .pb-cta:focus-visible {
+  .pb-cta:focus-visible,
+  .pb-filter:focus-visible {
     outline: 2px solid var(--lp-accent);
     outline-offset: 2px;
   }
@@ -145,9 +175,32 @@
   }
   .pb-intro {
     margin: 0;
-    max-width: 46rem;
+    max-width: 52rem;
     color: var(--fg-2);
     line-height: 1.55;
+  }
+  .pb-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .pb-filter {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--card-hair);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--fg-2);
+    font: 500 0.84rem/1.25 var(--lp-sans);
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  .pb-filter[aria-pressed='true'] {
+    border-color: var(--lp-accent);
+    color: var(--fg);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--lp-accent) 12%, var(--card));
   }
   .pb-table {
     width: 100%;
@@ -194,23 +247,27 @@
   }
   .pb-list {
     display: grid;
-    gap: 1.25rem 2rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 1.1rem 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .pb-list li {
-    display: grid;
-    align-content: start;
-    gap: 0.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
     min-width: 0;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--card-hair);
+    padding: 0.95rem 1.05rem 0.7rem;
+    border: 1px solid var(--card-hair);
+    border-radius: 6px;
+    background: var(--card);
+    scroll-margin-top: 5rem;
   }
   .pb-list h3 {
     margin: 0;
     font-size: 1rem;
+    line-height: 1.35;
     color: var(--fg);
   }
   .pb-list p {
@@ -222,12 +279,21 @@
   .pb-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.2rem 0.75rem;
+    gap: 0.2rem 0.7rem;
     font-size: 0.8rem;
   }
   .pb-meta code {
     color: var(--fg);
     font: 600 0.8rem var(--lp-mono);
+  }
+  .pb-lineage {
+    font-size: 0.8rem;
+    color: var(--fg-2);
+  }
+  .pb-lineage code {
+    font: 500 0.78rem var(--lp-mono);
+    color: var(--fg);
+    overflow-wrap: anywhere;
   }
   .pb-difficulty {
     font-weight: 600;
@@ -245,8 +311,8 @@
     display: grid;
     gap: 0.15rem;
     margin: 0;
-    font-size: 0.9rem;
-    line-height: 1.5;
+    font-size: 0.88rem;
+    line-height: 1.48;
   }
   .pb-statement dt {
     color: var(--fg-2);
@@ -261,6 +327,11 @@
   .pb-statement dd + dt + dd {
     color: var(--fg-2);
   }
+  .pb-list .pb-act {
+    margin-top: auto;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--card-hair);
+  }
   .pb-shown {
     margin: 0;
     color: var(--fg-2);
@@ -270,6 +341,7 @@
   .pb-cta {
     display: inline-flex;
     align-items: center;
+    gap: 0.25rem;
     justify-self: start;
     min-height: 44px;
     min-width: 44px;
