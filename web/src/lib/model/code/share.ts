@@ -23,7 +23,18 @@ export function encodeCode(code: string): string {
   return toB64Url(deflateSync(strToU8(code), { level: 9 }));
 }
 
+export const PLAIN_PREFIX = 't.';
+const MAX_PLAIN_LENGTH = 2_000_000;
+
+export function plainCodeFragment(code: string): string {
+  return `${CODE_HASH}${PLAIN_PREFIX}${encodeURIComponent(code)}`;
+}
+
 export function decodeCode(payload: string): string | null {
+  if (payload.startsWith(PLAIN_PREFIX)) {
+    if (payload.length > MAX_PLAIN_LENGTH) return null;
+    try { return decodeURIComponent(payload.slice(PLAIN_PREFIX.length)); } catch { return null; }
+  }
   // Bounded: a link is untrusted input, and an unbounded inflate is a decompression bomb.
   try { return strFromU8(inflateBounded(fromB64Url(payload))); } catch { return null; }
 }
