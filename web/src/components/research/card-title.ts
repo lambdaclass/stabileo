@@ -1,5 +1,5 @@
 import { card as shellCard } from './shell1985/card';
-import { ferrariStrings } from './ferrari2025/strings';
+import { ferrariCardCopy } from './ferrari2025/card';
 import { archStrings } from './biggins2026/strings';
 import { riserTitle } from './gayNeto2014/card';
 import { shapeCard } from './feher2026/card';
@@ -17,15 +17,15 @@ import { strings as mattiassonStrings } from './mattiasson1981/i18n';
 import { card as macnealCard } from './macneal1985/card';
 import { articleStrings as riksStrings } from './riksCrisfield/article';
 import { researchLocale, rs } from './i18n';
-import { englishOnlyCard } from './english-only-cards';
+import { spectraCard } from './spectra/cards';
 import type { Experiment } from './experiments';
 
 /** The title a gallery card shows for an experiment, in the reader's current language. */
 export function cardTitle(e: Experiment): string {
   const locale = researchLocale();
   const s = rs();
-  const translated = englishOnlyCard(e.paperId, locale);
-  if (translated) return translated.title;
+  const spectra = spectraCard(e.paperId, locale);
+  if (spectra) return spectra.title;
   switch (e.paperId) {
     case 'dadeppo-arch-1975': return (dadeppoStrings[locale as keyof typeof dadeppoStrings] ?? dadeppoStrings.en).title;
     case 'lee-frame-1968': return (leeStrings[locale as keyof typeof leeStrings] ?? leeStrings.en).title;
@@ -46,7 +46,7 @@ export function cardTitle(e: Experiment): string {
     case 'macneal-harder-1985': return (macnealCard[locale as keyof typeof macnealCard] ?? macnealCard.en).title;
     case 'shell-obstacle-course': return (shellCard[locale as keyof typeof shellCard] ?? shellCard.en).title;
     case 'riks-1979': return riksStrings(locale).arcLengthSnapThroughRiksAndCrisfield;
-    case 'ferrari-2025': return ferrariStrings().title;
+    case 'ferrari-2025': return ferrariCardCopy().title;
     case 'shauer-2025': return s.shauerTitle;
     default: return e.name;
   }

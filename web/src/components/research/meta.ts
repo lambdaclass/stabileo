@@ -7,6 +7,8 @@ import { publicUrl } from '../../lib/i18n/public-routes';
 import { publishedLocale, publishedLocales } from '../../lib/i18n/published';
 import { ORGANIZATION_ID, PUBLISHER } from '../../lib/page-meta';
 import type { PublicLocale } from '../../lib/i18n/store.svelte';
+import { stabileoPaperPathOf } from '../../lib/research/stabileo-paper-pages';
+import type { SectionHead } from './codes/meta';
 
 type Labels = { research: string; researchTitle: string };
 
@@ -20,7 +22,7 @@ function surname(name: string): string {
   return name.trim().split(/\s+/).at(-1) ?? name;
 }
 
-const AND: Record<PublicLocale, string> = { en: '&', es: 'y', pt: 'e', de: 'und', fr: 'et', tr: 've', hu: 'és', it: 'e', zh: '和' };
+const AND: Record<PublicLocale, string> = { en: '&', es: 'y', pt: 'e', de: 'und', fr: 'et', tr: 've', hu: 'és', it: 'e', zh: '和', nl: 'en', ru: 'и' };
 
 function shortAuthors(authors: string[], locale: PublicLocale): string {
   if (authors.length === 0) return '';
@@ -46,9 +48,8 @@ export function paperTitle(name: string, paperId: string, locale: PublicLocale):
 
 /** Head metadata for one paper page: the title names the original work, and the graph cites it by DOI. */
 export function paperMeta(head: { paperId: string; name: string; lead: string }, locale: PublicLocale, labels: Labels) {
-  const experiment = EXPERIMENTS.find((e) => e.paperId === head.paperId);
-  if (!experiment) throw new Error(`research meta: ${head.paperId} has no experiment page`);
-  const path = experiment.path;
+  const path = EXPERIMENTS.find((e) => e.paperId === head.paperId)?.path ?? stabileoPaperPathOf(head.paperId);
+  if (!path) throw new Error(`research meta: ${head.paperId} has no page`);
   const own = publishedLocale(path, locale);
   const url = publicUrl(path, own);
   const p = paper(head.paperId);
@@ -123,4 +124,9 @@ export function galleryGraph(locale: PublicLocale, labels: Labels) {
       },
     },
   ];
+}
+
+export function sectionMeta(head: SectionHead, locale: PublicLocale) {
+  const graph = head.graph.map((node) => (node['@type'] === 'Article' ? { ...node, author: { '@id': ORGANIZATION_ID }, publisher: PUBLISHER } : node));
+  return { ...head, graph, locale, written: publishedLocales(head.path) as readonly PublicLocale[] };
 }

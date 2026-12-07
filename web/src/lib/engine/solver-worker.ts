@@ -10,6 +10,9 @@
  *   { type: 'harmonic3d', id, input: string }           → 3D harmonic sweep (its JSON config)
  *   { type: 'certify2d' | 'certify3d', id, input }      → certificate of a linear solve
  *                                                         ({ certificate, forceBounds, …bounds }, no results)
+ *   { type: 'bridge-cases' | 'bridge-influence' | 'bridge-envelopes', id, input }
+ *                                                       → a job of the bridge analysis (`lib/bridge/jobs.ts`),
+ *                                                         its typed arrays transferred back
  *   { type: 'certify', id, name, input: args }          → any export of the registry in `wasm-solver.ts`
  *                                                         (`isCertifyExport`: certificates, bundles, the
  *                                                         discretization estimate), its results dropped
@@ -19,6 +22,7 @@
 import { finiteObjectWire, certificateOnly, isCertifyExport, readCertifyAnswer, solvePDelta3DWire, HARMONIC_WORKER_UNAVAILABLE } from './wasm-solver';
 import { nonlinearWorkerReply, nonlinearWorkerSession } from './nonlinear-worker-session';
 import { finishSolve3D } from './solve-finish';
+import { runBridgeJobInWorker, type BridgeEngine } from '../bridge/jobs';
 
 let solve_2d: ((input: any) => any) | null = null;
 let solve_3d: ((input: any) => any) | null = null;
@@ -29,6 +33,7 @@ let ready = false;
 const nonlinearSessions = new Map<number, ReturnType<typeof nonlinearWorkerSession>>();
 /** The module's exports, for the named `certify` jobs. */
 let wasmExports: Record<string, unknown> = {};
+let bridgeEngine: BridgeEngine = {};
 
 function handleSolve(msg: any, solveFn: ((input: any) => any) | null): void {
   if (!ready || !solveFn) {
@@ -62,6 +67,8 @@ self.onmessage = async (e: MessageEvent) => {
       certify_linear_3d = (wasm as { certify_linear_3d?: typeof certify_linear_3d }).certify_linear_3d ?? null;
 
       wasmExports = wasm as unknown as Record<string, unknown>;
+      const bridgeExports = wasm as { compute_influence_matrix_3d?: BridgeEngine['influenceMatrix3D']; solve_multi_case_3d?: BridgeEngine['multiCase3D'] };
+      bridgeEngine = { influenceMatrix3D: bridgeExports.compute_influence_matrix_3d, multiCase3D: bridgeExports.solve_multi_case_3d };
 
       wasm.initSync({ module: msg.wasmModule });
       ready = true;
@@ -79,6 +86,19 @@ self.onmessage = async (e: MessageEvent) => {
     } catch (err: any) {
       const cleanup = nonlinearWorkerReply(nonlinearSessions, wasmExports, { type: 'nonlinear-free', sessionId: msg.sessionId });
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err), fatal: cleanup.fatal });
+    }
+    return;
+  }
+
+  if (msg.type === 'bridge-cases' || msg.type === 'bridge-influence' || msg.type === 'bridge-envelopes') {
+    try {
+      if (!ready) throw new Error('Worker not initialized');
+      const result = runBridgeJobInWorker(msg.type, msg.input, bridgeEngine);
+      const transfer = result instanceof Float64Array ? [result.buffer]
+        : Array.isArray(result) ? result.flatMap((r: { forces?: Float64Array; moves?: Float64Array }) => [r.forces?.buffer, r.moves?.buffer].filter((b): b is ArrayBuffer => !!b)) : [];
+      (self as unknown as Worker).postMessage({ type: 'result', id: msg.id, result }, transfer as Transferable[]);
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }
     return;
   }

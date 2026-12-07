@@ -6,6 +6,7 @@
   import { adminErrorText } from './error-text';
   import AdsTree from './ads/AdsTree.svelte';
   import AcquisitionPanel from './ads/AcquisitionPanel.svelte';
+  import AdsKpis from './ads/AdsKpis.svelte';
   import PeriodPicker from './PeriodPicker.svelte';
   import { acquisitionPeriod, type MetricsPeriod } from './admin-insights.svelte';
 
@@ -40,6 +41,7 @@
 
   {#if acquisition.data}
     <p class="ins-muted">{tp('admin.ads.period', { from: acquisition.data.period.from, to: acquisition.data.period.to })}</p>
+    <AdsKpis data={acquisition.data} />
     <AcquisitionPanel data={acquisition.data} />
     <AdsTree campaigns={acquisition.data.campaigns} />
     <SpendPanel settings={marketingSettings.settings} onchange={spendChanged} />

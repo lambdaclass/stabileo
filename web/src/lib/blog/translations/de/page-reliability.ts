@@ -26,7 +26,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Für Ergebnisse, bei denen das möglich ist, berechnet Stabileo in Intervallarithmetik eine Schranke, die die exakte Lösung des gelösten Gleichungssystems enthält; gelingt das nicht, wird das Ergebnis mit Angabe des Grundes als nicht zertifiziert gekennzeichnet. Der mathematische Kern ist in Lean bewiesen, für die lineare Berechnung, Kombinationen, die Modalanalyse und den plastischen Kollaps. Bei linearen Rahmen und Fachwerken bestätigt die unabhängige Assemblierung die Modellgleichungen, wenn beim Ergebnis „Durchgängig geprüft“ steht."
+      "t": "Für Ergebnisse, bei denen das möglich ist, berechnet Stabileo in Intervallarithmetik eine Schranke, die den exakten Wert der zertifizierten Größe enthält; gelingt das nicht, wird das Ergebnis mit Angabe des Grundes als nicht zertifiziert gekennzeichnet. Der mathematische Kern ist in Lean bewiesen, für die lineare Berechnung, Kombinationen, die Modalanalyse und den plastischen Kollaps. Bei linearen Rahmen und Fachwerken bestätigt die unabhängige Assemblierung die Modellgleichungen, wenn beim Ergebnis „Durchgängig geprüft“ steht."
     },
     {
       "k": "link",

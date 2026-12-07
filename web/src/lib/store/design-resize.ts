@@ -30,7 +30,9 @@ import { uiStore } from './ui.svelte';
 import { verificationStore } from './verification.svelte';
 import { designEverything, type DeskReport, type DeskRunOptions } from './design-desk';
 import { publishCombinations3D } from './active-results';
-import { floorLoadBlockMessage, syncDefinedLoadsForAnalysis } from './defined-loads';
+import { syncDefinedLoadsForAnalysis } from './defined-loads';
+import { analysisBlockMessage } from './analysis-blocks';
+import { syncSubgradeSprings } from '../model/building/subgrade';
 import { spectralCaseResults } from './spectral-cases';
 import { physicalGroups } from './physical';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
@@ -78,13 +80,14 @@ export function solveForDesign(): boolean {
     return false;
   }
   const mesh = preparePlatesForAnalysis(ensurePhysicalModel);
-  const error = mesh.ok ? floorLoadBlockMessage() : platePreparationError(mesh);
+  const error = mesh.ok ? analysisBlockMessage() : platePreparationError(mesh);
   if (error) {
     resultsStore.clear3D();
     uiStore.toast(error, 'error');
     return false;
   }
   syncDefinedLoadsForAnalysis();
+  syncSubgradeSprings();
   const isPro = uiStore.analysisMode === 'pro';
   const left = uiStore.axisConvention3D === 'leftHand';
   const r = modelStore.solve3D(uiStore.includeSelfWeight, left, isPro);

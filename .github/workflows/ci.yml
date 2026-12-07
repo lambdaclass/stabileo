@@ -1042,30 +1042,43 @@ jobs:
       - name: Build WASM engine
         run: make wasm
       - name: Staged and shared stability regressions through public WASM
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.staged-orphan-wasm
       - name: Physical P-Delta and time-history containment through WASM
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.containment-r18-wasm
       - name: Compensated physical recovery and SSI balance through WASM
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.containment-r19-wasm
       - name: Buckling original-pencil WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.buckling-818-wasm
       - name: Modal physical mass range WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.modal-mass-range-wasm
       - name: Modal stiffness null direction WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.modal-null-wasm
       - name: Modal released end axes WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.modal-released-axis-wasm
       - name: Unrestrained frame tip mechanism WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.released-tip-mechanisms-wasm
       - name: Released rotations in material tangent WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.material-release-wasm
       - name: Harmonic zero-frequency scaling WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.harmonic-dc-wasm
       - name: Conditional elastic response recovery WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.conditional-elastic-wasm
       - name: Unrestrained axial tip mechanism WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.axial-tip-wasm
       - name: SSI elastic refinement WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.ssi-elastic-2011-wasm
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1297,6 +1310,7 @@ jobs:
         timeout-minutes: 75
         env:
           RESEARCH_SKIP_VIEWER: '1'
+          RESEARCH_BUILD_JOBS: ${{ runner.environment == 'github-hosted' && '2' || '' }}
         run: .github/scripts/build-research-wasm.sh ${{ steps.host-cache.outputs.build }}
       - name: Save research compiled assets (this host's cache)
         if: always() && runner.environment == 'self-hosted'
@@ -1596,7 +1610,7 @@ jobs:
           if-no-files-found: error
 
   web-unit-switch-on:
-    name: Web Unit (switches on)
+    name: Web Unit (switches on, ${{ matrix.shard }}/4)
     needs: [changes, wasm, wasm-switch-on]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (github.event_name == 'pull_request' || (github.event_name != 'merge_group' && needs.changes.outputs.web == 'true')) && (needs.wasm.result == 'success' || needs.wasm-switch-on.result == 'success') }}
     runs-on: ubuntu-24.04
@@ -1604,6 +1618,10 @@ jobs:
     continue-on-error: true
     env:
       VITEST_WORKERS: '2'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1624,7 +1642,7 @@ jobs:
           name: ${{ needs.wasm.result == 'success' && 'wasm' || 'wasm-switch-on' }}
           path: web/src/lib/wasm
       - run: .github/scripts/retry-infra.sh make web.deps
-      - run: make test.web.unit.switch-on
+      - run: make test.web.unit.switch-on SHARD=${{ matrix.shard }}/4
       - if: failure()
         run: echo "::warning title=Switch-on unit checks::The test-profile unit checks failed. See this job's logs."
 

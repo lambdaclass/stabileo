@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Bredt oder Saint-Venant: welche Torsionstheorie gilt und was die falsche Wahl kostet",
-  "excerpt": "Drei Formeln, ein Querschnitt, drei verschiedene Zahlen. Welche gilt, hängt von der Wand ab; wo zwei zugleich gelten, liegt Bredt 2 bis 15 % zu tief.",
+  "excerpt": "Bei den vier Kreisrohren der Tabelle unterschätzt Bredt die exakte Spannung an der Außenfläche τₒ. Beim Vergleich mit dem Mittelwert über die Wanddicke ändert sich die Bezugsgröße. Der Fall mit 15 % liegt außerhalb der Dünnwandannahme.",
   "blocks": [
     {
       "k": "p",
@@ -10,7 +10,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "So viel steht in jedem Lehrbuch. Was selten erklärt wird, ist, was passiert, wenn zwei der drei für denselben Querschnitt gelten: Sie liefern unterschiedliche Antworten, und der Unterschied geht immer in dieselbe Richtung."
+      "t": "Beim Kreisrohr stimmen Saint-Venant und Cauchy überein. Bredt kann den äußeren Spitzenwert unterschätzen und den Mittelwert über die Wanddicke überschätzen."
     },
     {
       "k": "h",
@@ -20,8 +20,8 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Cauchy, τ = T·r / Iₚ. Nur für Kreisquerschnitte, und dort ist sie exakt: Es ist der einzige Fall, in dem ebene Querschnitte eben bleiben. Die Spannung wächst linear mit dem Radius, von einem Minimum am inneren Rand bis zu einem Maximum am äußeren Rand.",
-        "Bredt, τ = T / (2·Aₘ·t). Für geschlossene dünnwandige Querschnitte. Das Torsionsmoment wird von einem Schubfluss getragen, der um die eingeschlossene Fläche umläuft. Aₘ ist die von der Mittellinie der Wand eingeschlossene Fläche, nicht die von ihrem äußeren Rand; beides zu verwechseln, ist ein häufiger Fehler.",
-        "Saint-Venant, τ = T·t / J mit J = (1/3)·Σb·t³. Für offene dünnwandige Querschnitte. Ohne geschlossenen Weg muss der Fluss über die Dicke auf sich selbst zurückkehren, deshalb geht die Dicke in der dritten Potenz ein."
+        "Bredt, τ = T / (2·Aₘ·t). Für eine geschlossene dünnwandige Einzelzelle; mehrzellige Querschnitte erfordern den Schubfluss jeder Zelle. Das Torsionsmoment wird von einem Schubfluss getragen, der um die eingeschlossene Fläche umläuft. Aₘ ist die von der Mittellinie der Wand eingeschlossene Fläche, nicht die von ihrem äußeren Rand; beides zu verwechseln, ist ein häufiger Fehler.",
+        "Saint-Venant, τmax ≈ |T|·t / J mit J = (1/3)·Σb·t³. Für offene dünnwandige Querschnitte. Ohne geschlossenen Weg muss der Fluss über die Dicke auf sich selbst zurückkehren, deshalb geht die Dicke in der dritten Potenz ein."
       ]
     },
     {
@@ -30,11 +30,11 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "Wenn zwei gelten, widersprechen sie sich"
+      "t": "Außenrandspannung und Mittelwert über die Wanddicke"
     },
     {
       "k": "p",
-      "t": "Nehmen wir ein Kreisrohr. Cauchy gilt und ist exakt. Bredt gilt ebenfalls: Die Wand ist geschlossen, und ein Schubfluss läuft um sie herum. Aber Bredt nimmt an, dass die Spannung über die Dicke konstant ist, während sie bei Cauchy mit dem Radius wächst. Bredt liefert also den Mittelwert und Cauchy das Maximum."
+      "t": "Beim Kreisrohr steigt die exakte Schubspannung linear mit dem Radius. Bredt nähert den Mittelwert in einer dünnen Wand an. Die Tabelle vergleicht ihn mit der exakten Spannung an der Außenfläche τₒ."
     },
     {
       "k": "table",
@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "quote",
-      "t": "Der Fehler hat immer dasselbe Vorzeichen: Bredt liegt zu tief."
+      "t": "Bei t/rₘ = 0,50: Bredt/τₒ = 0,85 und Bredt/τmittel = 1,0625."
     },
     {
       "k": "p",
@@ -128,7 +128,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Es gibt noch einen Term, der oft vergessen wird: die Verwölbung. Wenn sich ein offener Querschnitt nicht frei verwölben kann, weil er eingespannt ist oder weil sich das Torsionsmoment entlang des Stabs ändert, tritt zur Saint-Venant-Torsion die Wölbkrafttorsion hinzu. Sie zu vernachlässigen, führt ebenfalls zu einer Unterschätzung."
+      "t": "Behinderte Verwölbung kann Längsnormalspannungen erzeugen und Schubspannungen umlagern."
     },
     {
       "k": "h",
@@ -153,9 +153,9 @@ const body: PostBody = {
     {
       "k": "ol",
       "items": [
-        "Bildet die Wand einen geschlossenen Umlauf? Bredt, mit Aₘ auf der Mittellinie gemessen.",
+        "Bildet die Wand eine einzige geschlossene dünnwandige Zelle? Bredt, mit Aₘ auf der Mittellinie gemessen. Mehrzellige Querschnitte erfordern den Schubfluss jeder Zelle.",
         "Ist sie offen? Saint-Venant, und die Dicke geht in der dritten Potenz ein: Die dickste Wand ist maßgebend.",
-        "Ist sie kreisförmig? Cauchy, und das ist exakt. Wenn Sie zusätzlich Bredt verwenden, rechnen Sie mit einem zu tiefen Wert.",
+        "Kreisquerschnitt? Verwenden Sie die exakte Kreislösung. Vergleichen Sie den Bredt-Wert mit der Spannung an der zu prüfenden Stelle.",
         "Ist die Verwölbung behindert? Dann reicht Saint-Venant allein nicht aus."
       ]
     },

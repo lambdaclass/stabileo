@@ -1,0 +1,36 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const it: Strings = {
+  ...card.it,
+  citation: '”, il metodo di',
+  referenceLabel: 'Rispetto alla CQC lungo gli assi principali e agli integrali sulla faglia, a partire dai modi di produzione',
+  noPublished: 'Le due strutture d’esempio dell’articolo sono definite solo in una tesi e in un rapporto, e i suoi risultati sono figure; qui non si confronta alcun numero dell’articolo.',
+  ideaHeading: 'Cosa mostra l’articolo',
+  idea: 'L’articolo assume assi principali lungo i quali le componenti orizzontali del moto del suolo sono incorrelate, con la componente più debole pari a γ volte la più forte e la stessa forma spettrale. Con la struttura ruotata di θ rispetto a quegli assi, la risposta di picco media è l’Eq. (22): la CQC sui modi più due termini in θ, uno per la rotazione degli assi e uno per la correlazione che essa crea tra le componenti lungo gli assi della struttura. L’angolo critico, Eq. (23), non dipende da γ, il che mostra che un’espressione precedente di Wilson e Button, Eq. (24), è errata. Se la direzione è aleatoria, l’Eq. (25) dà il valore efficace della risposta, con h₁ e h₂ ricavati dalla distribuzione dell’angolo: ½ e 0 per un angolo uniforme, Eq. (26)–(27) per un epicentro ugualmente probabile in qualsiasi punto lungo una faglia.',
+  modelHeading: 'Il ponte e la faglia',
+  model: 'Le due strutture d’esempio dell’articolo sono definite solo in una tesi e in un rapporto; la sua Tabella I ne elenca le prime quattro frequenze. Usiamo il ponte curvo della pagina del 1998 sulla CQC3: gli stessi modi di produzione e le stesse forze alla base della pila 4 per ogni modo, lo stesso spettro di progetto lungo l’asse principale maggiore, smorzamento 5% e nessuna componente verticale, come negli esempi dell’articolo. La faglia è quella dell’esempio dell’articolo, con a = 70, d = 20 e l = 100. Cambiare le molle delle spalle riesegue il solutore modale di produzione.',
+  resultHeading: 'Cosa otteniamo',
+  result: 'Per M_z alla base della pila 4 l’angolo critico è {crit}°, lo stesso per ogni γ. Con γ = 0,5, l’Eq. (24) indica {wb}° e perde il {wbLoss} della risposta critica. Trascurare la correlazione modale (SRSS sui modi) sottostima M_z del {srss} con componenti di uguale intensità: i modi ravvicinati del ponte non si muovono in piani perpendicolari, il caso in cui l’articolo avverte che SRSS fallisce anche per γ = 1.',
+  tryHeading: 'Provalo',
+  try: 'Cambia γ e guarda le curve appiattirsi man mano che le due componenti si avvicinano alla stessa intensità; cambia la risposta, e ruota la struttura rispetto alla faglia con ν.',
+  tryWeak: 'γ = 0,25', tryMy: 'Momento M_y', tryFault: 'Faglia a ν = 90°',
+  checksHeading: 'Verifiche',
+  checks: 'Calcolate dai modi di produzione e dalle forze nelle pile del ponte ({n} verifiche, differenza massima {max}): l’Eq. (22) coincide con la CQC lungo gli assi principali combinata con SRSS per tre valori di γ e 36 angoli; l’Eq. (23) dà il massimo dell’Eq. (22) su 36.000 angoli per ogni γ; l’Eq. (25) con h₁ = ½ e h₂ = 0 coincide con il valore quadratico medio dell’Eq. (22) su un angolo uniforme; e le Eq. (26)–(27) coincidono con gli integrali su un epicentro uniforme lungo la faglia. Ogni numero di questa pagina coincide con un’implementazione Python indipendente con la sola libreria standard fino a 10⁻⁹.',
+  scopeHeading: 'Ambito',
+  limitations: [
+    'Le strutture (a) e (b) dell’articolo e le sue figure non vengono riprodotte.',
+    'Nessuna componente verticale, come negli esempi dell’articolo; le due componenti orizzontali condividono un’unica forma spettrale e i rapporti p/pᵢ sono presi pari a uno, come assume l’Eq. (22).',
+    'Le regole per il valore efficace e per la deviazione standard del picco, Eq. (18)–(21), non vengono valutate.',
+  ],
+  run: 'Ricalcola dal vivo', stop: 'Ferma', restart: 'Riavvia', running: 'Calcolo in corso…',
+  replay: 'Riproduzione precalcolata (stesso solutore)', live: 'Risultato dal vivo (WASM di produzione)', error: 'Il calcolo dal vivo non è riuscito',
+  response: 'Risposta', gamma: 'Rapporto γ', nu: 'Orientamento della faglia ν', abutment: 'Molle delle spalle', mode: 'Modo mostrato',
+  responses: { N: 'Sforzo normale N · kN', My: 'Momento M_y · kN·m', Mz: 'Momento M_z · kN·m' },
+  viewer: 'Forma modale del modello di produzione, vista in pianta', viewNote: 'Vista in pianta, con le pile disegnate leggermente sfalsate; forma modale orizzontale normalizzata e crescente con il cursore.',
+  step: 'Ampiezza',
+  angleAxis: 'θ · °', uniformSeries: 'Θ uniforme', faultSeries: 'Faglia', tableHeading: 'Le regole al γ scelto',
+  rule: 'Regola', angle: 'θ', value: 'Risposta', ratio: 'Rispetto al critico',
+  rows: { zero: 'Assi principali lungo la struttura, θ = 0', critical: 'Angolo critico, Eq. (23)', wilson: 'Wilson e Button, Eq. (24)', uniform: 'Θ uniforme, Eq. (25)', fault: 'Epicentro lungo la faglia, Eq. (25)–(27)', srss: 'SRSS sui modi, θ = 0' },
+  srssHeading: 'Trascurare la correlazione modale', gammaAxis: 'γ', errorAxis: 'SRSS rispetto a CQC · %', frequencies: 'Periodi · s',
+};

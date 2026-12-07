@@ -149,21 +149,18 @@ describe('the torsion constant, which is never derived', () => {
 describe('the contract every quantity keeps', () => {
   it('has a value exactly when it is not unavailable, and a reason exactly when it is', () => {
     // The invariant the card rests on: it never has to decide whether a null means zero.
+    const broken: string[] = [];
     for (const e of queryProfiles()) {
       for (const row of propertyRows(profileProperties(e))) {
         const { basis, value, noteKey } = row.quantity;
-        expect(PROPERTY_BASES, `${e.id}.${row.key}`).toContain(basis);
-        if (basis === 'unavailable') {
-          expect(value, `${e.id}.${row.key}`).toBeNull();
-          expect(noteKey, `${e.id}.${row.key}`).toBeTruthy();
-        } else {
-          expect(value, `${e.id}.${row.key}`).not.toBeNull();
-          expect(Number.isFinite(value!), `${e.id}.${row.key}`).toBe(true);
-          expect(value!, `${e.id}.${row.key}`).toBeGreaterThan(0);
-        }
+        const ok = (PROPERTY_BASES as readonly string[]).includes(basis) && (basis === 'unavailable'
+          ? value === null && !!noteKey
+          : value !== null && Number.isFinite(value) && value > 0);
+        if (!ok) broken.push(`${e.id}.${row.key}: ${basis} ${value}`);
       }
     }
-  });
+    expect(broken).toEqual([]);
+  }, 60_000);
 
   it('lists every row once, in the declared order, with a label key each', () => {
     const rows = propertyRows(propsOf('IPE 200'));

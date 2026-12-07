@@ -18,6 +18,8 @@ import { RESULTS_VERSION, type ResultChangeRegistry } from '../registry';
 import bucklingChange from '../result-changes/buckling-original-pencil.json';
 import { declaresMove } from '../../legacy-projects/legacy';
 import { analysesContext, readStamp, stampSolve, unknownStamp, type SolveStamp } from '../solve-stamp';
+import { ALL_DICTS } from '../../i18n/locales/all';
+import fixtureThermalChange from '../result-changes/fixture-material-thermal-default.json';
 
 const STEEL = { id: 1, name: 'F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 235 };
 const CONCRETE = { id: 2, name: 'H-25', e: 30000, nu: 0.2, rho: 25, fy: 25 };
@@ -329,9 +331,10 @@ describe('which registered changes concern a model', () => {
     }
   });
 
-  it('known wrong result: #2491 localizes the conditional fixture recheck in every offered language', async () => {
-    const { ALL_DICTS } = await import('../../i18n/locales/all');
-    const { default: change } = await import('../result-changes/fixture-material-thermal-default.json');
+  it('known wrong result: #2491 localizes the conditional fixture recheck in every offered language', () => {
+    // Imported with the file, as every other gate reads the dictionaries: loading all of them
+    // inside the test counted against its 15 s and timed out on loaded runners.
+    const change = fixtureThermalChange;
     for (const locale of Object.keys(ALL_DICTS)) {
       expect.soft(Reflect.get(change.title, locale)).toEqual(expect.stringMatching(/\S/));
       expect.soft(Reflect.get(change.explanation, locale)).toEqual(expect.stringMatching(/\S/));
@@ -1377,6 +1380,11 @@ it('rechecks saved results for an explicit empty rigid-link mask in Basic and Pr
 
 it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — the F.6 notice requires a steel channel in %s', analysisMode => {
   const id = 'f62-channel-minimum-modulus';
+  const steelI = { id: 1, shape: 'I' };
+  const nonSteelChannel = { id: 2, shape: 'C' };
+  const mixed = model({ analysisMode, sections: [[1, steelI], [2, nonSteelChannel]],
+    elements: [member(1, 1, 'frame'), member(2, 2, 'frame', { sectionId: 2 })] });
+  expect(ids(mixed)).not.toContain(id);
   for (const [shape, affected] of [['U', true], ['C', true], ['I', false], ['H', false]] as const) {
     const section = { id: 1, shape };
     const snapshot = model({ analysisMode, sections: [[1, section]], elements: [member(1, 1, 'frame')] });
@@ -1392,8 +1400,18 @@ it.each(['2d', '3d', 'pro'])('known wrong result: #2595 — a concrete channel a
   const sections: FeatureSnapshot['sections'] = [[iSection.id, iSection], [channel.id, channel]];
   const elements = [member(1, 1, 'frame'), member(2, 2, 'frame', { sectionId: 2 })];
   expect(ids(model({ analysisMode, sections, elements }))).not.toContain('f62-channel-minimum-modulus');
-  const steelChannel = [member(1, 1, 'frame'), member(2, 1, 'frame', { sectionId: 2 })];
-  expect(ids(model({ analysisMode, sections, elements: steelChannel }))).toContain('f62-channel-minimum-modulus');
+});
+
+it.each(['2d', '3d', 'pro'])('known wrong result: #2613 — a later steel section gets its own F.6 guidance in %s', analysisMode => {
+  for (const shape of ['I', 'H', 'C', 'U']) {
+    const channel = shape === 'C' || shape === 'U';
+    const id = channel ? 'f62-channel-minimum-modulus' : 'f62-ih-missing-properties';
+    const first = { id: 1, shape: channel ? 'I' : 'C' }, second = { id: 2, shape };
+    const sections: FeatureSnapshot['sections'] = [[1, first], [2, second]];
+    const elements = [member(1, 1, 'frame'), member(2, 1, 'frame', { sectionId: 2 })];
+    expect(ids(model({ analysisMode, sections, elements }))).toContain(id);
+    expect(ids(model({ analysisMode, sections, elements: [elements[0], member(2, 2, 'frame', { sectionId: 2 })] }))).not.toContain(id);
+  }
 });
 
 it('flags envelope publication only for saved definitions with contributors', () => {

@@ -1,5 +1,5 @@
 import { publicI18n } from '../../lib/i18n/store.svelte';
-import { ferrariStrings } from './ferrari2025/strings';
+import { ferrariCardCopy } from './ferrari2025/card';
 import { archStrings } from './biggins2026/strings';
 import { riserHook } from './gayNeto2014/card';
 import { shapeCard } from './feher2026/card';
@@ -18,7 +18,7 @@ import { card as macnealCard } from './macneal1985/card';
 import { card as shellCard } from './shell1985/card';
 import { articleStrings as riksStrings } from './riksCrisfield/article';
 import { researchLocale, rs } from './i18n';
-import { englishOnlyCard } from './english-only-cards';
+import { spectraCard } from './spectra/cards';
 import type { Experiment } from './experiments';
 
 const pick = <T>(dictionary: Record<string, T>, locale: string): T => dictionary[locale] ?? dictionary.en;
@@ -26,8 +26,8 @@ const pick = <T>(dictionary: Record<string, T>, locale: string): T => dictionary
 /** The lead a gallery card shows for an experiment, in the reader's current language. */
 export function cardHook(e: Experiment): string {
   const locale = publicI18n.locale;
-  const translated = englishOnlyCard(e.paperId, locale);
-  if (translated) return translated.hook;
+  const spectra = spectraCard(e.paperId, locale);
+  if (spectra) return spectra.hook;
   const s = rs();
   switch (e.paperId) {
     case 'dadeppo-arch-1975': return dadeppoStrings(locale).hook;
@@ -42,7 +42,7 @@ export function cardHook(e: Experiment): string {
     case 'pastrana-2026': return s.formLead;
     case 'grossman-2026': return s.springsHook;
     case 'shauer-2025': return s.shauerHook;
-    case 'ferrari-2025': return ferrariStrings().lead;
+    case 'ferrari-2025': return ferrariCardCopy().lead;
     case 'mattiasson-elastica': return pick(mattiassonStrings, locale).hook;
     case 'macneal-harder-1985': return pick(macnealCard, locale).hook;
     case 'shell-obstacle-course': return pick(shellCard, locale).hook;

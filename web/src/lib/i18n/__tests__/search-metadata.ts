@@ -6,7 +6,10 @@ import { TOOLS, findTool, toolLastmod } from '../../../components/tools/registry
 import { buildPublicFeatures } from '../../../../scripts/build-public-features';
 import { isMainToolPath } from '../../../lib/main-tool-routes';
 import { EXPERIMENTS } from '../../../components/research/experiments';
+import { STABILEO_PAPER_PATHS } from '../../research/stabileo-paper-pages';
+import { RESEARCH_SECTION_PATHS } from '../../../components/research/locales';
 import { webpSize } from '../../../../scripts/research-card';
+import { displayWidth as width } from './display-width';
 
 const ORIGIN = 'https://stabileo.com';
 const ORGANIZATION = 'https://stabileo.com/#organization';
@@ -19,7 +22,6 @@ type Page = { url: string; locale: string; path: string; html: string; head: str
 
 const decode = (s: string) =>
   s.replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/gu)?.length ?? 0);
 const stripTags = (s: string) => decode(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 
 function graphOf(page: Page): Node[] {
@@ -143,6 +145,8 @@ export function searchMetadataSuite(dist: string) {
         hu: ['nyílt forráskódú szerkezettervező szoftver'],
         it: ['open source', 'ingegneria strutturale'],
         zh: ['开源结构工程软件'],
+        nl: ['open-source constructiesoftware'],
+        ru: ["для расчёта конструкций", "открытым исходным кодом"],
       };
       const aiInDevelopment: Record<string, string> = {
         en: 'AI assistant in development',
@@ -154,6 +158,8 @@ export function searchMetadataSuite(dist: string) {
         hu: 'AI-asszisztens fejlesztés alatt áll',
         it: 'Assistente AI in sviluppo',
         zh: 'AI 助手开发中',
+        nl: 'AI-assistent in ontwikkeling',
+        ru: 'ИИ-ассистент в разработке',
       };
       const problems = ownPages()
         .filter((p) => p.path === '/' || p.path === '/tools')
@@ -293,9 +299,9 @@ export function searchMetadataSuite(dist: string) {
       let own = 0;
       const problems = research.flatMap((p) => {
         const experiment = EXPERIMENTS.find((e) => e.path === p.path);
-        if (!experiment) return [`${p.url}: no experiment`];
+        if (!experiment && !STABILEO_PAPER_PATHS.includes(p.path) && !RESEARCH_SECTION_PATHS.includes(p.path)) return [`${p.url}: no experiment`];
         const out: string[] = [];
-        if (!experiment.thumbnail.endsWith('.webp')) {
+        if (!experiment?.thumbnail.endsWith('.webp')) {
           if (meta(p, 'og:image') !== `${ORIGIN}/og/stabileo-social.png`) out.push(`${p.url}: a vector thumbnail must leave the site card, got ${meta(p, 'og:image')}`);
           return out;
         }

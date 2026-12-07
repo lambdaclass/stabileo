@@ -33,7 +33,7 @@ const body: PostBody = {
         [
           "SA-2026-049",
           "Alta",
-          "Un vincolo rigido più una molla poteva diventare un vincolo elastico in 3D. Scegli esplicitamente la condizione al contorno voluta e riesegui le analisi interessate."
+          "Un vincolo rigido e una molla sullo stesso grado di libertà poteva diventare un vincolo elastico in 3D. Scegli esplicitamente la condizione al contorno voluta e riesegui le analisi interessate."
         ],
         [
           "SA-2026-050",
@@ -68,7 +68,7 @@ const body: PostBody = {
         [
           "SA-2026-056",
           "Alta",
-          "Non corretto: la dinamica di modelli misti telaio/guscio vincolati cambia con descrizioni equivalenti del modello. Verifica in modo indipendente le sollecitazioni interessate prima di usarle; non è stabilito alcun coefficiente correttivo a favore di sicurezza."
+          "Non corretto: la dinamica di modelli misti telaio/guscio vincolati cambia con descrizioni equivalenti del modello. Verifica in modo indipendente ogni risposta dinamica utilizzata nei modelli interessati, inclusi spostamenti, sollecitazioni delle aste e reazioni degli appoggi, prima di usarla; non è stabilito alcun coefficiente correttivo a favore di sicurezza."
         ],
         [
           "SA-2026-057",
@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "Una finestra di ricontrollo dei risultati in Stabileo Base, che elenca le modifiche che interessano un progetto salvato più vecchio.",
-      "caption": "La finestra di ricontrollo dei risultati illustrata nell’articolo della 0.5.0."
+      "alt": "Un ponte strallato della galleria PRO di Stabileo, con impalcato, torri e stralli.",
+      "caption": "Un ponte strallato. Tra le altre correzioni, la 0.6.0 impedisce alle analisi avanzate di dare resistenza a compressione ai cavi (SA-2026-059) e corregge gli inviluppi dei carichi mobili (SA-2026-051 – SA-2026-053)."
     },
     {
       "k": "h",
@@ -258,7 +258,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "SA-2026-056 resta non corretto: verifica in modo indipendente le sollecitazioni dinamiche dei modelli misti telaio–guscio vincolati prima di usarle, anche quando rinumerazione, rotazione o conversione delle unità danno risultati concordi. Non è stabilito alcun coefficiente correttivo a favore di sicurezza.",
+        "SA-2026-056 resta non corretto: verifica in modo indipendente le sollecitazioni dinamiche prima di usarle. Estendi la verifica a ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati interessati, inclusi spostamenti, sollecitazioni delle aste e reazioni degli appoggi, anche quando rinumerazione, rotazione o conversione delle unità danno risultati concordi. Non è stabilito alcun coefficiente correttivo a favore di sicurezza.",
         "Il collasso plastico 2D resta rifiutato in attesa di #758, come descritto in SA-2026-044. Un limite inferiore 3D certificato non certifica la storia grezza delle cerniere.",
         "La time-history non fornisce le sollecitazioni dinamiche totali sui vincoli. Usa un’analisi indipendente che includa inerzia, smorzamento e carico sui vincoli. Le analisi dei cavi non supportate e il moto imposto non nullo dei vincoli nei flussi con cavi/time-history vengono rifiutati esplicitamente.",
         "I solutori spaziali a lunghezza d’arco e a controllo di spostamento non sono aggiunti. Gli avvisi e le restrizioni esistenti restano applicabili."
@@ -271,7 +271,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Le strutture piane generate ricevono vincoli espliciti, e le tettoie usano per impostazione predefinita un controventamento fisico. Rigenera e rivedi vincoli e controventi; i modelli salvati non cambiano.",
+        "Le strutture piane generate ricevono vincoli espliciti, e i capannoni (sheds) usano per impostazione predefinita un controventamento fisico. Rigenera e rivedi vincoli e controventi; i modelli salvati non cambiano.",
         "L’esperimento di controllo di forma di strisce piegate di Fehér, Sipos e Várkonyi ha un solutore interattivo, percorsi degli attuatori e un confronto con l’articolo in inglese, spagnolo e portoghese. Anche il riepilogo della striscia tagliata è tradotto in spagnolo e portoghese.",
         "L’articolo di rilascio sul blog della 0.5.0 ha ora traduzioni complete in tedesco, francese e turco. Gli avvisi dei certificati plastici e i rifiuti per risorse sono tradotti in ogni lingua offerta."
       ]

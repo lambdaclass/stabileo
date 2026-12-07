@@ -15,6 +15,7 @@ The standalone public API test systems live here. The map also includes the test
 | Mutation testing | Tests that let planted code defects survive | `testing/scripts`, `web/stryker.config.json` | `make mutants.engine`, `mutation-ts.yml:stryker` | Nightly and on demand |
 | Bounded proofs | Arithmetic and indexing counterexamples | `engine/src/kani_proofs.rs`, `testing/scripts/kani-safe.sh` | `verify.yml:kani` | Fast tier every PR and merge queue; all harnesses nightly |
 | Formal proofs | Unsound certificate reasoning | `verify` | `verify.yml:lean` | Every PR, merge queue and nightly |
+| StructLean proofs | `sorry`, non-standard axioms and compiled-code overrides in the Lean library and its verifiers | `lean` | `lean.yml:lean-library` | PRs and pushes to main that touch `lean/` |
 | Web unit tests | Incorrect application state and displayed results | `web/src` | `make test.web.unit` | Every PR, merge queue and nightly |
 | Browser tests | Broken user workflows and rendering | `web/e2e` | `make e2e.web.smoke` | Every PR, merge queue and nightly |
 | Benchmark protocol checks | Reference data and provenance that drift | `engine/tests/benchmarks` | `make test.engine.benchmark-protocol` | Every PR, merge queue and nightly |

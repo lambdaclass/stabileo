@@ -1,0 +1,37 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const nl: Strings = {
+  ...card.nl,
+  citation: '”, de methode en het voorbeeld van',
+  referenceLabel: 'Ten opzichte van de continue uitkragende ligger en een onafhankelijke implementatie',
+  noPublished: 'Het artikel geeft zijn numerieke toepassing alleen in figuren; daaruit wordt hier geen getal afgelezen.',
+  ideaHeading: 'Wat het artikel laat zien',
+  idea: 'De totale versnelling van een vloer is de som van alle modale totale versnellingen, en de eigenvormen die we weglaten doen wel degelijk mee: de hoge bewegen star met de ondergrond mee. Pozzi en Der Kiureghian voegen dat starre deel weer toe via het residu r = 1 − Σφᵢ Γᵢ van de behouden eigenvormen, vgl. (9), gecorreleerd met elke modale respons, vgl. (18). Zonder dat deel voorspelt een modale combinatie nul versnelling waar de constructie de ondergrond raakt; met dat deel beweegt de voet exact met de ondergrond mee.',
+  modelHeading: 'De uitkragende ligger',
+  model: 'Een uniforme uitkragende ligger van 50 m lang met 1 t/m en EI zo gekozen dat T₁ = 1 s, zoals in het artikel; 200 elementen met geconcentreerde horizontale massa’s in de 2D-solver van de productieversie, vijftig eigenvormen. De eerste twintig frequenties komen binnen 0,05% overeen met de continue ligger (bijlage A).',
+  inputHeading: 'De belasting',
+  input: 'Ons ontwerpspectrum: piekgrondversnelling 4 m/s², oplopend tot 10 m/s² tussen 0,04 en 0,15 s, vlak tot 0,4 s en daarna afnemend met 1/T, 5% demping. De compatibele PSD volgt uit tien iteraties van de aanpassing aan het responsspectrum; het spectrum van de totale versnelling voegt de correctie van Sadek et al. toe die het artikel aanhaalt.',
+  resultHeading: 'Wat we vinden',
+  result: 'Dicht bij de voet (op 2,5 m hoogte) geeft CQC met de starre bijdrage {r3} m/s² met drie eigenvormen en {r50} met vijftig; zonder die bijdrage {c3} en {c50}. SRSS met de starre bijdrage gaat de verkeerde kant op naarmate er eigenvormen bij komen, omdat de vele hoge eigenvormen die het als onafhankelijk behandelt in werkelijkheid allemaal met de ondergrond gecorreleerd zijn.',
+  tryHeading: 'Probeer het',
+  try: 'Verander het aantal eigenvormen en de regel en kijk naar het profiel dicht bij de voet.',
+  tryOne: 'Eén eigenvorm',
+  tryNoRigid: 'CQC zonder het starre deel',
+  tryStiff: 'Stijvere ligger (T₁ = 0,5 s)',
+  checksHeading: 'Controles',
+  checks: 'Frequenties van de productiesolver tegenover de continue uitkragende ligger en de effectieve massa van vijftig eigenvormen ({n} controles, grootste verschil {max}). De compatibele PSD, de correlaties van vgl. (16) en vgl. (18) op vier hoogten voor 1 tot 50 eigenvormen komen tot op 10⁻⁹ overeen met een onafhankelijke implementatie in Python met alleen de standaardbibliotheek. Aan de voet geeft de regel exact de grondversnelling, met elk aantal eigenvormen.',
+  scopeHeading: 'Reikwijdte',
+  limitations: [
+    'Het spectrum en de resultaten van het artikel zijn alleen als figuren gegeven; ons spectrum heeft dezelfde vorm, niet dezelfde getallen.',
+    'De eenvoudige regel van vgl. (18); de versie met piekfactoren, vgl. (15), en de vergelijking met tijdsdomeinanalyses worden niet gereproduceerd.',
+    'Vijftig eigenvormen van een model met 200 elementen in plaats van de gesloten eigenvormen van de continue ligger.',
+  ],
+  run: 'Live herberekenen', stop: 'Stoppen', restart: 'Opnieuw starten', running: 'Berekenen…',
+  replay: 'Vooraf berekende weergave (dezelfde solver)', live: 'Live resultaat (WASM van de productieversie)', error: 'Live berekening mislukt',
+  modes: 'Eigenvormen', rule: 'Regel', period: 'Eerste periode', mode: 'Getoonde eigenvorm',
+  rules: { cqcRigid: 'CQC + star', cqc: 'CQC', srssRigid: 'SRSS + star', srss: 'SRSS' },
+  viewer: 'Piekvloerversnelling op het productiemodel', viewNote: 'De uitkragende ligger met de eigenvorm die met de schuifregelaar groeit; de kleur is de piekvloerversnelling van de gekozen regel, m/s².',
+  step: 'Amplitude',
+  pfaAxis: 'PFA · m/s²', heightAxis: 'Hoogte · m', frequencies: 'Frequenties van de eerste eigenvormen · Hz',
+};

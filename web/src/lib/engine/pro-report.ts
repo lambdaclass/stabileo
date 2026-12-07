@@ -1,4 +1,5 @@
 import { modalPresentation } from '../axes/modal-presentation';
+import { prestressReportHtml, type PrestressOutputs } from '../prestressed/outputs';
 import { quantityTransform } from '../axes/quantity-transform';
 import { resultComponents } from '../axes/result-components';
 import { knownIssueResultDisposition, type knownIssueDisposition } from './known-issues';
@@ -85,6 +86,8 @@ export interface ReportConfig {
     statics?: boolean;
     deflections?: boolean;
     figures?: boolean;
+    /** The prestressed girders' and the bridge's part, when the model has them. */
+    prestress?: boolean;
     /** The model data's tables, each printed unless false. */
     parts?: Partial<Record<ReportPart, boolean>>;
   };
@@ -118,6 +121,8 @@ export interface ReportResultFigures {
 }
 
 export interface ReportData {
+  /** The prestressed girders and the bridge (`prestressed/outputs.ts`). */
+  prestress?: PrestressOutputs;
   /** Which build produced the results from which model and settings (`provenance/result-provenance.ts`). */
   resultProvenance?: { record: ProvenanceRecord; labels: ProvenanceLabels };
   /** The job's data, for the cover. */
@@ -378,9 +383,11 @@ export function generateReportHtml(data: ReportData): string {
   );
   const loadsRow = (loads?: string) => loads ? `<tr><td>${escHtml(tr('proAnalysis.loads'))}</td><td>${escHtml(loads)}</td></tr>` : '';
 
+  const hasPrestress = !!data.prestress && (data.prestress.members.length > 0 || !!data.prestress.bridge);
   const parts: { anchor: string; label: string; on: boolean }[] = [
     { anchor: 'sec-model-data', label: tr('report.modelData'), on: showSection('modelData') },
     { anchor: 'sec-results', label: tr('report.results'), on: showSection('results') },
+    { anchor: 'sec-prestress', label: tr('report.prestress'), on: showSection('prestress') && hasPrestress },
     { anchor: 'sec-figures', label: tr('report.figures'), on: showSection('figures') && !!cfg?.figures?.length },
     { anchor: 'sec-quantities', label: tr('report.quantities') || 'Quantities', on: showSection('quantities') && !!quantities },
     { anchor: 'sec-advanced', label: tr('report.advancedAnalysis') || 'Advanced Analysis', on: showSection('advancedAnalysis') && anyAdvanced },
@@ -709,6 +716,12 @@ export function generateReportHtml(data: ReportData): string {
   if (showSection('deflections') && data.deflections?.length) html.push(...deflectionSectionHtml(data.deflections, tr, `${subNo('sec-results')} ${tr('defl.title')}`));
 
   } // end showSection('results')
+
+  // ─── Prestressed girders and the bridge ─────────────────
+  if (showSection('prestress') && hasPrestress) {
+    const trp = (k: string, p?: Record<string, string | number>) => (p ? Object.entries(p).reduce((txt, [a, v]) => txt.split(`{${a}}`).join(String(v)), tr(k)) : tr(k));
+    html.push(...prestressReportHtml(data.prestress!, trp, numbered('sec-prestress', tr('report.prestress')), (dataUrl, caption) => figureHtml({ dataUrl, caption })));
+  }
 
   // ─── Figures ────────────────────────────────────────────
   if (showSection('figures') && cfg?.figures?.length) html.push(...figuresSectionHtml(cfg.figures, tr, numbered('sec-figures', tr('report.figures')), figureNo + 1));

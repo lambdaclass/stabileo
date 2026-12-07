@@ -9,6 +9,8 @@ import { mesherLabels } from './src/lib/i18n/locales/mesher-labels';
 import { loadedPreloads } from './scripts/loaded-preloads';
 import { buildPublicLocales } from './src/lib/i18n/offered-research';
 import { resultChangeMetadataPlugin } from './scripts/result-change-metadata.mjs';
+import { coverageCensusPlugin } from './scripts/coverage-census.mjs';
+import { GENERATED_OUTPUT } from './config/generated-output.mjs';
 import { prunePublicBuildBranches } from './scripts/prune-public-build-branches.mjs';
 import { researchLocaleBuildPlugin } from './scripts/research-locale-build.mjs';
 import { sharedSwitchOnUnitFiles, switchOnUnitFiles } from './scripts/switch-on-unit.mjs';
@@ -70,6 +72,9 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
         define['import.meta.env.VITE_TOOLS'] = JSON.stringify(features.tools ? '1' : '0');
       }
       return { define };
+    },
+    transformIndexHtml(html) {
+      return html.replace('%STABILEO_OAUTH_LOCALES%', buildPublicLocales(features.research).join(','));
     },
     resolveId: {
       order: 'pre',
@@ -239,13 +244,13 @@ function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): 
       if (resolved.startsWith(`\0${id}/`)) return `export default ${entries(resolved.slice(id.length + 2), 'public', watch)};\n`;
       if (resolved === `\0${app}` || resolved.startsWith(`\0${app}/`)) {
         const locale = resolved.slice(app.length + 2);
-        return (locale ? [locale] : ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'])
+        return (locale ? [locale] : ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'])
           .map((loc) => `export const ${loc} = ${offered(loc) ? entries(loc, 'app', watch) : '{}'};\n`).join('');
       }
       if (resolved !== '\0' + id) return null;
       let out = '';
       const lazy: string[] = [];
-      for (const loc of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh']) {
+      for (const loc of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru']) {
         if (!offered(loc) || (!eager() && loc !== 'en')) {
           out += `export const ${loc} = {};\n`;
           if (offered(loc)) lazy.push(`${loc}: () => import(${JSON.stringify(`${id}/${loc}`)})`);
@@ -358,7 +363,7 @@ function instance(): number {
 const INST = instance();
 const DEV_API_URL = process.env.VITE_API_URL || `http://localhost:${4100 + INST * 10}`;
 
-const ADMIN_CLIENT_ROUTES = ['/', '/institutions', '/map', '/metrics', '/ads', '/projects', '/feedback', '/audit-log', '/settings', '/allowlist', '/oauth/callback'];
+const ADMIN_CLIENT_ROUTES = ['/', '/institutions', '/map', '/metrics', '/ads', '/projects', '/feedback', '/autoresearch', '/audit-log', '/settings', '/allowlist', '/oauth/callback'];
 
 function adminRootPlugin(): Plugin {
   const rewrite = (req: { url?: string }) => {
@@ -443,6 +448,7 @@ export function createWebConfig(featureConfig?: unknown): UserConfig {
       wasmStubPlugin(),
       publicI18nPlugin(switches.features, switches.testing),
       resultChangeMetadataPlugin(),
+      coverageCensusPlugin(),
       svelte({ preprocess: { markup: ({ content }) => switches.testing() ? { code: content } : prunePublicBuildBranches(content, switches.features()) } }),
       ...(ADMIN ? [adminRootPlugin(), adminPublicAssetsPlugin()] : [previewAuthConfigPlugin()]),
       libraryEntryPlugin(),
@@ -462,6 +468,7 @@ const baseConfig = defineConfig({
   base: process.env.BASE_PATH || '/',
   server: {
     port: (ADMIN ? 4001 : 4000) + INST * 10,
+    watch: { ignored: GENERATED_OUTPUT },
     // The /research pages import the catalog and reference results from ../research.
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve(__dirname, '../research')] },
   },

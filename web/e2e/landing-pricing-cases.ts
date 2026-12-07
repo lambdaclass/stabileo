@@ -40,12 +40,20 @@ async function expectResponsiveNavigation(page: Page, width: number) {
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 }
 
+async function openPricing(page: Page) {
+  const href = await page.locator('.site-header [data-nav="pricing"]').getAttribute('href');
+  await page.goto(href!);
+  const pricing = page.locator('[data-section="pricing"]');
+  await expect(pricing.locator('h1#pricing-title')).toBeVisible();
+  return pricing;
+}
+
 export function landingPricingTests(locale: Locale) {
   test.describe('@smoke landing pricing and responsive layout', () => {
     if (!BUILD_PUBLIC_LOCALES.includes(locale)) {
       test(`pricing falls back to English when ${locale} is not published`, async ({ page }) => {
         await bootLanding(page, { locale });
-        const pricing = page.locator('section[data-section="pricing"]');
+        const pricing = await openPricing(page);
         await expect(pricing.locator('.lead')).toHaveText(PRICING.en.intro);
         await expect(pricing.locator('thead th:not(:first-child)')).toHaveText(PRICING.en.audiences);
       });
@@ -57,9 +65,9 @@ export function landingPricingTests(locale: Locale) {
         await bootLanding(page, { locale });
         await expectResponsiveNavigation(page, width);
         const copy = PRICING[locale];
-        const pricing = page.locator('section[data-section="pricing"]');
-        await pricing.scrollIntoViewIfNeeded();
-        await expect(pricing).toBeVisible();
+        await expect(page.locator('.landing [data-section="pricing"]')).toHaveCount(0);
+        const pricing = await openPricing(page);
+        await expect(page).toHaveURL(new RegExp(`/${locale}/prices/$`));
         const table = pricing.locator('.model-table');
         await expect(table.locator('thead th:not(:first-child)')).toHaveText(copy.audiences);
         const rows = await table.locator('tbody tr').evaluateAll((trs) =>
@@ -102,7 +110,10 @@ export function landingPricingTests(locale: Locale) {
         expect(layout.wrapperFits).toBe(true);
         expect(layout.cellsFit).toBe(true);
         for (const size of layout.textSizes) expect(size).toBeGreaterThanOrEqual(12);
+        const pricingOverflow = await page.evaluate(() => document.querySelector('.landing')!.scrollWidth - innerWidth);
+        expect(pricingOverflow).toBeLessThanOrEqual(1);
 
+        await page.goBack();
         await expect(page.locator('.landing .hero-meta dt').first()).toBeVisible();
         await expect(page.locator('.landing .footer-legal p').first()).toBeVisible();
         const badges = page.locator('.landing .badge-dev, .landing .eyebrow, .landing .tf-key, .landing .hero-meta dt, .landing .footer-legal p');

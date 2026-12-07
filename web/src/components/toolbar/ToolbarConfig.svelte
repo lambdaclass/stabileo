@@ -6,6 +6,7 @@
   import { uiStore, resultsStore } from '../../lib/store';
   import LocaleSelect from '../LocaleSelect.svelte';
   import { theme } from '../../lib/store/theme.svelte';
+  import ModelColoursConfig from './ModelColoursConfig.svelte';
 
   /**
    * The floor sizes worth offering, in metres.
@@ -139,6 +140,7 @@
           <option value="curved">{t('config.momentArrowCurved')}</option>
         </select>
       </div>
+      {#if uiStore.analysisMode === 'pro'}<ModelColoursConfig />{/if}
     {:else}
       <div class="cfg-field">
         <HelpTip text={t('config.tip.color')}><label for="cfg-color">{t('config.color')}</label></HelpTip>

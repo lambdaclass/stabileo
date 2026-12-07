@@ -4,7 +4,9 @@ defmodule StabileoRepo.Schemas.AdSpend do
   `ad` are the names the ads send as `utm_campaign`, `utm_term` and `utm_content`; an empty
   `ad_set` or `ad` is spend recorded for the level above. One line per source, level, span and
   currency: writing it again replaces the amount. Lines read from an ad platform also carry its
-  ids for the campaign, ad set and ad, which stay the same when those are renamed.
+  ids for the campaign, ad set and ad, which stay the same when those are renamed, and how often
+  the ad was shown (`impressions`) and how many clicks on its link it got (`clicks`); both are
+  nil on a line that was typed or imported.
   """
 
   use StabileoRepo.Schema
@@ -30,6 +32,8 @@ defmodule StabileoRepo.Schemas.AdSpend do
     field(:campaign_external_id, :string, default: "")
     field(:ad_set_external_id, :string, default: "")
     field(:ad_external_id, :string, default: "")
+    field(:impressions, :integer)
+    field(:clicks, :integer)
 
     belongs_to(:created_by, Account)
 
@@ -53,7 +57,9 @@ defmodule StabileoRepo.Schemas.AdSpend do
       :currency,
       :campaign_external_id,
       :ad_set_external_id,
-      :ad_external_id
+      :ad_external_id,
+      :impressions,
+      :clicks
     ])
     |> update_change(:campaign, &String.trim/1)
     |> update_change(:ad_set, &trim_or_empty/1)
@@ -75,6 +81,8 @@ defmodule StabileoRepo.Schemas.AdSpend do
     |> validate_length(:ad_external_id, max: 255)
     |> validate_format(:currency, ~r/^[A-Z]{3}$/, message: "must be a three-letter code")
     |> validate_number(:amount, greater_than_or_equal_to: 0, less_than: 1_000_000_000_000)
+    |> validate_number(:impressions, greater_than_or_equal_to: 0)
+    |> validate_number(:clicks, greater_than_or_equal_to: 0)
     |> validate_span()
     |> unique_constraint(
       [

@@ -27,6 +27,7 @@ import { dropPanelRules, headPunching } from '../engine/design/slabs/drop-panels
 import { matPressures, matRows, pileRows } from '../engine/foundation/geotech';
 import { worstStatus, type CheckRow } from '../design-contract';
 import type { HeadChoice, SlabSystemChoice, SpecialFloorsData } from '../model/special-floors';
+import { spanAngleOf, spanDegrees } from '../model/building/slab-span';
 
 export const SPECIAL_TYPOLOGIES = ['waffle', 'hollowCore', 'composite'] as const;
 export type SpecialTypology = (typeof SPECIAL_TYPOLOGIES)[number];
@@ -66,7 +67,7 @@ export function specialPanels(): SpecialPanel[] {
     const typ = g.physical.typology as SpecialTypology;
     if (g.physical.kind !== 'slab' || !SPECIAL_TYPOLOGIES.includes(typ)) continue;
     const key = `S${g.id}`, choice = sd.systems?.[key];
-    const reading = readSlabPanel(g, choice?.direction);
+    const reading = readSlabPanel(g, choice?.direction, choice?.angle ?? (choice?.direction ? undefined : spanAngleOf(g.data) ?? undefined));
     if (!reading) continue;
     const loads = { superDead: reading.dead, live: reading.live };
     let rows: CheckRow[] = [], props: SpecialPanel['props'];
@@ -77,8 +78,9 @@ export function specialPanels(): SpecialPanel[] {
         props = ribbedProperties(geo);
         rows = [...ribbedRules(geo)];
         const mat = { fc: reading.fc, fy: dd.rebarFy, cover: dd.covers.slab, barDia: 12 };
-        for (const [dir, spacing] of [[reading.dir, reading.dir === 'x' ? geo.spacingX : geo.spacingY ?? geo.spacingX], ...(geo.spacingY ? [[reading.dir === 'x' ? 'y' : 'x', reading.dir === 'x' ? geo.spacingY : geo.spacingX]] : [])] as Array<['x' | 'y', number]>) {
-          const r = dir === reading.dir ? reading : readSlabPanel(g, dir) ?? reading;
+        for (const [deg, spacing] of [[reading.angle, geo.spacingX], ...(geo.spacingY ? [[reading.angle + 90, geo.spacingY]] : [])] as Array<[number, number]>) {
+          const r = deg === reading.angle ? reading : readSlabPanel(g, undefined, spanDegrees(deg)) ?? reading;
+          const dir = r.dir;
           const mPos = Math.max(0, ...r.pos.map((p) => p.m)), mNeg = Math.max(0, ...r.neg.map((p) => -p.m));
           const d = ribDesign(geo, { mPos, mNeg, v: r.vMax, at: dir }, mat, spacing);
           rows.push(...d.rows.map((x) => ({ ...x, title: `${x.title}, ${dir}`, location: `${dir}` })));

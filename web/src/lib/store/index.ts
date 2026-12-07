@@ -6,10 +6,12 @@ import { uiStore } from './ui.svelte';
 import { resultsStore } from './results.svelte';
 import { certificateStore } from './certificate.svelte';
 import { discretizationStore } from './discretization.svelte';
+import { backgroundChecks } from './background-checks';
 import { historyStore } from './history.svelte';
 import { dsmStepsStore } from './dsmSteps.svelte';
 import { fmStepsStore } from './fmSteps.svelte';
 import { tabManager } from './tabs.svelte';
+import { bridgeUi } from './bridge.svelte';
 import { cloudLink } from './cloud-link.svelte';
 import { tourStore } from './tour.svelte';
 import { verificationStore } from './verification.svelte';
@@ -71,6 +73,8 @@ modelStore._setOnNewProject(() => {
   forgetDesignView(true);
   // The other materials' checks were the previous project's too.
   clearMaterialChecks();
+  // Bridge mode starts over; the opened project's own bridge is taken from its model, a tab's from the tab.
+  bridgeUi.restore(undefined);
   // A new project was made in this build: nothing of it is stale.
   recheckStore.reset();
   if (!tabManager.isTabSwitching) cloudLink.forgetTab(tabManager.activeTabId ?? 'default');
@@ -199,13 +203,13 @@ resultsStore._setNormalise3D(
 // (`recheck.svelte.ts`): a project solved here no longer reads as stale; and its discretization
 // error is estimated (`discretization.svelte.ts`: an estimate, not certified).
 resultsStore._setOnStaticPublish((r, dim) => {
-  certificateStore.track(r, dim);
-  discretizationStore.track(r, dim);
+  certificateStore.track(backgroundChecks.on ? r : null, dim);
+  discretizationStore.track(backgroundChecks.on ? r : null, dim);
   noteBaseSolve(r);
   if (r) recheckStore.noteSolved('linear', is3DWorkspace(dim) ? undefined : uiStore.drawPlane2D);
 });
 resultsStore._setOnComboPublish((pc, pco, dim) => {
-  certificateStore.trackCombinations(pc, pco, dim);
+  certificateStore.trackCombinations(backgroundChecks.on ? pc : new Map(), backgroundChecks.on ? pco : new Map(), dim);
   recheckStore.noteSolved('linear', is3DWorkspace(dim) ? undefined : uiStore.drawPlane2D);
 });
 resultsStore._setOnAnalysisPublish((kind) => recheckStore.noteSolved(kind, is3DWorkspace(uiStore.analysisMode) ? undefined : uiStore.drawPlane2D));

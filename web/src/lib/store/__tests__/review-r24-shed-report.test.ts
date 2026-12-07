@@ -52,8 +52,19 @@ it('known wrong result: #2080 the three-member memoria keeps its exact answer wh
   const checked = vi.spyOn(kernel, 'engineCheckMembers');
   const certified = vi.spyOn(kernel, 'engineCertifyMembers');
   expect(runSteelCheck()).toEqual({ checked: 3 });
+  const strengths = verificationStore.steel.map(m => [m.elementId, m.compression?.phiPn, m.flexureZ.Mn, m.flexureZ.phiMn, m.shear.phiVn]);
+  expect(strengths).toEqual([
+    [1, 537.0814726889471, 157.10585490474972, 141.39526941427476, 267.0381],
+    [2, 537.0814726889471, 157.10585490474972, 141.39526941427476, 267.0381],
+    [3, 246.87817482657803, 90.36892679885753, 81.33203411897178, 267.0381],
+  ]);
+  expect(verificationStore.steel.map(m => m.compression?.steps.filter(line => line.includes('Longitud torsional')))).toEqual([
+    ['  Longitud torsional: Lz = L = 4 m, kz = 1'],
+    ['  Longitud torsional: Lz = L = 4 m, kz = 1'],
+    ['  Longitud torsional: Lz = L = 6 m, kz = 1'],
+  ]);
   const hash = createHash('sha256').update(JSON.stringify(canonical(verificationStore.steel))).digest('hex');
-  expect(hash).toBe('ab1c692ec4f3b48208557de9aca43c95c93c42ce381ace22d672900779ecbaad');
+  expect(hash).toBe('fa10ba0cbdb1546cd87f800afbe6838f94159faeac98c9d3d8c7a576aafdd11f');
   expect(certified).toHaveBeenCalledTimes(3);
   const before = checked.mock.calls.length;
   expect(memoriaInput(k => k, 'en').elements).toHaveLength(3);

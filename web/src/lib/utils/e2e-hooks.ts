@@ -66,6 +66,7 @@ import { physicalPlates, plateLoadDefs, plateStatus } from '../store/physical-pl
 import { physicalGroups } from '../store/physical';
 import { plateLoops } from '../model/physical/plate';
 import { meshBeforeAnalysis } from '../store/mesh-policy.svelte';
+import { frameOnGrid } from '../model/building/grid-frame';
 
 import { response2D } from '../whatif/response';
 
@@ -183,7 +184,7 @@ export interface StabileoTestHooks {
    */
   nodeMarkersDrawn(): boolean;
   /** Objects under the plan view's level that its last pass hid or drew in halftone. */
-  planCutCensus(): { hidden: number; ghost: number };
+  planCutCensus(): { hidden: number; ghost: number; overhead: number; supports: number };
   /** How the node markers are drawn now: 'points', 'spheres' or 'mesh' (`NodeMarkerStyle`). */
   nodeMarkerStyle(): string | null;
   /** Member diagrams the 3D scene holds right now (0 when none is drawn). */
@@ -289,6 +290,8 @@ export interface StabileoTestHooks {
   loadFaceScreenPos(id: number): { x: number; y: number } | null;
   /** The case new loads go to, and the load tables show. */
   activeLoadCaseId(): number;
+  /** Whether the 3-D view draws the loads. */
+  loadsShown(): boolean;
   /** The nodes the model rings while drawing: a member's first node, a plate's corners. */
   drawPicked(): number[];
   nodeCount(): number;
@@ -499,6 +502,8 @@ export interface StabileoTestActions {
   turnElements(ids: number[], degrees: number): void;
   /** Remove every support at these nodes in one undo step; returns how many were removed. */
   releaseNodes(nodeIds: number[]): number;
+  /** Columns, beams and, asked for, slabs placed between the grid's axes, as code builds a frame from its axes (`model/building/grid-frame.ts`). Returns how many elements each placement made. */
+  frameOnGrid(o?: { columns?: boolean; beams?: boolean; slabs?: boolean; levelTo?: string }): number[];
   /** Reset the selection between gestures — the position, not the subject. */
   clearSelection(): void;
   /** Runs the same global solve the toolbar button triggers. */
@@ -810,6 +815,7 @@ export function installE2EHooks(): void {
       return projectWorld((f[k]! + f[k + 3]!) / 2, (f[k + 1]! + f[k + 4]!) / 2, (f[k + 2]! + f[k + 5]!) / 2);
     },
     activeLoadCaseId: () => uiStore.activeLoadCaseId,
+    loadsShown: () => uiStore.showLoads3D,
     loadFaceScreenPos: (id: number) => {
       const f = (window as unknown as { __loadAreas?: Map<number, number[][]> }).__loadAreas?.get(id)?.[0];
       if (!f || f.length < 9) return null;
@@ -1026,6 +1032,7 @@ export function installE2EHooks(): void {
     },
     openProTab: (tab: string) => { uiStore.proActiveTab = tab; },
     loadProject: (file: DedalFile | Record<string, unknown>) => deserializeProject(JSON.stringify(file)),
+    frameOnGrid: (o) => frameOnGrid(o).map((r) => r.created),
     turnElements: (ids: number[], degrees: number) => {
       modelStore.batch(() => {
         for (const id of ids) {

@@ -780,12 +780,10 @@ papers:
   - symmetry breaking
   - nonlinear dynamics
   - saddle-node and pitchfork bifurcations
-  summary: A steel strip clamped at an angle at both ends has a natural and an inverted shape; when its ends
-    are pulled apart the inverted shape disappears and the strip snaps. Linear stability predicts an asymmetric
-    snap, but experiments and discrete-elastic-rod simulations show that only slow releases amplify a small
-    asymmetry, while fast ones snap symmetrically. A two-mass von Mises truss explains this as a transient
-    passage through a region of state space where the asymmetric stiffness is negative, which fast trajectories
-    skip.
+  summary: A steel strip clamped at an angle snaps from its inverted to its natural shape. Pull the ends apart slowly and
+    a tiny asymmetry grows tens of times during the jump. At high release speeds, the peak asymmetry stays
+    below twice its pre-snap value (A < 2). A two-mass von Mises truss explains this as a transient passage
+    through a region of state space where the asymmetric stiffness is negative, which fast trajectories skip.
   summary_source: full-text
   code: []
   data: []
@@ -1231,6 +1229,375 @@ papers:
   - roof displacement
   implementation: benchmarks/cqc-1981
   page: web/src/components/research/cqc1981/CqcPage.svelte
+  contacts: []
+- id: der-kiureghian-1981
+  doi: 10.1002/eqe.4290090503
+  crossref:
+    title: A response spectrum method for random vibration analysis of mdf systems
+    authors:
+    - Armen Der Kiureghian
+    year: 1981
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - random vibration
+  - response spectrum
+  - CQC
+  - peak factors
+  summary: Derives modal combination rules for the mean and standard deviation of the peak response of
+    a linear multi-degree-of-freedom structure under stationary wide-band Gaussian input specified by
+    its mean response spectrum, using first-order modal correlation coefficients and peak factors. A
+    torsionally coupled five-storey building with closely spaced modes, under 20 simulated records,
+    shows the rules agree with simulation while SRSS errs by up to 27% in translation and by more than
+    a factor of two in rotation.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - random vibration
+  - response spectrum
+  dependencies: []
+  complexity: low
+  relevance: The paper's own five-storey building (Figure 6) on the production 3D modal solver, its
+    Eqs. (26), (28), (31) and (33) with the analytic mean spectrum of the paper's Kanai-Tajimi input,
+    against Figure 6 and Table I (127 of 130 published numbers within tolerance; the simulated records
+    are not reproduced). See research/benchmarks/der-kiureghian-1981/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - ten frequencies of Figure 6
+  - Table I mean peak, CQC, SRSS and RMS responses
+  implementation: benchmarks/der-kiureghian-1981
+  page: web/src/components/research/derKiureghian1981/DkPage.svelte
+  contacts: []
+- id: der-kiureghian-neuenhofer-1992
+  doi: 10.1002/eqe.4290210805
+  crossref:
+    title: Response spectrum method for multi‐support seismic excitations
+    authors:
+    - Armen Der Kiureghian
+    - Ansgar Neuenhofer
+    year: 1992
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - multi-support excitation
+  - spatial variability
+  - coherency
+  - response spectrum
+  summary: Develops a response spectrum method for linear structures whose supports move differently,
+    accounting for wave passage, loss of coherency and local soil through a coherency function and the
+    spectrum at each support. The combination rule includes the pseudo-static and dynamic parts and their
+    covariance; on a two-span beam, spatial variability mostly reduces the response, by up to about 30%,
+    but can amplify it for stiff structures.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - random vibration
+  - multi-support response spectrum
+  dependencies: []
+  complexity: medium
+  relevance: The paper's two-span beam on the production 2D modal and static solvers (Tables II–IV to
+    1e-8 against an independent finite-element model), its correlation integrals and Eq. (25) against
+    Tables V–IX (627 of 654 published numbers within tolerance). The stiff beam's Case 2 matrices in
+    Table VII agree with ours transposed, and the cross-term sign of Table VI is opposite to Eqs. (15)
+    and (21). See research/benchmarks/der-kiureghian-neuenhofer-1992/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - two-span beam, Tables II to IX
+  implementation: benchmarks/der-kiureghian-neuenhofer-1992
+  page: web/src/components/research/derKiureghianNeuenhofer1992/MsrsPage.svelte
+  contacts: []
+- id: menun-der-kiureghian-1998
+  doi: 10.1193/1.1585993
+  crossref:
+    title: 8. A Replacement for the 30%, 40%, and SRSS Rules for Multicomponent Seismic Analysis
+    authors:
+    - Charles Menun
+    - Armen Der Kiureghian
+    year: 1998
+    venue: Earthquake Spectra
+  area: seismic
+  keywords:
+  - CQC3
+  - multicomponent excitation
+  - critical orientation
+  - percentage rules
+  summary: Presents the CQC3 rule for combining the responses to three orthogonal ground motion
+    components when the principal axes of the motion are not aligned with the structure, shows that the
+    SRSS, 30% and 40% rules are special cases valid only under particular conditions, and gives a closed
+    form for the critical orientation; a curved bridge example compares the rules.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - response spectrum
+  - CQC3
+  dependencies: []
+  complexity: low
+  relevance: Our curved bridge after the paper's Figure 2 (its Caltrans model is not published) on the
+    production modal and static solvers; modal maxima checked against the production CQC spectrum solver,
+    Eqs. (8) and (9) against an independent rotated-input computation. No published number is compared.
+    See research/benchmarks/menun-der-kiureghian-1998/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - CQC3 against the rotated-input CQC
+  - critical orientation
+  implementation: benchmarks/menun-der-kiureghian-1998
+  page: web/src/components/research/menunDerKiureghian/Cqc3Page.svelte
+  contacts: []
+- id: menun-der-kiureghian-2000
+  doi: 10.1061/(ASCE)0733-9445(2000)126:4(467)
+  crossref:
+    title: 'Envelopes for Seismic Response Vectors. I: Theory'
+    authors:
+    - Charles Menun
+    - Armen Der Kiureghian
+    year: 2000
+    venue: Journal of Structural Engineering
+  area: seismic
+  keywords:
+  - response vector
+  - elliptical envelope
+  - multicomponent excitation
+  summary: Shows that, for a known orientation of the principal axes of ground motion, a vector of
+    simultaneous seismic responses is bounded by an ellipsoid defined by a response matrix built from
+    the CQC3 cross terms, whose principal axes are its eigenvectors, and extends the envelope to an
+    unknown orientation.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - response spectrum
+  - CQC3
+  - elliptical envelope
+  dependencies: []
+  complexity: low
+  relevance: The elliptical envelope of the two base moments of a column of our curved bridge, from the
+    production modal and static solvers; the ellipse's support function and semi-axes checked against
+    the CQC of each projection. See research/benchmarks/menun-der-kiureghian-1998/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - elliptical envelope against projected CQC
+  implementation: benchmarks/menun-der-kiureghian-1998
+  page: web/src/components/research/menunDerKiureghian/EnvelopePage.svelte
+  contacts: []
+- id: menun-der-kiureghian-2000b
+  doi: 10.1061/(ASCE)0733-9445(2000)126:4(474)
+  crossref:
+    title: 'Envelopes for Seismic Response Vectors. II: Application'
+    authors:
+    - Charles Menun
+    - Armen Der Kiureghian
+    year: 2000
+    venue: Journal of Structural Engineering
+  area: seismic
+  keywords:
+  - response vector
+  - column design
+  - time-history comparison
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - elliptical envelope
+  - time history
+  dependencies: []
+  complexity: medium
+  relevance: The companion application (six-storey building in DRAIN-3DX, time-history comparisons and
+    reinforced concrete column designs). Its theory runs on the menun-der-kiureghian-2000 page; the
+    building and the designs are not reproduced.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: pozzi-der-kiureghian-2015
+  doi: 10.1002/eqe.2583
+  crossref:
+    title: Response spectrum analysis for floor acceleration
+    authors:
+    - Matteo Pozzi
+    - Armen Der Kiureghian
+    year: 2015
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - peak floor acceleration
+  - rigid contribution
+  - truncated modes
+  - CQC
+  summary: Develops a CQC rule for peak floor acceleration that adds the rigid contribution of the
+    truncated modes through the residual of the modal expansion of the influence vector, with
+    correlation coefficients from a PSD compatible with the design spectrum and a correction from
+    pseudo- to total acceleration; on a cantilever, a few modes then suffice and the base moves with
+    the ground, while rules without the rigid part fail near the base.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - random vibration
+  - floor response
+  dependencies: []
+  complexity: low
+  relevance: The paper's T1 = 1 s cantilever on the production 2D modal solver (first twenty frequencies
+    within 0.05% of the continuous beam), Eqs. (9), (16)-(18) with a spectrum of the paper's shape; the
+    paper gives its results only in figures, so no published number is compared. See
+    research/benchmarks/pozzi-der-kiureghian-2015/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - cantilever frequencies against the closed form
+  - peak floor acceleration with and without the rigid contribution
+  implementation: benchmarks/pozzi-der-kiureghian-2015
+  page: web/src/components/research/pozziDerKiureghian2015/FloorPage.svelte
+  contacts: []
+- id: igusa-der-kiureghian-1985
+  doi: 10.1002/eqe.4290130508
+  crossref:
+    title: Generation of floor response spectra including oscillator‐structure interaction
+    authors:
+    - Takeru Igusa
+    - Armen Der Kiureghian
+    year: 1985
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - floor response spectra
+  - oscillator-structure interaction
+  - non-classical damping
+  - perturbation
+  summary: Presents a method that generates floor response spectra directly from the ground response
+    spectrum, obtaining the modal properties of the oscillator-structure system from those of the
+    subsystems by perturbation, including tuning, interaction and non-classical damping, and combining
+    the modal responses by random vibration; on a soil-structure model of a nuclear plant, interaction
+    markedly reduces the spectra at the tuning frequencies.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - random vibration
+  - perturbation
+  dependencies: []
+  complexity: medium
+  relevance: The paper's 11-DOF plant on the production 2D solver (checked against an independent model
+    of our reading of Tables I-II, which reproduces Table III's first frequency but not the higher
+    ones), floor spectra from the exact composite frequency response with Table III's modal properties,
+    and Eqs. (3)-(4) against the exact tuned pair. See research/benchmarks/igusa-der-kiureghian-1985/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - floor spectra for three oscillator masses
+  - perturbation formulas against the exact tuned pair
+  implementation: benchmarks/igusa-der-kiureghian-1985
+  page: web/src/components/research/igusaDerKiureghian1985/FrsPage.svelte
+  contacts: []
+- id: wang-der-kiureghian-2014
+  doi: 10.1002/eqe.2447
+  crossref:
+    title: Multiple‐support response spectrum analysis using load‐dependent Ritz vectors
+    authors:
+    - Ziqi Wang
+    - Armen Der Kiureghian
+    year: 2014
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - load-dependent Ritz vectors
+  - multiple-support excitation
+  - response spectrum
+  - spatial variability
+  summary: Uses load-dependent Ritz vectors with the multiple-support response spectrum (MSRS) rule
+    for structures under spatially varying ground motion, adapts the MSRS truncation rules to them and
+    introduces two ways of selecting the vectors for multicomponent analysis; on idealized models of
+    two real bridges, the Ritz-vector method is generally more accurate than the original MSRS method
+    and at least as accurate as its extension with the static contribution of truncated modes.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - response spectrum
+  - random vibration
+  - Ritz vectors
+  dependencies: []
+  complexity: low
+  relevance: The Ritz-vector MSRS rule on the 1992 two-span beam, with the flexibility matrix, unit-load
+    responses, influence vectors and all 38 modes from the production static and modal solvers; Ritz
+    frequencies and MSRS peaks against an independent stdlib implementation. The paper's bridges are not
+    published, so no published number is compared. See research/benchmarks/wang-der-kiureghian-2014/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - Ritz vectors against modes for 3, 6 and 9 vectors on the two-span beam
+  implementation: benchmarks/wang-der-kiureghian-2014
+  page: web/src/components/research/wangDerKiureghian2014/RitzPage.svelte
+  contacts: []
+- id: smeby-der-kiureghian-1985
+  doi: 10.1002/eqe.4290130103
+  crossref:
+    title: Modal combination rules for multicomponent earthquake excitation
+    authors:
+    - Wiggo Smeby
+    - Armen der Kiureghian
+    year: 1985
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - response spectrum
+  - multicomponent excitation
+  - principal directions
+  - modal combination
+  summary: Develops a response spectrum method for linear structures under multicomponent seismic input,
+    based on stationary random vibration and on principal directions along which the ground motion
+    components are uncorrelated; the modal combination rules account for the correlations between modal
+    responses and between input components, and when the principal directions are unknown the method
+    uses either the most critical direction for each response or a random direction integrated over all
+    values.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - response spectrum
+  - random vibration
+  dependencies: []
+  complexity: low
+  relevance: Eq. (22) with the critical angle of Eq. (23), Wilson and Button's Eq. (24), a random
+    direction (Eq. 25) and a random epicentre along a fault (Eqs. 26-27) on the production modes of the
+    curved bridge of menun-der-kiureghian-1998. The paper's structures are not published, so no published
+    number is compared. See research/benchmarks/smeby-der-kiureghian-1985/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - critical angle against gamma and the Wilson-Button angle on the curved bridge
+  - Eqs. (26)-(27) against the integral over the example fault
+  implementation: benchmarks/smeby-der-kiureghian-1985
+  page: web/src/components/research/smebyDerKiureghian1985/SmebyPage.svelte
   contacts: []
 - id: horne-1979
   doi: 10.1016/c2013-0-05820-3
@@ -1926,6 +2293,823 @@ papers:
   complexity: low
   relevance: Exercises Stabileo's MITC4 and MITC9 shells against published shell test results and mesh-convergence
     comparisons.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-first-yield-collapse
+  doi: 10.5281/zenodo.24876304
+  crossref:
+    title: First Yield Sets the Small-Noise Collapse Exponent in Elastoplastic P-Delta Oscillators (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: seismic
+  keywords:
+  - elastoplastic oscillator
+  - P-Delta instability
+  - large deviations
+  - stochastic collapse
+  - Moreau sweeping process
+  summary: Proves that for a gravity-destabilized (P–Δ) elastoplastic oscillator driven by weak
+    white noise, the mean times to first yield and to collapse share the same Freidlin–Wentzell
+    exponent, while every deterministic controlled path to collapse needs strictly more action;
+    plastic slip produces the gap. Under Ornstein–Uhlenbeck forcing the equality is proved for the
+    overdamped oscillator; in the general underdamped case the matching stochastic collapse upper
+    bound remains open. Partial results extend to multi-story shear frames.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876304
+    license: CC-BY-4.0
+  methods:
+  - Freidlin–Wentzell large deviations
+  - backward Kolmogorov quadrature
+  - optimal control
+  - Lean 4 formalization
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: high
+  relevance: Single-degree-of-freedom and shear-frame P-Delta collapse under stochastic excitation; Stabileo
+    has P-Delta and time-history analysis but not the stochastic first-passage machinery.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-rigid-plastic-commutation
+  doi: 10.5281/zenodo.24876314
+  crossref:
+    title: Commutation Regimes, Tricriticality, and Radiation-Gap Noncommutation in the Dynamic Rigid-Plastic
+      Limit of a Damped Shear Bar (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: limit-analysis
+  keywords:
+  - rigid-plastic limit
+  - elastoplastic shear bar
+  - critical excitation
+  - frequency-domain passivity
+  - Moreau sweeping process
+  summary: Asks whether minimizing base-acceleration action per unit of residual plastic slip commutes
+    with the rigid-plastic limit in a damped elastoplastic shear bar. Commutation is proved above spectral
+    and resonant thresholds, with a tricritical point near α ≈ 0.387; below them a reduced odd-harmonic
+    contact model has a strictly positive radiation gap, and the full continuum question stays open.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876314
+    license: CC-BY-4.0
+  methods:
+  - variational analysis
+  - Laplace–Parseval passivity
+  - reduced contact models
+  dependencies:
+  - Python
+  complexity: high
+  relevance: A one-dimensional continuum question about dynamic limit analysis; mostly theoretical, no
+    frame model to run in Stabileo yet.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-singular-stiffness-limits
+  doi: 10.5281/zenodo.24876316
+  crossref:
+    title: Singular Stiffness Limits, Dynamic Collapse-Mode Inversion, and Critical-Excitation Energy
+      Bounds in Elastoplastic Frames (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: limit-analysis
+  keywords:
+  - dynamic limit analysis
+  - singular stiffness limit
+  - collapse-mode inversion
+  - Arias intensity
+  - shear frames
+  summary: 'Shows that under energy-bounded (Arias-intensity) base excitation the elastic-to-rigid
+    stiffness limit of elastoplastic structures is singular: on a two-mass frame the minimum energy
+    to reach a displacement jumps at the rigid limit by a factor of at least (m1 + m2)/m2, with
+    equality for the large-displacement slopes, and a base-fuse locking theorem keeps the upper
+    stories rigid in rigid-plastic shear frames. Elastoplastic frames and 2D walls still undercut
+    those rigid-plastic floors and invert the collapse mode, also across 149 recorded
+    accelerograms.'
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876316
+    license: CC-BY-4.0
+  methods:
+  - energy lower bounds
+  - Moreau sweeping process
+  - event-driven integration
+  - J2 plasticity
+  dependencies:
+  - Python
+  complexity: medium
+  relevance: Shear frames and plane-stress walls under recorded accelerograms; the frame cases map onto
+    Stabileo's time-history analysis.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-legendre-shear-envelopes
+  doi: 10.5281/zenodo.24876324
+  crossref:
+    title: Mitigating Upper-Story Seismic Collapse Localization in Steel Moment Frames via Sturm-Liouville
+      Legendre Shear Envelopes (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: seismic
+  keywords:
+  - steel moment frames
+  - collapse localization
+  - incremental dynamic analysis
+  - Legendre modes
+  - lateral force distribution
+  summary: Models a first-mode-tapered steel moment frame as a parabolic-stiffness shear continuum with
+    odd-Legendre modes and derives closed-form upper-story shear amplification factors. Incremental dynamic
+    analyses of 4- to 20-story frames under 149 records, run on Stabileo's nonlinear dynamic solver and
+    cross-checked against OpenSeesPy, show that the redistributed profiles raise collapse intensity over
+    the ASCE 7-22 equivalent lateral force profile and remove top-story collapse localization at 8 to
+    20 stories with at most about 5% more steel.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876324
+    license: CC-BY-4.0
+  methods:
+  - Sturm–Liouville shear continuum
+  - incremental dynamic analysis
+  - IMKBilin plastic hinges
+  - OpenSeesPy cross-verification
+  dependencies:
+  - Rust
+  - Python
+  - OpenSeesPy
+  complexity: medium
+  relevance: Its incremental dynamic analyses run on Stabileo's own nonlinear dynamic solver and IDA command-line
+    tool (engine/src/solver/nonlinear_dynamic.rs, not yet on main); the first candidate for a runnable
+    entry of our own.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-worst-case-seismic-energy
+  doi: 10.5281/zenodo.24876333
+  crossref:
+    title: 'Worst-Case Seismic Energy of Nonlinear Structures: Action-Dissipation Quasipotentials, Phase
+      Transitions, and the Breakdown of Equivalent Linearization (v8.3.0)'
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: seismic
+  keywords:
+  - critical excitation
+  - Arias intensity
+  - equivalent linearization
+  - quasipotential
+  - rocking block
+  summary: Proves an action–dissipation quasipotential for the worst-case ground-motion energy of
+    nonlinear structures, integrating energy-dependent damping along the whole climb to failure. In
+    the weak-dissipation limit it gives the closed-form ratio 2/(α + 1) between the exact and the
+    equivalent-linear energy for velocity-power dampers, so in that limit equivalent linearization
+    is conservative for friction and sub-linear dampers and unconservative for super-linear drag;
+    extensions cover rocking blocks and 149 recorded accelerograms.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876333
+    license: CC-BY-4.0
+  methods:
+  - action–dissipation quasipotential
+  - variational analysis
+  - record catalog audit
+  dependencies:
+  - Python
+  complexity: medium
+  relevance: Tests equivalent linearization of dampers and isolators, a common simplification in seismic
+    design; single-degree-of-freedom models.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-rocking-overturning
+  doi: 10.5281/zenodo.24876337
+  crossref:
+    title: Minimum Arias Intensity for Rocking Block Overturning (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: seismic
+  keywords:
+  - rocking block
+  - overturning
+  - Arias intensity
+  - Housner model
+  - restitution
+  summary: 'Finds the minimum Arias intensity that overturns a slender rigid block in the linearized Housner
+    model over all square-integrable ground accelerations. The dimensionless minimum depends only on the
+    restitution coefficient r: it equals 2 for r ≤ 1/2, a single-impact excitation does better for r >
+    1/2, and the weak-loss limit has an explicit constant. Lean 4 formalizes the excursion and finite-chain
+    results.'
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876337
+    license: CC-BY-4.0
+  methods:
+  - Bellman reduction
+  - interval witnesses
+  - nonlinear shooting
+  - Lean 4 formalization
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: low
+  relevance: Rigid-block rocking is outside Stabileo's element library; useful as a closed-form seismic
+    reference.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-friction-pendulum
+  doi: 10.5281/zenodo.24876341
+  crossref:
+    title: Minimum Arias Intensity for Friction-Pendulum Base Isolators (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: seismic
+  keywords:
+  - base isolation
+  - friction pendulum
+  - Arias intensity
+  - Coulomb friction
+  - equivalent linearization
+  summary: Finds the minimum Arias intensity that drives a Coulomb friction-pendulum isolator from rest
+    to a given displacement. As friction decreases, the optimal number of reversals grows through infinitely
+    many first-order transitions; monotone loading is optimal above μc ≈ 0.373, and in the weak-friction
+    limit the minimum tends to 16μ/π, twice the Den Hartog equivalent-linear prediction.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876341
+    license: CC-BY-4.0
+  methods:
+  - Bellman inequality
+  - Filippov trajectories
+  - Lean 4 formalization
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: low
+  relevance: Gives an exact minimum-energy benchmark for friction-pendulum isolators, against which equivalent-linear
+    isolator models can be checked.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-prager-synge-3d
+  doi: 10.5281/zenodo.24876344
+  crossref:
+    title: Exact-Rational 3D Continuum Finite-Element Certification via Alfeld H(div) Reconstruction and
+      Lean 4 (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: numerical-methods
+  keywords:
+  - a posteriori error estimation
+  - Prager–Synge
+  - equilibrated stresses
+  - tetrahedral elements
+  - certified computation
+  summary: 'An exact-rational Prager–Synge error-bounding framework for 3D quadratic tetrahedral
+    elasticity: an untrusted solver reconstructs equilibrated H(div) stresses on Alfeld splits, and
+    a checker verified in Lean 4 confirms exact equilibrium and computes energy error brackets,
+    guaranteed for the continuum under external polyhedral-realization and Sobolev/Korn lifting
+    assumptions. It drives adaptive refinement on the Fichera corner, and on the principal smoothed
+    cases its local certificates come within 1.007–1.025× of a floating-point global comparator.'
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876344
+    license: CC-BY-4.0
+  methods:
+  - Alfeld H(div) stress reconstruction
+  - exact rational arithmetic
+  - adaptive refinement
+  - Lean 4 verification
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: high
+  relevance: Guaranteed error bounds for solid finite elements; relevant to Stabileo's error estimation,
+    though it needs 3D quadratic tetrahedra.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-fragility-envelopes
+  doi: 10.5281/zenodo.24876348
+  crossref:
+    title: 'Certified Probabilistic Collapse Risk Above B*: Non-Asymptotic Weighted-Chi^2 and Sub-Gaussian
+      Fragility Envelopes in Lean 4 (v8.3.0)'
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: seismic
+  keywords:
+  - fragility
+  - collapse probability
+  - concentration inequalities
+  - seismic risk
+  - Lean 4
+  summary: A Lean 4 library of non-asymptotic concentration bounds for finite-mode Gaussian ground-motion
+    energy. An exact weighted χ² moment generating function gives a collapse-probability envelope above
+    a deterministic energy barrier B* that depends on spectral bandwidth, and coupling it to Poisson hazard
+    gives certified upper bounds on 50-year collapse rates.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876348
+    license: CC-BY-4.0
+  methods:
+  - Chernoff bounds
+  - Karhunen–Loève expansion
+  - Poisson hazard
+  - Lean 4 formalization
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: medium
+  relevance: A probabilistic layer above deterministic energy bounds; no structural model to run in Stabileo.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-frictional-limit-analysis
+  doi: 10.5281/zenodo.24876353
+  crossref:
+    title: Unloadable Contacts, Split-Slip Discontinuities, and End-to-End Certified Lower Bounds for
+      Non-Associative Frictional Limit Analysis (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: limit-analysis
+  keywords:
+  - limit analysis
+  - masonry
+  - non-associative friction
+  - certified lower bounds
+  - rigid blocks
+  summary: 'Explains why the Level-1 RLT lower bound on the non-associative collapse strength of dry-joint
+    masonry can drop discontinuously as friction increases: unloaded contacts allow zero-dissipation split
+    slip, which a local sign disjunction removes. A Rust exact-rational solver and a Lean 4 verifier certify
+    lower bounds on 19 planar benchmarks and expose unsafe overshoots of 4.8% to 61% in an earlier method.'
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876353
+    license: CC-BY-4.0
+  methods:
+  - reformulation–linearization technique
+  - Positivstellensatz certificates
+  - exact rational arithmetic
+  - Lean 4 verification
+  dependencies:
+  - Rust
+  - Lean 4
+  - Clarabel
+  complexity: medium
+  relevance: Rigid-block masonry limit analysis next to the Heyman arches entry; its Rust solver could
+    back a certified masonry page.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-geomechanics-limit-analysis
+  doi: 10.5281/zenodo.24876355
+  crossref:
+    title: 'End-to-End Certified Lower Bounds for Non-Associative Cohesive-Frictional Geomechanics: General
+      Dilation Angle, Davis Equivalence Breakdown, and Exact-Q Certification (v8.3.0)'
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: limit-analysis
+  keywords:
+  - geotechnical limit analysis
+  - Mohr–Coulomb
+  - non-associative flow
+  - dilation
+  - certified lower bounds
+  summary: Extends certified non-associative limit analysis to cohesive-frictional soil and rock with
+    any dilation angle between zero and the friction angle. Lean 4 proofs show that Davis's (1968) equivalence
+    is unsafe over a continuous range of dilation angles in a worked example, and an exact-rational verifier
+    certifies lower bounds on 16 slope, retaining-wall, footing and rock-dam benchmarks.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876355
+    license: CC-BY-4.0
+  methods:
+  - Davis equivalence
+  - exact rational certificates
+  - Lean 4 verification
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: medium
+  relevance: Slopes, retaining walls, footings and rock dams as rigid blocks; outside Stabileo's frame
+    and shell scope.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-certified-truss-optimization
+  doi: 10.5281/zenodo.24876358
+  crossref:
+    title: Globally Certified Minimum-Weight Truss Optimization with Euler Buckling and Singular Optima
+      (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: optimization
+  keywords:
+  - truss optimization
+  - Euler buckling
+  - singular optima
+  - global optimality
+  - Michell trusses
+  summary: Certifies the global optimality of minimum-weight truss layouts with Euler member buckling
+    and with singular stress-constrained optima, using exact-rational Positivstellensatz certificates
+    checked by a Lean 4 verifier. Eleven benchmarks, from Kirsch's three-bar truss to Michell cantilevers
+    and bridges, are certified within a 0.4% optimality gap, and tampered certificates are rejected.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876358
+    license: CC-BY-4.0
+  methods:
+  - Positivstellensatz certificates
+  - spatial branching
+  - exact rational arithmetic
+  - Lean 4 verification
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: medium
+  relevance: Truss layout with buckling, next to the Michell and Gilbert layout optimization entries;
+    trusses run in Stabileo.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-tensegrity-cables
+  doi: 10.5281/zenodo.24876360
+  crossref:
+    title: Formally Verified Static Tensegrity Superstability and 1-DOF Unilateral Cable Snap-Back Bounds
+      (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: metamaterials
+  keywords:
+  - tensegrity
+  - superstability
+  - cable structures
+  - stress matrix
+  - cable slackening
+  summary: 'Two Lean 4–verified modules for cable structures: exact-rational stress-matrix certificates
+    of Connelly superstability for static 2D and 3D tensegrities and cable domes, and lower bounds on
+    the ground-motion energy needed to slacken or rupture a cable in a one-degree-of-freedom model, where
+    taut-cable linear formulas overestimate it by up to a factor of 2.'
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876360
+    license: CC-BY-4.0
+  methods:
+  - LDLᵀ stress-matrix certificates
+  - energy lower bounds
+  - RK4 audits
+  - Lean 4 verification
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: medium
+  relevance: Prestressed cable nets and tensegrities, related to Stabileo's form-finding entries.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-rare-gap-buckling
+  doi: 10.5281/zenodo.24876362
+  crossref:
+    title: Rare-Gap Buckling in Intermittently Supported Members (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: numerical-methods
+  keywords:
+  - buckling
+  - Winkler foundation
+  - extreme-value theory
+  - mode localization
+  - random supports
+  summary: For a clamped beam on Winkler pads separated by random exponential gaps, proves that the buckling
+    load is governed by the largest compliance-adjusted bay length rather than the longest physical gap,
+    with a shifted Gumbel limit law. The longest gap fails to host the first buckling mode with an explicit
+    nonzero probability, checked with symbolic identities and Hermite finite elements.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876362
+    license: CC-BY-4.0
+  methods:
+  - transfer matrices
+  - matrix Riccati recursion
+  - Hermite finite elements
+  - Lean 4 formalization
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: low
+  relevance: Buckling of beams on intermittent elastic supports; Stabileo's linear buckling analysis of
+    a beam on spring supports could check the predicted mode localization.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-spectral-load-capacity
+  doi: 10.5281/zenodo.24876365
+  crossref:
+    title: What Can a Complete Vibration Spectrum Certify About Static Load Capacity? (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: digital-twins
+  keywords:
+  - structural health monitoring
+  - inverse eigenvalue problems
+  - plastic collapse
+  - operational modal analysis
+  - Jacobi matrices
+  summary: Asks which vibration measurements certify the static plastic collapse load of an N-story elastic–perfectly-plastic
+    shear chain when its stiffness cannot be fully reconstructed. Across four measurement models it bounds
+    the capacity ambiguity left by the complete spectrum and shows that output-only modes measured at
+    the base and the roof determine all stiffness and mass ratios, with Krawczyk interval certificates.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876365
+    license: CC-BY-4.0
+  methods:
+  - inverse spectral theory
+  - limit-load duality
+  - Krawczyk interval verification
+  - Lean 4 formalization
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: medium
+  relevance: Links measured vibration modes to plastic collapse capacity; Stabileo has both modal and
+    plastic collapse analysis for shear chains.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-no-preview-isolation
+  doi: 10.5281/zenodo.24876369
+  crossref:
+    title: The Price of Having No Preview in Stroke-Limited Seismic Isolation (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: seismic
+  keywords:
+  - seismic isolation
+  - minimax control
+  - preview control
+  - competitive ratio
+  - state constraints
+  summary: 'Studies the minimax cost of causality in stroke-limited seismic isolation: the worst-case
+    actuator effort of a causal controller against a noncausal oracle, with preview, no preview or delayed
+    observation. With a blind window, delay creates a sharp stroke threshold at which effort blows up
+    as 1/δ, and on a continuum of uncertain-reversal pulses the asymptotic constant doubles exactly.'
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876369
+    license: CC-BY-4.0
+  methods:
+  - convex separation
+  - viability theory
+  - interval enclosures
+  - Lean 4 formalization
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: high
+  relevance: Active control of isolated structures; theoretical, with no Stabileo model to run.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-seismic-separation
+  doi: 10.5281/zenodo.24876375
+  crossref:
+    title: Sharp Bounds on Seismic Separation under a Common Response-Spectrum Constraint (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: seismic
+  keywords:
+  - seismic pounding
+  - building separation
+  - response spectrum
+  - SRSS combination
+  - critical excitation
+  summary: Finds the largest relative displacement two linear oscillators can reach under one common
+    ground acceleration whose response spectrum stays inside a design envelope, the question behind
+    building-separation rules. In the light-damping limit, with the spectrum constraint imposed only
+    at the two oscillator frequencies, it gives exact closed forms in the frequency detuning; with
+    the full-spectrum constraint it gives bounds and certifies that the SRSS rule stops being safe
+    between δ ≈ 1.20 and 1.24, with Lean 4 proofs and a 149-record benchmark.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876375
+    license: CC-BY-4.0
+  methods:
+  - Radon measure duality
+  - two-scale convergence
+  - interval arithmetic
+  - Lean 4 formalization
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: medium
+  relevance: Checks the SRSS rule codes use for seismic joints between buildings, a quantity engineers
+    compute from Stabileo's spectral analysis.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-biaxial-torsion
+  doi: 10.5281/zenodo.24876377
+  crossref:
+    title: Energy Lower Bounds for Idealized Biaxial Yielding and Elastic Diaphragm Torsion under Two-Component
+      Excitation (Working Preprint) (v8.3.0)
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: seismic
+  keywords:
+  - biaxial excitation
+  - torsion
+  - rigid diaphragm
+  - energy lower bounds
+  - Lean 4
+  summary: A working preprint with Lean 4–checked lower bounds on the two-component ground-motion input
+    energy that idealized biaxially yielding and rigid-diaphragm torsional models need to reach a given
+    response, including a damping–compliance duality, ratios for octagonal yield surrogates and the reduction
+    of the bound caused by torsional eccentricity.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876377
+    license: CC-BY-4.0
+  methods:
+  - compliance duality
+  - energy lower bounds
+  - Lean 4 formalization
+  dependencies:
+  - Lean 4
+  - Python
+  complexity: medium
+  relevance: Two-component excitation and diaphragm torsion of 3D buildings; a working preprint, not yet
+    audited.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: carrone-2026-inelastic-pounding
+  doi: 10.5281/zenodo.24876385
+  crossref:
+    title: 'Inelastic Seismic Separation Bounds: Exact Equal-Period Yield-Asymmetry Pounding, Play-Operator
+      Difference Bounds, and Breakdown of Equivalent-Linear Rules (v8.3.0)'
+    authors:
+    - Federico Carrone
+    - Bautista Chesta
+    - Diego Kingston
+    year: 2026
+    venue: Zenodo
+  area: seismic
+  keywords:
+  - seismic pounding
+  - inelastic separation
+  - yield asymmetry
+  - self-centering hysteresis
+  - SRSS
+  summary: Shows that yield asymmetry between adjacent buildings with equal elastic periods destroys the
+    cancellation that keeps identical linear twins together and pushes pre-impact separation beyond the
+    SRSS rule. Five theorems in Lean 4, a 149-record benchmark over four hysteretic models and OpenSeesPy
+    shear-chain simulations find SRSS exceeded in 54% to 76% of cases, depending on the model.
+  summary_source: full-text
+  code: []
+  data:
+  - url: https://zenodo.org/records/24876385
+    license: CC-BY-4.0
+  methods:
+  - play-operator bounds
+  - nonlinear time-history benchmark
+  - OpenSeesPy cross-verification
+  - Lean 4 formalization
+  dependencies:
+  - Lean 4
+  - Python
+  - OpenSeesPy
+  complexity: medium
+  relevance: Inelastic pounding demand between adjacent buildings, the nonlinear companion of the seismic-separation
+    entry.
   status: proposed
   reproduced_published_results: false
   benchmarks: []

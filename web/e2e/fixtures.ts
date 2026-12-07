@@ -388,26 +388,19 @@ export async function turnRolledBeams(page: Page): Promise<void> {
 
 /** Load a fixture and wait for the model to settle. */
 /**
- * Columns at every intersection of the grid, then beams along its axes, through the Building
- * panel's column and beam tools (one placement each, as a person does it). `levelTo` stops both at
- * a level. Leaves the Building panel on its beams tool.
+ * Columns at every intersection of the grid, then beams along its axes, placed between the axes as
+ * code builds a frame (`model/building/grid-frame.ts`): the Building mode draws over templates, and
+ * these specs need a building, not that gesture. `levelTo` stops both at a level.
  */
 export async function placeFrameFromGrid(page: Page, opts: { levelTo?: string } = {}): Promise<void> {
-  await page.getByTestId('building-tab-columns').click();
-  if (opts.levelTo) await page.getByTestId('building-level-to').selectOption({ label: opts.levelTo });
-  await page.getByTestId('building-columns-place').click();
-  await expect(page.getByTestId('building-result')).toBeVisible();
-  await page.getByTestId('building-tab-beams').click();
-  if (opts.levelTo) await page.getByTestId('building-level-to').selectOption({ label: opts.levelTo });
-  await page.getByTestId('building-beams-place').click();
-  await expect(page.getByTestId('building-result')).toBeVisible();
+  const made = await page.evaluate((o) => window.__stabileoActions.frameOnGrid({ ...(o.levelTo ? { levelTo: o.levelTo } : {}) }), opts);
+  expect(made.length, 'the grid has axes and levels').toBe(2);
 }
 
-/** Slabs in every bay, from the Building panel's slab tool. */
+/** Slabs in every bay, as code places them between the axes. */
 export async function placeSlabsFromGrid(page: Page): Promise<void> {
-  await page.getByTestId('building-tab-slabs').click();
-  await page.getByTestId('building-place-slabs').click();
-  await expect(page.getByTestId('building-result')).toBeVisible();
+  const made = await page.evaluate(() => window.__stabileoActions.frameOnGrid({ columns: false, beams: false, slabs: true }));
+  expect(made[0] ?? 0, 'slabs placed').toBeGreaterThan(0);
 }
 
 export async function loadPlateMeshExample(page: Page): Promise<void> {
@@ -911,7 +904,7 @@ export async function clickStage(page: Page, stage: string): Promise<void> {
  * demand. Every other command is on the ribbon itself. This presses a ribbon command wherever it
  * lives, opening that menu first when the command is inside it.
  */
-export const MORE_TOOLS = ['building', 'foundations', 'physical', 'generators'] as const;
+export const MORE_TOOLS = ['building', 'bridge', 'foundations', 'physical', 'generators'] as const;
 /*
  * The Design stage's commands are places of the desk (interface A); the ribbon draws them only
  * while the desk is not on screen. A spec that pressed one goes to its place instead.

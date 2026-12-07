@@ -166,6 +166,10 @@
     <line x1="5" y1="20" x2="5" y2="5" /><line x1="12" y1="20" x2="12" y2="5" /><line x1="19" y1="20" x2="19" y2="5" />
     <line x1="4" y1="12.5" x2="20" y2="12.5" stroke-width="2.2" /><line x1="4" y1="5" x2="20" y2="5" stroke-width="2.2" />
     <line x1="2" y1="21.5" x2="22" y2="21.5" stroke-dasharray="2 1.6" />
+  {:else if name === 'bridge'}
+    <!-- A deck over two spans on its piers. -->
+    <line x1="2" y1="8" x2="22" y2="8" stroke-width="2.2" /><path d="M5 8 Q 12 15 19 8" /><line x1="12" y1="8" x2="12" y2="20" />
+    <line x1="2" y1="8" x2="2" y2="20" /><line x1="22" y1="8" x2="22" y2="20" /><line x1="1" y1="21" x2="23" y2="21" stroke-dasharray="2 1.6" />
   {:else if name === 'physical'}
     <!-- A column and a beam drawn as solids over their thin axis: the element over its bars. -->
     <rect x="4" y="6" width="4" height="14" rx="0.6" />

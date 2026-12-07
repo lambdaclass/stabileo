@@ -62,3 +62,20 @@ export function fittingChoice(
   const best = [...fits].sort((a, b) => (kind === 'column' ? Math.abs(ratio(a) - 1) - Math.abs(ratio(b) - 1) : ratio(b) - ratio(a)) || a.id - b.id)[0];
   return { materialId, sectionId: best?.id ?? null };
 }
+
+/**
+ * Where a beam's axis lies below the storey's level, which is the slab's top, for its typology:
+ * a dropped beam (the default), an edge beam or a post-tensioned one shares the slab's top; a flat
+ * beam is the slab's own depth; an inverted one has its underside on the slab's; one below the
+ * slab (precast, steel, timber) has its top on the slab's underside, and the slab is no flange of
+ * it. Metres, negative down; `h` is the beam's depth, `t` the slab's thickness.
+ */
+export function beamAxisZ(typology: string | undefined, h: number, t: number): number {
+  if (typology === 'inverted') return -t + h / 2;
+  if (typology === 'flat') return -t / 2;
+  if (typology === 'below' || typology === 'steel' || typology === 'timber') return -t - h / 2;
+  return -h / 2;
+}
+
+/** Whether a beam of this typology works with the slab as its flange (a T, or an L at an edge). */
+export const slabIsFlange = (typology: string | undefined): boolean => !['below', 'steel', 'timber', 'tie', 'strap', 'foundation', 'boundary'].includes(typology ?? '');

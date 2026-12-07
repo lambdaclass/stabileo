@@ -22,7 +22,7 @@ import {
   axialSketch, memberForceTable, reactionTable, refuse, sizeOf, substTex,
 } from './truss-common';
 import type { Compat, Dof, DofKind } from './truss-compatibility-solve';
-import { compatSolve, memberShape, momentAlong, momentCurve, rigidAt } from './truss-compatibility-solve';
+import { compatSolve, jointBalances, memberShape, momentAlong, momentCurve, rigidAt } from './truss-compatibility-solve';
 
 export { compatSolve, momentAlong };
 
@@ -40,7 +40,7 @@ export function compatApplies(ctx: MethodContext): Applicability {
   if ((input.constraints?.length ?? 0) > 0 || (input.connectors?.size ?? 0) > 0) return refuse(`${P}req.constraints`);
   if (hasSpecialSupports(pm)) return refuse('steps.req.special');
   if (hasThermal(pm)) return refuse('steps.req.thermal');
-  if (input.loads.some(l => l.type === 'axialDistributed' && (l.data.qI !== 0 || l.data.qJ !== 0))) {
+  if (input.loads.some(load => load.type === 'axialDistributed' && (load.data.qI !== 0 || load.data.qJ !== 0))) {
     return refuse('steps.trusses.req.axialDistributedCompat');
   }
   for (const s of pm.supports.values()) {
@@ -96,25 +96,25 @@ function k11Terms(cm: Compat): Tex {
  * the member end forces already known (shears, truss members) and the load,
  * plus the unknown N entering along the member axes, add up to zero.
  */
-function axialBlocks(pm: PlaneModel, cm: Compat, snap: (v: number) => number): Block[] {
+function axialBlocks(pm: PlaneModel, cm: Compat): Block[] {
   const out: Block[] = [{ kind: 'p', text: tx(`${P}compat.axialLead`) }, { kind: 'p', text: tx(`${P}compat.axialWhy`), detail: true }];
   const none: Known = new Map();
   for (const row of cm.axialRows) {
     const d = cm.all[row.dof];
     const dir = d.kind === 'ux' ? 'x' : 'z';
     const terms: ETerm[] = [...row.coefs].map(([id, c]) => ({ unk: `n${id}`, sym: nTex(pm, pm.members.get(id)!), coef: c }));
-    if (Math.abs(snap(row.known)) > 0) terms.push({ sym: '', val: row.known, coef: 1 });
+    if (row.known !== 0) terms.push({ sym: '', val: row.known, coef: 1 });
     const eq: Eq = { terms, formula: '' };
     const single = row.coefs.size === 1 ? [...row.coefs][0] : null;
     out.push({
       kind: 'calc', label: tx(`${P}compat.axialEq`, { n: nodeName(pm, d.node), d: dir }),
       formula: `\\textstyle\\sum F_${dir} = \\sum_k F^{(k)}_${dir} - P_{\\mathrm{${nodeName(pm, d.node)}}${dir}} = 0`,
-      subst: `${substTex(eq, none, snap)} = 0`,
-      result: single ? `\\boxed{${nTex(pm, pm.members.get(single[0])!)} = ${num(snap(cm.ends.get(single[0])!.Ni))}\\ ${KN}}` : `${substTex(eq, none, snap)} = 0`,
+      subst: `${substTex(eq, none)} = 0`,
+      result: single ? `\\boxed{${nTex(pm, pm.members.get(single[0])!)} = ${num(cm.ends.get(single[0])!.Ni)}\\ ${KN}}` : `${substTex(eq, none)} = 0`,
     });
   }
   const rigid = pm.memberOrder.filter((id) => cm.rigid.has(id));
-  out.push({ kind: 'calc', label: tx(`${P}compat.axialSolved`), formula: '\\mathbf C^{\\mathsf T}\\,\\mathbf N = -\\mathbf r', result: rigid.map((id) => `\\boxed{${nTex(pm, pm.members.get(id)!)} = ${num(snap(cm.ends.get(id)!.Ni))}\\ ${KN}}`).join(',\\ ') });
+  out.push({ kind: 'calc', label: tx(`${P}compat.axialSolved`), formula: '\\mathbf C^{\\mathsf T}\\,\\mathbf N = -\\mathbf r', result: rigid.map((id) => `\\boxed{${nTex(pm, pm.members.get(id)!)} = ${num(cm.ends.get(id)!.Ni)}\\ ${KN}}`).join(',\\ ') });
   return out;
 }
 
@@ -156,10 +156,6 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   const cm = compatSolve(pm, asked)!;
   const on = cm.inext === 'on';
   const scales = equilibriumScales(pm, cm);
-  const snapForce = snapper(scales.force);
-  const snapMoment = snapper(scales.moment);
-  const dofSnap = (dof: Dof) => dof.kind === 'ry' ? snapMoment : snapForce;
-  const memberSnap = (local: number) => local === 3 ? snapForce : snapMoment;
   const members = pm.memberOrder.map((id) => pm.members.get(id)!);
   const hasFrame = members.some((m) => cm.kinds.get(m.id) !== 'truss');
   const n = cm.dofs.length, M = cm.coords.length;
@@ -329,23 +325,23 @@ export function buildCompat(ctx: MethodContext): StepDoc {
       const kind = cm.kinds.get(m.id)!;
       if (kind !== 'frame') sub.push({ kind: 'p', text: tx(`${P}compat.feHinge`) });
       if (Math.abs(f.Ni) > EPS || Math.abs(f.Nj) > EPS) sub.push({ kind: 'p', text: tx(`${P}compat.feAxial`, { ni: numText(f.Ni), nj: numText(f.Nj) }) });
-      sub.push({ kind: 'table', head: ['', { tex: `M\\ [${KNM}]` }, { tex: `V\\ [${KN}]` }, { tex: `N\\ [${KN}]` }], rows: [[names.i, { tex: num(snapMoment(f.Mi)) }, { tex: num(snapForce(f.Vi)) }, { tex: num(snapForce(f.Ni)) }], [names.j, { tex: num(snapMoment(f.Mj)) }, { tex: num(snapForce(f.Vj)) }, { tex: num(snapForce(f.Nj)) }]], caption: tx(`${P}compat.feTable`) });
+      sub.push({ kind: 'table', head: ['', { tex: `M\\ [${KNM}]` }, { tex: `V\\ [${KN}]` }, { tex: `N\\ [${KN}]` }], rows: [[names.i, { tex: num(f.Mi) }, { tex: num(f.Vi) }, { tex: num(f.Ni) }], [names.j, { tex: num(f.Mj) }, { tex: num(f.Vj) }, { tex: num(f.Nj) }]], caption: tx(`${P}compat.feTable`) });
       qBlocks.push({ kind: 'sub', title: tx(`${P}compat.memberTitle`, { m: m.name }), blocks: sub });
     }
   }
   qBlocks.push({ kind: 'table', head: [{ tex: 'q_i' }, tx('steps.common.node'), tx(`${P}compat.direction`), tx(`${P}compat.jointLoad`), tx(`${P}compat.spanLoad`), { tex: 'Q_i' }],
-    rows: cm.dofs.map((d, k) => [{ tex: `q_{${k + 1}}` }, nodeName(pm, d.node), dofWord(d), { tex: num(dofSnap(d)(cm.Qj[k])) }, { tex: num(dofSnap(d)(cm.Qe[k])) }, { tex: num(dofSnap(d)(cm.Q[k])) }]), caption: tx(`${P}compat.QTable`) });
+    rows: cm.dofs.map((d, k) => [{ tex: `q_{${k + 1}}` }, nodeName(pm, d.node), dofWord(d), { tex: num(cm.Qj[k]) }, { tex: num(cm.Qe[k]) }, { tex: num(cm.Q[k]) }]), caption: tx(`${P}compat.QTable`) });
   if (on) {
     // Q_j = Σ_i T_ij Q*_i: what the loads on every free displacement do through unit state j.
     qBlocks.push({ kind: 'p', text: tx(`${P}compat.QInext`) });
     cm.dofs.forEach((_, j) => {
-      const terms = cm.all.map((__, i) => i).filter((i) => cm.T[i][j] !== 0 && Math.abs(dofSnap(cm.all[i])(cm.QjAll[i] + cm.QeAll[i])) > 0);
+      const terms = cm.all.map((__, i) => i).filter((i) => cm.T[i][j] !== 0 && Math.abs(cm.QjAll[i] + cm.QeAll[i]) > 0);
       if (!cm.all.some((__, i) => i !== cm.indep[j] && cm.T[i][j] !== 0)) return;
-      const subst = terms.map((i) => `${par(cm.T[i][j])} \\cdot ${par(dofSnap(cm.all[i])(cm.QjAll[i] + cm.QeAll[i]))}`).join(' + ') || '0';
-      qBlocks.push({ kind: 'calc', label: tx(`${P}compat.QWork`, { j: j + 1 }), formula: `Q_{${j + 1}} = \\sum_i T_{i,${j + 1}}\\,Q^{*}_i`, subst: `Q_{${j + 1}} = ${subst}`, result: `\\boxed{Q_{${j + 1}} = ${num(dofSnap(cm.dofs[j])(cm.Q[j]))}}` });
+      const subst = terms.map((i) => `${par(cm.T[i][j])} \\cdot ${par(cm.QjAll[i] + cm.QeAll[i])}`).join(' + ') || '0';
+      qBlocks.push({ kind: 'calc', label: tx(`${P}compat.QWork`, { j: j + 1 }), formula: `Q_{${j + 1}} = \\sum_i T_{i,${j + 1}}\\,Q^{*}_i`, subst: `Q_{${j + 1}} = ${subst}`, result: `\\boxed{Q_{${j + 1}} = ${num(cm.Q[j])}}` });
     });
   }
-  qBlocks.push({ kind: 'matrix', name: '\\mathbf Q', rows: cm.Q.map((v, j) => [dofSnap(cm.dofs[j])(v)]), rowLabels: qLab });
+  qBlocks.push({ kind: 'matrix', name: '\\mathbf Q', rows: cm.Q.map((v) => [v]), rowLabels: qLab });
   steps.push({ title: tx(`${P}compat.QTitle`), blocks: qBlocks });
 
   // 7. Displacements.
@@ -387,27 +383,26 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   Pb.push({
     kind: 'calc', label: tx(exC.local === 3 ? `${P}compat.PExample` : `${P}compat.PExampleM`, { m: ex.name }),
     formula: `P_{${exR + 1}} = ${exRow.map((t) => `k_{${exRow.length === 1 ? exR + 1 : `${exR + 1},${t.c + 1}`}}\\,p_{${t.c + 1}}`).join(' + ')} + P^0_{${exR + 1}}`,
-    subst: `P_{${exR + 1}} = ${exRow.map((t) => `${num(t.v)} \\cdot ${par(cm.p[t.c])}`).join(' + ')} + ${par(memberSnap(exC.local)(cm.P0[exR]))}`,
-    result: `\\boxed{${forceMeaning(pm, ex, exC.local)} = ${num(memberSnap(exC.local)(cm.P[exR]))}\\ ${exC.local === 3 ? KN : KNM}}`,
+    subst: `P_{${exR + 1}} = ${exRow.map((t) => `${num(t.v)} \\cdot ${par(cm.p[t.c])}`).join(' + ')} + ${par(cm.P0[exR])}`,
+    result: `\\boxed{${forceMeaning(pm, ex, exC.local)} = ${num(cm.P[exR])}\\ ${exC.local === 3 ? KN : KNM}}`,
   });
   Pb.push({ kind: 'table', head: [{ tex: 'i' }, tx('steps.common.member'), tx(`${P}compat.meaning`), { tex: 'p_i' }, { tex: 'k\\,p' }, { tex: 'P^0_i' }, { tex: 'P_i' }],
     rows: cm.coords.map((c, r) => {
       const m = pm.members.get(c.member)!;
-      const snapComponent = memberSnap(c.local);
       const kp = cm.P[r] - cm.P0[r];
-      return [{ tex: `${r + 1}` }, m.name, { tex: forceMeaning(pm, m, c.local) }, { tex: num(cm.p[r]) }, { tex: num(snapComponent(kp)) }, { tex: num(snapComponent(cm.P0[r])) }, { tex: num(snapComponent(cm.P[r])) }];
+      return [{ tex: `${r + 1}` }, m.name, { tex: forceMeaning(pm, m, c.local) }, { tex: num(cm.p[r]) }, { tex: num(kp) }, { tex: num(cm.P0[r]) }, { tex: num(cm.P[r]) }];
     }), caption: tx(`${P}compat.PTable`) });
   steps.push({ title: tx(`${P}compat.PTitle`), blocks: Pb });
 
   // 8b. With the frame members rigid, their axial forces come from the joints.
-  if (on) steps.push({ title: tx(`${P}compat.axialTitle`), blocks: axialBlocks(pm, cm, snapForce) });
+  if (on) steps.push({ title: tx(`${P}compat.axialTitle`), blocks: axialBlocks(pm, cm) });
 
   // 9. End forces, reactions, equilibrium.
   const eb: Block[] = [{ kind: 'p', text: tx(hasFrame ? `${P}compat.endsLeadFrame` : `${P}compat.endsLeadTruss`) }];
   if (hasFrame) {
     eb.push({ kind: 'eq', tex: 'V_{I} = V^{s}_{I} + \\frac{M_{I} + M_{J}}{L}, \\qquad V_{J} = V^{s}_{J} - \\frac{M_{I} + M_{J}}{L}', note: tx(`${P}compat.shearNote`) });
     eb.push({ kind: 'table', head: [tx('steps.common.member'), { tex: `N_I\\ [${KN}]` }, { tex: `V_I\\ [${KN}]` }, { tex: `M_I\\ [${KNM}]` }, { tex: `N_J\\ [${KN}]` }, { tex: `V_J\\ [${KN}]` }, { tex: `M_J\\ [${KNM}]` }],
-      rows: members.map((m) => { const e = cm.ends.get(m.id)!; return [m.name, { tex: num(snapForce(e.Ni)) }, { tex: num(snapForce(e.Vi)) }, { tex: num(snapMoment(e.Mi)) }, { tex: num(snapForce(e.Nj)) }, { tex: num(snapForce(e.Vj)) }, { tex: num(snapMoment(e.Mj)) }]; }), caption: tx(`${P}compat.endsTable`) });
+      rows: members.map((m) => { const e = cm.ends.get(m.id)!; return [m.name, { tex: num(e.Ni) }, { tex: num(e.Vi) }, { tex: num(e.Mi) }, { tex: num(e.Nj) }, { tex: num(e.Vj) }, { tex: num(e.Mj) }]; }), caption: tx(`${P}compat.endsTable`) });
   }
   const comps = reactionComps(pm);
   const known: Known = new Map();
@@ -427,21 +422,17 @@ export function buildCompat(ctx: MethodContext): StepDoc {
       return v;
     });
     const sub: Block[] = [];
-    if (s.ux) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFx`), formula: `R_{\\mathrm{${nm}}x} = \\sum_k F^{(k)}_x - P_{\\mathrm{${nm}}x}`, subst: `R_{\\mathrm{${nm}}x} = ${balanceSubstitution(contrib('x'), l.fx, snapForce(r.rx))}`, result: `\\boxed{R_{\\mathrm{${nm}}x} = ${num(snapForce(r.rx))}\\ ${KN}}` });
-    if (s.uz) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFz`), formula: `R_{\\mathrm{${nm}}z} = \\sum_k F^{(k)}_z - P_{\\mathrm{${nm}}z}`, subst: `R_{\\mathrm{${nm}}z} = ${balanceSubstitution(contrib('z'), l.fz, snapForce(r.rz))}`, result: `\\boxed{R_{\\mathrm{${nm}}z} = ${num(snapForce(r.rz))}\\ ${KN}}` });
+    if (s.ux) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFx`), formula: `R_{\\mathrm{${nm}}x} = \\sum_k F^{(k)}_x - P_{\\mathrm{${nm}}x}`, subst: `R_{\\mathrm{${nm}}x} = ${balanceSubstitution(contrib('x'), l.fx, r.rx)}`, result: `\\boxed{R_{\\mathrm{${nm}}x} = ${num(r.rx)}\\ ${KN}}` });
+    if (s.uz) sub.push({ kind: 'calc', label: tx(`${P}eq.sumFz`), formula: `R_{\\mathrm{${nm}}z} = \\sum_k F^{(k)}_z - P_{\\mathrm{${nm}}z}`, subst: `R_{\\mathrm{${nm}}z} = ${balanceSubstitution(contrib('z'), l.fz, r.rz)}`, result: `\\boxed{R_{\\mathrm{${nm}}z} = ${num(r.rz)}\\ ${KN}}` });
     if (s.ry) {
       const ends = at.map(m => m.i === s.node ? cm.ends.get(m.id)!.Mi : cm.ends.get(m.id)!.Mj);
       sub.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `M_{\\mathrm{${nm}}} = \\sum_k M^{(k)} - M^{P}_{\\mathrm{${nm}}}`, subst: `M_{\\mathrm{${nm}}} = ${balanceSubstitution(ends, l.my, r.my)}`, result: `\\boxed{M_{\\mathrm{${nm}}} = ${num(r.my, 4, 0)}\\ ${KNM}}` });
     }
     eb.push({ kind: 'sub', title: tx(`${P}compat.supportTitle`, { n: nm }), blocks: sub });
   }
-  eb.push(reactionTable(pm, comps, known, snapForce, moments.size ? moments : undefined));
-  const rsk = freeBodySketch(pm, comps, known, snapForce);
-  for (const [node, moment] of moments) {
-    if (moment === 0) continue;
-    const { x, z, name } = pm.nodes.get(node)!;
-    (rsk.couples ??= []).push({ x, z, m: moment, label: `M_${name} = ${numText(Math.abs(moment), 4, 0)} kN·m`, color: 'reaction' });
-  }
+  eb.push(reactionTable(pm, comps, known, undefined, moments.size ? moments : undefined));
+  const rsk = freeBodySketch(pm, comps, known);
+  rsk.couples = [...(rsk.couples ?? []), ...[...moments].filter(([, v]) => v !== 0).map(([node, v]) => { const nd = pm.nodes.get(node)!; return { x: nd.x, z: nd.z, m: v, label: `M_${nd.name} = ${numText(Math.abs(v))} kN·m`, color: 'reaction' as const }; })];
   eb.push({ kind: 'fig', sketch: rsk, caption: tx(`${P}reactionsFig`) });
   // Global equilibrium of the whole structure: reactions against every load, span loads included.
   const origin = pm.nodes.get(pm.nodeOrder[0])!;
@@ -451,15 +442,33 @@ export function buildCompat(ctx: MethodContext): StepDoc {
     x: sum.x + action.fx, z: sum.z + action.fz, m: sum.m + momentAbout(action, origin.x, origin.z),
   }), { x: 0, z: 0, m: 0 });
   const load = totals(loads), reaction = totals(reactions);
-  const snapGlobalMoment = snapper(Math.max(scales.moment, ...loads.map(a => Math.abs(momentAbout(a, origin.x, origin.z)))));
-  const totalX = snapForce(reaction.x + load.x), totalZ = snapForce(reaction.z + load.z);
-  const totalM = snapGlobalMoment(reaction.m + load.m);
+  const forceScaleFor = (direction: 'fx' | 'fz') =>
+    Math.max(1, ...loads.map(a => Math.abs(a[direction])), ...reactions.map(a => Math.abs(a[direction])));
+  const xScale = forceScaleFor('fx'), zScale = forceScaleFor('fz');
+  let freeForce = 0;
+  let jointsBalanced = true;
+  let supportCouplesBalanced = true;
+  for (const joint of jointBalances(pm, members, cm.ends, cm.allIndex)) {
+    if (joint.freeX) freeForce = Math.max(freeForce, Math.abs(joint.x));
+    if (joint.freeZ) freeForce = Math.max(freeForce, Math.abs(joint.z));
+    if ((joint.freeX && !(Math.abs(joint.x) < 1e-6 * joint.scaleX)) || (joint.freeZ && !(Math.abs(joint.z) < 1e-6 * joint.scaleZ)) || (joint.freeM && !(Math.abs(joint.m) < 1e-6 * joint.scaleM))) jointsBalanced = false;
+    if (pm.supports.get(joint.node)?.ry) {
+      const recovered = joint.m;
+      const reported = cm.reactions.get(joint.node)!.my;
+      const scale = Math.max(1, Math.abs(recovered), Math.abs(reported));
+      if (snapper(scale)(recovered - reported) !== 0) supportCouplesBalanced = false;
+    }
+  }
+  const snapMoment = snapper(Math.max(scales.moment, ...loads.map(a => Math.abs(momentAbout(a, origin.x, origin.z)))));
+  const totalX = snapper(xScale)(reaction.x + load.x), totalZ = snapper(zScale)(reaction.z + load.z);
+  const momentResidual = reaction.m + load.m;
+  const totalM = supportCouplesBalanced ? snapMoment(momentResidual) : momentResidual;
   const forcesBalanced = totalX === 0 && totalZ === 0;
-  const globallyBalanced = forcesBalanced && totalM === 0;
-  eb.push({ kind: 'calc', label: tx(`${P}compat.globalCheck`), formula: '\\textstyle\\sum R_x + \\sum P_x = 0, \\qquad \\sum R_z + \\sum P_z = 0', subst: `${par(snapForce(reaction.x))} + ${par(snapForce(load.x))}, \\qquad ${par(snapForce(reaction.z))} + ${par(snapForce(load.z))}`, result: `${num(totalX)}, \\qquad ${num(totalZ)}`, check: forcesBalanced ? '= 0\\ \\checkmark' : undefined });
-  eb.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `\\textstyle\\sum M_{\\mathrm{${origin.name}}} = 0`, subst: `${par(snapGlobalMoment(reaction.m))} + ${par(snapGlobalMoment(load.m))}`, result: num(totalM), check: totalM === 0 ? '= 0\\ \\checkmark' : undefined });
-  eb.push({ kind: 'p', text: tx(`${P}compat.residual`, { force: numText(cm.forceResidual, 2), moment: numText(cm.momentResidual, 2) }) });
-  const balanced = cm.forceResidual < 1e-6 * scales.force && cm.momentResidual < 1e-6 * scales.moment;
+  const globallyBalanced = forcesBalanced && totalM === 0 && supportCouplesBalanced;
+  eb.push({ kind: 'calc', label: tx(`${P}compat.globalCheck`), formula: '\\textstyle\\sum R_x + \\sum P_x = 0, \\qquad \\sum R_z + \\sum P_z = 0', subst: `${par(reaction.x)} + ${par(load.x)}, \\qquad ${par(reaction.z)} + ${par(load.z)}`, result: `${num(totalX)}, \\qquad ${num(totalZ)}`, check: forcesBalanced ? '= 0\\ \\checkmark' : undefined });
+  eb.push({ kind: 'calc', label: tx(`${P}eq.sumM`), formula: `\\textstyle\\sum M_{\\mathrm{${origin.name}}} = 0`, subst: `${par(reaction.m)} + ${par(load.m)}`, result: num(totalM), check: totalM === 0 && supportCouplesBalanced ? '= 0\\ \\checkmark' : undefined });
+  eb.push({ kind: 'p', text: tx(`${P}compat.residual`, { force: numText(Math.max(freeForce, cm.forceResidual), 2), moment: numText(cm.momentResidual, 2) }) });
+  const balanced = jointsBalanced && cm.forceResidual < 1e-6 * scales.force && cm.momentResidual < 1e-6 * scales.moment;
   if (!balanced) eb.push({ kind: 'note', tone: 'warn', text: tx(`${P}compat.residualBad`) });
   if (!globallyBalanced) eb.push({ kind: 'note', tone: 'warn', text: tx(`${P}compat.globalUnbalanced`) });
   if (balanced && globallyBalanced) eb.push({ kind: 'note', tone: 'ok', text: tx(`${P}compat.residualOk`) });
@@ -478,12 +487,12 @@ export function buildCompat(ctx: MethodContext): StepDoc {
   const Nmap = new Map(members.map((m) => [m.id, cm.ends.get(m.id)!.Ni]));
   const diag: Block[] = sectionForces.some(row => row.values.length > 2)
     ? [{ kind: 'fig', sketch: { ...sketchOf(pm), diagram: { color: 'diagram', marks: true, unit: 'kN', members: sectionForces } }, caption: tx('steps.frames.axial.caption') }]
-    : [memberForceTable(pm, pm.memberOrder, Nmap, snapForce), { kind: 'fig', sketch: axialSketch(pm, Nmap, snapForce), caption: tx(`${P}axialCaption`) }];
+    : [memberForceTable(pm, pm.memberOrder, Nmap), { kind: 'fig', sketch: axialSketch(pm, Nmap), caption: tx(`${P}axialCaption`) }];
   if (hasFrame) {
     const msk = sketchOf(pm);
     msk.diagram = { color: 'moment', marks: true, unit: 'kN·m', members: members.map(m => {
       const curve = momentCurve(pm, m, cm.ends.get(m.id)!);
-      const values = diagramCurvePoints(curve, curveExtrema(curve, m.L), 'both').map(({ t, value }): [number, number] => [t, snapMoment(value)]);
+      const values = diagramCurvePoints(curve, curveExtrema(curve, m.L), 'both').map(({ t, value }): [number, number] => [t, value]);
       return { member: m.id, values };
     }) };
     diag.push({ kind: 'fig', sketch: msk, caption: tx(`${P}compat.momentCaption`) });
