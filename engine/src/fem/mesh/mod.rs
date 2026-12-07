@@ -1,3 +1,4 @@
+pub mod polygons;
 pub mod region;
 
 use super::shape::TriangleBasis;
