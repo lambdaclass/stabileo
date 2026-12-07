@@ -59,3 +59,14 @@ export function triggerLabel(trigger: string): string {
   if (where === 'register' && detail) return tp('admin.ads.trigger.register', { place: known(`admin.ads.place.${detail}`, detail) });
   return known(`admin.ads.trigger.${trigger}`, trigger);
 }
+
+/** Spend over a count, per currency; `—` where the count is unknown or nothing was spent. */
+export function costEach(spend: Money[] | undefined, n: number | null | undefined): string {
+  if (n === null || n === undefined) return '—';
+  return costPer(spend, n);
+}
+
+export function ratio(part: number | null | undefined, whole: number | null | undefined): number | null {
+  if (part === null || part === undefined || !whole) return null;
+  return part / whole;
+}

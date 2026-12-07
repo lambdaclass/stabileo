@@ -1,5 +1,7 @@
 import { withA360Same } from '../steel/a360';
 export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
   "admin.allowlist.addPlaceholder",
