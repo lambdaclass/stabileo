@@ -2,7 +2,7 @@
 set -euo pipefail
 
 export PATH="$HOME/.elan/bin:$PATH"
-ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../../../../../lean" && pwd)"
 cd "$ROOT"
 
 echo "=== 1. Static source audit (zero sorry / admit / custom axiom / extern / implemented_by) ==="

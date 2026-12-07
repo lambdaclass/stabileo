@@ -10,6 +10,8 @@ import { galleryGraph, paperMeta, paperTitle } from '../meta';
 import { PAPER_PUBLISHED, publishedLocale, publishedLocales } from '../../../lib/i18n/published';
 import { PAPER_LOCALES } from '../../paper/locales';
 import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
+import { STABILEO_PAPER_PATHS, stabileoPaperPathOf } from '../../../lib/research/stabileo-paper-pages';
+import { STABILEO_PAPER_CONTENT } from '../stabileo-papers/papers';
 import { publicI18n, setLocale, type PublicLocale } from '../../../lib/i18n/store.svelte';
 
 const labels = { research: 'Research', researchTitle: 'Research in structural engineering' };
@@ -17,7 +19,7 @@ const original = publicI18n.locale;
 afterEach(() => setLocale(original));
 
 it('publishes every paper page, in English at least and never in a language without research copy', () => {
-  expect([...RESEARCH_PAPER_PATHS].sort()).toEqual(EXPERIMENTS.map((e) => e.path).sort());
+  expect([...RESEARCH_PAPER_PATHS].sort()).toEqual([...EXPERIMENTS.map((e) => e.path), ...STABILEO_PAPER_PATHS].sort());
   for (const path of ['/research', ...RESEARCH_PAPER_PATHS]) {
     const locales = researchLocales(path);
     expect(locales).toContain('en');
@@ -37,6 +39,40 @@ it('publishes every paper page, in English at least and never in a language with
   expect(publishedLocale('/research/stability/ferrari-sigmund-2025', 'de')).toBe('de');
   expect(researchLocales('/research/stability/ferrari-sigmund-2025')).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', ...optionalHungarian, 'it', 'zh', 'nl', 'ru']);
   expect(publishedLocale('/research/benchmarks/lee-frame-1968#edit', 'es')).toBe('es');
+});
+
+it('publishes each Stabileo paper page in English, Spanish and Portuguese only', () => {
+  for (const path of STABILEO_PAPER_PATHS) {
+    expect(researchLocales(path)).toEqual(['en', 'es', 'pt']);
+    expect(publishedLocales(path)).toEqual(['en', 'es', 'pt']);
+    expect(publishedLocale(path, 'de')).toBe('en');
+    expect(publishedLocale(path, 'pt')).toBe('pt');
+    expect(publishedLocales(path, { research: false, tools: true, diagramGame: true, accounts: true })).toEqual(['en', 'es', 'pt']);
+  }
+});
+
+it.each(STABILEO_PAPER_CONTENT)('$paperId states its own canonical path, the plain headline and a citation of the preprint by DOI', (p) => {
+  const paper = catalog.papers.find((e) => e.id === p.paperId)!;
+  const path = stabileoPaperPathOf(p.paperId)!;
+  for (const locale of ['en', 'es', 'pt'] as PublicLocale[]) {
+    const copy = p.copy[locale as 'en' | 'es' | 'pt'];
+    const meta = paperMeta({ paperId: p.paperId, name: copy.headline, lead: copy.summary }, locale, labels);
+    const url = `https://stabileo.com/${locale}${path}/`;
+    expect(meta.path).toBe(path);
+    expect(meta.written).toEqual(['en', 'es', 'pt']);
+    expect(meta.title).toBe(`${copy.headline} (Carrone et al. 2026) — Stabileo Research`);
+    expect(meta.description).toBe(copy.summary);
+    const article = meta.graph.find((n) => (n as { '@id'?: string })['@id'] === `${url}#article`) as Record<string, unknown>;
+    expect(article).toMatchObject({ '@type': 'ScholarlyArticle', url, inLanguage: locale, isBasedOn: { '@id': `https://doi.org/${paper.doi}` } });
+    expect(article.citation).toMatchObject({
+      '@id': `https://doi.org/${paper.doi}`,
+      name: paper.crossref.title,
+      author: [{ '@type': 'Person', name: 'Federico Carrone' }, { '@type': 'Person', name: 'Bautista Chesta' }, { '@type': 'Person', name: 'Diego Kingston' }],
+      datePublished: '2026',
+      identifier: { propertyID: 'DOI', value: paper.doi },
+    });
+  }
+  expect(() => paperMeta({ paperId: 'carrone-2026-twentieth-paper', name: 'x', lead: 'x' }, 'en', labels)).toThrow(/has no page/);
 });
 
 it('publishes /paper in the languages PaperPage declares', () => {

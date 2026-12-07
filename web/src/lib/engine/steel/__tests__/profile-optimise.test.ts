@@ -8,7 +8,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { memberLengths } from '../unbraced-length';
 import { familyByWeight, lightestPassing, verdictFor } from '../profile-optimise';
 import { steelGoverningRatio, type SteelMemberDemand } from '../../verification-service';
-import { profileToSectionFull, PROFILE_FAMILIES } from '../../../data/steel-profiles';
+import { familyToShape, profileToSectionFull, PROFILE_FAMILIES, type ProfileFamily } from '../../../data/steel-profiles';
 import { modelStore } from '../../../store/model.svelte';
 import { resultsStore } from '../../../store/results.svelte';
 import { historyStore } from '../../../store/history.svelte';
@@ -231,16 +231,17 @@ describe('a stated Lb is part of the model', () => {
   });
 });
 
-import { candidates, deflectionRatio, I_FAMILIES } from '../profile-optimise';
+import { candidates, deflectionRatio, I_FAMILIES, optimiseFamilies } from '../profile-optimise';
 
 describe('the search, widened and bounded', () => {
   const beam = (M: number, Lb: number) => [{ elementId: 1, demand: manualSteelDemand({ ...noDemand, MuStrong: M, Vu: M / 2 }), lengths: { L: Lb, Lb } }];
 
   it('across families it is never heavier than within one, and stays within the depth limits', () => {
+    const across: ProfileFamily[] = ['IPE', 'IPN', 'HEA', 'HEB', 'HEM', 'UKB', 'UKC', 'W', 'HP', 'M'];
     const own = lightestPassing('IPE', beam(60, 3), steel).chosen!;
-    const wide = lightestPassing('IPE', beam(60, 3), steel, { families: I_FAMILIES }).chosen!;
+    const wide = lightestPassing('IPE', beam(60, 3), steel, { families: across }).chosen!;
     expect(wide.profile.weight).toBeLessThanOrEqual(own.profile.weight);
-    const shallow = lightestPassing('IPE', beam(60, 3), steel, { families: I_FAMILIES, hMaxMm: 250 }).chosen!;
+    const shallow = lightestPassing('IPE', beam(60, 3), steel, { families: across, hMaxMm: 250 }).chosen!;
     expect(shallow.profile.h).toBeLessThanOrEqual(250);
     expect(candidates({ families: ['HEB'], hMinMm: 300, bMaxMm: 300 }, 'IPE').every((p) => p.family === 'HEB' && p.h >= 300 && p.b <= 300)).toBe(true);
   });
@@ -348,5 +349,22 @@ describe('pruning by the plastic bound', () => {
       }
     }
     expect(mayPass(familyByWeight('IPE')[0]!, beam(150, 2), steel)).toBe(false);
+  });
+});
+
+describe('the families the optimiser offers', () => {
+  it('stays within the design codes of the families a model uses', () => {
+    const european = optimiseFamilies(['IPE', 'HEB']);
+    expect(european).toEqual(expect.arrayContaining(['IPE', 'HEA', 'HEB', 'HEM', 'HL', 'UKB']));
+    expect(european).not.toContain('ISMB');
+    expect(european).not.toContain('AUUB');
+    expect(optimiseFamilies(['ISMB'])).toEqual(I_FAMILIES.filter((f) => ['ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP'].includes(f)));
+    expect(optimiseFamilies([])).toEqual([]);
+  });
+
+  it('offers only doubly symmetric I and H families', () => {
+    for (const f of I_FAMILIES) expect(['I', 'H'], f).toContain(familyToShape(f));
+    expect(I_FAMILIES).toContain('JISH');
+    expect(I_FAMILIES).not.toContain('UPE');
   });
 });
