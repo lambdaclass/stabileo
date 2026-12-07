@@ -450,6 +450,7 @@
     "moving_sample_station": {"scope": "utility"},
     "moving_segment_roundoff": {"scope": "utility"},
     "net_combination_factors": {"scope": "utility"},
+    "open_member_buckling": {"scope": "design"},
     "recover_member": {"scope": "postprocess"},
     "review_model_sanity": {"scope": "utility"},
     "section_geometry_digest": {"scope": "section"},

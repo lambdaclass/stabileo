@@ -53,7 +53,7 @@ describe('CIRSOC 301 D.2(b) from the model connection', () => {
   });
 
   it('the optimiser resolves the connection against each candidate profile', () => {
-    const members = [{ elementId: 1, demand: manualSteelDemand({ ...noDemand, Nt: 120 }), lengths: { L: 3, Lb: 3, tensionEnds: ends(flanges) } }];
+    const members = [{ elementId: 1, demand: manualSteelDemand({ ...noDemand, Nt: 120 }), lengths: { L: 2, Lb: 2, tensionEnds: ends(flanges) } }];
     const small = verdictFor(PROFILE_FAMILIES.IPE[2]!, members, steel);
     const big = verdictFor(PROFILE_FAMILIES.IPE[8]!, members, steel);
     expect(Number.isFinite(small!.ratio)).toBe(true);

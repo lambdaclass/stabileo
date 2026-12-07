@@ -23,6 +23,8 @@ pub mod cirsoc301_check;
 pub mod cirsoc301_inputs;
 pub mod tension_net_area;
 pub mod ec3_check;
+pub mod ec3_trace;
+pub mod member_buckling;
 pub mod masonry_check;
 pub mod beam_stations;
 pub mod design_axes;

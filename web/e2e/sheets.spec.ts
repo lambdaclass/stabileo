@@ -91,7 +91,7 @@ test.describe('@slow sheets', () => {
     await overview.getByTestId('joints-propose-all').click();
     await expect(overview.getByTestId('joints-note')).toContainText(/\d/);
     await designPlace(page, 'steel');
-    const stage = page.getByTestId('steel-stage-documents');
+    const stage = page.getByTestId('steel-sheet-documents');
     if (await stage.getAttribute('open') === null) await stage.locator('> summary').click();
     const panel = stage.getByTestId('sheets-panel');
     await panel.scrollIntoViewIfNeeded();

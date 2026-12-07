@@ -45,6 +45,7 @@ export interface EngineMemberResult {
   flexureWeak?: EngineCheck;
   shear: EngineCheck;
   interaction?: EngineCheck;
+  slenderness?: EngineCheck;
   unityRatio: number;
   governingCheck: string;
   pass: boolean;
@@ -69,7 +70,7 @@ export function engineCheckMembers(members: readonly object[], forces: readonly 
   }
   for (const r of out) {
     if (r.unityRatio === null || r.unityRatio === undefined) r.unityRatio = Infinity;
-    for (const c of [r.tension, r.compression, r.flexureStrong, r.flexureWeak, r.shear, r.interaction]) fixRatio(c);
+    for (const c of [r.tension, r.compression, r.flexureStrong, r.flexureWeak, r.shear, r.interaction, r.slenderness]) fixRatio(c);
   }
   return out;
 }

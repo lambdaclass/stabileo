@@ -336,7 +336,8 @@ export function expandVariableMembers<M extends ModelData>(model: M, base: Model
   for (const m of exp.members.values()) elements.delete(m.parentId);
   for (const { parent, k, n, t0, t1, piece, section } of planned.pieces) {
     if (section) sections.set(piece.sectionId, section);
-    const fields = segmentFields(parent, k, n, t0, t1);
+    const pi = model.nodes.get(parent.nodeI), pj = model.nodes.get(parent.nodeJ);
+    const fields = segmentFields(parent, k, n, t0, t1, pi && pj ? Math.hypot(pj.x - pi.x, pj.y - pi.y, (pj.z ?? 0) - (pi.z ?? 0)) : undefined);
     elements.set(piece.id, { ...fields, id: piece.id, nodeI: piece.nodeI, nodeJ: piece.nodeJ, sectionId: piece.sectionId } as Element);
   }
   // A joined end with a tendon (see the header): the piece's end is rigid on its own node, and the

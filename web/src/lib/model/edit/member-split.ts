@@ -187,7 +187,7 @@ const NO_RELEASE: Release = { my: false, mz: false, t: false };
  *
  * `reinforcement` and `variableSection` are left out on purpose; see the module note.
  */
-export function segmentFields(elem: Element, k: number, count: number, t0 = k / count, t1 = (k + 1) / count): Omit<Element, 'id' | 'nodeI' | 'nodeJ'> {
+export function segmentFields(elem: Element, k: number, count: number, t0 = k / count, t1 = (k + 1) / count, length?: number): Omit<Element, 'id' | 'nodeI' | 'nodeJ'> {
   const first = k === 0, last = k === count - 1;
   const { id: _id, nodeI: _i, nodeJ: _j, reinforcement: _r, variableSection: _v, releaseI, releaseJ, jointI, jointJ, offset, ...whole } = elem;
   const out: Omit<Element, 'id' | 'nodeI' | 'nodeJ'> = {
@@ -217,6 +217,13 @@ export function segmentFields(elem: Element, k: number, count: number, t0 = k / 
     const kept = { ...(first && tc.i ? { i: JSON.parse(JSON.stringify(tc.i)) } : {}), ...(last && tc.j ? { j: JSON.parse(JSON.stringify(tc.j)) } : {}) };
     if (Object.keys(kept).length) out.tensionConnection = kept;
     else delete out.tensionConnection;
+  }
+  // Flange holds are measured from the element's start node, so each segment keeps its own, from its own start.
+  const br = elem.bracing;
+  if (br && length !== undefined && (Array.isArray(br.top) || Array.isArray(br.bottom))) {
+    const a = t0 * length, b = t1 * length;
+    const cut = (h: typeof br.top) => (Array.isArray(h) ? h.filter((x) => x >= a - 1e-9 && x <= b + 1e-9).map((x) => Math.round((x - a) * 1e9) / 1e9) : h);
+    out.bracing = { ...br, ...(br.top !== undefined ? { top: cut(br.top) } : {}), ...(br.bottom !== undefined ? { bottom: cut(br.bottom) } : {}) };
   }
   if (offset) {
     const o: NonNullable<Element['offset']> = { frame: offset.frame };
