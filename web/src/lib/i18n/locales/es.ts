@@ -14906,6 +14906,8 @@ const es: Record<string, string> = {
   'jointFe.part.webPlate': 'Cubrejunta de alma',
   'jointFe.unsupported.boltEdge': 'La pared de la riostra donde va el bulón es demasiado angosta para sus distancias al borde.',
   'jointFe.part.gusset': 'Cartela',
+  'jointFe.unsupported.crowded': 'Las barras de este nudo se superponen entre sí al llegar: los nudos de reticulado con varias barras sobre una misma chapa todavía no se analizan.',
+  'jointFe.unsupported.loose': 'Una barra o una chapa de esta unión queda sin vincular con el resto: la tipología no alcanza a describir cómo se une.',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'alzado',
   'drawing.cap.kind.section': 'corte',

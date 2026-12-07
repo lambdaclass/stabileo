@@ -14559,6 +14559,8 @@ const pt: Translations = {
   'jointFe.part.webPlate': 'Tala de alma',
   'jointFe.unsupported.boltEdge': 'A parede da barra onde vai o parafuso é estreita demais para as distâncias à borda.',
   'jointFe.part.gusset': 'Chapa de nó',
+  'jointFe.unsupported.crowded': 'As barras deste nó se sobrepõem ao chegar: os nós de treliça com várias barras em uma mesma chapa ainda não são analisados.',
+  'jointFe.unsupported.loose': 'Uma barra ou uma chapa desta ligação fica sem vínculo com o resto: a tipologia não descreve como ela se une.',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'elevação',
   'drawing.cap.kind.section': 'corte',

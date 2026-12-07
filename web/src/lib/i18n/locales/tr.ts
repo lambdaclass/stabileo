@@ -14164,6 +14164,8 @@ const tr: Translations = {
   'jointFe.part.webPlate': 'Gövde ek levhası',
   'jointFe.unsupported.boltEdge': 'Çaprazın bulonu alan duvarı, kenar mesafeleri için fazla dar.',
   'jointFe.part.gusset': 'Düğüm levhası',
+  'jointFe.unsupported.crowded': 'Bu düğümün çubukları birleştikleri yerde iç içe giriyor: tek levhada birden çok çubuk bulunan kafes düğümleri henüz analiz edilmiyor.',
+  'jointFe.unsupported.loose': 'Bu birleşimin bir çubuğu veya levhası geri kalanına bağlanmadan kalıyor: tipoloji nasıl birleştiğini tanımlamıyor.',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'görünüş',
   'drawing.cap.kind.section': 'kesit',

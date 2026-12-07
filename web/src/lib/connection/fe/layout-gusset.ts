@@ -5,7 +5,7 @@
  * to: a strip along the brace cut by each of those faces, so its welded edges lie on them.
  */
 import { gussetLayout } from '../typology/gusset';
-import { MM, add, bolt, connectedWall, cross, depthOf, dot, lowest, outOf, scale, supportFace, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
+import { MM, add, bolt, connectedWall, cross, depthOf, dot, lowest, outOf, sameSection, scale, supportFace, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
 import type { Vec3 } from './types';
 
 const BRACE_GAP = 0.015;
@@ -44,15 +44,20 @@ export function layGusset(d: Draft): string | null {
   const line = dot(main.axes[2], across) * wall.middle;
   const plane = wall.y + wall.freeSide * (wall.thickness / 2 + t / 2);
 
-  const faces: { member: FeJointMember; face: SupportFace; along: number; over: number }[] = [];
+  type Carrier = { member: FeJointMember; face: SupportFace; along: number; over: number };
+  const found: Carrier[] = [];
   for (const m of spec.members) {
     if (m === main || m.kind === 'brace') continue;
     const face = supportFace(m, u);
     if (!face) continue;
     if (Math.abs(dot(face.normal, normal)) > 0.1) return 'jointFe.unsupported.skew';
-    faces.push({ member: m, face, along: dot(face.normal, u), over: dot(face.normal, across) });
+    found.push({ member: m, face, along: dot(face.normal, u), over: dot(face.normal, across) });
   }
-  if (faces.length === 0) return 'jointFe.unsupported.support';
+  const first = found.find((f) => d.continues(f.member)) ?? found[0];
+  if (!first) return 'jointFe.unsupported.support';
+  const inLine = (m: FeJointMember) => Math.abs(dot(outOf(m), outOf(first.member))) > 0.95;
+  const second = found.find((f) => !inLine(f.member) && !d.continues(f.member) && supportFace(first.member, outOf(f.member)));
+  const faces = second ? [first, second] : [first];
 
   const half = depthOf(section) / 2;
   const start = Math.max(...faces.filter((f) => f.along > 0.05).map((f) => (BRACE_GAP + f.face.distance + half * Math.abs(f.over)) / f.along));
@@ -64,12 +69,18 @@ export function layGusset(d: Draft): string | null {
 
   const origin: Vec3 = add(spec.origin, normal, plane);
   d.plates.push({ id: 'gusset', origin, u, v: across, outline, thickness: t, steel: d.plateSteel });
-  const first = add(add(add(spec.origin, u, start + le * MM), across, line), normal, wall.y);
-  for (let k = 0; k < p.rows; k++) d.bolts.push(bolt(`b${k}`, add(first, u, k * pitch * MM), scale(normal, wall.freeSide), p.boltD, p.boltGrade));
+  const head = add(add(add(spec.origin, u, start + le * MM), across, line), normal, wall.y);
+  for (let k = 0; k < p.rows; k++) d.bolts.push(bolt(`b${k}`, add(head, u, k * pitch * MM), scale(normal, wall.freeSide), p.boltD, p.boltGrade));
   d.members.push(d.member(main, start, (2 * le + L) * MM + 1.5 * depthOf(section)));
-  const carriers = faces.map((f) => f.member);
-  const others = spec.members.filter((m) => m !== main && m.kind !== 'brace' && (carriers.includes(m) || carriers.some((c) => Math.abs(dot(outOf(m), outOf(c))) > 0.95)));
-  for (const m of others) d.members.push(d.stub(m));
-  d.bearing = `m${lowest(others).id}`;
+  const through = spec.members.filter((m) => m !== main && (m === first.member || (dot(outOf(m), outOf(first.member)) < -0.95 && sameSection(m.section, first.member.section))));
+  for (const m of through) d.members.push(d.stub(m));
+  if (second) {
+    const seat = supportFace(first.member, outOf(second.member))!;
+    const away = dot(outOf(second.member), seat.normal);
+    const stub = d.stub(second.member);
+    d.members.push({ ...stub, offset: seat.distance / away, length: stub.length });
+    for (const m of through) d.seams.push({ part: `m${second.member.id}`, to: `m${m.id}`, kind: 'butt' });
+  }
+  d.bearing = `m${lowest(through).id}`;
   return null;
 }

@@ -14154,6 +14154,8 @@ const de: Translations = {
   'jointFe.part.webPlate': 'Steglasche',
   'jointFe.unsupported.boltEdge': 'Die Wand der Strebe, in der die Schraube sitzt, ist für die Randabstände zu schmal.',
   'jointFe.part.gusset': 'Knotenblech',
+  'jointFe.unsupported.crowded': 'Die Stäbe dieses Knotens überschneiden sich an ihrem Treffpunkt: Fachwerkknoten mit mehreren Stäben an einem Blech werden noch nicht berechnet.',
+  'jointFe.unsupported.loose': 'Ein Stab oder ein Blech dieses Anschlusses bleibt ohne Verbindung zum Rest: Die Typologie beschreibt nicht, wie es angeschlossen ist.',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'Ansicht',
   'drawing.cap.kind.section': 'Schnitt',
