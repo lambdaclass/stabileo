@@ -6,6 +6,22 @@ export const AUTORESEARCH_URL = `${REPO_URL}/blob/main/${AUTORESEARCH_PATH}`;
 export const LEAN_GATE = '(cd lean && lake build && ./scripts/check-axioms.sh)';
 export const VERIFY_GATE = '(cd verify && lake build && ./scripts/check-axioms.sh)';
 export const QUICKSTART = ['git clone https://github.com/lambdaclass/stabileo', 'cd stabileo', '(cd lean && lake exe cache get)', 'cat lean/AUTORESEARCH.md'].join('\n');
+export const AGENT_VERIFY_CLI = [
+  'git clone https://github.com/lambdaclass/stabileo',
+  'cd stabileo',
+  '(cd lean && lake exe cache get)',
+  LEAN_GATE,
+].join('\n');
+export const PROVER_LOOP_PREVIEW_CLI = [
+  '(cd lean && python3 -m tools.autoresearch --state-dir /tmp/stabileo-preview on && python3 -m tools.autoresearch --state-dir /tmp/stabileo-preview run --preset openrouter-qwen-coder --problem OP-07 --dry-run)',
+  '(cd lean && python3 -m tools.autoresearch --state-dir /tmp/stabileo-preview off && python3 -m tools.autoresearch --state-dir /tmp/stabileo-preview status)',
+].join('\n');
+export const PROVER_LOOP_PAID_CLI = [
+  'export OPENROUTER_API_KEY="sk-or-..."',
+  '(cd lean && python3 -m tools.autoresearch on)',
+  '(cd lean && python3 -m tools.autoresearch run --preset openrouter-qwen-coder --problem OP-07 --max-usd-per-run 1.00 --max-usd-per-day 5.00)',
+  '(cd lean && python3 -m tools.autoresearch off && python3 -m tools.autoresearch status)',
+].join('\n');
 
 export type LedgerId = 'findings' | 'axioms' | 'benchmark' | 'hard' | 'loop';
 export type Ledger = { id: LedgerId; path: string; href: string; format: 'JSON' | 'Markdown' };
@@ -22,12 +38,16 @@ export const LEDGERS: readonly Ledger[] = [
 ];
 
 export const OPEN_THEOREMS: Record<string, string> = {
+  'OP-01': 'op01_bilinear_global_bellman_optimality',
+  'OP-02': 'op02_mdof_nonlinear_bellman_sharp',
   'OP-03': 'op03_nonassociative_shakedown_breakdown_and_cert',
   'OP-04': 'op04_waveform_free_blast_pi_curve_epp',
   'OP-05': 'op05_bazant_size_effect_and_snapback',
   'OP-06': 'op06_hydrofracture_dam_certificate_sound',
   'OP-07': 'op07_hsr_moving_load_resonance_and_cancellation',
+  'OP-08': 'op08_finite_duration_rocking_optimality',
   'OP-09': 'op09_3d_polyhedral_discontinuity_classification',
+  'OP-10': 'op10_freidlin_wentzell_wiener_collapse_ldp',
   'OP-11': 'op11_coupled_rocking_sliding_phase_diagram',
   'OP-12': 'op12_3d_tensegrity_global_snapthrough_barrier',
 };

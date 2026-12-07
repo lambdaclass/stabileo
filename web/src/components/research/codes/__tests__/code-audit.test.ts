@@ -15,11 +15,13 @@ import CodeFindings from '../CodeFindings.svelte';
 import CommitteeTracker from '../CommitteeTracker.svelte';
 import DiscoveryFeed from '../DiscoveryFeed.svelte';
 import GlobalComparisonCharts from '../GlobalComparisonCharts.svelte';
+import JoinAutoresearch from '../JoinAutoresearch.svelte';
 import OpenProvingBoard from '../OpenProvingBoard.svelte';
+import ProverLeaderboard from '../ProverLeaderboard.svelte';
 import WorldCodeMap from '../WorldCodeMap.svelte';
 import LeanBlueprint from '../LeanBlueprint.svelte';
 import ProgressChart from '../ProgressChart.svelte';
-import { AUTORESEARCH_URL, LEAN_GATE, LEDGERS, OPEN_THEOREMS, QUICKSTART, SOLVER_GATES } from '../autoresearch';
+import { AGENT_VERIFY_CLI, AUTORESEARCH_URL, LEAN_GATE, LEDGERS, OPEN_THEOREMS, PROVER_LOOP_PAID_CLI, PROVER_LOOP_PREVIEW_CLI, QUICKSTART, SOLVER_GATES } from '../autoresearch';
 import { LAB_STRINGS } from '../lab-copy';
 import { CERTIFY, FINDING_SOURCES, IMPORTS, LIBRARIES, RELEASES, RELEASE_NOTES, steps, type LibraryId } from '../progress';
 import { BETA_RANGE, RELIABILITY, RELIABILITY_THEOREMS, SEISMIC_GAP, SEISMIC_TABLE, SHARES, SHEAR_TABLE, rank, rankedRows, type ChartTab, type Share } from '../charts';
@@ -47,7 +49,30 @@ import {
   type Theorem,
 } from '../data';
 import { HUB_STRINGS } from '../hub-copy';
-import { ADDING_A_CODE, BOARD_TABS, CODE_QUEUE, FEED, LAKE_VERIFY, MAP_COUNTRIES, OPEN_PROBLEMS, OPEN_PROBLEMS_URL, OPEN_PROBLEM_COUNT, REGION_DOSSIERS, SOLVER_TARGETS, STAGES, TRACKS, openProblemUrl, toggleRegion, type BoardTab } from '../hub';
+import {
+  ADDING_A_CODE,
+  BOARD_TABS,
+  CODE_QUEUE,
+  FEED,
+  FEED_FILTERS,
+  LAKE_VERIFY,
+  MAP_COUNTRIES,
+  OPEN_PROBLEMS,
+  OPEN_PROBLEMS_URL,
+  OPEN_PROBLEM_COUNT,
+  PROVER_LOOP_URL,
+  REGION_DOSSIERS,
+  SOLVER_TARGETS,
+  STAGES,
+  TRACKS,
+  VERIFIED_BASELINE,
+  openProblemUrl,
+  reportClauseUrl,
+  toggleRegion,
+  type BoardTab,
+  type DifficultyFilter,
+  type FeedFilter,
+} from '../hub';
 import { AUDIT_LOCALES, AUDIT_STRINGS, fill, type AuditLocale } from '../i18n';
 import { codeAuditHead } from '../meta';
 import { sectionMeta } from '../../meta';
@@ -139,7 +164,7 @@ describe('route', () => {
 
   it('keeps page-meta, the head component and raw colors out of the lazily loaded codes chunk', () => {
     const files = readdirSync(CODES_DIR).filter((f) => /\.(ts|svelte)$/.test(f));
-    expect(files).toEqual(expect.arrayContaining(['WorldCodeMap.svelte', 'GlobalComparisonCharts.svelte', 'AutoresearchPipeline.svelte', 'OpenProvingBoard.svelte', 'DiscoveryFeed.svelte', 'ClauseCliffExplorer.svelte', 'CodeAuditPage.svelte']));
+    expect(files).toEqual(expect.arrayContaining(['WorldCodeMap.svelte', 'GlobalComparisonCharts.svelte', 'AutoresearchPipeline.svelte', 'OpenProvingBoard.svelte', 'DiscoveryFeed.svelte', 'ClauseCliffExplorer.svelte', 'ProverLeaderboard.svelte', 'JoinAutoresearch.svelte', 'CodeAuditPage.svelte']));
     for (const file of files) {
       const source = readFileSync(join(CODES_DIR, file), 'utf8');
       expect(source, file).not.toMatch(/page-meta|head\.svelte/);
@@ -200,8 +225,8 @@ describe('copy', () => {
 
   it('states the hub totals and keeps the codecheck totals consistent with the audited codes', () => {
     expect(AUDIT_STRINGS.en.title).toBe('Autoresearch');
-    expect(AUDIT_STRINGS.en.lead).toContain('Z3');
-    expect(AUDIT_STRINGS.en.lead).toContain('Lean 4');
+    expect(AUDIT_STRINGS.en.engineer.items.proof.text).toContain('Z3');
+    expect(AUDIT_STRINGS.en.engineer.items.proof.text).toContain('Lean 4');
     expect(STATS).toMatchObject({ codes: 7, checks: 248, findings: 57, proofs: 61, autoProofs: 46, handProofs: 15, dossiers: 4 });
     expect(STATS.autoProofs + STATS.handProofs).toBe(STATS.proofs);
     expect(HUB).toMatchObject({ mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1674, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 });
@@ -217,7 +242,7 @@ describe('copy', () => {
 });
 
 describe('page', () => {
-  it.each(AUDIT_LOCALES)('renders the seven bands in %s with the spotlight, the five-metric strip, every finding and no raw template', (locale) => {
+  it.each(AUDIT_LOCALES)('renders the eight bands in %s with the engineer explainer, upfront timeline, verified ledger, all 12 open problems, join guide and no raw template', (locale) => {
     const t = AUDIT_STRINGS[locale];
     const h = HUB_STRINGS[locale];
     const body = page(locale);
@@ -225,23 +250,24 @@ describe('page', () => {
     expect(body).toContain(escape(t.title));
     expect(body).toContain(escape(t.lead));
     expect(body).toContain(escape(t.designNote));
-    expect(attrs(body, 'data-band')).toEqual(['intro', 'method', 'codes', 'problems', 'world', 'releases', 'reproduce']);
+    expect(attrs(body, 'data-band')).toEqual(['intro', 'timeline', 'problems', 'codes', 'method', 'world', 'releases', 'reproduce']);
     const ids = attrs(body, 'id');
-    const order = ['pipeline', 'explorer', 'findings', 'open-problems', 'map', 'charts', 'blueprint', 'studies', 'progress', 'recent', 'reproduce'].map((id) => ids.indexOf(id));
+    const order = ['timeline', 'leaderboard', 'open-problems', 'join', 'findings', 'explorer', 'pipeline', 'map', 'charts', 'blueprint', 'studies', 'progress', 'reproduce'].map((id) => ids.indexOf(id));
     expect(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1]))).toBe(true);
     const toc = body.match(/data-testid="ca-toc"[\s\S]*?<\/nav>/)![0];
-    expect(hrefs(toc)).toEqual(['#pipeline', '#explorer', '#findings', '#open-problems', '#map', '#blueprint', '#reproduce']);
-    expect(attrs(body, 'data-spot')).toEqual(['finding', 'problem']);
-    const spot = body.match(/data-testid="ca-spotlight"[\s\S]*?<\/ul>/)![0];
-    expect(hrefs(spot)).toEqual(['#explorer', '#open-problems']);
-    for (const text of [t.spotlight.finding.title, t.spotlight.finding.cta, t.spotlight.problem.title, t.spotlight.problem.cta]) expect(spot).toContain(escape(text));
-    expect(spot).toMatch(/−85[.,]7%/);
+    expect(hrefs(toc)).toEqual(['#timeline', '#leaderboard', '#open-problems', '#join', '#findings', '#explorer', '#pipeline', '#map', '#blueprint', '#reproduce']);
+    expect(body).toContain('id="recent"');
+    const eng = body.match(/data-testid="ca-engineer"[\s\S]*?<\/ul>/)![0];
+    expect(attrs(eng, 'data-engineer')).toEqual(['what', 'proof', 'join']);
+    for (const item of Object.values(t.engineer.items)) expect(eng).toContain(escape(item.title));
+    const cta = body.match(/data-testid="ca-hero-cta"[\s\S]*?<\/div>/)![0];
+    expect(hrefs(cta)).toEqual(['#open-problems', reportClauseUrl(locale), '#timeline']);
     const strip = body.match(/data-testid="ca-stats"[\s\S]*?<\/dl>/)![0];
     expect(attrs(strip, 'data-stat')).toEqual(['codes', 'checks', 'proofs', 'notes', 'libraries']);
     for (const value of ['7', (248).toLocaleString(locale), '61', '4', '19']) expect(strip).toMatch(new RegExp(`<dd[^>]*>${value}</dd>`));
     expect(strip).toContain(escape(fill(t.stats.libraries.note, { n: (1674).toLocaleString(locale) })));
     expect(strip).toContain(escape(t.stats.proofs.note));
-    for (const band of [h.bands.map, h.bands.charts, h.bands.pipeline, h.bands.board, h.bands.feed]) expect(body).toContain(escape(band.heading));
+    for (const band of [h.bands.feed, h.bands.leaderboard, h.bands.board, h.bands.join, h.bands.map, h.bands.charts, h.bands.pipeline]) expect(body).toContain(escape(band.heading));
     expect(body).toContain(escape(EXPLORER_STRINGS[locale].heading));
     for (const heading of [LAB_STRINGS[locale].progress.heading, LAB_STRINGS[locale].blueprint.heading]) expect(body).toContain(escape(heading));
     expect(body).toContain(escape(t.audit.heading));
@@ -252,6 +278,9 @@ describe('page', () => {
     expect(attrs(body, 'data-stage')).toEqual([...STAGES]);
     expect(attrs(body, 'data-board-tab')).toEqual([...BOARD_TABS]);
     expect(body).toMatch(/aria-selected="true"[^>]*data-board-tab="theorems"/);
+    expect(attrs(body, 'data-problem')).toHaveLength(OPEN_PROBLEM_COUNT);
+    expect(attrs(body, 'data-baseline')).toEqual(VERIFIED_BASELINE.map((b) => b.id));
+    expect(attrs(body, 'data-join-path')).toEqual(['engineer', 'agent', 'loop']);
     expect(attrs(body, 'data-feed')).toEqual(FEED.map((f) => f.id));
     expect(attrs(body, 'data-ledger')).toEqual(LEDGERS.map((l) => l.id));
     expect(body).not.toMatch(/\{[a-z]+\}/);
@@ -383,9 +412,13 @@ describe('links', () => {
     expect(count).toBe(STATS.proofs);
   });
 
-  it('points every committee dossier and the OpenSees report at research/papers/docs/errata on main, and each one exists', () => {
+  it('points every committee dossier and the OpenSees report at research/papers/docs/errata on main (and BASE-02 at its pinned commit), and each one exists', () => {
     const dossiers = links.filter((h) => h.includes('/docs/errata/'));
-    expect(new Set(dossiers)).toEqual(new Set([...Object.values(DOSSIERS).map((d) => `${ERRATA}${d.file}`), `${ERRATA}${OPENSEES_REPORT}`]));
+    const base02 = VERIFIED_BASELINE.find((row) => row.code === 'BASE-02')!;
+    expect(new Set(dossiers)).toEqual(
+      new Set([...Object.values(DOSSIERS).map((d) => `${ERRATA}${d.file}`), `${ERRATA}${OPENSEES_REPORT}`, base02.href]),
+    );
+    expect(base02.href).toMatch(/\/blob\/[0-9a-f]{40}\/research\/papers\/docs\/errata\/OPENSEES-3\.8\.0-IMKBilin-rollback-bug-report\.md$/);
     for (const file of [...Object.values(DOSSIERS).map((d) => d.file), OPENSEES_REPORT]) expect(existsSync(join(errataDir, file)), file).toBe(true);
   });
 
@@ -603,7 +636,7 @@ describe('pipeline, board and feed', () => {
     expect(body.match(/<pre/g)).toHaveLength(3);
     expect(body).toContain('lake exe cache get');
     for (const t of TRACKS) expect(hrefs(body)).toContain(t.href);
-    for (const cmd of [QUICKSTART, LAKE_VERIFY, ...REPRODUCE]) for (const line of cmd.split('\n')) expect(line, line).not.toMatch(/^cd \w+ && /);
+    for (const cmd of [QUICKSTART, AGENT_VERIFY_CLI, PROVER_LOOP_PREVIEW_CLI, PROVER_LOOP_PAID_CLI, LAKE_VERIFY, ...REPRODUCE]) for (const line of cmd.split('\n')) expect(line, line).not.toMatch(/^cd \w+ && /);
     expect(body).toContain(escape('subDir = "lean"'));
     for (const id of STAGES) expect(body).toContain(escape(HUB_STRINGS.en.pipeline.stages[id].name));
   });
@@ -618,17 +651,26 @@ describe('pipeline, board and feed', () => {
     if (tab === 'codes') expect(links).toContain(ADDING_A_CODE);
     if (tab === 'theorems') {
       expect(links).toContain(OPEN_PROBLEMS_URL);
+      expect(OPEN_PROBLEMS).toHaveLength(OPEN_PROBLEM_COUNT);
+      expect(OPEN_PROBLEMS.map((p) => p.id)).toEqual(['OP-01', 'OP-02', 'OP-03', 'OP-04', 'OP-05', 'OP-06', 'OP-07', 'OP-08', 'OP-09', 'OP-10', 'OP-11', 'OP-12']);
       for (const p of OPEN_PROBLEMS) expect(links).toContain(openProblemUrl(p));
       expect(body).toContain(escape(fill(HUB_STRINGS.en.board.problems.shown, { n: OPEN_PROBLEMS.length, m: OPEN_PROBLEM_COUNT })));
-      expect(OPEN_PROBLEMS.map((p) => p.id)[0]).toBe('OP-07');
       for (const p of OPEN_PROBLEMS) expect(openProblems, p.id).toMatch(new RegExp(`^## ${p.id}:`, 'm'));
     }
     if (tab === 'solvers') for (const s of SOLVER_TARGETS) expect(links).toContain(s.href);
   });
 
-  it('takes every open theorem, with its difficulty, from OPEN_PROBLEMS.md', () => {
+  it('takes every open theorem, with its difficulty and GitHub anchor, from OPEN_PROBLEMS.md', () => {
     const label = { hard: 'Hard', veryHard: 'Very Hard', grand: 'Grand Challenge' };
+    const githubSlug = (heading: string) =>
+      heading
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N} -]/gu, '')
+        .replace(/ /g, '-');
     for (const p of OPEN_PROBLEMS) {
+      const heading = openProblems.match(new RegExp(`^## (${p.id}:.+)$`, 'm'))?.[1];
+      expect(heading, p.id).toBeDefined();
+      expect(p.anchor, p.id).toBe(githubSlug(heading!));
       const section = openProblems.split(new RegExp(`^## ${p.id}:`, 'm'))[1]?.split(/^## /m)[0];
       expect(section, p.id).toBeDefined();
       expect(section, p.id).toContain(`Open — ${label[p.difficulty]}\``);
@@ -893,5 +935,47 @@ describe('search and committee tracker', () => {
     expect(body).toContain(escape(HUB_STRINGS[locale].tracker.heading));
     expect(body).toContain('34');
     expect(body).toContain('14');
+  });
+
+  it('filters the discovery timeline by category and open problems by difficulty', () => {
+    const solverOnly = show(DiscoveryFeed, { filter: 'solver' as FeedFilter });
+    expect(attrs(solverOnly, 'data-feed')).toEqual(['opensees']);
+    const codesOnly = show(DiscoveryFeed, { filter: 'codes' as FeedFilter });
+    expect(attrs(codesOnly, 'data-feed')).toEqual(FEED.filter((f) => f.category === 'codes').map((f) => f.id));
+    expect(attrs(show(DiscoveryFeed), 'data-feed-filter')).toEqual([...FEED_FILTERS]);
+
+    const hardOnly = show(OpenProvingBoard, { tab: 'theorems', difficulty: 'hard' as DifficultyFilter });
+    expect(attrs(hardOnly, 'data-problem')).toEqual(['OP-04', 'OP-07']);
+    const grandOnly = show(OpenProvingBoard, { tab: 'theorems', difficulty: 'grand' as DifficultyFilter });
+    expect(attrs(grandOnly, 'data-problem')).toEqual(['OP-02', 'OP-03', 'OP-10', 'OP-12']);
+    const veryHardOnly = show(OpenProvingBoard, { tab: 'theorems', difficulty: 'veryHard' as DifficultyFilter });
+    expect(attrs(veryHardOnly, 'data-problem')).toEqual(['OP-01', 'OP-05', 'OP-06', 'OP-08', 'OP-09', 'OP-11']);
+  });
+
+  it.each(AUDIT_LOCALES)('renders the honest verified results ledger and three join paths with separate dry-run vs billable copy payloads in %s', (locale) => {
+    const lb = show(ProverLeaderboard, {}, locale);
+    expect(attrs(lb, 'data-baseline')).toEqual(VERIFIED_BASELINE.map((b) => b.id));
+    expect(lb).toContain('<caption');
+    expect(lb).toContain('0 / 12');
+    expect(lb).toContain('7 / 15');
+    expect(lb).toContain('Mathlib v4.34.1');
+    expect(lb).toContain(escape(HUB_STRINGS[locale].leaderboard.openCallout.title));
+
+    const join = show(JoinAutoresearch, {}, locale);
+    expect(attrs(join, 'data-join-path')).toEqual(['engineer', 'agent', 'loop']);
+    expect(hrefs(join)).toEqual(expect.arrayContaining([reportClauseUrl(locale), '#open-problems', AUTORESEARCH_URL, PROVER_LOOP_URL]));
+    const payloads = attrs(join, 'data-copy-payload').map((p) => p.replace(/&amp;/g, '&').replace(/&quot;/g, '"'));
+    expect(payloads).toHaveLength(3);
+    // Agent setup includes the actual Lean verification gate
+    expect(payloads[0]).toContain(LEAN_GATE);
+    // Step 1 preview payload MUST NOT trigger any billable run
+    expect(payloads[1]).toContain('--dry-run');
+    expect(payloads[1]).not.toContain('--max-usd-per-run');
+    expect(payloads[1]).not.toContain('OPENROUTER_API_KEY');
+    // Step 2 paid payload explicitly requires API key, both caps, and stop/status commands
+    expect(payloads[2]).toContain('OPENROUTER_API_KEY');
+    expect(payloads[2]).toContain('--max-usd-per-run');
+    expect(payloads[2]).toContain('--max-usd-per-day');
+    expect(payloads[2]).toContain('python3 -m tools.autoresearch off');
   });
 });
