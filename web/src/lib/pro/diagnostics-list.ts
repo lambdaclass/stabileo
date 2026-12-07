@@ -19,7 +19,7 @@ export interface DiagnosticGroup {
   items: SolverDiagnostic[];
 }
 
-function modelChecks(): SolverDiagnostic[] {
+export function modelChecks(): SolverDiagnostic[] {
   void (modelStore.nodes.size + modelStore.elements.size + modelStore.supports.size + modelStore.loads.length + modelStore.materials.size
     + modelStore.sections.size + modelStore.model.loadCases.length + (modelStore.model.plates?.size ?? 0) + (modelStore.model.quads?.size ?? 0));
   return checkModel({

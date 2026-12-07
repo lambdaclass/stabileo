@@ -38,7 +38,7 @@ export const BUILDING_LIMITS = {
   maxLoad: 50,
 } as const;
 
-const SIZE_RANGES = {
+export const SIZE_RANGES = {
   'column.b': [0.15, 2], 'column.h': [0.15, 2],
   'beam.b': [0.1, 1.5], 'beam.h': [0.15, 2.5],
   slab_thickness: [0.06, 0.6], wall_thickness: [0.08, 0.8],

@@ -31,7 +31,8 @@ export type ProvenanceSource =
   | 'generator-truss'
   | 'generator-lattice-column'
   | 'generator-shed'
-  | 'generator-structure';
+  | 'generator-structure'
+  | 'ai-assistant';
 
 export interface ModelProvenance {
   source: ProvenanceSource;
@@ -72,4 +73,9 @@ export interface ModelProvenance {
 /** True when this model was produced by a generator rather than imported or hand-built. */
 export function isGenerated(p: ModelProvenance | undefined): boolean {
   return !!p && p.source.startsWith('generator-');
+}
+
+/** True when an AI assistant drafted this model and nobody has marked it reviewed yet. */
+export function isUnreviewedAiDraft(p: ModelProvenance | undefined): boolean {
+  return !!p && p.source === 'ai-assistant' && p.status !== 'reviewed';
 }

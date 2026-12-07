@@ -1,0 +1,150 @@
+import { t, tp } from '../i18n';
+import { BUILDING_LIMITS, SIZE_RANGES, buildingCounts, type BuildingSpec } from '../pro/ai-building/spec';
+import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
+
+/** Where a value in a draft came from: the person's own words, the AI's choice, or a rule of the app. */
+export type AssumptionSource = 'message' | 'assistant' | 'app';
+
+export type EditableField = 'column.b' | 'column.h' | 'beam.b' | 'beam.h' | 'slabThickness' | 'wallThickness' | 'deadLoad' | 'liveLoad';
+
+export interface EditableValue { field: EditableField; value: number; unit: 'cm' | 'kN/m²' }
+
+export interface Assumption {
+  key: string;
+  label: string;
+  value: string;
+  source: AssumptionSource;
+  edit?: EditableValue[];
+}
+
+export type AnyBuildingSpec = BuildingSpec | PlanBuildingSpec;
+
+const isPlan = (s: AnyBuildingSpec): s is PlanBuildingSpec => (s as PlanBuildingSpec).kind === 'plan';
+
+export function numbersIn(text: string): number[] {
+  return [...text.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(',', '.'))).filter(Number.isFinite);
+}
+
+/** Whether every value appears in the text, in metres, centimetres or millimetres. */
+export function mentioned(text: string, ...metres: number[]): boolean {
+  const said = numbersIn(text);
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
+  return metres.every((v) => said.some((n) => near(n, v) || near(n, v * 100) || near(n, v * 1000)));
+}
+
+/** Whether a surface load is written in the text with its unit (kN/m² or kPa), so a bare "2 bays" does not count. */
+export function loadMentioned(text: string, v: number): boolean {
+  return [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:kn\s*\/\s*m(?:2|²)|kpa)/gi)].some((m) => Math.abs(Number(m[1]!.replace(',', '.')) - v) < 1e-6);
+}
+
+const fmt = (v: number) => String(Math.round(v * 1000) / 1000);
+const cm = (v: number) => fmt(v * 100);
+const by = (text: string, ...values: number[]): AssumptionSource => (mentioned(text, ...values) ? 'message' : 'assistant');
+
+function storeys(levels: Array<{ z: number }>, text: string): Assumption {
+  const heights = levels.slice(1).map((l, k) => l.z - levels[k]!.z);
+  const same = heights.every((h) => Math.abs(h - heights[0]!) < 1e-6);
+  return {
+    key: 'storeys',
+    label: t('ai.as.storeys'),
+    value: same ? tp('ai.as.storeysValue', { n: heights.length, h: fmt(heights[0] ?? 0) }) : levels.slice(1).map((l) => fmt(l.z)).join(', ') + ' m',
+    source: by(text, ...new Set(same ? heights.slice(0, 1) : levels.slice(1).map((l) => l.z))),
+  };
+}
+
+function loads(s: AnyBuildingSpec, text: string): Assumption[] {
+  return [
+    { key: 'dead', label: t('ai.as.dead'), value: `${fmt(s.deadLoad)} kN/m²`, source: loadMentioned(text, s.deadLoad) ? 'message' : 'assistant', edit: [{ field: 'deadLoad', value: s.deadLoad, unit: 'kN/m²' }] },
+    { key: 'live', label: t('ai.as.live'), value: `${fmt(s.liveLoad)} kN/m²`, source: loadMentioned(text, s.liveLoad) ? 'message' : 'assistant', edit: [{ field: 'liveLoad', value: s.liveLoad, unit: 'kN/m²' }] },
+    { key: 'selfWeight', label: t('ai.as.selfWeight'), value: t('ai.as.selfWeightValue'), source: 'app' },
+  ];
+}
+
+/** What a drafted building assumes, each with where it came from; `concrete` is the material the draft used. */
+export function buildingAssumptions(s: AnyBuildingSpec, text: string, concrete: string): Assumption[] {
+  const common: Assumption[] = [
+    { key: 'concrete', label: t('ai.as.concrete'), value: concrete, source: text.toLowerCase().includes(concrete.toLowerCase()) ? 'message' : 'app' },
+    { key: 'base', label: t('ai.as.base'), value: t('ai.as.baseFixed'), source: 'app' },
+  ];
+  if (isPlan(s)) {
+    return [
+      { key: 'drawing', label: t('ai.as.drawing'), value: tp('ai.as.drawingValue', { columns: s.columns.length, beams: s.beams.length, slabs: s.slabs.length, walls: s.walls.length }), source: 'assistant' },
+      storeys(s.levels, text),
+      ...common,
+      ...loads(s, text),
+    ];
+  }
+  const n = buildingCounts(s);
+  const out: Assumption[] = [
+    {
+      key: 'grid',
+      label: t('ai.as.grid'),
+      value: `X ${s.axesX.map(fmt).join(', ')} · Y ${s.axesY.map(fmt).join(', ')} m`,
+      source: by(text, ...spacings(s.axesX), ...spacings(s.axesY)),
+    },
+    storeys(s.levels, text),
+  ];
+  if (n.columns) out.push({ key: 'column', label: t('ai.as.column'), value: `${cm(s.column.b)} × ${cm(s.column.h)} cm`, source: by(text, s.column.b, s.column.h), edit: [{ field: 'column.b', value: s.column.b * 100, unit: 'cm' }, { field: 'column.h', value: s.column.h * 100, unit: 'cm' }] });
+  if (n.beams) out.push({ key: 'beam', label: t('ai.as.beam'), value: `${cm(s.beam.b)} × ${cm(s.beam.h)} cm`, source: by(text, s.beam.b, s.beam.h), edit: [{ field: 'beam.b', value: s.beam.b * 100, unit: 'cm' }, { field: 'beam.h', value: s.beam.h * 100, unit: 'cm' }] });
+  if (n.slabs) out.push({ key: 'slab', label: t('ai.as.slab'), value: `${cm(s.slabThickness)} cm`, source: by(text, s.slabThickness), edit: [{ field: 'slabThickness', value: s.slabThickness * 100, unit: 'cm' }] });
+  if (n.walls) out.push({ key: 'wall', label: t('ai.as.wall'), value: `${cm(s.wallThickness)} cm`, source: by(text, s.wallThickness), edit: [{ field: 'wallThickness', value: s.wallThickness * 100, unit: 'cm' }] });
+  return [...out, ...common, ...loads(s, text)];
+}
+
+function spacings(axes: number[]): number[] {
+  return [...new Set(axes.slice(1).map((v, k) => Math.round((v - axes[k]!) * 1000) / 1000))];
+}
+
+const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
+
+/** The spec with the values the person changed, kept inside the ranges a drafted building accepts. */
+export function withEdits<S extends AnyBuildingSpec>(s: S, edits: Partial<Record<EditableField, number>>): S {
+  const m = (field: EditableField) => (edits[field] === undefined ? undefined : edits[field]! / 100);
+  const load = (v: number | undefined, was: number) => (v === undefined || !Number.isFinite(v) ? was : clamp(v, [0, BUILDING_LIMITS.maxLoad]));
+  const out = { ...s, deadLoad: load(edits.deadLoad, s.deadLoad), liveLoad: load(edits.liveLoad, s.liveLoad) };
+  if (isPlan(out)) return out as S;
+  const size = (field: EditableField, range: readonly [number, number], was: number) => {
+    const v = m(field);
+    return v === undefined || !Number.isFinite(v) ? was : clamp(v, range);
+  };
+  return {
+    ...out,
+    column: { b: size('column.b', SIZE_RANGES['column.b'], out.column.b), h: size('column.h', SIZE_RANGES['column.h'], out.column.h) },
+    beam: { b: size('beam.b', SIZE_RANGES['beam.b'], out.beam.b), h: size('beam.h', SIZE_RANGES['beam.h'], out.beam.h) },
+    slabThickness: size('slabThickness', SIZE_RANGES.slab_thickness, out.slabThickness),
+    wallThickness: size('wallThickness', SIZE_RANGES.wall_thickness, out.wallThickness),
+  } as S;
+}
+
+type Pair<T> = [number, T];
+
+/** What a model the AI wrote member by member assumes: its materials, sections, supports and loads. */
+export function snapshotAssumptions(snap: Record<string, unknown>, text: string): Assumption[] {
+  const entries = <T>(k: string) => ((snap[k] as Array<Pair<T>> | undefined) ?? []).map(([, v]) => v);
+  const said = (name: string) => (text.toLowerCase().includes(name.toLowerCase()) ? 'message' : 'assistant');
+  const out: Assumption[] = [];
+  for (const m of entries<{ name: string; e: number }>('materials')) {
+    out.push({ key: `material-${m.name}`, label: t('ai.as.material'), value: `${m.name} · E = ${fmt(m.e)} MPa`, source: said(m.name) });
+  }
+  const sections = entries<{ name: string }>('sections');
+  if (sections.length) {
+    out.push({ key: 'sections', label: t('ai.as.sections'), value: sections.map((x) => x.name).join(', '), source: sections.every((x) => said(x.name) === 'message') ? 'message' : 'assistant' });
+  }
+  const supports = entries<{ type: string }>('supports');
+  if (supports.length) {
+    const byType = new Map<string, number>();
+    for (const sp of supports) byType.set(sp.type, (byType.get(sp.type) ?? 0) + 1);
+    out.push({ key: 'supports', label: t('ai.as.supports'), value: [...byType].map(([type, k]) => `${k} × ${type}`).join(', '), source: 'assistant' });
+  }
+  const loadList = (snap.loads as Array<{ data?: { caseId?: number } }> | undefined) ?? [];
+  if (loadList.length) {
+    const cases = new Set(loadList.map((l) => l.data?.caseId ?? 0));
+    out.push({ key: 'loads', label: t('ai.as.loads'), value: tp('ai.as.loadsValue', { n: loadList.length, cases: cases.size }), source: 'assistant' });
+  }
+  return out;
+}
+
+/** One line per assumption, in words, for where the model's provenance is kept. */
+export function assumptionLines(list: readonly Assumption[]): string[] {
+  return list.map((a) => `${a.label}: ${a.value} (${t(`ai.src.${a.source}`)})`);
+}
