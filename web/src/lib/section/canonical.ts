@@ -27,8 +27,9 @@
  */
 
 import type { Section } from '../store/model.svelte';
-import type { SteelProfile } from '../data/steel-profiles';
-import { ALL_PROFILES } from '../data/steel-profiles';
+import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
+import { familyToShape, profileNamed } from '../data/steel-profiles';
+import { FAMILY_CLASSIFICATION } from '../data/section-catalog';
 import {
   buildSectionGeometry,
   hasCanonicalGeometryExport,
@@ -48,14 +49,26 @@ import { isSolidCircle } from './solid-circle';
  * corner at R = 2t where EN 10219-2 only gives a range. Every family now has
  * an exact outline.
  */
-/** IRAM-IAS standard per American-series I family. */
-const IRAM_I_STANDARD: Record<string, string> = {
-  W: 'IRAM-IAS U 500-215-6',
-  HP: 'IRAM-IAS U 500-215-7',
-  M: 'IRAM-IAS U 500-215-8',
-};
+const GEOMETRY_BACKED_FAMILIES = new Set<string>(
+  (Object.keys(FAMILY_CLASSIFICATION) as ProfileFamily[]).filter((f) => FAMILY_CLASSIFICATION[f].fidelity !== 'propertiesOnly'),
+);
+const PARALLEL_CHANNELS = new Set<string>(['UKPFC', 'UPE', 'AUPFC', 'GBPC']);
+const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA', 'GBL']);
+const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS', 'STK', 'ISCHS', 'AISCHSSR', 'AISCPIPE', 'GBCHS']);
 
-const GEOMETRY_BACKED_FAMILIES = new Set(['IPE', 'HEA', 'HEB', 'HEM', 'W', 'HP', 'M', 'C', 'T', 'CHS', 'IPN', 'UPN', 'L', 'RHS', 'SHS']);
+/** Outer and inner corner radii of a rolled rectangular tube, as its standard fixes them. */
+function tubeCorners(family: string, t: number): { outer: number; inner: number } {
+  if (family === 'HFRHS' || family === 'HFSHS') return { outer: 1.5 * t, inner: t };
+  if (family === 'CFRHS' || family === 'CFSHS' || family === 'GBRHS' || family === 'GBSHS') {
+    const k = t <= 6 ? 2 : t <= 10 ? 2.5 : 3;
+    return { outer: k * t, inner: (k - 1) * t };
+  }
+  if (family === 'AURHS' || family === 'AUSHS') {
+    const k = t <= 3 ? 2 : 2.5;
+    return { outer: k * t, inner: (k - 1) * t };
+  }
+  return { outer: 2 * t, inner: t };
+}
 
 /**
  * Why a section could not be expressed as canonical geometry.
@@ -109,7 +122,16 @@ function rolledReason(family: string): PropertiesOnlyReason {
     // Miscellaneous channels: the published slope contradicts the published
     // properties, and fitting it would be circular. See iram-mc.ts.
     case 'MC':
+    case 'AISCS':
+    case 'AISCST':
+    case 'AISCC':
+    case 'AISCMC':
       return { kind: 'missingTaperAndRadii', family };
+    // The database's k for these is a detailing value, not the fillet.
+    case 'AISCM':
+    case 'AISCMT':
+    case 'AISCL':
+      return { kind: 'missingRootRadius', family };
     case 'RHS':
       return { kind: 'missingCornerRadii', family };
     default:
@@ -121,7 +143,7 @@ function rolledReason(family: string): PropertiesOnlyReason {
 function catalogueProfile(sec: Section): SteelProfile | undefined {
   if (!sec.name) return undefined;
   const target = sec.name.trim().toUpperCase();
-  const p = ALL_PROFILES.find((q) => q.name.trim().toUpperCase() === target);
+  const p = profileNamed(target);
   // A section that carries dimensions of its own, other than the profile's, is not that profile:
   // a CSV row named "IPE 300" with h = 400 mm solved as the IPE 300 while storing h = 0.4 m.
   // The name looks up dimensions only when the section has none, or the same ones.
@@ -236,6 +258,22 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
       if (missing.length > 0) {
         return propertiesOnly(sec, { kind: 'missingDimensions', missing }, profile.name);
       }
+      if (profile.family === 'UPN' && profile.h > 300) {
+        return backed(
+          buildSectionGeometry({
+            kind: 'channel',
+            h: mm(profile.h), b: mm(profile.b),
+            tw: mm(profile.tw!), tf: mm(profile.tf!),
+            slope: 0.05,
+            rootRadius: mm(profile.tf!),
+            toeRadius: mm(profile.tf! / 2),
+            taperRef: mm(profile.tw! + (profile.b - profile.tw!) / 2),
+            profileId: profile.name,
+            standard: 'DIN 1026-1',
+          }),
+          profile.name,
+        );
+      }
       return backed(
         buildSectionGeometry({
           kind: profile.family === 'IPN' ? 'ipn' : 'upn',
@@ -245,6 +283,21 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           tf: mm(profile.tf!),
           profileId: profile.name,
           standard: profile.family === 'IPN' ? 'DIN 1025-1' : 'DIN 1026-1',
+        }),
+        profile.name,
+      );
+    }
+    // A WT is a W cut through its web: its flange tips are square.
+    if (profile.family === 'AISCWT') {
+      return backed(
+        buildSectionGeometry({
+          kind: 'tee',
+          h: mm(profile.h), b: mm(profile.b),
+          tw: mm(profile.tw!), tf: mm(profile.tf!),
+          rootRadius: mm(profile.r!),
+          toeRadius: 0,
+          profileId: profile.name,
+          standard: FAMILY_CLASSIFICATION.AISCWT.standard,
         }),
         profile.name,
       );
@@ -267,6 +320,40 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           toeRadius: mm(Math.min(profile.r!, profile.tf!) / 1.5),
           profileId: profile.name,
           standard: 'IRAM-IAS U 500-561',
+        }),
+        profile.name,
+      );
+    }
+    // Tapered flanges that tabulate their slope, both radii and tf at the middle of the outstand.
+    if (profile.slope != null) {
+      const channel = familyToShape(profile.family) === 'U';
+      return backed(
+        buildSectionGeometry({
+          kind: channel ? 'channel' : 'taperedI',
+          h: mm(profile.h), b: mm(profile.b),
+          tw: mm(profile.tw!), tf: mm(profile.tf!),
+          slope: profile.slope,
+          rootRadius: mm(profile.r!),
+          toeRadius: mm(profile.r2 ?? 0),
+          taperRef: mm(channel ? profile.tw! + (profile.b - profile.tw!) / 2 : (profile.b + profile.tw!) / 4),
+          profileId: profile.name,
+          standard: FAMILY_CLASSIFICATION[profile.family].standard,
+        }),
+        profile.name,
+      );
+    }
+    if (PARALLEL_CHANNELS.has(profile.family)) {
+      return backed(
+        buildSectionGeometry({
+          kind: 'channel',
+          h: mm(profile.h), b: mm(profile.b),
+          tw: mm(profile.tw!), tf: mm(profile.tf!),
+          slope: 0,
+          rootRadius: mm(profile.r!),
+          toeRadius: 0,
+          taperRef: mm(profile.b / 2),
+          profileId: profile.name,
+          standard: FAMILY_CLASSIFICATION[profile.family].standard,
         }),
         profile.name,
       );
@@ -299,7 +386,7 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
     }
     // Structural tubes — IRAM-IAS fixes the outer corner at exactly 2t, which
     // is the whole reason these are geometry-backed rather than properties-only.
-    if (profile.family === 'RHS' || profile.family === 'SHS') {
+    if (familyToShape(profile.family) === 'RHS') {
       if (profile.t == null) {
         return propertiesOnly(sec, { kind: 'missingDimensions', missing: ['t'] }, profile.name);
       }
@@ -309,15 +396,16 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           b: mm(profile.b),
           h: mm(profile.h),
           t: mm(profile.t),
-          cornerRadius: mm(2 * profile.t),
+          cornerRadius: mm(tubeCorners(profile.family, profile.t).outer),
+          innerRadius: mm(tubeCorners(profile.family, profile.t).inner),
           profileId: profile.name,
-          standard: 'IRAM-IAS U 500-218',
+          standard: FAMILY_CLASSIFICATION[profile.family].standard,
         }),
         profile.name,
       );
     }
     // L — EN 10056-1 tabulates the root radius; the toe radius is half of it.
-    if (profile.family === 'L') {
+    if (ANGLES.has(profile.family)) {
       const missing: string[] = [];
       if (profile.t == null) missing.push('t');
       if (profile.r == null) missing.push('r');
@@ -331,14 +419,14 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           b: mm(profile.b),
           t: mm(profile.t!),
           rootRadius: mm(profile.r!),
-          toeRadius: mm(profile.r! / 2),
+          toeRadius: mm(profile.r2 ?? profile.r! / 2),
           profileId: profile.name,
-          standard: 'EN 10056-1',
+          standard: FAMILY_CLASSIFICATION[profile.family].standard,
         }),
         profile.name,
       );
     }
-    if (profile.family === 'CHS') {
+    if (ROUND_TUBES.has(profile.family)) {
       // A tube needs only outer diameter and wall thickness — no fillet or
       // corner data is involved, which is why every CHS is geometry-backed.
       if (profile.t == null) {
@@ -366,7 +454,7 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
         tf: mm(profile.tf!),
         rootRadius: mm(profile.r!),
         profileId: profile.name,
-        standard: IRAM_I_STANDARD[profile.family] ?? 'EN 10365',
+        standard: FAMILY_CLASSIFICATION[profile.family].standard,
       }),
       profile.name,
     );

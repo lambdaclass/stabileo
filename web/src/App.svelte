@@ -56,6 +56,7 @@
   import { LOCALE_NAMES } from './lib/i18n/offered';
   import { OFFERED_LOCALES } from './lib/i18n/store.svelte';
   import { deleteSelection } from './lib/actions/delete-selection';
+  import { keyKeptByPanel } from './lib/utils/keeps-keys';
   import { overlayWasOpenAtKeydown } from './lib/utils/modal-overlay';
   import { cameraActions } from './lib/pro/camera-actions';
   import SheetGrab from './components/SheetGrab.svelte';
@@ -122,7 +123,7 @@
    * this same state — and that path never calls this function. Watching the
    * state covers every path there is.
    */
-  $effect(() => { syncModelTabWithResults(basicPanel, basicDataTab); });
+  $effect(() => { syncModelTabWithResults(uiStore.appMode, basicPanel, basicDataTab); });
 
   $effect(() => {
     const open = basicPanel !== null;
@@ -390,6 +391,9 @@
   import ProPanel from './components/pro/ProPanel.svelte';
   import RebarWorkspace from './components/pro/design/RebarWorkspace.svelte';
   import DesignDesk from './components/pro/desk/DesignDesk.svelte';
+  import BridgeWorkbench from './components/pro/bridge/BridgeWorkbench.svelte';
+  import { bridgeUi } from './lib/store/bridge.svelte';
+  import { bridgeData } from './lib/bridge/apply';
   import { deskUi, deskLayout } from './lib/store/design-desk-ui.svelte';
   import { syncDeskWithTab, syncTabWithDesk } from './lib/pro/design-navigation';
   import { enableDesignForLink, announceDesignOn } from './lib/store/design-presence';
@@ -1050,6 +1054,7 @@
 
     if (e.key === 'Delete' || e.key === 'Backspace') {
       // The same deletion as Basic's keyboard layer and the on-screen button.
+      if (keyKeptByPanel(e)) return;
       deleteSelection();
       return;
     }
@@ -2345,6 +2350,7 @@
           <KeyboardShortcuts enabled={editorActive} />
         {/if}
       </main>
+      {#if uiStore.appMode === 'pro' && bridgeUi.dock && bridgeUi.results && bridgeData() && !uiStore.viewerMode && !(deskDocked && deskUi.open)}<BridgeWorkbench />{/if}
       {#if !__PUBLIC_FEATURES__.proPlatesUnified}
         {#if !deskUi.open && !rebarWorkspace.open}
           <OutdatedNotice audit={[...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])]} />

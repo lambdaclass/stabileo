@@ -51,7 +51,7 @@ function normalised(base: ViewBase): ViewBase {
 
 const customRule = (rule: NonNullable<ModelSnapshot['analysis']>['selfWeight']) => rule !== undefined && rule.length > 0
   && !(rule.length === 1 && rule[0].direction === GRAVITY_SELF_WEIGHT.direction && rule[0].factor === GRAVITY_SELF_WEIGHT.factor
-    && rule[0].elements === undefined && rule[0].groupId === undefined);
+    && rule[0].elements === undefined && rule[0].groupId === undefined && rule[0].exceptGroupId === undefined);
 
 type Rule = NonNullable<NonNullable<ModelSnapshot['analysis']>['selfWeight']>;
 

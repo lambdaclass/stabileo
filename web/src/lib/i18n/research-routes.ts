@@ -1,4 +1,5 @@
 import { publicLocaleEnabled, publicFeatures, researchBuilt, type PublicFeatures } from '../features';
+import { BASE_LOCALES } from '../blog/base-locales';
 
 export { RESEARCH_GALLERY, isResearchRoute } from './research-path';
 
@@ -29,12 +30,13 @@ const PUBLISHED: Record<string, readonly string[]> = {
   '/research/benchmarks/riks-crisfield': ALL,
   '/research/fracture/shauer-2025': ALL,
   '/research/benchmarks/shell-obstacle-course': ALL,
+  '/autoresearch': BASE_LOCALES,
 };
 
 /** The languages a research route is published in: the sitemap, the prerender and the hreflang set all read this. */
 export function researchLocales(path: string, flags?: PublicFeatures): readonly string[] {
   const route = path.replace(/\/+$/, '') || '/';
-  const locales = PUBLISHED[route] ?? ['en'];
+  const locales = PUBLISHED[route] ?? (route.startsWith('/research/papers/') ? BASE_LOCALES : ['en']);
   return !researchBuilt()
     ? locales.filter(locale => locale !== 'hu')
     : locales.filter(locale => publicLocaleEnabled(route, locale, flags ?? publicFeatures()));

@@ -5,13 +5,13 @@ Searches national and international structural building codes for verified Tier-
 ```bash
 nix develop --command python3 -I codecheck/run.py            # run all 7 specs + emit & compile Lean 4 proofs
 nix develop --command python3 -I codecheck/run.py --no-lean aci318_19_shear eurocode3 eurocode8
-nix develop --command lake build CodeContradictions          # compile all 61 machine-checked code proofs
+(cd ../../lean && lake build CodeContradictions)              # compile all 61 machine-checked code proofs
 ```
 
 Outputs:
 - [`../findings/REPORT.md`](../findings/REPORT.md) — full human-readable contradiction table across all 7 codes
 - [`../findings/findings.json`](../findings/findings.json) — machine-readable witnesses, Z3 verdicts (`unsat` at `1e-9` tolerance under encoded assumptions), and Lean theorem names
-- [`../CodeContradictions/Auto/`](../CodeContradictions/Auto/) + [`../CodeContradictions/TranscontinentalTheorems.lean`](../CodeContradictions/TranscontinentalTheorems.lean) — **61 zero-`sorry` Lean 4 proofs** (`46` auto-generated + `15` hand-proved)
+- [`../CodeContradictions/Auto/`](../../../lean/CodeContradictions/Auto/) + [`../CodeContradictions/TranscontinentalTheorems.lean`](../../../lean/CodeContradictions/TranscontinentalTheorems.lean) — **61 zero-`sorry` Lean 4 proofs** (`46` auto-generated + `15` hand-proved)
 - [`../docs/errata/`](../docs/errata/) — **4 building-code dossiers** (INTI-CIRSOC Spanish, AISC 360-22 English, ACI 318-19/25 English, CEN/TC 250 Eurocodes 3 & 8 English)
 
 ## Live Audited Coverage (`7` Codes / `3` Continents · `248` checks · `57` Tier-1/Tier-2 contradictions · `61` Lean 4 proofs)
@@ -36,4 +36,4 @@ Outputs:
 
 ## Adding a Code
 
-Write `specs/<code>.py` defining `SPEC = Spec(...)`, register it in `SPECS` in [`run.py`](run.py) and [`../CodeContradictions.lean`](../CodeContradictions.lean), and add worked-example tests. Official PDFs live in `.sources/` (git-ignored).
+Write `specs/<code>.py` defining `SPEC = Spec(...)`, register it in `SPECS` in [`run.py`](run.py) and [`../CodeContradictions.lean`](../../../lean/CodeContradictions.lean), and add worked-example tests. Official PDFs live in `.sources/` (git-ignored).

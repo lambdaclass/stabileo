@@ -4,19 +4,22 @@ The documentation makes three kinds of claims, and each goes to the tool that ca
 
 | Claim | Tool | What "checked" means |
 |---|---|---|
-| Structure: the lineage graph has no cycle, every adapter belongs to an implemented code, which codes have two mothers | Lean 4, [`lean/BuildingCodes/LineageProofs.lean`](lean/BuildingCodes/LineageProofs.lean) | The kernel checked a proof. The graph is generated from `stabileo-sources/lineage.ts` by `gen_lineage.py`, which also proposes the ranks; Lean only accepts them if they rise along every edge |
-| Method: when a value counts as checked | Lean 4, [`lean/BuildingCodes/Method.lean`](lean/BuildingCodes/Method.lean) | The independence rule of `docs/METHOD.md` is a type. One theorem shows that one code alone, in any number of editions or copies, never reaches "checked"; two cases from the audit are decided (Ecuador checked, Costa Rica not) |
-| Numbers: the worked cases and the comparisons | Z3 and interval arithmetic, [`claims.py`](claims.py); the integer ones also in Lean, [`lean/BuildingCodes/Numbers.lean`](lean/BuildingCodes/Numbers.lean) | Z3 found no input satisfying the code's formula and missing the printed value; real powers are enclosed by intervals |
-| Engineering axioms: monotone in demand and in material, continuous at breakpoints, unit conversions rounded towards safety | Z3, [`axioms.py`](axioms.py), witnesses in [`certificates/axioms.json`](certificates/axioms.json); Lean with Mathlib, [`lean/BuildingCodes/Axioms.lean`](lean/BuildingCodes/Axioms.lean) | every witness re-checked in exact arithmetic; the general statements and the repairs proved for every input |
-| Cross-code comparisons and implied reliability | [`crosscode.py`](crosscode.py) (FORM, cross-checked by numerical integration); Lean, [`lean/BuildingCodes/Reliability.lean`](lean/BuildingCodes/Reliability.lean) | the ranking of formats by required resistance holds for every statistical model they share |
-| Defects along the lineage | Lean, [`lean/BuildingCodes/Inheritance.lean`](lean/BuildingCodes/Inheritance.lean) | the kernel decides which derived codes carry each change of the mother |
-| Unit conversions | Lean, [`lean/BuildingCodes/Units.lean`](lean/BuildingCodes/Units.lean) | dimensions in the types expose the unit-bearing constants; a converted constant must discharge a proof |
+| Structure: the lineage graph has no cycle, every adapter belongs to an implemented code, which codes have two mothers | Lean 4, [`lean/BuildingCodes/LineageProofs.lean`](../../../../lean/BuildingCodes/LineageProofs.lean) | The kernel checked a proof. The graph is generated from `stabileo-sources/lineage.ts` by `gen_lineage.py`, which also proposes the ranks; Lean only accepts them if they rise along every edge |
+| Method: when a value counts as checked | Lean 4, [`lean/BuildingCodes/Method.lean`](../../../../lean/BuildingCodes/Method.lean) | The independence rule of `docs/METHOD.md` is a type. One theorem shows that one code alone, in any number of editions or copies, never reaches "checked"; two cases from the audit are decided (Ecuador checked, Costa Rica not) |
+| Numbers: the worked cases and the comparisons | Z3 and interval arithmetic, [`claims.py`](claims.py); the integer ones also in Lean, [`lean/BuildingCodes/Numbers.lean`](../../../../lean/BuildingCodes/Numbers.lean) | Z3 found no input satisfying the code's formula and missing the printed value; real powers are enclosed by intervals |
+| Engineering axioms: monotone in demand and in material, continuous at breakpoints, unit conversions rounded towards safety | Z3, [`axioms.py`](axioms.py), witnesses in [`certificates/axioms.json`](certificates/axioms.json); Lean with Mathlib, [`lean/BuildingCodes/Axioms.lean`](../../../../lean/BuildingCodes/Axioms.lean) | every witness re-checked in exact arithmetic; the general statements and the repairs proved for every input |
+| Cross-code comparisons and implied reliability | [`crosscode.py`](crosscode.py) (FORM, cross-checked by numerical integration); Lean, [`lean/BuildingCodes/Reliability.lean`](../../../../lean/BuildingCodes/Reliability.lean) | the ranking of formats by required resistance holds for every statistical model they share |
+| Defects along the lineage | Lean, [`lean/BuildingCodes/Inheritance.lean`](../../../../lean/BuildingCodes/Inheritance.lean) | the kernel decides which derived codes carry each change of the mother |
+| Unit conversions | Lean, [`lean/BuildingCodes/Units.lean`](../../../../lean/BuildingCodes/Units.lean) | dimensions in the types expose the unit-bearing constants; a converted constant must discharge a proof |
 
-The paper that reads these results is [`../research/PAPER.md`](../research/PAPER.md).
+Paths starting with `lean/` are in the repository's top-level [`lean/`](../../../../lean/README.md) package, where
+the proofs are the `BuildingCodes` library. The paper that reads these results is
+[`../research/PAPER.md`](../research/PAPER.md).
 
 `LineageProofs`, `Method`, `Numbers` and `Inheritance` use the core library only and rest on `propext` and
 `Quot.sound` at most. `Axioms`, `Reliability` and `Units` use Mathlib (the version the rest of this repository pins) and rest on
-the standard three, `propext`, `Quot.sound` and `Classical.choice`. `Axioms.lean` prints them; no theorem uses `sorry`.
+the standard three, `propext`, `Quot.sound` and `Classical.choice`. `lean/scripts/check-axioms.sh` checks this for every
+constant of every module; no theorem uses `sorry`.
 
 ## What the checks found (30 November 2026)
 
@@ -36,6 +39,7 @@ python3 -m venv .venv && .venv/bin/pip install z3-solver mpmath
 PATH=".venv/bin:$PATH" ./check.sh
 ```
 
-`check.sh` regenerates the lineage data and fails if it no longer matches `lineage.ts`, builds the Lean project
-(toolchain from `lean/lean-toolchain`; run `lake exe cache get` once in `lean/` for Mathlib), prints the axioms, and
-runs `claims.py`, `axioms.py` (failing if the witnesses change) and `crosscode.py`.
+`check.sh` regenerates the lineage data and fails if it no longer matches `lineage.ts`, builds `BuildingCodes` in the
+top-level `lean/` (toolchain from `lean/lean-toolchain`; run `lake exe cache get` once in `lean/` for Mathlib), runs
+`lean/scripts/check-axioms.sh` over every library, and runs `claims.py`, `axioms.py` (failing if the witnesses
+change) and `crosscode.py`.

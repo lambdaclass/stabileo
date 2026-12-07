@@ -44,7 +44,7 @@ describe('merged public routes', () => {
   });
   it('keeps the combined navigation order and resolves every page destination', () => {
     expect(SITE_NAV.map(item => item.id)).toEqual([
-      'basic', ...(tools ? [] : ['examples']), 'tools', ...(diagramGame ? ['game'] : []), 'research', 'pricing', 'blog',
+      'basic', ...(tools ? [] : ['examples']), 'tools', ...(diagramGame ? ['game'] : []), 'research', 'autoresearch', 'pricing', 'blog',
     ]);
     for (const item of SITE_NAV) {
       if (item.kind === 'page') {
@@ -62,6 +62,11 @@ describe('merged public routes', () => {
     expect(['/', '/cirsoc', '/reliability', '/sap2000-alternative', '/blogger', '/papers'].map(currentNav)).toEqual([null, null, null, null, null, null]);
     expect(['/tools', '/tools/truss-2d', '/tools/beam-frame', '/games/diagram-game', '/research', '/research/benchmarks/navier-plate', '/paper', '/blog', '/blog/safety-advisories', '/changelog'].map(currentNav))
       .toEqual(['tools', 'tools', 'tools', diagramGame ? 'game' : null, 'research', 'research', 'research', 'blog', 'blog', 'blog']);
+  });
+  it('marks Autoresearch, not Research, on /autoresearch and its subpaths', () => {
+    expect(SITE_NAV.find(item => item.id === 'autoresearch')).toEqual({ kind: 'page', id: 'autoresearch', to: '/autoresearch', key: 'landing.navAutoresearch' });
+    expect(['/autoresearch', '/autoresearch/', '/autoresearch/x', '/autoresearchx', '/research', '/research/fracture/shauer-2025'].map(currentNav))
+      .toEqual(['autoresearch', 'autoresearch', 'autoresearch', null, 'research', 'research']);
   });
   it('known wrong result: #2087 — prerenders paper, research, tools, every standing page and every post, each once', async () => {
     const paths = await publicPaths();
