@@ -2322,5 +2322,17 @@
   "wind-pressure-at-member-cuts": {
     "title": "Ciśnienie wiatru w miejscach podziału prętów",
     "explanation": "Zakrzywione ciśnienie wiatru mogło dawać błędne ścinanie lub moment wewnątrz pręta. Wygeneruj ponownie obciążenia wiatrem i uruchom ponownie analizę."
+  },
+  "steel-held-interaction-and-shapes": {
+    "title": "CIRSOC 301: odrzucone H.1 wstrzymuje pręt, a zginanie rur, teowników i kątowników jest sprawdzane",
+    "explanation": "Pręt rozciągany bez opisanych połączeń końcowych miał odrzucone H.1, a aplikacja odczytywała to odrzucenie jako niespełnienie warunku z nieskończonym wytężeniem; teraz jest wstrzymany, a odrzucona interakcja nie wypiera już rzeczywistego niespełnienia przy innej sile. Sprawdzenie stali ocenia teraz zginanie rur prostokątnych i skrzynek (F.7), rur okrągłych (F.8), teowników i kątowników podwójnych (F.9), pojedynczych kątowników równoramiennych względem osi geometrycznej (F.10, z H.2, gdy działa siła podłużna lub drugi moment) oraz prętów pełnych (F.11), które wcześniej odrzucało; rury prostokątne przenoszą ścinanie obydwoma środnikami. Uruchom ponownie sprawdzenie stali."
+  },
+  "steel-net-section-rupture": {
+    "title": "Zerwanie przy rozciąganiu w przekroju netto według AISC 360 i EN 1993-1-1",
+    "explanation": "Sprawdzenie AISC 360 odczytywało zerwanie przy rozciąganiu w przekroju brutto (An = Ag, U = 1), gdy nic nie podawało połączenia końcowego, a sprawdzenie EN 1993-1-1 w ogóle nie miało Nu,Rd = 0.9·Anet·fu/γM2, więc stężenie na śruby spełniało warunki samym uplastycznieniem. Oba przyjmują teraz przekrój netto z opisanych połączeń końcowych pręta, czyli z danych, które CIRSOC 301 już odczytuje; pręt rozciągany bez nich nie jest oceniany, jak w CIRSOC 301. Opisz połączenia końcowe prętów rozciąganych i uruchom ponownie sprawdzenia według norm zagranicznych."
+  },
+  "steel-slenderness-limits": {
+    "title": "Granice smukłości D.1 i E.2 według CIRSOC 301",
+    "explanation": "CIRSOC 301-2018 wymaga kL/r ≤ 200 przy ściskaniu (E.2) i ≤ 300 przy rozciąganiu (D.1), a 150 i 250 przy oddziaływaniach dynamicznych innych niż wiatr; sprawdzenie nie oceniało żadnej z nich. Każdy pręt stalowy z siłą podłużną ma teraz granicę odpowiadającą jego sile, a pręt, który ją przekracza, nie spełnia warunków. Na pręcie można podać oddziaływania dynamiczne, wymiarowanie rządzone rozciąganiem (bez granicy dla ściskania) albo cięgno lub pręt okrągły ze wstępnym naciągiem (bez granicy dla rozciągania). Uruchom ponownie sprawdzenie stali."
   }
 }
