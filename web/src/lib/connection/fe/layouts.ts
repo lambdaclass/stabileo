@@ -16,6 +16,8 @@ import type { Vec3 } from './types';
 const BEAM_GAP = 0.01;
 /** How far a flush end plate reaches past the flanges, mm. */
 const FLUSH = 10;
+/** The height of a rib at the edge of a base plate, over its height at the column. */
+const RIB_TIP = 0.35;
 const CLEAT_CLEARANCE = 0.01;
 const WELD_MARGIN = 5;
 
@@ -228,8 +230,25 @@ export function layBasePlate(d: Draft, c: BasePlateConnection): string | null {
   anchors.forEach(([x, y], k) => d.bolts.push(anchor(d.name(c, `a${k}`), add(add(middle, up, x * MM), lat, y * MM), neg(dir), c.anchorD)));
   const ec = 4700 * Math.sqrt(c.concreteFc) * MPA;
   d.foundation = { plate, normal: dir, modulus: ec / (1.275 * Math.sqrt(N * MM * B * MM)) };
-  d.members.push(d.member(main, 0, 1.5 * depthOf(section)));
+  d.members.push(d.member(main, 0, Math.max(1.5 * depthOf(section), (c.ribs?.height ?? 0) * MM + depthOf(section))));
   d.weldEnd(main, plate, c.flangeWeld, c.webWeld);
+  if (c.ribs && section.shape === 'i') {
+    const tr = c.ribs.t * MM, hr = c.ribs.height * MM, zf = section.h / 2 - section.tf / 2;
+    const rib = (id: string, at: Vec3, out: Vec3, reach: number) => {
+      if (reach <= 0.01) return;
+      d.plates.push({ id: d.name(c, id), origin: at, u: out, v: dir, outline: [[0, 0], [reach, 0], [reach, RIB_TIP * hr], [0, hr]], thickness: tr, steel: d.plateSteel });
+    };
+    const clash = (x: number, y: number, line: 'x' | 'y', at: number, from: number) => (line === 'y' ? Math.abs(y - at) : Math.abs(x - at)) < tr / 2 + (c.anchorD * MM) / 2 + 0.005 && (line === 'y' ? Math.abs(x) : Math.abs(y)) >= from;
+    for (const [x, y] of anchors) {
+      const ax = x * MM, ay = y * MM;
+      if (clash(ax, ay, 'y', offY, section.h / 2)) return 'jointFe.unsupported.ribAnchor';
+      if (c.ribs.layout === 'cross' && [zf, -zf].some((z) => clash(ax, ay, 'x', z + offZ, section.b / 2))) return 'jointFe.unsupported.ribAnchor';
+    }
+    for (const sgn of [1, -1]) rib(`rib${sgn > 0 ? 'A' : 'B'}`, add(middle, up, sgn * section.h / 2), scale(up, sgn), (N * MM) / 2 - section.h / 2);
+    if (c.ribs.layout === 'cross') {
+      for (const [k, zs] of [zf, -zf].entries()) for (const sgn of [1, -1]) rib(`rib${k}${sgn > 0 ? 'A' : 'B'}`, add(add(middle, up, zs), lat, (sgn * section.b) / 2), scale(lat, sgn), (B * MM) / 2 - section.b / 2);
+    }
+  }
   return null;
 }
 

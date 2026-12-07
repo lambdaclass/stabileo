@@ -178,6 +178,17 @@
     </div>
     <WeldField label={tp('jointStudy.seam.flangesTo', { name: member?.name ?? '' })} value={c.flangeWeld} onchange={(flangeWeld) => set({ flangeWeld })} testid="joint-seam-flanges" />
     <WeldField label={tp('jointStudy.seam.webTo', { name: member?.name ?? '' })} value={c.webWeld} onchange={(webWeld) => set({ webWeld })} testid="joint-seam-web" />
+    <div class="cc-row">
+      <span class="cc-inline">{t('jointStudy.ribs')}</span>
+      <Segmented value={c.ribs?.layout ?? 'none'} options={(['none', 'web', 'cross'] as const).map((v) => ({ value: v, label: t(`jointStudy.ribs.${v}`) }))} onchange={(v) => set({ ribs: v === 'none' ? null : { layout: v as 'web', t: c.ribs?.t ?? 10, height: c.ribs?.height ?? 150 } })} testid="joint-ribs" />
+    </div>
+    {#if c.ribs}
+      {@const r = c.ribs}
+      <div class="cc-row">
+        <NumberField label={t('jointStudy.plate.t')} value={r.t} onchange={(v) => v && set({ ribs: { ...r, t: v } })} testid="joint-rib-t" />
+        <NumberField label={t('jointStudy.haunch.depth')} value={r.height} onchange={(v) => v && set({ ribs: { ...r, height: v } })} testid="joint-rib-height" />
+      </div>
+    {/if}
   {/if}
   {#if problem}<p class="cc-problem" role="alert" data-testid="joint-connection-problem">{problem}</p>{/if}
 </article>
