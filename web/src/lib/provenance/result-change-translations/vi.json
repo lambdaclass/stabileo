@@ -2322,5 +2322,17 @@
   "wind-pressure-at-member-cuts": {
     "title": "Áp lực gió tại các điểm chia thanh",
     "explanation": "Áp lực gió dạng cong có thể cho lực cắt hoặc mô men sai bên trong thanh. Hãy tạo lại tải gió và chạy lại phân tích."
+  },
+  "steel-held-interaction-and-shapes": {
+    "title": "CIRSOC 301: H.1 bị từ chối sẽ giữ thanh lại, và uốn của ống, thép chữ T và thép góc được kiểm tra",
+    "explanation": "Thanh chịu kéo chưa mô tả liên kết đầu thanh bị từ chối H.1, và ứng dụng đọc sự từ chối đó như một trường hợp không đạt với tỷ số vô hạn; nay thanh được giữ lại, và một tương tác bị từ chối không còn lấn át một trường hợp không đạt thật ở nội lực khác. Kiểm tra thép nay đánh giá uốn của ống chữ nhật và tiết diện hộp (F.7), ống tròn (F.8), thép chữ T và thép góc ghép đôi (F.9), thép góc đơn đều cạnh quanh trục hình học (F.10, kèm H.2 khi có lực dọc hoặc mô men thứ hai) và thanh đặc (F.11), những trường hợp trước đây bị từ chối; ống chữ nhật tính cả hai bụng khi chịu cắt. Hãy chạy lại kiểm tra thép."
+  },
+  "steel-net-section-rupture": {
+    "title": "Đứt do kéo trên tiết diện thực theo AISC 360 và EN 1993-1-1",
+    "explanation": "Kiểm tra AISC 360 đọc đứt do kéo trên tiết diện nguyên (An = Ag, U = 1) khi không có gì cho liên kết đầu thanh, còn kiểm tra EN 1993-1-1 hoàn toàn không có Nu,Rd = 0.9·Anet·fu/γM2, nên một thanh giằng liên kết bu lông đạt chỉ nhờ điều kiện chảy. Cả hai nay lấy tiết diện thực từ các liên kết đầu thanh đã mô tả, dữ liệu mà CIRSOC 301 vốn đã đọc; thanh chịu kéo không có dữ liệu này thì không được đánh giá, như với CIRSOC 301. Hãy mô tả liên kết đầu của các thanh chịu kéo và chạy lại các kiểm tra theo tiêu chuẩn nước ngoài."
+  },
+  "steel-slenderness-limits": {
+    "title": "Giới hạn độ mảnh D.1 và E.2 của CIRSOC 301",
+    "explanation": "CIRSOC 301-2018 yêu cầu kL/r ≤ 200 khi nén (E.2) và ≤ 300 khi kéo (D.1), 150 và 250 dưới tác động động lực khác gió; kiểm tra trước đây không đánh giá giới hạn nào. Mỗi thanh thép có lực dọc nay mang giới hạn ứng với lực của nó, và thanh vượt giới hạn thì không đạt. Trên thanh có thể khai báo tác động động lực, thiết kế do kéo chi phối (không có giới hạn khi nén) hoặc cáp hay thanh tròn căng trước (không có giới hạn khi kéo). Hãy chạy lại kiểm tra thép."
   }
 }
