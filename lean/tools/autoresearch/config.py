@@ -16,13 +16,18 @@ class ModelPreset:
     input_usd_per_mtok: float = 0.0
     output_usd_per_mtok: float = 0.0
     # Vast.ai GPU launch settings (used only when provider == "vast")
-    vast_image: str = "vllm/vllm-openai:latest"
+    vast_image: str = "vllm/vllm-openai:v0.19.0"
     vast_min_vram_mb: int = 0
+    vast_min_compute_cap: int = 800
+    vast_min_cuda: float = 12.9
+    vast_cpu_arch: str = "amd64"
     vast_max_dph_usd: float = 1.20
     vast_disk_gb: int = 90
+    vast_args: str = ""
     vast_onstart: str = ""
     # Recommended generation parameters
     temperature: float = 0.7
+    top_p: float = 0.95
     max_tokens: int = 4096
 
 
@@ -33,43 +38,56 @@ PRESETS: dict[str, ModelPreset] = {
         model="PrincetonPLI/Goedel-Prover-V3-FP8",
         description=(
             "Princeton PLI Goedel-Prover-V3 (27B Lean 4 agent fine-tuned from Qwen3.8-27B, "
-            "~28 GiB FP8) on a single 48-80 GB Vast.ai GPU via vLLM."
+            "~28 GiB FP8) on a single verified amd64 FP8 Vast.ai GPU (48-96 GB) via vLLM 0.19.0."
         ),
-        vast_image="vllm/vllm-openai:latest",
-        vast_min_vram_mb=44000,
-        vast_max_dph_usd=1.20,
-        vast_disk_gb=100,
-        vast_onstart=(
-            "python3 -m vllm.entrypoints.openai.api_server "
-            "--model ${VAST_MODEL:-PrincetonPLI/Goedel-Prover-V3-FP8} "
-            "--served-model-name ${VAST_SERVED_MODEL:-PrincetonPLI/Goedel-Prover-V3-FP8} "
-            "--api-key \"${VLLM_API_KEY}\" "
-            "--host 0.0.0.0 --port 8000 --max-model-len 16384"
+        vast_image="vllm/vllm-openai:v0.19.0",
+        vast_min_vram_mb=46000,
+        vast_min_compute_cap=890,
+        vast_min_cuda=12.9,
+        vast_cpu_arch="amd64",
+        vast_max_dph_usd=2.20,
+        vast_disk_gb=120,
+        vast_args=(
+            "{model} "
+            "--served-model-name {model} "
+            "--host 0.0.0.0 --port 8000 "
+            "--tensor-parallel-size 1 "
+            "--max-model-len 32768 "
+            "--max-num-seqs 4 "
+            "--gpu-memory-utilization 0.90 "
+            "--enable-prefix-caching "
+            "--gdn-prefill-backend triton "
+            "--reasoning-parser qwen3"
         ),
-        temperature=0.6,
-        max_tokens=4096,
+        temperature=0.7,
+        top_p=0.95,
+        max_tokens=8192,
     ),
     "vast-goedel-v2-8b": ModelPreset(
         name="vast-goedel-v2-8b",
         provider="vast",
         model="Goedel-LM/Goedel-Prover-V2-8B",
         description=(
-            "Ultra-cheap Goedel-Prover-V2-8B Lean 4 prover on a single 24 GB Vast.ai GPU "
-            "(RTX 3090/4090, ~$0.25-$0.45/hr) via vLLM."
+            "Ultra-cheap Goedel-Prover-V2-8B Lean 4 prover on a single 24 GB amd64 Vast.ai GPU "
+            "(RTX 3090/4090, ~$0.25-$0.50/hr) via vLLM."
         ),
-        vast_image="vllm/vllm-openai:latest",
+        vast_image="vllm/vllm-openai:v0.19.0",
         vast_min_vram_mb=22000,
-        vast_max_dph_usd=0.50,
-        vast_disk_gb=60,
-        vast_onstart=(
-            "python3 -m vllm.entrypoints.openai.api_server "
-            "--model ${VAST_MODEL:-Goedel-LM/Goedel-Prover-V2-8B} "
-            "--served-model-name ${VAST_SERVED_MODEL:-Goedel-LM/Goedel-Prover-V2-8B} "
-            "--api-key \"${VLLM_API_KEY}\" "
-            "--host 0.0.0.0 --port 8000 --max-model-len 16384"
+        vast_min_compute_cap=800,
+        vast_min_cuda=12.9,
+        vast_cpu_arch="amd64",
+        vast_max_dph_usd=0.55,
+        vast_disk_gb=70,
+        vast_args=(
+            "{model} "
+            "--served-model-name {model} "
+            "--host 0.0.0.0 --port 8000 "
+            "--max-model-len 16384 "
+            "--max-num-seqs 4"
         ),
         temperature=0.7,
-        max_tokens=4096,
+        top_p=0.95,
+        max_tokens=8192,
     ),
     "vast-loopedqwen": ModelPreset(
         name="vast-loopedqwen",
@@ -79,21 +97,24 @@ PRESETS: dict[str, ModelPreset] = {
             "Recurrent-depth LoopedQwen (github.com/jasontitus/loopedqwen) served via vLLM "
             "on an ephemeral Vast.ai GPU for proof sketching and building-code spec drafting."
         ),
-        vast_image="vllm/vllm-openai:latest",
-        vast_min_vram_mb=44000,
-        vast_max_dph_usd=1.25,
+        vast_image="vllm/vllm-openai:v0.19.0",
+        vast_min_vram_mb=46000,
+        vast_min_compute_cap=800,
+        vast_min_cuda=12.9,
+        vast_cpu_arch="amd64",
+        vast_max_dph_usd=1.50,
         vast_disk_gb=120,
         vast_onstart=(
-            "git clone --depth 1 https://github.com/jasontitus/loopedqwen /opt/loopedqwen && "
+            "(git clone --depth 1 https://github.com/jasontitus/loopedqwen /opt/loopedqwen && "
             "cd /opt/loopedqwen && pip install -q -e . && "
-            "python3 -m vllm.entrypoints.openai.api_server "
-            "--model ${VAST_MODEL:-${LOOPEDQWEN_MODEL:-Qwen/Qwen3-32B}} "
-            "--served-model-name ${VAST_SERVED_MODEL:-loopedqwen} "
-            "--api-key \"${VLLM_API_KEY}\" "
-            "--host 0.0.0.0 --port 8000 --max-model-len 16384"
+            "vllm serve \"${VAST_MODEL:-${LOOPEDQWEN_MODEL:-Qwen/Qwen3-32B}}\" "
+            "--served-model-name \"${VAST_SERVED_MODEL:-loopedqwen}\" "
+            "--host 0.0.0.0 --port 8000 --max-model-len 16384) "
+            "> /var/log/vllm.log 2>&1 &"
         ),
         temperature=0.6,
-        max_tokens=4096,
+        top_p=0.95,
+        max_tokens=8192,
     ),
     "openrouter-qwen-coder": ModelPreset(
         name="openrouter-qwen-coder",
@@ -104,6 +125,7 @@ PRESETS: dict[str, ModelPreset] = {
         input_usd_per_mtok=0.30,
         output_usd_per_mtok=1.20,
         temperature=0.6,
+        top_p=0.95,
         max_tokens=4096,
     ),
     "openrouter-deepseek": ModelPreset(
@@ -115,6 +137,7 @@ PRESETS: dict[str, ModelPreset] = {
         input_usd_per_mtok=0.27,
         output_usd_per_mtok=1.10,
         temperature=0.6,
+        top_p=0.95,
         max_tokens=4096,
     ),
     "local-openai": ModelPreset(
@@ -123,8 +146,9 @@ PRESETS: dict[str, ModelPreset] = {
         model="PrincetonPLI/Goedel-Prover-V3-FP8",
         base_url="http://127.0.0.1:8000/v1",
         description="Any already-running local/remote OpenAI-compatible vLLM or MLX endpoint ($0/hr).",
-        temperature=0.6,
-        max_tokens=4096,
+        temperature=0.7,
+        top_p=0.95,
+        max_tokens=8192,
     ),
 }
 
@@ -146,7 +170,9 @@ class RunConfig:
     rounds: int = 3
     samples_per_round: int = 2
     lean_timeout_s: int = 120
-    vast_ready_timeout_s: int = 600
+    vast_ready_timeout_s: int = 1200
+    vast_max_dph_override: float | None = None
+    vast_min_vram_override_mb: int | None = None
     forward_hf_token: bool = False
     dry_run: bool = False
     open_draft_pr: bool = False

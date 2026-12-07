@@ -168,7 +168,13 @@ def _normalize_ws(text: str) -> str:
 
 def _sanitized_lean_env() -> dict[str, str]:
     """Strip all API keys/tokens (OPENROUTER_API_KEY, VAST_API_KEY, HF_TOKEN, etc.) from Lean subprocesses."""
-    return {k: v for k, v in os.environ.items() if k in _LEAN_ENV_ALLOWLIST}
+    env = {k: v for k, v in os.environ.items() if k in _LEAN_ENV_ALLOWLIST}
+    elan_bin = Path.home() / ".elan" / "bin"
+    if elan_bin.is_dir():
+        cur_path = env.get("PATH", "")
+        if str(elan_bin) not in cur_path.split(os.pathsep):
+            env["PATH"] = f"{elan_bin}{os.pathsep}{cur_path}" if cur_path else str(elan_bin)
+    return env
 
 
 def parse_open_problems(path: Path) -> list[OpenProblem]:
