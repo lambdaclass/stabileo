@@ -5,8 +5,9 @@
    * its parts in the drawing.
    */
   import { t, tp } from '../../../lib/i18n';
-  import { CONNECTION_KINDS, defaultConnection, type Connection, type ConnectionKind } from '../../../lib/joint-study/connections';
+  import { CONNECTION_KINDS, defaultConnection, heldBy, type Connection, type ConnectionKind } from '../../../lib/joint-study/connections';
   import type { JointStudy } from '../../../lib/joint-study/study';
+  import { fitConnection } from '../../../lib/joint-study/propose';
   import { endPlateLayout } from '../../../lib/connection/typology/end-plate';
   import { shearTabLayout } from '../../../lib/connection/typology/shear-tab';
   import { basePlateLayout } from '../../../lib/connection/typology/base';
@@ -27,6 +28,7 @@
 
   const member = $derived(study.members.find((m) => m.id === c.member));
   const others = $derived(study.members.filter((m) => m.id !== c.member));
+  const free = $derived(c.kind === 'trussNode' ? study.members.filter((m) => m.id !== c.to && !study.connections.some((x) => heldBy(x).includes(m.id))) : []);
   const nameOf = (id: number) => study.members.find((m) => m.id === id)?.name ?? `#${id}`;
   const to = $derived(c.kind === 'basePlate' ? null : c.to);
   const kinds = $derived(member && (member.kind === 'brace' || member.section?.shape === 'angle' || member.section?.shape === 'flat') ? ['gusset', ...CONNECTION_KINDS.filter((k) => k !== 'gusset')] as ConnectionKind[] : [...CONNECTION_KINDS]);
@@ -35,7 +37,7 @@
   function kind(next: ConnectionKind) {
     const target = next === 'basePlate' ? null : to ?? others[0]?.id ?? null;
     const fresh = defaultConnection(next, c.id, c.member, target);
-    onchange('plateT' in fresh && 'plateT' in c ? { ...fresh, plateT: c.plateT } as Connection : fresh);
+    onchange(fitConnection('plateT' in fresh && 'plateT' in c ? { ...fresh, plateT: c.plateT } as Connection : fresh, study.members));
   }
   const set = <K extends Connection>(patch: Partial<K>) => onchange({ ...c, ...patch } as Connection);
   const auto = $derived.by(() => {
@@ -109,6 +111,29 @@
     <NumberField label={t('jointStudy.plate.t')} value={c.plateT} onchange={(v) => v && set({ plateT: v })} testid="joint-plate-t" />
     <WeldField label={tp('jointStudy.seam.gussetTo', { name: nameOf(c.to) })} value={c.supportWeld} onchange={(supportWeld) => set({ supportWeld })} testid="joint-seam-support" />
     <FasteningField label={tp('jointStudy.seam.memberTo', { name: member?.name ?? '' })} value={c.join} onchange={(join) => set({ join })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.count')} />
+  {:else if c.kind === 'trussNode'}
+    <NumberField label={t('jointStudy.plate.t')} value={c.plateT} onchange={(v) => v && set({ plateT: v })} testid="joint-plate-t" />
+    {#if ['i', 'box'].includes(study.members.find((m) => m.id === c.to)?.section?.shape ?? '')}
+      <WeldField label={tp('jointStudy.seam.gussetTo', { name: nameOf(c.to) })} value={c.carrierWeld} onchange={(carrierWeld) => set({ carrierWeld })} testid="joint-seam-support" />
+    {:else}
+      <FasteningField label={tp('jointStudy.seam.carrier', { name: nameOf(c.to) })} value={c.carrierJoin} onchange={(carrierJoin) => set({ carrierJoin })} testid="joint-seam-carrier" rowsLabel={t('jointStudy.bolt.count')} />
+    {/if}
+    {#each c.members as w (w.id)}
+      <div class="cc-web" data-testid="joint-truss-member" data-member={w.id}>
+        <FasteningField label={tp('jointStudy.seam.memberTo', { name: nameOf(w.id) })} value={w.join} onchange={(join) => set({ members: c.members.map((x) => (x.id === w.id ? { ...x, join } : x)) })} testid="joint-truss-join" rowsLabel={t('jointStudy.bolt.count')} />
+        {#if c.members.length > 1}<button type="button" class="cc-x" onclick={() => set({ members: c.members.filter((x) => x.id !== w.id), member: c.members.find((x) => x.id !== w.id)!.id })} aria-label={tp('jointStudy.member.remove', { name: nameOf(w.id) })}>×</button>{/if}
+      </div>
+    {/each}
+    {#if free.length}
+      <label class="cc-kind">{t('jointStudy.truss.add')}
+        <select value="" onchange={(e) => { const id = Number(e.currentTarget.value); e.currentTarget.value = ''; if (id) set({ members: [...c.members, { id, join: c.members[0]!.join }] }); }} data-testid="joint-truss-add">
+          <option value=""></option>
+          {#each free as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
+        </select>
+      </label>
+    {/if}
+  {:else if c.kind === 'lap'}
+    <FasteningField label={tp('jointStudy.seam.memberTo', { name: member?.name ?? '' })} value={c.join} onchange={(join) => set({ join })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.count')} />
   {:else if c.kind === 'basePlate'}
     <div class="cc-row">
       <NumberField label={t('jointStudy.plate.t')} value={c.plateT} onchange={(v) => v && set({ plateT: v })} testid="joint-plate-t" />
@@ -143,6 +168,8 @@
   .cc-kind select { flex: 1; }
   .cc-desc { margin: -4px 0 0; color: var(--st-text-3); font-size: 0.68rem; line-height: 1.4; }
   .cc-row { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+  .cc-web { display: flex; align-items: flex-start; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--st-hair); }
+  .cc-web > :global(:first-child) { flex: 1; }
   .cc-check { display: flex; align-items: center; gap: 6px; color: var(--st-text-2); font-size: 0.72rem; }
   .cc-problem { margin: 0; color: var(--st-red-text); font-size: 0.72rem; line-height: 1.4; }
   select { font: inherit; padding: 2px 4px; border: 1px solid var(--st-hair-strong); border-radius: 3px; background: var(--st-surface); color: var(--st-text); }
