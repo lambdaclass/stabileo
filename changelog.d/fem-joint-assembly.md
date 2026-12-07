@@ -38,3 +38,8 @@ A connection that stops because its tangent is singular reports where as data to
 #### A yielding weld no longer costs an unsymmetric factorization (2026-12-07)
 
 A weld scaled back along its own force has a symmetric tangent when its stiffness times its yield shape is the same on every axis. The welds with the elliptical criterion now take their stiffness that way (the shear along the weld as stiff as the normal over the square of the transverse factor), so a connection whose welds yield stays on Cholesky: an end plate of 12 670 equations went from 39.5 s to 8.2 s in WASM with the same result. The directional criterion couples two axes and keeps the general factorization.
+
+### Added
+#### The multiple of its forces at which a joint reaches its limit (2026-12-07)
+
+`limitUpTo` on `analyze_joint` goes on, after the state under each combination's forces, with the same forces growing, and reports the multiple at which the first check that decides reaches its limit or the joint stops carrying them (`limit` on each case; `reached: false` when the joint carried the most that was looked for). The plastic strain of a plate or a weld rises steeply once it yields, so its share of the strain limit says little of the load that is left and moves with the mesh; the multiple does not. The state reported is still the one under the forces given. `fem::connection::analyze_to_limit` does the same for a connection with any measure of how much of its limit a state has used, and `fem::solve::solve_while` lets a caller watching the steps stop the solution.
