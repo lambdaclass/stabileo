@@ -4,13 +4,13 @@
    * of a footing beside the classical bearing capacity, the wall and its props dig by dig, the
    * factor of safety of a slope. Then every stage with how far it got.
    */
-  import { t, tp } from '../../../../lib/i18n';
-  import { LIMIT_UP_TO, type GroundPlan } from '../../../../lib/ground/build';
-  import { digestExcavation, digestFooting, digestSlope, type SafetyDigest } from '../../../../lib/ground/digest';
-  import type { SoilResult } from '../../../../lib/ground/engine-types';
-  import type { GroundStudy } from '../../../../lib/ground/study';
-  import { bearingEstimates } from '../../../../lib/ground/theories';
-  import { stageLabel } from '../../../../lib/ground/stage-names';
+  import { t, tp } from '../../../lib/i18n';
+  import { LIMIT_UP_TO, type GroundPlan } from '../../../lib/ground/build';
+  import { digestExcavation, digestFooting, digestSlope, type SafetyDigest } from '../../../lib/ground/digest';
+  import type { SoilResult } from '../../../lib/ground/engine-types';
+  import type { GroundStudy } from '../../../lib/ground/study';
+  import { bearingEstimates } from '../../../lib/ground/theories';
+  import { stageLabel } from '../../../lib/ground/stage-names';
 
   let { study, plan, result, stageId, onstage, canApply = false, onapply }: {
     study: GroundStudy;

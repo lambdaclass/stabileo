@@ -3,8 +3,8 @@
    * What a ground study states, section by section: each opens on demand and says in its heading
    * what it holds. Every change is written to the study at once.
    */
-  import { t, tp } from '../../../../lib/i18n';
-  import { GROUND_THEORIES, newLayer, type ExcavationProp, type FootingLoad, type GroundLayer, type GroundStudy } from '../../../../lib/ground/study';
+  import { t, tp } from '../../../lib/i18n';
+  import { GROUND_THEORIES, newLayer, type ExcavationProp, type FootingLoad, type GroundLayer, type GroundStudy } from '../../../lib/ground/study';
 
   let { study, onchange, canRefresh = false, onrefresh }: {
     study: GroundStudy;

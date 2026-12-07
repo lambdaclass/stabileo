@@ -45,7 +45,6 @@
   import ProSteelSheetsTab from '../steel-sheets/ProSteelSheetsTab.svelte';
   import ProConnectionsTab from '../ProConnectionsTab.svelte';
   import JointCalculator from './joint-fe/JointCalculator.svelte';
-  import GroundDesk from './ground/GroundDesk.svelte';
   import { deskRows } from './desk-rows';
   import { untrack } from 'svelte';
   import { verificationStore } from '../../../lib/store/verification.svelte';
@@ -231,7 +230,6 @@
         {:else if deskUi.tab === 'connections'}<div class="dd-classic"><ProConnectionsTab /></div>
         {:else if deskUi.tab === 'steelInventory'}<div class="dd-classic"><SteelPanel /></div>
         {:else if __PUBLIC_FEATURES__.proJointFe && deskUi.tab === 'jointFe'}<JointCalculator />
-        {:else if __PUBLIC_FEATURES__.proGroundFe && deskUi.tab === 'groundFe'}<GroundDesk />
         {:else if deskUi.tab === 'codes'}<DeskOtherCodes />
         {:else if deskUi.tab === 'detailing'}<DeskDetailing />
         {:else if deskUi.tab === 'column'}<ColumnEditor memberId={deskUi.selected} />

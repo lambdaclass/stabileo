@@ -6,7 +6,8 @@
    */
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, resultsStore } from '../../../lib/store';
-  import { ALL_LOADS_CASE, JOINT_FE_QUALITIES, governingCase, jointFeSetup, jointFeStore, setJointApart, type JointFeQuality } from '../../../lib/store/joint-fe.svelte';
+  import { ALL_LOADS_CASE, JOINT_FE_QUALITIES, governingCase, jointFeSetup, jointFeStore, jointRunShare, setJointApart, type JointFeQuality } from '../../../lib/store/joint-fe.svelte';
+  import StudyProgress from '../fe-studies/StudyProgress.svelte';
   import { jointDesignStore } from '../../../lib/store/joint-design.svelte';
   import { openDeskAt } from '../../../lib/pro/design-navigation';
   import { JOINT_FE_FIELDS, JOINT_FE_UNITS, deformationScale, fieldRange, type JointFeField, type JointResultView } from '../../../lib/three/joint-fe-meshes';
@@ -53,6 +54,12 @@
   const verdict = (c: FeCaseResult) => (carries(c) ? (c.passes ? 'ok' : 'bad') : 'short');
   const unbalanced = (c: FeCaseResult) => ({ force: Math.hypot(...c.unbalancedForce), moment: Math.hypot(...c.unbalancedMoment) });
 
+  const progressSteps = $derived(run?.status === 'running' ? run.cases.map((c, i) => {
+    const under = run.under[i];
+    const label = caseName(input?.cases[i]?.id ?? '');
+    return c ? { label, state: 'done' as const } : under ? { label, state: 'now' as const, note: `×${under.multiple.toFixed(2)}` } : { label, state: 'next' as const };
+  }) : []);
+
   function analyse() { if (input) { picked = null; void jointFeStore.analyze(nodeId, input); } }
 </script>
 
@@ -74,7 +81,7 @@
     <div class="jf-row">
       {#if run?.status === 'running'}
         <button class="jf-btn" onclick={() => jointFeStore.stop(nodeId)} data-testid="joint-fe-stop">{t('jointFe.stop')}</button>
-        <span class="jf-progress" role="status" data-testid="joint-fe-progress">{tp('jointFe.progress', { done: run.cases.filter((c) => c).length, total: run.cases.length })}</span>
+        <span class="jf-progress" data-testid="joint-fe-progress">{tp('jointFe.progress', { done: run.cases.filter((c) => c).length, total: run.cases.length })}</span>
       {:else}
         <button class="jf-btn jf-run" onclick={analyse} data-testid="joint-fe-run">{t(fresh ? 'jointFe.rerun' : 'jointFe.run')}</button>
       {/if}
@@ -106,6 +113,9 @@
       {/if}
     </div>
 
+    {#if run?.status === 'running'}
+      <div class="jf-running"><StudyProgress title={t('jointFe.progress.title')} share={jointRunShare(run)} since={run.startedAt} compact steps={progressSteps} /></div>
+    {/if}
     {#if run && !fresh && run.status !== 'running'}<p class="jf-note" data-testid="joint-fe-stale">{t('jointFe.stale')}</p>{/if}
     {#if fresh?.status === 'failed'}<p class="jf-why" data-testid="joint-fe-failed">{tp('jointFe.failed', { message: fresh.message ?? '' })}</p>{/if}
 
@@ -152,6 +162,7 @@
   .jf-run { border-color: var(--st-accent); }
   .jf-btn:focus-visible, select:focus-visible, .jf-link:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
   .jf-progress, .jf-note, .jf-n { color: var(--st-text-2); }
+  .jf-running { margin: 0 0 6px; }
   .jf-note, .jf-n { margin: 4px 0 0; }
   .jf-why { color: var(--st-warn); margin: 4px 0 0; }
   .jf-verdict { margin: 0 0 6px; font-weight: 600; color: var(--st-text); }

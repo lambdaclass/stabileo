@@ -8,7 +8,7 @@
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore, resultsStore } from '../../../../lib/store';
   import { jointDesignStore } from '../../../../lib/store/joint-design.svelte';
-  import { apartJoints, feJoints, governingCase, jointFeSetup, jointFeStore, proposeFeJoint, setJointApart, type FeJoint } from '../../../../lib/store/joint-fe.svelte';
+  import { apartJoints, feJoints, governingCase, jointFeSetup, jointFeStore, jointRunShare, proposeFeJoint, setJointApart, type FeJoint } from '../../../../lib/store/joint-fe.svelte';
   import JointFePanel from '../../connections/JointFePanel.svelte';
   import JointTypologyPanel from '../../connections/JointTypologyPanel.svelte';
   import JointLoadsTable from '../../connections/JointLoadsTable.svelte';
@@ -30,7 +30,7 @@
 
   function badge(j: FeJoint): { text: string; state: 'ok' | 'bad' | 'none' | 'busy' } {
     const run = jointFeStore.runOf(j.nodeId);
-    if (run?.status === 'running') return { text: `${run.cases.filter((c) => c).length}/${run.cases.length}`, state: 'busy' };
+    if (run?.status === 'running') return { text: `${Math.round(100 * jointRunShare(run))} %`, state: 'busy' };
     const worst = run ? governingCase(run.cases) : null;
     if (!worst) return { text: '—', state: 'none' };
     if (worst.analysis.loadFactor < 1 - 1e-9) return { text: `${Math.round(100 * worst.analysis.loadFactor)} %`, state: 'bad' };

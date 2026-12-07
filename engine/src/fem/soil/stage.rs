@@ -461,7 +461,7 @@ pub(crate) fn unbalance(site: &Site, input: &SoilInput, waters: &Waters, stage: 
 }
 
 /// Bring the ground from the state it is in to equilibrium with what the stage has.
-pub(crate) fn plastic(site: &Site, input: &SoilInput, waters: &Waters, stage: &str, config: &Config, mut state: State) -> Result<(State, Run), String> {
+pub(crate) fn plastic(site: &Site, input: &SoilInput, waters: &Waters, stage: &str, config: &Config, mut state: State, advance: &mut dyn FnMut(f64)) -> Result<(State, Run), String> {
     let loads = external(site, input, waters, config, &state)?;
     let (mut model, slots) = assemble(site, &mut state)?;
     let held = hold(site, input, stage, config, &model, &state.moved)?;
@@ -482,6 +482,7 @@ pub(crate) fn plastic(site: &Site, input: &SoilInput, waters: &Waters, stage: &s
             for (path, point) in paths.iter_mut().zip(watched(site, model, step.load_factor)) {
                 path.push(point);
             }
+            advance(step.load_factor.clamp(0.0, 1.0));
         })?;
         run.completed = outcome.completed();
         run.reached = outcome.load_factor;
@@ -555,7 +556,7 @@ const SAFETY_LARGEST_STEP: f64 = 0.2;
 /// Divide the strength of the ground by a growing factor, with everything else as it is, until
 /// no equilibrium is found: the last factor it held is the factor of safety. The state returned
 /// is the one under that factor, with the displacements the weakening caused.
-pub(crate) fn safety(site: &Site, input: &SoilInput, waters: &Waters, stage: &str, config: &Config, mut state: State) -> Result<(State, Run), String> {
+pub(crate) fn safety(site: &Site, input: &SoilInput, waters: &Waters, stage: &str, config: &Config, mut state: State, advance: &mut dyn FnMut(f64, f64)) -> Result<(State, Run), String> {
     state.u.fill(0.0);
     let loads = external(site, input, waters, config, &state)?;
     let (mut model, slots) = assemble(site, &mut state)?;
@@ -578,6 +579,7 @@ pub(crate) fn safety(site: &Site, input: &SoilInput, waters: &Waters, stage: &st
     let mut settling = Settling::new(&mut model, &held.reduction, &loading)?;
     while step >= options.safety.tolerance {
         let trial = result.factor + step;
+        advance(result.factor, step);
         settling.model().materials = site.materials.iter().map(|m| weakened(m, trial)).collect();
         let mut found = settling.settle(if symmetric { &control } else { &patient });
         if symmetric && found.is_none() && step <= PATIENT_BELOW {

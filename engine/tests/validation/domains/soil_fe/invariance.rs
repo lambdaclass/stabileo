@@ -116,3 +116,35 @@ fn the_mirror_image_of_the_ground_moves_as_the_mirror_image() {
     let (a, b) = (edge(&reference), edge(&mirrored));
     assert!(close(b[0], -a[0], 0.03) && close(b[1], a[1], 0.03), "{a:?} against {b:?}");
 }
+
+#[test]
+fn an_analysis_tells_each_stage_in_order_and_how_far_it_is_through_it() {
+    use dedaliano_engine::fem::soil::{self, input::StageKind, Progress, SoilInput};
+    let model = json!({
+        "materials": [{ "id": "clay", "law": { "model": "mohrCoulomb", "e": 2e4, "nu": 0.3, "cohesion": 12.0, "frictionAngle": 20.0 }, "unitWeight": 18.0 }],
+        "regions": [{ "id": "bank", "material": "clay", "outline": [[0.0, 0.0], [12.0, 0.0], [12.0, 3.0], [8.0, 3.0], [4.0, 5.0], [0.0, 5.0]] }],
+        "stages": [
+            { "id": "weight", "kind": "gravity", "regions": ["bank"] },
+            { "id": "safety", "kind": "safety" },
+        ],
+        "mesh": { "size": 1.0 },
+    });
+    let input: SoilInput = serde_json::from_value(model).unwrap();
+    let mut told: Vec<Progress> = Vec::new();
+    let watched = soil::analyze_watched(&input, &mut |at| told.push(at.clone())).unwrap();
+    let plain = soil::analyze(&input).unwrap();
+    assert_eq!(serde_json::to_string(&watched).unwrap(), serde_json::to_string(&plain).unwrap(), "watching changes nothing");
+
+    assert!(told.iter().all(|at| at.stages == 2));
+    assert!(told.windows(2).all(|w| w[0].stage <= w[1].stage), "stages are told in order");
+    let weight: Vec<&Progress> = told.iter().filter(|at| at.stage == 0).collect();
+    assert_eq!(weight[0].fraction, Some(0.0));
+    assert_eq!(weight[0].kind, StageKind::Gravity);
+    assert!(weight.windows(2).all(|w| w[0].fraction <= w[1].fraction), "a stage only advances");
+    assert_eq!(weight.last().unwrap().fraction, Some(1.0));
+    let search: Vec<&Progress> = told.iter().filter(|at| at.stage == 1 && at.factor.is_some()).collect();
+    assert!(search.len() > 3 && search.iter().all(|at| at.fraction.is_none() && at.step.unwrap() > 0.0));
+    assert!(search.windows(2).all(|w| w[0].factor <= w[1].factor), "the factor held only grows");
+    let found = stage(&watched, "safety").safety.as_ref().unwrap().factor;
+    assert!(search.last().unwrap().factor.unwrap() <= found + 1e-12);
+}
