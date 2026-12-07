@@ -15429,6 +15429,8 @@ const zh: Translations = {
   "jointStudy.name.diagonal": "斜腹杆",
   "jointStudy.name.post": "竖杆",
   "jointStudy.name.purlin": "檩条",
+  "jointStudy.template.columnCap": "柱顶连续梁",
+  "jointStudy.template.baseHollow": "空心柱柱脚",
   "drawing.cap.of": "{what} · {kind}",
   "drawing.cap.kind.elevation": "立面",
   "drawing.cap.kind.section": "剖面",

@@ -13,8 +13,8 @@ export const JOINT_GROUPS = {
   beamColumn: ['beamColumn', 'beamColumnFlush', 'beamColumnHaunch', 'beamColumnWelded', 'beamColumnCleat', 'beamColumnWeb', 'beamColumnCross'],
   beamBeam: ['beamBeam', 'beamBeamBoth'],
   frame: ['knee', 'kneeHaunch', 'apex'],
-  splices: ['splice', 'spliceEndPlate', 'columnSplice', 'columnOnBeam'],
-  bases: ['base', 'baseRibs', 'baseCross', 'baseBrace'],
+  splices: ['splice', 'spliceEndPlate', 'columnSplice', 'columnOnBeam', 'columnCap'],
+  bases: ['base', 'baseRibs', 'baseCross', 'baseHollow', 'baseBrace'],
   trusses: ['brace', 'trussNode'],
 } as const;
 export type JointGroup = keyof typeof JOINT_GROUPS;
@@ -60,6 +60,8 @@ function membersOf(template: JointTemplate, n: TemplateNames): Made {
     case 'spliceEndPlate': return { members: [beam(1, at(0, 0), `${n.beam} 1`), beam(2, at(180, 0), `${n.beam} 2`)], loaded: [[1, bending]], tweak: (c) => (c.kind === 'splice' ? defaultConnection('endPlate', c.id, c.member, c.to) : c) };
     case 'columnSplice': return { members: [column(1, DOWN, `${n.column} 1`), column(2, UP, `${n.column} 2`)], loaded: [[2, [-200, 0, 10, 0, 20, 0]]], tweak: (c) => (c.kind === 'endPlate' ? defaultConnection('splice', c.id, c.member, c.to) : c) };
     case 'columnOnBeam': return { members: [beam(1, at(180, 0), `${n.beam} 1`, 'IPE 400'), beam(2, at(0, 0), `${n.beam} 2`, 'IPE 400'), column(3, UP)], loaded: [[3, [-150, 0, 5, 0, 5, 0]]] };
+    case 'columnCap': return { members: [beam(1, at(180, 0), `${n.beam} 1`, 'IPE 400'), beam(2, at(0, 0), `${n.beam} 2`, 'IPE 400'), column(3, DOWN)], loaded: [[3, [-150, 0, 5, 0, 5, 0]]] };
+    case 'baseHollow': return { members: [column(1, UP, n.column, 'SHS 180x180x8')], loaded: [[1, [-250, 0, 15, 0, 20, 0]]], supported: true };
     case 'base': return { members: [column(1, UP)], loaded: [[1, [-300, 0, 20, 0, 20, 0]]], supported: true };
     case 'baseRibs': return { members: [column(1, UP)], loaded: [[1, [-300, 0, 30, 0, 60, 0]]], supported: true, tweak: (c) => (c.kind === 'basePlate' ? { ...c, length: 400, width: 400, ribs: { layout: 'web', t: 12, height: 150 } } : c) };
     case 'baseCross': return { members: [column(1, UP)], loaded: [[1, [-300, 0, 30, 0, 60, 0]]], supported: true, tweak: (c) => (c.kind === 'basePlate' ? { ...c, length: 450, width: 450, anchors: 4, ribs: { layout: 'cross', t: 12, height: 150 } } : c) };

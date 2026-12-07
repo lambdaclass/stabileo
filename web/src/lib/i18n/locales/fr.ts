@@ -15050,6 +15050,8 @@ const fr: Translations = {
   'jointStudy.name.diagonal': 'Diagonale',
   'jointStudy.name.post': 'Montant',
   'jointStudy.name.purlin': 'Panne',
+  'jointStudy.template.columnCap': 'Poutre continue sur poteau',
+  'jointStudy.template.baseHollow': 'Pied de poteau tubulaire',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'élévation',
   'drawing.cap.kind.section': 'coupe',

@@ -15050,6 +15050,8 @@ const de: Translations = {
   'jointStudy.name.diagonal': 'Diagonale',
   'jointStudy.name.post': 'Pfosten',
   'jointStudy.name.purlin': 'Pfette',
+  'jointStudy.template.columnCap': 'Durchlaufträger auf Stütze',
+  'jointStudy.template.baseHollow': 'Fuß einer Hohlprofilstütze',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'Ansicht',
   'drawing.cap.kind.section': 'Schnitt',
