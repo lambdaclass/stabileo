@@ -18,3 +18,7 @@ Validated against closed forms and published values: stresses at rest in layered
 The mesh is of triangles of six or fifteen nodes over the regions as given, with sides along plates, loaded lines and every water level, finer at the ends of loaded strips and of plates. Its points are set on a lattice of the size asked, in a row beside every edge and in rings that grow away from each place asked to be finer, and triangulated once.
 
 Newton's iterations use a line search by default in ground stages: without it a footing on sand with a small cohesion ran out of steps at half its load on one mesh and carried it all on the mirror image of that mesh.
+
+The search for the factor of safety keeps one system for all its trials and factorizes the elastic stiffness once. Ground whose flow is associated is tried with Newton first, a handful of iterations, and with the elastic stiffness when the step is already small; ground whose flow is not associated goes straight to the elastic stiffness, since its tangent is unsymmetric, costs ten times as much to factorize and seldom carries a change of strength. The step grows with the factor reached. A footing on sand with a factor of safety of 3.1 went from 42 s to 9 s with the same answer.
+
+`Control.elasticWhenSingular` lets the solver go on with the elastic stiffness for an iteration whose tangent is singular: soil at its apex beside a bared face has no tangent stiffness and is no mechanism. Ground stages turn it on; elsewhere a singular tangent is still reported with where it is.
