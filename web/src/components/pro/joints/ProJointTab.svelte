@@ -9,7 +9,7 @@
   import { jointStudies, modelJoints } from '../../../lib/store/joint-studies.svelte';
   import { jointView } from '../../../lib/store/joint-view.svelte';
   import { jointBadge, jointRunShare } from '../../../lib/joint-study/run';
-  import { JOINT_TEMPLATES, type JointTemplate } from '../../../lib/joint-study/scratch';
+  import { JOINT_GROUPS, JOINT_TEMPLATES, templateNames, type JointTemplate } from '../../../lib/joint-study/scratch';
   import JointTemplateFigure from './JointTemplateFigure.svelte';
   import JointWorkspace from './JointWorkspace.svelte';
 
@@ -25,9 +25,7 @@
     if (id !== undefined) jointView.show(id);
   }
   function scratch(template: JointTemplate) {
-    const id = jointStudies.addScratch(template, t(`jointStudy.template.${template}`), {
-      column: t('jointStudy.role.column'), beam: t('jointStudy.role.beam'), brace: t('jointStudy.role.brace'), rafter: t('jointStudy.name.rafter'), girder: t('jointStudy.name.girder'),
-    }, tp('jointStudy.forces.default', { n: 1 }));
+    const id = jointStudies.addScratch(template, t(`jointStudy.template.${template}`), templateNames(t), tp('jointStudy.forces.default', { n: 1 }));
     jointView.show(id);
   }
 </script>

@@ -8,7 +8,7 @@
   import { modelStore } from '../../../lib/store';
   import { jointDesignStore } from '../../../lib/store/joint-design.svelte';
   import { jointStudies, modelJoints, type ModelJoint } from '../../../lib/store/joint-studies.svelte';
-  import { JOINT_TEMPLATES, type JointTemplate } from '../../../lib/joint-study/scratch';
+  import { JOINT_GROUPS, templateNames, type JointTemplate } from '../../../lib/joint-study/scratch';
   import JointTemplateFigure from './JointTemplateFigure.svelte';
 
   let { onstarted, solved, selectedNode = null }: { onstarted: (id: number) => void; solved: boolean; selectedNode?: number | null } = $props();
@@ -33,9 +33,7 @@
     if (first !== undefined) onstarted(first);
   }
   function scratch(template: JointTemplate) {
-    const id = jointStudies.addScratch(template, t(`jointStudy.template.${template}`), {
-      column: t('jointStudy.role.column'), beam: t('jointStudy.role.beam'), brace: t('jointStudy.role.brace'), rafter: t('jointStudy.name.rafter'), girder: t('jointStudy.name.girder'),
-    }, tp('jointStudy.forces.default', { n: 1 }));
+    const id = jointStudies.addScratch(template, t(`jointStudy.template.${template}`), templateNames(t), tp('jointStudy.forces.default', { n: 1 }));
     onstarted(id);
   }
 </script>
@@ -75,14 +73,17 @@
   <section class="js-scratch">
     <h2>{t('jointStudy.start.scratch')}</h2>
     <p class="js-dim">{t('jointStudy.start.scratchHint')}</p>
-    <div class="js-cards">
-      {#each JOINT_TEMPLATES as template (template)}
-        <button type="button" class="js-card" onclick={() => scratch(template)} data-testid="joint-new-{template}">
-          <JointTemplateFigure {template} />
-          <strong>{t(`jointStudy.template.${template}`)}</strong>
-        </button>
-      {/each}
-    </div>
+    {#each Object.entries(JOINT_GROUPS) as [group, templates] (group)}
+      <h3 class="js-group">{t(`jointStudy.group.${group}`)}</h3>
+      <div class="js-cards" data-testid="joint-group-{group}">
+        {#each templates as template (template)}
+          <button type="button" class="js-card" onclick={() => scratch(template)} data-testid="joint-new-{template}">
+            <JointTemplateFigure {template} />
+            <strong>{t(`jointStudy.template.${template}`)}</strong>
+          </button>
+        {/each}
+      </div>
+    {/each}
   </section>
 </div>
 
@@ -102,6 +103,7 @@
   .js-btn { font: inherit; padding: 5px 12px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-2); color: var(--st-text); cursor: pointer; margin-bottom: 8px; }
   .js-btn.primary { background: var(--st-accent, var(--st-surface-3)); color: var(--st-on-accent, var(--st-text)); border-color: var(--st-accent); font-weight: 600; }
   .js-btn:disabled { opacity: 0.5; cursor: default; }
+  .js-group { margin: 14px 0 6px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-3); }
   .js-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 10px; }
   .js-card { display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; padding: 12px 8px; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); color: var(--st-text); cursor: pointer; text-align: center; }
   .js-card:hover { border-color: var(--st-accent); }
