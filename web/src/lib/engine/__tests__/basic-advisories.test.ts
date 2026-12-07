@@ -95,11 +95,11 @@ describe('an advisory is shown once', () => {
     const { default: Banner } = await import('../../../components/ContainmentBanner.svelte');
     const banner = render(Banner, { props: { disposition: resultsStore.knownIssues, preserveModel: true } }).body;
     expect(banner.match(/#426/g)).toHaveLength(1);
-    expect(html.match(/#426/g)).toHaveLength(1);
-    expect(html).toContain('role="alert"');
+    expect(html.match(/#426/g)?.length ?? 0).toBe(__PUBLIC_FEATURES__.proPlatesUnified ? 0 : 1);
+    expect(html.includes('role="alert"')).toBe(!__PUBLIC_FEATURES__.proPlatesUnified);
   }, 60_000);
 
-  it('the Advanced panel does not render the known-issue messages', async () => {
+  it('the Advanced panel keeps the published warning in view (#1928)', async () => {
     await load('portal-frame');
     const clean = modelStore.solve(false);
     expect(typeof clean).not.toBe('string');
@@ -109,6 +109,6 @@ describe('an advisory is shown once', () => {
     const { default: Advanced } = await import('../../../components/toolbar/ToolbarAdvanced.svelte');
     const html = render(Advanced).body;
     expect(html).toContain('button');
-    expect(html).not.toContain('#426');
+    expect(html.includes('#426')).toBe(!__PUBLIC_FEATURES__.proPlatesUnified);
   });
 });
