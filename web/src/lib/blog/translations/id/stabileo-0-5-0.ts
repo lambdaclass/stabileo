@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Sejak 0.4.0 kami terus memeriksa Stabileo dari beberapa sisi sekaligus: solver terhadap solusi yang dipublikasikan dan program lain, pemeriksaan desain terhadap contoh hitungan, struktur yang sama setelah dinomori ulang, diskalakan ulang dan dipindahkan, serta berkas yang disimpan oleh rilis-rilis sebelumnya. Dari situ ditemukan dua puluh tiga cacat lagi yang dapat memberi hasil keliru atau tidak konservatif. Setiap cacat memiliki pemberitahuan keselamatan yang menjelaskan apa yang salah, siapa yang terdampak, dan apa yang perlu diperiksa ulang. Dua puluh dua sudah diperbaiki; keruntuhan plastis 2D (SA-2026-044) tetap ditolak sampai #758 diperbaiki."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Gudang beton dari galeri Stabileo PRO, dengan dinding yang dimodelkan sebagai cangkang dan atap dari rangka batang baja.",
+      "caption": "Model dengan dinding cangkang. Proyek dengan cangkang yang dihitung sebelum 0.5.0 menyebut pemberitahuan SA-2026-047 saat dibuka."
+    },
+    {
       "k": "note",
       "t": "stabileo.com menerbitkan setiap perubahan segera setelah digabungkan, sehingga sebagian besar perbaikan ini sudah aktif, masing-masing sejak hari penggabungannya. Proyek yang disimpan sebelum perubahan yang menyangkutnya akan meminta pemeriksaan ulang saat dibuka, dalam bahasa pembaca. Dua perbaikan tidak dapat melakukannya: model 2D yang dipotong dari 3D sebelum #1295 terbuka tanpa pemberitahuan, karena modelnya sendiri yang salah (SA-2026-035). Potong ulang dari 3D, atau hitung dalam 3D. Hal yang sama berlaku untuk persegi panjang atau tabung yang diimpor dari Excel atau IFC sebelum #1310 (SA-2026-039): impor ulang."
     },

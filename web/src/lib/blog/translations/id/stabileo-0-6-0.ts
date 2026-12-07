@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "Dialog pemeriksaan ulang hasil di Stabileo Basic, yang mencantumkan perubahan yang memengaruhi proyek tersimpan yang lebih lama.",
-      "caption": "Dialog pemeriksaan ulang hasil yang diilustrasikan dalam artikel 0.5.0."
+      "alt": "Jembatan kabel pancang dari galeri Stabileo PRO, dengan dek, menara, dan kabel-kabelnya.",
+      "caption": "Jembatan kabel pancang. Di antara perbaikan lain, 0.6.0 mencegah analisis lanjutan memberi kabel kekuatan tekan (SA-2026-059) dan mengoreksi selubung beban bergerak (SA-2026-051 sampai SA-2026-053)."
     },
     {
       "k": "h",

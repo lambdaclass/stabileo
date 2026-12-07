@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Versi 0.3.0 dirilis pada 21 Oktober 2026. Sejak 0.2.0 kami terus memeriksa solver dengan beberapa cara independen dan menemukan enam belas cacat lagi yang dapat memberikan hasil keliru. Semuanya sudah diperbaiki, dan masing-masing memiliki pemberitahuan keselamatan yang dipublikasikan, yang menjelaskan apa yang salah, siapa yang terdampak, dan apa yang perlu diperiksa ulang."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Busur bersendi dalam ruang yang dihitung di Stabileo, dengan diagram gaya aksial di sepanjang busur.",
+      "caption": "Busur di luar bidang X–Z, salah satu kasus yang diperbaiki 0.3.0."
+    },
+    {
       "k": "note",
       "t": "stabileo.com mempublikasikan setiap perubahan segera setelah digabungkan, sehingga perbaikan ini sudah aktif sejak 19, 20, atau 21 Oktober. Aplikasi menyampaikan satu kali bahwa hasil mungkin berubah, dan proyek yang disimpan sebelum perubahan yang berkaitan meminta pemeriksaan ulang saat dibuka."
     },

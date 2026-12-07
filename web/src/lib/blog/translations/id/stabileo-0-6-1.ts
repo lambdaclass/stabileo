@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Dialog pemeriksaan ulang hasil di Stabileo Basic, yang mencantumkan perubahan yang memengaruhi proyek tersimpan yang lebih lama.",
-      "caption": "Hasil Anda dapat berubah: jalankan ulang proyek yang terdampak"
+      "alt": "Gudang baja dari galeri Stabileo PRO dengan beban atap digambar pada batang-batangnya.",
+      "caption": "Gudang dengan beban pada atapnya. 0.6.1 memperbaiki beban salju yang dibuat generator: tumpukan salju pada beda tinggi atap (SA-2026-065) dan pengaruh rotasi denah (SA-2026-067). Buat ulang beban sebelum menghitung lagi."
     },
     {
       "k": "h",
