@@ -30,5 +30,5 @@ pub use preconditioner::{
     Ic0Preconditioner, ShiftedIcPreconditioner, MicPreconditioner,
 };
 pub use pcg::{pcg_solve, PcgResult};
-pub use sparse_lu::{sparse_lu, symmetric_pattern_order, GeneralCsc, SparseLu};
+pub use sparse_lu::{sparse_lu, sparse_lu_located, symmetric_pattern_order, GeneralCsc, SparseLu};
 pub use gmres::{gmres_solve, GmresResult};

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::dof::Reduction;
-use crate::linalg::{numeric_cholesky, sparse_cholesky_solve, sparse_lu, symbolic_cholesky, symmetric_pattern_order, CscMatrix, GeneralCsc, NumericCholesky, SparseLu, SymbolicCholesky};
+use crate::linalg::{numeric_cholesky, sparse_cholesky_solve, sparse_lu_located, symbolic_cholesky, symmetric_pattern_order, CscMatrix, GeneralCsc, NumericCholesky, SparseLu, SymbolicCholesky};
 
 /// How an element's degrees of freedom act on the equations.
 #[derive(Debug, Clone, Default)]
@@ -61,6 +61,7 @@ pub struct SparseSystem {
     general: Option<GeneralCsc>,
     symbolic: Option<Rc<SymbolicCholesky>>,
     lu_order: Option<Vec<usize>>,
+    singular_at: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,7 +112,7 @@ impl SparseSystem {
             let values = vec![0.0; row_idx.len()];
             GeneralCsc { n, col_ptr, row_idx, values }
         });
-        SparseSystem { general_now: storage == Storage::General, lower, general, symbolic: None, lu_order: None }
+        SparseSystem { general_now: storage == Storage::General, lower, general, symbolic: None, lu_order: None, singular_at: None }
     }
 
     pub fn n(&self) -> usize {
@@ -193,11 +194,19 @@ impl SparseSystem {
         GeneralCsc::from_triplets(a.n, &rows, &cols, &vals)
     }
 
+    /// The equation whose pivot vanished, when the last factorization found the tangent singular
+    /// by Cholesky.
+    pub fn singular_equation(&self) -> Option<usize> {
+        self.singular_at
+    }
+
     pub fn factorize(&mut self) -> Result<Factor, String> {
+        self.singular_at = None;
         if !self.general_now {
             let symbolic = self.symbolic.get_or_insert_with(|| Rc::new(symbolic_cholesky(&self.lower)));
             if let Some(factor) = numeric_cholesky(symbolic, &self.lower) {
-                if crate::solver::definiteness::sparse_pivot_check(&factor, &self.lower).is_some() {
+                if let Some(found) = crate::solver::definiteness::sparse_pivot_check(&factor, &self.lower) {
+                    self.singular_at = found.dof_indices.first().copied();
                     return Err(SINGULAR.into());
                 }
                 return Ok(Factor::Cholesky(factor));
@@ -213,9 +222,16 @@ impl SparseSystem {
 
     fn lu(&mut self, a: &GeneralCsc) -> Result<Factor, String> {
         let order = self.lu_order.get_or_insert_with(|| symmetric_pattern_order(a));
-        match sparse_lu(a, order) {
-            Some(lu) if lu.smallest_pivot_ratio() > SINGULAR_PIVOT_RATIO => Ok(Factor::Lu(lu)),
-            _ => Err(SINGULAR.into()),
+        match sparse_lu_located(a, order) {
+            Ok(lu) if lu.smallest_pivot_ratio() > SINGULAR_PIVOT_RATIO => Ok(Factor::Lu(lu)),
+            Ok(lu) => {
+                self.singular_at = Some(lu.weakest_column());
+                Err(SINGULAR.into())
+            }
+            Err(column) => {
+                self.singular_at = Some(column);
+                Err(SINGULAR.into())
+            }
         }
     }
 }
@@ -323,5 +339,25 @@ mod tests {
             system.add(map, &spring(10.0));
         }
         assert!(system.factorize().is_err());
+        assert!(system.singular_equation().is_some_and(|e| e < 3), "the chain that nothing holds gives way at one of its three nodes");
+
+        let (reduction, maps) = chain(3, &[0], &[]);
+        let mut held = SparseSystem::new(reduction.n_eq, maps.iter(), Storage::Symmetric);
+        for map in &maps {
+            held.add(map, &spring(10.0));
+        }
+        assert!(held.factorize().is_ok());
+        assert_eq!(held.singular_equation(), None);
+    }
+
+    #[test]
+    fn a_mechanism_found_by_lu_names_its_equation_too() {
+        let (reduction, maps) = chain(3, &[], &[]);
+        let mut system = SparseSystem::new(reduction.n_eq, maps.iter(), Storage::General);
+        for map in &maps {
+            system.add(map, &spring(10.0));
+        }
+        assert!(system.factorize().is_err());
+        assert!(system.singular_equation().is_some_and(|e| e < 3));
     }
 }

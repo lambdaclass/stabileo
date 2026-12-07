@@ -396,3 +396,49 @@ fn a_weld_at_its_strength_is_judged_by_its_plastic_strain() {
     assert_eq!(case.utilization, deciding);
     assert!(case.utilization < 0.5 && case.passes, "{}", case.utilization);
 }
+
+/// Two beams joined end to end by a plate on each, bolted through both. The row inside the
+/// tension flange sits in plate that the flange force stretches: the holes widen by microns and,
+/// measured from the shank alone, every bearing point of those bolts opens at once. The rows at
+/// the compression flange are pressed together and their bolts go slack along their axis.
+fn plate_to_plate(moment: f64) -> JointInput {
+    let mut input = end_plate_joint([[0.0; 6]; 3]);
+    let (lower, beam) = (input.members[0].clone(), input.members[2].clone());
+    let half = 0.01;
+    input.members = vec![
+        MemberInput { id: "left".into(), section: BEAM, axes: axes(4, 2), end: MemberEnd::Start, offset: 2.0 * half, length: 0.45, ..lower },
+        MemberInput { id: "right".into(), offset: 2.0 * half, length: 0.45, ..beam },
+    ];
+    let plate = input.plates[0].clone();
+    input.plates = [("plateRight", half), ("plateLeft", -half)].into_iter().map(|(id, x)| PartPlate { id: id.into(), origin: [x, -0.085, 3.0 - 0.2], outline: vec![[0.0, 0.0], [0.17, 0.0], [0.17, 0.4], [0.0, 0.4]], ..plate.clone() }).collect();
+    let rows = [0.175, 0.1093, -0.1093, -0.175];
+    let bolt = input.bolts[0].clone();
+    input.bolts = rows.iter().enumerate().flat_map(|(row, z)| [-0.045, 0.045].into_iter().enumerate().map(move |(column, y)| (row, column, y, *z))).map(|(row, column, y, z)| PartBolt { id: format!("b{row}{column}"), position: [0.0, y, 3.0 + z], ..bolt.clone() }).collect();
+    input.bearing = Some("left".into());
+    input.cases = vec![CaseInput { id: "c1".into(), forces: vec![MemberForces { member: "right".into(), forces: [0.0, 0.0, 0.0, 0.0, moment, 0.0] }] }];
+    input.options = OptionsInput::default();
+    input
+}
+
+#[test]
+fn bolts_in_holes_the_plate_has_widened_and_bolts_gone_slack_still_hold() {
+    let moment = 20.0;
+    let geometry = preview_joint(&plate_to_plate(moment)).unwrap();
+    for bolt in &geometry.bolts {
+        assert_eq!(bolt.plates, vec!["plateLeft".to_string(), "plateRight".to_string()]);
+    }
+    let result = analyze_joint(&plate_to_plate(moment)).unwrap();
+    let case = &result.cases[0];
+    assert_eq!(case.analysis.stop, Stop::Completed, "{:?}", case.analysis.failure);
+    let size = |v: &[f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+    assert!(size(&case.unbalanced_force) < 1e-3 * moment, "{:?}", case.unbalanced_force);
+    assert!((size(&case.unbalanced_moment) - moment).abs() < 2e-3 * moment, "the other beam takes the whole moment: {:?}", case.unbalanced_moment);
+    let tension = |row: usize| -> f64 { case.analysis.bolts.iter().filter(|b| b.id.starts_with(&format!("b{row}"))).map(|b| b.tension).sum() };
+    let (upper, lower) = (tension(0) + tension(1), tension(2) + tension(3));
+    let flange_force = moment / (0.3 - 0.0107);
+    let (pulled, slack) = if upper > lower { (upper, lower) } else { (lower, upper) };
+    assert!(pulled > 0.9 * flange_force && pulled < 1.6 * flange_force, "{pulled} against {flange_force}");
+    assert!(slack < 0.05 * pulled, "the bolts at the compression flange carry nothing: {slack}");
+    let shear: f64 = case.analysis.bolts.iter().map(|b| b.shear).sum();
+    assert!(shear < 0.25 * pulled, "a moment alone puts little shear on the bolts: {shear}");
+}

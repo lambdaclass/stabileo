@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use super::input::{cross, dot, unit, BoltInput, ConnectionInput, PlateInput, WeldCriterion, WeldSides};
 use crate::fem::dof::{Dof, Reduction, Tie};
 use crate::fem::element::beam::{AxialLaw, BeamElement, BeamSection};
+use crate::fem::element::bearing::HoleBearing;
 use crate::fem::element::link::{Attachment, LinkElement, LinkLaw};
 use crate::fem::element::shell::ShellElement;
 use crate::fem::element::Element;
@@ -41,8 +42,8 @@ pub struct WeldPoint {
 pub struct BoltParts {
     /// Shank elements from the head to the nut or the anchored end.
     pub shank: Vec<usize>,
-    /// Bearing links on each plate, with the plate's index.
-    pub bearing: Vec<(usize, Vec<usize>)>,
+    /// The bearing element on each plate, with the plate's index.
+    pub bearing: Vec<(usize, usize)>,
     pub head: Vec<usize>,
     pub nut: Vec<usize>,
     pub axis: [f64; 3],
@@ -284,6 +285,12 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
     Ok(out)
 }
 
+/// A bolt whose plates are pressed together goes slack: head and nut both lose their plate and
+/// nothing holds the shank along its axis. This fraction of the head's contact stiffness holds it
+/// midway between the two plates; acting between the shank and the mean of both, it passes no force
+/// from one plate to the other.
+const SLACK_CENTRING: f64 = 1e-3;
+
 /// The shank, its bearing on each plate and the head and nut pressing on the outer plates. The
 /// shank is free to spin in its holes, so its turn about its axis is tied to that of the first
 /// plate around the hole.
@@ -342,18 +349,18 @@ fn build_bolt(input: &ConnectionInput, bolt: &BoltInput, index: usize, plates: &
             dot(&radial, &input.plates[p].v).atan2(dot(&radial, &input.plates[p].u))
         };
         let angles: Vec<f64> = hole.iter().map(|&n| angle_of(n)).collect();
-        let mut links = Vec::with_capacity(count);
-        for i in 0..count {
-            let gap = |a: f64, b: f64| (b - a).rem_euclid(std::f64::consts::TAU);
-            let share = 0.5 * (gap(angles[(i + count - 1) % count], angles[i]) + gap(angles[i], angles[(i + 1) % count]));
-            let arm = sub(&model.nodes[hole[i] as usize], &centre);
-            let axes = frame_from(arm, axis);
-            let a = Attachment::node(hole[i]);
-            let b = Attachment { carriers: vec![(centre_node as u32, 1.0)], arm };
-            let law = LinkLaw::Bearing { stiffness: 2.0 * bolt.bearing_stiffness[k] / std::f64::consts::PI * share, gap: 0.0, capacity: 0.5 * bolt.bearing_capacity[k] * share };
-            links.push(add_link(model, a, Some(b), axes, law)?);
-        }
-        bearing.push((p, links));
+        let gap = |a: f64, b: f64| (b - a).rem_euclid(std::f64::consts::TAU);
+        let share: Vec<f64> = (0..count).map(|i| 0.5 * (gap(angles[(i + count - 1) % count], angles[i]) + gap(angles[i], angles[(i + 1) % count]))).collect();
+        let element = HoleBearing::new(
+            centre_node as u32,
+            hole.clone(),
+            hole.iter().map(|&n| unit(&sub(&model.nodes[n as usize], &centre))).collect(),
+            share.iter().map(|s| 2.0 * bolt.bearing_stiffness[k] / std::f64::consts::PI * s).collect(),
+            share.iter().map(|s| 0.5 * bolt.bearing_capacity[k] * s).collect(),
+            &share,
+        )
+        .map_err(|e| format!("Bolt \"{}\": {e}", bolt.id))?;
+        bearing.push((p, model.add(Element::Bearing(element))));
     }
 
     let press = |plate: usize, shank_node: usize, towards: [f64; 3], model: &mut Model| -> Result<Vec<usize>, String> {
@@ -375,7 +382,15 @@ fn build_bolt(input: &ConnectionInput, bolt: &BoltInput, index: usize, plates: &
         fixed.push(shank_nodes[shank_nodes.len() - 1]);
         Vec::new()
     } else {
-        press(grip[grip.len() - 1], shank_nodes[shank_nodes.len() - 1], [-axis[0], -axis[1], -axis[2]], model)?
+        let (first, last) = (grip[0], grip[grip.len() - 1]);
+        let rings: Vec<u32> = [first, last].iter().flat_map(|&p| plates[p].holes.iter().find(|(b, _, _)| *b == index).expect("the plate was meshed with this bolt's hole").2.clone()).collect();
+        let steel = input.steels.iter().find(|s| s.id == input.plates[first].steel).expect("validated");
+        let area = std::f64::consts::FRAC_PI_4 * (bolt.head_diameter * bolt.head_diameter - bolt.hole_diameter * bolt.hole_diameter);
+        let plates_mean = Attachment { carriers: rings.iter().map(|&n| (n, 1.0 / rings.len() as f64)).collect(), arm: [0.0; 3] };
+        let ends = Attachment { carriers: vec![(shank_nodes[0] as u32, 0.5), (shank_nodes[shank_nodes.len() - 1] as u32, 0.5)], arm: [0.0; 3] };
+        let centring = SLACK_CENTRING * steel.e * area / input.plates[first].thickness;
+        add_link(model, plates_mean, Some(ends), frame_from(axis, input.plates[first].u), LinkLaw::Elastic { stiffness: [centring, 0.0, 0.0] })?;
+        press(last, shank_nodes[shank_nodes.len() - 1], [-axis[0], -axis[1], -axis[2]], model)?
     };
     Ok(BoltParts { shank, bearing, head, nut, axis })
 }
