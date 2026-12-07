@@ -9,6 +9,7 @@ export type StabileoResearchStrings = {
   tracks: Record<Track, string>;
   files: string;
   overview: string;
+  codesAuditLead: string;
   plainSummary: string;
   preprint: string;
   preprintLean: string;
@@ -38,6 +39,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: 'Applied math & formal verification', engineering: 'Structural, seismic & geotechnical' },
     files: 'Zenodo files',
     overview: 'Overview of the 19 papers on the blog',
+    codesAuditLead: 'We check structural code formulas and publish open problems in structural mechanics.',
     plainSummary: 'Read the plain-language summary',
     preprint: 'Open preprint',
     preprintLean: 'Open preprint · Lean 4 proofs',
@@ -65,6 +67,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: 'Matemática aplicada y verificación formal', engineering: 'Estructural, sísmica y geotécnica' },
     files: 'Archivos en Zenodo',
     overview: 'Panorama de los 19 artículos en el blog',
+    codesAuditLead: 'Revisamos fórmulas de reglamentos y publicamos problemas abiertos de mecánica estructural.',
     plainSummary: 'Leer el resumen en lenguaje claro',
     preprint: 'Preprint abierto',
     preprintLean: 'Preprint abierto · demostraciones en Lean 4',
@@ -92,6 +95,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: 'Matemática aplicada e verificação formal', engineering: 'Estrutural, sísmica e geotécnica' },
     files: 'Arquivos no Zenodo',
     overview: 'Panorama dos 19 artigos no blog',
+    codesAuditLead: 'Revisamos fórmulas de normas e publicamos problemas em aberto de mecânica estrutural.',
     plainSummary: 'Ler o resumo em linguagem simples',
     preprint: 'Preprint aberto',
     preprintLean: 'Preprint aberto · provas em Lean 4',
@@ -119,6 +123,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: 'Angewandte Mathematik und formale Verifikation', engineering: 'Tragwerke, Erdbeben und Geotechnik' },
     files: 'Dateien auf Zenodo',
     overview: 'Überblick über die 19 Arbeiten im Blog',
+    codesAuditLead: 'Wir prüfen Formeln aus Tragwerksnormen und veröffentlichen offene Probleme der Baumechanik.',
     plainSummary: 'Allgemeinverständliche Zusammenfassung (auf Englisch)',
     preprint: 'Offenes Preprint',
     preprintLean: 'Offenes Preprint · Beweise in Lean 4',
@@ -146,6 +151,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: 'Mathématiques appliquées et vérification formelle', engineering: 'Structures, sismique et géotechnique' },
     files: 'Fichiers sur Zenodo',
     overview: 'Présentation des 19 articles sur le blog',
+    codesAuditLead: 'Nous vérifions les formules des normes de structures et publions des problèmes ouverts de mécanique des structures.',
     plainSummary: 'Résumé en langage clair (en anglais)',
     preprint: 'Prépublication ouverte',
     preprintLean: 'Prépublication ouverte · preuves en Lean 4',
@@ -173,6 +179,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: 'Uygulamalı matematik ve biçimsel doğrulama', engineering: 'Yapı, deprem ve geoteknik' },
     files: 'Zenodo dosyaları',
     overview: 'Blogda 19 makalenin genel bakışı',
+    codesAuditLead: 'Yapı yönetmeliklerindeki formülleri denetliyor ve yapı mekaniğinde açık problemler yayımlıyoruz.',
     plainSummary: 'Sade dilde özet (İngilizce)',
     preprint: 'Açık ön baskı',
     preprintLean: 'Açık ön baskı · Lean 4 ispatları',
@@ -200,6 +207,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: 'Alkalmazott matematika és formális verifikáció', engineering: 'Tartószerkezetek, földrengés és geotechnika' },
     files: 'Fájlok a Zenodón',
     overview: 'A 19 cikk áttekintése a blogon',
+    codesAuditLead: 'Ellenőrizzük a tartószerkezeti szabványok képleteit, és nyitott szerkezetmechanikai problémákat teszünk közzé.',
     plainSummary: 'Közérthető összefoglaló (angolul)',
     preprint: 'Nyílt preprint',
     preprintLean: 'Nyílt preprint · Lean 4 bizonyítások',
@@ -227,6 +235,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: 'Matematica applicata e verifica formale', engineering: 'Strutturale, sismica e geotecnica' },
     files: 'File su Zenodo',
     overview: 'Panoramica dei 19 articoli sul blog',
+    codesAuditLead: 'Verifichiamo le formule delle norme strutturali e pubblichiamo problemi aperti di meccanica strutturale.',
     plainSummary: 'Sintesi in parole semplici (in inglese)',
     preprint: 'Preprint aperto',
     preprintLean: 'Preprint aperto · dimostrazioni in Lean 4',
@@ -254,6 +263,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: '应用数学与形式化验证', engineering: '结构、地震与岩土工程' },
     files: 'Zenodo 文件',
     overview: '博客上的 19 篇论文概览',
+    codesAuditLead: '我们核查结构规范中的公式，并发布结构力学中的开放问题。',
     plainSummary: '通俗摘要（英文）',
     preprint: '开放预印本',
     preprintLean: '开放预印本 · Lean 4 证明',
@@ -281,6 +291,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: 'Toegepaste wiskunde en formele verificatie', engineering: 'Constructies, aardbevingen en geotechniek' },
     files: 'Bestanden op Zenodo',
     overview: 'Overzicht van de 19 artikelen op de blog',
+    codesAuditLead: 'We controleren formules uit constructienormen en publiceren open problemen in de constructiemechanica.',
     plainSummary: 'Begrijpelijke samenvatting (in het Engels)',
     preprint: 'Vrij toegankelijke preprint',
     preprintLean: 'Vrij toegankelijke preprint · bewijzen in Lean 4',
@@ -308,6 +319,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: 'Прикладная математика и формальная верификация', engineering: 'Конструкции, сейсмика и геотехника' },
     files: 'Файлы на Zenodo',
     overview: 'Обзор 19 работ в блоге',
+    codesAuditLead: 'Мы проверяем формулы строительных норм и публикуем открытые задачи строительной механики.',
     plainSummary: 'Краткое изложение простым языком (на английском)',
     preprint: 'Открытый препринт',
     preprintLean: 'Открытый препринт · доказательства в Lean 4',

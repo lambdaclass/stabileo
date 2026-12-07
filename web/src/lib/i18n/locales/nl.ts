@@ -684,6 +684,7 @@ const nl: Translations = {
   "landing.loadFailed": "Deze pagina kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
   "landing.reload": "Opnieuw proberen",
   "landing.navResearch": "Onderzoek",
+  "landing.navAutoresearch": "Autoresearch",
   "landing.ebHero": "GRATIS EN OPEN · CONSTRUCTIEBEREKENING",
   "landing.heroH": "Constructieberekening die je kunt controleren.",
   "landing.heroP": "Raamwerken en vakwerken in 2D en 3D, berekend op je eigen machine en vergeleken met zeven andere eindige-elementenprogramma’s. De AI-assistent, nog in ontwikkeling, werkt al op hetzelfde model en dezelfde solver met je eigen Claude- of OpenAI-sleutel.",

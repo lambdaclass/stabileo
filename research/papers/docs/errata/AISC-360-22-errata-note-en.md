@@ -45,6 +45,6 @@ Under the encoded base-text parameter domains, Z3 certifies no discontinuity abo
 ## Reproduction
 
 ```bash
-nix develop --command python3 -I codecheck/run.py aisc360_22
-lake build CodeContradictions
+nix develop --command python3 -I research/papers/codecheck/run.py aisc360_22
+(cd lean && lake build CodeContradictions)
 ```

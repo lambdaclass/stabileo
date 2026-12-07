@@ -1000,6 +1000,7 @@ const it: Translations = {
   'landing.loadFailed': "Non è stato possibile caricare questa pagina. Controlla la connessione e riprova.",
   'landing.reload': "Riprova",
   'landing.navResearch': "Ricerca",
+  'landing.navAutoresearch': "Autoresearch",
   'landing.ebHero': "GRATUITO E APERTO · ANALISI STRUTTURALE",
   'landing.heroH': "Analisi strutturale che puoi verificare.",
   'landing.heroP': "Telai e travature reticolari in 2D e 3D, risolti sul tuo computer e verificati con altri sette programmi agli elementi finiti. L’assistente AI, ancora in sviluppo, lavora già sullo stesso modello e sullo stesso solutore con la tua chiave Claude o OpenAI.",
