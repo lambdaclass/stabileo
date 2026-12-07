@@ -706,4 +706,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "wind.other.case",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  'admin.nav.autoresearch',
 ];

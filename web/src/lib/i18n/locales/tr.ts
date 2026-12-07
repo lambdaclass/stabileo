@@ -18870,6 +18870,14 @@ const tr: Translations = {
   "prestressed.role.none": "Okunmaz",
   "prestressed.ownStrands": "Bu kirişin kendi halatları var; köprü yeniden üretildiğinde korunur.",
   "prestressed.useBridgeStrands": "Köprünün halatlarını kullan",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Autoresearch ayarları güncellendi ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Autoresearch {provider} anahtarı kaydedildi ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Autoresearch {provider} anahtarı silindi",
+  "admin.audit.s.autoresearchWorkerRotate": "Autoresearch çalışan belirteci yenilendi ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Autoresearch çalışan belirteci iptal edildi",
+  "admin.audit.s.autoresearchRunEnqueue": "{problem} için Autoresearch {preset} çalıştırması sıraya alındı",
+  "admin.audit.s.autoresearchRunCancel": "{problem} için Autoresearch {preset} çalıştırması iptal edildi",
 };
 
 export default tr;

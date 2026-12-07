@@ -18583,6 +18583,14 @@ const it: Translations = {
   "modelColours.where": "Lo schema, distinti o realistici, e ogni colore si cambiano in Impostazioni › Modello.",
   "buildEdit.assignTo": "Trasformalo in: {what}",
   "buildEdit.kindTyp": "{kind} {typ}",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Impostazioni Autoresearch aggiornate ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Chiave Autoresearch {provider} salvata ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Chiave Autoresearch {provider} rimossa",
+  "admin.audit.s.autoresearchWorkerRotate": "Token worker Autoresearch ruotato ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Token worker Autoresearch revocato",
+  "admin.audit.s.autoresearchRunEnqueue": "Accodata esecuzione Autoresearch {preset} su {problem}",
+  "admin.audit.s.autoresearchRunCancel": "Annullata esecuzione Autoresearch {preset} su {problem}",
 };
 
 export default it;

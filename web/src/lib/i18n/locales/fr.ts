@@ -18869,6 +18869,14 @@ const fr: Translations = {
   "prestressed.role.none": "Non lu",
   "prestressed.ownStrands": "Cette poutre a ses propres torons, conservés quand le pont est régénéré.",
   "prestressed.useBridgeStrands": "Utiliser les torons du pont",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Paramètres Autoresearch mis à jour ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Clé Autoresearch {provider} enregistrée ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Clé Autoresearch {provider} supprimée",
+  "admin.audit.s.autoresearchWorkerRotate": "Jeton worker Autoresearch renouvelé ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Jeton worker Autoresearch révoqué",
+  "admin.audit.s.autoresearchRunEnqueue": "Exécution Autoresearch {preset} sur {problem} mise en file",
+  "admin.audit.s.autoresearchRunCancel": "Exécution Autoresearch {preset} sur {problem} annulée",
 };
 
 export default fr;
