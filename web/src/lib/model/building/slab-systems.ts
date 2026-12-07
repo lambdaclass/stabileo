@@ -14,6 +14,7 @@ import { patchGroupData } from './declare';
 import { columnsAtLevel, distToSegment, type P2 } from './draw-on-plan';
 import { insidePolygon } from './slab-panels';
 import { compositeConcrete, deckOf, hollowCore, CONCRETE_UNIT_WEIGHT } from './slab-catalogue';
+import { angleAxis, spanDegrees, type SpanDir } from './slab-span';
 import { ribbedProperties, CONCRETE_WEIGHT, type RibbedGeometry } from '../../engine/design/slabs/ribbed';
 
 export interface Ribs { h: number; c: number; spacing: number; rib: number }
@@ -49,7 +50,7 @@ export function ribbedModel(g: RibbedGeometry): { thickness: number; extraWeight
  * the dead case and the system; for a solid one, none of them. A slab seated before loses the
  * weight load it was given then, so a change of type leaves no stale load. Returns what it did.
  */
-export function seatSlabSystem(groupId: number, typology: string | undefined, ribs: Ribs, direction: 'x' | 'y'): { thickness: number; extraWeight: number } | null {
+export function seatSlabSystem(groupId: number, typology: string | undefined, ribs: Ribs, direction: SpanDir): { thickness: number; extraWeight: number } | null {
   const precast = seatPrecastSystem(groupId, typology, direction);
   if (precast) return precast;
   const g = ribbedGeometry(typology, ribs);
@@ -60,15 +61,16 @@ export function seatSlabSystem(groupId: number, typology: string | undefined, ri
     if (before?.loadId !== undefined && modelStore.model.groups.has(before.loadId)) removeFloorLoadDef(before.loadId);
     if (!g || !m) {
       setSlabSystem(`S${groupId}`, null);
-      patchGroupData(groupId, { ribs: undefined });
+      patchGroupData(groupId, { ribs: undefined, ...(typology === 'hollowCore' || typology === 'composite' ? {} : { spanAngle: undefined }) });
       seatDropPanels(groupId);
       return;
     }
     setSlabThickness(groupId, m.thickness);
     const dead = deadCaseId();
     const loadId = dead !== null && Math.abs(m.extraWeight) > 1e-6 ? addSlabLoad(groupId, dead, m.extraWeight) : null;
-    setSlabSystem(`S${groupId}`, { ribbed: g, direction });
-    patchGroupData(groupId, { ribs: { ...ribs, direction, ...(loadId !== null ? { loadId } : {}) } });
+    const axis = angleAxis(direction), angle = spanDegrees(direction);
+    setSlabSystem(`S${groupId}`, { ribbed: g, direction: axis, angle });
+    patchGroupData(groupId, { ribs: { ...ribs, direction: axis, ...(loadId !== null ? { loadId } : {}) }, spanAngle: angle });
     seatDropPanels(groupId);
   });
   return m;
@@ -142,14 +144,14 @@ export function seatDropPanels(groupId: number): number {
  * load on the dead case. Its depth is the one it was drawn with, kept so seating it again does not
  * compound. A slab of another type loses what an earlier seat gave it. Null when it is neither.
  */
-export function seatPrecastSystem(groupId: number, typology: string | undefined, direction: 'x' | 'y'): { thickness: number; extraWeight: number } | null {
+export function seatPrecastSystem(groupId: number, typology: string | undefined, direction: SpanDir): { thickness: number; extraWeight: number } | null {
   const o = slabOutlines().find((x) => x.id === groupId);
   const grp = modelStore.model.groups.get(groupId);
   if (!o || !grp) return null;
   const plate = plateEntry(groupId);
   const firstShell = (grp.members.quads ?? [])[0];
   const materialId = plate?.surface.materialId ?? (firstShell !== undefined ? modelStore.quads.get(firstShell)?.materialId : undefined) ?? 1;
-  const data = (grp.data ?? {}) as Record<string, unknown> & { precast?: { depth: number; deck?: string; loadId?: number } };
+  const data = (grp.data ?? {}) as Record<string, unknown> & { precast?: { depth: number; deck?: string; width?: number; loadId?: number } };
   const before = data.precast;
   const kind = typology === 'hollowCore' || typology === 'composite' ? typology : null;
   if (!kind && !before) return null;
@@ -157,7 +159,7 @@ export function seatPrecastSystem(groupId: number, typology: string | undefined,
   modelStore.batch(() => {
     if (before?.loadId !== undefined && modelStore.model.groups.has(before.loadId)) removeFloorLoadDef(before.loadId);
     if (!kind) {
-      patchGroupData(groupId, { precast: undefined, hollowCore: undefined, deck: undefined });
+      patchGroupData(groupId, { precast: undefined, hollowCore: undefined, deck: undefined, spanDirection: undefined, ...(typology === 'joist' || typology === 'waffle' ? {} : { spanAngle: undefined }) });
       return;
     }
     const depth = before?.depth ?? o.thickness;
@@ -165,7 +167,7 @@ export function seatPrecastSystem(groupId: number, typology: string | undefined,
     let heq: number, weight: number;
     const extra: Record<string, unknown> = {};
     if (kind === 'hollowCore') {
-      const hc = hollowCore(depth);
+      const hc = hollowCore(depth, undefined, before?.width);
       heq = depth * Math.cbrt(hc.inertiaRatio);
       weight = hc.weight;
       extra.hollowCore = { width: hc.width, cores: hc.cores, diameter: hc.diameter };
@@ -180,7 +182,7 @@ export function seatPrecastSystem(groupId: number, typology: string | undefined,
     const extraWeight = weight - rho * heq;
     const dead = deadCaseId();
     const loadId = dead !== null && Math.abs(extraWeight) > 1e-6 ? addSlabLoad(groupId, dead, extraWeight) : null;
-    patchGroupData(groupId, { ...extra, spanDirection: direction, precast: { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(loadId !== null ? { loadId } : {}) } });
+    patchGroupData(groupId, { ...extra, spanDirection: angleAxis(direction), spanAngle: spanDegrees(direction), precast: { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(kind === 'hollowCore' && before?.width ? { width: before.width } : {}), ...(loadId !== null ? { loadId } : {}) } });
     out = { thickness: heq, extraWeight };
   });
   return out;

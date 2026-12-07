@@ -421,6 +421,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.spend.src.import',
   'planDraw.slabMode.panel',
   'planDraw.key.load',
+  'buildEdit.kindTyp',
   'bridge.axis.plan',
   'bridge.deck.props',
   'bridge.code.cirsoc801',

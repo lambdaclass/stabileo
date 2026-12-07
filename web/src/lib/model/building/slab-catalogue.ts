@@ -2,7 +2,7 @@
  * Generic precast and composite floors, for a slab's type to do something in the analysis and in the
  * drawing when the producer's sheet is not at hand. Every value can be replaced by the producer's.
  *
- * Hollow-core planks, 1.20 m wide: self-weight per depth as the median of producers' sheets and the
+ * Hollow-core planks, 1.20 m wide unless the slab says another width: self-weight per depth as the median of producers' sheets and the
  * PCI Design Handbook tables (Hanson A150/A200/A300; Quinn 200/400; Tatu 160–300; PCI-DH 2017, 8 in
  * and 12 in sections), and a second moment of area of 0.8 of the solid slab of the same depth, as
  * those PCI tables give for 8 in and 12 in units (0.76–0.86). The cores are sized so the plank weighs
@@ -21,14 +21,16 @@ export interface HollowCore { depth: number; weight: number; inertiaRatio: numbe
 const HOLLOW_CORE_WEIGHT: ReadonlyArray<[number, number]> = [[0.15, 2.5], [0.2, 2.8], [0.265, 3.4], [0.3, 3.8], [0.4, 5.0]];
 export const HOLLOW_CORE_DEPTHS = HOLLOW_CORE_WEIGHT.map(([h]) => h);
 
-/** A plank of depth `h`, m: its weight interpolated between the sheets' depths, and cores that give it. */
-export function hollowCore(h: number, weightOverride?: number): HollowCore {
+export const HOLLOW_CORE_WIDTH = 1.2;
+
+/** A plank of depth `h` and width `width`, m: its weight interpolated between the sheets' depths, and cores that give it. */
+export function hollowCore(h: number, weightOverride?: number, width = HOLLOW_CORE_WIDTH): HollowCore {
   const t = HOLLOW_CORE_WEIGHT;
   let w = t[t.length - 1]![1];
   if (h <= t[0]![0]) w = t[0]![1] * h / t[0]![0];
   else for (let i = 0; i + 1 < t.length; i++) { const [h0, w0] = t[i]!, [h1, w1] = t[i + 1]!; if (h <= h1) { w = w0 + (w1 - w0) * (h - h0) / (h1 - h0); break; } }
   const weight = weightOverride ?? w;
-  const width = 1.2, cores = h <= 0.2 ? 6 : h <= 0.3 ? 5 : 4;
+  const cores = Math.max(1, Math.round(((h <= 0.2 ? 6 : h <= 0.3 ? 5 : 4) * width) / HOLLOW_CORE_WIDTH));
   const voidArea = Math.max(0, (1 - weight / (CONCRETE_UNIT_WEIGHT * h)) * h * width);
   const diameter = Math.min(0.85 * h, Math.sqrt((4 * voidArea) / (cores * Math.PI)));
   return { depth: h, weight, inertiaRatio: 0.8, width, cores, diameter };

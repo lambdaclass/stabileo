@@ -117,4 +117,30 @@ describe('the building drawn as built', () => {
     }
     expect(wrong, 'planks where drawn, and only there').toEqual([]);
   });
+
+  it('a slab turned to an angle is built along it: hollow-core planks at 30° cover the slab, a joist slab\'s ribs run at 30°', () => {
+    const outline = [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 4.8 }, { x: 0, y: 4.8 }];
+    const deg = 30, r = (deg * Math.PI) / 180, v = { x: -Math.sin(r), y: Math.cos(r) };
+    const across = (p: { x: number; y: number }) => p.x * v.x + p.y * v.y;
+    const lo = Math.min(...outline.map(across));
+    const g = buildBuildingDetail([{ outline, top: 3, typology: 'hollowCore', thickness: 0.2, angle: deg }], [])!;
+    const meshes: THREE.Mesh[] = [];
+    g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { const m = (o as THREE.Mesh).clone(); m.raycast = THREE.Mesh.prototype.raycast; meshes.push(m); } });
+    const wrong: string[] = [];
+    for (let x = -0.3; x <= 6.3; x += 0.15) for (let y = -0.3; y <= 5.1; y += 0.15) {
+      const p = { x, y }, c = (across(p) - lo) / 1.2;
+      if (Math.abs(c - Math.round(c)) * 1.2 < 0.02 || Math.min(Math.abs(x), Math.abs(x - 6), Math.abs(y), Math.abs(y - 4.8)) < 0.02) continue;
+      const solid = x > 0 && x < 6 && y > 0 && y < 4.8;
+      const hit = new THREE.Raycaster(new THREE.Vector3(x, y, 10), new THREE.Vector3(0, 0, -1)).intersectObjects(meshes, false).length > 0;
+      if (hit !== solid) wrong.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+    }
+    expect(wrong, 'planks over the slab and only there').toEqual([]);
+
+    const j = vertices(buildBuildingDetail([{ outline, top: 3, typology: 'joist', thickness: 0.25, ribs: { h: 0.3, c: 0.05, spacing: 0.6, rib: 0.12 }, angle: deg }], [])!);
+    expect(j.every((p) => p.x > -1e-6 && p.x < 6 + 1e-6 && p.y > -1e-6 && p.y < 4.8 + 1e-6)).toBe(true);
+    // Under the topping, the ribs' faces lie on lines at 30°: their offsets across take a rib's width and the gap.
+    const ribs = j.filter((p) => p.z < 3 - 0.05 - 1e-4);
+    const offs = [...new Set(ribs.map((p) => Math.round((across(p) - lo) * 1000) / 1000))].sort((a, b) => a - b);
+    expect(offs.slice(0, 4)).toEqual([0.24, 0.36, 0.84, 0.96]);
+  });
 });
