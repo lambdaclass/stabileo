@@ -7,6 +7,7 @@ import { buildPublicFeatures } from '../../../../scripts/build-public-features';
 import { isMainToolPath } from '../../../lib/main-tool-routes';
 import { EXPERIMENTS } from '../../../components/research/experiments';
 import { STABILEO_PAPER_PATHS } from '../../research/stabileo-paper-pages';
+import { RESEARCH_SECTION_PATHS } from '../../../components/research/locales';
 import { webpSize } from '../../../../scripts/research-card';
 import { displayWidth as width } from './display-width';
 
@@ -298,7 +299,7 @@ export function searchMetadataSuite(dist: string) {
       let own = 0;
       const problems = research.flatMap((p) => {
         const experiment = EXPERIMENTS.find((e) => e.path === p.path);
-        if (!experiment && !STABILEO_PAPER_PATHS.includes(p.path)) return [`${p.url}: no experiment`];
+        if (!experiment && !STABILEO_PAPER_PATHS.includes(p.path) && !RESEARCH_SECTION_PATHS.includes(p.path)) return [`${p.url}: no experiment`];
         const out: string[] = [];
         if (!experiment?.thumbnail.endsWith('.webp')) {
           if (meta(p, 'og:image') !== `${ORIGIN}/og/stabileo-social.png`) out.push(`${p.url}: a vector thumbnail must leave the site card, got ${meta(p, 'og:image')}`);

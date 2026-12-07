@@ -12,8 +12,8 @@ namespace Axioms
 
 /-! ## AX1. Partition allowance: asking for more live load gives less total load -/
 
-/-- ASCE 7-22 §4.3.2: 15 psf (0.72 kN/m²) of partitions unless L0 exceeds 80 psf (3.83 kN/m²). -/
-def asceTotal (L : ℚ) : ℚ := L + if L > 383 / 100 then 0 else 72 / 100
+/-- ASCE 7-22 §4.3.2: 15 psf (0.72 kN/m²) of partitions unless L0 is 80 psf (3.83 kN/m²) or more. -/
+def asceTotal (L : ℚ) : ℚ := L + if L ≥ 383 / 100 then 0 else 72 / 100
 /-- CIRSOC 101-2025 §4.3.2: 0.75 kN/m² unless L0 exceeds 3.85 kN/m². -/
 def cirsocTotal (L : ℚ) : ℚ := L + if L > 385 / 100 then 0 else 75 / 100
 /-- Proposed: partitions = min(0.75, max(0, 4.60 − L0)). -/

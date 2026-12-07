@@ -386,9 +386,9 @@ export function requiresCurrentLoadReview(feature: string): feature is 'unverifi
 
 function isStandardGravityRule(rule: unknown): boolean {
   if (rule === null || typeof rule !== 'object') return false;
-  const { direction, factor, elements, groupId } = rule as Partial<SelfWeightLoad>;
+  const { direction, factor, elements, groupId, exceptGroupId } = rule as Partial<SelfWeightLoad>;
   return direction === GRAVITY_SELF_WEIGHT.direction && factor === GRAVITY_SELF_WEIGHT.factor
-    && elements === undefined && groupId === undefined;
+    && elements === undefined && groupId === undefined && exceptGroupId === undefined;
 }
 
 function plateAnalysisModel(s: FeatureSnapshot): PlateAnalysisModel {

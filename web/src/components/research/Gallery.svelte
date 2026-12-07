@@ -17,7 +17,7 @@
   import { EXPERIMENTS, COMING_NEXT, SHOW_COMING_NEXT } from './experiments';
   import { rs, fieldName, statusName } from './i18n';
   import { publicI18n, tPublic } from '../../lib/i18n/store.svelte';
-  import { PORTFOLIO_DOI, SOURCE_URL, STABILEO_PAPERS, TRACKS, archiveUrl, displayTitle, hasExplorer, inTrack, paperNumber, partitionCatalogue, preprintBadge, thumbOf, type Track } from './stabileo-research';
+  import { LEAN_URL, PORTFOLIO_DOI, STABILEO_PAPERS, TRACKS, archiveUrl, displayTitle, hasExplorer, inTrack, paperNumber, partitionCatalogue, preprintBadge, thumbOf, type Track } from './stabileo-research';
   import { stabileoPaperPathOf } from '../../lib/research/stabileo-paper-pages';
   import { stabileoResearchIn } from './stabileo-research-i18n';
   import { GALLERY_TABS, hashOfTab, tabAfterKey, tabOfHash, type GalleryTab } from './gallery-tabs';
@@ -209,12 +209,16 @@
             <PublicLink to="/blog/jaie-2026-talk">{o.jaieTalk} →</PublicLink>
           </div>
         </article>
+        <article class="rs-g-auto" aria-labelledby="autoresearch-title">
+          <h3 id="autoresearch-title"><ResearchLink to="/autoresearch">{tPublic('landing.navAutoresearch')} →</ResearchLink></h3>
+          <p>{o.codesAuditLead}</p>
+        </article>
         <div class="rs-g-portfolio">
           <p class="rs-g-portfolio-title">{o.papersHeading.replace('{n}', String(stabileoPapers.length))}</p>
           <p class="rs-g-own-lead">{o.lead}</p>
           <div class="rs-g-actions rs-g-quiet">
             <a href="https://doi.org/{PORTFOLIO_DOI}" rel="noreferrer" target="_blank">{o.portfolio} ↗</a>
-            <a href={SOURCE_URL} rel="noreferrer" target="_blank">{o.source} ↗</a>
+            <a href={LEAN_URL} rel="noreferrer" target="_blank">{o.source} ↗</a>
             <PublicLink to="/blog/nineteen-papers-verified-structural-engineering">{o.overview} →</PublicLink>
           </div>
         </div>
@@ -466,6 +470,30 @@
     margin-top: 1.25rem;
   }
 
+  .rs-g-auto {
+    margin: 0 0 3rem;
+    padding: 0.25rem 0 0.25rem 1rem;
+    border-left: 3px solid var(--lp-accent);
+  }
+  .rs-g-auto h3 {
+    font: 600 clamp(1.25rem, 2.4vw, 1.6rem) / 1.2 var(--lp-display);
+    margin: 0 0 0.35rem;
+  }
+  .rs-g-auto h3 :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .rs-g-auto h3 :global(a:hover) {
+    color: var(--lp-accent);
+  }
+  .rs-g-auto p {
+    color: var(--fg-2);
+    line-height: 1.6;
+    margin: 0;
+  }
   .rs-g-portfolio {
     margin: 0 0 1.5rem;
   }
