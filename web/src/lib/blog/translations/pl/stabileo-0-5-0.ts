@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Od 0.4.0 nadal sprawdzaliśmy Stabileo z kilku stron jednocześnie: solwer względem opublikowanych rozwiązań i innych programów, sprawdzenia normowe względem przykładów obliczeniowych, tę samą konstrukcję po przenumerowaniu, przeskalowaniu i przesunięciu oraz pliki zapisane przez wcześniejsze wydania. W ten sposób znaleźliśmy dwadzieścia trzy kolejne usterki, które mogły dawać błędny wynik lub wynik po stronie niebezpiecznej. Każda ma komunikat, który mówi, co było błędne, kogo to dotyczy i co sprawdzić ponownie. Dwadzieścia dwie są poprawione; zniszczenie plastyczne 2D (SA-2026-044) pozostaje odrzucane do czasu poprawienia #758."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Betonowy magazyn z galerii Stabileo PRO, ze ścianami zamodelowanymi jako powłoki i dachem ze stalowych kratownic.",
+      "caption": "Model ze ścianami powłokowymi. Projekty z powłokami obliczone przed 0.5.0 przy otwarciu wskazują komunikat SA-2026-047."
+    },
+    {
       "k": "note",
       "t": "stabileo.com publikuje każdą zmianę, gdy tylko zostanie scalona, więc większość tych poprawek już działa, każda od dnia scalenia. Projekty zapisane przed zmianą, która ich dotyczy, przy otwarciu proszą o ponowne sprawdzenie, w języku czytelnika. Dwie poprawki nie mogą tego zrobić: model 2D wycięty z 3D przed #1295 otwiera się bez powiadomienia, ponieważ to model był błędny (SA-2026-035). Wytnij go ponownie z 3D lub oblicz go w 3D. To samo dotyczy przekroju prostokątnego lub rurowego zaimportowanego z Excela lub IFC przed #1310 (SA-2026-039): zaimportuj go ponownie."
     },

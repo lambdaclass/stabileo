@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Wersja 0.3.0 ukazała się 21 października 2026. Od 0.2.0 nadal sprawdzaliśmy solwer na kilka niezależnych sposobów i znaleźliśmy szesnaście kolejnych usterek, które mogły dawać błędny wynik. Są poprawione, a każda ma opublikowany komunikat bezpieczeństwa, który mówi, co było błędne, kogo to dotyczy i co sprawdzić ponownie."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Przestrzenny łuk przegubowy obliczony w Stabileo, z wykresem sił podłużnych wzdłuż łuku.",
+      "caption": "Łuk poza płaszczyzną X–Z, jeden z przypadków poprawionych w 0.3.0."
+    },
+    {
       "k": "note",
       "t": "stabileo.com publikuje każdą zmianę, gdy tylko zostanie scalona, więc te poprawki działają od 19, 20 lub 21 października. Aplikacja jednorazowo informuje, że wyniki mogły się zmienić, a projekty zapisane przed zmianą, która ich dotyczy, przy otwarciu proszą o ponowne sprawdzenie."
     },

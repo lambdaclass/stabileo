@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "Okno ponownego sprawdzenia wyników w Stabileo Basic z listą zmian dotyczących starszego zapisanego projektu.",
-      "caption": "Okno ponownego sprawdzenia wyników pokazane w artykule o 0.5.0."
+      "alt": "Most podwieszony z galerii Stabileo PRO, z pomostem, pylonami i wantami.",
+      "caption": "Most podwieszony. Wśród innych poprawek 0.6.0 sprawia, że analizy zaawansowane nie nadają już cięgnom nośności na ściskanie (SA-2026-059), i poprawia obwiednie obciążeń ruchomych (SA-2026-051 do SA-2026-053)."
     },
     {
       "k": "h",

@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Okno ponownego sprawdzenia wyników w Stabileo Basic z listą zmian dotyczących starszego zapisanego projektu.",
-      "caption": "Twoje wyniki mogą się zmienić: uruchom ponownie projekty, których to dotyczy"
+      "alt": "Stalowa hala z galerii Stabileo PRO z obciążeniami dachu narysowanymi na prętach.",
+      "caption": "Hala z obciążeniami na dachu. 0.6.1 poprawia generowane obciążenie śniegiem: zaspy przy uskoku dachu (SA-2026-065) i wpływ obrotu w planie (SA-2026-067). Wygeneruj obciążenia ponownie przed kolejnymi obliczeniami."
     },
     {
       "k": "h",
