@@ -15,16 +15,20 @@ import { modelStore } from '../store/model.svelte';
 import { caseSolverLoads3D } from '../engine/solver-service';
 import { computeInfluenceMatrix3D, input3DToWireObject, solveMultiCase3D, type InfluenceTarget3D } from '../engine/wasm-solver';
 import { bridgeJobsInWorkers, poolAvailable, poolWidth, PoolUnavailableError, releaseIdlePool, warmPool, type BridgeJob } from '../engine/solver-pool';
-import { runCasesJob, runEnvelopeJob, type CasesJob, type CasesResult, type EnvelopeJob, type InfluenceJob } from './jobs';
+import { ENVELOPE_STRIDE, FORCE_STRIDE, runCasesJob, runEnvelopeJob, type CasesJob, type CasesResult, type EnvelopeJob, type InfluenceJob } from './jobs';
 import type { SolverInput3D, SolverLoad3D } from '../engine/types-3d';
 import type { BridgeMap, IdLine, IdStation } from './apply';
 import type { CaseKey } from './generate';
 import { boxProps, rectProps, type SectionProps } from './girders';
 import { sampleDeck, type Envelope, type ResponseKind } from './live-load';
+import { notionalLanes } from './lm1';
 import { girderProps, laneBands, roadway, type BridgeSpec } from './spec';
 
 export type Resp = 'sb' | 'st' | 'sd' | 'm' | 'v';
 export const CASES: CaseKey[] = ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT'];
+
+/** What a cap, a column or a diaphragm reads at its ends: the permanent cases with braking and uniform temperature (per degree), which their combinations factor. */
+const PART_CASES: CaseKey[] = [...CASES, 'TU', 'BR'];
 
 export interface StationResult {
   s: number; span: number; x: number;
@@ -53,7 +57,17 @@ export interface BearingResult {
   br: Horizontal; tu: Horizontal;
 }
 
-export interface BridgeResults { lines: LineResult[]; bearings: BearingResult[]; lanes: number; ms: number }
+/** A force at a member's end, in its local axes as the solver gives it: N, the shears and the moments, and the torsion T. */
+export type PartQ = 'N' | 'Vy' | 'Vz' | 'T' | 'My' | 'Mz';
+export interface PartEnd { dead: Partial<Record<CaseKey, Partial<Record<PartQ, number>>>>; ll: Partial<Record<PartQ, Envelope>> }
+
+/** A cap, column or diaphragm: its forces at both ends under each case as solved and under the live load enveloped over its influence surfaces. */
+export interface PartResult {
+  role: 'cap' | 'column' | 'diaphragm'; member: number; support?: number; span?: number; gap?: number;
+  ends: { start: PartEnd; end: PartEnd };
+}
+
+export interface BridgeResults { lines: LineResult[]; bearings: BearingResult[]; lanes: number; ms: number; parts: PartResult[] }
 
 interface Forces { n: number; my: number; vz: number }
 type Coeffs = Array<[number, 'girder' | 'deck', keyof Forces]>;
@@ -80,6 +94,10 @@ function responses(kind: IdLine['kind'], g: SectionProps, deck: SectionProps, le
     m: [[1, 'girder', 'my']], v: [[1, 'girder', 'vz']],
   };
 }
+
+/** The forces each part's checks read, at both its ends. */
+const PART_Q: Record<PartResult['role'], PartQ[]> = { cap: ['My', 'Vz', 'Mz', 'Vy', 'T'], column: ['N', 'My', 'Mz', 'Vy', 'Vz'], diaphragm: ['My', 'Vz'] };
+const FIELD: Record<PartQ, string> = { N: 'n', Vy: 'vy', Vz: 'vz', T: 'mx', My: 'my', Mz: 'mz' };
 
 const HOG: Record<Resp, ResponseKind['hog']> = { sb: 'min', st: 'max', sd: 'max', m: 'min', v: null };
 
@@ -152,7 +170,8 @@ function loadsOn(input: SolverInput3D, loads: SolverLoad3D[]): SolverLoad3D[] {
   });
 }
 
-type ForceMap = Map<number, { nStart: number; nEnd: number; myStart: number; myEnd: number; vzStart: number; vzEnd: number; vyStart: number }>;
+interface EndForces { nStart: number; nEnd: number; myStart: number; myEnd: number; vzStart: number; vzEnd: number; vyStart: number; vyEnd: number; mzStart: number; mzEnd: number; mxStart: number; mxEnd: number }
+type ForceMap = Map<number, EndForces>;
 type MoveMap = Map<number, { ux: number; uy: number; uz: number }>;
 
 /** Members past which a bridge's workers are let go after its run: their heaps hold several hundred MB each. */
@@ -181,9 +200,12 @@ function warmJob(input: SolverInput3D): InfluenceJob | undefined {
 function caseMaps(results: CasesResult[], forces: Map<CaseKey, ForceMap>, moves: Map<CaseKey, MoveMap>): void {
   for (const r of results) {
     const f: ForceMap = new Map(), m: MoveMap = new Map();
-    for (let i = 0; i < r.forces.length; i += 8) {
+    for (let i = 0; i < r.forces.length; i += FORCE_STRIDE) {
       const v = r.forces;
-      f.set(v[i]!, { nStart: v[i + 1]!, nEnd: v[i + 2]!, myStart: v[i + 3]!, myEnd: v[i + 4]!, vzStart: v[i + 5]!, vzEnd: v[i + 6]!, vyStart: v[i + 7]! });
+      f.set(v[i]!, {
+        nStart: v[i + 1]!, nEnd: v[i + 2]!, myStart: v[i + 3]!, myEnd: v[i + 4]!, vzStart: v[i + 5]!, vzEnd: v[i + 6]!,
+        vyStart: v[i + 7]!, vyEnd: v[i + 8]!, mzStart: v[i + 9]!, mzEnd: v[i + 10]!, mxStart: v[i + 11]!, mxEnd: v[i + 12]!,
+      });
     }
     for (let i = 0; i < r.moves.length; i += 4) m.set(r.moves[i]!, { ux: r.moves[i + 1]!, uy: r.moves[i + 2]!, uz: r.moves[i + 3]! });
     forces.set(r.name as CaseKey, f); moves.set(r.name as CaseKey, m);
@@ -234,7 +256,7 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const index = new Map(loadNodes.map((id, i) => [id, i]));
   const targets: InfluenceTarget3D[] = [];
   const tIndex = new Map<string, number>();
-  const target = (member: number, end: 'start' | 'end', q: 'N' | 'My' | 'Vz') => {
+  const target = (member: number, end: 'start' | 'end', q: PartQ) => {
     const key = `${member}:${end}:${q}`;
     if (!tIndex.has(key)) { tIndex.set(key, targets.length); targets.push({ kind: 'member', elementId: member, end, quantity: q }); }
     return tIndex.get(key)!;
@@ -261,6 +283,8 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   })).filter((d) => base.nodes.has(d.node));
   const { input: probed, members: probeMembers } = withProbes(base, deflAt.map((d) => d.node));
   const probes = probeMembers.map((m) => target(m, 'start', 'N'));
+  const pieces = (map.parts ?? []).filter((p) => base.elements.has(p.member));
+  const partRefs = pieces.map((p) => (['start', 'end'] as const).map((end) => PART_Q[p.role].map((q) => target(p.member, end, q))));
   const wireProbed = input3DToWireObject(probed);
 
   const cols = loadNodes.length, values = new Float64Array(targets.length * cols);
@@ -286,11 +310,11 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   const sidewalks: Array<[number, number]> = [];
   if (spec.deck.sidewalkLeft > 0) sidewalks.push([road.left, road.left + spec.deck.sidewalkLeft]);
   if (spec.deck.sidewalkRight > 0) sidewalks.push([road.right - spec.deck.sidewalkRight, road.right]);
-  const lanesOn = laneBands(spec.deck), lanes = lanesOn.bands.length;
+  const lanesOn = laneBands(spec.deck), lanes = spec.code === 'eurocode' ? notionalLanes(road.width).count : lanesOn.bands.length;
   const length = spec.spans.reduce((n, l) => n + l, 0);
   const smp = sampleDeck({ columns: map.deck.map((c) => ({ t: c.t, s: c.s, node: c.nodes })), roadLeft: road.left, roadRight: road.right, sidewalks }, index, Math.min(0.5, Math.max(0.2, length / 300)));
   const live: EnvelopeJob['live'] = {
-    adtt: spec.loads.adtt, pedestrian: spec.loads.pedestrian, lanes, laneWidth: Math.min(3.6, road.width / Math.max(1, lanes)),
+    adtt: spec.loads.adtt, pedestrian: spec.loads.pedestrian, lanes, laneWidth: Math.min(3.6, road.width / Math.max(1, lanes)), roadway: road.width,
     ...(lanesOn.fixed ? { fixed: lanesOn.bands.map((b): [number, number] => [b.right, b.left]) } : {}),
   };
 
@@ -303,6 +327,8 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
   for (const p of plans) for (const { refs } of p.stations) p.keys.forEach((r, i) => items.push({ refs: refs[i]!, hog: HOG[r] }));
   for (const idx of bearingGroups) items.push({ refs: idx.map((i) => [-1, bearingRefs[i]!] as [number, number]), hog: interior(map.bearings[idx[0]!]!.support) ? 'max' : null });
   probes.forEach((t) => items.push({ refs: [[-1 / PROBE_K, t]], hog: null, deflection: true }));
+  const partHog = (p: (typeof pieces)[number], q: PartQ): Item['hog'] => (p.role === 'column' && q === 'N' ? 'min' : p.support !== undefined && interior(p.support) ? 'both' : null);
+  pieces.forEach((p, i) => partRefs[i]!.forEach((qs) => qs.forEach((t, k) => items.push({ refs: [[1, t]], hog: partHog(p, PART_Q[p.role][k]!) }))));
   const envelopes = await envelopesOf(items, values, cols, { smp, code: spec.code, live }, width, (done) => o.onProgress?.(0.6 + 0.4 * done));
   let next = 0;
   const lines: LineResult[] = plans.map((p) => ({
@@ -339,9 +365,21 @@ export async function analyzeBridge(spec: BridgeSpec, map: BridgeMap, o: RunOpti
     }
   }
   for (const { li, ...d } of spanDefl.values()) lines[li]!.deflections.push(d);
+  const partResults = pieces.map((p): PartResult => {
+    const endOf = (end: 'start' | 'end'): PartEnd => {
+      const qs = PART_Q[p.role], dead: PartEnd['dead'] = {};
+      for (const k of PART_CASES) {
+        const f = forces.get(k)?.get(p.member);
+        if (f) dead[k] = Object.fromEntries(qs.map((q) => [q, f[`${FIELD[q]}${end === 'start' ? 'Start' : 'End'}` as keyof EndForces]]));
+      }
+      return { dead, ll: Object.fromEntries(qs.map((q) => [q, envelopes[next++]!])) };
+    };
+    const start = endOf('start'), end = endOf('end');
+    return { role: p.role, member: p.member, ...(p.support !== undefined ? { support: p.support } : {}), ...(p.span !== undefined ? { span: p.span } : {}), ...(p.gap !== undefined ? { gap: p.gap } : {}), ends: { start, end } };
+  });
   o.onProgress?.(1);
   if (base.elements.size > LARGE_BRIDGE) releaseIdlePool();
-  return { lines, bearings, lanes, ms: performance.now() - t0 };
+  return { lines, bearings, lanes, ms: performance.now() - t0, parts: partResults };
 }
 
 /** The envelopes of `items`, in groups that each carry only the influence rows they read. */
@@ -358,7 +396,7 @@ async function envelopesOf(items: EnvelopeJob['items'], values: Float64Array, co
   }
   let done = 0;
   const out = await runJobs('bridge-envelopes', jobs, runEnvelopeJob, () => onProgress(++done / count));
-  return out.flatMap((r) => Array.from({ length: r.length / 2 }, (_, i) => ({ max: r[2 * i]!, min: r[2 * i + 1]! })));
+  return out.flatMap((r) => Array.from({ length: r.length / ENVELOPE_STRIDE }, (_, i) => ({ max: r[ENVELOPE_STRIDE * i]!, min: r[ENVELOPE_STRIDE * i + 1]!, freqMax: r[ENVELOPE_STRIDE * i + 2]!, freqMin: r[ENVELOPE_STRIDE * i + 3]! })));
 }
 
 function deadAt(resp: Partial<Record<Resp, Coeffs>>, keys: Resp[], st: IdStation, forces: Map<CaseKey, ForceMap>): StationResult['dead'] {

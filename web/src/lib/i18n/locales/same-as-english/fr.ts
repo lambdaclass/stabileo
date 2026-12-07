@@ -888,6 +888,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.strands.corrosion',
   'bridge.code.cirsoc801',
   'bridge.code.aashto',
+  'bridge.code.eurocode',
   'bridge.results.service',
   'bridge.wb.meta',
   'bridge.report.serviceI',
@@ -896,4 +897,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.plan.x',
   'bridge.plan.y',
   'bridge.plan.r',
+  'bridge.rebar.xlsx',
+  'bridge.rebar.type',
+  'bridge.rebar.horizontal',
 ];

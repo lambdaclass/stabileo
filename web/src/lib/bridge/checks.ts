@@ -16,13 +16,14 @@
  */
 import type { BridgeResults, Resp, SpanDeflection, StationResult } from './analysis';
 import { LIVE_LOAD, concreteModulus, reinforcedWeight } from './codes';
-import type { SectionProps } from './girders';
+import { iOutline, soffitBlock, type Pt, type SectionProps } from './girders';
 import { losses, prestressStress, strandAt, transferCamber, type Losses } from './prestress';
 import { STRAND_AREA, girderDims, girderEnd, girderProps, type BridgeCode, type BridgeSpec, type DesignSpec, type PrestressSpec } from './spec';
 import type { Envelope } from './live-load';
+import { checkPrecastGirderEC } from './checks-ec';
 
 export type CheckKey =
-  | 'strandJack' | 'strandService' | 'transferComp' | 'transferTension'
+  | 'strandJack' | 'strandTransfer' | 'strandService' | 'transferComp' | 'transferTension' | 'decompression' | 'crackFrequent' | 'robustness'
   | 'servicePerm' | 'serviceTotal' | 'deckTotal' | 'serviceTension'
   | 'flexure' | 'minSteel' | 'flexureNeg' | 'shear'
   | 'interfaceShear' | 'longSteel' | 'minStirrups' | 'stirrupSpacing' | 'liveDeflection';
@@ -70,6 +71,8 @@ export class RatingTracker {
 }
 
 export interface GirderCheck {
+  /** The code it was checked by. */
+  code: BridgeCode;
   /** A precast girder over one span, or a post-tensioned deck line along the whole bridge (span −1). */
   kind: 'girder' | 'strip' | 'spine';
   /** Prestressed (pretensioned girder or post-tensioned deck); a reinforced concrete deck line has no stress checks. */
@@ -86,6 +89,10 @@ export interface GirderCheck {
   rows: CheckRow[];
   limits: { transferComp: number; transferTension: number; perm: number; total: number; deck: number; tension: number };
   rating: Rating | null;
+  /** Along a precast girder, from its first bearing: what its stirrups have to give at each shear section. */
+  stirrups?: StirrupNeed[];
+  /** Bars along the bottom flange the girder needs for its robustness, m² (EN 1992-2 6.1(109)b, (110)); the schedule places them. */
+  bottomSteel?: number;
 }
 
 /** The check that governs a girder: the most demanding one, the strand stress before transfer only past its limit since it sits there by design. */
@@ -120,6 +127,8 @@ const beta1 = (fc: number) => Math.max(0.65, Math.min(0.85, 0.85 - (0.05 * (fc -
 export interface PrecastGirder {
   code: BridgeCode;
   g: SectionProps; bt: number; bb: number;
+  /** The girder's outline, for its notional size (EN 1992-1-1 3.1.4(5)) and its first moment of area ((6.4)). */
+  outline: Pt[];
   fc: number; fci: number; fcDeck: number;
   slab: number; haunch: number; width: number;
   prestress: PrestressSpec; design: DesignSpec;
@@ -159,7 +168,7 @@ export function withPedestrians(spec: BridgeSpec): boolean {
 export function bridgeGirder(spec: BridgeSpec, width: number, simpleStart: boolean, simpleEnd: boolean, prestress: PrestressSpec = spec.prestress): PrecastGirder {
   const d = spec.deck, gd = girderDims(d);
   return {
-    code: spec.code, g: girderProps(d), bt: gd.bt, bb: gd.bb,
+    code: spec.code, g: girderProps(d), bt: gd.bt, bb: gd.bb, outline: iOutline(gd),
     fc: d.fcGirder, fci: d.fciGirder, fcDeck: d.fcDeck, slab: d.slab, haunch: d.haunch, width,
     prestress, design: spec.design, simpleStart, simpleEnd,
   };
@@ -185,6 +194,7 @@ export function finalCamber(cam: { prestress: number; weight: number }, slab: nu
 }
 
 export function checkPrecastGirder(spec: PrecastGirder, sts: StationResult[], at: { line: number; span: number; t: number }, defl?: { span: SpanDeflection; pedestrians: boolean }): GirderCheck {
+  if (spec.code === 'eurocode') return checkPrecastGirderEC(spec, sts, at, defl);
   const p = spec.prestress, g = spec.g, gd = { bt: spec.bt, bb: spec.bb };
   const fc = spec.fc, fci = spec.fci, fcd = spec.fcDeck;
   const li = at.line, span = at.span;
@@ -246,7 +256,7 @@ export function checkPrecastGirder(spec: PrecastGirder, sts: StationResult[], at
     if (mu.pos > 0 && inside) worst('minSteel', Math.min(1.33 * mu.pos, mcr), flex.mr, st.s, 'kNm');
     let mrNeg: number | null = null;
     if (mu.neg < -1) {
-      mrNeg = negativeStrength(spec, gd.bb, cp.h, line.width);
+      mrNeg = negativeStrength(spec, cp.h, line.width);
       worst('flexureNeg', -mu.neg, mrNeg, st.s, 'kNm');
       rating.add(mrNeg, -dcM, -dwM, Math.max(0, -env(st, 'm').min), 'flexure', st.s);
     }
@@ -277,12 +287,12 @@ export function checkPrecastGirder(spec: PrecastGirder, sts: StationResult[], at
   if (dr) rows.push(dr);
   const dd = defl?.span.dead;
   return {
-    kind: 'girder', prestressed: true, line: li, span, t: line.t, length: L, losses: ls,
+    code: spec.code, kind: 'girder', prestressed: true, line: li, span, t: line.t, length: L, losses: ls,
     camber: {
       transfer: cam.prestress + cam.weight, erection: 1.8 * cam.prestress + 1.85 * cam.weight,
       ...(dd ? { final: finalCamber(cam, dd.DC2 ?? 0, (dd.DC3 ?? 0) + (dd.DW ?? 0)) } : {}),
     },
-    stations, rows, limits: lim, rating: rating.get(),
+    stations, rows, limits: lim, rating: rating.get(), stirrups: shear.map((c) => c.need),
   };
 }
 
@@ -331,12 +341,11 @@ function positiveStrength(spec: PrecastGirder, bt: number, cp: CompositeProps, b
   return { mr: phi * mn * 1000, fpx: f };
 }
 
-/** φMn over a continuous pier from the deck's bars, the girder's bottom flange in compression, kN·m. */
-function negativeStrength(spec: PrecastGirder, bb: number, h: number, b: number): number {
+/** φMn over a continuous pier from the deck's bars, the girder's soffit in compression over its own outline (5.7.2.2), kN·m. */
+function negativeStrength(spec: PrecastGirder, h: number, b: number): number {
   const As = spec.design.deckSteelNeg * 1e-4 * b, fy = spec.design.fy, fc = spec.fc;
-  const dd = h - 0.06;
-  const a = (As * fy) / (0.85 * fc * bb);
-  return 0.9 * As * fy * (dd - a / 2) * 1000;
+  const block = soffitBlock(spec.outline, (As * fy) / (0.85 * fc));
+  return block ? 0.9 * As * fy * (h - 0.06 - block.centroid) * 1000 : 0;
 }
 
 /**
@@ -354,6 +363,8 @@ interface ShearPoint {
   spacing: { demand: number; capacity: number };
   /** At this section, MN: what 5.8.3.5-2 takes from dv to the bearing. */
   end: { vu: number; vs: number; vp: number; cot: number };
+  /** What the stirrups have to give here: Vu, the concrete's share min(Vci, Vcw) (Vcw holding Vp), Av·fy·dv·cotθ (kN·m: Vs = it / s), and the largest spacing 5.8.2.7 and 5.8.2.5 allow, m. */
+  need: StirrupNeed;
 }
 
 /**
@@ -363,6 +374,13 @@ interface ShearPoint {
 export function nominalShear(vci: number, vcw: number, vs: number, fc: number, bv: number, dv: number): number {
   return Math.min(Math.min(vci, vcw) + vs, 0.25 * fc * bv * dv);
 }
+
+/**
+ * What a shear section asks of its stirrups: Vu, kN; what the concrete and the prestress carry, kN;
+ * Av·fy·z·cotθ, kN·m (Vs = it / s); the largest spacing, m, the code's and the one the deck's
+ * interface needs with the stirrups' legs crossing it; and φ on Vn (1 where the factors are on the materials).
+ */
+export interface StirrupNeed { x: number; vu: number; vcp: number; perSpacing: number; smax: number; least: number; phi: number; iface: number }
 
 /** Vu against φVn (5.8.3.4.3) at dv from each bearing and at every station between. */
 function shearChecks(spec: PrecastGirder, g: SectionProps, bvi: number, cp: CompositeProps, sts: StationResult[], L: number, s0: number, ls: Losses, developed: (x: number) => number): ShearPoint[] {
@@ -415,6 +433,8 @@ function shearChecks(spec: PrecastGirder, g: SectionProps, bvi: number, cp: Comp
       minAv: { demand: ((0.083 * Math.sqrt(fc) * bv * ds.stirrupSpacing) / ds.fy) * 1e6, capacity: av * 1e6 },
       spacing: { demand: ds.stirrupSpacing * 1000, capacity: smax * 1000 },
       end: { vu, vs: vsEff, vp, cot },
+      need: { x, vu: vu * 1000, vcp: Math.min(vci, vcw) * 1000, perSpacing: av * ds.fy * dv * cot * 1000, smax, least: (av * ds.fy) / (0.083 * Math.sqrt(fc) * bv), phi: 0.9,
+        iface: vu / (0.9 * dv) > 1.9 * bvi ? (av * ds.fy) / (vu / (0.9 * dv) - 1.9 * bvi) : Infinity },
     });
   }
   return out;

@@ -16,7 +16,8 @@
  * torsion before any diaphragm is cast.
  */
 import { groundAt, offsetPoint, planAt } from './alignment';
-import { CONCRETE_ALPHA, LIVE_LOAD, WEARING_WEIGHT, brakingPerLane, concreteModulus, reinforcedWeight } from './codes';
+import { LIVE_LOAD, brakingEurocode, brakingPerLane, concreteOf } from './codes';
+import { notionalLanes } from './lm1';
 import { tendonForce, tendonHeight, tendonWrenches } from './tendons';
 import { boxOutline, boxProps, iOutline, rectProps, type Pt, type SectionProps } from './girders';
 import { BEARING_H, deckCentroid, designLanes, girderDims, girderOffsets, girderProps, roadway, type BearingKind, type BridgeSpec } from './spec';
@@ -34,6 +35,8 @@ export interface PlanElement {
   releaseJ?: boolean;
   /** Local y of a vertical member, so a guided bearing resists across the girder only. */
   localY?: [number, number, number];
+  /** The support a cap, column or bearing stands at, or the span a diaphragm is in, with the girder gap it bridges. */
+  at?: { support?: number; span?: number; gap?: number };
 }
 export interface PlanSection { key: string; name: string; props: SectionProps; b?: number; polygon?: Pt[]; holes?: Pt[][] }
 export interface PlanMaterial { key: string; name: string; e: number; rho: number; fc?: number; alpha?: number }
@@ -116,13 +119,13 @@ function columnsOf(spec: BridgeSpec): Column[] {
 export function generateBridge(spec: BridgeSpec): BridgePlan {
   const b = new Builder();
   const d = spec.deck, al = spec.alignment, n = Math.round(spec.perSpan);
-  const fcG = d.type === 'girders' ? d.fcGirder : d.fcDeck;
+  const fcG = d.type === 'girders' ? d.fcGirder : d.fcDeck, cr = concreteOf(spec.code);
   const materials: PlanMaterial[] = [
-    { key: 'girder', name: `H-${fcG}`, e: concreteModulus(fcG), rho: reinforcedWeight(fcG), fc: fcG, alpha: CONCRETE_ALPHA },
-    { key: 'deck', name: `H-${d.fcDeck}`, e: concreteModulus(d.fcDeck), rho: reinforcedWeight(d.fcDeck), fc: d.fcDeck, alpha: CONCRETE_ALPHA },
-    { key: 'rigid', name: 'Rigid link', e: concreteModulus(fcG), rho: 0, alpha: CONCRETE_ALPHA },
+    { key: 'girder', name: `H-${fcG}`, e: cr.modulus(fcG), rho: cr.weight(fcG), fc: fcG, alpha: cr.alpha },
+    { key: 'deck', name: `H-${d.fcDeck}`, e: cr.modulus(d.fcDeck), rho: cr.weight(d.fcDeck), fc: d.fcDeck, alpha: cr.alpha },
+    { key: 'rigid', name: 'Rigid link', e: cr.modulus(fcG), rho: 0, alpha: cr.alpha },
   ];
-  const gamma = reinforcedWeight(d.fcDeck), gammaG = reinforcedWeight(fcG);
+  const gamma = cr.weight(d.fcDeck), gammaG = cr.weight(fcG);
   const cols = columnsOf(spec);
   const supportS: number[] = [0];
   for (const l of spec.spans) supportS.push(supportS.at(-1)! + l);
@@ -266,7 +269,7 @@ function diaphragms(b: Builder, spec: BridgeSpec, cols: Column[], n: number, gp:
   const d = spec.deck;
   const depth = gp.h * 0.8;
   const sec = b.section('diaphragm', `Diaphragm ${d.diaphragmThickness.toFixed(2)} m`, rectProps(d.diaphragmThickness, depth), { b: d.diaphragmThickness });
-  const gammaD = reinforcedWeight(d.fcDeck);
+  const gammaD = concreteOf(spec.code).weight(d.fcDeck);
   const girders = cols.map((c, i) => ({ c, i })).filter((x) => x.c.kind === 'girder');
   spec.spans.forEach((_, k) => {
     const at = new Set<number>([0, n]);
@@ -274,7 +277,7 @@ function diaphragms(b: Builder, spec: BridgeSpec, cols: Column[], n: number, gp:
     for (const i of at) {
       for (let g = 0; g < girders.length - 1; g++) {
         const a = `g${girders[g]!.i}:${k}:${i}`, c = `g${girders[g + 1]!.i}:${k}:${i}`;
-        b.member({ i: a, j: c, section: sec, material: 'deck', role: 'diaphragm' });
+        b.member({ i: a, j: c, section: sec, material: 'deck', role: 'diaphragm', at: { span: k, gap: g } });
         const w = gammaD * d.diaphragmThickness * depth * (d.girderSpacing - gp.bw);
         b.loads.push({ case: 'DC2', node: a, q: w / 2 }, { case: 'DC2', node: c, q: w / 2 });
       }
@@ -298,7 +301,7 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
     return [a, -a];
   };
   const capPoints = (top: BearingTop) => footsOf(top).map((f) => (Math.abs(f) > FOOT_ON_CAP ? top.t + f : top.t));
-  const E = concreteModulus(d.type === 'girders' ? d.fcGirder : d.fcDeck);
+  const E = concreteOf(spec.code).modulus(d.type === 'girders' ? d.fcGirder : d.fcDeck);
   spec.supports.forEach((sp, k) => {
     if (sp.kind !== 'pier') return;
     const s = spec.spans.slice(0, k).reduce((a, l) => a + l, 0);
@@ -308,13 +311,13 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
     const cap = offs.map((t) => ({ t, node: b.node(`cap${k}:${t.toFixed(3)}`, offsetPoint(al, skewS(t), t, capDz)) }));
     b.section(`cap${k}`, `Cap ${sp.pier.capWidth}×${sp.pier.capDepth}`, rectProps(sp.pier.capWidth, sp.pier.capDepth), { b: sp.pier.capWidth });
     b.section(`col${k}`, `Column ${sp.pier.columnB}×${sp.pier.columnH}`, rectProps(sp.pier.columnB, sp.pier.columnH), { b: sp.pier.columnB });
-    for (let i = 0; i < cap.length - 1; i++) b.member({ i: cap[i]!.node, j: cap[i + 1]!.node, section: `cap${k}`, material: 'deck', role: 'cap' });
+    for (let i = 0; i < cap.length - 1; i++) b.member({ i: cap[i]!.node, j: cap[i + 1]!.node, section: `cap${k}`, material: 'deck', role: 'cap', at: { support: k } });
     for (const t of columnOffsets(spec, sp.pier.columns)) {
       const top = cap.find((c) => c.t.toFixed(3) === t.toFixed(3))!.node;
       const foot = offsetPoint(al, skewS(t), t, capDz - sp.pier.capDepth / 2 - sp.pier.height);
       const ground = groundAt(al, skewS(t));
       const base = b.node(`base${k}:${t.toFixed(3)}`, ground === null ? foot : [foot[0], foot[1], ground]);
-      b.member({ i: base, j: top, section: `col${k}`, material: 'deck', role: 'column' });
+      b.member({ i: base, j: top, section: `col${k}`, material: 'deck', role: 'column', at: { support: k } });
       b.supports.push({ node: base, fixed: true });
     }
     pierCaps.set(k, cap);
@@ -343,8 +346,8 @@ function substructure(b: Builder, spec: BridgeSpec, tops: BearingTop[], soffitDz
       const ft = b.pos(footTop);
       const seat = b.node(`${top.top}:seat${f}`, [ft[0], ft[1], (twin ? ft[2] : ft[2] - d.slab / 2) - BEARING_H]);
       const member = sp.bearing === 'free'
-        ? b.member({ i: seat, j: footTop, section: 'rigid', material: 'rigid', role: 'bearing', type: 'truss' })
-        : b.member({ i: seat, j: footTop, section: bearingSection(sp.bearing, sp.bearingK), material: 'rigid', role: 'bearing', releaseJ: true, localY: across });
+        ? b.member({ i: seat, j: footTop, section: 'rigid', material: 'rigid', role: 'bearing', type: 'truss', at: { support: top.support } })
+        : b.member({ i: seat, j: footTop, section: bearingSection(sp.bearing, sp.bearingK), material: 'rigid', role: 'bearing', releaseJ: true, localY: across, at: { support: top.support } });
       out.push({ support: top.support, line: top.line, member });
       const cap = pierCaps.get(top.support);
       if (cap) {
@@ -379,7 +382,7 @@ function deadLoads(b: Builder, spec: BridgeSpec, cols: Column[], deck: DeckColum
     const wRoad = overlap(bounds[c]!, road.right, road.left), wAll = bounds[c]![1] - bounds[c]![0];
     col.nodes.forEach((node, i) => {
       const len = Math.max(0, trib[i]!);
-      const dw = (WEARING_WEIGHT * l.wearing * wRoad + l.utilities * wAll) * len;
+      const dw = (concreteOf(spec.code).wearing * l.wearing * wRoad + l.utilities * wAll) * len;
       if (dw > 0) b.loads.push({ case: 'DW', node, q: dw });
       if (c === 0 || c === cols.length - 1) b.loads.push({ case: 'DC3', node, q: l.barrier * len });
     });
@@ -396,7 +399,7 @@ function tendonLoads(b: Builder, spec: BridgeSpec, lines: DesignLine[]) {
   for (let i = 0; i <= 50; i++) mean += tendonHeight(t.profile, (L * i) / 50) / 51;
   const e = yc - mean;
   const fcgpPerKN = (1 / props.a + (e * e) / props.ix) / 1000;
-  const eci = concreteModulus(0.8 * d.fcDeck);
+  const eci = concreteOf(spec.code).modulus(0.8 * d.fcDeck);
   for (const line of lines) {
     const share = d.type === 'box' ? 1 : line.width / d.width;
     const axisHeight = d.type === 'box' ? yc : d.slab / 2;
@@ -432,12 +435,12 @@ const SUPERSTRUCTURE = new Set<Role>(['girder', 'deckLong', 'deckTrans', 'diaphr
 function thermalAndBraking(b: Builder, spec: BridgeSpec, deck: DeckColumn[]) {
   for (const e of b.elements) if (SUPERSTRUCTURE.has(e.role)) b.loads.push({ case: 'TU', element: e.key, q: 0, dt: 1 });
   if (!spec.loads.braking) return;
-  const code = LIVE_LOAD[spec.code], road = roadway(spec.deck);
+  const code = LIVE_LOAD[spec.code], road = roadway(spec.deck), length = spec.spans.reduce((n, l) => n + l, 0);
   const lanes = Math.max(1, spec.deck.lanes?.length || designLanes(road.width));
-  const total = brakingPerLane(code, spec.spans.reduce((n, l) => n + l, 0)) * lanes * code.presence[Math.min(lanes, code.presence.length) - 1]!;
+  const total = spec.code === 'eurocode' ? brakingEurocode(length, notionalLanes(road.width).width) : brakingPerLane(code, length) * lanes * code.presence[Math.min(lanes, code.presence.length) - 1]!;
   const nodes = deck.flatMap((c) => c.nodes.map((node, i) => ({ node, s: c.s[i]! })));
   const each = total / Math.max(1, nodes.length);
-  const arm = 1.8 + (spec.deck.type === 'box' ? spec.deck.box.tTop : spec.deck.slab) / 2;
+  const arm = (spec.code === 'eurocode' ? spec.loads.wearing : 1.8) + (spec.deck.type === 'box' ? spec.deck.box.tTop : spec.deck.slab) / 2;
   for (const { node, s } of nodes) {
     const h = planAt(spec.alignment, s).heading;
     const f: [number, number, number] = [each * Math.cos(h), each * Math.sin(h), 0];

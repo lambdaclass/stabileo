@@ -33,6 +33,7 @@ import { specificationRows } from '../pro/specification-list';
 import { APP_VERSION, BUILD_COMMIT } from '../build-info';
 import { designSheets, physicalForceRows } from './design-exchange';
 import { prestressOutputs } from './prestressed.svelte';
+import { bridgeRebarNow, rebarSheets } from './bridge-rebar.svelte';
 import { prestressSheets } from '../prestressed/outputs';
 import { detailingStore } from './detailing.svelte';
 import { currentResultProvenance, provenanceLabels, captureProvenanceToken, provenanceForExport, assertExportCurrent, ExportChangedError, type ProvenanceToken } from './result-provenance';
@@ -153,6 +154,7 @@ export function currentWorkbookParts(stations: StationSpec, opts: WorkbookOption
       ...(opts.results === false || !resultsStore.results3D ? [] : [{ name: 'Physical member forces', rows: physicalForceRows() }]),
       // Prestressed girders and the bridge: their checks along the span, losses, bearings and live load.
       ...(opts.results === false ? [] : prestressSheets(prestressOutputs(), (k, p) => (p ? tp(k, p) : t(k)))),
+      ...(opts.results === false ? [] : (() => { const r = bridgeRebarNow(); return r ? rebarSheets(r.rb, r.schedule, r.ranks) : []; })()),
       ...(opts.extra ?? []),
     ],
   };

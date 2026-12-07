@@ -75,6 +75,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "blog.title",
   "bridge.code.aashto",
   "bridge.code.cirsoc801",
+  "bridge.code.eurocode",
   "bridge.deck.props",
   "bridge.elev.pier",
   "bridge.plan.r",

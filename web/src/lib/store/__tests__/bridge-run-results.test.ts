@@ -6,6 +6,7 @@ import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { modelStore, resultsStore, uiStore, historyStore } from '..';
 import { bridgeUi } from '../bridge.svelte';
 import { initSolver } from '../../engine/wasm-solver';
+import { setDeckType } from '../../bridge/spec';
 
 beforeAll(async () => { await initSolver(); });
 afterEach(() => { modelStore.clear(); resultsStore.clear3D(); bridgeUi.restore(undefined); });
@@ -25,5 +26,21 @@ describe('bridge mode run', () => {
     expect(resultsStore.results3D!.elementForces.length).toBe(modelStore.elements.size);
     expect(resultsStore.perCase3D.size).toBe(modelStore.model.loadCases.length);
     expect(resultsStore.perCombo3D.size).toBe(modelStore.model.combinations.length);
+  });
+
+  it('checks a deck again with the covers of the Rebar step, the analysis left as it was', async () => {
+    historyStore.clear();
+    uiStore.analysisMode = 'pro';
+    modelStore.clear();
+    bridgeUi.restore(undefined);
+    setDeckType(bridgeUi.draft, 'slab');
+    await bridgeUi.run();
+    expect(bridgeUi.error).toBeNull();
+    const negative = () => Math.min(...bridgeUi.checks.flatMap((c) => c.rows.filter((r) => r.key === 'flexureNeg').map((r) => r.capacity)));
+    const before = negative(), results = bridgeUi.results;
+    bridgeUi.setRebar({ coverTop: 0.12 });
+    expect(bridgeUi.results).toBe(results);
+    expect(bridgeUi.current).toBe(true);
+    expect(negative()).toBeLessThan(before);
   });
 });
