@@ -683,6 +683,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "writeLoad.sameAsI",
   "xls.col.supportType",
   "ground.study.default",
+  "jointFe.part.rib",
   "jointStudy.forces.model",
   "ground.tab.model",
   "ground.diagram.moment",

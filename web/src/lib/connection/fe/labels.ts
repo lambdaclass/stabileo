@@ -6,7 +6,7 @@
 import type { FeCheck, FeCheckKind } from './types';
 
 const WALLS = new Set(['web', 'topFlange', 'bottomFlange', 'leftWeb', 'rightWeb', 'leg', 'foot', 'plate']);
-const PLATES = new Set(['endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate', 'gusset', 'cleat', 'cleatB', 'haunchWeb', 'haunchFlange']);
+const PLATES = new Set(['endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate', 'gusset', 'cleat', 'cleatB', 'haunchWeb', 'haunchFlange', 'rib']);
 
 type Translate = (key: string) => string;
 
@@ -27,6 +27,8 @@ export function partLabel(id: string, t: Translate, name?: MemberName): string {
   if (owned) return `${partLabel(owned[1]!, t, name)} (${memberLabel(`m${owned[2]}`, t, name)})`;
   const [part, wall] = id.split('/');
   if (wall !== undefined) return `${/^m\d+$/.test(part!) ? memberLabel(part!, t, name) : partLabel(part!, t, name)} · ${WALLS.has(wall) ? t(`jointFe.wall.${wall}`) : wall}`;
+  const rib = /^rib(\d?)([AB])$/.exec(id);
+  if (rib) return `${t('jointFe.part.rib')} ${rib[1] ?? ''}${rib[2]}`.replace('  ', ' ');
   const numbered = /^([A-Za-z]+?)(\d+)$/.exec(id);
   if (numbered && PLATES.has(numbered[1]!)) return `${t(`jointFe.part.${numbered[1]}`)} ${numbered[2]}`;
   return PLATES.has(id) ? t(`jointFe.part.${id}`) : memberLabel(id, t, name);
