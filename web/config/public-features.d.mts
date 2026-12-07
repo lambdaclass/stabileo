@@ -7,6 +7,7 @@ export type BuildFeatures = Readonly<{
   proPlatesUnified: boolean;
   proRcSheets: boolean;
   proJointFe: boolean;
+  proGroundFe: boolean;
 }>;
 
 export function validateFeatures(value: unknown, label: string): BuildFeatures;

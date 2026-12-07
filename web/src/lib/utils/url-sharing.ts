@@ -24,6 +24,7 @@ import { onProjectOpened, noteBasicSelfWeightRuleIfNeeded, statedSelfWeightCaseI
 import { DED_HASH, decodeDed } from './ded-link';
 import { t } from '../i18n';
 import { packJointDesigns, unpackJointDesigns } from '../connection/joint-share';
+import { migrateGroundStudies } from '../ground/study';
 import { CODE_HASH, readCodeFragment, codeShareUrl } from '../model/code/share';
 import { mergeCode } from '../model/code/apply';
 import { prepareSharedSnapshot } from './share-snapshot';
@@ -436,6 +437,7 @@ function toCompact(snapshot: ModelSnapshot, meta?: ShareMeta): Record<string, un
    */
   const jd = packJointDesigns(snapshot.jointDesigns);
   if (jd) c.jd = jd;
+  if (snapshot.groundStudies?.studies.length) c.gs = snapshot.groundStudies;
 
   /*
    * Groups: kept verbatim, like connectors. The floor-load definitions and load zones are groups,
@@ -634,6 +636,7 @@ function fromCompact(c: Record<string, unknown>): DecodedCompactSnapshot {
      * of matching them by node id.
      */
     jointDesigns: unpackJointDesigns(c.jd),
+    groundStudies: migrateGroundStudies(c.gs),
 
     // Groups; their shape is checked by `prepareSharedSnapshot`, as a legacy link's are.
     groups: c.gr as ModelSnapshot['groups'],

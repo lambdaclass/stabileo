@@ -14,6 +14,7 @@ import type { FootingMatPreferences } from '../model/footing';
 import type { ProjectGeotechnical } from '../model/geotechnical';
 import type { ExportRecord } from '../flow/rc-export-record';
 import type { StoredJointDesigns } from '../connection/joint-choices';
+import type { StoredGroundStudies } from '../ground/study';
 
 export interface ModelSnapshot {
   name?: string;
@@ -147,6 +148,8 @@ export interface ModelSnapshot {
    * snapshots taken before this existed, which reads as no joints designed.
    */
   jointDesigns?: StoredJointDesigns;
+  /** The ground studies the project carries: what was stated of each, never its mesh or results. Absent when there are none. */
+  groundStudies?: StoredGroundStudies;
 }
 
 const MAX_HISTORY = 50;

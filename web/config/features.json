@@ -7,7 +7,8 @@
     "proPlatesUnified": false,
     "proRcSheets": true,
     "diagramGame": true,
-    "proJointFe": false
+    "proJointFe": false,
+    "proGroundFe": false
   },
   "development": {
     "accounts": true,
@@ -17,7 +18,8 @@
     "proPlatesUnified": true,
     "proRcSheets": true,
     "diagramGame": true,
-    "proJointFe": true
+    "proJointFe": true,
+    "proGroundFe": true
   },
   "test": {
     "accounts": true,
@@ -27,6 +29,7 @@
     "proPlatesUnified": true,
     "proRcSheets": true,
     "diagramGame": true,
-    "proJointFe": true
+    "proJointFe": true,
+    "proGroundFe": true
   }
 }

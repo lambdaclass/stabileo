@@ -28,6 +28,7 @@ import { defaultLoadCases, defaultCombinations, DEFAULT_CASE_NAME_KEYS } from '.
 import {
   cloneStoredJointDesigns, type StoredJointDesigns,
 } from '../connection/joint-choices';
+import { cloneGroundStudies, migrateGroundStudies, type StoredGroundStudies } from '../ground/study';
 import type { RevisionVector } from '../codes/revisions';
 export type SettleReason = 'edit' | 'restore' | 'read';
 import {
@@ -1088,6 +1089,8 @@ export interface StructureModel {
    * which reads as «no joints were designed» — the true answer for them.
    */
   jointDesigns?: StoredJointDesigns;
+  /** The ground studies of the project: footings on their ground, excavations and slopes analysed by finite elements. Absent when there are none. */
+  groundStudies?: StoredGroundStudies;
   /**
    * Coordinated detailing assemblies.
    *
@@ -2601,6 +2604,7 @@ function createModelStore() {
         jointDesigns: snap.jointDesigns
           ? cloneStoredJointDesigns(snap.jointDesigns as StoredJointDesigns)
           : undefined,
+        groundStudies: snap.groundStudies ? cloneGroundStudies(snap.groundStudies as StoredGroundStudies) : undefined,
         // Cloned one level deeper than the other Map families because `pedestal` is a
         // nested object: a shallow `{ ...v }` would share it between the snapshot and the
         // live model, so editing a pedestal would silently rewrite the undo entry.
@@ -2852,6 +2856,7 @@ function createModelStore() {
       model.jointDesigns = s.jointDesigns
         ? cloneStoredJointDesigns(s.jointDesigns)
         : undefined;
+      model.groundStudies = migrateGroundStudies(s.groundStudies);
       // Footings and the ground they bear on. `migrateFootings` drops a footing whose
       // stored node reference is not a number rather than repairing it — a footing
       // attached to nothing has no reaction, and inventing a node moves someone's
@@ -4084,6 +4089,7 @@ function createModelStore() {
       // A new project has no designed joints. Same reasoning as the soil two blocks up: keeping
       // them would attach the previous project's bolts to this one's node ids.
       model.jointDesigns = undefined;
+      model.groundStudies = undefined;
       // Reset materials/sections to defaults
       model.materials = new Map([[1, { ...defaultMaterial }]]);
       // Resolve the default profile's canonical state too. `clear()` runs on
