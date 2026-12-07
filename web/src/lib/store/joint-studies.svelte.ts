@@ -24,6 +24,7 @@ import { feSectionOf } from '../joint-study/sections';
 import { templateStudy, type JointTemplate } from '../joint-study/scratch';
 import { JOINT_STUDIES_SCHEMA_VERSION, type Forces6, type JointCase, type JointStudy, type StudyMember } from '../joint-study/study';
 import type { JointRun } from '../joint-study/run';
+import { heldBy } from '../joint-study/connections';
 
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -184,7 +185,7 @@ export const jointStudies = {
     const kept = new Map(study.members.map((m) => [m.id, m]));
     const members = read.members.map((m) => ({ ...m, name: kept.get(m.id)?.name ?? m.name }));
     const ids = new Set(members.map((m) => m.id));
-    const connections = study.connections.filter((c) => ids.has(c.member) && (c.kind === 'basePlate' || ids.has(c.to)));
+    const connections = study.connections.filter((c) => heldBy(c).every((id) => ids.has(id)) && (c.kind === 'basePlate' || ids.has(c.to)));
     this.update(id, {
       source: { nodeId: joint.nodeId, elementIds: [...joint.elementIds] }, origin: read.origin, members,
       connections: connections.length ? connections : proposeConnections(members, read.supported),
