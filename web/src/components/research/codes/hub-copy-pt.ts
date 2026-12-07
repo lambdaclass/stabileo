@@ -333,7 +333,7 @@ export const pt: HubStrings = {
         guardrails: 'Inicia desligado por padrão · O Passo 1 usa um diretório de estado isolado · off bloqueia novas chamadas e solicita desligamento de qualquer instância Vast.ai registrada — rode status para confirmar a limpeza.',
         previewLabel: 'Passo 1 · Prévia gratuita de $0 (sem chave de API)',
         paidLabel: 'Passo 2 · Execução paga (exige chave de API e ambos os limites)',
-        paidNote: 'Execute o Passo 2 apenas após conferir o Passo 1; --max-usd-per-run limita esta execução e --max-usd-per-day limita o total diário.',
+        paidNote: 'Carregue OPENROUTER_API_KEY ou VAST_API_KEY de um arquivo env privado (chmod 600) fora do repositório, ative o loop com on e execute o Passo 2 (--max-usd-per-run limita esta execução; --max-usd-per-day o total diário).',
         cta: 'Guia e perfis do loop de provas',
       },
     },

@@ -17,8 +17,6 @@ export const PROVER_LOOP_PREVIEW_CLI = [
   '(cd lean && python3 -m tools.autoresearch --state-dir /tmp/stabileo-preview off && python3 -m tools.autoresearch --state-dir /tmp/stabileo-preview status)',
 ].join('\n');
 export const PROVER_LOOP_PAID_CLI = [
-  'export OPENROUTER_API_KEY="sk-or-..."',
-  '(cd lean && python3 -m tools.autoresearch on)',
   '(cd lean && python3 -m tools.autoresearch run --preset openrouter-qwen-coder --problem OP-07 --max-usd-per-run 1.00 --max-usd-per-day 5.00)',
   '(cd lean && python3 -m tools.autoresearch off && python3 -m tools.autoresearch status)',
 ].join('\n');

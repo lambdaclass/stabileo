@@ -217,7 +217,7 @@
     border: 1px solid var(--card-hair);
     border-radius: 999px;
     color: var(--accent-text);
-    font: 600 0.72rem/1.35 var(--lp-mono);
+    font: 600 0.76rem/1.35 var(--lp-mono);
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -226,7 +226,7 @@
     border-radius: 4px;
     background: var(--st-surface);
     color: var(--fg-2);
-    font: 500 0.72rem/1.35 var(--lp-mono);
+    font: 500 0.76rem/1.35 var(--lp-mono);
   }
   .df-target {
     color: var(--fg-2);
@@ -250,7 +250,7 @@
   }
   .df-label {
     color: var(--fg-2);
-    font: 600 0.74rem/1.4 var(--lp-mono);
+    font: 600 0.76rem/1.4 var(--lp-mono);
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }

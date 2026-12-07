@@ -333,7 +333,7 @@ export const en: HubStrings = {
         guardrails: 'Starts OFF by default · Step 1 uses an isolated preview state dir · off disables further calls and requests teardown of any recorded Vast.ai instance — run status to confirm cleanup.',
         previewLabel: 'Step 1 · Free $0 dry-run preview (no API key)',
         paidLabel: 'Step 2 · Billable run (requires API key & both caps)',
-        paidNote: 'Only run Step 2 after inspecting Step 1; --max-usd-per-run caps this run and --max-usd-per-day caps daily total.',
+        paidNote: 'Load OPENROUTER_API_KEY or VAST_API_KEY from a private chmod 600 env file outside the repo, enable the loop with on, then run Step 2 (--max-usd-per-run caps this run; --max-usd-per-day caps daily total).',
         cta: 'Prover loop guide & presets',
       },
     },

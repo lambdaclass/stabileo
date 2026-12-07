@@ -22,10 +22,15 @@
     area.value = value;
     area.setAttribute('readonly', '');
     area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '0';
     area.style.opacity = '0';
     document.body.append(area);
     try {
+      area.focus();
       area.select();
+      area.setSelectionRange(0, value.length);
+      if (area.selectionEnd !== value.length) return false;
       return Boolean(document.execCommand('copy'));
     } catch {
       return false;
@@ -177,7 +182,7 @@
     margin: 0;
   }
   .jn-tag {
-    font: 600 0.74rem/1.35 var(--lp-mono);
+    font: 600 0.76rem/1.35 var(--lp-mono);
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--accent-text);
@@ -229,7 +234,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.35rem;
-    font: 600 0.74rem/1.3 var(--lp-mono);
+    font: 600 0.76rem/1.3 var(--lp-mono);
     color: var(--fg-2);
   }
   .jn-copy {
@@ -267,9 +272,13 @@
     font: 0.76rem/1.55 var(--lp-mono);
   }
   .jn-live {
+    margin: 0;
     min-height: 0;
     font-size: 0.78rem;
     color: var(--fg-2);
+  }
+  .jn-live:empty {
+    display: none;
   }
   .jn-links {
     display: flex;

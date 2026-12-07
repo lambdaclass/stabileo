@@ -374,6 +374,7 @@
   }
   .ca-band {
     min-width: 0;
+    scroll-margin-top: 5rem;
   }
   .ca-band + .ca-band {
     margin-top: 1.25rem;
@@ -414,7 +415,7 @@
   }
   .ca-stats dt span {
     color: var(--fg-2);
-    font: 0.74rem/1.35 var(--lp-mono);
+    font: 0.76rem/1.35 var(--lp-mono);
   }
   .ca-toc {
     display: flex;

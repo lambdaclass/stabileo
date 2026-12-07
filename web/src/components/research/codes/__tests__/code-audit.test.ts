@@ -972,8 +972,10 @@ describe('search and committee tracker', () => {
     expect(payloads[1]).toContain('--dry-run');
     expect(payloads[1]).not.toContain('--max-usd-per-run');
     expect(payloads[1]).not.toContain('OPENROUTER_API_KEY');
-    // Step 2 paid payload explicitly requires API key, both caps, and stop/status commands
-    expect(payloads[2]).toContain('OPENROUTER_API_KEY');
+    // Step 2 paid payload keeps API key out of copied shell snippets (documented in note instead) and includes both caps + stop/status
+    expect(join).toContain('OPENROUTER_API_KEY');
+    expect(payloads[2]).not.toContain('export OPENROUTER_API_KEY');
+    expect(payloads[2]).not.toContain('autoresearch on');
     expect(payloads[2]).toContain('--max-usd-per-run');
     expect(payloads[2]).toContain('--max-usd-per-day');
     expect(payloads[2]).toContain('python3 -m tools.autoresearch off');

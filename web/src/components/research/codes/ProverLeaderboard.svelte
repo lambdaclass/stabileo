@@ -188,7 +188,7 @@
   }
   .pl-table thead th {
     color: var(--fg-2);
-    font: 600 0.74rem var(--lp-mono);
+    font: 600 0.76rem var(--lp-mono);
     letter-spacing: 0.05em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -210,7 +210,7 @@
     color: var(--fg-2);
   }
   .pl-commit {
-    font: 500 0.74rem var(--lp-mono);
+    font: 500 0.76rem var(--lp-mono);
     color: var(--fg-2);
   }
   .pl-lineage {
@@ -287,7 +287,7 @@
     margin: 0;
   }
   .pl-open-tag {
-    font: 600 0.74rem/1.35 var(--lp-mono);
+    font: 600 0.76rem/1.35 var(--lp-mono);
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--accent-text);
