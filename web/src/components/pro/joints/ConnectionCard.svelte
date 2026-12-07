@@ -8,6 +8,7 @@
   import { CONNECTION_KINDS, defaultConnection, heldBy, type Connection, type ConnectionKind } from '../../../lib/joint-study/connections';
   import type { JointStudy } from '../../../lib/joint-study/study';
   import { fitConnection } from '../../../lib/joint-study/propose';
+  import { searchProfiles } from '../../../lib/data/steel-profiles';
   import { endPlateLayout } from '../../../lib/connection/typology/end-plate';
   import { shearTabLayout } from '../../../lib/connection/typology/shear-tab';
   import { basePlateLayout } from '../../../lib/connection/typology/base';
@@ -29,6 +30,8 @@
   const member = $derived(study.members.find((m) => m.id === c.member));
   const others = $derived(study.members.filter((m) => m.id !== c.member));
   const free = $derived(c.kind === 'trussNode' ? study.members.filter((m) => m.id !== c.to && !study.connections.some((x) => heldBy(x).includes(m.id))) : []);
+  const CLEAT_ANGLES = searchProfiles('', 'L').map((p) => p.name);
+  const autoLength = $derived(s && member?.section && (member.section.shape === 'i' || member.section.shape === 'channel') ? Math.floor(((s.d - 2 * s.tf) - 20) / 10) * 10 : null);
   const nameOf = (id: number) => study.members.find((m) => m.id === id)?.name ?? `#${id}`;
   const to = $derived(c.kind === 'basePlate' ? null : c.to);
   const kinds = $derived(member && (member.kind === 'brace' || member.section?.shape === 'angle' || member.section?.shape === 'flat') ? ['gusset', ...CONNECTION_KINDS.filter((k) => k !== 'gusset')] as ConnectionKind[] : [...CONNECTION_KINDS]);
@@ -132,6 +135,17 @@
         </select>
       </label>
     {/if}
+  {:else if c.kind === 'cleat'}
+    <div class="cc-row">
+      <label class="cc-inline">{t('jointStudy.cleat.angle')}
+        <input class="cc-angle" list="joint-cleat-angles" value={c.angle} onchange={(e) => { const v = e.currentTarget.value.trim(); if (v) set({ angle: v }); }} data-testid="joint-cleat-angle" />
+      </label>
+      <datalist id="joint-cleat-angles">{#each CLEAT_ANGLES as a (a)}<option value={a}></option>{/each}</datalist>
+      <NumberField label={t('jointStudy.plate.length')} value={c.length} auto={autoLength} onchange={(v) => set({ length: v })} testid="joint-cleat-length" />
+      <label class="cc-check"><input type="checkbox" checked={c.double} onchange={(e) => set({ double: e.currentTarget.checked })} data-testid="joint-cleat-double" /> {t('jointStudy.cleat.double')}</label>
+    </div>
+    <FasteningField label={tp('jointStudy.seam.legsToSupport', { name: nameOf(c.to) })} value={c.supportJoin} onchange={(supportJoin) => set({ supportJoin })} testid="joint-seam-support" rowsLabel={t('jointStudy.bolt.count')} />
+    <FasteningField label={tp('jointStudy.seam.legsToWeb', { name: member?.name ?? '' })} value={c.memberJoin} onchange={(memberJoin) => set({ memberJoin })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.count')} />
   {:else if c.kind === 'lap'}
     <FasteningField label={tp('jointStudy.seam.memberTo', { name: member?.name ?? '' })} value={c.join} onchange={(join) => set({ join })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.count')} />
   {:else if c.kind === 'basePlate'}
@@ -168,6 +182,7 @@
   .cc-kind select { flex: 1; }
   .cc-desc { margin: -4px 0 0; color: var(--st-text-3); font-size: 0.68rem; line-height: 1.4; }
   .cc-row { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+  .cc-angle { width: 7rem; font: inherit; font-size: 0.74rem; padding: 2px 4px; border: 1px solid var(--st-hair-strong); border-radius: 3px; background: var(--st-surface); color: var(--st-text); }
   .cc-web { display: flex; align-items: flex-start; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--st-hair); }
   .cc-web > :global(:first-child) { flex: 1; }
   .cc-check { display: flex; align-items: center; gap: 6px; color: var(--st-text-2); font-size: 0.72rem; }

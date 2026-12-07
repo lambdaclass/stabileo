@@ -7,7 +7,7 @@
  */
 import { connectedWall, cross, dot, lowest, outOf, sameSection, supportFace, unit, type FeJointMember } from '../connection/fe/layout-kit';
 import type { Vec3 } from '../connection/fe/types';
-import { BOLT_DIAMETERS, bolts, defaultConnection, type Connection, type TrussNodeConnection } from './connections';
+import { BOLT_DIAMETERS, bolts, defaultConnection, sizingBolts, type Connection, type TrussNodeConnection } from './connections';
 import { shearTabLayout } from '../connection/typology/shear-tab';
 import { gussetLayout } from '../connection/typology/gusset';
 import { gussetCarrier } from './from-typology';
@@ -57,7 +57,7 @@ export function proposeConnections(members: readonly FeJointMember[], supported:
   const partner = (m: FeJointMember) => rest.find((o) => o !== m && opposite(o, m) && sameSection(o.section, m.section));
   for (const group of planes(head, rest.filter(web))) {
     const node = defaultConnection('trussNode', next(), group[0]!.id, head.id) as TrussNodeConnection;
-    out.push({ ...node, members: group.map((m) => ({ id: m.id, join: bolts(16, 2) })) });
+    out.push({ ...node, members: group.map((m) => ({ id: m.id, join: bolts(16, 3) })) });
     for (const m of group) done.add(m);
   }
   const braced = sized.some((m) => m.kind === 'brace');
@@ -78,13 +78,16 @@ export function proposeConnections(members: readonly FeJointMember[], supported:
     }
     const face = supportFace(to, outOf(m))!;
     const light = m.pinned || face.web || m.section!.shape === 'channel' || braced;
-    const kind = m.section!.shape === 'angle' || m.section!.shape === 'flat' ? 'gusset' : light ? 'finPlate' : 'endPlate';
+    const kind = m.section!.shape === 'angle' || m.section!.shape === 'flat' ? 'gusset' : light ? 'cleat' : 'endPlate';
     out.push(defaultConnection(kind, next(), m.id, to.id));
   }
   return out.map((c) => fitConnection(c, sized));
 }
 
 const EDGE = 1.25;
+
+/** The angles clip angles are cut from, the largest first. */
+const CLEATS = ['L 80x80x8', 'L 70x70x7', 'L 60x60x6', 'L 50x50x5'];
 
 /**
  * A connection sized to the member it holds: the bolts of a fin plate as many and as large as fit
@@ -106,6 +109,23 @@ export function fitConnection(c: Connection, members: readonly FeJointMember[]):
   const wall = m?.section ? connectedWall(m.section) : null;
   if (!wall) return c;
   const clear = wall.clear * 1000;
+  if (c.kind === 'cleat') {
+    const support = members.find((x) => x.id === c.to);
+    const face = support && m ? supportFace(support, outOf(m)) : null;
+    const room = face?.web ? face.clear * 1000 : Infinity;
+    for (const angle of CLEATS) {
+      const leg = Number(/L (\d+)/.exec(angle)![1]);
+      if (2 * (wall.thickness * 500 + leg) > room) continue;
+      const d = [...BOLT_DIAMETERS].filter((x) => x <= sizingBolts(c.memberJoin).d && 2.5 * x <= leg - 5).sort((a, b) => b - a)[0];
+      if (!d) continue;
+      const length = Math.floor((clear - 20) / 10) * 10;
+      const rows = Math.max(1, Math.min(sizingBolts(c.memberJoin).rows, Math.floor((length - 3 * d) / (3 * d)) + 1));
+      if (length < 3 * d) continue;
+      const fit = (j: typeof c.memberJoin) => (j.by === 'bolts' ? { ...j, d, rows } : j);
+      return { ...c, angle, memberJoin: fit(c.memberJoin), supportJoin: fit(c.supportJoin) };
+    }
+    return c;
+  }
   if (c.kind === 'finPlate' && c.join.by === 'bolts') {
     const join = c.join;
     for (const d of [...BOLT_DIAMETERS].filter((x) => x <= join.d).sort((a, b) => b - a)) {

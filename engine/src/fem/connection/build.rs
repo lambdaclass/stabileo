@@ -196,6 +196,10 @@ pub(super) fn touching(input: &ConnectionInput, plates: &[PlateMesh], model: &Mo
 /// their half thicknesses, as a fraction of it.
 const LAP_GAP: f64 = 0.1;
 
+/// How far from the line of a lap weld an edge node of the plate may lie and still be on it: the
+/// nodes of the edge welded lie on that line, those of the next edge leave it.
+const LAP_EDGE: f64 = 1e-3;
+
 /// Edge nodes of `slave` that lie over `master`, a plate parallel to it that it is lapped on,
 /// with their foot on it.
 pub(super) fn lapping(input: &ConnectionInput, plates: &[PlateMesh], model: &Model, slave: usize, master: usize) -> Vec<(u32, usize, SurfacePoint)> {
@@ -245,7 +249,8 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
                 let relative = sub(&model.nodes[*node as usize], &p);
                 let t = if length > 0.0 { dot(&relative, &direction) / length } else { 0.0 };
                 let offset = sub(&relative, &[t * direction[0], t * direction[1], t * direction[2]]);
-                (-1e-6..=1.0 + 1e-6).contains(&t) && dot(&offset, &offset).sqrt() <= 0.5 * welded.thickness + 0.5 * host.thickness + TOUCH
+                let reach = if weld.lap { LAP_EDGE } else { 0.5 * welded.thickness + 0.5 * host.thickness + TOUCH };
+                (-1e-6..=1.0 + 1e-6).contains(&t) && dot(&offset, &offset).sqrt() <= reach
             });
         }
         if found.len() < 2 {

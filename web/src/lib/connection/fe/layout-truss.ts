@@ -214,16 +214,29 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   }
   let outline = hull(points);
   if (faceMode) {
-    for (const [k, w] of webs.entries()) {
-      const face = faces[k]!, u = outOf(w.m!);
-      const at = add(origin, u, face.distance / Math.max(0.2, dot(face.normal, u)));
-      for (const sgn of [1, -1]) outline.push(flat(add(at, cross(n, face.normal), sgn * EDGE)));
-    }
-    outline = hull(outline);
+    const cuts: { ka: number; kb: number; limit: number; welded: FeJointMember[] }[] = [];
     const first = faces[0]!;
-    const ka = dot(first.normal, e1), kb = dot(first.normal, e2), limit = first.distance - dot(sub(centre, origin), first.normal);
-    outline = clip(outline, ka, kb, limit);
-    for (const o of carriers) d.seams.push(seam(gusset, `m${o.id}`, c.carrierWeld));
+    cuts.push({ ka: dot(first.normal, e1), kb: dot(first.normal, e2), limit: first.distance - dot(sub(centre, origin), first.normal), welded: carriers });
+    for (const q of spec.members) {
+      if (carried.has(q) || onPlate.has(q) || !q.section || Math.abs(dot(outOf(q), n)) > IN_PLANE) continue;
+      const toward = webs.map((w) => supportFace(q, outOf(w.m!))).find((f) => f && Math.abs(dot(f.normal, n)) < 0.1);
+      if (toward) cuts.push({ ka: dot(toward.normal, e1), kb: dot(toward.normal, e2), limit: toward.distance - dot(sub(centre, origin), toward.normal), welded: runOf(d, q) });
+    }
+    const reaches = [...points];
+    for (const cut of cuts) for (const p of reaches) {
+      const off = cut.ka * p[0] + cut.kb * p[1] - cut.limit;
+      points.push([p[0] - off * cut.ka, p[1] - off * cut.kb]);
+    }
+    if (cuts.length > 1) {
+      const [a, b] = cuts as [typeof cuts[0], typeof cuts[0]];
+      const det = a.ka * b.kb - a.kb * b.ka;
+      if (Math.abs(det) > 1e-6) points.push([(a.limit * b.kb - a.kb * b.limit) / det, (a.ka * b.limit - a.limit * b.ka) / det]);
+    }
+    outline = hull(points);
+    for (const cut of cuts) {
+      outline = clip(outline, cut.ka, cut.kb, cut.limit - 1e-9);
+      for (const o of cut.welded) d.seams.push(seam(gusset, `m${o.id}`, c.carrierWeld));
+    }
   }
   outline = tidy(outline);
   if (outline.length < 3) return 'jointFe.unsupported.support';

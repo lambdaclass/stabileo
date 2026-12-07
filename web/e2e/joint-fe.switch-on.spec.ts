@@ -2,7 +2,7 @@
  * Steel joints analysed by finite elements from the Nonlinear menu of the Analyse stage. A joint
  * of a solved model (a 4 m IPE 300 cantilever from the top of a 3 m column, 10 kN at its tip) is
  * taken from the list of the model's joints, its end plate made welded and analysed through its
- * whole load with how far it has got shown while it runs; a joint made from scratch has its fin plate welded instead of
+ * whole load with how far it has got shown while it runs; a joint made from scratch has its clip angles welded instead of
  * bolted, and is analysed with forces typed. Both are kept with the project.
  */
 import type { Release } from '../src/lib/store/model.svelte';
@@ -88,7 +88,7 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
-  test('@smoke a joint made from scratch has a seam welded instead of bolted and is analysed with forces typed', async ({ page }) => {
+  test('@smoke a joint made from scratch has its clip angles welded instead of bolted and is analysed with forces typed', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -100,8 +100,9 @@ if (BUILD_FEATURES.proJointFe) {
     const desk = page.getByTestId('joint-workspace');
     await expect(desk.getByTestId('joint-study')).toHaveCount(1);
     const card = desk.getByTestId('joint-connection');
-    await expect(card).toHaveAttribute('data-kind', 'finPlate');
+    await expect(card).toHaveAttribute('data-kind', 'cleat');
     await card.getByTestId('joint-seam-join-by').locator('[data-value="weld"]').click();
+    await card.getByTestId('joint-seam-support-by').locator('[data-value="weld"]').click();
     const view = desk.getByTestId('joint-fe-view');
     await expect(view).toHaveAttribute('data-bolts', '0');
     expect(Number(await view.getAttribute('data-welds'))).toBeGreaterThan(2);

@@ -8,11 +8,13 @@ import { basePlateLayout } from '../typology/base';
 import { endPlateLayout } from '../typology/end-plate';
 import { shearTabLayout } from '../typology/shear-tab';
 import { spliceLayout } from '../typology/splice';
-import { sizingBolts, type BasePlateConnection, type EndPlateConnection, type FinPlateConnection, type SpliceConnection, type WeldedConnection } from '../../joint-study/connections';
+import { profileSection } from '../../joint-study/sections';
+import { sizingBolts, type CleatConnection, type BasePlateConnection, type EndPlateConnection, type FinPlateConnection, type SpliceConnection, type WeldedConnection } from '../../joint-study/connections';
 import { MM, MPA, add, anchor, bolt, connectedWall, cross, depthOf, dot, lapSeam, neg, outOf, outlineCentre, rectangle, sameSection, scale, seam, sized, sub, supportFace, unit, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
 import type { Vec3 } from './types';
 
 const BEAM_GAP = 0.01;
+const CLEAT_CLEARANCE = 0.01;
 const WELD_MARGIN = 5;
 
 /** `support` and what goes on through the joint as the same member. */
@@ -256,5 +258,65 @@ export function laySplice(d: Draft, c: SpliceConnection): string | null {
   d.members.push(d.member(main, (f.gap * MM) / 2, 1.5 * section.h + reach / 2));
   d.members.push(d.member(mate, (f.gap * MM) / 2, 1.5 * section.h + reach / 2));
   d.carry(mate);
+  return null;
+}
+
+/**
+ * Clip angles: an angle each side of the member's web, or one, the leg on the web and the other
+ * on the face of what carries the member. The angles are short members of their own, standing
+ * along the member's depth; each leg is bolted, through the web and both angles at once, or
+ * welded round. The member begins clear of the face.
+ */
+export function layCleat(d: Draft, c: CleatConnection): string | null {
+  const main = d.of(c.member), support = d.of(c.to), { spec } = d;
+  if (!main?.section || !support?.section || main === support) return 'jointFe.unsupported.support';
+  const section = main.section;
+  const web = section.shape === 'i' || section.shape === 'channel' ? connectedWall(section) : null;
+  if (!web) return 'jointFe.unsupported.mainShape';
+  const angle = profileSection(c.angle);
+  if (!angle || angle.shape !== 'angle') return 'jointFe.unsupported.cleatAngle';
+  const dir = outOf(main), lat = main.axes[1], up = main.axes[2];
+  const face = supportFace(support, dir);
+  if (!face) return 'jointFe.unsupported.support';
+  if (dot(dir, face.normal) < 0.999) return 'jointFe.unsupported.skew';
+  const n = face.normal, tc = angle.t;
+  const length = c.length !== null ? c.length * MM : Math.floor((web.clear - 2 * CLEAT_CLEARANCE) / 0.01) * 0.01;
+  if (length > web.clear + 1e-9 || length < 0.04) return 'jointFe.unsupported.cleatLength';
+  const upA = angle.h - tc / 2, outA = angle.b - tc / 2, area = (upA + outA) * tc;
+  const cy = (outA * outA * tc) / (2 * area), cz = (upA * upA * tc) / (2 * area);
+  const sides = c.double ? [1, -1] : [web.freeSide === -1 ? -1 : 1];
+  const memberBolts = sizingBolts(c.memberJoin), supportBolts = sizingBolts(c.supportJoin);
+  const legBolt = tc + (angle.h - tc) / 2;
+  if (c.memberJoin.by === 'bolts' && (upA / 2 < 1.25 * memberBolts.d * MM)) return 'jointFe.unsupported.boltEdge';
+  const rowsOf = (count: number, d: number) => Array.from({ length: count }, (_, k) => (count === 1 ? 0 : -((length - 2 * 1.5 * d * MM) / 2) + (k * (length - 2 * 1.5 * d * MM)) / (count - 1)));
+  const along = rowsOf(memberBolts.rows, memberBolts.d), downFace = rowsOf(supportBolts.rows, supportBolts.d);
+  if (face.web && (c.double ? 2 : 1) * (web.thickness / 2 + angle.b) > face.clear / (c.double ? 1 : 2)) return 'jointFe.unsupported.webClearance';
+  if (face.web && section.b > face.clear) return 'jointFe.unsupported.webClearance';
+  const start = face.distance + BEAM_GAP;
+  const legReach = face.distance + angle.h;
+  if (c.memberJoin.by === 'bolts' && face.distance + legBolt > legReach) return 'jointFe.unsupported.cleatLength';
+  const names: string[] = [];
+  for (const s of sides) {
+    const id = d.name(c, s > 0 ? 'cleat' : 'cleatB');
+    names.push(id);
+    const ex = scale(up, -s), ey = scale(lat, s), ez = n;
+    const across = web.y + s * (web.thickness / 2 + tc / 2) + s * cy;
+    const node = add(add(add(spec.origin, lat, across), n, face.distance + tc / 2 + cz), up, 0);
+    d.members.push({ id, section: angle, steel: d.plateSteel, node, axes: [ex, ey, ez], end: 'start', offset: -length / 2, length });
+    if (c.supportJoin.by === 'bolts') {
+      const gauge = Math.max(outA / 2 + tc / 2, web.thickness / 2 + tc + 1.25 * supportBolts.d * MM + 0.005);
+      for (const [k, z] of downFace.entries()) d.bolts.push(bolt(d.name(c, `${s > 0 ? 's' : 't'}${k}`), add(add(add(spec.origin, lat, web.y + s * (web.thickness / 2 + gauge)), n, face.distance + tc / 2), up, z), neg(n), supportBolts.d, supportBolts.grade));
+    } else {
+      for (const o of alongWith(d, main, support)) d.seams.push(lapSeam(`${id}/foot`, `m${o.id}`, c.supportJoin));
+    }
+    if (c.memberJoin.by === 'weld') d.seams.push(lapSeam(`${id}/leg`, `m${main.id}/${web.name}`, c.memberJoin));
+  }
+  if (c.memberJoin.by === 'bolts') {
+    const first = sides[0]!;
+    for (const [k, z] of along.entries()) d.bolts.push(bolt(d.name(c, `w${k}`), add(add(add(spec.origin, lat, web.y + first * (web.thickness / 2 + tc)), n, face.distance + legBolt), up, z), scale(lat, -first), memberBolts.d, memberBolts.grade));
+  }
+  if (start > face.distance + legBolt - (c.memberJoin.by === 'bolts' ? 1.5 * memberBolts.d * MM : 0)) return 'jointFe.unsupported.cleatLength';
+  d.members.push({ ...d.member(main, start, 1.5 * depthOf(section)), rotationsHeld: true });
+  d.carry(...alongWith(d, main, support));
   return null;
 }

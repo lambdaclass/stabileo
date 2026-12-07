@@ -8,7 +8,7 @@ import { heldBy, type Connection } from '../../joint-study/connections';
 import { layLap, layTrussNode } from './layout-truss';
 import { forcesIn } from './walls';
 import { MPA, dot, draftOf, lowest, outOf, sameSection, splitClear, type FeJointMember, type FeJointSpec } from './layout-kit';
-import { layBasePlate, layEndPlate, layFinPlate, laySplice, layWelded } from './layouts';
+import { layBasePlate, layCleat, layEndPlate, layFinPlate, laySplice, layWelded } from './layouts';
 import { layGusset } from './layout-gusset';
 import type { FeJointInput, FeSteel } from './types';
 
@@ -41,6 +41,7 @@ function lay(d: ReturnType<typeof draftOf>, c: Connection): string | null {
     case 'basePlate': return layBasePlate(d, c);
     case 'trussNode': return layTrussNode(d, c);
     case 'lap': return layLap(d, c);
+    case 'cleat': return layCleat(d, c);
   }
 }
 

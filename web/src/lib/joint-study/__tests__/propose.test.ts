@@ -22,14 +22,14 @@ describe('a first way to join the members of a joint', () => {
     expect(carriersOf([below, beam]).map((x) => x.id)).toEqual([1]);
   });
 
-  it('takes a beam on a column flange by an end plate and one on its web by a fin plate', () => {
+  it('takes a beam on a column flange by an end plate and one on its web by clip angles', () => {
     const c = proposeConnections([below, above, beam, onWeb], false);
-    expect(c.map((x) => [x.member, x.kind, 'to' in x ? x.to : null])).toEqual([[3, 'endPlate', 1], [5, 'finPlate', 1]]);
+    expect(c.map((x) => [x.member, x.kind, 'to' in x ? x.to : null])).toEqual([[3, 'endPlate', 1], [5, 'cleat', 1]]);
   });
 
-  it('takes a brace onto a gusset in its plane and, in a braced bay, the beams by fin plates that leave the face to it', () => {
+  it('takes a brace onto a gusset in its plane and, in a braced bay, the beams by clip angles that leave the face to it', () => {
     const c = proposeConnections([below, above, beam, brace], false);
-    expect(c.map((x) => [x.member, x.kind, 'to' in x ? x.to : null])).toEqual([[4, 'trussNode', 1], [3, 'finPlate', 1]]);
+    expect(c.map((x) => [x.member, x.kind, 'to' in x ? x.to : null])).toEqual([[4, 'trussNode', 1], [3, 'cleat', 1]]);
   });
 
   it('stands a supported column alone on a base plate, and joins two members that meet by an end plate or a splice', () => {
