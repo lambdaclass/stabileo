@@ -65,7 +65,7 @@ export function explainFailure(message: string, label: (part: string) => string,
   if (notOn) return { text: tp('jointStudy.clash.apart', { part: label(notOn[2]!), host: label(notOn[3]!) }), parts: [notOn[2]!, notOn[3]!] };
   const hole = /Plate "([^"]+)": Hole \d+ and its ring do not fit inside the outline/.exec(message);
   if (hole) return { text: tp('jointStudy.clash.hole', { part: label(hole[1]!) }), parts: [hole[1]!] };
-  const folded = /Plate "([^"]+)": A plate element is inverted/.exec(message);
+  const folded = /Plate "([^"]+)": (?:A plate element is inverted|The plate could not be meshed)/.exec(message);
   if (folded) return { text: tp('jointStudy.clash.shape', { part: label(folded[1]!) }), parts: [folded[1]!] };
   const single = /Bolt "([^"]+)" clamps a single plate/.exec(message);
   if (single) return { text: tp('jointStudy.clash.boltOne', { part: label(single[1]!) }), parts: [single[1]!] };

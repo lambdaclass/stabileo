@@ -38,11 +38,11 @@ describe('the joints of the simple shed', () => {
         const result = analyzeJointFe({ ...built.input, cases: built.input.cases.slice(0, 1), options: { meshFactor: 1.6 }, limitUpTo: undefined });
         key = `analysed ${result.cases[0]!.analysis.stop === 'completed' ? 'whole' : 'in part'}`;
       } else {
-        key = built.blockedKey === 'jointFe.failed' ? `engine ${/(Hole|Bolt|inverted|Weld)/.exec(built.message ?? '')?.[1] ?? built.message}` : built.blockedKey;
+        key = built.blockedKey === 'jointFe.failed' ? `engine ${/(Hole|Bolt|inverted|meshed|Weld)/.exec(built.message ?? '')?.[1] ?? built.message}` : built.blockedKey;
       }
       outcomes.set(key, (outcomes.get(key) ?? 0) + 1);
     }
-    expect(outcomes.get('analysed whole') ?? 0).toBeGreaterThanOrEqual(38);
-    for (const key of outcomes.keys()) expect(key).toMatch(/^(analysed (whole|in part)|jointFe\.unsupported\.\w+|engine (Hole|Bolt|inverted))$/);
+    expect(outcomes.get('analysed whole') ?? 0).toBeGreaterThanOrEqual(40);
+    for (const key of outcomes.keys()) expect(key).toMatch(/^(analysed (whole|in part)|jointFe\.unsupported\.\w+|engine (Hole|Bolt|inverted|meshed))$/);
   }, 900_000);
 });
