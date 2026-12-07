@@ -41,6 +41,17 @@ export interface CheckRow {
   location?: string;
   /** The working, line by line, as the check wrote it: the sheet of this check. */
   derivation?: string[];
+  /** The same working as the engine's messages, for a surface that prints it in the reader's language. */
+  derivationMessages?: readonly import('../codes/message').EngineMessage[];
+  /** The buckled shape a stability check found, along the member it analysed (m): the lateral displacement and the twist, each scaled to 1, and where this element lies on it. */
+  bucklingMode?: BucklingMode;
+}
+
+export interface BucklingMode {
+  length: number;
+  from: number;
+  to: number;
+  points: ReadonlyArray<{ x: number; u: number; phi: number }>;
 }
 
 /** A condition worth saying that is not a check: an assumption, a limit of scope, a refusal. */

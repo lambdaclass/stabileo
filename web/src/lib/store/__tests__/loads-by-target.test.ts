@@ -218,7 +218,8 @@ describe('the loads-by-target index', () => {
     const inPlace = /(modelStore|model)(\.model)?\.loads(\[[^\]]+\]\s*=[^=]|\.(sort|reverse|fill|copyWithin)\()/;
     const storeListEdit = /modelStore(\.model)?\.loads(\.(splice|push|pop|shift|unshift)\(|\[[^\]]+\]\.data\.\w+\s*=[^=])/;
     const targetWrite = /\.data\.(nodeId|elementId|quadId|on)\s*=[^=]/;
-    const hitsOf = (pattern: RegExp) => files.flatMap((f) => readFileSync(f, 'utf8').split('\n').map((line, i) => [line, `${relative(root, f)}:${i + 1}`] as const).filter(([line]) => pattern.test(line)).map(([, at]) => at));
+    const sources = files.map((f) => [f, readFileSync(f, 'utf8')] as const);
+    const hitsOf = (pattern: RegExp) => sources.filter(([, text]) => pattern.test(text)).flatMap(([f, text]) => text.split('\n').map((line, i) => [line, `${relative(root, f)}:${i + 1}`] as const).filter(([line]) => pattern.test(line)).map(([, at]) => at));
     expect(hitsOf(inPlace)).toEqual([]);
     expect(hitsOf(storeListEdit)).toEqual([]);
     expect(hitsOf(targetWrite)).toEqual([]);

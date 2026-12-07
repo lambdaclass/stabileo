@@ -50,7 +50,7 @@ test.describe('@smoke design is one workspace', () => {
     await designAll(page);
     const places: Array<[Parameters<typeof designPlace>[1], string]> = [
       ['prepare', 'desk-prepare'], ['designData', 'design-data-panel'], ['plan', 'desk-plan'],
-      ['list', 'pro-design-tab'], ['steel', 'pro-steel-workflow'], ['connections', 'conn-experimental-banner'],
+      ['list', 'pro-design-tab'], ['steel', 'steel-sheets-panel'], ['connections', 'conn-experimental-banner'],
       ['codes', 'desk-other-codes'], ['detailing', 'desk-detailing'], ['documents', 'desk-canvas'],
     ];
     for (const [place, testid] of places) {
@@ -178,7 +178,7 @@ test.describe('@smoke steel inside sizing, and one «Other code»', () => {
   test('profiles and connections are places of the Size step, with their tools', async ({ pro: page }) => {
     await steelPortal(page);
     await designPlace(page, 'steel');
-    await expect(page.getByTestId('pro-steel-workflow')).toBeVisible();
+    await expect(page.getByTestId('steel-sheets-panel')).toBeVisible();
     await expect(page.getByTestId('desk-step-actions')).toHaveAttribute('data-step', 'size');
     await designPlace(page, 'connections');
     await expect(page.locator('.conn-joint-row').first()).toBeVisible();

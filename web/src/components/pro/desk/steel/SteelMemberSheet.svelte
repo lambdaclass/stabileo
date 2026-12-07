@@ -9,8 +9,11 @@
    */
   import type { CheckRow } from '../../../../lib/design-contract';
   import { t, tp } from '../../../../lib/i18n';
+  import { teAll } from '../../../../lib/i18n/engine-text';
   import { modelStore } from '../../../../lib/store';
   import { steelCheckRows } from '../../../../lib/engine/design/check-rows';
+  import { steelCheckLabel } from '../../../../lib/engine/design/check-label';
+  import BucklingModeFigure from './BucklingModeFigure.svelte';
   import type { SteelVerification } from '../../../../lib/engine/codes/argentina/cirsoc301';
 
   let { v, rows: given, elementId, note }: { v?: SteelVerification; rows?: CheckRow[]; elementId?: number; note?: string } = $props();
@@ -26,8 +29,7 @@
   const kg = $derived(sec?.a ? (sec.a * len * ((mat as { rho?: number } | undefined)?.rho ?? 77)) / 9.80665 * 1000 : 0);
   let open = $state<number | null>(null);
   const worst = $derived(Math.max(...rows.map((r) => r.ratio ?? 0)));
-  const clauseKey = (c?: string) => `steel.sheet.check.${(c ?? '').replace(/[^A-Za-z0-9]/g, '')}`;
-  const label = (r: CheckRow) => (given ? (r.titleKey ? t(r.titleKey) : r.title) : t(clauseKey(r.clause)));
+  const label = (r: CheckRow) => (given ? (r.titleKey ? t(r.titleKey) : r.title) : steelCheckLabel(r, t));
 </script>
 
 <div class="sms" data-testid={given ? 'member-rows-sheet' : 'steel-member-sheet'}>
@@ -45,8 +47,8 @@
           <td class="num">{r.capacity !== undefined ? `${r.capacity.toFixed(1)} ${r.unit ?? ''}` : ''}</td>
           <td class="num">{r.ratio !== null ? r.ratio.toFixed(2) : '—'}</td>
         </tr>
-        {#if open === i && r.derivation?.length}
-          <tr class="sms-d"><td colspan="5"><pre data-testid="steel-sheet-derivation">{r.derivation.join('\n')}</pre></td></tr>
+        {#if open === i && (r.derivationMessages?.length || r.derivation?.length)}
+          <tr class="sms-d"><td colspan="5"><pre data-testid="steel-sheet-derivation">{(r.derivationMessages?.length ? teAll(r.derivationMessages) : r.derivation ?? []).join('\n')}</pre>{#if r.bucklingMode}<BucklingModeFigure mode={r.bucklingMode} />{/if}</td></tr>
         {/if}
       {/each}
     </tbody>

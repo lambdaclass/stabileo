@@ -7,6 +7,9 @@ fn ipe300_s275() -> Ec3MemberData {
         fy: 275e6,
         e: Some(210e9),
         a: 53.8e-4,       // 53.8 cm²
+        a_net: None,
+        fu: None,
+        gamma_m2: None,
         a_eff: None,      // Class 4 effective properties; unused for Class 1-3
         weff_y: None,
         weff_z: None,
@@ -152,7 +155,7 @@ fn ec3_flexure_no_ltb() {
 /// Test 5: Pure tension.
 #[test]
 fn ec3_pure_tension() {
-    let m = ipe300_s275();
+    let m = Ec3MemberData { a_net: Some(53.8e-4), fu: Some(430e6), ..ipe300_s275() };
 
     let input = Ec3CheckInput {
         members: vec![m],
@@ -280,4 +283,61 @@ fn ec3_multiple_members() {
         results[0].compression_ratio > results[1].compression_ratio,
         "Longer column should have higher ratio"
     );
+}
+
+/// 6.2.3(2)(b): Nu,Rd = 0.9·Anet·fu/γM2 governs at the holes, and tension without Anet is not evaluated.
+#[test]
+fn ec3_tension_reads_the_net_section() {
+    let pull = Ec3DesignForces { element_id: 1, n_ed: Some(1_000_000.0), my_ed: None, mz_ed: None, v_ed: None };
+    let run = |m: Ec3MemberData| check_ec3_members(&Ec3CheckInput { members: vec![m], forces: vec![pull.clone()] }).remove(0);
+    let holed = run(Ec3MemberData { a_net: Some(0.8 * 53.8e-4), fu: Some(430e6), ..ipe300_s275() });
+    let nu_rd = 0.9 * 0.8 * 53.8e-4 * 430e6 / 1.25;
+    assert!(nu_rd < 53.8e-4 * 275e6);
+    assert!((holed.tension_ratio - 1_000_000.0 / nu_rd).abs() < 1e-9, "{}", holed.tension_ratio);
+    let uk = run(Ec3MemberData { a_net: Some(0.8 * 53.8e-4), fu: Some(430e6), gamma_m2: Some(1.1), ..ipe300_s275() });
+    assert!(uk.tension_ratio < holed.tension_ratio);
+    let blind = run(ipe300_s275());
+    assert!(blind.unevaluated.iter().any(|u| u == dedaliano_engine::postprocess::ec3_check::TENSION_NET), "{:?}", blind.unevaluated);
+    assert!(!blind.pass);
+}
+
+/// SHS 200×200×8, S355, class 1: the plastic section of 6.2.9 with its own geometry.
+fn shs200_s355() -> Ec3MemberData {
+    Ec3MemberData {
+        a: 6.08e-3, wpl_y: 4.47e-4, wel_y: 3.80e-4, wpl_z: 4.47e-4, wel_z: 3.80e-4, iy: 3.80e-5, iz: 3.80e-5, it: 6.0e-5, iw: 0.0,
+        fy: 355e6, av: Some(3.04e-3), lcr_y: 1.0, lcr_z: 1.0, lb: 1.0,
+        geometry: Some(Ec3Geometry::Rhs { h: 0.2, b: 0.2, t: 0.008 }),
+        ..ipe300_s275()
+    }
+}
+
+/// 6.2.9.1 for a hollow section: α = β = 1,66/(1 − 1,13n²) ≤ 6. Past n ≈ 0,94 the denominator turns
+/// negative; the exponent is then 6, and a section bent past its reduced moment about both axes does not pass.
+#[test]
+fn ec3_hollow_section_near_its_squash_load_fails_once_bent_past_its_reduced_moments() {
+    let m = shs200_s355();
+    let npl = m.a * m.fy;
+    let mpl = m.wpl_y * m.fy;
+    let mn = mpl * (1.0 - 0.97) / (1.0 - 0.5 * ((m.a - 2.0 * 0.2 * 0.008) / m.a).min(0.5));
+    let input = Ec3TracedInput {
+        input: Ec3CheckInput { members: vec![m], forces: vec![Ec3DesignForces { element_id: 1, n_ed: Some(-0.97 * npl), my_ed: Some(2.0 * mn), mz_ed: Some(2.0 * mn), v_ed: None }] },
+        trace: true,
+    };
+    let r = check_ec3_members_traced(&input).remove(0);
+    let section = r.checks.expect("traced").section.expect("6.2.9 asked");
+    assert!(section.ratio > 1.0 && !section.pass, "2·MN,y,Rd at n = 0,97 passed with {}", section.ratio);
+}
+
+/// 6.2.8: ρ = (2VEd/Vpl,Rd − 1)² is at most 1, so the reduced moment never turns negative and squares back to a pass.
+#[test]
+fn ec3_shear_past_the_plastic_shear_never_restores_the_bending_resistance() {
+    let m = ipe300_s275();
+    let vpl = m.av.unwrap() * m.fy / 3f64.sqrt();
+    let input = Ec3TracedInput {
+        input: Ec3CheckInput { members: vec![m], forces: vec![Ec3DesignForces { element_id: 1, n_ed: Some(-100e3), my_ed: Some(150e3), mz_ed: None, v_ed: Some(2.5 * vpl) }] },
+        trace: true,
+    };
+    let r = check_ec3_members_traced(&input).remove(0);
+    let section = r.checks.expect("traced").section.expect("6.2.9 asked");
+    assert!(!section.pass, "a section past Vpl,Rd passed bending with axial force at {}", section.ratio);
 }

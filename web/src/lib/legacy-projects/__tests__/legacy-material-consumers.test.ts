@@ -106,7 +106,7 @@ describe('legacy material consumer audit', () => {
     expect(stated.rows[0].status).toBe('unsupported');
   });
 
-  it('candidate: the AISC checker reports tensile capacity without Fu or an unevaluated rupture check', async () => {
+  it('the AISC checker leaves rupture unevaluated without Fu or the net section, and rates it once both are stated', async () => {
     const material = await legacySteel();
     const element = [...modelStore.elements.values()][0]!;
     const section = modelStore.sections.get(element.sectionId)!;
@@ -116,16 +116,15 @@ describe('legacy material consumer audit', () => {
     expect(prepared.data.fu).toBeUndefined();
     const result = checkSteelMembers({ members: [prepared.data], forces: [{ elementId: element.id, n: 1, my: 0, mz: 0, vStrong: 0, vWeak: 0 }] })[0];
     expect(result.phiPnTension).toBeGreaterThan(0);
-    expect(result.unevaluated).toEqual([]);
-    expect(result.unityRatio).toBeLessThan(1);
+    expect(result.unevaluated).toEqual(['Tension D2(b): fu and the net section (an, uFactor) not given']);
     const forces = [{ elementId: element.id, n: result.phiPnTension * 0.75, my: 0, mz: 0, vStrong: 0, vWeak: 0 }];
     const savedFu = JSON.parse(readCorpusText('v0.4.0/truss.ded')).snapshot.materials[0][1].fu;
     expect(savedFu).toBeGreaterThan(0);
     const member = { ...prepared.data, an: Number(prepared.data.ag) / 2 };
     const absent = checkSteelMembers({ members: [member], forces })[0];
     const stated = checkSteelMembers({ members: [{ ...member, fu: savedFu * 1e6 }], forces })[0];
-    expect(AISC360.read(absent).pass).toBe(true);
-    expect(AISC360.read(absent).unevaluated).toEqual([]);
+    expect(AISC360.read(absent).unevaluated).toHaveLength(1);
+    expect(AISC360.read(stated).unevaluated).toEqual([]);
     expect(AISC360.read(stated).pass).toBe(false);
   });
 });

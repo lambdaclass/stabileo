@@ -5,18 +5,19 @@
  * numbers are the text's own, read off the clauses that cite them: E.7 names Cases 1 to 10 of
  * B.4.1a with the limit each uses (b/t ≤ 0,56·√(E/Fy) for Case 1, and so on); F.9 and F.10 print
  * the tee-stem and angle-leg limits of B.4.1b; Apéndice 1 groups Cases 11–12 (flanges), 16, 20
- * and 21 (webs), 18, 19 and 22 (box and tube flanges) and 23 (round tubes). The limits of the
- * remaining B.4.1b rows are those of the specification the text adopts, under those numbers.
+ * and 21 (webs), 18, 19 and 22 (box and tube flanges) and 23 (round tubes). Cases 11 to 23 were
+ * checked against the rendered pages of the official text (Cap. B, pp. 75–77).
  *
  *   B.4.1a  compression: λr only (nonslender / slender).
  *   B.4.1b  flexure: λp and λr (compact / noncompact / slender).
  *
- * E and Fy in MPa; kc = 4/√(h/tw) between 0,35 and 0,763; FL in MPa: case 12 is read with the
+ * E and Fy in MPa; kc = 4/√(h/tw) between 0,35 and 0,763; FL in MPa: cases 11, 12 and 21 are read with the
  * FL of Observación (b), min(Fyf − Fr, Fyw) with Fr = 114 MPa for a welded section, which the
  * caller passes (absent, 0,7·Fy, the value the observation gives for rolled sections).
  */
 
-export interface LimitInput { E: number; Fy: number; kc?: number; FL?: number }
+/** `hcOverHp` and `MpOverMy`: case 17's singly symmetric web, which cannot be read without them. */
+export interface LimitInput { E: number; Fy: number; kc?: number; FL?: number; hcOverHp?: number; MpOverMy?: number }
 
 export interface B41Case {
   case: number;
@@ -30,6 +31,11 @@ export interface B41Case {
 }
 
 const s = (k: number) => (i: LimitInput) => k * Math.sqrt(i.E / i.Fy);
+const sL = (k: number) => (i: LimitInput) => k * Math.sqrt(i.E / (i.FL ?? 0.7 * i.Fy));
+function case17P(i: LimitInput): number {
+  if (i.hcOverHp === undefined || i.MpOverMy === undefined) throw new Error('Tabla B.4.1b case 17 needs hc/hp and Mp/My');
+  return Math.min((i.hcOverHp * Math.sqrt(i.E / i.Fy)) / (0.54 * i.MpOverMy - 0.09) ** 2, 5.70 * Math.sqrt(i.E / i.Fy));
+}
 /**
  * kc = 4/√(h/tw), bounded 0,35 ≤ kc ≤ 0,763 (Tabla B.4.1 Observación (a), E.7.1(b), F.3.2). The
  * upper bound read 0,76; the text prints 0,763 in all three places.
@@ -49,18 +55,18 @@ export const TABLE_B41: readonly B41Case[] = [
   { case: 9, table: 'a', labelKey: 'steel.b41.c9', ratio: 'b/t', lambdaR: s(1.86) },
   { case: 10, table: 'a', labelKey: 'steel.b41.c10', ratio: 'D/t', lambdaR: (i) => (0.11 * i.E) / i.Fy },
   // ── B.4.1b: elements of members in flexure ──
-  { case: 11, table: 'b', labelKey: 'steel.b41.c11', ratio: 'b/t', lambdaP: s(0.38), lambdaR: s(1.0) },
+  { case: 11, table: 'b', labelKey: 'steel.b41.c11', ratio: 'b/t', lambdaP: s(0.38), lambdaR: sL(0.83) },
   { case: 12, table: 'b', labelKey: 'steel.b41.c12', ratio: 'b/t', lambdaP: s(0.38), lambdaR: (i) => 0.95 * Math.sqrt(((i.kc ?? 0.76) * i.E) / (i.FL ?? 0.7 * i.Fy)) },
   { case: 13, table: 'b', labelKey: 'steel.b41.c13', ratio: 'b/t', lambdaP: s(0.54), lambdaR: s(0.91) },
   { case: 14, table: 'b', labelKey: 'steel.b41.c14', ratio: 'b/t', lambdaP: s(0.38), lambdaR: s(1.0) },
   { case: 15, table: 'b', labelKey: 'steel.b41.c15', ratio: 'd/t', lambdaP: s(0.84), lambdaR: s(1.03) },
   { case: 16, table: 'b', labelKey: 'steel.b41.c16', ratio: 'h/tw', lambdaP: s(3.76), lambdaR: s(5.70) },
-  { case: 17, table: 'b', labelKey: 'steel.b41.c17', ratio: 'h/tw', lambdaP: s(3.76), lambdaR: s(5.70) },
+  { case: 17, table: 'b', labelKey: 'steel.b41.c17', ratio: 'h/tw', lambdaP: case17P, lambdaR: s(5.70) },
   { case: 18, table: 'b', labelKey: 'steel.b41.c18', ratio: 'b/t', lambdaP: s(1.12), lambdaR: s(1.40) },
-  { case: 19, table: 'b', labelKey: 'steel.b41.c19', ratio: 'b/t', lambdaP: s(1.12), lambdaR: s(1.40) },
+  { case: 19, table: 'b', labelKey: 'steel.b41.c19', ratio: 'b/t', lambdaP: s(1.12), lambdaR: s(1.49) },
   { case: 20, table: 'b', labelKey: 'steel.b41.c20', ratio: 'h/t', lambdaP: s(2.42), lambdaR: s(5.70) },
-  { case: 21, table: 'b', labelKey: 'steel.b41.c21', ratio: 'h/t', lambdaP: s(2.42), lambdaR: s(5.70) },
-  { case: 22, table: 'b', labelKey: 'steel.b41.c22', ratio: 'b/t', lambdaP: s(1.12), lambdaR: s(1.49) },
+  { case: 21, table: 'b', labelKey: 'steel.b41.c21', ratio: 'h/t', lambdaP: s(3.76), lambdaR: sL(5.70) },
+  { case: 22, table: 'b', labelKey: 'steel.b41.c22', ratio: 'b/t', lambdaP: s(1.12), lambdaR: s(1.40) },
   { case: 23, table: 'b', labelKey: 'steel.b41.c23', ratio: 'D/t', lambdaP: (i) => (0.07 * i.E) / i.Fy, lambdaR: (i) => (0.31 * i.E) / i.Fy },
 ];
 
