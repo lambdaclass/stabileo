@@ -6,13 +6,29 @@
 
   let { region = $bindable<RegionFilter>('all'), tier = $bindable<TierFilter>('all') }: { region?: RegionFilter; tier?: TierFilter } = $props();
 
-  let expandAll = $state(false);
+  let openState = $state<Record<string, boolean>>({});
   const t = $derived(AUDIT_STRINGS[auditLocale(publicI18n.locale)]);
   const groups = $derived(codeGroups(region, tier));
   const shown = $derived(filterFindings(region, tier));
   const tiers: TierFilter[] = ['all', 1, 2];
   const regionFilters: RegionFilter[] = ['all', ...REGIONS];
   const filtered = $derived(region !== 'all' || tier !== 'all');
+  const filterKey = $derived(`${region}:${tier}`);
+
+  let prevFilterKey = '';
+  $effect(() => {
+    if (filterKey !== prevFilterKey) {
+      prevFilterKey = filterKey;
+      openState = {};
+    }
+  });
+
+  const isGroupOpen = (id: CodeId) => openState[id] ?? filtered;
+  const allOpen = $derived(groups.length > 0 && groups.every((g) => isGroupOpen(g.code.id)));
+  function toggleAll() {
+    const next = !allOpen;
+    openState = Object.fromEntries(groups.map((g) => [g.code.id, next]));
+  }
 
   const badge = (f: Finding) => (f.observation ? 'observation' : f.mitigated ? 'mitigated' : f.tier === 1 ? 'tier1' : 'tier2');
   const tierLabel = (v: TierFilter) => (v === 'all' ? t.audit.tierAll : v === 1 ? t.audit.tier1 : t.audit.tier2);
@@ -46,15 +62,23 @@
 
 <div class="ca-bar">
   <p class="ca-count" aria-live="polite" data-testid="ca-count">{fill(t.audit.shown, { n: shown.length })}</p>
-  <button type="button" class="ca-pill ca-toggle" aria-pressed={expandAll} onclick={() => (expandAll = !expandAll)}>
-    {expandAll ? t.audit.collapseAll : t.audit.expandAll}
+  <button type="button" class="ca-pill ca-toggle" aria-pressed={allOpen} onclick={toggleAll}>
+    {allOpen ? t.audit.collapseAll : t.audit.expandAll}
   </button>
 </div>
 
 <div class="ca-groups">
   {#each groups as group (group.code.id)}
     {@const leadFinding = group.findings[0]}
-    <details class="ca-code" data-code={group.code.id} open={expandAll || filtered}>
+    <details
+      class="ca-code"
+      data-code={group.code.id}
+      open={isGroupOpen(group.code.id)}
+      ontoggle={(e) => {
+        const next = e.currentTarget.open;
+        if (isGroupOpen(group.code.id) !== next) openState = { ...openState, [group.code.id]: next };
+      }}
+    >
       <summary class="ca-code-summary">
         <span class="ca-code-title-wrap">
           <h3>{group.code.name}</h3>
