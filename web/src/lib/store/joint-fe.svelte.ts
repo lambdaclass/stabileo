@@ -45,7 +45,10 @@ export const ALL_LOADS_CASE = 'all';
 export type JointFeSetup = { input: FeJointInput; geometry: FeJointGeometry } | { blockedKey: string; message?: string };
 
 /** The joint laid out for the engine, or why it cannot be. */
-export function jointFeSetup(nodeId: number, elementIds: readonly number[], quality: JointFeQuality = 'normal'): JointFeSetup {
+/** How far beyond a combination's forces the joint's limit is looked for. */
+export const LIMIT_UP_TO = 2.5;
+
+export function jointFeSetup(nodeId: number, elementIds: readonly number[], quality: JointFeQuality = 'normal', findLimit = false): JointFeSetup {
   const choice = jointDesignStore.choicesFor(nodeId).typology;
   if (!choice) return { blockedKey: 'jointFe.blocked.noTypology' };
   const ctx = typologyContext(nodeId, elementIds);
@@ -76,7 +79,7 @@ export function jointFeSetup(nodeId: number, elementIds: readonly number[], qual
     return { id, forces };
   });
   const layout = jointFeLayout({
-    origin: [ctx.origin.x, ctx.origin.y, ctx.origin.z], members, typology: choice.kind, params, cases, meshFactor: JOINT_FE_QUALITIES[quality],
+    origin: [ctx.origin.x, ctx.origin.y, ctx.origin.z], members, typology: choice.kind, params, cases, meshFactor: JOINT_FE_QUALITIES[quality], ...(findLimit ? { limitUpTo: LIMIT_UP_TO } : {}),
     ...(choice.mainId !== undefined ? { mainId: choice.mainId } : {}), ...(ctx.concreteFc ? { concreteFc: ctx.concreteFc } : {}),
   });
   if (!('input' in layout)) return { blockedKey: layout.unsupportedKey };
@@ -208,9 +211,9 @@ export const jointFeStore = {
   },
 
   /** Analyse the joints given one after another, each with its own layout; the ones that cannot be laid out are passed over. */
-  async analyzeAll(joints: readonly FeJoint[], quality: JointFeQuality = 'normal'): Promise<void> {
+  async analyzeAll(joints: readonly FeJoint[], quality: JointFeQuality = 'normal', findLimit = true): Promise<void> {
     for (const j of joints) {
-      const setup = jointFeSetup(j.nodeId, j.elementIds, quality);
+      const setup = jointFeSetup(j.nodeId, j.elementIds, quality, findLimit);
       if ('input' in setup) await this.analyze(j.nodeId, setup.input);
     }
   },

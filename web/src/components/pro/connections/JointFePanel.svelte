@@ -25,10 +25,11 @@
   let field = $state<JointFeField>('stress');
   let deformation = $state<'none' | 'true' | 'auto'>('auto');
   let mesh = $state(false);
+  let findLimit = $state(true);
   let picked = $state<string | null>(null);
   let every = $state(false);
 
-  const setup = $derived.by(() => { void modelStore.model.jointDesigns; void resultsStore.results3D; void resultsStore.perCombo3D; return jointFeSetup(nodeId, elementIds, quality); });
+  const setup = $derived.by(() => { void modelStore.model.jointDesigns; void resultsStore.results3D; void resultsStore.perCombo3D; return jointFeSetup(nodeId, elementIds, quality, findLimit); });
   const apart = $derived.by(() => { void modelStore.model.jointDesigns; return !!jointDesignStore.choicesFor(nodeId).fe?.apart; });
   const input = $derived('input' in setup ? setup.input : null);
   const key = $derived(input ? JSON.stringify(input) : '');
@@ -82,6 +83,7 @@
           {#each Object.keys(JOINT_FE_QUALITIES) as q (q)}<option value={q}>{t(`jointFe.quality.${q}`)}</option>{/each}
         </select>
       </label>
+      <label class="jf-check" title={t('jointFe.findLimit.why')}><input type="checkbox" bind:checked={findLimit} disabled={run?.status === 'running'} data-testid="joint-fe-find-limit" /> {t('jointFe.findLimit')}</label>
       {#if active}
         <label>{t('jointFe.combination')}
           <select value={active.id} onchange={(e) => (picked = e.currentTarget.value)} data-testid="joint-fe-case">
@@ -114,6 +116,7 @@
           {#if active.analysis.gaveWay}{tp('jointFe.gaveWay', { part: active.analysis.gaveWay.plate ? partLabel(active.analysis.gaveWay.plate, t) : t('jointFe.gaveWay.fastener') })}{/if}
         {:else}{tp(`jointFe.verdict.${state}`, { ratio: fmt(active.utilization) })}{/if}
       </p>
+      {#if active.limit}<p class="jf-limit" data-testid="joint-fe-limit">{tp(active.limit.reached ? 'jointFe.limit.reached' : 'jointFe.limit.beyond', { factor: fmt(active.limit.factor) })}</p>{/if}
     {/if}
 
     <JointFeViewer height={viewerHeight} geometry={fresh?.geometry && active ? fresh.geometry : drawn} result={active} {view} legendTitle={t(`jointFe.field.${field}`)} legendUnit={JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
@@ -152,6 +155,7 @@
   .jf-note, .jf-n { margin: 4px 0 0; }
   .jf-why { color: var(--st-warn); margin: 4px 0 0; }
   .jf-verdict { margin: 0 0 6px; font-weight: 600; color: var(--st-text); }
+  .jf-limit { margin: -4px 0 6px; color: var(--st-text-2); }
   .jf-verdict[data-state='bad'], .jf-verdict[data-state='short'] { color: var(--st-danger); }
   .jf-t { border-collapse: collapse; width: 100%; margin-top: 6px; font-variant-numeric: tabular-nums; }
   .jf-t th, .jf-t td { padding: 1px 4px; border-top: 1px solid var(--st-hair); text-align: left; font-weight: 400; }

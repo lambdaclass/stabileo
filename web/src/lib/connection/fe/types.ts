@@ -74,6 +74,8 @@ export interface FeJointInput {
   bearing?: string | null;
   cases: { id: string; forces: { member: string; forces: [number, number, number, number, number, number] }[] }[];
   plateFactor?: number;
+  /** Look for the multiple of each combination's forces at which the joint reaches a limit, up to this many times them. */
+  limitUpTo?: number | null;
   options?: { layers?: number; bearingRing?: number; strainLimit?: number; meshFactor?: number };
 }
 
@@ -83,7 +85,7 @@ export interface FeWeldGeometry { id: string; plate: string; to: string; throat:
 export interface FeEndGeometry { member: string; point: Vec3; axes: Axes; supported: boolean }
 export interface FeJointGeometry { plates: FePlateGeometry[]; bolts: FeBoltGeometry[]; welds: FeWeldGeometry[]; ends: FeEndGeometry[] }
 
-export type FeStop = 'completed' | 'collapse' | 'stepTooSmall' | 'stepLimit';
+export type FeStop = 'completed' | 'collapse' | 'stepTooSmall' | 'stepLimit' | 'halted';
 
 export interface FePlateResult {
   id: string;
@@ -153,6 +155,8 @@ export interface FeCaseResult {
   checks: FeCheck[];
   utilization: number;
   passes: boolean;
+  /** The multiple of the combination's forces at which the joint reaches a limit; not reached when it carried `factor` times them, the most looked for. */
+  limit?: { factor: number; reached: boolean } | null;
   unbalancedForce: Vec3;
   unbalancedMoment: Vec3;
 }

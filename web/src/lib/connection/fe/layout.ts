@@ -48,6 +48,7 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
       welds: { throat: Math.SQRT1_2 * spec.params.weldLeg * MM, strength: WELD_PHI * 0.6 * FEXX * MPA, criterion: { elliptical: { transverse: 1 } } },
       foundation: d.foundation, bearing: d.bearing, cases, plateFactor: 0.9,
       ...(d.seams.length ? { weldOverrides: d.seams } : {}),
+      ...(spec.limitUpTo !== undefined ? { limitUpTo: spec.limitUpTo } : {}),
       ...(spec.meshFactor !== undefined && spec.meshFactor !== 1 ? { options: { meshFactor: spec.meshFactor } } : {}),
     },
   };
