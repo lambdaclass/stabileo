@@ -538,7 +538,9 @@ pub(crate) fn weakened(material: &Material, factor: f64) -> Material {
 }
 
 const SAFETY_FIRST_STEP: f64 = 0.1;
-const SAFETY_LARGEST_STEP: f64 = 0.4;
+/// The step in the factor grows up to this fraction of the factor reached, so ground far from
+/// failing is not walked there a tenth at a time.
+const SAFETY_LARGEST_STEP: f64 = 0.2;
 
 /// Divide the strength of the ground by a growing factor, with everything else as it is, until
 /// no equilibrium is found: the last factor it held is the factor of safety. The state returned
@@ -582,7 +584,7 @@ pub(crate) fn safety(site: &Site, input: &SoilInput, waters: &Waters, stage: &st
             }
             held_in_a_row += 1;
             if held_in_a_row >= 2 {
-                step = (1.5 * step).min(SAFETY_LARGEST_STEP);
+                step = (1.5 * step).min(SAFETY_LARGEST_STEP * trial);
             }
         } else {
             held_in_a_row = 0;
