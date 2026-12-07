@@ -259,9 +259,48 @@ describe('a joint laid out for the finite element analysis', () => {
     });
   });
 
+  describe('a brace on a gusset in the corner of a column and a beam', () => {
+    const ANGLE = { shape: 'angle', h: 0.1, b: 0.1, t: 0.01 } as const;
+    const r = Math.SQRT1_2;
+    const BRACE_AXES: Axes = [[r, 0, r], [0, 1, 0], [-r, 0, r]];
+    const braced = (force: number, brace: FeJointMember['section'] = ANGLE, rows = 3): FeJointSpec => ({
+      origin: [0, 0, 3],
+      members: [member(1, 'column', HEB200, COLUMN_AXES, 'end'), member(2, 'column', HEB200, COLUMN_AXES, 'start'), member(3, 'beam', IPE300, BEAM_AXES, 'start'), { ...member(4, 'brace', brace, BRACE_AXES, 'start'), pinned: true }],
+      typology: 'gusset', params: { ...defaultParams('gusset'), boltD: 16, plateT: 10, rows }, mainId: 4, cases: [{ id: 'c1', forces: new Map([[4, [force, 0, 0, 0, 0, 0]]]) }],
+    });
+
+    it('cuts the plate by the two faces, welds it to both and bolts the brace\'s leg to it', () => {
+      const input = inputOf(braced(0));
+      const plate = input.plates!.find((q) => q.id === 'gusset')!;
+      expect(plate.outline.length).toBe(5);
+      expect(input.members.find((m) => m.id === 'm4')!.rotationsHeld).toBe(true);
+      const g = previewJointFe(input);
+      expect(g.welds.map((w) => w.id).sort()).toEqual(['gusset>m2/topFlange', 'gusset>m3/topFlange']);
+      expect(g.bolts).toHaveLength(3);
+      expect(g.bolts.every((b) => b.plates.slice().sort().join() === 'gusset,m4/leg')).toBe(true);
+      expect(g.ends.filter((e) => e.supported).map((e) => e.member)).toEqual(['m1']);
+    });
+
+    it('passes the brace\'s pull through the bolts to the welds', () => {
+      const pull = 60;
+      const c = analyzeJointFe(inputOf(braced(pull))).cases[0]!;
+      expect(c.analysis.stop).toBe('completed');
+      expect(Math.hypot(...c.unbalancedForce)).toBeCloseTo(pull, 1);
+      const along = c.analysis.bolts.reduce((s, b) => s + (b.shearForce[0]! + b.shearForce[2]!) * r, 0);
+      expect(Math.abs(Math.abs(along) - pull)).toBeLessThan(0.02 * pull);
+      const welds = c.analysis.welds.reduce((s, w) => s + Math.hypot(...w.force), 0);
+      expect(welds).toBeGreaterThan(0.9 * pull);
+    }, 120_000);
+
+    it('asks for a wall the plate fits on', () => {
+      expect(jointFeLayout(braced(0, { shape: 'box', h: 0.1, b: 0.1, t: 0.006 }))).toEqual({ unsupportedKey: 'jointFe.unsupported.mainShape' });
+      expect(jointFeLayout(braced(0, { shape: 'angle', h: 0.04, b: 0.04, t: 0.004 }))).toEqual({ unsupportedKey: 'jointFe.unsupported.boltEdge' });
+      expect(jointFeLayout(braced(0, { shape: 'i', h: 0.1, b: 0.055, tf: 0.0057, tw: 0.0041 }))).toEqual({ unsupportedKey: 'jointFe.unsupported.webClearance' });
+    });
+  });
+
   it('says so when it cannot lay a joint out', () => {
     expect(jointFeLayout({ ...frame('endPlate', [0, 0, 0, 0, 0, 0]), members: [member(3, 'beam', IPE300, BEAM_AXES, 'start')] })).toEqual({ unsupportedKey: 'jointFe.unsupported.support' });
-    expect(jointFeLayout(frame('gusset', [0, 0, 0, 0, 0, 0]))).toEqual({ unsupportedKey: 'jointFe.unsupported.typology' });
     expect(jointFeLayout({ ...frame('endPlate', [0, 0, 0, 0, 0, 0]), members: [member(3, 'beam', null, BEAM_AXES, 'start')] })).toEqual({ unsupportedKey: 'jointFe.unsupported.section' });
   });
 });

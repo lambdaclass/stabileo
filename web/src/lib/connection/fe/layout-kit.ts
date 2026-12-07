@@ -17,6 +17,8 @@ export interface FeJointMember {
   fu: number;
   axes: Axes;
   end: 'start' | 'end';
+  /** It brings no moment to the joint: a truss bar, or an end released in the frame. */
+  pinned?: boolean;
 }
 
 export interface FeJointSpec {
@@ -62,20 +64,25 @@ export const sized = (s: FeSection) => (s.shape === 'i' || s.shape === 'channel'
 /**
  * The wall of a member a plate is bolted to (the web of an I, a channel or a tee, the upright leg
  * of an angle, a flat itself): where its mid-line lies along the member's local y, its thickness,
- * and the side of it that is free (the back of a channel or an angle). The engine places the walls
- * (`fem/connection/section.rs`); a test holds the two together.
+ * the side of it that is free (the back of a channel or an angle), the local z of the middle of its
+ * flat part, where a line of bolts goes, and the height of that flat part. The engine places the
+ * walls (`fem/connection/section.rs`); a test holds the two together.
  */
-export function connectedWall(s: FeSection): { y: number; thickness: number; freeSide: 1 | -1 } | null {
+export function connectedWall(s: FeSection): { y: number; thickness: number; freeSide: 1 | -1; middle: number; clear: number } | null {
   switch (s.shape) {
-    case 'i': case 'tee': return { y: 0, thickness: s.tw, freeSide: 1 };
-    case 'flat': return { y: 0, thickness: s.t, freeSide: 1 };
+    case 'i': return { y: 0, thickness: s.tw, freeSide: 1, middle: 0, clear: s.h - 2 * s.tf };
+    case 'tee': {
+      const stem = s.h - s.tf / 2, top = (stem * s.tw * stem) / (2 * (s.b * s.tf + stem * s.tw));
+      return { y: 0, thickness: s.tw, freeSide: 1, middle: top - stem / 2 - s.tf / 4, clear: s.h - s.tf };
+    }
+    case 'flat': return { y: 0, thickness: s.t, freeSide: 1, middle: 0, clear: s.b };
     case 'channel': {
       const reach = s.b - s.tw / 2, area = 2 * reach * s.tf + (s.h - s.tf) * s.tw;
-      return { y: -(reach * reach * s.tf) / area, thickness: s.tw, freeSide: -1 };
+      return { y: -(reach * reach * s.tf) / area, thickness: s.tw, freeSide: -1, middle: 0, clear: s.h - 2 * s.tf };
     }
     case 'angle': {
-      const up = s.h - s.t / 2, out = s.b - s.t / 2;
-      return { y: -(out * out * s.t) / (2 * (up + out) * s.t), thickness: s.t, freeSide: -1 };
+      const up = s.h - s.t / 2, out = s.b - s.t / 2, area = (up + out) * s.t;
+      return { y: -(out * out * s.t) / (2 * area), thickness: s.t, freeSide: -1, middle: up / 2 - (up * up * s.t) / (2 * area) + s.t / 4, clear: s.h - s.t };
     }
     case 'box': return null;
   }
@@ -156,7 +163,7 @@ export interface Draft {
 export function draftOf(spec: FeJointSpec, main: FeJointMember, steel: (fy: number, fu: number) => string, plateSteel: string): Draft {
   const members: FeMemberInput[] = [], plates: FePlateInput[] = [], bolts: FeBoltInput[] = [];
   const member: Draft['member'] = (m, offset, length, cut) =>
-    ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: spec.origin, axes: m.axes, end: m.end, offset, length, ...(cut ? { cut } : {}) });
+    ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: spec.origin, axes: m.axes, end: m.end, offset, length, ...(cut ? { cut } : {}), ...(m.pinned ? { rotationsHeld: true } : {}) });
   const through = (m: FeJointMember) => spec.members.some((o) => o !== m && dot(outOf(o), outOf(m)) < -0.95);
   const t = spec.params.plateT * MM;
   return {

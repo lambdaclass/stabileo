@@ -4,8 +4,9 @@
  * (`layouts.ts`), and the capacities the clause modules give. What joins what is found by the
  * engine from the geometry.
  */
-import { MM, MPA, draftOf, type FeJointSpec } from './layout-kit';
+import { MM, MPA, draftOf, type FeJointMember, type FeJointSpec } from './layout-kit';
 import { layBase, layEndPlate, layShearTab, laySplice } from './layouts';
+import { layGusset } from './layout-gusset';
 import type { FeJointInput, FeSteel } from './types';
 
 export { outOf, type FeJointMember, type FeJointSpec } from './layout-kit';
@@ -27,12 +28,14 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
   const plateSteel = steel(PLATE_STEEL.fy, PLATE_STEEL.fu);
   if (spec.members.some((m) => !m.section)) return { unsupportedKey: 'jointFe.unsupported.section' };
   const base = spec.typology === 'basePinned' || spec.typology === 'baseFixed';
-  const main = spec.members.find((m) => m.id === spec.mainId) ?? spec.members.find((m) => (m.kind === 'column') === base) ?? spec.members[0];
+  const role = (m: FeJointMember) => (spec.typology === 'gusset' ? m.kind === 'brace' : (m.kind === 'column') === base);
+  const main = spec.members.find((m) => m.id === spec.mainId) ?? spec.members.find(role) ?? spec.members[0];
   if (!main?.section) return { unsupportedKey: 'jointFe.unsupported.section' };
   const d = draftOf(spec, main, steel, plateSteel);
   const refused = spec.typology === 'endPlate' || spec.typology === 'knee' || spec.typology === 'apex' ? layEndPlate(d, spec.typology)
     : spec.typology === 'shearTab' ? layShearTab(d)
     : spec.typology === 'splice' ? laySplice(d)
+    : spec.typology === 'gusset' ? layGusset(d)
     : base ? layBase(d)
     : 'jointFe.unsupported.typology';
   if (refused) return { unsupportedKey: refused };

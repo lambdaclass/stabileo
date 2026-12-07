@@ -13,7 +13,8 @@ describe('how the parts of a joint model are named', () => {
     expect(partLabel('webPlate1', t)).toBe('<part.webPlate> 1');
     expect(partLabel('coverTop', t)).toBe('<part.coverTop>');
     expect(partLabel('m7', t)).toBe('<member> 7');
-    expect(partLabel('gusset', t)).toBe('gusset');
+    expect(partLabel('gusset', t)).toBe('<part.gusset>');
+    expect(partLabel('lug', t)).toBe('lug');
     expect(partLabel('m3/lip', t)).toBe('<member> 3 · lip');
   });
 
