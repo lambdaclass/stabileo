@@ -77,7 +77,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'axes.configLabel',
   'axes.title',
   'behaviour.linear',
-  'blog.eyebrow',
   'blog.tag.cirsoc',
   'blog.tag.sections',
   'blog.title',

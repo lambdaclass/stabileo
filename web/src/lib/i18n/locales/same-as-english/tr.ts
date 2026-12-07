@@ -35,7 +35,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.comboSource.regulation',
   'autoLoad.impNormal',
   'behaviour.linear',
-  'blog.eyebrow',
   'blog.tag.cirsoc',
   'blog.title',
   'c301.d.aeBase',

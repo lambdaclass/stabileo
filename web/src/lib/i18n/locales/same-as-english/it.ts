@@ -24,7 +24,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "app.modePro",
   "appShell.file",
   "autoLoad.comboSource.regulation",
-  "blog.eyebrow",
   "blog.tag.ai",
   "blog.tag.cirsoc",
   "blog.title",

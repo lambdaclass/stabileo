@@ -69,7 +69,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "autoLoad.windCaseDir",
   "autoLoad.windDyn.rigidG.default",
   "barEdit.diameter",
-  "blog.eyebrow",
   "blog.tag.ai",
   "blog.tag.cirsoc",
   "blog.tag.solver",

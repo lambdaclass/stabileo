@@ -5,6 +5,7 @@ export const researchToolsAndCheckingOurTests: Post = {
   date: '2026-11-03',
   updated: '2026-11-05',
   "order": 13,
+  "cover": "blog/research-phone",
   "authors": [
     "Federico Carrone"
   ],
