@@ -102,6 +102,7 @@ impl Element {
     pub fn symmetric_now(&self, materials: &[Material]) -> bool {
         match self {
             Element::Link(e) => e.symmetric_now(),
+            Element::Solid(e) => materials[e.material as usize].symmetric_tangent() || e.trial_states().iter().all(|s| s.mode == crate::fem::material::Mode::Elastic),
             other => other.symmetric_tangent(materials),
         }
     }

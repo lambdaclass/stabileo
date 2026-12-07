@@ -150,7 +150,8 @@ pub struct ContactInput {
 }
 
 /// A plate resting on concrete on the side opposite to `normal`, which pushes back in
-/// proportion to how far the plate sinks into it and never pulls.
+/// proportion to how far the plate sinks into it and never pulls; or, with `block`, a block of
+/// concrete meshed in solids under it that the plate bears on and the anchors are held in.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FoundationInput {
@@ -158,6 +159,42 @@ pub struct FoundationInput {
     pub normal: [f64; 3],
     /// Pressure per unit of penetration.
     pub modulus: f64,
+    #[serde(default)]
+    pub block: Option<BlockInput>,
+}
+
+/// A block of plain concrete under a plate, its top face on the plate's underside and its bottom
+/// face held, of Mohr-Coulomb with a tension cut-off. `length` runs along the plate's `u`,
+/// `width` across it, `depth` away from the plate; `offset` moves its centre from the centre of
+/// the plate along `u` and across.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockInput {
+    pub length: f64,
+    pub width: f64,
+    pub depth: f64,
+    #[serde(default)]
+    pub offset: [f64; 2],
+    pub e: f64,
+    pub nu: f64,
+    /// Uniaxial compressive strength the analysis uses: the design value.
+    pub compressive_strength: f64,
+    pub tensile_strength: f64,
+    #[serde(default = "default_concrete_friction")]
+    pub friction_angle: f64,
+    #[serde(default = "default_concrete_dilation")]
+    pub dilation_angle: f64,
+    /// Size of the elements away from the plate; a fraction of the block when absent.
+    #[serde(default)]
+    pub mesh_size: Option<f64>,
+}
+
+fn default_concrete_friction() -> f64 {
+    37.0
+}
+
+fn default_concrete_dilation() -> f64 {
+    12.0
 }
 
 /// The cut end of a member: the nodes of its plates on the plane through `point` across `axes`'
@@ -300,6 +337,18 @@ impl ConnectionInput {
             if !(f.modulus > 0.0) || !f.modulus.is_finite() || !(dot(&f.normal, &f.normal) > 0.0) {
                 return Err(format!("The foundation of plate \"{}\" needs a positive modulus and a normal", f.plate));
             }
+            if let Some(b) = &f.block {
+                let positive = [b.length, b.width, b.depth, b.e, b.compressive_strength, b.tensile_strength];
+                if positive.iter().any(|v| !(*v > 0.0) || !v.is_finite()) || !finite(&b.offset) || !(b.nu >= 0.0 && b.nu < 0.5) || b.mesh_size.is_some_and(|h| !(h > 0.0) || !h.is_finite()) {
+                    return Err(format!("The concrete block under plate \"{}\" needs positive sizes and strengths and a Poisson ratio from 0 to ½", f.plate));
+                }
+                if !(b.tensile_strength < b.compressive_strength) || !(b.friction_angle > 0.0 && b.friction_angle < 90.0) || !(b.dilation_angle >= 0.0 && b.dilation_angle <= b.friction_angle) {
+                    return Err(format!("The concrete block under plate \"{}\" needs a tensile strength below the compressive one and angles of friction and dilation from 0 to 90°, the dilation no larger", f.plate));
+                }
+            }
+        }
+        if self.foundations.iter().filter(|f| f.block.is_some()).count() > 1 {
+            return Err("A connection takes one concrete block".into());
         }
         if !self.ends.iter().any(|e| e.holds().contains(&true)) && self.foundations.is_empty() && !self.bolts.iter().any(|b| b.anchored.is_some()) {
             return Err("A connection needs a supported end or a foundation to hold it".into());

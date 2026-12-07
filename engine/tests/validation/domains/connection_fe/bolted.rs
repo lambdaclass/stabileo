@@ -41,7 +41,7 @@ fn column_base(held_sideways: bool) -> ConnectionInput {
     let ends = vec![if held_sideways { held(column, [false, true, true, true, false, false]) } else { column }];
     let mut input = connection(vec![plate, web], ends, vec![EndLoadInput { end: "column".into(), force: [-300.0, 0.0, 0.0], moment: [0.0; 3] }]);
     input.joints.push(JointInput { plate: "web".into(), to: "base".into() });
-    input.foundations.push(FoundationInput { plate: "base".into(), normal: Z, modulus: 30e6 / 0.3 });
+    input.foundations.push(FoundationInput { plate: "base".into(), normal: Z, modulus: 30e6 / 0.3, block: None });
     input
 }
 

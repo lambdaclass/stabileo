@@ -1,5 +1,6 @@
 mod support;
 
+mod block;
 mod bolted;
 mod invariance;
 mod joint;
