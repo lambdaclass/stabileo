@@ -174,4 +174,18 @@ describe('composite', () => {
     expect(part).toBeLessThan(full);
     expect(part).toBeGreaterThan(none);
   });
+
+  it('takes φv = 1,00 for a declared rolled I within h/tw ≤ 2,24·√(E/Fy) only, 0,90 otherwise (AISC 360-10 G2.1(a))', () => {
+    const shear = (shape: typeof ipe & { rolled?: boolean }) => compositeCheckRows(shape, { kind: 'beam', fc: 25, bEff: 1.5, tc: 0.12 }, { L: 6 },
+      [{ n: 0, v: 50, mStrong: 10, mWeak: 0, comboName: 'U', x: 0 }]).find((r) => r.titleKey === 'check.composite.shear')!;
+    const aw = 0.3 * 0.0071;
+    expect(shear({ ...ipe, rolled: true }).capacity).toBeCloseTo(1.0 * 0.6 * 235 * aw * 1000, 6);
+    expect(shear(ipe).capacity).toBeCloseTo(0.9 * 0.6 * 235 * aw * 1000, 6);
+  });
+
+  it('reads a filled tube\'s shear on the webs\' flat depth, h − 3t (G4)', () => {
+    const v = compositeCheckRows(rhs, { kind: 'filled', fc: 30 }, { L: 4 }, [{ n: -100, v: 20, mStrong: 0, mWeak: 0, comboName: 'U', x: 0 }])
+      .find((r) => r.titleKey === 'check.composite.shear')!;
+    expect(v.capacity).toBeCloseTo(0.9 * 0.6 * rhs.fy * 2 * (rhs.h - 3 * rhs.t!) * rhs.t! * 1000, 2);
+  });
 });

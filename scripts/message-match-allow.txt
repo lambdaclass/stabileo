@@ -87,7 +87,7 @@ web/src/components/tools/ModelTool.svelte: {#if outcome?.status === 'ok' && outc
 web/src/components/tools/ModelTool.svelte: {#if outcome.notes.includes('elasticShear')}<p class="fine" data-testid="elastic-shear-note">{te('note.elasticShear')}</p>{/if}
 web/src/lib/cad/diagnostics.ts: .filter((w) => w.message.startsWith('beamEndsFloating:'))
 web/src/lib/cad/parse.ts: if (doc.warnings.includes('parseError')) return 'parseError';
-web/src/lib/engine/codes/argentina/cirsoc301.ts: if (legacy && r.notEvaluatedMessage?.key.startsWith('c301.refuse.end')) {
+web/src/lib/engine/codes/argentina/cirsoc301.ts: if (legacy && /^(c301|a360)\.refuse\.end/.test(r.notEvaluatedMessage?.key ?? '')) {
 web/src/lib/engine/containment-error.ts: const data = JSON.parse(text.slice(text.indexOf('{')));
 web/src/lib/engine/design/candidate-search.ts: if (truncated && !limiting.includes('searchBudget')) limiting.push('searchBudget');
 web/src/lib/engine/design/candidate-search.ts: limiting: limiting.includes(bound) ? limiting : [bound, ...limiting.filter((l) => l !== 'searchBudget')],
@@ -134,6 +134,8 @@ web/scripts/translation-gate.ts: return /<meta\s+name="robots"\s+content="noinde
 engine/src/certify/finite.rs: .filter(|(p, x)| !(*x == f64::INFINITY && DOCUMENTED_INFINITE.iter().any(|f| p.ends_with(&format!(".{f}")))))
 engine/src/postprocess/cirsoc301_check.rs: let long = cond.ends_with("Long");
 engine/src/postprocess/cirsoc301_check.rs: let a_case = cond.starts_with("e5a");
+engine/src/postprocess/cirsoc301_check.rs: if let Some(rest) = k.strip_prefix("c301.") {
+engine/src/postprocess/cirsoc301_check.rs: if let Some(rest) = m.key.strip_prefix("c301.") {
 engine/src/postprocess/combinations.rs: first.strip_prefix("$.").unwrap_or(first)
 engine/src/result_sites/mod.rs: if DIAGNOSTIC_KEYS.contains(&key) { mode |= COLLECT }
 engine/src/bin/stabileo_ida.rs: if lower.ends_with(".lock") {

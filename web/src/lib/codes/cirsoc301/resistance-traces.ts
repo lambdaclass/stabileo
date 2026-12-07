@@ -6,12 +6,21 @@ export const elasticBucklingMoment = 'Mn = min(Mcr, Mp) = {Mn} kN·m';
 export const inelasticBucklingMoment = 'Mn = min(Cb·[Mp − (Mp − Mr)·(Lb − Lp)/(Lr − Lp)], Mp) = {Mn} kN·m';
 
 export const torsionalLengthTrace = '{source} = {Lz} m, kz = {kz}';
+
+const memberOperands: Record<string, readonly string[]> = {
+  'g.vn': ['Fy', 'Aw', 'Cv'],
+  'g.vnPhi': ['Fy', 'Aw', 'Cv'],
+  'g.web': ['Aw'],
+  'g.angle': ['Aw'],
+  'g.box': ['Aw'],
+  'g.tee': ['Aw'],
+  'g6.flanges': ['Aw'],
+  'd.uShearLag': ['xBar', 'L'],
+};
+
+/** The member checker's messages carry the same operands under either specification's namespace. */
 const substitutionOperands: Record<string, readonly string[]> = {
-  'c301.g.vn': ['Fy', 'Aw', 'Cv'],
-  'c301.g.web': ['Aw'],
-  'c301.g.angle': ['Aw'],
-  'c301.g6.flanges': ['Aw'],
-  'c301.d.uShearLag': ['xBar', 'L'],
+  ...Object.fromEntries(Object.entries(memberOperands).flatMap(([k, v]) => [[`c301.${k}`, v], [`a360.${k}`, v]])),
   'steel.tc.calc.u': ['xBar', 'L'],
   'steel.tc.calc.xBarWeld': ['xBar', 'L'],
   'steel.tc.calc.xBarBolt': ['xBar', 'L', 'pitch'],

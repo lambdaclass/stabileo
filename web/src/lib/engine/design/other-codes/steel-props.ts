@@ -63,8 +63,9 @@ export function steelProps(sec: Section): SteelProps | { skip: string } {
   } else if (sec.shape === 'RHS') {
     if (!sec.t) return { skip: 'otherCodes.skip.noThickness' };
     shape = 'RHS'; tw = sec.t; tf = sec.t;
-    Aw = 2 * h * sec.t;
-    AwWeak = 2 * b * sec.t;
+    // AISC 360 G4 with B4.1b(d): the webs' flat depth, h − 3t when the corner radius is not stated.
+    Aw = 2 * (h - 3 * sec.t) * sec.t;
+    AwWeak = 2 * (b - 3 * sec.t) * sec.t;
     Zy = k.Zx ?? b * h * h / 4 - (b - 2 * sec.t) * (h - 2 * sec.t) ** 2 / 4;
     Zz = k.Zy ?? h * b * b / 4 - (h - 2 * sec.t) * (b - 2 * sec.t) ** 2 / 4;
     Cw = 0; // closed section: warping is negligible and the checkers take it as zero
