@@ -1,5 +1,6 @@
 use serde::Serialize;
 
+use super::block::{block_result, BlockResult};
 use super::build::Built;
 use super::input::{ConnectionInput, WeldCriterion};
 use crate::fem::dof::Dof;
@@ -23,6 +24,8 @@ pub struct ConnectionResult {
     pub bolts: Vec<BoltResult>,
     pub ends: Vec<EndResult>,
     pub foundations: Vec<FoundationResult>,
+    /// The concrete block under a base plate, when it is meshed.
+    pub block: Option<BlockResult>,
     /// Motion of each end after every step, for stiffness curves.
     pub history: Vec<HistoryPoint>,
     pub size: ModelSize,
@@ -326,6 +329,7 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
         bolts,
         ends,
         foundations,
+        block: built.block.as_ref().zip(input.foundations.iter().find_map(|f| f.block.as_ref())).map(|(part, concrete)| block_result(part, concrete, model)),
         history,
         size: ModelSize { nodes: model.nodes.len(), elements: model.elements.len(), equations: built.reduction.n_eq },
     }
