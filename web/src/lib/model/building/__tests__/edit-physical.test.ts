@@ -5,11 +5,12 @@ import '../../../store/index';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan, type P2 } from '../draw-on-plan';
 import { placeSlabOnPlan } from '../slab-on-plan';
 import { panelAround } from '../slab-panels';
-import { DEFAULT_RIBS } from '../slab-systems';
+import { DEFAULT_RIBS, seatSlabSystem } from '../slab-systems';
+import { physicalPlates } from '../../../store/physical-plates';
 import { physicalGroups } from '../../../store/physical';
 import {
   alignBeamFace, assignType, beamShape, deleteElements, extendBeamTo, joinBeams, moveElements,
-  releasedEnds, setEndReleased, slabsAlong, splitBeamAt, type Picked,
+  releasedEnds, setEndReleased, slabsAlong, splitBeamAt, fitEdgeBeams, type Picked,
 } from '../edit-physical';
 import type { Level } from '../../grid';
 
@@ -112,7 +113,7 @@ describe('moving, deleting and assigning', () => {
     const loads = () => [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad').length;
     const before = loads();
     assignType([byName(name)], null, { thickness: 0.15, typology: 'waffle', ribs: DEFAULT_RIBS, direction: 'x', materialId: 1 });
-    expect(loads()).toBe(before + 1);
+    expect(loads(), 'the ribs\' weight, and its relief over each of the four drop panels').toBe(before + 5);
     expect((byName(name).data as { ribs?: unknown }).ribs).toBeDefined();
     assignType([byName(name)], null, { thickness: 0.15, typology: 'solid', ribs: DEFAULT_RIBS, direction: 'x', materialId: 1 });
     expect(loads()).toBe(before);
@@ -127,5 +128,51 @@ describe('moving, deleting and assigning', () => {
     expect(byName(name).physical.typology).toBe('flat');
     expect(sh.height).toBeCloseTo(0.15, 6);
     expect(sh.axisZ).toBeCloseTo(-0.075, 6);
+  });
+
+  it('fits the beam at a step: a dropped one flush with the higher slab, a flat one grown to cover it', () => {
+    const { mid, right } = twoBays();
+    const name = nameOf(mid);
+    assignType([byName(nameOf(right))], null, { thickness: 0.15, typology: 'solid', ribs: DEFAULT_RIBS, direction: 'x', materialId: 1, rise: 0.3 });
+    expect(beamShape(byName(name))!.axisZ, 'top at the higher slab').toBeCloseTo(0.3 - 0.25, 6);
+    assignType([byName(name)], { typology: 'flat', height: 0.15, axisZ: -0.075, rect: true, width: 0.6 }, null);
+    fitEdgeBeams(right);
+    const sh = beamShape(byName(name))!;
+    expect(sh.height, 'from the lower slab\'s underside to the higher one\'s top').toBeCloseTo(0.45, 6);
+    expect(sh.axisZ).toBeCloseTo(0.075, 6);
+  });
+
+  it('fits each typology to the slab\'s real faces: under a waffle\'s ribs, an inverted beam on its underside, a flat one as deep as its ribs', () => {
+    const { mid, left, right } = twoBays();
+    const waffle = { thickness: 0.15, typology: 'waffle', ribs: DEFAULT_RIBS, direction: 'x' as const, materialId: 1 };
+    assignType([byName(nameOf(left)), byName(nameOf(right))], null, waffle);
+    const midName = nameOf(mid);
+    expect(beamShape(byName(midName))!.axisZ, 'a dropped beam keeps its top on the slab\'s').toBeCloseTo(-0.25, 6);
+    assignType([byName(midName)], { typology: 'flat', height: 0.15, axisZ: -0.075, rect: true, width: 0.8 }, null);
+    let sh = beamShape(byName(midName))!;
+    expect(sh.height, 'a flat beam as deep as the ribs').toBeCloseTo(DEFAULT_RIBS.h, 6);
+    expect(sh.axisZ).toBeCloseTo(-DEFAULT_RIBS.h / 2, 6);
+    assignType([byName(midName)], { typology: 'inverted', height: 0.6 }, null);
+    sh = beamShape(byName(midName))!;
+    expect(sh.axisZ - sh.height / 2, 'an inverted beam\'s bottom on the ribs\' underside').toBeCloseTo(-DEFAULT_RIBS.h, 6);
+    assignType([byName(midName)], { typology: 'below', height: 0.4 }, null);
+    sh = beamShape(byName(midName))!;
+    expect(sh.axisZ + sh.height / 2, 'a beam below the slab with its top under the ribs').toBeCloseTo(-DEFAULT_RIBS.h, 6);
+    const edge = nameOf(beam({ x: 0, y: 2.5 }, { x: 3, y: 2.5 }));
+    expect(beamShape(byName(edge))!.axisZ).toBeCloseTo(-0.25, 6);
+  });
+
+  it('a hollow-core slab kept when the beam between two slabs goes keeps its real depth and its weight', () => {
+    const { mid, left, right } = twoBays();
+    for (const id of [left, right]) {
+      const g = modelStore.model.groups.get(id)!;
+      modelStore.setGroupData(id, { ...(g.data ?? {}), typology: 'hollowCore', precast: { depth: 0.2 } });
+      seatSlabSystem(id, 'hollowCore', DEFAULT_RIBS, 'x');
+    }
+    const keep = nameOf(left);
+    deleteElements([byName(nameOf(mid))], left);
+    const s = physicalGroups().find((g) => g.name === keep)!;
+    expect((s.data as { precast?: { depth: number } }).precast?.depth).toBeCloseTo(0.2, 9);
+    expect(physicalPlates().find((p) => p.id === s.id)!.surface.thickness, 'its plate the equivalent of 0.20, not of the equivalent').toBeCloseTo(0.2 * Math.cbrt(0.8), 9);
   });
 });

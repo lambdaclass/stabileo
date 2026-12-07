@@ -78,11 +78,12 @@ describe('a column drawn on the plan', () => {
     expect([...modelStore.supports.values()].map((s) => nodeOf(s.nodeId).z ?? 0)).toEqual([0]);
   });
 
-  it('declared over the storeys it adds, not the ones another column already holds', () => {
-    column(0, 0);
+  it('adds only the storeys another column does not hold, and continues that column with them', () => {
+    const first = column(0, 0);
     const r = placeColumnOnPlan({ footprint: footprintAt({ x: 0, y: 0 }, 0.3, 0.3, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N2', materialId: 1 });
     expect(r.bars).toHaveLength(1);
-    expect(physicalGroups().find((g) => g.id === r.groupId)!.physical).toMatchObject({ levelFrom: 'N1', levelTo: 'N2' });
+    expect(r.groupId).toBe(first.groupId);
+    expect(physicalGroups().find((g) => g.id === r.groupId)!.physical).toMatchObject({ levelFrom: 'N0', levelTo: 'N2' });
   });
 
   it('with a section of the model, keeps it', () => {

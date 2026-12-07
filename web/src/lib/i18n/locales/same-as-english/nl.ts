@@ -445,6 +445,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "planDraw.key.load",
   "planDraw.key.stair",
   "planDraw.key.wall",
+  "planDraw.mode.opening",
+  "planDraw.opening",
   "planDraw.ribWidth",
   "planDraw.snapGroup.model",
   "plates.element",

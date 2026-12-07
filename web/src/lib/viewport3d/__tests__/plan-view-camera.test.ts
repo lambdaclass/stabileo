@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { placeOverhead } from '../camera';
-import { clearPlanCut, planCutCensus, planCutFor, toneBelowPlanCut, underPlanFloor } from '../plan-cut';
+import { clearPlanCut, planCutCensus, planCutFor, planPickRank, toneBelowPlanCut, underPlanFloor } from '../plan-cut';
 import { ElementsBatched } from '../../three/elements-batched';
 import { modelStore } from '../../store/model.svelte';
 import '../../store/index';
@@ -133,6 +133,31 @@ describe('what lies under the plan', () => {
     toneBelowPlanCut([], planCutFor(3, { lowest: false, ceiling: true, below: 'ghost', topZ: 6.001 }));
     expect([underPlanFloor({ type: 'element', id: here }), underPlanFloor({ type: 'element', id: above }), underPlanFloor({ type: 'node', id: c })]).toEqual([false, true, true]);
     toneBelowPlanCut([], null);
+  });
+
+  it('ranks a click on the plan: the storey\'s own first, then the ceiling\'s slab over it, then what shows from below', () => {
+    modelStore.clear();
+    const quad = (z0: number, z1: number) => modelStore.addQuad([modelStore.addNode(0, 0, z0), modelStore.addNode(1, 0, z0), modelStore.addNode(1, 1, z1), modelStore.addNode(0, 1, z1)], 1, 0.15);
+    const stair = quad(3, 4.5), ceiling = quad(6, 6), floor = quad(3, 3);
+    toneBelowPlanCut([], planCutFor(3, { lowest: false, ceiling: true, below: 'ghost', topZ: 6.001 }));
+    expect([stair, ceiling, floor].map((id) => planPickRank({ type: 'quad', id }))).toEqual([0, 1, 2]);
+    toneBelowPlanCut([], null);
+    expect(planPickRank({ type: 'quad', id: ceiling }), 'off the plan, nothing is ranked').toBe(0);
+  });
+
+  it('hides the shells the plan draws its own way, and shows them again when it is left', () => {
+    modelStore.clear();
+    const parent = new THREE.Group();
+    const shell = new THREE.Group();
+    shell.userData = { type: 'quad', id: 7 };
+    shell.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.1)));
+    shell.position.z = 4;
+    parent.add(shell);
+    toneBelowPlanCut([parent], planCutFor(3, { lowest: false, ceiling: true, below: 'hidden' }), [parent], new Set(['q7']));
+    expect(shell.visible).toBe(false);
+    clearPlanCut([parent]);
+    expect(shell.visible).toBe(true);
+    toneBelowPlanCut([parent], null);
   });
 
   it('draws the supports only with what is below shown, the lowest level included', () => {

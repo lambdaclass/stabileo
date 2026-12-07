@@ -7,7 +7,7 @@
    *
    * Every change is one undo step and none touches the analysis (`modelStore.setGrid`).
    */
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { similarityIssues } from '../../lib/model/similar-storeys';
   import { along } from '../../lib/axes/display';
   import { modelStore, uiStore } from '../../lib/store';
@@ -17,7 +17,6 @@
   import QuantityInput from './loads/QuantityInput.svelte';
   import UnderlayCard from './building/UnderlayCard.svelte';
   import LinkedModelsCard from './building/LinkedModelsCard.svelte';
-  import StoreySection from './building/StoreySection.svelte';
   import StoreyTable from './building/StoreyTable.svelte';
   import StoreyAxes from './building/StoreyAxes.svelte';
   import { buildingUi } from '../../lib/store/building-ui.svelte';
@@ -70,10 +69,15 @@
   let templateFor = $state<string | null>(null);
   /** Open while there is no template yet: it is what the storeys wait for. */
   let templatesOpen = $state(untrack(() => modelStore.underlays.length === 0));
-  function onTemplate(l: Level) {
+  let templatesEl = $state<HTMLElement | null>(null);
+  /** «Load» on a storey's row: the templates open on that storey, and the file is asked for at once. */
+  async function onTemplate(l: Level) {
     templateFor = l.id;
     templatesOpen = true;
     uiStore.setActiveLevel(l.z);
+    await tick();
+    templatesEl?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    templatesEl?.querySelector<HTMLInputElement>('[data-testid="underlay-file"]')?.click();
   }
 </script>
 
@@ -103,7 +107,6 @@
       </div>
     {:else}
       <div class="gr-storeys">
-        <StoreySection {levels} {activeZ} onpick={(l) => uiStore.setActiveLevel(l.z)} />
         <StoreyTable {levels} {activeZ} ontemplate={onTemplate} />
       </div>
       <div class="pk-row gr-wrap gr-more">
@@ -119,8 +122,10 @@
 
   <details class="pk-card gr-sec" bind:open={templatesOpen} data-testid="grid-templates">
     <summary class="pk-heading">{t('building.storeys.templates')} <span class="gr-sum">· {hasTemplate ? tp('building.storeys.templatesN', { n: modelStore.underlays.length }) : t('building.storeys.templatesNone')}</span></summary>
-    <UnderlayCard level={templateFor} />
-    <LinkedModelsCard />
+    <div bind:this={templatesEl}>
+      <UnderlayCard level={templateFor} />
+      <LinkedModelsCard embedded />
+    </div>
   </details>
 
   <details class="pk-card gr-sec" open={grid.axes.length > 0 || !hasTemplate} data-testid="grid-axes">

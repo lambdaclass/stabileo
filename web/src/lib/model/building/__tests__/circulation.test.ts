@@ -2,13 +2,17 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
 import '../../../store/index';
-import { layoutCirculation, type CirculationSpec } from '../circulation';
-import { placeCirculation } from '../circulation-on-plan';
+import { layoutCirculation, MIN_RISERS, type CirculationSpec } from '../circulation';
+import { deleteCirculation, placeCirculation, placeCirculationAsLoads } from '../circulation-on-plan';
 import { panelAround, panelsAt } from '../slab-panels';
+import { placeSlabOnPlan } from '../slab-on-plan';
+import { deleteBoundary, placeBoundaryOnPlan } from '../boundary-on-plan';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../draw-on-plan';
-import { ribbedGeometry, ribbedModel, DEFAULT_RIBS } from '../slab-systems';
+import { ribbedGeometry, ribbedModel, seatSlabSystem, DEFAULT_RIBS } from '../slab-systems';
+import { physicalPlates, planPlateMesh, preparePlatesForAnalysis } from '../../../store/physical-plates';
 import { beamAxisZ } from '../typology-defaults';
 import type { Level } from '../../grid';
+import type { AnalysisResults3D } from '../../../engine/types-3d';
 
 const base: CirculationSpec = { path: [{ x: 0, y: 0 }, { x: 4.5, y: 0 }], width: 1.2, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 };
 
@@ -45,6 +49,26 @@ describe('a stair laid out along its walking line', () => {
     expect(steep.issues.map((i) => i.kind)).toContain('slopeSteep');
   });
 
+  it('a U drawn by its walking line crosses at the turn on one landing, not on a flight too short to be one', () => {
+    const l = layoutCirculation({ ...base, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 2 }, { x: 0, y: 2 }] });
+    expect(l.flights.map((f) => f.index)).toEqual([0, 2]);
+    expect(l.landings).toHaveLength(1);
+    const land = l.landings[0]!;
+    expect(land.parts).toHaveLength(3);
+    expect(land.run).toBeCloseTo(2 + 1.2, 9);
+    const xs = land.corners.map((p) => p.x), ys = land.corners.map((p) => p.y);
+    expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([2.4, 3.6, -0.6, 2.6].map((v) => expect.closeTo(v, 9)));
+    expect(l.flights[0]!.zB).toBeCloseTo(land.z, 9);
+    expect(l.flights[1]!.zA).toBeCloseTo(land.z, 9);
+    expect(l.flights.reduce((t, f) => t + f.risers!, 0)).toBe(l.risers);
+    expect(l.flights[1]!.zB).toBeCloseTo(3, 9);
+    expect(MIN_RISERS).toBe(3);
+    const long = layoutCirculation({ ...base, zTo: 4.5, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 0, y: 3 }] });
+    expect(long.flights, 'a middle side long enough keeps its flight').toHaveLength(3);
+    const oblique = layoutCirculation({ ...base, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3.5, y: 2 }, { x: 0, y: 2 }] });
+    expect(oblique.flights, 'only between square turns').toHaveLength(3);
+  });
+
   it('flags risers too high and treads too short', () => {
     const l = layoutCirculation({ ...base, path: [{ x: 0, y: 0 }, { x: 2, y: 0 }], riserTarget: 0.25 });
     expect(l.issues.map((i) => i.kind)).toEqual(expect.arrayContaining(['riserHigh', 'treadShort']));
@@ -67,6 +91,54 @@ describe('a stair built into the model', () => {
     historyStore.undo();
     expect(modelStore.quads.size).toBe(0);
   });
+
+  it('a U stair is one piece with its half landing: borne at its foot and head, it carries its steps to them', () => {
+    const spec = { ...base, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 2 }, { x: 0, y: 2 }] };
+    const lay = layoutCirculation(spec);
+    placeCirculation(spec, lay, { materialId: 1, waist: 0.15 });
+    expect(modelStore.quads.size, 'the landing in three plates, sharing nodes with both flights').toBe(lay.flights.reduce((t, f) => t + Math.max(1, Math.round(f.length)), 0) + 3);
+    const edge = (z: number, x: number) => [...modelStore.nodes.values()].filter((n) => Math.abs((n.z ?? 0) - z) < 1e-9 && Math.abs(n.x - x) < 1e-9);
+    for (const n of [...edge(0, 0), ...edge(3, 0)]) modelStore.addSupport(n.id, 'fixed');
+    const r = modelStore.solve3D(false, false, true);
+    expect(typeof r, String(r)).not.toBe('string');
+    const res = r as AnalysisResults3D;
+    const applied = modelStore.model.loads.filter((l) => l.type === 'surface3d').reduce((t, l) => {
+      const d = l.data as unknown as { quadId: number; q: number };
+      const ns = modelStore.quads.get(d.quadId)!.nodes.map((id) => modelStore.nodes.get(id)!);
+      const v = (i: number, j: number) => [ns[j]!.x - ns[i]!.x, ns[j]!.y - ns[i]!.y, (ns[j]!.z ?? 0) - (ns[i]!.z ?? 0)];
+      const [a, b] = [v(0, 2), v(1, 3)];
+      return t + d.q * Math.hypot(a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!) / 2;
+    }, 0);
+    expect(applied).toBeGreaterThan(0);
+    const up = res.reactions.reduce((t, x) => t + x.fz, 0);
+    expect(up).toBeCloseTo(applied, 3);
+    const landing = res.displacements.filter((d) => Math.abs((modelStore.nodes.get(d.nodeId)!.z ?? 0) - lay.landings[0]!.z) < 1e-9);
+    expect(landing.length).toBeGreaterThanOrEqual(8);
+    for (const d of landing) expect(Number.isFinite(d.uz) && Math.abs(d.uz) < 0.05, `landing node ${d.nodeId} held by the flights`).toBe(true);
+  });
+});
+
+describe('a stair put on its supports as loads', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('puts half of a straight flight\'s weight and live load on the beam at its head, across its width, and deletes them with it', () => {
+    placeBeamOnPlan({ a: { x: 4.5, y: -2 }, b: { x: 4.5, y: 2 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    const lay = layoutCirculation(base);
+    const rho = modelStore.materials.get(1)?.rho ?? 25;
+    const f = lay.flights[0]!;
+    const cos = f.length / Math.hypot(f.length, 3);
+    const g = rho * 0.15 / cos + rho * f.riser! / 2;
+    const r = placeCirculationAsLoads(base, lay, { materialId: 1, waist: 0.15, live: 3 });
+    expect(r.supported).toEqual([false, true]);
+    expect(r.head).toBeCloseTo((g + 3) * 4.5 / 2, 6);
+    const total = modelStore.model.loads.filter((l) => l.type === 'distributed3d').reduce((t, l) => {
+      const d = l.data as unknown as { qZI: number; a?: number; b?: number };
+      return t - d.qZI * ((d.b ?? 0) - (d.a ?? 0));
+    }, 0);
+    expect(total).toBeCloseTo(r.head * 1.2, 6);
+    expect(deleteCirculation(r.groupId!)).toBe(true);
+    expect(modelStore.model.loads.filter((l) => l.type === 'distributed3d')).toHaveLength(0);
+  });
 });
 
 describe('panels, beams by typology and ribbed slabs', () => {
@@ -79,6 +151,21 @@ describe('panels, beams by typology and ribbed slabs', () => {
     const p = panelAround({ x: 2, y: 2 }, 3)!;
     expect(p.map((q) => [q.x, q.y]).sort()).toEqual([[0, 0], [0, 5], [6, 0], [6, 5]]);
     expect(panelAround({ x: 8, y: 2 }, 3)).toBeNull();
+  });
+
+  it('closes a panel with a boundary of no stiffness: the slab takes that side as free, and the panel opens again when it goes', () => {
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) placeColumnOnPlan({ footprint: footprintAt({ x, y }, 0.3, 0.3, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[0, 5], [0, 0]]] as const) placeBeamOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    expect(panelsAt(3)).toHaveLength(0);
+    const bars = modelStore.elements.size;
+    const r = placeBoundaryOnPlan({ a: { x: 6, y: 5 }, b: { x: 0, y: 5 }, level: levels[1]!, width: 0 });
+    expect(modelStore.elements.size, 'no bars, no stiffness').toBe(bars);
+    expect(panelsAt(3)).toHaveLength(1);
+    const slab = placeSlabOnPlan({ corners: panelAround({ x: 3, y: 2.5 }, 3)!, level: levels[1]!, thickness: 0.15, materialId: 1 });
+    expect(slab.edges.filter((e) => e.support === 'free')).toHaveLength(1);
+    historyStore.undo();
+    deleteBoundary(r.groupId!);
+    expect(panelsAt(3)).toHaveLength(0);
   });
 
   it('puts a beam\'s axis where its typology says, against the slab\'s top', () => {
@@ -94,5 +181,25 @@ describe('panels, beams by typology and ribbed slabs', () => {
     expect(m.thickness).toBeGreaterThan(0.15);
     expect(m.thickness).toBeLessThan(DEFAULT_RIBS.h);
     expect(ribbedGeometry('solid', DEFAULT_RIBS)).toBeNull();
+  });
+
+  it('gives a waffle slab solid drop panels at its columns reaching L/6, thicker shells there, and still meshes again', () => {
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) placeColumnOnPlan({ footprint: footprintAt({ x, y }, 0.3, 0.3, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) placeBeamOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    const r = placeSlabOnPlan({ corners: panelAround({ x: 3, y: 2.5 }, 3)!, level: levels[1]!, thickness: 0.15, materialId: 1, typology: 'waffle' });
+    seatSlabSystem(r.groupId!, 'waffle', DEFAULT_RIBS, 'x');
+    const e = physicalPlates().find((p) => p.id === r.groupId)!;
+    expect(e.surface.zones).toHaveLength(4);
+    const z0 = e.surface.zones![0]!;
+    const xs = z0.outline.map(([x]) => x);
+    expect(Math.max(...xs) - Math.min(...xs), 'from the column axis 6/6 = 1 m into the bay').toBeCloseTo(1, 6);
+    expect(z0.thickness).toBeCloseTo(DEFAULT_RIBS.h, 6);
+    preparePlatesForAnalysis();
+    const quads = (modelStore.model.groups.get(r.groupId!)!.members.quads ?? []).map((q) => modelStore.quads.get(q)!);
+    expect(quads.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.h) < 1e-9), 'the shells in the drop panels are solid').toBe(true);
+    expect(quads.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.h) > 1e-3), 'the rest keeps the ribbed equivalent').toBe(true);
+    expect(planPlateMesh(r.groupId!)?.refused, 'the face offsets it gave are not taken for hand edits').not.toBe('shellEdits');
+    seatSlabSystem(r.groupId!, 'solid', DEFAULT_RIBS, 'x');
+    expect(physicalPlates().find((p) => p.id === r.groupId)!.surface.zones).toBeUndefined();
   });
 });

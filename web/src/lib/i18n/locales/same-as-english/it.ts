@@ -28,6 +28,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "blog.tag.cirsoc",
   "blog.title",
   "building.cols.base",
+  "building.facades.layer",
   "c301.d.aeBase",
   "c301.e.e4Fcr",
   "c301.e.e4Geometry",

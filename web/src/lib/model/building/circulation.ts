@@ -44,7 +44,18 @@ export interface Flight {
   slope?: number;
 }
 
-export interface Landing { at: P2; z: number; corners: P2[] }
+export interface Landing {
+  at: P2; z: number;
+  /** Its outline in plan. */
+  corners: P2[];
+  /** The quadrilaterals it is built of, sharing their corners with the flights that land on it. */
+  parts: P2[][];
+  /** Its length along the walking line, m. */
+  run: number;
+}
+
+/** The fewest risers a flight may have (CTE DB-SUA 4.2.2, DIN 18065); fewer between two square turns join the landings. */
+export const MIN_RISERS = 3;
 
 export type CirculationIssue =
   | { kind: 'riserHigh'; flight: number; value: number }
@@ -81,27 +92,43 @@ export function layoutCirculation(s: CirculationSpec): CirculationLayout {
     const a = L > 1e-9 ? lerp(p, q, Math.min(cut0 / L, 0.5)) : p, b = L > 1e-9 ? lerp(p, q, Math.max(1 - cut1 / L, 0.5)) : q;
     return { a, b, length: dist(a, b) };
   });
-  const rampLen = sides.reduce((t, x, i) => t + (kinds[i] === 'ramp' ? x.length : 0), 0);
-  const stairsLen = sides.reduce((t, x, i) => t + (kinds[i] === 'stairs' ? x.length : 0), 0);
-  // The ramps take their slope from what the steps leave: all the rise when there are no steps.
-  const rampRise = stairsLen > 0 ? Math.sign(rise) * Math.min(Math.abs(rise) * rampLen / (rampLen + stairsLen), s.maxSlope * rampLen) : rise;
-  const stairsRise = rise - rampRise;
-  const fixed = Object.entries(s.risers ?? {}).filter(([k]) => kinds[Number(k)] === 'stairs').reduce((t, [, v]) => t + v, 0);
-  const special = (s.firstRiser ?? 0) + (s.lastRiser ?? 0);
-  const plain = Math.abs(stairsRise) - special;
-  let total = stairsLen > 0 ? Math.max(1, Math.round(plain / s.riserTarget) + (s.firstRiser ? 1 : 0) + (s.lastRiser ? 1 : 0)) : 0;
-  total = Math.max(total, fixed);
-  const evenCount = total - (s.firstRiser ? 1 : 0) - (s.lastRiser ? 1 : 0);
-  const riser = evenCount > 0 ? plain / evenCount : 0;
-  // Risers per flight: the hand-set ones, the rest by length.
-  const free = sides.map((x, i) => (kinds[i] === 'stairs' && s.risers?.[i] === undefined ? x.length : 0));
-  const freeLen = free.reduce((t, x) => t + x, 0);
-  const left = total - fixed;
-  const per = sides.map((_, i) => (kinds[i] !== 'stairs' ? 0 : s.risers?.[i] ?? 0));
-  let given = 0;
-  free.forEach((l, i) => { if (l > 0) { per[i] = Math.max(1, Math.round(left * l / freeLen)); given += per[i]!; } });
-  const lastFree = free.map((l, i) => (l > 0 ? i : -1)).filter((i) => i >= 0).pop();
-  if (lastFree !== undefined) per[lastFree] = Math.max(1, per[lastFree]! + (left - given));
+  const share = (joined: ReadonlySet<number>) => {
+    const steps = (i: number) => kinds[i] === 'stairs' && !joined.has(i);
+    const rampLen = sides.reduce((t, x, i) => t + (kinds[i] === 'ramp' ? x.length : 0), 0);
+    const stairsLen = sides.reduce((t, x, i) => t + (steps(i) ? x.length : 0), 0);
+    // The ramps take their slope from what the steps leave: all the rise when there are no steps.
+    const rampRise = stairsLen > 0 ? Math.sign(rise) * Math.min(Math.abs(rise) * rampLen / (rampLen + stairsLen), s.maxSlope * rampLen) : rise;
+    const stairsRise = rise - rampRise;
+    const fixed = Object.entries(s.risers ?? {}).filter(([k]) => steps(Number(k))).reduce((t, [, v]) => t + v, 0);
+    const special = (s.firstRiser ?? 0) + (s.lastRiser ?? 0);
+    const plain = Math.abs(stairsRise) - special;
+    let total = stairsLen > 0 ? Math.max(1, Math.round(plain / s.riserTarget) + (s.firstRiser ? 1 : 0) + (s.lastRiser ? 1 : 0)) : 0;
+    total = Math.max(total, fixed);
+    const evenCount = total - (s.firstRiser ? 1 : 0) - (s.lastRiser ? 1 : 0);
+    const riser = evenCount > 0 ? plain / evenCount : 0;
+    // Risers per flight: the hand-set ones, the rest by length.
+    const free = sides.map((x, i) => (steps(i) && s.risers?.[i] === undefined ? x.length : 0));
+    const freeLen = free.reduce((t, x) => t + x, 0);
+    const left = total - fixed;
+    const per = sides.map((_, i) => (!steps(i) ? 0 : s.risers?.[i] ?? 0));
+    let given = 0;
+    free.forEach((l, i) => { if (l > 0) { per[i] = Math.max(1, Math.round(left * l / freeLen)); given += per[i]!; } });
+    const lastFree = free.map((l, i) => (l > 0 ? i : -1)).filter((i) => i >= 0).pop();
+    if (lastFree !== undefined) per[lastFree] = Math.max(1, per[lastFree]! + (left - given));
+    return { rampLen, rampRise, total, riser, per };
+  };
+  const square = (i: number) => {
+    const p = s.path[i - 1]!, c = s.path[i]!, q = s.path[i + 1]!;
+    const la = dist(p, c), lb = dist(c, q);
+    return la > 1e-9 && lb > 1e-9 && Math.abs((c.x - p.x) * (q.x - c.x) + (c.y - p.y) * (q.y - c.y)) / (la * lb) < 1e-3;
+  };
+  // A side between two square turns too short for a flight is crossed on one landing, as a U stair's half landing.
+  const joined = new Set<number>();
+  const first = share(joined);
+  for (let i = 1; i < n - 1; i++) {
+    if (kinds[i] === 'stairs' && s.risers?.[i] === undefined && !joined.has(i - 1) && first.per[i]! < MIN_RISERS && square(i) && square(i + 1)) joined.add(i);
+  }
+  const { rampLen, rampRise, total, riser, per } = joined.size ? share(joined) : first;
 
   const sgn = Math.sign(rise) || 1;
   let z = s.zFrom, count = 0;
@@ -109,6 +136,18 @@ export function layoutCirculation(s: CirculationSpec): CirculationLayout {
   const landings: Landing[] = [];
   sides.forEach((x, i) => {
     const zA = z;
+    if (joined.has(i)) {
+      const land = landings[landings.length - 1]!, p = s.path[i]!, q = s.path[i + 1]!, L = dist(p, q);
+      const u = { x: (q.x - p.x) / L, y: (q.y - p.y) / L }, v = { x: -u.y * s.width / 2, y: u.x * s.width / 2 }, h = s.width / 2;
+      const strip = x.length > 1e-6 ? [[{ x: x.a.x - v.x, y: x.a.y - v.y }, { x: x.b.x - v.x, y: x.b.y - v.y }, { x: x.b.x + v.x, y: x.b.y + v.y }, { x: x.a.x + v.x, y: x.a.y + v.y }]] : [];
+      land.parts = [...land.parts, ...strip, landingAt(q, p, s.width)];
+      land.corners = [
+        { x: p.x - u.x * h - v.x, y: p.y - u.y * h - v.y }, { x: q.x + u.x * h - v.x, y: q.y + u.y * h - v.y },
+        { x: q.x + u.x * h + v.x, y: q.y + u.y * h + v.y }, { x: p.x - u.x * h + v.x, y: p.y - u.y * h + v.y },
+      ];
+      land.run += L;
+      return;
+    }
     if (kinds[i] === 'ramp') {
       const dz = rampLen > 0 ? rampRise * x.length / rampLen : 0;
       z += dz;
@@ -133,7 +172,7 @@ export function layoutCirculation(s: CirculationSpec): CirculationLayout {
       if (k > 1 && (bl < BLONDEL_MIN - 1e-9 || bl > BLONDEL_MAX + 1e-9)) issues.push({ kind: 'blondel', flight: i, value: bl });
       flights.push({ index: i, kind: 'stairs', a: x.a, b: x.b, zA, zB: z, length: x.length, risers: k, riser: r, tread });
     }
-    if (i < n - 1) landings.push({ at: s.path[i + 1]!, z, corners: landingAt(s.path[i + 1]!, s.path[i]!, s.width) });
+    if (i < n - 1) { const c = landingAt(s.path[i + 1]!, s.path[i]!, s.width); landings.push({ at: s.path[i + 1]!, z, corners: c, parts: [c], run: s.width }); }
   });
   return { flights, landings, issues, risers: total };
 }

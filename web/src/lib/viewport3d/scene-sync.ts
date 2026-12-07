@@ -18,6 +18,7 @@ import { displayUnits } from '../store/display-units.svelte';
 import { loadedSegment } from '../model/loads/load-stretch';
 import { colourCategory, categoryHex, firstGroupIndex } from '../viewport/element-colour';
 import { viewVisibility, visibleElements, visibleNodes, visiblePlates, visibleQuads } from '../store/view-state.svelte';
+import { circulationShellKeys } from '../model/building/circulation-on-plan';
 import * as THREE from 'three';
 import { physicalLayersOf, projectPhysicalFrame } from '../store/physical-frame';
 import { modelStore, uiStore, resultsStore } from '../store';
@@ -49,7 +50,8 @@ function materialTint(materialId: number | undefined): number | undefined {
   const f = m ? familyOfMaterial(m) : null;
   return f === 'steel' || f === 'timber' ? TINT[f]() : undefined;
 }
-import { physicalPlates } from '../store/physical-plates';
+import { physicalPlates, plateFaceShift } from '../store/physical-plates';
+import { asBuiltShellKeys, asBuiltShown } from './building-detail';
 import { piece } from '../store/curved-members';
 import { plateGeometry, plateLoops } from '../model/physical/plate';
 import { syncStairSteps } from './stair-steps-sync';
@@ -78,6 +80,14 @@ export function elementReleaseKey(
 }
 
 /** Compute shouldProjectModelToXZ with per-pass caching keyed on modelVersion. */
+/**
+ * The sections view, away from the plan view, shows only the volumes as built: no offset arms, no
+ * outlines of offset surfaces, no mesh edges. The plan view keeps its marks to read supports by.
+ */
+export function volumesOnly(): boolean {
+  return uiStore.renderMode3D === 'sections' && !uiStore.planView3D && !projectFlag();
+}
+
 function projectFlag(): boolean {
   return getCachedProjectModelToXZ(
     modelStore.modelVersion,
@@ -636,15 +646,16 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     if (!geo) continue;
     // The outline as drawn, its curved sides sampled: the face is triangulated over these very points.
     const off = pl.surface.offset ? resolveShellOffsetGlobal(pl.surface.offset, geo.outer.map(([x, y, z]) => ({ x, y, z }))) : null;
+    const dz = renderMode === 'sections' && !project2D && !off ? plateFaceShift(pl.surface) : 0;
     const toScene = (loop: Array<[number, number, number]>) => loop.map(([x, y, z]) =>
-      projectNodeToScene({ x: x + (off?.x ?? 0), y: y + (off?.y ?? 0), z: z + (off?.z ?? 0) }, project2D));
+      projectNodeToScene({ x: x + (off?.x ?? 0), y: y + (off?.y ?? 0), z: z + (off?.z ?? 0) + dz }, project2D));
     const outer = toScene(geo.outer), holes = geo.holes.map(toScene);
     const f = geo.frame;
     const uv = (p: [number, number, number]): [number, number] => {
       const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]];
       return [d[0]! * f.u[0] + d[1]! * f.u[1] + d[2]! * f.u[2], d[0]! * f.v[0] + d[1]! * f.v[1] + d[2]! * f.v[2]];
     };
-    const signature = `${renderMode}|${pl.surface.materialId}|${pl.surface.thickness}|` + [outer, ...holes].map((l) => l.map((n) => `${n.x}:${n.y}:${n.z}`).join(';')).join('|');
+    const signature = `${renderMode}|${pl.surface.materialId}|${pl.surface.thickness}|${dz}|` + [outer, ...holes].map((l) => l.map((n) => `${n.x}:${n.y}:${n.z}`).join(';')).join('|');
     const existing = ctx.shellGroups.get(key);
     if (existing && existing.userData.shellSig === signature) { seen.add(key); continue; }
     if (existing) { ctx.shellsParent.remove(existing); disposeObject(existing); }
@@ -659,11 +670,11 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   // Meshed plates drawn as pieces: their elements' edges hidden and their outline drawn over them.
   // Only the drawing changes: the faces stay, so picking and contours are as with the mesh shown.
   const pieceView = platesAsPieces();
+  const edgeless = new Set<string>();
   for (const pl of physicalPlates()) {
     const keys = [...(pl.group.members.quads ?? []).map((q) => `q${q}`), ...(pl.group.members.plates ?? []).map((q) => `p${q}`)];
-    if (!keys.length) continue;
-    for (const k of keys) ctx.shellGroups.get(k)?.traverse((c) => { if (c.userData?.shellEdge) c.visible = !pieceView; });
-    if (!pieceView) continue;
+    if (!keys.length || !pieceView) continue;
+    for (const k of keys) edgeless.add(k);
     const key = `O${pl.id}`;
     const loops = plateLoops(pl.group);
     const pts = [loops.outer, ...loops.holes].map((l) => l.map((nid) => getNode(nid)));
@@ -687,6 +698,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   }
 
   if (unifiedPlates()) syncStairSteps(ctx.shellsParent, renderMode, getNode);
+  for (const [key, group] of ctx.shellGroups) group.userData.edgeless = edgeless.has(key);
 
   // Re-apply selection tint to surviving/rebuilt shell groups.
   applyShellSelection(ctx);
@@ -723,9 +735,13 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
   }
   const contour = shellContourActive();
   const plates = uiStore.selectedPlates;
+  const volumes = volumesOnly();
   for (const [key, group] of ctx.shellGroups) {
-    if (key[0] === 'O') continue;
+    if (key[0] === 'O') { group.visible = !volumes; continue; }
     const isSel = key[0] === 'P' ? plates.has(Number(key.slice(1))) : selected.has(key);
+    // In the volumes-only view a selected shell keeps its outline only when a contour owns its face, the outline then its only highlight.
+    const edges = volumes ? contour && isSel : !group.userData.edgeless;
+    group.traverse((c) => { if (c.userData?.shellEdge) c.visible = edges; });
     if (contour) {
       paintShellEdge(group, isSel ? COLORS.elementSelected : (group.userData.baseEdgeColor as number) ?? COLORS.support);
     } else if (isSel) {
@@ -733,6 +749,34 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
     } else {
       restoreShellColor(group);
     }
+  }
+  ghostDetailedSlabs(ctx);
+}
+
+/**
+ * In the solid and sections views a slab of a detailed type, and a stair with its steps, is drawn as built (`slab-detail.ts`),
+ * so its equivalent plate is shown only as a ghost, still there to be picked; elsewhere, and in
+ * the plan view, which draws the plan of formwork instead, it is drawn as before.
+ */
+export function ghostDetailedSlabs(ctx: SceneSyncContext): void {
+  if (!ctx.initialized) return;
+  const keys = asBuiltShown() ? asBuiltShellKeys() : new Set<string>();
+  for (const [key, group] of ctx.shellGroups) {
+    const ghost = keys.has(key);
+    group.traverse((c) => {
+      const m = c as THREE.Mesh;
+      if (!m.isMesh || c.userData?.pickingHelper || c.userData?.shellEdge) return;
+      const mat = m.material as THREE.MeshBasicMaterial;
+      if (ghost) {
+        if (!c.userData.ghost) { m.material = mat.clone(); c.userData.ghost = { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite }; }
+        const g = m.material as THREE.MeshBasicMaterial;
+        g.transparent = true; g.opacity = 0.1; g.depthWrite = false;
+      } else if (c.userData.ghost) {
+        const was = c.userData.ghost as { opacity: number; transparent: boolean; depthWrite: boolean };
+        Object.assign(m.material as THREE.MeshBasicMaterial, was);
+        delete c.userData.ghost;
+      }
+    });
   }
 }
 
@@ -1436,10 +1480,13 @@ export function syncLocalAxes(ctx: SceneSyncContext): void {
   const selShells = uiStore.selectedShells;
   const drawShells = shellMode !== 'never' && (shellShowAll || selShells.size > 0 || uiStore.selectedPlates.size > 0);
   const shellLabel = selShells.size > 0 && selShells.size <= LABEL_CAP;
+  // The plan draws a stair as a stair: its plates are hidden there, and so are their triads.
+  const drawnApart = drawShells && uiStore.planView3D && uiStore.analysisMode === 'pro' ? circulationShellKeys() : null;
   if (drawShells) {
     const addShellTriad = (key: string, nodeIds: number[]) => {
       const isSel = selShells.has(key);
       if (!shellShowAll && !isSel) return;
+      if (drawnApart?.has(key)) return;
       const verts = nodeIds.map(id => modelStore.nodes.get(id));
       if (verts.some(v => !v) || verts.length < 3) return;
       const axes = shellLocalAxes(verts as Array<{ x: number; y: number; z?: number }>);
@@ -1525,7 +1572,7 @@ export function syncMemberOffsets(ctx: SceneSyncContext): void {
   }
 
   // Offsets are a genuine-3D feature (matches solver gating); skip projected 2D.
-  if (projectFlag()) return;
+  if (projectFlag() || volumesOnly()) return;
 
   // Cheap early-out without materializing an array — this sync runs on every
   // model mutation tick (node drags) even when the feature isn't in use.
@@ -1577,7 +1624,7 @@ export function syncShellOffsets(ctx: SceneSyncContext): void {
   }
 
   // Offsets are a genuine-3D feature (matches solver gating); skip projected 2D.
-  if (projectFlag()) return;
+  if (projectFlag() || volumesOnly()) return;
 
   // Drawn as members (`shell-members.ts`), a floor's shells show their offset only while selected:
   // every shell's arm and outline drew its mesh again.

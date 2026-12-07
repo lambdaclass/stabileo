@@ -7,11 +7,19 @@ type ShellFields = Partial<Pick<PlateSurface, 'materialId' | 'thickness' | 'curv
 export function hasLocalCellProperties(cell: ShellFields, surface: PlateSurface, quad: boolean): boolean {
   const { offset } = cell;
   const inherited = surface.offset;
+  const zoned = (t: number | undefined) => t !== undefined && (surface.zones ?? []).some((z) => z.thickness === t);
   const localOffset = offset && inherited
     ? offset.frame !== inherited.frame || offset.x !== inherited.x || offset.y !== inherited.y || offset.z !== inherited.z
-    : offset !== inherited;
+    : offset !== inherited && !(offset && !inherited && onFace(offset, surface, cell.thickness));
   return localOffset || (cell.materialId !== undefined && cell.materialId !== surface.materialId)
-    || (cell.thickness !== undefined && cell.thickness !== surface.thickness) || (quad && !!cell.curved !== !!surface.curved);
+    || (cell.thickness !== undefined && cell.thickness !== surface.thickness && !zoned(cell.thickness)) || (quad && !!cell.curved !== !!surface.curved);
+}
+
+/** Whether a cell's offset is the one that seats the plate's `face` on its nodes, for its thickness or the plate's. */
+function onFace(off: { frame?: string; x?: number; y?: number; z?: number }, surface: PlateSurface, thickness?: number): boolean {
+  if (!surface.face || Math.abs(off.x ?? 0) > 1e-9 || Math.abs(off.y ?? 0) > 1e-9) return false;
+  const ts = [thickness, surface.thickness, ...(surface.zones ?? []).map((z) => z.thickness)].filter((t): t is number => t !== undefined);
+  return ts.some((t) => Math.abs((off.z ?? 0) - ((surface.rise ?? 0) + (surface.face === 'top' ? -1 : 1) * t / 2)) < 1e-9);
 }
 
 type TargetGroup = { kind?: string; members?: { quads?: number[]; plates?: number[] } | null; data?: unknown };
