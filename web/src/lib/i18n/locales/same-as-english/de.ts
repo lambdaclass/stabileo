@@ -4,6 +4,8 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'account.name',
   'admin.ads.channel.google',
   'admin.ads.channel.meta',
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   'admin.ads.col.name',
   'admin.allowlist.addPlaceholder',
   'admin.allowlist.system',

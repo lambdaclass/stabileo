@@ -8,15 +8,20 @@ export const CENSUS_SOURCES = /\/src\/lib\/(?:(?:data|codes|coverage|rc-sheets|b
 export function coverageCensusPlugin() {
   let census;
   let define = {};
+  const count = async () => (await runnerImport(fileURLToPath(new URL('../src/lib/coverage/census.ts', import.meta.url)), { configFile: false, logLevel: 'silent', define })).module.computeCensus();
   return {
     name: 'coverage-census',
     configResolved(config) {
       define = Object.fromEntries(Object.entries(config.define ?? {}).filter(([key]) => key.startsWith('__PUBLIC_FEATURES')));
     },
+    async buildStart() {
+      // Counted before any transform: from load() the runner's requests queue behind the build and can miss vite's 60 s limit.
+      census ??= await count();
+    },
     resolveId(source) { return source === ID ? RESOLVED : null; },
     async load(resolved) {
       if (resolved !== RESOLVED) return null;
-      census ??= (await runnerImport(fileURLToPath(new URL('../src/lib/coverage/census.ts', import.meta.url)), { configFile: false, logLevel: 'silent', define })).module.computeCensus();
+      census ??= await count();
       return `export default ${JSON.stringify(census)};`;
     },
     configureServer(server) {
