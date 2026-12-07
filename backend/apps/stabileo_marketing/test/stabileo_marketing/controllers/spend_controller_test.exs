@@ -14,7 +14,7 @@ defmodule StabileoMarketing.Controllers.SpendControllerTest do
   test "POST /spend records a manual line and the audit log; GET lists it; DELETE removes it", %{token: token} do
     data = admin_request(:post, "/spend", @manual, token) |> json_body(201) |> Map.fetch!("data")
 
-    assert Enum.sort(Map.keys(data)) == ~w(ad ad_set amount campaign channel currency day_from day_to id inserted_at source)
+    assert Enum.sort(Map.keys(data)) == ~w(ad ad_set amount campaign channel clicks currency day_from day_to id impressions inserted_at source)
     assert data["source"] == "manual"
     assert data["currency"] == "USD"
     assert data["ad_set"] == nil

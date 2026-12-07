@@ -176,7 +176,7 @@ defmodule StabileoAuth.Admin do
   end
 
   @doc "What the `:admin_accounts` module (config) adds to each account's row, keyed by account id."
-  def extend(account_ids), do: extension().extend(account_ids)
+  def extend(account_ids, params \\ %{}), do: extension().extend(account_ids, params)
 
   defp extension,
     do: Application.get_env(:stabileo_auth, :admin_accounts, StabileoAuth.AdminAccounts)
