@@ -74,11 +74,12 @@ export function sampleDeck(grid: DeckGrid, index: Map<number, number>, ds: numbe
   return { ds: step, dt: DT, s0, ns, t0, nt, idx: main.idx, w: main.w, walk: { ...walk, n: walkT.length, width: walkT.length ? walkW / walkT.length : 0 } };
 }
 
-export interface Envelope { max: number; min: number }
+/** The largest and smallest effect; with the Eurocode also their frequent values (EN 1990 A2, ψ1), which the serviceability checks read. */
+export interface Envelope { max: number; min: number; freqMax?: number; freqMin?: number }
 
 export interface ResponseKind {
-  /** The side of the envelope that is negative bending, where two trucks are tried; null for none. */
-  hog: 'max' | 'min' | null;
+  /** The side of the envelope where two trucks are tried (negative bending, an interior pier's reaction), both sides with 'both'; null for none. */
+  hog: 'max' | 'min' | 'both' | null;
 }
 
 export interface LiveOptions {
@@ -87,6 +88,10 @@ export interface LiveOptions {
   lanes: number; laneWidth: number;
   /** Lanes fixed across the roadway, each as [right edge, left edge] in t; the loaded width moves only inside its own. */
   fixed?: Array<[number, number]>;
+  /** A deflection (3.6.1.3.2): the design truck alone, or 25 % of it with the lane load; no tandem, no second truck. */
+  deflection?: boolean;
+  /** The carriageway's width between the barriers' or kerbs' faces, m: the Eurocode's notional lanes (EN 1991-2 Table 4.1). */
+  roadway?: number;
 }
 
 /** Rear spacings tried: the shortest governs positive moment, the longest can govern over piers. */
@@ -167,17 +172,21 @@ export function liveEnvelope(values: Float64Array, smp: Sampling, kind: Response
     for (let i = 0; i < ns; i++) pair[i] = 0.5 * (a[i]! + b[i]!);
     acc.max = 0; acc.min = 0;
     for (const tr of trucks) roll(pair, tr, acc);
-    roll(pair, tandem, acc);
+    if (!o.deflection) roll(pair, tandem, acc);
     let lp = 0, ln = 0;
     for (let i = 0; i < ns; i++) {
       const w = (cum[(q + band) * ns + i]! - cum[q * ns + i]!) * laneLoad * (i === 0 || i === ns - 1 ? 0.5 : 1);
       if (w > 0) lp += w; else ln += w;
     }
     let hiV = (1 + c.im) * acc.max + lp, loV = (1 + c.im) * acc.min + ln;
-    if (kind.hog) {
-      const sign = kind.hog === 'max' ? 1 : -1;
-      const two = c.twoTrucks.share * ((1 + c.im) * twoTrucks(pair, shortTruck, ds, c.twoTrucks.gap, sign, buf) + (sign > 0 ? lp : ln));
-      if (sign > 0) hiV = Math.max(hiV, two); else loV = Math.min(loV, two);
+    if (o.deflection) {
+      hiV = Math.max((1 + c.im) * acc.max, 0.25 * (1 + c.im) * acc.max + lp);
+      loV = Math.min((1 + c.im) * acc.min, 0.25 * (1 + c.im) * acc.min + ln);
+    } else if (kind.hog) {
+      for (const sign of kind.hog === 'both' ? [1, -1] as const : [kind.hog === 'max' ? 1 : -1] as const) {
+        const two = c.twoTrucks.share * ((1 + c.im) * twoTrucks(pair, shortTruck, ds, c.twoTrucks.gap, sign, buf) + (sign > 0 ? lp : ln));
+        if (sign > 0) hiV = Math.max(hiV, two); else loV = Math.min(loV, two);
+      }
     }
     bandMax[q] = hiV; bandMin[q] = loV;
   }

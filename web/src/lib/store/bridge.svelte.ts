@@ -5,15 +5,16 @@
  */
 import { designFingerprint, hashString } from './design-fingerprint';
 import { t, tp } from '../i18n';
-import { applyBridge, bridgeData, missingFromModel, type BridgeMap } from '../bridge/apply';
+import { applyBridge, bridgeData, bridgeGroup, missingFromModel, ownStrands, type BridgeMap } from '../bridge/apply';
+import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { analyzeBridge, type BridgeResults } from '../bridge/analysis';
 import { runGlobalSolve } from '../engine/live-calc';
 import { checkGirders, type GirderCheck } from '../bridge/checks';
 import { checkDeckLines } from '../bridge/checks-deck';
-import { defaultBridgeSpec, specIssues, type BridgeSpec, type SpecIssue } from '../bridge/spec';
+import { defaultBridgeSpec, specIssues, type BridgeSpec, type RebarSpec, type SpecIssue } from '../bridge/spec';
 
-export const BRIDGE_STEPS = ['axis', 'spans', 'deck', 'strands', 'tendons', 'loads', 'results'] as const;
+export const BRIDGE_STEPS = ['axis', 'spans', 'deck', 'strands', 'tendons', 'loads', 'results', 'rebar'] as const;
 export type BridgeStep = (typeof BRIDGE_STEPS)[number];
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -47,6 +48,8 @@ class BridgeUi {
   /** The girder (index into `checks`) the workbench shows, and whether it is open. */
   focus = $state(0);
   dock = $state(false);
+  /** A prestressed girder of the model (its group id) the workbench shows instead of the bridge's. */
+  beam = $state<number | null>(null);
   /** Dimensions on the step drawings, and the one whose field is being edited. */
   dims = $state(readDims());
   hot = $state<string | null>(null);
@@ -75,7 +78,7 @@ class BridgeUi {
     this.seen = s ? JSON.stringify(bridgeData()?.spec ?? null) : 'null';
     this.results = null; this.checks = []; this.resultsFor = '';
     this.running = false; this.solvingModel = false; this.progress = 0; this.error = null; this.missing = null;
-    this.dock = false; this.hot = null;
+    this.dock = false; this.beam = null; this.hot = null;
   }
 
   /** Take the model's bridge as the draft when it changed under the panel (opened, undone, another tab). */
@@ -91,6 +94,19 @@ class BridgeUi {
   edit(fn: (s: BridgeSpec) => void): void {
     fn(this.draft);
     this.dirty = true;
+  }
+
+  /** The reinforcement's covers and bars: they change nothing the analysis reads, so they go into the bridge in place and its results stay current. */
+  setRebar(patch: Partial<RebarSpec>): void {
+    this.draft.rebar = { ...(this.draft.rebar ?? {}), ...patch };
+    const g = bridgeGroup(), data = bridgeData();
+    if (!g || !data) return;
+    const wasCurrent = this.current;
+    const spec = { ...data.spec, rebar: { ...(data.spec.rebar ?? {}), ...patch } };
+    modelStore.setGroupData(g.id, { ...data, spec } as unknown as Record<string, unknown>);
+    this.seen = JSON.stringify(spec);
+    if (wasCurrent) this.resultsFor = this.signature();
+    this.recheck();
   }
 
   /** Write the draft into the model: one undo step, replacing the bridge written before. */
@@ -110,6 +126,7 @@ class BridgeUi {
   /** Show a girder (or deck line) on the workbench and select its members in the model. */
   pick(i: number): void {
     this.focus = i;
+    this.beam = null;
     const data = bridgeData(), c = this.checks[i];
     const line = c ? data?.map.lines[c.line] : undefined;
     if (c && line) uiStore.selectElements(line.stations.filter((s) => c.span < 0 || s.span === c.span).map((s) => s.member));
@@ -119,6 +136,13 @@ class BridgeUi {
   async rebuild(): Promise<void> {
     this.apply();
     await this.run();
+  }
+
+  /** Check the bridge again on its last analysis, with what the analysis does not read: the strands the girders' groups hold now, and the covers of the Rebar step. */
+  recheck(): void {
+    const data = bridgeData();
+    if (!data || !this.results) return;
+    this.checks = data.spec.deck.type === 'girders' ? checkGirders(data.spec, this.results, ownStrands) : checkDeckLines(data.spec, this.results);
   }
 
   /** Apply if needed, then solve and check. */
@@ -145,7 +169,7 @@ class BridgeUi {
       const results = await analyzeBridge(spec, data.map, { onProgress: (p) => { if (session === this.session) this.progress = p; } });
       if (session !== this.session) return;
       this.results = results;
-      this.checks = spec.deck.type === 'girders' ? checkGirders(spec, results) : checkDeckLines(spec, results);
+      this.checks = spec.deck.type === 'girders' ? checkGirders(spec, results, ownStrands) : checkDeckLines(spec, results);
       this.resultsFor = sig;
       this.focus = Math.min(this.focus, Math.max(0, this.checks.length - 1));
     } catch (e) {

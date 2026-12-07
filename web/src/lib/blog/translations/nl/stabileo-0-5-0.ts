@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Sinds 0.4.0 bleven we Stabileo van meerdere kanten tegelijk controleren: de solver tegen gepubliceerde oplossingen en andere programma’s, de toetsingen tegen uitgewerkte voorbeelden, dezelfde constructie opnieuw genummerd, geschaald en verplaatst, en de bestanden die eerdere releases hebben opgeslagen. Dat leverde nog drieëntwintig fouten op die een onjuist of onveilig resultaat konden geven. Voor elke fout is er een veiligheidsbericht dat zegt wat er mis was, wie het raakt en wat je opnieuw moet controleren. Eenentwintig zijn opgelost. De torsietoets is als onvolledig gemarkeerd (SA-2026-040); 2D plastisch bezwijken (SA-2026-044) blijft geweigerd tot #758 is opgelost."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Een betonnen opslagloods uit de Stabileo PRO-galerij, met wanden als schalen gemodelleerd en een dak van stalen vakwerkspanten.",
+      "caption": "Een model met schaalwanden. Projecten met schalen die vóór 0.5.0 zijn berekend, noemen bij het openen veiligheidsbericht SA-2026-047."
+    },
+    {
       "k": "note",
       "t": "stabileo.com publiceert elke wijziging zodra die is samengevoegd, dus de meeste van deze oplossingen zijn al live, elk vanaf de dag dat het is samengevoegd. Projecten die zijn opgeslagen vóór een wijziging die ze raakt, vragen bij het openen om een nieuwe controle, in de taal van de lezer. Twee oplossingen kunnen dat niet: een 2D-model dat vóór #1295 uit 3D is gesneden, opent zonder melding, omdat het model zelf fout was (SA-2026-035). Snij het opnieuw uit 3D, of bereken het in 3D. Hetzelfde geldt voor een rechthoek of buis die vóór #1310 uit Excel of IFC is geïmporteerd (SA-2026-039): importeer die opnieuw."
     },

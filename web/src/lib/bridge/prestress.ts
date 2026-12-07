@@ -22,8 +22,9 @@ export interface StrandState {
   bonded: number;
 }
 
-export function strandAt(p: PrestressSpec, L: number, x: number): StrandState {
-  const a1 = STRAND_AREA[String(p.strand)] ?? 140e-6, lt = 60 * (p.strand / 1000);
+/** The strands at `x` along a girder of `L`, each transferring its force over `lt` from where it bonds (60·db, AASHTO 5.11.4.1, unless given). */
+export function strandAt(p: PrestressSpec, L: number, x: number, lt = 60 * (p.strand / 1000)): StrandState {
+  const a1 = STRAND_AREA[String(p.strand)] ?? 140e-6;
   const ramp = (from: number) => Math.max(0, Math.min(1, (x - from) / lt, (L - from - x) / lt));
   let aps = 0, moment = 0, bonded = 0, slopeArea = 0;
   for (const r of p.rows) {
@@ -80,8 +81,8 @@ export function prestressStress(s: StrandState, g: SectionProps, f: number): { t
  * Midspan camber of a simply supported girder at transfer, upward positive, m: the strands'
  * moment and the girder's weight `w` (kN/m), by the unit-load integral over 200 slices.
  */
-export function transferCamber(p: PrestressSpec, g: SectionProps, fci: number, fpt: number, w: number, L: number): { prestress: number; weight: number } {
-  const EI = concreteModulus(fci) * 1000 * g.ix;
+export function transferCamber(p: PrestressSpec, g: SectionProps, fci: number, fpt: number, w: number, L: number, eci = concreteModulus(fci)): { prestress: number; weight: number } {
+  const EI = eci * 1000 * g.ix;
   let ps = 0, wt = 0;
   const n = 200, dx = L / n;
   for (let i = 0; i < n; i++) {

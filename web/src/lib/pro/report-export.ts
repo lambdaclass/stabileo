@@ -20,6 +20,7 @@
  * rather than not going out.
  */
 
+import { prestressOutputs } from '../store/prestressed.svelte';
 import { assertExportCurrent, captureProvenanceToken, provenanceForExport, provenanceLabels, scopeOfResultSet, ExportChangedError } from '../store/result-provenance';
 import { reportProvenanceLines } from '../export/provenance-attach';
 import { runEngineActionAsync } from '../store/engine-action';
@@ -126,6 +127,7 @@ async function exportReportWithEngine(input: ReportExportInputs, token: ReturnTy
   });
   if (!data) return;
   data.resultFigures = figures;
+  if (input.config.sections.prestress) data.prestress = prestressOutputs();
   try {
     data.resultProvenance = { record: await provenanceForExport(token, scopeOfResultSet(input.config.resultSetKey)), labels: provenanceLabels() };
   } catch (e) {

@@ -11,6 +11,8 @@ import { RESEARCH_PAPER_PATHS, RESEARCH_SECTION_PATHS, researchLocales } from '.
 import AutoresearchPipeline from '../AutoresearchPipeline.svelte';
 import ClauseCliffExplorer from '../ClauseCliffExplorer.svelte';
 import CodeAuditPage from '../CodeAuditPage.svelte';
+import CodeFindings from '../CodeFindings.svelte';
+import CommitteeTracker from '../CommitteeTracker.svelte';
 import DiscoveryFeed from '../DiscoveryFeed.svelte';
 import GlobalComparisonCharts from '../GlobalComparisonCharts.svelte';
 import OpenProvingBoard from '../OpenProvingBoard.svelte';
@@ -198,7 +200,8 @@ describe('copy', () => {
 
   it('states the hub totals and keeps the codecheck totals consistent with the audited codes', () => {
     expect(AUDIT_STRINGS.en.title).toBe('Autoresearch');
-    expect(AUDIT_STRINGS.en.lead).toBe('We check structural code formulas and publish open problems in structural mechanics.');
+    expect(AUDIT_STRINGS.en.lead).toContain('Z3');
+    expect(AUDIT_STRINGS.en.lead).toContain('Lean 4');
     expect(STATS).toMatchObject({ codes: 7, checks: 248, findings: 57, proofs: 61, autoProofs: 46, handProofs: 15, dossiers: 4 });
     expect(STATS.autoProofs + STATS.handProofs).toBe(STATS.proofs);
     expect(HUB).toMatchObject({ mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1674, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 });
@@ -222,10 +225,12 @@ describe('page', () => {
     expect(body).toContain(escape(t.title));
     expect(body).toContain(escape(t.lead));
     expect(body).toContain(escape(t.designNote));
-    expect(attrs(body, 'data-band')).toEqual(['intro', 'codes', 'problems', 'recent', 'world', 'releases', 'method']);
+    expect(attrs(body, 'data-band')).toEqual(['intro', 'method', 'codes', 'problems', 'world', 'releases', 'reproduce']);
     const ids = attrs(body, 'id');
-    const order = ['explorer', 'findings', 'open-problems', 'recent', 'studies', 'map', 'charts', 'progress', 'blueprint', 'pipeline', 'reproduce'].map((id) => ids.indexOf(id));
+    const order = ['pipeline', 'explorer', 'findings', 'open-problems', 'map', 'charts', 'blueprint', 'studies', 'progress', 'recent', 'reproduce'].map((id) => ids.indexOf(id));
     expect(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1]))).toBe(true);
+    const toc = body.match(/data-testid="ca-toc"[\s\S]*?<\/nav>/)![0];
+    expect(hrefs(toc)).toEqual(['#pipeline', '#explorer', '#findings', '#open-problems', '#map', '#blueprint', '#reproduce']);
     expect(attrs(body, 'data-spot')).toEqual(['finding', 'problem']);
     const spot = body.match(/data-testid="ca-spotlight"[\s\S]*?<\/ul>/)![0];
     expect(hrefs(spot)).toEqual(['#explorer', '#open-problems']);
@@ -859,5 +864,34 @@ describe('lean blueprint', () => {
     expect(detail('codes')).toContain(escape(LAB_STRINGS[locale].pills.spec));
     expect(detail('certify')).toContain(`href="${CERTIFY.href}"`);
     expect(detail('mathlib')).toContain('href="https://github.com/leanprover-community/mathlib4/tree/v4.34.1"');
+  });
+});
+
+describe('search and committee tracker', () => {
+  it('filters code findings by keyword, clause, and theorem name, and shows an empty state on no match', () => {
+    const byTheorem = show(CodeFindings, { query: 'c7_3_4_double_R' });
+    expect(shownFindings(byTheorem)).toEqual(['c103-drift']);
+    expect(byTheorem).toContain('1 findings shown');
+    expect(byTheorem).toContain('data-code="cirsoc103" open');
+
+    const byDiacritic = show(CodeFindings, { query: 'hormigon' }, 'es');
+    expect(shownFindings(byDiacritic).length).toBeGreaterThan(0);
+
+    const empty = show(CodeFindings, { query: 'zzz-nonexistent-clause-xyz' });
+    expect(shownFindings(empty)).toEqual([]);
+    expect(empty).toContain('data-testid="ca-empty"');
+    expect(empty).toContain(escape(AUDIT_STRINGS.en.audit.resetFilters));
+  });
+
+  it.each(AUDIT_LOCALES)('tracks all 4 committee dossiers and the OpenSees bug report honestly in %s', (locale) => {
+    const body = show(CommitteeTracker, {}, locale);
+    expect(attrs(body, 'data-tracker')).toEqual(['inti', 'aci', 'aisc', 'cen', 'opensees']);
+    expect(attrs(body, 'data-tracker-stage')).toEqual(['drafted', 'drafted', 'drafted', 'drafted', 'drafted']);
+    const links = hrefs(body);
+    for (const d of Object.values(DOSSIERS)) expect(links).toContain(`${ERRATA}${d.file}`);
+    expect(links).toContain(`${ERRATA}${OPENSEES_REPORT}`);
+    expect(body).toContain(escape(HUB_STRINGS[locale].tracker.heading));
+    expect(body).toContain('34');
+    expect(body).toContain('14');
   });
 });

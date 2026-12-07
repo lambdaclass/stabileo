@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Una finestra di ricontrollo dei risultati in Stabileo Base, che elenca le modifiche che interessano un progetto salvato più vecchio.",
-      "caption": "I tuoi risultati possono cambiare: ricalcola i progetti interessati"
+      "alt": "Un capannone in acciaio della galleria PRO di Stabileo con i carichi di copertura disegnati sulle aste.",
+      "caption": "Un capannone con carichi in copertura. La 0.6.1 corregge la neve generata: l’accumulo ai salti di quota (SA-2026-065) e l’effetto di una rotazione in pianta (SA-2026-067). Rigenera i carichi prima di ricalcolare."
     },
     {
       "k": "h",

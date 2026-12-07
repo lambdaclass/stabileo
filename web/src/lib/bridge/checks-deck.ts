@@ -12,12 +12,12 @@
  * Tension positive; kN, kN·m, MPa.
  */
 import type { BridgeResults, LineResult, Resp, StationResult } from './analysis';
-import { LIVE_LOAD } from './codes';
+import { LIVE_LOAD, concreteOf } from './codes';
 import { boxProps, rectProps, type SectionProps } from './girders';
-import { RatingTracker, type CheckKey, type CheckRow, type GirderCheck, type StationCheck } from './checks';
-import { deckCentroid, deckDepth, type BridgeSpec } from './spec';
+import { RatingTracker, deflectionRow, withPedestrians, type CheckKey, type CheckRow, type GirderCheck, type StationCheck } from './checks';
+import { deckCentroid, deckDepth, rebarOf, type BridgeSpec } from './spec';
 import { tendonArea, tendonForce, tendonHeight } from './tendons';
-import { concreteModulus } from './codes';
+import { checkLineEC, checkReinforcedLineEC } from './checks-deck-ec';
 
 const ALL = ['DC1', 'DC2', 'DC3', 'DW', 'PS', 'PSLT'] as const;
 const sum = (st: StationResult, r: Resp, keys: readonly (typeof ALL[number])[]) => keys.reduce((n, k) => n + (st.dead[k]?.[r] ?? 0), 0);
@@ -33,7 +33,7 @@ function stirrupChecks(worst: (key: CheckKey, demand: number, capacity: number, 
 /**
  * A value read at a station, or for a station on a support at dv into its span (5.8.3.2), between it and the next station of the same span.
  */
-function shearSection(line: LineResult, i: number, dv: number) {
+export function shearSection(line: LineResult, i: number, dv: number) {
   const st = line.stations[i]!;
   const j = st.x === 0 ? i + 1 : st.x === 1 ? i - 1 : -1;
   const next = j >= 0 ? line.stations[j] : undefined;
@@ -46,18 +46,24 @@ const beta1 = (fc: number) => Math.max(0.65, Math.min(0.85, 0.85 - (0.05 * (fc -
 
 export function checkDeckLines(spec: BridgeSpec, res: BridgeResults): GirderCheck[] {
   if (spec.deck.type === 'girders') return [];
-  return res.lines.map((line, li) => (spec.tendons.count > 0 ? checkLine(spec, line, li) : checkReinforcedLine(spec, line, li)));
+  if (spec.code === 'eurocode') return res.lines.map((line, li) => (spec.tendons.count > 0 ? checkLineEC(spec, line, li) : checkReinforcedLineEC(spec, line, li)));
+  return res.lines.map((line, li) => {
+    const c = spec.tendons.count > 0 ? checkLine(spec, line, li) : checkReinforcedLine(spec, line, li);
+    const dr = deflectionRow(line.deflections, withPedestrians(spec));
+    if (dr) c.rows.push(dr);
+    return c;
+  });
 }
 
 /** The tendon force at transfer and after all losses at each station of a line, in each stretch between deck joints. */
-function forcesAlong(spec: BridgeSpec, line: LineResult, share: number, props: SectionProps): { transfer: number[]; final: number[] } {
+export function forcesAlong(spec: BridgeSpec, line: LineResult, share: number, props: SectionProps): { transfer: number[]; final: number[] } {
   const t = spec.tendons, d = spec.deck, yc = deckCentroid(d);
   const L = spec.spans.reduce((n, l) => n + l, 0);
   let mean = 0;
   for (let i = 0; i <= 50; i++) mean += tendonHeight(t.profile, (L * i) / 50) / 51;
   const e = yc - mean;
   const per = (1 / props.a + (e * e) / props.ix) / 1000;
-  const eci = concreteModulus(0.8 * d.fcDeck);
+  const eci = concreteOf(spec.code).modulus(0.8 * d.fcDeck);
   const transfer: number[] = [], final: number[] = [];
   let start = 0;
   const st = line.stations;
@@ -83,6 +89,7 @@ function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck 
   const fc = d.fcDeck, fci = 0.8 * fc;
   const g = box ? boxProps({ ...d.box, top: d.width }) : rectProps(line.width, d.slab);
   const share = box ? 1 : line.width / d.width;
+  const depth = deckBarDepths(spec);
   const yc = deckCentroid(d), h = deckDepth(d);
   const aps = tendonArea(t) * share;
   const code = LIVE_LOAD[spec.code], f = code.factors.strengthI;
@@ -145,8 +152,8 @@ function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck 
     const m2 = sum(st, 'm', ['PS', 'PSLT']) + P.final[i]! * e;
     const dcM = sum(st, 'm', ['DC1', 'DC2', 'DC3']), dwM = sum(st, 'm', ['DW']);
     const mu = { pos: factor(dcM, dwM, 1) + m2 + f.ll * Math.max(0, env(st, 'm').max), neg: factor(dcM, dwM, -1) + m2 + f.ll * Math.min(0, env(st, 'm').min) };
-    const mrPos = box ? strength(h - yt, d.width, d.box.tTop, bv, asBottom, h - 0.05) : strength(h - yt, line.width, h, line.width, asBottom, h - 0.05);
-    const mrNeg = box ? strength(yt, d.box.bottom, d.box.tBottom, bv, asTop, h - 0.05) : strength(yt, line.width, h, line.width, asTop, h - 0.05);
+    const mrPos = box ? strength(h - yt, d.width, d.box.tTop, bv, asBottom, depth.bottom) : strength(h - yt, line.width, h, line.width, asBottom, depth.bottom);
+    const mrNeg = box ? strength(yt, d.box.bottom, d.box.tBottom, bv, asTop, depth.top) : strength(yt, line.width, h, line.width, asTop, depth.top);
     if (mu.pos > 0) worst('flexure', mu.pos, mrPos, st.s, 'kNm');
     rating.add(mrPos - m2, dcM, dwM, Math.max(0, env(st, 'm').max), 'flexure', st.s);
     rating.add(mrNeg + m2, -dcM, -dwM, Math.max(0, -env(st, 'm').min), 'flexure', st.s);
@@ -171,25 +178,32 @@ function checkLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck 
   });
 
   const length = (line.stations.at(-1)?.s ?? 0) - (line.stations[0]?.s ?? 0);
-  return { kind: line.kind, prestressed: true, line: li, span: -1, t: line.t, length, losses: null, camber: null, stations, rows, limits: lim, rating: rating.get() };
+  return { code: spec.code, kind: line.kind, prestressed: true, line: li, span: -1, t: line.t, length, losses: null, camber: null, stations, rows, limits: lim, rating: rating.get() };
+}
+
+/** The depth of the deck's top and bottom bars from the opposite face, m: the covers and the deck bar of the Rebar step. */
+export function deckBarDepths(spec: BridgeSpec): { top: number; bottom: number } {
+  const h = deckDepth(spec.deck), r = rebarOf(spec), half = r.deckBar / 2000;
+  return { top: h - r.coverTop - half, bottom: h - r.coverBottom - half };
 }
 
 /**
  * A reinforced concrete slab or box line: flexure both ways with the stated bars (CIRSOC 802
- * 5.7.3.2, φ = 0.90, the bars 50 mm in from each face) and shear with β = 2 (5.8.3.4.1), Strength I.
+ * 5.7.3.2, φ = 0.90, the bars at the covers of the Rebar step) and shear with β = 2 (5.8.3.4.1), Strength I.
  */
 function checkReinforcedLine(spec: BridgeSpec, line: LineResult, li: number): GirderCheck {
   const d = spec.deck, box = d.type === 'box', ds = spec.design, fc = d.fcDeck;
   const f = LIVE_LOAD[spec.code].factors.strengthI;
   const h = deckDepth(d);
   const bot = (ds.slabSteelBottom * 1e-4) * (box ? d.box.bottom : line.width), top = (ds.slabSteelTop * 1e-4) * (box ? d.width : line.width);
-  const rc = (As: number, b: number) => {
+  const depth = deckBarDepths(spec);
+  const rc = (As: number, b: number, dd: number) => {
     if (As <= 0) return 0;
-    const dd = h - 0.05, a = (As * ds.fy) / (0.85 * fc * b);
+    const a = (As * ds.fy) / (0.85 * fc * b);
     return 0.9 * As * ds.fy * (dd - a / 2) * 1000;
   };
-  const mrPos = rc(bot, box ? d.width : line.width), mrNeg = rc(top, box ? d.box.bottom : line.width);
-  const bv = box ? 2 * d.box.tWeb : line.width, dv = Math.max(0.9 * (h - 0.05), 0.72 * h);
+  const mrPos = rc(bot, box ? d.width : line.width, depth.bottom), mrNeg = rc(top, box ? d.box.bottom : line.width, depth.top);
+  const bv = box ? 2 * d.box.tWeb : line.width, dv = Math.max(0.9 * Math.min(depth.top, depth.bottom), 0.72 * h);
   const av = (ds.stirrupLegs * Math.PI * (ds.stirrupBar / 1000) ** 2) / 4;
   const vr = 0.9 * Math.min(0.083 * 2 * Math.sqrt(fc) * bv * dv + (box ? (av * ds.fy * dv) / ds.stirrupSpacing : 0), 0.25 * fc * bv * dv) * 1000;
   const rows: CheckRow[] = [];
@@ -221,5 +235,5 @@ function checkReinforcedLine(spec: BridgeSpec, line: LineResult, li: number): Gi
   });
   const length = (line.stations.at(-1)?.s ?? 0) - (line.stations[0]?.s ?? 0);
   const lim = { transferComp: 0, transferTension: 0, perm: 0, total: 0, deck: 0, tension: 0 };
-  return { kind: line.kind, prestressed: false, line: li, span: -1, t: line.t, length, losses: null, camber: null, stations, rows, limits: lim, rating: rating.get() };
+  return { code: spec.code, kind: line.kind, prestressed: false, line: li, span: -1, t: line.t, length, losses: null, camber: null, stations, rows, limits: lim, rating: rating.get() };
 }

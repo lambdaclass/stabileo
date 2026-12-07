@@ -25,7 +25,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "app.modePro",
   "appShell.file",
   "autoLoad.comboSource.regulation",
-  "blog.eyebrow",
   "blog.tag.ai",
   "blog.tag.cirsoc",
   "blog.title",
@@ -395,6 +394,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "cat.region.AR",
   "cat.region.IN",
   'admin.ads.cost.basis.accounts',
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   'admin.ads.cost.perCol',
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',
@@ -406,4 +407,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.plan.x',
   'bridge.plan.y',
   'bridge.plan.r',
+  'bridge.rebar.xlsx',
 ];

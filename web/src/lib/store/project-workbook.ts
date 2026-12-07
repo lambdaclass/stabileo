@@ -17,7 +17,7 @@ import { staticsRows } from './statics-rows';
 import { unstableCombinations } from './active-results';
 import { elementStationDeflections } from './service-deflection';
 import { downloadBlob } from './file';
-import { i18n, t } from '../i18n';
+import { i18n, t, tp } from '../i18n';
 import { buildSolverInput3D } from '../engine/solver-service';
 import { PlateAnalysisError } from '../engine/plate-analysis-refusal';
 import { sectionStressModel } from '../engine/member-stresses';
@@ -32,6 +32,9 @@ import { csvCell } from '../engine/result-query';
 import { specificationRows } from '../pro/specification-list';
 import { APP_VERSION, BUILD_COMMIT } from '../build-info';
 import { designSheets, physicalForceRows } from './design-exchange';
+import { prestressOutputs } from './prestressed.svelte';
+import { bridgeRebarNow, rebarSheets } from './bridge-rebar.svelte';
+import { prestressSheets } from '../prestressed/outputs';
 import { detailingStore } from './detailing.svelte';
 import { currentResultProvenance, provenanceLabels, captureProvenanceToken, provenanceForExport, assertExportCurrent, ExportChangedError, type ProvenanceToken } from './result-provenance';
 import type { ResultProvenance } from '../provenance/result-provenance';
@@ -149,6 +152,9 @@ export function currentWorkbookParts(stations: StationSpec, opts: WorkbookOption
       // of each physical member along it.
       ...(opts.design === false ? [] : stampOutdatedDesign(designSheets(t, i18n.locale), exported)),
       ...(opts.results === false || !resultsStore.results3D ? [] : [{ name: 'Physical member forces', rows: physicalForceRows() }]),
+      // Prestressed girders and the bridge: their checks along the span, losses, bearings and live load.
+      ...(opts.results === false ? [] : prestressSheets(prestressOutputs(), (k, p) => (p ? tp(k, p) : t(k)))),
+      ...(opts.results === false ? [] : (() => { const r = bridgeRebarNow(); return r ? rebarSheets(r.rb, r.schedule, r.ranks) : []; })()),
       ...(opts.extra ?? []),
     ],
   };

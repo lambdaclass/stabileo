@@ -21,6 +21,7 @@ import { RIB_GROUP_KIND, ribSystem } from '../model/building/slab-ribs';
 import { spanAngleOf } from '../model/building/slab-span';
 import { slabOpeningBars } from '../rc-sheets/slab-openings';
 import { slabOutlines } from '../model/building/slab-outlines';
+import { BRIDGE_GROUP_KIND } from '../bridge/apply';
 import { physicalModelReadable } from './plates-from-shells';
 import { attachService } from './rc-sheets-service';
 import { materialFamilyOf } from '../model/material-family';
@@ -954,7 +955,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   return { stair: sort(stair), beam: sort(beam), line: sort(line), column: sort(withApart(columnsFinal, apart)), slab: sort(slab), slabPlan: slabPlans.sort((a, b) => a.level.localeCompare(b.level, undefined, { numeric: true })), wall: sort(withApart(wall, apart)), punching: sort(punching), levels: levelsUp([...beam, ...columnsFinal, ...slab, ...wall, ...punching, ...stair].map((r) => r.level)), footing, footingLayouts: footingLayouts.map((l) => ({ ...l, summary: layoutSummary(l.rows, code) })), foundation: chosen, code: codeName, basis, combos: sets.length, left };
 }
 
-function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOut>[0]['covered'], columns: Parameters<typeof sheetsLeftOut>[0]['columns']): LeftOut[] {
+export function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOut>[0]['covered'], columns: Parameters<typeof sheetsLeftOut>[0]['columns']): LeftOut[] {
   const namer = storeyNamer();
   const inGroups = { elements: new Set<number>(), quads: new Set<number>(), plates: new Set<number>() };
   const groups = physicalGroups().map((g) => {
@@ -972,6 +973,7 @@ function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOut>[0]['
         .some((m) => m !== undefined && inConcrete(m) && concreteFc(modelStore.materials.get(m) as never) === undefined),
     };
   });
+  for (const g of modelStore.model.groups.values()) if (g.kind === BRIDGE_GROUP_KIND) for (const id of g.members.elements ?? []) inGroups.elements.add(id);
   const looseElements = [...modelStore.elements.values()].filter((e) => !inGroups.elements.has(e.id) && e.slabRib === undefined && inConcrete(e.materialId)).length;
   const looseShells = [...modelStore.quads.values()].filter((q) => !inGroups.quads.has(q.id) && inConcrete(q.materialId)).length
     + [...modelStore.plates.values()].filter((p) => !inGroups.plates.has(p.id) && inConcrete(p.materialId)).length;

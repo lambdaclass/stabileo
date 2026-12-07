@@ -8,10 +8,8 @@
   import Hint from '../Hint.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { bridgeData } from '../../../lib/bridge/apply';
-  import { LIVE_LOAD, temperatureRange } from '../../../lib/bridge/codes';
-  import { bridgeReportHtml } from '../../../lib/bridge/report';
+  import { LIVE_LOAD, bridgeTemperature, ecKey } from '../../../lib/bridge/codes';
   import { governing, ratioStatus } from '../../../lib/bridge/checks';
-  import { downloadResultText } from '../../../lib/export/provenance-attach';
 
   const r = $derived(bridgeUi.results);
   const checks = $derived(bridgeUi.checks);
@@ -21,7 +19,7 @@
     if (!r) return [];
     const f = LIVE_LOAD[bridgeData()?.spec.code ?? 'cirsoc801'].factors.strengthI;
     const spec = bridgeData()?.spec;
-    const tr = spec ? temperatureRange(spec.loads.climate, spec.loads.setTemp) : { rise: 0, fall: 0 };
+    const tr = spec ? bridgeTemperature(spec) : { rise: 0, fall: 0, bearingRise: 0, bearingFall: 0 };
     const dT = Math.max(tr.rise, tr.fall);
     const bySupport = new Map<number, { max: number; min: number; service: number; h: number; move: number }>();
     for (const b of r.bearings) {
@@ -29,7 +27,7 @@
       const max = f.dcMax * b.dead + f.dwMax * b.dw + f.ll * b.ll.max;
       const min = f.dcMin * b.dead + f.dwMin * b.dw + f.ll * b.ll.min;
       const prev = bySupport.get(b.support) ?? { max: -Infinity, min: Infinity, service: -Infinity, h: 0, move: 0 };
-      const h = b.br.h + b.tu.h * dT, move = b.br.move + b.tu.move * (tr.rise + tr.fall);
+      const h = b.br.h + b.tu.h * dT, move = b.br.move + b.tu.move * Math.max(tr.bearingRise, tr.bearingFall);
       bySupport.set(b.support, { max: Math.max(prev.max, max), min: Math.min(prev.min, min), service: Math.max(prev.service, service), h: Math.max(prev.h, h), move: Math.max(prev.move, move) });
     }
     return [...bySupport.entries()].sort((a, b) => a[0] - b[0]);
@@ -47,11 +45,8 @@
   }) ?? []);
 
   function open(i: number) { bridgeUi.pick(i); bridgeUi.dock = true; }
-  function report() {
-    const data = bridgeData();
-    if (!data || !r) return;
-    void downloadResultText(bridgeReportHtml(data.spec, r, checks, (k, p) => (p ? tp(k, p) : t(k)), t('bridge.report.title')), 'bridge-report.html', 'text/html');
-  }
+  /** The bridge goes into the project's calculation report, with its girders, bearings and diagrams. */
+  function report() { window.dispatchEvent(new Event('stabileo-open-report')); }
 </script>
 
 <section class="pk-card" data-testid="bridge-results">
@@ -106,6 +101,7 @@
       <h5 class="pk-heading">{tp('bridge.results.lossesOf', { g: focused.line + 1, s: focused.span + 1 })}</h5>
       <p class="pk-hint">{tp('bridge.results.losses', { fpbt: focused.losses.fpbt.toFixed(0), es: focused.losses.es.toFixed(0), lt: focused.losses.lt.toFixed(0), fpe: focused.losses.fpe.toFixed(0), pct: ((100 * (focused.losses.es + focused.losses.lt)) / focused.losses.fpbt).toFixed(1) })}</p>
       <p class="pk-hint">{tp('bridge.results.camber', { tr: (focused.camber.transfer * 1000).toFixed(0), er: (focused.camber.erection * 1000).toFixed(0) })}</p>
+      {#if focused.camber.final !== undefined}<p class="pk-hint" data-testid="bridge-camber-final">{tp('bridge.results.camberFinal', { fin: (focused.camber.final * 1000).toFixed(0) })}</p>{/if}
     </section>
   {/if}
 {:else if r}
@@ -119,7 +115,7 @@
         {/each}
       </tbody>
     </table>
-    <Hint text={t('bridge.results.linesHint')} />
+    <Hint text={t(ecKey('bridge.results.linesHint', bridgeData()?.spec.code))} />
     <button class="pk-btn" onclick={() => open(0)} data-testid="bridge-open-dock">{t('bridge.results.openDock')}</button>
   </section>
 {/if}

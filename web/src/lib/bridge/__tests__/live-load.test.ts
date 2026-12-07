@@ -26,6 +26,18 @@ describe('the design live load over an influence surface', () => {
     expect(e.min).toBe(0);
   });
 
+  it('loads a deflection with the truck alone or a quarter of it with the lane, no tandem (3.6.1.3.2)', () => {
+    const { smp, values } = deck(3.6, 20, (s) => (s <= 10 ? s / 2 : (20 - s) / 2));
+    const c = LIVE_LOAD.aashto;
+    const truck = 145 * 5 + 145 * 2.85 + 35 * 2.85, lane = (9.3 * 20 * 20) / 8;
+    const e = liveEnvelope(values, smp, { hog: null }, { ...aashto(1, 3.6), deflection: true });
+    expect(e.max).toBeCloseTo(c.presence[0]! * Math.max(1.33 * truck, 0.25 * 1.33 * truck + lane), 6);
+    const tandemOnly = deck(3.6, 6, () => 1);
+    const d = liveEnvelope(tandemOnly.values, tandemOnly.smp, { hog: null }, { ...aashto(1, 3.6), deflection: true });
+    const m = liveEnvelope(tandemOnly.values, tandemOnly.smp, { hog: null }, aashto(1, 3.6));
+    expect(d.max).toBeLessThan(m.max);
+  });
+
   it('agrees with rolling every axle position by hand on one lane', () => {
     const nodes = [0.3, -0.7, 0.9, 0.2, -0.4, 1, 0.5, -0.8, 0.1, 0.6, -0.2, 0.4, 0.8, -0.5, 0.7, 0, -0.3, 0.9, 0.2, -0.6, 0.5, 0.1, -0.9, 0.3, 0.6, 0];
     const il = (s: number) => nodes[Math.round(s)]!;
@@ -55,6 +67,12 @@ describe('the design live load over an influence surface', () => {
     const hog = liveEnvelope(values, smp, { hog: 'min' }, aashto(1, 3.6));
     expect(single.min).toBeCloseTo(1.2 * (1.33 * -325 - 930), 6);
     expect(hog.min).toBeCloseTo(1.2 * 0.9 * (1.33 * -650 - 930), 6);
+  });
+
+  it('tries the two trucks on both sides of an interior pier\'s reaction effects', () => {
+    const down = deck(3.6, 100, () => -1), up = deck(3.6, 100, () => 1);
+    expect(liveEnvelope(down.values, down.smp, { hog: 'both' }, aashto(1, 3.6)).min).toBeCloseTo(liveEnvelope(down.values, down.smp, { hog: 'min' }, aashto(1, 3.6)).min, 9);
+    expect(liveEnvelope(up.values, up.smp, { hog: 'both' }, aashto(1, 3.6)).max).toBeCloseTo(1.2 * 0.9 * (1.33 * 650 + 930), 6);
   });
 
   it('reduces the effect for light truck traffic and adds pedestrians on the sidewalks', () => {

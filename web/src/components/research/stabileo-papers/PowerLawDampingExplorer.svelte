@@ -61,7 +61,7 @@
     <line class="guide" x1={x0} x2={xOf(alpha)} y1={yOf(k)} y2={yOf(k)} />
     <circle class="marker marker-{kind}" cx={xOf(alpha)} cy={yOf(k)} r="7" />
     <text class="axis-label" x={(x0 + x1) / 2} y={PLOT.h - 6} text-anchor="middle">{copy.axisX}</text>
-    <text class="axis-label" x="14" y={(yTop + yBottom) / 2} text-anchor="middle" transform="rotate(-90 14 {(yTop + yBottom) / 2})">{copy.axisY}</text>
+    <text class="axis-label" x="14" y={(yTop + yBottom) / 2} text-anchor="middle" transform="rotate(-90 14 {(yTop + yBottom) / 2})">κ = E* / E<tspan dy="3" font-size="9">EL</tspan></text>
   </svg>
 
   <p class="xp-readout">

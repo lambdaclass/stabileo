@@ -86,6 +86,7 @@ export interface AdminAccount extends Account {
   project_count?: number;
   signup_source?: SignupSource | null;
   milestones?: Partial<Record<'first_analysis' | 'first_save' | 'first_export', string>>;
+  category?: string | null;
 }
 
 export interface SignupSource {
@@ -121,6 +122,10 @@ export interface ListUsersParams {
   active_within?: number;
   inactive_for?: number;
   institution?: string;
+  category?: string;
+  min_days?: number;
+  window?: number;
+  require?: string;
 }
 
 export type MapBasis = 'last' | 'signup';
@@ -296,7 +301,7 @@ export interface ForceLogoutResult {
 
 export const ADMIN_BASE = '/api/v1/admin';
 
-const PARAM_ORDER: (keyof ListUsersParams | 'basis')[] = ['search', 'status', 'channel', 'institution', 'active_within', 'inactive_for', 'basis', 'sort_by', 'sort_dir', 'limit', 'offset'];
+const PARAM_ORDER: (keyof ListUsersParams | 'basis')[] = ['search', 'status', 'channel', 'institution', 'active_within', 'inactive_for', 'category', 'min_days', 'window', 'require', 'basis', 'sort_by', 'sort_dir', 'limit', 'offset'];
 
 export function usersQueryString(params: ListUsersParams | ListAllowedEmailsParams | UserMapParams = {}): string {
   const qs = new URLSearchParams();
@@ -319,8 +324,11 @@ export function googleSignInUrl(): string {
   return `${API_URL}${ADMIN_BASE}/auth/google`;
 }
 
-function userPath(id: string, action?: string): string {
-  return `${ADMIN_BASE}/users/${encodeURIComponent(id)}${action ? `/${action}` : ''}`;
+/** The definition of active the row's category is worked out with; without it the server uses its default. */
+export type CategoryBasis = Pick<ListUsersParams, 'min_days' | 'window' | 'require'>;
+
+function userPath(id: string, action?: string, basis?: CategoryBasis): string {
+  return `${ADMIN_BASE}/users/${encodeURIComponent(id)}${action ? `/${action}` : ''}${basis ? usersQueryString(basis) : ''}`;
 }
 
 export const adminApi = {
@@ -356,20 +364,20 @@ export const adminApi = {
     return (await request<{ data: UserMap }>('GET', `${ADMIN_BASE}/users/map${usersQueryString(params)}`, { auth: true })).data;
   },
 
-  async getUser(id: string): Promise<AdminAccount> {
-    return (await request<{ data: AdminAccount }>('GET', userPath(id), { auth: true })).data;
+  async getUser(id: string, basis?: CategoryBasis): Promise<AdminAccount> {
+    return (await request<{ data: AdminAccount }>('GET', userPath(id, undefined, basis), { auth: true })).data;
   },
 
-  async disableUser(id: string): Promise<AdminAccount> {
-    return (await request<{ data: AdminAccount }>('POST', userPath(id, 'disable'), { auth: true })).data;
+  async disableUser(id: string, basis?: CategoryBasis): Promise<AdminAccount> {
+    return (await request<{ data: AdminAccount }>('POST', userPath(id, 'disable', basis), { auth: true })).data;
   },
 
-  async enableUser(id: string): Promise<AdminAccount> {
-    return (await request<{ data: AdminAccount }>('POST', userPath(id, 'enable'), { auth: true })).data;
+  async enableUser(id: string, basis?: CategoryBasis): Promise<AdminAccount> {
+    return (await request<{ data: AdminAccount }>('POST', userPath(id, 'enable', basis), { auth: true })).data;
   },
 
-  forceLogout(id: string): Promise<ForceLogoutResult> {
-    return request<ForceLogoutResult>('POST', userPath(id, 'force-logout'), { auth: true });
+  forceLogout(id: string, basis?: CategoryBasis): Promise<ForceLogoutResult> {
+    return request<ForceLogoutResult>('POST', userPath(id, 'force-logout', basis), { auth: true });
   },
 
   async getSettings(): Promise<AdminSettings> {
@@ -384,8 +392,8 @@ export const adminApi = {
     return (await request<{ data: InsightsSummary }>('GET', `${ADMIN_BASE}/insights/summary${listQuery(params as ListParams)}`, { auth: true })).data;
   },
 
-  async annotateUser(id: string, input: AnnotationInput): Promise<AdminAccount> {
-    return (await request<{ data: AdminAccount }>('PUT', userPath(id, 'annotation'), { body: input, auth: true })).data;
+  async annotateUser(id: string, input: AnnotationInput, basis?: CategoryBasis): Promise<AdminAccount> {
+    return (await request<{ data: AdminAccount }>('PUT', userPath(id, 'annotation', basis), { body: input, auth: true })).data;
   },
 
   listInstitutions(params: ListParams = {}): Promise<Page<Institution>> {

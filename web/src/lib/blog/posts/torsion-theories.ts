@@ -24,6 +24,7 @@ export const torsionTheories: Post = {
   slug: 'torsion-bredt-saint-venant',
   date: '2026-08-29',
   order: 4,
+  cover: { shot: 'blog/covers/torsion-bredt-saint-venant' },
   authors: ['Bautista Chesta'],
   tagKeys: ['blog.tag.sections', 'blog.tag.theory'],
   i18n: {
