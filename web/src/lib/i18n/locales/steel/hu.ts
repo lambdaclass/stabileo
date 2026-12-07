@@ -1604,6 +1604,20 @@ const steelHu: Translations = {
   'steelSheet.check.flexure': 'Hajlítás',
   'steelSheet.check.shear': 'Nyírás',
   'steelSheet.check.interaction': 'Normálerő és hajlítás',
+  'steelSheet.exportXlsx': 'A teljes lap Excelben',
+  'steelSheet.fileName': 'acel-lap',
+  'steelSheet.cut.kgWithWaste': 'kg hulladékkal',
+  'steelSheet.cut.barsCount': 'Szálak:',
+  'steelSheet.cut.tooLongCount': 'Hosszabb a szálnál',
+  'steelSheet.exportStale': 'A lap nem naprakész: exportálás előtt ellenőrizze újra.',
+  'steelSheet.cut.state': 'Ellenőrzés',
+  'steelSheet.cut.unverified': '{n} darab még nem felel meg vagy hiányos: az anyag megrendelése előtt nézze át őket.',
+  'steelSheet.leftOut.summary.one': '1 acélrudat ez a lap nem ellenőriz',
+  'steelSheet.leftOut.summary.other': '{n} acélrudat ez a lap nem ellenőriz',
+  'steelSheet.leftOut.composite': 'Öszvér keresztmetszet (acél és beton): {ids}',
+  'steelSheet.leftOut.variable': 'A rúd mentén változó keresztmetszet: {ids}',
+  'steelSheet.leftOut.notDesigned': 'Viselkedésük miatt inaktív rudak: {ids}',
+  'steelSheet.leftOut.note': 'Ezek a rudak kimaradnak az összesítésekből, a szabási listából és a javaslatokból.',
   'steelSheet.check.lateralTorsional': 'Kifordulás (6.3.4, általános módszer)',
   'steelSheet.mode.title': 'A rúd kihajlási alakja',
   'steelSheet.mode.lateral': 'oldalirányú elmozdulás',
@@ -1721,6 +1735,7 @@ const steelHu: Translations = {
   "steel.bracing.hint": "Az övek megtámasztási helyét a rúd kezdetétől méterben adja meg. Pozitív nyomatéknál a felső, negatívnál az alsó öv nyomott. Egyszeresen szimmetrikus szelvény változó görbületénél mindkét övet ellenőrizni kell az F.1(4) szerint. Lx és Ly az L helyébe lép az egyes tengelyek körüli hajlító kihajlásban. A nettó keresztmetszet furatait és U tényezőjét a rúd végkapcsolata adja meg.",
   "steel.bracing.top": "A felső öv merevített pontjai (m)",
   "steel.bracing.bottom": "Az alsó öv merevített pontjai (m)",
+  "steelSheet.report.stale": "Az acéllap nem naprakész: számolja újra, hogy a jelentés mutassa az ellenőrzéseit.",
 };
 
 export default withA360(steelHu, 'hu');

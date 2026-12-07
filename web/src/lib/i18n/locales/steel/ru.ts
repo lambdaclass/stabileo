@@ -1719,6 +1719,21 @@ const steelRu: Translations = {
   "steelSheet.criteria.targetTitle": "Предложение должно проходить с отношением не выше этого, чтобы сохранить запас.",
   "steelSheet.criteria.depth": "Макс. высота (mm)",
   "steelSheet.criteria.depthTitle": "Ни одно предложение не выше этого значения. Пусто: без ограничения.",
+  "steelSheet.exportStale": "Таблица устарела: выполните проверку заново перед экспортом.",
+  "steelSheet.cut.state": "Проверка",
+  "steelSheet.cut.unverified": "Не проходят или проверены не полностью: {n}. Проверьте их перед заказом металла.",
+  "steelSheet.leftOut.summary.one": "1 стальной стержень не проверяется этой таблицей",
+  "steelSheet.leftOut.summary.other": "Стальных стержней, которые эта таблица не проверяет: {n}",
+  "steelSheet.leftOut.composite": "Сталежелезобетонное сечение: {ids}",
+  "steelSheet.leftOut.variable": "Переменное сечение по длине стержня: {ids}",
+  "steelSheet.leftOut.notDesigned": "Стержни, отключённые режимом работы: {ids}",
+  "steelSheet.leftOut.note": "Эти стержни не входят в итоги, спецификацию раскроя и предложения.",
+  "steelSheet.exportXlsx": "Вся таблица в Excel",
+  "steelSheet.fileName": "стальная-таблица",
+  "steelSheet.cut.kgWithWaste": "кг с отходами",
+  "steelSheet.cut.barsCount": "Прутков по",
+  "steelSheet.cut.tooLongCount": "Длиннее прутка",
+  "steelSheet.report.stale": "Таблица стали устарела: пересчитайте её, чтобы отчёт показал её проверки.",
 };
 
 export default withA360(steelRu, 'ru');

@@ -4,6 +4,7 @@
    * and so changes for every piece of the group; the stability assumptions its checks read; and the
    * checks of each of its members with the working, line by line.
    */
+  import { num } from '../../../lib/steel-sheets/format';
   import { t, tp } from '../../../lib/i18n';
   import { te } from '../../../lib/i18n/engine-text';
   import type { EngineMessage } from '../../../lib/codes/message';
@@ -42,8 +43,8 @@
 <div class="spd" data-testid="steel-piece-detail">
   <header class="spd-h">
     <strong>{pieceName(piece, t)} · {piece.sectionName} · {piece.gradeName}</strong>
-    <span class="dim">{tp('steelSheet.piece.weight', { kgm: piece.kgPerM.toFixed(1), kg: (piece.kgPerM * piece.cutLength).toFixed(1) })}</span>
-    {#if piece.paintPerM !== null}<span class="dim">{tp('steelSheet.piece.paint', { m2: (piece.paintPerM * piece.cutLength).toFixed(2) })}</span>{/if}
+    <span class="dim">{tp('steelSheet.piece.weight', { kgm: num(piece.kgPerM, 1), kg: num(piece.kgPerM * piece.cutLength, 1) })}</span>
+    {#if piece.paintPerM !== null}<span class="dim">{tp('steelSheet.piece.paint', { m2: num(piece.paintPerM * piece.cutLength, 2) })}</span>{/if}
     <button type="button" class="spd-btn" onclick={showInModel} data-testid="steel-piece-show">{t('steelSheet.selectInModel')}</button>
   </header>
 
@@ -56,7 +57,7 @@
       <h4>{t('steelSheet.tab.profile')}</h4>
       {#if group && groupPieces > 1}<p class="note">{tp('steelSheet.piece.groupNote', { n: groupPieces, name: group.name ?? t(`steelSheet.role.${group.role}`) })}</p>{/if}
       {#if proposal?.kind === 'change'}
-        <p class="prop" data-testid="steel-piece-proposal-detail">{tp('steelSheet.piece.proposal', { profile: proposal.profile.name, ratio: proposal.ratio?.toFixed(2) ?? '—', kg: `${proposal.deltaKg >= 0 ? '+' : ''}${proposal.deltaKg.toFixed(0)}` })}
+        <p class="prop" data-testid="steel-piece-proposal-detail">{tp('steelSheet.piece.proposal', { profile: proposal.profile.name, ratio: proposal.ratio == null ? '—' : num(proposal.ratio, 2), kg: `${proposal.deltaKg >= 0 ? '+' : ''}${num(proposal.deltaKg, 0)}` })}
           <button type="button" class="spd-btn primary" onclick={() => steelSheets.adopt([piece.groupKey])} disabled={steelSheets.busy || steelSheets.outOfDate} data-testid="steel-piece-adopt">{t('steelSheet.piece.adoptOne')}</button></p>
       {/if}
       {#if group?.profile && !steelSheets.outOfDate}
@@ -79,12 +80,12 @@
       {#if piece.members.length > 1}
         <div class="spd-members" role="tablist">
           {#each piece.members as m (m.elementId)}
-            <button type="button" role="tab" aria-selected={member?.elementId === m.elementId} class:on={member?.elementId === m.elementId} class={m.verdict} onclick={() => (picked = m.elementId)} data-testid="steel-piece-member-{m.elementId}">#{m.elementId} · {m.ratio === null ? '—' : m.ratio.toFixed(2)}</button>
+            <button type="button" role="tab" aria-selected={member?.elementId === m.elementId} class:on={member?.elementId === m.elementId} class={m.verdict} onclick={() => (picked = m.elementId)} data-testid="steel-piece-member-{m.elementId}">#{m.elementId} · {m.ratio === null ? '—' : num(m.ratio, 2)}</button>
           {/each}
         </div>
       {/if}
       {#if member}
-        {#if member.proven}<p class="proven" title={t('steel.results.provenHint')} data-testid="steel-piece-proven-{member.elementId}">{t('steel.results.proven')} [{member.proven.lower.toFixed(3)}, {member.proven.upper.toFixed(3)}]</p>{/if}
+        {#if member.proven}<p class="proven" title={t('steel.results.provenHint')} data-testid="steel-piece-proven-{member.elementId}">{t('steel.results.proven')} [{num(member.proven.lower, 3)}, {num(member.proven.upper, 3)}]</p>{/if}
         {#if member.reasons.length}<ul class="reasons">{#each member.reasons as m, i (i)}<li>{reasonText(m)}</li>{/each}</ul>{/if}
         <SteelMemberSheet rows={member.rows} elementId={member.elementId} />
       {/if}

@@ -18742,6 +18742,14 @@ const it: Translations = {
   "ai.sum.bld.stairs.other": "{n} scale",
   "ai.attach.buttonDxf": "Allega immagini di piante o un disegno DXF",
   "planDraw.wallStoreysLeft": "La parete non è stata posata su {n} piano/i: {why}",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Impostazioni Autoresearch aggiornate ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Chiave Autoresearch {provider} salvata ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Chiave Autoresearch {provider} rimossa",
+  "admin.audit.s.autoresearchWorkerRotate": "Token worker Autoresearch ruotato ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Token worker Autoresearch revocato",
+  "admin.audit.s.autoresearchRunEnqueue": "Accodata esecuzione Autoresearch {preset} su {problem}",
+  "admin.audit.s.autoresearchRunCancel": "Annullata esecuzione Autoresearch {preset} su {problem}",
 };
 
 export default it;

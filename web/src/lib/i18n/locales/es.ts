@@ -19180,5 +19180,13 @@ const es: Record<string, string> = {
   "prestressed.role.none": "No se lee",
   "prestressed.ownStrands": "Esta viga tiene sus propios cordones, que se conservan al volver a generar el puente.",
   "prestressed.useBridgeStrands": "Usar los cordones del puente",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Actualizó la configuración de Autoresearch ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Guardó la clave de Autoresearch {provider} ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Borró la clave de Autoresearch {provider}",
+  "admin.audit.s.autoresearchWorkerRotate": "Rotó el token de worker de Autoresearch ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Revocó el token de worker de Autoresearch",
+  "admin.audit.s.autoresearchRunEnqueue": "Encoló corrida de Autoresearch {preset} en {problem}",
+  "admin.audit.s.autoresearchRunCancel": "Canceló corrida de Autoresearch {preset} en {problem}",
 };
 export default es;

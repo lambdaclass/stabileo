@@ -57,3 +57,14 @@ python3 -m tools.autoresearch off
 ## Consumption Ledger
 
 Every attempt and GPU billing slice is appended to `lean/.autoresearch/consumption.jsonl`. Run `python3 -m tools.autoresearch status --json` to integrate daily/all-time spend and solved counts into scripts or dashboards.
+
+## Admin Queue Worker Mode
+
+Admins can configure encrypted provider keys (`OPENROUTER_API_KEY`, `VAST_API_KEY`, optional `HF_TOKEN`), budget caps, and the master kill switch directly in `admin.stabileo.com/autoresearch`, generate a one-time worker token, and run a Lean-equipped worker anywhere:
+
+```bash
+export AUTORESEARCH_WORKER_TOKEN="stbl_ar_..."
+python3 -m tools.autoresearch worker --api-url https://api.stabileo.com --poll-interval 10
+```
+
+Each claimed run receives only the single provider key required for that run in process memory (never written to disk and stripped from `lake env lean` subprocesses), sends periodic heartbeats, and halts immediately if an admin cancels the run or flips the kill switch OFF.

@@ -19191,5 +19191,13 @@ const en: Record<string, string> = {
   "prestressed.role.none": "Not read",
   "prestressed.ownStrands": "This girder has its own strands, kept when the bridge is written again.",
   "prestressed.useBridgeStrands": "Use the bridge's strands",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Updated Autoresearch settings ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Saved Autoresearch key {provider} ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Cleared Autoresearch key {provider}",
+  "admin.audit.s.autoresearchWorkerRotate": "Rotated Autoresearch worker token ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Revoked Autoresearch worker token",
+  "admin.audit.s.autoresearchRunEnqueue": "Queued Autoresearch run {preset} on {problem}",
+  "admin.audit.s.autoresearchRunCancel": "Cancelled Autoresearch run {preset} on {problem}",
 };
 export default en;

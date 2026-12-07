@@ -19028,6 +19028,14 @@ const de: Translations = {
   "prestressed.role.none": "Nicht berücksichtigt",
   "prestressed.ownStrands": "Dieser Träger hat eigene Litzen, die beim erneuten Erzeugen der Brücke erhalten bleiben.",
   "prestressed.useBridgeStrands": "Litzen der Brücke verwenden",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Autoresearch-Einstellungen aktualisiert ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Autoresearch-Schlüssel {provider} gespeichert ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Autoresearch-Schlüssel {provider} gelöscht",
+  "admin.audit.s.autoresearchWorkerRotate": "Autoresearch-Worker-Token rotiert ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Autoresearch-Worker-Token widerrufen",
+  "admin.audit.s.autoresearchRunEnqueue": "Autoresearch-Lauf {preset} für {problem} eingereiht",
+  "admin.audit.s.autoresearchRunCancel": "Autoresearch-Lauf {preset} für {problem} abgebrochen",
 };
 
 export default de;

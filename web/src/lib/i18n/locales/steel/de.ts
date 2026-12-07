@@ -1659,6 +1659,20 @@ const steelDe: Translations = {
   'steelSheet.check.flexure': 'Biegung',
   'steelSheet.check.shear': 'Querkraft',
   'steelSheet.check.interaction': 'Normalkraft und Biegung',
+  'steelSheet.exportXlsx': 'Ganzes Blatt als Excel',
+  'steelSheet.fileName': 'stahlblatt',
+  'steelSheet.cut.kgWithWaste': 'kg mit Verschnitt',
+  'steelSheet.cut.barsCount': 'Stäbe zu',
+  'steelSheet.cut.tooLongCount': 'Länger als der Stab',
+  'steelSheet.exportStale': 'Das Blatt ist nicht aktuell: vor dem Export erneut nachweisen.',
+  'steelSheet.cut.state': 'Nachweis',
+  'steelSheet.cut.unverified': '{n} Teile sind noch nicht nachgewiesen oder unvollständig: vor der Materialbestellung prüfen.',
+  'steelSheet.leftOut.summary.one': '1 Stahlstab wird von diesem Blatt nicht nachgewiesen',
+  'steelSheet.leftOut.summary.other': '{n} Stahlstäbe werden von diesem Blatt nicht nachgewiesen',
+  'steelSheet.leftOut.composite': 'Verbundquerschnitt (Stahl und Beton): {ids}',
+  'steelSheet.leftOut.variable': 'Veränderlicher Querschnitt entlang des Stabs: {ids}',
+  'steelSheet.leftOut.notDesigned': 'Durch ihr Verhalten inaktive Stäbe: {ids}',
+  'steelSheet.leftOut.note': 'Diese Stäbe fehlen in den Summen, der Stückliste und den Vorschlägen.',
   'steelSheet.check.lateralTorsional': 'Biegedrillknicken (6.3.4, allgemeines Verfahren)',
   'steelSheet.mode.title': 'Knickfigur des Stabs',
   'steelSheet.mode.lateral': 'seitliche Verschiebung',
@@ -1776,6 +1790,7 @@ const steelDe: Translations = {
   'steel.bracing.hint': 'Die Haltepunkte jedes Flansches in Metern ab Stabanfang angeben. Positives Moment drückt den Obergurt, negatives den Untergurt. Bei einfachsymmetrischen Querschnitten mit wechselnder Krümmung sind beide Gurte nach F.1(4) zu prüfen. Lx und Ly ersetzen L beim Biegeknicken um die jeweilige Achse. Die Löcher und der Faktor U des Nettoquerschnitts werden im Endanschluss des Stabs angegeben.',
   'steel.bracing.top': 'Gehaltene Punkte des oberen Flanschs (m)',
   'steel.bracing.bottom': 'Gehaltene Punkte des unteren Flanschs (m)',
+  'steelSheet.report.stale': 'Das Stahlblatt ist nicht aktuell: neu berechnen, damit der Bericht seine Nachweise zeigt.',
 };
 
 export default withA360(steelDe, 'de');

@@ -1659,6 +1659,20 @@ const steelFr: Translations = {
   'steelSheet.check.flexure': 'Flexion',
   'steelSheet.check.shear': 'Effort tranchant',
   'steelSheet.check.interaction': 'Effort normal et flexion',
+  'steelSheet.exportXlsx': 'Feuille entière en Excel',
+  'steelSheet.fileName': 'feuille-acier',
+  'steelSheet.cut.kgWithWaste': 'kg avec chutes',
+  'steelSheet.cut.barsCount': 'Barres de',
+  'steelSheet.cut.tooLongCount': 'Plus longues que la barre',
+  'steelSheet.exportStale': 'La feuille n’est plus à jour : vérifiez à nouveau avant d’exporter.',
+  'steelSheet.cut.state': 'Vérification',
+  'steelSheet.cut.unverified': '{n} pièces ne sont pas encore vérifiées ou sont incomplètes : revoyez-les avant de commander l’acier.',
+  'steelSheet.leftOut.summary.one': '1 barre en acier n’est pas vérifiée par cette feuille',
+  'steelSheet.leftOut.summary.other': '{n} barres en acier ne sont pas vérifiées par cette feuille',
+  'steelSheet.leftOut.composite': 'Section mixte (acier et béton) : {ids}',
+  'steelSheet.leftOut.variable': 'Section variable le long de la barre : {ids}',
+  'steelSheet.leftOut.notDesigned': 'Barres rendues inactives par leur comportement : {ids}',
+  'steelSheet.leftOut.note': 'Ces barres restent hors des totaux, du débit et des propositions.',
   'steelSheet.check.lateralTorsional': 'Déversement (6.3.4, méthode générale)',
   'steelSheet.mode.title': 'Déformée de flambement de la barre',
   'steelSheet.mode.lateral': 'déplacement latéral',
@@ -1776,6 +1790,7 @@ const steelFr: Translations = {
   'steel.bracing.hint': 'Saisir les positions de maintien de chaque semelle en mètres depuis le début de la barre. Le moment positif comprime la semelle supérieure, le moment négatif la semelle inférieure. Pour une section monosymétrique en double courbure, vérifier les deux semelles selon F.1(4). Lx et Ly remplacent L dans le flambement par flexion autour de chaque axe. Les trous et le coefficient U de la section nette se déclarent dans l\'assemblage d\'extrémité de la barre.',
   'steel.bracing.top': 'Points maintenus de la semelle supérieure (m)',
   'steel.bracing.bottom': 'Points maintenus de la semelle inférieure (m)',
+  'steelSheet.report.stale': 'La feuille acier n\'est pas à jour : recalculez-la pour que le rapport montre ses vérifications.',
 };
 
 export default withA360(steelFr, 'fr');

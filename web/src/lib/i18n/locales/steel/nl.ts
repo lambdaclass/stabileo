@@ -1721,6 +1721,21 @@ const steelNl: Translations = {
   "steelSheet.criteria.targetTitle": "Een voorstel moet voldoen met hoogstens deze verhouding, om reserve te houden.",
   "steelSheet.criteria.depth": "Max. hoogte (mm)",
   "steelSheet.criteria.depthTitle": "Geen voorstel is hoger dan dit. Leeg: geen grens.",
+  "steelSheet.exportStale": "Het blad is niet actueel: toets opnieuw voordat u exporteert.",
+  "steelSheet.cut.state": "Toetsing",
+  "steelSheet.cut.unverified": "{n} stukken voldoen nog niet of zijn onvolledig: controleer ze voordat u het materiaal bestelt.",
+  "steelSheet.leftOut.summary.one": "1 stalen staaf wordt door dit blad niet getoetst",
+  "steelSheet.leftOut.summary.other": "{n} stalen staven worden door dit blad niet getoetst",
+  "steelSheet.leftOut.composite": "Samengestelde doorsnede (staal en beton): {ids}",
+  "steelSheet.leftOut.variable": "Doorsnede die langs de staaf verloopt: {ids}",
+  "steelSheet.leftOut.notDesigned": "Staven die door hun gedrag inactief zijn: {ids}",
+  "steelSheet.leftOut.note": "Deze staven vallen buiten de totalen, de zaaglijst en de voorstellen.",
+  "steelSheet.exportXlsx": "Het hele blad als Excel",
+  "steelSheet.fileName": "staalblad",
+  "steelSheet.cut.kgWithWaste": "kg met snijverlies",
+  "steelSheet.cut.barsCount": "Staven van",
+  "steelSheet.cut.tooLongCount": "Langer dan de staaf",
+  "steelSheet.report.stale": "Het staalblad is niet actueel: herbereken het zodat het rapport de toetsen toont.",
 };
 
 export default withA360(steelNl, 'nl');

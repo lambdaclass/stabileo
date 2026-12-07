@@ -18744,6 +18744,14 @@ const nl: Translations = {
   "ai.sum.bld.stairs.other": "{n} trappen",
   "ai.attach.buttonDxf": "Afbeeldingen van plattegronden of een DXF-tekening bijvoegen",
   "planDraw.wallStoreysLeft": "De wand is op {n} verdieping(en) weggelaten: {why}",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Autoresearch-instellingen bijgewerkt ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Autoresearch-sleutel {provider} opgeslagen ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Autoresearch-sleutel {provider} gewist",
+  "admin.audit.s.autoresearchWorkerRotate": "Autoresearch-workertoken vernieuwd ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Autoresearch-workertoken ingetrokken",
+  "admin.audit.s.autoresearchRunEnqueue": "Autoresearch-taak {preset} voor {problem} in de wachtrij gezet",
+  "admin.audit.s.autoresearchRunCancel": "Autoresearch-taak {preset} voor {problem} geannuleerd",
 };
 
 export default nl;

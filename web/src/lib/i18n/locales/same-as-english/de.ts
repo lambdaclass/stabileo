@@ -651,4 +651,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.plan.r',
   'bridge.rebar.xlsx',
   'bridge.rebar.horizontal',
+  'admin.nav.autoresearch',
 ];

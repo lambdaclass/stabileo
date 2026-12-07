@@ -13,6 +13,7 @@ from .ledger import StateLockError, StateStore
 from .providers import ProviderError, VastGPUManager
 from .runner import run_problems_loop
 from .verifier import parse_open_problems
+from .worker import WorkerError, run_worker_loop
 
 
 def default_lean_root() -> Path:
@@ -178,7 +179,36 @@ def build_parser() -> argparse.ArgumentParser:
         help="Explicitly opt in to forwarding HF_TOKEN to third-party Vast.ai GPU containers",
     )
     p_run.add_argument("--dry-run", action="store_true", help="Validate state, budget, and preset without spending")
+
+    p_worker = sub.add_parser(
+        "worker",
+        help="Poll the Stabileo backend for Admin-queued runs (reads AUTORESEARCH_WORKER_TOKEN from env)",
+    )
+    p_worker.add_argument("--api-url", default="https://api.stabileo.com", help="Stabileo backend base URL")
+    p_worker.add_argument("--worker-id", default="", help="Optional worker label shown in Admin")
+    p_worker.add_argument("--poll-interval", type=float, default=10.0, help="Seconds between queue polls")
+    p_worker.add_argument("--once", action="store_true", help="Claim at most one run and exit")
     return parser
+
+
+def cmd_worker(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int:
+    token = os.environ.get("AUTORESEARCH_WORKER_TOKEN", "").strip()
+    if not token:
+        print("ERROR: set AUTORESEARCH_WORKER_TOKEN (minted in Admin -> Autoresearch).", file=sys.stderr)
+        return 1
+    try:
+        return run_worker_loop(
+            lean_root=lean_root,
+            store=store,
+            api_url=args.api_url,
+            token=token,
+            worker_id=args.worker_id,
+            poll_interval_s=args.poll_interval,
+            once=args.once,
+        )
+    except WorkerError as exc:
+        print(f"worker error: {exc}", file=sys.stderr)
+        return 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -200,6 +230,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_problems(lean_root)
     if args.command == "run":
         return cmd_run(lean_root, store, args)
+    if args.command == "worker":
+        return cmd_worker(lean_root, store, args)
     return 2
 
 
