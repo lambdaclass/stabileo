@@ -94,6 +94,7 @@
         value={publicI18n.locale}
         options={PUBLIC_LOCALES}
         label={(c) => LOCALE_NAMES[c as (typeof PUBLIC_LOCALES)[number]]}
+        short={(c) => c}
         onChange={(c) => switchPublicLocale(c as (typeof PUBLIC_LOCALES)[number])}
         ariaLabel={t('landing.navLanguage')}
         testid="nav-lang"

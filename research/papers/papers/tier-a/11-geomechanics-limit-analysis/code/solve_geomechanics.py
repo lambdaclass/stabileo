@@ -37,9 +37,10 @@ from scipy.sparse import csc_matrix
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = ROOT.parent.parent.parent
+LEAN_ROOT = REPO_ROOT.parent.parent / "lean"
 CERT_DIR = ROOT / "certificates"
 CERT_DIR.mkdir(parents=True, exist_ok=True)
-CERTCHECKGEO = REPO_ROOT / ".lake" / "build" / "bin" / "certcheckgeo"
+CERTCHECKGEO = LEAN_ROOT / ".lake" / "build" / "bin" / "certcheckgeo"
 
 
 def F(x) -> Fraction:

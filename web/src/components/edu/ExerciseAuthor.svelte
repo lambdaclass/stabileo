@@ -24,6 +24,7 @@
   import { saveToLibrary, toShareLink } from './exercise-library';
   import { solveForEdu } from './edu-solver';
   import { ALL_PROFILES } from '../../lib/data/steel-profiles';
+  import { familyLabel } from '../../lib/data/section-catalog';
   import { EXERCISE_EXAMPLES, fromExample, fromFileDed, fromShareUrl, hasDrawnModel, detectKinematics } from './exercise-source';
   import FieldHelp from './FieldHelp.svelte';
   import {
@@ -437,7 +438,7 @@
       <div class="row">
         <select bind:value={profileFamily} onchange={() => (profile = '')}>
           <option value="">{t('edu.author.profileNone')}</option>
-          {#each families as f}<option value={f}>{f}</option>{/each}
+          {#each families as f}<option value={f}>{familyLabel(f)}</option>{/each}
         </select>
         {#if profileFamily}
           <select bind:value={profile}>

@@ -1042,30 +1042,43 @@ jobs:
       - name: Build WASM engine
         run: make wasm
       - name: Staged and shared stability regressions through public WASM
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.staged-orphan-wasm
       - name: Physical P-Delta and time-history containment through WASM
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.containment-r18-wasm
       - name: Compensated physical recovery and SSI balance through WASM
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.containment-r19-wasm
       - name: Buckling original-pencil WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.buckling-818-wasm
       - name: Modal physical mass range WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.modal-mass-range-wasm
       - name: Modal stiffness null direction WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.modal-null-wasm
       - name: Modal released end axes WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.modal-released-axis-wasm
       - name: Unrestrained frame tip mechanism WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.released-tip-mechanisms-wasm
       - name: Released rotations in material tangent WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.material-release-wasm
       - name: Harmonic zero-frequency scaling WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.harmonic-dc-wasm
       - name: Conditional elastic response recovery WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.conditional-elastic-wasm
       - name: Unrestrained axial tip mechanism WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.axial-tip-wasm
       - name: SSI elastic refinement WASM regressions
+        if: needs.changes.outputs.engine == 'true' || github.event_name == 'push' || github.event_name == 'schedule'
         run: make test.engine.ssi-elastic-2011-wasm
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
