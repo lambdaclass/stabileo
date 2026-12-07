@@ -102,9 +102,9 @@ sección y por qué.
 
 <!-- readme-facts:start -->
 - **616** tests que comparan el motor con fuentes publicadas: benchmarks como NAFEMS y MacNeal–Harder, manuales de verificación, problemas de libro y la respuesta de otros programas ([`engine/tests/validation`](engine/tests/validation)).
-- **21** papers y benchmarks clásicos reproducidos en [Stabileo Research](https://stabileo.com/es/research/), que corren en el navegador; **4** de ellos comparados figura por figura con el paper publicado. El catálogo tiene **51** papers ([`research/papers.yaml`](research/papers.yaml)).
+- **21** papers y benchmarks clásicos reproducidos en [Stabileo Research](https://stabileo.com/es/research/), que corren en el navegador; **4** de ellos comparados figura por figura con el paper publicado. El catálogo tiene **70** papers ([`research/papers.yaml`](research/papers.yaml)).
 - **32** ejemplos listos para calcular en PRO, desde un primer pórtico plano hasta una torre de 3.414 barras.
-- La interfaz en **9** idiomas: español, inglés, portugués, alemán, francés, turco, italiano, chino y húngaro.
+- La interfaz en **11** idiomas: español, inglés, portugués, alemán, francés, turco, italiano, chino, neerlandés, ruso y húngaro.
 <!-- readme-facts:end -->
 
 Estos números los mide desde el repositorio [`scripts/readme-facts.py`](scripts/readme-facts.py),
