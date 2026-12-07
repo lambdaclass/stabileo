@@ -366,6 +366,7 @@ const overlay: Record<string, string> = {
   "steel.workflow.model.purpose": "What is modelled in steel, and whether it has been solved.",
   "steel.workflow.model.title": "Modelling",
   "steelSheet.aisc.loadHeight": "A load on the top flange divides Cb by 1.4, as Commentary F1 shows; declare the load height on the member to read it at the shear centre.",
+  "steelSheet.leftOut.notDesigned": "Members made inactive by their behaviour: {ids}",
   "storeys.color": "Colour",
   "storeys.colorOf": "Colour of {name}",
   "storeys.hint": "A level similar to another repeats its plan: with the scope \"Similar storeys\", selecting, editing, assigning and drawing on one reaches the others. A member is \"the same\" when it is of the same kind at the same place in plan; what has no counterpart is reported.",
