@@ -6,7 +6,7 @@
  */
 import { gussetLayout } from '../typology/gusset';
 import { sizingBolts, type LapConnection, type TrussNodeConnection } from '../../joint-study/connections';
-import { MM, add, bolt, cross, depthOf, dot, lapSeam, neg, outOf, sameSection, scale, seam, sub, supportFace, unit, type Draft, type FeJointMember } from './layout-kit';
+import { MM, add, bolt, cross, depthOf, dot, lapSeam, neg, outOf, sameSection, scale, seam, splitClear, sub, supportFace, unit, type Draft, type FeJointMember } from './layout-kit';
 import { reach, turned, wallPlanes, type WallPlane } from './walls';
 import type { FeMemberInput, Vec3 } from './types';
 
@@ -283,7 +283,9 @@ export function layLap(d: Draft, c: LapConnection): string | null {
   const span = (sizingBolts(c.join).rows + 1) * 3 * sizingBolts(c.join).d * MM;
   const behind = Math.max(reachHost / Math.max(0.2, Math.abs(ua) || 1), span / 2) + EDGE;
   if (run.length > 1) {
-    for (const o of run) d.members.push(moved(d, o, 0, behind + 1.5 * depthOf(o.section!), shift));
+    const [a, b] = run as [FeJointMember, FeJointMember];
+    const split = splitClear(d.bolts, origin, outOf(a));
+    d.members.push(moved(d, a, split, behind - split + 1.5 * depthOf(a.section!), shift), moved(d, b, -split, behind + split + 1.5 * depthOf(b.section!), shift));
   } else {
     d.members.push(moved(d, m, cross0 - behind, 2 * behind + 1.5 * depthOf(m.section!), shift));
   }

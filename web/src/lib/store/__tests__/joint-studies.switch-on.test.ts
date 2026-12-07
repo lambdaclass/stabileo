@@ -131,7 +131,7 @@ describe('a joint study taken from the model', () => {
 
 describe('joint studies with the project', () => {
   it('ride a snapshot, an undo and a share link', () => {
-    const id = jointStudies.addScratch('base', 'Base', { column: 'Column', beam: 'Beam', brace: 'Brace', rafter: 'Rafter', girder: 'Girder' }, 'C1');
+    const id = jointStudies.addScratch('base', 'Base', { column: 'Column', beam: 'Beam', brace: 'Brace', rafter: 'Rafter', girder: 'Girder', chord: 'Chord', diagonal: 'Diagonal', post: 'Post', purlin: 'Purlin' }, 'C1');
     const saved = modelStore.snapshot();
     expect(saved.jointStudies?.studies.map((s) => s.id)).toEqual([id]);
     jointStudies.remove(id);
