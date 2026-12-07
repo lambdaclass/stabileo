@@ -378,6 +378,10 @@
   import SwitchTo2DDialog from './components/SwitchTo2DDialog.svelte';
   import AxesPicker from './components/axes/AxesPicker.svelte';
   import RecheckNotice from './components/RecheckNotice.svelte';
+  import JointPrompt from './components/pro/joints/JointPrompt.svelte';
+  import JointPromptCard from './components/pro/joints/JointPromptCard.svelte';
+  import { jointReview } from './lib/store/joint-review.svelte';
+  const jointPromptOpen = $derived(jointReview.prompt !== 'closed' && uiStore.analysisMode === 'pro');
   import WorkspaceSaveNotice from './components/WorkspaceSaveNotice.svelte';
   import { prepareExportProvenance, pngWithProvenance } from './lib/export/provenance-attach';
   import ReproduceDialog from './components/ReproduceDialog.svelte';
@@ -2634,12 +2638,13 @@
         <button class="toast-dismiss" onclick={() => uiStore.dismissToast(toast.id)} title={t('toast.dismiss')}>&times;</button>
       </div>
     {/each}
+    <JointPromptCard />
   </div>
 {/snippet}
 {#if __PUBLIC_FEATURES__.proPlatesUnified || __PUBLIC_FEATURES__.proRcSheets}
-  <ProgressToasts hasToasts={uiStore.toasts.length > 0} container={toastContainer} />
+  <ProgressToasts hasToasts={uiStore.toasts.length > 0 || jointPromptOpen} container={toastContainer} />
 {:else}
-  {#if uiStore.toasts.length > 0}{@render toastContainer()}{/if}
+  {#if uiStore.toasts.length > 0 || jointPromptOpen}{@render toastContainer()}{/if}
 {/if}
 
 {#if uiStore.liveCalcError}
@@ -2674,6 +2679,7 @@
 {:else}
   <RecheckNotice />
 {/if}
+<JointPrompt />
 <WorkspaceSaveNotice />
 <ReproduceDialog />
 {#if __PUBLIC_FEATURES__.tools && mohrPanel.open}
