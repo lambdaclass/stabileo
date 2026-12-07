@@ -1,0 +1,37 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const tr: Strings = {
+  ...card.tr,
+  citation: '”, yöntem ve örnek kaynağı:',
+  referenceLabel: 'Sürekli konsola ve bağımsız bir uygulamaya karşı',
+  noPublished: 'Makale sayısal uygulamasını yalnızca şekillerle verir; burada şekillerden hiçbir sayı okunmaz.',
+  ideaHeading: 'Makale ne gösteriyor',
+  idea: 'Bir katın toplam ivmesi tüm modların toplam ivmelerinin toplamıdır ve dışarıda bıraktığımız modlar durgun değildir: yüksek modlar zeminle birlikte rijit hareket eder. Pozzi ve Der Kiureghian bu rijit kısmı, tutulan modların r = 1 − Σφᵢ Γᵢ artığıyla, Denk. (9), her modal tepkiyle ilişkilendirerek geri ekler, Denk. (18). Bu kısım olmadan modal birleştirme, yapının zemine değdiği yerde sıfır ivme öngörür; onunla taban tam olarak zeminle birlikte hareket eder.',
+  modelHeading: 'Konsol',
+  model: 'Makaledeki gibi T₁ = 1 s olacak şekilde seçilmiş EI ile 1 t/m, 50 m uzunluğunda düzgün bir konsol; üretim 2B çözücüsünde yığılı yatay kütleli 200 eleman, elli mod. İlk yirmi frekansı sürekli kirişle (Ek A) %0,05 içinde uyuşur.',
+  inputHeading: 'Uyarım',
+  input: 'Tasarım spektrumumuz: en büyük yer ivmesi 4 m/s², 0,04 ile 0,15 s arasında 10 m/s²’ye çıkar, 0,4 s’ye kadar sabit kalır, sonra 1/T ile azalır; sönüm %5. Uyumlu spektral yoğunluk, spektruma uydurmanın on yinelemesinden gelir; toplam ivme spektrumu makalenin aktardığı Sadek ve arkadaşlarının düzeltmesini içerir.',
+  resultHeading: 'Ne elde ediyoruz',
+  result: 'Tabana yakın (2,5 m’de) rijit katkılı CQC üç modla {r3} m/s², elli modla {r50} verir; katkı olmadan {c3} ve {c50}. Rijit katkılı SRSS mod eklendikçe kötüleşir, çünkü bağımsız saydığı çok sayıdaki yüksek mod aslında hep zeminle ilişkilidir.',
+  tryHeading: 'Deneyin',
+  try: 'Mod sayısını ve kuralı değiştirin, tabana yakın profili izleyin.',
+  tryOne: 'Tek mod',
+  tryNoRigid: 'Rijit kısım olmadan CQC',
+  tryStiff: 'Daha rijit konsol (T₁ = 0,5 s)',
+  checksHeading: 'Denetimler',
+  checks: 'Üretim frekansları sürekli konsola karşı ve elli modun etkin kütlesi ({n} denetim, en büyük fark {max}). Uyumlu spektral yoğunluk, Denk. (16)’nın korelasyonları ve 1 ile 50 mod için dört yükseklikte Denk. (18), bağımlılıksız bağımsız bir Python uygulamasıyla 10⁻⁹ düzeyinde uyuşur. Tabanda kural, mod sayısı ne olursa olsun tam olarak yer ivmesini verir.',
+  scopeHeading: 'Kapsam',
+  limitations: [
+    'Makalenin spektrumu ve sonuçları yalnızca şekillerdedir; spektrumumuz aynı biçimdedir, aynı sayılarla değil.',
+    'Denk. (18)’in basit kuralı; tepe çarpanlı sürüm, Denk. (15), ve zaman tanım karşılaştırması yeniden üretilmez.',
+    'Sürekli kirişin kapalı formdaki modları yerine 200 elemanlı bir modelin elli modu.',
+  ],
+  run: 'Canlı yeniden hesapla', stop: 'Durdur', restart: 'Yeniden başlat', running: 'Hesaplanıyor…',
+  replay: 'Önceden hesaplanmış tekrar (aynı çözücü)', live: 'Canlı sonuç (üretim WASM)', error: 'Canlı hesap başarısız oldu',
+  modes: 'Modlar', rule: 'Kural', period: 'İlk periyot', mode: 'Gösterilen mod',
+  rules: { cqcRigid: 'CQC + rijit', cqc: 'CQC', srssRigid: 'SRSS + rijit', srss: 'SRSS' },
+  viewer: 'Üretim modelinde en büyük kat ivmesi', viewNote: 'Kaydırıcıyla büyüyen mod şekliyle konsol; renk seçilen kuralın en büyük kat ivmesidir, m/s².',
+  step: 'Genlik',
+  pfaAxis: 'En büyük ivme · m/s²', heightAxis: 'Yükseklik · m', frequencies: 'İlk modların frekansları · Hz',
+};

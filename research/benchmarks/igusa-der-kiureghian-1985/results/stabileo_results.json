@@ -1,0 +1,1017 @@
+{
+  "modal": {
+    "cumulativeMassRatioX": 1.0000000000000002,
+    "cumulativeMassRatioY": 0.0,
+    "modes": [
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": -0.012870776491162654,
+            "ux": 0.2687115496680528,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": -0.012871040536034276,
+            "ux": 0.46598135968945037,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": -0.012871187572587067,
+            "ux": 0.6552894540461307,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": -0.0128712473507112,
+            "ux": 0.8333990668831629,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": -0.012871259368779047,
+            "ux": 1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": -0.01287039645064929,
+            "ux": 0.15608440064738952,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": -0.012870408705127956,
+            "ux": 0.2431063931275921,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": -0.01287041460304513,
+            "ux": 0.33434386472812927,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": -0.012870416156303719,
+            "ux": 0.4605755177581908,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": -0.012870375944939371,
+            "ux": 0.06685316622212865,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 47115.68106776801,
+        "effectiveMassY": 0.0,
+        "frequency": 1.8135585888470143,
+        "massRatioX": 0.6744782917152389,
+        "massRatioY": 0.0,
+        "omega": 11.394924679152904,
+        "participationX": 1.5755776175270404,
+        "participationY": 0.0,
+        "period": 0.5514020920800572
+      },
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": 0.004153757897527578,
+            "ux": 0.1168779595998326,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": 0.004154446575462507,
+            "ux": -0.02065855157276889,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": 0.004154857890337544,
+            "ux": -0.15511107068934055,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": 0.004155032663622087,
+            "ux": -0.2663611770214034,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": 0.004155068782226883,
+            "ux": -0.346046470466449,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": 0.004152456099310662,
+            "ux": 0.45338182630801066,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": 0.0041522552965799885,
+            "ux": 0.6136709366958298,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": 0.004152173655569679,
+            "ux": 0.8646270755384582,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": 0.004152148365000971,
+            "ux": 1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": 0.004152814205676569,
+            "ux": 0.23691853693348813,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 11761.393793504265,
+        "effectiveMassY": 0.0,
+        "frequency": 5.365655464622137,
+        "massRatioX": 0.16836867501974467,
+        "massRatioY": 0.0,
+        "omega": 33.71340757870166,
+        "participationX": 0.9714902436591885,
+        "participationY": 0.0,
+        "period": 0.1863705201710007
+      },
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": -0.02220966551743091,
+            "ux": -0.6737399088154202,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": -0.022210591909987094,
+            "ux": -0.5460913060629924,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": -0.022211541014954976,
+            "ux": -0.2402490323273197,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": -0.022212114526036213,
+            "ux": 0.14399254943773265,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": -0.02221226368327328,
+            "ux": 0.5077654105001839,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": -0.022209857048580674,
+            "ux": -0.38103553521943334,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": -0.02221021274899741,
+            "ux": -0.07755382565764352,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": -0.022210411873121425,
+            "ux": 0.42024026639376577,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": -0.022210474607481528,
+            "ux": 1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": -0.022209379716870082,
+            "ux": -0.5815488686959346,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 10179.335632790175,
+        "effectiveMassY": 0.0,
+        "frequency": 7.923986260110309,
+        "massRatioX": 0.14572093096829397,
+        "massRatioY": 0.0,
+        "omega": 49.78787404381801,
+        "participationX": -0.7470570620982556,
+        "participationY": 0.0,
+        "period": 0.12619910827382974
+      },
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": 0.001988364215576677,
+            "ux": 0.14601300946255621,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": 0.0019895488910813635,
+            "ux": 0.2366803302254219,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": 0.0019907222482741867,
+            "ux": 0.11345208363537145,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": 0.0019913930827254573,
+            "ux": -0.11231078604924798,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": 0.001991559781183442,
+            "ux": -0.276578602743171,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": 0.0019874913954764325,
+            "ux": -0.3394673656007936,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": 0.0019871764422592524,
+            "ux": -0.34825941606158184,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": 0.001986918688506062,
+            "ux": -0.027830614700881197,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": 0.00198676420401026,
+            "ux": 1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": 0.0019877051044775154,
+            "ux": -0.07661330082022835,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 93.56042094464853,
+        "effectiveMassY": 0.0,
+        "frequency": 13.187101696765007,
+        "massRatioX": 0.00133935181368046,
+        "massRatioY": 0.0,
+        "omega": 82.85700362539689,
+        "participationX": -0.14435101202011388,
+        "participationY": 0.0,
+        "period": 0.07583167423705506
+      },
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": 0.0007205848347033672,
+            "ux": 0.028180584711094383,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": 0.0007195789782373102,
+            "ux": -0.20150348022870723,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": 0.0007182774849324406,
+            "ux": -0.16763181261907206,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": 0.0007174298568275062,
+            "ux": 0.08549466573428091,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": 0.0007172028820200631,
+            "ux": 0.28683818227217617,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": 0.0007210139342880919,
+            "ux": 0.30070764802763517,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": 0.0007210212229660717,
+            "ux": 0.05468232866397432,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": 0.0007208301135498556,
+            "ux": -0.507180425954985,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": 0.0007206050705294794,
+            "ux": 1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": 0.0007209431245744065,
+            "ux": 0.22101624766644623,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 288.16469821030734,
+        "effectiveMassY": 0.0,
+        "frequency": 15.864540968279176,
+        "massRatioX": 0.004125183568968683,
+        "massRatioY": 0.0,
+        "omega": 99.67985071704032,
+        "participationX": 0.2230512826616964,
+        "participationY": 0.0,
+        "period": 0.06303365486587223
+      },
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": -0.08266785232841597,
+            "ux": 1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": -0.08266419039006793,
+            "ux": 0.6648309827363611,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": -0.08266369507037112,
+            "ux": -0.7325532379600714,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": -0.08266619841859828,
+            "ux": -0.9595365998373528,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": -0.0826675035858489,
+            "ux": 0.4655554329442278,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": -0.08267177142485621,
+            "ux": 0.1840116495802623,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": -0.08267250129374454,
+            "ux": 0.38710224463621595,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": -0.08267310868167345,
+            "ux": -0.3516309216821459,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": -0.08267309483703339,
+            "ux": -0.471869799899655,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": -0.08267055160748879,
+            "ux": -0.2625538167516914,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 24.319099095149344,
+        "effectiveMassY": 0.0,
+        "frequency": 17.534346992455834,
+        "massRatioX": 0.0003481368419604802,
+        "massRatioY": 0.0,
+        "omega": 110.17155139398707,
+        "participationX": -0.01935715237647759,
+        "participationY": 0.0,
+        "period": 0.05703092338883511
+      },
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": 0.013363996778767448,
+            "ux": 0.6394397152071137,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": 0.013362251577680149,
+            "ux": -0.25666660511419015,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": 0.013358467818424228,
+            "ux": -0.6835415849841219,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": 0.013355313795666365,
+            "ux": 0.13916922645592236,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": 0.013354334464181572,
+            "ux": 1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": 0.013365184136251589,
+            "ux": -0.5400379134838331,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": 0.013365150960006114,
+            "ux": -0.6291182281254757,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": 0.013365248655876388,
+            "ux": 0.4651333056946854,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": 0.013365367373627245,
+            "ux": -0.30786420528735936,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": 0.01336478960448091,
+            "ux": 0.3666381649336212,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 116.74918166003856,
+        "effectiveMassY": 0.0,
+        "frequency": 18.755876471779622,
+        "massRatioX": 0.0016713074462821353,
+        "massRatioY": 0.0,
+        "omega": 117.84664747076101,
+        "participationX": 0.07614195634508115,
+        "participationY": 0.0,
+        "period": 0.05331662327295743
+      },
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": -0.01744801621929481,
+            "ux": 0.36461033182663355,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": -0.017447739731657176,
+            "ux": -0.5554669989250665,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": -0.01744744069695013,
+            "ux": 0.1456322993599427,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": -0.017445262258678894,
+            "ux": 0.42167558815425077,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": -0.01744377489624172,
+            "ux": -1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": -0.017449622139117858,
+            "ux": -0.0757154122007519,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": -0.0174501019329351,
+            "ux": -0.188944503631457,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": -0.017450458846616095,
+            "ux": 0.04904741332161389,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": -0.017450459655953494,
+            "ux": -0.08740462640272824,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": -0.017449134874694357,
+            "ux": 0.2205312733236348,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 28.58670598156606,
+        "effectiveMassY": 0.0,
+        "frequency": 23.699034649635312,
+        "massRatioX": 0.00040922920308590735,
+        "massRatioY": 0.0,
+        "omega": 148.9054263049285,
+        "participationX": 0.04948668595247951,
+        "participationY": 0.0,
+        "period": 0.042195811550298244
+      },
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": -0.016429605135732495,
+            "ux": -0.35546709898889156,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": -0.01643346716149761,
+            "ux": -0.41347662250140593,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": -0.016434812398373144,
+            "ux": 0.9403369160846207,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": -0.016436433398938716,
+            "ux": -0.916555837810184,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": -0.016438456104557252,
+            "ux": 0.7849447758063649,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": -0.01642727559574124,
+            "ux": 0.10111208657318134,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": -0.01642777715842399,
+            "ux": -1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": -0.01642831803510966,
+            "ux": 0.23248158471497465,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": -0.016428291142392575,
+            "ux": -0.12940197052165142,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": -0.016427302404246617,
+            "ux": 0.9163012647833151,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 121.62655380969129,
+        "effectiveMassY": 0.0,
+        "frequency": 25.633264555656165,
+        "massRatioX": 0.0017411288212682168,
+        "massRatioY": 0.0,
+        "omega": 161.05855123114608,
+        "participationX": 0.059283124391915694,
+        "participationY": 0.0,
+        "period": 0.039011808184975905
+      },
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": -0.013560307472506222,
+            "ux": -0.7005535578095675,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": -0.013561329495725739,
+            "ux": 0.7192506678513861,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": -0.01356170866259201,
+            "ux": -0.6319127395650304,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": -0.013561967287145335,
+            "ux": 0.4514269072618743,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": -0.013561025914749808,
+            "ux": -0.5329088506030498,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": -0.013558507085480169,
+            "ux": 0.35391841779458566,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": -0.013558890189956829,
+            "ux": -1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": -0.01355941769225289,
+            "ux": 0.1979227802484518,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": -0.01355940190403806,
+            "ux": -0.09289218432785955,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": -0.01355853084994635,
+            "ux": 0.5786032149244633,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 51.9622257304712,
+        "effectiveMassY": 0.0,
+        "frequency": 27.2282925964513,
+        "massRatioX": 0.0007438583598950854,
+        "massRatioY": 0.0,
+        "omega": 171.0804079816095,
+        "participationX": 0.04525648809177576,
+        "participationY": 0.0,
+        "period": 0.03672650411176834
+      },
+      {
+        "displacements": [
+          {
+            "nodeId": 1,
+            "ry": -0.00557848828779553,
+            "ux": -0.2877661530742582,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 2,
+            "ry": -0.005579701960767723,
+            "ux": 0.12761417748082327,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 3,
+            "ry": -0.005580241522929641,
+            "ux": -0.057004762283705,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 4,
+            "ry": -0.005580622297715479,
+            "ux": 0.02640405579201915,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 5,
+            "ry": -0.00558062089619481,
+            "ux": -0.05785703386342183,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 6,
+            "ry": -0.005578561989669866,
+            "ux": -0.8711336696496684,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 7,
+            "ry": -0.005579124652045868,
+            "ux": 1.0,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 8,
+            "ry": -0.005579129177116303,
+            "ux": -0.159285101502547,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 9,
+            "ry": -0.005579172122498672,
+            "ux": 0.024430288396708858,
+            "uz": 0.0
+          },
+          {
+            "nodeId": 100,
+            "ry": -0.00557776955955993,
+            "ux": 0.6498698279529569,
+            "uz": 0.0
+          }
+        ],
+        "effectiveMassX": 73.62062050567863,
+        "effectiveMassY": 0.0,
+        "frequency": 30.079728941152243,
+        "massRatioX": 0.0010539062415815422,
+        "massRatioY": 0.0,
+        "omega": 188.99651092699236,
+        "participationX": 0.06967132423548918,
+        "participationY": 0.0,
+        "period": 0.0332449804303886
+      }
+    ],
+    "nDof": 30,
+    "rayleigh": {
+      "a0": 1.0746971297059433,
+      "a1": 0.000499023322516351,
+      "dampingRatios": [
+        0.05,
+        0.02435060836753156,
+        0.02321541495003783,
+        0.027159040819105564,
+        0.030262029223414214,
+        0.032366467206678795,
+        0.03396383999221216,
+        0.040762296991402124,
+        0.04352234206346595,
+        0.04582746914592053,
+        0.05
+      ],
+      "omega1": 11.394924679152904,
+      "omega2": 188.99651092699236
+    },
+    "structuredDiagnostics": [
+      {
+        "code": "known_issue",
+        "message": "Material nonlinear analysis may continue after an unconverged increment. Beam dynamic models omit bending rotary inertia. Independently verify convergence and deep-member dynamic response (known issue #370, NL-DYNAMIC-GAPS)",
+        "phase": "NL-DYNAMIC-GAPS",
+        "severity": "warning",
+        "value": 370.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:1: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:1",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 0.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:1: 2.220e-16 (warning at 1.000e-10, refusal at 2.000e-10)",
+        "phase": "self_check:modal_orthogonality:1",
+        "severity": "info",
+        "threshold": 1.0000777156617238e-10,
+        "value": 2.220446049250313e-16
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:2: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:2",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 0.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:2: 3.223e-16 (warning at 2.000e-10, refusal at 4.000e-10)",
+        "phase": "self_check:modal_orthogonality:2",
+        "severity": "info",
+        "threshold": 2.0001237270681287e-10,
+        "value": 3.2234656182968934e-16
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:3: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:3",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 0.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:3: 5.085e-16 (warning at 3.000e-10, refusal at 6.000e-10)",
+        "phase": "self_check:modal_orthogonality:3",
+        "severity": "info",
+        "threshold": 3.000176813191175e-10,
+        "value": 5.085170332575871e-16
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:4: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:4",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 0.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:4: 7.913e-16 (warning at 4.000e-10, refusal at 8.000e-10)",
+        "phase": "self_check:modal_orthogonality:4",
+        "severity": "info",
+        "threshold": 4.000231655782659e-10,
+        "value": 7.913106283736459e-16
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:5: 6.083e-15 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:5",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 6.083058290717292e-15
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:5: 1.026e-15 (warning at 5.000e-10, refusal at 1.000e-9)",
+        "phase": "self_check:modal_orthogonality:5",
+        "severity": "info",
+        "threshold": 5.000293849620754e-10,
+        "value": 1.0258768680551025e-15
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:6: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:6",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 0.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:6: 1.117e-15 (warning at 6.000e-10, refusal at 1.200e-9)",
+        "phase": "self_check:modal_orthogonality:6",
+        "severity": "info",
+        "threshold": 6.000329901553761e-10,
+        "value": 1.117200665668651e-15
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:7: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:7",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 0.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:7: 1.493e-15 (warning at 7.000e-10, refusal at 1.400e-9)",
+        "phase": "self_check:modal_orthogonality:7",
+        "severity": "info",
+        "threshold": 7.000390765809195e-10,
+        "value": 1.4928416091832524e-15
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:8: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:8",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 0.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:8: 1.566e-15 (warning at 8.000e-10, refusal at 1.600e-9)",
+        "phase": "self_check:modal_orthogonality:8",
+        "severity": "info",
+        "threshold": 8.000441513777535e-10,
+        "value": 1.56584709174656e-15
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:9: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:9",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 0.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:9: 1.642e-15 (warning at 9.000e-10, refusal at 1.800e-9)",
+        "phase": "self_check:modal_orthogonality:9",
+        "severity": "info",
+        "threshold": 9.000494867539553e-10,
+        "value": 1.6420939585349677e-15
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:10: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:10",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 0.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:10: 1.765e-15 (warning at 1.000e-9, refusal at 2.000e-9)",
+        "phase": "self_check:modal_orthogonality:10",
+        "severity": "info",
+        "threshold": 1.0000557725223826e-9,
+        "value": 1.7650894381259964e-15
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_residual:11: 0.000e0 (warning at 1.000e-6, refusal at 1.000e-3)",
+        "phase": "self_check:modal_residual:11",
+        "severity": "info",
+        "threshold": 1e-6,
+        "value": 0.0
+      },
+      {
+        "code": "residual_ok",
+        "message": "PASS: self-check modal_orthogonality:11: 2.129e-15 (warning at 1.100e-9, refusal at 2.200e-9)",
+        "phase": "self_check:modal_orthogonality:11",
+        "severity": "info",
+        "threshold": 1.1000590339862126e-9,
+        "value": 2.129240879975711e-15
+      }
+    ],
+    "totalMass": 69855.0
+  }
+}

@@ -18,6 +18,7 @@ import { card as macnealCard } from './macneal1985/card';
 import { card as shellCard } from './shell1985/card';
 import { articleStrings as riksStrings } from './riksCrisfield/article';
 import { researchLocale, rs } from './i18n';
+import { spectraCard } from './spectra/cards';
 import type { Experiment } from './experiments';
 
 const pick = <T>(dictionary: Record<string, T>, locale: string): T => dictionary[locale] ?? dictionary.en;
@@ -25,6 +26,8 @@ const pick = <T>(dictionary: Record<string, T>, locale: string): T => dictionary
 /** The lead a gallery card shows for an experiment, in the reader's current language. */
 export function cardHook(e: Experiment): string {
   const locale = publicI18n.locale;
+  const spectra = spectraCard(e.paperId, locale);
+  if (spectra) return spectra.hook;
   const s = rs();
   switch (e.paperId) {
     case 'dadeppo-arch-1975': return dadeppoStrings(locale).hook;

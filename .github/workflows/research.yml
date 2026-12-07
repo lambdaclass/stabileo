@@ -492,6 +492,116 @@ jobs:
       - name: Test shell measurement, projection and editor handoff
         run: nix develop -c sh -c 'cd web && npx vitest run src/components/research/shell1985'
 
+  der-kiureghian:
+    if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
+    name: Der Kiureghian response spectrum benchmarks (native and WASM)
+    runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' && fromJSON('["self-hosted","stabileo"]') || (github.ref == 'refs/heads/main' && github.event_name != 'schedule') && (vars.STABILEO_PR_POOL == 'true' && fromJSON('["self-hosted","stabileo-pr"]') || fromJSON('["self-hosted","stabileo"]'))) || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - if: runner.environment == 'github-hosted'
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        continue-on-error: true
+      - if: runner.environment == 'github-hosted' && github.event_name != 'pull_request'
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+        continue-on-error: true
+        with:
+          use-flakehub: false
+      - name: Prepare Nix shell (infrastructure retries)
+        run: |
+          .github/scripts/retry-infra.sh nix develop --command true
+      - run: .github/scripts/retry-infra.sh nix develop -c sh -c 'cd web && npm ci'
+      - run: make wasm
+      - name: Der Kiureghian 1981 closed form matches the shared case
+        run: python3 -I research/benchmarks/der-kiureghian-1981/reference.py
+      - name: Der Kiureghian 1981 production modal checks match the committed VALIDATION.json and replay
+        run: |
+          cp research/benchmarks/der-kiureghian-1981/VALIDATION.json "$RUNNER_TEMP/dk1981-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/dk1981-committed.json" > research/benchmarks/der-kiureghian-1981/VALIDATION.json
+          DK1981_VALIDATION_OUT="$PWD/research/benchmarks/der-kiureghian-1981/VALIDATION.json" DK1981_REPLAY_OUTPUT="$RUNNER_TEMP/dk1981-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver der_kiureghian_1981 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/der-kiureghian-1981/VALIDATION.json'))['checks']; sys.exit(len(c) != 31 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/dk1981-committed.json" research/benchmarks/der-kiureghian-1981/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/der-kiureghian-1981/results/stabileo_results.json "$RUNNER_TEMP/dk1981-replay.json"
+      - name: Der Kiureghian 1981 method against the stdlib reference and the paper comparison
+        run: nix develop -c sh -c 'cd web && npx vitest run src/components/research/derKiureghian1981'
+      - name: Der Kiureghian and Neuenhofer 1992 production beam checks match the committed VALIDATION.json and replay
+        run: |
+          cp research/benchmarks/der-kiureghian-neuenhofer-1992/VALIDATION.json "$RUNNER_TEMP/msrs1992-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/msrs1992-committed.json" > research/benchmarks/der-kiureghian-neuenhofer-1992/VALIDATION.json
+          MSRS1992_VALIDATION_OUT="$PWD/research/benchmarks/der-kiureghian-neuenhofer-1992/VALIDATION.json" MSRS1992_REPLAY_OUTPUT="$RUNNER_TEMP/msrs1992-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver der_kiureghian_neuenhofer_1992 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/der-kiureghian-neuenhofer-1992/VALIDATION.json'))['checks']; sys.exit(len(c) != 158 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/msrs1992-committed.json" research/benchmarks/der-kiureghian-neuenhofer-1992/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/der-kiureghian-neuenhofer-1992/results/stabileo_results.json "$RUNNER_TEMP/msrs1992-replay.json"
+      - name: Der Kiureghian and Neuenhofer 1992 correlations against the stdlib reference and the paper comparison
+        run: |
+          python3 -I research/benchmarks/der-kiureghian-neuenhofer-1992/reference.py
+          nix develop -c sh -c 'cd web && npx vitest run src/components/research/derKiureghianNeuenhofer1992'
+      - name: Menun and Der Kiureghian 1998 production modal maxima match the spectrum solver, VALIDATION.json and replay
+        run: |
+          cp research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json "$RUNNER_TEMP/cqc3-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/cqc3-committed.json" > research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json
+          CQC3_VALIDATION_OUT="$PWD/research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json" CQC3_REPLAY_OUTPUT="$RUNNER_TEMP/cqc3-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver menun_der_kiureghian_1998 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/cqc3-committed.json" research/benchmarks/menun-der-kiureghian-1998/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/menun-der-kiureghian-1998/results/stabileo_results.json "$RUNNER_TEMP/cqc3-replay.json"
+      - name: Menun and Der Kiureghian CQC3 and envelopes against the stdlib reference
+        run: |
+          python3 -I research/benchmarks/menun-der-kiureghian-1998/reference.py
+          nix develop -c sh -c 'cd web && npx vitest run src/components/research/menunDerKiureghian'
+      - name: Pozzi and Der Kiureghian 2015 production cantilever checks match the committed VALIDATION.json and replay
+        run: |
+          cp research/benchmarks/pozzi-der-kiureghian-2015/VALIDATION.json "$RUNNER_TEMP/pozzi-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/pozzi-committed.json" > research/benchmarks/pozzi-der-kiureghian-2015/VALIDATION.json
+          POZZI2015_VALIDATION_OUT="$PWD/research/benchmarks/pozzi-der-kiureghian-2015/VALIDATION.json" POZZI2015_REPLAY_OUTPUT="$RUNNER_TEMP/pozzi-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver pozzi_der_kiureghian_2015 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/pozzi-der-kiureghian-2015/VALIDATION.json'))['checks']; sys.exit(len(c) != 21 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/pozzi-committed.json" research/benchmarks/pozzi-der-kiureghian-2015/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/pozzi-der-kiureghian-2015/results/stabileo_results.json "$RUNNER_TEMP/pozzi-replay.json"
+      - name: Pozzi and Der Kiureghian 2015 floor accelerations against the stdlib reference
+        run: |
+          python3 -I research/benchmarks/pozzi-der-kiureghian-2015/reference.py
+          nix develop -c sh -c 'cd web && npx vitest run src/components/research/pozziDerKiureghian2015'
+      - name: Igusa and Der Kiureghian 1985 production primary system matches the committed VALIDATION.json and replay
+        run: |
+          cp research/benchmarks/igusa-der-kiureghian-1985/VALIDATION.json "$RUNNER_TEMP/igusa-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/igusa-committed.json" > research/benchmarks/igusa-der-kiureghian-1985/VALIDATION.json
+          IGUSA1985_VALIDATION_OUT="$PWD/research/benchmarks/igusa-der-kiureghian-1985/VALIDATION.json" IGUSA1985_REPLAY_OUTPUT="$RUNNER_TEMP/igusa-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver igusa_der_kiureghian_1985 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/igusa-der-kiureghian-1985/VALIDATION.json'))['checks']; sys.exit(len(c) != 11 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/igusa-committed.json" research/benchmarks/igusa-der-kiureghian-1985/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/igusa-der-kiureghian-1985/results/stabileo_results.json "$RUNNER_TEMP/igusa-replay.json"
+      - name: Igusa and Der Kiureghian 1985 floor spectra against the stdlib reference
+        run: |
+          python3 -I research/benchmarks/igusa-der-kiureghian-1985/reference.py
+          nix develop -c sh -c 'cd web && npx vitest run src/components/research/igusaDerKiureghian1985'
+      - name: Wang and Der Kiureghian 2014 production flexibility and modes match the committed VALIDATION.json and replay
+        run: |
+          cp research/benchmarks/wang-der-kiureghian-2014/VALIDATION.json "$RUNNER_TEMP/wang-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/wang-committed.json" > research/benchmarks/wang-der-kiureghian-2014/VALIDATION.json
+          WANG2014_VALIDATION_OUT="$PWD/research/benchmarks/wang-der-kiureghian-2014/VALIDATION.json" WANG2014_REPLAY_OUTPUT="$RUNNER_TEMP/wang-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver wang_der_kiureghian_2014 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/wang-der-kiureghian-2014/VALIDATION.json'))['checks']; sys.exit(len(c) != 10 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/wang-committed.json" research/benchmarks/wang-der-kiureghian-2014/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/wang-der-kiureghian-2014/results/stabileo_results.json "$RUNNER_TEMP/wang-replay.json"
+      - name: Wang and Der Kiureghian 2014 Ritz-vector MSRS against the stdlib reference
+        run: |
+          python3 -I research/benchmarks/wang-der-kiureghian-2014/reference.py
+          nix develop -c sh -c 'cd web && npx vitest run src/components/research/wangDerKiureghian2014'
+      - name: Smeby and Der Kiureghian 1985 rules on the production bridge match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json "$RUNNER_TEMP/smeby-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/smeby-committed.json" > research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json
+          SMEBY1985_VALIDATION_OUT="$PWD/research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver smeby_der_kiureghian_1985 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json'))['checks']; sys.exit(len(c) != 11 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/smeby-committed.json" research/benchmarks/smeby-der-kiureghian-1985/VALIDATION.json
+      - name: Smeby and Der Kiureghian 1985 rules against the stdlib reference
+        run: |
+          python3 -I research/benchmarks/smeby-der-kiureghian-1985/reference.py
+          nix develop -c sh -c 'cd web && npx vitest run src/components/research/smebyDerKiureghian1985'
   springs:
     if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
     name: Spring networks (Grossman 2026) validation

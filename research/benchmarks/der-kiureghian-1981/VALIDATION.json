@@ -1,0 +1,224 @@
+{
+  "checks": [
+    {
+      "metric": "relative difference",
+      "name": "frequency 1",
+      "observed": 2.370670789557593e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "participation factor 1",
+      "observed": 3.836745671554788e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "effective mass 1",
+      "observed": 3.7759272590878363e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 2",
+      "observed": 2.019414025749121e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "participation factor 2",
+      "observed": 4.049423999883514e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "effective mass 2",
+      "observed": 2.656823275052832e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 3",
+      "observed": 2.370661357815141e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "participation factor 3",
+      "observed": 3.836728933648954e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "effective mass 3",
+      "observed": 4.76189593148052e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 4",
+      "observed": 2.0194157091332635e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "participation factor 4",
+      "observed": 4.049410890371197e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "effective mass 4",
+      "observed": 1.6752859729603687e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 5",
+      "observed": 2.3706638939347937e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "participation factor 5",
+      "observed": 3.8367357924427704e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "effective mass 5",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 6",
+      "observed": 2.0194053820917523e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "participation factor 6",
+      "observed": 4.049411389433494e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "effective mass 6",
+      "observed": 6.031121959821053e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 7",
+      "observed": 2.3706619080104426e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "participation factor 7",
+      "observed": 3.836737481341204e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "effective mass 7",
+      "observed": 2.3034133425137265e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 8",
+      "observed": 2.019419410430365e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "participation factor 8",
+      "observed": 4.049414785524211e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "effective mass 8",
+      "observed": 7.293289282991285e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 9",
+      "observed": 2.370655583630268e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "participation factor 9",
+      "observed": 3.836724443054223e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "effective mass 9",
+      "observed": 1.3792890084837105e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 10",
+      "observed": 2.019422764625275e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "participation factor 10",
+      "observed": 4.049399881287476e-9,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "effective mass 10",
+      "observed": 2.620342660534568e-15,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "X effective mass sum",
+      "observed": 2.220446049250313e-16,
+      "passed": true,
+      "tolerance": 1e-8
+    }
+  ],
+  "command": "cargo test --locked --manifest-path engine/Cargo.toml --test solver der_kiureghian_1981 -- --nocapture",
+  "reviews": [],
+  "stage": "first-version"
+}

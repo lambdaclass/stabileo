@@ -25,6 +25,13 @@ const expected: Record<string, string[]> = {
   'biggins2026/BigginsPage.svelte': ['elevation'],
   'cqc1981/CqcPage.svelte': ['elevation'],
   'dadeppo1975/ArchPage.svelte': ['elevation'],
+  'derKiureghian1981/DkPage.svelte': ['elevation'],
+  'smebyDerKiureghian1985/SmebyPage.svelte': ['elevation'],
+  'wangDerKiureghian2014/RitzPage.svelte': ['elevation'],
+  'igusaDerKiureghian1985/FrsPage.svelte': ['elevation'],
+  'pozziDerKiureghian2015/FloorPage.svelte': ['elevation'],
+  'menunDerKiureghian/MultiPage.svelte': ['elevation'],
+  'derKiureghianNeuenhofer1992/MsrsPage.svelte': ['elevation'],
   'fairclough2026/FaircloughPage.svelte': ["plan ? 'plan' : 'elevation'"],
   'feher2026/ShapePage.svelte': ['elevation'],
   'ferrari2025/FerrariPage.svelte': ['elevation'],
@@ -63,4 +70,10 @@ it('the research shell passes the plane through and types it as required', () =>
   expect(shell).toMatch(/\bplane: ScalarFieldPlane;/);
   expect(shell).not.toMatch(/\bplane\?: /);
   expect(shell).toMatch(/\.\.\.props, plane \}/);
+});
+
+it('gives the viewer a whole number of nodes per cell: 2 for bars, 3 for triangles, 4 for quads', () => {
+  const literal = svelteFiles(research).flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/\bcellSize=\{\s*([\d.]+)\s*\}/g)].map((m) => ({ file: relative(research, file), size: Number(m[1]) })));
+  expect(literal.length).toBeGreaterThan(0);
+  expect(literal.filter(({ size }) => ![2, 3, 4].includes(size))).toEqual([]);
 });
