@@ -3,8 +3,14 @@ import { render } from 'svelte/server';
 import '../../lib/i18n/full-dictionaries';
 import { buildCsv, sanitizeCsvCell } from '../csv';
 import { buildFeedbackIssueDraft, buildFeedbackIssueUrl, sanitizePagePath } from '../feedback-issue';
-import GrowthFunnelPanel, { acquisitionMatchesSummary, computeGrowthVelocity } from '../GrowthFunnelPanel.svelte';
-import { championScore, isAcademicChampion, rankChampions } from '../ChampionsPanel.svelte';
+import GrowthFunnelPanel from '../GrowthFunnelPanel.svelte';
+import {
+  acquisitionMatchesSummary,
+  championScore,
+  computeGrowthVelocity,
+  isAcademicChampion,
+  rankChampions,
+} from '../admin-ops-metrics';
 import type { AdminAccount, InsightsSummary } from '../../lib/api/admin';
 import type { Acquisition } from '../../lib/api/marketing-admin';
 
@@ -184,8 +190,8 @@ describe('ChampionsPanel ranking', () => {
 
   it('detects academic domains and university institution names and ranks active non-admin champions highest', () => {
     const prof = mk({ id: 'prof', email: 'prof@uba.ar', project_count: 4, milestones: { first_analysis: 'x', first_save: 'x', first_export: 'x' }, category: 'active' });
-    const toronto = mk({ id: 'uoft', email: 'eng@gmail.com', institution: { id: 'i1', name: 'University of Toronto' }, project_count: 2 });
-    const ist = mk({ id: 'ist', email: 'eng@gmail.com', institution: { id: 'i2', name: 'Instituto Superior Técnico' }, project_count: 2 });
+    const toronto = mk({ id: 'uoft', email: 'eng@gmail.com', institution: { id: 'i1', name: 'University of Toronto', source: 'domain' }, project_count: 2 });
+    const ist = mk({ id: 'ist', email: 'eng@gmail.com', institution: { id: 'i2', name: 'Instituto Superior Técnico', source: 'manual' }, project_count: 2 });
     const adminUser = mk({ id: 'adm', email: 'ops@stabileo.com', is_admin: true, project_count: 99 });
     const idle = mk({ id: 'idle', email: 'idle@gmail.com', project_count: 0 });
     const pro = mk({ id: 'pro', email: 'lead@arup.com', project_count: 2, milestones: { first_analysis: 'x' } });

@@ -1,41 +1,11 @@
-<script lang="ts" module>
-  import type { AdminAccount } from '../lib/api/admin';
-
-  const EDU_TLD_RE = /\.(edu(?:\.[a-z]{2})?|ac\.[a-z]{2})$/i;
-  const EDU_HOST_RE = /(?:@|\.)(uni-[a-z]+\.[a-z]{2}|uba\.ar|puc\.[a-z]{2}|usp\.br|unam\.mx|polimi\.it|ethz\.ch|epfl\.ch|tudelft\.nl|mit\.edu|stanford\.edu)$/i;
-  const EDU_INST_RE = /\b(?:universi|institut|polytechn|politecn|facultad|college|school|escuela|academia|eth\b|mit\b|tu\s)/i;
-
-  export function isAcademicChampion(u: Pick<AdminAccount, 'email' | 'institution'>): boolean {
-    if (EDU_TLD_RE.test(u.email) || EDU_HOST_RE.test(u.email)) return true;
-    const inst = u.institution?.name ?? '';
-    return EDU_INST_RE.test(inst);
-  }
-
-  export function championScore(u: AdminAccount): number {
-    let score = (u.project_count ?? 0) * 3;
-    if (u.milestones?.first_analysis) score += 2;
-    if (u.milestones?.first_save) score += 3;
-    if (u.milestones?.first_export) score += 4;
-    if (isAcademicChampion(u)) score += 3;
-    if (u.category === 'active') score += 3;
-    return score;
-  }
-
-  export function rankChampions(accounts: readonly AdminAccount[], limit = 6): AdminAccount[] {
-    return accounts
-      .filter((u) => u.is_active && !u.is_admin && championScore(u) >= 4)
-      .sort((a, b) => championScore(b) - championScore(a) || (b.project_count ?? 0) - (a.project_count ?? 0))
-      .slice(0, limit);
-  }
-</script>
-
 <script lang="ts">
   import { onMount } from 'svelte';
   import { adminAuth } from './admin-auth.svelte';
-  import { adminApi } from '../lib/api/admin';
+  import { adminApi, type AdminAccount } from '../lib/api/admin';
   import { adminErrorText } from './error-text';
   import { countryName } from './format';
   import { fmtOps, opsCopy } from './admin-ops-copy';
+  import { isAcademicChampion, rankChampions } from './admin-ops-metrics';
   import { i18n } from '../lib/i18n';
 
   let {
