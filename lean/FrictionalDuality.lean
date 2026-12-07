@@ -6,3 +6,4 @@ import FrictionalDuality.RatCheck
 import FrictionalDuality.GeneralDiscontinuity
 import FrictionalDuality.Geometry3D
 import FrictionalDuality.RatCheck3D
+import FrictionalDuality.PolyhedralDiscontinuity3D
