@@ -188,3 +188,34 @@ describe('a joint stated connection by connection', () => {
     expect(input.steels.find((s) => s.id === plate.steel)!.yieldStress).toBe(355e3);
   });
 });
+
+describe('a base plate with ribs', () => {
+  const column = [member(1, 'column', HEB200, [[0, 0, 1], [0, -1, 0], [1, 0, 0]], 'start')];
+  const base = (ribs: { layout: 'web' | 'cross'; t: number; height: number }, extra: Partial<Connection> = {}) =>
+    ({ ...defaultConnection('basePlate', 1, 1, null), length: 400, width: 400, ribs, ...extra }) as Connection;
+  const layoutOf = (c: Connection) => jointFeLayout({ origin: [0, 0, 0], members: column, connections: [c], cases: [{ id: 'c', forces: new Map([[1, [-200, 0, 30, 0, 60, 0]]]) }] });
+
+  it('stands ribs beyond the flanges in the web plane, or also beyond the flange tips, welded to the plate and the column', () => {
+    for (const [layout, count] of [['web', 2], ['cross', 6]] as const) {
+      const layout_ = layoutOf(base({ layout, t: 10, height: 150 }));
+      if (!('input' in layout_)) throw new Error(layout_.unsupportedKey);
+      const ribs = layout_.input.plates!.filter((p) => p.id.startsWith('rib'));
+      expect(ribs).toHaveLength(count);
+      const g = previewJointFe(layout_.input);
+      for (const r of ribs) {
+        const joined = [...g.welds.filter((w) => w.plate === r.id || w.to === r.id).map((w) => (w.plate === r.id ? w.to : w.plate)), ...(g.joined ?? []).filter(([a, b]) => a === r.id || b === r.id).map(([a, b]) => (a === r.id ? b : a))];
+        expect(joined.some((p) => p === 'basePlate'), r.id).toBe(true);
+        expect(joined.some((p) => p.startsWith('m1/')), r.id).toBe(true);
+      }
+    }
+  });
+
+  it('carries the column\'s moment with the ribs and says so when a rib runs into an anchor', () => {
+    const layout = layoutOf(base({ layout: 'web', t: 10, height: 150 }));
+    if (!('input' in layout)) throw new Error(layout.unsupportedKey);
+    const r = analyzeJointFe(layout.input).cases[0]!;
+    expect(r.analysis.stop).toBe('completed');
+    expect(r.passes).toBe(true);
+    expect(layoutOf(base({ layout: 'web', t: 10, height: 150 }, { anchors: 8 } as Partial<Connection>))).toMatchObject({ unsupportedKey: 'jointFe.unsupported.ribAnchor' });
+  }, 180_000);
+});
