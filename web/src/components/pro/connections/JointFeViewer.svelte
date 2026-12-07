@@ -1,0 +1,163 @@
+<script lang="ts">
+  /**
+   * A joint's finite element model in 3D with the app's scene, navigation and contour legend: the
+   * joint as assembled before the analysis, and a field over its deformed plates after it.
+   */
+  import { onDestroy, onMount } from 'svelte';
+  import * as THREE from 'three';
+  import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import '../../../styles/viewer-chrome.css';
+  import { addViewerLights, applyDefaultNavigation, createViewerControls, createViewerPerspectiveCamera, createViewerRenderer, createViewerScene } from '../../../lib/viewport3d/scene-setup';
+  import { createFrameCoalescer } from '../../../lib/viewport3d/frame-coalesce';
+  import { drawAxisGizmoOn } from '../../../lib/viewport3d/axis-gizmo';
+  import { sceneBackground } from '../../../lib/three/selection-helpers';
+  import { buildJointPreview, buildJointResult, disposeJointGroup, type JointResultView } from '../../../lib/three/joint-fe-meshes';
+  import type { FeCaseResult, FeJointGeometry } from '../../../lib/connection/fe/types';
+  import ContourLegend from '../../viewport/ContourLegend.svelte';
+
+  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem' }: {
+    geometry: FeJointGeometry;
+    result?: FeCaseResult | null;
+    view: JointResultView;
+    legendTitle?: string;
+    legendUnit?: string;
+    fitLabel: string;
+    ariaLabel: string;
+    height?: string;
+  } = $props();
+
+  let container: HTMLDivElement;
+  let gizmo: HTMLCanvasElement;
+  let renderer: THREE.WebGLRenderer | null = null;
+  let camera: THREE.PerspectiveCamera;
+  let controls: OrbitControls;
+  let scene: THREE.Scene;
+  let group: THREE.Group | null = null;
+  let fitted: FeJointGeometry | null = null;
+  let mounted = $state(false);
+  let theme = $state(0);
+  let resizeWatch: ResizeObserver | null = null;
+  let themeWatch: MutationObserver | null = null;
+  let damping = 0;
+  const frame = createFrameCoalescer<void>(() => render());
+
+  function render() {
+    if (!renderer) return;
+    controls.update();
+    renderer.render(scene, camera);
+    drawAxisGizmoOn(gizmo, camera);
+    if (damping > 0) { damping -= 1; frame.schedule(); }
+  }
+  function invalidate() { damping = 12; frame.schedule(); }
+
+  export function fit() {
+    if (!renderer || !group) return;
+    const sphere = new THREE.Box3().setFromObject(group).getBoundingSphere(new THREE.Sphere());
+    if (!(sphere.radius > 0)) return;
+    const aspect = container.clientWidth / Math.max(1, container.clientHeight);
+    const half = THREE.MathUtils.degToRad(camera.fov / 2) * Math.min(1, aspect);
+    const distance = (1.15 * sphere.radius) / Math.sin(half);
+    camera.position.copy(sphere.center).addScaledVector(new THREE.Vector3(1, -1.3, 0.75).normalize(), distance);
+    camera.near = distance / 1000;
+    camera.far = distance * 100;
+    camera.updateProjectionMatrix();
+    controls.target.copy(sphere.center);
+    camera.lookAt(sphere.center);
+    invalidate();
+  }
+
+  function resize() {
+    if (!renderer) return;
+    const w = container.clientWidth, h = container.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (!fitted && group) { fitted = geometry; fit(); }
+    invalidate();
+  }
+
+  onMount(() => {
+    scene = createViewerScene();
+    addViewerLights(scene);
+    camera = createViewerPerspectiveCamera();
+    renderer = createViewerRenderer(container);
+    controls = createViewerControls(camera, renderer.domElement);
+    applyDefaultNavigation(controls);
+    controls.addEventListener('change', () => {
+      const d = camera.position.distanceTo(controls.target);
+      camera.near = Math.max(1e-6, d / 1000);
+      camera.far = d * 100;
+      camera.updateProjectionMatrix();
+      frame.schedule();
+    });
+    controls.addEventListener('start', invalidate);
+    const root = container.ownerDocument.documentElement;
+    const paint = () => { scene.background = new THREE.Color(sceneBackground(root.dataset.theme === 'light', 'editor')); };
+    paint();
+    themeWatch = new MutationObserver(() => { paint(); requestAnimationFrame(() => { theme += 1; }); });
+    themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    resizeWatch = new ResizeObserver(resize);
+    resizeWatch.observe(container);
+    mounted = true;
+  });
+
+  onDestroy(() => {
+    frame.cancel();
+    resizeWatch?.disconnect();
+    themeWatch?.disconnect();
+    if (group) disposeJointGroup(group);
+    controls?.dispose();
+    renderer?.dispose();
+    renderer?.domElement.remove();
+    renderer = null;
+  });
+
+  $effect(() => {
+    if (!mounted) return;
+    void theme;
+    const next = result ? buildJointResult(geometry, result, view) : buildJointPreview(geometry);
+    if (group) { scene.remove(group); disposeJointGroup(group); }
+    group = next;
+    scene.add(next);
+    if (fitted !== geometry && container.clientWidth > 0 && container.clientHeight > 0) { fitted = geometry; resize(); fit(); }
+    invalidate();
+  });
+</script>
+
+<div class="jfv viewport-container" style:height>
+  <div class="jfv-canvas" bind:this={container} role="img" aria-label={ariaLabel} data-testid="joint-fe-view" data-mode={result ? 'result' : 'preview'} data-plates={geometry.plates.length} data-bolts={geometry.bolts.length} data-welds={geometry.welds.length}></div>
+  <canvas bind:this={gizmo} class="axis-gizmo" width="80" height="80" aria-hidden="true"></canvas>
+  <button class="jfv-fit" onclick={() => fit()} title={fitLabel} aria-label={fitLabel}>⤢</button>
+  {#if result}
+    <ContourLegend title={legendTitle} unit={legendUnit} min={view.range.min} max={view.range.max} />
+  {/if}
+</div>
+
+<style>
+  .jfv {
+    position: relative;
+    width: 100%;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius-lg, 6px);
+    overflow: hidden;
+  }
+  .jfv-canvas { position: absolute; inset: 0; }
+  .jfv-canvas :global(canvas) { display: block; max-width: 100%; touch-action: none; }
+  .jfv :global(.shell-legend) { bottom: 12px; }
+  .jfv-fit {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius);
+    background: color-mix(in srgb, var(--st-surface) 90%, transparent);
+    color: var(--st-text-2);
+    font-size: 14px;
+    cursor: pointer;
+    z-index: 10;
+  }
+  .jfv-fit:hover { background: var(--st-surface-3); color: var(--st-text); }
+</style>

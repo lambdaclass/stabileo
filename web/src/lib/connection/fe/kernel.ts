@@ -14,14 +14,22 @@ export function registerJointFeKernel(fns: { analyze: JsonFn | null; preview: Js
 
 export function jointFeAvailable(): boolean { return analyze !== null && preview !== null; }
 
-function call<T>(fn: JsonFn | null, what: string, input: FeJointInput): T {
-  if (!fn) throw new EngineUnavailableError(what);
+const ANALYSIS = 'the finite element analysis of the joint';
+
+/** The input as the engine reads it; a number that is not finite is refused here, where it can be named. */
+export function jointFeJson(input: FeJointInput, what = ANALYSIS): string {
   const nonFinite: string[] = [];
   const json = JSON.stringify(input, (key, v) => {
     if (typeof v === 'number' && !Number.isFinite(v)) nonFinite.push(`${key} = ${v}`);
     return v;
   });
   if (nonFinite.length) throw new EngineCheckError(what, `non-finite input: ${nonFinite.join(', ')}`);
+  return json;
+}
+
+function call<T>(fn: JsonFn | null, what: string, input: FeJointInput): T {
+  if (!fn) throw new EngineUnavailableError(what);
+  const json = jointFeJson(input, what);
   let raw: string;
   try { raw = fn(json); }
   catch (e) { throw new EngineCheckError(what, e instanceof Error ? e.message : String(e)); }
@@ -30,7 +38,7 @@ function call<T>(fn: JsonFn | null, what: string, input: FeJointInput): T {
 
 /** Assemble the joint and analyse it under every combination. */
 export function analyzeJointFe(input: FeJointInput): FeJointResult {
-  return call<FeJointResult>(analyze, 'the finite element analysis of the joint', input);
+  return call<FeJointResult>(analyze, ANALYSIS, input);
 }
 
 /** The joint as the engine assembles it, without analysing it. */

@@ -13,7 +13,7 @@ export function prunePublicBuildBranches(content, features) {
     for (const child of children(node)) componentNames(child);
   }
   function value(node, flags) {
-    const key = /^__PUBLIC_FEATURES__\.(accounts|research|tools|diagramGame|globalAxes|proPlatesUnified|proRcSheets)$/.exec(content.slice(node.start, node.end));
+    const key = /^__PUBLIC_FEATURES__\.(accounts|research|tools|diagramGame|globalAxes|proPlatesUnified|proRcSheets|proJointFe)$/.exec(content.slice(node.start, node.end));
     if (key) {
       flags?.add(key[1]);
       return features[key[1]];

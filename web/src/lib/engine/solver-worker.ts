@@ -12,6 +12,7 @@
  *   { type: 'certify', id, name, input: args }          → any export of the registry in `wasm-solver.ts`
  *                                                         (`isCertifyExport`: certificates, bundles, the
  *                                                         discretization estimate), its results dropped
+ *   { type: 'joint', id, input: string }               → finite element analysis of a joint, JSON in and out
  * Inputs/outputs are plain JS objects — structured-cloned both ways, no JSON text.
  */
 
@@ -119,6 +120,20 @@ self.onmessage = async (e: MessageEvent) => {
       const args: unknown[] = Array.isArray(msg.input) ? msg.input : [];
       const wireArgs = args.map(a => a && typeof a === 'object' ? finiteObjectWire(a) : a);
       self.postMessage({ type: 'result', id: msg.id, result: readCertifyAnswer(name, (fn as (...a: unknown[]) => unknown)(...wireArgs)) });
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
+    return;
+  }
+
+  if (__PUBLIC_FEATURES__.proJointFe && msg.type === 'joint') {
+    const analyze = wasmExports.analyze_joint;
+    if (!ready || typeof analyze !== 'function') {
+      self.postMessage({ type: 'result', id: msg.id, error: 'Worker joint analysis not available' });
+      return;
+    }
+    try {
+      self.postMessage({ type: 'result', id: msg.id, result: (analyze as (json: string) => string)(msg.input) });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }

@@ -72,7 +72,7 @@ export interface FeJointInput {
   bearing?: string | null;
   cases: { id: string; forces: { member: string; forces: [number, number, number, number, number, number] }[] }[];
   plateFactor?: number;
-  options?: { layers?: number; bearingRing?: number; strainLimit?: number };
+  options?: { layers?: number; bearingRing?: number; strainLimit?: number; meshFactor?: number };
 }
 
 export interface FePlateGeometry { id: string; part: string; origin: Vec3; u: Vec3; v: Vec3; outline: [number, number][]; openings: [number, number][][]; thickness: number }
@@ -133,7 +133,15 @@ export interface FeAnalysis {
 }
 
 export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing';
-export interface FeCheck { part: string; kind: FeCheckKind; demand: number; capacity: number; ratio: number }
+export interface FeCheck {
+  part: string;
+  kind: FeCheckKind;
+  demand: number;
+  capacity: number;
+  ratio: number;
+  /** False for a level that is reported and is not a limit: a weld's stress, which stays at the strength once it yields. */
+  decides: boolean;
+}
 
 export interface FeCaseResult {
   id: string;

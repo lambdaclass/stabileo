@@ -1,0 +1,173 @@
+/**
+ * A joint's finite element model as three.js objects: the solids before the analysis, and after it
+ * the meshes given thickness, displaced and painted on the scale of the field.
+ */
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { colourFor } from '../colour-maps';
+import { buildJointPreview, buildJointResult, deformationScale, fieldRange, partRatio, plateField, type JointResultView } from '../joint-fe-meshes';
+import type { FeAnalysis, FeCaseResult, FeJointGeometry, FePlateResult } from '../../connection/fe/types';
+
+const geometry: FeJointGeometry = {
+  plates: [
+    { id: 'm1/web', part: 'm1', origin: [0, 0, 0], u: [1, 0, 0], v: [0, 0, 1], outline: [[0, 0], [0.2, 0], [0.2, 0.1], [0, 0.1]], openings: [], thickness: 0.01 },
+    { id: 'endPlate', part: 'endPlate', origin: [0.2, -0.05, 0], u: [0, 1, 0], v: [0, 0, 1], outline: [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]], openings: [[[0.04, 0.04], [0.06, 0.04], [0.06, 0.06], [0.04, 0.06]]], thickness: 0.02 },
+  ],
+  bolts: [
+    { id: 'b0', head: [0.19, 0, 0.05], end: [0.22, 0, 0.05], diameter: 0.016, headDiameter: 0.027, plates: ['m1/web', 'endPlate'], anchored: false },
+    { id: 'a0', head: [0.19, 0.03, 0.05], end: [0.5, 0.03, 0.05], diameter: 0.02, headDiameter: 0.044, plates: ['endPlate'], anchored: true },
+  ],
+  welds: [{ id: 'm1/web>endPlate', plate: 'm1/web', to: 'endPlate', throat: 0.004, sides: 'both', from: [0.2, 0, 0], until: [0.2, 0, 0.1] }],
+  ends: [],
+};
+
+const web: FePlateResult = {
+  id: 'm1/web',
+  nodes: [[0, 0, 0], [0.1, 0, 0], [0.2, 0, 0], [0, 0, 0.1], [0.1, 0, 0.1], [0.2, 0, 0.1]],
+  quads: [[0, 1, 4, 3], [1, 2, 5, 4]],
+  bearingZone: [false, true],
+  displacement: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0.001], [0, 0, 0.002]],
+  stress: [0, 50e3, 400e3, 0, 100e3, 200e3],
+  plasticStrain: [0, 0, 0.01, 0, 0, 0.025],
+  contactPressure: [0, 0, 0, 0, 0, 0],
+  maxStress: 200e3,
+  maxPlasticStrain: 0.025,
+  utilization: 0.5,
+};
+
+const analysis: FeAnalysis = {
+  loadFactor: 1, stop: 'completed', failure: null, steps: [], plates: [web], welds: [], bolts: [], ends: [], foundations: [], history: [],
+  size: { nodes: 6, elements: 2, equations: 36 },
+};
+
+const result: FeCaseResult = {
+  id: 'c1', analysis, utilization: 0.9, passes: true, unbalancedForce: [0, 0, 0], unbalancedMoment: [0, 0, 0],
+  checks: [
+    { part: 'm1/web', kind: 'plateStrain', demand: 0.025, capacity: 0.05, ratio: 0.5, decides: true },
+    { part: 'b0', kind: 'boltTension', demand: 30, capacity: 100, ratio: 0.3, decides: true },
+    { part: 'b0@endPlate', kind: 'bearing', demand: 90, capacity: 100, ratio: 0.9, decides: true },
+    { part: 'b01', kind: 'boltShear', demand: 150, capacity: 100, ratio: 1.5, decides: true },
+    { part: 'm1/web>endPlate', kind: 'weldStress', demand: 100e3, capacity: 100e3, ratio: 1, decides: false },
+    { part: 'm1/web>endPlate', kind: 'weldStrain', demand: 0.06, capacity: 0.05, ratio: 1.2, decides: true },
+  ],
+};
+
+const view = (patch: Partial<JointResultView> = {}): JointResultView => ({ field: 'stress', range: fieldRange(analysis, 'stress', 0.05), deformation: 0, mesh: false, strainLimit: 0.05, ...patch });
+const meshOf = (group: THREE.Object3D, name: string) => group.children.find((c) => c.name === name)!.children.find((c) => (c as THREE.Mesh).isMesh) as THREE.Mesh;
+const box = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o);
+
+describe('the fields of a plate', () => {
+  it('reads each one in the unit it is shown in', () => {
+    expect(plateField(web, 'stress', 0.05)[2]).toBeCloseTo(400, 12);
+    expect(plateField(web, 'plasticStrain', 0.05)[5]).toBeCloseTo(2.5, 12);
+    expect(plateField(web, 'utilization', 0.05)[5]).toBeCloseTo(0.5, 12);
+    expect(plateField(web, 'displacement', 0.05)[5]).toBeCloseTo(2, 12);
+    expect(plateField(web, 'contactPressure', 0.05)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it('scales stress and strain to the largest value outside the bolt rings, and a field of zeros to a nominal span', () => {
+    expect(fieldRange(analysis, 'stress', 0.05)).toEqual({ min: 0, max: 200 });
+    expect(fieldRange(analysis, 'plasticStrain', 0.05)).toEqual({ min: 0, max: 2.5 });
+    expect(fieldRange(analysis, 'utilization', 0.05)).toEqual({ min: 0, max: 1 });
+    expect(fieldRange(analysis, 'displacement', 0.05)).toEqual({ min: 0, max: 2 });
+    expect(fieldRange(analysis, 'contactPressure', 0.05)).toEqual({ min: 0, max: 1 });
+    const elastic = { ...analysis, plates: [{ ...web, maxPlasticStrain: 0 }] };
+    expect(fieldRange(elastic, 'plasticStrain', 0.05)).toEqual({ min: 0, max: 5 });
+  });
+
+  it('takes a part\'s ratio from its own checks and a bolt\'s bearing on every plate, not from a bolt whose id only begins alike', () => {
+    expect(partRatio(result, 'b0')).toBe(0.9);
+    expect(partRatio(result, 'm1/web')).toBe(0.5);
+    expect(partRatio(result, 'none')).toBe(0);
+    expect(partRatio({ ...result, checks: result.checks.filter((c) => c.kind !== 'weldStrain') }, 'm1/web>endPlate')).toBe(0);
+  });
+
+  it('draws the largest displacement as about a twentieth of the joint, on a round factor', () => {
+    expect(deformationScale(analysis)).toBe(5);
+    const still = { ...analysis, plates: [{ ...web, displacement: web.displacement.map(() => [0, 0, 0] as [number, number, number]) }] };
+    expect(deformationScale(still)).toBe(1);
+    const large = { ...analysis, plates: [{ ...web, displacement: web.displacement.map(() => [0, 0, 0.5] as [number, number, number]) }] };
+    expect(deformationScale(large)).toBe(1);
+  });
+});
+
+describe('the joint before the analysis', () => {
+  const group = buildJointPreview(geometry);
+
+  it('cuts each plate from its outline at its thickness, about its mid-plane', () => {
+    const b = box(meshOf(group, 'm1/web'));
+    expect(b.min.toArray().map((v) => +v.toFixed(6))).toEqual([0, -0.005, 0]);
+    expect(b.max.toArray().map((v) => +v.toFixed(6))).toEqual([0.2, 0.005, 0.1]);
+    const plate = box(meshOf(group, 'endPlate'));
+    expect(plate.min.toArray().map((v) => +v.toFixed(6))).toEqual([0.19, -0.05, 0]);
+    expect(plate.max.toArray().map((v) => +v.toFixed(6))).toEqual([0.21, 0.05, 0.1]);
+  });
+
+  it('paints the connection\'s own plates apart from the members\'', () => {
+    const colour = (name: string) => (meshOf(group, name).material as THREE.MeshLambertMaterial).color.getHex();
+    expect(colour('endPlate')).not.toBe(colour('m1/web'));
+  });
+
+  it('gives a bolt a shank, a head and a nut, and an anchor no nut', () => {
+    const parts = (name: string) => group.children.find((c) => c.name === name)!.children.length;
+    expect(parts('b0')).toBe(3);
+    expect(parts('a0')).toBe(2);
+    const shank = box(group.children.find((c) => c.name === 'b0')!.children[0]!);
+    expect(shank.min.x).toBeCloseTo(0.19, 6);
+    expect(shank.max.x).toBeCloseTo(0.22, 6);
+  });
+
+  it('lays a weld along its seam', () => {
+    const weld = box(group.children.find((c) => c.name === 'm1/web>endPlate')!);
+    expect(weld.min.z).toBeCloseTo(0, 6);
+    expect(weld.max.z).toBeCloseTo(0.1, 6);
+  });
+});
+
+describe('the joint under a combination', () => {
+  it('gives the mesh its thickness, closes its border and paints each node on the field\'s scale', () => {
+    const mesh = meshOf(buildJointResult(geometry, result, view()), 'm1/web');
+    const position = mesh.geometry.getAttribute('position'), colour = mesh.geometry.getAttribute('color');
+    expect(position.count).toBe(12);
+    expect(mesh.geometry.getIndex()!.count).toBe(2 * 12 + 6 * 6);
+    expect([position.getY(0), position.getY(6)].map((v) => +v.toFixed(6))).toEqual([-0.005, 0.005]);
+    const expected = new THREE.Color(colourFor('shell', 100, 0, 200));
+    for (const at of [4, 10]) {
+      expect(colour.getX(at)).toBeCloseTo(expected.r, 6);
+      expect(colour.getY(at)).toBeCloseTo(expected.g, 6);
+      expect(colour.getZ(at)).toBeCloseTo(expected.b, 6);
+    }
+    const top = new THREE.Color(colourFor('shell', 200, 0, 200));
+    expect(colour.getX(2)).toBeCloseTo(top.r, 6);
+  });
+
+  it('moves the nodes by the displacement times the factor, and the bolts and welds with their plates', () => {
+    const still = buildJointResult(geometry, result, view());
+    const moved = buildJointResult(geometry, result, view({ deformation: 10 }));
+    const z = (g: THREE.Group, at: number) => meshOf(g, 'm1/web').geometry.getAttribute('position').getZ(at);
+    expect(z(moved, 5) - z(still, 5)).toBeCloseTo(0.02, 6);
+    expect(z(moved, 0) - z(still, 0)).toBeCloseTo(0, 9);
+    const weldTop = (g: THREE.Group) => box(g.children.find((c) => c.name === 'm1/web>endPlate')!).max.z;
+    expect(weldTop(moved) - weldTop(still)).toBeCloseTo(0.02, 6);
+  });
+
+  it('draws the mesh lines only when asked, and the border always', () => {
+    const lines = (mesh: boolean) => (buildJointResult(geometry, result, view({ mesh })).children.find((c) => c.name === 'm1/web')!.children.find((c) => (c as THREE.LineSegments).isLineSegments) as THREE.LineSegments).geometry.getIndex()!.count;
+    expect(lines(false)).toBe(6 * 4 + 6 * 2);
+    expect(lines(true)).toBe(7 * 4 + 6 * 2);
+  });
+
+  it('paints bolts and welds by their ratio on the utilization field, and marks only the failing ones otherwise', () => {
+    const colourOf = (g: THREE.Group, name: string) => {
+      const o = g.children.find((c) => c.name === name)!;
+      const mesh = ((o as THREE.Mesh).isMesh ? o : o.children[0]) as THREE.Mesh;
+      return (mesh.material as THREE.MeshLambertMaterial).color.getHex();
+    };
+    const used = buildJointResult(geometry, result, view({ field: 'utilization', range: { min: 0, max: 1 } }));
+    expect(colourOf(used, 'b0')).toBe(new THREE.Color(colourFor('shell', 0.9, 0, 1)).getHex());
+    const stress = buildJointResult(geometry, result, view());
+    const idle = buildJointPreview(geometry);
+    expect(colourOf(stress, 'b0')).toBe(colourOf(idle, 'b0'));
+    expect(colourOf(stress, 'm1/web>endPlate')).not.toBe(colourOf(idle, 'm1/web>endPlate'));
+  });
+});

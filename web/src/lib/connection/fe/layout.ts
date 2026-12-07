@@ -34,6 +34,8 @@ export interface FeJointSpec {
   cases: { id: string; forces: Map<number, [number, number, number, number, number, number]> }[];
   /** Concrete under a base, MPa. */
   concreteFc?: number;
+  /** Factor on the engine's own mesh size: above one for a coarser, quicker model. */
+  meshFactor?: number;
 }
 
 export type FeLayout = { input: FeJointInput } | { unsupportedKey: string };
@@ -44,6 +46,7 @@ const FEXX = 480;
 const WELD_PHI = 0.6;
 const ANCHOR_FU = 370;
 const ANCHOR_EMBEDMENT = 0.3;
+const END_COVER = 0.02;
 const MM = 1e-3;
 const MPA = 1e3;
 
@@ -98,7 +101,8 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
   };
   const plateSteel = steel(PLATE_STEEL.fy, PLATE_STEEL.fu);
   if (spec.members.some((m) => !m.section)) return { unsupportedKey: 'jointFe.unsupported.section' };
-  const main = spec.members.find((m) => m.id === spec.mainId) ?? spec.members[0];
+  const base = spec.typology === 'basePinned' || spec.typology === 'baseFixed';
+  const main = spec.members.find((m) => m.id === spec.mainId) ?? spec.members.find((m) => (m.kind === 'column') === base) ?? spec.members[0];
   if (!main?.section) return { unsupportedKey: 'jointFe.unsupported.section' };
   const p = spec.params, t = p.plateT * MM;
   const member = (m: FeJointMember, offset: number, length: number): FeMemberInput =>
@@ -115,7 +119,18 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
     ? { d: s.h / MM, bf: s.b / MM, tf: s.tf / MM, tw: s.tw / MM }
     : s.shape === 'flat' ? { d: s.b / MM, bf: s.t / MM, tf: s.t / MM, tw: s.t / MM } : { d: s.h / MM, bf: s.b / MM, tf: s.t / MM, tw: s.t / MM });
   const columns = spec.members.filter((m) => m !== main && m.kind === 'column');
-  const stubOf = (m: FeJointMember, cover: number) => member(m, 0, cover + depthOf(m.section!));
+  const through = (m: FeJointMember) => spec.members.some((o) => o !== m && dot(outOf(o), outOf(m)) < -0.95);
+  const stubOf = (m: FeJointMember) => {
+    const axis = outOf(m);
+    let behind = 0, ahead = 0;
+    for (const plate of plates) for (const [x, y] of plate.outline) {
+      const along = dot(add(add(add(plate.origin, plate.u, x), plate.v, y), spec.origin, -1), axis);
+      behind = Math.min(behind, along);
+      ahead = Math.max(ahead, along);
+    }
+    const back = through(m) || behind === 0 ? 0 : END_COVER - behind;
+    return member(m, -back, back + ahead + depthOf(m.section!));
+  };
   const lowest = (list: FeJointMember[]) => [...list].sort((a, b) => outOf(a)[2] - outOf(b)[2])[0];
 
   switch (spec.typology) {
@@ -129,7 +144,7 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
       plates.push({ id: 'endPlate', origin: add(add(at, lat, -bp * MM / 2), up, -hp * MM / 2), u: lat, v: up, outline: rectangle(bp * MM, hp * MM), thickness: t, steel: plateSteel });
       rowsZ.forEach((z, r) => [-g / 2, g / 2].forEach((x, c) => bolts.push(bolt(`b${r}${c}`, add(add(add(spec.origin, dir, face), lat, x * MM), up, z * MM), dir, p.boltD, p.boltGrade))));
       members.push(member(main, face + t, 1.5 * section.h));
-      for (const c of columns) members.push(stubOf(c, hp * MM / 2));
+      for (const c of columns) members.push(stubOf(c));
       if (p.stiffeners && column.section?.shape === 'i') {
         const c = column.section, along = column.axes[0];
         const level = (section.h - section.tf) / 2;
@@ -153,7 +168,7 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
       for (let k = 0; k < p.rows; k++) bolts.push(bolt(`b${k}`, add(add(spec.origin, dir, face + (w - le) * MM), up, (k - (p.rows - 1) / 2) * pitch * MM), lat, p.boltD, p.boltGrade));
       members.push(member(main, face + 0.01, 1.5 * section.h));
       const others = spec.members.filter((m) => m !== main);
-      for (const o of others) members.push(stubOf(o, h * MM / 2));
+      for (const o of others) members.push(stubOf(o));
       bearing = `m${lowest(others).id}`;
       break;
     }
@@ -179,6 +194,7 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
     steels: [...steels.values()], members, plates, bolts,
     welds: { throat: Math.SQRT1_2 * p.weldLeg * MM, strength: WELD_PHI * 0.6 * FEXX * MPA, criterion: { elliptical: { transverse: 1 } } },
     foundation, bearing, cases, plateFactor: 0.9,
+    ...(spec.meshFactor !== undefined && spec.meshFactor !== 1 ? { options: { meshFactor: spec.meshFactor } } : {}),
   };
   return { input };
 }
