@@ -186,6 +186,7 @@ jobs:
         env:
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
           PR_ALLOWANCES: ${{ steps.scope.outputs.allowances }}
+          NODE_OPTIONS: --max-old-space-size=8192
         run: |
           if [ "$PR_ALLOWANCES" = true ]; then
             route-tools/.github/scripts/route-size-from-base.sh route-main . --pr-allowances
