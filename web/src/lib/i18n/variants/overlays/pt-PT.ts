@@ -540,6 +540,7 @@ const overlay: Record<string, string> = {
   "steel.workflow.geometry.blocked": "O modelo registra uma Lb declarada por barra, não os travamentos: qual barra trava qual continua sem registo.",
   "steel.workflow.geometry.lbDetail": "Sem Lb declarada o cálculo toma o comprimento da barra física — sem travamento de ponta a ponta da cadeia. É conservador para flexão, e continua sendo uma hipótese que o utilizador não fez. Não se substitui por uma fração inventada de L: uma Lb menor se declara.",
   "steel.workflow.grade.purpose": "De que aço é cada barra, e se o utilizador declarou ou o app inferiu.",
+  "steelSheet.aisc.slenderness": "Os limites de esbeltez 200 e 300 são recomendações na AISC 360-22 (notas ao utilizador de D1 e E2): não são verificados.",
   "stress.rankineHelp": "Critério de Rankine (máx. tensão normal):\nmax(|σ₁|, |σ₃|) ≤ fy\n\nApropriado para materiais frágeis (betão, rocha).\nPara aço, prefira Von Mises.",
   "templates.error.notJson": "O ficheiro não é JSON.",
   "templates.error.notTemplate": "O ficheiro não é um template de escritório.",
