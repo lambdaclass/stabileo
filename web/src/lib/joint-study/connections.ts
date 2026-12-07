@@ -42,6 +42,10 @@ export interface EndPlateConnection extends Joined {
   flangeWeld: WeldSpec;
   webWeld: WeldSpec;
   stiffeners: boolean;
+  /** Where the plate reaches past the member's flanges, with a row of bolts there; flush when neither. Both when absent. */
+  extension?: 'both' | 'top' | 'bottom' | 'none';
+  /** A haunch welded under the bottom flange at the plate, depth and length in mm: a web of the member's thickness and a flange of its width along the slope. */
+  haunch?: { depth: number; length: number } | null;
 }
 
 /** The member's end welded straight to the face of what carries it. */
