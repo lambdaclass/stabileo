@@ -301,7 +301,7 @@ it('known wrong result: #1927 — review 02554e208: guided axis, signed upper-fi
 it('every locale that states Exercise 11 asks for the upper-fibre normal stress with its sign', () => {
   const signed: Record<string, string> = {
     en: 'signed normal stress', es: 'con signo', pt: 'com sinal', de: 'mit Vorzeichen', fr: 'avec son signe', tr: 'işaretiyle birlikte',
-    hu: 'előjelével együtt', zh: '（带符号）', ru: 'со знаком', ar: 'بإشارته', hi: 'चिह्न सहित', id: 'bertanda', it: 'con segno', ja: '符号付き', ko: '부호 있는',
+    hu: 'előjelével együtt', zh: '（带符号）', ru: 'со знаком', nl: 'met teken', ar: 'بإشارته', hi: 'चिह्न सहित', id: 'bertanda', it: 'con segno', ja: '符号付き', ko: '부호 있는',
   };
   for (const [lang, dict] of Object.entries(ALL_DICTS)) {
     for (const key of ['edu.ex11Desc', 'edu.ex11DescP']) {

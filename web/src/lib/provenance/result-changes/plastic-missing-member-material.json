@@ -28,7 +28,10 @@
     "fr": "Matériau plastique manquant pour une barre",
     "hu": "Hiányzó anyag a rúd képlékeny vizsgálatánál",
     "tr": "Çubuğun plastik malzeme kaydı eksik",
-    "zh": "杆件缺少塑性材料记录"
+    "zh": "杆件缺少塑性材料记录",
+    "it": "Materiale plastico mancante su un’asta di telaio",
+    "nl": "Ontbrekend plastisch materiaal bij een raamwerkstaaf",
+    "ru": "Отсутствует пластический материал у рамного стержня"
   },
   "explanation": {
     "en": "Supply the member’s plastic material when deriving its capacity from yield stress. Earlier direct solver inputs could certify a default strength.",
@@ -38,7 +41,10 @@
     "fr": "Renseignez le matériau de la barre pour calculer sa capacité à partir de la limite d’élasticité. Une saisie directe pouvait auparavant certifier une résistance par défaut.",
     "hu": "A folyáshatárból számított teherbíráshoz adja meg a rúd anyagát a képlékeny anyagok táblájában. Közvetlen bemenetnél korábban az alapértelmezett szilárdság is tanúsítást kaphatott.",
     "tr": "Kapasiteyi akma gerilmesinden hesaplamak için çubuğun plastik malzemesini belirtin. Önceden doğrudan çözücü girdisinde varsayılan dayanım doğrulanabiliyordu.",
-    "zh": "根据屈服应力计算承载力时，必须提供杆件的塑性材料记录。此前直接输入求解器时，默认强度可能通过认证。"
+    "zh": "根据屈服应力计算承载力时，必须提供杆件的塑性材料记录。此前直接输入求解器时，默认强度可能通过认证。",
+    "it": "Fornisci il materiale plastico dell’asta quando la sua capacità si ricava dalla tensione di snervamento. In precedenza input diretti al solutore potevano certificare una resistenza predefinita.",
+    "nl": "Geef het plastische materiaal van de staaf op wanneer de capaciteit uit de vloeigrens wordt afgeleid. Eerdere directe invoer voor de rekenkern kon een standaardsterkte certificeren.",
+    "ru": "Задайте пластический материал стержня, если его несущая способность определяется по пределу текучести. Раньше прямые входные данные расчётного ядра могли сертифицировать прочность по умолчанию."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-plastic-mixed-grade-members.md",

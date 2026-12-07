@@ -28,7 +28,10 @@
     "fr": "Ruine plastique de barres de même section en aciers différents",
     "hu": "Azonos szelvényű, különböző acélminőségű rudak képlékeny tönkremenetele",
     "tr": "Aynı kesiti kullanan farklı çelik sınıflarındaki çubukların plastik göçmesi",
-    "zh": "相同截面、不同钢材牌号杆件的塑性倒塌"
+    "zh": "相同截面、不同钢材牌号杆件的塑性倒塌",
+    "it": "Collasso plastico di aste che condividono una sezione con acciai di classe diversa",
+    "nl": "Plastisch bezwijken van staven die een doorsnede delen met verschillende staalsoorten",
+    "ru": "Пластическое разрушение стержней с общим сечением из сталей разных марок"
   },
   "explanation": {
     "en": "Each member uses its own yield stress. Rerun plastic analyses where members share a section but have different materials.",
@@ -38,7 +41,10 @@
     "fr": "Chaque barre utilise sa propre limite d’élasticité. Relancez les analyses plastiques si des barres de même section ont des matériaux différents.",
     "hu": "Minden rúd a saját folyáshatárát használja. Ismételje meg a képlékeny vizsgálatot, ha azonos szelvényű rudak anyaga eltér.",
     "tr": "Her çubuk kendi akma gerilmesini kullanır. Aynı kesiti kullanan çubukların malzemeleri farklıysa plastik analizi yeniden çalıştırın.",
-    "zh": "每根杆件使用自身材料的屈服应力。如果相同截面的杆件采用不同材料，请重新运行塑性分析。"
+    "zh": "每根杆件使用自身材料的屈服应力。如果相同截面的杆件采用不同材料，请重新运行塑性分析。",
+    "it": "Ogni asta usa la propria tensione di snervamento. Ripeti le analisi plastiche in cui le aste condividono una sezione ma hanno materiali diversi.",
+    "nl": "Elke staaf gebruikt haar eigen vloeigrens. Herhaal plastische analyses waarin staven een doorsnede delen maar verschillende materialen hebben.",
+    "ru": "Каждый стержень использует собственный предел текучести. Повторите пластические расчёты, в которых стержни имеют общее сечение, но разные материалы."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-plastic-mixed-grade-members.md",

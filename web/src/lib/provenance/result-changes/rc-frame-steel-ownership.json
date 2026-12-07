@@ -24,7 +24,10 @@
     "fr": "État du ferraillage des éléments du portique",
     "tr": "Çerçeve elemanlarında donatı durumu",
     "zh": "框架构件配筋状态",
-    "hu": "A keretelemek vasalási állapota"
+    "hu": "A keretelemek vasalási állapota",
+    "it": "Stato dell’armatura del telaio nei disegni c.a. misti",
+    "nl": "Wapeningsstatus van raamwerken in gemengde tekeningen van gewapend beton",
+    "ru": "Состояние армирования рам на смешанных чертежах железобетона"
   },
   "explanation": {
     "en": "A floor panel or footing could make a bare beam or column with the same number appear modelled. Review previous reinforcement status summaries.",
@@ -34,7 +37,10 @@
     "fr": "Une dalle ou une semelle pouvait faire apparaître une poutre ou un poteau sans armatures portant le même numéro comme modélisé. Vérifiez les anciens bilans de ferraillage.",
     "tr": "Bir döşeme veya temel, aynı numaralı donatısız kirişin ya da kolonun modellenmiş görünmesine yol açabiliyordu. Önceki donatı durumu özetlerini gözden geçirin.",
     "zh": "楼板或基础的钢筋可能导致编号相同的无钢筋梁柱显示为已建模。请复核先前的配筋状态汇总。",
-    "hu": "Egy lemez vagy alaptest vasalása miatt az azonos számú, vasalatlan gerenda vagy oszlop modellezettként jelenhetett meg. Ellenőrizze a korábbi vasalási állapotösszesítőket."
+    "hu": "Egy lemez vagy alaptest vasalása miatt az azonos számú, vasalatlan gerenda vagy oszlop modellezettként jelenhetett meg. Ellenőrizze a korábbi vasalási állapotösszesítőket.",
+    "it": "Un pannello di solaio o un plinto poteva far apparire armata una trave o un pilastro privo di armatura con lo stesso numero. Rivedi i riepiloghi precedenti dello stato dell’armatura.",
+    "nl": "Een vloerveld of fundering kon een onbewapende ligger of kolom met hetzelfde nummer als gemodelleerd laten lijken. Controleer eerdere overzichten van de wapeningsstatus.",
+    "ru": "Панель перекрытия или фундамент могли заставить неармированную балку или колонну с тем же номером выглядеть смоделированной. Проверьте прежние сводки состояния армирования."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-rc-frame-steel-ownership.md",

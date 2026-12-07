@@ -22,7 +22,10 @@
     "fr": "Déplacement en toiture dans le balayage des stabilisateurs",
     "tr": "Payanda örneğinde çatı ötelenmesi",
     "hu": "Tetőelmozdulás a merevítőkar szintjének vizsgálatában",
-    "zh": "伸臂桁架示例中各层方案的屋顶侧移"
+    "zh": "伸臂桁架示例中各层方案的屋顶侧移",
+    "it": "Spostamento in copertura nella scansione della galleria con outrigger",
+    "nl": "Dakverplaatsing in de reeks van het galerijvoorbeeld met outrigger",
+    "ru": "Смещение покрытия в переборе примера галереи с аутриггером"
   },
   "explanation": {
     "en": "The chart solves the uniform core between its base, outrigger and roof at each trial level. Roof drifts can differ in floating-point roundoff.",
@@ -32,7 +35,10 @@
     "fr": "Pour chaque niveau, le graphique calcule le noyau uniforme entre la base, le stabilisateur et la toiture. Les déplacements peuvent présenter des écarts d’arrondi.",
     "tr": "Grafik her deneme katında düzgün çekirdeği taban, payanda ve çatı arasında çözer. Çatı ötelenmesinde yuvarlamadan kaynaklanan farklar olabilir.",
     "hu": "A grafikon minden vizsgált szinten az alap, a merevítőkar és a tető között számítja az állandó keresztmetszetű mag viselkedését. A tetőelmozdulás kerekítési eltérést mutathat.",
-    "zh": "图表针对每个候选楼层，仅在基础、伸臂连接点和屋顶之间对均匀核心筒建模求解。屋顶侧移可能存在浮点舍入差异。"
+    "zh": "图表针对每个候选楼层，仅在基础、伸臂连接点和屋顶之间对均匀核心筒建模求解。屋顶侧移可能存在浮点舍入差异。",
+    "it": "Il grafico risolve il nucleo uniforme tra la base, l’outrigger e la copertura a ogni livello di prova. Gli spostamenti in copertura possono differire per arrotondamenti in virgola mobile.",
+    "nl": "De grafiek berekent de uniforme kern tussen de voet, de outrigger en het dak op elk proefniveau. De dakverplaatsingen kunnen verschillen door afrondingen in drijvendekommagetallen.",
+    "ru": "График рассчитывает однородное ядро между основанием, аутриггером и покрытием на каждом пробном уровне. Смещения покрытия могут отличаться из-за округления чисел с плавающей запятой."
   },
   "changelog": {
     "file": "docs/results-changes/2026-11-gallery-outrigger-sweep.md",
