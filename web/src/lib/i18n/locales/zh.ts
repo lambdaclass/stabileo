@@ -7515,8 +7515,6 @@ const zh: Translations = {
   "solveSettings.title": "求解之前",
   "solveSettings.noPlates": "此模型没有需要划分网格的板。",
   "proRibbon.solveGoDesc": "求解模型并打开“分析”查看结果",
-  "storeys.showBar": "在模型上显示范围",
-  "storeys.hideBar": "隐藏范围；编辑恢复为仅本层，可在“轴网与楼层”中重新显示",
   "ids.toggle": "编号",
   "view.units": "单位和小数位",
   "view.decimalsAuto": "自动",

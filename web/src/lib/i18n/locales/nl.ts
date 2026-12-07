@@ -7407,8 +7407,6 @@ const nl: Translations = {
   "solveSettings.title": "Vóór het rekenen",
   "solveSettings.noPlates": "Dit model heeft geen platen om te meshen.",
   "proRibbon.solveGoDesc": "Het model doorrekenen en Analyse met de resultaten openen",
-  "storeys.showBar": "Bereik op het model tonen",
-  "storeys.hideBar": "Bereik verbergen; bewerkingen gelden weer voor deze verdieping, en Raster en niveaus toont het opnieuw",
   "ids.toggle": "ID's",
   "view.units": "Eenheden en decimalen",
   "view.decimalsAuto": "auto",

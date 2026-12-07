@@ -7054,8 +7054,6 @@ const de: Translations = {
   'solveSettings.title': 'Vor dem Berechnen',
   'solveSettings.noPlates': 'Dieses Modell hat keine Platten zum Vernetzen.',
   'proRibbon.solveGoDesc': 'Modell berechnen und Berechnung mit den Ergebnissen öffnen',
-  'storeys.showBar': 'Bereich am Modell anzeigen',
-  'storeys.hideBar': 'Bereich ausblenden; Änderungen gelten wieder nur für dieses Geschoss, Raster und Geschosse blendet ihn wieder ein',
   'ids.toggle': 'IDs',
   'view.units': 'Einheiten und Dezimalstellen',
   'view.decimalsAuto': 'auto',

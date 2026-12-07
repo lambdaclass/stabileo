@@ -7054,8 +7054,6 @@ const fr: Translations = {
   'solveSettings.title': 'Avant le calcul',
   'solveSettings.noPlates': 'Ce modèle n\'a pas de plaques à mailler.',
   'proRibbon.solveGoDesc': 'Calculer le modèle et ouvrir Analyse avec ses résultats',
-  'storeys.showBar': 'Afficher la portée sur le modèle',
-  'storeys.hideBar': 'Masquer la portée ; les modifications reviennent à cet étage, et Grille et niveaux l\'affiche à nouveau',
   'ids.toggle': 'ID',
   'view.units': 'Unités et décimales',
   'view.decimalsAuto': 'auto',

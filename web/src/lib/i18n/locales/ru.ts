@@ -7483,8 +7483,6 @@ const ru: Translations = {
   'solveSettings.title': 'Перед расчётом',
   'solveSettings.noPlates': 'В этой модели нет пластин для разбиения.',
   'proRibbon.solveGoDesc': 'Рассчитать модель и открыть «Анализ» с результатами',
-  'storeys.showBar': 'Показывать область на модели',
-  'storeys.hideBar': 'Скрыть область; правки снова относятся к этому этажу, а «Сетка и уровни» покажет её снова',
   'ids.toggle': 'Номера',
   'view.units': "Единицы и десятичные знаки",
   'view.decimalsAuto': "авто",

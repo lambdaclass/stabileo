@@ -15,13 +15,12 @@ under Solve.
 
 Node ids start off. The Nodes, Members and Shells panels in PRO, and the node and member tools in
 Basic, carry an IDs check bound to the same setting as View or Settings. The members panel starts
-at its top, with the link to a member's specifications in its count row. The storey scope sits at
-the bottom right of the model and closes with ×, back to this storey; Grid and levels shows it
-again.
+at its top, with the link to a member's specifications in its count row. The note on what a
+selection took on the equal storeys sits at the bottom right of the model.
 
 On a phone, Basic's and PRO's bars are drawn alike: a File menu (new, open, examples, tutorials,
 save, project), undo and redo, one pointer button that switches between moving the view and
-selecting (Basic's offers moving nodes from its caret), and the view control at the right end.
+selecting (Basic 2D's offers moving nodes from its caret), and the view control at the right end.
 Neither floats over the model any more, and the 2D/3D button left Basic's bar because the mode
 selector above switches it. PRO's bar opens the sheet on Model, Analyse or Design the way Basic's
 ribbon opens its panel. While a stage's commands are up they are the whole sheet. Inside a

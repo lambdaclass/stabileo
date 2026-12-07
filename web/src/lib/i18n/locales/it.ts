@@ -7352,8 +7352,6 @@ const it: Translations = {
   'solveSettings.title': 'Prima del calcolo',
   'solveSettings.noPlates': 'Questo modello non ha piastre da meshare.',
   'proRibbon.solveGoDesc': 'Calcola il modello e apri Analizza con i risultati',
-  'storeys.showBar': 'Mostra l\'ambito sul modello',
-  'storeys.hideBar': 'Nascondi l\'ambito; le modifiche tornano a questo piano, e Griglia e livelli lo mostra di nuovo',
   'ids.toggle': 'ID',
   'view.units': "Unità e decimali",
   'view.decimalsAuto': "automatici",

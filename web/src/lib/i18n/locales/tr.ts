@@ -7061,8 +7061,6 @@ const tr: Translations = {
   'solveSettings.title': 'Çözmeden önce',
   'solveSettings.noPlates': 'Bu modelde ağ örülecek plak yok.',
   'proRibbon.solveGoDesc': 'Modeli çöz ve sonuçlarıyla Analiz\'i aç',
-  'storeys.showBar': 'Kapsamı modelin üzerinde göster',
-  'storeys.hideBar': 'Kapsamı gizle; düzenlemeler yine bu kata uygulanır, Aks ızgarası ve katlar onu tekrar gösterir',
   'ids.toggle': 'ID\'ler',
   'view.units': 'Birimler ve ondalıklar',
   'view.decimalsAuto': 'otomatik',

@@ -6771,8 +6771,6 @@ const hu: Translations = {
   "solveSettings.title": "Számítás előtt",
   "solveSettings.noPlates": "Ebben a modellben nincs hálózandó lemez.",
   "proRibbon.solveGoDesc": "A modell kiszámítása és az Elemzés megnyitása az eredményekkel",
-  "storeys.showBar": "Hatókör megjelenítése a modellen",
-  "storeys.hideBar": "Hatókör elrejtése; a szerkesztés újra csak erre a szintre hat, a Raszter és szintek ismét megjeleníti",
   "ids.toggle": "ID-k",
   "view.units": "Mértékegységek és tizedesek",
   "view.decimalsAuto": "automatikus",

@@ -7773,8 +7773,6 @@ const en: Record<string, string> = {
   'solveSettings.title': 'Before solving',
   'solveSettings.noPlates': 'This model has no plates to mesh.',
   'proRibbon.solveGoDesc': 'Solve the model and open Analyze with its results',
-  'storeys.showBar': 'Show the scope on the model',
-  'storeys.hideBar': 'Hide the scope; edits go back to this story, and Grid and levels shows it again',
   'ids.toggle': 'IDs',
   'view.units': "Units and decimals",
   'view.decimalsAuto': "auto",

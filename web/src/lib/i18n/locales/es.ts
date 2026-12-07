@@ -7766,8 +7766,6 @@ const es: Record<string, string> = {
   'solveSettings.title': 'Antes de calcular',
   'solveSettings.noPlates': 'Este modelo no tiene placas para mallar.',
   'proRibbon.solveGoDesc': 'Calcular el modelo y abrir Análisis con sus resultados',
-  'storeys.showBar': 'Mostrar el alcance sobre el modelo',
-  'storeys.hideBar': 'Ocultar el alcance; las ediciones vuelven a este piso, y Grilla y niveles lo muestra de nuevo',
   'ids.toggle': 'IDs',
   'view.units': "Unidades y decimales",
   'view.decimalsAuto': "auto",

@@ -7187,8 +7187,6 @@ const pt: Translations = {
   'solveSettings.title': 'Antes de calcular',
   'solveSettings.noPlates': 'Este modelo não tem placas para malhar.',
   'proRibbon.solveGoDesc': 'Calcular o modelo e abrir Analisar com os resultados',
-  'storeys.showBar': 'Mostrar o alcance sobre o modelo',
-  'storeys.hideBar': 'Ocultar o alcance; as edições voltam a este pavimento, e Grade e níveis o mostra de novo',
   'ids.toggle': 'IDs',
   'view.units': "Unidades e decimais",
   'view.decimalsAuto': "auto",
