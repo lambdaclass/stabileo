@@ -181,11 +181,12 @@
 
   async function queueAllRemaining() {
     if (!canQueueRun) return;
+    const rawPriority = Number(launchPriority);
     const res = await adminAutoresearch.enqueueBatch({
       preset: launchPreset,
       dry_run: launchDryRun,
       skip_active_or_proved: true,
-      priority: Math.max(-10, Math.min(100, Math.round(Number(launchPriority) || 10))),
+      priority: Math.max(-10, Math.min(100, Math.round(Number.isFinite(rawPriority) ? rawPriority : 0))),
       workers: Math.max(1, Math.min(8, Math.round(Number(launchWorkers) || 1))),
       max_retries: Math.max(0, Math.min(5, Math.round(Number(launchRetries) || 0))),
       notes: launchNotes.trim(),

@@ -595,12 +595,15 @@ defmodule StabileoAuth.Autoresearch do
   end
 
   defp requeue_locked_run(admin, uuid) do
-    case Repo.get(AutoresearchRun, uuid) do
+    case Repo.one(from(r in AutoresearchRun, where: r.id == ^uuid, lock: "FOR UPDATE")) do
       nil ->
         {:error, :not_found}
 
       %AutoresearchRun{status: status} when status not in ["failed", "cancelled"] ->
         {:error, {:conflict, "Only failed or cancelled runs can be requeued"}}
+
+      %AutoresearchRun{stop_reason: "requeued"} ->
+        {:error, {:conflict, "Run has already been requeued"}}
 
       orig ->
         params = %{
@@ -623,7 +626,17 @@ defmodule StabileoAuth.Autoresearch do
           "notes" => orig.notes
         }
 
-        enqueue_locked_run(admin, params, orig.dry_run)
+        case enqueue_locked_run(admin, params, orig.dry_run) do
+          {:ok, _clone, _target, _details} = ok ->
+            orig
+            |> Ecto.Changeset.change(stop_reason: "requeued")
+            |> Repo.update!()
+
+            ok
+
+          err ->
+            err
+        end
     end
   end
 
@@ -657,7 +670,17 @@ defmodule StabileoAuth.Autoresearch do
   @doc "Paginated run ledger for the Admin UI."
   def list_runs(params \\ %{}) do
     base =
-      from(r in AutoresearchRun, preload: [:requested_by])
+      from(r in AutoresearchRun,
+        preload: [:requested_by],
+        select_merge: %{
+          proof_code:
+            fragment(
+              "CASE WHEN ? IS NOT NULL AND ? <> '' THEN '1' ELSE NULL END",
+              r.proof_code,
+              r.proof_code
+            )
+        }
+      )
       |> filter_run(:status, params["status"])
       |> filter_run(:preset, params["preset"])
       |> filter_run(:problem, params["problem"])
@@ -845,7 +868,7 @@ defmodule StabileoAuth.Autoresearch do
 
     Workers.touch(worker, %{providers: provider_list, gpu: gpu, max_workers: max_workers})
 
-    case Repo.transaction(fn -> claim_locked_run(worker, provider_scope) end) do
+    case Repo.transaction(fn -> claim_locked_run(worker, provider_scope, max_workers) end) do
       {:ok, %{run: run} = claimed} ->
         Workers.touch(worker, %{
           providers: provider_list,
@@ -856,6 +879,16 @@ defmodule StabileoAuth.Autoresearch do
         })
 
         {:ok, claimed}
+
+      {:ok, nil} ->
+        Workers.touch(worker, %{
+          providers: provider_list,
+          gpu: gpu,
+          max_workers: max_workers,
+          active_run_id: nil
+        })
+
+        {:ok, nil}
 
       other ->
         other
@@ -878,9 +911,9 @@ defmodule StabileoAuth.Autoresearch do
     {{:only, filtered}, filtered}
   end
 
-  defp normalize_worker_providers(_), do: {:all, []}
+  defp normalize_worker_providers(_), do: {{:only, []}, []}
 
-  defp claim_locked_run(worker, provider_scope) do
+  defp claim_locked_run(worker, provider_scope, max_workers) do
     cfg = read_locked_config()
     reap_stale_leases()
     summary = spend_summary()
@@ -896,6 +929,7 @@ defmodule StabileoAuth.Autoresearch do
         lock: "FOR UPDATE SKIP LOCKED"
       )
       |> scope_claim_by_providers(provider_scope)
+      |> scope_claim_by_workers(max_workers)
       |> scope_claim_by_budget(usd_ok, gpu_ok)
 
     case Repo.one(query) do
@@ -909,6 +943,12 @@ defmodule StabileoAuth.Autoresearch do
 
   defp scope_claim_by_providers(query, {:only, providers}),
     do: where(query, [r], r.provider in ^providers)
+
+  defp scope_claim_by_workers(query, max_workers)
+       when is_integer(max_workers) and max_workers >= 1,
+       do: where(query, [r], r.workers <= ^max_workers)
+
+  defp scope_claim_by_workers(query, _), do: query
 
   defp scope_claim_by_budget(query, false, _gpu_ok),
     do: where(query, [r], r.dry_run == true)
@@ -928,7 +968,7 @@ defmodule StabileoAuth.Autoresearch do
       from(r in AutoresearchRun,
         where:
           r.status == "running" and
-            fragment("LEAST(COALESCE(?, ?), ?)", r.last_heartbeat_at, r.updated_at, r.updated_at) <
+            fragment("COALESCE(?, ?, ?)", r.last_heartbeat_at, r.started_at, r.updated_at) <
               ^cutoff and
             r.retry_count < r.max_retries,
         lock: "FOR UPDATE SKIP LOCKED"
@@ -971,23 +1011,28 @@ defmodule StabileoAuth.Autoresearch do
       |> Repo.insert!()
     end
 
-    # Mark stale runs with exhausted retries as failed.
-    from(r in AutoresearchRun,
-      where:
-        r.status == "running" and
-          fragment("LEAST(COALESCE(?, ?), ?)", r.last_heartbeat_at, r.updated_at, r.updated_at) <
-            ^cutoff and
-          r.retry_count >= r.max_retries
-    )
-    |> Repo.update_all(
-      set: [
+    # Mark stale runs with exhausted retries as failed under SKIP LOCKED.
+    exhausted =
+      from(r in AutoresearchRun,
+        where:
+          r.status == "running" and
+            fragment("COALESCE(?, ?, ?)", r.last_heartbeat_at, r.started_at, r.updated_at) <
+              ^cutoff and
+            r.retry_count >= r.max_retries,
+        lock: "FOR UPDATE SKIP LOCKED"
+      )
+      |> Repo.all()
+
+    for stale <- exhausted do
+      stale
+      |> Ecto.Changeset.change(
         status: "failed",
         stop_reason: "lease_expired",
         error_message: "Worker lease expired without heartbeat",
-        finished_at: now,
-        updated_at: now
-      ]
-    )
+        finished_at: now
+      )
+      |> Repo.update!()
+    end
   end
 
   defp finalize_claim(run, worker) do

@@ -51,10 +51,12 @@ defmodule StabileoAuth.Autoresearch.Analytics do
     end)
   end
 
-  @doc "Per-preset run, attempt, proof, spend, and USD-per-proof breakdown."
-  def model_breakdown do
+  @doc "Per-preset run, attempt, proof, spend, and USD-per-proof breakdown over the recent window."
+  def model_breakdown(days \\ 90) when is_integer(days) and days in 1..365 do
+    since = DateTime.new!(Date.add(Date.utc_today(), -(days - 1)), ~T[00:00:00], "Etc/UTC")
+
     from(r in AutoresearchRun,
-      where: r.dry_run == false,
+      where: r.dry_run == false and coalesce(r.started_at, r.inserted_at) >= ^since,
       group_by: [r.preset, r.provider],
       select: %{
         preset: r.preset,

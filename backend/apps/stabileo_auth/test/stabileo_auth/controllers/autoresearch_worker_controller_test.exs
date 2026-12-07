@@ -365,7 +365,12 @@ defmodule StabileoAuth.Controllers.AutoresearchWorkerControllerTest do
 
     Repo.update_all(
       from(r in AutoresearchRun, where: r.id == ^q1["data"]["id"]),
-      set: [usd_spent: Decimal.new("0"), gpu_minutes: 15.0, updated_at: stale_ts]
+      set: [
+        usd_spent: Decimal.new("0"),
+        gpu_minutes: 15.0,
+        last_heartbeat_at: stale_ts,
+        updated_at: stale_ts
+      ]
     )
 
     claim2 =
@@ -431,11 +436,28 @@ defmodule StabileoAuth.Controllers.AutoresearchWorkerControllerTest do
       )
       |> json_body(201)
 
-    # Unknown provider filter refuses to silently match all providers
+    # Unknown or malformed provider filter refuses to silently match all providers
     assert worker_request(
              :post,
              "/claim",
              %{"worker_id" => "bad-cap", "providers" => ["nonexistent"]},
+             @valid_worker_token
+           )
+           |> json_body(200) == %{"data" => nil}
+
+    assert worker_request(
+             :post,
+             "/claim",
+             %{"worker_id" => "bad-str-cap", "providers" => "openrouter"},
+             @valid_worker_token
+           )
+           |> json_body(200) == %{"data" => nil}
+
+    # Worker with max_workers=2 skips the workers=4 Vast job even when advertising vast provider
+    assert worker_request(
+             :post,
+             "/claim",
+             %{"worker_id" => "small-vast", "providers" => ["vast"], "max_workers" => 2},
              @valid_worker_token
            )
            |> json_body(200) == %{"data" => nil}
@@ -537,5 +559,30 @@ defmodule StabileoAuth.Controllers.AutoresearchWorkerControllerTest do
 
     assert proof["data"]["proof_code"] =~ "theorem op09"
     assert proof["data"]["axioms"] == ["propext", "Classical.choice", "Quot.sound"]
+
+    # Idle claim by the original worker clears its stale active_run_id after lease expiry
+    assert worker_request(
+             :post,
+             "/claim",
+             %{"worker_id" => "vast-6000ada", "providers" => ["vast"], "max_workers" => 4},
+             @valid_worker_token
+           )
+           |> json_body(200) == %{"data" => nil}
+
+    ov_after = admin_request(:get, "/autoresearch", %{}, admin_token) |> json_body(200)
+    w_orig = Enum.find(ov_after["data"]["workers"], &(&1["worker_id"] == "vast-6000ada"))
+    assert w_orig["active_run_id"] == nil
+
+    # Requeueing a failed run is atomic/idempotent: second requeue of the same row returns 409
+    admin_request(:post, "/autoresearch/runs/#{expired_orig.id}/requeue", %{}, admin_token)
+    |> json_body(201)
+
+    admin_request(:post, "/autoresearch/runs/#{expired_orig.id}/requeue", %{}, admin_token)
+    |> json_body(409)
+
+    # Workers ETS table stays strictly bounded under bursty unique worker IDs
+    StabileoAuth.Autoresearch.Workers.reset()
+    for i <- 1..250, do: StabileoAuth.Autoresearch.Workers.touch("ephemeral-#{i}", %{})
+    assert length(StabileoAuth.Autoresearch.Workers.list_recent()) <= 200
   end
 end

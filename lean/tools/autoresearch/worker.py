@@ -161,6 +161,7 @@ def execute_claimed_run(
     claimed: dict[str, Any],
     heartbeat_interval_s: float = 15.0,
     max_hb_failures: int = 3,
+    max_workers: int = 8,
     run_fn=run_problems_loop,
 ) -> list[RunOutcome]:
     """Execute one claimed Admin run with scoped in-memory credentials, lease heartbeats, and scrubbed errors."""
@@ -205,6 +206,9 @@ def execute_claimed_run(
     # Never allow base_url_override on credentialed third-party presets (openrouter / vast).
     base_url_override = str(run.get("base_url_override") or "") if preset.provider == "openai_compat" else ""
 
+    requested_workers = int(run.get("workers", 1) or 1)
+    effective_workers = max(1, min(8, requested_workers, max(1, int(max_workers))))
+
     cfg = RunConfig(
         preset=preset,
         budget=BudgetPolicy(
@@ -217,6 +221,7 @@ def execute_claimed_run(
         base_url_override=base_url_override,
         rounds=int(run.get("rounds", 3)),
         samples_per_round=int(run.get("samples_per_round", 2)),
+        workers=effective_workers,
         lean_timeout_s=int(run.get("lean_timeout_s", 120)),
         forward_hf_token=bool(run.get("forward_hf_token", False)),
         dry_run=bool(run.get("dry_run", False)),
@@ -302,7 +307,10 @@ def execute_claimed_run(
         payload["output_file"] = output_file[:300]
         if proved:
             try:
-                raw_proof = Path(output_file).read_text(encoding="utf-8", errors="replace")
+                proof_path = Path(output_file)
+                if not proof_path.is_absolute():
+                    proof_path = lean_root / proof_path
+                raw_proof = proof_path.read_text(encoding="utf-8", errors="replace")
                 if raw_proof.strip():
                     payload["proof_code"] = raw_proof[:65_536]
             except OSError:
@@ -353,7 +361,13 @@ def run_worker_loop(
         # Isolate each claimed run in its own StateStore so local CLI `on`/`off` state is untouched.
         with tempfile.TemporaryDirectory(prefix=f"ar-run-{str(run['id'])[:8]}-") as run_dir:
             run_store = StateStore(Path(run_dir))
-            outcomes = execute_claimed_run(lean_root=lean_root, store=run_store, client=client, claimed=claimed)
+            outcomes = execute_claimed_run(
+                lean_root=lean_root,
+                store=run_store,
+                client=client,
+                claimed=claimed,
+                max_workers=max_workers,
+            )
         for out in outcomes:
             print(f"  [{out.problem_id}] proved={out.proved} attempts={out.attempts} reason={out.stop_reason}")
         if once:

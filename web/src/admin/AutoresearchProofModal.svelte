@@ -35,12 +35,16 @@
   }
 
   function onKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') onClose();
+    if (proof && e.key === 'Escape') onClose();
   }
 </script>
 
+<svelte:window onkeydown={onKeydown} />
+
 {#if proof}
   <div class="prf-backdrop" role="presentation" onclick={onClose}>
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
       class="prf-dialog"
       role="dialog"
@@ -48,7 +52,6 @@
       aria-label={`${labels.proofModalTitle} ${proof.problem}`}
       tabindex="-1"
       onclick={(e) => e.stopPropagation()}
-      onkeydown={onKeydown}
       data-testid="ar-proof-modal"
     >
       <div class="prf-head">

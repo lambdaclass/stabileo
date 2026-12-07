@@ -169,6 +169,7 @@ class RunConfig:
     base_url_override: str = ""
     rounds: int = 3
     samples_per_round: int = 2
+    workers: int = 1
     lean_timeout_s: int = 120
     vast_ready_timeout_s: int = 1200
     vast_max_dph_override: float | None = None
