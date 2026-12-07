@@ -32,6 +32,8 @@
   import { createViewerScene, createViewerPerspectiveCamera, createViewerOrthographicCamera, createViewerRenderer, createViewerControls, applyDefaultNavigation, addViewerLights } from '../lib/viewport3d/scene-setup';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   import { modelStore, uiStore, resultsStore, historyStore, dsmStepsStore, verificationStore } from '../lib/store';
+  import { bridgeOverlay } from '../lib/viewport3d/bridge-overlay';
+  import { bridgeData } from '../lib/bridge/apply';
   import { setGeometryDrag } from '../lib/store/physical-frame';
   import { discretizationStore } from '../lib/store/discretization.svelte';
   import { syncStructuralGrid } from '../lib/three/structural-grid-3d';
@@ -153,6 +155,19 @@
   // Declared here so $effect blocks can call invalidate() from outside onMount.
   // The actual implementation is assigned inside onMount once the renderer exists.
   let invalidate: () => void = () => {};
+
+  /** The bridge's roadway and lanes over its deck, while bridge mode is open. */
+  let bridgeGroup: THREE.Group | null = null;
+  let sceneReady = $state(false);
+  $effect(() => {
+    const spec = sceneReady && uiStore.appMode === 'pro' && uiStore.proActiveTab === 'bridge' ? bridgeData()?.spec ?? null : null;
+    untrack(() => {
+      if (!scene) return;
+      if (bridgeGroup) { scene.remove(bridgeGroup); disposeObject(bridgeGroup); bridgeGroup = null; }
+      if (spec) { bridgeGroup = bridgeOverlay(spec); scene.add(bridgeGroup); }
+      invalidate();
+    });
+  });
   // Restore idle render quality (pixel ratio + full detail) and re-render.
   // Used when a box-select starts: OrbitControls 'start' fires on pointer-down
   // and drops pixelRatio/low-detail assuming an orbit, but a box-select then
@@ -645,6 +660,7 @@
   onMount(() => {
     // Scene
     scene = createViewerScene();
+    sceneReady = true;
 
     // Parent groups
     nodesParent = new THREE.Group();

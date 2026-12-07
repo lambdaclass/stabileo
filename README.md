@@ -80,7 +80,8 @@ programming to follow it: open a chapter and use the links at the bottom of each
 | 6 | [Theory](docs/guide/en/06-theory.md) | [Fundamentos teóricos](docs/guide/es/06-fundamentos-teoricos.md) |
 
 Technical and contributor documentation (solver reference, verification, benchmarks, roadmaps)
-is indexed in [docs/README.md](docs/README.md).
+is indexed in [docs/README.md](docs/README.md). The formal proofs are in [lean/](lean/) and
+[verify/](verify/), and the papers in [research/](research/).
 
 ## Why Stabileo exists
 
@@ -139,6 +140,14 @@ reachable from the interface.
 - Load combinations, envelopes, section analysis, stress recovery and kinematic diagnostics
 
 </details>
+
+## Lean 4 formal library
+
+| Directory | What |
+|---|---|
+| [`lean/`](lean/) | `StructLean`: an MIT-licensed Lean 4 library for structural mechanics, seismic engineering, limit analysis and building codes. 19 libraries, 1,674 proved declarations, no `sorry`, and 11 certificate verifiers. Other Lake projects can depend on it with `subDir = "lean"`; see [lean/README.md](lean/README.md). |
+| [`verify/`](verify/) | `Certify`: soundness proofs of the result certificates Stabileo's Rust solver emits. See [CERTIFY.md](testing/docs/CERTIFY.md). |
+| [`research/`](research/) | Stabileo Research: published papers reproduced as experiments that run in the browser, and Stabileo's 19 open papers ([research/papers/](research/papers/)) with Zenodo DOIs and Bitcoin (OpenTimestamps) timestamps. |
 
 ## Run it locally
 
@@ -208,7 +217,7 @@ To report a vulnerability, email security@lambdaclass.com.
 
 ## License
 
-[AGPL-3.0](LICENSE)
+[AGPL-3.0](LICENSE). The Lean library in [lean/](lean/) is MIT ([lean/LICENSE](lean/LICENSE)).
 
 ## Built by
 

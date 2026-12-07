@@ -40,10 +40,11 @@ import scipy.sparse.linalg as spla
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = ROOT.parent.parent.parent
+LEAN_ROOT = REPO_ROOT.parent.parent / "lean"
 CERT_DIR = ROOT / "certificates"
 CERT_DIR.mkdir(parents=True, exist_ok=True)
 OUT_DATA = Path(__file__).resolve().parent / "verified_results.json"
-CERTCHECK_BIN = REPO_ROOT / ".lake" / "build" / "bin" / "certcheckfem"
+CERTCHECK_BIN = LEAN_ROOT / ".lake" / "build" / "bin" / "certcheckfem"
 
 
 def F(x: Any, d: int | None = None) -> Fraction:

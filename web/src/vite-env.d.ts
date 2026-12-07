@@ -75,6 +75,11 @@ declare module 'virtual:result-change-quantities' {
   export default quantities;
 }
 
+declare module 'virtual:coverage-census' {
+  const census: import('./lib/coverage/types').Census;
+  export default census;
+}
+
 declare module 'virtual:result-change-packed' {
   const packed: string;
   export default packed;

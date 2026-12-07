@@ -246,6 +246,22 @@ export function isPoolReady(): boolean {
   return pool.length > 0 && pool.every(w => w.ready);
 }
 
+/**
+ * Where a job goes when none is named: the least busy worker that has executed, so a job never
+ * becomes a cold worker's first execution beside another's (see above); with none warm yet, behind
+ * the one already starting, or the first.
+ */
+function defaultWorker(): PoolWorker {
+  const warm = pool.filter((pw) => pw.warmed);
+  if (warm.length > 0) return warm.reduce((a, b) => (a.pending.size <= b.pending.size ? a : b));
+  return pool.find((pw) => pw.pending.size > 0) ?? pool[0]!;
+}
+
+/** Whether this environment can run the pool at all. */
+export function poolAvailable(): boolean {
+  return workersAvailable();
+}
+
 function workersAvailable(): boolean {
   return workerFactory !== null || (typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined');
 }
@@ -272,8 +288,10 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-function runJob(type: 'solve' | 'solve3d' | 'pdelta3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free', input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
-  const pw = target ?? pool.reduce((a, b) => (a.pending.size <= b.pending.size ? a : b));
+type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob;
+
+function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
+  const pw = target ?? defaultWorker();
   const msgId = nextId++;
   return new Promise((resolve, reject) => {
     pw.pending.set(msgId, { resolve, reject });
@@ -385,6 +403,53 @@ export async function solveParallel(
   return results;
 }
 
+/** The bridge's jobs (`lib/bridge/analysis.ts`): its staged solves, slices of its influence matrix and groups of its live-load envelopes. */
+export type BridgeJob = 'bridge-cases' | 'bridge-influence' | 'bridge-envelopes';
+
+/** How many jobs the pool runs at once, to split a bridge's work into. */
+export function poolWidth(): number {
+  return pool.length || MAX_WORKERS;
+}
+
+/**
+ * Run independent jobs of one kind across the pool, warming each cold worker on a job of its own
+ * first as `solveParallel` does (`warmPool` does it ahead on a job that costs nothing); `onEach`
+ * hears each one finish, in any order, until one fails.
+ * @throws PoolUnavailableError when Workers are unavailable — caller should run them itself
+ */
+/**
+ * Bring `count` workers out of their cold start one after another on `warm`, a job that costs next
+ * to nothing, so that the jobs after it can all start at once.
+ * @throws PoolUnavailableError when Workers are unavailable
+ */
+export async function warmPool(type: BridgeJob, warm: unknown, count: number): Promise<void> {
+  await ensurePool();
+  for (const pw of pool.slice(0, count)) if (!pw.warmed) await runJob(type, warm, pw);
+}
+
+export async function bridgeJobsInWorkers(type: BridgeJob, inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
+  await ensurePool();
+  const out: unknown[] = new Array(inputs.length);
+  const queue = inputs.map((input, i) => ({ input, i }));
+  const reachable = pool.slice(0, inputs.length);
+  let failed = false;
+  const done = (i: number) => { if (!failed) onEach?.(i); };
+  while (queue.length > 0) {
+    const target = reachable.find((pw) => !pw.warmed);
+    if (!target) break;
+    const { input, i } = queue.shift()!;
+    out[i] = await runJob(type, input, target);
+    done(i);
+  }
+  try {
+    await Promise.all(queue.map(({ input, i }) => runJob(type, input).then((r) => { out[i] = r; done(i); })));
+  } catch (e) {
+    failed = true;
+    throw e;
+  }
+  return out;
+}
+
 export interface NonlinearSolveOptions {
   signal?: AbortSignal;
   isCancelled?: () => boolean;
@@ -428,6 +493,16 @@ export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = 
       }
     },
   };
+}
+
+/**
+ * Terminate the workers when none has a job, giving back the memory a large job grew their WASM
+ * heaps to (it never shrinks); the next job starts a new pool. Returns whether it did.
+ */
+export function releaseIdlePool(): boolean {
+  if (pool.length === 0 || pool.some((pw) => pw.pending.size > 0)) return false;
+  destroyPool();
+  return true;
 }
 
 /** Terminate all workers and clean up the pool. */

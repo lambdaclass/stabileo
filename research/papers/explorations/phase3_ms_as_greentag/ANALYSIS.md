@@ -3,7 +3,7 @@
 **Authors:** Federico Carrone, Bautista Chesta, and Diego Kingston (FIUBA / Stabileo)  
 **Date:** December 2026  
 **Code & Data:** [`run_real_ms_as_study.py`](run_real_ms_as_study.py) · [`verified_ms_as_results.json`](verified_ms_as_results.json)  
-**Zero-`sorry` Lean 4 Proof:** [`BiaxialCollapse.zero_residual_collapse_margin_blindspot`](../../BiaxialCollapse/LpYieldCollapse.lean)
+**Zero-`sorry` Lean 4 Proof:** [`BiaxialCollapse.zero_residual_collapse_margin_blindspot`](../../../../lean/BiaxialCollapse/LpYieldCollapse.lean)
 
 ---
 
@@ -22,7 +22,7 @@ We extracted **284 disjoint chronological same-station, same-channel historical 
    - **40%–43%** of valid doublets (`253–276` finite-bracket runs; the remaining `8–31` doublets exceed the `20×` upper IDA cap on very weak records) drop collapse capacity by `> 10%`, **`21%–22%`** drop by `> 20%`, and worst-case sequence drops reach **`-50.7%`** (Modern SMF: `2013 Cook Strait → Lake Grassmere` at `NZ.WDFS.HN1`) to **`-53.7%`** (Pre-Code RC: `2011-12-23 M5.8 → M5.9 Christchurch`, 80 min apart, at `NZ.REHS.HN1`, `RIDR = 0.56%`, `f/f₀ = 0.992`).
 3. **Honest Dividing Line (Systematic 120-Mainshock × 60-Aftershock IDA Audit & Lean Scope):**
    - For **Modern Ductile SMFs** ($\Lambda = 1.0$) with **`RIDR < 0.2%`**, random-aftershock median collapse capacity drops only **`3%–7%`**.
-   - For **Pre-Code Non-Ductile RC** ($\Lambda = 0.18$), symmetric cyclic mainshocks that leave **`RIDR < 0.2%` AND `f/f₀ ≥ 0.97`** can exhaust up to `70%` of cyclic deterioration reserve (`My_rem = 0.55`) and cut median aftershock collapse capacity by up to **`-40.7%`** (`seddon2013_NZ_VUWS_HN1`, `RIDR = 0.100%`, `f/f₀ = 0.970`). *(Note: the accompanying Lean 4 theorem [`zero_residual_collapse_margin_blindspot`](../../BiaxialCollapse/LpYieldCollapse.lean) constructs an idealized low-stiffness-degradation parameter regime; its field relevance depends on experimentally calibrated strength-vs-stiffness degradation coupling in real RC components.)*
+   - For **Pre-Code Non-Ductile RC** ($\Lambda = 0.18$), symmetric cyclic mainshocks that leave **`RIDR < 0.2%` AND `f/f₀ ≥ 0.97`** can exhaust up to `70%` of cyclic deterioration reserve (`My_rem = 0.55`) and cut median aftershock collapse capacity by up to **`-40.7%`** (`seddon2013_NZ_VUWS_HN1`, `RIDR = 0.100%`, `f/f₀ = 0.970`). *(Note: the accompanying Lean 4 theorem [`zero_residual_collapse_margin_blindspot`](../../../../lean/BiaxialCollapse/LpYieldCollapse.lean) constructs an idealized low-stiffness-degradation parameter regime; its field relevance depends on experimentally calibrated strength-vs-stiffness degradation coupling in real RC components.)*
 
 ---
 

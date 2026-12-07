@@ -59,13 +59,13 @@ test.describe('@smoke Model — Organize, Draw, the tools on demand, and Code on
     expect(draw).toEqual(['pr-cmd-nodes', 'pr-cmd-elements', 'pr-cmd-shells', 'pr-cmd-transform', 'pr-cmd-edit']);
     expect(await groupOf(page, 'code')).toBe('automate');
     // The design-oriented tools are not on the ribbon until asked for.
-    for (const c of ['building', 'foundations', 'physical', 'generators']) await expect(page.getByTestId(`pr-cmd-${c}`), c).toHaveCount(0);
+    for (const c of ['building', 'bridge', 'foundations', 'physical', 'generators']) await expect(page.getByTestId(`pr-cmd-${c}`), c).toHaveCount(0);
     await openMoreTools(page);
-    for (const c of ['building', 'foundations', 'physical', 'generators']) expect(await groupOf(page, c), c).toBe('moreTools');
+    for (const c of ['building', 'bridge', 'foundations', 'physical', 'generators']) expect(await groupOf(page, c), c).toBe('moreTools');
     const more = await page.locator('[data-testid="pr-more-list-moreTools"] button[data-testid^="pr-cmd-"]')
       .evaluateAll((n) => n.map((x) => x.getAttribute('data-testid')));
     // Generators close the group.
-    expect(more).toEqual(['pr-cmd-building', 'pr-cmd-foundations', 'pr-cmd-physical', 'pr-cmd-generators']);
+    expect(more).toEqual(['pr-cmd-building', 'pr-cmd-bridge', 'pr-cmd-foundations', 'pr-cmd-physical', 'pr-cmd-generators']);
   });
 
   test('opens the generators panel, and exists exactly once', async ({ pro: page }) => {
