@@ -36,6 +36,7 @@ defmodule StabileoAuth.Community do
               count: pos_integer()
             }
           ],
+          growth: [%{date: String.t(), total: pos_integer()}],
           updated_at: DateTime.t()
         }
 
@@ -89,6 +90,14 @@ defmodule StabileoAuth.Community do
       |> select([a], coalesce(a.signup_ip, a.last_ip))
       |> Repo.all()
 
+    daily_counts =
+      Account
+      |> where([a], a.is_active and not is_nil(a.inserted_at))
+      |> group_by([a], fragment("DATE(? AT TIME ZONE 'UTC')", a.inserted_at))
+      |> select([a], {fragment("DATE(? AT TIME ZONE 'UTC')", a.inserted_at), count(a.id)})
+      |> Repo.all()
+      |> Map.new()
+
     places = Geo.lookup_many(ips)
     located = ips |> Enum.map(&Map.get(places, &1)) |> Enum.reject(&is_nil/1)
 
@@ -107,8 +116,57 @@ defmodule StabileoAuth.Community do
         |> Enum.filter(&(&1.count >= @min_city))
         |> Enum.map(&Map.delete(&1, :region))
         |> Enum.take(@max_cities),
+      growth: build_growth_from_counts(daily_counts, Date.utc_today()),
       updated_at: DateTime.utc_now() |> DateTime.truncate(:second)
     }
+  end
+
+  @max_daily_points 400
+  @exact_recent_days 35
+
+  @doc false
+  def build_growth(dates, today) do
+    dates
+    |> Enum.frequencies()
+    |> build_growth_from_counts(today)
+  end
+
+  @doc false
+  def build_growth_from_counts(counts, _today) when map_size(counts) == 0, do: []
+
+  def build_growth_from_counts(counts, today) do
+    clamped =
+      Enum.reduce(counts, %{}, fn {day, n}, acc ->
+        key = if Date.compare(day, today) == :gt, do: today, else: day
+        Map.update(acc, key, n, &(&1 + n))
+      end)
+
+    first = clamped |> Map.keys() |> Enum.min(Date)
+
+    {points, _total} =
+      Date.range(first, today)
+      |> Enum.map_reduce(0, fn day, acc ->
+        next = acc + Map.get(clamped, day, 0)
+        {%{date: Date.to_iso8601(day), total: next}, next}
+      end)
+
+    if length(points) > @max_daily_points do
+      downsample_preserving_recent(points)
+    else
+      points
+    end
+  end
+
+  defp downsample_preserving_recent(points) do
+    total_len = length(points)
+    recent_start = max(0, total_len - @exact_recent_days)
+
+    points
+    |> Enum.with_index()
+    |> Enum.filter(fn {_pt, idx} ->
+      idx == 0 or idx >= recent_start or rem(idx, 7) == 0
+    end)
+    |> Enum.map(&elem(&1, 0))
   end
 
   defp ttl, do: Application.get_env(:stabileo_auth, :community_ttl_ms, @default_ttl_ms)
