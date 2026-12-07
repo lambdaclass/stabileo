@@ -73,6 +73,43 @@ describe('a joint stated connection by connection', () => {
     expect(carried).toBeGreaterThan(20);
   }, 180_000);
 
+  it('reaches past both flanges, one of them or neither, with a row of bolts outside each flange it passes', () => {
+    const members = [...column, member(3, 'beam', IPE300, BEAM_AXES, 'start')];
+    const plateOf = (extension: 'both' | 'top' | 'bottom' | 'none') => {
+      const input = inputOf(spec(members, [{ ...defaultConnection('endPlate', 1, 3, 1), extension } as Connection]));
+      const plate = input.plates!.find((p) => p.id === 'endPlate')!;
+      const zs = plate.outline.map(([, v]) => plate.origin[2] + v * plate.v[2]);
+      const rows = new Set(input.bolts!.map((b) => Math.round((b.position[2] - 3) * 1000)));
+      return { low: Math.min(...zs) - 3, high: Math.max(...zs) - 3, outside: [...rows].filter((z) => Math.abs(z) > 150).sort((a, b) => a - b) };
+    };
+    const both = plateOf('both'), flush = plateOf('none'), top = plateOf('top'), bottom = plateOf('bottom');
+    expect(both.outside).toHaveLength(2);
+    expect(flush.outside).toEqual([]);
+    expect(flush.high).toBeCloseTo(0.16, 6);
+    expect(flush.low).toBeCloseTo(-0.16, 6);
+    expect(top.outside).toHaveLength(1);
+    expect(top.outside[0]).toBeGreaterThan(0);
+    expect(top.low).toBeCloseTo(-0.16, 6);
+    expect(bottom.outside[0]).toBeLessThan(0);
+    expect(bottom.high).toBeCloseTo(0.16, 6);
+  });
+
+  it('carries a haunch welded under the bottom flange and to the plate, which reaches down past it', () => {
+    const c = { ...defaultConnection('endPlate', 1, 3, 1), extension: 'top', haunch: { depth: 150, length: 400 } } as Connection;
+    const input = inputOf(spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start')], [c], [[3, [0, 0, 60, 0, 90, 0]]]));
+    const plate = input.plates!.find((p) => p.id === 'endPlate')!;
+    expect(Math.min(...plate.outline.map(([, v]) => plate.origin[2] + v * plate.v[2])) - 3).toBeLessThan(-0.3);
+    const g = previewJointFe(input);
+    const welded = (a: string, b: string) => g.welds.some((w) => (w.plate === a && w.to.startsWith(b)) || (w.to === a && w.plate.startsWith(b)));
+    expect(welded('haunchWeb', 'm3/bottomFlange')).toBe(true);
+    expect(welded('haunchWeb', 'endPlate')).toBe(true);
+    expect(welded('haunchFlange', 'haunchWeb') || welded('haunchWeb', 'haunchFlange')).toBe(true);
+    const r = analyzeJointFe(input).cases[0]!;
+    expect(r.analysis.stop).toBe('completed');
+    const lower = r.analysis.bolts.filter((b) => b.id.startsWith('b')).length;
+    expect(lower).toBeGreaterThan(4);
+  }, 180_000);
+
   it('welds a beam straight to the column flange, its web by a fillet and its flanges in full', () => {
     const input = inputOf(spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start')], [defaultConnection('welded', 1, 3, 1)], [[3, [0, 0, 20, 0, 40, 0]]]));
     expect(input.plates).toEqual([]);
