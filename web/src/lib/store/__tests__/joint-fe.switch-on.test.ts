@@ -16,7 +16,7 @@ import { publishCombinations3D } from '../active-results';
 import { jointDesignStore } from '../joint-design.svelte';
 import { defaultParams } from '../../connection/typology';
 import { jointFeJson } from '../../connection/fe/kernel';
-import { governingCase, jointFeSetup, jointFeStore } from '../joint-fe.svelte';
+import { LIMIT_UP_TO, governingCase, jointFeSetup, jointFeStore } from '../joint-fe.svelte';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => {
@@ -99,6 +99,21 @@ describe('the finite element analysis of a joint of the model', () => {
     const tension = (c: typeof heavy) => Math.max(...c.analysis.bolts.map((b) => b.tension));
     expect(tension(heavy)).toBeGreaterThan(tension(light));
   }, 240_000);
+
+  it('looks for the joint\'s limit when asked, as a multiple of each combination\'s forces', async () => {
+    const { top, column, beam } = cantileverOnColumn(5, [1, 1.5]);
+    endPlate(top);
+    expect((jointFeSetup(top, [column, beam], 'fast') as { input: { limitUpTo?: number } }).input.limitUpTo).toBeUndefined();
+    const setup = jointFeSetup(top, [column, beam], 'fast', true);
+    if (!('input' in setup)) throw new Error(setup.blockedKey);
+    expect(setup.input.limitUpTo).toBe(LIMIT_UP_TO);
+    await jointFeStore.analyze(top, setup.input);
+    const [light, heavy] = jointFeStore.runOf(top)!.cases;
+    expect(light!.limit!.factor).toBeGreaterThan(1);
+    expect(light!.limit!.factor).toBeLessThanOrEqual(LIMIT_UP_TO);
+    if (light!.limit!.reached && heavy!.limit!.reached) expect(light!.limit!.factor / heavy!.limit!.factor).toBeCloseTo(1.5, 0);
+    else expect(heavy!.limit!.factor).toBeLessThanOrEqual(light!.limit!.factor);
+  }, 300_000);
 
   it('stops on request and keeps what it had', async () => {
     const { top, column, beam } = cantileverOnColumn(5, [1, 1.5]);
