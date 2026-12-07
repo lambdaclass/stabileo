@@ -379,3 +379,20 @@ fn a_column_ending_at_the_node_runs_on_past_it_to_take_the_whole_end_plate() {
     input.members[0].offset = -0.7;
     assert!(preview_joint(&input).unwrap_err().contains("past the node"));
 }
+
+#[test]
+fn a_weld_at_its_strength_is_judged_by_its_plastic_strain() {
+    let result = analyze_joint(&welded_joint(frame_forces([0.0, 0.0, -20.0], [0.0, 0.0, 0.0]))).unwrap();
+    let case = &result.cases[0];
+    assert_eq!(case.analysis.load_factor, 1.0);
+    let of = |kind: CheckKind| case.checks.iter().filter(move |c| c.kind == kind);
+    let stress = of(CheckKind::WeldStress).map(|c| c.ratio).fold(0.0, f64::max);
+    assert!((stress - 1.0).abs() < 1e-9, "the most stressed point of a weld has yielded and stays at the strength: {stress}");
+    assert!(of(CheckKind::WeldStress).all(|c| !c.decides));
+    assert!(case.checks.iter().filter(|c| c.kind != CheckKind::WeldStress).all(|c| c.decides));
+    let strain = of(CheckKind::WeldStrain).map(|c| c.ratio).fold(0.0, f64::max);
+    assert!(strain > 0.0 && strain < 0.05, "it has yielded and is far from its limit: {strain}");
+    let deciding = case.checks.iter().filter(|c| c.decides).map(|c| c.ratio).fold(0.0, f64::max);
+    assert_eq!(case.utilization, deciding);
+    assert!(case.utilization < 0.5 && case.passes, "{}", case.utilization);
+}

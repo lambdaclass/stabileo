@@ -252,6 +252,9 @@ pub struct Check {
     pub demand: f64,
     pub capacity: f64,
     pub ratio: f64,
+    /// Whether the check is a limit. The stress of a weld is not: it stays at the strength once
+    /// the weld yields, and its plastic strain is what is then limited, as in a plate.
+    pub decides: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -272,8 +275,8 @@ pub struct CaseResult {
     pub id: String,
     pub analysis: ConnectionResult,
     pub checks: Vec<Check>,
-    /// Largest ratio of the checks, or the loads over what the connection carried when it did
-    /// not carry them all.
+    /// Largest ratio of the checks that decide, or the loads over what the connection carried
+    /// when it did not carry them all.
     pub utilization: f64,
     pub passes: bool,
     /// Force and moment the bearing member's support gives beyond that member's own end forces,
@@ -647,30 +650,30 @@ fn checks(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) ->
     let limit = input.options.strain_limit;
     let mut out = Vec::new();
     for plate in &result.plates {
-        out.push(Check { part: plate.id.clone(), kind: CheckKind::PlateStrain, demand: plate.max_plastic_strain, capacity: limit, ratio: ratio(plate.max_plastic_strain, limit) });
+        out.push(Check { part: plate.id.clone(), kind: CheckKind::PlateStrain, demand: plate.max_plastic_strain, capacity: limit, ratio: ratio(plate.max_plastic_strain, limit), decides: true });
     }
     for (weld, spec) in result.welds.iter().zip(&assembly.connection.welds) {
         let stress = weld.points.iter().map(|p| p.equivalent_stress).fold(0.0, f64::max);
-        out.push(Check { part: weld.id.clone(), kind: CheckKind::WeldStress, demand: stress, capacity: spec.strength, ratio: ratio(stress, spec.strength) });
-        out.push(Check { part: weld.id.clone(), kind: CheckKind::WeldStrain, demand: weld.max_plastic_strain, capacity: limit, ratio: ratio(weld.max_plastic_strain, limit) });
+        out.push(Check { part: weld.id.clone(), kind: CheckKind::WeldStress, demand: stress, capacity: spec.strength, ratio: ratio(stress, spec.strength), decides: false });
+        out.push(Check { part: weld.id.clone(), kind: CheckKind::WeldStrain, demand: weld.max_plastic_strain, capacity: limit, ratio: ratio(weld.max_plastic_strain, limit), decides: true });
     }
     for (bolt, spec) in result.bolts.iter().zip(&input.bolts) {
         let tension = bolt.tension.max(0.0);
-        out.push(Check { part: bolt.id.clone(), kind: CheckKind::BoltTension, demand: tension, capacity: spec.tension_capacity, ratio: ratio(tension, spec.tension_capacity) });
-        out.push(Check { part: bolt.id.clone(), kind: CheckKind::BoltShear, demand: bolt.shear, capacity: spec.shear_capacity, ratio: ratio(bolt.shear, spec.shear_capacity) });
+        out.push(Check { part: bolt.id.clone(), kind: CheckKind::BoltTension, demand: tension, capacity: spec.tension_capacity, ratio: ratio(tension, spec.tension_capacity), decides: true });
+        out.push(Check { part: bolt.id.clone(), kind: CheckKind::BoltShear, demand: bolt.shear, capacity: spec.shear_capacity, ratio: ratio(bolt.shear, spec.shear_capacity), decides: true });
         let combined = match spec.interaction {
             Interaction::Linear => {
                 let allowed = spec.tension_capacity.min(1.3 * spec.tension_capacity - spec.tension_capacity / spec.shear_capacity * bolt.shear);
-                Check { part: bolt.id.clone(), kind: CheckKind::BoltTensionWithShear, demand: tension, capacity: allowed.max(0.0), ratio: ratio(tension, allowed.max(0.0)) }
+                Check { part: bolt.id.clone(), kind: CheckKind::BoltTensionWithShear, demand: tension, capacity: allowed.max(0.0), ratio: ratio(tension, allowed.max(0.0)), decides: true }
             }
             Interaction::Combined => {
                 let used = bolt.shear / spec.shear_capacity + tension / (1.4 * spec.tension_capacity);
-                Check { part: bolt.id.clone(), kind: CheckKind::BoltTensionWithShear, demand: used, capacity: 1.0, ratio: used }
+                Check { part: bolt.id.clone(), kind: CheckKind::BoltTensionWithShear, demand: used, capacity: 1.0, ratio: used, decides: true }
             }
         };
         out.push(combined);
         for bearing in &bolt.bearing {
-            out.push(Check { part: format!("{}@{}", bolt.id, bearing.plate), kind: CheckKind::Bearing, demand: bearing.force, capacity: bearing.capacity, ratio: ratio(bearing.force, bearing.capacity) });
+            out.push(Check { part: format!("{}@{}", bolt.id, bearing.plate), kind: CheckKind::Bearing, demand: bearing.force, capacity: bearing.capacity, ratio: ratio(bearing.force, bearing.capacity), decides: true });
         }
     }
     out
@@ -702,7 +705,7 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
         }
         let analysis = super::analyze(&connection)?;
         let checks = checks(input, &assembly, &analysis);
-        let worst = checks.iter().map(|c| c.ratio).fold(0.0, f64::max);
+        let worst = checks.iter().filter(|c| c.decides).map(|c| c.ratio).fold(0.0, f64::max);
         let carried = analysis.load_factor >= 1.0 - 1e-9;
         let utilization = if carried { worst } else { worst.max(1.0 / analysis.load_factor.max(1e-6)) };
         let support = bearing.map(|index| &analysis.ends[index]);
