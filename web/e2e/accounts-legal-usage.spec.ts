@@ -187,7 +187,7 @@ async function solvePortal(page: Page) {
 }
 
 test.describe('accounts, legal and anonymous usage', () => {
-  test('sign-up is with Google only, asks only for the terms, and starts usage and research use on', async ({ page }) => {
+  test('sign-up is with Google only, requires only the terms, and starts usage on and research use off', async ({ page }) => {
     const backend = await boot(page);
     await page.getByTestId('account-button').click();
     await continueWithGoogle(page);
@@ -202,13 +202,13 @@ test.describe('accounts, legal and anonymous usage', () => {
     await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
     expect(backend.googleOpened).toBe(1);
     expect(backend.register).toEqual([
-      { signup_token: 'signup-1', accept_terms: true, usage_analytics: true, model_research: true, locale: 'es', source: { trigger: 'account_button', page: '/app/basic' }, attribution: {} },
+      { signup_token: 'signup-1', accept_terms: true, usage_analytics: true, model_research: false, locale: 'es', source: { trigger: 'account_button', page: '/app/basic' }, attribution: {} },
     ]);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-usage-consent') ?? '{}').choice)).toBe('granted');
     await expect(page.getByTestId('account-button')).toContainText('Ada Lovelace');
   });
 
-  test('a "no" to usage given in the notice before sign-up is kept, and research use still starts on', async ({ page }) => {
+  test('a "no" to usage given in the notice before sign-up is kept, and research use still starts off', async ({ page }) => {
     const backend = await boot(page);
     await page.getByTestId('usage-notice-decline').click();
     await page.getByTestId('account-button').click();
@@ -217,7 +217,7 @@ test.describe('accounts, legal and anonymous usage', () => {
     await page.getByTestId('auth-submit').click();
 
     await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
-    expect(backend.register).toEqual([expect.objectContaining({ usage_analytics: false, model_research: true })]);
+    expect(backend.register).toEqual([expect.objectContaining({ usage_analytics: false, model_research: false })]);
   });
 
   test('nothing is sent before the notice is answered, and sharing sends what was held under a stable id', async ({ page }) => {
