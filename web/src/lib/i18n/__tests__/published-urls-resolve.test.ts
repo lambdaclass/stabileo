@@ -63,7 +63,7 @@ import { searchMetadataSuite } from './search-metadata';
 import { sharedBuild, SHARED_PRERENDERED_BUILD, viteBuild } from '../../utils/__tests__/shared-build';
 import catalog from '../../../../../research/papers.json';
 import { EXPERIMENTS } from '../../../components/research/experiments';
-import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, researchLastReview } from '../../../components/research/locales';
+import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, RESEARCH_SECTION_PATHS, researchLastReview } from '../../../components/research/locales';
 import { PAPER_LOCALES } from '../../../components/paper/locales';
 import { STABILEO_PAPER_PAGES, STABILEO_PAPER_ROOT, stabileoPaperPathOf } from '../../research/stabileo-paper-pages';
 import { PUBLIC_LOCALES } from '../offered';
@@ -299,7 +299,7 @@ describe('every published URL is served, not redirected', () => {
 
   describe('research', () => {
     const publishedIn = (path: string): readonly string[] => publishedLocales(path);
-    const published = [RESEARCH_GALLERY, ...RESEARCH_PAPER_PATHS].flatMap((path) => publishedIn(path).map((locale) => ({ path, locale, url: `${ORIGIN}/${locale}${path}/` })));
+    const published = [RESEARCH_GALLERY, ...RESEARCH_PAPER_PATHS, ...RESEARCH_SECTION_PATHS].flatMap((path) => publishedIn(path).map((locale) => ({ path, locale, url: `${ORIGIN}/${locale}${path}/` })));
     const html = (url: string) => readFileSync(join(DIST, new URL(url).pathname, 'index.html'), 'utf8');
     const prerendered = (page: string) => page.match(/<div id="prerender">([\s\S]*)<div id="app">/)?.[1] ?? '';
     const text = (s: string) => s.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '\n').replace(/&[a-z#0-9]+;/g, ' ');
@@ -331,7 +331,7 @@ describe('every published URL is served, not redirected', () => {
     });
 
     it('writes no research page in a language it is not published in', () => {
-      const stray = [RESEARCH_GALLERY, ...RESEARCH_PAPER_PATHS].flatMap((path) =>
+      const stray = [RESEARCH_GALLERY, ...RESEARCH_PAPER_PATHS, ...RESEARCH_SECTION_PATHS].flatMap((path) =>
         ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu'].filter((l) => !publishedIn(path).includes(l) && existsSync(join(DIST, l, path, 'index.html'))).map((l) => `/${l}${path}/`),
       );
       expect(stray).toEqual([]);
@@ -372,6 +372,25 @@ describe('every published URL is served, not redirected', () => {
         expect(title(page), `${locale}${path} keeps the English <title>`).not.toBe(title(en));
         const ownLines = new Set(lines(prerendered(page)));
         const same = english.filter((l) => ownLines.has(l)).reduce((n, l) => n + l.length, 0);
+        const total = english.reduce((n, l) => n + l.length, 0);
+        expect(same / total, `${locale}${path} repeats ${Math.round((100 * same) / total)}% of the English text`).toBeLessThan(0.35);
+      }
+    });
+
+    it.each(RESEARCH_SECTION_PATHS)('%s ships its content, a self canonical, no noindex, and is translated wherever it is published', (path) => {
+      const english = lines(prerendered(html(`${ORIGIN}/en${path}/`)));
+      for (const locale of publishedIn(path)) {
+        const url = `${ORIGIN}/${locale}${path}/`;
+        const page = html(url);
+        const body = prerendered(page);
+        expect(body.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1].replace(/<[^>]+>/g, '').trim(), `${url} has no h1`).toBeTruthy();
+        expect(lines(body).length, `${url} prerendered almost no text`).toBeGreaterThan(10);
+        expect(page.match(/<link rel="canonical" href="([^"]+)"/)?.[1]).toBe(url);
+        expect(page).not.toMatch(/<meta[^>]*name="robots"[^>]*noindex/i);
+        expect(title(page)).toMatch(/— Stabileo Research$/);
+        if (locale === 'en') continue;
+        const own = new Set(lines(body));
+        const same = english.filter((l) => own.has(l)).reduce((n, l) => n + l.length, 0);
         const total = english.reduce((n, l) => n + l.length, 0);
         expect(same / total, `${locale}${path} repeats ${Math.round((100 * same) / total)}% of the English text`).toBeLessThan(0.35);
       }

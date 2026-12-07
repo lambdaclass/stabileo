@@ -94,11 +94,17 @@ it('renders Run it and the catalogue before the Stabileo section, with honest st
     expect(section).toContain(`<h2 class="rs-g-h2 sr-only" id="stabileo-research-title">${escape(o.title)}</h2>`);
     expect(section).toContain(`<p class="rs-g-portfolio-title">${escape(o.papersHeading.replace('{n}', '19'))}</p>`);
     expect(section).toContain('href="https://doi.org/10.5281/zenodo.24876554"');
-    expect(section).toContain('href="https://github.com/lambdaclass/stabileo/tree/main/research/papers"');
+    expect(section).toContain('href="https://github.com/lambdaclass/stabileo/tree/main/lean"');
     expect(section).toContain('role="group"');
     const overview = '/blog/nineteen-papers-verified-structural-engineering';
     expect(section).toContain(`href="/${publishedLocale(overview, locale)}${overview}/"`);
     expect(section).toContain(`${escape(o.overview)} →`);
+    const codes = '/autoresearch';
+    expect(section).toContain(`href="/${publishedLocale(codes, locale)}${codes}/"`);
+    expect(section).toContain('Autoresearch →');
+    expect(section).toContain(escape(o.codesAuditLead));
+    expect(section.indexOf('id="autoresearch-title"')).toBeGreaterThan(section.indexOf('id="jaie-2026-title"'));
+    expect(section.indexOf('id="autoresearch-title"')).toBeLessThan(section.indexOf('class="rs-g-portfolio-title"'));
     expect(section).toMatch(/\(19\)<\/button>/);
     for (const t of TRACKS) expect(section).toContain(`${escape(o.tracks[t])} (${t === 'math' ? 10 : 9})</button>`);
 

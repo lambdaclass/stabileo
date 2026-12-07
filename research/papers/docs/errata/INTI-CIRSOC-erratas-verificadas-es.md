@@ -6,7 +6,7 @@
 - **Nivel 1 (Erratas reglamentarias / de coordinación accionables):** errores tipográficos, polos matemáticos, definiciones inconsistentes o referencias rotas que admiten corrección directa por la comisión.
 - **Nivel 2 (Saltos / compromisos de fórmulas simplificadas):** discontinuidades reales o inversiones que afectan demandas de diseño y requieren confirmación de intención reglamentaria o enmienda técnica calibrada.
 
-**Repositorio y verificación reproducible:** `nix develop --command python3 -I codecheck/run.py` y `lake build CodeContradictions` (`0 sorry`)
+**Repositorio y verificación reproducible:** `nix develop --command python3 -I research/papers/codecheck/run.py` y `(cd lean && lake build CodeContradictions)` (`0 sorry`)
 
 > **Criterio de rigor.** Toda inconsistencia aritmética listada aquí cuenta con un contraejemplo racional explícito y un teorema verificado mecánicamente en **Lean 4** (`CodeContradictions/Auto/*.lean`). En CIRSOC 301-2018 y CIRSOC 201-2025 las cláusulas se verificaron sobre páginas renderizadas del PDF oficial. En **INPRES-CIRSOC 103 Parte I (2018)** el texto proviene del PDF oficial publicado por INPRES/INTI (`pdftotext -layout`, SHA-256 `49fe6c5b…`); antes del envío formal a INTI-CIRSOC se recomienda adjuntar captura visual de las páginas 67, 77 y 84 del PDF oficial.
 

@@ -2,6 +2,7 @@
   "revision": "013485aa2629a05672403919060cc1397f510fd1",
   "routes": [
     "/",
+    "/autoresearch",
     "/blog",
     "/blog/bars-or-finite-elements",
     "/blog/building-codes-worldwide",
@@ -114,6 +115,12 @@
       "id": "research",
       "to": "/research",
       "key": "landing.navResearch"
+    },
+    {
+      "kind": "page",
+      "id": "autoresearch",
+      "to": "/autoresearch",
+      "key": "landing.navAutoresearch"
     },
     {
       "kind": "section",

@@ -3383,10 +3383,11 @@ function createModelStore() {
       if (holdsShells && sw?.some((x) => x.groupId === id)) return 'selfWeightShells';
       if (!_undoBatching) _pushUndo?.();
       const members = [...(g.members.elements ?? [])];
-      if (sw?.some((x) => x.groupId === id)) {
+      if (sw?.some((x) => x.groupId === id || x.exceptGroupId === id)) {
         model.analysis = {
           ...model.analysis,
           selfWeight: sw.map((x) => {
+            if (x.exceptGroupId === id) { const { exceptGroupId: _x, ...all } = x; return all; }
             if (x.groupId !== id) return x;
             const { groupId: _g, ...rest } = x;
             return { ...rest, elements: [...members] };
