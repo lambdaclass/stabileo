@@ -77,6 +77,7 @@
   import ProAdvancedTab from './ProAdvancedTab.svelte';
   import ProDiagnosticsTab from './ProDiagnosticsTab.svelte';
   import ProRcSheetsTab from './rc-sheets/ProRcSheetsTab.svelte';
+  import ProGroundTab from './ground/ProGroundTab.svelte';
   /*
    * The metallic tab renders the WORKFLOW, and the workflow renders `SteelPanel` as its last
    * stage — so the inventory is still there, one disclosure in, rather than replaced or duplicated.
@@ -91,7 +92,7 @@
   import ProPhoneNav from './ProPhoneNav.svelte';
   import ProPhoneGrid from './ProPhoneGrid.svelte';
 
-  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'rcSheets';
+  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'rcSheets' | 'groundFe' | 'jointFe';
 
 
   // activeTab is shared via uiStore.proActiveTab so App.svelte can render the nav strip
@@ -216,6 +217,7 @@
     connections: 'proRibbon.cmdSteelJoints', diagnostics: 'pro.tabDiagnostics',
     otherCodes: 'proRibbon.groupOtherCodes',
     ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'rcSheets.cmd' } : {}),
+    ...(__PUBLIC_FEATURES__.proGroundFe ? { groundFe: 'ground.title' } : {}),
     // Same rule for the two metallic destinations: the heading repeats the ribbon command
     // (`proRibbon.cmdGenerators` / `proRibbon.cmdSteelProfiles`), not the fallback
     // "Nodes" the map used to produce for both.
@@ -367,6 +369,9 @@
         {/if}
         {#if __PUBLIC_FEATURES__.proRcSheets}
           {#if activeTab === 'rcSheets'}<ProRcSheetsTab />{/if}
+        {/if}
+        {#if __PUBLIC_FEATURES__.proGroundFe}
+          {#if activeTab === 'groundFe'}<ProGroundTab />{/if}
         {/if}
       </svelte:boundary>
     {/if}

@@ -34,6 +34,7 @@ export interface WorkerLike {
 interface PendingSolve {
   resolve: (result: any) => void;
   reject: (err: Error) => void;
+  progress?: (at: any) => void;
 }
 
 interface PoolWorker {
@@ -153,6 +154,10 @@ function createWorker(wasmModule: WebAssembly.Module | null): Promise<PoolWorker
         reject(failure);
         return;
       }
+      if (msg.type === 'progress') {
+        pw.pending.get(msg.id)?.progress?.(msg.progress);
+        return;
+      }
       if (msg.type === 'result') {
         const p = pw.pending.get(msg.id);
         if (p) {
@@ -248,13 +253,13 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-function runJob(type: 'solve' | 'solve3d' | 'pdelta3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | 'joint' | 'ground', input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
+function runJob(type: 'solve' | 'solve3d' | 'pdelta3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | 'joint' | 'ground', input: any, target?: PoolWorker, extra: Record<string, unknown> = {}, progress?: (at: any) => void): Promise<any> {
   const pw = target ?? pool.reduce((a, b) => (a.pending.size <= b.pending.size ? a : b));
   const msgId = nextId++;
   return new Promise((resolve, reject) => {
-    pw.pending.set(msgId, { resolve, reject });
+    pw.pending.set(msgId, { resolve, reject, ...(progress ? { progress } : {}) });
     try {
-      pw.worker.postMessage({ type, id: msgId, input, ...extra });
+      pw.worker.postMessage({ type, id: msgId, input, ...extra, ...(progress ? { watch: true } : {}) });
     } catch (err: any) {
       pw.pending.delete(msgId);
       if (err?.name === 'DataCloneError') {
@@ -394,12 +399,13 @@ export async function jointCasesInWorkers(
   settle: (index: number, json: string) => void,
   stopped: () => boolean = () => false,
   atOnce = 3,
+  progress?: (index: number, at: unknown) => void,
 ): Promise<void> {
   await ensurePool();
   let next = 0;
   const run = async (target: PoolWorker) => {
     const index = next++;
-    const json = await runJob('joint', jobs[index], target);
+    const json = await runJob('joint', jobs[index], target, {}, progress && ((at) => { if (!stopped()) progress(index, at); }));
     if (!stopped()) settle(index, json);
   };
   const waiting = () => next < jobs.length && !stopped();
@@ -420,9 +426,9 @@ export async function jointCasesInWorkers(
  * worker, off the page's thread.
  * @throws PoolUnavailableError when Workers are unavailable: the caller analyses on its own thread
  */
-export async function groundInWorker(json: string): Promise<string> {
+export async function groundInWorker(json: string, progress?: (at: unknown) => void): Promise<string> {
   await ensurePool();
-  return runJob('ground', json);
+  return runJob('ground', json, undefined, {}, progress);
 }
 
 export interface NonlinearSolveOptions {

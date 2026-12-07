@@ -98,7 +98,18 @@ export interface JointFeRun {
   /** One per combination of the input, in its order; null until it is analysed. */
   cases: (FeCaseResult | null)[];
   seconds: number;
+  /** `performance.now()` when it began. */
+  startedAt: number;
+  /** The multiple of its forces each combination under way has carried, of the one it goes up to. */
+  under: ({ multiple: number; upTo: number } | null)[];
   message?: string;
+}
+
+/** How much of a run is behind it, each combination counting the same. */
+export function jointRunShare(run: JointFeRun): number {
+  if (run.cases.length === 0) return 1;
+  const part = (i: number) => (run.cases[i] ? 1 : run.under[i] ? Math.min(1, run.under[i]!.multiple / Math.max(1, run.under[i]!.upTo)) : 0);
+  return run.cases.reduce((sum, _, i) => sum + part(i), 0) / run.cases.length;
 }
 
 /** The combination that decides: the one carrying the least of its forces, then the most used. */
@@ -172,11 +183,11 @@ export const jointFeStore = {
     live.set(nodeId, mine);
     const current = () => live.get(nodeId) === mine;
     const started = performance.now();
-    const run: JointFeRun = { key: '', status: 'running', geometry: null, cases: input.cases.map(() => null), seconds: 0 };
+    const run: JointFeRun = { key: '', status: 'running', geometry: null, cases: input.cases.map(() => null), seconds: 0, startedAt: started, under: input.cases.map(() => null) };
     const tell = (patch: Partial<JointFeRun> = {}) => {
       if (!current()) return;
       Object.assign(run, patch, { seconds: (performance.now() - started) / 1000 });
-      publish(nodeId, { ...run, cases: [...run.cases] });
+      publish(nodeId, { ...run, cases: [...run.cases], under: [...run.under] });
     };
     const take = (index: number, result: FeJointResult) => {
       run.geometry ??= result.geometry;
@@ -188,7 +199,11 @@ export const jointFeStore = {
       const jobs = input.cases.map((one) => jointFeJson({ ...input, cases: [one] }));
       tell();
       try {
-        await jointCasesInWorkers(jobs, (index, json) => take(index, JSON.parse(json) as FeJointResult), () => !current());
+        await jointCasesInWorkers(jobs, (index, json) => take(index, JSON.parse(json) as FeJointResult), () => !current(), 3, (index, at) => {
+          const { multiple, upTo } = at as { multiple: number; upTo: number };
+          run.under[index] = { multiple, upTo };
+          tell();
+        });
       } catch (e) {
         if (!(e instanceof PoolUnavailableError)) throw e;
         for (let index = 0; index < input.cases.length && current(); index++) {

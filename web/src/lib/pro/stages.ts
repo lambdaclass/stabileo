@@ -108,7 +108,7 @@ export type ProCmd = {
  * A group of commands. `menu`: drawn by the desktop ribbon as one button that opens its commands
  * on demand, for tools a reader reaches for now and then; the phone grid lists them as any group.
  */
-export type ProGroup = { id: string; labelKey: string; cmds: ProCmd[]; menu?: boolean };
+export type ProGroup = { id: string; labelKey: string; cmds: ProCmd[]; menu?: boolean; /** The icon of a menu's button. */ icon?: string };
 export type ProStage = { id: string; labelKey: string; home: string; groups: ProGroup[] };
 
 /**
@@ -354,6 +354,15 @@ function allProStages(ctx: ProStageContext): ProStage[] {
             } satisfies ProCmd] : []),
           ],
         },
+        ...(__PUBLIC_FEATURES__.proGroundFe ? [{
+          id: 'nonlinear',
+          labelKey: 'proRibbon.groupNonlinear',
+          menu: true,
+          icon: 'stress',
+          cmds: [
+            { id: 'groundFe', labelKey: 'ground.cmd', descKey: 'ground.cmdDesc', icon: 'foundation', tab: 'groundFe' },
+          ],
+        } satisfies ProGroup] : []),
       ],
     },
     {
@@ -471,6 +480,7 @@ export const PRO_TAB_STAGE: Record<string, string> = {
     supports: 'model', specifications: 'model', loads: 'model',
     advanced: 'analyse', results: 'analyse', diagnostics: 'analyse',
     ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'analyse' as const } : {}),
+    ...(__PUBLIC_FEATURES__.proGroundFe ? { groundFe: 'analyse' as const } : {}),
     /*
      * Design's views name the desk's places (`DESK_PLACE_OF_TAB` in `design-navigation.ts`, the
      * same list): `desk` the stage itself, the others the places that were panels of their own.
