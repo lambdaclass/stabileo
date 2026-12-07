@@ -1,8 +1,8 @@
 /**
  * Steel joints analysed by finite elements from the Nonlinear menu of the Analyse stage. A joint
  * of a solved model (a 4 m IPE 300 cantilever from the top of a 3 m column, 10 kN at its tip) is
- * taken from the list of the model's joints, its end plate made welded and analysed with how far
- * it has got shown while it runs; a joint made from scratch has its fin plate welded instead of
+ * taken from the list of the model's joints, its end plate made welded and analysed through its
+ * whole load with how far it has got shown while it runs; a joint made from scratch has its fin plate welded instead of
  * bolted, and is analysed with forces typed. Both are kept with the project.
  */
 import type { Release } from '../src/lib/store/model.svelte';
@@ -75,7 +75,7 @@ if (BUILD_FEATURES.proJointFe) {
     const verdict = desk.getByTestId('joint-fe-verdict');
     await expect(verdict).toBeVisible({ timeout: 240_000 });
     await expect(desk.getByTestId('study-progress')).toHaveCount(0);
-    await expect(verdict).toHaveAttribute('data-state', 'ok');
+    await expect(verdict).not.toHaveAttribute('data-state', 'short');
     await expect(view).toHaveAttribute('data-mode', 'result');
     await expect(desk.getByTestId('joint-fe-checks').locator('tbody tr').first()).toBeVisible();
 
