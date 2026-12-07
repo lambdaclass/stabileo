@@ -395,7 +395,7 @@ export function windHeightField(input: {
       const shares = carrierShares(ends, axis);
       const n = 16, h = (hi - lo) / n;
       let integral = 0;
-      for (let k = 0; k <= n; k++) integral += (k === 0 || k === n ? 1 : k % 2 ? 4 : 2) * input.pressure(lo + k * h, width, 'declared');
+      for (let k = 0; k <= n; k++) integral += (k === 0 || k === n ? 1 : k % 2 ? 4 : 2) * input.pressure(lo + k * h, width, input.width === undefined ? 'physical' : 'declared');
       const force = integral * h / 3 * width;
       const twist = prepareLevelLoads(new Map(ends.map(p => [p.id, p])), ends.map(p => p.id))(0, 0, force);
       ends.forEach((p, j) => {

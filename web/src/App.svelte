@@ -2046,7 +2046,7 @@
         ><Icon name="redo" size={18} /></button>
         </div>
 
-        <PhonePointerButton onSelect={() => { proPhoneStage.gridOpen = false; uiStore.rightDrawerOpen = true; }} />
+        <PhonePointerButton />
 
         {#each PHONE_STAGES.filter((st) => st.id !== 'design' || uiStore.designInPro) as st (st.id)}
           <button

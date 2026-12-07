@@ -35,6 +35,9 @@ test('@smoke JSON blocks from a .ded become code over the open model, then apply
   await page.evaluate(() => window.__stabileoActions.openProTab('code'));
   const member = await page.evaluate(() => window.__stabileo.elementIds()[0]!);
   const nodes = await page.evaluate(() => window.__stabileo.nodeCount());
+  const first = await page.evaluate(() => window.__stabileo.nodeIds()[0]!);
+  await page.evaluate((id) => window.__stabileoActions.moveNode(id, 0.25, 0, 0), first);
+  await expect(page.getByTestId('cp-sync'), 'the model moved on since the code was written').toHaveAttribute('data-state', 'behind');
   const json = '﻿' + JSON.stringify({
     loadCases: [{ id: 1, type: 'D', name: 'Cargas permanentes (D)' }, { id: 2, type: 'W', name: 'Viento transversal (Wx)' }],
     combinations: [{ id: 1, name: '1.4 D', factors: [{ caseId: 1, factor: 1.4 }] }],
@@ -44,7 +47,7 @@ test('@smoke JSON blocks from a .ded become code over the open model, then apply
   await page.getByTestId('cp-text').fill(json);
   await expect(page.getByTestId('cp-sync')).toHaveAttribute('data-state', 'json');
   await page.getByTestId('cp-convert').click();
-  await expect(page.getByTestId('cp-sync')).toHaveAttribute('data-state', 'edited');
+  await expect(page.getByTestId('cp-sync'), 'the converted code already holds the moved node, so only it is ahead').toHaveAttribute('data-state', 'edited');
   await expect(page.getByTestId('cp-done')).toContainText(/case, combination, load/);
   await expect(page.getByTestId('cp-errors')).toHaveCount(0);
   await page.getByTestId('cp-apply').click();

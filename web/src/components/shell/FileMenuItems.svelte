@@ -21,8 +21,9 @@
     input.hidden = true;
     input.onchange = () => { const file = input.files?.[0]; input.remove(); void openChosen(file); };
     input.oncancel = () => input.remove();
-    // Where `cancel` never comes, the page getting focus back means the chooser closed; `change` lands first when a file was picked.
-    window.addEventListener('focus', () => setTimeout(() => { if (!input.files?.length) input.remove(); }, 1000), { once: true });
+    input.dataset.fileChooser = '';
+    // A picked file can reach `change` seconds after the page regains focus, so a chooser that never says `cancel` is only cleared by the next one.
+    document.querySelectorAll('input[data-file-chooser]').forEach((n) => n.remove());
     document.body.append(input);
     input.click();
   }

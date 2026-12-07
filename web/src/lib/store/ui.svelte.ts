@@ -213,19 +213,13 @@ function createUIStore() {
   /**
    * Selecting more than one KIND of thing at a time.
    *
-   * Off by default, and that default is the point: with one kind active a click
-   * on a node that carries a support and a load has exactly one meaning, and
-   * the status bar can say what was selected without qualifying it. Turning
-   * this on trades that certainty for reach — useful when you want the nodes
-   * AND the supports of a storey in one drag, and confusing as a permanent
-   * setting.
+   * On by default with every kind: a first click takes whatever lies under it,
+   * and pressing one kind from there narrows to it (`toggleSelectKind`).
    *
-   * `selectMode` stays the primary kind, because two dozen callers read it and
-   * because the special modes — section stress, shells — are single by nature:
-   * a stress query is a question about one point, and shells share an id space
-   * with frame elements so mixing them would mis-resolve a Delete.
+   * `selectMode` stays the primary kind, because two dozen callers read it.
+   * Shells keep their own selection channel (`selectedShells`), so Delete never
+   * mistakes a shell for a frame with the same id (`delete-selection.ts`).
    */
-  /* Selecting starts on All: a first click takes whatever lies under it, and the kinds narrow it. */
   let multiKindSelect = $state<boolean>(true);
 
   /** Kinds a click or a drag picks up. Never empty: one is always active. */

@@ -68,6 +68,7 @@
     }
     try {
       text = modelToCode(r.snapshot, axes());
+      generatedFrom = modelStore.modelVersion;
     } catch (e) {
       errors = [{ line: 1, message: tp('code.jsonInvalid', { error: (e as Error).message }) }];
       return;

@@ -196,6 +196,14 @@ test.describe('@smoke the title bar and the panel side', () => {
       await (await chooser).setFiles(file);
       await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), phone ? 'phone' : 'desktop').toBe(members);
     }
+    await expect(page.locator('input[data-file-chooser]'), 'a chosen file takes its chooser with it').toHaveCount(0);
+    for (let i = 0; i < 2; i++) {
+      const left = page.waitForEvent('filechooser');
+      await page.getByTestId('hdr-project').click();
+      await page.getByTestId('phone-file-menu').getByTestId('fm-open').click();
+      await left;
+    }
+    await expect(page.locator('input[data-file-chooser]'), 'an abandoned chooser is cleared by the next one').toHaveCount(1);
   });
 
   test('the history scrubber walks back to the start and forward again', async ({ page }) => {

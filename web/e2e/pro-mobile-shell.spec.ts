@@ -279,6 +279,17 @@ test.describe('@smoke PRO phone sheet — the head says how to go back', () => {
     await expect(page.getByTestId('pm-select-modes')).toHaveCount(0);
   });
 
+  test('arming selection leaves the sheet shut, so the model stays there to tap', async ({ pro: page }) => {
+    await toPhone(page);
+    await expect(page.getByTestId('pro-sheet-close')).toHaveCount(0);
+    await page.getByTestId('pmt-pointer').click();
+    await expect(page.getByTestId('pmt-pointer')).toHaveAttribute('data-tool', 'select');
+    await expect(page.getByTestId('pro-sheet-close')).toHaveCount(0);
+    await page.getByTestId('pmt-pointer-more').click();
+    await page.getByTestId('pmt-pointer-menu').getByTestId('pmt-select-nodes').click();
+    await expect(page.getByTestId('pro-sheet-close')).toHaveCount(0);
+  });
+
   test('the gear opens Settings in the sheet, over a stage\'s commands too, and closes it again', async ({ pro: page }) => {
     await toPhone(page);
     await page.getByTestId('pmt-stage-model').click();
