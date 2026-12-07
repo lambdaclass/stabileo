@@ -375,6 +375,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: "応用数学と形式検証", engineering: "構造・地震・地盤" },
     files: "Zenodoのファイル",
     overview: "ブログで19本の論文の概要を見る",
+    codesAuditLead: "構造規準の式を検証し、構造力学の未解決問題を公開しています。",
     plainSummary: "わかりやすい要約を読む",
     preprint: "オープンプレプリント",
     preprintLean: "オープンプレプリント · Lean 4の証明",
