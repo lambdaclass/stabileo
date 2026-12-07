@@ -236,7 +236,7 @@ export const en: HubStrings = {
       opensees: {
         body: 'OpenSees 3.8.0 (upstream solver)',
         codes: 'IMKBilin · revertToLastCommit()',
-        note: 'Reproducible report drafted; tangent stiffness drops 11.4× to 12.4× after a failed trial step rollback.',
+        note: 'Reproducible report drafted; tangent stiffness drops by a factor of 11.4×–12.4× after a failed trial step rollback.',
       },
     },
   },

@@ -14,19 +14,31 @@
   const t = $derived(AUDIT_STRINGS[auditLocale(publicI18n.locale)]);
   const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const tokens = $derived(fold(query.trim()).split(/\s+/).filter(Boolean));
-  const matchesQuery = (f: Finding, codeName: string, codeScope: string) => {
+  const searchIndex = $derived.by(() => {
+    const map = new Map<string, string>();
+    for (const g of codeGroups('all', 'all')) {
+      const scope = t.codes[g.code.id] ?? '';
+      for (const f of g.findings) {
+        const copy = t.findings[f.id];
+        if (!copy) continue;
+        map.set(`${g.code.id}:${f.id}`, fold([
+          g.code.name,
+          scope,
+          copy.clause,
+          copy.magnitude,
+          copy.what,
+          copy.fix,
+          ...f.codes.map((id) => codeOf(id).name),
+          ...f.theorems.map((th) => th.name),
+        ].join(' ')));
+      }
+    }
+    return map;
+  });
+  const matchesQuery = (codeId: CodeId, f: Finding) => {
     if (!tokens.length) return true;
-    const copy = t.findings[f.id];
-    const haystack = fold([
-      codeName,
-      codeScope,
-      copy.clause,
-      copy.magnitude,
-      copy.what,
-      copy.fix,
-      ...f.codes.map((id) => codeOf(id).name),
-      ...f.theorems.map((th) => th.name),
-    ].join(' '));
+    const haystack = searchIndex.get(`${codeId}:${f.id}`);
+    if (!haystack) return false;
     return tokens.every((tok) => haystack.includes(tok));
   };
   const groups = $derived.by(() => {
@@ -35,7 +47,7 @@
     return base
       .map((g) => ({
         ...g,
-        findings: g.findings.filter((f) => matchesQuery(f, g.code.name, t.codes[g.code.id])),
+        findings: g.findings.filter((f) => matchesQuery(g.code.id, f)),
       }))
       .filter((g) => g.findings.length > 0);
   });

@@ -236,7 +236,7 @@ export const pt: HubStrings = {
       opensees: {
         body: 'OpenSees 3.8.0 (solver externo)',
         codes: 'IMKBilin · revertToLastCommit()',
-        note: 'Relatório reproduzível pronto; a rigidez tangente cai de 11,4× para 12,4× após reverter um passo de tentativa falho.',
+        note: 'Relatório reproduzível pronto; a rigidez tangente cai entre 11,4× e 12,4× após reverter um passo de tentativa falho.',
       },
     },
   },
