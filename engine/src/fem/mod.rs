@@ -8,6 +8,7 @@ pub mod mesh;
 pub mod model;
 pub mod quadrature;
 pub mod shape;
+pub mod soil;
 pub mod solve;
 pub mod system;
 pub mod tensor;
