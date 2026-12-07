@@ -20,6 +20,11 @@ it('sends the reader on to the 19 Stabileo papers and to the JAIE 2026 talk note
     expect(strip, locale).toMatch(new RegExp(`<a [^>]*href="/${publishedLocale('/research', locale)}/research/#stabileo-research"[^>]*>${escape(s.more)} →</a>`));
     const talk = '/blog/jaie-2026-talk';
     expect(strip, locale).toMatch(new RegExp(`<a [^>]*href="/${publishedLocale(talk, locale)}${talk}/"[^>]*>${escape(s.talk)} →</a>`));
+    expect(strip, locale).toMatch(new RegExp(`<a [^>]*href="/${publishedLocale('/autoresearch', locale)}/autoresearch/"[^>]*>${escape(s.autoresearch)} →</a>`));
+    expect(html, locale).toContain('class="pp-crumb"');
+    expect(html, locale).toContain('class="pp-toc"');
+    expect(html, locale).toContain('@inproceedings{chesta2026stabileo,');
+    expect(html, locale).toContain('<span class="pp-num">1</span> Introduction');
     expect(s.more, locale).toContain('19');
     expect(s.more, locale).toContain('Lean 4');
     expect(s.talk, locale).toContain('JAIE 2026');

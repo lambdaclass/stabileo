@@ -63,7 +63,7 @@ export type LegendreStrings = {
 
 export const legendreStrings: Record<PaperLocale, LegendreStrings> = {
   en: {
-    designs: { elf: 'ASCE 7-22 ELF', iso: 'Legendre Ω_iso', upper: 'Legendre Ω_upper' },
+    designs: { elf: 'ASCE 7-22 ELF', iso: 'Legendre Ω (iso)', upper: 'Legendre Ω (upper)' },
     design: 'Design profile',
     height: 'Frame height',
     stories: 'stories',
@@ -79,11 +79,11 @@ export const legendreStrings: Record<PaperLocale, LegendreStrings> = {
     steel: 'Steel',
     intensity: 'Collapse intensity',
     baseline: 'baseline',
-    same: 'At 4 stories Ω_iso and Ω_upper give the same discrete design.',
+    same: 'At 4 stories Ω (iso) and Ω (upper) give the same discrete design.',
     note: 'Steel moment frames with modal damping, 149 recorded ground motions. Collapse intensity is the geometric-mean Sa at the fixed base-design period, against ELF.',
   },
   es: {
-    designs: { elf: 'ASCE 7-22 ELF', iso: 'Legendre Ω_iso', upper: 'Legendre Ω_upper' },
+    designs: { elf: 'ASCE 7-22 ELF', iso: 'Legendre Ω (iso)', upper: 'Legendre Ω (upper)' },
     design: 'Perfil de diseño',
     height: 'Altura del pórtico',
     stories: 'pisos',
@@ -99,11 +99,11 @@ export const legendreStrings: Record<PaperLocale, LegendreStrings> = {
     steel: 'Acero',
     intensity: 'Intensidad de colapso',
     baseline: 'referencia',
-    same: 'Con 4 pisos, Ω_iso y Ω_upper dan el mismo diseño discreto.',
+    same: 'Con 4 pisos, Ω (iso) y Ω (upper) dan el mismo diseño discreto.',
     note: 'Pórticos de acero resistentes a momento con amortiguamiento modal, 149 movimientos sísmicos registrados. La intensidad de colapso es el Sa de media geométrica en el período fijo del diseño base, respecto de ELF.',
   },
   pt: {
-    designs: { elf: 'ASCE 7-22 ELF', iso: 'Legendre Ω_iso', upper: 'Legendre Ω_upper' },
+    designs: { elf: 'ASCE 7-22 ELF', iso: 'Legendre Ω (iso)', upper: 'Legendre Ω (upper)' },
     design: 'Perfil de projeto',
     height: 'Altura do pórtico',
     stories: 'andares',
@@ -119,7 +119,7 @@ export const legendreStrings: Record<PaperLocale, LegendreStrings> = {
     steel: 'Aço',
     intensity: 'Intensidade de colapso',
     baseline: 'referência',
-    same: 'Com 4 andares, Ω_iso e Ω_upper dão o mesmo projeto discreto.',
+    same: 'Com 4 andares, Ω (iso) e Ω (upper) dão o mesmo projeto discreto.',
     note: 'Pórticos de aço resistentes a momento com amortecimento modal, 149 movimentos sísmicos registrados. A intensidade de colapso é o Sa de média geométrica no período fixo do projeto base, em relação ao ELF.',
   },
 };

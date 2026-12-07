@@ -69,7 +69,6 @@ const SECTIONS = [
   'ai',
   'verification',
   'education',
-  'pricing',
   'blog',
 ] as const;
 
@@ -353,13 +352,10 @@ test.describe('@landing landing page', () => {
     /*
      * A second heading, further down, so the assertion covers the whole page
      * rather than the one string the switcher is most likely to get right.
-     * It used to be the status section's; that section is gone, and the
-     * pricing heading sits at the far end of the deck, which is the better
+     * The blog heading sits at the far end of the deck, which is the better
      * hostage: a switcher that only repaints the top would pass otherwise.
      */
-    await expect(page.locator('.landing #pricing-title')).toHaveText(
-      'Cómo pensamos sostener un proyecto abierto',
-    );
+    await expect(page.locator('.landing #blog-cta-title')).toHaveText('Accedé a nuestro blog');
 
     expect(await page.evaluate(() => localStorage.getItem('stabileo-lang'))).toBe('es');
     expect(await page.evaluate(() => localStorage.getItem('stabileo-lang-manual'))).toBe('1');
@@ -1185,7 +1181,7 @@ test.describe('@landing every language gets the whole deck', () => {
   };
 
   for (const locale of BUILD_PUBLIC_LOCALES) {
-    test(`${locale}: ten sections, no raw keys, and a priced table`, async ({ page }) => {
+    test(`${locale}: nine sections, no raw keys, and a priced table`, async ({ page }) => {
       await bootLanding(page, { locale });
 
       await expectSectionOrder(page);
@@ -1194,20 +1190,21 @@ test.describe('@landing every language gets the whole deck', () => {
       const body = await page.locator('.landing').innerText();
       expect(body, `${locale} renders a raw i18n key`).not.toMatch(/\blanding\.[a-zA-Z]/);
 
-      await expect(page.locator('.landing #pricing-title')).toHaveText(HEADING[locale]);
-
-      // Five modules, and the free ones say so in this language rather than
-      // falling through to English.
-      const rows = page.locator('section[data-section="pricing"] .model-table tbody tr');
-      await expect(rows).toHaveCount(5);
-      await expect(rows.first().locator('td').first()).toHaveText(FREE[locale]);
-
       // Every picture carries a description someone can hear.
       const alts = await page.locator('.landing img').evaluateAll((els) =>
         els.map((e) => e.getAttribute('alt') ?? ''),
       );
       expect(alts.length).toBeGreaterThan(5);
       for (const alt of alts) expect(alt.trim().length, `${locale}: an image with no alt`).toBeGreaterThan(10);
+
+      await page.goto((await page.locator('.site-header [data-nav="pricing"]').getAttribute('href'))!);
+      await expect(page.locator('.landing h1#pricing-title')).toHaveText(HEADING[locale]);
+
+      // Five modules, and the free ones say so in this language rather than
+      // falling through to English.
+      const rows = page.locator('[data-section="pricing"] .model-table tbody tr');
+      await expect(rows).toHaveCount(5);
+      await expect(rows.first().locator('td').first()).toHaveText(FREE[locale]);
     });
   }
 });

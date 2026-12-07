@@ -2,6 +2,8 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.channel.google',
   'admin.ads.channel.meta',
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   'admin.brand',
   'admin.detail.id',
   'admin.metrics.v.diagram.moment',
@@ -34,7 +36,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.comboSource.regulation',
   'autoLoad.impNormal',
   'behaviour.linear',
-  'blog.eyebrow',
   'blog.tag.cirsoc',
   'blog.title',
   'c301.d.aeBase',
@@ -431,4 +432,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.plan.x',
   'bridge.plan.y',
   'bridge.plan.r',
+  'bridge.rebar.xlsx',
+  'bridge.rebar.elastomerG',
 ];

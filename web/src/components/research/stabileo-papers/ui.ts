@@ -29,6 +29,15 @@ export type PaperUi = {
   previous: string;
   next: string;
   allPapers: string;
+  autoresearch: string;
+  leanVerified: string;
+  tryModel: string;
+  tocLabel: string;
+  tocSummary: string;
+  tocExplore: string;
+  tocFindings: string;
+  tocFigure: string;
+  tocChecked: string;
   workingLabel: string;
   workingNote: string;
 };
@@ -63,6 +72,15 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     previous: 'Previous: Paper {n}',
     next: 'Next: Paper {n}',
     allPapers: 'All 19 papers',
+    autoresearch: 'Autoresearch',
+    leanVerified: 'Lean 4 · 0 sorry',
+    tryModel: 'Try interactive model',
+    tocLabel: 'On this page',
+    tocSummary: 'Summary',
+    tocExplore: 'Interactive model',
+    tocFindings: 'Key findings',
+    tocFigure: 'Figure',
+    tocChecked: 'Verification',
     workingLabel: 'Early working preprint.',
     workingNote: 'This paper has not been through our internal blind audit yet: read its results as a draft.',
   },
@@ -95,6 +113,15 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     previous: 'Anterior: artículo {n}',
     next: 'Siguiente: artículo {n}',
     allPapers: 'Los 19 artículos',
+    autoresearch: 'Autoresearch',
+    leanVerified: 'Lean 4 · 0 sorry',
+    tryModel: 'Probar modelo interactivo',
+    tocLabel: 'En esta página',
+    tocSummary: 'Resumen',
+    tocExplore: 'Modelo interactivo',
+    tocFindings: 'Resultados',
+    tocFigure: 'Figura',
+    tocChecked: 'Verificación',
     workingLabel: 'Preprint de trabajo, en etapa temprana.',
     workingNote: 'Este artículo todavía no pasó por nuestra auditoría ciega interna: sus resultados deben leerse como un borrador.',
   },
@@ -127,6 +154,15 @@ export const paperUi: Record<PaperLocale, PaperUi> = {
     previous: 'Anterior: artigo {n}',
     next: 'Próximo: artigo {n}',
     allPapers: 'Os 19 artigos',
+    autoresearch: 'Autoresearch',
+    leanVerified: 'Lean 4 · 0 sorry',
+    tryModel: 'Testar modelo interativo',
+    tocLabel: 'Nesta página',
+    tocSummary: 'Resumo',
+    tocExplore: 'Modelo interativo',
+    tocFindings: 'Resultados',
+    tocFigure: 'Figura',
+    tocChecked: 'Verificação',
     workingLabel: 'Preprint de trabalho, em fase inicial.',
     workingNote: 'Este artigo ainda não passou pela nossa auditoria cega interna: seus resultados devem ser lidos como um rascunho.',
   },

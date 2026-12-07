@@ -7,8 +7,8 @@ import { initSolver } from '../../engine/wasm-solver';
 import { applyBridge, bridgeData, BRIDGE_GROUP_KIND } from '../apply';
 import { analyzeBridge } from '../analysis';
 import { checkGirders, nominalShear } from '../checks';
-import { bridgeReportHtml } from '../report';
-import { CONCRETE_ALPHA, LIVE_LOAD, brakingPerLane, reinforcedWeight } from '../codes';
+import { prestressReportHtml, prestressSheets } from '../../prestressed/outputs';
+import { CONCRETE_ALPHA, LIVE_LOAD, brakingPerLane, concreteModulus, reinforcedWeight } from '../codes';
 import { boxProps } from '../girders';
 import { defaultBridgeSpec, fitStrands, girderDims, girderProps, specIssues, type BridgeSpec } from '../spec';
 import { checkDeckLines } from '../checks-deck';
@@ -35,6 +35,15 @@ describe('a bridge in the model', () => {
     const reaction = (k: 'DC3' | 'DW') => r.bearings.reduce((n, b) => n + (k === 'DW' ? b.dw : 0), 0);
     expect(reaction('DW')).toBeCloseTo(22 * spec.loads.wearing * 10.1 * 60, 3);
     expect(r.lanes).toBe(2);
+    const g0 = r.lines[0]!, d0 = g0.deflections.find((d) => d.span === 0)!;
+    const gp = girderProps(spec.deck), gd = girderDims(spec.deck);
+    const trib = spec.deck.width / 2 - Math.abs(2 * spec.deck.girderSpacing) + spec.deck.girderSpacing / 2;
+    const wSlab = reinforcedWeight(spec.deck.fcDeck) * (spec.deck.slab * trib + spec.deck.haunch * gd.bt);
+    const EI = concreteModulus(spec.deck.fcGirder) * 1000 * gp.ix;
+    const diaphragm = (reinforcedWeight(spec.deck.fcDeck) * spec.deck.diaphragmThickness * 0.8 * gp.h * (spec.deck.girderSpacing - gp.bw)) / 2;
+    expect(d0.dead.DC2!).toBeCloseTo((5 * wSlab * d0.length ** 4) / (384 * EI) + (diaphragm * d0.length ** 3) / (48 * EI), 4);
+    expect(d0.live).toBeGreaterThan(0);
+    expect(d0.live).toBeLessThan(d0.length / 800);
     const mid = r.lines[0]!.stations.find((s) => s.span === 0 && Math.abs(s.x - 0.4) < 1e-9)!;
     expect(mid.ll.m!.max).toBeGreaterThan(1500);
     const pier = r.lines[0]!.stations.find((s) => s.span === 0 && s.x === 1)!;
@@ -50,16 +59,26 @@ describe('a bridge in the model', () => {
     expect(checks[0]!.camber!.erection).toBeGreaterThan(0);
     const bt = girderDims(spec.deck).bt, av = (2 * Math.PI * 0.012 ** 2) / 4;
     for (const c of checks) {
-      for (const key of ['interfaceShear', 'longSteel', 'minStirrups', 'stirrupSpacing']) expect(c.rows.map((r) => r.key)).toContain(key);
+      for (const key of ['interfaceShear', 'longSteel', 'minStirrups', 'stirrupSpacing', 'liveDeflection']) expect(c.rows.map((r) => r.key)).toContain(key);
+      expect(c.camber!.final).toBeLessThan(c.camber!.erection);
       expect(c.rows.find((r) => r.key === 'interfaceShear')!.capacity).toBeCloseTo(0.9 * Math.min(1.9 * bt + (av * 420) / 0.2, 0.3 * 30 * bt, 12.4 * bt) * 1000, 6);
       expect(c.rows.find((r) => r.key === 'minStirrups')!.demand).toBeCloseTo(((0.083 * Math.sqrt(45) * girderProps(spec.deck).bw * 0.2) / 420) * 1e6, 6);
     }
-    const html = bridgeReportHtml(spec, r, checks, (k, p) => (p ? `${k}${JSON.stringify(p)}` : k), 'Report');
-    expect(html.startsWith('<!doctype html>')).toBe(true);
-    expect(html.match(/<h3>/g)).toHaveLength(10);
+    const tr = (k: string, p?: Record<string, string | number>) => (p ? `${k}${JSON.stringify(p)}` : k);
+    const out = { members: checks.map((c, i) => ({ name: `G${i}`, from: 'bridge' as const, code: spec.code, check: c })), bridge: { spec, results: r } };
+    const figures: string[] = [];
+    const html = prestressReportHtml(out, tr, 'Prestress', (url, caption) => { figures.push(caption); return `<img src="${url}">`; }).join('');
+    expect(html.match(/<h3>/g)).toHaveLength(10 + 3);
     expect(html).toContain('CIRSOC 802 5.8.3.4');
     expect(html).toContain('bridge.check.serviceTension');
-    expect(html).not.toMatch(/<script|src=/);
+    expect(html).not.toMatch(/<script/);
+    expect(figures).toHaveLength(10 * 5);
+    expect(figures.filter((f) => f.startsWith('G0:'))).toHaveLength(5);
+    const sheets = prestressSheets(out, tr);
+    expect(sheets.map((x) => x.name)).toEqual(['Prestressed members', 'Prestress losses', 'Prestress checks', 'Prestress stations', 'Bridge bearings', 'Bridge live load']);
+    expect(sheets[3]!.rows.length - 1).toBe(checks.reduce((k, c) => k + c.stations.length, 0));
+    expect(sheets[4]!.rows.length - 1).toBe(r.bearings.length);
+    expect(sheets[4]!.rows[1]![2]).toBeCloseTo(r.bearings[0]!.dead, 1);
     for (const c of checks) {
       expect(c.rating!.inventory, `girder ${c.line} span ${c.span}`).toBeGreaterThanOrEqual(1);
       expect(c.rating!.operating).toBeCloseTo((c.rating!.inventory * 1.75) / 1.35, 9);

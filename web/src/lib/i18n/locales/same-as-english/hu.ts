@@ -1,4 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
   "admin.allowlist.addPlaceholder",
@@ -30,7 +32,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "autoLoad.comboSource.regulation",
   "autoLoad.impNormal",
   "behaviour.linear",
-  "blog.eyebrow",
   "blog.tag.ai",
   "blog.tag.cirsoc",
   "blog.title",
@@ -433,8 +434,10 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.deck.props',
   'bridge.code.cirsoc801',
   'bridge.code.aashto',
+  'bridge.code.eurocode',
   'bridge.wb.meta',
   'bridge.plan.x',
   'bridge.plan.y',
   'bridge.plan.r',
+  'bridge.rebar.xlsx',
 ];

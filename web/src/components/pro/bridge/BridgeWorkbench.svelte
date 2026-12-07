@@ -8,18 +8,24 @@
   import { t, tp } from '../../../lib/i18n';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { bridgeData } from '../../../lib/bridge/apply';
-  import { LIVE_LOAD, checkCitation } from '../../../lib/bridge/codes';
+  import { LIVE_LOAD, checkCitation, ecKey, symbolsOf } from '../../../lib/bridge/codes';
   import { toCsv } from '../../../lib/engine/result-tables';
   import { downloadResultText } from '../../../lib/export/provenance-attach';
   import BridgeChart, { type Series, type Limit } from './BridgeChart.svelte';
   import BridgeGirderPicker from './BridgeGirderPicker.svelte';
   import { ratioStatus } from '../../../lib/bridge/checks';
   import Hint from '../Hint.svelte';
+  import { prestressedChecks } from '../../../lib/store/prestressed.svelte';
+  import { STATION_HEAD, stationRows } from '../../../lib/prestressed/outputs';
 
-  const checks = $derived(bridgeUi.checks);
-  const r = $derived(bridgeUi.results);
-  const c = $derived(checks[bridgeUi.focus] ?? null);
+  /** A prestressed girder of the model opened from Specifications, or else the bridge's girders. */
+  const beam = $derived(bridgeUi.beam === null ? null : (prestressedChecks().find((b) => b.groupId === bridgeUi.beam) ?? null));
+  const checks = $derived(beam ? (beam.check ? [beam.check] : []) : bridgeUi.checks);
+  const r = $derived(beam ? null : bridgeUi.results);
+  const c = $derived(beam ? beam.check : (checks[bridgeUi.focus] ?? null));
+  const code = $derived(beam ? beam.beam.code : (bridgeData()?.spec.code ?? 'cirsoc801'));
   const supports = $derived(bridgeData()?.map.supportS ?? []);
+  const sym = $derived(symbolsOf(code));
 
   const girder = $derived.by(() => {
     if (!c) return null;
@@ -29,21 +35,21 @@
     return {
       xs,
       transfer: { series: [{ label: t('bridge.wb.top'), ys: st.map((s) => s.transfer.top), tone: 'a' }, { label: t('bridge.wb.bottom'), ys: st.map((s) => s.transfer.bot), tone: 'b' }] as Series[],
-        limits: [{ label: t('bridge.wb.limComp'), y: lim.transferComp, tone: 'bad' }, { label: t('bridge.wb.limTension'), y: lim.transferTension, tone: 'note' }] as Limit[] },
+        limits: [{ label: t(ecKey('bridge.wb.limComp', code)), y: lim.transferComp, tone: 'bad' }, { label: t('bridge.wb.limTension'), y: lim.transferTension, tone: 'note' }] as Limit[] },
       service: { series: [
         { label: t('bridge.wb.topPerm'), ys: st.map((s) => s.perm.top), tone: 'a' },
         { label: t('bridge.wb.botPerm'), ys: st.map((s) => s.perm.bot), tone: 'b' },
         { label: t('bridge.wb.topTotal'), ys: st.map((s) => s.total.topMin), tone: 'a', dashed: true },
         { label: t('bridge.wb.botTotal'), ys: st.map((s) => s.total.botMin), tone: 'b', dashed: true },
-        { label: t('bridge.wb.serviceIII'), ys: st.map((s) => s.serviceIII), tone: 'c' },
-      ] as Series[], limits: [{ label: t('bridge.wb.limPerm'), y: lim.perm, tone: 'warn' }, { label: t('bridge.wb.limTotal'), y: lim.total, tone: 'bad' }, { label: t('bridge.wb.limServiceTension'), y: lim.tension, tone: 'note' }] as Limit[] },
+        { label: t(ecKey('bridge.wb.serviceIII', code)), ys: st.map((s) => s.serviceIII), tone: 'c' },
+      ] as Series[], limits: [{ label: t(ecKey('bridge.wb.limPerm', code)), y: lim.perm, tone: 'warn' }, { label: t(ecKey('bridge.wb.limTotal', code)), y: lim.total, tone: 'bad' }, { label: t(ecKey('bridge.wb.limServiceTension', code)), y: lim.tension, tone: 'note' }] as Limit[] },
       flexure: [
-        { label: 'Mu+', ys: st.map((s) => s.mu.pos), tone: 'a' },
-        { label: 'φMn+', ys: st.map((s) => s.mr.pos), tone: 'd' },
-        { label: 'Mu−', ys: st.map((s) => s.mu.neg), tone: 'b' },
-        { label: 'φMn−', ys: st.map((s) => (s.mr.neg === null ? null : -s.mr.neg)), tone: 'd', dashed: true },
+        { label: `${sym.mu}+`, ys: st.map((s) => s.mu.pos), tone: 'a' },
+        { label: `${sym.mr}+`, ys: st.map((s) => s.mr.pos), tone: 'd' },
+        { label: `${sym.mu}−`, ys: st.map((s) => s.mu.neg), tone: 'b' },
+        { label: `${sym.mr}−`, ys: st.map((s) => (s.mr.neg === null ? null : -s.mr.neg)), tone: 'd', dashed: true },
       ] as Series[],
-      shear: [{ label: 'Vu', ys: st.map((s) => s.vu), tone: 'b' }, { label: 'φVn', ys: st.map((s) => s.vr), tone: 'd' }] as Series[],
+      shear: [{ label: sym.vu, ys: st.map((s) => s.vu), tone: 'b' }, { label: sym.vr, ys: st.map((s) => s.vr), tone: 'd' }] as Series[],
       prestress: [{ label: 'Pe', ys: st.map((s) => s.pe), tone: 'c' }] as Series[],
     };
   });
@@ -62,41 +68,40 @@
     const per = l.kind === 'strip' ? 1 / l.width : 1;
     return {
       l, xs: l.stations.map((s) => s.s), per,
-      m: [{ label: 'Mu+', ys: l.stations.map((s) => fact(s, 'm', 1) * per), tone: 'a' }, { label: 'Mu−', ys: l.stations.map((s) => fact(s, 'm', -1) * per), tone: 'b' }] as Series[],
-      v: [{ label: 'Vu+', ys: l.stations.map((s) => fact(s, 'v', 1) * per), tone: 'a' }, { label: 'Vu−', ys: l.stations.map((s) => fact(s, 'v', -1) * per), tone: 'b' }] as Series[],
+      m: [{ label: `${sym.mu}+`, ys: l.stations.map((s) => fact(s, 'm', 1) * per), tone: 'a' }, { label: `${sym.mu}−`, ys: l.stations.map((s) => fact(s, 'm', -1) * per), tone: 'b' }] as Series[],
+      v: [{ label: `${sym.vu}+`, ys: l.stations.map((s) => fact(s, 'v', 1) * per), tone: 'a' }, { label: `${sym.vu}−`, ys: l.stations.map((s) => fact(s, 'v', -1) * per), tone: 'b' }] as Series[],
     };
   });
 
   function exportCsv() {
     if (!c) return;
-    const head = ['s (m)', 'Pe (kN)', 'e (m)', 'σt top', 'σt bot', 'σ perm top', 'σ perm bot', 'σ min top', 'σ min bot', 'σ III bot', 'Mu+ (kNm)', 'φMn+ (kNm)', 'Mu− (kNm)', 'φMn− (kNm)', 'Vu (kN)', 'φVn (kN)'];
-    const rows = c.stations.map((s) => [s.s, s.pe, s.e, s.transfer.top, s.transfer.bot, s.perm.top, s.perm.bot, s.total.topMin, s.total.botMin, s.serviceIII, s.mu.pos, s.mr.pos, s.mu.neg, s.mr.neg ?? '', s.vu ?? '', s.vr ?? ''].map((v) => (typeof v === 'number' ? Number(v.toFixed(3)) : v)));
-    void downloadResultText(toCsv(head, rows), c.span < 0 ? `${c.kind}-${c.line + 1}.csv` : `girder-${c.line + 1}-span-${c.span + 1}.csv`, 'text/csv');
+    const head = STATION_HEAD, rows = stationRows(c);
+    void downloadResultText(toCsv(head, rows), beam ? `${beam.name.replace(/[^\p{L}\p{N} ._-]+/gu, '_').replace(/^\.+/, '') || 'girder'}.csv` : c.span < 0 ? `${c.kind}-${c.line + 1}.csv` : `girder-${c.line + 1}-span-${c.span + 1}.csv`, 'text/csv');
   }
 </script>
 
 <section class="wb" data-testid="bridge-workbench" aria-label={t('bridge.wb.title')} data-keeps-keys>
   <header class="wb-head">
-    <strong>{t('bridge.wb.title')}</strong>
+    <strong>{t('bridge.wb.title')}</strong>{#if beam}<span data-testid="bridge-wb-beam">{beam.name}</span>{/if}
     {#if checks.length}
       {#if c?.losses}<span class="wb-meta">{tp('bridge.wb.meta', { L: c.length.toFixed(2), fpe: c.losses.fpe.toFixed(0) })}</span>{/if}
       {#if c?.rating}<span class="wb-meta" data-testid="bridge-wb-rf">RF {c.rating.inventory.toFixed(2)} / {c.rating.operating.toFixed(2)}</span>{/if}
       <button class="pk-btn" onclick={exportCsv} data-testid="bridge-wb-csv">{t('bridge.wb.csv')}</button>
     {/if}
     <span class="pk-grow"></span>
-    {#if !bridgeUi.current && r}<span class="pk-warn">{t('bridge.results.stale')}</span>{/if}
+    {#if !beam && !bridgeUi.current && r}<span class="pk-warn">{t('bridge.results.stale')}</span>{/if}
     <button class="pk-btn pk-btn-icon" onclick={() => (bridgeUi.dock = false)} aria-label={t('bridge.wb.close')} data-testid="bridge-wb-close">×</button>
   </header>
   <div class="wb-body">
-    {#if checks.length}<BridgeGirderPicker />{/if}
+    {#if !beam && checks.length}<BridgeGirderPicker />{/if}
     {#if girder && c}
       <div class="wb-charts">
         {#if c.prestressed}
           <BridgeChart title={t('bridge.wb.transfer')} unit="MPa" xs={girder.xs} series={girder.transfer.series} limits={girder.transfer.limits} testid="bridge-chart-transfer" />
           <BridgeChart title={t('bridge.wb.service')} unit="MPa" xs={girder.xs} series={girder.service.series} limits={girder.service.limits} testid="bridge-chart-service" />
         {/if}
-        <BridgeChart title={t('bridge.wb.flexure')} unit="kN·m" xs={girder.xs} series={girder.flexure} testid="bridge-chart-flexure" />
-        <BridgeChart title={t('bridge.wb.shear')} unit="kN" xs={girder.xs} series={girder.shear} testid="bridge-chart-shear" />
+        <BridgeChart title={t(ecKey('bridge.wb.flexure', code))} unit="kN·m" xs={girder.xs} series={girder.flexure} testid="bridge-chart-flexure" />
+        <BridgeChart title={t(ecKey('bridge.wb.shear', code))} unit="kN" xs={girder.xs} series={girder.shear} testid="bridge-chart-shear" />
         {#if c.prestressed}<BridgeChart title={t('bridge.wb.prestress')} unit="kN" xs={girder.xs} series={girder.prestress} testid="bridge-chart-prestress" />{/if}
       </div>
       <table class="wb-t" data-testid="bridge-wb-checks">
@@ -104,7 +109,7 @@
         <tbody>
           {#each c.rows as row (row.key)}
             <tr>
-              <td>{t(`bridge.check.${row.key}`)} <span class="wb-art">{checkCitation(bridgeData()?.spec.code ?? 'cirsoc801', row.key, c.kind)}</span></td>
+              <td>{t(`bridge.check.${row.key}`)} <span class="wb-art">{checkCitation(code, row.key, c.kind)}</span></td>
               <td>{row.demand.toFixed(row.unit === 'MPa' ? 2 : 0)} {row.unit === 'kNm' ? 'kN·m' : row.unit}</td>
               <td>{row.capacity.toFixed(row.unit === 'MPa' ? 2 : 0)}</td>
               <td><span class="wb-r {ratioStatus(row.ratio, row.key)}">{Number.isFinite(row.ratio) ? row.ratio.toFixed(2) : '∞'}</span></td>
@@ -118,11 +123,11 @@
         <select value={bridgeUi.focus} onchange={(e) => (bridgeUi.focus = Number(e.currentTarget.value))} data-testid="bridge-wb-line">
           {#each r?.lines ?? [] as l, i (i)}<option value={i}>{t(`bridge.line.${l.kind}`)} {l.t.toFixed(2)}</option>{/each}
         </select>
-        <BridgeChart title={t('bridge.wb.lineMoment')} unit={line.l.kind === 'strip' ? 'kN·m/m' : 'kN·m'} xs={line.xs} series={line.m} marks={supports} testid="bridge-chart-line-m" />
-        <BridgeChart title={t('bridge.wb.lineShear')} unit={line.l.kind === 'strip' ? 'kN/m' : 'kN'} xs={line.xs} series={line.v} marks={supports} testid="bridge-chart-line-v" />
+        <BridgeChart title={t(ecKey('bridge.wb.lineMoment', code))} unit={line.l.kind === 'strip' ? 'kN·m/m' : 'kN·m'} xs={line.xs} series={line.m} marks={supports} testid="bridge-chart-line-m" />
+        <BridgeChart title={t(ecKey('bridge.wb.lineShear', code))} unit={line.l.kind === 'strip' ? 'kN/m' : 'kN'} xs={line.xs} series={line.v} marks={supports} testid="bridge-chart-line-v" />
       </div>
     {:else}
-      <Hint text={t('bridge.results.none')} />
+      <Hint text={t(beam?.problem === 'chain' ? 'prestressed.chain' : 'bridge.results.none')} />
     {/if}
   </div>
 </section>

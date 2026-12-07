@@ -35,17 +35,19 @@
   .df {
     position: relative;
     display: grid;
-    gap: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 0.75rem 1.25rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .df-item {
     display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1fr);
-    gap: 0.25rem 1.25rem;
-    padding: 1rem 0;
+    align-content: start;
+    gap: 0.35rem;
+    padding: 0.85rem 0 0.5rem;
     border-top: 1px solid var(--card-hair);
+    min-width: 0;
   }
   time {
     color: var(--fg-2);

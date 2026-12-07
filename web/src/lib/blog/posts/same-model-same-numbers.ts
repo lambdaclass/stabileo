@@ -17,6 +17,7 @@ export const sameModelSameNumbers: Post = {
   slug: 'same-model-same-numbers',
   date: '2026-10-22',
   order: 12,
+  cover: { shot: 'blog/covers/same-model-same-numbers' },
   authors: ['Federico Carrone'],
   tagKeys: ['blog.tag.verification', 'blog.tag.solver'],
   i18n: {

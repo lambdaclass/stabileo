@@ -50,7 +50,7 @@ const en: ExplorerStrings = {
   scenarios: {
     shear: {
       variant: 'One-way shear · §22.5.5.1.1',
-      title: 'Nominal shear strength as f′c crosses f′c,crit, with the stirrups held at Av,min',
+      title: 'Stronger concrete cuts shear capacity by 51.8%',
       code: 'ACI 318M-19 / CIRSOC 201-2025 vs ACI 318M-25, Table 22.5.5.1 and §9.6.3.4 · Av = 97.164 mm², bw = 606.32 mm, d = 1500 mm, s = 177.7 mm, fyt = 420 MPa, ρw^(1/3) = 0.14, Nu = 0',
       param: 'Concrete strength f′c (MPa)',
       xAxis: 'f′c (MPa)',
@@ -63,7 +63,7 @@ const en: ExplorerStrings = {
     },
     partition: {
       variant: 'Partitions · §4.3.2',
-      title: 'Floor live load plus the partition allowance, against the live load',
+      title: 'Higher floor load reduces total required load by 16%',
       code: 'ASCE 7-22 §4.3.2: 0.72 kN/m² while L0 < 3.83 kN/m², none from 3.83 up · CIRSOC 101-2025: 0.75 up to 3.85 · taper repair: min(0.75, max(0, 4.60 − L0))',
       param: 'Live load L0 (kN/m²)',
       xAxis: 'L0 (kN/m²)',
@@ -76,7 +76,7 @@ const en: ExplorerStrings = {
     },
     snow: {
       variant: 'Snow · §7.3.3 and §7.4',
-      title: 'Design roof snow load against roof slope',
+      title: 'A 15° roof slope drops required snow load by 30%',
       code: 'ASCE 7-22 §7.3.3 (low-slope minimum) and §7.4 (sloped roof) · example: gable roof, pg = 1 kN/m², Ce = Ct = Cs = 1, Risk Category II (minimum capped at 1.44 kN/m²); curved roofs use a different cutoff · taper repair: keep the minimum to 15°, then reduce it linearly to zero at 20°',
       param: 'Roof slope (°)',
       xAxis: 'Slope (°)',
@@ -89,7 +89,7 @@ const en: ExplorerStrings = {
     },
     column: {
       variant: 'HEB 400 column · Eq. (6.62)',
-      title: 'Eq. (6.62) utilization of a Class 1 HEB 400 in S460 against its length',
+      title: 'A 3.60 m Eurocode 3 column passes where the 1.80 m one fails',
       code: 'EN 1993-1-1:2005 §6.3.3 + Annex B Table B.2 · ψ = −0.5, NEd/Npl,Rd = 0.35, My,Ed/Mpl,y,Rd = 0.74, curves a₀ and b',
       param: 'Column length L (m)',
       xAxis: 'L (m)',
@@ -102,7 +102,7 @@ const en: ExplorerStrings = {
     },
     torsion: {
       variant: 'Torsion · §4.7.4',
-      title: 'Accidental-torsion amplification against the torsional irregularity ratio',
+      title: 'More irregular building, 64% smaller torsion multiplier',
       code: 'TBDY 2018 §4.7.4 · Dbi = (ηbi/1.2)² for 1.2 < ηbi ≤ 2.0, applied to the 5% accidental eccentricity',
       param: 'Torsional irregularity ratio ηbi',
       xAxis: 'ηbi',
@@ -115,7 +115,7 @@ const en: ExplorerStrings = {
     },
     factors: {
       variant: 'Live load factors',
-      title: 'Design floor load against the characteristic live load',
+      title: 'Higher live load lowers the factored floor design load',
       code: 'SP 20.13330: γf = 1.3 below 2.0 kPa, 1.2 from 2.0 · GB 55001: γQ = 1.5, 1.4 for industrial floors above 4 kN/m² · TCVN 2737:2023: 1.3 throughout',
       param: 'Characteristic floor load q (kPa)',
       xAxis: 'q (kPa)',
@@ -128,7 +128,7 @@ const en: ExplorerStrings = {
     },
     zones: {
       variant: 'Minimum base shear for hospitals · §6.2.2',
-      title: 'Minimum base shear for essential hospital areas, by seismic zone',
+      title: 'Higher seismic zone lowers hospital base shear floor by 30.7%',
       code: 'INPRES-CIRSOC 103 Parte I (2018) §6.2.2, Eqs. [6.5]–[6.6] · Group Ao, γr = 1.5, site type SE, Nv = 1.2',
       param: 'Response modification factor R',
       xAxis: 'R',
@@ -141,7 +141,7 @@ const en: ExplorerStrings = {
     },
     girder: {
       variant: 'Girder buckling · F.5.2',
-      title: 'Critical stress Fcr of a slender-web girder against unbraced length',
+      title: 'Longer unbraced girder jumps +451% in critical buckling stress',
       code: 'CIRSOC 301-2018 F.5.2, Eqs. (F.5.3)–(F.5.5) · Cb = 1.17, Fyf = 450 MPa, Fr = 69 MPa, rt = 13.8 mm',
       param: 'Unbraced length Lb (mm)',
       xAxis: 'Lb (mm)',
@@ -176,7 +176,7 @@ const es: ExplorerStrings = {
   scenarios: {
     shear: {
       variant: 'Corte en una dirección · §22.5.5.1.1',
-      title: 'Resistencia nominal al corte cuando f′c cruza f′c,crít, con los estribos fijos en Av,mín',
+      title: 'Un hormigón más resistente baja 51,8% la capacidad al corte',
       code: 'ACI 318M-19 / CIRSOC 201-2025 frente a ACI 318M-25, Tabla 22.5.5.1 y §9.6.3.4 · Av = 97,164 mm², bw = 606,32 mm, d = 1500 mm, s = 177,7 mm, fyt = 420 MPa, ρw^(1/3) = 0,14, Nu = 0',
       param: 'Resistencia del hormigón f′c (MPa)',
       xAxis: 'f′c (MPa)',
@@ -189,7 +189,7 @@ const es: ExplorerStrings = {
     },
     partition: {
       variant: 'Tabiques · §4.3.2',
-      title: 'Sobrecarga de piso más la carga por tabiques, según la sobrecarga',
+      title: 'Mayor sobrecarga de piso reduce la carga total un 16%',
       code: 'ASCE 7-22 §4.3.2: 0,72 kN/m² mientras L0 < 3,83 kN/m², nada desde 3,83 · CIRSOC 101-2025: 0,75 hasta 3,85 · reparación con rampa: mín(0,75; máx(0; 4,60 − L0))',
       param: 'Sobrecarga L0 (kN/m²)',
       xAxis: 'L0 (kN/m²)',
@@ -202,7 +202,7 @@ const es: ExplorerStrings = {
     },
     snow: {
       variant: 'Nieve · §7.3.3 y §7.4',
-      title: 'Carga de nieve de diseño sobre la cubierta según su pendiente',
+      title: 'Una cubierta de 15° baja la carga de nieve exigida un 30%',
       code: 'ASCE 7-22 §7.3.3 (mínimo para poca pendiente) y §7.4 (cubierta inclinada) · ejemplo: cubierta a dos aguas, pg = 1 kN/m², Ce = Ct = Cs = 1, Categoría de Riesgo II (mínimo limitado a 1,44 kN/m²); las cubiertas curvas usan otro límite · reparación con rampa: mantener el mínimo hasta 15° y bajarlo linealmente a cero en 20°',
       param: 'Pendiente de la cubierta (°)',
       xAxis: 'Pendiente (°)',
@@ -215,7 +215,7 @@ const es: ExplorerStrings = {
     },
     column: {
       variant: 'Columna HEB 400 · Ec. (6.62)',
-      title: 'Utilización de la Ec. (6.62) de una HEB 400 Clase 1 en S460 según su longitud',
+      title: 'Una columna Eurocódigo 3 de 3,60 m verifica donde la de 1,80 m falla',
       code: 'EN 1993-1-1:2005 §6.3.3 + Anexo B Tabla B.2 · ψ = −0,5, NEd/Npl,Rd = 0,35, My,Ed/Mpl,y,Rd = 0,74, curvas a₀ y b',
       param: 'Longitud de la columna L (m)',
       xAxis: 'L (m)',
@@ -228,7 +228,7 @@ const es: ExplorerStrings = {
     },
     torsion: {
       variant: 'Torsión · §4.7.4',
-      title: 'Amplificación de la torsión accidental según el coeficiente de irregularidad torsional',
+      title: 'Edificio más irregular, multiplicador torsional 64% menor',
       code: 'TBDY 2018 §4.7.4 · Dbi = (ηbi/1,2)² para 1,2 < ηbi ≤ 2,0, aplicado a la excentricidad accidental del 5%',
       param: 'Coeficiente de irregularidad torsional ηbi',
       xAxis: 'ηbi',
@@ -241,7 +241,7 @@ const es: ExplorerStrings = {
     },
     factors: {
       variant: 'Factores de sobrecarga',
-      title: 'Carga de piso de diseño según la sobrecarga característica',
+      title: 'Mayor sobrecarga reduce la carga mayorada de diseño del piso',
       code: 'SP 20.13330: γf = 1,3 por debajo de 2,0 kPa, 1,2 desde 2,0 · GB 55001: γQ = 1,5, 1,4 para pisos industriales por encima de 4 kN/m² · TCVN 2737:2023: 1,3 en todo el rango',
       param: 'Carga característica de piso q (kPa)',
       xAxis: 'q (kPa)',
@@ -254,7 +254,7 @@ const es: ExplorerStrings = {
     },
     zones: {
       variant: 'Corte basal mínimo para hospitales · §6.2.2',
-      title: 'Corte basal mínimo para áreas esenciales de hospitales, según la zona sísmica',
+      title: 'Una zona sísmica más alta baja 30,7% el corte basal mínimo de hospitales',
       code: 'INPRES-CIRSOC 103 Parte I (2018) §6.2.2, Ecs. [6.5]–[6.6] · Grupo Ao, γr = 1,5, sitio tipo SE, Nv = 1,2',
       param: 'Factor de modificación de respuesta R',
       xAxis: 'R',
@@ -267,7 +267,7 @@ const es: ExplorerStrings = {
     },
     girder: {
       variant: 'Pandeo de vigas armadas · F.5.2',
-      title: 'Tensión crítica Fcr de una viga de alma esbelta según la longitud no arriostrada',
+      title: 'Una viga menos arriostrada salta +451% en tensión crítica de pandeo',
       code: 'CIRSOC 301-2018 F.5.2, Ecs. (F.5.3)–(F.5.5) · Cb = 1,17, Fyf = 450 MPa, Fr = 69 MPa, rt = 13,8 mm',
       param: 'Longitud no arriostrada Lb (mm)',
       xAxis: 'Lb (mm)',
@@ -302,7 +302,7 @@ const pt: ExplorerStrings = {
   scenarios: {
     shear: {
       variant: 'Cisalhamento unidirecional · §22.5.5.1.1',
-      title: 'Resistência nominal ao cisalhamento quando f′c cruza f′c,crít, com os estribos fixos em Av,mín',
+      title: 'Concreto mais resistente reduz a capacidade ao cisalhamento em 51,8%',
       code: 'ACI 318M-19 / CIRSOC 201-2025 em relação ao ACI 318M-25, Tabela 22.5.5.1 e §9.6.3.4 · Av = 97,164 mm², bw = 606,32 mm, d = 1500 mm, s = 177,7 mm, fyt = 420 MPa, ρw^(1/3) = 0,14, Nu = 0',
       param: 'Resistência do concreto f′c (MPa)',
       xAxis: 'f′c (MPa)',
@@ -315,7 +315,7 @@ const pt: ExplorerStrings = {
     },
     partition: {
       variant: 'Divisórias · §4.3.2',
-      title: 'Sobrecarga de piso mais a carga de divisórias, em função da sobrecarga',
+      title: 'Maior sobrecarga de piso reduz a carga total exigida em 16%',
       code: 'ASCE 7-22 §4.3.2: 0,72 kN/m² enquanto L0 < 3,83 kN/m², nada a partir de 3,83 · CIRSOC 101-2025: 0,75 até 3,85 · reparo em rampa: mín(0,75; máx(0; 4,60 − L0))',
       param: 'Sobrecarga L0 (kN/m²)',
       xAxis: 'L0 (kN/m²)',
@@ -328,7 +328,7 @@ const pt: ExplorerStrings = {
     },
     snow: {
       variant: 'Neve · §7.3.3 e §7.4',
-      title: 'Carga de neve de projeto na cobertura em função da inclinação',
+      title: 'Uma cobertura de 15° reduz a carga de neve exigida em 30%',
       code: 'ASCE 7-22 §7.3.3 (mínimo para baixa inclinação) e §7.4 (cobertura inclinada) · exemplo: cobertura de duas águas, pg = 1 kN/m², Ce = Ct = Cs = 1, Categoria de Risco II (mínimo limitado a 1,44 kN/m²); coberturas curvas usam outro limite · reparo em rampa: manter o mínimo até 15° e reduzi-lo linearmente a zero em 20°',
       param: 'Inclinação da cobertura (°)',
       xAxis: 'Inclinação (°)',
@@ -341,7 +341,7 @@ const pt: ExplorerStrings = {
     },
     column: {
       variant: 'Pilar HEB 400 · Eq. (6.62)',
-      title: 'Utilização da Eq. (6.62) de um HEB 400 Classe 1 em S460 em função do comprimento',
+      title: 'Um pilar Eurocódigo 3 de 3,60 m atende onde o de 1,80 m falha',
       code: 'EN 1993-1-1:2005 §6.3.3 + Anexo B Tabela B.2 · ψ = −0,5, NEd/Npl,Rd = 0,35, My,Ed/Mpl,y,Rd = 0,74, curvas a₀ e b',
       param: 'Comprimento do pilar L (m)',
       xAxis: 'L (m)',
@@ -354,7 +354,7 @@ const pt: ExplorerStrings = {
     },
     torsion: {
       variant: 'Torção · §4.7.4',
-      title: 'Amplificação da torção acidental em função do coeficiente de irregularidade torcional',
+      title: 'Edifício mais irregular, multiplicador torcional 64% menor',
       code: 'TBDY 2018 §4.7.4 · Dbi = (ηbi/1,2)² para 1,2 < ηbi ≤ 2,0, aplicado à excentricidade acidental de 5%',
       param: 'Coeficiente de irregularidade torcional ηbi',
       xAxis: 'ηbi',
@@ -367,7 +367,7 @@ const pt: ExplorerStrings = {
     },
     factors: {
       variant: 'Fatores de sobrecarga',
-      title: 'Carga de piso de projeto em função da sobrecarga característica',
+      title: 'Maior sobrecarga reduz a carga majorada de projeto do piso',
       code: 'SP 20.13330: γf = 1,3 abaixo de 2,0 kPa, 1,2 a partir de 2,0 · GB 55001: γQ = 1,5, 1,4 para pisos industriais acima de 4 kN/m² · TCVN 2737:2023: 1,3 em toda a faixa',
       param: 'Carga característica de piso q (kPa)',
       xAxis: 'q (kPa)',
@@ -380,7 +380,7 @@ const pt: ExplorerStrings = {
     },
     zones: {
       variant: 'Cortante basal mínimo para hospitais · §6.2.2',
-      title: 'Cortante basal mínimo para áreas essenciais de hospitais, por zona sísmica',
+      title: 'Zona sísmica mais alta reduz em 30,7% o cortante basal mínimo de hospitais',
       code: 'INPRES-CIRSOC 103 Parte I (2018) §6.2.2, Eqs. [6.5]–[6.6] · Grupo Ao, γr = 1,5, sítio tipo SE, Nv = 1,2',
       param: 'Fator de modificação de resposta R',
       xAxis: 'R',
@@ -393,7 +393,7 @@ const pt: ExplorerStrings = {
     },
     girder: {
       variant: 'Flambagem de vigas · F.5.2',
-      title: 'Tensão crítica Fcr de uma viga de alma esbelta em função do comprimento destravado',
+      title: 'Viga menos travada salta +451% na tensão crítica de flambagem',
       code: 'CIRSOC 301-2018 F.5.2, Eqs. (F.5.3)–(F.5.5) · Cb = 1,17, Fyf = 450 MPa, Fr = 69 MPa, rt = 13,8 mm',
       param: 'Comprimento destravado Lb (mm)',
       xAxis: 'Lb (mm)',

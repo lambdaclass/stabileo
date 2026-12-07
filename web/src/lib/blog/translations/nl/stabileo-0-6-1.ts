@@ -180,11 +180,11 @@ const body: PostBody =  {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Een dialoogvenster voor het opnieuw controleren van resultaten in Stabileo Basic, met de wijzigingen die een ouder opgeslagen project raken.",
-      "caption": "Je resultaten kunnen veranderen: bereken de getroffen projecten opnieuw"
+      "alt": "Een stalen hal uit de Stabileo PRO-galerij, met de dakbelastingen op de staven.",
+      "caption": "Een hal met dakbelastingen. 0.6.1 corrigeert gegenereerde sneeuwbelastingen: de ophoping bij hoogtesprongen (SA-2026-065) en het effect van een rotatie in het grondplan (SA-2026-067). Genereer de belastingen opnieuw vóór de volgende berekening."
     },
     {
       "k": "h",

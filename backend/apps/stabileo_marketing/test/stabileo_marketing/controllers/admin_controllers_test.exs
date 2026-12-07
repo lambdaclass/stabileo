@@ -58,4 +58,43 @@ defmodule StabileoMarketing.Controllers.AdminTest do
       end
     end
   end
+
+  describe "lifecycle" do
+    test "answers the days, the categories and the definition it used", %{token: token} do
+      account = Factory.insert(:account)
+      {:ok, _} = StabileoAuth.Consents.record(account, "usage_analytics", true)
+      today = StabileoMarketing.Days.today()
+      Repo.insert!(%StabileoRepo.Schemas.AccountActiveDay{account_id: account.id, day: today})
+
+      data =
+        admin_request(:get, "/lifecycle", %{"days" => "7", "min_days" => "1", "window" => "7"}, token)
+        |> json_body(200)
+        |> Map.fetch!("data")
+
+      assert data["definition"] == %{"min_days" => 1, "window" => 7, "require" => nil}
+      assert length(data["daily"]) == 7
+      assert %{"signups" => 2, "active" => 1} = List.last(data["daily"])
+      assert data["categories"]["active"] == 1
+    end
+
+    test "narrows to an institution's accounts", %{token: token} do
+      Factory.insert(:account)
+      nobody = Ecto.UUID.generate()
+
+      data = admin_request(:get, "/lifecycle", %{"institution" => nobody}, token) |> json_body(200) |> Map.fetch!("data")
+      assert data["accounts"] == 0
+    end
+
+    test "422 for a definition that cannot hold or an institution that is not an id", %{token: token} do
+      assert %{"details" => %{"definition" => [_]}} =
+               admin_request(:get, "/lifecycle", %{"min_days" => "9", "window" => "7"}, token) |> json_body(422)
+
+      assert %{"details" => %{"institution" => [_]}} =
+               admin_request(:get, "/lifecycle", %{"institution" => "x"}, token) |> json_body(422)
+
+      for params <- [%{"min_days" => %{"n" => "2"}}, %{"window" => ["7"]}, %{"require" => ["first_save"]}] do
+        assert %{"details" => %{"definition" => [_]}} = admin_request(:get, "/lifecycle", params, token) |> json_body(422)
+      end
+    end
+  end
 end

@@ -63,7 +63,7 @@ the spend it needs to put a cost on them.
 | `signup_sources` | `account_id` (unique), `channel`, `paid`, `utm_*`, `gclid`, `gbraid`, `wbraid`, `fbclid`, `network`, `referrer` (host), `landing_path`, `first_seen_at`, `trigger`, `placement` | One per account, written once |
 | `account_milestones` | `account_id`, `kind` (`first_analysis`, `first_save`, `first_export`), `occurred_at` | Unique per account and kind |
 | `account_active_days` | `account_id`, `day` (Buenos Aires) | Unique per account and day |
-| `ad_spend` | `source` (`meta_api`, `manual`, `import`), `channel`, `campaign`, `ad_set` and `ad` (empty for the level above), `campaign_external_id`, `ad_set_external_id` and `ad_external_id` (the platform's ids, empty for a CSV or typed line), `day_from`, `day_to`, `amount` (decimal), `currency`, `created_by_id` | Unique per source, level, span, currency and `ad_external_id` |
+| `ad_spend` | `source` (`meta_api`, `manual`, `import`), `channel`, `campaign`, `ad_set` and `ad` (empty for the level above), `campaign_external_id`, `ad_set_external_id` and `ad_external_id` (the platform's ids, empty for a CSV or typed line), `day_from`, `day_to`, `amount` (decimal), `currency`, `impressions` and `clicks` (link clicks; nil for a CSV or typed line), `created_by_id` | Unique per source, level, span, currency and `ad_external_id` |
 | `oban_jobs` | Oban | Queues `ad_conversions` and `ad_spend`; `Lifeline` rescues jobs a deploy left executing; `Cron` runs the daily spend sync |
 
 ## Endpoints
@@ -73,7 +73,8 @@ the spend it needs to put a cost on them.
 | `GET` | `/api/v1/marketing/tracking` | public | `{meta_pixel_id, gtm_container_id}`, cacheable 5 min |
 | `POST` | `/api/v1/marketing/activity` | account | `{milestones?: [kind] (≤3), attribution?, page?}` → `{recorded: [kind]}`; 422 for anything but a short list of names; 429 past 30 a minute from one address |
 | `GET` | `/api/v1/admin/marketing/settings` | admin | `{meta_pixel_id, gtm_container_id, meta_capi_access_token: bool, meta_capi_test_event_code}` |
-| `GET` | `/api/v1/admin/marketing/acquisition` | admin | `days` (1 to 366, 30) or `from`/`to`; `campaigns[].ad_sets[].ads[]`; every level and the totals carry `spend: [{currency, amount}]` |
+| `GET` | `/api/v1/admin/marketing/acquisition` | admin | `days` (1 to 366, 30) or `from`/`to`; `campaigns[].ad_sets[].ads[]`; every level and the totals carry `spend: [{currency, amount}]`, `impressions` and `clicks` (nil where no line has them); `totals.ads` counts only the accounts an ad brought |
+| `GET` | `/api/v1/admin/marketing/lifecycle` | admin | same period, optional `institution`; the definition of active in `min_days` (1 to 31, 2), `window` (1 to 90, 30) and `require` (a milestone, or none) → `daily[{date, signups, active}]`, `categories` (`new`, `active`, `occasional`, `dormant`, `never_returned`, `untracked`) on the last day, `definition`; 422 with `details.definition` |
 | `GET` | `/api/v1/admin/marketing/spend` | admin | `{data, meta}`; `source`, `channel`, `search` |
 | `POST` | `/api/v1/admin/marketing/spend` | admin | a manual line → 201; 422 for a bad one; audited as `ad_spend.create` |
 | `DELETE` | `/api/v1/admin/marketing/spend/:id` | admin | 200, 404; audited as `ad_spend.delete` |

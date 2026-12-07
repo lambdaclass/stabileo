@@ -18,6 +18,7 @@
   import BridgeTendons from './bridge/BridgeTendons.svelte';
   import BridgeLoads from './bridge/BridgeLoads.svelte';
   import BridgeResultsPanel from './bridge/BridgeResultsPanel.svelte';
+  import BridgeRebarPanel from './bridge/BridgeRebarPanel.svelte';
 
   const stored = $derived(JSON.stringify(bridgeData()?.spec ?? null));
   $effect(() => { void stored; untrack(() => bridgeUi.sync()); });
@@ -51,6 +52,7 @@
           {:else if k === 'strands'}<path d="M7 4h10v3h-3v9h4v4H6v-4h4V7H7z" /><circle cx="9" cy="18" r="0.9" class="dot" /><circle cx="12" cy="18" r="0.9" class="dot" /><circle cx="15" cy="18" r="0.9" class="dot" />
           {:else if k === 'tendons'}<rect x="2" y="6" width="20" height="10" /><path d="M2 9 Q 7 15 12 13 Q 17 15 22 9" class="tendon" />
           {:else if k === 'loads'}<rect x="3" y="9" width="12" height="6" /><circle cx="6" cy="17" r="1.6" /><circle cx="12" cy="17" r="1.6" /><path d="M15 11h4l2 3v1h-6" />
+          {:else if k === 'rebar'}<rect x="4" y="4" width="16" height="16" rx="1" /><circle cx="7.5" cy="7.5" r="1" class="dot" /><circle cx="16.5" cy="7.5" r="1" class="dot" /><circle cx="7.5" cy="16.5" r="1" class="dot" /><circle cx="16.5" cy="16.5" r="1" class="dot" /><circle cx="12" cy="16.5" r="1" class="dot" />
           {:else}<polyline points="3,18 8,10 12,14 16,6 21,12" /><line x1="3" y1="21" x2="21" y2="21" />{/if}
         </svg>
         <span><b class="bp-n">{i + 1}</b> {t(`bridge.step.${k}`)}</span>
@@ -70,6 +72,8 @@
     <BridgeTendons />
   {:else if bridgeUi.step === 'loads'}
     <BridgeLoads />
+  {:else if bridgeUi.step === 'rebar'}
+    <BridgeRebarPanel />
   {:else}
     <BridgeResultsPanel />
   {/if}
@@ -81,7 +85,7 @@
       </ul>
     {/if}
     <div class="pk-row">
-      {#if next && bridgeUi.step !== 'results'}
+      {#if next}
         <button class="pk-btn" onclick={() => (bridgeUi.step = next)} data-testid="bridge-next">{tp('bridge.next', { step: t(`bridge.step.${next}`) })}</button>
       {/if}
       <span class="pk-grow"></span>

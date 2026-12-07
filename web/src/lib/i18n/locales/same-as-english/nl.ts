@@ -1,5 +1,7 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   "account.menuLabel",
   "admin.ads.acq.accounts",
   "admin.ads.channel.direct",
@@ -68,13 +70,13 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "autoLoad.windCaseDir",
   "autoLoad.windDyn.rigidG.default",
   "barEdit.diameter",
-  "blog.eyebrow",
   "blog.tag.ai",
   "blog.tag.cirsoc",
   "blog.tag.solver",
   "blog.title",
   "bridge.code.aashto",
   "bridge.code.cirsoc801",
+  "bridge.code.eurocode",
   "bridge.deck.props",
   "bridge.elev.pier",
   "bridge.plan.r",

@@ -141,4 +141,86 @@ test.describe('@smoke bridge mode', () => {
     await page.keyboard.press('Backspace');
     expect(await page.evaluate(() => window.__stabileo.elementIds().length)).toBe(members);
   });
+
+  test('lists the bridge girders as prestressed girders, opens one on the workbench and offers their sheets', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 45_000 });
+
+    await ribbonCmd(page, 'specifications');
+    await page.getByTestId('spec-section-prestress').click();
+    await expect(page.locator('[data-testid^="prestressed-row-"]')).toHaveCount(10);
+    for (const ratio of await page.locator('[data-testid^="prestressed-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
+    await page.locator('[data-testid^="prestressed-open-"]').first().click();
+    await expect(page.getByTestId('bridge-wb-beam')).toBeVisible();
+    await expect(page.getByTestId('bridge-wb-checks')).toContainText('2.5.2.6.2');
+
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('pp-export-results').click();
+    for (const sheet of ['Prestressed members', 'Prestress losses', 'Prestress checks', 'Prestress stations', 'Bridge bearings', 'Bridge live load']) {
+      await expect(page.getByTestId(`pro-data-sheet-${sheet}`)).toBeChecked();
+    }
+  });
+
+  test('schedules the reinforcement of every element and the bearings, and exports it', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 45_000 });
+
+    await page.getByTestId('bridge-tab-rebar').click();
+    await expect(page.getByTestId('bridge-rebar-total')).toBeVisible();
+    for (const f of ['girders', 'deck', 'diaphragms', 'piers', 'bearings']) await expect(page.getByTestId(`bridge-rebar-family-${f}`)).toBeVisible();
+    await page.getByTestId('bridge-rebar-family-girders').locator('summary').click();
+    await page.getByTestId('bridge-rebar-el-girder:0:0').click();
+    await expect(page.getByTestId('bridge-rebar-elevation')).toBeVisible();
+    await expect(page.getByTestId('bridge-rebar-detail')).toContainText('5.10.10.1');
+    for (const ratio of await page.locator('[data-testid^="bridge-rebar-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
+    await page.getByTestId('bridge-rebar-family-deck').locator('summary').click();
+    await page.getByTestId('bridge-rebar-el-deckPier:1').click();
+    await expect(page.getByTestId('bridge-rebar-deck')).toBeVisible();
+    await page.getByTestId('bridge-rebar-family-bearings').locator('summary').click();
+    await page.locator('[data-testid^="bridge-rebar-el-pedestal:0:"]').first().click();
+    expect(await page.getByTestId('bridge-rebar-section').locator('circle').count()).toBeGreaterThanOrEqual(4);
+    await expect(page.getByTestId('bridge-rebar-bearings').locator('tbody tr')).toHaveCount(15);
+    await expect(page.getByTestId('bridge-rebar-strands')).toBeVisible();
+
+    const download = page.waitForEvent('download');
+    await page.getByTestId('bridge-rebar-csv').click();
+    expect((await download).suggestedFilename()).toMatch(/bending-schedule\.csv$/);
+
+    await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-cmd-rcSheets').click();
+    await expect(page.getByTestId('rc-bridge-notice')).toContainText('CIRSOC 802');
+    await page.getByTestId('rc-to-bridge-rebar').click();
+    await expect(page.getByTestId('bridge-rebar-total')).toBeVisible();
+  });
+
+  test('checks and reinforces the bridge to the Eurocode, from the site\'s shade temperatures to the schedule', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'bridge');
+    await page.getByTestId('bridge-tab-loads').click();
+    await page.getByTestId('bridge-code-eurocode').click();
+    await expect(page.getByTestId('bridge-vehicle')).toContainText('LM1');
+    await expect(page.getByTestId('bridge-adtt')).toHaveCount(0);
+    await page.getByTestId('bridge-shade-min').fill('-20');
+    await page.getByTestId('bridge-shade-min').press('Tab');
+    await expect(page.getByTestId('bridge-temp-range')).toContainText('EN 1991-1-5');
+    await page.getByTestId('bridge-run').click();
+    await expect(page.getByTestId('bridge-checks')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('bridge-stale')).toHaveCount(0, { timeout: 45_000 });
+    await expect(page.getByTestId('bridge-rf-0')).toHaveText('—');
+
+    await page.getByTestId('bridge-tab-rebar').click();
+    await expect(page.getByTestId('bridge-rebar-total')).toBeVisible();
+    await page.getByTestId('bridge-rebar-family-girders').locator('summary').click();
+    await page.getByTestId('bridge-rebar-el-girder:0:0').click();
+    await expect(page.getByTestId('bridge-rebar-detail')).toContainText('EN 1992-1-1 6.5.3');
+    for (const ratio of await page.locator('[data-testid^="bridge-rebar-ratio-"]').allTextContents()) expect(Number(ratio)).toBeLessThanOrEqual(1);
+    await page.getByTestId('bridge-rebar-family-bearings').locator('summary').click();
+    await expect(page.getByTestId('bridge-rebar-seats')).toHaveCount(0);
+  });
 });

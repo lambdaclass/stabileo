@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "A 0.4.0 óta egyszerre több oldalról ellenőriztük tovább a Stabileót: a megoldót publikált megoldásokkal és más programokkal szemben, a méretezési ellenőrzéseket kidolgozott példákkal szemben, ugyanazt a szerkezetet átszámozva, átskálázva és elmozdítva, valamint a korábbi kiadások által mentett fájlokat. Így további huszonhárom olyan hibát találtunk, amely hibás vagy a biztonság kárára tévedő eredményt adhatott. Mindegyikhez tartozik egy figyelmeztetés, amely leírja, mi volt a hiba, kit érint, és mit kell újraellenőrizni. Huszonkettőt kijavítottunk; a 2D képlékeny tönkremenetelt (SA-2026-044) a #758 javításáig továbbra is elutasítjuk."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Vasbeton raktár a Stabileo PRO galériájából, héjként modellezett falakkal és acél rácsos tartós tetővel.",
+      "caption": "Héjfalas modell. A 0.5.0 előtt számolt, héjakat tartalmazó projektek megnyitáskor megnevezik az SA-2026-047 közleményt."
+    },
+    {
       "k": "note",
       "t": "A stabileo.com minden változtatást azonnal közzétesz, amint beolvasztják, így e javítások többsége már élesben van, mindegyik a beolvasztása napjától. Az érintett változtatás előtt mentett projektek megnyitáskor újraellenőrzést kérnek, az olvasó nyelvén. Két javítás erre nem képes: a #1295 előtt 3D-ből kivágott 2D modell értesítés nélkül nyílik meg, mert maga a modell volt hibás (SA-2026-035). Vágja ki újra a 3D-ből, vagy számítsa ki 3D-ben. Ugyanez érvényes a #1310 előtt Excelből vagy IFC-ből importált téglalapra vagy csőre (SA-2026-039): importálja újra."
     },
