@@ -13219,6 +13219,7 @@ const it: Translations = {
   'ai.retry': "Riprova",
   "ai.draft.title": "Bozza: non cambia nulla finché non la applichi",
   "ai.draft.assumptions": "Cosa assume il modello",
+  "ai.draft.aiCount": "scelti dall’IA: {n}",
   "ai.draft.edit": "Modifica i valori",
   "ai.draft.update": "Aggiorna la bozza",
   "ai.draft.editHint": "Rifà la bozza con questi valori, senza interpellare di nuovo l’IA e senza costi.",

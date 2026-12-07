@@ -12538,6 +12538,7 @@ const hu: Translations = {
   "ai.retry": "Újra",
   "ai.draft.title": "Vázlat: semmi sem változik, amíg nem alkalmazza",
   "ai.draft.assumptions": "Mit feltételez a modell",
+  "ai.draft.aiCount": "az MI választotta: {n}",
   "ai.draft.edit": "Értékek módosítása",
   "ai.draft.update": "A vázlat frissítése",
   "ai.draft.editHint": "Újrarajzolja a vázlatot ezekkel az értékekkel, az MI újbóli megkérdezése és költség nélkül.",

@@ -13096,6 +13096,7 @@ const nl: Translations = {
   "ai.retry": "Opnieuw proberen",
   "ai.draft.title": "Concept: er verandert niets tot u het toepast",
   "ai.draft.assumptions": "Wat het model aanneemt",
+  "ai.draft.aiCount": "gekozen door de AI: {n}",
   "ai.draft.edit": "Waarden wijzigen",
   "ai.draft.update": "Concept bijwerken",
   "ai.draft.editHint": "Maakt het concept opnieuw met deze waarden, zonder de AI opnieuw te vragen en zonder kosten.",

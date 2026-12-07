@@ -13123,6 +13123,7 @@ const de: Translations = {
   'ai.retry': 'Erneut versuchen',
   "ai.draft.title": "Entwurf: Nichts ändert sich, bis Sie ihn übernehmen",
   "ai.draft.assumptions": "Was das Modell annimmt",
+  "ai.draft.aiCount": "von der KI gewählt: {n}",
   "ai.draft.edit": "Werte ändern",
   "ai.draft.update": "Entwurf aktualisieren",
   "ai.draft.editHint": "Erstellt den Entwurf mit diesen Werten neu, ohne die KI erneut zu fragen und ohne Kosten.",

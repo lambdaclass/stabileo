@@ -13951,6 +13951,7 @@ const en: Record<string, string> = {
   'ai.retry': 'Retry',
   "ai.draft.title": "Draft: nothing changes until you apply it",
   "ai.draft.assumptions": "What the model assumes",
+  "ai.draft.aiCount": "chosen by the AI: {n}",
   "ai.draft.edit": "Change values",
   "ai.draft.update": "Update the draft",
   "ai.draft.editHint": "Redraws the draft with these values, without asking the AI again or charging anything.",

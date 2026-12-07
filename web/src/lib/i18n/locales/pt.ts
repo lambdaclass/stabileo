@@ -13593,6 +13593,7 @@ const pt: Translations = {
   'ai.retry': 'Tentar novamente',
   "ai.draft.title": "Rascunho: nada muda até você aplicar",
   "ai.draft.assumptions": "O que o modelo supõe",
+  "ai.draft.aiCount": "escolhidos pela IA: {n}",
   "ai.draft.edit": "Alterar valores",
   "ai.draft.update": "Atualizar o rascunho",
   "ai.draft.editHint": "Refaz o rascunho com esses valores, sem consultar a IA de novo nem cobrar nada.",

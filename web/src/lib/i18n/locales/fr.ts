@@ -13123,6 +13123,7 @@ const fr: Translations = {
   'ai.retry': 'Réessayer',
   "ai.draft.title": "Brouillon : rien ne change tant que vous ne l’appliquez pas",
   "ai.draft.assumptions": "Ce que le modèle suppose",
+  "ai.draft.aiCount": "choisis par l’IA : {n}",
   "ai.draft.edit": "Modifier les valeurs",
   "ai.draft.update": "Mettre à jour le brouillon",
   "ai.draft.editHint": "Refait le brouillon avec ces valeurs, sans redemander à l’IA et sans frais.",

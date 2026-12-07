@@ -13509,6 +13509,7 @@ const zh: Translations = {
   "ai.retry": "重试",
   "ai.draft.title": "草稿：应用之前不会改变任何内容",
   "ai.draft.assumptions": "模型的假定",
+  "ai.draft.aiCount": "由 AI 选择：{n}",
   "ai.draft.edit": "修改数值",
   "ai.draft.update": "更新草稿",
   "ai.draft.editHint": "用这些数值重新生成草稿，不再询问 AI，也不收费。",

@@ -13133,6 +13133,7 @@ const tr: Translations = {
   'ai.retry': 'Yeniden dene',
   "ai.draft.title": "Taslak: uygulayana kadar hiçbir şey değişmez",
   "ai.draft.assumptions": "Modelin varsayımları",
+  "ai.draft.aiCount": "yapay zekânın seçtiği: {n}",
   "ai.draft.edit": "Değerleri değiştir",
   "ai.draft.update": "Taslağı güncelle",
   "ai.draft.editHint": "Taslağı bu değerlerle yeniden oluşturur; yapay zekâya yeniden sormaz ve ücret almaz.",

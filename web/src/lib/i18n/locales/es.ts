@@ -13940,6 +13940,7 @@ const es: Record<string, string> = {
   'ai.retry': 'Reintentar',
   "ai.draft.title": "Borrador: nada cambia hasta que lo apliques",
   "ai.draft.assumptions": "Qué supone el modelo",
+  "ai.draft.aiCount": "elegidos por la IA: {n}",
   "ai.draft.edit": "Cambiar valores",
   "ai.draft.update": "Actualizar el borrador",
   "ai.draft.editHint": "Vuelve a armar el borrador con estos valores, sin consultar de nuevo a la IA ni cobrar nada.",

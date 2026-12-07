@@ -89,6 +89,8 @@
     findings?: DraftFinding[];
     trust?: string;
     edited?: string[];
+    tone?: 'success' | 'info' | 'warning' | 'error';
+    detail?: string;
   }
 
   const tray = new AttachmentTray();
@@ -138,6 +140,7 @@
   /** Whether a draft is pending Apply/Cancel. */
   let pendingDraft = $state<Record<string, unknown> | null>(null);
   let pendingIndex = $state(-1);
+  let editingDraft = $state(false);
 
   function assistantName(modelUsed: string): string {
     const a = aiKeys.active;
@@ -195,7 +198,7 @@
     } catch (e: any) {
       pendingDraft = null;
       pendingIndex = -1;
-      chatMessages.push({ role: 'system', text: e.message || t('ai.buildFailed') });
+      chatMessages.push({ role: 'system', tone: 'error', text: e.message || t('ai.buildFailed') });
       return;
     }
     pendingDraft = draft;
@@ -207,7 +210,7 @@
     msg.assumptions = buildingAssumptions(spec, msg.request ?? '', concreteName())
       .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
     msg.findings = draftFindings();
-    chatMessages.push({ role: 'system', text: t('ai.draft.updated') });
+    chatMessages.push({ role: 'system', tone: 'info', text: t('ai.draft.updated') });
     scrollChatToBottom();
   }
 
@@ -390,7 +393,7 @@
       historyStore.pushState();
       resultsStore.clear();
       modelStore.clear();
-      chatMessages.push({ role: 'system', text: t('ai.modelCleared') });
+      chatMessages.push({ role: 'system', tone: 'info', text: t('ai.modelCleared') });
       scrollChatToBottom();
       return;
     }
@@ -458,7 +461,9 @@
         });
         chatMessages.push({
           role: 'system',
-          text: `${t('ai.validationFailed')}\n${validation.errors.join('\n')}`,
+          tone: 'error',
+          text: t('ai.validationFailed'),
+          detail: validation.errors.join('\n'),
         });
         scrollChatToBottom();
         return;
@@ -491,7 +496,7 @@
     } catch (e: any) {
       chatMessages = chatMessages.filter(m => !m.isBuilding);
       if (e.name === 'AbortError') {
-        chatMessages.push({ role: 'system', text: t('ai.requestCancelled') });
+        chatMessages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') });
       } else {
         const msg = e.message || t('ai.buildFailed');
         const friendly = msg.includes('Could not generate')
@@ -550,11 +555,12 @@
 
     chatMessages.push({
       role: 'system',
+      tone: !results || lastSolverDiagnostics.length > 0 ? 'warning' : 'success',
       text: !results ? t('ai.appliedNotSolved')
         : lastSolverDiagnostics.length > 0 ? tp('ai.appliedWithIssues', { n: lastSolverDiagnostics.length })
         : t('ai.applied'),
+      ...(drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
-    if (drafted?.draft) chatMessages.push({ role: 'system', text: t('ai.prov.appliedNote') });
     scrollChatToBottom();
   }
 
@@ -567,6 +573,7 @@
     pendingIndex = -1;
     chatMessages.push({
       role: 'system',
+      tone: 'info',
       text: t('ai.draftDiscarded'),
     });
     scrollChatToBottom();
@@ -645,7 +652,7 @@
       const validation = validateSnapshot(snap);
       if (!validation.valid) {
         chatMessages.push({ role: 'ai', text: resp.message || t('ai.fixedHasIssues') });
-        chatMessages.push({ role: 'system', text: `${t('ai.validationFailed')}\n${validation.errors.join('\n')}` });
+        chatMessages.push({ role: 'system', tone: 'error', text: t('ai.validationFailed'), detail: validation.errors.join('\n') });
         scrollChatToBottom();
         return;
       }
@@ -956,12 +963,22 @@
         {/if}
         {#each chatMessages as msg, i}
           <div class="chat-msg chat-{msg.role}" class:building={msg.isBuilding}>
+            {#if msg.role === 'system'}
+              <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid="ai-status">
+                <span class="status-icon" aria-hidden="true">{msg.tone === 'success' ? '✓' : msg.tone === 'warning' || msg.tone === 'error' ? '!' : 'i'}</span>
+                <span class="status-body">
+                  <span class="chat-text">{msg.text}</span>
+                  {#if msg.detail}<span class="status-detail">{msg.detail}</span>{/if}
+                </span>
+              </div>
+            {:else}
             <div class="chat-bubble">
               {#if msg.isBuilding}
                 <span class="spinner-sm"></span>
               {/if}
               <span class="chat-text">{msg.text}</span>
             </div>
+            {/if}
             {#if msg.images?.length}
               <div class="chat-images">
                 {#each msg.images as img, i (i)}<img src={dataUrl(img)} alt={img.name} />{/each}
@@ -978,6 +995,7 @@
                 pending={i === pendingIndex && !!pendingDraft}
                 editable={!!msg.building && !buildLoading}
                 onRedraft={(edits) => handleRedraft(i, edits)}
+                onEditing={(v) => (editingDraft = v)}
               />
             {/if}
             {#if msg.rawAiResponse}
@@ -999,8 +1017,8 @@
       <!-- Apply / Retry / Cancel bar -->
       {#if pendingDraft}
         <div class="draft-actions">
-          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!aiEnabled} data-testid="ai-apply">{t('pro.apply')}</button>
-          <button class="draft-btn draft-retry" onclick={handleRetry} disabled={!aiEnabled}>{t('ai.retry')}</button>
+          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!aiEnabled || editingDraft} data-testid="ai-apply">{t('pro.apply')}</button>
+          <button class="draft-btn draft-retry" onclick={handleRetry} disabled={!aiEnabled || editingDraft}>{t('ai.retry')}</button>
           <button class="draft-btn draft-cancel" onclick={handleCancel}>{t('app.cancel')}</button>
         </div>
       {/if}
@@ -1024,11 +1042,15 @@
       <AiBuildStatus waiting={buildLoading} phase={streamPhase} counts={streamCounts} startedAt={buildStartedAt} />
       <div class="build-footer">
         <label class="live-toggle" title={t('ai.live.hint')}>
-          <input type="checkbox" checked={buildReplay.live} onchange={(e) => (buildReplay.live = e.currentTarget.checked)} data-testid="ai-live-toggle" />
-          <span>{t('ai.live.toggle')}</span>
+          <input type="checkbox" role="switch" checked={buildReplay.live} onchange={(e) => (buildReplay.live = e.currentTarget.checked)} data-testid="ai-live-toggle" />
+          <span class="live-track" aria-hidden="true"><span class="live-thumb"></span></span>
+          <span class="live-label">{t('ai.live.toggle')}</span>
         </label>
         {#if hasModelOnCanvas && !pendingDraft && !buildLoading}
-          <button class="handoff-btn" onclick={copyForAssistant} data-testid="ai-handoff">{t('ai.handoff.copy')}</button>
+          <button class="handoff-btn" onclick={copyForAssistant} title={t('ai.handoff.copy')} data-testid="ai-handoff">
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3" /><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
+            <span>{t('ai.handoff.copy')}</span>
+          </button>
         {/if}
       </div>
       <AiAttachmentStrip {tray} />
@@ -1529,13 +1551,40 @@
     border-bottom-left-radius: 2px;
   }
 
-  .chat-system .chat-bubble {
-    background: color-mix(in srgb, var(--st-value) 8%, transparent);
-    border: 1px solid color-mix(in srgb, var(--st-value) 20%, transparent);
-    color: var(--st-accent);
+  .chat-system { align-items: stretch; }
+  .chat-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding: 0.35rem 0.55rem;
+    border-radius: 6px;
     font-size: 0.68rem;
-    padding: 0.3rem 0.5rem;
+    line-height: 1.45;
+    color: var(--st-text-2);
   }
+  .status-icon {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    margin-top: 1px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 0.58rem;
+    font-weight: 700;
+    color: var(--st-text-3);
+    border: 1px solid currentColor;
+  }
+  .status-body { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+  .status-detail { color: var(--st-text-3); white-space: pre-wrap; }
+  .tone-info { padding-left: 0.2rem; }
+  .tone-success { background: color-mix(in srgb, var(--st-ok) 9%, transparent); }
+  .tone-success .status-icon { color: var(--st-ok); }
+  .tone-success .chat-text { color: var(--st-text); font-weight: 500; }
+  .tone-warning { background: var(--st-warn-bg); }
+  .tone-warning .status-icon, .tone-warning .chat-text { color: var(--st-warn); }
+  .tone-error { background: var(--st-danger-bg); }
+  .tone-error .status-icon, .tone-error .chat-text { color: var(--st-danger); }
 
   .chat-msg.building .chat-bubble {
     color: var(--st-text-3);
@@ -1576,28 +1625,74 @@
     padding: 0 0.2rem;
   }
 
-  .live-toggle {
+  .build-footer {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 12px 0;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px 0;
+  }
+  .live-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-size: 11.5px;
     color: var(--st-text-2);
     cursor: pointer;
     user-select: none;
+    min-height: 28px;
   }
-  .live-toggle input { margin: 0; accent-color: #4ecdc4; }
-  .build-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 12px; }
-  .handoff-btn {
-    background: none;
-    border: none;
-    padding: 4px 0 0;
-    font-size: 11.5px;
-    color: var(--st-accent);
+  .live-toggle input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
     cursor: pointer;
-    text-decoration: underline;
+    z-index: 1;
   }
-  @media (pointer: coarse) { .handoff-btn { min-height: 44px; } }
+  .live-track {
+    position: relative;
+    flex-shrink: 0;
+    width: 28px;
+    height: 16px;
+    border-radius: 8px;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .live-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--st-text-3);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .live-toggle input:checked + .live-track { background: color-mix(in srgb, var(--st-interactive) 35%, transparent); border-color: var(--st-interactive); }
+  .live-toggle input:checked + .live-track .live-thumb { transform: translateX(12px); background: var(--st-interactive); }
+  .live-toggle input:focus-visible + .live-track { outline: 2px solid var(--st-interactive); outline-offset: 2px; }
+  .live-toggle:hover .live-label { color: var(--st-text); }
+  .handoff-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 0 8px;
+    background: none;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 5px;
+    font-size: 11px;
+    color: var(--st-text-2);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .handoff-btn:hover { color: var(--st-text); border-color: var(--st-interactive); }
+  @media (pointer: coarse) { .handoff-btn, .live-toggle { min-height: 44px; } }
 
   /* ─── Draft actions (Apply / Retry / Cancel) ─── */
   .draft-actions {
@@ -1620,25 +1715,20 @@
   }
 
   .draft-apply {
-    background: color-mix(in srgb, var(--st-value) 15%, transparent);
-    border-color: var(--st-accent);
-    color: var(--st-accent);
+    flex: 1.4;
+    background: var(--st-accent-fill);
+    border-color: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
-  .draft-apply:hover { background: color-mix(in srgb, var(--st-value) 25%, transparent); }
+  .draft-apply:hover:not(:disabled) { background: var(--st-accent-fill-hover); border-color: var(--st-accent-fill-hover); }
 
-  .draft-retry {
-    background: rgba(240, 165, 0, 0.1);
-    border-color: var(--st-warn);
-    color: var(--st-warn);
+  .draft-retry, .draft-cancel {
+    background: none;
+    border-color: var(--st-hair-strong);
+    color: var(--st-text-2);
   }
-  .draft-retry:hover { background: rgba(240, 165, 0, 0.2); }
-
-  .draft-cancel {
-    background: color-mix(in srgb, var(--st-text) 3%, transparent);
-    border-color: var(--st-hair);
-    color: var(--st-text-3);
-  }
-  .draft-cancel:hover { background: color-mix(in srgb, var(--st-text) 6%, transparent); color: var(--st-text-2); }
+  .draft-retry:hover:not(:disabled), .draft-cancel:hover { color: var(--st-text); border-color: var(--st-text-3); }
+  .draft-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
   /* ─── Post-build review ─── */
   .post-build-bar {
@@ -1651,27 +1741,27 @@
   .post-build-btn {
     width: 100%;
     padding: 0.35rem 0;
-    background: rgba(79, 195, 247, 0.08);
-    border: 1px solid rgba(79, 195, 247, 0.3);
+    background: color-mix(in srgb, var(--st-interactive) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-interactive) 35%, transparent);
     border-radius: 5px;
-    color: var(--st-info);
+    color: var(--st-interactive);
     font-size: 0.7rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s;
   }
   .post-build-btn:hover {
-    background: rgba(79, 195, 247, 0.15);
-    border-color: rgba(79, 195, 247, 0.5);
+    background: color-mix(in srgb, var(--st-interactive) 15%, transparent);
+    border-color: var(--st-interactive);
   }
   .fix-issues-btn {
-    background: rgba(240, 165, 0, 0.08);
-    border-color: rgba(240, 165, 0, 0.3);
+    background: var(--st-warn-bg);
+    border-color: color-mix(in srgb, var(--st-warn) 40%, transparent);
     color: var(--st-warn);
   }
   .fix-issues-btn:hover {
-    background: rgba(240, 165, 0, 0.15);
-    border-color: rgba(240, 165, 0, 0.5);
+    background: color-mix(in srgb, var(--st-warn) 20%, transparent);
+    border-color: var(--st-warn);
   }
   .fix-issues-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
