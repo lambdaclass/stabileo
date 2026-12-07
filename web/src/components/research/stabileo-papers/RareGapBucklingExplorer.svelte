@@ -121,7 +121,7 @@
     <polyline class="shifted" points={shiftedPath} />
     <line class="arrow" x1={gx(GUMBEL_MEDIAN)} x2={gx(GUMBEL_MEDIAN + shift) - 4} y1={gy(0.5)} y2={gy(0.5)} />
     <polygon class="arrowhead" points="{gx(GUMBEL_MEDIAN + shift)},{gy(0.5)} {gx(GUMBEL_MEDIAN + shift) - 8},{gy(0.5) - 4} {gx(GUMBEL_MEDIAN + shift) - 8},{gy(0.5) + 4}" />
-    <text class="label" x={gx(GUMBEL_MEDIAN) - 8} y={gy(0.5) - 6} text-anchor="end">2 log M_C = {fmt3.format(shift)}</text>
+    <text class="label" x={gx(GUMBEL_MEDIAN) - 8} y={gy(0.5) - 6} text-anchor="end">2 log M<tspan dy="3" font-size="9">C</tspan><tspan dy="-3"> = {fmt3.format(shift)}</tspan></text>
     <line class="naive" x1="420" x2="446" y1="150" y2="150" />
     <text class="tick" x="452" y="154">{t.naive}</text>
     <line class="shifted" x1="420" x2="446" y1="170" y2="170" />

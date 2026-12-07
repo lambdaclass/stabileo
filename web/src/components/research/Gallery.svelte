@@ -29,10 +29,15 @@
   const papers: Paper[] = [...catalog.papers].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || b.crossref.year - a.crossref.year);
   const byId = new Map(papers.map((p) => [p.id, p]));
   const run = EXPERIMENTS.map((e) => ({ e, p: byId.get(e.paperId)! })).filter((x) => x.p);
+  const runFields = [...new Set(run.map(({ p }) => p.area))];
+  let runField = $state<string | null>(null);
+  const runShown = $derived(runField ? run.filter(({ p }) => p.area === runField) : run);
   const { stabileoPapers, externalCatalogue } = partitionCatalogue(papers.filter((p) => !EXPERIMENTS.some((e) => e.paperId === p.id)));
 
   let track = $state<Track | null>(null);
-  const ownShown = $derived(inTrack(stabileoPapers, track));
+  let interactiveOnly = $state(false);
+  const ownInteractiveCount = stabileoPapers.filter((p) => hasExplorer(p.id)).length;
+  const ownShown = $derived(inTrack(stabileoPapers, track).filter((p) => !interactiveOnly || hasExplorer(p.id)));
 
   const fields = [...new Set(externalCatalogue.map((p) => p.area))];
   const statuses = [...new Set(externalCatalogue.map((p) => p.status))];
@@ -61,10 +66,21 @@
     document.getElementById(`research-tab-${tab}`)?.focus();
   }
 
+  const TAB_ROOT_HASHES = new Set(['#stabileo-research', '#original-research', '#original']);
+
   async function followHash() {
     activeTab = tabOfHash(location.hash);
     if (!location.hash) return;
     await tick();
+    if (TAB_ROOT_HASHES.has(location.hash)) {
+      const resetTop = () => {
+        document.querySelector<HTMLElement>('.landing')?.scrollTo({ top: 0, behavior: 'auto' });
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      };
+      resetTop();
+      requestAnimationFrame(resetTop);
+      return;
+    }
     document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   }
 
@@ -82,7 +98,10 @@
       <p class="rs-g-lead">
         {s.galleryLead}
       </p>
-      <p class="link-row"><PublicLink to="/paper" class="link-arrow">{tPublic('landing.navPaper')}{' · JAIE 2026'}</PublicLink></p>
+      <p class="link-row">
+        <PublicLink to="/paper" class="link-arrow">{tPublic('landing.navPaper')}{' · JAIE 2026'}</PublicLink>
+        <ResearchLink to="/autoresearch" class="link-arrow">{tPublic('landing.navAutoresearch')}</ResearchLink>
+      </p>
       <p class="rs-g-note"><strong>{s.notDesign}.</strong> {s.galleryDisclaimer} <a href="https://github.com/lambdaclass/stabileo/blob/main/research/CONTRIBUTING.md" rel="noreferrer" target="_blank">{"CONTRIBUTING.md"}</a>.</p>
     </header>
 
@@ -112,8 +131,14 @@
 
     <div role="tabpanel" id={PANELS.literature} class="rs-g-panel" aria-labelledby="research-tab-literature" hidden={activeTab !== 'literature'}>
       <h2 class="rs-g-h2" id="benchmarks">{s.runIt}</h2>
+      <div class="rs-g-filters rs-g-run-filters">
+        <div role="group" aria-label={s.field}>
+          <button type="button" class:on={runField === null} aria-pressed={runField === null} onclick={() => (runField = null)}>{s.all} ({run.length})</button>
+          {#each runFields as f (f)}<button type="button" class:on={runField === f} aria-pressed={runField === f} onclick={() => (runField = f)}>{fieldName(f)} ({run.filter(({ p }) => p.area === f).length})</button>{/each}
+        </div>
+      </div>
       <ul class="rs-g-run">
-        {#each run as { e, p } (e.paperId)}
+        {#each runShown as { e, p } (e.paperId)}
           {@const languages = researchLocales(e.path)}
           <li class="rs-g-runcard">
             <ResearchLink to={e.path} class="rs-g-thumb" aria-label={cardTitle(e)}>
@@ -155,14 +180,14 @@
       <div class="rs-g-filters">
         <div role="group" aria-label={s.field}>
           <span class="rs-g-flabel">{s.field}</span>
-          <button class:on={field === null} aria-pressed={field === null} onclick={() => (field = null)}>{s.all}</button>
-          {#each fields as f (f)}<button class:on={field === f} aria-pressed={field === f} onclick={() => (field = f)}>{fieldName(f)}</button>{/each}
+          <button type="button" class:on={field === null} aria-pressed={field === null} onclick={() => (field = null)}>{s.all}</button>
+          {#each fields as f (f)}<button type="button" class:on={field === f} aria-pressed={field === f} onclick={() => (field = f)}>{fieldName(f)}</button>{/each}
         </div>
         {#if statuses.length > 1}
           <div role="group" aria-label={s.status}>
             <span class="rs-g-flabel">{s.status}</span>
-            <button class:on={status === null} aria-pressed={status === null} onclick={() => (status = null)}>{s.all}</button>
-            {#each statuses as st (st)}<button class:on={status === st} aria-pressed={status === st} onclick={() => (status = st)}>{statusName(st)}</button>{/each}
+            <button type="button" class:on={status === null} aria-pressed={status === null} onclick={() => (status = null)}>{s.all}</button>
+            {#each statuses as st (st)}<button type="button" class:on={status === st} aria-pressed={status === st} onclick={() => (status = st)}>{statusName(st)}</button>{/each}
           </div>
         {/if}
       </div>
@@ -224,8 +249,10 @@
         </div>
         <div class="rs-g-filters rs-g-segments">
           <div role="group" aria-label={o.track}>
-            <button class:on={track === null} aria-pressed={track === null} onclick={() => (track = null)}>{s.all} ({stabileoPapers.length})</button>
-            {#each TRACKS as t (t)}<button class:on={track === t} aria-pressed={track === t} onclick={() => (track = t)}>{o.tracks[t]} ({inTrack(stabileoPapers, t).length})</button>{/each}
+            <button type="button" class:on={track === null} aria-pressed={track === null} onclick={() => (track = null)}>{s.all} ({stabileoPapers.length})</button>
+            {#each TRACKS as t (t)}<button type="button" class:on={track === t} aria-pressed={track === t} onclick={() => (track = t)}>{o.tracks[t]} ({inTrack(stabileoPapers, t).length})</button>{/each}
+            <span class="rs-g-fsep" aria-hidden="true"></span>
+            <button type="button" class="rs-g-interactive-toggle" class:on={interactiveOnly} aria-pressed={interactiveOnly} onclick={() => (interactiveOnly = !interactiveOnly)}>{statusName('interactive')} ({ownInteractiveCount})</button>
           </div>
         </div>
         <ul class="rs-g-own-list">
@@ -266,6 +293,10 @@
   .rs-g :global(a:link), .rs-g :global(a:visited) { color: var(--fg); }
   .rs-g :global(a:hover) { color: var(--lp-accent); }
   .rs-g :global(a.btn-primary:link), .rs-g :global(a.btn-primary:visited) { color: var(--lp-paper-2); }
+  .rs-g :global(.link-row a.link-arrow) {
+    gap: 0.35em;
+    min-width: 44px;
+  }
 
   .rs-g {
     padding-top: clamp(4.5rem, 8vw, 6rem);
@@ -547,6 +578,27 @@
   .rs-g-filters button.on {
     background: var(--fg);
     border-color: var(--fg);
+    color: var(--bg);
+  }
+  .rs-g-fsep {
+    display: none;
+    width: 1px;
+    height: 1.5rem;
+    background: var(--card-hair);
+    margin: 0 0.2rem;
+  }
+  @media (min-width: 40rem) {
+    .rs-g-fsep {
+      display: inline-block;
+    }
+  }
+  .rs-g-filters button.rs-g-interactive-toggle {
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .rs-g-filters button.rs-g-interactive-toggle.on {
+    background: var(--ok);
+    border-color: var(--ok);
     color: var(--bg);
   }
 
