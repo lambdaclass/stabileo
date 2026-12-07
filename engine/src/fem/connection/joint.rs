@@ -434,6 +434,11 @@ impl JointInput {
     }
 }
 
+/// Elements across each wall of a member, at the least. The plastic strain of the weld at the end
+/// of a wall is read at its edge nodes, and with fewer of them it comes out too large: a flange
+/// four elements wide gave more than twice the strain of one meshed finely.
+const ACROSS_A_WALL: f64 = 6.0;
+
 fn member_plates(member: &MemberInput, mesh_factor: f64) -> Result<Vec<PlateInput>, String> {
     let out = out_of(member);
     let depth = member.section.depth();
@@ -446,7 +451,6 @@ fn member_plates(member: &MemberInput, mesh_factor: f64) -> Result<Vec<PlateInpu
         Some(_) => member.offset - 3.0 * depth,
         None => member.offset,
     };
-    let size = member.mesh_size.unwrap_or_else(|| mesh_factor * (0.125 * depth).clamp(0.008, 0.05));
     let mut plates = Vec::new();
     for wall in member.section.walls() {
         let across = add(&[member.axes[1][0] * wall.across[0], member.axes[1][1] * wall.across[0], member.axes[1][2] * wall.across[0]], &member.axes[2], wall.across[1]);
@@ -458,6 +462,7 @@ fn member_plates(member: &MemberInput, mesh_factor: f64) -> Result<Vec<PlateInpu
         if outline.len() < 3 {
             return Err(format!("Member \"{}\": its cut leaves nothing of the {}", member.id, wall.name));
         }
+        let size = member.mesh_size.unwrap_or_else(|| mesh_factor * (0.125 * depth).min(wall.width / ACROSS_A_WALL).clamp(0.008, 0.05));
         plates.push(PlateInput { id: format!("{}/{}", member.id, wall.name), origin, u: out, v: across, outline, openings: Vec::new(), thickness: wall.thickness, steel: member.steel.clone(), mesh_size: Some(size) });
     }
     Ok(plates)

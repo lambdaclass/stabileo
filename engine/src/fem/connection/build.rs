@@ -285,6 +285,12 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
     Ok(out)
 }
 
+/// The concrete holds an anchor sideways where it enters it. Without that the embedded length
+/// bends as a free cantilever under the base's shear, the head tilts on the plate and pulls the
+/// anchor as no anchor in concrete is pulled. The hold is a spring at the concrete's surface,
+/// this fraction of the anchor's modulus times its diameter, across the anchor only.
+const ANCHOR_SIDE: f64 = 0.1;
+
 /// A bolt whose plates are pressed together goes slack: head and nut both lose their plate and
 /// nothing holds the shank along its axis. This fraction of the head's contact stiffness holds it
 /// midway between the two plates; acting between the shank and the mean of both, it passes no force
@@ -308,11 +314,16 @@ fn build_bolt(input: &ConnectionInput, bolt: &BoltInput, index: usize, plates: &
     let (first, last) = (&input.plates[grip[0]], &input.plates[grip[grip.len() - 1]]);
     let head_at = stations[0] - 0.5 * first.thickness;
     let end_at = stations[stations.len() - 1] + 0.5 * last.thickness + bolt.anchored.unwrap_or(0.0);
-    let mut shank_nodes = Vec::with_capacity(grip.len() + 2);
-    for s in std::iter::once(head_at).chain(stations.iter().copied()).chain(std::iter::once(end_at)) {
+    let surface_at = bolt.anchored.map(|_| stations[stations.len() - 1] + 0.5 * last.thickness);
+    let mut shank_nodes = Vec::with_capacity(grip.len() + 3);
+    for s in std::iter::once(head_at).chain(stations.iter().copied()).chain(surface_at).chain(std::iter::once(end_at)) {
         let node = model.add_node(along(&bolt.position, &axis, s));
         model.activate(node, &Dof::SHELL);
         shank_nodes.push(node);
+    }
+    if surface_at.is_some() {
+        let side = ANCHOR_SIDE * bolt.e * bolt.diameter;
+        add_link(model, Attachment::node(shank_nodes[grip.len() + 1] as u32), None, frame_from(axis, first.u), LinkLaw::Elastic { stiffness: [0.0, side, side] })?;
     }
     let section = BeamSection::round(bolt.e, 0.3, bolt.diameter, Some(bolt.tensile_area));
     let law = AxialLaw { yield_force: bolt.yield_stress * bolt.tensile_area, hardening: 0.01, preload: bolt.preload };

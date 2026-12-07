@@ -1,7 +1,8 @@
 pub const KINDS: usize = 7;
 const ABSENT: u32 = u32::MAX;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Dof {
     Ux = 0,
     Uy = 1,
