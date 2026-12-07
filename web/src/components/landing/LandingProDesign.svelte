@@ -7,7 +7,7 @@
   /**
    * The half that will be charged for, and says so.
    *
-   * What this will cost is said once, in the pricing section at the end. It
+   * What this will cost is said once, on the pricing page (/prices). It
    * was said here too for one draft, and a section that describes a capability
    * and then argues about its price in the same breath reads as a sales page
    * rather than a product page.

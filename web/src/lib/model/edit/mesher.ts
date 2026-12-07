@@ -31,7 +31,11 @@ type P2 = [number, number];
 
 export type Loop2 = { kind: 'polygon'; points: Vec3[] } | { kind: 'circle'; center: Vec3; radius: number };
 
-export interface SideSpec { divisions?: number; bias?: number }
+export interface SideSpec {
+  divisions?: number; bias?: number;
+  /** Where the side's points go, as parts of its length from its first corner, its ends left out: a neighbour's mesh met node for node. Takes the place of `divisions`. */
+  stations?: number[];
+}
 
 export interface MeshInput {
   outer: Loop2;
@@ -117,9 +121,9 @@ export function gradedStations(n: number, bias = 1): number[] {
   return out;
 }
 
-function sidePoints(a: P2, b: P2, n: number, bias: number, fixed: P2[], h: number): P2[] {
+function sidePoints(a: P2, b: P2, n: number, bias: number, fixed: P2[], h: number, stations?: readonly number[]): P2[] {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const ts = gradedStations(n, bias).slice(0, -1);
+  const ts = stations ? [0, ...stations] : gradedStations(n, bias).slice(0, -1);
   const locked = new Set<number>([0]);
   // Fixed points on the side replace the nearest station, or are added.
   const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
@@ -163,10 +167,11 @@ function loopPoints(f: Frame, loop: Loop2, h: number, sides: SideSpec[] | undefi
     const b = corners[(i + 1) % corners.length]!;
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const s = sides?.[i];
-    const n = Math.max(1, s?.divisions ?? Math.round(L / h));
+    const stations = s?.stations?.length && s.stations.every((t, k) => t > 0 && t < 1 && (k === 0 || t > s.stations![k - 1]!)) ? s.stations : undefined;
+    const n = stations ? stations.length + 1 : Math.max(1, s?.divisions ?? Math.round(L / h));
     if (!Number.isSafeInteger(n) || n > MAX_MESH_POINTS || L < EPS) return null;
     if (!Number.isFinite(s?.bias ?? 1) || (s?.bias ?? 1) <= 0) return null;
-    const side = sidePoints(a, b, n, s?.bias ?? 1, fixed, h);
+    const side = sidePoints(a, b, n, s?.bias ?? 1, fixed, h, stations);
     total += side.length;
     if (total > MAX_MESH_POINTS || side.some((p) => !p.every(Number.isFinite))) return null;
     perSide.push(side);
@@ -352,7 +357,8 @@ function meshRegion(input: MeshInput): MeshOutput | null {
       && !interiorFixed.some((x) => { const d = segDist(x, sg[0], sg[1]); return d >= 1e-4 && d < 0.3 * h && Math.hypot(x[0] - sg[0][0], x[1] - sg[0][1]) > 1e-4 && Math.hypot(x[0] - sg[1][0], x[1] - sg[1][1]) > 1e-4; }));
 
   // ── Structured: four sides, no holes, opposite sides matching ──
-  if (interiorFixed.length === 0 && interiorSegs.length === 0 && input.outer.kind === 'polygon' && input.outer.points.length === 4 && holes.length === 0 && convex(input.outer.points.map((p) => to2(f, p)))) {
+  // Fixed points inside are kept when they fall on the grid's nodes: a column under a slab whose sides took its lines from the walls round it.
+  if (interiorSegs.length === 0 && input.outer.kind === 'polygon' && input.outer.points.length === 4 && holes.length === 0 && convex(input.outer.points.map((p) => to2(f, p)))) {
     const s = outer.perSide.map((pts, i) => [...pts, outer.perSide[(i + 1) % 4]![0]!]);
     if (s[0]!.length === s[2]!.length && s[1]!.length === s[3]!.length) {
       const nu = s[0]!.length - 1, nv = s[1]!.length - 1;
@@ -374,6 +380,8 @@ function meshRegion(input: MeshInput): MeshOutput | null {
         }
         grid.push(row);
       }
+      const onGrid = (p: P2) => grid.some((row) => row.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6));
+      if (interiorFixed.every(onGrid)) {
       const points: Vec3[] = [], idx = (i: number, j: number) => j * (nu + 1) + i;
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) points.push(to3(f, grid[j]![i]!));
       const cells: number[][] = [];
@@ -387,6 +395,7 @@ function meshRegion(input: MeshInput): MeshOutput | null {
       const boundary = new Set<number>();
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) if (i === 0 || j === 0 || i === nu || j === nv) boundary.add(idx(i, j));
       return { points, cells, structured: true, boundary, plane: f };
+      }
     }
   }
 

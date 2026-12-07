@@ -31,7 +31,7 @@ export const EN_HEM: SteelProfile[] = [
   { family: 'HEM', name: 'HEM 340', h: 377, b: 309, a: 316, iy: 76400, iz: 19700, weight: 248, tw: 21, tf: 40, r: 27, j: 1510 },
   { family: 'HEM', name: 'HEM 360', h: 395, b: 308, a: 319, iy: 84900, iz: 19500, weight: 250, tw: 21, tf: 40, r: 27, j: 1510 },
   { family: 'HEM', name: 'HEM 400', h: 432, b: 307, a: 326, iy: 104000, iz: 19300, weight: 256, tw: 21, tf: 40, r: 27, j: 1520 },
-  { family: 'HEM', name: 'HEM 450', h: 478, b: 307, a: 335, iy: 132000, iz: 19300, weight: 263, tw: 21, tf: 40, r: 27, j: 1530 },
+  { family: 'HEM', name: 'HEM 450', h: 478, b: 307, a: 335, iy: 131000, iz: 19300, weight: 263, tw: 21, tf: 40, r: 27, j: 1530 },
   { family: 'HEM', name: 'HEM 500', h: 524, b: 306, a: 344, iy: 162000, iz: 19200, weight: 270, tw: 21, tf: 40, r: 27, j: 1540 },
   { family: 'HEM', name: 'HEM 550', h: 572, b: 306, a: 354, iy: 198000, iz: 19200, weight: 278, tw: 21, tf: 40, r: 27, j: 1560 },
   { family: 'HEM', name: 'HEM 600', h: 620, b: 305, a: 364, iy: 237000, iz: 19000, weight: 285, tw: 21, tf: 40, r: 27, j: 1570 },

@@ -4,6 +4,7 @@ import { pickLanguage } from './fixtures';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHANGELOG } from '../src/lib/changelog';
+import { COVERAGE_AREAS } from '../src/lib/coverage/types';
 
 /**
  * The blog at /blog.
@@ -134,6 +135,57 @@ test.describe('blog', () => {
     // The application is not loaded behind it: the public pages render on their own
     // (Root.svelte), and the application and its engine load on the first app route.
     await expect(page.locator('.app-container')).toHaveCount(0);
+  });
+
+  test('@smoke every card on the index shows its cover', async ({ page }) => {
+    await boot(page, '/blog');
+
+    const cards = page.locator('.post-card');
+    await expect(cards).not.toHaveCount(0);
+    const count = await cards.count();
+    for (let i = 0; i < count; i++) {
+      const cover = cards.nth(i).locator('.post-cover');
+      await cover.scrollIntoViewIfNeeded();
+      const box = await cover.boundingBox();
+      expect(box!.height, `card ${i} cover height`).toBeGreaterThan(80);
+      if (['drawing', 'release'].includes((await cover.getAttribute('data-cover')) ?? '')) {
+        await expect(cover.locator('svg')).toBeVisible();
+      } else {
+        await expect
+          .poll(() => cover.locator('img:visible').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { message: `card ${i} image` })
+          .toBe(true);
+      }
+    }
+    const stems = await page.locator('.post-cover img:visible').evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).currentSrc.replace(/-(800|1600)\.\w+$/, '')));
+    expect(new Set(stems).size).toBe(stems.length);
+  });
+
+  test('@smoke the index searches, filters and lists its posts', async ({ page }) => {
+    await boot(page, '/es/blog', 'es');
+    await expect(page.locator('#prerender')).toHaveCount(0);
+    const cards = page.locator('#app .post-card');
+    await expect(cards).not.toHaveCount(0);
+    const all = await cards.count();
+    await page.getByTestId('blog-search').fill('nieve');
+    await expect(cards.first()).toHaveAttribute('data-slug', 'stabileo-0-6-1');
+    expect(await cards.count()).toBeLessThan(all);
+    await expect(page.getByTestId('blog-count')).toContainText(String(await cards.count()));
+
+    await page.getByTestId('blog-view-list').click();
+    await expect(page.getByTestId('blog-view-list')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#app .post-row').first()).toHaveAttribute('data-slug', 'stabileo-0-6-1');
+
+    await page.getByTestId('blog-search').fill('zzzz sin resultados');
+    await expect(page.getByTestId('blog-empty')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+    await expect(page.locator('#app .post-row')).toHaveCount(all);
+    await page.getByTestId('blog-order').selectOption('oldest');
+    const dates = await page.locator('#app .post-row time').evaluateAll((els) => els.map((e) => e.getAttribute('datetime') ?? ''));
+    expect(dates).toEqual([...dates].sort());
+    await page.getByTestId('blog-view-cards').click();
+    await page.getByTestId('blog-order').selectOption('newest');
+    await expect(cards).toHaveCount(all);
   });
 
   test('@smoke opens a post and keeps its address', async ({ page }) => {
@@ -379,6 +431,29 @@ test.describe('blog', () => {
     await page.goto('/app/pro?example=validation-06&e2e=1');
     await expect(page.getByRole('tab', { name: /Validación 06/ })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
     await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
+  });
+
+  test('@smoke the coverage page counts each area from what is published', async ({ page }) => {
+    await boot(page, '/en/coverage/', 'en');
+    await expect(page.locator('.coverage-card')).toHaveCount(COVERAGE_AREAS.length);
+    await expect(page.locator('[data-area="languages"] .coverage-total')).toHaveText(`${BUILD_PUBLIC_LOCALES.length} languages`);
+    await expect(page.locator('[data-area="languages"] [data-state="available"] li')).toHaveCount(BUILD_PUBLIC_LOCALES.length);
+    await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Spanish');
+    await expect(page.locator('[data-area="concrete"] [data-state="available"]')).toContainText('ACI 318-19');
+    await expect(page.locator('[data-area="steel"] [data-state="available"]')).toContainText('CIRSOC 301-2018');
+    await expect(page.locator('[data-area="sections"] .coverage-total')).toHaveText(/^[\d,]+ sections$/);
+
+    const map = page.locator('[data-testid="coverage-map"]');
+    await expect(map.locator('path[data-country="AR"]')).toHaveAttribute('fill', 'var(--cov-available)');
+    await expect(map.locator('path[data-country="NG"]')).not.toHaveAttribute('fill', 'var(--wm-empty)');
+    await page.locator('[data-area-option="concrete"]').click();
+    await expect(page.locator('[data-area-option="concrete"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(map.locator('path[data-country="FR"]')).toHaveAttribute('fill', 'var(--cov-available)');
+    await expect(map.locator('path[data-country="NG"]')).toHaveAttribute('fill', 'var(--wm-empty)');
+
+    await boot(page, '/es/coverage/', 'es');
+    await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Inglés');
+    await expect(page.locator('[data-area="sections"] [data-state="available"]')).toContainText('Argentina');
   });
 
   test('@smoke a STAAD.Pro link keeps the open project and opens its model in a PRO tab of its own', async ({ context }) => {
@@ -631,7 +706,7 @@ test.describe('blog', () => {
       .locator('link[rel="alternate"][hreflang]')
       .evaluateAll((els) => els.map((e) => `${e.getAttribute('hreflang')} ${e.getAttribute('href')}`).sort());
     // The languages the post is written in: the three it is published in, and any whose translation file exists.
-    const written = ['en', 'es', 'pt', ...['de', 'fr', 'tr', 'hu', 'it', 'zh'].filter((l) =>
+    const written = ['en', 'es', 'pt', ...['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'].filter((l) =>
       existsSync(fileURLToPath(new URL(`../src/lib/blog/translations/${l}/${SLUG}.ts`, import.meta.url))))];
     expect(alts).toEqual([
       ...[...BUILD_PUBLIC_LOCALES].sort().filter((l) => written.includes(l)).map((l) => `${l} https://stabileo.com/${l}/blog/${SLUG}/`),

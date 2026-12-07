@@ -3,7 +3,6 @@
   import { tPublic as t, publicI18n } from '../lib/i18n/store.svelte';
   import { applyPageMeta, restorePageMeta, stabileoSoftware } from '../lib/page-meta';
   import LandingHero from './landing/LandingHero.svelte';
-  import LandingPricing from './landing/LandingPricing.svelte';
   import LandingFit from './landing/LandingFit.svelte';
   import LandingBasic from './landing/LandingBasic.svelte';
   import LandingProCalc from './landing/LandingProCalc.svelte';
@@ -137,7 +136,6 @@
   {#if LandingAi}<LandingAi />{/if}
   <LandingVerification />
   <LandingEducation />
-  <LandingPricing />
   <LandingBlog />
   <LandingFooter />
   <LinksButton />

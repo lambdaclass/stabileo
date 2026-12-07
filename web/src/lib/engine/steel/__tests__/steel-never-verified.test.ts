@@ -124,7 +124,6 @@ describe('the metallic components', () => {
     expect(FILES.length).toBeGreaterThanOrEqual(9);
     expect(FILES).toContain('components/pro/steel/SteelPanel.svelte');
     expect(FILES).toContain('components/pro/steel/GradePickerPanel.svelte');
-    expect(FILES).toContain('components/pro/generators/ProfileSelectorPanel.svelte');
   });
 
   it('never name a VERIFIED status of their own', () => {

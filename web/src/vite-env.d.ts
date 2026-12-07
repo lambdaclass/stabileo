@@ -11,7 +11,9 @@ declare module 'virtual:public-i18n' {
   export const hu: Record<string, string>;
   export const it: Record<string, string>;
   export const zh: Record<string, string>;
-  export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh', () => Promise<{ default: Record<string, string> }>>>;
+  export const nl: Record<string, string>;
+  export const ru: Record<string, string>;
+  export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru', () => Promise<{ default: Record<string, string> }>>>;
 }
 
 declare module 'virtual:app-i18n' {
@@ -24,6 +26,8 @@ declare module 'virtual:app-i18n' {
   export const hu: Record<string, string>;
   export const it: Record<string, string>;
   export const zh: Record<string, string>;
+  export const nl: Record<string, string>;
+  export const ru: Record<string, string>;
 }
 
 declare module 'virtual:app-i18n/de' {
@@ -44,6 +48,12 @@ declare module 'virtual:app-i18n/it' {
 declare module 'virtual:app-i18n/zh' {
   export const zh: Record<string, string>;
 }
+declare module 'virtual:app-i18n/nl' {
+  export const nl: Record<string, string>;
+}
+declare module 'virtual:app-i18n/ru' {
+  export const ru: Record<string, string>;
+}
 
 declare module 'virtual:mesher-i18n' {
   const dictionaries: Record<string, Record<string, string>>;
@@ -63,6 +73,11 @@ declare module 'virtual:result-change-metadata?*' {
 declare module 'virtual:result-change-quantities' {
   const quantities: Record<string, NonNullable<import('./lib/provenance/registry').ResultChange['quantities']>>;
   export default quantities;
+}
+
+declare module 'virtual:coverage-census' {
+  const census: import('./lib/coverage/types').Census;
+  export default census;
 }
 
 declare module 'virtual:result-change-packed' {

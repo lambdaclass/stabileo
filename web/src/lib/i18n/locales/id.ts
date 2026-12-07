@@ -1432,8 +1432,6 @@ const id: Translations = {
   'grade.src.gerdau': "Gerdau, NBR 15980 / ASTM A6 (= AR 350 under NBR 7007)",
   'grade.src.aisc': "AISC — the standard grade for wide flange",
   'grade.src.astmTube': "ASTM A500, structural tube",
-  'matCode.label': "Design code",
-  'matCode.hint': "Filters to the grades that code normally references. Not a restriction: any grade can be checked to any code.",
 
   // ─── Section Shape Labels ───
   'shape.hollowRect': 'Kotak persegi panjang',
@@ -2372,6 +2370,7 @@ const id: Translations = {
   'lang.hu': 'Magyar',
   'lang.hi': 'हिन्दी',
   'lang.zh': '中文',
+  'lang.nl': 'Nederlands',
   'lang.ja': '日本語',
   'lang.ko': '한국어',
   'lang.ru': 'Русский',

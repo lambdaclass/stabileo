@@ -24,6 +24,7 @@
     "tr": "Düzlemsel ABS ve SRSS birleşimlerini denetleyin",
     "zh": "复核平面 ABS 和 SRSS 组合",
     "it": "Verificare le combinazioni piane ABS e SRSS",
+    "nl": "Controleer vlakke ABS- en SRSS-combinaties opnieuw",
     "ar": "مراجعة تراكيب ABS وSRSS المستوية",
     "hi": "समतलीय ABS और SRSS संयोजनों की जाँच करें",
     "id": "Periksa kembali kombinasi bidang ABS dan SRSS",
@@ -44,6 +45,7 @@
     "hi": "पहले समतलीय ABS और SRSS संयोजनों में चिह्न सहित जोड़ किया जाता था, जिससे विपरीत भार एक-दूसरे को निरस्त कर सकते थे। सहेजे गए आरेख और रिपोर्ट विश्वसनीय नहीं हैं। इन संयोजनों का मूल्यांकन किसी समर्थित विश्लेषण विधि से करें।",
     "id": "Kombinasi ABS dan SRSS bidang sebelumnya menggunakan penjumlahan bertanda sehingga beban yang berlawanan dapat saling meniadakan. Diagram dan laporan yang tersimpan tidak dapat diandalkan. Evaluasi kombinasi ini dengan metode analisis yang didukung.",
     "it": "Le precedenti combinazioni piane ABS e SRSS usavano la somma algebrica, quindi carichi opposti potevano annullarsi. I diagrammi e le relazioni salvati non sono affidabili. Valutare queste combinazioni con un metodo di analisi supportato.",
+    "nl": "Eerdere vlakke ABS- en SRSS-combinaties gebruikten optelling met teken, zodat tegengestelde belastingen elkaar konden opheffen. Opgeslagen diagrammen en rapporten zijn onbetrouwbaar. Evalueer deze combinaties met een ondersteunde berekeningsmethode.",
     "ja": "以前の平面解析では ABS・SRSS 組合せを符号付きで加算していたため、逆向きの荷重が相殺される場合がありました。保存済みの図表と報告書は信頼できません。これらの組合せは対応する解析手法で評価してください。",
     "ko": "이전 평면 ABS 및 SRSS 조합에서는 부호를 포함해 더했기 때문에 반대 방향의 하중이 상쇄될 수 있었습니다. 저장된 도표와 보고서는 신뢰할 수 없습니다. 지원되는 해석 방법으로 해당 조합을 평가하세요.",
     "ru": "В прежних плоских сочетаниях ABS и SRSS использовалось сложение с учётом знака, и противоположные нагрузки могли компенсироваться. Сохранённые эпюры и отчёты недостоверны. Оцените эти сочетания с помощью поддерживаемого метода расчёта."

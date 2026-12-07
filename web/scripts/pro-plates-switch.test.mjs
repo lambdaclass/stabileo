@@ -21,7 +21,7 @@ test('#2670 the reinforcement sheets are on in every profile, as a module in tes
 const root = fileURLToPath(new URL('../', import.meta.url));
 test('mesher translations are lazy in the unified profile and use the checkout dictionaries in production', async () => {
   const production = featuresForMode('production');
-  const locales = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'it', 'zh', 'hu'];
+  const locales = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'it', 'zh', 'nl', 'ru', 'hu'];
   for (const enabled of [true, false]) {
     await withProductionFeatures({ ...production, proPlatesUnified: enabled }, async configFile => {
       const config = await resolveConfig({ root, configFile }, 'build', 'production');

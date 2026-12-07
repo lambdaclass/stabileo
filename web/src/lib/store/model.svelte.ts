@@ -215,6 +215,11 @@ export interface Section {
    */
   profileFamily?: string;
   /**
+   * A composite column's section (`model/building/catalogue-section.ts`): what it is made of. Its
+   * a, iz and iy are already in its concrete's units; this says which profile and how.
+   */
+  composite?: { kind: import('../model/building/catalogue-section').CompositeKind; profile: string };
+  /**
    * Whether the section is rolled or welded, as the user declares it. Absent: not declared.
    *
    * CIRSOC 301 reads it in the flange's residual stress (Fr = 69 or 114 MPa, F.2.7), in the
@@ -3337,10 +3342,11 @@ function createModelStore() {
       if (holdsShells && sw?.some((x) => x.groupId === id)) return 'selfWeightShells';
       if (!_undoBatching) _pushUndo?.();
       const members = [...(g.members.elements ?? [])];
-      if (sw?.some((x) => x.groupId === id)) {
+      if (sw?.some((x) => x.groupId === id || x.exceptGroupId === id)) {
         model.analysis = {
           ...model.analysis,
           selfWeight: sw.map((x) => {
+            if (x.exceptGroupId === id) { const { exceptGroupId: _x, ...all } = x; return all; }
             if (x.groupId !== id) return x;
             const { groupId: _g, ...rest } = x;
             return { ...rest, elements: [...members] };

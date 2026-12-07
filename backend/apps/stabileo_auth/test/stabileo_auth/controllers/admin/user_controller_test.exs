@@ -5,7 +5,7 @@ defmodule StabileoAuth.Controllers.Admin.UserControllerTest do
 
   import Ecto.Query
 
-  @keys ~w(active_sessions annotation company consents country email email_verified_at family_name given_name id inserted_at institution is_active is_admin job_title last_active_at last_ip last_place last_sign_in_at locale milestones name picture_url project_count sign_in_method signup_ip signup_place signup_source)
+  @keys ~w(active_sessions annotation category company consents country email email_verified_at family_name given_name id inserted_at institution is_active is_admin job_title last_active_at last_ip last_place last_sign_in_at locale milestones name picture_url project_count sign_in_method signup_ip signup_place signup_source)
 
   setup do
     admin = Factory.insert(:admin)
@@ -252,6 +252,40 @@ defmodule StabileoAuth.Controllers.Admin.UserControllerTest do
       assert row["project_count"] == 0
       assert row["consents"]["terms"] == nil
       assert row["consents"]["terms_current"] == false
+    end
+
+    test "carries each account's category under the definition sent, and filters by it", %{
+      token: token
+    } do
+      back = Factory.insert(:account, email: "cat-back@example.com")
+      Factory.insert(:account, email: "cat-fresh@example.com")
+      {:ok, _} = StabileoAuth.Consents.record(back, "usage_analytics", true)
+      today = DateTime.utc_now() |> DateTime.add(-3 * 3600) |> DateTime.to_date()
+
+      Repo.insert!(%StabileoRepo.Schemas.AccountActiveDay{account_id: back.id, day: today})
+
+      params = %{"search" => "cat-", "min_days" => "1", "window" => "7"}
+
+      body =
+        admin_request(:get, "/users", Map.put(params, "category", "active"), token)
+        |> json_body(200)
+
+      assert [%{"email" => "cat-back@example.com", "category" => "active"}] = body["data"]
+
+      body =
+        admin_request(:get, "/users", Map.put(params, "min_days", "2"), token) |> json_body(200)
+
+      assert %{"cat-back@example.com" => "new", "cat-fresh@example.com" => "untracked"} =
+               Map.new(body["data"], &{&1["email"], &1["category"]})
+
+      assert %{"data" => %{"category" => "active"}} =
+               admin_request(
+                 :get,
+                 "/users/#{back.id}",
+                 %{"min_days" => "1", "window" => "7"},
+                 token
+               )
+               |> json_body(200)
     end
 
     test "carries where each account came from and its milestones, and filters by channel", %{

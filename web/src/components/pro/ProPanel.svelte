@@ -51,6 +51,7 @@
   import ProGroupsPanel from './ProGroupsPanel.svelte';
   import ProPhysicalPanel from './ProPhysicalPanel.svelte';
   import ProBuildingPanel from './ProBuildingPanel.svelte';
+  import ProBridgePanel from './ProBridgePanel.svelte';
   import ProFoundationModelPanel from './ProFoundationModelPanel.svelte';
   import ProCodePanel from './ProCodePanel.svelte';
   import ProViewPanel from './ProViewPanel.svelte';
@@ -91,7 +92,7 @@
   import ProPhoneNav from './ProPhoneNav.svelte';
   import ProPhoneGrid from './ProPhoneGrid.svelte';
 
-  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'rcSheets';
+  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'bridge' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'rcSheets';
 
 
   // activeTab is shared via uiStore.proActiveTab so App.svelte can render the nav strip
@@ -228,6 +229,7 @@
     code: 'code.title',
     view: 'view.title',
     building: 'building.title',
+    bridge: 'bridge.title',
     foundations: 'fdn.title',
     physical: 'physical.title',
   };
@@ -323,6 +325,8 @@
           <ProPhysicalPanel />
         {:else if activeTab === 'building'}
           <ProBuildingPanel />
+        {:else if activeTab === 'bridge'}
+          <ProBridgePanel />
         {:else if activeTab === 'foundations'}
           <ProFoundationModelPanel />
         {:else if activeTab === 'code'}

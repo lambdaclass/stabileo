@@ -3,7 +3,7 @@
  * band and along a line, a band moved, saved. The four layer sheets and their breakdown are pinned
  * in `store/__tests__/slab-layer-plans.test.ts`; the geometry in `slab-bands.test.ts`.
  */
-import { test, expect, solveModel, computeDemands, openDeskStage, deskTab, ribbonCmd, placeFrameFromGrid } from './fixtures';
+import { test, expect, solveModel, computeDemands, openDeskStage, deskTab, ribbonCmd, placeFrameFromGrid, placeSlabsFromGrid } from './fixtures';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -23,9 +23,7 @@ test.describe('@slow slab bands, bar by bar', () => {
     await page.getByTestId('grid-generate-levels').click();
     await page.getByTestId('grid-open-building').click();
     await placeFrameFromGrid(page);
-    await page.getByTestId('building-tab-slabs').click();
-    await page.getByTestId('building-place-slabs').click();
-    await expect(page.getByTestId('building-result')).toContainText(/1 element/);
+    await placeSlabsFromGrid(page);
     await page.getByTestId('pr-cmd-loads').click();
     await page.getByTestId('load-tab-floor').click();
     await page.getByTestId('fl-target').selectOption({ label: 'Slab · L1' });

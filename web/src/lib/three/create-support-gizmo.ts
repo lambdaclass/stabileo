@@ -193,30 +193,41 @@ function addGroundLine(group: THREE.Group, z: number = -0.35): void {
 
 // ─── Support types ──────────────────────────────────────────
 
-/** Fixed support: flat block in XY plane at -Z, with hash lines below */
+/** The fixed support's block: its plan side and depth, m, its top at the node. */
+const FIXED_SIDE = 0.5, FIXED_DEPTH = 0.16, FIXED_HATCH = 0.07;
+
+/**
+ * The hatching of the fixed support's block, on its four side faces: 45° strokes clipped to each face
+ * and set a hair outside it, so from any side they lie on the block, as a drawn fixed end does.
+ */
+function fixedHatch(): THREE.BufferGeometry {
+  const w = FIXED_SIDE / 2, h = FIXED_DEPTH, out = 0.002;
+  const pts: number[] = [];
+  // Strokes u − v = k on a face of [−w, w] × [−h, 0], u along it, v up.
+  const strokes: Array<[number, number, number, number]> = [];
+  for (let k = -w + FIXED_HATCH / 2; k < w + h; k += FIXED_HATCH) {
+    const u0 = Math.max(-w, k - h), u1 = Math.min(w, k);
+    if (u1 - u0 < 1e-6) continue;
+    strokes.push([u0, u0 - k, u1, u1 - k]);
+  }
+  const faces: Array<(u: number, v: number) => [number, number, number]> = [
+    (u, v) => [u, -w - out, v], (u, v) => [w + out, u, v], (u, v) => [-u, w + out, v], (u, v) => [-w - out, -u, v],
+  ];
+  for (const f of faces) for (const [u0, v0, u1, v1] of strokes) pts.push(...f(u0, v0), ...f(u1, v1));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
+  return g;
+}
+
+/** Fixed support: a block under the node, its top at the node, its sides hatched and its edges drawn. */
 function addFixedGizmo(group: THREE.Group, color: number): void {
-  // Flat block: wide in X and Y, thin in Z
   const box = new THREE.Mesh(
-    sharedGeo('fixed-block', () => new THREE.BoxGeometry(0.5, 0.5, 0.12)),
+    sharedGeo('fixed-block-v2', () => new THREE.BoxGeometry(FIXED_SIDE, FIXED_SIDE, FIXED_DEPTH).translate(0, 0, -FIXED_DEPTH / 2)),
     sharedStandardMat(color, 0.6),
   );
-  box.position.set(0, 0, -0.06); // half-thickness below node
   group.add(box);
-
-  // Hash lines below the block
-  const linesMat = sharedLineMat(GROUND_COLOR);
-  for (let i = -1; i <= 1; i++) {
-    // Diagonal hatch in XZ plane
-    group.add(new THREE.Line(sharedLineGeo(`hatch-xz:${i}`, [
-      [-0.25 + i * 0.15, 0, -0.12],
-      [-0.1 + i * 0.15, 0, -0.28],
-    ]), linesMat));
-    // Diagonal hatch in YZ plane
-    group.add(new THREE.Line(sharedLineGeo(`hatch-yz:${i}`, [
-      [0, -0.25 + i * 0.15, -0.12],
-      [0, -0.1 + i * 0.15, -0.28],
-    ]), linesMat));
-  }
+  group.add(new THREE.LineSegments(sharedGeo('fixed-edges-v2', () => new THREE.EdgesGeometry(new THREE.BoxGeometry(FIXED_SIDE, FIXED_SIDE, FIXED_DEPTH).translate(0, 0, -FIXED_DEPTH / 2))), sharedLineMat(GROUND_COLOR)));
+  group.add(new THREE.LineSegments(sharedGeo('fixed-hatch-v2', fixedHatch), sharedLineMat(GROUND_COLOR)));
 }
 
 /** Pinned support: pyramid vertex at node, base below, ground cross at base */

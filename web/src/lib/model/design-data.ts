@@ -123,6 +123,8 @@ export interface ProjectDesignData {
   frameToleranceMm?: number;
   /** Cover a person set for one member, m, by element id: it replaces its kind's (`covers`). */
   coverByElement?: Record<string, number>;
+  /** The material the Building mode draws each kind of element in, by material id. Absent: the model's first that fits. */
+  buildingMaterials?: Partial<Record<BuildingMaterialKind, number>>;
   /** The listings' columns and filters, and the waste added to the quantities (`store/listings.ts`). */
   listings?: { configs?: Record<string, { columns?: string[]; text?: string; failingOnly?: boolean }>; wastePct?: number };
   sheets?: {
@@ -341,8 +343,16 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
       e.coverByElement && typeof e.coverByElement === 'object' && !Array.isArray(e.coverByElement)
         ? Object.fromEntries(Object.entries(e.coverByElement as Record<string, unknown>).filter((x): x is [string, number] => typeof x[1] === 'number' && Number.isFinite(x[1]) && x[1] >= 0 && x[1] < 0.2))
         : {}),
+    ...((m) => (Object.keys(m).length ? { buildingMaterials: m } : {}))(
+      e.buildingMaterials && typeof e.buildingMaterials === 'object' && !Array.isArray(e.buildingMaterials)
+        ? Object.fromEntries(Object.entries(e.buildingMaterials as Record<string, unknown>).filter((x): x is [string, number] => (BUILDING_MATERIAL_KINDS as readonly string[]).includes(x[0]) && Number.isInteger(x[1])))
+        : {}),
   };
 }
+
+/** What the Building mode states a material for: the concrete of each kind of element, and the structural steel and timber. */
+export const BUILDING_MATERIAL_KINDS = ['column', 'wall', 'beam', 'slab', 'foundation', 'steel', 'timber'] as const;
+export type BuildingMaterialKind = (typeof BUILDING_MATERIAL_KINDS)[number];
 
 /** The steel grades offered, with their yield strength, MPa. */
 export const REBAR_GRADES: ReadonlyArray<{ name: string; fy: number }> = [

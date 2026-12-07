@@ -20,7 +20,9 @@ import { platePreparationError, prepareDeferredSolveSlabs } from '../store/solve
 import { ensurePhysicalModel } from '../store/plates-from-shells';
 import { physicalPlates, platesNeedingMesh, preparePlatesForAnalysis, preparePlatesForAnalysisAsync } from '../store/physical-plates';
 import { noteBaseSolveInput } from '../store/result-provenance';
-import { floorLoadBlockMessage, syncDefinedLoadsForAnalysis } from '../store/defined-loads';
+import { syncDefinedLoadsForAnalysis } from '../store/defined-loads';
+import { analysisBlockMessage } from '../store/analysis-blocks';
+import { syncSubgradeSprings } from '../model/building/subgrade';
 import { spectralOrSay } from '../actions/solve';
 import { nodesOnMembers } from './nodes-on-members';
 import { localizeEngineText } from '../i18n/engine-text';
@@ -132,7 +134,7 @@ async function liveCalc(analysisMode: string, axisConvention3D: string, prevDiag
   // solve may not have been rewritten yet (`store/defined-loads.ts`).
   if (is3DWorkspace(analysisMode)) {
     if (unifiedPlates()) ensurePhysicalModel();
-    const blocked = floorLoadBlockMessage();
+    const blocked = analysisBlockMessage();
     if (blocked) {
       nextSolveGuard();
       resultsStore.clear3D();
@@ -140,6 +142,7 @@ async function liveCalc(analysisMode: string, axisConvention3D: string, prevDiag
       return;
     }
     syncDefinedLoadsForAnalysis();
+    syncSubgradeSprings();
   }
   const isStale = nextSolveGuard();
   try {
@@ -378,7 +381,7 @@ async function globalSolve(options: { directBase?: boolean }, run: { latest: () 
   // Floor loads kept as definitions are rewritten first when the model moved under them, so the
   // guard below starts from the model that is solved (`store/defined-loads.ts`).
   if (uiStore.is3DWorkspace) {
-    const error = floorLoadBlockMessage();
+    const error = analysisBlockMessage();
     if (error) {
       nextSolveGuard();
       resultsStore.clear3D();
@@ -386,6 +389,7 @@ async function globalSolve(options: { directBase?: boolean }, run: { latest: () 
       return { ok: false, error };
     }
     syncDefinedLoadsForAnalysis();
+    syncSubgradeSprings();
   }
   // Supersede any in-flight solve (live calc or an earlier manual solve).
   cancelPendingLiveCalc?.();
