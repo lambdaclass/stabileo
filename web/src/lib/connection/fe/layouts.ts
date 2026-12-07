@@ -166,6 +166,7 @@ export function layFinPlate(d: Draft, c: FinPlateConnection): string | null {
   const { pitch, le, h: autoH, w } = shearTabLayout({ boltD: fastened.d, rows: fastened.rows });
   const h = c.height ?? autoH;
   if (c.join.by === 'bolts' && h < autoH) return 'jointFe.unsupported.plateSize';
+  if (h * MM > web.clear + 1e-9) return 'jointFe.unsupported.finTooTall';
   const s = support.section;
   const start = face.web && s.shape === 'i' ? Math.max(face.distance, s.b / 2) + BEAM_GAP : face.distance + BEAM_GAP;
   const width = start - BEAM_GAP - face.distance + w * MM;
@@ -179,7 +180,7 @@ export function layFinPlate(d: Draft, c: FinPlateConnection): string | null {
   } else {
     d.seams.push(lapSeam(tab, `m${main.id}/${web.name}`, c.join));
   }
-  d.members.push(d.member(main, start, 1.5 * depthOf(section)));
+  d.members.push({ ...d.member(main, start, 1.5 * depthOf(section)), rotationsHeld: true });
   const carriers = alongWith(d, main, support);
   for (const o of carriers) d.seams.push(seam(tab, `m${o.id}`, c.supportWeld));
   d.carry(...carriers);
