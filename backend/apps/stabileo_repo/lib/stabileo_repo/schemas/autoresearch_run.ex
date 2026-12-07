@@ -39,6 +39,11 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
     field(:max_attempts_per_problem, :integer, default: 16)
     field(:lean_timeout_s, :integer, default: 120)
     field(:forward_hf_token, :boolean, default: false)
+    field(:priority, :integer, default: 0)
+    field(:max_retries, :integer, default: 0)
+    field(:retry_count, :integer, default: 0)
+    field(:workers, :integer, default: 1)
+    field(:notes, :string, default: "")
     field(:usd_spent, :decimal, default: Decimal.new("0"))
     field(:gpu_minutes, :float, default: 0.0)
     field(:prompt_tokens, :integer, default: 0)
@@ -47,9 +52,12 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
     field(:proved, :boolean, default: false)
     field(:stop_reason, :string)
     field(:output_file, :string)
+    field(:proof_code, :string)
+    field(:axioms, {:array, :string}, default: [])
     field(:error_message, :string)
     field(:worker_id, :string)
     field(:lease_token, :string)
+    field(:last_heartbeat_at, :utc_datetime)
     field(:started_at, :utc_datetime)
     field(:finished_at, :utc_datetime)
 
@@ -80,9 +88,13 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
       :max_gpu_minutes_per_day,
       :max_attempts_per_problem,
       :lean_timeout_s,
-      :forward_hf_token
+      :forward_hf_token,
+      :priority,
+      :max_retries,
+      :workers,
+      :notes
     ])
-    |> normalize_strings([:model_override, :base_url_override])
+    |> normalize_strings([:model_override, :base_url_override, :notes])
     |> normalize_problem()
     |> validate_required([
       :preset,
@@ -96,7 +108,10 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
       :max_gpu_minutes_per_day,
       :max_attempts_per_problem,
       :lean_timeout_s,
-      :forward_hf_token
+      :forward_hf_token,
+      :priority,
+      :max_retries,
+      :workers
     ])
     |> validate_inclusion(:preset, @presets)
     |> validate_inclusion(:provider, @providers)
@@ -123,7 +138,19 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
       less_than_or_equal_to: 200
     )
     |> validate_number(:lean_timeout_s, greater_than_or_equal_to: 15, less_than_or_equal_to: 600)
+    |> validate_number(:priority, greater_than_or_equal_to: -10, less_than_or_equal_to: 100)
+    |> validate_number(:max_retries, greater_than_or_equal_to: 0, less_than_or_equal_to: 5)
+    |> validate_number(:workers, greater_than_or_equal_to: 1, less_than_or_equal_to: 8)
+    |> validate_length(:notes, max: 500)
     |> validate_run_cap_within_daily_cap()
+  end
+
+  @doc "Changeset for adjusting priority on a queued run."
+  def priority_changeset(run, attrs) do
+    run
+    |> cast(attrs, [:priority])
+    |> validate_required([:priority])
+    |> validate_number(:priority, greater_than_or_equal_to: -10, less_than_or_equal_to: 100)
   end
 
   @doc "Changeset for worker heartbeat updates (never transitions status)."
@@ -157,8 +184,11 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
       :proved,
       :stop_reason,
       :output_file,
+      :proof_code,
+      :axioms,
       :error_message
     ])
+    |> sanitize_axioms()
     |> validate_required([
       :status,
       :usd_spent,
@@ -176,7 +206,29 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
     |> validate_number(:attempts, greater_than_or_equal_to: 0)
     |> validate_length(:stop_reason, max: 120)
     |> validate_length(:output_file, max: 300)
+    |> validate_length(:proof_code, max: 65_536)
     |> validate_length(:error_message, max: 1000)
+  end
+
+  defp sanitize_axioms(changeset) do
+    case fetch_change(changeset, :axioms) do
+      {:ok, list} when is_list(list) ->
+        cleaned =
+          list
+          |> Enum.filter(&is_binary/1)
+          |> Enum.map(&(String.trim(&1) |> String.slice(0, 80)))
+          |> Enum.reject(&(&1 == ""))
+          |> Enum.uniq()
+          |> Enum.take(16)
+
+        put_change(changeset, :axioms, cleaned)
+
+      {:ok, _} ->
+        put_change(changeset, :axioms, [])
+
+      :error ->
+        changeset
+    end
   end
 
   defp validate_terminal_status(changeset) do

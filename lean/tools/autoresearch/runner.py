@@ -41,6 +41,7 @@ class RunOutcome:
     attempts: int
     stop_reason: str
     output_file: Path | None = None
+    axioms: list[str] | None = None
 
 
 def build_initial_messages(problem: OpenProblem) -> list[dict[str, str]]:
@@ -222,6 +223,7 @@ def _solve_one_problem(
                     attempts=attempts,
                     stop_reason="proved",
                     output_file=out_file,
+                    axioms=list(vr.axioms) if vr.axioms is not None else None,
                 )
             round_last_code = candidate
             round_last_diag = vr.diagnostics

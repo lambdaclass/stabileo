@@ -9,9 +9,12 @@
     AutoresearchRunStatus,
   } from '../lib/api/admin';
   import { adminAutoresearch } from './admin-autoresearch.svelte';
+  import { adminToast } from './admin-toast.svelte';
   import { autoresearchCopy, fillCopy } from './autoresearch-copy';
   import { adminErrorText } from './error-text';
   import { formatDateTime } from './format';
+  import AutoresearchCharts from './AutoresearchCharts.svelte';
+  import AutoresearchProofModal from './AutoresearchProofModal.svelte';
 
   const copy = $derived(autoresearchCopy(i18n.locale));
   const ov = $derived(adminAutoresearch.overview);
@@ -37,11 +40,18 @@
     }
   });
 
-  // Run launcher state
+  // Run launcher & queue composer state
   let launchPreset = $state('openrouter-qwen-coder');
   let launchProblem = $state('OP-07');
   let launchDryRun = $state(false);
+  let launchPriority = $state(0);
+  let launchWorkers = $state(1);
+  let launchRetries = $state(1);
+  let launchNotes = $state('');
   let launchInit = false;
+
+  // Live auto-refresh polling (0 = off, 5 or 10 seconds)
+  let pollSeconds = $state<0 | 5 | 10>(10);
 
   $effect(() => {
     if (ov && !launchInit) {
@@ -51,14 +61,24 @@
     }
   });
 
+  $effect(() => {
+    if (pollSeconds <= 0) return;
+    const handle = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      void adminAutoresearch.refreshLive();
+    }, pollSeconds * 1000);
+    return () => clearInterval(handle);
+  });
+
   let copiedId = $state<string | null>(null);
 
   onMount(() => {
-    void adminAutoresearch.load();
+    void adminAutoresearch.load().then(() => adminAutoresearch.loadQueueLanes());
   });
 
   onDestroy(() => {
     adminAutoresearch.dismissMintedToken();
+    adminAutoresearch.closeProof();
   });
 
   const selectedPreset = $derived(ov?.presets.find((p) => p.name === launchPreset) ?? null);
@@ -68,7 +88,7 @@
   });
 
   const canQueueRun = $derived.by(() => {
-    if (!ov || adminAutoresearch.enqueueing) return false;
+    if (!ov || adminAutoresearch.enqueueing || adminAutoresearch.batchBusy) return false;
     if (launchDryRun) return true;
     if (!ov.config.enabled) return false;
     if (requiredKeyStatus && !requiredKeyStatus.configured) return false;
@@ -79,6 +99,10 @@
 
   const workerCommand = $derived(
     `export AUTORESEARCH_WORKER_TOKEN="${adminAutoresearch.mintedWorkerToken ?? '<paste-token-here>'}"\ncd lean && python3 -m tools.autoresearch worker --api-url ${resolvedApiUrl} --poll-interval 10`,
+  );
+
+  const gpuWorkerCommand = $derived(
+    `export AUTORESEARCH_WORKER_TOKEN="${adminAutoresearch.mintedWorkerToken ?? '<paste-token-here>'}"\ncd lean && python3 -m tools.autoresearch worker --api-url ${resolvedApiUrl} --providers vast,openai_compat --gpu-label "Vast-RTX6000Ada" --max-workers 4 --poll-interval 10`,
   );
 
   const cliCommand = $derived.by(() => {
@@ -140,12 +164,58 @@
   async function queueRun(e: SubmitEvent) {
     e.preventDefault();
     if (!canQueueRun) return;
-    await adminAutoresearch.enqueueRun({
+    const run = await adminAutoresearch.enqueueRun({
       preset: launchPreset,
       problem: launchProblem,
       dry_run: launchDryRun,
+      priority: Math.max(-10, Math.min(100, Math.round(Number(launchPriority) || 0))),
+      workers: Math.max(1, Math.min(8, Math.round(Number(launchWorkers) || 1))),
+      max_retries: Math.max(0, Math.min(5, Math.round(Number(launchRetries) || 0))),
+      notes: launchNotes.trim(),
     });
+    if (run) {
+      void adminAutoresearch.loadQueueLanes();
+      adminToast.push(`Queued ${run.problem} (${run.preset})`, 'ok');
+    }
   }
+
+  async function queueAllRemaining() {
+    if (!canQueueRun) return;
+    const res = await adminAutoresearch.enqueueBatch({
+      preset: launchPreset,
+      dry_run: launchDryRun,
+      skip_active_or_proved: true,
+      priority: Math.max(-10, Math.min(100, Math.round(Number(launchPriority) || 10))),
+      workers: Math.max(1, Math.min(8, Math.round(Number(launchWorkers) || 1))),
+      max_retries: Math.max(0, Math.min(5, Math.round(Number(launchRetries) || 0))),
+      notes: launchNotes.trim(),
+    });
+    if (res) {
+      adminToast.push(
+        fillCopy(copy.queueBatchResult, { enqueued: res.enqueued.length, skipped: res.skipped.length }),
+        res.enqueued.length > 0 ? 'ok' : 'info',
+      );
+    }
+  }
+
+  async function bumpPriority(id: string, current: number, delta: number) {
+    const next = Math.max(-10, Math.min(100, current + delta));
+    if (next === current) return;
+    const updated = await adminAutoresearch.updatePriority(id, next);
+    if (updated) adminToast.push(`${updated.problem} → P${updated.priority ?? next}`, 'info');
+  }
+
+  async function requeue(id: string) {
+    const created = await adminAutoresearch.requeueRun(id);
+    if (created) adminToast.push(`Requeued ${created.problem}`, 'ok');
+  }
+
+  function budgetPct(used: number, cap: number): number {
+    if (cap <= 0) return 0;
+    return Math.min(100, Math.round((used / cap) * 100));
+  }
+
+  const onlineWorkersCount = $derived((ov?.workers ?? []).filter((w) => w.status === 'online').length);
 
   async function copyText(id: string, text: string) {
     try {
@@ -169,13 +239,27 @@
 <section class="ins ar-page" aria-labelledby="ar-title" data-testid="admin-autoresearch">
   <div class="ins-head ar-head">
     <h1 id="ar-title" class="ins-h1">{copy.title}</h1>
-    <button
-      type="button"
-      class="ins-btn"
-      onclick={() => adminAutoresearch.load()}
-      disabled={adminAutoresearch.loading}
-      data-testid="ar-refresh"
-    >{copy.refresh}</button>
+    <div class="ar-head-controls">
+      <div class="ar-poll-group" role="group" aria-label={copy.autoRefreshLabel}>
+        <span class="ar-subtle">{copy.autoRefreshLabel}:</span>
+        {#each [[0, copy.autoRefreshOff], [5, '5s'], [10, '10s']] as [sec, lbl] (sec)}
+          <button
+            type="button"
+            class="ins-btn"
+            class:on={pollSeconds === sec}
+            onclick={() => (pollSeconds = sec as 0 | 5 | 10)}
+            data-testid={`ar-poll-${sec}`}
+          >{lbl}</button>
+        {/each}
+      </div>
+      <button
+        type="button"
+        class="ins-btn"
+        onclick={() => { void adminAutoresearch.load().then(() => adminAutoresearch.loadQueueLanes()); }}
+        disabled={adminAutoresearch.loading}
+        data-testid="ar-refresh"
+      >{copy.refresh}</button>
+    </div>
   </div>
   <p class="ar-lede">{copy.lede}</p>
 
@@ -214,6 +298,7 @@
       <div class="ins-card">
         <span class="ins-card-value">{formatUsd(ov.summary.usd_today)}</span>
         <span class="ins-card-label">{copy.kpiSpendToday} / {formatUsd(ov.config.max_usd_per_day)}</span>
+        <div class="ar-meter" aria-hidden="true"><div class="ar-meter-fill" style={`width:${budgetPct(ov.summary.usd_today, ov.config.max_usd_per_day)}%`}></div></div>
       </div>
       <div class="ins-card">
         <span class="ins-card-value">{formatUsd(ov.summary.usd_total)}</span>
@@ -222,6 +307,7 @@
       <div class="ins-card">
         <span class="ins-card-value">{ov.summary.gpu_minutes_today.toFixed(1)}m</span>
         <span class="ins-card-label">{copy.kpiGpuToday} / {ov.config.max_gpu_minutes_per_day}m</span>
+        <div class="ar-meter" aria-hidden="true"><div class="ar-meter-fill" style={`width:${budgetPct(ov.summary.gpu_minutes_today, ov.config.max_gpu_minutes_per_day)}%`}></div></div>
       </div>
       <div class="ins-card">
         <span class="ins-card-value">{ov.summary.proved_count} / {ov.summary.attempts_total}</span>
@@ -229,7 +315,150 @@
       </div>
       <div class="ins-card">
         <span class="ins-card-value">{ov.summary.queued_count} / {ov.summary.running_count}</span>
-        <span class="ins-card-label">{copy.kpiQueue}</span>
+        <span class="ins-card-label">{copy.kpiQueue} · {onlineWorkersCount} online</span>
+      </div>
+    </div>
+
+    <!-- Daily Spend/Proof Charts & Model Cost-Effectiveness -->
+    <AutoresearchCharts
+      daily={ov.daily_series ?? []}
+      breakdown={ov.model_breakdown ?? []}
+      labels={copy}
+    />
+
+    <!-- Connected Worker Fleet -->
+    <div class="ins-panel" data-testid="ar-fleet">
+      <div class="ar-runs-head">
+        <h2>{copy.fleetHeading} ({ov.workers?.length ?? 0})</h2>
+        <span class="ar-pill" class:ok={onlineWorkersCount > 0} class:muted={onlineWorkersCount === 0}>
+          {onlineWorkersCount} {copy.fleetOnline}
+        </span>
+      </div>
+      {#if !ov.workers || ov.workers.length === 0}
+        <p class="ar-help">{copy.fleetEmpty}</p>
+      {:else}
+        <div class="ar-fleet-grid">
+          {#each ov.workers as w (w.worker_id)}
+            <div class="ar-worker-card" data-testid={`ar-worker-${w.worker_id}`}>
+              <div class="ar-key-top">
+                <strong class="ins-mono">{w.worker_id}</strong>
+                <span class="ar-pill" class:ok={w.status === 'online'} class:muted={w.status !== 'online'}>
+                  {w.status === 'online' ? copy.fleetOnline : copy.fleetStale}
+                </span>
+              </div>
+              <div class="ar-key-meta">
+                {#if w.gpu}<span class="ins-tag accent">{w.gpu}</span>{/if}
+                <span class="ins-tag">{fillCopy(copy.fleetSlots, { n: w.max_workers })}</span>
+                <span class="ins-tag">{fillCopy(copy.fleetClaims, { n: w.claims_count })}</span>
+                <span class="ar-subtle">{fillCopy(copy.fleetSeenAgo, { s: w.age_seconds })}</span>
+              </div>
+              {#if w.providers.length > 0}
+                <div class="ar-key-meta">
+                  {#each w.providers as prov (prov)}
+                    <code class="ins-mono">{prov}</code>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </div>
+
+    <!-- Live Job Queue Board (Active / Claimed + Prioritized Pending Queue) -->
+    <div class="ar-two-col" data-testid="ar-queue-board">
+      <div class="ins-panel ar-lane" data-testid="ar-lane-running">
+        <div class="ar-runs-head">
+          <h2>{copy.queueActiveLane} ({adminAutoresearch.runningRuns.length})</h2>
+        </div>
+        {#if adminAutoresearch.runningRuns.length === 0}
+          <p class="ins-muted">{copy.queueActiveEmpty}</p>
+        {:else}
+          <div class="ar-lane-list">
+            {#each adminAutoresearch.runningRuns as r (r.id)}
+              <div class="ar-job-card is-running" data-testid={`ar-active-${r.id}`}>
+                <div class="ar-key-top">
+                  <div>
+                    <strong>{r.problem}</strong>
+                    <code class="ins-mono"> · {r.preset}</code>
+                  </div>
+                  <button
+                    type="button"
+                    class="ins-btn ar-btn-danger"
+                    disabled={Boolean(adminAutoresearch.cancellingIds[r.id])}
+                    onclick={() => adminAutoresearch.cancelRun(r.id)}
+                  >{copy.cancelRun}</button>
+                </div>
+                <div class="ar-key-meta">
+                  {#if r.worker_id}<span class="ins-tag ok">{r.worker_id}</span>{/if}
+                  {#if (r.workers ?? 1) > 1}<span class="ins-tag accent">{r.workers}×</span>{/if}
+                  <span class="ar-subtle">{r.attempts} att · {formatUsd(r.usd_spent)} / {formatUsd(r.max_usd_per_run)}</span>
+                  {#if r.last_heartbeat_at}
+                    <span class="ar-subtle">HB {formatDateTime(r.last_heartbeat_at)}</span>
+                  {/if}
+                </div>
+                {#if r.notes}<p class="ar-subtle">{r.notes}</p>{/if}
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </div>
+
+      <div class="ins-panel ar-lane" data-testid="ar-lane-queued">
+        <div class="ar-runs-head">
+          <h2>{copy.queuePendingLane} ({adminAutoresearch.queuedRuns.length})</h2>
+        </div>
+        {#if adminAutoresearch.queuedRuns.length === 0}
+          <p class="ins-muted">{copy.queuePendingEmpty}</p>
+        {:else}
+          <div class="ar-lane-list">
+            {#each adminAutoresearch.queuedRuns as r, idx (r.id)}
+              <div class="ar-job-card" data-testid={`ar-queued-${r.id}`}>
+                <div class="ar-key-top">
+                  <div>
+                    <span class="ar-pos">#{idx + 1}</span>
+                    <strong>{r.problem}</strong>
+                    <code class="ins-mono"> · {r.preset}</code>
+                  </div>
+                  <div class="ar-job-btns">
+                    <button
+                      type="button"
+                      class="ins-btn"
+                      title={copy.priorityUp}
+                      aria-label={copy.priorityUp}
+                      disabled={Boolean(adminAutoresearch.busyRunIds[r.id])}
+                      onclick={() => bumpPriority(r.id, r.priority ?? 0, 5)}
+                      data-testid={`ar-prio-up-${r.id}`}
+                    >▲</button>
+                    <button
+                      type="button"
+                      class="ins-btn"
+                      title={copy.priorityDown}
+                      aria-label={copy.priorityDown}
+                      disabled={Boolean(adminAutoresearch.busyRunIds[r.id])}
+                      onclick={() => bumpPriority(r.id, r.priority ?? 0, -5)}
+                      data-testid={`ar-prio-down-${r.id}`}
+                    >▼</button>
+                    <button
+                      type="button"
+                      class="ins-btn ar-btn-danger"
+                      disabled={Boolean(adminAutoresearch.cancellingIds[r.id])}
+                      onclick={() => adminAutoresearch.cancelRun(r.id)}
+                    >{copy.cancelRun}</button>
+                  </div>
+                </div>
+                <div class="ar-key-meta">
+                  <span class="ins-tag accent">P{r.priority ?? 0}</span>
+                  {#if (r.workers ?? 1) > 1}<span class="ins-tag">{r.workers}×</span>{/if}
+                  {#if (r.max_retries ?? 0) > 0}<span class="ins-tag">retry {r.retry_count ?? 0}/{r.max_retries}</span>{/if}
+                  {#if r.dry_run}<span class="ins-tag">{copy.dryRunTag}</span>{/if}
+                  <span class="ar-subtle">cap {formatUsd(r.max_usd_per_run)}</span>
+                </div>
+                {#if r.notes}<p class="ar-subtle">{r.notes}</p>{/if}
+              </div>
+            {/each}
+          </div>
+        {/if}
       </div>
     </div>
 
@@ -526,6 +755,26 @@
           </select>
         </label>
 
+        <div class="ar-fields">
+          <label class="ar-field">
+            <span>{copy.queuePriorityLabel}</span>
+            <input class="ins-input" type="number" min="-10" max="100" step="1" bind:value={launchPriority} data-testid="ar-launch-priority" />
+          </label>
+          <label class="ar-field">
+            <span>{copy.queueWorkersLabel}</span>
+            <input class="ins-input" type="number" min="1" max="8" step="1" bind:value={launchWorkers} data-testid="ar-launch-workers" />
+          </label>
+          <label class="ar-field">
+            <span>{copy.queueRetriesLabel}</span>
+            <input class="ins-input" type="number" min="0" max="5" step="1" bind:value={launchRetries} data-testid="ar-launch-retries" />
+          </label>
+        </div>
+
+        <label class="ar-field">
+          <span>{copy.queueNotesLabel}</span>
+          <input class="ins-input" type="text" maxlength="500" placeholder={copy.queueNotesPlaceholder} bind:value={launchNotes} data-testid="ar-launch-notes" />
+        </label>
+
         <label class="ar-check">
           <input type="checkbox" bind:checked={launchDryRun} data-testid="ar-launch-dry-run" />
           <span>{copy.launchDryRun}</span>
@@ -548,6 +797,15 @@
             data-testid="ar-launch-submit"
           >
             {copy.launchButton}
+          </button>
+          <button
+            type="button"
+            class="ins-btn"
+            disabled={!canQueueRun}
+            onclick={queueAllRemaining}
+            data-testid="ar-launch-batch"
+          >
+            {adminAutoresearch.batchBusy ? copy.queueBatchRunning : copy.queueBatchBtn}
           </button>
           {#if adminAutoresearch.enqueueError}
             <span class="ar-err" role="alert">{formatApiError(adminAutoresearch.enqueueError)}</span>
@@ -618,6 +876,16 @@
             </button>
           </div>
           <pre class="ar-pre">{workerCommand}</pre>
+        </div>
+
+        <div class="ar-cmd-block">
+          <div class="ar-cmd-head">
+            <span>{copy.gpuWorkerCmdLabel}</span>
+            <button type="button" class="ins-btn" onclick={() => copyText('gpu-worker-cmd', gpuWorkerCommand)}>
+              {copiedId === 'gpu-worker-cmd' ? copy.workerCopied : copy.workerCopy}
+            </button>
+          </div>
+          <pre class="ar-pre">{gpuWorkerCommand}</pre>
         </div>
 
         <div class="ar-cmd-block">
@@ -698,19 +966,43 @@
                   <td class="ar-subtle">{r.requested_by?.email ?? '—'}</td>
                   <td class="ar-subtle">{formatDateTime(r.inserted_at)}</td>
                   <td>
-                    {#if r.status === 'queued' || r.status === 'running'}
-                      <button
-                        type="button"
-                        class="ins-btn ar-btn-danger"
-                        disabled={Boolean(adminAutoresearch.cancellingIds[r.id])}
-                        onclick={() => adminAutoresearch.cancelRun(r.id)}
-                        data-testid={`ar-cancel-${r.id}`}
-                      >
-                        {copy.cancelRun}
-                      </button>
-                    {:else}
-                      <span class="ar-subtle">—</span>
-                    {/if}
+                    <div class="ar-row-actions">
+                      {#if r.status === 'queued' || r.status === 'running'}
+                        <button
+                          type="button"
+                          class="ins-btn ar-btn-danger"
+                          disabled={Boolean(adminAutoresearch.cancellingIds[r.id])}
+                          onclick={() => adminAutoresearch.cancelRun(r.id)}
+                          data-testid={`ar-cancel-${r.id}`}
+                        >
+                          {copy.cancelRun}
+                        </button>
+                      {/if}
+                      {#if r.status === 'failed' || r.status === 'cancelled'}
+                        <button
+                          type="button"
+                          class="ins-btn"
+                          disabled={Boolean(adminAutoresearch.busyRunIds[r.id])}
+                          onclick={() => requeue(r.id)}
+                          data-testid={`ar-requeue-${r.id}`}
+                        >
+                          {copy.requeueRun}
+                        </button>
+                      {/if}
+                      {#if r.proved || r.has_proof}
+                        <button
+                          type="button"
+                          class="ins-btn"
+                          onclick={() => adminAutoresearch.loadProof(r.id)}
+                          data-testid={`ar-proof-${r.id}`}
+                        >
+                          {copy.viewProof}
+                        </button>
+                      {/if}
+                      {#if r.status === 'completed' && !r.proved && !r.has_proof}
+                        <span class="ar-subtle">—</span>
+                      {/if}
+                    </div>
                   </td>
                 </tr>
               {/each}
@@ -746,6 +1038,11 @@
       {/if}
     </div>
   {/if}
+  <AutoresearchProofModal
+    proof={adminAutoresearch.inspectingProof}
+    onClose={() => adminAutoresearch.closeProof()}
+    labels={copy}
+  />
 </section>
 
 <style>
@@ -902,6 +1199,44 @@
   .ar-runs { display: flex; flex-direction: column; gap: 10px; }
   .ar-runs-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
   .ar-runs-head h2 { margin: 0; }
+
+  .ar-head-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ar-poll-group { display: inline-flex; align-items: center; gap: 4px; }
+  .ar-meter { height: 4px; width: 100%; border-radius: 999px; background: var(--st-surface-2); overflow: hidden; margin-top: 4px; }
+  .ar-meter-fill { height: 100%; background: var(--st-accent); border-radius: 999px; }
+
+  .ar-fleet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+  .ar-worker-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair);
+    border-radius: var(--st-radius);
+  }
+  .ar-lane { display: flex; flex-direction: column; gap: 10px; }
+  .ar-lane-list { display: flex; flex-direction: column; gap: 8px; }
+  .ar-job-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair);
+    border-left: 3px solid var(--st-accent);
+    border-radius: var(--st-radius);
+  }
+  .ar-job-card.is-running { border-left-color: var(--st-ok); }
+  .ar-pos {
+    display: inline-block;
+    margin-right: 6px;
+    font-family: var(--st-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--st-accent);
+  }
+  .ar-job-btns, .ar-row-actions { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 
   @media (max-width: 720px) {
     .ar-key-grid, .ar-two-col { grid-template-columns: 1fr; }

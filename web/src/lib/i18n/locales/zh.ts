@@ -18615,6 +18615,11 @@ const zh: Translations = {
   "admin.audit.s.autoresearchWorkerRevoke": "已撤销自动研究工作器令牌",
   "admin.audit.s.autoresearchRunEnqueue": "已将自动研究任务 {preset}（{problem}）加入队列",
   "admin.audit.s.autoresearchRunCancel": "已取消自动研究任务 {preset}（{problem}）",
+  "admin.nav.overview": "总览",
+  "admin.nav.group.home": "首页",
+  "admin.audit.s.autoresearchBatchEnqueue": "已使用 {preset} 将 {count} 个自动研究任务加入队列",
+  "admin.audit.s.autoresearchRunPriority": "已将 {problem} 的自动研究优先级设为 {priority}",
+  "admin.audit.s.autoresearchRunRequeue": "已将自动研究任务 {preset}（{problem}）重新加入队列",
 };
 
 export default zh;

@@ -18877,6 +18877,11 @@ const de: Translations = {
   "admin.audit.s.autoresearchWorkerRevoke": "Autoresearch-Worker-Token widerrufen",
   "admin.audit.s.autoresearchRunEnqueue": "Autoresearch-Lauf {preset} für {problem} eingereiht",
   "admin.audit.s.autoresearchRunCancel": "Autoresearch-Lauf {preset} für {problem} abgebrochen",
+  "admin.nav.overview": "Übersicht",
+  "admin.nav.group.home": "Start",
+  "admin.audit.s.autoresearchBatchEnqueue": "{count} Autoresearch-Läufe mit {preset} eingereiht",
+  "admin.audit.s.autoresearchRunPriority": "Autoresearch-Priorität für {problem} auf {priority} gesetzt",
+  "admin.audit.s.autoresearchRunRequeue": "Autoresearch-Lauf {preset} für {problem} erneut eingereiht",
 };
 
 export default de;

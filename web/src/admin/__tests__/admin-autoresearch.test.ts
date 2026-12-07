@@ -274,6 +274,54 @@ describe('adminAutoresearch store', () => {
     expect(auditSentence({ ...base, action: 'autoresearch.worker_token_rotate', details: { hint: 'stbl…abcd' } })).toContain('stbl…abcd');
     expect(auditSentence({ ...base, action: 'autoresearch.worker_token_revoke', details: {} })).not.toContain('autoresearch.worker_token_revoke');
     expect(auditSentence({ ...base, action: 'autoresearch.run_enqueue', details: { preset: 'vast-goedel-v3-fp8', problem: 'OP-07' } })).toContain('OP-07');
+    expect(auditSentence({ ...base, action: 'autoresearch.batch_enqueue', details: { preset: 'vast-goedel-v3-fp8', enqueued_count: 5 } })).toContain('5');
+    expect(auditSentence({ ...base, action: 'autoresearch.run_priority', details: { problem: 'OP-08', priority: 50 } })).toContain('50');
+    expect(auditSentence({ ...base, action: 'autoresearch.run_requeue', details: { preset: 'vast-goedel-v3-fp8', problem: 'OP-04' } })).toContain('OP-04');
     expect(auditSentence({ ...base, action: 'autoresearch.run_cancel', details: { preset: 'vast-goedel-v3-fp8', problem: 'OP-07' } })).toContain('OP-07');
+  });
+
+  it('supports batch enqueue, priority update, requeue, and proof inspector', async () => {
+    const { adminAutoresearch } = await signedIn();
+    on('POST /autoresearch/runs/batch', () => json(201, { data: { enqueued: [SAMPLE_RUN], skipped: ['OP-09'] } }));
+    on('GET /autoresearch', () => json(200, { data: OVERVIEW }));
+    on('GET /autoresearch/runs?limit=25&offset=0', () => json(200, { data: [SAMPLE_RUN], meta: { total: 1, limit: 25, offset: 0 } }));
+    on('GET /autoresearch/runs?status=running&limit=25&offset=0', () => json(200, { data: [], meta: { total: 0, limit: 25, offset: 0 } }));
+    on('GET /autoresearch/runs?status=queued&limit=50&offset=0', () => json(200, { data: [SAMPLE_RUN], meta: { total: 1, limit: 50, offset: 0 } }));
+
+    const batch = await adminAutoresearch.enqueueBatch({ preset: 'vast-goedel-v3-fp8', workers: 4 });
+    expect(batch?.enqueued).toHaveLength(1);
+    expect(batch?.skipped).toEqual(['OP-09']);
+    expect(adminAutoresearch.queuedRuns).toHaveLength(1);
+
+    on('PATCH /autoresearch/runs/run-1/priority', () => json(200, { data: { ...SAMPLE_RUN, priority: 25 } }));
+    on('GET /autoresearch/runs?status=running&limit=25&offset=0', () => json(200, { data: [], meta: { total: 0, limit: 25, offset: 0 } }));
+    on('GET /autoresearch/runs?status=queued&limit=50&offset=0', () => json(200, { data: [{ ...SAMPLE_RUN, priority: 25 }], meta: { total: 1, limit: 50, offset: 0 } }));
+
+    const bumped = await adminAutoresearch.updatePriority('run-1', 25);
+    expect(bumped?.priority).toBe(25);
+
+    on('GET /autoresearch/runs/run-1/proof', () =>
+      json(200, {
+        data: {
+          id: 'run-1',
+          problem: 'OP-07',
+          preset: 'vast-goedel-v3-fp8',
+          provider: 'vast',
+          status: 'completed',
+          proved: true,
+          proof_code: 'theorem op07 : True := trivial',
+          axioms: ['propext', 'Classical.choice', 'Quot.sound'],
+          output_file: 'OP_07.lean',
+          stop_reason: 'proved',
+          error_message: null,
+          finished_at: '2026-12-07T18:00:00Z',
+        },
+      }),
+    );
+    const proof = await adminAutoresearch.loadProof('run-1');
+    expect(proof?.proof_code).toContain('theorem op07');
+    expect(adminAutoresearch.inspectingProof?.axioms).toContain('propext');
+    adminAutoresearch.closeProof();
+    expect(adminAutoresearch.inspectingProof).toBeNull();
   });
 });

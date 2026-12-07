@@ -18591,6 +18591,11 @@ const hu: Translations = {
   "admin.audit.s.autoresearchWorkerRevoke": "Visszavonta az Autoresearch worker tokent",
   "admin.audit.s.autoresearchRunEnqueue": "Sorba állította az Autoresearch {preset} futtatását ({problem})",
   "admin.audit.s.autoresearchRunCancel": "Megszakította az Autoresearch {preset} futtatását ({problem})",
+  "admin.nav.overview": "Áttekintés",
+  "admin.nav.group.home": "Kezdőlap",
+  "admin.audit.s.autoresearchBatchEnqueue": "{count} Autoresearch futtatást állított sorba ({preset})",
+  "admin.audit.s.autoresearchRunPriority": "Az Autoresearch prioritását {priority} értékre állította ({problem})",
+  "admin.audit.s.autoresearchRunRequeue": "Újra sorba állította az Autoresearch {preset} futtatását ({problem})",
 };
 
 export default hu;

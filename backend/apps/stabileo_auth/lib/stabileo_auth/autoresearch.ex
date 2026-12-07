@@ -8,7 +8,7 @@ defmodule StabileoAuth.Autoresearch do
   import Ecto.Query
 
   alias StabileoAuth.{AdminAudit, SecretBox}
-  alias StabileoAuth.Autoresearch.HttpClient
+  alias StabileoAuth.Autoresearch.{Analytics, HttpClient, Workers}
   alias StabileoRepo.{Listing, Repo, SystemSettings}
   alias StabileoRepo.Schemas.{Account, AutoresearchRun, SystemSetting}
 
@@ -119,13 +119,22 @@ defmodule StabileoAuth.Autoresearch do
   }
 
   @config_keys Map.keys(@default_config)
-  @sortable_runs [:inserted_at, :started_at, :finished_at, :status, :usd_spent, :attempts]
+  @sortable_runs [
+    :inserted_at,
+    :started_at,
+    :finished_at,
+    :status,
+    :usd_spent,
+    :attempts,
+    :priority
+  ]
+  @catalog_problems Enum.reject(@problems, &(&1 == "ALL"))
 
   def presets, do: @presets
   def problems, do: @problems
   def provider_ids, do: Enum.map(@providers, & &1.id)
 
-  @doc "Full admin overview: config, masked key status, worker token status, spend ledger, presets."
+  @doc "Full admin overview: config, masked key status, worker fleet, spend ledger, charts, presets."
   def overview do
     worker = worker_token_status()
 
@@ -135,6 +144,9 @@ defmodule StabileoAuth.Autoresearch do
       worker: worker,
       worker_configured: worker.configured,
       summary: spend_summary(),
+      daily_series: Analytics.daily_series(14),
+      model_breakdown: Analytics.model_breakdown(),
+      workers: Workers.list_recent(),
       presets: @presets,
       problems: @problems
     }
@@ -415,21 +427,282 @@ defmodule StabileoAuth.Autoresearch do
       max_attempts_per_problem:
         Map.get(params, "max_attempts_per_problem", cfg["max_attempts_per_problem"]),
       lean_timeout_s: Map.get(params, "lean_timeout_s", cfg["lean_timeout_s"]),
-      forward_hf_token: forward_hf
+      forward_hf_token: forward_hf,
+      priority: Map.get(params, "priority", 0),
+      max_retries: Map.get(params, "max_retries", 0),
+      workers: Map.get(params, "workers", 1),
+      notes: Map.get(params, "notes", "")
     }
   end
 
   defp clamp_cap(val, cap) when is_number(val) and is_number(cap), do: min(val, cap)
   defp clamp_cap(val, _cap), do: val
 
+  @doc "Enqueue multiple open problems in one audited batch, optionally skipping active or already-proved problems."
+  def enqueue_batch(%Account{} = admin, params) when is_map(params) do
+    dry_run = Map.get(params, "dry_run", false) == true
+    skip_existing = Map.get(params, "skip_active_or_proved", true) != false
+
+    with {:ok, requested_problems} <- normalize_batch_problems(Map.get(params, "problems")) do
+      AdminAudit.run(admin, "autoresearch.batch_enqueue", fn ->
+        enqueue_locked_batch(admin, params, requested_problems, dry_run, skip_existing)
+      end)
+    end
+  end
+
+  defp enqueue_locked_batch(admin, params, requested_problems, dry_run, skip_existing) do
+    cfg = read_locked_config()
+    preset_name = Map.get(params, "preset", cfg["default_preset"])
+
+    with {:ok, preset} <- fetch_preset(preset_name),
+         :ok <- ensure_run_allowed(cfg, preset, dry_run) do
+      skip_set = if skip_existing, do: active_or_proved_problems(), else: MapSet.new()
+
+      {to_queue, skipped} =
+        Enum.split_with(requested_problems, &(not MapSet.member?(skip_set, &1)))
+
+      insert_batch_runs(admin, params, cfg, preset, dry_run, to_queue, skipped)
+    end
+  end
+
+  defp insert_batch_runs(_admin, _params, _cfg, preset, _dry_run, [], skipped) do
+    {:ok, %{enqueued: [], skipped: skipped}, {"autoresearch_batch", preset.name},
+     %{"preset" => preset.name, "enqueued_count" => 0, "skipped_count" => length(skipped)}}
+  end
+
+  defp insert_batch_runs(admin, params, cfg, preset, dry_run, to_queue, skipped) do
+    base_priority = parse_int(Map.get(params, "priority", 0), 0)
+
+    result =
+      Enum.with_index(to_queue)
+      |> Enum.reduce_while({:ok, []}, fn {problem, idx}, {:ok, acc} ->
+        item_params =
+          params
+          |> Map.put("problem", problem)
+          |> Map.put("priority", max(-10, min(100, base_priority - idx)))
+
+        changeset =
+          %AutoresearchRun{}
+          |> AutoresearchRun.enqueue_changeset(build_run_attrs(item_params, cfg, preset, dry_run))
+          |> Ecto.Changeset.put_change(:requested_by_id, admin.id)
+
+        case Repo.insert(changeset) do
+          {:ok, run} -> {:cont, {:ok, [Repo.preload(run, :requested_by) | acc]}}
+          {:error, cs} -> {:halt, {:error, cs}}
+        end
+      end)
+
+    case result do
+      {:ok, created_rev} ->
+        created = Enum.reverse(created_rev)
+
+        details = %{
+          "preset" => preset.name,
+          "dry_run" => dry_run,
+          "enqueued_count" => length(created),
+          "skipped_count" => length(skipped),
+          "problems" => Enum.map(created, & &1.problem)
+        }
+
+        {:ok, %{enqueued: created, skipped: skipped}, {"autoresearch_batch", preset.name},
+         details}
+
+      {:error, cs} ->
+        {:error, cs}
+    end
+  end
+
+  defp normalize_batch_problems(nil), do: {:ok, @catalog_problems}
+  defp normalize_batch_problems([]), do: {:ok, @catalog_problems}
+
+  defp normalize_batch_problems(list) when is_list(list) do
+    cleaned =
+      list
+      |> Enum.filter(&is_binary/1)
+      |> Enum.map(&(&1 |> String.trim() |> String.upcase()))
+      |> Enum.uniq()
+
+    cond do
+      cleaned == [] ->
+        {:error, {:validation, %{"problems" => ["must contain at least one open problem"]}}}
+
+      Enum.all?(cleaned, &(&1 in @catalog_problems)) ->
+        {:ok, cleaned}
+
+      true ->
+        {:error, {:validation, %{"problems" => ["contains an unknown problem id"]}}}
+    end
+  end
+
+  defp normalize_batch_problems(_),
+    do: {:error, {:validation, %{"problems" => ["must be a list of problem ids"]}}}
+
+  defp active_or_proved_problems do
+    from(r in AutoresearchRun,
+      where: r.status in ["queued", "running"] or r.proved == true,
+      select: r.problem,
+      distinct: true
+    )
+    |> Repo.all()
+    |> MapSet.new()
+  end
+
+  defp parse_int(val, _fallback) when is_integer(val), do: val
+  defp parse_int(_, fallback), do: fallback
+
+  @doc "Adjust the priority (`-10..100`) of a queued run under a row lock."
+  def update_run_priority(%Account{} = admin, id, priority) do
+    with {:ok, uuid} <- cast_uuid(id) do
+      AdminAudit.run(admin, "autoresearch.run_priority", fn ->
+        update_locked_priority(uuid, priority)
+      end)
+    end
+  end
+
+  defp update_locked_priority(uuid, priority) do
+    case Repo.one(from(r in AutoresearchRun, where: r.id == ^uuid, lock: "FOR UPDATE")) do
+      nil ->
+        {:error, :not_found}
+
+      %AutoresearchRun{status: status} when status != "queued" ->
+        {:error, {:conflict, "Only queued runs can change priority"}}
+
+      run ->
+        case run |> AutoresearchRun.priority_changeset(%{priority: priority}) |> Repo.update() do
+          {:ok, updated} ->
+            updated = Repo.preload(updated, :requested_by)
+
+            {:ok, updated, {"autoresearch_run", updated.id},
+             %{
+               "problem" => updated.problem,
+               "old_priority" => run.priority,
+               "priority" => updated.priority
+             }}
+
+          {:error, cs} ->
+            {:error, cs}
+        end
+    end
+  end
+
+  @doc "Clone a failed or cancelled run back into the queue with fresh attempts."
+  def requeue_run(%Account{} = admin, id) do
+    with {:ok, uuid} <- cast_uuid(id) do
+      AdminAudit.run(admin, "autoresearch.run_requeue", fn ->
+        requeue_locked_run(admin, uuid)
+      end)
+    end
+  end
+
+  defp requeue_locked_run(admin, uuid) do
+    case Repo.get(AutoresearchRun, uuid) do
+      nil ->
+        {:error, :not_found}
+
+      %AutoresearchRun{status: status} when status not in ["failed", "cancelled"] ->
+        {:error, {:conflict, "Only failed or cancelled runs can be requeued"}}
+
+      orig ->
+        params = %{
+          "preset" => orig.preset,
+          "problem" => orig.problem,
+          "model_override" => orig.model_override,
+          "base_url_override" => orig.base_url_override,
+          "dry_run" => orig.dry_run,
+          "rounds" => orig.rounds,
+          "samples_per_round" => orig.samples_per_round,
+          "max_usd_per_run" => Decimal.to_float(orig.max_usd_per_run),
+          "max_usd_per_day" => Decimal.to_float(orig.max_usd_per_day),
+          "max_gpu_minutes_per_day" => orig.max_gpu_minutes_per_day,
+          "max_attempts_per_problem" => orig.max_attempts_per_problem,
+          "lean_timeout_s" => orig.lean_timeout_s,
+          "forward_hf_token" => orig.forward_hf_token,
+          "priority" => orig.priority,
+          "max_retries" => orig.max_retries,
+          "workers" => orig.workers,
+          "notes" => orig.notes
+        }
+
+        enqueue_locked_run(admin, params, orig.dry_run)
+    end
+  end
+
+  @doc "Fetch stored proof artifact and axiom audit for a single run."
+  def get_run_proof(id) do
+    with {:ok, uuid} <- cast_uuid(id) do
+      case Repo.get(AutoresearchRun, uuid) do
+        nil ->
+          {:error, :not_found}
+
+        run ->
+          {:ok,
+           %{
+             id: run.id,
+             problem: run.problem,
+             preset: run.preset,
+             provider: run.provider,
+             status: run.status,
+             proved: run.proved,
+             proof_code: run.proof_code,
+             axioms: run.axioms || [],
+             output_file: run.output_file,
+             stop_reason: run.stop_reason,
+             error_message: run.error_message,
+             finished_at: run.finished_at
+           }}
+      end
+    end
+  end
+
   @doc "Paginated run ledger for the Admin UI."
   def list_runs(params \\ %{}) do
-    from(r in AutoresearchRun, preload: [:requested_by])
-    |> filter_run(:status, params["status"])
-    |> filter_run(:preset, params["preset"])
-    |> filter_run(:problem, params["problem"])
-    |> Listing.paginate(params, @sortable_runs, :inserted_at, default_dir: :desc)
+    base =
+      from(r in AutoresearchRun, preload: [:requested_by])
+      |> filter_run(:status, params["status"])
+      |> filter_run(:preset, params["preset"])
+      |> filter_run(:problem, params["problem"])
+
+    if params["status"] == "queued" and params["sort_by"] in [nil, ""] do
+      list_queued_by_priority(base, params)
+    else
+      Listing.paginate(base, params, @sortable_runs, :inserted_at, default_dir: :desc)
+    end
   end
+
+  defp list_queued_by_priority(query, params) do
+    limit = params["limit"] |> parse_limit(25)
+    offset = params["offset"] |> parse_offset(0)
+    total = Repo.aggregate(query, :count, :id)
+
+    rows =
+      query
+      |> order_by([r], desc: r.priority, asc: r.inserted_at)
+      |> limit(^limit)
+      |> offset(^offset)
+      |> Repo.all()
+
+    {rows, %{total: total, limit: limit, offset: offset}}
+  end
+
+  defp parse_limit(val, default) when is_binary(val) do
+    case Integer.parse(val) do
+      {n, ""} when n > 0 -> min(n, 100)
+      _ -> default
+    end
+  end
+
+  defp parse_limit(val, _default) when is_integer(val) and val > 0, do: min(val, 100)
+  defp parse_limit(_, default), do: default
+
+  defp parse_offset(val, default) when is_binary(val) do
+    case Integer.parse(val) do
+      {n, ""} when n >= 0 -> n
+      _ -> default
+    end
+  end
+
+  defp parse_offset(val, _default) when is_integer(val) and val >= 0, do: val
+  defp parse_offset(_, default), do: default
 
   @doc "Cancel a queued or running job under a row lock."
   def cancel_run(%Account{} = admin, id) do
@@ -457,6 +730,10 @@ defmodule StabileoAuth.Autoresearch do
           |> Repo.update()
 
         updated = Repo.preload(updated, :requested_by)
+
+        if is_binary(updated.worker_id) and updated.worker_id != "" do
+          Workers.touch(updated.worker_id, %{active_run_id: nil})
+        end
 
         {:ok, updated, {"autoresearch_run", updated.id},
          %{"preset" => updated.preset, "problem" => updated.problem}}
@@ -554,19 +831,56 @@ defmodule StabileoAuth.Autoresearch do
   end
 
   @doc """
-  Atomically claim the oldest queued run using `FOR UPDATE SKIP LOCKED` while
-  checking the kill switch and daily spend/GPU caps inside the transaction.
+  Atomically claim the highest-priority oldest queued run using `FOR UPDATE SKIP LOCKED`
+  while checking the kill switch, optional worker provider capabilities, and daily spend/GPU caps.
   Returns `{:ok, nil}` when no eligible run is queued, or
   `{:ok, %{run: run, lease_token: token, credentials: creds}}`.
   """
-  def claim_next_run(worker_id) when is_binary(worker_id) do
+  def claim_next_run(worker_id, opts \\ %{}) when is_binary(worker_id) and is_map(opts) do
     worker = worker_id |> String.trim() |> String.slice(0, 120)
     worker = if worker == "", do: "worker", else: worker
+    {provider_scope, provider_list} = normalize_worker_providers(Map.get(opts, :providers))
+    gpu = Map.get(opts, :gpu)
+    max_workers = Map.get(opts, :max_workers)
 
-    Repo.transaction(fn -> claim_locked_run(worker) end)
+    Workers.touch(worker, %{providers: provider_list, gpu: gpu, max_workers: max_workers})
+
+    case Repo.transaction(fn -> claim_locked_run(worker, provider_scope) end) do
+      {:ok, %{run: run} = claimed} ->
+        Workers.touch(worker, %{
+          providers: provider_list,
+          gpu: gpu,
+          max_workers: max_workers,
+          active_run_id: run.id,
+          claimed: true
+        })
+
+        {:ok, claimed}
+
+      other ->
+        other
+    end
   end
 
-  defp claim_locked_run(worker) do
+  defp normalize_worker_providers(nil), do: {:all, []}
+  defp normalize_worker_providers([]), do: {:all, []}
+
+  defp normalize_worker_providers(list) when is_list(list) do
+    valid = AutoresearchRun.providers()
+
+    filtered =
+      list
+      |> Enum.filter(&is_binary/1)
+      |> Enum.map(&String.trim/1)
+      |> Enum.filter(&(&1 in valid))
+      |> Enum.uniq()
+
+    {{:only, filtered}, filtered}
+  end
+
+  defp normalize_worker_providers(_), do: {:all, []}
+
+  defp claim_locked_run(worker, provider_scope) do
     cfg = read_locked_config()
     reap_stale_leases()
     summary = spend_summary()
@@ -577,10 +891,11 @@ defmodule StabileoAuth.Autoresearch do
     query =
       from(r in AutoresearchRun,
         where: r.status == "queued",
-        order_by: [asc: r.inserted_at],
+        order_by: [desc: r.priority, asc: r.inserted_at],
         limit: 1,
         lock: "FOR UPDATE SKIP LOCKED"
       )
+      |> scope_claim_by_providers(provider_scope)
       |> scope_claim_by_budget(usd_ok, gpu_ok)
 
     case Repo.one(query) do
@@ -588,6 +903,12 @@ defmodule StabileoAuth.Autoresearch do
       run -> finalize_claim(run, worker)
     end
   end
+
+  defp scope_claim_by_providers(query, :all), do: query
+  defp scope_claim_by_providers(query, {:only, []}), do: where(query, [r], false)
+
+  defp scope_claim_by_providers(query, {:only, providers}),
+    do: where(query, [r], r.provider in ^providers)
 
   defp scope_claim_by_budget(query, false, _gpu_ok),
     do: where(query, [r], r.dry_run == true)
@@ -601,8 +922,62 @@ defmodule StabileoAuth.Autoresearch do
     cutoff = DateTime.add(utc_now(), -@stale_lease_seconds, :second)
     now = utc_now()
 
+    # Load stale runs with retries remaining so their prior spend/started_at stays intact in the
+    # ledger while a fresh queued clone handles the retry attempt.
+    retryable =
+      from(r in AutoresearchRun,
+        where:
+          r.status == "running" and
+            fragment("LEAST(COALESCE(?, ?), ?)", r.last_heartbeat_at, r.updated_at, r.updated_at) <
+              ^cutoff and
+            r.retry_count < r.max_retries,
+        lock: "FOR UPDATE SKIP LOCKED"
+      )
+      |> Repo.all()
+
+    for orig <- retryable do
+      orig
+      |> Ecto.Changeset.change(
+        status: "failed",
+        stop_reason: "lease_requeued",
+        error_message: "Worker lease expired without heartbeat; cloned for automatic retry",
+        finished_at: now
+      )
+      |> Repo.update!()
+
+      %AutoresearchRun{
+        status: "queued",
+        preset: orig.preset,
+        provider: orig.provider,
+        problem: orig.problem,
+        model_override: orig.model_override,
+        base_url_override: orig.base_url_override,
+        dry_run: orig.dry_run,
+        rounds: orig.rounds,
+        samples_per_round: orig.samples_per_round,
+        max_usd_per_run: orig.max_usd_per_run,
+        max_usd_per_day: orig.max_usd_per_day,
+        max_gpu_minutes_per_day: orig.max_gpu_minutes_per_day,
+        max_attempts_per_problem: orig.max_attempts_per_problem,
+        lean_timeout_s: orig.lean_timeout_s,
+        forward_hf_token: orig.forward_hf_token,
+        priority: orig.priority,
+        max_retries: orig.max_retries,
+        retry_count: orig.retry_count + 1,
+        workers: orig.workers,
+        notes: orig.notes,
+        requested_by_id: orig.requested_by_id
+      }
+      |> Repo.insert!()
+    end
+
+    # Mark stale runs with exhausted retries as failed.
     from(r in AutoresearchRun,
-      where: r.status == "running" and r.updated_at < ^cutoff
+      where:
+        r.status == "running" and
+          fragment("LEAST(COALESCE(?, ?), ?)", r.last_heartbeat_at, r.updated_at, r.updated_at) <
+            ^cutoff and
+          r.retry_count >= r.max_retries
     )
     |> Repo.update_all(
       set: [
@@ -619,6 +994,7 @@ defmodule StabileoAuth.Autoresearch do
     case scoped_credentials(run) do
       {:ok, creds} ->
         lease = Base.url_encode64(:crypto.strong_rand_bytes(24), padding: false)
+        now = utc_now()
 
         {:ok, claimed} =
           run
@@ -626,7 +1002,8 @@ defmodule StabileoAuth.Autoresearch do
             status: "running",
             worker_id: worker,
             lease_token: lease,
-            started_at: utc_now()
+            started_at: now,
+            last_heartbeat_at: now
           )
           |> Repo.update()
 
@@ -673,11 +1050,21 @@ defmodule StabileoAuth.Autoresearch do
   end
 
   defp update_running_progress(%AutoresearchRun{status: "running"} = run, attrs) do
-    cs = AutoresearchRun.heartbeat_changeset(run, attrs)
+    cs =
+      run
+      |> AutoresearchRun.heartbeat_changeset(attrs)
+      |> Ecto.Changeset.put_change(:last_heartbeat_at, utc_now())
 
     case Repo.update(cs) do
-      {:ok, saved} -> saved
-      {:error, bad} -> Repo.rollback(bad)
+      {:ok, saved} ->
+        if is_binary(saved.worker_id) and saved.worker_id != "" do
+          Workers.touch(saved.worker_id, %{active_run_id: saved.id})
+        end
+
+        saved
+
+      {:error, bad} ->
+        Repo.rollback(bad)
     end
   end
 
@@ -734,8 +1121,15 @@ defmodule StabileoAuth.Autoresearch do
       |> Ecto.Changeset.put_change(:finished_at, run.finished_at || utc_now())
 
     case Repo.update(cs) do
-      {:ok, saved} -> Repo.preload(saved, :requested_by)
-      {:error, bad} -> Repo.rollback(bad)
+      {:ok, saved} ->
+        if is_binary(saved.worker_id) and saved.worker_id != "" do
+          Workers.touch(saved.worker_id, %{active_run_id: nil})
+        end
+
+        Repo.preload(saved, :requested_by)
+
+      {:error, bad} ->
+        Repo.rollback(bad)
     end
   end
 
@@ -765,6 +1159,11 @@ defmodule StabileoAuth.Autoresearch do
       max_attempts_per_problem: r.max_attempts_per_problem,
       lean_timeout_s: r.lean_timeout_s,
       forward_hf_token: r.forward_hf_token,
+      priority: r.priority,
+      max_retries: r.max_retries,
+      retry_count: r.retry_count,
+      workers: r.workers,
+      notes: r.notes || "",
       usd_spent: Decimal.to_float(r.usd_spent),
       gpu_minutes: Float.round(r.gpu_minutes * 1.0, 2),
       prompt_tokens: r.prompt_tokens,
@@ -773,8 +1172,11 @@ defmodule StabileoAuth.Autoresearch do
       proved: r.proved,
       stop_reason: r.stop_reason,
       output_file: r.output_file,
+      has_proof: is_binary(r.proof_code) and r.proof_code != "",
+      axioms: r.axioms || [],
       error_message: r.error_message,
       worker_id: r.worker_id,
+      last_heartbeat_at: r.last_heartbeat_at,
       requested_by:
         case r.requested_by do
           %Account{id: id, email: email} -> %{id: id, email: email}

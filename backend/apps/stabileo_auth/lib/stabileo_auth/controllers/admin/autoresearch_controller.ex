@@ -62,6 +62,44 @@ defmodule StabileoAuth.Controllers.Admin.AutoresearchController do
     end
   end
 
+  def create_batch(conn, params) do
+    with {:ok, result} <- Autoresearch.enqueue_batch(conn.assigns.current_account, params) do
+      conn
+      |> put_status(:created)
+      |> json(%{
+        data: %{
+          enqueued: Enum.map(result.enqueued, &Autoresearch.serialize_run/1),
+          skipped: result.skipped
+        }
+      })
+    end
+  end
+
+  def update_priority(conn, %{"id" => id} = params) do
+    with {:ok, run} <-
+           Autoresearch.update_run_priority(
+             conn.assigns.current_account,
+             id,
+             Map.get(params, "priority")
+           ) do
+      json(conn, %{data: Autoresearch.serialize_run(run)})
+    end
+  end
+
+  def requeue_run(conn, %{"id" => id}) do
+    with {:ok, run} <- Autoresearch.requeue_run(conn.assigns.current_account, id) do
+      conn
+      |> put_status(:created)
+      |> json(%{data: Autoresearch.serialize_run(run)})
+    end
+  end
+
+  def show_proof(conn, %{"id" => id}) do
+    with {:ok, proof} <- Autoresearch.get_run_proof(id) do
+      json(conn, %{data: proof})
+    end
+  end
+
   def cancel_run(conn, %{"id" => id}) do
     with {:ok, run} <- Autoresearch.cancel_run(conn.assigns.current_account, id) do
       json(conn, %{data: Autoresearch.serialize_run(run)})

@@ -18592,6 +18592,11 @@ const ru: Translations = {
   "admin.audit.s.autoresearchWorkerRevoke": "Отозвал токен воркера Autoresearch",
   "admin.audit.s.autoresearchRunEnqueue": "Поставил в очередь запуск Autoresearch {preset} для {problem}",
   "admin.audit.s.autoresearchRunCancel": "Отменил запуск Autoresearch {preset} для {problem}",
+  "admin.nav.overview": "Обзор",
+  "admin.nav.group.home": "Главная",
+  "admin.audit.s.autoresearchBatchEnqueue": "Поставил в очередь {count} запусков Autoresearch с {preset}",
+  "admin.audit.s.autoresearchRunPriority": "Установил приоритет Autoresearch для {problem} на {priority}",
+  "admin.audit.s.autoresearchRunRequeue": "Повторно поставил в очередь запуск Autoresearch {preset} для {problem}",
 };
 
 export default ru;

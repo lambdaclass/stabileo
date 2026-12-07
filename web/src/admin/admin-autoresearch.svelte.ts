@@ -6,6 +6,9 @@ import {
   type AutoresearchOverview,
   type AutoresearchProviderId,
   type AutoresearchRun,
+  type AutoresearchRunProof,
+  type EnqueueAutoresearchBatchInput,
+  type EnqueueAutoresearchBatchResult,
   type EnqueueAutoresearchRunInput,
   type ListMeta,
 } from '../lib/api/admin';
@@ -31,13 +34,23 @@ let runsMeta = $state<ListMeta>({ total: 0, limit: 25, offset: 0 });
 let runsLoading = $state(false);
 let runsError = $state<unknown>(null);
 let runStatusFilter = $state<string>('');
+let queuedRuns = $state<AutoresearchRun[]>([]);
+let runningRuns = $state<AutoresearchRun[]>([]);
 let enqueueing = $state(false);
+let batchBusy = $state(false);
 let enqueueError = $state<unknown>(null);
 let cancellingIds = $state<Record<string, boolean>>({});
+let busyRunIds = $state<Record<string, boolean>>({});
+let inspectingProof = $state<AutoresearchRunProof | null>(null);
+let proofLoading = $state(false);
+let proofError = $state<unknown>(null);
 
 let loadSeq = 0;
 let runsSeq = 0;
+let lanesSeq = 0;
+let proofSeq = 0;
 let sessionSeq = 0;
+let refreshingLive = false;
 
 function patchKeyInOverview(updated: AutoresearchKeyStatus): void {
   if (!overview) return;
@@ -65,9 +78,16 @@ export const adminAutoresearch = {
   get runsLoading() { return runsLoading; },
   get runsError() { return runsError; },
   get runStatusFilter() { return runStatusFilter; },
+  get queuedRuns() { return queuedRuns; },
+  get runningRuns() { return runningRuns; },
   get enqueueing() { return enqueueing; },
+  get batchBusy() { return batchBusy; },
   get enqueueError() { return enqueueError; },
   get cancellingIds() { return cancellingIds; },
+  get busyRunIds() { return busyRunIds; },
+  get inspectingProof() { return inspectingProof; },
+  get proofLoading() { return proofLoading; },
+  get proofError() { return proofError; },
 
   async load(): Promise<void> {
     const seq = ++loadSeq;
@@ -251,6 +271,8 @@ export const adminAutoresearch = {
     try {
       const updated = await adminAuth.call(() => adminApi.cancelAutoresearchRun(id));
       runs = runs.map((r) => (r.id === id ? updated : r));
+      queuedRuns = queuedRuns.filter((r) => r.id !== id);
+      runningRuns = runningRuns.filter((r) => r.id !== id);
       if (overview) {
         overview = await adminAuth.call(() => adminApi.getAutoresearch());
       }
@@ -264,10 +286,139 @@ export const adminAutoresearch = {
     }
   },
 
+  async loadQueueLanes(): Promise<void> {
+    const seq = ++lanesSeq;
+    try {
+      const [runningPage, queuedPage] = await Promise.all([
+        adminAuth.call(() => adminApi.listAutoresearchRuns({ status: 'running', limit: 25, offset: 0 })),
+        adminAuth.call(() => adminApi.listAutoresearchRuns({ status: 'queued', limit: 50, offset: 0 })),
+      ]);
+      if (seq !== lanesSeq) return;
+      runningRuns = runningPage.data;
+      queuedRuns = queuedPage.data;
+    } catch {
+      // Keep last known lanes during background refresh errors.
+    }
+  },
+
+  async refreshLive(): Promise<void> {
+    if (refreshingLive) return;
+    refreshingLive = true;
+    const sSeq = sessionSeq;
+    const seq = ++loadSeq;
+    const rSeq = ++runsSeq;
+    const lSeq = ++lanesSeq;
+    try {
+      const [ov, page, runningPage, queuedPage] = await Promise.all([
+        adminAuth.call(() => adminApi.getAutoresearch()),
+        adminAuth.call(() => adminApi.listAutoresearchRuns({ status: runStatusFilter || undefined, limit: runsMeta.limit || 25, offset: runsMeta.offset || 0 })),
+        adminAuth.call(() => adminApi.listAutoresearchRuns({ status: 'running', limit: 25, offset: 0 })),
+        adminAuth.call(() => adminApi.listAutoresearchRuns({ status: 'queued', limit: 50, offset: 0 })),
+      ]);
+      if (sSeq !== sessionSeq) return;
+      if (seq === loadSeq) {
+        overview = ov;
+        loadError = null;
+      }
+      if (rSeq === runsSeq) {
+        runs = page.data;
+        runsMeta = page.meta;
+        runsError = null;
+      }
+      if (lSeq === lanesSeq) {
+        runningRuns = runningPage.data;
+        queuedRuns = queuedPage.data;
+      }
+    } catch {
+      // Keep UI steady on transient background poll failure.
+    } finally {
+      refreshingLive = false;
+    }
+  },
+
+  async enqueueBatch(input: EnqueueAutoresearchBatchInput): Promise<EnqueueAutoresearchBatchResult | null> {
+    if (batchBusy) return null;
+    batchBusy = true;
+    enqueueError = null;
+    try {
+      const res = await adminAuth.call(() => adminApi.enqueueAutoresearchBatch(input));
+      await this.load();
+      await this.loadQueueLanes();
+      return res;
+    } catch (e) {
+      enqueueError = e;
+      return null;
+    } finally {
+      batchBusy = false;
+    }
+  },
+
+  async updatePriority(id: string, priority: number): Promise<AutoresearchRun | null> {
+    if (busyRunIds[id]) return null;
+    busyRunIds = { ...busyRunIds, [id]: true };
+    try {
+      const updated = await adminAuth.call(() => adminApi.updateAutoresearchRunPriority(id, priority));
+      runs = runs.map((r) => (r.id === id ? updated : r));
+      await this.loadQueueLanes();
+      return updated;
+    } catch (e) {
+      runsError = e;
+      return null;
+    } finally {
+      const { [id]: _, ...rest } = busyRunIds;
+      busyRunIds = rest;
+    }
+  },
+
+  async requeueRun(id: string): Promise<AutoresearchRun | null> {
+    if (busyRunIds[id]) return null;
+    busyRunIds = { ...busyRunIds, [id]: true };
+    try {
+      const created = await adminAuth.call(() => adminApi.requeueAutoresearchRun(id));
+      await this.load();
+      await this.loadQueueLanes();
+      return created;
+    } catch (e) {
+      runsError = e;
+      return null;
+    } finally {
+      const { [id]: _, ...rest } = busyRunIds;
+      busyRunIds = rest;
+    }
+  },
+
+  async loadProof(id: string): Promise<AutoresearchRunProof | null> {
+    const pSeq = ++proofSeq;
+    const sSeq = sessionSeq;
+    proofLoading = true;
+    proofError = null;
+    try {
+      const proof = await adminAuth.call(() => adminApi.getAutoresearchRunProof(id));
+      if (pSeq !== proofSeq || sSeq !== sessionSeq) return null;
+      inspectingProof = proof;
+      return proof;
+    } catch (e) {
+      if (pSeq === proofSeq && sSeq === sessionSeq) proofError = e;
+      return null;
+    } finally {
+      if (pSeq === proofSeq && sSeq === sessionSeq) proofLoading = false;
+    }
+  },
+
+  closeProof(): void {
+    proofSeq++;
+    inspectingProof = null;
+    proofLoading = false;
+    proofError = null;
+  },
+
   reset(): void {
     loadSeq++;
     runsSeq++;
+    lanesSeq++;
+    proofSeq++;
     sessionSeq++;
+    refreshingLive = false;
     overview = null;
     loading = false;
     loadError = null;
@@ -285,8 +436,15 @@ export const adminAutoresearch = {
     runsLoading = false;
     runsError = null;
     runStatusFilter = '';
+    queuedRuns = [];
+    runningRuns = [];
     enqueueing = false;
+    batchBusy = false;
     enqueueError = null;
     cancellingIds = {};
+    busyRunIds = {};
+    inspectingProof = null;
+    proofLoading = false;
+    proofError = null;
   },
 };
