@@ -64,7 +64,8 @@ export function proposeConnections(members: readonly FeJointMember[], supported:
   for (const m of rest) {
     if (done.has(m)) continue;
     done.add(m);
-    const twin = partner(m);
+    const runsOver = ['channel', 'angle', 'tee', 'flat'].includes(m.section!.shape) || ['angle', 'tee', 'flat'].includes(head.section!.shape);
+    const twin = runsOver ? partner(m) : undefined;
     if (twin) done.add(twin);
     if (m.kind === 'brace') {
       const to = gussetCarrier(sized, m);
