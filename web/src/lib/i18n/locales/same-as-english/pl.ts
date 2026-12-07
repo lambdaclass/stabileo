@@ -2,6 +2,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "admin.ads.acq.hours",
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
+  "admin.ads.kpi.cpc",
+  "admin.ads.kpi.ctr",
   "admin.ads.spend.src.import",
   "admin.ads.spend.src.meta_api",
   "admin.allowlist.addPlaceholder",
