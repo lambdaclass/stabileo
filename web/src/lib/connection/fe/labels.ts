@@ -6,7 +6,7 @@
 import type { FeCheck, FeCheckKind } from './types';
 
 const WALLS = new Set(['web', 'topFlange', 'bottomFlange', 'leftWeb', 'rightWeb', 'leg', 'foot', 'plate']);
-const PLATES = new Set(['endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate', 'gusset', 'cleat', 'cleatB']);
+const PLATES = new Set(['endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate', 'gusset', 'cleat', 'cleatB', 'haunchWeb', 'haunchFlange']);
 
 type Translate = (key: string) => string;
 
