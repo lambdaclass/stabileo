@@ -34,8 +34,9 @@ import { setWorkerFactoryForTests, destroyPool, solveParallel, type WorkerLike }
 class RecordingWorker implements WorkerLike {
   onmessage: ((e: MessageEvent) => void) | null = null;
   onerror: ((e: unknown) => void) | null = null;
-  static dispatches: Array<{ worker: number; sawInFlight: number; warmUp: boolean }> = [];
+  static dispatches: Array<{ worker: number; sawInFlight: number; sawWarmUps: number; warmUp: boolean }> = [];
   static inFlight = 0;
+  static warmUpsInFlight = 0;
 
   constructor(private readonly index: number) {}
 
@@ -47,13 +48,16 @@ class RecordingWorker implements WorkerLike {
     RecordingWorker.dispatches.push({
       worker: this.index,
       sawInFlight: RecordingWorker.inFlight,
+      sawWarmUps: RecordingWorker.warmUpsInFlight,
       warmUp: msg.warmUp === true,
     });
     RecordingWorker.inFlight++;
+    if (msg.warmUp) RecordingWorker.warmUpsInFlight++;
     const id = msg.id!;
     // Answered on a later turn, so a job is genuinely outstanding while the next one is decided.
     setTimeout(() => {
       RecordingWorker.inFlight--;
+      if (msg.warmUp) RecordingWorker.warmUpsInFlight--;
       this.onmessage?.({ data: { type: 'result', id, result: { ok: true } } } as MessageEvent);
     }, 5);
   }
@@ -67,6 +71,7 @@ beforeEach(() => {
   workers = [];
   RecordingWorker.dispatches = [];
   RecordingWorker.inFlight = 0;
+  RecordingWorker.warmUpsInFlight = 0;
   setWorkerFactoryForTests(() => {
     const w = new RecordingWorker(workers.length);
     workers.push(w);
@@ -140,6 +145,23 @@ describe('warm workers go back to being dispatched together', () => {
     await solveParallel(CASES);
 
     expect(peakOverlap()).toBeGreaterThan(0);
+  });
+});
+
+describe('a base solve beside the cases (Calcular)', () => {
+  it('puts no job on a worker before its warm-up, and starts no two warm-ups together', async () => {
+    await Promise.all([pool.solve3DInWorker({ base: true }), solveParallel(CASES.slice(0, 2))]);
+
+    const warmed = new Set<number>();
+    for (const d of RecordingWorker.dispatches) {
+      if (d.warmUp) {
+        expect(d.sawWarmUps, 'a warm-up beside another').toBe(0);
+        warmed.add(d.worker);
+      } else {
+        expect(warmed.has(d.worker), `a job on worker ${d.worker} before its warm-up`).toBe(true);
+      }
+    }
+    expect(RecordingWorker.dispatches.filter((d) => !d.warmUp)).toHaveLength(3);
   });
 });
 

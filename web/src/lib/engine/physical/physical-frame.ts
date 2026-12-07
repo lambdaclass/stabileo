@@ -515,9 +515,37 @@ function exposedLength(ring: readonly XY[], beside: readonly PlanPolygon[]): num
   return total;
 }
 
-interface IndexedLayers { list: Indexed[] }
-const indexLayers = (solids: readonly PhysicalSolid[]): IndexedLayers =>
-  ({ list: solids.flatMap((s) => s.layers.map((layer) => ({ solid: s, layer, box: boxOf(layer.polygons) }))) });
+/** Layers in plan cells of `CELL` m, so a piece looks only at what is near it; a layer over more than `WIDE` cells is looked at by every piece. */
+interface IndexedLayers { list: Indexed[]; cells: Map<string, number[]>; wide: number[] }
+const CELL = 1, WIDE = 256;
+const cellSpan = (b: Box, pad: number) => {
+  const cx0 = Math.floor((b.x0 - pad) / CELL), cx1 = Math.floor((b.x1 + pad) / CELL), cy0 = Math.floor((b.y0 - pad) / CELL), cy1 = Math.floor((b.y1 + pad) / CELL);
+  const n = (cx1 - cx0 + 1) * (cy1 - cy0 + 1);
+  return Number.isFinite(n) && n > 0 && n <= WIDE ? { cx0, cx1, cy0, cy1 } : null;
+};
+function addIndexed(ix: IndexedLayers, f: Indexed): void {
+  const i = ix.list.push(f) - 1;
+  const c = cellSpan(f.box, 0);
+  if (!c) { ix.wide.push(i); return; }
+  for (let x = c.cx0; x <= c.cx1; x++) for (let y = c.cy0; y <= c.cy1; y++) {
+    const k = `${x},${y}`;
+    const at = ix.cells.get(k);
+    if (at) at.push(i); else ix.cells.set(k, [i]);
+  }
+}
+const indexLayers = (solids: readonly PhysicalSolid[]): IndexedLayers => {
+  const ix: IndexedLayers = { list: [], cells: new Map(), wide: [] };
+  for (const s of solids) for (const layer of s.layers) addIndexed(ix, { solid: s, layer, box: boxOf(layer.polygons) });
+  return ix;
+};
+/** The layers whose cells meet `box`, in the order they were indexed: a superset of those that touch it. */
+function layersNear(ix: IndexedLayers, box: Box): Indexed[] {
+  const c = cellSpan(box, 1e-4);
+  if (!c) return ix.list;
+  const found = new Set(ix.wide);
+  for (let x = c.cx0; x <= c.cx1; x++) for (let y = c.cy0; y <= c.cy1; y++) for (const i of ix.cells.get(`${x},${y}`) ?? []) found.add(i);
+  return [...found].sort((a, b) => a - b).map((i) => ix.list[i]!);
+}
 
 /**
  * A horizontal piece of concrete from `z0` to `z1` over `plan`, less every solid of the frame it
@@ -526,7 +554,7 @@ const indexLayers = (solids: readonly PhysicalSolid[]): IndexedLayers =>
  */
 function netOfLayers(frame: IndexedLayers, plan: readonly PlanPolygon[], z0: number, z1: number): PrismLayer[] {
   const box = boxOf(plan);
-  const over = frame.list.filter((f) => f.layer.z0 < z1 - TOL && f.layer.z1 > z0 + TOL && touches(f.box, box));
+  const over = layersNear(frame, box).filter((f) => f.layer.z0 < z1 - TOL && f.layer.z1 > z0 + TOL && touches(f.box, box));
   const cuts = [...new Set([z0, z1, ...over.flatMap((f) => [f.layer.z0, f.layer.z1])])].filter((z) => z >= z0 - TOL && z <= z1 + TOL).sort((a, b) => a - b);
   const layers: PrismLayer[] = [];
   let prev = '';
@@ -630,10 +658,23 @@ export function buildPhysicalFrame(input: PhysicalFrameInput): PhysicalFrame {
     .sort((p, q) => (p.sh.key < q.sh.key ? -1 : p.sh.key > q.sh.key ? 1 : 0));
   const wallLayers = indexLayers(solids);
   const near = (p: XY, q: XY) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-3;
+  const endCell = (p: XY, dx = 0, dy = 0) => `${Math.floor(p[0] / 0.01) + dx},${Math.floor(p[1] / 0.01) + dy}`;
+  const byEnd = new Map<string, number[]>();
+  ups.forEach((o, i) => {
+    for (const p of [o.w.a, o.w.b]) {
+      const at = byEnd.get(endCell(p));
+      if (!at) byEnd.set(endCell(p), [i]); else if (at[at.length - 1] !== i) at.push(i);
+    }
+  });
+  const endingNear = (end: XY) => {
+    const found = new Set<number>();
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const i of byEnd.get(endCell(end, dx, dy)) ?? []) found.add(i);
+    return [...found].map((i) => ups[i]!);
+  };
   for (const { sh, w } of ups) {
     const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
     const d: XY = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L];
-    const reach = (end: XY) => Math.max(0, ...ups.filter((o) => o.sh !== sh && o.w.z0 < w.z1 - TOL && o.w.z1 > w.z0 + TOL && (near(o.w.a, end) || near(o.w.b, end))).map((o) => {
+    const reach = (end: XY) => Math.max(0, ...endingNear(end).filter((o) => o.sh !== sh && o.w.z0 < w.z1 - TOL && o.w.z1 > w.z0 + TOL && (near(o.w.a, end) || near(o.w.b, end))).map((o) => {
       const L2 = Math.hypot(o.w.b[0] - o.w.a[0], o.w.b[1] - o.w.a[1]) || 1;
       const sin = Math.abs(d[0] * (o.w.b[1] - o.w.a[1]) / L2 - d[1] * (o.w.b[0] - o.w.a[0]) / L2);
       return sin > 1e-3 ? Math.min(o.w.t / 2 / sin, o.w.t) : 0;
@@ -643,7 +684,7 @@ export function buildPhysicalFrame(input: PhysicalFrameInput): PhysicalFrame {
     const layers = netOfLayers(wallLayers, [plan], w.z0, w.z1);
     const made = solid({ id: `wall:${sh.key}`, kind: 'wall', elementIds: [], shellKey: sh.key, owner: { shellKey: sh.key }, layers });
     wall.set(sh.key, made);
-    for (const layer of made.layers) wallLayers.list.push({ solid: made, layer, box: boxOf(layer.polygons) });
+    for (const layer of made.layers) addIndexed(wallLayers, { solid: made, layer, box: boxOf(layer.polygons) });
   }
 
   // Slabs, net of the frame and the walls where their thickness overlaps them.

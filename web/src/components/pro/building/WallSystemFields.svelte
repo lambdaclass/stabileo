@@ -14,9 +14,10 @@
 
   const masonry = $derived(MASONRY_WALLS.has(w.typology));
   const em = $derived(masonryModulus(w.masonry).em);
-  function edit(c: WallSystemEdit) {
+  function edit(c: WallSystemEdit): boolean {
     const why = editWallSystem(id, c);
     if (why) uiStore.toast(t(`building.wall.refused.${why}`), 'error');
+    return !why;
   }
   const num = (e: Event & { currentTarget: HTMLInputElement }) => Number(e.currentTarget.value.replace(',', '.'));
 </script>
@@ -27,7 +28,7 @@
       {#each WALL_TYPES as ty (ty)}<option value={ty}>{t(`physical.typ.${ty}`)}</option>{/each}
     </select>
   </label>{/if}
-  <label>{t('planDraw.thickness')} (cm)<input type="number" min="5" step="1" value={Math.round(w.thickness * 100)} onchange={(e) => { const v = num(e) / 100; if (v >= 0.05) edit({ thickness: v }); }} data-testid="wall-thickness-{name}" /></label>
+  <label>{t('planDraw.thickness')} (cm)<input type="number" min="5" step="1" value={Math.round(w.thickness * 100)} onchange={(e) => { const input = e.currentTarget; if (!edit({ thickness: num(e) / 100 })) input.value = String(Math.round(w.thickness * 100)); }} data-testid="wall-thickness-{name}" /></label>
   {#if masonry}
     <label title={t('wall.unitHint')}>{t('wall.unit')}
       <select value={w.masonry.unit} onchange={(e) => edit({ masonry: { unit: e.currentTarget.value as typeof w.masonry.unit, gamma: undefined } })} data-testid="wall-unit-{name}">

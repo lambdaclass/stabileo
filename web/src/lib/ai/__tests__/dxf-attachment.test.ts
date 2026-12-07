@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore } from '../../store/model.svelte';
 import '../../store/index';
-import { templateContext, templatePicture, readDxfForAi } from '../dxf-attachment';
+import { templateContext, templatePicture, readDxfForAi, dxfAttachment } from '../dxf-attachment';
 import { AttachmentTray, isDxfFile, type AiImage } from '../attachments.svelte';
 import type { Underlay } from '../../model/underlay';
 
@@ -31,6 +31,33 @@ describe('a DXF given to Stabileo AI', () => {
     for (let i = 0; i < n; i++) { segments.push(i / n, 2, i / n, 3); segLayer.push(0); }
     const u: Underlay = { id: 'u', name: 'plan', z: 0, segments, segLayer, layers: ['STAIR'], dx: 0, dy: 0, rotationDeg: 0, visible: true, unit: 'm' };
     expect(templateContext('plan.dxf', 'm', u)).toMatch(/0\.00,2\.00 → 1\.00,3\.00/);
+  });
+
+  it('finds the columns of a hatched column layer of twenty thousand segments', () => {
+    const segments: number[] = [], segLayer: number[] = [];
+    for (let c = 0; c < 200; c++) {
+      const x = (c % 20) * 5, y = Math.floor(c / 20) * 5;
+      segments.push(...square(x, y, 0.15));
+      for (let k = 1; k < 100; k++) segments.push(x - 0.15, y - 0.15 + k * 0.003, x + 0.15, y - 0.15 + k * 0.003);
+    }
+    for (let i = 0; i < segments.length / 4; i++) segLayer.push(0);
+    const u: Underlay = { id: 'u', name: 'plan', z: 0, segments, segLayer, layers: ['COL'], dx: 0, dy: 0, rotationDeg: 0, visible: true, unit: 'm' };
+    const line = templateContext('plan.dxf', 'm', u).split('\n').find((l) => l.startsWith('Columns drawn'))!;
+    expect(line.match(/ 0\.30×0\.30/g)).toHaveLength(200);
+    expect(line).toContain('95.00,45.00 0.30×0.30');
+  });
+
+  it('frames the plan, not a stray entity far from it, with a bounded grid', () => {
+    const u = underlay();
+    const walls: number[] = [];
+    for (let k = 0; k <= 24; k++) walls.push(0, k / 3, 12, k / 3);
+    u.segments = [...walls, ...u.segments, 1e9, 1e9, 1e9 + 1, 1e9];
+    u.segLayer = [...walls.map(() => 0).slice(0, walls.length / 4), ...u.segLayer!, 0];
+    const pic = templatePicture(u, 1600)!;
+    expect(pic.width).toBeLessThan(1700);
+    expect(pic.lines.filter((l) => l[4] !== 'plan').length).toBeLessThan(200);
+    expect(pic.labels.map((l) => l.text)).toEqual(expect.arrayContaining(['100', '105', '110']));
+    expect(templateContext('plan.dxf', 'm', u)).toContain('Extent of the drawing: x 99.85 to 112.15');
   });
 
   it('tells the model the frame, the layers, the drawn columns, the stair and the wall lines in metres, longest first', () => {
@@ -65,6 +92,12 @@ describe('a DXF given to Stabileo AI', () => {
     expect(Math.abs(r.dxf.extent.x0)).toBeLessThan(1.5);
     expect(modelStore.underlays).toHaveLength(1);
     expect(r.dxf.context).toContain('the file declared mm; its size says m');
+  });
+
+  it('takes the template out again when the drawing cannot be pictured', async () => {
+    const walls = [line('Muro', 0, 0, 12, 0), line('Muro', 12, 0, 12, 8), line('Muro', 12, 8, 0, 8), line('Muro', 0, 8, 0, 0)];
+    await expect(dxfAttachment(new File([dxf(walls.join(''))], 'plan.dxf'))).rejects.toMatchObject({ reason: 'unreadable' });
+    expect(modelStore.underlays).toHaveLength(0);
   });
 
   it('refuses a file that is not a drawing', async () => {
