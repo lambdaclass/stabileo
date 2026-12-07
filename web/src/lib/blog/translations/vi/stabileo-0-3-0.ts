@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Phiên bản 0.3.0 ra mắt ngày 21 tháng 10 năm 2026. Kể từ 0.2.0, chúng tôi tiếp tục kiểm tra bộ giải bằng nhiều cách độc lập và tìm ra thêm mười sáu lỗi có thể cho kết quả sai. Các lỗi này đã được sửa, và mỗi lỗi đều có một thông báo an toàn đã công bố, nêu rõ điều gì sai, ai bị ảnh hưởng và cần kiểm tra lại những gì."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Một vòm khớp trong không gian được giải trong Stabileo, với biểu đồ lực dọc dọc theo vòm.",
+      "caption": "Một vòm nằm ngoài mặt phẳng X–Z, một trong các trường hợp mà 0.3.0 sửa."
+    },
+    {
       "k": "note",
       "t": "stabileo.com công bố mọi thay đổi ngay khi nó được hợp nhất, nên các bản sửa này đã chạy từ ngày 19, 20 hoặc 21 tháng 10. Ứng dụng thông báo một lần rằng kết quả có thể đã thay đổi, và các dự án được lưu trước một thay đổi liên quan đến chúng sẽ yêu cầu kiểm tra lại khi mở."
     },

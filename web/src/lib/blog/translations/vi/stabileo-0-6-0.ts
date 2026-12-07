@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "Hộp thoại kiểm tra lại kết quả trong Stabileo Basic, liệt kê các thay đổi ảnh hưởng đến một dự án đã lưu cũ hơn.",
-      "caption": "Hộp thoại kiểm tra lại kết quả được minh họa trong bài viết về 0.5.0."
+      "alt": "Một cầu dây văng trong thư viện Stabileo PRO, với bản mặt cầu, tháp và dây văng.",
+      "caption": "Một cầu dây văng. Trong số các sửa lỗi khác, 0.6.0 không còn để các phân tích nâng cao cho dây cáp khả năng chịu nén (SA-2026-059) và sửa biểu đồ bao của tải trọng di động (SA-2026-051 đến SA-2026-053)."
     },
     {
       "k": "h",

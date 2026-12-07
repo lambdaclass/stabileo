@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Hộp thoại kiểm tra lại kết quả trong Stabileo Basic, liệt kê các thay đổi ảnh hưởng đến một dự án đã lưu cũ hơn.",
-      "caption": "Kết quả của bạn có thể thay đổi: hãy chạy lại các dự án bị ảnh hưởng"
+      "alt": "Một nhà xưởng thép trong thư viện Stabileo PRO với tải trọng mái được vẽ trên các thanh.",
+      "caption": "Một nhà xưởng có tải trọng trên mái. 0.6.1 sửa tải tuyết được tạo tự động: tuyết dồn tại chỗ mái giật cấp (SA-2026-065) và ảnh hưởng của việc xoay mặt bằng (SA-2026-067). Hãy tạo lại tải trọng trước khi giải lại."
     },
     {
       "k": "h",

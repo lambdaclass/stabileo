@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Từ 0.4.0, chúng tôi liên tục kiểm tra Stabileo từ nhiều phía cùng lúc: bộ giải so với các lời giải đã công bố và các chương trình khác, các kiểm tra thiết kế so với các ví dụ tính mẫu, cùng một kết cấu được đánh số lại, đổi tỷ lệ và dời chỗ, và các tệp mà những bản phát hành trước đã lưu. Việc đó phát hiện thêm hai mươi ba lỗi có thể cho kết quả sai hoặc thiên về không an toàn. Mỗi lỗi có một thông báo an toàn nêu lỗi nằm ở đâu, ai bị ảnh hưởng và cần kiểm tra lại gì. Hai mươi hai lỗi đã được sửa; phá hoại dẻo 2D (SA-2026-044) vẫn bị từ chối cho đến khi #758 được sửa."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Một nhà kho bê tông trong thư viện Stabileo PRO, với tường được mô hình hóa bằng phần tử vỏ và mái bằng giàn thép.",
+      "caption": "Một mô hình có tường vỏ. Các dự án có vỏ được tính trước 0.5.0 nêu thông báo SA-2026-047 khi mở."
+    },
+    {
       "k": "note",
       "t": "stabileo.com công bố mọi thay đổi ngay khi được hợp nhất, nên phần lớn các bản sửa này đã hoạt động, mỗi bản từ ngày được hợp nhất. Các dự án được lưu trước một thay đổi liên quan đến chúng sẽ yêu cầu kiểm tra lại khi mở, bằng ngôn ngữ của người đọc. Có hai bản sửa không làm được như vậy: một mô hình 2D được cắt từ 3D trước #1295 mở ra mà không có thông báo, vì chính mô hình mới là phần sai (SA-2026-035). Hãy cắt lại từ 3D, hoặc tính trong 3D. Điều tương tự áp dụng cho tiết diện chữ nhật hoặc ống được nhập từ Excel hoặc IFC trước #1310 (SA-2026-039): hãy nhập lại."
     },
