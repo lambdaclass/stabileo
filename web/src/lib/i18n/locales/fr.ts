@@ -14633,6 +14633,8 @@ const fr: Translations = {
   'jointFe.part.webPlate': 'Couvre-joint d\'âme',
   'jointFe.unsupported.boltEdge': 'La paroi de la diagonale qui reçoit le boulon est trop étroite pour ses pinces.',
   'jointFe.part.gusset': 'Gousset',
+  'jointFe.unsupported.crowded': 'Les barres de cet assemblage se chevauchent à leur rencontre : les nœuds de treillis à plusieurs barres sur un même gousset ne sont pas encore analysés.',
+  'jointFe.unsupported.loose': 'Une barre ou une plaque de cet assemblage reste sans liaison avec le reste : la typologie ne dit pas comment elle s\'assemble.',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'élévation',
   'drawing.cap.kind.section': 'coupe',

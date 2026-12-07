@@ -14039,6 +14039,8 @@ const hu: Translations = {
   "jointFe.part.webPlate": "Gerinclemez",
   "jointFe.unsupported.boltEdge": "A rácsrúd csavart fogadó fala túl keskeny a szélső távolságokhoz.",
   "jointFe.part.gusset": "Csomólemez",
+  "jointFe.unsupported.crowded": "A csomópont rúdjai a találkozásuknál egymásba futnak: az egy lemezre több rudat bekötő rácsos csomópontok még nem vizsgálhatók.",
+  "jointFe.unsupported.loose": "A csomópont egyik rúdja vagy lemeze nem kapcsolódik a többihez: a típus nem írja le a bekötését.",
   "drawing.cap.of": "{what} · {kind}",
   "drawing.cap.kind.elevation": "nézet",
   "drawing.cap.kind.section": "metszet",

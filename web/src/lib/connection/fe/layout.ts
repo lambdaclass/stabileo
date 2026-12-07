@@ -26,12 +26,11 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
     return id;
   };
   const plateSteel = steel(PLATE_STEEL.fy, PLATE_STEEL.fu);
-  if (spec.members.some((m) => !m.section)) return { unsupportedKey: 'jointFe.unsupported.section' };
   const base = spec.typology === 'basePinned' || spec.typology === 'baseFixed';
   const role = (m: FeJointMember) => (spec.typology === 'gusset' ? m.kind === 'brace' : (m.kind === 'column') === base);
   const main = spec.members.find((m) => m.id === spec.mainId) ?? spec.members.find(role) ?? spec.members[0];
   if (!main?.section) return { unsupportedKey: 'jointFe.unsupported.section' };
-  const d = draftOf(spec, main, steel, plateSteel);
+  const d = draftOf({ ...spec, members: spec.members.filter((m) => m.section) }, main, steel, plateSteel);
   const refused = spec.typology === 'endPlate' || spec.typology === 'knee' || spec.typology === 'apex' ? layEndPlate(d, spec.typology)
     : spec.typology === 'shearTab' ? layShearTab(d)
     : spec.typology === 'splice' ? laySplice(d)
@@ -48,6 +47,7 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
       steels: [...steels.values()], members: d.members, plates: d.plates, bolts: d.bolts,
       welds: { throat: Math.SQRT1_2 * spec.params.weldLeg * MM, strength: WELD_PHI * 0.6 * FEXX * MPA, criterion: { elliptical: { transverse: 1 } } },
       foundation: d.foundation, bearing: d.bearing, cases, plateFactor: 0.9,
+      ...(d.seams.length ? { weldOverrides: d.seams } : {}),
       ...(spec.meshFactor !== undefined && spec.meshFactor !== 1 ? { options: { meshFactor: spec.meshFactor } } : {}),
     },
   };

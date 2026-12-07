@@ -23,7 +23,7 @@
   const setup = $derived.by(() => { void modelStore.model.jointDesigns; void resultsStore.results3D; void resultsStore.perCombo3D; return jointFeSetup(nodeId, elementIds, quality); });
   const input = $derived('input' in setup ? setup.input : null);
   const key = $derived(input ? JSON.stringify(input) : '');
-  const drawn = $derived(input ? jointFeStore.preview(input) : null);
+  const drawn = $derived('geometry' in setup ? setup.geometry : null);
   const run = $derived(jointFeStore.runOf(nodeId));
   const fresh = $derived(run && run.key === key ? run : null);
   const solved = $derived((fresh?.cases ?? []).filter((c): c is FeCaseResult => c !== null));
@@ -53,9 +53,7 @@
   </header>
 
   {#if 'blockedKey' in setup}
-    <p class="jf-why" data-testid="joint-fe-blocked">{t(setup.blockedKey)}</p>
-  {:else if drawn && 'message' in drawn}
-    <p class="jf-why" data-testid="joint-fe-blocked">{tp('jointFe.failed', { message: drawn.message })}</p>
+    <p class="jf-why" data-testid="joint-fe-blocked">{tp(setup.blockedKey, { message: setup.message ?? '' })}</p>
   {:else if drawn}
     <div class="jf-row">
       {#if run?.status === 'running'}

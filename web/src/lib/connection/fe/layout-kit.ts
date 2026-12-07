@@ -51,10 +51,34 @@ export const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2
 export const unit = (a: Vec3): Vec3 => scale(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
 export const rectangle = (w: number, h: number): [number, number][] => [[0, 0], [w, 0], [w, h], [0, h]];
 
+export const sameSection = (a: FeSection | null, b: FeSection | null) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+
 /** The direction of a member out of the joint. */
 export const outOf = (m: Pick<FeJointMember, 'axes' | 'end'>): Vec3 => (m.end === 'start' ? m.axes[0] : neg(m.axes[0]));
 
 export const depthOf = (s: FeSection) => (s.shape === 'flat' ? s.b : Math.max(s.h, s.b));
+
+/**
+ * Where the middle of a section's outline lies from its centroid, along its local y and z: zero
+ * for the sections with two axes of symmetry, off it for a channel, an angle and a tee.
+ */
+export function outlineCentre(s: FeSection): [number, number] {
+  switch (s.shape) {
+    case 'channel': {
+      const reach = s.b - s.tw / 2, area = 2 * reach * s.tf + (s.h - s.tf) * s.tw, back = -(reach * reach * s.tf) / area;
+      return [back - s.tw / 2 + s.b / 2, 0];
+    }
+    case 'angle': {
+      const up = s.h - s.t / 2, out = s.b - s.t / 2, area = (up + out) * s.t;
+      return [-(out * out * s.t) / (2 * area) - s.t / 2 + s.b / 2, -(up * up * s.t) / (2 * area) - s.t / 2 + s.h / 2];
+    }
+    case 'tee': {
+      const stem = s.h - s.tf / 2, top = (stem * s.tw * stem) / (2 * (s.b * s.tf + stem * s.tw));
+      return [0, top + s.tf / 2 - s.h / 2];
+    }
+    default: return [0, 0];
+  }
+}
 
 /** A section as the typologies' own layouts read it, mm. */
 export const sized = (s: FeSection) => (s.shape === 'i' || s.shape === 'channel' || s.shape === 'tee'
@@ -120,23 +144,32 @@ export interface SupportFace {
 }
 
 /**
- * The face of `support` a member leaving the joint along `dir` reaches: a flange of an I or a
- * channel, a wall of a box, or the web of an I between its flanges. Null when the member runs
- * along the support or arrives more than ten degrees off the face's normal in the support's
- * cross-section.
+ * The face of `support` a member leaving the joint along `dir` reaches: a flange or the outside of
+ * a wall, or the web of an I between its flanges. Null when the member runs along the support,
+ * arrives more than ten degrees off the face's normal in the support's cross-section, or comes at
+ * the open side of a channel, an angle or a tee, where there is no face.
  */
 export function supportFace(support: FeJointMember, dir: Vec3): SupportFace | null {
   const s = support.section;
-  if (!s || s.shape === 'flat' || s.shape === 'angle' || s.shape === 'tee') return null;
+  if (!s || s.shape === 'flat') return null;
   const axis = support.axes[0];
   const across = add(dir, axis, -dot(dir, axis)), size = Math.hypot(across[0], across[1], across[2]);
   if (size < 0.5) return null;
   const z = dot(across, support.axes[2]) / size, y = dot(across, support.axes[1]) / size;
-  if (Math.abs(z) > 0.985) return { normal: scale(support.axes[2], Math.sign(z)), distance: s.h / 2, clear: s.b, web: false };
-  if (Math.abs(y) <= 0.985) return null;
-  const normal = scale(support.axes[1], Math.sign(y));
+  const [cy, cz] = outlineCentre(s);
+  const alongZ = Math.abs(z) > 0.985, alongY = Math.abs(y) > 0.985;
+  if (!alongZ && !alongY) return null;
+  const sign = Math.sign(alongZ ? z : y);
+  const normal = scale(support.axes[alongZ ? 2 : 1], sign);
+  if (alongZ) {
+    if (s.shape === 'angle' && sign > 0) return null;
+    if (s.shape === 'tee' && sign < 0) return null;
+    return { normal, distance: sign * cz + s.h / 2, clear: s.b, web: false };
+  }
   if (s.shape === 'box') return { normal, distance: s.b / 2, clear: s.h, web: false };
   if (s.shape === 'i') return { normal, distance: s.tw / 2, clear: s.h - 2 * s.tf - 2 * WEB_CLEARANCE, web: true };
+  if (s.shape === 'tee') return { normal, distance: s.tw / 2, clear: s.h - s.tf - WEB_CLEARANCE, web: true };
+  if (sign < 0) return { normal, distance: s.b / 2 - cy, clear: s.h, web: false };
   return null;
 }
 
@@ -151,8 +184,12 @@ export interface Draft {
   readonly members: FeMemberInput[];
   readonly plates: FePlateInput[];
   readonly bolts: FeBoltInput[];
+  /** Seams the engine is told how to join, where it would otherwise weld what it finds touching. */
+  readonly seams: NonNullable<FeJointInput['weldOverrides']>;
   foundation: FeJointInput['foundation'];
   bearing: string | null;
+  /** Whether `m` goes on through the joint as another member of the same section. */
+  continues(m: FeJointMember): boolean;
   /** A stub of `m` from `offset` along it, cut square or by a plane (a point and the normal towards what is kept). */
   member(m: FeJointMember, offset: number, length: number, cut?: [Vec3, Vec3]): FeMemberInput;
   /** A supporting member long enough for the plates laid so far, run on past the node when it ends there. */
@@ -164,10 +201,10 @@ export function draftOf(spec: FeJointSpec, main: FeJointMember, steel: (fy: numb
   const members: FeMemberInput[] = [], plates: FePlateInput[] = [], bolts: FeBoltInput[] = [];
   const member: Draft['member'] = (m, offset, length, cut) =>
     ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: spec.origin, axes: m.axes, end: m.end, offset, length, ...(cut ? { cut } : {}), ...(m.pinned ? { rotationsHeld: true } : {}) });
-  const through = (m: FeJointMember) => spec.members.some((o) => o !== m && dot(outOf(o), outOf(m)) < -0.95);
+  const through = (m: FeJointMember) => spec.members.some((o) => o !== m && dot(outOf(o), outOf(m)) < -0.95 && sameSection(o.section, m.section));
   const t = spec.params.plateT * MM;
   return {
-    spec, main, t, plateSteel, members, plates, bolts, foundation: null, bearing: null, member,
+    spec, main, t, plateSteel, members, plates, bolts, seams: [], foundation: null, bearing: null, member, continues: through,
     stub(m) {
       const axis = outOf(m);
       let behind = 0, ahead = 0;

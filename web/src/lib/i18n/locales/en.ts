@@ -15459,6 +15459,8 @@ const en: Record<string, string> = {
   'jointFe.part.webPlate': 'Web plate',
   'jointFe.unsupported.boltEdge': 'The wall of the brace that takes the bolt is too narrow for its edge distances.',
   'jointFe.part.gusset': 'Gusset',
+  'jointFe.unsupported.crowded': 'The members of this joint run into each other where they meet: lattice joints with several members on one plate are not analyzed yet.',
+  'jointFe.unsupported.loose': 'A member or a plate of this joint is left unconnected to the rest: the typology does not say how it is joined.',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'elevation',
   'drawing.cap.kind.section': 'section',

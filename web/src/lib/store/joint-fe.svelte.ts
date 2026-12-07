@@ -14,6 +14,7 @@ import type { AnalysisResults3D } from '../engine/types-3d';
 import { defaultParams } from '../connection/typology';
 import { jointFeLayout, type FeJointMember, type FeJointSpec } from '../connection/fe/layout';
 import { analyzeJointFe, jointFeJson, previewJointFe } from '../connection/fe/kernel';
+import { assemblyProblem } from '../connection/fe/assembly-check';
 import type { Axes, FeCaseResult, FeJointGeometry, FeJointInput, FeJointResult, FeSection } from '../connection/fe/types';
 
 type SectionLike = { shape?: string; h?: number; b?: number; tf?: number; tw?: number; t?: number };
@@ -31,13 +32,15 @@ export function feSectionOf(s: SectionLike | undefined): FeSection | null {
   }
 }
 
+const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 export const JOINT_FE_QUALITIES = { fast: 1.6, normal: 1, fine: 0.7 } as const;
 export type JointFeQuality = keyof typeof JOINT_FE_QUALITIES;
 
 /** The id of the one case analysed when no combination is solved: every load at factor one. */
 export const ALL_LOADS_CASE = 'all';
 
-export type JointFeSetup = { input: FeJointInput } | { blockedKey: string };
+export type JointFeSetup = { input: FeJointInput; geometry: FeJointGeometry } | { blockedKey: string; message?: string };
 
 /** The joint laid out for the engine, or why it cannot be. */
 export function jointFeSetup(nodeId: number, elementIds: readonly number[], quality: JointFeQuality = 'normal'): JointFeSetup {
@@ -74,7 +77,12 @@ export function jointFeSetup(nodeId: number, elementIds: readonly number[], qual
     origin: [ctx.origin.x, ctx.origin.y, ctx.origin.z], members, typology: choice.kind, params, cases, meshFactor: JOINT_FE_QUALITIES[quality],
     ...(choice.mainId !== undefined ? { mainId: choice.mainId } : {}), ...(ctx.concreteFc ? { concreteFc: ctx.concreteFc } : {}),
   });
-  return 'input' in layout ? { input: layout.input } : { blockedKey: layout.unsupportedKey };
+  if (!('input' in layout)) return { blockedKey: layout.unsupportedKey };
+  let geometry: FeJointGeometry;
+  try { geometry = previewJointFe(layout.input); }
+  catch (e) { return { blockedKey: 'jointFe.failed', message: text(e) }; }
+  const problem = assemblyProblem(layout.input, geometry);
+  return problem ? { blockedKey: problem } : { input: layout.input, geometry };
 }
 
 export interface JointFeRun {
@@ -98,8 +106,6 @@ export function governingCase(cases: readonly (FeCaseResult | null)[]): FeCaseRe
   return worst;
 }
 
-const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 let runs = $state.raw(new Map<number, JointFeRun>());
 const live = new Map<number, number>();
 let issued = 0;
@@ -112,12 +118,6 @@ function publish(nodeId: number, run: JointFeRun): void {
 
 export const jointFeStore = {
   runOf(nodeId: number): JointFeRun | null { return runs.get(nodeId) ?? null; },
-
-  /** The joint as the engine assembles it, for drawing it before any analysis. */
-  preview(input: FeJointInput): FeJointGeometry | { message: string } {
-    try { return previewJointFe(input); }
-    catch (e) { return { message: text(e) }; }
-  },
 
   /** Analyse every combination of the input; the run is published as each one finishes. */
   async analyze(nodeId: number, input: FeJointInput): Promise<void> {

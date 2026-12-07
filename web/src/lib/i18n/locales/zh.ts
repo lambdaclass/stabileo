@@ -15012,6 +15012,8 @@ const zh: Translations = {
   "jointFe.part.webPlate": "腹板拼接板",
   "jointFe.unsupported.boltEdge": "支撑上安装螺栓的板件过窄，无法满足边距要求。",
   "jointFe.part.gusset": "节点板",
+  "jointFe.unsupported.crowded": "该节点的杆件在交汇处相互重叠：多根杆件共用一块节点板的桁架节点暂不支持分析。",
+  "jointFe.unsupported.loose": "该节点有一根杆件或一块板未与其余部分连接：该类型未说明其连接方式。",
   "drawing.cap.of": "{what} · {kind}",
   "drawing.cap.kind.elevation": "立面",
   "drawing.cap.kind.section": "剖面",

@@ -14709,6 +14709,8 @@ const nl: Translations = {
   "jointFe.part.webPlate": "Lijfplaat",
   "jointFe.unsupported.boltEdge": "De wand van de schoor waarin de bout zit is te smal voor de randafstanden.",
   "jointFe.part.gusset": "Schetsplaat",
+  "jointFe.unsupported.crowded": "De staven van deze verbinding lopen in elkaar waar ze samenkomen: vakwerkknopen met meerdere staven op één plaat worden nog niet geanalyseerd.",
+  "jointFe.unsupported.loose": "Een staaf of een plaat van deze verbinding blijft los van de rest: de typologie zegt niet hoe ze vastzit.",
   "drawing.cap.of": "{what} · {kind}",
   "drawing.cap.kind.elevation": "opstand",
   "drawing.cap.kind.section": "doorsnede",

@@ -14972,6 +14972,8 @@ const ru: Translations = {
   'jointFe.part.webPlate': "Накладка стенки",
   'jointFe.unsupported.boltEdge': "Стенка раскоса, в которой стоит болт, слишком узка для расстояний до края.",
   'jointFe.part.gusset': "Фасонка",
+  'jointFe.unsupported.crowded': "Элементы этого узла накладываются друг на друга в месте схождения: узлы ферм с несколькими элементами на одной фасонке пока не рассчитываются.",
+  'jointFe.unsupported.loose': "Элемент или пластина этого узла остаются не связанными с остальным: типология не описывает их крепление.",
   'drawing.cap.of': "{what} · {kind}",
   'drawing.cap.kind.elevation': "фасад",
   'drawing.cap.kind.section': "разрез",

@@ -14690,6 +14690,8 @@ const it: Translations = {
   'jointFe.part.webPlate': "Coprigiunto d’anima",
   'jointFe.unsupported.boltEdge': "La parete del controvento che riceve il bullone è troppo stretta per le distanze dal bordo.",
   'jointFe.part.gusset': "Fazzoletto",
+  'jointFe.unsupported.crowded': "Le aste di questo nodo si sovrappongono dove si incontrano: i nodi reticolari con più aste su una stessa piastra non sono ancora analizzati.",
+  'jointFe.unsupported.loose': "Un’asta o una piastra di questo nodo resta scollegata dal resto: la tipologia non dice come si unisce.",
   'drawing.cap.of': "{what} · {kind}",
   'drawing.cap.kind.elevation': "prospetto",
   'drawing.cap.kind.section': "sezione",
