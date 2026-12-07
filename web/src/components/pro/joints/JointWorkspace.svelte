@@ -11,11 +11,11 @@
   import { jointStudies } from '../../../lib/store/joint-studies.svelte';
   import { jointView } from '../../../lib/store/joint-view.svelte';
   import { JOINT_QUALITIES, type JointQuality, type JointStudy } from '../../../lib/joint-study/study';
-  import { carrierOf, defaultConnection, type Connection } from '../../../lib/joint-study/connections';
+  import { carrierOf, defaultConnection, heldBy, type Connection } from '../../../lib/joint-study/connections';
   import { connectionParts } from '../../../lib/joint-study/focus';
   import { explainFailure, governingCase, jointBadge, jointRunShare } from '../../../lib/joint-study/run';
   import { partLabel } from '../../../lib/connection/fe/labels';
-  import { carriersOf } from '../../../lib/joint-study/propose';
+  import { carriersOf, fitConnection } from '../../../lib/joint-study/propose';
   import { jointFeJson } from '../../../lib/connection/fe/kernel';
   import { JOINT_FE_FIELDS, JOINT_FE_UNITS, deformationScale, fieldRange, type JointFeField, type JointResultView } from '../../../lib/three/joint-fe-meshes';
   import type { FeCaseResult } from '../../../lib/connection/fe/types';
@@ -72,7 +72,7 @@
   const problemMember = $derived(build && 'blockedKey' in build ? build.member ?? null : null);
   const loose = $derived(build && 'left' in build ? build.left : []);
   const carriers = $derived(study ? carriersOf(study.members) : []);
-  const unjoined = $derived(study ? study.members.filter((m) => !study.connections.some((c) => c.member === m.id) && !study.connections.some((c) => carrierOf(c) === m.id) && !carriers.includes(m)) : []);
+  const unjoined = $derived(study ? study.members.filter((m) => !study.connections.some((c) => heldBy(c).includes(m.id)) && !study.connections.some((c) => carrierOf(c) === m.id) && !carriers.includes(m)) : []);
   const caseName = (id: string) => study?.cases.find((c) => c.id === id)?.name || t('jointFe.allLoads');
   const steps = $derived(running && run && input ? input.cases.map((c, i) => {
     const under = run.under[i];
@@ -95,7 +95,7 @@
     const to = carriers.find((c) => c.id !== member) ?? study.members.find((x) => x.id !== member);
     const id = Math.max(0, ...study.connections.map((c) => c.id)) + 1;
     const kind = !to ? 'basePlate' : m?.kind === 'brace' || m?.section?.shape === 'angle' || m?.section?.shape === 'flat' ? 'gusset' : 'endPlate';
-    update({ connections: [...study.connections, defaultConnection(kind, id, member, to?.id ?? null)] });
+    update({ connections: [...study.connections, fitConnection(defaultConnection(kind, id, member, to?.id ?? null), study.members)] });
   }
   async function analyze() {
     if (!study) return;
@@ -152,7 +152,7 @@
                 {#each study.connections as c (c.id)}
                   <ConnectionCard {study} connection={c} onchange={connection} onremove={() => removeConnection(c)}
                     onfocus={(on) => (focus = on ? connectionParts(c, study.connections.length === 1) : null)}
-                    problem={problemMember === c.member ? problem : null} />
+                    problem={problemMember !== null && heldBy(c).includes(problemMember) ? problem : null} />
                 {/each}
               </div>
               {#if unjoined.length}

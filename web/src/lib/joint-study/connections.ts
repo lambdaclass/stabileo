@@ -96,9 +96,36 @@ export interface BasePlateConnection extends Joined {
   concreteFc: number;
 }
 
-export type Connection = EndPlateConnection | WeldedConnection | FinPlateConnection | SpliceConnection | GussetConnection | BasePlateConnection;
+/**
+ * One gusset in the plane of a truss, holding the members that arrive in that plane: each lies on
+ * it by the wall in the plane and is bolted along its axis or welded round. The gusset lies on the
+ * chord it carries them to, or is welded to the face of the column or beam that carries them.
+ */
+export interface TrussNodeConnection extends Joined {
+  kind: 'trussNode';
+  to: number;
+  /** The members on the gusset, each with how it is joined to it; the first is `member`. */
+  members: { id: number; join: Fastening }[];
+  plateT: number;
+  /** The gusset to a chord it lies on. */
+  carrierJoin: Fastening;
+  /** The gusset to the face of a column or beam it is welded to edge on. */
+  carrierWeld: WeldSpec;
+}
+
+/** A member lying on a wall of another, bolted through both or welded round: a purlin on a chord, a brace on a column flange. */
+export interface LapConnection extends Joined {
+  kind: 'lap';
+  to: number;
+  join: Fastening;
+}
+
+export type Connection = EndPlateConnection | WeldedConnection | FinPlateConnection | SpliceConnection | GussetConnection | BasePlateConnection | TrussNodeConnection | LapConnection;
 export type ConnectionKind = Connection['kind'];
-export const CONNECTION_KINDS: readonly ConnectionKind[] = ['endPlate', 'welded', 'finPlate', 'splice', 'gusset', 'basePlate'];
+export const CONNECTION_KINDS: readonly ConnectionKind[] = ['endPlate', 'welded', 'finPlate', 'splice', 'gusset', 'trussNode', 'lap', 'basePlate'];
+
+/** The members a connection holds. */
+export const heldBy = (c: Connection): number[] => (c.kind === 'trussNode' ? c.members.map((m) => m.id) : [c.member]);
 
 /** The bolt diameters offered, mm. */
 export const BOLT_DIAMETERS = [12, 16, 20, 22, 24, 27, 30];
@@ -119,6 +146,8 @@ export function defaultConnection(kind: ConnectionKind, id: number, member: numb
     case 'splice': return { ...joined, kind, to: to ?? member, plateT: 12, flanges: bolts(20, 2), web: bolts(20, 2) };
     case 'gusset': return { ...joined, kind, to: to ?? member, plateT: 10, supportWeld: fillet(6), join: bolts(16, 2) };
     case 'basePlate': return { ...joined, kind, plateT: 25, length: null, width: null, anchorD: 20, anchors: 4, flangeWeld: fillet(8), webWeld: fillet(6), concreteFc: 25 };
+    case 'trussNode': return { ...joined, kind, to: to ?? member, members: [{ id: member, join: bolts(16, 2) }], plateT: 10, carrierJoin: bolts(16, 2), carrierWeld: fillet(6) };
+    case 'lap': return { ...joined, kind, to: to ?? member, join: bolts(16, 1) };
   }
 }
 

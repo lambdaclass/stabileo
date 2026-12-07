@@ -76,7 +76,11 @@ export interface FeJointInput {
   plateFactor?: number;
   /** Look for the multiple of each combination's forces at which the joint reaches a limit, up to this many times them. */
   limitUpTo?: number | null;
-  options?: { layers?: number; bearingRing?: number; strainLimit?: number; meshFactor?: number };
+  options?: {
+    layers?: number; bearingRing?: number; strainLimit?: number; meshFactor?: number;
+    /** The incremental solver's control; every field the engine's own default for joints when given. */
+    control?: { firstStep: number; maxStep: number; minStep: number; maxIterations: number; tolerance: number; elasticWhenSingular?: boolean };
+  };
 }
 
 export interface FePlateGeometry { id: string; part: string; origin: Vec3; u: Vec3; v: Vec3; outline: [number, number][]; openings: [number, number][][]; thickness: number }

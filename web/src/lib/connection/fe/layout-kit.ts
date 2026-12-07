@@ -5,7 +5,7 @@
  */
 import { boltAreaCm2, type BoltGrade } from '../bolted-joint';
 import { boltStrength, holeOf } from '../typology/shared';
-import type { Connection, Fastening, WeldSpec } from '../../joint-study/connections';
+import { heldBy, type Connection, type Fastening, type WeldSpec } from '../../joint-study/connections';
 import type { Axes, FeBoltInput, FeJointInput, FeMemberInput, FePlateInput, FeSection, Vec3 } from './types';
 
 export interface FeJointMember {
@@ -197,6 +197,18 @@ export const seam = (part: string, to: string, weld: WeldSpec): Seam =>
 export const lapSeam = (part: string, to: string, weld: Extract<Fastening, { by: 'weld' }>): Seam =>
   ({ part, to, kind: 'fillet', throat: Math.SQRT1_2 * weld.leg * MM, sides: 'one' });
 
+/**
+ * Where along `axis` two lengths of one member may meet at the joint: the node when no bolt is
+ * there, or the nearest point that keeps every bolt off the seam, which a hole cannot straddle.
+ */
+export function splitClear(bolts: readonly FeBoltInput[], origin: Vec3, axis: Vec3): number {
+  const taken = bolts.map((b) => ({ at: dot(sub(b.position, origin), axis), clear: b.headDiameter / 2 + END_COVER }));
+  const free = (s: number) => taken.every((b) => Math.abs(b.at - s) >= b.clear);
+  if (free(0)) return 0;
+  const candidates = taken.flatMap((b) => [b.at - b.clear, b.at + b.clear]).sort((a, b) => Math.abs(a) - Math.abs(b));
+  return candidates.find(free) ?? 0;
+}
+
 /** What a layout fills: the members as stubs, the connections' plates and bolts, and what holds the joint. */
 export interface Draft {
   readonly spec: FeJointSpec;
@@ -210,6 +222,10 @@ export interface Draft {
   readonly carriers: FeJointMember[];
   foundation: FeJointInput['foundation'];
   of(id: number): FeJointMember | undefined;
+  /** The members a connection turned about their own axis to sit on what they are joined to, with their new axes. */
+  readonly turnedAxes: Map<number, Axes>;
+  /** The axes of `m` as laid out: turned when a connection turned it. */
+  axesOf(m: FeJointMember): Axes;
   /** Whether a connection of the joint holds `m` by its end. */
   held(m: FeJointMember): boolean;
   carry(...members: FeJointMember[]): void;
@@ -219,8 +235,8 @@ export interface Draft {
   continues(m: FeJointMember): boolean;
   /** A stub of `m` from `offset` along it, cut square or by a plane (a point and the normal towards what is kept). */
   member(m: FeJointMember, offset: number, length: number, cut?: [Vec3, Vec3]): FeMemberInput;
-  /** A supporting member long enough for the plates laid so far, run on past the node when it ends there. */
-  stub(m: FeJointMember): FeMemberInput;
+  /** A supporting member long enough for the plates and bolts laid so far, run on past the node when it ends there; one of two lengths of a member that goes on through starts at `split`, along its own direction. */
+  stub(m: FeJointMember, split?: number): FeMemberInput;
   plate(id: string, origin: Vec3, u: Vec3, v: Vec3, width: number, height: number, thickness: number): void;
   /** Weld the end of `m` to `to`: its flanges with one weld and its other walls with another. */
   weldEnd(m: FeJointMember, to: string, flange: WeldSpec, web: WeldSpec): void;
@@ -228,23 +244,23 @@ export interface Draft {
 
 export function draftOf(spec: FeJointSpec, steel: (fy: number, fu: number) => string, plateSteel: string): Draft {
   const members: FeMemberInput[] = [], plates: FePlateInput[] = [], bolts: FeBoltInput[] = [], seams: Seam[] = [], carriers: FeJointMember[] = [];
+  const turnedAxes = new Map<number, Axes>();
+  const axesOf = (m: FeJointMember) => turnedAxes.get(m.id) ?? m.axes;
   const member: Draft['member'] = (m, offset, length, cut) =>
-    ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: spec.origin, axes: m.axes, end: m.end, offset, length, ...(cut ? { cut } : {}), ...(m.pinned ? { rotationsHeld: true } : {}) });
+    ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: spec.origin, axes: axesOf(m), end: m.end, offset, length, ...(cut ? { cut } : {}), ...(m.pinned ? { rotationsHeld: true } : {}) });
   const through = (m: FeJointMember) => spec.members.some((o) => o !== m && dot(outOf(o), outOf(m)) < -0.95 && sameSection(o.section, m.section));
   return {
-    spec, plateSteel, members, plates, bolts, seams, carriers, foundation: null, member, continues: through,
+    spec, plateSteel, members, plates, bolts, seams, carriers, turnedAxes, axesOf, foundation: null, member, continues: through,
     of: (id) => spec.members.find((m) => m.id === id),
-    held: (m) => spec.connections.some((c) => c.member === m.id),
+    held: (m) => spec.connections.some((c) => heldBy(c).includes(m.id)),
     carry(...list) { for (const m of list) if (!carriers.includes(m)) carriers.push(m); },
     name: (c, part) => (spec.connections.length > 1 ? `${part}~${c.member}` : part),
-    stub(m) {
+    stub(m, split) {
       const axis = outOf(m);
       let behind = 0, ahead = 0;
-      for (const plate of plates) for (const [x, y] of plate.outline) {
-        const along = dot(sub(add(add(plate.origin, plate.u, x), plate.v, y), spec.origin), axis);
-        behind = Math.min(behind, along);
-        ahead = Math.max(ahead, along);
-      }
+      const reachTo = (along: number) => { behind = Math.min(behind, along); ahead = Math.max(ahead, along); };
+      for (const plate of plates) for (const [x, y] of plate.outline) reachTo(dot(sub(add(add(plate.origin, plate.u, x), plate.v, y), spec.origin), axis));
+      for (const b of bolts) for (const sgn of [1, -1]) reachTo(dot(sub(b.position, spec.origin), axis) + sgn * (b.headDiameter + END_COVER));
       for (const other of members) {
         const o = spec.members.find((x) => `m${x.id}` === other.id);
         if (!o || o === m) continue;
@@ -252,7 +268,8 @@ export function draftOf(spec: FeJointSpec, steel: (fy: number, fu: number) => st
         behind = Math.min(behind, reach - half);
         ahead = Math.max(ahead, reach + half);
       }
-      const back = through(m) || behind === 0 ? 0 : END_COVER - behind;
+      if (split !== undefined) return member(m, split, Math.max(0, ahead - split) + depthOf(m.section!));
+      const back = behind === 0 ? 0 : END_COVER - behind;
       return member(m, -back, back + ahead + depthOf(m.section!));
     },
     plate(id, origin, u, v, width, height, thickness) {

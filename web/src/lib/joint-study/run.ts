@@ -63,6 +63,12 @@ export function explainFailure(message: string, label: (part: string) => string,
   }
   const notOn = /Weld "([^"]+)": the edge of plate "([^"]+)" does not lie on plate "([^"]+)"/.exec(message);
   if (notOn) return { text: tp('jointStudy.clash.apart', { part: label(notOn[2]!), host: label(notOn[3]!) }), parts: [notOn[2]!, notOn[3]!] };
+  const hole = /Plate "([^"]+)": Hole \d+ and its ring do not fit inside the outline/.exec(message);
+  if (hole) return { text: tp('jointStudy.clash.hole', { part: label(hole[1]!) }), parts: [hole[1]!] };
+  const folded = /Plate "([^"]+)": A plate element is inverted/.exec(message);
+  if (folded) return { text: tp('jointStudy.clash.shape', { part: label(folded[1]!) }), parts: [folded[1]!] };
+  const single = /Bolt "([^"]+)" clamps a single plate/.exec(message);
+  if (single) return { text: tp('jointStudy.clash.boltOne', { part: label(single[1]!) }), parts: [single[1]!] };
   const along = /Bolt "([^"]+)" must cross plate "([^"]+)"/.exec(message);
   if (along) return { text: tp('jointStudy.clash.bolt', { part: label(along[2]!) }), parts: [along[1]!, along[2]!] };
   return { text: tp('jointFe.failed', { message }), parts: [] };

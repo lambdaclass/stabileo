@@ -7,7 +7,7 @@
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import type { FeJointMember } from '../connection/fe/layout-kit';
 import type { Axes, Vec3 } from '../connection/fe/types';
-import { CONNECTION_KINDS, type Connection } from './connections';
+import { CONNECTION_KINDS, heldBy, type Connection } from './connections';
 
 export const JOINT_STUDIES_SCHEMA_VERSION = 1;
 
@@ -89,7 +89,7 @@ function readStudy(raw: unknown): JointStudy | null {
   const members = s.members.map(readMember);
   if (members.some((m) => m === null)) return null;
   const ids = new Set((members as StudyMember[]).map((m) => m.id));
-  const connections = (s.connections as Connection[]).filter((c) => c && CONNECTION_KINDS.includes(c.kind) && ids.has(c.member) && (c.kind === 'basePlate' || ids.has(c.to)));
+  const connections = (s.connections as Connection[]).filter((c) => c && CONNECTION_KINDS.includes(c.kind) && heldBy(c).every((id) => ids.has(id)) && (c.kind === 'basePlate' || ids.has(c.to)));
   const cases = (s.cases as JointCase[]).filter((c) => c && typeof c.id === 'string' && c.forces && typeof c.forces === 'object');
   const source = s.source && finite(s.source.nodeId) && Array.isArray(s.source.elementIds) ? { nodeId: s.source.nodeId, elementIds: s.source.elementIds.filter(finite) } : null;
   return {

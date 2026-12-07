@@ -30,7 +30,7 @@ function membersOf(template: JointTemplate, n: Names): { members: StudyMember[];
   switch (template) {
     case 'beamColumn': return { members: [column(1, DOWN, `${n.column} 1`), column(2, UP, `${n.column} 2`), beam(3, at(0, 0))], loaded: [[3, bending]] };
     case 'beamColumnWeb': return { members: [column(1, DOWN, `${n.column} 1`), column(2, UP, `${n.column} 2`), beam(3, at(90, 0), n.beam, 'IPE 200')], loaded: [[3, [0, 0, 40, 0, 0, 0]]] };
-    case 'beamBeam': return { members: [beam(1, at(180, 0), `${n.girder} 1`, 'IPE 400'), beam(2, at(0, 0), `${n.girder} 2`, 'IPE 400'), beam(3, at(90, 0), n.beam, 'IPE 200')], loaded: [[3, [0, 0, 40, 0, 0, 0]]] };
+    case 'beamBeam': return { members: [beam(1, at(180, 0), `${n.girder} 1`, 'IPE 400'), beam(2, at(0, 0), `${n.girder} 2`, 'IPE 400'), beam(3, at(90, 0), n.beam, 'IPE 200')], loaded: [[3, [0, 0, 30, 0, 0, 0]]] };
     case 'knee': return { members: [column(1, DOWN), beam(2, at(0, 10), n.rafter)], loaded: [[2, bending]] };
     case 'apex': return { members: [beam(1, at(0, -10), `${n.rafter} 1`), beam(2, at(180, -10), `${n.rafter} 2`)], loaded: [[1, bending]] };
     case 'splice': return { members: [beam(1, at(0, 0), `${n.beam} 1`), beam(2, at(180, 0), `${n.beam} 2`)], loaded: [[1, bending]] };

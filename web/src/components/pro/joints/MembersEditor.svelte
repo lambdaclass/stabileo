@@ -10,6 +10,7 @@
   import { profileSection, sectionLabel } from '../../../lib/joint-study/sections';
   import { directionOf, placedAxes, type JointStudy, type StudyMember } from '../../../lib/joint-study/study';
   import { placedMember } from '../../../lib/joint-study/scratch';
+  import { heldBy } from '../../../lib/joint-study/connections';
 
   let { study, onchange, onfocus }: { study: JointStudy; onchange: (patch: Partial<JointStudy>) => void; onfocus: (member: number | null) => void } = $props();
 
@@ -36,7 +37,9 @@
   function remove(m: StudyMember) {
     onchange({
       members: study.members.filter((x) => x.id !== m.id),
-      connections: study.connections.filter((c) => c.member !== m.id && (c.kind === 'basePlate' || c.to !== m.id)),
+      connections: study.connections
+        .map((c) => (c.kind === 'trussNode' ? { ...c, members: c.members.filter((x) => x.id !== m.id), member: c.members.find((x) => x.id !== m.id)?.id ?? c.member } : c))
+        .filter((c) => !heldBy(c).includes(m.id) && !(c.kind === 'trussNode' && c.members.length === 0) && (c.kind === 'basePlate' || c.to !== m.id)),
       cases: study.cases.map((c) => { const { [m.id]: _, ...rest } = c.forces; return { ...c, forces: rest }; }),
     });
   }

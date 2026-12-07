@@ -27,9 +27,9 @@ describe('a first way to join the members of a joint', () => {
     expect(c.map((x) => [x.member, x.kind, 'to' in x ? x.to : null])).toEqual([[3, 'endPlate', 1], [5, 'finPlate', 1]]);
   });
 
-  it('takes a brace by a gusset and, in a braced bay, the beams by fin plates that leave the face to it', () => {
+  it('takes a brace onto a gusset in its plane and, in a braced bay, the beams by fin plates that leave the face to it', () => {
     const c = proposeConnections([below, above, beam, brace], false);
-    expect(c.map((x) => [x.member, x.kind, 'to' in x ? x.to : null])).toEqual([[3, 'finPlate', 1], [4, 'gusset', 1]]);
+    expect(c.map((x) => [x.member, x.kind, 'to' in x ? x.to : null])).toEqual([[4, 'trussNode', 1], [3, 'finPlate', 1]]);
   });
 
   it('stands a supported column alone on a base plate, and joins two members that meet by an end plate or a splice', () => {
