@@ -6,13 +6,21 @@
    */
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, resultsStore } from '../../../lib/store';
-  import { ALL_LOADS_CASE, JOINT_FE_QUALITIES, governingCase, jointFeSetup, jointFeStore, type JointFeQuality } from '../../../lib/store/joint-fe.svelte';
+  import { ALL_LOADS_CASE, JOINT_FE_QUALITIES, governingCase, jointFeSetup, jointFeStore, setJointApart, type JointFeQuality } from '../../../lib/store/joint-fe.svelte';
+  import { jointDesignStore } from '../../../lib/store/joint-design.svelte';
+  import { openDeskAt } from '../../../lib/pro/design-navigation';
   import { JOINT_FE_FIELDS, JOINT_FE_UNITS, deformationScale, fieldRange, type JointFeField, type JointResultView } from '../../../lib/three/joint-fe-meshes';
   import { checkShown, partLabel, rankedChecks } from '../../../lib/connection/fe/labels';
   import type { FeCaseResult } from '../../../lib/connection/fe/types';
   import JointFeViewer from './JointFeViewer.svelte';
 
-  let { nodeId, elementIds }: { nodeId: number; elementIds: readonly number[] } = $props();
+  let { nodeId, elementIds, viewerHeight = '24rem', embedded = false }: {
+    nodeId: number;
+    elementIds: readonly number[];
+    viewerHeight?: string;
+    /** Shown inside the place of the joints set apart, which lists and opens them itself. */
+    embedded?: boolean;
+  } = $props();
   let quality = $state<JointFeQuality>('normal');
   let field = $state<JointFeField>('stress');
   let deformation = $state<'none' | 'true' | 'auto'>('auto');
@@ -21,6 +29,7 @@
   let every = $state(false);
 
   const setup = $derived.by(() => { void modelStore.model.jointDesigns; void resultsStore.results3D; void resultsStore.perCombo3D; return jointFeSetup(nodeId, elementIds, quality); });
+  const apart = $derived.by(() => { void modelStore.model.jointDesigns; return !!jointDesignStore.choicesFor(nodeId).fe?.apart; });
   const input = $derived('input' in setup ? setup.input : null);
   const key = $derived(input ? JSON.stringify(input) : '');
   const drawn = $derived('geometry' in setup ? setup.geometry : null);
@@ -46,10 +55,16 @@
   function analyse() { if (input) { picked = null; void jointFeStore.analyze(nodeId, input); } }
 </script>
 
-<section class="jf" data-testid="joint-fe">
+<section class="jf" class:embedded data-testid="joint-fe">
   <header class="jf-head">
-    <h4>{t('jointFe.title')}</h4>
-    <p>{t('jointFe.subtitle')}</p>
+    {#if !embedded}
+      <h4>{t('jointFe.title')}</h4>
+      <p>{t('jointFe.subtitle')}</p>
+      <div class="jf-row">
+        <label class="jf-check"><input type="checkbox" checked={apart} onchange={(e) => setJointApart(nodeId, e.currentTarget.checked)} data-testid="joint-fe-apart" /> {t('jointFe.apart')}</label>
+        <button class="jf-link" onclick={() => openDeskAt('jointFe')} data-testid="joint-fe-open-calculator">{t('jointFe.openCalculator')}</button>
+      </div>
+    {/if}
   </header>
 
   {#if 'blockedKey' in setup}
@@ -95,12 +110,13 @@
     {#if active}
       {@const state = verdict(active)}
       <p class="jf-verdict" data-state={state} data-testid="joint-fe-verdict">
-        {#if state === 'short'}{tp(active.analysis.stop === 'collapse' ? 'jointFe.short.collapse' : 'jointFe.short.unconverged', { percent: percent(active.analysis.loadFactor) })}
+        {#if state === 'short'}{tp(active.analysis.stop === 'collapse' || active.analysis.gaveWay ? 'jointFe.short.collapse' : 'jointFe.short.unconverged', { percent: percent(active.analysis.loadFactor) })}
+          {#if active.analysis.gaveWay}{tp('jointFe.gaveWay', { part: active.analysis.gaveWay.plate ? partLabel(active.analysis.gaveWay.plate, t) : t('jointFe.gaveWay.fastener') })}{/if}
         {:else}{tp(`jointFe.verdict.${state}`, { ratio: fmt(active.utilization) })}{/if}
       </p>
     {/if}
 
-    <JointFeViewer geometry={fresh?.geometry && active ? fresh.geometry : drawn} result={active} {view} legendTitle={t(`jointFe.field.${field}`)} legendUnit={JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
+    <JointFeViewer height={viewerHeight} geometry={fresh?.geometry && active ? fresh.geometry : drawn} result={active} {view} legendTitle={t(`jointFe.field.${field}`)} legendUnit={JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
 
     {#if active}
       {@const u = unbalanced(active)}
@@ -122,6 +138,7 @@
 
 <style>
   .jf { border: 1px solid var(--st-hair); border-radius: 4px; padding: 6px 8px; margin: 6px 0; font-size: 0.72rem; }
+  .jf.embedded { margin: 0; }
   .jf-head h4 { margin: 0; font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
   .jf-head p { margin: 2px 0 6px; color: var(--st-text-2); }
   .jf-row { display: flex; gap: 6px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 6px; }

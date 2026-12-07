@@ -80,4 +80,47 @@ if (BUILD_FEATURES.proJointFe) {
     await expect(view).toHaveAttribute('data-mode', 'preview');
     expect(errors).toEqual([]);
   });
+
+  test('@smoke joints set apart are listed and analysed together, and one is modelled from scratch', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    expect(await page.evaluate((file) => window.__stabileoActions.loadProject(file), cantilever())).toBe(true);
+    await solveModel(page);
+    await designPlace(page, 'connections');
+    await page.getByTestId('desk-rail-jointFe').click();
+
+    const calculator = page.getByTestId('joint-calculator');
+    await expect(calculator).toBeVisible();
+    await expect(calculator.getByTestId('jc-empty')).toBeVisible();
+    await calculator.getByTestId('jc-add').click();
+    await calculator.getByTestId('jc-add-all').click();
+    const items = calculator.getByTestId('jc-list').locator('li');
+    await expect(items).toHaveCount(2);
+    await expect(calculator.getByTestId('joint-fe-loads')).toBeVisible();
+    await expect(calculator.getByTestId('joint-fe-view')).toHaveAttribute('data-mode', 'preview');
+
+    await calculator.getByTestId('jc-analyze-all').click();
+    await expect(items.nth(0).locator('.jc-badge')).toHaveText(/η \d|\d+ %/, { timeout: 240_000 });
+    await expect(items.nth(1).locator('.jc-badge')).toHaveText(/η \d|\d+ %/, { timeout: 240_000 });
+    await expect(calculator.getByTestId('joint-fe-verdict')).toBeVisible();
+
+    await calculator.getByTestId('jc-scratch').click();
+    const dialog = page.getByTestId('joint-scratch');
+    await dialog.getByTestId('joint-scratch-kind-knee').click();
+    await dialog.getByTestId('joint-scratch-force-0-4').fill('35');
+    await dialog.getByTestId('joint-scratch-force-0-4').press('Tab');
+    await dialog.getByTestId('joint-scratch-create').click();
+    await expect(dialog).toBeHidden({ timeout: 60_000 });
+
+    const fresh = page.getByTestId('joint-calculator');
+    await expect(fresh.getByTestId('jc-list').locator('li')).toHaveCount(1);
+    await expect(fresh.getByTestId('joint-typ-kind')).toHaveValue('knee');
+    await expect(fresh.getByTestId('joint-fe-loads')).toContainText('35');
+    await fresh.getByTestId('joint-fe-run').click();
+    await expect(fresh.getByTestId('joint-fe-verdict')).toBeVisible({ timeout: 180_000 });
+    await expect(fresh.getByTestId('joint-fe-unbalanced')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
 }
