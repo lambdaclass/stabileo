@@ -11,6 +11,8 @@ import { RESEARCH_PAPER_PATHS, RESEARCH_SECTION_PATHS, researchLocales } from '.
 import AutoresearchPipeline from '../AutoresearchPipeline.svelte';
 import ClauseCliffExplorer from '../ClauseCliffExplorer.svelte';
 import CodeAuditPage from '../CodeAuditPage.svelte';
+import CodeFindings from '../CodeFindings.svelte';
+import CommitteeTracker from '../CommitteeTracker.svelte';
 import DiscoveryFeed from '../DiscoveryFeed.svelte';
 import GlobalComparisonCharts from '../GlobalComparisonCharts.svelte';
 import OpenProvingBoard from '../OpenProvingBoard.svelte';
@@ -862,5 +864,34 @@ describe('lean blueprint', () => {
     expect(detail('codes')).toContain(escape(LAB_STRINGS[locale].pills.spec));
     expect(detail('certify')).toContain(`href="${CERTIFY.href}"`);
     expect(detail('mathlib')).toContain('href="https://github.com/leanprover-community/mathlib4/tree/v4.34.1"');
+  });
+});
+
+describe('search and committee tracker', () => {
+  it('filters code findings by keyword, clause, and theorem name, and shows an empty state on no match', () => {
+    const byTheorem = show(CodeFindings, { query: 'c7_3_4_double_R' });
+    expect(shownFindings(byTheorem)).toEqual(['c103-drift']);
+    expect(byTheorem).toContain('1 findings shown');
+    expect(byTheorem).toContain('data-code="cirsoc103" open');
+
+    const byDiacritic = show(CodeFindings, { query: 'hormigon' }, 'es');
+    expect(shownFindings(byDiacritic).length).toBeGreaterThan(0);
+
+    const empty = show(CodeFindings, { query: 'zzz-nonexistent-clause-xyz' });
+    expect(shownFindings(empty)).toEqual([]);
+    expect(empty).toContain('data-testid="ca-empty"');
+    expect(empty).toContain(escape(AUDIT_STRINGS.en.audit.resetFilters));
+  });
+
+  it.each(AUDIT_LOCALES)('tracks all 4 committee dossiers and the OpenSees bug report honestly in %s', (locale) => {
+    const body = show(CommitteeTracker, {}, locale);
+    expect(attrs(body, 'data-tracker')).toEqual(['inti', 'aci', 'aisc', 'cen', 'opensees']);
+    expect(attrs(body, 'data-tracker-stage')).toEqual(['drafted', 'drafted', 'drafted', 'drafted', 'drafted']);
+    const links = hrefs(body);
+    for (const d of Object.values(DOSSIERS)) expect(links).toContain(`${ERRATA}${d.file}`);
+    expect(links).toContain(`${ERRATA}${OPENSEES_REPORT}`);
+    expect(body).toContain(escape(HUB_STRINGS[locale].tracker.heading));
+    expect(body).toContain('34');
+    expect(body).toContain('14');
   });
 });

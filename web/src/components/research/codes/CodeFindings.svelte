@@ -4,16 +4,63 @@
   import { AISC_CONTROLS, DOSSIERS, REGIONS, SURVEY_CONTROLS, codeGroups, codeOf, dossierUrl, filterFindings, leanUrl, type CodeId, type Finding, type RegionFilter, type TierFilter } from './data';
   import { AUDIT_STRINGS, auditLocale, fill } from './i18n';
 
-  let { region = $bindable<RegionFilter>('all'), tier = $bindable<TierFilter>('all') }: { region?: RegionFilter; tier?: TierFilter } = $props();
+  let {
+    region = $bindable<RegionFilter>('all'),
+    tier = $bindable<TierFilter>('all'),
+    query = $bindable(''),
+  }: { region?: RegionFilter; tier?: TierFilter; query?: string } = $props();
 
   let openState = $state<Record<string, boolean>>({});
   const t = $derived(AUDIT_STRINGS[auditLocale(publicI18n.locale)]);
-  const groups = $derived(codeGroups(region, tier));
-  const shown = $derived(filterFindings(region, tier));
+  const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const tokens = $derived(fold(query.trim()).split(/\s+/).filter(Boolean));
+  const searchIndex = $derived.by(() => {
+    const map = new Map<string, string>();
+    for (const g of codeGroups('all', 'all')) {
+      const scope = t.codes[g.code.id] ?? '';
+      for (const f of g.findings) {
+        const copy = t.findings[f.id];
+        if (!copy) continue;
+        map.set(`${g.code.id}:${f.id}`, fold([
+          g.code.name,
+          scope,
+          copy.clause,
+          copy.magnitude,
+          copy.what,
+          copy.fix,
+          ...f.codes.map((id) => codeOf(id).name),
+          ...f.theorems.map((th) => th.name),
+        ].join(' ')));
+      }
+    }
+    return map;
+  });
+  const matchesQuery = (codeId: CodeId, f: Finding) => {
+    if (!tokens.length) return true;
+    const haystack = searchIndex.get(`${codeId}:${f.id}`);
+    if (!haystack) return false;
+    return tokens.every((tok) => haystack.includes(tok));
+  };
+  const groups = $derived.by(() => {
+    const base = codeGroups(region, tier);
+    if (!tokens.length) return base;
+    return base
+      .map((g) => ({
+        ...g,
+        findings: g.findings.filter((f) => matchesQuery(g.code.id, f)),
+      }))
+      .filter((g) => g.findings.length > 0);
+  });
+  const shown = $derived.by(() => {
+    const base = filterFindings(region, tier);
+    if (!tokens.length) return base;
+    const matched = new Set(groups.flatMap((g) => g.findings.map((f) => f.id)));
+    return base.filter((f) => matched.has(f.id));
+  });
   const tiers: TierFilter[] = ['all', 1, 2];
   const regionFilters: RegionFilter[] = ['all', ...REGIONS];
-  const filtered = $derived(region !== 'all' || tier !== 'all');
-  const filterKey = $derived(`${region}:${tier}`);
+  const filtered = $derived(region !== 'all' || tier !== 'all' || tokens.length > 0);
+  const filterKey = $derived(`${region}:${tier}:${tokens.join(' ')}`);
 
   let prevFilterKey = '';
   $effect(() => {
@@ -28,6 +75,11 @@
   function toggleAll() {
     const next = !allOpen;
     openState = Object.fromEntries(groups.map((g) => [g.code.id, next]));
+  }
+  function resetAll() {
+    region = 'all';
+    tier = 'all';
+    query = '';
   }
 
   const badge = (f: Finding) => (f.observation ? 'observation' : f.mitigated ? 'mitigated' : f.tier === 1 ? 'tier1' : 'tier2');
@@ -48,6 +100,21 @@
 <p class="ca-prose">{t.controlsWhy}</p>
 
 <div class="ca-filters">
+  <div class="ca-search-wrap">
+    <label class="sr-only" for="ca-findings-search">{t.audit.searchLabel}</label>
+    <input
+      id="ca-findings-search"
+      type="search"
+      class="ca-search"
+      bind:value={query}
+      placeholder={t.audit.searchPlaceholder}
+      autocomplete="off"
+      data-testid="ca-search"
+    />
+    {#if query.trim()}
+      <button type="button" class="ca-search-clear" aria-label={t.audit.clearSearch} onclick={() => (query = '')}>×</button>
+    {/if}
+  </div>
   <div class="ca-pills" role="group" aria-label={t.audit.region}>
     {#each regionFilters as option (option)}
       <button type="button" class="ca-pill" aria-pressed={region === option} data-filter-region={option} onclick={() => (region = option)}>{regionLabel(option)}</button>
@@ -62,10 +129,19 @@
 
 <div class="ca-bar">
   <p class="ca-count" aria-live="polite" data-testid="ca-count">{fill(t.audit.shown, { n: shown.length })}</p>
-  <button type="button" class="ca-pill ca-toggle" aria-pressed={allOpen} onclick={toggleAll}>
-    {allOpen ? t.audit.collapseAll : t.audit.expandAll}
-  </button>
+  {#if groups.length > 0}
+    <button type="button" class="ca-pill ca-toggle" aria-pressed={allOpen} onclick={toggleAll}>
+      {allOpen ? t.audit.collapseAll : t.audit.expandAll}
+    </button>
+  {/if}
 </div>
+
+{#if groups.length === 0}
+  <div class="ca-empty" role="status" data-testid="ca-empty">
+    <p>{t.audit.noMatches}</p>
+    <button type="button" class="ca-pill" onclick={resetAll}>{t.audit.resetFilters}</button>
+  </div>
+{/if}
 
 <div class="ca-groups">
   {#each groups as group (group.code.id)}
@@ -254,6 +330,68 @@
     display: grid;
     gap: 0.6rem;
     margin: 0 0 0.75rem;
+  }
+  .ca-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    max-width: 38rem;
+  }
+  .ca-search {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 2.9rem 0.5rem 0.9rem;
+    box-sizing: border-box;
+    border: 1px solid var(--card-hair);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--fg);
+    font: 0.92rem/1.3 var(--lp-sans);
+  }
+  .ca-search::placeholder {
+    color: var(--fg-2);
+  }
+  .ca-search::-webkit-search-cancel-button,
+  .ca-search::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .ca-search:focus-visible {
+    outline: 2px solid var(--lp-accent);
+    outline-offset: 2px;
+    border-color: var(--lp-accent);
+  }
+  .ca-search-clear {
+    position: absolute;
+    right: 0;
+    top: 0;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--fg-2);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .ca-search-clear:hover {
+    color: var(--fg);
+  }
+  .ca-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 1rem 1.15rem;
+    border: 1px dashed var(--card-hair);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--fg-2);
+  }
+  .ca-empty p {
+    margin: 0;
+    font-size: 0.95rem;
   }
   .ca-pills {
     display: flex;

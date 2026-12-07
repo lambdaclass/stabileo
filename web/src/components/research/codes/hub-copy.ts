@@ -80,6 +80,17 @@ export type HubStrings = {
     statuses: Record<FeedStatus, string>;
     items: Record<string, { target: string; title: string; magnitude: string; note?: string; link?: string }>;
   };
+  tracker: {
+    heading: string;
+    intro: string;
+    stageLabel: string;
+    stageOf: string;
+    evidenceCounts: string;
+    openDoc: string;
+    openBug: string;
+    stages: Record<'drafted' | 'submitted' | 'acknowledged' | 'fixed', string>;
+    items: Record<'inti' | 'aci' | 'aisc' | 'cen' | 'opensees', { body: string; codes: string; note: string }>;
+  };
 };
 
 export const HUB_STRINGS: Record<AuditLocale, HubStrings> = { en, es, pt };

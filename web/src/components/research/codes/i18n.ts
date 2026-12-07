@@ -64,6 +64,11 @@ export type AuditStrings = {
     collapseAll: string;
     findingOne: string;
     findingMany: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    clearSearch: string;
+    noMatches: string;
+    resetFilters: string;
   };
   codes: Record<CodeId, string>;
   findings: Record<string, FindingCopy>;
@@ -124,6 +129,11 @@ const en: AuditStrings = {
     collapseAll: 'Collapse all',
     findingOne: '{n} finding',
     findingMany: '{n} findings',
+    searchLabel: 'Search findings',
+    searchPlaceholder: 'Search by code, clause, theorem or keyword (e.g. CIRSOC, shear, snow, 6.62)…',
+    clearSearch: 'Clear search',
+    noMatches: 'No findings match the current search and filters.',
+    resetFilters: 'Reset search & filters',
   },
   codes: {
     cirsoc301: 'Argentina · steel structures',
@@ -443,6 +453,11 @@ const es: AuditStrings = {
     collapseAll: 'Contraer todos',
     findingOne: '{n} hallazgo',
     findingMany: '{n} hallazgos',
+    searchLabel: 'Buscar hallazgos',
+    searchPlaceholder: 'Buscar por reglamento, cláusula, teorema o palabra clave (ej. CIRSOC, corte, nieve, 6.62)…',
+    clearSearch: 'Limpiar búsqueda',
+    noMatches: 'Ningún hallazgo coincide con la búsqueda y los filtros actuales.',
+    resetFilters: 'Restablecer búsqueda y filtros',
   },
   codes: {
     cirsoc301: 'Argentina · estructuras de acero',
@@ -762,6 +777,11 @@ const pt: AuditStrings = {
     collapseAll: 'Recolher todas',
     findingOne: '{n} achado',
     findingMany: '{n} achados',
+    searchLabel: 'Buscar achados',
+    searchPlaceholder: 'Buscar por norma, cláusula, teorema ou palavra-chave (ex. CIRSOC, cisalhamento, neve, 6.62)…',
+    clearSearch: 'Limpar busca',
+    noMatches: 'Nenhum achado corresponde à busca e aos filtros atuais.',
+    resetFilters: 'Redefinir busca e filtros',
   },
   codes: {
     cirsoc301: 'Argentina · estruturas de aço',
