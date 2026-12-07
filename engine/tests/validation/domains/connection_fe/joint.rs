@@ -564,3 +564,33 @@ fn the_geometry_says_which_plates_are_made_one_piece() {
     assert!(joined("beam/", "beam/"), "the walls of a member are one piece");
     assert!(!joined("beam/", "endPlate"), "the beam is welded to its plate by fillets, not made one with it");
 }
+
+#[test]
+fn an_end_plate_welded_round_on_the_column_bears_on_it_where_the_beam_pushes() {
+    let mut input = end_plate_joint(frame_forces([0.0, 0.0, -14.0], [0.0, 0.0, 0.0]));
+    input.bolts.clear();
+    input.weld_overrides = ["lower", "upper"].iter().map(|m| WeldOverride { part: "endPlate".into(), to: m.to_string(), kind: WeldKind::Fillet, throat: Some(0.0042), sides: None }).collect();
+    let result = joint::analyze_joint(&input).unwrap();
+    let case = &result.cases[0];
+    assert_eq!(case.analysis.stop, Stop::Completed, "{:?}", case.analysis.failure);
+    assert!(case.passes, "η {}", case.utilization);
+    assert!(result.geometry.welds.iter().any(|w| w.plate == "endPlate" && w.id.contains('#')), "the plate is welded round its edges");
+    let pressed = case.analysis.plates.iter().filter(|p| p.id == "endPlate" || p.id.ends_with("/topFlange")).flat_map(|p| p.contact_pressure.iter()).fold(0.0_f64, |m, v| m.max(*v));
+    assert!(pressed > 0.0, "the compression flange of the beam pushes the plate onto the column");
+}
+
+#[test]
+fn a_plate_wider_than_the_flange_it_is_lapped_on_is_welded_along_the_flange_tips() {
+    let mut input = end_plate_joint(frame_forces([0.0, 0.0, -14.0], [0.0, 0.0, 0.0]));
+    input.bolts.clear();
+    input.plates[0].origin[1] = -0.13;
+    input.plates[0].outline = vec![[0.0, 0.0], [0.26, 0.0], [0.26, 0.46], [0.0, 0.46]];
+    input.weld_overrides = ["lower", "upper"].iter().map(|m| WeldOverride { part: "endPlate".into(), to: m.to_string(), kind: WeldKind::Fillet, throat: Some(0.0042), sides: None }).collect();
+    let geometry = preview_joint(&input).unwrap();
+    let tips: Vec<_> = geometry.welds.iter().filter(|w| w.to == "endPlate" && (w.plate.starts_with("lower/") || w.plate.starts_with("upper/"))).collect();
+    assert!(tips.len() >= 2, "the flange tips are welded on the face of the plate: {:?}", geometry.welds.iter().map(|w| &w.id).collect::<Vec<_>>());
+    assert!(tips.iter().all(|w| (w.from[1].abs() - 0.1).abs() < 1e-6 && (w.until[1].abs() - 0.1).abs() < 1e-6), "along the tips at ±b/2");
+    let result = joint::analyze_joint(&input).unwrap();
+    assert_eq!(result.cases[0].analysis.stop, Stop::Completed, "{:?}", result.cases[0].analysis.failure);
+    assert!(result.cases[0].passes, "η {}", result.cases[0].utilization);
+}

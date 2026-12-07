@@ -468,6 +468,9 @@ fn build_contacts(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Mod
             pairs.push((plate_index(input, &pair[0]), plate_index(input, &pair[1])));
         }
     }
+    for weld in input.welds.iter().filter(|w| w.lap) {
+        pairs.push((plate_index(input, &weld.plate), plate_index(input, &weld.to)));
+    }
     for pair in pairs.iter_mut() {
         *pair = (pair.0.min(pair.1), pair.0.max(pair.1));
     }
