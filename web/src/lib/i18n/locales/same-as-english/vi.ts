@@ -20,6 +20,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "admin.mkt.f.meta_pixel_id",
   "admin.mkt.google",
   "admin.mkt.meta",
+  "admin.nav.autoresearch",
   "admin.signIn.google",
   "admin.title",
   "adv.creepRH",
