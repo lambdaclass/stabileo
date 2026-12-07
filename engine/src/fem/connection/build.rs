@@ -124,7 +124,7 @@ fn mesh_plate(input: &ConnectionInput, index: usize, model: &mut Model) -> Resul
         ring_bolts.push(b);
     }
     let extent = plate.outline.iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |m, p| [m[0].min(p[0]), m[1].min(p[1]), m[2].max(p[0]), m[3].max(p[1])]);
-    let size = plate.mesh_size.unwrap_or_else(|| (0.125 * (extent[2] - extent[0]).min(extent[3] - extent[1])).clamp(0.008, 0.05));
+    let size = plate.mesh_size.unwrap_or_else(|| input.options.mesh_factor * (0.125 * (extent[2] - extent[0]).min(extent[3] - extent[1])).clamp(0.008, 0.05));
     let mesh = mesh_region(&Region { outline: plate.outline.clone(), holes: plate.openings.clone(), rings, lines: Vec::new(), size }).map_err(|e| format!("Plate \"{}\": {e}", plate.id))?;
 
     let first = model.nodes.len() as u32;
