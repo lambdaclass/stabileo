@@ -1,5 +1,8 @@
 const overlay: Record<string, string> = {
   "autoLoad.dead.ceiling": "Falso techo suspendido",
+  "bridge.deck.sidewalkLeft": "Acera izquierda",
+  "bridge.deck.sidewalkRight": "Acera derecha",
+  "bridge.issue.roadway": "La calzada entre barandas y aceras tiene que medir al menos 3 m.",
   "config.designLimits.torsion": "La torsión de compatibilidad sólo se toma con la rigidez torsional fisurada del análisis, y las vigas de atado no se diseñan como barras propias.",
   "designData.crit.footingMatShare": "Losa de cimentación en lugar de bases",
   "designData.crit.footingMatShare.hint": "Por encima de esta fracción de la planta cubierta por bases, la planilla avisa que conviene una losa de cimentación.",
