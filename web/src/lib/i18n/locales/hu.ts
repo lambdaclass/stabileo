@@ -13996,6 +13996,7 @@ const hu: Translations = {
   "ground.result.stages": "Fázisok",
   "ground.result.skipped": "nem számított",
   "ground.theories.title": "Teherbírás a klasszikus elméletek szerint",
+  "ground.theories.ultimate": "Törőnyomás (kPa)",
   "ground.theories.by": "Szerint",
   "ground.theories.factor": "Teherszorzó",
   "ground.theories.terzaghi": "Terzaghi",

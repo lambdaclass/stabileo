@@ -14684,6 +14684,7 @@ const zh: Translations = {
   "ground.result.stages": "阶段",
   "ground.result.skipped": "未计算",
   "ground.theories.title": "经典理论的承载力",
+  "ground.theories.ultimate": "破坏压力 (kPa)",
   "ground.theories.by": "方法",
   "ground.theories.factor": "荷载倍数",
   "ground.theories.terzaghi": "太沙基",

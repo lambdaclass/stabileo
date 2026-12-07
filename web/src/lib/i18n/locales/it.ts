@@ -14488,6 +14488,7 @@ const it: Translations = {
   'ground.result.stages': "Fasi",
   'ground.result.skipped': "non calcolata",
   'ground.theories.title': "Capacità portante con le teorie classiche",
+  'ground.theories.ultimate': "Pressione di rottura (kPa)",
   'ground.theories.by': "Secondo",
   'ground.theories.factor': "Fattore di carico",
   'ground.theories.terzaghi': "Terzaghi",

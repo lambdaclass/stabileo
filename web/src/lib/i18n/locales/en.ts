@@ -15121,6 +15121,7 @@ const en: Record<string, string> = {
   'ground.result.stages': 'Stages',
   'ground.result.skipped': 'not analysed',
   'ground.theories.title': 'Bearing capacity by the classical theories',
+  'ground.theories.ultimate': 'Failure pressure (kPa)',
   'ground.theories.by': 'By',
   'ground.theories.factor': 'Load factor',
   'ground.theories.terzaghi': 'Terzaghi',

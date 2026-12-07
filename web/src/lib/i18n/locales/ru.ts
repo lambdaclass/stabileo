@@ -14248,6 +14248,7 @@ const ru: Translations = {
   'ground.result.stages': "Стадии",
   'ground.result.skipped': "не рассчитана",
   'ground.theories.title': "Несущая способность по классическим теориям",
+  'ground.theories.ultimate': "Разрушающее давление (кПа)",
   'ground.theories.by': "По",
   'ground.theories.factor': "Коэффициент нагрузки",
   'ground.theories.terzaghi': "Терцаги",
