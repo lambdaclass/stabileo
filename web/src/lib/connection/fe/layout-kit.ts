@@ -33,6 +33,8 @@ export interface FeJointSpec {
   concreteFc?: number;
   /** Factor on the engine's own mesh size: above one for a coarser, quicker model. */
   meshFactor?: number;
+  /** Look for the multiple of the forces at which the joint reaches a limit, up to this many times them. */
+  limitUpTo?: number;
 }
 
 export const MM = 1e-3;
