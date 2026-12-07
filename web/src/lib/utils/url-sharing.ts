@@ -25,6 +25,7 @@ import { DED_HASH, decodeDed } from './ded-link';
 import { t } from '../i18n';
 import { packJointDesigns, unpackJointDesigns } from '../connection/joint-share';
 import { migrateGroundStudies } from '../ground/study';
+import { migrateJointStudies } from '../joint-study/study';
 import { CODE_HASH, readCodeFragment, codeShareUrl } from '../model/code/share';
 import { mergeCode } from '../model/code/apply';
 import { prepareSharedSnapshot } from './share-snapshot';
@@ -438,6 +439,7 @@ function toCompact(snapshot: ModelSnapshot, meta?: ShareMeta): Record<string, un
   const jd = packJointDesigns(snapshot.jointDesigns);
   if (jd) c.jd = jd;
   if (snapshot.groundStudies?.studies.length) c.gs = snapshot.groundStudies;
+  if (snapshot.jointStudies?.studies.length) c.js = snapshot.jointStudies;
 
   /*
    * Groups: kept verbatim, like connectors. The floor-load definitions and load zones are groups,
@@ -637,6 +639,7 @@ function fromCompact(c: Record<string, unknown>): DecodedCompactSnapshot {
      */
     jointDesigns: unpackJointDesigns(c.jd),
     groundStudies: migrateGroundStudies(c.gs),
+    jointStudies: migrateJointStudies(c.js),
 
     // Groups; their shape is checked by `prepareSharedSnapshot`, as a legacy link's are.
     groups: c.gr as ModelSnapshot['groups'],

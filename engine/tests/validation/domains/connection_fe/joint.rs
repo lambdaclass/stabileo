@@ -3,7 +3,7 @@
 
 use crate::common::make_3d_input;
 use dedaliano_engine::element::compute_local_axes_3d;
-use dedaliano_engine::fem::connection::input::OptionsInput;
+use dedaliano_engine::fem::connection::input::{OptionsInput, WeldSides};
 use dedaliano_engine::fem::connection::joint::{self, *};
 use dedaliano_engine::fem::connection::section::SectionInput;
 use dedaliano_engine::fem::solve::{Control, Stop};
@@ -510,4 +510,57 @@ fn the_analysis_of_a_joint_tells_the_multiple_of_the_forces_it_has_carried() {
     let last = told.last().unwrap().multiple;
     assert!(last > 1.0 && last <= 2.0 + 1e-9);
     assert!(if limit.reached { last >= limit.factor - 1e-9 } else { (last - 2.0).abs() < 1e-9 });
+}
+
+#[test]
+fn the_walls_of_a_member_are_welded_each_as_their_rule_says() {
+    let mut input = end_plate_joint([[0.0; 6]; 3]);
+    input.weld_overrides = vec![
+        WeldOverride { part: "beam".into(), to: "endPlate".into(), kind: WeldKind::Fillet, throat: Some(0.004), sides: None },
+        WeldOverride { part: "beam/topFlange".into(), to: "endPlate".into(), kind: WeldKind::Butt, throat: None, sides: None },
+        WeldOverride { part: "endPlate".into(), to: "beam/bottomFlange".into(), kind: WeldKind::Butt, throat: None, sides: None },
+    ];
+    let geometry = preview_joint(&input).unwrap();
+    let welded: Vec<(&str, f64)> = geometry.welds.iter().map(|w| (w.id.as_str(), w.throat)).collect();
+    assert_eq!(welded, vec![("beam/web>endPlate", 0.004)], "the flanges are butt welded and only the web keeps a fillet, of the throat its rule gives");
+}
+
+#[test]
+fn a_plate_lapped_on_a_wall_is_welded_round_the_edges_that_lie_on_it() {
+    let mut input = end_plate_joint([[0.0; 6]; 3]);
+    let level = 0.5 * 0.0071 + 0.5 * 0.01;
+    input.plates.push(PartPlate {
+        id: "cleat".into(),
+        origin: [0.2, level, 2.95],
+        u: [1.0, 0.0, 0.0],
+        v: [0.0, 0.0, 1.0],
+        outline: vec![[0.0, 0.0], [0.1, 0.0], [0.1, 0.1], [0.0, 0.1]],
+        openings: Vec::new(),
+        thickness: 0.01,
+        steel: "S".into(),
+        mesh_size: Some(0.02),
+    });
+    input.weld_overrides = vec![WeldOverride { part: "cleat".into(), to: "beam/web".into(), kind: WeldKind::Fillet, throat: Some(0.005), sides: None }];
+    let geometry = preview_joint(&input).unwrap();
+    let laps: Vec<_> = geometry.welds.iter().filter(|w| w.plate == "cleat").collect();
+    assert_eq!(laps.len(), 4, "one weld for each side of the cleat: {:?}", laps.iter().map(|w| &w.id).collect::<Vec<_>>());
+    let total: f64 = laps.iter().map(|w| (0..3).map(|a| (w.until[a] - w.from[a]).powi(2)).sum::<f64>().sqrt()).sum();
+    assert!((total - 0.4).abs() < 1e-9, "the cleat is welded all round: {total}");
+    assert!(laps.iter().all(|w| w.to == "beam/web" && w.throat == 0.005 && w.sides == WeldSides::One));
+
+    let without = {
+        let mut plain = input.clone();
+        plain.weld_overrides.clear();
+        preview_joint(&plain).unwrap()
+    };
+    assert!(without.welds.iter().all(|w| w.plate != "cleat"), "a plate lying on a wall is not welded unless a rule says so");
+}
+
+#[test]
+fn the_geometry_says_which_plates_are_made_one_piece() {
+    let geometry = preview_joint(&end_plate_joint([[0.0; 6]; 3])).unwrap();
+    let joined = |a: &str, b: &str| geometry.joined.iter().any(|[p, q]| (p.starts_with(a) && q.starts_with(b)) || (p.starts_with(b) && q.starts_with(a)));
+    assert!(joined("lower/", "upper/"), "the two lengths of the column are one piece");
+    assert!(joined("beam/", "beam/"), "the walls of a member are one piece");
+    assert!(!joined("beam/", "endPlate"), "the beam is welded to its plate by fillets, not made one with it");
 }

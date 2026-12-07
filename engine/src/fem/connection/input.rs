@@ -93,6 +93,9 @@ pub struct WeldInput {
     /// Only the part of the edge between these two points is welded.
     #[serde(default)]
     pub between: Option<[[f64; 3]; 2]>,
+    /// `plate` lies flat on `to`, and the weld runs along its edge on the face of `to`: a lap.
+    #[serde(default)]
+    pub lap: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]

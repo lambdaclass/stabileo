@@ -1,0 +1,153 @@
+/**
+ * A joint stated connection by connection and laid out for the engine: several members held at
+ * one node, each seam bolted or welded as its connection says, the flanges and the web of a member
+ * welded apart, plates lapped and welded round, and members no connection holds left out.
+ */
+import { describe, expect, it } from 'vitest';
+import { analyzeJointFe, previewJointFe } from '../kernel';
+import { jointFeLayout, type FeJointMember, type FeJointSpec } from '../layout';
+import type { Axes, FeJointInput } from '../types';
+import { bolts, defaultConnection, fillet, weldedLap, type Connection } from '../../../joint-study/connections';
+
+const HEB200 = { shape: 'i', h: 0.2, b: 0.2, tf: 0.015, tw: 0.009 } as const;
+const IPE300 = { shape: 'i', h: 0.3, b: 0.15, tf: 0.0107, tw: 0.0071 } as const;
+const COLUMN_AXES: Axes = [[0, 0, 1], [0, -1, 0], [1, 0, 0]];
+const BEAM_AXES: Axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+const LEFT_AXES: Axes = [[-1, 0, 0], [0, -1, 0], [0, 0, 1]];
+
+const member = (id: number, kind: FeJointMember['kind'], section: FeJointMember['section'], axes: Axes, end: 'start' | 'end'): FeJointMember => ({ id, kind, section, fy: 240, fu: 370, axes, end });
+const column = [member(1, 'column', HEB200, COLUMN_AXES, 'end'), member(2, 'column', HEB200, COLUMN_AXES, 'start')];
+
+function spec(members: FeJointMember[], connections: Connection[], forces: [number, [number, number, number, number, number, number]][] = []): FeJointSpec {
+  return { origin: [0, 0, 3], members, connections, cases: [{ id: 'c1', forces: new Map(forces) }] };
+}
+const inputOf = (s: FeJointSpec): FeJointInput => {
+  const layout = jointFeLayout(s);
+  if (!('input' in layout)) throw new Error(layout.unsupportedKey);
+  return layout.input;
+};
+
+describe('a joint stated connection by connection', () => {
+  it('holds two beams on the two flanges of a column, each by its own end plate', () => {
+    const input = inputOf(spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start'), member(4, 'beam', IPE300, LEFT_AXES, 'start')], [
+      defaultConnection('endPlate', 1, 3, 1), defaultConnection('endPlate', 2, 4, 1),
+    ]));
+    const g = previewJointFe(input);
+    expect(g.plates.filter((p) => p.part === p.id).map((p) => p.id).sort()).toEqual(['endPlate~3', 'endPlate~4']);
+    expect(g.bolts).toHaveLength(16);
+    expect(g.bolts.filter((b) => b.id.endsWith('~3')).every((b) => b.plates.some((p) => /^m[12]\/topFlange$/.test(p)))).toBe(true);
+    expect(g.bolts.filter((b) => b.id.endsWith('~4')).every((b) => b.plates.some((p) => /^m[12]\/bottomFlange$/.test(p)))).toBe(true);
+    expect(input.bearing).toBe('m1');
+  });
+
+  it('carries two beams that balance each other through the column flanges without moving the column', () => {
+    const moment = 30;
+    const c = analyzeJointFe(inputOf(spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start'), member(4, 'beam', IPE300, LEFT_AXES, 'start')], [
+      defaultConnection('endPlate', 1, 3, 1), defaultConnection('endPlate', 2, 4, 1),
+    ], [[3, [0, 0, 0, 0, moment, 0]], [4, [0, 0, 0, 0, moment, 0]]]))).cases[0]!;
+    expect(c.analysis.stop).toBe('completed');
+    expect(Math.hypot(...c.unbalancedMoment)).toBeLessThan(0.05 * moment);
+    const pulled = (suffix: string) => Math.max(...[0, 1].map((r) => c.analysis.bolts.filter((b) => b.id.endsWith(suffix) && (b.id.startsWith(`b${r}`) || b.id.startsWith(`b${3 - r}`))).reduce((s, b) => s + b.tension, 0)));
+    expect(pulled('~3')).toBeGreaterThan(0.5 * moment / IPE300.h);
+    expect(pulled('~4')).toBeGreaterThan(0.5 * moment / IPE300.h);
+  }, 180_000);
+
+  it('welds the flanges and the web of a beam to its end plate each as stated', () => {
+    const c = { ...defaultConnection('endPlate', 1, 3, 1), flangeWeld: { type: 'butt', leg: 8, sides: 'both' }, webWeld: fillet(5) } as Connection;
+    const g = previewJointFe(inputOf(spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start')], [c])));
+    expect(g.welds.map((w) => w.id)).toEqual(['m3/web>endPlate']);
+    expect(g.welds[0]!.throat).toBeCloseTo(5e-3 * Math.SQRT1_2, 12);
+  });
+
+  it('welds an end plate to the column flange round its edges instead of bolting it, and carries the moment', () => {
+    const c = { ...defaultConnection('endPlate', 1, 3, 1), join: weldedLap(8) } as Connection;
+    const input = inputOf(spec([member(1, 'column', HEB200, COLUMN_AXES, 'end'), member(3, 'beam', IPE300, BEAM_AXES, 'start')], [c], [[3, [0, 0, 20, 0, 40, 0]]]));
+    expect(input.bolts).toEqual([]);
+    const g = previewJointFe(input);
+    const laps = g.welds.filter((w) => w.plate === 'endPlate' && w.to === 'm1/topFlange');
+    expect(laps).toHaveLength(4);
+    const r = analyzeJointFe(input).cases[0]!;
+    expect(r.analysis.stop).toBe('completed');
+    expect(r.passes).toBe(true);
+    const carried = laps.reduce((sum, w) => sum + Math.hypot(...r.analysis.welds.find((x) => x.id === w.id)!.force), 0);
+    expect(carried).toBeGreaterThan(20);
+  }, 180_000);
+
+  it('welds a beam straight to the column flange, its web by a fillet and its flanges in full', () => {
+    const input = inputOf(spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start')], [defaultConnection('welded', 1, 3, 1)], [[3, [0, 0, 20, 0, 40, 0]]]));
+    expect(input.plates).toEqual([]);
+    expect(input.bolts).toEqual([]);
+    expect(input.members.find((m) => m.id === 'm3')!.offset).toBeCloseTo(HEB200.h / 2, 12);
+    const g = previewJointFe(input);
+    expect(g.welds.map((w) => w.id)).toEqual([expect.stringMatching(/^m3\/web>m[12]\/topFlange$/)].concat(g.welds.length > 1 ? [expect.stringMatching(/^m3\/web>m[12]\/topFlange$/)] : []));
+    const c = analyzeJointFe(input).cases[0]!;
+    expect(c.analysis.stop).toBe('completed');
+    expect(Math.hypot(...c.unbalancedForce)).toBeCloseTo(20, 0);
+    expect(Math.hypot(...c.unbalancedMoment)).toBeGreaterThan(40);
+  }, 180_000);
+
+  it('welds a fin plate to the beam web round its edges when it is not bolted', () => {
+    const c = { ...defaultConnection('finPlate', 1, 3, 1), join: weldedLap(5) } as Connection;
+    const input = inputOf(spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start')], [c], [[3, [0, 0, 30, 0, 0, 0]]]));
+    expect(input.bolts).toEqual([]);
+    const g = previewJointFe(input);
+    const laps = g.welds.filter((w) => w.plate === 'tab' && w.to === 'm3/web');
+    expect(laps.length).toBeGreaterThanOrEqual(2);
+    expect(g.welds.some((w) => w.plate === 'tab' && /^m[12]\/topFlange$/.test(w.to))).toBe(true);
+    const r = analyzeJointFe(input).cases[0]!;
+    expect(r.analysis.stop).toBe('completed');
+    const vertical = laps.reduce((s, w) => s + Math.abs(r.analysis.welds.find((x) => x.id === w.id)!.force.reduce((a, f) => a + f * f, 0) ** 0.5), 0);
+    expect(vertical).toBeGreaterThan(0.9 * 30);
+  }, 180_000);
+
+  it('welds the cover plates of a splice to the flanges, narrower than them, and bolts its web', () => {
+    const c = { ...defaultConnection('splice', 1, 1, 2), flanges: weldedLap(6), web: bolts(20, 2) } as Connection;
+    const s: FeJointSpec = { origin: [3, 0, 3], members: [member(1, 'beam', IPE300, BEAM_AXES, 'start'), member(2, 'beam', IPE300, BEAM_AXES, 'end')], connections: [c], cases: [{ id: 'c1', forces: new Map([[1, [0, 0, 10, 0, 30, 0]], [2, [0, 0, 10, 0, 30, 0]]]) }] };
+    const input = inputOf(s);
+    const top = input.plates!.find((p) => p.id === 'coverTop')!;
+    expect(Math.max(...top.outline.map((o) => o[1]))).toBeLessThan(IPE300.b - 0.02);
+    const g = previewJointFe(input);
+    expect(g.bolts.every((b) => b.id.startsWith('w'))).toBe(true);
+    expect(g.welds.filter((w) => w.plate.startsWith('cover')).map((w) => w.to).sort()).toEqual(expect.arrayContaining(['m1/bottomFlange', 'm1/topFlange', 'm2/bottomFlange', 'm2/topFlange']));
+    const r = analyzeJointFe(input).cases[0]!;
+    expect(r.analysis.stop).toBe('completed');
+    expect(Math.hypot(...r.unbalancedMoment)).toBeLessThan(0.05 * 30);
+  }, 180_000);
+
+  it('welds an angle brace to its gusset along the edges of its leg', () => {
+    const r = Math.SQRT1_2;
+    const brace = { ...member(4, 'brace', { shape: 'angle', h: 0.1, b: 0.1, t: 0.01 }, [[r, 0, r], [0, 1, 0], [-r, 0, r]], 'start'), pinned: true };
+    const c = { ...defaultConnection('gusset', 1, 4, 2), join: weldedLap(6) } as Connection;
+    const input = inputOf(spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start'), brace], [defaultConnection('endPlate', 2, 3, 1), c], [[4, [40, 0, 0, 0, 0, 0]]]));
+    const g = previewJointFe(input);
+    const laps = g.welds.filter((w) => w.plate === 'm4/leg' && w.to.startsWith('gusset'));
+    expect(laps.length).toBeGreaterThanOrEqual(2);
+    expect(g.bolts.filter((b) => b.plates.some((p) => p.startsWith('gusset')))).toEqual([]);
+  });
+
+  it('leaves out a member no connection holds and that carries nothing, and names it', () => {
+    const layout = jointFeLayout(spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start'), member(4, 'beam', IPE300, LEFT_AXES, 'start')], [defaultConnection('endPlate', 1, 3, 1)]));
+    if (!('input' in layout)) throw new Error(layout.unsupportedKey);
+    expect(layout.left).toEqual([4]);
+    expect(layout.input.members.map((m) => m.id)).not.toContain('m4');
+  });
+
+  it('refuses a member held twice, and names the member a connection cannot be laid out for', () => {
+    const members = [...column, member(3, 'beam', IPE300, BEAM_AXES, 'start')];
+    expect(jointFeLayout(spec(members, [defaultConnection('endPlate', 1, 3, 1), defaultConnection('finPlate', 2, 3, 1)]))).toEqual({ unsupportedKey: 'jointFe.unsupported.twice', member: 3 });
+    const tooShort = { ...defaultConnection('endPlate', 1, 3, 1), height: 200 } as Connection;
+    expect(jointFeLayout(spec(members, [tooShort]))).toEqual({ unsupportedKey: 'jointFe.unsupported.plateSize', member: 3 });
+    expect(jointFeLayout(spec(members, []))).toEqual({ unsupportedKey: 'jointFe.unsupported.noConnection' });
+  });
+
+  it('takes a plate size, a gauge and a plate steel as stated', () => {
+    const c = { ...defaultConnection('endPlate', 1, 3, 1), width: 200, height: 420, gauge: 110 } as Connection;
+    const input = inputOf({ ...spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start')], [c]), plate: { fy: 355, fu: 490 } });
+    const plate = input.plates!.find((p) => p.id === 'endPlate')!;
+    expect(Math.max(...plate.outline.map((o) => o[0]))).toBeCloseTo(0.2, 9);
+    expect(Math.max(...plate.outline.map((o) => o[1]))).toBeCloseTo(0.42, 9);
+    const ys = [...new Set(input.bolts!.map((b) => Math.round(b.position[1] * 1e6) / 1e6))].sort((a, b) => a - b);
+    expect(ys[1]! - ys[0]!).toBeCloseTo(0.11, 9);
+    expect(input.steels.find((s) => s.id === plate.steel)!.yieldStress).toBe(355e3);
+  });
+});

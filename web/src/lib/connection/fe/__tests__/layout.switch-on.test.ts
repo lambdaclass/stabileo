@@ -1,13 +1,23 @@
 /**
- * The typologies laid out for the engine and analysed by it: the layout places the parts so the
- * engine joins them as the typology means, and the analysis carries the forces as statics says.
+ * The typologies of the normative design, read as connections, laid out for the engine and
+ * analysed by it: the layout places the parts so the engine joins them as the typology means, and
+ * the analysis carries the forces as statics says.
  */
 import { describe, expect, it } from 'vitest';
 import { analyzeJointFe, jointFeAvailable, previewJointFe } from '../kernel';
-import { jointFeLayout, type FeJointMember, type FeJointSpec } from '../layout';
+import { jointFeLayout, type FeJointMember, type FeJointSpec, type FeLayout } from '../layout';
 import { connectedWall, cross } from '../layout-kit';
 import type { Axes, FeJointInput } from '../types';
 import { defaultParams } from '../../typology';
+import type { Typology, TypologyParams } from '../../typology/types';
+import { connectionsOfTypology } from '../../../joint-study/from-typology';
+
+type Typed = Omit<FeJointSpec, 'connections'> & { typology: Typology; params: TypologyParams; mainId?: number; concreteFc?: number };
+
+function lay({ typology, params, mainId, concreteFc, ...rest }: Typed): FeLayout {
+  const read = connectionsOfTypology(typology, params, rest.members, mainId, concreteFc);
+  return 'connections' in read ? jointFeLayout({ ...rest, connections: read.connections }) : read;
+}
 
 const HEB200 = { shape: 'i', h: 0.2, b: 0.2, tf: 0.015, tw: 0.009 } as const;
 const IPE300 = { shape: 'i', h: 0.3, b: 0.15, tf: 0.0107, tw: 0.0071 } as const;
@@ -16,7 +26,7 @@ const BEAM_AXES: Axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
 const member = (id: number, kind: FeJointMember['kind'], section: FeJointMember['section'], axes: Axes, end: 'start' | 'end'): FeJointMember => ({ id, kind, section, fy: 240, fu: 370, axes, end });
 
-function frame(typology: FeJointSpec['typology'], beamForces: [number, number, number, number, number, number], extra: Partial<FeJointSpec['params']> = {}): FeJointSpec {
+function frame(typology: Typology, beamForces: [number, number, number, number, number, number], extra: Partial<TypologyParams> = {}): Typed {
   return {
     origin: [0, 0, 3],
     members: [member(1, 'column', HEB200, COLUMN_AXES, 'end'), member(2, 'column', HEB200, COLUMN_AXES, 'start'), member(3, 'beam', IPE300, BEAM_AXES, 'start')],
@@ -25,8 +35,8 @@ function frame(typology: FeJointSpec['typology'], beamForces: [number, number, n
   };
 }
 
-const inputOf = (spec: FeJointSpec): FeJointInput => {
-  const layout = jointFeLayout(spec);
+const inputOf = (spec: Typed): FeJointInput => {
+  const layout = lay(spec);
   if (!('input' in layout)) throw new Error(layout.unsupportedKey);
   return layout.input;
 };
@@ -87,7 +97,7 @@ describe('a joint laid out for the finite element analysis', () => {
   }, 120_000);
 
   it('stands a column on its base plate, the concrete under it and the anchors through it', () => {
-    const spec: FeJointSpec = {
+    const spec: Typed = {
       origin: [0, 0, 0], members: [member(1, 'column', HEB200, COLUMN_AXES, 'start')], typology: 'baseFixed', params: { ...defaultParams('baseFixed'), plateT: 25 }, mainId: 1,
       cases: [{ id: 'c1', forces: new Map([[1, [-300, 0, 0, 0, 0, 0]]]) }], concreteFc: 25,
     };
@@ -121,7 +131,7 @@ describe('a joint laid out for the finite element analysis', () => {
   describe('a rafter into the top of a column', () => {
     const slope = (15 * Math.PI) / 180, cos = Math.cos(slope), sin = Math.sin(slope);
     const RAFTER_AXES: Axes = [[cos, 0, sin], [0, 1, 0], [-sin, 0, cos]];
-    const knee = (forces: [number, number, number, number, number, number]): FeJointSpec => ({
+    const knee = (forces: [number, number, number, number, number, number]): Typed => ({
       origin: [0, 0, 6], members: [member(1, 'column', HEB200, COLUMN_AXES, 'end'), member(3, 'beam', IPE300, RAFTER_AXES, 'start')],
       typology: 'knee', params: { ...defaultParams('knee'), boltD: 20, plateT: 20, rows: 2 }, mainId: 3, cases: [{ id: 'c1', forces: new Map([[3, forces]]) }],
     });
@@ -155,7 +165,7 @@ describe('a joint laid out for the finite element analysis', () => {
   describe('a beam into the web of a column', () => {
     const WEB_COLUMN_AXES: Axes = [[0, 0, 1], [1, 0, 0], [0, 1, 0]];
     const IPE200 = { shape: 'i', h: 0.2, b: 0.1, tf: 0.0085, tw: 0.0056 } as const;
-    const onWeb = (typology: FeJointSpec['typology'], beam: FeJointMember['section'], forces: [number, number, number, number, number, number], extra: Partial<FeJointSpec['params']> = {}): FeJointSpec => ({
+    const onWeb = (typology: Typology, beam: FeJointMember['section'], forces: [number, number, number, number, number, number], extra: Partial<TypologyParams> = {}): Typed => ({
       origin: [0, 0, 3], members: [member(1, 'column', HEB200, WEB_COLUMN_AXES, 'end'), member(2, 'column', HEB200, WEB_COLUMN_AXES, 'start'), member(3, 'beam', beam, BEAM_AXES, 'start')],
       typology, params: { ...defaultParams(typology), ...extra }, mainId: 3, cases: [{ id: 'c1', forces: new Map([[3, forces]]) }],
     });
@@ -165,7 +175,7 @@ describe('a joint laid out for the finite element analysis', () => {
       expect(g.bolts.length).toBeGreaterThan(3);
       for (const b of g.bolts) expect(b.plates.join()).toMatch(/^m[12]\/web,endPlate$/);
       expect(g.welds.every((w) => w.to === 'endPlate')).toBe(true);
-      expect(jointFeLayout(onWeb('endPlate', IPE300, [0, 0, 0, 0, 0, 0]))).toEqual({ unsupportedKey: 'jointFe.unsupported.webClearance' });
+      expect(lay(onWeb('endPlate', IPE300, [0, 0, 0, 0, 0, 0]))).toMatchObject({ unsupportedKey: 'jointFe.unsupported.webClearance' });
     });
 
     it('welds a shear tab to the web, long enough for the beam to begin clear of the flanges', () => {
@@ -184,7 +194,7 @@ describe('a joint laid out for the finite element analysis', () => {
 
   describe('two rafters at an apex', () => {
     const slope = (10 * Math.PI) / 180, cos = Math.cos(slope), sin = Math.sin(slope);
-    const apex = (forces: [number, number, number, number, number, number]): FeJointSpec => ({
+    const apex = (forces: [number, number, number, number, number, number]): Typed => ({
       origin: [0, 0, 8],
       members: [member(1, 'beam', IPE300, [[cos, 0, -sin], [0, 1, 0], [sin, 0, cos]], 'start'), member(2, 'beam', IPE300, [[cos, 0, sin], [0, 1, 0], [-sin, 0, cos]], 'end')],
       typology: 'apex', params: { ...defaultParams('apex'), boltD: 20, plateT: 20, rows: 2 }, mainId: 1, cases: [{ id: 'c1', forces: new Map([[1, forces]]) }],
@@ -216,7 +226,7 @@ describe('a joint laid out for the finite element analysis', () => {
   });
 
   describe('a splice of two members in line', () => {
-    const splice = (forces: [number, number, number, number, number, number], rows = 2): FeJointSpec => ({
+    const splice = (forces: [number, number, number, number, number, number], rows = 2): Typed => ({
       origin: [3, 0, 3], members: [member(1, 'beam', IPE300, BEAM_AXES, 'start'), member(2, 'beam', IPE300, BEAM_AXES, 'end')],
       typology: 'splice', params: { ...defaultParams('splice'), boltD: 20, plateT: 12, rows }, mainId: 1, cases: [{ id: 'c1', forces: new Map([[1, forces], [2, forces]]) }],
     });
@@ -255,7 +265,7 @@ describe('a joint laid out for the finite element analysis', () => {
 
     it('asks for two members of one depth', () => {
       const s = splice([0, 0, 0, 0, 0, 0]);
-      expect(jointFeLayout({ ...s, members: [s.members[0]!, member(2, 'beam', HEB200, BEAM_AXES, 'end')] })).toEqual({ unsupportedKey: 'jointFe.unsupported.spliceSections' });
+      expect(lay({ ...s, members: [s.members[0]!, member(2, 'beam', HEB200, BEAM_AXES, 'end')] })).toMatchObject({ unsupportedKey: 'jointFe.unsupported.spliceSections' });
     });
   });
 
@@ -263,7 +273,7 @@ describe('a joint laid out for the finite element analysis', () => {
     const ANGLE = { shape: 'angle', h: 0.1, b: 0.1, t: 0.01 } as const;
     const r = Math.SQRT1_2;
     const BRACE_AXES: Axes = [[r, 0, r], [0, 1, 0], [-r, 0, r]];
-    const braced = (force: number, brace: FeJointMember['section'] = ANGLE, rows = 3): FeJointSpec => ({
+    const braced = (force: number, brace: FeJointMember['section'] = ANGLE, rows = 3): Typed => ({
       origin: [0, 0, 3],
       members: [member(1, 'column', HEB200, COLUMN_AXES, 'end'), member(2, 'column', HEB200, COLUMN_AXES, 'start'), member(3, 'beam', IPE300, BEAM_AXES, 'start'), { ...member(4, 'brace', brace, BRACE_AXES, 'start'), pinned: true }],
       typology: 'gusset', params: { ...defaultParams('gusset'), boltD: 16, plateT: 10, rows }, mainId: 4, cases: [{ id: 'c1', forces: new Map([[4, [force, 0, 0, 0, 0, 0]]]) }],
@@ -293,14 +303,14 @@ describe('a joint laid out for the finite element analysis', () => {
     }, 120_000);
 
     it('asks for a wall the plate fits on', () => {
-      expect(jointFeLayout(braced(0, { shape: 'box', h: 0.1, b: 0.1, t: 0.006 }))).toEqual({ unsupportedKey: 'jointFe.unsupported.mainShape' });
-      expect(jointFeLayout(braced(0, { shape: 'angle', h: 0.04, b: 0.04, t: 0.004 }))).toEqual({ unsupportedKey: 'jointFe.unsupported.boltEdge' });
-      expect(jointFeLayout(braced(0, { shape: 'i', h: 0.1, b: 0.055, tf: 0.0057, tw: 0.0041 }))).toEqual({ unsupportedKey: 'jointFe.unsupported.webClearance' });
+      expect(lay(braced(0, { shape: 'box', h: 0.1, b: 0.1, t: 0.006 }))).toMatchObject({ unsupportedKey: 'jointFe.unsupported.mainShape' });
+      expect(lay(braced(0, { shape: 'angle', h: 0.04, b: 0.04, t: 0.004 }))).toMatchObject({ unsupportedKey: 'jointFe.unsupported.boltEdge' });
+      expect(lay(braced(0, { shape: 'i', h: 0.1, b: 0.055, tf: 0.0057, tw: 0.0041 }))).toMatchObject({ unsupportedKey: 'jointFe.unsupported.webClearance' });
     });
   });
 
   it('passes a base\'s shear to the anchors without pulling them', () => {
-    const spec: FeJointSpec = {
+    const spec: Typed = {
       origin: [0, 0, 0], members: [member(1, 'column', HEB200, COLUMN_AXES, 'start')], typology: 'baseFixed', params: { ...defaultParams('baseFixed'), plateT: 25 }, mainId: 1,
       cases: [{ id: 'c1', forces: new Map([[1, [-300, 0, 20, 0, 0, 0]]]) }], concreteFc: 25,
     };
@@ -315,7 +325,7 @@ describe('a joint laid out for the finite element analysis', () => {
   }, 120_000);
 
   it('says so when it cannot lay a joint out', () => {
-    expect(jointFeLayout({ ...frame('endPlate', [0, 0, 0, 0, 0, 0]), members: [member(3, 'beam', IPE300, BEAM_AXES, 'start')] })).toEqual({ unsupportedKey: 'jointFe.unsupported.support' });
-    expect(jointFeLayout({ ...frame('endPlate', [0, 0, 0, 0, 0, 0]), members: [member(3, 'beam', null, BEAM_AXES, 'start')] })).toEqual({ unsupportedKey: 'jointFe.unsupported.section' });
+    expect(lay({ ...frame('endPlate', [0, 0, 0, 0, 0, 0]), members: [member(3, 'beam', IPE300, BEAM_AXES, 'start')] })).toMatchObject({ unsupportedKey: 'jointFe.unsupported.support' });
+    expect(lay({ ...frame('endPlate', [0, 0, 0, 0, 0, 0]), members: [member(3, 'beam', null, BEAM_AXES, 'start')] })).toMatchObject({ unsupportedKey: 'jointFe.unsupported.section' });
   });
 });
