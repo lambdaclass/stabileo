@@ -1,4 +1,5 @@
 import { modelStore } from '../store/model.svelte';
+import { physicalPlates } from '../store/physical-plates';
 import { viewVisibility } from '../store/view-state.svelte';
 
 export interface ReplayStep { elements: number[]; shells: string[] }
@@ -58,6 +59,9 @@ export function replaySteps(maxSteps: number): ReplayStep[] {
   const shells: Array<[string, number[]]> = [
     ...[...modelStore.quads].map(([id, q]) => [`q${id}`, q.nodes] as [string, number[]]),
     ...[...modelStore.plates].map(([id, p]) => [`p${id}`, p.nodes] as [string, number[]]),
+    ...physicalPlates()
+      .filter((pl) => (pl.group.members.quads?.length ?? 0) + (pl.group.members.plates?.length ?? 0) === 0)
+      .map((pl) => [`P${pl.id}`, pl.group.members.nodes ?? []] as [string, number[]]),
   ];
   for (const [key, ids] of shells) {
     const pts = pointsOf(ids);
@@ -94,7 +98,7 @@ export function finishReplay(): void {
 export function playReplay(opts: { schedule?: (fn: () => void, ms: number) => unknown } = {}): Promise<void> {
   finishReplay();
   const schedule = opts.schedule ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
-  const count = modelStore.elements.size + modelStore.quads.size + modelStore.plates.size;
+  const count = modelStore.elements.size + modelStore.quads.size + modelStore.plates.size + physicalPlates().length;
   const frames = Math.max(1, Math.round(replayDuration(count) / FRAME_MS));
   const steps = replaySteps(frames);
   if (steps.length <= 1) return Promise.resolve();

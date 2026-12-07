@@ -7,6 +7,7 @@ import { draftBuilding } from '../../pro/ai-building/draft';
 import { parseBuildingSpec } from '../../pro/ai-building/spec';
 import { buildReplay, finishReplay, playReplay, replayDuration, replaySteps } from '../build-replay.svelte';
 import { countDraft, countedTotal } from '../stream-progress';
+import { physicalPlates } from '../../store/physical-plates';
 
 const all = (nx: number, ny: number) => {
   const cells: Array<[number, number]> = [];
@@ -29,6 +30,7 @@ const twoStoreys = {
 };
 
 type Kind = 'column' | 'beam' | 'slab';
+const outlinedPlates = () => physicalPlates().filter((p) => (p.group.members.quads?.length ?? 0) + (p.group.members.plates?.length ?? 0) === 0).length;
 function kindsInOrder(): Array<[number, Kind]> {
   const out: Array<[number, Kind]> = [];
   for (const step of replaySteps(1000)) {
@@ -38,8 +40,9 @@ function kindsInOrder(): Array<[number, Kind]> {
       out.push([Math.max(a.z ?? 0, b.z ?? 0), Math.abs((a.z ?? 0) - (b.z ?? 0)) > 0.05 ? 'column' : 'beam']);
     }
     for (const key of step.shells) {
-      const q = modelStore.quads.get(Number(key.slice(1)))!;
-      out.push([Math.max(...q.nodes.map((n) => modelStore.nodes.get(n)!.z ?? 0)), 'slab']);
+      const id = Number(key.slice(1));
+      const nodes = key[0] === 'P' ? modelStore.model.groups.get(id)!.members.nodes! : key[0] === 'p' ? modelStore.plates.get(id)!.nodes : modelStore.quads.get(id)!.nodes;
+      out.push([Math.max(...nodes.map((n) => modelStore.nodes.get(n)!.z ?? 0)), 'slab']);
     }
   }
   return out;
@@ -51,7 +54,7 @@ describe('the order an AI draft is revealed in', () => {
   it('goes up storey by storey: columns, then beams, then slabs, with every piece once', () => {
     draftBuilding(parseBuildingSpec(twoStoreys));
     const seq = kindsInOrder();
-    expect(seq).toHaveLength(modelStore.elements.size + modelStore.quads.size + modelStore.plates.size);
+    expect(seq).toHaveLength(modelStore.elements.size + modelStore.quads.size + modelStore.plates.size + outlinedPlates());
     const rank = { column: 0, beam: 1, slab: 2 } as const;
     for (let i = 1; i < seq.length; i++) {
       const [z0, k0] = seq[i - 1]!, [z1, k1] = seq[i]!;
@@ -63,7 +66,7 @@ describe('the order an AI draft is revealed in', () => {
 
   it('groups the pieces into at most the steps asked for', () => {
     draftBuilding(parseBuildingSpec(twoStoreys));
-    const n = modelStore.elements.size + modelStore.quads.size;
+    const n = modelStore.elements.size + modelStore.quads.size + modelStore.plates.size + outlinedPlates();
     const steps = replaySteps(4);
     expect(steps.length).toBeLessThanOrEqual(4);
     expect(steps.reduce((k, s) => k + s.elements.length + s.shells.length, 0)).toBe(n);
