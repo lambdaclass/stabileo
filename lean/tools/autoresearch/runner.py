@@ -28,7 +28,8 @@ SYSTEM_PROMPT = (
     "2. Replace only `sorry` with a complete proof (helper lemmas above the target theorem are allowed).\n"
     "3. Never use `sorry`, `admit`, `axiom`, `constant`, `opaque`, `native_decide`, `unsafe`, "
     "`implemented_by`, `#eval`, `#print`, `macro`, `elab`, `notation`, `namespace`, `section`, or `variable`.\n"
-    "4. Return a single ```lean ... ``` code block containing the full self-contained proof."
+    "4. Return a single ```lean ... ``` code block containing the full self-contained proof.\n"
+    "5. No shell or external tools are available; keep thinking concise and write the complete ```lean ... ``` proof directly."
 )
 
 
@@ -138,14 +139,60 @@ def _solve_one_problem(
                 if round_idx == 0 or not seed_diag
                 else build_repair_messages(problem, seed_code, seed_diag)
             )
-            comp: CompletionResult = client.chat(
-                messages,
-                temperature=cfg.preset.temperature,
-                max_tokens=cfg.preset.max_tokens,
+            t0 = monotonic_fn()
+            print(
+                f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} requesting proof from {cfg.effective_model} ...",
+                flush=True,
             )
+            try:
+                comp: CompletionResult = client.chat(
+                    messages,
+                    temperature=cfg.preset.temperature,
+                    top_p=cfg.preset.top_p,
+                    max_tokens=cfg.preset.max_tokens,
+                )
+            except ProviderError as exc:
+                attempts += 1
+                dt = monotonic_fn() - t0
+                if gpu_instance is not None:
+                    gpu_instance.bill_elapsed(
+                        store,
+                        run_id=run_id,
+                        problem_id=problem.problem_id,
+                        model=cfg.effective_model,
+                        status="provider_error",
+                        note=f"r{round_idx + 1}.s{sample_idx + 1}: {str(exc)[:160]}",
+                        monotonic_fn=monotonic_fn,
+                    )
+                else:
+                    store.append_event(
+                        ConsumptionEvent(
+                            timestamp=utc_now(),
+                            run_id=run_id,
+                            problem_id=problem.problem_id,
+                            provider=cfg.preset.provider,
+                            model=cfg.effective_model,
+                            status="provider_error",
+                            note=f"r{round_idx + 1}.s{sample_idx + 1}: {str(exc)[:160]}",
+                        )
+                    )
+                print(
+                    f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} -> provider_error ({dt:.1f}s): {exc}",
+                    flush=True,
+                )
+                continue
             attempts += 1
             candidate = extract_lean_candidate(comp.content)
             vr = verify_fn(lean_root, problem, candidate, cfg.lean_timeout_s)
+            dt = monotonic_fn() - t0
+            print(
+                f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} -> {vr.status} "
+                f"(in={comp.prompt_tokens}, out={comp.completion_tokens}, reasoning={comp.reasoning_chars}ch, {dt:.1f}s)",
+                flush=True,
+            )
+            if not vr.ok and vr.diagnostics:
+                preview = " | ".join(line.strip() for line in vr.diagnostics.splitlines()[:4] if line.strip())
+                print(f"[{problem.problem_id}]   diag: {preview[:260]}", flush=True)
 
             store.append_event(
                 ConsumptionEvent(
@@ -275,6 +322,8 @@ def run_problems_loop(
                 api_key=os.environ.get("OPENAI_API_KEY", "").strip(),
                 input_usd_per_mtok=cfg.preset.input_usd_per_mtok,
                 output_usd_per_mtok=cfg.preset.output_usd_per_mtok,
+                enable_forced_close=True,
+                should_continue=store.is_enabled,
             )
             return _execute_all(client)
 
@@ -282,18 +331,41 @@ def run_problems_loop(
             if vast_manager is None:
                 vast_manager = VastGPUManager(os.environ.get("VAST_API_KEY", ""), store)
             label = problems[0].problem_id if len(problems) == 1 else "ALL"
+            summary = store.summary(run_id=run_id)
+            rem_gpu_s = (cfg.budget.max_gpu_minutes_per_day - summary["gpu_minutes_today"]) * 60.0
+            eff_max_dph = cfg.vast_max_dph_override if cfg.vast_max_dph_override is not None else cfg.preset.vast_max_dph_usd
+            rem_usd = min(
+                cfg.budget.max_usd_per_run - summary["usd_run"],
+                cfg.budget.max_usd_per_day - summary["usd_today"],
+            )
+            rem_usd_s = (rem_usd / eff_max_dph) * 3600.0 if eff_max_dph > 0 else 0.0
+            bounded_ready_timeout_s = min(float(cfg.vast_ready_timeout_s), rem_gpu_s, rem_usd_s)
+            if bounded_ready_timeout_s <= 0.0:
+                return [
+                    RunOutcome(
+                        run_id=run_id,
+                        problem_id=problems[0].problem_id,
+                        proved=False,
+                        attempts=0,
+                        stop_reason="remaining GPU/USD budget too low to boot Vast.ai instance",
+                    )
+                ]
             with vast_manager.ephemeral_gpu(
                 cfg.preset,
                 run_id=run_id,
                 problem_id=label,
                 model_override=cfg.model_override,
-                ready_timeout_s=cfg.vast_ready_timeout_s,
+                max_dph_override=cfg.vast_max_dph_override,
+                min_vram_override_mb=cfg.vast_min_vram_override_mb,
+                ready_timeout_s=bounded_ready_timeout_s,
                 forward_hf_token=cfg.forward_hf_token,
             ) as gpu:
                 client = OpenAICompatClient(
                     base_url=gpu.base_url,
                     model=cfg.effective_model,
                     api_key=gpu.vllm_api_key,
+                    enable_forced_close=True,
+                    should_continue=lambda: store.is_enabled() and store.check_budget(cfg.budget, run_id)[0],
                 )
                 return _execute_all(client, gpu_instance=gpu)
 
