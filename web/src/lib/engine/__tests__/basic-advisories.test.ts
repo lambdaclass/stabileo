@@ -83,7 +83,7 @@ describe('rotary inertia in modal analysis (#370)', () => {
 });
 
 describe('an advisory is shown once', () => {
-  it('the results table does not repeat a warning the canvas banner shows', async () => {
+  it('the results table shows the warning beside its numbers, as the canvas banner does (#1928)', async () => {
     await load('portal-frame');
     const clean = modelStore.solve(false);
     expect(typeof clean).not.toBe('string');
@@ -94,9 +94,9 @@ describe('an advisory is shown once', () => {
     const html = render(ResultsTable).body;
     const { default: Banner } = await import('../../../components/ContainmentBanner.svelte');
     const banner = render(Banner, { props: { disposition: resultsStore.knownIssues, preserveModel: true } }).body;
-    expect((banner + html).match(/#426/g)).toHaveLength(1);
-    expect(html).not.toContain('#426');
-    expect(html).not.toContain('role="alert"');
+    expect(banner.match(/#426/g)).toHaveLength(1);
+    expect(html.match(/#426/g)).toHaveLength(1);
+    expect(html).toContain('role="alert"');
   }, 60_000);
 
   it('the Advanced panel does not render the known-issue messages', async () => {

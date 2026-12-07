@@ -82,8 +82,10 @@
       <NoticeRow kind="withheld" level="blocking" summary={t('notices.kind.withheld')} details={containment.messages} open />
     </div>
   {/if}
-{:else if containment.refused}
-  {#each containment.messages as message}<div role="alert" class="containment-refusal">{message}</div>{/each}
+{:else}
+  {#each containment.messages as message}
+    <div role="alert" class="containment-banner">{message}</div>
+  {/each}
 {/if}
 <!--
   Which load state the table describes.
@@ -297,7 +299,7 @@
 {/if}
 
 <style>
-  .containment-refusal { margin: 6px 8px; padding: 6px 8px; border-left: 3px solid var(--st-danger); background: var(--st-danger-bg); color: var(--st-text); font-size: 0.72rem; line-height: 1.4; }
+  .containment-banner { padding: 12px; border: 2px solid currentColor; margin-bottom: 8px; }
   .withheld-banner { margin-bottom: 8px; }
   .results-case-bar {
     display: flex;
