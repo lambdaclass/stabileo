@@ -9,9 +9,12 @@ import { placeSlabOnPlan } from '../slab-on-plan';
 import { deleteBoundary, placeBoundaryOnPlan } from '../boundary-on-plan';
 import { footprintAt, placeBeamOnPlan, placeColumnOnPlan } from '../draw-on-plan';
 import { ribbedGeometry, ribbedModel, seatSlabSystem, DEFAULT_RIBS } from '../slab-systems';
+import { ribSystem, ribWeight, RIB_GROUP_KIND } from '../slab-ribs';
+import { ribbedProperties } from '../../../engine/design/slabs/ribbed';
 import { physicalPlates, planPlateMesh, preparePlatesForAnalysis } from '../../../store/physical-plates';
 import { beamAxisZ } from '../typology-defaults';
 import type { Level } from '../../grid';
+import { liveCaseId } from '../../../store/use-zones';
 import type { AnalysisResults3D } from '../../../engine/types-3d';
 
 const base: CirculationSpec = { path: [{ x: 0, y: 0 }, { x: 4.5, y: 0 }], width: 1.2, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 };
@@ -39,6 +42,20 @@ describe('a stair laid out along its walking line', () => {
     const l = layoutCirculation({ ...base, path: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }], risers: { 0: 6 }, firstRiser: 0.15 });
     expect(l.flights[0]!.risers).toBe(6);
     expect(l.flights[1]!.zB).toBeCloseTo(3, 9);
+  });
+
+  it('a single flight with fewer risers set by hand still reaches the head level', () => {
+    const l = layoutCirculation({ ...base, risers: { 0: 15 } });
+    expect(l.flights[0]!.risers).toBe(15);
+    expect(l.risers).toBe(15);
+    expect(l.flights[0]!.zB).toBeCloseTo(3, 9);
+  });
+
+  it('many short flights, each kept to one riser at least, still land on the head level', () => {
+    const path = [{ x: 0, y: 0 }, { x: 0.3, y: 0 }, { x: 0.3, y: 0.3 }, { x: 0.6, y: 0.3 }, { x: 0.6, y: 0.6 }];
+    const l = layoutCirculation({ ...base, path, zTo: 0.35 });
+    expect(l.flights.map((f) => f.risers).reduce((a, b) => a! + b!, 0)).toBe(l.risers);
+    expect(l.flights[l.flights.length - 1]!.zB).toBeCloseTo(0.35, 9);
   });
 
   it('a ramp alone takes the slope of the rise over its length, and says when it is too steep', () => {
@@ -141,6 +158,22 @@ describe('a stair put on its supports as loads', () => {
   });
 });
 
+describe('a stair on its supports beside a second, parallel beam', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('puts its head reaction once, on the beam it lands on', () => {
+    placeBeamOnPlan({ a: { x: 4.5, y: -2 }, b: { x: 4.5, y: 2 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    placeBeamOnPlan({ a: { x: 4.9, y: -2 }, b: { x: 4.9, y: 2 }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    const lay = layoutCirculation(base);
+    const r = placeCirculationAsLoads(base, lay, { materialId: 1, waist: 0.15, live: 3 });
+    const total = modelStore.model.loads.filter((l) => l.type === 'distributed3d').reduce((t, l) => {
+      const d = l.data as unknown as { qZI: number; a?: number; b?: number };
+      return t - d.qZI * ((d.b ?? 0) - (d.a ?? 0));
+    }, 0);
+    expect(total, 'the reaction across the stair\'s width, not twice').toBeCloseTo(r.head * 1.2, 6);
+  });
+});
+
 describe('panels, beams by typology and ribbed slabs', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
 
@@ -175,11 +208,14 @@ describe('panels, beams by typology and ribbed slabs', () => {
     expect(beamAxisZ('below', 0.4, 0.15)).toBeCloseTo(-0.35, 9);
   });
 
-  it('models a ribbed slab as its equal stiffness, with its ribs\' weight made up', () => {
+  it('keeps a ribbed slab\'s topping as its plate, its ribs as members, and its real weight', () => {
     const g = ribbedGeometry('waffle', DEFAULT_RIBS)!;
     const m = ribbedModel(g);
-    expect(m.thickness).toBeGreaterThan(0.15);
-    expect(m.thickness).toBeLessThan(DEFAULT_RIBS.h);
+    expect(m.thickness, 'the topping').toBeCloseTo(DEFAULT_RIBS.c, 9);
+    const s = ribSystem({ typology: 'waffle', ribs: DEFAULT_RIBS }, 0)!;
+    expect(s.angles).toEqual([0, 90]);
+    expect(s.h).toBeCloseTo(DEFAULT_RIBS.h - DEFAULT_RIBS.c, 9);
+    expect(25 * m.thickness + ribWeight(s, 25) + m.extraWeight, 'the topping, the rib members and the load weigh the slab').toBeCloseTo(ribbedProperties(g).selfWeight, 9);
     expect(ribbedGeometry('solid', DEFAULT_RIBS)).toBeNull();
   });
 
@@ -195,11 +231,66 @@ describe('panels, beams by typology and ribbed slabs', () => {
     expect(Math.max(...xs) - Math.min(...xs), 'from the column axis 6/6 = 1 m into the bay').toBeCloseTo(1, 6);
     expect(z0.thickness).toBeCloseTo(DEFAULT_RIBS.h, 6);
     preparePlatesForAnalysis();
-    const quads = (modelStore.model.groups.get(r.groupId!)!.members.quads ?? []).map((q) => modelStore.quads.get(q)!);
-    expect(quads.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.h) < 1e-9), 'the shells in the drop panels are solid').toBe(true);
-    expect(quads.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.h) > 1e-3), 'the rest keeps the ribbed equivalent').toBe(true);
+    const grp = modelStore.model.groups.get(r.groupId!)!;
+    const shells = [...(grp.members.quads ?? []).map((q) => modelStore.quads.get(q)!), ...(grp.members.plates ?? []).map((p) => modelStore.plates.get(p)!)];
+    expect(shells.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.h) < 1e-9), 'the shells in the drop panels are solid').toBe(true);
+    expect(shells.some((q) => Math.abs((q.thickness ?? 0) - DEFAULT_RIBS.c) < 1e-9), 'the rest is the topping').toBe(true);
+    const ribs = [...modelStore.model.groups.values()].find((x) => x.kind === RIB_GROUP_KIND && (x.data as { slab?: number }).slab === r.groupId)!;
+    const zones = e.surface.zones!.map((z) => { const xs = z.outline.map(([x]) => x), ys = z.outline.map(([, y]) => y); return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; });
+    const inDrop = (ribs.members.elements ?? []).some((id) => { const el = modelStore.elements.get(id)!; const a = modelStore.nodes.get(el.nodeI)!, b = modelStore.nodes.get(el.nodeJ)!; const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; return zones.some((z) => m.x > z.x0 + 1e-6 && m.x < z.x1 - 1e-6 && m.y > z.y0 + 1e-6 && m.y < z.y1 - 1e-6); });
+    expect((ribs.members.elements ?? []).length, 'its ribs both ways as members').toBeGreaterThan(20);
+    expect(inDrop, 'none in a drop panel').toBe(false);
     expect(planPlateMesh(r.groupId!)?.refused, 'the face offsets it gave are not taken for hand edits').not.toBe('shellEdits');
     seatSlabSystem(r.groupId!, 'solid', DEFAULT_RIBS, 'x');
     expect(physicalPlates().find((p) => p.id === r.groupId)!.surface.zones).toBeUndefined();
+  });
+});
+
+describe('the shells of a stair and a ramp face up', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+  const normalsUp = (quads: number[]) => quads.map((id) => {
+    const [a, b, , d] = modelStore.quads.get(id)!.nodes.map((n) => modelStore.nodes.get(n)!);
+    return (b!.x - a!.x) * (d!.y - a!.y) - (b!.y - a!.y) * (d!.x - a!.x) > 0;
+  });
+  for (const [kind, spec] of [
+    ['dog-leg stair', { path: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 2.4 }, { x: 0, y: 2.4 }], width: 1.1, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 }],
+    ['ramp', { path: [{ x: 0, y: 0 }, { x: 12, y: 0 }], kinds: ['ramp'], width: 1.5, zFrom: 0, zTo: 0.9, riserTarget: 0.175, maxSlope: 0.08 }],
+    ['stair running the other way', { path: [{ x: 4, y: 0 }, { x: 0, y: 0 }], width: 1.1, zFrom: 0, zTo: 2.8, riserTarget: 0.175, maxSlope: 0.08 }],
+  ] as Array<[string, CirculationSpec]>) {
+    it(`${kind}: every flight and landing shell has its local z up`, () => {
+      const r = placeCirculation(spec, layoutCirculation(spec), { materialId: 1, waist: 0.15 });
+      const g = modelStore.model.groups.get(r.groupId!)!;
+      expect(g.members.quads!.length).toBeGreaterThan(0);
+      expect(normalsUp(g.members.quads!).every(Boolean)).toBe(true);
+    });
+  }
+});
+
+describe('a stair drawn as plates meets what bears it, and carries its live load', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('a foot and a head drawn a few centimetres short of the beams go on to them and share their nodes', () => {
+    for (const level of levels) {
+      placeBeamOnPlan({ a: { x: -0.15, y: -1 }, b: { x: -0.15, y: 2 }, width: 0.2, height: 0.5, level, materialId: 1 });
+      placeBeamOnPlan({ a: { x: 4.65, y: -1 }, b: { x: 4.65, y: 2 }, width: 0.2, height: 0.5, level, materialId: 1 });
+    }
+    const spec = { ...base, path: [{ x: 0, y: 0.6 }, { x: 4.5, y: 0.6 }] };
+    const r = placeCirculation(spec, layoutCirculation(spec), { materialId: 1, waist: 0.15 });
+    const nodes = [...new Set(modelStore.model.groups.get(r.groupId!)!.members.quads!.flatMap((q) => modelStore.quads.get(q)!.nodes))];
+    const onBeams = nodes.filter((n) => [...modelStore.elements.values()].some((e) => e.nodeI === n || e.nodeJ === n));
+    expect(onBeams.map((n) => +modelStore.nodes.get(n)!.x.toFixed(6)).sort((a, b) => a - b)).toEqual([-0.15, -0.15, 4.65, 4.65]);
+  });
+
+  it('its live load is per m² of plan: on a flight, times the slope\'s cosine, on the shell', () => {
+    const live = liveCaseId()!;
+    const spec = { ...base, path: [{ x: 0, y: 0 }, { x: 4.5, y: 0 }] };
+    const r = placeCirculation(spec, layoutCirculation(spec), { materialId: 1, waist: 0.15, live: 3 });
+    const quads = modelStore.model.groups.get(r.groupId!)!.members.quads!;
+    const area = (id: number) => { const [a, b, , d] = modelStore.quads.get(id)!.nodes.map((n) => modelStore.nodes.get(n)!); return Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)) * Math.hypot(d.x - a.x, d.y - a.y, (d.z ?? 0) - (a.z ?? 0)); };
+    const total = modelStore.model.loads.filter((l) => l.type === 'surface3d' && (l.data as { caseId?: number }).caseId === live)
+      .reduce((s, l) => s + (l.data as { q: number; quadId: number }).q * area((l.data as { quadId: number }).quadId), 0);
+    expect(quads.length).toBeGreaterThan(0);
+    expect(total, 'the plan\'s 4.5 × 1.2 m at 3 kN/m²').toBeCloseTo(3 * 4.5 * 1.2, 6);
+    expect((modelStore.model.groups.get(r.groupId!)!.data as { circulation: { live?: number } }).circulation.live).toBe(3);
   });
 });

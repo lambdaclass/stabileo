@@ -17,6 +17,7 @@
   import { planDraw } from '../../../lib/store/plan-draw.svelte';
   import { deleteElements, removeSlabHoles, replaceSlab, selectPhysical } from '../../../lib/model/building/edit-physical';
   import { slabState, type SlabState } from '../../../lib/model/building/element-edits';
+  import { slopePlateIds } from '../../../lib/model/building/plate-types';
   import SlabSystemFields from './SlabSystemFields.svelte';
   import { angleName, SPANNED_SLABS as SPANNED } from '../../../lib/model/building/slab-span';
   import ElementList from './elements/ElementList.svelte';
@@ -29,7 +30,9 @@
   const groups = $derived.by(() => {
     void modelStore.model.groups; void modelStore.modelVersion;
     const byId = new Map(physicalGroups().map((g) => [g.id, g]));
-    const all = slabOutlines().flatMap((o) => {
+    // A plate typed a stair or ramp keeps the slab's data for Specifications but is listed in the stairs step.
+    const slopes = slopePlateIds();
+    const all = slabOutlines().filter((o) => !slopes.has(o.id)).flatMap((o) => {
       const g = byId.get(o.id), s = slabState(o.id);
       return g && s ? [{ g, o, s, rest: slabSupport(o, g.data), holes: Math.max(0, (plateEntry(o.id)?.surface.loops.length ?? 1) - 1) }] : [];
     });

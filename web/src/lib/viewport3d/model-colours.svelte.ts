@@ -91,11 +91,12 @@ export function memberColourKey(kind: string | undefined, typology: string | und
 export function shellColourKey(kind: string | undefined, typology: string | undefined, horizontal: boolean): ColourKey {
   if (kind === 'stair') return 'stair';
   if (kind === 'ramp') return 'slab.ramp';
+  if (kind === 'slab' && typology === 'stair') return 'stair';
   if (kind === 'slab') {
     const k = `slab.${typology ?? 'solid'}`;
     return (COLOUR_KEYS as readonly string[]).includes(k) ? (k as ColourKey) : 'slab.solid';
   }
-  if (kind === 'wall') return typology === 'masonry' ? 'wall.masonry' : typology === 'basement' ? 'wall.basement' : 'wall.concrete';
+  if (kind === 'wall') return typology === 'masonry' || typology === 'infill' || typology === 'partition' ? 'wall.masonry' : typology === 'basement' ? 'wall.basement' : 'wall.concrete';
   return horizontal ? 'slab.solid' : 'wall.concrete';
 }
 
@@ -125,6 +126,15 @@ export function physicalIndex(groups: ReadonlyMap<number, GroupLike>): PhysicalI
 }
 
 /** Whether members are coloured by what they are: in PRO, unless coloured by section, material or group. */
+export function colourSignature(groups: ReadonlyMap<number, GroupLike>): string {
+  const parts: string[] = [];
+  for (const g of groups.values()) {
+    const d = physicalDataOf(g as never);
+    if (d) parts.push(`${g.id}:${d.kind}:${d.typology ?? ''}:${(g.members.elements ?? []).join(',')}:${(g.members.quads ?? []).join(',')}:${(g.members.plates ?? []).join(',')}`);
+  }
+  return parts.join('|');
+}
+
 export const byElement = () => uiStore.analysisMode === 'pro' && uiStore.elementColorMode === 'uniform';
 
 type P3 = { x: number; y: number; z?: number };

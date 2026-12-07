@@ -224,7 +224,7 @@ describe('use zones over two floors', () => {
     expect(plan.finishNoCase).toEqual([{ zoneId: z1, zone: 'Estar' }]);
   });
 
-  it('refuses preparation when the curved balcony leaves unmatched stations on the next slab', () => {
+  it('meshes the curved balcony and the slab beside it until they meet, and the floor solves', () => {
     floorWithCurvedBalcony(3);
     expect(preparePlatesForAnalysis().ok).toBe(true);
     const cellsOf = (name: string) => {

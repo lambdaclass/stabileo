@@ -28,3 +28,17 @@ export function storeyLabel(levels: readonly Level[], l: Level): string {
   const c = storeyAt(levels, l.z).ceiling;
   return c ? `${l.name} (${elevation(l.z)} → ${elevation(c.z)} m)` : `${l.name} (${elevation(l.z)} m)`;
 }
+
+export function withElevation(levels: readonly Level[], id: string, z: number): Level[] {
+  const ground = [...levels].filter((l) => !l.foundation).sort((a, b) => a.z - b.z)[0];
+  const moved = levels.find((l) => l.id === id);
+  const d = moved ? z - moved.z : 0;
+  return levels.map((l) => (l.id === id ? { ...l, z } : l.foundation && ground?.id === id ? { ...l, z: l.z + d } : l));
+}
+
+export function freshLevelNames(levels: readonly Level[], from: number, count: number): string[] {
+  const taken = new Set(levels.map((l) => l.name));
+  const out: string[] = [];
+  for (let k = from; out.length < count; k++) if (!taken.has(`N${k}`)) out.push(`N${k}`);
+  return out;
+}

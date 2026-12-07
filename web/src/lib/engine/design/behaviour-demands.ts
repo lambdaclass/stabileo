@@ -30,11 +30,13 @@ export const isDesigned = (behaviour: Behaviour): boolean => behaviour !== 'inac
  * "Of variable section" as the solve has it (`isVariableMember`): a member whose section at J the
  * solve does not use (a truss, two sections that do not blend) was analysed prismatic, with end
  * I's section, and is designed so; the model's findings name it.
+ *
+ * A slab's rib is not a member to design either: its slab's system designs it as the T it is.
  */
 export const isDesignedMember = (
-  e: { type?: string; behaviour?: string; sectionId: number; variableSection?: { sectionJ: number } } | undefined,
+  e: { type?: string; behaviour?: string; sectionId: number; variableSection?: { sectionJ: number }; slabRib?: number } | undefined,
   sections: ReadonlyMap<number, Section>,
-): boolean => !!e && isDesigned(e.behaviour) && !isVariableMember(sections, e);
+): boolean => !!e && isDesigned(e.behaviour) && e.slabRib === undefined && !isVariableMember(sections, e);
 
 const noCompression = (b: Behaviour) => b === 'tensionOnly' || b === 'cable';
 const noTension = (b: Behaviour) => b === 'compressionOnly';

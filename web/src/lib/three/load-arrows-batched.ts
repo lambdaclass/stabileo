@@ -529,14 +529,16 @@ export class LoadArrowsBatched {
 
   // ── Build the renderable group ─────────────────────────────
 
-  build(): THREE.Group {
-    const occluded = unifiedPlates();
+  /** `occluded`: hidden behind the members and shells in front of them, as in a solid view; else drawn over everything. */
+  build(occluded = unifiedPlates()): THREE.Group {
     const group = new THREE.Group();
     group.name = 'loadsBatched';
 
     const overlay = <T extends THREE.Object3D>(o: T): T => {
       o.renderOrder = 3;
       o.frustumCulled = false; // spans the whole model; always drawn
+      const m = (o as unknown as { material?: THREE.Material }).material;
+      if (m) m.depthTest = occluded;
       return o;
     };
 
@@ -617,8 +619,7 @@ export class LoadArrowsBatched {
       const sprite = createTextSpriteCached(l.text, l.colorHex, l.fontSize, true, occluded);
       sprite.scale.set(LABEL_SCREEN, LABEL_SCREEN, 1);
       sprite.position.set(l.x, l.y, l.z);
-      sprite.renderOrder = 3;
-      group.add(sprite);
+      group.add(overlay(sprite));
     }
 
     return group;
