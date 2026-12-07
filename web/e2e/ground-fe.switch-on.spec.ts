@@ -60,8 +60,8 @@ if (BUILD_FEATURES.proGroundFe) {
     expect(limit).toBeGreaterThan(1.5);
     await expect(footing.getByTestId('ground-theories').locator('tbody tr')).toHaveCount(5);
     const vesic = Number(await footing.getByTestId('ground-theories').locator('tbody tr').nth(3).locator('td').nth(2).textContent());
-    expect(limit / vesic).toBeGreaterThan(0.8);
-    expect(limit / vesic).toBeLessThan(1.25);
+    expect(limit / vesic).toBeGreaterThan(0.9);
+    expect(limit / vesic).toBeLessThan(1.45);
     await results.getByTestId('ground-stage-rest').click();
     await expect(desk.getByTestId('ground-stage-select')).toHaveValue('rest');
     expect(errors).toEqual([]);

@@ -14837,6 +14837,7 @@ const fr: Translations = {
   'ground.result.stages': 'Phases',
   'ground.result.skipped': 'non calculée',
   'ground.theories.title': 'Capacité portante par les théories classiques',
+  'ground.theories.ultimate': 'Pression de rupture (kPa)',
   'ground.theories.by': 'Selon',
   'ground.theories.factor': 'Facteur de charge',
   'ground.theories.terzaghi': 'Terzaghi',

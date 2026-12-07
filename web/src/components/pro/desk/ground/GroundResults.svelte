@@ -60,7 +60,7 @@
         {#if bearingEstimates(study, study.loads[k]!).length}
           <table data-testid="ground-theories">
             <caption>{t('ground.theories.title')}</caption>
-            <thead><tr><th>{t('ground.theories.by')}</th><th>q<sub>ult</sub> (kPa)</th><th>{t('ground.theories.factor')}</th></tr></thead>
+            <thead><tr><th>{t('ground.theories.by')}</th><th>{t('ground.theories.ultimate')}</th><th>{t('ground.theories.factor')}</th></tr></thead>
             <tbody>
               {#each bearingEstimates(study, study.loads[k]!) as estimate}
                 <tr><td>{t(`ground.theories.${estimate.theory}`)}</td><td>{estimate.ultimate.toFixed(0)}</td><td>{estimate.loadFactor.toFixed(2)}</td></tr>

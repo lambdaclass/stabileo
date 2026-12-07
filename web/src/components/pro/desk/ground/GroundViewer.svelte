@@ -1,13 +1,14 @@
 <script lang="ts">
   /**
    * A section through the ground, drawn: its regions by layer or coloured by a field in bands,
-   * deformed when asked, with the water level, the loads, the plates with their diagram, the
-   * anchors and the points that are yielding. Drag pans, the wheel zooms to the pointer, a
+   * deformed when asked, with the water level, the loads, the plates with their diagram and the
+   * anchors; over the layers, the points that are yielding. Drag pans, the wheel zooms to the pointer, a
    * double click fits.
    */
   import { onDestroy, onMount } from 'svelte';
   import { t } from '../../../../lib/i18n';
   import { colourFor } from '../../../../lib/three/colour-maps';
+  import { plainContext } from '../../../../lib/theme/ink';
   import { bandValue } from '../../../../lib/engine/contour-scale';
   import ContourLegend from '../../../viewport/ContourLegend.svelte';
   import type { Point, SoilInput, SoilMesh, SoilStageResult } from '../../../../lib/ground/engine-types';
@@ -76,7 +77,7 @@
 
   function draw() {
     void theme;
-    const ctx = canvas?.getContext('2d');
+    const ctx = canvas ? plainContext(canvas) : null;
     if (!ctx) return;
     const ratio = window.devicePixelRatio || 1;
     canvas.width = Math.round(size.w * ratio);
@@ -229,7 +230,7 @@
       }
     }
 
-    if (stage?.ran && field !== 'none') {
+    if (stage?.ran && field === 'none') {
       ctx.fillStyle = token('--st-red');
       for (const point of stage.plasticPoints) {
         const p = place(point.at);
