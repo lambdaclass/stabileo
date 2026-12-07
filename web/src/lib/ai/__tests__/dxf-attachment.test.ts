@@ -26,6 +26,13 @@ const line = (layer: string, x1: number, y1: number, x2: number, y2: number) => 
 describe('a DXF given to Stabileo AI', () => {
   beforeEach(() => modelStore.clear());
 
+  it('boxes a stair layer of a hundred thousand segments, as a hatched one has', () => {
+    const n = 100_000, segments: number[] = [], segLayer: number[] = [];
+    for (let i = 0; i < n; i++) { segments.push(i / n, 2, i / n, 3); segLayer.push(0); }
+    const u: Underlay = { id: 'u', name: 'plan', z: 0, segments, segLayer, layers: ['STAIR'], dx: 0, dy: 0, rotationDeg: 0, visible: true, unit: 'm' };
+    expect(templateContext('plan.dxf', 'm', u)).toMatch(/0\.00,2\.00 → 1\.00,3\.00/);
+  });
+
   it('tells the model the frame, the layers, the drawn columns, the stair and the wall lines in metres, longest first', () => {
     const c = templateContext('plan.dxf', 'mm', underlay());
     expect(c).toMatch(/^\[DXF template "plan\.dxf" is loaded/);

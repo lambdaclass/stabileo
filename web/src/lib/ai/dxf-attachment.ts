@@ -66,8 +66,9 @@ export function templateContext(name: string, declared: string | null, u: Underl
   const columns = columnShapes(segs);
   const stairs = segs.filter((s) => STAIR.test(s.layer));
   const stairBox = stairs.length ? (() => {
-    const xs = stairs.flatMap((s) => [s.a[0], s.b[0]]), ys = stairs.flatMap((s) => [s.a[1], s.b[1]]);
-    return `${f2(Math.min(...xs))},${f2(Math.min(...ys))} → ${f2(Math.max(...xs))},${f2(Math.max(...ys))}`;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const s of stairs) for (const [x, y] of [s.a, s.b]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    return `${f2(x0)},${f2(y0)} → ${f2(x1)},${f2(y1)}`;
   })() : null;
   return [
     `[DXF template "${name}" is loaded in the model at the foundation level, read in ${u.unit === 'm' ? 'metres' : u.unit}${declared && declared !== u.unit ? ` (the file declared ${declared}; its size says ${u.unit})` : ''}.`,

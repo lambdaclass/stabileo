@@ -507,11 +507,11 @@
   }
 
   function showBuildingDraft(resp: BuildModelResponse) {
-    const depth = historyStore.undoCount;
+    const before = historyStore.lastStep;
     try {
       draftBuilding(resp.building!);
     } catch (err) {
-      if (historyStore.undoCount > depth) historyStore.undo();
+      if (historyStore.lastStep !== before) historyStore.undo();
       throw err;
     }
     resultsStore.clear();
