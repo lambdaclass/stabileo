@@ -1,4 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
   "admin.allowlist.addPlaceholder",
@@ -415,6 +417,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "writeLoad.sameAsI",
   "writeLoad.sketch.plan",
   "xls.col.supportType",
+  "cat.region.IN",
   "rcSheets.placement.at",
   "rcSheets.cut.extension",
   "rcSheets.cut.noTension",

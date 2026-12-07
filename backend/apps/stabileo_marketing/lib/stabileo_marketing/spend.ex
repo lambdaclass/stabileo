@@ -92,12 +92,13 @@ defmodule StabileoMarketing.Spend do
   defp upsert_line(line) do
     %AdSpend{created_by_id: line[:created_by_id]}
     |> AdSpend.changeset(Map.delete(line, :created_by_id))
-    |> Repo.insert(on_conflict: {:replace, [:amount, :updated_at]}, conflict_target: @line_fields)
+    |> Repo.insert(on_conflict: {:replace, [:amount, :impressions, :clicks, :updated_at]}, conflict_target: @line_fields)
   end
 
   @doc """
-  Spend inside the window, prorated: `[%{channel, campaign, ad_set, ad, currency, amount}]`,
-  `ad_set`/`ad` empty for spend recorded above that level. A campaign's day counts once: where
+  Spend inside the window, prorated: `[%{channel, campaign, ad_set, ad, currency, amount,
+  impressions, clicks}]`, `ad_set`/`ad` empty for spend recorded above that level, `impressions`
+  and `clicks` nil where the line has none. A campaign's day counts once: where
   several sources recorded it, the platform's own figures win over an import, and an import over
   what was typed.
   """
@@ -117,15 +118,23 @@ defmodule StabileoMarketing.Spend do
 
       case Enum.count(days, &(Map.fetch!(best, campaign_day(s, &1)) == rank(s))) do
         0 -> []
-        ^span -> [counted(s, s.amount)]
-        kept -> [counted(s, Decimal.div(Decimal.mult(s.amount, kept), span))]
+        ^span -> [counted(s, s.amount, 1)]
+        kept -> [counted(s, Decimal.div(Decimal.mult(s.amount, kept), span), kept / span)]
       end
     end)
   end
 
   defp campaign_day(s, day), do: {s.channel, s.campaign |> String.trim() |> String.downcase(), day}
   defp rank(s), do: Map.fetch!(@source_rank, s.source)
-  defp counted(s, amount), do: Map.take(s, [:channel, :campaign, :ad_set, :ad, :currency]) |> Map.put(:amount, amount)
+
+  defp counted(s, amount, share) do
+    s
+    |> Map.take([:channel, :campaign, :ad_set, :ad, :currency])
+    |> Map.merge(%{amount: amount, impressions: part(s.impressions, share), clicks: part(s.clicks, share)})
+  end
+
+  defp part(nil, _share), do: nil
+  defp part(n, share), do: round(n * share)
 
   defp min_date(a, b), do: if(Date.compare(a, b) == :gt, do: b, else: a)
   defp max_date(a, b), do: if(Date.compare(a, b) == :lt, do: b, else: a)

@@ -1,5 +1,7 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   "account.menuLabel",
   "admin.ads.acq.accounts",
   "admin.ads.channel.direct",
@@ -120,6 +122,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "caseDetails.reductionLo",
   "caseDetails.reductionRatio",
   "caseDetails.referenceBadge",
+  "cat.region.CN",
+  "cat.region.IN",
+  "cat.region.JP",
   "cat.series.i-beam",
   "check.opening.demand",
   "cloud.modeBasic",
@@ -627,7 +632,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "status.zoom",
   "steel.coldFormed.lip",
   "steel.grades.bandRow",
+  "steel.grades.region.CN",
   "steel.grades.region.IN",
+  "steel.grades.region.JP",
   "steel.rows.header.state",
   "steel.sheet.lengthWeight",
   "steel.table.status",
