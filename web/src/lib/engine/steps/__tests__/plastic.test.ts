@@ -99,7 +99,7 @@ it('known wrong result: #1927 — teaching methods withhold a factor that disagr
   } finally { wrong.mockRestore(); }
 });
 
-it('known wrong result: #2613 — a sampled triangular-load first yield is reported as an estimate', () => {
+it('known wrong result: #2613 — a triangular-load first yield is found at the exact moment peak, not at a sampled station', () => {
   modelStore.clear();
   const left = modelStore.addNode(0, 0), right = modelStore.addNode(6, 0);
   const member = modelStore.addElement(left, right, 'frame');
@@ -109,18 +109,17 @@ it('known wrong result: #2613 — a sampled triangular-load first yield is repor
   const input = modelStore.buildSolverInput(false)!;
   const beam = { input, pm: planeModel(input), ref: solveReference(input), selection: { members: [], nodes: [] }, options: {} };
   const method = methodById('plasticStatic')!;
-  expect(method.applies(beam)).toMatchObject({ ok: false, issue: 758 });
+  expect(method.applies(beam)).toEqual({ ok: true });
   const analysis = solveCase(beam);
   const exact = 9 * Math.sqrt(3) * analysis.mp(member) / (12 * 6 ** 2);
   const sampledPeak = Math.max(...Array.from({ length: 201 }, (_, station) => {
     const t = station / 200;
     return 12 * 6 ** 2 * (t - t ** 3) / 6;
   }));
-  const sampledFactor = analysis.mp(member) / sampledPeak;
-  expect(analysis.incrementalResult!.steps[0].loadFactor).toBeCloseTo(sampledFactor, 12);
-  expect(sampledFactor).toBeGreaterThan(exact);
+  expect(analysis.mp(member) / sampledPeak).toBeGreaterThan(exact);
+  expect(analysis.incrementalResult!.steps[0].loadFactor).toBeCloseTo(exact, 12);
   const doc = method.build!(beam);
   const first = blocks(doc).find(b => b.kind === 'calc' && b.label?.key === 'course.plastic.st.firstYield');
   if (first?.kind !== 'calc') throw new Error('Missing first yield on the triangular beam');
-  expect(first.result).toBe(`\\boxed{\\widehat{\\lambda}_1 = ${Number(sampledFactor.toPrecision(4))}}`);
+  expect(first.result).toBe(`\\boxed{\\widehat{\\lambda}_1 = ${Number(exact.toPrecision(4))}}`);
 });
