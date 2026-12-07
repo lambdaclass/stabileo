@@ -9,6 +9,9 @@ describe('how the parts of a joint model are named', () => {
     expect(partLabel('m12/topFlange', t)).toBe('<member> 12 · <wall.topFlange>');
     expect(partLabel('endPlate', t)).toBe('<part.endPlate>');
     expect(partLabel('stiffener01', t)).toBe('<part.stiffener> 01');
+    expect(partLabel('endPlate2', t)).toBe('<part.endPlate> 2');
+    expect(partLabel('webPlate1', t)).toBe('<part.webPlate> 1');
+    expect(partLabel('coverTop', t)).toBe('<part.coverTop>');
     expect(partLabel('m7', t)).toBe('<member> 7');
     expect(partLabel('gusset', t)).toBe('gusset');
     expect(partLabel('m3/lip', t)).toBe('<member> 3 · lip');
