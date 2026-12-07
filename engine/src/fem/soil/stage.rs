@@ -18,7 +18,7 @@ use crate::fem::element::plane_beam::PlaneBeam;
 use crate::fem::element::{Context, Element};
 use crate::fem::material::{Material, PointState};
 use crate::fem::model::Model;
-use crate::fem::solve::{solve, Control, Loading, Stop, TangentUpdate};
+use crate::fem::solve::{solve, Control, Loading, Settling, Stop, TangentUpdate};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Config {
@@ -537,6 +537,16 @@ pub(crate) fn weakened(material: &Material, factor: f64) -> Material {
     }
 }
 
+/// Newton's iterations carry a strength trial in a handful of iterations or not at all: beyond
+/// these it is left to the elastic stiffness, whose iterations cost a fraction of Newton's.
+const QUICK_ITERATIONS: usize = 12;
+/// A trial Newton does not carry is tried again with a smaller step, and only with a step of
+/// this size or less with the elastic stiffness: a step too large for Newton is the common
+/// reason, and halving it costs less than hundreds of elastic iterations. Ground whose flow is
+/// not associated has an unsymmetric tangent, whose factorization costs ten times the
+/// symmetric one and which Newton seldom carries through a change of strength: its trials go
+/// straight to the elastic stiffness.
+const PATIENT_BELOW: f64 = 0.05;
 const SAFETY_FIRST_STEP: f64 = 0.1;
 /// The step in the factor grows up to this fraction of the factor reached, so ground far from
 /// failing is not walked there a tenth at a time.
@@ -552,8 +562,9 @@ pub(crate) fn safety(site: &Site, input: &SoilInput, waters: &Waters, stage: &st
     let held = hold(site, input, stage, config, &model, &state.moved)?;
     let loading = Loading { base: loads.clone(), reference: vec![0.0; loads.len()], motion: Vec::new() };
     let options = &input.options;
-    let control = Control { first_step: 1.0, max_step: 1.0, min_step: 1.0, max_steps: 1, max_iterations: options.safety.max_iterations, tangent: TangentUpdate::EveryIteration, arc_length: false, ..options.control };
-    let patient = Control { tangent: TangentUpdate::Never, max_iterations: 5 * options.safety.max_iterations, ..control };
+    let control = Control { max_iterations: options.safety.max_iterations.min(QUICK_ITERATIONS), tangent: TangentUpdate::EveryIteration, arc_length: false, ..options.control };
+    let patient = Control { tangent: TangentUpdate::Never, max_iterations: 5 * options.safety.max_iterations, line_search: false, ..control };
+    let symmetric = model.symmetric();
     let largest = |model: &Model| site.nodes.iter().enumerate().map(|(n, _)| (model.displacement(n, Dof::Ux).powi(2) + model.displacement(n, Dof::Uy).powi(2)).sqrt()).fold(0.0, f64::max);
     let mut run = Run { paths: vec![Vec::new(); site.watch.len()], ..Run::default() };
     let record = |run: &mut Run, model: &Model, factor: f64| {
@@ -564,20 +575,20 @@ pub(crate) fn safety(site: &Site, input: &SoilInput, waters: &Waters, stage: &st
     let mut result = Safety { factor: 1.0, bounded: true, curve: vec![[0.0, 1.0]] };
     record(&mut run, &model, 1.0);
     let (mut step, mut held_in_a_row) = (SAFETY_FIRST_STEP, 0);
+    let mut settling = Settling::new(&mut model, &held.reduction, &loading)?;
     while step >= options.safety.tolerance {
         let trial = result.factor + step;
-        model.materials = site.materials.iter().map(|m| weakened(m, trial)).collect();
-        let mut outcome = solve(&mut model, &held.reduction, &loading, &control, |_, _| {})?;
-        let quick = outcome.completed();
-        if !quick {
-            outcome = solve(&mut model, &held.reduction, &loading, &patient, |_, _| {})?;
+        settling.model().materials = site.materials.iter().map(|m| weakened(m, trial)).collect();
+        let mut found = settling.settle(if symmetric { &control } else { &patient });
+        if symmetric && found.is_none() && step <= PATIENT_BELOW {
+            found = settling.settle(&patient);
         }
         run.steps += 1;
-        run.iterations += outcome.iterations.max(1);
-        if outcome.completed() {
+        run.iterations += found.unwrap_or(0);
+        if found.is_some() {
             result.factor = trial;
-            result.curve.push([largest(&model), trial]);
-            record(&mut run, &model, trial);
+            result.curve.push([largest(settling.model()), trial]);
+            record(&mut run, settling.model(), trial);
             if trial >= options.safety.upper {
                 result.bounded = false;
                 break;
@@ -591,6 +602,7 @@ pub(crate) fn safety(site: &Site, input: &SoilInput, waters: &Waters, stage: &st
             step *= 0.5;
         }
     }
+    drop(settling);
     model.materials = site.materials.iter().map(|m| weakened(m, result.factor)).collect();
     let forces = internal(&mut model)?;
     run.reactions = reactions(&held, &forces, &loads, site);
