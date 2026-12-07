@@ -13867,7 +13867,6 @@ const es: Record<string, string> = {
   "ai.attach.refused.unreadable": "No se pudo leer la imagen.",
   "ai.attach.defaultPrompt": "Armá la estructura que muestran estos planos.",
   "ai.attach.hintPro": "Adjuntá fotos de los planos, o el dibujo DXF mismo, y Stabileo AI arma la estructura de hormigón: sobre una grilla desde imágenes, sobre el dibujo desde un DXF.",
-  "ai.attach.hintPro": "Adjuntá fotos de los planos de planta y Stabileo AI arma la estructura de hormigón sobre una grilla.",
   "ai.sum.building": "Edificio de hormigón sobre una grilla de {nx} × {ny} ejes, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.bld.storeys.one": "{n} piso",
   "ai.sum.bld.storeys.other": "{n} pisos",

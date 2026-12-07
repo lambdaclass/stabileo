@@ -13878,7 +13878,6 @@ const en: Record<string, string> = {
   "ai.attach.refused.unreadable": "The image could not be read.",
   "ai.attach.defaultPrompt": "Build the structure these plans show.",
   "ai.attach.hintPro": "Attach photos of floor plans, or the DXF drawing itself, and Stabileo AI builds the concrete structure: on a grid from images, over the drawing from a DXF.",
-  "ai.attach.hintPro": "Attach photos of floor plans and Stabileo AI builds the concrete structure on a grid.",
   "ai.sum.building": "Concrete building on a grid of {nx} × {ny} axes, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.bld.storeys.one": "{n} storey",
   "ai.sum.bld.storeys.other": "{n} storeys",

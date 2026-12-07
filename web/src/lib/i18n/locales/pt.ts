@@ -13520,7 +13520,6 @@ const pt: Translations = {
   "ai.attach.refused.unreadable": "Não foi possível ler a imagem.",
   "ai.attach.defaultPrompt": "Monte a estrutura que estas plantas mostram.",
   "ai.attach.hintPro": "Anexe fotos das plantas, ou o próprio desenho DXF, e o Stabileo AI monta a estrutura de concreto: sobre uma grade a partir de imagens, sobre o desenho a partir de um DXF.",
-  "ai.attach.hintPro": "Anexe fotos das plantas baixas e a Stabileo AI monta a estrutura de concreto sobre uma grade.",
   "ai.sum.building": "Edifício de concreto sobre uma grade de {nx} × {ny} eixos, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.bld.storeys.one": "{n} andar",
   "ai.sum.bld.storeys.other": "{n} andares",
