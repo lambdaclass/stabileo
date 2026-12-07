@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { findStandingPage } from '../../blog/pages';
+import { LOCALE_NAMES } from '../../i18n/offered';
+import { allDictFor } from '../../i18n/locales/all';
 
 const source = (path: string) => readFileSync(new URL(`../../../components/${path}`, import.meta.url), 'utf8');
 
@@ -14,3 +17,26 @@ it.each(['account/AuthDialog.svelte', 'register/RegisterPage.svelte'])(
     expect(text).not.toMatch(/model_research:\s*(true|false)/);
   },
 );
+
+const STARTS_OFF: Record<string, [terms: string, hint: string]> = {
+  es: ['solo si lo activás: viene apagado', 'Viene apagado'],
+  en: ['only if you turn it on: it starts off', 'Off unless you turn it on'],
+  pt: ['vem desativado', 'Vem desativado'],
+  de: ['Standardmäßig ist es deaktiviert', 'Standardmäßig deaktiviert'],
+  fr: ['désactivé par défaut', 'Désactivé par défaut'],
+  tr: ['varsayılan olarak kapalıdır', 'Varsayılan olarak kapalıdır'],
+  hu: ['alapértelmezés szerint ki van kapcsolva', 'Alapértelmezés szerint kikapcsolva'],
+  it: ['è disattivato per impostazione predefinita', 'Disattivata per impostazione predefinita'],
+  zh: ['此项默认关闭', '默认关闭'],
+  nl: ['het staat standaard uit', 'Standaard uit'],
+  ru: ['по умолчанию эта настройка выключена', 'Выключено, пока вы не включите'],
+};
+
+it('covers every language the app can offer', () => {
+  expect(Object.keys(STARTS_OFF).sort()).toEqual(Object.keys(LOCALE_NAMES).sort());
+});
+
+it.each(Object.entries(STARTS_OFF))('%s: the Terms and the profile hint say research use of saved projects starts off', (locale, [terms, hint]) => {
+  expect(JSON.stringify(findStandingPage('/terms')?.i18n[locale as 'en'])).toContain(terms);
+  expect(allDictFor(locale)['account.researchHint']).toContain(hint);
+});
