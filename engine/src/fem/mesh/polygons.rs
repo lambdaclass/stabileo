@@ -1,8 +1,9 @@
 //! Triangles over a set of polygons that tile a plane region: the layers of a soil profile, a
 //! footing's concrete, an embankment. The polygons share their boundaries, so the mesh is one
 //! piece and every triangle belongs to a polygon; where a corner of one polygon lies on an edge
-//! of another, the edge is split there. Points the mesh must have a node at (the ends of a
-//! loaded strip) and places where it must be finer are given beside the polygons.
+//! of another, the edge is split there. Lines the sides of the triangles must follow (a wall, a
+//! loaded strip), points the mesh must have a node at and places where it must be finer are
+//! given beside the polygons.
 
 use std::collections::BTreeMap;
 
@@ -49,7 +50,9 @@ fn inside(p: [f64; 2], loop_: &[[f64; 2]]) -> bool {
     within
 }
 
-fn key(p: [f64; 2], scale: f64) -> (i64, i64) {
+type Place = (i64, i64);
+
+fn key(p: [f64; 2], scale: f64) -> Place {
     ((p[0] / (SNAP * scale)).round() as i64, (p[1] / (SNAP * scale)).round() as i64)
 }
 
@@ -62,8 +65,22 @@ fn along(p: [f64; 2], a: [f64; 2], b: [f64; 2], scale: f64) -> Option<f64> {
     (off <= 1e-7 * scale && t * length > 1e-7 * scale && (1.0 - t) * length > 1e-7 * scale).then_some(t)
 }
 
-/// Mesh the polygons with triangles of about `size`, of the given order (1, 2 or 4).
-pub fn mesh_polygons(polygons: &[Vec<[f64; 2]>], points: &[[f64; 2]], finer: &[Finer], size: f64, order: usize) -> Result<PolygonMesh, String> {
+/// Where `a`–`b` and `c`–`d` cross, when they are not parallel.
+fn crossing(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> Option<[f64; 2]> {
+    let (r, s) = ([b[0] - a[0], b[1] - a[1]], [d[0] - c[0], d[1] - c[1]]);
+    let cross = r[0] * s[1] - r[1] * s[0];
+    if cross.abs() <= 1e-12 * (r[0] * r[0] + r[1] * r[1]).sqrt() * (s[0] * s[0] + s[1] * s[1]).sqrt() {
+        return None;
+    }
+    let t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / cross;
+    let u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / cross;
+    ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u)).then(|| [a[0] + t * r[0], a[1] + t * r[1]])
+}
+
+/// Mesh the polygons with triangles of about `size`, of the given order (1, 2 or 4). The part of
+/// a line that lies in no polygon is left out. The work is done from the lowest corner of the
+/// polygons, so ground given far from the origin keeps its precision.
+pub fn mesh_polygons(polygons: &[Vec<[f64; 2]>], lines: &[[[f64; 2]; 2]], points: &[[f64; 2]], finer: &[Finer], size: f64, order: usize) -> Result<PolygonMesh, String> {
     if !(size > 0.0) || !size.is_finite() {
         return Err(format!("The element size must be positive, got {size}"));
     }
@@ -78,33 +95,60 @@ pub fn mesh_polygons(polygons: &[Vec<[f64; 2]>], points: &[[f64; 2]], finer: &[F
             return Err(format!("Polygon {k} needs at least three points, all finite, enclosing an area"));
         }
     }
-    if finer.iter().any(|f| !(f.size > 0.0) || !f.size.is_finite() || f.at.iter().any(|v| !v.is_finite())) || points.iter().flatten().any(|v| !v.is_finite()) {
-        return Err("A point of the mesh or a place where it is finer is not finite, or its size is not positive".into());
+    if finer.iter().any(|f| !(f.size > 0.0) || !f.size.is_finite() || f.at.iter().any(|v| !v.is_finite())) || points.iter().flatten().any(|v| !v.is_finite()) || lines.iter().flatten().flatten().any(|v| !v.is_finite()) {
+        return Err("A point or a line of the mesh, or a place where it is finer, is not finite, or its size is not positive".into());
     }
     let all = polygons.iter().flatten();
     let (low, high) = all.fold(([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
     let scale = (high[0] - low[0]).max(high[1] - low[1]);
+    let near = |p: &[f64; 2]| [p[0] - low[0], p[1] - low[1]];
+    let polygons: Vec<Vec<[f64; 2]>> = polygons.iter().map(|polygon| polygon.iter().map(near).collect()).collect();
+    let lines: Vec<[[f64; 2]; 2]> = lines.iter().map(|line| [near(&line[0]), near(&line[1])]).collect();
+    let points: Vec<[f64; 2]> = points.iter().map(near).collect();
+    let finer: Vec<Finer> = finer.iter().map(|f| Finer { at: near(&f.at), size: f.size }).collect();
+    let (polygons, lines, points, finer) = (&polygons[..], &lines[..], &points[..], &finer[..]);
 
-    let corners: Vec<[f64; 2]> = polygons.iter().flatten().chain(points).copied().collect();
-    let mut edges: BTreeMap<((i64, i64), (i64, i64)), ([f64; 2], [f64; 2])> = BTreeMap::new();
-    for polygon in polygons {
-        for i in 0..polygon.len() {
-            let (a, b) = (polygon[i], polygon[(i + 1) % polygon.len()]);
-            if key(a, scale) == key(b, scale) {
-                continue;
+    let sides: Vec<([f64; 2], [f64; 2])> = polygons.iter().flat_map(|polygon| (0..polygon.len()).map(move |i| (polygon[i], polygon[(i + 1) % polygon.len()]))).collect();
+    let mut corners: Vec<[f64; 2]> = polygons.iter().flatten().chain(points).copied().collect();
+    for (k, line) in lines.iter().enumerate() {
+        if key(line[0], scale) == key(line[1], scale) {
+            return Err("A line of the mesh needs two distinct ends".into());
+        }
+        corners.extend(line);
+        corners.extend(sides.iter().copied().chain(lines[..k].iter().map(|other| (other[0], other[1]))).filter_map(|(c, d)| crossing(line[0], line[1], c, d)));
+    }
+    let chain = |a: [f64; 2], b: [f64; 2]| -> Vec<[f64; 2]> {
+        let mut stops: Vec<(f64, [f64; 2])> = corners.iter().filter_map(|&c| along(c, a, b, scale).map(|t| (t, c))).collect();
+        stops.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut chain = vec![a];
+        for (_, c) in stops {
+            if key(c, scale) != key(*chain.last().expect("a start"), scale) {
+                chain.push(c);
             }
-            let mut stops: Vec<(f64, [f64; 2])> = corners.iter().filter_map(|&c| along(c, a, b, scale).map(|t| (t, c))).collect();
-            stops.sort_by(|x, y| x.0.total_cmp(&y.0));
-            let mut chain = vec![a];
-            for (_, c) in stops {
-                if key(c, scale) != key(*chain.last().expect("a start"), scale) {
-                    chain.push(c);
-                }
-            }
+        }
+        if key(b, scale) != key(*chain.last().expect("a start"), scale) {
             chain.push(b);
-            for pair in chain.windows(2) {
-                let (p, q) = if key(pair[0], scale) <= key(pair[1], scale) { (pair[0], pair[1]) } else { (pair[1], pair[0]) };
-                edges.entry((key(p, scale), key(q, scale))).or_insert((p, q));
+        }
+        chain
+    };
+    let ordered = |p: [f64; 2], q: [f64; 2]| if key(p, scale) <= key(q, scale) { (p, q) } else { (q, p) };
+    let mut edges: BTreeMap<(Place, Place), ([f64; 2], [f64; 2])> = BTreeMap::new();
+    for &(a, b) in &sides {
+        if key(a, scale) == key(b, scale) {
+            continue;
+        }
+        for pair in chain(a, b).windows(2) {
+            let (p, q) = ordered(pair[0], pair[1]);
+            edges.entry((key(p, scale), key(q, scale))).or_insert((p, q));
+        }
+    }
+    for line in lines {
+        for pair in chain(line[0], line[1]).windows(2) {
+            let (p, q) = ordered(pair[0], pair[1]);
+            let name = (key(p, scale), key(q, scale));
+            let middle = [0.5 * (p[0] + q[0]), 0.5 * (p[1] + q[1])];
+            if edges.contains_key(&name) || polygons.iter().any(|polygon| inside(middle, polygon)) {
+                edges.entry(name).or_insert((p, q));
             }
         }
     }
@@ -241,7 +285,7 @@ pub fn mesh_polygons(polygons: &[Vec<[f64; 2]>], points: &[[f64; 2]], finer: &[F
         out.mesh.triangles.push(numbers);
         out.polygon.push(*polygon);
     }
-    out.mesh.nodes = nodes;
+    out.mesh.nodes = nodes.into_iter().map(|x| [x[0] + low[0], x[1] + low[1], 0.0]).collect();
     Ok(out)
 }
 
@@ -263,7 +307,7 @@ mod tests {
     #[test]
     fn two_layers_are_one_mesh_that_covers_each_exactly() {
         for order in [1, 2, 4] {
-            let mesh = mesh_polygons(&layers(), &[], &[], 0.8, order).unwrap();
+            let mesh = mesh_polygons(&layers(), &[], &[], &[], 0.8, order).unwrap();
             assert!((area(&mesh, Some(0)) - 30.0).abs() < 1e-9 && (area(&mesh, Some(1)) - 20.0).abs() < 1e-9);
             assert!(mesh.corners.iter().all(|c| { let [a, b, d] = c.map(|n| mesh.mesh.nodes[n as usize]); (b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1]) > 0.0 }));
             let on_interface = mesh.mesh.nodes.iter().filter(|n| (n[1] - 3.0).abs() < 1e-12).count();
@@ -281,7 +325,7 @@ mod tests {
     fn a_corner_on_another_polygons_edge_splits_it_and_asked_points_become_nodes() {
         let mut polygons = layers();
         polygons.push(vec![[4.0, 5.0], [6.0, 5.0], [6.0, 5.6], [4.0, 5.6]]);
-        let mesh = mesh_polygons(&polygons, &[[2.5, 5.0], [7.25, 5.0]], &[], 1.0, 2).unwrap();
+        let mesh = mesh_polygons(&polygons, &[], &[[2.5, 5.0], [7.25, 5.0]], &[], 1.0, 2).unwrap();
         for at in [[4.0, 5.0], [6.0, 5.0], [2.5, 5.0], [7.25, 5.0]] {
             assert!(mesh.mesh.nodes.iter().any(|n| (n[0] - at[0]).abs() < 1e-12 && (n[1] - at[1]).abs() < 1e-12), "a node at {at:?}");
         }
@@ -291,8 +335,8 @@ mod tests {
 
     #[test]
     fn the_mesh_is_finer_where_asked_and_grows_away_from_there() {
-        let plain = mesh_polygons(&layers(), &[], &[], 1.0, 1).unwrap();
-        let graded = mesh_polygons(&layers(), &[[5.0, 5.0]], &[Finer { at: [5.0, 5.0], size: 0.1 }], 1.0, 1).unwrap();
+        let plain = mesh_polygons(&layers(), &[], &[], &[], 1.0, 1).unwrap();
+        let graded = mesh_polygons(&layers(), &[], &[[5.0, 5.0]], &[Finer { at: [5.0, 5.0], size: 0.1 }], 1.0, 1).unwrap();
         assert!(4 * graded.corners.len() > 5 * plain.corners.len());
         let size_near = |mesh: &PolygonMesh, at: [f64; 2], within: f64| {
             let near: Vec<f64> = mesh.corners.iter().filter_map(|c| {
@@ -308,15 +352,43 @@ mod tests {
     }
 
     #[test]
+    fn the_sides_of_the_triangles_follow_the_lines_asked_through_layers_and_along_edges() {
+        let wall = [[4.0, 5.0], [4.0, 1.0]];
+        let strip = [[6.0, 5.0], [8.5, 5.0]];
+        let sloping = [[1.0, 0.5], [3.0, 2.5]];
+        for order in [1, 2] {
+            let mesh = mesh_polygons(&layers(), &[wall, strip, sloping, [[9.0, 5.0], [9.0, 7.0]]], &[], &[], 0.9, order).unwrap();
+            assert!((area(&mesh, None) - 50.0).abs() < 1e-9);
+            let on = |line: [[f64; 2]; 2], n: &[f64; 3]| {
+                let (dx, dy) = (line[1][0] - line[0][0], line[1][1] - line[0][1]);
+                let t = ((n[0] - line[0][0]) * dx + (n[1] - line[0][1]) * dy) / (dx * dx + dy * dy);
+                (-1e-12..=1.0 + 1e-12).contains(&t) && ((n[0] - line[0][0]) * dy - (n[1] - line[0][1]) * dx).abs() < 1e-9
+            };
+            for line in [wall, strip, sloping] {
+                let length = ((line[1][0] - line[0][0]).powi(2) + (line[1][1] - line[0][1]).powi(2)).sqrt();
+                let followed: f64 = mesh.corners.iter().flat_map(|c| [[c[0], c[1]], [c[1], c[2]], [c[2], c[0]]]).filter(|e| e.iter().all(|&n| on(line, &mesh.mesh.nodes[n as usize]))).map(|e| {
+                    let (a, b) = (mesh.mesh.nodes[e[0] as usize], mesh.mesh.nodes[e[1] as usize]);
+                    ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2)).sqrt()
+                }).sum();
+                let sides = if line == strip { 1.0 } else { 2.0 };
+                assert!((followed - sides * length).abs() < 1e-9, "order {order}: sides of triangles cover {followed} of a line of {length}");
+            }
+            assert!(mesh.mesh.nodes.iter().any(|n| (n[0] - 4.0).abs() < 1e-12 && (n[1] - 3.0).abs() < 1e-12), "a node where the wall crosses the layers");
+            assert!(mesh.mesh.nodes.iter().all(|n| n[1] <= 5.0 + 1e-12), "nothing above the ground");
+        }
+        assert!(mesh_polygons(&layers(), &[[[1.0, 1.0], [1.0, 1.0]]], &[], &[], 1.0, 1).is_err());
+    }
+
+    #[test]
     fn the_same_polygons_give_the_same_mesh_and_bad_ones_are_refused() {
-        let a = mesh_polygons(&layers(), &[], &[], 0.7, 2).unwrap();
-        let b = mesh_polygons(&layers(), &[], &[], 0.7, 2).unwrap();
+        let a = mesh_polygons(&layers(), &[], &[], &[], 0.7, 2).unwrap();
+        let b = mesh_polygons(&layers(), &[], &[], &[], 0.7, 2).unwrap();
         assert_eq!(a.mesh.triangles, b.mesh.triangles);
         assert!(a.mesh.nodes.iter().zip(&b.mesh.nodes).all(|(x, y)| x[0].to_bits() == y[0].to_bits() && x[1].to_bits() == y[1].to_bits()));
-        assert!(mesh_polygons(&layers(), &[], &[], 0.0, 2).is_err());
-        assert!(mesh_polygons(&layers(), &[], &[], 1.0, 3).is_err());
-        assert!(mesh_polygons(&[vec![[0.0, 0.0], [1.0, 0.0]]], &[], &[], 1.0, 1).is_err());
+        assert!(mesh_polygons(&layers(), &[], &[], &[], 0.0, 2).is_err());
+        assert!(mesh_polygons(&layers(), &[], &[], &[], 1.0, 3).is_err());
+        assert!(mesh_polygons(&[vec![[0.0, 0.0], [1.0, 0.0]]], &[], &[], &[], 1.0, 1).is_err());
         let crossing = vec![vec![[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [0.0, 4.0]], vec![[2.0, 2.0], [6.0, 2.0], [6.0, 6.0], [2.0, 6.0]]];
-        assert!(mesh_polygons(&crossing, &[], &[], 1.0, 1).unwrap_err().contains("cross"));
+        assert!(mesh_polygons(&crossing, &[], &[], &[], 1.0, 1).unwrap_err().contains("cross"));
     }
 }

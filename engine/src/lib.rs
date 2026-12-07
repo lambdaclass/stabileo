@@ -1373,6 +1373,27 @@ pub fn preview_joint(json: &str) -> Result<String, JsValue> {
     to_json(&geometry)
 }
 
+/// Analyse a section through the ground in stages: stresses at rest, digging and filling, plates
+/// and anchors, loads, water levels and the factor of safety by strength reduction
+/// (`fem::soil`). JSON `SoilInput` in → JSON `SoilResult` out.
+#[wasm_bindgen]
+pub fn analyze_soil(json: &str) -> Result<String, JsValue> {
+    let input: fem::soil::SoilInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let result = fem::soil::analyze(&input).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&result)
+}
+
+/// The mesh of a ground model with its plates, anchors and fixities, for drawing it. JSON
+/// `SoilInput` in → JSON `MeshResult` out.
+#[wasm_bindgen]
+pub fn preview_soil(json: &str) -> Result<String, JsValue> {
+    let input: fem::soil::SoilInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let mesh = fem::soil::preview(&input).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&mesh)
+}
+
 // ==================== Section Analysis ====================
 
 /// Compute cross-section properties from polygon geometry. JSON: SectionInput

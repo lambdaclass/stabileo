@@ -61,6 +61,9 @@ pub struct PlaneElement {
     rule: Rc<TriangleRule>,
     committed: Vec<PointState>,
     trial: Vec<PointState>,
+    pore_stiffness: f64,
+    excess: Vec<f64>,
+    excess_trial: Vec<f64>,
 }
 
 const MAX_NODES: usize = 15;
@@ -78,7 +81,28 @@ impl PlaneElement {
         assert_eq!(nodes.len(), rule.basis.len(), "the element has as many nodes as its basis");
         assert!(nodes.len() <= MAX_NODES, "triangles up to order 4");
         let n = rule.points.len();
-        PlaneElement { nodes, material, kind, thickness, rule: Rc::clone(rule), committed: vec![PointState::default(); n], trial: vec![PointState::default(); n] }
+        PlaneElement { nodes, material, kind, thickness, rule: Rc::clone(rule), committed: vec![PointState::default(); n], trial: vec![PointState::default(); n], pore_stiffness: 0.0, excess: vec![0.0; n], excess_trial: vec![0.0; n] }
+    }
+
+    pub fn pore_stiffness(&self) -> f64 {
+        self.pore_stiffness
+    }
+
+    /// The pore fluid cannot leave: a change of volume raises its pressure by this stiffness
+    /// times the volumetric strain, and the material's law then acts on the effective stress.
+    /// Zero lets the fluid drain; the excess pressure already there stays.
+    pub fn set_pore_stiffness(&mut self, stiffness: f64) {
+        self.pore_stiffness = stiffness;
+    }
+
+    /// Excess pore pressure at each integration point, positive when it pushes.
+    pub fn excess_pressures(&self) -> &[f64] {
+        &self.excess
+    }
+
+    pub fn clear_excess_pressures(&mut self) {
+        self.excess.fill(0.0);
+        self.excess_trial.fill(0.0);
     }
 
     pub fn rule(&self) -> &TriangleRule {
@@ -166,16 +190,28 @@ impl PlaneElement {
             }
             let update = material.update(&self.committed[ip], &strain);
             self.trial[ip] = update.state;
-            let s = &update.state.stress;
+            let pressure = self.excess[ip] - self.pore_stiffness * (strain[0] + strain[1] + strain[2]);
+            self.excess_trial[ip] = pressure;
+            let mut s = update.state.stress;
+            for direct in s.iter_mut().take(3) {
+                *direct -= pressure;
+            }
             for i in 0..m {
                 force[2 * i] += (g.dn_dx[i] * s[0] + g.dn_dy[i] * s[3] + g.hoop[i] * s[2]) * g.volume;
                 force[2 * i + 1] += (g.dn_dy[i] * s[1] + g.dn_dx[i] * s[3]) * g.volume;
             }
             if let Some((kind, k)) = tangent.as_mut() {
-                let d = match kind {
+                let mut d = match kind {
                     TangentKind::Consistent => update.tangent,
                     TangentKind::Elastic => material.elastic_tangent(),
                 };
+                if self.pore_stiffness != 0.0 {
+                    for row in d.iter_mut().take(3) {
+                        for entry in row.iter_mut().take(3) {
+                            *entry += self.pore_stiffness;
+                        }
+                    }
+                }
                 for j in 0..m {
                     let (bx, by, bh) = (g.dn_dx[j] * g.volume, g.dn_dy[j] * g.volume, g.hoop[j] * g.volume);
                     let mut c0 = [0.0; 4];
@@ -200,19 +236,51 @@ impl PlaneElement {
 
     pub fn commit(&mut self) {
         self.committed.copy_from_slice(&self.trial);
+        self.excess.copy_from_slice(&self.excess_trial);
     }
 
     /// Nodal forces of a force per unit volume, in the element's degrees of freedom.
     pub fn body_force(&self, nodes: &[[f64; 3]], density: [f64; 2], out: &mut [f64]) -> Result<(), String> {
+        self.distributed_force(nodes, |_| density, out)
+    }
+
+    /// As `body_force`, with the force per unit volume given at each position.
+    pub fn distributed_force(&self, nodes: &[[f64; 3]], density: impl Fn([f64; 2]) -> [f64; 2], out: &mut [f64]) -> Result<(), String> {
         out.fill(0.0);
         for point in &self.rule.points {
             let g = self.geometry(nodes, point)?;
+            let b = density(self.position(nodes, point));
             for i in 0..self.nodes.len() {
-                out[2 * i] += point.n[i] * density[0] * g.volume;
-                out[2 * i + 1] += point.n[i] * density[1] * g.volume;
+                out[2 * i] += point.n[i] * b[0] * g.volume;
+                out[2 * i + 1] += point.n[i] * b[1] * g.volume;
             }
         }
         Ok(())
+    }
+
+    /// Nodal forces with which a pressure inside the element (positive when it pushes) acts on
+    /// its nodes: a pore pressure that is given, as that of water at rest, loads the skeleton
+    /// with them.
+    pub fn pressure_force(&self, nodes: &[[f64; 3]], pressure: impl Fn([f64; 2]) -> f64, out: &mut [f64]) -> Result<(), String> {
+        out.fill(0.0);
+        for point in &self.rule.points {
+            let g = self.geometry(nodes, point)?;
+            let p = pressure(self.position(nodes, point)) * g.volume;
+            for i in 0..self.nodes.len() {
+                out[2 * i] += (g.dn_dx[i] + g.hoop[i]) * p;
+                out[2 * i + 1] += g.dn_dy[i] * p;
+            }
+        }
+        Ok(())
+    }
+
+    fn position(&self, nodes: &[[f64; 3]], point: &RulePoint) -> [f64; 2] {
+        let mut x = [0.0; 2];
+        for i in 0..self.nodes.len() {
+            x[0] += point.n[i] * nodes[self.nodes[i] as usize][0];
+            x[1] += point.n[i] * nodes[self.nodes[i] as usize][1];
+        }
+        x
     }
 
     pub fn volume(&self, nodes: &[[f64; 3]]) -> Result<f64, String> {
@@ -221,18 +289,7 @@ impl PlaneElement {
 
     /// Position of each integration point.
     pub fn point_positions(&self, nodes: &[[f64; 3]]) -> Vec<[f64; 2]> {
-        self.rule
-            .points
-            .iter()
-            .map(|p| {
-                let mut x = [0.0; 2];
-                for i in 0..self.nodes.len() {
-                    x[0] += p.n[i] * nodes[self.nodes[i] as usize][0];
-                    x[1] += p.n[i] * nodes[self.nodes[i] as usize][1];
-                }
-                x
-            })
-            .collect()
+        self.rule.points.iter().map(|p| self.position(nodes, p)).collect()
     }
 }
 
@@ -355,6 +412,43 @@ mod tests {
             assert!((state.stress[0] - (d[0][0] + d[0][2]) * a).abs() < 1e-12);
             assert!((state.stress[2] - (d[2][0] + d[2][2]) * a).abs() < 1e-12);
             assert!((state.stress[1] - (d[1][0] + d[1][2]) * a).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn a_fluid_that_cannot_leave_takes_the_change_of_volume_and_a_given_pressure_loads_the_nodes() {
+        let materials = [Material::Elastic(Elastic { e: 200.0, nu: 0.25 })];
+        for order in [1, 2, 4] {
+            let (mut e, nodes) = element(order, PlaneKind::PlaneStrain);
+            e.set_pore_stiffness(5000.0);
+            let a = -1e-3;
+            let du: Vec<f64> = nodes.iter().flat_map(|x| [a * x[0], a * x[1]]).collect();
+            let (f, k) = evaluate(&mut e, &nodes, &materials, &du);
+            let d = crate::fem::tensor::isotropic_stiffness(200.0, 0.25);
+            let n = du.len();
+            for i in 0..n {
+                let kf: f64 = (0..n).map(|c| k[i * n + c] * du[c]).sum();
+                assert!((kf - f[i]).abs() < 1e-9, "order {order}: the tangent carries the fluid's stiffness");
+            }
+            e.commit();
+            assert!(e.excess_pressures().iter().all(|p| (p - 5000.0 * 2e-3).abs() < 1e-12));
+            assert!(e.states().iter().all(|s| (s.stress[0] - (d[0][0] + d[0][1]) * a).abs() < 1e-12), "the law sees the effective stress");
+            let mut held = vec![0.0; n];
+            e.pressure_force(&nodes, |_| 10.0, &mut held).unwrap();
+            let mut total = vec![0.0; n];
+            e.evaluate(&Context { nodes: &nodes, materials: &materials }, &du, &vec![0.0; n], &mut total, None).unwrap();
+            let effective: Vec<f64> = {
+                let mut drained = e.clone();
+                drained.clear_excess_pressures();
+                let mut out = vec![0.0; n];
+                drained.evaluate(&Context { nodes: &nodes, materials: &materials }, &du, &vec![0.0; n], &mut out, None).unwrap();
+                out
+            };
+            for i in 0..n {
+                assert!((effective[i] - total[i] - held[i]).abs() < 1e-9, "order {order}: a pressure of 10 in the element is the force of a given pressure of 10");
+            }
+            let (fx, fy): (f64, f64) = (0..nodes.len()).fold((0.0, 0.0), |s, i| (s.0 + held[2 * i], s.1 + held[2 * i + 1]));
+            assert!(fx.abs() < 1e-10 && fy.abs() < 1e-10, "a uniform pressure pushes on nothing as a whole");
         }
     }
 
