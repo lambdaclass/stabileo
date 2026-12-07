@@ -896,6 +896,16 @@ pub fn compute_influence_line_3d(json: &str) -> Result<String, JsValue> {
     to_json(&result)
 }
 
+/// Influence matrix of a 3D structure: responses at targets to a unit downward force at each load node. JSON: InfluenceMatrixInput3D
+#[wasm_bindgen]
+pub fn compute_influence_matrix_3d(json: &str) -> Result<String, JsValue> {
+    let input: postprocess::influence::InfluenceMatrixInput3D = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let result = postprocess::influence::compute_influence_matrix_3d(&input)
+        .map_err(|e| JsValue::from_str(&e))?;
+    to_json(&result)
+}
+
 // ==================== Section Stress ====================
 
 /// Compute 2D section stress. JSON: SectionStressInput

@@ -66,8 +66,8 @@ def check(cid, code, text, s, expect, witness_vars=()):
 # ---------------------------------------------------------------- partitions
 def partitions():
     """Total gravity design load = specified live load L0 + partition allowance."""
-    def asce(L):   # §4.3.2: 15 psf (0.72 kN/m²) unless L0 > 80 psf (3.83)
-        return L + If(L > q("3.83"), q(0), q("0.72"))
+    def asce(L):   # §4.3.2: 15 psf (0.72 kN/m²) unless L0 >= 80 psf (3.83)
+        return L + If(L >= q("3.83"), q(0), q("0.72"))
 
     def cirsoc(L):  # §4.3.2: 0.75 kN/m² unless L0 > 3.85
         return L + If(L > q("3.85"), q(0), q("0.75"))

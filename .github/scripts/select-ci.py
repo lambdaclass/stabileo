@@ -128,13 +128,17 @@ def area(path):
             or path == 'testing/ROADMAP.md'
             or ('/' not in path and path.endswith('.md'))):
         return 'docs'
+    if path.startswith('lean/'):
+        return 'lean'
     if path.startswith('specs/') and path.endswith('.md'):
         return 'docs'
     if path.startswith('backend/'):
         return 'backend'
     if path.startswith('research/') and path.endswith('.md') and not path.startswith('research/tools/'):
         return 'prose'
-    if path.startswith(('research/', 'web/src/components/research/')) or re.fullmatch(r'web/e2e/research[^/]*\.spec\.ts', path):
+    if path.startswith('web/src/components/research/') or re.fullmatch(r'web/e2e/research[^/]*\.spec\.ts', path):
+        return 'web_research'
+    if path.startswith('research/'):
         return 'research'
     if path.startswith('web/src/components/tools/') or re.fullmatch(r'web/e2e/tools[^/]*\.spec\.ts', path):
         return 'tools'
@@ -146,15 +150,19 @@ def area(path):
 
 
 def narrow(areas, queue):
-    if not areas - {'docs', 'prose'}:
+    if not areas - {'docs', 'prose', 'lean'}:
         return 'prose' if 'prose' in areas else 'docs'
-    if areas - {'docs'} == {'backend'}:
+    if areas - {'docs', 'lean'} == {'backend'}:
         return 'backend'
     if 'backend' in areas:
         return 'full'
-    areas = areas - {'docs', 'prose'}
+    areas = areas - {'docs', 'prose', 'lean'}
     if queue:
-        return 'site' if areas <= {'site', 'research', 'tools'} else 'full'
+        return 'site' if areas <= {'site', 'research', 'web_research', 'tools'} else 'full'
+    if areas <= {'web_research', 'research'}:
+        return 'research'
+    if areas <= {'site', 'web_research', 'tools'} and len(areas) > 1:
+        return 'site'
     return next(iter(areas)) if len(areas) == 1 else 'full'
 
 

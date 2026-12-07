@@ -166,6 +166,7 @@ let wasmSolveWithImperfections3d: ((json: string) => string) | null = null;
 
 // 3D influence line
 let wasmComputeInfluenceLine3d: ((json: string) => string) | null = null;
+let wasmComputeInfluenceMatrix3d: ((json: string) => string) | null = null;
 
 // Section analysis
 let wasmAnalyzeSection: ((json: string) => string) | null = null;
@@ -381,6 +382,7 @@ export async function initSolver(): Promise<void> {
 
     // 3D influence line
     wasmComputeInfluenceLine3d = wasm.compute_influence_line_3d ?? null;
+    wasmComputeInfluenceMatrix3d = wasm.compute_influence_matrix_3d ?? null;
 
     // Section analysis
     wasmAnalyzeSection = wasm.analyze_section ?? null;
@@ -2356,6 +2358,17 @@ export function computeInfluenceLine3D(config: any): any {
     config = { ...config, solver: input3DToWireObject(config.solver) };
   }
   return JSON.parse(wasmComputeInfluenceLine3d(finiteWireJson(config)));
+}
+
+export type InfluenceTarget3D =
+  | { kind: 'member'; elementId: number; end: 'start' | 'end'; quantity: 'N' | 'Vy' | 'Vz' | 'T' | 'My' | 'Mz' }
+  | { kind: 'reaction'; nodeId: number; quantity: 'Fx' | 'Fy' | 'Fz' | 'Mx' | 'My' | 'Mz' };
+
+/** Responses at `targets` to a unit downward force at each load node: `values[t * loadNodes.length + k]`. */
+export function computeInfluenceMatrix3D(solver: SolverInput3D, loadNodes: readonly number[], targets: readonly InfluenceTarget3D[]): Float64Array {
+  if (!wasmReady || !wasmComputeInfluenceMatrix3d) throw new Error('WASM influence matrix 3D not available.');
+  const out = JSON.parse(wasmComputeInfluenceMatrix3d(finiteWireJson({ solver: input3DToWireObject(solver), loadNodes, targets }))) as { values: number[] };
+  return Float64Array.from(out.values);
 }
 
 // ─── Section Analysis ─────────────────────────────────────────────

@@ -6,6 +6,7 @@ export const TRACKS: readonly Track[] = ['math', 'engineering'];
 
 export const PORTFOLIO_DOI = '10.5281/zenodo.24876554';
 export const SOURCE_URL = 'https://github.com/lambdaclass/stabileo/tree/main/research/papers';
+export const LEAN_URL = 'https://github.com/lambdaclass/stabileo/tree/main/lean';
 
 export const STABILEO_PAPERS: Readonly<Record<string, { n: number; track: Track; thumb: string; working?: true; interactive?: true }>> = {
   'carrone-2026-first-yield-collapse': { n: 1, track: 'math', thumb: 'p01-ratchet', interactive: true },
