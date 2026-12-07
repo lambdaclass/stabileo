@@ -9,8 +9,16 @@ const body: PostBody = {
       "t": "Dalla 0.4.0 abbiamo continuato a controllare Stabileo da più lati insieme: il solutore contro soluzioni pubblicate e altri programmi, le verifiche di progetto contro esempi svolti, la stessa struttura rinumerata, riscalata e spostata, e i file salvati dalle versioni precedenti. Ha portato a trovare altri ventitré difetti che potevano dare un risultato errato o non a favore di sicurezza. Ciascuno ha un bollettino che dice cosa non andava, chi è interessato e cosa ricontrollare. Ventuno sono corretti. Per SA-2026-040 la verifica a torsione resta incompleta e il collasso plastico 2D (SA-2026-044) resta rifiutato finché non si corregge #758."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Un magazzino in calcestruzzo della galleria PRO di Stabileo, con pareti modellate come gusci e copertura a capriate in acciaio.",
+      "caption": "Un modello con pareti a guscio. I progetti con gusci risolti prima della 0.5.0 citano l’avviso SA-2026-047 all’apertura."
+    },
+    {
       "k": "note",
-      "t": "stabileo.com pubblica ogni modifica appena viene integrata, quindi la maggior parte di queste correzioni è già online, ciascuna dal giorno in cui è stata integrata. I progetti salvati prima di una modifica che li riguarda chiedono un ricontrollo quando vengono aperti, nella lingua del lettore. Due correzioni non possono farlo: un modello 2D ricavato da 3D prima di #1295 si apre senza avviso, perché a essere sbagliato era il modello (SA-2026-035). Riparti dal modello 3D originale: ricavane un nuovo ritaglio 2D oppure risolvi direttamente l’originale in 3D. Lo stesso vale per un rettangolo o un tubo importato da Excel o IFC prima di #1310 (SA-2026-039): importalo di nuovo."
+      "t": "stabileo.com pubblica ogni modifica appena viene integrata, quindi la maggior parte di queste correzioni è già online, ciascuna dal giorno in cui è stata integrata. I progetti salvati prima di una modifica che li riguarda chiedono un ricontrollo quando vengono aperti, nella lingua del lettore. Due correzioni non possono farlo: un modello 2D ricavato da 3D prima di #1295 si apre senza avviso, perché a essere sbagliato era il modello (SA-2026-035). Riparti dal modello 3D originale e risolvi un nuovo ritaglio, oppure risolvi direttamente quel modello originale in 3D. Lo stesso vale per un rettangolo o un tubo importato da Excel o IFC prima di #1310 (SA-2026-039): importalo di nuovo."
     },
     {
       "k": "img",
@@ -65,7 +73,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "L’instabilità 2D sovrastimava il fattore delle aste la cui compressione cresce lungo di esse: da +43 % a +68 % per un’asta",
+          "Per la mensola 2D con un’asta il fattore era sovrastimato del 43 % con compressione massima in punta e sottostimato del 37 % con compressione massima al vincolo. La concentrazione della compressione dove la pendenza trasversale del modo di instabilità |w′| è massima può rendere non cautelativo l’uso dello sforzo medio.",
           "Alta"
         ],
         [
@@ -101,7 +109,7 @@ const body: PostBody = {
         [
           "SA-2026-047",
           "49",
-          "In un modello con gusci, un caso di carico che imponeva uno spostamento di vincolo perdeva tutte le sue tensioni nei gusci, quindi combinazioni e inviluppi sommavano solo le tensioni nei gusci degli altri casi: le tensioni combinate nei gusci potevano essere non a favore di sicurezza, senza avviso. Nelle versioni 0.2.0, 0.3.0 e 0.4.0 (#1676)",
+          "In un modello con gusci, un caso di carico che imponeva uno spostamento di vincolo perdeva tutte le sue tensioni nei gusci, quindi le combinazioni sommavano i contributi fattorizzati senza quel caso e gli inviluppi selezionavano gli estremi da risultati incompleti: le tensioni combinate nei gusci potevano essere non a favore di sicurezza, senza avviso. Nelle versioni 0.2.0, 0.3.0 e 0.4.0 (#1676)",
           "Alta"
         ]
       ]
@@ -166,7 +174,7 @@ const body: PostBody = {
         "L’assistente AI funziona con la tua chiave Anthropic o OpenAI, conservata solo nel tuo browser, e /tools ha modelli dal vivo che il motore risolve di nuovo mentre muovi un cursore.",
         "PRO: piano tipo e piani simili, risultati delle piastre per unità di larghezza con momenti e direzioni principali, la relazione dopo l’analisi, un visualizzatore di sola lettura con “Duplica e modifica”, e un IFC collegato disegnato come riferimento 3D.",
         "I file salvati dalle versioni 0.2.0, 0.3.0 e 0.4.0 si aprono, migrano e danno gli stessi risultati a ogni modifica, tranne dove si applica una modifica dei risultati registrata; un file salvato da una versione più recente viene rifiutato con un messaggio che lo dice.",
-        "La stessa struttura, dopo un cambio di unità equivalente, una rinumerazione, un’inversione o una traslazione, deve dare la stessa risposta espressa in unità comuni, verificata su 17 tipi di analisi a ogni modifica e su 8.192 modelli generati ogni notte.",
+        "La stessa struttura espressa in unità equivalenti, rinumerata, invertita o traslata deve dare la stessa risposta dopo la conversione in unità fisiche comuni, verificata su 17 tipi di analisi a ogni modifica e su 8.192 modelli generati ogni notte.",
         "Corretti anche: l’interazione suolo-struttura riporta le sue reazioni vincolari, che prima restituiva vuote (#1675); i gusci di due famiglie numerati allo stesso modo vengono rifiutati da combinazioni e inviluppi invece di combinarne uno al posto dell’altro (#1669); e le tensioni di von Mises e principali dei gusci non vanno più in overflow o underflow a grandezze estreme, con risultati nell’intervallo normale identici bit per bit (#1688).",
         "Un progetto calcolato con una versione che aveva un errore noto di risultato sbagliato in una funzione che usa cita il bollettino finché non viene calcolato di nuovo (#1657), e i progetti registrano ogni analisi eseguita, quindi un bollettino su un’analisi resta finché quell’analisi non viene eseguita di nuovo (#1663).",
         "Più veloce: il salvataggio automatico ogni 30 s salta un progetto invariato (#1664), un grande spazio di lavoro 3D si riapre con meno memoria da liberare (#1668), e i risultati 3D pubblicati sono congelati così la verifica di rifiuto per problema noto viene eseguita una volta per risultato (#1689).",

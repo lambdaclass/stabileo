@@ -23,6 +23,7 @@
     "hi": "आवरण के घटक परिणामों की जाँच करें",
     "id": "Periksa hasil penyusun selubung",
     "it": "Verificare i risultati che compongono l’inviluppo",
+    "nl": "Controleer de bijdragers aan de omhullende opnieuw",
     "ja": "包絡を構成する結果を再確認する",
     "ko": "포락선을 구성하는 결과 확인",
     "ru": "Проверка результатов, образующих огибающую"
@@ -40,6 +41,7 @@
     "hi": "किसी घटक परिणाम में बदलाव के बाद आवरण की दोबारा गणना करें। दृश्य में पिछली गणना का चरम मान बना रह सकता था।",
     "id": "Hitung ulang selubung setelah salah satu hasil penyusunnya berubah. Tampilan sebelumnya dapat mempertahankan nilai ekstrem dari perhitungan lama.",
     "it": "Ricalcolare l’inviluppo dopo la modifica di un risultato che lo compone. La vista poteva conservare un estremo del calcolo precedente.",
+    "nl": "Bereken de omhullende opnieuw nadat een bijdrager is gewijzigd. De vorige weergave kon een piekwaarde uit de oude batch behouden.",
     "ja": "構成する結果が変わったら包絡を再計算してください。以前の表示では前回の計算の極値が残ることがありました。",
     "ko": "구성 결과가 바뀌면 포락선을 다시 계산하세요. 이전 화면에는 과거 계산의 극값이 남을 수 있었습니다.",
     "ru": "Пересчитайте огибающую после изменения одного из составляющих результатов. На экране мог оставаться экстремум предыдущего расчёта."

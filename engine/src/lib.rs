@@ -896,6 +896,16 @@ pub fn compute_influence_line_3d(json: &str) -> Result<String, JsValue> {
     to_json(&result)
 }
 
+/// Influence matrix of a 3D structure: responses at targets to a unit downward force at each load node. JSON: InfluenceMatrixInput3D
+#[wasm_bindgen]
+pub fn compute_influence_matrix_3d(json: &str) -> Result<String, JsValue> {
+    let input: postprocess::influence::InfluenceMatrixInput3D = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let result = postprocess::influence::compute_influence_matrix_3d(&input)
+        .map_err(|e| JsValue::from_str(&e))?;
+    to_json(&result)
+}
+
 // ==================== Section Stress ====================
 
 /// Compute 2D section stress. JSON: SectionStressInput
@@ -1375,6 +1385,18 @@ pub fn build_section_geometry(json: &str) -> Result<String, JsValue> {
             #[serde(default)] profile_id: Option<String>,
             #[serde(default)] standard: Option<String>,
         },
+        /// I with tapered flanges; `taper_ref` is where `tf` is quoted, from the axis of symmetry.
+        #[serde(rename = "taperedI")]
+        TaperedI {
+            h: f64, b: f64, tw: f64, tf: f64,
+            slope: f64,
+            #[serde(default)] root_radius: f64,
+            #[serde(default)] toe_radius: f64,
+            taper_ref: f64,
+            #[serde(default)] arc_segments: Option<usize>,
+            #[serde(default)] profile_id: Option<String>,
+            #[serde(default)] standard: Option<String>,
+        },
         /// UPN — tapered flanges, radii per DIN 1025-5's own rules.
         Upn {
             h: f64, b: f64, tw: f64, tf: f64,
@@ -1413,6 +1435,7 @@ pub fn build_section_geometry(json: &str) -> Result<String, JsValue> {
         Rhs {
             b: f64, h: f64, t: f64,
             #[serde(default)] corner_radius: f64,
+            #[serde(default)] inner_radius: Option<f64>,
             #[serde(default)] arc_segments: Option<usize>,
             #[serde(default)] profile_id: Option<String>,
             #[serde(default)] standard: Option<String>,
@@ -1462,6 +1485,11 @@ pub fn build_section_geometry(json: &str) -> Result<String, JsValue> {
             cat::ipn_section(h, b, tw, tf, segs(arc_segments)?,
                 catalogue_source(profile_id, standard, "DIN 1025-1", "ipn"))
         }
+        Request::TaperedI { h, b, tw, tf, slope, root_radius, toe_radius, taper_ref,
+                            arc_segments, profile_id, standard } => {
+            cat::tapered_i_section(h, b, tw, tf, slope, root_radius, toe_radius, taper_ref,
+                segs(arc_segments)?, catalogue_source(profile_id, standard, "tapered I", "tapered-i"))
+        }
         Request::Upn { h, b, tw, tf, arc_segments, profile_id, standard } => {
             cat::upn_section(h, b, tw, tf, segs(arc_segments)?,
                 catalogue_source(profile_id, standard, "DIN 1025-5", "upn"))
@@ -1480,8 +1508,8 @@ pub fn build_section_geometry(json: &str) -> Result<String, JsValue> {
                 taper_ref.unwrap_or(tw + (b - tw) / 2.0), segs(arc_segments)?,
                 catalogue_source(profile_id, standard, "IRAM-IAS U 500-509-4", "channel"))
         }
-        Request::Rhs { b, h, t, corner_radius, arc_segments, profile_id, standard } => {
-            cat::rectangular_hollow_rounded(b, h, t, corner_radius, segs(arc_segments)?,
+        Request::Rhs { b, h, t, corner_radius, inner_radius, arc_segments, profile_id, standard } => {
+            cat::rectangular_hollow_radii(b, h, t, corner_radius, inner_radius, segs(arc_segments)?,
                 catalogue_source(profile_id, standard, "IRAM-IAS U 500-218", "rhs"))
         }
         Request::Custom { outer, holes } => cat::custom(outer, holes),

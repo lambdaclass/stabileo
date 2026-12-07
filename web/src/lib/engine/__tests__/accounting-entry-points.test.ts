@@ -81,6 +81,7 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
     'components/tools/solve.ts solve',
     'components/tools/solve.ts solveBuckling',
     'lib/actions/second-order.ts solveBuckling3D',
+    'lib/bridge/analysis.ts solveMultiCase3D',
     'lib/engine/direct-analysis.ts solvePDelta3D',
     'lib/engine/dynamics/course/sdof-engine.ts solveHarmonic2D',
     'lib/engine/dynamics/course/sdof-engine.ts solveModal',

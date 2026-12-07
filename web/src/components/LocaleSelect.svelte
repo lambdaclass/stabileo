@@ -26,6 +26,8 @@
     options: readonly string[];
     /** How to render one — a name, not a code. */
     label: (code: string) => string;
+    /** Hidden unless the page's own styles show it on the button in place of the name. */
+    short?: (code: string) => string;
     onChange: (code: string) => void;
     /** For the screen reader, since the button shows only a language name. */
     ariaLabel: string;
@@ -35,7 +37,7 @@
   }
 
   let {
-    value, options, label, onChange, ariaLabel, drop = 'down', testid = 'locale-select',
+    value, options, label, short, onChange, ariaLabel, drop = 'down', testid = 'locale-select',
   }: Props = $props();
 
   let open = $state(false);
@@ -101,6 +103,7 @@
     data-testid="{testid}-button"
   >
     <span class="ls-value">{label(value)}</span>
+    {#if short}<span class="ls-short">{short(value)}</span>{/if}
     <span class="ls-caret" aria-hidden="true"></span>
   </button>
 
@@ -160,6 +163,8 @@
     transition: border-color 0.15s, color 0.15s, background 0.15s;
   }
 
+  .ls-short { display: none; }
+
   .ls-btn:hover { color: var(--st-text); border-color: var(--st-accent); }
 
   /*
@@ -205,7 +210,7 @@
     border-top-color: var(--st-hair);
     border-radius: 0 0 var(--st-radius) var(--st-radius);
     background: var(--st-surface);
-    box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 10px 20px -10px color-mix(in srgb, black 55%, transparent);
   }
 
   .ls.up .ls-list {

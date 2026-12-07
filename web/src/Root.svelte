@@ -2,11 +2,11 @@
   import SiteHeader from './components/site/SiteHeader.svelte';
   import EditorPending from './components/site/EditorPending.svelte';
   import PublicPending from './components/site/PublicPending.svelte';
-  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration } from './lib/public-navigation';
+  import { loadPublicPage, idlePrefetchPublicPages, retirePrerender, manualPublicScrollRestoration } from './lib/public-navigation';
   import { tick } from 'svelte';
   import { parsePublicPath, publicHref } from './lib/i18n/public-routes';
   import { publicI18n, setLocale, ensureLocale, ensurePublicLocale, i18n } from './lib/i18n/store.svelte';
-  import { routeKind } from './lib/public-route';
+  import { routeKind, restorePricingAnchor } from './lib/public-route';
   import { restoreMovedRoute } from './lib/legacy-routes';
   import { modeToPath } from './lib/app-mode';
   import { theme, applyTheme } from './lib/store/theme.svelte';
@@ -15,6 +15,7 @@
     const { locale } = parsePublicPath(location.pathname);
     if (locale && locale !== publicI18n.locale) setLocale(locale);
   }
+  restorePricingAnchor();
   if (routeKind().kind !== 'app') adoptLocaleFromPath();
 
   let current = $state(routeKind());
@@ -24,9 +25,10 @@
   let app = $state<typeof import('./App.svelte').default | null>(null);
   $effect(() => { if (!app) applyTheme(theme.current, /^\/app(\/|$)/.test(location.pathname) ? 'editor' : 'public'); });
 
-  let pages = $state<Partial<Record<'research' | 'tools' | 'examples' | 'game' | 'paper' | 'blog' | 'register' | 'map' | 'landing', import('svelte').Component<{ path: string }>>>>({});
+  let pages = $state<Partial<Record<'research' | 'tools' | 'examples' | 'game' | 'paper' | 'blog' | 'register' | 'map' | 'prices' | 'landing', import('svelte').Component<{ path: string }>>>>({});
   let revision = 0;
   let failed = $state(false);
+  let prerendered = $state(!!document.getElementById('prerender'));
   $effect(() => { if (!app && current.kind !== 'landing' && current.kind !== 'app') return idlePrefetchPublicPages(); });
   $effect(() => { if (!app && current.kind !== 'app') return manualPublicScrollRestoration(); });
 
@@ -47,6 +49,7 @@
       if (token !== revision) return;
       restoreUnpublishedResearchRoute();
     }
+    restorePricingAnchor();
     const next = routeKind();
     const hash = location.hash;
     try {
@@ -71,14 +74,17 @@
       if (page) pages[next.kind] = page;
       adoptLocaleFromPath();
       current = next;
+      const restoreScroll = retirePrerender();
+      prerendered = false;
       await tick();
-      if (token === revision) resetPublicScroll(hash);
+      if (token === revision) restoreScroll(hash);
     } catch (error) {
       console.error('Navigation failed', error);
       if (token !== revision) return;
       if (next.kind !== 'app' && token > 1) { location.reload(); return; }
       current = next;
       failed = true;
+      prerendered = false;
       document.getElementById('prerender')?.remove();
       if (next.kind !== 'app') window.addEventListener('online', () => void sync(), { once: true });
     }
@@ -121,7 +127,7 @@
   });
 </script>
 
-{#if !app && current.kind !== 'app' && !(__PUBLIC_FEATURES__.accounts && current.kind === 'register')}
+{#if !app && !prerendered && current.kind !== 'app' && !(__PUBLIC_FEATURES__.accounts && current.kind === 'register')}
   <SiteHeader path={current.path} />
 {/if}
 
@@ -130,7 +136,7 @@
   <App />
 {:else if current.kind === 'app'}
   <EditorPending {failed} />
-{:else if current.kind === 'research' || current.kind === 'tools' || current.kind === 'examples' || (__PUBLIC_FEATURES__.diagramGame && current.kind === 'game') || current.kind === 'paper' || current.kind === 'blog' || (__PUBLIC_FEATURES__.accounts && (current.kind === 'register' || current.kind === 'map'))}
+{:else if current.kind === 'research' || current.kind === 'tools' || current.kind === 'examples' || (__PUBLIC_FEATURES__.diagramGame && current.kind === 'game') || current.kind === 'paper' || current.kind === 'blog' || current.kind === 'prices' || (__PUBLIC_FEATURES__.accounts && (current.kind === 'register' || current.kind === 'map'))}
   {@const Page = pages[current.kind]}
   {#if Page}<Page path={current.path} />{:else}<PublicPending kind={current.kind} {failed} />{/if}
 {:else if current.kind === 'landing' && pages.landing}

@@ -4,7 +4,7 @@
  * ── Why this appeared ───────────────────────────────────────────────
  *
  * `steel-surface-audit.test.ts` holds every PRO picker to two rules: it may not reach past a
- * source into a table, and it must hold a swappable one. `ProfileSelectorPanel` has
+ * source into a table, and it must hold a swappable one. `ProfileTableBrowser` has
  * `ProfileSource`, `GradePickerPanel` has `GradeSource` — and the material catalogue had no
  * seam at all, so the new modal imported `searchPresets` and `MATERIAL_CATEGORIES` directly and
  * the audit failed it. Correctly: a picker wired to a table cannot be handed a project library

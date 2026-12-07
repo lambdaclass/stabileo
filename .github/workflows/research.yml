@@ -88,6 +88,8 @@ jobs:
         with:
           use-flakehub: false
       - name: Build candidate assets
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
         run: |
           route-tools/.github/scripts/retry-infra.sh nix develop ./route-tools -c sh -c 'cd web && npm ci'
           ln -s "$PWD/web/node_modules" route-tools/web/node_modules
@@ -184,6 +186,7 @@ jobs:
         env:
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
           PR_ALLOWANCES: ${{ steps.scope.outputs.allowances }}
+          NODE_OPTIONS: --max-old-space-size=8192
         run: |
           if [ "$PR_ALLOWANCES" = true ]; then
             route-tools/.github/scripts/route-size-from-base.sh route-main . --pr-allowances

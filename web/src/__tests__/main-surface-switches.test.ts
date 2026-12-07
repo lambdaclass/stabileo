@@ -35,7 +35,10 @@ it('known wrong result: #1950 — switches off preserve main public routes, nav 
 it('known wrong result: #1916 — keeps Fehér main controls and hides only added sliders, explanations and Hungarian research', () => {
   off();
   for (const path of main.research) {
-    expect(publishedLocales(path), path).toEqual(main.researchLocales[path as keyof typeof main.researchLocales]);
+    const expected = [...main.researchLocales[path as keyof typeof main.researchLocales]];
+    expect(expected.indexOf('it'), path).toBe(expected.indexOf('zh') - 1);
+    expected.push('nl', 'ru');
+    expect(publishedLocales(path), path).toEqual(expected);
   }
   const body = render(ShapePage).body;
   for (const id of ['shape-theta', 'shape-delta']) expect(body).toContain(`id="${id}"`);
@@ -58,7 +61,7 @@ it('known wrong result: #1950 — switches on publish added routes and consolida
   }
   expect(paths).not.toContain('/examples');
   const { SITE_NAV } = await import('../components/site/site-nav');
-  expect(SITE_NAV.map(item => item.id)).toEqual(['basic', 'tools', 'game', 'research', 'pricing', 'blog']);
+  expect(SITE_NAV.map(item => item.id)).toEqual(['basic', 'tools', 'game', 'research', 'autoresearch', 'pricing', 'blog']);
   const loader = readFileSync(new URL('../components/tools/load-page.ts', import.meta.url), 'utf8');
   expect(loader).toContain('loadToolDetail');
 });

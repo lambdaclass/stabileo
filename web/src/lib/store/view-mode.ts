@@ -107,8 +107,9 @@ export const MODEL_TABS = [
  * Called from an effect on the panel state, so every path is covered by
  * construction: whatever sets the tab, the rule sees the result.
  */
-export function syncModelTabWithResults(panel: string | null, tab: string): void {
-  const showingModel = panel === 'data' && (MODEL_TABS as readonly string[]).includes(tab);
+export function syncModelTabWithResults(mode: string, panel: string | null, tab: string): void {
+  /* Basic's panel state outlives a switch to PRO, where that panel is not on screen. */
+  const showingModel = mode === 'basico' && panel === 'data' && (MODEL_TABS as readonly string[]).includes(tab);
   if (showingModel && resultsStore.diagramType !== 'none') {
     resultsStore.diagramType = 'none';
   }

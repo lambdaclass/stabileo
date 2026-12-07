@@ -12,7 +12,7 @@ const src = (p: string) => readFileSync(join(process.cwd(), 'src/components/pro'
 
 describe('the data the sheets read is editable whenever the sheets are reachable', () => {
   it('the building\'s general data carry the design data panel and the steel grade with design off', () => {
-    const s = src('building/BuildingGeneral.svelte');
+    const s = src('building/BuildingSite.svelte');
     expect(s).toContain('<ProDesignDataPanel />');
     expect(s).toContain('data-testid="building-rebar-grade"');
     expect(s).not.toMatch(/designInPro/);

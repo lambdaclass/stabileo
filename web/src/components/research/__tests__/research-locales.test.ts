@@ -1,9 +1,9 @@
 import { buildFeatures } from '../../../../config/public-features.mjs';
 import { expect, it } from 'vitest';
-import { EXPERIMENTS } from '../experiments';
-import { RESEARCH_GALLERY, researchLocales, supportsResearchRoute } from '../locales';
+import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, researchLocales, supportsResearchRoute } from '../locales';
 import { STRINGS } from '../i18n';
 import { galleryStrings } from '../gallery-i18n';
+import { stabileoResearchStrings } from '../stabileo-research-i18n';
 import { text as andreassen } from '../andreassen2011/i18n';
 import { translations as biggins } from '../biggins2026/strings';
 import { translations as riser } from '../gayNeto2014/strings';
@@ -33,8 +33,25 @@ import { shauerLocales } from '../shauer2025/locales';
 import { pastranaLocales } from '../pastrana2026/locales';
 import { strings as shell } from '../shell1985/i18n';
 import { translations as shellArticle } from '../shell1985/article';
+import { STABILEO_PAPER_CONTENT } from '../stabileo-papers/papers';
+import { paperUi } from '../stabileo-papers/ui';
+import { stabileoPaperPathOf } from '../../../lib/research/stabileo-paper-pages';
+import { firstYieldStrings } from '../stabileo-papers/first-yield-explorer';
+import { legendreStrings } from '../stabileo-papers/legendre-explorer';
+import { rockingStrings } from '../stabileo-papers/rocking-phase-explorer';
+import { frictionStrings } from '../stabileo-papers/friction-pendulum-explorer';
+import { pierStrings } from '../stabileo-papers/stone-pier-explorer';
+import { davisStrings } from '../stabileo-papers/davis-soil-explorer';
+import { noPreviewStrings } from '../stabileo-papers/no-preview-explorer';
+import { separationStrings } from '../stabileo-papers/seismic-separation-explorer';
+import { poundingStrings } from '../stabileo-papers/pounding-explorer';
+import { POWER_LAW_COPY } from '../stabileo-papers/power-law-damping-explorer';
+import { PRAGER_COPY } from '../stabileo-papers/prager-synge-explorer';
+import { trussCopy } from '../stabileo-papers/truss-buckling-explorer';
+import { rareGapCopy } from '../stabileo-papers/rare-gap-buckling-explorer';
+import { sensorsCopy } from '../stabileo-papers/spectral-sensors-explorer';
 
-const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'];
+const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'];
 const defined = (...dictionaries: object[]) => {
   const { research } = buildFeatures();
   return ALL.filter(locale => (locale !== 'hu' || research) && dictionaries.every(dict => locale in dict));
@@ -44,9 +61,26 @@ const either = (base: object, extra: object) => {
   return { ...base, ...extra };
 };
 
+const EXPLORER_STRINGS: Record<string, object> = {
+  'carrone-2026-first-yield-collapse': firstYieldStrings,
+  'carrone-2026-legendre-shear-envelopes': legendreStrings,
+  'carrone-2026-rocking-overturning': rockingStrings,
+  'carrone-2026-friction-pendulum': frictionStrings,
+  'carrone-2026-frictional-limit-analysis': pierStrings,
+  'carrone-2026-geomechanics-limit-analysis': davisStrings,
+  'carrone-2026-no-preview-isolation': noPreviewStrings,
+  'carrone-2026-seismic-separation': separationStrings,
+  'carrone-2026-inelastic-pounding': poundingStrings,
+  'carrone-2026-worst-case-seismic-energy': POWER_LAW_COPY,
+  'carrone-2026-prager-synge-3d': PRAGER_COPY,
+  'carrone-2026-certified-truss-optimization': trussCopy,
+  'carrone-2026-rare-gap-buckling': rareGapCopy,
+  'carrone-2026-spectral-load-capacity': sensorsCopy,
+};
+
 /** Every dictionary a page renders its own copy from: the page is written only in the languages all of them define. */
 const DICTIONARIES: Record<string, object[]> = {
-  [RESEARCH_GALLERY]: [galleryStrings, STRINGS],
+  [RESEARCH_GALLERY]: [galleryStrings, STRINGS, stabileoResearchStrings],
   '/research/optimization/andreassen-2011': [andreassen],
   '/research/mechanics/biggins-2026': [biggins],
   '/research/mechanics/gay-neto-2014': [riser],
@@ -76,10 +110,11 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/benchmarks/riks-crisfield': [riks],
   '/research/fracture/shauer-2025': [either(STRINGS, shauerLocales)],
   '/research/benchmarks/shell-obstacle-course': [shell, shellArticle],
+  ...Object.fromEntries(STABILEO_PAPER_CONTENT.map((p) => [stabileoPaperPathOf(p.paperId)!, [paperUi, p.copy, stabileoResearchStrings, ...(EXPLORER_STRINGS[p.paperId] ? [EXPLORER_STRINGS[p.paperId]] : [])]])),
 };
 
 it('covers the gallery and every paper page', () => {
-  expect(Object.keys(DICTIONARIES).sort()).toEqual([RESEARCH_GALLERY, ...EXPERIMENTS.map((e) => e.path)].sort());
+  expect(Object.keys(DICTIONARIES).sort()).toEqual([RESEARCH_GALLERY, ...RESEARCH_PAPER_PATHS].sort());
 });
 
 it.each(Object.entries(DICTIONARIES))('publishes %s exactly in the languages its own dictionaries define', (path, dictionaries) => {

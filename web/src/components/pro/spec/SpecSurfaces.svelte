@@ -2,8 +2,9 @@
   import { modelVec, userVec } from '../../../lib/axes/display';
   import Hint from '../Hint.svelte';
   /**
-   * Specifications › Surfaces: whether the selected quads are curved shells, and the offset of
-   * the selected shells' mid-surface. Thickness is the shell's section, set where the shell is.
+   * Specifications › Surfaces: the system of the selected slabs (any type the building's drawing
+   * gives, on a plate drawn with the plate tool too), whether the selected quads are curved shells,
+   * and the offset of the selected shells' mid-surface. Thickness is the shell's section, set where the shell is.
    */
   import { modelStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
@@ -11,6 +12,22 @@
   import SpecEmpty from './SpecEmpty.svelte';
   import QuantityInput from '../loads/QuantityInput.svelte';
   import { setSelectedPlateSpec } from '../../../lib/store/selected-plate-spec';
+  import SlabSystemFields from '../building/SlabSystemFields.svelte';
+  import { physicalOfShell, plateOfShell } from '../../../lib/store/physical-plates';
+  import { physicalDataOf } from '../../../lib/model/physical';
+  import { slabState } from '../../../lib/model/building/element-edits';
+
+  /** The slabs the selection holds, whole: a plate's or a slab's shells pick it, as does the plate itself. */
+  const selectedSlabs = $derived.by(() => {
+    void modelStore.model.groups; void modelStore.modelVersion;
+    const ids = new Set<number>(uiStore.selectedPlates);
+    for (const k of uiStore.selectedShells) { const id = plateOfShell(k) ?? physicalOfShell(k); if (id !== null) ids.add(id); }
+    return [...ids].flatMap((id) => {
+      const g = modelStore.model.groups.get(id);
+      const s = g && physicalDataOf(g)?.kind === 'slab' ? slabState(id) : null;
+      return g && s ? [{ id, name: g.name, s }] : [];
+    });
+  });
 
   /* ── Curvature, on a shell that already exists ─────────────────────
    *
@@ -121,8 +138,9 @@
   }
 </script>
 
-{#if selectedShellKeys.length === 0}
+{#if selectedShellKeys.length === 0 && selectedSlabs.length === 0}
   <SpecEmpty kind="shells" items={[
+    { title: 'spec.slabSystem', hint: 'spec.item.slabSystem' },
     { title: 'pro.shellCurvature', hint: 'spec.item.curvature' },
     { title: 'pro.shellOffset', hint: 'spec.item.shellOffset' },
     { title: 'foundation.title', hint: 'spec.item.foundation' },
@@ -130,6 +148,19 @@
 {:else}
 <div class="pk" data-testid="spec-surfaces">
   <p class="sf-title">{tp('spec.surfaces.title', { n: selectedShellKeys.length })}</p>
+
+  <section class="pk-card" data-testid="spec-slab-system">
+    <h4 class="pk-heading">{t('spec.slabSystem')}</h4>
+    <Hint text={t('spec.slabSystemHint')} />
+    {#if selectedSlabs.length === 0}
+      <p class="pk-hint">{t('spec.slabSystemNone')}</p>
+    {:else}
+      {#each selectedSlabs.slice(0, 8) as sl (sl.id)}
+        {#if selectedSlabs.length > 1}<p class="sf-slab">{sl.name}</p>{/if}
+        <SlabSystemFields id={sl.id} name={sl.name} s={sl.s} />
+      {/each}
+    {/if}
+  </section>
 
   <section class="pk-card">
     <h4 class="pk-heading">{t('pro.shellCurvature')}</h4>
@@ -185,4 +216,5 @@
 <style>
   .sf-title { margin: 0; font-weight: 600; color: var(--st-text); font-size: 0.74rem; }
   .pk-row :global(input.sf-num) { width: 64px; }
+  .sf-slab { margin: 6px 0 2px; font-size: 0.7rem; font-weight: 600; color: var(--st-text); }
 </style>

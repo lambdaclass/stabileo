@@ -21,7 +21,7 @@
 
   const year = new Date().getFullYear();
   const GROUPS: [string, string, [string, string][]][] = [
-    ['product', 'landing.navProduct', [...(tools() ? [] : [['/examples', 'landing.navExamples'] as [string, string]]), ['/tools', 'landing.navTools'], ['/#pricing', 'landing.navPricing']]],
+    ['product', 'landing.navProduct', [...(tools() ? [] : [['/examples', 'landing.navExamples'] as [string, string]]), ['/tools', 'landing.navTools'], ['/coverage', 'landing.footCoverage'], ['/prices', 'landing.navPricing']]],
     ['verification', 'landing.footVerification', [['/reliability', 'landing.footReliability'], ['/research', 'landing.navResearch'], ['/paper', 'landing.navPaper'], ['/cirsoc', ''], ['/sap2000-alternative', 'landing.footSap2000'], ['/etabs-alternative', 'landing.footEtabs'], ['/staad-pro-alternative', 'landing.footStaad']]],
     ['project', 'landing.footProject', [['/blog', 'landing.footBlog'], ['/changelog', 'landing.footChangelog'], ...(__PUBLIC_FEATURES__.accounts && accounts() ? [['/terms', 'landing.footTerms'], ['/privacy', 'landing.footPrivacy']] as [string, string][] : [])]],
   ];

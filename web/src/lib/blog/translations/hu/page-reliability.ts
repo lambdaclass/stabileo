@@ -26,7 +26,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Azoknál az eredményeknél, amelyeknél ez lehetséges, a Stabileo intervallum-aritmetikával kiszámít egy korlátot, amely tartalmazza a megoldott egyenletrendszer pontos megoldását; ha ez nem sikerül, az eredményt tanúsítatlannak jelöli, az okkal együtt. A matematikai mag Leanben bizonyított a lineáris számításra, a kombinációkra, a modális analízisre és a képlékeny tönkremenetelre. Lineáris keret vagy rácsostartó esetén a modell egyenleteinek független összeállítását az adott eredménynél megjelenő „Végpontig ellenőrizve” jelzés igazolja."
+      "t": "Azoknál az eredményeknél, amelyeknél ez lehetséges, a Stabileo intervallum-aritmetikával kiszámít egy korlátot, amely tartalmazza a tanúsított mennyiség pontos értékét; ha ez nem sikerül, az eredményt tanúsítatlannak jelöli, az okkal együtt. A matematikai mag Leanben bizonyított a lineáris számításra, a kombinációkra, a modális analízisre és a képlékeny tönkremenetelre. Lineáris keret vagy rácsostartó esetén a modell egyenleteinek független összeállítását az adott eredménynél megjelenő „Végpontig ellenőrizve” jelzés igazolja."
     },
     {
       "k": "link",

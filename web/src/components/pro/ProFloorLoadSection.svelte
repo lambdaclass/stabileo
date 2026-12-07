@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isInternalZone } from '../../lib/model/use-zones';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { axisName } from '../../lib/axes/display';
@@ -23,7 +24,7 @@
   import { acceptsFloorPlate, selectedFloorLoad } from '../../lib/store/selected-floor-load';
 
   const floorGroups = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'floor' && (g.members.elements?.length ?? 0) > 0));
-  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone'));
+  const zones = $derived([...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !isInternalZone(g)));
   /** The slabs and walls placed or recognised (`model/physical`): a load on one goes onto its shells, normal to a wall. */
   const slabs = $derived(physicalGroups().filter(__PUBLIC_FEATURES__.proPlatesUnified ? acceptsFloorPlate! :
     (g) => g.physical.kind === 'slab' && (g.members.quads?.length ?? 0) + (g.members.plates?.length ?? 0) > 0));

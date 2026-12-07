@@ -6,7 +6,7 @@ import { meshDeferredSlabs } from '../../lib/model/building/deferred-slabs';
 import { placeFrame, placeSlabs } from '../../lib/model/building/build-on-grid';
 import type { StructuralGrid } from '../../lib/model/grid';
 import BuildingSlabs from '../pro/building/BuildingSlabs.svelte';
-import BuildingWalls from '../pro/building/BuildingWalls.svelte';
+import BuildingColumns from '../pro/building/BuildingColumns.svelte';
 
 const grid: StructuralGrid = {
   axes: [
@@ -41,7 +41,8 @@ it('excludes independently authored plate cells from the published grid slab sim
   expect(panel()).not.toContain('data-testid="building-slabs-simplify"');
 });
 
-it('offers deferred walls only when the wall builder can create them', () => {
-  const html = render(BuildingWalls, { props: { meshSize: 1, report() {} } }).body;
-  expect(html.includes('data-testid="building-wall-mesh-solve"')).toBe(Boolean(__PUBLIC_FEATURES__.proPlatesUnified));
+it('offers no deferred mesh for walls drawn on the plan: the analysis meshes them as it recognises them', () => {
+  const html = render(BuildingColumns, { props: { report() {} } }).body;
+  expect(html).toContain('data-testid="building-wall-typology"');
+  expect(html).not.toContain('data-testid="building-wall-mesh-solve"');
 });

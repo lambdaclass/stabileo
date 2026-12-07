@@ -28,7 +28,7 @@ const body: PostBody = {
         [
           "SA-2026-064",
           "Élevée",
-          "Le Cb de l’acier pouvait provenir d’une autre combinaison ou d’un court tronçon dont les maintiens étaient inconnus (#1316, #2088). Relancez les vérifications CIRSOC 301 et examinez résistance en flexion, taux d’interaction et combinaisons déterminantes."
+          "Le Cb de l’acier pouvait provenir d’une autre combinaison ou d’un court tronçon dont les maintiens étaient inconnus (#1316, #2088). Relancez les vérifications CIRSOC 301 et examinez résistance en flexion, taux d’interaction et combinaisons déterminantes. En l’absence de positions de maintien, la vérification supposait un tronçon centré et pouvait manquer le tronçon réel. Utilisez Cb = 1 tant que les positions des maintiens et le diagramme des moments sur ce tronçon pour la même combinaison ne sont pas connus."
         ],
         [
           "SA-2026-065",
@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Un dialogue de réexamen des résultats dans Stabileo Basic, listant les changements qui concernent un projet enregistré auparavant.",
-      "caption": "Vos résultats peuvent changer : recalculez les projets concernés"
+      "alt": "Un hangar en acier de la galerie PRO de Stabileo, avec les charges de toiture dessinées sur les barres.",
+      "caption": "Un hangar avec des charges en toiture. La 0.6.1 corrige la neige générée : l’accumulation aux décrochements (SA-2026-065) et l’effet d’une rotation en plan (SA-2026-067). Régénérez les charges avant de recalculer."
     },
     {
       "k": "h",

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { checkLabel } from '../../../components/research/grossman2026/check-labels';
+import { evidence } from '../../../components/research/grossman2026/evidence';
 import { exampleStrings } from '../../../components/examples/strings';
 import { findPost } from '../../blog';
 import { readRegistry } from '../../../../scripts/result-changes/registry.mjs';
@@ -16,7 +17,19 @@ it('known wrong result: #2595 — 0.4.0 separates coincident CIRSOC H.1 actions 
   expect(limitations).toMatch(/EC3 §6\.3\.3[^.]*parziale/);
 });
 
-it.each(Object.keys(exampleStrings))('known wrong result: #2595 — %s describes the example’s 2025 tie spacing', locale => {
+it.each([
+  ["en", "The maximum permitted tie spacing is the smallest of 16 bar diameters, 48 tie diameters and the least column dimension; the elevation spaces the ties at or below that maximum."],
+  ["es", "La separación máxima permitida de estribos es la menor entre 16 diámetros de barra, 48 diámetros de estribo y la menor dimensión de la columna; el alzado coloca los estribos a esa separación máxima o menos."],
+  ["pt", "O espaçamento máximo permitido dos estribos é o menor entre 16 diâmetros de barra, 48 diâmetros de estribo e a menor dimensão do pilar; a elevação coloca os estribos nesse espaçamento máximo ou abaixo dele."],
+  ["de", "Der größte zulässige Bügelabstand ist das Kleinste aus 16 Stabdurchmessern, 48 Bügeldurchmessern und der kleinsten Stützenabmessung; die Ansicht setzt die Bügel in diesem Höchstabstand oder enger."],
+  ["fr", "L’espacement maximal admis des cadres est le plus petit de 16 diamètres de barre, 48 diamètres de cadre et la plus petite dimension du poteau ; l’élévation place les cadres à cet espacement maximal ou moins."],
+  ["tr", "İzin verilen en büyük etriye aralığı 16 donatı çapı, 48 etriye çapı ve en küçük kolon boyutunun en küçüğüdür; görünüş etriyeleri bu en büyük aralıkta veya daha sık yerleştirir."],
+  ["hu", "A megengedett legnagyobb kengyeltávolság a 16 betonacél-átmérő, a 48 kengyelátmérő és a legkisebb oszlopméret közül a legkisebb; a nézet a kengyeleket ennél nem nagyobb távolságra rajzolja."],
+  ["it", "Il passo massimo consentito delle staffe è il minore tra 16 diametri delle barre, 48 diametri delle staffe e la dimensione minima del pilastro; il prospetto dispone le staffe a quel passo massimo o inferiore."],
+  ["zh", "箍筋最大允许间距取 16 倍钢筋直径、48 倍箍筋直径和柱最小边长中的最小值；立面图中的箍筋间距不超过该最大值。"],
+  ["nl", "De grootste toegestane beugelafstand is de kleinste van 16 staafdiameters, 48 beugeldiameters en de kleinste kolomafmeting; het aanzicht plaatst de beugels op die grootste afstand of dichter."],
+] as const)('known wrong result: #2595 — %s describes the example’s 2025 tie spacing', (locale, rule) => {
+  expect(exampleStrings[locale]['rc-column.about']).toContain(rule);
   checkSpacing(locale, exampleStrings[locale]['rc-column.about']);
 });
 
@@ -24,7 +37,8 @@ it.each([
   ['strip-bias', 'effetto di scala'],
   ['fig5-periodic', 'celle periodiche e strisce'],
 ])('known wrong result: #2595 — Grossman check %s names the measured quantity', (id, expected) => {
-  expect(checkLabel({ id, name: id }, 'it')).toContain(expected);
+  const check = evidence.flatMap(group => group.checks).find(check => check.id === id)!;
+  expect(checkLabel(check, 'it')).toContain(expected);
 });
 
 it('known wrong result: #2595 — advisory release ranges agree with the rows on either side', () => {
@@ -68,7 +82,7 @@ it.each([
   if (key === 'float.loadMomentX3d') expect(dictionary[key]).toBe(expected);
 });
 
-for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as const) {
+for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'] as const) {
   const dict = allDictFor(locale);
   it.each([
     ['c301.d.anHoles', 'n·dh·t'],
@@ -90,7 +104,7 @@ for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh'] as c
 it.each([
   ['en', 'on the safe side'], ['es', 'del lado seguro'], ['pt', 'a favor da segurança'],
   ['de', 'auf der sicheren Seite'], ['fr', 'du côté de la sécurité'], ['tr', 'güvenli tarafta'],
-  ['hu', 'a biztonság javára'], ['it', 'a favore di sicurezza'], ['zh', '偏安全'],
+  ['hu', 'a biztonság javára'], ['it', 'a favore di sicurezza'], ['zh', '偏安全'], ['nl', 'aan de veilige kant'],
 ] as const)('known wrong result: #2595 — %s qualifies the Case 17 approximation', (locale, claim) => {
   const text = allDictFor(locale)['steel.b41.c17'];
   expect(text).toContain('hc/hp');
@@ -114,6 +128,7 @@ function checkSpacing(locale: string, description: string) {
     tr: /(?<![\d.,])16 donatı çapı, 48 etriye çapı ve en küçük kolon boyutunun en küçüğüdür/,
     hu: /a 16 betonacél\-átmérő, a 48 kengyelátmérő és a legkisebb oszlopméret közül a legkisebb/,
     it: /minore tra 16 diametri delle barre, 48 diametri delle staffe e la dimensione minima del pilastro/,
+    nl: /kleinste van 16 staafdiameters, 48 beugeldiameters en de kleinste kolomafmeting/,
     zh: /(?<![\d.,])16 倍钢筋直径、48 倍箍筋直径和柱最小边长中的最小值/,
   };
   expect(description, locale).toMatch(limits[locale]);

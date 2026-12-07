@@ -1,4 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
   "admin.allowlist.addPlaceholder",
@@ -114,6 +116,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "kin.plural_n",
   "landing.footRepo",
   "landing.modAi",
+  "landing.navAutoresearch",
   "landing.topTag",
   "lang.ar",
   "lang.de",
@@ -126,6 +129,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "lang.it",
   "lang.ja",
   "lang.ko",
+  "lang.nl",
   "lang.pt",
   "lang.ru",
   "lang.tr",

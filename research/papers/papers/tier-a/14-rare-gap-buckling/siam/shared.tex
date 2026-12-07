@@ -1,0 +1,94 @@
+% Shared preamble, macros, title, and author metadata for
+% "Rare-Gap Buckling in Intermittently Supported Members" (main.tex and supplement.tex).
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amssymb,amsfonts,mathtools}
+\usepackage{bm}
+\usepackage{booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+% TeX Live 2025 compatibility shim for siamart220329 + cleveref/ntheorem:
+% LaTeX 2024+/hyperref no longer routes \refstepcounter through \H@refstepcounter,
+% leaving \cref@currentlabel unpopulated when shared-counter theorems (lemma,
+% corollary, proposition, remark) invoke \refstepcounter@optarg.
+% Guarded strictly on siamart220329 + cleveref so newer SIAM classes (e.g.,
+% siamart251216) are never overridden.
+\makeatletter
+\@ifclassloaded{siamart220329}{%
+  \@ifpackageloaded{cleveref}{%
+    \def\refstepcounter@optarg[#1]#2{%
+      \cref@old@refstepcounter{#2}%
+      \cref@constructprefix{#2}{\cref@result}%
+      \@ifundefined{cref@#1@alias}%
+        {\def\@tempa{#1}}%
+        {\def\@tempa{\csname cref@#1@alias\endcsname}}%
+      \protected@edef\cref@currentlabel{%
+        [\@tempa][\arabic{#2}][\cref@result]%
+        \csname p@#2\endcsname\csname the#2\endcsname}}%
+  }{}%
+}{}
+\makeatother
+
+% Remark-like environment numbered jointly with theorems/lemmas/propositions/corollaries
+\newsiamremark{remark}{Remark}
+
+% Blackboard-bold and calligraphic notation
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Spp}{\mathbb{S}_{++}^2}
+
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cK}{\mathcal{K}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cQ}{\mathcal{Q}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\cT}{\mathcal{T}}
+
+% Differential, indicator, and standard math operators
+\newcommand{\diff}{\,\mathrm{d}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\T}{\mathsf{T}}
+
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\essinf}{ess\,inf}
+\DeclareMathOperator{\esssup}{ess\,sup}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Std}{Std}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\adj}{adj}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\spn}{span}
+\DeclareMathOperator{\KS}{KS}
+\DeclareMathOperator{\Exp}{Exp}
+
+% Norms and inner products (mathtools paired delimiters support optional size [\Big], etc.)
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}
+\newcommand{\inner}[2]{\langle #1, #2 \rangle}
+
+% Compact list defaults tailored to SIAM 5.125in column width
+\setlist[enumerate]{leftmargin=*, itemsep=2pt, topsep=3pt, parsep=0pt}
+\setlist[itemize]{leftmargin=*, itemsep=2pt, topsep=3pt, parsep=0pt}
+
+% Breakable underscore inside \texttt identifiers for narrow tables
+\newcommand{\us}{\_\allowbreak}
+
+% Title and authors (running headers set individually in main.tex and supplement.tex)
+\title{Rare-Gap Buckling in Intermittently Supported Members}
+
+\author{Federico Carrone\thanks{Facultad de Ingenier\'ia, Universidad de Buenos Aires, Buenos Aires, Argentina, and Stabileo (\email{mail@fcarrone.com}). Corresponding author.}
+\and Bautista Chesta\thanks{Facultad de Ingenier\'ia, Universidad de Buenos Aires, Buenos Aires, Argentina, and Stabileo.}
+\and Diego Kingston\footnotemark[2]}
