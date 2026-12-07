@@ -14,6 +14,8 @@ import { MM, MPA, add, anchor, bolt, connectedWall, cross, depthOf, dot, lapSeam
 import type { Vec3 } from './types';
 
 const BEAM_GAP = 0.01;
+/** How far a flush end plate reaches past the flanges, mm. */
+const FLUSH = 10;
 const CLEAT_CLEARANCE = 0.01;
 const WELD_MARGIN = 5;
 
@@ -82,21 +84,40 @@ export function layEndPlate(d: Draft, c: EndPlateConnection): string | null {
   const auto = endPlateLayout(s, { boltD: fastened.d, rows: fastened.rows });
   const g = c.gauge ?? auto.g, bp = c.width ?? auto.bp, hp = c.height ?? auto.hp;
   if (hp < s.d || bp < g + 2 * fastened.d || g < s.tw + 2 * fastened.d) return 'jointFe.unsupported.plateSize';
+  const extension = c.extension ?? 'both', haunch = c.haunch ?? null;
   const ext = (hp - s.d) / 2;
-  const rowsZ = ext >= 2 * fastened.d ? auto.rowsZ.map((z) => (Math.abs(z) > s.d / 2 ? Math.sign(z) * (s.d / 2 + ext / 2) : z)) : auto.rowsZ.filter((z) => Math.abs(z) < s.d / 2);
-  const width = (bp * MM) / skew, height = (hp * MM) / stretch;
+  const extTop = extension === 'both' || extension === 'top' ? ext : FLUSH, extBottom = extension === 'both' || extension === 'bottom' ? ext : FLUSH;
+  const below = haunch ? haunch.depth : 0;
+  if (haunch && (cos < 1 - 1e-9 || haunch.depth <= 0 || haunch.length <= 0)) return 'jointFe.unsupported.haunch';
+  const top = s.d / 2 + extTop, bottom = -(s.d / 2 + below + extBottom);
+  const rowsZ = [
+    ...auto.rowsZ.filter((z) => Math.abs(z) < s.d / 2),
+    ...(extTop >= 2 * fastened.d ? [s.d / 2 + extTop / 2] : []),
+    ...(extBottom >= 2 * fastened.d ? [-(s.d / 2 + below + extBottom / 2)] : []),
+    ...(haunch && below >= 4 * fastened.d ? [-(s.d / 2 + below / 2)] : []),
+  ].sort((a, b) => b - a);
+  const lift = (top + bottom) / 2;
+  const width = (bp * MM) / skew, height = ((top - bottom) * MM) / stretch;
   if (face?.web && Math.max(width, section.b / skew) > face.clear) return 'jointFe.unsupported.webClearance';
 
   const tag = (part: string) => d.name(c, part);
   const [offY, offZ] = outlineCentre(section);
   const centre = add(add(add(spec.origin, main.axes[1], offY), main.axes[2], offZ), dir, (distance + t / 2) / cos);
-  const corner = (p: Vec3) => add(add(p, lat, -width / 2), up, -height / 2);
+  const corner = (p: Vec3) => add(add(p, lat, -width / 2), up, (lift * MM) / stretch - height / 2);
   d.plate(tag('endPlate'), corner(centre), lat, up, width, height, t);
   if (c.join.by === 'bolts') {
     const { d: boltD, grade } = c.join;
     rowsZ.forEach((z, r) => [-g / 2, g / 2].forEach((x, k) => d.bolts.push(bolt(tag(`b${r}${k}`), add(add(centre, lat, x * MM), up, (z * MM) / stretch), n, boltD, grade))));
   }
-  d.members.push(d.member(main, (distance + t) / cos, 1.5 * depthOf(section), cos > 1 - 1e-9 ? undefined : [add(centre, n, t / 2), n]));
+  const start = (distance + t) / cos;
+  d.members.push(d.member(main, start, Math.max(1.5 * depthOf(section), (haunch?.length ?? 0) * MM + depthOf(section)), cos > 1 - 1e-9 ? undefined : [add(centre, n, t / 2), n]));
+  if (haunch && section.shape === 'i') {
+    const hh = haunch.depth * MM, lh = haunch.length * MM;
+    const foot = add(add(spec.origin, dir, start), up, -section.h / 2);
+    d.plates.push({ id: tag('haunchWeb'), origin: foot, u: dir, v: up, outline: [[0, 0], [0, -hh], [lh, 0]], thickness: section.tw, steel: d.plateSteel });
+    const slope = unit(add(scale(dir, lh), up, hh));
+    d.plates.push({ id: tag('haunchFlange'), origin: add(add(foot, up, -hh), lat, -section.b / 2), u: slope, v: lat, outline: rectangle(Math.hypot(lh, hh), section.b), thickness: section.tf, steel: d.plateSteel });
+  }
   d.weldEnd(main, tag('endPlate'), c.flangeWeld, c.webWeld);
 
   if (!face) {

@@ -16,6 +16,7 @@
   import WeldField from './WeldField.svelte';
   import FasteningField from './FasteningField.svelte';
   import NumberField from './NumberField.svelte';
+  import Segmented from './Segmented.svelte';
 
   let { study, connection: c, onchange, onremove, onfocus, problem = null }: {
     study: JointStudy;
@@ -31,11 +32,11 @@
   const others = $derived(study.members.filter((m) => m.id !== c.member));
   const free = $derived(c.kind === 'trussNode' ? study.members.filter((m) => m.id !== c.to && !study.connections.some((x) => heldBy(x).includes(m.id))) : []);
   const CLEAT_ANGLES = searchProfiles('', 'L').map((p) => p.name);
-  const autoLength = $derived(s && member?.section && (member.section.shape === 'i' || member.section.shape === 'channel') ? Math.floor(((s.d - 2 * s.tf) - 20) / 10) * 10 : null);
   const nameOf = (id: number) => study.members.find((m) => m.id === id)?.name ?? `#${id}`;
   const to = $derived(c.kind === 'basePlate' ? null : c.to);
   const kinds = $derived(member && (member.kind === 'brace' || member.section?.shape === 'angle' || member.section?.shape === 'flat') ? ['gusset', ...CONNECTION_KINDS.filter((k) => k !== 'gusset')] as ConnectionKind[] : [...CONNECTION_KINDS]);
   const s = $derived(member?.section ? sized(member.section) : null);
+  const autoLength = $derived(s && member?.section && (member.section.shape === 'i' || member.section.shape === 'channel') ? Math.floor(((s.d - 2 * s.tf) - 20) / 10) * 10 : null);
 
   function kind(next: ConnectionKind) {
     const target = next === 'basePlate' ? null : to ?? others[0]?.id ?? null;
@@ -90,6 +91,18 @@
       <NumberField label={t('jointStudy.plate.width')} value={c.width} auto={auto?.width ?? null} onchange={(v) => set({ width: v })} testid="joint-plate-width" />
       <NumberField label={t('jointStudy.plate.height')} value={c.height} auto={auto?.height ?? null} onchange={(v) => set({ height: v })} testid="joint-plate-height" />
       {#if c.join.by === 'bolts'}<NumberField label={t('jointStudy.bolt.gauge')} value={c.gauge} auto={auto?.gauge ?? null} onchange={(v) => set({ gauge: v })} testid="joint-plate-gauge" />{/if}
+    </div>
+    <div class="cc-row">
+      <span class="cc-inline">{t('jointStudy.extension')}</span>
+      <Segmented value={c.extension ?? 'both'} options={(['both', 'top', 'bottom', 'none'] as const).map((v) => ({ value: v, label: t(`jointStudy.extension.${v}`) }))} onchange={(v) => set({ extension: v as 'both' })} testid="joint-extension" />
+    </div>
+    <div class="cc-row">
+      <label class="cc-check"><input type="checkbox" checked={!!c.haunch} onchange={(e) => set({ haunch: e.currentTarget.checked ? { depth: Math.round((s?.d ?? 300) / 2), length: Math.round((s?.d ?? 300) * 1.5) } : null })} data-testid="joint-haunch" /> {t('jointStudy.haunch')}</label>
+      {#if c.haunch}
+        {@const h = c.haunch}
+        <NumberField label={t('jointStudy.haunch.depth')} value={h.depth} onchange={(v) => v && set({ haunch: { ...h, depth: v } })} testid="joint-haunch-depth" />
+        <NumberField label={t('jointStudy.plate.length')} value={h.length} onchange={(v) => v && set({ haunch: { ...h, length: v } })} testid="joint-haunch-length" />
+      {/if}
     </div>
     <FasteningField label={tp('jointStudy.seam.plateTo', { name: nameOf(c.to) })} value={c.join} onchange={(join) => set({ join })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.rowsTension')} />
     <WeldField label={tp('jointStudy.seam.flangesTo', { name: member?.name ?? '' })} value={c.flangeWeld} onchange={(flangeWeld) => set({ flangeWeld })} testid="joint-seam-flanges" />
