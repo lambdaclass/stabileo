@@ -98,6 +98,8 @@ export interface BasePlateConnection extends Joined {
   webWeld: WeldSpec;
   /** The concrete's strength, MPa. */
   concreteFc: number;
+  /** Ribs welded to the plate and the column: in the web's plane beyond the flanges, or also in the flanges' planes beyond their tips; thickness and height in mm. */
+  ribs?: { layout: 'web' | 'cross'; t: number; height: number } | null;
 }
 
 /**
