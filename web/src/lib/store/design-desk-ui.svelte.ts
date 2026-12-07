@@ -24,7 +24,7 @@ import { sortedLevels } from '../model/grid';
 import { designDrafts } from './design-drafts.svelte';
 import { tp } from '../i18n';
 
-export type DeskTab = 'prepare' | 'designData' | 'plan' | 'frame' | 'column' | 'wall' | 'slab' | 'joist' | 'footing' | 'seismic' | 'joint' | 'levels' | 'list' | 'steel' | 'connections' | 'steelInventory' | 'jointFe' | 'report' | 'geometry' | 'materials' | 'special' | 'stairs' | 'pt' | 'elements' | 'fire' | 'codes' | 'detailing' | 'budget' | 'collab' | 'arch' | 'site' | 'sheets' | 'listings' | 'documents';
+export type DeskTab = 'prepare' | 'designData' | 'plan' | 'frame' | 'column' | 'wall' | 'slab' | 'joist' | 'footing' | 'seismic' | 'joint' | 'levels' | 'list' | 'steel' | 'connections' | 'steelInventory' | 'jointFe' | 'groundFe' | 'report' | 'geometry' | 'materials' | 'special' | 'stairs' | 'pt' | 'elements' | 'fire' | 'codes' | 'detailing' | 'budget' | 'collab' | 'arch' | 'site' | 'sheets' | 'listings' | 'documents';
 
 /**
  * How the desk's views are grouped. Preparing the model comes first: what it still lacks and the
@@ -41,6 +41,7 @@ export const DESK_GROUPS = {
   piece: ['frame', 'column', 'wall', 'slab', 'joist', 'special', 'pt', 'stairs', 'footing', 'joint', 'elements'],
   list: ['list'],
   steel: ['steel', 'connections', 'steelInventory', 'jointFe'],
+  ground: ['groundFe'],
   codes: ['codes'],
   pending: ['report', 'geometry'],
   detailing: ['detailing'],
