@@ -1,5 +1,4 @@
-import { withA360Same } from '../steel/a360';
-export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
+export const SAME_AS_ENGLISH: readonly string[] = [
   "admin.ads.acq.hours",
   "admin.ads.channel.google",
   "admin.ads.channel.meta",
@@ -391,17 +390,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "xls.col.supportType",
   "cat.region.AR",
   "cat.region.IN",
-  'steelSheet.bracing.lb',
-  'steelSheet.dd.weldL',
-  'steelSheet.deflection.read',
-  'steelSheet.deflection.limit',
-  'steelSheet.deflection.ratio',
-  "steelSheet.col.axial",
-  "steelSheet.col.shear",
-  "steelSheet.col.interaction",
-  "steelSheet.picker.weight",
-  "steelSheet.country.AR",
-  "steelSheet.count.incomplete",
   'admin.ads.cost.basis.accounts',
   'admin.ads.kpi.ctr',
   'admin.ads.kpi.cpc',
@@ -409,7 +397,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',
   'admin.metrics.group.output',
-  'steelSheet.cut.withWaste',
   'bridge.deck.props',
   'bridge.code.cirsoc801',
   'bridge.code.aashto',
@@ -417,4 +404,4 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'bridge.plan.x',
   'bridge.plan.y',
   'bridge.plan.r',
-], 'it');
+];

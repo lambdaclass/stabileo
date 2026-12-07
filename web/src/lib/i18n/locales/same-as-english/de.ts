@@ -1,6 +1,5 @@
-import { withA360Same } from '../steel/a360';
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
-export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
+export const SAME_AS_ENGLISH: readonly string[] = [
   'account.name',
   'admin.ads.channel.google',
   'admin.ads.channel.meta',
@@ -562,7 +561,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'steel.tc.calc.aeAg',
   'steel.tc.calc.aeAn',
   'steel.tc.col.status',
-  'steelSheet.dd.weldL',
   'steps.m.crossBeams.rowDF',
   'steps.m.crossBeams.rowFEM',
   'steps.trusses.compat.dir.ux',
@@ -615,15 +613,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'xls.tpl.optionalMark',
   'cat.region.CN',
   'cat.region.JP',
-  'steelSheet.bracing.lb',
-  'steelSheet.deflection.read',
-  'steelSheet.deflection.limit',
-  'steelSheet.deflection.ratio',
-  'steelSheet.col.axial',
-  'steelSheet.col.shear',
-  'steelSheet.col.interaction',
-  'steelSheet.picker.weight',
-  'steelSheet.filter',
   'rcSheets.wallFig.horizontal',
   'rcSheets.exportShort',
   'rcSheets.placement.at',
@@ -640,7 +629,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'admin.institutions.website',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
-  'steelSheet.cut.withWaste',
   'bridge.deck.props',
   'bridge.code.cirsoc801',
   'bridge.code.aashto',
@@ -649,4 +637,4 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'bridge.plan.x',
   'bridge.plan.y',
   'bridge.plan.r',
-], 'de');
+];

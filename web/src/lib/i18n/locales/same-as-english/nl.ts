@@ -1,6 +1,5 @@
-import { withA360Same } from '../steel/a360';
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
-export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
+export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.kpi.ctr',
   'admin.ads.kpi.cpc',
   "account.menuLabel",
@@ -643,18 +642,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "steel.tc.calc.aeAg",
   "steel.tc.calc.aeAn",
   "steel.tc.col.status",
-  "steelSheet.bracing.lb",
-  "steelSheet.col.axial",
-  "steelSheet.col.interaction",
-  "steelSheet.col.shear",
-  "steelSheet.cut.withWaste",
-  "steelSheet.dd.weldL",
-  "steelSheet.deflection.limit",
-  "steelSheet.deflection.ratio",
-  "steelSheet.deflection.read",
-  "steelSheet.filter",
-  "steelSheet.picker.weight",
-  "steelSheet.unify.criteria",
   "steps.cuts.ml.kind",
   "steps.cuts.seg.title",
   "steps.deformation.segment",
@@ -711,4 +698,4 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "wind.other.case",
   "writeLoad.sameAsI",
   "xls.col.supportType",
-], 'nl');
+];
