@@ -24,3 +24,12 @@ The plate mesher refused every outline with an edge that was not parallel to an 
 #### A member of a joint may keep its direction at its far end (2026-12-07)
 
 `rotationsHeld` on a member of `analyze_joint` holds the rotations of the far end of its stub and applies its forces only. It is for a member that brings no moment to the joint, a truss bar or an end released in the frame: the member goes on beyond the stub and its other end holds it, while a stub free to turn leaned on the connection and a single angle on a gusset did not converge. The moment that end takes is the member's own and is left out of what the given forces leave out of balance at the node.
+
+### Fixed
+#### An anchor is held sideways by the concrete, and member walls are meshed finely enough for their welds (2026-12-07)
+
+The embedded length of an anchor had nothing beside it and bent as a free cantilever under the shear of the base: the head tilted on the plate and each anchor came out pulled by 31 kN under 20 kN of shear and a column in compression. A spring across the anchor at the concrete's surface now holds it there; its length below still stretches. The anchors carry the shear and their tension is the one the plate's uplift gives.
+
+Each wall of a member now has at least six elements across it. The plastic strain of the weld at the end of a wall is read at its edge nodes, and with four of them across a flange it came out more than twice the value of a fine mesh.
+
+A connection that stops because its tangent is singular reports where as data too (`gaveWay`: the plate, the point, the motion), so an interface can say it in the reader's language and mark the place.

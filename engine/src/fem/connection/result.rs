@@ -15,6 +15,8 @@ pub struct ConnectionResult {
     pub load_factor: f64,
     pub stop: Stop,
     pub failure: Option<String>,
+    /// Where the tangent lost its stiffness, when that is why the last step failed.
+    pub gave_way: Option<GaveWay>,
     pub steps: Vec<StepReport>,
     pub plates: Vec<PlateResult>,
     pub welds: Vec<WeldResult>,
@@ -139,15 +141,27 @@ pub(super) fn end_motion(ends: &[usize], model: &Model) -> Vec<[f64; 6]> {
     ends.iter().map(|&node| Dof::SHELL.map(|d| model.displacement(node, d))).collect()
 }
 
-fn failure(input: &ConnectionInput, built: &Built, outcome: &Outcome) -> Option<String> {
+/// Where a singular tangent gave way: the plate, when it is in one, the point and the motion
+/// that was free there.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GaveWay {
+    pub plate: Option<String>,
+    pub at: [f64; 3],
+    pub motion: Dof,
+}
+
+fn gave_way(input: &ConnectionInput, built: &Built, outcome: &Outcome) -> Option<GaveWay> {
+    let (node, motion) = outcome.singular?;
+    let plate = built.plates.iter().position(|p| p.nodes.contains(&(node as u32))).map(|plate| input.plates[plate].id.clone());
+    Some(GaveWay { plate, at: built.model.nodes[node], motion })
+}
+
+fn failure(outcome: &Outcome, gave_way: &Option<GaveWay>) -> Option<String> {
     let message = outcome.failure.clone()?;
-    let Some((node, dof)) = outcome.singular else { return Some(message) };
-    let at = built.model.nodes[node];
-    let part = match built.plates.iter().position(|p| p.nodes.contains(&(node as u32))) {
-        Some(plate) => format!("plate \"{}\"", input.plates[plate].id),
-        None => "a bolt or a member end".to_string(),
-    };
-    Some(format!("{message}. It gives way first in {part}, at ({:.3}, {:.3}, {:.3}), in {}", at[0], at[1], at[2], dof.describe()))
+    let Some(found) = gave_way else { return Some(message) };
+    let part = found.plate.as_ref().map_or("a bolt or a member end".to_string(), |id| format!("plate \"{id}\""));
+    Some(format!("{message}. It gives way first in {part}, at ({:.3}, {:.3}, {:.3}), in {}", found.at[0], found.at[1], found.at[2], found.motion.describe()))
 }
 
 pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome, history: Vec<HistoryPoint>) -> ConnectionResult {
@@ -299,10 +313,12 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome,
         })
         .collect();
 
+    let gave_way = gave_way(input, built, outcome);
     ConnectionResult {
         load_factor: outcome.load_factor,
         stop: outcome.stop,
-        failure: failure(input, built, outcome),
+        failure: failure(outcome, &gave_way),
+        gave_way,
         steps: outcome.steps.clone(),
         plates,
         welds,

@@ -66,4 +66,7 @@ fn a_connection_nothing_holds_sideways_is_reported_as_a_mechanism() {
     let failure = result.failure.as_deref().unwrap_or_default();
     assert!(failure.contains("mechanism"), "{failure}");
     assert!(failure.contains("It gives way first in") && failure.contains("at (") && failure.contains(", in its "), "it says where and in which motion: {failure}");
+    let found = result.gave_way.as_ref().expect("the place it gave way");
+    assert!(found.at.iter().all(|v| v.is_finite()));
+    assert_eq!(serde_json::to_value(found).unwrap()["motion"].as_str().map(|m| m.len()), Some(2), "the motion goes out as ux, uy, uz, rx, ry or rz");
 }
