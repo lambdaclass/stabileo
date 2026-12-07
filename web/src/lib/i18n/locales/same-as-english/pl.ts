@@ -25,6 +25,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "admin.metrics.v.mode.pro",
   "admin.mkt.google",
   "admin.mkt.meta",
+  "admin.nav.autoresearch",
   "admin.nav.group.system",
   "admin.signIn.google",
   "admin.title",
