@@ -101,8 +101,8 @@
         <p class="pp-keywords"><strong>{LABELS.keywords}</strong> {PAPER.keywords}</p>
       </section>
 
-      <nav class="pp-toc" aria-label="Contents">
-        <p class="pp-toc-title">Contents</p>
+      <nav class="pp-toc" aria-label={LABELS.contents}>
+        <p class="pp-toc-title">{LABELS.contents}</p>
         <ol class="pp-toc-list">
           {#each sections as sec (sec.n)}
             <li><a href="#sec-{sec.n}"><span class="pp-toc-n">{sec.n}</span> <PaperText t={sec.t} /></a></li>

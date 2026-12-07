@@ -221,6 +221,7 @@ export const REFERENCES: string[] = [
 /** The paper's own headings and labels: part of its text, not the site's interface. */
 export const LABELS = {
   abstract: 'Abstract',
+  contents: 'Contents',
   keywords: 'Keywords:',
   table: 'Table',
   figure: 'Figure',
