@@ -325,7 +325,7 @@
     padding: 6px 8px;
     border-radius: var(--st-radius);
     border: 1px solid var(--st-hair-strong);
-    background: var(--st-surface-1);
+    background: var(--st-surface);
     color: var(--st-text);
     font-family: var(--st-mono);
     font-size: 0.76rem;
