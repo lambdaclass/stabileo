@@ -52,8 +52,6 @@ import type { BuiltUpArrangement } from '../section/profile-spec';
 export interface JointChoices {
   /** The joint's typology and its parameters (`typology/`), when one was chosen or proposed. */
   typology?: { kind: import('./typology/types').Typology; params?: Partial<import('./typology/types').TypologyParams>; mainId?: number } | null;
-  /** The finite element analysis of the joint: whether it is set apart to be analysed with the others chosen. */
-  fe?: { apart?: boolean };
   bolts?: BoltLayoutChoice | null;
   plate?: { thicknessMm?: number; fuMPa?: number };
   weld?: WeldInput | null;

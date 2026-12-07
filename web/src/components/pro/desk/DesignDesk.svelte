@@ -43,7 +43,6 @@
   import ProDesignCompleteness from '../design/ProDesignCompleteness.svelte';
   import ProSteelWorkflowTab from '../ProSteelWorkflowTab.svelte';
   import ProConnectionsTab from '../ProConnectionsTab.svelte';
-  import JointCalculator from './joint-fe/JointCalculator.svelte';
   import { deskRows } from './desk-rows';
   import { untrack } from 'svelte';
   import { verificationStore } from '../../../lib/store/verification.svelte';
@@ -227,7 +226,6 @@
         {:else if deskUi.tab === 'list'}<DeskList />
         {:else if deskUi.tab === 'steel'}<div class="dd-classic"><ProDesignCompleteness /><ProSteelWorkflowTab /></div>
         {:else if deskUi.tab === 'connections'}<div class="dd-classic"><ProConnectionsTab /></div>
-        {:else if __PUBLIC_FEATURES__.proJointFe && deskUi.tab === 'jointFe'}<JointCalculator />
         {:else if deskUi.tab === 'codes'}<DeskOtherCodes />
         {:else if deskUi.tab === 'detailing'}<DeskDetailing />
         {:else if deskUi.tab === 'column'}<ColumnEditor memberId={deskUi.selected} />

@@ -1,153 +1,259 @@
 /**
- * Each typology placed in space for the engine, with the dimensions the typology already has
- * (`endPlateLayout`, `shearTabLayout`, `spliceLayout`, `basePlateLayout`). A layout fills the
- * draft and answers null, or the key of why the joint cannot be laid out.
+ * Each connection of a joint placed in space for the engine: its plates and bolts with the
+ * dimensions the typologies give them (`endPlateLayout`, `shearTabLayout`, `spliceLayout`,
+ * `basePlateLayout`) or the ones stated, and each seam welded or bolted as the connection says. A
+ * layout fills the draft and answers null, or the key of why the connection cannot be laid out.
  */
 import { basePlateLayout } from '../typology/base';
 import { endPlateLayout } from '../typology/end-plate';
 import { shearTabLayout } from '../typology/shear-tab';
 import { spliceLayout } from '../typology/splice';
-import { MM, MPA, add, anchor, bolt, connectedWall, cross, depthOf, dot, lowest, neg, outOf, outlineCentre, rectangle, sameSection, scale, sized, sub, supportFace, unit, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
+import { sizingBolts, type BasePlateConnection, type EndPlateConnection, type FinPlateConnection, type SpliceConnection, type WeldedConnection } from '../../joint-study/connections';
+import { MM, MPA, add, anchor, bolt, connectedWall, cross, depthOf, dot, lapSeam, neg, outOf, outlineCentre, rectangle, sameSection, scale, seam, sized, sub, supportFace, unit, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
 import type { Vec3 } from './types';
 
 const BEAM_GAP = 0.01;
+const WELD_MARGIN = 5;
 
-function supportOf(d: Draft, dir: Vec3): { support: FeJointMember; face: SupportFace } | null {
-  const others = d.spec.members.filter((m) => m !== d.main);
-  for (const m of [...others.filter((o) => o.kind === 'column'), ...others.filter((o) => o.kind !== 'column')]) {
-    const face = supportFace(m, dir);
-    if (face) return { support: m, face };
-  }
-  return null;
+/** `support` and what goes on through the joint as the same member. */
+export const alongWith = (d: Draft, main: FeJointMember, support: FeJointMember) =>
+  d.spec.members.filter((m) => m !== main && (m === support || (dot(outOf(m), outOf(support)) < -0.95 && sameSection(m.section, support.section))));
+
+interface Seat {
+  /** The normal of the plane the member ends on, out of what carries it. */
+  n: Vec3;
+  /** From the joint to that plane, along the normal. */
+  distance: number;
+  up: Vec3;
+  lat: Vec3;
+  cos: number;
+  stretch: number;
+  skew: number;
+  face: SupportFace | null;
 }
 
-const alongWith = (d: Draft, support: FeJointMember) => d.spec.members.filter((m) => m !== d.main && (m === support || (dot(outOf(m), outOf(support)) < -0.95 && sameSection(m.section, support.section))));
-
 /**
- * An end plate on the face of a support, or between two rafters at an apex. The plate lies on the
- * face (on the plane between the rafters), so a member that arrives inclined is cut by it and the
- * plate and its rows stretch with the cut.
+ * Where a member ends: on the face of what carries it, or, when that has no face towards it, on
+ * the plane that halves the angle between the two (an apex, a splice of members that meet).
  */
-export function layEndPlate(d: Draft, kind: 'endPlate' | 'knee' | 'apex'): string | null {
-  const { main, spec, t } = d, p = spec.params, section = main.section!;
-  if (section.shape === 'angle' || section.shape === 'flat' || (kind === 'apex' && section.shape !== 'i')) return 'jointFe.unsupported.mainShape';
+function seatOf(main: FeJointMember, support: FeJointMember): Seat | string {
   const dir = outOf(main);
-  const mate = kind === 'apex' ? spec.members.find((m) => m !== main && m.kind !== 'column' && m.section?.shape === 'i') ?? null : null;
-  const held = kind === 'apex' ? null : supportOf(d, dir);
-  if (kind === 'apex' ? !mate : !held) return 'jointFe.unsupported.support';
-  const n = mate ? unit(sub(dir, outOf(mate))) : held!.face.normal;
-  const distance = held?.face.distance ?? 0;
+  const face = supportFace(support, dir);
+  const mate = dot(dir, outOf(support)) < -0.3;
+  if (!face && !mate) return 'jointFe.unsupported.support';
+  const n = face ? face.normal : unit(sub(dir, outOf(support)));
   const cos = dot(dir, n);
   const up = unit(add(main.axes[2], n, -dot(main.axes[2], n))), lat = cross(up, n);
   const stretch = dot(main.axes[2], up), skew = Math.abs(dot(main.axes[1], lat));
   if (cos < 0.5 || stretch < 0.5 || skew < 0.98) return 'jointFe.unsupported.skew';
-  const { g, bp, hp, rowsZ } = endPlateLayout(sized(section), p);
-  const width = (bp * MM) / skew, height = (hp * MM) / stretch;
-  if (held?.face.web && Math.max(width, section.b / skew) > held.face.clear) return 'jointFe.unsupported.webClearance';
+  return { n, distance: face?.distance ?? 0, up, lat, cos, stretch, skew, face };
+}
 
+/** Stiffeners between the flanges of an I that carries a member on its flange, at the level of that member's flanges. */
+function stiffen(d: Draft, tag: (part: string) => string, main: FeJointMember, support: FeJointMember, seat: Seat, centre: Vec3) {
+  const c = support.section!, along = support.axes[0];
+  if (!seat.face || seat.face.web || c.shape !== 'i' || Math.abs(dot(seat.up, along)) <= 0.99) return;
+  const { d: depth, tf } = sized(main.section!);
+  const mid = dot(sub(centre, d.spec.origin), along), level = ((depth - tf) * MM) / 2 / seat.stretch;
+  [level, -level].forEach((z, k) => [1, -1].forEach((side, j) => {
+    const start = add(add(add(d.spec.origin, along, mid + dot(seat.up, along) * z), support.axes[1], (side * c.tw) / 2), support.axes[2], -(c.h / 2 - c.tf));
+    d.plates.push({ id: tag(`stiffener${k}${j}`), origin: start, u: scale(support.axes[1], side), v: support.axes[2], outline: rectangle((c.b - c.tw) / 2, c.h - 2 * c.tf), thickness: tf * MM, steel: d.plateSteel });
+  }));
+}
+
+/**
+ * An end plate on the face of what carries the member, or between two members that meet. The
+ * plate lies on the face (on the plane between the two), so a member that arrives inclined is cut
+ * by it and the plate and its rows stretch with the cut.
+ */
+export function layEndPlate(d: Draft, c: EndPlateConnection): string | null {
+  const main = d.of(c.member), support = d.of(c.to), { spec } = d;
+  if (!main?.section || !support?.section || main === support) return 'jointFe.unsupported.support';
+  const section = main.section, t = c.plateT * MM;
+  if (section.shape === 'angle' || section.shape === 'flat') return 'jointFe.unsupported.mainShape';
+  const seat = seatOf(main, support);
+  if (typeof seat === 'string') return seat;
+  const { n, distance, up, lat, cos, stretch, skew, face } = seat;
+  if (!face && (section.shape !== 'i' || support.section.shape !== 'i')) return 'jointFe.unsupported.mainShape';
+  if (!face && c.join.by === 'weld') return 'jointFe.unsupported.platesWelded';
+  const dir = outOf(main), fastened = sizingBolts(c.join), s = sized(section);
+  const auto = endPlateLayout(s, { boltD: fastened.d, rows: fastened.rows });
+  const g = c.gauge ?? auto.g, bp = c.width ?? auto.bp, hp = c.height ?? auto.hp;
+  if (hp < s.d || bp < g + 2 * fastened.d || g < s.tw + 2 * fastened.d) return 'jointFe.unsupported.plateSize';
+  const ext = (hp - s.d) / 2;
+  const rowsZ = ext >= 2 * fastened.d ? auto.rowsZ.map((z) => (Math.abs(z) > s.d / 2 ? Math.sign(z) * (s.d / 2 + ext / 2) : z)) : auto.rowsZ.filter((z) => Math.abs(z) < s.d / 2);
+  const width = (bp * MM) / skew, height = (hp * MM) / stretch;
+  if (face?.web && Math.max(width, section.b / skew) > face.clear) return 'jointFe.unsupported.webClearance';
+
+  const tag = (part: string) => d.name(c, part);
   const [offY, offZ] = outlineCentre(section);
   const centre = add(add(add(spec.origin, main.axes[1], offY), main.axes[2], offZ), dir, (distance + t / 2) / cos);
-  const corner = (c: Vec3) => add(add(c, lat, -width / 2), up, -height / 2);
-  d.plate('endPlate', corner(centre), lat, up, width, height);
-  rowsZ.forEach((z, r) => [-g / 2, g / 2].forEach((x, c) => d.bolts.push(bolt(`b${r}${c}`, add(add(centre, lat, x * MM), up, (z * MM) / stretch), n, p.boltD, p.boltGrade))));
-  const square = cos > 1 - 1e-9;
-  d.members.push(d.member(main, (distance + t) / cos, 1.5 * depthOf(section), square ? undefined : [add(centre, n, t / 2), n]));
+  const corner = (p: Vec3) => add(add(p, lat, -width / 2), up, -height / 2);
+  d.plate(tag('endPlate'), corner(centre), lat, up, width, height, t);
+  if (c.join.by === 'bolts') {
+    const { d: boltD, grade } = c.join;
+    rowsZ.forEach((z, r) => [-g / 2, g / 2].forEach((x, k) => d.bolts.push(bolt(tag(`b${r}${k}`), add(add(centre, lat, x * MM), up, (z * MM) / stretch), n, boltD, grade))));
+  }
+  d.members.push(d.member(main, (distance + t) / cos, 1.5 * depthOf(section), cos > 1 - 1e-9 ? undefined : [add(centre, n, t / 2), n]));
+  d.weldEnd(main, tag('endPlate'), c.flangeWeld, c.webWeld);
 
-  if (mate) {
-    const mdir = outOf(mate), mcos = -dot(mdir, n);
+  if (!face) {
+    const mdir = outOf(support), mcos = -dot(mdir, n);
     if (mcos < 0.5) return 'jointFe.unsupported.skew';
     const mcentre = add(spec.origin, mdir, t / 2 / mcos);
-    d.plate('endPlate2', corner(mcentre), lat, up, width, height);
-    d.members.push(d.member(mate, t / mcos, 1.5 * depthOf(mate.section!), [add(mcentre, n, -t / 2), neg(n)]));
-    d.bearing = `m${mate.id}`;
+    d.plate(tag('endPlate2'), corner(mcentre), lat, up, width, height, t);
+    d.members.push(d.member(support, t / mcos, 1.5 * depthOf(support.section), [add(mcentre, n, -t / 2), neg(n)]));
+    d.weldEnd(support, tag('endPlate2'), c.flangeWeld, c.webWeld);
+    d.carry(support);
     return null;
   }
-
-  const { support, face } = held!;
-  const carriers = alongWith(d, support);
-  for (const c of carriers) d.members.push(d.stub(c));
-  const c = support.section!, along = support.axes[0];
-  if (p.stiffeners && !face.web && c.shape === 'i' && Math.abs(dot(up, along)) > 0.99) {
-    const { d: depth, tf } = sized(section);
-    const mid = dot(sub(centre, spec.origin), along), level = ((depth - tf) * MM) / 2 / stretch;
-    [level, -level].forEach((z, k) => [1, -1].forEach((side, j) => {
-      const start = add(add(add(spec.origin, along, mid + dot(up, along) * z), support.axes[1], (side * c.tw) / 2), support.axes[2], -(c.h / 2 - c.tf));
-      d.plates.push({ id: `stiffener${k}${j}`, origin: start, u: scale(support.axes[1], side), v: support.axes[2], outline: rectangle((c.b - c.tw) / 2, c.h - 2 * c.tf), thickness: tf * MM, steel: d.plateSteel });
-    }));
-  }
-  d.bearing = `m${lowest(carriers).id}`;
+  const carriers = alongWith(d, main, support);
+  if (c.join.by === 'weld') for (const o of carriers) d.seams.push(lapSeam(tag('endPlate'), `m${o.id}`, c.join));
+  if (c.stiffeners) stiffen(d, tag, main, support, seat, centre);
+  d.carry(...carriers);
   return null;
 }
 
 /**
- * A shear tab welded to the face of the support and bolted to the beam's web. On the web of an I
- * the tab is long enough for the beam to begin clear of the support's flanges.
+ * A member welded by its end straight to the face of what carries it, its flanges with one weld
+ * and its web with another; or two members that meet cut on the plane between them and welded
+ * edge to edge.
  */
-export function layShearTab(d: Draft): string | null {
-  const { main, spec, t } = d, p = spec.params, section = main.section!;
+export function layWelded(d: Draft, c: WeldedConnection): string | null {
+  const main = d.of(c.member), support = d.of(c.to), { spec } = d;
+  if (!main?.section || !support?.section || main === support) return 'jointFe.unsupported.support';
+  const section = main.section;
+  if (section.shape === 'flat') return 'jointFe.unsupported.mainShape';
+  const seat = seatOf(main, support);
+  if (typeof seat === 'string') return seat;
+  const { n, distance, cos, skew, face } = seat;
+  const dir = outOf(main);
+  if (!face) {
+    if (!sameSection(section, support.section)) return 'jointFe.unsupported.spliceSections';
+    d.members.push(d.member(main, 0, 1.5 * depthOf(section), [spec.origin, n]));
+    d.members.push(d.member(support, 0, 1.5 * depthOf(support.section), [spec.origin, neg(n)]));
+    d.seams.push({ part: `m${main.id}`, to: `m${support.id}`, kind: 'butt' });
+    d.carry(support);
+    return null;
+  }
+  if (face.web && section.b / skew > face.clear) return 'jointFe.unsupported.webClearance';
+  const [offY, offZ] = outlineCentre(section);
+  const centre = add(add(add(spec.origin, main.axes[1], offY), main.axes[2], offZ), dir, distance / cos);
+  d.members.push(d.member(main, distance / cos, 1.5 * depthOf(section), cos > 1 - 1e-9 ? undefined : [add(spec.origin, n, distance), n]));
+  const carriers = alongWith(d, main, support);
+  for (const o of carriers) d.weldEnd(main, `m${o.id}`, c.flangeWeld, c.webWeld);
+  if (c.stiffeners) stiffen(d, (part) => d.name(c, part), main, support, seat, centre);
+  d.carry(...carriers);
+  return null;
+}
+
+/**
+ * A fin plate welded to the face of what carries the member and bolted, or welded along its
+ * edges, to the member's web. On the web of an I the plate is long enough for the member to begin
+ * clear of the flanges.
+ */
+export function layFinPlate(d: Draft, c: FinPlateConnection): string | null {
+  const main = d.of(c.member), support = d.of(c.to), { spec } = d;
+  if (!main?.section || !support?.section || main === support) return 'jointFe.unsupported.support';
+  const section = main.section, t = c.plateT * MM;
   const web = section.shape === 'i' || section.shape === 'channel' ? connectedWall(section) : null;
   if (!web) return 'jointFe.unsupported.mainShape';
   const dir = outOf(main), lat = main.axes[1], up = main.axes[2];
-  const held = supportOf(d, dir);
-  if (!held) return 'jointFe.unsupported.support';
-  const { support, face } = held;
+  const face = supportFace(support, dir);
+  if (!face) return 'jointFe.unsupported.support';
   if (dot(dir, face.normal) < 0.999) return 'jointFe.unsupported.skew';
-  const { pitch, le, h, w } = shearTabLayout(p);
-  const s = support.section!;
+  const fastened = sizingBolts(c.join);
+  const { pitch, le, h: autoH, w } = shearTabLayout({ boltD: fastened.d, rows: fastened.rows });
+  const h = c.height ?? autoH;
+  if (c.join.by === 'bolts' && h < autoH) return 'jointFe.unsupported.plateSize';
+  const s = support.section;
   const start = face.web && s.shape === 'i' ? Math.max(face.distance, s.b / 2) + BEAM_GAP : face.distance + BEAM_GAP;
   const width = start - BEAM_GAP - face.distance + w * MM;
   if (face.web && Math.abs(dot(up, support.axes[2])) > 0.9 && h * MM > face.clear) return 'jointFe.unsupported.webClearance';
   const side = web.y + web.freeSide * (web.thickness / 2 + t / 2);
-  d.plate('tab', add(add(add(spec.origin, dir, face.distance), lat, side), up, (-h * MM) / 2), dir, up, width, h * MM);
-  for (let k = 0; k < p.rows; k++) d.bolts.push(bolt(`b${k}`, add(add(add(spec.origin, dir, face.distance + width - le * MM), lat, web.y), up, (k - (p.rows - 1) / 2) * pitch * MM), lat, p.boltD, p.boltGrade));
+  const tab = d.name(c, 'tab');
+  d.plate(tab, add(add(add(spec.origin, dir, face.distance), lat, side), up, (-h * MM) / 2), dir, up, width, h * MM, t);
+  if (c.join.by === 'bolts') {
+    const { d: boltD, grade, rows } = c.join;
+    for (let k = 0; k < rows; k++) d.bolts.push(bolt(d.name(c, `b${k}`), add(add(add(spec.origin, dir, face.distance + width - le * MM), lat, web.y), up, (k - (rows - 1) / 2) * pitch * MM), lat, boltD, grade));
+  } else {
+    d.seams.push(lapSeam(tab, `m${main.id}/${web.name}`, c.join));
+  }
   d.members.push(d.member(main, start, 1.5 * depthOf(section)));
-  const carriers = alongWith(d, support);
-  for (const o of carriers) d.members.push(d.stub(o));
-  d.bearing = `m${lowest(carriers).id}`;
+  const carriers = alongWith(d, main, support);
+  for (const o of carriers) d.seams.push(seam(tab, `m${o.id}`, c.supportWeld));
+  d.carry(...carriers);
   return null;
 }
 
 /** A column on its base plate, the concrete under it and the anchors through it. */
-export function layBase(d: Draft): string | null {
-  const { main, spec, t } = d, p = spec.params, section = main.section!;
+export function layBasePlate(d: Draft, c: BasePlateConnection): string | null {
+  const main = d.of(c.member), { spec } = d;
+  if (!main?.section) return 'jointFe.unsupported.section';
+  const section = main.section, t = c.plateT * MM;
   if (section.shape === 'flat') return 'jointFe.unsupported.mainShape';
+  if (d.foundation) return 'jointFe.unsupported.twoBases';
   const dir = outOf(main), lat = main.axes[1], up = main.axes[2];
-  const { N, B, anchors } = basePlateLayout(sized(section), p);
+  const s = sized(section);
+  const { N, B, anchors } = basePlateLayout(s, { ...(c.length !== null ? { plateN: c.length } : {}), ...(c.width !== null ? { plateB: c.width } : {}), anchors: c.anchors });
+  if (N < s.d || B < s.bf) return 'jointFe.unsupported.plateSize';
   const [offY, offZ] = outlineCentre(section);
   const middle = add(add(spec.origin, lat, offY), up, offZ);
-  d.plate('basePlate', add(add(add(middle, dir, -t / 2), up, (-N * MM) / 2), lat, (-B * MM) / 2), up, lat, N * MM, B * MM);
-  anchors.forEach(([x, y], k) => d.bolts.push(anchor(`a${k}`, add(add(middle, up, x * MM), lat, y * MM), neg(dir), p.anchorD ?? 20)));
-  const ec = 4700 * Math.sqrt(spec.concreteFc ?? 25) * MPA;
-  d.foundation = { plate: 'basePlate', normal: dir, modulus: ec / (1.275 * Math.sqrt(N * MM * B * MM)) };
+  const plate = d.name(c, 'basePlate');
+  d.plate(plate, add(add(add(middle, dir, -t / 2), up, (-N * MM) / 2), lat, (-B * MM) / 2), up, lat, N * MM, B * MM, t);
+  anchors.forEach(([x, y], k) => d.bolts.push(anchor(d.name(c, `a${k}`), add(add(middle, up, x * MM), lat, y * MM), neg(dir), c.anchorD)));
+  const ec = 4700 * Math.sqrt(c.concreteFc) * MPA;
+  d.foundation = { plate, normal: dir, modulus: ec / (1.275 * Math.sqrt(N * MM * B * MM)) };
   d.members.push(d.member(main, 0, 1.5 * depthOf(section)));
+  d.weldEnd(main, plate, c.flangeWeld, c.webWeld);
   return null;
 }
 
 /**
- * A bolted splice of two members in line: a cover plate outside each flange with two lines of
- * bolts each side of the cut, and a plate on each side of the web with a pair of bolts each side
- * of the cut, in double shear.
+ * A splice of two members in line: a cover plate outside each flange and a plate on each side of
+ * the web, each bolted through (two lines of bolts each side of the cut on a flange, a pair each
+ * side on the web, in double shear) or welded along its edges.
  */
-export function laySplice(d: Draft): string | null {
-  const { main, spec, t } = d, p = spec.params, section = main.section!;
+export function laySplice(d: Draft, c: SpliceConnection): string | null {
+  const main = d.of(c.member), mate = d.of(c.to), { spec } = d;
+  if (!main?.section || !mate?.section || main === mate) return 'jointFe.unsupported.support';
+  const section = main.section, t = c.plateT * MM;
   if (section.shape !== 'i') return 'jointFe.unsupported.mainShape';
   const dir = outOf(main), lat = main.axes[1], up = main.axes[2];
-  const mate = spec.members.find((m) => m !== main && dot(outOf(m), dir) < -0.99);
-  if (!mate?.section || mate.section.shape !== 'i') return 'jointFe.unsupported.support';
+  if (dot(outOf(mate), dir) > -0.99 || mate.section.shape !== 'i') return 'jointFe.unsupported.support';
   if (Math.abs(mate.section.h - section.h) > 1e-6 || Math.abs(mate.section.tw - section.tw) > 1e-6 || Math.abs(dot(mate.axes[2], up)) < 0.999) return 'jointFe.unsupported.spliceSections';
-  const { pitch, le, L, xs, gauge, webH, gap } = spliceLayout(sized(section), p);
-  const length = L * MM, start = add(spec.origin, dir, -length / 2);
-  const flange = Math.min(section.b, mate.section.b);
+  const flangeBolts = sizingBolts(c.flanges), webBolts = sizingBolts(c.web);
+  const f = spliceLayout(sized(section), { boltD: flangeBolts.d, rows: flangeBolts.rows });
+  const w = spliceLayout(sized(section), { boltD: webBolts.d, rows: webBolts.rows });
+  const start = (length: number) => add(spec.origin, dir, -length / 2);
+  const narrower = Math.min(section.b, mate.section.b);
+  const flange = c.flanges.by === 'weld' ? narrower - 2 * (c.flanges.leg + WELD_MARGIN) * MM : narrower;
+  if (flange <= 0) return 'jointFe.unsupported.plateSize';
+  const both = [main, mate];
   [1, -1].forEach((sgn, k) => {
-    d.plate(k === 0 ? 'coverTop' : 'coverBottom', add(add(start, up, sgn * (section.h / 2 + t / 2)), lat, -flange / 2), dir, lat, length, flange);
-    xs.forEach((x, i) => [-1, 1].forEach((g, j) => d.bolts.push(bolt(`f${k}${i}${j}`, add(add(add(spec.origin, dir, x * MM), up, sgn * (section.h / 2)), lat, (g * gauge * MM) / 2), up, p.boltD, p.boltGrade))));
+    const cover = d.name(c, k === 0 ? 'coverTop' : 'coverBottom');
+    d.plate(cover, add(add(start(f.L * MM), up, sgn * (section.h / 2 + t / 2)), lat, -flange / 2), dir, lat, f.L * MM, flange, t);
+    if (c.flanges.by === 'bolts') {
+      const { d: boltD, grade } = c.flanges;
+      f.xs.forEach((x, i) => [-1, 1].forEach((side, j) => d.bolts.push(bolt(d.name(c, `f${k}${i}${j}`), add(add(add(spec.origin, dir, x * MM), up, sgn * (section.h / 2)), lat, (side * f.gauge * MM) / 2), up, boltD, grade))));
+    } else {
+      for (const m of both) d.seams.push(lapSeam(cover, `m${m.id}/${sgn > 0 ? 'topFlange' : 'bottomFlange'}`, c.flanges));
+    }
   });
-  [1, -1].forEach((sgn, k) => d.plate(`webPlate${k + 1}`, add(add(start, lat, sgn * (section.tw / 2 + t / 2)), up, (-webH * MM) / 2), dir, up, length, webH * MM));
-  const first = xs.filter((x) => Math.abs(x) === Math.min(...xs.map(Math.abs)));
-  const webPitch = Math.min(pitch, webH - 2 * le) * MM;
-  first.forEach((x, i) => [-1, 1].forEach((z, j) => d.bolts.push(bolt(`w${i}${j}`, add(add(spec.origin, dir, x * MM), up, (z * webPitch) / 2), lat, p.boltD, p.boltGrade))));
-  d.members.push(d.member(main, (gap * MM) / 2, 1.5 * section.h + length / 2));
-  d.members.push(d.member(mate, (gap * MM) / 2, 1.5 * section.h + length / 2));
-  d.bearing = `m${mate.id}`;
+  [1, -1].forEach((sgn, k) => {
+    const plate = d.name(c, `webPlate${k + 1}`);
+    d.plate(plate, add(add(start(w.L * MM), lat, sgn * (section.tw / 2 + t / 2)), up, (-w.webH * MM) / 2), dir, up, w.L * MM, w.webH * MM, t);
+    if (c.web.by === 'weld') for (const m of both) d.seams.push(lapSeam(plate, `m${m.id}/web`, c.web));
+  });
+  if (c.web.by === 'bolts') {
+    const { d: boltD, grade } = c.web;
+    const nearest = Math.min(...w.xs.map(Math.abs));
+    const webPitch = Math.min(w.pitch, w.webH - 2 * w.le) * MM;
+    w.xs.filter((x) => Math.abs(x) === nearest).forEach((x, i) => [-1, 1].forEach((z, j) => d.bolts.push(bolt(d.name(c, `w${i}${j}`), add(add(spec.origin, dir, x * MM), up, (z * webPitch) / 2), lat, boltD, grade))));
+  }
+  const reach = Math.max(f.L, w.L) * MM;
+  d.members.push(d.member(main, (f.gap * MM) / 2, 1.5 * section.h + reach / 2));
+  d.members.push(d.member(mate, (f.gap * MM) / 2, 1.5 * section.h + reach / 2));
+  d.carry(mate);
   return null;
 }

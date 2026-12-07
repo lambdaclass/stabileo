@@ -624,6 +624,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.spend.src.import',
   'jointFe.quality.normal',
   'ground.study.default',
+  'jointStudy.member.name',
+  'jointStudy.forces.name',
   'ground.diagram.moment',
   'ground.form.name',
   'ground.layer.name',
