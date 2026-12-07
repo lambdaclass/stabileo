@@ -288,7 +288,7 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob;
+type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | 'joint' | BridgeJob;
 
 function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
   const pw = target ?? defaultWorker();
@@ -454,6 +454,39 @@ export async function bridgeJobsInWorkers(type: BridgeJob, inputs: unknown[], on
     throw e;
   }
   return out;
+}
+
+/**
+ * Analyse a joint by finite elements, one job per combination (each the engine's `analyze_joint`
+ * input as JSON), a few at a time; `settle` is told as each finishes, in any order. A worker's
+ * first execution runs on its own, as in `solveParallel`. Once `stopped()` answers true no further
+ * job starts and the ones under way are left to finish unheard.
+ * @throws PoolUnavailableError when Workers are unavailable: the caller analyses on its own thread
+ */
+export async function jointCasesInWorkers(
+  jobs: readonly string[],
+  settle: (index: number, json: string) => void,
+  stopped: () => boolean = () => false,
+  atOnce = 3,
+): Promise<void> {
+  await ensurePool();
+  let next = 0;
+  const run = async (target: PoolWorker) => {
+    const index = next++;
+    const json = await runJob('joint', jobs[index], target);
+    if (!stopped()) settle(index, json);
+  };
+  const waiting = () => next < jobs.length && !stopped();
+  const reachable = pool.slice(0, Math.max(1, Math.min(atOnce, jobs.length)));
+  while (waiting()) {
+    const cold = reachable.find((pw) => !pw.warmed);
+    if (!cold) break;
+    await run(cold);
+  }
+  await Promise.all(reachable.map(async (pw) => {
+    while (waiting() && pool.includes(pw)) await run(pw);
+  }));
+  if (waiting()) throw new Error('The solver workers stopped before the joint was analysed');
 }
 
 export interface NonlinearSolveOptions {

@@ -1,0 +1,220 @@
+/**
+ * A joint's finite element model as three.js objects. Before the analysis, the plates are solids
+ * cut from their outlines; after it, they are their meshes given thickness, displaced by the
+ * deformation and painted with a field. Bolts are shanks with a head and a nut, welds are bars
+ * along their seams. Store-free: the viewer owns the scene.
+ */
+import * as THREE from 'three';
+import { colourFor } from './colour-maps';
+import { COLORS } from './selection-helpers';
+import { ink3 } from '../theme/ink';
+import type { FeAnalysis, FeBoltGeometry, FeCaseResult, FeJointGeometry, FePlateGeometry, FePlateResult, FeWeldGeometry, Vec3 } from '../connection/fe/types';
+
+export const JOINT_FE_FIELDS = ['stress', 'plasticStrain', 'utilization', 'displacement', 'contactPressure'] as const;
+export type JointFeField = (typeof JOINT_FE_FIELDS)[number];
+
+export const JOINT_FE_UNITS: Record<JointFeField, string> = { stress: 'MPa', plasticStrain: '%', utilization: '', displacement: 'mm', contactPressure: 'MPa' };
+
+const KPA_TO_MPA = 1e-3;
+const M_TO_MM = 1e3;
+
+/** The field at each node of a plate, in the unit it is shown in. */
+export function plateField(plate: FePlateResult, field: JointFeField, strainLimit: number): number[] {
+  switch (field) {
+    case 'stress': return plate.stress.map((s) => s * KPA_TO_MPA);
+    case 'plasticStrain': return plate.plasticStrain.map((e) => e * 100);
+    case 'utilization': return plate.plasticStrain.map((e) => e / strainLimit);
+    case 'displacement': return plate.displacement.map((d) => Math.hypot(d[0], d[1], d[2]) * M_TO_MM);
+    case 'contactPressure': return plate.contactPressure.map((p) => p * KPA_TO_MPA);
+  }
+}
+
+/**
+ * The scale a field is painted on. Stress and plastic strain stop at the largest value outside the
+ * rings around the bolt holes, which stay elastic and would otherwise take the whole scale; a field
+ * that is zero everywhere keeps a nominal span, so it paints as the bottom of the scale.
+ */
+export function fieldRange(analysis: FeAnalysis, field: JointFeField, strainLimit: number): { min: number; max: number } {
+  if (field === 'utilization') return { min: 0, max: 1 };
+  let max = 0;
+  for (const p of analysis.plates) {
+    if (field === 'stress') max = Math.max(max, p.maxStress * KPA_TO_MPA);
+    else if (field === 'plasticStrain') max = Math.max(max, p.maxPlasticStrain * 100);
+    else for (const v of plateField(p, field, strainLimit)) max = Math.max(max, v);
+  }
+  return { min: 0, max: max > 0 ? max : field === 'plasticStrain' ? strainLimit * 100 : 1 };
+}
+
+/** The largest ratio of a part's checks that decide: a plate or a weld by its id, a bolt with its bearing on every plate. */
+export function partRatio(result: FeCaseResult, id: string): number {
+  let worst = 0;
+  for (const c of result.checks) if (c.decides && (c.part === id || c.part.startsWith(`${id}@`))) worst = Math.max(worst, c.ratio);
+  return worst;
+}
+
+/** The scale that draws the largest displacement as a twentieth of the joint's size. */
+export function deformationScale(analysis: FeAnalysis): number {
+  const box = new THREE.Box3();
+  let largest = 0;
+  for (const p of analysis.plates) {
+    for (const n of p.nodes) box.expandByPoint(new THREE.Vector3(n[0], n[1], n[2]));
+    for (const d of p.displacement) largest = Math.max(largest, Math.hypot(d[0], d[1], d[2]));
+  }
+  if (box.isEmpty() || largest <= 0) return 1;
+  const raw = (0.05 * box.getSize(new THREE.Vector3()).length()) / largest;
+  if (raw <= 1) return 1;
+  const decade = 10 ** Math.floor(Math.log10(raw));
+  const lead = raw / decade;
+  return (lead >= 5 ? 5 : lead >= 2 ? 2 : 1) * decade;
+}
+
+const v3 = (a: Vec3) => new THREE.Vector3(a[0], a[1], a[2]);
+const steel = () => COLORS.frame;
+const connectionSteel = () => ink3(0x8fb4d9);
+const fastener = () => ink3(0x5d6b78);
+const weldMetal = () => ink3(0xe0a030);
+const edge = () => ink3(0x1d2731);
+const failing = () => COLORS.nodeSelected;
+
+function plateSolid(plate: FePlateGeometry, colour: number): THREE.Object3D {
+  const shape = new THREE.Shape(plate.outline.map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const hole of plate.openings) shape.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x, y))));
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: plate.thickness, bevelEnabled: false, curveSegments: 1 });
+  geometry.translate(0, 0, -plate.thickness / 2);
+  const u = v3(plate.u), v = v3(plate.v), n = new THREE.Vector3().crossVectors(u, v);
+  geometry.applyMatrix4(new THREE.Matrix4().makeBasis(u, v, n).setPosition(v3(plate.origin)));
+  const group = new THREE.Group();
+  group.name = plate.id;
+  group.add(new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: colour, side: THREE.DoubleSide })));
+  group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), new THREE.LineBasicMaterial({ color: edge() })));
+  return group;
+}
+
+function nearestDisplacement(plate: FePlateResult | undefined, point: THREE.Vector3): THREE.Vector3 {
+  if (!plate) return new THREE.Vector3();
+  let best = Infinity, at = -1;
+  for (let i = 0; i < plate.nodes.length; i++) {
+    const n = plate.nodes[i]!;
+    const d = (n[0] - point.x) ** 2 + (n[1] - point.y) ** 2 + (n[2] - point.z) ** 2;
+    if (d < best) { best = d; at = i; }
+  }
+  return at < 0 ? new THREE.Vector3() : v3(plate.displacement[at]!);
+}
+
+function bar(from: THREE.Vector3, until: THREE.Vector3, radius: number, sides: number, colour: number): THREE.Mesh | null {
+  const axis = new THREE.Vector3().subVectors(until, from), length = axis.length();
+  if (length < 1e-9) return null;
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, sides), new THREE.MeshLambertMaterial({ color: colour }));
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.clone().divideScalar(length));
+  mesh.position.copy(from).addScaledVector(axis, 0.5);
+  return mesh;
+}
+
+function boltSolid(bolt: FeBoltGeometry, head: THREE.Vector3, end: THREE.Vector3, colour: number): THREE.Object3D {
+  const group = new THREE.Group();
+  group.name = bolt.id;
+  const axis = new THREE.Vector3().subVectors(end, head).normalize();
+  const cap = 0.6 * bolt.diameter;
+  const add = (m: THREE.Mesh | null) => { if (m) group.add(m); };
+  add(bar(head, end, bolt.diameter / 2, 16, colour));
+  add(bar(head.clone().addScaledVector(axis, -cap), head, bolt.headDiameter / 2, 6, colour));
+  if (!bolt.anchored) add(bar(end, end.clone().addScaledVector(axis, cap), bolt.headDiameter / 2, 6, colour));
+  return group;
+}
+
+function weldBar(weld: FeWeldGeometry, from: THREE.Vector3, until: THREE.Vector3, colour: number): THREE.Mesh | null {
+  return bar(from, until, Math.max(weld.throat, 0.003) * 0.6, 6, colour);
+}
+
+/** The joint as assembled, before any analysis. */
+export function buildJointPreview(geometry: FeJointGeometry): THREE.Group {
+  const group = new THREE.Group();
+  for (const plate of geometry.plates) group.add(plateSolid(plate, plate.part === plate.id ? connectionSteel() : steel()));
+  for (const bolt of geometry.bolts) group.add(boltSolid(bolt, v3(bolt.head), v3(bolt.end), fastener()));
+  for (const weld of geometry.welds) { const b = weldBar(weld, v3(weld.from), v3(weld.until), weldMetal()); if (b) { b.name = weld.id; group.add(b); } }
+  return group;
+}
+
+export interface JointResultView {
+  field: JointFeField;
+  range: { min: number; max: number };
+  /** Factor on the displacements drawn. */
+  deformation: number;
+  mesh: boolean;
+  strainLimit: number;
+}
+
+function plateResultMesh(plate: FePlateResult, shape: FePlateGeometry | undefined, view: JointResultView): THREE.Object3D {
+  const count = plate.nodes.length;
+  const normal = shape ? new THREE.Vector3().crossVectors(v3(shape.u), v3(shape.v)).normalize() : new THREE.Vector3(0, 0, 1);
+  const half = (shape?.thickness ?? 0) / 2;
+  const values = plateField(plate, view.field, view.strainLimit);
+  const positions = new Float32Array(count * 6), colours = new Float32Array(count * 6);
+  const colour = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const n = plate.nodes[i]!, d = plate.displacement[i]!;
+    colour.setHex(colourFor('shell', values[i]!, view.range.min, view.range.max));
+    for (const [side, at] of [[1, i], [-1, i + count]] as const) {
+      for (let k = 0; k < 3; k++) positions[3 * at + k] = n[k]! + view.deformation * d[k]! + side * half * normal.getComponent(k);
+      colours[3 * at] = colour.r; colours[3 * at + 1] = colour.g; colours[3 * at + 2] = colour.b;
+    }
+  }
+  const index: number[] = [];
+  const edges = new Map<string, { a: number; b: number; uses: number }>();
+  const mark = (a: number, b: number) => {
+    const key = a < b ? `${a}:${b}` : `${b}:${a}`, seen = edges.get(key);
+    if (seen) seen.uses += 1; else edges.set(key, { a, b, uses: 1 });
+  };
+  for (const [a, b, c, d] of plate.quads) {
+    index.push(a, b, c, a, c, d, a + count, c + count, b + count, a + count, d + count, c + count);
+    mark(a, b); mark(b, c); mark(c, d); mark(d, a);
+  }
+  const lines: number[] = [];
+  for (const e of edges.values()) {
+    if (view.mesh || e.uses === 1) lines.push(e.a, e.b, e.a + count, e.b + count);
+    if (e.uses === 1) { index.push(e.a, e.a + count, e.b + count, e.a, e.b + count, e.b); lines.push(e.a, e.a + count); }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  geometry.setIndex(index);
+  const wire = new THREE.BufferGeometry();
+  wire.setAttribute('position', geometry.getAttribute('position'));
+  wire.setIndex(lines);
+  const group = new THREE.Group();
+  group.name = plate.id;
+  group.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
+  group.add(new THREE.LineSegments(wire, new THREE.LineBasicMaterial({ color: edge(), transparent: true, opacity: view.mesh ? 0.35 : 0.8 })));
+  return group;
+}
+
+/** The joint under one combination: the plates' meshes with the field, and the bolts and welds moved with them. */
+export function buildJointResult(geometry: FeJointGeometry, result: FeCaseResult, view: JointResultView): THREE.Group {
+  const group = new THREE.Group();
+  const shapes = new Map(geometry.plates.map((p) => [p.id, p]));
+  const plates = new Map(result.analysis.plates.map((p) => [p.id, p]));
+  const moved = (point: Vec3, plateId: string | undefined) => {
+    const p = v3(point);
+    return p.addScaledVector(nearestDisplacement(plateId ? plates.get(plateId) : undefined, p), view.deformation);
+  };
+  const rated = (id: string, idle: number) => {
+    const ratio = partRatio(result, id);
+    return view.field === 'utilization' ? colourFor('shell', ratio, 0, 1) : ratio > 1 ? failing() : idle;
+  };
+  for (const plate of result.analysis.plates) group.add(plateResultMesh(plate, shapes.get(plate.id), view));
+  for (const bolt of geometry.bolts) group.add(boltSolid(bolt, moved(bolt.head, bolt.plates[0]), moved(bolt.end, bolt.plates.at(-1)), rated(bolt.id, fastener())));
+  for (const weld of geometry.welds) {
+    const b = weldBar(weld, moved(weld.from, weld.plate), moved(weld.until, weld.plate), rated(weld.id, weldMetal()));
+    if (b) { b.name = weld.id; group.add(b); }
+  }
+  return group;
+}
+
+export function disposeJointGroup(group: THREE.Object3D): void {
+  group.traverse((o) => {
+    const m = o as THREE.Mesh;
+    m.geometry?.dispose();
+    const material = m.material as THREE.Material | THREE.Material[] | undefined;
+    if (Array.isArray(material)) for (const x of material) x.dispose(); else material?.dispose();
+  });
+}
