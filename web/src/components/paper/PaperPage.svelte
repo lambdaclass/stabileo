@@ -76,7 +76,7 @@
         <a class="pp-download" href={PDF_HREF} download data-testid="paper-download">{s.download}</a>
         <a class="pp-original" href={ORIGINAL_PDF_HREF} download data-testid="paper-original">{s.original}</a>
         <button type="button" class="pp-bibtex-btn" onclick={copyCite} aria-describedby="pp-copy-status">{s.copyBibtex}</button>
-        <span id="pp-copy-status" class="pp-copy-status" role="status">{copied === 'done' ? s.copied : copied === 'failed' ? s.copyFailed : ''}</span>
+        <span id="pp-copy-status" class="pp-copy-status" class:pp-copy-error={copied === 'failed'} role="status">{copied === 'done' ? s.copied : copied === 'failed' ? s.copyFailed : ''}</span>
       </div>
     </div>
 
