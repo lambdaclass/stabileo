@@ -218,3 +218,20 @@ export function disposeJointGroup(group: THREE.Object3D): void {
     if (Array.isArray(material)) for (const x of material) x.dispose(); else material?.dispose();
   });
 }
+
+/** Draw the parts `focus` picks as they are and the rest faint; with no focus, all as they are. */
+export function focusJointGroup(group: THREE.Object3D, focus: ((id: string) => boolean) | null): void {
+  for (const part of group.children) {
+    const faint = !!focus && !focus(part.name);
+    part.traverse((o) => {
+      const material = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+        const own = (m.userData.opacity ??= { opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite }) as { opacity: number; transparent: boolean; depthWrite: boolean };
+        m.opacity = faint ? Math.min(own.opacity, 0.12) : own.opacity;
+        m.transparent = faint || own.transparent;
+        m.depthWrite = faint ? false : own.depthWrite;
+        m.needsUpdate = true;
+      }
+    });
+  }
+}

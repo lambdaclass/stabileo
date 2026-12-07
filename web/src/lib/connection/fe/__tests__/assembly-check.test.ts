@@ -35,6 +35,17 @@ describe('the joint the engine assembled against the one the layout meant', () =
     expect(assemblyProblem(input(['m1'], ['basePlate'], { foundation: { plate: 'basePlate', normal: [0, 0, 1], modulus: 1 } }), base)).toBeNull();
   });
 
+  it('refuses two pieces each held together but not to each other', () => {
+    const g = geometry(['m1/web', 'm2/web', 'm3/web', 'tab', 'endPlate'], [weld('tab', 'm1/web'), weld('m3/web', 'endPlate')], [bolt(['m2/web', 'endPlate'])]);
+    expect(assemblyProblem(input(['m1', 'm2', 'm3'], ['tab', 'endPlate']), g)).toBe('jointFe.unsupported.loose');
+  });
+
+  it('holds two lengths of one member together where the engine made them one piece', () => {
+    const g = { ...geometry(['m1/web', 'm2/web', 'm3/web', 'tab'], [weld('tab', 'm2/web')], [bolt(['m3/web', 'tab'])]), joined: [['m1/web', 'm2/web']] as [string, string][] };
+    expect(assemblyProblem(input(['m1', 'm2', 'm3'], ['tab']), g)).toBeNull();
+    expect(assemblyProblem(input(['m1', 'm2', 'm3'], ['tab']), { ...g, joined: [] })).toBe('jointFe.unsupported.loose');
+  });
+
   it('has nothing to say of a member alone', () => {
     expect(assemblyProblem(input(['m1'], []), geometry(['m1/web'], []))).toBeNull();
   });

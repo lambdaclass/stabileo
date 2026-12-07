@@ -909,6 +909,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'jointFe.quality.normal',
   'ground.kind.excavation',
   'ground.study.default',
+  'jointStudy.dir.azimuth',
   'ground.viewer.triangles',
   'ground.diagram.moment',
   'ground.form.surcharge',

@@ -3,7 +3,7 @@
    * A joint's finite element model in 3D with the app's scene, navigation and contour legend: the
    * joint as assembled before the analysis, and a field over its deformed plates after it.
    */
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import * as THREE from 'three';
   import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   import '../../../styles/viewer-chrome.css';
@@ -11,11 +11,11 @@
   import { createFrameCoalescer } from '../../../lib/viewport3d/frame-coalesce';
   import { drawAxisGizmoOn } from '../../../lib/viewport3d/axis-gizmo';
   import { sceneBackground } from '../../../lib/three/selection-helpers';
-  import { buildJointPreview, buildJointResult, disposeJointGroup, type JointResultView } from '../../../lib/three/joint-fe-meshes';
+  import { buildJointPreview, buildJointResult, disposeJointGroup, focusJointGroup, type JointResultView } from '../../../lib/three/joint-fe-meshes';
   import type { FeCaseResult, FeJointGeometry } from '../../../lib/connection/fe/types';
   import ContourLegend from '../../viewport/ContourLegend.svelte';
 
-  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem' }: {
+  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null }: {
     geometry: FeJointGeometry;
     result?: FeCaseResult | null;
     view: JointResultView;
@@ -24,6 +24,8 @@
     fitLabel: string;
     ariaLabel: string;
     height?: string;
+    /** The parts drawn in full, the rest faint; null for all in full. */
+    focus?: ((id: string) => boolean) | null;
   } = $props();
 
   let container: HTMLDivElement;
@@ -119,8 +121,16 @@
     const next = result ? buildJointResult(geometry, result, view) : buildJointPreview(geometry);
     if (group) { scene.remove(group); disposeJointGroup(group); }
     group = next;
+    focusJointGroup(next, untrack(() => focus));
     scene.add(next);
     if (fitted !== geometry && container.clientWidth > 0 && container.clientHeight > 0) { fitted = geometry; resize(); fit(); }
+    invalidate();
+  });
+
+  $effect(() => {
+    const f = focus;
+    if (!mounted || !group) return;
+    focusJointGroup(group, f);
     invalidate();
   });
 </script>
