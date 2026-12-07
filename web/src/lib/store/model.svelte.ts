@@ -215,6 +215,11 @@ export interface Section {
    */
   profileFamily?: string;
   /**
+   * A composite column's section (`model/building/catalogue-section.ts`): what it is made of. Its
+   * a, iz and iy are already in its concrete's units; this says which profile and how.
+   */
+  composite?: { kind: import('../model/building/catalogue-section').CompositeKind; profile: string };
+  /**
    * Whether the section is rolled or welded, as the user declares it. Absent: not declared.
    *
    * CIRSOC 301 reads it in the flange's residual stress (Fr = 69 or 114 MPa, F.2.7), in the

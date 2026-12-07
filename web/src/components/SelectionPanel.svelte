@@ -24,6 +24,7 @@
   import { selectWalkItem, type WalkKind } from '../lib/actions/selection-walk';
   import { t, tp, inSentence } from '../lib/i18n';
   import { SELECT_KINDS, selectKindsFor } from '../lib/model/select-kinds';
+  import BuildingSelection from './pro/building/BuildingSelection.svelte';
 
   /* Section stress is not a kind of thing to select but an analysis, reached from Advanced. */
   const MODES = $derived(selectKindsFor(uiStore.appMode === 'pro'));
@@ -276,6 +277,7 @@
 </script>
 
 <div class="sel-panel">
+  {#if uiStore.analysisMode === 'pro'}<BuildingSelection />{/if}
   <div class="sel-top">
     <label class="sel-multi">
       <input
