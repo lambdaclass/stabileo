@@ -272,7 +272,11 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
                     WeldCriterion::Directional => [[2.0, sign, 0.0], [sign, 2.0, 0.0], [0.0, 0.0, 3.0]],
                     WeldCriterion::Elliptical { transverse } => [[1.0 / (transverse * transverse), 0.0, 0.0], [0.0, 1.0 / (transverse * transverse), 0.0], [0.0, 0.0, 1.0]],
                 };
-                let law = LinkLaw::Weld { stiffness: [steel.e * length, steel.e * length, shear * length], shape, strength: weld.strength * weld.throat * length };
+                let stiffness = match weld.criterion {
+                    WeldCriterion::Directional => [steel.e * length, steel.e * length, shear * length],
+                    WeldCriterion::Elliptical { transverse } => [steel.e * length, steel.e * length, steel.e * length / (transverse * transverse)],
+                };
+                let law = LinkLaw::Weld { stiffness, shape, strength: weld.strength * weld.throat * length };
                 let a = Attachment { carriers: vec![(*node, 1.0)], arm: [offset * across[0], offset * across[1], offset * across[2]] };
                 let b = Attachment { carriers: plates[master].carriers(quad, &foot), arm: foot.arm };
                 let middle = Attachment { carriers: plates[master].carriers(*node_quad, node_foot), arm: node_foot.arm };
