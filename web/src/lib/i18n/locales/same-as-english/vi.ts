@@ -87,6 +87,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "cad.assume.roomLoadItem",
   "caseDetails.notionalName",
   "caseDetails.reductionLo",
+  "cat.region.AR",
+  "cat.region.BR",
   "cat.series.i-beam",
   "cloud.modeBasic",
   "cloud.modePro",
