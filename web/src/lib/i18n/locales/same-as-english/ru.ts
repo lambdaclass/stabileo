@@ -150,6 +150,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "landing.footRepo",
   "landing.modAi",
   "landing.modBasic",
+  "landing.navAutoresearch",
   "landing.topTag",
   "lang.ar",
   "lang.de",

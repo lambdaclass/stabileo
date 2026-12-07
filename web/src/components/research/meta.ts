@@ -8,6 +8,7 @@ import { publishedLocale, publishedLocales } from '../../lib/i18n/published';
 import { ORGANIZATION_ID, PUBLISHER } from '../../lib/page-meta';
 import type { PublicLocale } from '../../lib/i18n/store.svelte';
 import { stabileoPaperPathOf } from '../../lib/research/stabileo-paper-pages';
+import type { SectionHead } from './codes/meta';
 
 type Labels = { research: string; researchTitle: string };
 
@@ -123,4 +124,9 @@ export function galleryGraph(locale: PublicLocale, labels: Labels) {
       },
     },
   ];
+}
+
+export function sectionMeta(head: SectionHead, locale: PublicLocale) {
+  const graph = head.graph.map((node) => (node['@type'] === 'Article' ? { ...node, author: { '@id': ORGANIZATION_ID }, publisher: PUBLISHER } : node));
+  return { ...head, graph, locale, written: publishedLocales(head.path) as readonly PublicLocale[] };
 }

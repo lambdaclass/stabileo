@@ -71,6 +71,7 @@ test.describe('@smoke landing footer sitemap', () => {
     await expect(link('verification', '/en/reliability/')).toHaveText('Reliability');
     await expect(link('verification', '/en/research/')).toHaveText('Research');
     await expect(link('verification', '/en/paper/')).toHaveText('Paper · JAIE 2026');
+    await expect(link('verification', '/en/autoresearch/')).toHaveText('Autoresearch');
     await link('verification', '/en/research/').click();
     await expect(page).toHaveURL(/\/en\/research\/$/);
   });
@@ -84,7 +85,7 @@ test.describe('@smoke landing footer sitemap', () => {
         const box = el.getBoundingClientRect();
         return { text: el.textContent?.trim(), height: box.height, width: box.width, right: box.right, font: parseFloat(getComputedStyle(el).fontSize) };
       }));
-      expect(links.length).toBe(GROUPS.reduce((total, group) => total + group.links.length, 0) + 2 + 1 + 1 + 5);
+      expect(links.length).toBe(GROUPS.reduce((total, group) => total + group.links.length, 0) + 2 + 1 + 1 + 6);
       for (const l of links) {
         expect(l.height, `${l.text} height`).toBeGreaterThanOrEqual(44);
         expect(l.width, `${l.text} width`).toBeGreaterThanOrEqual(44);

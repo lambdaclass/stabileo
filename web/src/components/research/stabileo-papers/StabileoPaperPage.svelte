@@ -118,7 +118,7 @@
       <section>
         <h3>{t.machine}</h3>
         <ul>{#each c.machine as item (item)}<li>{item}</li>{/each}</ul>
-        {#if paper.lean}<p><a href="{SOURCE_URL}/{paper.lean}" rel="noreferrer" target="_blank">{t.leanLibrary} ↗</a></p>{/if}
+        {#if paper.lean}<p><a href="https://github.com/lambdaclass/stabileo/tree/main/lean/{paper.lean}" rel="noreferrer" target="_blank">{t.leanLibrary} ↗</a></p>{/if}
       </section>
       <section>
         <h3>{t.numerical}</h3>

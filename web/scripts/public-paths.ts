@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Locale } from '../src/lib/i18n/offered';
 import { publishedLocales } from '../src/lib/i18n/published';
-import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, researchLastReview } from '../src/components/research/locales';
+import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, RESEARCH_SECTION_PATHS, researchLastReview } from '../src/components/research/locales';
 import { blogTranslations } from './blog-translations';
 import { TOOLS, toolLastmod, toolPaths } from '../src/components/tools/registry';
 import toolReviews from '../../research/tools/batches/VALIDATION.json';
@@ -98,7 +98,7 @@ export async function publicPaths(): Promise<string[]> {
     const day = fields.updated;
     if (day) POST_LASTMOD.set(pagePath, day);
   }
-  const research = [RESEARCH_GALLERY, ...RESEARCH_PAPER_PATHS];
+  const research = [RESEARCH_GALLERY, ...RESEARCH_PAPER_PATHS, ...RESEARCH_SECTION_PATHS];
   for (const path of research) {
     const day = researchLastReview(path);
     if (day) POST_LASTMOD.set(path, day);
