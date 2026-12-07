@@ -15,6 +15,7 @@ mod matrix_fem;
 mod nonlinear;
 mod plates_shells;
 mod response;
+mod soil_fe;
 mod solver;
 mod stability;
 mod trusses;
