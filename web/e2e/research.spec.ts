@@ -29,7 +29,7 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
  *   npx playwright test --grep "@smoke research"
  */
 test.describe('@smoke research', () => {
-  test('the gallery shows every runnable experiment before the catalogue and links to each experiment', async ({ page }) => {
+  test('the gallery shows every runnable experiment before the catalogue', async ({ page }) => {
     await page.goto('/en/research/');
     await expect(page.getByRole('heading', { name: 'Research in structural engineering' })).toBeVisible();
     await expect(page.getByRole('tab', { name: /Reproduced literature/ })).toHaveAttribute('aria-selected', 'true');
@@ -44,8 +44,14 @@ test.describe('@smoke research', () => {
       return Boolean(run.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING)
         && run.getBoundingClientRect().bottom <= list.getBoundingClientRect().top;
     })).toBe(true);
+  });
 
-    for (const experiment of EXPERIMENTS) {
+  // One test per experiment: each opens the gallery, checks its card and follows it, so the work of
+  // one test does not grow with the gallery.
+  for (const experiment of EXPERIMENTS) {
+    test(`the gallery card of ${experiment.path} shows its thumbnail and links to the experiment`, async ({ page }) => {
+      await page.goto('/en/research/');
+      const cards = page.locator('.rs-g-run .rs-g-runcard');
       expect(catalog.papers.some((paper) => paper.id === experiment.paperId)).toBe(true);
       const path = `/en${experiment.path}/`;
       const card = cards.filter({ has: page.locator(`h3 a[href="${path}"]`) });
@@ -75,9 +81,8 @@ test.describe('@smoke research', () => {
       await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
       await expect(page.locator('.rs-review')).toHaveCount(0);
       await expect(page.locator('body')).not.toContainText(REVIEW_NOTE);
-      await page.goto('/en/research/');
-    }
-  });
+    });
+  }
 
   test('the gallery lists Stabileo’s own papers apart from the catalogue and filters them by track', async ({ page }) => {
     await page.goto('/en/research/');
