@@ -150,5 +150,11 @@ defmodule StabileoAuth.CommunityTest do
     # Clamps future timestamps to today so windows never drift forward.
     clamped = Community.build_growth([~D[2026-12-05], ~D[2026-12-20]], today)
     assert List.last(clamped) == %{date: "2026-12-07", total: 2}
+
+    # Clamps corrupt ancient timestamps and strictly enforces the 400-point budget over long spans.
+    ancient = Community.build_growth([~D[1970-01-01], ~D[2026-12-07]], ~D[2035-12-07])
+    assert hd(ancient) == %{date: "2020-01-01", total: 1}
+    assert List.last(ancient) == %{date: "2035-12-07", total: 2}
+    assert length(ancient) <= 400
   end
 end

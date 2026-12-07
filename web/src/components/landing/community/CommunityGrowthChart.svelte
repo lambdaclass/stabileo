@@ -103,7 +103,10 @@
     if (slice.recentAdded <= 0) return '';
     if (slice.recentWindow === '30d') return tp('landing.growthRecent30', { count: formatNum(slice.recentAdded) });
     if (slice.recentWindow === '7d') return tp('landing.growthRecent7', { count: formatNum(slice.recentAdded) });
-    return tp('landing.growthSince', { date: firstPt ? formatMonth(firstPt.date) : '' });
+    // In `full` mode `.cg-since` already renders `landing.growthSince`, so avoid duplicating it on <7d spans.
+    return variant === 'compact'
+      ? tp('landing.growthSince', { date: firstPt ? formatMonth(firstPt.date) : '' })
+      : '';
   });
 
   const ariaSummary = $derived(

@@ -93,8 +93,8 @@ defmodule StabileoAuth.Community do
     daily_counts =
       Account
       |> where([a], a.is_active and not is_nil(a.inserted_at))
-      |> group_by([a], fragment("DATE(? AT TIME ZONE 'UTC')", a.inserted_at))
-      |> select([a], {fragment("DATE(? AT TIME ZONE 'UTC')", a.inserted_at), count(a.id)})
+      |> select([a], {selected_as(fragment("CAST(? AS date)", a.inserted_at), :day), count(a.id)})
+      |> group_by(selected_as(:day))
       |> Repo.all()
       |> Map.new()
 
@@ -123,6 +123,7 @@ defmodule StabileoAuth.Community do
 
   @max_daily_points 400
   @exact_recent_days 35
+  @min_growth_date ~D[2020-01-01]
 
   @doc false
   def build_growth(dates, today) do
@@ -135,9 +136,18 @@ defmodule StabileoAuth.Community do
   def build_growth_from_counts(counts, _today) when map_size(counts) == 0, do: []
 
   def build_growth_from_counts(counts, today) do
+    floor_date =
+      if Date.compare(@min_growth_date, today) == :gt, do: today, else: @min_growth_date
+
     clamped =
       Enum.reduce(counts, %{}, fn {day, n}, acc ->
-        key = if Date.compare(day, today) == :gt, do: today, else: day
+        key =
+          cond do
+            Date.compare(day, today) == :gt -> today
+            Date.compare(day, floor_date) == :lt -> floor_date
+            true -> day
+          end
+
         Map.update(acc, key, n, &(&1 + n))
       end)
 
@@ -160,11 +170,13 @@ defmodule StabileoAuth.Community do
   defp downsample_preserving_recent(points) do
     total_len = length(points)
     recent_start = max(0, total_len - @exact_recent_days)
+    max_older = max(1, @max_daily_points - @exact_recent_days - 1)
+    stride = max(7, ceil(recent_start / max_older))
 
     points
     |> Enum.with_index()
     |> Enum.filter(fn {_pt, idx} ->
-      idx == 0 or idx >= recent_start or rem(idx, 7) == 0
+      idx == 0 or idx >= recent_start or rem(idx, stride) == 0
     end)
     |> Enum.map(&elem(&1, 0))
   end

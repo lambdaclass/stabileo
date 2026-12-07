@@ -167,4 +167,17 @@ describe('sliceGrowth', () => {
     expect(s.recentAdded).toBe(37);
     expect(sliceGrowth([], 'all').points).toEqual([]);
   });
+
+  it('keeps at least two points when slicing a sparse series to 30d or 90d', () => {
+    const sparse = [
+      { date: '2026-06-01', total: 10 },
+      { date: '2026-10-01', total: 25 },
+      { date: '2026-12-07', total: 40 },
+    ];
+    const last30 = sliceGrowth(sparse, '30d');
+    expect(last30.points).toEqual([
+      { date: '2026-10-01', total: 25 },
+      { date: '2026-12-07', total: 40 },
+    ]);
+  });
 });

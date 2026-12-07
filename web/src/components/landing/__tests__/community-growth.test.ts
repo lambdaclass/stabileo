@@ -40,6 +40,17 @@ describe('CommunityGrowthChart', () => {
     expect(body).toContain('tabindex="0"');
   });
 
+  it('does not duplicate the "Since" label in full mode when span is under 7 days', () => {
+    setLocale('en');
+    const short = [
+      { date: '2026-12-05', total: 5 },
+      { date: '2026-12-07', total: 12 },
+    ];
+    const { body } = render(CommunityGrowthChart, { props: { points: short, variant: 'full' } });
+    expect(body.match(/Since Dec 2026/g)?.length).toBe(1);
+    expect(body).not.toContain('data-testid="community-growth-delta"');
+  });
+
   it('renders nothing when fewer than two points are available', () => {
     expect(render(CommunityGrowthChart, { props: { points: [], variant: 'compact' } }).body).not.toContain('<svg');
     expect(render(CommunityGrowthChart, { props: { points: [{ date: '2026-12-07', total: 5 }], variant: 'full' } }).body).not.toContain('<svg');

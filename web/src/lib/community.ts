@@ -114,6 +114,10 @@ export function sliceGrowth(allPoints: readonly CommunityGrowthPoint[], range: G
     const cutoffMs = lastMs - days * 86_400_000;
     startIdx = allPoints.findIndex((pt) => Date.parse(`${pt.date}T00:00:00Z`) >= cutoffMs);
     if (startIdx < 0) startIdx = 0;
+    // Keep at least two points when available so range toggles on sparse histories never collapse the chart.
+    if (allPoints.length >= 2) {
+      startIdx = Math.min(startIdx, allPoints.length - 2);
+    }
   }
 
   const points = allPoints.slice(startIdx);
