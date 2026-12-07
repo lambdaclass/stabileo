@@ -12,7 +12,7 @@ export type LibraryId =
 export type Library = { id: LibraryId; layer: 1 | 2 | 3; declarations: number; released: string };
 
 export const LIBRARIES: readonly Library[] = [
-  { id: 'FrictionalDuality', layer: 1, declarations: 147, released: '2026-11-28' },
+  { id: 'FrictionalDuality', layer: 1, declarations: 149, released: '2026-11-28' },
   { id: 'GeomechanicsLimit', layer: 1, declarations: 82, released: '2026-11-28' },
   { id: 'CertifiedTrussOpt', layer: 1, declarations: 41, released: '2026-11-28' },
   { id: 'TensegrityCables', layer: 1, declarations: 53, released: '2026-11-28' },
