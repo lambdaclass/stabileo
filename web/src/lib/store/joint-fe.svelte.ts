@@ -55,7 +55,7 @@ export function jointFeSetup(nodeId: number, elementIds: readonly number[], qual
     const o = e as { localYx?: number; localYy?: number; localYz?: number };
     const localY = o.localYx !== undefined && o.localYy !== undefined && o.localYz !== undefined ? { x: o.localYx, y: o.localYy, z: o.localYz } : undefined;
     const a = computeLocalAxes3D({ id: nI.id, x: nI.x, y: nI.y, z: nI.z ?? 0 }, { id: nJ.id, x: nJ.x, y: nJ.y, z: nJ.z ?? 0 }, localY, memberRoll(e, modelStore.sections) || undefined, false);
-    members.push({ id: m.id, kind: m.kind, section: feSectionOf(modelStore.sections.get(e.sectionId)), fy: m.section?.Fy ?? 240, fu: m.section?.Fu ?? 370, axes: [a.ex, a.ey, a.ez] as Axes, end: e.nodeI === nodeId ? 'start' : 'end' });
+    members.push({ id: m.id, kind: m.kind, section: feSectionOf(modelStore.sections.get(e.sectionId)), fy: m.section?.Fy ?? 240, fu: m.section?.Fu ?? 370, axes: [a.ex, a.ey, a.ez] as Axes, end: e.nodeI === nodeId ? 'start' : 'end', ...(e.type === 'truss' || m.released ? { pinned: true } : {}) });
   }
   const perCombo = activePerCombo3D();
   const single = perCombo.size === 0 ? activeResultSet3D() : null;

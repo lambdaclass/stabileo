@@ -28,6 +28,8 @@ export interface FeMemberInput {
   length: number;
   cut?: [Vec3, Vec3] | null;
   meshSize?: number | null;
+  /** The far end of the stub keeps its direction: a member that brings no moment to the joint. */
+  rotationsHeld?: boolean;
 }
 
 export interface FePlateInput {
