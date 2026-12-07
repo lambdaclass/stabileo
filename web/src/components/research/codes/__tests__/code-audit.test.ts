@@ -229,7 +229,7 @@ describe('copy', () => {
     expect(AUDIT_STRINGS.en.engineer.items.proof.text).toContain('Lean 4');
     expect(STATS).toMatchObject({ codes: 7, checks: 248, findings: 57, proofs: 61, autoProofs: 46, handProofs: 15, dossiers: 4 });
     expect(STATS.autoProofs + STATS.handProofs).toBe(STATS.proofs);
-    expect(HUB).toMatchObject({ mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1674, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 });
+    expect(HUB).toMatchObject({ mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1676, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 });
     expect(AUDITED_CODES).toHaveLength(HUB.deep);
     expect(AUDITED_CODES).toHaveLength(STATS.codes);
     expect(AUDITED_CODES.reduce((n, c) => n + c.codecheck!.contradictions, 0)).toBe(HUB.findings);
@@ -265,7 +265,7 @@ describe('page', () => {
     const strip = body.match(/data-testid="ca-stats"[\s\S]*?<\/dl>/)![0];
     expect(attrs(strip, 'data-stat')).toEqual(['codes', 'checks', 'proofs', 'notes', 'libraries']);
     for (const value of ['7', (248).toLocaleString(locale), '61', '4', '19']) expect(strip).toMatch(new RegExp(`<dd[^>]*>${value}</dd>`));
-    expect(strip).toContain(escape(fill(t.stats.libraries.note, { n: (1674).toLocaleString(locale) })));
+    expect(strip).toContain(escape(fill(t.stats.libraries.note, { n: (1676).toLocaleString(locale) })));
     expect(strip).toContain(escape(t.stats.proofs.note));
     for (const band of [h.bands.feed, h.bands.leaderboard, h.bands.board, h.bands.join, h.bands.map, h.bands.charts, h.bands.pipeline]) expect(body).toContain(escape(band.heading));
     expect(body).toContain(escape(EXPLORER_STRINGS[locale].heading));
@@ -839,7 +839,7 @@ describe('progress chart', () => {
     }
     for (const lib of LIBRARIES) expect(RELEASES.map((r) => r.date), lib.id).toContain(lib.released);
     for (const s of FINDING_SOURCES) expect(RELEASES.map((r) => r.date), s.id).toContain(s.date);
-    expect(all.map((s) => s.declarations)).toEqual([826, 887, 958, 1136, 1313, 1375, 1674, 1674]);
+    expect(all.map((s) => s.declarations)).toEqual([828, 889, 960, 1138, 1315, 1377, 1676, 1676]);
     expect(all.map((s) => s.findings)).toEqual([0, 20, 31, 31, 31, 48, 67, 67]);
   });
 
@@ -850,7 +850,7 @@ describe('progress chart', () => {
     expect(attrs(body, 'data-release')).toEqual(RELEASES.map((r) => r.id));
     expect(body.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(attrs(body, 'data-row')).toHaveLength(RELEASES.length);
-    expect(body).toContain(escape(fill(p.tally, { n: (1674).toLocaleString(locale), m: 67, k: 1 })));
+    expect(body).toContain(escape(fill(p.tally, { n: (1676).toLocaleString(locale), m: 67, k: 1 })));
     for (const href of RELEASE_NOTES) expect(hrefs(body)).toContain(href);
     expect(body).not.toContain('CHANGELOG.md<');
     for (const id of RELEASES.map((r) => r.id)) expect(body).toContain(escape(p.releases[id]));
@@ -860,7 +860,7 @@ describe('progress chart', () => {
     const detail = show(ProgressChart, { active: 'v8' }).match(/data-testid="progress-detail"[\s\S]*?<\/p>/)![0];
     expect(detail).toContain('datetime="2026-12-04"');
     expect(detail).toContain(escape(LAB_STRINGS.en.progress.releases.v8));
-    expect(detail).toContain('+62 declarations → 1,375');
+    expect(detail).toContain('+62 declarations → 1,377');
     expect(detail).toContain('+17 check results → 48 · 1 solver bug');
   });
 });
