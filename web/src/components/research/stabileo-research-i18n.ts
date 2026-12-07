@@ -459,6 +459,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: "Matematyka stosowana i weryfikacja formalna", engineering: "Konstrukcje, sejsmika i geotechnika" },
     files: "Pliki w Zenodo",
     overview: "Przegląd 19 prac na blogu",
+    codesAuditLead: "Sprawdzamy wzory z norm konstrukcyjnych i publikujemy otwarte problemy mechaniki konstrukcji.",
     plainSummary: "Przeczytaj streszczenie prostym językiem",
     preprint: "Otwarty preprint",
     preprintLean: "Otwarty preprint · dowody Lean 4",
