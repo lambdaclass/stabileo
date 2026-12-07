@@ -139,6 +139,17 @@ pub(super) fn end_motion(ends: &[usize], model: &Model) -> Vec<[f64; 6]> {
     ends.iter().map(|&node| Dof::SHELL.map(|d| model.displacement(node, d))).collect()
 }
 
+fn failure(input: &ConnectionInput, built: &Built, outcome: &Outcome) -> Option<String> {
+    let message = outcome.failure.clone()?;
+    let Some((node, dof)) = outcome.singular else { return Some(message) };
+    let at = built.model.nodes[node];
+    let part = match built.plates.iter().position(|p| p.nodes.contains(&(node as u32))) {
+        Some(plate) => format!("plate \"{}\"", input.plates[plate].id),
+        None => "a bolt or a member end".to_string(),
+    };
+    Some(format!("{message}. It gives way first in {part}, at ({:.3}, {:.3}, {:.3}), in {}", at[0], at[1], at[2], dof.describe()))
+}
+
 pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome, history: Vec<HistoryPoint>) -> ConnectionResult {
     let model = &built.model;
     let link = |element: usize| match &model.elements[element] {
@@ -242,14 +253,9 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome,
             out.yielding |= state.yielding;
             out.plastic_elongation += state.plastic_elongation;
         }
-        for (k, (plate, links)) in parts.bearing.iter().enumerate() {
-            let mut resultant = [0.0; 3];
-            for &element in links {
-                let Element::Link(l) = &model.elements[element] else { unreachable!("a bearing link") };
-                for a in 0..3 {
-                    resultant[a] += l.state().force[0] * l.axes[0][a];
-                }
-            }
+        for (k, (plate, element)) in parts.bearing.iter().enumerate() {
+            let Element::Bearing(bearing) = &model.elements[*element] else { unreachable!("a hole's bearing") };
+            let resultant = bearing.resultant();
             let force = (resultant[0] * resultant[0] + resultant[1] * resultant[1] + resultant[2] * resultant[2]).sqrt();
             out.bearing.push(BearingResult { plate: input.plates[*plate].id.clone(), force, capacity: bolt.bearing_capacity[k], utilization: force / bolt.bearing_capacity[k] });
         }
@@ -296,7 +302,7 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome,
     ConnectionResult {
         load_factor: outcome.load_factor,
         stop: outcome.stop,
-        failure: outcome.failure.clone(),
+        failure: failure(input, built, outcome),
         steps: outcome.steps.clone(),
         plates,
         welds,

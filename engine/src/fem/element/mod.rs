@@ -1,4 +1,5 @@
 pub mod beam;
+pub mod bearing;
 pub mod link;
 pub mod plane;
 pub mod shell;
@@ -23,6 +24,7 @@ pub enum Element {
     Shell(shell::ShellElement),
     Link(link::LinkElement),
     Beam(beam::BeamElement),
+    Bearing(bearing::HoleBearing),
 }
 
 impl Element {
@@ -32,6 +34,7 @@ impl Element {
             Element::Shell(e) => e.activate(dofs),
             Element::Link(e) => e.activate(dofs),
             Element::Beam(e) => e.activate(dofs),
+            Element::Bearing(e) => e.activate(dofs),
         }
     }
 
@@ -41,6 +44,7 @@ impl Element {
             Element::Shell(e) => e.dofs(dofs),
             Element::Link(e) => e.dofs(dofs),
             Element::Beam(e) => e.dofs(dofs),
+            Element::Bearing(e) => e.dofs(dofs),
         }
     }
 
@@ -52,6 +56,7 @@ impl Element {
             Element::Shell(e) => e.evaluate(ctx, u, du, force, tangent),
             Element::Link(e) => e.evaluate(ctx, u, du, force, tangent),
             Element::Beam(e) => e.evaluate(ctx, u, du, force, tangent),
+            Element::Bearing(e) => e.evaluate(ctx, u, du, force, tangent),
         }
     }
 
@@ -61,6 +66,7 @@ impl Element {
             Element::Shell(e) => e.commit(),
             Element::Link(e) => e.commit(),
             Element::Beam(e) => e.commit(),
+            Element::Bearing(e) => e.commit(),
         }
     }
 
@@ -68,7 +74,7 @@ impl Element {
     pub fn symmetric_tangent(&self, materials: &[Material]) -> bool {
         match self {
             Element::Plane(e) => materials[e.material as usize].symmetric_tangent(),
-            Element::Shell(_) | Element::Beam(_) => true,
+            Element::Shell(_) | Element::Beam(_) | Element::Bearing(_) => true,
             Element::Link(e) => e.symmetric_tangent(),
         }
     }
