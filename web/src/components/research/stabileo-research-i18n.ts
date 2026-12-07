@@ -403,6 +403,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: "Toán ứng dụng và kiểm chứng hình thức", engineering: "Kết cấu, động đất và địa kỹ thuật" },
     files: "Tệp trên Zenodo",
     overview: "Tổng quan 19 bài báo trên blog",
+    codesAuditLead: "Chúng tôi kiểm tra các công thức trong tiêu chuẩn kết cấu và công bố các bài toán mở về cơ học kết cấu.",
     plainSummary: "Đọc tóm tắt bằng ngôn ngữ dễ hiểu",
     preprint: "Bản tiền ấn phẩm mở",
     preprintLean: "Bản tiền ấn phẩm mở · chứng minh Lean 4",
