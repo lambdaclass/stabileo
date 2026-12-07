@@ -6,7 +6,7 @@
 import type { FeCheck, FeCheckKind } from './types';
 
 const WALLS = new Set(['web', 'topFlange', 'bottomFlange', 'leftWeb', 'rightWeb', 'leg', 'foot', 'plate']);
-const PLATES = new Set(['endPlate', 'tab', 'basePlate']);
+const PLATES = new Set(['endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate']);
 
 type Translate = (key: string) => string;
 
@@ -22,8 +22,8 @@ export function partLabel(id: string, t: Translate): string {
   if (bearing.length === 2) return `${bearing[0]} · ${partLabel(bearing[1]!, t)}`;
   const [part, wall] = id.split('/');
   if (wall !== undefined) return `${memberLabel(part!, t)} · ${WALLS.has(wall) ? t(`jointFe.wall.${wall}`) : wall}`;
-  const stiffener = /^stiffener(\d+)$/.exec(id);
-  if (stiffener) return `${t('jointFe.part.stiffener')} ${stiffener[1]}`;
+  const numbered = /^([A-Za-z]+?)(\d+)$/.exec(id);
+  if (numbered && PLATES.has(numbered[1]!)) return `${t(`jointFe.part.${numbered[1]}`)} ${numbered[2]}`;
   return PLATES.has(id) ? t(`jointFe.part.${id}`) : memberLabel(id, t);
 }
 
