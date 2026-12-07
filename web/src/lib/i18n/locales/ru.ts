@@ -18576,6 +18576,14 @@ const ru: Translations = {
   'modelColours.where': "Схема, различимая или реалистичная, и каждый цвет меняются в Настройки › Модель.",
   'buildEdit.assignTo': "Сделать: {what}",
   'buildEdit.kindTyp': "{kind}: {typ}",
+  "admin.nav.autoresearch": "Автоисследования",
+  "admin.audit.s.autoresearchConfig": "Обновил настройки Autoresearch ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Сохранил ключ Autoresearch {provider} ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Удалил ключ Autoresearch {provider}",
+  "admin.audit.s.autoresearchWorkerRotate": "Обновил токен воркера Autoresearch ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Отозвал токен воркера Autoresearch",
+  "admin.audit.s.autoresearchRunEnqueue": "Поставил в очередь запуск Autoresearch {preset} для {problem}",
+  "admin.audit.s.autoresearchRunCancel": "Отменил запуск Autoresearch {preset} для {problem}",
 };
 
 export default ru;

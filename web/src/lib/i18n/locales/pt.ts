@@ -18666,5 +18666,13 @@ const pt: Translations = {
   "prestressed.role.none": "Não lido",
   "prestressed.ownStrands": "Esta viga tem cordoalhas próprias, mantidas ao gerar a ponte de novo.",
   "prestressed.useBridgeStrands": "Usar as cordoalhas da ponte",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Atualizou as configurações do Autoresearch ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Salvou a chave do Autoresearch {provider} ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Removeu a chave do Autoresearch {provider}",
+  "admin.audit.s.autoresearchWorkerRotate": "Rotacionou o token de worker do Autoresearch ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Revogou o token de worker do Autoresearch",
+  "admin.audit.s.autoresearchRunEnqueue": "Enfileirou execução do Autoresearch {preset} em {problem}",
+  "admin.audit.s.autoresearchRunCancel": "Cancelou execução do Autoresearch {preset} em {problem}",
 };
 export default pt;

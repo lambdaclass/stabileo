@@ -18575,6 +18575,14 @@ const hu: Translations = {
   "prestressed.role.none": "Nem számít",
   "prestressed.ownStrands": "Ennek a tartónak saját pászmái vannak, a híd újragenerálásakor megmaradnak.",
   "prestressed.useBridgeStrands": "A híd pászmáinak használata",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Frissítette az Autoresearch beállításait ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Mentette az Autoresearch {provider} kulcsot ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Törölte az Autoresearch {provider} kulcsot",
+  "admin.audit.s.autoresearchWorkerRotate": "Lecserélte az Autoresearch worker tokent ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Visszavonta az Autoresearch worker tokent",
+  "admin.audit.s.autoresearchRunEnqueue": "Sorba állította az Autoresearch {preset} futtatását ({problem})",
+  "admin.audit.s.autoresearchRunCancel": "Megszakította az Autoresearch {preset} futtatását ({problem})",
 };
 
 export default hu;

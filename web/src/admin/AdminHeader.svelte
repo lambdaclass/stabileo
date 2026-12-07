@@ -7,6 +7,7 @@
   import { acquisition, marketingSettings } from './admin-marketing.svelte';
   import { adminMap } from './admin-map.svelte';
   import { adminInstitutions } from './admin-institutions.svelte';
+  import { adminAutoresearch } from './admin-autoresearch.svelte';
   import { adminRoute, PAGE_PATHS, type AdminPage } from './admin-route.svelte';
   import { adminApi } from '../lib/api/admin';
   import { t, tp } from '../lib/i18n';
@@ -52,6 +53,7 @@
       marketingSettings.reset();
       adminMap.reset();
       adminInstitutions.resetAll();
+      adminAutoresearch.reset();
     } finally {
       busy = false;
     }
@@ -154,7 +156,7 @@
   }
 
   .adm-nav-link {
-    padding: 5px 10px;
+    padding: 5px 8px;
     border-radius: var(--st-radius);
     color: var(--st-text-2);
     font-size: 0.78rem;

@@ -36,6 +36,15 @@ defmodule StabileoUtils.FallbackController do
     error(conn, :forbidden, "cloud_projects_disabled", "Cloud projects are currently disabled")
   end
 
+  def call(conn, {:error, :autoresearch_disabled}) do
+    error(
+      conn,
+      :forbidden,
+      "autoresearch_disabled",
+      "Autoresearch loop is currently turned off"
+    )
+  end
+
   def call(conn, {:error, :project_limit_reached}) do
     error(
       conn,

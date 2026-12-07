@@ -18599,6 +18599,14 @@ const zh: Translations = {
   "prestressed.role.none": "不计入",
   "prestressed.ownStrands": "该梁有自己的钢绞线，重新生成桥梁时保留。",
   "prestressed.useBridgeStrands": "使用桥梁的钢绞线",
+  "admin.nav.autoresearch": "自动研究",
+  "admin.audit.s.autoresearchConfig": "已更新自动研究设置（{fields}）",
+  "admin.audit.s.autoresearchKeySet": "已保存自动研究密钥 {provider}（{hint}）",
+  "admin.audit.s.autoresearchKeyClear": "已清除自动研究密钥 {provider}",
+  "admin.audit.s.autoresearchWorkerRotate": "已轮换自动研究工作器令牌（{hint}）",
+  "admin.audit.s.autoresearchWorkerRevoke": "已撤销自动研究工作器令牌",
+  "admin.audit.s.autoresearchRunEnqueue": "已将自动研究任务 {preset}（{problem}）加入队列",
+  "admin.audit.s.autoresearchRunCancel": "已取消自动研究任务 {preset}（{problem}）",
 };
 
 export default zh;

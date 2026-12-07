@@ -18577,6 +18577,14 @@ const nl: Translations = {
   "modelColours.where": "Het schema, onderscheiden of realistisch, en elke kleur worden gewijzigd in Instellingen › Model.",
   "buildEdit.assignTo": "Maken tot: {what}",
   "buildEdit.kindTyp": "{kind}: {typ}",
+  "admin.nav.autoresearch": "Autoresearch",
+  "admin.audit.s.autoresearchConfig": "Autoresearch-instellingen bijgewerkt ({fields})",
+  "admin.audit.s.autoresearchKeySet": "Autoresearch-sleutel {provider} opgeslagen ({hint})",
+  "admin.audit.s.autoresearchKeyClear": "Autoresearch-sleutel {provider} gewist",
+  "admin.audit.s.autoresearchWorkerRotate": "Autoresearch-workertoken vernieuwd ({hint})",
+  "admin.audit.s.autoresearchWorkerRevoke": "Autoresearch-workertoken ingetrokken",
+  "admin.audit.s.autoresearchRunEnqueue": "Autoresearch-taak {preset} voor {problem} in de wachtrij gezet",
+  "admin.audit.s.autoresearchRunCancel": "Autoresearch-taak {preset} voor {problem} geannuleerd",
 };
 
 export default nl;

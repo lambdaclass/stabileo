@@ -12,7 +12,8 @@ from tools.autoresearch.cli import main as cli_main
 from tools.autoresearch.config import PRESETS, BudgetPolicy, RunConfig
 from tools.autoresearch.ledger import ConsumptionEvent, StateLockError, StateStore, utc_now
 from tools.autoresearch.providers import CompletionResult, OpenAICompatClient, ProviderError, VastGPUManager
-from tools.autoresearch.runner import run_problem_loop, run_problems_loop
+from tools.autoresearch.runner import RunOutcome, run_problem_loop, run_problems_loop
+from tools.autoresearch.worker import WorkerClient, WorkerError, _scrub_secrets, execute_claimed_run
 from tools.autoresearch.verifier import (
     OpenProblem,
     VerifyResult,
@@ -400,6 +401,89 @@ class AutoresearchTests(unittest.TestCase):
             self.assertEqual(cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", str(state_dir), "status", "--json"]), 0)
             self.assertEqual(cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", str(state_dir), "off"]), 0)
             self.assertFalse(StateStore(state_dir).is_enabled())
+
+    def test_worker_executes_claimed_run_with_scoped_env_and_reports_completion(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StateStore(Path(tmp))
+            seen_env: dict[str, str | None] = {}
+            completed: list[tuple[str, dict[str, object]]] = []
+
+            class FakeClient:
+                def heartbeat(self, run_id: str, metrics: dict[str, object]) -> dict[str, object]:
+                    return {"should_stop": False}
+
+                def complete(self, run_id: str, payload: dict[str, object]) -> dict[str, object]:
+                    completed.append((run_id, payload))
+                    return payload
+
+            def fake_run_fn(*, lean_root, store, problems, cfg):
+                seen_env["OPENROUTER_API_KEY"] = os.environ.get("OPENROUTER_API_KEY")
+                store.append_event(
+                    ConsumptionEvent(
+                        timestamp=utc_now(),
+                        run_id="r-1",
+                        problem_id="OP-07",
+                        provider="openrouter",
+                        model=cfg.effective_model,
+                        prompt_tokens=900,
+                        completion_tokens=300,
+                        api_usd=0.04,
+                        status="proved",
+                    )
+                )
+                return [RunOutcome(run_id="r-1", problem_id="OP-07", proved=True, attempts=1, stop_reason="proved")]
+
+            claimed = {
+                "run": {
+                    "id": "run-uuid-1",
+                    "preset": "openrouter-qwen-coder",
+                    "problem": "OP-07",
+                    "dry_run": False,
+                    "max_usd_per_run": 1.0,
+                    "max_usd_per_day": 5.0,
+                    "max_gpu_minutes_per_day": 60,
+                    "max_attempts_per_problem": 4,
+                },
+                "lease_token": "lease-abc-123",
+                "credentials": {"OPENROUTER_API_KEY": "sk-or-temp-memory-only"},
+            }
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("OPENROUTER_API_KEY", None)
+                outcomes = execute_claimed_run(
+                    lean_root=LEAN_ROOT,
+                    store=store,
+                    client=FakeClient(),  # type: ignore[arg-type]
+                    claimed=claimed,
+                    heartbeat_interval_s=60.0,
+                    run_fn=fake_run_fn,
+                )
+                self.assertEqual(seen_env["OPENROUTER_API_KEY"], "sk-or-temp-memory-only")
+                self.assertIsNone(os.environ.get("OPENROUTER_API_KEY"))
+
+            self.assertEqual(len(outcomes), 1)
+            self.assertFalse(store.is_enabled())
+            self.assertEqual(len(completed), 1)
+            rid, payload = completed[0]
+            self.assertEqual(rid, "run-uuid-1")
+            self.assertEqual(payload["lease_token"], "lease-abc-123")
+            self.assertEqual(payload["status"], "completed")
+            self.assertTrue(payload["proved"])
+            self.assertAlmostEqual(float(payload["usd_spent"]), 0.04)
+
+    def test_worker_client_enforces_https_and_scrubs_secrets(self) -> None:
+        with self.assertRaises(WorkerError):
+            WorkerClient("http://api.example.com", "token")
+        # Local loopback dev and HTTPS are allowed
+        self.assertTrue(WorkerClient("https://api.stabileo.com", "token").base_url.startswith("https://"))
+        self.assertTrue(WorkerClient("http://127.0.0.1:4100", "token").base_url.startswith("http://127.0.0.1"))
+        self.assertNotIn("sk-or-secret-999", _scrub_secrets("failed with sk-or-secret-999", ["sk-or-secret-999"]))
+
+    def test_worker_cli_requires_worker_token_env(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("AUTORESEARCH_WORKER_TOKEN", None)
+                rc = cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", tmp, "worker", "--once"])
+                self.assertEqual(rc, 1)
 
 
 if __name__ == "__main__":
