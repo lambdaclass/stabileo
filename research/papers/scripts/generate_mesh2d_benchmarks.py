@@ -47,9 +47,9 @@ from sympy import Rational
 from sympy.polys.domains import QQ
 from sympy.polys.matrices import DomainMatrix
 
-ROOT = Path(__file__).resolve().parent.parent
-BENCH_DIR = ROOT / "UnifiedContinuum" / "benchmarks"
-CERTCHECK_BIN = ROOT / ".lake" / "build" / "bin" / "certcheckmesh2d"
+LEAN_ROOT = Path(__file__).resolve().parents[3] / "lean"
+BENCH_DIR = LEAN_ROOT / "UnifiedContinuum" / "benchmarks"
+CERTCHECK_BIN = LEAN_ROOT / ".lake" / "build" / "bin" / "certcheckmesh2d"
 
 PtQ = Tuple[Fraction, Fraction]
 TriQ = Tuple[PtQ, PtQ, PtQ]

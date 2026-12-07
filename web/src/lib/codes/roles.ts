@@ -151,7 +151,7 @@ function foreignLoadStatus(requiresConfig: boolean): Pick<RoleOption, 'maturity'
     : { maturity: 'UNSUPPORTED', requiresConfig: false, noteKey: 'regulations.note.notImplemented' };
 }
 
-const foreignLoadOptions: readonly RoleOption[] = [
+export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   {
     adapterId: 'en1991-1-3', role: 'snow', edition: 'EN 1991-1-3',
     nameKey: 'regulations.name.en1991_1_3', family: 'eurocode',
@@ -262,7 +262,7 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
     ...foreignLoadStatus(true),
   },
   // ── the load families beside CIRSOC: Eurocode (recommended values), the UK National Annexes, ASCE 7, Türkiye ──
-  ...(unifiedPlates() ? foreignLoadOptions : []),
+  ...(unifiedPlates() ? FOREIGN_LOAD_OPTIONS : []),
   // ── reinforced concrete: the two editions are now DISTINCT ──
   {
     adapterId: 'cirsoc', role: 'concrete', regulation: 'cirsoc-201',
@@ -353,7 +353,7 @@ export function allOptionsForRole(role: RegulationRole): RoleOption[] {
 }
 
 export function findOption(adapterId: string): RoleOption | undefined {
-  return ROLE_CATALOG.find((o) => o.adapterId === adapterId) ?? foreignLoadOptions.find((o) => o.adapterId === adapterId);
+  return ROLE_CATALOG.find((o) => o.adapterId === adapterId) ?? FOREIGN_LOAD_OPTIONS.find((o) => o.adapterId === adapterId);
 }
 
 /**

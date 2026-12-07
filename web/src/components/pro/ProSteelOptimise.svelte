@@ -8,11 +8,12 @@
    * is a pre-design: it says which profile the checker would accept, not that the member is
    * certified.
    */
-  import { resultsStore, uiStore } from '../../lib/store';
+  import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { steelOptimise, type OptimiseScope, type OptimiseSettings } from '../../lib/store/steel-optimise.svelte';
-  import { I_FAMILIES } from '../../lib/engine/steel/profile-optimise';
-  import type { ProfileFamily } from '../../lib/data/steel-profiles';
+  import { optimiseFamilies } from '../../lib/engine/steel/profile-optimise';
+  import { profileByName, type ProfileFamily } from '../../lib/data/steel-profiles';
+  import { familyLabel } from '../../lib/data/section-catalog';
   import { solveNow } from '../../lib/actions/solve';
 
   let scope = $state<OptimiseScope>('section');
@@ -32,13 +33,16 @@
    * are the architecture's, in mm; the target is the utilisation to stay under.
    */
   let families = $state<ProfileFamily[]>([]);
+  const offered = $derived(optimiseFamilies([
+    ...new Set([...modelStore.sections.values()].flatMap((s) => profileByName(s.name)?.family ?? [])),
+  ]));
   let hMin = $state<number | null>(null);
   let hMax = $state<number | null>(null);
   let bMax = $state<number | null>(null);
   let targetPct = $state(100);
   let withDeflection = $state(false);
   const settings = $derived<OptimiseSettings>({
-    ...(families.length ? { families } : {}),
+    ...(families.some((f) => offered.includes(f)) ? { families: families.filter((f) => offered.includes(f)) } : {}),
     ...(hMin ? { hMinMm: hMin } : {}), ...(hMax ? { hMaxMm: hMax } : {}), ...(bMax ? { bMaxMm: bMax } : {}),
     target: targetPct / 100, deflection: withDeflection,
   });
@@ -99,8 +103,8 @@
     <summary>{t('opt.criteria')}</summary>
     <div class="so-bar">
       <span class="dim">{t('opt.families')}</span>
-      {#each I_FAMILIES as f (f)}
-        <label><input type="checkbox" checked={families.includes(f)} onchange={() => toggleFamily(f)} data-testid="opt-family-{f}" /> {f}</label>
+      {#each offered as f (f)}
+        <label><input type="checkbox" checked={families.includes(f)} onchange={() => toggleFamily(f)} data-testid="opt-family-{f}" /> {familyLabel(f)}</label>
       {/each}
     </div>
     <div class="so-bar">

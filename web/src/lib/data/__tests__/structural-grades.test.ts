@@ -247,21 +247,14 @@ describe('what Basic offers versus PRO', () => {
     expect(basic.some((g) => g.id === 'iram-f24')).toBe(true);
   });
 
-  it('PRO loses nothing, and today adds no GRADES — only design codes', () => {
+  it('PRO loses nothing, and adds the Australian, Indian and Japanese grades', () => {
     const basic = gradesForMode(ALL_GRADES, false);
     const pro = gradesForMode(ALL_GRADES, true);
     expect(pro.length).toBe(ALL_GRADES.length);
     for (const g of basic) expect(pro).toContain(g);
-
-    // Worth asserting rather than assuming: every grade loaded belongs to a
-    // Basic region, so the gate currently withholds nothing. The AU/IN/ZA
-    // entries are design CODES with no grades of their own yet. If grades for
-    // those regions are ever added, this flips and the gate starts to bite —
-    // which is the moment to notice, not to discover later.
-    expect(pro.length).toBe(basic.length);
-    expect(ALL_GRADES.every((g) => BASIC_REGIONS.includes(g.region))).toBe(true);
-    const codeRegions = new Set(MATERIAL_DESIGN_CODES.map((c) => c.region));
-    expect(codeRegions.has('AU')).toBe(true);
+    const withheld = new Set(pro.filter((g) => !basic.includes(g)).map((g) => g.region));
+    expect([...withheld].sort()).toEqual(['AU', 'CN', 'IN', 'JP']);
+    expect(basic.every((g) => BASIC_REGIONS.includes(g.region))).toBe(true);
   });
 
   it('Basic still offers a code for every family', () => {
@@ -558,17 +551,21 @@ describe('what a profile family is actually rolled in', () => {
   it('does not judge a region by another region’s record', () => {
     /*
      * The false positive region scoping fixed: once America recorded its tube
-     * grades, a European tube in S235 — whose own product standards
-     * (EN 10210/10219) are not in this file — was flagged as a departure, and
-     * so were an American tee in A36 and a Brazilian M in MR-250. In each case
-     * the grade's OWN region offers the family in its catalogue but records
-     * nothing for it, and unknown is not unusual.
+     * grades, a Brazilian M in MR-250 was flagged as a departure. In each case the grade's OWN region offers the family in
+     * its catalogue but records nothing for it, and unknown is not unusual.
      */
-    expect(isUnusualPairing('CHS', 'en-s235')).toBeNull();
-    expect(isUnusualPairing('RHS', 'en-s355')).toBeNull();
-    expect(isUnusualPairing('SHS', 'en-s235')).toBeNull();
-    expect(isUnusualPairing('T', 'astm-a36')).toBeNull();
     expect(isUnusualPairing('M', 'nbr-mr250')).toBeNull();
+  });
+
+  it('pairs each region\'s tubes and sections with that region\'s own grades', () => {
+    expect(isUnusualPairing('HFRHS', 'en-s355j2h-hf')).toBe(false);
+    expect(isUnusualPairing('CFCHS', 'en-s355j2h-cf')).toBe(false);
+    expect(isUnusualPairing('HFRHS', 'astm-a500c-shaped')).toBe(true);
+    expect(isUnusualPairing('AUUB', 'as-3679-300')).toBe(false);
+    expect(isUnusualPairing('AURHS', 'as-1163-c450')).toBe(false);
+    expect(isUnusualPairing('ISMB', 'is-e250')).toBe(false);
+    expect(isUnusualPairing('JISH', 'jis-ss400')).toBe(false);
+    expect(isUnusualPairing('JISH', 'is-e250')).toBe(true);
   });
 
   it('flags a family the grade’s own region does not roll at all', () => {

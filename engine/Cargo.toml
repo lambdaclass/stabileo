@@ -149,6 +149,11 @@ harness = false
 name = "eigen_bench"
 harness = false
 
+# Kani builds every target without `parallel`; a required-features gate here fails the verify job.
+[[bin]]
+name = "stabileo_ida"
+path = "src/bin/stabileo_ida.rs"
+
 [profile.release]
 opt-level = 3
 lto = true
