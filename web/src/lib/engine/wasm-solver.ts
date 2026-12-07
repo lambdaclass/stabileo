@@ -12,6 +12,7 @@ import { registerCirsoc201BeamKernel } from './codes/argentina/cirsoc201-beam-ke
 import { registerCirsoc301Kernel } from './codes/argentina/cirsoc301-kernel';
 import { registerCirsoc301InputsKernel } from './steel/cirsoc301-inputs';
 import { registerJointFeKernel } from '../connection/fe/kernel';
+import { registerGroundKernel } from '../ground/kernel';
 import type { PlateThickness } from './shell-combos';
 import { packedShellCombinationKernel, packedShellEnvelopeKernel, registerShellCombinationKernel, registerShellEnvelopeKernel } from './shell-combination-kernel';
 import { registerCirsoc201Engine } from './codes/argentina/cirsoc201-engine';
@@ -263,6 +264,7 @@ export async function initSolver(): Promise<void> {
     registerCirsoc301Kernel({ check: wasm.check_cirsoc301_members ?? null, certify: wasm.certify_cirsoc301_members ?? null });
     registerCirsoc301InputsKernel(wasm.cirsoc301_inputs ?? null);
     if (__PUBLIC_FEATURES__.proJointFe) registerJointFeKernel({ analyze: wasm.analyze_joint ?? null, preview: wasm.preview_joint ?? null });
+    if (__PUBLIC_FEATURES__.proGroundFe) registerGroundKernel({ analyze: wasm.analyze_soil ?? null, preview: wasm.preview_soil ?? null });
     loadSession2D = wasm.LoadSession2D ?? null;
     loadSession3D = wasm.LoadSession3D ?? null;
     registerShellCombinationKernel(wasm.combine_shell_stresses ? packedShellCombinationKernel(wasm.combine_shell_stresses) : null);
