@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "Stabileo Basic의 결과 재검토 대화상자로, 이전에 저장한 프로젝트에 영향을 주는 변경을 나열합니다.",
-      "caption": "0.5.0 글에서 보여 준 결과 재검토 대화상자입니다."
+      "alt": "Stabileo PRO 갤러리의 사장교. 바닥판, 주탑, 케이블이 있습니다.",
+      "caption": "사장교. 0.6.0은 여러 수정 가운데, 고급 해석이 케이블에 압축 강도를 주지 않게 하고(SA-2026-059) 이동하중 포락선을 바로잡습니다(SA-2026-051~SA-2026-053)."
     },
     {
       "k": "h",
