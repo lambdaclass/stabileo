@@ -3,6 +3,7 @@ import {
   AiActionError, buildConversation, buildSystemPrompt, outcomeFromText, outcomeFromToolCall, validateBuildRequest,
 } from '../index';
 import { validateSnapshot } from '../validate-snapshot';
+import { MAX_CONVERSATION_IMAGES } from '../build-model';
 import { generatePortalFrame, generatePortalFrame3d } from '../generators';
 import type { ModelContext } from '../../client';
 import { ensureLocale, setLocale } from '../../../i18n';
@@ -440,5 +441,25 @@ describe('the user axes in the system prompt', async () => {
     expect(text).toContain("Model +X is the user's +X, model +Y is the user's +Z, model +Z (up) is the user's +Y; gravity is the user's −Y");
     expect(text).toContain('left-handed: moments and rotations convert like the axis they turn about, times −1');
     expect(text).toContain('Tools, JSON and the current model below stay in MODEL axes');
+  });
+});
+
+describe('the images sent again with a conversation', () => {
+  const img = (n: number) => ({ mediaType: 'image/png' as const, data: `img${n}` });
+
+  it('keeps the newest images of a turn the cap cuts, and says how many it left out', () => {
+    const history = [{ role: 'user' as const, content: 'plans', images: Array.from({ length: MAX_CONVERSATION_IMAGES }, (_, i) => img(i)) }];
+    const turns = buildConversation('and the roof', history as never, undefined, [img(100)]);
+    const first = turns[0]!;
+    expect(first.images?.map((i) => i.data)).toEqual(Array.from({ length: MAX_CONVERSATION_IMAGES - 1 }, (_, i) => `img${i + 1}`));
+    expect(first.content).toMatch(/1 image\(s\)/);
+    expect(turns.at(-1)!.images?.map((i) => i.data)).toEqual(['img100']);
+  });
+
+  it('sends no image of an older turn once the newer ones fill the cap', () => {
+    const history = [{ role: 'user' as const, content: 'old', images: [img(0), img(1)] }];
+    const turns = buildConversation('new', history as never, undefined, Array.from({ length: MAX_CONVERSATION_IMAGES }, (_, i) => img(10 + i)));
+    expect(turns[0]!.images).toBeUndefined();
+    expect(turns[0]!.content).toMatch(/2 image\(s\)/);
   });
 });

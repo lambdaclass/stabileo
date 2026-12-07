@@ -56,6 +56,7 @@ describe('a DXF given to Stabileo AI', () => {
     const pic = templatePicture(u, 1600)!;
     expect(pic.width).toBeLessThan(1700);
     expect(pic.lines.filter((l) => l[4] !== 'plan').length).toBeLessThan(200);
+    expect(pic.lines.filter((l) => l[4] === 'plan').every((l) => l.slice(0, 4).every((v) => Math.abs(v as number) < 1e4))).toBe(true);
     expect(pic.labels.map((l) => l.text)).toEqual(expect.arrayContaining(['100', '105', '110']));
     expect(templateContext('plan.dxf', 'm', u)).toContain('Extent of the drawing: x 99.85 to 112.15');
   });

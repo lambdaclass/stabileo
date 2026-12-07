@@ -370,10 +370,13 @@
     const extent = extentOf(modelStore.nodes.values());
     try {
       await runGlobalSolve();
-    } finally {
-      restoreDraftView();
-      pendingDraft = null;
+    } catch (e: any) {
+      // The draft stays pending, so it can still be applied again or cancelled.
+      buildError = e?.message || t('ai.fixFailed');
+      return;
     }
+    restoreDraftView();
+    pendingDraft = null;
     if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
     justApplied = true;
 

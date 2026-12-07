@@ -143,7 +143,10 @@ export function templatePicture(u: Underlay, px = 1600): { width: number; height
     lines.push([...P(x0, k), ...P(x1, k), major ? 'major' : 'grid']);
     if (major) labels.push({ x: 4, y: P(x0, k)[1] - 4, text: String(k) });
   }
-  for (const s of segs) lines.push([...P(...s.a), ...P(...s.b), 'plan']);
+  for (const s of segs) {
+    if (Math.max(s.a[0], s.b[0]) < x0 || Math.min(s.a[0], s.b[0]) > x1 || Math.max(s.a[1], s.b[1]) < y0 || Math.min(s.a[1], s.b[1]) > y1) continue;
+    lines.push([...P(...s.a), ...P(...s.b), 'plan']);
+  }
   return { width, height, lines, labels };
 }
 
