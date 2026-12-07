@@ -15389,6 +15389,8 @@ const ru: Translations = {
   'jointStudy.name.diagonal': "Раскос",
   'jointStudy.name.post': "Стойка",
   'jointStudy.name.purlin': "Прогон",
+  'jointStudy.template.columnCap': "Неразрезная балка на колонне",
+  'jointStudy.template.baseHollow': "База трубчатой колонны",
   'drawing.cap.of': "{what} · {kind}",
   'drawing.cap.kind.elevation': "фасад",
   'drawing.cap.kind.section': "разрез",

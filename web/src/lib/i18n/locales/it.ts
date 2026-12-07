@@ -15107,6 +15107,8 @@ const it: Translations = {
   'jointStudy.name.diagonal': "Diagonale",
   'jointStudy.name.post': "Montante",
   'jointStudy.name.purlin': "Arcareccio",
+  'jointStudy.template.columnCap': "Trave continua su pilastro",
+  'jointStudy.template.baseHollow': "Base di pilastro tubolare",
   'drawing.cap.of': "{what} · {kind}",
   'drawing.cap.kind.elevation': "prospetto",
   'drawing.cap.kind.section': "sezione",

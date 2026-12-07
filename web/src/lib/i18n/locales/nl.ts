@@ -15126,6 +15126,8 @@ const nl: Translations = {
   "jointStudy.name.diagonal": "Diagonaal",
   "jointStudy.name.post": "Stijl",
   "jointStudy.name.purlin": "Gording",
+  "jointStudy.template.columnCap": "Doorgaande ligger op kolom",
+  "jointStudy.template.baseHollow": "Voet van kokerkolom",
   "drawing.cap.of": "{what} · {kind}",
   "drawing.cap.kind.elevation": "opstand",
   "drawing.cap.kind.section": "doorsnede",
