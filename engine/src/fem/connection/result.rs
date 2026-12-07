@@ -151,10 +151,10 @@ pub struct GaveWay {
     pub motion: Dof,
 }
 
-fn gave_way(input: &ConnectionInput, built: &Built, outcome: &Outcome) -> Option<GaveWay> {
+fn gave_way(input: &ConnectionInput, built: &Built, model: &Model, outcome: &Outcome) -> Option<GaveWay> {
     let (node, motion) = outcome.singular?;
     let plate = built.plates.iter().position(|p| p.nodes.contains(&(node as u32))).map(|plate| input.plates[plate].id.clone());
-    Some(GaveWay { plate, at: built.model.nodes[node], motion })
+    Some(GaveWay { plate, at: model.nodes[node], motion })
 }
 
 fn failure(outcome: &Outcome, gave_way: &Option<GaveWay>) -> Option<String> {
@@ -164,8 +164,9 @@ fn failure(outcome: &Outcome, gave_way: &Option<GaveWay>) -> Option<String> {
     Some(format!("{message}. It gives way first in {part}, at ({:.3}, {:.3}, {:.3}), in {}", found.at[0], found.at[1], found.at[2], found.motion.describe()))
 }
 
-pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome, history: Vec<HistoryPoint>) -> ConnectionResult {
-    let model = &built.model;
+/// What each part carries in the state `model` is in. The model is given apart from what was
+/// built round it so that a step can be read while the solution still holds the model.
+pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, outcome: &Outcome, history: Vec<HistoryPoint>) -> ConnectionResult {
     let link = |element: usize| match &model.elements[element] {
         Element::Link(l) => l.state(),
         _ => unreachable!("a link element"),
@@ -313,7 +314,7 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome,
         })
         .collect();
 
-    let gave_way = gave_way(input, built, outcome);
+    let gave_way = gave_way(input, built, model, outcome);
     ConnectionResult {
         load_factor: outcome.load_factor,
         stop: outcome.stop,

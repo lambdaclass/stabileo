@@ -141,6 +141,7 @@ fn end_plate_joint(forces: [[f64; 6]; 3]) -> JointInput {
         bearing: Some("lower".into()),
         cases: vec![CaseInput { id: "c1".into(), forces: ["lower", "upper", "beam"].iter().zip(forces).map(|(id, forces)| MemberForces { member: id.to_string(), forces }).collect() }],
         plate_factor: 0.9,
+        limit_up_to: None,
         options: OptionsInput { control: Control { first_step: 1.0, max_step: 1.0, ..OptionsInput::default().control }, ..OptionsInput::default() },
     }
 }
@@ -462,4 +463,32 @@ fn a_stub_that_keeps_its_direction_takes_a_moment_at_its_far_end_that_is_not_the
     for case in [free, held] {
         assert!(size(&case.unbalanced_force) < 2e-3 * scale && size(&case.unbalanced_moment) < 2e-3 * scale, "the forces of the frame balance at the node either way: {:?} {:?}", case.unbalanced_force, case.unbalanced_moment);
     }
+}
+
+#[test]
+fn the_limit_of_a_joint_is_a_multiple_of_its_forces_that_scales_with_them() {
+    let pulled = |scale: f64| {
+        let mut input = welded_joint(frame_forces([0.0, 0.0, -10.0 * scale], [0.0, 0.0, 0.0]));
+        input.limit_up_to = Some(4.0);
+        analyze_joint(&input).unwrap().cases.remove(0)
+    };
+    let (light, heavy) = (pulled(1.0), pulled(1.5));
+    let (a, b) = (light.limit.unwrap(), heavy.limit.unwrap());
+    assert!(a.reached && b.reached, "{a:?} {b:?}");
+    assert!(light.passes && a.factor > 1.0, "ten kilonewtons leave room: {a:?}");
+    assert!((a.factor / b.factor - 1.5).abs() < 0.08, "half as much again leaves that much less: {} against {}", a.factor, b.factor);
+    assert_eq!(light.analysis.load_factor, 1.0, "the state reported is the one under the forces given");
+    assert!(light.utilization < 1.0);
+
+    let failing = pulled(a.factor * 1.2);
+    let limit = failing.limit.unwrap();
+    assert!(!failing.passes && limit.reached && limit.factor < 1.0 && limit.factor > 0.7, "beyond its limit the multiple is under one: {limit:?}");
+
+    let mut modest = welded_joint(frame_forces([0.0, 0.0, -1.0], [0.0, 0.0, 0.0]));
+    modest.limit_up_to = Some(2.0);
+    let far = analyze_joint(&modest).unwrap().cases[0].limit.unwrap();
+    assert_eq!((far.factor, far.reached), (2.0, false), "a joint barely loaded is not followed to its limit beyond what was asked");
+
+    modest.limit_up_to = Some(1.0);
+    assert!(analyze_joint(&modest).unwrap_err().contains("above one"));
 }
