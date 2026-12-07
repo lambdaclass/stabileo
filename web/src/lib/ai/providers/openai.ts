@@ -4,6 +4,7 @@ import type {
   ChatCompletionCreateParamsNonStreaming,
   ChatCompletionMessageParam,
 } from 'openai/resources/chat/completions';
+import { partialParse } from 'openai/_vendor/partial-json-parser/parser.mjs';
 import {
   AiProviderError,
   abortError,
@@ -111,6 +112,24 @@ export function readOpenAiCompletion(completion: ChatCompletion, startedAt: numb
   };
 }
 
+function partialInput(raw: string): unknown {
+  try {
+    return partialParse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+function streamed(client: OpenAI, req: LlmRequest, target: OpenAiCompatible): Promise<ChatCompletion> {
+  const stream = client.chat.completions.stream({ ...openaiParams(req, target), stream: true }, { signal: req.signal });
+  const report = req.onProgress;
+  if (report) {
+    stream.on('content.delta', () => report({ phase: 'writing' }));
+    stream.on('tool_calls.function.arguments.delta', (e) => report({ phase: 'writing', tool: e.name, input: partialInput(e.arguments) }));
+  }
+  return stream.finalChatCompletion();
+}
+
 export function openAiCompatibleProvider(target: OpenAiCompatible): LlmProvider {
   return {
   async complete(apiKey, req, serviceUrl) {
@@ -122,7 +141,7 @@ export function openAiCompatibleProvider(target: OpenAiCompatible): LlmProvider 
     let completion: ChatCompletion;
     try {
       completion = serviceUrl
-        ? await client.chat.completions.stream({ ...openaiParams(req, target), stream: true }, { signal: req.signal }).finalChatCompletion()
+        ? await streamed(client, req, target)
         : await client.chat.completions.create(openaiParams(req, target), { signal: req.signal });
     } catch (err) {
       throw mapOpenAiError(err, apiKey);
