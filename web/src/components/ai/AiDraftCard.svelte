@@ -22,16 +22,19 @@
 
   let editing = $state(false);
   let values = $state<Partial<Record<EditableField, number>>>({});
+  let original: Partial<Record<EditableField, number>> = {};
   const round = (v: number) => Math.round(v * 1000) / 1000;
 
   function startEditing() {
-    values = Object.fromEntries(assumptions.flatMap((a) => a.edit ?? []).map((e) => [e.field, round(e.value)]));
+    original = Object.fromEntries(assumptions.flatMap((a) => a.edit ?? []).map((e) => [e.field, round(e.value)]));
+    values = { ...original };
     editing = true;
   }
 
   function redraft() {
     editing = false;
-    onRedraft?.($state.snapshot(values));
+    const changed = Object.entries($state.snapshot(values)).filter(([k, v]) => typeof v === 'number' && v !== original[k as EditableField]);
+    if (changed.length) onRedraft?.(Object.fromEntries(changed));
   }
 
   function show(f: DraftFinding) {

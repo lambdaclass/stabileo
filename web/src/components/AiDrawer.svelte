@@ -88,6 +88,7 @@
     assumptions?: Assumption[];
     findings?: DraftFinding[];
     trust?: string;
+    edited?: string[];
   }
 
   const tray = new AttachmentTray();
@@ -198,7 +199,8 @@
       return;
     }
     pendingDraft = draft;
-    const changed = new Set(Object.keys(edits));
+    const changed = new Set([...(msg.edited ?? []), ...Object.keys(edits)]);
+    msg.edited = [...changed];
     msg.building = spec;
     msg.draft = draft;
     msg.changeSummary = 'kind' in spec ? planBuildingSummary(spec) : buildingSummary(spec);
@@ -209,9 +211,13 @@
     scrollChatToBottom();
   }
 
+  let handoffBase: { snapshot: ModelSnapshot; step: unknown } | null = null;
+
   async function copyForAssistant() {
+    const untouched = handoffBase && historyStore.lastStep === handoffBase.step;
+    const snapshot = untouched ? handoffBase!.snapshot : ($state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot);
     try {
-      await navigator.clipboard.writeText(assistantBrief($state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot, lastDescription));
+      await navigator.clipboard.writeText(assistantBrief(snapshot, lastDescription));
       uiStore.toast(t('ai.handoff.copied'), 'success');
     } catch {
       uiStore.toast(t('ai.handoff.failed'), 'error');
@@ -517,6 +523,7 @@
       });
     }
     pendingIndex = -1;
+    const asDrafted = $state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot;
 
     // Model is already on canvas — just solve
     const extent = extentOf(modelStore.nodes.values());
@@ -530,6 +537,7 @@
     restoreDraftView();
     pendingDraft = null;
     if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
+    handoffBase = { snapshot: asDrafted, step: historyStore.lastStep };
     justApplied = true;
 
     // Capture solver diagnostics for potential "Fix issues"

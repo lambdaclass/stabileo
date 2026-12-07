@@ -106,5 +106,7 @@ describe('the brief for another assistant', () => {
     const back = codeToModel(code);
     expect(back.errors).toEqual([]);
     expect(back.snapshot!.elements).toHaveLength(modelStore.elements.size);
+    expect(back.snapshot!.loads!.some((l) => (l.data as { fromDef?: number }).fromDef !== undefined)).toBe(false);
+    expect(back.snapshot!.groups!.some(([, g]) => g.kind === 'floorLoad')).toBe(true);
   });
 });
