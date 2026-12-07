@@ -17,6 +17,7 @@ defmodule StabileoAuth.Autoresearch do
   @worker_key "autoresearch_worker"
   @max_key_bytes 512
   @min_worker_token_bytes 32
+  @stale_lease_seconds 600
 
   @providers [
     %{
@@ -377,6 +378,28 @@ defmodule StabileoAuth.Autoresearch do
         do: Map.get(params, "base_url_override", cfg["base_url_override"]),
         else: Map.get(params, "base_url_override", "")
 
+    max_day =
+      clamp_cap(
+        Map.get(params, "max_usd_per_day", cfg["max_usd_per_day"]),
+        cfg["max_usd_per_day"]
+      )
+
+    max_run =
+      params
+      |> Map.get("max_usd_per_run", cfg["max_usd_per_run"])
+      |> clamp_cap(cfg["max_usd_per_run"])
+      |> clamp_cap(max_day)
+
+    max_gpu =
+      clamp_cap(
+        Map.get(params, "max_gpu_minutes_per_day", cfg["max_gpu_minutes_per_day"]),
+        cfg["max_gpu_minutes_per_day"]
+      )
+
+    forward_hf =
+      cfg["forward_hf_token"] == true and
+        Map.get(params, "forward_hf_token", cfg["forward_hf_token"]) == true
+
     %{
       preset: preset.name,
       provider: preset.provider,
@@ -386,16 +409,18 @@ defmodule StabileoAuth.Autoresearch do
       dry_run: dry_run,
       rounds: Map.get(params, "rounds", cfg["rounds"]),
       samples_per_round: Map.get(params, "samples_per_round", cfg["samples_per_round"]),
-      max_usd_per_run: Map.get(params, "max_usd_per_run", cfg["max_usd_per_run"]),
-      max_usd_per_day: Map.get(params, "max_usd_per_day", cfg["max_usd_per_day"]),
-      max_gpu_minutes_per_day:
-        Map.get(params, "max_gpu_minutes_per_day", cfg["max_gpu_minutes_per_day"]),
+      max_usd_per_run: max_run,
+      max_usd_per_day: max_day,
+      max_gpu_minutes_per_day: max_gpu,
       max_attempts_per_problem:
         Map.get(params, "max_attempts_per_problem", cfg["max_attempts_per_problem"]),
       lean_timeout_s: Map.get(params, "lean_timeout_s", cfg["lean_timeout_s"]),
-      forward_hf_token: Map.get(params, "forward_hf_token", cfg["forward_hf_token"])
+      forward_hf_token: forward_hf
     }
   end
+
+  defp clamp_cap(val, cap) when is_number(val) and is_number(cap), do: min(val, cap)
+  defp clamp_cap(val, _cap), do: val
 
   @doc "Paginated run ledger for the Admin UI."
   def list_runs(params \\ %{}) do
@@ -543,8 +568,11 @@ defmodule StabileoAuth.Autoresearch do
 
   defp claim_locked_run(worker) do
     cfg = read_locked_config()
+    reap_stale_leases()
+    summary = spend_summary()
     loop_on = cfg["enabled"] == true
-    budget_ok = loop_on and within_daily_budget?(cfg)
+    usd_ok = loop_on and summary.effective_usd_today < cfg["max_usd_per_day"]
+    gpu_ok = summary.gpu_minutes_today < cfg["max_gpu_minutes_per_day"]
 
     query =
       from(r in AutoresearchRun,
@@ -553,8 +581,7 @@ defmodule StabileoAuth.Autoresearch do
         limit: 1,
         lock: "FOR UPDATE SKIP LOCKED"
       )
-
-    query = if budget_ok, do: query, else: where(query, [r], r.dry_run == true)
+      |> scope_claim_by_budget(usd_ok, gpu_ok)
 
     case Repo.one(query) do
       nil -> nil
@@ -562,11 +589,30 @@ defmodule StabileoAuth.Autoresearch do
     end
   end
 
-  defp within_daily_budget?(cfg) do
-    summary = spend_summary()
+  defp scope_claim_by_budget(query, false, _gpu_ok),
+    do: where(query, [r], r.dry_run == true)
 
-    summary.usd_today < cfg["max_usd_per_day"] and
-      summary.gpu_minutes_today < cfg["max_gpu_minutes_per_day"]
+  defp scope_claim_by_budget(query, true, false),
+    do: where(query, [r], r.dry_run == true or r.provider != "vast")
+
+  defp scope_claim_by_budget(query, true, true), do: query
+
+  defp reap_stale_leases do
+    cutoff = DateTime.add(utc_now(), -@stale_lease_seconds, :second)
+    now = utc_now()
+
+    from(r in AutoresearchRun,
+      where: r.status == "running" and r.updated_at < ^cutoff
+    )
+    |> Repo.update_all(
+      set: [
+        status: "failed",
+        stop_reason: "lease_expired",
+        error_message: "Worker lease expired without heartbeat",
+        finished_at: now,
+        updated_at: now
+      ]
+    )
   end
 
   defp finalize_claim(run, worker) do
@@ -616,7 +662,8 @@ defmodule StabileoAuth.Autoresearch do
         case verify_lease(run, Map.get(attrs, "lease_token")) do
           :ok ->
             updated = update_running_progress(run, attrs)
-            should_stop = updated.status != "running" or (not updated.dry_run and not enabled?())
+            cfg = config()
+            should_stop = updated.status != "running" or stop_for_guardrails?(updated, cfg)
             %{run: Repo.preload(updated, :requested_by), should_stop: should_stop}
 
           {:error, reason} ->
@@ -635,6 +682,19 @@ defmodule StabileoAuth.Autoresearch do
   end
 
   defp update_running_progress(run, _attrs), do: run
+
+  defp stop_for_guardrails?(%AutoresearchRun{dry_run: true}, _cfg), do: false
+
+  defp stop_for_guardrails?(%AutoresearchRun{} = run, cfg) do
+    if cfg["enabled"] != true or Decimal.compare(run.usd_spent, run.max_usd_per_run) != :lt do
+      true
+    else
+      summary = spend_summary()
+
+      summary.usd_today >= cfg["max_usd_per_day"] or
+        (run.provider == "vast" and summary.gpu_minutes_today >= cfg["max_gpu_minutes_per_day"])
+    end
+  end
 
   @doc "Record final run outcome from the lease-holding worker (idempotent on terminal retry)."
   def complete_run(id, attrs) when is_map(attrs) do
@@ -785,8 +845,11 @@ defmodule StabileoAuth.Autoresearch do
 
   defp decrypt_stored(ct, provider_id) do
     case SecretBox.decrypt(ct, aad_for(provider_id)) do
-      {:ok, secret} -> {:ok, secret, "db"}
-      {:error, reason} -> {:error, reason}
+      {:ok, secret} ->
+        {:ok, secret, "db"}
+
+      {:error, _reason} ->
+        {:error, {:bad_request, "Stored key could not be decrypted; save it again"}}
     end
   end
 
@@ -979,7 +1042,7 @@ defmodule StabileoAuth.Autoresearch do
         env_var = Map.fetch!(@provider_by_id, preset.required_key).env_var
         {:error, {:validation, %{"preset" => ["requires #{env_var} to be configured first"]}}}
 
-      summary.usd_today >= cfg["max_usd_per_day"] ->
+      summary.effective_usd_today >= cfg["max_usd_per_day"] ->
         {:error, {:conflict, "Daily USD budget cap has been reached"}}
 
       preset.provider == "vast" and summary.gpu_minutes_today >= cfg["max_gpu_minutes_per_day"] ->
@@ -1052,8 +1115,25 @@ defmodule StabileoAuth.Autoresearch do
         )
       )
 
+    inflight_reserved =
+      Repo.one(
+        from(r in AutoresearchRun,
+          where: r.status == "running" and r.dry_run == false,
+          select:
+            coalesce(
+              sum(fragment("GREATEST(? - ?, 0)", r.max_usd_per_run, r.usd_spent)),
+              ^Decimal.new(0)
+            )
+        )
+      )
+
+    usd_today = Decimal.to_float(today.usd_today)
+    reserved_usd = Decimal.to_float(inflight_reserved)
+
     %{
-      usd_today: Decimal.to_float(today.usd_today),
+      usd_today: usd_today,
+      reserved_usd_inflight: Float.round(reserved_usd * 1.0, 4),
+      effective_usd_today: Float.round((usd_today + reserved_usd) * 1.0, 4),
       usd_total: Decimal.to_float(totals.usd_total),
       gpu_minutes_today: Float.round(today.gpu_minutes_today * 1.0, 2),
       gpu_minutes_total: Float.round(totals.gpu_minutes_total * 1.0, 2),

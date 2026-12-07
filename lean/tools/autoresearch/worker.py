@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import tempfile
 import threading
 import time
 from typing import Any, Iterator
@@ -211,6 +212,7 @@ def execute_claimed_run(
     before = store.summary()
     stop_event = threading.Event()
     admin_stopped = threading.Event()
+    heartbeat_lost = threading.Event()
 
     def _heartbeat_loop() -> None:
         consecutive_failures = 0
@@ -219,21 +221,27 @@ def execute_claimed_run(
                 metrics = _delta_metrics(before, store.summary())
                 metrics["lease_token"] = lease_token
                 hb = client.heartbeat(run_id, metrics)
+                if stop_event.is_set():
+                    return
                 consecutive_failures = 0
                 if hb.get("should_stop"):
                     admin_stopped.set()
                     store.set_enabled(False, reason=f"admin_stop:{run_id}")
                     return
             except WorkerError as exc:
+                if stop_event.is_set():
+                    return
                 consecutive_failures += 1
                 if exc.status in (401, 403, 404) or consecutive_failures >= max_hb_failures:
-                    admin_stopped.set()
+                    heartbeat_lost.set()
                     store.set_enabled(False, reason=f"heartbeat_lost:{run_id}")
                     return
             except Exception:
+                if stop_event.is_set():
+                    return
                 consecutive_failures += 1
                 if consecutive_failures >= max_hb_failures:
-                    admin_stopped.set()
+                    heartbeat_lost.set()
                     store.set_enabled(False, reason=f"heartbeat_lost:{run_id}")
                     return
 
@@ -250,7 +258,7 @@ def execute_claimed_run(
     finally:
         stop_event.set()
         hb_thread.join(timeout=2.0)
-        if not was_enabled or admin_stopped.is_set():
+        if not was_enabled or admin_stopped.is_set() or heartbeat_lost.is_set():
             store.set_enabled(False, reason=f"admin_run_done:{run_id}")
 
     metrics = _delta_metrics(before, store.summary())
@@ -261,6 +269,9 @@ def execute_claimed_run(
     if admin_stopped.is_set():
         status = "cancelled"
         stop_reason = "admin_cancelled"
+    elif heartbeat_lost.is_set():
+        status = "failed"
+        stop_reason = "heartbeat_lost"
     elif error_message is not None:
         status = "failed"
     else:
@@ -307,7 +318,10 @@ def run_worker_loop(
 
         run = claimed["run"]
         print(f"Claimed run {run['id']} ({run['preset']} on {run['problem']}, dry_run={run['dry_run']})")
-        outcomes = execute_claimed_run(lean_root=lean_root, store=store, client=client, claimed=claimed)
+        # Isolate each claimed run in its own StateStore so local CLI `on`/`off` state is untouched.
+        with tempfile.TemporaryDirectory(prefix=f"ar-run-{str(run['id'])[:8]}-") as run_dir:
+            run_store = StateStore(Path(run_dir))
+            outcomes = execute_claimed_run(lean_root=lean_root, store=run_store, client=client, claimed=claimed)
         for out in outcomes:
             print(f"  [{out.problem_id}] proved={out.proved} attempts={out.attempts} reason={out.stop_reason}")
         if once:

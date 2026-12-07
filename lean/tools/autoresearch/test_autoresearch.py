@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -477,6 +478,49 @@ class AutoresearchTests(unittest.TestCase):
         self.assertTrue(WorkerClient("https://api.stabileo.com", "token").base_url.startswith("https://"))
         self.assertTrue(WorkerClient("http://127.0.0.1:4100", "token").base_url.startswith("http://127.0.0.1"))
         self.assertNotIn("sk-or-secret-999", _scrub_secrets("failed with sk-or-secret-999", ["sk-or-secret-999"]))
+
+    def test_worker_heartbeat_loss_reports_failed_not_admin_cancelled(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StateStore(Path(tmp))
+            completed: list[tuple[str, dict[str, object]]] = []
+
+            class FailingHeartbeatClient:
+                def heartbeat(self, run_id: str, metrics: dict[str, object]) -> dict[str, object]:
+                    raise WorkerError("HTTP 401 from heartbeat", status=401)
+
+                def complete(self, run_id: str, payload: dict[str, object]) -> dict[str, object]:
+                    completed.append((run_id, payload))
+                    return payload
+
+            def waiting_run_fn(*, lean_root, store, problems, cfg):
+                for _ in range(40):
+                    if not store.is_enabled():
+                        break
+                    time.sleep(0.02)
+                return [RunOutcome(run_id="r-2", problem_id="OP-07", proved=False, attempts=0, stop_reason="disabled")]
+
+            claimed = {
+                "run": {
+                    "id": "run-uuid-2",
+                    "preset": "openrouter-qwen-coder",
+                    "problem": "OP-07",
+                    "dry_run": False,
+                },
+                "lease_token": "lease-xyz-456",
+                "credentials": {"OPENROUTER_API_KEY": "sk-or-temp-2"},
+            }
+            execute_claimed_run(
+                lean_root=LEAN_ROOT,
+                store=store,
+                client=FailingHeartbeatClient(),  # type: ignore[arg-type]
+                claimed=claimed,
+                heartbeat_interval_s=0.02,
+                run_fn=waiting_run_fn,
+            )
+            self.assertEqual(len(completed), 1)
+            _, payload = completed[0]
+            self.assertEqual(payload["status"], "failed")
+            self.assertEqual(payload["stop_reason"], "heartbeat_lost")
 
     def test_worker_cli_requires_worker_token_env(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

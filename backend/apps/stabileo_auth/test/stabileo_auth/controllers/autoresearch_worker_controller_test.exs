@@ -1,6 +1,8 @@
 defmodule StabileoAuth.Controllers.AutoresearchWorkerControllerTest do
   use StabileoAuth.ConnCase, async: false
 
+  import Ecto.Query
+
   alias StabileoRepo.Schemas.AutoresearchRun
 
   @worker_opts StabileoAuth.AutoresearchWorkerRouter.init([])
@@ -246,5 +248,133 @@ defmodule StabileoAuth.Controllers.AutoresearchWorkerControllerTest do
     failed_run = Repo.get!(AutoresearchRun, queued2["data"]["id"])
     assert failed_run.status == "failed"
     assert failed_run.stop_reason == "missing_credentials"
+  end
+
+  test "guards in-flight budget reservation, GPU-only cap filtering, stale leases, and heartbeat caps",
+       %{admin_token: admin_token} do
+    Application.put_env(:stabileo_auth, :autoresearch_worker_token, @valid_worker_token)
+
+    # Configure OpenRouter key + tight $2/day cap and 10 min GPU cap
+    admin_request(
+      :put,
+      "/autoresearch/keys/openrouter_api_key",
+      %{"value" => "sk-or-v1-budget-test-123456"},
+      admin_token
+    )
+    |> json_body(200)
+
+    admin_request(
+      :put,
+      "/autoresearch/keys/vast_api_key",
+      %{"value" => "vast-budget-test-123456"},
+      admin_token
+    )
+    |> json_body(200)
+
+    admin_request(
+      :put,
+      "/autoresearch/config",
+      %{
+        "enabled" => true,
+        "max_usd_per_run" => 2.0,
+        "max_usd_per_day" => 2.0,
+        "max_gpu_minutes_per_day" => 10
+      },
+      admin_token
+    )
+    |> json_body(200)
+
+    # Enqueue clamps oversized request overrides to saved config caps
+    q1 =
+      admin_request(
+        :post,
+        "/autoresearch/runs",
+        %{
+          "preset" => "openrouter-qwen-coder",
+          "problem" => "OP-07",
+          "max_usd_per_run" => 99.0,
+          "max_usd_per_day" => 99.0,
+          "max_gpu_minutes_per_day" => 500,
+          "forward_hf_token" => true
+        },
+        admin_token
+      )
+      |> json_body(201)
+
+    assert q1["data"]["max_usd_per_run"] == 2.0
+    assert q1["data"]["max_usd_per_day"] == 2.0
+    assert q1["data"]["max_gpu_minutes_per_day"] == 10
+    assert q1["data"]["forward_hf_token"] == false
+
+    # Explicit null fields return 422 validation error, never 500
+    bad_null =
+      admin_request(
+        :post,
+        "/autoresearch/runs",
+        %{"preset" => "openrouter-qwen-coder", "problem" => "OP-04", "rounds" => nil},
+        admin_token
+      )
+      |> json_body(422)
+
+    assert bad_null["error"] == "validation_error"
+
+    # Enqueue second live run, then claim first -> reserves $2.00 so second worker cannot claim it
+    q2 =
+      admin_request(
+        :post,
+        "/autoresearch/runs",
+        %{"preset" => "openrouter-qwen-coder", "problem" => "OP-04"},
+        admin_token
+      )
+      |> json_body(201)
+
+    claim1 =
+      worker_request(:post, "/claim", %{"worker_id" => "w1"}, @valid_worker_token)
+      |> json_body(200)
+
+    assert claim1["data"]["run"]["id"] == q1["data"]["id"]
+    lease1 = claim1["data"]["lease_token"]
+
+    # Second concurrent worker sees nil because $2.00 of $2.00 daily cap is reserved in-flight
+    assert worker_request(:post, "/claim", %{"worker_id" => "w2"}, @valid_worker_token)
+           |> json_body(200) == %{"data" => nil}
+
+    # Heartbeat reaching max_usd_per_run returns should_stop=true
+    hb =
+      worker_request(
+        :post,
+        "/runs/#{q1["data"]["id"]}/heartbeat",
+        %{"lease_token" => lease1, "usd_spent" => 2.0},
+        @valid_worker_token
+      )
+      |> json_body(200)
+
+    assert hb["data"]["should_stop"] == true
+
+    # Null metric in heartbeat returns 422 instead of 500
+    assert worker_request(
+             :post,
+             "/runs/#{q1["data"]["id"]}/heartbeat",
+             %{"lease_token" => lease1, "usd_spent" => nil},
+             @valid_worker_token
+           )
+           |> json_body(422)
+
+    # Mark run 1 stale (>10m old) with $0 spent and 15 gpu_minutes -> next claim reaps it and lets OpenRouter run 2 proceed despite GPU cap!
+    stale_ts = DateTime.add(DateTime.utc_now() |> DateTime.truncate(:second), -900, :second)
+
+    Repo.update_all(
+      from(r in AutoresearchRun, where: r.id == ^q1["data"]["id"]),
+      set: [usd_spent: Decimal.new("0"), gpu_minutes: 15.0, updated_at: stale_ts]
+    )
+
+    claim2 =
+      worker_request(:post, "/claim", %{"worker_id" => "w2"}, @valid_worker_token)
+      |> json_body(200)
+
+    assert claim2["data"]["run"]["id"] == q2["data"]["id"]
+    reaped = Repo.get!(AutoresearchRun, q1["data"]["id"])
+    assert reaped.status == "failed"
+    assert reaped.stop_reason == "lease_expired"
   end
 end

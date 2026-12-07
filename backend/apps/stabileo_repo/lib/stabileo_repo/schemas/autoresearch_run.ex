@@ -84,7 +84,20 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
     ])
     |> normalize_strings([:model_override, :base_url_override])
     |> normalize_problem()
-    |> validate_required([:preset, :provider, :problem])
+    |> validate_required([
+      :preset,
+      :provider,
+      :problem,
+      :dry_run,
+      :rounds,
+      :samples_per_round,
+      :max_usd_per_run,
+      :max_usd_per_day,
+      :max_gpu_minutes_per_day,
+      :max_attempts_per_problem,
+      :lean_timeout_s,
+      :forward_hf_token
+    ])
     |> validate_inclusion(:preset, @presets)
     |> validate_inclusion(:provider, @providers)
     |> validate_inclusion(:problem, @problems)
@@ -117,6 +130,13 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
   def heartbeat_changeset(run, attrs) do
     run
     |> cast(attrs, [:usd_spent, :gpu_minutes, :prompt_tokens, :completion_tokens, :attempts])
+    |> validate_required([
+      :usd_spent,
+      :gpu_minutes,
+      :prompt_tokens,
+      :completion_tokens,
+      :attempts
+    ])
     |> validate_number(:usd_spent, greater_than_or_equal_to: 0)
     |> validate_number(:gpu_minutes, greater_than_or_equal_to: 0)
     |> validate_number(:prompt_tokens, greater_than_or_equal_to: 0)
@@ -139,6 +159,15 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
       :output_file,
       :error_message
     ])
+    |> validate_required([
+      :status,
+      :usd_spent,
+      :gpu_minutes,
+      :prompt_tokens,
+      :completion_tokens,
+      :attempts,
+      :proved
+    ])
     |> validate_terminal_status()
     |> validate_number(:usd_spent, greater_than_or_equal_to: 0)
     |> validate_number(:gpu_minutes, greater_than_or_equal_to: 0)
@@ -160,8 +189,9 @@ defmodule StabileoRepo.Schemas.AutoresearchRun do
 
   defp normalize_strings(changeset, fields) do
     Enum.reduce(fields, changeset, fn field, cs ->
-      case get_change(cs, field) do
-        val when is_binary(val) -> put_change(cs, field, String.trim(val))
+      case fetch_change(cs, field) do
+        {:ok, nil} -> put_change(cs, field, "")
+        {:ok, val} when is_binary(val) -> put_change(cs, field, String.trim(val))
         _ -> cs
       end
     end)

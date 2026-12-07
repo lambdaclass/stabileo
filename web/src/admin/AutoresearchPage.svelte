@@ -75,7 +75,7 @@
     return true;
   });
 
-  const resolvedApiUrl = $derived(API_URL || (typeof location !== 'undefined' ? location.origin : 'https://api.stabileo.com'));
+  const resolvedApiUrl = $derived(API_URL || (typeof location !== 'undefined' ? location.origin : 'https://stabileo.com'));
 
   const workerCommand = $derived(
     `export AUTORESEARCH_WORKER_TOKEN="${adminAutoresearch.mintedWorkerToken ?? '<paste-token-here>'}"\ncd lean && python3 -m tools.autoresearch worker --api-url ${resolvedApiUrl} --poll-interval 10`,
