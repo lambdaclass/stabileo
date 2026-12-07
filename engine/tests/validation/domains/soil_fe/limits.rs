@@ -45,7 +45,7 @@ fn a_rigid_strip_pushed_into_cohesive_ground_meets_prandtls_pressure() {
         assert!(pressure > 0.995 * limit && pressure < 1.035 * limit, "fifteen nodes, rough {rough}: {pressure} against {limit}");
     }
     let (coarse, fine) = (pushed_strip(true, 0.7, 2), pushed_strip(true, 0.45, 2));
-    assert!(fine < coarse && fine > limit && coarse < 1.08 * limit, "six nodes come down to it as the mesh is refined: {coarse}, {fine} against {limit}");
+    assert!(fine < coarse && fine > limit && fine < 1.06 * limit && coarse < 1.10 * limit, "six nodes come down to it as the mesh is refined: {coarse}, {fine} against {limit}");
 }
 
 #[test]

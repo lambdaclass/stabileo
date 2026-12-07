@@ -325,7 +325,7 @@ pub struct OptionsInput {
 
 impl Default for OptionsInput {
     fn default() -> Self {
-        OptionsInput { water_weight: 9.81, control: Control { tolerance: 1e-4, max_iterations: 40, ..Control::default() }, safety: SafetyInput::default() }
+        OptionsInput { water_weight: 9.81, control: Control { tolerance: 1e-4, max_iterations: 40, line_search: true, ..Control::default() }, safety: SafetyInput::default() }
     }
 }
 
