@@ -3,6 +3,8 @@ import { withA360Same } from '../steel/a360';
 export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'admin.ads.channel.google',
   'admin.ads.channel.meta',
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   'admin.brand',
   'admin.detail.id',
   'admin.metrics.v.diagram.moment',

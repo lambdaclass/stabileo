@@ -2,7 +2,9 @@ defmodule StabileoMarketing.Acquisition do
   @moduledoc """
   Campaign, ad set and ad are the ads' `utm_campaign`, `utm_term` and `utm_content`, as the
   URL parameters in Settings → Advertising set them. Coming back counts only accounts whose
-  first 7 days have all ended.
+  first 7 days have all ended. `impressions` and `clicks` are the ads' own, from the platform,
+  nil where no spend line carries them; `ads` in the totals counts only the accounts an ad
+  brought, against everything spent.
   """
 
   import Ecto.Query
@@ -73,7 +75,11 @@ defmodule StabileoMarketing.Acquisition do
 
     %{
       period: %{from: range.first, to: range.last},
-      totals: Map.put(summary(rows), :spend, money(spend)),
+      totals:
+        rows
+        |> summary()
+        |> Map.merge(cost(spend))
+        |> Map.put(:ads, rows |> Enum.filter(&(&1.paid == true)) |> summary() |> Map.merge(cost(spend))),
       channels: channels(rows, spend),
       triggers: group(rows, &(&1.trigger || "unknown"), :trigger),
       campaigns:
@@ -95,7 +101,7 @@ defmodule StabileoMarketing.Acquisition do
     names
     |> Enum.map(fn channel ->
       own = Enum.filter(rows, &(&1.channel == channel))
-      Map.merge(summary(own), %{channel: channel, spend: money(Enum.filter(spend, &(&1.channel == channel)))})
+      own |> summary() |> Map.merge(cost(Enum.filter(spend, &(&1.channel == channel)))) |> Map.put(:channel, channel)
     end)
     |> Enum.sort_by(&{-&1.accounts, -spent(&1.spend)})
   end
@@ -108,10 +114,12 @@ defmodule StabileoMarketing.Acquisition do
       lines = Enum.filter(spend, &(&1.channel == channel and &1.ck == ck))
       name = (List.first(own) && List.first(own).campaign) || List.first(lines).campaign
 
-      Map.merge(summary(own), %{
+      own
+      |> summary()
+      |> Map.merge(cost(lines))
+      |> Map.merge(%{
         channel: channel,
         campaign: name,
-        spend: money(lines),
         ad_sets: levels(own, lines, :ad_set, :sk, :ad_set, fn set_rows, set_lines ->
           levels(set_rows, set_lines, :ad, :ak, :ad, fn _ad_rows, _ad_lines -> nil end)
         end)
@@ -134,7 +142,7 @@ defmodule StabileoMarketing.Acquisition do
           {[], [line | _]} -> Map.fetch!(line, field)
         end
 
-      base = Map.merge(summary(own), %{name_key => name, spend: money(mine)})
+      base = own |> summary() |> Map.merge(cost(mine)) |> Map.put(name_key, name)
 
       case children.(own, mine) do
         nil -> base
@@ -142,6 +150,15 @@ defmodule StabileoMarketing.Acquisition do
       end
     end)
     |> Enum.sort_by(&{-&1.accounts, -spent(&1.spend)})
+  end
+
+  defp cost(lines), do: %{spend: money(lines), impressions: total(lines, :impressions), clicks: total(lines, :clicks)}
+
+  defp total(lines, field) do
+    case lines |> Enum.map(&Map.fetch!(&1, field)) |> Enum.reject(&is_nil/1) do
+      [] -> nil
+      counts -> Enum.sum(counts)
+    end
   end
 
   defp money(lines) do

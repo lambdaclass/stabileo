@@ -403,6 +403,8 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "steelSheet.country.AR",
   "steelSheet.count.incomplete",
   'admin.ads.cost.basis.accounts',
+  'admin.ads.kpi.ctr',
+  'admin.ads.kpi.cpc',
   'admin.ads.cost.perCol',
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',

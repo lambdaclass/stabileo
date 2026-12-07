@@ -40,6 +40,8 @@ export interface SpendLine {
   day_to: string;
   amount: string;
   currency: string;
+  impressions?: number | null;
+  clicks?: number | null;
   inserted_at: string;
 }
 
@@ -64,6 +66,8 @@ export interface AcquisitionSummary {
   returned: number;
   median_hours_to_save: number | null;
   spend?: Money[];
+  impressions?: number | null;
+  clicks?: number | null;
 }
 
 export type AdSummary = AcquisitionSummary & { ad: string | null };
@@ -72,16 +76,35 @@ export type CampaignSummary = AcquisitionSummary & { channel: string; campaign: 
 
 export interface Acquisition {
   period: { from: string; to: string };
-  totals: AcquisitionSummary;
+  totals: AcquisitionSummary & { ads?: AcquisitionSummary };
   channels: (AcquisitionSummary & { channel: string })[];
   triggers: (AcquisitionSummary & { trigger: string })[];
   campaigns: CampaignSummary[];
   daily: { date: string; accounts: number; by_channel: Record<string, number> }[];
 }
 
+export type LifecycleCategory = 'new' | 'active' | 'occasional' | 'dormant' | 'never_returned' | 'untracked';
+export const LIFECYCLE_CATEGORIES: LifecycleCategory[] = ['new', 'active', 'occasional', 'dormant', 'never_returned', 'untracked'];
+export type ActiveRequirement = 'first_analysis' | 'first_save' | 'first_export';
+
+/** Who counts as active: on at least `min_days` of the last `window` days, having reached `require`. */
+export interface ActiveDefinitionParams {
+  min_days: number;
+  window: number;
+  require?: ActiveRequirement;
+}
+
+export interface Lifecycle {
+  definition: { min_days: number; window: number; require: ActiveRequirement | null };
+  period: { from: string; to: string };
+  accounts: number;
+  daily: { date: string; signups: number; active: number }[];
+  categories: Record<LifecycleCategory, number>;
+}
+
 export type PeriodQuery = { days: number } | { from: string; to: string };
 
-function query(params: Record<string, string | number>): string {
+function query(params: object): string {
   return `?${new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString()}`;
 }
 
@@ -91,6 +114,10 @@ export const marketingAdminApi = {
   },
   async acquisition(period: PeriodQuery): Promise<Acquisition> {
     return (await request<{ data: Acquisition }>('GET', `${BASE}/acquisition${query(period)}`, { auth: true })).data;
+  },
+  async lifecycle(period: PeriodQuery, definition: ActiveDefinitionParams, institution?: string | null): Promise<Lifecycle> {
+    const params = { ...period, ...definition, ...(institution ? { institution } : {}) };
+    return (await request<{ data: Lifecycle }>('GET', `${BASE}/lifecycle${query(params)}`, { auth: true })).data;
   },
   listSpend(params: Record<string, string | number> = {}): Promise<{ data: SpendLine[]; meta: { total: number; limit: number; offset: number } }> {
     const qs = Object.keys(params).length ? query(params) : '';
