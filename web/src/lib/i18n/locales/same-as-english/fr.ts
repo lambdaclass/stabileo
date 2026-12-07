@@ -1,6 +1,5 @@
-import { withA360Same } from '../steel/a360';
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
-export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
+export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.acq.hours',
   'admin.ads.channel.direct',
   'admin.ads.channel.google',
@@ -847,18 +846,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'writeLoad.sketch.plan',
   'xls.col.supportType',
   'cat.region.EU',
-  'steelSheet.bracing.lb',
-  'steelSheet.deflection.read',
-  'steelSheet.deflection.limit',
-  'steelSheet.deflection.ratio',
-  'steelSheet.col.axial',
-  'steelSheet.col.shear',
-  'steelSheet.col.interaction',
-  'steelSheet.picker.weight',
-  'steelSheet.country.EU',
-  'steelSheet.check.compression',
-  'steelSheet.fix.total',
-  'steelSheet.documents',
   'rcSheets.slabFig.plan',
   'rcSheets.exportShort',
   'rcSheets.placement.at',
@@ -887,8 +874,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'admin.ads.spend.source',
   'admin.ads.spend.src.meta_api',
   'admin.ads.spend.src.import',
-  'steelSheet.cut.withWaste',
-  'steelSheet.cut.total',
   'bridge.axis.kind',
   'bridge.axis.distance',
   'bridge.deck.props',
@@ -903,4 +888,4 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'bridge.plan.x',
   'bridge.plan.y',
   'bridge.plan.r',
-], 'fr');
+];

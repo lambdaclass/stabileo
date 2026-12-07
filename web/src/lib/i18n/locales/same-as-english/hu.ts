@@ -1,5 +1,4 @@
-import { withA360Same } from '../steel/a360';
-export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
+export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.ads.kpi.ctr',
   'admin.ads.kpi.cpc',
   "admin.ads.channel.google",
@@ -420,14 +419,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "writeLoad.sketch.plan",
   "xls.col.supportType",
   "cat.region.IN",
-  "steelSheet.bracing.lb",
-  "steelSheet.deflection.read",
-  "steelSheet.deflection.limit",
-  "steelSheet.deflection.ratio",
-  "steelSheet.col.axial",
-  "steelSheet.col.shear",
-  "steelSheet.col.interaction",
-  "steelSheet.picker.weight",
   "rcSheets.placement.at",
   "rcSheets.cut.extension",
   "rcSheets.cut.noTension",
@@ -438,7 +429,6 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   "rcSheets.cut.unplanned",
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',
-  "steelSheet.cut.withWaste",
   'bridge.deck.props',
   'bridge.code.cirsoc801',
   'bridge.code.aashto',
@@ -446,4 +436,4 @@ export const SAME_AS_ENGLISH: readonly string[] = withA360Same([
   'bridge.plan.x',
   'bridge.plan.y',
   'bridge.plan.r',
-], 'hu');
+];
