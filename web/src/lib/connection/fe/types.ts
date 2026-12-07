@@ -124,6 +124,8 @@ export interface FeAnalysis {
   loadFactor: number;
   stop: FeStop;
   failure: string | null;
+  /** Where the model lost its stiffness, when that is why it stopped: the plate (null for a bolt or a member end), the point and the motion that was free. */
+  gaveWay?: { plate: string | null; at: Vec3; motion: 'ux' | 'uy' | 'uz' | 'rx' | 'ry' | 'rz' | 'p' } | null;
   steps: { loadFactor: number; iterations: number; stiffness: number; positiveDefinite: boolean }[];
   plates: FePlateResult[];
   welds: FeWeldResult[];

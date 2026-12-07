@@ -71,7 +71,7 @@ export function layGusset(d: Draft): string | null {
   d.plates.push({ id: 'gusset', origin, u, v: across, outline, thickness: t, steel: d.plateSteel });
   const head = add(add(add(spec.origin, u, start + le * MM), across, line), normal, wall.y);
   for (let k = 0; k < p.rows; k++) d.bolts.push(bolt(`b${k}`, add(head, u, k * pitch * MM), scale(normal, wall.freeSide), p.boltD, p.boltGrade));
-  d.members.push(d.member(main, start, (2 * le + L) * MM + 1.5 * depthOf(section)));
+  d.members.push({ ...d.member(main, start, (2 * le + L) * MM + 1.5 * depthOf(section)), rotationsHeld: true });
   const through = spec.members.filter((m) => m !== main && (m === first.member || (dot(outOf(m), outOf(first.member)) < -0.95 && sameSection(m.section, first.member.section))));
   for (const m of through) d.members.push(d.stub(m));
   if (second) {

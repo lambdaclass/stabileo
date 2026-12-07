@@ -6,12 +6,14 @@
  */
 import { modelStore } from './model.svelte';
 import { jointDesignStore } from './joint-design.svelte';
-import { typologyContext } from './joint-typology';
+import { steelJoints, typologyContext } from './joint-typology';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
 import { PoolUnavailableError, jointCasesInWorkers } from '../engine/solver-pool';
 import type { AnalysisResults3D } from '../engine/types-3d';
-import { defaultParams } from '../connection/typology';
+import { defaultParams, proposeAndSize } from '../connection/typology';
+import { materialFamilyOf } from '../engine/steel/material-family';
+import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { jointFeLayout, type FeJointMember, type FeJointSpec } from '../connection/fe/layout';
 import { analyzeJointFe, jointFeJson, previewJointFe } from '../connection/fe/kernel';
 import { assemblyProblem } from '../connection/fe/assembly-check';
@@ -106,6 +108,48 @@ export function governingCase(cases: readonly (FeCaseResult | null)[]): FeCaseRe
   return worst;
 }
 
+export interface FeJoint { nodeId: number; elementIds: readonly number[] }
+
+/**
+ * The joints the analysis can be asked for: the steel joints of the model and, besides them, the
+ * supports a single steel member stands on. The base of a column is a joint with its foundation,
+ * though only one member meets there.
+ */
+export function feJoints(): FeJoint[] {
+  const joints: FeJoint[] = steelJoints().map((j) => ({ nodeId: j.nodeId, elementIds: j.elementIds }));
+  const listed = new Set(joints.map((j) => j.nodeId));
+  for (const support of modelStore.supports.values()) {
+    if (listed.has(support.nodeId)) continue;
+    const members = [...modelStore.elements.values()].filter((e) => e.nodeI === support.nodeId || e.nodeJ === support.nodeId);
+    const material = members.length === 1 ? modelStore.materials.get(members[0]!.materialId) : undefined;
+    if (material && materialFamilyOf(material as never, catalogueGradeFamily).family === 'steel') {
+      joints.push({ nodeId: support.nodeId, elementIds: [members[0]!.id] });
+      listed.add(support.nodeId);
+    }
+  }
+  return joints.sort((a, b) => a.nodeId - b.nodeId);
+}
+
+/** Propose a typology for one joint and size it, as «Propose» does; the key of why not when it cannot. */
+export function proposeFeJoint(joint: FeJoint): string | null {
+  const ctx = typologyContext(joint.nodeId, joint.elementIds);
+  if (!ctx) return 'jointFe.blocked.noResults';
+  const r = proposeAndSize(ctx);
+  if (!r.kind) return r.reasonKey;
+  jointDesignStore.set(joint.nodeId, { typology: { kind: r.kind, params: r.params, ...(r.mainId !== undefined ? { mainId: r.mainId } : {}) } });
+  return r.unresolvedKey ?? null;
+}
+
+/** The joints of the model set apart for the finite element analysis, in node order. */
+export function apartJoints(): FeJoint[] {
+  void modelStore.model.jointDesigns;
+  return feJoints().filter((j) => jointDesignStore.choicesFor(j.nodeId).fe?.apart);
+}
+
+export function setJointApart(nodeId: number, apart: boolean): void {
+  jointDesignStore.set(nodeId, { fe: { apart } });
+}
+
 let runs = $state.raw(new Map<number, JointFeRun>());
 const live = new Map<number, number>();
 let issued = 0;
@@ -161,6 +205,14 @@ export const jointFeStore = {
     const run = runs.get(nodeId);
     if (!live.delete(nodeId) || !run || run.status !== 'running') return;
     publish(nodeId, { ...run, status: 'stopped' });
+  },
+
+  /** Analyse the joints given one after another, each with its own layout; the ones that cannot be laid out are passed over. */
+  async analyzeAll(joints: readonly FeJoint[], quality: JointFeQuality = 'normal'): Promise<void> {
+    for (const j of joints) {
+      const setup = jointFeSetup(j.nodeId, j.elementIds, quality);
+      if ('input' in setup) await this.analyze(j.nodeId, setup.input);
+    }
   },
 
   clear(): void {
