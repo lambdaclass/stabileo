@@ -1914,5 +1914,17 @@
   "wall-vertical-bar-spacing": {
     "title": "Batang vertikal dinding pada jarak terpilih",
     "explanation": "Jalankan ulang desain dinding dan buat ulang detail. Batang vertikal sebelumnya dihitung dari panjang dinding tetapi dipasang di antara batang ujung, sehingga jaraknya bisa lebih lebar dari jarak terpilih; jumlah batang kini menjaga setiap celah di dalam batas tersebut."
+  },
+  "steel-held-interaction-and-shapes": {
+    "title": "CIRSOC 301: H.1 yang ditolak menahan batang, dan lentur pipa, profil T, dan siku kini diperiksa",
+    "explanation": "Batang tarik yang sambungan ujungnya tidak dideskripsikan mengalami penolakan H.1, dan aplikasi membaca penolakan itu sebagai kegagalan dengan rasio tak hingga; kini batang itu ditahan, dan interaksi yang ditolak tidak lagi mengalahkan kegagalan nyata pada gaya perlu yang lain. Pemeriksaan baja kini mengevaluasi lentur pipa persegi panjang dan boks (F.7), pipa bulat (F.8), profil T dan siku ganda (F.9), siku tunggal sama kaki terhadap sumbu geometris (F.10, dengan H.2 bila ada gaya aksial atau momen kedua), dan batang pejal (F.11), yang sebelumnya ditolak; pipa persegi panjang memperhitungkan kedua badan dalam geser. Jalankan ulang pemeriksaan baja."
+  },
+  "steel-net-section-rupture": {
+    "title": "Putus tarik pada penampang neto menurut AISC 360 dan EN 1993-1-1",
+    "explanation": "Pemeriksaan AISC 360 membaca putus tarik pada penampang bruto (An = Ag, U = 1) bila tidak ada yang memberikan sambungan ujung, dan pemeriksaan EN 1993-1-1 sama sekali tidak memiliki Nu,Rd = 0.9·Anet·fu/γM2, sehingga bresing yang dibaut lolos hanya dengan leleh. Keduanya kini mengambil penampang neto dari sambungan ujung batang yang dideskripsikan, data yang sudah dibaca CIRSOC 301; batang tarik tanpa data itu tidak dievaluasi, seperti pada CIRSOC 301. Deskripsikan sambungan ujung batang tarik dan jalankan ulang pemeriksaan peraturan asing."
+  },
+  "steel-slenderness-limits": {
+    "title": "Batas kelangsingan D.1 dan E.2 CIRSOC 301",
+    "explanation": "CIRSOC 301-2018 mensyaratkan kL/r ≤ 200 pada tekan (E.2) dan ≤ 300 pada tarik (D.1), 150 dan 250 pada aksi dinamis selain angin; pemeriksaan tidak mengevaluasi keduanya. Setiap batang baja dengan gaya aksial kini membawa batas yang sesuai dengan gayanya, dan batang yang melampauinya gagal. Pada batang dapat dinyatakan aksi dinamis, desain yang ditentukan oleh tarik (tanpa batas tekan), atau kabel atau batang bulat prategang (tanpa batas tarik). Jalankan ulang pemeriksaan baja."
   }
 }
