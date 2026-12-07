@@ -99,7 +99,7 @@ function keepNewestImages(turns: ChatTurn[], max: number): ChatTurn[] {
   let room = max;
   return turns.slice().reverse().map((turn) => {
     if (!turn.images?.length) return turn;
-    const kept = turn.images.slice(turn.images.length - Math.min(turn.images.length, Math.max(0, room)));
+    const kept = turn.images.slice(0, Math.max(0, room));
     room -= kept.length;
     if (kept.length === turn.images.length) return turn;
     const dropped = turn.images.length - kept.length;

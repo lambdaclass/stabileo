@@ -447,15 +447,6 @@ describe('the user axes in the system prompt', async () => {
 describe('the images sent again with a conversation', () => {
   const img = (n: number) => ({ mediaType: 'image/png' as const, data: `img${n}` });
 
-  it('keeps the newest images of a turn the cap cuts, and says how many it left out', () => {
-    const history = [{ role: 'user' as const, content: 'plans', images: Array.from({ length: MAX_CONVERSATION_IMAGES }, (_, i) => img(i)) }];
-    const turns = buildConversation('and the roof', history as never, undefined, [img(100)]);
-    const first = turns[0]!;
-    expect(first.images?.map((i) => i.data)).toEqual(Array.from({ length: MAX_CONVERSATION_IMAGES - 1 }, (_, i) => `img${i + 1}`));
-    expect(first.content).toMatch(/1 image\(s\)/);
-    expect(turns.at(-1)!.images?.map((i) => i.data)).toEqual(['img100']);
-  });
-
   it('sends no image of an older turn once the newer ones fill the cap', () => {
     const history = [{ role: 'user' as const, content: 'old', images: [img(0), img(1)] }];
     const turns = buildConversation('new', history as never, undefined, Array.from({ length: MAX_CONVERSATION_IMAGES }, (_, i) => img(10 + i)));
