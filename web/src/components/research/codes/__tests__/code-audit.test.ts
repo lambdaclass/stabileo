@@ -198,7 +198,8 @@ describe('copy', () => {
 
   it('states the hub totals and keeps the codecheck totals consistent with the audited codes', () => {
     expect(AUDIT_STRINGS.en.title).toBe('Autoresearch');
-    expect(AUDIT_STRINGS.en.lead).toBe('We check structural code formulas and publish open problems in structural mechanics.');
+    expect(AUDIT_STRINGS.en.lead).toContain('Z3');
+    expect(AUDIT_STRINGS.en.lead).toContain('Lean 4');
     expect(STATS).toMatchObject({ codes: 7, checks: 248, findings: 57, proofs: 61, autoProofs: 46, handProofs: 15, dossiers: 4 });
     expect(STATS.autoProofs + STATS.handProofs).toBe(STATS.proofs);
     expect(HUB).toMatchObject({ mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1674, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 });
@@ -222,10 +223,12 @@ describe('page', () => {
     expect(body).toContain(escape(t.title));
     expect(body).toContain(escape(t.lead));
     expect(body).toContain(escape(t.designNote));
-    expect(attrs(body, 'data-band')).toEqual(['intro', 'codes', 'problems', 'recent', 'world', 'releases', 'method']);
+    expect(attrs(body, 'data-band')).toEqual(['intro', 'method', 'codes', 'problems', 'world', 'releases', 'reproduce']);
     const ids = attrs(body, 'id');
-    const order = ['explorer', 'findings', 'open-problems', 'recent', 'studies', 'map', 'charts', 'progress', 'blueprint', 'pipeline', 'reproduce'].map((id) => ids.indexOf(id));
+    const order = ['pipeline', 'explorer', 'findings', 'open-problems', 'map', 'charts', 'blueprint', 'studies', 'progress', 'recent', 'reproduce'].map((id) => ids.indexOf(id));
     expect(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1]))).toBe(true);
+    const toc = body.match(/data-testid="ca-toc"[\s\S]*?<\/nav>/)![0];
+    expect(hrefs(toc)).toEqual(['#pipeline', '#explorer', '#findings', '#open-problems', '#map', '#blueprint', '#reproduce']);
     expect(attrs(body, 'data-spot')).toEqual(['finding', 'problem']);
     const spot = body.match(/data-testid="ca-spotlight"[\s\S]*?<\/ul>/)![0];
     expect(hrefs(spot)).toEqual(['#explorer', '#open-problems']);

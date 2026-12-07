@@ -8,7 +8,7 @@ export type NodeId = LibraryId | 'mathlib' | 'certify' | FrontierId;
 export type LabStrings = {
   pills: Record<PillKind, string>;
   prompt: { copy: string; copied: string; failed: string; label: string };
-  quick: { heading: string; text: string; link: string };
+  quick: { toggle: string; heading: string; text: string; link: string };
   ledgers: { heading: string; items: Record<LedgerId, { name: string; text: string }> };
   progress: {
     heading: string;
@@ -45,7 +45,7 @@ export type LabStrings = {
 const en: LabStrings = {
   pills: { proved: 'PROVED (0 sorry)', defect: 'DEFECT FOUND', consistent: 'CONSISTENT (Z3 UNSAT)', ready: 'OPEN · DRAFT STATEMENT', spec: 'OPEN · NEEDS SPEC', observation: 'SURVEY NOTE' },
   prompt: { copy: 'Copy agent prompt', copied: 'Copied ✓', failed: 'Copy failed', label: 'Copy agent prompt: {target}' },
-  quick: { heading: 'Run the checks locally', text: 'Pick one problem and include the proof, worked example, or smallest model that reproduces the issue.', link: 'Contribution guide' },
+  quick: { toggle: 'Local setup & Lean 4 import commands', heading: 'Run the checks locally', text: 'Pick one problem and include the proof, worked example, or smallest model that reproduces the issue.', link: 'Contribution guide' },
   ledgers: {
     heading: 'Data and downloads',
     items: {
@@ -126,7 +126,7 @@ const en: LabStrings = {
 const es: LabStrings = {
   pills: { proved: 'DEMOSTRADO (0 sorry)', defect: 'DEFECTO HALLADO', consistent: 'CONSISTENTE (Z3 UNSAT)', ready: 'ABIERTO · ENUNCIADO EN BORRADOR', spec: 'ABIERTO · FALTA ESPECIFICAR', observation: 'NOTA DEL RELEVAMIENTO' },
   prompt: { copy: 'Copiar prompt para agente', copied: 'Copiado ✓', failed: 'No se pudo copiar', label: 'Copiar prompt para agente: {target}' },
-  quick: { heading: 'Ejecutá las comprobaciones en local', text: 'Elegí un problema y adjuntá la demostración, el ejemplo resuelto o el modelo mínimo que reproduce el error.', link: 'Guía para contribuir' },
+  quick: { toggle: 'Instalación local y comandos para importar Lean 4', heading: 'Ejecutá las comprobaciones en local', text: 'Elegí un problema y adjuntá la demostración, el ejemplo resuelto o el modelo mínimo que reproduce el error.', link: 'Guía para contribuir' },
   ledgers: {
     heading: 'Datos y descargas',
     items: {
@@ -207,7 +207,7 @@ const es: LabStrings = {
 const pt: LabStrings = {
   pills: { proved: 'PROVADO (0 sorry)', defect: 'DEFEITO ENCONTRADO', consistent: 'CONSISTENTE (Z3 UNSAT)', ready: 'ABERTO · ENUNCIADO EM RASCUNHO', spec: 'ABERTO · FALTA ESPECIFICAR', observation: 'NOTA DO LEVANTAMENTO' },
   prompt: { copy: 'Copiar prompt para agente', copied: 'Copiado ✓', failed: 'Não foi possível copiar', label: 'Copiar prompt para agente: {target}' },
-  quick: { heading: 'Rode as verificações localmente', text: 'Escolha um problema e inclua a prova, o exemplo resolvido ou o modelo mínimo que reproduz o erro.', link: 'Guia de contribuição' },
+  quick: { toggle: 'Configuração local e comandos para importar Lean 4', heading: 'Rode as verificações localmente', text: 'Escolha um problema e inclua a prova, o exemplo resolvido ou o modelo mínimo que reproduz o erro.', link: 'Guia de contribuição' },
   ledgers: {
     heading: 'Dados e downloads',
     items: {

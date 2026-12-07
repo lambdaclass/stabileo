@@ -19,6 +19,7 @@ export type AuditStrings = {
   kicker: string;
   title: string;
   lead: string;
+  toc: { label: string; pipeline: string; explorer: string; findings: string; problems: string; world: string; blueprint: string; reproduce: string };
   stats: Record<'codes' | 'checks' | 'proofs' | 'notes' | 'libraries', { label: string; note: string }>;
   spotlight: {
     label: string;
@@ -59,6 +60,10 @@ export type AuditStrings = {
     module: string;
     shown: string;
     shared: string;
+    expandAll: string;
+    collapseAll: string;
+    findingOne: string;
+    findingMany: string;
   };
   codes: Record<CodeId, string>;
   findings: Record<string, FindingCopy>;
@@ -73,12 +78,13 @@ const en: AuditStrings = {
   crumb: 'Original research',
   kicker: 'Stabileo Research',
   title: 'Autoresearch',
-  lead: 'We check structural code formulas and publish open problems in structural mechanics.',
-  stats: { codes: { label: 'codes checked clause by clause', note: '69 codes surveyed' }, checks: { label: 'clause checks', note: '57 contradiction rows' }, proofs: { label: 'Lean proofs of contradictions', note: '46 generated + 15 by hand' }, notes: { label: 'committee notes drafted', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'Lean libraries', note: '{n} declarations, 0 sorry' } },
+  lead: 'Automated formal verification for structural engineering: Z3 finds bugs and cliffs in published building codes, Lean 4 proves them with 0 sorry, and open mechanics theorems await humans and AI provers.',
+  toc: { label: 'On this page', pipeline: 'How it works', explorer: 'Interactive cliffs', findings: 'Code findings', problems: 'Open problems', world: 'Map & comparisons', blueprint: 'Lean libraries', reproduce: 'Data & reproduce' },
+  stats: { codes: { label: 'codes checked clause by clause', note: '69 codes surveyed across 28 jurisdictions' }, checks: { label: 'clause checks', note: '57 contradiction rows' }, proofs: { label: 'Lean proofs of contradictions', note: '46 generated + 15 by hand' }, notes: { label: 'committee notes drafted', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'Lean libraries', note: '{n} declarations, 0 sorry' } },
   spotlight: {
     label: 'Start here',
-    finding: { tag: 'Code finding · INPRES-CIRSOC 103-I §7.3.4', title: 'One drift equation divides by R twice', printed: 'Printed Eq. [7.7]: du = Cd·de/(R·γr)', intended: 'Text of §7.3.4: du = Cd·de/γr, with de already reduced by R', effect: 'At R = 7 the printed equation gives one seventh of the story drift: −85.7%.', cta: 'Explore code findings' },
-    problem: { tag: 'Open problem · OP-07 · draft statement', title: 'Prove a bound for train-induced bridge vibration', text: 'Bound the vibration of a bridge span under a train of equal axle loads, over every train speed. So far the draft Lean statement only bounds the amplification at resonant speeds.', gate: 'A proof counts when Lean checks it with 0 sorry and only the three standard axioms.', cta: 'Browse open problems' },
+    finding: { tag: 'Code audit · INPRES-CIRSOC 103-I §7.3.4', title: 'Seismic drift cut to one seventh by a formula typo', printed: 'Printed Eq. [7.7]: du = Cd·de/(R·γr)', intended: 'Text of §7.3.4: du = Cd·de/γr, with de already reduced by R', effect: 'At R = 7 the printed equation predicts one seventh of the actual story drift: −85.7%.', cta: 'Try interactive cliffs & findings' },
+    problem: { tag: 'Open problems · 12 theorems for humans & AI', title: 'Prove open theorems in structural mechanics', text: 'Twelve open problems — from high-speed rail bridge resonance (OP-07) to non-associative shakedown, blast P–I curves, and 3D tensegrity stability — with ready-to-copy agent prompts.', gate: 'Accepted automatically when Lean 4 checks the proof with 0 sorry and standard axioms.', cta: 'Browse open problems' },
   },
   designNote: 'For design, use the edition adopted for your project.',
   tiersHeading: 'How findings are graded',
@@ -114,6 +120,10 @@ const en: AuditStrings = {
     module: 'View Lean source',
     shown: '{n} findings shown',
     shared: 'Shared with {code}',
+    expandAll: 'Expand all codes',
+    collapseAll: 'Collapse all',
+    findingOne: '{n} finding',
+    findingMany: '{n} findings',
   },
   codes: {
     cirsoc301: 'Argentina · steel structures',
@@ -387,12 +397,13 @@ const es: AuditStrings = {
   crumb: 'Investigación propia',
   kicker: 'Stabileo Research',
   title: 'Autoresearch',
-  lead: 'Revisamos fórmulas de reglamentos y publicamos problemas abiertos de mecánica estructural.',
-  stats: { codes: { label: 'reglamentos revisados cláusula por cláusula', note: '69 reglamentos relevados' }, checks: { label: 'comprobaciones de cláusulas', note: '57 filas con contradicciones' }, proofs: { label: 'demostraciones de contradicciones en Lean', note: '46 generadas + 15 a mano' }, notes: { label: 'notas para comisiones en borrador', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas de Lean', note: '{n} declaraciones, 0 sorry' } },
+  lead: 'Verificación formal automatizada para ingeniería estructural: Z3 busca errores y saltos en reglamentos publicados, Lean 4 los demuestra con 0 sorry y publicamos problemas abiertos para personas y agentes de IA.',
+  toc: { label: 'En esta página', pipeline: 'Cómo funciona', explorer: 'Saltos interactivos', findings: 'Hallazgos por código', problems: 'Problemas abiertos', world: 'Mapa y comparaciones', blueprint: 'Bibliotecas Lean', reproduce: 'Datos y reproducción' },
+  stats: { codes: { label: 'reglamentos revisados cláusula por cláusula', note: '69 reglamentos relevados en 28 jurisdicciones' }, checks: { label: 'comprobaciones de cláusulas', note: '57 filas con contradicciones' }, proofs: { label: 'demostraciones de contradicciones en Lean', note: '46 generadas + 15 a mano' }, notes: { label: 'notas para comisiones en borrador', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas de Lean', note: '{n} declaraciones, 0 sorry' } },
   spotlight: {
     label: 'Para empezar',
-    finding: { tag: 'Hallazgo · INPRES-CIRSOC 103-I §7.3.4', title: 'Una ecuación de deriva divide dos veces por R', printed: 'Ec. [7.7] impresa: du = Cd·de/(R·γr)', intended: 'Texto del §7.3.4: du = Cd·de/γr, con de ya reducido por R', effect: 'Con R = 7 la ecuación impresa da un séptimo de la deriva de piso: −85,7%.', cta: 'Ver hallazgos' },
-    problem: { tag: 'Problema abierto · OP-07 · enunciado en borrador', title: 'Acotar la vibración de puentes por el paso de trenes', text: 'Acotar la vibración de un tramo de puente bajo un tren de ejes iguales, para cualquier velocidad. Por ahora el enunciado en Lean solo acota la amplificación en las velocidades de resonancia.', gate: 'Una demostración cuenta cuando Lean la verifica con 0 sorry y solo los tres axiomas estándar.', cta: 'Ver problemas abiertos' },
+    finding: { tag: 'Auditoría de códigos · INPRES-CIRSOC 103-I §7.3.4', title: 'Una errata reduce la deriva sísmica a un séptimo', printed: 'Ec. [7.7] impresa: du = Cd·de/(R·γr)', intended: 'Texto del §7.3.4: du = Cd·de/γr, con de ya reducido por R', effect: 'Con R = 7 la ecuación impresa predice un séptimo de la deriva real de piso: −85,7%.', cta: 'Probar saltos y hallazgos' },
+    problem: { tag: 'Problemas abiertos · 12 teoremas para personas e IA', title: 'Demostrá teoremas abiertos de mecánica estructural', text: 'Doce problemas abiertos — desde resonancia ferroviaria en puentes (OP-07) hasta adaptación no asociativa, curvas de explosión y estabilidad de tensegridades 3D — con prompts listos para copiar.', gate: 'Se acepta automáticamente cuando Lean 4 verifica la prueba con 0 sorry y axiomas estándar.', cta: 'Ver problemas abiertos' },
   },
   designNote: 'Para el proyecto, usá la edición aplicable.',
   tiersHeading: 'Cómo clasificamos los hallazgos',
@@ -428,6 +439,10 @@ const es: AuditStrings = {
     module: 'Ver código Lean',
     shown: '{n} hallazgos a la vista',
     shared: 'Compartido con {code}',
+    expandAll: 'Expandir todos',
+    collapseAll: 'Contraer todos',
+    findingOne: '{n} hallazgo',
+    findingMany: '{n} hallazgos',
   },
   codes: {
     cirsoc301: 'Argentina · estructuras de acero',
@@ -701,12 +716,13 @@ const pt: AuditStrings = {
   crumb: 'Pesquisa própria',
   kicker: 'Stabileo Research',
   title: 'Autoresearch',
-  lead: 'Revisamos fórmulas de normas e publicamos problemas em aberto de mecânica estrutural.',
-  stats: { codes: { label: 'normas verificadas cláusula por cláusula', note: '69 normas levantadas' }, checks: { label: 'verificações de cláusulas', note: '57 linhas com contradições' }, proofs: { label: 'provas de contradições em Lean', note: '46 geradas + 15 à mão' }, notes: { label: 'notas para comitês em rascunho', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas Lean', note: '{n} declarações, 0 sorry' } },
+  lead: 'Verificação formal automatizada para engenharia estrutural: o Z3 encontra erros e saltos em normas publicadas, o Lean 4 prova cada resultado com 0 sorry e publicamos problemas em aberto para humanos e agentes de IA.',
+  toc: { label: 'Nesta página', pipeline: 'Como funciona', explorer: 'Saltos interativos', findings: 'Achados por norma', problems: 'Problemas em aberto', world: 'Mapa e comparações', blueprint: 'Bibliotecas Lean', reproduce: 'Dados e reprodução' },
+  stats: { codes: { label: 'normas verificadas cláusula por cláusula', note: '69 normas levantadas em 28 jurisdições' }, checks: { label: 'verificações de cláusulas', note: '57 linhas com contradições' }, proofs: { label: 'provas de contradições em Lean', note: '46 geradas + 15 à mão' }, notes: { label: 'notas para comitês em rascunho', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas Lean', note: '{n} declarações, 0 sorry' } },
   spotlight: {
     label: 'Comece aqui',
-    finding: { tag: 'Resultado · INPRES-CIRSOC 103-I §7.3.4', title: 'Uma equação de deslocamento divide duas vezes por R', printed: 'Eq. [7.7] impressa: du = Cd·de/(R·γr)', intended: 'Texto do §7.3.4: du = Cd·de/γr, com de já reduzido por R', effect: 'Com R = 7 a equação impressa dá um sétimo do deslocamento entre pavimentos: −85,7%.', cta: 'Ver resultados das normas' },
-    problem: { tag: 'Problema em aberto · OP-07 · enunciado em rascunho', title: 'Limitar a vibração de pontes causada por trens', text: 'Limitar a vibração de um vão de ponte sob um trem de eixos iguais, para qualquer velocidade. Por enquanto o enunciado em Lean só limita a amplificação nas velocidades de ressonância.', gate: 'Uma prova conta quando o Lean a verifica com 0 sorry e apenas os três axiomas padrão.', cta: 'Ver problemas em aberto' },
+    finding: { tag: 'Auditoria de normas · INPRES-CIRSOC 103-I §7.3.4', title: 'Um erro de fórmula reduz o deslocamento sísmico a um sétimo', printed: 'Eq. [7.7] impressa: du = Cd·de/(R·γr)', intended: 'Texto do §7.3.4: du = Cd·de/γr, com de já reduzido por R', effect: 'Com R = 7 a equação impressa prevê um sétimo do deslocamento real entre pavimentos: −85,7%.', cta: 'Testar saltos e achados' },
+    problem: { tag: 'Problemas em aberto · 12 teoremas para humanos e IA', title: 'Prove teoremas em aberto de mecânica estrutural', text: 'Doze problemas em aberto — da ressonância ferroviária em pontes (OP-07) ao shakedown não associativo, curvas de explosão e estabilidade de tensegridades 3D — com prompts prontos para copiar.', gate: 'Aceito automaticamente quando o Lean 4 verifica a prova com 0 sorry e axiomas padrão.', cta: 'Ver problemas em aberto' },
   },
   designNote: 'Para o projeto, use a edição aplicável.',
   tiersHeading: 'Como classificamos os achados',
@@ -742,6 +758,10 @@ const pt: AuditStrings = {
     module: 'Ver código Lean',
     shown: '{n} achados exibidos',
     shared: 'Compartilhado com {code}',
+    expandAll: 'Expandir todas',
+    collapseAll: 'Recolher todas',
+    findingOne: '{n} achado',
+    findingMany: '{n} achados',
   },
   codes: {
     cirsoc301: 'Argentina · estruturas de aço',

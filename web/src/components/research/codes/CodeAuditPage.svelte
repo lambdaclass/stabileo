@@ -40,6 +40,16 @@
     { id: 'libraries', value: count(HUB.libraries), label: t.stats.libraries.label, note: fill(t.stats.libraries.note, { n: count(HUB.declarations) }) },
   ]);
 
+  const toc = $derived([
+    { href: '#pipeline', label: t.toc.pipeline },
+    { href: '#explorer', label: t.toc.explorer },
+    { href: '#findings', label: t.toc.findings },
+    { href: '#open-problems', label: t.toc.problems },
+    { href: '#map', label: t.toc.world },
+    { href: '#blueprint', label: t.toc.blueprint },
+    { href: '#reproduce', label: t.toc.reproduce },
+  ]);
+
   $effect(() => {
     onhead?.(codeAuditHead(locale, rs()));
   });
@@ -84,6 +94,20 @@
           </div>
         {/each}
       </dl>
+
+      <nav class="ca-toc" aria-label={t.toc.label} data-testid="ca-toc">
+        {#each toc as item (item.href)}
+          <a class="ca-toc-link" href={item.href}>{item.label}</a>
+        {/each}
+      </nav>
+    </div>
+
+    <div class="ca-band" data-band="method">
+      <section class="ca-block" aria-labelledby="ca-pipeline" id="pipeline">
+        <h2 id="ca-pipeline">{h.bands.pipeline.heading}</h2>
+        {#if h.bands.pipeline.intro}<p class="ca-prose">{h.bands.pipeline.intro}</p>{/if}
+        <AutoresearchPipeline />
+      </section>
     </div>
 
     <div class="ca-band" data-band="codes">
@@ -107,11 +131,26 @@
       </section>
     </div>
 
-    <div class="ca-band" data-band="recent">
-      <section class="ca-block" aria-labelledby="ca-feed" id="recent">
-        <h2 id="ca-feed">{h.bands.feed.heading}</h2>
-        {#if h.bands.feed.intro}<p class="ca-prose">{h.bands.feed.intro}</p>{/if}
-        <DiscoveryFeed />
+    <div class="ca-band" data-band="world">
+      <section class="ca-block" aria-labelledby="ca-map" id="map">
+        <h2 id="ca-map">{h.bands.map.heading}</h2>
+        <p class="ca-prose">{h.bands.map.intro}</p>
+        <WorldCodeMap bind:region />
+      </section>
+
+      <section class="ca-block" aria-labelledby="ca-charts" id="charts">
+        <h2 id="ca-charts">{h.bands.charts.heading}</h2>
+        <p class="ca-prose">{h.bands.charts.intro}</p>
+        <p class="ca-source"><a href={PAPER_URL} rel="noreferrer" target="_blank">{h.charts.source} ↗</a></p>
+        <GlobalComparisonCharts />
+      </section>
+    </div>
+
+    <div class="ca-band" data-band="releases">
+      <section class="ca-block" aria-labelledby="ca-blueprint" id="blueprint">
+        <h2 id="ca-blueprint">{lab.blueprint.heading}</h2>
+        <p class="ca-prose">{lab.blueprint.intro}</p>
+        <LeanBlueprint />
       </section>
 
       <section class="ca-block" aria-labelledby="ca-cross" id="studies">
@@ -134,44 +173,21 @@
           {/each}
         </ul>
       </section>
-    </div>
 
-    <div class="ca-band" data-band="world">
-      <section class="ca-block" aria-labelledby="ca-map" id="map">
-        <h2 id="ca-map">{h.bands.map.heading}</h2>
-        <p class="ca-prose">{h.bands.map.intro}</p>
-        <WorldCodeMap bind:region />
-      </section>
-
-      <section class="ca-block" aria-labelledby="ca-charts" id="charts">
-        <h2 id="ca-charts">{h.bands.charts.heading}</h2>
-        <p class="ca-prose">{h.bands.charts.intro}</p>
-        <p class="ca-source"><a href={PAPER_URL} rel="noreferrer" target="_blank">{h.charts.source} ↗</a></p>
-        <GlobalComparisonCharts />
-      </section>
-    </div>
-
-    <div class="ca-band" data-band="releases">
       <section class="ca-block" aria-labelledby="ca-progress" id="progress">
         <h2 id="ca-progress">{lab.progress.heading}</h2>
         <p class="ca-prose">{lab.progress.intro}</p>
         <ProgressChart />
       </section>
 
-      <section class="ca-block" aria-labelledby="ca-blueprint" id="blueprint">
-        <h2 id="ca-blueprint">{lab.blueprint.heading}</h2>
-        <p class="ca-prose">{lab.blueprint.intro}</p>
-        <LeanBlueprint />
+      <section class="ca-block" aria-labelledby="ca-feed" id="recent">
+        <h2 id="ca-feed">{h.bands.feed.heading}</h2>
+        {#if h.bands.feed.intro}<p class="ca-prose">{h.bands.feed.intro}</p>{/if}
+        <DiscoveryFeed />
       </section>
     </div>
 
-    <div class="ca-band" data-band="method">
-      <section class="ca-block" aria-labelledby="ca-pipeline" id="pipeline">
-        <h2 id="ca-pipeline">{h.bands.pipeline.heading}</h2>
-        {#if h.bands.pipeline.intro}<p class="ca-prose">{h.bands.pipeline.intro}</p>{/if}
-        <AutoresearchPipeline />
-      </section>
-
+    <div class="ca-band" data-band="reproduce">
       <LedgerLinks />
 
       <section class="ca-block" aria-labelledby="ca-reproduce" id="reproduce">
@@ -196,7 +212,7 @@
 
 <style>
   .ca {
-    padding-top: clamp(4.5rem, 8vw, 6rem);
+    padding-top: clamp(3.75rem, 6vw, 4.75rem);
     padding-bottom: 3rem;
     color: var(--fg);
   }
@@ -231,7 +247,7 @@
     margin: -0.75rem 0 0.5rem;
   }
   .ca-kicker {
-    margin: 1rem 0 0.75rem;
+    margin: 0.65rem 0 0.45rem;
     font: 600 0.78rem var(--lp-mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -240,15 +256,15 @@
   h1 {
     font-family: var(--lp-display);
     font-size: clamp(2rem, 4.5vw, 3rem);
-    line-height: 1.12;
-    margin: 0 0 1rem;
+    line-height: 1.1;
+    margin: 0 0 0.75rem;
     color: var(--fg);
     text-wrap: balance;
   }
   h2 {
     font-family: var(--lp-display);
     font-size: clamp(1.4rem, 2.6vw, 1.75rem);
-    margin: 3.5rem 0 0.9rem;
+    margin: 2.75rem 0 0.9rem;
     color: var(--fg);
   }
   h3 {
@@ -257,10 +273,10 @@
     color: var(--fg);
   }
   .ca-lead {
-    max-width: 46rem;
-    margin: 0 0 1.5rem;
-    font-size: 1.15rem;
-    line-height: 1.55;
+    max-width: 50rem;
+    margin: 0 0 1.15rem;
+    font-size: 1.1rem;
+    line-height: 1.5;
   }
   .ca-prose {
     max-width: 46rem;
@@ -280,16 +296,16 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     gap: 1rem;
-    margin: 0 0 1.75rem;
+    margin: 0 0 1.15rem;
     padding: 0;
     list-style: none;
   }
   .ca-spot-card {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.45rem;
     min-width: 0;
-    padding: 1.1rem 1.25rem 1.25rem;
+    padding: 0.95rem 1.15rem 1.05rem;
     border: 1px solid var(--card-hair);
     border-top: 3px solid var(--lp-accent);
     border-radius: 6px;
@@ -338,9 +354,9 @@
   .ca-stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
-    gap: 1.25rem 1.5rem;
-    margin: 0 0 1.75rem;
-    padding: 1.25rem 0;
+    gap: 1rem 1.5rem;
+    margin: 0 0 0.85rem;
+    padding: 0.9rem 0;
     border-top: 1px solid var(--card-hair);
     border-bottom: 1px solid var(--card-hair);
   }
@@ -373,8 +389,37 @@
     color: var(--fg-2);
     font: 0.76rem/1.4 var(--lp-mono);
   }
+  .ca-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0 0 0.5rem;
+    padding: 0.5rem 0;
+  }
+  .ca-toc-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.35rem 0.85rem;
+    border: 1px solid var(--card-hair);
+    border-radius: 999px;
+    background: var(--card);
+    font: 500 0.86rem/1.25 var(--lp-sans);
+    text-decoration: none;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+  .ca-toc-link:hover {
+    border-color: var(--lp-accent);
+  }
+  .ca-toc-link:focus-visible {
+    outline: 2px solid var(--lp-accent);
+    outline-offset: 2px;
+  }
   .ca-block {
     min-width: 0;
+    scroll-margin-top: 5rem;
   }
   .ca-links {
     display: flex;
