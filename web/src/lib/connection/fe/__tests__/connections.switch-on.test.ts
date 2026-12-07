@@ -91,7 +91,7 @@ describe('a joint stated connection by connection', () => {
     const input = inputOf(spec([...column, member(3, 'beam', IPE300, BEAM_AXES, 'start')], [c], [[3, [0, 0, 30, 0, 0, 0]]]));
     expect(input.bolts).toEqual([]);
     const g = previewJointFe(input);
-    const laps = g.welds.filter((w) => w.plate === 'tab' && w.to === 'm3/web');
+    const laps = g.welds.filter((w) => (w.plate === 'tab' && w.to === 'm3/web') || (w.plate === 'm3/web' && w.to === 'tab'));
     expect(laps.length).toBeGreaterThanOrEqual(2);
     expect(g.welds.some((w) => w.plate === 'tab' && /^m[12]\/topFlange$/.test(w.to))).toBe(true);
     const r = analyzeJointFe(input).cases[0]!;

@@ -700,10 +700,18 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
         for slave in 0..count {
             for master in 0..count {
                 let (a, b) = (&connection.plates[slave], &connection.plates[master]);
-                if slave == master || !names(&rule.part, &a.id) || !names(&rule.to, &b.id) || rule_between(&input.weld_overrides, &a.id, &b.id) != Some(rule) {
+                let named = (names(&rule.part, &a.id) && names(&rule.to, &b.id)) || (names(&rule.to, &a.id) && names(&rule.part, &b.id));
+                if slave == master || !named || rule_between(&input.weld_overrides, &a.id, &b.id) != Some(rule) {
                     continue;
                 }
-                let nodes: Vec<[f64; 3]> = lapping(&connection, &meshes, &model, slave, master).iter().map(|(n, _, _)| model.nodes[*n as usize]).collect();
+                let shared: std::collections::BTreeSet<u32> = connection
+                    .joints
+                    .iter()
+                    .filter_map(|j| if j.plate == a.id { Some(&j.to) } else if j.to == a.id { Some(&j.plate) } else { None })
+                    .filter_map(|other| connection.plates.iter().position(|p| &p.id == other))
+                    .flat_map(|other| touching(&connection, &meshes, &model, slave, other).into_iter().map(|(n, _, _)| n))
+                    .collect();
+                let nodes: Vec<[f64; 3]> = lapping(&connection, &meshes, &model, slave, master).iter().filter(|(n, _, _)| !shared.contains(n)).map(|(n, _, _)| model.nodes[*n as usize]).collect();
                 let throat = rule.throat.unwrap_or(input.welds.throat);
                 for (k, (from, until)) in lapped_edges(a, &nodes).into_iter().enumerate() {
                     let id = format!("{}>{}#{}", a.id, b.id, k + 1);
