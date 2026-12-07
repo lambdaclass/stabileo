@@ -418,4 +418,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.nav.ai',
   'admin.aiPage.title',
   'admin.aiPage.account',
+  "ai.as.storeysValue",
+  "ai.as.base",
 ];

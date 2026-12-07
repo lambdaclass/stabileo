@@ -910,4 +910,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.rebar.horizontal',
   'admin.nav.autoresearch',
   'admin.aiPage.title',
+  "ai.as.grid",
+  "ai.as.storeysValue",
+  "ai.as.sections",
+  "ai.prov.by",
 ];

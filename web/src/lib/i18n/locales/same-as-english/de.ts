@@ -662,4 +662,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.nav.autoresearch',
   'admin.aiPage.title',
   'admin.aiPage.status',
+  "ai.as.storeysValue",
+  "ai.as.material",
 ];
