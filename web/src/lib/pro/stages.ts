@@ -404,13 +404,14 @@ function allProStages(ctx: ProStageContext): ProStage[] {
             { id: 'exportPng', labelKey: 'annot.png', menuDescKey: 'exportMenu.pngDesc', icon: 'eye', action: () => window.dispatchEvent(new CustomEvent('stabileo-export-png')) },
           ],
         },
-        ...(__PUBLIC_FEATURES__.proGroundFe ? [{
+        ...(__PUBLIC_FEATURES__.proJointFe || __PUBLIC_FEATURES__.proGroundFe ? [{
           id: 'nonlinear',
           labelKey: 'proRibbon.groupNonlinear',
           menu: true,
           icon: 'stress',
           cmds: [
-            { id: 'groundFe', labelKey: 'ground.cmd', descKey: 'ground.cmdDesc', icon: 'foundation', tab: 'groundFe' },
+            ...(__PUBLIC_FEATURES__.proJointFe ? [{ id: 'jointFe', labelKey: 'jointStudy.cmd', descKey: 'jointStudy.cmdDesc', icon: 'element', tab: 'jointFe' } satisfies ProCmd] : []),
+            ...(__PUBLIC_FEATURES__.proGroundFe ? [{ id: 'groundFe', labelKey: 'ground.cmd', descKey: 'ground.cmdDesc', icon: 'foundation', tab: 'groundFe' } satisfies ProCmd] : []),
           ],
         } satisfies ProGroup] : []),
       ],
@@ -532,6 +533,7 @@ export const PRO_TAB_STAGE: Record<string, string> = {
     steelSheets: 'analyse',
     ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'analyse' as const } : {}),
     ...(__PUBLIC_FEATURES__.proGroundFe ? { groundFe: 'analyse' as const } : {}),
+    ...(__PUBLIC_FEATURES__.proJointFe ? { jointFe: 'analyse' as const } : {}),
     /*
      * Design's views name the desk's places (`DESK_PLACE_OF_TAB` in `design-navigation.ts`, the
      * same list): `desk` the stage itself, the others the places that were panels of their own.

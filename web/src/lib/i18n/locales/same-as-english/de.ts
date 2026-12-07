@@ -659,6 +659,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.nav.autoresearch',
   'jointFe.quality.normal',
   'ground.study.default',
+  'jointStudy.member.name',
+  'jointStudy.forces.name',
   'ground.diagram.moment',
   'ground.form.name',
   'ground.layer.name',

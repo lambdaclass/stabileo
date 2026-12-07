@@ -24,6 +24,18 @@ describe('how the parts of a joint model are named', () => {
   });
 });
 
+describe('how the parts of a joint with several connections are named', () => {
+  const name = (id: number) => ({ 3: 'Beam', 4: 'Brace' } as Record<number, string>)[id];
+
+  it('names a part after the member its connection holds, and a member by its name', () => {
+    expect(partLabel('endPlate~3', t, name)).toBe('<part.endPlate> (Beam)');
+    expect(partLabel('b00~3@m1/topFlange', t, name)).toBe('b00 (Beam) · <member> 1 · <wall.topFlange>');
+    expect(partLabel('gusset~4>m3/topFlange', t, name)).toBe('<part.gusset> (Brace) → Beam · <wall.topFlange>');
+    expect(partLabel('tab~3>m3/web#2', t, name)).toBe('<part.tab> (Beam) → Beam · <wall.web>');
+    expect(partLabel('endPlate~3', t)).toBe('<part.endPlate> (<member> 3)');
+  });
+});
+
 describe('how a check is shown', () => {
   const check = (kind: FeCheck['kind'], demand: number, capacity: number): FeCheck => ({ part: 'p', kind, demand, capacity, ratio: demand / capacity, decides: kind !== 'weldStress' });
 
