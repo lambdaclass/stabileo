@@ -431,6 +431,7 @@ export const stabileoResearchStrings: Record<'en' | 'es' | 'pt' | 'de' | 'fr' | 
     tracks: { math: "응용수학과 형식 검증", engineering: "구조·지진·지반" },
     files: "Zenodo 파일",
     overview: "블로그에서 논문 19편 개요 보기",
+    codesAuditLead: "구조 기준의 공식을 검토하고 구조역학의 미해결 문제를 공개합니다.",
     plainSummary: "쉬운 요약 읽기",
     preprint: "공개 프리프린트",
     preprintLean: "공개 프리프린트 · Lean 4 증명",
