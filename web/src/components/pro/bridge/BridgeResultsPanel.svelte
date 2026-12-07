@@ -9,9 +9,7 @@
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { bridgeData } from '../../../lib/bridge/apply';
   import { LIVE_LOAD, temperatureRange } from '../../../lib/bridge/codes';
-  import { bridgeReportHtml } from '../../../lib/bridge/report';
   import { governing, ratioStatus } from '../../../lib/bridge/checks';
-  import { downloadResultText } from '../../../lib/export/provenance-attach';
 
   const r = $derived(bridgeUi.results);
   const checks = $derived(bridgeUi.checks);
@@ -47,11 +45,8 @@
   }) ?? []);
 
   function open(i: number) { bridgeUi.pick(i); bridgeUi.dock = true; }
-  function report() {
-    const data = bridgeData();
-    if (!data || !r) return;
-    void downloadResultText(bridgeReportHtml(data.spec, r, checks, (k, p) => (p ? tp(k, p) : t(k)), t('bridge.report.title')), 'bridge-report.html', 'text/html');
-  }
+  /** The bridge goes into the project's calculation report, with its girders, bearings and diagrams. */
+  function report() { window.dispatchEvent(new Event('stabileo-open-report')); }
 </script>
 
 <section class="pk-card" data-testid="bridge-results">
@@ -106,6 +101,7 @@
       <h5 class="pk-heading">{tp('bridge.results.lossesOf', { g: focused.line + 1, s: focused.span + 1 })}</h5>
       <p class="pk-hint">{tp('bridge.results.losses', { fpbt: focused.losses.fpbt.toFixed(0), es: focused.losses.es.toFixed(0), lt: focused.losses.lt.toFixed(0), fpe: focused.losses.fpe.toFixed(0), pct: ((100 * (focused.losses.es + focused.losses.lt)) / focused.losses.fpbt).toFixed(1) })}</p>
       <p class="pk-hint">{tp('bridge.results.camber', { tr: (focused.camber.transfer * 1000).toFixed(0), er: (focused.camber.erection * 1000).toFixed(0) })}</p>
+      {#if focused.camber.final !== undefined}<p class="pk-hint" data-testid="bridge-camber-final">{tp('bridge.results.camberFinal', { fin: (focused.camber.final * 1000).toFixed(0) })}</p>{/if}
     </section>
   {/if}
 {:else if r}

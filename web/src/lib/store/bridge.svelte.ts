@@ -5,7 +5,7 @@
  */
 import { designFingerprint, hashString } from './design-fingerprint';
 import { t, tp } from '../i18n';
-import { applyBridge, bridgeData, missingFromModel, type BridgeMap } from '../bridge/apply';
+import { applyBridge, bridgeData, missingFromModel, ownStrands, type BridgeMap } from '../bridge/apply';
 import { uiStore } from './ui.svelte';
 import { analyzeBridge, type BridgeResults } from '../bridge/analysis';
 import { runGlobalSolve } from '../engine/live-calc';
@@ -47,6 +47,8 @@ class BridgeUi {
   /** The girder (index into `checks`) the workbench shows, and whether it is open. */
   focus = $state(0);
   dock = $state(false);
+  /** A prestressed girder of the model (its group id) the workbench shows instead of the bridge's. */
+  beam = $state<number | null>(null);
   /** Dimensions on the step drawings, and the one whose field is being edited. */
   dims = $state(readDims());
   hot = $state<string | null>(null);
@@ -75,7 +77,7 @@ class BridgeUi {
     this.seen = s ? JSON.stringify(bridgeData()?.spec ?? null) : 'null';
     this.results = null; this.checks = []; this.resultsFor = '';
     this.running = false; this.solvingModel = false; this.progress = 0; this.error = null; this.missing = null;
-    this.dock = false; this.hot = null;
+    this.dock = false; this.beam = null; this.hot = null;
   }
 
   /** Take the model's bridge as the draft when it changed under the panel (opened, undone, another tab). */
@@ -110,6 +112,7 @@ class BridgeUi {
   /** Show a girder (or deck line) on the workbench and select its members in the model. */
   pick(i: number): void {
     this.focus = i;
+    this.beam = null;
     const data = bridgeData(), c = this.checks[i];
     const line = c ? data?.map.lines[c.line] : undefined;
     if (c && line) uiStore.selectElements(line.stations.filter((s) => c.span < 0 || s.span === c.span).map((s) => s.member));
@@ -119,6 +122,13 @@ class BridgeUi {
   async rebuild(): Promise<void> {
     this.apply();
     await this.run();
+  }
+
+  /** Check the girders again with the strands their groups hold now; the analysis does not read them. */
+  recheckGirders(): void {
+    const data = bridgeData();
+    if (!data || !this.results || data.spec.deck.type !== 'girders') return;
+    this.checks = checkGirders(data.spec, this.results, ownStrands);
   }
 
   /** Apply if needed, then solve and check. */
@@ -145,7 +155,7 @@ class BridgeUi {
       const results = await analyzeBridge(spec, data.map, { onProgress: (p) => { if (session === this.session) this.progress = p; } });
       if (session !== this.session) return;
       this.results = results;
-      this.checks = spec.deck.type === 'girders' ? checkGirders(spec, results) : checkDeckLines(spec, results);
+      this.checks = spec.deck.type === 'girders' ? checkGirders(spec, results, ownStrands) : checkDeckLines(spec, results);
       this.resultsFor = sig;
       this.focus = Math.min(this.focus, Math.max(0, this.checks.length - 1));
     } catch (e) {

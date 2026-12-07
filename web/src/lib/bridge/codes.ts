@@ -118,6 +118,7 @@ const CHECK_ARTICLE: Readonly<Record<string, string>> = {
 
 /** The code a check is cited by, as chosen: CIRSOC 802-2019 adopts AASHTO LRFD 2012 article by article, so the numbers are the same. */
 export function checkCitation(code: BridgeCode, key: string, kind: 'girder' | 'strip' | 'spine'): string {
+  if (key === 'liveDeflection') return `${code === 'aashto' ? 'AASHTO LRFD 2012' : 'CIRSOC 801'} 2.5.2.6.2`;
   const article = key === 'shear' && kind !== 'girder' ? '5.8.3.4.1' : CHECK_ARTICLE[key] ?? '';
   return `${code === 'aashto' ? 'AASHTO LRFD 2012' : 'CIRSOC 802'} ${article}`;
 }
