@@ -14209,6 +14209,8 @@ const hu: Translations = {
   "jointStudy.name.diagonal": "Rácsrúd",
   "jointStudy.name.post": "Oszlop",
   "jointStudy.name.purlin": "Szelemen",
+  "jointStudy.template.columnCap": "Oszlopon átfutó gerenda",
+  "jointStudy.template.baseHollow": "Zártszelvényű oszlop talpa",
   "drawing.cap.of": "{what} · {kind}",
   "drawing.cap.kind.elevation": "nézet",
   "drawing.cap.kind.section": "metszet",

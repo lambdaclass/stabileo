@@ -14976,6 +14976,8 @@ const pt: Translations = {
   'jointStudy.name.diagonal': 'Diagonal',
   'jointStudy.name.post': 'Montante',
   'jointStudy.name.purlin': 'Terça',
+  'jointStudy.template.columnCap': 'Viga contínua sobre pilar',
+  'jointStudy.template.baseHollow': 'Base de pilar tubular',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'elevação',
   'drawing.cap.kind.section': 'corte',

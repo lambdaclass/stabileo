@@ -15323,6 +15323,8 @@ const es: Record<string, string> = {
   'jointStudy.name.diagonal': 'Diagonal',
   'jointStudy.name.post': 'Montante',
   'jointStudy.name.purlin': 'Correa',
+  'jointStudy.template.columnCap': 'Viga continua sobre columna',
+  'jointStudy.template.baseHollow': 'Base de columna tubular',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'alzado',
   'drawing.cap.kind.section': 'corte',

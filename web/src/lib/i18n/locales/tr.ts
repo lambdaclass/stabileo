@@ -14581,6 +14581,8 @@ const tr: Translations = {
   'jointStudy.name.diagonal': 'Diyagonal',
   'jointStudy.name.post': 'Dikme',
   'jointStudy.name.purlin': 'Aşık',
+  'jointStudy.template.columnCap': 'Kolon üstünde sürekli kiriş',
+  'jointStudy.template.baseHollow': 'Kutu kolon tabanı',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'görünüş',
   'drawing.cap.kind.section': 'kesit',
