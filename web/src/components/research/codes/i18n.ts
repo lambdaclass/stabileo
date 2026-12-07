@@ -19,13 +19,13 @@ export type AuditStrings = {
   kicker: string;
   title: string;
   lead: string;
-  toc: { label: string; pipeline: string; explorer: string; findings: string; problems: string; world: string; blueprint: string; reproduce: string };
-  stats: Record<'codes' | 'checks' | 'proofs' | 'notes' | 'libraries', { label: string; note: string }>;
-  spotlight: {
+  heroCta: { problems: string; report: string; timeline: string };
+  engineer: {
     label: string;
-    finding: { tag: string; title: string; printed: string; intended: string; effect: string; cta: string };
-    problem: { tag: string; title: string; text: string; gate: string; cta: string };
+    items: Record<'what' | 'proof' | 'join', { title: string; text: string }>;
   };
+  toc: { label: string; timeline: string; leaderboard: string; problems: string; join: string; findings: string; explorer: string; pipeline: string; world: string; blueprint: string; reproduce: string };
+  stats: Record<'codes' | 'checks' | 'proofs' | 'notes' | 'libraries', { label: string; note: string }>;
   designNote: string;
   tiersHeading: string;
   tier1: { name: string; text: string };
@@ -83,14 +83,18 @@ const en: AuditStrings = {
   crumb: 'Original research',
   kicker: 'Stabileo Research',
   title: 'Autoresearch',
-  lead: 'Automated formal verification for structural engineering: Z3 finds bugs and cliffs in published building codes, Lean 4 proves them with 0 sorry, and open mechanics theorems await humans and AI provers.',
-  toc: { label: 'On this page', pipeline: 'How it works', explorer: 'Interactive cliffs', findings: 'Code findings', problems: 'Open problems', world: 'Map & comparisons', blueprint: 'Lean libraries', reproduce: 'Data & reproduce' },
-  stats: { codes: { label: 'codes checked clause by clause', note: '69 codes surveyed across 28 jurisdictions' }, checks: { label: 'clause checks', note: '57 contradiction rows' }, proofs: { label: 'Lean proofs of contradictions', note: '46 generated + 15 by hand' }, notes: { label: 'committee notes drafted', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'Lean libraries', note: '{n} declarations, 0 sorry' } },
-  spotlight: {
-    label: 'Start here',
-    finding: { tag: 'Code audit · INPRES-CIRSOC 103-I §7.3.4', title: 'Seismic drift cut to one seventh by a formula typo', printed: 'Printed Eq. [7.7]: du = Cd·de/(R·γr)', intended: 'Text of §7.3.4: du = Cd·de/γr, with de already reduced by R', effect: 'At R = 7 the printed equation predicts one seventh of the actual story drift: −85.7%.', cta: 'Try interactive cliffs & findings' },
-    problem: { tag: 'Open problems · 12 theorems for humans & AI', title: 'Prove open theorems in structural mechanics', text: 'Twelve open problems — from high-speed rail bridge resonance (OP-07) to non-associative shakedown, blast P–I curves, and 3D tensegrity stability — with ready-to-copy agent prompts.', gate: 'Accepted automatically when Lean 4 checks the proof with 0 sorry and standard axioms.', cta: 'Browse open problems' },
+  lead: 'We check structural design code formulas for printed errors, unit mistakes, and sudden jumps in calculated resistance or load — publishing worked examples you can check by hand, computer-checked proofs for modeled contradictions, and open mechanics challenges.',
+  heroCta: { problems: 'Join & browse 12 open problems', report: 'Report a code clause', timeline: 'Jump to timeline' },
+  engineer: {
+    label: 'What Autoresearch does for a structural engineer',
+    items: {
+      what: { title: 'Finds printed errors & sudden formula jumps', text: 'Sweeps published design equations across their valid range to catch typos (such as seismic drift cut to 1/7th at R = 7) and sudden drops in calculated strength (such as −51.8% shear in an ACI 318-19 beam example).' },
+      proof: { title: 'Worked numbers + explicit evidence type', text: 'Reproduces official worked examples first, searches with Z3 for modeled counterexamples, and checks proofs step by step in Lean 4 from stated assumptions — while labeling editorial readings and simulations separately.' },
+      join: { title: 'Built for engineers, researchers & coding agents', text: 'Report a suspect clause from practice with zero coding, look up findings for your code, or help prove one of 12 open mechanics theorems.' },
+    },
   },
+  toc: { label: 'On this page', timeline: 'Timeline', leaderboard: 'Verified ledger', problems: 'Open problems', join: 'How to join', findings: 'Findings by code', explorer: 'Interactive cliffs', pipeline: 'Verification', world: 'Map & comparisons', blueprint: 'Lean libraries', reproduce: 'Data & tracker' },
+  stats: { codes: { label: 'codes checked clause by clause', note: '69 codes surveyed across 28 jurisdictions' }, checks: { label: 'clause checks', note: '57 contradiction rows' }, proofs: { label: 'Lean proofs of contradictions', note: '46 generated + 15 by hand' }, notes: { label: 'committee notes drafted', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'Lean libraries', note: '{n} declarations, 0 sorry' } },
   designNote: 'For design, use the edition adopted for your project.',
   tiersHeading: 'How findings are graded',
   tier1: { name: 'Tier 1 · Printed errata', text: 'Typographical, algebraic or unit errors, broken references and inconsistent definitions that a committee can correct directly.' },
@@ -407,14 +411,18 @@ const es: AuditStrings = {
   crumb: 'Investigación propia',
   kicker: 'Stabileo Research',
   title: 'Autoresearch',
-  lead: 'Verificación formal automatizada para ingeniería estructural: Z3 busca errores y saltos en reglamentos publicados, Lean 4 los demuestra con 0 sorry y publicamos problemas abiertos para personas y agentes de IA.',
-  toc: { label: 'En esta página', pipeline: 'Cómo funciona', explorer: 'Saltos interactivos', findings: 'Hallazgos por código', problems: 'Problemas abiertos', world: 'Mapa y comparaciones', blueprint: 'Bibliotecas Lean', reproduce: 'Datos y reproducción' },
-  stats: { codes: { label: 'reglamentos revisados cláusula por cláusula', note: '69 reglamentos relevados en 28 jurisdicciones' }, checks: { label: 'comprobaciones de cláusulas', note: '57 filas con contradicciones' }, proofs: { label: 'demostraciones de contradicciones en Lean', note: '46 generadas + 15 a mano' }, notes: { label: 'notas para comisiones en borrador', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas de Lean', note: '{n} declaraciones, 0 sorry' } },
-  spotlight: {
-    label: 'Para empezar',
-    finding: { tag: 'Auditoría de códigos · INPRES-CIRSOC 103-I §7.3.4', title: 'Una errata reduce la deriva sísmica a un séptimo', printed: 'Ec. [7.7] impresa: du = Cd·de/(R·γr)', intended: 'Texto del §7.3.4: du = Cd·de/γr, con de ya reducido por R', effect: 'Con R = 7 la ecuación impresa predice un séptimo de la deriva real de piso: −85,7%.', cta: 'Probar saltos y hallazgos' },
-    problem: { tag: 'Problemas abiertos · 12 teoremas para personas e IA', title: 'Demostrá teoremas abiertos de mecánica estructural', text: 'Doce problemas abiertos — desde resonancia ferroviaria en puentes (OP-07) hasta adaptación no asociativa, curvas de explosión y estabilidad de tensegridades 3D — con prompts listos para copiar.', gate: 'Se acepta automáticamente cuando Lean 4 verifica la prueba con 0 sorry y axiomas estándar.', cta: 'Ver problemas abiertos' },
+  lead: 'Revisamos fórmulas de reglamentos estructurales para detectar erratas impresas, errores de unidades y saltos bruscos en resistencias o cargas calculadas — publicando ejemplos verificables a mano, demostraciones chequeadas por computadora para contradicciones modeladas y desafíos abiertos de mecánica.',
+  heroCta: { problems: 'Sumarse y ver 12 problemas abiertos', report: 'Reportar una cláusula', timeline: 'Ir a la línea de tiempo' },
+  engineer: {
+    label: 'Qué hace Autoresearch para un ingeniero estructural',
+    items: {
+      what: { title: 'Detecta erratas impresas y saltos bruscos de fórmulas', text: 'Recorre las ecuaciones publicadas en todo su rango válido para detectar erratas (como distorsión de entrepiso reducida a 1/7 con R = 7) y caídas súbitas de resistencia calculada (como −51,8% de corte en un ejemplo ACI 318-19).' },
+      proof: { title: 'Ejemplos numéricos + tipo de evidencia explícito', text: 'Primero reproduce los ejemplos resueltos oficiales, busca contraejemplos modelados con Z3 y verifica demostraciones paso a paso en Lean 4 desde hipótesis declaradas, distinguiendo lecturas editoriales y simulaciones.' },
+      join: { title: 'Pensado para ingenieros, investigadores y agentes de código', text: 'Reportá una cláusula sospechosa desde la práctica sin programar, consultá hallazgos para tu reglamento o ayudá a demostrar uno de los 12 teoremas abiertos.' },
+    },
   },
+  toc: { label: 'En esta página', timeline: 'Línea de tiempo', leaderboard: 'Registro verificado', problems: 'Problemas abiertos', join: 'Cómo sumarse', findings: 'Hallazgos por código', explorer: 'Saltos interactivos', pipeline: 'Verificación', world: 'Mapa y comparaciones', blueprint: 'Bibliotecas Lean', reproduce: 'Datos y seguimiento' },
+  stats: { codes: { label: 'reglamentos revisados cláusula por cláusula', note: '69 reglamentos relevados en 28 jurisdicciones' }, checks: { label: 'comprobaciones de cláusulas', note: '57 filas con contradicciones' }, proofs: { label: 'demostraciones de contradicciones en Lean', note: '46 generadas + 15 a mano' }, notes: { label: 'notas para comisiones en borrador', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas de Lean', note: '{n} declaraciones, 0 sorry' } },
   designNote: 'Para el proyecto, usá la edición aplicable.',
   tiersHeading: 'Cómo clasificamos los hallazgos',
   tier1: { name: 'Nivel 1 · Erratas impresas', text: 'Errores tipográficos, algebraicos o de unidades, referencias rotas y definiciones inconsistentes que una comisión puede corregir directamente.' },
@@ -731,14 +739,18 @@ const pt: AuditStrings = {
   crumb: 'Pesquisa própria',
   kicker: 'Stabileo Research',
   title: 'Autoresearch',
-  lead: 'Verificação formal automatizada para engenharia estrutural: o Z3 encontra erros e saltos em normas publicadas, o Lean 4 prova cada resultado com 0 sorry e publicamos problemas em aberto para humanos e agentes de IA.',
-  toc: { label: 'Nesta página', pipeline: 'Como funciona', explorer: 'Saltos interativos', findings: 'Achados por norma', problems: 'Problemas em aberto', world: 'Mapa e comparações', blueprint: 'Bibliotecas Lean', reproduce: 'Dados e reprodução' },
-  stats: { codes: { label: 'normas verificadas cláusula por cláusula', note: '69 normas levantadas em 28 jurisdições' }, checks: { label: 'verificações de cláusulas', note: '57 linhas com contradições' }, proofs: { label: 'provas de contradições em Lean', note: '46 geradas + 15 à mão' }, notes: { label: 'notas para comitês em rascunho', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas Lean', note: '{n} declarações, 0 sorry' } },
-  spotlight: {
-    label: 'Comece aqui',
-    finding: { tag: 'Auditoria de normas · INPRES-CIRSOC 103-I §7.3.4', title: 'Um erro de fórmula reduz o deslocamento sísmico a um sétimo', printed: 'Eq. [7.7] impressa: du = Cd·de/(R·γr)', intended: 'Texto do §7.3.4: du = Cd·de/γr, com de já reduzido por R', effect: 'Com R = 7 a equação impressa prevê um sétimo do deslocamento real entre pavimentos: −85,7%.', cta: 'Testar saltos e achados' },
-    problem: { tag: 'Problemas em aberto · 12 teoremas para humanos e IA', title: 'Prove teoremas em aberto de mecânica estrutural', text: 'Doze problemas em aberto — da ressonância ferroviária em pontes (OP-07) ao shakedown não associativo, curvas de explosão e estabilidade de tensegridades 3D — com prompts prontos para copiar.', gate: 'Aceito automaticamente quando o Lean 4 verifica a prova com 0 sorry e axiomas padrão.', cta: 'Ver problemas em aberto' },
+  lead: 'Verificamos fórmulas de normas estruturais para detectar erros impressos, falhas de unidades e saltos bruscos em resistências ou cargas calculadas — publicando exemplos conferíveis à mão, provas verificadas por computador para contradições modeladas e desafios em aberto de mecânica.',
+  heroCta: { problems: 'Participar e ver 12 problemas abertos', report: 'Reportar uma cláusula', timeline: 'Ir para a linha do tempo' },
+  engineer: {
+    label: 'O que o Autoresearch faz para um engenheiro estrutural',
+    items: {
+      what: { title: 'Detecta erros impressos e saltos bruscos em fórmulas', text: 'Percorre equações publicadas em toda a faixa válida para expor erros (como deslocamento relativo reduzido a 1/7 com R = 7) e quedas súbitas na resistência calculada (como −51,8% de cisalhamento num exemplo ACI 318-19).' },
+      proof: { title: 'Exemplos numéricos + tipo de evidência explícito', text: 'Reproduz primeiro os exemplos resolvidos oficiais, busca contraexemplos modelados com Z3 e verifica provas passo a passo em Lean 4 a partir de hipóteses declaradas, diferenciando leituras editoriais e simulações.' },
+      join: { title: 'Feito para engenheiros, pesquisadores e agentes de código', text: 'Relate uma cláusula suspeita da prática sem programar, consulte os achados da sua norma ou ajude a provar um dos 12 teoremas em aberto.' },
+    },
   },
+  toc: { label: 'Nesta página', timeline: 'Linha do tempo', leaderboard: 'Registro verificado', problems: 'Problemas em aberto', join: 'Como participar', findings: 'Achados por norma', explorer: 'Saltos interativos', pipeline: 'Verificação', world: 'Mapa e comparações', blueprint: 'Bibliotecas Lean', reproduce: 'Dados e acompanhamento' },
+  stats: { codes: { label: 'normas verificadas cláusula por cláusula', note: '69 normas levantadas em 28 jurisdições' }, checks: { label: 'verificações de cláusulas', note: '57 linhas com contradições' }, proofs: { label: 'provas de contradições em Lean', note: '46 geradas + 15 à mão' }, notes: { label: 'notas para comitês em rascunho', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas Lean', note: '{n} declarações, 0 sorry' } },
   designNote: 'Para o projeto, use a edição aplicável.',
   tiersHeading: 'Como classificamos os achados',
   tier1: { name: 'Nível 1 · Erratas impressas', text: 'Erros tipográficos, algébricos ou de unidades, referências quebradas e definições inconsistentes que um comitê pode corrigir diretamente.' },

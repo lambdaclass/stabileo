@@ -1,11 +1,13 @@
 import { snapCard } from './vella2024/card';
 import { CATALOGUE_SUMMARIES } from './catalogue-summaries';
+import { SPECTRA_SUMMARIES } from './spectra/summaries';
 
 type Summary = { en: string; es: string; pt: string; hu: string; zh: string; de?: string; fr?: string; tr?: string };
 
 /** `en` is the papers.yaml summary each translation was made from; a test fails when they differ. */
 export const SUMMARIES: Record<string, Summary & { it: string; nl: string; ru: string }> = {
   ...CATALOGUE_SUMMARIES,
+  ...SPECTRA_SUMMARIES,
   'shauer-2025': {
     en: 'An educational single-file Python implementation of two-dimensional phase-field fracture with linear quadrilateral elements. It provides sparse and dense examples of a bar in tension and a single-edge notched plate, plus a sparse three-point bending example, with VTK output and stress or reaction-force plots for comparison.',
     es: 'Una implementación educativa en Python, en un solo archivo, de la fractura por campo de fase en dos dimensiones con elementos cuadriláteros lineales. Trae ejemplos dispersos y densos de una barra en tracción y de una placa con una entalla lateral, más un ejemplo disperso de flexión en tres puntos, con salida VTK y gráficos de tensión o de fuerza de reacción para comparar.',

@@ -1,0 +1,36 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const nl: Strings = {
+  ...card.nl,
+  citation: '”, de methode van',
+  referenceLabel: 'Ten opzichte van CQC langs de hoofdassen en integralen over de breuk, uit de eigenvormen van de productiesolver',
+  noPublished: 'De twee voorbeeldconstructies van het artikel zijn alleen in een proefschrift en een rapport vastgelegd, en de resultaten zijn figuren; hier wordt geen getal uit het artikel vergeleken.',
+  ideaHeading: 'Wat het artikel laat zien',
+  idea: 'Het artikel gaat uit van hoofdassen waarlangs de horizontale componenten van de grondbeweging ongecorreleerd zijn, met een zwakkere component die γ maal de sterkere is en dezelfde spectrale vorm heeft. Staat de constructie over een hoek θ gedraaid ten opzichte van die assen, dan is de gemiddelde piekrespons vgl. (22): CQC over de eigenvormen plus twee termen in θ, één voor de draaiing van de assen en één voor de correlatie die daardoor ontstaat tussen de componenten langs de assen van de constructie. De kritieke hoek, vgl. (23), hangt niet af van γ, waaruit blijkt dat een eerdere uitdrukking van Wilson en Button, vgl. (24), onjuist is. Is de richting willekeurig, dan geeft vgl. (25) het kwadratisch gemiddelde van de respons, met h₁ en h₂ uit de verdeling van de hoek: ½ en 0 voor een uniforme hoek, vgl. (26)–(27) voor een epicentrum dat overal langs een breuk even waarschijnlijk is.',
+  modelHeading: 'De brug en de breuk',
+  model: 'De twee voorbeeldconstructies van het artikel zijn alleen in een proefschrift en een rapport vastgelegd; tabel I geeft hun eerste vier frequenties. Wij gebruiken de gebogen brug van de CQC3-pagina uit 1998: dezelfde eigenvormen en krachten per eigenvorm aan de voet van pijler 4 uit de productiesolver, hetzelfde ontwerpspectrum langs de grootste hoofdas, 5% demping en geen verticale component, zoals in de voorbeelden van het artikel. De breuk is het voorbeeld van het artikel, met a = 70, d = 20 en l = 100. Als je de veren van de landhoofden wijzigt, rekent de modale productiesolver opnieuw.',
+  resultHeading: 'Wat we vinden',
+  result: 'Voor M_z aan de voet van pijler 4 is de kritieke hoek {crit}°, gelijk voor elke γ. Met γ = 0,5 wijst vgl. (24) naar {wb}° en mist ze {wbLoss} van de kritieke respons. Het weglaten van de modale correlatie (SRSS over de eigenvormen) onderschat M_z met {srss} bij componenten van gelijke intensiteit: de dicht bij elkaar liggende eigenvormen van de brug bewegen niet in loodrechte vlakken, het geval waarvoor het artikel waarschuwt dat SRSS zelfs bij γ = 1 tekortschiet.',
+  tryHeading: 'Probeer het',
+  try: 'Verander γ en zie de krommen afvlakken naarmate de twee componenten even sterk worden; wissel van respons en draai de constructie met ν ten opzichte van de breuk.',
+  tryWeak: 'γ = 0,25', tryMy: 'Moment M_y', tryFault: 'Breuk bij ν = 90°',
+  checksHeading: 'Controles',
+  checks: 'Berekend uit de eigenvormen en pijlerkrachten van de brug uit de productiesolver ({n} controles, grootste verschil {max}): vgl. (22) is gelijk aan CQC langs de hoofdassen, gecombineerd met SRSS, voor drie waarden van γ en 36 hoeken; vgl. (23) geeft het maximum van vgl. (22) over 36.000 hoeken voor elke γ; vgl. (25) met h₁ = ½ en h₂ = 0 is gelijk aan het kwadratisch gemiddelde van vgl. (22) over een uniforme hoek; en vgl. (26)–(27) zijn gelijk aan de integralen over een epicentrum dat uniform langs de breuk verdeeld is. Elk getal op deze pagina komt tot op 10⁻⁹ overeen met een onafhankelijke implementatie in Python met alleen de standaardbibliotheek.',
+  scopeHeading: 'Reikwijdte',
+  limitations: [
+    'De constructies (a) en (b) van het artikel en zijn figuren worden niet gereproduceerd.',
+    'Geen verticale component, zoals in de voorbeelden van het artikel; de twee horizontale componenten delen één spectrale vorm en de verhoudingen p/pᵢ worden gelijk aan één genomen, zoals vgl. (22) veronderstelt.',
+    'De regels voor het kwadratisch gemiddelde en de standaardafwijking van de piek, vgl. (18)–(21), worden niet geëvalueerd.',
+  ],
+  run: 'Live herberekenen', stop: 'Stoppen', restart: 'Opnieuw starten', running: 'Berekenen…',
+  replay: 'Vooraf berekende weergave (dezelfde solver)', live: 'Live resultaat (WASM van de productieversie)', error: 'Live berekening mislukt',
+  response: 'Respons', gamma: 'Verhouding γ', nu: 'Oriëntatie van de breuk ν', abutment: 'Veren van de landhoofden', mode: 'Getoonde eigenvorm',
+  responses: { N: 'Normaalkracht N · kN', My: 'Moment M_y · kN·m', Mz: 'Moment M_z · kN·m' },
+  viewer: 'Eigenvorm van het productiemodel, bovenaanzicht', viewNote: 'Bovenaanzicht, de pijlers iets verschoven getekend; horizontale eigenvorm genormeerd en groeiend met de schuifregelaar.',
+  step: 'Amplitude',
+  angleAxis: 'θ · °', uniformSeries: 'Uniforme Θ', faultSeries: 'Breuk', tableHeading: 'De regels bij de gekozen γ',
+  rule: 'Regel', angle: 'θ', value: 'Respons', ratio: 'Ten opzichte van de kritieke',
+  rows: { zero: 'Hoofdassen langs de constructie, θ = 0', critical: 'Kritieke hoek, vgl. (23)', wilson: 'Wilson en Button, vgl. (24)', uniform: 'Uniforme Θ, vgl. (25)', fault: 'Epicentrum langs de breuk, vgl. (25)–(27)', srss: 'SRSS over de eigenvormen, θ = 0' },
+  srssHeading: 'De modale correlatie weglaten', gammaAxis: 'γ', errorAxis: 'SRSS ten opzichte van CQC · %', frequencies: 'Perioden · s',
+};

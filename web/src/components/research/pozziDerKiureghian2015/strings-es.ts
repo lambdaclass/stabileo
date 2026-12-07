@@ -1,0 +1,37 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const es: Strings = {
+  ...card.es,
+  citation: '”, el método y el ejemplo de',
+  referenceLabel: 'Contra la ménsula continua y una implementación independiente',
+  noPublished: 'El artículo presenta su aplicación numérica sólo en figuras; acá no se lee ningún número de ellas.',
+  ideaHeading: 'Qué muestra el artículo',
+  idea: 'La aceleración total de un piso es la suma de las aceleraciones totales de todos los modos, y los modos que descartamos no están quietos: los altos se mueven rígidamente con el suelo. Pozzi y Der Kiureghian devuelven esa parte rígida mediante el residuo r = 1 − Σφᵢ Γᵢ de los modos que se conservan, ec. (9), correlacionado con cada respuesta modal, ec. (18). Sin ella, una combinación modal predice aceleración nula donde la estructura toca el suelo; con ella, la base se mueve exactamente con el suelo.',
+  modelHeading: 'La ménsula',
+  model: 'Una ménsula uniforme de 50 m con 1 t/m y EI elegida para que T₁ = 1 s, como en el artículo; 200 elementos con masas horizontales concentradas en el solver 2D de producción, cincuenta modos. Sus primeras veinte frecuencias coinciden con la viga continua (apéndice A) dentro del 0,05 %.',
+  inputHeading: 'La excitación',
+  input: 'Nuestro espectro de diseño: aceleración máxima del suelo de 4 m/s², que sube a 10 m/s² entre 0,04 y 0,15 s, se mantiene hasta 0,4 s y después cae como 1/T, con 5 % de amortiguamiento. Su densidad espectral compatible sale de diez iteraciones del ajuste al espectro; el espectro de aceleración total suma la corrección de Sadek y otros que cita el artículo.',
+  resultHeading: 'Qué obtenemos',
+  result: 'Cerca de la base (a 2,5 m), CQC con la contribución rígida da {r3} m/s² con tres modos y {r50} con cincuenta; sin ella, {c3} y {c50}. SRSS con la contribución rígida empeora a medida que se agregan modos, porque los muchos modos altos que trata como independientes están en realidad todos correlacionados con el suelo.',
+  tryHeading: 'Probalo',
+  try: 'Cambiá la cantidad de modos y la regla, y mirá el perfil cerca de la base.',
+  tryOne: 'Un modo',
+  tryNoRigid: 'CQC sin la parte rígida',
+  tryStiff: 'Ménsula más rígida (T₁ = 0,5 s)',
+  checksHeading: 'Comprobaciones',
+  checks: 'Frecuencias de producción contra la ménsula continua y masa efectiva de cincuenta modos ({n} comprobaciones, diferencia máxima {max}). La densidad espectral compatible, las correlaciones de la ec. (16) y la ec. (18) en cuatro alturas para 1 a 50 modos coinciden con una implementación independiente en Python sin dependencias a 10⁻⁹. En la base, la regla devuelve exactamente la aceleración del suelo con cualquier cantidad de modos.',
+  scopeHeading: 'Alcance',
+  limitations: [
+    'El espectro y los resultados del artículo están sólo en figuras; nuestro espectro tiene la misma forma, no los mismos números.',
+    'La regla simple de la ec. (18); no se reproducen la versión con factores de pico, ec. (15), ni la comparación con historias en el tiempo.',
+    'Cincuenta modos de un modelo de 200 elementos en lugar de los modos cerrados de la viga continua.',
+  ],
+  run: 'Recalcular en vivo', stop: 'Detener', restart: 'Reiniciar', running: 'Calculando…',
+  replay: 'Reproducción precalculada (mismo solver)', live: 'Resultado en vivo (WASM de producción)', error: 'Falló el cálculo en vivo',
+  modes: 'Modos', rule: 'Regla', period: 'Primer período', mode: 'Modo mostrado',
+  rules: { cqcRigid: 'CQC + rígida', cqc: 'CQC', srssRigid: 'SRSS + rígida', srss: 'SRSS' },
+  viewer: 'Aceleración pico de piso en el modelo de producción', viewNote: 'La ménsula con la forma modal creciendo con el deslizador; el color es la aceleración pico de piso de la regla elegida, en m/s².',
+  step: 'Amplitud',
+  pfaAxis: 'Aceleración pico · m/s²', heightAxis: 'Altura · m', frequencies: 'Frecuencias de los primeros modos · Hz',
+};

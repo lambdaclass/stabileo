@@ -1,4 +1,5 @@
 import { CODECHECK_URL, OPENSEES_REPORT, PAPER_URL, REPO_URL, ax, dossierUrl, errataUrl, type DossierId, type Region, type RegionFilter, type Theorem } from './data';
+import type { AuditLocale } from './i18n';
 
 export type MapState = 'deep' | 'mapped' | 'queued';
 export type CountryId =
@@ -50,25 +51,76 @@ export const REGION_DOSSIERS: Record<Region, RegionDossier> = {
 };
 
 export type FeedStatus = 'dossier' | 'upstream' | 'paper' | 'audit' | 'draft';
+export type FeedFilter = 'all' | 'codes' | 'solver' | 'research';
+export type EvidenceKind = 'lean' | 'repro' | 'sim' | 'audit';
+export const FEED_FILTERS: readonly FeedFilter[] = ['all', 'codes', 'solver', 'research'];
 export type FeedLink = { href: string; internal?: true };
-export type FeedEntry = { id: string; date: string; status: FeedStatus; link: FeedLink };
+export type FeedId = 'corrections' | 'aci' | 'cen' | 'opensees' | 'inti' | 'aisc' | 'legendre' | 'lineage' | 'codecheck';
+export type FeedEntry = {
+  id: FeedId;
+  date: string;
+  status: FeedStatus;
+  evidence: EvidenceKind;
+  category: Exclude<FeedFilter, 'all'>;
+  link: FeedLink;
+  trackerHref?: string;
+  explorerHref?: '#explorer';
+};
 
 export const FEED: readonly FeedEntry[] = [
-  { id: 'corrections', date: '2026-12-05', status: 'audit', link: { href: `${REPO_URL}/blob/main/research/papers/codecheck/CHANGELOG.md` } },
-  { id: 'aci', date: '2026-12-05', status: 'dossier', link: { href: dossierUrl('aci') } },
-  { id: 'cen', date: '2026-12-05', status: 'dossier', link: { href: dossierUrl('cen') } },
-  { id: 'opensees', date: '2026-12-04', status: 'upstream', link: { href: errataUrl(OPENSEES_REPORT) } },
-  { id: 'inti', date: '2026-12-04', status: 'dossier', link: { href: dossierUrl('inti') } },
-  { id: 'aisc', date: '2026-12-04', status: 'dossier', link: { href: dossierUrl('aisc') } },
-  { id: 'legendre', date: '2026-12-04', status: 'paper', link: { href: '/research/papers/legendre-shear-envelopes', internal: true } },
-  { id: 'lineage', date: '2026-11-30', status: 'draft', link: { href: PAPER_URL } },
-  { id: 'codecheck', date: '2026-11-29', status: 'audit', link: { href: CODECHECK_URL } },
+  { id: 'corrections', date: '2026-12-05', status: 'audit', evidence: 'audit', category: 'research', link: { href: `${REPO_URL}/blob/main/research/papers/codecheck/CHANGELOG.md` } },
+  { id: 'aci', date: '2026-12-05', status: 'dossier', evidence: 'lean', category: 'codes', link: { href: dossierUrl('aci') }, trackerHref: '#tracker-aci', explorerHref: '#explorer' },
+  { id: 'cen', date: '2026-12-05', status: 'dossier', evidence: 'lean', category: 'codes', link: { href: dossierUrl('cen') }, trackerHref: '#tracker-cen', explorerHref: '#explorer' },
+  { id: 'opensees', date: '2026-12-04', status: 'upstream', evidence: 'repro', category: 'solver', link: { href: errataUrl(OPENSEES_REPORT) }, trackerHref: '#tracker-opensees' },
+  { id: 'inti', date: '2026-12-04', status: 'dossier', evidence: 'lean', category: 'codes', link: { href: dossierUrl('inti') }, trackerHref: '#tracker-inti', explorerHref: '#explorer' },
+  { id: 'aisc', date: '2026-12-04', status: 'dossier', evidence: 'lean', category: 'codes', link: { href: dossierUrl('aisc') }, trackerHref: '#tracker-aisc' },
+  { id: 'legendre', date: '2026-12-04', status: 'paper', evidence: 'sim', category: 'research', link: { href: '/research/papers/legendre-shear-envelopes', internal: true } },
+  { id: 'lineage', date: '2026-11-30', status: 'draft', evidence: 'lean', category: 'research', link: { href: PAPER_URL } },
+  { id: 'codecheck', date: '2026-11-29', status: 'audit', evidence: 'lean', category: 'codes', link: { href: CODECHECK_URL }, explorerHref: '#explorer' },
 ];
 
 export const ADDING_A_CODE = `${REPO_URL}/blob/main/research/papers/codecheck/README.md#adding-a-code`;
 export const OPEN_PROBLEMS_URL = `${REPO_URL}/blob/main/lean/structlean/OPEN_PROBLEMS.md`;
+export const PROVER_LOOP_URL = `${REPO_URL}/blob/main/lean/tools/autoresearch/README.md`;
 export const VERIFY_URL = `${REPO_URL}/tree/main/verify`;
 export const RESEARCH_URL = `${REPO_URL}/tree/main/research`;
+
+const REPORT_TEMPLATES: Record<AuditLocale, { title: string; body: string }> = {
+  en: {
+    title: 'Code clause check request: ',
+    body: [
+      '**Standard and exact edition:**',
+      '**Clause, table, or equation number:**',
+      '**Unit system (SI or US customary) and design assumptions:**',
+      '**Expected vs. observed calculated output (minimal worked example):**',
+    ].join('\n'),
+  },
+  es: {
+    title: 'Solicitud de revisión de cláusula: ',
+    body: [
+      '**Reglamento y edición exacta:**',
+      '**Número de cláusula, tabla o ecuación:**',
+      '**Sistema de unidades (SI o EE. UU.) e hipótesis de cálculo:**',
+      '**Resultado esperado frente al calculado (ejemplo numérico mínimo):**',
+    ].join('\n'),
+  },
+  pt: {
+    title: 'Solicitação de verificação de cláusula: ',
+    body: [
+      '**Norma e edição exata:**',
+      '**Número da cláusula, tabela ou equação:**',
+      '**Sistema de unidades (SI ou americano) e hipóteses de cálculo:**',
+      '**Resultado esperado vs. calculado (exemplo numérico mínimo):**',
+    ].join('\n'),
+  },
+};
+
+export function reportClauseUrl(locale: AuditLocale = 'en'): string {
+  const tpl = REPORT_TEMPLATES[locale];
+  return `${REPO_URL}/issues/new?title=${encodeURIComponent(tpl.title)}&body=${encodeURIComponent(tpl.body)}`;
+}
+
+export const REPORT_CLAUSE_URL = reportClauseUrl('en');
 
 export type QueueItem = { id: 'nbr' | 'nch' | 'ntc' | 'nsr' | 'csa' | 'is' | 'aij' | 'asce'; code: string; country: CountryId; region: Region };
 
@@ -84,20 +136,50 @@ export const CODE_QUEUE: readonly QueueItem[] = [
 ];
 
 export type Difficulty = 'hard' | 'veryHard' | 'grand';
-export type OpenProblem = { id: string; difficulty: Difficulty; anchor: string };
-
-export const OPEN_PROBLEM_COUNT = 12;
-export const openProblemUrl = (p: Pick<OpenProblem, 'anchor'>) => `${OPEN_PROBLEMS_URL}#${p.anchor}`;
+export type DifficultyFilter = 'all' | Difficulty;
+export const DIFFICULTIES: readonly Difficulty[] = ['hard', 'veryHard', 'grand'];
+export type OpenProblemId = 'OP-01' | 'OP-02' | 'OP-03' | 'OP-04' | 'OP-05' | 'OP-06' | 'OP-07' | 'OP-08' | 'OP-09' | 'OP-10' | 'OP-11' | 'OP-12';
+export type OpenProblem = { id: OpenProblemId; difficulty: Difficulty; anchor: string; lineage: string };
 
 export const OPEN_PROBLEMS: readonly OpenProblem[] = [
-  { id: 'OP-07', difficulty: 'hard', anchor: 'op-07-high-speed-rail-moving-load-resonance--critical-track-velocity' },
-  { id: 'OP-03', difficulty: 'grand', anchor: 'op-03-non-associative-elastic-plastic-shakedown-beyond-melan-1936' },
-  { id: 'OP-04', difficulty: 'hard', anchor: 'op-04-waveform-free-blast-pressureimpulse-ptext--i-iso-damage-curves-biggs-1964' },
-  { id: 'OP-05', difficulty: 'veryHard', anchor: 'op-05-concrete-cohesive-crack-bažant-size-effect-snap-back' },
-  { id: 'OP-06', difficulty: 'veryHard', anchor: 'op-06-gravity-dam-pressurized-heel-crack-hydro-fracture--uplift-coupling' },
-  { id: 'OP-09', difficulty: 'veryHard', anchor: 'op-09-3d-polyhedral-non-associative-discontinuity-classification' },
-  { id: 'OP-11', difficulty: 'veryHard', anchor: 'op-11-coupled-rockingsliding-overturning-phase-diagram' },
-  { id: 'OP-12', difficulty: 'grand', anchor: 'op-12-nonlinear-3d-tensegrity-finite-strain-snap-through--global-prestress-stability' },
+  { id: 'OP-01', difficulty: 'veryHard', anchor: 'op-01-full-global-bellman-optimality-for-active-plastic-bilinear-ratcheting', lineage: 'FrictionIsolator · Paper 07' },
+  { id: 'OP-02', difficulty: 'grand', anchor: 'op-02-multi-dof-nonlinear-bellman-optimality--interstory-coupling', lineage: 'RockingOverturning · FrictionIsolator' },
+  { id: 'OP-03', difficulty: 'grand', anchor: 'op-03-non-associative-elastic-plastic-shakedown-beyond-melan-1936', lineage: 'FrictionalDuality · GeomechanicsLimit' },
+  { id: 'OP-04', difficulty: 'hard', anchor: 'op-04-waveform-free-blast-pressureimpulse-ptext--i-iso-damage-curves-biggs-1964', lineage: 'RockingOverturning · FrictionIsolator' },
+  { id: 'OP-05', difficulty: 'veryHard', anchor: 'op-05-concrete-cohesive-crack-bažant-size-effect-snap-back', lineage: 'GeomechanicsLimit · ContinuumFEM' },
+  { id: 'OP-06', difficulty: 'veryHard', anchor: 'op-06-gravity-dam-pressurized-heel-crack-hydro-fracture--uplift-coupling', lineage: 'GeomechanicsLimit · Paper 11' },
+  { id: 'OP-07', difficulty: 'hard', anchor: 'op-07-high-speed-rail-moving-load-resonance--critical-track-velocity', lineage: 'FrictionIsolator · ContinuumFEM' },
+  { id: 'OP-08', difficulty: 'veryHard', anchor: 'op-08-finite-duration-rocking-multi-impact-optimality', lineage: 'RockingOverturning · Paper 06' },
+  { id: 'OP-09', difficulty: 'veryHard', anchor: 'op-09-3d-polyhedral-non-associative-discontinuity-classification', lineage: 'FrictionalDuality3D · Paper 10' },
+  { id: 'OP-10', difficulty: 'grand', anchor: 'op-10-stochastic-itôfreidlinwentzell-collapse-fragility-cutoffs', lineage: 'StochasticFragility · Paper 09' },
+  { id: 'OP-11', difficulty: 'veryHard', anchor: 'op-11-coupled-rockingsliding-overturning-phase-diagram', lineage: 'RockingOverturning · FrictionIsolator' },
+  { id: 'OP-12', difficulty: 'grand', anchor: 'op-12-nonlinear-3d-tensegrity-finite-strain-snap-through--global-prestress-stability', lineage: 'CertifiedTrussOpt · TensegrityCables' },
+];
+
+export const OPEN_PROBLEM_COUNT = OPEN_PROBLEMS.length;
+export const openProblemUrl = (p: Pick<OpenProblem, 'anchor'>) => `${OPEN_PROBLEMS_URL}#${p.anchor}`;
+
+export type BaselineId = 'base04' | 'base03' | 'base02' | 'base01';
+export type BaselineEntry = {
+  id: BaselineId;
+  code: string;
+  commit: string;
+  date: string;
+  track: 'codes' | 'solver' | 'theorems';
+  parentIds: readonly string[];
+  href: string;
+  checkHref: string;
+};
+
+const STRUCTLEAN_COMMIT = 'ad511f3e2c5fdac7e4a9afd06372aac1162b3fa7';
+const OPENSEES_COMMIT = 'd5bc81dd9442be2d5cb79d7ab7ca86b90f1f8646';
+const LEAN_WORKFLOW_URL = `${REPO_URL}/blob/${STRUCTLEAN_COMMIT}/.github/workflows/lean.yml`;
+
+export const VERIFIED_BASELINE: readonly BaselineEntry[] = [
+  { id: 'base04', code: 'BASE-04', commit: STRUCTLEAN_COMMIT.slice(0, 7), date: '2026-12-06', track: 'theorems', parentIds: [], href: `${REPO_URL}/blob/${STRUCTLEAN_COMMIT}/lean/structlean/README.md`, checkHref: LEAN_WORKFLOW_URL },
+  { id: 'base03', code: 'BASE-03', commit: STRUCTLEAN_COMMIT.slice(0, 7), date: '2026-12-05', track: 'codes', parentIds: ['BASE-01'], href: `${REPO_URL}/tree/${STRUCTLEAN_COMMIT}/lean/CodeContradictions`, checkHref: LEAN_WORKFLOW_URL },
+  { id: 'base02', code: 'BASE-02', commit: OPENSEES_COMMIT.slice(0, 7), date: '2026-12-04', track: 'solver', parentIds: [], href: `${REPO_URL}/blob/${OPENSEES_COMMIT}/research/papers/docs/errata/${OPENSEES_REPORT}`, checkHref: `${REPO_URL}/blob/${OPENSEES_COMMIT}/research/papers/docs/errata/${OPENSEES_REPORT}` },
+  { id: 'base01', code: 'BASE-01', commit: STRUCTLEAN_COMMIT.slice(0, 7), date: '2026-11-30', track: 'codes', parentIds: [], href: `${REPO_URL}/tree/${STRUCTLEAN_COMMIT}/lean/BuildingCodes`, checkHref: LEAN_WORKFLOW_URL },
 ];
 
 export type SolverTarget = { id: 'shells' | 'masonry' | 'pdelta' | 'differential'; href: string };

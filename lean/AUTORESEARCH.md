@@ -70,6 +70,29 @@ statement; do not weaken it to make a proof go through.
   pass.
 - Log each attempt as one line: `problem  check(0/1)  sorry  axioms  kept/reverted  note`.
 
+## Automated proving with Goedel-Prover-V3 on Vast.ai
+
+To run [`PrincetonPLI/Goedel-Prover-V3-FP8`](https://github.com/princeton-pli/Goedel-Prover-V3) automatically against `OP-01`…`OP-12` with local Lean 4.34.1 verification and automatic `finally`-block GPU teardown (plus `off` cleanup retry), store your `VAST_API_KEY` strictly **outside** the repository (e.g. `chmod 600 ~/.config/stabileo/autoresearch.env`) and run:
+
+```bash
+# 1. Free $0 dry-run preview (isolated state dir, no API key required)
+(cd lean && python3 -m tools.autoresearch --state-dir /tmp/stabileo-preview on && \
+  python3 -m tools.autoresearch --state-dir /tmp/stabileo-preview run \
+    --preset vast-goedel-v3-fp8 --problem OP-07,OP-09,OP-04 --dry-run && \
+  python3 -m tools.autoresearch --state-dir /tmp/stabileo-preview off)
+
+# 2. Automatic Vast.ai GPU launch -> vLLM 0.19.0 + Goedel-Prover-V3-FP8 -> Lean gate -> auto-teardown
+source ~/.config/stabileo/autoresearch.env
+(cd lean && python3 -m tools.autoresearch on && \
+  python3 -m tools.autoresearch run \
+    --preset vast-goedel-v3-fp8 --problem OP-07,OP-09,OP-04 \
+    --rounds 2 --samples 2 \
+    --max-usd-per-run 1.50 --max-usd-per-day 2.00 --max-gpu-minutes-per-day 30)
+(cd lean && python3 -m tools.autoresearch off && python3 -m tools.autoresearch status)
+```
+
+Full preset list, spend ledger details, and live Vast.ai benchmark notes live in `lean/tools/autoresearch/README.md`.
+
 ## Data files
 
 - `research/papers/findings/findings.json`: every clause check (248) with its status and witness
