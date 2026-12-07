@@ -14847,6 +14847,7 @@ const tr: Translations = {
   'ground.result.stages': 'Aşamalar',
   'ground.result.skipped': 'hesaplanmadı',
   'ground.theories.title': 'Klasik teorilere göre taşıma gücü',
+  'ground.theories.ultimate': 'Göçme basıncı (kPa)',
   'ground.theories.by': 'Yöntem',
   'ground.theories.factor': 'Yük katsayısı',
   'ground.theories.terzaghi': 'Terzaghi',

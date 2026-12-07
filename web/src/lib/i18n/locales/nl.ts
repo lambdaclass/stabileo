@@ -14913,6 +14913,7 @@ const nl: Translations = {
   "ground.result.stages": "Fasen",
   "ground.result.skipped": "niet berekend",
   "ground.theories.title": "Draagvermogen volgens de klassieke theorieën",
+  "ground.theories.ultimate": "Bezwijkdruk (kPa)",
   "ground.theories.by": "Volgens",
   "ground.theories.factor": "Belastingfactor",
   "ground.theories.terzaghi": "Terzaghi",

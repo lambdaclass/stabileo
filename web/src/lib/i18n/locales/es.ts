@@ -15652,6 +15652,7 @@ const es: Record<string, string> = {
   'ground.result.stages': 'Etapas',
   'ground.result.skipped': 'sin calcular',
   'ground.theories.title': 'Capacidad de carga por las teorías clásicas',
+  'ground.theories.ultimate': 'Presión de falla (kPa)',
   'ground.theories.by': 'Según',
   'ground.theories.factor': 'Factor de carga',
   'ground.theories.terzaghi': 'Terzaghi',

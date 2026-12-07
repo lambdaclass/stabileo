@@ -14837,6 +14837,7 @@ const de: Translations = {
   'ground.result.stages': 'Phasen',
   'ground.result.skipped': 'nicht berechnet',
   'ground.theories.title': 'Grundbruchwiderstand nach den klassischen Theorien',
+  'ground.theories.ultimate': 'Bruchspannung (kPa)',
   'ground.theories.by': 'Nach',
   'ground.theories.factor': 'Lastfaktor',
   'ground.theories.terzaghi': 'Terzaghi',
