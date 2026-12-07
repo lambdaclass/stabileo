@@ -15,3 +15,12 @@ Each check now says whether it decides. The stress of a weld does not: it stays 
 The bearing of a shank on the edge of its hole was a set of springs between the shank and each point of the edge. Where a plate is stretched round a hole (the row of an end plate next to the tension flange), the hole widens by microns, every spring of that bolt opens at once and the shank is left loose: two end plates bolted face to face were refused as a mechanism at the first iteration. The bearing is now one element per hole that measures each point of the edge against the edge's mean, so widening alone opens nothing. A bolt whose plates are pressed together loses its head and its nut too; a spring a thousand times softer than the head's contact now holds the shank midway between the two plates, acting between the shank and the mean of both, so it passes nothing from one plate to the other.
 
 When the tangent is singular, the failure now names the plate and the point where it gives way and the motion that is free there.
+
+#### A plate with sloping edges is meshed (2026-12-07)
+
+The plate mesher refused every outline with an edge that was not parallel to an axis: the points it sets along such an edge are not exactly in line, and the triangulation made a triangle of no area out of three of them, which no quadrilateral could come from. Those triangles are now left out, so a gusset cut by the faces of a column and a beam is meshed like any other plate.
+
+### Added
+#### A member of a joint may keep its direction at its far end (2026-12-07)
+
+`rotationsHeld` on a member of `analyze_joint` holds the rotations of the far end of its stub and applies its forces only. It is for a member that brings no moment to the joint, a truss bar or an end released in the frame: the member goes on beyond the stub and its other end holds it, while a stub free to turn leaned on the connection and a single angle on a gusset did not converge. The moment that end takes is the member's own and is left out of what the given forces leave out of balance at the node.

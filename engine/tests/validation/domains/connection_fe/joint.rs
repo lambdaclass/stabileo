@@ -60,6 +60,7 @@ fn members(mesh: f64) -> Vec<MemberInput> {
         length,
         cut: None,
         mesh_size: Some(mesh),
+        rotations_held: false,
     };
     vec![member("lower", COLUMN, 1, 2, MemberEnd::End, 0.0, 0.35), member("upper", COLUMN, 2, 3, MemberEnd::Start, 0.0, 0.35), member("beam", BEAM, 4, 2, MemberEnd::End, 0.12, 0.3)]
 }
@@ -441,4 +442,24 @@ fn bolts_in_holes_the_plate_has_widened_and_bolts_gone_slack_still_hold() {
     assert!(slack < 0.05 * pulled, "the bolts at the compression flange carry nothing: {slack}");
     let shear: f64 = case.analysis.bolts.iter().map(|b| b.shear).sum();
     assert!(shear < 0.25 * pulled, "a moment alone puts little shear on the bolts: {shear}");
+}
+
+#[test]
+fn a_stub_that_keeps_its_direction_takes_a_moment_at_its_far_end_that_is_not_the_nodes() {
+    let forces = reference_forces();
+    let free = analyze_joint(&welded_joint(forces)).unwrap();
+    let mut input = welded_joint(forces);
+    input.members[2].rotations_held = true;
+    let held = analyze_joint(&input).unwrap();
+    let (free, held) = (&free.cases[0], &held.cases[0]);
+    assert_eq!(held.analysis.load_factor, 1.0, "{:?}", held.analysis.failure);
+    let end = |case: &CaseResult| case.analysis.ends.iter().find(|e| e.id == "beam").unwrap().clone();
+    let size = |v: &[f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+    assert!(size(&end(free).rotation) > 1e-5 && size(&end(free).reaction_moment) == 0.0);
+    assert!(size(&end(held).rotation) < 1e-12, "the far end does not turn: {:?}", end(held).rotation);
+    assert!(size(&end(held).reaction_moment) > 1.0, "and takes a moment for it: {:?}", end(held).reaction_moment);
+    let scale = forces.iter().flatten().fold(0.0_f64, |m, v| m.max(v.abs()));
+    for case in [free, held] {
+        assert!(size(&case.unbalanced_force) < 2e-3 * scale && size(&case.unbalanced_moment) < 2e-3 * scale, "the forces of the frame balance at the node either way: {:?} {:?}", case.unbalanced_force, case.unbalanced_moment);
+    }
 }

@@ -57,6 +57,11 @@ fn inside(p: [f64; 2], loop_: &[[f64; 2]]) -> bool {
     within
 }
 
+/// Three points of a sloping edge, each computed along it, are not exactly in line, and the
+/// triangulation makes a triangle of no area out of them against the edge. A triangle whose area
+/// is under this fraction of its longest side squared is such a one and is left out.
+const SLIVER: f64 = 1e-9;
+
 fn distance_to_segment(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> f64 {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let length = dx * dx + dy * dy;
@@ -223,6 +228,10 @@ pub fn mesh_region(region: &Region) -> Result<QuadMesh, String> {
         let c = [(positions[v[0]][0] + positions[v[1]][0] + positions[v[2]][0]) / 3.0, (positions[v[0]][1] + positions[v[1]][1] + positions[v[2]][1]) / 3.0];
         if inside(c, &outline) && !region.holes.iter().any(|h| inside(c, h)) && !ring_polygons.iter().any(|p| inside(c, p)) {
             let turn = (positions[v[1]][0] - positions[v[0]][0]) * (positions[v[2]][1] - positions[v[0]][1]) - (positions[v[2]][0] - positions[v[0]][0]) * (positions[v[1]][1] - positions[v[0]][1]);
+            let longest = (0..3).map(|k| (positions[v[k]][0] - positions[v[(k + 1) % 3]][0]).powi(2) + (positions[v[k]][1] - positions[v[(k + 1) % 3]][1]).powi(2)).fold(0.0, f64::max);
+            if turn.abs() <= SLIVER * longest {
+                continue;
+            }
             triangles.push(if turn > 0.0 { v } else { [v[0], v[2], v[1]] });
         }
     }
@@ -525,4 +534,23 @@ mod tests {
         let inverted = Ring { centre: [0.1, 0.1], hole: 0.03, outer: 0.025, layers: 1 };
         assert!(mesh_region(&Region { outline: plate, rings: vec![inverted], size: 0.02, ..Default::default() }).is_err());
     }
+
+    #[test]
+    fn a_region_with_sloping_edges_is_covered_exactly() {
+        let outline = vec![[0.449, -0.1167], [0.449, 0.0642], [0.2763, 0.0642], [0.1768, -0.0354], [0.2581, -0.1167]];
+        let exact = signed_area(&outline);
+        let rings: Vec<Ring> = [0.318, 0.366, 0.414].iter().map(|&a| Ring { centre: [a, -0.02625], hole: 0.009, outer: 0.0146, layers: 1 }).collect();
+        for size in [0.03, 0.0226, 0.015, 0.012] {
+            let plain = mesh_region(&Region { outline: outline.clone(), holes: Vec::new(), rings: Vec::new(), lines: Vec::new(), size }).unwrap();
+            assert!((area(&plain) - exact).abs() < 1e-9 * exact, "size {size}: {} against {exact}", area(&plain));
+            assert!(conforming(&plain) > 0);
+            assert!(worst(&plain) > 0.1, "size {size}: {}", worst(&plain));
+            let holed = mesh_region(&Region { outline: outline.clone(), holes: Vec::new(), rings: rings.clone(), lines: Vec::new(), size }).unwrap();
+            assert_eq!(holed.hole_nodes.len(), 3);
+            assert!(conforming(&holed) > conforming(&plain), "the holes add their edges to the border");
+            let holes: f64 = rings.iter().map(|r| std::f64::consts::PI * r.hole * r.hole).sum();
+            assert!((area(&holed) - (exact - holes)).abs() < 0.2 * holes, "size {size}: the holes are left out, as the polygons that stand for them");
+        }
+    }
+
 }

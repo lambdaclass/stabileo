@@ -82,6 +82,11 @@ pub struct MemberInput {
     pub cut: Option<[[f64; 3]; 2]>,
     #[serde(default)]
     pub mesh_size: Option<f64>,
+    /// The far end of the stub keeps its direction. For a member that brings no moment to the
+    /// joint (a truss bar, an end released in the frame): it goes on beyond the stub to its other
+    /// end, which holds it, and a stub free to turn would lean on the connection for that.
+    #[serde(default)]
+    pub rotations_held: bool,
 }
 
 /// A plate of the connection itself: an end plate, a base plate, a stiffener, a gusset.
@@ -281,7 +286,8 @@ pub struct CaseResult {
     pub passes: bool,
     /// Force and moment the bearing member's support gives beyond that member's own end forces,
     /// in the axes of its end: what the forces given leave out of balance at the node. Zero
-    /// when no member bears.
+    /// when no member bears. The moment a stub with its rotations held takes at its far end,
+    /// beyond the one given for it, is the member's own and is not counted.
     pub unbalanced_force: [f64; 3],
     pub unbalanced_moment: [f64; 3],
 }
@@ -510,7 +516,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
         let axes = [out, member.axes[1], cross(&out, &member.axes[1])];
         let point = add(&member.node, &out, far);
         let supported = input.bearing.as_ref() == Some(&member.id);
-        ends.push(EndInput { id: member.id.clone(), plates: walls.iter().map(|p| p.id.clone()).collect(), point, axes, supported, held: None });
+        ends.push(EndInput { id: member.id.clone(), plates: walls.iter().map(|p| p.id.clone()).collect(), point, axes, supported, held: member.rotations_held.then_some([false, false, false, true, true, true]) });
         end_geometry.push(EndGeometry { member: member.id.clone(), point, axes, supported });
         members.push((out, far));
         plates.extend(walls);
@@ -692,6 +698,7 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
     for case in &input.cases {
         let mut connection = assembly.connection.clone();
         let mut expected = ([0.0; 3], [0.0; 3]);
+        let mut withheld = vec![[0.0; 3]; input.members.len()];
         for forces in &case.forces {
             let index = input.members.iter().position(|m| m.id == forces.member).expect("validated");
             let (force, moment) = end_load(&input.members[index], &forces.forces, assembly.members[index].1);
@@ -699,6 +706,9 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
             let local = |v: [f64; 3]| -> [f64; 3] { std::array::from_fn(|a| dot(&axes[a], &v)) };
             if Some(index) == bearing {
                 expected = (local(force), local(moment));
+            } else if input.members[index].rotations_held {
+                withheld[index] = local(moment);
+                connection.loads.push(EndLoadInput { end: forces.member.clone(), force: local(force), moment: [0.0; 3] });
             } else {
                 connection.loads.push(EndLoadInput { end: forces.member.clone(), force: local(force), moment: local(moment) });
             }
@@ -709,12 +719,24 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
         let carried = analysis.load_factor >= 1.0 - 1e-9;
         let utilization = if carried { worst } else { worst.max(1.0 / analysis.load_factor.max(1e-6)) };
         let support = bearing.map(|index| &analysis.ends[index]);
+        let mut taken = [0.0; 3];
+        for (index, member) in input.members.iter().enumerate() {
+            if member.rotations_held && Some(index) != bearing {
+                let axes = &connection.ends[index].axes;
+                for k in 0..3 {
+                    for a in 0..3 {
+                        taken[a] += axes[k][a] * (analysis.ends[index].reaction_moment[k] - withheld[index][k]);
+                    }
+                }
+            }
+        }
+        let taken: [f64; 3] = bearing.map_or([0.0; 3], |index| std::array::from_fn(|a| dot(&connection.ends[index].axes[a], &taken)));
         cases.push(CaseResult {
             id: case.id.clone(),
             passes: carried && worst <= 1.0 + 1e-9,
             utilization,
             unbalanced_force: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_force[a] - expected.0[a])),
-            unbalanced_moment: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_moment[a] - expected.1[a])),
+            unbalanced_moment: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_moment[a] - expected.1[a] + taken[a])),
             checks,
             analysis,
         });
