@@ -30,6 +30,16 @@ export interface MemberContext {
   /** Buckling length basis and the lateral-torsional unbraced length, m. */
   L: number;
   Lb: number;
+  /** Each flange's unbraced length along the member (`flange-bracing.ts`); `Lb` is the longer one. */
+  flanges?: import('../../steel/flange-bracing').MemberFlanges;
+  /**
+   * The straight run of elements the member belongs to (`steelRuns`), when it has more than this
+   * one: each element's chain of pass-through nodes (`memberLengths`), and any of them as a context.
+   */
+  run?: import('../../steel/flange-bracing').SteelRun & { chains: number[][]; member(id: number): MemberContext | null };
+  /** Flexural buckling lengths about the strong and weak axes the member states in place of `L`, m. */
+  Lx?: number;
+  Ly?: number;
   /** Effective-length factors about the strong and weak axes, when the member states them. */
   kStrong?: number;
   kWeak?: number;
@@ -48,6 +58,8 @@ export interface MemberContext {
   cover?: number;
   /** The bar steel's fy (MPa), from the project's design data; else the default. */
   rebarFy?: number;
+  /** The member ends whose connections decide tension rupture (`memberEndsFor`). */
+  tensionEnds?: readonly import('../../steel/tension-connection').MemberEnd[];
 }
 
 /** One combination at one station: the forces that act together there. */
@@ -64,7 +76,7 @@ export interface CheckReading {
   /** Checks the engine could not evaluate for want of a capacity. */
   unevaluated: string[];
   /** Each check the reading is made of, with its clause and ratio (the code reports them apart). */
-  parts?: Array<{ kind: CheckKind; clause: string; ratio: number }>;
+  parts?: Array<{ kind: CheckKind; clause: string; ratio: number; steps?: Array<{ key: string; params?: Record<string, unknown> }>; mode?: import('../../../design-contract/check-row').BucklingMode }>;
   /**
    * The worst of the checks that were evaluated as their clauses write them, over every demand
    * read: the parts a demand's `unevaluated` keys do not disable (`OtherCode.disables`). Only
@@ -72,6 +84,8 @@ export interface CheckReading {
    * otherwise it is not verified.
    */
   accredited?: { ratio: number; governing: string; clause?: string; comboName?: string; stationX?: number };
+  /** Every check as a sheet row, with its working, when the checker writes it (EC3 traced). */
+  rows?: import('../../../design-contract').CheckRow[];
 }
 
 export interface OtherCode {
@@ -114,7 +128,7 @@ export interface OtherCode {
     bound(ctx: MemberContext, d: ConcurrentDemand, data: Record<string, unknown>, sb: StationBound3D): DemandBound;
   };
   /** Parts the adapter computes itself, for a demand, besides the checker's (`read`). */
-  extraParts?(ctx: MemberContext, d: ConcurrentDemand, data: Record<string, unknown>): Array<{ kind: CheckKind; clause: string; ratio: number }>;
+  extraParts?(ctx: MemberContext, d: ConcurrentDemand, data: Record<string, unknown>): Array<{ kind: CheckKind; clause: string; ratio: number; steps?: Array<{ key: string; params?: Record<string, unknown> }>; mode?: import('../../../design-contract/check-row').BucklingMode }>;
   /** Which parts of the reading an `unevaluated` key leaves without a clause behind them. */
   disables?: Readonly<Record<string, readonly CheckKind[]>>;
 }
@@ -152,7 +166,7 @@ export interface OtherCodeRun {
 /** The governing check as the panel names it: a kind (i18n) and the code's clause. */
 export type CheckKind =
   | 'tension' | 'compression' | 'flexureStrong' | 'flexureWeak' | 'flexure'
-  | 'shear' | 'interaction' | 'noTensionSteel';
+  | 'shear' | 'interaction' | 'noTensionSteel' | 'lateralTorsional';
 
 export const gov = (kind: CheckKind, clause?: string) =>
   ({ governing: `otherCodes.gov.${kind}`, ...(clause ? { clause } : {}) });

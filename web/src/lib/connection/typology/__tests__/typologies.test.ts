@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { designTypology, proposeTypology, sizeTypology, type JointMember, type TypologyContext } from '../index';
+import { holeOf } from '../shared';
 
 const IPE360 = { name: 'IPE 360', shape: 'I', d: 360, bf: 170, tf: 12.7, tw: 8, r: 18, A: 7270, Fy: 240, Fu: 370 };
 const HEB240 = { name: 'HEB 240', shape: 'H', d: 240, bf: 240, tf: 17, tw: 10, r: 21, A: 10600, Fy: 240, Fu: 370 };
@@ -18,11 +19,19 @@ describe('shear tab', () => {
   const d = designTypology('shearTab', ctx([M({ id: 1, kind: 'beam', V: 100, released: true }), M({ id: 2, kind: 'column', section: HEB240, dir: { x: 0, y: 0, z: -1 }, inclination: -90 })]), P, 1);
   it('bolts, bearing on the web, plate shear and block shear by hand', () => {
     expect(get(d, 'joint.typ.check.boltShear').capacity).toBeCloseTo(77.75, 1);
-    expect(get(d, 'joint.typ.check.bearing').capacity).toBeCloseTo(106.56, 1);   // web 8 mm: 0,75·2,4·20·8·370
+    // Web 8 mm, J.3.10 with tear-out, holes 22 mm: end bolt Lc = 35 − 11 = 24, 1,2·24·8·370 = 85,25 kN (< 2,4·20·8·370 = 142,08);
+    // interior Lc = 60 − 22 = 38, 134,98 kN; 0,75·(85,25 + 2·134,98)/3 = 88,80 kN per bolt (106,56 without tear-out).
+    expect(get(d, 'joint.typ.check.bearing').capacity).toBeCloseTo(88.8, 1);
     expect(get(d, 'joint.typ.check.plateShear').capacity).toBeCloseTo(206.46, 1); // rupture, Anv = (190 − 66)·10
     expect(get(d, 'joint.typ.check.blockShear').capacity).toBeCloseTo(233.1, 1);
     expect(get(d, 'joint.typ.check.weld').capacity).toBeCloseTo(17.28 * (4.2426 * 190 * 2) / 100, 0);
     expect(d.state).toBe('designed');
+  });
+});
+
+describe('standard holes, Tabla J.3.3', () => {
+  it('are d + 2 mm up to Ø22 and d + 3 mm from Ø24', () => {
+    expect([holeOf(16), holeOf(20), holeOf(22), holeOf(24), holeOf(27)]).toEqual([18, 22, 24, 27, 30]);
   });
 });
 
