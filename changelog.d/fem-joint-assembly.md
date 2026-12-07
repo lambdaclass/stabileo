@@ -6,3 +6,5 @@
 Four-sided plates with nothing inside them (every wall of a member) are now meshed as a grid mapped between their corners, which is symmetric and more accurate than the unstructured mesh on a strip a few elements wide.
 
 A member may run on past the node (a negative `offset`), as a column does up to the top of the beam it carries, so the bolts above the beam's axis find its flange. `options.meshFactor` scales the mesh size of the plates that state none, for a coarser and quicker model or a finer one.
+
+Each check now says whether it decides. The stress of a weld does not: it stays at the strength once the weld yields, so the joint's utilization read 1.00 from the first yielded point of a weld onwards. A weld is judged by its plastic strain, as a plate is, and its stress is reported as the level reached.
