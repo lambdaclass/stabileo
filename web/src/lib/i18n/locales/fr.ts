@@ -13127,7 +13127,7 @@ const fr: Translations = {
   "ai.draft.update": "Mettre à jour le brouillon",
   "ai.draft.editHint": "Refait le brouillon avec ces valeurs, sans redemander à l’IA et sans frais.",
   "ai.draft.updated": "Brouillon mis à jour avec vos valeurs.",
-  "ai.src.message": "dans votre message",
+  "ai.src.message": "fourni par vous",
   "ai.src.assistant": "choisi par l’IA",
   "ai.src.app": "règle de Stabileo",
   "ai.as.grid": "Axes",

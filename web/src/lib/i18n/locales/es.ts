@@ -13944,7 +13944,7 @@ const es: Record<string, string> = {
   "ai.draft.update": "Actualizar el borrador",
   "ai.draft.editHint": "Vuelve a armar el borrador con estos valores, sin consultar de nuevo a la IA ni cobrar nada.",
   "ai.draft.updated": "Borrador actualizado con tus valores.",
-  "ai.src.message": "en tu mensaje",
+  "ai.src.message": "dato tuyo",
   "ai.src.assistant": "elegido por la IA",
   "ai.src.app": "regla de Stabileo",
   "ai.as.grid": "Ejes",

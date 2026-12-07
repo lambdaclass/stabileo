@@ -8,6 +8,7 @@
   import { APP_VERSION } from '../lib/build-info';
   import { RESULTS_CHANGED_IN, releaseNotesUrl } from '../lib/release/whats-new';
   import CadProvenancePanel from './CadProvenancePanel.svelte';
+  import { isUnreviewedAiDraft } from '../lib/model/provenance';
   import DraftingAids from './viewport/DraftingAids.svelte';
   import { planDraw } from '../lib/store/plan-draw.svelte';
 
@@ -91,6 +92,17 @@
       onclick={() => { showProvenance = true; }}
     >
       ⚠ {t('cad.draftBadge')}
+    </button>
+  {:else if isUnreviewedAiDraft(modelStore.model.provenance)}
+    <button
+      class="draft-badge"
+      data-testid="ai-draft-badge"
+      title={t('ai.prov.badgeTip')
+        .replace('{assistant}', modelStore.model.provenance!.fileName)
+        .replace('{date}', modelStore.model.provenance!.importedAtIso.slice(0, 10))}
+      onclick={() => { showProvenance = true; }}
+    >
+      △ {t('ai.prov.badge')}
     </button>
   {/if}
   <CadProvenancePanel open={showProvenance} onclose={() => { showProvenance = false; }} />

@@ -13100,7 +13100,7 @@ const nl: Translations = {
   "ai.draft.update": "Concept bijwerken",
   "ai.draft.editHint": "Maakt het concept opnieuw met deze waarden, zonder de AI opnieuw te vragen en zonder kosten.",
   "ai.draft.updated": "Concept bijgewerkt met uw waarden.",
-  "ai.src.message": "in uw bericht",
+  "ai.src.message": "van u",
   "ai.src.assistant": "gekozen door de AI",
   "ai.src.app": "regel van Stabileo",
   "ai.as.grid": "Assen",

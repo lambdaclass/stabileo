@@ -13955,7 +13955,7 @@ const en: Record<string, string> = {
   "ai.draft.update": "Update the draft",
   "ai.draft.editHint": "Redraws the draft with these values, without asking the AI again or charging anything.",
   "ai.draft.updated": "Draft updated with your values.",
-  "ai.src.message": "in your message",
+  "ai.src.message": "from you",
   "ai.src.assistant": "chosen by the AI",
   "ai.src.app": "Stabileo's rule",
   "ai.as.grid": "Axes",

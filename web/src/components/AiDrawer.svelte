@@ -23,6 +23,16 @@
   import { countDraft, emptyCounts, type DraftCounts } from '../lib/ai/stream-progress';
   import { clearLivePreview, previewOf, showLivePreview } from '../lib/ai/live-preview.svelte';
   import type { LlmProgress } from '../lib/ai/providers/types';
+  import AiDraftCard from './ai/AiDraftCard.svelte';
+  import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
+  import { draftFindings, type DraftFinding } from '../lib/ai/draft-check';
+  import { aiProvenance } from '../lib/ai/ai-provenance';
+  import { assistantBrief } from '../lib/ai/handoff';
+  import { concreteId } from '../lib/pro/ai-building/draft';
+  import { buildingSummary } from '../lib/pro/ai-building/spec';
+  import { planBuildingSummary } from '../lib/pro/ai-building/plan-spec';
+  import { examplesUi } from '../lib/store/examples-ui.svelte';
+  import { tabManager } from '../lib/store/tabs.svelte';
 
   /**
    * `docked` — the body without its own chrome, for rendering inside a panel.
@@ -73,6 +83,11 @@
     /** The draft snapshot pending Apply/Cancel. */
     draft?: Record<string, unknown>;
     images?: AiImage[];
+    request?: string;
+    building?: AnyBuildingSpec;
+    assumptions?: Assumption[];
+    findings?: DraftFinding[];
+    trust?: string;
   }
 
   const tray = new AttachmentTray();
@@ -121,6 +136,87 @@
   let lastDescription = $state('');
   /** Whether a draft is pending Apply/Cancel. */
   let pendingDraft = $state<Record<string, unknown> | null>(null);
+  let pendingIndex = $state(-1);
+
+  function assistantName(modelUsed: string): string {
+    const a = aiKeys.active;
+    if (a?.service) return `${t('ai.source.stabileo')} · ${modelName(a.model ?? modelUsed)}`;
+    return a ? `${PROVIDER_ACCOUNT[a.provider]} · ${modelUsed}` : modelUsed;
+  }
+
+  async function noteTrust(index: number, meta: { modelUsed: string; latencyMs: number; inputTokens: number; outputTokens: number }, balanceBefore: number | null) {
+    const seconds = (meta.latencyMs / 1000).toFixed(1);
+    const model = assistantName(meta.modelUsed);
+    let text: string;
+    if (aiKeys.active?.service && balanceBefore !== null) {
+      await aiService.refresh();
+      const after = aiService.account?.balance_micros ?? balanceBefore;
+      text = tp('ai.trust.service', { model, seconds, amount: formatBalance(Math.max(0, balanceBefore - after), i18n.locale) });
+    } else {
+      text = tp('ai.trust.own', { model, seconds, tokens: (meta.inputTokens + meta.outputTokens).toLocaleString(i18n.locale) });
+    }
+    const msg = chatMessages[index];
+    if (msg) msg.trust = text;
+  }
+
+  function pushDraftMessage(m: ChatMessage, meta: BuildModelResponse['meta'] | undefined, balanceBefore: number | null) {
+    chatMessages.push({ ...m, findings: draftFindings() });
+    pendingIndex = chatMessages.length - 1;
+    if (meta) void noteTrust(pendingIndex, meta, balanceBefore);
+  }
+
+  const concreteName = () => modelStore.materials.get(concreteId())?.name ?? '';
+
+  function placeBuilding(spec: AnyBuildingSpec): Record<string, unknown> {
+    const before = historyStore.lastStep;
+    try {
+      draftBuilding(spec);
+    } catch (err) {
+      if (historyStore.lastStep !== before) historyStore.undo();
+      throw err;
+    }
+    resultsStore.clear();
+    quietDraftView();
+    frameModel();
+    revealDraft();
+    return $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>;
+  }
+
+  function handleRedraft(index: number, edits: Partial<Record<EditableField, number>>) {
+    const msg = chatMessages[index];
+    if (!msg?.building || !pendingDraft || index !== pendingIndex) return;
+    finishReplay();
+    historyStore.undo();
+    const spec = withEdits($state.snapshot(msg.building) as AnyBuildingSpec, edits);
+    let draft: Record<string, unknown>;
+    try {
+      draft = placeBuilding(spec);
+    } catch (e: any) {
+      pendingDraft = null;
+      pendingIndex = -1;
+      chatMessages.push({ role: 'system', text: e.message || t('ai.buildFailed') });
+      return;
+    }
+    pendingDraft = draft;
+    const changed = new Set(Object.keys(edits));
+    msg.building = spec;
+    msg.draft = draft;
+    msg.changeSummary = 'kind' in spec ? planBuildingSummary(spec) : buildingSummary(spec);
+    msg.assumptions = buildingAssumptions(spec, msg.request ?? '', concreteName())
+      .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
+    msg.findings = draftFindings();
+    chatMessages.push({ role: 'system', text: t('ai.draft.updated') });
+    scrollChatToBottom();
+  }
+
+  async function copyForAssistant() {
+    try {
+      await navigator.clipboard.writeText(assistantBrief($state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot, lastDescription));
+      uiStore.toast(t('ai.handoff.copied'), 'success');
+    } catch {
+      uiStore.toast(t('ai.handoff.failed'), 'error');
+    }
+  }
 
   let streamPhase = $state<LlmProgress['phase'] | null>(null);
   let streamCounts = $state<DraftCounts>(emptyCounts());
@@ -270,6 +366,9 @@
     buildError = null;
     justApplied = false;
     pendingDraft = null;
+    pendingIndex = -1;
+    examplesUi.dismissStart(tabManager.activeTabId);
+    const balanceBefore = aiService.account?.balance_micros ?? null;
 
     // Add user message (only if not a retry)
     if (!descriptionOverride) {
@@ -317,7 +416,7 @@
       ];
 
       if (resp.building) {
-        showBuildingDraft(resp);
+        showBuildingDraft(resp, text, balanceBefore);
         return;
       }
 
@@ -368,18 +467,20 @@
       fastRebuild(normalizedSnap as unknown as ModelSnapshot);
       pendingDraft = normalizedSnap;
 
-      chatMessages.push({
+      pushDraftMessage({
         role: 'ai',
         text: resp.message,
         changeSummary: resp.changeSummary,
         rawAiResponse: resp.rawAiResponse,
         draft: normalizedSnap,
+        request: text,
+        assumptions: snapshotAssumptions(normalizedSnap, text),
         meta: {
           modelUsed: resp.meta.modelUsed,
           latencyMs: resp.meta.latencyMs,
           tokens: resp.meta.inputTokens + resp.meta.outputTokens,
         },
-      });
+      }, resp.meta, balanceBefore);
       scrollChatToBottom();
     } catch (e: any) {
       chatMessages = chatMessages.filter(m => !m.isBuilding);
@@ -405,6 +506,17 @@
   async function handleApply() {
     if (!pendingDraft) return;
     finishReplay();
+    const drafted = chatMessages[pendingIndex];
+    if (drafted?.draft) {
+      modelStore.model.provenance = aiProvenance({
+        assistant: assistantName(drafted.meta?.modelUsed ?? ''),
+        request: drafted.request ?? lastDescription,
+        assumptions: $state.snapshot(drafted.assumptions ?? []) as Assumption[],
+        ...(drafted.building ? { params: $state.snapshot(drafted.building) as unknown as Record<string, unknown> } : {}),
+        atIso: new Date().toISOString(),
+      });
+    }
+    pendingIndex = -1;
 
     // Model is already on canvas — just solve
     const extent = extentOf(modelStore.nodes.values());
@@ -434,6 +546,7 @@
         : lastSolverDiagnostics.length > 0 ? tp('ai.appliedWithIssues', { n: lastSolverDiagnostics.length })
         : t('ai.applied'),
     });
+    if (drafted?.draft) chatMessages.push({ role: 'system', text: t('ai.prov.appliedNote') });
     scrollChatToBottom();
   }
 
@@ -443,6 +556,7 @@
     restoreDraftView();
     frameModel();
     pendingDraft = null;
+    pendingIndex = -1;
     chatMessages.push({
       role: 'system',
       text: t('ai.draftDiscarded'),
@@ -455,6 +569,7 @@
     historyStore.undo();
     restoreDraftView();
     pendingDraft = null;
+    pendingIndex = -1;
     if (lastDescription) {
       handleBuildSend(lastDescription);
     }
@@ -466,6 +581,7 @@
     startStream();
     buildError = null;
     justApplied = false;
+    const balanceBefore = aiService.account?.balance_micros ?? null;
 
     chatMessages.push({ role: 'user', text: t('ai.fixRequest') });
     chatMessages.push({ role: 'ai', text: t('ai.fixing'), isBuilding: true });
@@ -498,7 +614,7 @@
       ];
 
       if (resp.building) {
-        showBuildingDraft(resp);
+        showBuildingDraft(resp, t('ai.fixRequest'), balanceBefore);
         return;
       }
 
@@ -533,14 +649,16 @@
       pendingDraft = normalizedSnap;
       lastSolverDiagnostics = [];
 
-      chatMessages.push({
+      pushDraftMessage({
         role: 'ai',
         text: resp.message,
         changeSummary: resp.changeSummary,
         rawAiResponse: resp.rawAiResponse,
         draft: normalizedSnap,
+        request: t('ai.fixRequest'),
+        assumptions: snapshotAssumptions(normalizedSnap, ''),
         meta: resp.meta ? { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } : undefined,
-      });
+      }, resp.meta, balanceBefore);
       scrollChatToBottom();
     } catch (e: any) {
       chatMessages = chatMessages.filter(m => !m.isBuilding);
@@ -552,28 +670,21 @@
     }
   }
 
-  function showBuildingDraft(resp: BuildModelResponse) {
-    const before = historyStore.lastStep;
-    try {
-      draftBuilding(resp.building!);
-    } catch (err) {
-      if (historyStore.lastStep !== before) historyStore.undo();
-      throw err;
-    }
-    resultsStore.clear();
-    quietDraftView();
-    frameModel();
-    revealDraft();
-    const draft = $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>;
+  function showBuildingDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null) {
+    const spec = resp.building! as AnyBuildingSpec;
+    const draft = placeBuilding(spec);
     pendingDraft = draft;
-    chatMessages.push({
+    pushDraftMessage({
       role: 'ai',
       text: resp.message,
       changeSummary: resp.changeSummary,
       rawAiResponse: resp.rawAiResponse,
       draft,
+      request,
+      building: spec,
+      assumptions: buildingAssumptions(spec, request, concreteName()),
       meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
-    });
+    }, resp.meta, balanceBefore);
     scrollChatToBottom();
   }
 
@@ -835,7 +946,7 @@
             </div>
           </div>
         {/if}
-        {#each chatMessages as msg}
+        {#each chatMessages as msg, i}
           <div class="chat-msg chat-{msg.role}" class:building={msg.isBuilding}>
             <div class="chat-bubble">
               {#if msg.isBuilding}
@@ -851,13 +962,23 @@
             {#if msg.changeSummary}
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
+            {#if msg.draft}
+              <AiDraftCard
+                assumptions={msg.assumptions}
+                findings={msg.findings}
+                trust={msg.trust}
+                pending={i === pendingIndex && !!pendingDraft}
+                editable={!!msg.building && !buildLoading}
+                onRedraft={(edits) => handleRedraft(i, edits)}
+              />
+            {/if}
             {#if msg.rawAiResponse}
               <details class="raw-response">
                 <summary>{t('ai.llmResponse')}</summary>
                 <pre>{msg.rawAiResponse}</pre>
               </details>
             {/if}
-            {#if msg.meta}
+            {#if msg.meta && !msg.trust}
               <div class="chat-meta">{msg.meta.modelUsed} · {msg.meta.latencyMs}ms · {msg.meta.tokens} tok</div>
             {/if}
           </div>
@@ -893,10 +1014,15 @@
       {/if}
 
       <AiBuildStatus waiting={buildLoading} phase={streamPhase} counts={streamCounts} startedAt={buildStartedAt} />
-      <label class="live-toggle" title={t('ai.live.hint')}>
-        <input type="checkbox" checked={buildReplay.live} onchange={(e) => (buildReplay.live = e.currentTarget.checked)} data-testid="ai-live-toggle" />
-        <span>{t('ai.live.toggle')}</span>
-      </label>
+      <div class="build-footer">
+        <label class="live-toggle" title={t('ai.live.hint')}>
+          <input type="checkbox" checked={buildReplay.live} onchange={(e) => (buildReplay.live = e.currentTarget.checked)} data-testid="ai-live-toggle" />
+          <span>{t('ai.live.toggle')}</span>
+        </label>
+        {#if hasModelOnCanvas && !pendingDraft && !buildLoading}
+          <button class="handoff-btn" onclick={copyForAssistant} data-testid="ai-handoff">{t('ai.handoff.copy')}</button>
+        {/if}
+      </div>
       <AiAttachmentStrip {tray} />
       <div class="chat-input-row">
         <AiAttachButton {tray} {takesImages} disabled={!aiEnabled || buildLoading || !!pendingDraft} />
@@ -1410,7 +1536,7 @@
 
   .change-summary {
     font-size: 0.62rem;
-    color: var(--st-accent);
+    color: var(--st-text-2);
     padding: 0 0.2rem;
     font-weight: 500;
   }
@@ -1437,7 +1563,7 @@
   }
 
   .chat-meta {
-    color: var(--st-hair);
+    color: var(--st-text-3);
     font-size: 0.58rem;
     padding: 0 0.2rem;
   }
@@ -1453,6 +1579,17 @@
     user-select: none;
   }
   .live-toggle input { margin: 0; accent-color: #4ecdc4; }
+  .build-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 12px; }
+  .handoff-btn {
+    background: none;
+    border: none;
+    padding: 4px 0 0;
+    font-size: 11.5px;
+    color: var(--st-accent);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  @media (pointer: coarse) { .handoff-btn { min-height: 44px; } }
 
   /* ─── Draft actions (Apply / Retry / Cancel) ─── */
   .draft-actions {

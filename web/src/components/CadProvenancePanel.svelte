@@ -12,6 +12,10 @@
   let { open = false, onclose = (() => {}) as () => void } = $props();
 
   const prov = $derived(modelStore.model.provenance ?? null);
+  const ai = $derived(prov?.source === 'ai-assistant');
+  const unreviewed = $derived(!!prov && prov.status !== 'reviewed');
+  const request = $derived(ai ? String((prov?.generatorParams as { request?: unknown } | undefined)?.request ?? '') : '');
+  const lines = $derived(prov ? (prov.assumptionsAreKeys ? prov.assumptions.map((k) => t(k)) : prov.assumptions) : []);
 
   function markReviewed(): void {
     modelStore.markProvenanceReviewed();
@@ -23,26 +27,29 @@
 {#if open && prov}
   <div class="overlay" role="presentation" onclick={onclose}>
     <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-    <div class="dialog" role="dialog" aria-label={t('cad.provTitle')} onclick={(e) => e.stopPropagation()}>
+    <div class="dialog" role="dialog" aria-label={ai ? t('ai.prov.title') : t('cad.provTitle')} onclick={(e) => e.stopPropagation()}>
       <div class="header">
-        <h2>{t('cad.provTitle')}</h2>
+        <h2>{ai ? t('ai.prov.title') : t('cad.provTitle')}</h2>
         <button class="close-btn" onclick={onclose} title={t('cad.cancel')}>✕</button>
       </div>
       <div class="body">
         <div class="meta">
-          <div><span class="lbl">{t('cad.provFile')}</span> <span class="mono">{prov.fileName}</span></div>
+          <div><span class="lbl">{ai ? t('ai.prov.by') : t('cad.provFile')}</span> <span class="mono">{prov.fileName}</span></div>
           <div><span class="lbl">{t('cad.provDate')}</span> {prov.importedAtIso.slice(0, 10)}</div>
           <div>
             <span class="lbl">{t('cad.provStatus')}</span>
-            <span class="status {prov.status === 'cad-draft-unreviewed' ? 'unrev' : 'rev'}">
-              {prov.status === 'cad-draft-unreviewed' ? t('cad.provUnreviewed') : t('cad.provReviewed')}
+            <span class="status {unreviewed ? 'unrev' : 'rev'}">
+              {unreviewed ? t('cad.provUnreviewed') : t('cad.provReviewed')}
             </span>
           </div>
+          {#if request}
+            <div><span class="lbl">{t('ai.prov.request')}</span> {request}</div>
+          {/if}
         </div>
 
         <h3>{t('cad.assumptions')}</h3>
         <div class="assumptions">
-          {#each prov.assumptions as a}
+          {#each lines as a}
             <div class="assumption-line">• {a}</div>
           {/each}
         </div>
@@ -59,7 +66,7 @@
       <div class="footer">
         <button class="btn" onclick={onclose}>{t('cad.cancel')}</button>
         <span class="spacer"></span>
-        {#if prov.status === 'cad-draft-unreviewed'}
+        {#if unreviewed}
           <button class="btn apply" onclick={markReviewed}>{t('cad.markReviewedBtn')}</button>
         {/if}
       </div>

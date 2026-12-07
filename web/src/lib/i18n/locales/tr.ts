@@ -13137,7 +13137,7 @@ const tr: Translations = {
   "ai.draft.update": "Taslağı güncelle",
   "ai.draft.editHint": "Taslağı bu değerlerle yeniden oluşturur; yapay zekâya yeniden sormaz ve ücret almaz.",
   "ai.draft.updated": "Taslak değerlerinizle güncellendi.",
-  "ai.src.message": "mesajınızda",
+  "ai.src.message": "sizden",
   "ai.src.assistant": "yapay zekâ seçti",
   "ai.src.app": "Stabileo kuralı",
   "ai.as.grid": "Akslar",

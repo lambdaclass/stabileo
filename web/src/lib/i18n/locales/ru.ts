@@ -13363,7 +13363,7 @@ const ru: Translations = {
   "ai.draft.update": "Обновить черновик",
   "ai.draft.editHint": "Заново строит черновик с этими значениями, без повторного запроса к ИИ и без оплаты.",
   "ai.draft.updated": "Черновик обновлён с вашими значениями.",
-  "ai.src.message": "в вашем сообщении",
+  "ai.src.message": "указано вами",
   "ai.src.assistant": "выбрано ИИ",
   "ai.src.app": "правило Stabileo",
   "ai.as.grid": "Оси",

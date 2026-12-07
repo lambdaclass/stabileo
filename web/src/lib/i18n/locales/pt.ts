@@ -13597,7 +13597,7 @@ const pt: Translations = {
   "ai.draft.update": "Atualizar o rascunho",
   "ai.draft.editHint": "Refaz o rascunho com esses valores, sem consultar a IA de novo nem cobrar nada.",
   "ai.draft.updated": "Rascunho atualizado com os seus valores.",
-  "ai.src.message": "na sua mensagem",
+  "ai.src.message": "informado por você",
   "ai.src.assistant": "escolhido pela IA",
   "ai.src.app": "regra do Stabileo",
   "ai.as.grid": "Eixos",
