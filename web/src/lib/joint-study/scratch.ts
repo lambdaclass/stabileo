@@ -3,17 +3,28 @@
  * and one combination of forces to start from. Everything in it is then changed in the study:
  * the profiles, the directions, the members themselves, each connection and the forces.
  */
-import { proposeConnections } from './propose';
+import { fitConnection, proposeConnections } from './propose';
+import { defaultConnection, type Connection, type EndPlateConnection } from './connections';
 import { profileSection } from './sections';
 import { placedAxes, type Forces6, type JointStudy, type StudyMember } from './study';
 
-export const JOINT_TEMPLATES = ['beamColumn', 'beamColumnWeb', 'beamBeam', 'knee', 'apex', 'splice', 'base', 'brace'] as const;
-export type JointTemplate = (typeof JOINT_TEMPLATES)[number];
+/** The joints a study can start from, by the shape of what meets. */
+export const JOINT_GROUPS = {
+  beamColumn: ['beamColumn', 'beamColumnFlush', 'beamColumnHaunch', 'beamColumnWelded', 'beamColumnCleat', 'beamColumnWeb', 'beamColumnCross'],
+  beamBeam: ['beamBeam', 'beamBeamBoth'],
+  frame: ['knee', 'kneeHaunch', 'apex'],
+  splices: ['splice', 'spliceEndPlate', 'columnSplice', 'columnOnBeam'],
+  bases: ['base', 'baseRibs', 'baseCross', 'baseBrace'],
+  trusses: ['brace', 'trussNode'],
+} as const;
+export type JointGroup = keyof typeof JOINT_GROUPS;
+export type JointTemplate = (typeof JOINT_GROUPS)[JointGroup][number];
+export const JOINT_TEMPLATES: readonly JointTemplate[] = Object.values(JOINT_GROUPS).flat();
 
 export const SCRATCH_STEEL = { fy: 235, fu: 370 };
 
 type Placed = NonNullable<StudyMember['placed']>;
-type Names = Record<'column' | 'beam' | 'brace' | 'rafter' | 'girder', string>;
+export type TemplateNames = Record<'column' | 'beam' | 'brace' | 'rafter' | 'girder' | 'chord' | 'diagonal' | 'post' | 'purlin', string>;
 
 /** A member of the profile given, leaving the joint as `placed` says. */
 export function placedMember(id: number, name: string, kind: StudyMember['kind'], profile: string, placed: Placed, pinned = false): StudyMember {
@@ -23,31 +34,60 @@ export function placedMember(id: number, name: string, kind: StudyMember['kind']
 const at = (azimuth: number, elevation: number, roll = 0): Placed => ({ azimuth, elevation, roll });
 const UP = at(0, 90), DOWN = at(0, -90);
 
-function membersOf(template: JointTemplate, n: Names): { members: StudyMember[]; loaded: [number, Forces6][]; supported?: boolean } {
-  const column = (id: number, placed: Placed, label = n.column) => placedMember(id, label, 'column', 'HEB 200', placed);
+type Made = { members: StudyMember[]; loaded: [number, Forces6][]; supported?: boolean; tweak?: (c: Connection) => Connection };
+
+function membersOf(template: JointTemplate, n: TemplateNames): Made {
+  const column = (id: number, placed: Placed, label = n.column, profile = 'HEB 200') => placedMember(id, label, 'column', profile, placed);
   const beam = (id: number, placed: Placed, label = n.beam, profile = 'IPE 300') => placedMember(id, label, 'beam', profile, placed);
+  const angle = (id: number, label: string, kind: StudyMember['kind'], profile: string, placed: Placed, pinned = true) => placedMember(id, label, kind, profile, placed, pinned);
   const bending: Forces6 = [0, 0, 30, 0, 50, 0];
+  const through = (label = n.column, profile = 'HEB 200') => [column(1, DOWN, `${label} 1`, profile), column(2, UP, `${label} 2`, profile)];
+  const end = (patch: Partial<EndPlateConnection>) => (c: Connection) => (c.kind === 'endPlate' ? { ...c, ...patch } : c);
   switch (template) {
-    case 'beamColumn': return { members: [column(1, DOWN, `${n.column} 1`), column(2, UP, `${n.column} 2`), beam(3, at(0, 0))], loaded: [[3, bending]] };
-    case 'beamColumnWeb': return { members: [column(1, DOWN, `${n.column} 1`), column(2, UP, `${n.column} 2`), beam(3, at(90, 0), n.beam, 'IPE 200')], loaded: [[3, [0, 0, 40, 0, 0, 0]]] };
+    case 'beamColumn': return { members: [...through(), beam(3, at(0, 0))], loaded: [[3, bending]] };
+    case 'beamColumnFlush': return { members: [...through(), beam(3, at(0, 0))], loaded: [[3, [0, 0, 30, 0, 30, 0]]], tweak: end({ extension: 'none' }) };
+    case 'beamColumnHaunch': return { members: [...through(), beam(3, at(0, 0))], loaded: [[3, [0, 0, 40, 0, 70, 0]]], tweak: end({ extension: 'top', haunch: { depth: 150, length: 450 } }) };
+    case 'beamColumnWelded': return { members: [...through(), beam(3, at(0, 0))], loaded: [[3, bending]], tweak: (c) => (c.kind === 'endPlate' ? defaultConnection('welded', c.id, c.member, c.to) : c) };
+    case 'beamColumnCleat': return { members: [...through(), beam(3, at(0, 0))], loaded: [[3, [0, 0, 50, 0, 0, 0]]], tweak: (c) => (c.kind === 'endPlate' ? defaultConnection('cleat', c.id, c.member, c.to) : c) };
+    case 'beamColumnWeb': return { members: [...through(), beam(3, at(90, 0), n.beam, 'IPE 200')], loaded: [[3, [0, 0, 40, 0, 0, 0]]] };
+    case 'beamColumnCross': return { members: [...through(), beam(3, at(0, 0), `${n.beam} 1`), beam(4, at(180, 0), `${n.beam} 2`)], loaded: [[3, bending], [4, [0, 0, 30, 0, 40, 0]]] };
     case 'beamBeam': return { members: [beam(1, at(180, 0), `${n.girder} 1`, 'IPE 400'), beam(2, at(0, 0), `${n.girder} 2`, 'IPE 400'), beam(3, at(90, 0), n.beam, 'IPE 200')], loaded: [[3, [0, 0, 30, 0, 0, 0]]] };
+    case 'beamBeamBoth': return { members: [beam(1, at(180, 0), `${n.girder} 1`, 'IPE 400'), beam(2, at(0, 0), `${n.girder} 2`, 'IPE 400'), beam(3, at(90, 0), `${n.beam} 1`, 'IPE 200'), beam(4, at(270, 0), `${n.beam} 2`, 'IPE 200')], loaded: [[3, [0, 0, 30, 0, 0, 0]], [4, [0, 0, 25, 0, 0, 0]]] };
     case 'knee': return { members: [column(1, DOWN), beam(2, at(0, 10), n.rafter)], loaded: [[2, bending]] };
+    case 'kneeHaunch': return { members: [column(1, DOWN, n.column, 'HEB 240'), beam(2, at(0, 10), n.rafter)], loaded: [[2, [0, 0, 50, 0, 80, 0]]], tweak: end({ extension: 'top', haunch: { depth: 150, length: 450 } }) };
     case 'apex': return { members: [beam(1, at(0, -10), `${n.rafter} 1`), beam(2, at(180, -10), `${n.rafter} 2`)], loaded: [[1, bending]] };
     case 'splice': return { members: [beam(1, at(0, 0), `${n.beam} 1`), beam(2, at(180, 0), `${n.beam} 2`)], loaded: [[1, bending]] };
+    case 'spliceEndPlate': return { members: [beam(1, at(0, 0), `${n.beam} 1`), beam(2, at(180, 0), `${n.beam} 2`)], loaded: [[1, bending]], tweak: (c) => (c.kind === 'splice' ? defaultConnection('endPlate', c.id, c.member, c.to) : c) };
+    case 'columnSplice': return { members: [column(1, DOWN, `${n.column} 1`), column(2, UP, `${n.column} 2`)], loaded: [[2, [-200, 0, 10, 0, 20, 0]]], tweak: (c) => (c.kind === 'endPlate' ? defaultConnection('splice', c.id, c.member, c.to) : c) };
+    case 'columnOnBeam': return { members: [beam(1, at(180, 0), `${n.beam} 1`, 'IPE 400'), beam(2, at(0, 0), `${n.beam} 2`, 'IPE 400'), column(3, UP)], loaded: [[3, [-150, 0, 5, 0, 5, 0]]] };
     case 'base': return { members: [column(1, UP)], loaded: [[1, [-300, 0, 20, 0, 20, 0]]], supported: true };
+    case 'baseRibs': return { members: [column(1, UP)], loaded: [[1, [-300, 0, 30, 0, 60, 0]]], supported: true, tweak: (c) => (c.kind === 'basePlate' ? { ...c, length: 400, width: 400, ribs: { layout: 'web', t: 12, height: 150 } } : c) };
+    case 'baseCross': return { members: [column(1, UP)], loaded: [[1, [-300, 0, 30, 0, 60, 0]]], supported: true, tweak: (c) => (c.kind === 'basePlate' ? { ...c, length: 450, width: 450, anchors: 4, ribs: { layout: 'cross', t: 12, height: 150 } } : c) };
+    case 'baseBrace': return { members: [column(1, UP), angle(2, n.brace, 'brace', 'L 80x80x8', at(0, 45))], loaded: [[1, [-200, 0, 10, 0, 0, 0]], [2, [-50, 0, 0, 0, 0, 0]]], supported: true };
     case 'brace': return {
-      members: [column(1, DOWN, `${n.column} 1`), column(2, UP, `${n.column} 2`), beam(3, at(0, 0)), placedMember(4, n.brace, 'brace', 'L 100x100x10', at(0, 45), true)],
+      members: [column(1, DOWN, `${n.column} 1`), column(2, UP, `${n.column} 2`), beam(3, at(0, 0)), angle(4, n.brace, 'brace', 'L 100x100x10', at(0, 45))],
       loaded: [[3, [0, 0, 20, 0, 0, 0]], [4, [60, 0, 0, 0, 0, 0]]],
+    };
+    case 'trussNode': return {
+      members: [angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(180, 0), false), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, 0), false), angle(3, `${n.diagonal} 1`, 'brace', 'L 60x60x6', at(0, -45)), angle(4, n.post, 'column', 'L 60x60x6', DOWN), angle(5, `${n.diagonal} 2`, 'brace', 'L 60x60x6', at(180, -45))],
+      loaded: [[1, [-80, 0, 0, 0, 0, 0]], [2, [-40, 0, 0, 0, 0, 0]], [3, [30, 0, 0, 0, 0, 0]], [4, [-20, 0, 0, 0, 0, 0]], [5, [20, 0, 0, 0, 0, 0]]],
     };
   }
 }
 
-export function templateStudy(template: JointTemplate, id: number, name: string, names: Names, caseName: string): JointStudy {
-  const { members, loaded, supported = false } = membersOf(template, names);
+export function templateStudy(template: JointTemplate, id: number, name: string, names: TemplateNames, caseName: string): JointStudy {
+  const { members, loaded, supported = false, tweak } = membersOf(template, names);
+  const proposed = proposeConnections(members, supported);
   return {
     id, name, source: null, origin: [0, 0, 0], members,
-    connections: proposeConnections(members, supported),
+    connections: tweak ? proposed.map((c) => fitConnection(tweak(c), members)) : proposed,
     cases: [{ id: 'c1', name: caseName, forces: Object.fromEntries(loaded) }],
     plate: { fy: 240, fu: 370 }, weldFexx: 480, quality: 'normal', findLimit: true,
   };
 }
+
+/** The names a starting joint gives its members, in the reader's language. */
+export const templateNames = (t: (key: string) => string): TemplateNames => ({
+  column: t('jointStudy.role.column'), beam: t('jointStudy.role.beam'), brace: t('jointStudy.role.brace'), rafter: t('jointStudy.name.rafter'), girder: t('jointStudy.name.girder'),
+  chord: t('jointStudy.name.chord'), diagonal: t('jointStudy.name.diagonal'), post: t('jointStudy.name.post'), purlin: t('jointStudy.name.purlin'),
+});

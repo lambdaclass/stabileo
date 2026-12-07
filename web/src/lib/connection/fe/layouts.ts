@@ -89,8 +89,8 @@ export function layEndPlate(d: Draft, c: EndPlateConnection): string | null {
   const extension = c.extension ?? 'both', haunch = c.haunch ?? null;
   const ext = (hp - s.d) / 2;
   const extTop = extension === 'both' || extension === 'top' ? ext : FLUSH, extBottom = extension === 'both' || extension === 'bottom' ? ext : FLUSH;
-  const below = haunch ? haunch.depth : 0;
-  if (haunch && (cos < 1 - 1e-9 || haunch.depth <= 0 || haunch.length <= 0)) return 'jointFe.unsupported.haunch';
+  const below = haunch ? haunch.depth * stretch : 0;
+  if (haunch && (!face || haunch.depth <= 0 || haunch.length <= 0)) return 'jointFe.unsupported.haunch';
   const top = s.d / 2 + extTop, bottom = -(s.d / 2 + below + extBottom);
   const rowsZ = [
     ...auto.rowsZ.filter((z) => Math.abs(z) < s.d / 2),
@@ -114,11 +114,14 @@ export function layEndPlate(d: Draft, c: EndPlateConnection): string | null {
   const start = (distance + t) / cos;
   d.members.push(d.member(main, start, Math.max(1.5 * depthOf(section), (haunch?.length ?? 0) * MM + depthOf(section)), cos > 1 - 1e-9 ? undefined : [add(centre, n, t / 2), n]));
   if (haunch && section.shape === 'i') {
-    const hh = haunch.depth * MM, lh = haunch.length * MM;
-    const foot = add(add(spec.origin, dir, start), up, -section.h / 2);
-    d.plates.push({ id: tag('haunchWeb'), origin: foot, u: dir, v: up, outline: [[0, 0], [0, -hh], [lh, 0]], thickness: section.tw, steel: d.plateSteel });
-    const slope = unit(add(scale(dir, lh), up, hh));
-    d.plates.push({ id: tag('haunchFlange'), origin: add(add(foot, up, -hh), lat, -section.b / 2), u: slope, v: lat, outline: rectangle(Math.hypot(lh, hh), section.b), thickness: section.tf, steel: d.plateSteel });
+    const hh = haunch.depth * MM, lh = haunch.length * MM, z = main.axes[2];
+    const under = add(spec.origin, z, -section.h / 2);
+    const reach = (distance + t - dot(sub(under, spec.origin), n)) / dot(dir, n);
+    const foot = add(under, dir, reach), low = add(foot, up, -hh), far = add(foot, dir, lh);
+    const uv = (p: Vec3): [number, number] => [dot(sub(p, foot), dir), dot(sub(p, foot), z)];
+    d.plates.push({ id: tag('haunchWeb'), origin: foot, u: dir, v: z, outline: [[0, 0], uv(low), uv(far)], thickness: section.tw, steel: d.plateSteel });
+    const slope = unit(sub(far, low));
+    d.plates.push({ id: tag('haunchFlange'), origin: add(low, lat, -section.b / 2), u: slope, v: lat, outline: rectangle(Math.hypot(...sub(far, low)), section.b), thickness: section.tf, steel: d.plateSteel });
   }
   d.weldEnd(main, tag('endPlate'), c.flangeWeld, c.webWeld);
 
@@ -307,6 +310,15 @@ export function laySplice(d: Draft, c: SpliceConnection): string | null {
  * along the member's depth; each leg is bolted, through the web and both angles at once, or
  * welded round. The member begins clear of the face.
  */
+/** Add a bolt unless one already passes there along the same line: back to back angles share their bolts through the web between them. */
+function pushShared(d: Draft, b: ReturnType<typeof bolt>) {
+  const shared = d.bolts.some((o) => {
+    const gap = sub(o.position, b.position), along = dot(gap, unit(b.direction));
+    return Math.abs(Math.abs(dot(unit(o.direction), unit(b.direction))) - 1) < 1e-6 && Math.hypot(...sub(gap, scale(unit(b.direction), along))) < b.diameter;
+  });
+  if (!shared) d.bolts.push(b);
+}
+
 export function layCleat(d: Draft, c: CleatConnection): string | null {
   const main = d.of(c.member), support = d.of(c.to), { spec } = d;
   if (!main?.section || !support?.section || main === support) return 'jointFe.unsupported.support';
@@ -345,7 +357,7 @@ export function layCleat(d: Draft, c: CleatConnection): string | null {
     d.members.push({ id, section: angle, steel: d.plateSteel, node, axes: [ex, ey, ez], end: 'start', offset: -length / 2, length });
     if (c.supportJoin.by === 'bolts') {
       const gauge = Math.max(outA / 2 + tc / 2, web.thickness / 2 + tc + 1.25 * supportBolts.d * MM + 0.005);
-      for (const [k, z] of downFace.entries()) d.bolts.push(bolt(d.name(c, `${s > 0 ? 's' : 't'}${k}`), add(add(add(spec.origin, lat, web.y + s * (web.thickness / 2 + gauge)), n, face.distance + tc / 2), up, z), neg(n), supportBolts.d, supportBolts.grade));
+      for (const [k, z] of downFace.entries()) pushShared(d, bolt(d.name(c, `${s > 0 ? 's' : 't'}${k}`), add(add(add(spec.origin, lat, web.y + s * (web.thickness / 2 + gauge)), n, face.distance + tc / 2), up, z), neg(n), supportBolts.d, supportBolts.grade));
     } else {
       for (const o of alongWith(d, main, support)) d.seams.push(lapSeam(`${id}/foot`, `m${o.id}`, c.supportJoin));
     }

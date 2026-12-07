@@ -8,7 +8,7 @@ import { JOINT_TEMPLATES, templateStudy } from '../scratch';
 import { directionOf, migrateJointStudies, placedAxes, JOINT_STUDIES_SCHEMA_VERSION } from '../study';
 import { analyzeJointFe } from '../../connection/fe/kernel';
 
-const names = { column: 'Column', beam: 'Beam', brace: 'Brace', rafter: 'Rafter', girder: 'Girder' };
+const names = { column: 'Column', beam: 'Beam', brace: 'Brace', rafter: 'Rafter', girder: 'Girder', chord: 'Chord', diagonal: 'Diagonal', post: 'Post', purlin: 'Purlin' };
 
 describe('a joint made from scratch', () => {
   it.each(JOINT_TEMPLATES)('builds the %s joint into a model the engine assembles', (template) => {
