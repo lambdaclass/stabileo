@@ -71,7 +71,8 @@ pub struct MemberInput {
     pub axes: [[f64; 3]; 3],
     /// Which end of the member is at the node.
     pub end: MemberEnd,
-    /// Where the stub begins, along the member from the node.
+    /// Where the stub begins, along the member from the node: negative for a member that runs on
+    /// past the node, as a column does up to the top of the beam it carries.
     #[serde(default)]
     pub offset: f64,
     pub length: f64,
@@ -358,6 +359,9 @@ impl JointInput {
         if self.members.is_empty() {
             return Err("A joint needs at least one member".into());
         }
+        if !(0.25..=4.0).contains(&self.options.mesh_factor) {
+            return Err("The mesh factor must be between 0.25 and 4".into());
+        }
         match &self.bearing {
             Some(bearing) if !self.members.iter().any(|m| &m.id == bearing) => return Err(format!("The bearing member \"{bearing}\" does not exist")),
             None if self.foundation.is_none() && !self.bolts.iter().any(|b| b.anchored.is_some()) => return Err("A joint needs a bearing member, a foundation or anchors to hold it".into()),
@@ -385,8 +389,8 @@ impl JointInput {
                     }
                 }
             }
-            if !(member.length > 0.0) || !(member.offset >= 0.0) || !member.length.is_finite() || !member.offset.is_finite() || member.node.iter().any(|v| !v.is_finite()) {
-                return Err(format!("Member \"{}\" needs a positive length, an offset that is not negative and a finite node", member.id));
+            if !(member.length > 0.0) || !(member.offset + member.length > 0.0) || !member.length.is_finite() || !member.offset.is_finite() || member.node.iter().any(|v| !v.is_finite()) {
+                return Err(format!("Member \"{}\" needs a positive length that takes it out past the node and a finite node", member.id));
             }
             if let Some([_, normal]) = member.cut {
                 if !(dot(&normal, &out_of(member)) > 0.1) {
@@ -421,7 +425,7 @@ impl JointInput {
     }
 }
 
-fn member_plates(member: &MemberInput) -> Result<Vec<PlateInput>, String> {
+fn member_plates(member: &MemberInput, mesh_factor: f64) -> Result<Vec<PlateInput>, String> {
     let out = out_of(member);
     let depth = member.section.depth();
     let far = member.offset + member.length;
@@ -433,7 +437,7 @@ fn member_plates(member: &MemberInput) -> Result<Vec<PlateInput>, String> {
         Some(_) => member.offset - 3.0 * depth,
         None => member.offset,
     };
-    let size = member.mesh_size.unwrap_or_else(|| (0.125 * depth).clamp(0.008, 0.05));
+    let size = member.mesh_size.unwrap_or_else(|| mesh_factor * (0.125 * depth).clamp(0.008, 0.05));
     let mut plates = Vec::new();
     for wall in member.section.walls() {
         let across = add(&[member.axes[1][0] * wall.across[0], member.axes[1][1] * wall.across[0], member.axes[1][2] * wall.across[0]], &member.axes[2], wall.across[1]);
@@ -497,7 +501,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
     let mut ends = Vec::with_capacity(input.members.len());
     let mut end_geometry = Vec::new();
     for member in &input.members {
-        let walls = member_plates(member)?;
+        let walls = member_plates(member, input.options.mesh_factor)?;
         let out = out_of(member);
         let far = member.offset + member.length;
         let axes = [out, member.axes[1], cross(&out, &member.axes[1])];

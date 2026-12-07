@@ -321,3 +321,61 @@ fn a_member_drawn_from_its_other_end_gives_the_same_joint() {
     }
     assert_same(&expected, &got, false);
 }
+
+#[test]
+fn the_mesh_factor_scales_the_automatic_mesh_and_keeps_the_joint_in_balance() {
+    let sized = |factor: f64| {
+        let mut input = welded_joint(reference_forces());
+        for member in &mut input.members {
+            member.mesh_size = None;
+        }
+        input.options.mesh_factor = factor;
+        input
+    };
+    let finer = analyze_joint(&sized(2.0)).unwrap();
+    let coarser = analyze_joint(&sized(4.0)).unwrap();
+    let (a, b) = (&finer.cases[0].analysis, &coarser.cases[0].analysis);
+    assert!(2 * b.size.equations < a.size.equations, "{} equations against {}", b.size.equations, a.size.equations);
+    assert_eq!((a.load_factor, b.load_factor), (1.0, 1.0));
+    let support = |id: &str, k: usize, of: &JointResult| of.cases[0].analysis.ends.iter().find(|e| e.id == id).unwrap().reaction_force[k];
+    let scale = (0..3).map(|k| support("lower", k, &finer).powi(2)).sum::<f64>().sqrt();
+    for k in 0..3 {
+        let (x, y) = (support("lower", k, &finer), support("lower", k, &coarser));
+        assert!((x - y).abs() <= 1e-4 * scale, "reaction {k}: {x} against {y}");
+    }
+    assert!(analyze_joint(&sized(0.1)).unwrap_err().contains("mesh factor"));
+    assert!(preview_joint(&sized(8.0)).unwrap_err().contains("mesh factor"));
+}
+
+#[test]
+fn a_column_ending_at_the_node_runs_on_past_it_to_take_the_whole_end_plate() {
+    let forces = frame_forces([0.0, 0.0, -15.0], [0.0, 0.0, 0.0]);
+    let moment = forces[2][4].abs();
+    let mut input = end_plate_joint(forces);
+    input.members.remove(1);
+    input.cases[0].forces.remove(1);
+    let short = preview_joint(&input).unwrap_err();
+    assert!(short.contains("clamps a single plate"), "a column cut at the node leaves the upper bolts without a flange: {short}");
+
+    input.members[0].offset = -0.25;
+    input.members[0].length = 0.6;
+    let geometry = preview_joint(&input).unwrap();
+    for bolt in &geometry.bolts {
+        assert_eq!(bolt.plates, vec!["lower/topFlange".to_string(), "endPlate".to_string()]);
+    }
+    let result = analyze_joint(&input).unwrap();
+    let case = &result.cases[0];
+    assert_eq!(case.analysis.stop, Stop::Completed, "{:?}", case.analysis.failure);
+    for a in 0..3 {
+        assert!(case.unbalanced_force[a].abs() < 2e-3 * moment && case.unbalanced_moment[a].abs() < 2e-3 * moment, "the upper column carried nothing: {:?} {:?}", case.unbalanced_force, case.unbalanced_moment);
+    }
+    let tension = |row: usize| -> f64 { case.analysis.bolts.iter().filter(|b| b.id.starts_with(&format!("b{row}"))).map(|b| b.tension).sum() };
+    let flange_force = moment / (0.3 - 0.0107);
+    let top = tension(0) + tension(1);
+    assert!(top > 0.9 * flange_force && top < 1.6 * flange_force, "{top} against {flange_force}");
+    let support = case.analysis.ends.iter().find(|e| e.id == "lower").unwrap();
+    assert!((support.reaction_force[0] + 15.0).abs() < 0.05, "the column takes the beam's shear as its own axial force, against its way out of the joint: {:?}", support.reaction_force);
+
+    input.members[0].offset = -0.7;
+    assert!(preview_joint(&input).unwrap_err().contains("past the node"));
+}
