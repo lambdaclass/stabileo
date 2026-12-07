@@ -71,6 +71,12 @@ web/src/lib/i18n/engine-text.ts: out = out.replace(/Non-finite number \((NaN|Inf
 web/src/lib/i18n/engine-text.ts: out = out.replace(UNKNOWN_FIELD, (_, prefix: string | undefined, path: string, allowed: string | undefined, empty: string | undefined, line: string | undefined, column: string | undefined) => {
 web/src/lib/i18n/engine-text.ts: out = out.replace(INVALID_FIELD, (_, prefix: string | undefined, path: string, line: string | undefined, column: string | undefined) =>
 web/src/lib/i18n/engine-text.ts: const known = SELF_CHECK_REASONS.find(([pattern]) => pattern.test(reason));
+web/src/lib/joint-study/run.ts: const offEdge = /Weld "([^"]+)" runs off the edge of plate "([^"]+)"/.exec(message);
+web/src/lib/joint-study/run.ts: const notOn = /Weld "([^"]+)": the edge of plate "([^"]+)" does not lie on plate "([^"]+)"/.exec(message);
+web/src/lib/joint-study/run.ts: const hole = /Plate "([^"]+)": Hole \d+ and its ring do not fit inside the outline/.exec(message);
+web/src/lib/joint-study/run.ts: const folded = /Plate "([^"]+)": (?:A plate element is inverted|The plate could not be meshed)/.exec(message);
+web/src/lib/joint-study/run.ts: const single = /Bolt "([^"]+)" clamps a single plate/.exec(message);
+web/src/lib/joint-study/run.ts: const along = /Bolt "([^"]+)" must cross plate "([^"]+)"/.exec(message);
 
 ## Matches an i18n key, a code prefix, an enum value or the JSON payload of a structured refusal carried in a message-named field, or a prefix shared through one constant with its producer: not prose.
 engine/src/boundary.rs: Stop::Custom(msg) => match msg.strip_prefix(crate::check::NON_FINITE).and_then(|v| v.parse().ok()) {
