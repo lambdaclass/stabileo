@@ -299,6 +299,21 @@ describe('a joint laid out for the finite element analysis', () => {
     });
   });
 
+  it('passes a base\'s shear to the anchors without pulling them', () => {
+    const spec: FeJointSpec = {
+      origin: [0, 0, 0], members: [member(1, 'column', HEB200, COLUMN_AXES, 'start')], typology: 'baseFixed', params: { ...defaultParams('baseFixed'), plateT: 25 }, mainId: 1,
+      cases: [{ id: 'c1', forces: new Map([[1, [-300, 0, 20, 0, 0, 0]]]) }], concreteFc: 25,
+    };
+    const c = analyzeJointFe(inputOf(spec)).cases[0]!;
+    expect(c.analysis.stop).toBe('completed');
+    const shear = c.analysis.bolts.reduce((s, b) => s + Math.hypot(...b.shearForce), 0);
+    expect(shear).toBeGreaterThan(19);
+    expect(shear).toBeLessThan(21);
+    const pulled = c.analysis.bolts.reduce((s, b) => s + b.tension, 0);
+    expect(pulled).toBeLessThan(5);
+    expect(Math.abs(c.analysis.foundations[0]!.force - 300 - pulled)).toBeLessThan(1);
+  }, 120_000);
+
   it('says so when it cannot lay a joint out', () => {
     expect(jointFeLayout({ ...frame('endPlate', [0, 0, 0, 0, 0, 0]), members: [member(3, 'beam', IPE300, BEAM_AXES, 'start')] })).toEqual({ unsupportedKey: 'jointFe.unsupported.support' });
     expect(jointFeLayout({ ...frame('endPlate', [0, 0, 0, 0, 0, 0]), members: [member(3, 'beam', null, BEAM_AXES, 'start')] })).toEqual({ unsupportedKey: 'jointFe.unsupported.section' });
