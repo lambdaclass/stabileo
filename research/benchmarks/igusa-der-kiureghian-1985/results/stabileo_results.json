@@ -830,9 +830,22 @@
     "structuredDiagnostics": [
       {
         "code": "known_issue",
-        "message": "Material nonlinear analysis may continue after an unconverged increment. Beam dynamic models omit bending rotary inertia. Independently verify convergence and deep-member dynamic response (known issue #370, NL-DYNAMIC-GAPS)",
+        "elementIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "elementKind": "frame",
+        "message": "Omitting bending rotary inertia can overestimate bending frequencies. These members exceed the geometric screen r/L > 0.045. The actual error depends on the mode. Verify the dynamic response (known issue #370, NL-DYNAMIC-GAPS)",
         "phase": "NL-DYNAMIC-GAPS",
         "severity": "warning",
+        "threshold": 0.045,
         "value": 370.0
       },
       {
