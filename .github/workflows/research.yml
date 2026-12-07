@@ -205,6 +205,7 @@ jobs:
           echo "partitioned=$partitioned" >> "$GITHUB_OUTPUT"
       - name: Compare the candidate using main's measurement script and budgets
         env:
+          NODE_OPTIONS: --max-old-space-size=8192
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
           PR_ALLOWANCES: ${{ steps.scope.outputs.allowances }}
         run: |
@@ -213,6 +214,7 @@ jobs:
           (cd web && nix develop ../route-tools -c node --import "$reader" .route-base/check-research-route-size.mjs --baseline "$RUNNER_TEMP/route-main.json")
       - name: Compare isolated Italian payloads with the pinned transition meter
         env:
+          NODE_OPTIONS: --max-old-space-size=8192
           BASE_PARTITIONED: ${{ steps.route_base.outputs.partitioned }}
           METER_REV: d19fd566b63b536ec7b90f250724d708cf8e8ef2
           RESEARCH_ISOLATION: ${{ steps.scope.outputs.research }}
