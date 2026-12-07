@@ -23,9 +23,8 @@ import { activePerCombo3D, stationDemandBasis } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 
-export type MemberVerdict = 'ok' | 'fail' | 'incomplete' | 'skipped';
-
-export const VERDICT_RANK: Record<MemberVerdict, number> = { fail: 3, incomplete: 2, skipped: 1, ok: 0 };
+import { VERDICT_RANK, type MemberVerdict } from './verdict';
+export { VERDICT_RANK, type MemberVerdict };
 
 export interface SheetMember {
   elementId: number;

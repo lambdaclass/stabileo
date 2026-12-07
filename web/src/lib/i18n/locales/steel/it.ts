@@ -1604,6 +1604,20 @@ const steelIt: Translations = {
   'steelSheet.check.flexure': 'Flessione',
   'steelSheet.check.shear': 'Taglio',
   'steelSheet.check.interaction': 'Sforzo normale e flessione',
+  'steelSheet.exportXlsx': 'Foglio intero in Excel',
+  'steelSheet.fileName': 'foglio-acciaio',
+  'steelSheet.cut.kgWithWaste': 'kg con sfrido',
+  'steelSheet.cut.barsCount': 'Barre da',
+  'steelSheet.cut.tooLongCount': 'Più lunghe della barra',
+  'steelSheet.exportStale': 'Il foglio non è aggiornato: verifica di nuovo prima di esportare.',
+  'steelSheet.cut.state': 'Verifica',
+  'steelSheet.cut.unverified': '{n} pezzi non sono ancora verificati o sono incompleti: rivedili prima di ordinare il materiale.',
+  'steelSheet.leftOut.summary.one': '1 asta in acciaio non è verificata da questo foglio',
+  'steelSheet.leftOut.summary.other': '{n} aste in acciaio non sono verificate da questo foglio',
+  'steelSheet.leftOut.composite': 'Sezione mista (acciaio e calcestruzzo): {ids}',
+  'steelSheet.leftOut.variable': 'Sezione variabile lungo l’asta: {ids}',
+  'steelSheet.leftOut.notDesigned': 'Aste rese inattive dal loro comportamento: {ids}',
+  'steelSheet.leftOut.note': 'Queste aste restano fuori dai totali, dalla distinta di taglio e dalle proposte.',
   'steelSheet.check.lateralTorsional': 'Instabilità flesso-torsionale (6.3.4, metodo generale)',
   'steelSheet.mode.title': 'Forma di instabilità dell’asta',
   'steelSheet.mode.lateral': 'spostamento laterale',
@@ -1721,6 +1735,7 @@ const steelIt: Translations = {
   "steel.bracing.hint": "Inserire i punti di ritegno di ciascuna ala in metri dall’inizio dell’asta. Il momento positivo comprime l’ala superiore, quello negativo l’inferiore. Per una sezione monosimmetrica in doppia curvatura verificare entrambe le ali secondo F.1(4). Lx e Ly sostituiscono L nell’instabilità flessionale rispetto a ciascun asse. I fori e il fattore U della sezione netta si indicano nel collegamento di estremità dell’asta.",
   "steel.bracing.top": "Punti controventati dell’ala superiore (m)",
   "steel.bracing.bottom": "Punti controventati dell’ala inferiore (m)",
+  "steelSheet.report.stale": "Il foglio acciaio non è aggiornato: ricalcolalo perché la relazione mostri le sue verifiche.",
 };
 
 export default withA360(steelIt, 'it');

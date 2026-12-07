@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../../../lib/steel-sheets/format';
   import { t, tp } from '../../../lib/i18n';
   import { SHEET_COLUMNS, columnRatios } from '../../../lib/steel-sheets/columns';
   import { pieceName } from '../../../lib/steel-sheets/names';
@@ -21,7 +22,7 @@
   function toggleAll() { selected = allOn ? new Set([...selected].filter((k) => !pieces.some((p) => p.key === k))) : new Set([...selected, ...pieces.map((p) => p.key)]); }
   function toggle(key: string) { const next = new Set(selected); if (next.has(key)) next.delete(key); else next.add(key); selected = next; }
 
-  const f2 = (x: number) => x.toFixed(2);
+  const f2 = (x: number) => num(x, 2);
   const tone = (r: number | null) => (r === null ? 'none' : r > 1 ? 'fail' : r > 0.95 ? 'warn' : validated ? 'ok' : 'prov');
   const verdictKey = (v: MemberVerdict) => (v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`);
   const COLS = 11 + SHEET_COLUMNS.length;
@@ -58,7 +59,7 @@
           <td class="pr" data-testid="steel-piece-proposal" data-ratio={prop?.kind === 'change' ? prop.ratio : undefined} data-depth={prop?.kind === 'change' ? prop.profile.h : undefined}>
             {#if prop?.kind === 'change'}
               {@const dKg = (prop.profile.weight - p.kgPerM) * p.cutLength}
-              <span class="tag">P</span> {prop.profile.name} <span class="dim">{prop.ratio === null ? '' : f2(prop.ratio)} · {dKg >= 0 ? '+' : ''}{dKg.toFixed(1)} kg</span>
+              <span class="tag">P</span> {prop.profile.name} <span class="dim">{prop.ratio === null ? '' : f2(prop.ratio)} · {dKg >= 0 ? '+' : ''}{num(dKg, 1)} kg</span>
             {:else if prop?.kind === 'keep'}<span class="dim">{t('steelSheet.proposal.keep')}</span>
             {:else if prop?.kind === 'none'}<span class="bad">{t('steelSheet.proposal.none')}</span>
             {:else if p.profile}<span class="dim">…</span>
