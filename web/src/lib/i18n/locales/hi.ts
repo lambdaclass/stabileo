@@ -1424,8 +1424,6 @@ const hi: Translations = {
   'grade.src.gerdau': "Gerdau, NBR 15980 / ASTM A6 (= AR 350 under NBR 7007)",
   'grade.src.aisc': "AISC — the standard grade for wide flange",
   'grade.src.astmTube': "ASTM A500, structural tube",
-  'matCode.label': "Design code",
-  'matCode.hint': "Filters to the grades that code normally references. Not a restriction: any grade can be checked to any code.",
 
   // ─── Section Shape Labels ───
   'shape.hollowRect': 'आयताकार ट्यूब',

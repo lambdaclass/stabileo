@@ -91,7 +91,6 @@ describe('the metallic surfaces are all covered', () => {
     expect(METALLIC.length).toBeGreaterThanOrEqual(9);
     expect(METALLIC).toContain('components/pro/steel/SteelStatusBadge.svelte');
     expect(METALLIC).toContain('components/pro/steel/GradePickerPanel.svelte');
-    expect(METALLIC).toContain('components/pro/generators/ProfileSelectorPanel.svelte');
   });
 });
 
@@ -141,9 +140,8 @@ describe('no metallic surface puts the brand colour on an error background', () 
      * So the rule is about a tinted STATUS background, not about the token. This asserts the
      * legitimate uses stay legitimate rather than being swept up by a broader ban.
      */
-    const picker = styles('components/pro/generators/ProfileSelectorPanel.svelte');
-    expect(picker).toMatch(/\.fam\.on\s*\{[^}]*var\(--st-accent\)/);
-    expect(picker).toMatch(/\.row\.sel\s+\.nm\s*\{[^}]*var\(--st-accent\)/);
+    const picker = styles('components/catalogue/FamilyCombobox.svelte');
+    expect(picker).toMatch(/\.fcb-opt\.on\s+\.fcb-name\s*\{[^}]*var\(--st-accent\)/);
     // And none of those blocks carries a tinted status background, which is what makes them fine.
     for (const block of ruleBlocks(picker)) {
       if (!/var\(--st-accent\)/.test(block)) continue;
@@ -256,7 +254,7 @@ describe('what M1 added needs nothing from the contract', () => {
     // migration is happening elsewhere.
     for (const f of [
       'components/pro/steel/GradePickerPanel.svelte',
-      'components/pro/generators/ProfileSelectorPanel.svelte',
+      'components/pro/section/ProfileTableBrowser.svelte',
       'components/pro/generators/SectionFigure.svelte',
     ]) {
       expect(declarations(f), `${f} hardcodes a colour`).not.toMatch(/#[0-9a-f]{3,6}\b/i);
@@ -372,9 +370,8 @@ describe('the ratio badges are gone, and the ratio is not', () => {
      * row selected — none of them on a tinted status background. Asserted so a future sweep does
      * not remove the correct use along with the incorrect one.
      */
-    const picker = styles('components/pro/generators/ProfileSelectorPanel.svelte');
-    expect(picker).toMatch(/\.fam\.on\s*\{[^}]*var\(--st-accent\)/);
-    expect(picker).toMatch(/\.row\.sel\s+\.nm\s*\{[^}]*var\(--st-accent\)/);
+    const picker = styles('components/catalogue/FamilyCombobox.svelte');
+    expect(picker).toMatch(/\.fcb-opt\.on\s+\.fcb-name\s*\{[^}]*var\(--st-accent\)/);
     const grades = styles('components/pro/steel/GradePickerPanel.svelte');
     expect(grades).toMatch(/\.chip\.on\s*\{[^}]*var\(--st-accent\)/);
   });
