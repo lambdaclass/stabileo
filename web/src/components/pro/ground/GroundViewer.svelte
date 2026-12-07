@@ -6,13 +6,13 @@
    * double click fits.
    */
   import { onDestroy, onMount } from 'svelte';
-  import { t } from '../../../../lib/i18n';
-  import { colourFor } from '../../../../lib/three/colour-maps';
-  import { plainContext } from '../../../../lib/theme/ink';
-  import { bandValue } from '../../../../lib/engine/contour-scale';
-  import ContourLegend from '../../../viewport/ContourLegend.svelte';
-  import type { Point, SoilInput, SoilMesh, SoilStageResult } from '../../../../lib/ground/engine-types';
-  import { GROUND_FIELD_UNITS, bandOf, deformationScale, fieldRange, fieldValues, type GroundField } from '../../../../lib/ground/fields';
+  import { t } from '../../../lib/i18n';
+  import { colourFor } from '../../../lib/three/colour-maps';
+  import { plainContext } from '../../../lib/theme/ink';
+  import { bandValue } from '../../../lib/engine/contour-scale';
+  import ContourLegend from '../../viewport/ContourLegend.svelte';
+  import type { Point, SoilInput, SoilMesh, SoilStageResult } from '../../../lib/ground/engine-types';
+  import { GROUND_FIELD_UNITS, bandOf, deformationScale, fieldRange, fieldValues, type GroundField } from '../../../lib/ground/fields';
 
   export type GroundDiagram = 'none' | 'moment' | 'shear' | 'axial';
 

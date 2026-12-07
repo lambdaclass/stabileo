@@ -16,12 +16,33 @@ import type { Rect } from '../ground/geometry';
 export interface GroundRun {
   /** The engine's input the run was started with. */
   key: string;
-  status: 'running' | 'done' | 'failed';
+  status: 'running' | 'done' | 'failed' | 'stopped';
+  /** Where the analysis is, while it runs. */
+  progress: GroundProgress | null;
   result: SoilResult | null;
   plan: GroundPlan | null;
   extent: Rect | null;
   seconds: number;
+  /** `performance.now()` when it began. */
+  startedAt: number;
   message?: string;
+}
+
+/** The engine's `fem::soil::Progress`. */
+export interface GroundProgress {
+  stage: number;
+  stages: number;
+  id: string;
+  kind: 'k0' | 'gravity' | 'plastic' | 'safety';
+  /** The part of the stage applied; null while a factor of safety is looked for. */
+  fraction: number | null;
+  factor: number | null;
+  step: number | null;
+}
+
+/** How much of the whole analysis is behind it, each stage counting the same. */
+export function groundProgressShare(at: GroundProgress): number {
+  return Math.min(1, (at.stage + (at.fraction ?? 0)) / Math.max(1, at.stages));
 }
 
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -67,6 +88,11 @@ export function footingLoads(nodeId: number, turn: number): FootingLoad[] {
 }
 
 /** A footing of the model as a study: its size, its depth, the forces it brings and the ground its profile states. */
+/** The study already made for a footing of the model, when there is one. */
+export function studyOfFootingId(footingId: number): number | null {
+  return stored().find((s) => s.kind === 'footing' && s.footingId === footingId)?.id ?? null;
+}
+
 export function studyOfFooting(footingId: number, id: number, layerName: string): FootingStudy | null {
   const f = modelStore.model.footings.get(footingId);
   if (!f) return null;
@@ -162,7 +188,7 @@ export const groundStudies = {
     live.set(id, mine);
     const current = () => live.get(id) === mine;
     const started = performance.now();
-    const run: GroundRun = { key: '', status: 'running', result: null, plan: build.plan, extent: build.extent, seconds: 0 };
+    const run: GroundRun = { key: '', status: 'running', progress: null, result: null, plan: build.plan, extent: build.extent, seconds: 0, startedAt: started };
     const tell = (patch: Partial<GroundRun>) => {
       if (!current()) return;
       Object.assign(run, patch, { seconds: (performance.now() - started) / 1000 });
@@ -173,15 +199,15 @@ export const groundStudies = {
       tell({});
       let result: SoilResult;
       try {
-        result = JSON.parse(await groundInWorker(run.key)) as SoilResult;
+        result = JSON.parse(await groundInWorker(run.key, (at) => tell({ progress: at as GroundProgress }))) as SoilResult;
       } catch (e) {
         if (!(e instanceof PoolUnavailableError)) throw e;
         await new Promise<void>((done) => setTimeout(done, 0));
         result = analyzeGround(build.input);
       }
-      tell({ status: 'done', result });
+      tell({ status: 'done', result, progress: null });
     } catch (e) {
-      tell({ status: 'failed', message: text(e) });
+      tell({ status: 'failed', message: text(e), progress: null });
     }
     if (current()) live.delete(id);
   },
@@ -190,7 +216,7 @@ export const groundStudies = {
   stop(id: number): void {
     const run = runs.get(id);
     if (!live.delete(id) || !run || run.status !== 'running') return;
-    publish(id, { ...run, status: 'failed', message: undefined });
+    publish(id, { ...run, status: 'stopped', progress: null });
   },
 
   /** Write the subgrade modulus a footing study found to the soil profile it reads. */

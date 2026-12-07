@@ -460,7 +460,8 @@
 
 {#snippet stageRow(st: ProStage, live: boolean)}
   {@const gs = groupsOf(st)}
-  {@const menu = st.groups.find((g) => g.menu)}
+  {@const menus = st.groups.filter((g) => g.menu)}
+  {@const menu = gs.length > 0 ? menus[0] : undefined}
   {#each gs as g (g.id)}
     <section class="pr-group" data-group={live ? g.id : undefined}>
       <div class="pr-cmds">
@@ -479,9 +480,9 @@
       {@render caption(t(g.labelKey), live)}
     </section>
   {/each}
-  {#if menu && gs.length === 0}
-    <section class="pr-group" data-group={live ? menu.id : undefined}><div class="pr-cmds">{@render moreMenu(menu, live)}</div>{@render caption(t(menu.labelKey), live)}</section>
-  {/if}
+  {#each menus.filter((m) => m !== menu) as m (m.id)}
+    <section class="pr-group" data-group={live ? m.id : undefined}><div class="pr-cmds">{@render moreMenu(m, live)}</div>{@render caption(t(m.labelKey), live)}</section>
+  {/each}
   {#if st.id === 'model' && !live}{@render solveGo(false)}{/if}
 {/snippet}
 

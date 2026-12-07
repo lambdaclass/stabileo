@@ -708,12 +708,31 @@ pub fn preview_joint(input: &JointInput) -> Result<JointGeometry, String> {
     Ok(assemble(input)?.geometry)
 }
 
+/// How far the analysis of a joint has got: the combination under way and the multiple of its
+/// forces carried so far, which goes on past one when a limit is looked for.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JointProgress {
+    pub case: usize,
+    pub cases: usize,
+    pub id: String,
+    pub multiple: f64,
+    pub up_to: f64,
+}
+
 /// Assemble the joint and analyse it under each combination.
 pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
+    analyze_joint_watched(input, &mut |_| {})
+}
+
+/// As `analyze_joint`, telling how far it has got.
+pub fn analyze_joint_watched(input: &JointInput, tell: &mut dyn FnMut(&JointProgress)) -> Result<JointResult, String> {
     let assembly = assemble(input)?;
     let bearing = input.bearing.as_ref().map(|id| input.members.iter().position(|m| &m.id == id).expect("validated"));
     let mut cases = Vec::with_capacity(input.cases.len());
-    for case in &input.cases {
+    for (k, case) in input.cases.iter().enumerate() {
+        let mut at = JointProgress { case: k, cases: input.cases.len(), id: case.id.clone(), multiple: 0.0, up_to: input.limit_up_to.unwrap_or(1.0) };
+        tell(&at);
         let mut connection = assembly.connection.clone();
         let mut expected = ([0.0; 3], [0.0; 3]);
         let mut withheld = vec![[0.0; 3]; input.members.len()];
@@ -732,13 +751,10 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
             }
         }
         let used = |state: &ConnectionResult| checks(input, &assembly, state).iter().filter(|c| c.decides).map(|c| c.ratio).fold(0.0, f64::max);
-        let (analysis, limit) = match input.limit_up_to {
-            Some(up_to) => {
-                let (analysis, limit) = super::analyze_to_limit(&connection, up_to, used)?;
-                (analysis, Some(limit))
-            }
-            None => (super::analyze(&connection)?, None),
-        };
+        let (analysis, limit) = super::analyze_watched(&connection, input.limit_up_to, used, &mut |multiple| {
+            at.multiple = multiple;
+            tell(&at);
+        })?;
         let checks = checks(input, &assembly, &analysis);
         let worst = checks.iter().filter(|c| c.decides).map(|c| c.ratio).fold(0.0, f64::max);
         let carried = analysis.load_factor >= 1.0 - 1e-9;
