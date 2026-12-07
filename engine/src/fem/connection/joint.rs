@@ -10,6 +10,7 @@ use super::build::{mesh_plates, touching};
 use super::input::{cross, dot, unit, BoltInput, ConnectionInput, EndInput, EndLoadInput, FoundationInput, JointInput as RigidJoint, OptionsInput, PlateInput, SteelInput, WeldCriterion, WeldInput, WeldSides};
 use super::result::ConnectionResult;
 use super::section::SectionInput;
+use super::Limit;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +35,12 @@ pub struct JointInput {
     /// factor of the design code.
     #[serde(default = "one")]
     pub plate_factor: f64,
+    /// Look, for each combination, for the multiple of its forces at which the joint reaches a
+    /// limit, up to this many times them. The plastic strain of a plate or a weld rises steeply
+    /// once it yields, so its share of the limit says little of the load that is left; this says
+    /// it. None leaves the search out.
+    #[serde(default)]
+    pub limit_up_to: Option<f64>,
     #[serde(default)]
     pub options: OptionsInput,
 }
@@ -284,6 +291,9 @@ pub struct CaseResult {
     /// when it did not carry them all.
     pub utilization: f64,
     pub passes: bool,
+    /// The multiple of the combination's forces at which the first check that decides reaches
+    /// its limit, or the joint stops carrying them; when it was asked for.
+    pub limit: Option<Limit>,
     /// Force and moment the bearing member's support gives beyond that member's own end forces,
     /// in the axes of its end: what the forces given leave out of balance at the node. Zero
     /// when no member bears. The moment a stub with its rotations held takes at its far end,
@@ -375,6 +385,9 @@ impl JointInput {
             Some(bearing) if !self.members.iter().any(|m| &m.id == bearing) => return Err(format!("The bearing member \"{bearing}\" does not exist")),
             None if self.foundation.is_none() && !self.bolts.iter().any(|b| b.anchored.is_some()) => return Err("A joint needs a bearing member, a foundation or anchors to hold it".into()),
             _ => {}
+        }
+        if self.limit_up_to.is_some_and(|up_to| !(up_to > 1.0) || !(up_to <= 10.0)) {
+            return Err("The limit is looked for up to a multiple of the forces above one and no more than ten".into());
         }
         if !(self.plate_factor > 0.0) || !self.plate_factor.is_finite() {
             return Err("The plate factor must be positive".into());
@@ -718,7 +731,14 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
                 connection.loads.push(EndLoadInput { end: forces.member.clone(), force: local(force), moment: local(moment) });
             }
         }
-        let analysis = super::analyze(&connection)?;
+        let used = |state: &ConnectionResult| checks(input, &assembly, state).iter().filter(|c| c.decides).map(|c| c.ratio).fold(0.0, f64::max);
+        let (analysis, limit) = match input.limit_up_to {
+            Some(up_to) => {
+                let (analysis, limit) = super::analyze_to_limit(&connection, up_to, used)?;
+                (analysis, Some(limit))
+            }
+            None => (super::analyze(&connection)?, None),
+        };
         let checks = checks(input, &assembly, &analysis);
         let worst = checks.iter().filter(|c| c.decides).map(|c| c.ratio).fold(0.0, f64::max);
         let carried = analysis.load_factor >= 1.0 - 1e-9;
@@ -737,6 +757,7 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
         }
         let taken: [f64; 3] = bearing.map_or([0.0; 3], |index| std::array::from_fn(|a| dot(&connection.ends[index].axes[a], &taken)));
         cases.push(CaseResult {
+            limit,
             id: case.id.clone(),
             passes: carried && worst <= 1.0 + 1e-9,
             utilization,

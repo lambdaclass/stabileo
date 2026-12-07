@@ -81,6 +81,8 @@ pub enum Stop {
     Collapse,
     StepTooSmall,
     StepLimit,
+    /// The caller, watching each step, asked for no more.
+    Halted,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -413,6 +415,14 @@ struct Arc {
 /// Bring `model` from its committed state towards λ = 1. The model is left at the last
 /// converged step, whose load factor the outcome gives. `on_step` sees the model after each one.
 pub fn solve(model: &mut Model, reduction: &Reduction, loading: &Loading, control: &Control, mut on_step: impl FnMut(&Model, &StepReport)) -> Result<Outcome, String> {
+    solve_while(model, reduction, loading, control, |model, step| {
+        on_step(model, step);
+        true
+    })
+}
+
+/// As `solve`, stopping after the first step for which `on_step` answers false.
+pub fn solve_while(model: &mut Model, reduction: &Reduction, loading: &Loading, control: &Control, mut on_step: impl FnMut(&Model, &StepReport) -> bool) -> Result<Outcome, String> {
     if !(control.tolerance > 0.0) || control.max_iterations == 0 || !(control.first_step > 0.0) || !(control.min_step > 0.0) || !(control.max_step >= control.first_step) {
         return Err("The solution control needs a positive tolerance, iterations and step sizes with first step ≤ largest step".into());
     }
@@ -461,9 +471,12 @@ pub fn solve(model: &mut Model, reduction: &Reduction, loading: &Loading, contro
                 outcome.peak_load_factor = outcome.peak_load_factor.max(lambda);
                 let report = StepReport { load_factor: lambda, iterations, stiffness, positive_definite };
                 outcome.steps.push(report);
-                on_step(w.model, &report);
                 outcome.failure = None;
                 outcome.singular = None;
+                if !on_step(w.model, &report) {
+                    outcome.stop = Stop::Halted;
+                    break;
+                }
                 if control.arc_length {
                     flat_steps = if stiffness < control.collapse_stiffness { flat_steps + 1 } else { 0 };
                     if flat_steps >= 3 {
