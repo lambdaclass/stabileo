@@ -14,6 +14,7 @@ import { modelStore, uiStore, resultsStore } from '../store';
 import { resolveDeleteTargets } from '../store/delete-selection';
 import { isDefinedLoad } from '../model/loads/floor-definitions';
 import { t } from '../i18n';
+import { deleteElements, selectedPhysical, type Picked } from '../model/building/edit-physical';
 
 export type SelectionKind = 'elements' | 'nodes' | 'supports' | 'loads' | 'shells';
 
@@ -25,13 +26,29 @@ export function selectionSummary(): Array<{ kind: SelectionKind; n: number }> {
     // Only what the model still has: a support or load deleted under the selection is not counted.
     { kind: 'supports', n: [...uiStore.selectedSupports].filter((id) => modelStore.supports.has(id)).length },
     { kind: 'loads', n: uiStore.selectedLoads.size === 0 ? 0 : modelStore.loads.filter((l) => uiStore.selectedLoads.has(l.data.id)).length },
-    { kind: 'shells', n: uiStore.selectedShells.size },
+    // A plate or stair picked whole may have no shells of its own yet: it counts as one.
+    { kind: 'shells', n: Math.max(uiStore.selectedShells.size, [...uiStore.selectedPlates].filter((id) => modelStore.model.groups.has(id)).length) },
   ];
   return counts.filter((c) => c.n > 0);
 }
 
 export function hasDeletableSelection(): boolean {
   return selectionSummary().length > 0;
+}
+
+/**
+ * The physical elements picked whole (PRO): they go as their lists delete them, a plate with its
+ * mesh and a stair with its loads, leaving no empty element. One bar of a longer beam is deleted
+ * as a bar.
+ */
+function pickedWhole(): Picked[] {
+  if (uiStore.analysisMode !== 'pro') return [];
+  const els = uiStore.selectedElements, shells = uiStore.selectedShells, plates = uiStore.selectedPlates;
+  return selectedPhysical().filter((g) => {
+    if (plates.has(g.id)) return true;
+    const bars = g.members.elements ?? [], quads = g.members.quads ?? [];
+    return bars.length + quads.length > 0 && bars.every((id) => els.has(id)) && quads.every((q) => shells.has(`q${q}`));
+  });
 }
 
 /**
@@ -42,20 +59,28 @@ export function hasDeletableSelection(): boolean {
  */
 export function deleteSelection(): boolean {
   if (!hasDeletableSelection()) return false;
+  const whole = pickedWhole();
+  const taken = new Set(whole.flatMap((g) => g.members.elements ?? []));
+  const takenShells = new Set(whole.flatMap((g) => [...(g.members.quads ?? []).map((q) => `q${q}`), ...(g.members.plates ?? []).map((q) => `p${q}`)]));
   const supports = [...uiStore.selectedSupports];
   const defined = new Set(modelStore.loads.filter((l) => uiStore.selectedLoads.has(l.data.id) && isDefinedLoad(l)).map((l) => l.data.id));
   const loads = [...uiStore.selectedLoads].filter((id) => !defined.has(id));
   if (defined.size > 0) uiStore.toast(t('floorLoad.readOnlyLoad'), 'info');
   const targets = resolveDeleteTargets(
-    { nodes: uiStore.selectedNodes, elements: uiStore.selectedElements, shells: uiStore.selectedShells },
+    {
+      nodes: uiStore.selectedNodes,
+      elements: new Set([...uiStore.selectedElements].filter((id) => !taken.has(id))),
+      shells: new Set([...uiStore.selectedShells].filter((k) => !takenShells.has(k))),
+    },
     (id) => modelStore.elements.has(id),
   );
-  const nothingElse = loads.length === 0 && supports.length === 0 && Object.values(targets).every((v) => !Array.isArray(v) || v.length === 0);
+  const nothingElse = whole.length === 0 && loads.length === 0 && supports.length === 0 && Object.values(targets).every((v) => !Array.isArray(v) || v.length === 0);
   if (defined.size > 0 && nothingElse) return false;
   modelStore.batch(() => {
     /* Loads and supports first: a node going with them would take them anyway. */
     for (const id of loads) modelStore.removeLoad(id);
     for (const id of supports) if (modelStore.supports.has(id)) modelStore.removeSupport(id);
+    if (whole.length) deleteElements(whole);
     modelStore.deleteEntities(targets);
   });
   uiStore.clearSelection();

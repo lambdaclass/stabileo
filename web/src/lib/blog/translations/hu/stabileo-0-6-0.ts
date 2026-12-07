@@ -167,7 +167,7 @@ const body: PostBody = {
         ],
         [
           "65",
-          "Az érvénytelen befagyasztott kontaktok és a kábeleket rúdként kezelő analízisek eredményei vissza vannak tartva"
+          "A program elutasítja az érvénytelen befagyasztott kontaktokat és a kábeleket rúdként kezelő vizsgálatokat"
         ],
         [
           "66",
@@ -195,7 +195,7 @@ const body: PostBody = {
         ],
         [
           "73",
-          "A modális vizsgálat megőrzi a fizikai tömegtartományt"
+          "A modális vizsgálat megőrzi a tömegmátrix képterét"
         ],
         [
           "75",
@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "A Stabileo számítási eredményeinek felülvizsgálata",
-      "caption": "Az érintett számításokat újra kell futtatni, és a már felhasznált eredményekkel össze kell hasonlítani."
+      "alt": "Ferdekábeles híd a Stabileo PRO galériájából, a pályaszerkezettel, a pilonokkal és a kábelekkel.",
+      "caption": "Ferdekábeles híd. A 0.6.0 többek között megakadályozza, hogy a haladó számítások nyomási ellenállást adjanak a kábeleknek (SA-2026-059), és javítja a mozgó terhek burkolóit (SA-2026-051 – SA-2026-053)."
     },
     {
       "k": "h",

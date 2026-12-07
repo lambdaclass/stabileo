@@ -1,0 +1,169 @@
+import { modelStore } from '../../store/model.svelte';
+import { supportWallBase } from '../foundation/generate';
+import type { Level } from '../grid';
+import { meshWall, openingsFit, type WallOpening } from './build-on-grid';
+import { declare, nextName } from './declare';
+import { columnsAtLevel, nodeFinder, type Footprint, type P2 } from './draw-on-plan';
+
+export interface WallOnPlan {
+  a: P2; b: P2; thickness: number;
+  levels: readonly Level[]; levelFrom: string; levelTo: string;
+  materialId: number; meshSize: number; typology?: string;
+  /** Its base held, when it starts on the lowest level. */
+  fixBase?: boolean;
+  /** Doors and windows, on every storey it spans, from its start (`wallStorey`). */
+  openings?: WallOpening[];
+}
+export interface WallPlaced { created: number; shells: number; refused?: string }
+
+const RIGID_DOFS = [0, 1, 2, 3, 4, 5];
+
+function inFootprint(f: Footprint, p: P2, tol = 0.01): boolean {
+  const dx = p.x - f.center.x, dy = p.y - f.center.y;
+  return Math.abs(dx * f.u.x + dy * f.u.y) <= f.b / 2 + tol && Math.abs(dx * f.v.x + dy * f.v.y) <= f.h / 2 + tol;
+}
+
+/** The column on level `z` whose footprint holds `p`, by its node. */
+function columnAt(p: P2, z: number): number | null {
+  for (const c of columnsAtLevel(z)) if (inFootprint(c.footprint, p)) return c.node;
+  return null;
+}
+
+/**
+ * Where a wall's end inside a column's footprint goes, the wall kept on its line: the column's node
+ * when the line runs through it; else the foot of the column's axis on the line, tied to the column.
+ * So a wall drawn flush with the columns' outer faces stays there and still carries with them.
+ */
+function endAtColumn(p: P2, dir: P2, z: number): P2 {
+  const id = columnAt(p, z);
+  if (id === null) return p;
+  const n = modelStore.nodes.get(id)!;
+  const s = (n.x - p.x) * dir.x + (n.y - p.y) * dir.y;
+  const foot = { x: p.x + dir.x * s, y: p.y + dir.y * s };
+  return Math.hypot(foot.x - n.x, foot.y - n.y) < 0.01 ? { x: n.x, y: n.y } : foot;
+}
+
+/** Tie the wall's edge node at `p`, `z` to the column whose footprint holds it there, unless it is the column's own node or held by a support. */
+function tieToColumn(p: P2, z: number, nodeAt: (x: number, y: number, z: number) => number) {
+  const column = columnAt(p, z);
+  if (column === null) return;
+  const c = modelStore.nodes.get(column)!;
+  if (Math.hypot(c.x - p.x, c.y - p.y) < 0.01) return;
+  const wall = nodeAt(p.x, p.y, z);
+  if ([...modelStore.supports.values()].some((s) => s.nodeId === wall)) return;
+  if (modelStore.constraints.some((k) => 'slaveNode' in k && k.slaveNode === wall)) return;
+  modelStore.addConstraint({ type: 'rigidLink', masterNode: column, slaveNode: wall, dofs: RIGID_DOFS });
+}
+
+/** Mesh one storey of a wall from `a` to `b`; the shells, or why not. */
+function meshStorey(a: P2, b: P2, z0: number, z1: number, o: { thickness: number; materialId: number; meshSize: number; openings: readonly WallOpening[] }) {
+  const L = Math.hypot(b.x - a.x, b.y - a.y);
+  const t = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
+  return meshWall((s, z) => [a.x + t.x * s, a.y + t.y * s, z], L, z0, z1, o.openings, { size: o.meshSize, materialId: o.materialId, thickness: o.thickness });
+}
+
+/** Tie a storey's four end corners to the columns they stand in; after the base is held, which needs no tie. */
+function tieEnds(a: P2, b: P2, z0: number, z1: number) {
+  const nodeAt = nodeFinder();
+  for (const p of [a, b]) for (const z of [z0, z1]) tieToColumn(p, z, nodeAt);
+}
+
+/**
+ * A wall drawn on the plan by its axis, from one level to another, one meshed panel per storey,
+ * like the walls placed between axes: the columns and beams in its plane are cut to share its
+ * mesh, an end flush with a column's face is tied to it, and on the lowest level its base is held.
+ * Declared one physical wall per storey.
+ */
+export function placeWallOnPlan(d: WallOnPlan): WallPlaced {
+  const lo = d.levels.find((l) => l.id === d.levelFrom), hi = d.levels.find((l) => l.id === d.levelTo);
+  if (!lo || !hi || lo.z >= hi.z) return { created: 0, shells: 0, refused: 'levels' };
+  const lv = d.levels.filter((l) => l.z >= lo.z - 1e-9 && l.z <= hi.z + 1e-9).sort((p, q) => p.z - q.z);
+  // Its start is the end of lower x, then lower y, as `wallStorey` reads it: openings are measured from there.
+  const [s0, s1] = d.a.x > d.b.x + 1e-6 || (Math.abs(d.a.x - d.b.x) <= 1e-6 && d.a.y > d.b.y) ? [d.b, d.a] : [d.a, d.b];
+  const L0 = Math.hypot(s1.x - s0.x, s1.y - s0.y);
+  if (d.thickness < 0.01 || L0 < 0.1) return { created: 0, shells: 0, refused: 'size' };
+  const dir = { x: (s1.x - s0.x) / L0, y: (s1.y - s0.y) / L0 };
+  const openings = d.openings ?? [];
+  const lowest = Math.min(...d.levels.map((l) => l.z));
+  const name = nextName('M');
+  const out: WallPlaced = { created: 0, shells: 0 };
+  modelStore.batch(() => {
+    for (let k = 0; k + 1 < lv.length; k++) {
+      const z0 = lv[k]!.z, z1 = lv[k + 1]!.z;
+      const a = endAtColumn(s0, dir, z0), b = endAtColumn(s1, dir, z0);
+      if (!openingsFit(openings, Math.hypot(b.x - a.x, b.y - a.y), z1 - z0)) { out.refused = 'opening'; continue; }
+      const r = meshStorey(a, b, z0, z1, { ...d, openings });
+      if ('refused' in r) { out.refused = r.refused; continue; }
+      const id = declare(name(), r, {
+        kind: 'wall', provenance: 'declared', levelFrom: lv[k]!.id, levelTo: lv[k + 1]!.id, ...(d.typology ? { typology: d.typology } : {}),
+        ...(openings.length ? { openings: openings.map((w) => ({ ...w })) } : {}),
+      });
+      out.created++; out.shells += r.quads.length + r.plates.length;
+      if (d.fixBase && Math.abs(z0 - lowest) < 1e-9 && id !== undefined) supportWallBase(id);
+      tieEnds(a, b, z0, z1);
+    }
+  });
+  return out;
+}
+
+/** One storey of a wall as it stands: its line from its start (the end of lower x, then lower y) to its end, its floor and top, thickness and material. */
+export interface WallStorey { a: P2; b: P2; z0: number; z1: number; thickness: number; materialId: number; length: number; /** Its shells' size, m. */ mesh: number }
+
+export function wallStorey(groupId: number): WallStorey | null {
+  const g = modelStore.model.groups.get(groupId);
+  if (!g || (g.data as { kind?: string } | undefined)?.kind !== 'wall') return null;
+  const shells = [...(g.members.quads ?? []).map((q) => modelStore.quads.get(q)), ...(g.members.plates ?? []).map((q) => modelStore.plates.get(q))].filter((x): x is NonNullable<typeof x> => !!x);
+  const pts = [...new Set(shells.flatMap((q) => q.nodes))].map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
+  if (pts.length < 3 || !shells.length) return null;
+  let a = pts[0]!, b = pts[0]!, far = -1;
+  for (const p of pts) for (const q of pts) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d > far) { far = d; a = p; b = q; } }
+  if (a.x > b.x + 1e-6 || (Math.abs(a.x - b.x) <= 1e-6 && a.y > b.y)) [a, b] = [b, a];
+  const zs = pts.map((p) => p.z ?? 0);
+  const first = shells[0]! as { thickness?: number; materialId?: number; nodes: number[] };
+  const corners = first.nodes.map((n) => modelStore.nodes.get(n)!).filter(Boolean);
+  const mesh = Math.max(0.1, ...corners.map((p, i) => { const q = corners[(i + 1) % corners.length]!; return Math.hypot(q.x - p.x, q.y - p.y, (q.z ?? 0) - (p.z ?? 0)); }));
+  return { a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, z0: Math.min(...zs), z1: Math.max(...zs), thickness: first.thickness ?? 0.2, materialId: first.materialId ?? 1, length: far, mesh: Math.min(mesh, 1) };
+}
+
+/**
+ * One storey of a wall meshed again with these doors and windows, measured from its start
+ * (`wallStorey`): its name, typology, held base and ties kept. One undo step; the storey's new
+ * group, or why not (`mesh` leaves it meshed as it was).
+ */
+export function setWallOpenings(groupId: number, openings: readonly WallOpening[], size?: number): number | 'fit' | 'mesh' {
+  const w = wallStorey(groupId);
+  const meshSize = size ?? w?.mesh ?? 0.5;
+  const g = modelStore.model.groups.get(groupId);
+  if (!w || !g) return 'mesh';
+  if (!openingsFit(openings, w.length, w.z1 - w.z0)) return 'fit';
+  const data = { ...(g.data as Record<string, unknown>) };
+  const old = new Set<number>();
+  for (const q of g.members.quads ?? []) for (const n of modelStore.quads.get(q)?.nodes ?? []) old.add(n);
+  for (const q of g.members.plates ?? []) for (const n of modelStore.plates.get(q)?.nodes ?? []) old.add(n);
+  const held = [...old].some((n) => Math.abs((modelStore.nodes.get(n)?.z ?? NaN) - w.z0) < 1e-6 && [...modelStore.supports.values()].some((s) => s.nodeId === n));
+  let failed: 'mesh' | null = null;
+  let made = groupId;
+  modelStore.batch(() => {
+    modelStore.removeGroup(g.id);
+    for (const q of g.members.quads ?? []) if (modelStore.quads.has(q)) modelStore.removeQuad(q);
+    for (const q of g.members.plates ?? []) if (modelStore.plates.has(q)) modelStore.removePlate(q);
+    const was = (data.openings as WallOpening[] | undefined) ?? [];
+    let use: readonly WallOpening[] = openings;
+    let r = meshStorey(w.a, w.b, w.z0, w.z1, { thickness: w.thickness, materialId: w.materialId, meshSize, openings });
+    // Refused, it is meshed back as it was.
+    if ('refused' in r) { failed = 'mesh'; use = was; r = meshStorey(w.a, w.b, w.z0, w.z1, { thickness: w.thickness, materialId: w.materialId, meshSize, openings: was }); }
+    if ('refused' in r) return;
+    const { openings: _drop, ...rest } = data;
+    const id = declare(g.name, r, { ...(rest as unknown as Parameters<typeof declare>[2]), ...(use.length ? { openings: use.map((o) => ({ ...o })) } : {}) });
+    const used = new Set<number>();
+    for (const e of modelStore.elements.values()) { used.add(e.nodeI); used.add(e.nodeJ); }
+    for (const q of modelStore.quads.values()) for (const n of q.nodes) used.add(n);
+    for (const q of modelStore.plates.values()) for (const n of q.nodes) used.add(n);
+    for (const x of modelStore.model.groups.values()) for (const n of x.members.nodes ?? []) used.add(n);
+    for (const n of old) if (!used.has(n) && modelStore.nodes.has(n)) modelStore.removeNode(n);
+    made = id;
+    if (held) supportWallBase(id);
+    tieEnds(w.a, w.b, w.z0, w.z1);
+  });
+  return failed ?? made;
+}

@@ -195,7 +195,7 @@ const body: PostBody = {
         ],
         [
           "73",
-          "Modal analiz fiziksel kütle uzayını korur"
+          "Modal analiz kütle matrisinin görüntü uzayını korur"
         ],
         [
           "75",
@@ -219,11 +219,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-0",
       "w": 1600,
       "h": 1000,
-      "alt": "Stabileo Basic içinde, daha önce kaydedilmiş bir projeyi etkileyen değişiklikleri listeleyen sonuçları yeniden kontrol etme iletişim kutusu.",
-      "caption": "0.5.0 yazısında gösterilen sonuçları yeniden kontrol etme iletişim kutusu."
+      "alt": "Stabileo PRO galerisinden eğik askılı bir köprü: tabliye, kuleler ve askılar.",
+      "caption": "Eğik askılı bir köprü. 0.6.0, diğer düzeltmelerin yanında, gelişmiş analizlerin kablolara basınç dayanımı vermesini engeller (SA-2026-059) ve hareketli yük zarflarını düzeltir (SA-2026-051 – SA-2026-053)."
     },
     {
       "k": "h",

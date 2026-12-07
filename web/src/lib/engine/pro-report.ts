@@ -1,4 +1,5 @@
 import { modalPresentation } from '../axes/modal-presentation';
+import { prestressReportHtml, type PrestressOutputs } from '../prestressed/outputs';
 import { quantityTransform } from '../axes/quantity-transform';
 import { resultComponents } from '../axes/result-components';
 import { knownIssueResultDisposition, type knownIssueDisposition } from './known-issues';
@@ -16,6 +17,17 @@ import { memberSectionLabel } from '../section/variable';
 import { plainNumber } from '../utils/units';
 import katex from 'katex';
 import katexCss from 'katex/dist/katex.min.css?raw';
+
+const KATEX_FONTS = import.meta.glob('/node_modules/katex/dist/fonts/*.woff2', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+
+/** The report opens in its own window, so its fonts need absolute addresses; they are the site's own copies, never a CDN's. */
+export function reportKatexCss(css = katexCss, fonts: Record<string, string> = KATEX_FONTS, base = typeof location === 'undefined' ? 'https://stabileo.com/' : location.href): string {
+  const byName = new Map(Object.entries(fonts).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.woff2'.length), new URL(url, base).href]));
+  return css.replace(/src:url\(fonts\/([\w-]+)\.woff2\) format\("woff2"\)(?:,url\(fonts\/[^)]+\) format\("[a-z]+"\))*/g, (whole, name: string) => {
+    const url = byName.get(name);
+    return url ? `src:url(${url}) format("woff2")` : whole;
+  });
+}
 import type { Node, Material, Section, Element, Support, Quad } from '../store/model.svelte';
 import type { AnalysisResults3D, ShellEnvelope } from './types-3d';
 import { formatPDeltaFactor } from './pdelta-result';
@@ -74,6 +86,8 @@ export interface ReportConfig {
     statics?: boolean;
     deflections?: boolean;
     figures?: boolean;
+    /** The prestressed girders' and the bridge's part, when the model has them. */
+    prestress?: boolean;
     /** The model data's tables, each printed unless false. */
     parts?: Partial<Record<ReportPart, boolean>>;
   };
@@ -107,6 +121,8 @@ export interface ReportResultFigures {
 }
 
 export interface ReportData {
+  /** The prestressed girders and the bridge (`prestressed/outputs.ts`). */
+  prestress?: PrestressOutputs;
   /** Which build produced the results from which model and settings (`provenance/result-provenance.ts`). */
   resultProvenance?: { record: ProvenanceRecord; labels: ProvenanceLabels };
   /** The job's data, for the cover. */
@@ -297,7 +313,7 @@ export function generateReportHtml(data: ReportData): string {
 <head>
 <meta charset="UTF-8">
 <title>${escHtml(interp(tr('report.docTitle'), { name: projectName }))}</title>
-<style>${katexCss.replace(/url\(fonts\//g, 'url(https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/fonts/')}</style>
+<style>${reportKatexCss()}</style>
 <style>${REPORT_CSS}</style>
 </head>
 <body>
@@ -357,9 +373,11 @@ export function generateReportHtml(data: ReportData): string {
     || (!!adv.buckling && wants('buckling')) || (!!adv.spectral && wants('spectral'))
   );
 
+  const hasPrestress = !!data.prestress && (data.prestress.members.length > 0 || !!data.prestress.bridge);
   const parts: { anchor: string; label: string; on: boolean }[] = [
     { anchor: 'sec-model-data', label: tr('report.modelData'), on: showSection('modelData') },
     { anchor: 'sec-results', label: tr('report.results'), on: showSection('results') },
+    { anchor: 'sec-prestress', label: tr('report.prestress'), on: showSection('prestress') && hasPrestress },
     { anchor: 'sec-figures', label: tr('report.figures'), on: showSection('figures') && !!cfg?.figures?.length },
     { anchor: 'sec-quantities', label: tr('report.quantities') || 'Quantities', on: showSection('quantities') && !!quantities },
     { anchor: 'sec-advanced', label: tr('report.advancedAnalysis') || 'Advanced Analysis', on: showSection('advancedAnalysis') && anyAdvanced },
@@ -688,6 +706,12 @@ export function generateReportHtml(data: ReportData): string {
   if (showSection('deflections') && data.deflections?.length) html.push(...deflectionSectionHtml(data.deflections, tr, `${subNo('sec-results')} ${tr('defl.title')}`));
 
   } // end showSection('results')
+
+  // ─── Prestressed girders and the bridge ─────────────────
+  if (showSection('prestress') && hasPrestress) {
+    const trp = (k: string, p?: Record<string, string | number>) => (p ? Object.entries(p).reduce((txt, [a, v]) => txt.split(`{${a}}`).join(String(v)), tr(k)) : tr(k));
+    html.push(...prestressReportHtml(data.prestress!, trp, numbered('sec-prestress', tr('report.prestress')), (dataUrl, caption) => figureHtml({ dataUrl, caption })));
+  }
 
   // ─── Figures ────────────────────────────────────────────
   if (showSection('figures') && cfg?.figures?.length) html.push(...figuresSectionHtml(cfg.figures, tr, numbered('sec-figures', tr('report.figures')), figureNo + 1));

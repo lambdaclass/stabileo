@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Seit 0.4.0 haben wir Stabileo weiter auf mehreren Wegen gleichzeitig geprüft: den Solver anhand veröffentlichter Lösungen und anderer Programme, die Bemessungsnachweise anhand durchgerechneter Beispiele, dasselbe Tragwerk mit geänderter Nummerierung, Skalierung und Lage sowie die Dateien, die frühere Versionen gespeichert haben. Dabei fanden wir dreiundzwanzig weitere Fehler, die falsche Ergebnisse oder Ergebnisse auf der unsicheren Seite liefern konnten. Zu jedem gibt es einen Sicherheitshinweis, der beschreibt, was falsch war, wer betroffen ist und was erneut geprüft werden muss. Zweiundzwanzig sind behoben; die plastische Traglastberechnung in 2D (SA-2026-044) bleibt verweigert, bis #758 behoben ist."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Eine Betonlagerhalle aus der Stabileo-PRO-Galerie, mit Wänden als Schalen und einem Dach aus Stahlfachwerkbindern.",
+      "caption": "Ein Modell mit Schalenwänden. Projekte mit Schalen, die vor 0.5.0 berechnet wurden, nennen beim Öffnen den Hinweis SA-2026-047."
+    },
+    {
       "k": "note",
       "t": "stabileo.com veröffentlicht jede Änderung, sobald sie gemergt ist. Die meisten dieser Korrekturen sind daher bereits online, jeweils seit dem Tag ihrer Übernahme. Projekte, die vor einer sie betreffenden Änderung gespeichert wurden, fordern beim Öffnen eine erneute Prüfung an, in der Sprache des Lesers. Bei zwei Korrekturen ist das nicht möglich: Ein vor #1295 aus 3D ausgeschnittenes 2D-Modell öffnet sich ohne Hinweis, weil das Modell selbst falsch war (SA-2026-035). Erstellen Sie den Schnitt erneut aus 3D oder berechnen Sie das Modell in 3D. Dasselbe gilt für einen vor #1310 aus Excel oder IFC importierten Rechteck- oder Rohrquerschnitt (SA-2026-039): Importieren Sie ihn erneut."
     },
@@ -65,7 +73,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "Die 2D-Knickberechnung überschätzte den Faktor von Stäben, deren Druckkraft entlang des Stabes zunimmt: +43 % bis +68 % für einen Stab",
+          "Beim 2D-Kragarm mit einem Stab lag der Faktor bei maximalem Druck an der Spitze um 43 % zu hoch, bei maximalem Druck am Auflager um 37 % zu niedrig. Eine Druckkonzentration im Bereich der größten Querneigung |w′| der Knickform kann die Näherung mit der mittleren Stabkraft unsicher machen.",
           "Hoch"
         ],
         [
@@ -128,7 +136,7 @@ const body: PostBody = {
         "Der maßgebende Wert eines Stabes und die 2D-Hüllkurve lesen den tatsächlichen Extremwert des Schnittgrößenverlaufs statt der nächstgelegenen von 21 Auswertestellen: Die Werte können steigen, in den dokumentierten Fällen um 0,23 % bei einer Dreieckslast und um 1,05 % bei einer kurzen Teilstreckenlast, und sinken nie.",
         "Mechanismen werden verweigert statt berechnet: hinter einem starren Verbindungselement oder einer Deckenscheibe in 2D, hinter einem Verbindungselement in 2D (#1415) und in der Modalanalyse, die zuvor die Nullmode verwarf und die übrigen Eigenformen als vollständig zurückgab; darunter fällt auch ein Mechanismus, der entlang geneigter Auflager gleitet.",
         "Die materiell nichtlineare 3D-Analyse berechnet Stabtragwerke, in denen Stäbe mit und ohne Wölbkonstante gemeinsam vorkommen, sowie Knoten, an die nur Fachwerkstäbe anschließen, statt abzustürzen oder sie zu verweigern; bereits zuvor berechenbare Modelle liefern dieselben Zahlen.",
-        "Mehrfache Eigenwerte behalten ihre Vielfachheit, und statische sowie modale Ergebnisse prüfen vor der Anzeige ihr eigenes Gleichgewicht und ihre Orthogonalität.",
+        "Mehrfache Eigenwerte behalten ihre Vielfachheit. Bei statischen Lösungen wird das Gleichgewicht geprüft, bei Eigenformen die Orthogonalität.",
         "In Basic unterteilen P-Δ und die kritische Last jeden Stab in Elemente, die plastische Traglastberechnung schließt sich entlastende Gelenke, und die Einflusslinie des Biegemoments setzt ein Moment mit Zug an der Unterseite positiv an, wie alle anderen Momente in Basic.",
         "Ein nicht auswertbarer Bemessungsnachweis wird verweigert, statt als erfüllt zu gelten. Eine weiche, aber reale Knotenverdrehung wird nicht mehr gesperrt, wenn das Modell einen wesentlich steiferen Teil enthält.",
         "Die lineare Analyse warnt, wenn eine Verdrehung 0,1 rad überschreitet, auch innerhalb der Stablänge (einschließlich der Neigung, die die Schubverformung zur Stabachse beiträgt, und der Krümmung aus einem Temperaturgradienten an einem freigegebenen Ende, #1569) sowie anhand der eigenen Verschiebungen einer Kombination. Sie warnt auch, wenn Druckkräfte die Momente um mehr als 10 % vergrößern können; solange diese zweite Warnung erscheint, werden die Nachweise nach CIRSOC 301 zurückgehalten. Bei einer Verdrehungswarnung ist eine geometrisch nichtlineare Analyse mit großen Verdrehungen durchzuführen; bei einer Vergrößerungswarnung eine P-Δ-Analyse oder eine andere Berechnung nach Theorie zweiter Ordnung."

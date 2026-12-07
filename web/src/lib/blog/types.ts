@@ -18,6 +18,7 @@
  */
 import { PUBLIC_LOCALES, type PublicLocale } from '../i18n/store.svelte';
 import { BASE_LOCALES } from './base-locales';
+import type { AreaGroup, CoverageArea } from '../coverage/types';
 
 export type Block =
   | { k: 'h'; t: string }
@@ -31,11 +32,22 @@ export type Block =
   /** `src` is the file stem under public/photos, committed at 800 and 1600 px in AVIF and WebP; `w`/`h` are the larger file's pixels. */
   | { k: 'photo'; src: string; w: number; h: number; alt: string; caption: string }
   /**
+   * A short silent clip that loops like a GIF: `src` is the file stem under
+   * public/videos, committed as `<src>.mp4` (H.264, no audio track) with its
+   * first view as `<src>-poster.webp`; `w`/`h` are the clip's pixels. Readers
+   * who ask for reduced motion get the poster and the player's controls.
+   */
+  | { k: 'video'; src: string; w: number; h: number; alt: string; caption: string }
+  /**
    * The editor, running on the model the passage is about. `query` is the
    * argument list for /app/basic; `label` says what the reader is opening.
    * It renders as a placeholder until clicked — see PostEmbed.svelte.
    */
   | { k: 'embed'; query: string; label: string; mode?: 'basic' | 'pro' }
+  /** The live panel of what Stabileo covers, counted from its registries at build time. `units` carry `{n}`. */
+  | { k: 'coverage'; labels: { groups: Record<AreaGroup, string>; areas: Record<CoverageArea, string>; units: Record<CoverageArea, Partial<Record<Intl.LDMLPluralRule, string>> & { one: string; other: string }>; available: string; review: string; planned: string; none: string; map: string; mapNote: string } }
+  /** A link that opens the editor on a model in a new tab: `/app/<mode>?<query>`. */
+  | { k: 'app'; query: string; label: string; t: string; mode?: 'basic' | 'pro' }
   /**
    * A pointer to another post. `t` is the sentence that says why the reader
    * would follow it; the target's title is looked up in the reader's language
@@ -129,6 +141,11 @@ export type Post = {
   authors: string[];
   /** `blog.tag.*` dictionary keys, so the tags themselves translate. */
   tagKeys: string[];
+  /**
+   * The post's card picture: the stem of one of its own picture blocks, or a 1600×1000 cover of its
+   * own under /screenshots (`shot`, with a `<shot>-dark` twin for the dark theme). Without it, its first picture.
+   */
+  cover?: string | { shot: string };
   i18n: Localized<PostBody>;
 };
 
@@ -142,12 +159,13 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
   const parts: string[] = [body.title, body.excerpt];
   for (const b of body.blocks) {
     if (b.k === 'link') parts.push(b.t, linkTitle?.(b.slug) ?? '');
-    else if (b.k === 'ext') parts.push(b.t, b.label);
+    else if (b.k === 'ext' || b.k === 'app') parts.push(b.t, b.label);
     else if (b.k === 'p' || b.k === 'h' || b.k === 'quote' || b.k === 'note') parts.push(b.t);
     else if (b.k === 'ul' || b.k === 'ol') parts.push(...b.items);
     else if (b.k === 'embed') parts.push(b.label);
     else if (b.k === 'img') parts.push(b.caption);
-    else if (b.k === 'photo') parts.push(b.caption);
+    else if (b.k === 'photo' || b.k === 'video') parts.push(b.caption);
+    else if (b.k === 'coverage') parts.push(...Object.values(b.labels.areas));
     else parts.push(b.caption, ...b.head, ...b.rows.flat());
   }
   const text = parts.join(' ');

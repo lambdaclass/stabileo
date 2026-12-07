@@ -45,24 +45,32 @@ def _resolve(base, spec):
     return None
 
 
-def _reaches_slow(path, seen):
-    if path in seen:
-        return False
-    seen.add(path)
-    source = path.read_text(errors='replace')
-    if SLOW_TAG.search(source):
-        return True
-    for spec in IMPORT.findall(source):
-        target = _resolve(path, spec)
-        if target is not None and target.suffix in ('.ts', '.mjs', '.js') and _reaches_slow(target, seen):
-            return True
-    return False
-
-
 def discover_slow_specs(e2e_dir):
-    return tuple(p.name for p in sorted(e2e_dir.glob('*.spec.ts'))
-                 if p.name != 'rc-design-visual.spec.ts' and not p.name.endswith('.timing.spec.ts')
-                 and _reaches_slow(p.resolve(), set()))
+    specs = [p for p in sorted(e2e_dir.glob('*.spec.ts'))
+             if p.name != 'rc-design-visual.spec.ts' and not p.name.endswith('.timing.spec.ts')]
+    importers, tagged, pending = {}, [], [p.resolve() for p in specs]
+    for path in pending:
+        importers.setdefault(path, [])
+    while pending:
+        path = pending.pop()
+        source = path.read_text(errors='replace')
+        if SLOW_TAG.search(source):
+            tagged.append(path)
+        for spec in IMPORT.findall(source):
+            target = _resolve(path, spec)
+            if target is None or target.suffix not in ('.ts', '.mjs', '.js'):
+                continue
+            if target not in importers:
+                importers[target] = []
+                pending.append(target)
+            importers[target].append(path)
+    slow = set(tagged)
+    while tagged:
+        for importer in importers[tagged.pop()]:
+            if importer not in slow:
+                slow.add(importer)
+                tagged.append(importer)
+    return tuple(p.name for p in specs if p.resolve() in slow)
 
 
 ALL_SLOW_SPECS = discover_slow_specs(REPO_ROOT / 'web/e2e')
@@ -73,7 +81,7 @@ RESEARCH_SLOW_SPECS = ('research-dadeppo.spec.ts', 'research-ferrari.spec.ts')
 def slow_specs_for_path(path):
     if not isinstance(path, str) or not path or path.startswith('/') or '..' in path.split('/'):
         return ALL_SLOW_SPECS
-    if path.startswith(('docs/', 'changelog.d/', 'specs/', 'backend/', 'verify/', 'tools/', 'ai-backend/',
+    if path.startswith(('docs/', 'changelog.d/', 'specs/', 'backend/', 'verify/', 'lean/', 'tools/', 'ai-backend/',
                         'engine/tests/', 'engine/benches/', 'scripts/tests/', 'testing/scripts/tests/',
                         'testing/differential/', 'testing/opensees/', 'testing/symbolic/', 'testing/docs/')):
         return ()
@@ -120,13 +128,17 @@ def area(path):
             or path == 'testing/ROADMAP.md'
             or ('/' not in path and path.endswith('.md'))):
         return 'docs'
+    if path.startswith('lean/'):
+        return 'lean'
     if path.startswith('specs/') and path.endswith('.md'):
         return 'docs'
     if path.startswith('backend/'):
         return 'backend'
     if path.startswith('research/') and path.endswith('.md') and not path.startswith('research/tools/'):
         return 'prose'
-    if path.startswith(('research/', 'web/src/components/research/')) or re.fullmatch(r'web/e2e/research[^/]*\.spec\.ts', path):
+    if path.startswith('web/src/components/research/') or re.fullmatch(r'web/e2e/research[^/]*\.spec\.ts', path):
+        return 'web_research'
+    if path.startswith('research/'):
         return 'research'
     if path.startswith('web/src/components/tools/') or re.fullmatch(r'web/e2e/tools[^/]*\.spec\.ts', path):
         return 'tools'
@@ -138,15 +150,19 @@ def area(path):
 
 
 def narrow(areas, queue):
-    if not areas - {'docs', 'prose'}:
+    if not areas - {'docs', 'prose', 'lean'}:
         return 'prose' if 'prose' in areas else 'docs'
-    if areas - {'docs'} == {'backend'}:
+    if areas - {'docs', 'lean'} == {'backend'}:
         return 'backend'
     if 'backend' in areas:
         return 'full'
-    areas = areas - {'docs', 'prose'}
+    areas = areas - {'docs', 'prose', 'lean'}
     if queue:
-        return 'site' if areas <= {'site', 'research', 'tools'} else 'full'
+        return 'site' if areas <= {'site', 'research', 'web_research', 'tools'} else 'full'
+    if areas <= {'web_research', 'research'}:
+        return 'research'
+    if areas <= {'site', 'web_research', 'tools'} and len(areas) > 1:
+        return 'site'
     return next(iter(areas)) if len(areas) == 1 else 'full'
 
 
@@ -195,10 +211,7 @@ def select(event, paths, root=None, force_full=False, tested=False):
 
 
 if __name__ == '__main__':
-    try:
-        paths = json.loads(os.environ.get('CHANGED_FILES', 'null'))
-    except (ValueError, TypeError):
-        paths = None
+    paths = None
     # Include both sides of renames: an app file moved into docs is still an
     # app deletion. Diff the PR's merge base, so stacked PRs stay relative to
     # their actual base. A merge-queue entry diffs against the entry ahead of it (its merge
@@ -216,11 +229,7 @@ if __name__ == '__main__':
                     base = parents[0]
             names = subprocess.check_output(['git', 'diff', '--no-renames', '--name-only',
                                              '-z', base, os.environ['HEAD_SHA']], text=True)
-            if event == 'merge_group':
-                paths = []
-            if not isinstance(paths, list):
-                raise ValueError('missing path-filter result')
-            paths += names.rstrip('\0').split('\0') if names else []
+            paths = names.rstrip('\0').split('\0') if names else []
         except (KeyError, ValueError, subprocess.CalledProcessError):
             paths = None
     outputs = select(os.environ.get('GITHUB_EVENT_NAME'), paths,

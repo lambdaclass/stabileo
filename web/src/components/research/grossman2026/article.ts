@@ -11,6 +11,7 @@ export function articleStrings(strings: ResearchStrings, locale: string): Resear
     nodes: fmt(824, 0), seeds: fmt(results.foam.seeds, 0), cells: fmt(results.foam.cells, 0),
     cross: fmt(a.eta + (b.eta - a.eta) * a.nu.mean / (a.nu.mean - b.nu.mean)),
     last: fmt(rows.at(-1)!.nu.mean), near: fmt(rows.at(-2)!.nu.mean),
+    allowance: fmt(strip.checks[0].digitisation), uncertainty: fmt(0.002),
     perfect: fmt(results.foam.strip_13x52[0].nu.mean),
     outside: strip.checks.filter((row) => !row.passed).map((row) => fmt(row.eta)).join('; '),
     se: fmt(2 * rows.at(-1)!.nu.std / Math.sqrt(results.foam.seeds), 4),

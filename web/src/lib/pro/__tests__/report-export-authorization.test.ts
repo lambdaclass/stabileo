@@ -10,6 +10,7 @@ import * as report from '../../engine/pro-report';
 import * as provenance from '../../store/result-provenance';
 import { t } from '../../i18n';
 import { exportReportAs } from '../report-export';
+import { activeTranslator } from '../../i18n/engine-text';
 
 beforeEach(() => {
   vi.stubGlobal('__PUBLIC_FEATURES__', { ...__PUBLIC_FEATURES__, accounts: true });
@@ -41,7 +42,7 @@ it.each(cases)(
   async ({ mode, format, change }) => {
     uiStore.analysisMode = mode;
     modelStore.addNode(0, 0);
-    await exportReportAs({ config: { sections: { modelData: false } } as never, advancedResults: {}, t, format });
+    await exportReportAs({ config: { sections: { modelData: false } } as never, advancedResults: {}, t: activeTranslator, format });
     expect(accountGate.open).toBe(true);
     expect(report.openReport).not.toHaveBeenCalled();
     if (change === 'switch') modelStore.clear();
@@ -54,7 +55,7 @@ it.each(cases)(
 
 it.each(['2d', 'pro'] as const)('opens an unchanged %s report once after sign-in', async mode => {
   uiStore.analysisMode = mode;
-  await exportReportAs({ config: { sections: { modelData: false } } as never, advancedResults: {}, t, format: 'pdf' });
+  await exportReportAs({ config: { sections: { modelData: false } } as never, advancedResults: {}, t: activeTranslator, format: 'pdf' });
   expect(accountGate.open).toBe(true);
   expect(report.openReport).not.toHaveBeenCalled();
   auth.isAuthenticated = true; accountGate.open = false;
@@ -65,13 +66,13 @@ it.each(['2d', 'pro'] as const)('opens an unchanged %s report once after sign-in
 
 it('opens a current report immediately for an authenticated user', async () => {
   auth.isAuthenticated = true;
-  await exportReportAs({ config: { sections: { modelData: false } } as never, advancedResults: {}, t });
+  await exportReportAs({ config: { sections: { modelData: false } } as never, advancedResults: {}, t: activeTranslator });
   expect(accountGate.open).toBe(false);
   expect(report.openReport).toHaveBeenCalledOnce();
 });
 
 it('cancelling sign-in opens no report', async () => {
-  await exportReportAs({ config: { sections: { modelData: false } } as never, advancedResults: {}, t });
+  await exportReportAs({ config: { sections: { modelData: false } } as never, advancedResults: {}, t: activeTranslator });
   expect(accountGate.open).toBe(true);
   accountGate.open = false;
   expect(report.openReport).not.toHaveBeenCalled();

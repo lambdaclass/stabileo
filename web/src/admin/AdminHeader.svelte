@@ -5,19 +5,29 @@
   import { adminAllowlist } from './admin-allowlist.svelte';
   import { adminMetrics, adminProjects, adminFeedback, adminAudit } from './admin-insights.svelte';
   import { acquisition, marketingSettings } from './admin-marketing.svelte';
+  import { adminMap } from './admin-map.svelte';
+  import { adminInstitutions } from './admin-institutions.svelte';
+  import { adminAutoresearch } from './admin-autoresearch.svelte';
   import { adminRoute, PAGE_PATHS, type AdminPage } from './admin-route.svelte';
-  import { t } from '../lib/i18n';
+  import { adminApi } from '../lib/api/admin';
+  import { t, tp } from '../lib/i18n';
+  import { NAV_GROUPS } from './nav';
 
-  const NAV: { page: AdminPage; label: string }[] = [
-    { page: 'users', label: 'admin.nav.users' },
-    { page: 'metrics', label: 'admin.nav.metrics' },
-    { page: 'ads', label: 'admin.nav.ads' },
-    { page: 'projects', label: 'admin.nav.projects' },
-    { page: 'feedback', label: 'admin.nav.feedback' },
-    { page: 'audit', label: 'admin.nav.audit' },
-    { page: 'settings', label: 'admin.nav.settings' },
-    { page: 'allowlist', label: 'admin.nav.allowlist' },
-  ];
+  let unread = $state(0);
+
+  async function countUnread() {
+    try {
+      const page = await adminAuth.call(() => adminApi.listFeedback({ status: 'new', limit: 1 }));
+      unread = page.meta.total;
+    } catch {
+      unread = 0;
+    }
+  }
+
+  $effect(() => {
+    void adminRoute.page;
+    void countUnread();
+  });
 
   function go(e: MouseEvent, page: AdminPage) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -41,6 +51,9 @@
       adminAudit.reset();
       acquisition.reset();
       marketingSettings.reset();
+      adminMap.reset();
+      adminInstitutions.resetAll();
+      adminAutoresearch.reset();
     } finally {
       busy = false;
     }
@@ -55,15 +68,19 @@
       <span class="adm-tag">{t('admin.brandTag')}</span>
     </div>
     <nav class="adm-nav" aria-label={t('admin.nav.label')}>
-      {#each NAV as item (item.page)}
-        <a
-          href={PAGE_PATHS[item.page]}
-          class="adm-nav-link"
-          class:on={adminRoute.page === item.page}
-          aria-current={adminRoute.page === item.page ? 'page' : undefined}
-          onclick={(e) => go(e, item.page)}
-          data-testid={`admin-nav-${item.page}`}
-        >{t(item.label)}</a>
+      {#each NAV_GROUPS as group (group.key)}
+        <div class="adm-nav-group" role="group" aria-label={t(`admin.nav.group.${group.key}`)} data-testid={`admin-nav-group-${group.key}`}>
+          {#each group.pages as page (page)}
+            <a
+              href={PAGE_PATHS[page]}
+              class="adm-nav-link"
+              class:on={adminRoute.page === page}
+              aria-current={adminRoute.page === page ? 'page' : undefined}
+              onclick={(e) => go(e, page)}
+              data-testid={`admin-nav-${page}`}
+            >{t(`admin.nav.${page}`)}{#if page === 'feedback' && unread > 0}<span class="adm-nav-count" aria-label={tp('admin.nav.unread', { count: unread })} data-testid="admin-nav-unread">{unread}</span>{/if}</a>
+          {/each}
+        </div>
       {/each}
     </nav>
     <div class="adm-who">
@@ -119,9 +136,27 @@
   }
 
   .adm-nav { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; }
+  .adm-nav-group { display: flex; align-items: center; gap: 2px; }
+  .adm-nav-group + .adm-nav-group { margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--st-hair-strong); }
+  .adm-nav-group:last-child { margin-left: auto; }
+
+  .adm-nav-count {
+    display: inline-block;
+    min-width: 1.4em;
+    margin-left: 5px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
 
   .adm-nav-link {
-    padding: 5px 10px;
+    padding: 5px 8px;
     border-radius: var(--st-radius);
     color: var(--st-text-2);
     font-size: 0.78rem;

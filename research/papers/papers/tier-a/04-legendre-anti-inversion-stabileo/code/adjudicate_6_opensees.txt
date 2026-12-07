@@ -1,0 +1,7 @@
+=== INDEPENDENT OPENSEESPY 3.8.0 ADJUDICATION OF ALL 6 V3 NUMERICAL FAILURES ===
+  [20st_chao_goel_lee_modal    ] christchurch2011_NZ_CCCC_HN1 | fac=1 | [0.253906, 0.255859] | drift_threshold   st= 1 maxIDR= 10.04%
+  [8st_park_medina_modal       ] illapel2015_C1_CO02_HNN      | fac=1 | [0.210938, 0.212891] | drift_threshold   st= 7 maxIDR= 10.00%
+  [8st_park_medina_rayleigh    ] illapel2015_C1_CO02_HNN      | fac=1 | [0.197266, 0.199219] | drift_threshold   st= 7 maxIDR= 10.01%
+  [sens_pdelta_1.2_baseline    ] illapel2015_C1_CO02_HNN      | fac=1 | [0.279297, 0.281250] | drift_threshold   st= 8 maxIDR= 10.05%
+  [sens_zeta_2pct_baseline     ] laquila2009_IT_GSA_HNN       | fac=1 | [0.707031, 0.710938] | drift_threshold   st= 7 maxIDR= 10.01%
+  [sens_zeta_3pct_omega_upper  ] illapel2015_C1_CO02_HNN      | fac=1 | [0.355469, 0.357422] | drift_threshold   st= 1 maxIDR= 10.05%

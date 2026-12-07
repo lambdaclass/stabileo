@@ -1,0 +1,415 @@
+% SIAM Journal on Applied Mathematics (SIAP) Supplementary Materials.
+% Compiled and verified locally against siamart220329.cls on TeX Live 2025;
+% if uploading with a newer SIAM class (e.g., siamart251216), update
+% \documentclass below and re-verify cross-references and layout.
+\documentclass[supplement,onefignum,onetabnum]{siamart220329}
+
+\input{shared}
+
+\headers{Rare-Gap Buckling}{F. Carrone, B. Chesta, and D. Kingston}
+
+\ifpdf
+\hypersetup{
+  pdftitle={Supplementary Materials: Rare-Gap Buckling in Intermittently Supported Members},
+  pdfauthor={Federico Carrone, Bautista Chesta, and Diego Kingston}
+}
+\fi
+
+% Cross-references to Main Article (TeX Live 2025 xr-hyper [nocite])
+\externaldocument[][nocite]{main}
+
+\begin{document}
+
+\maketitle
+
+These Supplementary Materials accompany the main article and are organized into four sections. Section~\ref{sm:sec:lemmas} provides self-contained proofs of the five elementary regularity and variational lemmas used in Sections~\ref{sec:intro}--\ref{sec:bracketing} of the main article (building on standard beam--foundation formulations \cite{Hetenyi1946}). Section~\ref{sm:sec:extra_proofs} gives the complete technical proofs deferred from Sections~\ref{sec:compliance} and~\ref{sec:evt} (the transfer-matrix and Schur-complement proof of Lemma~\ref{lem:riccati}, the finite-pad Krylov adjugate derivation and essential-support bounds for Lemma~\ref{lem:extremal}(2) and~(4), almost-sure uniqueness in Lemma~\ref{lem:unique}, big-block Laplace functional convergence and witness-set verification in Lemma~\ref{lem:ppp} \cite{Resnick1987}, and the direct Leadbetter mixing check \cite{LeadbetterLindgrenRootzen1983}). Section~\ref{sm:sec:symbolic} presents the full $18$-group symbolic-check ledger, condensed-inertia root verification, mesh-refinement study, exact four-step midpoint-cut partition protocol, per-stream micro-gap regularization sensitivity audit, and extended pairwise ablation audit. Section~\ref{sm:sec:lean} documents the Lean~4 formalization inventory of all $52$ public algebraic/scalar declarations in \texttt{RareGapBuckling/} (including the Thompson-metric contraction \cite{Thompson1963}) together with the software stack and deterministic RNG seed map.
+
+% ============================================================================
+\section{Elementary Variational and Regularity Lemmas}
+\label{sm:sec:lemmas}
+
+We collect here self-contained proofs of the five elementary functional-analytic and variational lemmas used in Sections~\ref{sec:intro}--\ref{sec:bracketing} of the main article.
+
+\begin{lemma}[Spectral Discreteness, Attainment, and $H^4$ Regularity]
+\label{sm:lem:spectral}
+For every realization $(G_1, \dots, G_N) \in (0, \infty)^N$, the clamped buckling problem \eqref{eq:PN} has a discrete positive spectrum $0 < P_N = P_{N, 1} \le P_{N, 2} \le \cdots \to +\infty$, and $P_N$ is attained by an eigenfunction $u_N \in H_0^2(\Omega_N) \cap H^4(\Omega_N) \subset C^3(\Omega_N)$ solving \eqref{eq:euler_ode} with $u_N, u_N', u_N'', u_N'''$ continuous across every support--gap interface. Analogously, on any subinterval $D = [c, d] \subset \Omega_N$ containing a supported segment of positive length, the free-boundary problem \eqref{eq:Pfree} has a discrete positive spectrum on the energy-orthogonal complement $\spn\{1\}^{\perp_{\cE_D}}$ of the constants, and $P_{\mathrm{free}}(D) > 0$ is attained by $u \in H^4(D) \subset C^3(D)$ solving the interior Euler--Lagrange equation $B u''''(x) + P_{\mathrm{free}}(D) u''(x) + k \ind_{S_N \cap D}(x) u(x) = 0$ a.e.\ on $D$, with natural boundary conditions $u'' = 0$ and $B u''' + P_{\mathrm{free}}(D) u' = 0$ at $x \in \{c, d\}$.
+\end{lemma}
+
+\begin{proof}
+On $H_0^2(\Omega_N)$, $u(0) = u'(0) = 0$ gives $\norm{u'}_{L^2} \le L_{\mathrm{tot}, N}\norm{u''}_{L^2}$ and $\norm{u}_{L^2} \le L_{\mathrm{tot}, N}^2 \norm{u''}_{L^2}$, so $\inner{u}{v}_{\cE} := \int_{\Omega_N} (B u'' v'' + k \ind_{S_N} u v)\diff x$ is an equivalent Hilbert inner product on $H_0^2(\Omega_N)$. By the Riesz representation theorem, $\cB_{\Omega_N}(u, v) := \int_{\Omega_N} u' v' \diff x$ defines a bounded, self-adjoint, strictly positive operator $\cK_N$ on $(H_0^2(\Omega_N), \inner{\cdot}{\cdot}_{\cE})$ via $\inner{\cK_N u}{v}_{\cE} = \cB_{\Omega_N}(u, v)$. By the Rellich--Kondrachov compact embedding $H_0^2(\Omega_N) \hookrightarrow H_0^1(\Omega_N)$, $\cK_N$ is compact; its nonzero spectrum therefore consists of positive eigenvalues $\mu_1 \ge \mu_2 \ge \cdots \downarrow 0$ (with $0$ as an accumulation point in the spectrum of $\cK_N$), giving $P_{N, m} = \mu_m^{-1} \to +\infty$, and $P_N = \mu_1^{-1} > 0$ is attained by $u_N \in H_0^2(\Omega_N)$ normalized by $\cB_{\Omega_N}(u_N) = 1$. Testing the first variation against $\varphi \in C_c^{\infty}(\Omega_N)$ and integrating $-P_N u_N' \varphi'$ once by parts yields $(B u_N'')'' = -P_N u_N'' - k \ind_{S_N} u_N \in L^2(\Omega_N)$ in $\cD'(\Omega_N)$, hence $u_N'' \in H^2(\Omega_N)$ and $u_N \in H^4(\Omega_N) \subset C^3(\Omega_N)$.
+
+For \eqref{eq:Pfree} on $D = [c, d]$ containing a supported segment $J \subset S_N \cap D$ of length $h > 0$: $\cE_{D, S_N \cap D}(u)^{1/2}$ is an equivalent norm on $H^2(D)$ (if $B\norm{u''}_{L^2(D)}^2 + k\norm{u}_{L^2(J)}^2 = 0$, then $u$ is affine on $D$ and vanishes on $J$, so $u \equiv 0$; Ehrling--Sobolev interpolation on $J$ controls $u(x_0), u'(x_0)$ for $x_0 \in J$ and hence $\norm{u}_{H^2(D)}$). The induced operator $\cK_D$ is compact, self-adjoint, and positive semidefinite with $\ker(\cK_D) = \spn\{1\}$, and restricts to a compact strictly positive operator on the energy-orthogonal complement $\spn\{1\}^{\perp_{\cE_D}}$. Its largest eigenvalue $\mu_1(D) = P_{\mathrm{free}}(D)^{-1} > 0$ is attained by a minimizer $u \in H^2(D)$ with $\cB_D(u) = 1$. Testing against $\varphi \in C_c^{\infty}(D)$ gives $u \in H^4(D)$ solving $B u'''' + P_{\mathrm{free}}(D) u'' + k \ind_{S_N \cap D} u = 0$ a.e.\ on $D$; testing against arbitrary $\varphi \in H^2(D)$ and integrating twice by parts yields $[B u'' \varphi' - (B u''' + P_{\mathrm{free}}(D) u')\varphi]_c^d = 0$, giving the stated natural free boundary conditions.
+\end{proof}
+
+\begin{lemma}[Hilbert-Space Well-Posedness of the Half-Member Problem]
+\label{sm:lem:halfmember}
+The space $\cH_S$ equipped with inner product $\inner{u}{v}_S := \int_0^{\infty} (B u'' v'' + k \ind_S u v)\diff y$ is a Hilbert space, and the trace map $T_0 : \cH_S \to \R^2$, $T_0 v := (v(0), v'(0))^{\T}$, is a bounded linear surjection. Consequently, $\cQ_S(\bm{q}_0) = \bm{q}_0^{\T}\bm{K}(S)\bm{q}_0$ for a unique $\bm{K}(S) \in \Spp$, the unit-moment problem $\min_{v \in \cH_S} (\frac{1}{2}\cE_S(v) - v'(0))$ has a unique minimizer $v^*$ with $(v^*)'(0) = \bm{e}_2^{\T}\bm{K}(S)^{-1}\bm{e}_2$, and the conjugate inward end force is $\bm{f}_0 = (B v'''(0), -B v''(0))^{\T} = \bm{K}(S)\bm{q}_0$.
+\end{lemma}
+
+\begin{proof}
+Because $[0, a] \subset S$, $\cE_S(v) \ge \cE_{[0, a]}(v)$, which defines an equivalent norm on $H^2(0, a)$ by Ehrling--Sobolev interpolation. Hence any Cauchy sequence $\{v_n\} \subset \cH_S$ converges in $H^2(0, a)$ (so $(v_n(0), v_n'(0))$ converges in $\R^2$); combined with $\norm{v''}_{L^2(0, T)}^2 \le B^{-1}\cE_S(v)$ on every $[0, T]$, this gives a limit $v \in H_{\mathrm{loc}}^2([0, \infty))$, and Fatou's lemma yields $v \in \cH_S$ and $\cE_S(v_n - v) \to 0$. Thus $(\cH_S, \inner{\cdot}{\cdot}_S)$ is a Hilbert space.
+
+By Sobolev embedding $H^2(0, a) \hookrightarrow C^1([0, a])$, $T_0$ is bounded; it is surjective by extending smooth compactly supported functions in $[0, a)$ by zero on $[a, \infty)$. Thus $\cH_S = \ker(T_0) \oplus \ker(T_0)^{\perp}$, and $T_0|_{\ker(T_0)^{\perp}}$ is a bijection with inverse $E_S : \R^2 \to \ker(T_0)^{\perp}$. Setting $v_{\bm{q}_0} := E_S \bm{q}_0$ gives $\cQ_S(\bm{q}_0) = \norm{E_S \bm{q}_0}_S^2 = \bm{q}_0^{\T}\bm{K}(S)\bm{q}_0$ with $\bm{K}(S) \in \Spp$. Minimizing $\frac{1}{2}\norm{v}_S^2 - \bm{e}_2^{\T} T_0 v$ first at fixed $\bm{q}_0$ yields $\bm{q}_0^* = \bm{K}(S)^{-1}\bm{e}_2$ and $(v^*)'(0) = C_{\theta M}(S)$. Finally, orthogonality against $\psi \in C_c^{\infty}(0, \infty) \subset \ker(T_0)$ gives $(B v_{\bm{q}_0}'')'' = -k \ind_S v_{\bm{q}_0} \in L_{\mathrm{loc}}^2([0, \infty))$, so $v_{\bm{q}_0} \in H_{\mathrm{loc}}^4([0, \infty)) \subset C^3([0, \infty))$. For any compactly supported $\varphi \in H^2([0, \infty))$, integrating $\bm{q}_0^{\T}\bm{K}(S) T_0 \varphi = \inner{v_{\bm{q}_0}}{\varphi}_S$ twice by parts gives $[B v_{\bm{q}_0}'' \varphi' - B v_{\bm{q}_0}''' \varphi]_0^{\infty} = (B v_{\bm{q}_0}'''(0))\varphi(0) + (-B v_{\bm{q}_0}''(0))\varphi'(0)$, identifying $\bm{f}_0 = \bm{K}(S)\bm{q}_0$.
+\end{proof}
+
+\begin{lemma}[Proof of the Free-Free Winkler Segment Bound \eqref{eq:winkler_free}]
+\label{sm:lem:winkler}
+For every $h > 0$, $P_{\mathrm{Winkler}}^{\mathrm{free}}(h) \ge \min(k h^2 / 24,\, \pi^2 B / (8 h^2)) > 0$.
+\end{lemma}
+
+\begin{proof}
+Let $u \in H^2(0, h)$ with $u' \neq 0$, and project $u$ orthogonally in $L^2(0, h)$ onto $\spn\{1, x - h/2\}$:
+\begin{equation*}
+  u(x) = u_0 + s\left(x - \frac{h}{2}\right) + r(x), \qquad u_0 := \frac{1}{h}\int_0^h u \diff x, \qquad s := \frac{12}{h^3}\int_0^h \left(x - \frac{h}{2}\right) u \diff x.
+\end{equation*}
+Then $\int_0^h r \diff x = \int_0^h (x - h/2) r \diff x = 0$, $r'' = u''$, and $L^2$-orthogonality gives $\norm{u}_{L^2}^2 = h u_0^2 + \frac{h^3}{12} s^2 + \norm{r}_{L^2}^2 \ge \frac{h^3}{12} s^2$, so $h s^2 \le \frac{12}{h^2}\norm{u}_{L^2}^2$. We claim $r'$ vanishes at some $\xi \in (0, h)$: this is trivial if $r \equiv 0$, while if $r \neq 0$ then $r \in C^1([0, h])$ must strictly change sign at least twice in $(0, h)$ (if $r$ had no interior sign change then $\int_0^h r \neq 0$; if it changed sign once at $x_0 \in (0, h)$ then $(x - x_0) r(x)$ would have constant sign and non-zero integral, contradicting $\int_0^h (x - x_0) r \diff x = 0$). By Rolle's theorem, $r'(\xi) = 0$ for some $\xi \in (0, h)$. Applying the 1D mixed Dirichlet--Neumann Poincar\'e inequality $\int_0^L \abs{f}^2 \le \frac{4 L^2}{\pi^2}\int_0^L \abs{f'}^2$ (for $f(0) = 0$) to $r'$ on $[0, \xi]$ and $[\xi, h]$ gives $\norm{r'}_{L^2}^2 \le \frac{4 h^2}{\pi^2}\norm{u''}_{L^2}^2$. Since $u' = s + r'$, Young's inequality $\norm{u'}_{L^2}^2 \le 2 h s^2 + 2\norm{r'}_{L^2}^2$ gives
+\begin{equation*}
+  \norm{u'}_{L^2}^2 \le \frac{24}{k h^2}\bigl(k\norm{u}_{L^2}^2\bigr) + \frac{8 h^2}{\pi^2 B}\bigl(B\norm{u''}_{L^2}^2\bigr) \le \max\!\left(\frac{24}{k h^2},\; \frac{8 h^2}{\pi^2 B}\right)\!\bigl(B\norm{u''}_{L^2}^2 + k\norm{u}_{L^2}^2\bigr),
+\end{equation*}
+proving \eqref{eq:winkler_free}.
+\end{proof}
+
+\begin{lemma}[Proof of the Elementary Single-Bay Lower Bound \eqref{eq:hermite_lb}]
+\label{sm:lem:hermite}
+In a fixed unit reference length $\ell_0 = 1$ (which also sets the dimensional scaling of the displayed numerical constants), for every $g > 0$ and $\kappa > 0$,
+\begin{equation*}
+  \Lambda(g, \kappa) \ge \max\!\left(\frac{4\pi^2 B}{g^2 + \frac{2\pi^2 B}{\kappa}\bigl(g + \frac{6}{g}\bigr)},\; \min\!\left(\frac{2B}{g^2},\; \frac{\kappa}{4g}\right)\right).
+\end{equation*}
+\end{lemma}
+
+\begin{proof}
+Let $u \in H^2(0, g)$ with $u' \neq 0$, write $w_0 = u(0)$, $\theta_0 = u'(0)$, $w_g = u(g)$, $\theta_g = u'(g)$, $s := (w_g - w_0)/g$, and $\norm{\bm{q}}^2 := w_0^2 + \theta_0^2 + w_g^2 + \theta_g^2$. Let $h \in \cP_3([0, g])$ be the cubic Hermite interpolant matching $(w_0, \theta_0, w_g, \theta_g)$, so $v := u - h \in H_0^2(0, g)$. Since $h'''' \equiv 0$, integrating by parts twice gives $\int_0^g v'' h'' \diff x = 0$, hence $\norm{u''}_{L^2}^2 = \norm{v''}_{L^2}^2 + \norm{h''}_{L^2}^2$. Because $w := v' \in H_0^1(0, g)$ satisfies $w(0) = w(g) = 0$ and $\int_0^g w \diff x = 0$, expanding $w$ in the periodic Fourier basis on $[0, g]$ yields by Parseval's identity $B\norm{v''}_{L^2}^2 = B\norm{w'}_{L^2}^2 \ge \frac{4\pi^2 B}{g^2}\norm{v'}_{L^2}^2$. Direct integration of the cubic Hermite polynomial gives
+\begin{align*}
+  \norm{h''}_{L^2}^2 &= \frac{1}{g}\Bigl(3(2s - \theta_0 - \theta_g)^2 + (\theta_0 - \theta_g)^2\Bigr), \\
+  \norm{h'}_{L^2}^2 &= \frac{g}{15}\Bigl(18 s^2 - 3 s(\theta_0 + \theta_g) + 2\theta_0^2 - \theta_0\theta_g + 2\theta_g^2\Bigr),
+\end{align*}
+and the sum-of-squares identity
+\begin{align*}
+  \frac{3}{2} s^2 + \frac{1}{2}(\theta_0^2 + \theta_g^2) - \frac{\norm{h'}_{L^2}^2}{g}
+  &= \frac{1}{30}\Bigl(3(s + \theta_0)^2 + 3(s + \theta_g)^2 + 3 s^2 \\
+  &\qquad\quad + 7(\theta_0^2 + \theta_g^2) + (\theta_0 + \theta_g)^2\Bigr) \ge 0
+\end{align*}
+gives $\norm{h'}_{L^2}^2 \le g(\frac{3}{2} s^2 + \frac{1}{2}(\theta_0^2 + \theta_g^2))$.
+
+\emph{First bound ($g \to \infty$):} Using $\frac{3 g}{2} s^2 \le \frac{3}{g}(w_0^2 + w_g^2)$ gives $\norm{h'}_{L^2}^2 \le (\frac{3}{g} + \frac{g}{2})\norm{\bm{q}}^2$. Setting $\epsilon := \frac{4\pi^2 B}{\kappa g^2}(\frac{3}{g} + \frac{g}{2}) = \frac{2\pi^2 B}{\kappa g^2}(g + \frac{6}{g}) > 0$ and applying $\norm{u'}_{L^2}^2 \le (1 + \epsilon)\norm{v'}_{L^2}^2 + (1 + \epsilon^{-1})\norm{h'}_{L^2}^2$ gives
+\begin{align*}
+  B\norm{u''}_{L^2}^2 + \kappa\norm{\bm{q}}^2 &\ge \frac{4\pi^2 B}{g^2}\norm{v'}_{L^2}^2 + \frac{\kappa}{\frac{3}{g} + \frac{g}{2}}\norm{h'}_{L^2}^2 \\
+  &\ge \frac{4\pi^2 B}{g^2(1 + \epsilon)}\norm{u'}_{L^2}^2 = \frac{4\pi^2 B}{g^2 + \frac{2\pi^2 B}{\kappa}\bigl(g + \frac{6}{g}\bigr)}\norm{u'}_{L^2}^2.
+\end{align*}
+
+\emph{Second bound ($g \to 0^+$):} Using $s^2 \le \frac{1}{2}(2s - \theta_0 - \theta_g)^2 + (\theta_0^2 + \theta_g^2)$ gives $\norm{h'}_{L^2}^2 \le \frac{g^2}{4B}(B\norm{h''}_{L^2}^2) + \frac{2g}{\kappa}(\kappa\norm{\bm{q}}^2)$, hence $B\norm{h''}_{L^2}^2 + \kappa\norm{\bm{q}}^2 \ge \min(\frac{4B}{g^2}, \frac{\kappa}{2g})\norm{h'}_{L^2}^2$. Combining with $\norm{u'}_{L^2}^2 \le 2\norm{v'}_{L^2}^2 + 2\norm{h'}_{L^2}^2$ yields $B\norm{u''}_{L^2}^2 + \kappa\norm{\bm{q}}^2 \ge \min(\frac{2B}{g^2}, \frac{\kappa}{4g})\norm{u'}_{L^2}^2$, proving \eqref{eq:hermite_lb}.
+\end{proof}
+
+\begin{lemma}[Proof of Multi-Bay Midpoint Single-Cell Exclusion \eqref{eq:cell_lb}--\eqref{eq:cell_len}]
+\label{sm:lem:cell}
+With the convention $\Lambda(0, \kappa) := +\infty$, the cell and multi-bay lower bounds \eqref{eq:cell_lb}--\eqref{eq:cell_len} hold for every $g \ge 0$ and every free-cut block $\cD$.
+\end{lemma}
+
+\begin{proof}
+At $g = 0$, splitting $\cD_0 = [-a/2, a/2]$ at $0$ gives $P_{\mathrm{cell}}^{\mathrm{free}}(0) = P_{\mathrm{Winkler}}^{\mathrm{free}}(a) \ge P_{\mathrm{half}} > \frac{1}{2} P_{\mathrm{half}}$ by the mediant inequality. For $g > 0$, set $P := \min(\frac{1}{2} P_{\mathrm{half}},\, \Lambda(g, \kappa_0 / 2))$. For any $u \in H^2(\cD_g)$, by definition of $P_{\mathrm{half}}$ and $\bm{K}_{\mathrm{free}}(a/2)$,
+\begin{align*}
+  \cE_{[-a/2, 0]}(u) - P \int_{-a/2}^0 \abs{u'}^2 \diff x &\ge \left(1 - \frac{P}{P_{\mathrm{half}}}\right)\cE_{[-a/2, 0]}(u) \\
+  &\ge \frac{1}{2}\bm{q}_L(u)^{\T}\bm{K}_{\mathrm{free}}(a/2)\bm{q}_L(u) \ge \frac{\kappa_0}{2}\bigl(u(0)^2 + u'(0)^2\bigr),
+\end{align*}
+and symmetrically on $[g, g + a/2]$. Adding the gap $[0, g]$ yields $\cE_{\cD_g}(u) - P \int_{\cD_g} \abs{u'}^2 \diff x \ge (\Lambda(g, \kappa_0 / 2) - P)\int_0^g \abs{u'}^2 \diff x \ge 0$, proving \eqref{eq:cell_lb}.
+
+For any block $\cD$ with $m$ bays, cutting every interior pad of length $a$ and any outer pad of length $a$ at its midpoint partitions $\cD$ into $m$ disjoint cells $\cD_{g_1}, \dots, \cD_{g_m}$ plus up to two standalone half-pads of length $a/2$. Summing $\cE_{D_r}(u) \ge P_{\mathrm{free}}(D_r)\cB_{D_r}(u)$ (which holds trivially if $\cB_{D_r}(u) = 0$) over all pieces and dividing by $\cB_{\cD}(u) > 0$ establishes \eqref{eq:block_lb}. Finally, set $c_2 := 4\pi^2 B / \kappa_0$ and $g_* := \max(1,\, 24 / c_2)$. For $0 \le g \le g_*$, \eqref{eq:hermite_lb}--\eqref{eq:cell_lb} give $P_{\mathrm{cell}}^{\mathrm{free}}(g) \ge p_* := \min(\frac{1}{2} P_{\mathrm{half}},\, 2B / g_*^2,\, \kappa_0 / (8 g_*)) > 0$; for $g > g_*$, $6 c_2 / g \le c_2^2 / 4$ implies $g^2 + c_2(g + 6/g) \le (g + c_2 / 2)^2$ and $2\pi\sqrt{B / \Lambda(g, \kappa_0 / 2)} \le g + c_2 / 2$. Setting $C_{\mathrm{cell}} := \max(c_2 / 2,\, 2\pi\sqrt{B / p_*})$ proves \eqref{eq:cell_len}.
+\end{proof}
+
+% ============================================================================
+\section{Deferred Technical Proofs from Sections~\ref{sec:compliance} and~\ref{sec:evt}}
+\label{sm:sec:extra_proofs}
+
+\begin{proof}[Proof of Lemma~\ref{lem:riccati}]
+(1) On $[0, g]$, $v'''' = 0$, so $F(y) = B v'''(y) \equiv F_0$ is constant and $M(y) = -B v''(y) = M_0 - F_0 y$, giving $\bm{f}(g) = \bm{S}_g \bm{f}(0)$ and $\bm{f}(0) = \bm{S}_g^{-1} \bm{f}(g)$. Integrating $v''(y) = B^{-1}(F_0 y - M_0)$ twice backward from $g$ to $0$ yields
+\begin{equation*}
+  v'(0) = v'(g) + B^{-1}\bigl(M_0 g - \tfrac{1}{2} F_0 g^2\bigr), \quad v(0) = v(g) - g v'(g) + B^{-1}\bigl(\tfrac{1}{3} F_0 g^3 - \tfrac{1}{2} M_0 g^2\bigr),
+\end{equation*}
+i.e., $\bm{q}(0) = \bm{S}_g^{\T}\bm{q}(g) + \bm{D}_g\bm{f}(0) = \bm{S}_g^{\T}\bm{q}(g) + \bm{D}_g\bm{S}_g^{-1}\bm{f}(g)$, proving \eqref{eq:Tgap}. Since $\bm{D}_g = \bm{D}_g^{\T}$, direct block multiplication gives $\bm{T}_{\mathrm{gap}}(g)^{\T}\bm{J}_4\bm{T}_{\mathrm{gap}}(g) = \bm{J}_4$. Variationally, minimizing $B \int_0^g \abs{v''}^2 \diff y + \bm{q}(g)^{\T}\bm{K}_R\bm{q}(g)$ subject to $\bm{q}(0) = \bm{q}_0$ produces $v'''' = 0$ on $(0, g)$ and natural condition $\bm{f}(g) = \bm{K}_R \bm{q}(g)$; substituting $\bm{q}(g) = \bm{C}_R \bm{S}_g \bm{f}(0)$ gives $\bm{q}(0) = \Psi_g(\bm{C}_R)\bm{f}(0)$, and integrating twice by parts using $v'''' = 0$ yields $B \int_0^g \abs{v''}^2 \diff y = [B v'' v' - B v''' v]_0^g = \bm{q}(0)^{\T}\bm{f}(0) - \bm{q}(g)^{\T}\bm{f}(g)$, where the right endpoint term cancels the terminal spring energy $\bm{q}(g)^{\T}\bm{K}_R\bm{q}(g)$ via $\bm{f}(g) = \bm{K}_R\bm{q}(g)$, confirming minimum energy $\bm{q}_0^{\T}\bm{f}(0) = \bm{q}_0^{\T}\Psi_g(\bm{C}_R)^{-1}\bm{q}_0$. Since $\det \bm{S}_g = 1$ and $\bm{D}_g \succeq \bm{0}$, $\bm{C}_R \succ \bm{0}$ implies $\Psi_g(\bm{C}_R) \succ \bm{0}$.
+
+(2) On $[0, a]$, the ODE $B v'''' + k v = 0$ is Hamiltonian: $\bm{z}'(y) = \bm{H}\bm{z}(y)$ with
+\begin{equation*}
+  \bm{H} =
+  \begin{pmatrix}
+    0 & 1 & 0 & 0 \\
+    0 & 0 & 0 & -B^{-1} \\
+    -k & 0 & 0 & 0 \\
+    0 & 0 & -1 & 0
+  \end{pmatrix}, \qquad
+  \bm{H}^{\T}\bm{J}_4 + \bm{J}_4\bm{H} = \bm{0},
+\end{equation*}
+so $\bm{T}_{\mathrm{supp}}(a) = e^{-a\bm{H}}$ is symplectic. Because $\int_0^a (B\abs{v''}^2 + k\abs{v}^2) \diff y = 0 \Leftrightarrow v \equiv 0$, we have $\bm{K}_{\mathrm{supp}}(a) \succ \bm{0}$, whence $\bm{D} \succ \bm{0}$ and $\bm{A}_0 = \bm{A} - \bm{B}_{12}\bm{D}^{-1}\bm{B}_{12}^{\T} \succ \bm{0}$. Minimizing $\bm{q}_0^{\T}\bm{A}\bm{q}_0 + 2\bm{q}_0^{\T}\bm{B}_{12}\bm{q}_a + \bm{q}_a^{\T}(\bm{D} + \bm{K}_R)\bm{q}_a$ over $\bm{q}_a \in \R^2$ gives the first Schur complement in \eqref{eq:Fa}; applying the resolvent identity $\bm{D}^{-1} - (\bm{D} + \bm{K}_R)^{-1} = \bm{D}^{-1}(\bm{D}^{-1} + \bm{K}_R^{-1})^{-1}\bm{D}^{-1}$ for $\bm{K}_R \succ \bm{0}$ gives the second.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:extremal}(2) and~(4)]
+\emph{Part~(2) (Krylov-basis adjugate derivation of $\bm{K}_{\mathrm{free}}(a)$ and $\bm{K}_{\mathrm{clamped}}(a)$).} On the finite pad $[0, a]$, introduce the reversed dimensionless coordinate $z := \beta(a - y) \in [0, \alpha]$ (so $y = a \Leftrightarrow z = 0$, $y = 0 \Leftrightarrow z = \alpha$, and $\frac{\mathrm{d}}{\mathrm{d} y} = -\beta \frac{\mathrm{d}}{\mathrm{d} z}$) and the Krylov basis of $\tilde{v}^{(4)} + 4\tilde{v} = 0$:
+\begin{align*}
+  \phi_1(z) &= \cosh z \cos z, & \phi_2(z) &= \tfrac{1}{2}(\cosh z \sin z + \sinh z \cos z), \\
+  \phi_3(z) &= \tfrac{1}{2}\sinh z \sin z, & \phi_4(z) &= \tfrac{1}{4}(\cosh z \sin z - \sinh z \cos z),
+\end{align*}
+which satisfies the cyclic derivative identities $\phi_4' = \phi_3$, $\phi_3' = \phi_2$, $\phi_2' = \phi_1$, $\phi_1' = -4\phi_4$ and $\phi_j^{(m-1)}(0) = \delta_{j m}$ for $1 \le j, m \le 4$. Thus the free-end subspace ($\tilde{v}''(0) = \tilde{v}'''(0) = 0$) is spanned by $(\phi_1, \phi_2)$ and the clamped-end subspace ($\tilde{v}(0) = \tilde{v}'(0) = 0$) is spanned by $(\phi_3, \phi_4)$. At $z = \alpha$, the dimensionless displacement and force matrices $\bm{Q}_f = \bigl(\begin{smallmatrix} \phi_1 & \phi_2 \\ -\phi_1' & -\phi_1 \end{smallmatrix}\bigr)$, $\bm{F}_f = \bigl(\begin{smallmatrix} 4\phi_2 & 4\phi_3 \\ 4\phi_3 & 4\phi_4 \end{smallmatrix}\bigr)$ (free) and $\bm{Q}_c = \bigl(\begin{smallmatrix} \phi_3 & \phi_4 \\ -\phi_2 & -\phi_3 \end{smallmatrix}\bigr)$, $\bm{F}_c = \bigl(\begin{smallmatrix} 4\phi_4 & -\phi_1 \\ -\phi_1 & -\phi_2 \end{smallmatrix}\bigr)$ (clamped) have Wronskians
+\begin{equation*}
+  \det \bm{Q}_f = -(\phi_1^2 - \phi_1'\phi_2) = -\tfrac{1}{2} D_+(\alpha), \qquad \det \bm{Q}_c = -(\phi_3^2 - \phi_2\phi_4) = -\tfrac{1}{8} D_-(\alpha).
+\end{equation*}
+Direct multiplication of adjugates yields $\bm{F}_f \adj(\bm{Q}_f) = -\frac{1}{2}\tilde{\bm{M}}_0(\alpha)$ and $\bm{F}_c \adj(\bm{Q}_c) = -\frac{1}{8}\tilde{\bm{M}}_0(\alpha)$, where $\tilde{\bm{M}}_0(\alpha)$ is the dimensionless factor of $\bm{M}_0(\alpha)$ (with $B = \beta = 1$). Reinstating the diagonal scaling $\diag(B\beta^3, B\beta^2)\,(\cdot)\,\diag(1, \beta^{-1})$ cancels the factors $-\frac{1}{2}$ and $-\frac{1}{8}$, giving $\bm{K}_{\mathrm{free}}(a) = D_+(\alpha)^{-1}\bm{M}_0(\alpha)$ and $\bm{K}_{\mathrm{clamped}}(a) = D_-(\alpha)^{-1}\bm{M}_0(\alpha) = R(\alpha)\bm{K}_{\mathrm{free}}(a)$ identically.
+
+\emph{Part~(4) (Essential attainment, non-degeneracy, and independence).} For any $M > 0$, on the positive-probability event $\{g_1 > M\}$, since $\bm{C}^{(1)} \succeq \bm{C}_{\infty} \succ \bm{0}$, we have $\Psi_{g_1}(\bm{C}^{(1)}) \succeq \bm{D}_{g_1}$. From $\tr(\bm{D}_{g_1}) = B^{-1}(g_1^3/3 + g_1)$ and $\det(\bm{D}_{g_1}) = g_1^4/(12 B^2)$, we have $\lambda_{\min}(\bm{D}_{g_1}) \ge \det(\bm{D}_{g_1})/\tr(\bm{D}_{g_1}) = g_1/(4 B(1 + 3 g_1^{-2})) \to +\infty$ as $g_1 \to \infty$, so $\Phi_{g_1}(\bm{K}^{(1)}) \preceq \bm{D}_{g_1}^{-1} \to \bm{0}$ uniformly in $(g_2, g_3, \dots)$. Continuity of $\cF_a$ at $\bm{0}$ gives $\bm{C}(S) \to \bm{C}_{\mathrm{free}}(a)$, hence $\esssup C_i^{\pm} = C_{\max}(B, k, a)$. Conversely, for any integer $m \ge 1$, domain restriction to $[0, X_{m+1}]$ with free cut at $X_{m+1} = y_m + a$ gives $\bm{K}_{m+1}^{\mathrm{end\text{-}free}} \preceq \bm{K}(S)$, hence $C_{\theta M}(S) \le C_{m+1}^{\mathrm{end\text{-}free}}(g_1, \dots, g_m)$. This finite Riccati composition is continuous on $[0, \infty)^m$ and equals $C_{\max}(B, k, (m + 1)a)$ at $(0, \dots, 0)$, where the first $m + 1$ pads coalesce into $[0, (m + 1)a]$. Given $\delta > 0$, choose $m$ so that $C_{\max}(B, k, (m + 1)a) < C_{\min}(B, k) + \delta/2$, and then $\epsilon > 0$ so that $g_1, \dots, g_m < \epsilon \Rightarrow C_{\theta M}(S) < C_{\min}(B, k) + \delta$. Since $\PP(G_1 < \epsilon, \dots, G_m < \epsilon) = (1 - e^{-\lambda\epsilon})^m > 0$, we get $\essinf C_i^{\pm} = C_{\min}(B, k)$. Finally, $C_{\max}(B, k, a) > C_{\min}(B, k)$ strictly for every $a > 0$ (the unique minimizer on $[0, \infty)$ is non-zero on $(a, \infty)$, so $\cE_{[0, a]}(v^*) < \cE_{[0, \infty)}(v^*)$), giving $\Var(C_i^{\pm}) > 0$. Because $C_i^-$ depends only on $\{G_j : j < i\}$ and $C_i^+$ only on $\{G_j : j > i\}$, $(G_i, C_i^-, C_i^+)$ are mutually independent with $C_i^- \stackrel{d}{=} C_i^+$, yielding $\E[e^{\lambda B(C_i^- + C_i^+)}] = M_C(\lambda)^2 < \infty$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:unique}]
+Uniqueness of $j_N^*$ is immediate because $G_1, \dots, G_N$ are i.i.d.\ with a continuous density. For $i_N^*$, fix $1 \le i < j \le N$ and condition on $\{G_r : r \neq i\}$, treating $g := G_i \in (0, \infty)$ as the sole variable. Then $C_i^-, C_i^+, C_j^+$ are independent of $g$, so $L_i(g) = g + c_0$ with $c_0$ independent of $g$. Meanwhile, $C_j^-(g)$ is the $(2, 2)$ entry of the SPD compliance matrix obtained by applying the rational gap map $\Psi_g(\bm{C}_i^-) = \bm{S}_g^{\T}\bm{C}_i^-\bm{S}_g + \bm{D}_g$ to $\bm{C}_i^- \in \Spp$ and then composing $j - i$ gap--support Riccati updates $\cF_a$ and $\Phi_{G_r}$ ($r = i + 1, \dots, j - 1$). Because each update consists of affine operations and inversions of strictly positive-definite $2 \times 2$ matrices (preserving $\Spp$), the map $g \mapsto C_j^-(g)$ is real-analytic on $(0, \infty)$. By Theorem~\ref{thm:compliance}(2), $C_j^-(g) \in [C_{\min}, C_{\max}]$ is uniformly bounded, so the real-analytic function
+\begin{equation*}
+  F(g) := L_i(g) - L_j(g) = g + c_0 - G_j - B\bigl(C_j^-(g) + C_j^+\bigr) \xrightarrow{g \to +\infty} +\infty
+\end{equation*}
+is not identically zero on $(0, \infty)$. By the identity theorem for real-analytic functions, $\{g > 0 : F(g) = 0\}$ is at most countable and hence has Lebesgue measure zero. Since $G_i \sim \Exp(\lambda)$ is independent of $\{G_r : r \neq i\}$, Fubini's theorem gives $\PP(L_i = L_j) = 0$; taking the union over all $\binom{N}{2}$ pairs proves a.s.\ uniqueness of $i_N^*$. The identical argument (with $C_{j, N}^{-, \mathrm{fin}}(g) \in [C_{\max}/R(\alpha), C_{\max}]$ bounded) proves a.s.\ uniqueness of $i_{N, \mathrm{fin}}^*$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:ppp}(1)]
+By \cite{Resnick1987}, it suffices to verify Laplace functional convergence $\E[e^{-\int f \diff \cN_N}] \to \exp(-\int (1 - e^{-f})\diff\Lambda)$ for every bounded nonnegative Lipschitz $f : \R \times [t_{\min}, t_{\max}] \to [0, \infty)$ vanishing for $x < a_0$ (with Lipschitz constant $L_f$). Fix $m \ge 1$ and let $C_{i, m}^{\pm, \mathrm{free}}$ be the endpoint-free compliances truncated at $m$ outward pads; set $\epsilon_m := 2 B C_1 e^{-\eta(\alpha) m}$, $T_i^{(m)} := \lambda B(C_{i, m}^{-, \mathrm{free}} + C_{i, m}^{+, \mathrm{free}})$, and $\cN_N^{(m)} := \sum_{i=1}^N \delta_{(X_{N, i}, T_i^{(m)})}$. Since $0 \le T_i^{(m)} - T_i \le \lambda \epsilon_m$ deterministically by Theorem~\ref{thm:compliance} \eqref{eq:scalar_trunc} and $e^{-u}$ is $1$-Lipschitz on $[0, \infty)$, for every $N > e^{-a_0}$,
+\begin{equation}
+  \label{sm:eq:laplace_trunc}
+  \begin{aligned}
+    \abs[\Big]{\E\bigl[e^{-\int f \diff \cN_N}\bigr] - \E\bigl[e^{-\int f \diff \cN_N^{(m)}}\bigr]} &\le \E\!\left[\sum_{i=1}^N \ind_{\{X_{N, i} \ge a_0\}} L_f \lambda \epsilon_m\right] \\
+    &= L_f \lambda \epsilon_m e^{-a_0},
+  \end{aligned}
+\end{equation}
+which vanishes uniformly in $N$ as $m \to \infty$.
+
+For fixed $m \ge 1$, partition $\{1, \dots, N\}$ into $k_N := \lfloor N / (b_N + 2m) \rfloor$ disjoint big blocks $A_1, \dots, A_{k_N}$ of length $b_N := \lfloor \sqrt{N} \rfloor$, separated by buffer blocks of length $2m$, plus a remainder set $B_{\mathrm{rem}}$ of cardinality $\abs{B_{\mathrm{rem}}} \le 2 m k_N + b_N + 2m = O(\sqrt{N})$. Set $Z_r := \sum_{i \in A_r} f(X_{N, i}, T_i^{(m)})$. Because the joint truncated gap--mark sequence $\{(X_{N, i}, T_i^{(m)})\}$ is stationary and $(2m)$-dependent (since $(X_{N, i}, T_i^{(m)})$ is a measurable function of $(G_{i - m + 1}, \dots, G_{i + m - 1})$), the block sums $Z_1, \dots, Z_{k_N}$ are i.i.d., and
+\begin{equation*}
+  \abs[\Big]{\E\bigl[e^{-\int f \diff \cN_N^{(m)}}\bigr] - \bigl(\E[e^{-Z_1}]\bigr)^{k_N}} \le \norm{f}_{\infty}\abs{B_{\mathrm{rem}}}\frac{e^{-a_0}}{N} = O(N^{-1/2}) \to 0.
+\end{equation*}
+On $A_1 = \{1, \dots, b_N\}$, put $E_i := \{X_{N, i} \ge a_0\}$ and $Y_i := f(X_{N, i}, T_i^{(m)}) \ge 0$ (zero outside $E_i$). Whenever $n := \sum_{i=1}^{b_N} \ind_{E_i} \le 1$, we have $1 - e^{-Z_1} = \sum_{i=1}^{b_N} (1 - e^{-Y_i})$ identically; whenever $n \ge 2$, the discrepancy is at most $n \le n(n - 1) = \sum_{i \neq j} \ind_{E_i \cap E_j}$. Taking expectations and using independence of $E_i$ and $E_j$ ($i \neq j$),
+\begin{equation*}
+  \abs[\Big]{(1 - \E[e^{-Z_1}]) - b_N \E[1 - e^{-Y_1}]} \le b_N(b_N - 1)\left(\frac{e^{-a_0}}{N}\right)^2 = O(N^{-1}).
+\end{equation*}
+By independence of $X_{N, 1}$ and $T_1^{(m)}$, for $N > e^{-a_0}$,
+\begin{equation*}
+  \E[1 - e^{-Y_1}] = \frac{1}{N}\int_{a_0}^{\infty}\int \bigl(1 - e^{-f(x, t)}\bigr) e^{-x}\diff x \diff\mu_{T^{(m)}}(t) =: \frac{I_m(f)}{N}.
+\end{equation*}
+Since $k_N b_N / N \to 1$ and $k_N \cdot O(N^{-1}) = O(N^{-1/2}) \to 0$, we obtain $(\E[e^{-Z_1}])^{k_N} \to e^{-I_m(f)}$. Passing $m \to \infty$ using \eqref{sm:eq:laplace_trunc} and bounded convergence $I_m(f) \to \int (1 - e^{-f})\diff\Lambda$ proves $\cN_N \xrightarrow{d} \cN$.
+\end{proof}
+
+\begin{proof}[Witness-Set Verification for Lemma~\ref{lem:ppp}(2)]
+For any $c \in \R$, set $H_c := [c, +\infty] \times [t_{\min}, t_{\max}]$ and $W_c := \{(x, t) \in (c, +\infty) \times [t_{\min}, t_{\max}] : x + t > c + t_{\max}\}$. Note that every $(x, t)$ with $x < +\infty$ and $x + t > c + t_{\max}$ automatically satisfies $x > c + t_{\max} - t \ge c$. Let $U_c$ be the open set of finite simple counting measures $\nu = \sum_{r=1}^m \delta_{(x_r, t_r)}$ on $H_c$ ($m \ge 2$) such that: (i) $\nu(\{+\infty\} \times [t_{\min}, t_{\max}]) = 0$ and all $x_r \in (c, +\infty)$; (ii) $\nu(W_c) \ge 2$, i.e., at least two finite witness atoms satisfy $x_r + t_r > c + t_{\max}$; and (iii) all $x_r$ are pairwise distinct and all $x_r + t_r$ are pairwise distinct. On $\{\cN_N|_{H_c} \in U_c\}$, any atom outside $H_c$ satisfies $x < c$ (so it cannot maximize $x$) and $x + t < c + t_{\max}$ (so it lies strictly below both witness atoms in $W_c$ and cannot attain $Y_{(1)}$ or $Y_{(2)}$). Property (iii) uniquely identifies the atoms attaining $\max x$ and $\max(x + t)$ without bay labels, so $\max(x + t)$, $\lambda(L_{(1)} - L_{(2)})$ (continuous on $U_c$), and $\ind\{i_N^* = j_N^*\}$ (locally constant on $U_c$) are well-defined functionals of $\cN_N|_{H_c}$ alone. Because $\Lambda(\mathrm{d} x, \mathrm{d} t) = e^{-x}\diff x \otimes \mathrm{d}\mu_T(t)$ places zero mass at $\{+\infty\}$, is atomless in $x$ for every fixed $t$, and assigns zero intensity to the boundary line $x + t = c + t_{\max}$, the boundary $\partial U_c$ satisfies $\PP(\cN|_{H_c} \in \partial U_c) = 0$, and
+\begin{equation*}
+  \PP(\cN|_{H_c} \notin U_c) = \PP(\cN(W_c) < 2) = (1 + \mu_c) e^{-\mu_c}, \quad \mu_c := \Lambda(W_c) = e^{-(c + t_{\max})} M_C(\lambda)^2,
+\end{equation*}
+which vanishes as $c \to -\infty$.
+\end{proof}
+
+\begin{remark}[Direct Leadbetter mixing verification]
+\label{sm:rem:leadbetter}
+The marginal limit in \eqref{eq:shifted_max} can also be verified directly via Leadbetter's conditions $D(u_N)$ and $D'(u_N)$ \cite{LeadbetterLindgrenRootzen1983} for $u_N = \lambda^{-1}(\log N + x)$: the deterministic inclusion $\{L_i > u_N\} \subset \{G_i > u_N - 2 B C_{\max}\}$ and independence of $(G_1, G_j)$ ($j \neq 1$) yield $\PP(L_1 > u_N, L_j > u_N) \le e^{4\lambda B C_{\max} - 2x} N^{-2}$ and hence $D'(u_N)$ directly ($N \sum_{j=2}^{\lfloor N/k \rfloor} \PP(L_1 > u_N, L_j > u_N) \le e^{4\lambda B C_{\max} - 2x}/k \to 0$); choosing slowly growing $m_N \to \infty$ with $m_N = o(N)$ and lag $\ell_N = 2 m_N + 1$ replaces block events $\{L_i \le u_N\}$ by the stationary $(2 m_N)$-dependent events $\{L_i^{(m_N)} \le u_N\}$ with threshold-strip probability $\PP(u_N - \epsilon_{m_N} < L_i \le u_N) = O(\epsilon_{m_N}/N)$ per index (by independence of $G_i$ from its mark) and hence total error $O(\epsilon_{m_N}) = O(e^{-\eta m_N}) \to 0$, giving $D(u_N)$.
+\end{remark}
+
+% ============================================================================
+\section{Detailed Symbolic-Check Ledger, Numerical Protocols, and Extended Audits}
+\label{sm:sec:symbolic}
+
+All symbolic verification records and numerical tables in this section (Tables~\ref{sm:tab:symbolic}--\ref{sm:tab:ablation}) are drawn from the archived JSON ledger \texttt{code/verified\us rare\us gap\us data.json} (version~\texttt{2.0}, sections \texttt{module1\us symbolic} and \texttt{module2\us numerical}), generated deterministically by \texttt{code/verify\us rare\us gap.py} (software versions and \texttt{PCG64} seeds in Section~\ref{sm:sec:lean}).
+
+\subsection{Eighteen-Group Symbolic Ledger}
+Module~1 of \texttt{code/verify\us rare\us gap.py} verifies $18$ individually recorded groups of algebraic identities (all $18/18$ passing to exact symbolic zero under runtime guards independent of Python \texttt{-O} optimization, archived under \texttt{module1\us symbolic.verified\us identities} in \texttt{code/verified\us rare\us gap\us data.json}; Table~\ref{sm:tab:symbolic}):
+\begin{itemize}
+  \item the continuous Winkler half-line matrices $\bm{K}_{\infty}$, $\bm{C}_{\infty}$, quadratic-form energy identity $\cE_{[0, \infty)}(v) - \bm{q}_0^{\T}\bm{K}_{\infty}\bm{q}_0 = 0$, and dimensional formula $C_{\min}(B, k) = (B\beta)^{-1} = (4/(B^3 k))^{1/4}$;
+  \item the finite-pad ODE basis, $D_+(\alpha) - D_-(\alpha) = 2$, $\det \bm{M}_0(\alpha) = 4 B^2 \beta^4 D_+(\alpha) D_-(\alpha)$, the reversed-coordinate Krylov cyclic derivatives, Wronskians, and adjugates of Lemma~\ref{lem:extremal}, $\bm{K}_{\mathrm{clamped}}(a) = R(\alpha)\bm{K}_{\mathrm{free}}(a)$, $\bm{C}_{\mathrm{free}}(a)$, and limits $C_{\max}(B, k, a) = 12/(k a^3) + (13\alpha)/(35 B\beta) + O(\alpha^5)$ (verified through order $\alpha^4$ as $\alpha \to 0^+$) and $C_{\max} \to (B\beta)^{-1}$ ($\alpha \to \infty$);
+  \item symplecticity $\bm{T}_{\mathrm{gap}}(g)^{\T}\bm{J}_4\bm{T}_{\mathrm{gap}}(g) = \bm{J}_4$ and M\"obius equivalence to $\Psi_g$ on the gap, conservation of the symplectic form by the support propagator---expressed via the $4 \times 4$ dimensionless ($B = \beta = 1$) fundamental state matrix $\bm{\Phi}(u)$ whose columns are $(v, v', v''', -v'')^{\T}$ evaluated on $\{\cosh u\cos u, \cosh u\sin u, \sinh u\cos u, \sinh u\sin u\}$, so that the dimensionless right-to-left propagator is $\tilde{\bm{T}}_{\mathrm{supp}}(\alpha) = \bm{\Phi}(0)\bm{\Phi}(\alpha)^{-1}$ and $\bm{\Phi}(\alpha)^{\T}\bm{J}_4\bm{\Phi}(\alpha) = \bm{\Phi}(0)^{\T}\bm{J}_4\bm{\Phi}(0)$ is equivalent to $\tilde{\bm{T}}_{\mathrm{supp}}(\alpha)^{\T}\bm{J}_4\tilde{\bm{T}}_{\mathrm{supp}}(\alpha) = \bm{J}_4$ (and hence $\bm{T}_{\mathrm{supp}}(a)^{\T}\bm{J}_4\bm{T}_{\mathrm{supp}}(a) = \bm{J}_4$ after restoring $(B, \beta)$ scaling)---and the Hermite curvature and sum-of-squares identities in Lemma~\ref{sm:lem:hermite};
+  \item scalar elimination \eqref{eq:det_elim}, $\Phi(\sigma, 0) \equiv \sigma - S$, $\partial_\sigma \Phi(\sigma, 0) \equiv 1$, implicit series $\sigma(q) = S - \frac{r^3 + d^3}{3} q^2 + \frac{E^2}{2\pi} q^3 + O(q^4)$, and direct $G^{-1}$-series substitution yielding $s_1 \equiv 0$ and $(s_2, s_3)$ in \eqref{eq:s2_s3}.
+\end{itemize}
+
+\begin{table}[tbp]
+\centering
+\caption{Complete $18$-group symbolic verification ledger executed in \texttt{SymPy 1.14.0} (\texttt{code/verify\us rare\us gap.py}, Module~1, runtime guards independent of Python \texttt{-O}; archived under \texttt{module1\us symbolic.verified\us identities} in \texttt{code/verified\us rare\us gap\us data.json}, version~\texttt{2.0}). Every group simplifies to exact symbolic zero. In Row~13, $\bm{\Phi}(u)$ is the dimensionless ($B = \beta = 1$) fundamental state matrix defined in the text ($\tilde{\bm{T}}_{\mathrm{supp}}(\alpha) = \bm{\Phi}(0)\bm{\Phi}(\alpha)^{-1}$).}
+\label{sm:tab:symbolic}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}r>{\raggedright\arraybackslash}p{0.28\textwidth}>{\raggedright\arraybackslash}p{0.47\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
+\toprule
+\# & Archived Key & Verified Exact Identity & Reference \\
+\midrule
+1  & \texttt{winkler\us half\us line\us energy\us identity} & $\cE_{[0,\infty)}(v_{\infty}) - (w_0 F_0 + \theta_0 M_0) = 0$ & Lem.~\ref{lem:extremal}(3) \\
+2  & \texttt{K\us inf\us and\us C\us inf\us exact} & $\bm{K}_{\infty}$, $\bm{C}_{\infty} = \bm{K}_{\infty}^{-1}$ exact forms & Lem.~\ref{lem:extremal}(3) \\
+3  & \texttt{C\us min\us dimensional\us identity} & $(\bm{C}_{\infty})_{22} = (B\beta)^{-1} = (4/(B^3 k))^{1/4}$ & Eq.~\eqref{eq:scalar_bounds} \\
+4  & \texttt{pad\us ode\us basis\us check} & $\tilde{v}^{(4)} + 4\tilde{v} = 0$ for pad ODE basis & Lem.~\ref{lem:extremal}(2) \\
+5  & \texttt{D\us plus\us minus\us D\us minus\us eq\us 2} & $D_+(\alpha) - D_-(\alpha) = 2$ & Lem.~\ref{lem:extremal}(1) \\
+6  & \texttt{K\us free\us and\us K\us clamped\us exact} & $\bm{K}_{\mathrm{free}} = \bm{M}_0 / D_+$, $\bm{K}_{\mathrm{clamped}} = \bm{M}_0 / D_- = R\bm{K}_{\mathrm{free}}$ & Lem.~\ref{lem:extremal}(2) \\
+7  & \texttt{det\us M0\us exact} & $\det \tilde{\bm{M}}_0(\alpha) = 4 D_+(\alpha) D_-(\alpha)$ & Lem.~\ref{lem:extremal}(1) \\
+8  & \texttt{C\us free\us inverse\us identity} & $(\tilde{\bm{M}}_0 / D_+)\,\tilde{\bm{C}}_{\mathrm{free}} = \bm{I}_2$ & Lem.~\ref{lem:extremal}(3) \\
+9  & \texttt{C\us max\us small\us and\us large\us alpha\us limits} & $B\beta C_{\max} = 3/\alpha^3 + \frac{13}{35}\alpha + O(\alpha^5)$ ($\alpha \to 0^+$); $\to 1$ ($\alpha \to \infty$) & Sec.~\ref{subsec:symbolic} \\
+10 & \texttt{krylov\us cyclic\us derivatives} & $\phi_4' = \phi_3$, $\phi_3' = \phi_2$, $\phi_2' = \phi_1$, $\phi_1' = -4\phi_4$ & Sec.~\ref{sm:sec:extra_proofs} \\
+11 & \texttt{krylov\us wronskians\us and\us adjugates} & $\det \bm{Q}_f = -\frac{1}{2}D_+$, $\det \bm{Q}_c = -\frac{1}{8}D_-$, $\bm{F}_f\adj\bm{Q}_f = -\frac{1}{2}\tilde{\bm{M}}_0$, $\bm{F}_c\adj\bm{Q}_c = -\frac{1}{8}\tilde{\bm{M}}_0$ & Sec.~\ref{sm:sec:extra_proofs} \\
+12 & \texttt{T\us gap\us symplectic\us and\us Psi\us g\us equivalence} & $\bm{T}_{\mathrm{gap}}^{\T}\bm{J}_4\bm{T}_{\mathrm{gap}} = \bm{J}_4$ and M\"obius equivalence to $\Psi_g$ & Eqs.~\eqref{eq:Tgap}--\eqref{eq:Psi_Phi} \\
+13 & \texttt{T\us supp\us symplectic} & $\bm{\Phi}(\alpha)^{\T}\bm{J}_4\bm{\Phi}(\alpha) = \bm{\Phi}(0)^{\T}\bm{J}_4\bm{\Phi}(0)$ & Lem.~\ref{lem:riccati}(2) \\
+14 & \texttt{hermite\us curvature\us and\us sos\us identities} & $\norm{h''}_{L^2}^2$ and $\frac{3}{2}s^2 + \frac{1}{2}(\theta_0^2 + \theta_g^2) - \norm{h'}_{L^2}^2 / g = \mathrm{SOS}/30$ & Lem.~\ref{sm:lem:hermite} \\
+15 & \texttt{single\us bay\us scalar\us det\us elimination} & $\det\bm{M}_{\mathrm{char}}(q) + q[D((1-r d q^2)\sin z - S q \cos z) - H W] = 0$ & Eq.~\eqref{eq:det_elim} \\
+16 & \texttt{Phi\us analytic\us leading\us terms} & $\Phi(\sigma, 0) = \sigma - S$ and $\partial_\sigma \Phi(\sigma, 0) = 1$ & Eq.~\eqref{eq:Phi_def} \\
+17 & \texttt{implicit\us series\us p1\us p2\us p3} & $p_1 = 0$, $p_2 = -(r^3 + d^3)/3$, $p_3 = E^2/(2\pi)$ & Sec.~\ref{subsec:single_bay_proof} \\
+18 & \texttt{single\us bay\us coefficients\us s1\us s2\us s3\us and\us invG\us check} & $s_1 = 0$, $s_2$, $s_3$ in \eqref{eq:s2_s3}, $\Phi(\sigma(G^{-1}), q(G^{-1})) = O(G^{-4})$ & Thm.~\ref{thm:bracketing}(1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Condensed-Inertia First-Root Check, Contraction Test, and Single-Bay Audit}
+Across five deterministic test gap sequences (\texttt{zero\us gaps}, \texttt{short\us gaps\us 0.5}, \texttt{mean\us gaps\us 2.5}, \texttt{large\us gaps\us 10.0}, and \texttt{alternating\us 0\us 10}) in the soft-pad regime ($\alpha = 0.6$, $\lambda = 0.4$), every retained step ratio above the floor $d_T^{(m-1)} > 10^{-13}$ satisfies $d_T^{(m)}/d_T^{(m-1)} \le 0.323231 < \rho(0.6) = 0.9873$ (largest ratio on \texttt{alternating\us 0\us 10}), and $\abs{C_{10}^{\mathrm{free}} - C_{10}^{\mathrm{clamp}}}$ ranges from $4.92 \times 10^{-5}$ (\texttt{zero\us gaps}) down to $2.44 \times 10^{-15}$ (\texttt{mean\us gaps\us 2.5}, at IEEE-754 double roundoff; Thompson distance $5.77 \times 10^{-15}$).
+
+In Section~\ref{subsec:soft}, all six single-bay roots across $G \in \{10, 20, 40, 80, 160,$ $320\}$ (Table~\ref{sm:tab:single_bay})---as well as all $218/218$ roots in the depth-$25$ static-tail ablation check (using continuous-Winkler closure on sides longer than $25$ gaps)---are numerically identified as the first positive root ($< 2\pi / G$) by a float64 condensed-inertia check: for $0 < q < 2\pi / G$, the quadratic form
+\begin{equation*}
+  a_q(u) := B \int_0^G \abs{u''}^2 \diff x + \bm{q}_L(u)^{\T}\bm{K}^-\bm{q}_L(u) + \bm{q}_R(u)^{\T}\bm{K}^+\bm{q}_R(u) - B q^2 \int_0^G \abs{u'}^2 \diff x
+\end{equation*}
+is positive definite on $H_0^2(0, G)$ by the clamped-bay inequality. For any solution $u(x) = b_0 + b_1 x + b_2 \cos(q x) + b_3 \sin(q x)$ of $u'''' + q^2 u'' = 0$ on $(0, G)$ with constant effective shear $V := B(u''' + q^2 u') = B q^2 b_1$, let $\cQ(q), \cF(q) \in \R^{4 \times 4}$ map the coefficient vector $\bm{b} = (b_0, b_1, b_2, b_3)^{\T}$ respectively to the outward-rotation trace rows and conjugate bay boundary-force rows (arising from integrating $B \int_0^G \abs{u''}^2 \diff x - B q^2 \int_0^G \abs{u'}^2 \diff x$ twice by parts):
+\begin{equation*}
+  \cQ(q)\bm{b} = \bigl(u(0),\, -u'(0),\, u(G),\, u'(G)\bigr)^{\T}, \qquad
+  \cF(q)\bm{b} = \bigl(V,\, B u''(0),\, -V,\, B u''(G)\bigr)^{\T}.
+\end{equation*}
+Decomposing $u \in H^2(0, G)$ into its unique $a_q$-stationary boundary extension and a zero-trace remainder yields in exact arithmetic the condensed Schur-complement inertia identity $n_-(a_q) = n_-(\cF(q)\cQ(q)^{-1} + \diag(\bm{K}^-, \bm{K}^+))$ counting buckling loads strictly below $B q^2$ (with multiplicity). Evaluating this $4 \times 4$ matrix in float64 at $q_{\mathrm{lo}} = q(1 - 10^{-5})$ and the pole-clipped upper point $q_{\mathrm{hi}} = \min(q(1 + 10^{-5}),\, \frac{1}{2}(q + 2\pi / G))$ gives $n_-(q_{\mathrm{lo}}) = 0$ and $n_-(q_{\mathrm{hi}}) = 1$ at every tested $G$.
+
+\begin{table}[tbp]
+\centering
+\caption{Asymmetric single-bay root-finding convergence toward Theorem~\ref{thm:bracketing}(1) across $G \in \{10, 20, 40, 80, 160, 320\}$ for the physical Riccati pair $(\bm{C}^-, \bm{C}^+)$ of Section~\ref{subsec:soft} ($s_0 = 2.720008$, $s_1 = 0$, $s_2 = -75.324917$, $E = -0.776197$, $s_3 = 433.553719$; archived under \texttt{single\us bay\us asymptotic\us convergence} in \texttt{code/verified\us rare\us gap\us data.json}, version~\texttt{2.0}, generated by \texttt{code/verify\us rare\us gap.py}). Here $\Delta_0(G) := L_{\mathrm{eff}} - G - s_0$, $\Delta_2(G) := \Delta_0(G) - s_2 G^{-2}$, and $R_4(G) := \Delta_2(G) - s_3 G^{-3}$. All $6/6$ roots pass the float64 condensed-inertia first-root check ($n_-(q_{\mathrm{lo}}) = 0$, $n_-(q_{\mathrm{hi}}) = 1$).}
+\label{sm:tab:single_bay}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$G$ & $L_{\mathrm{eff}} = 2\pi\sqrt{B / P_{\mathrm{bay}}}$ & $\Delta_0(G)$ & $G^2\Delta_0(G)$ & $G^3\Delta_2(G)$ & $G^4 R_4(G)$ \\
+\midrule
+10  & 12.357571  & $-0.362437$ & $-36.2437$ & $390.8122$ & $-427.42$ \\
+20  & 22.588226  & $-0.131781$ & $-52.7126$ & $452.2470$ & $+373.87$ \\
+40  & 42.680169  & $-0.039838$ & $-63.7416$ & $463.3335$ & $+1191.19$ \\
+80  & 82.709128  & $-0.010880$ & $-69.6325$ & $455.3913$ & $+1747.00$ \\
+160 & 162.717174 & $-0.002833$ & $-72.5347$ & $446.4384$ & $+2061.55$ \\
+320 & 322.719286 & $-0.000722$ & $-73.9483$ & $440.5129$ & $+2226.95$ \\
+\midrule
+Limit & --- & $0$ & $s_2 = -75.3249$ & $s_3 = 433.5537$ & $O(1)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mesh-Refinement Convergence, Partition Protocol, Micro-Gap Audit, and Extended Ablation Details}
+\label{sm:sec:protocol}
+
+\emph{FEM mesh refinement.} Table~\ref{sm:tab:mesh} documents mesh-refinement convergence on a single fixed $N = 200$ realization (seed~\texttt{202603}, $0$ coalesced gaps) across four halved meshes $(n_{\mathrm{supp}}, h_{\mathrm{gap}}) \in \{(1, 1.2), (2, 0.6), (4, 0.3),$ $(8, 0.15)\}$, with algebraic relative eigenpair residuals $\le 5.51 \times 10^{-10}$ (largest approximately $5.51 \times 10^{-10}$ at the finest level). At every level, the maximum measured discrete bay slope-mass fraction coincides with the predicted finite-member bay $i_{200, \mathrm{fin}}^*$ (0-based index \texttt{132}). Relative to the finest reference mesh $(8, 0.15)$, the production mesh $(2, 0.6)$ exhibits a relative load discrepancy of $5.22 \times 10^{-6}$, with observed refinement order $3.95$ from level~$1 \to 2$.
+
+\begin{table}[tbp]
+\centering
+\caption{Mesh-refinement check of the $C^1$ Hermite cubic FEM solver on one fixed $N = 200$ realization ($\alpha = 0.6$, $\lambda = 0.4$, seed \texttt{202603}, $0$ coalesced gaps; archived under \texttt{fem\us mesh\us refinement} in \texttt{code/verified\us rare\us gap\us data.json}, version~\texttt{2.0}, generated by \texttt{code/verify\us rare\us gap.py}) across four meshes (\texttt{eigsh} \texttt{tol = 1e-12}, deterministic $v_0$, max algebraic relative eigenpair residual approximately $5.51 \times 10^{-10}$ at level~$3$). At every level the maximum measured bay slope-mass fraction occurs on the predicted bay $i_{200, \mathrm{fin}}^*$ (0-based index \texttt{132}). Relative discrepancies are measured against the finest numerical reference $(8, 0.15)$ ($P_1^h = 0.12974104$); observed refinement orders are $3.35$ (level~$0 \to 1$) and $3.95$ (level~$1 \to 2$).}
+\label{sm:tab:mesh}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ccrrrr@{}}
+\toprule
+Level & Mesh $(n_{\mathrm{supp}}, h_{\mathrm{gap}})$ & $P_1^h$ & $L_{\mathrm{eff}}^h = 2\pi\sqrt{B/P_1^h}$ & Bay $i_{200,\mathrm{fin}}^*$ slope mass & Rel.\ diff.\ vs.\ finest \\
+\midrule
+0 & $(1, 1.20)$ & 0.12974797 & 17.443337 & 0.816754 & $5.34 \times 10^{-5}$ \\
+1 & $(2, 0.60)$ & 0.12974172 & 17.443758 & 0.816738 & $5.22 \times 10^{-6}$ \\
+2 & $(4, 0.30)$ & 0.12974108 & 17.443800 & 0.816737 & $3.39 \times 10^{-7}$ \\
+3 & $(8, 0.15)$ & 0.12974104 & 17.443803 & 0.816736 & reference \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\emph{Exact numerical midpoint-cut partition protocol.} To test two-sided variational bracketing on compatible meshes (Tables~\ref{tab:soft_bracket} and~\ref{tab:strong_bracket} of the main article), we place a mesh node at every support-pad midpoint (even $n_{\mathrm{supp}}$). A trial is \emph{interior-eligible} for block half-width $K$ if $K + 1 \le i_{N, \mathrm{fin}}^* \le N - K$ (1-based). On each eligible trial, we compute the clamped local upper bound $P_{\mathrm{clamp}}^h := P_{\mathrm{clamp}}^h(\cB_{i_{N, \mathrm{fin}}^*})$ on the $(2K + 1)$-bay midpoint-cut block centered at $i_{N, \mathrm{fin}}^*$, and construct a disjoint partition of all of $\Omega_N$ for the discrete global lower bound $P_{\mathrm{free,glob}}^h$ as follows:
+\begin{enumerate}
+  \item Sort candidate bays in descending order of $L_{i, N}^{\mathrm{fin}}$ and retain top contenders within a window of $L_{\max, N}^{\mathrm{fin}}$ (top $\le 25$ bays within $9.0$ at $\alpha = 0.6$; top $\le 20$ bays within $6.0$ at $\alpha = 1.5$).
+  \item Greedily select disjoint interior $(2K + 1)$-bay midpoint-cut blocks from this ordered list (starting with $i_{N, \mathrm{fin}}^*$), skipping any contender within $K$ bays of either member end or whose $(2K + 1)$-bay block overlaps an already selected block; compute each selected block's free-cut discrete load $P_{\mathrm{free}}^h(\cB_c)$ (recording $P_{\mathrm{free}}^h := P_{\mathrm{free}}^h(\cB_{i_{N, \mathrm{fin}}^*})$ for the primary block).
+  \item Partition \emph{every} remaining uncovered bay into a disjoint free-cut single-bay cell $\cD_{G_r}$ with outer half-pads of length $a/2$, and exhaustively evaluate \emph{all} uncovered cells via a dense generalized eigensolve (LAPACK \texttt{eigvalsh(G, K)}) on the identical compatible mesh. Because \texttt{eigvalsh} returns eigenvalues only, residuals are not computed per dense cell; instead, the minimizing uncovered cell is cross-checked against banded \texttt{eigsh} (which measures its eigenpair residual and verifies agreement within the mixed tolerance $\abs{P_{\mathrm{band}} - P_{\mathrm{dense}}} \le 10^{-11}\max(1, P_{\mathrm{dense}})$).
+  \item Bound the two outer \emph{clamped--free} boundary half-pads $[0, a/2]$ and $[L_{\mathrm{tot}, N} - a/2, L_{\mathrm{tot}, N}]$ analytically from below by the mixed Dirichlet--Neumann Poincar\'e cantilever bound $\pi^2 B / a^2$ (valid for every $u \in H^2(0, a/2)$ with $u(0) = u'(0) = 0$ after dropping $k \abs{u}^2 \ge 0$, distinct from the free--free half-pad bound $P_{\mathrm{half}}$ in \eqref{eq:free_partition}).
+\end{enumerate}
+Because $V_h^{\mathrm{glob}} \subset \bigoplus_r V_{h, r}^{\mathrm{free}}$, taking $P_{\mathrm{free,glob}}^h$ as the minimum over all pieces gives a rigorous variational bracket $P_{\mathrm{free,glob}}^h \le P_N^h \le P_{\mathrm{clamp}}^h$ in exact arithmetic. In Tables~\ref{tab:soft_bracket} and~\ref{tab:strong_bracket}, zero-tolerance hold counts ($P_N^h - P_{\mathrm{free,glob}}^h \ge 0$ and $P_{\mathrm{clamp}}^h - P_N^h \ge 0$), worst signed margins, and bracket-width medians use eligible interior trials, whereas load discrepancies and predicted-bay slope-mass medians use all trials (eligible-only medians are archived in JSON and agree within $0.007$, with maximum difference $0.0063$ at soft $N = 50$). Algebraic residuals $\norm{K u - P^h G u}_2 / \norm{K u}_2$ are reported over all global trials (global solves) and eligible interior solves (local clamped and measured free-cut solves) without inferring quantitative eigenvalue error bounds from residuals alone. Using fixed/practical truncation depth checks finite-size discrete bracketing rather than directly testing the asymptotic isolation event $\cG_N$ or error rate in \eqref{eq:global_bracket}.
+
+\emph{Micro-gap regularization sensitivity audit.} Every sampled gap below $g_{\mathrm{coal}} := 10^{-4}$ is coalesced to $0$ identically in both the finite-member Riccati predictor and the conforming FEM mesh. Table~\ref{sm:tab:microgap} breaks down the archived \texttt{micro\us gap\us regularization\us sensitivity} audit across all $3,171$ realizations in the five FEM RNG streams: $46$ realizations contain one coalesced gap ($0$ in Table~\ref{sm:tab:mesh} and Trial~\texttt{253}; coalesced lengths in $[2.47 \times 10^{-6},\, 9.94 \times 10^{-5}]$). Comparing raw versus coalesced gaps across all $46$ affected draws yields $0/46$ changes in $i_{N, \mathrm{fin}}^*$, $\max\abs{L_{\max, N}^{\mathrm{fin}}(\mathrm{raw}) - L_{\max, N}^{\mathrm{fin}}(\mathrm{reg})} = 2.40 \times 10^{-10}$, and $0/46$ changes in $j_N^*$. On all $43$ affected draws with $\min_i G_i \ge 10^{-5}$ (explicitly excluding the $3$ soft-MC draws with $\min_i G_i < 10^{-5}$, none of which are discordant), re-solving the global FEM with the micro-gap explicitly meshed as a single Hermite element gives $0/43$ changes in $F$, $\max\abs{P_N^h(\mathrm{meshed}) - P_N^h(\mathrm{reg})} = 1.09 \times 10^{-10}$ (approximately $1.11 \times 10^{-16}$ on the affected soft-bracketing trial, $0$ on the affected strong-bracketing trial, and $8.33 \times 10^{-17}$ for the production global load of the single affected Table~\ref{sm:tab:ablation} ablation trial, $N = 200$ Trial~\texttt{8}), and maximum bracket-margin shift approximately $1.11 \times 10^{-16}$ ($\le 1.12 \times 10^{-16}$).
+
+\begin{table}[tbp]
+\centering
+\caption{Per-stream micro-gap geometry regularization sensitivity audit ($g_{\mathrm{coal}} = 10^{-4}$; archived under \texttt{micro\us gap\us regularization\us sensitivity} in \texttt{code/verified\us rare\us gap\us data.json}, version~\texttt{2.0}, generated by \texttt{code/verify\us rare\us gap.py}). Every affected draw with $\min_i G_i \ge 10^{-5}$ ($43/46$) is re-solved by global FEM with the micro-gap explicitly meshed as a single Hermite element. Across all $46$ affected draws there are $0/46$ changes in $i_{N,\mathrm{fin}}^*$, $0/46$ changes in $j_N^*$, and $0/43$ changes in $F$; maximum bracket-margin shift across retested bracketing draws is $1.11 \times 10^{-16}$. Dashes (--) denote maxima over an empty set of affected draws.}
+\label{sm:tab:microgap}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrrrrr@{}}
+\toprule
+FEM Stream & Seed & Trials & Affected & $\min G < 10^{-5}$ & Retested & $\max\abs{\Delta L_{\max}^{\mathrm{fin}}}$ & $\max\abs{\Delta P_N^h}$ \\
+\midrule
+Mesh refinement ($N = 200$) & \texttt{202603} & 1    & 0  & 0 & 0  & --                      & -- \\
+Soft bracketing ($\alpha = 0.6$) & \texttt{202604} & 250  & 1  & 0 & 1  & $0.00$                  & $1.11 \times 10^{-16}$ \\
+Soft Monte Carlo ($\alpha = 0.6$) & \texttt{202605} & 2300 & 34 & 3 & 31 & $2.40 \times 10^{-10}$ & $1.09 \times 10^{-10}$ \\
+Strong bracketing ($\alpha = 1.5$) & \texttt{202607} & 120  & 1  & 0 & 1  & $0.00$                  & $0.00$ \\
+Strong Monte Carlo ($\alpha = 1.5$) & \texttt{202608} & 500  & 10 & 0 & 10 & $0.00$                  & $6.38 \times 10^{-16}$ \\
+\midrule
+Total / Max & --- & 3171 & 46 & 3 & 43 & $2.40 \times 10^{-10}$ & $1.09 \times 10^{-10}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\emph{Extended pairwise ablation audit (Table~\ref{sm:tab:ablation}).} Across all $109$ discordant realizations at $N = 200$ ($56$ trials) and $N = 500$ ($53$ trials), the local $K = 8$ windows $[l_i, r_i) := [\max(0, i - 8), \min(N, i + 9))$ carry a full outer physically clamped pad whenever $l_i = 0$ or $r_i = N$ and a clamped half-pad when strictly interior. In $B_{\mathrm{unloaded}}$, geometric stiffness $K_G$ is assembled on the central bay $i$ only ($K_G^{\mathrm{tail}} \equiv 0$, creating a larger kernel for $G$, solved via the same Cholesky $K^{-1}$-based \texttt{eigsh} operator); in $B_{\mathrm{loaded}}$, $K_G$ is assembled across both the central bay and its tails. The continuum static-tail comparison (Static $P_{\mathrm{bay}}$) evaluates \eqref{eq:Pbay} using depth-$25$ outward Riccati compliances with continuous-Winkler closure ($\bm{K}_{\infty}$) on sides longer than $25$ gaps (with all $218/218$ roots verified as first roots by the float64 condensed-inertia check above). Derived directly from the solver-returned windows $[l_i, r_i)$, none of the $109$ pairs are adjacent ($\abs{F - i_{N,\mathrm{fin}}^*} = 1$); $14$ have overlapping bay windows ($9$ at $N = 200$, $5$ at $N = 500$), $13$ touch a physical member boundary ($l_i = 0$ or $r_i = N$: $12$ at $N = 200$, $1$ at $N = 500$, with $2$ at $N = 200$ both overlapping and boundary-touching), and $84$ have disjoint bay windows with neither window touching a physical end ($37$ at $N = 200$, $47$ at $N = 500$). The single unresolved $N = 200$ case (Trial~\texttt{176}, $F = 196$, $i_{200, \mathrm{fin}}^* = 192$, 0-based) is an overlapping boundary-touching pair whose clipped $K = 8$ window $[188, 200)$ is strictly nested inside $[184, 200)$: variational domain inclusion forces $P_{\mathrm{loaded}}^h(\cB_{192}) \le P_{\mathrm{loaded}}^h(\cB_{196})$ (with archived unrounded difference $P_{\mathrm{loaded}}^h(\cB_{196}) - P_{\mathrm{loaded}}^h(\cB_{192}) = +1.028 \times 10^{-9}$), and the archived local mode fractions confirm that \emph{both} clipped loaded windows assign their largest recorded bay slope mass to bay~\texttt{196} (about $52.015\%$ of local slope mass on bay~\texttt{196} in each window---$52.02\%$ and $52.01\%$---versus $0.016\%$ on bay~\texttt{192} in the wider window).
+
+\begin{table}[tbp]
+\centering
+\caption{Controlled \emph{pairwise} same-block ablation across all $109$ persistent discordant realizations ($F \neq i_{N,\mathrm{fin}}^*$) in the $N = 200$ and $N = 500$ soft-pad batches ($\alpha = 0.6$, $\lambda = 0.4$; archived under \texttt{discordant\us mechanism\us audit} in \texttt{code/verified\us rare\us gap\us data.json}, version~\texttt{2.0}, generated by \texttt{code/verify\us rare\us gap.py}). Each row compares the two supplied candidates $i \in \{F, i_{N,\mathrm{fin}}^*\}$ on identical clamped $K = 8$ blocks (for each fixed center) at mesh $(4, 0.25)$ with tail geometric stiffness $K_G^{\mathrm{tail}}$ turned OFF ($B_{\mathrm{unloaded}}$) versus ON ($B_{\mathrm{loaded}}$), alongside depth-$25$ static $P_{\mathrm{bay}}$ with continuous-Winkler closure on sides longer than $25$ gaps, selecting the candidate with lower local load. In all $109/109$ trials the refined global maximizer keeps the exact same bay index $F$; $0$ pairs are adjacent. The $84$ disjoint interior pairs (disjoint bay windows with neither window touching a physical end $0$ or $N$) all assign the largest recorded bay slope mass of both loaded and unloaded local modes to their own target bay.}
+\label{sm:tab:ablation}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Batch & Disc. & Ref.\ $F$ same & Static $P_{\mathrm{bay}}$ & $B_{\mathrm{unloaded}}$ ($K_G^{\mathrm{tail}}=0$) & $B_{\mathrm{loaded}}$ ($K_G^{\mathrm{tail}}$ ON) & Pairwise switches & Disjoint int.\ ($B_{\mathrm{lo}}$ / $B_{\mathrm{un}}$) \\
+\midrule
+$N = 200$ & 56  & 56/56   & 0/56 (0.0\%)  & 0/56 (0.0\%)  & 55/56 (98.2\%)   & 55/56 (98.2\%)   & 37/37 vs.\ 0/37 \\
+$N = 500$ & 53  & 53/53   & 1/53 (1.9\%)  & 1/53 (1.9\%)  & 53/53 (100.0\%)  & 52/53 (98.1\%)   & 47/47 vs.\ 1/47 \\
+Combined  & 109 & 109/109 & 1/109 (0.9\%) & 1/109 (0.9\%) & 108/109 (99.1\%) & 107/109 (98.2\%) & 84/84 vs.\ 1/84 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\emph{Showcase selection criteria and figure archive keys.} Trial~\texttt{253} of the $N = 1000$ soft-pad batch (Figure~\ref{fig:localization}(a) of the main article) was selected from \texttt{rng\us mc(202605)} as the realization achieving the highest coarse-mesh winning slope-mass fraction among $N \in \{500, 1000\}$ interior realizations satisfying $F = i_{N,\mathrm{fin}}^* \neq j_N^*$, $G_{j_N^*} - G_{i_{N,\mathrm{fin}}^*} > 0.35$, coarse slope-mass fractions $> 0.95$ on $i_{N,\mathrm{fin}}^*$ and $< 0.01$ on $j_N^*$, and an interior margin of at least $5$ bays from both member ends at both sites. Evaluated Hermite mode curves (five sample points per element) are archived under \texttt{figure4a\us trial253\us mode}, sorted FEM ECDF samples for Figure~\ref{fig:gumbel} under \texttt{figure3\us ecdf\us data}, and the $95\%$ Wald confidence intervals in Figure~\ref{fig:localization}(b) are computed via $\hat{p} \pm 1.96\sqrt{\hat{p}(1 - \hat{p})/M}$ for the three Monte Carlo points only.
+
+% ============================================================================
+\section{Lean 4 Formalization Inventory and Reproducibility Map}
+\label{sm:sec:lean}
+
+The algebraic, determinant, series, and scalar-inequality subclaims underlying the main article are machine-checked in Lean~4 (toolchain \texttt{leanprover/\allowbreak lean4:v4.34.1} with Mathlib) under the root module \texttt{RareGapBuckling.lean}, importing four submodules with zero \texttt{sorry}, zero \texttt{admit}, and zero custom axioms (the full Hilbert-space PDE, variational, and probabilistic limit theorems remain analytical proofs in the paper). Together, these four modules prove $52$ public audited declarations (supported by $6$ private auxiliary lemmas). Table~\ref{sm:tab:lean} lists all $52$ public theorem identifiers in \texttt{RareGapBuckling/} and specifies the narrower algebraic subclaims established and where they are used in the main article.
+
+\begin{table}[tbp]
+\centering
+\caption{Complete Lean~4 formalization inventory for \texttt{RareGapBuckling/} (\texttt{leanprover/lean4:v4.34.1}, $0$ \texttt{sorry}, $0$ custom axioms): $4$ submodules totaling $52$ public audited algebraic/scalar declarations ($+ 6$ private auxiliary lemmas). The last column specifies the algebraic subclaims established and the results in which they are used (rather than the full PDE or probabilistic limit theorems).}
+\label{sm:tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.175\textwidth}c>{\raggedright\arraybackslash}p{0.42\textwidth}>{\raggedright\arraybackslash}p{0.245\textwidth}@{}}
+\toprule
+Module & Pub.\,(Priv.) & Public Core Theorems (52 total) & Algebraic results used in \\
+\midrule
+\texttt{Symplectic\allowbreak Transfer.lean} & 20 (0) &
+\texttt{J4\us transpose}, \texttt{J4\us sq}, \texttt{H\us mat\us hamiltonian}, \texttt{S\us gap\us mul\us inv}, \texttt{S\us gap\us inv\us mul}, \texttt{S\us gap\us det}, \texttt{D\us gap\us mul\us S\us gap\us inv}, \texttt{T\us gap\us symplectic}, \texttt{T\us gap\us zero}, \texttt{T\us gap\us mul}, \texttt{T\us gap\us mul\us neg}, \texttt{D\us gap\us transpose}, \texttt{D\us gap\us det}, \texttt{D\us gap\us trace}, \texttt{D\us gap\us quadForm\us eq}, \texttt{D\us gap\us posDef}, \texttt{D\us gap\us posSemidef}, \texttt{Psi\us gap\us comp}, \texttt{Psi\us gap\us symm}, \texttt{Psi\us gap\us posDef} &
+Symplectic gap-transfer, Hamiltonian, $\bm{D}_g$, and $\Psi_g$ identities (Lemma~\ref{lem:riccati}, \eqref{eq:Tgap}--\eqref{eq:Psi_Phi}) \\
+\addlinespace[2pt]
+\texttt{Pad\allowbreak Contraction.lean} & 17 (4) &
+\texttt{D\us plus\us sub\us D\us minus}, \texttt{D\us minus\us double\us angle}, \texttt{D\us plus\us double\us angle}, \texttt{lt\us sinh\us of\us pos}, \texttt{D\us minus\us pos}, \texttt{D\us plus\us gt\us two}, \texttt{R\us ratio\us eq\us and\us gt\us one}, \texttt{M0\us mat\us det}, \texttt{K\us clamped\us eq\us R\us smul\us K\us free}, \texttt{K\us inf\us mul\us C\us inf}, \texttt{K\us free\us mul\us C\us free}, \texttt{mobius\us step\us identity}, \texttt{rho\us contraction\us mem\us Ioo}, \texttt{f\us sec\us zero}, \texttt{f\us sec\us log}, \texttt{thompson\us secant\us contraction}, \texttt{exp\us sub\us one\us secant\us le} &
+Pad determinant, proportionality, inverses, and scalar Thompson secant bounds (Lemmas~\ref{lem:extremal}(1)--(3), \ref{lem:thompson}(2)--(3); Thm.~\ref{thm:compliance}(2)--(3)) \\
+\addlinespace[2pt]
+\texttt{SingleBay\allowbreak Asymptotics.lean} & 9 (0) &
+\texttt{det\us M\us char\us eq}, \texttt{main\us q2\us coeff\us at\us S}, \texttt{H\us W\us q2\us coalesce\us at\us S}, \texttt{Phi\us trunc3\us vanishes\us through\us q3}, \texttt{sigma\us G\us expansion\us exact}, \texttt{s3\us eq\us neg\us two\us S\us s2\us add}, \texttt{s3\us coeff\us pos}, \texttt{s3\us coeff\us symmetric}, \texttt{hermite\us slope\us sos\us ineq} &
+Determinant elimination, $s_1, s_2, s_3$ series algebra, and Hermite SOS inequality (Thm.~\ref{thm:bracketing}(1), \eqref{eq:det_elim}, Lemma~\ref{sm:lem:hermite}) \\
+\addlinespace[2pt]
+\texttt{Misidentification\allowbreak Bounds.lean} & 6 (2) &
+\texttt{deterministic\us max\us L\us sub\us max\us G}, \texttt{compliance\us spread\us identity}, \texttt{spread\us num\us pos}, \texttt{C\us min\us lt\us C\us max}, \texttt{compliance\us spread\us exp\us decay}, \texttt{misid\us pointwise\us upper} &
+Compliance-spread decay and pointwise bound algebra (Prop.~\ref{prop:long_pad}, \eqref{eq:pmisid_bound}, Sec.~\ref{sec:discussion}(1)) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Computational Reproducibility Record}
+All symbolic checks, numerical root-finding audits, and FEM experiments reported in Section~\ref{sec:numerics} of the main article and Section~\ref{sm:sec:symbolic} above are generated deterministically by \texttt{code/verify\us rare\us gap.py} and plotted from the archived dataset \texttt{code/verified\us rare\us gap\us data.json} (version~\texttt{2.0}) via \texttt{code/generate\us figures.py}:
+\begin{itemize}
+  \item \emph{Software environment:} Python~\texttt{3.14.10}, \texttt{NumPy 2.5.4}, \texttt{SciPy 1.18.1}, and \texttt{SymPy 1.14.0} on \texttt{Linux-6.8.0-147-generic-x86\us 64}.
+  \item \emph{Solver settings:} conforming $C^1$ Hermite cubic beam elements assembling banded SPD elastic stiffness $K$ and symmetric positive-semidefinite geometric stiffness $G$ (half-bandwidth~$3$; $G$ is positive definite on globally clamped spaces, has the constant mode in its kernel on free-cut blocks, and has a larger kernel in the central-bay-only ablation); shift-invert banded Cholesky eigensolver ($K = L L^{\T}$, solving $L^{-1} G L^{-\T} y_1 = \mu_1 y_1$ via \texttt{eigsh} with \texttt{which="LA"}, \texttt{tol=1e-12}, deterministic starting vector $v_0 = (\sin 1, \dots, \sin n)^{\T}$, recovering $P_1^h = \mu_1^{-1}$ and $u = L^{-\T} y_1$); micro-gap coalescence threshold $g_{\mathrm{coal}} = 10^{-4}$ applied identically to Riccati predictors and FEM meshes; dense LAPACK \texttt{eigvalsh(G, K)} on uncovered single-bay cells, with the minimizing uncovered cell cross-checked against banded \texttt{eigsh} within $10^{-11}\max(1, P_{\mathrm{dense}})$.
+  \item \emph{Deterministic \texttt{PCG64} RNG seeds:} \texttt{202601} (soft stationary compliance), \texttt{202602} ($N = 10,000$ depth-$25$ finite-window MC, Winkler closure beyond $25$ gaps), \texttt{202603} ($N = 200$ mesh refinement), \texttt{202604} (soft bracketing scaling), \texttt{202605} (soft FEM MC, $109$-trial ablation, and Trial~\texttt{253} showcase), \texttt{202606} (strong stationary compliance), \texttt{202607} (strong native-$K_N$ bracketing), \texttt{202608} (strong FEM MC), and \texttt{202610 + 100*int(round(lam*100)) + idx\us a} ($\alpha$-sweep curve in Figure~\ref{fig:localization}(b)).
+\end{itemize}
+
+\bibliographystyle{siamplain}
+\bibliography{refs}
+
+\end{document}

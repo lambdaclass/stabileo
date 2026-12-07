@@ -3,6 +3,18 @@ export const snapCard = {
     title: 'How release speed affects asymmetry in a snapping strip',
     hook: 'A steel strip clamped at an angle snaps from its inverted to its natural shape. Pull the ends apart slowly and a tiny asymmetry grows tens of times during the jump. At high release speeds, the peak asymmetry stays below twice its pre-snap value (A < 2).',
   },
+  it: {
+    title: 'Come la velocità di rilascio influenza l’asimmetria nello scatto',
+    hook: 'Una lamina di acciaio incastrata con le estremità inclinate scatta dalla forma invertita a quella naturale. Se gli incastri si allontanano lentamente, una piccola asimmetria cresce di decine di volte durante lo scatto. A rilascio rapido il picco resta inferiore al doppio del valore prima dello scatto (A < 2).',
+  },
+  nl: {
+    title: 'Hoe de ontlastingssnelheid de asymmetrie bij doorslag beïnvloedt',
+    hook: 'Een stalen strip met schuin ingeklemde uiteinden slaat door van de omgekeerde naar de natuurlijke vorm. Bewegen de inklemmingen langzaam uit elkaar, dan groeit een kleine asymmetrie tijdens de doorslag met een factor van enkele tientallen. Bij snelle ontlasting blijft de grootste asymmetrie onder het dubbele van de waarde vóór doorslag (A < 2).',
+  },
+  ru: {
+    title: 'Как скорость освобождения влияет на асимметрию прощёлкивающей полосы',
+    hook: 'Стальная полоса, зажатая под углом, прощёлкивает из перевёрнутой формы в естественную. Если медленно раздвигать концы, крошечная асимметрия вырастает в десятки раз за время скачка. При высоких скоростях освобождения пиковая асимметрия остаётся меньше удвоенного значения до прощёлкивания (A < 2).',
+  },
   es: {
     title: 'Cómo afecta la velocidad de liberación a la asimetría de una lámina',
     hook: 'Una lámina de acero empotrada en ángulo salta de su forma invertida a la natural. Si los extremos se separan despacio, una asimetría mínima crece decenas de veces durante el salto. Al separar los extremos rápido, la asimetría máxima queda por debajo del doble de su valor previo al salto (A < 2).',

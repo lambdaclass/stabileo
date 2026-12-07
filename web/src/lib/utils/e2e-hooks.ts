@@ -49,7 +49,7 @@ import { jointDesignStore } from '../store/joint-design.svelte';
 import { designRunStore } from '../store/design-run.svelte';
 import { isSolverReady } from '../engine/wasm-solver';
 import { getStructuralSolveCount } from './solve-counter';
-import { runGlobalSolve } from '../engine/live-calc';
+import { runGlobalSolve, type GlobalSolveOutcome } from '../engine/live-calc';
 import { tourStore } from '../store/tour.svelte';
 import {
   liveRebarSceneCensus, liveRebarSceneConflictAt, rebarSceneBuilds, type RebarSceneCensus,
@@ -63,6 +63,10 @@ import { loadFixture } from '../templates/load-fixture';
 import { currentResultProvenance, provenanceForExport, captureProvenanceToken } from '../store/result-provenance';
 import { recheckStore } from '../store/recheck.svelte';
 import { physicalPlates, plateLoadDefs, plateStatus } from '../store/physical-plates';
+import { physicalGroups } from '../store/physical';
+import { plateLoops } from '../model/physical/plate';
+import { meshBeforeAnalysis } from '../store/mesh-policy.svelte';
+import { frameOnGrid } from '../model/building/grid-frame';
 
 import { response2D } from '../whatif/response';
 
@@ -180,7 +184,7 @@ export interface StabileoTestHooks {
    */
   nodeMarkersDrawn(): boolean;
   /** Objects under the plan view's level that its last pass hid or drew in halftone. */
-  planCutCensus(): { hidden: number; ghost: number };
+  planCutCensus(): { hidden: number; ghost: number; overhead: number; supports: number };
   /** How the node markers are drawn now: 'points', 'spheres' or 'mesh' (`NodeMarkerStyle`). */
   nodeMarkerStyle(): string | null;
   /** Member diagrams the 3D scene holds right now (0 when none is drawn). */
@@ -196,7 +200,9 @@ export interface StabileoTestHooks {
    */
   selectionByKind(): { nodes: number[]; elements: number[]; supports: number[]; loads: number[] };
   /** The physical plates: each one's mesh state and the shells it holds (`store/physical-plates.ts`). */
-  plates(): Array<{ id: number; name: string; status: string; shells: number; loads: number }>;
+  plates(): Array<{ id: number; name: string; status: string; shells: number; loads: number; holes: number; curvedSides: number; minAngle: number | null }>;
+  /** The physical members: kind, whether declared or read off the model, and the bars they hold. */
+  physicalMembers(): Array<{ id: number; kind: string; provenance: string; elements: number[] }>;
   /** The plates selected whole, and the shells selected. */
   plateSelection(): { plates: number[]; shells: string[]; scope: string };
   /** How many local-axis triads the 3-D viewport draws now. */
@@ -284,6 +290,8 @@ export interface StabileoTestHooks {
   loadFaceScreenPos(id: number): { x: number; y: number } | null;
   /** The case new loads go to, and the load tables show. */
   activeLoadCaseId(): number;
+  /** Whether the 3-D view draws the loads. */
+  loadsShown(): boolean;
   /** The nodes the model rings while drawing: a member's first node, a plate's corners. */
   drawPicked(): number[];
   nodeCount(): number;
@@ -471,7 +479,7 @@ export interface StabileoTestActions {
   /** Test-only fault injection: append a runtime warning to already solved results. */
   seedKnownIssueWarning(): void;
   seedSelfCheckWarning(count?: number, cases?: number): void;
-  loadExample(name: string): Promise<void>;
+  loadExample(name: string, source?: 'publishedGallery'): Promise<void>;
   tieNodes(masterNode: number, slaveNode: number, dofs: number[]): void;
   /** Move a node, as editing its coordinates in the node table does: an undo step, then the move. */
   moveNode(id: number, x: number, y: number, z: number): void;
@@ -494,10 +502,14 @@ export interface StabileoTestActions {
    * both axes for a real reason (see `ROLLED_BEAMS` in `e2e/fixtures.ts`).
    */
   turnElements(ids: number[], degrees: number): void;
+  /** Remove every support at these nodes in one undo step; returns how many were removed. */
+  releaseNodes(nodeIds: number[]): number;
+  /** Columns, beams and, asked for, slabs placed between the grid's axes, as code builds a frame from its axes (`model/building/grid-frame.ts`). Returns how many elements each placement made. */
+  frameOnGrid(o?: { columns?: boolean; beams?: boolean; slabs?: boolean; levelTo?: string }): number[];
   /** Reset the selection between gestures — the position, not the subject. */
   clearSelection(): void;
   /** Runs the same global solve the toolbar button triggers. */
-  solve(): Promise<void>;
+  solve(): Promise<GlobalSolveOutcome>;
   /**
    * Solve the base case on the MAIN THREAD (`modelStore.solve3D`/`solve`) and publish it as a
    * solve does; returns the published results' provenance hash. With `solve()` (the worker pool
@@ -568,6 +580,8 @@ export interface StabileoTestActions {
   autosaveNow(): Promise<unknown>;
   /** The same clear the restore banner's Descartar button performs. */
   autosaveDiscard(): Promise<void>;
+  /** "Mesh before analysis" (`store/mesh-policy.svelte.ts`), as its checkbox sets it. */
+  setMeshBeforeAnalysis(on: boolean): void;
 }
 
 function rebarSummary(elementId: number): string {
@@ -804,6 +818,7 @@ export function installE2EHooks(): void {
       return projectWorld((f[k]! + f[k + 3]!) / 2, (f[k + 1]! + f[k + 4]!) / 2, (f[k + 2]! + f[k + 5]!) / 2);
     },
     activeLoadCaseId: () => uiStore.activeLoadCaseId,
+    loadsShown: () => uiStore.showLoads3D,
     loadFaceScreenPos: (id: number) => {
       const f = (window as unknown as { __loadAreas?: Map<number, number[][]> }).__loadAreas?.get(id)?.[0];
       if (!f || f.length < 9) return null;
@@ -820,7 +835,10 @@ export function installE2EHooks(): void {
       id: p.id, name: p.name, status: plateStatus(p.id),
       shells: (p.group.members.quads?.length ?? 0) + (p.group.members.plates?.length ?? 0),
       loads: plateLoadDefs(p.id).length,
+      holes: plateLoops(p.group).holes.length, curvedSides: (p.surface.arcMids ?? []).length,
+      minAngle: p.surface.meshed && !p.surface.meshed.original ? p.surface.meshed.quality.minAngle : null,
     })),
+    physicalMembers: () => physicalGroups().map((g) => ({ id: g.id, kind: g.physical.kind, provenance: g.physical.provenance, elements: [...(g.members.elements ?? [])] })),
     worldScreenPos: (x: number, y: number, z: number) => projectWorld(x, y, z),
     localAxesTriads: () => (window as unknown as { __localAxesTriads?: number }).__localAxesTriads ?? 0,
     plateSelection: () => ({ plates: [...uiStore.selectedPlates].sort((a, b) => a - b), shells: [...uiStore.selectedShells].sort(), scope: uiStore.shellPickScope }),
@@ -1007,7 +1025,14 @@ export function installE2EHooks(): void {
       all.forEach((k, i) => uiStore.selectShell(k, i > 0));
     },
     toggleBarLock: (barId: string) => { detailingStore.toggleLock(barId); },
-    loadExample: async (name: string) => { await modelStore.loadExample(name); },
+    loadExample: async (name: string, source?: 'publishedGallery') => {
+      if (source === 'publishedGallery') {
+        const { publishedBuildingExamples } = await import('../data/pro-examples');
+        const example = publishedBuildingExamples.find(item => item.id === name);
+        if (!example) throw new Error(`Unknown published building ${name}`);
+        await example.load();
+      } else await modelStore.loadExample(name);
+    },
     /** Tie two nodes' degrees of freedom (`equalDOF`), as the constraints panel does. */
     tieNodes: (masterNode: number, slaveNode: number, dofs: number[]) => modelStore.addConstraint({ type: 'equalDOF', masterNode, slaveNode, dofs }),
     moveNode: (id: number, x: number, y: number, z: number) => { historyStore.pushState(); modelStore.updateNode(id, x, y, z); },
@@ -1019,6 +1044,7 @@ export function installE2EHooks(): void {
     },
     openProTab: (tab: string) => { uiStore.proActiveTab = tab; },
     loadProject: (file: DedalFile | Record<string, unknown>) => deserializeProject(JSON.stringify(file)),
+    frameOnGrid: (o) => frameOnGrid(o).map((r) => r.created),
     turnElements: (ids: number[], degrees: number) => {
       modelStore.batch(() => {
         for (const id of ids) {
@@ -1027,9 +1053,14 @@ export function installE2EHooks(): void {
         }
       });
     },
+    releaseNodes: (nodeIds: number[]) => {
+      const held = [...modelStore.supports.values()].filter((s) => nodeIds.includes(s.nodeId));
+      modelStore.batch(() => { for (const s of held) modelStore.removeSupport(s.id); });
+      return held.length;
+    },
     /** Reset the selection between gestures — the position, not the subject. */
     clearSelection: () => { uiStore.clearSelection(); },
-    solve: async () => { await runGlobalSolve(); },
+    solve: () => runGlobalSolve(),
     solveOnMainThread: () => {
       const isPro = uiStore.analysisMode === 'pro';
       if (uiStore.is3DWorkspace) {
@@ -1052,6 +1083,7 @@ export function installE2EHooks(): void {
     cancel: () => designRunStore.cancel(),
     autosaveNow: () => requestAutosave('manual'),
     autosaveDiscard: () => clearAutosave(),
+    setMeshBeforeAnalysis: (on: boolean) => { meshBeforeAnalysis.value = on; },
   };
   // Frozen so a spec (or anything else) cannot substitute a hook implementation.
   (window as unknown as { __stabileo?: StabileoTestHooks }).__stabileo = Object.freeze(hooks);

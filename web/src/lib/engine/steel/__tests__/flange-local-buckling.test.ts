@@ -198,3 +198,40 @@ describe('with Fy, the branch is selected by Table B.4.1b case 14', () => {
     expect(at(0.4, 0.005).branch).toBe('slender');    // λf = 40
   });
 });
+
+it.each(['C', 'U'])('known wrong result: #2595 — %s needs a verified minimum weak-axis modulus', shape => {
+  const section = { shape, b: 0.1, tf: 0.01, iMinor: 1e-6 };
+  const tipModulus = section.iMinor / (section.b - 0.025);
+  for (const fy of [undefined, 235]) {
+    expect(f62Report({ ...section, fy, minimumSy: tipModulus }).syM3).toBe(tipModulus);
+    for (const minimumSy of [undefined, 0, -1, NaN, Infinity]) {
+      expect(f62Report({ ...section, fy, minimumSy }).syM3).toBeNull();
+    }
+  }
+});
+
+it.each(['C', 'U'])('known wrong result: #2613 — %s reports missing minimum modulus independently of classification', shape => {
+  const section = { shape, b: 0.1, tf: 0.01, fy: 235 };
+  for (const minimumSy of [undefined, 0, -1, NaN, Infinity]) {
+    const report = f62Report({ ...section, minimumSy });
+    expect(report.state).toBe('classified');
+    expect(report.syM3).toBeNull();
+    expect(report.missingKeys).toContain('steel.f62.missing.minimumSy');
+  }
+  expect(f62Report({ ...section, minimumSy: 1e-5 }).missingKeys).toEqual([]);
+});
+
+it.each(['I', 'H'])('known wrong result: #2613 — %s reports the inputs required for slender-flange resistance', shape => {
+  const section = { shape, b: 0.4, tf: 0.005, fy: 235 };
+  for (const iMinor of [undefined, 0, -1, NaN, Infinity]) {
+    const r = f62Report({ ...section, iMinor });
+    expect(r.branch).toBe('slender');
+    expect(r.syM3).toBeNull();
+    expect(r.missingKeys).toEqual(['steel.f62.missing.symmetricSy']);
+  }
+  for (const data of [{ iMinor: 1e-6 }, { minimumSy: 5e-6 }]) {
+    const r = f62Report({ ...section, ...data });
+    expect(r.syM3).toBeCloseTo(5e-6, 15);
+    expect(r.missingKeys).toEqual([]);
+  }
+});

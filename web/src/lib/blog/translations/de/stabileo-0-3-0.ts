@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Version 0.3.0 ist am 21. Oktober 2026 erschienen. Seit 0.2.0 haben wir den Rechenkern weiter auf mehreren unabhängigen Wegen geprüft und sechzehn weitere Fehler gefunden, die ein falsches Ergebnis liefern konnten. Sie sind behoben, und zu jedem gibt es einen veröffentlichten Sicherheitshinweis, der sagt, was falsch war, wer betroffen ist und was erneut zu prüfen ist."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Ein räumlicher Gelenkbogen, in Stabileo berechnet, mit dem Normalkraftverlauf entlang des Bogens.",
+      "caption": "Ein Bogen außerhalb der X–Z-Ebene, einer der Fälle, die 0.3.0 behebt."
+    },
+    {
       "k": "note",
       "t": "stabileo.com veröffentlicht jede Änderung, sobald sie gemergt ist; diese Korrekturen sind daher seit dem 19., 20. oder 21. Oktober online. Die App weist einmal darauf hin, dass sich Ergebnisse geändert haben können, und Projekte, die vor einer sie betreffenden Änderung gespeichert wurden, fordern beim Öffnen eine erneute Prüfung an."
     },
@@ -65,7 +73,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Die übrigen Sicherheitshinweise betreffen das Antwortspektrum mit CQC, ebene Modelle, die in 3D mit Knotenmomenten berechnet werden, Auflager, die von Feder auf starr umgestellt wurden, Bögen außerhalb der X–Z-Ebene, die Bodenkennlinien p-y, t-z und q-z, die Volumenschale in dünnen Platten und, für alle, die den Rechenkern oder seine API direkt nutzen, die materiell nichtlineare Berechnung, gekrümmte MITC9-Elemente und Temperaturlasten auf Stäben."
+      "t": "Die übrigen Sicherheitshinweise betreffen das Antwortspektrum mit CQC, ebene Modelle, die in 3D mit Knotenmomenten berechnet werden, Auflager, die von Feder auf starr umgestellt wurden, Bögen außerhalb der X–Z-Ebene, die Bodenkennlinien p-y, t-z und q-z, die Volumenschale in dünnen Platten und, für alle, die den Rechenkern oder seine API direkt nutzen, die materiell nichtlineare Berechnung, gekrümmte MITC9-Elemente und Temperaturlasten auf Stäben. Auch vor dem 2026-10-07 im Browser berechnete Modelle mit Stabtemperaturlasten nachprüfen."
     },
     {
       "k": "h",
@@ -87,7 +95,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Durchgängige Zertifikate für Rahmen und Fachwerke: Ein unabhängiger Prüfer baut Steifigkeit und Lasten aus dem Modell neu auf und zertifiziert die Verschiebungen gegen das Modell, nicht nur gegen die Matrizen, die der Rechenkern aufgestellt hat. Er hat bereits drei Fälle gefunden, in denen Rechenkern und Modell nicht übereinstimmten.",
-        "Dasselbe Modell liefert immer dieselben Zahlen, Bit für Bit, und jede Statische Berechnung, jede Arbeitsmappe und jede CSV-Datei hält fest, welche Version und welche Daten sie erzeugt haben.",
+        "Wiederholte Berechnungen mit demselben Solver-Build in derselben Ausführungsumgebung sind bitgenau reproduzierbar. Bericht, Arbeitsmappe und CSV dokumentieren Version und Eingaben.",
         "Die Stahlbetonbemessung nach CIRSOC 201 stammt aus einer einzigen Implementierung im Rechenkern.",
         "Schätzungen des Diskretisierungsfehlers für Platten und Schalen, als Schätzungen ausgewiesen, nie als zertifiziert."
       ]

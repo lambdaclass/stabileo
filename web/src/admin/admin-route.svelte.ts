@@ -1,11 +1,14 @@
-export type AdminPage = 'users' | 'metrics' | 'ads' | 'projects' | 'feedback' | 'audit' | 'settings' | 'allowlist';
+export type AdminPage = 'users' | 'institutions' | 'map' | 'metrics' | 'ads' | 'projects' | 'feedback' | 'autoresearch' | 'audit' | 'settings' | 'allowlist';
 
 export const PAGE_PATHS: Record<AdminPage, string> = {
   users: '/',
+  institutions: '/institutions',
+  map: '/map',
   metrics: '/metrics',
   ads: '/ads',
   projects: '/projects',
   feedback: '/feedback',
+  autoresearch: '/autoresearch',
   audit: '/audit-log',
   settings: '/settings',
   allowlist: '/allowlist',
@@ -39,6 +42,11 @@ export const adminRoute = {
     if (normalize(path) === target && !location.search) return;
     history.pushState(null, '', target);
     path = target;
+  },
+
+  open(url: string): void {
+    history.pushState(null, '', url);
+    path = new URL(url, location.origin).pathname;
   },
 
   replace(url: string): void {

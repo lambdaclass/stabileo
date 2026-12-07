@@ -54,6 +54,15 @@ defmodule StabileoUtils.FallbackController do
     error(conn, :conflict, to_string(reason), Map.fetch!(@assignment_conflicts, reason))
   end
 
+  def call(conn, {:error, :autoresearch_disabled}) do
+    error(
+      conn,
+      :forbidden,
+      "autoresearch_disabled",
+      "Autoresearch loop is currently turned off"
+    )
+  end
+
   def call(conn, {:error, :project_limit_reached}) do
     error(
       conn,
@@ -69,6 +78,15 @@ defmodule StabileoUtils.FallbackController do
       :conflict,
       "project_conflict",
       "The project was saved from somewhere else since it was opened"
+    )
+  end
+
+  def call(conn, {:error, :research_not_allowed}) do
+    error(
+      conn,
+      :forbidden,
+      "research_not_allowed",
+      "The owner does not allow research with this project"
     )
   end
 

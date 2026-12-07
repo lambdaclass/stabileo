@@ -16,7 +16,7 @@ import { completeMemberDemands } from '../../engine/member-demand-gate';
  * for columns that hold the beams' hooks, `columnSide: 0.4`.
  */
 import { expect } from 'vitest';
-import { runBetweenWorkerTurns } from '../../../__tests__/worker-yield';
+import { runWithWorkerYields } from '../../../__tests__/worker-yield';
 import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { designRunStore } from '../design-run.svelte';
 import { verificationStore } from '../verification.svelte';
@@ -34,6 +34,7 @@ import type { StructuralGrid } from '../../model/grid';
 import type { LateralRole } from '../../model/lateral-system';
 import { setBeamsLateral } from '../lateral-system';
 import { stateSuiteLateral } from './suite-lateral';
+import { stateSuiteCovers } from './suite-covers';
 
 export const grid: StructuralGrid = {
   axes: [
@@ -60,6 +61,7 @@ export function building(mesh: number | null, o: {
   designRunStore.resetMarks();
   uiStore.analysisMode = 'pro';
   if (o.lateral === undefined) stateSuiteLateral(); else if (o.lateral) setBeamsLateral(o.lateral);
+  stateSuiteCovers();
   const mat = modelStore.addMaterial({ name: 'H-30', e: 27500, nu: 0.2, rho: 25, fy: 30, fc: 30 } as never);
   const cm = Math.round(side * 100);
   // Square: I = b⁴/12, Saint-Venant J ≈ 0,1406·b⁴ (the 30×30's J as it always was, to the digit).
@@ -121,7 +123,7 @@ export function tieColumnFootprints(side: number): number {
         const n = modelStore.nodes.get(id)!;
         if (id === c.id || Math.abs((n.z ?? 0) - (c.z ?? 0)) > eps) continue;
         if (Math.abs(n.x - c.x) > half + eps || Math.abs(n.y - c.y) > half + eps) continue;
-        if ((modelStore.model.constraints as Array<{ slaveNode?: number }>).some((k) => k.slaveNode === id)) continue;
+        if ((modelStore.model.constraints as ReadonlyArray<{ slaveNode?: number }>).some((k) => k.slaveNode === id)) continue;
         modelStore.addConstraint({ type: 'rigidLink', masterNode: c.id, slaveNode: id, dofs: [0, 1, 2, 3, 4, 5] });
         made++;
       }
@@ -141,8 +143,9 @@ export function designAndDocument(): DocumentModel {
   return buildTestDocument();
 }
 
-export async function designAndDocumentWithWorkerYields(): Promise<DocumentModel> {
-  await runBetweenWorkerTurns(designFrameFamilies);
+export async function designAndDocumentWithStageYields(): Promise<DocumentModel> {
+  const report = await runWithWorkerYields(designRunStore.designFamilyStages(['column', 'beam'], { maxRunMs: WHOLE_FRAME_RUN_MS }));
+  expect(report.ok, report.families.find(family => family.state === 'failed')?.errorKey).toBe(true);
   return buildTestDocument();
 }
 
@@ -196,15 +199,26 @@ export function forcesByPlace(compute = true): Map<string, PrescribedForces> {
  * the same steps as `designFamilies(['column', 'beam'])`: code check, design, detailing.
  */
 export function designAndDocumentUnder(forces: ReadonlyMap<string, PrescribedForces>): DocumentModel {
+  const stages = designAndDocumentUnderStages(forces);
+  let stage = stages.next();
+  while (!stage.done) stage = stages.next();
+  return stage.value;
+}
+
+export function designAndDocumentUnderWithStageYields(forces: ReadonlyMap<string, PrescribedForces>): Promise<DocumentModel> {
+  return runWithWorkerYields(designAndDocumentUnderStages(forces));
+}
+
+function* designAndDocumentUnderStages(forces: ReadonlyMap<string, PrescribedForces>): Generator<void, DocumentModel, void> {
   const next = contextsUnder(forces);
   verificationStore.setDemandData(next, verificationStore.orientationIssues);
   expect(designRunStore.runCodeCheck().ok).toBe(true);
+  yield;
   const ids = [...next.values()].filter((c) => c.elementType === 'beam' || c.elementType === 'column').map((c) => c.elementId);
-  expect(designRunStore.autoDesign(ids, { deferDetailing: true, maxRunMs: WHOLE_FRAME_RUN_MS }).ok).toBe(true);
+  expect((yield* designRunStore.autoDesignStages(ids, { deferDetailing: true, maxRunMs: WHOLE_FRAME_RUN_MS })).ok).toBe(true);
   detailingStore.generate({});
-  const doc = detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' });
-  expect(doc, 'document built').toBeTruthy();
-  return doc!;
+  yield;
+  return buildTestDocument();
 }
 
 export function contextsUnder(forces: ReadonlyMap<string, PrescribedForces>): Map<number, MemberContext> {

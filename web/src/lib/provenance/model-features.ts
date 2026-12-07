@@ -1,9 +1,24 @@
+import { EngineMessageError } from '../codes/message';
+import { systemPermitted } from '../codes/families/international-load-codes';
+import type { Sdc } from '../codes/asce7/seismic-systems';
+import { findDeadEntry, LEGACY_PARTITION_DEAD_ROW } from '../codes/cirsoc101/dead-loads';
+import { LOAD_AFFECTING_ROLES } from '../codes/roles';
+import { FLANGE_LEVEL_TOLERANCE } from '../engine/design/beam-flange';
+import { memberRoll } from '../engine/local-axes-3d';
+import { classifyElement } from '../engine/codes/argentina/cirsoc201';
+import { physicalKindIndex } from '../model/physical';
+import { PHYSICAL_GROUP_KIND } from '../model/physical/types';
+import { SHELL_OFFSET_EXPANSION_THRESHOLD } from '../engine/shell-offsets';
+import { fromLoadPlan, loadGenerationOwner } from '../model/loads/generation-owner';
+import { cellPressureDefinitions, hasLocalCellProperties, pressureFollowsMesh } from '../model/physical/mesh-cell-fields';
+import { isMagnitudeCombination } from '../engine/result-scopes';
+import { needsManualOccupancyReview, needsOccupancyReview, type ArchivedReduction, type OccupancyBasis } from './occupancy-selection';
 import { classifyEccentricNormalOffset, constraintsInXZ, hasReducedPlanarMpc } from '../engine/constraint-2d-remap';
 import { dependsOnXYConstraintAxes, hasAddedAuthoredLoadRefusal, hasMalformedAuthoredLoad, invalidPlanarPointTorsion, isFiniteInputNumber, ModelInputError, migrateModelConstraints, requireCombinationInput, requireStoredProjectInput, requireStructureInput, storedProjectPlane } from '../engine/model-input-numbers';
 import { DRAW_PLANES, isDrawPlane, type DrawPlane } from '../geometry/plane-projection';
 import { caseOrder, caseReductionRatio } from '../engine/case-rules';
 import { dyadicInteger } from '../engine/accounting-math';
-import { hasBoundedRafterGap, type GravityModel } from '../engine/loads/plan-gravity';
+import { gravityLayout, hasBoundedRafterGap, type GravityModel } from '../engine/loads/plan-gravity';
 import type { Constraint3D } from '../engine/types-3d';
 import { PLANAR_LINE_COMPONENT_CUTOFF, trussComponentBelowCutoff } from '../engine/member-loads';
 import { POINT_END_TOL } from '../engine/member-point-loads';
@@ -41,10 +56,17 @@ import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { profileByName } from '../data/steel-profiles';
 import { is3DWorkspace } from '../utils/workspace';
-import { globalAxes } from '../features';
+import { ignoresAdoptedReinforcement, inactivePlacementRules } from '../model/ignored-adoption';
+import { findOccupancy } from '../codes/cirsoc101/live-loads';
+import type { ZoneUse } from '../model/use-zones';
+import { AXIS_TOLERANCE, inwardFooting } from '../model/foundation/support-axes';
+import { longerSheetCompressionLap } from '../engine/design/adapters/cirsoc201-fabrication';
+import { concreteFc, tableCovers } from '../model/design-data';
+import { globalAxes, reinforcementSheets, unifiedPlates } from '../features';
 import { GRAVITY_SELF_WEIGHT, type AnalysisSettings, type SelfWeightLoad } from '../engine/analysis-settings';
 import { planarSelfWeightComponents, resolveSelfWeightScope, selfWeightFor } from '../engine/self-weight';
 import { isMaterialDensity } from '../section/weight';
+import { DEFAULT_PLATE_MESH } from '../model/physical/plate';
 import { isBareCustom3D, isBareRollerZ, isPlaneRoller, isSupportType } from '../model/support-types';
 
 export const ANALYSIS_KINDS = [
@@ -62,28 +84,30 @@ export const GLOBAL_AXES_EVIDENCE = 'axisNamedLoads';
 
 /** Every feature id a registry entry may name. The registry test fails on any other. */
 export const FEATURE_IDS = [
-  'gallery:outrigger',
-  'gallery:slab-on-columns:walls', 'example:rc-beam-flexure', 'native:supplied-linear-certificate',
+  'ecEmpiricalPeriodHeight', 'ecFacadeWind', 'unverifiedUsSeismicSystem',
+  'ecShellRoofSnow', 'ecRoofSnow', 'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'usRoofSnow', 'usRoofWind', 'familySeismicMassCentre', 'ukSnowBasis',
+  'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
+  'gallery:outrigger', 'gallery:slab-on-columns:walls', 'gallery:rc-column', 'lesson:compatibility', 'lesson:fixed-end-actions', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'example:pro-rc-lift-core', 'example:pro-rc-party-wall', 'galleryLiftJamb', 'physicalStairOccupancy', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
   'native:duplicate-json-analysis-table-keys', 'native:wasm-iterable-load-fields', 'native:producer-wire-metadata',
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
-  'steelMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'timberOrAluminiumMembers',
-  'concreteMembers', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'jointDesigns',
-  'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'shellEdgeLoads', 'eccentricities',
-  'physicalPlateDefinitions', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
-  'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
+  'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'timberOrAluminiumMembers',
+  'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
+  'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
+  'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
+  'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
-  'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
-  'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'memberFloorZones', 'magnitudeCombinations',
+  'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
+  'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'directionalPlanFloor', 'memberFloorZones', 'unpublishedZoneLiveLoads', 'possibleOccupancySubstitution', 'manualOccupancyReduction', 'magnitudeCombinations',
   'partialDistributedMemberLoads', 'distributedMemberLoads', 'spatialDistributedLoadOrientation', 'unplaceablePlanarPointLoads', 'planarStartCoupleWithoutProjection', 'legacyPlanarPointCoupleAliases', 'invalidPlanarNodalMomentAliases', 'nullPlanarMomentAliases', 'invalidPlanarMemberTorsion', 'invalidDynamicMaterialDensity', 'negativeShellSelfWeightDensity', 'invalidShellSelfWeightDensity', 'invalidSelfWeightGroup', 'invalidSelfWeightTarget', 'scopedMemberSelfWeight', 'selfWeight', 'nonstandardPlanarSelfWeight', 'standaloneGravityToggleOff', 'nodalForces', 'forceSummaryResults',
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
   'uncombinedLoadCases', 'namedEnvelopeSources',
-  'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'wind', 'timeHistorySpec',
+  'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -93,23 +117,25 @@ export const FEATURE_IDS = [
 export type FeatureId = (typeof FEATURE_IDS)[number];
 
 type Entries<T> = Array<[number, T]> | undefined;
-interface Mat { id: number; rho?: unknown; fy?: number; gradeId?: string; name?: string; e?: number }
+interface Mat { id: number; fc?: number; rho?: unknown; fy?: number; gradeId?: string; name?: string; e?: number }
 interface TensionEndSnapshot { kind?: string; connected?: string; webLines?: number; stagger?: { sMm?: number; gMm?: number } }
 const staggerGiven = (st: TensionEndSnapshot['stagger']) => !!st && [st.sMm, st.gMm].every((v) => typeof v === 'number' && Number.isFinite(v) && v > 0);
 interface Elem {
   id: number; type?: string; behaviour?: string; materialId: number; sectionId?: number; nodeI: number; nodeJ: number;
   releaseI?: object; releaseJ?: object;
   hingeStart?: boolean; hingeEnd?: boolean;
+  rollAngle?: number; localYx?: number; localYy?: number; localYz?: number;
   semiRigid?: unknown; reinforcement?: unknown;
   tensionConnection?: { i?: TensionEndSnapshot; j?: TensionEndSnapshot };
   unbracedLength?: number;
-  bracing?: { top?: readonly unknown[]; bottom?: readonly unknown[] };
+  bracing?: { top?: readonly unknown[] | string; bottom?: readonly unknown[] | string };
   /** Set on the members of a curve drawn as one (`lib/model/curved-member.ts`). */
   arc?: { id: number; spec: ArcSpec };
   /** Insertion offsets at the two ends, global m (`model/element-3d-metadata.ts`). */
   offset?: { i?: Offset3; j?: Offset3 };
 }
 interface Sup {
+  plateSpring?: boolean;
   nodeId: number; type?: string; uplift?: boolean; angle?: number; isGlobal?: boolean; isInclined?: boolean; dofFrame?: string; dofRestraints?: unknown;
   normalX?: number; normalY?: number; normalZ?: number; curves?: unknown;
   kx?: unknown; ky?: unknown; kz?: unknown; krx?: unknown; kry?: unknown; krz?: unknown;
@@ -117,10 +143,11 @@ interface Sup {
 }
 
 /** What `modelFeatures` reads: the snapshot shape, loosely, so a file from any version is read. */
-type ShellSnapshot = { id?: number; materialId?: number; nodes?: number[]; curved?: boolean; offset?: Offset3 };
+type ShellSnapshot = { id?: number; materialId?: number; thickness?: number; nodes?: number[]; curved?: boolean; offset?: Offset3 };
 type FeatureLoad = { type?: unknown; data?: Record<string, unknown> };
 
 interface FeatureSnapshotFields {
+  detailing?: { assemblies?: Array<{ kind?: string; marks?: unknown[]; families?: Array<{ family: string }> }>; floorReadings?: { walls?: unknown[] } };
   analysisMode?: string;
   drawPlane2D?: DrawPlane;
   gapElements?: unknown[];
@@ -129,18 +156,17 @@ interface FeatureSnapshotFields {
   nodes?: Entries<{ x: number; y: number; z?: number }>;
   materials?: Entries<Mat & { alpha?: number; userDefined?: boolean }>;
   elements?: Entries<Elem>;
-  sections?: Entries<{ id: number; name?: string; a?: number; shearAreas?: unknown }>;
+  sections?: Entries<{ id: number; name?: string; a?: number; shearAreas?: unknown; rotation?: number }>;
   fiberSections?: Record<string, { materials?: Array<{ type?: string }> }>;
   supports?: Entries<Sup>;
   loads?: FeatureLoad[];
   loadCases?: Array<{
     id: number; name?: string; type?: string; spectral?: unknown; alternatives?: string; axisNamed?: boolean;
-    reference?: boolean; solve?: boolean;
-    group?: string; snowBasis?: 'flatRoof'; generated?: boolean; autoLoadsRetired?: true;
-    includes?: ReadonlyArray<{ caseId?: number; factor: number }>; reduction?: { ratio: number }; notional?: unknown;
+    reference?: boolean; solve?: boolean; group?: string; snowBasis?: 'flatRoof'; generated?: boolean; autoLoadsRetired?: true;
+    includes?: ReadonlyArray<{ caseId?: number; factor: number }>; reduction?: ArchivedReduction; notional?: unknown;
   }>;
   combinations?: unknown[];
-  resultScopes?: { envelopes?: readonly { comboIds?: readonly number[]; caseIds?: readonly number[] }[] };
+  resultScopes?: { active?: number[]; envelopes?: readonly { comboIds?: readonly number[]; caseIds?: readonly number[] }[] };
   combinationRules?: unknown[];
   solidShells?: Entries<ShellSnapshot>;
   quad9s?: Entries<ShellSnapshot>;
@@ -152,12 +178,26 @@ interface FeatureSnapshotFields {
   footings?: Entries<unknown>;
   jointDesigns?: unknown;
   groups?: Entries<{ name?: string; kind?: string; data?: unknown; members?: { nodes?: number[]; elements?: number[]; quads?: number[]; plates?: number[] } | null }>;
-  regulations?: { roles?: Record<string, { adapterId?: string | null; settings?: Record<string, unknown> } | undefined> };
+  revisions?: { regulationConfig?: number };
+  regulations?: { roles?: Record<string, { adapterId?: string | null; settings?: Record<string, unknown>; state?: string; appliedAtRevision?: number | null } | undefined> };
   dynamics?: { timeHistory?: unknown; spectra?: unknown[] };
   massSource?: unknown;
   analysis?: { selfWeight?: unknown[]; standaloneSelfWeight?: string };
   includeSelfWeight?: boolean;
-  designData?: { loadBasis?: { resultsVersion?: unknown; derivation?: Array<{ key?: string }>; seismic?: unknown }; site?: { phases?: unknown[] } };
+  designData?: {
+    stairs?: unknown[]; architecture?: { walls?: unknown[]; rooms?: unknown[] };
+    stirrupDiaMm?: number; wallBarDiaMm?: number;
+    exposure?: Record<string, unknown>;
+    columnEndZones?: boolean;
+    propertyLines?: Record<string, unknown>;
+    placement?: unknown;
+    seismic?: unknown;
+    designOptions?: { seismic?: boolean };
+    rcSheets?: { code?: string; seismic?: boolean; adopted?: Record<string, unknown>; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
+    foreignCodes?: { concrete?: string };
+    loadBasis?: OccupancyBasis & { resultsVersion?: unknown; seismic?: unknown; levels?: Array<{ elevation?: number; weightKN?: number }> }; covers?: unknown; site?: { phases?: unknown[] };
+    specialFloors?: { systems?: Record<string, { ribbed?: { spacingX?: number; spacingY?: number } } | undefined> };
+  };
 }
 
 export interface FeatureSnapshot extends FeatureSnapshotFields {
@@ -206,6 +246,27 @@ function isInclined(s: Sup): boolean {
   return false;
 }
 
+const shellEntries = (e: Entries<unknown>, kind: 'q' | 'p'): Array<[string, unknown]> =>
+  (Array.isArray(e) ? e : []).filter((x) => !!x?.[1]).map((x) => [`${kind}${x[0]}`, x[1]]);
+
+/** The mesh size each plate's shells are meshed at, by shell key: the plate's own, no coarser than a waffle slab's ribs. */
+function plateMeshSizes(s: FeatureSnapshot): Map<string, number> {
+  const out = new Map<string, number>();
+  const systems = s.designData?.specialFloors?.systems ?? {};
+  for (const [id, g] of Array.isArray(s.groups) ? s.groups : []) {
+    const data = g?.data as Record<string, unknown> | undefined;
+    const surface = plateSurfaceOf({ data });
+    const size = surface?.mesh?.size;
+    if (!(typeof size === 'number' && size > 0)) continue;
+    const rib = data?.typology === 'waffle' ? systems[`S${id}`]?.ribbed : undefined;
+    const ribs = [rib?.spacingX, rib?.spacingY ?? rib?.spacingX].filter((v): v is number => typeof v === 'number' && v > 0);
+    const own = Math.min(size, ...ribs);
+    for (const q of g?.members?.quads ?? []) out.set(`q${q}`, own);
+    for (const p of g?.members?.plates ?? []) out.set(`p${p}`, own);
+  }
+  return out;
+}
+
 /** A member insertion (`offset.i` / `offset.j`) or a shell offset that moves anything. */
 function offsetMoves(o: Offset3 | undefined): boolean {
   return !!o && [o.x, o.y, o.z].some(nonZero);
@@ -226,10 +287,84 @@ function slaveNodes(c: Record<string, unknown>): number[] {
   return out;
 }
 
-export const fromLoadPlan = (by: unknown): boolean => typeof by === 'string' && !!by && !/^(stair|arch):/.test(by);
+export { fromLoadPlan } from '../model/loads/generation-owner';
 
 function hasLoadType(load: FeatureLoad): load is FeatureLoad & { type: string } {
   return typeof load.type === 'string';
+}
+
+function hasRotatedConcreteJoint(s: FeatureSnapshot, members: Elem[]): boolean {
+  if (members.length < 2) return false;
+  const nodes = new Map(s.nodes), sections = new Map(s.sections);
+  const declared = physicalKindIndex((s.groups ?? []).flatMap(([id, g]) =>
+    g?.kind === PHYSICAL_GROUP_KIND && g.members && typeof g.data === 'object' && g.data
+      ? [{ id, kind: g.kind, members: g.members, data: g.data as Record<string, unknown> }] : []));
+  const columns = new Map<number, boolean>(), beams = new Map<number, boolean>();
+  for (const e of members) {
+    const a = nodes.get(e.nodeI), b = nodes.get(e.nodeJ);
+    if (!a || !b || e.type === 'truss' || e.type === 'cable') continue;
+    const zA = a.z ?? 0, zB = b.z ?? 0;
+    const x = b.x - a.x, y = b.y - a.y;
+    const kind = declared.get(e.id);
+    const role = kind === 'column' || kind === 'beam' ? kind : classifyElement(a.x, a.y, zA, b.x, b.y, zB);
+    if (role === 'column' && zA !== zB) {
+      const top = zB > zA ? e.nodeJ : e.nodeI;
+      const customAxes = e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined;
+      columns.set(top, !!columns.get(top) || x !== 0 || y !== 0 || memberRoll(e, sections) % 180 !== 0 || customAxes);
+    }
+    if (role === 'beam') {
+      const skew = (x !== 0 && y !== 0) || zA !== zB;
+      for (const end of [e.nodeI, e.nodeJ]) beams.set(end, !!beams.get(end) || skew);
+    }
+  }
+  return [...columns].some(([node, rotated]) => beams.has(node) && (rotated || beams.get(node)));
+}
+
+function hasShortOffAxisStrap(s: FeatureSnapshot, nodeById: ReadonlyMap<number, { x: number; y: number }>): boolean {
+  if (!Array.isArray(s.footings) || !s.footings.length) return false;
+  type StrapFooting = { nodeId: number; anchor?: [number, number]; straps?: { toFootingId: number; nodeId?: number }[] };
+  const footings = new Map<number, StrapFooting>();
+  for (const row of s.footings ?? []) if (Array.isArray(row) && row[1] && typeof row[1] === 'object') footings.set(row[0], row[1] as StrapFooting);
+  for (const footing of footings.values()) {
+    if (!Array.isArray(footing?.straps) || !Array.isArray(footing.anchor)) continue;
+    const origin = nodeById.get(footing.nodeId);
+    if (!origin) continue;
+    for (const strap of footing.straps) {
+      const id = strap?.nodeId ?? footings.get(strap?.toFootingId)?.nodeId;
+      const target = id === undefined ? undefined : nodeById.get(id);
+      if (!target || id === undefined) continue;
+      const dx = target.x - origin.x, dy = target.y - origin.y;
+      for (const dir of [[footing.anchor[0], 0], [0, footing.anchor[1]]] as [number, number][]) {
+        const along = -dx * dir[0] - dy * dir[1], across = Math.abs(dx * dir[1] - dy * dir[0]);
+        if (along > AXIS_TOLERANCE && across <= AXIS_TOLERANCE && !inwardFooting({ id: footing.nodeId, ...origin }, dir, [{ id, ...target }])) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function orphanedBatchAssignment(s: FeatureSnapshot, loads: readonly FeatureLoad[], constraints: readonly Record<string, unknown>[]): boolean {
+  if (Array.isArray(s.loadCases)) {
+    const cases = new Set(s.loadCases.map(c => c.id));
+    if (loads.some(load => typeof load.data?.caseId === 'number' && !cases.has(load.data.caseId))) return true;
+  }
+  if (!Array.isArray(s.nodes) || !constraints.length) return false;
+  const nodes = new Set(s.nodes.map(([id]) => id));
+  return constraints.some(c => c && (
+    (typeof c.masterNode === 'number' && !nodes.has(c.masterNode)) || slaveNodes(c).some(id => !nodes.has(id))
+  ));
+}
+
+function restrictedMemberForceTable(s: FeatureSnapshot): boolean {
+  if (!Array.isArray(s.combinations)) return false;
+  const combos = s.combinations.filter((c): c is { id: number; method?: string } => typeof (c as { id?: unknown } | null)?.id === 'number');
+  if (!combos.length) return false;
+  const signed = combos.filter(c => !isMagnitudeCombination(c));
+  if (!signed.length) return true;
+  const active = s.resultScopes?.active;
+  if (!Array.isArray(active)) return false;
+  const selected = new Set(active);
+  return signed.some(c => !selected.has(c.id));
 }
 
 function featureLoads(loads: FeatureSnapshot['loads']): FeatureLoad[] {
@@ -261,11 +396,15 @@ export function loadsGeneratedWith(s: FeatureSnapshot): number {
 
 export const UNVERIFIED_SEISMIC_FEATURE = 'unverifiedGeneratedSeismicLoads';
 
+export function requiresCurrentLoadReview(feature: string): feature is 'unverifiedGeneratedSeismicLoads' | 'unpublishedZoneLiveLoads' | 'possibleOccupancySubstitution' | 'manualOccupancyReduction' | 'unreviewedLoadRoleStamp' {
+  return feature === UNVERIFIED_SEISMIC_FEATURE || feature === 'unpublishedZoneLiveLoads' || feature === 'possibleOccupancySubstitution' || feature === 'manualOccupancyReduction' || feature === 'unreviewedLoadRoleStamp';
+}
+
 function isStandardGravityRule(rule: unknown): boolean {
   if (rule === null || typeof rule !== 'object') return false;
-  const { direction, factor, elements, groupId } = rule as Partial<SelfWeightLoad>;
+  const { direction, factor, elements, groupId, exceptGroupId } = rule as Partial<SelfWeightLoad>;
   return direction === GRAVITY_SELF_WEIGHT.direction && factor === GRAVITY_SELF_WEIGHT.factor
-    && elements === undefined && groupId === undefined;
+    && elements === undefined && groupId === undefined && exceptGroupId === undefined;
 }
 
 function plateAnalysisModel(s: FeatureSnapshot): PlateAnalysisModel {
@@ -283,6 +422,18 @@ function plateAnalysisModel(s: FeatureSnapshot): PlateAnalysisModel {
     quads: shells(s.quads),
     constraints: s.constraints,
     groups,
+  };
+}
+
+function savedGravityModel(s: FeatureSnapshot): GravityModel {
+  const geometry = plateAnalysisModel(s);
+  return {
+    nodes: new Map([...geometry.nodes].map(([id, node]) => [id, { id, ...node }])),
+    elements: new Map(values(s.elements).map(e => [e.id, {
+      id: e.id, nodeI: e.nodeI, nodeJ: e.nodeJ, type: e.type === 'truss' ? 'truss' : 'frame',
+    }])),
+    quads: new Map([...geometry.quads ?? []].map(([id, q]) => [id, { id, nodes: [...q.nodes] }])),
+    supports: geometrySupports(s), constraints: roofAttachmentConstraints(s),
   };
 }
 
@@ -315,6 +466,27 @@ function roofAttachmentConstraints(snapshot: FeatureSnapshot): Constraint3D[] {
 }
 
 type FactorEvidence = { caseId?: number; factor?: number } | null;
+
+function hasUnpairedTurkishEarthquake(snapshot: FeatureSnapshot, earthquakeCases: ReadonlySet<number>): boolean {
+  if (!earthquakeCases.size || !Array.isArray(snapshot.combinations)) return false;
+  const cases = new Map((snapshot.loadCases ?? []).map(c => [c?.id, c]));
+  const signatures = new Set<string>(), pairs: string[] = [];
+  for (const item of snapshot.combinations) {
+    const combo = item as { origin?: { code?: string; rule?: string; edited?: boolean }; factors?: FactorEvidence[] } | null;
+    if (combo?.origin?.code !== 'ts500-2000-basis' || combo.origin.edited || !combo.origin.rule?.startsWith('TBDY-4.')) continue;
+    if (!Array.isArray(combo.factors)) continue;
+    const single = combo.factors.length === 1 ? combo.factors[0] : null;
+    const wrapper = single?.factor === 1 && single.caseId !== undefined ? cases.get(single.caseId) : undefined;
+    const terms = wrapper?.generated && Array.isArray(wrapper.includes) ? wrapper.includes : combo.factors;
+    if (!terms.some(t => t?.caseId !== undefined && earthquakeCases.has(t.caseId) && t.factor)) continue;
+    const signature = (sense: number) => JSON.stringify([combo.origin!.rule, terms.flatMap(t =>
+      t?.caseId !== undefined && typeof t.factor === 'number' && t.factor !== 0
+        ? [[t.caseId, t.factor * (earthquakeCases.has(t.caseId) ? sense : 1)]] : []).sort((a, b) => a[0]! - b[0]!)]);
+    signatures.add(signature(1));
+    pairs.push(signature(-1));
+  }
+  return pairs.some(key => !signatures.has(key));
+}
 
 function hasZeroOrOpposingFactors(factors: readonly FactorEvidence[]): boolean {
   const signs = new Map<number, number>();
@@ -506,6 +678,95 @@ function hasOpposedGeneratedLines(cases: NonNullable<FeatureSnapshot['loadCases'
   return false;
 }
 
+function hasSubthresholdPlateOffset(snapshot: FeatureSnapshot, ids: ReadonlySet<number>): boolean {
+  const belowThreshold = (shell: ShellSnapshot) => {
+    const o = shell.offset;
+    return o && offsetMoves(o) && Math.max(Math.abs(o.x ?? 0), Math.abs(o.y ?? 0), Math.abs(o.z ?? 0)) <= SHELL_OFFSET_EXPANSION_THRESHOLD;
+  };
+  const quads = new Set((snapshot.quads ?? []).filter(([, shell]) => belowThreshold(shell)).map(([id]) => id));
+  const triangles = new Set((snapshot.plates ?? []).filter(([, shell]) => belowThreshold(shell)).map(([id]) => id));
+  return (snapshot.groups ?? []).some(([id, group]) => ids.has(id) &&
+    (group?.members?.quads?.some(cell => quads.has(cell)) || group?.members?.plates?.some(cell => triangles.has(cell))));
+}
+
+function sevenStoreyCoreMissingSupport(s: FeatureSnapshot): boolean {
+  const walls = [[57, 1, 120, 123, 13], [58, 1, 118, 121, 13], [59, 119, 120, 123, 122]];
+  if (!s.quads || s.quads.length < walls.length) return false;
+  const cells = new Map(s.quads);
+  if (!walls.every(([id, ...corners]) => {
+    const nodes = cells.get(id!)?.nodes;
+    return Array.isArray(nodes) && nodes.length === corners.length && corners.every(n => nodes.includes(n));
+  })) return false;
+  const fixed = new Set(values(s.supports).filter(s => s.type === 'fixed3d').map(s => s.nodeId));
+  return [1, 118, 119, 120].some(id => !fixed.has(id));
+}
+
+function hasIndividualNearLevelFlange(s: FeatureSnapshot, concrete: (e: Elem) => boolean): boolean {
+  if (!s.quads?.length) return false;
+  const grouped = new Set(values(s.groups).filter(g => g.kind === PHYSICAL_GROUP_KIND
+    && (g.data as { kind?: string } | undefined)?.kind === 'beam').flatMap(g => g.members?.elements ?? []));
+  const points = new Map(s.nodes);
+  const candidates = new Map<number, Set<number>>();
+  for (const e of values(s.elements)) {
+    if (!concrete(e) || grouped.has(e.id)) continue;
+    const a = points.get(e.nodeI), b = points.get(e.nodeJ);
+    if (!a || !b) continue;
+    const rise = Math.abs((a.z ?? 0) - (b.z ?? 0));
+    if (!(rise > 0 && rise <= FLANGE_LEVEL_TOLERANCE)) continue;
+    const ends = candidates.get(e.nodeI) ?? new Set<number>();
+    ends.add(e.nodeJ);
+    candidates.set(e.nodeI, ends);
+  }
+  return candidates.size > 0 && values(s.quads).some(q => Array.isArray(q.nodes)
+    && q.nodes.some(i => q.nodes!.some(j => candidates.get(i)?.has(j))));
+}
+
+function hasPhysicalPlateCellFields(s: FeatureSnapshot, ids: ReadonlySet<number>): boolean {
+  const groups = new Map(s.groups), quads = new Map(s.quads), triangles = new Map(s.plates);
+  const loads = featureLoads(s.loads).filter(load => load.type === 'surface3d' || load.type === 'thermalQuad3d');
+  for (const id of ids) {
+    const group = groups.get(id);
+    const surface = plateSurfaceOf({ data: group?.data as Record<string, unknown> });
+    if (!surface) continue;
+    const q = new Set(group?.members?.quads), p = new Set(group?.members?.plates);
+    if (cellPressureDefinitions(groups, id, q, p).size) return true;
+    if ([...q].some(key => hasLocalCellProperties(quads.get(key) ?? {}, surface, true))
+      || [...p].some(key => hasLocalCellProperties(triangles.get(key) ?? {}, surface, false))) return true;
+    if (loads.some(({ data }) => data && typeof data.quadId === 'number' && (data.on === 'plate' ? p : q).has(data.quadId)
+      && (typeof data.fromDef !== 'number' || !pressureFollowsMesh(groups.get(data.fromDef), id)))) return true;
+  }
+  return false;
+}
+
+function addPlateEditFeatures(s: FeatureSnapshot, physicalPlates: ReadonlySet<number>, features: Set<FeatureId>): void {
+  const points = (s.massSource as { points?: unknown } | undefined)?.points;
+  const links = Array.isArray(s.constraints) ? s.constraints.filter(c => c?.type === 'rigidLink') : [];
+  if ((!Array.isArray(points) || !points.length) && !links.length) return;
+  const nodes = new Set<number>();
+  const quadIds = new Set<number>();
+  const plateIds = new Set<number>();
+  for (const entry of Array.isArray(s.groups) ? s.groups : []) {
+    const group = entry?.[1];
+    if (!group) continue;
+    const data = group.data as { kind?: string; meshAtSolve?: { panel?: number[] } } | null;
+    const panel = data?.kind === 'slab' && group.kind === 'physicalMember' ? data.meshAtSolve?.panel : undefined;
+    if (!physicalPlates.has(entry[0]) && !Array.isArray(panel)) continue;
+    for (const id of Array.isArray(panel) ? panel : []) nodes.add(id);
+    for (const id of Array.isArray(group.members?.nodes) ? group.members.nodes : []) nodes.add(id);
+    for (const id of Array.isArray(group.members?.quads) ? group.members.quads : []) quadIds.add(id);
+    for (const id of Array.isArray(group.members?.plates) ? group.members.plates : []) plateIds.add(id);
+  }
+  for (const [rows, ids] of [[s.quads, quadIds], [s.plates, plateIds]] as const) {
+    if (ids.size && Array.isArray(rows)) for (const entry of rows) {
+      if (entry && ids.has(entry[0]) && Array.isArray(entry[1]?.nodes)) {
+        for (const n of entry[1].nodes) nodes.add(n);
+      }
+    }
+  }
+  if (Array.isArray(points) && points.some(point => nodes.has(point?.nodeId))) features.add('physicalPlatePointMasses');
+  if (links.some(link => typeof link.slaveNode === 'number' && nodes.has(link.slaveNode))) features.add('plateMeshRigidLinks');
+}
+
 function netFactors(terms: ReadonlyArray<{ caseId?: number; factor: number } | null | undefined>): Map<number, bigint> {
   const net = new Map<number, bigint>();
   for (const term of terms) {
@@ -539,6 +800,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     sections: structureFeatureRows(s.sections, f),
     connectors: structureFeatureRows(s.connectors, f),
   };
+  const loadDialog = s.regulations?.roles?.loads?.settings?.dialog as { deadRows?: unknown } | undefined;
+  if (Array.isArray(loadDialog?.deadRows) && loadDialog.deadRows.some(row => {
+    if (typeof row?.entryKey !== 'string' || row.entryKey === LEGACY_PARTITION_DEAD_ROW) return false;
+    const entry = findDeadEntry(row.entryKey);
+    return !entry || (entry.areaKNm2 === null && !(row.thickness > 0));
+  })) f.add('unresolvedDeadLoadRows');
   const mode = ctx.analysisMode ?? s.analysisMode ?? '2d';
   if (ctx.analysesRun == null || ctx.analysesRun.some(k => k !== 'modal' && k !== 'buckling')) f.add('forceSummaryResults');
   if (mode === 'edu') {
@@ -549,17 +816,52 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   }
   f.add(is3DWorkspace(mode) ? 'space3D' : 'plane2D');
 
+  const factorLists = (Array.isArray(s.combinations) ? s.combinations : []).flatMap(combination => {
+    const factors = (combination as { factors?: unknown } | null)?.factors;
+    return Array.isArray(factors) ? [factors as FactorEvidence[]] : [];
+  });
+  const earthquakeCases = new Set((s.loadCases ?? []).filter(c => c?.type === 'E').map(c => c.id));
+  if (hasUnpairedTurkishEarthquake(s, earthquakeCases)) f.add('unpairedTurkishEarthquake');
+  const seismicFrameSetup = s.designData?.seismic != null || factorLists.some(factors =>
+    factors.some(t => typeof t?.caseId === 'number' && earthquakeCases.has(t.caseId) && typeof t.factor === 'number' && t.factor !== 0));
+  if ((s.designData?.designOptions?.seismic ?? s.designData?.rcSheets?.seismic) === true) f.add('seismicSheetDesign');
   const materials = new Map(values(s.materials).map((m) => [m.id, m]));
   const elements = values(s.elements);
   const familyOf = (id: number) => materialFamilyOf(materials.get(id) as never, catalogueGradeFamily).family;
+  if (!reinforcementSheets() && [...materials.values()].some(m => {
+    const fc = concreteFc(m);
+    return familyOf(m.id) === 'concrete' && typeof fc === 'number' && fc > 0 && longerSheetCompressionLap(fc);
+  })) f.add('ordinaryDetailLap');
 
   const roles = s.regulations?.roles ?? {};
+  const configRevision = s.revisions?.regulationConfig;
+  if (typeof configRevision === 'number' && LOAD_AFFECTING_ROLES.some(role => {
+    const binding = roles[role];
+    return binding?.state === 'applied' && typeof binding.appliedAtRevision === 'number' && binding.appliedAtRevision > configRevision;
+  })) f.add('unreviewedLoadRoleStamp');
   const steelCode = roles.steel?.adapterId ?? null;
   const concreteCode = roles.concrete?.adapterId ?? null;
   const loadsCode = roles.loads?.adapterId ?? null;
+  if (['en1990', 'en1990-uk'].includes(roles.basis?.adapterId ?? '')) f.add('enServiceBasis');
+  if (roles.snow?.adapterId === 'en1991-1-3-uk') f.add('ukSnowBasis');
+  if (roles.snow?.adapterId === 'asce7-22-snow' && roles.seismic?.adapterId === 'asce7-22-seismic') f.add('usSnowMassBasis');
+  if (roles.seismic?.adapterId === 'tbdy2018') f.add('turkishSeismicCode');
+  if (roles.basis?.adapterId === 'ts500-2000-basis' && s.loadCases?.some(c => c?.type?.toUpperCase() === 'R')) f.add('turkishBasisRain');
+  if (roles.basis?.adapterId === 'asce7-22-basis') f.add('usStrengthBasis');
+  if (['asce7-22-snow', 'en1991-1-3', 'en1991-1-3-uk', 'ts498-1997-snow'].includes(roles.snow?.adapterId ?? '')) f.add('familySnowAdapter');
+
+  const roofSelection = (roles.loads?.settings?.dialog as { roofCfg?: { occupancyKey?: string } } | undefined)?.roofCfg;
+  const usesOccupancy = (key: string, label: string) => roles.loads?.settings?.occupancyKey === key || roofSelection?.occupancyKey === key
+    || (Array.isArray(s.designData?.loadBasis?.derivation) && s.designData.loadBasis.derivation.some(note =>
+      (note?.params?.occupancy as { key?: string } | null)?.key === label));
+  if (usesOccupancy('tr_garage_2_5t', 'loads.tr.occ.tr_garage_2_5t')) f.add('turkishParkingOccupancy');
+  if (usesOccupancy('garagePassenger', 'loads.asce7.occ.garagePassenger')) f.add('usPassengerGarage');
 
   const released = new Set<number>();
-  const sheared = new Set(values(s.sections).filter((x) => x.shearAreas != null).map((x) => x.id));
+  const sections = values(s.sections);
+  const sectionShape = new Map(sections.map(section =>
+    [section.id, typeof section === 'object' && section !== null && 'shape' in section ? section.shape : undefined] as const));
+  const sheared = new Set(sections.filter((x) => x.shearAreas != null).map((x) => x.id));
   const fiberSections = new Set(Object.entries(s.fiberSections ?? {})
     .filter(([, section]) => (section.materials?.length ?? 0) > 0).map(([id]) => id));
   const hognestadSections = new Set(Object.entries(s.fiberSections ?? {})
@@ -598,11 +900,15 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (fam === 'timber' || fam === 'aluminium') f.add('timberOrAluminiumMembers');
     if (fam === 'steel') {
       steel++;
+      const shape = e.sectionId === undefined ? undefined : sectionShape.get(e.sectionId);
+      if (shape === 'C' || shape === 'U') f.add('steelChannelMembers');
+      if (shape === 'I' || shape === 'H') f.add('steelIHMembers');
       if (!e.tensionConnection?.i || !e.tensionConnection?.j) steelWithoutConnection++;
       if ((e.unbracedLength ?? 0) > 0 || e.bracing?.top?.length || e.bracing?.bottom?.length) steelDeclaredLb++;
       if ([e.tensionConnection?.i, e.tensionConnection?.j].some((c) => c?.kind === 'bolted' && (staggerGiven(c.stagger) || (c.connected === 'all' && c.webLines === 0)))) steelChainEnd++;
     } else if (fam === 'concrete' || e.reinforcement) {
       concrete++;
+      if (f.has('space3D') && e.type !== 'truss' && e.type !== 'cable' && (e.reinforcement || seismicFrameSetup)) f.add('seismicFrameAssessment');
     }
   }
   if (steel) {
@@ -615,16 +921,67 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       if (steelChainEnd) f.add('steelStaggeredOrUnboltedWebEnd');
     }
   }
+  if (['beam', 'column', 'slab', 'wall'].some(kind => s.designData?.exposure?.[kind] === 'ground')) f.add('groundFacingMemberCover');
+  if (s.designData?.columnEndZones === true) f.add('projectColumnEndZones');
+  if (concrete || s.designData?.stairs?.length || values(s.footings).length ||
+      [...values(s.quads), ...values(s.plates)].some(shell => shell.materialId !== undefined && familyOf(shell.materialId) === 'concrete')) f.add('concreteBarSchedule');
   if (concrete) {
     f.add('concreteMembers');
+    if (f.has('space3D') && hasRotatedConcreteJoint(s, elements.filter(e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement))) f.add('rotatedConcreteJoint');
+    const diagonals = new Map<number, Set<number>>();
+    for (const q of values(s.quads)) {
+      if (q.nodes?.length !== 4) continue;
+      for (let i = 0; i < 4; i++) {
+        const n = q.nodes[i]!, ends = diagonals.get(n) ?? new Set<number>();
+        ends.add(q.nodes[(i + 2) % 4]!);
+        diagonals.set(n, ends);
+      }
+    }
+    if (elements.some(e => (familyOf(e.materialId) === 'concrete' || !!e.reinforcement) && diagonals.get(e.nodeI)?.has(e.nodeJ))) f.add('concreteSlabDiagonal');
+    if (hasIndividualNearLevelFlange(s, e => familyOf(e.materialId) === 'concrete' || !!e.reinforcement)) f.add('individualNearLevelFlange');
     if (concreteCode === null || concreteCode.startsWith('cirsoc')) f.add('cirsoc201');
     if (concreteCode === 'aci-aisc') f.add('aci318');
   }
   if (values(s.footings).length) f.add('footings');
+  if (values(s.footings).some(value => {
+    const footing = value as { supportedNodeIds?: number[]; straps?: { nodeId?: number }[] };
+    return (Array.isArray(footing.supportedNodeIds) && footing.supportedNodeIds.length > 0)
+      || (Array.isArray(footing.straps) && footing.straps.some(strap => typeof strap?.nodeId === 'number'));
+  })) f.add('secondaryFootingReactions');
+  if (['minX', 'maxX', 'minY', 'maxY'].some(side => s.designData?.propertyLines?.[side] === true)) f.add('savedFootingPropertyLines');
+  if (f.has('savedFootingPropertyLines') || values(s.footings).some(value => {
+    const footing = value as { straps?: unknown; anchor?: unknown } | null;
+    return (Array.isArray(footing?.straps) && footing.straps.length > 0)
+      || (Array.isArray(footing?.anchor) && footing.anchor.some(x => x === -1 || x === 1));
+  }) || Object.values(s.designData?.rcSheets?.footingSetup ?? {}).some(setup =>
+    setup?.balance === 'strap' || setup?.position === 'corner' || setup?.position === 'edge')) f.add('strappedFootings');
+  const sheetConcrete = s.designData?.rcSheets?.code;
+  if (['ec2', 'ec2-uk'].includes(s.designData?.foreignCodes?.concrete ?? '') ||
+      ['en1992-1-1', 'bs-en1992-1-1'].includes(sheetConcrete ?? '') || f.has('enServiceBasis')) f.add('ec2ColumnDesign');
+  if (f.has('ec2ColumnDesign') && [...elements, ...values(s.quads), ...values(s.plates)].some(e => {
+    if (e.materialId === undefined) return false;
+    const family = familyOf(e.materialId), material = materials.get(e.materialId);
+    return (family === 'concrete' || family === 'unknown') && (concreteFc(material) ?? 0) > 50;
+  })) f.add('highStrengthEc2Flexure');
+  if (s.designData?.foreignCodes?.concrete === 'ec2-uk') f.add('ukConcreteDesign');
+  if ((s.designData?.placement as { reference?: unknown } | undefined)?.reference === 'slabAxis') f.add('slabAxisPlacement');
+  if (unifiedPlates() && (s.designData?.stirrupDiaMm != null || s.designData?.wallBarDiaMm != null)) f.add('specifiedBarDiameters');
+  if (tableCovers() && (concrete || values(s.footings).length) && !s.designData?.covers) f.add('defaultDesignCovers');
   const jd = s.jointDesigns;
   if (jd && (Array.isArray(jd) ? jd.length : typeof jd === 'object' && Object.keys(jd as object).length)) f.add('jointDesigns');
 
   const quads = values(s.quads);
+  if (unifiedPlates()) {
+    if (values(s.groups).some(g => {
+      const data = g.data as { stair?: unknown; liveOccupancy?: unknown } | undefined;
+      return g.kind === 'physicalMember' && !!(data?.stair || data?.liveOccupancy);
+    })) f.add('physicalStairOccupancy');
+    const jambs = new Set(values(s.sections).filter(section => section.name === 'Jamba 15×15').map(section => section.id));
+    if (jambs.size && elements.some(e => e.sectionId !== undefined && jambs.has(e.sectionId)
+      && values(s.groups).some(g => (g.data as { kind?: string } | undefined)?.kind === 'wall'
+        && g.members?.nodes?.includes(e.nodeI) && g.members.nodes.includes(e.nodeJ)))) f.add('galleryLiftJamb');
+  }
+  if (sevenStoreyCoreMissingSupport(s)) f.add('sevenStoreyCoreMissingSupport');
   const shellMaterials = (entries: Entries<ShellSnapshot>) => new Map(
     (Array.isArray(entries) ? entries : []).flatMap(entry => entry?.[1] ? [[entry[0], entry[1].materialId] as const] : []),
   );
@@ -646,12 +1003,44 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     const rho = materials.get(carrier.materialId)?.rho;
     return !isFiniteInputNumber(rho) || rho < 0;
   })) f.add('invalidDynamicMaterialDensity');
+  const assemblies = Array.isArray(s.detailing?.assemblies) ? s.detailing.assemblies : [];
+  if (inactivePlacementRules(s.designData)) f.add('inactivePlacementRules');
+  if (ignoresAdoptedReinforcement(s.designData)) f.add('ignoredAdoptedReinforcement');
+  const sheetRows = Object.keys(s.designData?.rcSheets?.adopted ?? {});
+  if (assemblies.some(a => a?.kind === 'beamLine') || sheetRows.some(key => key.startsWith('beam:') || key.startsWith('line:'))) f.add('savedBeamDetailing');
+  if (assemblies.some(a => Array.isArray(a?.marks) && a.marks.some(mark => mark && typeof mark === 'object' && 'diameterMm' in mark && typeof mark.diameterMm === 'number' && mark.diameterMm > 32))) f.add('largeBvbsMark');
+  if (assemblies.some(a => Array.isArray(a?.marks) && a.marks.length > 0) || sheetRows.length > 0) f.add('savedBarSchedule');
+  if (s.detailing?.floorReadings?.walls?.length || (Array.isArray(s.detailing?.assemblies) &&
+    s.detailing.assemblies.some(a => Array.isArray(a?.families) && a.families.some(r => r?.family === 'wall')))) f.add('savedWallDesign');
   if (quads.length || values(s.plates).length || values(s.solidShells).length) f.add('shells');
   if (mode !== 'pro' && (quads.length || values(s.plates).length)) f.add('shellsInBasic');
-  const physicalPlates = new Set((Array.isArray(s.groups) ? s.groups : []).flatMap(entry =>
-    plateSurfaceOf({ data: entry?.[1]?.data as Record<string, unknown> }) ? [entry[0]] : []));
+  const physicalPlates = new Set<number>();
+  const quadThickness = new Map(s.quads);
+  const triangleThickness = new Map(s.plates);
+  for (const entry of Array.isArray(s.groups) ? s.groups : []) {
+    const group = entry?.[1];
+    const slab = group?.data as { kind?: string; meshAtSolve?: { panel?: unknown } } | undefined;
+    if (group?.kind === 'physicalMember' && slab?.kind === 'slab' && Array.isArray(slab.meshAtSolve?.panel) && slab.meshAtSolve.panel.length === 4) f.add('deferredSlabPanels');
+    const surface = plateSurfaceOf({ data: entry?.[1]?.data as Record<string, unknown> });
+    if (!surface) continue;
+    if ((group?.data as { kind?: string } | undefined)?.kind === 'wall' && Array.isArray(surface.edgeSupports) && surface.edgeSupports.length) f.add('wallEdgeRestraints');
+    const q = group?.members?.quads ?? [], p = group?.members?.plates ?? [];
+    if ((!unifiedPlates() && !q.length && !p.length)
+      || q.some(id => quadThickness.get(id)?.thickness !== surface.thickness)
+      || p.some(id => triangleThickness.get(id)?.thickness !== surface.thickness)) f.add('physicalDesignThickness');
+    if (surface.springs != null) f.add('physicalPlateSprings');
+    physicalPlates.add(entry[0]);
+    if (surface.loops.length > 1) f.add('plateOpeningLoops');
+    if (surface.loops.length > 1 && Array.isArray(surface.arcMids)) {
+      const end = surface.loops.reduce((sum, count) => sum + count, 0);
+      if (surface.arcMids.some(i => Number.isInteger(i) && i >= surface.loops[0]! && i < end)) f.add('curvedPlateOpenings');
+    }
+  }
+  addPlateEditFeatures(s, physicalPlates, f);
   if (physicalPlates.size) {
     f.add('physicalPlateDefinitions');
+    if (hasSubthresholdPlateOffset(s, physicalPlates)) f.add('physicalPlateSubthresholdOffsets');
+    if (hasPhysicalPlateCellFields(s, physicalPlates)) f.add('physicalPlateCellFields');
     for (const group of values(s.groups)) {
       if (group?.kind !== 'floorLoad') continue;
       const data = group.data as { distribution?: string; target?: { by?: string; groupId?: number } } | undefined;
@@ -678,9 +1067,22 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (issue?.kind === 'wallSlab' && 'contact' in issue.joint) f.add('wallSlabInteriorContact');
   }
   if (quads.some((q) => q?.curved)) f.add('curvedShells');
+  // PRO meshes before the analysis a plate whose shells came coarser than its mesh size (`coarseAsModelled`); a shell no plate holds yet gets the default size.
+  if (unifiedPlates() && mode === 'pro') {
+    const at = new Map((Array.isArray(s.nodes) ? s.nodes : []).map((e) => [e?.[0], e?.[1]] as const));
+    if (physicalPlates.size) f.add('unifiedPlateSurfaceMesh');
+    const sizeOf = plateMeshSizes(s);
+    const long = (key: string, ns: number[] | undefined) => (ns ?? []).some((a, k) => {
+      const p = at.get(a), q = at.get(ns![(k + 1) % ns!.length]!);
+      return !!p && !!q && Math.hypot((q.x ?? 0) - (p.x ?? 0), (q.y ?? 0) - (p.y ?? 0), (q.z ?? 0) - (p.z ?? 0)) > 1.5 * (sizeOf.get(key) ?? DEFAULT_PLATE_MESH.size);
+    });
+    const shellsWithKeys = [...shellEntries(s.quads, 'q'), ...shellEntries(s.plates, 'p')];
+    if (shellsWithKeys.some(([key, sh]) => long(key, (sh as { nodes?: number[] } | undefined)?.nodes))) f.add('unifiedCoarseShellRemesh');
+  }
   if ([...quads, ...values(s.plates)].some((q) => offsetMoves(q?.offset))) f.add('eccentricities');
 
   const supports = values(s.supports);
+  if (supports.some(support => support.plateSpring === true)) f.add('physicalPlateSprings');
   if (supports.some(sp => isSupportType(sp.type) && sp.type.startsWith('roller'))) f.add('rollerSupports');
   if (supports.some(sp => sp.dofRestraints && isSupportType(sp.type) && sp.type !== 'custom3d')) f.add('namedSupportRestraintMasks');
   if (supports.some(isBareCustom3D)) f.add('bareCustom3D');
@@ -725,6 +1127,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (f.has('space3D') && elements.some(e => e.behaviour === 'inactive')) f.add('inactiveSpatialMembers');
   const elementById = new Map(elements.map(e => [e.id, e]));
   const nodeById = new Map(Array.isArray(s.nodes) ? s.nodes : []);
+  if (hasShortOffAxisStrap(s, nodeById)) f.add('shortOffAxisStrap');
   const axialMembers = new Set(elements.filter((e) => e.type === 'truss' || e.type === 'cable').map((e) => e.id));
   const cases = Array.isArray(s.loadCases) ? s.loadCases : [];
   if (globalAxes() && cases.some(c => c.axisNamed === true)) f.add(GLOBAL_AXES_EVIDENCE);
@@ -745,7 +1148,44 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   }
   const caseType = new Map(cases.map((c) => [c.id, c.type]));
   const loadBasis = s.designData?.loadBasis;
+  if (loadsCode === 'asce7-22-loads' && (roles.loads?.settings?.reductionElementKind === 'other' && roles.loads.settings.applyLiveReduction === true
+    || cases.some(c => c.type === 'L' && c.reduction?.elementKind === 'other' && c.reduction.ratio < 1))) f.add('usSlabReduction');
+  if (cases.some(c => needsManualOccupancyReview(loadsCode, c.type, c.reduction))) f.add('manualOccupancyReduction');
+  if (needsOccupancyReview(loadBasis)) f.add('possibleOccupancySubstitution');
   const loadNoteKeys = new Set(Array.isArray(loadBasis?.derivation) ? loadBasis.derivation.map(n => n?.key) : []);
+  const usCategory = Array.isArray(loadBasis?.derivation)
+    ? loadBasis.derivation.find(note => note?.key === 'loads.asce7.seismic.derivation.category')?.params : undefined;
+  if (usCategory && usCategory.sdc !== 'A') {
+    const saved = roles.seismic?.settings?.codeInput as { systemKey?: string } | undefined;
+    const key = usCategory.systemKey ?? saved?.systemKey;
+    const levels = Array.isArray(loadBasis?.levels) ? loadBasis.levels.map(l => l?.elevation) : [];
+    const z = levels.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    if (typeof key !== 'string' || typeof usCategory.sdc !== 'string' || !/^[B-F]$/.test(usCategory.sdc) ||
+        !z.length || z.length !== levels.length || !systemPermitted(key, usCategory.sdc as Sdc, Math.min(...z), Math.max(...z))) {
+      f.add('unverifiedUsSeismicSystem');
+    }
+  }
+  if (loadNoteKeys.has('loads.ec.snow.basis') || ['en1991-1-3', 'en1991-1-3-uk'].includes(roles.snow?.adapterId ?? '') && roles.snow?.settings?.enabled === true) f.add('ecRoofSnow');
+  if (loadNoteKeys.has('loads.asce7.snow.derivation.pf') || roles.snow?.adapterId === 'asce7-22-snow' && roles.snow?.settings?.enabled === true) f.add('usRoofSnow');
+  if (quads.length && (loadNoteKeys.has('loads.ec.snow.basis') ||
+    (['en1991-1-3', 'en1991-1-3-uk'].includes(roles.snow?.adapterId ?? '') && roles.snow?.settings?.enabled === true))) {
+    try {
+      if (gravityLayout(savedGravityModel(s), { mode: 'width', tributaryWidth: 1 }).roofQuads.size) f.add('ecShellRoofSnow');
+    } catch (error) {
+      if (!(error instanceof EngineMessageError)) throw error;
+      f.add('ecShellRoofSnow');
+    }
+  }
+  if (['loads.asce7.seismic.derivation.weight', 'loads.asce7.seismic.derivation.weight22', 'loads.ec.seismic.level', 'loads.ec.seismic.levelRoof', 'loads.tr.seismic.derivation.mass'].some(key => loadNoteKeys.has(key))) f.add('familySeismicMassCentre');
+  if (loadNoteKeys.has('loads.asce7.wind.derivation.qh')) f.add('usRoofWind');
+  if (loadNoteKeys.has('loads.ec.wind.basic')) f.add('ecFacadeWind');
+  if (loadNoteKeys.has('loads.ec.seismic.period')) {
+    const levels = Array.isArray(loadBasis?.levels) ? loadBasis.levels : [];
+    const elevations = levels.map(l => l?.elevation).filter((z): z is number => typeof z === 'number' && Number.isFinite(z));
+    const top = Math.max(...elevations);
+    if (!elevations.length || top - Math.min(...elevations) > 40 ||
+        !levels.some(l => l?.elevation === top && Number(l.weightKN) > 0)) f.add('ecEmpiricalPeriodHeight');
+  }
   const gravityMode = (roles.loads?.settings?.dialog as { gravityMode?: unknown } | undefined)?.gravityMode;
   let memberGravity = false;
   let shellGravity = false;
@@ -771,7 +1211,14 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     f.add('addedAuthoredLoadRefusal');
   }
   const loads = featureLoads(s.loads);
+  const arch = s.designData?.architecture;
+  if (s.designData?.stairs?.length || arch?.walls?.length || arch?.rooms?.length
+    || loads.some(load => loadGenerationOwner(load.data?.generatedBy) === 'plan')) f.add('loadProducerHistory');
+  if (loads.some(l => loadGenerationOwner(l.data?.generatedBy) === 'independent') ||
+    values(s.groups).some(g => g?.kind === 'floorLoad' && loadGenerationOwner((g.data as { generatedBy?: unknown } | undefined)?.generatedBy) === 'independent')) f.add('independentlyGeneratedLoads');
   const storedLoads = rawStoredLoads === s.loads ? loads : featureLoads(rawStoredLoads);
+  if (orphanedBatchAssignment(s, storedLoads, constraints)) f.add('orphanedBatchAssignment');
+  if (mode === 'pro' && restrictedMemberForceTable(s)) f.add('restrictedMemberForceTable');
   const refusal = modelAliasRefusalFeature({
     nodes: values(s.nodes),
     elements,
@@ -799,6 +1246,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (pressureSigns.get(source) === -sign) f.add('opposedShellPressures');
     pressureSigns.set(source, sign);
   };
+  const windMembers = new Set<number>();
   const thermalCases = new Map<string, Set<number>>();
   const noteThermal = (feature: 'assumedThermalFamily' | 'nonpositiveThermalCoefficient', id: number) => {
     f.add(feature);
@@ -899,11 +1347,33 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       f.add('generatedLoads');
       if (typedCompositeCaseIds.has(d.caseId as number)) loadPlanInCompositeCase = true;
       const type = caseType.get(d.caseId as number) ?? '';
-      if (['W', 'Wa'].includes(type)) f.add('generatedWindLoads');
+      if (['W', 'Wa'].includes(type)) {
+        f.add('generatedWindLoads');
+        if ((t === 'distributed' || t === 'distributed3d') && typeof d.elementId === 'number') windMembers.add(d.elementId);
+      }
+      if (type === 'S' && t === 'nodal3d' && nonZero(d.fz) && (roles.snow?.adapterId === 'ts498-1997-snow' || loadNoteKeys.has('loads.tr.snow.derivation.pk0'))) f.add('turkishSnowPointLoads');
+      if (type === 'S' && t === 'distributed3d' && d.frame === 'global' && (nonZero(d.qZI) || nonZero(d.qZJ))) {
+        const member = elementById.get(d.elementId as number);
+        const start = member && nodeById.get(member.nodeI!);
+        const end = member && nodeById.get(member.nodeJ!);
+        if (start && end && (start.z ?? 0) !== (end.z ?? 0)) f.add('globalInclinedSnow');
+      }
       if (type === 'E') generatedSeismic = true;
       if (['D', 'L', 'Lr'].includes(type)) {
         if (t === 'surface3d') shellGravity = true;
         if (t === 'distributed3d' || t === 'distributed') memberGravity = true;
+      }
+    }
+  }
+  if (windMembers.size) {
+    const elevations = [...new Set([...nodeById.values()].map(n => n?.z ?? 0))].sort((a, b) => a - b);
+    const rank = new Map(elevations.map((z, i) => [z, i]));
+    for (const id of windMembers) {
+      const member = elementById.get(id);
+      const i = member && nodeById.get(member.nodeI), j = member && nodeById.get(member.nodeJ);
+      if (i && j && Math.abs(rank.get(i.z ?? 0)! - rank.get(j.z ?? 0)!) > 1) {
+        f.add('windMemberAcrossLevel');
+        break;
       }
     }
   }
@@ -966,18 +1436,26 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (gravityMode !== 'width' && (hasShellGravity || (memberGravity && (gravityMode === 'panels' || inferredPanelMode)))) f.add('generatedPanelGravity');
   const widthMode = gravityMode === 'width' || (gravityMode !== 'panels' && !inferredPanelMode);
   if (!widthMode && f.has('generatedPanelGravityShells') && quads.length && elements.length) {
-    const geometry = plateAnalysisModel(s);
-    if (hasBoundedRafterGap({
-      nodes: new Map([...geometry.nodes].map(([id, node]) => [id, { id, ...node }])),
-      elements: new Map(elements.map(element => [element.id, {
-        id: element.id, nodeI: element.nodeI, nodeJ: element.nodeJ, type: element.type === 'truss' ? 'truss' : 'frame',
-      }])),
-      quads: new Map([...geometry.quads ?? []].map(([id, shell]) => [id, { id, nodes: [...shell.nodes] }])),
-      supports: geometrySupports(s), constraints: roofAttachmentConstraints(s),
-    })) f.add('roofShellFrameLinks');
+    if (hasBoundedRafterGap(savedGravityModel(s))) f.add('roofShellFrameLinks');
   }
   if (widthMode && (memberGravity || generatedSeismic)) f.add('generatedWidthGravity');
   const floorDefs = values(s.groups).filter(g => g?.kind === 'floorLoad');
+  if (floorDefs.some(group => {
+    const def = group.data as { distribution?: string; perPlanArea?: boolean; dir?: unknown } | undefined;
+    return def?.distribution === 'slab' && def.perPlanArea && Array.isArray(def.dir);
+  })) f.add('directionalPlanFloor');
+  if (!unifiedPlates() && floorDefs.length) {
+    const liveZones = new Set(floorDefs.flatMap(g => {
+      const def = g.data as { fromZone?: number; role?: string } | undefined;
+      return typeof def?.fromZone === 'number' && (def.role === undefined || def.role === 'live') ? [def.fromZone] : [];
+    }));
+    if (Array.isArray(s.groups) && s.groups.some(entry => {
+      if (!entry || !liveZones.has(entry[0]) || entry[1]?.kind !== 'loadZone') return false;
+      const use = (entry[1].data as { use?: ZoneUse } | undefined)?.use;
+      return typeof use?.occupancy === 'string' && !use.none && use.provenance !== 'suggested'
+        && !Number.isFinite(use.manualQ) && !findOccupancy(use.occupancy);
+    })) f.add('unpublishedZoneLiveLoads');
+  }
   if (floorDefs.length) f.add('areaDeadLoads');
   for (const g of floorDefs) {
     const data = g.data as { target?: { by?: string; groupId?: number }; distribution?: string; q?: number; caseId?: number } | undefined;
@@ -1009,6 +1487,10 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   }
   if (combos) {
     f.add('combinations');
+    if (f.has('space3D')) {
+      const combinedCases = new Set(factorLists.flatMap(factors => factors.map(term => term?.caseId)));
+      if (cases.some(c => !c.reference && c.solve !== false && !combinedCases.has(c.id))) f.add('listedStandaloneSpatialCase');
+    }
     const occupiedCaseIds = new Set((Array.isArray(storedLoads) ? storedLoads : []).map(l => l.data?.caseId ?? 1));
     if (cases.some(c => c.generated && symbolOfCase(c) && occupiedCaseIds.has(c.id))) f.add('occupiedGeneratedLoadCases');
     if (f.has('generatedLoads')) {
@@ -1066,10 +1548,6 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
       return method === 'abs' || method === 'srss';
     })) f.add('magnitudeCombinations');
     if (s.analysis?.combinationMethod === 'superpose') f.add('superposedCombinations');
-    const factorLists = (Array.isArray(s.combinations) ? s.combinations : []).flatMap(combination => {
-      const factors = (combination as { factors?: unknown } | null)?.factors;
-      return Array.isArray(factors) ? [factors as FactorEvidence[]] : [];
-    });
     if (factorLists.some(factors => {
       const ids = factors.map(term => term?.caseId).filter(id => typeof id === 'number');
       return new Set(ids).size < ids.length;

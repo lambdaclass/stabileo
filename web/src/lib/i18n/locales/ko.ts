@@ -1,6 +1,12 @@
 import type { Translations } from '../types';
 
 const ko: Translations = {
+  'project.adoptedReinforcementIgnored': "이 버전은 프로젝트에 저장된 채택 배근을 무시하고 설계 배근을 사용합니다.",
+  'wall.tensionRequiresBarLayout': "인장과 휨의 조합 검토에는 수직 철근 배치가 필요합니다.",
+  'wall.boundaryBarCount': "벽 양쪽 끝의 경계 철근 개수를 0 이상의 정수로 입력하세요.",
+  'wall.boundaryOverlap': "벽 양쪽 끝의 경계 철근이 서로 겹칩니다. 경계 철근 개수를 줄이거나 더 가는 철근을 사용하거나 벽 길이를 확인하세요.",
+  'wall.tensionAtOpenings': "벽체 개구부 인장 검토에는 순단면과 그 단면을 관통하는 연속 철근이 필요합니다.",
+  'wall.tensionShearEdition': "{edition} 판으로는 벽체의 인장과 전단 조합을 검토할 수 없습니다.",
   'svc.planeMagnitudeUnsupported': "2차원 해석은 ABS 또는 SRSS로 하중 케이스를 조합할 수 없습니다. 해당 조합에는 공간 해석을 사용하세요.",
   'material.custom.fyExceedsFu': "항복강도 fy는 기존 인장강도 fu를 초과할 수 없습니다.",
   'whatif.resp.deltaBound': "절점 변위의 상한",
@@ -110,6 +116,9 @@ const ko: Translations = {
   'svc.accountingSweep': "해석을 거부했습니다. 솔버의 판 {plate} 곡선 모서리 경로가 다릅니다. 지정 면적 {entered}, 조립 면적 {assembled}.",
   'svc.accountingShellEdits': "판 {plate}의 메시를 다시 생성하면 셸 오프셋 또는 곡률 편집이 사라지므로 실행할 수 없습니다.",
   "plates.remeshAmbiguousSweep": "{name}의 곡선 경계에서 사용할 원호 구간이 불분명합니다. 메시를 다시 생성하기 전에 중간점과 두 끝점 사이의 곡선 부재를 확인하세요.",
+  "loadPlan.warning.replacedDefinitions": "계획에서 생성한 바닥 하중 정의 {n}개를 교체합니다.",
+  "loadPlan.warning.independentLoadsKept": "해당 하중 케이스에서 다른 도구가 생성한 하중 {n}개를 유지합니다.",
+  "plates.meshFieldsKept": "{names}의 메시를 유지했습니다. 제거하거나 교체하면 하중이 사라지거나 셀의 재료, 두께, 편심 또는 곡률이 바뀝니다.",
   "plates.remeshShellEdits": "셸 요소의 오프셋 또는 곡률 변경을 정확히 옮길 수 없어 {name}의 메시를 교체할 수 없습니다.",
   'loadPlan.gravity.coveragePrecision': "쉘 피복 좌표가 지원되는 부재 구간 정밀도를 초과합니다.",
   'loadPlan.gravity.roundedRoofBoundary': "부재 {id}의 중점 반올림으로 지붕 가장자리의 덮임 여부가 달라집니다. 부재 또는 지붕 형상을 수정하거나 하중을 수동으로 지정하세요.",
@@ -867,8 +876,8 @@ const ko: Translations = {
   'ctx.transformSelection': '선택 변환',
   'ctx.mirrorX': '좌우 대칭 (X축)',
   'ctx.mirrorY': '상하 대칭 (Y축)',
-  'ctx.rotate90cw': '90° 시계 방향 ↺',
-  'ctx.rotate90ccw': '90° 반시계 방향 ↻',
+  'ctx.rotate90cw': '90° 시계 방향 ↻',
+  'ctx.rotate90ccw': '90° 반시계 방향 ↺',
   'ctx.noElements': '여기에 요소 없음',
 
   // ─── Inline editors ───
@@ -1133,7 +1142,7 @@ const ko: Translations = {
   'float.rollerRestrictsXGlobal': '수평 변위를 구속합니다 (X방향 반력). Z방향 자유.',
   'float.rollerRestrictsJLocal': '부재에 수직인 변위를 구속합니다 (j축). i방향 자유.',
   'float.rollerRestrictsILocal': '부재 방향 변위를 구속합니다 (i축). j방향 자유.',
-  'float.rollerGlobalLabel': '전체 축: X 수평, Y 수직',
+  'float.rollerGlobalLabel': '전체 축: X 수평, Z 수직',
   'float.rollerLocalLabel': '국부 축: i 부재 방향, j 수직',
   'float.prescribedDx': '수평 강제 변위 (양수 = 오른쪽)',
   'float.prescribedDy': '수직 강제 변위 (양수 = 위쪽)',
@@ -1150,11 +1159,11 @@ const ko: Translations = {
   'float.loadForceYGlobal': '수직력 (전체 Z축, 양수 = 위쪽)',
   'float.loadForceXLocal': '부재 방향 힘 (국부 i축)',
   'float.loadForceYLocal': '부재 수직 힘 (국부 j축)',
-  'float.loadMomentZ': '휨모멘트 (Mz)',
+  'float.loadMomentZ': '휨모멘트 (My)',
   'float.loadForceX3d': 'X방향 힘',
   'float.loadForceY3d': 'Y방향 힘',
   'float.loadForceZ3d': 'Z방향 힘 (수직)',
-  'float.loadMomentX3d': 'X방향 모멘트 (비틀림)',
+  'float.loadMomentX3d': 'X방향 모멘트',
   'float.loadMomentY3d': 'Y방향 모멘트',
   'float.loadMomentZ3d': 'Z방향 모멘트',
   'float.loadGlobalYDir': '전체 Z축 방향 하중 (경사 부재의 중력)',
@@ -1423,8 +1432,6 @@ const ko: Translations = {
   'grade.src.gerdau': "Gerdau, NBR 15980 / ASTM A6 (= AR 350 under NBR 7007)",
   'grade.src.aisc': "AISC — the standard grade for wide flange",
   'grade.src.astmTube': "ASTM A500, structural tube",
-  'matCode.label': "Design code",
-  'matCode.hint': "Filters to the grades that code normally references. Not a restriction: any grade can be checked to any code.",
 
   // ─── Section Shape Labels ───
   'shape.hollowRect': '직사각형 중공',
@@ -2139,7 +2146,6 @@ const ko: Translations = {
   'tour.buildOptionsTitle': '구조물을 구성하세요',
   'tour.buildOptionsDesc': '모델을 만드는 세 가지 방법이 있습니다:<br/><br/>&#x2022; <strong>도구</strong> — 그림판처럼 절점, 부재, 지점, 하중을 그리세요<br/>&#x2022; <strong>오른쪽 패널</strong> — 수치 데이터를 직접 입력하세요<br/>&#x2022; <strong>사전 로드 예제</strong> — 가장 빠른 시작 방법<br/><br/>예제로 시작하는 것을 권장합니다. 시작해봅시다 &#x2192;',
   'tour.examplesTitle': '예제를 불러오세요',
-  'tour.examplesDesc3D': '아무 예제나 선택하면 즉시 불러옵니다.<br/><br/>Stabileo 2D의 모든 모델을 계산할 수 있습니다 (트러스 제외).<br/><br/>또한 3차원을 활용하는 <strong>3D 예제</strong>도 있습니다.<br/><br/>또는 아래 버튼으로 추천 예제를 불러오세요.',
   'tour.examplesDesc2D': '아무 예제나 선택하면 즉시 불러옵니다.<br/><br/>또는 아래 버튼으로 추천 예제를 불러오세요.',
   'tour.examplesBtn3D': '3D 라멘',
   'tour.examplesBtn2D': '라멘 예제',
@@ -2289,7 +2295,7 @@ const ko: Translations = {
   'svc.hypostaticUnstable': '부족정 구조물 (기구): 지점 반력이 정적으로 안정한 계를 형성하지 못합니다. 작용선이 공점 또는 평행입니다.',
   'svc.disconnectedGraph': '비연결 구조물: 절점 {ids}가 나머지에서 분리되었습니다. 모든 구간을 연결하세요.',
   'svc.unstableAllRollersX': '불안정 구조물: 모든 지점이 수평 롤러입니다 (X방향 구속 없음).',
-  'svc.unstableAllRollersY': '불안정 구조물: 모든 지점이 수직 롤러입니다 (Y방향 구속 없음).',
+  'svc.unstableAllRollersY': '불안정 구조물: 모든 지점이 수직 롤러입니다 (Z방향 구속 없음).',
   'svc.unstableCollinearRollers': '불안정 구조물: 모든 지점이 공선이고 롤러형입니다 — 충분한 구속이 없습니다.',
   'svc.mechCollinearHinge': '절점 {n}에서 기구: 모든 요소({elems})가 공선이고 해당 절점에 힌지가 있습니다 — 모멘트 전달 및 횡방향 안정성이 없습니다.',
   'svc.mechDoubleHinged': '절점 {n}에서 기구: 모든 요소({elems})가 양단 힌지입니다 — 축력만 전달, 횡방향 또는 휨 강성 없음.',
@@ -2364,6 +2370,7 @@ const ko: Translations = {
   'lang.hu': 'Magyar',
   'lang.hi': 'हिन्दी',
   'lang.zh': '中文',
+  'lang.nl': 'Nederlands',
   'lang.ja': '日本語',
   'lang.ko': '한국어',
   'lang.ru': 'Русский',
@@ -2905,10 +2912,8 @@ const ko: Translations = {
   'pro.unknown': '알 수 없음',
 
   // ─── PRO: Shell ───
-  'pro.nPlatesQuads': '{plates}개 판, {quads}개 사각형',
   'pro.plateTriDKT': '삼각 판 (DKT)',
   'pro.quadMITC4': '사각형 MITC4',
-  'pro.meshGenerator': '메쉬 생성기',
   'pro.meshHint': '4개 모서리 절점(반시계 방향)과 NxM 분할을 정의하세요. 중간 절점과 사각형이 자동 생성됩니다.',
   'pro.corners': '모서리',
   'pro.subdivisions': '분할',
@@ -3056,7 +3061,7 @@ const ko: Translations = {
   'pro.shrinkageLabel': '(건조수축)',
   'pro.adopted': '채택:',
   'pro.noSlabs': '모델에 응력 결과가 있는 슬래브(사각형)가 없습니다.',
-  'pro.driftTitle': '층간 변위 — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': '층간 변위 — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': '한계',
   'pro.noVerifiableElems': '검증 가능한 요소를 찾을 수 없습니다. 재료에 f\'c ≤ 80 MPa (콘크리트) 또는 fy > 80 MPa (강재)가 있고 단면이 정의되었는지 확인하세요.',
   'pro.verifyPrompt': '"요소 검증"을 눌러 CIRSOC 201 / 301 검증을 실행하세요',
@@ -3601,6 +3606,7 @@ const ko: Translations = {
   'design.error.noConcreteMembersMixed': '{code} found no checkable member: {steel} steel and {other} with no usable section or material.',
   'design.error.nothingChecked': '이 모델에서 {code}로 검토된 부재가 없습니다.',
   'design.error.allLocked': 'Every member chosen is locked: there is nothing to design.',
+  'design.error.runSuperseded': '이 설계 실행이 일시 중지된 동안 다른 설계 실행 또는 모델 변경이 있어 보고서 없이 중지되었습니다. 다시 실행하십시오.',
   'design.error.emptySelection': '설계할 부재를 최소 하나 선택하세요.',
 
   // ─── PR20 i18n pass: design.* keys, English pending translation ───

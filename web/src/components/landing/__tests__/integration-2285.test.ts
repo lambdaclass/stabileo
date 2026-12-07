@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
-import { ensurePublicLocale, i18n, PUBLIC_LOCALES } from '../../../lib/i18n/store.svelte';
+import { ensurePublicLocale, setLocale, PUBLIC_LOCALES } from '../../../lib/i18n/store.svelte';
 import Building from '../hero/BuildingFigure.svelte';
 import Section from '../hero/SectionFigure.svelte';
 import Shed from '../hero/ShedFigure.svelte';
@@ -31,7 +31,10 @@ const terms = {
   fr: { compression: 'En compression' },
   tr: { compression: 'Basınç' },
   hu: { compression: 'Nyomás' },
+  it: { compression: 'Compressione' },
   zh: { compression: '受压' },
+  nl: { compression: 'Druk' },
+  ru: { compression: 'Сжатие' },
 };
 
 function caption(html: string) {
@@ -45,7 +48,7 @@ function stressesInCaption(html: string) {
 
 afterEach(() => {
   frame.progress = undefined;
-  i18n.locale = 'en';
+  setLocale('en');
 });
 
 it('#2285 the building caption keeps the sign of the governing axial force in every locale', async () => {
@@ -54,7 +57,7 @@ it('#2285 the building caption keeps the sign of the governing axial force in ev
   expect(-compression).toBeGreaterThan(Math.max(...AXIAL));
   for (const locale of PUBLIC_LOCALES) {
     await ensurePublicLocale(locale);
-    i18n.locale = locale;
+    setLocale(locale);
     const force = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(compression);
     const text = caption(render(Building).body);
     expect.soft(text, locale).toContain(`<b>${force} kN</b>`);
@@ -71,7 +74,7 @@ it('#2285 section stress extrema use the colour and wording of the displayed sig
   frame.progress = 0.4137;
   for (const locale of PUBLIC_LOCALES) {
     await ensurePublicLocale(locale);
-    i18n.locale = locale;
+    setLocale(locale);
     const fmt = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     expect.soft(stressesInCaption(render(Section).body), locale).toEqual([
       { color: compression, extreme: 'σ max', value: fmt.format(-0.13), sense: `(${terms[locale].compression})` },
@@ -79,7 +82,7 @@ it('#2285 section stress extrema use the colour and wording of the displayed sig
     ]);
   }
 
-  i18n.locale = 'en';
+  setLocale('en');
   const samples = [
     [0.41015, '+0.01', '-0.27', tension, 'tension'],
     [0.4102, '0.00', '-0.27', zero, 'zero'],

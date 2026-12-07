@@ -21,7 +21,7 @@ The plan every page and contribution follows is [DESIGN.md](DESIGN.md).
 
 | Path | What |
 |------|------|
-| `papers.yaml` | Curated catalog. Bibliographic fields are checked against Crossref by `tools/catalog.py` |
+| `papers.yaml` | Curated catalog. Bibliographic fields are checked against Crossref (DataCite for Zenodo DOIs) by `tools/catalog.py` |
 | `fracture/shauer-2025/` | Phase-field fracture (AT2), after Shauer (2025), reference code and Rust implementation |
 | `optimization/andreassen-2011/` | MBB topology optimization, unmodified Octave reference capture and Rust SIMP/OC implementation |
 | `metamaterials/grossman-2026/` | Spring networks after Grossman & Boudaoud (2026): moduli, auxetic foam, honeycomb, against the paper's published values |
@@ -36,8 +36,68 @@ The plan every page and contribution follows is [DESIGN.md](DESIGN.md).
 | `benchmarks/navier-plate/` | First version: one simply supported plate, production DKT vs the thin-plate Navier series and MITC4 (hard support) vs the Reissner–Mindlin series; published `results/stabileo_results.json` |
 | `benchmarks/lee-frame-1968/` | First-version pinned Lee frame, production arc-length replay, mesh and step study, first-peak comparison with a measured reading of a published figure and a tabulated later solution (2 review rounds) |
 | `numerical-methods/riks-crisfield/` | Production arc-length benchmarks against closed-form snap-through paths, with native/WASM parity checks |
+| `papers/` | Stabileo's own papers: 19 manuscripts, Lean 4 libraries and verification suites (see below) |
 | `templates/` | Starting point for a new paper entry |
 | `tools/` | Catalog checker and other research-only tooling |
+
+## Stabileo papers (`papers/`)
+
+`papers/` holds original research by the Stabileo team, as opposed to the reproductions of
+other authors' papers elsewhere in this directory. It is a copy of the git-tracked tree of
+the team's structural-mechanics research repository at release `v8.3.0` (commit `1a08145`).
+Internal documents (briefings, submission kits) and private-deployment tooling are left
+out. Code, verifiers and Lean 4 proofs are MIT; manuscripts, guides and figures are
+CC BY 4.0 (`papers/LICENSE`). Its own README covers the build (`papers/flake.nix`, Lake,
+Typst, TeX).
+
+Each paper is published on Zenodo (CC BY 4.0) and catalogued in `papers.yaml` as a
+`carrone-2026-*` entry with status `proposed`. Zenodo DOIs are registered with DataCite, not
+Crossref, and `tools/catalog.py` checks them there. The web app, the engine and the Docker
+build never read `papers/`. The one Rust crate (Paper 10's solver) declares its own
+`[workspace]`.
+
+| # | Paper | Folder | DOI |
+|---|-------|--------|-----|
+| 01 | First yield sets the small-noise collapse exponent in elastoplastic P–Δ oscillators | `papers/papers/tier-a/01-first-yield-collapse-clock/` | [10.5281/zenodo.24876304](https://doi.org/10.5281/zenodo.24876304) |
+| 02 | Commutation regimes in the dynamic rigid-plastic limit of a damped shear bar | `papers/papers/tier-b/02-continuum-rigid-plastic-commutation/` | [10.5281/zenodo.24876314](https://doi.org/10.5281/zenodo.24876314) |
+| 03 | Singular stiffness limits and dynamic collapse-mode inversion in elastoplastic frames | `papers/papers/tier-a/03-dynamic-drucker-prager/` | [10.5281/zenodo.24876316](https://doi.org/10.5281/zenodo.24876316) |
+| 04 | Mitigating upper-story collapse localization in steel moment frames via Legendre shear envelopes | `papers/papers/tier-a/04-legendre-anti-inversion-stabileo/` | [10.5281/zenodo.24876324](https://doi.org/10.5281/zenodo.24876324) |
+| 05 | Worst-case seismic energy of nonlinear structures | `papers/papers/tier-b/05-universal-seismic-energy/` | [10.5281/zenodo.24876333](https://doi.org/10.5281/zenodo.24876333) |
+| 06 | Minimum Arias intensity for overturning a slender rocking block | `papers/papers/tier-a/06-rocking-overturning/` | [10.5281/zenodo.24876337](https://doi.org/10.5281/zenodo.24876337) |
+| 07 | Exact minimum Arias intensity for a Coulomb friction-pendulum isolator | `papers/papers/tier-a/07-friction-pendulum-arias/` | [10.5281/zenodo.24876341](https://doi.org/10.5281/zenodo.24876341) |
+| 08 | Exact-rational Prager–Synge error certification for 3D linear elasticity | `papers/papers/tier-a/08-continuum-fem-prager-synge/` | [10.5281/zenodo.24876344](https://doi.org/10.5281/zenodo.24876344) |
+| 09 | Certified probabilistic collapse risk: fragility envelopes in Lean 4 | `papers/papers/tier-b/09-stochastic-fragility-risk/` | [10.5281/zenodo.24876348](https://doi.org/10.5281/zenodo.24876348) |
+| 10 | Certified lower bounds for non-associative frictional limit analysis | `papers/papers/tier-a/10-frictional-limit-analysis/` | [10.5281/zenodo.24876353](https://doi.org/10.5281/zenodo.24876353) |
+| 11 | Certified lower bounds for non-associative cohesive-frictional geomechanics | `papers/papers/tier-a/11-geomechanics-limit-analysis/` | [10.5281/zenodo.24876355](https://doi.org/10.5281/zenodo.24876355) |
+| 12 | Globally certified minimum-weight truss optimization with Euler buckling | `papers/papers/tier-a/12-certified-truss-opt/` | [10.5281/zenodo.24876358](https://doi.org/10.5281/zenodo.24876358) |
+| 13 | Formally verified tensegrity superstability and cable snap-back bounds | `papers/papers/tier-b/13-tensegrity-cables/` | [10.5281/zenodo.24876360](https://doi.org/10.5281/zenodo.24876360) |
+| 14 | Rare-gap buckling in intermittently supported members | `papers/papers/tier-a/14-rare-gap-buckling/` | [10.5281/zenodo.24876362](https://doi.org/10.5281/zenodo.24876362) |
+| 15 | What can a complete vibration spectrum certify about static load capacity? | `papers/papers/tier-a/15-spectral-load-capacity-certification/` | [10.5281/zenodo.24876365](https://doi.org/10.5281/zenodo.24876365) |
+| 16 | The price of having no preview in stroke-limited seismic isolation | `papers/papers/tier-a/16-price-of-no-preview-isolation/` | [10.5281/zenodo.24876369](https://doi.org/10.5281/zenodo.24876369) |
+| 17 | Sharp bounds on seismic separation under a common response-spectrum constraint | `papers/papers/tier-a/17-sharp-seismic-joint-separation/` | [10.5281/zenodo.24876375](https://doi.org/10.5281/zenodo.24876375) |
+| 18 | Energy lower bounds for biaxial yielding and diaphragm torsion | `papers/papers/tier-b/18-3d-biaxial-torsion/` | [10.5281/zenodo.24876377](https://doi.org/10.5281/zenodo.24876377) |
+| 19 | Inelastic seismic separation bounds | `papers/papers/tier-a/19-nonlinear-seismic-pounding/` | [10.5281/zenodo.24876385](https://doi.org/10.5281/zenodo.24876385) |
+| — | Full portfolio (v8.3.0): all papers, Lean 4 libraries and verification suites | `papers/` | [10.5281/zenodo.24876554](https://doi.org/10.5281/zenodo.24876554) |
+
+Each DOI above is one version; the concept DOIs, which always resolve to the latest version,
+are in `papers/ZENODO_DOIS.json` (the full portfolio's is `10.5281/zenodo.24876553`).
+`papers/ZENODO_DOIS.json.ots` and `papers/timestamps/PORTFOLIO_SHA256SUMS_v8.3.0.txt.ots` are
+OpenTimestamps proofs of that DOI list and of the portfolio checksums, submitted to four
+calendars. Once they are confirmed in Bitcoin, check them with `ots upgrade <file>.ots` and then
+`ots verify <file>.ots`; see `papers/timestamps/README.md`.
+
+### Paper 04 and the engine
+
+Paper 04 runs its incremental dynamic analyses on Stabileo's own solver:
+`engine/src/solver/nonlinear_dynamic.rs` (2D steel moment frames with IMKBilin hinges)
+and the `engine/src/bin/stabileo_ida.rs` CLI. The campaign datasets are in
+[`papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/flagship_c_stabileo_v3_data.json`](papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/flagship_c_stabileo_v3_data.json) and
+[`papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/flagship_c_v4_supplement.json`](papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/flagship_c_v4_supplement.json), and the
+OpenSeesPy 3.8.0 cross-checks in [`papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/opensees_fema_p695/`](papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/opensees_fema_p695/).
+[`papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/verify_flagship_c.py`](papers/papers/tier-a/04-legendre-anti-inversion-stabileo/code/verify_flagship_c.py)
+recomputes the paper's tables from the archived datasets. Paper 04 is not a runnable
+experiment page: research CI writes no `VALIDATION.json` for it and it has no
+`reference-results/MANIFEST.json`.
 
 ## Isolation from the product
 
@@ -50,7 +110,7 @@ The plan every page and contribution follows is [DESIGN.md](DESIGN.md).
 - Research CI is `.github/workflows/research.yml`. Its offline checks (validation, reference hashes,
   catalogue, isolation, route budgets) are part of the required CI OK on pull requests that touch
   research or mix areas (full pipeline); a tools-only PR runs only the route budgets, an engine-only PR runs them
-  all (research crates depend on the engine) and a docs-only PR skips them. The merge queue runs only the route budgets; pushes to main and the nightly 03:30 run run all of them. The online checks (Crossref, licences, links) run only as the standalone Research
+  all (research crates depend on the engine) and a docs-only PR skips them. The merge queue runs only the route budgets; pushes to main and the nightly 03:30 run run all of them. The online checks (Crossref and DataCite, licences, links) run only as the standalone Research
   workflow on research/catalog PRs, pushes to main and weekly runs. Unrelated PRs do not run the online audit.
 
 ## Reproducibility statuses
@@ -59,7 +119,7 @@ Statuses in `papers.yaml` are assigned from evidence in the repository, not by h
 
 | Status | Evidence required |
 |--------|-------------------|
-| `proposed` | Catalogued; metadata verified against Crossref |
+| `proposed` | Catalogued; metadata verified against Crossref (DataCite for Zenodo DOIs) |
 | `reference-reproduced` | The authors' code ran here; its outputs are committed with the exact environment |
 | `implementation-in-progress` | A Stabileo implementation exists but its validation tests do not yet pass |
 | `numerically-validated` | Tests compare our implementation with the reproduced reference within documented tolerances, and pass in CI. When the authors publish no code, the reference is the paper's published values plus exact results (see that experiment's README). Whether published numbers were reproduced is the separate `reproduced_published_results` field |

@@ -5,6 +5,37 @@ import { amplitude, benchmark, compute, discretePeriod, evaluate, exact, mass, m
 import { fill, translations } from '../i18n';
 
 
+function checkTemplate(reference: string, template: string) {
+  const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+  expect(placeholders(template)).toEqual(placeholders(reference));
+}
+
+function checkModelDescription(template: string) {
+  const quantities = { L: [model.length, 'm'], E: [model.e, 'MPa'], A: [model.area, 'm²'],
+    rho: [model.density, 'kg/m³'], m: [mass, 't'], k: [stiffness, 'kN/m'], F: [model.force, 'kN'] } as const;
+  for (const [key, [value, unit]] of Object.entries(quantities)) {
+    const rendered = fill(template, { [key]: String(value) });
+    expect(template).toMatch(new RegExp(`(?<![+−\\d.-])\\{${key}\\} ${unit}(?![a-zA-Z²³/·])`));
+    expect(rendered).toContain(`${value} ${unit}`);
+  }
+  expect(template).toMatch(/\{F\} kN(?!\s+m\b)(?![\p{L}\p{N}·/^])/u);
+  expect(template).toContain('A = {A} m²');
+  expect(template).toContain('m = ρAL/3 = {m} t');
+
+  const rendered = fill(template, { rho: String(model.density), m: String(mass), L: '3', F: '7' });
+  expect(rendered).toMatch(/(?<![+−\d.,-])3 m(?![\p{L}\p{N}·/^])/u);
+  expect(rendered).toMatch(/(?<![+−\d.,-])7 kN(?!\s+m\b)(?![\p{L}\p{N}·/^])/u);
+  expect(template).toMatch(/(?<![+−\d.,-])\{rho\} kg\/m³(?![\p{L}\p{N}·/^])/u);
+  expect(rendered).toContain(`${model.density} kg/m³`);
+  expect(rendered).toContain(`m = ρAL/3 = ${mass} t`);
+  expect(template).toMatch(/\{m\} t(?![\p{L}\p{N}·/^])/u);
+}
+
+it('known wrong result: #2595 — detects swapped mass and density', () => {
+  const swapped = translations.it.description.replace(/\{(m|rho)\}/g, (_, key) => key === 'm' ? '{rho}' : '{m}');
+  expect(() => checkModelDescription(swapped)).toThrow();
+});
+
 describe('Newmark SDOF benchmark', () => {
   it('uses the shared production input and exact response', () => {
     expect(request(0.05)).toMatchObject({ method: 'newmark', beta: 0.25, gamma: 0.5, nSteps: 80 });
@@ -72,15 +103,32 @@ describe('Newmark SDOF benchmark', () => {
     expect(live.measuredPeriod).toBeCloseTo(r.measuredPeriod, 10);
     live.u.forEach((u, i) => expect(Math.abs(u - r.u[i])).toBeLessThan(1e-10));
   });
+  it('known wrong result: #2595 — dropping the displayed mass changes the template contract', () => {
+    const source = translations.en.description;
+    expect(source).toContain('{m}');
+    const missingMass = translations.it.description.replace('{m}', '');
+    expect(() => checkTemplate(source, missingMass)).toThrow();
+    checkTemplate(source, translations.it.description);
+  });
   it('has complete research translations with every placeholder filled', () => {
-    const values = { L: '1', E: '10', A: '0.01', rho: '300000', m: '1', k: '100', F: '1', omega: '10', T: '0.628319', i: '0', n: '80', t: '0', x: '2.5' };
-    for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh'] as const) {
+    const values = { L: '1', E: '10', A: '0.01', rho: '300000', m: '1', k: '100', F: '7', omega: '10', T: '0.628319', i: '0', n: '80', t: '0', x: '2.5' };
+    for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'] as const) {
       expect(Object.keys(translations[locale]).sort()).toEqual(Object.keys(translations.en).sort());
       expect(Object.values(translations[locale]).every(v => Array.isArray(v) ? v.length === 3 : v.length > 0)).toBe(true);
       for (const key of Object.keys(translations.en) as (keyof typeof translations.en)[]) {
         const slots = (value: string | readonly string[]) => [value].flat().map(s => (s.match(/\{\w+\}/g) ?? []).sort());
         expect(slots(translations[locale][key])).toEqual(slots(translations.en[key]));
+        const reference = [translations.en[key]].flat();
+        const localized = [translations[locale][key]].flat();
+        expect(localized).toHaveLength(reference.length);
+        localized.forEach((template, index) => {
+          checkTemplate(reference[index], template);
+          expect(fill(template, values)).not.toMatch(/\{\w+\}/);
+        });
       }
+      checkModelDescription(translations[locale].description);
+      expect(fill(translations[locale].description, values)).toContain('m = ρAL/3 = 1 t');
+      expect(fill(translations[locale].description, values)).toContain('7 kN');
       for (const v of Object.values(translations[locale]).flat()) expect(fill(v, values)).not.toMatch(/\{\w+\}/);
       expect(translations[locale].tolerance).toContain('+ 10⁻¹⁰ m');
       if (locale !== 'en') {
@@ -91,6 +139,46 @@ describe('Newmark SDOF benchmark', () => {
     }
   });
 });
+
+it('known wrong result: #2613 — detects an interchange of length and area in the Newmark model', () => {
+  const swapped = translations.nl.description.replace(/\{(L|A)\}/g, (_, key) => key === 'L' ? '{A}' : '{L}');
+  expect(() => checkModelDescription(swapped)).toThrow();
+});
+
+it.each([['{L} m', '{L} mm'], ['{L} m', '−{L} m'], ['MPa', 'GPa']])(
+  'known wrong result: #2613 — rejects replacing %s with %s', (source, mutation) => {
+    expect(() => checkModelDescription(translations.it.description.replace(source, mutation))).toThrow();
+  },
+);
+
+it('known wrong result: #2595 — the step load and member length keep their units', () => {
+  const swapped = translations.it.description.replace(/\{(L|F)\}/g, (_, key) => key === 'L' ? '{F}' : '{L}');
+  expect(() => checkModelDescription(swapped)).toThrow();
+});
+
+it('known wrong result: #2613 — a moment unit cannot label the applied force', () => {
+  expect(() => checkModelDescription(translations.it.description.replace('{F} kN', '{F} kN·m'))).toThrow();
+});
+
+it.each([['{L} m', '{L} m²'], ['{F} kN', '{F} kN/m']])(
+  'known wrong result: #2595 — rejects dimensionally different %s', (unit, wrong) => {
+    expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
+  });
+
+it.each([['{L} m', '{L} m^2'], ['{m} t', '{m} t/m']])('known wrong result: #2595 — rejects an extended Newmark unit %s', (unit, wrong) => {
+  expect(() => checkModelDescription(translations.it.description.replace(unit, wrong))).toThrow();
+});
+
+it('known wrong result: #2613 — a space-separated moment unit cannot label the applied force', () => {
+  const mutation = translations.en.description.replace('{F} kN', '{F} kN m');
+  expect(() => checkModelDescription(mutation)).toThrow();
+
+});
+it.each([['{L} m', '-{L} m'], ['{L} m', '0.{L} m'], ['{F} kN', '−{F} kN'], ['{F} kN', '0.{F} kN'], ['kg/m³', 'kg/m³/s']])(
+  'known wrong result: #2595 — reject the changed Newmark input %s to %s', (from, to) => {
+    expect(() => checkModelDescription(translations.it.description.replace(from, to))).toThrow();
+  },
+);
 
 it('bounds the coarse trace by the actual phase separation of two cosines', () => {
   const ratio = Math.max(...benchmark.ratios);

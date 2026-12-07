@@ -40,7 +40,7 @@ import { solveCombinations3D, validateAndSolve3D } from '../../engine/solver-ser
 import * as wasmSolver from '../../engine/wasm-solver';
 import qa8 from '../../templates/fixtures/rc-design-qa-8.json';
 import { WHOLE_FRAME_RUN_MS, detailFrame } from './detail-exterior-frame';
-import { beamOnAxis1AtN1, building, designAndDocument, designAndDocumentWithWorkerYields, physicalBeams } from './span-fixture';
+import { beamOnAxis1AtN1, building, designAndDocument, designAndDocumentWithStageYields, physicalBeams } from './span-fixture';
 import '../../engine/design/adapters/cirsoc201-adapter';
 import '../../engine/design/adapters/unsupported-adapter';
 
@@ -216,7 +216,7 @@ describe('the span building on 40 × 40 columns: a point joint on every mesh, an
       delivered = false;
       setImmediate(() => { delivered = true; });
       building(m, { columnSide: 0.4 });
-      r.set(m, await read(await designAndDocumentWithWorkerYields()));
+      r.set(m, await read(await designAndDocumentWithStageYields()));
       paths.set(m, currentFloorPaths());
       if (m !== 6) continue;
       // The same run with the verdict left out of the contexts, detailed and documented again:
@@ -378,7 +378,7 @@ describe('the span building with each column\'s section tied to the slab (0,2 m)
 
 it.each([
   ['synchronous', designAndDocument],
-  ['worker turn', designAndDocumentWithWorkerYields],
+  ['worker turn', designAndDocumentWithStageYields],
   ['selected slab-column joint', detailSlabColumnJoint],
 ] as const)(
   'known wrong result: #1927 — %s exposes the frame refusal before reading the document',
@@ -412,7 +412,7 @@ describe('qa-8: no slab, the indicator does not apply and nothing changes', () =
     await yieldToEventLoop();
     resultsStore.setResults3D(validateAndSolve3D(modelStore.model as never, true, false) as never);
     resultsStore.setCombinationResults3D(combo.perCase, combo.perCombo, combo.envelope);
-    const doc = await designAndDocumentWithWorkerYields();
+    const doc = await designAndDocumentWithStageYields();
     const x = await read(doc);
     if (PRINT) console.log(`QA-8: ${JSON.stringify(x)}`);
     expect([...verificationStore.contexts.values()].map((c) => c.slabColumnJoint?.verdict)).toEqual(Array(8).fill('notApplicable'));
@@ -425,7 +425,7 @@ describe('qa-8: no slab, the indicator does not apply and nothing changes', () =
 
 it('checks the complete tied building document against every designed physical member', async () => {
   building(0.2, { columnSide: 0.4, footprint: true });
-  const doc = await designAndDocumentWithWorkerYields();
+  const doc = await designAndDocumentWithStageYields();
   const exported = await read(doc);
   expect([exported.desk.d124, exported.memoria, exported.ifc.joint, exported.openIssues]).toEqual([0, 0, 0, 0]);
   expect(exported.certificates).toBe(0);

@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Locale } from '../src/lib/i18n/offered';
 import { publishedLocales } from '../src/lib/i18n/published';
-import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, researchLastReview } from '../src/components/research/locales';
+import { RESEARCH_GALLERY, RESEARCH_PAPER_PATHS, RESEARCH_SECTION_PATHS, researchLastReview } from '../src/components/research/locales';
 import { blogTranslations } from './blog-translations';
 import { TOOLS, toolLastmod, toolPaths } from '../src/components/tools/registry';
 import toolReviews from '../../research/tools/batches/VALIDATION.json';
@@ -22,10 +22,16 @@ import { buildPublicFeatures } from './build-public-features';
  * crawler to ignore lastmod.
  */
 export const POST_LASTMOD = new Map<string, string>();
+/**
+ * Published pages left out of the sitemap: they declare `noindex` (an ad's landing page such
+ * as /register), and listing a URL that asks not to be indexed contradicts it.
+ */
+export const UNLISTED_PATHS: ReadonlySet<string> = new Set(['/register']);
+
 /** A post's publication day, for its feed entry and its card. */
 export const POST_DATE = new Map<string, string>();
 
-(globalThis as { __BLOG_TRANSLATIONS__?: readonly string[] }).__BLOG_TRANSLATIONS__ ??= blogTranslations(ROOT);
+(globalThis as { __BLOG_TRANSLATIONS__?: ReturnType<typeof blogTranslations> }).__BLOG_TRANSLATIONS__ ??= blogTranslations(ROOT);
 
 /** The languages a public path is written in, which are the only ones it is built, listed and linked in. */
 export function writtenIn(path: string): Locale[] {
@@ -92,11 +98,13 @@ export async function publicPaths(): Promise<string[]> {
     const day = fields.updated;
     if (day) POST_LASTMOD.set(pagePath, day);
   }
-  const research = [RESEARCH_GALLERY, ...RESEARCH_PAPER_PATHS];
+  const research = [RESEARCH_GALLERY, ...RESEARCH_PAPER_PATHS, ...RESEARCH_SECTION_PATHS];
   for (const path of research) {
     const day = researchLastReview(path);
     if (day) POST_LASTMOD.set(path, day);
   }
-  return ['/', ...pages, '/blog', ...slugs.map((s) => `/blog/${s}`), '/paper', ...research, ...toolPaths(), ...(flags.tools ? [] : EXAMPLE_PATHS), ...GAME_PATHS].filter(path => publicFeatureEnabled(path, flags));
+  // /register is drawn by the client router, but visitors (an ad's link) arrive on it
+  // directly: without its own file the server answers 404. Published only with accounts.
+  return ['/', ...pages, '/register', '/map', '/prices', '/blog', ...slugs.map((s) => `/blog/${s}`), '/paper', ...research, ...toolPaths(), ...(flags.tools ? [] : EXAMPLE_PATHS), ...GAME_PATHS].filter(path => publicFeatureEnabled(path, flags));
 }
 

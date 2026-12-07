@@ -80,6 +80,7 @@ export type ProCmd = {
    * `title` reaches neither a keyboard nor a screen reader.
    */
   descKey?: string;
+  testing?: boolean;
   /**
    * The steps still missing, as i18n keys, when the command is gated.
    *
@@ -227,6 +228,7 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           menu: true,
           cmds: [
             { id: 'building', labelKey: 'building.title', icon: 'building', tab: 'building' },
+            { id: 'bridge', labelKey: 'bridge.title', icon: 'bridge', tab: 'bridge' },
             { id: 'foundations', labelKey: 'fdn.title', icon: 'foundation', tab: 'foundations' },
             { id: 'physical', labelKey: 'physical.title', icon: 'physical', tab: 'physical' },
             {
@@ -348,6 +350,10 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           labelKey: 'proRibbon.groupOutput',
           cmds: [
             { id: 'report', labelKey: 'pro.reportBtn', icon: 'project', action: onReport, enabled: () => canReport },
+            { id: 'steelSheets', labelKey: 'steelSheet.cmd', descKey: 'steelSheet.cmdDesc', icon: 'section', tab: 'steelSheets' },
+            ...(__PUBLIC_FEATURES__.proRcSheets ? [{
+              id: 'rcSheets', labelKey: 'rcSheets.cmd', descKey: 'rcSheets.cmdDesc', icon: 'data', tab: 'rcSheets', testing: true,
+            } satisfies ProCmd] : []),
           ],
         },
       ],
@@ -462,10 +468,12 @@ export const PRO_TAB_STAGE: Record<string, string> = {
     /* Settings is reached from the header corner, like the AI drawer. */
     settings: '',
     nodes: 'model', elements: 'model', shells: 'model', materials: 'model', sections: 'model',
-    grid: 'model', generators: 'model', transform: 'model', edit: 'model', groups: 'model', physical: 'model', building: 'model', foundations: 'model', code: 'model', view: 'model',
+    grid: 'model', generators: 'model', transform: 'model', edit: 'model', groups: 'model', physical: 'model', building: 'model', bridge: 'model', foundations: 'model', code: 'model', view: 'model',
     /* Conditions is a GROUP inside Model now, not a stage of its own. */
     supports: 'model', specifications: 'model', loads: 'model',
     advanced: 'analyse', results: 'analyse', diagnostics: 'analyse',
+    steelSheets: 'analyse',
+    ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'analyse' as const } : {}),
     /*
      * Design's views name the desk's places (`DESK_PLACE_OF_TAB` in `design-navigation.ts`, the
      * same list): `desk` the stage itself, the others the places that were panels of their own.

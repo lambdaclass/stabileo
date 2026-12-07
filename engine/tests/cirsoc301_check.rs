@@ -411,9 +411,10 @@ fn single_angle_without_end_condition_is_refused() {
         "L": 2.0, "Lb": 2.0, "angle": {"legLong": 0.1, "legShort": 0.1, "t": 0.01}}));
     let r = check_compression(&m, 10.0);
     assert_eq!(r.not_evaluated.as_ref().unwrap().key, "c301.refuse.e5Condition");
-    // Flexure of a single angle (F.10) is refused by name, tension is not affected.
+    // Flexure of an equal-leg angle about a geometric axis is F.10.2(3.a); its end condition is compression's.
     let f = check_flexure(&m, 1.0, true);
-    assert_eq!(f.not_evaluated.as_ref().unwrap().key, "c301.refuse.f10");
+    assert!(f.not_evaluated.is_none());
+    assert_eq!(f.clause, "F.10");
 }
 
 #[test]
@@ -481,7 +482,12 @@ fn double_angle_refusals_by_name() {
     let r = check_compression(&double_angle(json!({"connectorSpacing": 2.5})), 50.0);
     assert_eq!(r.not_evaluated.unwrap().key, "c301.refuse.e6SpacingTooLarge");
     let f = check_flexure(&double_angle(json!({})), 1.0, true);
-    assert_eq!(f.not_evaluated.unwrap().key, "c301.refuse.f9");
+    assert!(f.not_evaluated.is_none(), "F.9 reads a double angle in its plane of symmetry");
+    assert_eq!(f.clause, "F.9");
+    let w = check_flexure(&double_angle(json!({})), 1.0, false);
+    assert!(w.not_evaluated.is_none(), "out of its plane, each angle is read as a single angle");
+    assert_eq!(w.clause, "F.10");
+    assert!(w.steps.iter().any(|m| m.key == "c301.f.doubleAngleWeak"));
 }
 
 // ───────────── Certified evaluation ─────────────
@@ -544,6 +550,7 @@ fn certified_enclosures_contain_the_f64_check() {
                     r.flexure_weak.as_ref().map(|o| o.ratio).unwrap_or(0.0),
                     r.shear.ratio,
                     r.interaction.as_ref().map(|o| o.ratio).unwrap_or(0.0),
+                    r.slenderness.as_ref().map(|o| o.ratio).unwrap_or(0.0),
                 ];
                 for (k, (e, x)) in enc.iter().zip(f64s).enumerate() {
                     let tol = 1e-12 * x.abs().max(1.0);
@@ -677,4 +684,321 @@ fn chs_just_past_e72c_lower_limit_keeps_q_at_one() {
     assert_eq!(val(&r, "Q"), 1.0);
     assert!(val(&r, "Fcr") <= 235.0);
     assert!(r.capacity <= PHI_C * a * 235.0 * 1000.0);
+}
+
+#[test]
+fn reported_steel_geometry_retains_shear_lag_operands() {
+    for (offset, length) in [(25.0_f64, 62.5), (25.0, 250.0), (25.0, 500.0), (25.25, 62.5)] {
+        let m = ipn180(json!({"tensionConnection": {"xBar": offset / 1000.0, "length": length / 1000.0}}));
+        let result = check_tension(&m, -10.0);
+        let step = result.steps.iter().find(|step| step.key == "c301.d.uShearLag").unwrap();
+        let raw = 1.0 - offset / length;
+        assert_eq!(step.params["L"], length);
+        assert_eq!(step.params["xBar"], offset);
+        assert_eq!(step.params["raw"], raw);
+        assert_eq!(step.params["U"], raw.min(0.9));
+    }
+}
+
+#[test]
+fn reported_steel_geometry_identifies_effective_torsional_input() {
+    for (length, source, value) in [(None, "Lz = L", 6.0), (Some(4.0), "Lz", 4.0)] {
+        let m = ipn180(json!({"L": 6.0, "Lz": length, "Kz": 1.25, "J": 20.1e-8, "Cw": 125900e-12}));
+        let result = check_compression(&m, 300.0);
+        let step = result.steps.iter().find(|step| step.key == "c301.e.torsionalLength").unwrap();
+        assert_eq!(step.params["source"], source);
+        assert_eq!(step.params["Lz"], value);
+        assert_eq!(step.params["kz"], 1.25);
+    }
+}
+
+#[test]
+fn reported_shear_operands_reproduce_nominal_capacity() {
+    for tw in [0.0065938, 0.007, 0.002] {
+        let m = member(json!({"Fy": 250.0, "h": 0.3, "tw": tw, "tf": 0.01}));
+        let report = check_shear(&m, 1.0);
+        let row = &report.steps.iter().find(|step| step.key == "c301.g.vnPhi").unwrap().params;
+        let operand = |name: &str| row[name].as_f64().unwrap();
+        let displayed = 0.6 * operand("Fy") * operand("Aw") * operand("Cv") / 1000.0;
+        assert_eq!((displayed * 100.0).round() / 100.0, operand("Vn"));
+    }
+}
+
+#[test]
+fn shear_lag_trace_uses_the_actual_length_on_both_sides_of_the_cap() {
+    for (offset, length) in [(25.0, 100.4), (15.0, 100.0), (10.0, 100.0), (5.0, 100.0)] {
+        let m = ipn180(json!({"tensionConnection": {"xBar": offset / 1000.0, "length": length / 1000.0}}));
+        let report = check_tension(&m, -10.0);
+        let row = &report.steps.iter().find(|step| step.key == "c301.d.uShearLag").unwrap().params;
+        let raw = 1.0 - row["xBar"].as_f64().unwrap() / row["L"].as_f64().unwrap();
+        assert_eq!((raw * 1000.0).round() / 1000.0, row["raw"].as_f64().unwrap());
+        assert_eq!(raw.min(0.9), (1.0_f64 - offset / length).min(0.9));
+    }
+}
+
+// ───────────── D.1 and E.2 — slenderness limits ─────────────
+
+fn tube(l: f64, extra: Value) -> Cirsoc301MemberData {
+    let mut m = json!({
+        "shape": "CHS", "A": 1.0e-3, "Iz": 1.0e-6, "Iy": 1.0e-6, "h": 0.1, "b": 0.1, "tw": 0.004, "tf": 0.004,
+        "L": l, "Lb": l, "tensionConnection": {"allElementsConnected": true}
+    });
+    for (k, v) in extra.as_object().unwrap() {
+        m[k] = v.clone();
+    }
+    member(m)
+}
+
+fn axial(nu: f64) -> Cirsoc301DesignForces {
+    Cirsoc301DesignForces { element_id: 0, nu, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0 }
+}
+
+#[test]
+fn compression_slenderness_limit_is_200_and_150_with_dynamic_actions() {
+    // r = √(1e-6/1e-3) = 31,6 mm: L = 6,5 m gives kL/r = 205,5 > 200.
+    let r = check_member(&tube(6.5, json!({})), &axial(1.0));
+    let s = r.slenderness.as_ref().expect("E.2 runs under compression");
+    assert_eq!(s.clause, "E.2");
+    published(s.demand, 6.5 / 0.001f64.sqrt(), 1e-12);
+    assert_eq!(s.capacity, 200.0);
+    assert!(!s.pass && !r.pass);
+    assert_eq!(r.governing_check, "slenderness");
+    assert!(s.steps.iter().any(|m| m.key == "c301.slenderness.noDynamic"));
+    let ok = check_member(&tube(6.0, json!({})), &axial(1.0));
+    assert!(ok.slenderness.as_ref().unwrap().pass);
+    let dynamic = check_member(&tube(6.0, json!({"dynamicActions": true})), &axial(1.0));
+    let d = dynamic.slenderness.as_ref().unwrap();
+    assert_eq!(d.capacity, 150.0);
+    assert!(!d.pass);
+    assert!(!d.steps.iter().any(|m| m.key == "c301.slenderness.noDynamic"));
+}
+
+#[test]
+fn tension_slenderness_limit_is_300_and_250_and_the_waivers_hold() {
+    let t = check_member(&tube(9.0, json!({})), &axial(-1.0));
+    let s = t.slenderness.as_ref().expect("D.1 runs under tension");
+    assert_eq!(s.clause, "D.1");
+    assert_eq!(s.capacity, 300.0);
+    assert!(s.pass, "kL/r = 284,6");
+    let dynamic = check_member(&tube(9.0, json!({"dynamicActions": true})), &axial(-1.0));
+    assert!(!dynamic.slenderness.as_ref().unwrap().pass);
+    assert!(check_member(&tube(20.0, json!({"pretensioned": true})), &axial(-1.0)).slenderness.is_none());
+    assert!(check_member(&tube(20.0, json!({"sizedByTension": true})), &axial(1.0)).slenderness.is_none());
+    assert!(check_member(&tube(20.0, json!({"sizedByTension": true})), &axial(-1.0)).slenderness.is_some());
+    assert!(check_member(&tube(20.0, json!({})), &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 1.0, mu_weak: 0.0, vu: 0.0 })
+        .slenderness
+        .is_none());
+}
+
+#[test]
+fn a_single_angle_reads_its_least_principal_radius() {
+    let m = single_angle("concentric", 3.0, 0.1, 0.1, 0.01);
+    let p = angle_props(0.1, 0.1, 0.01);
+    let r = check_member(&m, &axial(1.0));
+    published(r.slenderness.as_ref().unwrap().demand, 3.0 / (p.i_minor / p.area).sqrt(), 1e-12);
+}
+
+#[test]
+fn certified_slenderness_encloses_the_f64_ratio() {
+    let m = tube(6.5, json!({}));
+    let zero = DemandBound { n: 0.0, my: 0.0, mz: 0.0, v_weak: 0.0, v_strong: 0.0 };
+    let enc = cirsoc301_ratio_enclosures(&m, &axial(1.0), &zero).unwrap();
+    let x = check_member(&m, &axial(1.0)).slenderness.unwrap().ratio;
+    assert!(enc[6].lo <= x && x <= enc[6].hi);
+    let res = certify_cirsoc301_members(&CertifiedCirsoc301CheckInput {
+        members: vec![m],
+        demands: vec![BoundedCirsoc301Demand { forces: axial(1.0), bound: zero }],
+    });
+    assert!(!res[0].certified_ok);
+}
+
+#[test]
+fn aisc_certifies_without_the_slenderness_it_only_recommends() {
+    let m = tube(6.5, json!({"spec": "aisc360-22"}));
+    let zero = DemandBound { n: 0.0, my: 0.0, mz: 0.0, v_weak: 0.0, v_strong: 0.0 };
+    assert!(check_member(&m, &axial(1.0)).slenderness.is_none());
+    let enc = cirsoc301_ratio_enclosures(&m, &axial(1.0), &zero).unwrap();
+    assert_eq!((enc[6].lo, enc[6].hi), (0.0, 0.0));
+    let res = certify_cirsoc301_members(&CertifiedCirsoc301CheckInput {
+        members: vec![m],
+        demands: vec![BoundedCirsoc301Demand { forces: axial(1.0), bound: zero }],
+    });
+    assert!(res[0].certified_ok);
+}
+
+// ───────────── F.7, F.8, F.11 — tubes, boxes and solid bars ─────────────
+
+fn rhs(h: f64, b: f64, t: f64, extra: Value) -> Cirsoc301MemberData {
+    let a = 2.0 * t * (h + b - 2.0 * t);
+    let iz = (b * h.powi(3) - (b - 2.0 * t) * (h - 2.0 * t).powi(3)) / 12.0;
+    let iy = (h * b.powi(3) - (h - 2.0 * t) * (b - 2.0 * t).powi(3)) / 12.0;
+    let mut m = json!({"shape": "RHS", "A": a, "Iz": iz, "Iy": iy, "h": h, "b": b, "tw": t, "tf": t, "L": 3.0, "Lb": 0.0});
+    for (k, v) in extra.as_object().unwrap() {
+        m[k] = v.clone();
+    }
+    member(m)
+}
+
+#[test]
+fn f7_tube_with_a_noncompact_flange_interpolates_to_fy_s() {
+    // 200×100×2,6, Fy = 235: b/t = (100 − 7,8)/2,6 = 35,5 between λpf = 32,7 and λrf = 40,8 (case 18).
+    let (h, b, t) = (0.2, 0.1, 0.0026);
+    let m = rhs(h, b, t, json!({}));
+    let r = check_flexure(&m, 1.0, true);
+    assert_eq!(r.clause, "F.7");
+    let (hm, bm, tm): (f64, f64, f64) = (200.0, 100.0, 2.6);
+    let z = bm * tm * (hm - tm) + tm * (hm - 2.0 * tm).powi(2) / 2.0;
+    let s = m.i_strong * 1e12 / (hm / 2.0);
+    let mp = (235.0 * z).min(1.5 * 235.0 * s) / 1e6;
+    let r_ef = (200000.0f64 / 235.0).sqrt();
+    let lam = (bm - 3.0 * tm) / tm;
+    let mn = mp - (mp - 235.0 * s / 1e6) * (lam - 1.12 * r_ef) / ((1.40 - 1.12) * r_ef);
+    published(r.capacity, 0.9 * mn, 1e-9);
+}
+
+#[test]
+fn f7_box_ltb_reads_the_load_height_and_j() {
+    // A deep narrow tube, long unbraced: F.7.2 with 0,13 / 2,0 on the web and 0,12 / 1,8 on the top flange.
+    let (h, b, t) = (0.3, 0.1, 0.008);
+    let web = rhs(h, b, t, json!({"Lb": 30.0, "L": 30.0, "loadPosition": "web"}));
+    let top = rhs(h, b, t, json!({"Lb": 30.0, "L": 30.0, "loadPosition": "topFlange"}));
+    let rw = check_flexure(&web, 1.0, true);
+    let rt = check_flexure(&top, 1.0, true);
+    assert!(rt.capacity < rw.capacity, "a top-flange load lowers Mn: {} vs {}", rt.capacity, rw.capacity);
+    let a = web.a * 1e6;
+    let ry = (web.i_weak * 1e12 / a).sqrt();
+    let (bm, hm) = (100.0 - 8.0, 300.0 - 8.0);
+    let j = 2.0 * 8.0 * 8.0 * bm * bm * hm * hm / (bm * 8.0 + hm * 8.0);
+    let sx = web.i_strong * 1e12 / 150.0;
+    let z = 100.0 * 8.0 * (300.0 - 8.0) + 8.0 * (300.0f64 - 16.0).powi(2) / 2.0;
+    let mp = (235.0 * z).min(1.5 * 235.0 * sx) / 1e6;
+    let root = (j * a).sqrt();
+    let lp = 0.13 * 200000.0 * ry * root / (mp * 1e6);
+    let lr = 2.0 * 200000.0 * ry * root / (235.0 * sx);
+    assert!(lp < 30000.0 && 30000.0 < lr, "inelastic range: Lp = {lp}, Lr = {lr} mm");
+    let mr = 235.0 * sx / 1e6;
+    let mn = (mp - (mp - mr) * (30000.0 - lp) / (lr - lp)).min(mp);
+    published(rw.capacity, 0.9 * mn, 1e-9);
+}
+
+#[test]
+fn f8_round_tube_noncompact_and_f11_bar() {
+    // CHS 323,9×4: D/t = 81,0 between 0,07·E/Fy = 59,6 and 0,31·E/Fy = 263,8 → (0,021·E/(D/t) + Fy)·S (F.8.2).
+    let (d, t) = (0.3239f64, 0.004f64);
+    let di = d - 2.0 * t;
+    let a = std::f64::consts::PI / 4.0 * (d * d - di * di);
+    let i = std::f64::consts::PI / 64.0 * (d.powi(4) - di.powi(4));
+    let tube = member(json!({"shape": "CHS", "A": a, "Iz": i, "Iy": i, "h": d, "b": d, "tw": t, "tf": t, "L": 3.0, "Lb": 3.0}));
+    let r = check_flexure(&tube, 1.0, true);
+    let s = std::f64::consts::PI * ((d * 1e3).powi(4) - (di * 1e3).powi(4)) / (32.0 * d * 1e3);
+    published(r.capacity, 0.9 * (0.021 * 200000.0 / (d / t) + 235.0) * s / 1e6, 1e-9);
+    assert_eq!(r.clause, "F.8");
+    // A 100×20 bar about its strong axis: Lb·d/t² = 500·100/400 = 125, past 0,08·E/Fy = 68: F.11.2.
+    let bar = member(json!({"shape": "rect", "A": 0.002, "Iz": 0.02 * 0.1f64.powi(3) / 12.0, "Iy": 0.1 * 0.02f64.powi(3) / 12.0,
+        "h": 0.1, "b": 0.02, "L": 0.5, "Lb": 0.5}));
+    let rb = check_flexure(&bar, 1.0, true);
+    let lbd: f64 = 500.0 * 100.0 / 400.0;
+    let my: f64 = 235.0 * 20.0 * 100.0 * 100.0 / 6.0 / 1e6;
+    let mp = (235.0f64 * 20.0 * 100.0 * 100.0 / 4.0 / 1e6).min(1.5 * my);
+    let mn = ((1.52 - 0.274 * lbd * 235.0 / 200000.0) * my).min(mp);
+    published(rb.capacity, 0.9 * mn, 1e-9);
+    assert_eq!(rb.clause, "F.11");
+}
+
+// ───────────── F.9, F.10, H.2 — tees and angles ─────────────
+
+#[test]
+fn f9_tee_reads_both_stem_readings_and_caps_at_1_5_my() {
+    // WT-like tee 125×125×6,5×9 (CIRSOC), continuously braced: stem in tension caps Mp at 1,5·My.
+    let (d, bf, tw, tf): (f64, f64, f64, f64) = (0.125, 0.125, 0.0065, 0.009);
+    let a = bf * tf + (d - tf) * tw;
+    let yb = (bf * tf * tf / 2.0 + (d - tf) * tw * (tf + (d - tf) / 2.0)) / a;
+    let ix = bf * tf.powi(3) / 12.0 + bf * tf * (yb - tf / 2.0).powi(2) + tw * (d - tf).powi(3) / 12.0 + (d - tf) * tw * (tf + (d - tf) / 2.0 - yb).powi(2);
+    let base = json!({"shape": "T", "A": a, "Iz": ix, "Iy": tf * bf.powi(3) / 12.0, "h": d, "b": bf, "tw": tw, "tf": tf, "L": 2.0, "Lb": 0.0});
+    let mut t = base.clone();
+    t["stem"] = json!("tension");
+    let mut c = base.clone();
+    c["stem"] = json!("compression");
+    let (rt, rc, rb) = (check_flexure(&member(t), 1.0, true), check_flexure(&member(c), 1.0, true), check_flexure(&member(base), 1.0, true));
+    assert_eq!(rt.clause, "F.9");
+    let my = 235.0 * ix * 1e12 / ((d - yb) * 1000.0) / 1e6;
+    assert!(rt.capacity <= 0.9 * 1.5 * my * (1.0 + 1e-9));
+    assert!(rc.capacity <= 0.9 * my * (1.0 + 1e-9), "stem in compression is held to My");
+    published(rb.capacity, rt.capacity.min(rc.capacity), 1e-12);
+}
+
+#[test]
+fn f10_equal_leg_angle_and_h2_with_axial_force() {
+    let (b, t): (f64, f64) = (0.0762, 0.0095);
+    let p = angle_props(b, b, t);
+    let m = member(json!({"shape": "L", "A": p.area, "Iz": p.i_par_short, "Iy": p.i_par_long, "h": b, "b": b, "tw": t, "tf": t, "L": 2.5, "Lb": 2.5,
+        "angle": {"legLong": b, "legShort": b, "t": t, "endCondition": "concentric"},
+        "tensionConnection": {"allElementsConnected": true}}));
+    let f = check_flexure(&m, 0.5, true);
+    assert_eq!(f.clause, "F.10");
+    assert!(f.capacity > 0.0 && f.capacity.is_finite());
+    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu: -20.0, mu_strong: 0.3, mu_weak: 0.0, vu: 0.0 });
+    let h2 = r.interaction.as_ref().expect("axial force and flexure on an angle");
+    assert_eq!(h2.clause, "H.2");
+    assert!(h2.not_evaluated.is_none());
+    let ar = 20.0 / r.tension.as_ref().unwrap().capacity;
+    assert!(h2.ratio > ar, "H.2 adds both principal moments to the axial ratio");
+    let unequal = member(json!({"shape": "L", "A": 0.0, "Iz": 0.0, "Iy": 0.0, "h": 0.1, "b": 0.075, "tw": t, "tf": t, "L": 2.5, "Lb": 2.5,
+        "angle": {"legLong": 0.1, "legShort": 0.075, "t": t, "endCondition": "concentric"}}));
+    let fu = check_flexure(&unequal, 0.5, true);
+    assert!(fu.not_evaluated.is_none(), "an unequal-leg angle is read on its principal axes");
+    assert!(fu.steps.iter().any(|m| m.key == "c301.f.angleBetaW"));
+    assert!(fu.steps.iter().any(|m| m.key == "c301.f.angleResolved"));
+}
+
+#[test]
+fn cirsoc_reads_an_unequal_leg_angle_on_its_principal_axes_as_aisc_does() {
+    // F.10.5 (4.9·E·Iz·Cb/L²·(√(βw² + 0.052·(L·t/rz)²) + βw)) is F10-4 written another way, and the
+    // F.10.2/F.10.3 branches match F10-2/F10-3 here: the two strengths agree to their rounding.
+    let inch: f64 = 0.0254;
+    let angle = |spec: Option<&str>| {
+        let mut j = json!({"shape": "L", "Fy": 344.7, "E": 199_948.0, "A": 5.80 * inch * inch, "Iz": 38.6 * inch.powi(4), "Iy": 6.75 * inch.powi(4),
+            "h": 8.0 * inch, "b": 4.0 * inch, "tw": 0.5 * inch, "tf": 0.5 * inch, "L": 60.0 * inch, "Lb": 60.0 * inch, "Cb": 1.0,
+            "angle": {"legLong": 8.0 * inch, "legShort": 4.0 * inch, "t": 0.5 * inch, "area": 5.80 * inch * inch, "iParLong": 6.75 * inch.powi(4), "iParShort": 38.6 * inch.powi(4), "endCondition": "concentric"}});
+        if let Some(s) = spec { j["spec"] = json!(s); }
+        member(j)
+    };
+    let (cw, cz, _) = angle_principal_strengths(&angle(None)).unwrap();
+    let (aw, az, _) = angle_principal_strengths(&angle(Some("aisc360-22"))).unwrap();
+    published(cw, aw, 0.01);
+    published(cz, az, 0.001);
+    let r = check_flexure(&angle(None), 1.0, true);
+    assert!(r.not_evaluated.is_none());
+    assert!(r.steps.iter().any(|m| m.key == "c301.f.angleBetaW"));
+}
+
+#[test]
+fn a_single_angle_bent_and_loaded_axially_is_certified_on_h2_as_it_is_checked() {
+    let zero = DemandBound { n: 0.0, my: 0.0, mz: 0.0, v_weak: 0.0, v_strong: 0.0 };
+    for (m, f) in [
+        (single_angle("e5aLong", 2.0, 0.1, 0.1, 0.01), Cirsoc301DesignForces { element_id: 0, nu: 20.0, mu_strong: 2.0, mu_weak: 0.0, vu: 1.0 }),
+        (single_angle("e5aLong", 2.0, 0.15, 0.1, 0.01), Cirsoc301DesignForces { element_id: 0, nu: 15.0, mu_strong: 3.0, mu_weak: 1.2, vu: 1.0 }),
+    ] {
+        let r = check_member(&m, &f);
+        let x = r.interaction.as_ref().expect("the f64 check reads H.2");
+        assert!(x.clause.contains('2'), "{} {:?}", x.clause, x.not_evaluated);
+        let enc = cirsoc301_ratio_enclosures(&m, &f, &zero).expect("H.2 is enclosed");
+        let tol = 1e-12 * x.ratio.abs().max(1.0);
+        assert!(enc[5].lo - tol <= x.ratio && x.ratio <= enc[5].hi + tol, "{} ∉ {:?}", x.ratio, enc[5]);
+    }
+}
+
+#[test]
+fn the_gap_between_a_pair_of_angles_adds_no_steel_to_its_strong_axis() {
+    let mp = |gap: f64| {
+        let mut m = double_angle(json!({"gap": gap}));
+        m.lb = 0.05;
+        let f = check_flexure(&m, 1.0, true);
+        assert_eq!(f.clause, "F.9");
+        let props = f.steps.iter().find(|s| s.key == "c301.f.teeProps").expect("tee properties");
+        (props.params["Zx"].as_f64().unwrap(), props.params["Mp"].as_f64().unwrap())
+    };
+    let (tight, apart) = (mp(0.0), mp(0.012));
+    assert!((tight.0 - apart.0).abs() < 0.5, "Zx {} vs {}", tight.0, apart.0);
+    assert!((tight.1 - apart.1).abs() < 1e-3, "Mp {} vs {}", tight.1, apart.1);
 }

@@ -43,6 +43,8 @@ defmodule StabileoAuth.AdminRouter do
     get("/auth/me", AuthController, :me)
 
     get("/users", UserController, :index)
+    get("/users/map", UserController, :map)
+    put("/users/:id/annotation", UserController, :annotate)
     get("/users/:id", UserController, :show)
     post("/users/:id/disable", UserController, :disable)
     post("/users/:id/enable", UserController, :enable)
@@ -51,10 +53,28 @@ defmodule StabileoAuth.AdminRouter do
     get("/settings", SettingsController, :show)
     put("/settings", SettingsController, :update)
 
+    get("/autoresearch", AutoresearchController, :show)
+    put("/autoresearch/config", AutoresearchController, :update_config)
+    put("/autoresearch/keys/:provider", AutoresearchController, :set_key)
+    delete("/autoresearch/keys/:provider", AutoresearchController, :clear_key)
+    post("/autoresearch/keys/:provider/verify", AutoresearchController, :verify_key)
+    post("/autoresearch/worker-token", AutoresearchController, :generate_worker_token)
+    delete("/autoresearch/worker-token", AutoresearchController, :revoke_worker_token)
+    get("/autoresearch/runs", AutoresearchController, :index_runs)
+    post("/autoresearch/runs", AutoresearchController, :create_run)
+    post("/autoresearch/runs/:id/cancel", AutoresearchController, :cancel_run)
+
     get("/allowed-emails", AllowedEmailController, :index)
     post("/allowed-emails", AllowedEmailController, :create)
     delete("/allowed-emails/:id", AllowedEmailController, :delete)
 
     get("/audit-log", AuditLogController, :index)
+
+    get("/institutions", InstitutionController, :index)
+    get("/institutions/options", InstitutionController, :options)
+    post("/institutions", InstitutionController, :create)
+    get("/institutions/:id", InstitutionController, :show)
+    put("/institutions/:id", InstitutionController, :update)
+    delete("/institutions/:id", InstitutionController, :delete)
   end
 end

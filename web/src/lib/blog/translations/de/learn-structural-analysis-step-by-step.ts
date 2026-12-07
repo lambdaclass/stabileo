@@ -1,3 +1,4 @@
+import { courseMethodCounts } from '../../posts/course-method-counts';
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
@@ -23,7 +24,7 @@ const body: PostBody = {
     { k: 'note', t: 'Die erklärten Verfahren arbeiten mit ebenen Modellen. Im 3D-Arbeitsbereich öffnen sich nur die beiden Assistenten, Weggrößen- und Kraftgrößenverfahren; „Beispiel öffnen“ bei jedem anderen Verfahren wechselt zuerst in die Ebene.' },
 
     { k: 'h', t: 'Statik, Kraftgrößenverfahren und Weggrößenverfahren' },
-    { k: 'p', t: 'Das ist die größte Einheit: Durchlaufträger mit der Dreimomentengleichung und dem Momentenausgleich nach Cross, Rahmen mit dem Drehwinkelverfahren, Momentenausgleich unverschieblich und verschieblich und dem Weggrößenverfahren mit kinematischen Unbekannten, Fachwerke mit Knotenpunkt- und Ritterschnittverfahren und mit der Kompatibilitätsmatrix, und Verformungen durch zweifache Integration, Momentenflächenverfahren, Arbeitssatz und Castigliano. Der Grad der statischen Unbestimmtheit wird überall gleich gezählt (beim ebenen Rahmen GH = 3·m + r − 3·n − c, beim Fachwerk GH = m + r − 2·n), mit ausgeschriebenen inneren Gelenken und getrennt in äußeren und inneren Anteil.' },
+    { k: 'p', t: 'Das ist die größte Einheit: Durchlaufträger mit der Dreimomentengleichung und dem Momentenausgleich nach Cross, Rahmen mit dem Drehwinkelverfahren, Momentenausgleich unverschieblich und verschieblich und dem Weggrößenverfahren mit kinematischen Unbekannten, Fachwerke mit Knotenpunkt- und Ritterschnittverfahren und mit der Kompatibilitätsmatrix, und Verformungen durch zweifache Integration, Momentenflächenverfahren, Arbeitssatz und Castigliano. Der Grad der statischen Unbestimmtheit wird überall gleich gezählt (beim ebenen Rahmen GH = 3·m + r − 3·n − c, beim Fachwerk GH = m + r − 2·n), unter Berücksichtigung der inneren Gelenke und mit Unterscheidung zwischen äußerer und innerer statischer Unbestimmtheit.' },
     { k: 'p', t: 'Beim Kraftgrößenverfahren wählen Sie das statisch bestimmte Grundsystem selbst: Sie lösen Auflager oder Stabenden, bis es so viele Unbekannte wie den Grad gibt, und wenn Ihre Wahl einen Mechanismus hinterlässt, erklärt die App warum, statt zu rechnen. Danach geht sie die neun Schritte durch, mit oder ohne Dehnsteifigkeit und mit Stäben und Federn Term für Term. Der Arbeitssatz berechnet Verschiebungen, Verdrehungen und Relativbewegungen, auch mit Federn, Setzungen und Temperatur. Zum Ausprobieren: Beispiele → Portalrahmen, Erweitert → Schritt für Schritt erklärt → Kraftgrößenverfahren → Öffnen.' },
     { k: 'img', base: 'blog/course-force-method', w: 1600, h: 1000, alt: 'Der Assistent des Kraftgrößenverfahrens am Beispiel Portalrahmen, im Schritt des Grundsystems: Die drei Reaktionen des rechten Auflagers sind gelöst, und die App zeigt die drei gewählten statisch Überzähligen.', caption: 'Kraftgrößenverfahren: Das Grundsystem wählen Sie, und die App sagt, ob die Wahl taugt.' },
 
@@ -48,16 +49,16 @@ const body: PostBody = {
       caption: 'Die Verfahren in „Schritt für Schritt erklärt“, nach Gruppen, in der Reihenfolge des Katalogs.',
       head: ['Gruppe', 'Anzahl', 'Verfahren'],
       rows: [
-        ['Weggrößenverfahren', '1', 'Matrixform, als Assistent'],
-        ['Kraftgrößenverfahren', '1', 'Kraftgrößenverfahren, als Assistent'],
-        ['Durchlaufträger', '2', 'Dreimomentengleichung (Clapeyron); Momentenausgleich (Cross)'],
-        ['Rahmen', '4', 'Kinematische Unbekannte; Momentenausgleich unverschieblich und verschieblich; Drehwinkelverfahren'],
-        ['Fachwerke', '3', 'Knotenpunktverfahren; Ritterschnitt; Kompatibilitätsmatrix'],
-        ['Verformungen und Energie', '5', 'Zweifache Integration; Momentenflächen; Arbeitssatz; Castigliano; Schnittgrößen nach dem Schnittprinzip'],
-        ['Einflusslinien', '1', 'Einflusslinie'],
-        ['Theorie II. Ordnung und Knicken', '2', 'II. Ordnung mit φ-Funktionen und mit geometrischer Matrix; Knicken durch Modenzählung und über Eigenwerte'],
-        ['Traglastverfahren', '2', 'Kinematisches Verfahren; statisches Verfahren (zurückgehalten bis #758)'],
-        ['Baudynamik', '3', 'Ein Freiheitsgrad; mehrere Freiheitsgrade durch modale Zerlegung; verteilte Masse'],
+        ['Weggrößenverfahren', courseMethodCounts.stiffness, 'Matrixform, als Assistent'],
+        ['Kraftgrößenverfahren', courseMethodCounts.flexibility, 'Kraftgrößenverfahren, als Assistent'],
+        ['Durchlaufträger', courseMethodCounts.continuous, 'Dreimomentengleichung (Clapeyron); Momentenausgleich (Cross)'],
+        ['Rahmen', courseMethodCounts.frames, 'Kinematische Unbekannte; Momentenausgleich unverschieblich und verschieblich; Drehwinkelverfahren'],
+        ['Fachwerke', courseMethodCounts.trusses, 'Knotenpunktverfahren; Ritterschnitt; Kompatibilitätsmatrix'],
+        ['Verformungen und Energie', courseMethodCounts.deformation, 'Zweifache Integration; Momentenflächen; Arbeitssatz; Castigliano; Schnittgrößen nach dem Schnittprinzip'],
+        ['Einflusslinien', courseMethodCounts.influence, 'Einflusslinie'],
+        ['Theorie II. Ordnung und Knicken', courseMethodCounts.secondOrder, 'II. Ordnung mit φ-Funktionen und mit geometrischer Matrix; Knicken durch Modenzählung und über Eigenwerte'],
+        ['Traglastverfahren', courseMethodCounts.plastic, 'Kinematisches Verfahren; statisches Verfahren (beide gesperrt bis #758)'],
+        ['Baudynamik', courseMethodCounts.dynamics, 'Ein Freiheitsgrad; mehrere Freiheitsgrade durch modale Zerlegung; verteilte Masse'],
       ],
     },
     { k: 'p', t: 'Wenn Sie Baustatik unterrichten, können Sie es so, wie es ist, in der Vorlesung einsetzen: Ein Modell wird per Link geteilt, und jede Studentin und jeder Student öffnet es im eigenen Browser, in der eigenen Sprache. Wenn ein Schritt unklar ist oder eine Zahl nicht mit Ihrer Handrechnung übereinstimmt, schreiben Sie uns: Genau das müssen wir wissen.' },

@@ -25,6 +25,8 @@ export interface SteelShape {
   kind: 'I' | 'RHS' | 'CHS';
   b: number; h: number; tw?: number; tf?: number; t?: number;
   a: number; iy: number; iz: number; fy: number; fu?: number;
+  /** Declared rolled (`Section.fabrication`). Absent or false: φv = 0,90 for every I (G2.1(a) gives 1,00 to rolled shapes only). */
+  rolled?: boolean;
 }
 
 export type CompositeSpec =
@@ -125,8 +127,9 @@ export function compositeCheckRows(s: SteelShape, spec: CompositeSpec, geo: { L:
   };
   const z = zPlastic(s);
   const phiMpY = 0.9 * z.zy * s.fy * 1000, phiMpZ = 0.9 * z.zz * s.fy * 1000;
-  const aw = s.kind === 'I' && s.tw ? s.h * s.tw : s.kind === 'RHS' && s.t ? 2 * s.h * s.t : s.a / 2;
-  const phiV = s.kind === 'I' && s.tw && s.tf && (s.h - 2 * s.tf) / s.tw <= 2.24 * Math.sqrt(ES / s.fy) ? 1.0 : 0.9;
+  // G4: a tube's webs count their flat depth, h − 3t when the corner radius is not stated.
+  const aw = s.kind === 'I' && s.tw ? s.h * s.tw : s.kind === 'RHS' && s.t ? 2 * (s.h - 3 * s.t) * s.t : s.a / 2;
+  const phiV = s.kind === 'I' && s.rolled === true && s.tw && s.tf && (s.h - 2 * s.tf) / s.tw <= 2.24 * Math.sqrt(ES / s.fy) ? 1.0 : 0.9;
   const phiVn = phiV * 0.6 * s.fy * aw * 1000;
 
   if (spec.kind === 'beam') {

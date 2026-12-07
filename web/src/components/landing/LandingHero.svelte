@@ -5,6 +5,7 @@
   import PublicLink from './PublicLink.svelte';
   import Eyebrow from './Eyebrow.svelte';
   import HeroFigures from './HeroFigures.svelte';
+  import CommunityCount from './community/CommunityCount.svelte';
 
   type Props = { prefersReducedMotion?: boolean };
   let { prefersReducedMotion = false }: Props = $props();
@@ -37,6 +38,8 @@
         equal choices.
       -->
       <PublicLink to="/blog" class="link-arrow hero-blog">{t('landing.heroBlogLink')}</PublicLink>
+
+      {#if __PUBLIC_FEATURES__.accounts}<CommunityCount />{/if}
 
       <!--
         The three modes, named in the first screen.

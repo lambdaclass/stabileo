@@ -6,6 +6,7 @@ import { examCodeFromPath } from '../lib/app-mode';
 import { examLock } from '../lib/store/exam-lock.svelte';
 import { restoreMovedRoute } from '../lib/legacy-routes';
 import { restoreUnpublishedResearchRoute } from '../lib/research-fallback';
+import { restorePricingAnchor } from '../lib/public-route';
 import main from './fixtures/origin-main-public-surface.json';
 
 const entries = [
@@ -48,6 +49,7 @@ async function resolve(file: string, name: string, flag: string, path: string, e
     loadResearchFallback,
     restoreMovedRoute,
     restoreUnpublishedResearchRoute,
+    restorePricingAnchor,
     routeKind,
   })).rejects.toBe(checkpoint);
   expect(routeKind).toHaveBeenCalledOnce();
@@ -104,6 +106,7 @@ it.each(entries)('%s discards Hungarian navigation superseded while the helper l
     ...navigationState(location),
     loadResearchFallback: vi.fn(() => pending),
     restoreMovedRoute: vi.fn(() => false),
+    restorePricingAnchor: vi.fn(() => false),
     routeKind,
   };
   const first = runInNewContext(navigation(file, name), context);

@@ -4,8 +4,9 @@ import { EXAMPLES } from '../catalog';
 import { defaults, refusedOutcome, type Example, type Outcome, type Param, type Values } from '../define';
 import { exampleStrings } from '../strings';
 import { rcColumn, barsTied } from '../rc-column';
+import { yieldToEventLoop } from '../../../__tests__/worker-yield';
 
-const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh'] as const;
+const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'] as const;
 const CERTIFICATE_STATUSES = ['certified', 'uncertified', 'failed', 'unavailable'];
 const MAX_REFUSED_SHARE = 0.2;
 const SAMPLES = 300;
@@ -157,8 +158,9 @@ describe.each(EXAMPLES.map(e => [e.id, e] as const))('example %s across its slid
 
     for (let start = 0; start < SAMPLES; start += SAMPLES_PER_TEST) {
       const end = Math.min(start + SAMPLES_PER_TEST, SAMPLES);
-      beforeAll(() => {
+      beforeAll(async () => {
         for (let k = start; k < end; k++) {
+          await yieldToEventLoop();
           const values = samples[k];
           const solved = solve(example, values);
           checked.set(k, {

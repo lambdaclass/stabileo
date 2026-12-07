@@ -1,5 +1,20 @@
+import type { strings } from './i18n';
 type Templates = { modelDescription: string; solverDescription: string; momentDescription: string };
 type Values = { tolerance: number; meshErrorCeilings: { relativeError: number }[]; axialExtensionBound: number; momentArea: number; first: number; last: number };
+
+const referenceScope: Record<keyof typeof strings, string> = {
+  en: 'For the checked cases only.',
+  es: 'Solo para los casos comprobados.',
+  pt: 'Apenas para os casos verificados.',
+  de: 'Nur für die geprüften Referenzfälle.',
+  fr: 'Pour les seuls cas vérifiés.',
+  tr: 'Yalnızca kontrol edilen durumlar için.',
+  hu: 'Csak az ellenőrzött esetekre.',
+  it: 'Solo per i casi verificati.',
+  nl: 'Alleen voor de gecontroleerde gevallen.',
+  ru: 'Только для проверенных случаев.',
+  zh: '以下误差仅适用于核验算例。',
+};
 
 export function describeCase(s: Templates, locale: string, v: Values): Templates {
   const number = (x: number) => new Intl.NumberFormat(locale, { maximumSignificantDigits: 3 }).format(x);
@@ -13,5 +28,5 @@ export function describeCase(s: Templates, locale: string, v: Values): Templates
     range: `${number(v.first)}…${number(v.last)}`,
   };
   const fill = (t: string) => t.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? `{${key}}`);
-  return { modelDescription: fill(s.modelDescription), solverDescription: fill(s.solverDescription), momentDescription: fill(s.momentDescription) };
+  return { modelDescription: fill(s.modelDescription), solverDescription: [(locale in referenceScope ? referenceScope[locale as keyof typeof strings] : referenceScope.en), fill(s.solverDescription)].join(' '), momentDescription: fill(s.momentDescription) };
 }

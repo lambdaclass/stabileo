@@ -165,7 +165,7 @@ export function plasticModulusWeak(sec: Section): { zp: number; source: MpSource
   try {
     const r = resolveCanonicalSection(sec);
     if (isGeometryBacked(r) && !(r as { composite?: boolean }).composite) {
-      const zp = analyzeSectionPlastic({ geometry: r.geometry }).zz;
+      const zp = analyzeSectionPlastic({ geometry: { ...r.geometry, rotation: 0 } }).zz;
       if (Number.isFinite(zp) && zp > 0) return { zp, source: 'geometry' };
     }
   } catch {

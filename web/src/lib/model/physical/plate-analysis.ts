@@ -2,8 +2,8 @@ import type { Constraint3D, LinearMpcConstraint } from '../../engine/types-3d';
 import { cross, dot, type Vec3 } from '../edit/affine';
 import { pieceOf, type PieceModel } from '../curve-entity';
 import {
-  arcInterior, circleThrough, externalFeatures, frameOfLoop, plateGeometry, plateKindOf, plateLoops,
-  PLANE_TOL, plateProblem, plateSignature, plateSurfaceOf, type ArcSampler, type PlateFrame, type PlateMeshSpec,
+  arcInterior, circleThrough, externalFeatures, frameOfLoop, onOutline, plateGeometry, plateKindOf, plateLoops,
+  PLANE_TOL, analysedSignature, plateProblem, plateSignature, plateSurfaceOf, type ArcSampler, type PlateFrame, type PlateMeshSpec,
 } from './plate';
 
 type Shell = { id: number; nodes: readonly number[]; curved?: boolean };
@@ -95,10 +95,31 @@ function meshSampler(model: PieceModel, size: number): ArcSampler {
   };
 }
 
-export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, spec: PlateMeshSpec) {
+export function plateMeshGeometry(model: PlateAnalysisModel, group: PlateGroup, spec: PlateMeshSpec) {
   if (invalidPlateDefinition(model, group)) return { refused: 'invalid' as const };
   const geo = plateGeometry(model, group, meshSampler(model, spec.size));
-  if (!geo) return { refused: 'ambiguousSweep' as const };
+  return geo ? { geo } : { refused: 'ambiguousSweep' as const };
+}
+
+/**
+ * The shells of the stairs and ramps modelled with plates: a plate's mesh does not meet them, so
+ * they share a slab's nodes only where they were drawn onto them.
+ */
+export function detachedShells(model: Pick<PlateAnalysisModel, 'groups'>): Set<string> {
+  const out = new Set<string>();
+  for (const g of model.groups?.values() ?? []) {
+    const d = g.data as { kind?: string; circulation?: { asLoads?: unknown } } | undefined;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !d.circulation || d.circulation.asLoads) continue;
+    for (const q of g.members?.quads ?? []) out.add(`q${q}`);
+    for (const q of g.members?.plates ?? []) out.add(`p${q}`);
+  }
+  return out;
+}
+
+export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, spec: PlateMeshSpec) {
+  const geometry = plateMeshGeometry(model, group, spec);
+  if (geometry.refused) return geometry;
+  const { geo } = geometry;
   const loops = plateLoops(group);
   const mine = new Set(loops.owned);
   const owned = new Set<number>();
@@ -106,30 +127,42 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
     if (Array.isArray(g.members?.nodes)) for (const n of plateLoops(g).owned) owned.add(n);
   }
   const neighbours = new Set<number>();
-  for (const [shells, members] of [[model.quads, group.members.quads], [model.plates, group.members.plates]] as const) {
+  const detached = detachedShells(model);
+  for (const [prefix, shells, members] of [['q', model.quads, group.members.quads], ['p', model.plates, group.members.plates]] as const) {
     const memberIds = new Set(members);
     for (const shell of shells?.values() ?? []) {
-      if (!memberIds.has(shell.id)) shell.nodes.forEach(n => neighbours.add(n));
+      if (!memberIds.has(shell.id) && !detached.has(`${prefix}${shell.id}`)) shell.nodes.forEach(n => neighbours.add(n));
     }
   }
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
-  return { geo, features: externalFeatures(model, geo, owned, loopNodes, { mine, neighbours }) };
+  const shellNeighbours = [...neighbours].flatMap((n): Vec3[] => {
+    const node = model.nodes.get(n);
+    const p: Vec3 | null = node ? [node.x, node.y, node.z ?? 0] : null;
+    return p && onOutline(geo, p) ? [p] : [];
+  });
+  return { refused: undefined, geo, features: externalFeatures(model, geo, owned, loopNodes, { mine, neighbours }), shellNeighbours };
 }
 
 export type PlateStatus = 'unmeshed' | 'current' | 'stale' | 'invalid';
 
-function plateMeshStatus(model: PlateAnalysisModel, group: PlateGroup): PlateStatus | 'ambiguousSweep' {
+export function plateMeshInventoryHolds(model: PlateAnalysisModel, group: PlateGroup): boolean {
   const surface = plateSurfaceOf(group);
-  if (!surface) return 'invalid';
+  if (!surface) return false;
   const { quads = [], plates = [] } = group.members ?? {};
   if (!Array.isArray(quads) || !Array.isArray(plates)
-    || quads.some(id => !model.quads?.has(id)) || plates.some(id => !model.plates?.has(id))) return 'invalid';
-  const count = quads.length + plates.length;
-  if (surface.meshed && surface.meshed.cells !== count) return 'invalid';
+    || quads.some(id => !model.quads?.has(id)) || plates.some(id => !model.plates?.has(id))) return false;
+  return !surface.meshed || surface.meshed.cells === quads.length + plates.length;
+}
+
+function plateMeshStatus(model: PlateAnalysisModel, group: PlateGroup): PlateStatus | 'ambiguousSweep' {
+  const surface = plateSurfaceOf(group);
+  if (!surface || !plateMeshInventoryHolds(model, group)) return 'invalid';
+  const count = (group.members?.quads?.length ?? 0) + (group.members?.plates?.length ?? 0);
   const mesh = plateMeshFeatures(model, group, surface.mesh);
   if (mesh.refused) return mesh.refused;
   if (!count || !surface.meshed) return 'unmeshed';
-  return plateSignature(mesh.geo, surface.mesh, mesh.features) === surface.meshed.signature ? 'current' : 'stale';
+  const shellNeighbours = surface.mesh.followMembers ? [] : mesh.shellNeighbours;
+  return plateSignature(mesh.geo, surface.mesh, mesh.features, shellNeighbours) === analysedSignature(surface.meshed) ? 'current' : 'stale';
 }
 
 export function plateStatusOf(model: PlateAnalysisModel, group: PlateGroup): PlateStatus {

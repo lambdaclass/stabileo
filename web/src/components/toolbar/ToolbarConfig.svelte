@@ -1,9 +1,11 @@
 <script lang="ts">
+  import NoticeSettings from '../notices/NoticeSettings.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { upLabel } from '../../lib/axes/frame';
   import { uiStore, resultsStore } from '../../lib/store';
   import LocaleSelect from '../LocaleSelect.svelte';
   import { theme } from '../../lib/store/theme.svelte';
+  import ModelColoursConfig from './ModelColoursConfig.svelte';
 
   /**
    * The floor sizes worth offering, in metres.
@@ -16,7 +18,9 @@
   const GRID_EXTENTS = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
   import { authStore } from '../../lib/store/auth.svelte';
   import { usageConsent } from '../../lib/telemetry/consent.svelte';
-  import { legalHref, USAGE_DATA_PATH } from '../../lib/legal/legal';
+  import { adConsent } from '../../lib/tracking/ad-consent.svelte';
+  import '../../lib/tracking/ad-consent-i18n';
+  import { legalHref, PRIVACY_PATH, USAGE_DATA_PATH } from '../../lib/legal/legal';
   import { t } from '../../lib/i18n';
   import { setLocale, OFFERED_LOCALES, i18n } from '../../lib/i18n/store.svelte';
   import { LOCALE_NAMES } from '../../lib/i18n/offered';
@@ -135,6 +139,7 @@
           <option value="curved">{t('config.momentArrowCurved')}</option>
         </select>
       </div>
+      {#if uiStore.analysisMode === 'pro'}<ModelColoursConfig />{/if}
     {:else}
       <div class="cfg-field">
         <HelpTip text={t('config.tip.color')}><label for="cfg-color">{t('config.color')}</label></HelpTip>
@@ -147,7 +152,7 @@
       </div>
     {/if}
     {#if isPro}
-      {@render check(t('config.tip.smoothOrbit'), t('config.smoothOrbit'), uiStore.smoothOrbit3D, (v) => { uiStore.smoothOrbit3D = v; })}
+      {@render check(t('config.smoothOrbitHint'), t('config.smoothOrbit'), uiStore.smoothOrbit3D, (v) => { uiStore.smoothOrbit3D = v; })}
     {/if}
   </section>
 
@@ -241,6 +246,7 @@
       {@render check(t('config.tip.showSecondarySelector'), t('config.showSecondarySelector'), uiStore.showSecondarySelector,
         (v) => { uiStore.showSecondarySelector = v; }, undefined, !uiStore.showPrimarySelector)}
     </div>
+    {#if __PUBLIC_FEATURES__.proPlatesUnified}<NoticeSettings />{/if}
   </section>
 
   <section class="cfg-sec" data-tour="cfg-general">
@@ -295,11 +301,17 @@
     {/if}
   </section>
 
-  {#if __PUBLIC_FEATURES__.accounts && authStore.usageTelemetryEnabled}
+  {#if __PUBLIC_FEATURES__.accounts && (authStore.usageTelemetryEnabled || adConsent.available)}
     <section class="cfg-sec" data-testid="cfg-privacy">
       <h4 class="cfg-heading">{t('usage.settingsHeading')}</h4>
-      {@render check(null, t('usage.share'), usageConsent.granted, setUsageSharing, 'cfg-usage-sharing')}
-      <p class="cfg-hint">{t('usage.settingsHint')} <a href={legalHref(USAGE_DATA_PATH, i18n.locale)} target="_blank" rel="noopener noreferrer">{t('usage.whatIsSent')}</a></p>
+      {#if authStore.usageTelemetryEnabled}
+        {@render check(null, t('usage.share'), usageConsent.granted, setUsageSharing, 'cfg-usage-sharing')}
+        <p class="cfg-hint">{t('usage.settingsHint')} <a href={legalHref(USAGE_DATA_PATH, i18n.locale)} target="_blank" rel="noopener noreferrer">{t('usage.whatIsSent')}</a></p>
+      {/if}
+      {#if adConsent.available}
+        {@render check(null, t('adConsent.label'), adConsent.granted, (v) => adConsent.decide(v ? 'granted' : 'denied', { reload: false }), 'cfg-ad-cookies')}
+        <p class="cfg-hint">{t('adConsent.settingHint')} <a href={legalHref(PRIVACY_PATH, i18n.locale)} target="_blank" rel="noopener noreferrer">{t('adConsent.privacy')}</a></p>
+      {/if}
     </section>
   {/if}
 </div>

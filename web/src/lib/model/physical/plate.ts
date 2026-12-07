@@ -21,7 +21,7 @@
  * Pure: the model in, geometry and decisions out.
  */
 import { cross, dot, norm, unit, type Vec3 } from '../edit/affine';
-import type { MeshInput, MeshOutput } from '../edit/mesher';
+import type { MeshInput, MeshOutput, SideSpec } from '../edit/mesher';
 
 export interface PlateMeshSpec {
   /** Target element size, m. */
@@ -64,8 +64,42 @@ export interface PlateSurface {
    * so the plate keeps its curved side whatever its mesh does with it (`arcSampler`).
    */
   arcMids?: number[];
+  /** Its mesh's quads are solved as curved shells, whatever the mesh. */
+  curved?: boolean;
+  /** The mid-surface offset every element of its mesh is given, whatever the mesh. */
+  offset?: import('../element-3d-metadata').ShellOffset;
+  /**
+   * Sides held all along, each from one outline node to another: every node of its mesh on the
+   * segment between them gets the support type given, made again with every mesh.
+   */
+  edgeSupports?: Array<{ from: number; to: number; type: string }>;
+  /** Foundation springs k = ks · A at the nodes of its mesh, made again with every mesh. */
+  springs?: { ks: number; uplift: boolean; holdHorizontal: boolean };
+  /**
+   * The face of a horizontal plate that lies on its nodes: `top` for a slab whose top is the
+   * storey's level (its shells offset half their thickness down), `bottom` the other way. Absent:
+   * the mid-surface.
+   */
+  face?: 'top' | 'bottom';
+  /** A slab raised (or lowered, negative) from its storey's level, m: its face goes there, on the same nodes. */
+  rise?: number;
+  /**
+   * Parts of the plate of another thickness, as a waffle slab's solid drop panels at its columns:
+   * each an outline in plan and its thickness, m. Every mesh gives the shells inside it that
+   * thickness, and the face offset that goes with it.
+   */
+  zones?: Array<{ outline: Array<[number, number]>; thickness: number; kind?: 'drop' }>;
   /** Set when the current mesh was made: what it was made from, and what it is. */
-  meshed?: { signature: string; cells: number; quality: MeshQuality };
+  meshed?: {
+    signature: string; cells: number; quality: MeshQuality;
+    /** The column sections a slab's mesh was made to represent, apart from `signature`, which analysis reads without the model's sections. */
+    footprints?: string;
+    /** Mesh nodes given an edge support's type (`edgeSupports`), taken away with the mesh. */
+    supported?: number[];
+    supportIds?: number[];
+    /** The shells the plate came with, as the model had them: no mesher made them. */
+    original?: boolean;
+  };
 }
 
 export interface MeshQuality {
@@ -295,15 +329,8 @@ export function plateKindOf(geo: Pick<PlateGeometry, 'frame'>): 'slab' | 'wall' 
   return Math.abs(geo.frame.n[2]) >= Math.cos((30 * Math.PI) / 180) ? 'slab' : 'wall';
 }
 
-/**
- * The members the mesh has to meet, as their whole extents: a member the current mesh cut is put
- * back together through the nodes the mesh created, so the answer does not change once a mesh is
- * in. Members in the plate's plane come back as segments the mesh follows; members crossing the
- * plane inside the plate come back as the point where they cross; nodes of other things on the
- * plate as points. `owned` are the nodes the plate's own mesh created, which do not count.
- */
-export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: ReadonlySet<number>, loopNodes: ReadonlySet<number>, opts: { mine?: ReadonlySet<number>; neighbours?: ReadonlySet<number> } = {}): { points: Vec3[]; segments: Array<[Vec3, Vec3]> } {
-  // Members by node, to walk through the mesh's own nodes.
+/** Every member as its whole extent, end node to end node, walked through the `owned` nodes a mesh created along it. */
+export function memberChains(m: PlateModel, owned: ReadonlySet<number>): Array<[number, number]> {
   const at = new Map<number, number[]>();
   for (const e of m.elements.values()) {
     if (!m.nodes.has(e.nodeI) || !m.nodes.has(e.nodeJ)) continue;
@@ -332,6 +359,19 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
     const a = walk(e.nodeJ, e.nodeI), b = walk(e.nodeI, e.nodeJ);
     chains.push(a < b ? [a, b] : [b, a]);
   }
+  return chains;
+}
+
+/**
+ * The members the mesh has to meet, as their whole extents: a member the current mesh cut is put
+ * back together through the nodes the mesh created, so the answer does not change once a mesh is
+ * in. Members in the plate's plane come back as segments the mesh follows; members crossing the
+ * plane inside the plate come back as the point where they cross; nodes of other things on the
+ * plate as points. `owned` are the nodes the plate's own mesh created, which do not count.
+ */
+export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: ReadonlySet<number>, loopNodes: ReadonlySet<number>, opts: { mine?: ReadonlySet<number>; neighbours?: ReadonlySet<number>; chains?: ReadonlyArray<readonly [number, number]> } = {}): { points: Vec3[]; segments: Array<[Vec3, Vec3]> } {
+  const chains = opts.chains ?? memberChains(m, owned);
+  const pos = (id: number) => v3(m.nodes.get(id)!);
   const points: Vec3[] = [];
   const segments: Array<[Vec3, Vec3]> = [];
   const inPlane = (p: Vec3) => offPlane(geo.frame, p) <= PLANE_TOL;
@@ -388,17 +428,30 @@ export function onOutline(geo: PlateGeometry, p: Vec3): boolean {
 
 const r6 = (v: number) => (Math.round(v * 1e6) / 1e6).toString();
 
+/** Where a mesh's key gives the column sections a slab's mesh represents: only the plates read them, the analysis never. */
+export const PLATE_FOOTPRINTS = '#fp:';
+
+/** The part of a stored mesh key the analysis checks: a file saved before the column sections were kept apart has them at its end. */
+export const analysedSignature = (meshed: { signature: string }): string => {
+  const at = meshed.signature.indexOf(PLATE_FOOTPRINTS);
+  return at < 0 ? meshed.signature : meshed.signature.slice(0, at);
+};
+
 /**
  * What a mesh is made from, as one string: equal strings, the same mesh. Written in the plate's own
  * axes, so a plate moved or turned whole with what it meets (a copy) keeps a current mesh.
  */
-export function plateSignature(geo: PlateGeometry, spec: PlateMeshSpec, features: { points: Vec3[]; segments: Array<[Vec3, Vec3]> } | null): string {
+export function plateSignature(
+  geo: PlateGeometry, spec: PlateMeshSpec,
+  features: { points: Vec3[]; segments: Array<[Vec3, Vec3]> } | null,
+  shellNeighbours: readonly Vec3[] = [],
+): string {
   const f = geo.frame;
   const key3 = (p: Vec3) => { const d = sub(p, f.o); return `${r6(dot(d, f.u))},${r6(dot(d, f.v))},${r6(dot(d, f.n))}`; };
   const loops = [geo.outer, ...geo.holes].map((l) => l.map(key3).join(';')).join('|');
   const ft = features && spec.followMembers
     ? `${features.points.map(key3).sort().join(';')}#${features.segments.map(([a, b]) => [key3(a), key3(b)].sort().join('>')).sort().join(';')}`
-    : '';
+    : shellNeighbours.map(key3).sort().join(';');
   // A grid adds its shape to the string; a free mesh's string is what it always was.
   const grid = gridOfSpec(spec);
   const g = grid ? `/grid:${r6(grid.a)}x${r6(grid.b)}:${grid.orient}` : '';
@@ -407,27 +460,40 @@ export function plateSignature(geo: PlateGeometry, spec: PlateMeshSpec, features
 
 /** The mesher's input for a plate. */
 export function plateMeshInput(geo: PlateGeometry, spec: PlateMeshSpec, features: { points: Vec3[]; segments: Array<[Vec3, Vec3]> } | null): MeshInput {
-  // A side a neighbour's mesh already meets takes that mesh's spacing: as many divisions as the
-  // neighbour's points on it make, so the two meshes meet node to node whatever their sizes. The
-  // other sides keep the element size.
+  // A side a neighbour's mesh already meets takes that mesh's points as its stations, the stretches
+  // between them cut to the element size, so the two meshes meet node to node whatever their sizes
+  // and wherever the neighbour's mesh stops short of the side's ends. The other sides keep the size.
   const met = geo.outer.map((a, i) => {
     const b = geo.outer[(i + 1) % geo.outer.length]!;
-    const ab = sub(b, a), L2 = dot(ab, ab);
-    const count = (features?.points ?? []).filter((p) => {
+    const ab = sub(b, a), L2 = dot(ab, ab), L = Math.sqrt(L2);
+    const ts = (features?.points ?? []).flatMap((p) => {
       const t = dot(sub(p, a), ab) / L2;
-      if (t <= 1e-9 || t >= 1 - 1e-9) return false;
-      return norm(sub(p, [a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t])) <= PLANE_TOL;
-    }).length;
-    return { count, length: Math.sqrt(L2) };
+      if (t <= 1e-9 || t >= 1 - 1e-9) return [];
+      return norm(sub(p, [a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t])) <= PLANE_TOL ? [t] : [];
+    }).sort((x, y) => x - y).filter((t, k, all) => k === 0 || (t - all[k - 1]!) * L > 1e-6);
+    const stations: number[] = [];
+    const keys = [0, ...ts, 1];
+    // Between two of the neighbour's points the side follows its mesh. A stretch at an end longer than
+    // the neighbour's spacing runs past where its mesh stops, and is cut to the size.
+    const inner = ts.slice(1).map((t, k) => (t - ts[k]!) * L).sort((x, y) => x - y);
+    const step = inner.length ? inner[Math.floor(inner.length / 2)]! : spec.size;
+    for (let k = 1; k < keys.length; k++) {
+      const lo = keys[k - 1]!, hi = keys[k]!, end = k === 1 || k === keys.length - 1;
+      const n = end && (hi - lo) * L > 1.5 * step ? Math.max(1, Math.round(((hi - lo) * L) / spec.size)) : 1;
+      for (let j = 1; j < n; j++) stations.push(lo + ((hi - lo) * j) / n);
+      if (k < keys.length - 1) stations.push(hi);
+    }
+    return { count: ts.length, length: L, stations };
   });
-  let sides = met.some((x) => x.count > 0) ? met.map((x) => ({ divisions: x.count > 0 ? x.count + 1 : Math.max(1, Math.round(x.length / spec.size)) })) : undefined;
-  // Four sides: the side opposite a met one takes its divisions, so the mesh stays a grid (the
+  let sides: SideSpec[] | undefined = met.some((x) => x.count > 0) ? met.map((x) => (x.count > 0 ? { divisions: x.stations.length + 1, stations: x.stations } : { divisions: Math.max(1, Math.round(x.length / spec.size)) })) : undefined;
+  // Four sides: the side opposite a met one takes its stations mirrored, so the mesh stays a grid (the
   // mesher's structured path needs opposite sides equal) and no midpoint lands on the met side.
   if (sides && sides.length === 4 && geo.holes.length === 0) {
     for (const [i, j] of [[0, 2], [1, 3]] as const) {
       const mi = met[i]!.count > 0, mj = met[j]!.count > 0;
-      if (mi && !mj) sides[j] = { ...sides[i]! };
-      else if (mj && !mi) sides[i] = { ...sides[j]! };
+      const mirror = (k: number): SideSpec => ({ divisions: sides![k]!.divisions, ...(sides![k]!.stations ? { stations: sides![k]!.stations!.map((t) => 1 - t).reverse() } : {}) });
+      if (mi && !mj) sides[j] = mirror(i);
+      else if (mj && !mi) sides[i] = mirror(j);
     }
   }
   return {

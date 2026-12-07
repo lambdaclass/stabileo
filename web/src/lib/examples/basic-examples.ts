@@ -1,4 +1,6 @@
-import { uiStore, modelStore, resultsStore, tabManager } from '../store';
+import { uiStore, modelStore, resultsStore } from '../store';
+import { fitRequest } from '../store/fit-request.svelte';
+import { trackUsage } from '../telemetry/usage';
 
 export interface BasicExample { id: string; nameKey: string; descKey: string }
 
@@ -41,14 +43,12 @@ export async function loadBasicExample(id: string, to3D: boolean): Promise<boole
   const want = to3D ? '3d' : '2d';
   if (uiStore.analysisMode !== want) uiStore.analysisMode = want;
   if (!(await modelStore.loadExample(id))) return false;
+  trackUsage('example.open', { example: id, dim3: to3D });
   uiStore.hideNodeIds();
   resultsStore.clear();
   resultsStore.forgetView();
   resultsStore.clear3D();
-  const tab = tabManager.activeTabId, epoch = modelStore.loadEpoch;
-  setTimeout(() => {
-    if (tabManager.activeTabId === tab && modelStore.loadEpoch === epoch) window.dispatchEvent(new Event('stabileo-zoom-to-fit'));
-  }, 50);
+  fitRequest.afterLoad();
   return true;
 }
 

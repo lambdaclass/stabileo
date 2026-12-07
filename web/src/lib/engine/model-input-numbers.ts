@@ -55,7 +55,7 @@ const loadMetadataFields = {
   nodal3d: {},
   distributed3d: { frame: true },
   pointOnElement3d: { frame: true, vehicleAxle: true },
-  surface3d: { dir: true, qNodes: true, vary: true, region: true, frame: true, on: true },
+  surface3d: { perPlanArea: true, dir: true, qNodes: true, vary: true, region: true, frame: true, on: true },
   thermalQuad3d: { on: true },
   prestress3d: {},
   displacement3d: {},
@@ -66,7 +66,7 @@ const loadMetadataFields = {
 const loadRecordFields = { type: true, data: true } satisfies Record<keyof Load, true>;
 
 const supportFields = {
-  id: 'required', nodeId: 'required', type: 'field', uplift: 'field', curves: 'field',
+  id: 'required', nodeId: 'required', type: 'field', uplift: 'field', plateSpring: 'field', curves: 'field',
   kx: 'optional', ky: 'optional', kz: 'optional', krx: 'optional', kry: 'optional', krz: 'optional',
   dx: 'optional', dy: 'optional', dz: 'optional', drx: 'optional', dry: 'optional', drz: 'optional',
   angle: 'optional', normalX: 'optional', normalY: 'optional', normalZ: 'optional',
@@ -150,6 +150,9 @@ function requireLoadSelectors(path: string, type: Load['type'], data: Record<str
     const { frame } = data;
     requireInputField(`${path}.frame`, frame === undefined || frame === 'local' || frame === 'global'
       || (frame === 'projected' && type !== 'pointOnElement3d'));
+  }
+  if (type === 'surface3d' && data.perPlanArea !== undefined) {
+    requireInputField(`${path}.perPlanArea`, data.perPlanArea === true && data.frame === 'projected');
   }
   if (type === 'surface3d' || type === 'thermalQuad3d') {
     requireInputField(`${path}.on`, data.on === undefined || data.on === 'plate');
@@ -311,7 +314,7 @@ function validateSupport(path: string, value: unknown, storedKey?: number): void
   requireNumericFields(path, row, supportFields);
   requireInputField(`${path}.type (${String(row.type)})`, isSupportType(row.type));
   optionalValue(`${path}.dofFrame`, row.dofFrame, ['global', 'local']);
-  for (const field of ['isGlobal', 'isInclined', 'uplift']) {
+  for (const field of ['isGlobal', 'isInclined', 'uplift', 'plateSpring']) {
     optionalValue(`${path}.${field}`, row[field], [true, false]);
   }
   if (row.dofRestraints !== undefined) {
@@ -340,7 +343,7 @@ const elementFields = {
   localYx: true, localYy: true, localYz: true, rollAngle: true, offset: true, variableSection: true,
   behaviour: true, cablePretension: true, stiffness: true, semiRigid: true, arc: true, keptOver: true,
   reinforcement: true, unbracedLength: true, kStrong: true, kWeak: true, tensionConnection: true,
-  angleCompression: true, bracing: true, steelLoadHeight: true, composite: true,
+  angleCompression: true, bracing: true, steelLoadHeight: true, steelSlenderness: true, composite: true,
 } satisfies Record<keyof Element | 'hingeStart' | 'hingeEnd', true>;
 
 export function requireAuthoredMemberKeys(path: string, value: unknown): Record<string, unknown> {
@@ -523,7 +526,7 @@ const analysisFields = {
 } satisfies Record<keyof AnalysisSettings, true>;
 
 const selfWeightFields = {
-  caseId: true, direction: true, factor: true, elements: true, groupId: true,
+  caseId: true, direction: true, factor: true, elements: true, groupId: true, exceptGroupId: true,
 } satisfies Record<keyof SelfWeightLoad, true>;
 
 function requireAnalysisInput(value: unknown): void {
@@ -539,7 +542,7 @@ function requireAnalysisInput(value: unknown): void {
   arrayOf('analysis.selfWeight', analysis.selfWeight, (path, value) => {
     const weight = recordAt(path, value);
     requireKnownFields(path, weight, selfWeightFields);
-    recordNumbers(path, weight, { required: ['caseId', 'factor'], optional: ['groupId'] });
+    recordNumbers(path, weight, { required: ['caseId', 'factor'], optional: ['groupId', 'exceptGroupId'] });
     requireInputField(`${path}.direction`, weight.direction === 'X' || weight.direction === 'Y' || weight.direction === 'Z');
     if (weight.elements !== undefined) arrayOf(`${path}.elements`, weight.elements, numberAt);
   });
@@ -616,6 +619,7 @@ const supportPlaneFields = {
   drx: 'neutral', krx: 'neutral', kry: 'neutral', krz: 'neutral',
   normalX: 'neutral', normalY: 'neutral', normalZ: 'neutral',
   isInclined: 'neutral', uplift: 'neutral',
+  plateSpring: 'spatial',
   dofFrame: 'spatial', dofRestraints: 'spatial', dofLocalElementId: 'spatial', curves: 'spatial',
 } satisfies Record<keyof Support, SupportPlaneField>;
 

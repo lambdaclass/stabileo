@@ -7,6 +7,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { modelStore } from '../../../store/model.svelte';
 import { planeModel } from '../plane-model';
 import { solveReference } from '../reference';
+import { solveCase } from '../plastic-common';
 import { methodById } from '../methods';
 import type { MethodContext } from '../registry';
 import type { Block, StepDoc } from '../doc';
@@ -96,4 +97,30 @@ it('known wrong result: #1927 — teaching methods withhold a factor that disagr
       expect.soft(compare(method.build!(ctx))).toHaveLength(0);
     }
   } finally { wrong.mockRestore(); }
+});
+
+it('known wrong result: #2613 — a sampled triangular-load first yield is reported as an estimate', () => {
+  modelStore.clear();
+  const left = modelStore.addNode(0, 0), right = modelStore.addNode(6, 0);
+  const member = modelStore.addElement(left, right, 'frame');
+  modelStore.addSupport(left, 'pinned');
+  modelStore.addSupport(right, 'rollerX');
+  modelStore.addDistributedLoad(member, 0, -12);
+  const input = modelStore.buildSolverInput(false)!;
+  const beam = { input, pm: planeModel(input), ref: solveReference(input), selection: { members: [], nodes: [] }, options: {} };
+  const method = methodById('plasticStatic')!;
+  expect(method.applies(beam)).toMatchObject({ ok: false, issue: 758 });
+  const analysis = solveCase(beam);
+  const exact = 9 * Math.sqrt(3) * analysis.mp(member) / (12 * 6 ** 2);
+  const sampledPeak = Math.max(...Array.from({ length: 201 }, (_, station) => {
+    const t = station / 200;
+    return 12 * 6 ** 2 * (t - t ** 3) / 6;
+  }));
+  const sampledFactor = analysis.mp(member) / sampledPeak;
+  expect(analysis.incrementalResult!.steps[0].loadFactor).toBeCloseTo(sampledFactor, 12);
+  expect(sampledFactor).toBeGreaterThan(exact);
+  const doc = method.build!(beam);
+  const first = blocks(doc).find(b => b.kind === 'calc' && b.label?.key === 'course.plastic.st.firstYield');
+  if (first?.kind !== 'calc') throw new Error('Missing first yield on the triangular beam');
+  expect(first.result).toBe(`\\boxed{\\widehat{\\lambda}_1 = ${Number(sampledFactor.toPrecision(4))}}`);
 });

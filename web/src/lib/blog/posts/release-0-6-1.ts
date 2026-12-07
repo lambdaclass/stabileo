@@ -4,6 +4,7 @@ export const release061: Post = {
   slug: 'stabileo-0-6-1',
   date: '2026-11-15',
   "order": 18,
+  "cover": { "shot": "blog/covers/stabileo-0-6-1" },
   "authors": [
     "Federico Carrone"
   ],
@@ -41,7 +42,7 @@ export const release061: Post = {
             [
               "SA-2026-064",
               "High",
-              "Steel Cb could come from another combination or an unlocated short unbraced span (#1316, #2088). Re-run CIRSOC 301 steel checks and review flexural capacity, interaction utilization and governing combinations."
+              "Steel Cb could come from another combination or an unlocated short unbraced span (#1316, #2088). Re-run CIRSOC 301 steel checks and review flexural capacity, interaction utilization and governing combinations. Without the brace positions the check assumed a centered interval and could miss the actual unbraced segment. Use Cb = 1 until the brace positions and the moment diagram for that segment in the same combination are known."
             ],
             [
               "SA-2026-065",
@@ -137,7 +138,7 @@ export const release061: Post = {
             ],
             [
               "80",
-              "Complete station data is required for member checks"
+              "0.6.1 can accept missing concurrent station forces. Rerun affected checks in 0.6.2 or later (SA-2026-071)."
             ],
             [
               "80",
@@ -193,11 +194,11 @@ export const release061: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-1",
           "w": 1600,
           "h": 1000,
-          "alt": "A results re-check dialog in Stabileo Basic, listing changes affecting an older saved project.",
-          "caption": "Your results may change: re-run affected projects"
+          "alt": "A steel shed from the Stabileo PRO gallery with its roof loads drawn on the members.",
+          "caption": "A shed with loads on its roof. 0.6.1 fixes generated snow: drift at a step in the roof (SA-2026-065) and the effect of a plan rotation (SA-2026-067). Regenerate the loads before solving again."
         },
         {
           "k": "h",
@@ -205,7 +206,7 @@ export const release061: Post = {
         },
         {
           "k": "p",
-          "t": "Concrete and steel checks retain forces from the same combination and station. Incomplete combination or station data now refuses instead of borrowing an endpoint result. Required and provided reinforcement states remain separate, and missing longitudinal torsion provision is reported explicitly."
+          "t": "Concrete and steel checks retain forces from the same combination and station. Rerun affected checks in 0.6.2 or later because 0.6.1 could accept missing concurrent station forces (SA-2026-071). Required and provided reinforcement states remain separate, and missing longitudinal torsion provision is reported explicitly."
         },
         {
           "k": "h",
@@ -257,7 +258,7 @@ export const release061: Post = {
             [
               "SA-2026-064",
               "Alta",
-              "El Cb del acero podía proceder de otra combinación o de un tramo corto sin posiciones de arriostramiento conocidas (#1316, #2088). Repetí las verificaciones CIRSOC 301 y revisá capacidad a flexión, utilización de la interacción y combinaciones determinantes."
+              "El Cb del acero podía proceder de otra combinación o de un tramo corto sin posiciones de arriostramiento conocidas (#1316, #2088). Repetí las verificaciones CIRSOC 301 y revisá capacidad a flexión, utilización de la interacción y combinaciones determinantes. Sin las posiciones de los arriostramientos, la verificación suponía un intervalo centrado y podía pasar por alto el tramo real. Usá Cb = 1 hasta conocer los arriostramientos y el diagrama de momentos de ese tramo para la misma combinación."
             ],
             [
               "SA-2026-065",
@@ -353,7 +354,7 @@ export const release061: Post = {
             ],
             [
               "80",
-              "Las verificaciones requieren datos completos por estación"
+              "La 0.6.1 puede aceptar esfuerzos concomitantes faltantes en una sección. Repita las verificaciones afectadas con la 0.6.2 o posterior (SA-2026-071)."
             ],
             [
               "80",
@@ -409,11 +410,11 @@ export const release061: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-1",
           "w": 1600,
           "h": 1000,
-          "alt": "Un diálogo de revisión de resultados en Stabileo Básico, con cambios que afectan a un proyecto guardado anteriormente.",
-          "caption": "Tus resultados pueden cambiar: volvé a calcular los proyectos afectados"
+          "alt": "Una nave de acero de la galería PRO de Stabileo, con las cargas de la cubierta dibujadas sobre las barras.",
+          "caption": "Una nave con cargas sobre la cubierta. La 0.6.1 corrige la nieve generada: la acumulación en desniveles (SA-2026-065) y el efecto de un giro en planta (SA-2026-067). Regenerá las cargas antes de volver a calcular."
         },
         {
           "k": "h",
@@ -421,7 +422,7 @@ export const release061: Post = {
         },
         {
           "k": "p",
-          "t": "Las verificaciones de hormigón y acero conservan fuerzas de la misma combinación y estación. Ahora se rechazan datos incompletos de combinaciones o estaciones en lugar de sustituirlos por resultados de extremos. Los estados de armadura requerida y provista quedan separados, y la falta de provisión longitudinal para torsión se informa explícitamente."
+          "t": "Las verificaciones de hormigón y acero conservan fuerzas de la misma combinación y estación. Repita las verificaciones afectadas con la 0.6.2 o posterior porque la 0.6.1 podía aceptar esfuerzos concomitantes faltantes en una sección (SA-2026-071). Los estados de armadura requerida y provista quedan separados, y la falta de provisión longitudinal para torsión se informa explícitamente."
         },
         {
           "k": "h",
@@ -473,7 +474,7 @@ export const release061: Post = {
             [
               "SA-2026-064",
               "Alta",
-              "O Cb do aço podia vir de outra combinação ou de um trecho curto sem posições conhecidas dos travamentos (#1316, #2088). Refaça as verificações CIRSOC 301 e revise capacidade à flexão, utilização da interação e combinações determinantes."
+              "O Cb do aço podia vir de outra combinação ou de um trecho curto sem posições conhecidas dos travamentos (#1316, #2088). Refaça as verificações CIRSOC 301 e revise capacidade à flexão, utilização da interação e combinações determinantes. Sem as posições dos travamentos, a verificação supunha um intervalo centralizado e podia deixar de avaliar o trecho real. Use Cb = 1 até conhecer os travamentos e o diagrama de momentos desse trecho na mesma combinação."
             ],
             [
               "SA-2026-065",
@@ -569,7 +570,7 @@ export const release061: Post = {
             ],
             [
               "80",
-              "As verificações exigem dados completos por estação"
+              "A 0.6.1 pode aceitar esforços concomitantes ausentes na seção. Repita as verificações afetadas com a 0.6.2 ou posterior (SA-2026-071)."
             ],
             [
               "80",
@@ -625,11 +626,11 @@ export const release061: Post = {
         },
         {
           "k": "img",
-          "base": "blog/results-recheck",
+          "base": "blog/covers/stabileo-0-6-1",
           "w": 1600,
           "h": 1000,
-          "alt": "Um diálogo de revisão de resultados no Stabileo Básico, listando mudanças que afetam um projeto salvo anteriormente.",
-          "caption": "Seus resultados podem mudar: recalcule os projetos afetados"
+          "alt": "Um galpão de aço da galeria PRO do Stabileo com as cargas da cobertura desenhadas sobre as barras.",
+          "caption": "Um galpão com cargas na cobertura. A 0.6.1 corrige a neve gerada: a acumulação em desníveis (SA-2026-065) e o efeito de uma rotação em planta (SA-2026-067). Gere as cargas de novo antes de recalcular."
         },
         {
           "k": "h",
@@ -637,7 +638,7 @@ export const release061: Post = {
         },
         {
           "k": "p",
-          "t": "As verificações de concreto e aço preservam forças da mesma combinação e estação. Dados incompletos de combinações ou estações são recusados em vez de substituídos por resultados de extremidade. Os estados de armadura necessária e fornecida ficam separados, e a falta de armadura longitudinal fornecida para torção é indicada explicitamente."
+          "t": "As verificações de concreto e aço preservam forças da mesma combinação e estação. Repita as verificações afetadas com a versão 0.6.2 ou posterior porque a 0.6.1 podia aceitar esforços concomitantes ausentes na seção (SA-2026-071). Os estados de armadura necessária e fornecida ficam separados, e a falta de armadura longitudinal fornecida para torção é indicada explicitamente."
         },
         {
           "k": "h",

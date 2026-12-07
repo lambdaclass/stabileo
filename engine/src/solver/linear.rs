@@ -2095,6 +2095,31 @@ impl PreparedStatic3D {
         }
     }
 
+    /// The full displacement vector under `loads` from the prepared direct factor, with none of
+    /// `solve_loads`' result checks: for many right-hand sides on a structure `solve_loads` has
+    /// already accepted. `None` on the dense and fully restrained paths.
+    pub fn displacements_for(&self, loads: &[SolverLoad3D]) -> Result<Option<Vec<f64>>, String> {
+        let (k_ff, num, kfr_ur, its) = match &self.path {
+            PreparedPath3D::Sparse(p) => (&p.k_ff, &p.num, &p.kfr_ur, &p.inclined_transforms),
+            PreparedPath3D::Pcg(p) => {
+                let direct = p.direct.get_or_init(|| self.pcg_direct_fallback_3d(p));
+                (&p.k_ff, direct.num.as_ref().map_err(Clone::clone)?, &p.kfr_ur, &p.inclined_transforms)
+            }
+            _ => return Ok(None),
+        };
+        let f = super::sparse_assembly::assemble_load_vector_sparse_3d(&self.input, loads, &self.dof_num, its);
+        let f_f: Vec<f64> = f[..self.nf].iter().zip(kfr_ur).map(|(f, k)| f - k).collect();
+        let u = refined_sparse_solve(k_ff, num, &f_f)?;
+        assert_finite_3d(&u)?;
+        let mut u_full = self.u_r.complete(&u);
+        for it in its { reverse_inclined_transform(&mut u_full, &it.dofs, &it.r); }
+        Ok(Some(u_full))
+    }
+
+    pub fn expanded_input(&self) -> &SolverInput3D { &self.input }
+
+    pub fn dof_numbering(&self) -> &DofNumbering { &self.dof_num }
+
     fn inclined_transforms(&self) -> &[InclinedTransformData] {
         match &self.path {
             PreparedPath3D::FullyRestrained(p) => &p.inclined_transforms,

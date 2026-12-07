@@ -143,6 +143,7 @@ export function roofLoads(
 export interface WindCasesInput {
   model: WindModel;
   axes: WindAxis[];
+  roof?: RoofMember[];
   set: WindCaseSet;
   /** The directions to generate; an axis with none is skipped. */
   directions: readonly WindDirection[];
@@ -167,8 +168,10 @@ export function windCasesForModel(model: WindModel) {
   return (input: Omit<WindCasesInput, 'model'>) => casesForGeometry(input, geometry ??= caseGeometry(model));
 }
 
-function casesForGeometry(input: Omit<WindCasesInput, 'model'>, { roof, bounds }: ReturnType<typeof caseGeometry>) {
+function casesForGeometry(input: Omit<WindCasesInput, 'model'>, geometry: ReturnType<typeof caseGeometry>) {
   const { set } = input;
+  const roof = input.roof ?? geometry.roof;
+  const { bounds } = geometry;
   const notes: EngineMessage[] = [];
   const cases: WindCaseLoads[] = [];
   const sensesOf = (a: Axis) => sensesOn(input.directions, a);

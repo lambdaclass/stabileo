@@ -32,7 +32,12 @@ export function noteSolve(ok: boolean, startedAt: number): void {
 }
 
 export function installUsageTracking(): () => void {
-  setUsageContext({ appMode: appModeLabel, locale: () => i18n.locale, enabled: () => authStore.usageTelemetryEnabled });
+  setUsageContext({
+    appMode: appModeLabel,
+    locale: () => i18n.locale,
+    enabled: () => authStore.usageTelemetryEnabled,
+    space: () => uiStore.is3DWorkspace,
+  });
   const stopLifecycle = installUsageLifecycle();
   const stopActivity = watchActivity();
   const stopEffects = $effect.root(() => {
@@ -50,7 +55,8 @@ export function installUsageTracking(): () => void {
     });
     $effect(() => {
       const mode = appModeLabel();
-      untrack(() => trackUsage('mode.open', { mode }));
+      const dim3 = uiStore.is3DWorkspace;
+      untrack(() => trackUsage('mode.open', { mode, dim3 }));
     });
   });
   return () => {

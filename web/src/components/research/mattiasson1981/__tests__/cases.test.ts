@@ -72,8 +72,8 @@ describe('Mattiasson evidence', () => {
       expect(compare(moment, o).pass).toBe(ratio < 1);
     }
   });
-  it('has eight complete, translated dictionaries and no unresolved claims', () => {
-    expect(Object.keys(strings)).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'zh']);
+  it('has complete, translated dictionaries and no unresolved claims', () => {
+    expect(Object.keys(strings)).toEqual(['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'ru', 'zh', 'nl']);
     for (const [locale, dictionary] of Object.entries(strings)) {
       expect(Object.keys(dictionary)).toEqual(Object.keys(strings.en));
       expect(Object.values(dictionary).every(s => s.length > 0)).toBe(true);
@@ -182,5 +182,15 @@ it('applies the selected force mesh accuracy ceiling to the live tip', async () 
     expect(compare(model, out).pass).toBe(true);
     tip.ux = exact * (1 + (mesh.relativeError + tolerance) / 2);
     expect(compare(model, out).pass).toBe(false);
+  }
+});
+
+it('opens the solver description with a reference scope in each locale’s own language', () => {
+  const english = describeCase(strings.en, 'en', { tolerance, meshErrorCeilings, axialExtensionBound, momentArea: .01, first: .5, last: 10 }).solverDescription;
+  const englishScope = english.slice(0, english.indexOf(' 20 '));
+  for (const [locale, dictionary] of Object.entries(strings)) {
+    if (locale === 'en') continue;
+    const text = describeCase(dictionary, locale, { tolerance, meshErrorCeilings, axialExtensionBound, momentArea: .01, first: .5, last: 10 });
+    expect(text.solverDescription, locale).not.toContain(englishScope);
   }
 });

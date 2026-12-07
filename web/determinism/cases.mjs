@@ -113,12 +113,14 @@ function multiCaseOf(model) {
 
 /**
  * A W310×52-like rolled member for every element (kN, m): with its plate elements in
- * compression (AISC E7), so the compression check is evaluated, not refused.
+ * compression (AISC E7), so the compression check is evaluated, not refused, and its end
+ * connections declared (every element connected, no holes: An = Ag, U = 1), so tension
+ * rupture (D2(b)) is too.
  */
 function steelMembers(model) {
   const bf = 0.167, tf = 0.0132, d = 0.317, tw = 0.0076;
   return Object.values(model.elements).map((e) => ({
-    elementId: e.id, fy: 250e3, fu: 400e3, ag: 6.65e-3, aw: d * tw, lby: 4, lbz: 4,
+    elementId: e.id, fy: 250e3, fu: 400e3, ag: 6.65e-3, an: 6.65e-3, uFactor: 1, aw: d * tw, lby: 4, lbz: 4,
     iy: 1.19e-4, iz: 1.03e-5, ry: 0.134, rz: 0.0394, zy: 8.4e-4, zz: 1.58e-4, sy: 7.5e-4, sz: 1.03e-4,
     j: 3.1e-7, cw: 2.3e-7, lb: 4, e: 200e6, depth: d, flangeSlenderness: bf / (2 * tf),
     compressionElements: [

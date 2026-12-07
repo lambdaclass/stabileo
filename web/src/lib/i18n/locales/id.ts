@@ -1,6 +1,12 @@
 import type { Translations } from '../types';
 
 const id: Translations = {
+  'project.adoptedReinforcementIgnored': "Versi ini mengabaikan tulangan pilihan yang tersimpan dalam proyek dan menggunakan tulangan hasil desain.",
+  'wall.tensionRequiresBarLayout': "Tarik dan lentur gabungan memerlukan tata letak tulangan vertikal.",
+  'wall.boundaryBarCount': "Masukkan jumlah batang tulangan tepi pada setiap ujung dinding sebagai bilangan bulat nol atau lebih.",
+  'wall.boundaryOverlap': "Batang tulangan tepi di kedua ujung dinding saling bertumpuk. Gunakan lebih sedikit batang tepi atau yang lebih kecil, atau periksa panjang dinding.",
+  'wall.tensionAtOpenings': "Tarik pada bukaan dinding memerlukan penampang neto dan tulangan menerus yang melintasinya.",
+  'wall.tensionShearEdition': "Tarik dan geser gabungan pada dinding tidak dapat diperiksa untuk edisi {edition}.",
   'svc.planeMagnitudeUnsupported': "Analisis 2D tidak dapat menggabungkan kasus dengan ABS atau SRSS. Gunakan analisis ruang untuk kombinasi tersebut.",
   'material.custom.fyExceedsFu': "Kuat leleh fy tidak boleh melebihi kuat tarik ultimit fu yang dipertahankan.",
   'whatif.resp.deltaBound': "Batas atas perpindahan simpul",
@@ -110,6 +116,9 @@ const id: Translations = {
   'svc.accountingSweep': "Analisis ditolak. Busur tepi pelat {plate} berbeda pada model penyelesaian. Luas yang ditetapkan {entered}, luas rakitan {assembled}.",
   'svc.accountingShellEdits': "Pelat {plate} tidak dapat dibuatkan mesh ulang karena offset atau perubahan kelengkungan cangkang akan hilang.",
   "plates.remeshAmbiguousSweep": "Busur pada tepi lengkung {name} ambigu. Periksa titik antara dan batang lengkung di antara titik ujung sebelum membuat ulang mesh.",
+  "loadPlan.warning.replacedDefinitions": "Rencana akan mengganti {n} definisi beban lantai yang dibuatnya.",
+  "loadPlan.warning.independentLoadsKept": "Rencana mempertahankan {n} beban dari alat lain pada kasus beban terkait.",
+  "plates.meshFieldsKept": "Jaring {names} dipertahankan. Menghapus atau menggantinya akan menghilangkan beban atau mengubah material, tebal, eksentrisitas, atau kelengkungan sel.",
   "plates.remeshShellEdits": "Mesh {name} tidak dapat diganti karena perubahan ofset atau kelengkungan elemen cangkang tidak dapat dipindahkan secara persis.",
   'loadPlan.gravity.coveragePrecision': "Koordinat cakupan cangkang melampaui ketelitian interval batang yang didukung.",
   'loadPlan.gravity.roundedRoofBoundary': "Pembulatan titik tengah batang {id} mengubah apakah batang tersebut tertutup tepi atap. Perbaiki geometri batang atau atap, atau tetapkan beban secara manual.",
@@ -867,8 +876,8 @@ const id: Translations = {
   'ctx.transformSelection': 'Transformasi pilihan',
   'ctx.mirrorX': 'Cermin ↔ (sumbu X)',
   'ctx.mirrorY': 'Cermin ↕ (sumbu Y)',
-  'ctx.rotate90cw': 'Putar 90° ↺',
-  'ctx.rotate90ccw': 'Putar 90° ↻',
+  'ctx.rotate90cw': 'Putar 90° ↻',
+  'ctx.rotate90ccw': 'Putar 90° ↺',
   'ctx.noElements': 'Tidak ada elemen di sini',
 
   // ─── Inline editors ───
@@ -1133,7 +1142,7 @@ const id: Translations = {
   'float.rollerRestrictsXGlobal': 'Membatasi perpindahan horizontal (reaksi X). Bebas di Z.',
   'float.rollerRestrictsJLocal': 'Membatasi perpindahan tegak lurus terhadap batang (sumbu j). Bebas di i.',
   'float.rollerRestrictsILocal': 'Membatasi perpindahan sepanjang batang (sumbu i). Bebas di j.',
-  'float.rollerGlobalLabel': 'Sumbu global: X horizontal, Y vertikal',
+  'float.rollerGlobalLabel': 'Sumbu global: X horizontal, Z vertikal',
   'float.rollerLocalLabel': 'Sumbu lokal: i sepanjang batang, j tegak lurus',
   'float.prescribedDx': 'Perpindahan horizontal tetapan (positif = ke kanan)',
   'float.prescribedDy': 'Perpindahan vertikal tetapan (positif = ke atas)',
@@ -1150,11 +1159,11 @@ const id: Translations = {
   'float.loadForceYGlobal': 'Gaya vertikal (sumbu global Z, positif = ke atas)',
   'float.loadForceXLocal': 'Gaya sepanjang batang (sumbu lokal i)',
   'float.loadForceYLocal': 'Gaya tegak lurus terhadap batang (sumbu lokal j)',
-  'float.loadMomentZ': 'Momen lentur (Mz)',
+  'float.loadMomentZ': 'Momen lentur (My)',
   'float.loadForceX3d': 'Gaya di X',
   'float.loadForceY3d': 'Gaya di Y',
   'float.loadForceZ3d': 'Gaya di Z (vertikal)',
-  'float.loadMomentX3d': 'Momen di X (torsi)',
+  'float.loadMomentX3d': 'Momen di X',
   'float.loadMomentY3d': 'Momen di Y',
   'float.loadMomentZ3d': 'Momen di Z',
   'float.loadGlobalYDir': 'Beban arah sumbu global Z (gravitasi pada batang miring)',
@@ -1423,8 +1432,6 @@ const id: Translations = {
   'grade.src.gerdau': "Gerdau, NBR 15980 / ASTM A6 (= AR 350 under NBR 7007)",
   'grade.src.aisc': "AISC — the standard grade for wide flange",
   'grade.src.astmTube': "ASTM A500, structural tube",
-  'matCode.label': "Design code",
-  'matCode.hint': "Filters to the grades that code normally references. Not a restriction: any grade can be checked to any code.",
 
   // ─── Section Shape Labels ───
   'shape.hollowRect': 'Kotak persegi panjang',
@@ -2139,7 +2146,6 @@ const id: Translations = {
   'tour.buildOptionsTitle': 'Bangun struktur Anda',
   'tour.buildOptionsDesc': 'Ada tiga cara untuk membuat model:<br/><br/>&#x2022; <strong>Alat</strong> — Gambar titik simpul, batang, tumpuan, dan beban seperti di Paint<br/>&#x2022; <strong>Panel kanan</strong> — Masukkan data numerik langsung<br/>&#x2022; <strong>Contoh siap pakai</strong> — Cara tercepat untuk memulai<br/><br/>Kami sarankan mulai dengan contoh. Mari ke sana &#x2192;',
   'tour.examplesTitle': 'Muat contoh',
-  'tour.examplesDesc3D': 'Pilih contoh manapun untuk memuatnya secara instan.<br/><br/>Anda dapat menghitung semua model yang ada di Stabileo 2D (kecuali rangka batang).<br/><br/>Dan ada juga <strong>Contoh 3D</strong> untuk memanfaatkan tiga dimensi.<br/><br/>Atau gunakan tombol di bawah untuk memuat yang direkomendasikan.',
   'tour.examplesDesc2D': 'Pilih contoh manapun untuk memuatnya secara instan.<br/><br/>Atau gunakan tombol di bawah untuk memuat yang direkomendasikan.',
   'tour.examplesBtn3D': 'Portal 3D',
   'tour.examplesBtn2D': 'Contoh Portal',
@@ -2289,7 +2295,7 @@ const id: Translations = {
   'svc.hypostaticUnstable': 'Struktur hipostatis (mekanisme): reaksi tumpuan tidak membentuk sistem statis yang stabil. Garis kerjanya konkuren atau sejajar.',
   'svc.disconnectedGraph': 'Struktur tidak terhubung: titik simpul {ids} terputus dari sisanya. Hubungkan semua bagian.',
   'svc.unstableAllRollersX': 'Struktur tidak stabil: semua tumpuan adalah rol horizontal (tanpa batasan di X).',
-  'svc.unstableAllRollersY': 'Struktur tidak stabil: semua tumpuan adalah rol vertikal (tanpa batasan di Y).',
+  'svc.unstableAllRollersY': 'Struktur tidak stabil: semua tumpuan adalah rol vertikal (tanpa batasan di Z).',
   'svc.unstableCollinearRollers': 'Struktur tidak stabil: semua tumpuan kolinear dan bertipe rol — batasan tidak cukup.',
   'svc.mechCollinearHinge': 'Mekanisme di titik simpul {n}: semua elemen ({elems}) kolinear dan memiliki sendi di titik simpul tersebut — tidak ada transfer momen maupun stabilitas lateral.',
   'svc.mechDoubleHinged': 'Mekanisme di titik simpul {n}: semua elemen ({elems}) memiliki sendi di kedua ujung — hanya mentransmisi aksial, tanpa kekakuan lateral maupun lentur.',
@@ -2364,6 +2370,7 @@ const id: Translations = {
   'lang.hu': 'Magyar',
   'lang.hi': 'हिन्दी',
   'lang.zh': '中文',
+  'lang.nl': 'Nederlands',
   'lang.ja': '日本語',
   'lang.ko': '한국어',
   'lang.ru': 'Русский',
@@ -2904,10 +2911,8 @@ const id: Translations = {
   'pro.unknown': 'Tidak diketahui',
 
   // ─── PRO: Shell ───
-  'pro.nPlatesQuads': '{plates} pelat, {quads} quad',
   'pro.plateTriDKT': 'Pelat segitiga (DKT)',
   'pro.quadMITC4': 'Quad MITC4',
-  'pro.meshGenerator': 'Generator mesh',
   'pro.meshHint': 'Definisikan 4 titik sudut (berlawanan arah jarum jam) dan subdivisi NxM. Titik simpul dan quad antara dibuat otomatis.',
   'pro.corners': 'Sudut',
   'pro.subdivisions': 'Subdivisi',
@@ -3055,7 +3060,7 @@ const id: Translations = {
   'pro.shrinkageLabel': '(susut)',
   'pro.adopted': 'Diadopsi:',
   'pro.noSlabs': 'Tidak ada pelat (quad) dengan hasil tegangan dalam model.',
-  'pro.driftTitle': 'Simpangan antar lantai — CIRSOC 103 §5.2.8',
+  'pro.driftTitle': 'Simpangan antar lantai — INPRES-CIRSOC 103 §6.4',
   'pro.driftLimit': 'Batas',
   'pro.noVerifiableElems': 'Tidak ditemukan elemen yang dapat diverifikasi. Pastikan material memiliki f\'c ≤ 80 MPa (beton) atau fy > 80 MPa (baja) dan penampang memiliki properti yang didefinisikan.',
   'pro.verifyPrompt': 'Tekan "Verifikasi elemen" untuk menjalankan verifikasi CIRSOC 201 / 301',
@@ -3604,6 +3609,7 @@ const id: Translations = {
   'design.error.noConcreteMembersMixed': '{code} found no checkable member: {steel} steel and {other} with no usable section or material.',
   'design.error.nothingChecked': 'Tidak ada elemen yang diperiksa oleh {code} untuk model ini.',
   'design.error.allLocked': 'Every member chosen is locked: there is nothing to design.',
+  'design.error.runSuperseded': 'Proses desain lain atau perubahan model masuk saat proses ini dijeda, sehingga proses ini berhenti tanpa laporan. Jalankan lagi.',
   'design.error.emptySelection': 'Pilih setidaknya satu elemen untuk didesain.',
 
   // ─── PR20 i18n pass: design.* keys, English pending translation ───

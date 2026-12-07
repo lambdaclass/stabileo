@@ -13,6 +13,7 @@
  * next one's splice, and a bar with no partner across the joint is continued until it develops.
  */
 import { it, expect, beforeAll, describe } from 'vitest';
+import { runWithWorkerYields } from '../../../__tests__/worker-yield';
 import { modelStore } from '../model.svelte';
 import { uiStore } from '../ui.svelte';
 import '../index';
@@ -23,6 +24,7 @@ import { resultsStore } from '../results.svelte';
 import { solveCombinations3D, validateAndSolve3D } from '../../engine/solver-service';
 import type { BarPath } from '../../codes/cirsoc201/bar-geometry';
 import { anchorageCoherence } from './anchorage-coherence';
+import { stateSuiteCovers } from './suite-covers';
 
 beforeAll(async () => { await initSolver(); });
 
@@ -30,6 +32,7 @@ describe('the flagship frame: every interior support spliced, every end built as
   let bars: BarPath[] = [];
   beforeAll(async () => {
     await modelStore.loadExample('rc-design-frame');
+    stateSuiteCovers();
     uiStore.analysisMode = 'pro';
     const combo: any = solveCombinations3D(modelStore.model as never, modelStore.model.loadCases, modelStore.model.combinations, true, false);
     resultsStore.setResults3D(validateAndSolve3D(modelStore.model as never, true, false) as never);
@@ -37,7 +40,7 @@ describe('the flagship frame: every interior support spliced, every end built as
     // The whole frame, whatever the machine: the user's 20 s cap (`DEFAULT_RUN_MS`) stops the run
     // on a slower runner with members not designed, and the assertions below are about all of them.
     // The engine's tests on this frame give `runDesign` the same 180 s.
-    designRunStore.designAll({ maxRunMs: 180_000 });
+    await runWithWorkerYields(designRunStore.designAllStages({ maxRunMs: 180_000 }));
     const summary = verificationStore.runSummary;
     if (!summary || summary.aborted || summary.notReached > 0) throw new Error(`design all left the frame incomplete: aborted ${summary?.aborted}, not reached ${summary?.notReached}`);
     bars = (modelStore.model.detailing?.assemblies ?? []).flatMap((a) => a.bars);

@@ -1,5 +1,7 @@
+import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { buildStamp, sealOf } from '../../../../scripts/build-stamp.mjs';
 
 const WEB_ROOT = resolve(__dirname, '../../../..');
@@ -19,4 +21,13 @@ export function sharedBuild(variable: string): string | null {
   const current = sealOf(dir, buildStamp());
   if (recorded !== current) throw new Error(`${variable}=${name} was built from other sources or changed since (stamp ${recorded}, now ${current})`);
   return dir;
+}
+
+export async function viteBuild(outDir: string, { env = {}, manifest = false, timeout }: { env?: Record<string, string>; manifest?: boolean; timeout: number }): Promise<void> {
+  await promisify(execFile)('npm', ['run', 'build:only', '--', ...(manifest ? ['--manifest'] : []), '--outDir', outDir, '--emptyOutDir', '--logLevel', 'error'], {
+    cwd: WEB_ROOT,
+    env: { ...process.env, ...env },
+    timeout,
+    maxBuffer: 32 * 1024 * 1024,
+  });
 }

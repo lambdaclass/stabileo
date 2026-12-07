@@ -2,12 +2,14 @@ defmodule StabileoMarketing.Acquisition do
   @moduledoc """
   Campaign, ad set and ad are the ads' `utm_campaign`, `utm_term` and `utm_content`, as the
   URL parameters in Settings → Advertising set them. Coming back counts only accounts whose
-  first 7 days have all ended.
+  first 7 days have all ended. `impressions` and `clicks` are the ads' own, from the platform,
+  nil where no spend line carries them; `ads` in the totals counts only the accounts an ad
+  brought, against everything spent.
   """
 
   import Ecto.Query
 
-  alias StabileoMarketing.Days
+  alias StabileoMarketing.{Days, Spend}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{Account, AccountActiveDay, AccountMilestone, SignupSource}
 
@@ -66,23 +68,110 @@ defmodule StabileoMarketing.Acquisition do
         })
       end)
 
+    spend =
+      Enum.map(Spend.in_window(range), fn line ->
+        Map.merge(line, %{ck: key(line.campaign), sk: key(line.ad_set), ak: key(line.ad)})
+      end)
+
     %{
       period: %{from: range.first, to: range.last},
-      totals: summary(rows),
-      channels: group(rows, & &1.channel, :channel),
+      totals:
+        rows
+        |> summary()
+        |> Map.merge(cost(spend))
+        |> Map.put(:ads, rows |> Enum.filter(&(&1.paid == true)) |> summary() |> Map.merge(cost(spend))),
+      channels: channels(rows, spend),
       triggers: group(rows, &(&1.trigger || "unknown"), :trigger),
       campaigns:
         rows
         |> Enum.filter(&(&1.campaign != nil))
-        |> Enum.group_by(&{&1.channel, &1.campaign})
-        |> Enum.map(fn {{channel, campaign}, group} ->
-          Map.merge(summary(group), %{channel: channel, campaign: campaign, ad_sets: ad_sets(group)})
-        end)
-        |> Enum.sort_by(&{-&1.accounts, &1.campaign})
+        |> campaigns(spend)
+        |> Enum.sort_by(&{-&1.accounts, -spent(&1.spend), &1.campaign})
         |> Enum.take(@top_campaigns),
       daily: daily(range, rows)
     }
   end
+
+  defp key(nil), do: ""
+  defp key(text), do: text |> String.trim() |> String.downcase()
+
+  defp channels(rows, spend) do
+    names = Enum.uniq(Enum.map(rows, & &1.channel) ++ Enum.map(spend, & &1.channel))
+
+    names
+    |> Enum.map(fn channel ->
+      own = Enum.filter(rows, &(&1.channel == channel))
+      own |> summary() |> Map.merge(cost(Enum.filter(spend, &(&1.channel == channel)))) |> Map.put(:channel, channel)
+    end)
+    |> Enum.sort_by(&{-&1.accounts, -spent(&1.spend)})
+  end
+
+  defp campaigns(rows, spend) do
+    keys = Enum.uniq(Enum.map(rows, &{&1.channel, key(&1.campaign)}) ++ Enum.map(spend, &{&1.channel, &1.ck}))
+
+    Enum.map(keys, fn {channel, ck} ->
+      own = Enum.filter(rows, &(&1.channel == channel and key(&1.campaign) == ck))
+      lines = Enum.filter(spend, &(&1.channel == channel and &1.ck == ck))
+      name = (List.first(own) && List.first(own).campaign) || List.first(lines).campaign
+
+      own
+      |> summary()
+      |> Map.merge(cost(lines))
+      |> Map.merge(%{
+        channel: channel,
+        campaign: name,
+        ad_sets: levels(own, lines, :ad_set, :sk, :ad_set, fn set_rows, set_lines ->
+          levels(set_rows, set_lines, :ad, :ak, :ad, fn _ad_rows, _ad_lines -> nil end)
+        end)
+      })
+    end)
+  end
+
+  defp levels(rows, lines, field, line_key, name_key, children) do
+    spent_here = Enum.reject(lines, &(Map.fetch!(&1, line_key) == ""))
+    keys = Enum.uniq(Enum.map(rows, &key(Map.fetch!(&1, field))) ++ Enum.map(spent_here, &Map.fetch!(&1, line_key)))
+
+    keys
+    |> Enum.map(fn k ->
+      own = Enum.filter(rows, &(key(Map.fetch!(&1, field)) == k))
+      mine = Enum.filter(spent_here, &(Map.fetch!(&1, line_key) == k))
+
+      name =
+        case {own, mine} do
+          {[row | _], _} -> Map.fetch!(row, field)
+          {[], [line | _]} -> Map.fetch!(line, field)
+        end
+
+      base = own |> summary() |> Map.merge(cost(mine)) |> Map.put(name_key, name)
+
+      case children.(own, mine) do
+        nil -> base
+        nested -> Map.put(base, :ads, nested)
+      end
+    end)
+    |> Enum.sort_by(&{-&1.accounts, -spent(&1.spend)})
+  end
+
+  defp cost(lines), do: %{spend: money(lines), impressions: total(lines, :impressions), clicks: total(lines, :clicks)}
+
+  defp total(lines, field) do
+    case lines |> Enum.map(&Map.fetch!(&1, field)) |> Enum.reject(&is_nil/1) do
+      [] -> nil
+      counts -> Enum.sum(counts)
+    end
+  end
+
+  defp money(lines) do
+    lines
+    |> Enum.group_by(& &1.currency, & &1.amount)
+    |> Enum.map(fn {currency, amounts} ->
+      %{currency: currency, amount: amounts |> Enum.reduce(Decimal.new(0), &Decimal.add/2) |> Decimal.round(2)}
+    end)
+    |> Enum.sort_by(&Decimal.to_float(&1.amount), :desc)
+  end
+
+  defp spent([]), do: 0.0
+  defp spent([%{amount: amount} | _]), do: Decimal.to_float(amount)
 
   defp daily(range, rows) do
     by_date = Enum.group_by(rows, &Days.local_date(&1.at))
@@ -91,16 +180,6 @@ defmodule StabileoMarketing.Acquisition do
       day_rows = Map.get(by_date, date, [])
       %{date: date, accounts: length(day_rows), by_channel: Enum.frequencies_by(day_rows, & &1.channel)}
     end)
-  end
-
-  defp ad_sets(rows) do
-    rows
-    |> Enum.group_by(& &1.ad_set)
-    |> Enum.map(fn {ad_set, group} ->
-      ads = group |> Enum.group_by(& &1.ad) |> Enum.map(fn {ad, ad_rows} -> Map.put(summary(ad_rows), :ad, ad) end)
-      Map.merge(summary(group), %{ad_set: ad_set, ads: Enum.sort_by(ads, &(-&1.accounts))})
-    end)
-    |> Enum.sort_by(&(-&1.accounts))
   end
 
   defp group(rows, key, name) do

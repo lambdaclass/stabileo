@@ -35,6 +35,7 @@
     type GradeEntry, type GradeId, type GradeSource,
   } from '../../../lib/grades/catalogue';
   import type { GradeFamily, GradeRegion } from '../../../lib/data/structural-grades';
+  import { metalScope, type MaterialScope } from '../../../lib/material/material-scope';
 
   interface Props {
     /** The grade currently chosen, so the panel can mark and reveal it. */
@@ -51,10 +52,18 @@
      * simply does not appear.
      */
     profileFamily?: string | null;
+    /**
+     * A scope and a family chosen by the surrounding dialog. When given, the panel shows the
+     * grades in them and leaves its own family, region and code controls out.
+     */
+    scope?: MaterialScope;
+    family?: GradeFamily | null;
   }
   const {
     selected = null, onPick, onClose, source = structuralGradeSource, profileFamily = null,
+    scope, family = null,
   }: Props = $props();
+  const controlled = $derived(scope !== undefined);
 
   let text = $state('');
   let families = $state<GradeFamily[]>([]);
@@ -67,12 +76,20 @@
   const oneFamily = $derived(families.length === 1 ? families[0] : null);
   const codes = $derived(oneFamily ? source.designCodes(oneFamily) : []);
 
-  const results = $derived(source.list({
-    text,
-    families,
-    regions,
-    ...(oneFamily && codeId ? { designCodeId: codeId } : {}),
-  }));
+  const outer = $derived(scope !== undefined ? metalScope(scope) : null);
+  const results = $derived(controlled
+    ? source.list({
+        text,
+        families: family ? [family] : outer ? [outer.family] : [],
+        regions: scope?.startsWith('region:') ? [scope.slice('region:'.length) as GradeRegion] : [],
+        ...(outer && (!family || family === outer.family) ? { designCodeId: outer.designCodeId } : {}),
+      })
+    : source.list({
+        text,
+        families,
+        regions,
+        ...(oneFamily && codeId ? { designCodeId: codeId } : {}),
+      }));
   const groups = $derived(groupByFamily(results));
   /** Flat order, which is what the keyboard walks. Groups are presentation, not structure. */
   const flat = $derived(groups.flatMap((g) => g.entries));
@@ -176,6 +193,7 @@
     data-testid="grade-search"
   />
 
+  {#if !controlled}
   <div class="filters">
     <div class="chips" role="group" aria-label={t('steel.grades.families')}>
       {#each source.families() as f (f)}
@@ -219,6 +237,7 @@
       <p class="hint" data-testid="grade-code-hint">{t('steel.grades.codeNeedsOneFamily')}</p>
     {/if}
   </div>
+  {/if}
 
   <p class="count" role="status" data-testid="grade-count">
     {tp('steel.grades.count', { n: results.length })}

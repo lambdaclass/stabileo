@@ -8,12 +8,15 @@
   import AdminLogin from './AdminLogin.svelte';
   import AdminHeader from './AdminHeader.svelte';
   import UsersPage from './UsersPage.svelte';
+  import MapPage from './MapPage.svelte';
+  import InstitutionsPage from './InstitutionsPage.svelte';
   import SettingsPage from './SettingsPage.svelte';
   import AllowlistPage from './AllowlistPage.svelte';
   import MetricsPage from './MetricsPage.svelte';
   import AdsPage from './AdsPage.svelte';
   import ProjectsPage from './ProjectsPage.svelte';
   import FeedbackPage from './FeedbackPage.svelte';
+  import AutoresearchPage from './AutoresearchPage.svelte';
   import AuditLogPage from './AuditLogPage.svelte';
   import './admin-pages.css';
   import OAuthCallback from './OAuthCallback.svelte';
@@ -45,7 +48,11 @@
   <div class="adm-shell">
     <AdminHeader />
     <main class="adm-main">
-      {#if adminRoute.page === 'settings'}
+      {#if adminRoute.page === 'institutions'}
+        <InstitutionsPage />
+      {:else if adminRoute.page === 'map'}
+        <MapPage />
+      {:else if adminRoute.page === 'settings'}
         <SettingsPage />
       {:else if adminRoute.page === 'metrics'}
         <MetricsPage />
@@ -55,6 +62,8 @@
         <ProjectsPage />
       {:else if adminRoute.page === 'feedback'}
         <FeedbackPage />
+      {:else if adminRoute.page === 'autoresearch'}
+        <AutoresearchPage />
       {:else if adminRoute.page === 'audit'}
         <AuditLogPage />
       {:else if adminRoute.page === 'allowlist'}

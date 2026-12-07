@@ -1,0 +1,51 @@
+{
+  "id": "deferred-panel-connectivity",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "deferredSlabPanels"
+    ]
+  },
+  "title": {
+    "en": "Deferred slab geometry and connections",
+    "es": "Geometría y conexiones de losas de mallado diferido",
+    "pt": "Geometria e ligações de lajes com malha diferida",
+    "de": "Geometrie und Anschlüsse nachträglich vernetzter Decken",
+    "fr": "Géométrie et connexions des dalles à maillage différé",
+    "tr": "Sonradan ağlanan döşemelerin geometrisi ve bağlantıları",
+    "zh": "延后划分网格楼板的几何与连接",
+    "hu": "Utólag hálózott födémek geometriája és kapcsolatai",
+    "ar": "هندسة البلاطات مؤجلة التقسيم واتصالاتها",
+    "hi": "विलंबित जाल वाली स्लैब की ज्यामिति और संयोजन",
+    "id": "Geometri dan sambungan pelat dengan mesh tertunda",
+    "it": "Geometria e collegamenti delle solette a mesh differita",
+    "ja": "解析時に分割する床版の形状と接続",
+    "ko": "해석 시 분할하는 슬래브의 형상과 연결",
+    "ru": "Геометрия и связи плит с отложенным разбиением"
+  },
+  "explanation": {
+    "en": "After panel simplification or column-footprint remeshing, compare the slab outline, openings, applied loads and node connections with the prior model. Restore missing geometry or connections before solving again.",
+    "es": "Tras simplificar un paño o remallarlo por la huella de columnas, compará contorno, huecos, cargas y conexiones nodales con el modelo anterior. Restaurá la geometría o las conexiones perdidas antes de recalcular.",
+    "pt": "Após simplificar ou remalhar a laje junto aos pilares, compare contorno, aberturas, cargas e ligações nodais com o modelo anterior. Restaure a geometria ou as ligações perdidas antes de recalcular.",
+    "de": "Nach Vereinfachung oder Neuvernetzung an Stützen Umriss, Öffnungen, Lasten und Knotenanschlüsse mit dem Ausgangsmodell vergleichen. Fehlende Geometrie oder Anschlüsse vor der Neuberechnung wiederherstellen.",
+    "fr": "Après simplification ou remaillage aux poteaux, comparez le contour, les ouvertures, les charges et les connexions nodales au modèle antérieur. Rétablissez la géométrie ou les connexions manquantes avant le calcul.",
+    "tr": "Sadeleştirme veya kolon izinde yeniden ağ oluşturma sonrasında döşeme sınırını, boşlukları, yükleri ve düğüm bağlantılarını önceki modelle karşılaştırın. Tekrar çözmeden önce eksikleri giderin.",
+    "zh": "简化楼板或按柱截面重新划分网格后，请与原模型核对轮廓、洞口、荷载和节点连接。恢复缺失的几何或连接后再计算。",
+    "hu": "Egyszerűsítés vagy az oszlopoknál végzett újrahálózás után hasonlítsa össze a födém körvonalát, nyílásait, terheit és csomóponti kapcsolatait a korábbi modellel. Számítás előtt állítsa helyre a hiányokat.",
+    "ar": "بعد تبسيط البلاطة أو إعادة تقسيمها عند الأعمدة قارن المحيط والفتحات والأحمال ووصلات العقد بالنموذج السابق. استعد الهندسة أو الوصلات المفقودة قبل إعادة التحليل.",
+    "hi": "सरलीकरण या स्तंभ के पास दोबारा जाल बनाने के बाद स्लैब की रूपरेखा, छिद्र, भार और नोड संयोजन पुराने मॉडल से मिलाएँ। पुनः विश्लेषण से पहले खोई हुई ज्यामिति या संयोजन बहाल करें।",
+    "id": "Setelah penyederhanaan atau pembuatan ulang mesh di kolom, bandingkan batas pelat, bukaan, beban, dan sambungan simpul dengan model sebelumnya. Pulihkan geometri atau sambungan yang hilang sebelum analisis.",
+    "it": "Dopo la semplificazione o la rigenerazione della mesh presso i pilastri, confrontare contorno, aperture, carichi e collegamenti nodali con il modello precedente. Ripristinare le parti mancanti prima del calcolo.",
+    "ja": "床版の簡略化や柱位置での再分割後は、外形、開口、荷重、節点接続を元のモデルと照合してください。失われた形状や接続を復元してから再解析してください。",
+    "ko": "슬래브 단순화 또는 기둥 위치 재분할 후 윤곽, 개구부, 하중 및 절점 연결을 이전 모델과 비교하세요. 누락된 형상이나 연결을 복원한 후 다시 해석하세요.",
+    "ru": "После упрощения плиты или перестроения сетки у колонн сравните контур, проёмы, нагрузки и связи узлов с исходной моделью. До повторного расчёта восстановите утраченную геометрию и связи."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-deferred-panel-connectivity.md",
+    "heading": "Deferred slab geometry and connections"
+  }
+}

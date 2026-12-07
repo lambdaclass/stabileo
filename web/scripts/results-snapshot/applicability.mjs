@@ -44,7 +44,8 @@ export function thermalTransitionCovered(path, transition) {
   return Number.isFinite(transition?.before) && Number.isFinite(transition?.after);
 }
 
-export function fieldCovered(entry, path, features, transition) {
+export function fieldCovered(entry, path, features, transition, removed = false) {
+  if (removed && !(Array.isArray(entry.removedPaths) && entry.removedPaths.includes(path))) return false;
   if (entry.quantityScope === 'thermalLoads' && (transition || path.endsWith('.diagnosticCodes')) && !thermalTransitionCovered(path, transition)) return false;
   if (!scopeAllowsQuantity(entry, path, features)) return false;
   if (!Array.isArray(features) || !entry.when || typeof entry.when !== 'object' || Array.isArray(entry.when) || !Array.isArray(entry.quantities)) return false;
@@ -64,4 +65,24 @@ export function fieldCovered(entry, path, features, transition) {
   if (quantities.includes('*')) return true;
   const rest = path.replace(/^(base|(?:case|combo)\[[^\]]+\]|envelope\.maxAbs|(?:pdelta|nonlinear|ssi)\.results|spectral\.[XYZ]|modal|buckling|pdelta|nonlinear|ssi|gallery|design)\./, '');
   return matchesDeclaredQuantity(quantities, rest);
+}
+
+/**
+ * A comparison of one example's numbers with only what no registered engine entry explains: a
+ * moved, removed or added path drops out when an entry with `when` holds for the model it was
+ * solved from (`features`) and declares that path. Examples-scoped entries explain nothing here.
+ */
+export function unexplainedDiff(diff, excuse) {
+  const entries = (excuse?.entries ?? []).filter((e) => e.scope !== 'examples');
+  const features = excuse?.features ?? [];
+  const by = new Set();
+  const keep = (path, transition, removed = false) => {
+    const entry = entries.find(e => (e.quantityScope !== 'thermalLoads' || transition) && fieldCovered(e, path, features, transition, removed));
+    if (entry) by.add(entry.id);
+    return !entry;
+  };
+  const changed = diff.changed.filter((c) => keep(c.path, { before: c.before, after: c.after }));
+  const removed = diff.removed.filter(path => keep(path, undefined, true));
+  const added = diff.added.filter(path => keep(path));
+  return { changed, removed, added, differs: changed.length > 0 || removed.length > 0 || added.length > 0, explainedBy: [...by] };
 }

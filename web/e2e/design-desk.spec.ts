@@ -169,7 +169,8 @@ test.describe('design desk', () => {
      * so the frame's first-order moments may be amplified and no member's check passes on them.
      */
     await expect(rows.filter({ has: page.locator('.dot.st-ok') })).toHaveCount(0);
-    await rows.filter({ hasText: 'UPN160' }).first().click();
+    // The purlins fail E.2 on their own slenderness (kL/r ≈ 212), which no amplification changes, so a failing member is never held.
+    await rows.filter({ hasText: 'Col diag L50' }).filter({ has: page.locator('.dot.st-unavailable') }).first().click();
     await expect(page.getByTestId('desk-status-holds')).toContainText(/C\.1/);
     await expect(page.getByTestId('desk-status-holds')).toContainText(/second-order|segundo orden/);
     const sheet = page.getByTestId('steel-member-sheet');
@@ -178,10 +179,10 @@ test.describe('design desk', () => {
     await expect(sheet.getByTestId('steel-sheet-derivation')).toContainText('φ');
     /*
      * Rows without a ratio are both the held members and the ones never checked. In this example
-     * the sections the check cannot read (D122) are the facade columns' RHS 160×160×6 and the tie
-     * rods. The member is taken by its section, as the purlin above is.
+     * the sections the check cannot read (D122) are the tie rods. The member is taken by its
+     * section, as the diagonal above is.
      */
-    await rows.filter({ hasText: 'RHS 160×160×6' }).filter({ hasText: '—' }).first().click();
+    await rows.filter({ hasText: 'Tirante Ø16' }).filter({ hasText: '—' }).first().click();
     await expect(page.getByTestId('desk-inspector'), 'an incomplete steel section names its notice').toContainText('D122');
   });
 
@@ -220,12 +221,29 @@ test.describe('design desk', () => {
     await expect(fab).toBeVisible();
     // Undeclared: the sheet says both readings were checked.
     await expect(fab.locator('select')).toHaveValue('');
-    await expect(page.getByTestId('steel-sheet-fabrication')).toContainText(/rolled η = \d\.\d\d.*welded η = \d\.\d\d|laminado η = \d\.\d\d.*soldado η = \d\.\d\d/);
+    await expect(page.getByTestId('steel-sheet-fabrication')).toContainText(/rolled η = \d\.\d\d.*welded η = \d\.\d\d|laminado η = \d[.,]\d\d.*soldado η = \d[.,]\d\d/);
     // Declared, the section is edited, solved and checked again: one reading, the declared one.
     await fab.locator('select').selectOption('welded');
     await expect(page.getByTestId('desk-inspector')).toContainText(/steel check were run again|verificación de acero/, { timeout: 60_000 });
     await expect(page.getByTestId('desk-steel-fabrication').locator('select')).toHaveValue('welded');
     await expect(page.getByTestId('steel-sheet-fabrication')).toHaveCount(0);
+  });
+
+  test('@slow a steel member declares the slenderness waivers of D.1 and E.2 and is checked again', async ({ pro: page }) => {
+    await loadModel(page, '3d-nave-industrial');
+    await solveModel(page);
+    await openDeskStage(page);
+    await page.getByTestId('desk-design').click();
+    if (await page.getByTestId('desk-run-resize').count()) await page.getByTestId('desk-run-resize').setChecked(false);
+    await page.getByTestId('desk-run').click();
+    await expect(page.getByTestId('desk-report')).toContainText(/steel members calculated|barras de acero calculadas/, { timeout: 120_000 });
+    await page.getByTestId('desk-filter-steel').click();
+    await page.locator('[data-testid^="desk-row-"]').first().click();
+    const sized = page.getByTestId('desk-steel-slenderness-sizedByTension');
+    await expect(sized).not.toBeChecked();
+    await sized.check();
+    await expect(page.getByTestId('desk-inspector')).toContainText(/slenderness data belong to the member|datos de esbeltez son de la barra/, { timeout: 60_000 });
+    await expect(page.getByTestId('desk-steel-slenderness-sizedByTension')).toBeChecked();
   });
 
   test('@smoke a project reopened with its bars is checked again when the desk opens on its analysis', async ({ pro: page }) => {

@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  'course.statics.gh.what': 'Le degré d\'hyperstaticité GH compte les efforts en trop : les inconnues de liaison et de barre moins les équations d\'équilibre disponibles. Avec GH = 0 et une structure cinématiquement stable, la statique suffit ; avec GH > 0, il faut GH équations de compatibilité. Le compte seul ne prouve pas la stabilité.',
+  'course.statics.gh.what': 'Le degré d\'hyperstaticité GH compte les efforts en trop : les inconnues de liaison et de barre moins les équations d\'équilibre disponibles. Si la structure est cinématiquement stable, la statique suffit avec GH = 0, et il faut GH équations de compatibilité avec GH > 0. Le compte seul ne prouve pas la stabilité.',
   'course.statics.gh.legend.frame': 'm = {m} barres, r = {r} réactions (un ressort compte pour une réaction), n = {n} nœuds avec trois équations chacun (ΣFx, ΣFz, ΣM) et c = {c} conditions libérées par les rotules internes.',
   'course.statics.gh.legend.truss': 'm = {mb} barres, r = {r} réactions et n = {nb} nœuds. Dans un treillis, chaque nœud fournit deux équations (ΣFx, ΣFz), car toutes les forces passent par lui.',
   'course.statics.gh.legend.mixed': 'm = {m} barres de portique et m_b = {mb} bielles (une bielle n\'a qu\'une inconnue, son effort normal), r = {r} réactions, n = {n} nœuds avec trois équations, n_b = {nb} nœuds où n\'aboutissent que des bielles, avec deux, et c = {c} conditions de rotule.',
@@ -15,7 +15,7 @@ const words: Translations = {
   'course.statics.gh.verdict.iso': 'Le compte donne GH = 0 : autant d\'inconnues que d\'équations d\'équilibre. Si la structure est cinématiquement stable, elle est isostatique et l\'équilibre donne toutes les réactions et tous les efforts ; des appuis comme trois appuis simples parallèles donnent GH = 0 et pourtant un mécanisme.',
   'course.statics.gh.verdict.hyper': 'La structure est hyperstatique de degré {g} : il y a {g} inconnues de plus que d\'équations d\'équilibre.',
   'course.statics.gh.verdict.hypo': 'La structure est hypostatique (GH = {g}) : il lui manque des liaisons et c\'est un mécanisme.',
-  'course.statics.gh.redundants': 'Pour la méthode des forces, GH = {g} est le nombre d\'inconnues hyperstatiques X_i : il faut libérer exactement {g} liaisons ou efforts pour obtenir une structure de base isostatique.',
+  'course.statics.gh.redundants': "Pour la méthode des forces, GH = {g} est le nombre d'inconnues hyperstatiques X_i : il faut libérer exactement {g} composantes scalaires indépendantes de réaction ou d’effort interne pour obtenir une structure de base isostatique.",
   'course.statics.gh.necessary': 'Ce décompte est une condition nécessaire mais pas suffisante : une structure avec GH ≥ 0 peut être un mécanisme si ses liaisons sont mal disposées (trois appuis à rouleau parallèles, trois rotules alignées). L\'analyse cinématique le vérifie.',
   'course.statics.gh.dsm': 'La méthode des rigidités fonctionne de la même façon quel que soit le degré : ses inconnues sont les déplacements des nœuds.',
   'course.statics.err.count': 'Vos libérations totalisent {chosen} inconnues et GH = {gh} : la structure de base en demande exactement {gh}. Avec moins, elle reste hyperstatique ; avec plus, elle devient un mécanisme.',
@@ -28,7 +28,7 @@ const words: Translations = {
   'course.statics.err.hypostatic': 'La structure est hypostatique : il n\'y a pas de structure de base isostatique à choisir.',
   'course.statics.err.noRedundants': 'Aucun ensemble de libérations ne laisse une structure de base stable.',
   'course.statics.err.tooHyperstatic': 'GH = {gh} dépasse le maximum de {max} inconnues de ce pas à pas.',
-  'course.statics.red.hinge': 'Moment dans la rotule ajoutée en {n}, à l\'extrémité de {m}',
+  'course.statics.red.hinge': 'Moment initial en bout de {m} en {n}, rétabli par les couples +X et −X de part et d’autre de la libération',
   'course.statics.castiglianoChosen': 'On utilise la structure de base que vous avez choisie dans la méthode des forces.',
 
   // Méthode des forces
@@ -65,14 +65,14 @@ const words: Translations = {
   'course.statics.fm.terms.bielaRedundant': 'La bielle coupée est l\'inconnue hyperstatique : Xᵢ = 1 est une paire de forces unitaires opposées sur les deux lèvres de la coupure. En plus de déplacer la structure de base, elle allonge la bielle elle-même, et cet allongement 1·1·L/EA entre dans δᵢᵢ.',
   'course.statics.fm.terms.springs': 'Ressorts : rᵢ·rⱼ/k',
   'course.statics.fm.terms.springsWhy': 'Un ressort se déforme de R/k ; il apporte donc rᵢ·rⱼ/k : r est l\'effort du ressort dans chaque état et k sa raideur (k_θ et le moment, pour un ressort en rotation).',
-  'course.statics.fm.terms.springRedundant': 'Le ressort libéré est l\'inconnue hyperstatique : X est son effort. L\'appui se déplace de −X/k ; c\'est pourquoi δᵢᵢ ajoute la flexibilité du ressort, 1/k.',
+  'course.statics.fm.terms.springRedundant': 'Pour un ressort de translation, X est une force et −X/k un déplacement. Pour un ressort de rotation, X est un moment et −X/kθ une rotation. La souplesse correspondante s’ajoute à δᵢᵢ.',
   'course.statics.fm.s5.axialOff': 'Sans déformation axiale : les barres de portique n\'apportent que la flexion. Les bielles conservent leur terme axial.',
   'course.statics.fm.s5.axialKept': '{list} ne travaille qu\'axialement : sa ligne et sa colonne conservent le terme axial, car sans lui son équation ne dirait rien.',
   'course.statics.fm.s5.axialAll': 'Garder le terme axial dans quelques lignes seulement ne suffit pas ici : la matrice mélangée ne serait pas définie positive, donc pas une souplesse. Tous les coefficients gardent le terme axial.',
   'course.statics.fm.s9.axialOff': 'Sans déformation axiale, la structure est plus rigide que celle de la méthode des rigidités, qui l\'inclut. L\'écart maximal est de {d}, soit {pct} de l\'effort le plus grand : c\'est l\'apport du terme axial que vous avez laissé de côté.',
   'course.statics.fm.s9.axialUnverified': 'Le plus grand écart avec la méthode des rigidités est {d}, soit {pct} de la plus grande force. Il peut venir du terme axial que vous avez omis, mais aucune solution de référence avec la même hypothèse ne permet de le vérifier ; le résultat n\'est donc pas vérifié.',
-  'course.statics.fm.s9.rigidOk': 'Cela concorde avec la méthode des rigidités résolue avec des barres axialement rigides, la même hypothèse que celle que vous avez choisie.',
-  'course.statics.fm.s9.rigidBad': 'Cela ne concorde pas avec la méthode des rigidités résolue avec des barres axialement rigides, la même hypothèse que celle que vous avez choisie : la solution n’est pas vérifiée.',
+  'course.statics.fm.s9.rigidOk': "Cela concorde avec la méthode des rigidités résolue avec des barres de portique axialement rigides, la même hypothèse que celle que vous avez choisie.",
+  'course.statics.fm.s9.rigidBad': "Cela ne concorde pas avec la méthode des rigidités résolue avec des barres de portique axialement rigides, la même hypothèse que celle que vous avez choisie : la solution n’est pas vérifiée.",
 
   // Travaux virtuels
   'course.statics.vw.choose': 'Au-dessus du document, dans Objet du calcul, vous choisissez la grandeur (déplacement, rotation, déplacement relatif ou rotation relative), le ou les nœuds et la direction. Vous pouvez aussi sélectionner un nœud dans le modèle avant d\'ouvrir le pas à pas.',
@@ -86,8 +86,8 @@ const words: Translations = {
   'course.statics.vw.target.relDispZ': 'Déplacement relatif vertical entre {n} et {m} : celui de {m} moins celui de {n}, positif vers le bas.',
   'course.statics.vw.target.relDispAngle': 'Déplacement relatif entre {n} et {m} dans la direction à {a}° de l\'horizontale : celui de {m} moins celui de {n}.',
   'course.statics.vw.target.relRot': 'Rotation relative entre {n} et {m} : la rotation de {m} moins celle de {n}, positive dans le sens antihoraire.',
-  'course.statics.vw.why.disp': 'Une force unitaire ne travaille que dans le déplacement de son point d\'application, selon sa propre direction : c\'est pourquoi le travail virtuel extérieur vaut 1·δ.',
-  'course.statics.vw.why.rot': 'Un couple unitaire travaille dans la rotation du nœud où il agit : le travail virtuel extérieur vaut 1·θ. C\'est pourquoi, pour une rotation, la charge virtuelle est un moment.',
+  'course.statics.vw.why.disp': '1·δ est la contribution de la charge unitaire. Une réaction virtuelle r sur un déplacement imposé c fournit aussi le travail extérieur r·c ; passé dans le membre de droite, il apparaît donc en −r·c.',
+  'course.statics.vw.why.rot': '1·θ est la contribution de la charge unitaire. Une réaction virtuelle r sur un déplacement imposé c fournit aussi le travail extérieur r·c ; passé dans le membre de droite, il apparaît donc en −r·c.',
   'course.statics.vw.why.relDisp': 'Deux forces unitaires égales et opposées, l’une en {n} et l’autre en {m}, travaillent dans la différence de leurs déplacements : 1·δ_{m} − 1·δ_{n} = 1·Δδ. Si elles agissent le long de la droite qui joint les deux nœuds, leur résultante et leur moment sont nuls ; dans toute autre direction la résultante reste nulle mais elles forment un couple ; les réactions découlent tout de même de l’équilibre de la structure et ne sont pas forcément nulles.',
   'course.statics.vw.why.relRot': 'Deux couples unitaires opposés, l\'un en {n} et l\'autre en {m}, travaillent dans la différence des rotations : 1·θ_{m} − 1·θ_{n} = 1·Δθ.',
   'course.statics.vw.extrasWhy': 'Les ressorts, les tassements et la température entrent aussi dans le bilan des travaux. Un ressort se déforme de R/k ; il absorbe donc r·R/k. Un appui qui tasse de c fait travailler sa réaction virtuelle, et ce travail se retranche : −r·c. La température provoque une déformation libre α·ΔT et une courbure α·Δt/h, dans lesquelles travaillent les efforts virtuels n et m.',

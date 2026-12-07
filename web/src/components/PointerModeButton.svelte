@@ -23,8 +23,11 @@
    * both or neither, which two buttons can.
    */
   import { uiStore } from '../lib/store';
-  import { t } from '../lib/i18n';
+  import { t, tp } from '../lib/i18n';
   import Icon from './ribbon/Icon.svelte';
+  import DrawGlyph from './viewport/DrawGlyph.svelte';
+  import { planDraw } from '../lib/store/plan-draw.svelte';
+  import { drawGlyphOf } from '../lib/viewport3d/draw-glyphs';
 
   const tool = $derived(uiStore.currentTool);
   const isPan = $derived(tool === 'pan');
@@ -56,6 +59,9 @@
     node: 'node', element: 'element', support: 'support', load: 'load',
     moveNodes: 'moveNode',
   };
+  /** Drawing on the plan changes the model, so the button says so: the figure of what is drawn, and a click that stops. */
+  const drawing = $derived(planDraw.active);
+  const glyph = $derived(drawGlyphOf(planDraw.picking ? null : planDraw.kind, planDraw.column));
   const iconName = $derived(isPan ? 'pan' : isSelect ? 'select' : (TOOL_ICON[tool] ?? 'select'));
   /** What the mode IS — present tense, because that is what the reader is in. */
   /*
@@ -65,7 +71,8 @@
    * view" is not vague in 3D, it is wrong.
    */
   const mode = $derived(
-    isPan ? (uiStore.is3DWorkspace ? (uiStore.planView3D ? t('viewport.modePanPlan') : uiStore.dragMode3D === 'slide' ? t('viewport.modePan3dSlide') : t('viewport.modePan3d')) : t('viewport.modePan'))
+    drawing ? (planDraw.kind ? tp('viewport.modeDrawing', { kind: t(`planDraw.kind.${planDraw.kind}`) }) : t(`buildEdit.pick.${planDraw.picking?.action ?? 'move'}`))
+    : isPan ? (uiStore.is3DWorkspace ? (uiStore.planView3D ? t('viewport.modePanPlan') : uiStore.dragMode3D === 'slide' ? t('viewport.modePan3dSlide') : t('viewport.modePan3d')) : t('viewport.modePan'))
     : isSelect ? t('viewport.modeSelect')
     : t(TOOL_LABEL[tool] ?? 'float.select'),
   );
@@ -73,10 +80,11 @@
       same tense and reading them as one sentence is how the old wording made
       people think the button described a state they were not in. */
   const action = $derived(
-    isSelect ? t('viewport.clickToPan') : t('viewport.clickToSelect'),
+    drawing ? t('viewport.clickToStopDrawing') : isSelect ? t('viewport.clickToPan') : t('viewport.clickToSelect'),
   );
 
   function toggle() {
+    if (drawing) { if (planDraw.picking) planDraw.endPick(); else planDraw.stop(); return; }
     /*
      * Assigned through the store's setter, which is where the rule lives that
      * arming an EDIT tool puts a diagram away. Select and pan are not edit
@@ -99,13 +107,15 @@
 <div class="pm-wrap">
   <button
     class="pointer-mode"
-    class:panning={isPan}
+    class:panning={isPan && !drawing}
+    class:drawing
     onclick={toggle}
-    aria-label={isSelect ? t('viewport.switchToPan') : t('viewport.switchToSelect')}
-    aria-pressed={isPan}
+    aria-label={drawing ? t('viewport.clickToStopDrawing') : isSelect ? t('viewport.switchToPan') : t('viewport.switchToSelect')}
+    aria-pressed={drawing || isPan}
     data-testid="pointer-mode"
+    data-mode={drawing ? `draw-${glyph}` : tool}
   >
-    <Icon name={iconName} size={17} />
+    {#if drawing}<DrawGlyph {glyph} size={17} />{:else}<Icon name={iconName} size={17} />{/if}
   </button>
 
   <div class="pm-tip" role="tooltip">
@@ -116,7 +126,9 @@
       setting in play and the sentence would be advice about a mode the user
       is not in.
     -->
-    {#if isSelect}
+    {#if drawing}
+      <p class="pm-tip-note">{t('planDraw.rightClickStops')} · {t('planDraw.rightDragPans')}</p>
+    {:else if isSelect}
       <p class="pm-tip-note">{t('viewport.selectKindHint')}</p>
     {/if}
     <p class="pm-tip-action">{action}</p>
@@ -165,6 +177,13 @@
   .pointer-mode.panning {
     color: var(--st-value);
     border-color: color-mix(in srgb, var(--st-value) 45%, transparent);
+  }
+
+  /* Drawing changes the model: the accent of the plan's drawing bar, so both read as one state. */
+  .pointer-mode.drawing {
+    color: var(--st-accent);
+    border-color: color-mix(in srgb, var(--st-accent) 60%, transparent);
+    background: color-mix(in srgb, var(--st-accent) 12%, var(--st-surface));
   }
 
   .pm-tip {

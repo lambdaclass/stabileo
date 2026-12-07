@@ -1,4 +1,5 @@
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
@@ -19,12 +20,16 @@ LEGACY_PROFILES = {
     'test': {'accounts': True},
 }
 RESEARCH_WASM = 'web/public/research-wasm'
+RESEARCH_BUILDER = '.github/scripts/build-research-wasm.sh'
+RESEARCH_BUILD_JOBS = 2
+RESEARCH_CARGO_JOBS = 2
+RESEARCH_SLOW_FIRST = ('shauer-2025', 'grossman-2026', 'andreassen-2011')
 RESEARCH_INPUTS = ('research', 'engine', 'web', 'Makefile', 'Cargo.toml', 'Cargo.lock', '.cargo',
                    'flake.nix', 'flake.lock', 'rust-toolchain.toml', 'scripts', '.github/scripts',
                    '.gitattributes', '.gitignore')
 SOLVER_RUNTIME = ('web/src/lib/wasm/dedaliano_engine.js', 'web/src/lib/wasm/dedaliano_engine_bg.wasm')
 ENGINE_INPUTS = ('engine/src', 'engine/build.rs', 'engine/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'scripts/wasm-cached.sh',
-                 '.github/scripts/build-research-wasm.sh', 'flake.nix', 'flake.lock')
+                 RESEARCH_BUILDER, 'flake.nix', 'flake.lock')
 
 
 def git(source, *args):
@@ -57,18 +62,91 @@ def production_changes(source, base, head, paths):
 
     remaining = declared.copy()
     merges = git(source, 'log', '--first-parent', '--ancestry-path', '--min-parents=2', '--max-parents=2',
-                 '--format=%P', f'{base}..{head}')
+                 '--format=%H %P', f'{base}..{head}')
     for parents in merges.decode().splitlines():
-        target, pr = parents.split()
+        merge, target, pr = parents.split()
+        if pr == base:
+            previously_declared = trailers(source, base, 'Production-Change', target)
+            absorbed = (remaining - paths) & previously_declared
+            if absorbed:
+                branch_edits = changed_paths(source, f'{base}...{target}')
+                upstream_edits = changed_paths(source, f'{target}...{base}')
+                merge_edits = changed_paths(source, f'{base}..{merge}')
+                remaining -= (absorbed & branch_edits & upstream_edits) - merge_edits
         if git(source, 'rev-list', '--max-count=1', base, '--not', target):
             continue
         incoming = trailers(source, target, 'Production-Change', pr)
-        if incoming and incoming - changed_paths(source, f'{target}...{pr}'):
+        if unexplained(source, target, pr, incoming, changed_paths(source, f'{target}...{pr}')):
             raise SystemExit(invalid)
         remaining -= incoming
-    if remaining - paths:
+    if unexplained(source, base, head, remaining, paths):
         raise SystemExit(invalid)
     return declared & paths
+
+
+def unexplained(source, base, head, declared, changed):
+    missing = declared - changed
+    return missing - absorbed_by_main(source, base, head, missing)
+
+
+def is_ancestor(source, ancestor, descendant):
+    return subprocess.run(['git', 'merge-base', '--is-ancestor', ancestor, descendant], cwd=source).returncode == 0
+
+
+def edited_declarations(source, base, head, paths):
+    log = git(source, 'log', '-z', '--format=%H %P%n%(trailers:key=Production-Change,valueonly)', f'{base}..{head}')
+    commits = {}
+    for record in log.decode().split('\0'):
+        header, *values = record.strip('\n').splitlines() or ['']
+        named = paths & set(values)
+        if not named:
+            continue
+        commit, *parents = header.split()
+        after = entries(source, commit, named)
+        before = entries(source, parents[0], named) if parents else {}
+        for path in named:
+            if after.get(path) != before.get(path):
+                commits.setdefault(path, set()).add(commit)
+    return commits
+
+
+def entries(source, commit, paths):
+    listing = git(source, 'ls-tree', '-z', commit, '--', *(f':(literal){path}' for path in paths))
+    return {os.fsdecode(path): meta for meta, _, path in
+            (record.partition(b'\t') for record in listing.split(b'\0') if record)
+            if meta.split()[1] != b'tree'}
+
+
+def merge_base(source, ours, theirs):
+    bases = git(source, 'merge-base', '--all', ours, theirs).decode().split()
+    if len(bases) != 2:
+        return bases[0] if len(bases) == 1 else None
+    merged = subprocess.run(['git', 'merge-tree', '--write-tree', '--no-messages', *bases],
+                            cwd=source, stdout=subprocess.PIPE)
+    if merged.returncode not in (0, 1):
+        raise RuntimeError(f'Production parity could not synthesize the merge base of {ours} and {theirs}')
+    return merged.stdout.split(b'\n', 1)[0].decode()
+
+
+def absorbed_by_main(source, base, head, candidates):
+    if not candidates:
+        return set()
+    declared_in = edited_declarations(source, base, head, candidates)
+    absorbed = set()
+    merges = git(source, 'log', '--first-parent', '--min-parents=2', '--max-parents=2',
+                 '--format=%H %P', f'{base}..{head}')
+    for merge, branch, main in (line.split() for line in merges.decode().splitlines()):
+        pending = candidates - absorbed
+        common = merge_base(source, branch, main) if pending and is_ancestor(source, main, base) else None
+        if common is None:
+            continue
+        ancestor, ours, theirs, merged = (entries(source, commit, pending) for commit in (common, branch, main, merge))
+        for path in pending:
+            if (ancestor.get(path) != ours.get(path) and ancestor.get(path) != theirs.get(path)
+                    and merged.get(path) == theirs.get(path)
+                    and any(is_ancestor(source, commit, branch) for commit in declared_in.get(path, ()))):
+                absorbed.add(path)
+    return absorbed
 
 
 def snapshot(source, base, target, intended):
@@ -167,9 +245,34 @@ def prepare_web(checkout):
         subprocess.run(['make', 'web.deps', 'NIX_RUN='], cwd=checkout, check=True)
 
 
+def research_bundles(listing):
+    return sorted((line.split()[0] for line in listing.splitlines()),
+                  key=lambda name: (RESEARCH_SLOW_FIRST + (name,)).index(name))
+
+
 def build_research(checkout, wasm_env):
-    subprocess.run(['make', '--assume-old=web.deps', 'research.wasm'], cwd=checkout,
-                   env={**wasm_env, 'RESEARCH_SKIP_VIEWER': '0'}, check=True)
+    builder = str(checkout / RESEARCH_BUILDER)
+    listed = subprocess.run([builder, '--list'], cwd=checkout, capture_output=True, text=True, check=True).stdout
+    bundles = research_bundles(listed)
+    if not bundles:
+        raise RuntimeError(f'Production parity research builder at {builder} lists no bundles')
+    env = {key: value for key, value in wasm_env.items() if key != 'GITHUB_OUTPUT'}
+    env |= {'RESEARCH_SKIP_VIEWER': '0', 'CARGO_BUILD_JOBS': str(RESEARCH_CARGO_JOBS)}
+
+    def one(name):
+        return subprocess.run([builder, name], cwd=checkout, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True)
+
+    failed = []
+    with ThreadPoolExecutor(RESEARCH_BUILD_JOBS) as pool:
+        running = {pool.submit(one, name): name for name in bundles}
+        for done in as_completed(running):
+            result = done.result()
+            print(result.stdout, end='', flush=True)
+            if result.returncode:
+                failed.append(running[done])
+    if failed:
+        raise RuntimeError('Production parity research build failed for: ' + ', '.join(sorted(failed)))
 
 
 def build(source, checkout, env, research=None):
@@ -189,9 +292,8 @@ def build(source, checkout, env, research=None):
         artifact, identity = research
         restore_research(artifact, checkout / RESEARCH_WASM, identity)
     web = checkout / 'web'
-    git_dir = git(source, 'rev-parse', '--absolute-git-dir').decode().strip()
     subprocess.run(['npm', 'run', 'build'], cwd=web,
-                   env={**env, 'GIT_DIR': git_dir, 'GIT_WORK_TREE': str(checkout)}, check=True)
+                   env={**env, 'GIT_DIR': str(checkout / '.git'), 'GIT_WORK_TREE': str(checkout)}, check=True)
     site = {f'web/dist/{name}': checksum for name, checksum in inventory(web / 'dist').items()}
     return runtime | site
 
@@ -352,7 +454,7 @@ def check(args, source):
         raise SystemExit('Switch-off production engine inputs differ from the reference:\n  ' + '\n  '.join(sorted(engine_paths)))
     timestamp = int(git(source, 'show', '-s', '--format=%ct', head))
     date = datetime.fromtimestamp(timestamp, timezone.utc).date().isoformat()
-    env = {**os.environ, 'GITHUB_SHA': base, 'PRERENDER_GITHUB_STARS': 'none', 'PRERENDER_BUILD_DATE': date}
+    env = {**os.environ, 'GITHUB_SHA': head, 'PRERENDER_GITHUB_STARS': 'none', 'PRERENDER_BUILD_DATE': date}
     for key in ('VITE_E2E', 'VITE_APP_TYPE', 'STABILEO_E2E_PROFILE', 'PRERENDER_ONLY', 'PRERENDER_OUT'):
         env.pop(key, None)
 

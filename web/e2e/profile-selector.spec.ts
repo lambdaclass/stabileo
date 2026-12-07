@@ -37,7 +37,7 @@ const trigger = (page: Page) => page.getByTestId('gen-profile-trigger-chord');
 async function openPicker(page: Page) {
   await openGenerators(page);
   await trigger(page).click();
-  await expect(page.getByTestId('profile-selector')).toBeVisible();
+  await expect(page.getByTestId('profile-table-browser')).toBeVisible();
 }
 
 /*
@@ -51,7 +51,7 @@ async function openPicker(page: Page) {
  */
 async function applyFromKeyboard(page: Page): Promise<void> {
   await page.getByTestId('section-apply').press('Enter');
-  await expect(page.getByTestId('profile-selector')).toHaveCount(0);
+  await expect(page.getByTestId('profile-table-browser')).toHaveCount(0);
 }
 
 test.describe('@smoke the profile selector opens and narrows', () => {
@@ -73,9 +73,8 @@ test.describe('@smoke the profile selector opens and narrows', () => {
     await page.getByTestId('profile-search').fill('HEA');
     const after = await page.getByTestId('profile-count').innerText();
     expect(after).not.toBe(before);
-    // Every visible group is the one searched for; nothing else survived.
-    await expect(page.getByTestId('profile-group-HEA')).toBeVisible();
-    await expect(page.getByTestId('profile-group-IPE')).toHaveCount(0);
+    await expect(page.getByTestId('profile-option-HEA 200')).toBeVisible();
+    await expect(page.getByTestId('profile-option-IPE 200')).toHaveCount(0);
   });
 
   test('search ignores case and spaces, so three ways of typing it agree', async ({ pro: page }) => {
@@ -86,25 +85,16 @@ test.describe('@smoke the profile selector opens and narrows', () => {
     }
   });
 
-  test('a family filter composes with the search instead of replacing it', async ({ pro: page }) => {
+  test('the family filter browses one family, and a typed name reaches every family', async ({ pro: page }) => {
     await openPicker(page);
-    await page.getByTestId('profile-family-HEB').click();
-    await page.getByTestId('profile-search').fill('200');
+    await page.getByTestId('profile-table-family').click();
+    await page.getByTestId('profile-table-family-option-HEB').click();
+    await page.getByTestId('profile-table-family-option-IPE').click();
+    await page.keyboard.press('Escape');
     await expect(page.getByTestId('profile-option-HEB 200')).toBeVisible();
-    // The search alone would have matched IPE 200 too; the filter is still applied.
     await expect(page.getByTestId('profile-option-IPE 200')).toHaveCount(0);
-  });
-
-  test('groups are labelled with their family and their standard', async ({ pro: page }) => {
-    await openPicker(page);
-    await page.getByTestId('profile-search').fill('IPE');
-    // The standard is on the heading because tables from different bodies live side by side
-    // and the profile name alone does not say which one you are in.
-    //
-    // Asserted as the published DESIGNATION, not as a translated word. It used to read
-    // /euronorm/i, from a three-value axis this branch had hardcoded; `section-catalog.ts`
-    // carries the real standard per family and `EN 10365` is a proper noun in every language.
-    await expect(page.getByTestId('profile-group-IPE')).toContainText('EN 10365');
+    await page.getByTestId('profile-search').fill('UPN 200');
+    await expect(page.getByTestId('profile-option-UPN 200')).toBeVisible();
   });
 
   test('an empty result says what to do about it', async ({ pro: page }) => {
@@ -133,7 +123,7 @@ test.describe('@smoke the profile selector is usable from the keyboard alone', (
     await trigger(page).click();
     await page.getByTestId('profile-search').fill('HEA');
     await page.keyboard.press('Escape');
-    await expect(page.getByTestId('profile-selector')).toHaveCount(0);
+    await expect(page.getByTestId('profile-table-browser')).toHaveCount(0);
     await expect(trigger(page)).toHaveText(before);
   });
 
@@ -147,6 +137,16 @@ test.describe('@smoke the profile selector is usable from the keyboard alone', (
       await page.keyboard.press('Enter');
       await expect(trigger(page)).toHaveText(before);
     });
+
+  test('sorting again puts the cursor back on the selection, not on a row that moved under it', async ({ pro: page }) => {
+    await openPicker(page);
+    await page.getByTestId('profile-search').fill('HEB');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('[data-cursor="true"]')).toHaveAttribute('id', 'profile-row-2');
+    await page.getByTestId('profile-table-sort-height').click();
+    await expect(page.locator('[data-cursor="true"]')).toHaveAttribute('id', 'profile-row-0');
+  });
 
   test('ArrowDown then Enter picks the row after the current one', async ({ pro: page }) => {
     await openPicker(page);
@@ -182,14 +182,14 @@ test.describe('the chosen profile persists into the model', () => {
     await applyFromKeyboard(page);
     await trigger(page).click();
     // Reopened, the selection is still marked, so a user can see what they picked.
-    await expect(page.getByTestId('profile-option-UPN 140')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('profile-option-UPN 140').locator('xpath=ancestor::tr[1]')).toHaveAttribute('aria-selected', 'true');
   });
 });
 
 test.describe('the selector is legible in the three offered languages', () => {
   for (const [locale, placeholder, empty] of [
-    ['es', /buscar perfil/i, /menos texto/i],
-    ['pt', /buscar perfil/i, /menos texto/i],
+    ['es', /buscar por nombre/i, /menos texto/i],
+    ['pt', /buscar pelo nome/i, /menos texto/i],
   ] as const) {
     test.describe(locale, () => {
       test.use({ appLocale: locale, viewport: { width: 1280, height: 720 } });

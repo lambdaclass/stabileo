@@ -104,7 +104,7 @@ function missingGroupTarget(hasTarget: HasTarget, members: Partial<Record<Target
   return null;
 }
 
-export function resolveSelfWeightScope(model: SelfWeightTargets, s: Pick<SelfWeightLoad, 'elements' | 'groupId'>): SelfWeightScope | ScopeFailure {
+export function resolveSelfWeightScope(model: SelfWeightTargets, s: Pick<SelfWeightLoad, 'elements' | 'groupId' | 'exceptGroupId'>): SelfWeightScope | ScopeFailure {
   const projection = model[selfWeightMemberProjection];
   if (projection) {
     const scope = resolveSelfWeightScope(projection.source, s);
@@ -132,6 +132,16 @@ export function resolveSelfWeightScope(model: SelfWeightTargets, s: Pick<SelfWei
       ?? { members: new Set(members.elements), plates: new Set(members.plates), quads: new Set(members.quads) };
   }
   if (s.elements !== undefined) return { members: new Set(s.elements), plates: new Set(), quads: new Set() };
+  if (s.exceptGroupId !== undefined) {
+    const members = model.groups?.get(s.exceptGroupId)?.members;
+    if (!isGroupMembership(members)) return { invalidGroup: s.exceptGroupId };
+    const rest = (all: IdLookup | undefined, out: readonly number[] | undefined) => {
+      if (!all) return null;
+      const drop = new Set(out ?? []);
+      return new Set([...all.keys()].filter((id) => !drop.has(id)));
+    };
+    return { members: rest(model.elements, members.elements) ?? new Set(), plates: rest(model.plates, members.plates), quads: rest(model.quads, members.quads) };
+  }
   return { members: null, plates: null, quads: null };
 }
 

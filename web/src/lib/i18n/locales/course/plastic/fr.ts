@@ -1,3 +1,4 @@
+import { axialPlasticWork } from './axial-work';
 import type { Translations } from '../../../types';
 
 const words: Translations = {
@@ -80,18 +81,18 @@ const words: Translations = {
   'course.plastic.kin.midLoad': 'milieu de la charge',
   'course.plastic.kin.positionTitle': 'Position de la rotule sous une charge répartie',
   'course.plastic.kin.positionLead': 'Sous une charge répartie, on ne sait pas d\'avance où se forme la rotule. On part du milieu de la charge, on trace les moments et on déplace la rotule au point de moment maximal, jusqu\'à ce qu\'elle ne bouge plus.',
-  'course.plastic.kin.positionWhy': 'Cela revient à écrire dλ/dx = 0 : au point cherché, l\'effort tranchant s\'annule et le moment vaut Mp.',
+  'course.plastic.kin.positionWhy': 'Si le point cherché est un point régulier de la travée, cela revient à écrire dλ/dx = 0 : l\'effort tranchant s\'y annule et |M| = Mp. S\'il tombe sur une charge concentrée, l\'effort tranchant y change de signe par un saut sans s\'annuler.',
   'course.plastic.kin.checkLead': 'Pour le plus petit λ, on trace les moments : Mp avec son signe dans les rotules et, ailleurs, ce que donne l\'équilibre. Si |M| ne dépasse Mp nulle part, le mécanisme est celui de ruine.',
 
   'course.plastic.st.s1': 'Hyperstaticité et sections critiques',
   'course.plastic.st.s2': 'Équations d\'équilibre',
-  'course.plastic.st.s3': 'Une première distribution admissible',
+  'course.plastic.st.s3': "Estimation de la première plastification",
   'course.plastic.st.s4': 'Distributions d\'essai',
   'course.plastic.st.s5': 'Charge de ruine',
   'course.plastic.st.eqLead': 'Entre les {n} moments des sections critiques, il y a {m} équations d\'équilibre indépendantes. On les écrit par les travaux virtuels, une par mécanisme élémentaire.',
   'course.plastic.st.eqWhy': 'Le principe des travaux virtuels vaut pour toute distribution en équilibre, à la ruine ou non : c\'est pourquoi ce sont des équations d\'équilibre, valables pour tous les essais.',
   'course.plastic.st.eqCount': 'Il reste {unknowns} inconnues (les moments et λ) et {m} équations : il faut fixer {free} valeurs. On les fixe en supposant Mp dans les sections où se forme un mécanisme.',
-  'course.plastic.st.elasticLead': 'La solution élastique, mise à l\'échelle jusqu\'à ce que la première section atteigne Mp, est en équilibre et ne dépasse Mp nulle part. D\'après le théorème statique, son λ est une borne inférieure.',
+  'course.plastic.st.elasticLead': "S désigne les sections échantillonnées. La charge estimée ne fournit une borne inférieure que si le champ de moments en équilibre respecte Mp aux extrémités, à tous les extrema intérieurs et de part et d’autre de chaque discontinuité. |M| ≤ Mp.",
   'course.plastic.st.firstYield': 'Première plastification',
   'course.plastic.st.elasticWhy': 'C\'est le premier pas du calcul incrémental. Dans une structure hyperstatique, la charge peut encore augmenter : après chaque rotule les moments se redistribuent et la distribution élastique ne vaut plus. Dans une structure isostatique, la première rotule forme déjà un mécanisme.',
   'course.plastic.st.trialLead': 'On suppose Mp, avec le signe qui convient, dans les sections d\'un mécanisme ; les équations d\'équilibre donnent λ et les autres moments. Puis on vérifie |M| ≤ Mp.',
@@ -105,7 +106,7 @@ const words: Translations = {
   'course.plastic.st.upper': 'Borne supérieure',
   'course.plastic.st.boundsCaption': 'Chaque essai encadre λc entre une borne inférieure et une borne supérieure.',
   'course.plastic.st.result': 'Les deux bornes se rejoignent : λc = {lambda}.',
-  'course.plastic.st.unfinished': 'Les essais ne se sont pas refermés seuls ; le minimum sur tous les mécanismes donne λc = {lambda}.',
+  'course.plastic.st.unfinished': 'Les essais n’ont pas convergé. Les mécanismes examinés donnent une borne supérieure : λc ≤ {lambda}.',
 
   'course.plastic.whatIsIt': 'Qu\'y a-t-il derrière ?',
   'course.plastic.rotationTitle': 'Rotation plastique cumulée dans la rotule jusqu\'à ce pas',
@@ -114,7 +115,7 @@ const words: Translations = {
 
   'course.plastic.trace.title': 'Ce qui se passe à ce pas',
   'course.plastic.trace.summary': 'Pas {k} : Δλ = {dl} → λ = {lambda}',
-  'course.plastic.trace.help': 'Méthode incrémentale (d\'événement en événement). Entre deux rotules, la structure est linéaire : on la résout pour λ = 1 et chaque section cumule son moment par unité de λ, m. L\'incrément qui amène une section à Mp est le plus petit Δλ > 0 tel que |M + Δλ·m| = Mp : (Mp − |M|)/|m| si m a le signe de M, (Mp + |M|)/|m| s\'il s\'y oppose. Le plus petit marque l\'événement suivant : on y place une rotule, qui garde Mp et tourne librement, et la structure perd une inconnue hyperstatique. On recommence jusqu\'à ce que la structure soit un mécanisme.',
+  'course.plastic.trace.help': "Méthode incrémentale (d'événement en événement). Entre deux rotules, la structure est linéaire : on la résout pour λ = 1 et chaque section cumule son moment par unité de λ, m. L'incrément qui amène une section à Mp est le plus petit Δλ > 0 tel que |M + Δλ·m| = Mp : (Mp − |M|)/|m| si m a le signe de M, (Mp + |M|)/|m| s'il s'y oppose. Comparer les incréments positifs de flexion aux sections échantillonnées avec ceux de plastification axiale de toutes les barres, |N + Δλ·n| = Np. Le plus petit incrément positif détermine l’événement.",
   'course.plastic.trace.solve': 'On résout la structure actuelle, avec {n} rotules déjà formées, pour les charges avec λ = 1 : cela donne le moment m par unité de λ dans chaque section.',
   'course.plastic.trace.event': 'La première section à atteindre Mp est dans la barre {member}, x = {x} : m = {m}, M cumulé = {M}, Mp = {mp}.',
   'course.plastic.trace.eventAxial': 'La barre {member} est la première à atteindre Np : n = {n} par unité de λ, N cumulé = {N}, Np = {np}.',
@@ -123,8 +124,8 @@ const words: Translations = {
   "course.plastic.trace.moved": "La rotule {i} de la barre {member} passe de x = {from} à x = {to}, au maximum de |M| où |M| = Mp. L’effort tranchant est nul à un maximum lisse et peut changer de signe sous une charge ponctuelle. La section précédente conserve sa rotation plastique.",
   'course.plastic.trace.hinge': 'On place la rotule {i} dans la barre {member}, x = {x} : le moment y reste à Mp et la section tourne librement.',
   'course.plastic.trace.yield': 'La barre {member} se plastifie (rotule {i}) : elle garde Np et n\'apporte plus de rigidité.',
-  'course.plastic.trace.collapse': 'Avec cette rotule, la structure est un mécanisme : λc = {lambda}.',
-  'course.plastic.trace.noMechanism': 'Aucune autre section ne peut atteindre Mp : la structure ne forme pas de mécanisme sous ces charges.',
+  'course.plastic.trace.collapse': "La structure discrétisée forme un mécanisme. Multiplicateur de ruine estimé λ ≈ {lambda}.",
+  'course.plastic.trace.noMechanism': "Sous ces charges, le modèle discrétisé ne présente plus de plastification en flexion (Mp) ni en effort normal (Np).",
   'course.plastic.trace.next': 'Avec la nouvelle rotule, la structure a une inconnue hyperstatique de moins, et le pas suivant la résout ainsi.',
 
   'course.plastic.curve.title': 'Diagramme λ–déplacement',
@@ -144,10 +145,10 @@ const words: Translations = {
   'course.plastic.mech.show': 'Dessiner le mécanisme',
   'course.plastic.mech.hide': 'Revenir aux moments',
   'course.plastic.mech.manyDof': 'Les rotules laissent {k} degrés de liberté ; on dessine le mouvement dans lequel les charges travaillent le plus.',
-  'course.plastic.mech.axialNote': 'Certaines barres se sont plastifiées en effort normal : leur travail Np·Δ entre aussi dans l\'équation, qui n\'est pas écrite ici.',
+  'course.plastic.mech.axialNote': `Certaines barres se sont plastifiées en effort normal : leur travail ${axialPlasticWork} entre aussi dans l'équation, qui n'est pas écrite ici.`,
   'course.plastic.mech.vwLead': 'Travaux virtuels avec ce mécanisme :',
-  'course.plastic.mech.vwAgree': 'Le calcul pas à pas a donné λc = {lambda}.',
-  'course.plastic.mech.vwDiffer': 'Ils ne concordent pas : le mécanisme de la figure n’est pas celui du calcul pas à pas. Vérifiez le modèle avant d’utiliser λc.',
+  'course.plastic.mech.vwAgree': "Le calcul pas à pas a donné λ ≈ {lambda}.",
+  'course.plastic.mech.vwDiffer': 'Ils ne concordent pas : les deux vérifications se contredisent. Avant d’utiliser λc, contrôlez la position des rotules ainsi que le travail intérieur et le travail extérieur.',
 
   'course.plastic.user.title': 'Proposer un mécanisme',
   'course.plastic.user.help': 'GH + 1 rotules est le compte d\'un mécanisme complet, à condition que les rotules soient des libérations indépendantes : il ne reste alors aucune inconnue hyperstatique et les moments découlent de l\'équilibre seul. Un mécanisme peut aussi être partiel (local) : il met en mouvement une partie de la structure tandis que des inconnues hyperstatiques restent ailleurs, et l\'équilibre seul ne donne pas tous les moments. Qu\'un ensemble de rotules soit complet, partiel ou à plusieurs degrés de liberté dépend des libérations indépendantes, du nombre d\'inconnues hyperstatiques restantes et de la dimension du mécanisme, pas du seul compte. Par les travaux virtuels, chaque mécanisme donne un λ qui est une borne supérieure (théorème cinématique). Si, pour ce λ, les moments ne dépassent Mp nulle part, c\'est aussi une borne inférieure (théorème statique) et donc la charge de ruine (unicité).',
@@ -175,7 +176,7 @@ const words: Translations = {
   'course.plastic.user.type.overcomplete': 'Mécanisme surabondant : {n} rotules, plus que GH + 1 = {need}.',
   'course.plastic.user.admissible': 'Les moments ne dépassent Mp nulle part : λ = {lambda} est la charge de ruine (théorème d\'unicité).',
   'course.plastic.user.exceeds': 'M dépasse Mp dans la barre {member}, x = {x} : |M| = {M} > Mp = {mp}. λ = {lambda} est une borne supérieure et λ / max(|M|/Mp) = {lower} une borne inférieure.',
-  'course.plastic.user.compare': 'Le calcul pas à pas a donné λc = {lambda} (écart {diff} %).',
+  'course.plastic.user.compare': "Le calcul pas à pas a donné λ ≈ {lambda} (écart {diff} %).",
   'course.plastic.user.showLabel': 'Ce qu\'on dessine',
   'course.plastic.user.showMech': 'Mécanisme',
   'course.plastic.user.showMoments': 'Moments',
