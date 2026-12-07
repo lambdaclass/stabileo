@@ -9,7 +9,7 @@ const SITE = 'https://stabileo.com';
  * Written in English for the assistant; the person only pastes it.
  */
 export function assistantBrief(snapshot: ModelSnapshot, request = ''): string {
-  const compact = { ...snapshot, loads: snapshot.loads.filter((l) => !isDefinedLoad(l)) } as ModelSnapshot;
+  const compact = { ...snapshot, loads: snapshot.loads.filter((l) => !isDefinedLoad(l as never)) } as ModelSnapshot;
   return [
     'You are helping an engineer with a structural model built in Stabileo, free and open-source structural analysis software (https://stabileo.com).',
     `The model is below in Stabileo's model code: one line per entity, SI units (m, kN, MPa), Z up. Format: ${SITE}/ai/model-code.md`,
