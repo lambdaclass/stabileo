@@ -33,3 +33,8 @@ The embedded length of an anchor had nothing beside it and bent as a free cantil
 Each wall of a member now has at least six elements across it. The plastic strain of the weld at the end of a wall is read at its edge nodes, and with four of them across a flange it came out more than twice the value of a fine mesh.
 
 A connection that stops because its tangent is singular reports where as data too (`gaveWay`: the plate, the point, the motion), so an interface can say it in the reader's language and mark the place.
+
+### Changed
+#### A yielding weld no longer costs an unsymmetric factorization (2026-12-07)
+
+A weld scaled back along its own force has a symmetric tangent when its stiffness times its yield shape is the same on every axis. The welds with the elliptical criterion now take their stiffness that way (the shear along the weld as stiff as the normal over the square of the transverse factor), so a connection whose welds yield stays on Cholesky: an end plate of 12 670 equations went from 39.5 s to 8.2 s in WASM with the same result. The directional criterion couples two axes and keeps the general factorization.
