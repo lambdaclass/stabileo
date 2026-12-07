@@ -113,6 +113,24 @@ export interface TrussNodeConnection extends Joined {
   carrierWeld: WeldSpec;
 }
 
+/**
+ * Clip angles: an angle on one side of the member's web, or one each side, one leg on the web and
+ * the other on the face of what carries the member, each leg bolted or welded on its own.
+ */
+export interface CleatConnection extends Joined {
+  kind: 'cleat';
+  to: number;
+  /** The catalogue name of the angle. */
+  angle: string;
+  double: boolean;
+  /** Along the member's depth; null for the one that follows from its web. */
+  length: number | null;
+  /** The legs to the face of what carries the member. */
+  supportJoin: Fastening;
+  /** The legs to the member's web. */
+  memberJoin: Fastening;
+}
+
 /** A member lying on a wall of another, bolted through both or welded round: a purlin on a chord, a brace on a column flange. */
 export interface LapConnection extends Joined {
   kind: 'lap';
@@ -120,9 +138,9 @@ export interface LapConnection extends Joined {
   join: Fastening;
 }
 
-export type Connection = EndPlateConnection | WeldedConnection | FinPlateConnection | SpliceConnection | GussetConnection | BasePlateConnection | TrussNodeConnection | LapConnection;
+export type Connection = EndPlateConnection | WeldedConnection | FinPlateConnection | CleatConnection | SpliceConnection | GussetConnection | BasePlateConnection | TrussNodeConnection | LapConnection;
 export type ConnectionKind = Connection['kind'];
-export const CONNECTION_KINDS: readonly ConnectionKind[] = ['endPlate', 'welded', 'finPlate', 'splice', 'gusset', 'trussNode', 'lap', 'basePlate'];
+export const CONNECTION_KINDS: readonly ConnectionKind[] = ['endPlate', 'welded', 'cleat', 'finPlate', 'splice', 'gusset', 'trussNode', 'lap', 'basePlate'];
 
 /** The members a connection holds. */
 export const heldBy = (c: Connection): number[] => (c.kind === 'trussNode' ? c.members.map((m) => m.id) : [c.member]);
@@ -146,8 +164,9 @@ export function defaultConnection(kind: ConnectionKind, id: number, member: numb
     case 'splice': return { ...joined, kind, to: to ?? member, plateT: 12, flanges: bolts(20, 2), web: bolts(20, 2) };
     case 'gusset': return { ...joined, kind, to: to ?? member, plateT: 10, supportWeld: fillet(6), join: bolts(16, 2) };
     case 'basePlate': return { ...joined, kind, plateT: 25, length: null, width: null, anchorD: 20, anchors: 4, flangeWeld: fillet(8), webWeld: fillet(6), concreteFc: 25 };
-    case 'trussNode': return { ...joined, kind, to: to ?? member, members: [{ id: member, join: bolts(16, 2) }], plateT: 10, carrierJoin: bolts(16, 2), carrierWeld: fillet(6) };
+    case 'trussNode': return { ...joined, kind, to: to ?? member, members: [{ id: member, join: bolts(16, 3) }], plateT: 10, carrierJoin: bolts(16, 2), carrierWeld: fillet(6) };
     case 'lap': return { ...joined, kind, to: to ?? member, join: bolts(16, 1) };
+    case 'cleat': return { ...joined, kind, to: to ?? member, angle: 'L 80x80x8', double: true, length: null, supportJoin: bolts(16, 2), memberJoin: bolts(16, 2) };
   }
 }
 
