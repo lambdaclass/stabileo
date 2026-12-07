@@ -8,4 +8,6 @@ export const card = {
   hu: { title: 'Szintgyorsulás és a kihagyott rezgésalakok', lead: 'CQC a legnagyobb szintgyorsulásra a levágott rezgésalakok merev hozzájárulásával, a cikk T₁ = 1 s-os konzolján: vele három rezgésalak elég, nélküle ötven sem.' },
   it: { title: 'L’accelerazione di piano e i modi che hai lasciato fuori', lead: 'CQC per l’accelerazione di picco di piano con il contributo rigido dei modi troncati, sulla mensola con T₁ = 1 s dell’articolo: con esso bastano tre modi, senza non ne bastano cinquanta.' },
   zh: { title: '楼面加速度与被截断的模态', lead: '在论文中 T₁ = 1 s 的悬臂梁上，用 CQC 计算楼面峰值加速度并计入截断模态的刚性贡献：计入后三阶模态即足够，不计入则五十阶也不够。' },
+  nl: { title: 'Vloerversnelling en de eigenvormen die je wegliet', lead: 'CQC voor de piekvloerversnelling met de starre bijdrage van de weggelaten eigenvormen, op de uitkragende ligger met T₁ = 1 s uit het artikel: met die bijdrage volstaan drie eigenvormen, zonder zijn vijftig niet genoeg.' },
+  ru: { title: 'Ускорение перекрытий и отброшенные формы', lead: 'CQC для пикового ускорения перекрытий с жёстким вкладом отброшенных форм, на консоли с T₁ = 1 s из статьи: с ним хватает трёх форм, без него мало и пятидесяти.' },
 };

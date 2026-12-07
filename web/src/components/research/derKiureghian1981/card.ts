@@ -35,4 +35,6 @@ export const card = {
     title: '用随机振动衡量的密集模态',
     lead: '一栋五层建筑，其平动与扭转模态分别位于 2.00 Hz 和 2.11 Hz。论文从随机振动理论出发建立反应谱方法，并说明 SRSS 与平均峰值反应相差多远；我们在生产模态求解器上重建这栋建筑，并重新计算其表 I。',
   },
+  nl: { title: 'Dicht bij elkaar liggende eigenvormen, gemeten met stochastische trillingen', lead: 'Een gebouw van vijf verdiepingen waarvan de translatie- en torsie-eigenvorm bij 2,00 en 2,11 Hz liggen. Het artikel bouwt zijn responsspectrummethode op vanuit de theorie van stochastische trillingen en laat zien hoe ver SRSS van de gemiddelde piekrespons af ligt; wij bouwen het gebouw na met de modale productiesolver en berekenen tabel I opnieuw.' },
+  ru: { title: 'Близкие формы, измеренные случайными колебаниями', lead: 'Пятиэтажное здание, поступательная и крутильная формы которого лежат на 2,00 и 2,11 Hz. Статья строит свой спектральный метод на теории случайных колебаний и показывает, насколько SRSS отклоняется от среднего пика реакции; мы воссоздаём здание в рабочем модальном решателе и пересчитываем её таблицу I.' },
 };

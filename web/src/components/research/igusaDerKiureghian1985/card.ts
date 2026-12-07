@@ -8,4 +8,6 @@ export const card = {
   hu: { title: 'A nehéz berendezés megváltoztatja saját szintspektrumát', lead: 'Szintválaszspektrumok oszcillátor–szerkezet kölcsönhatással a cikk atomerőmű-modelljén: a hangolási csúcs csökken, ahogy a berendezés nehezebb lesz.' },
   it: { title: 'Un’apparecchiatura pesante cambia il proprio spettro di piano', lead: 'Spettri di risposta di piano con interazione oscillatore–struttura sul modello di centrale nucleare dell’articolo: il picco di risonanza scende man mano che l’apparecchiatura diventa più pesante.' },
   zh: { title: '重型设备会改变自身的楼面谱', lead: '在论文的核电站模型上计算考虑振子与结构相互作用的楼面反应谱：设备越重，调谐峰值越低。' },
+  nl: { title: 'Zware apparatuur verandert haar eigen vloerspectrum', lead: 'Vloerresponsspectra met interactie tussen oscillator en constructie op het model van de kerncentrale uit het artikel: de afgestemde piek daalt naarmate de apparatuur zwaarder wordt.' },
+  ru: { title: 'Тяжёлое оборудование меняет собственный поэтажный спектр', lead: 'Поэтажные спектры ответа с учётом взаимодействия осциллятора и сооружения на модели атомной станции из статьи: настроенный пик снижается по мере утяжеления оборудования.' },
 };

@@ -8,4 +8,6 @@ export const card = {
   hu: { title: 'Melyik irányból jön a földrengés', lead: 'Modális kombináció két vízszintes komponensre ismeretlen főtengelyek mentén az ívelt hídon: a kritikus szög, véletlen irány és egy törésvonal mentén véletlen epicentrum.' },
   it: { title: 'Da dove arriva il terremoto', lead: 'Combinazione modale per due componenti orizzontali lungo assi principali sconosciuti sul ponte curvo: l’angolo critico, una direzione aleatoria e un epicentro aleatorio lungo una faglia.' },
   zh: { title: '地震从哪个方向来', lead: '在曲线桥上，针对沿未知主轴的两个水平分量进行模态组合：临界角、随机方向，以及沿断层随机分布的震中。' },
+  nl: { title: 'Uit welke richting de aardbeving komt', lead: 'Modale combinatie voor twee horizontale componenten langs onbekende hoofdassen op de gebogen brug: de kritieke hoek, een willekeurige richting en een willekeurig epicentrum langs een breuk.' },
+  ru: { title: 'Откуда приходит землетрясение', lead: 'Комбинирование форм для двух горизонтальных компонент вдоль неизвестных главных осей на криволинейном мосту: критический угол, случайное направление и случайный эпицентр вдоль разлома.' },
 };

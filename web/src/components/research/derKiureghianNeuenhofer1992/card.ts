@@ -8,4 +8,6 @@ export const card = {
   hu: { title: 'Három támaszán gerjesztett híd', lead: 'A többtámaszú válaszspektrum-módszer a cikk kéttámaszközű gerendáján: hullámterjedés, koherenciavesztés és hatásuk a lehajlásra, a nyomatékra és a nyíróerőre, a II–IX. táblázattal összevetve.' },
   it: { title: 'Un ponte scosso in tre appoggi', lead: 'Il metodo dello spettro di risposta con eccitazione multi-appoggio sulla trave a due campate dell’articolo: passaggio delle onde, perdita di coerenza e il loro effetto su freccia, momento e taglio, a confronto con le Tabelle II–IX.' },
   zh: { title: '三个支座同时受激的桥', lead: '在论文的两跨连续梁上应用多点激励反应谱方法：行波效应、相干性损失及其对挠度、弯矩和剪力的影响，并与表 II–IX 对比。' },
+  nl: { title: 'Een brug die op drie steunpunten wordt geschud', lead: 'De responsspectrummethode voor meerdere steunpunten op de ligger met twee overspanningen van het artikel: golfdoorgang, coherentieverlies en hun effect op doorbuiging, moment en dwarskracht, vergeleken met de tabellen II–IX.' },
+  ru: { title: 'Мост, который трясут на трёх опорах', lead: 'Спектральный метод для многоопорного воздействия на двухпролётной балке из статьи: прохождение волны, потеря когерентности и их влияние на прогиб, момент и поперечную силу, в сравнении с таблицами II–IX.' },
 };

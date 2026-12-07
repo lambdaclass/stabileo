@@ -8,4 +8,6 @@ export const card = {
   hu: { title: 'Ritz-vektorok, amelyek tudják, hol a teher', lead: 'Többtámaszú válaszspektrum-analízis teherfüggő Ritz-vektorokkal a kéttámaszközű gerendán: hány vektor ér annyit, mint hány rezgésalak.' },
   it: { title: 'Vettori di Ritz che sanno dov’è il carico', lead: 'Analisi con spettro di risposta multi-appoggio e vettori di Ritz dipendenti dal carico sulla trave a due campate: quanti vettori valgono quanti modi.' },
   zh: { title: '知道荷载位置的 Ritz 向量', lead: '在两跨连续梁上用荷载相关 Ritz 向量进行多点激励反应谱分析：多少个向量相当于多少阶模态。' },
+  nl: { title: 'Ritz-vectoren die weten waar de belasting zit', lead: 'Responsspectrumanalyse voor meerdere steunpunten met belastingsafhankelijke Ritz-vectoren op de ligger met twee overspanningen: hoeveel vectoren tegen hoeveel eigenvormen opwegen.' },
+  ru: { title: 'Векторы Ритца, которые знают, где приложена нагрузка', lead: 'Расчёт по спектру ответа при многоопорном воздействии с векторами Ритца, зависящими от нагрузки, на двухпролётной балке: сколько векторов заменяют сколько форм.' },
 };
