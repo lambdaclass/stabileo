@@ -15876,6 +15876,8 @@ const en: Record<string, string> = {
   'jointStudy.name.diagonal': 'Diagonal',
   'jointStudy.name.post': 'Post',
   'jointStudy.name.purlin': 'Purlin',
+  'jointStudy.template.columnCap': 'Beam running over a column',
+  'jointStudy.template.baseHollow': 'Hollow column base',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'elevation',
   'drawing.cap.kind.section': 'section',
