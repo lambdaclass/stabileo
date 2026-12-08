@@ -349,7 +349,6 @@ const overlay: Record<string, string> = {
   "results.colourScaleLegend": "Colour scale",
   "results.repColourMapHelp": "Members coloured by MAGNITUDE, blue (low) to red (high), ignoring sign. Says where the peaks are.",
   "results.repMemberColourHelp": "Members coloured by SIGN: red in tension, blue in compression. Says which way, not how much.",
-  "results.showScale": "Show colour scale",
   "ribbon.tabAnalyse": "Analyse",
   "section.axes.notPrincipal.zed": "This section’s axes are not its principal axes: a Z-section has point symmetry only. Analysing it about these axes holds if the member cannot bend out of plane — the usual case for a purlin restrained by sheeting — but the provision defining when that restraint counts is in CIRSOC 303, which is not incorporated. The app cannot store a product of inertia.",
   "seisDes.noStoreys": "Solve a seismic case to read each storey’s stiffness.",

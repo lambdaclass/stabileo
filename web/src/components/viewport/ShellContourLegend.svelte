@@ -4,7 +4,8 @@
   // contour colour map is active. Computes its own min/max from the shell
   // results so it never writes back into the results store, and samples the
   // SAME colour functions the contour uses so the gradient matches exactly.
-  import { resultsStore, modelStore } from '../../lib/store';
+  import { resultsStore, modelStore, uiStore } from '../../lib/store';
+  import { toDisplay, unitLabel } from '../../lib/utils/units';
   import { contourOptions } from '../../lib/store/contour-options.svelte';
   import { t } from '../../lib/i18n';
   import ContourLegend from './ContourLegend.svelte';
@@ -50,6 +51,11 @@
   // Honest status of the selected component for THIS result set.
   const stat = $derived(shellComponentStats(allShells)[resultsStore.shellContourComponent]);
 
+  /** Plate stresses come in kN/m²; they are shown in the stress unit the bars' scale uses, so one card reads in one unit. */
+  const isStress = $derived(meta.unit === 'kN/m²');
+  const shown = (v: number) => (isStress ? toDisplay(v / 1000, 'stress', uiStore.unitSystem) : v);
+  const unit = $derived(isStress ? unitLabel('stress', uiStore.unitSystem) : meta.unit);
+
   function fmt(v: number): string {
     if (v === 0) return '0';
     const a = Math.abs(v);
@@ -59,7 +65,7 @@
 
   const mid = $derived((range.min + range.max) / 2);
   const footer = $derived(
-    meta.unit + (!contourOptions.auto ? ` · ${t('contour.fixedRange')}` : '') + (contourOptions.at === 'centre' ? ` · ${t('contour.atCentre')}` : ''),
+    unit + (!contourOptions.auto ? ` · ${t('contour.fixedRange')}` : '') + (contourOptions.at === 'centre' ? ` · ${t('contour.atCentre')}` : ''),
   );
 </script>
 
@@ -70,18 +76,18 @@
   </div>
 {:else if active && stat?.status === 'negligible'}
   <div class="shell-legend shell-legend-flat" role="status">
-    <div class="legend-title">{t(shellComponentLabelKey(meta.key))} <span class="legend-unit-inline">[{meta.unit}]</span></div>
+    <div class="legend-title">{t(shellComponentLabelKey(meta.key))} <span class="legend-unit-inline">[{unit}]</span></div>
     <div class="legend-flat-note">{t('results.shellContourNegligible')}</div>
-    <div class="legend-flat-range">{t('shell.peak')} ≈ {fmt(stat.peak)} {meta.unit}</div>
+    <div class="legend-flat-range">{t('shell.peak')} ≈ {fmt(shown(stat.peak))} {unit}</div>
   </div>
 {:else if active && stat?.status === 'uniform'}
   <div class="shell-legend" role="img" aria-label={t('shell.legend')}>
-    <div class="legend-title">{t(shellComponentLabelKey(meta.key))} <span class="legend-unit-inline">[{meta.unit}]</span></div>
-    <div class="legend-flat-note">{t('results.shellContourUniform').replace('{v}', fmt(mid) + ' ' + meta.unit)}</div>
+    <div class="legend-title">{t(shellComponentLabelKey(meta.key))} <span class="legend-unit-inline">[{unit}]</span></div>
+    <div class="legend-flat-note">{t('results.shellContourUniform').replace('{v}', fmt(shown(mid)) + ' ' + unit)}</div>
     <div class="legend-unit">{footer}</div>
   </div>
 {:else if active}
-  <ContourLegend title={t(shellComponentLabelKey(meta.key))} unit={meta.unit} min={range.min} max={range.max} {bands} {footer} ariaLabel={t('shell.legend')} />
+  <ContourLegend title={t(shellComponentLabelKey(meta.key))} {unit} min={shown(range.min)} max={shown(range.max)} {bands} {footer} ariaLabel={t('shell.legend')} />
 {/if}
 
 <style>

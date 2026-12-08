@@ -366,7 +366,7 @@
   import SectionStressPanel from './components/SectionStressPanel.svelte';
   import KinematicPanel from './components/KinematicPanel.svelte';
   import StressPickHint from './components/stress/StressPickHint.svelte';
-  import ColourScaleLegend from './components/ColourScaleLegend.svelte';
+  import ResultLegendDock from './components/viewport/ResultLegendDock.svelte';
   import SwitchTo2DDialog from './components/SwitchTo2DDialog.svelte';
   import AxesPicker from './components/axes/AxesPicker.svelte';
   import RecheckNotice from './components/RecheckNotice.svelte';
@@ -2219,9 +2219,7 @@
           </div>
         {/if}
         <StressPickHint />
-        <!-- The colour map's scale. One component for both viewports: the ramp
-             is defined once, so the legend that explains it should be too. -->
-        <ColourScaleLegend />
+        <ResultLegendDock />
         {#if (uiStore.simplified2DMode || viewBase.current || cutStats) && !(viewNoticeClosable() && viewBannerHidden === viewBannerKey)}
           {@const st = cutStats}
           {@const dropped = st ? (st.droppedCrossing ?? 0) + (st.droppedElsewhere ?? 0) : 0}

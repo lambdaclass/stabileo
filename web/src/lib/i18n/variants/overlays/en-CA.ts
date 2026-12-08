@@ -307,7 +307,6 @@ const overlay: Record<string, string> = {
   "results.colourScaleLegend": "Colour scale",
   "results.repColourMapHelp": "Members coloured by MAGNITUDE, blue (low) to red (high), ignoring sign. Says where the peaks are.",
   "results.repMemberColourHelp": "Members coloured by SIGN: red in tension, blue in compression. Says which way, not how much.",
-  "results.showScale": "Show colour scale",
   "seisDes.noStoreys": "Solve a seismic case to read each storey’s stiffness.",
   "seisDes.softHint": "A storey is flagged soft when its stiffness is under 70 % of the storey above or under 80 % of the mean of the three above. The factors multiply its members’ forces in the combinations with earthquake; they apply on the next design run.",
   "seisDes.softStoreys": "Soft storeys",

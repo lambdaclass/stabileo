@@ -289,15 +289,11 @@ function createUIStore() {
   // Visualization toggles
   let showNodeLabels = $state<boolean>(false);
   /**
-   * The colour-map scale, bottom-left of the viewport.
-   *
-   * On by default: a gradient with no scale says where the peaks are and not
-   * how big they are, which is half the information and the half people
-   * assume. It is a preference rather than a fixed part of the drawing because
-   * a reader comparing two models side by side already knows the scale and
-   * wants the pixels back.
+   * The keys to what the viewport draws (the colour scales, the diagram's name and colour), in the
+   * bottom-right corner. On by default: a gradient with no scale says where the peaks are and not
+   * how big they are. A preference, kept per browser, for a reader who wants the pixels back.
    */
-  let showColourScale = $state<boolean>(true);
+  let showResultLegend = $state<boolean>(hasLocalStorage() ? localStorage.getItem('stabileo-result-legend') !== '0' : true);
   let showElementLabels = $state<boolean>(false);
   let showLengths = $state<boolean>(false);
   let elementColorMode = $state<ElementColorMode>('uniform');
@@ -1058,8 +1054,11 @@ function createUIStore() {
     get showNodeLabels() { return showNodeLabels; },
     set showNodeLabels(v: boolean) { showNodeLabels = v; },
 
-    get showColourScale() { return showColourScale; },
-    set showColourScale(v: boolean) { showColourScale = v; },
+    get showResultLegend() { return showResultLegend; },
+    set showResultLegend(v: boolean) {
+      showResultLegend = v;
+      try { localStorage.setItem('stabileo-result-legend', v ? '1' : '0'); } catch { /* private mode */ }
+    },
     get showElementLabels() { return showElementLabels; },
     set showElementLabels(v: boolean) { showElementLabels = v; },
     get showLengths() { return showLengths; },
