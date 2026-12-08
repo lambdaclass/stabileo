@@ -77,6 +77,8 @@ export interface BuildModelResponse {
   generated?: import('./capabilities/parametric').GeneratedSpec;
   /** What the AI read and asks before building, in place of a model. */
   ask?: import('./capabilities/ask').AskSpec;
+  /** Variants of a shed to build, size and compare, in place of a model. */
+  compare?: import('./capabilities/compare').CompareSpec;
   message: string;
   changeSummary?: string;
   scopeRefusal?: boolean;

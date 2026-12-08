@@ -27,6 +27,9 @@
   import AiAskCard from './ai/AiAskCard.svelte';
   import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
   import { reviewFindings, seniorReview, type SeniorReview } from '../lib/review/senior-review';
+  import CompareCard from './ai/CompareCard.svelte';
+  import { runComparison, lightestSound, takeOption, type OptionResult, type OptionRow } from '../lib/review/compare-run';
+  import type { CompareSpec } from '../lib/ai/capabilities/compare';
   import { autoSizeSteel, type SizingPass } from '../lib/review/auto-size';
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
@@ -115,6 +118,11 @@
     answered?: boolean;
     /** What a senior engineer would check on the model just solved. */
     review?: SeniorReview | 'running';
+    /** Shed options built, sized and weighed side by side (`compare_shed_options`). */
+    comparison?: OptionRow[] | 'running';
+    comparisonNow?: string;
+    recommended?: number;
+    taken?: number;
     /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
     generatorAssumptions?: string[];
   }
@@ -527,6 +535,19 @@
         return;
       }
 
+      if (resp.compare) {
+        chatMessages.push({
+          role: 'ai',
+          text: resp.message || t('compare.intro'),
+          comparison: 'running',
+          rawAiResponse: resp.rawAiResponse,
+          meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+        });
+        scrollChatToBottom();
+        void compareInto(chatMessages.length - 1, $state.snapshot(resp.compare) as CompareSpec);
+        return;
+      }
+
       if (resp.building) {
         if (correcting) replacePending(correcting);
         showBuildingDraft(resp, request, balanceBefore, correcting);
@@ -734,6 +755,49 @@
       sizingIndex = -1;
       sizingNow = '';
       scrollChatToBottom();
+    }
+  }
+
+  // The sized model of each option, kept out of the chat's state: a model per row is heavy to track.
+  const comparedModels = new Map<number, OptionResult[]>();
+  let comparing = $state(false);
+
+  async function compareInto(index: number, spec: CompareSpec) {
+    comparing = true;
+    try {
+      const results = await runComparison(spec, (p) => {
+        const at = chatMessages[index];
+        if (!at) return;
+        at.comparisonNow = p.sizing
+          ? tp('compare.progressSizing', { option: p.option, total: p.total, label: p.label, pass: p.sizing.pass, done: p.sizing.done, groups: p.sizing.total })
+          : tp('compare.progress', { option: p.option, total: p.total, label: p.label });
+      });
+      comparedModels.set(index, results);
+      const at = chatMessages[index];
+      if (!at) return;
+      at.comparison = results.map(({ snapshot: _, ...row }) => row);
+      at.recommended = lightestSound(results);
+      scrollChatToBottom();
+    } catch (e) {
+      const at = chatMessages[index];
+      if (at) { at.comparison = undefined; at.text = `${at.text}\n\n${t('compare.failed')} ${(e as Error)?.message ?? ''}`; }
+    } finally {
+      comparing = false;
+    }
+  }
+
+  async function takeCompared(index: number, k: number) {
+    const r = comparedModels.get(index)?.[k];
+    const at = chatMessages[index];
+    if (!r || !at) return;
+    comparing = true;
+    try {
+      await takeOption(r);
+      at.taken = k;
+      chatMessages.push({ role: 'system', tone: 'success', text: tp('compare.takenMessage', { label: r.label }) });
+      reviewInto(chatMessages.length - 1);
+    } finally {
+      comparing = false;
     }
   }
 
@@ -1226,6 +1290,9 @@
             {/if}
             {#if msg.changeSummary}
               <div class="change-summary">{msg.changeSummary}</div>
+            {/if}
+            {#if msg.comparison}
+              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} busy={comparing || sizingIndex >= 0} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
               <SeniorReviewCard review={msg.review} sizing={sizingIndex >= 0} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />

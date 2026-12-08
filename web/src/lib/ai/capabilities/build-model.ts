@@ -1,5 +1,6 @@
 import { is3DWorkspace } from '../../utils/workspace';
 import { twoD } from '../../axes/display';
+import { COMPARE_TOOL, parseCompare, type CompareSpec } from './compare';
 import type { ConversationMessage, ModelContext, SolverDiagnosticMsg } from '../client';
 import { gravityLabel, signedLabel, userAxisAlong, planeSigns, type AxesFrame } from '../../axes/frame';
 import { type BuildAction, isEdit, isPlainObject, parseAction, parseActionResponse, validateAction } from './actions';
@@ -28,6 +29,7 @@ export type ToolOutcome =
   | { kind: 'building'; spec: BuildingSpec | PlanBuildingSpec; message: string; changeSummary: string }
   | { kind: 'generated'; spec: GeneratedSpec; message: string; changeSummary: string }
   | { kind: 'ask'; ask: AskSpec; message: string }
+  | { kind: 'compare'; compare: CompareSpec; message: string }
   | { kind: 'refusal'; message: string }
   | { kind: 'text'; message: string };
 
@@ -189,6 +191,8 @@ Respond in locale: ${safeLocale}${localeVoice(safeLocale)}
 When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), call the appropriate tool with sound engineering defaults for whatever has one (loads, profiles, materials, supports). Ask first, with ask_before_building, only in two cases: images, photos or plans are attached (show what you read, each value with its source, and ask what they do not show), or the request lacks a decisive datum with no standard default (a span, a height, the number of storeys or bays). At most four questions, each with options and the one you recommend. Once the person has answered, build without asking again.
 
 A shed's place is decisive too: it sets the wind and the earthquake the app loads it with. When a shed is asked for without saying where it stands, ask where among the questions (the free answer takes any town), and once it is known pass it as create_shed's site with the values read off CIRSOC 102 and INPRES-CIRSOC 103 for that place. If the person leaves the choice to you, build without site rather than invent a place.
+
+When the person asks which option is better, lighter or cheaper, compare them with compare_shed_options: the app builds, sizes and weighs each one, which no rule of thumb does.
 
 Prefer the app's own generators to writing members one by one: create_shed for any steel shed, warehouse or industrial building, create_roof_truss for a roof truss on its own, create_structure for vaults, domes, space trusses, frames and grids, and in PRO create_building for concrete buildings. Their geometry, supports and bracing are tested; follow with edit_model for what they do not place. When none of them fits, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
 
@@ -356,6 +360,7 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     params = rest;
   }
   if (name === ASK_TOOL) return { kind: 'ask', ask: parseAsk(params), message: interpretation };
+  if (name === COMPARE_TOOL) return { kind: 'compare', compare: parseCompare(params), message: interpretation };
   const parametric = parseParametric(name, params);
   if (parametric) {
     const summary = generatedSummary(parametric.spec, parametric.topology);

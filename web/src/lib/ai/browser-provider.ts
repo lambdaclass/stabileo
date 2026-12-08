@@ -276,6 +276,9 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
   if (outcome.kind === 'ask') {
     return { snapshot: null, ask: outcome.ask, message: outcome.message, rawAiResponse: raw, meta };
   }
+  if (outcome.kind === 'compare') {
+    return { snapshot: null, compare: outcome.compare, message: outcome.message, rawAiResponse: raw, meta };
+  }
   if (outcome.kind === 'generated') {
     return { snapshot: null, generated: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
   }

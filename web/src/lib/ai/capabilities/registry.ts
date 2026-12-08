@@ -1,5 +1,6 @@
 import { editModelSchema } from './edit-model';
-import { parametricToolDefinitions } from './parametric';
+import { parametricToolDefinitions, CREATE_SHED_TOOL } from './parametric';
+import { compareToolDefinition } from './compare';
 import { askToolDefinition } from './ask';
 import { SECTIONS } from './sections';
 
@@ -384,7 +385,13 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     description: "Create an arbitrary structural model by specifying nodes, elements, supports, and loads directly. Use this when no predefined generator matches the user's request.",
     input_schema: structuredClone(CREATE_MODEL_SCHEMA),
   });
-  tools.push(...parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION));
+  const generators = parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION);
+  tools.push(...generators);
+  const shed = generators.find((g) => g.name === CREATE_SHED_TOOL);
+  if (shed) {
+    const { interpretation: _, ...properties } = shed.input_schema.properties as Record<string, unknown>;
+    tools.push(compareToolDefinition({ type: 'object', properties, required: shed.input_schema.required.filter((r: string) => r !== 'interpretation') }, INTERPRETATION));
+  }
   tools.push(askToolDefinition(INTERPRETATION));
   if (hasModel) {
     tools.push({

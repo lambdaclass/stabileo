@@ -911,6 +911,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.aiPage.title',
   "ai.as.grid",
   "ai.as.storeysValue",
+  "compare.option",
   "ai.as.sections",
   "ai.prov.by",
   'ai.as.structure',
