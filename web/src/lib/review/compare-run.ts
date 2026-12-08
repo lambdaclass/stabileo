@@ -53,7 +53,7 @@ function worstDeflection(): OptionResult['deflection'] {
   }
 }
 
-export async function runComparison(spec: CompareSpec, onProgress: (p: CompareProgress) => void): Promise<OptionResult[]> {
+export async function runComparison(spec: CompareSpec, onProgress: (p: CompareProgress) => void, onOption?: (r: OptionResult) => void): Promise<OptionResult[]> {
   const saved = plainDeepCopy(modelStore.snapshot()) as ModelSnapshot;
   const stacks = historyStore.getStacks();
   const hadModel = modelStore.elements.size > 0;
@@ -74,6 +74,7 @@ export async function runComparison(spec: CompareSpec, onProgress: (p: ComparePr
         unresolved: (last?.unresolved ?? []).map((u) => u.name),
         snapshot: plainDeepCopy(modelStore.snapshot()) as ModelSnapshot,
       });
+      onOption?.(out.at(-1)!);
     }
   } finally {
     modelStore.restore(saved);

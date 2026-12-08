@@ -8,6 +8,7 @@
     recommended = -1,
     taken = -1,
     busy = false,
+    done = true,
     onTake,
   }: {
     rows: OptionRow[] | 'running';
@@ -15,6 +16,8 @@
     recommended?: number;
     taken?: number;
     busy?: boolean;
+    /** Every option is in: the recommendation and the choice are open. */
+    done?: boolean;
     onTake?: (k: number) => void;
   } = $props();
 
@@ -46,7 +49,7 @@
             <td class="act">
               {#if k === taken}
                 <span class="taken">{t('compare.taken')}</span>
-              {:else if onTake}
+              {:else if onTake && done}
                 <button type="button" class="take" disabled={busy} onclick={() => onTake?.(k)} data-testid="ai-compare-take-{k}">{t('compare.take')}</button>
               {/if}
             </td>
@@ -54,7 +57,11 @@
         {/each}
       </tbody>
     </table>
-    <p class="hint">{t('compare.hint')}</p>
+    {#if !done}
+      <p class="running"><span class="spinner"></span>{progress}</p>
+    {:else}
+      <p class="hint">{t('compare.hint')}</p>
+    {/if}
   {/if}
 </div>
 

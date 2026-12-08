@@ -771,11 +771,17 @@
         at.comparisonNow = p.sizing
           ? tp('compare.progressSizing', { option: p.option, total: p.total, label: p.label, pass: p.sizing.pass, done: p.sizing.done, groups: p.sizing.total })
           : tp('compare.progress', { option: p.option, total: p.total, label: p.label });
+      }, (r) => {
+        const at = chatMessages[index];
+        if (!at) return;
+        const { snapshot: _, ...row } = r;
+        at.comparison = [...(Array.isArray(at.comparison) ? at.comparison : []), row];
       });
       comparedModels.set(index, results);
       const at = chatMessages[index];
       if (!at) return;
       at.comparison = results.map(({ snapshot: _, ...row }) => row);
+      at.comparisonNow = '';
       at.recommended = lightestSound(results);
       scrollChatToBottom();
     } catch (e) {
@@ -1292,7 +1298,7 @@
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
             {#if msg.comparison}
-              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} busy={comparing || sizingIndex >= 0} onTake={(k) => takeCompared(i, k)} />
+              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} busy={comparing || sizingIndex >= 0} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
               <SeniorReviewCard review={msg.review} sizing={sizingIndex >= 0} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
