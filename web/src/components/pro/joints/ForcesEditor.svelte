@@ -7,12 +7,13 @@
   import { t, tp } from '../../../lib/i18n';
   import type { Forces6, JointCase, JointStudy } from '../../../lib/joint-study/study';
 
-  let { study, onchange, onrefresh }: { study: JointStudy; onchange: (cases: JointCase[]) => void; onrefresh?: () => void } = $props();
+  let { study, onchange, onrefresh, onpick }: { study: JointStudy; onchange: (cases: JointCase[]) => void; onrefresh?: () => void; onpick?: (id: string | null) => void } = $props();
 
   const COLUMNS = ['N', 'Vy', 'Vz', 'Mx', 'My', 'Mz'] as const;
   const UNITS = ['kN', 'kN', 'kN', 'kN·m', 'kN·m', 'kN·m'];
   let picked = $state<string | null>(null);
   const current = $derived(study.cases.find((c) => c.id === picked) ?? study.cases[0] ?? null);
+  $effect(() => { onpick?.(current?.id ?? null); });
   const name = (c: JointCase) => c.name || t('jointFe.allLoads');
   const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
   const freshId = () => { let k = study.cases.length + 1; while (study.cases.some((c) => c.id === `c${k}`)) k++; return `c${k}`; };

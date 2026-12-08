@@ -21,6 +21,7 @@ import type { Axes, FeJointInput, FeJointResult } from '../connection/fe/types';
 import { buildJoint, type JointBuild } from '../joint-study/build';
 import { connectionsOfTypology } from '../joint-study/from-typology';
 import { proposeConnections } from '../joint-study/propose';
+import { settle } from '../joint-study/settle';
 import { feSectionOf } from '../joint-study/sections';
 import { templateStudy, type JointTemplate } from '../joint-study/scratch';
 import { JOINT_STUDIES_SCHEMA_VERSION, type Forces6, type JointCase, type JointStudy, type StudyMember } from '../joint-study/study';
@@ -107,10 +108,11 @@ export function studyOfNode(joint: ModelJoint, id: number, name: string): JointS
     const stated = connectionsOfTypology(choice.kind, params, read.members, choice.mainId, read.concreteFc);
     if ('connections' in stated) connections = stated.connections;
   }
-  return {
+  const study: JointStudy = {
     id, name, source: { nodeId: joint.nodeId, elementIds: [...joint.elementIds] }, origin: read.origin, members: read.members, connections,
     cases: readCases(read.members), plate: { fy: 240, fu: 370 }, weldFexx: 480, quality: 'normal', findLimit: true,
   };
+  return settle(study, (s) => 'input' in buildJoint(s)).study;
 }
 
 function stored(): JointStudy[] {

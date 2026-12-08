@@ -240,6 +240,7 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
         const s = rows === 1 ? (from + until) / 2 : from + 1.5 * boltD * MM + (span * r) / (rows - 1);
         d.bolts.push(bolt(d.name(c, `c${r}`), add(lapWall.middle, e1, s), scale(n, carrierSide), boltD, grade));
       }
+      for (const o of carriers) d.seams.push({ part: gusset, to: `m${o.id}`, kind: 'none' });
     } else {
       for (const o of carriers) d.seams.push(lapSeam(gusset, `m${o.id}/${lapWall.name}`, c.carrierJoin));
     }
@@ -273,6 +274,7 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   outline = tidy(outline);
   if (outline.length < 3) return 'jointFe.unsupported.support';
   d.plates.push({ id: gusset, origin: centre, u: e1, v: e2, outline, thickness: t, steel: d.plateSteel });
+  for (const q of spec.members) if (q.section && !onPlate.has(q) && !carried.has(q) && !(faceMode && d.seams.some((x) => x.part === gusset && x.to === `m${q.id}`))) d.seams.push({ part: gusset, to: `m${q.id}`, kind: 'none' });
   d.carry(...carriers);
   return null;
 }
@@ -314,12 +316,13 @@ export function layLap(d: Draft, c: LapConnection): string | null {
   const run = runOf(d, m);
   const span = (sizingBolts(c.join).rows + 1) * 3 * sizingBolts(c.join).d * MM;
   const behind = Math.max(reachHost / Math.max(0.2, Math.abs(ua) || 1), span / 2) + EDGE;
+  const free = c.join.by === 'bolts' && c.join.rows === 1 ? { rotationsHeld: true } : {};
   if (run.length > 1) {
     const [a, b] = run as [FeJointMember, FeJointMember];
     const split = splitClear(d.bolts, origin, outOf(a));
-    d.members.push(moved(d, a, split, behind - split + 1.5 * depthOf(a.section!), shift), moved(d, b, -split, behind + split + 1.5 * depthOf(b.section!), shift));
+    d.members.push({ ...moved(d, a, split, behind - split + 1.5 * depthOf(a.section!), shift), ...free }, { ...moved(d, b, -split, behind + split + 1.5 * depthOf(b.section!), shift), ...free });
   } else {
-    d.members.push(moved(d, m, cross0 - behind, 2 * behind + 1.5 * depthOf(m.section!), shift));
+    d.members.push({ ...moved(d, m, cross0 - behind, 2 * behind + 1.5 * depthOf(m.section!), shift), ...free });
   }
   d.carry(...runOf(d, to));
   return null;

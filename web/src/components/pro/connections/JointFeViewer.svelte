@@ -13,11 +13,14 @@
   import { sceneBackground } from '../../../lib/three/selection-helpers';
   import { buildJointPreview, buildJointResult, disposeJointGroup, focusJointGroup, type JointResultView } from '../../../lib/three/joint-fe-meshes';
   import { showCutFacing } from '../../../lib/three/joint-fe-block';
-  import type { FeCaseResult, FeJointGeometry } from '../../../lib/connection/fe/types';
+  import type { FeCaseResult, FeJointGeometry, FeJointInput } from '../../../lib/connection/fe/types';
+  import { buildJointLoads, jointSize } from '../../../lib/three/joint-fe-loads';
   import ContourLegend from '../../viewport/ContourLegend.svelte';
 
-  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null }: {
+  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null, loads = null }: {
     geometry: FeJointGeometry;
+    /** The forces of one combination on the members' ends, drawn as arrows; null for none. */
+    loads?: { input: Pick<FeJointInput, 'members'>; forces: ReadonlyMap<string, [number, number, number, number, number, number]> } | null;
     result?: FeCaseResult | null;
     view: JointResultView;
     legendTitle?: string;
@@ -126,6 +129,17 @@
     focusJointGroup(next, untrack(() => focus));
     scene.add(next);
     if (fitted !== geometry && container.clientWidth > 0 && container.clientHeight > 0) { fitted = geometry; resize(); fit(); }
+    invalidate();
+  });
+
+  let arrows: THREE.Group | null = null;
+  $effect(() => {
+    if (!mounted) return;
+    void theme;
+    const next = loads ? buildJointLoads(geometry, loads.input, loads.forces, jointSize(geometry)) : null;
+    if (arrows) { scene.remove(arrows); disposeJointGroup(arrows); }
+    arrows = next;
+    if (next) scene.add(next);
     invalidate();
   });
 

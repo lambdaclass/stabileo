@@ -15887,6 +15887,7 @@ const es: Record<string, string> = {
   'jointStudy.template.purlinSeat': 'Correa sobre cordón',
   'jointStudy.start.busy': 'Preparando las uniones: leyendo los miembros y los esfuerzos del modelo y proponiendo cómo unirlos…',
   'jointStudy.start.refused': 'No se pudo tomar {nodes}: ninguno de sus miembros tiene un perfil que el análisis por elementos finitos modele (I, U, T, ángulo, tubo rectangular o planchuela).',
+  'jointFe.loads': 'Ver cargas',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'alzado',
   'drawing.cap.kind.section': 'corte',
