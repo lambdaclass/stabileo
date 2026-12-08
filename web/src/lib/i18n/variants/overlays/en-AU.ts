@@ -107,6 +107,7 @@ const overlay: Record<string, string> = {
   "conn.scene.hint": "The plate is a few hundred millimetres inside a building tens of metres across, so zoom to it to inspect it.",
   "containment.dismissHintPro": "Still listed under Analyse › Diagnostics",
   "contour.atCentre": "At the centre",
+  "contour.style.fill": "Colours",
   "ctxHelp.results.step1": "Press Solve (Enter) to analyse the structure",
   "demo.basics2d.welcomeDesc": "A structure is already loaded. This walkthrough solves it and shows where the answers appear — modelling is covered separately.",
   "demo.basics3d.examplesTitle": "The 3D catalogue",

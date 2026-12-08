@@ -329,6 +329,10 @@
   {:else if name === 'project'}
     <path d="M5 3.5h9l5 5v12H5z" />
     <path d="M14 3.5v5h5" />
+  {:else if name === 'export'}
+    <!-- What leaves the program: a tray with an arrow out of it. -->
+    <path d="M4.5 14.5v4h15v-4" />
+    <path d="M12 15V4.5M7.5 9l4.5-4.5L16.5 9" />
   {:else if name === 'sheetSteel'}
     <!-- A design sheet with what it designs on it: a steel I profile. Its concrete sibling carries a reinforced section. -->
     <path d="M5 3.5h9l5 5v12H5z" />

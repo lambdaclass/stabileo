@@ -93,6 +93,7 @@ const overlay: Record<string, string> = {
   "config.tip.units": "The units results and details are shown in: diagrams, the results table, the colour scale, the status bar and the node and member details. Data tables, tools, load labels and the grid always work in SI (m, kN, MPa).",
   "conn.scene.hint": "The plate is a few hundred millimetres inside a building tens of metres across, so zoom to it to inspect it.",
   "contour.atCentre": "At the centre",
+  "contour.style.fill": "Colours",
   "demo.basics2d.welcomeDesc": "A structure is already loaded. This walkthrough solves it and shows where the answers appear — modelling is covered separately.",
   "demo.basics3d.examplesTitle": "The 3D catalogue",
   "demo.modelling.doneTitle": "Modelled and solved",

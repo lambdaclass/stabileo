@@ -7,6 +7,7 @@
   import { historyStore } from '../../lib/store/history.svelte';
   import { resultsStore } from '../../lib/store/results.svelte';
   import Icon from './Icon.svelte';
+  import { exportRequest } from '../../lib/store/export-request.svelte';
   import PhoneFileMenu from '../shell/PhoneFileMenu.svelte';
   import PhonePointerButton from '../shell/PhonePointerButton.svelte';
   import PhoneViewButton from '../shell/PhoneViewButton.svelte';
@@ -56,6 +57,26 @@
     activeDataTab?: string;
   };
   let { onOpenPanel, activePanel, activeDataTab }: Props = $props();
+
+  /* Basic's exports, the ones its project panel offers, started from the ribbon. */
+  const BASIC_EXPORTS = [
+    { kind: 'report', labelKey: 'export.reportBtn', descKey: 'exportMenu.reportDesc', icon: 'project' },
+    { kind: 'data', labelKey: 'export.resultsBtn', descKey: 'exportMenu.resultsDesc', icon: 'data' },
+    { kind: 'drawings', labelKey: 'export.drawingsBtn', descKey: 'exportMenu.drawingsDesc', icon: 'section' },
+  ] as const;
+  let exportOpen = $state(false);
+  let exportPos = $state({ top: 0, right: 0 });
+  function toggleExport(e: MouseEvent) {
+    if (exportOpen) { exportOpen = false; return; }
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    exportPos = { top: Math.round(r.bottom + 2), right: Math.max(8, Math.round(window.innerWidth - r.right)) };
+    exportOpen = true;
+  }
+  function exportAs(kind: 'report' | 'data' | 'drawings') {
+    exportOpen = false;
+    exportRequest.ask(kind);
+    onOpenPanel('project', { toggle: false });
+  }
 
   type Cmd = {
     id: string;
@@ -832,9 +853,31 @@
     {/each}
 
     <div class="rb-spacer"></div>
+    <section class="rb-group rb-export">
+      <div class="rb-cmds">
+        <button class="rb-cmd" class:active={exportOpen} aria-haspopup="menu" aria-expanded={exportOpen} onclick={toggleExport} data-testid="rb-export" title={t('proRibbon.export')}>
+          <span class="rb-icon"><Icon name="export" /></span>
+          <span class="rb-label">{t('proRibbon.export')}&nbsp;▾</span>
+        </button>
+      </div>
+      <p class="rb-group-label">{t('proRibbon.export')}</p>
+    </section>
   </div>
   {/if}
 </div>
+
+{#if exportOpen}
+  <div class="rb-export-list" role="menu" aria-label={t('proRibbon.export')} style:top="{exportPos.top}px" style:right="{exportPos.right}px" data-testid="rb-export-list">
+    {#each BASIC_EXPORTS as x (x.kind)}
+      <button class="rb-export-item" role="menuitem" onclick={() => exportAs(x.kind)} data-testid="rb-export-{x.kind}">
+        <span class="rb-icon"><Icon name={x.icon} /></span>
+        <span class="rb-export-text"><span class="rb-export-name">{t(x.labelKey)}</span><span class="rb-export-desc">{t(x.descKey)}</span></span>
+      </button>
+    {/each}
+  </div>
+{/if}
+
+<svelte:window onpointerdown={(e) => { if (exportOpen && !(e.target as Element).closest?.('.rb-export, .rb-export-list')) exportOpen = false; }} onkeydown={(e) => { if (exportOpen && e.key === 'Escape') exportOpen = false; }} />
 
 <style>
   .ribbon {
@@ -993,6 +1036,13 @@
   }
 
   .rb-spacer { flex: 1; min-width: 0.5rem; }
+  .rb-export { border-left: 1px solid var(--st-hair); }
+  .rb-export-list { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 2px; width: 20rem; padding: 4px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 6px; box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6); }
+  .rb-export-item { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border: none; border-radius: 4px; background: none; color: var(--st-text-2); font: inherit; text-align: left; cursor: pointer; }
+  .rb-export-item:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .rb-export-text { display: flex; flex-direction: column; gap: 1px; }
+  .rb-export-name { font-size: 0.8rem; font-weight: 600; color: var(--st-text); }
+  .rb-export-desc { font-size: 0.75rem; line-height: 1.3; color: var(--st-text-3); }
 
   /*
      Boxed off, ahead of the first group, with the same rule the groups use

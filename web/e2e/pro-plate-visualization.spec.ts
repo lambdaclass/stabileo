@@ -17,18 +17,26 @@ test('@smoke a raft read as forces, faces, principal directions and extremes', a
   await page.getByTestId('pr-stage-analyse').click();
   await (await resultCmd(page, 'stress')).click();
   await page.getByTestId('pro-stress-shells').check();
+  await page.getByTestId('contour-more').locator(':scope > summary').click();
   const options = page.getByTestId('shell-contour-options');
   await expect(options).toBeVisible();
 
-  await page.getByTestId('shell-component').selectOption('nx');
+  await page.getByTestId('shell-family-membrane').click();
+  await page.getByTestId('shell-comp-nx').click();
   await expect(page.getByTestId('contour-face')).toHaveCount(0);
-  await page.getByTestId('shell-component').selectOption('sigmaXx');
+  await page.getByTestId('shell-comp-sigmaXx').click();
   await page.getByTestId('contour-face').selectOption('top');
   await page.getByTestId('contour-within').selectOption('physical');
 
-  await page.getByTestId('shell-component').selectOption('mmax');
+  await page.getByTestId('shell-family-bending').click();
+  await page.getByTestId('shell-comp-mmax').click();
+  await expect(page.getByTestId('shell-component')).toHaveAttribute('data-value', 'mmax');
   await page.getByTestId('contour-directions').check();
   await page.getByTestId('contour-values').check();
   await expect(options).toBeVisible();
+  for (const style of ['lines', 'both', 'fill'] as const) {
+    await page.getByTestId(`contour-style-${style}`).click();
+    await expect(page.getByTestId(`contour-style-${style}`)).toHaveClass(/on/);
+  }
   expect(errors).toEqual([]);
 });

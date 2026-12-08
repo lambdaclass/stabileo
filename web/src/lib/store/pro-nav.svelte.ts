@@ -2,7 +2,7 @@ import { uiStore } from './ui.svelte';
 import { projectSettings } from './project-settings.svelte';
 
 /** Something the Project tab does as it opens: asked for from the command search. */
-export type ProjectRequest = 'save' | 'data' | 'drawings' | 'viewerLink';
+export type ProjectRequest = 'save' | 'data' | 'drawings' | 'ifc' | 'viewerLink';
 let request = $state<ProjectRequest | null>(null);
 
 export const proNav = {

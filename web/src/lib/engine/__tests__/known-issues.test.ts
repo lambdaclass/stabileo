@@ -3,7 +3,7 @@ import { createRawSnippet } from 'svelte';
 import ContainmentBanner from '../../../components/ContainmentBanner.svelte';
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, afterEach } from 'vitest';
-import { knownIssueMessage, knownIssueDisposition, knownIssueRefusal, knownIssueResultDisposition } from '../known-issues';
+import { failureMayBeMechanism, knownIssueMessage, knownIssueDisposition, knownIssueRefusal, knownIssueResultDisposition } from '../known-issues';
 import { setLocale } from '../../i18n';
 import { dictFor, ensureLocale, isOfferedLocale } from '../../i18n/store.svelte';
 import { errorText } from '../../utils/error-text';
@@ -59,6 +59,15 @@ describe('known-issue warnings in the reader’s language', () => {
       expect(m, loc).toMatch(/100 %/);
     }
     expect(knownIssueMessage({ code: 'cable_self_weight_tension', value: 0.4, message: 'ENGINE' })).toMatch(/40 %/);
+  });
+
+  it('leaves the mechanism analysis to failures that are not refusals', () => {
+    const refusal = JSON.stringify({ message: 'ENGINE', structuredDiagnostics: [{ code: 'plastic_capacity_missing', severity: 'error', elementIds: [7], value: 12, message: 'ENGINE' }] });
+    expect(failureMayBeMechanism(refusal)).toBe(false);
+    const shown = knownIssueRefusal(refusal)!;
+    expect(failureMayBeMechanism(shown), 'the translated text the solver service hands back').toBe(false);
+    expect(failureMayBeMechanism('Singular stiffness matrix: the structure is a mechanism')).toBe(true);
+    expect(failureMayBeMechanism(JSON.stringify({ message: 'ENGINE', structuredDiagnostics: [{ code: 'plastic_capacity_missing', severity: 'warning', message: 'ENGINE' }] }))).toBe(true);
   });
 
   it('names the member and section of a 3D plastic refusal for missing capacity, in every offered language (#1525)', async () => {

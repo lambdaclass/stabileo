@@ -23,21 +23,13 @@ test.describe('@smoke PRO — the shell contour opens on something worth looking
     await (await resultCmd(page, 'stress')).click();
     await page.getByTestId('pro-stress-members').uncheck();
 
-    /* First, not second: in stress mode the variable dropdown is gone —
-       the command already said which variable. */
-    const component = page.locator('select.pro-viz-sel').first();
+    const component = page.getByTestId('shell-component');
     await expect(component).toBeVisible();
 
-    /*
-     * Asserted through the OPTION LABEL, which is where the application states
-     * its own verdict: the selector appends "— ≈0" to a component it has
-     * measured as negligible for this result set. So this reads the app's
-     * judgement rather than hard-coding which component a raft ought to show,
-     * which would be a second opinion that could drift from the first.
-     */
-    const chosen = await component.inputValue();
-    const label = await component.locator(`option[value="${chosen}"]`).textContent();
-    expect(label, `opened on ${chosen}`).not.toContain('≈0');
+    // The chip's title carries the app's own verdict: "≈0" on a component it measured as negligible.
+    const chosen = (await component.getAttribute('data-value'))!;
+    const title = await page.getByTestId(`shell-comp-${chosen}`).getAttribute('title');
+    expect(title, `opened on ${chosen}`).not.toContain('≈0');
 
     // And the legend is showing a real range, not a degenerate one.
     const legend = page.locator('.shell-legend');
@@ -90,14 +82,13 @@ test.describe('@smoke PRO — the shell contour opens on something worth looking
     await (await resultCmd(page, 'stress')).click();
     await page.getByTestId('pro-stress-members').uncheck();
 
-    /* First, not second: in stress mode the variable dropdown is gone —
-       the command already said which variable. */
-    const component = page.locator('select.pro-viz-sel').first();
-    await component.selectOption('vonMises');
+    const component = page.getByTestId('shell-component');
+    await page.getByTestId('shell-family-equiv').click();
+    await page.getByTestId('shell-comp-vonMises').click();
     /* Negligible here, and that is the reader's business: they asked for it,
        possibly to confirm exactly that it is negligible. */
     await page.waitForTimeout(300);
-    await expect(component).toHaveValue('vonMises');
+    await expect(component).toHaveAttribute('data-value', 'vonMises');
   });
 });
 
@@ -111,11 +102,13 @@ test.describe('@smoke PRO — the shells\' faces and criteria', () => {
     await expect(faces).toBeVisible();
     // A slab in bending: its faces carry what its membrane does not.
     await expect(faces.locator('tbody tr').first()).toBeVisible();
-    const selected = page.getByTestId('pr-load-select');
-    const firstCombo = await selected.locator('option[value^="combo:"]').first().getAttribute('value');
-    await selected.selectOption(firstCombo!);
-    const comboId = firstCombo!.slice('combo:'.length);
-    const comboName = await selected.locator('option:checked').textContent();
+    await page.getByTestId('pr-load-select').click();
+    await page.getByTestId('pr-load-tab-combo').click();
+    const option = page.getByTestId('pr-load-option').first();
+    const comboId = (await option.getAttribute('data-value'))!.slice('combo:'.length);
+    const comboName = await option.textContent();
+    await option.click();
+    await expect(page.getByTestId('pr-load-select')).toHaveAttribute('data-value', `combo:${comboId}`);
     const wait = page.waitForEvent('download');
     await page.getByTestId('shell-faces-csv').click();
     const dl = await wait;

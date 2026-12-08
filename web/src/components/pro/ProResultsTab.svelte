@@ -32,6 +32,13 @@
   import PieceResults from './pieces/PieceResults.svelte';
   import ProRecordVideo from './ProRecordVideo.svelte';
   import { RESULT_CHOICES, currentResultChoice } from '../../lib/pro/result-choices';
+  import ResultTiles from './ResultTiles.svelte';
+  import LoadPicker from './LoadPicker.svelte';
+  import { resultsPanelView as resTab } from '../../lib/store/results-panel-view.svelte';
+  import ShellComponentPicker from './ShellComponentPicker.svelte';
+  import { contourOptions } from '../../lib/store/contour-options.svelte';
+  import { proNav } from '../../lib/store/pro-nav.svelte';
+  import Icon from '../ribbon/Icon.svelte';
   import { fmtQ, unitQ } from '../../lib/store/display-units.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
   import { dofQuantity } from '../../lib/utils/units';
@@ -171,6 +178,7 @@
 
 /** The result on screen, from the list the ribbon's results menu shows. */
   const currentChoice = $derived(currentResultChoice(resultsStore.diagramType, resultsStore.colorMapKind));
+  const cur = $derived(RESULT_CHOICES.find((c) => c.id === currentChoice));
   function pickResult(id: string) {
     const c = RESULT_CHOICES.find((x) => x.id === id);
     if (!c) return;
@@ -195,6 +203,7 @@
     { key: 'proResults.grpTools', ids: ['query', 'report', 'diagnostics'] },
   ];
   let outOpen = $state(false);
+  let pickOpen = $state(false);
 
   const caseKeys = $derived([...resultsStore.displaySets3D.cases.keys()]);
   const comboKeys = $derived([...resultsStore.displaySets3D.combos.keys()]);
@@ -424,7 +433,17 @@
 {/snippet}
 
 
-<svelte:window onpointerdown={(e) => { if (outOpen && !(e.target as Element).closest?.('.rp-out')) outOpen = false; }} onkeydown={(e) => { if (e.key === 'Escape') outOpen = false; }} />
+<svelte:window onpointerdown={(e) => { const el = e.target as Element; if (outOpen && !el.closest?.('.rp-out')) outOpen = false; if (pickOpen && !el.closest?.('.rp-pick')) pickOpen = false; }} onkeydown={(e) => { if (e.key === 'Escape') { outOpen = false; pickOpen = false; } }} />
+
+{#snippet loadsField()}
+  {#if comboKeys.length || caseKeys.length || resultsStore.fullEnvelope3D}
+    <div class="rp-field"><span>{t('proResults.loads')}</span>
+      <LoadPicker value={loadValue} hasAll={!!resultsStore.singleResults3D} hasEnvelope={!!resultsStore.fullEnvelope3D} onpick={pickLoad}
+        cases={caseKeys.map((cid) => ({ id: cid, name: resultCaseName(cid, modelStore.loadCases, t('svc.settlementCase'), t('pro.caseN')), type: modelStore.loadCases.find((c) => c.id === cid)?.type ?? '' }))}
+        combos={comboKeys.map((cid) => { const cb = modelStore.combinations.find((c) => c.id === cid); return { id: cid, name: cb ? cb.name : `${t('pro.comboN')}${cid}` }; })} />
+    </div>
+  {/if}
+{/snippet}
 
 <div class="pro-res">
   <ResultSelfChecks />
@@ -441,35 +460,31 @@
   </div>
 
   {#if results}
+    <div class="rp-tabs" role="tablist">
+      <button role="tab" class:on={resTab.view === 'graphics'} aria-selected={resTab.view === 'graphics'} onclick={() => (resTab.view = 'graphics')} data-testid="pr-results-tab-graphics">{t('proResults.tabGraphics')}</button>
+      <button role="tab" class:on={resTab.view === 'tables'} aria-selected={resTab.view === 'tables'} onclick={() => (resTab.view = 'tables')} data-testid="pr-results-tab-tables">{t('proResults.tabTables')}</button>
+    </div>
+
+    {#if resTab.view === 'graphics'}
     <section class="rp-card" data-testid="pr-results-what">
       <h4 class="rp-title">{t('proResults.cardShow')}</h4>
-      <label class="rp-field"><span>{t('proResults.result')}</span>
-        <select class="rp-sel" value={currentChoice ?? ''} onchange={(e) => pickResult(e.currentTarget.value)} data-testid="pr-result-select">
-          {#if !currentChoice}<option value="" disabled>{t('proResults.otherView')}</option>{/if}
-          {#each RESULT_CHOICES as c (c.id)}<option value={c.id}>{c.label ? `${c.label} · ${t(c.labelKey)}` : t(c.labelKey)}</option>{/each}
-        </select>
-      </label>
-      {#if comboKeys.length || caseKeys.length || resultsStore.fullEnvelope3D}
-        <label class="rp-field"><span>{t('proResults.loads')}</span>
-          <select class="rp-sel" value={loadValue} onchange={(e) => pickLoad(e.currentTarget.value)} data-testid="pr-load-select">
-            {#if resultsStore.singleResults3D}<option value="all">{t('pro.queryAllLoads')}</option>{/if}
-            {#if caseKeys.length}
-              <optgroup label={t('pro.loadCases')}>
-                {#each caseKeys as cid}<option value="case:{cid}">{resultCaseName(cid, modelStore.loadCases, t('svc.settlementCase'), t('pro.caseN'))}</option>{/each}
-              </optgroup>
-            {/if}
-            {#if comboKeys.length}
-              <optgroup label={t('pro.combos')}>
-                {#each comboKeys as cid}
-                  {@const cb = modelStore.combinations.find((c) => c.id === cid)}
-                  <option value="combo:{cid}">{cb ? cb.name : `${t('pro.comboN')}${cid}`}</option>
-                {/each}
-              </optgroup>
-            {/if}
-            {#if resultsStore.fullEnvelope3D}<option value="env">{t('pro.viewEnvelope')}</option>{/if}
-          </select>
-        </label>
-      {/if}
+      <div class="rp-field"><span>{t('proResults.result')}</span>
+        <div class="rp-pick">
+          <button class="rp-out-btn" aria-haspopup="menu" aria-expanded={pickOpen} onclick={() => (pickOpen = !pickOpen)} data-testid="pr-result-select">
+            <span class="rp-pick-icon"><Icon name={cur?.icon ?? 'data'} rotate={cur?.rotate ?? 0} size={18} /></span>
+            <span>{cur ? (cur.label ? `${cur.label} · ${t(cur.labelKey)}` : t(cur.labelKey)) : t('proResults.otherView')}</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          {#if pickOpen}
+            <div class="rp-pop">
+              <ResultTiles label={t('proResults.result')}
+                tiles={RESULT_CHOICES.map((c) => ({ id: c.id, icon: c.icon, rotate: c.rotate, symbol: c.label, name: t(c.labelKey), enabled: true, active: c.id === currentChoice }))}
+                onpick={(id) => { pickResult(id); pickOpen = false; }} />
+            </div>
+          {/if}
+        </div>
+      </div>
+      {@render loadsField()}
       <ProResultScopes />
     </section>
 
@@ -557,20 +572,19 @@
       {/if}
       {#if resultsStore.diagramType === 'colorMap'}
         {#if resultsStore.colorMapKind === 'shellVonMises' || resultsStore.colorMapKind === 'shellBending' || (resultsStore.colorMapKind === 'stress' && resultsStore.stressShowShells)}
+          <ShellComponentPicker available={shellGroups.map(([g]) => g)} stats={shellStats as never} />
           <div class="pro-viz-row">
-            <label class="pro-viz-label">{t('pro.shellComponent')}</label>
-            <select class="pro-viz-sel" bind:value={resultsStore.shellContourComponent} data-testid="shell-component">
-              {#each shellGroups as [group, comps]}
-                <optgroup label={t(shellGroupLabelKey(group))}>
-                  {#each comps as c}
-                    {@const st = shellStats?.[c.key]?.status}
-                    <option value={c.key}>{t(shellComponentLabelKey(c.key))} ({c.unit}){st === 'negligible' ? ' — ≈0' : st === 'uniform' ? ` — ${t('shell.uniform')}` : ''}</option>
-                  {/each}
-                </optgroup>
+            <span class="pro-viz-label">{t('contour.style')}</span>
+            <div class="pro-seg" role="group" aria-label={t('contour.style')}>
+              {#each ['fill', 'lines', 'both'] as const as st (st)}
+                <button class="pro-seg-btn" class:on={contourOptions.style === st} onclick={() => (contourOptions.style = st)} data-testid="contour-style-{st}">{t(`contour.style.${st}`)}</button>
               {/each}
-            </select>
+            </div>
           </div>
-          <ProShellContourOptions />
+          <details class="rp-more" data-testid="contour-more">
+            <summary>{t('contour.more')}</summary>
+            <ProShellContourOptions />
+          </details>
         {/if}
       {/if}
 
@@ -665,9 +679,11 @@
     </section>
 
     <ProNonlinearReport />
-
-    <!-- Results tables — each collapsible -->
+    <button class="rp-export" onclick={() => window.dispatchEvent(new Event('stabileo-open-report'))} data-testid="pr-results-export-report">{t('proResults.exportReport')} →</button>
+    {:else}
     <div>
+      <button class="rp-export" onclick={() => proNav.ask('data')} data-testid="pr-results-export-tables">{t('proResults.exportTables')} →</button>
+      <div class="rp-tables-loads">{@render loadsField()}</div>
       <PlateResults />
       <PieceResults />
 
@@ -1101,6 +1117,7 @@
       {/if}
 
     </div>
+    {/if}
     <ResultChecks />
   {:else}
     <div class="pro-empty">
@@ -1258,6 +1275,18 @@
     cursor: pointer;
   }
   .rp-sel:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 0; }
+  .rp-more summary { cursor: pointer; font-size: 0.75rem; color: var(--st-interactive); }
+  .rp-more[open] summary { margin-bottom: 6px; }
+  .rp-tables-loads { margin: 8px 0; }
+  .rp-tabs { display: flex; margin: 8px 10px 0; border: 1px solid var(--st-hair-strong); border-radius: 6px; overflow: hidden; }
+  .rp-tabs button { flex: 1; padding: 7px 10px; border: none; background: none; color: var(--st-text-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
+  .rp-tabs button + button { border-left: 1px solid var(--st-hair); }
+  .rp-tabs button.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 -2px 0 var(--st-accent); }
+  .rp-export { align-self: flex-start; margin: 10px 10px 0; padding: 0; border: none; background: none; color: var(--st-interactive); font: inherit; font-size: 0.78rem; cursor: pointer; }
+  .rp-export:hover { text-decoration: underline; }
+  .rp-pick { position: relative; min-width: 0; }
+  .rp-pick-icon { display: flex; flex: none !important; color: var(--st-text-2); }
+  .rp-pop { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 8px; box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6); }
   .rp-tables-head { display: flex; align-items: center; gap: 10px; margin: 14px 10px 6px; }
   .rp-out { position: relative; flex: 1; min-width: 0; }
   .rp-out-btn {
@@ -1276,7 +1305,7 @@
     text-align: left;
     cursor: pointer;
   }
-  .rp-out-btn > span:first-child { flex: 1; }
+  .rp-out-btn > span:first-child, .rp-pick .rp-out-btn > span:nth-child(2) { flex: 1; }
   .rp-out-list {
     position: absolute;
     z-index: 30;

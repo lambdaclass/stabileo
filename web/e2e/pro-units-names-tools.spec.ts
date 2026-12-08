@@ -156,6 +156,7 @@ test.describe('@smoke PRO — units, names and table tools', () => {
     await page.getByTestId('view-label-nodes').uncheck();
     await page.getByTestId('view-label-members').uncheck();
     await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-more-export').click();
     await page.getByTestId('pr-cmd-report').click();
     const opened = page.context().waitForEvent('page');
     await page.getByTestId('rpt-pdf').click();

@@ -7,6 +7,7 @@
   import ProCommandPalette from './ProCommandPalette.svelte';
   import { i18n, t } from '../../lib/i18n';
   import { tick } from 'svelte';
+  import ResultTiles from './ResultTiles.svelte';
   /*
    * Through the barrel, like every other PRO component.
    *
@@ -235,6 +236,13 @@
     const r = btn.getBoundingClientRect();
     morePos = { left: Math.round(r.left), top: Math.round(r.bottom + 2) };
     moreOpen = id;
+    // A list wider than the room to the button's right opens leftward, its right edge on the button's.
+    void tick().then(() => {
+      const list = document.querySelector<HTMLElement>(`[data-testid="pr-more-list-${id}"]`);
+      if (!list || moreOpen !== id) return;
+      const w = list.offsetWidth;
+      if (r.left + w > window.innerWidth - 8) morePos = { ...morePos, left: Math.max(8, Math.round(Math.min(r.right, window.innerWidth - 8) - w)) };
+    });
   }
   $effect(() => {
     if (!moreOpen) return;
@@ -438,8 +446,10 @@
         <span class="pr-cmd-label" class:symbol={!!current.label}>{faceText} ▾</span>
       </button>
       {#if moreOpen === g.id}
-        <div class="pr-more-list pr-pick-list" role="menu" aria-label={t(g.labelKey)} style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
-          {#each g.cmds as c (c.id)}{@render cmd(c, true)}{/each}
+        <div class="pr-more-list pr-pick-list" style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
+          <ResultTiles label={t(g.labelKey)} testid={(id) => `pr-cmd-${id}`}
+            tiles={g.cmds.map((c) => ({ id: c.id, icon: c.icon ?? 'data', rotate: c.rotate, symbol: c.label, name: t(c.labelKey), enabled: !c.enabled || c.enabled(), active: isOn(c) }))}
+            onpick={(id) => { const c = g.cmds.find((x) => x.id === id); if (c) { moreOpen = null; run(c); } }} />
         </div>
       {/if}
     </div>
@@ -866,6 +876,7 @@
     border-radius: var(--st-radius);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
   }
+  .pr-pick-list { padding: 0; }
   .pr-more-list .pr-cmd.pr-menu-item { flex-direction: row; justify-content: flex-start; gap: 0.5rem; min-width: 0; padding: 0.3rem 0.5rem; }
   .pr-more-list .pr-cmd.pr-menu-item .pr-cmd-label { display: inline; }
   .pr-menu-sym { min-width: 1.8rem; font-family: var(--st-mono); font-size: 0.74rem; color: var(--st-text); }

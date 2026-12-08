@@ -4,6 +4,7 @@ import { openDeskAt } from './design-navigation';
 /** Whether the desk is on screen on `place`: what lights a Design command. */
 const deskOn = (place: DeskTab): boolean => deskUi.open && deskUi.tab === place;
 import { RESULT_CHOICES } from './result-choices';
+import { proNav } from '../store/pro-nav.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { PRO_ANALYSIS_GROUPS, proAnalyses, type ProAnalysis, type ProAnalysisGroup } from '../store/pro-analyses.svelte';
@@ -380,11 +381,27 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           id: 'output',
           labelKey: 'proRibbon.groupOutput',
           cmds: [
-            { id: 'report', labelKey: 'pro.reportBtn', icon: 'project', action: onReport, enabled: () => canReport },
             { id: 'steelSheets', labelKey: 'steelSheet.cmd', descKey: 'steelSheet.cmdDesc', icon: 'sheetSteel', tab: 'steelSheets' },
             ...(__PUBLIC_FEATURES__.proRcSheets ? [{
               id: 'rcSheets', labelKey: 'proRibbon.cmdRcSheets', descKey: 'rcSheets.cmdDesc', icon: 'sheetConcrete', tab: 'rcSheets', testing: true,
             } satisfies ProCmd] : []),
+          ],
+        },
+        /*
+         * Export: every way out of the model, one menu, each item the project panel's own export, so a
+         * report or a workbook is the same file whichever button asked for it.
+         */
+        {
+          id: 'export',
+          labelKey: 'proRibbon.export',
+          icon: 'export',
+          menu: true,
+          cmds: [
+            { id: 'report', labelKey: 'proExport.reportBtn', menuDescKey: 'exportMenu.reportDesc', icon: 'project', action: onReport, enabled: () => canReport },
+            { id: 'exportData', labelKey: 'proExport.resultsBtn', menuDescKey: 'exportMenu.resultsDesc', icon: 'data', action: () => proNav.ask('data') },
+            { id: 'exportDrawings', labelKey: 'proExport.drawingsBtn', menuDescKey: 'exportMenu.drawingsDesc', icon: 'section', action: () => proNav.ask('drawings') },
+            { id: 'exportIfc', labelKey: 'proExport.ifcBtn', menuDescKey: 'exportMenu.ifcDesc', icon: 'building', action: () => proNav.ask('ifc') },
+            { id: 'exportPng', labelKey: 'annot.png', menuDescKey: 'exportMenu.pngDesc', icon: 'eye', action: () => window.dispatchEvent(new CustomEvent('stabileo-export-png')) },
           ],
         },
       ],

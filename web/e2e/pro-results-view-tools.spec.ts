@@ -66,6 +66,7 @@ test.describe('@smoke PRO results, report, view and tools', () => {
     await results(page, 'mat-foundation');
     await (await resultCmd(page, 'stress')).click();
     await page.getByTestId('pro-stress-shells').check();
+    await page.getByTestId('contour-more').locator(':scope > summary').click();
     await expect(page.getByTestId('shell-contour-options')).toBeVisible();
     await page.getByTestId('contour-bands').selectOption('8');
     await page.getByTestId('shell-line').locator('summary').click();
@@ -84,6 +85,7 @@ test.describe('@smoke PRO results, report, view and tools', () => {
     await page.getByTestId('project-settings-close').click();
     expect((await data(page, 'projectInfo')).job).toBe('Nave Norte');
     await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-more-export').click();
     await page.getByTestId('pr-cmd-report').click();
     await page.getByTestId('rpt-figures').locator('summary').click();
     await page.getByTestId('rpt-add-figure').click();

@@ -958,6 +958,8 @@ const DESIGN_CMD: Record<string, DesignPlace> = {
 /** One of the results panel's tables, chosen from its outputs list. */
 export async function resultTable(page: Page, id: string): Promise<void> {
   const item = page.getByTestId(`res-tab-${id}`);
+  const tablesTab = page.getByTestId('pr-results-tab-tables');
+  if (await tablesTab.count() && (await tablesTab.getAttribute('aria-selected')) !== 'true') await tablesTab.click();
   if (!(await item.isVisible())) await page.getByTestId('res-section').click();
   await item.click();
 }
