@@ -337,9 +337,13 @@
   }
   .cg-compact-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0.35rem 0.75rem;
+  }
+  .cg-compact-head .cg-badge {
+    margin-left: auto;
     white-space: nowrap;
   }
   .cg-compact-title {
