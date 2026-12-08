@@ -840,6 +840,352 @@ class AutoresearchTests(unittest.TestCase):
             self.assertIn("theorem op07_demo", str(completed_payloads[0].get("proof_code", "")))
             self.assertEqual(completed_payloads[0].get("axioms"), ["propext"])
 
+    def test_parallel_workers_pick_best_diagnostic_and_stop_on_proof(self) -> None:
+        prob = self._sample_problem()
+        lock = __import__("threading").Lock()
+        round_calls = {"n": 0}
+        seen_prompts: list[str] = []
+
+        class ParallelClient:
+            def chat(self, messages, **_kwargs):
+                with lock:
+                    seen_prompts.append(messages[1]["content"])
+                    idx = round_calls["n"]
+                    round_calls["n"] += 1
+                # Round 1: 4 parallel samples (mix of signature_rejected and concise lean_error)
+                if idx < 4:
+                    if idx == 1:
+                        return CompletionResult("```lean\nlean_short\n```", 50, 20, 0.0)
+                    return CompletionResult("```lean\nsig_bad\n```", 50, 20, 0.0)
+                # Round 2: prove it!
+                return CompletionResult("```lean\nproved_ok\n```", 50, 20, 0.0)
+
+        def fake_verify(_root, _prob, candidate, _timeout):
+            if "proved_ok" in candidate:
+                return VerifyResult(True, "proved", "ok", axioms=["propext", "Classical.choice"])
+            if "lean_short" in candidate:
+                return VerifyResult(False, "lean_error", "dsimp failed")
+            return VerifyResult(False, "signature_rejected", "altered signature long message")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            out_dir = tmp_root / "custom_proofs"
+            store = StateStore(tmp_root / ".autoresearch")
+            store.set_enabled(True)
+            cfg = RunConfig(
+                preset=PRESETS["local-openai"],
+                rounds=2,
+                samples_per_round=4,
+                workers=4,
+                output_dir=out_dir,
+            )
+            outcomes = run_problems_loop(
+                lean_root=tmp_root,
+                store=store,
+                problems=[prob],
+                cfg=cfg,
+                client_factory=lambda: ParallelClient(),  # type: ignore[arg-type]
+                verify_fn=fake_verify,
+            )
+            self.assertTrue(outcomes[0].proved)
+            self.assertIsNotNone(outcomes[0].output_file)
+            self.assertEqual(outcomes[0].output_file.parent, out_dir)
+            self.assertEqual(outcomes[0].axioms, ["propext", "Classical.choice"])
+            # Round 2 prompts should repair the concise `lean_error` rather than `signature_rejected`.
+            self.assertTrue(any("dsimp failed" in p for p in seen_prompts[4:]))
+
+    def test_cross_midnight_max_gpu_minutes_per_run_circuit_breaker(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StateStore(Path(tmp))
+            store.set_enabled(True)
+            store.append_event(
+                ConsumptionEvent(
+                    timestamp="2026-12-06T23:50:00Z",
+                    run_id="run-overnight",
+                    problem_id="OP-09",
+                    provider="vast",
+                    model="PrincetonPLI/Goedel-Prover-V3-FP8",
+                    gpu_seconds=3600.0,
+                    gpu_usd=0.60,
+                    status="gpu_tick",
+                )
+            )
+            # On the next UTC day, daily GPU minutes reset to 0, but per-run GPU minutes stay 60m!
+            ok, reason = store.check_budget(
+                BudgetPolicy(
+                    max_usd_per_run=15.0,
+                    max_usd_per_day=15.0,
+                    max_gpu_minutes_per_day=1440.0,
+                    max_gpu_minutes_per_run=60.0,
+                ),
+                "run-overnight",
+                today="2026-12-07",
+            )
+            self.assertFalse(ok)
+            self.assertIn("per-run GPU time cap", reason)
+
+    def test_provider_unreachable_circuit_breaker_stops_loop_until_budget(self) -> None:
+        prob1 = self._sample_problem()
+        prob2 = OpenProblem(
+            problem_id="OP-98",
+            title="Second Sample",
+            difficulty="Open — Easy",
+            lean_block=prob1.lean_block.replace("op99_pos", "op98_pos"),
+            theorem_name="op98_pos",
+            theorem_signature=prob1.theorem_signature.replace("op99_pos", "op98_pos"),
+            spec_preamble=prob1.spec_preamble,
+            preamble_decl_names=prob1.preamble_decl_names,
+        )
+        calls = {"n": 0}
+
+        class DeadClient:
+            def chat(self, _messages, **_kwargs):
+                calls["n"] += 1
+                raise ProviderError("Connection refused (evicted host)")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            store = StateStore(tmp_root / ".autoresearch")
+            store.set_enabled(True)
+            cfg = RunConfig(
+                preset=PRESETS["local-openai"],
+                rounds=1,
+                samples_per_round=2,
+                workers=1,
+                loop_until_budget=True,
+            )
+            outcomes = run_problems_loop(
+                lean_root=tmp_root,
+                store=store,
+                problems=[prob1, prob2],
+                cfg=cfg,
+                client_factory=lambda: DeadClient(),  # type: ignore[arg-type]
+                verify_fn=lambda *_args: VerifyResult(False, "lean_error", "unreachable"),
+            )
+            # Threshold is max(8, samples_per_round * 2) = 8; must trip cleanly across problems & passes!
+            self.assertEqual(calls["n"], 8)
+            self.assertTrue(outcomes[-1].stop_reason.startswith("provider_unreachable"))
+            self.assertFalse(any(o.proved for o in outcomes))
+
+    def test_worker_marks_provider_unreachable_as_failed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            lean_root = Path(tmp) / "lean_tree"
+            (lean_root / "structlean").mkdir(parents=True)
+            (lean_root / "structlean" / "OPEN_PROBLEMS.md").write_text(
+                "## OP-07: Sample\n```lean\ntheorem op07_demo : True := by sorry\n```\n",
+                encoding="utf-8",
+            )
+            completed_payloads: list[dict[str, object]] = []
+
+            class FakeClient:
+                def heartbeat(self, _run_id, _payload):
+                    return {"should_stop": False}
+
+                def complete(self, _run_id, payload):
+                    completed_payloads.append(payload)
+
+            def fake_run_fn(*, lean_root, store, problems, cfg):
+                return [
+                    RunOutcome(
+                        run_id="run-dead",
+                        problem_id="OP-07",
+                        proved=False,
+                        attempts=8,
+                        stop_reason="provider_unreachable (8 consecutive provider errors)",
+                    )
+                ]
+
+            store = StateStore(Path(tmp) / "state")
+            claimed = {
+                "run": {
+                    "id": "run-uuid-dead",
+                    "preset": "local-openai",
+                    "problem": "OP-07",
+                    "rounds": 2,
+                    "samples_per_round": 4,
+                    "dry_run": False,
+                },
+                "lease_token": "lease-dead",
+                "credentials": {},
+            }
+            execute_claimed_run(
+                lean_root=lean_root,
+                store=store,
+                client=FakeClient(),  # type: ignore[arg-type]
+                claimed=claimed,
+                run_fn=fake_run_fn,
+            )
+            self.assertEqual(len(completed_payloads), 1)
+            self.assertEqual(completed_payloads[0]["status"], "failed")
+            self.assertIn("provider_unreachable", str(completed_payloads[0]["stop_reason"]))
+
+    def test_cli_run_accepts_parallel_and_loop_flags_in_dry_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state_dir = Path(tmp) / "state"
+            out_dir = Path(tmp) / "out"
+            self.assertEqual(cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", str(state_dir), "on"]), 0)
+            rc = cli_main(
+                [
+                    "--lean-root",
+                    str(LEAN_ROOT),
+                    "--state-dir",
+                    str(state_dir),
+                    "run",
+                    "--preset",
+                    "local-openai",
+                    "--problem",
+                    "OP-07",
+                    "--workers",
+                    "4",
+                    "--max-gpu-minutes-per-run",
+                    "1440",
+                    "--output-dir",
+                    str(out_dir),
+                    "--loop-until-budget",
+                    "--dry-run",
+                ]
+            )
+            self.assertEqual(rc, 0)
+            bad_rc = cli_main(
+                [
+                    "--lean-root",
+                    str(LEAN_ROOT),
+                    "--state-dir",
+                    str(state_dir),
+                    "run",
+                    "--workers",
+                    "0",
+                    "--dry-run",
+                ]
+            )
+            self.assertEqual(bad_rc, 2)
+
+    def test_parallel_in_flight_success_prevents_false_provider_unreachable(self) -> None:
+        import threading
+
+        prob = self._sample_problem()
+        lock = threading.Lock()
+        barrier = threading.Barrier(2)
+        state = {"n": 0}
+
+        class RecoveringParallelClient:
+            def chat(self, _messages, **_kwargs):
+                with lock:
+                    idx = state["n"]
+                    state["n"] += 1
+                # samples=3, workers=3, rounds=4 (threshold = max(8, 6) = 8):
+                # R1: 3 errors (streak=3), R2: 3 errors (streak=6),
+                # R3: 2 errors hit streak=8 (setting round_stop) while the 3rd in-flight worker succeeds
+                # and resets streak=0 -> R4 continues and proves the theorem.
+                if idx < 6:
+                    raise ProviderError("transient 502")
+                if idx in (6, 7):
+                    if idx == 7:
+                        barrier.wait(timeout=5)
+                    raise ProviderError("transient 502")
+                if idx == 8:
+                    barrier.wait(timeout=5)
+                    # Give the 2 failing workers a brief moment to record streak=8 before returning success.
+                    import time as _time
+
+                    _time.sleep(0.05)
+                    return CompletionResult("```lean\npartial_attempt\n```", 20, 10, 0.0)
+                return CompletionResult("```lean\nproved_ok\n```", 20, 10, 0.0)
+
+        def fake_verify(_root, _prob, candidate, _timeout):
+            if "proved_ok" in candidate:
+                return VerifyResult(True, "proved", "ok")
+            return VerifyResult(False, "lean_error", "minor error")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            store = StateStore(tmp_root / ".autoresearch")
+            store.set_enabled(True)
+            cfg = RunConfig(
+                preset=PRESETS["local-openai"],
+                rounds=4,
+                samples_per_round=3,
+                workers=3,
+            )
+            outcomes = run_problems_loop(
+                lean_root=tmp_root,
+                store=store,
+                problems=[prob],
+                cfg=cfg,
+                client_factory=lambda: RecoveringParallelClient(),  # type: ignore[arg-type]
+                verify_fn=fake_verify,
+            )
+            self.assertTrue(outcomes[0].proved)
+            self.assertEqual(outcomes[0].stop_reason, "proved")
+
+    def test_write_proof_exclusive_never_follows_symlink_or_clobbers(self) -> None:
+        from tools.autoresearch.runner import _write_proof_exclusive
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            sentinel = tmp_path / "important.txt"
+            sentinel.write_text("DO_NOT_OVERWRITE", encoding="utf-8")
+            out_dir = tmp_path / "proofs"
+            out_dir.mkdir()
+            (out_dir / "OP_07_run-abc.lean").symlink_to(sentinel)
+
+            written = _write_proof_exclusive(out_dir, "OP_07_run-abc", "theorem ok : True := trivial\n")
+            self.assertNotEqual(written.name, "OP_07_run-abc.lean")
+            self.assertFalse(written.is_symlink())
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "DO_NOT_OVERWRITE")
+            self.assertIn("theorem ok", written.read_text(encoding="utf-8"))
+
+            sym_dir = tmp_path / "sym_proofs"
+            sym_dir.symlink_to(out_dir)
+            with self.assertRaises(OSError):
+                _write_proof_exclusive(sym_dir, "OP_08_run-xyz", "theorem bad : True := trivial\n")
+
+    def test_check_budget_fails_closed_on_nonfinite_or_negative_caps(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StateStore(Path(tmp))
+            store.set_enabled(True)
+            for bad in (float("nan"), float("inf"), -5.0):
+                ok, reason = store.check_budget(BudgetPolicy(max_gpu_minutes_per_run=bad), "run-bad")
+                self.assertFalse(ok)
+                self.assertIn("invalid budget policy", reason)
+
+    def test_loop_until_budget_stops_on_wall_clock_gpu_cap(self) -> None:
+        prob = self._sample_problem()
+        clock = {"t": 100.0}
+
+        def fake_monotonic() -> float:
+            clock["t"] += 20.0
+            return clock["t"]
+
+        class NeverProvesClient:
+            def chat(self, _messages, **_kwargs):
+                return CompletionResult("```lean\nstill_bad\n```", 10, 10, 0.0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            store = StateStore(tmp_root / ".autoresearch")
+            store.set_enabled(True)
+            cfg = RunConfig(
+                preset=PRESETS["local-openai"],
+                budget=BudgetPolicy(max_gpu_minutes_per_run=1.0),
+                rounds=5,
+                samples_per_round=2,
+                workers=1,
+                loop_until_budget=True,
+            )
+            outcomes = run_problems_loop(
+                lean_root=tmp_root,
+                store=store,
+                problems=[prob],
+                cfg=cfg,
+                client_factory=lambda: NeverProvesClient(),  # type: ignore[arg-type]
+                verify_fn=lambda *_args: VerifyResult(False, "lean_error", "nope"),
+                monotonic_fn=fake_monotonic,
+            )
+            self.assertEqual(len(outcomes), 1)
+            self.assertIn("per-run GPU time cap", outcomes[0].stop_reason)
+            self.assertLess(outcomes[0].attempts, 10)
+
 
 if __name__ == "__main__":
     unittest.main()

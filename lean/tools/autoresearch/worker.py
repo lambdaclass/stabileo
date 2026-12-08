@@ -215,6 +215,7 @@ def execute_claimed_run(
             max_usd_per_run=float(run.get("max_usd_per_run", 2.0)),
             max_usd_per_day=float(run.get("max_usd_per_day", 5.0)),
             max_gpu_minutes_per_day=float(run.get("max_gpu_minutes_per_day", 120.0)),
+            max_gpu_minutes_per_run=float(run.get("max_gpu_minutes_per_run", 0.0) or 0.0),
             max_attempts_per_problem=int(run.get("max_attempts_per_problem", 16)),
         ),
         model_override=str(run.get("model_override") or ""),
@@ -292,6 +293,8 @@ def execute_claimed_run(
         status = "failed"
         stop_reason = "heartbeat_lost"
     elif error_message is not None:
+        status = "failed"
+    elif not proved and stop_reason.startswith("provider_unreachable"):
         status = "failed"
     else:
         status = "completed"
