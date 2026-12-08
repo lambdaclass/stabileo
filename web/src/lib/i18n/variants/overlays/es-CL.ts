@@ -5,6 +5,7 @@ const overlay: Record<string, string> = {
   "bud.item.formwork": "Moldaje de {kind}",
   "bud.item.infill": "Relleno de albañilería",
   "bud.item.masonry": "Muro de albañilería de {unit}",
+  "building.wall.refused.noSupport": "Bajo el tabique no hay viga ni losa que reciba su peso: quedó como albañilería portante.",
   "check.deck.construction": "Chapa como moldaje",
   "codes.aggregate.formDimension": "d_agg = {dagg} mm excede 1/5 de la menor separación entre moldajes ({limit} mm).",
   "designData.crit.footingPedestalGrow.hint": "El fuste enterrado es la columna más este ancho en cada dirección (b₁ = d₁ + r): más recubrimiento contra el suelo y un apoyo para su moldaje (5 cm).",
@@ -28,9 +29,11 @@ const overlay: Record<string, string> = {
   "memo.qty.formwork": "Moldaje",
   "physical.desc.wall.masonry": "Muro de albañilería, a compresión y corte.",
   "physical.review.place.masonry": "albañilería",
-  "physical.typ.masonry": "de albañilería",
+  "physical.typ.infill": "de albañilería de relleno",
+  "physical.typ.masonry": "de albañilería portante",
   "plan.fw.title": "Planta de moldaje — {level}",
   "pro.codeMasonry": "Albañilería",
+  "rcSheets.leftOut.masonry": "{name} ({level}): albañilería portante. No se diseña como hormigón armado: la albañilería tiene su propio reglamento y su propia planilla.",
   "regulations.role.masonry": "Albañilería",
   "regulations.rolePurpose.masonry": "El reglamento de elementos de albañilería. El flujo de hormigón no lo usa.",
   "sel.infills": "Rellenos de albañilería",
@@ -40,7 +43,12 @@ const overlay: Record<string, string> = {
   "sfl.deck.phiMn": "φMn como moldaje (kN·m/m)",
   "sfl.note.composite": "La chapa como moldaje y luego como armadura (método de fluencia); la adherencia m-k queda a cargo de los ensayos del fabricante.",
   "sheet.kind.formwork": "Plantas de moldaje",
+  "spec.plateSystem.refused.noSupport": "Bajo el tabique no hay viga ni losa que reciba su peso: quedó como albañilería portante.",
+  "spec.plateSystemHint": "Qué es cada placa elegida, se haya dibujado como se haya dibujado: una losa (maciza, de viguetas, casetonada, alveolar, colaborante, postesada o sobre terreno), un tabique (de hormigón, de albañilería portante, de albañilería de relleno, divisorio no portante o de subsuelo) o una escalera o rampa. Cada placa ofrece los tipos que admite según cómo está: horizontal, inclinada o vertical. El análisis toma la rigidez y el peso de cada tipo: la albañilería portante con su módulo, el relleno con sus bielas y el tabique divisorio sólo como carga sobre lo que lo sostiene. Las cáscaras sueltas pasan a ser un elemento al darles un tipo.",
   "steel.family.masonry": "Albañilería",
+  "wall.gammaHint": "Peso de la albañilería sin revoque; sumale el revoque si lo lleva.",
+  "wall.typeHint.masonry": "Cáscaras de albañilería portante (Em = 1200·f'm), diseñadas por INPRES-CIRSOC 103 Parte III como encadenada simple, encadenada armada o reforzada.",
+  "wall.unitHint": "El mampuesto fija el peso de la albañilería (CIRSOC 101-1982, Tabla 1, sin revoque) y, con el mortero, su resistencia y su módulo (INPRES-CIRSOC 103 Parte III, Tablas 2.4 y 2.5).",
 };
 
 export default overlay;
