@@ -478,6 +478,7 @@ test.describe('@smoke the project’s properties, apart from saving and exportin
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-project-settings').click();
     await page.getByTestId('ps-page-regulations').click();
+    await page.getByTestId('role-info-concrete').locator('summary').click();
     await page.getByTestId('regs-edit-materials').click();
     await expect(page.getByTestId('project-settings')).toHaveCount(0);
   });
