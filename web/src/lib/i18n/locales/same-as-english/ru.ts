@@ -326,4 +326,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ground.layer.k0",
   "ground.layer.k0Auto",
   "ground.theory.undrainedClay.short",
+  'jointReport.seam.bolts',
+  'jointReport.fig.stressShort',
 ];

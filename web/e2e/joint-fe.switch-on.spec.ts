@@ -220,6 +220,47 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
+  test('@smoke the report of a joint carries its figures, the working of its checks, its pieces and their cost, and its pieces leave as DXF', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-more').click();
+    await page.getByTestId('joint-group-beamColumn').getByTestId('joint-new-beamColumn').click();
+    const desk = page.getByTestId('joint-workspace');
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+    await desk.getByTestId('joint-fe-find-limit').uncheck();
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('joint-fe-verdict')).toBeVisible({ timeout: 240_000 });
+    await desk.getByTestId('joint-fe-view-front').click();
+    await desk.getByTestId('joint-fe-keep').click();
+
+    await desk.getByTestId('joint-report-open').click();
+    const report = page.getByTestId('joint-report');
+    await expect(report).toBeVisible();
+    await expect(report.getByTestId('joint-report-busy')).toHaveCount(0, { timeout: 60_000 });
+    await expect(report.getByTestId('joint-report-shot')).toHaveCount(1);
+    const doc = () => report.getByTestId('joint-report-preview').getAttribute('srcdoc');
+    const detailed = (await doc())!;
+    expect(detailed).toContain('<svg');
+    expect(detailed).toContain('φRn');
+    expect(detailed).toMatch(/M20/);
+    expect(detailed).not.toContain('jointReport.');
+    await report.getByTestId('joint-report-mono').check();
+    await expect.poll(async () => (await doc())!.includes('!important')).toBe(true);
+    await report.getByTestId('joint-report-kind').locator('[data-value="bom"]').click();
+    await expect.poll(async () => (await doc())!.includes('φRn')).toBe(false);
+    expect(await doc()).toContain('<circle');
+    const download = page.waitForEvent('download');
+    await report.getByTestId('joint-report-dxf').click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/\.dxf$/);
+    await report.getByTestId('joint-report-close').click();
+    await expect(report).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('@smoke forces of a truss node that leave its node out of balance are said, balanced on the chord it bears on, and drawn', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];

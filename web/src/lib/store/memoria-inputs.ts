@@ -52,6 +52,7 @@ import type { MemoriaElement, MemoriaInput, ScopeEntry } from '../report/memoria
 import { lateralAnchorageRow, lateralReadingKey } from '../engine/design/lateral-anchorage-row';
 import { sheetDocuments } from './rc-sheets-documents';
 import { staleSteelSheet, steelSheetDocuments } from '../steel-sheets/documents';
+import { extraMemoriaElements } from '../report/memoria/extra';
 
 const TOL = 0.05;
 type Tr = (key: string, params?: Record<string, string | number>) => string;
@@ -361,6 +362,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
       notes: (d.assumptions ?? []).map((k) => tr(k)),
     });
   }
+  elements.push(...extraMemoriaElements(tr, locale));
   // Ribbed, hollow-core and composite-deck panels; drop panels and capitals; the mat; the piles.
   for (const p of specialPanels()) elements.push({ id: `sp-${p.key}`, family: 'slab', name: `${p.name} (${tr(`physical.typ.${p.typology}`)})`, data: [[tr('memo.el.span'), `${n2(p.reading.span)} m (${p.reading.dir})`]], rows: p.rows, notes: [] });
   for (const h of headChecks()) elements.push({ id: `hd-${h.nodeId}`, family: 'slab', name: `${tr('memo.el.node')} ${h.nodeId} — ${tr('memo.el.head')}`, data: [], rows: h.rows, notes: [] });

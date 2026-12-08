@@ -18,7 +18,9 @@
   import ContourLegend from '../../viewport/ContourLegend.svelte';
   import { t } from '../../../lib/i18n';
 
-  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null, loads = null }: {
+  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null, loads = null, onkeep }: {
+    /** Keep the view as it is framed now, for the report; no button when not given. */
+    onkeep?: (view: { from: [number, number, number]; target: [number, number, number]; span: number }) => void;
     geometry: FeJointGeometry;
     /** The forces of one combination on the members' ends, drawn as arrows; null for none. */
     loads?: { input: Pick<FeJointInput, 'members'>; forces: ReadonlyMap<string, [number, number, number, number, number, number]>; reaction?: { member: string; force: [number, number, number] } | null } | null;
@@ -62,6 +64,16 @@
   const VIEWS = { iso: [1, -1.3, 0.75], front: [0, -1, 0], top: [0, -0.018, 1], right: [1, 0, 0] } as const;
   type View = keyof typeof VIEWS;
   let looking: View = 'iso';
+
+  /** The view as framed now: where the camera looks from (towards the target), at what, and the height it frames. */
+  export function viewpoint(): { from: [number, number, number]; target: [number, number, number]; span: number } | null {
+    if (!renderer) return null;
+    const d = camera.position.clone().sub(controls.target);
+    const distance = d.length();
+    if (!(distance > 0)) return null;
+    d.divideScalar(distance);
+    return { from: [d.x, d.y, d.z], target: [controls.target.x, controls.target.y, controls.target.z], span: 2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) };
+  }
 
   export function fit(from: View = looking) {
     looking = from;
@@ -165,6 +177,7 @@
   <button class="jfv-fit" onclick={() => fit()} title={fitLabel} aria-label={fitLabel}>⤢</button>
   <div class="jfv-views" role="group" aria-label={t('view.presets')}>
     {#each Object.keys(VIEWS) as View[] as v (v)}<button type="button" onclick={() => fit(v)} title={t(`view.preset.${v}`)} data-testid="joint-fe-view-{v}">{t(`view.preset.${v}`)}</button>{/each}
+    {#if onkeep}<button type="button" class="jfv-keep" onclick={() => { const v = viewpoint(); if (v) onkeep(v); }} title={t('jointReport.keepView.hint')} data-testid="joint-fe-keep">◉ {t('jointReport.keepView')}</button>{/if}
   </div>
   {#if result}
     <ContourLegend title={legendTitle} unit={legendUnit} min={view.range.min} max={view.range.max} />
@@ -200,5 +213,6 @@
   .jfv-views { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; z-index: 10; }
   .jfv-views button { font: inherit; font-size: 0.7rem; padding: 3px 8px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: color-mix(in srgb, var(--st-surface) 90%, transparent); color: var(--st-text-2); cursor: pointer; }
   .jfv-views button:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .jfv-views .jfv-keep { margin-left: 6px; }
   .jfv-views button:focus-visible, .jfv-fit:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
 </style>

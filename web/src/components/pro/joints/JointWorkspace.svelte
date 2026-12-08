@@ -29,6 +29,7 @@
   import JointResults from './JointResults.svelte';
   import JointStart from './JointStart.svelte';
   import NumberField from './NumberField.svelte';
+  import JointReportDialog from './JointReportDialog.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -42,6 +43,13 @@
   let wide = $state(false);
   let side = $state<'forces' | 'results'>('forces');
   let focus = $state<((id: string) => boolean) | null>(null);
+  let reporting = $state(false);
+  function keep(v: { from: [number, number, number]; target: [number, number, number]; span: number }) {
+    if (!study) return;
+    const n = (study.gallery?.length ?? 0) + 1;
+    jointStudies.addShot(study.id, { caption: active ? tp('jointReport.shot.result', { n, field: t(`jointFe.field.${field}`) }) : tp('jointReport.shot.model', { n }), ...v, field: active ? field : null, caseId: active?.id ?? null });
+    uiStore.toast(tp('jointReport.kept', { n }), 'success');
+  }
 
   const watch = () => { void modelStore.model.jointStudies; void modelStore.modelVersion; void resultsStore.results3D; void resultsStore.perCombo3D; };
   const studies = $derived.by(() => { watch(); return jointStudies.list(); });
@@ -148,6 +156,7 @@
         </select>
       </label>
       <label class="jw-tool" title={t('jointFe.findLimit.why')}><input type="checkbox" checked={study.findLimit} onchange={(e) => update({ findLimit: e.currentTarget.checked })} disabled={running} data-testid="joint-fe-find-limit" /> {t('jointFe.findLimit')}</label>
+      <button type="button" class="jw-btn" onclick={() => (reporting = true)} disabled={running} data-testid="joint-report-open">{t('jointReport.open')}</button>
       <button type="button" class="jw-btn jw-go" onclick={analyze} disabled={!input || running} data-testid="joint-fe-run">{running ? t('jointStudy.analyzing') : t(fresh ? 'jointFe.rerun' : 'jointFe.run')}</button>
     {/if}
   {/snippet}
@@ -230,7 +239,7 @@
               {#if run?.status === 'stopped' && fresh}<p class="jw-dim">{t('jointStudy.stopped')}</p>{/if}
               <div class="jw-canvas">
                 {#if geometry}
-                  <JointFeViewer height="100%" {geometry} result={active} {view} {loads} focus={focus ?? (failure?.parts.length ? clash : null)} legendTitle={t(`jointFe.field.${field}`)} legendUnit={JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
+                  <JointFeViewer height="100%" {geometry} result={active} {view} {loads} onkeep={keep} focus={focus ?? (failure?.parts.length ? clash : null)} legendTitle={t(`jointFe.field.${field}`)} legendUnit={JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
                 {/if}
                 {#if running && run}
                   <div class="jw-over">
@@ -260,6 +269,7 @@
     </SplitPane>
   {/if}
 </StudyWorkspace>
+{#if reporting && study}<JointReportDialog current={study.id} onclose={() => (reporting = false)} />{/if}
 
 <style>
   .jw-tab { flex: none; display: inline-flex; align-items: stretch; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface-2); overflow: hidden; }

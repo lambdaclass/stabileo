@@ -1,0 +1,277 @@
+/**
+ * The figures of a joint's report, drawn as vectors: every plate as the slab it is (both faces and
+ * its edges), every bolt as its shank and heads, every weld along its seam, the concrete block as
+ * its box, all projected orthographically from a view and painted far to near, so a figure prints
+ * sharp at any size and reads in black and white. A result figure paints the plates' mesh with a
+ * field over their deformed shape, with its scale beside it. Weld diagrams plot the stresses of a
+ * seam along its length.
+ */
+import { colourFor } from '../../three/colour-maps';
+import { deformationScale, fieldRange, partRatio, plateField, type JointFeField } from '../../three/joint-fe-meshes';
+import type { FeCaseResult, FeJointGeometry, FeWeldResult, Vec3 } from '../../connection/fe/types';
+
+export type FigureView = 'iso' | 'front' | 'top' | 'right' | 'x' | 'y' | 'z';
+
+/** Where each view looks from, towards the joint, with Z up; plan is tipped a little so Z stays a valid up. */
+export const VIEW_FROM: Record<FigureView, Vec3> = {
+  iso: [1, -1.3, 0.75], front: [0, -1, 0], top: [0, -0.018, 1], right: [1, 0, 0],
+  x: [1, 0, 0], y: [0, -1, 0], z: [0, -0.018, 1],
+};
+
+/** A saved camera of the joint viewer: where it looks from, at what, and how much of the joint it frames. */
+export interface Viewpoint { from: Vec3; target?: Vec3; span?: number }
+
+export interface FigureStyle { width: number; height: number; mono?: boolean; labels?: Map<string, string> | null }
+
+const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a: Vec3): Vec3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** The camera of a view: screen right, screen up and the direction towards the eye. */
+export function cameraOf(from: Vec3): { right: Vec3; up: Vec3; toward: Vec3 } {
+  const toward = unit(from);
+  let right = cross([0, 0, 1], toward);
+  if (Math.hypot(...right) < 1e-9) right = [1, 0, 0];
+  right = unit(right);
+  return { right, up: cross(toward, right), toward };
+}
+
+type Face = { points: Vec3[]; fill: string; stroke: string; width: number; depth: number; part: string; opacity?: number };
+type Mark = { at: Vec3; text: string };
+
+const STEEL = [0xb8c4cf, 0x8fb4d9, 0x5d6b78, 0xe0a030, 0x9aa0a6];
+const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+function shade(colour: number, k: number, mono: boolean): string {
+  const r = (colour >> 16) & 255, g = (colour >> 8) & 255, b = colour & 255;
+  if (mono) { const l = Math.round((0.3 * r + 0.59 * g + 0.11 * b) * k); return `rgb(${l},${l},${l})`; }
+  return `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)})`;
+}
+const LIGHT = unit([0.35, -0.55, 0.75]);
+const lit = (n: Vec3) => 0.62 + 0.38 * Math.abs(dot(unit(n), LIGHT));
+
+/** The faces of a plate as a slab: its two faces and one side per edge of its outline. */
+function slab(p: FeJointGeometry['plates'][number], colour: number, mono: boolean): Omit<Face, 'depth'>[] {
+  const n = unit(cross(p.u, p.v)), h = p.thickness / 2;
+  const at = (x: number, y: number, s: number): Vec3 => add(add(add(p.origin, p.u, x), p.v, y), n, s * h);
+  const top = p.outline.map(([x, y]) => at(x, y, 1)), bottom = p.outline.map(([x, y]) => at(x, y, -1));
+  const stroke = mono ? '#222' : '#1d2731';
+  const out: Omit<Face, 'depth'>[] = [
+    { points: top, fill: shade(colour, lit(n), mono), stroke, width: 0.6, part: p.id },
+    { points: bottom, fill: shade(colour, lit(n), mono), stroke, width: 0.6, part: p.id },
+  ];
+  for (let i = 0; i < p.outline.length; i++) {
+    const j = (i + 1) % p.outline.length;
+    const side = [top[i]!, top[j]!, bottom[j]!, bottom[i]!];
+    out.push({ points: side, fill: shade(colour, lit(cross(sub(side[1]!, side[0]!), n)) * 0.92, mono), stroke, width: 0.4, part: p.id });
+  }
+  return out;
+}
+
+/** A bolt as a prism along its axis with a hexagon at each head. */
+function boltFaces(b: FeJointGeometry['bolts'][number], mono: boolean): Omit<Face, 'depth'>[] {
+  const axis = unit(sub(b.end, b.head));
+  const ref: Vec3 = Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const e1 = unit(cross(axis, ref)), e2 = cross(axis, e1);
+  const ring = (c: Vec3, r: number, sides: number) => Array.from({ length: sides }, (_, k) => {
+    const a = (2 * Math.PI * k) / sides;
+    return add(add(c, e1, r * Math.cos(a)), e2, r * Math.sin(a));
+  });
+  const colour = STEEL[2]!, stroke = mono ? '#111' : '#1d2731';
+  const out: Omit<Face, 'depth'>[] = [];
+  const cap = Math.max(0.6 * b.diameter, 0.004);
+  const heads: [Vec3, Vec3][] = [[add(b.head, axis, -cap), b.head]];
+  if (!b.anchored) heads.push([b.end, add(b.end, axis, cap)]);
+  for (const [a, z] of heads) {
+    const lo = ring(a, b.headDiameter / 2, 6), hi = ring(z, b.headDiameter / 2, 6);
+    out.push({ points: lo, fill: shade(colour, lit(axis), mono), stroke, width: 0.5, part: b.id }, { points: hi, fill: shade(colour, lit(axis), mono), stroke, width: 0.5, part: b.id });
+    for (let k = 0; k < 6; k++) out.push({ points: [lo[k]!, lo[(k + 1) % 6]!, hi[(k + 1) % 6]!, hi[k]!], fill: shade(colour, lit(sub(lo[k]!, a)), mono), stroke, width: 0.3, part: b.id });
+  }
+  const lo = ring(b.head, b.diameter / 2, 8), hi = ring(b.end, b.diameter / 2, 8);
+  for (let k = 0; k < 8; k++) out.push({ points: [lo[k]!, lo[(k + 1) % 8]!, hi[(k + 1) % 8]!, hi[k]!], fill: shade(colour, lit(sub(lo[k]!, b.head)), mono), stroke: 'none', width: 0, part: b.id });
+  return out;
+}
+
+/** A weld along its seam: a thin band across the seam, as wide as the weld's leg. */
+function weldFaces(w: FeJointGeometry['welds'][number], toward: Vec3, mono: boolean): Omit<Face, 'depth'>[] {
+  const along = unit(sub(w.until, w.from));
+  let across = cross(along, toward);
+  if (Math.hypot(...across) < 1e-6) across = cross(along, [0, 0, 1]);
+  across = unit(across);
+  const half = Math.max(w.throat * Math.SQRT2, 0.004) / 2;
+  return [{ points: [add(w.from, across, half), add(w.until, across, half), add(w.until, across, -half), add(w.from, across, -half)], fill: mono ? '#555' : hex(STEEL[3]!), stroke: 'none', width: 0, part: w.id }];
+}
+
+function blockFaces(b: NonNullable<FeJointGeometry['block']>, mono: boolean): Omit<Face, 'depth'>[] {
+  const [a1, a2, a3] = b.axes, [l, w, d] = b.size;
+  const corner = (i: number, j: number, k: number) => add(add(add(b.origin, a1, (i - 0.5) * l), a2, (j - 0.5) * w), a3, -k * d);
+  const faces: [number, number, number][][] = [
+    [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+    [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]],
+    [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]],
+  ];
+  return faces.map((f) => {
+    const points = f.map(([i, j, k]) => corner(i, j, k));
+    return { points, fill: mono ? '#cfcfcf' : '#c9c3b8', stroke: mono ? '#444' : '#6b655c', width: 0.5, part: 'block', opacity: 0.55 };
+  });
+}
+
+interface Frame { toScreen: (p: Vec3) => [number, number]; depth: (p: Vec3) => number; scale: number }
+
+/** Fit the points into the figure with a margin, as seen from `from`; a viewpoint's span and target frame it instead. */
+function frameOf(points: Vec3[], from: Vec3, style: FigureStyle, view?: Viewpoint, margin = 0.08): Frame {
+  const { right, up, toward } = cameraOf(from);
+  const xs = points.map((p) => dot(p, right)), ys = points.map((p) => dot(p, up));
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (view?.target && view.span) {
+    const cx = dot(view.target, right), cy = dot(view.target, up);
+    x0 = cx - view.span / 2; x1 = cx + view.span / 2; y0 = cy - view.span / 2; y1 = cy + view.span / 2;
+  }
+  const w = style.width * (1 - 2 * margin), h = style.height * (1 - 2 * margin);
+  const scale = Math.min(w / Math.max(x1 - x0, 1e-6), h / Math.max(y1 - y0, 1e-6));
+  const ox = style.width / 2 - ((x0 + x1) / 2) * scale, oy = style.height / 2 + ((y0 + y1) / 2) * scale;
+  return { toScreen: (p) => [ox + dot(p, right) * scale, oy - dot(p, up) * scale], depth: (p) => dot(p, toward), scale };
+}
+
+function render(faces: Omit<Face, 'depth'>[], marks: Mark[], frame: Frame, style: FigureStyle, extra = ''): string {
+  const placed: Face[] = faces.map((f) => ({ ...f, depth: f.points.reduce((s, p) => s + frame.depth(p), 0) / f.points.length }));
+  placed.sort((a, b) => a.depth - b.depth);
+  const body = placed.map((f) => {
+    const pts = f.points.map((p) => frame.toScreen(p).map(r2).join(',')).join(' ');
+    return `<polygon points="${pts}" fill="${f.fill}" stroke="${f.stroke}" stroke-width="${f.width}"${f.opacity !== undefined ? ` fill-opacity="${f.opacity}"` : ''} stroke-linejoin="round"/>`;
+  }).join('');
+  const text = marks.map((m) => {
+    const [x, y] = frame.toScreen(m.at);
+    return `<text x="${r2(x)}" y="${r2(y)}" font-size="11" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(m.text)}</text>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${style.width} ${style.height}" width="${style.width}" height="${style.height}"><rect width="100%" height="100%" fill="#fff"/>${body}${text}${extra}</svg>`;
+}
+
+const isMember = (part: string) => /^m\d+$/.test(part);
+const memberOf = (plate: string) => plate.split('/')[0]!;
+
+/** Where to write each member's name: a little past the cut end of its stub. */
+function endMarks(geometry: FeJointGeometry, labels: Map<string, string> | null | undefined): Mark[] {
+  if (!labels) return [];
+  return geometry.ends.map((e) => ({ at: e.point, text: labels.get(e.member) ?? e.member }));
+}
+
+/** The joint as it is built: members, plates, bolts, welds and the concrete block, from `from`. */
+export function modelFigure(geometry: FeJointGeometry, from: Vec3, style: FigureStyle, view?: Viewpoint): string {
+  const mono = !!style.mono;
+  const faces: Omit<Face, 'depth'>[] = [];
+  for (const p of geometry.plates) faces.push(...slab(p, isMember(memberOf(p.part)) ? STEEL[0]! : STEEL[1]!, mono));
+  for (const b of geometry.bolts) faces.push(...boltFaces(b, mono));
+  const { toward } = cameraOf(from);
+  for (const w of geometry.welds) faces.push(...weldFaces(w, toward, mono));
+  if (geometry.block) faces.push(...blockFaces(geometry.block, mono));
+  const frame = frameOf(faces.flatMap((f) => f.points), from, style, view);
+  return render(faces, endMarks(geometry, style.labels), frame, style);
+}
+
+/** A scale bar for a field: the colours from its least to its largest value, with both written and the unit. */
+function legend(style: FigureStyle, range: { min: number; max: number }, unit: string, title: string, mono: boolean): string {
+  const x = style.width - 46, y = 28, h = Math.min(220, style.height - 70), steps = 24;
+  const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
+  const bands = Array.from({ length: steps }, (_, k) => {
+    const t = 1 - (k + 0.5) / steps, v = range.min + t * (range.max - range.min);
+    const fill = mono ? shade(0xffffff, 0.25 + 0.7 * (1 - t), true) : hex(colourFor('shell', v, range.min, range.max));
+    return `<rect x="${x}" y="${r2(y + (k * h) / steps)}" width="14" height="${r2(h / steps + 0.5)}" fill="${fill}"/>`;
+  }).join('');
+  const label = (v: number, at: number) => `<text x="${x - 4}" y="${r2(at + 4)}" font-size="10" text-anchor="end" font-family="Helvetica, Arial, sans-serif">${fmt(v)}</text>`;
+  return `<g>${bands}<rect x="${x}" y="${y}" width="14" height="${h}" fill="none" stroke="#333" stroke-width="0.6"/>${label(range.max, y)}${label((range.min + range.max) / 2, y + h / 2)}${label(range.min, y + h)}<text x="${x + 7}" y="${y - 10}" font-size="10" text-anchor="middle" font-family="Helvetica, Arial, sans-serif">${esc(title)}${unit ? ` [${esc(unit)}]` : ''}</text></g>`;
+}
+
+export interface ResultFigureOptions {
+  field: JointFeField | 'status';
+  /** Draw the plates where the analysis left them, at the scale that shows the largest move as a twentieth of the joint. */
+  deformed?: boolean;
+  mesh?: boolean;
+  strainLimit?: number;
+  title?: string;
+}
+
+/**
+ * A result over the joint: each plate's mesh painted with a field (or by whether its part holds,
+ * for `status`), the bolts and welds coloured by their worst ratio, from `from`.
+ */
+export function resultFigure(geometry: FeJointGeometry, result: FeCaseResult, from: Vec3, style: FigureStyle, options: ResultFigureOptions, view?: Viewpoint): string {
+  const mono = !!style.mono;
+  const a = result.analysis;
+  const strainLimit = options.strainLimit ?? 0.05;
+  const scale = options.deformed ? deformationScale(a) : 0;
+  const status = options.field === 'status';
+  const range = status ? { min: 0, max: 1 } : fieldRange(a, options.field as JointFeField, strainLimit);
+  const ok = mono ? '#d9d9d9' : '#7cc47f', near = mono ? '#a6a6a6' : '#e8c547', bad = mono ? '#555' : '#d9534f';
+  const statusFill = (ratio: number) => (ratio > 1 + 1e-9 ? bad : ratio >= 0.95 ? near : ok);
+  const stroke = options.mesh ? (mono ? '#666' : 'rgba(29,39,49,0.35)') : 'none';
+  const faces: Omit<Face, 'depth'>[] = [];
+  for (const p of a.plates) {
+    const values = status ? null : plateField(p, options.field as JointFeField, strainLimit);
+    const partFill = status ? statusFill(partRatio(result, p.id)) : '';
+    const at = (i: number): Vec3 => add(p.nodes[i]!, p.displacement[i]!, scale);
+    for (const q of p.quads) {
+      const fill = status ? partFill : (() => {
+        const v = (values![q[0]]! + values![q[1]]! + values![q[2]]! + values![q[3]]!) / 4;
+        return mono ? shade(0xffffff, 0.25 + 0.7 * (1 - (v - range.min) / Math.max(range.max - range.min, 1e-12)), true) : hex(colourFor('shell', v, range.min, range.max));
+      })();
+      faces.push({ points: [at(q[0]), at(q[1]), at(q[2]), at(q[3])], fill, stroke, width: 0.25, part: p.id });
+    }
+  }
+  for (const b of geometry.bolts) for (const f of boltFaces(b, mono)) faces.push(status ? { ...f, fill: statusFill(partRatio(result, b.id)) } : f);
+  const { toward } = cameraOf(from);
+  for (const w of geometry.welds) for (const f of weldFaces(w, toward, mono)) faces.push(status ? { ...f, fill: statusFill(partRatio(result, w.id)) } : f);
+  if (geometry.block) faces.push(...blockFaces(geometry.block, mono));
+  const frame = frameOf(faces.flatMap((f) => f.points), from, { ...style, width: style.width - 60 }, view);
+  const key = status ? statusKey(style, ok, near, bad) : legend(style, range, unitOf(options.field as JointFeField), options.title ?? '', mono);
+  return render(faces, endMarks(geometry, style.labels), frame, style, key);
+}
+
+const UNITS: Partial<Record<JointFeField, string>> = { stress: 'MPa', plasticStrain: '%', displacement: 'mm', contactPressure: 'MPa' };
+const unitOf = (f: JointFeField) => UNITS[f] ?? '';
+
+function statusKey(style: FigureStyle, ok: string, near: string, bad: string): string {
+  const x = style.width - 110, rows: [string, string][] = [[ok, 'η < 0.95'], [near, '0.95 ≤ η ≤ 1'], [bad, 'η > 1']];
+  return `<g font-family="Helvetica, Arial, sans-serif" font-size="10">${rows.map(([c, t], k) => `<rect x="${x}" y="${20 + k * 16}" width="12" height="12" fill="${c}" stroke="#333" stroke-width="0.5"/><text x="${x + 18}" y="${30 + k * 16}">${esc(t)}</text>`).join('')}</g>`;
+}
+
+/**
+ * The stresses of a weld along its seam: σ⊥, τ⊥ and τ∥ at each point, and the equivalent stress
+ * against the weld's strength, in MPa.
+ */
+export function weldDiagram(weld: FeWeldResult, strength: number, style: FigureStyle, names: { perpendicular: string; shearAcross: string; shearAlong: string; equivalent: string; strength: string; along: string }): string {
+  const mono = !!style.mono;
+  const pts = weld.points;
+  if (pts.length === 0) return '';
+  const at: number[] = [];
+  let run = 0;
+  for (let i = 0; i < pts.length; i++) { if (i > 0) run += Math.hypot(...sub(pts[i]!.position, pts[i - 1]!.position)); at.push(run); }
+  const k = 1e-3;
+  const series = [
+    { name: names.perpendicular, values: pts.map((p) => p.stress[0] * k), colour: mono ? '#000' : '#2b6cb0', dash: '' },
+    { name: names.shearAcross, values: pts.map((p) => p.stress[1] * k), colour: mono ? '#000' : '#2f855a', dash: '4 3' },
+    { name: names.shearAlong, values: pts.map((p) => p.stress[2] * k), colour: mono ? '#000' : '#b7791f', dash: '1 3' },
+    { name: names.equivalent, values: pts.map((p) => p.equivalentStress * k), colour: mono ? '#000' : '#c53030', dash: '' },
+  ];
+  const all = [...series.flatMap((s) => s.values), strength * k, 0];
+  const lo = Math.min(...all), hi = Math.max(...all);
+  const L = Math.max(run, 1e-6), W = style.width, H = style.height, x0 = 48, x1 = W - 12, y0 = 14, y1 = H - 46;
+  const X = (s: number) => x0 + (s / L) * (x1 - x0), Y = (v: number) => y1 - ((v - lo) / Math.max(hi - lo, 1e-9)) * (y1 - y0);
+  const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1));
+  const lines = series.map((s) => `<polyline fill="none" stroke="${s.colour}" stroke-width="${s.name === names.equivalent ? 1.8 : 1.2}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''} points="${s.values.map((v, i) => `${r2(X(at[i]!))},${r2(Y(v))}`).join(' ')}"/>`).join('');
+  const limit = `<line x1="${x0}" x2="${x1}" y1="${r2(Y(strength * k))}" y2="${r2(Y(strength * k))}" stroke="${mono ? '#000' : '#c53030'}" stroke-width="0.8" stroke-dasharray="6 3"/>`;
+  const axes = `<line x1="${x0}" x2="${x1}" y1="${r2(Y(0))}" y2="${r2(Y(0))}" stroke="#888" stroke-width="0.5"/><line x1="${x0}" x2="${x0}" y1="${y0}" y2="${y1}" stroke="#333" stroke-width="0.6"/>`;
+  const ticks = [lo, (lo + hi) / 2, hi].map((v) => `<text x="${x0 - 4}" y="${r2(Y(v) + 3)}" font-size="9" text-anchor="end">${fmt(v)}</text>`).join('')
+    + `<text x="${x0}" y="${y1 + 12}" font-size="9">0</text><text x="${x1}" y="${y1 + 12}" font-size="9" text-anchor="end">${fmt(L * 1000)} mm</text><text x="${(x0 + x1) / 2}" y="${y1 + 12}" font-size="9" text-anchor="middle">${esc(names.along)}</text>`;
+  let at0 = x0;
+  const key = [...series.map((s) => ({ name: s.name, colour: s.colour, dash: s.dash })), { name: names.strength, colour: mono ? '#000' : '#c53030', dash: '6 3' }]
+    .map((s) => {
+      const x = at0;
+      at0 += 26 + s.name.length * 5.2;
+      return `<line x1="${r2(x)}" x2="${r2(x + 16)}" y1="${H - 12}" y2="${H - 12}" stroke="${s.colour}" stroke-width="1.4"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/><text x="${r2(x + 20)}" y="${H - 9}" font-size="9">${esc(s.name)}</text>`;
+    }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Helvetica, Arial, sans-serif"><rect width="100%" height="100%" fill="#fff"/>${axes}${limit}${lines}${ticks}${key}<text x="8" y="${(y0 + y1) / 2}" font-size="9" transform="rotate(-90 8 ${(y0 + y1) / 2})" text-anchor="middle">MPa</text></svg>`;
+}
