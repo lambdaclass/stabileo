@@ -755,6 +755,7 @@ const PLACE: Record<string, { step: string; rail: string }> = {
   list: { step: 'size', rail: 'desk-rail-list' },
   steel: { step: 'size', rail: 'desk-rail-steel' },
   connections: { step: 'size', rail: 'desk-rail-connections' },
+  steelInventory: { step: 'size', rail: 'desk-rail-steelInventory' },
   codes: { step: 'size', rail: 'desk-rail-codes' },
   detailing: { step: 'detail', rail: 'desk-rail-detailing' },
   documents: { step: 'document', rail: 'desk-rail-documents' },

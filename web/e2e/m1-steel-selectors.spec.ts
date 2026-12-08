@@ -21,7 +21,7 @@
  * rather than a presence check, because "the field is filled in" is true in the failure mode.
  */
 
-import { test, expect, PRO_URL, clickStage, ribbonCmd } from './fixtures';
+import { test, expect, PRO_URL, clickStage, ribbonCmd, designPlace } from './fixtures';
 import { insertGenerated, pickGenerator, placeButton } from './generator-helpers';
 import type { Page } from '@playwright/test';
 
@@ -29,7 +29,8 @@ const STAGE_OF = { generators: 'model', steel: 'design' } as const;
 
 async function openTab(page: Page, tab: 'generators' | 'steel'): Promise<void> {
   await clickStage(page, STAGE_OF[tab]);
-  await ribbonCmd(page, tab);
+  if (tab === 'steel') await designPlace(page, 'steelInventory');
+  else await ribbonCmd(page, tab);
 }
 
 async function openGenerators(page: Page): Promise<void> {

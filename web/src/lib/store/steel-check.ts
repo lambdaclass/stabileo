@@ -26,7 +26,7 @@ export function* steelVerificationSteps(spec?: SteelSpec): Generator<{ done: num
   const results3D = resultsStore.results3D;
   const { perCombo, combinations: combos, withheld } = stationDemandBasis();
   if (!results3D || withheld) return { refused: 'noResults' };
-  const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
+  const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports, designData: modelStore.designData };
   const { demands, stations } = computeStationDemands(perCombo, combos, md as never);
   /*
    * The whole of each member's lengths: `chain`, so F.1.1 reads the diagram over the unbraced

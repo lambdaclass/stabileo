@@ -52,9 +52,9 @@ export function planLoadPatch(l: Pick<PlanLoad, 'kind' | 'points' | 'value' | 'w
   return { outline: [{ x: p.x - h, y: p.y - h }, { x: p.x + h, y: p.y - h }, { x: p.x + h, y: p.y + h }, { x: p.x - h, y: p.y + h }], q: l.value / (l.size * l.size) };
 }
 
-/** Whether a slab at `z` lies under the point. */
+/** Whether a slab at `z` lies under the point, not one of its holes. */
 function slabUnder(p: P2, z: number): boolean {
-  return slabOutlines().some((s) => Math.abs(s.z - z) < 1e-6 && insidePolygon(p, s.pts));
+  return slabOutlines().some((s) => Math.abs(s.z - z) < 1e-6 && insidePolygon(p, s.pts) && !(s.holes ?? []).some((h) => insidePolygon(p, h)));
 }
 
 const ccw = (ps: P2[]): P2[] => (ps.reduce((s, p, i) => { const q = ps[(i + 1) % ps.length]!; return s + p.x * q.y - q.x * p.y; }, 0) < 0 ? [...ps].reverse() : ps);

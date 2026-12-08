@@ -198,4 +198,35 @@ test.describe('@smoke the Building mode in steps', () => {
     expect(def.drawn).toEqual({ kind: 'line', value: 6 });
     expect(def.q, '6 kN/m over the 15 cm the faces are apart').toBeCloseTo(40, 6);
   });
+
+  test('the loads step lays every load on what carries it before any solve: the storey\'s load stands on its slab, q times its area, and is hidden until asked', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-grid').click();
+    await page.getByTestId('grid-bays-x').fill('6');
+    await page.getByTestId('grid-generate-x').click();
+    await page.getByTestId('grid-bays-y').fill('5');
+    await page.getByTestId('grid-generate-y').click();
+    await page.getByTestId('grid-heights').fill('3');
+    await page.getByTestId('grid-generate-levels').click();
+    await placeFrameFromGrid(page, { levelTo: 'N1' });
+    await placeSlabsFromGrid(page);
+    await ribbonCmd(page, 'building');
+    await page.getByTestId('building-tab-review').click();
+    await page.getByTestId('storey-dead-N1').fill('2');
+    await page.getByTestId('storey-dead-N1').press('Enter');
+    expect(await page.evaluate(() => window.__stabileo.loadsShown()), 'hidden until asked').toBe(false);
+    await page.getByTestId('building-loads-show').check();
+    expect(await page.evaluate(() => window.__stabileo.loadsShown())).toBe(true);
+    await expect(page.getByTestId('building-loads-unready')).toHaveCount(0);
+    type L = { type: string; data: { fromDef?: number; quadId?: number; on?: string; q?: number } };
+    const total = async () => page.evaluate(() => {
+      const p = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: Array<[number, { x: number; y: number }]>; quads?: Array<[number, { nodes: number[] }]>; plates?: Array<[number, { nodes: number[] }]>; loads: L[] } };
+      const ns = new Map(p.snapshot.nodes), qs = new Map(p.snapshot.quads ?? []), ps = new Map(p.snapshot.plates ?? []);
+      const area = (ids: number[]) => { const pts = ids.map((i) => ns.get(i)!); let a = 0; pts.forEach((u, i) => { const v = pts[(i + 1) % pts.length]!; a += u.x * v.y - v.x * u.y; }); return Math.abs(a) / 2; };
+      return p.snapshot.loads.filter((l) => l.data.fromDef !== undefined && l.type === 'surface3d')
+        .reduce((s, l) => s + l.data.q! * area((l.data.on === 'plate' ? ps : qs).get(l.data.quadId!)!.nodes), 0);
+    });
+    expect(await total(), 'the slab\'s 6 × 5 m at 2 kN/m², once').toBeCloseTo(60, 6);
+  });
 });
+

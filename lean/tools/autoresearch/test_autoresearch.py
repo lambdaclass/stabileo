@@ -773,6 +773,73 @@ class AutoresearchTests(unittest.TestCase):
             self.assertTrue(outcome.proved)
             self.assertEqual(outcome.attempts, 2)
 
+    def test_execute_claimed_run_forwards_workers_and_resolves_relative_proof_from_lean_root(self) -> None:
+        from tools.autoresearch.worker import execute_claimed_run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            lean_root = Path(tmp) / "lean_tree"
+            (lean_root / "structlean").mkdir(parents=True)
+            (lean_root / "structlean" / "OPEN_PROBLEMS.md").write_text(
+                "## OP-07: Sample\n```lean\ntheorem op07_demo : True := by sorry\n```\n",
+                encoding="utf-8",
+            )
+            rel_out = Path("AutoresearchOut/OP_07_demo.lean")
+            full_out = lean_root / rel_out
+            full_out.parent.mkdir(parents=True, exist_ok=True)
+            full_out.write_text("import Mathlib\ntheorem op07_demo : True := by trivial\n", encoding="utf-8")
+
+            captured_cfg: list[RunConfig] = []
+            completed_payloads: list[dict[str, object]] = []
+
+            class FakeClient:
+                def heartbeat(self, _run_id, _payload):
+                    return {"should_stop": False}
+
+                def complete(self, _run_id, payload):
+                    completed_payloads.append(payload)
+
+            def fake_run_fn(*, lean_root, store, problems, cfg):
+                captured_cfg.append(cfg)
+                return [
+                    RunOutcome(
+                        run_id="run-1",
+                        problem_id="OP-07",
+                        proved=True,
+                        attempts=2,
+                        stop_reason="proved",
+                        output_file=rel_out,
+                        axioms=["propext"],
+                    )
+                ]
+
+            store = StateStore(Path(tmp) / "state")
+            claimed = {
+                "run": {
+                    "id": "run-uuid-1",
+                    "preset": "local-openai",
+                    "problem": "OP-07",
+                    "workers": 6,
+                    "rounds": 2,
+                    "samples_per_round": 4,
+                    "dry_run": True,
+                },
+                "lease_token": "lease-abc",
+                "credentials": {},
+            }
+            execute_claimed_run(
+                lean_root=lean_root,
+                store=store,
+                client=FakeClient(),  # type: ignore[arg-type]
+                claimed=claimed,
+                max_workers=4,
+                run_fn=fake_run_fn,
+            )
+            self.assertEqual(len(captured_cfg), 1)
+            self.assertEqual(captured_cfg[0].workers, 4)  # capped by worker max_workers=4
+            self.assertEqual(len(completed_payloads), 1)
+            self.assertIn("theorem op07_demo", str(completed_payloads[0].get("proof_code", "")))
+            self.assertEqual(completed_payloads[0].get("axioms"), ["propext"])
+
 
 if __name__ == "__main__":
     unittest.main()

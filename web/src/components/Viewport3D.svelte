@@ -16,6 +16,8 @@
   import { nextMember } from '../lib/store/next-member.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
   import { meshRunning } from '../lib/store/mesh-progress.svelte';
+  import { jointReview } from '../lib/store/joint-review.svelte';
+  import { syncJointMarks } from '../lib/viewport3d/joint-marks';
   import { i18n, t, tp } from '../lib/i18n';
   import * as THREE from 'three';
   import '../styles/viewer-chrome.css';
@@ -51,9 +53,9 @@
   import { cadCursor, drawGlyphOf } from '../lib/viewport3d/draw-glyphs';
   import { circulationShellKeys } from '../lib/model/building/circulation-on-plan';
   import { isInternalZone } from '../lib/model/use-zones';
-  import { asBuiltShown, buildingDetailSpecs } from '../lib/viewport3d/building-detail';
-  import { byElement, modelColours } from '../lib/viewport3d/model-colours.svelte';
-  import { buildBuildingDetail } from '../lib/three/slab-detail';
+  import { asBuiltShown, buildingDetailSpecs, carriedUnderRay } from '../lib/viewport3d/building-detail';
+  import { byElement, colourSignature, modelColours } from '../lib/viewport3d/model-colours.svelte';
+  import { buildBuildingDetail, dimBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
   import { underlayView } from '../lib/store/underlay-view.svelte';
   import { syncFootings } from '../lib/three/footings-3d';
@@ -126,7 +128,7 @@
   import { updateGrid as _updateGrid, gridLayout, gridKey, createFatAxes as _createFatAxes, addAxisLabels as _addAxisLabels } from '../lib/viewport3d/grid';
   import { syncNodes as _syncNodes, syncElements as _syncElements, syncSupports as _syncSupports, syncLoads as _syncLoads, syncShells as _syncShells, syncSelection as _syncSelection, syncLocalAxes as _syncLocalAxes, syncMemberOffsets as _syncMemberOffsets, syncShellOffsets as _syncShellOffsets, applyElementVisibility, ghostDetailedSlabs, type SceneSyncContext } from '../lib/viewport3d/scene-sync';
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
-  import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, renderedShellContour, renderedResultLayer, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
+  import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, renderedShellContour, renderedResultLayer, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, deformedOnScreen, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
   import { applyLowDetail, isHeavyModel } from '../lib/viewport3d/lod';
   import { meshHidden, shellContourActive } from '../lib/viewport3d/shell-members';
   import { buildTimelapse, FORMAT_SIZE } from '../lib/store/build-timelapse.svelte';
@@ -1205,7 +1207,7 @@
     });
 
     // Listen for global zoom-to-fit event (dispatched by F key from Toolbar)
-    const handleZoomToFitEvent = () => { zoomToFit(); }; // zoomToFit() calls invalidate() internally
+    const handleZoomToFitEvent = (e: Event) => { zoomToFit({ tight: (e as CustomEvent<{ tight?: boolean } | null>).detail?.tight === true }); }; // zoomToFit() calls invalidate() internally
     window.addEventListener('stabileo-zoom-to-fit', handleZoomToFitEvent);
     /*
      * The preset views, asked for from outside.
@@ -1587,9 +1589,10 @@
 
   $effect(() => { if (__PUBLIC_FEATURES__.proRcSheets && sceneHost.solo) untrack(() => { handleMouseLeave(); uiStore.clearSelection(); }); });
   // The colours by element: a change of scheme or colour, of how members are coloured, or of what an element is.
+  const colourGroups = $derived(byElement() ? colourSignature(modelStore.model.groups) : '');
   $effect(() => {
     if (sceneHeld()) return;
-    void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void modelStore.model.groups;
+    void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void colourGroups;
     untrack(() => { syncElements(); syncShells(); syncSelection(); });
     invalidate();
   });
@@ -1649,6 +1652,7 @@
     if (sceneHeld()) return;
     uiStore.renderMode3D;
     syncElements();
+    syncLoads();
     invalidate();
   });
 
@@ -2098,12 +2102,24 @@
   // The building drawn as built in the solid and sections views (PRO): ribbed and hollow-core slabs, steps.
   let detailGroup: THREE.Group | null = null;
   $effect(() => {
-    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs; void modelColours.version; void uiStore.elementColorMode;
-    const on = asBuiltShown();
+    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs; void modelColours.version; void uiStore.elementColorMode; void uiStore.selectedPlates;
+    const asBuilt = asBuiltShown();
+    // What is a load and not a shell (a stair as loads, an infill, a partition) is drawn in every PRO view but the plan, which draws it its own way.
+    const on = asBuilt || (uiStore.analysisMode === 'pro' && !uiStore.planView3D);
     if (!scene) return;
     if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
-    if (on) { const d = buildingDetailSpecs(); detailGroup = buildBuildingDetail(d.slabs, d.stairs); if (detailGroup) scene.add(detailGroup); }
+    if (on) { const d = buildingDetailSpecs(asBuilt); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) { dimBuildingDetail(detailGroup, untrack(deformedOnScreen)); scene.add(detailGroup); } }
     if (sceneCtx) ghostDetailedSlabs(sceneCtx);
+    invalidate();
+  });
+
+  // The joints a review found, marked where they are, and the pass sweeping the model (PRO).
+  let jointMarksGroup: THREE.Group | null = null;
+  $effect(() => {
+    const on = jointReview.marks && uiStore.analysisMode === 'pro';
+    const state = { findings: on ? jointReview.findings : [], dismissed: jointReview.dismissed, hovered: jointReview.hovered, fixed: on ? jointReview.fixed : [], sweep: on ? jointReview.sweep : null };
+    if (!scene) return;
+    jointMarksGroup = syncJointMarks(scene, jointMarksGroup, state, untrack(shouldProject2DModel));
     invalidate();
   });
 
@@ -2480,6 +2496,7 @@
     }
     const b = best as { x: number; y: number; d: number; mode: string; label: string } | null;
     if (b) { restOn(b); return { x: b.x, y: b.y, mode: b.mode, label: t(b.label) }; }
+    resting = null;
     if (near) return { x: near.x, y: near.y, mode: 'nearest', label: t('osnap.nearest') };
     if (planDraw.aids.track && planDraw.acquired.length) {
       const tr = tracked(ground, planDraw.acquired, tol);
@@ -3765,6 +3782,12 @@
       const whole = uiStore.shellPickScope === 'plate';
       const drawn = whole ? drawnOnPlanAt() : null;
       if (drawn !== null) { selectPhysical([drawn], addToSel); return true; }
+      // A stair put as loads, or an infill or partition, has no shell: its drawing is what a click meets.
+      const carried = uiStore.analysisMode === 'pro' && !uiStore.planView3D ? carriedUnderRay(raycaster.ray) : null;
+      if (carried) {
+        const near = raycaster.intersectObjects(shellsParent.children, true).find((h) => shownInScene(h.object));
+        if (!near || carried.d < near.distance) { selectPhysical([carried.id], addToSel); return true; }
+      }
       const ud = shellHitsUnderPointer()[0];
       if (!ud) return false;
       if (ud.type === 'physicalPlate') { uiStore.selectPlates([ud.id], addToSel); return true; }
@@ -4318,10 +4341,17 @@
   // ═══════════════════════════════════════════════════════════════
 
 
-  function zoomToFit() {
+  function zoomToFit(opts: { tight?: boolean } = {}) {
     if (uiStore.planView3D) { framePlan(); return; }
-    _zoomToFit(camera, controls, modelStore.nodes, orthoCamera, container);
+    _zoomToFit(camera, controls, modelStore.nodes.size ? modelStore.nodes : templateCorners(), orthoCamera, container, opts);
     invalidate();
+  }
+  /** With nothing modelled yet, a fit frames the templates: what there is to model over. */
+  function templateCorners(): Map<number, { x: number; y: number; z: number }> {
+    const shown = modelStore.underlays.filter((u) => u.visible);
+    const e = laidExtent(shown);
+    const z = shown[0]?.z ?? 0;
+    return e ? new Map([[1, { x: e.x0, y: e.y0, z }], [2, { x: e.x1, y: e.y1, z }]]) : modelStore.nodes;
   }
 
   function frameView() {

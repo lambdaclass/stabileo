@@ -1,3 +1,5 @@
+import { typicalValue } from '../engine/steel/typical-ends';
+import type { WeldLayout } from '../engine/steel/tension-connection';
 import type { OccupancyBasis } from '../provenance/occupancy-selection';
 /**
  * The project's design data: what used to be fixed in the code and is now the project's to
@@ -101,7 +103,7 @@ export interface ProjectDesignData {
   /** Corbels, coupling beams, beam openings, masonry walls, infills and connections (`store/special-elements.ts`). */
   specialElements?: import('./special-elements').SpecialElementsData;
   /** The code the steel verification sheets check to, and how their cut list buys (`store/steel-sheets.svelte.ts`). */
-  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number }; criteria?: { target?: number; maxDepth?: number }; unify?: Partial<import('../steel-sheets/unify').UnifyCriteria> };
+  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number; round?: number }; criteria?: { target?: number; maxDepth?: number; builtUp?: boolean; gapMm?: number }; unify?: Partial<import('../steel-sheets/unify').UnifyCriteria> } & import('../engine/steel/typical-ends').SteelTypicals;
   /** The foreign codes the project also designs to, by material (`store/foreign-design.ts`). */
   foreignCodes?: import('./foreign-codes').ForeignCodes;
   /** The price bases, the one in use and the summary shares of the budget (`store/budget.ts`). */
@@ -368,22 +370,59 @@ export function concreteFc(m: { fc?: number; fy?: number } | undefined): number 
 }
 
 function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
-  const r = (raw ?? {}) as { code?: unknown; cut?: { waste?: unknown; stock?: unknown }; criteria?: { target?: unknown; maxDepth?: unknown }; unify?: Record<string, unknown> };
+  const r = (raw ?? {}) as { code?: unknown; cut?: { waste?: unknown; stock?: unknown; round?: unknown }; criteria?: { target?: unknown; maxDepth?: unknown; builtUp?: unknown; gapMm?: unknown }; unify?: Record<string, unknown>; connections?: Record<string, unknown>; angles?: Record<string, unknown> };
   const code = typeof r.code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1'].includes(r.code) ? r.code as NonNullable<ProjectDesignData['steelSheets']>['code'] : undefined;
   const waste = typeof r.cut?.waste === 'number' && r.cut.waste >= 0 && r.cut.waste <= 0.5 ? r.cut.waste : undefined;
   const stock = typeof r.cut?.stock === 'number' && r.cut.stock > 0 && r.cut.stock <= 24 ? r.cut.stock : undefined;
-  const cut = { ...(waste !== undefined ? { waste } : {}), ...(stock !== undefined ? { stock } : {}) };
+  const round = typeof r.cut?.round === 'number' && r.cut.round >= 0 && r.cut.round <= 5000 ? r.cut.round : undefined;
+  const cut = { ...(waste !== undefined ? { waste } : {}), ...(stock !== undefined ? { stock } : {}), ...(round !== undefined ? { round } : {}) };
   const target = typeof r.criteria?.target === 'number' && r.criteria.target >= 0.5 && r.criteria.target <= 1 ? r.criteria.target : undefined;
   const maxDepth = typeof r.criteria?.maxDepth === 'number' && r.criteria.maxDepth > 0 ? r.criteria.maxDepth : undefined;
-  const criteria = { ...(target !== undefined ? { target } : {}), ...(maxDepth !== undefined ? { maxDepth } : {}) };
+  const gapMm = typeof r.criteria?.gapMm === 'number' && r.criteria.gapMm >= 0 && r.criteria.gapMm <= 50 ? r.criteria.gapMm : undefined;
+  const criteria = { ...(target !== undefined ? { target } : {}), ...(maxDepth !== undefined ? { maxDepth } : {}), ...(typeof r.criteria?.builtUp === 'boolean' ? { builtUp: r.criteria.builtUp } : {}), ...(gapMm !== undefined ? { gapMm } : {}) };
   const u = r.unify ?? {};
   const unify = {
     ...(typeof u.maxPerSet === 'number' && Number.isInteger(u.maxPerSet) && u.maxPerSet >= 1 && u.maxPerSet <= 6 ? { maxPerSet: u.maxPerSet } : {}),
     ...(typeof u.extra === 'number' && u.extra >= 0 && u.extra <= 1 ? { extra: u.extra } : {}),
     ...(['byLevel', 'chordsTogether', 'webTogether'] as const).reduce((o, k) => (typeof u[k] === 'boolean' ? { ...o, [k]: u[k] } : o), {}),
   };
-  const out = { ...(code ? { code } : {}), ...(Object.keys(cut).length ? { cut } : {}), ...(Object.keys(criteria).length ? { criteria } : {}), ...(Object.keys(unify).length ? { unify } : {}) };
+  const connections = typicalConnectionsOf(r.connections);
+  const angles = typicalAnglesOf(r.angles);
+  const out = {
+    ...(code ? { code } : {}), ...(Object.keys(cut).length ? { cut } : {}), ...(Object.keys(criteria).length ? { criteria } : {}), ...(Object.keys(unify).length ? { unify } : {}),
+    ...(connections ? { connections } : {}), ...(angles ? { angles } : {}),
+  };
   return Object.keys(out).length ? { steelSheets: out } : {};
+}
+
+const posInt = (v: unknown, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max ? v : undefined);
+
+function typicalConnectionsOf(raw: unknown): import('../engine/steel/typical-ends').TypicalConnections | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: import('../engine/steel/typical-ends').TypicalConnections = {};
+  for (const role of ['column', 'beam', 'brace'] as const) {
+    const c = (raw as Record<string, unknown>)[role] as Record<string, unknown> | undefined;
+    if (!c || typeof c !== 'object') continue;
+    const connected = c.connected === 'all' ? 'all' : 'auto';
+    if (c.kind === 'welded' && ['longitudinal', 'transverse', 'longitudinalAndTransverse'].includes(String(c.weld))) {
+      const lengthMm = typicalValue('lengthMm', c.lengthMm);
+      out[role] = { kind: 'welded', connected, weld: c.weld as WeldLayout, ...(lengthMm ? { lengthMm } : {}) };
+    } else if (c.kind === 'bolted' && (c.holeKind === 'standard' || c.holeKind === 'oversize')) {
+      const d = typicalValue('diameterMm', c.diameterMm), n = typicalValue('boltsPerLine', c.boltsPerLine), lines = typicalValue('lines', c.lines), pitch = typicalValue('pitchMm', c.pitchMm);
+      out[role] = { kind: 'bolted', connected, holeKind: c.holeKind as 'standard' | 'oversize', ...(d ? { diameterMm: d } : {}), ...(n ? { boltsPerLine: n } : {}), ...(lines ? { lines } : {}), ...(pitch ? { pitchMm: pitch } : {}) };
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function typicalAnglesOf(raw: unknown): import('../engine/steel/typical-ends').TypicalAngles | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const a = raw as Record<string, unknown>;
+  const endCondition = ['concentric', 'e5aLong', 'e5aShort', 'e5bLong', 'e5bShort'].includes(String(a.endCondition)) ? String(a.endCondition) : undefined;
+  const connectors = posInt(a.connectors, 20);
+  const connector = a.connector === 'welded' || a.connector === 'snugBolts' ? (a.connector as 'welded' | 'snugBolts') : undefined;
+  const out = { ...(endCondition ? { endCondition } : {}), ...(connectors ? { connectors } : {}), ...(connector ? { connector } : {}) };
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** A member's cover, m: the largest of its elements' covers, each the one a person set for it, else its kind's. */

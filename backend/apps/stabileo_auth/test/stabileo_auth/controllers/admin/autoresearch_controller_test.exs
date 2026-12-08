@@ -359,4 +359,102 @@ defmodule StabileoAuth.Controllers.Admin.AutoresearchControllerTest do
 
     assert not_found["error"] == "not_found"
   end
+
+  test "supports batch enqueue, priority ordering/updates, requeue, proof inspector, and analytics",
+       %{token: token} do
+    StabileoAuth.Autoresearch.Workers.reset()
+
+    admin_request(:put, "/autoresearch/config", %{"enabled" => true}, token) |> json_body(200)
+
+    admin_request(
+      :put,
+      "/autoresearch/keys/openrouter_api_key",
+      %{"value" => "sk-or-v1-batchtest123456"},
+      token
+    )
+    |> json_body(200)
+
+    # Batch enqueue 3 problems with descending priority
+    batch =
+      admin_request(
+        :post,
+        "/autoresearch/runs/batch",
+        %{
+          "preset" => "openrouter-qwen-coder",
+          "problems" => ["OP-09", "OP-04", "OP-08"],
+          "priority" => 10,
+          "workers" => 4,
+          "max_retries" => 2,
+          "notes" => "Overnight batch"
+        },
+        token
+      )
+      |> json_body(201)
+
+    assert length(batch["data"]["enqueued"]) == 3
+    assert batch["data"]["skipped"] == []
+    [r1, r2, r3] = batch["data"]["enqueued"]
+    assert r1["problem"] == "OP-09"
+    assert r1["priority"] == 10
+    assert r1["workers"] == 4
+    assert r1["max_retries"] == 2
+    assert r1["notes"] == "Overnight batch"
+    assert r2["priority"] == 9
+    assert r3["priority"] == 8
+
+    # Second batch skips already-queued problems
+    batch2 =
+      admin_request(
+        :post,
+        "/autoresearch/runs/batch",
+        %{"preset" => "openrouter-qwen-coder", "problems" => ["OP-09", "OP-01"]},
+        token
+      )
+      |> json_body(201)
+
+    assert Enum.map(batch2["data"]["enqueued"], & &1["problem"]) == ["OP-01"]
+    assert batch2["data"]["skipped"] == ["OP-09"]
+
+    # Bump r3 (OP-08) to top priority 50
+    bumped =
+      admin_request(:patch, "/autoresearch/runs/#{r3["id"]}/priority", %{"priority" => 50}, token)
+      |> json_body(200)
+
+    assert bumped["data"]["priority"] == 50
+
+    # Queued list defaults to priority desc order -> OP-08 is #1
+    queued =
+      admin_request(:get, "/autoresearch/runs?status=queued", %{}, token) |> json_body(200)
+
+    assert hd(queued["data"])["id"] == r3["id"]
+
+    # Cancel r2 and requeue it cleanly
+    admin_request(:post, "/autoresearch/runs/#{r2["id"]}/cancel", %{}, token) |> json_body(200)
+
+    requeued =
+      admin_request(:post, "/autoresearch/runs/#{r2["id"]}/requeue", %{}, token)
+      |> json_body(201)
+
+    assert requeued["data"]["id"] != r2["id"]
+    assert requeued["data"]["status"] == "queued"
+    assert requeued["data"]["problem"] == "OP-04"
+    assert requeued["data"]["workers"] == 4
+
+    # Cannot requeue a queued run
+    admin_request(:post, "/autoresearch/runs/#{r1["id"]}/requeue", %{}, token) |> json_body(409)
+
+    # Proof endpoint returns full proof metadata (initially nil)
+    proof =
+      admin_request(:get, "/autoresearch/runs/#{r1["id"]}/proof", %{}, token) |> json_body(200)
+
+    assert proof["data"]["id"] == r1["id"]
+    assert proof["data"]["proof_code"] == nil
+    assert proof["data"]["axioms"] == []
+
+    # Overview includes 14-day daily_series, model_breakdown, and workers list
+    ov = admin_request(:get, "/autoresearch", %{}, token) |> json_body(200)
+    assert length(ov["data"]["daily_series"]) == 14
+    assert is_list(ov["data"]["model_breakdown"])
+    assert is_list(ov["data"]["workers"])
+  end
 end

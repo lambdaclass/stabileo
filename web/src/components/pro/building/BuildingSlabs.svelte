@@ -23,7 +23,7 @@
 
 <section class="pk-card" data-testid="building-slabs">
   <p class="pk-hint bk-hint">{t('building.slab.drawHint')}</p>
-  <TypologyPicker kind="slab" bind:value={sl.typology} exclude={['ramp']} dims={{ t: sl.thickness, ribs: sl.ribs, deck: deckOf(sl.deck) }} testid="building-slab-typology" />
+  <TypologyPicker kind="slab" bind:value={sl.typology} exclude={['ramp', 'stair']} dims={{ t: sl.thickness, ribs: sl.ribs, deck: deckOf(sl.deck) }} testid="building-slab-typology" />
   <div class="bs-grid">
     {#if ribbed}
       <label title={t('planDraw.ribsHint')}>h (cm)<input type="number" min="5" step="1" value={cmInput(sl.ribs.h)} onchange={setRib('h')} data-testid="building-slab-ribs-h" /></label>

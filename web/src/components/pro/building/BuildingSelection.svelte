@@ -97,11 +97,11 @@
     const sectionId = steel ? sectionForProfile(b.profile) : null;
     if (steel && sectionId === null) { uiStore.toast(t('planDraw.refused.profile'), 'error'); return; }
     const depth = b.typology === 'flat' ? s.thickness : sectionId !== null ? modelStore.sections.get(sectionId)?.h ?? b.height : b.height;
-    const width = shape?.width ?? b.width;
+    const width = shape?.width;
     const beam = beams.length ? {
       typology: b.typology, height: depth, axisZ: s.rise + beamAxisZ(b.typology, depth, s.thickness),
       materialId: buildingUi.materialFor(typologyFamily('beam', b.typology), 'beam'),
-      ...(sectionId !== null ? { sectionId } : { rect: true, width }),
+      ...(sectionId !== null ? { sectionId } : { rect: true as const, ...(width !== undefined ? { width } : {}) }),
     } : null;
     const slab = slabs.length ? { thickness: s.thickness, typology: s.typology, ribs: s.ribs, direction: s.angle, plankWidth: s.plankWidth, materialId: buildingUi.material('slab'), rise: s.rise, deck: s.deck, subgrade: s.subgrade } : null;
     const before = new Set(modelStore.model.groups.keys());
@@ -149,6 +149,7 @@
       {#if slabFields.length > 1}<p class="bs-slab">{sl.name}</p>{/if}
       <SlabSystemFields id={sl.id} name={sl.name} s={sl.s} />
     {/each}
+    {#if slabs.length > 8}<p class="pk-hint">{tp('spec.plateSystem.more', { n: slabs.length - 8 })}</p>{/if}
 
     <div class="bs-row bs-actions">
       {#if columns.length || walls.length || beams.length}
