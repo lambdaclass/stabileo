@@ -18,6 +18,12 @@ describe('the landing heading sentences', () => {
     }
   });
 
+  it('splits without a lookbehind, which older Safari cannot parse', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('../hero-heading.ts', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/\(\?<[=!]/);
+  });
+
   it('leaves a heading of one sentence in one block', () => {
     expect(headingSentences('Structural analysis you can check.')).toEqual(['Structural analysis you can check.']);
   });
