@@ -29,7 +29,6 @@ test(title, async ({ page }) => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(notice.locator('p').filter({ hasText: '#1551' })).toBeVisible();
-    await expect(page.locator('.results-content [role="alert"]'), 'the panel does not repeat it').toHaveCount(0);
     await page.getByTestId('containment-dismiss').click();
     await expect(notice).toHaveCount(0);
     return;

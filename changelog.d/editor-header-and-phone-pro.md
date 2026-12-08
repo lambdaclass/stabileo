@@ -41,9 +41,9 @@ The command search also looks inside the panels: "stair", "waffle" or "second or
 panel that holds them, with the text that matched. Its index is built when the search opens and
 dropped when it closes.
 
-An analysis notice is one line that opens on More and closes with ×; the results panel no longer
-repeats it in full, and it stays listed under Diagnostics. A notice that withholds results
-cannot be closed.
+An analysis notice is one line that opens on More and closes with ×, and it stays listed under
+Diagnostics. The results table keeps a permitted result's known-issue warning in full beside it,
+as on main. A notice that withholds results cannot be closed.
 
 The galleries are curated: fifteen plane examples ending on the three-storey building, PRO's
 simple shed in Basic 3D in place of the industrial building, and in PRO the CAD drawings, the

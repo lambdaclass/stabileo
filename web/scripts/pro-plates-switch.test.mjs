@@ -1117,7 +1117,7 @@ for (const [name, source] of [['recheck notice', 'RecheckNotice'], ['result aler
         const files = (Array.isArray(result) ? result[0] : result).output;
         const css = files.filter(f => f.type === 'asset' && f.fileName.endsWith('.css')).map(f => f.source).join('');
         if (name === 'result alert') {
-          if (!active) assert.match(css, /\.containment-banner[^{}]*\{[^{}]*border-left:\s*3px solid var\(--st-danger\)/i);
+          assert.equal(/\.containment-banner[^{}]*\{[^{}]*border-left:\s*3px solid var\(--st-danger\)/i.test(css), !active);
         } else {
           const chunk = files.find(f => f.type === 'chunk');
           assert.equal(chunk.imports.some(id => id.includes('/recheck-banner.svelte')), active);

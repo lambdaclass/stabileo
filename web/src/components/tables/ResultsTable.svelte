@@ -82,7 +82,7 @@
       <NoticeRow kind="withheld" level="blocking" summary={t('notices.kind.withheld')} details={containment.messages} open />
     </div>
   {/if}
-{:else if containment.refused}
+{:else}
   {#each containment.messages as message}
     <div role="alert" class="containment-banner">{message}</div>
   {/each}
