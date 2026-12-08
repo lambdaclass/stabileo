@@ -9,7 +9,7 @@
   "components/flex/BarTable.svelte": 1,
   "components/flex/FlexResults.svelte": 1,
   "components/floating-tools/ToolSupportOptions.svelte": 3,
-  "components/pro/ProAdvancedTab.svelte": 12,
+  "components/pro/ProAdvancedTab.svelte": 4,
   "components/pro/ProAutoLoadsDialog.svelte": 2,
   "components/pro/ProConnectionsTab.svelte": 1,
   "components/pro/ProConstraintsTab.svelte": 6,
