@@ -36,6 +36,8 @@ export interface SlabDemand {
   moments?: Record<string, readonly [number, number, number]>;
   /** Each element's top moments over all combinations where it asks for top steel, kN·m/m, at its centre: where the top bars must reach; `box` its extent in plan. */
   topField?: Array<{ x: number; y: number; topX: number; topY: number; box?: { x0: number; x1: number; y0: number; y1: number } }>;
+  /** Its openings in plan, each its outline, m. */
+  openings?: Array<Array<{ x: number; y: number }>>;
 }
 
 export interface SlabComboForces { combo: string; bottomX: number; bottomY: number; topX: number; topY: number; qx: number; qy: number }
@@ -133,6 +135,9 @@ export const CIRSOC_SLAB_ROW: SlabRowCode = {
   crackSpacing: CRACK_SPACING,
 };
 
+/** Bars that take, each side of an opening, the share of a face's bars the opening cuts: `perSide` of `dia` mm on each side, `length` m long. */
+export interface SlabOpeningBars { opening: number; face: SlabFace; perSide: number; dia: number; length: number; clause: string }
+
 export interface SlabRow {
   family: 'slab';
   key: string; name: string; level?: string;
@@ -150,6 +155,10 @@ export interface SlabRow {
   steps: StepGroup[];
   /** The proposal took more steel than its strength asks, for its deflection. */
   byDeflection?: true;
+  /** The bars round its openings (`slab-openings.ts`). */
+  openingBars?: SlabOpeningBars[];
+  /** A ribbed slab's ribs, each way designed as the T its most loaded rib is (`rib-row.ts`). */
+  ribs?: import('./rib-row').RibRow[];
 }
 
 export const slabRowFor = (code: SlabRowCode) => (d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefined, fmt: Fmt): SlabRow => designSlab(d, c, adopted, fmt, code);

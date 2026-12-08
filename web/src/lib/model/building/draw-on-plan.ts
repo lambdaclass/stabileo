@@ -77,7 +77,7 @@ export function footprintAngle(f: Footprint): number {
   return Math.abs(a) < 1e-9 ? 0 : a;
 }
 
-export interface PlanPlaced { created: number; bars: number[]; groupId?: number; refused?: 'levels' | 'size' | 'length' }
+export interface PlanPlaced { created: number; bars: number[]; groupId?: number; groups?: number[]; refused?: 'levels' | 'size' | 'length' }
 
 const levelsBetween = (levels: readonly Level[], from: string, to: string): Level[] => {
   const a = levels.find((l) => l.id === from), b = levels.find((l) => l.id === to);
@@ -416,6 +416,8 @@ export function placeBeamOnPlan(d: BeamOnPlan): PlanPlaced {
     const sectionId = d.sectionId ?? rectSection(d.width, d.height);
     const height = d.sectionId !== undefined ? modelStore.sections.get(d.sectionId)?.h ?? d.height : d.height;
     const mine: number[] = [];
+    // A stretch another element already holds breaks the beam in two: each run is a beam of its own.
+    const runs: number[][] = [[]];
     for (let k = 0; k + 1 < stations.length; k++) {
       const p = stations[k]!, q = stations[k + 1]!;
       if (p.node === q.node) continue;
@@ -425,20 +427,26 @@ export function placeBeamOnPlan(d: BeamOnPlan): PlanPlaced {
       };
       const i = shift(p), j = shift(q);
       const there = barBetween(p.node, q.node);
-      if (there !== undefined && held.has(there) && onSameLine(there, p.node, i, j)) continue;
+      if (there !== undefined && held.has(there) && onSameLine(there, p.node, i, j)) { if (runs[runs.length - 1]!.length) runs.push([]); continue; }
       const id = there !== undefined && !held.has(there) ? there : modelStore.addElement(p.node, q.node);
       const any = [i, j].some((v) => Math.hypot(v.x, v.y, v.z) > 1e-9);
       modelStore.updateElement(id, { sectionId, materialId: d.materialId, ...(any ? { offset: { frame: 'global', i, j } } : {}) } as never);
       mine.push(id);
+      runs[runs.length - 1]!.push(id);
     }
     if (mine.length === 0) return;
-    out.groupId = declare(nextName('V')(), { elements: mine }, {
-      kind: 'beam', provenance: 'declared', levelFrom: d.level.id, levelTo: d.level.id,
-      ...(d.typology ? { typology: d.typology } : {}),
-      ...(slabIsFlange(d.typology) ? {} : { flange: false as const }),
-      ...(d.typology === 'postTensioned' ? { tendon: { profile: 'parabolic' as const, cover: 0.06 } } : {}),
-    });
-    out.created = 1;
+    const name = nextName('V');
+    for (const run of runs.filter((r) => r.length)) {
+      const id = declare(name(), { elements: run }, {
+        kind: 'beam', provenance: 'declared', levelFrom: d.level.id, levelTo: d.level.id,
+        ...(d.typology ? { typology: d.typology } : {}),
+        ...(slabIsFlange(d.typology) ? {} : { flange: false as const }),
+        ...(d.typology === 'postTensioned' ? { tendon: { profile: 'parabolic' as const, cover: 0.06 } } : {}),
+      });
+      out.groupId ??= id;
+      out.groups = [...(out.groups ?? []), id];
+    }
+    out.created = out.groups?.length ?? 1;
     out.bars = mine;
   });
   return out;

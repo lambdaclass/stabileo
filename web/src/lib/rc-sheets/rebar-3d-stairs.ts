@@ -13,7 +13,7 @@ const KIND: Record<StairBarRole, PieceKind> = { main: 'stairMain', landing: 'sta
 
 export function stairBars3d(r: StairRow, cover: number): Rebar3d[] {
   const p = r.demand.place;
-  if (!p || r.unsupported) return [];
+  if (!p) return [];
   const dir = p.dir, across = { x: -dir.y, y: dir.x }, w = r.demand.spec.width;
   const o = { x: p.x - dir.x * r.section.landingBottom, y: p.y - dir.y * r.section.landingBottom, z: landingSurfaceZ(p.z, r.section.tl) };
   const at = (s: number, u: number, z: number): V3 => [o.x + dir.x * s + across.x * u, o.y + dir.y * s + across.y * u, o.z + z];
@@ -32,7 +32,7 @@ export function stairBars3d(r: StairRow, cover: number): Rebar3d[] {
 /** A stair's concrete as boxes in the frames its bars are laid in: each landing level, the last step under the head landing's riser, and the waist along the steps' slope from its soffit to the head landing's; the other steps hold no bar. */
 export function stairGhostBoxes(r: StairRow): Array<{ frame: Frame; from: V3; to: V3 }> {
   const p = r.demand.place;
-  if (!p || r.unsupported) return [];
+  if (!p) return [];
   const { run, rise, landingBottom: Lb, landingTop: Lt, tl, tv, angle } = r.section, w = r.demand.spec.width, h = w / 2;
   const dir = p.dir, cos = Math.cos(angle), sin = Math.sin(angle), sB = Math.min(Lb + run + Lt, Lb + (rise - tl + tv) / Math.tan(angle));
   const o: V3 = [p.x - dir.x * Lb, p.y - dir.y * Lb, landingSurfaceZ(p.z, tl)], across: V3 = [-dir.y, dir.x, 0];

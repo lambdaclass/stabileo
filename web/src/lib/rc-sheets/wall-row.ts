@@ -1,3 +1,6 @@
+import type { WallOpeningBox } from './wall-openings';
+import type { CouplingDiagonal, OpeningBars } from './wall-openings-row';
+import type { BeamRow } from './beam-row';
 import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRatios, minimumWallThickness, PHI_WALL_SHEAR } from './wall-design';
 import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlane } from './wall-member';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
@@ -37,7 +40,23 @@ export interface WallDemand {
   /** The nodes along its base cut. */
   baseNodes?: number[];
   combos: WallComboForces[];
+  /** Its storey's doors and windows, along it from its start and up from its base, m. */
+  openings?: WallOpeningBox[];
+  /** The storey those openings are measured on, whole, m: a pier is a stretch of it. */
+  storey?: { length: number; height: number };
+  /** The storey's clear height a pier stands in, m: its unsupported height, whatever openings bound it. */
+  unsupported?: number;
+  /** The lintels over them, each read at the openings' edges. */
+  lintels?: LintelDemand[];
+  /** A pier the openings leave: of which storey, at which cut up from its base (m), and its place along it. */
+  segment?: { of: string; cut: number; index: number };
 }
+
+/** A lintel's forces at its two ends for one combination: shear (kN), moment about its mid-depth (kN·m) and axial force (kN, + compression). */
+export interface LintelCombo { combo: string; seismic?: boolean; vStart: number; mStart: number; nStart: number; vEnd: number; mEnd: number; nEnd: number; /** At the lintel's inner mesh line nearest mid-span, `xSpan` from its start (m); absent with none. */ mSpan?: number; nSpan?: number; xSpan?: number }
+
+/** The wall over an opening, between its head and the storey's top, as the beam it spans as, m. */
+export interface LintelDemand { key: string; name: string; box: WallOpeningBox; span: number; depth: number; thickness: number; memberKeys: string[]; combos: LintelCombo[] }
 
 export interface WallContext extends TransverseList {
   mat: Materials; cover: number; barDia: number; diameters: readonly number[]; seismic?: import('./seismic').Seismic;
@@ -78,6 +97,10 @@ export interface WallRow {
   onFooting?: true;
   /** Chapter 18, where the sheets apply it. */
   seismic?: WallSeismic;
+  /** The lintels over its openings, each designed as the beam it spans as (`lintel-demand.ts`). */
+  lintels?: Array<BeamRow & { diagonal?: CouplingDiagonal }>;
+  /** The bars round its openings (`wall-openings-row.ts`). */
+  openingBars?: OpeningBars;
   /** The storeys of the same wall below and above it, by key (`wallStacks`): its verticals lap into the one above. */
   stack?: { below?: string; above?: string };
   /** The stirrups and ties the project allows, mm, which its boundary and cross ties are drawn with. */
@@ -194,7 +217,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const proposed = a;
   const ad = adopted ?? proposed;
   const ev = adopted ? evaluate(d, c, ad) : e;
-  const tMin = minimumWallThickness(d.height, d.length, EDITION).thickness;
+  const tMin = minimumWallThickness(d.unsupported ?? d.height, d.length, EDITION).thickness;
   const worst = (xs: number[]) => xs.reduce((w, x, i) => (x > xs[w]! ? i : w), 0);
   const ipm = worst(ev.pm), iout = worst(ev.out), ish = worst(ev.shear);
   const gov = wallShearGoverning(d.combos, ev.shear, ev.phiVn);
