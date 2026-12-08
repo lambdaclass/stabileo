@@ -5,7 +5,7 @@
  * bay the beams by fin plates, as the gussets take the faces beside them. Every choice here is a
  * start the reader changes.
  */
-import { connectedWall, cross, dot, lowest, outOf, sameSection, supportFace, unit, type FeJointMember } from '../connection/fe/layout-kit';
+import { connectedWall, cross, dot, lowest, outOf, supportFace, unit, sameRun, type FeJointMember } from '../connection/fe/layout-kit';
 import type { Vec3 } from '../connection/fe/types';
 import { BOLT_DIAMETERS, bolts, defaultConnection, heldBy, sizingBolts, type Connection, type TrussNodeConnection } from './connections';
 import { shearTabLayout } from '../connection/typology/shear-tab';
@@ -14,7 +14,7 @@ import { gussetCarrier } from './from-typology';
 import { jointFeLayout } from '../connection/fe/layout';
 
 const opposite = (a: FeJointMember, b: FeJointMember) => dot(outOf(a), outOf(b)) < -0.95;
-const through = (members: readonly FeJointMember[], m: FeJointMember) => members.some((o) => o !== m && opposite(o, m) && sameSection(o.section, m.section));
+const through = (members: readonly FeJointMember[], m: FeJointMember) => members.some((o) => sameRun(o, m));
 
 /** A member that never carries others: a brace or one pinned at its end. */
 const light = (m: FeJointMember) => m.kind === 'brace' || !!m.pinned;
@@ -48,7 +48,7 @@ const central = (members: readonly FeJointMember[], bearers: readonly FeJointMem
   [...bearers].sort((a, b) => companions(members, b) - companions(members, a) || area(b) - area(a))[0];
 
 /** `m` and what goes on through the joint with it as the same member. */
-const runOf = (members: readonly FeJointMember[], m: FeJointMember) => members.filter((o) => o === m || (opposite(o, m) && sameSection(o.section, m.section)));
+const runOf = (members: readonly FeJointMember[], m: FeJointMember) => members.filter((o) => o === m || sameRun(o, m));
 
 /**
  * The members that carry the rest: a column and what goes on through the joint with it, or the
@@ -130,7 +130,7 @@ export function proposeConnections(members: readonly FeJointMember[], supported:
   if (supported && carriers.length === 1 && head.kind === 'column') out.push(defaultConnection('basePlate', next(), head.id, null));
   const done = new Set<FeJointMember>(carriers);
   const rest = sized.filter((m) => !done.has(m));
-  const partner = (m: FeJointMember) => rest.find((o) => o !== m && opposite(o, m) && sameSection(o.section, m.section));
+  const partner = (m: FeJointMember) => rest.find((o) => sameRun(o, m));
   const angular = (m: FeJointMember) => ['angle', 'tee', 'flat'].includes(m.section!.shape);
   for (const m of rest) {
     if (done.has(m) || web(m)) continue;

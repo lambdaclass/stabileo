@@ -10,6 +10,7 @@
   import { profileSection, sectionLabel } from '../../../lib/joint-study/sections';
   import { directionOf, placedAxes, type JointStudy, type StudyMember } from '../../../lib/joint-study/study';
   import { placedMember } from '../../../lib/joint-study/scratch';
+  import { sameRun } from '../../../lib/connection/fe/layout-kit';
   import { heldBy } from '../../../lib/joint-study/connections';
 
   let { study, onchange, onfocus }: { study: JointStudy; onchange: (patch: Partial<JointStudy>) => void; onfocus: (member: number | null) => void } = $props();
@@ -20,6 +21,11 @@
 
   function update(id: number, patch: Partial<StudyMember>) {
     onchange({ members: study.members.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
+  }
+  /** The length of the same profile in line with `m` on the other side of the joint, when there is one. */
+  const twinOf = (m: StudyMember) => study.members.find((o) => o !== m && sameRun({ ...o, alone: false }, { ...m, alone: false }));
+  function continuity(m: StudyMember, twin: StudyMember, on: boolean) {
+    onchange({ members: study.members.map((x) => (x.id === m.id || x.id === twin.id ? { ...x, alone: on ? undefined : true } : x)) });
   }
   function profile(m: StudyMember, name: string) {
     const section = profileSection(name);
@@ -66,6 +72,10 @@
           <input list="joint-profiles" value={m.profile ?? ''} placeholder={sectionLabel(m.section)} oninput={(e) => (query = e.currentTarget.value)} onchange={(e) => profile(m, e.currentTarget.value.trim())} data-testid="joint-member-profile" />
         </label>
         <label class="me-check" title={t('jointStudy.member.pinned.hint')}><input type="checkbox" checked={!!m.pinned} onchange={(e) => update(m.id, { pinned: e.currentTarget.checked || undefined })} data-testid="joint-member-pinned" /> {t('jointStudy.member.pinned')}</label>
+        {#if twinOf(m)}
+          {@const twin = twinOf(m)!}
+          <label class="me-check" title={t('jointStudy.member.continuous.hint')}><input type="checkbox" checked={!m.alone && !twin.alone} onchange={(e) => continuity(m, twin, e.currentTarget.checked)} data-testid="joint-member-continuous" /> {tp('jointStudy.member.continuous', { name: twin.name })}</label>
+        {/if}
       </div>
       {#if !m.section}<p class="me-bad" data-testid="joint-member-unsupported">{t('jointStudy.member.unsupported')}</p>{/if}
       <div class="me-row me-dir">

@@ -19,7 +19,15 @@ export interface FeJointMember {
   end: 'start' | 'end';
   /** It brings no moment to the joint: a truss bar, or an end released in the frame. */
   pinned?: boolean;
+  /**
+   * The length of the same profile in line with it on the other side of the joint is another bar,
+   * joined to it by a connection, and not one member that goes on through.
+   */
+  alone?: boolean;
 }
+
+/** Whether `a` and `b` are the two lengths of one member that goes on through the joint: in line, of one profile, and neither stated apart. */
+export const sameRun = (a: FeJointMember, b: FeJointMember) => a !== b && !a.alone && !b.alone && dot(outOf(a), outOf(b)) < -0.95 && sameSection(a.section, b.section);
 
 export interface FeJointSpec {
   origin: Vec3;
@@ -248,7 +256,7 @@ export function draftOf(spec: FeJointSpec, steel: (fy: number, fu: number) => st
   const axesOf = (m: FeJointMember) => turnedAxes.get(m.id) ?? m.axes;
   const member: Draft['member'] = (m, offset, length, cut) =>
     ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: spec.origin, axes: axesOf(m), end: m.end, offset, length, ...(cut ? { cut } : {}), ...(m.pinned ? { rotationsHeld: true } : {}) });
-  const through = (m: FeJointMember) => spec.members.some((o) => o !== m && dot(outOf(o), outOf(m)) < -0.95 && sameSection(o.section, m.section));
+  const through = (m: FeJointMember) => spec.members.some((o) => sameRun(o, m));
   return {
     spec, plateSteel, members, plates, bolts, seams, carriers, turnedAxes, axesOf, foundation: null, member, continues: through,
     of: (id) => spec.members.find((m) => m.id === id),

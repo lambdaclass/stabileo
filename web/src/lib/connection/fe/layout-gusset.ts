@@ -6,7 +6,7 @@
  */
 import { gussetLayout } from '../typology/gusset';
 import { sizingBolts, type GussetConnection } from '../../joint-study/connections';
-import { MM, add, bolt, connectedWall, cross, depthOf, dot, lapSeam, outOf, sameSection, scale, seam, supportFace, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
+import { MM, add, bolt, connectedWall, cross, depthOf, dot, lapSeam, outOf, sameSection, scale, seam, supportFace, sameRun, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
 import type { Vec3 } from './types';
 
 const BRACE_GAP = 0.015;
@@ -63,7 +63,7 @@ export function layGusset(d: Draft, c: GussetConnection): string | null {
     found.push({ member: m, face, along: dot(face.normal, u), over: dot(face.normal, across) });
   }
   const inLine = (a: FeJointMember, b: FeJointMember) => Math.abs(dot(outOf(a), outOf(b))) > 0.95;
-  const first = found.find((f) => f.member === carrier) ?? found.find((f) => inLine(f.member, carrier) && sameSection(f.member.section, carrier.section));
+  const first = found.find((f) => f.member === carrier) ?? found.find((f) => inLine(f.member, carrier) && sameSection(f.member.section, carrier.section) && !f.member.alone && !carrier.alone);
   if (!first) return 'jointFe.unsupported.support';
   const second = found.find((f) => !inLine(f.member, first.member) && !d.continues(f.member) && supportFace(first.member, outOf(f.member)));
   const faces = second ? [first, second] : [first];
@@ -89,7 +89,7 @@ export function layGusset(d: Draft, c: GussetConnection): string | null {
     d.seams.push(lapSeam(gusset, `m${main.id}/${wall.name}`, c.join));
   }
   d.members.push({ ...d.member(main, start, (2 * le + L) * MM + 1.5 * depthOf(section)), rotationsHeld: true });
-  const through = spec.members.filter((m) => m !== main && (m === first.member || (dot(outOf(m), outOf(first.member)) < -0.95 && sameSection(m.section, first.member.section))));
+  const through = spec.members.filter((m) => m !== main && (m === first.member || sameRun(m, first.member)));
   for (const m of through) d.seams.push(seam(gusset, `m${m.id}`, c.supportWeld));
   d.carry(...through);
   if (second) {
