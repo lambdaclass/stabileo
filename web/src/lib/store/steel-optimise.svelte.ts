@@ -22,7 +22,7 @@ import { steelLengths } from '../engine/steel/flange-bracing';
 import { memberEndsFor } from '../engine/steel/tension-connection';
 import { withTypicalEnds } from '../engine/steel/typical-ends';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
-import { deflectionChecks } from './serviceability';
+import { deflectionChecks, type ServiceabilityRun } from './serviceability';
 import { caseSumRefusalText, type CaseSumRefusal } from './case-sum';
 import { ALL_PROFILES, type ProfileFamily, type SteelProfile } from '../data/steel-profiles';
 import type { AnalysisResults3D } from '../engine/types-3d';
@@ -46,12 +46,14 @@ export interface OptimiseSettings {
 }
 
 /** The deflection criterion for a group's members: each one's deflection now, its limit and its inertias. */
-function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflection'] | { refusal: CaseSumRefusal } {
-  const run = deflectionChecks(ids);
+/** `run`: a check of more members than these, read for these alone (one run for a whole sizing pass). */
+function deflectionCriterion(ids: readonly number[], run: ServiceabilityRun = deflectionChecks(ids)): OptimiseCriteria['deflection'] | { refusal: CaseSumRefusal } {
   const refusal = ids.map((id) => run.unverified.get(id)).find((x) => x);
   if (refusal) return { refusal };
+  const mine = new Set(ids);
   const out: Array<NonNullable<OptimiseCriteria['deflection']>[number]> = [];
   for (const [id, row] of run.rows) {
+    if (!mine.has(id)) continue;
     const sec = modelStore.sections.get(modelStore.elements.get(id)?.sectionId ?? -1);
     if (!sec?.iy || !sec.iz) {
       if (ids.includes(id)) return { refusal: { kind: 'unread', cases: [row.deflection.setName].filter(Boolean) } };
@@ -68,8 +70,8 @@ function withResolvedSections(c: OptimiseCriteria, sectionId: number): OptimiseC
   return { ...c, sectionOf: (p) => candidateSection(p, rotation) as never };
 }
 
-function criteriaFor(settings: OptimiseSettings, ids: readonly number[]): OptimiseCriteria | { refusal: CaseSumRefusal } {
-  const deflection = settings.deflection ? deflectionCriterion(ids) : undefined;
+function criteriaFor(settings: OptimiseSettings, ids: readonly number[], run?: ServiceabilityRun): OptimiseCriteria | { refusal: CaseSumRefusal } {
+  const deflection = settings.deflection ? deflectionCriterion(ids, run) : undefined;
   if (deflection && 'refusal' in deflection) return deflection;
   return {
     ...(settings.families?.length ? { families: settings.families } : {}),
@@ -229,10 +231,10 @@ export function sectionGroups(): SectionGroup[] {
  * (`steel/steel-search-job.ts`): the members and criteria read here, the checks run there. Null
  * where the group cannot be checked: no designed member, or a deflection its criterion cannot read.
  */
-export function steelJobFor(g: SectionGroup, settings: OptimiseSettings, job: { search: true; screenOnly: boolean } | { search: false; screen?: boolean }): SteelSearchJob | null {
+export function steelJobFor(g: SectionGroup, settings: OptimiseSettings, job: { search: true; screenOnly: boolean } | { search: false; screen?: boolean }, deflections?: ServiceabilityRun): SteelSearchJob | null {
   const material = modelStore.materials.get(g.materialId);
   if (!material) return null;
-  const found = criteriaFor(settings, g.elementIds);
+  const found = criteriaFor(settings, g.elementIds, deflections);
   if ('refusal' in found) return null;
   const rotation = modelStore.sections.get(g.sectionId)?.rotation ?? 0;
   const base = { inputs: memberInputsFor(g.elementIds), material: { fy: material.fy, e: material.e, fu: material.fu }, rotation };

@@ -10,6 +10,7 @@ import { modelStore } from '../store/model.svelte';
 import { runGlobalSolve } from '../engine/live-calc';
 import { sectionGroups, steelJobFor, writeProfile } from '../store/steel-optimise.svelte';
 import { poolAvailable, steelSearchesInWorkers } from '../engine/solver-pool';
+import { deflectionChecks } from '../store/serviceability';
 import { runSteelSearch, type SteelSearchJob } from '../engine/steel/steel-search-job';
 import type { CandidateVerdict, OptimiseResult } from '../engine/steel/profile-optimise';
 import { tp } from '../i18n';
@@ -112,7 +113,9 @@ export async function autoSizeSteel(onPass: (p: SizingPass) => void, maxPasses =
     const unresolved: SizingPass['unresolved'] = [];
     const groups = sectionGroups();
     // Each group's members are read off the model here; the searches run side by side in the pool.
-    const jobs = groups.map((g) => steelJobFor(g, { deflection: true }, { search: true, screenOnly: !certifyAll }));
+    // One deflection check for the pass, each group reading its own members off it.
+    const deflections = deflectionChecks(groups.flatMap((g) => g.elementIds));
+    const jobs = groups.map((g) => steelJobFor(g, { deflection: true }, { search: true, screenOnly: !certifyAll }, deflections));
     let done = 0;
     const results = await runJobs(jobs, (k) => {
       done++;
@@ -136,8 +139,9 @@ export async function autoSizeSteel(onPass: (p: SizingPass) => void, maxPasses =
     if (picks.length) continue;
     // Nothing changes: certify each section as it stands, after a screened pass and after a full one.
     const held = sectionGroups();
+    const heldDeflections = deflectionChecks(held.flatMap((g) => g.elementIds));
     let checked = 0;
-    const verdicts = await runJobs(held.map((g) => steelJobFor(g, { deflection: true }, { search: false })), (k) => {
+    const verdicts = await runJobs(held.map((g) => steelJobFor(g, { deflection: true }, { search: false }, heldDeflections)), (k) => {
       checked++;
       onGroup?.({ pass, done: checked, total: held.length, name: held[k]!.profile.name, certifying: true });
     }) as Array<CandidateVerdict | null>;

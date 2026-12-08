@@ -442,6 +442,10 @@ export async function bridgeJobsInWorkers(type: BridgeJob, inputs: unknown[], on
  * @throws PoolUnavailableError when Workers are unavailable — caller should run them itself
  */
 export async function steelSearchesInWorkers(inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
+  await ensurePool();
+  // Out of their cold start on the tiny solve, one after another, so that the searches, seconds each,
+  // all start at once rather than the first of each worker in turn.
+  for (const pw of pool.slice(0, inputs.length)) await warm(pw);
   return jobsInWorkers('steel-search', inputs, onEach);
 }
 
