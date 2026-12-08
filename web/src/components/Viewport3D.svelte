@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { deformedAnimationShare } from '../lib/utils/deformed-animation';
   import { canvasTheme } from '../lib/canvas/theme';
   import { themedContext } from '../lib/theme/ink';
   import { editorActivity } from '../lib/utils/editor-activity';
@@ -997,7 +998,6 @@
         }
       }
 
-      // Animate deformed shape (oscillating scale like 2D viewport)
       const _dt = resultsStore.screen.diagram;
       const _animDeformed = resultsStore.animateDeformed && _dt === 'deformed' && resultsStore.screen.results3D;
       const _animMode = _dt === 'modeShape' && resultsStore.modalResult3D;
@@ -1008,7 +1008,7 @@
           syncDeformed();
         } else {
           const baseScale = resultsStore.deformedScale;
-          const animScale = baseScale * Math.sin(performance.now() / (500 / resultsStore.animSpeed));
+          const animScale = baseScale * deformedAnimationShare(performance.now(), resultsStore.animSpeed);
           // Only rebuild if scale changed meaningfully (avoid per-frame full rebuild)
           if (resultsCtx.lastDeformedAnimScale === null || Math.abs(animScale - resultsCtx.lastDeformedAnimScale) > baseScale * 0.02) {
             resultsCtx.lastDeformedAnimScale = animScale;

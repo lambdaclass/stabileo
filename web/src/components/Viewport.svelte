@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { deformedAnimationShare } from '../lib/utils/deformed-animation';
   import { axialColors, axialPair } from '../lib/theme/axial-colors.svelte';
   import { themeCanvas } from '../lib/theme/ink';
   import { resultComponents } from '../lib/axes/result-components';
@@ -1241,7 +1242,7 @@
       if (dt === 'deformed') {
         const scale = exportFrame ? exportDeformedScale() : resultsStore.deformedScale;
         const animScale = resultsStore.animateDeformed && !exportFrame
-          ? scale * Math.sin(performance.now() / (500 / resultsStore.animSpeed))
+          ? scale * deformedAnimationShare(performance.now(), resultsStore.animSpeed)
           : scale;
         drawDeformed(shown, makeDrawContext(), uiStore.zoom, animScale);
         drawDeformedValues(animScale);
