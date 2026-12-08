@@ -66,6 +66,8 @@ export function laySeat(d: Draft, c: SeatConnection): string | null {
   const shift = scale(nh, top + reach(posed(d, m), neg(nh)));
   const wn = scale(web.normal, web.bare);
   const face = dot(sub(add(web.middle, shift), origin), wn) + web.thickness / 2;
+  const cut = d.cuts.get(to.id);
+  if (cut && dot(wn, cut[1]) < 0) return 'jointFe.unsupported.seatHost';
   const ex = unit(cross(wn, nh));
 
   const ta = angle.t, upA = angle.h - ta / 2, outA = angle.b - ta / 2, area = (upA + outA) * ta;
