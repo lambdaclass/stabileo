@@ -34,6 +34,7 @@ const STARTS_OFF: Record<string, [terms: string, hint: string]> = {
   ja: ['初期状態ではオフ', 'オンにしない限りオフ'],
   vi: ['tắt theo mặc định', 'Tắt trừ khi bạn bật'],
   ko: ['기본적으로 꺼져 있으며', '켜지 않으면 꺼져 있습니다'],
+  pl: ['domyślnie jest wyłączona', 'Wyłączone, dopóki tego nie włączysz'],
 };
 
 it('covers every language the app can offer', () => {

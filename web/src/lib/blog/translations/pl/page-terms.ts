@@ -61,7 +61,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Modele i projekty, które tworzysz, należą do ciebie. Jeśli zapiszesz je w chmurze, przechowujemy je, żeby można je było otwierać z twojego konta, i możesz je usunąć w dowolnym momencie. Akceptując niniejszy regulamin, zgadzasz się, abyśmy wykorzystywali twoje zapisane projekty, zanonimizowane, do ulepszania Stabileo. Ta opcja jest włączona, a jeśli wolisz z niej zrezygnować, możesz ją w każdej chwili wyłączyć w swoim profilu, w sekcji Prywatność. Jeśli projekt jest poufny lub należy do klienta, wyłączenie tej opcji przed jego zapisaniem należy do ciebie. Nigdy nie obejmuje to niestandardowych modułów firmowych."
+      "t": "Modele i projekty, które tworzysz, należą do ciebie. Jeśli zapiszesz je w chmurze, przechowujemy je, żeby można je było otwierać z twojego konta, i możesz je usunąć w dowolnym momencie. Twoje zapisane projekty, zanonimizowane, wykorzystujemy do ulepszania Stabileo tylko wtedy, gdy włączysz tę opcję: domyślnie jest wyłączona, a włączasz ją przy zakładaniu konta lub w każdej chwili w swoim profilu, w sekcji Prywatność, gdzie możesz ją też ponownie wyłączyć. Jeśli projekt jest poufny lub należy do klienta, pozostawienie tej opcji wyłączonej przed jego zapisaniem należy do ciebie. Nigdy nie obejmuje to niestandardowych modułów firmowych."
     },
     {
       "k": "h",
