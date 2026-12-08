@@ -19047,6 +19047,11 @@ const tr: Translations = {
   "admin.audit.s.autoresearchWorkerRevoke": "Autoresearch çalışan belirteci iptal edildi",
   "admin.audit.s.autoresearchRunEnqueue": "{problem} için Autoresearch {preset} çalıştırması sıraya alındı",
   "admin.audit.s.autoresearchRunCancel": "{problem} için Autoresearch {preset} çalıştırması iptal edildi",
+  "admin.nav.overview": "Genel Bakış",
+  "admin.nav.group.home": "Ana Sayfa",
+  "admin.audit.s.autoresearchBatchEnqueue": "{preset} ile {count} Autoresearch görevi kuyruğa alındı",
+  "admin.audit.s.autoresearchRunPriority": "{problem} için Autoresearch önceliği {priority} olarak ayarlandı",
+  "admin.audit.s.autoresearchRunRequeue": "{problem} için Autoresearch {preset} görevi yeniden kuyruğa alındı",
 };
 
 export default tr;

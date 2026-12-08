@@ -18851,5 +18851,10 @@ const pt: Translations = {
   "admin.audit.s.autoresearchWorkerRevoke": "Revogou o token de worker do Autoresearch",
   "admin.audit.s.autoresearchRunEnqueue": "Enfileirou execução do Autoresearch {preset} em {problem}",
   "admin.audit.s.autoresearchRunCancel": "Cancelou execução do Autoresearch {preset} em {problem}",
+  "admin.nav.overview": "Visão geral",
+  "admin.nav.group.home": "Início",
+  "admin.audit.s.autoresearchBatchEnqueue": "Enfileirou {count} execuções do Autoresearch com {preset}",
+  "admin.audit.s.autoresearchRunPriority": "Definiu prioridade do Autoresearch em {problem} para {priority}",
+  "admin.audit.s.autoresearchRunRequeue": "Reenfileirou execução do Autoresearch {preset} em {problem}",
 };
 export default pt;

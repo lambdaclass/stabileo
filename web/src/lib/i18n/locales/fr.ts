@@ -19046,6 +19046,11 @@ const fr: Translations = {
   "admin.audit.s.autoresearchWorkerRevoke": "Jeton worker Autoresearch révoqué",
   "admin.audit.s.autoresearchRunEnqueue": "Exécution Autoresearch {preset} sur {problem} mise en file",
   "admin.audit.s.autoresearchRunCancel": "Exécution Autoresearch {preset} sur {problem} annulée",
+  "admin.nav.overview": "Vue d’ensemble",
+  "admin.nav.group.home": "Accueil",
+  "admin.audit.s.autoresearchBatchEnqueue": "{count} exécutions Autoresearch mises en file avec {preset}",
+  "admin.audit.s.autoresearchRunPriority": "Priorité Autoresearch sur {problem} définie à {priority}",
+  "admin.audit.s.autoresearchRunRequeue": "Exécution Autoresearch {preset} sur {problem} remise en file",
 };
 
 export default fr;

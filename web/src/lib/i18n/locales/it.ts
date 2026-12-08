@@ -18760,6 +18760,11 @@ const it: Translations = {
   "admin.audit.s.autoresearchWorkerRevoke": "Token worker Autoresearch revocato",
   "admin.audit.s.autoresearchRunEnqueue": "Accodata esecuzione Autoresearch {preset} su {problem}",
   "admin.audit.s.autoresearchRunCancel": "Annullata esecuzione Autoresearch {preset} su {problem}",
+  "admin.nav.overview": "Panoramica",
+  "admin.nav.group.home": "Principale",
+  "admin.audit.s.autoresearchBatchEnqueue": "Accodate {count} esecuzioni Autoresearch con {preset}",
+  "admin.audit.s.autoresearchRunPriority": "Impostata priorità Autoresearch su {problem} a {priority}",
+  "admin.audit.s.autoresearchRunRequeue": "Riaccodata esecuzione Autoresearch {preset} su {problem}",
 };
 
 export default it;

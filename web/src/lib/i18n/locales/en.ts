@@ -19209,5 +19209,10 @@ const en: Record<string, string> = {
   "admin.audit.s.autoresearchWorkerRevoke": "Revoked Autoresearch worker token",
   "admin.audit.s.autoresearchRunEnqueue": "Queued Autoresearch run {preset} on {problem}",
   "admin.audit.s.autoresearchRunCancel": "Cancelled Autoresearch run {preset} on {problem}",
+  "admin.nav.overview": "Overview",
+  "admin.nav.group.home": "Home",
+  "admin.audit.s.autoresearchBatchEnqueue": "Queued {count} Autoresearch runs with {preset}",
+  "admin.audit.s.autoresearchRunPriority": "Set Autoresearch priority on {problem} to {priority}",
+  "admin.audit.s.autoresearchRunRequeue": "Requeued Autoresearch run {preset} on {problem}",
 };
 export default en;

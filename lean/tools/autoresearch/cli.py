@@ -223,6 +223,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_worker.add_argument("--api-url", default="https://api.stabileo.com", help="Stabileo backend base URL")
     p_worker.add_argument("--worker-id", default="", help="Optional worker label shown in Admin")
+    p_worker.add_argument(
+        "--providers",
+        default="",
+        help="Optional comma-separated provider filter (e.g. openrouter or vast,openai_compat)",
+    )
+    p_worker.add_argument("--gpu-label", default="", help="Optional GPU description shown in Admin worker fleet")
+    p_worker.add_argument("--max-workers", type=int, default=1, help="Parallel attempt slots advertised to Admin")
     p_worker.add_argument("--poll-interval", type=float, default=10.0, help="Seconds between queue polls")
     p_worker.add_argument("--once", action="store_true", help="Claim at most one run and exit")
     return parser
@@ -233,6 +240,7 @@ def cmd_worker(lean_root: Path, store: StateStore, args: argparse.Namespace) -> 
     if not token:
         print("ERROR: set AUTORESEARCH_WORKER_TOKEN (minted in Admin -> Autoresearch).", file=sys.stderr)
         return 1
+    providers = [p.strip() for p in args.providers.split(",") if p.strip()] if args.providers else None
     try:
         return run_worker_loop(
             lean_root=lean_root,
@@ -242,6 +250,9 @@ def cmd_worker(lean_root: Path, store: StateStore, args: argparse.Namespace) -> 
             worker_id=args.worker_id,
             poll_interval_s=args.poll_interval,
             once=args.once,
+            providers=providers,
+            gpu=args.gpu_label,
+            max_workers=max(1, min(16, args.max_workers)),
         )
     except WorkerError as exc:
         print(f"worker error: {exc}", file=sys.stderr)

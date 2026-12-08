@@ -72,12 +72,13 @@ describe('the shading classes', () => {
 });
 
 describe('the admin navigation', () => {
-  it('lists every page once, in four groups, with people first and the system last', () => {
+  it('lists every page once, in five groups, with home first and the system last', () => {
     const pages = NAV_GROUPS.flatMap((g) => g.pages);
     expect(new Set(pages).size).toBe(pages.length);
     expect([...pages].sort()).toEqual((Object.keys(PAGE_PATHS) as AdminPage[]).sort());
-    expect(NAV_GROUPS.map((g) => g.key)).toEqual(['people', 'product', 'growth', 'system']);
-    expect(NAV_GROUPS[0].pages).toEqual(['users', 'institutions', 'map']);
+    expect(NAV_GROUPS.map((g) => g.key)).toEqual(['home', 'people', 'product', 'growth', 'system']);
+    expect(NAV_GROUPS[0].pages).toEqual(['overview']);
+    expect(NAV_GROUPS[1].pages).toEqual(['users', 'institutions', 'map']);
   });
 
   it('opens the map at /map', () => {

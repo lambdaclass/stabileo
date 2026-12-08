@@ -19198,5 +19198,10 @@ const es: Record<string, string> = {
   "admin.audit.s.autoresearchWorkerRevoke": "Revocó el token de worker de Autoresearch",
   "admin.audit.s.autoresearchRunEnqueue": "Encoló corrida de Autoresearch {preset} en {problem}",
   "admin.audit.s.autoresearchRunCancel": "Canceló corrida de Autoresearch {preset} en {problem}",
+  "admin.nav.overview": "Resumen",
+  "admin.nav.group.home": "Inicio",
+  "admin.audit.s.autoresearchBatchEnqueue": "Encoló {count} corridas de Autoresearch con {preset}",
+  "admin.audit.s.autoresearchRunPriority": "Cambió la prioridad de Autoresearch en {problem} a {priority}",
+  "admin.audit.s.autoresearchRunRequeue": "Reencoló la corrida de Autoresearch {preset} en {problem}",
 };
 export default es;
