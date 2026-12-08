@@ -192,7 +192,7 @@ describe('a joint stated connection by connection', () => {
 describe('a base plate with ribs', () => {
   const column = [member(1, 'column', HEB200, [[0, 0, 1], [0, -1, 0], [1, 0, 0]], 'start')];
   const base = (ribs: { layout: 'web' | 'cross'; t: number; height: number }, extra: Partial<Connection> = {}) =>
-    ({ ...defaultConnection('basePlate', 1, 1, null), length: 400, width: 400, ribs, ...extra }) as Connection;
+    ({ ...defaultConnection('basePlate', 1, 1, null), length: 400, width: 400, ribs, pedestal: { margin: 400, depth: 900, cracked: true, shear: 'friction' }, ...extra }) as Connection;
   const layoutOf = (c: Connection) => jointFeLayout({ origin: [0, 0, 0], members: column, connections: [c], cases: [{ id: 'c', forces: new Map([[1, [-200, 0, 30, 0, 60, 0]]]) }] });
 
   it('stands ribs beyond the flanges in the web plane, or also beyond the flange tips, welded to the plate and the column', () => {

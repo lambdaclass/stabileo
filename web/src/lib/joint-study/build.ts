@@ -22,7 +22,7 @@ export function buildJoint(study: JointStudy): JointBuild {
   const bad = study.cases.find((c) => Object.values(c.forces).some((f) => f.some((v) => !Number.isFinite(v))));
   if (bad) return { blockedKey: 'jointStudy.blocked.badForces' };
   const layout = jointFeLayout({
-    origin: study.origin, members: study.members, connections: study.connections, plate: study.plate, weldFexx: study.weldFexx,
+    origin: study.origin, members: study.members, connections: study.connections, plate: study.plate, weldFexx: study.weldFexx, ...(study.directionalWelds ? { weldDirectional: true } : {}),
     cases: study.cases.map((c) => ({ id: c.id, forces: new Map(Object.entries(c.forces).map(([id, forces]) => [Number(id), forces])) })),
     meshFactor: JOINT_QUALITIES[study.quality], ...(study.findLimit ? { limitUpTo: LIMIT_UP_TO } : {}),
   });

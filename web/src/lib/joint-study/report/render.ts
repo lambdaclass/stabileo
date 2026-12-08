@@ -10,7 +10,8 @@
  */
 import { renderFicha, type RenderContext } from '../../report/memoria/render';
 import type { CheckRow } from '../../design-contract/check-row';
-import { partLabel, rankedChecks } from '../../connection/fe/labels';
+import { checkShown, partLabel, rankedChecks } from '../../connection/fe/labels';
+import { isDetailing } from '../../connection/fe/types';
 import type { FeCaseResult, FeCheck, FeJointGeometry, FeJointInput, Vec3 } from '../../connection/fe/types';
 import type { JointCase, JointShot, JointStudy } from '../study';
 import { connectionSummary, describeMember, sectionSvg } from './describe';
@@ -88,10 +89,12 @@ const STATE_CLASS = (ratio: number) => (ratio > 1 + 1e-9 ? 's-fail' : ratio >= 0
 /** Groups of checks, in the order the report prints them. */
 const GROUPS: { key: string; kinds: FeCheck['kind'][] }[] = [
   { key: 'plates', kinds: ['plateStrain'] },
-  { key: 'bolts', kinds: ['boltTension', 'boltShear', 'boltTensionWithShear'] },
+  { key: 'bolts', kinds: ['boltTension', 'boltShear', 'boltTensionWithShear', 'slip'] },
   { key: 'bearing', kinds: ['bearing'] },
   { key: 'welds', kinds: ['weldStrain', 'weldStress'] },
   { key: 'concrete', kinds: ['concreteCrushing'] },
+  { key: 'anchors', kinds: ['anchorFriction', 'anchorBreakout', 'anchorPullout', 'anchorSideBlowout', 'anchorShearBreakout', 'anchorPryout', 'anchorInteraction'] },
+  { key: 'detailing', kinds: ['boltSpacing', 'boltEdge', 'boltEdgeMax', 'boltSpacingMax', 'weldSizeMin', 'weldSizeMax'] },
 ];
 
 function figure(svg: string, caption: string): string {
@@ -122,7 +125,7 @@ function unbalanced(r: FeCaseResult, c: RenderContext): string {
 /** The worst check of each group, as one line per group with its state. */
 function checksSummary(r: FeCaseResult, label: (p: string) => string, c: RenderContext): string {
   const rows = GROUPS.flatMap((g) => {
-    const list = r.checks.filter((x) => g.kinds.includes(x.kind) && x.decides);
+    const list = r.checks.filter((x) => g.kinds.includes(x.kind) && (x.decides || isDetailing(x.kind)));
     if (list.length === 0) return [];
     const worst = rankedChecks(list, 1)[0]!;
     return [[esc(c.tr(`jointReport.group.${g.key}`)), esc(c.tr(`jointFe.check.${worst.kind}`)), esc(label(worst.part)), `<span class="${STATE_CLASS(worst.ratio)}">${c.fmt(worst.ratio, 3)}</span>`]];
@@ -134,9 +137,9 @@ function checksSummary(r: FeCaseResult, label: (p: string) => string, c: RenderC
 function checksTable(r: FeCaseResult, kinds: FeCheck['kind'][], label: (p: string) => string, c: RenderContext): string {
   const list = rankedChecks(r.checks.filter((x) => kinds.includes(x.kind)));
   const fmt = (x: FeCheck) => {
-    const k = x.kind === 'weldStress' ? 1e-3 : x.kind.endsWith('Strain') ? 100 : x.kind === 'concreteCrushing' ? 1000 : 1;
-    const unit = x.kind === 'weldStress' ? 'MPa' : x.kind.endsWith('Strain') ? '%' : x.kind === 'concreteCrushing' ? '‰' : 'kN';
-    return [esc(label(x.part)), esc(c.tr(`jointFe.check.${x.kind}`)), `${c.fmt(x.demand * k, 2)} ${unit}`, `${c.fmt(x.capacity * k, 2)} ${unit}`, x.decides ? `<span class="${STATE_CLASS(x.ratio)}">${c.fmt(x.ratio, 3)}</span>` : `<span class="muted">${c.fmt(x.ratio, 3)}</span>`];
+    const s = checkShown(x), detail = isDetailing(x.kind);
+    const capacity = `${detail ? (x.kind.endsWith('Max') ? '≤ ' : '≥ ') : ''}${c.fmt(s.capacity, 2)} ${s.unit}`;
+    return [esc(label(x.part)), esc(c.tr(`jointFe.check.${x.kind}`)), `${c.fmt(s.demand, 2)} ${s.unit}`, capacity, x.decides || detail ? `<span class="${STATE_CLASS(x.ratio)}">${c.fmt(x.ratio, 3)}</span>` : `<span class="muted">${c.fmt(x.ratio, 3)}</span>`];
   };
   return table([c.tr('jointReport.col.part'), c.tr('jointReport.col.check'), c.tr('jointReport.col.demand'), c.tr('jointReport.col.capacity'), 'η'], list.map(fmt), 'checks');
 }
@@ -145,25 +148,26 @@ function checksTable(r: FeCaseResult, kinds: FeCheck['kind'][], label: (p: strin
 function boltsTable(r: FeCaseResult, label: (p: string) => string, c: RenderContext): string {
   const by = new Map<string, Partial<Record<FeCheck['kind'], FeCheck>>>();
   for (const x of r.checks) {
-    if (!['boltTension', 'boltShear', 'boltTensionWithShear', 'bearing'].includes(x.kind)) continue;
+    if (!['boltTension', 'boltShear', 'boltTensionWithShear', 'bearing', 'slip'].includes(x.kind)) continue;
     const bolt = x.part.split('@')[0]!;
     const at = by.get(bolt) ?? {};
     if (x.kind !== 'bearing' || !at.bearing || x.ratio > at.bearing.ratio) at[x.kind] = x;
     by.set(bolt, at);
   }
   const worst = (row: Partial<Record<FeCheck['kind'], FeCheck>>) => Math.max(...Object.values(row).map((x) => x!.ratio));
+  const slipping = r.checks.some((x) => x.kind === 'slip');
   const eta = (x?: FeCheck) => (x ? `<span class="${STATE_CLASS(x.ratio)}">${c.fmt(x.ratio, 3)}</span>` : '—');
   const rows = [...by].sort((a, b) => worst(b[1]) - worst(a[1])).map(([bolt, row]) => [
     esc(label(bolt)), row.boltTension ? c.fmt(row.boltTension.demand, 2) : '—', row.boltShear ? c.fmt(row.boltShear.demand, 2) : '—',
-    eta(row.boltTension), eta(row.boltShear), eta(row.boltTensionWithShear), eta(row.bearing),
+    eta(row.boltTension), eta(row.boltShear), eta(row.boltTensionWithShear), eta(row.bearing), ...(slipping ? [eta(row.slip)] : []),
   ]);
-  return table([c.tr('jointReport.col.part'), 'Tu [kN]', 'Vu [kN]', c.tr('jointReport.col.etaTension'), c.tr('jointReport.col.etaShear'), c.tr('jointReport.col.etaBoth'), c.tr('jointReport.col.etaBearing')], rows, 'num');
+  return table([c.tr('jointReport.col.part'), 'Tu [kN]', 'Vu [kN]', c.tr('jointReport.col.etaTension'), c.tr('jointReport.col.etaShear'), c.tr('jointReport.col.etaBoth'), c.tr('jointReport.col.etaBearing'), ...(slipping ? [c.tr('jointReport.col.etaSlip')] : [])], rows, 'num');
 }
 
 function glossary(symbols: readonly string[], c: RenderContext): string {
   return table([c.tr('memo.ficha.symbol'), c.tr('jointReport.col.meaning')], symbols.map((s) => [`<b>${esc(s)}</b>`, esc(c.tr(`jointReport.symbol.${symbolKey(s)}`))]), 'glossary');
 }
-const symbolKey = (s: string) => ({ 'φ': 'phi', 'φRn': 'phiRn', 'F′nt': 'Fnt1', 'εPl': 'epl', 'εlim': 'elim', 'σ⊥': 'sperp', 'τ⊥': 'tperp', 'τ∥': 'tpar', 'εc': 'ec', 'εcu': 'ecu' } as Record<string, string>)[s] ?? s;
+const symbolKey = (s: string) => ({ 'φ': 'phi', 'φRn': 'phiRn', 'F′nt': 'Fnt1', 'εPl': 'epl', 'εlim': 'elim', 'σ⊥': 'sperp', 'τ⊥': 'tperp', 'τ∥': 'tpar', 'εc': 'ec', 'εcu': 'ecu', 'μ': 'mu', 'f′c': 'fc' } as Record<string, string>)[s] ?? s;
 const symbolsOf = (rows: readonly CheckRow[]) => SYMBOLS.filter((s) => rows.some((r) => (r.formula ?? '').includes(s) || r.inputs.some((i) => i.symbol === s) || (r.derivation ?? []).some((l) => l.includes(s))));
 
 function bomTables(bom: Bom, c: RenderContext, drawings: boolean, label: (p: string) => string): string {
@@ -240,6 +244,7 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
 
   if (o.kind === 'summary') {
     if (worst) out.push(checksSummary(worst, label, c));
+    if (worst && worst.checks.some((x) => isDetailing(x.kind))) out.push(`<p class="${worst.detailingPasses ? 's-ok' : 's-fail'}">${esc(c.tr(worst.detailingPasses ? 'jointReport.detailing.ok' : 'jointReport.detailing.broken', { n: worst.checks.filter((x) => isDetailing(x.kind) && x.ratio > 1 + 1e-9).length }))}</p>`);
     if (d.geometry) out.push(figure(modelFigure(d.geometry, VIEW_FROM.iso, style(420, 300)), c.tr('jointReport.view.iso')));
     return out.join('\n');
   }
@@ -265,6 +270,7 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
       const a = result.analysis;
       out.push(`<p class="muted">${esc(c.tr('jointReport.analysis', { factor: c.fmt(a.loadFactor, 2), steps: a.steps.length, elements: a.size.elements, equations: a.size.equations }))}${a.failure ? ` ${esc(a.failure)}` : ''}</p>`);
       out.push(`<h4>${esc(c.tr('jointReport.summaryOfChecks'))}</h4>${checksSummary(result, label, c)}`);
+      if (result.checks.some((x) => isDetailing(x.kind))) out.push(`<p class="${result.detailingPasses ? 's-ok' : 's-fail'}">${esc(c.tr(result.detailingPasses ? 'jointReport.detailing.ok' : 'jointReport.detailing.broken', { n: result.checks.filter((x) => isDetailing(x.kind) && x.ratio > 1 + 1e-9).length }))}</p>`);
       if (d.geometry) {
         const figs: string[] = [];
         if (o.status) figs.push(figure(resultFigure(d.geometry, result, VIEW_FROM.iso, style(), { field: 'status', deformed: o.deformed }), c.tr('jointReport.fig.status')));

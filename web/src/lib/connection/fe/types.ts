@@ -59,6 +59,8 @@ export interface FeBoltInput {
   interaction?: 'linear' | 'combined';
   bearingFactor: number;
   anchored?: number | null;
+  /** A slip-critical bolt: the design slip resistance per plane φ·μ·Du·hf·Tb and Du·Tb, kN. */
+  slip?: { resistance: number; planes?: number; duTb: number } | null;
 }
 
 /** A block of plain concrete under the base plate, meshed in solids: sizes in m along the plate, across it and down, strengths in kPa. */
@@ -95,7 +97,10 @@ export interface FeBlockResult {
 /** Where the block lies: the centre of its top face, its axes (along the plate, across, up) and its sizes along them. */
 export interface FeBlockGeometry { origin: Vec3; axes: [Vec3, Vec3, Vec3]; size: Vec3 }
 
-export type FeWeldCriterion = 'directional' | { elliptical: { transverse: number } };
+export type FeWeldCriterion = 'directional' | 'aisc' | { elliptical: { transverse: number } };
+
+/** The concrete round the anchors of a base plate, for the checks of ACI 318 chapter 17: sizes in m along the plate and across, strength in kPa (f′c, not reduced). */
+export interface FePedestalInput { length: number; width: number; depth: number; offset?: [number, number]; compressiveStrength: number; cracked?: boolean; lambda?: number; supplementaryReinforcement?: boolean; friction?: number | null }
 
 export interface FeJointInput {
   steels: FeSteel[];
@@ -104,7 +109,7 @@ export interface FeJointInput {
   bolts?: FeBoltInput[];
   welds: { throat: number; strength: number; criterion?: FeWeldCriterion };
   weldOverrides?: { part: string; to: string; kind?: 'fillet' | 'butt' | 'none'; throat?: number | null; sides?: 'one' | 'both' | null }[];
-  foundation?: { plate: string; normal: Vec3; modulus: number; block?: FeBlockInput | null } | null;
+  foundation?: { plate: string; normal: Vec3; modulus: number; block?: FeBlockInput | null; pedestal?: FePedestalInput | null } | null;
   bearing?: string | null;
   cases: { id: string; forces: { member: string; forces: [number, number, number, number, number, number] }[] }[];
   plateFactor?: number;
@@ -185,7 +190,13 @@ export interface FeAnalysis {
   size: { nodes: number; elements: number; equations: number };
 }
 
-export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing' | 'concreteCrushing';
+export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing' | 'concreteCrushing'
+  | 'slip' | 'anchorBreakout' | 'anchorPullout' | 'anchorSideBlowout' | 'anchorShearBreakout' | 'anchorPryout' | 'anchorInteraction' | 'anchorFriction'
+  | 'boltSpacing' | 'boltEdge' | 'boltEdgeMax' | 'boltSpacingMax' | 'weldSizeMin' | 'weldSizeMax';
+
+/** The checks that are rules of detailing: reported apart, never the joint's utilization. */
+export const DETAILING_KINDS: readonly FeCheckKind[] = ['boltSpacing', 'boltEdge', 'boltEdgeMax', 'boltSpacingMax', 'weldSizeMin', 'weldSizeMax'];
+export const isDetailing = (kind: FeCheckKind) => DETAILING_KINDS.includes(kind);
 export interface FeCheck {
   part: string;
   kind: FeCheckKind;
@@ -202,6 +213,8 @@ export interface FeCaseResult {
   checks: FeCheck[];
   utilization: number;
   passes: boolean;
+  /** Whether every rule of detailing holds; apart from `passes`, which is about strength. */
+  detailingPasses: boolean;
   /** The multiple of the combination's forces at which the joint reaches a limit; not reached when it carried `factor` times them, the most looked for. */
   limit?: { factor: number; reached: boolean } | null;
   unbalancedForce: Vec3;

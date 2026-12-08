@@ -9,7 +9,7 @@ import { endPlateLayout } from '../typology/end-plate';
 import { shearTabLayout } from '../typology/shear-tab';
 import { spliceLayout } from '../typology/splice';
 import { profileSection } from '../../joint-study/sections';
-import { sizingBolts, type CleatConnection, type BasePlateConnection, type EndPlateConnection, type FinPlateConnection, type SpliceConnection, type WeldedConnection } from '../../joint-study/connections';
+import { BASE_FRICTION, DEFAULT_PEDESTAL, sizingBolts, type CleatConnection, type BasePlateConnection, type EndPlateConnection, type FinPlateConnection, type SpliceConnection, type WeldedConnection } from '../../joint-study/connections';
 import { ANCHOR_EMBEDMENT, MM, MPA, add, anchor, bolt, connectedWall, cross, depthOf, dot, lapSeam, neg, outOf, outlineCentre, rectangle, sameSection, scale, seam, sized, sub, supportFace, unit, sameRun, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
 import type { Vec3 } from './types';
 
@@ -236,8 +236,17 @@ export function layBasePlate(d: Draft, c: BasePlateConnection): string | null {
   anchors.forEach(([x, y], k) => d.bolts.push(anchor(d.name(c, `a${k}`), add(add(middle, up, x * MM), lat, y * MM), neg(dir), c.anchorD)));
   const ec = 4700 * Math.sqrt(c.concreteFc) * MPA;
   d.foundation = { plate, normal: dir, modulus: ec / (1.275 * Math.sqrt(N * MM * B * MM)) };
+  if (c.block && (c.block.margin < 0 || c.block.depth * MM <= ANCHOR_EMBEDMENT)) return 'jointFe.unsupported.block';
+  const stated = c.pedestal === undefined ? DEFAULT_PEDESTAL : c.pedestal;
+  const pedestal = c.block ? { ...c.block, cracked: stated?.cracked ?? DEFAULT_PEDESTAL.cracked, shear: stated?.shear ?? DEFAULT_PEDESTAL.shear } : stated;
+  if (pedestal) {
+    if (pedestal.margin < 0 || pedestal.depth * MM <= ANCHOR_EMBEDMENT) return 'jointFe.unsupported.pedestal';
+    d.foundation.pedestal = {
+      length: (N + 2 * pedestal.margin) * MM, width: (B + 2 * pedestal.margin) * MM, depth: pedestal.depth * MM, compressiveStrength: c.concreteFc * MPA, cracked: pedestal.cracked,
+      ...((pedestal.shear ?? DEFAULT_PEDESTAL.shear) === 'friction' ? { friction: BASE_FRICTION } : {}),
+    };
+  }
   if (c.block) {
-    if (c.block.margin < 0 || c.block.depth * MM <= ANCHOR_EMBEDMENT) return 'jointFe.unsupported.block';
     d.foundation.block = {
       length: (N + 2 * c.block.margin) * MM, width: (B + 2 * c.block.margin) * MM, depth: c.block.depth * MM, e: ec, nu: CONCRETE_NU,
       compressiveStrength: CONCRETE_PHI * 0.85 * c.concreteFc * MPA, tensileStrength: CONCRETE_PHI * 0.33 * Math.sqrt(c.concreteFc) * MPA,
