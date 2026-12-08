@@ -79,13 +79,13 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
         }
         true
     })?;
-    let result = result::collect(input, &built, &model, &outcome, history);
-    let Some((up_to, mut used)) = limit else { return Ok((result, None)) };
+    let Some((up_to, mut used)) = limit else { return Ok((result::collect(input, &built, &model, &outcome, history), None)) };
+    let result = result::collect(input, &built, &model, &outcome, Vec::new());
     if let Some(factor) = crossed {
-        return Ok((result, Some(Limit { factor, reached: true })));
+        return Ok((ConnectionResult { history, ..result }, Some(Limit { factor, reached: true })));
     }
     if outcome.stop != Stop::Completed {
-        return Ok((result, Some(Limit { factor: outcome.load_factor, reached: true })));
+        return Ok((ConnectionResult { history, ..result }, Some(Limit { factor: outcome.load_factor, reached: true })));
     }
     let beyond = Loading {
         base: built.loading.base.iter().zip(&built.loading.reference).map(|(b, r)| b + r).collect(),
@@ -97,6 +97,7 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
     last.0 = 1.0;
     let further = solve_while(&mut model, &built.reduction, &beyond, &control, |model, step| {
         let now = (multiple(step.load_factor), used(&result::collect(input, &built, model, &passing(Stop::Completed), Vec::new())));
+        history.push(result::HistoryPoint { load_factor: now.0, ends: result::end_motion(&built.ends, model) });
         advance(now.0);
         if now.1 >= 1.0 {
             crossed = Some(crossing(last, now));
@@ -109,7 +110,7 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
         (None, Stop::Completed) => Limit { factor: up_to, reached: false },
         (None, _) => Limit { factor: multiple(further.load_factor), reached: true },
     };
-    Ok((result, Some(limit)))
+    Ok((ConnectionResult { history, ..result }, Some(limit)))
 }
 
 /// A mode of buckling of a connection: the multiple of its loads at which it starts, and its
