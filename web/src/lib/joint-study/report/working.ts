@@ -35,10 +35,33 @@ export const CLAUSE: Record<FeCheck['kind'], { code: string; edition: string; cl
   weldStrain: { code: 'en-1993-1-5', edition: '2006', clause: 'C.8' },
   plateStrain: { code: 'en-1993-1-5', edition: '2006', clause: 'C.8' },
   concreteCrushing: { code: 'en-1992-1-1', edition: '2004', clause: '3.1.7' },
+  slip: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.8' },
+  anchorBreakout: { code: 'aci-318', edition: '25', clause: '17.6.2' },
+  anchorPullout: { code: 'aci-318', edition: '25', clause: '17.6.3' },
+  anchorSideBlowout: { code: 'aci-318', edition: '25', clause: '17.6.4' },
+  anchorShearBreakout: { code: 'aci-318', edition: '25', clause: '17.7.2' },
+  anchorPryout: { code: 'aci-318', edition: '25', clause: '17.7.3' },
+  anchorInteraction: { code: 'aci-318', edition: '25', clause: '17.8.3' },
+  anchorFriction: { code: 'aisc-360', edition: '16', clause: 'DG1 4.3' },
+  boltSpacing: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.3' },
+  boltEdge: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.4' },
+  boltEdgeMax: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.5' },
+  boltSpacingMax: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.5' },
+  weldSizeMin: { code: 'cirsoc-301', edition: '2018', clause: 'J.2.2b' },
+  weldSizeMax: { code: 'cirsoc-301', edition: '2018', clause: 'J.2.2b' },
+};
+
+/** The formula each anchor check holds to, as ACI 318-25 writes it. */
+const ANCHOR_FORMULA: Partial<Record<FeCheck['kind'], string>> = {
+  anchorBreakout: 'Nua ≤ φ·(ANc/ANco)·ψec,N·ψed,N·ψc,N·ψcp,N·Nb',
+  anchorPullout: 'Nua ≤ φ·ψc,P·8·Abrg·f′c',
+  anchorSideBlowout: 'Nua ≤ φ·13·ca1·√Abrg·λa·√f′c',
+  anchorShearBreakout: 'Vua ≤ φ·(AVc/AVco)·ψed,V·ψc,V·ψh,V·Vb',
+  anchorPryout: 'Vua ≤ φ·kcp·Ncpg',
 };
 
 /** The symbols the rows use, for the glossary. */
-export const SYMBOLS = ['Vu', 'Tu', 'φ', 'Fnv', 'Fnt', 'Ab', 'φRn', 'F′nt', 'd', 't', 'Fu', 'εPl', 'εlim', 'fw', 'FEXX', 'σ⊥', 'τ⊥', 'τ∥', 'εc', 'εcu'] as const;
+export const SYMBOLS = ['Vu', 'Tu', 'φ', 'Fnv', 'Fnt', 'Ab', 'φRn', 'F′nt', 'd', 't', 'Fu', 'εPl', 'εlim', 'fw', 'FEXX', 'σ⊥', 'τ⊥', 'τ∥', 'εc', 'εcu', 'Tb', 'μ', 'ksc', 'Nua', 'Vua', 'f′c', 's', 'le', 'w'] as const;
 
 const boltOf = (c: WorkingContext, part: string) => c.input.bolts?.find((b) => b.id === part.split('@')[0]);
 const plateOf = (c: WorkingContext, id: string) => c.geometry.plates.find((p) => p.id === id);
@@ -109,6 +132,41 @@ export function rowOf(check: FeCheck, c: WorkingContext): CheckRow {
       inputs.push({ symbol: 'εPl', value: round(check.demand * 100, 3), unit: '%' }, { symbol: 'εlim', value: round(check.capacity * 100, 2), unit: '%', clause: 'EN 1993-1-5 C.8' });
       lines.push(`εPl = ${f(check.demand * 100, 3)} % ${check.demand <= check.capacity ? '≤' : '>'} εlim = ${f(check.capacity * 100, 2)} %`);
       return { ...base, formula: 'εPl ≤ εlim', inputs, demand: check.demand * 100, capacity: check.capacity * 100, unit: '%', derivation: lines };
+    }
+    case 'slip': {
+      const b = boltOf(c, check.part);
+      const r = b?.slip;
+      inputs.push({ symbol: 'Vu', value: round(check.demand, 2), unit: 'kN' }, { symbol: 'φ·μ·Du·hf·Tb', value: round(r?.resistance ?? 0, 2), unit: 'kN', clause: 'J.3.8' }, { symbol: 'Tb', value: round(b?.preload ?? 0, 0), unit: 'kN', clause: 'J.3.1' });
+      const ksc = r && r.resistance > 0 ? check.capacity / (r.resistance * (r.planes ?? 1)) : 1;
+      lines.push(`ksc = 1 − Tu/(Du·Tb) = ${f(ksc, 3)}`, `φRn = φ·μ·Du·hf·Tb·ns·ksc = ${f(r?.resistance ?? 0, 2)}·${r?.planes ?? 1}·${f(ksc, 3)} = ${f(check.capacity, 2)} kN`, `Vu = ${f(check.demand, 2)} kN ${check.demand <= check.capacity ? '≤' : '>'} ${f(check.capacity, 2)} kN`);
+      return { ...base, formula: 'Vu ≤ φ·μ·Du·hf·Tb·ns·ksc', inputs, demand: check.demand, capacity: check.capacity, unit: 'kN', derivation: lines };
+    }
+    case 'anchorBreakout': case 'anchorPullout': case 'anchorSideBlowout': case 'anchorShearBreakout': case 'anchorPryout': {
+      const shear = check.kind === 'anchorShearBreakout' || check.kind === 'anchorPryout';
+      const u = shear ? 'Vua' : 'Nua';
+      const fc = c.input.foundation?.pedestal?.compressiveStrength;
+      inputs.push({ symbol: u, value: round(check.demand, 2), unit: 'kN' }, { symbol: 'φ·Rn', value: round(check.capacity, 2), unit: 'kN', clause: CLAUSE[check.kind].clause });
+      if (fc) inputs.push({ symbol: 'f′c', value: round(fc * KPA_TO_MPA, 1), unit: 'MPa' });
+      lines.push(`${u} = ${f(check.demand, 2)} kN ${check.demand <= check.capacity ? '≤' : '>'} φ·Rn = ${f(check.capacity, 2)} kN`);
+      return { ...base, formula: ANCHOR_FORMULA[check.kind]!, inputs, demand: check.demand, capacity: check.capacity, unit: 'kN', derivation: lines };
+    }
+    case 'anchorFriction': {
+      inputs.push({ symbol: 'Vua', value: round(check.demand, 2), unit: 'kN' }, { symbol: 'φ·μ·C', value: round(check.capacity, 2), unit: 'kN' });
+      lines.push(`φ·μ·C = 0,75·0,55·C = ${f(check.capacity, 2)} kN`, `Vua = ${f(check.demand, 2)} kN ${check.demand <= check.capacity ? '≤' : '>'} ${f(check.capacity, 2)} kN`);
+      if (check.demand > check.capacity) lines.push(c.tr('jointReport.working.frictionShort'));
+      return { ...base, formula: 'Vua ≤ φ·μ·C', inputs, demand: check.demand, capacity: check.capacity, unit: 'kN', derivation: lines };
+    }
+    case 'anchorInteraction': {
+      inputs.push({ symbol: 'Nua/φNn + Vua/φVn', value: round(check.demand * 1.2, 3) });
+      lines.push(`(Nua/φNn + Vua/φVn)/1,2 = ${f(check.demand, 3)} ≤ 1`);
+      return { ...base, formula: 'Nua/φNn + Vua/φVn ≤ 1,2', inputs, demand: check.demand, capacity: 1, derivation: lines };
+    }
+    case 'boltSpacing': case 'boltEdge': case 'boltEdgeMax': case 'boltSpacingMax': case 'weldSizeMin': case 'weldSizeMax': {
+      const at = check.demand * MM, need = check.capacity * MM, most = check.kind.endsWith('Max');
+      const symbol = check.kind.startsWith('weld') ? 'w' : check.kind.includes('Edge') ? 'le' : 's';
+      inputs.push({ symbol, value: round(at, 1), unit: 'mm' }, { symbol: `${symbol}${most ? ',max' : ',min'}`, value: round(need, 1), unit: 'mm', clause: CLAUSE[check.kind].clause });
+      lines.push(`${symbol} = ${f(at, 1)} mm ${most ? (at <= need ? '≤' : '>') : (at >= need ? '≥' : '<')} ${f(need, 1)} mm`);
+      return { ...base, status: statusOfRatio(check.ratio), formula: most ? `${symbol} ≤ ${symbol},max` : `${symbol} ≥ ${symbol},min`, inputs, demand: at, capacity: need, unit: 'mm', derivation: lines };
     }
     case 'concreteCrushing': {
       inputs.push({ symbol: 'εc', value: round(check.demand * 1000, 3), unit: '‰' }, { symbol: 'εcu', value: round(check.capacity * 1000, 2), unit: '‰' });

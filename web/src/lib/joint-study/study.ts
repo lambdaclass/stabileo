@@ -52,6 +52,8 @@ export interface JointStudy {
   quality: JointQuality;
   /** Look for the multiple of each combination's forces at which the joint reaches a limit. */
   findLimit: boolean;
+  /** Fillets take their directional strength, 1 + 0.5 sin^1.5 θ (CIRSOC 301 / AISC 360, J2-5). */
+  directionalWelds?: boolean;
   /** Views of the joint the engineer kept for the report, each with what it showed. */
   gallery?: JointShot[];
 }
@@ -117,6 +119,7 @@ function readStudy(raw: unknown): JointStudy | null {
     weldFexx: finite(s.weldFexx) ? s.weldFexx : 480,
     quality: s.quality && s.quality in JOINT_QUALITIES ? s.quality : 'normal',
     findLimit: s.findLimit !== false,
+    ...(s.directionalWelds === true ? { directionalWelds: true } : {}),
     ...(Array.isArray(s.gallery) ? { gallery: s.gallery.filter(readShot) } : {}),
   };
 }

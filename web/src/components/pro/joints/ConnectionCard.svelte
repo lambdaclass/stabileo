@@ -5,7 +5,7 @@
    * its parts in the drawing.
    */
   import { t, tp } from '../../../lib/i18n';
-  import { CONNECTION_KINDS, defaultConnection, heldBy, singleBolt, type Connection, type ConnectionKind } from '../../../lib/joint-study/connections';
+  import { CONNECTION_KINDS, DEFAULT_PEDESTAL, defaultConnection, heldBy, singleBolt, type Connection, type ConnectionKind } from '../../../lib/joint-study/connections';
   import type { JointStudy } from '../../../lib/joint-study/study';
   import { fitConnection } from '../../../lib/joint-study/propose';
   import { searchProfiles } from '../../../lib/data/steel-profiles';
@@ -44,6 +44,8 @@
     onchange(fitConnection('plateT' in fresh && 'plateT' in c ? { ...fresh, plateT: c.plateT } as Connection : fresh, study.members));
   }
   const set = <K extends Connection>(patch: Partial<K>) => onchange({ ...c, ...patch } as Connection);
+  /** Whether any seam of a connection is bolted, anchors aside. */
+  const boltsIn = (x: Connection) => x.kind !== 'basePlate' && Object.values(x).some((v) => (v as { by?: string } | null)?.by === 'bolts' || (Array.isArray(v) && v.some((w) => (w as { join?: { by?: string } }).join?.by === 'bolts')));
   const auto = $derived.by(() => {
     if (!s) return null;
     if (c.kind === 'endPlate') {
@@ -210,7 +212,31 @@
         <NumberField label={t('jointStudy.concrete.margin')} value={b.margin} unit="mm" onchange={(v) => v !== null && v >= 0 && set({ block: { ...b, margin: v } })} testid="joint-block-margin" />
         <NumberField label={t('jointStudy.concrete.depth')} value={b.depth} unit="mm" onchange={(v) => v && set({ block: { ...b, depth: v } })} testid="joint-block-depth" />
       </div>
+    {:else}
+      {@const p = c.pedestal === undefined ? DEFAULT_PEDESTAL : c.pedestal}
+      <p class="cc-note">{t('jointStudy.pedestal.note')}</p>
+      <div class="cc-row">
+        <label class="cc-check"><input type="checkbox" checked={!!p} onchange={(e) => set({ pedestal: e.currentTarget.checked ? { ...DEFAULT_PEDESTAL } : null })} data-testid="joint-pedestal" /> {t('jointStudy.pedestal')}</label>
+        {#if p}
+          <NumberField label={t('jointStudy.concrete.margin')} value={p.margin} unit="mm" onchange={(v) => v !== null && v >= 0 && set({ pedestal: { ...p, margin: v } })} testid="joint-pedestal-margin" />
+          <NumberField label={t('jointStudy.concrete.depth')} value={p.depth} unit="mm" onchange={(v) => v && set({ pedestal: { ...p, depth: v } })} testid="joint-pedestal-depth" />
+        {/if}
+      </div>
     {/if}
+    <label class="cc-check" title={t('jointStudy.cracked.hint')}><input type="checkbox" checked={(c.pedestal ?? DEFAULT_PEDESTAL).cracked} onchange={(e) => set({ pedestal: { ...(c.pedestal ?? DEFAULT_PEDESTAL), cracked: e.currentTarget.checked } })} data-testid="joint-cracked" /> {t('jointStudy.cracked')}</label>
+    <div class="cc-row">
+      <span class="cc-inline" title={t('jointStudy.baseShear.hint')}>{t('jointStudy.baseShear')}</span>
+      <Segmented value={(c.pedestal ?? DEFAULT_PEDESTAL).shear ?? 'friction'} options={(['friction', 'anchors'] as const).map((v) => ({ value: v, label: t(`jointStudy.baseShear.${v}`) }))} onchange={(v) => set({ pedestal: { ...(c.pedestal ?? DEFAULT_PEDESTAL), shear: v as 'friction' | 'anchors' } })} testid="joint-base-shear" />
+    </div>
+  {/if}
+  {#if boltsIn(c)}
+    <label class="cc-kind" title={t('jointStudy.slip.hint')}>{t('jointStudy.slip')}
+      <select value={c.slip ?? ''} onchange={(e) => set({ slip: (e.currentTarget.value || null) as 'A' | 'B' | null })} data-testid="joint-slip">
+        <option value="">{t('jointStudy.slip.no')}</option>
+        <option value="A">{t('jointStudy.slip.A')}</option>
+        <option value="B">{t('jointStudy.slip.B')}</option>
+      </select>
+    </label>
   {/if}
   {#if singleBolt(c)}<p class="cc-warn" data-testid="joint-one-bolt">{t('jointStudy.oneBolt')}</p>{/if}
   {#if problem}<p class="cc-problem" role="alert" data-testid="joint-connection-problem">{problem}</p>{/if}

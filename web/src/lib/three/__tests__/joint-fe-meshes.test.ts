@@ -41,7 +41,7 @@ const analysis: FeAnalysis = {
 };
 
 const result: FeCaseResult = {
-  id: 'c1', analysis, utilization: 0.9, passes: true, unbalancedForce: [0, 0, 0], unbalancedMoment: [0, 0, 0],
+  id: 'c1', analysis, utilization: 0.9, passes: true, detailingPasses: true, unbalancedForce: [0, 0, 0], unbalancedMoment: [0, 0, 0],
   checks: [
     { part: 'm1/web', kind: 'plateStrain', demand: 0.025, capacity: 0.05, ratio: 0.5, decides: true },
     { part: 'b0', kind: 'boltTension', demand: 30, capacity: 100, ratio: 0.3, decides: true },
