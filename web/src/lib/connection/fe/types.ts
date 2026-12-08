@@ -61,6 +61,40 @@ export interface FeBoltInput {
   anchored?: number | null;
 }
 
+/** A block of plain concrete under the base plate, meshed in solids: sizes in m along the plate, across it and down, strengths in kPa. */
+export interface FeBlockInput {
+  length: number;
+  width: number;
+  depth: number;
+  offset?: [number, number];
+  e: number;
+  nu: number;
+  compressiveStrength: number;
+  tensileStrength: number;
+  frictionAngle?: number;
+  dilationAngle?: number;
+  meshSize?: number | null;
+}
+
+/** The block as analysed: its outer faces and its section through the plate's centre, with values at their corners (kPa, strains as ratios). */
+export interface FeBlockResult {
+  nodes: Vec3[];
+  quads: [number, number, number, number][];
+  section: [number, number, number, number][];
+  displacement: Vec3[];
+  minStress: number[];
+  maxStress: number[];
+  minStrain: number[];
+  cracked: number[];
+  maxCompression: number;
+  maxCrushingStrain: number;
+  crackedVolume: number;
+  utilization: number;
+}
+
+/** Where the block lies: the centre of its top face, its axes (along the plate, across, up) and its sizes along them. */
+export interface FeBlockGeometry { origin: Vec3; axes: [Vec3, Vec3, Vec3]; size: Vec3 }
+
 export type FeWeldCriterion = 'directional' | { elliptical: { transverse: number } };
 
 export interface FeJointInput {
@@ -70,7 +104,7 @@ export interface FeJointInput {
   bolts?: FeBoltInput[];
   welds: { throat: number; strength: number; criterion?: FeWeldCriterion };
   weldOverrides?: { part: string; to: string; kind?: 'fillet' | 'butt' | 'none'; throat?: number | null; sides?: 'one' | 'both' | null }[];
-  foundation?: { plate: string; normal: Vec3; modulus: number } | null;
+  foundation?: { plate: string; normal: Vec3; modulus: number; block?: FeBlockInput | null } | null;
   bearing?: string | null;
   cases: { id: string; forces: { member: string; forces: [number, number, number, number, number, number] }[] }[];
   plateFactor?: number;
@@ -94,6 +128,7 @@ export interface FeJointGeometry {
   ends: FeEndGeometry[];
   /** The plates made one piece where they meet: the walls of a member, two lengths of one member, the seams welded in full. */
   joined?: [string, string][];
+  block?: FeBlockGeometry | null;
 }
 
 export type FeStop = 'completed' | 'collapse' | 'stepTooSmall' | 'stepLimit' | 'halted';
@@ -145,11 +180,12 @@ export interface FeAnalysis {
   bolts: FeBoltResult[];
   ends: FeEndResult[];
   foundations: { plate: string; maxPressure: number; force: number; bearingArea: number }[];
+  block?: FeBlockResult | null;
   history: { loadFactor: number; ends: number[][] }[];
   size: { nodes: number; elements: number; equations: number };
 }
 
-export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing';
+export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing' | 'concreteCrushing';
 export interface FeCheck {
   part: string;
   kind: FeCheckKind;
