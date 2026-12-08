@@ -4,7 +4,9 @@
   import { upLabel } from '../../lib/axes/frame';
   import { uiStore, resultsStore } from '../../lib/store';
   import LocaleSelect from '../LocaleSelect.svelte';
+  import VariantSelect from '../VariantSelect.svelte';
   import { theme } from '../../lib/store/theme.svelte';
+  import ModelColoursConfig from './ModelColoursConfig.svelte';
 
   /**
    * The floor sizes worth offering, in metres.
@@ -63,17 +65,6 @@
   {#if uiStore.isMobile}
     <section class="cfg-sec">
       <h4 class="cfg-heading cfg-mobile-heading">{t('config.mobileSection')}</h4>
-      <div class="cfg-field cfg-lang">
-        <HelpTip text={t('config.tip.language')}><label for="cfg-lang">{t('app.language')}</label></HelpTip>
-        <LocaleSelect
-          value={i18n.locale}
-          options={OFFERED_LOCALES}
-          label={(c) => LOCALE_NAMES[c as keyof typeof LOCALE_NAMES]}
-          onChange={(c) => setLocale(c)}
-          ariaLabel={t('app.language')}
-          testid="cfg-lang"
-        />
-      </div>
       <div class="cfg-field cfg-density">
         <HelpTip text={t('config.tip.touchDensity')}><label for="cfg-density">{t('config.touchDensity')}</label></HelpTip>
         <select id="cfg-density" bind:value={uiStore.touchDensity} data-testid="cfg-density-select">
@@ -138,6 +129,7 @@
           <option value="curved">{t('config.momentArrowCurved')}</option>
         </select>
       </div>
+      {#if uiStore.analysisMode === 'pro'}<ModelColoursConfig />{/if}
     {:else}
       <div class="cfg-field">
         <HelpTip text={t('config.tip.color')}><label for="cfg-color">{t('config.color')}</label></HelpTip>
@@ -249,6 +241,20 @@
 
   <section class="cfg-sec" data-tour="cfg-general">
     <h4 class="cfg-heading">{t('config.general')}</h4>
+    <div class="cfg-field cfg-lang">
+      <HelpTip text={t('config.tip.language')}><label for="cfg-lang">{t('app.language')}</label></HelpTip>
+      <div class="cfg-lang-pair">
+        <LocaleSelect
+          value={i18n.locale}
+          options={OFFERED_LOCALES}
+          label={(c) => LOCALE_NAMES[c as keyof typeof LOCALE_NAMES]}
+          onChange={(c) => setLocale(c)}
+          ariaLabel={t('app.language')}
+          testid="cfg-lang"
+        />
+        <VariantSelect testid="cfg-variant" />
+      </div>
+    </div>
     <div class="cfg-field">
       <HelpTip text={t('config.tip.units')}><label for="cfg-units">{t('config.units')}</label></HelpTip>
       <select id="cfg-units" bind:value={uiStore.unitSystem} data-testid="cfg-units">
@@ -372,6 +378,7 @@
     min-height: 26px;
   }
   .cfg-field label { color: var(--st-text-2); }
+  .cfg-lang-pair { display: flex; flex-wrap: wrap; gap: 0.35rem; min-width: 0; }
 
   .cfg-field select {
     width: 100%;

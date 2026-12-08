@@ -11,7 +11,8 @@ import { EXPERIMENTS } from '../src/components/research/experiments';
  */
 const ITEMS = LANDING_NAV.map(([id]) => id);
 const PAGES: Array<[string, string | null]> = [
-  ['/en/', null],
+  ['/en/', 'basic'],
+  ['/en/prices/', 'pricing'],
   ['/en/blog/', 'blog'],
   ['/en/blog/the-determinism-boundary/', 'blog'],
   ['/en/cirsoc/', null],

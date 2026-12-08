@@ -261,8 +261,11 @@ function alignedRectangle(p: P2[]): Box | null {
 /** Each side's divisions: nu along u, nv along v, except a side whose spacing a neighbour fixes. */
 function sideDivisions(p: P2[], box: Box, nu: number, nv: number, given?: SideSpec[]): SideSpec[] {
   const along = p.map((q, k) => Math.abs(p[(k + 1) % 4]![1] - q[1]) < 1e-9 * Math.max(1, box.v1 - box.v0));
-  const out = along.map((isU) => ({ divisions: isU ? nu : nv }));
+  const out: SideSpec[] = along.map((isU) => ({ divisions: isU ? nu : nv }));
   if (given) for (let k = 0; k < 4; k++) {
+    const st = given[k]?.stations;
+    // A side met at uneven stations: the opposite side runs the other way and takes them mirrored, so the cells stay rectangles.
+    if (st?.length) { out[k] = { divisions: st.length + 1, stations: [...st] }; out[(k + 2) % 4] = { divisions: st.length + 1, stations: st.map((t) => 1 - t).reverse() }; continue; }
     const g = given[k]?.divisions;
     if (g && g !== out[k]!.divisions) { out[k] = { divisions: g }; out[(k + 2) % 4] = { divisions: g }; }
   }

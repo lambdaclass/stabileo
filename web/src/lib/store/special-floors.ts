@@ -27,6 +27,7 @@ import { dropPanelRules, headPunching } from '../engine/design/slabs/drop-panels
 import { matPressures, matRows, pileRows } from '../engine/foundation/geotech';
 import { worstStatus, type CheckRow } from '../design-contract';
 import type { HeadChoice, SlabSystemChoice, SpecialFloorsData } from '../model/special-floors';
+import { spanAngleOf, spanDegrees } from '../model/building/slab-span';
 
 export const SPECIAL_TYPOLOGIES = ['waffle', 'hollowCore', 'composite'] as const;
 export type SpecialTypology = (typeof SPECIAL_TYPOLOGIES)[number];
@@ -66,7 +67,7 @@ export function specialPanels(): SpecialPanel[] {
     const typ = g.physical.typology as SpecialTypology;
     if (g.physical.kind !== 'slab' || !SPECIAL_TYPOLOGIES.includes(typ)) continue;
     const key = `S${g.id}`, choice = sd.systems?.[key];
-    const reading = readSlabPanel(g, choice?.direction);
+    const reading = readSlabPanel(g, choice?.direction, choice?.angle ?? (choice?.direction ? undefined : spanAngleOf(g.data) ?? undefined));
     if (!reading) continue;
     const loads = { superDead: reading.dead, live: reading.live };
     let rows: CheckRow[] = [], props: SpecialPanel['props'];
@@ -77,8 +78,10 @@ export function specialPanels(): SpecialPanel[] {
         props = ribbedProperties(geo);
         rows = [...ribbedRules(geo)];
         const mat = { fc: reading.fc, fy: dd.rebarFy, cover: dd.covers.slab, barDia: 12 };
-        for (const [dir, spacing] of [[reading.dir, reading.dir === 'x' ? geo.spacingX : geo.spacingY ?? geo.spacingX], ...(geo.spacingY ? [[reading.dir === 'x' ? 'y' : 'x', reading.dir === 'x' ? geo.spacingY : geo.spacingX]] : [])] as Array<['x' | 'y', number]>) {
-          const r = dir === reading.dir ? reading : readSlabPanel(g, dir) ?? reading;
+        const familyAlong = (deg: number) => (Math.abs(Math.cos((deg * Math.PI) / 180)) >= Math.abs(Math.sin((deg * Math.PI) / 180)) ? geo.spacingX : geo.spacingY ?? geo.spacingX);
+        for (const [deg, spacing] of [[reading.angle, familyAlong(reading.angle)], ...(geo.spacingY ? [[reading.angle + 90, familyAlong(reading.angle + 90)]] : [])] as Array<[number, number]>) {
+          const r = deg === reading.angle ? reading : readSlabPanel(g, undefined, spanDegrees(deg)) ?? reading;
+          const dir = r.dir;
           const mPos = Math.max(0, ...r.pos.map((p) => p.m)), mNeg = Math.max(0, ...r.neg.map((p) => -p.m));
           const d = ribDesign(geo, { mPos, mNeg, v: r.vMax, at: dir }, mat, spacing);
           rows.push(...d.rows.map((x) => ({ ...x, title: `${x.title}, ${dir}`, location: `${dir}` })));
@@ -89,7 +92,7 @@ export function specialPanels(): SpecialPanel[] {
       rows = plank ? plankCheck(plank, reading.span, loads) : [missing('check.plank.type', 'Plank type')];
     } else {
       const deck = sd.deckProfiles?.find((p) => p.id === choice?.deckId);
-      rows = deck ? deckSlabCheck(deck, reading.quads[0]!.thickness, reading.fc, reading.span, loads) : [missing('check.deck.profile', 'Deck profile')];
+      rows = deck ? deckSlabCheck(deck, (g.data as { precast?: { depth?: number } } | undefined)?.precast?.depth ?? reading.quads[0]!.thickness, reading.fc, reading.span, loads) : [missing('check.deck.profile', 'Deck profile')];
     }
     out.push({ key, groupId: g.id, name: g.name, typology: typ, reading, choice, rows, status: statusOf(rows), ...(props ? { props } : {}) });
   }

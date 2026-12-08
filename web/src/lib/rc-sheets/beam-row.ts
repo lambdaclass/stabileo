@@ -62,6 +62,8 @@ export interface BeamComboForces {
 
 export interface BeamDemand {
   memberKeys?: readonly string[];
+  /** A lintel coupling two piers: ACI 318-19 §18.10.7.1 spares it §18.6.2.1's proportions. */
+  coupling?: true;
   key: string;
   name: string;
   level?: string;

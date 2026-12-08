@@ -3,7 +3,7 @@ import { modelStore } from '../model.svelte';
 import { historyStore } from '../history.svelte';
 import { uiStore } from '../ui.svelte';
 import '../index';
-import { planDraw } from '../plan-draw.svelte';
+import { planDraw, TOP } from '../plan-draw.svelte';
 import { familyOfMaterial } from '../../model/building/typology-defaults';
 
 beforeEach(() => {
@@ -55,6 +55,22 @@ describe('drawing on the plan', () => {
     planDraw.add({ x: 0, y: 0 });
     planDraw.hover = { x: 4, y: 0.2 };
     expect(planDraw.hover).toEqual({ x: 4, y: 0 });
+  });
+
+  it('squares the point under a still pointer when Shift or F8 toggles, and frees it again', () => {
+    planDraw.start('beam');
+    planDraw.setMode('axis');
+    uiStore.nodeCreateZ = 3;
+    planDraw.add({ x: 0, y: 0 });
+    planDraw.hover = { x: 4, y: 0.2 };
+    expect(planDraw.hover).toEqual({ x: 4, y: 0.2 });
+    planDraw.ortho = true;
+    expect(planDraw.hover).toEqual({ x: 4, y: 0 });
+    planDraw.ortho = false;
+    expect(planDraw.hover).toEqual({ x: 4, y: 0.2 });
+    planDraw.orthoLock = true;
+    expect(planDraw.hover).toEqual({ x: 4, y: 0 });
+    planDraw.orthoLock = false;
   });
 
   it('on a storey, draws its columns from its level up and its beams on its ceiling', () => {
@@ -166,5 +182,111 @@ describe('drawing on the plan', () => {
     expect(Math.max(...zs)).toBeCloseTo(3, 6);
     historyStore.undo();
     expect(modelStore.quads.size).toBe(0);
+  });
+
+  it('takes a column to the top level when asked, whatever the top is', () => {
+    modelStore.setGrid({ axes: [], levels: [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }, { id: 'N2', name: 'P2', z: 6 }] });
+    planDraw.start('column');
+    planDraw.setMode('point');
+    planDraw.column.levelTo = TOP;
+    planDraw.add({ x: 0, y: 0 });
+    planDraw.column.levelTo = '';
+    const col = [...modelStore.model.groups.values()].find((g) => (g.data as { kind?: string } | undefined)?.kind === 'column');
+    expect((col?.data as { levelTo?: string }).levelTo).toBe('N2');
+  });
+
+  it('a joist slab placed by panel asks for the beam it rests on, and runs its joists across it', () => {
+    uiStore.nodeCreateZ = 0;
+    planDraw.start('column');
+    planDraw.setMode('point');
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) planDraw.add({ x, y });
+    planDraw.start('beam');
+    planDraw.setMode('axis');
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) { planDraw.add({ x: a[0], y: a[1] }); planDraw.add({ x: b[0], y: b[1] }); }
+    planDraw.start('slab');
+    planDraw.setMode('panel');
+    planDraw.slab.typology = 'joist';
+    planDraw.add({ x: 2, y: 2 });
+    expect(planDraw.picking?.action).toBe('joistDirection');
+    planDraw.add({ x: 3, y: 0.05 });
+    const slab = [...modelStore.model.groups.values()].find((g) => (g.data as { kind?: string } | undefined)?.kind === 'slab')!;
+    expect((slab.data as { ribs?: { direction: string } }).ribs?.direction).toBe('y');
+    planDraw.slab.typology = 'solid';
+  });
+
+  it('models what the user chose, whatever the shape: a long column as a bar, a square wall as a wall', () => {
+    if (![...modelStore.materials.values()].some((m) => familyOfMaterial(m) === 'concrete')) modelStore.addMaterial({ name: 'H-30', e: 30000, nu: 0.2, rho: 25, fc: 30 } as never);
+    planDraw.start('column');
+    planDraw.setMode('corners');
+    planDraw.setTypology('concrete');
+    planDraw.column.as = 'column';
+    planDraw.add({ x: 0, y: 0 }); planDraw.add({ x: 2.4, y: 0.2 });
+    planDraw.column.as = 'wall';
+    planDraw.add({ x: 5, y: 0 }); planDraw.add({ x: 5.4, y: 0.4 });
+    planDraw.column.as = 'auto';
+    const kinds = [...modelStore.model.groups.values()].map((g) => (g.data as { kind?: string } | undefined)?.kind);
+    expect(kinds).toEqual(['column', 'wall']);
+  });
+
+  it('on the lowest storey, a column starts at the foundation when there is one, its base fixed there', () => {
+    modelStore.setGrid({ axes: [], levels: [{ id: 'F', name: 'Fdn', z: -1.5, foundation: true }, { id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }] });
+    uiStore.nodeCreateZ = 0;
+    planDraw.start('column');
+    planDraw.setMode('point');
+    planDraw.column.b = 0.3; planDraw.column.h = 0.3;
+    planDraw.add({ x: 0, y: 0 });
+    const col = [...modelStore.model.groups.values()].find((g) => (g.data as { kind?: string } | undefined)?.kind === 'column')!;
+    expect(col, planDraw.last).toBeDefined();
+    expect((col.data as { levelTo?: string }).levelTo, 'up to the ceiling of the storey drawn on').toBe('N1');
+    expect((col.data as { levelFrom?: string }).levelFrom).toBe('F');
+    const base = [...modelStore.supports.values()].map((sp) => modelStore.nodes.get(sp.nodeId)!.z);
+    expect(base).toEqual([-1.5]);
+  });
+
+  it('a waffle slab placed by a click undoes in one step, its ribs\' weight and drop panels with it', () => {
+    uiStore.nodeCreateZ = 0;
+    planDraw.start('column');
+    planDraw.setMode('point');
+    planDraw.column.b = 0.3; planDraw.column.h = 0.3;
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) planDraw.add({ x, y });
+    planDraw.start('beam');
+    planDraw.setMode('axis');
+    planDraw.beam.typology = 'dropped';
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) { planDraw.add({ x: a[0], y: a[1] }); planDraw.add({ x: b[0], y: b[1] }); }
+    const groups = () => [...modelStore.model.groups.values()].length;
+    const before = groups();
+    planDraw.start('slab');
+    planDraw.setMode('panel');
+    planDraw.slab.typology = 'waffle';
+    planDraw.add({ x: 2, y: 2 });
+    expect(groups()).toBeGreaterThan(before + 2);
+    historyStore.undo();
+    expect(groups(), 'the slab, its loads and its zones gone in one undo').toBe(before);
+    planDraw.slab.typology = 'solid';
+  });
+});
+
+describe('the drawing follows the step opened', () => {
+  it('becomes the next step\'s own, keeps a kind the step also draws, and stops where the step draws nothing', async () => {
+    const { STEP_DRAWS } = await import('../building-ui.svelte');
+    planDraw.start('column');
+    planDraw.followStep(STEP_DRAWS.slabs);
+    expect(planDraw.kind).toBe('slab');
+    planDraw.start('load');
+    planDraw.followStep(STEP_DRAWS.slabs);
+    expect(planDraw.kind, 'the slabs step draws loads too').toBe('load');
+    planDraw.followStep(STEP_DRAWS.storeys);
+    expect(planDraw.active).toBe(false);
+  });
+
+  it('carries a paused drawing to the new step, for its resume button', async () => {
+    const { STEP_DRAWS } = await import('../building-ui.svelte');
+    planDraw.start('beam');
+    planDraw.pause();
+    planDraw.followStep(STEP_DRAWS.stairs);
+    expect(planDraw.active).toBe(false);
+    expect(planDraw.paused).toBe('stair');
+    planDraw.followStep(STEP_DRAWS.site);
+    expect(planDraw.paused).toBeNull();
   });
 });

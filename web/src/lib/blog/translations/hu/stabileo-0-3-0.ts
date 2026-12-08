@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "A 0.3.0-s verzió 2026. október 21-én jelent meg. A 0.2.0 óta több, egymástól független módon ellenőriztük tovább a megoldót, és további tizenhat olyan hibát találtunk, amely hibás eredményt adhatott. Mindegyiket kijavítottuk, és mindegyikhez közzétettünk egy biztonsági figyelmeztetést, amely leírja, mi volt a hiba, kit érint, és mit kell újraellenőrizni."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Térbeli csuklós ív Stabileóban számolva, az ív mentén a normálerő-ábrával.",
+      "caption": "Az X–Z síkon kívüli ív, a 0.3.0 által javított esetek egyike."
+    },
+    {
       "k": "note",
       "t": "A stabileo.com minden változtatást azonnal közzétesz, amint beolvasztják, így ezek a javítások október 19., 20. vagy 21. óta élesek. Az alkalmazás egyszer jelzi, hogy az eredmények megváltozhattak, az érintett változtatás előtt mentett projektek pedig megnyitáskor újraellenőrzést kérnek."
     },

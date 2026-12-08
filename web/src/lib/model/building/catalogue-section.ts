@@ -15,6 +15,10 @@ export type CompositeKind = (typeof COMPOSITE_KINDS)[number];
 /** Whether the composite is a concrete outline drawn around a profile, or a tube the concrete fills. */
 export const encased = (k: CompositeKind) => k === 'encasedRect' || k === 'encasedCircle';
 /** The profile families a composite takes: an I or H inside concrete, or the tube it fills. */
+/** The catalogue series a steel column and a steel beam are picked from. */
+export const COLUMN_PROFILE_FAMILIES: readonly string[] = ['HEB', 'HEA', 'HEM', 'IPE', 'IPN', 'W', 'HP', 'UPN', 'RHS', 'SHS', 'CHS'];
+export const BEAM_PROFILE_FAMILIES: readonly string[] = ['IPE', 'IPN', 'HEA', 'HEB', 'W', 'UPN', 'C', 'RHS'];
+
 export const COMPOSITE_FAMILIES: Record<CompositeKind, readonly string[]> = {
   encasedRect: ['HEB', 'HEA', 'HEM', 'IPE', 'IPN', 'W', 'HP'],
   encasedCircle: ['HEB', 'HEA', 'HEM', 'IPE', 'W', 'HP'],
@@ -83,12 +87,12 @@ export function compositeSection(c: CompositeSpec): number | null {
   if (!p || !k) return null;
   const cm = (m: number) => Math.round(m * 100);
   const name = encased(c.kind) ? `${c.kind === 'encasedCircle' ? `Ø${cm(k.b)}` : `${cm(k.b)}×${cm(k.h)}`} + ${p.name}` : `${p.name} + H°`;
-  for (const s of modelStore.sections.values()) if (s.name === name && s.composite?.kind === c.kind) return s.id;
+  for (const s of modelStore.sections.values()) if (s.name === name && s.composite?.kind === c.kind && s.composite.concreteId === c.concreteId) return s.id;
   const j = encased(c.kind) ? Math.min(k.b, k.h) ** 3 * Math.max(k.b, k.h) / 3 * 0.3 : k.steel.j ?? undefined;
   return modelStore.addSection({
     name, a: k.a, iz: k.iz, iy: k.iy, ...(j ? { j } : {}), b: k.b, h: k.h,
     shape: c.kind === 'filledCircle' ? 'CHS' : 'rect', ...(c.kind === 'filledCircle' && k.steel.t ? { t: k.steel.t } : {}),
-    composite: { kind: c.kind, profile: p.name },
+    composite: { kind: c.kind, profile: p.name, concreteId: c.concreteId },
   });
 }
 

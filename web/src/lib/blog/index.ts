@@ -30,6 +30,7 @@ import { buildingCodesWorldwide } from './posts/building-codes-worldwide';
 import { tiic2026Companies } from './posts/tiic-2026-companies';
 import { stabileoAiFromDxf } from './posts/stabileo-ai-from-dxf';
 import { nineteenPapersVerifiedStructuralEngineering } from './posts/nineteen-papers-verified-structural-engineering';
+import { howDoYouSayItInYourCountry } from './posts/how-do-you-say-it-in-your-country';
 
 /**
  * By `order`, not by date.
@@ -61,6 +62,7 @@ export const POSTS: Post[] = [
   tiic2026Companies,
   stabileoAiFromDxf,
   nineteenPapersVerifiedStructuralEngineering,
+  howDoYouSayItInYourCountry,
 ].sort((a, b) => a.order - b.order);
 
 const researchBuilt = typeof __PUBLIC_FEATURES_COMPILED__ === 'undefined' ? buildFeatures().research : __PUBLIC_FEATURES__.research;

@@ -83,6 +83,12 @@ export interface PlateSurface {
   face?: 'top' | 'bottom';
   /** A slab raised (or lowered, negative) from its storey's level, m: its face goes there, on the same nodes. */
   rise?: number;
+  /**
+   * Parts of the plate of another thickness, as a waffle slab's solid drop panels at its columns:
+   * each an outline in plan and its thickness, m. Every mesh gives the shells inside it that
+   * thickness, and the face offset that goes with it.
+   */
+  zones?: Array<{ outline: Array<[number, number]>; thickness: number; kind?: 'drop' }>;
   /** Set when the current mesh was made: what it was made from, and what it is. */
   meshed?: {
     signature: string; cells: number; quality: MeshQuality;
@@ -154,6 +160,13 @@ export function frameOfLoop(p: readonly Vec3[]): PlateFrame | null {
   const e = sub(p[1]!, p[0]!);
   const u = norm(e) > 1e-12 ? unit(sub(e, [n[0] * dot(e, n), n[1] * dot(e, n), n[2] * dot(e, n)])) : unit(cross(Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], n));
   return { o: p[0]!, u, v: cross(n, u), n };
+}
+
+/** A plate's frame with its normal up, as its shells face (`shell-facing.ts`): n and v turned when n points down. */
+export function facingUp(f: PlateFrame): PlateFrame {
+  if (f.n[2] >= -1e-3) return f;
+  const neg = (v: Vec3): Vec3 => [-v[0], -v[1], -v[2]];
+  return { ...f, v: neg(f.v), n: neg(f.n) };
 }
 
 function collinear(p: readonly Vec3[]): boolean {
@@ -363,7 +376,7 @@ export function memberChains(m: PlateModel, owned: ReadonlySet<number>): Array<[
  * plane inside the plate come back as the point where they cross; nodes of other things on the
  * plate as points. `owned` are the nodes the plate's own mesh created, which do not count.
  */
-export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: ReadonlySet<number>, loopNodes: ReadonlySet<number>, opts: { mine?: ReadonlySet<number>; neighbours?: ReadonlySet<number>; chains?: ReadonlyArray<readonly [number, number]> } = {}): { points: Vec3[]; segments: Array<[Vec3, Vec3]> } {
+export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: ReadonlySet<number>, loopNodes: ReadonlySet<number>, opts: { mine?: ReadonlySet<number>; neighbours?: ReadonlySet<number>; bare?: ReadonlySet<number>; chains?: ReadonlyArray<readonly [number, number]>; walls?: ReadonlyArray<readonly [number, number]> } = {}): { points: Vec3[]; segments: Array<[Vec3, Vec3]>; bare?: Vec3[] } {
   const chains = opts.chains ?? memberChains(m, owned);
   const pos = (id: number) => v3(m.nodes.get(id)!);
   const points: Vec3[] = [];
@@ -374,7 +387,7 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
     const pa = pos(a), pb = pos(b);
     const ia = inPlane(pa), ib = inPlane(pb);
     if (ia && ib) {
-      if (insidePlate(geo, pa) || insidePlate(geo, pb) || insidePlate(geo, [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2])) segments.push([pa, pb]);
+      if ((insidePlate(geo, pa) && insidePlate(geo, pb)) || insidePlate(geo, [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2])) segments.push([pa, pb]);
       external.add(a); external.add(b);
       continue;
     }
@@ -387,21 +400,70 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
     const x: Vec3 = [pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t, pa[2] + (pb[2] - pa[2]) * t];
     if (insidePlate(geo, x)) points.push(x);
   }
+  for (const [a, b] of opts.walls ?? []) {
+    const pa = pos(a), pb = pos(b);
+    const mid: Vec3 = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2];
+    if (!inPlane(pa) || !inPlane(pb) || !insidePlate(geo, mid) || onOutline(geo, mid)) continue;
+    // A second line a few millimetres off a member's would cut the member off its own line.
+    if (segments.some(([sa, sb]) => alongSegment(mid, sa, sb, WALL_ON_MEMBER) || crossesInside(pa, pb, sa, sb, geo.frame))) continue;
+    segments.push([pa, pb]);
+    external.add(a); external.add(b);
+  }
   for (const id of external) {
     if (owned.has(id) || loopNodes.has(id)) continue;
     const p = pos(id);
-    if (inPlane(p) && insidePlate(geo, p)) points.push(p);
+    if (inPlane(p) && (insidePlate(geo, p) || onOutline(geo, p))) points.push(p);
   }
   // The mesh of a plate beside this one: its nodes on this plate's outline are where this mesh
   // meets it, so the two share them (`opts.mine`, this plate's own mesh nodes, do not count).
+  const bare: Vec3[] = [];
   for (const id of opts.neighbours ?? []) {
     if (opts.mine?.has(id) || loopNodes.has(id) || external.has(id)) continue;
     const n = m.nodes.get(id);
     if (!n) continue;
     const p = v3(n);
-    if (inPlane(p) && onOutline(geo, p)) points.push(p);
+    if (inPlane(p) && (onOutline(geo, p) || insidePlate(geo, p))) { points.push(p); if (opts.bare?.has(id)) bare.push(p); }
   }
-  return { points, segments };
+  return { points, segments: joinCollinear(segments), ...(bare.length ? { bare } : {}) };
+}
+
+const WALL_ON_MEMBER = 0.02;
+
+function crossesInside(a: Vec3, b: Vec3, c: Vec3, d: Vec3, f: PlateFrame): boolean {
+  const [p, q, r, s] = [a, b, c, d].map((x) => to2(f, x)) as [[number, number], [number, number], [number, number], [number, number]];
+  const o = (u: [number, number], v: [number, number], w: [number, number]) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]);
+  const o1 = o(p, q, r), o2 = o(p, q, s), o3 = o(r, s, p), o4 = o(r, s, q);
+  const eps = 1e-9 * Math.max(1, Math.hypot(q[0] - p[0], q[1] - p[1]) * Math.hypot(s[0] - r[0], s[1] - r[1]));
+  return o1 * o2 < -eps * eps && o3 * o4 < -eps * eps;
+}
+
+function alongSegment(p: Vec3, a: Vec3, b: Vec3, tol: number): boolean {
+  const ab = sub(b, a), L2 = dot(ab, ab);
+  if (L2 < 1e-18) return false;
+  const t = dot(sub(p, a), ab) / L2;
+  if (t < -1e-9 || t > 1 + 1e-9) return false;
+  const q: Vec3 = [a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t];
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= tol;
+}
+
+/** Pieces of one straight line joined end to end into one, so a member cut at a node reads as the member it was. */
+function joinCollinear(segs: Array<[Vec3, Vec3]>): Array<[Vec3, Vec3]> {
+  const out = segs.filter(([a, b]) => norm(sub(b, a)) > 1e-9).map(([a, b]) => [a, b] as [Vec3, Vec3]);
+  const same = (p: Vec3, q: Vec3) => norm(sub(p, q)) <= 1e-9;
+  const along = (s: [Vec3, Vec3], t: [Vec3, Vec3]) => Math.abs(dot(unit(sub(s[1], s[0])), unit(sub(t[1], t[0])))) > 1 - 1e-9;
+  for (let merged = true; merged;) {
+    merged = false;
+    for (let i = 0; i < out.length && !merged; i++) for (let j = i + 1; j < out.length && !merged; j++) {
+      const s = out[i]!, t = out[j]!;
+      if (!along(s, t)) continue;
+      const ends: Array<[Vec3, Vec3] | null> = [same(s[1], t[0]) ? [s[0], t[1]] : null, same(s[1], t[1]) ? [s[0], t[0]] : null, same(s[0], t[0]) ? [s[1], t[1]] : null, same(s[0], t[1]) ? [s[1], t[0]] : null];
+      const joined = ends.find((e) => e);
+      if (!joined) continue;
+      if (norm(sub(joined[1], joined[0])) > 1e-9) out[i] = joined;
+      out.splice(j, 1); merged = true;
+    }
+  }
+  return out;
 }
 
 /** Whether a point of the plate's plane lies on its outline or a hole's edge (within the plane tolerance). */
@@ -487,6 +549,37 @@ export function plateMeshInput(geo: PlateGeometry, spec: PlateMeshSpec, features
     fixedPoints: spec.followMembers && features ? features.points : [],
     fixedSegments: spec.followMembers && features ? features.segments : [],
   };
+}
+
+/**
+ * Whether the engine withholds a four-node shell as distorted (`quad_quality_metrics` and the
+ * SH-MITC4-DISTORTION rule, #798): a corner more than 10° off square, or a Jacobian ratio over the
+ * 2 × 2 Gauss points under 0.9. A mesh with one such cell is not worth handing over.
+ */
+export function mitc4Distorted(p: readonly Vec3[]): boolean {
+  if (p.length !== 4) return false;
+  for (let k = 0; k < 4; k++) {
+    const a = sub(p[(k + 3) % 4]!, p[k]!), b = sub(p[(k + 1) % 4]!, p[k]!);
+    const la = norm(a), lb = norm(b);
+    if (la < 1e-15 || lb < 1e-15) return true;
+    const angle = (Math.acos(Math.max(-1, Math.min(1, dot(a, b) / (la * lb)))) * 180) / Math.PI;
+    if (Math.abs(angle - 90) > 10) return true;
+  }
+  const ex = unit(sub(p[1]!, p[0]!));
+  const d1 = sub(p[2]!, p[0]!), d2 = sub(p[3]!, p[1]!);
+  const n = unit([d1[1] * d2[2] - d1[2] * d2[1], d1[2] * d2[0] - d1[0] * d2[2], d1[0] * d2[1] - d1[1] * d2[0]]);
+  const ey: Vec3 = [n[1] * ex[2] - n[2] * ex[1], n[2] * ex[0] - n[0] * ex[2], n[0] * ex[1] - n[1] * ex[0]];
+  const xy = p.map((q) => { const d = sub(q, p[0]!); return [dot(d, ex), dot(d, ey)] as const; });
+  const g = 1 / Math.sqrt(3);
+  let lo = Infinity, hi = 0;
+  for (const [xi, eta] of [[-g, -g], [g, -g], [g, g], [-g, g]] as const) {
+    const dxi = [-(1 - eta), 1 - eta, 1 + eta, -(1 + eta)].map((v) => v / 4), deta = [-(1 - xi), -(1 + xi), 1 + xi, 1 - xi].map((v) => v / 4);
+    const j11 = dxi.reduce((s, v, i) => s + v * xy[i]![0], 0), j12 = dxi.reduce((s, v, i) => s + v * xy[i]![1], 0);
+    const j21 = deta.reduce((s, v, i) => s + v * xy[i]![0], 0), j22 = deta.reduce((s, v, i) => s + v * xy[i]![1], 0);
+    const det = Math.abs(j11 * j22 - j12 * j21);
+    lo = Math.min(lo, det); hi = Math.max(hi, det);
+  }
+  return !(hi > 1e-15) || lo / hi < 0.9;
 }
 
 /** How good a mesh's cells are, by the two numbers that degrade a shell's answer first. */

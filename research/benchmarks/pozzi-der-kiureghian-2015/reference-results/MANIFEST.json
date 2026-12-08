@@ -1,0 +1,8 @@
+{
+  "what": "closed-form.json: independent stdlib evaluation (reference.py) of the response-spectrum-compatible PSD, the correlation coefficients of Eq. (16) and Eq. (18) at four heights for 1 to 50 modes, from the replayed production modes. The continuous-cantilever frequencies and effective mass in the shared engine case come from closed_form_cantilever.py (Appendix A). No paper text, figures or external code copied; the spectrum is ours.",
+  "source": "../reference.py, ../closed_form_cantilever.py, ../README.md",
+  "command": "python3 -I research/benchmarks/pozzi-der-kiureghian-2015/reference.py --write",
+  "files_sha256": {
+    "closed-form.json": "b14a015bb2d9a8feedf1c52676241b879a6301d8699f1451d57231569a717925"
+  }
+}

@@ -92,7 +92,11 @@ it.each(STABILEO_PAPER_CONTENT)('$paperId renders the plain summary, the actions
     expect(body).toContain(`href="${SOURCE_URL}/papers/${p.folder}"`);
     expect(body).toContain(escape(p.lean ? t.codeLean : t.code));
     expect(body.includes(`href="https://github.com/lambdaclass/stabileo/tree/main/lean/${p.lean}"`)).toBe(!!p.lean);
+    expect(body.includes(`sp-lean-badge`)).toBe(!!p.lean);
     expect(body).toContain(`href="/${locale}/blog/nineteen-papers-verified-structural-engineering/"`);
+    expect(body).toContain(`href="/${locale}/autoresearch/"`);
+    expect(body).toContain('class="sp-toc"');
+    expect(body.includes(`href="#sp-explore"`)).toBe(EXPLORERS.includes(number));
     expect(body).toMatch(new RegExp(`<button type="button" class="btn btn-ghost btn-sm"[^>]*>${t.copyBibtex}</button>`));
     expect(body).toContain(escape(bibtex(entry)));
     for (const paragraph of c.idea) expect(body).toContain(`<p>${escape(paragraph)}</p>`);

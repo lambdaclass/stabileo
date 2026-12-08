@@ -135,7 +135,9 @@ function pairs(v: oracle.SteelVerification, e: NonNullable<ReturnType<typeof eng
 }
 
 /** The disagreement class of one check, or null when the two agree. */
-function classify(p: Pair, f: { Nu: number; Muz: number; Muy: number }): string | null {
+const SHAPED_SHEAR = new Set(['RHS', 'box', 'CHS', 'T', 'L', '2L']);
+
+function classify(p: Pair, f: { Nu: number; Muz: number; Muy: number }, shape?: string): string | null {
   if (!p.o && !p.e) return null;
   if (!p.o && p.e) {
     // H.1.1, last paragraph: biaxial flexure without axial force uses H.1.1b. The oracle skips it.
@@ -144,6 +146,14 @@ function classify(p: Pair, f: { Nu: number; Muz: number; Muy: number }): string 
   }
   if (p.o && !p.e) return `${p.name}: only the oracle runs it`;
   const o = p.o!, e = p.e!;
+  // The oracle stops at F.6; the engine reads F.7–F.11 (benchmarked in engine/tests/aisc360_examples.rs
+  // and the chapter F tests), and the interaction that combines them.
+  if (o.notEvaluated?.includes('F.7–F.11') && !e.notEvaluated) return 'oracle: no F.7–F.11';
+  // The oracle takes every shape's shear on one web; the engine by shape: a tube on its two webs
+  // (G.2) or by G.5 for a round one, a tee's stem with kv = 1,2, an angle's leg (G.4).
+  if (p.name === 'shear' && shape && SHAPED_SHEAR.has(shape) && !o.notEvaluated && !e.notEvaluated) {
+    if (!close(p.oc ?? NaN, e.capacity) || (o.status === 'ok') !== e.pass) return 'oracle: shear by shape';
+  }
   if (!!o.notEvaluated !== !!e.notEvaluated) return `${p.name}: refusal differs`;
   if ((o.status === 'ok') !== e.pass) return `${p.name}: verdict differs`;
   if (p.oc !== undefined && !o.notEvaluated && !close(p.oc, e.capacity)) return `${p.name}: capacity differs`;
@@ -172,7 +182,7 @@ describe('CIRSOC 301: engine against the independent TypeScript statement', () =
         cover(c.notEvaluated ? `refused ${c.notEvaluated.key}` : `${c.clause} ${c.pass ? 'pass' : 'fail'}`);
       }
       for (const pr of pairs(v, e)) {
-        const c = classify(pr, f);
+        const c = classify(pr, f, p.shape);
         if (c) {
           tally.set(c, (tally.get(c) ?? 0) + 1);
           if (!examples.has(c)) examples.set(c, { p, f, oracle: pr.o, oc: pr.oc, engine: { ...pr.e, steps: undefined } });
@@ -184,7 +194,7 @@ describe('CIRSOC 301: engine against the independent TypeScript statement', () =
     for (const k of ['D.2(a) pass', 'D.2(b) fail', 'E.3 pass', 'E.3 fail', 'E.4 pass', 'E.4 fail', 'E.7 pass', 'E.7 fail',
       'F.2 pass', 'F.2 fail', 'F.3 pass', 'F.4 pass', 'F.4 fail', 'F.5 pass', 'F.5 fail', 'F.6 pass', 'F.6 fail',
       'G.2 pass', 'G.2 fail', 'H.1.1a pass', 'H.1.1a fail', 'H.1.1b pass', 'H.1.1b fail', 'refused c301.refuse.noConnection',
-      'refused c301.refuse.fShape', 'refused c301.refuse.ltbNoJ']) {
+      'F.7 pass', 'F.7 fail', 'F.8 pass', 'refused c301.refuse.ltbNoJ']) {
       expect(coverage.get(k) ?? 0, `coverage of ${k}`).toBeGreaterThan(5);
     }
     // The one class of disagreement, H.1.1b for biaxial bending, is the oracle's: pinned below.

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { countryLabel, parseCommunity } from '../community';
+import { countryLabel, parseCommunity, sliceGrowth } from '../community';
 
 const body = {
   data: {
@@ -8,6 +8,10 @@ const body = {
     geo: 'ready',
     countries: [{ country: 'BR', count: 14 }, { country: 'AR', count: 13 }],
     cities: [{ country: 'AR', city: 'La Plata', lat: -34.92, lon: -57.95, count: 3 }],
+    growth: [
+      { date: '2026-11-01', total: 10 },
+      { date: '2026-12-03', total: 83 },
+    ],
     updated_at: '2026-12-03T22:32:36Z',
   },
 };
@@ -20,13 +24,37 @@ describe('parseCommunity', () => {
       geo: 'ready',
       countries: [{ country: 'BR', count: 14 }, { country: 'AR', count: 13 }],
       cities: [{ country: 'AR', city: 'La Plata', lat: -34.92, lon: -57.95, count: 3 }],
+      growth: [
+        { date: '2026-11-01', total: 10 },
+        { date: '2026-12-03', total: 83 },
+      ],
     });
   });
 
-  it('drops malformed rows and keeps the rest', () => {
-    const parsed = parseCommunity({ data: { ...body.data, countries: [{ country: 'BR', count: 'x' }, { country: 'AR', count: 13 }], cities: [{ country: 'AR', lat: null, lon: 1, count: 3 }] } });
+  it('drops malformed rows and keeps the rest, defaulting missing growth to []', () => {
+    const parsed = parseCommunity({
+      data: {
+        ...body.data,
+        countries: [{ country: 'BR', count: 'x' }, { country: 'AR', count: 13 }],
+        cities: [{ country: 'AR', lat: null, lon: 1, count: 3 }],
+        growth: [
+          { date: 'bad-date', total: 5 },
+          { date: '2026-02-30', total: 8 },
+          { date: '2026-12-01', total: -1 },
+          { date: '2026-12-02', total: 50.5 },
+          { date: '2026-12-02', total: 50 },
+          { date: '2026-12-02', total: 52 },
+          { date: '2026-12-03', total: 40 },
+        ],
+      },
+    });
     expect(parsed?.countries).toEqual([{ country: 'AR', count: 13 }]);
     expect(parsed?.cities).toEqual([]);
+    expect(parsed?.growth).toEqual([{ date: '2026-12-02', total: 50 }]);
+
+    const legacy = { ...body.data } as Record<string, unknown>;
+    delete legacy.growth;
+    expect(parseCommunity({ data: legacy })?.growth).toEqual([]);
   });
 
   it.each([null, {}, { data: null }, { data: { accounts: '83', countries: [], cities: [] } }, { error: 'not_found' }])('rejects %j', (raw) => {
@@ -103,5 +131,53 @@ describe('countryLabel', () => {
   it('names a country in the reader’s language', () => {
     expect(countryLabel('AR', 'en')).toBe('Argentina');
     expect(countryLabel('DE', 'es')).toBe('Alemania');
+  });
+});
+
+describe('sliceGrowth', () => {
+  const series = [
+    { date: '2026-10-01', total: 20 },
+    { date: '2026-11-01', total: 120 },
+    { date: '2026-11-15', total: 260 },
+    { date: '2026-12-01', total: 500 },
+    { date: '2026-12-07', total: 760 },
+  ];
+
+  it('computes 30-day growth and per-point deltas accurately', () => {
+    const all = sliceGrowth(series, 'all');
+    expect(all.spanDays).toBe(67);
+    expect(all.recentWindow).toBe('30d');
+    // Baseline at or before 2026-11-07 is 2026-11-01 (120) -> 760 - 120 = 640
+    expect(all.recentAdded).toBe(640);
+    expect(all.deltas).toEqual([0, 100, 140, 240, 260]);
+
+    const last30 = sliceGrowth(series, '30d');
+    expect(last30.points.map((p) => p.date)).toEqual(['2026-11-15', '2026-12-01', '2026-12-07']);
+    // First point in 30d window diffs against the previous point in full series (120 -> 260 = +140)
+    expect(last30.deltas).toEqual([140, 240, 260]);
+  });
+
+  it('uses 7d window when span is between 7 and 29 days, and handles empty series', () => {
+    const short = [
+      { date: '2026-11-28', total: 5 },
+      { date: '2026-12-07', total: 42 },
+    ];
+    const s = sliceGrowth(short, 'all');
+    expect(s.recentWindow).toBe('7d');
+    expect(s.recentAdded).toBe(37);
+    expect(sliceGrowth([], 'all').points).toEqual([]);
+  });
+
+  it('keeps at least two points when slicing a sparse series to 30d or 90d', () => {
+    const sparse = [
+      { date: '2026-06-01', total: 10 },
+      { date: '2026-10-01', total: 25 },
+      { date: '2026-12-07', total: 40 },
+    ];
+    const last30 = sliceGrowth(sparse, '30d');
+    expect(last30.points).toEqual([
+      { date: '2026-10-01', total: 25 },
+      { date: '2026-12-07', total: 40 },
+    ]);
   });
 });

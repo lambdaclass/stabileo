@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Version 0.3.0 ist am 21. Oktober 2026 erschienen. Seit 0.2.0 haben wir den Rechenkern weiter auf mehreren unabhängigen Wegen geprüft und sechzehn weitere Fehler gefunden, die ein falsches Ergebnis liefern konnten. Sie sind behoben, und zu jedem gibt es einen veröffentlichten Sicherheitshinweis, der sagt, was falsch war, wer betroffen ist und was erneut zu prüfen ist."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Ein räumlicher Gelenkbogen, in Stabileo berechnet, mit dem Normalkraftverlauf entlang des Bogens.",
+      "caption": "Ein Bogen außerhalb der X–Z-Ebene, einer der Fälle, die 0.3.0 behebt."
+    },
+    {
       "k": "note",
       "t": "stabileo.com veröffentlicht jede Änderung, sobald sie gemergt ist; diese Korrekturen sind daher seit dem 19., 20. oder 21. Oktober online. Die App weist einmal darauf hin, dass sich Ergebnisse geändert haben können, und Projekte, die vor einer sie betreffenden Änderung gespeichert wurden, fordern beim Öffnen eine erneute Prüfung an."
     },

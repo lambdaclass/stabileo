@@ -447,8 +447,8 @@ jobs:
       # in no binary would never run, one in two would run twice.
       - name: Every engine test file is in exactly one test binary
         run: nix develop --command make check.test-targets NIX_RUN=
-      - name: Testing map paths and runners exist
-        run: nix develop --command make check.testing-map check.docs-links NIX_RUN=
+      - name: Testing map paths and runners exist, README numbers current
+        run: nix develop --command make check.testing-map check.docs-links check.readme-facts NIX_RUN=
       - name: Install web lint dependencies
         run: nix develop --command .github/scripts/retry-infra.sh make web.deps NIX_RUN=
       - name: Check switch defaults and test skips
@@ -1527,7 +1527,7 @@ jobs:
       contents: read
       actions: write
     runs-on: ${{ (vars.STABILEO_SELF_HOSTED == 'true' && vars.STABILEO_TIMING_POOL == 'true' && (github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule'))) && fromJSON('["self-hosted","stabileo-timing"]') || 'ubuntu-24.04' }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: [changes, wasm]
     if: needs.changes.outputs.web == 'true' && needs.changes.outputs.retest == 'true'
     strategy:
@@ -1610,7 +1610,7 @@ jobs:
           if-no-files-found: error
 
   web-unit-switch-on:
-    name: Web Unit (switches on)
+    name: Web Unit (switches on, ${{ matrix.shard }}/4)
     needs: [changes, wasm, wasm-switch-on]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (github.event_name == 'pull_request' || (github.event_name != 'merge_group' && needs.changes.outputs.web == 'true')) && (needs.wasm.result == 'success' || needs.wasm-switch-on.result == 'success') }}
     runs-on: ubuntu-24.04
@@ -1618,6 +1618,10 @@ jobs:
     continue-on-error: true
     env:
       VITEST_WORKERS: '2'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1638,7 +1642,7 @@ jobs:
           name: ${{ needs.wasm.result == 'success' && 'wasm' || 'wasm-switch-on' }}
           path: web/src/lib/wasm
       - run: .github/scripts/retry-infra.sh make web.deps
-      - run: make test.web.unit.switch-on
+      - run: make test.web.unit.switch-on SHARD=${{ matrix.shard }}/4
       - if: failure()
         run: echo "::warning title=Switch-on unit checks::The test-profile unit checks failed. See this job's logs."
 

@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Versie 0.3.0 kwam uit op 21 oktober 2026. Sinds 0.2.0 bleven we de solver op verschillende onafhankelijke manieren controleren en vonden we nog zestien fouten die een verkeerd resultaat konden geven. Ze zijn verholpen, en elk heeft een gepubliceerd veiligheidsbericht waarin staat wat er mis was, wie het raakt en wat je opnieuw moet controleren."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Een scharnierende boog in de ruimte, berekend in Stabileo, met het normaalkrachtendiagram langs de boog.",
+      "caption": "Een boog buiten het X–Z-vlak, een van de gevallen die 0.3.0 corrigeert."
+    },
+    {
       "k": "note",
       "t": "stabileo.com publiceert elke wijziging zodra die is samengevoegd, dus deze correcties zijn al live sinds 19, 20 of 21 oktober. De app meldt één keer dat resultaten kunnen zijn veranderd, en projecten die zijn opgeslagen vóór een wijziging die ze raakt, vragen bij het openen om een nieuwe controle."
     },

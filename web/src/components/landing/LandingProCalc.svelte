@@ -9,8 +9,8 @@
    * PRO, the half that is free and stays free.
    *
    * Split from the old single PRO section because the two halves are priced
-   * differently. What each costs is stated once, in the pricing section at the
-   * end of the deck — not here, where it interrupted the product with an
+   * differently. What each costs is stated once, on the pricing page (/prices)
+   * — not here, where it interrupted the product with an
    * argument about revenue.
    */
   /*

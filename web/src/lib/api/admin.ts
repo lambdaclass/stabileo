@@ -182,6 +182,208 @@ export interface AdminSettings {
 export type AdminFlag = 'user_login_enabled' | 'usage_telemetry_enabled' | 'cloud_projects_enabled' | 'save_requires_account' | 'editor_requires_account';
 export type AdminSettingsUpdate = Partial<Record<AdminFlag, boolean>> & { cloud_projects_limit?: number };
 
+export type AutoresearchProviderId = 'openrouter_api_key' | 'vast_api_key' | 'hf_token' | 'openai_compat_api_key';
+export type AutoresearchSecretSource = 'db' | 'env' | 'none';
+export type AutoresearchRunStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+
+export interface AutoresearchConfig {
+  enabled: boolean;
+  default_preset: string;
+  default_problem: string;
+  model_override: string;
+  base_url_override: string;
+  max_usd_per_run: number;
+  max_usd_per_day: number;
+  max_gpu_minutes_per_day: number;
+  max_attempts_per_problem: number;
+  rounds: number;
+  samples_per_round: number;
+  lean_timeout_s: number;
+  forward_hf_token: boolean;
+}
+
+export interface AutoresearchKeyStatus {
+  provider: AutoresearchProviderId;
+  env_var: string;
+  configured: boolean;
+  source: AutoresearchSecretSource;
+  hint: string | null;
+  updated_at: string | null;
+  updated_by: string | null;
+  verifiable: boolean;
+}
+
+export interface AutoresearchKeyVerifyResult {
+  provider: AutoresearchProviderId;
+  source: AutoresearchSecretSource;
+  ok: boolean;
+  status: number | null;
+  detail: string;
+  balance_usd: number | null;
+}
+
+export interface AutoresearchWorkerStatus {
+  configured: boolean;
+  source: AutoresearchSecretSource;
+  hint: string | null;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+export interface AutoresearchPreset {
+  name: string;
+  provider: 'openrouter' | 'vast' | 'openai_compat';
+  model: string;
+  base_url: string;
+  cost_label: string;
+  required_key: AutoresearchProviderId | null;
+}
+
+export interface AutoresearchSummary {
+  usd_today: number;
+  usd_total: number;
+  gpu_minutes_today: number;
+  gpu_minutes_total: number;
+  prompt_tokens_total: number;
+  completion_tokens_total: number;
+  attempts_total: number;
+  proved_count: number;
+  queued_count: number;
+  running_count: number;
+}
+
+export interface AutoresearchDailyPoint {
+  date: string;
+  usd: number;
+  gpu_minutes: number;
+  attempts: number;
+  proved: number;
+  runs: number;
+}
+
+export interface AutoresearchModelBreakdown {
+  preset: string;
+  provider: string;
+  runs: number;
+  proved: number;
+  attempts: number;
+  usd_spent: number;
+  gpu_minutes: number;
+  usd_per_proof: number | null;
+}
+
+export interface AutoresearchWorkerPresence {
+  worker_id: string;
+  status: 'online' | 'stale';
+  providers: string[];
+  gpu: string;
+  max_workers: number;
+  active_run_id: string | null;
+  claims_count: number;
+  last_seen_at: string;
+  age_seconds: number;
+}
+
+export interface AutoresearchOverview {
+  config: AutoresearchConfig;
+  keys: AutoresearchKeyStatus[];
+  worker: AutoresearchWorkerStatus;
+  worker_configured: boolean;
+  summary: AutoresearchSummary;
+  daily_series?: AutoresearchDailyPoint[];
+  model_breakdown?: AutoresearchModelBreakdown[];
+  workers?: AutoresearchWorkerPresence[];
+  presets: AutoresearchPreset[];
+  problems: string[];
+}
+
+export interface AutoresearchRun {
+  id: string;
+  status: AutoresearchRunStatus;
+  preset: string;
+  provider: string;
+  problem: string;
+  model_override: string;
+  base_url_override: string;
+  dry_run: boolean;
+  rounds: number;
+  samples_per_round: number;
+  max_usd_per_run: number;
+  max_usd_per_day: number;
+  max_gpu_minutes_per_day: number;
+  max_attempts_per_problem: number;
+  lean_timeout_s: number;
+  forward_hf_token: boolean;
+  priority?: number;
+  max_retries?: number;
+  retry_count?: number;
+  workers?: number;
+  notes?: string;
+  usd_spent: number;
+  gpu_minutes: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  attempts: number;
+  proved: boolean;
+  stop_reason: string | null;
+  output_file: string | null;
+  has_proof?: boolean;
+  axioms?: string[];
+  error_message: string | null;
+  worker_id: string | null;
+  last_heartbeat_at?: string | null;
+  requested_by: { id: string; email: string } | null;
+  started_at: string | null;
+  finished_at: string | null;
+  inserted_at: string;
+  updated_at: string;
+}
+
+export interface AutoresearchRunProof {
+  id: string;
+  problem: string;
+  preset: string;
+  provider: string;
+  status: AutoresearchRunStatus;
+  proved: boolean;
+  proof_code: string | null;
+  axioms: string[];
+  output_file: string | null;
+  stop_reason: string | null;
+  error_message: string | null;
+  finished_at: string | null;
+}
+
+export interface EnqueueAutoresearchRunInput {
+  preset?: string;
+  problem?: string;
+  dry_run?: boolean;
+  model_override?: string;
+  base_url_override?: string;
+  rounds?: number;
+  samples_per_round?: number;
+  max_usd_per_run?: number;
+  max_usd_per_day?: number;
+  max_gpu_minutes_per_day?: number;
+  max_attempts_per_problem?: number;
+  lean_timeout_s?: number;
+  forward_hf_token?: boolean;
+  priority?: number;
+  max_retries?: number;
+  workers?: number;
+  notes?: string;
+}
+
+export interface EnqueueAutoresearchBatchInput extends Omit<EnqueueAutoresearchRunInput, 'problem'> {
+  problems?: string[];
+  skip_active_or_proved?: boolean;
+}
+
+export interface EnqueueAutoresearchBatchResult {
+  enqueued: AutoresearchRun[];
+  skipped: string[];
+}
+
 export interface Count { label: string; count: number }
 export interface Daily { day: string; count: number }
 
@@ -228,7 +430,7 @@ export type FeedbackStatus = 'new' | 'read' | 'done';
 
 export interface AdminFeedback {
   id: string;
-  kind: 'bug' | 'idea' | 'question' | 'other';
+  kind: 'bug' | 'idea' | 'question' | 'other' | 'glossary';
   message: string;
   contact_email: string | null;
   page: string | null;
@@ -446,5 +648,61 @@ export const adminApi = {
 
   async removeAllowedEmail(id: string): Promise<AllowedEmail> {
     return (await request<{ data: AllowedEmail }>('DELETE', allowedEmailPath(id), { auth: true })).data;
+  },
+
+  async getAutoresearch(): Promise<AutoresearchOverview> {
+    return (await request<{ data: AutoresearchOverview }>('GET', `${ADMIN_BASE}/autoresearch`, { auth: true })).data;
+  },
+
+  async updateAutoresearchConfig(update: Partial<AutoresearchConfig>): Promise<AutoresearchOverview> {
+    return (await request<{ data: AutoresearchOverview }>('PUT', `${ADMIN_BASE}/autoresearch/config`, { body: update, auth: true })).data;
+  },
+
+  async setAutoresearchKey(provider: AutoresearchProviderId, value: string): Promise<AutoresearchKeyStatus> {
+    return (await request<{ data: AutoresearchKeyStatus }>('PUT', `${ADMIN_BASE}/autoresearch/keys/${encodeURIComponent(provider)}`, { body: { value }, auth: true })).data;
+  },
+
+  async clearAutoresearchKey(provider: AutoresearchProviderId): Promise<AutoresearchKeyStatus> {
+    return (await request<{ data: AutoresearchKeyStatus }>('DELETE', `${ADMIN_BASE}/autoresearch/keys/${encodeURIComponent(provider)}`, { auth: true })).data;
+  },
+
+  async verifyAutoresearchKey(provider: AutoresearchProviderId): Promise<AutoresearchKeyVerifyResult> {
+    return (await request<{ data: AutoresearchKeyVerifyResult }>('POST', `${ADMIN_BASE}/autoresearch/keys/${encodeURIComponent(provider)}/verify`, { auth: true })).data;
+  },
+
+  async generateAutoresearchWorkerToken(): Promise<{ token: string; status: AutoresearchWorkerStatus }> {
+    return (await request<{ data: { token: string; status: AutoresearchWorkerStatus } }>('POST', `${ADMIN_BASE}/autoresearch/worker-token`, { auth: true })).data;
+  },
+
+  async revokeAutoresearchWorkerToken(): Promise<AutoresearchWorkerStatus> {
+    return (await request<{ data: AutoresearchWorkerStatus }>('DELETE', `${ADMIN_BASE}/autoresearch/worker-token`, { auth: true })).data;
+  },
+
+  listAutoresearchRuns(params: ListParams = {}): Promise<Page<AutoresearchRun>> {
+    return request<Page<AutoresearchRun>>('GET', `${ADMIN_BASE}/autoresearch/runs${listQuery(params)}`, { auth: true });
+  },
+
+  async enqueueAutoresearchRun(input: EnqueueAutoresearchRunInput): Promise<AutoresearchRun> {
+    return (await request<{ data: AutoresearchRun }>('POST', `${ADMIN_BASE}/autoresearch/runs`, { body: input, auth: true })).data;
+  },
+
+  async enqueueAutoresearchBatch(input: EnqueueAutoresearchBatchInput): Promise<EnqueueAutoresearchBatchResult> {
+    return (await request<{ data: EnqueueAutoresearchBatchResult }>('POST', `${ADMIN_BASE}/autoresearch/runs/batch`, { body: input, auth: true })).data;
+  },
+
+  async updateAutoresearchRunPriority(id: string, priority: number): Promise<AutoresearchRun> {
+    return (await request<{ data: AutoresearchRun }>('PATCH', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/priority`, { body: { priority }, auth: true })).data;
+  },
+
+  async requeueAutoresearchRun(id: string): Promise<AutoresearchRun> {
+    return (await request<{ data: AutoresearchRun }>('POST', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/requeue`, { auth: true })).data;
+  },
+
+  async getAutoresearchRunProof(id: string): Promise<AutoresearchRunProof> {
+    return (await request<{ data: AutoresearchRunProof }>('GET', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/proof`, { auth: true })).data;
+  },
+
+  async cancelAutoresearchRun(id: string): Promise<AutoresearchRun> {
+    return (await request<{ data: AutoresearchRun }>('POST', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/cancel`, { auth: true })).data;
   },
 };

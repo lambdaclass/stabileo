@@ -6,25 +6,36 @@
  * raised slabs with a free edge and elements off their storey's template, each with the elements
  * it is about so the list can take the reader there.
  */
+import { circulationJoined } from './stair-join';
 import { modelStore } from '../../store/model.svelte';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { sortedLevels, type Level } from '../grid';
 import { physicalGroups } from '../../store/physical';
-import { physicalPlates } from '../../store/physical-plates';
 import { laidExtent } from '../underlay';
 import { panelsAt, insidePolygon } from './slab-panels';
+import { framesLevel } from './draw-on-plan';
 import { beamShape } from './edit-physical';
+import { slabOutlines } from './slab-outlines';
+import { slopePlateIds } from './plate-types';
+import { slabSupportsAt, type SlabRest, type SlabSupport } from './slab-support';
 
 export type IssueKind =
   | 'beamFreeEnd' | 'columnOnNothing' | 'slabFreeEdge' | 'storeyBare' | 'beamOverlap' | 'beamNearlyMeets'
-  | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate';
+  | 'panelWithoutSlab' | 'columnShort' | 'circulationLoose' | 'riseWithoutEdgeBeam' | 'outsideTemplate' | 'slabPending' | 'stairOnSlab'
+  | 'slabOnNothing' | 'slabJoistsLoose' | 'slabCantilever' | 'slabOnColumns';
 export interface BuildingIssue {
   kind: IssueKind;
-  /** Whether it stops a sound model (`error`) or is worth a look (`warn`). */
-  severity: 'error' | 'warn';
+  /** Whether it stops a sound model (`error`), is worth a look (`warn`), or only says how something was read (`info`). */
+  severity: 'error' | 'warn' | 'info';
   level?: Level;
   name?: string;
   elements: number[];
+  /** The physical element it is about, picked whole from the list. */
+  group?: number;
+  /** The slab it meets. */
+  slab?: string;
+  /** How many: a slab's free sides. */
+  n?: number;
   at?: { x: number; y: number; z: number };
 }
 
@@ -34,7 +45,7 @@ const levelOf = (levels: readonly Level[], z: number) => levels.find((l) => Math
 function incidence() {
   const n = new Map<number, number>();
   const bump = (id: number) => n.set(id, (n.get(id) ?? 0) + 1);
-  for (const e of modelStore.elements.values()) { bump(e.nodeI); bump(e.nodeJ); }
+  for (const e of modelStore.elements.values()) if (framesLevel(e)) { bump(e.nodeI); bump(e.nodeJ); }
   for (const q of modelStore.quads.values()) for (const id of q.nodes) bump(id);
   for (const p of modelStore.plates.values()) for (const id of p.nodes) bump(id);
   for (const s of modelStore.supports.values()) bump(s.nodeId);
@@ -67,12 +78,6 @@ export function buildingIssues(): BuildingIssue[] {
       const at = nodeAt(base);
       if (at && at.z > lowest + 0.05 && (deg.get(base) ?? 0) <= 1) out.push({ kind: 'columnOnNothing', severity: 'error', name: g.name, elements: els, at, level: levelOf(levels, at.z) });
     }
-    if (d?.kind === 'slab' && d.edges?.includes('free')) {
-      const ids = [...(g.members.plates ?? []), ...(g.members.quads ?? [])];
-      const first = ids.length ? (modelStore.plates.get(ids[0]!)?.nodes ?? modelStore.quads.get(ids[0]!)?.nodes ?? [])[0] : undefined;
-      const at = first !== undefined ? nodeAt(first) : undefined;
-      out.push({ kind: 'slabFreeEdge', severity: 'warn', name: g.name, elements: [], ...(at ? { at, level: levelOf(levels, at.z) } : {}) });
-    }
   }
   beamsTogether(levels, out);
   panelsAndSlabs(levels, out);
@@ -80,7 +85,10 @@ export function buildingIssues(): BuildingIssue[] {
   offTemplate(levels, out);
   const hasAxes = (modelStore.grid?.axes.length ?? 0) > 0;
   if (!hasAxes) {
+    const drawnOn = new Set<string>();
+    for (const g of physicalGroups()) { if (g.physical.levelFrom) drawnOn.add(g.physical.levelFrom); }
     for (const l of levels.slice(0, -1)) {
+      if (l.foundation || drawnOn.has(l.id)) continue;
       if (!modelStore.underlays.some((u) => u.levelId === l.id || Math.abs(u.z - l.z) < 1e-6) && !modelStore.underlays.some((u) => u.z < l.z)) {
         out.push({ kind: 'storeyBare', severity: 'warn', level: l, elements: [] });
       }
@@ -113,14 +121,6 @@ function beamsTogether(levels: readonly Level[], out: BuildingIssue[]) {
   }
 }
 
-/** A slab's outline in plan, with the elevation of its nodes. */
-function slabOutlines(): Array<{ name: string; pts: Array<{ x: number; y: number }>; z: number; rise: number; edges: string[] }> {
-  return physicalPlates().filter((e) => e.physical.kind === 'slab').flatMap((e) => {
-    const ns = (e.group.members.nodes ?? []).slice(0, e.surface.loops[0] ?? 0).map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
-    return ns.length >= 3 ? [{ name: e.name, pts: ns.map((n) => ({ x: n.x, y: n.y })), z: ns[0]!.z ?? 0, rise: e.surface.rise ?? 0, edges: e.physical.edges ?? [] }] : [];
-  });
-}
-
 /** The panels closed by beams and walls at `z` that no slab covers: their outline and a point inside. */
 export function panelsWithoutSlab(z: number, loops: readonly number[][] = panelsAt(z)): Array<{ outline: Array<{ x: number; y: number }>; center: { x: number; y: number } }> {
   const slabs = slabOutlines().filter((s) => Math.abs(s.z - z) < 1e-6);
@@ -134,10 +134,30 @@ export function panelsWithoutSlab(z: number, loops: readonly number[][] = panels
   return out;
 }
 
-/** Panels closed by beams and walls with no slab in them, and raised slabs with a side no beam carries. */
+const SLAB_REST: Partial<Record<SlabRest, { kind: IssueKind; severity: BuildingIssue['severity'] }>> = {
+  onNothing: { kind: 'slabOnNothing', severity: 'error' },
+  joistsLoose: { kind: 'slabJoistsLoose', severity: 'error' },
+  cantilever: { kind: 'slabCantilever', severity: 'warn' },
+  onColumns: { kind: 'slabOnColumns', severity: 'info' },
+  freeEdges: { kind: 'slabFreeEdge', severity: 'info' },
+};
+
+/** Panels closed by beams and walls with no slab in them, how each slab rests, and raised slabs with a side no beam carries. */
 function panelsAndSlabs(levels: readonly Level[], out: BuildingIssue[]) {
   for (const l of levels) for (const p of panelsWithoutSlab(l.z)) out.push({ kind: 'panelWithoutSlab', severity: 'warn', level: l, elements: [], at: { ...p.center, z: l.z } });
-  for (const s of slabOutlines()) if (Math.abs(s.rise) > 1e-6 && s.edges.includes('free')) out.push({ kind: 'riseWithoutEdgeBeam', severity: 'warn', name: s.name, elements: [], ...(levelOf(levels, s.z) ? { level: levelOf(levels, s.z)! } : {}) });
+  const slopes = slopePlateIds();
+  const slabs = slabOutlines().filter((s) => !slopes.has(s.id)).map((s) => ({ ...s, data: modelStore.model.groups.get(s.id)?.data }));
+  const rest = new Map<number, SlabSupport>();
+  for (const z of new Set(slabs.map((s) => s.z))) for (const [id, r] of slabSupportsAt(z, slabs)) rest.set(id, r);
+  for (const s of slabs) {
+    const level = levelOf(levels, s.z);
+    const on = { name: s.name, elements: [], group: s.id, ...(level ? { level } : {}) };
+    if (s.typology === 'pending') out.push({ kind: 'slabPending', severity: 'error', ...on });
+    const r = rest.get(s.id);
+    const said = r ? SLAB_REST[r.rest] : undefined;
+    if (r && said) out.push({ ...said, ...on, n: r.free });
+    if (r && Math.abs(s.rise) > 1e-6 && r.sides.some((e) => e.support === 'free')) out.push({ kind: 'riseWithoutEdgeBeam', severity: 'warn', ...on });
+  }
 }
 
 /** Columns whose top is on no level, and stairs or ramps that land on nothing at their head. */
@@ -148,15 +168,74 @@ function columnsAndStairs(levels: readonly Level[], deg: Map<number, number>, ou
       const top = Math.max(...zs);
       if (zs.length && !levels.some((l) => Math.abs(l.z - top) < 0.05)) out.push({ kind: 'columnShort', severity: 'warn', name: g.name, elements: g.members.elements ?? [], ...(levelOf(levels, Math.min(...zs)) ? { level: levelOf(levels, Math.min(...zs))! } : {}) });
     }
-    const kind = (g.data as { kind?: string } | undefined)?.kind;
-    if ((kind === 'stair' || kind === 'ramp') && g.members.quads?.length) {
-      const own = new Map<number, number>();
-      for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
-      const top = Math.max(...[...own.keys()].map((n) => modelStore.nodes.get(n)?.z ?? 0));
-      const head = [...own.keys()].filter((n) => Math.abs((modelStore.nodes.get(n)?.z ?? 0) - top) < 1e-6);
-      if (!head.some((n) => (deg.get(n) ?? 0) > (own.get(n) ?? 0))) out.push({ kind: 'circulationLoose', severity: 'warn', name: g.name, elements: [], ...(levelOf(levels, top) ? { level: levelOf(levels, top)! } : {}) });
-    }
+    const rest = circulationRest(g, deg);
+    if (rest?.on === 'slab') out.push({ kind: 'stairOnSlab', severity: 'error', name: g.name, slab: rest.slab.name, group: g.id, elements: [], ...(levelOf(levels, rest.slab.z) ? { level: levelOf(levels, rest.slab.z)! } : {}) });
+    else if (rest?.on === 'nothing') out.push({ kind: 'circulationLoose', severity: 'error', name: g.name, group: g.id, elements: [], ...(levelOf(levels, rest.top) ? { level: levelOf(levels, rest.top)! } : {}) });
   }
+}
+
+type CirculationRest = { on: 'carried' } | { on: 'slab'; slab: { name: string; z: number } } | { on: 'nothing'; top: number };
+
+function circulationRest(g: { data?: unknown; members: { quads?: number[] } }, deg: Map<number, number>): CirculationRest | null {
+  const kind = (g.data as { kind?: string } | undefined)?.kind;
+  if ((kind !== 'stair' && kind !== 'ramp') || !g.members.quads?.length) return null;
+  if (circulationJoined(g)) return { on: 'carried' };
+  const own = new Map<number, number>();
+  for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
+  const top = Math.max(...[...own.keys()].map((n) => modelStore.nodes.get(n)?.z ?? 0));
+  const head = [...own.keys()].filter((n) => Math.abs((modelStore.nodes.get(n)?.z ?? 0) - top) < 1e-6);
+  // A node on a slab's plane with nothing but the stair at it rests on a mesh it does not share; one a beam or a wall takes is carried.
+  const slab = slabUnder(g.members.quads, (n) => (deg.get(n) ?? 0) <= (own.get(n) ?? 0));
+  // Resting on a slab whose mesh it does not share, it is that which is said, not that it lands on nothing.
+  if (slab) return { on: 'slab', slab };
+  return head.some((n) => (deg.get(n) ?? 0) > (own.get(n) ?? 0)) ? { on: 'carried' } : { on: 'nothing', top };
+}
+
+/** The stairs and ramps modeled with plates that rest on a slab without sharing its mesh: the slab, and where on it. */
+export function circulationsOnSlabs(): Array<{ group: number; slab: string; at: { x: number; y: number; z: number } }> {
+  const out: ReturnType<typeof circulationsOnSlabs> = [];
+  let deg: Map<number, number> | null = null;
+  for (const g of modelStore.model.groups.values()) {
+    const d = g.data as { kind?: string; circulation?: { asLoads?: unknown } } | undefined;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || d.circulation?.asLoads || !g.members.quads?.length) continue;
+    deg ??= incidence();
+    const rest = circulationRest(g, deg);
+    if (rest?.on !== 'slab') continue;
+    const own = new Map<number, number>();
+    for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
+    const pts = [...own.keys()].filter((n) => (deg!.get(n) ?? 0) <= (own.get(n) ?? 0)).map((n) => modelStore.nodes.get(n)!).filter((n) => n && Math.abs((n.z ?? 0) - rest.slab.z) < 0.5);
+    const use = pts.length ? pts : [...own.keys()].map((n) => modelStore.nodes.get(n)!).filter(Boolean);
+    const at = use.reduce((s, p) => ({ x: s.x + p.x / use.length, y: s.y + p.y / use.length, z: s.z + (p.z ?? 0) / use.length }), { x: 0, y: 0, z: 0 });
+    out.push({ group: g.id, slab: rest.slab.name, at });
+  }
+  return out;
+}
+
+export function circulationCarried(groupId: number): boolean {
+  const g = modelStore.model.groups.get(groupId);
+  const rest = g ? circulationRest(g, incidence()) : null;
+  return rest?.on !== 'slab' && rest?.on !== 'nothing';
+}
+
+/**
+ * The slab a stair's plates meet: a node of its flights or landings, held by nothing else, on a
+ * slab's plane, inside its outline or on it. Its plates are not meshed again to meet the slab's, so
+ * the joint cannot be solved; as loads on its supports, it can.
+ */
+function slabUnder(quads: readonly number[], loose: (node: number) => boolean): { name: string; z: number } | null {
+  const pts = [...new Set(quads.flatMap((q) => modelStore.quads.get(q)?.nodes ?? []))].filter(loose).map((n) => modelStore.nodes.get(n)).filter((p): p is NonNullable<typeof p> => !!p);
+  const near = (p: { x: number; y: number }, o: readonly { x: number; y: number }[]) => o.some((a, i) => {
+    const b = o[(i + 1) % o.length]!, L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+    const t = L2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / L2)) : 0;
+    return Math.hypot(p.x - a.x - t * (b.x - a.x), p.y - a.y - t * (b.y - a.y)) < 0.05;
+  });
+  const slopes = slopePlateIds();
+  for (const s of slabOutlines()) {
+    if (slopes.has(s.id)) continue;
+    const z = s.z + s.rise;
+    if (pts.some((p) => Math.abs((p.z ?? 0) - z) < 1e-3 && (insidePolygon(p, s.pts) || near(p, s.pts)))) return { name: s.name, z: s.z };
+  }
+  return null;
 }
 
 /** Elements drawn off their storey's template: a column off its floor's, a beam off the plan under its ceiling. */

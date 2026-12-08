@@ -10,9 +10,10 @@ import { unifiedPlates } from '../../features';
  */
 import { sheetPlacement } from '../../store/sheet-placement';
 import { modelStore } from '../../store/model.svelte';
+import { framesLevel } from './draw-on-plan';
 import { fillHoles } from '../edit/construct';
 import { applyMesh } from '../edit/mesh-apply';
-import type { MeshInput } from '../edit/mesher';
+import type { MeshInput, MeshOutput } from '../edit/mesher';
 import type { Vec3 } from '../edit/affine';
 import { frameBetweenAxes, type FrameBetweenAxes, type Level, type StructuralGrid } from '../grid';
 import { fragmentFromMembers } from '../edit/fragment';
@@ -163,7 +164,7 @@ export function placeSlabs(g: StructuralGrid, o: {
       const l = g.levels.find((x) => x.id === lid);
       if (!l) continue;
       const onLevel = (id: number) => Math.abs((modelStore.nodes.get(id)?.z ?? 0) - l.z) < 1e-6;
-      const beams = [...modelStore.elements.values()].filter((e) => onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => e.id);
+      const beams = [...modelStore.elements.values()].filter((e) => framesLevel(e) && onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => e.id);
       const r = fillHoles(beams, o.materialId, o.thickness, o.meshAtSolve ? {} : { density: { mode: 'targetSize', size: o.meshSize } });
       if ('refused' in r) { refused = r.refused; continue; }
       if (r.faces.length === 0 && r.skippedExisting > 0) refused = 'occupied';
@@ -233,6 +234,137 @@ function offsetFor(id: number, role: 'column' | 'beamX' | 'beamY', o: { columnFi
 /** A door or window in a wall: from its start along it, and from the storey's floor up, in m. */
 export interface WallOpening { offset: number; width: number; sill: number; height: number }
 
+/**
+ * One storey of a wall with openings, meshed as a grid of rectangles: lines at every opening's
+ * edges, at the nodes already on its outline, and between them no wider than `size`. The cells
+ * inside an opening are left out. A free mesh round a door gave skewed quadrilaterals, whose
+ * results the analysis withholds (#798).
+ */
+export function wallGridMesh(pt: (s: number, z: number) => Vec3, length: number, z0: number, z1: number, openings: readonly WallOpening[], size: number): MeshOutput {
+  const a = pt(0, z0), b = pt(length, z0);
+  const u: Vec3 = [(b[0] - a[0]) / length, (b[1] - a[1]) / length, 0];
+  const onLine = new Set<number>(), onEnds = new Set<number>();
+  for (const { s, z } of nodesInWall(a, u, length, z0, z1)) {
+    const top = Math.abs(z - z0) < 1e-6 || Math.abs(z - z1) < 1e-6, end = Math.abs(s) < 1e-6 || Math.abs(s - length) < 1e-6;
+    // A node inside the wall (a landing's edge resting on it) is met by a line each way.
+    if (top || !end) onLine.add(Math.round(s * 1e6) / 1e6);
+    if (end || !top) onEnds.add(Math.round(z * 1e6) / 1e6);
+  }
+  const stations = (lo: number, hi: number, fixed: Iterable<number>): number[] => {
+    const keys = [lo];
+    for (const x of [...fixed].filter((v) => v > lo + 1e-4 && v < hi - 1e-4).sort((p, q) => p - q)) if (x - keys[keys.length - 1]! > 1e-4) keys.push(x);
+    keys.push(hi);
+    const out: number[] = [keys[0]!];
+    for (let i = 1; i < keys.length; i++) {
+      const from = keys[i - 1]!, to = keys[i]!, n = Math.max(1, Math.ceil((to - from) / size - 1e-9));
+      for (let k = 1; k <= n; k++) out.push(from + ((to - from) * k) / n);
+    }
+    return out;
+  };
+  const ss = stations(0, length, [...openings.flatMap((o) => [o.offset, o.offset + o.width]), ...onLine]);
+  const zs = stations(z0, z1, [...openings.flatMap((o) => [z0 + o.sill, z0 + o.sill + o.height]), ...onEnds]);
+  const inOpening = (s: number, z: number) => openings.some((o) => s > o.offset && s < o.offset + o.width && z > z0 + o.sill && z < z0 + o.sill + o.height);
+  const index = new Map<string, number>();
+  const points: Vec3[] = [];
+  const at = (i: number, j: number) => {
+    const k = `${i},${j}`;
+    let id = index.get(k);
+    if (id === undefined) { id = points.length; points.push(pt(ss[i]!, zs[j]!)); index.set(k, id); }
+    return id;
+  };
+  const cells: number[][] = [];
+  const used = new Set<string>();
+  for (let i = 0; i + 1 < ss.length; i++) for (let j = 0; j + 1 < zs.length; j++) {
+    if (inOpening((ss[i]! + ss[i + 1]!) / 2, (zs[j]! + zs[j + 1]!) / 2)) continue;
+    cells.push([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]);
+    for (const k of [`${i},${j}`, `${i + 1},${j}`, `${i + 1},${j + 1}`, `${i},${j + 1}`]) used.add(k);
+  }
+  // A point is on the boundary where a cell around it is missing or it is on the outline.
+  const boundary = new Set<number>();
+  for (const [k, id] of index) {
+    const [i, j] = k.split(',').map(Number) as [number, number];
+    const around = [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]].filter(([p, q]) => p! >= 0 && q! >= 0 && p! + 1 < ss.length && q! + 1 < zs.length);
+    if (around.length < 4 || around.some(([p, q]) => inOpening((ss[p!]! + ss[p! + 1]!) / 2, (zs[q!]! + zs[q! + 1]!) / 2))) boundary.add(id);
+  }
+  return { points, cells, structured: true, boundary, plane: { o: a, u, v: [0, 0, 1] } };
+}
+
+/** The model's nodes in a wall's plane, between its ends, floor and top: where along it and how high. */
+function nodesInWall(a: Vec3, u: Vec3, length: number, z0: number, z1: number): Array<{ s: number; z: number; id: number }> {
+  const out: Array<{ s: number; z: number; id: number }> = [];
+  for (const n of modelStore.nodes.values()) {
+    const d: Vec3 = [n.x - a[0], n.y - a[1], (n.z ?? 0) - z0];
+    const s = d[0] * u[0] + d[1] * u[1];
+    if (Math.abs(d[0] * u[1] - d[1] * u[0]) > 1e-4 || s < -1e-6 || s > length + 1e-6 || d[2] < -1e-6 || d[2] > z1 - z0 + 1e-6) continue;
+    out.push({ s, z: n.z ?? 0, id: n.id });
+  }
+  return out;
+}
+
+/** Whether a member ends at node `id` coming from off the wall's line: a beam joined to the wall there keeps its node when the wall is meshed again. */
+function framesInto(id: number, u: Vec3): boolean {
+  const n = modelStore.nodes.get(id);
+  if (!n) return false;
+  for (const e of modelStore.elements.values()) {
+    if (e.nodeI !== id && e.nodeJ !== id) continue;
+    const o = modelStore.nodes.get(e.nodeI === id ? e.nodeJ : e.nodeI);
+    if (!o) continue;
+    const d: Vec3 = [o.x - n.x, o.y - n.y, (o.z ?? 0) - (n.z ?? 0)];
+    const L = Math.hypot(d[0], d[1], d[2]);
+    if (L > 1e-9 && Math.abs(d[0] * u[1] - d[1] * u[0]) > 1e-4) return true;
+  }
+  return false;
+}
+
+/** Whether an upright shell (a wall's) has node `id`. */
+function onUprightShell(id: number): boolean {
+  for (const q of modelStore.quads.values()) {
+    if (!q.nodes.includes(id)) continue;
+    const zs = q.nodes.map((n) => modelStore.nodes.get(n)?.z ?? 0);
+    if (Math.max(...zs) - Math.min(...zs) > 1e-4 && q.nodes.some((n) => { const p = modelStore.nodes.get(n), o = modelStore.nodes.get(id); return !!p && !!o && Math.hypot(p.x - o.x, p.y - o.y) < 1e-6 && Math.abs((p.z ?? 0) - (o.z ?? 0)) > 1e-4; })) return true;
+  }
+  return false;
+}
+
+/** Mesh one storey of a wall with its openings onto the model, as `meshPanel` does a panel. */
+export function meshWall(pt: (s: number, z: number) => Vec3, length: number, z0: number, z1: number, openings: readonly WallOpening[], o: { size: number; materialId: number; thickness: number; grid?: boolean }): Shells | { refused: string } {
+  const { outline, holes } = wallOutline(pt, length, z0, z1, openings);
+  const a = pt(0, z0), b = pt(length, z0);
+  const u: Vec3 = [(b[0] - a[0]) / length, (b[1] - a[1]) / length, 0];
+  // A node inside it, or on an end between floor and top where another wall meets it at a corner: the grid meets it.
+  const found = nodesInWall(a, u, length, z0, z1);
+  const inside = found.some(({ s, z }) => s > 1e-6 && s < length - 1e-6 && z > z0 + 1e-6 && z < z1 - 1e-6)
+    || found.some(({ s, z, id }) => (s <= 1e-6 || s >= length - 1e-6) && z > z0 + 1e-6 && z < z1 - 1e-6 && onUprightShell(id))
+    || found.some(({ s, id }) => s > 1e-6 && s < length - 1e-6 && framesInto(id, u));
+  if (!openings.length && !inside && !o.grid) return meshPanel(outline, holes, o);
+  const input: MeshInput = { outer: { kind: 'polygon', points: outline }, holes: holes.map((h) => ({ kind: 'polygon' as const, points: h })), size: o.size, element: 'quad' };
+  const r = applyMesh(input, { materialId: o.materialId, thickness: o.thickness, splitBeams: true }, wallGridMesh(pt, length, z0, z1, openings, o.size));
+  if (!r) return { refused: 'cannotMesh' };
+  if (r.occupied) return { refused: 'occupied' };
+  return { quads: r.quads, plates: r.plates };
+}
+
+/** Whether the openings fit inside a wall `length` long and `height` high, none overlapping another. */
+export function openingsFit(openings: readonly WallOpening[], length: number, height: number): boolean {
+  const fits = openings.every((w) => w.offset > 1e-6 && w.width > 0 && w.offset + w.width < length - 1e-6 && w.sill >= 0 && w.height > 0 && w.sill + w.height < height - 1e-6);
+  const overlap = openings.some((w, i) => openings.some((v, j) => j > i && w.offset < v.offset + v.width && v.offset < w.offset + w.width));
+  return fits && !overlap;
+}
+
+/**
+ * A storey of a wall as a panel to mesh: `pt(s, z)` is the point `s` along the wall at height `z`. A
+ * door reaches the floor, so it is a notch in the outline; a window is a hole inside it.
+ */
+export function wallOutline(pt: (s: number, z: number) => Vec3, length: number, z0: number, z1: number, openings: readonly WallOpening[]): { outline: Vec3[]; holes: Vec3[][] } {
+  const doors = openings.filter((w) => w.sill <= 1e-6).sort((x, y) => x.offset - y.offset);
+  const bottom: Vec3[] = [pt(0, z0), ...doors.flatMap((w) => [pt(w.offset, z0), pt(w.offset, z0 + w.height), pt(w.offset + w.width, z0 + w.height), pt(w.offset + w.width, z0)]), pt(length, z0)];
+  const holes = openings.filter((w) => w.sill > 1e-6).map((w) => {
+    const b = z0 + w.sill, t = b + w.height;
+    return [pt(w.offset, b), pt(w.offset + w.width, b), pt(w.offset + w.width, t), pt(w.offset, t)];
+  });
+  return { outline: [...bottom, pt(length, z1), pt(0, z1)], holes };
+}
+
 type Shells = { quads: number[]; plates: number[] };
 
 /**
@@ -266,30 +398,14 @@ export function placeWall(g: StructuralGrid, o: {
   const pt = (s: number, z: number): Vec3 => (a.axis === 'x' ? [a.at, s, z] : [s, a.at, z]);
   const s0 = Math.min(p.at, q.at), length = Math.abs(q.at - p.at);
   const openings = o.openings ?? [];
-  for (let k = 0; k + 1 < lv.length; k++) {
-    const h = lv[k + 1]!.z - lv[k]!.z;
-    const fits = openings.every((w) => w.offset > 1e-6 && w.width > 0 && w.offset + w.width < length - 1e-6 && w.sill >= 0 && w.height > 0 && w.sill + w.height < h - 1e-6);
-    const overlap = openings.some((w, i) => openings.some((v, j) => j > i && w.offset < v.offset + v.width && v.offset < w.offset + w.width));
-    if (!fits || overlap) return { created: 0, elements: 0, shells: 0, refused: 'opening' };
-  }
+  for (let k = 0; k + 1 < lv.length; k++) if (!openingsFit(openings, length, lv[k + 1]!.z - lv[k]!.z)) return { created: 0, elements: 0, shells: 0, refused: 'opening' };
   const name = nextName('M');
   let created = 0, shells = 0;
   let refused: string | undefined;
   modelStore.batch(() => {
     for (let k = 0; k + 1 < lv.length; k++) {
       const z0 = lv[k]!.z, z1 = lv[k + 1]!.z;
-      const holes = openings.map((w) => {
-        const b = z0 + w.sill, t = b + w.height, l = s0 + w.offset, r = l + w.width;
-        // A door reaches the floor: its hole is a notch in the outline, not a hole inside it.
-        return [pt(l, b), pt(r, b), pt(r, t), pt(l, t)];
-      });
-      const doors = openings.filter((w) => w.sill <= 1e-6);
-      const bottom: Vec3[] = [pt(s0, z0), ...doors.sort((x, y) => x.offset - y.offset).flatMap((w) => {
-        const l = s0 + w.offset, r = l + w.width;
-        return [pt(l, z0), pt(l, z0 + w.height), pt(r, z0 + w.height), pt(r, z0)];
-      }), pt(s0 + length, z0)];
-      const outline: Vec3[] = [...bottom, pt(s0 + length, z1), pt(s0, z1)];
-      const r = meshPanel(outline, holes.filter((_, i) => openings[i]!.sill > 1e-6), { size: o.meshSize, materialId: o.materialId, thickness: o.thickness });
+      const r = meshWall((s, z) => pt(s0 + s, z), length, z0, z1, openings, { size: o.meshSize, materialId: o.materialId, thickness: o.thickness });
       if ('refused' in r) { refused = r.refused; continue; }
       created++; shells += r.quads.length + r.plates.length;
       declare(name(), r, {

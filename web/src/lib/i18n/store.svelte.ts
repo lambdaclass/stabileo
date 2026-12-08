@@ -1,14 +1,15 @@
 import {
   es as publicEs, en as publicEn, pt as publicPt,
-  de as publicDe, fr as publicFr, tr as publicTr, hu as publicHu, it as publicIt, zh as publicZh, nl as publicNl, ru as publicRu, loaders as publicLoaders,
+  de as publicDe, fr as publicFr, tr as publicTr, hu as publicHu, it as publicIt, zh as publicZh, nl as publicNl, ru as publicRu, id as publicId, ja as publicJa, vi as publicVi, ko as publicKo, pl as publicPl, loaders as publicLoaders,
 } from 'virtual:public-i18n';
 import type { Translations } from './types';
 import { OFFERED_LOCALES, PUBLIC_LOCALES, type Locale } from './offered';
+import { baseVariant, detectVariant, findVariant } from './variants/registry';
 
 // A key a language lacks renders in English. The steel keys live only in `locales/steel/*`,
 // so a bundled dictionary registered without its steel half shows raw keys instead.
 const PUBLIC_DICTS: Partial<Record<Locale, Translations>> = {
-  es: publicEs, en: publicEn, pt: publicPt, de: publicDe, fr: publicFr, tr: publicTr, it: publicIt, zh: publicZh, nl: publicNl, ru: publicRu,
+  es: publicEs, en: publicEn, pt: publicPt, de: publicDe, fr: publicFr, tr: publicTr, it: publicIt, zh: publicZh, nl: publicNl, ru: publicRu, id: publicId, ja: publicJa, vi: publicVi, ko: publicKo, pl: publicPl,
   ...(__PUBLIC_FEATURES__.research ? { hu: publicHu } : {}),
 };
 const dicts: Record<string, Translations> = Object.fromEntries(
@@ -103,7 +104,7 @@ export function isOfferedLocale(code: string): code is OfferedLocale {
  * The browser's preference, narrowed to what is offered.
  *
  * Matched against what is OFFERED, not against what exists, and on the BARE code so that
- * `es-AR`, `pt-BR`, `de-AT`, `fr-CA`, `tr-TR`, `nl-NL`, `nl-BE`, `it-CH`, `ru-RU` and `zh-CN` (also `zh-TW` and `zh-Hant`, which read the Simplified Chinese rather than the English) all land where they should. Anything else
+ * `es-AR`, `pt-BR`, `de-AT`, `fr-CA`, `tr-TR`, `nl-NL`, `nl-BE`, `it-CH`, `ru-RU`, `id-ID`, `ja-JP`, `vi-VN`, `ko-KR`, `pl-PL` and `zh-CN` (also `zh-TW` and `zh-Hant`, which read the Simplified Chinese rather than the English) all land where they should. Anything else
  * (`ja`, `ko`) falls through to English.
  */
 function detectBrowserLocale(): OfferedLocale {
@@ -132,7 +133,53 @@ function getInitialLocale(): string {
 	return detected;
 }
 
-let _locale = $state<string>(getInitialLocale());
+const initialLocale = getInitialLocale();
+let _locale = $state<string>(initialLocale);
+
+const VARIANT_KEY = 'stabileo-lang-variant';
+const overlayModules = import.meta.glob<{ default: Record<string, string> }>('./variants/overlays/*.ts');
+let _variant = $state<string>('');
+let _overlay: Record<string, string> = {};
+let overlayRequest = 0;
+
+function storedVariants(): Record<string, string> {
+	if (!hasLocalStorage()) return {};
+	try {
+		const parsed = JSON.parse(localStorage.getItem(VARIANT_KEY) ?? '{}');
+		return parsed && typeof parsed === 'object' ? parsed : {};
+	} catch { return {}; }
+}
+
+function preferredVariant(locale: string): string {
+	const stored = findVariant(storedVariants()[locale]);
+	if (stored?.locale === locale) return stored.id;
+	const languages = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]).filter((tag): tag is string => typeof tag === 'string');
+	return detectVariant(locale, languages)?.id ?? '';
+}
+
+function applyVariant(id: string): void {
+	_variant = id;
+	const request = ++overlayRequest;
+	_overlay = {};
+	_revision++;
+	const load = id && id !== baseVariant(_locale)?.id ? overlayModules[`./variants/overlays/${id}.ts`] : undefined;
+	if (!load) return;
+	void load().then((m) => {
+		if (request !== overlayRequest) return;
+		_overlay = m.default;
+		_revision++;
+	});
+}
+
+applyVariant(preferredVariant(initialLocale));
+
+/** Switch to a regional variant of the active language and remember it for that language. A variant of another language is refused. */
+export function setVariant(id: string): void {
+	const variant = findVariant(id);
+	if (!variant || variant.locale !== _locale) return;
+	if (hasLocalStorage()) localStorage.setItem(VARIANT_KEY, JSON.stringify({ ...storedVariants(), [_locale]: id }));
+	applyVariant(id);
+}
 
 export function t(key: string): string {
 	return lookup(key, _locale);
@@ -140,6 +187,10 @@ export function t(key: string): string {
 
 function lookup(key: string, locale: string): string {
 	void _revision;
+	if (locale === _locale) {
+		const varied = _overlay[key];
+		if (varied !== undefined) return varied;
+	}
 	const dict = dicts[locale] ?? dicts.en;
 	return (dict as any)[key] ?? (dicts.en as any)[key] ?? key;
 }
@@ -219,6 +270,7 @@ export function tpn(key: string, n: number, params?: Record<string, string | num
 export function setLocale(loc: string) {
 	if (!isOfferedLocale(loc)) return;
 	_locale = loc;
+	applyVariant(preferredVariant(loc));
 	void ensurePublicLocale(loc);
 	// A public page needs only its own entries; the whole dictionary is the application's.
 	if (appDictionaries) void ensureLocale(loc);
@@ -260,8 +312,15 @@ export const i18n = {
 	set locale(v: string) {
 		setLocale(v);
 	},
+	get variant() {
+		return _variant;
+	},
+	set variant(v: string) {
+		setVariant(v);
+	},
 	t,
-	setLocale
+	setLocale,
+	setVariant
 };
 
 export type PublicLocale = Locale;

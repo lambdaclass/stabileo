@@ -11,6 +11,7 @@ import { checkPrecastGirder, type GirderCheck } from '../bridge/checks';
 import { bridgeData } from '../bridge/apply';
 import { t } from '../i18n';
 import type { CheckedMember, PrestressOutputs } from '../prestressed/outputs';
+import { rebarReportTables } from './bridge-rebar.svelte';
 import {
   PRESTRESSED_KIND, beamDeflection, beamEffects, beamOf, beamStations, defaultPrestressedBeam, memberChain, precastGirder, prestressedGroups,
   type BeamStation, type PrestressedBeam,
@@ -88,7 +89,7 @@ export function editPrestressed(groupId: number, fn: (b: PrestressedBeam) => voi
   const released = wasOwn !== false && next.bridge?.ownStrands === false;
   if (next.bridge && changed && !released) next.bridge = { ...next.bridge, ownStrands: true };
   modelStore.setGroupData(groupId, next as unknown as Record<string, unknown>);
-  if (next.bridge && changed) bridgeUi.recheckGirders();
+  if (next.bridge && changed) bridgeUi.recheck();
 }
 
 /** What the exports read: every checked member, and the bridge while its analysis answers the model. */
@@ -101,5 +102,5 @@ export function prestressOutputs(): PrestressOutputs {
   if (current && data!.spec.deck.type !== 'girders') {
     for (const c of bridgeUi.checks) members.push({ name: `${t(`bridge.line.${c.kind}`)} ${c.t.toFixed(2)}`, from: 'bridge', code: data!.spec.code, check: c });
   }
-  return { members, bridge: current ? { spec: data!.spec, results: bridgeUi.results! } : null };
+  return { members, bridge: current ? { spec: data!.spec, results: bridgeUi.results! } : null, ...(current ? { rebar: rebarReportTables() } : {}) };
 }

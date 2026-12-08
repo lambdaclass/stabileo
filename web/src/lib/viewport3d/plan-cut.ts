@@ -35,7 +35,7 @@ export const planClipZ = (cutZ: number): number => cutZ + 1e-3;
 
 const box = new THREE.Box3();
 let census = { hidden: 0, ghost: 0, overhead: 0, supports: 0 };
-let pick: { floorZ: number; nodeFloorZ: number; topZ: number | null; keepFromZ: number | null } | null = null;
+let pick: { floorZ: number; nodeFloorZ: number; topZ: number | null; keepFromZ: number | null; storeyFloorZ: number; overheadZ: number | null } | null = null;
 let version = 0;
 /** Bumped by every pass, so a filtered list of what can be picked knows when to be made again. */
 export const planCutVersion = (): number => version;
@@ -106,13 +106,14 @@ export function clearPlanCut(parents: ReadonlyArray<THREE.Object3D | null | unde
 /**
  * What lies under the storey: hidden, or in halftone; and the slabs of its ceiling in halftone. The
  * supports are drawn only with what is below shown: modelled in plan, a support's symbol covers the
- * column standing on it. Runs after the category tones. `slabs` are the parents whose children are slabs.
+ * column standing on it. Runs after the category tones. `slabs` are the parents whose children are slabs;
+ * `drawnApart` the shells («q12», «p3») the plan draws its own way, hidden (a stair's plates, drawn as a stair).
  */
-export function toneBelowPlanCut(parents: ReadonlyArray<THREE.Object3D | null | undefined>, cut: PlanCut | null, slabs: ReadonlyArray<THREE.Object3D | null | undefined> = []): void {
+export function toneBelowPlanCut(parents: ReadonlyArray<THREE.Object3D | null | undefined>, cut: PlanCut | null, slabs: ReadonlyArray<THREE.Object3D | null | undefined> = [], drawnApart: ReadonlySet<string> = new Set()): void {
   census = { hidden: 0, ghost: 0, overhead: 0, supports: 0 };
   version++;
   const hidden = cut?.below === 'hidden';
-  pick = cut ? { floorZ: hidden ? cut.floorZ : -Infinity, nodeFloorZ: hidden ? cut.nodeFloorZ : -Infinity, topZ: cut.topZ ?? null, keepFromZ: cut.keepFromZ ?? null } : null;
+  pick = cut ? { floorZ: hidden ? cut.floorZ : -Infinity, nodeFloorZ: hidden ? cut.nodeFloorZ : -Infinity, topZ: cut.topZ ?? null, keepFromZ: cut.keepFromZ ?? null, storeyFloorZ: cut.floorZ, overheadZ: cut.overheadZ } : null;
   if (!cut) return;
   for (const p of parents) {
     if (!p) continue;
@@ -122,6 +123,8 @@ export function toneBelowPlanCut(parents: ReadonlyArray<THREE.Object3D | null | 
       const s = span(o);
       if (!s) continue;
       const t = (o.userData as { type?: string }).type;
+      const id = (o.userData as { id?: unknown }).id;
+      if ((t === 'quad' || t === 'plate') && typeof id === 'number' && drawnApart.has(`${t[0]}${id}`)) { o.visible = false; o.userData.planHidden = true; continue; }
       if (t === 'support' && cut.below === 'hidden') { o.visible = false; o.userData.planHidden = true; census.supports++; continue; }
       if (cut.topZ != null && cutColumn(o, cut)) { drawOnTop(o, true); o.userData.planOnTop = true; continue; }
       const kept = cut.keepFromZ != null && s.min >= cut.keepFromZ;
@@ -151,4 +154,19 @@ export function underPlanFloor(hit: { type: string; id: number } | null): boolea
   // Over the cut, or starting at it and going up: the storey above's, a column standing on the ceiling.
   const kept = pick.keepFromZ !== null && lo >= pick.keepFromZ;
   return (!kept && hi < floor) || (pick.topZ !== null && hi > pick.topZ && lo > pick.topZ - 2e-3);
+}
+
+/**
+ * How a click on the plan ranks what lies under it, lowest first: the storey's own (its columns,
+ * walls, stairs), then the slabs of its ceiling it shows in halftone, then what shows from below.
+ * Seen from above, a ray meets the ceiling's slab before anything standing under it.
+ */
+export function planPickRank(hit: { type: string; id: number } | null): number {
+  if (pick === null || !hit) return 0;
+  const nodes = nodesOf(hit);
+  if (nodes.length === 0) return 0;
+  const zs = nodes.map(nodeZ);
+  const lo = Math.min(...zs), hi = Math.max(...zs);
+  if (pick.keepFromZ === null && hi < pick.storeyFloorZ) return 2;
+  return pick.overheadZ !== null && lo > pick.overheadZ ? 1 : 0;
 }

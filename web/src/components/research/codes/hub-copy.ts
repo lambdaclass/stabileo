@@ -1,7 +1,7 @@
 import type { ReliabilityStatus } from './charts';
 import type { Region } from './data';
 import type { AuditLocale } from './i18n';
-import type { BoardTab, CountryId, Difficulty, FeedStatus, QueueItem, SolverTarget, StageId, TrackId } from './hub';
+import type { BaselineId, BoardTab, CountryId, Difficulty, DifficultyFilter, EvidenceKind, FeedFilter, FeedId, FeedStatus, OpenProblemId, QueueItem, SolverTarget, StageId, TrackId } from './hub';
 import { en } from './hub-copy-en';
 import { es } from './hub-copy-es';
 import { pt } from './hub-copy-pt';
@@ -12,7 +12,7 @@ export type RegionCopy = { title: string; lineage: string; audited: string[]; nu
 
 export type HubStrings = {
   stripLabel: string;
-  bands: { map: Band; charts: Band; pipeline: Band; board: Band; feed: Band };
+  bands: { map: Band; charts: Band; pipeline: Band; board: Band; feed: Band; leaderboard: Band; join: Band };
   map: {
     label: string;
     legend: { deep: string; mapped: string; queued: string };
@@ -51,6 +51,31 @@ export type HubStrings = {
     stages: Record<StageId, { name: string; detail: string }>;
     quickstart: { heading: string; import: string; verify: string };
   };
+  leaderboard: {
+    label: string;
+    caption: string;
+    pinnedDep: string;
+    dateNote: string;
+    communityEmpty: string;
+    metrics: {
+      mechanics: { label: string; note: string };
+      codes: { label: string; note: string };
+      baseline: { label: string; note: string };
+    };
+    columns: { id: string; contributor: string; scope: string; lineage: string; gate: string };
+    tracks: Record<'codes' | 'solver' | 'theorems', string>;
+    builtOnRoot: string;
+    standalone: string;
+    checkLink: string;
+    openCallout: {
+      tag: string;
+      title: string;
+      body: string;
+      ctaProblems: string;
+      ctaJoin: string;
+    };
+    rows: Record<BaselineId, { contributor: string; scope: string; gate: string; linkLabel: string }>;
+  };
   board: {
     tabs: string;
     names: Record<BoardTab, string>;
@@ -59,26 +84,59 @@ export type HubStrings = {
     problems: {
       difficulty: string;
       domain: string;
+      lineage: string;
+      filterLabel: string;
+      filters: Record<DifficultyFilter, string>;
       difficulties: Record<Difficulty, string>;
       goal: string;
       stub: string;
       cta: string;
       shown: string;
       link: string;
-      items: Record<string, { title: string; goal: string; stub: string; domain: string }>;
+      items: Record<OpenProblemId, { title: string; goal: string; stub: string; domain: string }>;
     };
     solvers: { cta: string; items: Record<SolverTarget['id'], { title: string; text: string }> };
   };
+  join: {
+    copyCmd: string;
+    copiedCmd: string;
+    copyFailed: string;
+    copyLabel: string;
+    paths: {
+      engineer: { tag: string; title: string; summary: string; triageNote: string; checklistHeading: string; checklist: [string, string, string, string]; githubNote: string; cta: string };
+      agent: { tag: string; title: string; summary: string; prereqs: string; steps: [string, string, string]; cmdLabel: string; boardCta: string; cta: string };
+      loop: { tag: string; title: string; summary: string; guardrails: string; previewLabel: string; paidLabel: string; paidNote: string; cta: string };
+    };
+  };
   feed: {
     label: string;
+    filterLabel: string;
+    filters: Record<FeedFilter, string>;
+    shown: string;
+    empty: string;
     date: string;
     target: string;
     magnitude: string;
+    scopeLabel: string;
     status: string;
-    proof: string;
     open: string;
+    proof: string;
+    trackerLink: string;
+    explorerLink: string;
+    evidence: Record<EvidenceKind, string>;
     statuses: Record<FeedStatus, string>;
-    items: Record<string, { target: string; title: string; magnitude: string; note?: string; link?: string }>;
+    items: Record<FeedId, { target: string; title: string; magnitude: string; note?: string; link?: string }>;
+  };
+  tracker: {
+    heading: string;
+    intro: string;
+    stageLabel: string;
+    stageOf: string;
+    evidenceCounts: string;
+    openDoc: string;
+    openBug: string;
+    stages: Record<'drafted' | 'submitted' | 'acknowledged' | 'fixed', string>;
+    items: Record<'inti' | 'aci' | 'aisc' | 'cen' | 'opensees', { body: string; codes: string; note: string }>;
   };
 };
 

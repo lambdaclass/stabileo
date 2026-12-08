@@ -101,8 +101,12 @@ describe('the admin entry in vite.config.ts', () => {
     const cases: [string, string][] = [
       ['/', '/admin.html'],
       ['/?page=2&q=ada', '/admin.html?page=2&q=ada'],
+      ['/users', '/admin.html'],
+      ['/users?page=2&q=ada', '/admin.html?page=2&q=ada'],
       ['/settings', '/admin.html'],
       ['/settings/', '/admin.html'],
+      ['/autoresearch', '/admin.html'],
+      ['/autoresearch/', '/admin.html'],
       ['/allowlist?q=grace&removed=1', '/admin.html?q=grace&removed=1'],
       ['/oauth/callback?code=abc.def', '/admin.html?code=abc.def'],
       ['/oauth/callback?oauth_error=email_not_allowed', '/admin.html?oauth_error=email_not_allowed'],

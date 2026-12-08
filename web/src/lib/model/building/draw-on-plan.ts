@@ -5,12 +5,27 @@ import { NodeIndex } from '../edit/node-index';
 import { splitAtNodes } from '../edit/cut-members';
 import type { Vec3 } from '../edit/affine';
 import type { Level } from '../grid';
-import { PHYSICAL_GROUP_KIND } from '../physical/types';
+import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { declare, nextName } from './declare';
-import { beamEnds, supportsAtLevel, type Support } from './plan-supports';
+import { beamEnds, supportsAtLevel, REACH_M, type Support } from './plan-supports';
 import { slabIsFlange } from './typology-defaults';
 
 export type P2 = { x: number; y: number };
+
+/** A node's height: 0 where the model leaves it out, NaN for no node. */
+export const nodeZ = (id: number): number => { const n = modelStore.nodes.get(id); return n ? n.z ?? 0 : NaN; };
+
+/** Whether a bar is part of what frames a level: a slab's rib (`slab-ribs.ts`) is not, being the slab's, remade at each analysis. */
+export const framesLevel = (e: { slabRib?: number }): boolean => e.slabRib === undefined;
+
+function declaredOtherThanBeams(): Set<number> {
+  const out = new Set<number>();
+  for (const g of modelStore.model.groups.values()) {
+    const kind = (g.data as { kind?: string } | undefined)?.kind;
+    if (g.kind === PHYSICAL_GROUP_KIND && kind !== 'beam' && kind !== 'slab') for (const id of g.members.elements ?? []) out.add(id);
+  }
+  return out;
+}
 
 const WELD_M = 1e-3;
 const INSIDE_M = 0.01;
@@ -18,6 +33,13 @@ const INSIDE_M = 0.01;
 export interface Footprint { center: P2; u: P2; v: P2; b: number; h: number }
 
 /** A column's footprint from two opposite corners, its sides along X and Y. */
+/** The distance from `p` to the segment from `a` to `b`. */
+export function distToSegment(p: P2, a: P2, b: P2): number {
+  const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+  const t = L2 > 1e-18 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2)) : 0;
+  return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
+}
+
 export function footprintFromCorners(p: P2, q: P2): Footprint {
   return { center: { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, u: { x: 1, y: 0 }, v: { x: 0, y: 1 }, b: Math.abs(q.x - p.x), h: Math.abs(q.y - p.y) };
 }
@@ -55,7 +77,7 @@ export function footprintAngle(f: Footprint): number {
   return Math.abs(a) < 1e-9 ? 0 : a;
 }
 
-export interface PlanPlaced { created: number; bars: number[]; groupId?: number; refused?: 'levels' | 'size' | 'length' }
+export interface PlanPlaced { created: number; bars: number[]; groupId?: number; groups?: number[]; refused?: 'levels' | 'size' | 'length' }
 
 const levelsBetween = (levels: readonly Level[], from: string, to: string): Level[] => {
   const a = levels.find((l) => l.id === from), b = levels.find((l) => l.id === to);
@@ -83,6 +105,15 @@ const pairKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 function barBetween(i: number, j: number): number | undefined {
   for (const e of modelStore.elements.values()) if (pairKey(e.nodeI, e.nodeJ) === pairKey(i, j)) return e.id;
   return undefined;
+}
+
+function onSameLine(bar: number, from: number, i: { x: number; y: number }, j: { x: number; y: number }): boolean {
+  const e = modelStore.elements.get(bar);
+  if (!e) return false;
+  const g = e.offset?.frame === 'global' ? e.offset : undefined;
+  const zero = { x: 0, y: 0 };
+  const [oi, oj] = e.nodeI === from ? [g?.i ?? zero, g?.j ?? zero] : [g?.j ?? zero, g?.i ?? zero];
+  return Math.hypot(oi.x - i.x, oi.y - i.y) < 0.02 && Math.hypot(oj.x - j.x, oj.y - j.y) < 0.02;
 }
 
 function heldByPhysical(): Set<number> {
@@ -151,11 +182,13 @@ export function placeColumnOnPlan(c: ColumnOnPlan): PlanPlaced {
     const nodeAt = nodeFinder();
     const held = heldByPhysical();
     const at = c.footprint.center;
-    const ends = lv.map((l) => {
-      const other = columnsAtLevel(l.z).find((col) => inside(col.footprint, at, INSIDE_M));
-      if (!other) return { node: nodeAt(at.x, at.y, l.z), off: { x: 0, y: 0, z: 0 } };
-      const n = modelStore.nodes.get(other.node)!;
-      return { node: other.node, off: { x: at.x - n.x, y: at.y - n.y, z: 0 } };
+    const under = lv.map((l) => columnsAtLevel(l.z).find((col) => inside(col.footprint, at, INSIDE_M) || inside(c.footprint, col.footprint.center, INSIDE_M)));
+    const bearing = under.find((o) => o !== undefined);
+    const anchor = bearing ? modelStore.nodes.get(bearing.node)! : at;
+    const ends = lv.map((l, k) => {
+      const other = under[k];
+      const n = other ? modelStore.nodes.get(other.node)! : anchor;
+      return { node: other?.node ?? nodeAt(anchor.x, anchor.y, l.z), off: { x: at.x - n.x, y: at.y - n.y, z: 0 } };
     });
     const mine: number[] = [];
     const spans: number[] = [];
@@ -174,10 +207,23 @@ export function placeColumnOnPlan(c: ColumnOnPlan): PlanPlaced {
     const base = ends[0]!.node;
     const lowest = Math.min(...c.levels.map((l) => l.z));
     if (c.fixBase && spans[0] === 0 && Math.abs(lv[0]!.z - lowest) < 1e-9 && ![...modelStore.supports.values()].some((s) => s.nodeId === base)) modelStore.addSupport(base, 'fixed3d');
-    out.groupId = declare(nextName('C')(), { elements: mine }, {
-      kind: 'column', provenance: 'declared', levelFrom: lv[spans[0]!]!.id, levelTo: lv[spans[spans.length - 1]! + 1]!.id,
-      fixedPoint: [...c.fixedPoint], ...(c.typology ? { typology: c.typology } : {}),
+    const levelFrom = lv[spans[0]!]!.id, levelTo = lv[spans[spans.length - 1]! + 1]!.id;
+    // A column drawn on one below continues it, as in CYPECAD: one more span with its name.
+    const below = [...modelStore.model.groups.values()].find((g) => {
+      const d = g.data as PhysicalData | undefined;
+      return g.kind === PHYSICAL_GROUP_KIND && d?.kind === 'column' && d.levelTo === levelFrom
+        && (g.members.elements ?? []).some((id) => { const e = modelStore.elements.get(id); return e?.nodeI === base || e?.nodeJ === base; });
     });
+    if (below) {
+      modelStore.setGroupMembers(below.id, { ...below.members, elements: [...(below.members.elements ?? []), ...mine] });
+      modelStore.setGroupData(below.id, { ...(below.data ?? {}), levelTo } as Record<string, unknown>);
+      out.groupId = below.id;
+    } else {
+      out.groupId = declare(nextName('C')(), { elements: mine }, {
+        kind: 'column', provenance: 'declared', levelFrom, levelTo,
+        fixedPoint: [...c.fixedPoint], ...(c.typology ? { typology: c.typology } : {}),
+      });
+    }
     out.created = 1;
     out.bars = mine;
   });
@@ -208,6 +254,31 @@ export function columnsAtLevel(z: number): Array<{ node: number; footprint: Foot
     out.push({ node: at.id, element: e.id, footprint: { center: { x: at.x + (off?.x ?? 0), y: at.y + (off?.y ?? 0) }, u, v: { x: -u.y, y: u.x }, b: sec.b, h: sec.h } });
   }
   return out;
+}
+
+/**
+ * A column piece cut to b × h, growing from its fixed point as a new storey's section does: the
+ * point stays put, the bar's offsets follow the new centre, and its node does not move. One undo step.
+ */
+export function resizeColumnPiece(id: number, b: number, h: number, fixedPoint: [number, number]): boolean {
+  const e = modelStore.elements.get(id);
+  if (!e || b < 0.05 || h < 0.05) return false;
+  const zs = [e.nodeI, e.nodeJ].map((n) => modelStore.nodes.get(n)?.z ?? 0);
+  const at = columnsAtLevel(Math.max(...zs)).find((c) => c.element === id) ?? columnsAtLevel(Math.min(...zs)).find((c) => c.element === id);
+  if (!at) return false;
+  const f = at.footprint, [fx, fy] = fixedPoint;
+  const anchor = { x: f.center.x + f.u.x * fx * f.b / 2 + f.v.x * fy * f.h / 2, y: f.center.y + f.u.y * fx * f.b / 2 + f.v.y * fy * f.h / 2 };
+  const next: Footprint = { center: { x: anchor.x - f.u.x * fx * b / 2 - f.v.x * fy * h / 2, y: anchor.y - f.u.y * fx * b / 2 - f.v.y * fy * h / 2 }, u: f.u, v: f.v, b, h };
+  modelStore.batch(() => {
+    const ni = modelStore.nodes.get(e.nodeI)!, nj = modelStore.nodes.get(e.nodeJ)!;
+    const old = e.offset?.frame === 'global' ? e.offset : undefined;
+    const off = (n: { x: number; y: number }, z: number) => ({ x: next.center.x - n.x, y: next.center.y - n.y, z });
+    const i = off(ni, old?.i?.z ?? 0), j = off(nj, old?.j?.z ?? 0);
+    const any = [i, j].some((v) => Math.hypot(v.x, v.y, v.z) > 1e-9);
+    modelStore.updateElement(id, { offset: any ? { frame: 'global', i, j } : undefined } as never);
+    seatColumnSection(id, next);
+  });
+  return true;
 }
 
 function inside(f: Footprint, p: P2, tol: number): boolean {
@@ -268,8 +339,9 @@ export function placeBeamOnPlan(d: BeamOnPlan): PlanPlaced {
   modelStore.batch(() => {
     const nodeAt = nodeFinder();
     const columns = columnsAtLevel(z);
-    const onLevel = (n: number) => Math.abs((modelStore.nodes.get(n)?.z ?? NaN) - z) < 1e-6;
-    const drawn = [...modelStore.elements.values()].filter((e) => onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => {
+    const onLevel = (n: number) => Math.abs(nodeZ(n) - z) < 1e-6;
+    const other = declaredOtherThanBeams();
+    const drawn = [...modelStore.elements.values()].filter((e) => framesLevel(e) && !other.has(e.id) && onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => {
       const a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!;
       const g = e.offset?.frame === 'global' ? e.offset : undefined;
       return { id: e.id, a, b, A: { x: a.x + (g?.i?.x ?? 0), y: a.y + (g?.i?.y ?? 0) }, B: { x: b.x + (g?.j?.x ?? 0), y: b.y + (g?.j?.y ?? 0) } };
@@ -319,6 +391,7 @@ export function placeBeamOnPlan(d: BeamOnPlan): PlanPlaced {
       cuts.push({ bar: bar.id, node });
       stations.push({ s, node });
     }
+    const reattach = freeEndsOnto(drawn, { A, t, L, z, width: d.sectionId !== undefined ? modelStore.sections.get(d.sectionId)?.b ?? d.width : d.width }, stations, nodeAt);
     for (const [id, n] of modelStore.nodes) {
       if (Math.abs((n.z ?? 0) - z) > 1e-6 || stations.some((st) => st.node === id)) continue;
       const s = param(n);
@@ -327,37 +400,90 @@ export function placeBeamOnPlan(d: BeamOnPlan): PlanPlaced {
     }
     stations.sort((p, q) => p.s - q.s);
     if (cuts.length) splitAtNodes(new Set(cuts.map((c) => c.bar)), cuts.map((c) => c.node));
-    const levelBars = [...modelStore.elements.values()].filter((e) => onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => e.id);
+    const levelBars = [...modelStore.elements.values()].filter((e) => framesLevel(e) && onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => e.id);
     if (levelBars.length) splitAtNodes(levelBars, [n0, n1]);
+    for (const r of reattach) {
+      const e = [modelStore.elements.get(r.bar), ...modelStore.elements.values()].find((x) => x && (x.nodeI === r.from || x.nodeJ === r.from));
+      if (!e) continue;
+      const end = e.nodeI === r.from ? 'nodeI' : 'nodeJ', to = modelStore.nodes.get(r.to)!;
+      const g = e.offset?.frame === 'global' ? e.offset : undefined;
+      const moved = { x: r.at.x - to.x, y: r.at.y - to.y, z: (end === 'nodeI' ? g?.i?.z : g?.j?.z) ?? 0 };
+      const keep = (end === 'nodeI' ? g?.j : g?.i) ?? { x: 0, y: 0, z: 0 };
+      modelStore.updateElement(e.id, { [end]: r.to, offset: { frame: 'global', ...(end === 'nodeI' ? { i: moved, j: keep } : { i: keep, j: moved }) } } as never);
+      if (![...modelStore.elements.values()].some((x) => x.nodeI === r.from || x.nodeJ === r.from)) modelStore.removeNode(r.from);
+    }
     const held = heldByPhysical();
     const sectionId = d.sectionId ?? rectSection(d.width, d.height);
     const height = d.sectionId !== undefined ? modelStore.sections.get(d.sectionId)?.h ?? d.height : d.height;
     const mine: number[] = [];
+    // A stretch another element already holds breaks the beam in two: each run is a beam of its own.
+    const runs: number[][] = [[]];
     for (let k = 0; k + 1 < stations.length; k++) {
       const p = stations[k]!, q = stations[k + 1]!;
       if (p.node === q.node) continue;
-      const there = barBetween(p.node, q.node);
-      if (there !== undefined && held.has(there)) continue;
-      const id = there ?? modelStore.addElement(p.node, q.node);
       const shift = (st: Station) => {
         const n = modelStore.nodes.get(st.node)!, a = onAxis(st.s);
         return { x: a.x - n.x, y: a.y - n.y, z: d.axisZ ?? (d.topFlush ? -height / 2 : 0) };
       };
       const i = shift(p), j = shift(q);
+      const there = barBetween(p.node, q.node);
+      if (there !== undefined && held.has(there) && onSameLine(there, p.node, i, j)) { if (runs[runs.length - 1]!.length) runs.push([]); continue; }
+      const id = there !== undefined && !held.has(there) ? there : modelStore.addElement(p.node, q.node);
       const any = [i, j].some((v) => Math.hypot(v.x, v.y, v.z) > 1e-9);
       modelStore.updateElement(id, { sectionId, materialId: d.materialId, ...(any ? { offset: { frame: 'global', i, j } } : {}) } as never);
       mine.push(id);
+      runs[runs.length - 1]!.push(id);
     }
     if (mine.length === 0) return;
-    out.groupId = declare(nextName('V')(), { elements: mine }, {
-      kind: 'beam', provenance: 'declared', levelFrom: d.level.id, levelTo: d.level.id,
-      ...(d.typology ? { typology: d.typology } : {}),
-      ...(slabIsFlange(d.typology) ? {} : { flange: false as const }),
-      ...(d.typology === 'postTensioned' ? { tendon: { profile: 'parabolic' as const, cover: 0.06 } } : {}),
-    });
-    out.created = 1;
+    const name = nextName('V');
+    for (const run of runs.filter((r) => r.length)) {
+      const id = declare(name(), { elements: run }, {
+        kind: 'beam', provenance: 'declared', levelFrom: d.level.id, levelTo: d.level.id,
+        ...(d.typology ? { typology: d.typology } : {}),
+        ...(slabIsFlange(d.typology) ? {} : { flange: false as const }),
+        ...(d.typology === 'postTensioned' ? { tendon: { profile: 'parabolic' as const, cover: 0.06 } } : {}),
+      });
+      out.groupId ??= id;
+      out.groups = [...(out.groups ?? []), id];
+    }
+    out.created = out.groups?.length ?? 1;
     out.bars = mine;
   });
+  return out;
+}
+
+/**
+ * The free ends of beams drawn earlier that stop on a beam being drawn, or short of its face by
+ * `REACH_M` at most: each gets a station on the new beam's axis, and is to frame into it there, its
+ * own axis kept where it was drawn, as it would have framed had it been drawn after.
+ */
+function freeEndsOnto(
+  drawn: ReadonlyArray<{ id: number; a: { id: number }; b: { id: number }; A: P2; B: P2 }>,
+  beam: { A: P2; t: P2; L: number; z: number; width: number },
+  stations: Array<{ s: number; node: number }>,
+  nodeAt: (x: number, y: number, z: number) => number,
+): Array<{ bar: number; end: 'nodeI' | 'nodeJ'; from: number; to: number; at: P2 }> {
+  const { A, t, L, z, width } = beam;
+  const degree = new Map<number, number>();
+  for (const e of modelStore.elements.values()) for (const n of [e.nodeI, e.nodeJ]) degree.set(n, (degree.get(n) ?? 0) + 1);
+  const taken = new Set([...modelStore.supports.values()].map((x) => x.nodeId));
+  for (const q of [...modelStore.quads.values(), ...modelStore.plates.values()]) for (const n of q.nodes) taken.add(n);
+  for (const l of modelStore.loads) { const n = (l.data as { nodeId?: number }).nodeId; if (n !== undefined) taken.add(n); }
+  const across = (p: P2) => (p.x - A.x) * t.y - (p.y - A.y) * t.x;
+  const out: Array<{ bar: number; end: 'nodeI' | 'nodeJ'; from: number; to: number; at: P2 }> = [];
+  for (const bar of drawn) {
+    const ex = bar.B.x - bar.A.x, ey = bar.B.y - bar.A.y, M = Math.hypot(ex, ey);
+    if (M < 1e-9 || Math.abs(t.x * ey - t.y * ex) / M < Math.sin(Math.PI / 36)) continue;
+    for (const [end, node, P, other] of [['nodeI', bar.a.id, bar.A, bar.B], ['nodeJ', bar.b.id, bar.B, bar.A]] as const) {
+      if (degree.get(node) !== 1 || taken.has(node) || stations.some((st) => st.node === node)) continue;
+      const s = (P.x - A.x) * t.x + (P.y - A.y) * t.y, off = across(P), far = across(other);
+      if (s <= 1e-6 || s >= L - 1e-6 || Math.abs(off) > width / 2 + REACH_M || off * far < 0 || Math.abs(far) <= Math.abs(off)) continue;
+      const to = nodeAt(A.x + t.x * s, A.y + t.y * s, z);
+      if (to === node) continue;
+      stations.push({ s, node: to });
+      out.push({ bar: bar.id, end, from: node, to, at: P });
+    }
+  }
   return out;
 }
 
@@ -390,10 +516,11 @@ export function rectCorners(p: P2, q: P2): P2[] {
 
 /** A horizontal bar on level `z` as drawn: its nodes, its drawn axis (nodes plus offsets) and its width. */
 export function beamsAtLevel(z: number): Array<{ id: number; a: P2; b: P2; A: P2; B: P2; width: number }> {
-  const onLevel = (n: number) => Math.abs((modelStore.nodes.get(n)?.z ?? NaN) - z) < 1e-6;
+  const onLevel = (n: number) => Math.abs(nodeZ(n) - z) < 1e-6;
   const out: Array<{ id: number; a: P2; b: P2; A: P2; B: P2; width: number }> = [];
+  const other = declaredOtherThanBeams();
   for (const e of modelStore.elements.values()) {
-    if (!onLevel(e.nodeI) || !onLevel(e.nodeJ)) continue;
+    if (!framesLevel(e) || other.has(e.id) || !onLevel(e.nodeI) || !onLevel(e.nodeJ)) continue;
     const a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!;
     const g = e.offset?.frame === 'global' ? e.offset : undefined;
     const sec = modelStore.sections.get(e.sectionId);

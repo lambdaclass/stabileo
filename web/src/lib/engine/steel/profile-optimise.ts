@@ -25,6 +25,7 @@ import { FAMILY_LIST, PROFILE_FAMILIES, familyToShape, profileToSectionFull, typ
 import { checkSteelMember, steelGoverningRatio, type SteelMemberDemand, type SteelSegmentDiagram } from '../verification-service';
 import type { MemberEnd } from './tension-connection';
 import type { AngleCompressionInput } from './angle-section';
+import type { SteelSpec } from '../codes/argentina/cirsoc301';
 
 export interface OptimiseMember {
   elementId: number;
@@ -132,6 +133,7 @@ export function verdictFor(
   criteria: OptimiseCriteria = {},
   /** Screen without the engine gate (see `checkSteelMember`); a pass must then be confirmed. */
   screen = false,
+  spec?: SteelSpec,
 ): CandidateVerdict | null {
   const target = criteria.target ?? 1;
   const section = profileToSectionFull(profile);
@@ -139,11 +141,11 @@ export function verdictFor(
   let passes = true;
   let memberRefusal: string | undefined;
   for (const m of members) {
-    const v = checkSteelMember(m.elementId, m.demand, section, material, m.lengths, m.segment, { screen });
+    const v = checkSteelMember(m.elementId, m.demand, section, material, m.lengths, m.segment, { screen, ...(spec ? { spec } : {}) });
     if (!v) return null;
     for (const c of [v.tension, v.compression, v.flexureZ, v.flexureY, v.shear, v.interaction]) {
       const k = c?.notEvaluatedMessage?.key;
-      if (k && c!.ratio > 0 && MEMBER_LEVEL_REFUSALS.has(k)) memberRefusal ??= k;
+      if (k && c!.ratio > 0 && MEMBER_LEVEL_REFUSALS.has(k.replace(/^a360\./, 'c301.'))) memberRefusal ??= k;
     }
     const r = steelGoverningRatio(v);
     // A held verdict (a limit state not evaluated, or one that depends on whether the profile is

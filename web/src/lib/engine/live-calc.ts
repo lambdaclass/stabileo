@@ -20,7 +20,9 @@ import { platePreparationError, prepareDeferredSolveSlabs } from '../store/solve
 import { ensurePhysicalModel } from '../store/plates-from-shells';
 import { physicalPlates, platesNeedingMesh, preparePlatesForAnalysis, preparePlatesForAnalysisAsync } from '../store/physical-plates';
 import { noteBaseSolveInput } from '../store/result-provenance';
-import { floorLoadBlockMessage, syncDefinedLoadsForAnalysis } from '../store/defined-loads';
+import { syncDefinedLoadsForAnalysis } from '../store/defined-loads';
+import { analysisBlockMessage } from '../store/analysis-blocks';
+import { syncSubgradeSprings } from '../model/building/subgrade';
 import { spectralOrSay } from '../actions/solve';
 import { nodesOnMembers } from './nodes-on-members';
 import { localizeEngineText } from '../i18n/engine-text';
@@ -35,7 +37,7 @@ import { initSolver, isWasmReady, combineResults3D } from './wasm-solver';
 import { computeGoverning2D, computeGoverning3D } from './governing-case';
 import { hasNonlinearBehaviour } from './member-behaviour';
 import { allLoadsResult3D } from './shell-combos';
-import { hasLoadCarrying3D, markAllLoads } from './solver-service';
+import { certifiableInputOf, hasLoadCarrying3D, markAllLoads } from './solver-service';
 import { singleSolveFactors } from './case-effects';
 import { reportManualSolveDiagnostics, reportModelDiagnostics } from './solve-diagnostics';
 import { solveForEdu } from '../../components/edu/edu-solver';
@@ -132,7 +134,7 @@ async function liveCalc(analysisMode: string, axisConvention3D: string, prevDiag
   // solve may not have been rewritten yet (`store/defined-loads.ts`).
   if (is3DWorkspace(analysisMode)) {
     if (unifiedPlates()) ensurePhysicalModel();
-    const blocked = floorLoadBlockMessage();
+    const blocked = analysisBlockMessage();
     if (blocked) {
       nextSolveGuard();
       resultsStore.clear3D();
@@ -140,6 +142,7 @@ async function liveCalc(analysisMode: string, axisConvention3D: string, prevDiag
       return;
     }
     syncDefinedLoadsForAnalysis();
+    syncSubgradeSprings();
   }
   const isStale = nextSolveGuard();
   try {
@@ -303,6 +306,11 @@ export function registerLiveCalcCanceller(cancel: (() => void) | null): void {
   cancelPendingLiveCalc = cancel;
 }
 
+let solveDone: ((ok: boolean) => void) | null = null;
+
+/** Told when a solve asked for (not a live recalculation) ends, whether it solved; null stops it. */
+export function onGlobalSolveDone(listener: ((ok: boolean) => void) | null): void { solveDone = listener; }
+
 export async function runGlobalSolve(options: { directBase?: boolean } = {}): Promise<GlobalSolveOutcome> {
   manualSolves++;
   const run = ++latestRun;
@@ -326,6 +334,7 @@ export async function runGlobalSolve(options: { directBase?: boolean } = {}): Pr
     throw e;
   } finally {
     manualSolves--;
+    if (latest()) solveDone?.(!!outcome?.ok);
     if (showProgress && latest()) {
       onCaseSolved(null);
       onSolveStep(null);
@@ -378,7 +387,7 @@ async function globalSolve(options: { directBase?: boolean }, run: { latest: () 
   // Floor loads kept as definitions are rewritten first when the model moved under them, so the
   // guard below starts from the model that is solved (`store/defined-loads.ts`).
   if (uiStore.is3DWorkspace) {
-    const error = floorLoadBlockMessage();
+    const error = analysisBlockMessage();
     if (error) {
       nextSolveGuard();
       resultsStore.clear3D();
@@ -386,6 +395,7 @@ async function globalSolve(options: { directBase?: boolean }, run: { latest: () 
       return { ok: false, error };
     }
     syncDefinedLoadsForAnalysis();
+    syncSubgradeSprings();
   }
   // Supersede any in-flight solve (live calc or an earlier manual solve).
   cancelPendingLiveCalc?.();
@@ -508,6 +518,11 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
     const solveEpoch = modelStore.modelVersion;
     const solveStep = captureSolveSteps?.();
     step('cases', 0, modelStore.model.loadCases.length);
+    // A nonlinear base solve keeps its own worker session, so only a linear one runs beside the cases.
+    const baseBeside = directBase && !hasNonlinearBehaviour(modelStore.model)
+      ? modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale })
+      : null;
+    baseBeside?.catch(() => {});
     const comboResult = await modelStore.solveCombinations3DParallel(uiStore.includeSelfWeight, leftHand, isPro, isPro ? spectralOrSay() : undefined, { isCancelled: isStale });
     if (isStale()) return stale;
     if (typeof comboResult === 'string') return comboResult;
@@ -535,7 +550,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
       return !result || knownIssueResultDisposition(result).refused;
     });
     if (direct) {
-      const single = await modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale });
+      const single = await (baseBeside ?? modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale }));
       if (isStale() || modelStore.modelVersion !== solveEpoch) return stale;
       if (typeof single === 'string') return single;
       firstCaseResult = single;
@@ -561,7 +576,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
     // A case, or the sum of the cases, has no engine input of its own: the provenance names the
     // direct single solve's (store/result-provenance.ts), so reports carry engine hashes and the
     // CLI reproduce has an input to run.
-    noteBaseSolveInput(modelStore.singleSolveInput3D(uiStore.includeSelfWeight, leftHand, isPro),
+    noteBaseSolveInput((direct ? certifiableInputOf(firstCaseResult) : null) ?? modelStore.singleSolveInput3D(uiStore.includeSelfWeight, leftHand, isPro),
       direct ? 'direct' : 'case-superposition');
     publishCombinations3D(comboResult);
 

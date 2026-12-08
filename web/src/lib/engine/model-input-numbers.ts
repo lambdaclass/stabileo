@@ -343,7 +343,7 @@ const elementFields = {
   localYx: true, localYy: true, localYz: true, rollAngle: true, offset: true, variableSection: true,
   behaviour: true, cablePretension: true, stiffness: true, semiRigid: true, arc: true, keptOver: true,
   reinforcement: true, unbracedLength: true, kStrong: true, kWeak: true, tensionConnection: true,
-  angleCompression: true, bracing: true, steelLoadHeight: true, composite: true,
+  angleCompression: true, bracing: true, steelLoadHeight: true, steelSlenderness: true, composite: true, slabRib: true,
 } satisfies Record<keyof Element | 'hingeStart' | 'hingeEnd', true>;
 
 export function requireAuthoredMemberKeys(path: string, value: unknown): Record<string, unknown> {
@@ -356,7 +356,7 @@ function validateElement(path: string, value: unknown): void {
   const row = requireAuthoredMemberKeys(path, value);
   recordNumbers(path, row, {
     required: ['id', 'nodeI', 'nodeJ', 'materialId', 'sectionId'],
-    optional: ['rollAngle', 'cablePretension'],
+    optional: ['rollAngle', 'cablePretension', 'slabRib'],
   });
   requireInputField(`${path}.type`, row.type === 'frame' || row.type === 'truss');
   optionalValue(`${path}.behaviour`, row.behaviour, ['tensionOnly', 'compressionOnly', 'inactive', 'cable']);

@@ -18,6 +18,8 @@ import { RESULTS_VERSION, type ResultChangeRegistry } from '../registry';
 import bucklingChange from '../result-changes/buckling-original-pencil.json';
 import { declaresMove } from '../../legacy-projects/legacy';
 import { analysesContext, readStamp, stampSolve, unknownStamp, type SolveStamp } from '../solve-stamp';
+import { ALL_DICTS } from '../../i18n/locales/all';
+import fixtureThermalChange from '../result-changes/fixture-material-thermal-default.json';
 
 const STEEL = { id: 1, name: 'F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 235 };
 const CONCRETE = { id: 2, name: 'H-25', e: 30000, nu: 0.2, rho: 25, fy: 25 };
@@ -329,15 +331,16 @@ describe('which registered changes concern a model', () => {
     }
   });
 
-  it('known wrong result: #2491 localizes the conditional fixture recheck in every offered language', async () => {
-    const { ALL_DICTS } = await import('../../i18n/locales/all');
-    const { default: change } = await import('../result-changes/fixture-material-thermal-default.json');
+  it('known wrong result: #2491 localizes the conditional fixture recheck in every offered language', () => {
+    // Imported with the file, as every other gate reads the dictionaries: loading all of them
+    // inside the test counted against its 15 s and timed out on loaded runners.
+    const change = fixtureThermalChange;
     for (const locale of Object.keys(ALL_DICTS)) {
       expect.soft(Reflect.get(change.title, locale)).toEqual(expect.stringMatching(/\S/));
       expect.soft(Reflect.get(change.explanation, locale)).toEqual(expect.stringMatching(/\S/));
     }
     expect(change.explanation.en).toMatch(/if .*?(fixture|example)/i);
-  });
+  }, 60_000);
 
   it('scopes the plane magnitude refusal and checks explicit coefficients even without heat', () => {
     for (const mode of ['2d', '3d']) {

@@ -3,15 +3,18 @@ import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
 import '../../../store/index';
 import { physicalGroups } from '../../../store/physical';
-import { footprintAt, footprintFromCorners, placeBeamOnPlan, placeColumnOnPlan } from '../draw-on-plan';
+import { columnsAtLevel, footprintAt, footprintFromCorners, placeBeamOnPlan, placeColumnOnPlan, resizeColumnPiece } from '../draw-on-plan';
 import { isWallShape, polylineWalls, wallFromFootprint } from '../column-or-wall';
 import { compositeProperties, compositeSection, profileOutline, sectionForProfile } from '../catalogue-section';
-import { columnPieces, setColumnRange } from '../column-range';
+import { columnPieces, copyColumnFrom, renumberColumns, setColumnBase, setColumnRange } from '../column-range';
 import { hasDiaphragm, setDiaphragm, setStoreyLoad, storeyLoad } from '../storey-loads';
 import { buildingIssues } from '../review';
+import { analysisBlockMessage } from '../../../store/analysis-blocks';
+import { placeSlabOnPlan } from '../slab-on-plan';
 import { addUnderlays } from '../../../store/underlays';
 import { declare } from '../declare';
 import type { Level } from '../../grid';
+import { splitAtNodes } from '../../edit/cut-members';
 
 const levels: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }, { id: 'N2', name: 'P2', z: 6 }];
 const column = (x: number, y: number, from = 'N0', to = 'N1') =>
@@ -67,13 +70,36 @@ describe('catalogue and composite sections', () => {
     expect(k.a).toBeCloseTo(0.16 - steel.a + k.n * steel.a, 9);
     expect(compositeProperties({ kind: 'encasedRect', profile: 'HEB 160', b: 0.18, h: 0.18, concreteId: c.id })).toBeNull();
     const id = compositeSection({ kind: 'encasedRect', profile: 'HEB 160', b: 0.4, h: 0.4, concreteId: c.id })!;
-    expect(modelStore.sections.get(id)!.composite).toEqual({ kind: 'encasedRect', profile: 'HEB 160' });
+    expect(modelStore.sections.get(id)!.composite).toEqual({ kind: 'encasedRect', profile: 'HEB 160', concreteId: c.id });
     expect(compositeSection({ kind: 'encasedRect', profile: 'HEB 160', b: 0.4, h: 0.4, concreteId: c.id })).toBe(id);
+  });
+
+  it('the same outline and profile in another concrete is another section, with that concrete\'s stiffness', () => {
+    const soft = modelStore.addMaterial({ name: 'H-20', e: 20000, nu: 0.2, rho: 25, fc: 20 } as never);
+    const stiff = modelStore.addMaterial({ name: 'H-40', e: 35000, nu: 0.2, rho: 25, fc: 40 } as never);
+    const a = compositeSection({ kind: 'encasedRect', profile: 'HEB 160', b: 0.4, h: 0.4, concreteId: soft })!;
+    const b = compositeSection({ kind: 'encasedRect', profile: 'HEB 160', b: 0.4, h: 0.4, concreteId: stiff })!;
+    expect(b).not.toBe(a);
+    expect(modelStore.sections.get(b)!.a).not.toBeCloseTo(modelStore.sections.get(a)!.a, 6);
   });
 });
 
 describe('a column\'s span changed from the list', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('a column cut between two levels (a landing\'s beam frames in there) keeps both halves, and grows with no piece twice', () => {
+    const g = column(0, 0).groupId!;
+    expect(setColumnRange(g, 'N0', 'N1')).toBe(true);
+    const e = modelStore.elements.get(columnPieces(g, levels)[0]!.id)!;
+    const mid = modelStore.addNode(0, 0, 1.4);
+    splitAtNodes([e.id], [mid]);
+    expect(columnPieces(g, levels).map((p) => [p.lo, p.hi])).toEqual([[0, 1], [0, 1]]);
+    expect(setColumnRange(g, 'N0', 'N2')).toBe(true);
+    const pieces = columnPieces(g, levels);
+    expect(pieces.map((p) => [p.lo, p.hi])).toEqual([[0, 1], [0, 1], [1, 2]]);
+    const vertical = [...modelStore.elements.values()].filter((x) => { const a = modelStore.nodes.get(x.nodeI)!, b = modelStore.nodes.get(x.nodeJ)!; return Math.hypot(a.x - b.x, a.y - b.y) < 1e-6; });
+    expect(vertical, 'no piece from the floor to P1 beside the two halves').toHaveLength(3);
+  });
 
   it('reaches the storeys it is given with pieces like its own, and leaves those it is taken from, in one step', () => {
     const r = column(0, 0);
@@ -91,6 +117,35 @@ describe('a column\'s span changed from the list', () => {
     expect([...modelStore.supports.values()].length, 'the base it left goes with its support').toBe(0);
     historyStore.undo();
     expect(columnPieces(g, levels)).toHaveLength(2);
+  });
+
+  it('grown from a column placed by a corner, its new piece stands on the old one\'s node with the same offset', () => {
+    const r = placeColumnOnPlan({ footprint: footprintAt({ x: 0, y: 0 }, 0.4, 0.3, 0, [-1, -1]), fixedPoint: [-1, -1], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1, fixBase: true });
+    const g = r.groupId!;
+    expect(setColumnRange(g, 'N0', 'N2')).toBe(true);
+    const [a, b] = columnPieces(g, levels).map((p) => modelStore.elements.get(p.id)!);
+    const topOfA = [a!.nodeI, a!.nodeJ].find((n) => modelStore.nodes.get(n)!.z === 3)!;
+    expect([b!.nodeI, b!.nodeJ], 'the two pieces share their node').toContain(topOfA);
+    const offA = a!.offset?.frame === 'global' ? a!.offset.i : undefined, offB = b!.offset?.frame === 'global' ? b!.offset.i : undefined;
+    expect(offB).toEqual(offA);
+  });
+
+  it('shortened from below where a beam meets its base, leaves the beam and takes the support away', () => {
+    const g = column(0, 0, 'N0', 'N2').groupId!;
+    const base = columnPieces(g, levels).map((p) => modelStore.elements.get(p.id)!).flatMap((e) => [e.nodeI, e.nodeJ]).find((n) => (modelStore.nodes.get(n)!.z ?? 0) === 0)!;
+    modelStore.addElement(base, modelStore.addNode(6, 0, 0));
+    expect([...modelStore.supports.values()].some((s) => s.nodeId === base)).toBe(true);
+    expect(setColumnRange(g, 'N1', 'N2')).toBe(true);
+    expect(modelStore.nodes.has(base), 'the beam keeps its node').toBe(true);
+    expect([...modelStore.supports.values()].some((s) => s.nodeId === base), 'no support where the column no longer stands').toBe(false);
+  });
+
+  it('shortened from above, keeps a node a slab\'s outline still holds', () => {
+    const g = column(0, 0, 'N0', 'N2').groupId!;
+    const top = columnPieces(g, levels).map((p) => modelStore.elements.get(p.id)!).flatMap((e) => [e.nodeI, e.nodeJ]).find((n) => modelStore.nodes.get(n)!.z === 6)!;
+    modelStore.addGroup('L1', 'physicalMember', { nodes: [top] }, { origin: 'user', data: { kind: 'slab', provenance: 'declared' } });
+    expect(setColumnRange(g, 'N0', 'N1')).toBe(true);
+    expect(modelStore.nodes.has(top)).toBe(true);
   });
 
   it('refuses a span that does not rise', () => {
@@ -122,6 +177,55 @@ describe('a storey\'s floor loads and diaphragm, from the table', () => {
     expect(hasDiaphragm(p1)).toBe(true);
     setDiaphragm(p1, false);
     expect(hasDiaphragm(p1)).toBe(false);
+  });
+});
+
+describe('a column drawn on one below', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+
+  it('continues it: one more span with its name, up to the new level', () => {
+    column(0, 0, 'N0', 'N1');
+    column(0, 0, 'N1', 'N2');
+    const cols = [...modelStore.model.groups.values()].filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'column');
+    expect(cols).toHaveLength(1);
+    expect((cols[0]!.data as { levelTo?: string }).levelTo).toBe('N2');
+    expect(cols[0]!.members.elements).toHaveLength(2);
+    column(5, 0, 'N1', 'N2');
+    expect([...modelStore.model.groups.values()].filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'column')).toHaveLength(2);
+  });
+});
+
+describe('the column list', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); modelStore.setGrid({ axes: [], levels }); });
+  const cols = () => [...modelStore.model.groups.values()].filter((g) => (g.data as { kind?: string } | undefined)?.kind === 'column');
+
+  it('grows a piece from its fixed point: the corner stays where it was, in one undo step', () => {
+    const r = placeColumnOnPlan({ footprint: footprintAt({ x: 0, y: 0 }, 0.3, 0.3, 0, [-1, -1]), fixedPoint: [-1, -1], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1 });
+    const id = r.bars[0]!;
+    expect(resizeColumnPiece(id, 0.5, 0.4, [-1, -1])).toBe(true);
+    const f = columnsAtLevel(3).find((c) => c.element === id)!.footprint;
+    expect([f.b, f.h].sort()).toEqual([0.4, 0.5]);
+    const corner = { x: f.center.x - (f.u.x * f.b + f.v.x * f.h) / 2, y: f.center.y - (f.u.y * f.b + f.v.y * f.h) / 2 };
+    expect(corner.x).toBeCloseTo(0, 6);
+    expect(corner.y).toBeCloseTo(0, 6);
+    historyStore.undo();
+    expect(columnsAtLevel(3).find((c) => c.element === id)!.footprint.b).toBeCloseTo(0.3, 6);
+  });
+
+  it('fixes and frees a base, copies another column storey by storey, and renumbers in the order picked', () => {
+    column(0, 0, 'N0', 'N2'); column(5, 0, 'N0', 'N2'); column(10, 0, 'N0', 'N2');
+    const [c1, c2, c3] = cols().sort((a, b) => a.name.localeCompare(b.name));
+    expect(setColumnBase(c1!.id, false)).toBe(true);
+    expect(modelStore.supports.size).toBe(2);
+    setColumnBase(c1!.id, true);
+    expect(modelStore.supports.size).toBe(3);
+    const piece = columnPieces(c2!.id)[1]!.id;
+    resizeColumnPiece(piece, 0.6, 0.6, [0, 0]);
+    expect(copyColumnFrom(c3!.id, c2!.id, (id, b, h) => resizeColumnPiece(id, b, h, [0, 0]))).toBe(2);
+    const top3 = modelStore.elements.get(columnPieces(c3!.id)[1]!.id)!;
+    expect(modelStore.sections.get(top3.sectionId)!.b).toBeCloseTo(0.6, 6);
+    renumberColumns([c3!.id, c1!.id]);
+    expect([c3, c1, c2].map((g) => modelStore.model.groups.get(g!.id)!.name)).toEqual(['C1', 'C2', 'C3']);
   });
 });
 
@@ -159,5 +263,15 @@ describe('the review', () => {
     expect(buildingIssues().map((i) => i.kind)).not.toContain('outsideTemplate');
     column(20, 2);
     expect(buildingIssues().filter((i) => i.kind === 'outsideTemplate')).toHaveLength(1);
+  });
+
+  it('a slab still to define is listed and stops the analysis until it gets a type', () => {
+    for (const [x, y] of [[0, 0], [5, 0], [5, 4], [0, 4]] as const) column(x, y);
+    const r = placeSlabOnPlan({ corners: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 4 }, { x: 0, y: 4 }], level: levels[1]!, thickness: 0.15, materialId: 1, typology: 'pending' });
+    expect(buildingIssues().map((i) => i.kind)).toContain('slabPending');
+    expect(analysisBlockMessage()).toBeTruthy();
+    const g = modelStore.model.groups.get(r.groupId!)!;
+    modelStore.setGroupData(g.id, { ...(g.data ?? {}), typology: 'solid' });
+    expect(analysisBlockMessage()).toBeNull();
   });
 });

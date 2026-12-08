@@ -69,6 +69,12 @@ describe('the design live load over an influence surface', () => {
     expect(hog.min).toBeCloseTo(1.2 * 0.9 * (1.33 * -650 - 930), 6);
   });
 
+  it('tries the two trucks on both sides of an interior pier\'s reaction effects', () => {
+    const down = deck(3.6, 100, () => -1), up = deck(3.6, 100, () => 1);
+    expect(liveEnvelope(down.values, down.smp, { hog: 'both' }, aashto(1, 3.6)).min).toBeCloseTo(liveEnvelope(down.values, down.smp, { hog: 'min' }, aashto(1, 3.6)).min, 9);
+    expect(liveEnvelope(up.values, up.smp, { hog: 'both' }, aashto(1, 3.6)).max).toBeCloseTo(1.2 * 0.9 * (1.33 * 650 + 930), 6);
+  });
+
   it('reduces the effect for light truck traffic and adds pedestrians on the sidewalks', () => {
     const { smp, values } = deck(10.1, 20, (s) => (s <= 10 ? s / 2 : (20 - s) / 2));
     const full = liveEnvelope(values, smp, { hog: null }, aashto(2, 3.6));

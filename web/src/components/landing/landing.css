@@ -9,55 +9,9 @@
    Everything is scoped under `.landing` except the :root token block.
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* Shared font faces are supplied by styles/tokens.css in both application entries. */
-
-/* ─── TOKENS ─────────────────────────────────────────────────────────────
-   Measured from the deck. `--lp-*` is a private namespace; nothing outside
-   the landing reads these.
-   ───────────────────────────────────────────────────────────────────────── */
-
-:root {
-  --lp-ink: #0c1620;
-  --lp-ink-2: #0f1e2b;
-  --lp-ink-3: #13212d;
-  --lp-paper: #e7ecf1;
-  --lp-paper-2: #f4f7fa;
-  --lp-accent: #e5482a;
-  --lp-accent-dim: rgba(229, 72, 42, 0.14);
-  --lp-blue: #2c6cb4;
-  --lp-green: #1f8a52;
-  --lp-slate: #43525e;
-  --lp-slate-2: #8fa3b3;
-  --lp-hair: #c2cdd7;
-
-  --lp-sans: 'IBM Plex Sans', 'Stabileo Math', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --lp-display: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
-  --lp-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --lp-gut: clamp(1.25rem, 5.7vw, 6.5rem);
-  --lp-max: 1360px;
-  --lp-radius: 3px;
-
-  /* Must equal .site-header height in site-header.css: .landing starts below the header. */
-  --lp-nav-h: 3.625rem;
-
-  --lp-ground: var(--lp-ink);
-  --lp-on-ground: var(--lp-paper-2);
-  --lp-header-bg: rgba(12, 22, 32, 0.94);
-  --lp-lift: rgba(0, 0, 0, 0.42);
-}
-
-/* `--lp-ink` is also the text on paper and `--lp-paper-2` the paper card, so only the
-   tokens that are read on the ink ground alone change; the rest goes through the roles. */
-:root[data-theme='light'] {
-  --lp-ink-2: #ffffff;
-  --lp-ink-3: #eef2f6;
-  --lp-slate-2: #4f5f6d;
-  --lp-ground: #f6f8fa;
-  --lp-on-ground: #0c1620;
-  --lp-header-bg: rgba(246, 248, 250, 0.94);
-  --lp-lift: rgba(22, 38, 54, 0.14);
-}
+/* Shared font faces are supplied by styles/tokens.css in both application entries; the --lp-* tokens
+   by site/public-base.css, which the site header loads with the first paint. */
+@import '../site/public-base.css';
 
 /* ─── SHELL ──────────────────────────────────────────────────────────────── */
 
@@ -255,33 +209,6 @@
 
 /* ─── BUTTONS & LINKS ────────────────────────────────────────────────────── */
 
-:is(.landing, .site-header) .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  font-family: var(--lp-sans);
-  font-weight: 600;
-  font-size: 0.92rem;
-  line-height: 1;
-  padding: 0.85rem 1.4rem;
-  border: 1px solid transparent;
-  border-radius: var(--lp-radius);
-  cursor: pointer;
-  text-decoration: none;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-  white-space: nowrap;
-}
-
-:is(.landing, .site-header) .btn-primary {
-  background: var(--st-accent-fill);
-  color: #fff;
-}
-
-:is(.landing, .site-header) .btn-primary:hover {
-  background: var(--st-accent-fill-hover);
-}
-
 .landing .btn-ghost {
   background: transparent;
   color: var(--fg);
@@ -295,11 +222,6 @@
 .landing .btn-lg {
   padding: 1rem 1.7rem;
   font-size: 0.98rem;
-}
-
-:is(.landing, .site-header) .btn-sm {
-  padding: 0.6rem 1rem;
-  font-size: 0.84rem;
 }
 
 .landing .link-arrow {
@@ -421,11 +343,18 @@
 
 .landing .hero-community-link {
   display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 100%;
+  color: var(--fg-2);
+  text-decoration: none;
+}
+
+.landing .hero-community-row {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.2rem 0.6rem;
-  color: var(--fg-2);
-  text-decoration: none;
 }
 
 .landing .hero-community-n {
@@ -533,10 +462,6 @@
   fill: var(--tf-tension);
   stroke-width: 1.6;
 }
-
-
-
-
 
 /* compact still frames used by the real-time comparison */
 .landing .truss-fig.compact .tf-caption {
@@ -1159,13 +1084,39 @@
    title someone can judge, and enough of the piece to decide on. */
 .landing .blog-latest {
   display: grid;
-  gap: 0.6rem;
-  justify-items: start;
-  padding: clamp(1.25rem, 2.5vw, 1.75rem);
   background: var(--card);
   border: 1px solid var(--card-hair);
   border-left: 2px solid var(--lp-accent);
   border-radius: var(--lp-radius);
+  overflow: hidden;
+}
+
+.landing .blog-latest-cover {
+  display: block;
+  border-bottom: 1px solid var(--card-hair);
+}
+
+.landing .blog-latest-body {
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+  justify-items: start;
+  padding: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+@media (min-width: 48rem) {
+  .landing .blog-latest {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .landing .blog-latest-cover {
+    border-bottom: 0;
+    border-right: 1px solid var(--card-hair);
+  }
+  .landing .blog-latest-cover .post-cover {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 16rem;
+  }
 }
 
 .landing .blog-latest h3 {

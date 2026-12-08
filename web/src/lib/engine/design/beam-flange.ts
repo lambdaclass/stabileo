@@ -145,7 +145,8 @@ export function beamFlangeSides(m: FlangeModel): Map<number, FlangeGeometry | 'u
         // level; with none (a slab edge, a cantilever), the farthest node of the slab on that side.
         let next = Infinity;
         for (const o of m.elements.values()) {
-          if (o.id === e.id) continue;
+          // A slab's own ribs are its webs, not the next beam's: the flange runs to the next beam.
+          if (o.id === e.id || (o as { slabRib?: number }).slabRib !== undefined) continue;
           const p = m.nodes.get(o.nodeI), r = m.nodes.get(o.nodeJ);
           if (!p || !r || Math.abs((p.z ?? 0) - (a.z ?? 0)) > 1e-3 || Math.abs((r.z ?? 0) - (a.z ?? 0)) > 1e-3) continue;
           const ol = Math.hypot(r.x - p.x, r.y - p.y);

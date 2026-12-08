@@ -2,8 +2,9 @@
   import { modelVec, userVec } from '../../../lib/axes/display';
   import Hint from '../Hint.svelte';
   /**
-   * Specifications › Surfaces: whether the selected quads are curved shells, and the offset of
-   * the selected shells' mid-surface. Thickness is the shell's section, set where the shell is.
+   * Specifications › Surfaces: the system of the selected plates (a slab's, a wall's, a stair's or a
+   * ramp's, however the plate was drawn), whether the selected quads are curved shells,
+   * and the offset of the selected shells' mid-surface. Thickness is the shell's section, set where the shell is.
    */
   import { modelStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
@@ -11,6 +12,14 @@
   import SpecEmpty from './SpecEmpty.svelte';
   import QuantityInput from '../loads/QuantityInput.svelte';
   import { setSelectedPlateSpec } from '../../../lib/store/selected-plate-spec';
+  import PlateSystemCard from './PlateSystemCard.svelte';
+  import { plateElements } from '../../../lib/model/building/plate-types';
+
+  /** The plates the selection holds, whole, whatever drew them, and the shells that are no element yet. */
+  const selectedPlates = $derived.by(() => {
+    void modelStore.model.groups; void modelStore.modelVersion;
+    return plateElements(uiStore.selectedPlates, uiStore.selectedShells);
+  });
 
   /* ── Curvature, on a shell that already exists ─────────────────────
    *
@@ -121,8 +130,9 @@
   }
 </script>
 
-{#if selectedShellKeys.length === 0}
+{#if selectedShellKeys.length === 0 && selectedPlates.length === 0}
   <SpecEmpty kind="shells" items={[
+    { title: 'spec.plateSystem', hint: 'spec.item.plateSystem' },
     { title: 'pro.shellCurvature', hint: 'spec.item.curvature' },
     { title: 'pro.shellOffset', hint: 'spec.item.shellOffset' },
     { title: 'foundation.title', hint: 'spec.item.foundation' },
@@ -130,6 +140,15 @@
 {:else}
 <div class="pk" data-testid="spec-surfaces">
   <p class="sf-title">{tp('spec.surfaces.title', { n: selectedShellKeys.length })}</p>
+
+  <section class="pk-card" data-testid="spec-plate-system">
+    <h4 class="pk-heading">{t('spec.plateSystem')}</h4>
+    <Hint text={t('spec.plateSystemHint')} />
+    {#each selectedPlates.slice(0, 8) as el (el.family === 'loose' ? `loose-${el.tilt}` : el.id)}
+      <PlateSystemCard {el} />
+    {/each}
+    {#if selectedPlates.length > 8}<p class="pk-hint">{tp('spec.plateSystem.more', { n: selectedPlates.length - 8 })}</p>{/if}
+  </section>
 
   <section class="pk-card">
     <h4 class="pk-heading">{t('pro.shellCurvature')}</h4>

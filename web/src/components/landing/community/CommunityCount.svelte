@@ -2,6 +2,7 @@
   import { tPublic as t, tpPublic as tp, publicI18n } from '../../../lib/i18n/store.svelte';
   import { loadCommunity, type Community } from '../../../lib/community';
   import PublicLink from '../PublicLink.svelte';
+  import CommunityGrowthChart from './CommunityGrowthChart.svelte';
 
   let data = $state<Community | null>(null);
   let settled = $state(false);
@@ -20,15 +21,20 @@
 </script>
 
 {#if !settled || data}
-  <p class="hero-community" data-testid="landing-community">
+  <div class="hero-community" data-testid="landing-community">
     {#if data}
       <PublicLink to="/map" class="hero-community-link">
-        <span class="hero-community-n" data-testid="landing-community-count">{format(data.accounts)}</span>
-        <span class="hero-community-text">
-          {data.countries.length > 1 ? tp('landing.communityCountries', { countries: format(data.countries.length) }) : t('landing.communityUsers')}
+        <span class="hero-community-row">
+          <span class="hero-community-n" data-testid="landing-community-count">{format(data.accounts)}</span>
+          <span class="hero-community-text">
+            {data.countries.length > 1 ? tp('landing.communityCountries', { countries: format(data.countries.length) }) : t('landing.communityUsers')}
+          </span>
+          <span class="hero-community-map">{t('landing.communityMap')}</span>
         </span>
-        <span class="hero-community-map">{t('landing.communityMap')}</span>
+        {#if data.growth.length >= 2}
+          <CommunityGrowthChart points={data.growth} variant="compact" />
+        {/if}
       </PublicLink>
     {/if}
-  </p>
+  </div>
 {/if}

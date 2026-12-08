@@ -7,6 +7,7 @@
 //   - syncDeformed(), syncDiagrams3D(), syncColorMap3D(), syncVerificationLabels(), syncReactions(), syncConstraintForces(), syncLabels3D()
 
 import { hiddenPlateMeshNodes } from './shell-members';
+import { BUILDING_DETAIL, dimBuildingDetail } from '../three/slab-detail';
 import * as THREE from 'three';
 import { canvasUnitSystem } from '../canvas/canvas-units';
 import { fixedQuantity, displacementText } from '../utils/unit-format';
@@ -141,9 +142,7 @@ function computeStructureBBox(): number {
 /** How far a mode shape's largest motion reaches, as a share of the structure's size. */
 const MODE_SPAN = 0.15;
 
-export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): void {
-  if (!ctx.initialized) return;
-
+function deformedState() {
   const dt = resultsStore.screen.diagram;
   const isDeformedLike = dt === 'deformed' || dt === 'modeShape' || dt === 'bucklingMode';
   /*
@@ -153,11 +152,23 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
    */
   const thFrame = dt === 'deformed' && timeHistoryView.shown && timeHistoryView.result
     && timeHistoryView.modelVersion === modelStore.modelVersion;
-
-  // Restore element opacity when not showing deformed shape
   // A mode shape needs its own analysis, not a static solve.
   const shapeShown = (dt === 'modeShape' && !!resultsStore.modalResult3D) || (dt === 'bucklingMode' && !!resultsStore.bucklingResult3D);
-  const showingDeformed = (resultsStore.screen.results3D && isDeformedLike) || shapeShown || thFrame;
+  const showing = !!((resultsStore.screen.results3D && isDeformedLike) || shapeShown || thFrame);
+  return { dt, isDeformedLike, thFrame, showing };
+}
+
+export function deformedOnScreen(): boolean {
+  return deformedState().showing;
+}
+
+export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): void {
+  if (!ctx.initialized) return;
+
+  const { dt, thFrame, showing: showingDeformed } = deformedState();
+  dimBuildingDetail(ctx.resultsParent.parent?.getObjectByName(BUILDING_DETAIL) ?? null, showingDeformed);
+
+  // Restore element opacity when not showing deformed shape
   for (const group of ctx.elementGroups.values()) {
     group.traverse((child) => {
       // Skip picking helpers, heatmap overlays and section edge outlines —
@@ -572,6 +583,7 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
           eb.setBaseColor(id, 0x888888);
         });
         eb.flush();
+        resultsStore.setColourScale(null);
       }
       if (resultsStore.stressShowShells) applyShellContour(ctx, r3d);
       else resetShellColors(ctx);

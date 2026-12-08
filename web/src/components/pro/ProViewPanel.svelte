@@ -13,6 +13,7 @@
   import { viewState, viewVisibility, MEMBER_LABELS, type MemberLabel } from '../../lib/store/view-state.svelte';
   import ViewCubeIcon, { type CubeFace } from './ViewCubeIcon.svelte';
   import { categoryCss } from '../../lib/viewport/element-colour';
+  import { colourLabel, modelColours, usedColourKeys } from '../../lib/viewport3d/model-colours.svelte';
   import type { SavedViewDisplay } from '../../lib/store/model.svelte';
   import { viewCategories, VIEW_CATEGORIES, CATEGORY_STATES } from '../../lib/store/view-categories.svelte';
   import { placementStore } from '../../lib/store/placement.svelte';
@@ -26,6 +27,7 @@
   const selectionCount = $derived(uiStore.selectedNodes.size + uiStore.selectedElements.size + uiStore.selectedShells.size);
   const hiddenCount = $derived(viewVisibility.hidden ? viewVisibility.hidden.elements.size + viewVisibility.hidden.shells.size : 0);
 
+  const elementLegend = $derived.by(() => { void modelStore.model.groups; void modelStore.elements; void modelStore.quads; void modelStore.plates; return usedColourKeys(); });
   /** What each colour means, while members are coloured by a category. */
   const colourLegend = $derived.by(() => {
     const m = uiStore.elementColorMode;
@@ -204,13 +206,18 @@
     <h4 class="pk-heading">{t('view.colourBy')}</h4>
     <div class="pk-row">
       <select bind:value={uiStore.elementColorMode} data-testid="view-colour-by">
-        <option value="uniform">{t('config.uniform')}</option>
+        <option value="uniform">{t('config.byElement')}</option>
         <option value="bySection">{t('config.bySection')}</option>
         <option value="byMaterial">{t('config.byMaterial')}</option>
         <option value="byGroup">{t('config.byGroup')}</option>
       </select>
     </div>
-    {#if colourLegend.length}
+    {#if uiStore.elementColorMode === 'uniform'}
+      <ul class="vp-legend" data-testid="view-colour-legend">
+        {#each elementLegend as k (k)}<li><span class="vp-swatch" style="background:{modelColours.css(k)}"></span>{colourLabel(k)}</li>{/each}
+      </ul>
+      <Hint text={t('modelColours.where')} />
+    {:else if colourLegend.length}
       <ul class="vp-legend" data-testid="view-colour-legend">
         {#each colourLegend as c (c.id)}<li><span class="vp-swatch" style="background:{categoryCss(c.id)}"></span>{c.name}</li>{/each}
       </ul>

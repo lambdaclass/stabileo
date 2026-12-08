@@ -11,6 +11,13 @@ import { translations as shape } from '../feher2026/strings';
 import { translations as heyman } from '../heyman1966/strings';
 import { translations as snap } from '../vella2024/strings';
 import { translations as cqc } from '../cqc1981/strings';
+import { translations as dk1981 } from '../derKiureghian1981/strings';
+import { translations as smebyDerKiureghian1985Strings } from '../smebyDerKiureghian1985/strings';
+import { translations as wangDerKiureghian2014Strings } from '../wangDerKiureghian2014/strings';
+import { translations as igusaDerKiureghian1985Strings } from '../igusaDerKiureghian1985/strings';
+import { translations as pozziDerKiureghian2015Strings } from '../pozziDerKiureghian2015/strings';
+import { translations as menunDerKiureghianStrings } from '../menunDerKiureghian/strings';
+import { translations as msrs1992 } from '../derKiureghianNeuenhofer1992/strings';
 import { translations as ferrari } from '../ferrari2025/strings';
 import { strings as dadeppo } from '../dadeppo1975/i18n';
 import { translations as fairclough } from '../fairclough2026/translations';
@@ -44,7 +51,7 @@ import { trussCopy } from '../stabileo-papers/truss-buckling-explorer';
 import { rareGapCopy } from '../stabileo-papers/rare-gap-buckling-explorer';
 import { sensorsCopy } from '../stabileo-papers/spectral-sensors-explorer';
 
-const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'];
+const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'];
 const defined = (...dictionaries: object[]) => {
   const { research } = buildFeatures();
   return ALL.filter(locale => (locale !== 'hu' || research) && dictionaries.every(dict => locale in dict));
@@ -81,6 +88,14 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/mechanics/heyman-1966': [heyman],
   '/research/mechanics/vella-2024': [snap],
   '/research/benchmarks/cqc-1981': [cqc],
+  '/research/benchmarks/der-kiureghian-1981': [dk1981],
+  '/research/benchmarks/smeby-der-kiureghian-1985': [smebyDerKiureghian1985Strings],
+  '/research/benchmarks/wang-der-kiureghian-2014': [wangDerKiureghian2014Strings],
+  '/research/benchmarks/igusa-der-kiureghian-1985': [igusaDerKiureghian1985Strings],
+  '/research/benchmarks/pozzi-der-kiureghian-2015': [pozziDerKiureghian2015Strings],
+  '/research/benchmarks/menun-der-kiureghian-2000': [menunDerKiureghianStrings],
+  '/research/benchmarks/menun-der-kiureghian-1998': [menunDerKiureghianStrings],
+  '/research/benchmarks/der-kiureghian-neuenhofer-1992': [msrs1992],
   '/research/benchmarks/dadeppo-arch-1975': [dadeppo],
   '/research/optimisation/fairclough-2026': [fairclough],
   '/research/stability/ferrari-sigmund-2025': [ferrari],

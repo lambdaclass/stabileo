@@ -2270,5 +2270,17 @@
   "wind-pressure-at-member-cuts": {
     "title": "Winddruk bij snedes in staven",
     "explanation": "Een gebogen winddruk kon een onjuiste dwarskracht of een onjuist moment binnen een staaf geven. Genereer de windbelastingen opnieuw en voer de berekening opnieuw uit."
+  },
+  "steel-held-interaction-and-shapes": {
+    "explanation": "Bij een staaf op trek waarvan de eindverbindingen niet beschreven waren, werd H.1 geweigerd, en de app las die weigering als een overschrijding met een oneindige verhouding; nu wordt hij aangehouden, en een geweigerde interactie gaat niet langer voor op een echte overschrijding bij een andere belasting. De staaltoetsing beoordeelt nu de buiging van rechthoekige buizen en kokers (F.7), ronde buizen (F.8), T-profielen en dubbele hoekprofielen (F.9), enkele hoekprofielen met gelijke benen om een geometrische as (F.10, met H.2 wanneer een normaalkracht of een tweede moment werkt) en massieve staven (F.11), die ze eerder weigerde; rechthoekige buizen nemen de dwarskracht met beide lijven op. Voer de staaltoetsing opnieuw uit.",
+    "title": "CIRSOC 301: een geweigerde H.1 houdt de staaf aan, en de buiging van buizen, T-profielen en hoekprofielen wordt getoetst"
+  },
+  "steel-net-section-rupture": {
+    "explanation": "De AISC 360-toetsing las bezwijken op trek op de brutodoorsnede (An = Ag, U = 1) wanneer niets de eindverbinding opgaf, en de EN 1993-1-1-toetsing had helemaal geen Nu,Rd = 0,9·Anet·fu/γM2, zodat een geboute schoor alleen op vloeien voldeed. Beide nemen nu de nettodoorsnede uit de beschreven eindverbindingen van de staaf, de gegevens die CIRSOC 301 al leest; een staaf op trek zonder die gegevens wordt niet beoordeeld, zoals bij CIRSOC 301. Beschrijf de eindverbindingen van staven op trek en voer de toetsingen naar buitenlandse normen opnieuw uit.",
+    "title": "Bezwijken op trek op de nettodoorsnede volgens AISC 360 en EN 1993-1-1"
+  },
+  "steel-slenderness-limits": {
+    "explanation": "CIRSOC 301-2018 eist kL/r ≤ 200 bij druk (E.2) en ≤ 300 bij trek (D.1), 150 en 250 bij dynamische belastingen behalve wind; de toetsing beoordeelde geen van beide. Elke stalen staaf met normaalkracht draagt nu de grens die zijn kracht vraagt, en een staaf daarboven voldoet niet. Bij de staaf kunnen dynamische belastingen worden opgegeven, een dimensionering bepaald door trek (geen drukgrens) of een voorgespannen kabel of ronde staaf (geen trekgrens). Voer de staaltoetsing opnieuw uit.",
+    "title": "Slankheidsgrenzen D.1 en E.2 van CIRSOC 301"
   }
 }

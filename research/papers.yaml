@@ -1230,6 +1230,375 @@ papers:
   implementation: benchmarks/cqc-1981
   page: web/src/components/research/cqc1981/CqcPage.svelte
   contacts: []
+- id: der-kiureghian-1981
+  doi: 10.1002/eqe.4290090503
+  crossref:
+    title: A response spectrum method for random vibration analysis of mdf systems
+    authors:
+    - Armen Der Kiureghian
+    year: 1981
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - random vibration
+  - response spectrum
+  - CQC
+  - peak factors
+  summary: Derives modal combination rules for the mean and standard deviation of the peak response of
+    a linear multi-degree-of-freedom structure under stationary wide-band Gaussian input specified by
+    its mean response spectrum, using first-order modal correlation coefficients and peak factors. A
+    torsionally coupled five-storey building with closely spaced modes, under 20 simulated records,
+    shows the rules agree with simulation while SRSS errs by up to 27% in translation and by more than
+    a factor of two in rotation.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - random vibration
+  - response spectrum
+  dependencies: []
+  complexity: low
+  relevance: The paper's own five-storey building (Figure 6) on the production 3D modal solver, its
+    Eqs. (26), (28), (31) and (33) with the analytic mean spectrum of the paper's Kanai-Tajimi input,
+    against Figure 6 and Table I (127 of 130 published numbers within tolerance; the simulated records
+    are not reproduced). See research/benchmarks/der-kiureghian-1981/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - ten frequencies of Figure 6
+  - Table I mean peak, CQC, SRSS and RMS responses
+  implementation: benchmarks/der-kiureghian-1981
+  page: web/src/components/research/derKiureghian1981/DkPage.svelte
+  contacts: []
+- id: der-kiureghian-neuenhofer-1992
+  doi: 10.1002/eqe.4290210805
+  crossref:
+    title: Response spectrum method for multi‐support seismic excitations
+    authors:
+    - Armen Der Kiureghian
+    - Ansgar Neuenhofer
+    year: 1992
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - multi-support excitation
+  - spatial variability
+  - coherency
+  - response spectrum
+  summary: Develops a response spectrum method for linear structures whose supports move differently,
+    accounting for wave passage, loss of coherency and local soil through a coherency function and the
+    spectrum at each support. The combination rule includes the pseudo-static and dynamic parts and their
+    covariance; on a two-span beam, spatial variability mostly reduces the response, by up to about 30%,
+    but can amplify it for stiff structures.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - random vibration
+  - multi-support response spectrum
+  dependencies: []
+  complexity: medium
+  relevance: The paper's two-span beam on the production 2D modal and static solvers (Tables II–IV to
+    1e-8 against an independent finite-element model), its correlation integrals and Eq. (25) against
+    Tables V–IX (627 of 654 published numbers within tolerance). The stiff beam's Case 2 matrices in
+    Table VII agree with ours transposed, and the cross-term sign of Table VI is opposite to Eqs. (15)
+    and (21). See research/benchmarks/der-kiureghian-neuenhofer-1992/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - two-span beam, Tables II to IX
+  implementation: benchmarks/der-kiureghian-neuenhofer-1992
+  page: web/src/components/research/derKiureghianNeuenhofer1992/MsrsPage.svelte
+  contacts: []
+- id: menun-der-kiureghian-1998
+  doi: 10.1193/1.1585993
+  crossref:
+    title: 8. A Replacement for the 30%, 40%, and SRSS Rules for Multicomponent Seismic Analysis
+    authors:
+    - Charles Menun
+    - Armen Der Kiureghian
+    year: 1998
+    venue: Earthquake Spectra
+  area: seismic
+  keywords:
+  - CQC3
+  - multicomponent excitation
+  - critical orientation
+  - percentage rules
+  summary: Presents the CQC3 rule for combining the responses to three orthogonal ground motion
+    components when the principal axes of the motion are not aligned with the structure, shows that the
+    SRSS, 30% and 40% rules are special cases valid only under particular conditions, and gives a closed
+    form for the critical orientation; a curved bridge example compares the rules.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - response spectrum
+  - CQC3
+  dependencies: []
+  complexity: low
+  relevance: Our curved bridge after the paper's Figure 2 (its Caltrans model is not published) on the
+    production modal and static solvers; modal maxima checked against the production CQC spectrum solver,
+    Eqs. (8) and (9) against an independent rotated-input computation. No published number is compared.
+    See research/benchmarks/menun-der-kiureghian-1998/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - CQC3 against the rotated-input CQC
+  - critical orientation
+  implementation: benchmarks/menun-der-kiureghian-1998
+  page: web/src/components/research/menunDerKiureghian/Cqc3Page.svelte
+  contacts: []
+- id: menun-der-kiureghian-2000
+  doi: 10.1061/(ASCE)0733-9445(2000)126:4(467)
+  crossref:
+    title: 'Envelopes for Seismic Response Vectors. I: Theory'
+    authors:
+    - Charles Menun
+    - Armen Der Kiureghian
+    year: 2000
+    venue: Journal of Structural Engineering
+  area: seismic
+  keywords:
+  - response vector
+  - elliptical envelope
+  - multicomponent excitation
+  summary: Shows that, for a known orientation of the principal axes of ground motion, a vector of
+    simultaneous seismic responses is bounded by an ellipsoid defined by a response matrix built from
+    the CQC3 cross terms, whose principal axes are its eigenvectors, and extends the envelope to an
+    unknown orientation.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - response spectrum
+  - CQC3
+  - elliptical envelope
+  dependencies: []
+  complexity: low
+  relevance: The elliptical envelope of the two base moments of a column of our curved bridge, from the
+    production modal and static solvers; the ellipse's support function and semi-axes checked against
+    the CQC of each projection. See research/benchmarks/menun-der-kiureghian-1998/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - elliptical envelope against projected CQC
+  implementation: benchmarks/menun-der-kiureghian-1998
+  page: web/src/components/research/menunDerKiureghian/EnvelopePage.svelte
+  contacts: []
+- id: menun-der-kiureghian-2000b
+  doi: 10.1061/(ASCE)0733-9445(2000)126:4(474)
+  crossref:
+    title: 'Envelopes for Seismic Response Vectors. II: Application'
+    authors:
+    - Charles Menun
+    - Armen Der Kiureghian
+    year: 2000
+    venue: Journal of Structural Engineering
+  area: seismic
+  keywords:
+  - response vector
+  - column design
+  - time-history comparison
+  summary: ''
+  summary_source: null
+  code: []
+  data: []
+  methods:
+  - elliptical envelope
+  - time history
+  dependencies: []
+  complexity: medium
+  relevance: The companion application (six-storey building in DRAIN-3DX, time-history comparisons and
+    reinforced concrete column designs). Its theory runs on the menun-der-kiureghian-2000 page; the
+    building and the designs are not reproduced.
+  status: proposed
+  reproduced_published_results: false
+  benchmarks: []
+  implementation: null
+  contacts: []
+- id: pozzi-der-kiureghian-2015
+  doi: 10.1002/eqe.2583
+  crossref:
+    title: Response spectrum analysis for floor acceleration
+    authors:
+    - Matteo Pozzi
+    - Armen Der Kiureghian
+    year: 2015
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - peak floor acceleration
+  - rigid contribution
+  - truncated modes
+  - CQC
+  summary: Develops a CQC rule for peak floor acceleration that adds the rigid contribution of the
+    truncated modes through the residual of the modal expansion of the influence vector, with
+    correlation coefficients from a PSD compatible with the design spectrum and a correction from
+    pseudo- to total acceleration; on a cantilever, a few modes then suffice and the base moves with
+    the ground, while rules without the rigid part fail near the base.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - random vibration
+  - floor response
+  dependencies: []
+  complexity: low
+  relevance: The paper's T1 = 1 s cantilever on the production 2D modal solver (first twenty frequencies
+    within 0.05% of the continuous beam), Eqs. (9), (16)-(18) with a spectrum of the paper's shape; the
+    paper gives its results only in figures, so no published number is compared. See
+    research/benchmarks/pozzi-der-kiureghian-2015/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - cantilever frequencies against the closed form
+  - peak floor acceleration with and without the rigid contribution
+  implementation: benchmarks/pozzi-der-kiureghian-2015
+  page: web/src/components/research/pozziDerKiureghian2015/FloorPage.svelte
+  contacts: []
+- id: igusa-der-kiureghian-1985
+  doi: 10.1002/eqe.4290130508
+  crossref:
+    title: Generation of floor response spectra including oscillator‐structure interaction
+    authors:
+    - Takeru Igusa
+    - Armen Der Kiureghian
+    year: 1985
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - floor response spectra
+  - oscillator-structure interaction
+  - non-classical damping
+  - perturbation
+  summary: Presents a method that generates floor response spectra directly from the ground response
+    spectrum, obtaining the modal properties of the oscillator-structure system from those of the
+    subsystems by perturbation, including tuning, interaction and non-classical damping, and combining
+    the modal responses by random vibration; on a soil-structure model of a nuclear plant, interaction
+    markedly reduces the spectra at the tuning frequencies.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - modal analysis
+  - random vibration
+  - perturbation
+  dependencies: []
+  complexity: medium
+  relevance: The paper's 11-DOF plant on the production 2D solver (checked against an independent model
+    of our reading of Tables I-II, which reproduces Table III's first frequency but not the higher
+    ones), floor spectra from the exact composite frequency response with Table III's modal properties,
+    and Eqs. (3)-(4) against the exact tuned pair. See research/benchmarks/igusa-der-kiureghian-1985/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - floor spectra for three oscillator masses
+  - perturbation formulas against the exact tuned pair
+  implementation: benchmarks/igusa-der-kiureghian-1985
+  page: web/src/components/research/igusaDerKiureghian1985/FrsPage.svelte
+  contacts: []
+- id: wang-der-kiureghian-2014
+  doi: 10.1002/eqe.2447
+  crossref:
+    title: Multiple‐support response spectrum analysis using load‐dependent Ritz vectors
+    authors:
+    - Ziqi Wang
+    - Armen Der Kiureghian
+    year: 2014
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - load-dependent Ritz vectors
+  - multiple-support excitation
+  - response spectrum
+  - spatial variability
+  summary: Uses load-dependent Ritz vectors with the multiple-support response spectrum (MSRS) rule
+    for structures under spatially varying ground motion, adapts the MSRS truncation rules to them and
+    introduces two ways of selecting the vectors for multicomponent analysis; on idealized models of
+    two real bridges, the Ritz-vector method is generally more accurate than the original MSRS method
+    and at least as accurate as its extension with the static contribution of truncated modes.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - response spectrum
+  - random vibration
+  - Ritz vectors
+  dependencies: []
+  complexity: low
+  relevance: The Ritz-vector MSRS rule on the 1992 two-span beam, with the flexibility matrix, unit-load
+    responses, influence vectors and all 38 modes from the production static and modal solvers; Ritz
+    frequencies and MSRS peaks against an independent stdlib implementation. The paper's bridges are not
+    published, so no published number is compared. See research/benchmarks/wang-der-kiureghian-2014/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - Ritz vectors against modes for 3, 6 and 9 vectors on the two-span beam
+  implementation: benchmarks/wang-der-kiureghian-2014
+  page: web/src/components/research/wangDerKiureghian2014/RitzPage.svelte
+  contacts: []
+- id: smeby-der-kiureghian-1985
+  doi: 10.1002/eqe.4290130103
+  crossref:
+    title: Modal combination rules for multicomponent earthquake excitation
+    authors:
+    - Wiggo Smeby
+    - Armen der Kiureghian
+    year: 1985
+    venue: Earthquake Engineering & Structural Dynamics
+  area: seismic
+  keywords:
+  - response spectrum
+  - multicomponent excitation
+  - principal directions
+  - modal combination
+  summary: Develops a response spectrum method for linear structures under multicomponent seismic input,
+    based on stationary random vibration and on principal directions along which the ground motion
+    components are uncorrelated; the modal combination rules account for the correlations between modal
+    responses and between input components, and when the principal directions are unknown the method
+    uses either the most critical direction for each response or a random direction integrated over all
+    values.
+  summary_source: full-text
+  code: []
+  data: []
+  methods:
+  - response spectrum
+  - random vibration
+  dependencies: []
+  complexity: low
+  relevance: Eq. (22) with the critical angle of Eq. (23), Wilson and Button's Eq. (24), a random
+    direction (Eq. 25) and a random epicentre along a fault (Eqs. 26-27) on the production modes of the
+    curved bridge of menun-der-kiureghian-1998. The paper's structures are not published, so no published
+    number is compared. See research/benchmarks/smeby-der-kiureghian-1985/README.md.
+  status: numerically-validated
+  stage: first-version
+  reviews: []
+  reproduced_published_results: false
+  benchmarks:
+  - critical angle against gamma and the Wilson-Button angle on the curved bridge
+  - Eqs. (26)-(27) against the integral over the example fault
+  implementation: benchmarks/smeby-der-kiureghian-1985
+  page: web/src/components/research/smebyDerKiureghian1985/SmebyPage.svelte
+  contacts: []
 - id: horne-1979
   doi: 10.1016/c2013-0-05820-3
   crossref:

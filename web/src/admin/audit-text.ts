@@ -43,6 +43,16 @@ export function auditSentence(entry: AuditEntry): string {
     case 'ad_spend.create': return tp('admin.audit.s.adSpendCreate', { campaign: text(d.campaign), amount: text(d.amount), currency: text(d.currency) });
     case 'ad_spend.delete': return tp('admin.audit.s.adSpendDelete', { campaign: text(d.campaign), amount: text(d.amount), currency: text(d.currency) });
     case 'ad_spend.import': return tp('admin.audit.s.adSpendImport', { lines: text(d.lines), channel: text(d.channel) });
+    case 'autoresearch.config': return tp('admin.audit.s.autoresearchConfig', { fields: Object.keys(d).join(', ') || '—' });
+    case 'autoresearch.key_set': return tp('admin.audit.s.autoresearchKeySet', { provider: text(d.provider), hint: text(d.hint) });
+    case 'autoresearch.key_clear': return tp('admin.audit.s.autoresearchKeyClear', { provider: text(d.provider) });
+    case 'autoresearch.worker_token_rotate': return tp('admin.audit.s.autoresearchWorkerRotate', { hint: text(d.hint) });
+    case 'autoresearch.worker_token_revoke': return t('admin.audit.s.autoresearchWorkerRevoke');
+    case 'autoresearch.run_enqueue': return tp('admin.audit.s.autoresearchRunEnqueue', { preset: text(d.preset), problem: text(d.problem) });
+    case 'autoresearch.batch_enqueue': return tp('admin.audit.s.autoresearchBatchEnqueue', { count: text(d.enqueued_count ?? 0), preset: text(d.preset) });
+    case 'autoresearch.run_priority': return tp('admin.audit.s.autoresearchRunPriority', { problem: text(d.problem), priority: text(d.priority) });
+    case 'autoresearch.run_requeue': return tp('admin.audit.s.autoresearchRunRequeue', { preset: text(d.preset), problem: text(d.problem) });
+    case 'autoresearch.run_cancel': return tp('admin.audit.s.autoresearchRunCancel', { preset: text(d.preset), problem: text(d.problem) });
     case 'settings.update':
       return Object.entries(d).map(([k, v]) => settingChange(k, v)).join(' · ');
     default:

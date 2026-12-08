@@ -6,6 +6,7 @@
  */
 import { BUILD_FEATURES } from './build-features';
 import { test, expect, ribbonCmd, placeFrameFromGrid, placeSlabsFromGrid } from './fixtures';
+import { buildDxf, dxfLine } from '../src/lib/cad/__tests__/dxf-fixture';
 import type { Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1400, height: 900 } });
@@ -25,7 +26,9 @@ test.describe('@smoke the Building mode in steps', () => {
     await page.getByTestId('grid-heights').fill('3; 3; 3');
     await page.getByTestId('grid-generate-levels').click();
     await expect(page.getByTestId('storey-row-N3')).toBeVisible();
-    await expect(page.getByTestId('storey-section')).toBeVisible();
+    await expect(page.locator('[data-testid="storey-row-N3"] .st-band'), 'the top level is drawn in the section as the roof').toHaveClass(/roof/);
+    await page.locator('[data-testid="storey-row-N2"] .st-band').click();
+    await expect(page.getByTestId('storey-activate-N2'), 'a click on its band works on that storey').toBeChecked();
 
     await page.getByTestId('storey-height-N1').fill('3.5');
     await page.getByTestId('storey-height-N1').press('Enter');
@@ -37,6 +40,13 @@ test.describe('@smoke the Building mode in steps', () => {
     const n1 = s.grid!.levels.find((l) => l.name === 'N1')!;
     expect(s.grid!.levels.find((l) => l.name === 'N2')!.similarTo).toBe(n1.id);
 
+    expect(await page.evaluate(() => window.__stabileo.loadsShown()), 'the loads stay hidden while the building is modeled').toBe(false);
+    await page.getByTestId('building-tab-review').click();
+    await expect(page.getByTestId('building-loads')).toBeVisible();
+    await page.getByTestId('building-loads-show').check();
+    expect(await page.evaluate(() => window.__stabileo.loadsShown()), 'shown from the review step').toBe(true);
+    await page.getByTestId('building-loads-show').uncheck();
+    expect(await page.evaluate(() => window.__stabileo.loadsShown())).toBe(false);
     await page.getByTestId('storey-dead-N1').fill('2');
     await page.getByTestId('storey-dead-N1').press('Enter');
     await page.getByTestId('storey-live-N1').fill('3');
@@ -83,12 +93,26 @@ test.describe('@smoke the Building mode in steps', () => {
     await page.getByTestId('plan-draw-exit').click();
 
     await expect(page.getByTestId('column-row-C1')).toBeVisible();
+    await page.getByTestId('column-open-C1').click();
     await page.getByTestId('column-to-C1').selectOption({ label: 'N2' });
     s = await snap(page);
     const c1 = (s.groups ?? []).find(([, g]) => g.name === 'C1')![1];
     expect(c1.data?.levelTo, 'C1 now reaches N2').toBe(s.grid!.levels.find((l) => l.name === 'N2')!.id);
     const members = (s.groups ?? []).find(([, g]) => g.name === 'C1')![1] as unknown as { members: { elements: number[] } };
     expect(members.members.elements, 'with a piece per storey').toHaveLength(2);
+
+    await page.getByTestId('column-size-C1-1').fill('40×50');
+    await page.getByTestId('column-size-C1-1').press('Enter');
+    await expect.poll(async () => {
+      const t = await snap(page);
+      const secs = new Map(t.sections.map(([id, x]) => [id, x]));
+      const ids = ((t.groups ?? []).find(([, g]) => g.name === 'C1')![1] as unknown as { members: { elements: number[] } }).members.elements;
+      return ids.map((id) => { const sec = secs.get(t.elements.find(([k]) => k === id)![1].sectionId) as { b?: number; h?: number }; return [sec.b, sec.h].map((v) => Math.round((v ?? 0) * 100)).sort().join('×'); });
+    }, 'the upper piece takes its own section').toContain('40×50');
+    const base = page.getByTestId('column-base-C1');
+    const was = await base.isChecked();
+    await base.click();
+    await expect(base).toBeChecked({ checked: !was });
   });
 
   if (BUILD_FEATURES.proPlatesUnified) {
@@ -144,4 +168,65 @@ test.describe('@smoke the Building mode in steps', () => {
     await page.getByTestId('building-tab-review').click();
     await expect(page.getByTestId('building-review')).toBeVisible();
   });
+
+  test('the walls of a template\'s layer become line loads on the slab of their level, each from its two faces', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-grid').click();
+    await page.getByTestId('grid-bays-x').fill('6');
+    await page.getByTestId('grid-generate-x').click();
+    await page.getByTestId('grid-bays-y').fill('5');
+    await page.getByTestId('grid-generate-y').click();
+    await page.getByTestId('grid-heights').fill('3');
+    await page.getByTestId('grid-generate-levels').click();
+    await placeFrameFromGrid(page, { levelTo: 'N1' });
+    await placeSlabsFromGrid(page);
+    const dxf = buildDxf({ layers: ['MUROS', 'EJES'], entities: [dxfLine('MUROS', 0.5, 2.5, 5.5, 2.5), dxfLine('MUROS', 5.5, 2.65, 0.5, 2.65), dxfLine('EJES', 0, 0, 6, 0)].join('\n') });
+    await ribbonCmd(page, 'building');
+    await page.getByTestId('building-tab-storeys').click();
+    await page.getByTestId('underlay-file').setInputFiles({ name: 'p1.dxf', mimeType: 'application/dxf', buffer: Buffer.from(dxf) });
+    await page.getByTestId('underlay-unit').selectOption('m');
+    await page.getByTestId('underlay-level').selectOption({ label: 'N1' });
+    await page.getByTestId('underlay-lay').click();
+    await page.getByTestId('building-tab-review').click();
+    await page.getByTestId('building-facades').locator('summary').click();
+    await page.getByTestId('facade-layer').selectOption('MUROS');
+    await expect(page.getByTestId('facade-place'), 'the two faces are one wall').toContainText('1');
+    await page.getByTestId('facade-place').click();
+    await expect(page.getByTestId('facade-note')).toContainText('1');
+    const s = await snap(page);
+    const def = (s.groups ?? []).find(([, g]) => g.kind === 'floorLoad' && (g.data as { drawn?: unknown } | undefined)?.drawn)![1].data as { q: number; drawn: { kind: string; value: number } };
+    expect(def.drawn).toEqual({ kind: 'line', value: 6 });
+    expect(def.q, '6 kN/m over the 15 cm the faces are apart').toBeCloseTo(40, 6);
+  });
+
+  test('the loads step lays every load on what carries it before any solve: the storey\'s load stands on its slab, q times its area, and is hidden until asked', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-grid').click();
+    await page.getByTestId('grid-bays-x').fill('6');
+    await page.getByTestId('grid-generate-x').click();
+    await page.getByTestId('grid-bays-y').fill('5');
+    await page.getByTestId('grid-generate-y').click();
+    await page.getByTestId('grid-heights').fill('3');
+    await page.getByTestId('grid-generate-levels').click();
+    await placeFrameFromGrid(page, { levelTo: 'N1' });
+    await placeSlabsFromGrid(page);
+    await ribbonCmd(page, 'building');
+    await page.getByTestId('building-tab-review').click();
+    await page.getByTestId('storey-dead-N1').fill('2');
+    await page.getByTestId('storey-dead-N1').press('Enter');
+    expect(await page.evaluate(() => window.__stabileo.loadsShown()), 'hidden until asked').toBe(false);
+    await page.getByTestId('building-loads-show').check();
+    expect(await page.evaluate(() => window.__stabileo.loadsShown())).toBe(true);
+    await expect(page.getByTestId('building-loads-unready')).toHaveCount(0);
+    type L = { type: string; data: { fromDef?: number; quadId?: number; on?: string; q?: number } };
+    const total = async () => page.evaluate(() => {
+      const p = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: Array<[number, { x: number; y: number }]>; quads?: Array<[number, { nodes: number[] }]>; plates?: Array<[number, { nodes: number[] }]>; loads: L[] } };
+      const ns = new Map(p.snapshot.nodes), qs = new Map(p.snapshot.quads ?? []), ps = new Map(p.snapshot.plates ?? []);
+      const area = (ids: number[]) => { const pts = ids.map((i) => ns.get(i)!); let a = 0; pts.forEach((u, i) => { const v = pts[(i + 1) % pts.length]!; a += u.x * v.y - v.x * u.y; }); return Math.abs(a) / 2; };
+      return p.snapshot.loads.filter((l) => l.data.fromDef !== undefined && l.type === 'surface3d')
+        .reduce((s, l) => s + l.data.q! * area((l.data.on === 'plate' ? ps : qs).get(l.data.quadId!)!.nodes), 0);
+    });
+    expect(await total(), 'the slab\'s 6 × 5 m at 2 kN/m², once').toBeCloseTo(60, 6);
+  });
 });
+

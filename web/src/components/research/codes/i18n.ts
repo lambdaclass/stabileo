@@ -19,12 +19,13 @@ export type AuditStrings = {
   kicker: string;
   title: string;
   lead: string;
-  stats: Record<'codes' | 'checks' | 'proofs' | 'notes' | 'libraries', { label: string; note: string }>;
-  spotlight: {
+  heroCta: { problems: string; report: string; timeline: string };
+  engineer: {
     label: string;
-    finding: { tag: string; title: string; printed: string; intended: string; effect: string; cta: string };
-    problem: { tag: string; title: string; text: string; gate: string; cta: string };
+    items: Record<'what' | 'proof' | 'join', { title: string; text: string }>;
   };
+  toc: { label: string; timeline: string; leaderboard: string; problems: string; join: string; findings: string; explorer: string; pipeline: string; world: string; blueprint: string; reproduce: string };
+  stats: Record<'codes' | 'checks' | 'proofs' | 'notes' | 'libraries', { label: string; note: string }>;
   designNote: string;
   tiersHeading: string;
   tier1: { name: string; text: string };
@@ -59,6 +60,15 @@ export type AuditStrings = {
     module: string;
     shown: string;
     shared: string;
+    expandAll: string;
+    collapseAll: string;
+    findingOne: string;
+    findingMany: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    clearSearch: string;
+    noMatches: string;
+    resetFilters: string;
   };
   codes: Record<CodeId, string>;
   findings: Record<string, FindingCopy>;
@@ -73,13 +83,18 @@ const en: AuditStrings = {
   crumb: 'Original research',
   kicker: 'Stabileo Research',
   title: 'Autoresearch',
-  lead: 'We check structural code formulas and publish open problems in structural mechanics.',
-  stats: { codes: { label: 'codes checked clause by clause', note: '69 codes surveyed' }, checks: { label: 'clause checks', note: '57 contradiction rows' }, proofs: { label: 'Lean proofs of contradictions', note: '46 generated + 15 by hand' }, notes: { label: 'committee notes drafted', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'Lean libraries', note: '{n} declarations, 0 sorry' } },
-  spotlight: {
-    label: 'Start here',
-    finding: { tag: 'Code finding · INPRES-CIRSOC 103-I §7.3.4', title: 'One drift equation divides by R twice', printed: 'Printed Eq. [7.7]: du = Cd·de/(R·γr)', intended: 'Text of §7.3.4: du = Cd·de/γr, with de already reduced by R', effect: 'At R = 7 the printed equation gives one seventh of the story drift: −85.7%.', cta: 'Explore code findings' },
-    problem: { tag: 'Open problem · OP-07 · draft statement', title: 'Prove a bound for train-induced bridge vibration', text: 'Bound the vibration of a bridge span under a train of equal axle loads, over every train speed. So far the draft Lean statement only bounds the amplification at resonant speeds.', gate: 'A proof counts when Lean checks it with 0 sorry and only the three standard axioms.', cta: 'Browse open problems' },
+  lead: 'We check structural design code formulas for printed errors, unit mistakes, and sudden jumps in calculated resistance or load — publishing worked examples you can check by hand, computer-checked proofs for modeled contradictions, and open mechanics challenges.',
+  heroCta: { problems: 'Join & browse 12 open problems', report: 'Report a code clause', timeline: 'Jump to timeline' },
+  engineer: {
+    label: 'What Autoresearch does for a structural engineer',
+    items: {
+      what: { title: 'Finds printed errors & sudden formula jumps', text: 'Sweeps published design equations across their valid range to catch typos (such as seismic drift cut to 1/7th at R = 7) and sudden drops in calculated strength (such as −51.8% shear in an ACI 318-19 beam example).' },
+      proof: { title: 'Worked numbers + explicit evidence type', text: 'Reproduces official worked examples first, searches with Z3 for modeled counterexamples, and checks proofs step by step in Lean 4 from stated assumptions — while labeling editorial readings and simulations separately.' },
+      join: { title: 'Built for engineers, researchers & coding agents', text: 'Report a suspect clause from practice with zero coding, look up findings for your code, or help prove one of 12 open mechanics theorems.' },
+    },
   },
+  toc: { label: 'On this page', timeline: 'Timeline', leaderboard: 'Verified ledger', problems: 'Open problems', join: 'How to join', findings: 'Findings by code', explorer: 'Interactive cliffs', pipeline: 'Verification', world: 'Map & comparisons', blueprint: 'Lean libraries', reproduce: 'Data & tracker' },
+  stats: { codes: { label: 'codes checked clause by clause', note: '69 codes surveyed across 28 jurisdictions' }, checks: { label: 'clause checks', note: '57 contradiction rows' }, proofs: { label: 'Lean proofs of contradictions', note: '46 generated + 15 by hand' }, notes: { label: 'committee notes drafted', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'Lean libraries', note: '{n} declarations, 0 sorry' } },
   designNote: 'For design, use the edition adopted for your project.',
   tiersHeading: 'How findings are graded',
   tier1: { name: 'Tier 1 · Printed errata', text: 'Typographical, algebraic or unit errors, broken references and inconsistent definitions that a committee can correct directly.' },
@@ -114,6 +129,15 @@ const en: AuditStrings = {
     module: 'View Lean source',
     shown: '{n} findings shown',
     shared: 'Shared with {code}',
+    expandAll: 'Expand all codes',
+    collapseAll: 'Collapse all',
+    findingOne: '{n} finding',
+    findingMany: '{n} findings',
+    searchLabel: 'Search findings',
+    searchPlaceholder: 'Search by code, clause, theorem or keyword (e.g. CIRSOC, shear, snow, 6.62)…',
+    clearSearch: 'Clear search',
+    noMatches: 'No findings match the current search and filters.',
+    resetFilters: 'Reset search & filters',
   },
   codes: {
     cirsoc301: 'Argentina · steel structures',
@@ -387,13 +411,18 @@ const es: AuditStrings = {
   crumb: 'Investigación propia',
   kicker: 'Stabileo Research',
   title: 'Autoresearch',
-  lead: 'Revisamos fórmulas de reglamentos y publicamos problemas abiertos de mecánica estructural.',
-  stats: { codes: { label: 'reglamentos revisados cláusula por cláusula', note: '69 reglamentos relevados' }, checks: { label: 'comprobaciones de cláusulas', note: '57 filas con contradicciones' }, proofs: { label: 'demostraciones de contradicciones en Lean', note: '46 generadas + 15 a mano' }, notes: { label: 'notas para comisiones en borrador', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas de Lean', note: '{n} declaraciones, 0 sorry' } },
-  spotlight: {
-    label: 'Para empezar',
-    finding: { tag: 'Hallazgo · INPRES-CIRSOC 103-I §7.3.4', title: 'Una ecuación de deriva divide dos veces por R', printed: 'Ec. [7.7] impresa: du = Cd·de/(R·γr)', intended: 'Texto del §7.3.4: du = Cd·de/γr, con de ya reducido por R', effect: 'Con R = 7 la ecuación impresa da un séptimo de la deriva de piso: −85,7%.', cta: 'Ver hallazgos' },
-    problem: { tag: 'Problema abierto · OP-07 · enunciado en borrador', title: 'Acotar la vibración de puentes por el paso de trenes', text: 'Acotar la vibración de un tramo de puente bajo un tren de ejes iguales, para cualquier velocidad. Por ahora el enunciado en Lean solo acota la amplificación en las velocidades de resonancia.', gate: 'Una demostración cuenta cuando Lean la verifica con 0 sorry y solo los tres axiomas estándar.', cta: 'Ver problemas abiertos' },
+  lead: 'Revisamos fórmulas de reglamentos estructurales para detectar erratas impresas, errores de unidades y saltos bruscos en resistencias o cargas calculadas — publicando ejemplos verificables a mano, demostraciones chequeadas por computadora para contradicciones modeladas y desafíos abiertos de mecánica.',
+  heroCta: { problems: 'Sumarse y ver 12 problemas abiertos', report: 'Reportar una cláusula', timeline: 'Ir a la línea de tiempo' },
+  engineer: {
+    label: 'Qué hace Autoresearch para un ingeniero estructural',
+    items: {
+      what: { title: 'Detecta erratas impresas y saltos bruscos de fórmulas', text: 'Recorre las ecuaciones publicadas en todo su rango válido para detectar erratas (como distorsión de entrepiso reducida a 1/7 con R = 7) y caídas súbitas de resistencia calculada (como −51,8% de corte en un ejemplo ACI 318-19).' },
+      proof: { title: 'Ejemplos numéricos + tipo de evidencia explícito', text: 'Primero reproduce los ejemplos resueltos oficiales, busca contraejemplos modelados con Z3 y verifica demostraciones paso a paso en Lean 4 desde hipótesis declaradas, distinguiendo lecturas editoriales y simulaciones.' },
+      join: { title: 'Pensado para ingenieros, investigadores y agentes de código', text: 'Reportá una cláusula sospechosa desde la práctica sin programar, consultá hallazgos para tu reglamento o ayudá a demostrar uno de los 12 teoremas abiertos.' },
+    },
   },
+  toc: { label: 'En esta página', timeline: 'Línea de tiempo', leaderboard: 'Registro verificado', problems: 'Problemas abiertos', join: 'Cómo sumarse', findings: 'Hallazgos por código', explorer: 'Saltos interactivos', pipeline: 'Verificación', world: 'Mapa y comparaciones', blueprint: 'Bibliotecas Lean', reproduce: 'Datos y seguimiento' },
+  stats: { codes: { label: 'reglamentos revisados cláusula por cláusula', note: '69 reglamentos relevados en 28 jurisdicciones' }, checks: { label: 'comprobaciones de cláusulas', note: '57 filas con contradicciones' }, proofs: { label: 'demostraciones de contradicciones en Lean', note: '46 generadas + 15 a mano' }, notes: { label: 'notas para comisiones en borrador', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas de Lean', note: '{n} declaraciones, 0 sorry' } },
   designNote: 'Para el proyecto, usá la edición aplicable.',
   tiersHeading: 'Cómo clasificamos los hallazgos',
   tier1: { name: 'Nivel 1 · Erratas impresas', text: 'Errores tipográficos, algebraicos o de unidades, referencias rotas y definiciones inconsistentes que una comisión puede corregir directamente.' },
@@ -428,6 +457,15 @@ const es: AuditStrings = {
     module: 'Ver código Lean',
     shown: '{n} hallazgos a la vista',
     shared: 'Compartido con {code}',
+    expandAll: 'Expandir todos',
+    collapseAll: 'Contraer todos',
+    findingOne: '{n} hallazgo',
+    findingMany: '{n} hallazgos',
+    searchLabel: 'Buscar hallazgos',
+    searchPlaceholder: 'Buscar por reglamento, cláusula, teorema o palabra clave (ej. CIRSOC, corte, nieve, 6.62)…',
+    clearSearch: 'Limpiar búsqueda',
+    noMatches: 'Ningún hallazgo coincide con la búsqueda y los filtros actuales.',
+    resetFilters: 'Restablecer búsqueda y filtros',
   },
   codes: {
     cirsoc301: 'Argentina · estructuras de acero',
@@ -701,13 +739,18 @@ const pt: AuditStrings = {
   crumb: 'Pesquisa própria',
   kicker: 'Stabileo Research',
   title: 'Autoresearch',
-  lead: 'Revisamos fórmulas de normas e publicamos problemas em aberto de mecânica estrutural.',
-  stats: { codes: { label: 'normas verificadas cláusula por cláusula', note: '69 normas levantadas' }, checks: { label: 'verificações de cláusulas', note: '57 linhas com contradições' }, proofs: { label: 'provas de contradições em Lean', note: '46 geradas + 15 à mão' }, notes: { label: 'notas para comitês em rascunho', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas Lean', note: '{n} declarações, 0 sorry' } },
-  spotlight: {
-    label: 'Comece aqui',
-    finding: { tag: 'Resultado · INPRES-CIRSOC 103-I §7.3.4', title: 'Uma equação de deslocamento divide duas vezes por R', printed: 'Eq. [7.7] impressa: du = Cd·de/(R·γr)', intended: 'Texto do §7.3.4: du = Cd·de/γr, com de já reduzido por R', effect: 'Com R = 7 a equação impressa dá um sétimo do deslocamento entre pavimentos: −85,7%.', cta: 'Ver resultados das normas' },
-    problem: { tag: 'Problema em aberto · OP-07 · enunciado em rascunho', title: 'Limitar a vibração de pontes causada por trens', text: 'Limitar a vibração de um vão de ponte sob um trem de eixos iguais, para qualquer velocidade. Por enquanto o enunciado em Lean só limita a amplificação nas velocidades de ressonância.', gate: 'Uma prova conta quando o Lean a verifica com 0 sorry e apenas os três axiomas padrão.', cta: 'Ver problemas em aberto' },
+  lead: 'Verificamos fórmulas de normas estruturais para detectar erros impressos, falhas de unidades e saltos bruscos em resistências ou cargas calculadas — publicando exemplos conferíveis à mão, provas verificadas por computador para contradições modeladas e desafios em aberto de mecânica.',
+  heroCta: { problems: 'Participar e ver 12 problemas abertos', report: 'Reportar uma cláusula', timeline: 'Ir para a linha do tempo' },
+  engineer: {
+    label: 'O que o Autoresearch faz para um engenheiro estrutural',
+    items: {
+      what: { title: 'Detecta erros impressos e saltos bruscos em fórmulas', text: 'Percorre equações publicadas em toda a faixa válida para expor erros (como deslocamento relativo reduzido a 1/7 com R = 7) e quedas súbitas na resistência calculada (como −51,8% de cisalhamento num exemplo ACI 318-19).' },
+      proof: { title: 'Exemplos numéricos + tipo de evidência explícito', text: 'Reproduz primeiro os exemplos resolvidos oficiais, busca contraexemplos modelados com Z3 e verifica provas passo a passo em Lean 4 a partir de hipóteses declaradas, diferenciando leituras editoriais e simulações.' },
+      join: { title: 'Feito para engenheiros, pesquisadores e agentes de código', text: 'Relate uma cláusula suspeita da prática sem programar, consulte os achados da sua norma ou ajude a provar um dos 12 teoremas em aberto.' },
+    },
   },
+  toc: { label: 'Nesta página', timeline: 'Linha do tempo', leaderboard: 'Registro verificado', problems: 'Problemas em aberto', join: 'Como participar', findings: 'Achados por norma', explorer: 'Saltos interativos', pipeline: 'Verificação', world: 'Mapa e comparações', blueprint: 'Bibliotecas Lean', reproduce: 'Dados e acompanhamento' },
+  stats: { codes: { label: 'normas verificadas cláusula por cláusula', note: '69 normas levantadas em 28 jurisdições' }, checks: { label: 'verificações de cláusulas', note: '57 linhas com contradições' }, proofs: { label: 'provas de contradições em Lean', note: '46 geradas + 15 à mão' }, notes: { label: 'notas para comitês em rascunho', note: 'INTI-CIRSOC · AISC · ACI · CEN' }, libraries: { label: 'bibliotecas Lean', note: '{n} declarações, 0 sorry' } },
   designNote: 'Para o projeto, use a edição aplicável.',
   tiersHeading: 'Como classificamos os achados',
   tier1: { name: 'Nível 1 · Erratas impressas', text: 'Erros tipográficos, algébricos ou de unidades, referências quebradas e definições inconsistentes que um comitê pode corrigir diretamente.' },
@@ -742,6 +785,15 @@ const pt: AuditStrings = {
     module: 'Ver código Lean',
     shown: '{n} achados exibidos',
     shared: 'Compartilhado com {code}',
+    expandAll: 'Expandir todas',
+    collapseAll: 'Recolher todas',
+    findingOne: '{n} achado',
+    findingMany: '{n} achados',
+    searchLabel: 'Buscar achados',
+    searchPlaceholder: 'Buscar por norma, cláusula, teorema ou palavra-chave (ex. CIRSOC, cisalhamento, neve, 6.62)…',
+    clearSearch: 'Limpar busca',
+    noMatches: 'Nenhum achado corresponde à busca e aos filtros atuais.',
+    resetFilters: 'Redefinir busca e filtros',
   },
   codes: {
     cirsoc301: 'Argentina · estruturas de aço',

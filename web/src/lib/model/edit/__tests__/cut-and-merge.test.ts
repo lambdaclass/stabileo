@@ -213,3 +213,25 @@ describe('specifications through a split and a merge', () => {
     expect(mergeCollinear([s1, s2]).refused).toEqual({ endConditions: 1 });
   });
 });
+
+describe('a loaded member whose ends are offset differently, cut at a node on it', () => {
+  it('is cut where the node is: its offset read there, not a rounding away', () => {
+    const a = modelStore.addNode(14.01, 13.5186, 3), b = modelStore.addNode(16.55, 13.34, 3);
+    const e = modelStore.addElement(a, b, 'frame');
+    modelStore.updateElement(e, { offset: { frame: 'global', i: { x: 0, y: -0.4816, z: -0.225 }, j: { x: 0, y: -0.303, z: -0.225 } } } as never);
+    modelStore.model.loads = [{ type: 'distributed3d', data: { id: 1, elementId: e, qYI: 0, qYJ: 0, qZI: -9.681, qZJ: -9.681, frame: 'global', a: 0.188, b: 1.236, caseId: 1 } } as never];
+    const t = 1 / 3;
+    const on = modelStore.addNode(14.01 + (16.55 - 14.01) * t, 13.5186 + (13.34 - 13.5186) * t, 3);
+    const r = splitAtNodes([e], [on]);
+    expect(r.cut).toHaveLength(1);
+    expect(r.cut[0]!.segments).toHaveLength(2);
+    // Measured along the member as it acts, its offsets included.
+    const length = (id: number) => {
+      const m = modelStore.elements.get(id)! as { nodeI: number; nodeJ: number; offset?: { i?: { y?: number }; j?: { y?: number } } };
+      const p = modelStore.nodes.get(m.nodeI)!, q = modelStore.nodes.get(m.nodeJ)!;
+      return Math.hypot(q.x - p.x, q.y + (m.offset?.j?.y ?? 0) - p.y - (m.offset?.i?.y ?? 0));
+    };
+    const total = modelStore.loads.reduce((s, l) => { const d = l.data as { elementId: number; qZI: number; a?: number; b?: number }; return s + d.qZI * ((d.b ?? length(d.elementId)) - (d.a ?? 0)); }, 0);
+    expect(total).toBeCloseTo(-9.681 * (1.236 - 0.188), 9);
+  });
+});

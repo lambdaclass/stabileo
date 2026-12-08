@@ -106,6 +106,7 @@ class VerifyResult:
     ok: bool
     status: str  # "proved" | "signature_rejected" | "sorry_rejected" | "axiom_rejected" | "lean_error"
     diagnostics: str
+    axioms: tuple[str, ...] | None = None
 
 
 def strip_lean_comments(text: str) -> str:
@@ -168,7 +169,13 @@ def _normalize_ws(text: str) -> str:
 
 def _sanitized_lean_env() -> dict[str, str]:
     """Strip all API keys/tokens (OPENROUTER_API_KEY, VAST_API_KEY, HF_TOKEN, etc.) from Lean subprocesses."""
-    return {k: v for k, v in os.environ.items() if k in _LEAN_ENV_ALLOWLIST}
+    env = {k: v for k, v in os.environ.items() if k in _LEAN_ENV_ALLOWLIST}
+    elan_bin = Path.home() / ".elan" / "bin"
+    if elan_bin.is_dir():
+        cur_path = env.get("PATH") or os.defpath
+        if str(elan_bin) not in cur_path.split(os.pathsep):
+            env["PATH"] = f"{elan_bin}{os.pathsep}{cur_path}" if cur_path else str(elan_bin)
+    return env
 
 
 def parse_open_problems(path: Path) -> list[OpenProblem]:
@@ -258,6 +265,22 @@ def check_candidate_hygiene(problem: OpenProblem, candidate: str) -> tuple[bool,
     return True, "ok", ""
 
 
+def extract_verified_axioms(theorem_name: str, output: str) -> tuple[str, ...] | None:
+    """Return the parsed axiom tuple from `#print axioms <theorem_name>`, or None if unparseable."""
+    escaped = re.escape(theorem_name)
+    pat = re.compile(
+        rf"^'{escaped}'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)\s*$",
+        re.MULTILINE,
+    )
+    matches = list(pat.finditer(output))
+    if not matches:
+        return None
+    last = matches[-1]
+    if last.group(1) is None:
+        return ()
+    return tuple(sorted({tok.strip() for tok in last.group(1).split(",") if tok.strip()}))
+
+
 def verify_axiom_output(theorem_name: str, output: str) -> tuple[bool, str]:
     """Verify the `#print axioms <theorem_name>` line anchored strictly to `theorem_name`."""
     allowed = {"propext", "Classical.choice", "Quot.sound"}
@@ -339,4 +362,9 @@ def verify_lean_candidate(
     if not ax_ok:
         return VerifyResult(ok=False, status="axiom_rejected", diagnostics=ax_reason)
 
-    return VerifyResult(ok=True, status="proved", diagnostics=output[-1000:])
+    return VerifyResult(
+        ok=True,
+        status="proved",
+        diagnostics=output[-1000:],
+        axioms=extract_verified_axioms(problem.theorem_name, output),
+    )

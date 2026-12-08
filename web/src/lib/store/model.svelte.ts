@@ -218,7 +218,7 @@ export interface Section {
    * A composite column's section (`model/building/catalogue-section.ts`): what it is made of. Its
    * a, iz and iy are already in its concrete's units; this says which profile and how.
    */
-  composite?: { kind: import('../model/building/catalogue-section').CompositeKind; profile: string };
+  composite?: { kind: import('../model/building/catalogue-section').CompositeKind; profile: string; concreteId?: number };
   /**
    * Whether the section is rolled or welded, as the user declares it. Absent: not declared.
    *
@@ -402,6 +402,8 @@ export function isInteriorSplit(t: number): boolean {
   return t > 1e-9 && t < 1 - 1e-9;
 }
 
+export interface SteelSlendernessData { dynamicActions?: boolean; sizedByTension?: boolean; pretensioned?: boolean }
+
 export interface Element extends Element3DMetadata {
   id: number;
   /** A name of the user's ("V101", "C3 PB"), beside the number; absent when there is none. */
@@ -490,11 +492,11 @@ export interface Element extends Element3DMetadata {
    */
   angleCompression?: import('../engine/steel/angle-section').AngleCompressionInput;
   /**
-   * Steel bracing beyond `unbracedLength`: the points where each flange is held, m from the
-   * member's start (the top flange for sagging, the bottom one for hogging), and the unbraced
-   * lengths for flexural buckling about each axis. Absent: deduced as before.
+   * Steel bracing beyond `unbracedLength`: where each flange is held, m from this element's start
+   * node or `continuous` (the top flange for sagging, the bottom one for hogging), read along the
+   * member's run (`flange-bracing.ts`), and the lengths for flexural buckling about each axis.
    */
-  bracing?: import('../engine/steel/unbraced-length').SteelBracing;
+  bracing?: import('../engine/steel/flange-bracing').SteelBracing;
   /**
    * Where the transverse load acts on a steel I or channel, for CIRSOC 301 F.2.2: on the web or
    * the bottom flange (F.2.4a…F.2.6a) or on the top flange (F.2.4b…F.2.6b). Absent: not declared,
@@ -502,9 +504,21 @@ export interface Element extends Element3DMetadata {
    * reading would pass (`cirsoc301-verdict.ts`).
    */
   steelLoadHeight?: 'web' | 'topFlange';
+  /**
+   * What CIRSOC 301 D.1 and E.2 need beyond the geometry: dynamic actions other than wind (limits
+   * 250 and 150), a member sized by tension (no compression limit), a pretensioned cable or round bar
+   * (no tension limit). Absent: none of them, and the check says so.
+   */
+  steelSlenderness?: SteelSlendernessData;
   /** A steel-concrete member (filled or encased column, beam under a slab): AISC 360-10 Chapter I. */
   composite?: import('../engine/design/materials/composite').CompositeSpec;
+  /** The slab this member is a rib of (`model/building/slab-ribs.ts`): designed with that slab's system, never as a member. */
+  slabRib?: number;
 }
+
+/** Element fields only the steel checks read: edited on the design channel, so the solve survives them. */
+export const STEEL_CHECK_FIELDS = ['bracing', 'steelSlenderness'] as const;
+export type SteelCheckField = typeof STEEL_CHECK_FIELDS[number];
 
 /** A camera the user named: where it stands and what it looks at, in scene coordinates. */
 export interface SavedView {
@@ -1610,7 +1624,7 @@ function createModelStore() {
     const ends = variable ? [elem.sectionId, ...cutSections.map((c) => sectionLike(c!, sections, ids)), variable.sectionJ] : [];
     for (let k = 0; k < count; k++) {
       elements.set(segmentIds[k]!, {
-        id: segmentIds[k]!, nodeI: chain[k]!, nodeJ: chain[k + 1]!, ...segmentFields(original, k, count, fractions[k], fractions[k + 1]),
+        id: segmentIds[k]!, nodeI: chain[k]!, nodeJ: chain[k + 1]!, ...segmentFields(original, k, count, fractions[k], fractions[k + 1], Math.hypot(nj.x - ni.x, nj.y - ni.y, (nj.z ?? 0) - (ni.z ?? 0))),
         ...(variable ? { sectionId: ends[k]!, variableSection: { ...variable, sectionJ: ends[k + 1]! } } : {}),
       });
     }
@@ -1797,6 +1811,13 @@ function createModelStore() {
 
   function retainLoads(target: IndexedTarget, ids: ReadonlySet<number>, keep: (load: Load) => boolean): void {
     if (loadIndex().on(target, ids)) model.loads = model.loads.filter(keep);
+  }
+
+  /** Quads and plates are read together by element id (results, floor design): a new one never takes an id the other kind has. */
+  function nextShellId(): number {
+    const id = Math.max(nextId.quad, nextId.plate);
+    nextId.quad = nextId.plate = id + 1;
+    return id;
   }
 
   function dropFromGroups(family: keyof GroupMembers, ids: ReadonlySet<number>): void {
@@ -2175,7 +2196,20 @@ function createModelStore() {
       const sameDesign = JSON.stringify(model.designData ?? null) === JSON.stringify(nextDesign ?? null);
       const sameRest = JSON.stringify(model.deflectionLimits ?? null) === JSON.stringify(s.deflectionLimits ?? null)
         && JSON.stringify(model.designDecisions ?? null) === JSON.stringify(s.designDecisions ?? null);
-      if (sameGroups && sameDesign && sameRest) return;
+      const stored = new Map(s.elements.map(([id, v]) => [id, v as Partial<Element>]));
+      const checkOnlyMoved = [...model.elements].filter(([id, e]) => STEEL_CHECK_FIELDS.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
+      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0) return;
+      if (checkOnlyMoved.length) {
+        for (const [id, e] of checkOnlyMoved) {
+          const next: Record<string, unknown> = { ...e };
+          for (const f of STEEL_CHECK_FIELDS) {
+            const v = stored.get(id)?.[f];
+            if (v === undefined) delete next[f]; else next[f] = JSON.parse(JSON.stringify(v));
+          }
+          model.elements.set(id, next as unknown as Element);
+        }
+        model.elements = new Map(model.elements);
+      }
       if (!sameGroups) {
         model.groups = nextGroups;
         for (const id of nextGroups.keys()) if (id >= nextId.group) nextId.group = id + 1;
@@ -2196,6 +2230,27 @@ function createModelStore() {
     setDesignDecisions(d: import('../design-contract/decisions').StoredDecisions | null): void {
       if (!_undoBatching) _pushUndoDesign?.();
       model.designDecisions = d ? JSON.parse(JSON.stringify(d)) : undefined;
+    },
+
+    /**
+     * Steel member data the checks read and the analysis does not (`STEEL_CHECK_FIELDS`): on the
+     * design channel, as one undo step, and the solve survives it.
+     */
+    setSteelCheckData<K extends SteelCheckField>(field: K, writes: ReadonlyMap<number, Element[K]>): void {
+      if (writes.size === 0) return;
+      if (!_undoBatching) _pushUndoDesign?.();
+      for (const [id, v] of writes) {
+        const e = model.elements.get(id);
+        if (!e) continue;
+        const next = { ...($state.snapshot(e) as Element) };
+        if (v === undefined) delete next[field]; else next[field] = JSON.parse(JSON.stringify(v));
+        model.elements.set(id, next);
+      }
+      model.elements = new Map(model.elements);
+    },
+
+    setSteelBracing(writes: ReadonlyMap<number, Element['bracing']>): void {
+      this.setSteelCheckData('bracing', writes);
     },
 
     /**
@@ -2364,6 +2419,25 @@ function createModelStore() {
         model.quads = new Map(model.quads);
         rekeyLoadIndex(loadList.publish());
         constraintList.publish();
+        modelVersion++;
+        _onMutation?.();
+      }
+    },
+
+    /** Commits only the shell maps: nothing but `setShellOffset`, `updateQuad` and `updatePlate` may run inside it. */
+    bulkShells(fn: () => void): void {
+      if (_bulkMutating) { fn(); return; }
+      if (!_undoBatching) _pushUndo?.();
+      const ownUndoBatch = !_undoBatching;
+      if (ownUndoBatch) _undoBatching = true;
+      _bulkMutating = true;
+      try {
+        fn();
+      } finally {
+        _bulkMutating = false;
+        if (ownUndoBatch) _undoBatching = false;
+        model.plates = new Map(model.plates);
+        model.quads = new Map(model.quads);
         modelVersion++;
         _onMutation?.();
       }
@@ -3095,12 +3169,12 @@ function createModelStore() {
     addShellEntry(kind: 'quad' | 'plate', fields: Omit<Quad, 'id'> | Omit<Plate, 'id'>): number {
       if (!_undoBatching) _pushUndo?.();
       if (kind === 'quad') {
-        const id = nextId.quad++;
+        const id = nextShellId();
         model.quads.set(id, { ...JSON.parse(JSON.stringify(fields)), id } as Quad);
         if (!_bulkMutating) model.quads = new Map(model.quads);
         return id;
       }
-      const id = nextId.plate++;
+      const id = nextShellId();
       model.plates.set(id, { ...JSON.parse(JSON.stringify(fields)), id } as Plate);
       if (!_bulkMutating) model.plates = new Map(model.plates);
       return id;
@@ -3409,7 +3483,7 @@ function createModelStore() {
 
     addPlate(nodes: [number, number, number], materialId: number, thickness: number, metadata?: Pick<Plate, 'offset'>): number {
       if (!_undoBatching) _pushUndo?.();
-      const id = nextId.plate++;
+      const id = nextShellId();
       model.plates.set(id, { id, nodes, materialId, thickness, ...(metadata?.offset ? { offset: { ...metadata.offset } } : {}) });
       if (!_bulkMutating) model.plates = new Map(model.plates);
       return id;
@@ -3435,12 +3509,12 @@ function createModelStore() {
         ...(data.materialId !== undefined ? { materialId: data.materialId } : {}),
         ...(data.thickness !== undefined ? { thickness: data.thickness } : {}),
       });
-      model.plates = new Map(model.plates);
+      if (!_bulkMutating) model.plates = new Map(model.plates);
     },
 
     addQuad(nodes: [number, number, number, number], materialId: number, thickness: number, metadata?: Pick<Quad, 'offset' | 'curved'>): number {
       if (!_undoBatching) _pushUndo?.();
-      const id = nextId.quad++;
+      const id = nextShellId();
       model.quads.set(id, {
         id, nodes, materialId, thickness,
         ...(metadata?.offset ? { offset: { ...metadata.offset } } : {}),
