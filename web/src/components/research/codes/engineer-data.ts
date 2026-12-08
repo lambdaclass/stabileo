@@ -389,15 +389,15 @@ export const OP09_MILESTONE = {
 
 export type CertifyItemId = 'static' | 'buckling' | 'modal' | 'plastic' | 'combinations' | 'pdelta' | 'shells' | 'timeHistory';
 
-export const CERTIFY_MATRIX: readonly { id: CertifyItemId; status: 'certified' | 'open'; target?: 'pdelta' | 'shells' }[] = [
+export const CERTIFY_MATRIX: readonly { id: CertifyItemId; status: 'certified' | 'open' }[] = [
   { id: 'static', status: 'certified' },
   { id: 'buckling', status: 'certified' },
   { id: 'modal', status: 'certified' },
   { id: 'plastic', status: 'certified' },
   { id: 'combinations', status: 'certified' },
-  { id: 'pdelta', status: 'open', target: 'pdelta' },
-  { id: 'shells', status: 'open', target: 'shells' },
-  { id: 'timeHistory', status: 'open', target: 'pdelta' },
+  { id: 'pdelta', status: 'open' },
+  { id: 'shells', status: 'open' },
+  { id: 'timeHistory', status: 'open' },
 ];
 
 export type FeaturedPaperId = 'p04' | 'p06' | 'p07' | 'p10';

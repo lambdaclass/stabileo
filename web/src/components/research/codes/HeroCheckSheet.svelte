@@ -22,7 +22,7 @@
   const u661 = $derived(column.u661(clampedL));
   const u662 = $derived(column.u662(clampedL));
   const governing = $derived(Math.max(u661, u662));
-  const passes = $derived(column.passes(clampedL));
+  const passes = $derived(governing <= 1);
   const lambdaZ = $derived(column.lambdaZ(clampedL));
   const chiZ = $derived(chi(lambdaZ, 0.13));
   const lambdaLT = $derived(column.lambdaLT(clampedL));

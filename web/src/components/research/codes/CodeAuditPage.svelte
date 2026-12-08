@@ -93,6 +93,8 @@
     { href: '#join', label: e.nav.help },
   ]);
 
+  const PROOF_LAB_HASHES = new Set(['proofs', 'leaderboard', 'open-problems', 'blueprint', 'progress', 'timeline']);
+
   function scrollToId(id: string) {
     if (typeof document === 'undefined') return;
     requestAnimationFrame(() => {
@@ -106,6 +108,7 @@
       if (focusable) {
         if (!focusable.hasAttribute('tabindex') && !focusable.matches('input, textarea, button, a[href], summary')) {
           focusable.setAttribute('tabindex', '-1');
+          focusable.addEventListener('blur', () => focusable.removeAttribute('tabindex'), { once: true });
         }
         focusable.focus({ preventScroll: true });
       }
@@ -171,7 +174,7 @@
     if (typeof window === 'undefined') return;
     const hash = window.location.hash.replace(/^#/, '');
     if (!hash) return;
-    if (['proofs', 'leaderboard', 'open-problems', 'blueprint', 'progress', 'timeline'].includes(hash)) {
+    if (PROOF_LAB_HASHES.has(hash)) {
       proofLabOpen = true;
       scrollToId(hash);
     } else if (hash === 'map') {
@@ -653,9 +656,7 @@
     margin-top: 1rem;
   }
   .ca-nav {
-    position: sticky;
-    top: 0;
-    z-index: 20;
+    position: static;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -664,6 +665,13 @@
     padding: 0.45rem 0;
     background: var(--bg);
     border-bottom: 1px solid var(--card-hair);
+  }
+  @media (min-width: 45rem) and (min-height: 32rem) {
+    .ca-nav {
+      position: sticky;
+      top: 3.625rem;
+      z-index: 20;
+    }
   }
   .ca-nav-links {
     display: flex;
@@ -719,7 +727,7 @@
   }
   .ca-band {
     min-width: 0;
-    scroll-margin-top: 6rem;
+    scroll-margin-top: 7.75rem;
   }
   .ca-band + .ca-band {
     margin-top: 2rem;
@@ -728,7 +736,7 @@
   }
   .ca-block {
     min-width: 0;
-    scroll-margin-top: 6rem;
+    scroll-margin-top: 7.75rem;
   }
   .ca-block + .ca-block {
     margin-top: 1.5rem;
