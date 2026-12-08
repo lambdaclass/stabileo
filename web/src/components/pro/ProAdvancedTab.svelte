@@ -592,7 +592,7 @@
     if (advancedResults.pushover) { const { pushover: _gone, ...rest } = advancedResults; advancedResults = rest; }
     solving = true;
     try {
-      let input = pushPattern === 'loads' ? sourcedInput('pushover', { caseDisplacements: false }) : buildInput();
+      const input = pushPattern === 'loads' ? sourcedInput('pushover', { caseDisplacements: false }) : buildInput();
       /*
        * A section has no material — its members do — so `sec.materialId` was always undefined,
        * sent as 0, found nowhere, and every section went in at the default 250 MPa. `b` and `h`
@@ -617,21 +617,14 @@
       }
       // Keyed by the sections the solve uses: a member with stiffness modifiers is solved on a
       // section of its own, which had no Mp and took it as infinite.
-      const { sections, materials, mpOverrides, assumed } = plasticForSolve(
-        plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements),
-        input, (id) => modelStore.elements.get(id)?.sectionId,
-      );
-      nlAssumed = assumed;
       const loads = pushLoads(input);
       if (typeof loads === 'string') { solveError = loads; solving = false; return; }
-      input = { ...input, loads };
-      nlResult = solvePlastic3D({
-        solver: input,
-        sections,
-        materials,
-        maxHinges: nlMaxHinges,
-        mpOverrides,
-      });
+      const { assumed, ...payload } = plasticForSolve(
+        plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements),
+        { ...input, loads },
+      );
+      nlAssumed = assumed;
+      nlResult = solvePlastic3D({ ...payload, maxHinges: nlMaxHinges });
       nlVersion = modelStore.modelVersion;
       ranWith = { ...ranWith, pushover: pushPattern === 'loads' ? sourceLabel('pushover') : `${t(`pushover.pattern.${pushPattern}`)}, ${signedModelName(pushDir === 'X' ? 0 : 1, 1)}` };
       if (!knownIssueResultDisposition(nlResult).refused) {

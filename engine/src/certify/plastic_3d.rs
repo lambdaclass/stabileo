@@ -29,7 +29,7 @@
 use crate::solver::support::{support_dofs_3d};
 use super::exact::*;
 use super::plastic_bundle::{sparse_rows, CubicF, LimitProblem, LinF, YieldComp, YieldMember, YieldPiece};
-use super::plastic::{approx_mp, least_squares, lm_end, lm_pieces, push_breakpoints, simplex_min_sum, ElemLoad, Piece};
+use super::plastic::{least_squares, lm_end, lm_pieces, push_breakpoints, simplex_min_sum, ElemLoad, Piece};
 use crate::solver::plastic::{solve_plastic_3d, PlasticResult3D};
 use crate::types::*;
 use num_traits::{One, Signed, Zero};
@@ -167,44 +167,23 @@ pub struct PlasticModel3 {
     pub elems: Vec<PElem3>,
 }
 
-fn mp_3d(sec: &PlasticSectionData3D, fy: f64, over: Option<[f64; 2]>) -> Result<Option<[(Q, Q); 2]>, String> {
-    if let Some(o) = over {
-        let a = q(o[0]).ok_or("non-finite Mp override")?;
-        let b = q(o[1]).ok_or("non-finite Mp override")?;
-        if !a.is_positive() || !b.is_positive() {
-            return Err("Mp overrides must be positive".into());
+fn mp_3d(sec: &PlasticSectionData3D, strength: PlasticStrength<[f64; 2]>) -> Result<Option<[(Q, Q); 2]>, String> {
+    let fy = match strength {
+        PlasticStrength::YieldStress(fy) => fy,
+        PlasticStrength::Prescribed(o) => {
+            let a = q(o[0]).ok_or("non-finite Mp override")?;
+            let b = q(o[1]).ok_or("non-finite Mp override")?;
+            if !a.is_positive() || !b.is_positive() {
+                return Ok(None);
+            }
+            return Ok(Some([(a.clone(), a), (b.clone(), b)]));
         }
-        return Ok(Some([(a.clone(), a), (b.clone(), b)]));
-    }
-    let fyk = q(fy).ok_or("non-finite fy")? * qi(1000);
-    let fq = |x: f64| q(x).ok_or_else(|| "non-finite section dimension".to_string());
-    let exact = |m: Q| -> Result<Option<(Q, Q)>, String> {
-        if !m.is_positive() {
-            return Err("non-positive plastic moment".into());
-        }
-        Ok(Some((m.clone(), m)))
     };
-    // as `compute_plastic_moments_3d`
-    let mpy = if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        exact(&fyk * fq(b)? * fq(h)? * fq(h)? / qi(4))?
-    } else if sec.iy > 1e-20 {
-        Some(approx_mp(&fyk, sec.iy, sec.a)?)
-    } else {
-        None
-    };
-    let mpz = if let (Some(b), Some(d)) = (sec.b, sec.d) {
-        exact(&fyk * fq(d)? * fq(b)? * fq(b)? / qi(4))?
-    } else if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        exact(&fyk * fq(h)? * fq(b)? * fq(b)? / qi(4))?
-    } else if sec.iz > 1e-20 {
-        Some(approx_mp(&fyk, sec.iz, sec.a)?)
-    } else {
-        None
-    };
-    Ok(match (mpy, mpz) {
-        (Some(y), Some(z)) => Some([y, z]),
-        _ => None,
-    })
+    let [y, z] = crate::solver::plastic_capacity::plastic_moments_3d(sec, fy).map(|mp| mp.ok().flatten().map(|m| {
+        let m = q(m).unwrap();
+        (m.clone(), m)
+    }));
+    Ok(y.zip(z).map(|(y, z)| [y, z]))
 }
 
 /// Exact local y and z directions, following `compute_local_axes_3d` branch
@@ -321,18 +300,6 @@ pub fn build_model_3d(input: &PlasticInput3D) -> Result<PlasticModel3, String> {
         }
     }
 
-    let mut mp_by_sec: HashMap<usize, [(Q, Q); 2]> = HashMap::new();
-    for (sid, sec) in &input.sections {
-        let sec_id: usize = sid.parse().map_err(|_| format!("section id {sid:?} is not a number"))?;
-        let over = input.mp_overrides.as_ref().and_then(|m| m.get(sid)).copied();
-        let fy = input.materials.get(&sec.material_id.to_string()).and_then(|m| m.fy).unwrap_or(250.0);
-        if let Ok(Some(mp)) = mp_3d(sec, fy, over) {
-            if mp[0].0.is_positive() && mp[1].0.is_positive() {
-                mp_by_sec.insert(sec_id, mp);
-            }
-        }
-    }
-
     let mut elem_list: Vec<&SolverElement3D> = crate::ordered::values(&s.elements).collect();
     elem_list.sort_by_key(|e| e.id);
     let eidx: HashMap<usize, usize> = elem_list.iter().enumerate().map(|(i, e)| (e.id, i)).collect();
@@ -384,7 +351,9 @@ pub fn build_model_3d(input: &PlasticInput3D) -> Result<PlasticModel3, String> {
             frame,
             rel,
             mp: if frame_elem {
-                Some(mp_by_sec.get(&el.section_id).cloned().ok_or_else(|| crate::solver::plastic::no_plastic_capacity_message(el.id, el.section_id))?)
+                Some(input.capacity_data(el).map(|(sec, strength)| mp_3d(sec, strength)).transpose()?.flatten()
+                    .filter(|mp| mp[0].0.is_positive() && mp[1].0.is_positive())
+                    .ok_or_else(|| crate::solver::plastic::no_plastic_capacity_message(el.id, el.section_id))?)
             } else {
                 None
             },

@@ -11,7 +11,7 @@
 import { globalAxes } from '../features';
 import { conditionGroups, concernsLoadBasis, registryLocale, type ResultChange, type ResultChangeRegistry } from './registry';
 import { RESULT_CHANGES } from './full-registry';
-import { GLOBAL_AXES_EVIDENCE, LEGACY_RECORDED_ANALYSES, loadsGeneratedWith, requiresCurrentLoadReview, type FeatureSnapshot } from './model-features';
+import { applyMemberScreenEvidence, GLOBAL_AXES_EVIDENCE, LEGACY_RECORDED_ANALYSES, loadsGeneratedWith, requiresCurrentLoadReview, type FeatureSnapshot } from './model-features';
 import { recheckFeatures } from './recheck-features';
 import { analysesContext, type SolveStamp } from './solve-stamp';
 import { advisoriesFor, type Advisory } from './advisories';
@@ -51,10 +51,10 @@ export function assessProject(
 ): RecheckAssessment {
   const solvedVersion = stamp?.resultsVersion ?? 0;
   const currentVersion = registry.currentResultsVersion;
-  const evidence = originalFeatures ?? recheckFeatures(snapshot, { analysisMode, ...(stamp ? analysesContext(stamp) : { analysesRun: null }) });
-  const features = !globalAxes() && evidence.has(GLOBAL_AXES_EVIDENCE)
-    ? new Set([...evidence].filter(feature => feature !== GLOBAL_AXES_EVIDENCE))
-    : evidence;
+  const context = { analysisMode, ...(stamp ? analysesContext(stamp) : { analysesRun: null }) };
+  const features: Set<string> = originalFeatures ? new Set(originalFeatures) : recheckFeatures(snapshot, context);
+  if (originalFeatures) applyMemberScreenEvidence(features, context);
+  if (!globalAxes()) features.delete(GLOBAL_AXES_EVIDENCE);
   const changes = registry.changes
     .filter((c) => c.resultsVersion <= currentVersion && c.scope !== 'examples')
     .filter((c) => c.resultsVersion > solvedVersion || (concernsLoadBasis(c) &&

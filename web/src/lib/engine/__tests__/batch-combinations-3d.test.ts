@@ -140,11 +140,23 @@ it('screens repeated factors once through all 3D combination routes (#2283)', ()
   }
 });
 
-it('screens repeated factors once through both 2D combination routes (#2283)', () => {
+const liftedPortalInput = () => {
+  const model = JSON.parse(portalInput('2d'));
+  model.loads.push({ type: 'nodal', data: { nodeId: 2, fx: 0, fy: 200, mz: 0 } });
+  return JSON.stringify(model);
+};
+const carriesTension = (result: { elementForces: Array<{ nStart: number; nEnd: number }> }) =>
+  result.elementForces.some(f => f.nStart > 0 || f.nEnd > 0);
+
+it.each([
+  ['a compressed portal', () => portalInput('2d'), false],
+  ['a portal whose left column is lifted into tension', liftedPortalInput, true],
+] as const)('screens repeated factors once through both 2D combination routes for %s (#2283)', (_name, input2d, tension) => {
   const ratio = screenedRatio(cases(-3).get(1)!)!;
   expect(ratio).toBeGreaterThan(0);
-  const input = portalInput('2d');
+  const input = input2d();
   for (const result of [solve_2d(JSON.parse(input)), JSON.parse(solve_pdelta_2d(input, 20, 1e-9)).results]) {
+    expect(carriesTension(result)).toBe(tension);
     result.resultSummary = { ...result.resultSummary, secondOrderRatio: ratio };
     const perCase = new Map([[1, result]]);
     const combine = (weights: number[]) => combine_results_2d({
@@ -161,7 +173,7 @@ it('screens repeated factors once through both 2D combination routes (#2283)', (
     }
     const reversed = combine([0.5, -1.5]);
     expect(screenedRatio(reversed)).toBe(ratio);
-    expect(reversed.structuredDiagnostics).toContainEqual(expect.objectContaining({ phase: 'LIN-SECOND-ORDER-UNBOUNDED' }));
+    expect((reversed.structuredDiagnostics ?? []).some((d: { phase?: string }) => d.phase === 'LIN-SECOND-ORDER-UNBOUNDED')).toBe(tension);
     expect(JSON.stringify(combineResults(splitFactors([0.5, -1.5]), perCase))).toBe(JSON.stringify(reversed));
   }
 });

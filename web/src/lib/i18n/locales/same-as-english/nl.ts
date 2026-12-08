@@ -711,4 +711,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "writeLoad.sameAsI",
   "xls.col.supportType",
   'admin.nav.autoresearch',
+  'exam.mine.score',
+  'exam.mine.detail',
 ];

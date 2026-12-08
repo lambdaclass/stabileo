@@ -293,6 +293,7 @@ const INCLUDED_SWITCH_ON_UNIT_TESTS = [...switchOnUnitFiles, ...sharedSwitchOnUn
 const RESULTS_SNAPSHOT_TESTS = ['src/lib/results-snapshot/__tests__/**'];
 
 const PRODUCTION_BUILD_TESTS = [
+  'src/components/edu/__tests__/exam-deadline-overlap.test.ts',
   'src/lib/__tests__/route-worker-footprint.test.ts',
   'src/lib/__tests__/read-route-artifact.test.ts',
   'src/lib/provenance/__tests__/numbered-stamps.test.ts',

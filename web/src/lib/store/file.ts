@@ -900,6 +900,7 @@ import type { ResultProvenance } from '../provenance/result-provenance';
 import { provenanceTextLines } from '../provenance/result-provenance';
 import { askAboutOverlapsInModel } from '../model/edit/connection-questions';
 import { viewVisibility } from './view-state.svelte';
+import { examLock } from './exam-lock.svelte';
 import { meshProgress, whenMeshEnds } from './mesh-progress.svelte';
 
 // ─── Export Excel ────────────────────────────────────────────────
@@ -1225,7 +1226,7 @@ function protectStoredWorkspace(
   uiStore.toast(notices.join(' '), 'error');
 }
 
-let workspaceRestorePending = false;
+let workspaceRestorePending = 0;
 const unreadDetailing = new Map<string, { ref: string; key: string }>();
 onDetailingWrite(() => unreadDetailing.delete(tabManager.activeTabId ?? ''));
 
@@ -1280,7 +1281,7 @@ function withdrawWorkspace(): void {
  * workspace. True when the save was written or is under way; `saveWorkspaceSettled` waits for it.
  */
 export function saveWorkspaceToLocalStorage(): boolean {
-  if (workspaceOverwriteHeld || workspaceRestorePending) return false;
+  if (workspaceOverwriteHeld || workspaceRestorePending || examLock.holdsWorkspace) return false;
   const gen = ++saveGen;
   const staged: StagedDetailing[] = [];
   let text: string;
@@ -1376,11 +1377,12 @@ export function workspaceNeedsDetailing(session: DedalSessionFile): boolean {
  * empty start-up tab is not written over the stored one. Bars the store could not read keep their
  * ref only while the tab's detailing stays the one restored.
  */
-export async function restoreWorkspaceDetailing(session: DedalSessionFile, replace: (session: DedalSessionFile) => void): Promise<void> {
+export async function restoreWorkspaceDetailing(session: DedalSessionFile, replace: (session: DedalSessionFile) => void, isCurrent = () => true): Promise<void> {
   const wanted = session.tabs.filter((tab) => typeof tab.detailingRef === 'string');
-  workspaceRestorePending = true;
+  workspaceRestorePending++;
   try {
     const records = wanted.length > 0 ? await readDetailing(wanted.map((tab) => tab.detailingRef!)) : new Map<string, HeavyDetailing>();
+    if (!isCurrent()) return;
     const lost: DroppedSessionTab[] = [];
     const unread = new Map<TabState, string>();
     const known: [TabState, string, HeavyDetailing][] = [];
@@ -1415,7 +1417,7 @@ export async function restoreWorkspaceDetailing(session: DedalSessionFile, repla
       uiStore.toast(message.replace('{names}', droppedTabNames(lost)), 'error', undefined, true);
     }
   } finally {
-    workspaceRestorePending = false;
+    workspaceRestorePending--;
   }
 }
 

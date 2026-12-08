@@ -38,6 +38,20 @@ function context(shellGroups: Map<string, THREE.Group>): ResultsSyncContext {
 const face = (g: THREE.Group) => g.children.find((c) => c instanceof THREE.Mesh && c.userData.shellFace) as THREE.Mesh;
 const square = (id: number) => createQuadMesh({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 1, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }, id, { renderMode: 'solid', thickness: 0.1 });
 
+it('known wrong result: #1927 — only a submitted shell contour counts as a painted result', async () => {
+  const { renderedShellContour } = await import('../results-sync');
+  const mesh = face(square(1));
+  const item = { object: mesh, material: mesh.material as THREE.MeshStandardMaterial, geometry: mesh.geometry };
+  applyShellNodalColors(mesh, [1, 2, 3, 4], { min: 0, max: 4 }, true);
+  expect(renderedShellContour({ opaque: [], transparent: [], transmissive: [] })).toBe(false);
+  expect(renderedShellContour({ opaque: [], transparent: [item], transmissive: [] })).toBe(true);
+  item.material.opacity = 0;
+  expect(renderedShellContour({ opaque: [item], transparent: [], transmissive: [] })).toBe(false);
+  item.material.opacity = 1;
+  mesh.geometry.deleteAttribute('color');
+  expect(renderedShellContour({ opaque: [item], transparent: [], transmissive: [] })).toBe(false);
+});
+
 describe('the discretization-error map', () => {
   it('clears a previous contour, and its displacement, from shells it has no value for', async () => {
     uiStore.renderMode3D = 'solid';
@@ -70,4 +84,40 @@ describe('the discretization-error map', () => {
     expect(mat.color.getHex()).toBe(stale.userData.baseFaceColor);
     discretizationStore.showMap = false;
   });
+});
+
+it('known wrong result: #1927 — a reaction cannot paint a missing or culled member diagram', async () => {
+  const { renderedResultLayer } = await import('../results-sync');
+  const diagram = new THREE.Group();
+  const reactions = new THREE.Group();
+  const member = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), new THREE.LineBasicMaterial());
+  const arrow = member.clone();
+  diagram.add(member);
+  reactions.add(arrow);
+  const item = (object: typeof member) => ({ object, material: object.material, geometry: object.geometry });
+  const submitted = { opaque: [item(arrow)], transparent: [], transmissive: [] };
+  expect(renderedResultLayer(submitted, reactions)).toBe(true);
+  expect(renderedResultLayer(submitted, diagram)).toBe(false);
+  submitted.opaque.push(item(member));
+  expect(renderedResultLayer(submitted, diagram)).toBe(true);
+});
+
+it.each(['indexed', 'nonindexed'])('known wrong result: #1927 empty %s draw ranges cannot paint a result', async kind => {
+  const { renderedShellContour, renderedResultLayer } = await import('../results-sync');
+  const mesh = face(square(1));
+  applyShellNodalColors(mesh, [1, 2, 3, 4], { min: 0, max: 4 }, true);
+  const geometry = new THREE.BufferGeometry();
+  const attribute = (count: number) => new THREE.Float32BufferAttribute(new Float32Array(count * 3), 3);
+  geometry.setAttribute('color', attribute(3));
+  const item = { object: mesh, material: mesh.material as THREE.MeshStandardMaterial, geometry };
+  const lists = { opaque: [item], transparent: [], transmissive: [] };
+  for (const count of [0, 3]) {
+    geometry.setAttribute('position', attribute(kind === 'indexed' ? 3 : count));
+    if (kind === 'indexed') geometry.setIndex(count ? [0, 1, 2] : []);
+    for (const start of [0, count]) {
+      geometry.setDrawRange(start, Infinity);
+      expect.soft(renderedResultLayer(lists, mesh)).toBe(start < count);
+      expect.soft(renderedShellContour(lists)).toBe(start < count);
+    }
+  }
 });

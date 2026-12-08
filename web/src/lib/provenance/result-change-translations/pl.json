@@ -2342,5 +2342,49 @@
   "slab-systems-as-ribs": {
     "explanation": "Płyta stropu jest jego nadbetonem, a żebra są prętami pod nią, w ich rzeczywistym kierunku, więc obciążenie biegnie wzdłuż nich do tego, na czym się opierają. Oblicz i sprawdź ponownie stropy belkowe, kasetonowe, kanałowe lub zespolone oraz to, co je przenosi.",
     "title": "Stropy żebrowe, jednokierunkowe i prefabrykowane są analizowane razem z żebrami"
+  },
+  "basic-plastic-2d-certified-limit": {
+    "title": "Zniszczenie plastyczne 2D w Basic jest udostępniane przy poświadczonym mnożniku z analizy granicznej",
+    "explanation": "Zniszczenie plastyczne 2D było wstrzymane (PL-2D-INVARIANCE), ponieważ jego mnożnik zniszczenia mógł się zmieniać w zależności od numeracji węzłów, kierunku prętów lub jednostek (SA-2026-044, #758). Basic podaje teraz mnożnik zniszczenia z analizy granicznej silnika, udostępniany tylko wtedy, gdy statyczne i kinematyczne oszacowania dokładnego certyfikatu plastycznego spotykają się w tej wartości; w każdym innym przypadku pozostaje wstrzymany. Historia przegubów może się zatrzymać przed poświadczonym mnożnikiem. Wtedy położenia przegubów są przybliżone. Metody kinematyczna i statyczna krok po kroku mają zastosowanie tam, gdzie mnożnik jest udostępniony. „Portal Frame” z Basic ulega zniszczeniu przy 1925/27 = 71,296. W kratownicy płaskiej obciążonej siłami węzłowymi dokładna równowaga węzłów również może potwierdzić mnożnik, gdy siła w uplastycznionym pręcie jest wyznaczona jednoznacznie (#2608). Obejmuje to mnożniki z niewymiernym pierwiastkiem kwadratowym. Przy obciążeniach osiowych w przęśle certyfikat sprawdza wewnętrzną siłę podłużną na każdym obciążonym odcinku. Częściowe obciążenia osiowe na krzyżulcach mogą teraz zachować poświadczoną granicę zginania. Dla prętów kratownicy, których oba przesunięcia są zablokowane w każdym węźle, zakres siły podłużnej od obciążeń przęsłowych może ustalić mnożnik zniszczenia powyżej pierwszego uplastycznienia. Dla kratownic statycznie niewyznaczalnych o wymiernych lub niewymiernych długościach prętów certyfikat sprawdza łączną nośność dróg przenoszenia obciążeń. Metody krok po kroku wymagają też użytecznej historii przegubów. Całkowicie zablokowane kratownice z krzyżulcami mogą też przenosić równomierne obciążenie osiowe od punktu wewnętrznego do końca pręta. Przeciwnie skierowane częściowe obciążenia osiowe są superponowane przed oszacowaniem siły. Ruch zginający jest pokazywany tylko wtedy, gdy jego mnożnik kinematyczny jest statycznie dopuszczalny, z uwzględnieniem nośności osiowych. Historia przegubów sprawdza zmianę znaku względem tego samego pręta i grupuje punkty o stałym momencie na podstawie obciążenia wypadkowego. Obciążenie osiowe na całym przęśle pręta o niewymiernej długości jest szacowane razem z częściowymi obciążeniami osiowymi tego pręta, więc obciążenia, które się znoszą, nie zwiększają siły podłużnej."
+  },
+  "dynamics-rotary-inertia-advisory-deep-members": {
+    "title": "Ostrzeżenie o bezwładności obrotowej w dynamice belek wskazuje tylko pręty wysokie, a ostrzeżenie o niezbieżnym przyroście pojawia się tylko w analizach nieliniowych",
+    "explanation": "NL-DYNAMIC-MODES: Pominięcie bezwładności obrotowej przy zginaniu może zawyżać częstotliwości drgań giętnych. Błąd zależy od postaci drgań. Sprawdź odpowiedź dynamiczną. NL-DYNAMIC-GAPS: Te pręty przekraczają geometryczny próg kontrolny r/L > 0,045. Oszacowanie Rayleigha dla pierwszej postaci zakłada jednorodną, swobodnie podpartą belkę prostą. NL-UNCONVERGED-INCREMENT: Analiza nieliniowa materiałowo może być kontynuowana po niezbieżnym przyroście. Niezależnie sprawdź zbieżność. W wynikach modalnych 3D każdy wysoki łuk jest wskazywany raz, przez swój indeks wejściowy. Proste krokwie spotykające się w załomie używają swoich własnych długości. Proste ramy kończą się na połączeniach z utworzoną przez użytkownika belką zakrzywioną. Pośrednie więzy od powłok, płyt, łączników i więzów wielopunktowych również kończą przęsło ciągłe."
+  },
+  "education-profile-and-guides": {
+    "title": "Sztywność w zadaniach i utwierdzenia przesuwne",
+    "explanation": "Zadania używają do analizy przypisanego przekroju z katalogu. Sprawdzenia stateczności płaskiej liczą momenty w utwierdzeniach przesuwnych."
+  },
+  "gallery-outrigger-drift-sweep": {
+    "title": "Przemieszczenie poziome dachu w przeglądzie galerii z outriggerem",
+    "explanation": "Wykres rozwiązuje jednorodny trzon między podstawą, outriggerem i dachem na każdym badanym poziomie. Przemieszczenia poziome dachu mogą się różnić w granicach zaokrągleń zmiennoprzecinkowych."
+  },
+  "linear-second-order-critical-factor-2d": {
+    "title": "Analiza liniowa 2D ogranicza ostrzeżenie o efektach II rzędu mnożnikiem obciążenia krytycznego konstrukcji",
+    "explanation": "W płaskiej analizie liniowej 1/λcr to część globalnego proporcjonalnego obciążenia wyboczeniowego konstrukcji osiągnięta przez ten przypadek obciążenia. Wyszukiwanie postaci metodą elementów skończonych mierzy globalną odpowiedź ramy. Osobne oszacowanie dla prętów ciągłych sprawdza, czy rzeczywista rama mogłaby osiągnąć wyższy poziom ostrzeżenia. Nierozstrzygnięte oszacowania pozostają widoczne w kombinacjach obciążeń. Ostrzeżenia prętów zachowują identyfikatory elementów. Ściskane pręty kratownic w 2D i 3D zachowują osobne sprawdzenie wyboczenia lokalnego. Pręt podparty na obu końcach jest sprawdzany względem swojej siły Eulera dla przegubowego podparcia końców. Jeśli podpory nie ustalają lokalnego oszacowania, wynik zachowuje ostrzeżenie o nierozstrzygniętym pręcie. Pręty ram i kratownic z polem ścinania uwzględniają w sprawdzeniu lokalnym podatność na ścinanie. Sprawdzenie kratownicy płaskiej uznaje też podporę przesuwną równoległą do pręta za więź poprzeczną. Łańcuchy podatne na ścinanie łączą największe ściskanie i podatność na ścinanie ze wszystkich odcinków. Nieudowodniona więź poprzeczna wymaga sprawdzenia globalnego nawet przy małym ściskaniu pręta."
+  },
+  "plastic-invalid-declared-strength": {
+    "title": "Nieprawidłowa deklarowana granica plastyczności",
+    "explanation": "Pręt z deklarowaną granicą plastyczności niedodatnią lub nieskończoną zatrzymuje teraz analizę plastyczną. Sprawdź jego materiał przed ponownym uruchomieniem."
+  },
+  "plastic-missing-member-material": {
+    "title": "Brak materiału plastycznego w pręcie ramy",
+    "explanation": "Podaj materiał plastyczny pręta, gdy jego nośność wyznacza się z granicy plastyczności. Wcześniej bezpośrednie dane wejściowe solvera mogły poświadczyć domyślną wytrzymałość."
+  },
+  "plastic-mixed-grade-members": {
+    "title": "Zniszczenie plastyczne prętów o wspólnym przekroju i różnych gatunkach stali",
+    "explanation": "Każdy pręt używa własnej granicy plastyczności. Uruchom ponownie analizy plastyczne, w których pręty mają wspólny przekrój, ale różne materiały."
+  },
+  "plastic-simultaneous-span-hinges": {
+    "title": "Jednocześnie przesuwające się przeguby przęsłowe",
+    "explanation": "Historia kroków śledzi teraz oba maksima momentu, gdy jednocześnie powstające przeguby przęsłowe dopuszczają tylko ruch o zerowej pracy zewnętrznej. Przejrzyj wcześniejsze położenia przegubów. Węzły z utwierdzeniem przesuwnym zachowują odrębne przeguby końcowe. Maksimum na granicy obciążenia tworzy jeden przegub. Wyszukiwanie zachowuje skończonego wewnętrznego kandydata do uplastycznienia i dzieli każde obciążenie rozłożone w punkcie zmiany jego znaku. Osobliwa próba może pozostawić poświadczony mnożnik bez historii kroków. Każdy jednocześnie powstający przegub musi osiągnąć nośność przy przyjętym mnożniku. Nieaktualne podziały wewnętrzne są usuwane, gdy przegub się odciąża. Mały dodatni przyrost obciążenia jest zachowywany. W miejscu momentu skupionego wewnątrz przęsła obie strony są sprawdzane w rzeczywistym przekroju, a uplastyczniona strona decyduje o zwolnieniu i pracy zewnętrznej."
+  },
+  "rc-frame-steel-ownership": {
+    "title": "Stan zbrojenia ram na mieszanych rysunkach żelbetowych",
+    "explanation": "Pole stropu lub fundament mogły sprawić, że niezbrojona belka lub słup o tym samym numerze wyglądały na zamodelowane. Przejrzyj wcześniejsze zestawienia stanu zbrojenia."
+  },
+  "shared-plastic-moment": {
+    "title": "Jeden moment plastyczny dla solvera i jego certyfikatu",
+    "explanation": "Solvery plastyczne i ich certyfikaty biorą moment plastyczny każdego pręta z jednej funkcji, zaokrąglony w dół z dokładnego momentu wynikającego z danych przekroju. Mnożniki zniszczenia mogą spaść najwyżej o jeden krok zaokrąglenia, a mnożniki 2D wstrzymane z powodu tego kroku są udostępniane."
   }
 }

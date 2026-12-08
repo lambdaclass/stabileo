@@ -3,6 +3,7 @@ import type { Translations } from '../../../types';
 const words: Translations = {
   "course.plastic.closed": "zamknięty",
   "course.plastic.closedTitle": "Przegub odciążył się przy λ = {lambda} i znów stał się sztywny.",
+  "course.plastic.limitOnly": "Historia kończy się przy λ = {history}. Analiza graniczna daje mnożnik obciążenia granicznego λc = {lambda}. Śledzone położenia przegubów są przybliżone.",
   "course.plastic.unresolved": "Analiza zatrzymała się na mechanizmie, którego nie umiała odróżnić od fałszywego (przeguby, które by się odciążyły): to λ jest miejscem zatrzymania, a nie sprawdzonym obciążeniem granicznym.",
   "steps.group.plastic": "Analiza plastyczna",
   "steps.m.plasticKinematic.title": "Metoda kinematyczna",
@@ -114,6 +115,7 @@ const words: Translations = {
   "course.plastic.trace.eventAxial": "Pręt {member} jako pierwszy osiąga Np: n = {n} na jednostkę λ, skumulowane N = {N}, Np = {np}.",
   "course.plastic.trace.min": "Jest to najmniejsze Δλ spośród wszystkich przekrojów: pozostałe jeszcze go nie osiągnęły.",
   "course.plastic.trace.update": "λ = {before} + {dl} = {after}. Siły i przemieszczenia kumuluje się, dodając Δλ razy to rozwiązanie.",
+  "course.plastic.trace.moved": "Przegub {i} w pręcie {member} przesuwa się z x = {from} do x = {to}, do maksimum |M|, gdzie |M| = Mp. W gładkim maksimum siła poprzeczna się zeruje, a pod siłą skupioną może zmienić znak. Poprzedni przekrój zachowuje swój obrót plastyczny.",
   "course.plastic.trace.hinge": "Przegub {i} umieszcza się w pręcie {member}, x = {x}: moment pozostaje tam równy Mp, a przekrój obraca się swobodnie.",
   "course.plastic.trace.yield": "Pręt {member} się uplastycznia (przegub {i}): utrzymuje Np i nie wnosi już sztywności.",
   "course.plastic.trace.collapse": "Zdyskretyzowana konstrukcja tworzy mechanizm. Oszacowany mnożnik zniszczenia λ ≈ {lambda}.",

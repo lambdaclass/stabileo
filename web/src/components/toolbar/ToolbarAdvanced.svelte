@@ -64,7 +64,7 @@
   import { whatIf } from '../../lib/store/whatif.svelte';
   import { explainedSteps } from '../../lib/store/explained-steps.svelte';
   import { openExplainedCatalog } from '../../lib/actions/step-wizards';
-  import { loadCourse } from '../../lib/course/load-course';
+  import { courseLoaded, loadCourse } from '../../lib/course/load-course';
   import CirsocFlexPanel from '../CirsocFlexPanel.svelte';
   import { t } from '../../lib/i18n';
   import { localizeEngineText } from '../../lib/i18n/engine-text';
@@ -90,7 +90,7 @@
   import { amplification } from '../../lib/engine/pdelta-amplification';
   import { getPredefinedTrains, solveMovingLoadsAsync } from '../../lib/engine/moving-loads';
   import type { SectionMp } from '../../lib/engine/plastic-moments';
-  import { runPlasticCollapse, PlasticWithheld } from '../../lib/actions/plastic';
+  import { runPlasticCollapse, PlasticWithheld, plasticRelease } from '../../lib/actions/plastic';
   import PlasticResultPanel from '../advanced/PlasticResultPanel.svelte';
   import { collapseVerdict } from '../advanced/plastic/user-compare';
   import InfluencePanel from '../advanced/InfluencePanel.svelte';
@@ -430,6 +430,7 @@
   function handlePlastic() {
     if (blockedBySlidingJoints()) return;
     plasticWithheld = null;
+    if (resultsStore.plasticResult) resultsStore.clearPlastic();
     try {
       const t0 = performance.now();
       /* The step-by-step collapse analysis (lib/engine/plastic-collapse.ts). */
@@ -557,7 +558,7 @@
 
 
   let {}: { flat?: boolean } = $props();
-  let courseReady = $state(false);
+  let courseReady = $state(courseLoaded());
   $effect(() => {
     if (!courseReady) loadCourse().then(() => { courseReady = true; }, () => { courseReady = true; });
   });
@@ -577,7 +578,7 @@
   function openFunction(id: string): void {
     const fn = advFunction(id);
     if (!fn) return;
-    const state = { is3D, members: modelStore.elements.size, solved: hasCurrentResults() };
+    const state = { is3D, members: modelStore.elements.size, solved: hasCurrentResults(), plastic: plasticRelease };
     const refused = refusal(fn, state);
     if (refused) {
       uiStore.toast(t(unavailableReasonKey[refused]), 'error');
@@ -761,6 +762,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    overflow-anchor: none;
   }
 
   .adv-withheld {

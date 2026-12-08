@@ -3,6 +3,7 @@ import type { Translations } from '../../../types';
 const words: Translations = {
   "course.plastic.closed": "tertutup",
   "course.plastic.closedTitle": "Sendi mengalami pelepasan beban pada λ = {lambda} dan menjadi kaku lagi.",
+  "course.plastic.limitOnly": "Riwayat berakhir pada λ = {history}. Analisis batas memberikan faktor beban keruntuhan λc = {lambda}. Posisi sendi yang ditelusuri bersifat perkiraan.",
   "course.plastic.unresolved": "Analisis berhenti pada suatu mekanisme yang tidak dapat dibedakan dari mekanisme palsu (sendi yang akan mengalami pelepasan beban): λ ini adalah titik berhentinya, bukan beban keruntuhan yang terverifikasi.",
   "steps.group.plastic": "Analisis plastis",
   "steps.m.plasticKinematic.title": "Metode kinematik",
@@ -114,6 +115,7 @@ const words: Translations = {
   "course.plastic.trace.eventAxial": "Batang {member} adalah yang pertama mencapai Np: n = {n} per satuan λ, N terakumulasi = {N}, Np = {np}.",
   "course.plastic.trace.min": "Ini adalah Δλ terkecil dari semua penampang: yang lain belum mencapainya.",
   "course.plastic.trace.update": "λ = {before} + {dl} = {after}. Gaya dan perpindahan terakumulasi dengan menambahkan Δλ kali solusi ini.",
+  "course.plastic.trace.moved": "Sendi {i} pada batang {member} berpindah dari x = {from} ke x = {to}, puncak |M| tempat |M| = Mp. Gaya geser bernilai nol pada puncak yang mulus dan dapat berganti tanda di bawah beban terpusat. Penampang sebelumnya mempertahankan rotasi plastisnya.",
   "course.plastic.trace.hinge": "Sendi {i} ditempatkan pada batang {member}, x = {x}: momen di sana tetap pada Mp dan penampang berotasi bebas.",
   "course.plastic.trace.yield": "Batang {member} meleleh (sendi {i}): ia mempertahankan Np dan tidak menambah kekakuan lagi.",
   "course.plastic.trace.collapse": "Struktur terdiskretisasi membentuk mekanisme. Perkiraan pengali keruntuhan λ ≈ {lambda}.",

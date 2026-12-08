@@ -3,6 +3,7 @@ import type { Translations } from '../../../types';
 const words: Translations = {
   "course.plastic.closed": "đã đóng",
   "course.plastic.closedTitle": "Khớp đã dỡ tải tại λ = {lambda} và trở lại cứng.",
+  "course.plastic.limitOnly": "Lịch sử kết thúc tại λ = {history}. Phân tích giới hạn cho hệ số tải trọng phá hoại λc = {lambda}. Các vị trí khớp được theo dõi chỉ là gần đúng.",
   "course.plastic.unresolved": "Phân tích dừng ở một cơ cấu mà nó không thể phân biệt với cơ cấu giả (các khớp sẽ dỡ tải): λ này là nơi nó dừng, không phải tải phá hoại đã được kiểm chứng.",
   "steps.group.plastic": "Phân tích dẻo",
   "steps.m.plasticKinematic.title": "Phương pháp động học",
@@ -114,6 +115,7 @@ const words: Translations = {
   "course.plastic.trace.eventAxial": "Thanh {member} là thanh đầu tiên đạt Np: n = {n} trên một đơn vị λ, N tích lũy = {N}, Np = {np}.",
   "course.plastic.trace.min": "Đó là Δλ nhỏ nhất trên mọi tiết diện: các tiết diện khác chưa đạt tới.",
   "course.plastic.trace.update": "λ = {before} + {dl} = {after}. Nội lực và chuyển vị được tích lũy bằng cách cộng Δλ lần lời giải này.",
+  "course.plastic.trace.moved": "Khớp {i} trong thanh {member} dịch chuyển từ x = {from} đến x = {to}, đỉnh của |M| nơi |M| = Mp. Lực cắt bằng không tại một đỉnh trơn và có thể đổi dấu qua một tải trọng tập trung. Tiết diện trước đó giữ nguyên góc xoay dẻo của nó.",
   "course.plastic.trace.hinge": "Khớp {i} được đặt ở thanh {member}, x = {x}: mô men tại đó giữ ở Mp và tiết diện xoay tự do.",
   "course.plastic.trace.yield": "Thanh {member} chảy dẻo (khớp {i}): nó giữ Np và không còn thêm độ cứng.",
   "course.plastic.trace.collapse": "Kết cấu đã rời rạc hóa tạo thành một cơ cấu. Hệ số phá hoại ước tính λ ≈ {lambda}.",

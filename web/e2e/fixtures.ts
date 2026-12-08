@@ -101,6 +101,7 @@ export interface TestHooks {
   nodeScreenPos(id: number): { x: number; y: number } | null;
   diagramMembers(): number;
   hasDrawnResults(): boolean;
+  hasAnalysisResults(): boolean;
   verticalReaction2D(): number | null;
   verticalReaction3D(): number | null;
   screenFrame(): { drawn: boolean; held: boolean; diagram: string; maxMoment: number | null };
@@ -189,9 +190,12 @@ export interface TestActions {
   holdScreen(): void;
   releaseScreen(): void;
   selectElements(ids: number[]): void;
+  updateSection(id: number, data: unknown): void;
+  updateLoad(id: number, data: Record<string, unknown>): boolean;
   seedSelfCheckWarning(count?: number, cases?: number): void;
   loadExample(name: string, source?: 'publishedGallery'): Promise<void>;
   loadModelData(json: Record<string, unknown>): void;
+  tieNodes(masterNode: number, slaveNode: number, dofs: number[]): void;
   /** Open a project from its `.ded` JSON, as File → Open does. False when refused. */
   loadProject(file: Record<string, unknown>): boolean;
   solve(): Promise<GlobalSolveOutcome | void>;

@@ -45,6 +45,42 @@ test.describe('@smoke PRO — the shell contour opens on something worth looking
     await expect(legend).not.toHaveClass(/shell-legend-empty/);
   });
 
+  test('known wrong result: #1927 — hiding every contour mesh clears the painted indication while stress data is available', async ({ pro: page }) => {
+    await page.addInitScript(() => {
+      const events = new EventTarget();
+      const scenes: import('three').Scene[] = [];
+      events.addEventListener('observe', event => {
+        const object = (event as CustomEvent).detail;
+        if (object.isScene) scenes.push(object);
+      });
+      Object.assign(window, {
+        __THREE_DEVTOOLS__: events,
+        toggleTestShells(visible: boolean) {
+          let count = 0;
+          for (const scene of scenes) scene.traverse(object => {
+            if (object.userData.shellFace) { object.visible = visible; count++; }
+          });
+          return count;
+        },
+      });
+    });
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.solverReady());
+    await loadModel(page, 'mat-foundation');
+    await solveModel(page);
+    await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-cmd-stress').click();
+    await page.getByTestId('pro-stress-members').uncheck();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
+    for (const visible of [false, true]) {
+      expect(await page.evaluate(v => (window as Window & { toggleTestShells(v: boolean): number }).toggleTestShells(v), visible)).toBeGreaterThan(0);
+      const size = page.viewportSize()!;
+      await page.setViewportSize({ width: size.width + 1, height: size.height });
+      await expect(page.locator('.shell-legend')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(visible);
+    }
+  });
+
   test('a component chosen by hand is never overridden', async ({ pro: page }) => {
     await loadModel(page, 'mat-foundation');
     await solveModel(page);

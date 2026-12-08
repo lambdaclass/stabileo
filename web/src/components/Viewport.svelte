@@ -21,7 +21,7 @@
   import { viewVisibility, isLoadHidden } from '../lib/store/view-state.svelte';
   import { scaleCanvasText } from '../lib/canvas/text-scale';
   import HiddenItemsChip from './viewport/HiddenItemsChip.svelte';
-  import { TWO_D_DISPLACEMENT_LABELS, get2DDisplayDisplacementVertical, get2DDisplayedVertical } from '../lib/geometry/coordinate-system';
+  import { TWO_D_DISPLACEMENT_LABELS, get2DDisplayDisplacementVertical } from '../lib/geometry/coordinate-system';
   import { planeDistributedLoad, planeGlobalAngle, planeGlobalValue, twoD } from '../lib/axes/display';
   import { axesStore } from '../lib/axes/axes.svelte';
   import { forgetGizmoPress, pressOnGizmo, releaseOnGizmo } from '../lib/axes/gizmo-press';
@@ -34,7 +34,7 @@
   import { drawPlacementGhost } from '../lib/canvas/draw-placement';
   import { drawDiagrams, drawEnvelopeDiagrams, computeDiagramGlobalMax, setDiagramUnitSystem, type DiagramKind } from '../lib/canvas/draw-diagrams';
   import { envelopeAxialRanges, signedAxialRange, axialPaintLabel } from '../lib/viewport/axial-paint';
-  import { computeElementDiagram, computeDiagramValueAt, computeDisplacementAt } from '../lib/engine/diagrams';
+  import { computeElementDiagram, computeDisplacementAt } from '../lib/engine/diagrams';
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
   import { solverBendingForces2D } from '../lib/engine/transverse-sign-2d';
   import { effectiveBendingInertia } from '../lib/engine/solver-service';
@@ -56,7 +56,7 @@
   import { drawPlasticCourseLayer, tapPlasticHinge } from '../lib/canvas/plastic-course-layer';
   import { plasticCourse } from '../lib/store/plastic-course.svelte';
   import { computeElementStress } from '../lib/store/results.svelte';
-  import { colourScaleSource } from '../lib/store/result-view';
+  import { colourScaleSource, stressMapWithheld } from '../lib/store/result-view';
   import { colourRampCss, colourMapUnit } from '../lib/three/colour-ramp';
   import {
     drawGrid as _drawGrid,
@@ -98,7 +98,8 @@
   import { toolStretch } from '../lib/model/loads/load-stretch';
   import { resolveNodePlacement2D, type NodePlacement } from '../lib/viewport/node-placement';
   import { modeDrawGeometry } from '../lib/engine/second-order/mode-geometry';
-  import { queryInMode, type DiagramQuery } from '../lib/canvas/diagram-query';
+  import { queryInMode, readDiagram, type DiagramQuery, type DiagramSource } from '../lib/canvas/diagram-query';
+  import { envelopeSources } from '../lib/engine/envelope-sources';
   import type { DiagramType } from '../lib/store/results.svelte';
 
   let canvas: HTMLCanvasElement;
@@ -130,19 +131,29 @@
   let clickedQuery: DiagramQuery | null = null;
 
   // Diagram hover state (real-time value as mouse moves)
-  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; diagram: DiagramType; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[] } | null = null;
+  let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; diagram: DiagramType; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[]; bounds?: [number, number]; range?: DiagramKind; notice?: string } | null = null;
 
-  function diagramPointValue(...args: Parameters<typeof computeDiagramValueAt>): number | null {
-    try {
-      return computeDiagramValueAt(...args);
-    } catch (error) {
-      if (!(error instanceof Error) || error.message !== DIAGRAM_EXTREMA_UNAVAILABLE) throw error;
-      return null;
-    }
+  function diagramSource(): DiagramSource {
+    const envelope = resultsStore.screen.envelopeActive ? resultsStore.screen.envelope2D : null;
+    const moving = !resultsStore.isEnvelopeActive;
+    const states = !envelope ? [] : moving
+      ? resultsStore.movingLoadEnvelope?.positions.map(p => p.results) ?? []
+      : (envelopeSources(envelope) ?? []) as DiagramSource['envelopeStates'];
+    return { forces: id => resultsStore.getElementForces(id), envelope, envelopeStates: states, moving };
+  }
+
+  function rangeLines(kind: DiagramKind, bounds: [number, number]) {
+    const quantity = kind === 'moment' ? 'moment' : 'force';
+    const symbol = kind === 'moment' ? 'M' : kind === 'shear' ? 'V' : 'N';
+    return bounds.map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
   }
 
   function diagramExtremaNotice(): string {
     return t(DIAGRAM_EXTREMA_UNAVAILABLE);
+  }
+
+  function envelopeStressNotice(): string {
+    return t('colorMap.envelopeNoState');
   }
 
 
@@ -593,7 +604,9 @@
   function draw() {
     if (!ctx) return;
     const shown = resNow();
-    if (import.meta.env.VITE_E2E === '1' && !exportFrame) {
+    const probe = import.meta.env.VITE_E2E === '1' && !exportFrame;
+    if (probe) {
+      canvas.dataset.paintedResults = 'false';
       canvas.dataset.paintedDiagram = 'none';
       delete canvas.dataset.paintedPeak;
       delete canvas.dataset.overlayPeak;
@@ -718,7 +731,7 @@
       const elemMaxes = new Map<number, number>();
 
       if (kind === 'stressRatio' || kind === 'vonMises' || kind === 'sigmaMax' || kind === 'tauMax') {
-        for (const ef of shown.elementForces) {
+        for (const ef of stressMapWithheld() ? [] : shown.elementForces) {
           const elem = displayModel().elements.get(ef.elementId);
           if (!elem) continue;
           const sec = displayModel().sections.get(elem.sectionId);
@@ -1190,6 +1203,7 @@
           elements: modelStore.elements as Map<number, { nodeI: number; nodeJ: number }>,
         };
         drawModeShape(mode.displacements, mdc, uiStore.zoom, animScale, '#4ecdc4');
+        if (probe) canvas.dataset.paintedResults = 'true';
       }
     } else if (mdt === 'bucklingMode' && resultsStore.bucklingResult) {
       const mode = resultsStore.bucklingResult.modes[resultsStore.activeBucklingMode];
@@ -1204,6 +1218,7 @@
           }),
         };
         drawModeShape(mode.displacements, mdc, uiStore.zoom, animScale, '#e96941');
+        if (probe) canvas.dataset.paintedResults = 'true';
       }
     }
 
@@ -1214,12 +1229,13 @@
      */
     if (!shown && dtNow() === 'influenceLine' && resultsStore.influenceLine) {
       drawInfluenceLine(resultsStore.influenceLine, makeDrawContext(), uiStore.zoom, resultsStore.ilAnimating ? resultsStore.ilAnimProgress : undefined);
+      if (probe) canvas.dataset.paintedResults = 'true';
     }
 
-    // Draw results
     if (shown) {
       ctx.globalAlpha = resultsStore.screen.held && !exportFrame ? 0.45 : 1;
       const dt = dtNow();
+      if (probe && (dt !== 'none' || reactionsNow())) canvas.dataset.paintedResults = 'true';
       setDiagramUnitSystem(uiStore.unitSystem);
 
       if (dt === 'deformed') {
@@ -1548,11 +1564,9 @@
         // Negate moment for display (internal: hogging=+, display: sagging=+)
         const displayVal = dt === 'moment' ? -diagramQuery.value : diagramQuery.value;
         const xPos = (diagramQuery.t * 100).toFixed(1);
-        drawTooltip(s.x + 12, s.y - 25, [
-          `${label} = ${fmtQ(displayVal, qty)} ${unitQ(qty)}`,
-          `x/L = ${xPos}%`,
-          ...diagramCertLine(diagramQuery.elementId, dt),
-        ]);
+        drawTooltip(s.x + 12, s.y - 25, diagramQuery.bounds
+          ? [...rangeLines(dt, diagramQuery.bounds), `x/L = ${xPos}%`]
+          : [`${label} = ${fmtQ(displayVal, qty)} ${unitQ(qty)}`, `x/L = ${xPos}%`, ...diagramCertLine(diagramQuery.elementId, dt)]);
       }
     }
 
@@ -1564,8 +1578,8 @@
       // Find element direction for perpendicular line
       const elem = modelStore.elements.get(sq.elementId);
       if (elem) {
-        const ni = modelStore.getNode(elem.nodeI);
-        const nj = modelStore.getNode(elem.nodeJ);
+        const ni = getProjectedNode(elem.nodeI);
+        const nj = getProjectedNode(elem.nodeJ);
         if (ni && nj) {
           const edx = nj.x - ni.x;
           const edy = nj.y - ni.y;
@@ -1619,7 +1633,9 @@
 
         const xPos = (diagramHover.t * 100).toFixed(1);
         if (diagramHover.value === null) {
-          drawTooltip(s.x + 12, s.y - 25, [diagramExtremaNotice(), `x/L = ${xPos}%`]);
+          drawTooltip(s.x + 12, s.y - 25, [diagramHover.notice ?? diagramExtremaNotice(), `x/L = ${xPos}%`]);
+        } else if (diagramHover.bounds && diagramHover.range) {
+          drawTooltip(s.x + 12, s.y - 25, [...rangeLines(diagramHover.range, diagramHover.bounds), `x/L = ${xPos}%`]);
         } else if (diagramHover.lines) {
           // Multi-line tooltip (e.g. deformed mode: ux, uz, θy)
           drawTooltip(s.x + 12, s.y - 25, [
@@ -1651,7 +1667,8 @@
       const hoverNode = findNearestNode(uiStore.worldX, uiStore.worldY, pickTol(PICK_PX.tight));
       if (hoverNode) {
         const lines: string[] = [t('viewport.nodeTooltip').replace('{id}', String(hoverNode.id))];
-        lines.push(`(${fmtCoord(twoD.x(hoverNode.x))}, ${fmtCoord(twoD.z(get2DDisplayedVertical(hoverNode)))}) ${unitQ('length')} [${twoD.horizontal}, ${twoD.vertical}]`);
+        const projected = project2DNode(hoverNode);
+        lines.push(`(${fmtCoord(twoD.x(projected.x))}, ${fmtCoord(twoD.z(projected.y))}) ${unitQ('length')} [${twoD.horizontal}, ${twoD.vertical}]`);
         if (resultsStore.queryable2D) {
           const d = resultsStore.getDisplacement(hoverNode.id);
           if (d) {
@@ -2017,8 +2034,8 @@
         const axis = uiStore.jointAxis;
         const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.loose));
         if (nearElem) {
-          const ni = modelStore.getNode(nearElem.nodeI);
-          const nj = modelStore.getNode(nearElem.nodeJ);
+          const ni = getProjectedNode(nearElem.nodeI);
+          const nj = getProjectedNode(nearElem.nodeJ);
           if (ni && nj) {
             const di = (world.x - ni.x) ** 2 + (world.y - ni.y) ** 2;
             const dj = (world.x - nj.x) ** 2 + (world.y - nj.y) ** 2;
@@ -2054,8 +2071,8 @@
           // Click on bar → split and add hinges at the split point
           const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.loose));
           if (nearElem) {
-            const ni = modelStore.getNode(nearElem.nodeI);
-            const nj = modelStore.getNode(nearElem.nodeJ);
+            const ni = getProjectedNode(nearElem.nodeI);
+            const nj = getProjectedNode(nearElem.nodeJ);
             if (ni && nj && ((nj.x - ni.x) ** 2 + (nj.y - ni.y) ** 2) > 1e-10) {
               // (zero-length guard: a degenerate element would make t NaN)
               const edx = nj.x - ni.x;
@@ -2208,8 +2225,8 @@
           // No node nearby — try element for PointLoadOnElement
           const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.loose));
           if (nearElem) {
-            const ni = modelStore.getNode(nearElem.nodeI);
-            const nj = modelStore.getNode(nearElem.nodeJ);
+            const ni = getProjectedNode(nearElem.nodeI);
+            const nj = getProjectedNode(nearElem.nodeJ);
             if (ni && nj) {
               const dx = nj.x - ni.x;
               const dy = nj.y - ni.y;
@@ -2282,8 +2299,8 @@
         if (query) {
           const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight));
           if (nearElem) {
-            const ni = modelStore.getNode(nearElem.nodeI);
-            const nj = modelStore.getNode(nearElem.nodeJ);
+            const ni = getProjectedNode(nearElem.nodeI);
+            const nj = getProjectedNode(nearElem.nodeJ);
             if (ni && nj) {
               const edx = nj.x - ni.x;
               const edy = nj.y - ni.y;
@@ -2294,15 +2311,15 @@
               const wy = ni.y + t * edy;
               resultsStore.stressQuery = { elementId: nearElem.id, t, worldX: wx, worldY: wy };
               if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
-                const ef = resultsStore.getElementForces(nearElem.id);
-                if (ef) {
-                  const value = diagramPointValue(dt, t, ef);
+                const reading = readDiagram(dt, nearElem.id, t, diagramSource());
+                if (reading) {
+                  const { value, bounds } = reading;
                   if (value === null) {
                     resultsStore.stressQuery = null;
                     clickedQuery = null;
                     uiStore.toast(diagramExtremaNotice(), 'error');
                   } else {
-                    clickedQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, mode: uiStore.selectMode, diagram: dt };
+                    clickedQuery = { elementId: nearElem.id, t, value, bounds, worldX: wx, worldY: wy, mode: uiStore.selectMode, diagram: dt };
                   }
                 }
               }
@@ -2403,20 +2420,20 @@
         if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
           const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight));
           if (nearElem) {
-            const ni = modelStore.getNode(nearElem.nodeI);
-            const nj = modelStore.getNode(nearElem.nodeJ);
+            const ni = getProjectedNode(nearElem.nodeI);
+            const nj = getProjectedNode(nearElem.nodeJ);
             if (ni && nj) {
               const edx = nj.x - ni.x;
               const edy = nj.y - ni.y;
               const lenSq = edx * edx + edy * edy;
               let t = ((world.x - ni.x) * edx + (world.y - ni.y) * edy) / lenSq;
               t = Math.max(0, Math.min(1, t));
-              const ef = resultsStore.getElementForces(nearElem.id);
-              if (ef) {
-                const value = computeDiagramValueAt(dt as 'moment' | 'shear' | 'axial', t, ef);
+              const reading = readDiagram(dt, nearElem.id, t, diagramSource());
+              if (reading?.value === null) uiStore.toast(diagramExtremaNotice(), 'error');
+              else if (reading) {
                 const wx = ni.x + t * edx;
                 const wy = ni.y + t * edy;
-                clickedQuery = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, mode: uiStore.selectMode, diagram: dt };
+                clickedQuery = { elementId: nearElem.id, t, value: reading.value, bounds: reading.bounds, worldX: wx, worldY: wy, mode: uiStore.selectMode, diagram: dt };
               }
             }
           }
@@ -2553,10 +2570,9 @@
             const wy = ni.y + t * edy;
 
             if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
-              const ef = resultsStore.getElementForces(nearElem.id);
-              if (ef) {
-                const value = diagramPointValue(dt, t, ef);
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, diagram: dt };
+              const reading = readDiagram(dt, nearElem.id, t, diagramSource());
+              if (reading) {
+                diagramHover = { elementId: nearElem.id, t, value: reading.value, bounds: reading.bounds, range: dt, worldX: wx, worldY: wy, diagram: dt };
               } else {
                 diagramHover = null;
               }
@@ -2605,38 +2621,28 @@
                 diagramHover = null;
               }
             } else if (dt === 'colorMap') {
-              // Show the colorMap kind's value
-              const ef = resultsStore.getElementForces(nearElem.id);
-              if (ef) {
-                const cmKind = resultsStore.colorMapKind;
-                let value: number | null;
-                let label: string;
-                let qty: 'force' | 'moment' | 'stress' | null;
-                if (cmKind === 'moment' || cmKind === 'momentY' || cmKind === 'momentZ') {
-                  value = diagramPointValue('moment', t, ef);
-                  label = 'M'; qty = 'moment';
-                } else if (cmKind === 'shear' || cmKind === 'shearY' || cmKind === 'shearZ') {
-                  value = diagramPointValue('shear', t, ef);
-                  label = 'V'; qty = 'force';
-                } else if (cmKind === 'axial') {
-                  value = diagramPointValue('axial', t, ef);
-                  label = 'N'; qty = 'force';
-                } else {
-                  // The painter's own value for the stress maps (MPa, or σ/fy for the ratio). This
-                  // used to add |N|, |M| and |V| and call it a ratio, in no unit at all.
-                  const elem = modelStore.elements.get(nearElem.id);
-                  const sec = elem ? modelStore.sections.get(elem.sectionId) : undefined;
-                  const mat = elem ? modelStore.materials.get(elem.materialId) : undefined;
-                  const st = sec && mat ? computeElementStress(ef, sec, mat) : null;
-                  value = !st ? NaN
-                    : cmKind === 'stressRatio' ? (st.ratio ?? NaN)
-                    : cmKind === 'vonMises' ? Math.max(st.vonMisesStart ?? 0, st.vonMisesEnd ?? 0)
-                    : cmKind === 'sigmaMax' ? Math.max(Math.abs(st.sigmaStart ?? 0), Math.abs(st.sigmaEnd ?? 0))
-                    : Math.max(Math.abs(st.tauStart ?? 0), Math.abs(st.tauEnd ?? 0));
-                  label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
-                  qty = cmKind === 'stressRatio' ? null : 'stress';
-                }
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty, diagram: dt };
+              const cmKind = resultsStore.colorMapKind;
+              const force: DiagramKind | null = cmKind === 'moment' || cmKind === 'momentY' || cmKind === 'momentZ' ? 'moment'
+                : cmKind === 'shear' || cmKind === 'shearY' || cmKind === 'shearZ' ? 'shear'
+                : cmKind === 'axial' ? 'axial' : null;
+              if (force) {
+                const reading = readDiagram(force, nearElem.id, t, diagramSource());
+                diagramHover = reading
+                  ? { elementId: nearElem.id, t, value: reading.value, bounds: reading.bounds, range: force, worldX: wx, worldY: wy, label: force === 'moment' ? 'M' : force === 'shear' ? 'V' : 'N', qty: force === 'moment' ? 'moment' : 'force', diagram: dt }
+                  : null;
+              } else if (resultsStore.getElementForces(nearElem.id)) {
+                const ef = resultsStore.loadStateForces(nearElem.id);
+                const elem = modelStore.elements.get(nearElem.id);
+                const sec = elem ? modelStore.sections.get(elem.sectionId) : undefined;
+                const mat = elem ? modelStore.materials.get(elem.materialId) : undefined;
+                const st = ef && sec && mat ? computeElementStress(ef, sec, mat) : null;
+                const value = !ef ? null : !st ? NaN
+                  : cmKind === 'stressRatio' ? (st.ratio ?? NaN)
+                  : cmKind === 'vonMises' ? Math.max(st.vonMisesStart ?? 0, st.vonMisesEnd ?? 0)
+                  : cmKind === 'sigmaMax' ? Math.max(Math.abs(st.sigmaStart ?? 0), Math.abs(st.sigmaEnd ?? 0))
+                  : Math.max(Math.abs(st.tauStart ?? 0), Math.abs(st.tauEnd ?? 0));
+                const label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(ef ? {} : { notice: envelopeStressNotice() }) };
               } else {
                 diagramHover = null;
               }
@@ -3134,7 +3140,10 @@
   // ── Thin wrappers that delegate to spatial-queries.ts, passing what can be picked ──
 
   function findNearestNode(x: number, y: number, maxDist: number) {
-    return _findNearestNode(x, y, maxDist, pickable().nodes);
+    const nodes = pickable().nodes;
+    const drawn = new Map([...nodes].map(([id, node]) => [id, { ...node, ...project2DNode(node) }]));
+    const hit = _findNearestNode(x, y, maxDist, drawn);
+    return hit ? nodes.get(hit.id) ?? null : null;
   }
 
   /** The projected nodes a snap can catch: those drawn. */

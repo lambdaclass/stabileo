@@ -16,7 +16,7 @@ import { t, tp } from '../i18n';
 import type { ElementForces3D } from '../engine/types-3d';
 import { forEachElementVisual } from './scene-sync';
 export { forEachElementVisual };
-import { colourScaleSource } from '../store/result-view';
+import { colourScaleSource, stressMapWithheld } from '../store/result-view';
 import { createDeformedLines, createDeformedShells, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
@@ -478,6 +478,35 @@ export function syncDiagrams3D(ctx: ResultsSyncContext): void {
 // ─── Color map (axialColor / colorMap) ──────────────────────
 
 
+type RenderedItem = { object: THREE.Object3D; material: THREE.Material; geometry: THREE.BufferGeometry | null };
+type RenderedLists = Record<'opaque' | 'transparent' | 'transmissive', readonly RenderedItem[]>;
+
+function hasDrawnVertices(geometry: THREE.BufferGeometry | null): boolean {
+  if (!geometry) return false;
+  const available = geometry.index?.count ?? geometry.getAttribute('position')?.count ?? 0;
+  const { start, count } = geometry.drawRange;
+  return Math.max(0, start) < Math.min(available, start + count);
+}
+
+export function renderedResultLayer(lists: RenderedLists, layer: THREE.Object3D | null): boolean {
+  if (!layer) return false;
+  const submitted = ({ object, material, geometry }: RenderedItem) => {
+    if (!material.visible || material.opacity <= 0 || !hasDrawnVertices(geometry)) return false;
+    for (let ancestor: THREE.Object3D | null = object; ancestor; ancestor = ancestor.parent) {
+      if (ancestor === layer) return true;
+    }
+    return false;
+  };
+  return lists.opaque.some(submitted) || lists.transparent.some(submitted) || lists.transmissive.some(submitted);
+}
+
+export function renderedShellContour(lists: RenderedLists): boolean {
+  const contour = ({ object, material, geometry }: RenderedItem) =>
+    object instanceof THREE.Mesh && object.userData.shellFace && material.visible && material.opacity > 0 &&
+    material.vertexColors && geometry?.hasAttribute('color') && hasDrawnVertices(geometry);
+  return lists.opaque.some(contour) || lists.transparent.some(contour) || lists.transmissive.some(contour);
+}
+
 function axialRangeReader() {
   const envelope = resultsStore.screen.envelopeActive ? envelopeAxialRanges(resultsStore.screen.envelope3D?.axial) : null;
   return (member: ElementForces3D) => {
@@ -510,7 +539,7 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
   }
 
   // Restore default state if not in color mode
-  if (!r3d || (dt !== 'axialColor' && dt !== 'colorMap' && dt !== 'verification')) {
+  if (!r3d || (dt !== 'axialColor' && dt !== 'colorMap' && dt !== 'verification') || stressMapWithheld()) {
     if (ctx.colorMapApplied) {
       clearHeatmapMeshes(ctx);
       forEachElementVisual(ctx, (id, group) => {
@@ -752,11 +781,11 @@ function resetShellGroup(group: THREE.Group): void {
 
 /** Build section props for an element */
 export function getSectionProps(elemId: number) {
-  const elem = modelStore.elements.get(elemId);
+  const elem = (resultsStore.screen.model?.elements ?? modelStore.elements).get(elemId);
   if (!elem) return null;
-  const sec = modelStore.sections.get(elem.sectionId);
+  const sec = (resultsStore.screen.model?.sections ?? modelStore.sections).get(elem.sectionId);
   if (!sec) return null;
-  const mat = modelStore.materials.get(elem.materialId);
+  const mat = (resultsStore.screen.model?.materials ?? modelStore.materials).get(elem.materialId);
   return {
     A: sec.a,
     Iz: sec.iz,
