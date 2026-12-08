@@ -343,7 +343,7 @@ const elementFields = {
   localYx: true, localYy: true, localYz: true, rollAngle: true, offset: true, variableSection: true,
   behaviour: true, cablePretension: true, stiffness: true, semiRigid: true, arc: true, keptOver: true,
   reinforcement: true, unbracedLength: true, kStrong: true, kWeak: true, tensionConnection: true,
-  angleCompression: true, bracing: true, steelLoadHeight: true, composite: true, slabRib: true,
+  angleCompression: true, bracing: true, steelLoadHeight: true, steelSlenderness: true, composite: true, slabRib: true,
 } satisfies Record<keyof Element | 'hingeStart' | 'hingeEnd', true>;
 
 export function requireAuthoredMemberKeys(path: string, value: unknown): Record<string, unknown> {

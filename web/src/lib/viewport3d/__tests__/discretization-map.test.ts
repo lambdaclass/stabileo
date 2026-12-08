@@ -13,6 +13,9 @@ import { ElementsBatched } from '../../three/elements-batched';
 import { createQuadMesh } from '../../three/create-shell-mesh';
 import { applyShellNodalColors, displaceShellFace } from '../../three/stress-heatmap';
 import { syncColorMap3D, type ResultsSyncContext } from '../results-sync';
+import { backgroundChecks } from '../../store/background-checks';
+
+backgroundChecks.set(true);
 
 beforeAll(async () => { await initSolver(); });
 

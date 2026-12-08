@@ -38,20 +38,25 @@ for (const [name, members] of [
 ] as const) {
   it(`known wrong result: #2403 ${name} uses equilibrium moments for Cb`, async () => {
     await capture(CORPUS.find(c => c.name === name)!);
-    for (const [id, comboId] of members) {
-      const force = activePerCombo3D().get(comboId)!.elementForces.find(ef => ef.elementId === id)!;
-      const q = force.qZI!;
-      expect(q).toBe(force.qZJ);
-      const m = (x: number) => Math.abs(force.myStart + x * (force.vzStart + q * x / 2));
-      const root = -force.vzStart / q;
-      const L = force.length;
-      expect(root).toBeGreaterThan(0);
-      expect(root).toBeLessThan(L);
-      const max = Math.max(m(0), m(root), m(L));
-      const cb = 12.5 * max / (2.5 * max + 3 * m(L / 4) + 4 * m(L / 2) + 3 * m(3 * L / 4));
+    for (const [id] of members) {
+      // Whichever demand the verdict rests on, its Cb is the one F.1.1 gives the equilibrium moments of its combination.
+      const cbOf = (comboId: number) => {
+        const force = activePerCombo3D().get(comboId)!.elementForces.find(ef => ef.elementId === id)!;
+        const q = force.qZI!;
+        expect(q).toBe(force.qZJ);
+        const m = (x: number) => Math.abs(force.myStart + x * (force.vzStart + q * x / 2));
+        const root = -force.vzStart / q;
+        const L = force.length;
+        const max = Math.max(m(0), root > 0 && root < L ? m(root) : 0, m(L));
+        return 12.5 * max / (2.5 * max + 3 * m(L / 4) + 4 * m(L / 2) + 3 * m(3 * L / 4));
+      };
+      const candidates = [...activePerCombo3D().keys()].map(cbOf);
       const inputs = verificationStore.steelMap.get(id)!.inputs!;
       expect(inputs.length).toBeGreaterThan(0);
-      for (const input of inputs) expect.soft(input.Cb, `member ${id}`).toBeCloseTo(cb, 12);
+      for (const input of inputs) {
+        const nearest = Math.min(...candidates.map(c => Math.abs(c - input.Cb!)));
+        expect.soft(nearest, `member ${id}`).toBeLessThan(1e-12);
+      }
     }
   });
 }

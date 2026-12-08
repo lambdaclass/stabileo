@@ -248,9 +248,11 @@ describe('what chapter F does not cover is not evaluated, never passed', () => {
     }
   });
 
-  it('a tube or an unknown shape in flexure is held; without moment it is not', () => {
+  it('a tube in flexure is read by F.7, an unknown shape is held; without moment neither is', () => {
     const rhs: SteelDesignParams = { Fy, Fu: 360, E, A: 1764e-6, Iz: 9.0e-6, Iy: 3.1e-6, h: 0.2, b: 0.1, tw: 0.003, tf: 0.003, L: 3, Lb: 3, shape: 'RHS' };
-    expect(verifySteelElement({ elementId: 1, Nu: 0, Muz: 5, Muy: 0, Vu: 1, params: rhs }).overallStatus).toBe('held');
+    const tube = verifySteelElement({ elementId: 1, Nu: 0, Muz: 5, Muy: 0, Vu: 1, params: rhs });
+    expect(tube.flexureZ.clause).toMatch(/^F\.7/);
+    expect((tube.notEvaluated ?? []).map((n) => n.key)).not.toContain('c301.refuse.fShape');
     // In tension with every element connected (D.3(1)): nothing is left out. Without a connection
     // rupture is not evaluated (main, #295), which is what the tension-connection tests pin.
     expect(verifySteelElement({ elementId: 1, Nu: -50, Muz: 0, Muy: 0, Vu: 0, params: { ...rhs, tensionConnection: { allElementsConnected: true } } }).overallStatus).toBe('ok');

@@ -135,7 +135,7 @@ test.describe('@smoke Design — Concrete and Steel are two sub-sections of sizi
 
   test('the steel places open the panels they always opened', async ({ pro: page }) => {
     await designPlace(page, 'steel');
-    await expect(page.getByTestId('pro-steel-panel')).toBeVisible();
+    await expect(page.getByTestId('steel-sheets-panel')).toBeVisible();
     await designPlace(page, 'connections');
     await expect(page.getByTestId('conn-experimental-banner')).toBeVisible();
   });

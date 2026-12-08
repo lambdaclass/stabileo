@@ -15,7 +15,7 @@ export function designSplice(ctx: TypologyContext, m: JointMember, p: TypologyPa
   const pitch = 3 * d, le = Math.max(1.5 * d, 35);
   const checks: TypologyCheck[] = [
     row('J.3.6', 'joint.typ.check.boltShear', Ff / n, b.shear, 'kN'),
-    row('J.3.10', 'joint.typ.check.bearing', Ff / n, Math.min(bearing(d, t, 370), bearing(d, s.tf, s.Fu)), 'kN'),
+    row('J.3.10', 'joint.typ.check.bearing', Ff / n, Math.min(bearing({ d, t, Fu: 370, n, lines: 2, le, pitch }), bearing({ d, t: s.tf, Fu: s.Fu, n, lines: 2, le, pitch })), 'kN'),
   ];
   const ten = tensionStrength({ Ag: s.bf * t / 100, An: (s.bf - 2 * dh) * t / 100, Fy: 240, Fu: 370, boltedPlate: true });
   checks.push(row(ten.governs, 'joint.typ.check.plateTension', Ff, ten.phiRn, 'kN'));

@@ -1,0 +1,28 @@
+/**
+ * The codes a steel verification sheet checks to: the regulation each one is and the project's
+ * steel binding it stands for (`codes/roles.ts`).
+ */
+export type SteelSheetCode = 'cirsoc301-2018' | 'aisc360-22' | 'en1993-1-1';
+
+export interface SteelSheetCodeInfo {
+  name: string;
+  country: 'AR' | 'US' | 'EU';
+  /** The adapter of the project's steel role this code is. */
+  adapterId: string;
+  /** The regulation id of its check rows (`CheckRow.code`). */
+  regulation: string;
+  edition: string;
+}
+
+export const STEEL_SHEET_CODES: Record<SteelSheetCode, SteelSheetCodeInfo> = {
+  'cirsoc301-2018': { name: 'CIRSOC 301-2018', country: 'AR', adapterId: 'cirsoc301-2018', regulation: 'cirsoc-301', edition: '2018' },
+  'aisc360-22': { name: 'ANSI/AISC 360-22', country: 'US', adapterId: 'aisc360-22', regulation: 'aisc-360', edition: '2022' },
+  'en1993-1-1': { name: 'EN 1993-1-1:2005', country: 'EU', adapterId: 'eurocode3', regulation: 'en-1993-1-1', edition: '2005' },
+};
+
+export const STEEL_SHEET_CODE_LIST = Object.keys(STEEL_SHEET_CODES) as SteelSheetCode[];
+
+/** The sheet code a project's steel binding names, CIRSOC 301 when it names none of them. */
+export function sheetCodeOfAdapter(adapterId: string | null | undefined): SteelSheetCode {
+  return STEEL_SHEET_CODE_LIST.find((c) => STEEL_SHEET_CODES[c].adapterId === adapterId) ?? 'cirsoc301-2018';
+}

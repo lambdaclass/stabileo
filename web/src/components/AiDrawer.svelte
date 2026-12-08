@@ -370,10 +370,13 @@
     const extent = extentOf(modelStore.nodes.values());
     try {
       await runGlobalSolve();
-    } finally {
-      restoreDraftView();
-      pendingDraft = null;
+    } catch (e: any) {
+      // The draft stays pending, so it can still be applied again or cancelled.
+      buildError = e?.message || t('ai.fixFailed');
+      return;
     }
+    restoreDraftView();
+    pendingDraft = null;
     if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
     justApplied = true;
 
@@ -507,11 +510,11 @@
   }
 
   function showBuildingDraft(resp: BuildModelResponse) {
-    const depth = historyStore.undoCount;
+    const before = historyStore.lastStep;
     try {
       draftBuilding(resp.building!);
     } catch (err) {
-      if (historyStore.undoCount > depth) historyStore.undo();
+      if (historyStore.lastStep !== before) historyStore.undo();
       throw err;
     }
     resultsStore.clear();

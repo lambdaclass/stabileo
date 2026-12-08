@@ -3,6 +3,7 @@ import {
   AiActionError, buildConversation, buildSystemPrompt, outcomeFromText, outcomeFromToolCall, validateBuildRequest,
 } from '../index';
 import { validateSnapshot } from '../validate-snapshot';
+import { MAX_CONVERSATION_IMAGES } from '../build-model';
 import { generatePortalFrame, generatePortalFrame3d } from '../generators';
 import type { ModelContext } from '../../client';
 import { ensureLocale, setLocale } from '../../../i18n';
@@ -440,5 +441,16 @@ describe('the user axes in the system prompt', async () => {
     expect(text).toContain("Model +X is the user's +X, model +Y is the user's +Z, model +Z (up) is the user's +Y; gravity is the user's −Y");
     expect(text).toContain('left-handed: moments and rotations convert like the axis they turn about, times −1');
     expect(text).toContain('Tools, JSON and the current model below stay in MODEL axes');
+  });
+});
+
+describe('the images sent again with a conversation', () => {
+  const img = (n: number) => ({ mediaType: 'image/png' as const, data: `img${n}` });
+
+  it('sends no image of an older turn once the newer ones fill the cap', () => {
+    const history = [{ role: 'user' as const, content: 'old', images: [img(0), img(1)] }];
+    const turns = buildConversation('new', history as never, undefined, Array.from({ length: MAX_CONVERSATION_IMAGES }, (_, i) => img(10 + i)));
+    expect(turns[0]!.images).toBeUndefined();
+    expect(turns[0]!.content).toMatch(/2 image\(s\)/);
   });
 });
