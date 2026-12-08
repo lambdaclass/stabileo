@@ -2,6 +2,7 @@
   /**
    * The stairs and ramps placed, each a fold. Folded: its name, how it is modeled, its levels and
    * risers. Opened: its name, its section as it stands, and its values to edit again (`StairDraft`).
+   * A plate typed a stair or ramp in Specifications is one too, edited with the same card as there.
    */
   import { modelStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
@@ -9,6 +10,8 @@
   import { elementFold } from '../../../lib/store/element-fold.svelte';
   import { deleteCirculation, storedCirculations } from '../../../lib/model/building/circulation-on-plan';
   import { selectPhysical } from '../../../lib/model/building/edit-physical';
+  import { deleteSlopePlate, plateElements, slopeOfGroup, slopePlateIds } from '../../../lib/model/building/plate-types';
+  import PlateSystemCard from '../spec/PlateSystemCard.svelte';
   import { editCirculation, type CirculationEdit } from '../../../lib/model/building/element-edits';
   import ElementList from './elements/ElementList.svelte';
   import ElementItem from './elements/ElementItem.svelte';
@@ -20,7 +23,11 @@
     return storedCirculations().map((s) => ({ ...s, name: modelStore.model.groups.get(s.id)?.name ?? '', waist: s.quads[0] !== undefined ? modelStore.quads.get(s.quads[0])?.thickness ?? 0.15 : s.circulation.asLoads?.waist ?? 0.15 }))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   });
-  const fold = elementFold(() => rows.map((r) => r.id));
+  const slopes = $derived.by(() => {
+    void modelStore.model.groups; void modelStore.modelVersion;
+    return plateElements(slopePlateIds(), []).filter((e) => e.family === 'slope').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  });
+  const fold = elementFold(() => [...rows.map((r) => r.id), ...slopes.map((e) => e.id)]);
   /** The slab each stair modeled with plates rests on, a joint the analysis cannot solve yet. */
   const onSlab = $derived.by(() => { void modelStore.model.groups; void modelStore.modelVersion; return new Map(buildingIssues().filter((i) => i.kind === 'stairOnSlab' && i.group !== undefined).map((i) => [i.group!, i.slab ?? ''])); });
 
@@ -33,7 +40,7 @@
   }
 </script>
 
-<ElementList title={t('building.elements.stairs')} count={rows.length} testid="building-stairs-placed">
+<ElementList title={t('building.elements.stairs')} count={rows.length + slopes.length} testid="building-stairs-placed">
   {#each rows as r (r.id)}
     <ElementItem id={r.id} name={r.name} kind="stair"
       meta={`${t(r.circulation.asLoads ? 'building.stairs.asLoads' : 'building.stairs.asPlates')} · ${r.circulation.zFrom.toFixed(2)} → ${r.circulation.zTo.toFixed(2)}${r.layout.risers ? ` · ${r.layout.risers} ${t('building.elements.risers')}` : ''}`}
@@ -43,6 +50,12 @@
           <button class="pk-btn" onclick={() => apply(r.id, { asLoads: true })} data-testid="stair-to-loads-{r.name}">{t('building.review.stairAsLoads')}</button></div>
       {/if}
       {#key r.id}<StairDraft name={r.name} circulation={r.circulation} waist={r.waist} onapply={(c) => apply(r.id, c)} />{/key}
+    </ElementItem>
+  {/each}
+  {#each slopes as e (e.id)}
+    <ElementItem id={e.id} name={e.name} kind="stair" meta={`${t(`physical.typ.${e.type}`)} · ${(slopeOfGroup(e.id) * 180 / Math.PI).toFixed(1)}°`}
+      selected={fold.isPicked(e.id)} open={fold.open === e.id} ontoggle={(o) => fold.toggle(e.id, o)} onselect={() => selectPhysical([e.id])} ondelete={() => deleteSlopePlate(e.id)}>
+      <PlateSystemCard el={e} />
     </ElementItem>
   {/each}
 </ElementList>

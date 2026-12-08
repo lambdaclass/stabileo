@@ -19,6 +19,7 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.picker.weight',
     'steelSheet.filter',
     'steelSheet.cut.withWaste',
+    'steelSheet.dd.weldL',
   ],
   fr: [
     'steelSheet.bracing.lb',
@@ -32,9 +33,11 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.country.EU',
     'steelSheet.check.compression',
     'steelSheet.fix.total',
-    'steelSheet.documents',
     'steelSheet.cut.withWaste',
     'steelSheet.cut.total',
+    'steelSheet.dd.unify',
+    'steelSheet.dd.weldL',
+    'steelSheet.order.net',
   ],
   hu: [
     'steelSheet.bracing.lb',
@@ -46,6 +49,7 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.col.interaction',
     'steelSheet.picker.weight',
     'steelSheet.cut.withWaste',
+    'steelSheet.dd.weldL',
   ],
   it: [
     'steelSheet.bracing.lb',
@@ -59,6 +63,7 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.country.AR',
     'steelSheet.count.incomplete',
     'steelSheet.cut.withWaste',
+    'steelSheet.dd.weldL',
   ],
   nl: [
     'steelSheet.bracing.lb',
@@ -71,6 +76,8 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.deflection.read',
     'steelSheet.filter',
     'steelSheet.picker.weight',
+    'steelSheet.dd.weldL',
+    'steelSheet.unify.criteria',
   ],
   tr: [
     'steelSheet.bracing.lb',
@@ -81,6 +88,8 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.col.shear',
     'steelSheet.col.interaction',
     'steelSheet.picker.weight',
+    'steelSheet.dd.weldL',
+    'steelSheet.order.net',
   ],
 };
 

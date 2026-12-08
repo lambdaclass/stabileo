@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../../../lib/steel-sheets/format';
   import { t, tp } from '../../../lib/i18n';
   import { SHEET_COLUMNS, columnRatios } from '../../../lib/steel-sheets/columns';
   import { pieceName } from '../../../lib/steel-sheets/names';
@@ -6,6 +7,8 @@
   import type { MemberVerdict } from '../../../lib/steel-sheets/checkers';
   import type { Proposal } from '../../../lib/steel-sheets/proposals';
   import SteelPieceDetail from './SteelPieceDetail.svelte';
+  import Tip from './Tip.svelte';
+  import { noProposalReason } from '../../../lib/steel-sheets/no-proposal';
 
   /** `selected`: the pieces picked for a change in bulk, by key. */
   let { pieces, sheet, proposals, validated, openKey = $bindable<string | null>(null), selected = $bindable<ReadonlySet<string>>(new Set()), onleave }: {
@@ -21,19 +24,20 @@
   function toggleAll() { selected = allOn ? new Set([...selected].filter((k) => !pieces.some((p) => p.key === k))) : new Set([...selected, ...pieces.map((p) => p.key)]); }
   function toggle(key: string) { const next = new Set(selected); if (next.has(key)) next.delete(key); else next.add(key); selected = next; }
 
-  const f2 = (x: number) => x.toFixed(2);
+  const f2 = (x: number) => num(x, 2);
   const tone = (r: number | null) => (r === null ? 'none' : r > 1 ? 'fail' : r > 0.95 ? 'warn' : validated ? 'ok' : 'prov');
   const verdictKey = (v: MemberVerdict) => (v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`);
   const COLS = 11 + SHEET_COLUMNS.length;
+  let wrapW = $state(0);
 </script>
 
-<div class="spt-wrap">
+<div class="spt-wrap" bind:clientWidth={wrapW}>
   <table class="spt" data-testid="steel-piece-table">
     <thead>
       <tr>
         <th class="ck"><input type="checkbox" checked={allOn} onchange={toggleAll} aria-label={t('steelSheet.bulk.selectAll')} data-testid="steel-select-all" /></th>
         <th>{t('steelSheet.col.piece')}</th><th>{t('steelSheet.col.fn')}</th><th>{t('steelSheet.col.level')}</th><th>{t('steelSheet.col.profile')}</th><th>{t('steelSheet.col.grade')}</th>
-        <th class="n">L</th><th class="n" title={t('steelSheet.bracing.colHint')}>Lb ↑ / ↓</th>
+        <th class="n">L</th><th class="n"><span class="th-tip">Lb ↑ / ↓ <Tip text={t('steelSheet.bracing.colHint')} /></span></th>
         {#each SHEET_COLUMNS as c (c)}<th class="n">{t(`steelSheet.col.${c}`)}</th>{/each}
         <th class="n">{t('steelSheet.col.ratio')}</th><th>{t('steelSheet.col.governs')}</th><th>{t('steelSheet.col.proposal')}</th>
       </tr>
@@ -58,15 +62,15 @@
           <td class="pr" data-testid="steel-piece-proposal" data-ratio={prop?.kind === 'change' ? prop.ratio : undefined} data-depth={prop?.kind === 'change' ? prop.profile.h : undefined}>
             {#if prop?.kind === 'change'}
               {@const dKg = (prop.profile.weight - p.kgPerM) * p.cutLength}
-              <span class="tag">P</span> {prop.profile.name} <span class="dim">{prop.ratio === null ? '' : f2(prop.ratio)} · {dKg >= 0 ? '+' : ''}{dKg.toFixed(1)} kg</span>
+              <span class="tag">P</span> {prop.profile.name} <span class="dim">{prop.ratio === null ? '' : f2(prop.ratio)} · {dKg >= 0 ? '+' : ''}{num(dKg, 1)} kg</span>
             {:else if prop?.kind === 'keep'}<span class="dim">{t('steelSheet.proposal.keep')}</span>
-            {:else if prop?.kind === 'none'}<span class="bad">{t('steelSheet.proposal.none')}</span>
+            {:else if prop?.kind === 'none'}<span class="none-why"><span class="bad">{t('steelSheet.proposal.none')}</span><Tip warn text={noProposalReason(sheet.groups.find((x) => x.key === p.groupKey), tp)} testid="steel-piece-none-why" /></span>
             {:else if p.profile}<span class="dim">…</span>
             {:else}<span class="dim">—</span>{/if}
           </td>
         </tr>
         {#if openKey === p.key}
-          <tr class="detail"><td colspan={COLS}><SteelPieceDetail piece={p} {sheet} proposal={prop ?? null} {validated} {onleave} /></td></tr>
+          <tr class="detail"><td colspan={COLS}><div class="detail-in" style:width={wrapW ? `${wrapW}px` : null}><SteelPieceDetail piece={p} {sheet} proposal={prop ?? null} {validated} {onleave} /></div></td></tr>
         {/if}
       {/each}
     </tbody>
@@ -81,6 +85,7 @@
   .spt td { padding: 5px 6px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; }
   .spt .n { text-align: right; }
   .ck { width: 22px; }
+  .th-tip, .none-why { display: inline-flex; align-items: center; gap: 4px; }
   .row { cursor: pointer; }
   .row:hover { background: var(--st-surface-2); }
   .row.open { background: var(--st-selected-bg); }
@@ -99,5 +104,6 @@
   .bad { color: var(--st-red-text); }
   .tag { display: inline-block; font-size: 0.6rem; font-weight: 700; padding: 0 4px; border-radius: 3px; background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .detail > td { padding: 0; background: var(--st-surface-2); white-space: normal; }
+  .detail-in { position: sticky; left: 0; box-sizing: border-box; }
   .spt-note { margin: 6px 0 0; font-size: 0.68rem; color: var(--st-text-3); }
 </style>

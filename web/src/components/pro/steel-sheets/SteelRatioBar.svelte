@@ -1,14 +1,15 @@
 <script lang="ts">
+  import { num } from '../../../lib/steel-sheets/format';
   /** `validated`: the code is benchmarked (`steel-sheets/maturity.ts`); a pass is green only then. */
   /** `bound`: the ratio is only a lower bound (≥), or the profile is known to exceed 1 without its value (>). */
   let { ratio, validated = false, testid, bound, title }: { ratio: number | null; validated?: boolean; testid?: string; bound?: '≥' | '>'; title?: string } = $props();
   const tone = $derived(ratio === null ? 'none' : bound || ratio > 1 ? 'fail' : ratio > 0.95 ? 'warn' : validated ? 'ok' : 'provisional');
 </script>
 
-<span class="srb {tone}" data-testid={testid} title={title ?? (ratio === null ? '—' : ratio.toFixed(3))}>
+<span class="srb {tone}" data-testid={testid} title={title ?? (ratio === null ? '—' : num(ratio, 3))}>
   {#if ratio === null}<span class="srb-n">—</span>{:else}
     <span class="srb-track"><span class="srb-fill" style:width="{Math.min(ratio, 1) * 100}%"></span></span>
-    <span class="srb-n">{bound ? `${bound} ` : ''}{ratio.toFixed(2)}</span>
+    <span class="srb-n">{bound ? `${bound} ` : ''}{num(ratio, 2)}</span>
   {/if}
 </span>
 

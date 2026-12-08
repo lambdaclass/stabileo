@@ -52,6 +52,7 @@ import { elementFlanges, flangeSegmentsAt, flangesStated, type MemberFlanges, ty
 import { steelCheckerFor } from './steel/member-checkers';
 import { cirsoc301InputsAvailable, momentGradient, momentGradientStations, type MomentReader, type StationMoment } from './steel/moment-gradient';
 import { memberNetArea, memberEndsFor, type MemberEnd, type TensionSectionInput } from './steel/tension-connection';
+import { withTypicalAngle, withTypicalEnds } from './steel/typical-ends';
 import type { GoverningPerElement3D } from './governing-case';
 import type { MemberDesignResult, DesignCheckSummary } from './design-check-results';
 import { isDesigned, isDesignedMember, maskAxialDemand } from './design/behaviour-demands';
@@ -415,6 +416,11 @@ type SteelMaterialData = { fy?: number; e?: number; fu?: number };
  * Pure and exported so a surface can ask the same question the verification path asks, rather
  * than inferring it from an absent result.
  */
+/** A tube's wall, which stands for its webs and its flanges: the catalogue stores the one thickness `t`. */
+export function tubeWall(section: { shape?: string; t?: number }): number | undefined {
+  return (section.shape === 'RHS' || section.shape === 'CHS') && section.t !== undefined && section.t > 0 ? section.t : undefined;
+}
+
 export function missingSteelInputs(
   section: SteelSectionData,
   material: SteelMaterialData,
@@ -431,8 +437,9 @@ export function missingSteelInputs(
   } else if (ang.kind === 'refused' && ang.reason === 'thickness') {
     gaps.push('flangeThickness');
   } else if (ang.kind === 'none') {
-    if (section.tw == null || section.tw <= 0) gaps.push('webThickness');
-    if (section.tf == null || section.tf <= 0) gaps.push('flangeThickness');
+    const wall = tubeWall(section);
+    if ((section.tw ?? wall) == null || (section.tw ?? wall)! <= 0) gaps.push('webThickness');
+    if ((section.tf ?? wall) == null || (section.tf ?? wall)! <= 0) gaps.push('flangeThickness');
   }
   if (section.iy == null || section.iy <= 0) gaps.push('strongAxisInertia');
   // The weak axis and the area are what every limit state starts from; a section without them is
@@ -564,7 +571,7 @@ export function runSteelVerification(
     const len = lengths?.get(ef.elementId);
     const segment = steelSegmentDiagram(ef.elementId, len, stationDiagrams, model);
     const v = checkSteelMember(ef.elementId, demand, section as SteelSectionData, material as SteelMaterialData,
-      steelMemberLengths(elem as never, len ?? { L, Lb: L }, memberEndsFor(ef.elementId, model as never, len?.chain)), segment, spec ? { spec } : {});
+      steelMemberLengths(withTypicalAngle(elem as never, model as never, len?.L ?? L), len ?? { L, Lb: L }, withTypicalEnds(ef.elementId, memberEndsFor(ef.elementId, model as never, len?.chain), model as never)), segment, spec ? { spec } : {});
     if (v) verifs.push(heldOnFirstOrder(v, amplified));
   }
 
@@ -1085,8 +1092,8 @@ function checkCompleteSteelMember(
     Iy: (section as SteelSectionData).iz!,   // checker's WEAK    <- app's weak
     h: section.h!,
     b: section.b!,
-    tw: (section as SteelSectionData).tw!,
-    tf: (section as SteelSectionData).tf!,
+    tw: (section as SteelSectionData).tw ?? tubeWall(section as SteelSectionData)!,
+    tf: (section as SteelSectionData).tf ?? tubeWall(section as SteelSectionData)!,
     /*
      * `L` and `Lb` come from the caller (`engine/steel/unbraced-length.ts`): a member split into
      * elements at nodes where nothing else attaches is ONE unbraced length, because such a node

@@ -1,8 +1,9 @@
 /**
  * What a slab's typology does to the model, not only to its name: a ribbed slab (joists one way,
- * a waffle two ways) is modelled as the solid slab of equal stiffness, and the weight its ribs
- * really have is made up by an area load on the dead case, so the analysis has its stiffness and
- * its weight; the rib geometry is kept as the slab's system, which the ribbed design reads.
+ * a waffle two ways) keeps its topping as the plate and its ribs become members under it
+ * (`slab-ribs.ts`), so the load goes along the ribs and the stiffness is theirs; an area load on the
+ * dead case makes the whole weigh what the slab does. The rib geometry is kept as the slab's
+ * system, which the ribbed design reads.
  */
 import { modelStore } from '../../store/model.svelte';
 import { setSlabSystem } from '../../store/special-floors';
@@ -16,6 +17,7 @@ import { insidePolygon } from './slab-panels';
 import { compositeConcrete, deckOf, hollowCore, CONCRETE_UNIT_WEIGHT } from './slab-catalogue';
 import { angleAxis, spanDegrees, type SpanDir } from './slab-span';
 import { ribbedProperties, CONCRETE_WEIGHT, type RibbedGeometry } from '../../engine/design/slabs/ribbed';
+import { ribSystem, ribWeight } from './slab-ribs';
 
 export interface Ribs { h: number; c: number; spacing: number; rib: number }
 export const DEFAULT_RIBS: Ribs = { h: 0.3, c: 0.05, spacing: 0.6, rib: 0.12 };
@@ -39,10 +41,14 @@ export function ribbedGeometry(typology: string | undefined, r: Ribs): RibbedGeo
   return { h: r.h, c: r.c, spacingX: r.spacing, ...(typology === 'waffle' ? { spacingY: r.spacing } : {}), ribBottom: r.rib, filler: typology === 'waffle' ? 'removable' : 'permanent' };
 }
 
-/** The solid thickness of equal stiffness, and the area load that makes up the ribs' weight (kN/m², may be negative). */
+/**
+ * The plate a ribbed slab keeps, its topping, and the area load that makes the topping and its rib
+ * members (`slab-ribs.ts`) weigh what the slab does (kN/m², may be negative).
+ */
 export function ribbedModel(g: RibbedGeometry): { thickness: number; extraWeight: number } {
   const p = ribbedProperties(g);
-  return { thickness: p.hEq, extraWeight: p.selfWeight - CONCRETE_WEIGHT * p.hEq };
+  const s = ribSystem({ typology: g.spacingY ? 'waffle' : 'joist', ribs: { h: g.h, c: g.c, spacing: g.spacingX, rib: g.ribBottom } }, 0)!;
+  return { thickness: s.topping, extraWeight: p.selfWeight - CONCRETE_WEIGHT * s.topping - ribWeight(s, CONCRETE_WEIGHT) };
 }
 
 /**
@@ -51,10 +57,18 @@ export function ribbedModel(g: RibbedGeometry): { thickness: number; extraWeight
  * weight load it was given then, so a change of type leaves no stale load. Returns what it did.
  */
 export function seatSlabSystem(groupId: number, typology: string | undefined, ribs: Ribs, direction: SpanDir): { thickness: number; extraWeight: number } | null {
+  const before = (modelStore.model.groups.get(groupId)?.data as { ribs?: { loadId?: number } } | undefined)?.ribs;
+  if (before && (typology === 'hollowCore' || typology === 'composite')) {
+    modelStore.batch(() => {
+      if (before.loadId !== undefined && modelStore.model.groups.has(before.loadId)) removeFloorLoadDef(before.loadId);
+      setSlabSystem(`S${groupId}`, null);
+      patchGroupData(groupId, { ribs: undefined });
+      seatDropPanels(groupId);
+    });
+  }
   const precast = seatPrecastSystem(groupId, typology, direction);
   if (precast) return precast;
   const g = ribbedGeometry(typology, ribs);
-  const before = (modelStore.model.groups.get(groupId)?.data as { ribs?: { loadId?: number } } | undefined)?.ribs;
   if (!g && !before) return null;
   const m = g ? ribbedModel(g) : null;
   modelStore.batch(() => {
@@ -139,9 +153,9 @@ export function seatDropPanels(groupId: number): number {
 }
 
 /**
- * A hollow-core or composite slab seated from the catalogue (`slab-catalogue.ts`): the plate is the
- * solid slab as stiff, and the rest of its real weight, more or less than that plate's, is an area
- * load on the dead case. Its depth is the one it was drawn with, kept so seating it again does not
+ * A hollow-core or composite slab seated from the catalogue (`slab-catalogue.ts`): the plate is its
+ * topping, the planks or the deck's ribs are members under it (`slab-ribs.ts`), and the rest of its
+ * real weight, more or less than theirs, is an area load on the dead case. Its depth is the one it was drawn with, kept so seating it again does not
  * compound. A slab of another type loses what an earlier seat gave it. Null when it is neither.
  */
 export function seatPrecastSystem(groupId: number, typology: string | undefined, direction: SpanDir): { thickness: number; extraWeight: number } | null {
@@ -164,22 +178,25 @@ export function seatPrecastSystem(groupId: number, typology: string | undefined,
     }
     const depth = before?.depth ?? o.thickness;
     const rho = modelStore.materials.get(materialId)?.rho ?? CONCRETE_UNIT_WEIGHT;
-    let heq: number, weight: number;
+    let weight: number;
     const extra: Record<string, unknown> = {};
     if (kind === 'hollowCore') {
       const hc = hollowCore(depth, undefined, before?.width);
-      heq = depth * Math.cbrt(hc.inertiaRatio);
       weight = hc.weight;
       extra.hollowCore = { width: hc.width, cores: hc.cores, diameter: hc.diameter };
+      extra.deck = undefined;
     } else {
       const deck = deckOf(before?.deck);
       const cc = compositeConcrete(deck, depth);
-      heq = cc.equivalent;
       weight = cc.area * rho + deck.sheetWeight;
       extra.deck = { height: deck.height, pitch: deck.pitch, bottom: deck.bottom, top: deck.top };
+      extra.hollowCore = undefined;
     }
+    // The plate keeps the topping; the planks or deck ribs are members under it (`slab-ribs.ts`).
+    const ribs = ribSystem({ typology: kind, precast: { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(before?.width ? { width: before.width } : {}) } }, 0)!;
+    const heq = ribs.topping;
     setSlabThickness(groupId, heq);
-    const extraWeight = weight - rho * heq;
+    const extraWeight = weight - rho * heq - ribWeight(ribs, rho);
     const dead = deadCaseId();
     const loadId = dead !== null && Math.abs(extraWeight) > 1e-6 ? addSlabLoad(groupId, dead, extraWeight) : null;
     patchGroupData(groupId, { ...extra, spanDirection: angleAxis(direction), spanAngle: spanDegrees(direction), precast: { depth, ...(before?.deck ? { deck: before.deck } : {}), ...(kind === 'hollowCore' && before?.width ? { width: before.width } : {}), ...(loadId !== null ? { loadId } : {}) } });

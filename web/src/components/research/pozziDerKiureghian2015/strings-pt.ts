@@ -1,0 +1,37 @@
+import type { Strings } from './strings-en';
+import { card } from './card';
+
+export const pt: Strings = {
+  ...card.pt,
+  citation: '”, o método e o exemplo de',
+  referenceLabel: 'Contra o balanço contínuo e uma implementação independente',
+  noPublished: 'O artigo apresenta sua aplicação numérica só em figuras; nenhum número é lido delas aqui.',
+  ideaHeading: 'O que o artigo mostra',
+  idea: 'A aceleração total de um piso é a soma das acelerações totais de todos os modos, e os modos descartados não ficam parados: os altos se movem rigidamente com o solo. Pozzi e Der Kiureghian devolvem essa parte rígida pelo resíduo r = 1 − Σφᵢ Γᵢ dos modos mantidos, Eq. (9), correlacionado com cada resposta modal, Eq. (18). Sem ela, uma combinação modal prevê aceleração nula onde a estrutura toca o solo; com ela, a base se move exatamente com o solo.',
+  modelHeading: 'O balanço',
+  model: 'Um balanço uniforme de 50 m com 1 t/m e EI escolhida para que T₁ = 1 s, como no artigo; 200 elementos com massas horizontais concentradas no solver 2D de produção, cinquenta modos. Suas vinte primeiras frequências coincidem com a viga contínua (Apêndice A) dentro de 0,05%.',
+  inputHeading: 'A excitação',
+  input: 'Nosso espectro de projeto: aceleração máxima do solo de 4 m/s², subindo para 10 m/s² entre 0,04 e 0,15 s, constante até 0,4 s e depois caindo como 1/T, com 5% de amortecimento. Sua densidade espectral compatível vem de dez iterações do ajuste ao espectro; o espectro de aceleração total soma a correção de Sadek et al. citada no artigo.',
+  resultHeading: 'O que obtemos',
+  result: 'Perto da base (a 2,5 m), o CQC com a contribuição rígida dá {r3} m/s² com três modos e {r50} com cinquenta; sem ela, {c3} e {c50}. O SRSS com a contribuição rígida piora à medida que se acrescentam modos, porque os muitos modos altos que trata como independentes estão na verdade todos correlacionados com o solo.',
+  tryHeading: 'Experimente',
+  try: 'Mude o número de modos e a regra e observe o perfil perto da base.',
+  tryOne: 'Um modo',
+  tryNoRigid: 'CQC sem a parte rígida',
+  tryStiff: 'Balanço mais rígido (T₁ = 0,5 s)',
+  checksHeading: 'Verificações',
+  checks: 'Frequências de produção contra o balanço contínuo e massa efetiva de cinquenta modos ({n} verificações, maior diferença {max}). A densidade espectral compatível, as correlações da Eq. (16) e a Eq. (18) em quatro alturas para 1 a 50 modos coincidem com uma implementação independente em Python sem dependências a 10⁻⁹. Na base, a regra devolve exatamente a aceleração do solo com qualquer número de modos.',
+  scopeHeading: 'Escopo',
+  limitations: [
+    'O espectro e os resultados do artigo estão só em figuras; nosso espectro tem a mesma forma, não os mesmos números.',
+    'A regra simples da Eq. (18); a versão com fatores de pico, Eq. (15), e a comparação com históricos no tempo não são reproduzidas.',
+    'Cinquenta modos de um modelo de 200 elementos em vez dos modos fechados da viga contínua.',
+  ],
+  run: 'Recalcular ao vivo', stop: 'Parar', restart: 'Reiniciar', running: 'Calculando…',
+  replay: 'Reprodução pré-calculada (mesmo solver)', live: 'Resultado ao vivo (WASM de produção)', error: 'O cálculo ao vivo falhou',
+  modes: 'Modos', rule: 'Regra', period: 'Primeiro período', mode: 'Modo exibido',
+  rules: { cqcRigid: 'CQC + rígida', cqc: 'CQC', srssRigid: 'SRSS + rígida', srss: 'SRSS' },
+  viewer: 'Aceleração de pico de piso no modelo de produção', viewNote: 'O balanço com a forma modal crescendo com o controle deslizante; a cor é a aceleração de pico de piso da regra escolhida, em m/s².',
+  step: 'Amplitude',
+  pfaAxis: 'Aceleração de pico · m/s²', heightAxis: 'Altura · m', frequencies: 'Frequências dos primeiros modos · Hz',
+};

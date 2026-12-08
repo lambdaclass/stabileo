@@ -18,6 +18,9 @@ import { AISC360 } from '../design/other-codes/steel-codes';
 import { massDensities, spectralModesFrom, timeHistoryFields, G } from '../dynamics/requests';
 import { formatEnclosure, formatDirected } from '../../utils/certificate-format';
 import type { ModalCertificate, PDeltaCertificate, SpectralCertificate, HarmonicCertificate, DynamicsCertificate } from '../certificate-types';
+import { backgroundChecks } from '../../store/background-checks';
+
+backgroundChecks.set(true);
 
 beforeAll(async () => { await initSolver(); });
 

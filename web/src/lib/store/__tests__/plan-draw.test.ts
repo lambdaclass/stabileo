@@ -57,6 +57,22 @@ describe('drawing on the plan', () => {
     expect(planDraw.hover).toEqual({ x: 4, y: 0 });
   });
 
+  it('squares the point under a still pointer when Shift or F8 toggles, and frees it again', () => {
+    planDraw.start('beam');
+    planDraw.setMode('axis');
+    uiStore.nodeCreateZ = 3;
+    planDraw.add({ x: 0, y: 0 });
+    planDraw.hover = { x: 4, y: 0.2 };
+    expect(planDraw.hover).toEqual({ x: 4, y: 0.2 });
+    planDraw.ortho = true;
+    expect(planDraw.hover).toEqual({ x: 4, y: 0 });
+    planDraw.ortho = false;
+    expect(planDraw.hover).toEqual({ x: 4, y: 0.2 });
+    planDraw.orthoLock = true;
+    expect(planDraw.hover).toEqual({ x: 4, y: 0 });
+    planDraw.orthoLock = false;
+  });
+
   it('on a storey, draws its columns from its level up and its beams on its ceiling', () => {
     uiStore.nodeCreateZ = 0;
     planDraw.start('column');

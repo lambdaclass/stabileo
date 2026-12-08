@@ -1,0 +1,154 @@
+{
+  "checks": [
+    {
+      "metric": "relative difference",
+      "name": "frequency 1 against the continuous cantilever",
+      "observed": 0.000011481161131920983,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 2 against the continuous cantilever",
+      "observed": 0.000039836938912396984,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 3 against the continuous cantilever",
+      "observed": 0.00006540194927615855,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 4 against the continuous cantilever",
+      "observed": 0.00009162837309622787,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 5 against the continuous cantilever",
+      "observed": 0.00011780951129527139,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 6 against the continuous cantilever",
+      "observed": 0.0001440023879187374,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 7 against the continuous cantilever",
+      "observed": 0.00017020878000158958,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 8 against the continuous cantilever",
+      "observed": 0.0001964349887193973,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 9 against the continuous cantilever",
+      "observed": 0.00022268813548661262,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 10 against the continuous cantilever",
+      "observed": 0.00024897639940783106,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 11 against the continuous cantilever",
+      "observed": 0.00027530901263927537,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 12 against the continuous cantilever",
+      "observed": 0.00030169627568806695,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 13 against the continuous cantilever",
+      "observed": 0.00032814957115859077,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 14 against the continuous cantilever",
+      "observed": 0.0003546813828918786,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 15 against the continuous cantilever",
+      "observed": 0.00038130531384880824,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 16 against the continuous cantilever",
+      "observed": 0.0004080361074924491,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 17 against the continuous cantilever",
+      "observed": 0.00043488967052599095,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 18 against the continuous cantilever",
+      "observed": 0.00046188309755194033,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 19 against the continuous cantilever",
+      "observed": 0.0004890346985539377,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "relative difference",
+      "name": "frequency 20 against the continuous cantilever",
+      "observed": 0.0005163640275845745,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "metric": "absolute difference",
+      "name": "effective mass of 50 modes against the continuous cantilever",
+      "observed": 0.0024778506753385665,
+      "passed": true,
+      "tolerance": 0.01
+    }
+  ],
+  "command": "cargo test --locked --manifest-path engine/Cargo.toml --test solver pozzi_der_kiureghian_2015 -- --nocapture",
+  "reviews": [],
+  "stage": "first-version"
+}

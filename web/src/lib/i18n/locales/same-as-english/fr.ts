@@ -53,6 +53,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'advanced.positions',
   'advanced.spectralLabel',
   'advanced.stable',
+  'ai.sum.bld.sep',
   'ai.title',
   'analysisRules.pdelta',
   'app.modePro',
@@ -900,4 +901,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.rebar.xlsx',
   'bridge.rebar.type',
   'bridge.rebar.horizontal',
+  'admin.nav.autoresearch',
 ];

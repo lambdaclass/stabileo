@@ -9,7 +9,7 @@ import { PROFILE_FAMILIES, profileToSectionFull, type SteelProfile } from '../..
 import { buildSheet } from '../sheet';
 import { adoptProposals, fixFailing } from '../fix';
 import { proposalFor } from '../proposals';
-import { piecesCsv, cutListCsv } from '../export';
+import { piecesCsv, cutListCsv, steelSheetsWorkbook } from '../export';
 import { cutList } from '../cut-list';
 import { cutSettings, proposalCriteria, setCutSettings } from '../../store/steel-sheets.svelte';
 import { migrateDesignData } from '../../model/design-data';
@@ -223,15 +223,24 @@ describe('the steel sheet', () => {
     solve();
     const sheet = buildSheet('cirsoc301-2018');
     const t = (k: string) => k;
-    const csv = piecesCsv(sheet.pieces, 'beam', new Map(), t).split('\n');
+    const csv = piecesCsv(sheet.pieces, 'beam', new Map(), t, (v) => `state:${v}`).split('\n');
     expect(csv).toHaveLength(2);
     expect(csv[1]).toContain(PROFILE_FAMILIES.IPE[0]!.name);
+    expect(csv[1]).toMatch(/state:(ok|fail|incomplete|skipped)$/);
     setCutSettings({ waste: 0.08, stock: 6 });
     expect(cutSettings()).toMatchObject({ waste: 0.08, stock: 6 });
-    const list = cutList(sheet.pieces.map((p) => ({ key: p.key, role: p.role, name: p.key, profile: p.sectionName, grade: p.gradeName, length: p.length, cutLength: p.cutLength, kgPerM: p.kgPerM, paintPerM: p.paintPerM })), cutSettings());
+    const list = cutList(sheet.pieces.map((p) => ({ key: p.key, role: p.role, name: p.key, profile: p.sectionName, grade: p.gradeName, length: p.length, cutLength: p.cutLength, kgPerM: p.kgPerM, paintPerM: p.paintPerM, verdict: p.verdict })), cutSettings());
     expect(list.marks.map((m) => [m.role, m.count])).toEqual([['column', 2], ['beam', 1]]);
     expect(list.profiles[0]!.bars.map((b) => b.cuts.length)).toEqual([1, 1, 1]);
-    expect(cutListCsv(list, t).split('\n')).toHaveLength(3);
+    expect(cutListCsv(list, t, (v) => v).split('\n')).toHaveLength(3);
+    const book = steelSheetsWorkbook(sheet.pieces, new Map(), list, { ...cutSettings(), round: 500 }, t, (v) => v);
+    expect(book.map((b) => b.name)).toEqual(['steelSheet.role.column', 'steelSheet.role.beam', 'steelSheet.tab.cut', 'steelSheet.order.title']);
+    expect(book[0]!.rows).toHaveLength(3);
+    expect(book[0]!.rows[1]!.at(-1)).toMatch(/^(ok|fail|incomplete|skipped)$/);
+    expect(book[2]!.rows[1]!.at(-1)).toBe(list.marks[0]!.verdict);
+    expect(list.marks[0]!.verdict).toBe('fail');
+    expect(book[3]!.rows[1]![0]).toBe(PROFILE_FAMILIES.IPE[0]!.name);
+    expect(Number(book[3]!.rows[1]!.at(-1)) % 500).toBe(0);
   });
 
   it('reads the proposals after a check, a group at a time, and adopts them from the store', async () => {
@@ -260,9 +269,9 @@ describe('the steel sheet', () => {
     const capped = proposalFor('cirsoc301-2018', beam, { maxDepth: plain.profile.h - 1 })!;
     if (capped.kind === 'change') expect(capped.profile.h).toBeLessThan(plain.profile.h);
     steelSheets.setCriteria({ target: 0.85, maxDepth: 400 });
-    expect(proposalCriteria()).toEqual({ target: 0.85, maxDepth: 400 });
+    expect(proposalCriteria()).toEqual({ target: 0.85, maxDepth: 400, builtUp: false, gapMm: 10 });
     steelSheets.setCriteria({ maxDepth: 0 });
-    expect(proposalCriteria()).toEqual({ target: 0.85 });
+    expect(proposalCriteria()).toEqual({ target: 0.85, builtUp: false, gapMm: 10 });
     expect(migrateDesignData({ steelSheets: { code: 'aisc360-22', cut: { waste: 0.07, stock: 6 }, criteria: { target: 0.3, maxDepth: 500 } } } as never).steelSheets)
       .toEqual({ code: 'aisc360-22', cut: { waste: 0.07, stock: 6 }, criteria: { maxDepth: 500 } });
   });

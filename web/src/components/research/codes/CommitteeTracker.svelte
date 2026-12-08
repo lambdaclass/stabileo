@@ -40,7 +40,7 @@
   const stageIndex = (stage: TrackerStage) => STAGES.indexOf(stage);
 </script>
 
-<section class="ct-wrap" aria-labelledby="ct-heading" data-testid="ca-tracker">
+<section class="ct-wrap" id="tracker" aria-labelledby="ct-heading" data-testid="ca-tracker">
   <h3 id="ct-heading">{tr.heading}</h3>
   <p class="ct-intro">{tr.intro}</p>
 
@@ -54,7 +54,7 @@
     {#each ROWS as row (row.id)}
       {@const item = tr.items[row.id]}
       {@const idx = stageIndex(row.stage)}
-      <li class="ct-card" data-tracker={row.id} data-tracker-stage={row.stage}>
+      <li class="ct-card" id="tracker-{row.id}" data-tracker={row.id} data-tracker-stage={row.stage}>
         <div class="ct-top">
           <div class="ct-head">
             <h4 class="ct-body">{item.body}</h4>
@@ -92,6 +92,7 @@
 <style>
   .ct-wrap {
     margin: 1.5rem 0 1.25rem;
+    scroll-margin-top: 5rem;
   }
   h3 {
     font-size: 1.05rem;
@@ -148,6 +149,7 @@
     border: 1px solid var(--card-hair);
     border-radius: 6px;
     background: var(--card);
+    scroll-margin-top: 5rem;
   }
   .ct-top {
     display: flex;

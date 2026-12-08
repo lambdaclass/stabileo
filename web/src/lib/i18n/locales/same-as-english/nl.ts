@@ -47,6 +47,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "adv.ssiJ",
   "adv.type",
   "advCat.search.stepOf",
+  "ai.sum.bld.sep",
   "ai.title",
   "aids.ortho",
   "aids.snap",
@@ -632,6 +633,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "site.col.start",
   "site.ui.start",
   "slabEd.kind.rib",
+  "spec.plateSystem.type",
   "spectralCase.directions.percentage",
   "spectralCase.directions.srss",
   "stair.blondel",
@@ -706,4 +708,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "wind.other.case",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  'admin.nav.autoresearch',
 ];

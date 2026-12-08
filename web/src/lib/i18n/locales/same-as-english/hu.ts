@@ -22,6 +22,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "adv.ssiJ",
   "advanced.buckling",
   "ai.risk",
+  "ai.sum.bld.sep",
   "ai.title",
   "analysisRules.pdelta",
   "app.betaBadge",
@@ -439,4 +440,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'bridge.plan.y',
   'bridge.plan.r',
   'bridge.rebar.xlsx',
+  'admin.nav.autoresearch',
 ];

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { buildBuildingDetail, flightProfile } from '../slab-detail';
+import { buildBuildingDetail, dimBuildingDetail, flightProfile } from '../slab-detail';
 import { DEFAULT_RIBS } from '../../model/building/slab-systems';
 
 const box = (g: THREE.Object3D) => new THREE.Box3().setFromObject(g);
@@ -142,5 +142,18 @@ describe('the building drawn as built', () => {
     const ribs = j.filter((p) => p.z < 3 - 0.05 - 1e-4);
     const offs = [...new Set(ribs.map((p) => Math.round((across(p) - lo) * 1000) / 1000))].sort((a, b) => a - b);
     expect(offs.slice(0, 4)).toEqual([0.24, 0.36, 0.84, 0.96]);
+  });
+
+  it('under a deformed shape it is dimmed as the members are, so the ribs sagging inside it stay in sight, and comes back as it was', () => {
+    const outline = [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 6 }, { x: 0, y: 6 }];
+    const g = buildBuildingDetail([{ outline, top: 3, typology: 'joist', thickness: 0.3, ribs: { ...DEFAULT_RIBS, direction: 'x' } }], [], [{ a: { x: 0, y: 8 }, b: { x: 6, y: 8 }, z0: 0, z1: 3, thickness: 0.15 }])!;
+    const looks = () => g.children.map((c) => { const m = (c as THREE.Mesh).material as THREE.Material; return [m.opacity, m.transparent, m.depthWrite]; });
+    const before = looks();
+    expect(before.some(([o]) => o === 1), 'the slab drawn opaque').toBe(true);
+    dimBuildingDetail(g, true);
+    for (const [o, t, d] of looks()) { expect(o).toBeLessThanOrEqual(0.2); expect(t).toBe(true); expect(d).toBe(false); }
+    dimBuildingDetail(g, true);
+    dimBuildingDetail(g, false);
+    expect(looks()).toEqual(before);
   });
 });

@@ -13,7 +13,7 @@ export const REPRODUCE = ['(cd lean && lake build CodeContradictions BuildingCod
 
 export const STATS = { codes: 7, continents: 3, checks: 248, findings: 57, proofs: 61, autoProofs: 46, handProofs: 15, dossiers: 4 } as const;
 
-export const HUB = { mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1674, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 } as const;
+export const HUB = { mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1676, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 } as const;
 
 export type Region = 'americas' | 'europe' | 'asia' | 'argentina';
 export const REGIONS: readonly Region[] = ['americas', 'europe', 'asia', 'argentina'];

@@ -99,7 +99,7 @@ describe('the admin OAuth callback', () => {
     expect(replaced).toEqual(['/']);
     expect(url.pathname + url.search).toBe('/');
     expect(adminRoute.isCallback).toBe(false);
-    expect(adminRoute.page).toBe('users');
+    expect(adminRoute.page).toBe('overview');
 
     const { adminApi } = await import('../../lib/api/admin');
     await adminApi.me();
@@ -180,7 +180,8 @@ describe('the admin route', () => {
 
     expect(adminRoute.page).toBe('allowlist');
     expect(pageFromPath('/settings/')).toBe('settings');
-    expect(pageFromPath('/nope')).toBe('users');
+    expect(pageFromPath('/users')).toBe('users');
+    expect(pageFromPath('/nope')).toBe('overview');
     expect(isOAuthCallback('/oauth/callback/')).toBe(true);
 
     adminRoute.navigate('settings');
@@ -190,6 +191,6 @@ describe('the admin route', () => {
 
     visit('/');
     adminRoute.sync();
-    expect(adminRoute.page).toBe('users');
+    expect(adminRoute.page).toBe('overview');
   });
 });

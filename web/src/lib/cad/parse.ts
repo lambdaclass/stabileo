@@ -636,22 +636,56 @@ export function parseCadDxf(text: string, sourceName: string): CadDocument {
 const PLAUSIBLE_MIN_M = 2;
 const PLAUSIBLE_MAX_M = 400;
 const TYPICAL_LOG = Math.log(30); // ~30 m typical plan diagonal
+/** A drawing's median line read in a plausible unit: a door leaf to a wall run, m. */
+const TYPICAL_PIECE_M = [0.02, 20] as const;
+/** With its lines a plausible size, a sheet of several plans side by side can span this much, m. */
+const SHEET_MAX_M = 2000;
 // Above this extent a "more typical" suggestion is treated as inflation: two
 // plausible units are always ~10× apart, and closeness-to-30 m over-picks the
 // larger one for small plans (a real 7.3 m plan → cm reads 73 m). When a smaller
 // plausible unit exists at or under this size, prefer it (don't inflate).
 const INFLATION_GUARD_M = 50;
 
+/**
+ * The drawing's extent without what lies far from the rest: the 2nd to 98th percentile of its
+ * entities' centres. A stray block or title kilometres away inflates `bbox` and misleads the unit
+ * guess; with too few entities to tell, `bbox` itself.
+ */
+export function coreBBox(doc: Pick<CadDocument, 'entities' | 'bbox'>): CadBBox | null {
+  const xs: number[] = [], ys: number[] = [];
+  for (const e of doc.entities) {
+    const b = entityBBox(e);
+    if (b) { xs.push((b.minX + b.maxX) / 2); ys.push((b.minY + b.maxY) / 2); }
+  }
+  if (xs.length < 20) return doc.bbox;
+  return { minX: quantile(xs, 0.02), maxX: quantile(xs, 0.98), minY: quantile(ys, 0.02), maxY: quantile(ys, 0.98) };
+}
+
+const quantile = (v: readonly number[], q: number) => { const s = [...v].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))]!; };
+
+/** The median size of the drawing's lines, polylines and arcs, in its own units; null with too few. */
+export function typicalEntitySize(doc: Pick<CadDocument, 'entities'>): number | null {
+  const sizes: number[] = [];
+  for (const e of doc.entities) {
+    if (e.kind === 'insert' || e.kind === 'text') continue;
+    const b = entityBBox(e);
+    if (b) { const d = Math.hypot(b.maxX - b.minX, b.maxY - b.minY); if (d > 0) sizes.push(d); }
+  }
+  return sizes.length < 20 ? null : quantile(sizes, 0.5);
+}
+
 export function suggestUnitFromExtent(
   bbox: CadBBox | null,
   current: CadUnit,
+  typicalSize: number | null = null,
 ): { suggested: CadUnit; currentExtentM: number; suggestedExtentM: number } | null {
   if (!bbox) return null;
   const raw = Math.max(bbox.maxX - bbox.minX, bbox.maxY - bbox.minY);
   if (!(raw > 0) || !Number.isFinite(raw)) return null;
   const units: CadUnit[] = ['m', 'cm', 'mm'];
   const extM = (u: CadUnit) => raw * CAD_UNIT_SCALE[u];
-  const plausible = (u: CadUnit) => extM(u) >= PLAUSIBLE_MIN_M && extM(u) <= PLAUSIBLE_MAX_M;
+  const pieceOk = (u: CadUnit) => typicalSize === null || (typicalSize * CAD_UNIT_SCALE[u] >= TYPICAL_PIECE_M[0] && typicalSize * CAD_UNIT_SCALE[u] <= TYPICAL_PIECE_M[1]);
+  const plausible = (u: CadUnit) => pieceOk(u) && extM(u) >= PLAUSIBLE_MIN_M && extM(u) <= (typicalSize === null ? PLAUSIBLE_MAX_M : SHEET_MAX_M);
   // Best plausible unit = the one whose extent is closest to a typical plan.
   const plausibleUnits = units.filter(plausible);
   const ranked = plausibleUnits

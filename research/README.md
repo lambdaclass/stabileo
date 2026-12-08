@@ -33,6 +33,13 @@ The plan every page and contribution follows is [DESIGN.md](DESIGN.md).
 | `benchmarks/macneal-harder-1985/` | Production engine accuracy cases using the shared benchmark page format |
 | `benchmarks/mattiasson-elastica/` | Production corotational cantilever against independent elliptic integrals and Mattiasson's table as reproduced by Nanakorn & Vu (2006) |
 | `benchmarks/cqc-1981/` | First version, 1 review round: close building modes, production modal + spectrum solvers versus closed form |
+| `benchmarks/der-kiureghian-1981/` | First version: the paper's five-storey building on the production modal solver; its random-vibration combination rules against Figure 6 and Table I |
+| `benchmarks/der-kiureghian-neuenhofer-1992/` | First version: the paper's two-span beam under multi-support excitation; production modes and influence factors, the paper's correlation integrals and Eq. (25) against Tables II–IX |
+| `benchmarks/menun-der-kiureghian-1998/` | First version: CQC3 (1998) and the elliptical envelopes of response vectors (2000) on our curved bridge after the paper's Figure 2; production modal maxima against the production spectrum solver |
+| `benchmarks/pozzi-der-kiureghian-2015/` | First version: peak floor acceleration by CQC with the rigid contribution of truncated modes on the paper's T₁ = 1 s cantilever |
+| `benchmarks/igusa-der-kiureghian-1985/` | First version: floor response spectra with oscillator–structure interaction on the paper's nuclear plant model; perturbation formulas against the exact tuned pair |
+| `benchmarks/wang-der-kiureghian-2014/` | First version: multiple-support response spectrum analysis with load-dependent Ritz vectors on the 1992 two-span beam; Ritz vectors against modes for 3, 6 and 9 vectors |
+| `benchmarks/smeby-der-kiureghian-1985/` | First version: modal combination for two horizontal components along unknown principal axes on the 1998 curved bridge; critical angle, Wilson–Button angle, random direction and random epicentre along a fault |
 | `benchmarks/navier-plate/` | First version: one simply supported plate, production DKT vs the thin-plate Navier series and MITC4 (hard support) vs the Reissner–Mindlin series; published `results/stabileo_results.json` |
 | `benchmarks/lee-frame-1968/` | First-version pinned Lee frame, production arc-length replay, mesh and step study, first-peak comparison with a measured reading of a published figure and a tabulated later solution (2 review rounds) |
 | `numerical-methods/riks-crisfield/` | Production arc-length benchmarks against closed-form snap-through paths, with native/WASM parity checks |

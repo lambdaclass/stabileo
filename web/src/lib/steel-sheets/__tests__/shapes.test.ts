@@ -64,6 +64,15 @@ describe('the steel sheets read the shapes the member checker used to leave out'
       expect(m.verdict).toBe('ok');
     });
 
+    it(`${code}: a catalogue tube is checked by its one wall, square by F.7 and round by F.8`, () => {
+      for (const [name, clause] of [['HF SHS 100x100x5', /^F\.?7$/], ['HF CHS 114.3x5', /^F\.?8$/]] as const) {
+        const e = beam(name);
+        const m = buildSheet(code).pieces.flatMap((p) => p.members).find((x) => x.elementId === e)!;
+        expect(m.reasonKeys, name).not.toContain('steelSheet.reason.noCheck');
+        expect(m.rows.some((r) => clause.test(r.clause ?? '') && r.ratio !== null), name).toBe(true);
+      }
+    });
+
     it(`${code}: a compact tee bent about its axis of symmetry is read elastically`, () => {
       const e = beam('T 25x25x3.2');
       const m = buildSheet(code).pieces.flatMap((p) => p.members).find((x) => x.elementId === e)!;

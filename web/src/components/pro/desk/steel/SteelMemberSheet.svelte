@@ -7,6 +7,7 @@
    * The same sheet shows the members of the other materials (timber, aluminium, cold-formed,
    * composite) from their own rows (`store/material-check.svelte.ts`): pass `rows` and `elementId`.
    */
+  import { num } from '../../../../lib/steel-sheets/format';
   import type { CheckRow } from '../../../../lib/design-contract';
   import { t, tp } from '../../../../lib/i18n';
   import { teAll } from '../../../../lib/i18n/engine-text';
@@ -33,9 +34,9 @@
 </script>
 
 <div class="sms" data-testid={given ? 'member-rows-sheet' : 'steel-member-sheet'}>
-{#if v?.fabrication?.basis === 'undeclared'}<p class="sms-head" data-testid="steel-sheet-fabrication">{tp('steel.sheet.fabricationUndeclared', { rolled: v.fabrication.rolled.ratio.toFixed(2), welded: v.fabrication.welded.ratio.toFixed(2), shown: t(`steel.fabrication.${v.fabrication.governs}`) })}</p>{/if}
-{#if v?.loadHeight?.basis === 'undeclared'}<p class="sms-head" data-testid="steel-sheet-load-height">{v.loadHeight.web ? tp('steel.sheet.loadHeightBoth', { top: v.loadHeight.top.ratio.toFixed(2), web: v.loadHeight.web.ratio.toFixed(2) }) : tp('steel.sheet.loadHeightTop', { top: v.loadHeight.top.ratio.toFixed(2) })}</p>{/if}
-{#if e}<p class="sms-head">{sec?.name ?? '—'} · {tp('steel.sheet.lengthWeight', { l: len.toFixed(2), kg: kg.toFixed(1) })} · {tp('steel.sheet.worst', { r: worst.toFixed(2) })}</p>{/if}
+{#if v?.fabrication?.basis === 'undeclared'}<p class="sms-head" data-testid="steel-sheet-fabrication">{tp('steel.sheet.fabricationUndeclared', { rolled: num(v.fabrication.rolled.ratio, 2), welded: num(v.fabrication.welded.ratio, 2), shown: t(`steel.fabrication.${v.fabrication.governs}`) })}</p>{/if}
+{#if v?.loadHeight?.basis === 'undeclared'}<p class="sms-head" data-testid="steel-sheet-load-height">{v.loadHeight.web ? tp('steel.sheet.loadHeightBoth', { top: num(v.loadHeight.top.ratio, 2), web: num(v.loadHeight.web.ratio, 2) }) : tp('steel.sheet.loadHeightTop', { top: num(v.loadHeight.top.ratio, 2) })}</p>{/if}
+{#if e}<p class="sms-head">{sec?.name ?? '—'} · {tp('steel.sheet.lengthWeight', { l: num(len, 2), kg: num(kg, 1) })} · {tp('steel.sheet.worst', { r: num(worst, 2) })}</p>{/if}
   <table class="sms-t">
     <thead><tr><th>{t('steel.sheet.check')}</th><th>{t('steel.sheet.clause')}</th><th class="num">{t('steel.sheet.demand')}</th><th class="num">{t('steel.sheet.capacity')}</th><th class="num">η</th></tr></thead>
     <tbody>
@@ -43,9 +44,9 @@
         <tr class:bad={(r.ratio ?? 0) > 1} class:on={open === i} onclick={() => (open = open === i ? null : i)} data-testid="steel-sheet-row-{i}">
           <td><button class="sms-row" aria-expanded={open === i}>{label(r)}</button>{#if r.combination}<span class="sms-c"> · {r.combination}</span>{/if}</td>
           <td>{r.clause}</td>
-          <td class="num">{r.demand !== undefined ? `${r.demand.toFixed(1)} ${r.unit ?? ''}` : ''}</td>
-          <td class="num">{r.capacity !== undefined ? `${r.capacity.toFixed(1)} ${r.unit ?? ''}` : ''}</td>
-          <td class="num">{r.ratio !== null ? r.ratio.toFixed(2) : '—'}</td>
+          <td class="num">{r.demand !== undefined ? `${num(r.demand, 1)} ${r.unit ?? ''}` : ''}</td>
+          <td class="num">{r.capacity !== undefined ? `${num(r.capacity, 1)} ${r.unit ?? ''}` : ''}</td>
+          <td class="num">{r.ratio !== null ? num(r.ratio, 2) : '—'}</td>
         </tr>
         {#if open === i && (r.derivationMessages?.length || r.derivation?.length)}
           <tr class="sms-d"><td colspan="5"><pre data-testid="steel-sheet-derivation">{(r.derivationMessages?.length ? teAll(r.derivationMessages) : r.derivation ?? []).join('\n')}</pre>{#if r.bucklingMode}<BucklingModeFigure mode={r.bucklingMode} />{/if}</td></tr>

@@ -95,8 +95,8 @@ describe('registry', () => {
 
   it('prompt lists sections', () => {
     const text = promptText('2d');
-    expect(text).toContain('IPE 300 (a=0.005380, iz=0.00008356, iy=0.000006040)');
-    expect(text).toContain('HEB 300 (a=0.01490, iz=0.0002517, iy=0.00008563)');
+    expect(text).toContain('IPE 300 (a=0.005380, iy=0.00008356, iz=0.000006040)');
+    expect(text).toContain('HEB 300 (a=0.01490, iy=0.0002517, iz=0.00008563)');
     expect(text).toContain('leave j out');
     expect(text).not.toMatch(/\bj=/);
   });

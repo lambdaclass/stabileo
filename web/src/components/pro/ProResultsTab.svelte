@@ -287,6 +287,8 @@
     if (!isForceDiagram || queryScope === 'selected') return;
     if (queryElementIds.length === 0) return;
     const target = new Set(queryElementIds);
+    // A query over every member marks nothing: the whole model in the selection colour hides the diagram it reads.
+    if (target.size >= modelStore.elements.size) return;
     untrack(() => {
       // Never override a MANUAL selection (click / box-select): the query
       // pushes its set only over result-driven or empty selections, so a
