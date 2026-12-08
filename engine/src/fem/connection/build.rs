@@ -109,6 +109,12 @@ impl PlateMesh {
     }
 }
 
+/// Layers of elements across the ring round a bolt hole: one at the default mesh, more as the
+/// mesh is refined, so a finer mesh is finer there too.
+fn ring_layers(mesh_factor: f64) -> usize {
+    (1.0 / mesh_factor).round().max(1.0) as usize
+}
+
 fn mesh_plate(input: &ConnectionInput, index: usize, model: &mut Model) -> Result<PlateMesh, String> {
     let plate = &input.plates[index];
     let normal = cross(&plate.u, &plate.v);
@@ -127,7 +133,7 @@ fn mesh_plate(input: &ConnectionInput, index: usize, model: &mut Model) -> Resul
         let s = dot(&sub(&plate.origin, &bolt.position), &normal) / across;
         let relative = sub(&along(&bolt.position, &axis, s), &plate.origin);
         let hole = 0.5 * bolt.hole_diameter;
-        rings.push(Ring { centre: [dot(&relative, &plate.u), dot(&relative, &plate.v)], hole, outer: (0.5 * bolt.head_diameter).max(hole + input.options.bearing_ring * bolt.diameter), layers: 1 });
+        rings.push(Ring { centre: [dot(&relative, &plate.u), dot(&relative, &plate.v)], hole, outer: (0.5 * bolt.head_diameter).max(hole + input.options.bearing_ring * bolt.diameter), layers: ring_layers(input.options.mesh_factor) });
         ring_bolts.push(b);
     }
     let extent = plate.outline.iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |m, p| [m[0].min(p[0]), m[1].min(p[1]), m[2].max(p[0]), m[3].max(p[1])]);

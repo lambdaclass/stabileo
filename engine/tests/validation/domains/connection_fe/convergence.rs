@@ -81,5 +81,5 @@ fn the_stress_at_a_re_entrant_corner_rises_with_every_mesh_and_is_never_verified
     assert!(results.windows(2).all(|w| w[1].plates[0].max_stress > w[0].plates[0].max_stress));
     let rise = results[3].plates[0].max_stress / results[0].plates[0].max_stress;
     let motion = study(&results.iter().map(|r| (size_of(r, area), r.ends[1].displacement[1])).collect::<Vec<_>>());
-    assert!(rise > 1.3 && motion.spread < 0.05, "the peak rises {rise} times while the plate's motion moves {}", motion.spread);
+    assert!(rise > 1.3 && motion.spread.unwrap() < 0.05, "the peak rises {rise} times while the plate's motion moves {:?}", motion.spread);
 }

@@ -812,6 +812,7 @@ fn on_finer_meshes_an_end_plate_joint_governed_by_its_bolts_converges() {
     let cases = on_meshes(end_plate_joint, &[1.3, 1.0, 0.77, 0.59]);
     let bolt = study(&cases, |c| c.analysis.bolts.iter().map(|b| b.tension).fold(0.0, f64::max));
     assert!(matches!(bolt.verdict, Verdict::Bounded | Verdict::Verified | Verdict::Uncorroborated), "{bolt:?}");
-    assert!(bolt.spread < 0.01, "the bolts' tension moves less than 1 %: {}", bolt.spread);
+    assert!(bolt.spread.unwrap() < 0.01, "the bolts' tension moves less than 1 %: {:?}", bolt.spread);
     assert!(cases.iter().all(|c| (c.utilization - cases[3].utilization).abs() < 0.03 * cases[3].utilization), "its utilization moves less than 3 %: {:?}", cases.iter().map(|c| c.utilization).collect::<Vec<_>>());
 }
+
