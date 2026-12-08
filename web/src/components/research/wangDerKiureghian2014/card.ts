@@ -11,4 +11,5 @@ export const card = {
   nl: { title: 'Ritz-vectoren die weten waar de belasting zit', lead: 'Responsspectrumanalyse voor meerdere steunpunten met belastingsafhankelijke Ritz-vectoren op de ligger met twee overspanningen: hoeveel vectoren tegen hoeveel eigenvormen opwegen.' },
   ru: { title: 'Векторы Ритца, которые знают, где приложена нагрузка', lead: 'Расчёт по спектру ответа при многоопорном воздействии с векторами Ритца, зависящими от нагрузки, на двухпролётной балке: сколько векторов заменяют сколько форм.' },
   id: { title: "Vektor Ritz yang tahu di mana bebannya", lead: "Analisis spektrum respons tumpuan jamak dengan vektor Ritz yang bergantung pada beban pada balok dua bentang: berapa banyak vektor yang setara dengan berapa banyak ragam." },
+  ja: { title: "荷重の位置を知る Ritz ベクトル", lead: "二径間の梁で、荷重依存の Ritz ベクトルを用いた多点入力応答スペクトル解析：何本のベクトルが何個のモードに相当するか。" },
 };

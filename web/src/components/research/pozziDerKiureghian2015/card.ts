@@ -11,4 +11,5 @@ export const card = {
   nl: { title: 'Vloerversnelling en de eigenvormen die je wegliet', lead: 'CQC voor de piekvloerversnelling met de starre bijdrage van de weggelaten eigenvormen, op de uitkragende ligger met T₁ = 1 s uit het artikel: met die bijdrage volstaan drie eigenvormen, zonder zijn vijftig niet genoeg.' },
   ru: { title: 'Ускорение перекрытий и отброшенные формы', lead: 'CQC для пикового ускорения перекрытий с жёстким вкладом отброшенных форм, на консоли с T₁ = 1 s из статьи: с ним хватает трёх форм, без него мало и пятидесяти.' },
   id: { title: "Percepatan lantai dan ragam yang Anda tinggalkan", lead: "CQC untuk percepatan lantai puncak dengan kontribusi kaku dari ragam yang dipotong, pada kantilever T₁ = 1 s dalam makalah: dengan kontribusi itu tiga ragam sudah cukup, tanpanya lima puluh pun tidak." },
+  ja: { title: "床加速度と、省いたモード", lead: "論文の T₁ = 1 s の片持ち梁で、打ち切ったモードの剛体的寄与を含む床の最大加速度の CQC：寄与を含めれば三つのモードで足り、含めなければ五十でも足りません。" },
 };

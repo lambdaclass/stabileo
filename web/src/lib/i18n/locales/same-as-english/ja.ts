@@ -246,6 +246,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "steelSheet.col.interaction",
   "steelSheet.col.shear",
   "steelSheet.cut.withWaste",
+  "steelSheet.dd.weldL",
   "steelSheet.deflection.limit",
   "steelSheet.deflection.ratio",
   "steelSheet.fileName",
