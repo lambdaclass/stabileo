@@ -1527,7 +1527,7 @@ jobs:
       contents: read
       actions: write
     runs-on: ${{ (vars.STABILEO_SELF_HOSTED == 'true' && vars.STABILEO_TIMING_POOL == 'true' && (github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule'))) && fromJSON('["self-hosted","stabileo-timing"]') || 'ubuntu-24.04' }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: [changes, wasm]
     if: needs.changes.outputs.web == 'true' && needs.changes.outputs.retest == 'true'
     strategy:
