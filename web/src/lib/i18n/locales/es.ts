@@ -972,7 +972,7 @@ const es: Record<string, string> = {
   'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'LIBRE Y ABIERTO · CÁLCULO ESTRUCTURAL',
   'landing.heroH': 'Análisis estructural con IA. Cada resultado, verificado.',
-  'landing.heroP': 'Pórticos, reticulados y edificios en 2D y 3D, calculados en tu navegador sin instalar nada y contrastados con otros siete programas de elementos finitos. Describe la estructura y la IA arma el modelo, listo para calcular.',
+  'landing.heroP': 'Pórticos, reticulados y edificios en 2D y 3D, calculados en tu navegador sin instalar nada y contrastados con otros siete programas de elementos finitos. Modela a mano como siempre, o describe la estructura y la IA arma el modelo, listo para calcular.',
   'landing.heroCtaPrimary': 'Abrir el editor',
   'landing.heroBlogLink': 'Leer nuestro blog',
   'landing.heroMetaA': 'Funciona en los navegadores actuales',
