@@ -90,6 +90,7 @@ describe('a generated draft on the canvas', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); });
 
   it('replaces the model in one undo step, with its loads and self-weight in the dead case', () => {
+    uiStore.analysisMode = 'pro';
     modelStore.addNode(0, 0, 0);
     const { spec, topology } = parseShed(SHED);
     const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');

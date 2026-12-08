@@ -300,7 +300,7 @@
       msg.building = b;
       msg.changeSummary = 'kind' in b ? planBuildingSummary(b) : buildingSummary(b);
     }
-    msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', material) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
+    msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', material, inPro) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
       .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
     msg.findings = draftFindings();
     const entry = msg.turn === undefined ? undefined : conversationHistory[msg.turn];
@@ -982,7 +982,7 @@
     let placed = { material: '', assumptionKeys: [] as string[] };
     const draft = placeDraft(() => { placed = placeGenerated(spec, new Date().toISOString()); });
     pendingDraft = draft;
-    const kept = carryHandEdits(generatedAssumptions(spec, request, placed.material), before?.assumptions ?? [], before?.edited ?? []);
+    const kept = carryHandEdits(generatedAssumptions(spec, request, placed.material, inPro), before?.assumptions ?? [], before?.edited ?? []);
     pushDraftMessage({
       role: 'ai',
       text: resp.message,

@@ -8,6 +8,7 @@
  * check, which is the verification's own (`verdictFor`); it never changes the model.
  */
 import { modelStore } from '../store/model.svelte';
+import { uiStore } from '../store/ui.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { modelSanityReview } from '../pro/diagnostics-list';
 import { findingMessage } from '../engine/model-sanity';
@@ -71,7 +72,8 @@ function lateralLoads(out: SeniorItem[]): void {
   const cases = (type: string) => modelStore.model.loadCases.filter((c) => c.type === type && loaded.has(c.id));
   const wind = cases('W'), quake = cases('E');
   if (!wind.length && !quake.length) {
-    out.push({ key: 'lateral', status: 'warn', title: t('senior.lateralMissing'), why: t('senior.lateralWhy') });
+    // In Basic it is said, not asked of: wind and earthquake by code are PRO's.
+    out.push({ key: 'lateral', status: uiStore.analysisMode === 'pro' ? 'warn' : 'info', title: t('senior.lateralMissing'), why: t('senior.lateralWhy') });
     return;
   }
   // What the generator wrote them from: the wind speed and zone it saved, the base shear of the plan.
@@ -198,7 +200,8 @@ export async function seniorReview(): Promise<SeniorReview> {
   const out: SeniorItem[] = [];
   engineReview(out);
   lateralLoads(out);
-  await steelChecks(out);
+  // Steel design is PRO's: Basic has no CIRSOC 301 to check against.
+  if (uiStore.analysisMode === 'pro') await steelChecks(out);
   deflections(out);
   uplift(out);
   const w = weight(out);

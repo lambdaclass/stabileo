@@ -16,6 +16,7 @@ import type { CombinationCode } from '../codes/families/load-codes';
 import { DEFAULT_WIND_DYNAMICS } from '../engine/loads/wind-dynamics';
 import { tp } from '../i18n';
 import { showGravityCases } from '../store/gravity-cases-view';
+import { uiStore } from '../store/ui.svelte';
 
 /**
  * The connections a light welded truss has, declared so the CIRSOC 301 checks can run on a draft:
@@ -140,7 +141,10 @@ function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {
 export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: string; assumptionKeys: string[] } {
   const topology = topologyOf(spec);
   const built = buildGenerated(spec, topology, generatedName(spec));
-  const shedLoads = spec.generator === 'shed' && spec.deadLoad !== null && topology.members.some((m) => m.role === 'purlin');
+  // The code's loads, their combinations and a self-weight per case are PRO's: Basic solves the
+  // drafted gravity loads with its own self-weight.
+  const pro = uiStore.analysisMode === 'pro';
+  const shedLoads = pro && spec.generator === 'shed' && spec.deadLoad !== null && topology.members.some((m) => m.role === 'purlin');
   const g = shedLoads ? { ...built, json: { ...built.json, loads: [] } } : built;
   modelStore.batch(() => {
     applyGeneratedModel(g, { source: SOURCE[spec.generator] ?? 'generator-structure', atIso, params: { generator: spec.generator, ...spec.params } });
@@ -150,8 +154,11 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
     if (shedLoads) placeShedLoads(spec, topology);
     showGravityCases();
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
-    if (spec.deadLoad !== null && modelStore.analysis?.selfWeight === undefined && dead !== undefined) {
+    if (spec.deadLoad !== null && pro && modelStore.analysis?.selfWeight === undefined && dead !== undefined) {
       modelStore.adoptAnalysis({ selfWeight: [{ caseId: dead, ...GRAVITY_SELF_WEIGHT }] });
+    } else if (spec.deadLoad !== null && !pro) {
+      uiStore.includeSelfWeight = true;
+      uiStore.selfWeightCaseId = null;
     }
   });
   return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions] };

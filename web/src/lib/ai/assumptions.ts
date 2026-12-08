@@ -176,7 +176,7 @@ export function assumptionLines(list: readonly Assumption[]): string[] {
 }
 
 /** What a generated structure assumes (a shed, a truss, a vault…), each with where it came from. */
-export function generatedAssumptions(g: GeneratedSpec, text: string, material: string): Assumption[] {
+export function generatedAssumptions(g: GeneratedSpec, text: string, material: string, pro = true): Assumption[] {
   const out: Assumption[] = [];
   const truss = (p: Omit<TrussParams, 'spanM'>) => tp('ai.as.trussValue', {
     kind: t(`generator.truss.${p.kind}`), web: t(`generator.webPattern.${p.webPattern}`),
@@ -211,7 +211,7 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
       { key: 'dead', label: t('ai.as.roofDead'), value: `${fmt(g.deadLoad)} kN/m²`, source: loadMentioned(text, g.deadLoad) ? 'message' : 'assistant', edit: [{ field: 'deadLoad', value: g.deadLoad, unit: 'kN/m²' }] },
       { key: 'live', label: t('ai.as.roofLive'), value: `${fmt(g.liveLoad)} kN/m²`, source: loadMentioned(text, g.liveLoad) ? 'message' : 'assistant', edit: [{ field: 'liveLoad', value: g.liveLoad, unit: 'kN/m²' }] },
       { key: 'selfWeight', label: t('ai.as.selfWeight'), value: t('ai.as.selfWeightValue'), source: 'app' },
-      ...(g.generator === 'shed' ? siteAssumptions(g.site, text) : [{ key: 'wind', label: t('ai.as.wind'), value: t('ai.as.windValue'), source: 'app' as const }]),
+      ...(g.generator === 'shed' && pro ? siteAssumptions(g.site, text) : [{ key: 'wind', label: t('ai.as.wind'), value: t('ai.as.windValue'), source: 'app' as const }]),
     );
   } else {
     out.push({ key: 'loads', label: t('ai.as.loads'), value: t('ai.as.noLoads'), source: 'app' });

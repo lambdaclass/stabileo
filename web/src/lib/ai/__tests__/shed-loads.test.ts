@@ -16,6 +16,8 @@ import { initSolver } from '../../engine/wasm-solver';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { deflectionChecks } from '../../store/serviceability';
 import { seniorReview } from '../../review/senior-review';
+import { toolDefinitions } from '../capabilities/registry';
+import { buildPromptParts } from '../capabilities/build-model';
 import { candidateSection, catalogueProfileOf, membersFor } from '../../store/steel-optimise.svelte';
 import { verdictFor } from '../../engine/steel/profile-optimise';
 import { checkSteelMember } from '../../engine/verification-service';
@@ -253,3 +255,27 @@ describe('the site of a tool call', () => {
     expect(call.input.site).toMatchObject({ wind_speed_m_s: 51, seismic_zone: 3, place: 'Neuquén, Neuquén' });
   });
 });
+
+describe('a shed drafted in Basic 3D', () => {
+  it('solves its gravity loads with Basic\'s own self-weight, balanced, and is offered no PRO tool', { timeout: 120_000 }, async () => {
+    uiStore.analysisMode = '3d';
+    modelStore.clear(); historyStore.clear();
+    try {
+      place(SHED);
+      expect(modelStore.analysis?.selfWeight ?? []).toEqual([]);
+      expect(uiStore.includeSelfWeight).toBe(true);
+      expect(await runGlobalSolve()).toMatchObject({ ok: true });
+      const r = await seniorReview();
+      expect(r.items.some((i) => i.key.startsWith('sanity-equilibrium'))).toBe(false);
+      expect(r.items.some((i) => i.key.startsWith('steel-'))).toBe(false);
+      expect(r.items.find((i) => i.key === 'lateral')?.status).toBe('info');
+      const tools = toolDefinitions('3d', false, false) as unknown as Array<{ name: string; input_schema: { properties: Record<string, unknown> } }>;
+      expect(tools.some((t) => t.name === 'compare_shed_options')).toBe(false);
+      expect(tools.find((t) => t.name === 'create_shed')!.input_schema.properties.site).toBeUndefined();
+      expect(buildPromptParts('es', '3d', undefined, undefined, undefined, false).system).not.toContain('compare_shed_options');
+    } finally {
+      uiStore.analysisMode = 'pro';
+    }
+  });
+});
+
