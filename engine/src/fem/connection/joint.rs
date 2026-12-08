@@ -317,6 +317,7 @@ pub enum CheckKind {
     AnchorShearBreakout,
     AnchorPryout,
     AnchorInteraction,
+    AnchorFriction,
     /// Detailing rules: reported apart, they never make the joint's utilization.
     BoltSpacing,
     BoltEdge,
@@ -851,7 +852,7 @@ fn checks(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) ->
 fn anchor_checks_of(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) -> Vec<Check> {
     let Some(foundation) = assembly.connection.foundations.first() else { return Vec::new() };
     let pedestal = foundation.pedestal.clone().or_else(|| foundation.block.as_ref().map(|b| PedestalInput {
-        length: b.length, width: b.width, depth: b.depth, offset: b.offset, compressive_strength: b.compressive_strength, cracked: true, lambda: 1.0, supplementary_reinforcement: false,
+        length: b.length, width: b.width, depth: b.depth, offset: b.offset, compressive_strength: b.compressive_strength, cracked: true, lambda: 1.0, supplementary_reinforcement: false, friction: None,
     }));
     let Some(pedestal) = pedestal else { return Vec::new() };
     let Some(plate) = assembly.connection.plates.iter().position(|p| p.id == foundation.plate) else { return Vec::new() };
@@ -877,8 +878,10 @@ fn anchor_checks_of(input: &JointInput, assembly: &Assembly, result: &Connection
         AnchorCheck::ShearBreakout => CheckKind::AnchorShearBreakout,
         AnchorCheck::Pryout => CheckKind::AnchorPryout,
         AnchorCheck::Interaction => CheckKind::AnchorInteraction,
+        AnchorCheck::Friction => CheckKind::AnchorFriction,
     };
-    anchor_checks(&pedestal, &anchors).into_iter().map(|a| {
+    let compression = result.foundations.iter().find(|f| f.plate == foundation.plate).map_or(0.0, |f| f.force);
+    anchor_checks(&pedestal, &anchors, compression).into_iter().map(|a| {
         let ratio = if a.capacity > 0.0 { a.demand / a.capacity } else if a.demand > 0.0 { f64::MAX } else { 0.0 };
         Check { part: a.anchor.map_or_else(|| ANCHORS.to_string(), |k| ids[k].clone()), kind: kind(a.check), demand: a.demand, capacity: a.capacity, ratio, decides: true }
     }).collect()
