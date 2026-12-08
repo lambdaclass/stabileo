@@ -968,7 +968,7 @@ const pt: Translations = {
   'landing.reload': "Tentar novamente",
   'landing.navResearch': 'Pesquisa',
   'landing.navAutoresearch': 'Autoresearch',
-  'landing.ebHero': 'LIVRE E ABERTO · CÁLCULO ESTRUTURAL',
+  'landing.ebHero': 'CÓDIGO ABERTO · CÁLCULO ESTRUTURAL',
   'landing.heroH': 'Análise estrutural com IA. Cada resultado, verificado.',
   'landing.heroP': 'Modele gratuitamente qualquer estrutura em 2D ou 3D, de uma viga simples até um edifício completo. Crie o modelo manualmente ou com inteligência artificial e resolva-o com um motor de elementos finitos comparado com outros programas de cálculo.',
   'landing.heroCtaPrimary': 'Abrir o editor',

@@ -1058,7 +1058,7 @@ const it: Translations = {
   'landing.reload': "Riprova",
   'landing.navResearch': "Ricerca",
   'landing.navAutoresearch': "Autoresearch",
-  'landing.ebHero': "GRATUITO E APERTO · ANALISI STRUTTURALE",
+  'landing.ebHero': "OPEN SOURCE · ANALISI STRUTTURALE",
   'landing.heroH': "Analisi strutturale con l’IA. Ogni risultato verificato.",
   'landing.heroP': "Modella gratis qualsiasi struttura in 2D o 3D, da una semplice trave a un edificio completo. Crea il modello a mano o con l’intelligenza artificiale e risolvilo con un motore agli elementi finiti verificato con altri programmi di calcolo.",
   'landing.heroCtaPrimary': "Apri l’editor",

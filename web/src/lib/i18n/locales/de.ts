@@ -371,7 +371,7 @@ const de: Translations = {
   'landing.reload': "Erneut versuchen",
   'landing.navResearch': 'Forschung',
   'landing.navAutoresearch': 'Autoresearch',
-  'landing.ebHero': 'KOSTENLOS UND OFFEN · TRAGWERKSBERECHNUNG',
+  'landing.ebHero': 'OPEN SOURCE · TRAGWERKSBERECHNUNG',
   'landing.heroH': 'Tragwerksberechnung mit KI. Jedes Ergebnis geprüft.',
   'landing.heroP': 'Modellieren Sie kostenlos jedes Tragwerk in 2D oder 3D, vom einfachen Träger bis zum ganzen Gebäude. Erstellen Sie das Modell von Hand oder mit künstlicher Intelligenz und berechnen Sie es mit einem Finite-Elemente-Löser, der mit anderen Statikprogrammen abgeglichen ist.',
   'landing.heroCtaPrimary': 'Editor öffnen',

@@ -12,3 +12,5 @@ with a baseline, a mid-height guide and a middle date, and keeps its title and b
 
 The landing no longer counts the programs the solver is compared with, in the hero and in the
 verification section: the list keeps growing, and what matters is that every result is checked.
+
+The line above the heading reads "Open source · Structural analysis".

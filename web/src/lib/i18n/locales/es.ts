@@ -970,7 +970,7 @@ const es: Record<string, string> = {
   'landing.reload': "Reintentar",
   'landing.navResearch': 'Investigación',
   'landing.navAutoresearch': 'Autoresearch',
-  'landing.ebHero': 'LIBRE Y ABIERTO · CÁLCULO ESTRUCTURAL',
+  'landing.ebHero': 'CÓDIGO ABIERTO · CÁLCULO ESTRUCTURAL',
   'landing.heroH': 'Análisis estructural con IA. Cada resultado, verificado.',
   'landing.heroP': 'Modelá gratis cualquier estructura en 2D o 3D, desde una simple viga hasta un edificio completo. Creá el modelo manualmente o con inteligencia artificial y resolvelo con un motor de elementos finitos contrastado con otros programas de cálculo.',
   'landing.heroCtaPrimary': 'Abrir el editor',

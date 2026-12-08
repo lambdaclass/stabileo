@@ -378,7 +378,7 @@ const tr: Translations = {
   'landing.reload': "Yeniden dene",
   'landing.navResearch': 'Araştırma',
   'landing.navAutoresearch': 'Autoresearch',
-  'landing.ebHero': 'ÜCRETSİZ VE AÇIK · YAPI ANALİZİ',
+  'landing.ebHero': 'AÇIK KAYNAK · YAPI ANALİZİ',
   'landing.heroH': 'Yapay zekâ ile yapısal analiz. Her sonuç doğrulanmış.',
   'landing.heroP': '2B veya 3B her yapıyı, basit bir kirişten eksiksiz bir binaya kadar ücretsiz modelleyin. Modeli elle ya da yapay zekâyla oluşturun ve diğer hesap programlarıyla karşılaştırılmış bir sonlu eleman çözücüsüyle çözün.',
   'landing.heroCtaPrimary': 'Düzenleyiciyi aç',
