@@ -1926,5 +1926,13 @@
   "steel-slenderness-limits": {
     "title": "Batas kelangsingan D.1 dan E.2 CIRSOC 301",
     "explanation": "CIRSOC 301-2018 mensyaratkan kL/r ≤ 200 pada tekan (E.2) dan ≤ 300 pada tarik (D.1), 150 dan 250 pada aksi dinamis selain angin; pemeriksaan tidak mengevaluasi keduanya. Setiap batang baja dengan gaya aksial kini membawa batas yang sesuai dengan gayanya, dan batang yang melampauinya gagal. Pada batang dapat dinyatakan aksi dinamis, desain yang ditentukan oleh tarik (tanpa batas tekan), atau kabel atau batang bulat prategang (tanpa batas tarik). Jalankan ulang pemeriksaan baja."
+  },
+  "slab-shells-face-up": {
+    "explanation": "Pelat yang digambar searah jarum jam dilihat dari atas, segi empat yang diubah menjadi bentang tangga, dan tangga yang ditempatkan sebelum 2026-12-02 memiliki cangkang dengan sumbu z lokal mengarah ke bawah, sehingga momen dan tegangannya bertanda sebaliknya dan pembacaan panel pelat mengira momen positif sebagai momen negatif. Mesh baru menghadap ke atas, dan saat proyek dibuka, cangkang pelat, tangga, dan ramp yang menghadap ke bawah dibalik bersama beban sudut, beban lokal, gradien termal, dan eksentrisitas lokalnya. Perpindahan dan reaksi tidak berubah; periksa ulang desain pelat.",
+    "title": "Cangkang pelat, tangga, dan ramp menghadap ke atas, bagaimanapun digambarnya"
+  },
+  "slab-systems-as-ribs": {
+    "explanation": "Pelat dari pelat lantai adalah lapisan penutupnya dan rusuknya adalah batang di bawahnya, pada arah sebenarnya, sehingga beban mengalir sepanjang rusuk ke tumpuannya. Hitung dan periksa ulang lantai bertipe balok anak, waffle, berongga, atau komposit beserta yang memikulnya.",
+    "title": "Pelat berusuk, satu arah, dan pracetak dianalisis bersama rusuknya"
   }
 }

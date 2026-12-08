@@ -10,4 +10,5 @@ export const card = {
   zh: { title: '知道荷载位置的 Ritz 向量', lead: '在两跨连续梁上用荷载相关 Ritz 向量进行多点激励反应谱分析：多少个向量相当于多少阶模态。' },
   nl: { title: 'Ritz-vectoren die weten waar de belasting zit', lead: 'Responsspectrumanalyse voor meerdere steunpunten met belastingsafhankelijke Ritz-vectoren op de ligger met twee overspanningen: hoeveel vectoren tegen hoeveel eigenvormen opwegen.' },
   ru: { title: 'Векторы Ритца, которые знают, где приложена нагрузка', lead: 'Расчёт по спектру ответа при многоопорном воздействии с векторами Ритца, зависящими от нагрузки, на двухпролётной балке: сколько векторов заменяют сколько форм.' },
+  id: { title: "Vektor Ritz yang tahu di mana bebannya", lead: "Analisis spektrum respons tumpuan jamak dengan vektor Ritz yang bergantung pada beban pada balok dua bentang: berapa banyak vektor yang setara dengan berapa banyak ragam." },
 };

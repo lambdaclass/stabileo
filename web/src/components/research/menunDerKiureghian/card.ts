@@ -10,6 +10,7 @@ export const cqc3Card = {
   zh: { title: '地震从哪个方向来？', lead: '在一座曲线桥上应用 CQC3 规则：地面运动各个方向下的反应、临界角，以及它所取代的 30% 和 40% 规则。' },
   nl: { title: 'Van welke kant komt de aardbeving?', lead: 'De CQC3-regel op een gebogen brug: de respons voor elke oriëntatie van de grondbeweging, de kritieke hoek en de 30%- en 40%-regel die ze vervangt.' },
   ru: { title: 'С какой стороны приходит землетрясение?', lead: 'Правило CQC3 на криволинейном мосту: реакция для любой ориентации движения грунта, критический угол и правила 30% и 40%, которые оно заменяет.' },
+  id: { title: "Dari sisi mana gempa datang?", lead: "Aturan CQC3 pada jembatan lengkung: respons untuk setiap orientasi gerakan tanah, sudut kritis, serta aturan 30% dan 40% yang digantikannya." },
 };
 
 export const envelopeCard = {
@@ -24,4 +25,5 @@ export const envelopeCard = {
   zh: { title: '用椭圆代替矩形', lead: '地震反应向量的椭圆包络：桥墩底部的一对弯矩，由一个椭圆界定，而各自峰值构成的矩形会高估它。' },
   nl: { title: 'Een ellips in plaats van een rechthoek', lead: 'Elliptische omhullenden van seismische responsvectoren: het momentenpaar aan de voet van een brugpijler, begrensd door een ellips die door de rechthoek van afzonderlijke pieken wordt overschat.' },
   ru: { title: 'Эллипс вместо прямоугольника', lead: 'Эллиптические огибающие векторов сейсмической реакции: пара моментов в основании стойки моста, ограниченная эллипсом, который прямоугольник отдельных пиков завышает.' },
+  id: { title: "Elips sebagai ganti kotak", lead: "Selubung elips untuk vektor respons seismik: pasangan momen di dasar kolom jembatan, dibatasi oleh elips yang ditaksir terlalu besar oleh kotak puncak-puncak terpisah." },
 };

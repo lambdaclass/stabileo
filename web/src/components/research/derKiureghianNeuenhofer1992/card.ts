@@ -10,4 +10,5 @@ export const card = {
   zh: { title: '三个支座同时受激的桥', lead: '在论文的两跨连续梁上应用多点激励反应谱方法：行波效应、相干性损失及其对挠度、弯矩和剪力的影响，并与表 II–IX 对比。' },
   nl: { title: 'Een brug die op drie steunpunten wordt geschud', lead: 'De responsspectrummethode voor meerdere steunpunten op de ligger met twee overspanningen van het artikel: golfdoorgang, coherentieverlies en hun effect op doorbuiging, moment en dwarskracht, vergeleken met de tabellen II–IX.' },
   ru: { title: 'Мост, который трясут на трёх опорах', lead: 'Спектральный метод для многоопорного воздействия на двухпролётной балке из статьи: прохождение волны, потеря когерентности и их влияние на прогиб, момент и поперечную силу, в сравнении с таблицами II–IX.' },
+  id: { title: "Jembatan yang diguncang di tiga tumpuan", lead: "Metode spektrum respons tumpuan jamak pada balok dua bentang dalam makalah: lintasan gelombang, hilangnya koherensi, dan pengaruhnya pada lendutan, momen, dan geser, dibandingkan dengan Tabel II–IX." },
 };

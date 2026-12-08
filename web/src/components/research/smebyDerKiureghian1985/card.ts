@@ -10,4 +10,5 @@ export const card = {
   zh: { title: '地震从哪个方向来', lead: '在曲线桥上，针对沿未知主轴的两个水平分量进行模态组合：临界角、随机方向，以及沿断层随机分布的震中。' },
   nl: { title: 'Uit welke richting de aardbeving komt', lead: 'Modale combinatie voor twee horizontale componenten langs onbekende hoofdassen op de gebogen brug: de kritieke hoek, een willekeurige richting en een willekeurig epicentrum langs een breuk.' },
   ru: { title: 'Откуда приходит землетрясение', lead: 'Комбинирование форм для двух горизонтальных компонент вдоль неизвестных главных осей на криволинейном мосту: критический угол, случайное направление и случайный эпицентр вдоль разлома.' },
+  id: { title: "Dari arah mana gempa datang", lead: "Kombinasi modal untuk dua komponen horizontal sepanjang sumbu utama yang tidak diketahui pada jembatan lengkung: sudut kritis, arah acak, dan episentrum acak di sepanjang sesar." },
 };
