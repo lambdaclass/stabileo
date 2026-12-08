@@ -31,7 +31,11 @@ export function studyData(id: number): StudyReportData | null {
   const run = jointStudies.runOf(id);
   const current = jointStudies.current(id);
   const geometry = current && run?.geometry ? run.geometry : build.geometry;
-  return { study, input: build.input, geometry, cases: current && run ? run.cases : study.cases.map(() => null), ...(current && run ? { seconds: run.seconds } : {}) };
+  const stability = jointStudies.stabilityCurrent(id) ? jointStudies.stabilityOf(id) : null;
+  return {
+    study, input: build.input, geometry, cases: current && run ? run.cases : study.cases.map(() => null), ...(current && run ? { seconds: run.seconds } : {}),
+    ...(stability && stability.status === 'done' && (stability.buckling || stability.stiffness) ? { stability: { buckling: stability.buckling, stiffness: stability.stiffness } } : {}),
+  };
 }
 
 export function reportInput(ids: readonly number[], projectFallback: string): JointReportInput {

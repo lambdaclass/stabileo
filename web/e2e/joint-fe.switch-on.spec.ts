@@ -297,6 +297,62 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
+  test('@smoke a joint of the model buckles at a multiple of its forces, its connection is classified by its stiffness and the model takes that stiffness', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    expect(await page.evaluate((file) => window.__stabileoActions.loadProject(file), cantilever())).toBe(true);
+    await solveModel(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-pick').click();
+    const desk = page.getByTestId('joint-workspace');
+    await desk.locator('[data-testid="joint-start-node"][data-node="2"]').check();
+    await desk.getByTestId('joint-start-take').click();
+    await expect(desk.getByTestId('joint-study')).toHaveCount(1);
+
+    const analyses = desk.getByTestId('joint-analyses');
+    await analyses.locator('summary').click();
+    await analyses.getByTestId('joint-analysis-buckling').check();
+    await analyses.getByTestId('joint-analysis-stiffness').check();
+    await expect(analyses.getByTestId('joint-stiffness-member')).toBeVisible();
+    await expect(analyses.getByTestId('joint-stiffness-span')).toHaveValue('4');
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+    await desk.getByTestId('joint-fe-find-limit').uncheck();
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('joint-tab-stability')).toHaveAttribute('aria-selected', 'true', { timeout: 240_000 });
+
+    const stability = desk.getByTestId('joint-stability');
+    await expect(stability.getByTestId('joint-buckling-verdict')).toContainText('αcr');
+    const modes = stability.getByTestId('joint-buckling-mode');
+    expect(await modes.count()).toBeGreaterThan(0);
+    await modes.first().click();
+    await expect(modes.first()).toHaveClass(/on/);
+    await expect(stability.getByTestId('joint-stiffness-chart').locator('polyline')).toHaveCount(1);
+    await expect(stability.getByTestId('joint-stiffness-values')).toContainText('kN·m/rad');
+    await expect(stability.getByTestId('joint-stiffness-ec3')).toHaveText(/\S/);
+
+    await stability.getByTestId('joint-stiffness-apply').click();
+    const end = await page.evaluate(() => {
+      const file = JSON.parse((window.__stabileo as unknown as { serializeProject(): string }).serializeProject()) as { snapshot: { elements: [number, { semiRigid?: { i?: { ky: number }; j?: unknown } }][] } };
+      return file.snapshot.elements.find(([id]) => id === 2)?.[1]?.semiRigid;
+    });
+    expect(end?.i?.ky).toBeGreaterThan(0);
+    expect(end?.j).toBeUndefined();
+
+    await desk.getByTestId('joint-report-open').click();
+    const report = page.getByTestId('joint-report');
+    await expect(report.getByTestId('joint-report-busy')).toHaveCount(0, { timeout: 60_000 });
+    const doc = (await report.getByTestId('joint-report-preview').getAttribute('srcdoc'))!;
+    expect(doc).toContain('αcr');
+    expect(doc).toContain('Sj,ini');
+    expect(doc).toContain('EN 1993-1-8 5.2.2.5');
+    expect(doc).not.toContain('jointReport.');
+    expect(doc).not.toContain('jointStudy.');
+    await report.getByTestId('joint-report-close').click();
+    expect(errors).toEqual([]);
+  });
+
   test('@smoke forces of a truss node that leave its node out of balance are said, balanced on the chord it bears on, and drawn', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];
