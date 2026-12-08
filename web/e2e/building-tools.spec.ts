@@ -66,7 +66,6 @@ test.describe('@smoke the Building mode in steps', () => {
     await expect(page.getByTestId('material-kind')).toHaveValue('hormigon');
     await page.getByTestId('material-search').fill('H-25');
     await page.getByTestId('material-list').locator('button.row').first().click();
-    await page.getByTestId('material-apply').click();
     await expect(page.getByTestId('pro-material-modal')).toHaveCount(0);
     await expect(page.getByTestId('building-material-column').locator('option:checked')).toHaveText('H-25');
   });
