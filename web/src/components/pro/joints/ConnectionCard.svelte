@@ -159,6 +159,16 @@
     </div>
     <FasteningField label={tp('jointStudy.seam.legsToSupport', { name: nameOf(c.to) })} value={c.supportJoin} onchange={(supportJoin) => set({ supportJoin })} testid="joint-seam-support" rowsLabel={t('jointStudy.bolt.count')} />
     <FasteningField label={tp('jointStudy.seam.legsToWeb', { name: member?.name ?? '' })} value={c.memberJoin} onchange={(memberJoin) => set({ memberJoin })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.count')} />
+  {:else if c.kind === 'seat'}
+    <div class="cc-row">
+      <label class="cc-inline">{t('jointStudy.cleat.angle')}
+        <input class="cc-angle" list="joint-cleat-angles" value={c.angle} onchange={(e) => { const v = e.currentTarget.value.trim(); if (v) set({ angle: v }); }} data-testid="joint-seat-angle" />
+      </label>
+      <datalist id="joint-cleat-angles">{#each CLEAT_ANGLES as a (a)}<option value={a}></option>{/each}</datalist>
+      <NumberField label={t('jointStudy.plate.length')} value={c.length} auto={null} onchange={(v) => set({ length: v })} testid="joint-seat-length" />
+    </div>
+    <FasteningField label={tp('jointStudy.seam.legsToSupport', { name: nameOf(c.to) })} value={c.supportJoin} onchange={(supportJoin) => set({ supportJoin })} testid="joint-seam-support" rowsLabel={t('jointStudy.bolt.count')} />
+    <FasteningField label={tp('jointStudy.seam.legsToWeb', { name: member?.name ?? '' })} value={c.memberJoin} onchange={(memberJoin) => set({ memberJoin })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.count')} />
   {:else if c.kind === 'lap'}
     <FasteningField label={tp('jointStudy.seam.memberTo', { name: member?.name ?? '' })} value={c.join} onchange={(join) => set({ join })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.count')} />
   {:else if c.kind === 'basePlate'}
