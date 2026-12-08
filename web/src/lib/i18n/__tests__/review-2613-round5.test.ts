@@ -99,7 +99,7 @@ it('the Dutch and Italian copy reads as the English it translates', async () => 
 
 const shellSharedWithEnglish: Record<string, string[]> = {
   es: ['errorPct'], de: ['editorLoadCase'], hu: ['editorLoadCase'], fr: ['verdict', 'verdictHeading', 'validationHeading'],
-  tr: ['viewer'], nl: ['viewer', 'editorLoadCase'],
+  tr: ['viewer'], nl: ['viewer', 'editorLoadCase'], id: ['viewer', 'editorLoadCase'], pl: ['viewer'],
 };
 
 it.each(PUBLIC_LOCALES.filter(locale => locale !== 'en'))('%s renders the shell benchmark page and card in its own language', locale => {

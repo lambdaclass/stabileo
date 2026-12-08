@@ -35,6 +35,26 @@ export const archCard = {
     title: 'Насколько тонкой может быть каменная арка?',
     hook: 'Жёсткие вуссуары, без растяжения: найдите наименьшую толщину круговой арки и нагрузку, при которой кольцо обрушивается, с помощью линейной программы и всех шарнирных механизмов.',
   },
+  id: {
+    title: 'Seberapa tipis lengkung batu dapat dibuat?',
+    hook: 'Voussoir kaku, tanpa tarik: temukan tebal minimum lengkung lingkaran dan beban yang membuat cincin runtuh, dengan program linear dan setiap mekanisme sendi.',
+  },
+  ja: {
+    title: '石のアーチはどこまで薄くできるか',
+    hook: '剛なせり石、引張なし。線形計画法とすべてのヒンジ機構を使って、円弧アーチの最小厚さと、リングが崩壊する荷重を求めます。',
+  },
+  vi: {
+    title: 'Một vòm đá có thể mỏng đến mức nào?',
+    hook: 'Các viên đá cứng, không chịu kéo: tìm chiều dày nhỏ nhất của một vòm tròn và tải trọng làm một vành sụp đổ, bằng quy hoạch tuyến tính và mọi cơ cấu khớp.',
+  },
+  ko: {
+    title: '석조 아치는 얼마나 얇을 수 있을까?',
+    hook: '인장이 없는 강체 쐐기석: 선형계획법과 모든 힌지 메커니즘으로 원형 아치의 최소 두께와 링이 붕괴하는 하중을 구합니다.',
+  },
+  pl: {
+    title: 'Jak cienki może być kamienny łuk?',
+    hook: 'Sztywne klińce, brak rozciągania: znajdź najmniejszą grubość łuku kołowego i obciążenie, które powoduje zniszczenie pierścienia, za pomocą programowania liniowego i wszystkich mechanizmów przegubowych.',
+  },
   zh: {
     title: '石拱可以有多薄？',
     hook: '刚性拱石，不承受拉力：用线性规划和所有铰机构，求出圆弧拱的最小厚度，以及使拱环倒塌的荷载。',

@@ -9,6 +9,11 @@ export const TRANSLATION_FILES = Object.freeze({
   it: 'web/src/lib/provenance/result-change-translations/it.json',
   nl: 'web/src/lib/provenance/result-change-translations/nl.json',
   ru: 'web/src/lib/provenance/result-change-translations/ru.json',
+  id: 'web/src/lib/provenance/result-change-translations/id.json',
+  ja: 'web/src/lib/provenance/result-change-translations/ja.json',
+  vi: 'web/src/lib/provenance/result-change-translations/vi.json',
+  ko: 'web/src/lib/provenance/result-change-translations/ko.json',
+  pl: 'web/src/lib/provenance/result-change-translations/pl.json',
 });
 export const NUMBERED = 'numbered.json';
 export const LEGACY = 'web/src/lib/provenance/result-changes.json';

@@ -10,6 +10,11 @@ export const cqc3Card = {
   zh: { title: '地震从哪个方向来？', lead: '在一座曲线桥上应用 CQC3 规则：地面运动各个方向下的反应、临界角，以及它所取代的 30% 和 40% 规则。' },
   nl: { title: 'Van welke kant komt de aardbeving?', lead: 'De CQC3-regel op een gebogen brug: de respons voor elke oriëntatie van de grondbeweging, de kritieke hoek en de 30%- en 40%-regel die ze vervangt.' },
   ru: { title: 'С какой стороны приходит землетрясение?', lead: 'Правило CQC3 на криволинейном мосту: реакция для любой ориентации движения грунта, критический угол и правила 30% и 40%, которые оно заменяет.' },
+  id: { title: "Dari sisi mana gempa datang?", lead: "Aturan CQC3 pada jembatan lengkung: respons untuk setiap orientasi gerakan tanah, sudut kritis, serta aturan 30% dan 40% yang digantikannya." },
+  ja: { title: "地震はどちら側から来るのか", lead: "曲線橋での CQC3 則：地動のあらゆる向きに対する応答、臨界角、そしてこの則が置き換える 30% 則と 40% 則。" },
+  vi: { title: "Động đất đến từ phía nào?", lead: "Quy tắc CQC3 trên một cây cầu cong: phản ứng với mọi hướng của chuyển động nền, góc tới hạn và các quy tắc 30% và 40% mà nó thay thế." },
+  ko: { title: "지진은 어느 쪽에서 오는가?", lead: "곡선교에서의 CQC3 규칙: 지반운동의 모든 방향에 대한 응답, 임계각, 그리고 이 규칙이 대체하는 30% 및 40% 규칙." },
+  pl: { title: "Z której strony przychodzi trzęsienie ziemi?", lead: "Reguła CQC3 na zakrzywionym moście: odpowiedź dla każdej orientacji ruchu podłoża, kąt krytyczny oraz reguły 30% i 40%, które zastępuje." },
 };
 
 export const envelopeCard = {
@@ -24,4 +29,9 @@ export const envelopeCard = {
   zh: { title: '用椭圆代替矩形', lead: '地震反应向量的椭圆包络：桥墩底部的一对弯矩，由一个椭圆界定，而各自峰值构成的矩形会高估它。' },
   nl: { title: 'Een ellips in plaats van een rechthoek', lead: 'Elliptische omhullenden van seismische responsvectoren: het momentenpaar aan de voet van een brugpijler, begrensd door een ellips die door de rechthoek van afzonderlijke pieken wordt overschat.' },
   ru: { title: 'Эллипс вместо прямоугольника', lead: 'Эллиптические огибающие векторов сейсмической реакции: пара моментов в основании стойки моста, ограниченная эллипсом, который прямоугольник отдельных пиков завышает.' },
+  id: { title: "Elips sebagai ganti kotak", lead: "Selubung elips untuk vektor respons seismik: pasangan momen di dasar kolom jembatan, dibatasi oleh elips yang ditaksir terlalu besar oleh kotak puncak-puncak terpisah." },
+  ja: { title: "箱の代わりに楕円", lead: "地震応答ベクトルの楕円包絡：橋脚基部の一対のモーメントを楕円で囲みます。個別のピークによる箱はこれを過大に見積もります。" },
+  vi: { title: "Một ellipse thay cho một hình hộp", lead: "Đường bao ellipse của các véc-tơ phản ứng động đất: cặp mô men tại chân cột cầu, bị chặn bởi một ellipse mà hình hộp của các đỉnh riêng rẽ đánh giá quá cao." },
+  ko: { title: "상자 대신 타원", lead: "지진 응답 벡터의 타원 포락선: 교각 기초부의 모멘트 한 쌍을 타원으로 둘러쌉니다. 각각의 피크로 만든 상자는 이를 과대평가합니다." },
+  pl: { title: "Elipsa zamiast prostokąta", lead: "Eliptyczne obwiednie wektorów odpowiedzi sejsmicznej: para momentów u podstawy filara mostu, ograniczona elipsą, którą prostokąt z osobnych wartości szczytowych przeszacowuje." },
 };

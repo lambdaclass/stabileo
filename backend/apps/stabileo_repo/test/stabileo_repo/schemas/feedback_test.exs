@@ -50,6 +50,21 @@ defmodule StabileoRepo.Schemas.FeedbackTest do
     assert [_] = errors.message
   end
 
+  test "takes a term suggested from the blog's glossary as its own kind" do
+    {:ok, feedback} =
+      %Feedback{}
+      |> Feedback.create_changeset(%{
+        kind: "glossary",
+        message: "[es-UY] tie beam: balancín",
+        page: "/es/blog/how-do-you-say-it-in-your-country"
+      })
+      |> Repo.insert()
+
+    saved = Repo.get!(Feedback, feedback.id)
+    assert saved.kind == "glossary"
+    assert saved.page == "/es/blog/how-do-you-say-it-in-your-country"
+  end
+
   test "status moves only to a known status" do
     {:ok, feedback} = %Feedback{} |> Feedback.create_changeset(valid_attrs()) |> Repo.insert()
 
