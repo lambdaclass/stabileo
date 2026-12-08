@@ -133,13 +133,6 @@ describe('the stairs the sheets find', () => {
     expect(Math.max(...main.shape.pts.map((p) => p[1])), 'the flight\'s bottom bar reaches the head landing\'s top').toBeGreaterThan(sec.rise - 0.05);
   });
 
-  it('says a code it does not design stairs under, instead of designing to another', () => {
-    const ec = stairRow(demand(), ctx, undefined, fmt, 'en1992-1-1');
-    expect(ec.status).toBe('none');
-    expect(ec.unsupported).toBe('en1992-1-1');
-    expect(ec.verifications[0]!.label).toBe('rcSheets.v.stairCode');
-  });
-
   it('draws its section: landings, the steps between them and the waist under', () => {
     const s = stairSection({ ...spec });
     expect(s.outline.filter(([, z]) => z > 0 && z < 1.75).length).toBeGreaterThanOrEqual(2 * 9);

@@ -35,9 +35,15 @@ export interface StairDesignSpec extends StairSpec {
   /** Finishes and live load, kN/m² of plan. */
   finishes: number;
   live: number;
+  /** A ramp: its run and rise are the flight's, it has no steps and so no steps' weight. */
+  ramp?: true;
 }
 
-export interface StairMaterial { fc: number; fy: number; cover: number; barDia: number; distDia: number; density?: number }
+export interface StairMaterial {
+  fc: number; fy: number; cover: number; barDia: number; distDia: number; density?: number;
+  /** The code's factored load from dead and live, kN/m²; CIRSOC 201's max(1.4D; 1.2D + 1.6L) when absent. */
+  wu?: (dead: number, live: number) => number;
+}
 
 export interface StairBar {
   mark: string; role: 'bottom' | 'bottomHead' | 'top' | 'distribution';
@@ -100,9 +106,9 @@ export function stairDesign(spec: StairDesignSpec, mat: StairMaterial): StairDes
   const cos = Math.cos(g.angleRad);
   const tl = spec.landingThickness ?? spec.waist;
   // Per m² of plan. The steps' weight is per inclined area in `model/stair.ts`; over plan it is γ·riser/2.
-  const deadFlight = gamma * spec.waist / cos + stepWeightPerInclinedArea(spec, gamma) / cos + spec.finishes;
+  const deadFlight = gamma * spec.waist / cos + (spec.ramp ? 0 : stepWeightPerInclinedArea(spec, gamma) / cos) + spec.finishes;
   const deadLanding = gamma * tl + spec.finishes;
-  const fac = (d: number, l: number) => Math.max(1.4 * d, 1.2 * d + 1.6 * l);
+  const fac = mat.wu ?? ((d: number, l: number) => Math.max(1.4 * d, 1.2 * d + 1.6 * l));
   const wuFlight = fac(deadFlight, spec.live), wuLanding = fac(deadLanding, spec.live);
   const segs = (wf: number, wl: number) => [
     ...(spec.landingBottom > 0 ? [{ length: spec.landingBottom, w: wl }] : []),
