@@ -71,6 +71,11 @@
   let reviewLoading = $state(false);
   let reviewError = $state<string | null>(null);
   let reviewResponse = $state<ReviewModelResponse | null>(null);
+  // The engineering review of the Review tab: the senior review on any solved model, no AI in it.
+  let engReview = $state<SeniorReview | 'running' | null>(null);
+  let engSizing = $state(false);
+  let engPasses = $state<string[]>([]);
+  let engProgress = $state('');
   let expandedFinding = $state<number | null>(null);
 
   const is3DMode = $derived(uiStore.is3DWorkspace);
@@ -732,6 +737,36 @@
     }
   }
 
+  async function runEngReview() {
+    engReview = 'running';
+    await new Promise((r) => setTimeout(r, 30));
+    try { engReview = await seniorReview(); } catch { engReview = null; }
+  }
+
+  async function engSize() {
+    if (engSizing || sizingIndex >= 0) return;
+    engSizing = true;
+    engPasses = [t('sizing.start')];
+    try {
+      const run = await autoSizeSteel((p) => { engPasses = [...engPasses, passLine(p)]; }, undefined, (g) => {
+        engProgress = tp(g.certifying ? 'sizing.certifying' : 'sizing.progress', { pass: g.pass, done: g.done, total: g.total, name: g.name });
+      });
+      const kg = ((run.passes.at(-1)?.kg ?? 0) / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
+      engPasses = [...engPasses, run.failed ?? (run.converged ? tp('sizing.converged', { passes: run.passes.length, kg }) : tp('sizing.notConverged', { passes: run.passes.length }))];
+      if (!run.failed) await runEngReview();
+    } finally {
+      engSizing = false;
+      engProgress = '';
+    }
+  }
+
+  function engAskFix() {
+    if (!engReview || engReview === 'running') return;
+    const checks = reviewFindings($state.snapshot(engReview) as SeniorReview);
+    activeTab = 'build';
+    void handleBuildSend({ text: t('senior.askFixMessage'), checks });
+  }
+
   function askFixReview(index: number) {
     const r = chatMessages[index]?.review;
     if (!r || r === 'running') return;
@@ -1036,6 +1071,24 @@
     </div>
   {:else if activeTab === 'review'}
     <div class="drawer-body">
+      <section class="eng-review" data-testid="eng-review">
+        <span class="section-label">{t('senior.engTitle')}</span>
+        <p class="eng-hint">{t('senior.engHint')}</p>
+        {#if engReview}
+          <SeniorReviewCard review={engReview} sizing={engSizing} progress={engProgress} onSize={engSize} onAskFix={aiEnabled ? engAskFix : undefined} />
+        {/if}
+        {#if engPasses.length}
+          <ul class="eng-passes">{#each engPasses as line, k (k)}<li>{line}</li>{/each}</ul>
+        {/if}
+        {#if engReview !== 'running' && !engSizing}
+          <button class="action-btn secondary-action" disabled={!hasResults} onclick={runEngReview} data-testid="eng-review-run">{engReview ? t('senior.engRerun') : t('senior.engRun')}</button>
+        {/if}
+        {#if !hasResults}
+          <p class="hint">{t('ai.solveFirst')}</p>
+        {/if}
+      </section>
+
+      <span class="section-label ai-review-label">{t('ai.reviewAiTitle')}</span>
       {#if !reviewResponse && !reviewLoading}
         <button class="action-btn" disabled={!aiEnabled || !hasResults} onclick={handleReview}>
           {t('ai.reviewModel')}
@@ -2031,4 +2084,9 @@
   .stop-btn:hover {
     background: color-mix(in srgb, var(--st-accent) 30%, transparent);
   }
+  .eng-review { display: flex; flex-direction: column; gap: 0.4rem; padding-bottom: 0.75rem; margin-bottom: 0.6rem; border-bottom: 1px solid var(--st-hair); }
+  .eng-hint { margin: 0; font-size: 0.7rem; line-height: 1.45; color: var(--st-text-2); }
+  .eng-passes { margin: 0; padding-left: 1rem; font-size: 0.66rem; color: var(--st-text-2); display: flex; flex-direction: column; gap: 0.2rem; }
+  .secondary-action { background: none; border: 1px solid var(--st-hair-strong); color: var(--st-text); }
+  .ai-review-label { display: block; margin-bottom: 0.35rem; }
 </style>

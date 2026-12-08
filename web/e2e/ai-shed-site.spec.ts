@@ -63,5 +63,13 @@ test.describe('@smoke A shed the AI loads where it stands', () => {
     }) as Roles | undefined;
     expect(roles?.seismic?.adapterId).toBe('inpres103-2018');
     expect(roles?.wind?.settings?.basicSpeed).toBe(48);
+
+    // The same review, without the AI, from the Review tab: for any solved model.
+    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await page.getByTestId('eng-review-run').click();
+    const eng = page.getByTestId('eng-review');
+    await expect(eng.getByTestId('senior-lateral')).toBeVisible({ timeout: 60_000 });
+    await expect(eng.getByTestId('senior-lateral')).toContainText('48 m/s');
+    await expect(eng.getByTestId('eng-review-run')).toHaveText('Review again');
   });
 });
