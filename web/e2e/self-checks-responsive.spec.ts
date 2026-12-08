@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 import { openAdvancedFunction } from './advanced-panel';
 
 async function openPhonePanel(page: Page) {
@@ -89,8 +90,7 @@ for (const width of [390, 810]) {
     test('PRO modal warning appears above the mode table', async ({ pro: page }) => {
       await page.evaluate(() => window.__stabileoActions.loadExample('3d-portal-frame'));
       if (width > 600) {
-        await page.getByTestId('pr-stage-analyse').click();
-        await page.getByTestId('pr-cmd-advanced').click();
+        await openProAnalysis(page, 'modal');
       } else {
         await page.evaluate(() => window.__stabileoActions.openProTab('advanced'));
         await openPhonePanel(page);

@@ -289,6 +289,26 @@
   {/if}
 {/snippet}
 
+{#snippet moreMenu(m: { id: string; labelKey: string; icon?: string; cmds: ProCmd[] })}
+  <button
+    class="pr-cmd"
+    class:active={m.cmds.some(isOn)}
+    aria-haspopup="menu"
+    aria-expanded={moreOpen === m.id}
+    onclick={(e) => toggleMore(m.id, e.currentTarget)}
+    title={t(m.labelKey)}
+    data-testid="pr-more-{m.id}"
+  >
+    <span class="pr-icon"><Icon name={m.icon ?? 'data'} size={20} /></span>
+    <span class="pr-cmd-label">{t(m.labelKey)} ▾</span>
+  </button>
+  {#if moreOpen === m.id}
+    <div class="pr-more-list" role="menu" aria-label={t(m.labelKey)} style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{m.id}">
+      {#each m.cmds as c (c.id)}{@render cmd(c, true)}{/each}
+    </div>
+  {/if}
+{/snippet}
+
 <nav class="pro-ribbon" data-testid="pro-ribbon">
   <!--
     Document commands, in the same 2×2 block Basic uses, spanning both rows.
@@ -418,28 +438,14 @@
     {#if ribbonOpen && !(stage.id === 'design' && deskUi.open)}
     <div class="pr-groups">
       {#each stage.groups as g (g.id)}
-        <section class="pr-group" class:pr-group-menu={g.menu} data-group={g.id}>
-          {#if g.menu}
-            <!-- Tools on demand: one button, its commands in a list under it (see `ProGroup.menu`). -->
-            <div class="pr-cmds pr-more">
-              <button
-                class="pr-cmd"
-                class:active={g.cmds.some(isOn)}
-                aria-haspopup="menu"
-                aria-expanded={moreOpen === g.id}
-                onclick={(e) => toggleMore(g.id, e.currentTarget)}
-                title={t(g.labelKey)}
-                data-testid="pr-more-{g.id}"
-              >
-                <span class="pr-icon"><Icon name="data" size={20} /></span>
-                <span class="pr-cmd-label">{t(g.labelKey)} ▾</span>
-              </button>
-              {#if moreOpen === g.id}
-                <div class="pr-more-list" role="menu" aria-label={t(g.labelKey)} style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
-                  {#each g.cmds as c (c.id)}{@render cmd(c, true)}{/each}
-                </div>
-              {/if}
+        <section class="pr-group" class:pr-group-menu={g.menu || !!g.menus} data-group={g.id}>
+          {#if g.menus}
+            <div class="pr-cmds">
+              {#each g.menus as m (m.id)}<div class="pr-more">{@render moreMenu(m)}</div>{/each}
             </div>
+          {:else if g.menu}
+            <!-- Tools on demand: one button, its commands in a list under it (see `ProGroup.menu`). -->
+            <div class="pr-cmds pr-more">{@render moreMenu(g)}</div>
           {:else}
             <div class="pr-cmds">
               {#each g.cmds as c (c.id)}{@render cmd(c, false)}{/each}

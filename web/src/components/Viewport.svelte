@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axialColors, axialPair } from '../lib/theme/axial-colors.svelte';
   import { themeCanvas } from '../lib/theme/ink';
   import { resultComponents } from '../lib/axes/result-components';
   import { displayUnits, fmtQ, fmtCoord, unitQ, toQ } from '../lib/store/display-units.svelte';
@@ -263,6 +264,7 @@
   }
 
   $effect(() => { void axesStore.frame; invalidate(); });
+  $effect(() => { void axialColors.swapped; invalidate(); });
   function invalidate() {
     if (!needsRedraw) {
       needsRedraw = true;
@@ -706,6 +708,7 @@
          * per-redraw work, not per-element.
          */
         const parse = (hex: string) => [0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16));
+        const labelInk = axialPair('#ff6b6b', '#6bc5ff');
         const tensionRgb = parse(axTheme.tension);
         const compressionRgb = parse(axTheme.compression);
         const mix = (rgb: number[], k: number) => {
@@ -718,7 +721,7 @@
           const rgb = mixed ? tensionRgb.map((v, i) => (v + compressionRgb[i]) / 2) : tension > 0 ? tensionRgb : compressionRgb;
           colorMapOverrides.set(id, peak > 0 ? mix(rgb, peak / globalMaxN) : axTheme.neutralMember);
           if (peak > 0) {
-            axialLabels.set(id, { text: axialPaintLabel(range, uiStore.unitSystem), color: mixed ? '#e8eef4' : tension > 0 ? '#ff6b6b' : '#6bc5ff' });
+            axialLabels.set(id, { text: axialPaintLabel(range, uiStore.unitSystem), color: mixed ? '#e8eef4' : tension > 0 ? labelInk.tension : labelInk.compression });
           }
         }
       }

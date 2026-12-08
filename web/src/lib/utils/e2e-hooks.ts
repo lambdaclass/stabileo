@@ -288,6 +288,7 @@ export interface StabileoTestHooks {
   elementEnds(elementId: number): { i: number; j: number } | null;
   /** The 2D static results' axial force N at the start of every member, ordered by member id; null before a solve. */
   memberAxialForces(): { id: number; n: number }[] | null;
+  memberAxialForces3D(): { id: number; nStart: number; nEnd: number }[] | null;
   nodeDisplacement(id: number): { ux: number; uz: number } | null;
   pointLoadsOn(elementId: number): Array<{ p: number; px?: number; my?: number; angle?: number; isGlobal?: boolean }>;
   /** How many nodes and supports the model holds — what a delete must not touch. */
@@ -558,12 +559,12 @@ export interface StabileoTestActions {
   updateLoad(id: number, data: Record<string, unknown>): boolean;
   setLiveCalc(enabled: boolean): void;
   /**
-   * One combination adding every load case at 1,0, as the combinations table would.
+   * One combination adding every load case at `factor` (1,0 by default), as the combinations table would.
    *
    * A TEST MUTATOR. The steel examples carry load cases and no combination, and the one example
    * that carries combinations is concrete; the code checks read solved combinations only.
    */
-  combineCases(name: string): number;
+  combineCases(name: string, factor?: number): number;
   setLiveCalc(enabled: boolean): void;
   setReactionView(enabled: boolean): void;
   reactionsShown(): boolean;
@@ -770,6 +771,8 @@ export function installE2EHooks(): void {
     currentTool: () => String(uiStore.currentTool),
     memberAxialForces: () =>
       resultsStore.results ? resultsStore.results.elementForces.map((f) => ({ id: f.elementId, n: f.nStart })).sort((a, b) => a.id - b.id) : null,
+    memberAxialForces3D: () =>
+      resultsStore.results3D ? resultsStore.results3D.elementForces.map((f) => ({ id: f.elementId, nStart: f.nStart, nEnd: f.nEnd })).sort((a, b) => a.id - b.id) : null,
     nodeDisplacement: (id: number) => {
       const d = resultsStore.results?.displacements.find((x) => x.nodeId === id);
       return d ? { ux: d.ux, uz: d.uz } : null;
@@ -1014,8 +1017,8 @@ export function installE2EHooks(): void {
     updateSection: (id: number, data: unknown) => {
       modelStore.updateSection(id, data as never);
     },
-    combineCases: (name: string) =>
-      modelStore.addCombination(name, modelStore.model.loadCases.map((c) => ({ caseId: c.id, factor: 1 }))),
+    combineCases: (name: string, factor = 1) =>
+      modelStore.addCombination(name, modelStore.model.loadCases.map((c) => ({ caseId: c.id, factor }))),
     showWorkspace: mode => { uiStore.analysisMode = mode; },
     setLiveCalc: enabled => { uiStore.liveCalc = enabled; },
     setReactionView: enabled => { resultsStore.diagramType = 'none'; resultsStore.showReactions = enabled; },

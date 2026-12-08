@@ -5,6 +5,7 @@ import { historyStore } from '../../store/history.svelte';
 import { centerlineInput, dynamicInput } from '../../store/dynamic-input';
 import * as wasm from '../wasm-solver';
 import { knownIssueResultDisposition } from '../known-issues';
+import { withLoadSource } from '../advanced-load-source';
 import { amplification } from '../pdelta-amplification';
 import { validateAndSolve3D, solveCombinations3D } from '../solver-service';
 
@@ -146,7 +147,7 @@ it('actual P-Delta panel handler with no-warning shortened cable', async () => {
   const sup = [...modelStore.supports.values()].find(s => s.nodeId === b)!;
   modelStore.updateSupport(sup.id, { dofRestraints: { tx: true, ty: true, tz: true, rx: false, ry: false, rz: false }, dz: -0.00001 });
   const source = readFileSync(new URL('../../../components/pro/ProAdvancedTab.svelte', import.meta.url), 'utf8');
-  const scope: any = { pdeltaResult: null, pdeltaRefused: null, pdeltaElapsed: null, advancedResults: {}, solving: false, solveError: null, buildInput: centerlineInput, wasmPDelta3D: wasm.solvePDelta3D, knownIssueResultDisposition, amplification, resultsStore, t, tp, errorText };
+  const scope: any = { pdeltaResult: null, pdeltaRefused: null, pdeltaElapsed: null, advancedResults: {}, solving: false, solveError: null, buildInput: centerlineInput, loadSources: { buckling: 'all', secondOrder: 'all', pushover: 'all' }, withLoadSource, modelStore, uiStore, imperfect: (input: unknown) => input, imperfOn: false, sourceLabel: () => '', stamp: () => {}, ranWith: {}, secondOrderSettings: () => '', wasmPDelta3D: wasm.solvePDelta3D, knownIssueResultDisposition, amplification, resultsStore, t, tp, errorText };
   function handler(name: string) {
     const script = source.slice(source.indexOf('>', source.indexOf('<script')) + 1, source.indexOf('</script>'));
     const parsed = ts.createSourceFile('ProAdvancedTab.ts', script, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
@@ -156,6 +157,8 @@ it('actual P-Delta panel handler with no-warning shortened cable', async () => {
     return new Function('scope', `with (scope) { ${js}; return ${name}; }`)(scope);
   }
   scope.forgetPDelta = handler('forgetPDelta');
+  scope.sourcedInput = handler('sourcedInput');
+  expect(scope.sourcedInput('secondOrder')).toEqual(centerlineInput({ caseDisplacements: true }));
   handler('handlePDelta')();
   expect(scope.solving).toBe(false);
   expect(scope.solveError).toBeNull();

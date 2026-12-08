@@ -19,6 +19,7 @@
    * apart, not as long) is said beside the result (`alignSecondLine`).
    */
   import { modelStore, uiStore } from '../../lib/store';
+  import { untrack } from 'svelte';
   import { t, tp } from '../../lib/i18n';
   import QuantityInput from './loads/QuantityInput.svelte';
   import { toQ, unitQ } from '../../lib/store/display-units.svelte';
@@ -107,6 +108,17 @@
   let progress = $state({ done: 0, total: 0 });
   let controller: AbortController | null = null;
   let result = $state<MovingEnvelope3D | null>(null);
+  const modelAt = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}:${uiStore.axisConvention3D}`;
+  let resultAt: string | null = null;
+  function retireStale(now: string) {
+    if (resultAt === null || resultAt === now) return;
+    result = null; resultProvenance = null; notes = []; error = null; resultAt = null;
+  }
+  $effect(() => {
+    const now = modelAt();
+    untrack(() => retireStale(now));
+  });
+  const sweepAsked = () => JSON.stringify([vehicle(), spacingStep, path2Ids, step, gauge]);
   let resultProvenance: ResultProvenance | null = null;
   let error = $state<string | null>(null);
   let sortBy = $state<EnvelopeComponent>('my');
@@ -149,10 +161,15 @@
     const provenance = captureAnalysisProvenance('moving-load envelope', input);
     running = true;
     controller = new AbortController();
+    const at = modelAt();
+    const asked = sweepAsked();
     try {
-      result = await sweepTrains3D(input.base, input.path, input.trains, {
+      const swept = await sweepTrains3D(input.base, input.path, input.trains, {
         step: input.step, path2: input.path2, signal: controller.signal, onProgress: (done, total) => (progress = { done, total }),
       });
+      if (at !== modelAt() || asked !== sweepAsked()) { error = t('proAnalysis.discardedStale'); return; }
+      resultAt = at;
+      result = swept;
       if (result.positions === 0) { error = t('train.noPositionSolved'); result = null; }
       const disposition = result ? knownIssueResultDisposition(result) : null;
       if (disposition?.refused) { error = disposition.messages.join('\n'); result = null; }
