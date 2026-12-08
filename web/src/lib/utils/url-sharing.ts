@@ -24,7 +24,7 @@ import { onProjectOpened, noteBasicSelfWeightRuleIfNeeded, statedSelfWeightCaseI
 import { DED_HASH, decodeDed } from './ded-link';
 import { t } from '../i18n';
 import { packJointDesigns, unpackJointDesigns } from '../connection/joint-share';
-import { CODE_HASH, readCodeFragment, codeShareUrl } from '../model/code/share';
+import { CODE_HASH, readCodeFragment, codeShareUrl, isPlainCodeFragment } from '../model/code/share';
 import { mergeCode } from '../model/code/apply';
 import { prepareSharedSnapshot } from './share-snapshot';
 import { ModelInputError } from '../engine/model-input-numbers';
@@ -934,6 +934,13 @@ function restoreMeta(snapshot: ModelSnapshot): void {
 
 // ─── Load from URL / link ─────────────────────────────────────────────────
 
+/** Marks the model just opened as an assistant's draft; imported on demand so opening a link does not pull in the AI modules. */
+function markAssistantDraft(): void {
+  void import('../ai/ai-provenance').then(({ assistantLinkProvenance }) => {
+    modelStore.model.provenance = assistantLinkProvenance(modelStore.snapshot() as unknown as Record<string, unknown>, new Date().toISOString());
+  });
+}
+
 /**
  * Try to load a model from the current URL hash.
  * Returns 'data' | 'embed' | null depending on what was found.
@@ -954,6 +961,7 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
     applyLinkMode(snapshot.analysisMode);
     modelStore.restore(snapshot);
     adoptLoadCases();
+    if (isPlainCodeFragment(hash)) markAssistantDraft();
     queueMicrotask(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d')));
     history.replaceState(null, '', location.pathname + location.search);
     return 'data';
@@ -1047,6 +1055,7 @@ export function loadFromShareLink(url: string): boolean {
     applyLinkMode(snapshot.analysisMode);
     modelStore.restore(snapshot);
     adoptLoadCases();
+    if (isPlainCodeFragment(url.slice(i))) markAssistantDraft();
     queueMicrotask(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d')));
     return true;
   }

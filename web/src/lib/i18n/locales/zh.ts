@@ -13550,6 +13550,7 @@ const zh: Translations = {
   "ai.prov.title": "借助 AI 助手准备",
   "ai.prov.by": "助手",
   "ai.prov.request": "请求",
+  "ai.prov.linkAssistant": "外部助手（链接）",
   "ai.prov.appliedNote": "在您标记为已审核之前，模型在状态栏和报告中都会标记为 AI 草稿。",
   "ai.handoff.copy": "复制给其他助手",
   "ai.handoff.copied": "已复制。粘贴到 ChatGPT、Claude 或任何助手中；它可以把模型以 Stabileo 链接的形式返回。",

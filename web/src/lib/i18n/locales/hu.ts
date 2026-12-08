@@ -12579,6 +12579,7 @@ const hu: Translations = {
   "ai.prov.title": "MI-asszisztenssel készült",
   "ai.prov.by": "Asszisztens",
   "ai.prov.request": "Kérés",
+  "ai.prov.linkAssistant": "Külső asszisztens (hivatkozás)",
   "ai.prov.appliedNote": "A modell az állapotsorban és a jelentésben MI-vázlatként marad megjelölve, amíg ellenőrzöttnek nem jelöli.",
   "ai.handoff.copy": "Másolás egy másik asszisztensnek",
   "ai.handoff.copied": "Másolva. Illessze be a ChatGPT-be, a Claude-ba vagy bármely asszisztensbe; Stabileo-linkként adhatja vissza a modellt.",

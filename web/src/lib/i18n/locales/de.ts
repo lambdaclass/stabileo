@@ -13164,6 +13164,7 @@ const de: Translations = {
   "ai.prov.title": "Mit einem KI-Assistenten erstellt",
   "ai.prov.by": "Assistent",
   "ai.prov.request": "Anfrage",
+  "ai.prov.linkAssistant": "Externer Assistent (Link)",
   "ai.prov.appliedNote": "Das Modell bleibt in der Statusleiste und im Bericht als KI-Entwurf markiert, bis Sie es als geprüft markieren.",
   "ai.handoff.copy": "Für einen anderen Assistenten kopieren",
   "ai.handoff.copied": "Kopiert. In ChatGPT, Claude oder einen anderen Assistenten einfügen; er kann das Modell als Stabileo-Link zurückgeben.",

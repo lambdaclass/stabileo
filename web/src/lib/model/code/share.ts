@@ -30,10 +30,22 @@ export function plainCodeFragment(code: string): string {
   return `${CODE_HASH}${PLAIN_PREFIX}${encodeURIComponent(code)}`;
 }
 
+/** Percent-decoding that keeps what is not a valid escape as written: an assistant writing a link by hand leaves a stray % or space. */
+function decodeLenient(text: string): string {
+  return text.replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) => {
+    try { return decodeURIComponent(run); } catch { return run; }
+  });
+}
+
+/** Whether a `#code=` fragment carries the code as plain text, the form an assistant writes. */
+export function isPlainCodeFragment(hash: string): boolean {
+  return hash.startsWith(`${CODE_HASH}${PLAIN_PREFIX}`);
+}
+
 export function decodeCode(payload: string): string | null {
   if (payload.startsWith(PLAIN_PREFIX)) {
     if (payload.length > MAX_PLAIN_LENGTH) return null;
-    try { return decodeURIComponent(payload.slice(PLAIN_PREFIX.length)); } catch { return null; }
+    return decodeLenient(payload.slice(PLAIN_PREFIX.length));
   }
   // Bounded: a link is untrusted input, and an unbounded inflate is a decompression bomb.
   try { return strFromU8(inflateBounded(fromB64Url(payload))); } catch { return null; }

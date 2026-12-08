@@ -13174,6 +13174,7 @@ const tr: Translations = {
   "ai.prov.title": "Bir yapay zekâ asistanıyla hazırlandı",
   "ai.prov.by": "Asistan",
   "ai.prov.request": "İstek",
+  "ai.prov.linkAssistant": "Harici asistan (bağlantı)",
   "ai.prov.appliedNote": "Model, siz gözden geçirildi olarak işaretleyene kadar durum çubuğunda ve raporda yapay zekâ taslağı olarak işaretli kalır.",
   "ai.handoff.copy": "Başka bir asistan için kopyala",
   "ai.handoff.copied": "Kopyalandı. ChatGPT'ye, Claude'a veya herhangi bir asistana yapıştırın; modeli bir Stabileo bağlantısı olarak geri verebilir.",

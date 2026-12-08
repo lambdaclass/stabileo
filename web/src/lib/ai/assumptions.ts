@@ -32,6 +32,26 @@ export function mentioned(text: string, ...metres: number[]): boolean {
   return metres.every((v) => said.some((n) => near(n, v) || near(n, v * 100) || near(n, v * 1000)));
 }
 
+const NUM = String.raw`\d+(?:[.,]\d+)?`;
+const LENGTH_RUN = new RegExp(String.raw`(${NUM}(?:\s*(?:,|;|\/|-|x|×|y|e|und|et|and|by|por)\s*${NUM})*)\s*(mm|cm|m(?:ts?|etros?|eters?|etres?|ètres?|eter)?)(?![a-zà-ÿ²³2])`, 'gi');
+const UNIT_METRES: Record<string, number> = { mm: 0.001, cm: 0.01 };
+
+/** The lengths written with their unit, in metres: "5 m", "3,20 m", "5 y 6 m", "30x50 cm". */
+export function lengthsIn(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(LENGTH_RUN)) {
+    const scale = UNIT_METRES[m[2]!.toLowerCase()] ?? 1;
+    for (const n of numbersIn(m[1]!)) out.push(n * scale);
+  }
+  return out;
+}
+
+/** Whether every length appears in the text with a unit, so a bare "3 storeys" does not count as a 3 m storey. */
+export function lengthMentioned(text: string, ...metres: number[]): boolean {
+  const said = lengthsIn(text);
+  return metres.every((v) => said.some((n) => Math.abs(n - v) < 1e-6 * Math.max(1, Math.abs(v))));
+}
+
 /** Whether a surface load is written in the text with its unit (kN/m² or kPa), so a bare "2 bays" does not count. */
 export function loadMentioned(text: string, v: number): boolean {
   return [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:kn\s*\/\s*m(?:2|²)|kpa)/gi)].some((m) => Math.abs(Number(m[1]!.replace(',', '.')) - v) < 1e-6);
@@ -48,7 +68,7 @@ function storeys(levels: Array<{ z: number }>, text: string): Assumption {
     key: 'storeys',
     label: t('ai.as.storeys'),
     value: same ? tp('ai.as.storeysValue', { n: heights.length, h: fmt(heights[0] ?? 0) }) : levels.slice(1).map((l) => fmt(l.z)).join(', ') + ' m',
-    source: by(text, ...new Set(same ? heights.slice(0, 1) : levels.slice(1).map((l) => l.z))),
+    source: lengthMentioned(text, ...new Set(same ? heights.slice(0, 1) : levels.slice(1).map((l) => l.z))) ? 'message' : 'assistant',
   };
 }
 
@@ -80,7 +100,7 @@ export function buildingAssumptions(s: AnyBuildingSpec, text: string, concrete: 
       key: 'grid',
       label: t('ai.as.grid'),
       value: `X ${s.axesX.map(fmt).join(', ')} · Y ${s.axesY.map(fmt).join(', ')} m`,
-      source: by(text, ...spacings(s.axesX), ...spacings(s.axesY)),
+      source: lengthMentioned(text, ...spacings(s.axesX), ...spacings(s.axesY)) ? 'message' : 'assistant',
     },
     storeys(s.levels, text),
   ];

@@ -13260,6 +13260,7 @@ const it: Translations = {
   "ai.prov.title": "Preparato con un assistente di IA",
   "ai.prov.by": "Assistente",
   "ai.prov.request": "Richiesta",
+  "ai.prov.linkAssistant": "Assistente esterno (link)",
   "ai.prov.appliedNote": "Il modello resta segnato come bozza IA, nella barra di stato e nella relazione, finché non lo segni come revisionato.",
   "ai.handoff.copy": "Copia per un altro assistente",
   "ai.handoff.copied": "Copiato. Incollalo in ChatGPT, Claude o qualsiasi assistente; può restituirti il modello come link di Stabileo.",

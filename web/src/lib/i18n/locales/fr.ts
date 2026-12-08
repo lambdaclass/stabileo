@@ -13164,6 +13164,7 @@ const fr: Translations = {
   "ai.prov.title": "Préparé avec un assistant d’IA",
   "ai.prov.by": "Assistant",
   "ai.prov.request": "Demande",
+  "ai.prov.linkAssistant": "Assistant externe (lien)",
   "ai.prov.appliedNote": "Le modèle reste marqué comme brouillon IA, dans la barre d’état et dans le rapport, jusqu’à ce que vous le marquiez comme vérifié.",
   "ai.handoff.copy": "Copier pour un autre assistant",
   "ai.handoff.copied": "Copié. Collez-le dans ChatGPT, Claude ou tout autre assistant ; il peut vous rendre le modèle sous forme de lien Stabileo.",

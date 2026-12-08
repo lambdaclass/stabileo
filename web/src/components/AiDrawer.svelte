@@ -148,7 +148,7 @@
     return a ? `${PROVIDER_ACCOUNT[a.provider]} · ${modelUsed}` : modelUsed;
   }
 
-  async function noteTrust(index: number, meta: { modelUsed: string; latencyMs: number; inputTokens: number; outputTokens: number }, balanceBefore: number | null) {
+  async function noteTrust(msg: ChatMessage, meta: { modelUsed: string; latencyMs: number; inputTokens: number; outputTokens: number }, balanceBefore: number | null) {
     const seconds = (meta.latencyMs / 1000).toFixed(1);
     const model = assistantName(meta.modelUsed);
     let text: string;
@@ -159,14 +159,13 @@
     } else {
       text = tp('ai.trust.own', { model, seconds, tokens: (meta.inputTokens + meta.outputTokens).toLocaleString(i18n.locale) });
     }
-    const msg = chatMessages[index];
-    if (msg) msg.trust = text;
+    msg.trust = text;
   }
 
   function pushDraftMessage(m: ChatMessage, meta: BuildModelResponse['meta'] | undefined, balanceBefore: number | null) {
     chatMessages.push({ ...m, findings: draftFindings() });
     pendingIndex = chatMessages.length - 1;
-    if (meta) void noteTrust(pendingIndex, meta, balanceBefore);
+    if (meta) void noteTrust(chatMessages[pendingIndex]!, meta, balanceBefore);
   }
 
   const concreteName = () => modelStore.materials.get(concreteId())?.name ?? '';
@@ -196,9 +195,12 @@
     try {
       draft = placeBuilding(spec);
     } catch (e: any) {
+      restoreDraftView();
+      frameModel();
       pendingDraft = null;
       pendingIndex = -1;
       chatMessages.push({ role: 'system', tone: 'error', text: e.message || t('ai.buildFailed') });
+      scrollChatToBottom();
       return;
     }
     pendingDraft = draft;

@@ -13137,6 +13137,7 @@ const nl: Translations = {
   "ai.prov.title": "Gemaakt met een AI-assistent",
   "ai.prov.by": "Assistent",
   "ai.prov.request": "Vraag",
+  "ai.prov.linkAssistant": "Externe assistent (link)",
   "ai.prov.appliedNote": "Het model blijft in de statusbalk en in het rapport gemarkeerd als AI-concept tot u het als gecontroleerd markeert.",
   "ai.handoff.copy": "Kopiëren voor een andere assistent",
   "ai.handoff.copied": "Gekopieerd. Plak het in ChatGPT, Claude of een andere assistent; die kan het model teruggeven als Stabileo-link.",

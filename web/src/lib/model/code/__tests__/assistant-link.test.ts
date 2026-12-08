@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { codeToModel } from '../format';
-import { plainCodeFragment, readCodeFragment } from '../share';
+import { decodeCode, isPlainCodeFragment, plainCodeFragment, readCodeFragment } from '../share';
 
 const doc = readFileSync(join(import.meta.dirname, '../../../../../public/ai/model-code.md'), 'utf8');
 const example = /```stabileo-model\n([\s\S]*?)```/.exec(doc)![1]!;
@@ -27,9 +27,14 @@ describe('a link that carries the model code as plain text', () => {
     expect(readCodeFragment(plainCodeFragment(example))).toEqual(codeToModel(example));
   });
 
-  it('is refused when its text is not valid URL encoding', () => {
-    const r = readCodeFragment('#code=t.%E0%A4%A');
-    expect(r.snapshot).toBeNull();
-    expect(r.errors[0]!.message).toBe('the link is damaged');
+  it('opens when an assistant leaves spaces and a stray % unencoded', () => {
+    const handWritten = `#code=t.${example.replace(/\n/g, '%0A')}`;
+    expect(readCodeFragment(handWritten)).toEqual(codeToModel(example));
+    expect(decodeCode('t.50%25 and 50% of it')).toBe('50% and 50% of it');
+  });
+
+  it('is told apart from the compressed form', () => {
+    expect(isPlainCodeFragment(plainCodeFragment(example))).toBe(true);
+    expect(isPlainCodeFragment('#code=eJzLSM3JyQcABiwCFQ')).toBe(false);
   });
 });

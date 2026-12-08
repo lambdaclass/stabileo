@@ -13981,6 +13981,7 @@ const es: Record<string, string> = {
   "ai.prov.title": "Preparado con un asistente de IA",
   "ai.prov.by": "Asistente",
   "ai.prov.request": "Pedido",
+  "ai.prov.linkAssistant": "Asistente externo (enlace)",
   "ai.prov.appliedNote": "El modelo queda marcado como borrador de IA hasta que lo marques como revisado, en la barra de estado y en el informe.",
   "ai.handoff.copy": "Copiar para otro asistente",
   "ai.handoff.copied": "Copiado. Pegalo en ChatGPT, Claude o cualquier asistente; puede devolverte el modelo como un link de Stabileo.",

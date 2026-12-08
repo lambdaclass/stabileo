@@ -24,7 +24,7 @@ export interface LlmRequest {
   signal?: AbortSignal;
   /** How hard the model thinks before answering; high when not given. */
   effort?: 'medium' | 'high';
-  /** Only providers that stream call it (Anthropic, not OpenAI). */
+  /** Called by the providers that stream: Anthropic, and the OpenAI-compatible ones through the Stabileo service. */
   onProgress?: (p: LlmProgress) => void;
 }
 

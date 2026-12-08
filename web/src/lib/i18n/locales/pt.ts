@@ -13634,6 +13634,7 @@ const pt: Translations = {
   "ai.prov.title": "Preparado com um assistente de IA",
   "ai.prov.by": "Assistente",
   "ai.prov.request": "Pedido",
+  "ai.prov.linkAssistant": "Assistente externo (link)",
   "ai.prov.appliedNote": "O modelo fica marcado como rascunho de IA até você marcá-lo como revisado, na barra de status e no relatório.",
   "ai.handoff.copy": "Copiar para outro assistente",
   "ai.handoff.copied": "Copiado. Cole no ChatGPT, no Claude ou em qualquer assistente; ele pode devolver o modelo como um link do Stabileo.",

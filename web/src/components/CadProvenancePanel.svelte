@@ -8,6 +8,7 @@
   // and lets the user mark the draft reviewed from here.
   import { modelStore, uiStore } from '../lib/store';
   import { t } from '../lib/i18n';
+  import { provenanceDay } from '../lib/model/provenance';
 
   let { open = false, onclose = (() => {}) as () => void } = $props();
 
@@ -35,7 +36,7 @@
       <div class="body">
         <div class="meta">
           <div><span class="lbl">{ai ? t('ai.prov.by') : t('cad.provFile')}</span> <span class="mono">{prov.fileName}</span></div>
-          <div><span class="lbl">{t('cad.provDate')}</span> {prov.importedAtIso.slice(0, 10)}</div>
+          <div><span class="lbl">{t('cad.provDate')}</span> {provenanceDay(prov.importedAtIso)}</div>
           <div>
             <span class="lbl">{t('cad.provStatus')}</span>
             <span class="status {unreviewed ? 'unrev' : 'rev'}">

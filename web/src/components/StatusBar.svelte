@@ -8,7 +8,7 @@
   import { APP_VERSION } from '../lib/build-info';
   import { RESULTS_CHANGED_IN, releaseNotesUrl } from '../lib/release/whats-new';
   import CadProvenancePanel from './CadProvenancePanel.svelte';
-  import { isUnreviewedAiDraft } from '../lib/model/provenance';
+  import { isUnreviewedAiDraft, provenanceDay } from '../lib/model/provenance';
   import DraftingAids from './viewport/DraftingAids.svelte';
   import { planDraw } from '../lib/store/plan-draw.svelte';
 
@@ -88,7 +88,7 @@
       class="draft-badge"
       title={t('cad.badgeTooltipView')
         .replace('{file}', modelStore.model.provenance.fileName)
-        .replace('{date}', modelStore.model.provenance.importedAtIso.slice(0, 10))}
+        .replace('{date}', provenanceDay(modelStore.model.provenance.importedAtIso))}
       onclick={() => { showProvenance = true; }}
     >
       ⚠ {t('cad.draftBadge')}
@@ -99,7 +99,7 @@
       data-testid="ai-draft-badge"
       title={t('ai.prov.badgeTip')
         .replace('{assistant}', modelStore.model.provenance!.fileName)
-        .replace('{date}', modelStore.model.provenance!.importedAtIso.slice(0, 10))}
+        .replace('{date}', provenanceDay(modelStore.model.provenance!.importedAtIso))}
       onclick={() => { showProvenance = true; }}
     >
       △ {t('ai.prov.badge')}

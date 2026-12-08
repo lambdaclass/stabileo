@@ -112,6 +112,9 @@ export function readOpenAiCompletion(completion: ChatCompletion, startedAt: numb
   };
 }
 
+/** The arguments so far are parsed whole on each delta, so a long answer is parsed at most this often. */
+const PROGRESS_PARSE_MS = 100;
+
 function partialInput(raw: string): unknown {
   try {
     return partialParse(raw);
@@ -120,12 +123,18 @@ function partialInput(raw: string): unknown {
   }
 }
 
-function streamed(client: OpenAI, req: LlmRequest, target: OpenAiCompatible): Promise<ChatCompletion> {
+export function streamed(client: OpenAI, req: LlmRequest, target: OpenAiCompatible): Promise<ChatCompletion> {
   const stream = client.chat.completions.stream({ ...openaiParams(req, target), stream: true }, { signal: req.signal });
   const report = req.onProgress;
   if (report) {
     stream.on('content.delta', () => report({ phase: 'writing' }));
-    stream.on('tool_calls.function.arguments.delta', (e) => report({ phase: 'writing', tool: e.name, input: partialInput(e.arguments) }));
+    let parsedAt = -Infinity;
+    stream.on('tool_calls.function.arguments.delta', (e) => {
+      const now = performance.now();
+      if (now - parsedAt < PROGRESS_PARSE_MS) { report({ phase: 'writing', tool: e.name }); return; }
+      parsedAt = now;
+      report({ phase: 'writing', tool: e.name, input: partialInput(e.arguments) });
+    });
   }
   return stream.finalChatCompletion();
 }

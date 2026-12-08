@@ -1,5 +1,6 @@
 import type { ModelProvenance } from '../model/provenance';
-import { assumptionLines, type Assumption } from './assumptions';
+import { t } from '../i18n';
+import { assumptionLines, snapshotAssumptions, type Assumption } from './assumptions';
 
 export interface AiDraftRecord {
   /** Who drafted it, as the person saw it: "Stabileo AI · Claude Opus 5.5". */
@@ -23,4 +24,9 @@ export function aiProvenance(r: AiDraftRecord): ModelProvenance {
     layerMappings: [],
     generatorParams: { request: r.request, ...(r.params ? { answer: r.params } : {}) },
   };
+}
+
+/** A model opened from a link an assistant outside Stabileo wrote: an unreviewed AI draft whose every choice is the assistant's. */
+export function assistantLinkProvenance(snapshot: Record<string, unknown>, atIso: string): ModelProvenance {
+  return aiProvenance({ assistant: t('ai.prov.linkAssistant'), request: '', assumptions: snapshotAssumptions(snapshot, ''), atIso });
 }

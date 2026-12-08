@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { t, tp } from '../../lib/i18n';
   import { uiStore } from '../../lib/store';
   import type { Assumption, EditableField } from '../../lib/ai/assumptions';
@@ -22,8 +23,10 @@
     onEditing?: (editing: boolean) => void;
   } = $props();
 
-  let editing = $state(false);
-  $effect(() => onEditing?.(editing && pending));
+  let editingRequested = $state(false);
+  let form = $state<HTMLFormElement>();
+  const editing = $derived(editingRequested && pending);
+  $effect(() => onEditing?.(editing));
   let values = $state<Partial<Record<EditableField, number>>>({});
   let original: Partial<Record<EditableField, number>> = {};
   const round = (v: number) => Math.round(v * 1000) / 1000;
@@ -31,13 +34,21 @@
   function startEditing() {
     original = Object.fromEntries(assumptions.flatMap((a) => a.edit ?? []).map((e) => [e.field, round(e.value)]));
     values = { ...original };
-    editing = true;
+    editingRequested = true;
+    void tick().then(() => form?.querySelector('input')?.select());
   }
 
-  function redraft() {
-    editing = false;
+  function redraft(e?: SubmitEvent) {
+    e?.preventDefault();
+    editingRequested = false;
     const changed = Object.entries($state.snapshot(values)).filter(([k, v]) => typeof v === 'number' && v !== original[k as EditableField]);
     if (changed.length) onRedraft?.(Object.fromEntries(changed));
+  }
+
+  function cancelOnEscape(e: KeyboardEvent) {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    editingRequested = false;
   }
 
   const chosenByAi = $derived(assumptions.filter((a) => a.source === 'assistant').length);
@@ -56,6 +67,7 @@
           <button class="link-btn" onclick={startEditing} data-testid="ai-draft-edit">{t('ai.draft.edit')}</button>
         {/if}
       </div>
+      <form class="assumptions-form" bind:this={form} onsubmit={redraft}>
       <dl class="assumptions">
         {#each assumptions as a (a.key)}
           <div class="row" data-testid="ai-assumption-{a.key}">
@@ -65,7 +77,7 @@
                 <span class="inputs">
                   {#each a.edit as e, i (e.field)}
                     {#if i > 0}<span class="times">×</span>{/if}
-                    <input type="number" step="any" min="0" bind:value={values[e.field]} aria-label="{a.label} {e.unit}" data-testid="ai-edit-{e.field}" />
+                    <input type="number" step="any" min="0" bind:value={values[e.field]} onkeydown={cancelOnEscape} aria-label="{a.label} {e.unit}" data-testid="ai-edit-{e.field}" />
                   {/each}
                   <span class="unit">{a.edit[0]!.unit}</span>
                 </span>
@@ -79,11 +91,12 @@
       </dl>
       {#if editing}
         <div class="edit-actions">
-          <button class="update-btn" onclick={redraft} data-testid="ai-draft-update">{t('ai.draft.update')}</button>
-          <button class="link-btn" onclick={() => (editing = false)}>{t('app.cancel')}</button>
+          <button type="submit" class="update-btn" data-testid="ai-draft-update">{t('ai.draft.update')}</button>
+          <button type="button" class="link-btn" onclick={() => (editingRequested = false)}>{t('app.cancel')}</button>
         </div>
         <p class="hint">{t('ai.draft.editHint')}</p>
       {/if}
+      </form>
     </div>
   {/if}
 
@@ -153,6 +166,7 @@
   .block { display: flex; flex-direction: column; gap: 0.25rem; }
   .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
   .block-title { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--st-text-3); }
+  .assumptions-form { display: contents; }
   .assumptions { margin: 0; display: flex; flex-direction: column; gap: 0.15rem; }
   .row { display: grid; grid-template-columns: minmax(0, 40%) 1fr; gap: 0.5rem; align-items: baseline; }
   dt { color: var(--st-text-2); }

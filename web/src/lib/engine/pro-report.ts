@@ -12,6 +12,7 @@ import { finiteSpectrumWarning } from './finite-spectrum-warning';
 // Uses window.print() for PDF output (browser native)
 
 import { provenanceBlockHtml, withPrintedManifest, type ResultProvenance as ProvenanceRecord, type ProvenanceLabels } from '../provenance/result-provenance';
+import { provenanceDay } from '../model/provenance';
 import { reportConfigScript, printedManifest, printedTables } from './report/printed-values';
 import { memberSectionLabel } from '../section/variable';
 import { plainNumber } from '../utils/units';
@@ -419,7 +420,7 @@ export function generateReportHtml(data: ReportData): string {
   if (data.provenance) {
     const ai = data.provenance.source === 'ai-assistant';
     html.push(`<h2>${escHtml(tr(ai ? 'report.aiAssumptionsTitle' : 'report.cadAssumptionsTitle'))}</h2>`);
-    html.push(`<p style="font-size:11px;color:#666">${escHtml(data.provenance.fileName)} — ${escHtml(data.provenance.importedAtIso.slice(0, 10))}</p>`);
+    html.push(`<p style="font-size:11px;color:#666">${escHtml(data.provenance.fileName)} — ${escHtml(provenanceDay(data.provenance.importedAtIso))}</p>`);
     const request = ai ? (data.provenance.generatorParams as { request?: unknown } | undefined)?.request : undefined;
     if (typeof request === 'string' && request.trim()) html.push(`<p style="font-size:12px"><strong>${escHtml(tr('ai.prov.request'))}:</strong> ${escHtml(request)}</p>`);
     html.push('<ul style="font-size:12px">');
