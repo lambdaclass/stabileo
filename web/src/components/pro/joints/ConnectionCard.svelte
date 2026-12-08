@@ -189,6 +189,18 @@
         <NumberField label={t('jointStudy.haunch.depth')} value={r.height} onchange={(v) => v && set({ ribs: { ...r, height: v } })} testid="joint-rib-height" />
       </div>
     {/if}
+    <div class="cc-row">
+      <span class="cc-inline">{t('jointStudy.concrete')}</span>
+      <Segmented value={c.block ? 'block' : 'bed'} options={(['bed', 'block'] as const).map((v) => ({ value: v, label: t(`jointStudy.concrete.${v}`) }))} onchange={(v) => set({ block: v === 'block' ? { margin: c.block?.margin ?? 150, depth: c.block?.depth ?? 600 } : null })} testid="joint-concrete-model" />
+    </div>
+    {#if c.block}
+      {@const b = c.block}
+      <p class="cc-note">{t('jointStudy.concrete.blockNote')}</p>
+      <div class="cc-row">
+        <NumberField label={t('jointStudy.concrete.margin')} value={b.margin} unit="mm" onchange={(v) => v !== null && v >= 0 && set({ block: { ...b, margin: v } })} testid="joint-block-margin" />
+        <NumberField label={t('jointStudy.concrete.depth')} value={b.depth} unit="mm" onchange={(v) => v && set({ block: { ...b, depth: v } })} testid="joint-block-depth" />
+      </div>
+    {/if}
   {/if}
   {#if problem}<p class="cc-problem" role="alert" data-testid="joint-connection-problem">{problem}</p>{/if}
 </article>
@@ -198,6 +210,7 @@
   .cc:hover, .cc:focus-within { border-color: var(--st-accent); }
   .cc.bad { border-color: var(--st-danger); }
   header { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; }
+  .cc-note { margin: 0; font-size: 0.72rem; line-height: 1.35; color: var(--st-text-3); }
   .cc-arrow { color: var(--st-text-3); }
   .cc-to { flex: 1; min-width: 0; color: var(--st-text-2); }
   .cc-x { border: 0; background: none; color: var(--st-text-3); cursor: pointer; font-size: 1rem; padding: 0 4px; }

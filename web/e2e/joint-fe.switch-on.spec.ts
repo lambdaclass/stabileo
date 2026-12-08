@@ -3,7 +3,8 @@
  * of a solved model (a 4 m IPE 300 cantilever from the top of a 3 m column, 10 kN at its tip) is
  * taken from the list of the model's joints, its end plate made welded and analysed through its
  * whole load with how far it has got shown while it runs; a joint made from scratch has its clip angles welded instead of
- * bolted, and is analysed with forces typed. Both are kept with the project.
+ * bolted, and is analysed with forces typed. Both are kept with the project. A column base on a
+ * block of concrete in solids is analysed and its concrete shown cut through the plate.
  */
 import type { Release } from '../src/lib/store/model.svelte';
 import { BUILD_FEATURES } from './build-features';
@@ -128,6 +129,37 @@ if (BUILD_FEATURES.proJointFe) {
     const listed = page.getByTestId('joint-panel-study');
     await expect(listed).toHaveCount(1);
     await expect(listed).toContainText('η');
+    expect(errors).toEqual([]);
+  });
+
+  test('@smoke a column base on a block of concrete shows the concrete it presses on and checks it', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-more').click();
+    await page.getByTestId('joint-group-bases').getByTestId('joint-new-baseBlock').click();
+    const desk = page.getByTestId('joint-workspace');
+    const card = desk.getByTestId('joint-connection');
+    await expect(card).toHaveAttribute('data-kind', 'basePlate');
+    await expect(card.getByTestId('joint-concrete-model').locator('[data-value="block"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(card.getByTestId('joint-block-depth')).toHaveValue('600');
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+    await desk.getByTestId('joint-fe-find-limit').uncheck();
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('joint-fe-verdict')).toHaveAttribute('data-state', 'ok', { timeout: 240_000 });
+
+    const field = desk.getByTestId('joint-fe-field');
+    await expect(field.locator('option[value="concreteCompression"]')).toHaveCount(1);
+    await field.selectOption('concreteCompression');
+    await expect(desk.locator('.shell-legend .legend-title')).toContainText('Concrete compression');
+    const every = desk.getByTestId('joint-fe-every');
+    if (await every.count()) await every.click();
+    await expect(desk.getByTestId('joint-fe-checks')).toContainText('Crushing of the concrete');
+
+    await card.getByTestId('joint-concrete-model').locator('[data-value="bed"]').click();
+    await expect(card.getByTestId('joint-block-depth')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 }

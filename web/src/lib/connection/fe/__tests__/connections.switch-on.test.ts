@@ -219,3 +219,35 @@ describe('a base plate with ribs', () => {
     expect(layoutOf(base({ layout: 'web', t: 10, height: 150 }, { anchors: 8 } as Partial<Connection>))).toMatchObject({ unsupportedKey: 'jointFe.unsupported.ribAnchor' });
   }, 180_000);
 });
+
+describe('a base plate on a block of concrete', () => {
+  const column = [member(1, 'column', HEB200, [[0, 0, 1], [0, -1, 0], [1, 0, 0]], 'start')];
+  const base = (block: { margin: number; depth: number } | null) => ({ ...defaultConnection('basePlate', 1, 1, null), length: 400, width: 360, block }) as Connection;
+  const layoutOf = (c: Connection) => jointFeLayout({ origin: [0, 0, 0], members: column, connections: [c], cases: [{ id: 'c', forces: new Map([[1, [-300, 0, 20, 0, 20, 0]]]) }] });
+
+  it('states the block from how far it reaches beyond the plate and how deep it is, with the design strengths of the concrete', () => {
+    const layout = layoutOf(base({ margin: 150, depth: 600 }));
+    if (!('input' in layout)) throw new Error(layout.unsupportedKey);
+    const block = layout.input.foundation!.block!;
+    expect([block.length, block.width, block.depth].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([0.7, 0.66, 0.6]);
+    expect(block.compressiveStrength).toBeCloseTo(0.65 * 0.85 * 25e3, 6);
+    expect(block.tensileStrength).toBeCloseTo(0.65 * 0.33 * 5e3, 6);
+    expect(block.e).toBeCloseTo(4700 * 5e3, 3);
+    const plain = layoutOf(base(null));
+    if (!('input' in plain)) throw new Error(plain.unsupportedKey);
+    expect(plain.input.foundation!.block).toBeUndefined();
+  });
+
+  it('passes the column into the concrete, which it reports and checks, and refuses a block no deeper than the anchors', () => {
+    const layout = layoutOf(base({ margin: 150, depth: 600 }));
+    if (!('input' in layout)) throw new Error(layout.unsupportedKey);
+    expect(previewJointFe(layout.input).block?.size.map((v) => Math.round(v * 1e6) / 1e6)).toEqual([0.7, 0.66, 0.6]);
+    const r = analyzeJointFe(layout.input).cases[0]!;
+    expect(r.analysis.stop).toBe('completed');
+    expect(r.analysis.foundations[0]!.force).toBeGreaterThan(290);
+    expect(r.analysis.block!.section.length).toBeGreaterThan(0);
+    expect(r.checks.find((c) => c.kind === 'concreteCrushing')?.part).toBe('concrete');
+    expect(r.passes).toBe(true);
+    expect(layoutOf(base({ margin: 150, depth: 300 }))).toMatchObject({ unsupportedKey: 'jointFe.unsupported.block' });
+  }, 180_000);
+});

@@ -40,6 +40,8 @@
     <path class="m" d="M42 2H54V30H42Z M42 34H54V62H42Z" /><path class="p" d="M38 16H42V48H38Z M54 16H58V48H54Z" /><circle class="b" cx="40" cy="21" r="1.4" /><circle class="b" cx="40" cy="43" r="1.4" /><circle class="b" cx="56" cy="21" r="1.4" /><circle class="b" cx="56" cy="43" r="1.4" />
   {:else if template === 'columnOnBeam'}
     <path class="m" d="M4 36H92V48H4Z" /><path class="m" d="M42 2H54V32H42Z" /><path class="p" d="M34 32H62V36H34Z" /><circle class="b" cx="38" cy="34" r="1.4" /><circle class="b" cx="58" cy="34" r="1.4" />
+  {:else if template === 'baseBlock'}
+    <path class="c" d="M18 40H78V62H18Z" /><path class="k" d="M30 44Q48 66 66 44Z" /><path class="p" d="M30 36H66V40H30Z" /><path class="m" d="M42 2H54V36H42Z" /><path class="a" d="M35 36V54M61 36V54" />
   {:else if template === 'columnCap'}
     <path class="m" d="M4 14H92V26H4Z" /><path class="m" d="M42 30H54V62H42Z" /><path class="p" d="M34 26H62V30H34Z" /><circle class="b" cx="38" cy="28" r="1.4" /><circle class="b" cx="58" cy="28" r="1.4" />
   {:else if template === 'baseHollow'}
@@ -64,4 +66,5 @@
   .b { fill: var(--st-text); }
   .c { fill: var(--st-surface-3); stroke: var(--st-text-3); stroke-width: 1; }
   .a { stroke: var(--st-text); stroke-width: 2; }
+  .k { fill: var(--st-accent); opacity: 0.35; }
 </style>
