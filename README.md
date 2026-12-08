@@ -103,7 +103,7 @@ why.
 - **616** tests that check the engine against published sources: benchmarks such as NAFEMS and MacNeal–Harder, verification manuals, textbook problems and other programs' answers ([`engine/tests/validation`](engine/tests/validation)).
 - **29** papers and classic benchmarks reproduced in [Stabileo Research](https://stabileo.com/en/research/), runnable in the browser; **4** of them compared figure by figure with the published paper. The catalogue holds **79** papers ([`research/papers.yaml`](research/papers.yaml)).
 - **32** ready-to-solve examples in PRO, from a first plane frame to a tower of 3,414 members.
-- The interface in **12** languages: Spanish, English, Portuguese, German, French, Turkish, Italian, Chinese, Dutch, Russian, Indonesian and Hungarian.
+- The interface in **13** languages: Spanish, English, Portuguese, German, French, Turkish, Italian, Chinese, Dutch, Russian, Indonesian, Japanese and Hungarian.
 <!-- readme-facts:end -->
 
 These numbers are measured from the repository by [`scripts/readme-facts.py`](scripts/readme-facts.py),
