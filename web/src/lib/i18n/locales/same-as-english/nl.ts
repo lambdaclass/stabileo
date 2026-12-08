@@ -205,7 +205,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "detailing.titleBlock.project",
   "diag.detail.overlapLength",
   "diag.detail.zone",
-  "diag.sanity.word.aluminium",
   "diag.source.model",
   "direct.dir.+X",
   "direct.dir.+Y",

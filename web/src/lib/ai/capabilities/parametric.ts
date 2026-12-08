@@ -252,7 +252,8 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
   const material = grade ? { name: grade.designation, e: grade.eMPa, nu: grade.nu, rho: grade.rhoKNM3, fy: grade.fyMPa, gradeId: grade.id } : undefined;
   const emitted = emitModel(topology, { name, profiles, ...(material ? { material } : {}) });
   // The emitter carries no ultimate strength; the steel check needs it and reads it nowhere else.
-  const g = grade ? { ...emitted, json: { ...emitted.json, materials: emitted.json.materials.map((m) => ({ ...m, fu: grade.fuMPa })) } } : emitted;
+  const withGrade = grade ? { ...emitted, json: { ...emitted.json, materials: emitted.json.materials.map((m) => ({ ...m, fu: grade.fuMPa })) } } : emitted;
+  const g = { ...withGrade, json: designedAsBuilt(withGrade.json, topology) };
   if (spec.deadLoad === null || spec.liveLoad === null) return g;
   const loads: GeneratedModel['json']['loads'] = [];
   let id = 1;
@@ -289,6 +290,56 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
     }
   }
   return { ...g, json: { ...g.json, loads } };
+}
+
+/**
+ * The generated members as a light steel shed is detailed, so the code checks read what is built:
+ *
+ *  - a purlin runs continuous over the frames: the sheeting holds its top flange, its sag rod at
+ *    midspan its bottom flange and its weak axis there;
+ *  - a lone brace in a vertical panel gets the panel's other diagonal, and the two diagonals of a
+ *    braced panel take tension only, the one under compression buckling out of the way.
+ */
+export function designedAsBuilt(json: GeneratedModel['json'], t: Topology): GeneratedModel['json'] {
+  const at = new Map(json.nodes.map((n) => [n.id, n]));
+  const key = (x: number, y: number, z: number) => `${x.toFixed(4)}:${y.toFixed(4)}:${z.toFixed(4)}`;
+  const nodeAt = new Map(json.nodes.map((n) => [key(n.x, n.y, n.z), n.id]));
+  const role = (k: number) => t.members[k]?.role;
+  const length = (e: (typeof json.elements)[number]) => { const a = at.get(e.nodeI)!, b = at.get(e.nodeJ)!; return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); };
+  // A purlin runs continuous over the frames, its joint to each truss holding the truss upright. Its
+  // top flange is held by the sheeting, and its sag rod at midspan holds it across the roof: the
+  // bottom flange, compressed over the frames, is held there, and its weak-axis buckling length is half the span.
+  const elements = json.elements.map((e, k) => (role(k) === 'purlin'
+    ? { ...e, bracing: { ...(e as { bracing?: object }).bracing, bottom: [length(e) / 2], Ly: length(e) / 2 } }
+    : e));
+  const mid = (e: (typeof elements)[number]) => {
+    const a = at.get(e.nodeI)!, b = at.get(e.nodeJ)!;
+    return key((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  };
+  const byMid = new Map<string, number[]>();
+  elements.forEach((e, k) => { if (role(k) === 'bracing') (byMid.get(mid(e)) ?? byMid.set(mid(e), []).get(mid(e))!).push(k); });
+  const ends = new Set(elements.map((e) => `${Math.min(e.nodeI, e.nodeJ)}-${Math.max(e.nodeI, e.nodeJ)}`));
+  let nextId = Math.max(0, ...elements.map((e) => e.id)) + 1;
+  const added: typeof elements = [];
+  const crossed = new Set<number>();
+  for (const ks of byMid.values()) {
+    if (ks.length === 2) { ks.forEach((k) => crossed.add(k)); continue; }
+    if (ks.length !== 1) continue;
+    const e = elements[ks[0]!]!, a = at.get(e.nodeI)!, b = at.get(e.nodeJ)!;
+    // The panel's other diagonal. A brace from one frame to the next keeps its stations on the two
+    // frames and swaps frames, whatever slope the panel has; one in a frame's plane swaps heights.
+    const across = Math.abs(a.y - b.y) > 1e-6;
+    const c = nodeAt.get(across ? key(b.x, a.y, b.z) : key(a.x, a.y, b.z));
+    const d = nodeAt.get(across ? key(a.x, b.y, a.z) : key(b.x, b.y, a.z));
+    const pair = c !== undefined && d !== undefined ? [c, d] : null;
+    if (!pair || ends.has(`${Math.min(pair[0]!, pair[1]!)}-${Math.max(pair[0]!, pair[1]!)}`)) continue;
+    crossed.add(ks[0]!);
+    added.push({ ...e, id: nextId++, nodeI: pair[0]!, nodeJ: pair[1]!, behaviour: 'tensionOnly' as const });
+  }
+  return {
+    ...json,
+    elements: [...elements.map((e, k) => (crossed.has(k) ? { ...e, behaviour: 'tensionOnly' as const } : e)), ...added],
+  };
 }
 
 /** Each station's share of the line through them: half the way to each neighbour, along the slope and in plan. */

@@ -61,6 +61,13 @@ export interface OptimiseCriteria {
     /** The current section's second moments, m⁴. */
     iy: number; iz: number;
   }>;
+  /**
+   * The section a candidate is checked as. The catalogue lists no J for most rolled shapes, and a
+   * section the section engine has resolved carries its geometry's (`candidateSection`); without
+   * it lateral-torsional buckling is refused past Lp and the search skips to the first profile
+   * whose catalogue row happens to state one. Absent: the catalogue row.
+   */
+  sectionOf?: (p: SteelProfile) => ReturnType<typeof profileToSectionFull>;
 }
 
 /** Families the member checker can read: its expressions are those of doubly symmetric I and H. */
@@ -136,7 +143,7 @@ export function verdictFor(
   spec?: SteelSpec,
 ): CandidateVerdict | null {
   const target = criteria.target ?? 1;
-  const section = profileToSectionFull(profile);
+  const section = criteria.sectionOf?.(profile) ?? profileToSectionFull(profile);
   let worst: { ratio: number; elementId: number } | null = null;
   let passes = true;
   let memberRefusal: string | undefined;
@@ -196,30 +203,76 @@ export function mayPass(p: SteelProfile, members: readonly OptimiseMember[], mat
   return true;
 }
 
-/** The lightest profile, of `family` or of the criteria's families, that passes every member of the group. */
+/** Members a search starts from on a large group: the ones the lightest candidate finds most demanded. */
+const ACTIVE_START = 8;
+
+/**
+ * The lightest profile, of `family` or of the criteria's families, that passes every member of the group.
+ *
+ * A large group (a shed's 300 chords) is searched on its most demanded members, and a profile that
+ * passes them is checked on all; a member that fails it joins the ones searched on. A profile that
+ * fails some members fails the group, so the answer is the exhaustive search's, found in a fraction
+ * of the checks.
+ */
 export function lightestPassing(
   family: ProfileFamily,
   members: readonly OptimiseMember[],
   material: { fy?: number; e?: number; fu?: number },
   criteria: OptimiseCriteria = {},
 ): OptimiseResult {
+  const list = candidates(criteria, family);
+  const active = members.length > 2 * ACTIVE_START ? mostDemanded(list, members, material, criteria) : null;
+  if (!active) return search(list, members, members, material, criteria);
+  const out = search(list, members, active, material, criteria);
+  // A best read on part of the group is not the group's; read it again on all of it.
+  if (!out.chosen && out.best) out.best = verdictFor(out.best.profile, members, material, criteria) ?? out.best;
+  return out;
+}
+
+function mostDemanded(list: readonly SteelProfile[], members: readonly OptimiseMember[], material: { fy?: number; e?: number; fu?: number }, criteria: OptimiseCriteria): OptimiseMember[] | null {
+  const probe = list[0];
+  if (!probe) return null;
+  const ranked: Array<{ m: OptimiseMember; r: number }> = [];
+  for (const m of members) {
+    const v = verdictFor(probe, [m], material, criteria, true);
+    if (!v) return null;
+    ranked.push({ m, r: v.ratio });
+  }
+  return ranked.sort((a, b) => b.r - a.r).slice(0, ACTIVE_START).map((x) => x.m);
+}
+
+function search(
+  list: readonly SteelProfile[],
+  members: readonly OptimiseMember[],
+  start: readonly OptimiseMember[],
+  material: { fy?: number; e?: number; fu?: number },
+  criteria: OptimiseCriteria,
+): OptimiseResult {
   let tried = 0, pruned = 0;
   let best: CandidateVerdict | null = null;
-  const list = candidates(criteria, family);
+  const active = [...start];
+  const whole = active.length === members.length;
   for (const p of list) {
     if (I_FAMILIES.includes(p.family) && !mayPass(p, members, material, criteria.target ?? 1)) { pruned++; continue; }
-    // Screen fast, then confirm a pass with the engine gate: only a confirmed pass is chosen.
-    let v = verdictFor(p, members, material, criteria, true);
-    if (!v) continue;
-    tried++;
-    if (v.passes) {
-      v = verdictFor(p, members, material, criteria);
-      if (v?.passes) return { chosen: v, best: v, tried, pruned };
-      if (!v) continue;
+    for (;;) {
+      // Screen fast, then confirm a pass with the engine gate on the whole group: only a confirmed pass is chosen.
+      let v = verdictFor(p, active, material, criteria, true);
+      if (!v) break;
+      tried++;
+      if (v.passes) {
+        v = verdictFor(p, members, material, criteria);
+        if (v?.passes) return { chosen: v, best: v, tried, pruned };
+        if (!v) break;
+        if (!whole && !v.memberRefusal && !active.some((m) => m.elementId === v!.elementId)) {
+          const failing = members.find((m) => m.elementId === v!.elementId);
+          if (failing) { active.push(failing); continue; }
+        }
+      }
+      if (!best || v.ratio < best.ratio) best = v;
+      // A refusal on the member's own data: no other profile can pass either.
+      if (v.memberRefusal) return { chosen: null, best: v, tried, pruned };
+      break;
     }
-    if (!best || v.ratio < best.ratio) best = v;
-    // A refusal on the member's own data: no other profile can pass either.
-    if (v.memberRefusal) return { chosen: null, best: v, tried, pruned };
   }
   // Everything pruned: the heaviest candidate says how far the search is from passing.
   if (!best && list.length > 0) best = verdictFor(list[list.length - 1]!, members, material, criteria);

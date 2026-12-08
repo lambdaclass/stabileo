@@ -1,7 +1,7 @@
 <script lang="ts">
   import { is3DWorkspace } from '../lib/utils/workspace';
   import { resultsStore, modelStore, uiStore, historyStore } from '../lib/store';
-  import { t, tp, i18n } from '../lib/i18n';
+  import { t, tp, tpn, i18n } from '../lib/i18n';
   import { aiKeys } from '../lib/ai/keys.svelte';
   import { aiService, formatBalance } from '../lib/ai/service.svelte';
   import { modelName } from '../lib/ai/keys.svelte';
@@ -25,6 +25,9 @@
   import type { LlmProgress } from '../lib/ai/providers/types';
   import AiDraftCard from './ai/AiDraftCard.svelte';
   import AiAskCard from './ai/AiAskCard.svelte';
+  import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
+  import { reviewFindings, seniorReview, type SeniorReview } from '../lib/review/senior-review';
+  import { autoSizeSteel, type SizingPass } from '../lib/review/auto-size';
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
   import { draftFindings, type DraftFinding } from '../lib/ai/draft-check';
@@ -38,7 +41,7 @@
   import { placeGenerated } from '../lib/ai/generated-place';
   import type { GeneratedSpec } from '../lib/ai/capabilities/parametric';
   import { generatedAssumptions, generatedWithEdits } from '../lib/ai/assumptions';
-  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, draftTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
+  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, reviewPrompt, draftTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
 
   /**
    * `docked` — the body without its own chrome, for rendering inside a panel.
@@ -105,6 +108,8 @@
     /** What the AI read and asks before building; `answered` once the person replied. */
     ask?: AskSpec;
     answered?: boolean;
+    /** What a senior engineer would check on the model just solved. */
+    review?: SeniorReview | 'running';
     /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
     generatorAssumptions?: string[];
   }
@@ -497,7 +502,7 @@
       const currentSnap = withModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
-      const sent = correcting ? correctionPrompt(said, parametric, opts.checks) : said;
+      const sent = correcting ? correctionPrompt(said, parametric, opts.checks) : opts.checks?.length ? reviewPrompt(said, opts.checks) : said;
       const history = historyToSend(conversationHistory);
       const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress });
 
@@ -667,7 +672,64 @@
         : t('ai.applied'),
       ...(drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
+    if (results) reviewInto(chatMessages.length - 1);
     scrollChatToBottom();
+  }
+
+  /** Runs the senior review on the model on hand into a chat message, after the page has drawn the result. */
+  function reviewInto(index: number) {
+    const msg = chatMessages[index];
+    if (!msg) return;
+    msg.review = 'running';
+    setTimeout(() => {
+      const at = chatMessages[index];
+      if (!at) return;
+      try { at.review = seniorReview(); } catch { at.review = undefined; }
+      scrollChatToBottom();
+    }, 30);
+  }
+
+  let sizingIndex = $state(-1);
+
+  const passLine = (p: SizingPass) => {
+    const kg = (p.kg / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
+    if (!p.changed.length) return tp('sizing.passNone', { pass: p.pass, kg });
+    const changes = p.changed.map((c) => `${c.from} → ${c.to} (${tpn('senior.members', c.members)})`).join('; ');
+    return tp('sizing.pass', { pass: p.pass, changes, kg });
+  };
+
+  /** Sizes the steel by CIRSOC 301 pass by pass, each pass told in the chat, and reviews the result. */
+  async function sizeSteel(index: number) {
+    if (sizingIndex >= 0 || buildLoading) return;
+    sizingIndex = index;
+    chatMessages.push({ role: 'system', tone: 'info', text: t('sizing.start') });
+    scrollChatToBottom();
+    let last: SizingPass | null = null;
+    try {
+      const run = await autoSizeSteel((p) => {
+        last = p;
+        chatMessages.push({ role: 'system', tone: 'info', text: passLine(p) });
+        scrollChatToBottom();
+      });
+      const kg = ((last as SizingPass | null)?.kg ?? 0) / 1000;
+      const unresolved = (last as SizingPass | null)?.unresolved ?? [];
+      chatMessages.push({
+        role: 'system',
+        tone: run.failed ? 'error' : run.converged && !unresolved.length ? 'success' : 'warning',
+        text: run.failed ?? (run.converged ? tp('sizing.converged', { passes: run.passes.length, kg: kg.toLocaleString(i18n.locale, { maximumFractionDigits: 1 }) }) : tp('sizing.notConverged', { passes: run.passes.length })),
+        ...(unresolved.length ? { detail: tp('sizing.unresolved', { list: unresolved.map((u) => `${u.name} (${tpn('senior.members', u.members)}${u.ratio !== null ? `, ${u.ratio.toFixed(2)}` : ''})`).join('; ') }) } : {}),
+      });
+      if (!run.failed) reviewInto(chatMessages.length - 1);
+    } finally {
+      sizingIndex = -1;
+      scrollChatToBottom();
+    }
+  }
+
+  function askFixReview(index: number) {
+    const r = chatMessages[index]?.review;
+    if (!r || r === 'running') return;
+    void handleBuildSend({ text: t('senior.askFixMessage'), checks: reviewFindings($state.snapshot(r) as SeniorReview) });
   }
 
   function handleCancel() {
@@ -1105,6 +1167,9 @@
             {/if}
             {#if msg.changeSummary}
               <div class="change-summary">{msg.changeSummary}</div>
+            {/if}
+            {#if msg.review}
+              <SeniorReviewCard review={msg.review} sizing={sizingIndex >= 0} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
             {/if}
             {#if msg.ask}
               <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />

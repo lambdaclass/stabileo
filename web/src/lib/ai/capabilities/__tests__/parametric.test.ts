@@ -93,7 +93,9 @@ describe('a generated draft on the canvas', () => {
     modelStore.addNode(0, 0, 0);
     const { spec, topology } = parseShed(SHED);
     const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
-    expect(modelStore.elements.size).toBe(topology.members.length);
+    // The generator's members, and the diagonal each lone brace's panel gets to make it a cross.
+    expect(modelStore.elements.size).toBeGreaterThan(topology.members.length);
+    expect([...modelStore.elements.values()].filter((e) => e.behaviour === 'tensionOnly').length).toBe(modelStore.elements.size - topology.members.length + topology.members.filter((m) => m.role === 'bracing').length);
     expect(modelStore.loads.length).toBeGreaterThan(0);
     expect(modelStore.analysis?.selfWeight?.[0]?.caseId).toBe(1);
     expect(placed.assumptionKeys.length).toBeGreaterThan(0);

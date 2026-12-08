@@ -225,7 +225,7 @@ export function reviewModelSanity(ctx: SanityContext): { report: SanityReport; s
 type T = (k: string) => string;
 
 /** Params that are ids or counts: printed as integers, without grouping. */
-const PLAIN = new Set(['node', 'member', 'column', 'storey', 'count', 'floors', 'members', 'shells', 'nodes']);
+const PLAIN = new Set(['node', 'member', 'column', 'storey', 'level', 'count', 'floors', 'members', 'shells', 'nodes']);
 /** Params whose text is a word the app translates. */
 const WORDS = new Set(['system', 'family', 'kind', 'what']);
 
@@ -252,7 +252,9 @@ export function findingMessage(f: SanityFinding, t: T, locale: string): string {
   const key = `diag.sanity.${f.code}`;
   const template = t(key);
   if (template === key) return f.message;
-  let text = fill(template, f.params, t, locale);
+  // The engine names a storey `storey`; the templates read it as `{level}`, a word every variant of English shares.
+  const params = f.params.storey !== undefined ? { ...f.params, level: f.params.storey } : f.params;
+  let text = fill(template, params, t, locale);
   if (f.params.unit !== undefined) {
     const hint = t(`diag.sanity.hint.${f.code}`);
     if (hint !== `diag.sanity.hint.${f.code}`) text += ' ' + fill(hint, f.params, t, locale);

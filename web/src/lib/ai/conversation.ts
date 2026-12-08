@@ -79,6 +79,11 @@ export function correctionPrompt(text: string, building: boolean, checks: readon
   return `The person is correcting ${where}. It is not applied yet.\n\nTheir correction:\n${text}${found}\n\n${what} If they only ask a question, answer it in plain text, without Markdown, and build nothing.`;
 }
 
+/** A request to fix what the review of the applied model found, on the model as it is now. */
+export function reviewPrompt(text: string, findings: readonly string[]): string {
+  return `${text}\n\nThe review of the model on the canvas, after solving it, found:\n${findings.map((f) => `- ${f}`).join('\n')}\n\nFix these on the current model: change part of it with edit_model or the other edit tools, or build it again with corrected parameters when it came from a generator. Keep everything else as it is, and say what you changed and why.`;
+}
+
 /** The newest turns that fit a request, whole exchanges only, starting with the person's. */
 export function historyToSend(history: readonly ConversationMessage[], maxCount = MAX_MESSAGES, maxBytes = HISTORY_BYTES): ConversationMessage[] {
   let start = history.length, bytes = 0;

@@ -67,6 +67,12 @@ function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflecti
   return out;
 }
 
+/** Candidates checked as the section engine resolves them, at the orientation of the section they replace. */
+function withResolvedSections(c: OptimiseCriteria, sectionId: number): OptimiseCriteria {
+  const rotation = modelStore.sections.get(sectionId)?.rotation ?? 0;
+  return { ...c, sectionOf: (p) => candidateSection(p, rotation) as never };
+}
+
 function criteriaFor(settings: OptimiseSettings, ids: readonly number[]): OptimiseCriteria | { refusal: CaseSumRefusal } {
   const deflection = settings.deflection ? deflectionCriterion(ids) : undefined;
   if (deflection && 'refusal' in deflection) return deflection;
@@ -218,6 +224,31 @@ function groups(scope: OptimiseScope, ids?: readonly number[]) {
  * Call inside `modelStore.batch` for one undoable edit.
  */
 /** The fields a catalogue profile is written to a section with. */
+/** A section's members as `run('section')` groups them, for a caller that proposes one group at a time. */
+export interface SectionGroup { sectionId: number; materialId: number; profile: SteelProfile; elementIds: number[] }
+
+export function sectionGroups(): SectionGroup[] {
+  return [...groups('section').values()].map(({ sectionId, materialId, profile, elementIds }) => ({ sectionId, materialId, profile, elementIds }));
+}
+
+/**
+ * The lightest passing profile for one group against the analysis on hand, as `run('section')`
+ * proposes it; null when the group cannot be checked (no designed member, or the deflection a
+ * criterion needs cannot be read).
+ */
+export function proposeFor(g: SectionGroup, settings: OptimiseSettings = {}): { result: OptimiseResult; current: CandidateVerdict | null; changes: boolean } | null {
+  const { members } = membersFor(g.elementIds);
+  if (members.length === 0) return null;
+  const material = modelStore.materials.get(g.materialId);
+  if (!material) return null;
+  const found = criteriaFor(settings, g.elementIds);
+  if ('refusal' in found) return null;
+  const criteria = withResolvedSections(found, g.sectionId);
+  const result = lightestPassing(g.profile.family as ProfileFamily, members, material, criteria);
+  const changes = !!result.chosen && g.elementIds.some((id) => modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.name !== result.chosen!.profile.name);
+  return { result, current: verdictFor(g.profile, members, material, criteria), changes };
+}
+
 export function profileFields(p: SteelProfile) {
   if (isPair(p)) {
     const f = toSectionFields({ kind: 'standard', spec: { profileName: p.pair.part, arrangement: 'doubleBack', gapMm: p.pair.gapMm, rotationDeg: 0 } }, 0)!;
@@ -341,8 +372,9 @@ function createSteelOptimise() {
         const { members } = membersFor(g.elementIds);
         if (members.length === 0) continue;
         const material = modelStore.materials.get(g.materialId)!;
-        const criteria = criteriaFor(settings, g.elementIds);
-        if ('refusal' in criteria) { rows = []; error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(criteria.refusal); return; }
+        const found = criteriaFor(settings, g.elementIds);
+        if ('refusal' in found) { rows = []; error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(found.refusal); return; }
+        const criteria = withResolvedSections(found, g.sectionId);
         const result = lightestPassing(g.profile.family as ProfileFamily, members, material, criteria);
         out.push({
           key, scope, sectionId: g.sectionId, elementIds: g.elementIds, family: g.profile.family as ProfileFamily,
@@ -366,7 +398,7 @@ function createSteelOptimise() {
       const material = modelStore.materials.get(modelStore.elements.get(r.elementIds[0]!)!.materialId)!;
       const criteria = criteriaFor(lastSettings, r.elementIds);
       if ('refusal' in criteria) { error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(criteria.refusal); return []; }
-      return seriesVerdicts(r.family, members, material, criteria);
+      return seriesVerdicts(r.family, members, material, withResolvedSections(criteria, r.sectionId));
     },
 
     /** Take a passing profile of the series for a row, in place of the lightest. */
@@ -434,8 +466,9 @@ function createSteelOptimise() {
         if (!p || !material || members.length !== designed.length || members.length === 0 || materialIds.size !== 1) {
           return { ...a, status: 'unchecked' as const };
         }
-        const criteria = criteriaFor(lastSettings, ids);
-        if ('refusal' in criteria) { error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(criteria.refusal); return { ...a, status: 'unchecked' as const }; }
+        const found = criteriaFor(lastSettings, ids);
+        if ('refusal' in found) { error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(found.refusal); return { ...a, status: 'unchecked' as const }; }
+        const criteria = withResolvedSections(found, modelStore.elements.get(ids[0]!)!.sectionId);
         const mine = verdictFor(p, members, material, criteria);
         const now = lightestPassing(p.family as ProfileFamily, members, material, criteria);
         const status: RecheckStatus = !mine?.passes ? 'failsNow'

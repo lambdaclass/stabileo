@@ -208,7 +208,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'diag.detail.zone',
   'diag.info',
   'diag.sanity.check.sections',
-  'diag.sanity.word.aluminium',
   'direct.dir.+X',
   'direct.dir.+Y',
   'direct.dir.-X',
