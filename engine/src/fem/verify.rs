@@ -65,7 +65,8 @@ pub enum Verdict {
     /// Converging, but its index above the limit: the mesh is too coarse for it.
     Coarse,
     /// Oscillating, or converging on four meshes at an order the coarser three do not confirm, but
-    /// within the limit on every mesh: the spread is its uncertainty.
+    /// within the limit on every mesh; or on four meshes within a third of the limit whatever its
+    /// trend: the spread is its uncertainty.
     Bounded,
     /// Oscillating beyond the limit, or diverging: no index can be stated.
     Rejected,
@@ -117,6 +118,9 @@ pub struct GridConvergence {
 const MIN_RATIO: f64 = 1.3;
 const ORDER_TOLERANCE: f64 = 0.25;
 const INSENSITIVE: f64 = 1e-9;
+/// Four meshes within this share of the limit of one another are within the noise of the
+/// iterations and contacts: no trend among them is read as a divergence.
+const NOISE: f64 = 1.0 / 3.0;
 
 /// ln(e^x − 1) without cancellation or overflow, for x > 0.
 fn ln_expm1(x: f64) -> f64 {
@@ -254,6 +258,7 @@ pub fn grid_convergence(input: &GridStudyInput) -> Result<GridConvergence, Strin
     let verdict = match t.regime {
         Regime::Insensitive => Verdict::Insensitive,
         Regime::Oscillating if spread <= input.limit => Verdict::Bounded,
+        Regime::Diverging if grids.len() == 4 && spread <= NOISE * input.limit => Verdict::Bounded,
         Regime::Oscillating | Regime::Diverging => Verdict::Rejected,
         Regime::Converging => match gci_fine {
             None => Verdict::Rejected,
@@ -328,6 +333,10 @@ mod tests {
         let mixed = [(1.0, f(1.0)), (1.3, f(1.3)), (1.69, f(1.69)), (2.197, f(1.69) + 0.4)];
         assert!(!study(&mixed, None).fourth.unwrap().consistent);
         assert_eq!(study(&mixed, None).verdict, Verdict::Uncorroborated, "and its spread, {:?}, is beyond the limit", study(&mixed, None).spread);
+        let creeping = [(1.0, 0.3132), (1.46, 0.3128), (2.11, 0.3125), (3.05, 0.3120)];
+        assert_eq!(study(&creeping, None).verdict, Verdict::Bounded, "four meshes within 0.4 % are within the noise, whatever their trend: {:?}", study(&creeping, None).regime);
+        let peak = [(1.0, 0.39), (1.46, 0.29), (2.11, 0.22), (3.05, 0.17)];
+        assert_eq!(study(&peak, None).verdict, Verdict::Rejected, "a peak that grows with every mesh is not noise");
         let near = [(1.0, 0.3132), (1.49, 0.3136), (2.13, 0.3141), (2.85, 0.3120)];
         assert_eq!(study(&near, None).verdict, Verdict::Bounded, "four meshes within 0.7 % bound the quantity though the coarse three swing");
     }

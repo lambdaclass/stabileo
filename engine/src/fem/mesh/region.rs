@@ -15,6 +15,8 @@ pub struct Ring {
     pub hole: f64,
     pub outer: f64,
     pub layers: usize,
+    /// The fewest sides round the hole, more where the spacing asks for them (24 at most).
+    pub sides: usize,
 }
 
 /// The end of the message of a region that a finer mesh may still mesh.
@@ -94,7 +96,7 @@ fn divided_loop(loop_: &[[f64; 2]], spacing: f64) -> Vec<[f64; 2]> {
 }
 
 fn ring_polygon(ring: &Ring, spacing: f64) -> Vec<[f64; 2]> {
-    let sides = ((std::f64::consts::TAU * ring.outer / spacing).round() as usize).clamp(6, 24);
+    let sides = ((std::f64::consts::TAU * ring.outer / spacing).round() as usize).clamp(ring.sides.clamp(6, 24), 24);
     (0..sides).map(|k| {
         let angle = std::f64::consts::TAU * k as f64 / sides as f64;
         [ring.centre[0] + ring.outer * angle.cos(), ring.centre[1] + ring.outer * angle.sin()]
@@ -475,7 +477,7 @@ mod tests {
 
     #[test]
     fn bolt_holes_get_rings_of_elements_on_true_circles() {
-        let rings = vec![Ring { centre: [0.1, 0.1], hole: 0.011, outer: 0.025, layers: 2 }, Ring { centre: [0.3, 0.2], hole: 0.011, outer: 0.025, layers: 1 }];
+        let rings = vec![Ring { centre: [0.1, 0.1], hole: 0.011, outer: 0.025, layers: 2, sides: 6 }, Ring { centre: [0.3, 0.2], hole: 0.011, outer: 0.025, layers: 1, sides: 6 }];
         let mesh = mesh_region(&Region { outline: rectangle(0.4, 0.3), rings: rings.clone(), size: 0.02, ..Default::default() }).unwrap();
         conforming(&mesh);
         assert!(worst(&mesh) > 0.2, "worst corner quality {}", worst(&mesh));
@@ -521,7 +523,7 @@ mod tests {
 
     #[test]
     fn the_same_region_gives_the_same_mesh() {
-        let region = Region { outline: rectangle(0.37, 0.29), rings: vec![Ring { centre: [0.12, 0.13], hole: 0.009, outer: 0.02, layers: 1 }], size: 0.018, ..Default::default() };
+        let region = Region { outline: rectangle(0.37, 0.29), rings: vec![Ring { centre: [0.12, 0.13], hole: 0.009, outer: 0.02, layers: 1, sides: 6 }], size: 0.018, ..Default::default() };
         assert_eq!(mesh_region(&region).unwrap(), mesh_region(&region).unwrap());
     }
 
@@ -530,11 +532,11 @@ mod tests {
         let plate = rectangle(0.4, 0.3);
         assert!(mesh_region(&Region { outline: plate.clone(), size: 0.0, ..Default::default() }).is_err());
         assert!(mesh_region(&Region { outline: vec![[0.0, 0.0], [1.0, 0.0]], size: 0.1, ..Default::default() }).is_err());
-        let near_edge = Ring { centre: [0.01, 0.1], hole: 0.011, outer: 0.025, layers: 1 };
+        let near_edge = Ring { centre: [0.01, 0.1], hole: 0.011, outer: 0.025, layers: 1, sides: 6 };
         assert!(mesh_region(&Region { outline: plate.clone(), rings: vec![near_edge], size: 0.02, ..Default::default() }).is_err());
-        let pair = vec![Ring { centre: [0.1, 0.1], hole: 0.011, outer: 0.025, layers: 1 }, Ring { centre: [0.13, 0.1], hole: 0.011, outer: 0.025, layers: 1 }];
+        let pair = vec![Ring { centre: [0.1, 0.1], hole: 0.011, outer: 0.025, layers: 1, sides: 6 }, Ring { centre: [0.13, 0.1], hole: 0.011, outer: 0.025, layers: 1, sides: 6 }];
         assert!(mesh_region(&Region { outline: plate.clone(), rings: pair, size: 0.02, ..Default::default() }).is_err());
-        let inverted = Ring { centre: [0.1, 0.1], hole: 0.03, outer: 0.025, layers: 1 };
+        let inverted = Ring { centre: [0.1, 0.1], hole: 0.03, outer: 0.025, layers: 1, sides: 6 };
         assert!(mesh_region(&Region { outline: plate, rings: vec![inverted], size: 0.02, ..Default::default() }).is_err());
     }
 
@@ -542,7 +544,7 @@ mod tests {
     fn a_region_with_sloping_edges_is_covered_exactly() {
         let outline = vec![[0.449, -0.1167], [0.449, 0.0642], [0.2763, 0.0642], [0.1768, -0.0354], [0.2581, -0.1167]];
         let exact = signed_area(&outline);
-        let rings: Vec<Ring> = [0.318, 0.366, 0.414].iter().map(|&a| Ring { centre: [a, -0.02625], hole: 0.009, outer: 0.0146, layers: 1 }).collect();
+        let rings: Vec<Ring> = [0.318, 0.366, 0.414].iter().map(|&a| Ring { centre: [a, -0.02625], hole: 0.009, outer: 0.0146, layers: 1, sides: 6 }).collect();
         for size in [0.03, 0.0226, 0.015, 0.012] {
             let plain = mesh_region(&Region { outline: outline.clone(), holes: Vec::new(), rings: Vec::new(), lines: Vec::new(), size }).unwrap();
             assert!((area(&plain) - exact).abs() < 1e-9 * exact, "size {size}: {} against {exact}", area(&plain));

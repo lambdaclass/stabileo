@@ -816,3 +816,4 @@ fn on_finer_meshes_an_end_plate_joint_governed_by_its_bolts_converges() {
     assert!(cases.iter().all(|c| (c.utilization - cases[3].utilization).abs() < 0.03 * cases[3].utilization), "its utilization moves less than 3 %: {:?}", cases.iter().map(|c| c.utilization).collect::<Vec<_>>());
 }
 
+
