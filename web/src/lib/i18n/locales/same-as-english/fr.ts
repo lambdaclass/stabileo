@@ -938,4 +938,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'jointReport.theory.contact.title',
   'jointStudy.section.analyses',
   'jointStudy.buckling.mode',
+  'jointStudy.evidence.state.diagnostic',
+  'jointStudy.evidence.balanceValue',
+  'jointStudy.evidence.verdictCol',
+  'jointStudy.imperfection.mode',
+  'jointStudy.imperfection.amplitude',
 ];

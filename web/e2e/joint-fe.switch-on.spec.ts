@@ -353,6 +353,43 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
+  test('@smoke a joint\'s result shows its evidence, is studied on finer meshes, and with GMNA starts its plates out of true', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-more').click();
+    await page.getByTestId('joint-group-beamColumn').getByTestId('joint-new-beamColumnWelded').click();
+    const desk = page.getByTestId('joint-workspace');
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+    await desk.getByTestId('joint-fe-find-limit').uncheck();
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('joint-fe-verdict')).toBeVisible({ timeout: 240_000 });
+
+    const evidence = desk.getByTestId('joint-evidence');
+    await expect(evidence.getByTestId('joint-evidence-state')).toHaveAttribute('data-state', 'diagnostic');
+    await expect(evidence.getByTestId('joint-evidence-balance')).toHaveAttribute('data-state', 'ok');
+    await expect(evidence.getByTestId('joint-evidence-residual')).toHaveAttribute('data-state', 'ok');
+    await expect(evidence.getByTestId('joint-evidence-reasons')).not.toBeEmpty();
+    await evidence.getByTestId('joint-evidence-verify').click();
+    await expect(evidence.getByTestId('joint-evidence-table')).toBeVisible({ timeout: 240_000 });
+    expect(await evidence.getByTestId('joint-evidence-quantity').count()).toBeGreaterThan(1);
+    await expect(evidence.locator('[data-testid="joint-evidence-quantity"][data-key="utilization"]')).toHaveCount(1);
+    await expect(evidence.getByTestId('joint-evidence-meshes')).toContainText('mm');
+    await expect(evidence.getByTestId('joint-evidence-mesh')).not.toHaveAttribute('data-state', 'warn');
+
+    const analyses = desk.getByTestId('joint-analyses');
+    await analyses.locator('summary').click();
+    await analyses.getByTestId('joint-analysis-geometric').check();
+    await expect(analyses.getByTestId('joint-analysis-imperfection')).toBeChecked();
+    await expect(desk.getByTestId('joint-fe-stale')).toBeVisible();
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('joint-evidence-imperfection')).toContainText('mm', { timeout: 240_000 });
+    await expect(desk.getByTestId('joint-evidence-turn')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('@smoke forces of a truss node that leave its node out of balance are said, balanced on the chord it bears on, and drawn', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];

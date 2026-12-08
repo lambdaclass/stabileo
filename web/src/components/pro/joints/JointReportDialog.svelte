@@ -171,7 +171,7 @@
           </details>
           <details open>
             <summary>{t('jointReport.ui.resultFigures')}</summary>
-            {#each ['status', 'stress', 'strain', 'deformed', 'welds', 'stability'] as k (k)}
+            {#each ['status', 'stress', 'strain', 'deformed', 'welds', 'stability', 'evidence'] as k (k)}
               <label class="row"><input type="checkbox" bind:checked={o[k as 'status']} data-testid="joint-report-{k}" /> {t(`jointReport.ui.fig.${k}`)}</label>
             {/each}
             <label class="col">{t('jointReport.ui.cases')}

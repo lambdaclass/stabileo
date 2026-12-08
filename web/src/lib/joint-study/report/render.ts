@@ -21,6 +21,7 @@ import { VIEW_FROM, modelFigure, resultFigure, weldDiagram, type FigureView } fr
 import { rowOf, rowsAt, SYMBOLS } from './working';
 import { governingCase, verdictOf } from '../run';
 import { BUCKLING_GOVERNS, bucklingVerdictKey, stabilityChapter, type StabilityData } from './stability';
+import { evidenceSection, type MeshStudyData } from './evidence';
 
 export type JointReportKind = 'summary' | 'detailed' | 'bom';
 
@@ -45,6 +46,8 @@ export interface JointReportOptions {
   welds: boolean;
   /** The modes of buckling and the stiffness of the connection, when they were found for the joint as it stands. */
   stability: boolean;
+  /** The evidence of each combination: balance, convergence, imperfection and mesh study. */
+  evidence: boolean;
   /** Which combinations: the one that governs, or each of them. */
   cases: 'governing' | 'all';
   formulas: 'none' | 'extremes' | 'all';
@@ -57,7 +60,7 @@ export interface JointReportOptions {
 export const DEFAULT_REPORT: JointReportOptions = {
   kind: 'detailed', project: true, paragraph: '', materials: true, code: true, theory: false, program: true,
   views: ['iso', 'x', 'y', 'z'], sections: true, gallery: true,
-  status: true, stress: true, strain: true, deformed: false, welds: true, stability: true, cases: 'governing',
+  status: true, stress: true, strain: true, deformed: false, welds: true, stability: true, evidence: true, cases: 'governing',
   formulas: 'extremes', glossary: 'perTable', bom: 'drawings', cost: true, mono: false,
 };
 
@@ -73,6 +76,8 @@ export interface StudyReportData {
   seconds?: number;
   /** What the analyses besides strength found, when it is of the joint as it stands. */
   stability?: StabilityData;
+  /** The mesh study of one combination, when one was run on the joint as it stands. */
+  mesh?: MeshStudyData;
 }
 
 export interface JointReportInput {
@@ -287,6 +292,7 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
       out.push(unbalanced(result, c));
       const a = result.analysis;
       out.push(`<p class="muted">${esc(c.tr('jointReport.analysis', { factor: c.fmt(a.loadFactor, 2), steps: a.steps.length, elements: a.size.elements, equations: a.size.equations }))}${d.input?.options?.geometric ? ` ${esc(c.tr('jointReport.gmna'))}` : ''}${a.failure ? ` ${esc(a.failure)}` : ''}</p>`);
+      if (o.evidence) out.push(evidenceSection(result, d.input?.options?.control?.tolerance ?? 1e-4, !!d.input?.options?.geometric, d.mesh ?? null, c));
       out.push(`<h4>${esc(c.tr('jointReport.summaryOfChecks'))}</h4>${checksSummary(result, label, c)}`);
       if (result.checks.some((x) => isDetailing(x.kind))) out.push(`<p class="${result.detailingPasses ? 's-ok' : 's-fail'}">${esc(c.tr(result.detailingPasses ? 'jointReport.detailing.ok' : 'jointReport.detailing.broken', { n: result.checks.filter((x) => isDetailing(x.kind) && x.ratio > 1 + 1e-9).length }))}</p>`);
       if (d.geometry) {

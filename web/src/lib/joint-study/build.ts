@@ -9,6 +9,8 @@ import { assemblyProblem } from '../connection/fe/assembly-check';
 import type { FeJointGeometry, FeJointInput } from '../connection/fe/types';
 import { JOINT_QUALITIES, type JointStudy } from './study';
 
+const MM = 1e-3;
+
 /** How far beyond a combination's forces the joint's limit is looked for. */
 export const LIMIT_UP_TO = 2.5;
 
@@ -22,7 +24,7 @@ export function buildJoint(study: JointStudy): JointBuild {
   const bad = study.cases.find((c) => Object.values(c.forces).some((f) => f.some((v) => !Number.isFinite(v))));
   if (bad) return { blockedKey: 'jointStudy.blocked.badForces' };
   const layout = jointFeLayout({
-    origin: study.origin, members: study.members, connections: study.connections, plate: study.plate, weldFexx: study.weldFexx, ...(study.directionalWelds ? { weldDirectional: true } : {}), ...(study.analyses?.geometric ? { geometric: true } : {}),
+    origin: study.origin, members: study.members, connections: study.connections, plate: study.plate, weldFexx: study.weldFexx, ...(study.directionalWelds ? { weldDirectional: true } : {}), ...(study.analyses?.geometric ? { geometric: true, ...(study.analyses.imperfection ? { imperfection: { ...study.analyses.imperfection, amplitude: study.analyses.imperfection.amplitude === null ? null : study.analyses.imperfection.amplitude * MM } } : {}) } : {}),
     cases: study.cases.map((c) => ({ id: c.id, forces: new Map(Object.entries(c.forces).map(([id, forces]) => [Number(id), forces])) })),
     meshFactor: JOINT_QUALITIES[study.quality], ...(study.findLimit ? { limitUpTo: LIMIT_UP_TO } : {}),
   });

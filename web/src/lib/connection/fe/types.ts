@@ -119,6 +119,8 @@ export interface FeJointInput {
     layers?: number; bearingRing?: number; strainLimit?: number; meshFactor?: number;
     /** The plates follow their deflection out of their plane: they buckle in compression (GMNA). */
     geometric?: boolean;
+    /** The plates start out of true in the shape of a mode of buckling (GMNIA); the amplitude in m, EN 1993-1-5 C.5 without it. */
+    imperfection?: { mode?: number; amplitude?: number | null; reversed?: boolean } | null;
     /** The incremental solver's control; every field the engine's own default for joints when given. */
     control?: { firstStep: number; maxStep: number; minStep: number; maxIterations: number; tolerance: number; elasticWhenSingular?: boolean };
   };
@@ -181,7 +183,7 @@ export interface FeAnalysis {
   failure: string | null;
   /** Where the model lost its stiffness, when that is why it stopped: the plate (null for a bolt or a member end), the point and the motion that was free. */
   gaveWay?: { plate: string | null; at: Vec3; motion: 'ux' | 'uy' | 'uz' | 'rx' | 'ry' | 'rz' | 'p' } | null;
-  steps: { loadFactor: number; iterations: number; stiffness: number; positiveDefinite: boolean }[];
+  steps: { loadFactor: number; iterations: number; stiffness: number; positiveDefinite: boolean; residual?: number }[];
   plates: FePlateResult[];
   welds: FeWeldResult[];
   bolts: FeBoltResult[];
@@ -190,6 +192,10 @@ export interface FeAnalysis {
   block?: FeBlockResult | null;
   history: { loadFactor: number; ends: number[][] }[];
   size: { nodes: number; elements: number; equations: number };
+  /** The forces on the connection as a whole: applied, given back by the supports and the ground, and what is left over over the largest. */
+  balance?: FeBalance;
+  /** The deviation the plates started with (GMNIA). */
+  imperfection?: FeImperfectionResult | null;
 }
 
 export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing' | 'concreteCrushing'
@@ -229,3 +235,28 @@ export interface FeJointResult { geometry: FeJointGeometry; cases: FeCaseResult[
 export interface FeBucklingMode { factor: number; plates: Vec3[][] }
 export interface FeCaseBuckling { id: string; analysis: FeAnalysis; modes: FeBucklingMode[] }
 export interface FeBuckling { geometry: FeJointGeometry; cases: FeCaseBuckling[] }
+
+export interface FeBalance {
+  appliedForce: Vec3; appliedMoment: Vec3; reactionForce: Vec3; reactionMoment: Vec3;
+  forceError: number; momentError: number;
+  /** The largest turn of a member end, rad: with GMNA the moments balance to its order. */
+  turn: number;
+  passes: boolean;
+}
+
+export interface FeImperfectionResult { mode: number; factor: number; amplitude: number; plate: string }
+
+/** A quantity on one mesh and the mesh's size, (area / elements)^½. */
+export interface FeGridValue { size: number; value: number }
+export interface FeGridStudyInput { grids: FeGridValue[]; formalOrder?: number | null; safetyFactor?: number; limit?: number }
+export type FeGridRegime = 'converging' | 'oscillating' | 'diverging' | 'insensitive';
+export type FeGridVerdict = 'verified' | 'uncorroborated' | 'coarse' | 'bounded' | 'rejected' | 'insensitive';
+export interface FeOrderCheck { order: number | null; deviation: number | null; consistent: boolean }
+export interface FeGridConvergence {
+  regime: FeGridRegime; verdict: FeGridVerdict;
+  r21: number; r32: number; ratio: number | null; criticalRatio: number;
+  order: number | null; extrapolated: number | null; change: number | null;
+  gciFine: number | null; gciCoarse: number | null; smallRatio: boolean;
+  formal: FeOrderCheck | null; fourth: FeOrderCheck | null;
+  value: number; spread: number | null;
+}
