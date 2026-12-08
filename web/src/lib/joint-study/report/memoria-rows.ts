@@ -23,7 +23,7 @@ export const jointStudyElements: MemoriaElementsOf = (tr, locale) => {
     const name = (id: number) => study.members.find((m) => m.id === id)?.name;
     const label = boltAware((p: string) => partLabel(p, (k) => tr(k), name), { tr });
     const combination = study.cases[run.cases.indexOf(worst)]?.name || tr('jointFe.allLoads');
-    const rows = rowsAt(worst.checks.filter((c) => c.decides).map((c) => rowOf(c, { input: build.input, geometry: run.geometry!, label, tr, fmt, combination })), 'extremes');
+    const rows = rowsAt(worst.checks.filter((c) => c.decides).map((c) => rowOf(c, { input: build.input, geometry: run.geometry!, label, tr, fmt, combination, result: worst })), 'extremes');
     const notes = worst.analysis.loadFactor < 1 - 1e-9 ? [tr('jointReport.verdict.short', { share: Math.round(100 * worst.analysis.loadFactor) })] : [];
     out.push({
       id: `fe-${study.id}`, family: 'connection', name: `${study.name} — ${tr('jointReport.methodShort')}`,

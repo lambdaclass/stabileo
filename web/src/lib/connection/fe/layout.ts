@@ -102,7 +102,7 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
       foundation: d.foundation, bearing, cases, plateFactor: 0.9,
       ...(d.seams.length ? { weldOverrides: d.seams } : {}),
       ...(spec.limitUpTo !== undefined ? { limitUpTo: spec.limitUpTo } : {}),
-      options: { ...(spec.meshFactor !== undefined && spec.meshFactor !== 1 ? { meshFactor: spec.meshFactor } : {}), ...(spec.geometric ? { geometric: true, ...(spec.imperfection ? { imperfection: { mode: spec.imperfection.mode, ...(spec.imperfection.amplitude !== null ? { amplitude: spec.imperfection.amplitude } : {}), reversed: spec.imperfection.reversed } } : {}) } : {}), control: JOINT_CONTROL },
+      options: { ...(spec.meshFactor !== undefined && spec.meshFactor !== 1 ? { meshFactor: spec.meshFactor } : {}), ...(spec.strainLength ? { strainLength: spec.strainLength } : {}), ...(spec.geometric ? { geometric: true, ...(spec.imperfection ? { imperfection: { mode: spec.imperfection.mode, ...(spec.imperfection.amplitude !== null ? { amplitude: spec.imperfection.amplitude } : {}), reversed: spec.imperfection.reversed } } : {}) } : {}), control: JOINT_CONTROL },
     },
   };
 }

@@ -299,7 +299,7 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
         const figs: string[] = [];
         if (o.status) figs.push(figure(resultFigure(d.geometry, result, VIEW_FROM.iso, style(), { field: 'status', deformed: o.deformed }), c.tr('jointReport.fig.status')));
         if (o.stress) figs.push(figure(resultFigure(d.geometry, result, VIEW_FROM.iso, style(), { field: 'stress', deformed: o.deformed, title: c.tr('jointReport.fig.stressShort') }), c.tr('jointReport.fig.stress')));
-        if (o.strain) figs.push(figure(resultFigure(d.geometry, result, VIEW_FROM.iso, style(), { field: 'plasticStrain', deformed: o.deformed, title: 'εPl' }), c.tr('jointReport.fig.strain')));
+        if (o.strain) figs.push(figure(resultFigure(d.geometry, result, VIEW_FROM.iso, style(), { field: 'averagedStrain', deformed: o.deformed, title: 'εPl,m' }), c.tr('jointReport.fig.strain')));
         if (o.gallery) for (const g of study.gallery ?? []) if (g.field && (!g.caseId || g.caseId === cs.id)) figs.push(figure(resultFigure(d.geometry, result, g.from, style(), { field: g.field as never, deformed: o.deformed }, shotView(g)), g.caption));
         if (figs.length) out.push(`<div class="results">${figs.join('')}</div>`);
       }
@@ -309,7 +309,7 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
         if (!t) continue;
         out.push(`<h4>${esc(c.tr(`jointReport.group.${g.key}`))}</h4>${t}`);
         if (o.formulas !== 'none' && d.input && d.geometry) {
-          const rows = result.checks.filter((x) => kinds.includes(x.kind)).map((x) => rowOf(x, { input: d.input!, geometry: d.geometry!, label, tr: c.tr, fmt: c.fmt, combination: cs.name }));
+          const rows = result.checks.filter((x) => kinds.includes(x.kind)).map((x) => rowOf(x, { input: d.input!, geometry: d.geometry!, label, tr: c.tr, fmt: c.fmt, combination: cs.name, result }));
           const kept = rowsAt(rows, o.formulas);
           out.push(kept.map((r) => renderFicha(r, c)).join(''));
           const symbols = symbolsOf(kept);

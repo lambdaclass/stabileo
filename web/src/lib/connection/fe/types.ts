@@ -117,6 +117,8 @@ export interface FeJointInput {
   limitUpTo?: number | null;
   options?: {
     layers?: number; bearingRing?: number; strainLimit?: number; meshFactor?: number;
+    /** The length plastic strain is averaged over before it is checked, m; each plate's thickness without it. */
+    strainLength?: number;
     /** The plates follow their deflection out of their plane: they buckle in compression (GMNA). */
     geometric?: boolean;
     /** The plates start out of true in the shape of a mode of buckling (GMNIA); the amplitude in m, EN 1993-1-5 C.5 without it. */
@@ -152,7 +154,12 @@ export interface FePlateResult {
   plasticStrain: number[];
   contactPressure: number[];
   maxStress: number;
+  /** The largest plastic strain at a point: at a weld toe or a corner it grows as the mesh is refined. */
   maxPlasticStrain: number;
+  /** The plastic strain averaged over `strainLength` round each element, at each node, its largest (the one checked) and the length, m. */
+  regularizedStrain?: number[];
+  maxRegularizedStrain?: number;
+  strainLength?: number;
   utilization: number;
 }
 
@@ -161,6 +168,9 @@ export interface FeWeldResult {
   length: number;
   utilization: number;
   maxPlasticStrain: number;
+  /** The plastic strain averaged along the seam over `strainLength`, the one checked, and the length, m. */
+  maxRegularizedStrain?: number;
+  strainLength?: number;
   force: Vec3;
   points: { position: Vec3; length: number; force: Vec3; stress: Vec3; equivalentStress: number; utilization: number; plasticStrain: number }[];
 }

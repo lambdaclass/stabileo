@@ -44,7 +44,7 @@ export function evidenceSection(result: FeCaseResult, tolerance: number, geometr
     }).join('');
     out.push(`<table class="num"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`);
     out.push(`<p class="muted">${esc(c.tr('jointStudy.evidence.meshes', { list: own.meshes.map((m) => `${m.elements} (h ${c.fmt(1000 * m.size, 1)} mm)`).join(' · ') }))} ${esc(c.tr('jointReport.evidence.method'))}</p>`);
-    if (own.quantities.some((q) => q.key === 'plates' && q.study && !['verified', 'insensitive', 'bounded'].includes(q.study.verdict))) out.push(`<p>${esc(c.tr('jointStudy.evidence.singular'))}</p>`);
+    if (own.quantities.some((q) => q.key === 'platePeak' && q.study && !['verified', 'insensitive', 'bounded'].includes(q.study.verdict))) out.push(`<p>${esc(c.tr('jointStudy.evidence.singular'))}</p>`);
   }
   if (e.state === 'diagnostic') out.push(`<ul>${e.reasons.map((r) => `<li>${esc(c.tr(`jointStudy.evidence.reason.${r}`))}</li>`).join('')}</ul>`);
   return out.join('\n');

@@ -11,10 +11,10 @@ import { ink3 } from '../theme/ink';
 import { CONCRETE_FIELDS, blockPreview, blockRange, blockResult, isConcreteField } from './joint-fe-block';
 import type { FeAnalysis, FeBoltGeometry, FeCaseResult, FeJointGeometry, FePlateGeometry, FePlateResult, FeWeldGeometry, Vec3 } from '../connection/fe/types';
 
-export const JOINT_FE_FIELDS = ['stress', 'plasticStrain', 'utilization', 'displacement', 'contactPressure', ...CONCRETE_FIELDS] as const;
+export const JOINT_FE_FIELDS = ['stress', 'plasticStrain', 'averagedStrain', 'utilization', 'displacement', 'contactPressure', ...CONCRETE_FIELDS] as const;
 export type JointFeField = (typeof JOINT_FE_FIELDS)[number];
 
-export const JOINT_FE_UNITS: Record<JointFeField, string> = { stress: 'MPa', plasticStrain: '%', utilization: '', displacement: 'mm', contactPressure: 'MPa', concreteCompression: 'MPa', concreteCracking: '' };
+export const JOINT_FE_UNITS: Record<JointFeField, string> = { stress: 'MPa', plasticStrain: '%', averagedStrain: '%', utilization: '', displacement: 'mm', contactPressure: 'MPa', concreteCompression: 'MPa', concreteCracking: '' };
 
 /** The fields an analysis can show: those of the concrete only when it has a block. */
 export const fieldsOf = (analysis: FeAnalysis | null | undefined): JointFeField[] => JOINT_FE_FIELDS.filter((f) => !isConcreteField(f) || !!analysis?.block);
@@ -28,7 +28,8 @@ export function plateField(plate: FePlateResult, field: JointFeField, strainLimi
     case 'concreteCompression': case 'concreteCracking': return plate.nodes.map(() => 0);
     case 'stress': return plate.stress.map((s) => s * KPA_TO_MPA);
     case 'plasticStrain': return plate.plasticStrain.map((e) => e * 100);
-    case 'utilization': return plate.plasticStrain.map((e) => e / strainLimit);
+    case 'averagedStrain': return (plate.regularizedStrain ?? plate.plasticStrain).map((e) => e * 100);
+    case 'utilization': return (plate.regularizedStrain ?? plate.plasticStrain).map((e) => e / strainLimit);
     case 'displacement': return plate.displacement.map((d) => Math.hypot(d[0], d[1], d[2]) * M_TO_MM);
     case 'contactPressure': return plate.contactPressure.map((p) => p * KPA_TO_MPA);
   }
@@ -46,9 +47,10 @@ export function fieldRange(analysis: FeAnalysis, field: JointFeField, strainLimi
   for (const p of analysis.plates) {
     if (field === 'stress') max = Math.max(max, p.maxStress * KPA_TO_MPA);
     else if (field === 'plasticStrain') max = Math.max(max, p.maxPlasticStrain * 100);
+    else if (field === 'averagedStrain') max = Math.max(max, (p.maxRegularizedStrain ?? p.maxPlasticStrain) * 100);
     else for (const v of plateField(p, field, strainLimit)) max = Math.max(max, v);
   }
-  return { min: 0, max: max > 0 ? max : field === 'plasticStrain' ? strainLimit * 100 : 1 };
+  return { min: 0, max: max > 0 ? max : field === 'plasticStrain' || field === 'averagedStrain' ? strainLimit * 100 : 1 };
 }
 
 /** The largest ratio of a part's checks that decide: a plate or a weld by its id, a bolt with its bearing on every plate. */
