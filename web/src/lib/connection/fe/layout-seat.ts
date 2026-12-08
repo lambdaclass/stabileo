@@ -88,11 +88,13 @@ export function laySeat(d: Draft, c: SeatConnection): string | null {
   }
   if (c.memberJoin.by === 'bolts') {
     const { d: boltD, grade, rows } = c.memberJoin;
-    const level = ta + (angle.h - ta) / 2;
     const spread = Math.abs(dot(web.across, nh)) * web.width / 2, middle = dot(sub(add(web.middle, shift), origin), nh);
-    if (!fits(rows, boltD)) return 'jointFe.unsupported.boltEdge';
-    if (top + level + 1.25 * boltD * MM > middle + spread || top + level - 1.25 * boltD * MM < middle - spread) return 'jointFe.unsupported.seatLeg';
-    for (const [k, x] of rowsAt(rows, boltD).entries()) d.bolts.push(bolt(d.name(c, `w${k}`), add(add(add(origin, nh, top + level), wn, face + ta / 2), ex, along + x), neg(wn), boltD, grade));
+    const stacked = !fits(rows, boltD);
+    const levels = stacked ? Array.from({ length: rows }, (_, k) => ta + 1.5 * boltD * MM + k * 3 * boltD * MM) : [ta + (angle.h - ta) / 2];
+    if (stacked && levels.at(-1)! > angle.h - 1.5 * boltD * MM + 1e-9) return 'jointFe.unsupported.boltEdge';
+    if (top + Math.max(...levels) + 1.25 * boltD * MM > middle + spread || top + Math.min(...levels) - 1.25 * boltD * MM < middle - spread) return 'jointFe.unsupported.seatLeg';
+    const places = stacked ? levels.map((level) => [level, 0] as const) : rowsAt(rows, boltD).map((x) => [levels[0]!, x] as const);
+    for (const [k, [level, x]] of places.entries()) d.bolts.push(bolt(d.name(c, `w${k}`), add(add(add(origin, nh, top + level), wn, face + ta / 2), ex, along + x), neg(wn), boltD, grade));
   } else {
     d.seams.push(lapSeam(`${id}/leg`, `m${m.id}/${web.name}`, c.memberJoin));
   }

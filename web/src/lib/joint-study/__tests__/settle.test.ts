@@ -10,7 +10,7 @@ import type { JointStudy, StudyMember } from '../study';
 const member = (id: number, kind: StudyMember['kind'], pinned = false): StudyMember =>
   ({ id, name: `E${id}`, kind, profile: 'IPE 300', section: { shape: 'i', h: 0.3, b: 0.15, tf: 0.0107, tw: 0.0071 }, fy: 240, fu: 370, axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], end: 'start', ...(pinned ? { pinned } : {}) });
 const study = (connections: Connection[]): JointStudy => ({
-  id: 1, name: 'J', origin: [0, 0, 0], members: [member(1, 'column'), member(2, 'beam'), member(3, 'brace', true)], connections,
+  id: 1, name: 'J', source: null, origin: [0, 0, 0], members: [member(1, 'column'), member(2, 'beam'), member(3, 'brace', true)], connections,
   cases: [], plate: { fy: 240, fu: 370 }, weldFexx: 480, quality: 'fast', findLimit: false,
 });
 

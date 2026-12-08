@@ -74,6 +74,7 @@ function readMembers(joint: ModelJoint): Read | null {
       id: m.id, name: `E${m.id}`, kind: m.kind, profile: section?.name ?? m.section?.name ?? null, section: feSectionOf(section),
       fy: m.section?.Fy ?? 240, fu: m.section?.Fu ?? 370, axes: [a.ex, a.ey, a.ez] as Axes, end: e.nodeI === joint.nodeId ? 'start' : 'end',
       ...(e.type === 'truss' || m.released ? { pinned: true } : {}),
+      ...(m.kind === 'column' && (e.type === 'truss' || m.released || ['angle', 'tee', 'flat'].includes(feSectionOf(section)?.shape ?? '')) ? { alone: true } : {}),
     });
   }
   return { origin: [ctx.origin.x, ctx.origin.y, ctx.origin.z], members, supported: ctx.support !== null, ...(ctx.concreteFc ? { concreteFc: ctx.concreteFc } : {}) };

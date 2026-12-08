@@ -10,7 +10,7 @@ import { shearTabLayout } from '../typology/shear-tab';
 import { spliceLayout } from '../typology/splice';
 import { profileSection } from '../../joint-study/sections';
 import { sizingBolts, type CleatConnection, type BasePlateConnection, type EndPlateConnection, type FinPlateConnection, type SpliceConnection, type WeldedConnection } from '../../joint-study/connections';
-import { ANCHOR_EMBEDMENT, MM, MPA, add, anchor, bolt, connectedWall, cross, depthOf, dot, lapSeam, neg, outOf, outlineCentre, rectangle, sameSection, scale, seam, sized, sub, supportFace, unit, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
+import { ANCHOR_EMBEDMENT, MM, MPA, add, anchor, bolt, connectedWall, cross, depthOf, dot, lapSeam, neg, outOf, outlineCentre, rectangle, sameSection, scale, seam, sized, sub, supportFace, unit, sameRun, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
 import type { Vec3 } from './types';
 
 const BEAM_GAP = 0.01;
@@ -23,7 +23,7 @@ const WELD_MARGIN = 5;
 
 /** `support` and what goes on through the joint as the same member. */
 export const alongWith = (d: Draft, main: FeJointMember, support: FeJointMember) =>
-  d.spec.members.filter((m) => m !== main && (m === support || (dot(outOf(m), outOf(support)) < -0.95 && sameSection(m.section, support.section))));
+  d.spec.members.filter((m) => m !== main && (m === support || sameRun(m, support)));
 
 interface Seat {
   /** The normal of the plane the member ends on, out of what carries it. */

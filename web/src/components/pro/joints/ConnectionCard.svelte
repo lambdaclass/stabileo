@@ -5,7 +5,7 @@
    * its parts in the drawing.
    */
   import { t, tp } from '../../../lib/i18n';
-  import { CONNECTION_KINDS, defaultConnection, heldBy, type Connection, type ConnectionKind } from '../../../lib/joint-study/connections';
+  import { CONNECTION_KINDS, defaultConnection, heldBy, singleBolt, type Connection, type ConnectionKind } from '../../../lib/joint-study/connections';
   import type { JointStudy } from '../../../lib/joint-study/study';
   import { fitConnection } from '../../../lib/joint-study/propose';
   import { searchProfiles } from '../../../lib/data/steel-profiles';
@@ -212,6 +212,7 @@
       </div>
     {/if}
   {/if}
+  {#if singleBolt(c)}<p class="cc-warn" data-testid="joint-one-bolt">{t('jointStudy.oneBolt')}</p>{/if}
   {#if problem}<p class="cc-problem" role="alert" data-testid="joint-connection-problem">{problem}</p>{/if}
 </article>
 
@@ -220,6 +221,7 @@
   .cc:hover, .cc:focus-within { border-color: var(--st-accent); }
   .cc.bad { border-color: var(--st-danger); }
   header { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; }
+  .cc-warn { margin: 0; font-size: 0.72rem; line-height: 1.35; color: var(--st-warn); }
   .cc-note { margin: 0; font-size: 0.72rem; line-height: 1.35; color: var(--st-text-3); }
   .cc-arrow { color: var(--st-text-3); }
   .cc-to { flex: 1; min-width: 0; color: var(--st-text-2); }

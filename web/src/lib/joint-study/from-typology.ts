@@ -2,13 +2,13 @@
  * A typology of the normative design read as the connections of a joint: the same plates, bolts
  * and welds, stated piece by piece so that each can then be changed on its own.
  */
-import { dot, outOf, sameSection, supportFace, type FeJointMember } from '../connection/fe/layout-kit';
+import { dot, outOf, supportFace, sameRun, type FeJointMember } from '../connection/fe/layout-kit';
 import type { Typology, TypologyParams } from '../connection/typology/types';
 import { fillet, type Connection, type Fastening } from './connections';
 
 export type Proposed = { connections: Connection[] } | { unsupportedKey: string };
 
-const through = (members: readonly FeJointMember[], m: FeJointMember) => members.some((o) => o !== m && dot(outOf(o), outOf(m)) < -0.95 && sameSection(o.section, m.section));
+const through = (members: readonly FeJointMember[], m: FeJointMember) => members.some((o) => sameRun(o, m));
 
 /** The member that offers `main` a face: a column before any other, as a beam is taken to its column. */
 export function faceFor(members: readonly FeJointMember[], main: FeJointMember, braces = true): FeJointMember | null {
