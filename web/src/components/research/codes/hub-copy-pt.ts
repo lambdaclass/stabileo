@@ -146,7 +146,7 @@ export const pt: HubStrings = {
     caption: 'Marcos base datados do Stabileo com links para o repositório e fluxos de verificação',
     pinnedDep: 'Toolchain Lean fixado: Lean 4.34.1 + Mathlib v4.34.1 · axiomas permitidos: [propext, Classical.choice, Quot.sound]',
     dateNote: 'As datas registram quando cada revisão base foi publicada ou atualizada.',
-    communityEmpty: 'Entradas comunitárias integradas até dez 2026: 0 (todos os 12 desafios de mecânica, 8 normas na fila e 4 alvos de solver seguem abertos).',
+    communityEmpty: 'Pull requests comunitários externos integrados até dez 2026: 0 (1 lema rascunho de OP-09 provado por IA no PR #2797; todos os 12 desafios completos de mecânica, 8 normas na fila e 4 alvos de solver seguem abertos).',
     metrics: {
       mechanics: { label: 'problemas em aberto de mecânica resolvidos', note: 'OP-01 a OP-12 abertos para o primeiro pull request verificado' },
       codes: { label: 'auditorias cláusula por cláusula concluídas', note: '7 auditadas cláusula por cláusula + 8 na fila' },
@@ -165,7 +165,7 @@ export const pt: HubStrings = {
       ctaJoin: 'Ver como participar',
     },
     rows: {
-      base04: { contributor: 'Equipe Stabileo · Lean 4', scope: '17 bibliotecas de mecânica estrutural e sísmica unificadas em um pacote (1.542 declarações, incluindo fragilidade χ² finito-dimensional do artigo 9)', gate: 'CI do Lean · 0 sorry', linkLabel: 'Visão geral do StructLean' },
+      base04: { contributor: 'Equipe Stabileo · Lean 4', scope: '17 bibliotecas de mecânica estrutural e sísmica unificadas em um pacote (1.544 declarações, incluindo fragilidade χ² finito-dimensional do artigo 9 e o lema rascunho de OP-09)', gate: 'CI do Lean · 0 sorry', linkLabel: 'Visão geral do StructLean' },
       base03: { contributor: 'Equipe Stabileo · Z3 + Lean 4', scope: '7 normas auditadas cláusula por cláusula: 248 verificações, 57 linhas com contradições, 61 provas em Lean, 4 notas em rascunho', gate: 'CI do Lean · 0 sorry', linkLabel: 'CodeContradictions' },
       base02: { contributor: 'Equipe Stabileo · testes diferenciais', scope: 'Relatório de bug de rollback no OpenSees 3.8.0 IMKBilin (rigidez tangente em 1/11,4 e 1/12,4 da referência confirmada em duas rótulas)', gate: 'Testemunha reproduzível · não enviado', linkLabel: 'Relatório de erro' },
       base01: { contributor: 'Equipe Stabileo · Z3 + Lean 4', scope: 'Grafo de linhagem de 69 normas em 28 jurisdições e auditoria AX1–AX9 (71 provas, 12 violações)', gate: 'CI do Lean · 0 sorry', linkLabel: 'BuildingCodes' },
