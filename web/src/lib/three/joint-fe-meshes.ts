@@ -223,7 +223,7 @@ export function disposeJointGroup(group: THREE.Object3D): void {
     const m = o as THREE.Mesh;
     m.geometry?.dispose();
     const material = m.material as THREE.Material | THREE.Material[] | undefined;
-    if (Array.isArray(material)) for (const x of material) x.dispose(); else material?.dispose();
+    for (const x of Array.isArray(material) ? material : material ? [material] : []) if (!x.userData.shared) x.dispose();
   });
 }
 
