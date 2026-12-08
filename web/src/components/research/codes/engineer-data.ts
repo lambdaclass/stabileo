@@ -416,10 +416,20 @@ export const ROLE_TABS: readonly RoleTabId[] = ['engineer', 'committee', 'resear
 export type CodeBrowserTab = 'findings' | 'map' | 'charts';
 export const CODE_BROWSER_TABS: readonly CodeBrowserTab[] = ['findings', 'map', 'charts'];
 
+export const SUBMISSION_CATEGORIES = [
+  'code_clause',
+  'solver_disagreement',
+  'open_problem',
+  'committee_reply',
+] as const;
+export type SubmissionCategory = (typeof SUBMISSION_CATEGORIES)[number];
+
 export type ReportDraft = {
+  category?: SubmissionCategory;
   target: string;
   inputs: string;
   expectedVsActual: string;
+  contactEmail?: string;
 };
 
 export function formatEngineerReport(draft: ReportDraft, labels: { target: string; inputs: string; expected: string }): string {

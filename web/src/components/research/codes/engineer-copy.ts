@@ -9,6 +9,7 @@ import type {
   FeaturedPaperId,
   LookupStatus,
   RoleTabId,
+  SubmissionCategory,
   TopCliffId,
 } from './engineer-data';
 
@@ -22,6 +23,24 @@ export type EngineerCopy = {
     howWeCheck: string;
     help: string;
     proofLab: string;
+  };
+  liveEngine: {
+    ariaLabel: string;
+    stateActive: string;
+    stateStandby: string;
+    workersOnline: string;
+    workersIdle: string;
+    refresh: string;
+    refreshing: string;
+    runningLabel: string;
+    queuedLabel: string;
+    provedLabel: string;
+    reportsLabel: string;
+    runningTag: string;
+    queuedTag: string;
+    provedTag: string;
+    inspectLabCta: string;
+    submitReportCta: string;
   };
   hero: {
     eyebrow: string;
@@ -209,12 +228,22 @@ export type EngineerCopy = {
         title: string;
         summary: string;
         noGithubNote: string;
+        categoryLabel: string;
+        categories: Record<SubmissionCategory, string>;
         targetLabel: string;
         targetPlaceholder: string;
         inputsLabel: string;
         inputsPlaceholder: string;
         expectedLabel: string;
         expectedPlaceholder: string;
+        emailLabel: string;
+        emailPlaceholder: string;
+        submitBtn: string;
+        submittingBtn: string;
+        submitSuccess: string;
+        submitValidation: string;
+        submitRateLimited: string;
+        submitOffline: string;
         copyBtn: string;
         copiedBtn: string;
         copyFailed: string;
@@ -284,6 +313,24 @@ const en: EngineerCopy = {
     howWeCheck: 'How we check',
     help: 'How to help',
     proofLab: 'Proofs & CLI',
+  },
+  liveEngine: {
+    ariaLabel: 'Live Autoresearch prover engine status',
+    stateActive: 'Prover loop active',
+    stateStandby: 'Prover loop on standby',
+    workersOnline: '{n} worker(s) connected',
+    workersIdle: 'No GPU workers polling right now',
+    refresh: 'Refresh',
+    refreshing: 'Refreshing…',
+    runningLabel: 'Running now',
+    queuedLabel: 'In prover queue',
+    provedLabel: 'Verified on loop',
+    reportsLabel: 'Engineer reports in triage',
+    runningTag: 'running',
+    queuedTag: 'queued',
+    provedTag: 'proved',
+    inspectLabCta: 'Inspect open problems & Lean ledger',
+    submitReportCta: 'Send a code clause or solver report',
   },
   hero: {
     eyebrow: 'Autoresearch · Stabileo Research',
@@ -489,7 +536,7 @@ const en: EngineerCopy = {
         question: 'Does a nonlinear hinge return to its true committed stiffness after a failed trial step?',
         summary: 'In two reproducible hinge cases, calling revertToLastCommit() returns 1/11.4 and 1/12.4 of the true committed tangent stiffness. Nonlinear analyses that cut back time steps can restart from the wrong stiffness.',
         impact: '1/11.4 and 1/12.4 of committed tangent stiffness after rollback',
-        statusBadge: 'Drafted · unsubmitted upstream',
+        statusBadge: 'Submitted upstream · OpenSees#1874',
         cta: 'Read full reproducible report',
       },
       certify: {
@@ -598,14 +645,29 @@ const en: EngineerCopy = {
       },
       engineer: {
         title: 'Flag a suspect code clause, request an audit, or report a solver mismatch',
-        summary: 'Fill in three quick engineering fields below. Copy the formatted report to email us or share with your team (no account needed), or open a pre-filled public GitHub issue in one click.',
-        noGithubNote: 'No coding, Lean, or GitHub account required to prepare and copy a report.',
+        summary: 'Fill in the engineering details below and send your report straight to Stabileo’s triage queue (no account needed), copy it for your team, or open a pre-filled public GitHub issue in one click.',
+        noGithubNote: 'No coding, Lean, or GitHub account required — reports go straight into our audit queue.',
+        categoryLabel: 'Report type',
+        categories: {
+          code_clause: 'Building code clause or audit request',
+          solver_disagreement: 'Disagreement between two structural programs',
+          open_problem: 'Open structural mechanics question',
+          committee_reply: 'Code committee / peer review note',
+        },
         targetLabel: 'Code, edition & clause — or solver & version',
         targetPlaceholder: 'e.g. NBR 6118:2023 §17.4.2 or ETABS vs OpenSees hinge check',
         inputsLabel: 'Inputs someone needs to repeat the check (with units)',
         inputsPlaceholder: 'e.g. bw = 300 mm, d = 600 mm, fck = 35 MPa, stirrups at Av,min',
         expectedLabel: 'What you expected vs. what the formula or solver returned',
         expectedPlaceholder: 'e.g. Expected shear resistance to increase with fck; formula dropped by 35%',
+        emailLabel: 'Optional email (only if you want a reply)',
+        emailPlaceholder: 'name@firm.com (optional)',
+        submitBtn: 'Send to Stabileo audit queue',
+        submittingBtn: 'Sending…',
+        submitSuccess: 'Report received in our triage queue (ref #{ref}). Thank you!',
+        submitValidation: 'Please include the standard/solver target and either worked inputs or expected vs. observed output (plus a valid email if entered).',
+        submitRateLimited: 'Hourly submission limit reached from this network — you can copy the report or open a GitHub issue instead.',
+        submitOffline: 'Queue intake is temporarily unreachable — copy the structured report or open a pre-filled GitHub issue below.',
         copyBtn: 'Copy structured report',
         copiedBtn: 'Report copied ✓',
         copyFailed: 'Copy failed — select and copy manually',
@@ -718,6 +780,24 @@ const es: EngineerCopy = {
     howWeCheck: 'Cómo verificamos',
     help: 'Cómo ayudar',
     proofLab: 'Pruebas y CLI',
+  },
+  liveEngine: {
+    ariaLabel: 'Estado en vivo del motor de demostración de Autoresearch',
+    stateActive: 'Motor de pruebas activo',
+    stateStandby: 'Motor de pruebas en espera',
+    workersOnline: '{n} worker(s) conectado(s)',
+    workersIdle: 'Sin workers GPU activos en este momento',
+    refresh: 'Actualizar',
+    refreshing: 'Actualizando…',
+    runningLabel: 'En ejecución',
+    queuedLabel: 'En cola de pruebas',
+    provedLabel: 'Verificados en el bucle',
+    reportsLabel: 'Reportes en triaje',
+    runningTag: 'corriendo',
+    queuedTag: 'en cola',
+    provedTag: 'demostrado',
+    inspectLabCta: 'Inspeccionar problemas abiertos y registro Lean',
+    submitReportCta: 'Enviar cláusula o reporte de software',
   },
   hero: {
     eyebrow: 'Autoresearch · Investigación Stabileo',
@@ -923,7 +1003,7 @@ const es: EngineerCopy = {
         question: '¿Recupera una rótula no lineal su rigidez comprometida tras un paso de prueba fallido?',
         summary: 'En dos casos reproducibles de rótulas, revertToLastCommit() devuelve 1/11,4 y 1/12,4 de la rigidez tangente comprometida real. Los análisis no lineales que subdividen pasos pueden retomar desde una rigidez incorrecta.',
         impact: '1/11,4 y 1/12,4 de la rigidez tangente comprometida tras el retroceso',
-        statusBadge: 'Borrador · aún sin enviar upstream',
+        statusBadge: 'Enviado upstream · OpenSees#1874',
         cta: 'Leer reporte reproducible completo',
       },
       certify: {
@@ -1032,14 +1112,29 @@ const es: EngineerCopy = {
       },
       engineer: {
         title: 'Reportá una cláusula dudosa, pedí una auditoría o señalá diferencias entre programas',
-        summary: 'Completá tres campos breves abajo. Copiá el reporte estructurado para enviarlo por correo o compartirlo con tu equipo (sin crear cuentas), o abrí un issue prellenado en GitHub con un clic.',
-        noGithubNote: 'No requiere programar, instalar Lean ni tener cuenta de GitHub para armar y copiar el reporte.',
+        summary: 'Completá los datos de ingeniería abajo y enviá tu reporte directo a la cola de triaje de Stabileo (sin crear cuentas), copialo para tu equipo o abrí un issue prellenado en GitHub con un clic.',
+        noGithubNote: 'No requiere programar, instalar Lean ni tener cuenta de GitHub — los reportes entran directo a nuestra cola de auditoría.',
+        categoryLabel: 'Tipo de reporte',
+        categories: {
+          code_clause: 'Cláusula de reglamento o pedido de auditoría',
+          solver_disagreement: 'Diferencia entre dos programas estructurales',
+          open_problem: 'Pregunta abierta de mecánica estructural',
+          committee_reply: 'Observación de comité / revisión entre pares',
+        },
         targetLabel: 'Reglamento, edición y cláusula — o software y versión',
         targetPlaceholder: 'ej. NBR 6118:2023 §17.4.2 o diferencia de rótula entre ETABS y OpenSees',
         inputsLabel: 'Datos de entrada para repetir el cálculo (con unidades)',
         inputsPlaceholder: 'ej. bw = 300 mm, d = 600 mm, f′c = 35 MPa, estribos en Av,min',
         expectedLabel: 'Qué esperabas frente a qué devolvió la fórmula o el programa',
         expectedPlaceholder: 'ej. Esperaba mayor resistencia al corte al subir f′c; la fórmula bajó 35%',
+        emailLabel: 'Correo opcional (solo si querés respuesta)',
+        emailPlaceholder: 'nombre@estudio.com (opcional)',
+        submitBtn: 'Enviar a la cola de auditoría de Stabileo',
+        submittingBtn: 'Enviando…',
+        submitSuccess: 'Reporte recibido en nuestra cola de triaje (ref #{ref}). ¡Gracias!',
+        submitValidation: 'Incluí el reglamento o programa y los datos de entrada o el resultado esperado vs. observado (y un correo válido si lo completás).',
+        submitRateLimited: 'Se alcanzó el límite horario desde esta red — podés copiar el reporte o abrir un issue en GitHub.',
+        submitOffline: 'La cola no responde en este momento — copiá el reporte estructurado o abrí un issue prellenado en GitHub.',
         copyBtn: 'Copiar reporte estructurado',
         copiedBtn: 'Reporte copiado ✓',
         copyFailed: 'No se pudo copiar — seleccionalo manualmente',
@@ -1152,6 +1247,24 @@ const pt: EngineerCopy = {
     howWeCheck: 'Como verificamos',
     help: 'Como ajudar',
     proofLab: 'Provas e CLI',
+  },
+  liveEngine: {
+    ariaLabel: 'Status ao vivo do motor de provas do Autoresearch',
+    stateActive: 'Motor de provas ativo',
+    stateStandby: 'Motor de provas em espera',
+    workersOnline: '{n} worker(s) conectado(s)',
+    workersIdle: 'Nenhum worker GPU consultando agora',
+    refresh: 'Atualizar',
+    refreshing: 'Atualizando…',
+    runningLabel: 'Em execução',
+    queuedLabel: 'Na fila de provas',
+    provedLabel: 'Verificados no loop',
+    reportsLabel: 'Relatos em triagem',
+    runningTag: 'rodando',
+    queuedTag: 'na fila',
+    provedTag: 'provado',
+    inspectLabCta: 'Inspecionar problemas abertos e registro Lean',
+    submitReportCta: 'Enviar cláusula ou relato de software',
   },
   hero: {
     eyebrow: 'Autoresearch · Pesquisa Stabileo',
@@ -1357,7 +1470,7 @@ const pt: EngineerCopy = {
         question: 'Uma rótula não linear restaura sua rigidez comprometida após um passo de teste falho?',
         summary: 'Em dois casos reprodutíveis de rótulas, revertToLastCommit() retorna 1/11,4 e 1/12,4 da rigidez tangente comprometida real. Análises não lineares que recortam passos podem continuar com rigidez errada.',
         impact: '1/11,4 e 1/12,4 da rigidez tangente comprometida após rollback',
-        statusBadge: 'Rascunho · ainda não enviado upstream',
+        statusBadge: 'Enviado upstream · OpenSees#1874',
         cta: 'Ler relatório reprodutível completo',
       },
       certify: {
@@ -1466,14 +1579,29 @@ const pt: EngineerCopy = {
       },
       engineer: {
         title: 'Relate uma cláusula suspeita, peça uma auditoria ou informe divergências entre programas',
-        summary: 'Preencha três campos rápidos abaixo. Copie o relato estruturado para enviar por e-mail ou compartilhar com sua equipe (sem criar conta), ou abra uma issue preenchida no GitHub com um clique.',
-        noGithubNote: 'Não exige programar, instalar Lean nem ter conta no GitHub para montar e copiar o relato.',
+        summary: 'Preencha os dados de engenharia abaixo e envie seu relato direto para a fila de triagem da Stabileo (sem criar conta), copie para sua equipe ou abra uma issue preenchida no GitHub com um clique.',
+        noGithubNote: 'Não exige programar, instalar Lean nem ter conta no GitHub — os relatos entram direto na nossa fila de auditoria.',
+        categoryLabel: 'Tipo de relato',
+        categories: {
+          code_clause: 'Cláusula de norma ou pedido de auditoria',
+          solver_disagreement: 'Divergência entre dois programas estruturais',
+          open_problem: 'Problema aberto de mecânica estrutural',
+          committee_reply: 'Observação de comitê / revisão por pares',
+        },
         targetLabel: 'Norma, edição e cláusula — ou software e versão',
         targetPlaceholder: 'ex. NBR 6118:2023 §17.4.2 ou divergência de rótula entre ETABS e OpenSees',
         inputsLabel: 'Dados de entrada para repetir o cálculo (com unidades)',
         inputsPlaceholder: 'ex. bw = 300 mm, d = 600 mm, fck = 35 MPa, estribos em Asw,min',
         expectedLabel: 'O que você esperava versus o que a fórmula ou programa retornou',
         expectedPlaceholder: 'ex. Esperava maior resistência ao cisalhamento com fck maior; a fórmula caiu 35%',
+        emailLabel: 'E-mail opcional (somente se desejar retorno)',
+        emailPlaceholder: 'nome@escritorio.com (opcional)',
+        submitBtn: 'Enviar para a fila de auditoria da Stabileo',
+        submittingBtn: 'Enviando…',
+        submitSuccess: 'Relato recebido na nossa fila de triagem (ref #{ref}). Obrigado!',
+        submitValidation: 'Informe a norma ou programa e os dados de entrada ou resultado esperado vs. observado (e um e-mail válido se preenchido).',
+        submitRateLimited: 'Limite horário atingido para esta rede — você pode copiar o relato ou abrir uma issue no GitHub.',
+        submitOffline: 'A fila está temporariamente indisponível — copie o relato estruturado ou abra uma issue preenchida no GitHub.',
         copyBtn: 'Copiar relato estruturado',
         copiedBtn: 'Relato copiado ✓',
         copyFailed: 'Falha ao copiar — selecione manualmente',

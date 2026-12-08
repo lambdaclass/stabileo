@@ -17,6 +17,7 @@
   import HeroCheckSheet from './HeroCheckSheet.svelte';
   import LeanBlueprint from './LeanBlueprint.svelte';
   import LedgerLinks from './LedgerLinks.svelte';
+  import LiveEngineBar from './LiveEngineBar.svelte';
   import MechanicsShowcase from './MechanicsShowcase.svelte';
   import OpenProvingBoard from './OpenProvingBoard.svelte';
   import ProgressChart from './ProgressChart.svelte';
@@ -45,6 +46,7 @@
     type CodeDirectoryEntry,
     type ReportDraft,
     type RoleTabId,
+    type SubmissionCategory,
   } from './engineer-data';
   import { CERTIFY } from './progress';
   import type { BoardTab } from './hub';
@@ -73,7 +75,14 @@
   let findingsQuery = $state('');
   let explorerScenario = $state<ScenarioId>('shear');
   let activeRole = $state<RoleTabId>('engineer');
-  let reportDraft = $state<ReportDraft>({ target: '', inputs: '', expectedVsActual: '' });
+  let reportDraft = $state<ReportDraft>({
+    category: 'code_clause',
+    target: '',
+    inputs: '',
+    expectedVsActual: '',
+    contactEmail: '',
+  });
+  let liveRefreshKey = $state(0);
   let proofLabOpen = $state(false);
   let boardTab = $state<BoardTab>('theorems');
 
@@ -150,9 +159,9 @@
     scrollToId('findings');
   }
 
-  function requestAudit(targetName: string) {
+  function requestAudit(targetName: string, category: SubmissionCategory = 'code_clause') {
     activeRole = 'engineer';
-    reportDraft = { ...reportDraft, target: targetName };
+    reportDraft = { ...reportDraft, category, target: targetName };
     scrollToId('join');
   }
 
@@ -258,6 +267,12 @@
           {e.nav.proofLab} <span aria-hidden="true">→</span>
         </button>
       </nav>
+
+      <LiveEngineBar
+        refreshKey={liveRefreshKey}
+        onOpenProofLab={() => openProofLab('board', 'theorems')}
+        onJumpHelp={() => jumpSection('join')}
+      />
     </div>
 
     <!-- §1 · LIST OF DISCOVERIES (ALL FOUR PILLARS) -->
@@ -292,7 +307,7 @@
         <p class="ca-prose">{e.sections.software.intro}</p>
         <SoftwareChecks
           onOpenSolverTargets={() => openProofLab('board', 'solvers')}
-          onReportDisagreement={() => requestAudit(e.sections.software.disagreePrefix)}
+          onReportDisagreement={() => requestAudit(e.sections.software.disagreePrefix, 'solver_disagreement')}
         />
       </section>
     </div>
@@ -411,6 +426,7 @@
           bind:activeRole
           bind:draft={reportDraft}
           onOpenProofLab={() => openProofLab('board', 'theorems')}
+          onSubmitted={() => (liveRefreshKey += 1)}
         />
       </section>
     </div>

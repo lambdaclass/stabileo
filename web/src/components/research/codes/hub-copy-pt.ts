@@ -167,7 +167,7 @@ export const pt: HubStrings = {
     rows: {
       base04: { contributor: 'Equipe Stabileo · Lean 4', scope: '17 bibliotecas de mecânica estrutural e sísmica unificadas em um pacote (1.544 declarações, incluindo fragilidade χ² finito-dimensional do artigo 9 e o lema rascunho de OP-09)', gate: 'CI do Lean · 0 sorry', linkLabel: 'Visão geral do StructLean' },
       base03: { contributor: 'Equipe Stabileo · Z3 + Lean 4', scope: '7 normas auditadas cláusula por cláusula: 248 verificações, 57 linhas com contradições, 61 provas em Lean, 4 notas em rascunho', gate: 'CI do Lean · 0 sorry', linkLabel: 'CodeContradictions' },
-      base02: { contributor: 'Equipe Stabileo · testes diferenciais', scope: 'Relatório de bug de rollback no OpenSees 3.8.0 IMKBilin (rigidez tangente em 1/11,4 e 1/12,4 da referência confirmada em duas rótulas)', gate: 'Testemunha reproduzível · não enviado', linkLabel: 'Relatório de erro' },
+      base02: { contributor: 'Equipe Stabileo · testes diferenciais', scope: 'Relatório de bug de rollback no OpenSees 3.8.0 IMKBilin (rigidez tangente em 1/11,4 e 1/12,4 da referência confirmada em duas rótulas)', gate: 'Enviado · OpenSees#1874', linkLabel: 'Relatório de erro' },
       base01: { contributor: 'Equipe Stabileo · Z3 + Lean 4', scope: 'Grafo de linhagem de 69 normas em 28 jurisdições e auditoria AX1–AX9 (71 provas, 12 violações)', gate: 'CI do Lean · 0 sorry', linkLabel: 'BuildingCodes' },
     },
   },
@@ -354,7 +354,7 @@ export const pt: HubStrings = {
     trackerLink: 'Status no comitê',
     explorerLink: 'Abrir saltos interativos',
     evidence: { lean: 'Lean 4 + exemplo resolvido', repro: 'Testemunha reproduzível', sim: 'Estudo de simulação', audit: 'Revisão da auditoria' },
-    statuses: { dossier: 'Nota em rascunho', upstream: 'Rascunho · não enviado', paper: 'Artigo', audit: 'Auditoria verificada', draft: 'Rascunho do levantamento' },
+    statuses: { dossier: 'Nota em rascunho', upstream: 'Enviado · OpenSees#1874', paper: 'Artigo', audit: 'Auditoria verificada', draft: 'Rascunho do levantamento' },
     items: {
       corrections: {
         target: '7 normas auditadas · revisão de 5 dez 2026',

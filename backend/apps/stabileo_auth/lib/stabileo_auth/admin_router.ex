@@ -67,6 +67,9 @@ defmodule StabileoAuth.AdminRouter do
     post("/autoresearch/runs/:id/requeue", AutoresearchController, :requeue_run)
     get("/autoresearch/runs/:id/proof", AutoresearchController, :show_proof)
     post("/autoresearch/runs/:id/cancel", AutoresearchController, :cancel_run)
+    get("/autoresearch/submissions", AutoresearchController, :index_submissions)
+    patch("/autoresearch/submissions/:id", AutoresearchController, :triage_submission)
+    post("/autoresearch/submissions/:id/promote", AutoresearchController, :promote_submission)
 
     get("/allowed-emails", AllowedEmailController, :index)
     post("/allowed-emails", AllowedEmailController, :create)

@@ -1,5 +1,6 @@
-import { t, tp } from '../lib/i18n';
+import { i18n, t, tp } from '../lib/i18n';
 import type { AuditEntry } from '../lib/api/admin';
+import { autoresearchCopy, fillCopy } from './autoresearch-copy';
 
 const SETTING_LABEL: Record<string, string> = {
   user_login_enabled: 'admin.settings.userLogin',
@@ -53,6 +54,17 @@ export function auditSentence(entry: AuditEntry): string {
     case 'autoresearch.run_priority': return tp('admin.audit.s.autoresearchRunPriority', { problem: text(d.problem), priority: text(d.priority) });
     case 'autoresearch.run_requeue': return tp('admin.audit.s.autoresearchRunRequeue', { preset: text(d.preset), problem: text(d.problem) });
     case 'autoresearch.run_cancel': return tp('admin.audit.s.autoresearchRunCancel', { preset: text(d.preset), problem: text(d.problem) });
+    case 'autoresearch.submission_triage':
+      return fillCopy(autoresearchCopy(i18n.locale).auditSubmissionTriage, {
+        category: text(d.category),
+        status: text(d.status),
+      });
+    case 'autoresearch.submission_promote':
+      return fillCopy(autoresearchCopy(i18n.locale).auditSubmissionPromote, {
+        category: text(d.category),
+        preset: text(d.preset),
+        problem: text(d.problem),
+      });
     case 'settings.update':
       return Object.entries(d).map(([k, v]) => settingChange(k, v)).join(' · ');
     default:

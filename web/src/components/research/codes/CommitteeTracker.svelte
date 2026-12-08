@@ -1,6 +1,6 @@
 <script lang="ts">
   import { publicI18n } from '../../../lib/i18n/store.svelte';
-  import { AUDITED_CODES, DOSSIERS, OPENSEES_REPORT, dossierUrl, errataUrl, type DossierId } from './data';
+  import { AUDITED_CODES, DOSSIERS, OPENSEES_ISSUE_LABEL, OPENSEES_ISSUE_URL, OPENSEES_REPORT, dossierUrl, errataUrl, type DossierId } from './data';
   import { HUB_STRINGS } from './hub-copy';
   import { AUDIT_STRINGS, auditLocale, fill } from './i18n';
 
@@ -13,6 +13,8 @@
     id: TrackerId;
     stage: TrackerStage;
     href: string;
+    issueHref?: string;
+    issueLabel?: string;
     isBug?: true;
     lang?: 'es' | 'en';
     counts?: { contradictions: number; proofs: number };
@@ -31,7 +33,7 @@
     { id: 'aci', stage: 'drafted', href: dossierUrl('aci'), lang: DOSSIERS.aci.lang, counts: dossierCounts('aci') },
     { id: 'aisc', stage: 'drafted', href: dossierUrl('aisc'), lang: DOSSIERS.aisc.lang, counts: dossierCounts('aisc') },
     { id: 'cen', stage: 'drafted', href: dossierUrl('cen'), lang: DOSSIERS.cen.lang, counts: dossierCounts('cen') },
-    { id: 'opensees', stage: 'drafted', href: errataUrl(OPENSEES_REPORT), isBug: true, lang: 'en' },
+    { id: 'opensees', stage: 'submitted', href: errataUrl(OPENSEES_REPORT), issueHref: OPENSEES_ISSUE_URL, issueLabel: OPENSEES_ISSUE_LABEL, isBug: true, lang: 'en' },
   ];
 
   const locale = $derived(auditLocale(publicI18n.locale));
@@ -83,6 +85,11 @@
           <a href={row.href} rel="noreferrer" target="_blank" data-kind="dossier">
             {`${row.isBug ? tr.openBug : tr.openDoc}${row.lang ? ` (${a.audit.dossierLang[row.lang]})` : ''} ↗`}
           </a>
+          {#if row.issueHref && row.issueLabel}
+            <a href={row.issueHref} rel="noreferrer" target="_blank" data-kind="upstream-issue">
+              {row.issueLabel} ↗
+            </a>
+          {/if}
         </div>
       </li>
     {/each}

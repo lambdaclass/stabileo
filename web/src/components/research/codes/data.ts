@@ -31,6 +31,8 @@ export const DOSSIERS: Record<DossierId, { file: string; lang: 'es' | 'en' }> = 
 };
 
 export const OPENSEES_REPORT = 'OPENSEES-3.8.0-IMKBilin-rollback-bug-report.md';
+export const OPENSEES_ISSUE_URL = 'https://github.com/OpenSees/OpenSees/issues/1874';
+export const OPENSEES_ISSUE_LABEL = 'OpenSees#1874';
 
 export const dossierUrl = (id: DossierId) => `${ERRATA_ROOT}/${DOSSIERS[id].file}`;
 export const errataUrl = (file: string) => `${ERRATA_ROOT}/${file}`;

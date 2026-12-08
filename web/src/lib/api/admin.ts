@@ -250,6 +250,7 @@ export interface AutoresearchSummary {
   proved_count: number;
   queued_count: number;
   running_count: number;
+  pending_submissions_count?: number;
 }
 
 export interface AutoresearchDailyPoint {
@@ -352,6 +353,56 @@ export interface AutoresearchRunProof {
   stop_reason: string | null;
   error_message: string | null;
   finished_at: string | null;
+}
+
+export type AutoresearchSubmissionCategory =
+  | 'code_clause'
+  | 'solver_disagreement'
+  | 'open_problem'
+  | 'committee_reply';
+
+export type AutoresearchSubmissionStatus =
+  | 'pending'
+  | 'triaged'
+  | 'queued'
+  | 'resolved'
+  | 'dismissed';
+
+export interface AutoresearchSubmission {
+  id: string;
+  category: AutoresearchSubmissionCategory;
+  target: string;
+  inputs: string;
+  expected_vs_actual: string;
+  contact_email: string;
+  locale: string;
+  status: AutoresearchSubmissionStatus;
+  admin_notes: string;
+  linked_run_id: string | null;
+  linked_run: {
+    id: string;
+    status: AutoresearchRunStatus;
+    problem: string;
+    preset: string;
+    proved: boolean;
+  } | null;
+  reviewed_by: { id: string; email: string } | null;
+  reviewed_at: string | null;
+  inserted_at: string;
+  updated_at: string;
+}
+
+export interface TriageAutoresearchSubmissionInput {
+  status: AutoresearchSubmissionStatus;
+  admin_notes?: string;
+}
+
+export interface PromoteAutoresearchSubmissionInput {
+  problem?: string;
+  preset?: string;
+  priority?: number;
+  dry_run?: boolean;
+  notes?: string;
 }
 
 export interface EnqueueAutoresearchRunInput {
@@ -704,5 +755,35 @@ export const adminApi = {
 
   async cancelAutoresearchRun(id: string): Promise<AutoresearchRun> {
     return (await request<{ data: AutoresearchRun }>('POST', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/cancel`, { auth: true })).data;
+  },
+
+  listAutoresearchSubmissions(params: ListParams = {}): Promise<Page<AutoresearchSubmission>> {
+    return request<Page<AutoresearchSubmission>>('GET', `${ADMIN_BASE}/autoresearch/submissions${listQuery(params)}`, { auth: true });
+  },
+
+  async triageAutoresearchSubmission(
+    id: string,
+    input: TriageAutoresearchSubmissionInput,
+  ): Promise<AutoresearchSubmission> {
+    return (
+      await request<{ data: AutoresearchSubmission }>(
+        'PATCH',
+        `${ADMIN_BASE}/autoresearch/submissions/${encodeURIComponent(id)}`,
+        { body: input, auth: true },
+      )
+    ).data;
+  },
+
+  async promoteAutoresearchSubmission(
+    id: string,
+    input: PromoteAutoresearchSubmissionInput,
+  ): Promise<{ submission: AutoresearchSubmission; run: AutoresearchRun }> {
+    return (
+      await request<{ data: { submission: AutoresearchSubmission; run: AutoresearchRun } }>(
+        'POST',
+        `${ADMIN_BASE}/autoresearch/submissions/${encodeURIComponent(id)}/promote`,
+        { body: input, auth: true },
+      )
+    ).data;
   },
 };

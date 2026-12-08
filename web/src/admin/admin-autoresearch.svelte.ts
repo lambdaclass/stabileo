@@ -7,10 +7,13 @@ import {
   type AutoresearchProviderId,
   type AutoresearchRun,
   type AutoresearchRunProof,
+  type AutoresearchSubmission,
   type EnqueueAutoresearchBatchInput,
   type EnqueueAutoresearchBatchResult,
   type EnqueueAutoresearchRunInput,
   type ListMeta,
+  type PromoteAutoresearchSubmissionInput,
+  type TriageAutoresearchSubmissionInput,
 } from '../lib/api/admin';
 import { adminAuth } from './admin-auth.svelte';
 
@@ -45,10 +48,18 @@ let inspectingProof = $state<AutoresearchRunProof | null>(null);
 let proofLoading = $state(false);
 let proofError = $state<unknown>(null);
 
+let submissions = $state<AutoresearchSubmission[]>([]);
+let submissionsMeta = $state<ListMeta>({ total: 0, limit: 20, offset: 0 });
+let submissionsLoading = $state(false);
+let submissionsError = $state<unknown>(null);
+let submissionStatusFilter = $state<string>('pending');
+let busySubmissionIds = $state<Record<string, boolean>>({});
+
 let loadSeq = 0;
 let runsSeq = 0;
 let lanesSeq = 0;
 let proofSeq = 0;
+let submissionsSeq = 0;
 let sessionSeq = 0;
 let refreshingLive = false;
 
@@ -88,6 +99,12 @@ export const adminAutoresearch = {
   get inspectingProof() { return inspectingProof; },
   get proofLoading() { return proofLoading; },
   get proofError() { return proofError; },
+  get submissions() { return submissions; },
+  get submissionsMeta() { return submissionsMeta; },
+  get submissionsLoading() { return submissionsLoading; },
+  get submissionsError() { return submissionsError; },
+  get submissionStatusFilter() { return submissionStatusFilter; },
+  get busySubmissionIds() { return busySubmissionIds; },
 
   async load(): Promise<void> {
     const seq = ++loadSeq;
@@ -412,11 +429,82 @@ export const adminAutoresearch = {
     proofError = null;
   },
 
+  async loadSubmissions(opts: { status?: string; offset?: number } = {}): Promise<void> {
+    if (opts.status !== undefined) submissionStatusFilter = opts.status;
+    const offset = opts.offset ?? 0;
+    const seq = ++submissionsSeq;
+    const sSeq = sessionSeq;
+    submissionsLoading = true;
+    try {
+      const page = await adminAuth.call(() =>
+        adminApi.listAutoresearchSubmissions({
+          status: submissionStatusFilter || undefined,
+          limit: submissionsMeta.limit || 20,
+          offset,
+        }),
+      );
+      if (seq !== submissionsSeq || sSeq !== sessionSeq) return;
+      submissions = page.data;
+      submissionsMeta = page.meta;
+      submissionsError = null;
+    } catch (e) {
+      if (seq !== submissionsSeq || sSeq !== sessionSeq) return;
+      submissionsError = e;
+    } finally {
+      if (seq === submissionsSeq && sSeq === sessionSeq) submissionsLoading = false;
+    }
+  },
+
+  async triageSubmission(
+    id: string,
+    input: TriageAutoresearchSubmissionInput,
+  ): Promise<AutoresearchSubmission | null> {
+    if (busySubmissionIds[id]) return null;
+    busySubmissionIds = { ...busySubmissionIds, [id]: true };
+    submissionsError = null;
+    try {
+      const updated = await adminAuth.call(() => adminApi.triageAutoresearchSubmission(id, input));
+      await Promise.all([this.loadSubmissions({ offset: submissionsMeta.offset }), this.load()]);
+      return updated;
+    } catch (e) {
+      submissionsError = e;
+      return null;
+    } finally {
+      const { [id]: _, ...rest } = busySubmissionIds;
+      busySubmissionIds = rest;
+    }
+  },
+
+  async promoteSubmission(
+    id: string,
+    input: PromoteAutoresearchSubmissionInput,
+  ): Promise<{ submission: AutoresearchSubmission; run: AutoresearchRun } | null> {
+    if (busySubmissionIds[id]) return null;
+    busySubmissionIds = { ...busySubmissionIds, [id]: true };
+    submissionsError = null;
+    try {
+      const result = await adminAuth.call(() => adminApi.promoteAutoresearchSubmission(id, input));
+      await Promise.all([
+        this.loadSubmissions({ offset: submissionsMeta.offset }),
+        this.load(),
+        this.loadQueueLanes(),
+      ]);
+      return result;
+    } catch (e) {
+      submissionsError = e;
+      return null;
+    } finally {
+      const { [id]: _, ...rest } = busySubmissionIds;
+      busySubmissionIds = rest;
+    }
+  },
+
   reset(): void {
     loadSeq++;
     runsSeq++;
     lanesSeq++;
     proofSeq++;
+    submissionsSeq++;
     sessionSeq++;
     refreshingLive = false;
     overview = null;
@@ -446,5 +534,11 @@ export const adminAutoresearch = {
     inspectingProof = null;
     proofLoading = false;
     proofError = null;
+    submissions = [];
+    submissionsMeta = { total: 0, limit: 20, offset: 0 };
+    submissionsLoading = false;
+    submissionsError = null;
+    submissionStatusFilter = 'pending';
+    busySubmissionIds = {};
   },
 };

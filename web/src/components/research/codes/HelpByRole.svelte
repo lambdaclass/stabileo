@@ -5,23 +5,34 @@
   import { ENGINEER_STRINGS } from './engineer-copy';
   import {
     ROLE_TABS,
+    SUBMISSION_CATEGORIES,
     buildPrefilledIssueUrl,
     formatEngineerReport,
     type ReportDraft,
     type RoleTabId,
+    type SubmissionCategory,
   } from './engineer-data';
   import { HUB_STRINGS } from './hub-copy';
-  import { auditLocale } from './i18n';
+  import { auditLocale, fill } from './i18n';
   import JoinAutoresearch from './JoinAutoresearch.svelte';
+  import { submitAutoresearchReport } from './live-status';
 
   let {
     activeRole = $bindable<RoleTabId>('engineer'),
-    draft = $bindable<ReportDraft>({ target: '', inputs: '', expectedVsActual: '' }),
+    draft = $bindable<ReportDraft>({
+      category: 'code_clause',
+      target: '',
+      inputs: '',
+      expectedVsActual: '',
+      contactEmail: '',
+    }),
     onOpenProofLab,
+    onSubmitted,
   }: {
     activeRole?: RoleTabId;
     draft?: ReportDraft;
     onOpenProofLab?: () => void;
+    onSubmitted?: () => void;
   } = $props();
 
   const locale = $derived(auditLocale(publicI18n.locale));
@@ -30,8 +41,56 @@
   const dossierIds: readonly DossierId[] = ['inti', 'aci', 'aisc', 'cen'];
 
   let copyState = $state<'idle' | 'copied' | 'failed'>('idle');
+  let submitState = $state<'idle' | 'submitting' | 'sent' | 'validation' | 'rate_limited' | 'offline'>('idle');
+  let submittedRef = $state('');
+  let honeypot = $state('');
   let timer: ReturnType<typeof setTimeout> | undefined;
   let destroyed = false;
+
+  const currentCategory = $derived<SubmissionCategory>(draft.category ?? 'code_clause');
+
+  async function submitToQueue(event: SubmitEvent) {
+    event.preventDefault();
+    if (submitState === 'submitting') return;
+    const target = draft.target.trim();
+    const inputs = draft.inputs.trim();
+    const expected = draft.expectedVsActual.trim();
+    if (target.length < 3 || (!inputs && !expected)) {
+      submitState = 'validation';
+      return;
+    }
+
+    submitState = 'submitting';
+    const result = await submitAutoresearchReport({
+      category: currentCategory,
+      target,
+      inputs,
+      expected_vs_actual: expected,
+      contact_email: (draft.contactEmail ?? '').trim(),
+      locale,
+      website: honeypot,
+    });
+    if (destroyed) return;
+
+    if (result.ok) {
+      submittedRef = result.receipt.id.slice(0, 8) || 'queued';
+      submitState = 'sent';
+      draft = {
+        category: currentCategory,
+        target: '',
+        inputs: '',
+        expectedVsActual: '',
+        contactEmail: draft.contactEmail ?? '',
+      };
+      onSubmitted?.();
+    } else if (result.kind === 'validation') {
+      submitState = 'validation';
+    } else if (result.kind === 'rate_limited') {
+      submitState = 'rate_limited';
+    } else {
+      submitState = 'offline';
+    }
+  }
 
   const reportLabels = $derived({
     target: help.engineer.targetLabel,
@@ -75,6 +134,7 @@
   function prefillCommittee(bodyName: string, codes: string) {
     draft = {
       ...draft,
+      category: 'committee_reply',
       target: `${bodyName} (${codes})`,
     };
     activeRole = 'engineer';
@@ -124,12 +184,29 @@
         <p class="hr-summary">{help.engineer.summary}</p>
         <p class="hr-badge-note">{help.engineer.noGithubNote}</p>
 
-        <div class="hr-form">
+        <form class="hr-form" onsubmit={submitToQueue} novalidate>
+          <label class="hr-field">
+            <span>{help.engineer.categoryLabel}</span>
+            <select
+              value={currentCategory}
+              onchange={(e) => {
+                draft = { ...draft, category: e.currentTarget.value as SubmissionCategory };
+                if (submitState !== 'idle' && submitState !== 'submitting') submitState = 'idle';
+              }}
+              data-testid="report-category"
+            >
+              {#each SUBMISSION_CATEGORIES as cat (cat)}
+                <option value={cat}>{help.engineer.categories[cat]}</option>
+              {/each}
+            </select>
+          </label>
           <label class="hr-field">
             <span>{help.engineer.targetLabel}</span>
             <input
               type="text"
+              maxlength="240"
               bind:value={draft.target}
+              oninput={() => { if (submitState !== 'idle' && submitState !== 'submitting') submitState = 'idle'; }}
               placeholder={help.engineer.targetPlaceholder}
               data-testid="report-target"
             />
@@ -138,7 +215,9 @@
             <span>{help.engineer.inputsLabel}</span>
             <textarea
               rows="2"
+              maxlength="4000"
               bind:value={draft.inputs}
+              oninput={() => { if (submitState !== 'idle' && submitState !== 'submitting') submitState = 'idle'; }}
               placeholder={help.engineer.inputsPlaceholder}
               data-testid="report-inputs"
             ></textarea>
@@ -147,24 +226,78 @@
             <span>{help.engineer.expectedLabel}</span>
             <textarea
               rows="2"
+              maxlength="4000"
               bind:value={draft.expectedVsActual}
+              oninput={() => { if (submitState !== 'idle' && submitState !== 'submitting') submitState = 'idle'; }}
               placeholder={help.engineer.expectedPlaceholder}
               data-testid="report-expected"
             ></textarea>
           </label>
+          <label class="hr-field">
+            <span>{help.engineer.emailLabel}</span>
+            <input
+              type="email"
+              maxlength="254"
+              autocomplete="email"
+              value={draft.contactEmail ?? ''}
+              oninput={(e) => {
+                draft = { ...draft, contactEmail: e.currentTarget.value };
+                if (submitState !== 'idle' && submitState !== 'submitting') submitState = 'idle';
+              }}
+              placeholder={help.engineer.emailPlaceholder}
+              data-testid="report-email"
+            />
+          </label>
+
+          <div class="hr-hp" aria-hidden="true">
+            <input
+              type="text"
+              name="website"
+              tabindex="-1"
+              autocomplete="off"
+              bind:value={honeypot}
+            />
+          </div>
 
           <div class="hr-actions">
-            <button type="button" class="btn btn-primary hr-btn" onclick={copyReport} data-testid="report-copy">
+            <button
+              type="submit"
+              class="btn btn-primary hr-btn"
+              disabled={submitState === 'submitting'}
+              data-testid="report-submit"
+            >
+              {submitState === 'submitting' ? help.engineer.submittingBtn : help.engineer.submitBtn}
+            </button>
+            <button type="button" class="btn btn-ghost hr-btn" onclick={copyReport} data-testid="report-copy">
               {copyState === 'copied' ? help.engineer.copiedBtn : copyState === 'failed' ? help.engineer.copyFailed : help.engineer.copyBtn}
             </button>
             <a class="btn btn-ghost hr-btn" href={issueHref} rel="noreferrer" target="_blank" data-testid="report-github">
               {help.engineer.githubBtn} <span aria-hidden="true">↗</span>
             </a>
           </div>
+
+          {#if submitState === 'sent'}
+            <p class="hr-live" role="status" data-testid="report-submit-status">
+              {fill(help.engineer.submitSuccess, { ref: submittedRef })}
+            </p>
+          {:else if submitState === 'validation'}
+            <p class="hr-live hr-live-warn" role="alert" data-testid="report-submit-status">
+              {help.engineer.submitValidation}
+            </p>
+          {:else if submitState === 'rate_limited'}
+            <p class="hr-live hr-live-warn" role="alert" data-testid="report-submit-status">
+              {help.engineer.submitRateLimited}
+            </p>
+          {:else if submitState === 'offline'}
+            <p class="hr-live hr-live-warn" role="alert" data-testid="report-submit-status">
+              {help.engineer.submitOffline}
+            </p>
+          {/if}
+
           <p class="hr-live" aria-live="polite">
             {copyState === 'copied' ? help.engineer.copiedBtn : copyState === 'failed' ? help.engineer.copyFailed : ''}
           </p>
-        </div>
+        </form>
       </div>
     {:else if activeRole === 'committee'}
       <div class="hr-card" data-role-panel="committee">
@@ -312,6 +445,7 @@
     color: var(--fg);
   }
   .hr-field input,
+  .hr-field select,
   .hr-field textarea {
     width: 100%;
     padding: 0.6rem 0.75rem;
@@ -323,8 +457,12 @@
     box-sizing: border-box;
     resize: vertical;
   }
-  .hr-field input {
+  .hr-field input,
+  .hr-field select {
     min-height: 44px;
+  }
+  .hr-hp {
+    display: none;
   }
   .hr-actions {
     display: flex;
@@ -337,8 +475,11 @@
   }
   .hr-live {
     margin: 0;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     color: var(--ok);
+  }
+  .hr-live-warn {
+    color: var(--rs-warn-text);
   }
   .hr-live:empty {
     display: none;

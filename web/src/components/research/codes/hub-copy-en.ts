@@ -167,7 +167,7 @@ export const en: HubStrings = {
     rows: {
       base04: { contributor: 'Stabileo Team · Lean 4', scope: '17 structural mechanics & seismic libraries unified in one package (1,544 declarations, including Paper 9 finite-dimensional χ² fragility and OP-09 draft lemma)', gate: 'Lean CI · 0 sorry', linkLabel: 'StructLean overview' },
       base03: { contributor: 'Stabileo Team · Z3 + Lean 4', scope: '7 building codes audited clause by clause: 248 checks, 57 contradiction rows, 61 Lean proofs, 4 drafted committee notes', gate: 'Lean CI · 0 sorry', linkLabel: 'CodeContradictions' },
-      base02: { contributor: 'Stabileo Team · differential harness', scope: 'OpenSees 3.8.0 IMKBilin rollback bug report (tangent stiffness 1/11.4 and 1/12.4 of committed-state reference in two hinge examples)', gate: 'Reproducible witness · unsubmitted', linkLabel: 'Bug report' },
+      base02: { contributor: 'Stabileo Team · differential harness', scope: 'OpenSees 3.8.0 IMKBilin rollback bug report (tangent stiffness 1/11.4 and 1/12.4 of committed-state reference in two hinge examples)', gate: 'Submitted · OpenSees#1874', linkLabel: 'Bug report' },
       base01: { contributor: 'Stabileo Team · Z3 + Lean 4', scope: '69-code lineage graph across 28 jurisdictions & AX1–AX9 axiom survey (71 proofs, 12 axiom violations)', gate: 'Lean CI · 0 sorry', linkLabel: 'BuildingCodes' },
     },
   },
@@ -354,7 +354,7 @@ export const en: HubStrings = {
     trackerLink: 'Committee status',
     explorerLink: 'Open interactive cliffs',
     evidence: { lean: 'Lean 4 + worked example', repro: 'Reproducible witness', sim: 'Simulation study', audit: 'Audit revision' },
-    statuses: { dossier: 'Drafted committee note', upstream: 'Drafted · unsubmitted', paper: 'Research paper', audit: 'Verified audit', draft: 'Draft survey' },
+    statuses: { dossier: 'Drafted committee note', upstream: 'Submitted · OpenSees#1874', paper: 'Research paper', audit: 'Verified audit', draft: 'Draft survey' },
     items: {
       corrections: {
         target: '7 audited building codes · Dec 5, 2026 revision',

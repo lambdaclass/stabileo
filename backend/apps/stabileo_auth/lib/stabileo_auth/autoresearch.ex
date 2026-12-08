@@ -8,7 +8,7 @@ defmodule StabileoAuth.Autoresearch do
   import Ecto.Query
 
   alias StabileoAuth.{AdminAudit, SecretBox}
-  alias StabileoAuth.Autoresearch.{Analytics, HttpClient, Workers}
+  alias StabileoAuth.Autoresearch.{Analytics, HttpClient, PublicSummary, Submissions, Workers}
   alias StabileoRepo.{Listing, Repo, SystemSettings}
   alias StabileoRepo.Schemas.{Account, AutoresearchRun, SystemSetting}
 
@@ -176,6 +176,7 @@ defmodule StabileoAuth.Autoresearch do
            AdminAudit.run(admin, "autoresearch.config", fn ->
              locked_persist_config(normalized, changes)
            end) do
+      PublicSummary.invalidate()
       {:ok, overview()}
     end
   end
@@ -345,9 +346,18 @@ defmodule StabileoAuth.Autoresearch do
   def enqueue_run(%Account{} = admin, params) when is_map(params) do
     dry_run = Map.get(params, "dry_run", false) == true
 
-    AdminAudit.run(admin, "autoresearch.run_enqueue", fn ->
-      enqueue_locked_run(admin, params, dry_run)
-    end)
+    result =
+      AdminAudit.run(admin, "autoresearch.run_enqueue", fn ->
+        enqueue_locked_run_in_tx(admin, params, dry_run)
+      end)
+
+    if match?({:ok, _}, result), do: PublicSummary.invalidate()
+    result
+  end
+
+  @doc false
+  def enqueue_locked_run_in_tx(admin, params, dry_run) do
+    enqueue_locked_run(admin, params, dry_run)
   end
 
   defp enqueue_locked_run(admin, params, dry_run) do
@@ -444,9 +454,13 @@ defmodule StabileoAuth.Autoresearch do
     skip_existing = Map.get(params, "skip_active_or_proved", true) != false
 
     with {:ok, requested_problems} <- normalize_batch_problems(Map.get(params, "problems")) do
-      AdminAudit.run(admin, "autoresearch.batch_enqueue", fn ->
-        enqueue_locked_batch(admin, params, requested_problems, dry_run, skip_existing)
-      end)
+      result =
+        AdminAudit.run(admin, "autoresearch.batch_enqueue", fn ->
+          enqueue_locked_batch(admin, params, requested_problems, dry_run, skip_existing)
+        end)
+
+      if match?({:ok, _}, result), do: PublicSummary.invalidate()
+      result
     end
   end
 
@@ -553,9 +567,13 @@ defmodule StabileoAuth.Autoresearch do
   @doc "Adjust the priority (`-10..100`) of a queued run under a row lock."
   def update_run_priority(%Account{} = admin, id, priority) do
     with {:ok, uuid} <- cast_uuid(id) do
-      AdminAudit.run(admin, "autoresearch.run_priority", fn ->
-        update_locked_priority(uuid, priority)
-      end)
+      result =
+        AdminAudit.run(admin, "autoresearch.run_priority", fn ->
+          update_locked_priority(uuid, priority)
+        end)
+
+      if match?({:ok, _}, result), do: PublicSummary.invalidate()
+      result
     end
   end
 
@@ -588,9 +606,13 @@ defmodule StabileoAuth.Autoresearch do
   @doc "Clone a failed or cancelled run back into the queue with fresh attempts."
   def requeue_run(%Account{} = admin, id) do
     with {:ok, uuid} <- cast_uuid(id) do
-      AdminAudit.run(admin, "autoresearch.run_requeue", fn ->
-        requeue_locked_run(admin, uuid)
-      end)
+      result =
+        AdminAudit.run(admin, "autoresearch.run_requeue", fn ->
+          requeue_locked_run(admin, uuid)
+        end)
+
+      if match?({:ok, _}, result), do: PublicSummary.invalidate()
+      result
     end
   end
 
@@ -730,7 +752,9 @@ defmodule StabileoAuth.Autoresearch do
   @doc "Cancel a queued or running job under a row lock."
   def cancel_run(%Account{} = admin, id) do
     with {:ok, uuid} <- cast_uuid(id) do
-      AdminAudit.run(admin, "autoresearch.run_cancel", fn -> cancel_locked_run(uuid) end)
+      result = AdminAudit.run(admin, "autoresearch.run_cancel", fn -> cancel_locked_run(uuid) end)
+      if match?({:ok, _}, result), do: PublicSummary.invalidate()
+      result
     end
   end
 
@@ -878,6 +902,7 @@ defmodule StabileoAuth.Autoresearch do
           claimed: true
         })
 
+        PublicSummary.invalidate()
         {:ok, claimed}
 
       {:ok, nil} ->
@@ -1131,7 +1156,9 @@ defmodule StabileoAuth.Autoresearch do
   @doc "Record final run outcome from the lease-holding worker (idempotent on terminal retry)."
   def complete_run(id, attrs) when is_map(attrs) do
     with {:ok, uuid} <- cast_uuid(id) do
-      Repo.transaction(fn -> apply_completion(uuid, attrs) end)
+      result = Repo.transaction(fn -> apply_completion(uuid, attrs) end)
+      if match?({:ok, _}, result), do: PublicSummary.invalidate()
+      result
     end
   end
 
@@ -1589,7 +1616,8 @@ defmodule StabileoAuth.Autoresearch do
       attempts_total: totals.attempts_total,
       proved_count: totals.proved_count,
       queued_count: totals.queued_count,
-      running_count: totals.running_count
+      running_count: totals.running_count,
+      pending_submissions_count: Submissions.pending_count()
     }
   end
 
