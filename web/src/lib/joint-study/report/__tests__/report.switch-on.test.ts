@@ -283,8 +283,8 @@ describe('the verification of each combination in the report', () => {
     expect(plain).toContain('jointStudy.evidence.reason.meshNotStudied');
     expect(renderJointReport({ ...base, studies: [{ study: j.study, input: j.input, geometry: j.geometry, cases: [j.result] }] }, { ...DEFAULT_REPORT, evidence: false }, ctx)).not.toContain('jointReport.evidence');
     const sizes = [0.02, 0.0135, 0.0092, 0.0063];
-    const quantities = (['utilization', 'bolts', 'plates'] as const).map((key, k) => {
-      const grids = sizes.map((size, i) => ({ size, value: key === 'plates' ? 0.05 * (1 + i) : 0.31 + 0.001 * k + 1e-4 * i }));
+    const quantities = (['utilization', 'bolts', 'platePeak'] as const).map((key, k) => {
+      const grids = sizes.map((size, i) => ({ size, value: key === 'platePeak' ? 0.05 * (1 + i) : 0.31 + 0.001 * k + 1e-4 * i }));
       const study = gridConvergenceFe({ grids });
       return { key, grids, study, inUseError: study.verdict === 'bounded' ? study.spread : null };
     });

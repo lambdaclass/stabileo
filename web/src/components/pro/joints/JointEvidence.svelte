@@ -94,7 +94,7 @@
       </tbody>
     </table>
     <p class="je-dim" data-testid="joint-evidence-meshes">{tp('jointStudy.evidence.meshes', { list: own.meshes.map((m) => `${m.elements} (h ${(1000 * m.size).toFixed(1)} mm)`).join(' · ') })}</p>
-    {#if own.quantities.some((q) => q.key === 'plates' && q.study && !['verified', 'insensitive', 'bounded'].includes(q.study.verdict))}
+    {#if own.quantities.some((q) => q.key === 'platePeak' && q.study && !['verified', 'insensitive', 'bounded'].includes(q.study.verdict))}
       <p class="je-note" data-testid="joint-evidence-singular">{t('jointStudy.evidence.singular')}</p>
     {/if}
   {/if}

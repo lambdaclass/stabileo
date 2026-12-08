@@ -56,6 +56,10 @@ describe('the quantities read on each mesh', () => {
     expect(quantityOf(r, 'turn')).toBeCloseTo(0.02, 12);
     expect(quantityOf(r, 'bolts')).toBe(0.7);
     expect(quantityOf(r, 'plates')).toBe(0.4);
+    expect(quantityOf(r, 'platePeak')).toBeNull();
+    const peaked = result();
+    (peaked.analysis.plates[0] as { maxPlasticStrain?: number }).maxPlasticStrain = 0.07;
+    expect(quantityOf(peaked, 'platePeak')).toBe(0.07);
     expect(quantityOf(r, 'welds')).toBeNull();
     expect(quantityOf(result({ limit: { factor: 4, reached: false } }), 'limit')).toBeNull();
   });

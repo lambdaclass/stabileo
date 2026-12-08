@@ -54,6 +54,8 @@ export interface JointStudy {
   findLimit: boolean;
   /** Fillets take their directional strength, 1 + 0.5 sin^1.5 θ (CIRSOC 301 / AISC 360, J2-5). */
   directionalWelds?: boolean;
+  /** The length plastic strain is averaged over before it is checked, mm; each plate's thickness when absent. */
+  strainLength?: number;
   /** The analyses besides strength: the plates followed in their deflection (GMNA), the modes of buckling, and the stiffness of one member's connection. */
   analyses?: JointAnalyses;
   /** Views of the joint the engineer kept for the report, each with what it showed. */
@@ -131,6 +133,7 @@ function readStudy(raw: unknown): JointStudy | null {
     quality: s.quality && s.quality in JOINT_QUALITIES ? s.quality : 'normal',
     findLimit: s.findLimit !== false,
     ...(s.directionalWelds === true ? { directionalWelds: true } : {}),
+    ...(finite(s.strainLength) && s.strainLength > 0 ? { strainLength: s.strainLength } : {}),
     ...(readAnalyses(s.analyses) ? { analyses: readAnalyses(s.analyses)! } : {}),
     ...(Array.isArray(s.gallery) ? { gallery: s.gallery.filter(readShot) } : {}),
   };

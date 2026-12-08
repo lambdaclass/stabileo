@@ -52,7 +52,7 @@ export function meshSize(result: FeCaseResult): number {
   return count ? Math.sqrt(area / count) : NaN;
 }
 
-export type QuantityKey = 'utilization' | 'limit' | 'turn' | 'plates' | 'bolts' | 'welds' | 'bearing' | 'anchors' | 'concrete';
+export type QuantityKey = 'utilization' | 'limit' | 'turn' | 'plates' | 'platePeak' | 'bolts' | 'welds' | 'bearing' | 'anchors' | 'concrete';
 
 const GROUP: Partial<Record<QuantityKey, FeCheck['kind'][]>> = {
   plates: ['plateStrain'],
@@ -67,6 +67,10 @@ const GROUP: Partial<Record<QuantityKey, FeCheck['kind'][]>> = {
 export function quantityOf(result: FeCaseResult, key: QuantityKey): number | null {
   if (key === 'utilization') return result.utilization;
   if (key === 'limit') return result.limit?.reached ? result.limit.factor : null;
+  if (key === 'platePeak') {
+    const peak = Math.max(0, ...result.analysis.plates.map((p) => p.maxPlasticStrain));
+    return peak > 0 ? peak : null;
+  }
   if (key === 'turn') {
     const turn = Math.max(0, ...result.analysis.ends.map((e) => Math.hypot(...e.rotation)));
     return turn > 0 ? turn : null;
@@ -76,7 +80,7 @@ export function quantityOf(result: FeCaseResult, key: QuantityKey): number | nul
   return ratios.length ? Math.max(...ratios) : null;
 }
 
-export const QUANTITIES: QuantityKey[] = ['utilization', 'limit', 'turn', 'plates', 'bolts', 'welds', 'bearing', 'anchors', 'concrete'];
+export const QUANTITIES: QuantityKey[] = ['utilization', 'limit', 'turn', 'plates', 'platePeak', 'bolts', 'welds', 'bearing', 'anchors', 'concrete'];
 
 export interface QuantityStudy {
   key: QuantityKey;

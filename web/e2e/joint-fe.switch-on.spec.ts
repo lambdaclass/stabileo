@@ -378,7 +378,11 @@ if (BUILD_FEATURES.proJointFe) {
     await expect(evidence.locator('[data-testid="joint-evidence-quantity"][data-key="utilization"]')).toHaveCount(1);
     await expect(evidence.getByTestId('joint-evidence-meshes')).toContainText('mm');
     await expect(evidence.getByTestId('joint-evidence-mesh')).not.toHaveAttribute('data-state', 'warn');
+    await expect(evidence.locator('[data-testid="joint-evidence-quantity"][data-key="platePeak"]')).toHaveCount(1);
+    await desk.getByTestId('joint-fe-field').selectOption('averagedStrain');
+    await expect(desk.getByTestId('joint-fe-field')).toHaveValue('averagedStrain');
 
+    await expect(desk.getByTestId('joint-strain-length')).toHaveAttribute('placeholder', /\S/);
     const analyses = desk.getByTestId('joint-analyses');
     await analyses.locator('summary').click();
     await analyses.getByTestId('joint-analysis-geometric').check();

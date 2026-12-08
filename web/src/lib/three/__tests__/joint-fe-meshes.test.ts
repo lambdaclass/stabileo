@@ -75,6 +75,15 @@ describe('the fields of a plate', () => {
     expect(fieldRange(elastic, 'plasticStrain', 0.05)).toEqual({ min: 0, max: 5 });
   });
 
+  it('paints the strain averaged over its length, and the utilization of that average, the peak apart', () => {
+    const averaged = { ...web, regularizedStrain: web.plasticStrain.map((e) => 0.6 * e), maxRegularizedStrain: 0.6 * web.maxPlasticStrain, strainLength: 0.01 };
+    expect(plateField(averaged, 'averagedStrain', 0.05)[5]).toBeCloseTo(1.5, 12);
+    expect(plateField(averaged, 'utilization', 0.05)[5]).toBeCloseTo(0.3, 12);
+    expect(plateField(averaged, 'plasticStrain', 0.05)[5]).toBeCloseTo(2.5, 12);
+    expect(fieldRange({ ...analysis, plates: [averaged] }, 'averagedStrain', 0.05)).toEqual({ min: 0, max: 1.5 });
+    expect(plateField(web, 'averagedStrain', 0.05)[5]).toBeCloseTo(2.5, 12);
+  });
+
   it('takes a part\'s ratio from its own checks and a bolt\'s bearing on every plate, not from a bolt whose id only begins alike', () => {
     expect(partRatio(result, 'b0')).toBe(0.9);
     expect(partRatio(result, 'm1/web')).toBe(0.5);

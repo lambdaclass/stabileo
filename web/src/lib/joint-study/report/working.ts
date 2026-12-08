@@ -9,7 +9,7 @@
  */
 import type { CheckInput, CheckRow } from '../../design-contract/check-row';
 import { statusOfRatio } from '../../design-contract/status';
-import type { FeCheck, FeJointGeometry, FeJointInput } from '../../connection/fe/types';
+import type { FeCaseResult, FeCheck, FeJointGeometry, FeJointInput } from '../../connection/fe/types';
 
 const PHI = 0.75;
 const MM = 1000;
@@ -23,6 +23,8 @@ export interface WorkingContext {
   tr: (key: string, params?: Record<string, string | number>) => string;
   fmt: (v: number, digits: number) => string;
   combination?: string;
+  /** The analysis the check is of, for what it reports beside the checked value. */
+  result?: FeCaseResult;
 }
 
 /** The clause each kind of check comes from. */
@@ -129,9 +131,16 @@ export function rowOf(check: FeCheck, c: WorkingContext): CheckRow {
       return { ...base, formula, inputs, demand: s, capacity: fw, unit: 'MPa', derivation: lines };
     }
     case 'weldStrain': case 'plateStrain': {
-      inputs.push({ symbol: 'εPl', value: round(check.demand * 100, 3), unit: '%' }, { symbol: 'εlim', value: round(check.capacity * 100, 2), unit: '%', clause: 'EN 1993-1-5 C.8' });
-      lines.push(`εPl = ${f(check.demand * 100, 3)} % ${check.demand <= check.capacity ? '≤' : '>'} εlim = ${f(check.capacity * 100, 2)} %`);
-      return { ...base, formula: 'εPl ≤ εlim', inputs, demand: check.demand * 100, capacity: check.capacity * 100, unit: '%', derivation: lines };
+      const part = check.kind === 'plateStrain' ? c.result?.analysis.plates.find((p) => p.id === check.part) : c.result?.analysis.welds.find((w) => w.id === check.part);
+      const length = part?.strainLength;
+      inputs.push({ symbol: 'εPl,m', value: round(check.demand * 100, 3), unit: '%' }, { symbol: 'εlim', value: round(check.capacity * 100, 2), unit: '%', clause: 'EN 1993-1-5 C.8' });
+      if (length) {
+        inputs.push({ symbol: 'Lm', value: round(length * 1000, 1), unit: 'mm' });
+        lines.push(c.tr(check.kind === 'plateStrain' ? 'jointReport.working.averagedPlate' : 'jointReport.working.averagedWeld', { length: f(length * 1000, 1) }));
+      }
+      lines.push(`εPl,m = ${f(check.demand * 100, 3)} % ${check.demand <= check.capacity ? '≤' : '>'} εlim = ${f(check.capacity * 100, 2)} %`);
+      if (part && part.maxPlasticStrain > check.demand * (1 + 1e-6)) lines.push(c.tr('jointReport.working.peakStrain', { peak: f(part.maxPlasticStrain * 100, 3) }));
+      return { ...base, formula: 'εPl,m ≤ εlim', inputs, demand: check.demand * 100, capacity: check.capacity * 100, unit: '%', derivation: lines };
     }
     case 'slip': {
       const b = boltOf(c, check.part);

@@ -235,6 +235,9 @@
                 <NumberField label={t('jointStudy.steel.weldFexx')} unit="MPa" value={study.weldFexx} onchange={(v) => v && update({ weldFexx: v })} testid="joint-weld-fexx" />
               </div>
               <label class="jw-check" title={t('jointStudy.steel.directional.hint')}><input type="checkbox" checked={!!study.directionalWelds} onchange={(e) => update({ directionalWelds: e.currentTarget.checked })} data-testid="joint-weld-directional" /> {t('jointStudy.steel.directional')}</label>
+              <div class="jw-row">
+                <NumberField label={t('jointStudy.steel.strainLength')} unit="mm" value={study.strainLength ?? null} auto={0} placeholder={t('jointStudy.steel.strainLength.auto')} title={t('jointStudy.steel.strainLength.hint')} onchange={(v) => update({ strainLength: v !== null && v > 0 ? v : undefined })} testid="joint-strain-length" />
+              </div>
             </details>
             <details data-testid="joint-analyses">
               <summary>{t('jointStudy.section.analyses')}</summary>
