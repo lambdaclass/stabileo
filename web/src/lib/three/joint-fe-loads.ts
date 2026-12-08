@@ -7,7 +7,7 @@
  * bears on is drawn too, as a reaction: what it takes, which is what the forces leave out of balance.
  */
 import * as THREE from 'three';
-import { COLORS, createTextSprite } from './selection-helpers';
+import { COLORS, LABEL_SCREEN, createTextSpriteCached } from './selection-helpers';
 import type { FeJointGeometry, FeJointInput, Vec3 } from '../connection/fe/types';
 
 type Forces = [number, number, number, number, number, number];
@@ -24,9 +24,10 @@ export function stubLoad(forces: Forces, end: 'start' | 'end', lever: number): {
 
 const fmt = (v: number, unit: string) => `${Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)} ${unit}`;
 
-function label(text: string, colour: number, at: THREE.Vector3, size: number): THREE.Sprite {
-  const sprite = createTextSprite(text, `#${new THREE.Color(colour).getHexString()}`, 28);
-  sprite.scale.multiplyScalar(size / 0.6);
+/** A value beside its arrow, the same size on screen at every zoom, as the model's load values are. */
+function label(text: string, colour: number, at: THREE.Vector3): THREE.Sprite {
+  const sprite = createTextSpriteCached(text, `#${new THREE.Color(colour).getHexString()}`, 28, true);
+  sprite.scale.set(LABEL_SCREEN, LABEL_SCREEN, 1);
   sprite.position.copy(at);
   return sprite;
 }
@@ -38,7 +39,7 @@ function label(text: string, colour: number, at: THREE.Vector3, size: number): T
 export function buildJointLoads(geometry: FeJointGeometry, input: { members: Pick<FeJointInput['members'][number], 'id' | 'end' | 'node' | 'axes'>[] }, forces: ReadonlyMap<string, Forces>, size: number, reaction: { member: string; force: Vec3 } | null = null): THREE.Group {
   const group = new THREE.Group();
   group.name = 'loads';
-  const longest = 0.3 * size, head = 0.06 * size, width = 0.035 * size, text = 0.05 * size;
+  const longest = 0.3 * size, head = 0.06 * size, width = 0.035 * size;
   const loads = geometry.ends.flatMap((e) => {
     const f = forces.get(e.member), member = input.members.find((m) => m.id === e.member);
     if (!f || !member) return [];
@@ -60,7 +61,7 @@ export function buildJointLoads(geometry: FeJointGeometry, input: { members: Pic
       const tail = away ? at.clone().addScaledVector(outward, 0.02 * size) : at.clone().addScaledVector(outward, 0.02 * size).addScaledVector(dir, -length);
       group.add(new THREE.ArrowHelper(dir, tail, length, COLORS.load, head, width));
       const name = ['N', 'Vy', 'Vz'][k]!, typed = (member.end === 'start') === (k === 0) ? value : -value;
-      group.add(label(`${name} ${fmt(typed, 'kN')}`, COLORS.load, (away ? tail.clone().addScaledVector(dir, length) : tail).clone().addScaledVector(dir, away ? 0.04 * size : -0.04 * size), text));
+      group.add(label(`${name} ${fmt(typed, 'kN')}`, COLORS.load, (away ? tail.clone().addScaledVector(dir, length) : tail).clone().addScaledVector(dir, away ? 0.04 * size : -0.04 * size)));
     }
     for (const k of [0, 1, 2] as const) {
       const value = moment[k];
@@ -71,7 +72,7 @@ export function buildJointLoads(geometry: FeJointGeometry, input: { members: Pic
       const tail = at.clone().addScaledVector(outward, (inward ? length : 0) + 0.05 * size);
       group.add(new THREE.ArrowHelper(dir, tail, length, COLORS.moment, head, width));
       group.add(new THREE.ArrowHelper(dir, tail.clone().addScaledVector(dir, length - head), head, COLORS.moment, head, width));
-      group.add(label(`${['Mx', 'My', 'Mz'][k]} ${fmt(value, 'kN·m')}`, COLORS.moment, tail.clone().addScaledVector(dir, length + 0.04 * size), text));
+      group.add(label(`${['Mx', 'My', 'Mz'][k]} ${fmt(value, 'kN·m')}`, COLORS.moment, tail.clone().addScaledVector(dir, length + 0.04 * size)));
     }
   }
   const support = reaction ? geometry.ends.find((e) => e.member === reaction.member) : undefined;
@@ -85,7 +86,7 @@ export function buildJointLoads(geometry: FeJointGeometry, input: { members: Pic
       const away = dir.dot(outward) > 0;
       const tail = away ? at.clone().addScaledVector(outward, 0.02 * size) : at.clone().addScaledVector(outward, 0.02 * size).addScaledVector(dir, -length);
       group.add(new THREE.ArrowHelper(dir, tail, length, COLORS.reaction, head, width));
-      group.add(label(`R ${fmt(magnitude, 'kN')}`, COLORS.reaction, (away ? tail.clone().addScaledVector(dir, length) : tail).clone().addScaledVector(dir, away ? 0.04 * size : -0.04 * size), text));
+      group.add(label(`R ${fmt(magnitude, 'kN')}`, COLORS.reaction, (away ? tail.clone().addScaledVector(dir, length) : tail).clone().addScaledVector(dir, away ? 0.04 * size : -0.04 * size)));
     }
   }
   return group;

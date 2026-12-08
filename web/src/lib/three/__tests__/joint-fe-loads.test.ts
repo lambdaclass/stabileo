@@ -10,7 +10,7 @@ import { buildJointLoads, stubLoad } from '../joint-fe-loads';
 const labels: string[] = [];
 vi.mock('../selection-helpers', async (original) => ({
   ...(await original<typeof import('../selection-helpers')>()),
-  createTextSprite: (text: string) => { labels.push(text); return new THREE.Sprite(); },
+  createTextSpriteCached: (text: string) => { labels.push(text); return new THREE.Sprite(); },
 }));
 import type { FeJointGeometry } from '../../connection/fe/types';
 

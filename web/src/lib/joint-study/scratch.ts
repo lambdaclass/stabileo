@@ -7,6 +7,8 @@ import { fitConnection, proposeConnections } from './propose';
 import { defaultConnection, type Connection, type EndPlateConnection } from './connections';
 import { profileSection } from './sections';
 import { placedAxes, type Forces6, type JointStudy, type StudyMember } from './study';
+import { balanced } from './balance';
+import { jointFeLayout } from '../connection/fe/layout';
 
 /** The joints a study can start from, by the shape of what meets. */
 export const JOINT_GROUPS = {
@@ -91,10 +93,14 @@ function membersOf(template: JointTemplate, n: TemplateNames): Made {
 export function templateStudy(template: JointTemplate, id: number, name: string, names: TemplateNames, caseName: string): JointStudy {
   const { members, loaded, supported = false, tweak } = membersOf(template, names);
   const proposed = proposeConnections(members, supported);
+  const connections = tweak ? proposed.map((c) => fitConnection(tweak(c), members)) : proposed;
+  const forces: Record<number, Forces6> = Object.fromEntries(loaded);
+  const laid = jointFeLayout({ origin: [0, 0, 0], members, connections, cases: [] });
+  const bearing = 'input' in laid && laid.input.bearing ? Number(laid.input.bearing.slice(1)) : null;
+  if (bearing !== null) forces[bearing] = balanced(members, forces, bearing);
   return {
-    id, name, source: null, origin: [0, 0, 0], members,
-    connections: tweak ? proposed.map((c) => fitConnection(tweak(c), members)) : proposed,
-    cases: [{ id: 'c1', name: caseName, forces: Object.fromEntries(loaded) }],
+    id, name, source: null, origin: [0, 0, 0], members, connections,
+    cases: [{ id: 'c1', name: caseName, forces }],
     plate: { fy: 240, fu: 370 }, weldFexx: 480, quality: 'normal', findLimit: true,
   };
 }
