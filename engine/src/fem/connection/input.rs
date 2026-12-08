@@ -287,11 +287,30 @@ pub struct OptionsInput {
     /// The plates follow their deflection out of their plane in their membrane strains
     /// (geometrically and materially nonlinear analysis): a plate in compression buckles.
     pub geometric: bool,
+    /// The plates start out of true, in the shape of a mode of buckling of the connection under
+    /// its loads (GMNIA). Only with `geometric`.
+    pub imperfection: Option<ImperfectionInput>,
+}
+
+/// An initial deviation of the plates from their planes, in the shape of a mode of buckling.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImperfectionInput {
+    /// The mode, from 0 for the first.
+    #[serde(default)]
+    pub mode: usize,
+    /// The largest deviation, m. Without it, EN 1993-1-5 C.5 (Table C.2): min(a, b)/200 of the
+    /// plate the mode moves most, a and b the sides of the rectangle round it.
+    #[serde(default)]
+    pub amplitude: Option<f64>,
+    /// The mode turned the other way.
+    #[serde(default)]
+    pub reversed: bool,
 }
 
 impl Default for OptionsInput {
     fn default() -> Self {
-        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() }, geometric: false }
+        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() }, geometric: false, imperfection: None }
     }
 }
 
@@ -425,6 +444,14 @@ impl ConnectionInput {
         }
         if !(3..=7).contains(&self.options.layers) || !(self.options.bearing_ring > 0.0) || !(self.options.strain_limit > 0.0) {
             return Err("The options need 3 to 7 layers, a positive bearing ring and a positive strain limit".into());
+        }
+        if let Some(imperfection) = &self.options.imperfection {
+            if !self.options.geometric {
+                return Err("An imperfection needs the plates to follow their deflection".into());
+            }
+            if imperfection.mode > 20 || imperfection.amplitude.is_some_and(|a| !(a > 0.0) || !a.is_finite()) {
+                return Err("An imperfection takes one of the first twenty modes and a positive amplitude".into());
+            }
         }
         if !(0.25..=4.0).contains(&self.options.mesh_factor) {
             return Err("The mesh factor must be between 0.25 and 4".into());
