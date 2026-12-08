@@ -17675,6 +17675,8 @@ const hu: Translations = {
   "building.storeys.height": "Magasság",
   "building.storeys.heightHint": "Ettől a szinttől a következőig. A módosítás minden fölötte lévő szintet elmozdít.",
   "building.storeys.heightOf": "{name} magassága",
+  "building.site.addNew": "Új anyag hozzáadása…",
+  "building.site.noSteel": "Nincs acél a modellben",
   "building.storeys.elevation": "Szintmagasság",
   "building.storeys.elevationOf": "{name} szintmagassága",
   "building.storeys.equal": "Azonos",

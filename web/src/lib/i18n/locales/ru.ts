@@ -18141,6 +18141,8 @@ const ru: Translations = {
   'building.storeys.height': "Высота",
   'building.storeys.heightHint': "От этого уровня до следующего. Изменение сдвигает все уровни выше.",
   'building.storeys.heightOf': "Высота {name}",
+  'building.site.addNew': "Добавить новый материал…",
+  'building.site.noSteel': "В модели нет стали",
   'building.storeys.elevation': "Отметка",
   'building.storeys.elevationOf': "Отметка {name}",
   'building.storeys.equal': "Как ниже",

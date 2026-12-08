@@ -18142,6 +18142,8 @@ const nl: Translations = {
   "building.storeys.height": "Hoogte",
   "building.storeys.heightHint": "Van dit niveau tot het volgende. Een wijziging verschuift elk niveau erboven.",
   "building.storeys.heightOf": "Hoogte van {name}",
+  "building.site.addNew": "Nieuw materiaal toevoegen…",
+  "building.site.noSteel": "Geen staal in het model",
   "building.storeys.elevation": "Niveau",
   "building.storeys.elevationOf": "Niveau van {name}",
   "building.storeys.equal": "Gelijk",

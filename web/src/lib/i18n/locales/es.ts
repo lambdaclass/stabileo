@@ -18113,6 +18113,8 @@ const es: Record<string, string> = {
   "building.storeys.height": "Altura",
   "building.storeys.heightHint": "De este nivel al siguiente. Cambiarla mueve todos los niveles de arriba.",
   "building.storeys.heightOf": "Altura de {name}",
+  "building.site.addNew": "Agregar material nuevo…",
+  "building.site.noSteel": "Sin acero en el modelo",
   "building.storeys.elevation": "Cota",
   "building.storeys.elevationOf": "Cota de {name}",
   "building.storeys.equal": "Igual",

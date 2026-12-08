@@ -15626,6 +15626,8 @@ const ja: Translations = {
   'building.storeys.height': "階高",
   'building.storeys.heightHint': "このレベルから次のレベルまで。変更すると上のすべてのレベルが移動します。",
   'building.storeys.heightOf': "{name} の階高",
+  'building.site.addNew': "新しい材料を追加…",
+  'building.site.noSteel': "モデルに鋼材がありません",
   'building.storeys.elevation': "レベル",
   'building.storeys.elevationOf': "{name} のレベル",
   'building.storeys.equal': "同じ",

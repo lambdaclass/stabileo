@@ -17961,6 +17961,8 @@ const de: Translations = {
   "building.storeys.height": "Höhe",
   "building.storeys.heightHint": "Von dieser Ebene zur nächsten. Eine Änderung verschiebt alle Ebenen darüber.",
   "building.storeys.heightOf": "Höhe von {name}",
+  "building.site.addNew": "Neuen Werkstoff hinzufügen…",
+  "building.site.noSteel": "Kein Stahl im Modell",
   "building.storeys.elevation": "Kote",
   "building.storeys.elevationOf": "Kote von {name}",
   "building.storeys.equal": "Gleich",

@@ -17,6 +17,8 @@
   import { physicalGroups } from '../../../lib/store/physical';
   import ProDesignDataPanel from '../ProDesignDataPanel.svelte';
   import ProConcreteByLevel from '../ProConcreteByLevel.svelte';
+  import ProMaterialModal from '../material/ProMaterialModal.svelte';
+  import { toMaterialFields, type MaterialChoice } from '../../../lib/material/material-choice';
 
   const materials = $derived([...modelStore.materials.values()]);
   const of = (kind: BuildingMaterialKind) => materials.filter((m) => familyOfMaterial(m) === (kind === 'steel' ? 'steel' : kind === 'timber' ? 'timber' : 'concrete'));
@@ -47,6 +49,25 @@
     const n = assignConcrete(k, buildingUi.material(k));
     applied = tp('building.site.applied', { n, kind: t(`building.site.kind.${k}`) });
   }
+  const NEW = 'new';
+  const CATEGORIES: Record<'concrete' | 'steel' | 'timber', readonly string[]> = { concrete: ['hormigon'], steel: ['acero', 'conformado', 'inox'], timber: ['madera'] };
+  const familyOf = (k: BuildingMaterialKind) => (k === 'steel' ? 'steel' : k === 'timber' ? 'timber' : 'concrete');
+  let adding = $state<BuildingMaterialKind | null>(null);
+  function pick(k: BuildingMaterialKind, el: HTMLSelectElement) {
+    if (el.value !== NEW) { buildingUi.setMaterial(k, Number(el.value)); return; }
+    el.value = String(shown(k));
+    adding = k;
+  }
+  function added(choice: MaterialChoice) {
+    const k = adding;
+    if (!k) return;
+    buildingUi.setMaterial(k, modelStore.addMaterial(toMaterialFields(choice) as never));
+  }
+  const shown = (k: BuildingMaterialKind) => {
+    const list = of(k);
+    const id = buildingUi.material(k);
+    return list.some((m) => m.id === id) ? id : (list[0]?.id ?? '');
+  };
   function grade(name: string) {
     const g = REBAR_GRADES.find((x) => x.name === name);
     if (g) patchDesignData({ rebarGrade: g.name, rebarFy: g.fy });
@@ -62,9 +83,10 @@
         <tr data-testid="building-site-row-{k}">
           <th scope="row">{t(`building.site.kind.${k}`)}</th>
           <td>
-            <select value={buildingUi.material(k)} disabled={list.length === 0} onchange={(e) => buildingUi.setMaterial(k, Number(e.currentTarget.value))} data-testid="building-material-{k}">
-              {#if list.length === 0}<option value={0}>{t('building.general.noConcrete')}</option>{/if}
+            <select value={shown(k)} onchange={(e) => pick(k, e.currentTarget)} data-testid="building-material-{k}">
+              {#if list.length === 0}<option value="" disabled>{t(k === 'steel' ? 'building.site.noSteel' : 'building.general.noConcrete')}</option>{/if}
               {#each list as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
+              <option value={NEW} data-testid="building-material-new-{k}">{t('building.site.addNew')}</option>
             </select>
           </td>
           <td class="bs-apply">
@@ -91,6 +113,12 @@
   {#if applied}<p class="pk-hint" role="status" data-testid="building-site-applied">{applied}</p>{/if}
   <button class="pk-btn bs-new" onclick={() => (uiStore.proActiveTab = 'materials')} data-testid="building-site-materials">{t('building.site.moreMaterials')}</button>
 </section>
+
+{#if adding}
+  {#key adding}
+    <ProMaterialModal open categories={CATEGORIES[familyOf(adding)]} allowCustom onApply={added} onClose={() => (adding = null)} />
+  {/key}
+{/if}
 
 <section class="pk-card bs" data-testid="building-codes-card">
   <h4 class="pk-heading">{t('building.general.codes')}</h4>

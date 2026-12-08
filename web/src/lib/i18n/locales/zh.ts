@@ -17699,6 +17699,8 @@ const zh: Translations = {
   "building.storeys.height": "层高",
   "building.storeys.heightHint": "从本层到下一层。修改会移动上方所有楼层。",
   "building.storeys.heightOf": "{name} 的层高",
+  "building.site.addNew": "添加新材料…",
+  "building.site.noSteel": "模型中没有钢材",
   "building.storeys.elevation": "标高",
   "building.storeys.elevationOf": "{name} 的标高",
   "building.storeys.equal": "相同",

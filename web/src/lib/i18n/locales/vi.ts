@@ -15525,6 +15525,8 @@ const vi: Translations = {
   'building.storeys.height': "Chiều cao",
   'building.storeys.heightHint': "Từ cao trình này đến cao trình kế tiếp. Thay đổi sẽ dời mọi cao trình phía trên.",
   'building.storeys.heightOf': "Chiều cao của {name}",
+  'building.site.addNew': "Thêm vật liệu mới…",
+  'building.site.noSteel': "Mô hình chưa có thép",
   'building.storeys.elevation': "Cao trình",
   'building.storeys.elevationOf': "Cao trình của {name}",
   'building.storeys.equal': "Giống nhau",

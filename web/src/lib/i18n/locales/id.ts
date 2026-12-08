@@ -15626,6 +15626,8 @@ const id: Translations = {
   'building.storeys.height': "Tinggi",
   'building.storeys.heightHint': "Dari level ini ke level berikutnya. Mengubahnya menggeser setiap level di atasnya.",
   'building.storeys.heightOf': "Tinggi {name}",
+  'building.site.addNew': "Tambah material baru…",
+  'building.site.noSteel': "Tidak ada baja dalam model",
   'building.storeys.elevation': "Level",
   'building.storeys.elevationOf': "Level {name}",
   'building.storeys.equal': "Sama",

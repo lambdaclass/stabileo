@@ -17962,6 +17962,8 @@ const tr: Translations = {
   "building.storeys.height": "Yükseklik",
   "building.storeys.heightHint": "Bu seviyeden bir sonrakine. Değiştirmek üstteki tüm seviyeleri kaydırır.",
   "building.storeys.heightOf": "{name} yüksekliği",
+  "building.site.addNew": "Yeni malzeme ekle…",
+  "building.site.noSteel": "Modelde çelik yok",
   "building.storeys.elevation": "Kot",
   "building.storeys.elevationOf": "{name} kotu",
   "building.storeys.equal": "Aynı",

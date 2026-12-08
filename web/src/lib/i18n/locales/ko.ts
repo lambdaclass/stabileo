@@ -15626,6 +15626,8 @@ const ko: Translations = {
   'building.storeys.height': "층고",
   'building.storeys.heightHint': "이 레벨에서 다음 레벨까지. 바꾸면 위의 모든 레벨이 이동합니다.",
   'building.storeys.heightOf': "{name} 층고",
+  'building.site.addNew': "새 재료 추가…",
+  'building.site.noSteel': "모델에 강재가 없습니다",
   'building.storeys.elevation': "레벨",
   'building.storeys.elevationOf': "{name} 레벨",
   'building.storeys.equal': "동일",
