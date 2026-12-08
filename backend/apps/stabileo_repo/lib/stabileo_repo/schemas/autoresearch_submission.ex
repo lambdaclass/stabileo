@@ -12,6 +12,7 @@ defmodule StabileoRepo.Schemas.AutoresearchSubmission do
 
   @categories ~w(code_clause solver_disagreement open_problem committee_reply)
   @statuses ~w(pending triaged queued resolved dismissed)
+  @manual_triage_statuses ~w(pending triaged resolved dismissed)
   @locales ~w(en es pt)
 
   @type t :: %__MODULE__{}
@@ -41,7 +42,12 @@ defmodule StabileoRepo.Schemas.AutoresearchSubmission do
   @doc "Changeset for untrusted public submissions. Privileged fields (`status`, `admin_notes`, `linked_run_id`, `reviewed_by_id`, `client_ip_hash`) are never cast."
   def public_changeset(submission, attrs) do
     submission
-    |> cast(attrs, [:category, :target, :inputs, :expected_vs_actual, :contact_email, :locale])
+    |> cast(
+      attrs,
+      [:category, :target, :inputs, :expected_vs_actual, :contact_email, :locale],
+      empty_values: []
+    )
+    |> coalesce_nil_strings([:inputs, :expected_vs_actual, :contact_email])
     |> trim_fields([:category, :target, :inputs, :expected_vs_actual, :contact_email, :locale])
     |> normalize_defaults()
     |> validate_required([:category, :target, :locale])
@@ -55,14 +61,24 @@ defmodule StabileoRepo.Schemas.AutoresearchSubmission do
     |> validate_has_detail()
   end
 
-  @doc "Changeset for admin triage status and internal notes."
+  @doc "Changeset for admin triage status and internal notes (`queued` is reserved for run promotion)."
   def triage_changeset(submission, attrs) do
     submission
-    |> cast(attrs, [:status, :admin_notes])
+    |> cast(attrs, [:status, :admin_notes], empty_values: [])
+    |> coalesce_nil_strings([:admin_notes])
     |> trim_fields([:status, :admin_notes])
     |> validate_required([:status])
-    |> validate_inclusion(:status, @statuses)
+    |> validate_inclusion(:status, @manual_triage_statuses)
     |> validate_length(:admin_notes, max: 1000)
+  end
+
+  defp coalesce_nil_strings(changeset, fields) do
+    Enum.reduce(fields, changeset, fn field, cs ->
+      case fetch_change(cs, field) do
+        {:ok, nil} -> put_change(cs, field, "")
+        _ -> cs
+      end
+    end)
   end
 
   defp trim_fields(changeset, fields) do

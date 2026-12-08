@@ -7,9 +7,11 @@ defmodule StabileoAuth.Controllers.AutoresearchPublicController do
 
   def show(conn, _params) do
     summary = PublicSummary.summary()
+    max_age = PublicSummary.max_age()
+    cache_control = if(max_age > 0, do: "public, max-age=#{max_age}", else: "no-store")
 
     conn
-    |> put_resp_header("cache-control", "public, max-age=#{PublicSummary.max_age()}")
+    |> put_resp_header("cache-control", cache_control)
     |> json(%{data: summary})
   end
 

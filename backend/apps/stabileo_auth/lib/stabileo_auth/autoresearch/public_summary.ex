@@ -34,10 +34,11 @@ defmodule StabileoAuth.Autoresearch.PublicSummary do
     end
   end
 
-  @doc "Drop the cached summary so the next reader reflects state changes immediately."
+  @doc "Drop the cached summary and bump the generation counter so in-flight refreshes cannot write stale data."
   def invalidate do
     if :ets.whereis(@table) != :undefined do
       try do
+        :ets.update_counter(@table, :gen, {2, 1}, {:gen, 0})
         :ets.delete(@table, :summary)
       rescue
         ArgumentError -> :ok
@@ -47,12 +48,13 @@ defmodule StabileoAuth.Autoresearch.PublicSummary do
     :ok
   end
 
-  @doc "HTTP `Cache-Control` max-age in seconds for browsers and CDN proxies."
-  def max_age, do: max(1, div(ttl_ms(), 1000))
+  @doc "HTTP `Cache-Control` max-age in seconds for browsers and CDN proxies (`0` disables caching)."
+  def max_age, do: max(0, div(ttl_ms(), 1000))
 
   @impl true
   def init(:ok) do
     :ets.new(@table, [:named_table, :public, read_concurrency: true])
+    :ets.insert(@table, {:gen, 0})
     {:ok, nil}
   end
 
@@ -65,11 +67,25 @@ defmodule StabileoAuth.Autoresearch.PublicSummary do
         {:reply, value, state}
 
       :stale ->
+        gen_before = current_gen()
         value = compute()
         ttl = ttl_ms()
-        if ttl > 0, do: :ets.insert(@table, {:summary, now + ttl, value})
+
+        if ttl > 0 and current_gen() == gen_before do
+          :ets.insert(@table, {:summary, System.monotonic_time(:millisecond) + ttl, value})
+        end
+
         {:reply, value, state}
     end
+  end
+
+  defp current_gen do
+    case :ets.lookup(@table, :gen) do
+      [{:gen, gen}] -> gen
+      _ -> 0
+    end
+  rescue
+    ArgumentError -> 0
   end
 
   defp fresh(now) do

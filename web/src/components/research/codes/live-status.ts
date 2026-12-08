@@ -59,7 +59,7 @@ export interface PublicSubmissionInput {
   expected_vs_actual: string;
   contact_email?: string;
   locale: 'en' | 'es' | 'pt';
-  website?: string;
+  ar_company_fax_check?: string;
 }
 
 export interface PublicSubmissionReceipt {
@@ -170,6 +170,7 @@ export function loadPublicAutoresearch(force = false): Promise<PublicAutoresearc
 
   const promise = fetch(`${API_URL}/api/v1/autoresearch/public`, {
     headers: { accept: 'application/json' },
+    cache: force ? 'no-store' : 'default',
   })
     .then((r) => (r.ok ? r.json() : null))
     .then(parsePublicSummary)
@@ -203,7 +204,7 @@ export async function submitAutoresearchReport(input: PublicSubmissionInput): Pr
         expected_vs_actual: input.expected_vs_actual.trim(),
         contact_email: (input.contact_email ?? '').trim(),
         locale: input.locale,
-        website: input.website ?? '',
+        ar_company_fax_check: input.ar_company_fax_check ?? '',
       }),
     });
 

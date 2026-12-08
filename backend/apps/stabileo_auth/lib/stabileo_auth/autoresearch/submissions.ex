@@ -106,7 +106,7 @@ defmodule StabileoAuth.Autoresearch.Submissions do
           do: params["category"],
           else: "code_clause"
         ),
-      target: params["target"] |> to_string() |> String.trim() |> String.slice(0, 240),
+      target: params["target"] |> safe_binary() |> String.trim() |> String.slice(0, 240),
       inserted_at: DateTime.utc_now() |> DateTime.truncate(:second)
     }
   end
@@ -171,44 +171,51 @@ defmodule StabileoAuth.Autoresearch.Submissions do
       %AutoresearchSubmission{linked_run_id: run_id} when not is_nil(run_id) ->
         {:error, {:conflict, "Submission is already linked to a prover run"}}
 
+      %AutoresearchSubmission{status: "dismissed"} ->
+        {:error, {:conflict, "Dismissed submissions cannot be promoted"}}
+
       sub ->
-        run_params = build_promoted_run_params(sub, params)
-        dry_run = Map.get(params, "dry_run", false) == true
+        enqueue_and_link_submission(admin, sub, params)
+    end
+  end
 
-        case Autoresearch.enqueue_locked_run_in_tx(admin, run_params, dry_run) do
-          {:ok, run, _run_target, run_details} ->
-            now = DateTime.utc_now() |> DateTime.truncate(:second)
+  defp enqueue_and_link_submission(admin, sub, params) do
+    run_params = build_promoted_run_params(sub, params)
+    dry_run = Map.get(params, "dry_run", false) == true
 
-            updated_sub =
-              sub
-              |> Ecto.Changeset.change(%{
-                status: "queued",
-                linked_run_id: run.id,
-                reviewed_by_id: admin.id,
-                reviewed_at: now
-              })
-              |> Repo.update!()
-              |> Repo.preload([:reviewed_by, :linked_run])
+    case Autoresearch.enqueue_locked_run_in_tx(admin, run_params, dry_run) do
+      {:ok, run, _run_target, run_details} ->
+        now = DateTime.utc_now() |> DateTime.truncate(:second)
+        next_status = if(dry_run, do: "triaged", else: "queued")
 
-            details =
-              Map.merge(run_details, %{
-                "submission_id" => sub.id,
-                "category" => sub.category
-              })
+        updated_sub =
+          sub
+          |> Ecto.Changeset.change(%{
+            status: next_status,
+            linked_run_id: run.id,
+            reviewed_by_id: admin.id,
+            reviewed_at: now
+          })
+          |> Repo.update!()
+          |> Repo.preload([:reviewed_by, :linked_run])
 
-            {:ok, %{submission: updated_sub, run: run}, {"autoresearch_submission", sub.id},
-             details}
+        details =
+          Map.merge(run_details, %{
+            "submission_id" => sub.id,
+            "category" => sub.category
+          })
 
-          err ->
-            err
-        end
+        {:ok, %{submission: updated_sub, run: run}, {"autoresearch_submission", sub.id}, details}
+
+      err ->
+        err
     end
   end
 
   defp build_promoted_run_params(sub, params) do
     short_id = String.slice(sub.id, 0, 8)
     default_note = String.slice("[Community ##{short_id}] #{sub.target}", 0, 500)
-    custom_note = params |> Map.get("notes") |> to_string() |> String.trim()
+    custom_note = params |> Map.get("notes") |> safe_binary() |> String.trim()
     notes = if(custom_note == "", do: default_note, else: String.slice(custom_note, 0, 500))
 
     params
@@ -227,7 +234,7 @@ defmodule StabileoAuth.Autoresearch.Submissions do
   end
 
   defp honeypot_tripped?(params) do
-    Enum.any?(["website", "honeypot"], fn key ->
+    Enum.any?(["ar_company_fax_check", "honeypot"], fn key ->
       case Map.get(params, key) do
         val when is_binary(val) -> String.trim(val) != ""
         _ -> false
@@ -235,10 +242,14 @@ defmodule StabileoAuth.Autoresearch.Submissions do
     end)
   end
 
+  defp safe_binary(val) when is_binary(val), do: val
+  defp safe_binary(_), do: ""
+
   defp hash_ip(ip) when is_binary(ip) and ip != "" do
-    :crypto.hash(:sha256, ip)
+    pepper = Application.get_env(:stabileo_auth, :jwt_secret) || "stabileo-ip-pepper"
+
+    :crypto.mac(:hmac, :sha256, "autoresearch_ip:" <> pepper, ip)
     |> Base.encode16(case: :lower)
-    |> binary_part(0, 32)
   end
 
   defp hash_ip(_), do: ""

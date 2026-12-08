@@ -68,7 +68,7 @@
       expected_vs_actual: expected,
       contact_email: (draft.contactEmail ?? '').trim(),
       locale,
-      website: honeypot,
+      ar_company_fax_check: honeypot,
     });
     if (destroyed) return;
 
@@ -252,9 +252,9 @@
           <div class="hr-hp" aria-hidden="true">
             <input
               type="text"
-              name="website"
+              name="ar_company_fax_check"
               tabindex="-1"
-              autocomplete="off"
+              autocomplete="new-password"
               bind:value={honeypot}
             />
           </div>

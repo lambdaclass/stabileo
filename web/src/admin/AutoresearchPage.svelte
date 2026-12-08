@@ -249,6 +249,11 @@
   const runsHasNext = $derived(
     adminAutoresearch.runsMeta.offset + adminAutoresearch.runs.length < adminAutoresearch.runsMeta.total,
   );
+  const subsHasPrev = $derived(adminAutoresearch.submissionsMeta.offset > 0);
+  const subsHasNext = $derived(
+    adminAutoresearch.submissionsMeta.offset + adminAutoresearch.submissions.length <
+      adminAutoresearch.submissionsMeta.total,
+  );
 
   // Per-submission triage note & promote drafts
   let subNotes = $state<Record<string, string>>({});
@@ -682,6 +687,32 @@
             </article>
           {/each}
         </div>
+
+        {#if subsHasPrev || subsHasNext}
+          <div class="ins-pager" data-testid="ar-submissions-pager">
+            <button
+              type="button"
+              class="ins-btn"
+              disabled={!subsHasPrev || adminAutoresearch.submissionsLoading}
+              onclick={() =>
+                adminAutoresearch.loadSubmissions({
+                  offset: Math.max(0, adminAutoresearch.submissionsMeta.offset - adminAutoresearch.submissionsMeta.limit),
+                })}
+            >{copy.prev}</button>
+            <span>
+              {adminAutoresearch.submissionsMeta.offset + 1}–{adminAutoresearch.submissionsMeta.offset + adminAutoresearch.submissions.length} / {adminAutoresearch.submissionsMeta.total}
+            </span>
+            <button
+              type="button"
+              class="ins-btn"
+              disabled={!subsHasNext || adminAutoresearch.submissionsLoading}
+              onclick={() =>
+                adminAutoresearch.loadSubmissions({
+                  offset: adminAutoresearch.submissionsMeta.offset + adminAutoresearch.submissionsMeta.limit,
+                })}
+            >{copy.next}</button>
+          </div>
+        {/if}
       {/if}
     </div>
 

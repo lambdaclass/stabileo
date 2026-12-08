@@ -107,7 +107,7 @@ defmodule StabileoAuth.Controllers.AutoresearchPublicControllerTest do
       data = body["data"]
 
       assert [cache_hdr] = Plug.Conn.get_resp_header(conn, "cache-control")
-      assert cache_hdr =~ "public, max-age="
+      assert cache_hdr == "no-store"
 
       assert data["workers_online"] == 1
       assert data["workers_gpus"] == ["RTX 6000 Ada"]
@@ -171,21 +171,40 @@ defmodule StabileoAuth.Controllers.AutoresearchPublicControllerTest do
       saved = Repo.get!(AutoresearchSubmission, receipt["id"])
       assert saved.contact_email == "eng@studio.com.br"
       assert saved.locale == "pt"
-      assert byte_size(saved.client_ip_hash) == 32
+      assert byte_size(saved.client_ip_hash) == 64
       refute saved.client_ip_hash =~ "127.0.0.1"
     end
 
-    test "silently drops bots that fill the honeypot field without writing to Postgres" do
+    test "accepts explicit empty strings for optional fields without Postgres NOT NULL errors" do
       conn =
         public_request(:post, "/submissions", %{
           "category" => "code_clause",
-          "target" => "Spam bot entry",
+          "target" => "ACI 318-25 §22.6.5.2",
+          "inputs" => "d = 450 mm, f'c = 35 MPa",
+          "expected_vs_actual" => "",
+          "contact_email" => "",
+          "locale" => "en",
+          "ar_company_fax_check" => ""
+        })
+
+      body = json_body(conn, 201)
+      saved = Repo.get!(AutoresearchSubmission, body["data"]["id"])
+      assert saved.expected_vs_actual == ""
+      assert saved.contact_email == ""
+    end
+
+    test "silently drops bots that fill the honeypot field without writing to Postgres or crashing on non-string target" do
+      conn =
+        public_request(:post, "/submissions", %{
+          "category" => "code_clause",
+          "target" => %{"nested" => "bot-object"},
           "inputs" => "spam",
-          "website" => "https://spam.example.com"
+          "ar_company_fax_check" => "bot-filled"
         })
 
       body = json_body(conn, 201)
       assert body["data"]["status"] == "pending"
+      assert body["data"]["target"] == ""
       assert Repo.aggregate(AutoresearchSubmission, :count, :id) == 0
     end
 
@@ -240,7 +259,27 @@ defmodule StabileoAuth.Controllers.AutoresearchPublicControllerTest do
       assert row["id"] == sub_id
       assert row["contact_email"] == "researcher@uni.edu"
 
-      # Admin triages submission
+      # Manual triage cannot set queued without a linked run, and empty admin_notes persists cleanly
+      admin_request(
+        :patch,
+        "/autoresearch/submissions/#{sub_id}",
+        %{"status" => "queued", "admin_notes" => ""},
+        token
+      )
+      |> json_body(422)
+
+      triaged =
+        admin_request(
+          :patch,
+          "/autoresearch/submissions/#{sub_id}",
+          %{"status" => "triaged", "admin_notes" => ""},
+          token
+        )
+        |> json_body(200)
+
+      assert triaged["data"]["status"] == "triaged"
+      assert triaged["data"]["admin_notes"] == ""
+
       triaged =
         admin_request(
           :patch,
@@ -306,6 +345,23 @@ defmodule StabileoAuth.Controllers.AutoresearchPublicControllerTest do
       assert pub["data"]["queue"]["pending_submissions"] == 0
       assert pub["data"]["queue"]["queued_count"] == 1
       assert hd(pub["data"]["queued_runs"])["problem"] == "OP-04"
+
+      # Dismissed submission cannot be promoted
+      dismissed_sub =
+        Repo.insert!(%AutoresearchSubmission{
+          category: "code_clause",
+          target: "Duplicate report",
+          inputs: "dup",
+          status: "dismissed"
+        })
+
+      admin_request(
+        :post,
+        "/autoresearch/submissions/#{dismissed_sub.id}/promote",
+        %{"problem" => "OP-07", "preset" => "local-openai"},
+        token
+      )
+      |> json_body(409)
     end
   end
 end
