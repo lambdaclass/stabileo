@@ -63,7 +63,7 @@ export type SectionChoice =
 export interface SectionFields {
   name: string;
   rotation: number;
-  composition?: { profileName: string; arrangement: string; gapMm: number };
+  composition?: { profileName: string; arrangement: string; gapMm: number; tiltDeg?: number };
   built?: { shapeType: string; params: Record<string, number> };
   /**
    * Written as `undefined` by every choice that is not drawn, so replacing a drawn section with a
@@ -167,7 +167,7 @@ export function toSectionFields(choice: SectionChoice, autoDeg: number): Section
      * either duplicate that rule or quietly drop it, and dropping it means reporting a
      * torsional constant for a closed assembly that does not have one.
      */
-    const built = composeBuiltUp(resolved.profile, spec.arrangement, spec.gapMm / 1000);
+    const built = composeBuiltUp(resolved.profile, spec.arrangement, spec.gapMm / 1000, spec.tiltDeg ?? 0);
     const catalogue = findProfile(spec.profileName);
     const single = built.count === 1;
     return {

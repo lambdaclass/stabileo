@@ -296,6 +296,7 @@ export function createSectionShapes(sec: Section): THREE.Shape[] {
       profileName: composition.profileName,
       arrangement: composition.arrangement as BuiltUpArrangement,
       gapMm: composition.gapMm,
+      ...(composition.tiltDeg !== undefined ? { tiltDeg: composition.tiltDeg } : {}),
       // The section's own rotation, if any. Element roll is applied to the mesh, not here.
       rotationDeg: sec.rotation ?? 0,
     });

@@ -24,10 +24,20 @@ export interface FeJointMember {
    * joined to it by a connection, and not one member that goes on through.
    */
   alone?: boolean;
+  /** Its axis runs this far from the node, in global axes: one part of a member of two set apart, as a purlin of a ridge pair. */
+  eccentric?: Vec3;
 }
 
 /** Whether `a` and `b` are the two lengths of one member that goes on through the joint: in line, of one profile, and neither stated apart. */
-export const sameRun = (a: FeJointMember, b: FeJointMember) => a !== b && !a.alone && !b.alone && dot(outOf(a), outOf(b)) < -0.95 && sameSection(a.section, b.section);
+export const sameRun = (a: FeJointMember, b: FeJointMember) => a !== b && !a.alone && !b.alone && dot(outOf(a), outOf(b)) < -0.95 && sameSection(a.section, b.section) && sameOffset(a, b);
+
+const sameOffset = (a: FeJointMember, b: FeJointMember) => {
+  const [x, y] = [a.eccentric ?? [0, 0, 0], b.eccentric ?? [0, 0, 0]];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 1e-6;
+};
+
+/** Whether `a` and `b` are two parts of one member of two set apart, side by side. */
+export const pairedParts = (a: FeJointMember, b: FeJointMember) => a !== b && !!a.eccentric && !!b.eccentric && dot(outOf(a), outOf(b)) > 0.95 && sameSection(a.section, b.section);
 
 export interface FeJointSpec {
   origin: Vec3;
@@ -245,6 +255,8 @@ export interface Draft {
   member(m: FeJointMember, offset: number, length: number, cut?: [Vec3, Vec3]): FeMemberInput;
   /** A supporting member long enough for the plates and bolts laid so far, run on past the node when it ends there; one of two lengths of a member that goes on through starts at `split`, along its own direction. */
   stub(m: FeJointMember, split?: number): FeMemberInput;
+  /** What each seat set on a wall of the member it rests on: the parts that stand there and the corners they cover on its face, lifted together when a plate comes in under them. */
+  readonly seated: { on: number; wall: string; up: Vec3; parts: string[]; bolts: string[]; foot: string | null; corners: Vec3[] }[];
   /** Members cut at a plane through the joint, a point and the normal towards the part kept: the chords of an apex at their bisector. */
   cuts: Map<number, [Vec3, Vec3]>;
   plate(id: string, origin: Vec3, u: Vec3, v: Vec3, width: number, height: number, thickness: number): void;
@@ -258,10 +270,10 @@ export function draftOf(spec: FeJointSpec, steel: (fy: number, fu: number) => st
   const cuts = new Map<number, [Vec3, Vec3]>();
   const axesOf = (m: FeJointMember) => turnedAxes.get(m.id) ?? m.axes;
   const member: Draft['member'] = (m, offset, length, cut) =>
-    ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: spec.origin, axes: axesOf(m), end: m.end, offset, length, ...(cut ? { cut } : {}), ...(m.pinned ? { rotationsHeld: true } : {}) });
+    ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: m.eccentric ? add(spec.origin, m.eccentric) : spec.origin, axes: axesOf(m), end: m.end, offset, length, ...(cut ? { cut } : {}), ...(m.pinned ? { rotationsHeld: true } : {}) });
   const through = (m: FeJointMember) => spec.members.some((o) => sameRun(o, m));
   return {
-    spec, plateSteel, members, plates, bolts, seams, carriers, turnedAxes, axesOf, foundation: null, member, continues: through, cuts,
+    spec, plateSteel, members, plates, bolts, seams, carriers, turnedAxes, axesOf, foundation: null, member, continues: through, cuts, seated: [],
     of: (id) => spec.members.find((m) => m.id === id),
     held: (m) => spec.connections.some((c) => heldBy(c).includes(m.id)),
     carry(...list) { for (const m of list) if (!carriers.includes(m)) carriers.push(m); },

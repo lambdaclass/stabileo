@@ -117,6 +117,8 @@ interface Placement {
   dz: number;
   mirrorY: boolean;
   mirrorZ: boolean;
+  /** Turn of the copy about its own centroid after mirroring, radians, counter-clockwise in (y, z). */
+  turn?: number;
 }
 
 export interface ArrangementSpec {
@@ -132,8 +134,8 @@ export interface ArrangementSpec {
   closed: boolean;
   /** Short glyph the profile editor shows beside the label, e.g. `][`. */
   glyph: string;
-  /** Where each copy goes, given the single profile's extents and the gap. */
-  place(e: SingleProfile['extent'], gap: number): Placement[];
+  /** Where each copy goes, given the single profile's extents, the gap and, for a ridge, the tilt in radians. */
+  place(e: SingleProfile['extent'], gap: number, tilt?: number): Placement[];
 }
 
 /**
@@ -151,6 +153,22 @@ export const ARRANGEMENTS: Record<BuiltUpArrangement, ArrangementSpec> = {
   single: {
     id: 'single', count: 1, closed: false, glyph: '',
     place: () => [{ dy: 0, dz: 0, mirrorY: false, mirrorZ: false }],
+  },
+
+  /**
+   * Back to back at a ridge: as `doubleBack`, each part leaning out from the vertical by the
+   * tilt, as two purlins square to the two slopes of a roof. The gap is where the backs come
+   * closest, at their foot.
+   */
+  ridgeBack: {
+    id: 'ridgeBack', count: 2, closed: false, glyph: '\\/',
+    place: (e, gap, tilt = 0) => {
+      const d = gap / 2 - (e.yMin * Math.cos(tilt) + e.zMin * Math.sin(tilt));
+      return [
+        { dy: d, dz: 0, mirrorY: false, mirrorZ: false, turn: -tilt },
+        { dy: -d, dz: 0, mirrorY: true, mirrorZ: false, turn: tilt },
+      ];
+    },
   },
 
   /**
@@ -318,10 +336,11 @@ export function composeBuiltUp(
   profile: SingleProfile,
   arrangement: BuiltUpArrangement,
   gapM = 0,
+  tiltDeg = 0,
 ): BuiltUpSection {
   const spec = ARRANGEMENTS[arrangement];
   const gap = Math.max(0, gapM);
-  const places = spec.place(profile.extent, gap);
+  const places = spec.place(profile.extent, gap, (tiltDeg * Math.PI) / 180);
 
   const a = profile.a * places.length;
 
@@ -344,9 +363,10 @@ export function composeBuiltUp(
     // A reflection about ONE axis reverses the product of inertia; about both, it is a
     // rotation and the sign is unchanged.
     const sign = (p.mirrorY !== p.mirrorZ) ? -1 : 1;
-    iy += profile.iy + profile.a * dz * dz;
-    iz += profile.iz + profile.a * dy * dy;
-    iyz += sign * profile.iyz + profile.a * dy * dz;
+    const own = turned(profile.iy, profile.iz, sign * profile.iyz, p.turn ?? 0);
+    iy += own.iy + profile.a * dz * dz;
+    iz += own.iz + profile.a * dy * dy;
+    iyz += own.iyz + profile.a * dy * dz;
   }
 
   const extent = assemblyExtent(profile.extent, places, yBar, zBar);
@@ -360,8 +380,15 @@ export function composeBuiltUp(
     extent,
     h: extent.zMax - extent.zMin,
     b: extent.yMax - extent.yMin,
-    name: builtUpName(profile.name, spec, gap),
+    name: builtUpName(profile.name, spec, gap, tiltDeg),
   };
+}
+
+/** Second moments of a part turned by `t` about its centroid: `iy` about the horizontal axis (∫z²), `iz` about the vertical (∫y²). */
+function turned(iy: number, iz: number, iyz: number, t: number): { iy: number; iz: number; iyz: number } {
+  if (t === 0) return { iy, iz, iyz };
+  const c = Math.cos(t), s = Math.sin(t);
+  return { iy: iy * c * c + iz * s * s + 2 * iyz * s * c, iz: iz * c * c + iy * s * s - 2 * iyz * s * c, iyz: (iz - iy) * s * c + iyz * (c * c - s * s) };
 }
 
 /** Outline extents of the whole assembly, referred to the assembly centroid. */
@@ -376,15 +403,20 @@ function assemblyExtent(
   let zMin = Number.POSITIVE_INFINITY;
   let zMax = Number.NEGATIVE_INFINITY;
   for (const p of places) {
-    // Mirroring swaps which side of the centroid each extreme sits on.
+    // Mirroring swaps which side of the centroid each extreme sits on; a turned copy reaches
+    // as far as the corners of its box turned.
     const y0 = p.mirrorY ? -e.yMax : e.yMin;
     const y1 = p.mirrorY ? -e.yMin : e.yMax;
     const z0 = p.mirrorZ ? -e.zMax : e.zMin;
     const z1 = p.mirrorZ ? -e.zMin : e.zMax;
-    yMin = Math.min(yMin, p.dy + y0 - yBar);
-    yMax = Math.max(yMax, p.dy + y1 - yBar);
-    zMin = Math.min(zMin, p.dz + z0 - zBar);
-    zMax = Math.max(zMax, p.dz + z1 - zBar);
+    const c = Math.cos(p.turn ?? 0), s = Math.sin(p.turn ?? 0);
+    for (const [y, z] of [[y0, z0], [y1, z0], [y1, z1], [y0, z1]] as const) {
+      const ty = y * c - z * s, tz = y * s + z * c;
+      yMin = Math.min(yMin, p.dy + ty - yBar);
+      yMax = Math.max(yMax, p.dy + ty - yBar);
+      zMin = Math.min(zMin, p.dz + tz - zBar);
+      zMax = Math.max(zMax, p.dz + tz - zBar);
+    }
   }
   return { yMin, yMax, zMin, zMax };
 }
@@ -405,11 +437,12 @@ function torsion(
 }
 
 /** `2x U 100x40x2 ][ (h=8mm)` — the composition is in the name AND in the numbers. */
-function builtUpName(profileName: string, spec: ArrangementSpec, gap: number): string {
+function builtUpName(profileName: string, spec: ArrangementSpec, gap: number, tiltDeg = 0): string {
   if (spec.count === 1) return profileName;
   const gapMm = Math.round(gap * 1000);
   const gapPart = gapMm > 0 ? ` (h=${gapMm}mm)` : '';
-  return `${spec.count}x ${profileName} ${spec.glyph}${gapPart}`;
+  const tiltPart = spec.id === 'ridgeBack' ? ` ${Math.round(tiltDeg * 10) / 10}°` : '';
+  return `${spec.count}x ${profileName} ${spec.glyph}${tiltPart}${gapPart}`;
 }
 
 /**

@@ -317,6 +317,8 @@ export interface Section {
     arrangement: string;
     /** Gap between the parts, mm. Zero for a single profile. */
     gapMm: number;
+    /** How far each part leans from the vertical, degrees, in an arrangement that leans them. */
+    tiltDeg?: number;
   };
   /**
    * Explicit canonical outline, in metres, section coordinates.

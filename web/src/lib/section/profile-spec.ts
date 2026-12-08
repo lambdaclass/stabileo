@@ -56,6 +56,7 @@ export const BUILT_UP_ARRANGEMENTS = [
   'doubleX',
   'quadBack',
   'quadBox',
+  'ridgeBack',
 ] as const;
 
 export type BuiltUpArrangement = (typeof BUILT_UP_ARRANGEMENTS)[number];
@@ -72,6 +73,8 @@ export interface ProfileSpec {
   arrangement: BuiltUpArrangement;
   /** Gap between the parts of a compound section, mm. Meaningless for `single`. */
   gapMm: number;
+  /** For `ridgeBack`: how far each part leans from the vertical, degrees, as a purlin square to its slope. */
+  tiltDeg?: number;
   /**
    * Section rotation about the member axis, degrees, or `'auto'`.
    *
@@ -96,11 +99,12 @@ export interface SectionComposition {
   profileName: string;
   arrangement: BuiltUpArrangement;
   gapMm: number;
+  tiltDeg?: number;
 }
 
 /** What `compositionToSpec` reads. A structural subset of `Section`, so this file imports no store. */
 export interface ComposedSectionLike {
-  composition?: { profileName: string; arrangement: string; gapMm: number };
+  composition?: { profileName: string; arrangement: string; gapMm: number; tiltDeg?: number };
   rotation?: number;
   profileFamily?: string;
   name?: string;
@@ -122,6 +126,7 @@ export function specToComposition(spec: ProfileSpec, resolvedName = spec.profile
     // Negative would place the parts inside one another. Clamped rather than rejected,
     // matching what the emitter has always done with the same number.
     gapMm: Math.max(0, spec.gapMm),
+    ...(spec.arrangement === 'ridgeBack' ? { tiltDeg: spec.tiltDeg ?? 0 } : {}),
   };
 }
 
@@ -143,6 +148,7 @@ export function compositionToSpec(sec: ComposedSectionLike | undefined | null): 
     profileName: c.profileName,
     arrangement: c.arrangement,
     gapMm: Math.max(0, c.gapMm),
+    ...(c.tiltDeg !== undefined ? { tiltDeg: c.tiltDeg } : {}),
     /*
      * A stored section's rotation is a number or it is absent, and absent means zero — the
      * renderers already read `rotation ?? 0`. It is never `'auto'`, because nothing is left

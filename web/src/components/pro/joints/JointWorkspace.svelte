@@ -35,7 +35,7 @@
   let field = $state<JointFeField>('stress');
   $effect(() => { if (!fieldsOf(active?.analysis).includes(field)) field = 'stress'; });
   let deformation = $state<'none' | 'true' | 'auto'>('auto');
-  let mesh = $state(false);
+  let mesh = $state(true);
   let showLoads = $state(true);
   let forcesCase = $state<string | null>(null);
   let picked = $state<string | null>(null);
@@ -217,7 +217,7 @@
                       <option value="auto">×{deformationScale(active.analysis)}</option>
                     </select>
                   </label>
-                  <label class="jw-check"><input type="checkbox" bind:checked={mesh} /> {t('jointFe.mesh')}</label>
+                  <label class="jw-check"><input type="checkbox" bind:checked={mesh} data-testid="joint-fe-mesh" /> {t('jointFe.mesh')}</label>
                 {:else if geometry}
                   <span class="jw-dim" data-testid="joint-parts">{tp('jointStudy.parts', { plates: geometry.plates.filter((p) => p.part === p.id).length, bolts: geometry.bolts.length, welds: geometry.welds.length })}</span>
                 {/if}
