@@ -11,9 +11,8 @@ import { modelStore } from '../store/model.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { modelSanityReview } from '../pro/diagnostics-list';
 import { findingMessage } from '../engine/model-sanity';
-import { catalogueProfileOf, steelJobFor, type SectionGroup } from '../store/steel-optimise.svelte';
-import { runJobs } from './auto-size';
-import type { CandidateVerdict } from '../engine/steel/profile-optimise';
+import { catalogueProfileOf, type SectionGroup } from '../store/steel-optimise.svelte';
+import { verdictGroups } from './group-jobs';
 import { deflectionChecks } from '../store/serviceability';
 import { regulationsStore } from '../store/regulations.svelte';
 import { caseSumRefusalText } from '../store/case-sum';
@@ -106,12 +105,13 @@ async function steelChecks(out: SeniorItem[]): Promise<void> {
   // Screened first, without the engine's certified twin, every section side by side in the solver
   // pool: a group clearly over is reported on that, and only what may pass is confirmed by the full
   // check, as the optimiser confirms its picks.
-  const safe = (g: SectionGroup, screen: boolean) => { try { return steelJobFor(g, {}, { search: false, screen }); } catch { return null; } };
-  const screened = await runJobs(groups.map((g) => safe(g, true)), () => {}).catch(() => groups.map(() => null)) as Array<CandidateVerdict | null>;
+  const screened = await verdictGroups(groups, {}, { screen: true }).catch(() => groups.map(() => null));
   const confirm = groups.map((_, k) => { const v = screened[k]; return !!v && !v.memberRefusal && v.ratio <= SCREEN_FAIL; });
-  const full = await runJobs(groups.map((g, k) => (confirm[k] ? safe(g, false) : null)), () => {}).catch(() => groups.map(() => null)) as Array<CandidateVerdict | null>;
+  const toConfirm = groups.filter((_, k) => confirm[k]);
+  const full = await verdictGroups(toConfirm, {}, { screen: false }).catch(() => toConfirm.map(() => null));
+  let next = 0;
   groups.forEach((g, k) => {
-    const v = confirm[k] ? full[k] : screened[k];
+    const v = confirm[k] ? full[next++] : screened[k];
     const sid = g.sectionId, ids = g.elementIds;
     const name = `${modelStore.sections.get(sid)!.name} (${tpn('senior.members', ids.length)})`;
     if (!v || v.memberRefusal) { held.push(name); heldIds.push(...ids); return; }

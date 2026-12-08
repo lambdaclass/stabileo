@@ -117,3 +117,31 @@ export function eaveBracesToBearing(json: Json, t: Topology, clearHeight: number
   });
   return changed ? { ...json, elements } : json;
 }
+
+/**
+ * A latticed column's chords, posts and diagonals as sections of their own. The generator gives a
+ * section per role, so a column's chord and the truss's chord were one section, sized together for
+ * the worse of a column's compression and a truss's: each now goes its own way. A column member is
+ * one that reaches below the truss's bearing.
+ */
+export function ownColumnSections(json: Json, t: Topology, clearHeight: number): Json {
+  const at = new Map(json.nodes.map((n) => [n.id, n]));
+  const below = (e: Json['elements'][number]) => Math.min(at.get(e.nodeI)!.z, at.get(e.nodeJ)!.z) < clearHeight - 1e-3;
+  const lattice = new Set(['chord', 'post', 'diagonal']);
+  const columnOf = new Map<number, number>();
+  let nextId = Math.max(0, ...json.sections.map((s) => s.id)) + 1;
+  const added: Json['sections'] = [];
+  const elements = json.elements.map((e, k) => {
+    const role = t.members[k]?.role;
+    if (!role || !lattice.has(role) || !below(e)) return e;
+    let id = columnOf.get(e.sectionId);
+    if (id === undefined) {
+      const own = json.sections.find((s) => s.id === e.sectionId)!;
+      id = nextId++;
+      columnOf.set(e.sectionId, id);
+      added.push({ ...own, id });
+    }
+    return { ...e, sectionId: id };
+  });
+  return added.length ? { ...json, sections: [...json.sections, ...added], elements } : json;
+}

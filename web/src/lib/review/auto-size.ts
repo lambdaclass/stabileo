@@ -8,11 +8,9 @@
  */
 import { modelStore } from '../store/model.svelte';
 import { runGlobalSolve } from '../engine/live-calc';
-import { sectionGroups, steelJobFor, writeProfile } from '../store/steel-optimise.svelte';
-import { poolAvailable, steelSearchesInWorkers } from '../engine/solver-pool';
+import { sectionGroups, writeProfile } from '../store/steel-optimise.svelte';
+import { searchGroups, verdictGroups } from './group-jobs';
 import { deflectionChecks } from '../store/serviceability';
-import { runSteelSearch, type SteelSearchJob } from '../engine/steel/steel-search-job';
-import type { CandidateVerdict, OptimiseResult } from '../engine/steel/profile-optimise';
 import { tp } from '../i18n';
 
 export interface SizingChange { from: string; to: string; members: number }
@@ -35,7 +33,6 @@ export interface SizingRun {
 
 export const MAX_SIZING_PASSES = 6;
 
-const yieldToPage = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /** Steel weight of the model's members, kg. */
 export function steelWeightKg(): number {
@@ -73,31 +70,6 @@ export function takesProfile(h: SizingHistory, sectionId: number, from: { name: 
 export interface SizingProgress { pass: number; done: number; total: number; name: string; certifying: boolean }
 
 /**
- * The jobs in the solver pool, side by side, each told as it ends; here one after another, the page
- * drawing in between, where there are no workers (tests, a browser without them). Null jobs answer null.
- */
-export async function runJobs(jobs: Array<SteelSearchJob | null>, onEach: (k: number) => void): Promise<unknown[]> {
-  const live = jobs.map((j, k) => ({ j, k })).filter((x): x is { j: SteelSearchJob; k: number } => x.j !== null);
-  const out: unknown[] = jobs.map(() => null);
-  if (poolAvailable()) {
-    try {
-      const results = await steelSearchesInWorkers(live.map((x) => x.j), (i) => onEach(live[i]!.k));
-      live.forEach((x, i) => { out[x.k] = results[i]; });
-      jobs.forEach((j, k) => { if (!j) onEach(k); });
-      return out;
-    } catch (error) {
-      console.warn('sizing: the solver pool could not run the searches, running them here', error);
-    }
-  }
-  for (const [k, j] of jobs.entries()) {
-    await yieldToPage();
-    out[k] = j ? runSteelSearch(j) : null;
-    onEach(k);
-  }
-  return out;
-}
-
-/**
  * The passes search with the screened check, about three times faster, and the sections they end
  * with are then certified by the full one; a section the certification fails is searched again
  * with it, and the passes go on. Converged means certified.
@@ -115,12 +87,11 @@ export async function autoSizeSteel(onPass: (p: SizingPass) => void, maxPasses =
     // Each group's members are read off the model here; the searches run side by side in the pool.
     // One deflection check for the pass, each group reading its own members off it.
     const deflections = deflectionChecks(groups.flatMap((g) => g.elementIds));
-    const jobs = groups.map((g) => steelJobFor(g, { deflection: true }, { search: true, screenOnly: !certifyAll }, deflections));
     let done = 0;
-    const results = await runJobs(jobs, (k) => {
+    const results = await searchGroups(groups, { deflection: true }, { screenOnly: !certifyAll, deflections, onEach: (k) => {
       done++;
       onGroup?.({ pass, done, total: groups.length, name: groups[k]!.profile.name, certifying: false });
-    }) as Array<OptimiseResult | null>;
+    } });
     for (const [k, g] of groups.entries()) {
       const r = results[k];
       if (!r) continue;
@@ -141,10 +112,10 @@ export async function autoSizeSteel(onPass: (p: SizingPass) => void, maxPasses =
     const held = sectionGroups();
     const heldDeflections = deflectionChecks(held.flatMap((g) => g.elementIds));
     let checked = 0;
-    const verdicts = await runJobs(held.map((g) => steelJobFor(g, { deflection: true }, { search: false }, heldDeflections)), (k) => {
+    const verdicts = await verdictGroups(held, { deflection: true }, { screen: false, deflections: heldDeflections, onEach: (k) => {
       checked++;
       onGroup?.({ pass, done: checked, total: held.length, name: held[k]!.profile.name, certifying: true });
-    }) as Array<CandidateVerdict | null>;
+    } });
     const uncertified = held.some((g, k) => {
       const v = verdicts[k];
       return !!v && !v.passes && !unresolved.some((u) => u.elementIds[0] === g.elementIds[0]);

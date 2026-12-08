@@ -176,6 +176,21 @@ describe('a shed as it is built', () => {
     })).toBe(false);
   });
 
+  it('sizes a latticed column apart from the truss: its chords, posts and diagonals are sections of their own', () => {
+    const { spec, topology } = parseShed({ ...SHED, columns: { kind: 'lattice' } });
+    const g = buildGenerated(spec, topology, generatedName(spec));
+    const at = new Map(g.json.nodes.map((n) => [n.id, n]));
+    const chords = g.json.elements.filter((_, k) => topology.members[k]?.role === 'chord');
+    const low = (e: (typeof chords)[number]) => Math.min(at.get(e.nodeI)!.z, at.get(e.nodeJ)!.z) < 6 - 1e-3;
+    const column = new Set(chords.filter(low).map((e) => e.sectionId));
+    const truss = new Set(chords.filter((e) => !low(e)).map((e) => e.sectionId));
+    expect(column.size).toBe(1);
+    expect(truss.size).toBe(1);
+    expect([...column][0]).not.toBe([...truss][0]);
+    const names = (ids: Set<number>) => g.json.sections.filter((x) => ids.has(x.id)).map((x) => x.name);
+    expect(names(column)).toEqual(names(truss));
+  });
+
   it('checks no deflection on a member that only carries axial force', () => {
     place({ ...SHED, site: NEUQUEN });
     const truss = [...modelStore.elements.values()].filter((e) => e.type === 'truss').map((e) => e.id);
