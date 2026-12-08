@@ -1060,7 +1060,7 @@ const it: Translations = {
   'landing.navAutoresearch': "Autoresearch",
   'landing.ebHero': "OPEN SOURCE · ANALISI STRUTTURALE",
   'landing.heroH': "Analisi strutturale con l’IA. Ogni risultato verificato.",
-  'landing.heroP': "Modella gratis qualsiasi struttura in 2D o 3D, da una semplice trave a un edificio completo. Crea il modello a mano o con l’intelligenza artificiale e risolvilo con un motore agli elementi finiti verificato con altri programmi di calcolo.",
+  'landing.heroP': "Modella gratis a mano qualsiasi struttura in 2D o 3D, da una semplice trave a un edificio completo. Oppure usa l’intelligenza artificiale per generare i tuoi modelli da prompt o da piante architettoniche. In entrambi i casi, il calcolo lo esegue un motore agli elementi finiti verificato con altri programmi di ingegneria.",
   'landing.heroCtaPrimary': "Apri l’editor",
   'landing.heroBlogLink': "Leggi il nostro blog",
   'landing.heroMetaA': "Funziona in qualsiasi browser moderno",

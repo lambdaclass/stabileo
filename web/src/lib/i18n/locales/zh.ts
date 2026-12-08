@@ -1000,7 +1000,7 @@ const zh: Translations = {
   "landing.navAutoresearch": "Autoresearch",
   "landing.ebHero": "开源 · 结构分析",
   "landing.heroH": "借助 AI 的结构分析。每个结果都经过验证。",
-  "landing.heroP": "免费建模任何 2D 或 3D 结构，从简单的梁到完整的建筑。手动或借助人工智能建立模型，并用已与其他结构计算程序对比验证的有限元求解器求解。",
+  "landing.heroP": "免费手动建模任何 2D 或 3D 结构，从简单的梁到完整的建筑。也可以使用人工智能，根据提示词或建筑图纸生成模型。无论哪种方式，计算都由已与其他工程软件对比验证的有限元求解器完成。",
   "landing.heroCtaPrimary": "打开编辑器",
   "landing.heroBlogLink": "阅读我们的博客",
   "landing.heroMetaA": "适用于任何现代浏览器",

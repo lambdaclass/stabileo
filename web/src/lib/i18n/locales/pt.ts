@@ -970,7 +970,7 @@ const pt: Translations = {
   'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'CÓDIGO ABERTO · CÁLCULO ESTRUTURAL',
   'landing.heroH': 'Análise estrutural com IA. Cada resultado, verificado.',
-  'landing.heroP': 'Modele gratuitamente qualquer estrutura em 2D ou 3D, de uma viga simples até um edifício completo. Crie o modelo manualmente ou com inteligência artificial e resolva-o com um motor de elementos finitos comparado com outros programas de cálculo.',
+  'landing.heroP': 'Modele gratuitamente qualquer estrutura em 2D ou 3D de forma manual, de uma viga simples até um edifício completo. Ou use inteligência artificial para gerar seus modelos a partir de prompts ou plantas de arquitetura. Em ambos os casos, o cálculo é feito por um motor de elementos finitos comparado com outros programas de engenharia.',
   'landing.heroCtaPrimary': 'Abrir o editor',
   'landing.heroBlogLink': 'Ler nosso blog',
   'landing.heroMetaA': 'Funciona nos navegadores atuais',

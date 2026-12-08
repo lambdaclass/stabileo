@@ -373,7 +373,7 @@ const fr: Translations = {
   'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'OPEN SOURCE · CALCUL DE STRUCTURES',
   'landing.heroH': 'Calcul de structures avec l’IA. Chaque résultat vérifié.',
-  'landing.heroP': 'Modélisez gratuitement toute structure en 2D ou 3D, d’une simple poutre à un bâtiment complet. Créez le modèle à la main ou avec l’intelligence artificielle, et résolvez-le avec un moteur d’éléments finis confronté à d’autres logiciels de calcul.',
+  'landing.heroP': 'Modélisez gratuitement à la main toute structure en 2D ou 3D, d’une simple poutre à un bâtiment complet. Ou utilisez l’intelligence artificielle pour générer vos modèles à partir de prompts ou de plans d’architecte. Dans les deux cas, le calcul est confié à un moteur d’éléments finis confronté à d’autres logiciels d’ingénierie.',
   'landing.heroCtaPrimary': 'Ouvrir l\'éditeur',
   'landing.heroBlogLink': 'Lire notre blog',
   'landing.heroMetaA': 'Fonctionne dans tout navigateur récent',
