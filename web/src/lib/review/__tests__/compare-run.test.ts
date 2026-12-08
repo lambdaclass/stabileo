@@ -26,6 +26,9 @@ describe('shed options to compare', () => {
     const tools = toolDefinitions('3d', false, true) as unknown as Array<{ name: string; input_schema: { properties: Record<string, { properties?: Record<string, unknown> }> } }>;
     const compare = tools.find((t) => t.name === COMPARE_TOOL)!;
     expect(Object.keys(compare.input_schema.properties.base!.properties!)).toEqual(expect.arrayContaining(['span_m', 'site', 'truss']));
+    // And a model written by hand is in the workspace's own dimension: a plane one is refused in space.
+    const create = tools.find((t) => t.name === 'create_model')!;
+    expect((create.input_schema.properties.analysisMode as unknown as { enum: string[] }).enum).toEqual(['3d']);
   });
 
   it('builds, sizes and weighs each option, puts the canvas and its undo back, and takes the chosen one in one step', { timeout: 600_000 }, async () => {

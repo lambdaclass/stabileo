@@ -380,10 +380,17 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
       input_schema: { type: 'object', properties, required },
     });
   }
+  // The workspace decides the dimension: a plane model in a space workspace is refused on arrival.
+  const createSchema = structuredClone(CREATE_MODEL_SCHEMA);
+  const space = isSpaceProtocol(analysisMode);
+  (createSchema.properties as Record<string, unknown>).analysisMode = {
+    type: 'string', enum: [space ? '3d' : '2d'],
+    description: space ? 'This workspace is 3D: "3d", every node with x, y and z (z up), even for a beam or a plane frame' : 'This workspace is 2D: "2d"',
+  };
   tools.push({
     name: 'create_model',
     description: "Create an arbitrary structural model by specifying nodes, elements, supports, and loads directly. Use this when no predefined generator matches the user's request.",
-    input_schema: structuredClone(CREATE_MODEL_SCHEMA),
+    input_schema: createSchema,
   });
   const generators = parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION);
   tools.push(...generators);
