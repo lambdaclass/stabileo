@@ -6,6 +6,10 @@ export { RESEARCH_GALLERY, isResearchRoute } from './research-path';
 const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id'] as const;
 const BASE = ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id'] as const;
 
+/** The languages main wrote the response-spectrum pages of #2697 in. The languages offered after them show their
+ * gallery card and summary, and link to the page in English until it is translated. */
+const SPECTRA = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'] as const;
+
 /** The languages each research page is written in; `research-locales.test.ts` holds this to every page's own dictionaries. */
 const PUBLISHED: Record<string, readonly string[]> = {
   '/research': BASE,
@@ -14,14 +18,14 @@ const PUBLISHED: Record<string, readonly string[]> = {
   '/research/mechanics/gay-neto-2014': ALL,
   '/research/benchmarks/cqc-1981': ALL,
   '/research/benchmarks/dadeppo-arch-1975': ALL,
-  '/research/benchmarks/der-kiureghian-1981': ALL,
-  '/research/benchmarks/smeby-der-kiureghian-1985': ALL,
-  '/research/benchmarks/wang-der-kiureghian-2014': ALL,
-  '/research/benchmarks/igusa-der-kiureghian-1985': ALL,
-  '/research/benchmarks/pozzi-der-kiureghian-2015': ALL,
-  '/research/benchmarks/menun-der-kiureghian-2000': ALL,
-  '/research/benchmarks/menun-der-kiureghian-1998': ALL,
-  '/research/benchmarks/der-kiureghian-neuenhofer-1992': ALL,
+  '/research/benchmarks/der-kiureghian-1981': SPECTRA,
+  '/research/benchmarks/smeby-der-kiureghian-1985': SPECTRA,
+  '/research/benchmarks/wang-der-kiureghian-2014': SPECTRA,
+  '/research/benchmarks/igusa-der-kiureghian-1985': SPECTRA,
+  '/research/benchmarks/pozzi-der-kiureghian-2015': SPECTRA,
+  '/research/benchmarks/menun-der-kiureghian-2000': SPECTRA,
+  '/research/benchmarks/menun-der-kiureghian-1998': SPECTRA,
+  '/research/benchmarks/der-kiureghian-neuenhofer-1992': SPECTRA,
   '/research/optimisation/fairclough-2026': ALL,
   '/research/stability/feher-sipos-varkonyi-2026': ALL,
   '/research/mechanics/heyman-1966': ALL,
