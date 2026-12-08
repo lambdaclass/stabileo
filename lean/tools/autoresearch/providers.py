@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import math
 import os
 import re
 import secrets
 import sys
+import threading
 import time
 from typing import Any, Callable, Iterator
 import urllib.error
@@ -372,6 +373,7 @@ class VastInstance:
     vllm_api_key: str
     started_monotonic: float
     billed_until: float
+    _bill_lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
     def bill_elapsed(
         self,
@@ -385,27 +387,28 @@ class VastInstance:
         monotonic_fn: Callable[[], float] = time.monotonic,
     ) -> float:
         """Record any unbilled GPU seconds since `billed_until` into the consumption ledger."""
-        now_m = monotonic_fn()
-        elapsed = max(0.0, now_m - self.billed_until)
-        self.billed_until = now_m
-        if elapsed <= 0.0:
-            return 0.0
-        gpu_usd = round(elapsed * self.dph_total / 3600.0, 6)
-        store.append_event(
-            ConsumptionEvent(
-                timestamp=utc_now(),
-                run_id=run_id,
-                problem_id=problem_id,
-                provider="vast",
-                model=model,
-                gpu_name=self.gpu_name,
-                gpu_seconds=round(elapsed, 2),
-                gpu_usd=gpu_usd,
-                status=status,
-                note=note,
+        with self._bill_lock:
+            now_m = monotonic_fn()
+            elapsed = max(0.0, now_m - self.billed_until)
+            self.billed_until = now_m
+            if elapsed <= 0.0:
+                return 0.0
+            gpu_usd = round(elapsed * self.dph_total / 3600.0, 6)
+            store.append_event(
+                ConsumptionEvent(
+                    timestamp=utc_now(),
+                    run_id=run_id,
+                    problem_id=problem_id,
+                    provider="vast",
+                    model=model,
+                    gpu_name=self.gpu_name,
+                    gpu_seconds=round(elapsed, 2),
+                    gpu_usd=gpu_usd,
+                    status=status,
+                    note=note,
+                )
             )
-        )
-        return gpu_usd
+            return gpu_usd
 
 
 class VastGPUManager:

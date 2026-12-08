@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -53,7 +54,7 @@ PRESETS: dict[str, ModelPreset] = {
             "--host 0.0.0.0 --port 8000 "
             "--tensor-parallel-size 1 "
             "--max-model-len 32768 "
-            "--max-num-seqs 4 "
+            "--max-num-seqs 8 "
             "--gpu-memory-utilization 0.90 "
             "--enable-prefix-caching "
             "--gdn-prefill-backend triton "
@@ -158,6 +159,7 @@ class BudgetPolicy:
     max_usd_per_run: float = 2.00
     max_usd_per_day: float = 5.00
     max_gpu_minutes_per_day: float = 120.0
+    max_gpu_minutes_per_run: float = 0.0
     max_attempts_per_problem: int = 16
 
 
@@ -170,6 +172,8 @@ class RunConfig:
     rounds: int = 3
     samples_per_round: int = 2
     workers: int = 1
+    loop_until_budget: bool = False
+    output_dir: Path | None = None
     lean_timeout_s: int = 120
     vast_ready_timeout_s: int = 1200
     vast_max_dph_override: float | None = None
