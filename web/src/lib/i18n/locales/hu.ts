@@ -378,7 +378,7 @@ const hu: Translations = {
   "landing.navAutoresearch": "Autoresearch",
   "landing.ebHero": "INGYENES ÉS NYÍLT · SZERKEZETSZÁMÍTÁS",
   "landing.heroH": "Szerkezetszámítás mesterséges intelligenciával. Minden eredmény ellenőrizve.",
-  "landing.heroP": "Modellezzen kézzel, ahogy eddig, vagy írja le a szerkezetet, és a mesterséges intelligencia felépíti a számításra kész modellt. Bármilyen 2D vagy 3D szerkezet, a saját gépén számolva, és más végeselemes programokkal összevetve.",
+  "landing.heroP": "Modellezzen ingyen bármilyen 2D vagy 3D szerkezetet, egy egyszerű gerendától egy teljes épületig. Készítse el a modellt kézzel vagy mesterséges intelligenciával, és oldja meg egy más statikai programokkal összevetett végeselemes megoldóval.",
   "landing.heroCtaPrimary": "Szerkesztő megnyitása",
   "landing.heroBlogLink": "Olvassa a blogunkat",
   "landing.heroMetaA": "Minden modern böngészőben működik",

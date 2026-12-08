@@ -972,7 +972,7 @@ const en: Record<string, string> = {
   'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'FREE AND OPEN · STRUCTURAL ANALYSIS',
   'landing.heroH': 'Structural analysis with AI. Every result checked.',
-  'landing.heroP': 'Model by hand as always, or describe the structure and the AI builds the model, ready to analyse. Any structure in 2D or 3D, solved on your own computer and checked against other finite-element programs.',
+  'landing.heroP': 'Model any structure in 2D or 3D for free, from a simple beam to a complete building. Build the model by hand or with artificial intelligence, and solve it with a finite-element engine checked against other structural analysis programs.',
   'landing.heroCtaPrimary': 'Open the editor',
   'landing.heroBlogLink': 'Read our blog',
   'landing.heroMetaA': 'Works in any modern browser',

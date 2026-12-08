@@ -59,9 +59,9 @@ const ORIGIN = 'https://stabileo.com';
 
 /** A sentence that only exists in one language, from `landing.heroP`. */
 const HERO = {
-  en: 'checked against other finite-element programs',
-  es: 'contrastada con otros programas de elementos finitos',
-  pt: 'comparada com outros programas de elementos finitos',
+  en: 'from a simple beam to a complete building',
+  es: 'desde una simple viga hasta un edificio completo',
+  pt: 'de uma viga simples até um edifício completo',
 } as const;
 
 /** The same, for the blog index — `blog.lead`. */

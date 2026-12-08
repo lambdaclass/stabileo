@@ -3,9 +3,9 @@
 
 The heading on the landing reads "Structural analysis with AI. Every result checked." instead of
 "Structural analysis you can check.", in every offered language, one sentence per block and a size
-that sets each in two lines. The paragraph under it leads with both ways in, model by hand as
-always or describe the structure and the AI builds the model, then says any structure in 2D or 3D
-is solved on your own computer and checked against other finite-element programs.
+that sets each in two lines. The paragraph under it says any structure in 2D or 3D, from a simple beam to a complete building,
+is modelled for free by hand or with artificial intelligence and solved with a finite-element
+engine checked against other structural analysis programs.
 
 The user growth card on the landing draws the last 30 days of a longer history, as its badge does,
 with a baseline, a mid-height guide and a middle date, and keeps its title and badge on one row.

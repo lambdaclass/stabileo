@@ -972,7 +972,7 @@ const es: Record<string, string> = {
   'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'LIBRE Y ABIERTO · CÁLCULO ESTRUCTURAL',
   'landing.heroH': 'Análisis estructural con IA. Cada resultado, verificado.',
-  'landing.heroP': 'Modela a mano como siempre, o describe la estructura y la IA arma el modelo, listo para calcular. Cualquier estructura en 2D o 3D, calculada en tu propia computadora y contrastada con otros programas de elementos finitos.',
+  'landing.heroP': 'Modelá gratis cualquier estructura en 2D o 3D, desde una simple viga hasta un edificio completo. Creá el modelo manualmente o con inteligencia artificial y resolvelo con un motor de elementos finitos contrastado con otros programas de cálculo.',
   'landing.heroCtaPrimary': 'Abrir el editor',
   'landing.heroBlogLink': 'Leer nuestro blog',
   'landing.heroMetaA': 'Funciona en los navegadores actuales',
