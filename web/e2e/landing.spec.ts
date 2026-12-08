@@ -338,7 +338,7 @@ test.describe('@landing landing page', () => {
     await bootLanding(page, { locale: 'en' });
 
     const h1 = page.locator('.landing h1');
-    await expect(h1).toHaveText('Structural analysis with AI, verified.');
+    await expect(h1).toHaveText('Structural analysis with AI. Every result checked.');
 
     /*
        A drawn listbox now, not a native `<select>` — the platform put the
@@ -348,7 +348,7 @@ test.describe('@landing landing page', () => {
     await page.getByTestId('nav-lang-button').click();
     await page.getByTestId('nav-lang-list').getByRole('option', { name: 'Español' }).click();
 
-    await expect(h1).toHaveText('Análisis estructural con IA, verificado.');
+    await expect(h1).toHaveText('Análisis estructural con IA. Cada resultado, verificado.');
     /*
      * A second heading, further down, so the assertion covers the whole page
      * rather than the one string the switcher is most likely to get right.
@@ -376,7 +376,7 @@ test.describe('@landing landing page', () => {
     const ctx = await browser.newContext({ locale: 'pt-BR' });
     const page = await ctx.newPage();
     await bootLanding(page, { manual: false });
-    await expect(page.locator('.landing h1')).toHaveText('Análise estrutural com IA, verificada.');
+    await expect(page.locator('.landing h1')).toHaveText('Análise estrutural com IA. Cada resultado, verificado.');
     await expect(page.getByTestId('nav-lang')).toHaveAttribute('data-value', 'pt');
     await ctx.close();
   });
@@ -385,7 +385,7 @@ test.describe('@landing landing page', () => {
     const ctx = await browser.newContext({ locale: 'es-AR' });
     const page = await ctx.newPage();
     await bootLanding(page, { manual: false });
-    await expect(page.locator('.landing h1')).toHaveText('Análisis estructural con IA, verificado.');
+    await expect(page.locator('.landing h1')).toHaveText('Análisis estructural con IA. Cada resultado, verificado.');
     await ctx.close();
   });
 
@@ -401,7 +401,7 @@ test.describe('@landing landing page', () => {
     const ctx = await browser.newContext({ locale: 'ja-JP' });
     const page = await ctx.newPage();
     await bootLanding(page, { manual: false });
-    await expect(page.locator('.landing h1')).toHaveText('Structural analysis with AI, verified.');
+    await expect(page.locator('.landing h1')).toHaveText('Structural analysis with AI. Every result checked.');
     await expect(page.getByTestId('nav-lang')).toHaveAttribute('data-value', 'en');
     await ctx.close();
   });
@@ -840,7 +840,7 @@ test.describe('@landing landing page', () => {
        * already uses.
        */
       await pickLanguage(page, 'nav-lang', 'es');
-      await expect(page.locator('.landing h1')).toHaveText('Análisis estructural con IA, verificado.');
+      await expect(page.locator('.landing h1')).toHaveText('Análisis estructural con IA. Cada resultado, verificado.');
       const h = await readHead(page);
 
       expect(h.headTitles).toBe(1);
@@ -860,7 +860,7 @@ test.describe('@landing landing page', () => {
     test('the Portuguese landing carries Portuguese metadata', async ({ page }) => {
       await bootLanding(page);
       await pickLanguage(page, 'nav-lang', 'pt');
-      await expect(page.locator('.landing h1')).toHaveText('Análise estrutural com IA, verificada.');
+      await expect(page.locator('.landing h1')).toHaveText('Análise estrutural com IA. Cada resultado, verificado.');
       const h = await readHead(page);
 
       expect(h.headTitles).toBe(1);

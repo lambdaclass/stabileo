@@ -734,7 +734,7 @@ const nl: Translations = {
   "landing.navResearch": "Onderzoek",
   "landing.navAutoresearch": "Autoresearch",
   "landing.ebHero": "GRATIS EN OPEN · CONSTRUCTIEBEREKENING",
-  "landing.heroH": "Constructieberekening met AI, geverifieerd.",
+  "landing.heroH": "Constructieberekening met AI. Elk resultaat gecontroleerd.",
   "landing.heroP": "Raamwerken en vakwerken in 2D en 3D, berekend op je eigen machine en vergeleken met zeven andere eindige-elementenprogramma’s. De AI-assistent, nog in ontwikkeling, werkt al op hetzelfde model en dezelfde solver met je eigen Claude- of OpenAI-sleutel.",
   "landing.heroCtaPrimary": "De editor openen",
   "landing.heroBlogLink": "Lees onze blog",

@@ -1059,7 +1059,7 @@ const it: Translations = {
   'landing.navResearch': "Ricerca",
   'landing.navAutoresearch': "Autoresearch",
   'landing.ebHero': "GRATUITO E APERTO · ANALISI STRUTTURALE",
-  'landing.heroH': "Analisi strutturale con l’IA, verificata.",
+  'landing.heroH': "Analisi strutturale con l’IA. Ogni risultato verificato.",
   'landing.heroP': "Telai e travature reticolari in 2D e 3D, risolti sul tuo computer e verificati con altri sette programmi agli elementi finiti. L’assistente AI, ancora in sviluppo, lavora già sullo stesso modello e sullo stesso solutore con la tua chiave Claude o OpenAI.",
   'landing.heroCtaPrimary': "Apri l’editor",
   'landing.heroBlogLink': "Leggi il nostro blog",
