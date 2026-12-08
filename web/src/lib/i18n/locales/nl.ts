@@ -15148,6 +15148,7 @@ const nl: Translations = {
   "jointStudy.template.purlinSeat": "Gording op rand",
   "jointStudy.start.busy": "Verbindingen worden voorbereid: staven en krachten van het model worden gelezen en aansluitingen voorgesteld…",
   "jointStudy.start.refused": "{nodes} kon niet worden overgenomen: geen van de staven heeft een profiel dat de eindige-elementenanalyse modelleert (I, U, T, hoekstaal, rechthoekige koker of strip).",
+  "jointFe.loads": "Belastingen tonen",
   "drawing.cap.of": "{what} · {kind}",
   "drawing.cap.kind.elevation": "opstand",
   "drawing.cap.kind.section": "doorsnede",

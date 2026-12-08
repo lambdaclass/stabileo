@@ -51,7 +51,7 @@ describe('the joints of the simple shed', () => {
       outcomes.set(key, (outcomes.get(key) ?? 0) + 1);
     }
     const built = (outcomes.get('built') ?? 0) + (outcomes.get('analysed whole') ?? 0) + (outcomes.get('analysed in part') ?? 0) + failed.length;
-    expect(built, JSON.stringify([...outcomes])).toBeGreaterThanOrEqual(72);
+    expect(built, JSON.stringify([...outcomes])).toBe(80);
     expect(failed, failed.join('\n')).toEqual([]);
     expect(outcomes.get('analysed whole') ?? 0, JSON.stringify([...outcomes])).toBeGreaterThanOrEqual(10);
     for (const key of outcomes.keys()) expect(key).toMatch(/^(built|analysed (whole|in part)|jointFe\.unsupported\.\w+|engine (Hole|Bolt|inverted|meshed))$/);

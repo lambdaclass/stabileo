@@ -15411,6 +15411,7 @@ const ru: Translations = {
   'jointStudy.template.purlinSeat': "Прогон на поясе",
   'jointStudy.start.busy': "Подготовка узлов: читаются элементы и усилия модели и предлагается, как их соединить…",
   'jointStudy.start.refused': "Не удалось взять {nodes}: ни у одного элемента нет профиля, который моделирует расчёт МКЭ (двутавр, швеллер, тавр, уголок, прямоугольная труба или полоса).",
+  'jointFe.loads': "Показать нагрузки",
   'drawing.cap.of': "{what} · {kind}",
   'drawing.cap.kind.elevation': "фасад",
   'drawing.cap.kind.section': "разрез",

@@ -1,7 +1,8 @@
 /**
  * A member that runs over another and rests on it, held by a short angle: one leg on the wall of
  * the carrier that faces up, the other on the member's web, on the side where nothing of the
- * member stands. A purlin on a truss chord or on a rafter.
+ * member stands. A purlin on a truss chord or on a rafter. The seat passes shear and no moment:
+ * the member keeps the turn of its far ends, as the rest of it, held elsewhere, keeps it.
  */
 import { profileSection } from '../../joint-study/sections';
 import { sizingBolts, type SeatConnection } from '../../joint-study/connections';
@@ -102,9 +103,9 @@ export function laySeat(d: Draft, c: SeatConnection): string | null {
   if (run.length > 1) {
     const [a, b] = run as [FeJointMember, FeJointMember];
     const split = splitClear(d.bolts, origin, outOf(a));
-    d.members.push(moved(d, a, split, behind - split + 1.5 * depthOf(a.section!), shift), moved(d, b, -split, behind + split + 1.5 * depthOf(b.section!), shift));
+    d.members.push({ ...moved(d, a, split, behind - split + 1.5 * depthOf(a.section!), shift), rotationsHeld: true }, { ...moved(d, b, -split, behind + split + 1.5 * depthOf(b.section!), shift), rotationsHeld: true });
   } else {
-    d.members.push(moved(d, m, -behind, 2 * behind + 1.5 * depthOf(m.section!), shift));
+    d.members.push({ ...moved(d, m, -behind, 2 * behind + 1.5 * depthOf(m.section!), shift), rotationsHeld: true });
   }
   d.carry(...runOf(d, to));
   return null;

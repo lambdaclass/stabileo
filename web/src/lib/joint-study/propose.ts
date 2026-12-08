@@ -52,14 +52,17 @@ const runOf = (members: readonly FeJointMember[], m: FeJointMember) => members.f
 
 /**
  * The members that carry the rest: a column and what goes on through the joint with it, or the
- * member that goes on through, or the lowest column, or the heaviest member; never a brace or a
+ * lowest column, or the member that goes on through (unless another has more of the members in
+ * one plane with it), or the member most of the others lie in one plane with; never a brace or a
  * bar pinned at its end while there is another.
  */
 export function carriersOf(members: readonly FeJointMember[]): FeJointMember[] {
   const sized = members.filter((m) => m.section);
   const bearers = sized.filter((m) => !light(m));
   const columns = bearers.filter((m) => m.kind === 'column');
-  const head = columns.find((m) => through(sized, m)) ?? bearers.find((m) => through(sized, m)) ?? (columns.length ? lowest(columns) : sized.length > 2 ? central(sized, bearers) : undefined)
+  const goesOn = bearers.find((m) => through(sized, m)), best = sized.length > 2 ? central(sized, bearers) : undefined;
+  const onward = goesOn && best && companions(sized, best) > companions(sized, goesOn) ? best : goesOn;
+  const head = columns.find((m) => through(sized, m)) ?? (columns.length ? lowest(columns) : onward ?? best)
     ?? (sized.some((m) => m.kind === 'column') ? lowest(sized.filter((m) => m.kind === 'column')) : undefined);
   return head ? runOf(sized, head) : [];
 }
@@ -133,7 +136,7 @@ export function proposeConnections(members: readonly FeJointMember[], supported:
     if (done.has(m) || web(m)) continue;
     const twin = m.section!.shape === 'channel' || angular(m) || angular(head) ? partner(m) : undefined;
     const to = carriers.find((c) => supportFace(c, outOf(m)));
-    if (to && !twin && !angular(to)) continue;
+    if (to && !angular(to)) continue;
     done.add(m);
     if (twin) done.add(twin);
     const over = (['seat', 'lap'] as const).map((kind) => defaultConnection(kind, next(), m.id, head.id)).find((c) => fits(sized, [...out, c]));
