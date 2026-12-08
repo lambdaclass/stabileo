@@ -121,6 +121,24 @@ export function sit(d: Draft, m: FeJointMember, n: Vec3, bareTowards: 1 | -1 | 0
 /** Where a wall lies along `n`, from the joint. */
 const level = (w: WallPlane, origin: Vec3, n: Vec3) => dot(sub(w.middle, origin), n);
 
+/**
+ * The chord a truss node's carrier meets at an apex: a member it holds, neither a brace nor pinned,
+ * that leaves the joint against the carrier while the carrier ends there. Null at any other node.
+ */
+export function apexPartner(d: Draft, c: TrussNodeConnection): FeJointMember | null {
+  const carrier = d.of(c.to);
+  if (!carrier?.section || runOf(d, carrier).length > 1) return null;
+  return c.members.map((x) => d.of(x.id)).find((m): m is FeJointMember => !!m?.section && !m.pinned && m.kind !== 'brace' && dot(outOf(m), outOf(carrier)) < -0.5) ?? null;
+}
+
+/** Cut the two chords of an apex at their bisector, before any part is laid on them. */
+export function cutApex(d: Draft, c: TrussNodeConnection): void {
+  const carrier = d.of(c.to), partner = apexPartner(d, c);
+  if (!carrier || !partner) return;
+  d.cuts.set(carrier.id, [d.spec.origin, unit(sub(outOf(carrier), outOf(partner)))]);
+  d.cuts.set(partner.id, [d.spec.origin, unit(sub(outOf(partner), outOf(carrier)))]);
+}
+
 export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   const { spec } = d, origin = spec.origin;
   const carrier = d.of(c.to);
@@ -130,6 +148,7 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   const n = planeOf([outOf(carrier), ...webs.map((w) => outOf(w.m!))]);
   if (!n) return 'jointFe.unsupported.trussPlane';
   const t = c.plateT * MM;
+  const partner = apexPartner(d, c);
 
   const faces = webs.map((w) => supportFace(carrier, outOf(w.m!)));
   const fixed = !!settled.get(d)?.has(carrier.id);
@@ -176,7 +195,8 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
     const half = Math.max(reach(posed(d, m), across), reach(posed(d, m), neg(across)));
     const face = faces[k];
     let start: number;
-    if (faceMode && face) {
+    if (m === partner) start = GAP;
+    else if (faceMode && face) {
       const along = Math.max(0.2, dot(face.normal, u));
       start = (face.distance + GAP) / along + (half * Math.sqrt(Math.max(0, 1 - along * along))) / along;
     } else {
@@ -212,7 +232,8 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
     } else {
       d.seams.push(lapSeam(`m${m.id}/${wall.name}`, gusset, join));
     }
-    d.members.push({ ...moved(d, m, start, end - start + 1.5 * depthOf(m.section!), shift), ...(m.pinned ? { rotationsHeld: true } : {}) });
+    if (m === partner) d.members.push({ ...moved(d, m, 0, end + 1.5 * depthOf(m.section!), shift), cut: [add(origin, shift), unit(sub(u, outOf(carrier)))] });
+    else d.members.push({ ...moved(d, m, start, end - start + 1.5 * depthOf(m.section!), shift), ...(m.pinned ? { rotationsHeld: true } : {}) });
   }
 
   const carriers = runOf(d, carrier);
@@ -223,7 +244,7 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
     for (const s of [lo, hi]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
     if (c.carrierJoin.by === 'bolts') {
       const { d: boltD, grade, rows } = c.carrierJoin;
-      let from = lo, until = hi;
+      let from = partner ? Math.max(lo, 1.5 * boltD * MM) : lo, until = hi;
       const stubs = d.members.filter((x) => carriers.some((o) => x.id === `m${o.id}`));
       if (stubs.length) {
         const ends = stubs.flatMap((x) => {
@@ -234,6 +255,10 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
         from = Math.max(lo, first);
         until = Math.max(Math.min(hi, last), Math.min(from + need, last));
         if (until - from < 3 * boltD * MM) return 'jointFe.unsupported.trussCarrier';
+        for (const s of [from - 1.5 * boltD * MM, until + 1.5 * boltD * MM]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
+      }
+      if (until - from < rows * 3 * boltD * MM) {
+        until = from + rows * 3 * boltD * MM;
         for (const s of [from - 1.5 * boltD * MM, until + 1.5 * boltD * MM]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
       }
       const span = until - from - 2 * 1.5 * boltD * MM;
@@ -276,6 +301,7 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   if (outline.length < 3) return 'jointFe.unsupported.support';
   d.plates.push({ id: gusset, origin: centre, u: e1, v: e2, outline, thickness: t, steel: d.plateSteel });
   for (const q of spec.members) if (q.section && !onPlate.has(q) && !carried.has(q) && !(faceMode && d.seams.some((x) => x.part === gusset && x.to === `m${q.id}`))) d.seams.push({ part: gusset, to: `m${q.id}`, kind: 'none' });
+  for (const x of d.members) if (!/^m\d+$/.test(x.id)) d.seams.push({ part: gusset, to: x.id, kind: 'none' });
   d.carry(...carriers);
   return null;
 }

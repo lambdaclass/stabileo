@@ -32,13 +32,21 @@ describe('a joint of a shed proposed from its members', () => {
     expect(built.input.members.find((m) => m.id === 'm1')!.axes).toEqual(column.axes);
   });
 
-  it('at the apex of a truss carries everything on a chord, not on the purlin over it', () => {
+  it('at the apex of a truss carries everything on a chord, cuts both chords at the apex and seats the purlin', () => {
     const members = [
       placedMember(1, 'Chord 1', 'beam', 'L 76.2x76.2x9.5', at(180, -11.5)), placedMember(2, 'Chord 2', 'beam', 'L 76.2x76.2x9.5', at(0, -11.5)),
       placedMember(3, 'Post', 'column', 'L 50.8x50.8x7.9', at(0, -90), true), placedMember(4, 'Purlin', 'beam', 'UPN 120', at(90, 0)),
     ];
     expect(carriersOf(members)[0]!.id).toBe(1);
-    expect(study(members).connections.find((c) => c.member === 4)?.kind).toBe('seat');
+    const s = study(members);
+    expect(s.connections.find((c) => c.member === 4)?.kind).toBe('seat');
+    const built = buildJoint(s);
+    if (!('input' in built)) throw new Error(`${built.blockedKey} ${built.message ?? ''}`);
+    for (const id of ['m1', 'm2']) {
+      const chord = built.input.members.find((m) => m.id === id)!;
+      expect(chord.offset, `${id} does not run past the apex`).toBeGreaterThanOrEqual(0);
+      expect(chord.cut, `${id} is cut at the bisector`).toBeDefined();
+    }
   });
 
   it('seats a purlin running over an angle chord, the chord with a flat leg up and the purlin square to it', () => {
