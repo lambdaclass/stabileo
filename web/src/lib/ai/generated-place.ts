@@ -15,6 +15,7 @@ import { loadCodeFor } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import { DEFAULT_WIND_DYNAMICS } from '../engine/loads/wind-dynamics';
 import { tp } from '../i18n';
+import { showGravityCases } from '../store/gravity-cases-view';
 
 /**
  * The connections a light welded truss has, declared so the CIRSOC 301 checks can run on a draft:
@@ -146,6 +147,7 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
     holdCrossedBraces();
     purlinDeflectionRule(topology.members.map((m) => m.role));
     if (shedLoads) placeShedLoads(spec, topology);
+    showGravityCases();
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
     if (spec.deadLoad !== null && modelStore.analysis?.selfWeight === undefined && dead !== undefined) {
       modelStore.adoptAnalysis({ selfWeight: [{ caseId: dead, ...GRAVITY_SELF_WEIGHT }] });

@@ -1,4 +1,4 @@
-import { t, tp } from '../i18n';
+import { i18n, t, tp } from '../i18n';
 import { BUILDING_LIMITS, SIZE_RANGES, buildingCounts, type BuildingSpec } from '../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
 import { DEFAULT_STEEL_GRADE, type GeneratedSpec } from './capabilities/parametric';
@@ -62,7 +62,8 @@ export function loadMentioned(text: string, v: number): boolean {
   return [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:kn\s*\/\s*m(?:2|²)|kpa)/gi)].some((m) => Math.abs(Number(m[1]!.replace(',', '.')) - v) < 1e-6);
 }
 
-const fmt = (v: number) => String(Math.round(v * 1000) / 1000);
+// In the reader's decimals: a list of them is joined with semicolons, which a decimal comma leaves unambiguous.
+const fmt = (v: number) => (Math.round(v * 1000) / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 3, useGrouping: false });
 const cm = (v: number) => fmt(v * 100);
 const by = (text: string, ...values: number[]): AssumptionSource => (mentioned(text, ...values) ? 'message' : 'assistant');
 
@@ -72,7 +73,7 @@ function storeys(levels: Array<{ z: number }>, text: string): Assumption {
   return {
     key: 'storeys',
     label: t('ai.as.storeys'),
-    value: same ? tp('ai.as.storeysValue', { n: heights.length, h: fmt(heights[0] ?? 0) }) : levels.slice(1).map((l) => fmt(l.z)).join(', ') + ' m',
+    value: same ? tp('ai.as.storeysValue', { n: heights.length, h: fmt(heights[0] ?? 0) }) : levels.slice(1).map((l) => fmt(l.z)).join('; ') + ' m',
     source: lengthMentioned(text, ...new Set(same ? heights.slice(0, 1) : levels.slice(1).map((l) => l.z))) ? 'message' : 'assistant',
   };
 }
@@ -104,7 +105,7 @@ export function buildingAssumptions(s: AnyBuildingSpec, text: string, concrete: 
     {
       key: 'grid',
       label: t('ai.as.grid'),
-      value: `X ${s.axesX.map(fmt).join(', ')} · Y ${s.axesY.map(fmt).join(', ')} m`,
+      value: `X ${s.axesX.map(fmt).join('; ')} · Y ${s.axesY.map(fmt).join('; ')} m`,
       source: lengthMentioned(text, ...spacings(s.axesX), ...spacings(s.axesY)) ? 'message' : 'assistant',
     },
     storeys(s.levels, text),

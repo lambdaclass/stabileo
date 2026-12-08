@@ -3,7 +3,8 @@ import { parseShed, buildGenerated, generatedName } from '../capabilities/parame
 import { placeGenerated } from '../generated-place';
 import { symmetric } from '../shed-loads';
 import { parseSite } from '../site';
-import { generatedWithEdits } from '../assumptions';
+import { generatedAssumptions, generatedWithEdits } from '../assumptions';
+import { setLocale } from '../../i18n';
 import { withHandEdits } from '../conversation';
 import { TIE_PROFILE, TIE_SPACING_M } from '../capabilities/chord-ties';
 import { modelStore } from '../../store/model.svelte';
@@ -69,6 +70,8 @@ describe('a shed loaded where it stands', () => {
     const d = casesOf('D')[0]!.id, w = new Set(casesOf('W').map((c) => c.id));
     expect(modelStore.combinations.some((c) => c.factors.some((f) => f.caseId === d && f.factor === 0.9) && c.factors.some((f) => w.has(f.caseId) && f.factor === 1))).toBe(true);
     expect(modelStore.loads.every((l) => (l.data as { generatedBy?: string }).generatedBy === 'cirsoc101-2025-basis')).toBe(true);
+    // Drawn, the gravity cases: every wind and earthquake case together would crowd every member.
+    expect(uiStore.visibleLoadCases3D).toEqual(modelStore.model.loadCases.filter((c) => c.type === 'D' || c.type === 'Lr').map((c) => c.id));
   });
 
   it('presses the roof with the code\'s pressure: with the internal suction the whole roof is at C_p −0,18', () => {
@@ -174,6 +177,18 @@ describe('the site of a tool call', () => {
     expect(() => parseSite({ ...NEUQUEN, seismic_zone: 5 })).toThrow(/seismic_zone/);
     expect(() => parseSite({ ...NEUQUEN, wind_speed_m_s: 150 })).toThrow(/wind_speed_m_s/);
     expect(() => parseSite({ ...NEUQUEN, place: ' ' })).toThrow(/place/);
+  });
+
+  it('shows the draft\'s values in the reader\'s decimals', async () => {
+    await setLocale('es');
+    try {
+      const { spec } = parseShed({ ...SHED, site: { ...NEUQUEN, wind_speed_m_s: 47.5 } });
+      const rows = new Map(generatedAssumptions(spec, '', 'F-24').map((a) => [a.key, a.value]));
+      expect(rows.get('dead')).toBe('0,25 kN/m²');
+      expect(rows.get('windSite')).toContain('V = 47,5 m/s');
+    } finally {
+      await setLocale('en');
+    }
   });
 
   it('keeps a wind speed or a zone the person changed by hand, for the draft and for the AI', () => {
