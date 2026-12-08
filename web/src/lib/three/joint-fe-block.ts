@@ -48,35 +48,61 @@ export function blockPreview(shape: FeBlockGeometry): THREE.Object3D {
 }
 
 /**
- * The analysed block. With a field of the concrete, the faces behind the plane through the plate's
- * centre and the cut along that plane, painted; otherwise the whole block faint and unpainted.
+ * The analysed block. With a field of the concrete, painted, as two halves cut along the plane
+ * through the plate's centre: `showCutFacing` keeps the one whose cut looks at the eye. Otherwise
+ * the whole block faint and unpainted.
  */
 export function blockResult(block: FeBlockResult, shape: FeBlockGeometry, field: string, range: { min: number; max: number }, deformation: number): THREE.Object3D {
   const painted = isConcreteField(field);
   const across = new THREE.Vector3(...shape.axes[1]), origin = new THREE.Vector3(...shape.origin);
-  const behind = (i: number) => new THREE.Vector3(...block.nodes[i]!).sub(origin).dot(across) <= 1e-6;
-  const quads = painted ? [...block.section, ...block.quads.filter((q) => q.every(behind))] : block.quads;
+  const side = (i: number) => new THREE.Vector3(...block.nodes[i]!).sub(origin).dot(across);
   const values = painted ? blockField(block, field) : [];
-  const positions = new Float32Array(block.nodes.length * 3), colours = new Float32Array(block.nodes.length * 3);
+  const positions = new THREE.BufferAttribute(new Float32Array(block.nodes.length * 3), 3), colours = new THREE.BufferAttribute(new Float32Array(block.nodes.length * 3), 3);
   const colour = new THREE.Color();
   block.nodes.forEach((n, i) => {
     const d = block.displacement[i]!;
-    for (let k = 0; k < 3; k++) positions[3 * i + k] = n[k]! + deformation * d[k]!;
+    positions.setXYZ(i, n[0] + deformation * d[0], n[1] + deformation * d[1], n[2] + deformation * d[2]);
     colour.setHex(painted ? colourFor('shell', values[i]!, range.min, range.max) : concrete());
-    colours[3 * i] = colour.r; colours[3 * i + 1] = colour.g; colours[3 * i + 2] = colour.b;
+    colours.setXYZ(i, colour.r, colour.g, colour.b);
   });
-  const index: number[] = [], lines: number[] = [];
-  for (const [a, b, c, d] of quads) { index.push(a, b, c, a, c, d); lines.push(a, b, b, c, c, d, d, a); }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-  geometry.setIndex(index);
-  const wire = new THREE.BufferGeometry();
-  wire.setAttribute('position', geometry.getAttribute('position'));
-  wire.setIndex(lines);
+  const part = (quads: [number, number, number, number][], name: string) => {
+    const index: number[] = [], lines: number[] = [];
+    for (const [a, b, c, d] of quads) { index.push(a, b, c, a, c, d); lines.push(a, b, b, c, c, d, d, a); }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', positions);
+    geometry.setAttribute('color', colours);
+    geometry.setIndex(index);
+    const wire = new THREE.BufferGeometry();
+    wire.setAttribute('position', positions);
+    wire.setIndex(lines);
+    const g = new THREE.Group();
+    g.name = name;
+    g.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: !painted, opacity: painted ? 1 : 0.3, depthWrite: painted, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
+    g.add(new THREE.LineSegments(wire, new THREE.LineBasicMaterial({ color: edge(), transparent: true, opacity: painted ? 0.3 : 0.15 })));
+    return g;
+  };
   const group = new THREE.Group();
   group.name = 'concrete';
-  group.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: !painted, opacity: painted ? 1 : 0.3, depthWrite: painted, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
-  group.add(new THREE.LineSegments(wire, new THREE.LineBasicMaterial({ color: edge(), transparent: true, opacity: painted ? 0.3 : 0.15 })));
+  if (!painted) {
+    group.add(part(block.quads, 'concrete'));
+    return group;
+  }
+  for (const sign of [-1, 1] as const) {
+    const half = part([...block.section, ...block.quads.filter((q) => q.every((i) => sign * side(i) >= -1e-6))], 'concrete');
+    half.userData.half = sign;
+    half.visible = sign < 0;
+    group.add(half);
+  }
+  group.userData.cut = { origin, across };
   return group;
+}
+
+/** Show the half of a cut block whose cut looks at the eye, the other hidden. */
+export function showCutFacing(root: THREE.Object3D, eye: THREE.Vector3): void {
+  root.traverse((o) => {
+    const cut = o.userData.cut as { origin: THREE.Vector3; across: THREE.Vector3 } | undefined;
+    if (!cut) return;
+    const towards = eye.clone().sub(cut.origin).dot(cut.across) >= 0 ? 1 : -1;
+    for (const half of o.children) half.visible = half.userData.half === -towards;
+  });
 }

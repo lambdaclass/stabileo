@@ -156,14 +156,15 @@ pub struct GaveWay {
 
 fn gave_way(input: &ConnectionInput, built: &Built, model: &Model, outcome: &Outcome) -> Option<GaveWay> {
     let (node, motion) = outcome.singular?;
-    let plate = built.plates.iter().position(|p| p.nodes.contains(&(node as u32))).map(|plate| input.plates[plate].id.clone());
+    let in_block = built.block.as_ref().is_some_and(|b| (node as u32) >= b.first_node && ((node as u32) - b.first_node) < b.mesh.nodes.len() as u32);
+    let plate = built.plates.iter().position(|p| p.nodes.contains(&(node as u32))).map(|plate| input.plates[plate].id.clone()).or_else(|| in_block.then(|| super::joint::CONCRETE.to_string()));
     Some(GaveWay { plate, at: model.nodes[node], motion })
 }
 
 fn failure(outcome: &Outcome, gave_way: &Option<GaveWay>) -> Option<String> {
     let message = outcome.failure.clone()?;
     let Some(found) = gave_way else { return Some(message) };
-    let part = found.plate.as_ref().map_or("a bolt or a member end".to_string(), |id| format!("plate \"{id}\""));
+    let part = found.plate.as_ref().map_or("a bolt or a member end".to_string(), |id| if id == super::joint::CONCRETE { "the concrete block".to_string() } else { format!("plate \"{id}\"") });
     Some(format!("{message}. It gives way first in {part}, at ({:.3}, {:.3}, {:.3}), in {}", found.at[0], found.at[1], found.at[2], found.motion.describe()))
 }
 

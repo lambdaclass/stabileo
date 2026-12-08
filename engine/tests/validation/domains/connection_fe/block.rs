@@ -89,3 +89,17 @@ fn a_plate_that_overhangs_its_block_or_an_anchor_past_its_bottom_is_refused() {
     input.foundations[0].block.as_mut().unwrap().tensile_strength = 30e3;
     assert!(analyze(&input).unwrap_err().contains("tensile strength below"));
 }
+
+#[test]
+fn anchors_near_the_edge_of_a_block_no_wider_than_the_plate_are_held_by_the_concrete_there_is() {
+    let mut input = column_on_block(0.3, 0.025, concrete(0.3, 0.3, 0.5), 40.0);
+    for (k, (x, y)) in [(-0.13, -0.13), (0.13, -0.13), (-0.13, 0.13), (0.13, 0.13)].into_iter().enumerate() {
+        let mut anchor = m16(&format!("a{k}"), [x, y, 0.0325], [0.0, 0.0, -1.0], &["base"], &[0.025], 360e3);
+        anchor.anchored = Some(0.2);
+        input.bolts.push(anchor);
+    }
+    let result = analyze(&input).unwrap();
+    assert_eq!(result.stop, Stop::Completed, "{:?}", result.failure);
+    let pulled: f64 = result.bolts.iter().map(|b| b.tension).sum();
+    assert!((pulled - 40.0).abs() < 0.03 * 40.0, "the anchors carry {pulled}");
+}
