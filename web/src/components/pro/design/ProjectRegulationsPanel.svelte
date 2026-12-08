@@ -92,16 +92,29 @@
     <p class="notice error" role="alert" data-testid="regulation-refused">{refusal}</p>
   {/if}
 
-  {#if validation.problems.length > 0}
-    <div class="notice {validation.ok ? 'warning' : 'error'}" data-testid="stack-problems">
-      <strong>{t('regulations.stackProblems')}</strong>
-      <ul>
-        {#each validation.problems as p (p.key + p.roles.join())}
-          <li class={p.severity}>{te({ key: p.key, params: p.params })}</li>
+  <details class="advanced jurisdiction-more" data-testid="regs-jurisdiction-more">
+    <summary>{t('regulations.jurisdictionMore')}</summary>
+    <div class="jurisdiction">
+      <label for="regs-jur">{t('regulations.jurisdiction')}</label>
+      <input
+        id="regs-jur" type="text" data-testid="regs-jurisdiction"
+        value={roles.concrete.jurisdiction}
+        placeholder={t('regulations.jurisdictionPlaceholder')}
+        oninput={(e) => regulationsStore.setJurisdictionForAll(
+          e.currentTarget.value, roles.concrete.adoption)}
+      />
+      <label for="regs-adoption">{t('regulations.adoption')}</label>
+      <select
+        id="regs-adoption" data-testid="regs-adoption" value={roles.concrete.adoption}
+        onchange={(e) => regulationsStore.setJurisdictionForAll(
+          roles.concrete.jurisdiction, e.currentTarget.value as RoleBinding['adoption'])}
+      >
+        {#each ['national', 'adopted', 'voluntary', 'unstated'] as a (a)}
+          <option value={a}>{t(`regulations.adoption.${a}`)}</option>
         {/each}
-      </ul>
+      </select>
     </div>
-  {/if}
+  </details>
 
   <ul class="roles">
     {#each REGULATION_ROLES as role (role)}
@@ -179,29 +192,17 @@
     {/each}
   </ul>
 
-  <details class="advanced jurisdiction-more" data-testid="regs-jurisdiction-more">
-    <summary>{t('regulations.jurisdictionMore')}</summary>
-    <div class="jurisdiction">
-      <label for="regs-jur">{t('regulations.jurisdiction')}</label>
-      <input
-        id="regs-jur" type="text" data-testid="regs-jurisdiction"
-        value={roles.concrete.jurisdiction}
-        placeholder={t('regulations.jurisdictionPlaceholder')}
-        oninput={(e) => regulationsStore.setJurisdictionForAll(
-          e.currentTarget.value, roles.concrete.adoption)}
-      />
-      <label for="regs-adoption">{t('regulations.adoption')}</label>
-      <select
-        id="regs-adoption" data-testid="regs-adoption" value={roles.concrete.adoption}
-        onchange={(e) => regulationsStore.setJurisdictionForAll(
-          roles.concrete.jurisdiction, e.currentTarget.value as RoleBinding['adoption'])}
-      >
-        {#each ['national', 'adopted', 'voluntary', 'unstated'] as a (a)}
-          <option value={a}>{t(`regulations.adoption.${a}`)}</option>
+
+  {#if validation.problems.length > 0}
+    <div class="notice {validation.ok ? 'warning' : 'error'}" data-testid="stack-problems">
+      <strong>{t('regulations.stackProblems')}</strong>
+      <ul>
+        {#each validation.problems as p (p.key + p.roles.join())}
+          <li class={p.severity}>{te({ key: p.key, params: p.params })}</li>
         {/each}
-      </select>
+      </ul>
     </div>
-  </details>
+  {/if}
 </section>
 
 <style>
@@ -352,7 +353,7 @@
   .later { list-style: none; margin: 0.15rem 0 0; padding: 0; font-size: 0.68rem; }
   .later li { padding: 0.2rem 0; border-top: 1px solid var(--st-hair); }
   .later strong { color: var(--st-text); font-weight: 600; margin-right: 0.3rem; }
-  .jurisdiction-more { margin-top: 0.5rem; }
+  .jurisdiction-more { margin-bottom: 0.4rem; }
   .jurisdiction-more .jurisdiction { margin: 0.3rem 0 0; }
 
   .crossref {
