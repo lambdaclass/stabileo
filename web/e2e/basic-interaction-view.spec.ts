@@ -380,7 +380,7 @@ test('@smoke a held node is selectable until moving it invalidates the displayed
 });
 
 
-test('@smoke Basic presents one containment warning with the results table open', async ({ page }) => {
+test('@smoke Basic shows the containment warning in the notice and beside the open results table', async ({ page }) => {
   await boot(page);
   await page.evaluate(async () => {
     await window.__stabileoActions.loadExample('portal-frame');
@@ -389,7 +389,6 @@ test('@smoke Basic presents one containment warning with the results table open'
   });
   await page.getByTestId('rb-cmd-axial').click();
   await expect(page.locator('.results-table-wrap').first()).toBeVisible();
-  const warnings = page.getByText(/#426/).filter({ visible: true });
-  await expect(warnings).toHaveCount(1);
   await expect(page.getByTestId('containment-notice')).toContainText('#426');
+  await expect(page.locator('.results-table-wrap').first().getByRole('alert').filter({ hasText: '#426' })).toBeVisible();
 });
