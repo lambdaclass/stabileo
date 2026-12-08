@@ -47,12 +47,14 @@ import { isCompositeCase, symbolOfCase, symbolOfType, symbolsByAlternativeSet } 
  * Pure: no store, no runes.
  */
 import { modelAliasRefusalFeature } from '../model/canonical-aliases';
+import { DEFAULT_FY } from '../engine/plastic-moments';
 import type { ArcSpec } from '../model/curved-member';
 import { plateAnalysisIssue, type PlateAnalysisModel } from '../model/physical/plate-analysis';
 import { plateSurfaceOf } from '../model/physical/plate';
 import { isValidThermalAlpha, thermalAlphaOf } from '../engine/thermal-alpha';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
+import { profileByName } from '../data/steel-profiles';
 import { is3DWorkspace } from '../utils/workspace';
 import { ignoresAdoptedReinforcement, inactivePlacementRules } from '../model/ignored-adoption';
 import { findOccupancy } from '../codes/cirsoc101/live-loads';
@@ -85,12 +87,12 @@ export const FEATURE_IDS = [
   'ecEmpiricalPeriodHeight', 'ecFacadeWind', 'unverifiedUsSeismicSystem',
   'ecShellRoofSnow', 'ecRoofSnow', 'turkishBasisRain', 'turkishSnowPointLoads', 'unpairedTurkishEarthquake', 'turkishSeismicCode', 'usSnowMassBasis', 'usRoofSnow', 'usRoofWind', 'familySeismicMassCentre', 'ukSnowBasis',
   'projectColumnEndZones', 'usStrengthBasis', 'enServiceBasis', 'ec2ColumnDesign',
-  'gallery:slab-on-columns:walls', 'gallery:rc-column', 'lesson:compatibility', 'lesson:fixed-end-actions', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'example:pro-rc-lift-core', 'example:pro-rc-party-wall', 'galleryLiftJamb', 'physicalStairOccupancy', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
+  'gallery:outrigger', 'gallery:slab-on-columns:walls', 'gallery:rc-column', 'lesson:compatibility', 'lesson:fixed-end-actions', 'example:rc-beam-flexure', 'example:pro-edificio-7p', 'example:pro-rc-lift-core', 'example:pro-rc-party-wall', 'galleryLiftJamb', 'physicalStairOccupancy', 'sevenStoreyCoreMissingSupport', 'native:supplied-linear-certificate',
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
   'native:duplicate-json-analysis-table-keys', 'native:wasm-iterable-load-fields', 'native:producer-wire-metadata',
   GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
-  'plane2D', 'space3D', 'members', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
+  'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'timberOrAluminiumMembers',
   'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
@@ -107,7 +109,7 @@ export const FEATURE_IDS = [
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
   'uncombinedLoadCases', 'namedEnvelopeSources',
-  'ssiHistory', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
+  'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -208,6 +210,12 @@ export interface FeatureSnapshot extends FeatureSnapshotFields {
 }
 
 export interface FeatureContext {
+  plasticInput?: {
+    solver: { elements: Record<string, { type: string; sectionId: number; materialId: number }> };
+    sections: Record<string, unknown>;
+    materials: Record<string, unknown>;
+    mpOverrides?: Record<string, unknown>;
+  };
   resultScopes?: Set<string>;
   storedLoads?: FeatureSnapshot['loads'];
   storedElements?: FeatureSnapshot['elements'];
@@ -218,6 +226,14 @@ export interface FeatureContext {
   analysesRun?: readonly string[] | null;
   /** Analyses whose runs the stamp records; any other counts as run. Absent: `LEGACY_RECORDED_ANALYSES`. */
   analysesRecorded?: readonly string[];
+}
+
+export function applyMemberScreenEvidence(features: Set<string>, ctx: FeatureContext): void {
+  const recorded = ctx.analysesRecorded ?? LEGACY_RECORDED_ANALYSES;
+  const run = ctx.analysesRun;
+  const possible = run == null || ['linear', 'pdelta', 'buckling'].some(kind => run.includes(kind) || !recorded.includes(kind));
+  if (features.has('members') && possible) features.add('linearScreenResult');
+  else features.delete('linearScreenResult');
 }
 
 interface Offset3 { x?: number; y?: number; z?: number }
@@ -797,6 +813,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   })) f.add('unresolvedDeadLoadRows');
   const mode = ctx.analysisMode ?? s.analysisMode ?? '2d';
   if (ctx.analysesRun == null || ctx.analysesRun.some(k => k !== 'modal' && k !== 'buckling')) f.add('forceSummaryResults');
+  if (mode === 'edu') {
+    f.add('educationWorkspace');
+    const usedSections = new Set(values(s.elements).map(e => e.sectionId));
+    const profile = values(s.sections).some(section => usedSections.has(section.id) && section.name && section.name !== 'IPN 300' && profileByName(section.name));
+    if (profile || values(s.supports).some(sup => sup.type === 'guidedX' || sup.type === 'guidedZ')) f.add('educationProfileOrGuide');
+  }
   f.add(is3DWorkspace(mode) ? 'space3D' : 'plane2D');
 
   const factorLists = (Array.isArray(s.combinations) ? s.combinations : []).flatMap(combination => {
@@ -855,7 +877,22 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (elements.some((e) => e.type === 'gap' || e.type === 'contact' || e.behaviour === 'tensionOnly' || e.behaviour === 'compressionOnly')
     || s.gapElements?.length || s.nodeToSurfacePairs?.length || s.upliftSupports?.length) f.add('contactElements');
   let steel = 0, concrete = 0, steelWithoutConnection = 0, steelDeclaredLb = 0, steelChainEnd = 0;
+  const plastic = ctx.plasticInput;
+  if (plastic && Object.values(plastic.solver.elements).some(e =>
+    e.type === 'frame' && Object.hasOwn(plastic.sections, e.sectionId)
+    && !Object.hasOwn(plastic.mpOverrides ?? {}, e.sectionId) && !Object.hasOwn(plastic.materials, e.materialId))) {
+    f.add('missingDerivedPlasticMaterial');
+  }
+  const sectionMaterials = new Map<number, string>();
   for (const e of elements) {
+    if (e.sectionId !== undefined) {
+      const material = materials.get(e.materialId);
+      if ((e.type === 'frame' || e.type === 'truss') && material && material.fy !== undefined &&
+          (!Number.isFinite(material.fy) || material.fy <= 0)) f.add('invalidDeclaredPlasticStrength');
+      const strength = material ? `fy:${material.fy ?? DEFAULT_FY}` : `unknown:${e.materialId}`;
+      if (sectionMaterials.has(e.sectionId) && sectionMaterials.get(e.sectionId) !== strength) f.add('sharedSectionMaterials');
+      sectionMaterials.set(e.sectionId, strength);
+    }
     if (e.type === 'truss' || e.type === 'cable') f.add('trussMembers');
     else if (e.type === 'frame') f.add('frameMembers');
     if (hasRelease(e.releaseI) || hasRelease(e.releaseJ) || e.semiRigid) { f.add('hinges'); if (e.type !== 'truss') released.add(e.id); }
@@ -956,6 +993,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const quadMaterials = shellMaterials(s.quads);
   const plateMaterials = shellMaterials(s.plates);
   const massCarriers = [...elements, ...quads, ...values(s.plates), ...values(s.quad9s), ...values(s.solidShells), ...values(s.curvedShells)];
+  if (massCarriers.length) f.add('massCarryingElements');
   let minElasticModulus = Infinity;
   let maxElasticModulus = 0;
   for (const carrier of massCarriers) {
@@ -1531,6 +1569,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
 
   // Analyses: what the stamp recorded, plus what the model itself implies; nothing recorded: all.
   const run = ctx.analysesRun;
+  applyMemberScreenEvidence(f, ctx);
   if (run?.includes('harmonic')) f.add('recordedHarmonic');
   if (run == null) {
     for (const k of ANALYSIS_KINDS) f.add(`analysis:${k}`);

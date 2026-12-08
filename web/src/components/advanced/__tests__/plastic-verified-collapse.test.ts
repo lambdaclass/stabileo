@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from 'svelte/server';
-import { t, tp } from '../../../lib/i18n';
+import { i18n, setLocale, t, tp } from '../../../lib/i18n';
 import { plasticCollapse2D, type PlasticCollapseResult } from '../../../lib/engine/plastic-collapse';
 import { collapseMechanism, type MechanismView } from '../../../lib/engine/plastic/mechanism';
 import type { SolverInput } from '../../../lib/engine/types';
@@ -54,6 +54,24 @@ describe('collapse is presented only when it is verified', () => {
     expect(bad).toContain(t('course.plastic.unresolved'));
   });
 
+  it('writes the load factor with the application locale, not the browser one', async () => {
+    const before = i18n.locale;
+    setLocale('es');
+    try {
+      expect(i18n.locale).toBe('es');
+      course.collapse = collapseMechanism(input, r);
+      const { default: Trace } = await import('../plastic/PlasticStepTrace.svelte');
+      const { default: Mechanism } = await import('../plastic/PlasticMechanism.svelte');
+      const comma = r.collapseFactor.toFixed(3).replace('.', ',');
+      expect(render(Trace, { props: { r, step: r.steps.length - 1 } }).body).toContain(comma);
+      const mechanism = render(Mechanism, { props: { r } }).body;
+      expect(mechanism).toContain(comma);
+      expect(mechanism).not.toContain(r.collapseFactor.toFixed(3));
+    } finally {
+      setLocale(before);
+    }
+  });
+
   for (const [name, bad] of unverified) {
     it(`a mechanism ${name} gets neither the plateau nor the mechanism and its virtual-work check`, async () => {
       course.collapse = collapseMechanism(input, r);
@@ -85,7 +103,9 @@ describe('the collapse plateau follows the mechanism along the chosen axis', () 
     const m = html.match(/<line class="ln plateau[^"]*" x1="([-\d.e]+)"[^>]*x2="([-\d.e]+)"/);
     return m ? Math.sign(+m[2] - +m[1]) : 0;
   };
-  const formedLast = r.hinges.findIndex((h, i) => h.kind === 'bending' && r.steps.at(-1)!.hingesFormed.includes(h) && i >= 0);
+  const last = r.steps.at(-1)!;
+  const eventIndex = last.hingesFormed.findIndex(hinge => hinge.kind === 'bending');
+  const formedLast = last.trace.events[eventIndex]?.hinge ?? -1;
 
   it('a sway portal: the top sways one way, a restrained support component and a hinge formed last its own way', async () => {
     expect(r.isMechanism && !r.unresolved).toBe(true);
@@ -94,9 +114,42 @@ describe('the collapse plateau follows the mechanism along the chosen axis', () 
     expect(await plateau({ kind: 'node', node: 1, dof: 'ux' })).toBe(0);
     expect(await plateau({ kind: 'node', node: 1, dof: 'ry' })).toBe(0);
     expect(formedLast).toBeGreaterThanOrEqual(0);
-    expect(r.steps.at(-1)!.rotations[formedLast]).toBe(0);
+    const event = last.hingesFormed[eventIndex]!;
+    expect(r.hinges[formedLast]).toMatchObject({ elementId: event.elementId, kind: 'bending', step: event.step, position: event.position, x: event.x });
+    expect(last.rotations[formedLast]).toBe(0);
     const k = r.hinges.map((h, i) => ({ h, i })).filter(({ h }) => h.kind === 'bending' && h.unloadedAt === undefined).findIndex(({ i }) => i === formedLast);
     expect(await plateau({ kind: 'hinge', hinge: formedLast })).toBe(Math.sign(view.hinges[k].theta));
     expect(Math.sign(view.hinges[k].theta)).toBe(-1);
   });
+});
+
+it('known wrong result: #1927 — a missing history still displays section capacity', async () => {
+  const { resultsStore } = await import('../../../lib/store');
+  const { default: Panel } = await import('../PlasticResultPanel.svelte');
+  const r = plasticCollapse2D(propped(), { mp: () => 100, np: () => Infinity });
+  resultsStore.setPlasticResult({ ...r, collapseFactor: 0.05 / 125, steps: [], hinges: [], historyUnavailable: true } as PlasticCollapseResult);
+  try {
+    const html = render(Panel, { props: { mps: [{ sectionId: 1, memberIds: [1], materialId: 1,
+      name: 'Section A', mp: 100, zp: 0.001, fy: 100, source: 'rectangle', fyAssumed: false }] } }).body;
+    expect(html).toContain('data-testid="plastic-history-unavailable"');
+    expect(html).toContain(tp('course.plastic.historyUnavailable', { lambda: (0.05 / 125).toLocaleString((await import('../../../lib/i18n')).i18n.locale, { minimumSignificantDigits: 3, maximumSignificantDigits: 3 }) }));
+    expect(html).toContain('Section A');
+    expect(html).toContain('Zp =');
+    expect(html).toMatch(/Mp = 100(?:[.,]0+)? kN·m\s*\(Zp/);
+    expect(html).not.toContain('data-testid="plastic-hinges"');
+  } finally { resultsStore.clearPlastic(); }
+});
+
+it('a small collapse factor keeps three significant digits on the panel', async () => {
+  const { resultsStore } = await import('../../../lib/store');
+  const { default: Panel } = await import('../PlasticResultPanel.svelte');
+  const r = plasticCollapse2D(propped(), { mp: () => 100, np: () => Infinity });
+  const { i18n } = await import('../../../lib/i18n');
+  for (const [lambda, text] of [[0.0015, (0.0015).toLocaleString(i18n.locale, { minimumSignificantDigits: 3 })], [0.0105, (0.0105).toLocaleString(i18n.locale, { minimumSignificantDigits: 3 })]] as const) {
+    resultsStore.setPlasticResult({ ...r, collapseFactor: lambda, steps: [], hinges: [], historyUnavailable: true } as PlasticCollapseResult);
+    try {
+      const html = render(Panel, { props: { mps: [] } }).body;
+      expect(html).toContain(tp('course.plastic.historyUnavailable', { lambda: text }));
+    } finally { resultsStore.clearPlastic(); }
+  }
 });

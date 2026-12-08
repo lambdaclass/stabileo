@@ -1,3 +1,4 @@
+import { sumCombinationFactors } from './wasm-solver';
 import { planeLettersShown, relabelAxes } from '../axes/user-names';
 import { accountingCaseSources, accountingMemberPieces, accountingProjection, accountingSource, copyAccountingLoad, scenarioSurfaceIntentOf, type AccountingCaseSources, type ScenarioSurfaceIntent } from './accounting-source';
 import { EngineCheckError, EngineUnavailableError } from './engine-unavailable';
@@ -43,6 +44,7 @@ import { PLANAR_LINE_COMPONENT_CUTOFF, localDistributedToSolver } from './member
 export { memberRef3D } from './member-loads';
 import { InvalidSelfWeightScope, selfWeightFor, selfWeightMemberProjection, selfWeightScope, selfWeightSolverLoads, snapshotSelfWeightProjection, type SelfWeightMemberProjection } from './self-weight';
 import { memberSelfWeightSources, selfWeightSources, type RecordSelfWeight, planarSelfWeightComponents } from './self-weight';
+import { withPlanarLoads } from './planar-result-loads';
 import type { SelfWeightLoad } from './analysis-settings';
 import type { SolverInput3D, SolverSection3D, SolverLoad3D, AnalysisResults3D, FullEnvelope3D, Constraint3D, NonlinearReport } from './types-3d';
 import { analyzeKinematics, type KinematicResult } from './kinematic-2d';
@@ -687,6 +689,8 @@ function reactionColumns2D(s: SolverSupport, rx: number, rz: number, hasFrames: 
   const a = s.angle ?? 0;
   switch (s.type) {
     case 'fixed': return hasFrames ? [force(1, 0), force(0, 1), [0, 0, 1]] : [force(1, 0), force(0, 1)];
+    case 'guidedX': return hasFrames ? [force(0, 1), [0, 0, 1]] : [force(0, 1)];
+    case 'guidedZ': return hasFrames ? [force(1, 0), [0, 0, 1]] : [force(1, 0)];
     case 'pinned': return [force(1, 0), force(0, 1)];
     case 'rollerX': return [force(0, 1)];
     case 'rollerZ': return [force(1, 0)];
@@ -745,16 +749,7 @@ function structuralChecks2D(input: SolverInput): string | null {
   const hasFrames = elements.some(e => e.type === 'frame');
 
   // Count support DOFs for basic stability check
-  let constrainedDOFs = 0;
-  for (const sup of supports) {
-    if (sup.type === 'fixed') constrainedDOFs += hasFrames ? 3 : 2;
-    else if (sup.type === 'pinned') constrainedDOFs += 2;
-    else if (sup.type === 'spring') {
-      if (sup.kx && sup.kx > 0) constrainedDOFs++;
-      if (sup.ky && sup.ky > 0) constrainedDOFs++;
-      if (hasFrames && sup.kz && sup.kz > 0) constrainedDOFs++;
-    } else constrainedDOFs += 1; // roller
-  }
+  const constrainedDOFs = supports.reduce((sum, support) => sum + reactionColumns2D(support, 0, 0, hasFrames).length, 0);
   if (constrainedDOFs < 3) {
     return t('svc.hypostaticDofs').replace('{n}', String(constrainedDOFs));
   }
@@ -1255,7 +1250,7 @@ function solveWithWeights2D(
     const results = solveStructure(prep.input);
     const dt = performance.now() - t0;
     console.log(`Estructura resuelta en ${dt.toFixed(1)} ms — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
-    return certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    return withPlanarLoads(certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input)), { weights });
   } catch (err: any) {
     console.error('Solver error:', err);
     return knownIssueRefusal(err) ?? t('svc.solverError').replace('{n}', localizeEngineText(errorText(err, String(err))));
@@ -1334,10 +1329,11 @@ export async function validateAndSolve2DAsync(
   includeSelfWeight = false,
   onKinematic?: (k: KinematicResult | null) => void,
 ): Promise<AnalysisResults | string | null> {
-  const prep = prepareSolve2D(model, selfWeightFor(model, null, includeSelfWeight), onKinematic);
+  const weights = selfWeightFor(model, null, includeSelfWeight);
+  const prep = prepareSolve2D(model, weights, onKinematic);
   if (typeof prep === 'string') return prep;
 
-  const cacheKey = prep.wireKey;
+  const cacheKey = `${prep.wireKey}|${JSON.stringify(weights)}`;
   const cached = solveCacheGet(cacheKey);
   if (cached) {
     console.log(`Estructura resuelta (caché) — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
@@ -1355,7 +1351,8 @@ export async function validateAndSolve2DAsync(
     }
     const dt = performance.now() - t0;
     console.log(`Estructura resuelta en ${dt.toFixed(1)} ms — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
-    const finalResults = certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    const certified = certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    const finalResults = withPlanarLoads(certified, { weights });
     solveCacheSet(cacheKey, finalResults);
     return finalResults;
   } catch (err: any) {
@@ -1395,15 +1392,25 @@ export function solveCombinations2D(
   if (typeof resolved === 'string') return resolved;
   combinations = resolved;
   if (combinations.some(isMagnitudeCombination)) return t('svc.planeMagnitudeUnsupported');
-  if (!hasSettlement(model.supports.values())) return solveCombinations2DCore(model, loadCases, combinations, includeSelfWeight);
-  const solved = solveCombinations2DCore({ ...model, supports: withoutSettlement(model.supports) }, loadCases, combinations, includeSelfWeight);
+  const settled = hasSettlement(model.supports.values());
+  let solved = solveCombinations2DCore(settled ? { ...model, supports: withoutSettlement(model.supports) } : model, loadCases, combinations, includeSelfWeight);
   if (!solved || typeof solved === 'string') return solved;
-  // Through the same solve as the load cases (validateAndSolve2D): sliding joints expanded,
-  // helper nodes pruned, the model checks run. A bare solve of the input treated a sliding
-  // joint as rigid, so the settlement acted on a different structure than the loads.
-  const settlement = solveWithWeights2D({ ...model, loads: [] }, [], undefined, []);
-  if (typeof settlement === 'string') return t('svc.errorInCase').replace('{n}', t('svc.settlementCase')).replace('{err}', settlement);
-  return addSettlementCase2D(solved, settlement, combinations) ?? t('svc.envelopeError');
+  if (settled) {
+    const settlement = solveWithWeights2D({ ...model, loads: [] }, [], undefined, []);
+    if (typeof settlement === 'string') return t('svc.errorInCase').replace('{n}', t('svc.settlementCase')).replace('{err}', settlement);
+    solved = addSettlementCase2D(solved, settlement, combinations) ?? t('svc.envelopeError');
+    if (typeof solved === 'string') return solved;
+  }
+  const cases = new Map(loadCases.map(c => [c.id, selfWeightFor(model, c, includeSelfWeight)]));
+  for (const [id, result] of solved.perCase) withPlanarLoads(result, { weights: cases.get(id) ?? [], factors: new Map([[id, 1]]) });
+  for (const combo of combinations) {
+    const result = solved.perCombo.get(combo.id);
+    if (!result) continue;
+    const factors = new Map(sumCombinationFactors(combo.factors).map(f => [f.caseId, f.factor]));
+    const weights = [...factors].flatMap(([id, scale]) => (cases.get(id) ?? []).map(w => ({ ...w, factor: w.factor * scale })));
+    withPlanarLoads(result, { weights, factors });
+  }
+  return solved;
 }
 
 function solveCombinations2DCore(

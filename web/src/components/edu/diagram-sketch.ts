@@ -59,6 +59,10 @@ export interface SketchPoint {
 export type SketchVertex = 'start' | 'end';
 
 /** A drawn diagram: n ordinates and the n−1 spans between them. */
+export function sketchUnit(diagram: 'N' | 'V' | 'M' | 'D'): string {
+  return diagram === 'M' ? 'kN·m' : diagram === 'D' ? 'mm' : 'kN';
+}
+
 export interface Sketch {
   points: SketchPoint[];
   /** `powers[i]` describes the span from `points[i]` to `points[i + 1]`. */
@@ -70,7 +74,7 @@ export interface Sketch {
 
 /** An empty sketch over a member: a flat line the student then shapes. */
 export function emptySketch(): Sketch {
-  return { points: [{ t: 0, value: 0 }, { t: 1, value: 0 }], powers: ['constant'], vertices: ['start'] };
+  return { points: [{ t: 0, value: 0 }, { t: 1, value: 0 }], powers: ['zero'], vertices: ['start'] };
 }
 
 /**

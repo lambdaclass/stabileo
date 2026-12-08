@@ -220,6 +220,7 @@ export interface StabileoTestHooks {
   diagramType(): string;
   /** Whether the workspace has results on screen (2D or 3D, as the mode reads them). */
   hasDrawnResults(): boolean;
+  hasAnalysisResults(): boolean;
   /** What the 2D viewport draws this frame: a diagram or not, whether it is the held picture, and its largest |M|. */
   screenFrame(): { drawn: boolean; held: boolean; diagram: string; maxMoment: number | null };
   /** The largest |M| of a fresh plane solve of the model as it is now, outside the stores. */
@@ -488,8 +489,10 @@ export interface StabileoTestHooks {
  */
 export interface StabileoTestActions {
   /** Test-only fault injection: append a runtime warning to already solved results. */
+  seedKnownIssueWarning(): void;
   seedSelfCheckWarning(count?: number, cases?: number): void;
   loadExample(name: string, source?: 'publishedGallery'): Promise<void>;
+  tieNodes(masterNode: number, slaveNode: number, dofs: number[]): void;
   /** Move a node, as editing its coordinates in the node table does: an undo step, then the move. */
   moveNode(id: number, x: number, y: number, z: number): void;
   /**
@@ -553,6 +556,8 @@ export interface StabileoTestActions {
    * section that genuinely cannot carry its demand — not a state written into a store.
    */
   updateSection(id: number, data: unknown): void;
+  updateLoad(id: number, data: Record<string, unknown>): boolean;
+  setLiveCalc(enabled: boolean): void;
   /**
    * One combination adding every load case at `factor` (1,0 by default), as the combinations table would.
    *
@@ -731,7 +736,8 @@ export function installE2EHooks(): void {
     armedKinds: () => [...uiStore.selectKinds].sort(),
     diagramType: () => String(resultsStore.diagramType),
     /** Whether the workspace has results on screen (2D or 3D, as the mode reads them). */
-    hasDrawnResults: () => (uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results) !== null,
+    hasDrawnResults: () => viewportCanvas()?.dataset.paintedResults === 'true',
+    hasAnalysisResults: () => (uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results) !== null,
     screenFrame: () => {
       const canvas = document.querySelector<HTMLCanvasElement>('.viewport2d-wrapper canvas[data-painted-diagram]');
       const diagram = canvas?.dataset.paintedDiagram ?? 'none';
@@ -966,6 +972,12 @@ export function installE2EHooks(): void {
     }),
   };
   const actions: StabileoTestActions = {
+    seedKnownIssueWarning: () => {
+      const result = resultsStore.results;
+      if (!result) throw new Error('Solve the model before adding a diagnostic.');
+      resultsStore.setResults({ ...result, structuredDiagnostics: [...(result.structuredDiagnostics ?? []),
+        { code: 'known_issue', severity: 'warning', phase: 'NL-3', value: 426, message: 'NL-3' }] }, true);
+    },
     seedSelfCheckWarning: (count = 1, cases = 0) => {
       const warnings = Array.from({ length: count }, (_, i) => ({
         code: 'residual_high' as const, severity: 'warning' as const, phase: `self_check:static_balance:${i}`,
@@ -1001,6 +1013,7 @@ export function installE2EHooks(): void {
       rebarWorkspace.selectConflict(conflict);
       return true;
     },
+    updateLoad: (id, data) => modelStore.updateLoad(id, data),
     updateSection: (id: number, data: unknown) => {
       modelStore.updateSection(id, data as never);
     },
@@ -1040,6 +1053,8 @@ export function installE2EHooks(): void {
         await example.load();
       } else await modelStore.loadExample(name);
     },
+    /** Tie two nodes' degrees of freedom (`equalDOF`), as the constraints panel does. */
+    tieNodes: (masterNode: number, slaveNode: number, dofs: number[]) => modelStore.addConstraint({ type: 'equalDOF', masterNode, slaveNode, dofs }),
     moveNode: (id: number, x: number, y: number, z: number) => { historyStore.pushState(); modelStore.updateNode(id, x, y, z); },
     loadModelData: (json: Record<string, unknown>) => {
       modelStore.clear();

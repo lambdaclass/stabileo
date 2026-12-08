@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { EXERCISE, PARAMETRIC_HANDOUT } from '../src/components/edu/__tests__/fixtures/handout';
 
 declare global {
   interface Window { __stabileo?: { solverReady?: () => boolean } }
@@ -25,27 +26,6 @@ declare global {
 
 const EDU_URL = '/app/education';
 
-/** An exercise a teacher would hand out, in the format the app writes. */
-const EXERCISE = {
-  stabileoExercise: 1,
-  exercise: {
-    id: 'e2e-cantilever',
-    title: 'E2E cantilever',
-    description: 'A 4 m cantilever with a 10 kN point load at the tip.',
-    difficulty: 'easy',
-    category: 'statics',
-    model: {
-      nodes: [[0, 0], [4, 0]],
-      elements: [[0, 1]],
-      supports: [{ node: 0, type: 'fixed' }],
-      nodalLoads: [{ node: 1, fy: -10 }],
-    },
-    supports: [{ label: 'Fixed end', nodeIndex: 0, dofs: ['Ry', 'M'] }],
-    characteristics: [{ label: 'M max', unit: 'kN·m', answer: { kind: 'maxAbsMoment' } }],
-    diagramQuestions: [],
-  },
-};
-
 /** The same encoding `toShareLink` uses, so the spec exercises the real reader. */
 function shareLink(): string {
   const json = JSON.stringify(EXERCISE, null, 2);
@@ -64,6 +44,9 @@ function shareLink(): string {
 /** Open an exercise from the list and wait for it to be gradeable. */
 async function openExercise(page: Page, nth = 0) {
   await page.locator('.exercise-card').nth(nth).click();
+  // The first statics exercise varies per student; legajo 45 draws the 8 m beam under 5 kN/m these specs mark against.
+  await page.getByTestId('edu-legajo').fill('45');
+  await page.getByTestId('edu-legajo-start').click();
   await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes', { timeout: 30_000 });
 }
 
@@ -94,6 +77,16 @@ async function bootEducation(page: Page, url = EDU_URL) {
 }
 
 test.describe('@smoke Education — a handed-out exercise', () => {
+  test('known wrong result: #1927 — a pending handout title shows its parameter range', async ({ page }) => {
+    await page.goto(EDU_URL + '?e2e=1#edu-ex=' + Buffer.from(JSON.stringify(PARAMETRIC_HANDOUT)).toString('base64'));
+    await expect(page.getByTestId('edu-variant-gate')).toBeVisible();
+    await expect(page.getByTestId('edu-handout-title')).toHaveText('Span 3–5 m');
+    await page.getByTestId('edu-legajo').fill('45');
+    await page.getByTestId('edu-legajo-start').click();
+    await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+    await expect(page.getByTestId('edu-handout-title')).toHaveText(/^Span [3-5] m$/);
+  });
+
   test('a link opens the exercise it carries, not the exercise list', async ({ page }) => {
     await bootEducation(page, shareLink());
 
@@ -118,7 +111,7 @@ test.describe('@smoke Education — a handed-out exercise', () => {
     // Uppercase is a CSS transform; the DOM text is the sentence itself.
     await expect(page.locator('.step-title')).toContainText(/Support reactions/i);
 
-    await page.getByTestId('edu-step-3').click();
+    await page.getByTestId('edu-step-values').click();
     await expect(page.locator('.step-section')).toHaveCount(1);
     await expect(page.locator('.step-title')).toContainText('Characteristic values');
   });
@@ -131,6 +124,8 @@ test.describe('@smoke Education — a handed-out exercise', () => {
     await fields.nth(0).fill('10');
     await fields.nth(1).fill('-40');
     await page.locator('.verify-btn').first().click();
+
+    await page.getByTestId('edu-step-handin').click();
 
     await page.locator('.handin-name input').fill('E2E student');
     await page.getByTestId('edu-handin-code').click();
@@ -157,7 +152,7 @@ test.describe('@smoke Education — drawing the diagram', () => {
   test('the built-in beam asks for the diagram to be drawn, and marks it', async ({ page }) => {
     await bootEducation(page);
     await openExercise(page);
-    await page.getByTestId('edu-step-2').click();
+    await page.getByTestId('edu-step-diagrams').click();
 
     // Shear and moment, each with its own strip and its own spans.
     await expect(page.locator('.ds-plot')).toHaveCount(2);
@@ -177,15 +172,12 @@ test.describe('@smoke Education — drawing the diagram', () => {
   test('a right picture with the wrong power named is told which one', async ({ page }) => {
     await bootEducation(page);
     await openExercise(page);
-    await page.getByTestId('edu-step-2').click();
+    await page.getByTestId('edu-step-diagrams').click();
 
-    // Left untouched, both spans say "constant". Under a uniform load the
-    // shear is linear and the moment quadratic, and the student is told which
-    // is which rather than just "wrong".
     await page.locator('.verify-btn', { hasText: /Verify the drawing/i }).click();
     const notes = page.locator('.sketch-notes');
-    await expect(notes.nth(0), 'the shear').toContainText(/you chose constant, but it is linear/i);
-    await expect(notes.nth(1), 'the moment').toContainText(/you chose constant, but it is quadratic/i);
+    await expect(notes.nth(0), 'the shear').toHaveText(/^\s*Span 1: you chose zero, but it is linear\.\s*$/i);
+    await expect(notes.nth(1), 'the moment').toHaveText(/^\s*Span 1: you chose zero, but it is quadratic\.\s*$/i);
   });
 });
 
@@ -201,10 +193,10 @@ test.describe('@smoke Education — the whole flow', () => {
     await dofs.nth(2).fill('20');
     await page.locator('.radio-option', { hasText: /Statically determinate/i }).first().click();
     await page.locator('.verify-btn').first().click();
-    await expect(page.getByTestId('edu-step-1')).toHaveClass(/done/);
+    await expect(page.getByTestId('edu-step-reactions')).toHaveClass(/done/);
 
     // ── Step 2 · the shapes, the drawings, and the two values.
-    await page.getByTestId('edu-step-2').click();
+    await page.getByTestId('edu-step-diagrams').click();
     for (const [i, want] of [[0, 'Zero'], [1, 'Linear'], [2, 'Quadratic']] as const) {
       await page.locator('.shape-row').nth(i)
         // Not anchored: the label carries the radio and its whitespace too.
@@ -236,22 +228,100 @@ test.describe('@smoke Education — the whole flow', () => {
     await numeric.nth(0).fill('20');
     await numeric.nth(1).fill('40');
     await page.locator('.verify-btn', { hasText: /Verify diagrams/i }).click();
-    await expect(page.getByTestId('edu-step-2')).toHaveClass(/done/);
+    await expect(page.getByTestId('edu-step-diagrams')).toHaveClass(/done/);
 
     // ── Step 3 · the characteristic values.
-    await page.getByTestId('edu-step-3').click();
+    await page.getByTestId('edu-step-values').click();
     const chars = page.locator('.char-input input');
     await chars.nth(0).fill('40');
     await chars.nth(1).fill('20');
     await page.locator('.verify-btn').last().click();
-    await expect(page.getByTestId('edu-step-3')).toHaveClass(/done/);
+    await expect(page.getByTestId('edu-step-values')).toHaveClass(/done/);
     await expect(page.locator('.success-banner')).toBeVisible();
 
     // ── And what the teacher will see, from the student's own screen.
+    await page.getByTestId('edu-step-handin').click();
     await page.getByTestId('edu-feedback-preview').click();
     const feedback = page.locator('.handin-feedback');
     await expect(feedback).toBeVisible();
     await expect(feedback.locator('.score')).toContainText(/13 \/ 13/);
+  });
+});
+
+test.describe('@smoke Education — free bodies and handing in', () => {
+  test('grades independently balanced end actions and rejects a reversed end moment', async ({ page }) => {
+    const exercise = {
+      ...EXERCISE.exercise,
+      model: { ...EXERCISE.exercise.model, nodes: [[0, 0], [0, 2], [4, 2]], elements: [[0, 1], [1, 2]], nodalLoads: [{ node: 2, fy: -10 }] },
+    };
+    const encoded = Buffer.from(JSON.stringify({ ...EXERCISE, exercise })).toString('base64');
+    await bootEducation(page, `${EDU_URL}#edu-ex=${encoded}`);
+    await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+    await page.getByTestId('edu-step-freeBody').click();
+    const tab = page.getByTestId('edu-fb-bar-1');
+    await tab.click();
+    const values = { 'i-Fx': 0, 'i-Fy': 10, 'i-M': -4 * 10, 'j-Fx': 0, 'j-Fy': -10, 'j-M': 0 };
+    for (const [field, value] of Object.entries(values)) await page.getByTestId('edu-fb-1-' + field).fill(String(value));
+    await page.getByTestId('edu-fb-verify').click();
+    await expect(tab).toHaveClass(/done/);
+    await page.getByTestId('edu-fb-1-i-M').fill(String(-values['i-M']));
+    await page.getByTestId('edu-fb-verify').click();
+    await expect(page.locator('.verif-incorrect input')).toHaveAttribute('data-testid', 'edu-fb-1-i-M');
+    await expect(tab).not.toHaveClass(/done/);
+    await page.getByTestId('edu-fb-1-i-M').fill(String(values['i-M']));
+    await page.getByTestId('edu-fb-verify').click();
+    await expect(tab).toHaveClass(/done/);
+    await page.evaluate(() => window.__stabileoActions.solve());
+    await expect(tab).not.toHaveClass(/done/);
+  });
+
+  for (const change of ['reveal', 'new solve'] as const) {
+    test('Free-body hints expire after ' + change, async ({ page }) => {
+      await bootEducation(page);
+      await page.locator('.exercise-card', { hasText: /portal frame/i }).first().click();
+      await page.getByTestId('edu-practice').click();
+      await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+      await page.getByTestId('edu-step-freeBody').click();
+      for (const end of ['i', 'j']) for (const dof of ['Fx', 'Fy', 'M']) await page.getByTestId(`edu-fb-0-${end}-${dof}`).fill('0');
+      await page.getByTestId('edu-fb-verify').click();
+      await expect(page.locator('.fb .hint').first()).toContainText(/Bar 1/);
+      if (change === 'reveal') await page.locator('.fb .reveal-btn').first().click();
+      else await page.evaluate(async () => {
+        window.__stabileoActions.updateLoad(1, { fx: 1, fz: 0 });
+        await window.__stabileoActions.solve();
+      });
+      await expect(page.locator('.fb .hint')).toHaveCount(0);
+    });
+  }
+
+  test('the list reads ranges, a frame asks for each bar on its own, and handing in is the last step', async ({ page }) => {
+    await bootEducation(page);
+    const statements = await page.locator('.exercise-desc').allTextContents();
+    expect(statements.filter((d) => /\{[A-Za-z]/.test(d)), 'no statement shows a raw parameter').toEqual([]);
+    await expect(page.locator('.exercise-desc').first()).toContainText(/\d–\d/);
+
+    await page.locator('.exercise-card', { hasText: /portal frame/i }).first().click();
+    await page.getByTestId('edu-practice').click();
+    await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes', { timeout: 30_000 });
+    await expect(page.locator('.progress-step')).toHaveCount(5);
+    await expect(page.getByTestId('edu-handin')).toHaveCount(0);
+
+    await page.getByTestId('edu-step-freeBody').click();
+    await expect(page.locator('.step-title')).toContainText(/Step 2 — Free-body/i);
+    await expect(page.locator('.fb-tab')).toHaveCount(3);
+    await expect(page.getByTestId('edu-fb-drawing')).toBeVisible();
+
+    for (const end of ['i', 'j']) for (const dof of ['Fx', 'Fy', 'M']) await page.getByTestId(`edu-fb-0-${end}-${dof}`).fill('0');
+    await page.getByTestId('edu-fb-verify').click();
+    await expect(page.locator('.fb .hint').first()).toContainText(/Bar 1/);
+    const reveals = page.locator('.fb .reveal-btn');
+    await expect(reveals.first()).toBeVisible();
+    while (await reveals.count()) await reveals.first().click();
+    await expect(page.getByTestId('edu-fb-bar-0'), 'the engine agrees with every value it revealed').toHaveClass(/done/);
+
+    await page.getByTestId('edu-step-handin').click();
+    await expect(page.getByTestId('edu-handin')).toBeVisible();
+    await expect(page.locator('.step-section')).toHaveCount(0);
   });
 });
 
@@ -326,4 +396,105 @@ test.describe('@smoke Education — authoring', () => {
     await expect(page.locator('.submit-row .help-btn')).toHaveCount(2);
     await expect(page.locator('.submit-row input[type=file]')).toHaveCount(0);
   });
+});
+
+async function holdEducationSolver(page: Page) {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/dedaliano_engine_bg[^/]*\.wasm/, async route => {
+    await gate;
+    await route.continue();
+  });
+  return release;
+}
+
+test('@smoke known wrong result: #1927 — leaving an ordinary library draw protects the new canvas', async ({ page }) => {
+  const release = await holdEducationSolver(page);
+  await page.addInitScript(spec => {
+    localStorage.setItem('stabileo-edu-in-basic', '1');
+    localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec]));
+  }, EXERCISE.exercise);
+  await page.goto('/app/basic?e2e=1', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('rb-cmd-edu').click();
+  await page.locator('.exercise-card-wrap .exercise-card').click();
+  await page.getByTestId('rb-cmd-load').click();
+  await expect(page.locator('.edu-panel')).toHaveCount(0);
+  await page.evaluate(() => window.__stabileoActions.loadExample('two-story-frame'));
+  const before = await page.evaluate(() => window.__stabileo.nodeIds());
+  expect(before.length).toBeGreaterThan(EXERCISE.exercise.model.nodes.length);
+  release();
+  await page.waitForFunction(() => window.__stabileo?.solverReady?.());
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.evaluate(() => window.__stabileo.nodeIds())).toEqual(before);
+});
+
+test('@smoke known wrong result: #1927 — teacher review retries independent marking when the engine becomes ready', async ({ page }) => {
+  const release = await holdEducationSolver(page);
+  await page.addInitScript(spec => localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec])), EXERCISE.exercise);
+  await page.goto(EDU_URL + '?e2e=1', { waitUntil: 'domcontentloaded' });
+  const file = { stabileoSubmission: 1, exerciseId: EXERCISE.exercise.id, exerciseTitle: EXERCISE.exercise.title,
+    student: 'Student', submittedAt: '2026-01-01T00:00:00Z', answers: [{ key: 'r:0:Ry', label: 'Ry', answer: '0', outcome: 'correct' }] };
+  await page.locator('.submit-code').fill(Buffer.from(JSON.stringify(file)).toString('base64'));
+  await page.getByTestId('edu-open-code').click();
+  await expect(page.locator('.review').getByRole('status')).toBeVisible();
+  await expect(page.locator('.review .score')).toHaveCount(0);
+  release();
+  await expect(page.getByTestId('review-remarked')).toBeVisible();
+  await expect(page.locator('.review .score')).toContainText('0 / 3');
+});
+
+test('@smoke known wrong result: #1927 — a failed Other data draw identifies the variant still on screen', async ({ page }) => {
+  const { drawVariant } = await import('../src/components/edu/exercise-draw');
+  const spec = { ...PARAMETRIC_HANDOUT.exercise, model: { ...PARAMETRIC_HANDOUT.exercise.model, nodes: [[0, 0], ['(L - 3) * 2.5', 0]] } };
+  const seeds = Array.from({ length: 100 }, (_, i) => i);
+  const seedFor = (length: number) => seeds.find(seed => drawVariant(spec.params, seed).values.L === length)!;
+  await page.addInitScript(spec => localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec])), spec);
+  await page.goto(EDU_URL + '?e2e=1');
+  await page.locator('.exercise-card-wrap .exercise-card').click();
+  const draw = async (testId: string, seed: number) => {
+    expect(Number.isInteger(seed)).toBe(true);
+    await page.getByTestId(testId).evaluate((button, seed) => {
+      const random = Math.random;
+      Math.random = () => seed / 2 ** 32;
+      try { (button as HTMLElement).click(); } finally { Math.random = random; }
+    }, seed);
+  };
+  await draw('edu-practice', seedFor(5));
+  await expect(page.locator('.exercise-view')).toHaveAttribute('data-solved', 'yes');
+  const coordinates = () => page.evaluate(() => window.__stabileo.nodeIds().map(id => window.__stabileo.nodePosition(id)));
+  const shown = await coordinates();
+  expect(shown.map(p => p?.x)).toEqual([0, 5]);
+  await draw('edu-other-data', seedFor(3));
+  expect(await coordinates()).toEqual(shown);
+  await expect(page.locator('.edu-exercise-container').getByRole('alert')).toContainText('5');
+  await expect(page.locator('.edu-exercise-name')).toContainText('Span 5 m');
+});
+
+test('@smoke known wrong result: #1927 — practice checks the entered sign for both magnitude questions', async ({ page }) => {
+  const diagram = { question: 'Peak moment magnitude', unit: 'kN·m', answer: { kind: 'maxAbs', force: 'moment' } };
+  const envelope = { ...EXERCISE, exercise: { ...EXERCISE.exercise, diagramQuestions: [diagram] } };
+  await bootEducation(page, EDU_URL + '#edu-ex=' + Buffer.from(JSON.stringify(envelope)).toString('base64'));
+  const magnitude = Math.abs(EXERCISE.exercise.model.nodalLoads[0]!.fy * EXERCISE.exercise.model.nodes[1]![0]);
+  for (const step of ['diagrams', 'values']) {
+    await page.getByTestId('edu-step-' + step).click();
+    const section = page.locator('.step-section');
+    const input = section.locator('.char-input input').first();
+    for (const sign of [-1, 1]) {
+      await input.fill(String(sign * magnitude));
+      await section.locator('.verify-btn').last().click();
+      await page.getByTestId('edu-step-' + step).click();
+      await expect(input).toHaveClass(sign < 0 ? /verif-incorrect/ : /verif-correct/);
+    }
+  }
+});
+
+test('@smoke known wrong result: #1927 — a fixed exercise that cannot solve explains the failure in the catalog', async ({ page }) => {
+  const exercise = { ...EXERCISE.exercise, model: { ...EXERCISE.exercise.model, nodes: [[0, 0], [0, 0]] } };
+  await page.addInitScript(spec => {
+    localStorage.setItem('stabileo.edu.exercises.v1', JSON.stringify([spec]));
+  }, exercise);
+  await page.goto(EDU_URL + '?e2e=1');
+  await page.locator('.exercise-card-wrap .exercise-card').click();
+  await expect(page.locator('.edu-welcome [role="alert"]')).toBeVisible();
+  await expect(page.locator('.edu-welcome [role="alert"]')).not.toBeEmpty();
 });

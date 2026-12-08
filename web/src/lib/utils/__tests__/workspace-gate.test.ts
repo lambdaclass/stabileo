@@ -11,7 +11,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { is3DWorkspace } from '../workspace';
+import { ANALYSIS_MODES, is3DWorkspace } from '../workspace';
+import { liveCalcFollowsEdits } from '../../engine/live-calc-state';
 
 const SRC = join(import.meta.dirname, '../../..');
 
@@ -34,13 +35,17 @@ const WHICH_MODE: Array<{ file: string; snippet: string; why: string }> = [
   { file: 'components/Toolbar.svelte', snippet: "class:active={uiStore.analysisMode === '3d'}", why: 'the Basic 3D mode button' },
   { file: 'components/AiDrawer.svelte', snippet: "snapshotMode === '2d' && is3DMode", why: "restores a snapshot's own mode; one without a mode leaves it alone" },
   { file: 'lib/ai/capabilities/registry.ts', snippet: "export const isSpaceProtocol = (mode: unknown): boolean => mode === '3d';", why: "the AI protocol's own analysisMode, which is only ever '2d' or '3d' (PRO models are sent as '3d'), not the workspace" },
-  { file: 'lib/engine/live-calc-state.ts', snippet: "return liveCalc && (mode === '2d' || mode === '3d');", why: 'live calculation runs in the two Basic modes only, not in PRO or Educational' },
   { file: 'lib/engine/solver-service.ts', snippet: "if (!input || input.dim !== '3d') return null;", why: "the certifiable solver input's own dimension tag (the all-loads input exists only for 3D solves), not the workspace" },
 ];
 
 describe('the space-workspace check', () => {
   it('is Basic 3D and PRO, nothing else', () => {
     expect(['2d', '3d', 'pro', 'edu'].filter(is3DWorkspace)).toEqual(['3d', 'pro']);
+  });
+
+  it('only reschedules live analysis for edits in the two Basic workspaces', () => {
+    expect(ANALYSIS_MODES.filter(mode => liveCalcFollowsEdits(true, mode))).toEqual(['2d', '3d']);
+    expect(ANALYSIS_MODES.filter(mode => liveCalcFollowsEdits(false, mode))).toEqual([]);
   });
 
   it('catches every spelling of a dimension comparison', () => {

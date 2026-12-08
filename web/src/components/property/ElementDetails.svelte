@@ -246,6 +246,7 @@
           {@const fb3 = certificateStore.forceBound<ForceBound3D>(true, elemId)}
           {#if forces3D}
             <h4>{t('prop.internalForces3d')}</h4>
+            {#if !resultsStore.loadStateForces3D(elemId)}<p class="env-note" data-testid="prop-envelope-end-forces">{t('prop.envelopeEndForces')}</p>{/if}
             <div class="property-row">
               <span>N_i:</span>
               <span>{dv(forces3D.nStart, 'force').toFixed(2)} {ul('force')}{@render pm(fb3?.n, 'force')}</span>
@@ -299,8 +300,10 @@
         {:else}
           {@const forces = resultsStore.getElementForces(elemId)}
           {@const fb2 = certificateStore.forceBound<ForceBound2D>(false, elemId)}
+          {@const stateForces = resultsStore.loadStateForces(elemId)}
           {#if forces}
             <h4>{t('prop.internalForces')}</h4>
+            {#if !stateForces}<p class="env-note" data-testid="prop-envelope-end-forces">{t('prop.envelopeEndForces')}</p>{/if}
             <div class="property-row">
               <span>M_i:</span>
               <span>{dv(-forces.mStart, 'moment').toFixed(2)} {ul('moment')}{@render pm(fb2?.m, 'moment')}</span>
@@ -326,8 +329,11 @@
               <span>{dv(forces.nEnd, 'force').toFixed(2)} {ul('force')}{@render pm(fb2?.n, 'force')}</span>
             </div>
 
-            {#if sec && mat}
-              {@const stress = computeElementStress(forces, sec, mat)}
+            {#if sec && mat && !stateForces}
+              <h4>{t('prop.stresses')}</h4>
+              <p class="env-note" data-testid="prop-envelope-no-stress">{t('stress.envelopeNoState')}</p>
+            {:else if sec && mat && stateForces}
+              {@const stress = computeElementStress(stateForces, sec, mat)}
               <h4>{t('prop.stresses')}</h4>
               <div class="property-row">
                 <span>σ_max:</span>
@@ -516,4 +522,5 @@
     color: var(--st-danger);
     font-weight: 600;
   }
+  .env-note { margin: 2px 0 4px; font-size: 0.7rem; line-height: 1.4; color: var(--st-text-2); }
 </style>

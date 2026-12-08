@@ -100,6 +100,30 @@ describe('audited output changes are registered narrowly', () => {
     expect(applicable('arc-length-reference-norm', '2d', ['nonlinear'], { connectors: [[1, {}]] })).toBe(true);
   });
 
+  it('scopes the outrigger drift sweep to its gallery chart', () => {
+    const entry = RESULT_CHANGES.changes.find(c => c.id === 'gallery-outrigger-drift-sweep')!;
+    expect(declaredQuantities[entry.id]).toEqual(['charts']);
+    expect(conditionHolds(entry.when!, new Set(['gallery:outrigger', 'analysis:linear']))).toBe(true);
+    expect(conditionHolds(entry.when!, new Set(['gallery:outrigger']))).toBe(false);
+    expect(conditionHolds(entry.when!, new Set(['plane2D', 'analysis:linear']))).toBe(false);
+  });
+
+  it('keeps gallery notices out of saved projects, because no gallery example writes to a store', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const dir = new URL('../../../components/examples/', import.meta.url);
+    const sources = readdirSync(dir).filter(f => /\.(ts|svelte)$/.test(f));
+    expect(sources).toContain('outrigger.ts');
+    const storeUse = /lib\/store|modelStore|resultsStore|fileOps/g;
+    for (const f of sources) {
+      const text = readFileSync(new URL(f, dir), 'utf8');
+      if (f === 'editor.ts') expect(text.split('\n').filter(l => l.match(storeUse))).toEqual(["import type { ModelSnapshot } from '../../lib/store/history.svelte';"]);
+      else expect(text, f).not.toMatch(storeUse);
+    }
+    const portal: FeatureSnapshot = { elements: model.elements };
+    expect(applicable('gallery-outrigger-drift-sweep', '2d', ['linear'], portal)).toBe(false);
+    expect(applicable('gallery-outrigger-drift-sweep', 'pro', ['linear'], portal)).toBe(false);
+  });
+
   it('registers the wall gallery context without matching saved shell projects', () => {
     const entry = RESULT_CHANGES.changes.find(c => c.id === 'gallery-slab-hard-walls');
     expect(entry).toBeDefined();

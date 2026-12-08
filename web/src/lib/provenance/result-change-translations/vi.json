@@ -2342,5 +2342,49 @@
   "slab-systems-as-ribs": {
     "explanation": "Tấm của sàn là lớp bê tông phủ và các sườn là thanh nằm dưới nó, theo đúng phương thực, nên tải trọng truyền dọc theo sườn đến chỗ chúng tựa lên. Hãy giải và kiểm tra lại các sàn dầm nhỏ, sàn ô cờ, sàn rỗng lõi hoặc sàn liên hợp cùng những gì đỡ chúng.",
     "title": "Sàn có sườn, sàn một phương và sàn lắp ghép được phân tích cùng các sườn"
+  },
+  "basic-plastic-2d-certified-limit": {
+    "title": "Phá hoại dẻo 2D trong Basic được công bố tại hệ số phân tích giới hạn đã được chứng nhận",
+    "explanation": "Phá hoại dẻo 2D đã bị giữ lại (PL-2D-INVARIANCE) vì hệ số phá hoại của nó có thể thay đổi theo cách đánh số nút, hướng thanh hoặc đơn vị (SA-2026-044, #758). Basic nay báo cáo hệ số phá hoại từ phân tích giới hạn của bộ giải, chỉ công bố khi cận tĩnh học và cận động học của chứng chỉ dẻo chính xác gặp nhau tại hệ số đó; ở mọi trường hợp khác, nó vẫn bị giữ lại. Lịch sử hình thành khớp có thể dừng trước hệ số đã chứng nhận. Khi đó, vị trí các khớp chỉ là gần đúng. Các phương pháp từng bước động học và tĩnh học áp dụng ở nơi hệ số được công bố. \"Portal Frame\" của Basic phá hoại tại 1925/27 = 71,296. Trong một giàn phẳng chịu lực nút, cân bằng nút chính xác cũng có thể xác nhận hệ số khi lực trong thanh chảy dẻo được xác định duy nhất (#2608). Điều này bao gồm cả các hệ số có căn bậc hai vô tỉ. Với tải trọng dọc trục trên nhịp, chứng chỉ kiểm tra lực dọc bên trong trên mỗi đoạn chịu tải. Tải trọng dọc trục cục bộ trên thanh xiên nay có thể giữ được giới hạn uốn đã chứng nhận. Với các thanh giàn có cả hai chuyển vị tịnh tiến bị ngăn tại mọi nút, khoảng biến thiên của lực dọc dưới tải trọng trên nhịp có thể xác lập một hệ số phá hoại vượt quá lúc chảy dẻo đầu tiên. Với giàn siêu tĩnh có chiều dài thanh hữu tỉ hoặc vô tỉ, chứng chỉ kiểm tra khả năng chịu lực tổng hợp của các đường truyền tải. Các phương pháp từng bước cũng cần một lịch sử hình thành khớp dùng được. Giàn có thanh xiên bị liên kết hoàn toàn cũng có thể chịu tải trọng dọc trục phân bố đều từ một điểm bên trong đến đầu thanh. Các tải trọng dọc trục cục bộ ngược chiều được cộng tác dụng trước khi chặn lực. Một chuyển động uốn chỉ được hiển thị khi hệ số động học của nó là chấp nhận được về mặt tĩnh học, kể cả khả năng chịu lực dọc. Lịch sử hình thành khớp kiểm tra sự đổi chiều trên cùng một thanh và nhóm các mặt cắt có mô men không đổi bằng tải trọng tổng hợp. Một tải trọng dọc trục trên toàn nhịp của một thanh có chiều dài vô tỉ được chặn cùng với các tải trọng dọc trục cục bộ của thanh đó, nên các tải trọng triệt tiêu nhau không làm tăng lực dọc yêu cầu."
+  },
+  "dynamics-rotary-inertia-advisory-deep-members": {
+    "title": "Cảnh báo quán tính xoay của động lực học dầm chỉ nêu các thanh cao, và cảnh báo bước tăng chưa hội tụ chỉ xuất hiện ở phân tích phi tuyến",
+    "explanation": "NL-DYNAMIC-MODES: Bỏ qua quán tính xoay do uốn có thể đánh giá quá cao tần số dao động uốn. Sai số phụ thuộc vào dạng dao động. Hãy kiểm chứng đáp ứng động. NL-DYNAMIC-GAPS: Các thanh này vượt quá ngưỡng sàng lọc hình học r/L > 0,045. Ước lượng Rayleigh cho dạng dao động thứ nhất giả thiết một dầm thẳng, đồng nhất, tựa đơn giản. NL-UNCONVERGED-INCREMENT: Phân tích phi tuyến vật liệu có thể tiếp tục sau một bước tăng chưa hội tụ. Hãy kiểm chứng độc lập sự hội tụ. Trong kết quả dao động 3D, mỗi vòm cao chỉ được nêu một lần theo chỉ số đầu vào của nó. Các thanh kèo thẳng gặp nhau tại một điểm gãy dùng chiều dài riêng của từng thanh. Khung thẳng kết thúc tại các liên kết với một dầm cong do người dùng tạo. Các liên kết trung gian từ vỏ, tấm, bộ nối và ràng buộc nhiều điểm cũng kết thúc nhịp liên tục."
+  },
+  "education-profile-and-guides": {
+    "title": "Độ cứng của bài tập và gối trượt dẫn hướng",
+    "explanation": "Bài tập dùng tiết diện trong danh mục đã được gán để phân tích. Kiểm tra ổn định phẳng có tính đến mô men tại gối trượt dẫn hướng."
+  },
+  "gallery-outrigger-drift-sweep": {
+    "title": "Chuyển vị ngang đỉnh trong phép quét của thư viện outrigger",
+    "explanation": "Biểu đồ giải lõi đồng nhất giữa chân, outrigger và mái tại mỗi cao độ thử. Chuyển vị ngang đỉnh có thể chênh lệch trong phạm vi sai số làm tròn dấu phẩy động."
+  },
+  "linear-second-order-critical-factor-2d": {
+    "title": "Phân tích tuyến tính 2D giới hạn cảnh báo bậc hai bằng hệ số tải trọng tới hạn của kết cấu",
+    "explanation": "Trong phân tích tuyến tính phẳng, 1/λcr là phần của tải trọng mất ổn định tỉ lệ toàn cục của kết cấu mà trường hợp tải này đạt tới. Việc tìm dạng mất ổn định bằng phần tử hữu hạn đo đáp ứng tổng thể của khung. Một cận riêng cho thanh liên tục kiểm tra xem khung thực có thể đạt tới mức cảnh báo cao hơn hay không. Các cận chưa giải quyết vẫn hiển thị trong các tổ hợp tải trọng. Cảnh báo của thanh giữ nguyên ID phần tử. Các thanh giàn chịu nén trong 2D và 3D vẫn có một kiểm tra mất ổn định cục bộ riêng. Một thanh có cả hai đầu được đỡ được sàng lọc theo tải trọng Euler hai đầu khớp của nó. Nếu các gối tựa không xác lập được cận cục bộ, kết quả giữ cảnh báo thanh chưa giải quyết. Các thanh khung và thanh giàn có diện tích chịu cắt đưa độ mềm do cắt vào kiểm tra cục bộ. Kiểm tra giàn phẳng cũng coi một gối di động song song với thanh là liên kết ngang. Các chuỗi mềm do cắt kết hợp lực nén lớn nhất và độ mềm cắt trên mọi đoạn. Một liên kết ngang chưa được chứng minh đòi hỏi kiểm tra toàn cục ngay cả khi lực nén trong thanh nhỏ."
+  },
+  "plastic-invalid-declared-strength": {
+    "title": "Cường độ chảy khai báo không hợp lệ",
+    "explanation": "Một thanh dùng cường độ chảy khai báo không dương hoặc không hữu hạn nay sẽ dừng phân tích dẻo. Hãy kiểm tra vật liệu của nó trước khi chạy lại."
+  },
+  "plastic-missing-member-material": {
+    "title": "Thiếu vật liệu dẻo trên một thanh khung",
+    "explanation": "Hãy cung cấp vật liệu dẻo của thanh khi suy ra khả năng chịu lực của nó từ ứng suất chảy. Trước đây, dữ liệu nhập trực tiếp vào bộ giải có thể chứng nhận một cường độ mặc định."
+  },
+  "plastic-mixed-grade-members": {
+    "title": "Phá hoại dẻo của các thanh dùng chung tiết diện nhưng khác mác thép",
+    "explanation": "Mỗi thanh dùng ứng suất chảy riêng của nó. Hãy chạy lại các phân tích dẻo có các thanh dùng chung tiết diện nhưng khác vật liệu."
+  },
+  "plastic-simultaneous-span-hinges": {
+    "title": "Các khớp trong nhịp dịch chuyển đồng thời",
+    "explanation": "Lịch sử từng bước nay theo dõi cả hai đỉnh mô men khi các khớp trong nhịp hình thành đồng thời chỉ cho phép một chuyển động có công ngoại lực bằng không. Hãy xem lại các vị trí khớp trước đây. Các nút có liên kết trượt dẫn hướng giữ các khớp đầu thanh riêng biệt. Một đỉnh tại ranh giới tải trọng tạo thành một khớp. Phép tìm kiếm giữ lại một ứng viên chảy dẻo hữu hạn bên trong và chia mỗi tải trọng phân bố tại điểm đổi dấu của nó. Một lần thử suy biến có thể để lại một hệ số đã chứng nhận mà không có lịch sử từng bước. Mọi khớp hình thành đồng thời phải đạt khả năng chịu lực tại hệ số được chấp nhận. Các điểm chia bên trong không còn dùng được bỏ đi khi một khớp giảm tải. Một bước tăng tải dương nhỏ được giữ lại. Tại một ngẫu lực tập trung bên trong nhịp, cả hai mặt được kiểm tra tại tiết diện thực, và mặt chảy dẻo quyết định việc giải phóng và công ngoại lực."
+  },
+  "rc-frame-steel-ownership": {
+    "title": "Trạng thái cốt thép khung trong bản vẽ bê tông cốt thép hỗn hợp",
+    "explanation": "Một ô sàn hoặc móng có thể khiến một dầm hoặc cột chưa có cốt thép cùng số hiệu trông như đã được mô hình hóa. Hãy xem lại các bảng tóm tắt trạng thái cốt thép trước đây."
+  },
+  "shared-plastic-moment": {
+    "title": "Một mô men dẻo chung cho bộ giải và chứng chỉ của nó",
+    "explanation": "Các bộ giải dẻo và chứng chỉ của chúng lấy mô men dẻo của mỗi thanh từ một hàm duy nhất, làm tròn xuống từ mô men chính xác theo dữ liệu nhập của tiết diện. Hệ số phá hoại có thể giảm tối đa một bước làm tròn, và các hệ số 2D bị giữ lại vì bước đó được công bố."
   }
 }

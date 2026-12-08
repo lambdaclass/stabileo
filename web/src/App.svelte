@@ -444,6 +444,11 @@
   import ProDrawBar from './components/pro/ProDrawBar.svelte';
   import { drawState } from './lib/store/draw-state.svelte';
   import EducativePanel from './components/edu/EducativePanel.svelte';
+  import ExamPanel from './components/edu/ExamPanel.svelte';
+  import ExamCountdown from './components/edu/ExamCountdown.svelte';
+  import { examLock } from './lib/store/exam-lock.svelte';
+  import { previewText } from './components/edu/exercise-variant';
+  import { openHandedOffSteps, takeStepsHandoff } from './components/edu/exam-steps-handoff';
   import { eduStore } from './components/edu/edu-store.svelte';
   import { leaveExercise } from './components/edu/exercise-session';
   import TourOverlay from './components/TourOverlay.svelte';
@@ -463,7 +468,7 @@
   import { skipNextAnalysis } from './lib/tracking/activity.svelte';
   import { routeKind, isAppPath, isDemoPath, isRegisterPath, restorePricingAnchor } from './lib/public-route';
   import { restoreMovedRoute } from './lib/legacy-routes';
-  import { modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
+  import { examCodeFromPath, examPath, modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
   import { publicI18n, ensurePublicLocale } from './lib/i18n/store.svelte';
   import AiDrawer from './components/AiDrawer.svelte';
   import { theme, applyTheme } from './lib/store/theme.svelte';
@@ -482,6 +487,8 @@
   // and the route rules are `lib/public-route.ts`'s, the same ones Root.svelte reads.
   const isAppRoute = isAppPath;
   const isDemoRoute = isDemoPath;
+  let examCode = $state(typeof window !== 'undefined' ? examCodeFromPath(location.pathname) : null);
+  if (examCode) examLock.enterRoom();
 
   /**
    * The URL says which language the page is in, so on arrival the URL wins.
@@ -498,6 +505,7 @@
   adoptLocaleFromPath();
 
   function replaceAppUrl(mode: AppMode, tabName?: string) {
+    if (examCodeFromPath(location.pathname)) return;
     const url = new URL(location.href);
     url.pathname = modeToPath(mode);
     if (tabName) {
@@ -670,6 +678,19 @@
 
   async function syncRouteState() {
     const token = ++publicRevision;
+    const nextExam = examLock.routeExam(examCode, examCodeFromPath(location.pathname));
+    if (nextExam && examCodeFromPath(location.pathname) !== nextExam) history.pushState(null, '', examPath(nextExam));
+    const leftExam = !!examCode && !nextExam;
+    if (examCode !== nextExam) {
+      if (examCode) {
+        const { leaveExamExercise } = await import('./components/edu/exercise-session');
+        if (token !== publicRevision) return;
+        leaveExamExercise();
+        examLock.leaveRoom();
+      }
+      examCode = nextExam;
+      if (nextExam) examLock.enterRoom();
+    }
     if (__PUBLIC_FEATURES__.tools || __PUBLIC_FEATURES__.diagramGame) restoreMovedRoute();
     if (location.pathname.startsWith('/hu/')) {
       const { restoreUnpublishedResearchRoute } = await import('./lib/research-fallback');
@@ -705,6 +726,10 @@
       } else {
         uiStore.analysisMode = '2d';
       }
+    }
+    if (!nextExam && shell.kind === 'app') {
+      if (workspaceDeferred) await restoreEditorWorkspace();
+      else if (leftExam) openStepsHandoff();
     }
     await tick();
     if (token === publicRevision && shell.kind !== 'app') resetPublicScroll(hash);
@@ -977,7 +1002,7 @@
       syncModeRoute();
     });
   });
-  const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode);
+  const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode && !examLock.locked);
   provideEditorActivity(() => editorActive);
   $effect(() => { if (publicActive) return manualPublicScrollRestoration(); document.documentElement.lang = t('file.htmlLang'); });
 
@@ -1095,6 +1120,69 @@
     const embed = (png: Uint8Array) => pngWithProvenance(png, record);
     if (fig) { downloadDataUrlPNG(fig.dataUrl, embed); return; }
     if (canvas) downloadCanvasPNG(canvas, embed);
+  }
+
+  let examDrawerShown = false;
+  $effect(() => {
+    if (!examLock.room) { examDrawerShown = false; return; }
+    if (uiStore.isMobile && !examDrawerShown) { uiStore.rightDrawerOpen = true; examDrawerShown = true; }
+  });
+
+  let workspaceDeferred = !!examCode;
+
+  async function restoreEditorWorkspace() {
+    const navigation = publicRevision;
+    const isCurrent = () => navigation === publicRevision && !examCode;
+    workspaceDeferred = true;
+    const savedWorkspace = loadWorkspaceFromLocalStorage();
+    if (savedWorkspace && savedWorkspace.tabs.length > 0) {
+      const restoreWorkspace = () => {
+        if (!isCurrent()) return;
+        tabManager.restoreSession(savedWorkspace.tabs, savedWorkspace.activeTabId);
+        const requestedTab = findTabBySlug(new URLSearchParams(location.search).get('tab'));
+        if (requestedTab && requestedTab.id !== tabManager.activeTabId) {
+          tabManager.switchTab(requestedTab.id);
+        }
+        currentAppMode = uiStore.appMode;
+        replaceAppUrl(currentAppMode, modelStore.model.name);
+        autosaveData = null;
+      };
+      if (workspaceNeedsDetailing(savedWorkspace)) {
+        await restoreWorkspaceDetailing(savedWorkspace, restoreWorkspace, isCurrent);
+      } else {
+        restoreWorkspace();
+      }
+    }
+
+    // Load autosave data if no workspace was restored.
+    // Banner visibility is derived — it checks mode match, dismiss state,
+    // and whether the user has started editing a different project.
+    //
+    // IndexedDB is asynchronous, so this cannot block the mount the way the
+    // localStorage read did. It resolves into `$state` instead, and the banner —
+    // already derived — appears when it arrives. `loadAutosave` has already told the
+    // user about anything it had to refuse; `autosaveStamp` carries the same fact into
+    // the banner, so "this is not your newest save" is on screen and not only in a toast.
+    if (!isCurrent()) return;
+    if (!savedWorkspace?.tabs.length) {
+      void loadAutosave().then((result) => {
+        if (isCurrent() && result.value && snapshotHoldsWork(result.value.snapshot)) {
+          autosaveData = result.value;
+          autosaveStamp = { timestamp: result.timestamp, older: result.rejected.length > 0 };
+        }
+      });
+    }
+    openStepsHandoff();
+    workspaceDeferred = false;
+  }
+
+  /** A structure handed over from an exam's results opens in a tab of its own, after the reader's tabs are back. */
+  function openStepsHandoff() {
+    const handoff = takeStepsHandoff();
+    if (!handoff) return;
+    openHandedOffSteps(handoff);
+    currentAppMode = 'basico';
+    replaceAppUrl('basico', modelStore.model.name);
   }
 
   /* Opening the editor asks for the account first when the admin site says so; turning it down goes back home. */
@@ -1260,45 +1348,7 @@
       }
     }
 
-    // Restore full tab workspace first when available.
-    if (!hashMode) {
-      const savedWorkspace = loadWorkspaceFromLocalStorage();
-      if (savedWorkspace && savedWorkspace.tabs.length > 0) {
-        const restoreWorkspace = () => {
-          tabManager.restoreSession(savedWorkspace.tabs, savedWorkspace.activeTabId);
-          const requestedTab = findTabBySlug(new URLSearchParams(location.search).get('tab'));
-          if (requestedTab && requestedTab.id !== tabManager.activeTabId) {
-            tabManager.switchTab(requestedTab.id);
-          }
-          currentAppMode = uiStore.appMode;
-          replaceAppUrl(currentAppMode, modelStore.model.name);
-          autosaveData = null;
-        };
-        if (workspaceNeedsDetailing(savedWorkspace)) {
-          workspaceRestored = restoreWorkspaceDetailing(savedWorkspace, restoreWorkspace).catch((err) => console.error('[stabileo] workspace restore failed:', err));
-        } else {
-          restoreWorkspace();
-        }
-      }
-
-      // Load autosave data if no workspace was restored.
-      // Banner visibility is derived — it checks mode match, dismiss state,
-      // and whether the user has started editing a different project.
-      //
-      // IndexedDB is asynchronous, so this cannot block the mount the way the
-      // localStorage read did. It resolves into `$state` instead, and the banner —
-      // already derived — appears when it arrives. `loadAutosave` has already told the
-      // user about anything it had to refuse; `autosaveStamp` carries the same fact into
-      // the banner, so "this is not your newest save" is on screen and not only in a toast.
-      if (!savedWorkspace) {
-        void loadAutosave().then((result) => {
-          if (result.value && snapshotHoldsWork(result.value.snapshot)) {
-            autosaveData = result.value;
-            autosaveStamp = { timestamp: result.timestamp, older: result.rejected.length > 0 };
-          }
-        });
-      }
-    }
+    if (!hashMode && !examCode) workspaceRestored = restoreEditorWorkspace().catch((err) => console.error('[stabileo] workspace restore failed:', err));
 
     // Setup autosave every 30s. Never overwrite the (single, mode-shared)
     // autosave with an empty model: the loader ignores empty snapshots anyway, and an
@@ -1697,7 +1747,7 @@
 <div class="app-container" class:embed-mode={uiStore.embedMode || uiStore.viewerMode} class:viewer-mode={uiStore.viewerMode} class:hidden-behind-landing={publicActive}>
   <header class="app-header" class:has-autosave={showAutosaveBanner}>
     <div class="logo">
-      <button class="logo-home" onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')} aria-label={t('app.backHome')} data-testid="tb-home">
+      <button class="logo-home" disabled={examLock.locked} onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')} aria-label={t('app.backHome')} data-testid="tb-home">
         <span class="logo-mark" aria-hidden="true"><span class="logo-icon">△</span><span class="logo-house"><Icon name="home" size={17} /></span></span>
         <span class="logo-text">Stabileo</span>
       </button>
@@ -1710,8 +1760,11 @@
         said "New Structure" while the panel said "Simply supported beam",
         so the window disagreed with itself about what was open.
       -->
-      {#if eduStore.isHandout}
-        <span class="handout-title" data-testid="edu-handout-title">{eduStore.exercise?.title}</span>
+      {#if examLock.room}
+        <span class="handout-title" data-testid="exam-room-title">{examLock.title}</span>
+        {#if examLock.locked}<ExamCountdown />{/if}
+      {:else if eduStore.isHandout}
+        <span class="handout-title" data-testid="edu-handout-title">{eduStore.exercise?.title ?? (eduStore.pending && previewText(eduStore.pending.title, eduStore.pending.params))}</span>
       {:else if uiStore.isMobile}
         <select
           class="mode-select-mobile"
@@ -1757,7 +1810,7 @@
         />
       {/if}
     </div>
-    {#if !eduStore.isHandout}
+    {#if !eduStore.isHandout && !examLock.room}
       <span class="separator">|</span>
       <TabBar />
     {/if}
@@ -1779,12 +1832,14 @@
     {/if}
 
     <div class="header-actions">
+      {#if !examLock.locked}
       {#if !uiStore.isMobile && !eduStore.isHandout && (uiStore.appMode === 'basico' || uiStore.appMode === 'pro')}
         <TitleBarAside />
       {/if}
       <button class="btn btn-help" onclick={() => uiStore.showHelp = true} title={t('app.keyboardShortcuts')}>
         ?
       </button>
+      {/if}
       <!--
         Three languages, fully maintained. The other eleven dictionaries still exist and still
         work — `tAt` falls back to English per key — but they are largely English underneath, so
@@ -1810,7 +1865,7 @@
         <VariantSelect testid="variant-select" />
       </div>
 
-      {#if __PUBLIC_FEATURES__.accounts && authStore.showAccountEntry}<AccountButton />{/if}
+      {#if __PUBLIC_FEATURES__.accounts && authStore.showAccountEntry && !examLock.locked}<AccountButton />{/if}
 
       <!--
         Settings sits with the other application-level controls — help and
@@ -1869,7 +1924,7 @@
         stuck", one automatically and one with a person on the other end.
       -->
       {#if uiStore.appMode === 'pro'}{#if !uiStore.compactTabs}<ProSaveStatus />{/if}<ProVideosOffer />{/if}
-      <ContactMenu />
+      {#if !examLock.locked}<ContactMenu />{/if}
 
       <!--
         At every width, now.
@@ -2437,7 +2492,7 @@
         {/if}
       {:else if uiStore.appMode === 'educativo'}
         <aside class="sidebar right edu-sidebar">
-          <EducativePanel />
+          {#if examCode}{#key examCode}<ExamPanel code={examCode} />{/key}{:else}<EducativePanel />{/if}
         </aside>
       {/if}
       <!--
@@ -2465,9 +2520,9 @@
   {/if}
 
   {#if !uiStore.embedMode && !publicActive}
-    <WhatsNewNotice />
+    {#if !examLock.room}<WhatsNewNotice />{/if}
     {#if __PUBLIC_FEATURES__.accounts}
-      <ResultsDisclaimer />
+      {#if !examLock.room}<ResultsDisclaimer />{/if}
       <UsageNotice />
       <TermsUpdateDialog />
     {/if}
@@ -2503,7 +2558,8 @@
     so a phone carried two live copies of a 2,400-line component it never
     showed, and every id inside it, `ex-group-2d` among them, existed twice.
   -->
-  {#if uiStore.isMobile && uiStore.rightDrawerOpen && uiStore.appMode !== 'basico'}
+  <!-- An exam keeps its panel mounted while the drawer is shut: unmounting it would end the session and lift the lock. -->
+  {#if uiStore.isMobile && uiStore.appMode !== 'basico' && (uiStore.rightDrawerOpen || (uiStore.appMode === 'educativo' && examCode))}
     <!--
       No backdrop in PRO, and the sheet SHARES the screen there.
       ─────────────────────────────────────────────────────────
@@ -2515,12 +2571,12 @@
 
       Education keeps the backdrop — its panel IS a modal errand.
     -->
-    {#if uiStore.appMode !== 'pro'}
+    {#if uiStore.appMode !== 'pro' && uiStore.rightDrawerOpen}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div class="drawer-backdrop" onclick={() => uiStore.rightDrawerOpen = false}></div>
     {/if}
-    <aside class="drawer drawer-right" class:drawer-shared={uiStore.appMode === 'pro'}>
+    <aside class="drawer drawer-right" class:drawer-shared={uiStore.appMode === 'pro'} class:drawer-shut={!uiStore.rightDrawerOpen}>
       {#if uiStore.appMode === 'pro'}
         <!--
           The same handle Basic's sheet has. PRO's did not, which was never a
@@ -2550,7 +2606,7 @@
         -->
         <ProPanel bind:this={proPanelRef} />
       {:else if uiStore.appMode === 'educativo'}
-        <EducativePanel />
+        {#if examCode}{#key examCode}<ExamPanel code={examCode} />{/key}{:else}<EducativePanel />{/if}
       {/if}
     </aside>
   {/if}
@@ -3998,6 +4054,10 @@
     right: 0;
     display: flex;
     flex-direction: column;
+  }
+
+  .drawer-right.drawer-shut {
+    display: none;
   }
 
   @keyframes drawer-slide-in {

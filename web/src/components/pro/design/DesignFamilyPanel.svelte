@@ -317,7 +317,7 @@
             <tr data-testid={`design-result-${f.family}`} class={f.state}>
               <th scope="row">{t(`design.families.${f.family}`)}</th>
               <td class="state">{t(`design.families.state.${f.state}`)}</td>
-              {#if f.state === 'designed'}
+              {#if f.state === 'designed' || f.processed || f.errorKey === 'design.cmd.truncated'}
                 <td>{f.processed}</td>
                 <td>{f.designed}</td>
                 <td>{f.refused}</td>
@@ -326,6 +326,7 @@
                 <td colspan="4">—</td>
               {/if}
             </tr>
+            {#if f.awaitingDetailing}<tr><td colspan="6">{tp('detailing.constructible.undetailed', { n: f.awaitingDetailing })}</td></tr>{/if}
             {#if f.errorKey}
               <tr class="err"><td colspan="6">{tp(f.errorKey, f.errorParams ?? {})}</td></tr>
             {/if}

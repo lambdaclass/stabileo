@@ -357,6 +357,35 @@ function polynomialRootCandidates(coefficients: readonly number[], lo = 0, hi = 
   return [...new Set(roots)].sort((a, b) => a - b);
 }
 
+export function envelopeStations(curves: DiagramCurve[], length: number, samples: number[]): number[] {
+  const cuts = sortedStations(curves.flatMap(curve => curve.cuts));
+  const stations = new Set([...samples, ...cuts, ...curves.flatMap(curve => curveExtrema(curve, length).map(p => p.t))]);
+  for (let i = 1; i < cuts.length; i++) {
+    const lo = cuts[i - 1]!, hi = cuts[i]!;
+    const fields = curves.map(curve => curve.polynomial(lo, hi));
+    for (const sign of [-1, 1]) {
+      let pieces = [{ start: 0, end: 1, field: fields[0]! }];
+      for (const candidate of fields.slice(1)) {
+        const next: typeof pieces = [];
+        for (const piece of pieces) {
+          const difference = candidate.map((v, k) => v - piece.field[k]!);
+          const breaks = sortedStations([piece.start, ...polynomialRootCandidates(difference, piece.start, piece.end), piece.end]);
+          for (let j = 1; j < breaks.length; j++) {
+            const start = breaks[j - 1]!, end = breaks[j]!;
+            const field = sign * polynomialValue(difference, start + (end - start) / 2) > 0 ? candidate : piece.field;
+            const last = next.at(-1);
+            if (last?.field === field) last.end = end;
+            else next.push({ start, end, field });
+          }
+        }
+        pieces = next;
+      }
+      for (const piece of pieces.slice(1)) stations.add(lo + (hi - lo) * piece.start);
+    }
+  }
+  return sortedStations(stations);
+}
+
 export type MagnitudeMethod = 'abs' | 'srss' | 'transverseAbs';
 
 export function componentMagnitude(values: number[], method: MagnitudeMethod): number {

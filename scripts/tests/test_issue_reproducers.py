@@ -177,6 +177,56 @@ class GitFlowTest(unittest.TestCase):
         finally:
             rep.ROOT = orig
 
+    def test_a_commit_that_deletes_a_tagged_reproducer_is_read_without_its_file(self):
+        d = Path(tempfile.mkdtemp())
+        g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=d, check=True, capture_output=True, text=True).stdout.strip()
+        g("init", "-q")
+        (d / "engine" / "tests").mkdir(parents=True)
+        (d / "engine" / "tests" / "issue_1414.rs").write_text(RS_BEFORE)
+        (d / "engine" / "tests" / "old.rs").write_text(RS_BEFORE.replace("1414", "1600"))
+        g("add", "-A"); g("commit", "-qm", "base")
+        base = g("rev-parse", "HEAD")
+        (d / "engine" / "tests" / "issue_1414.rs").write_text(RS_ALL_FLIPPED)
+        g("add", "-A"); g("commit", "-qm", "fix")
+        g("rm", "-q", "engine/tests/old.rs"); g("commit", "-qm", "delete")
+        g("commit", "-q", "--allow-empty", "-m", "head")
+        head = g("rev-parse", "HEAD")
+        (d / "body.md").write_text("Fixes #1414")
+        (d / "labels.json").write_text(json.dumps({"1414": ["safety"]}))
+        orig = rep.ROOT
+        rep.ROOT = d
+        try:
+            self.assertEqual(rep.main(["flip-check", "--base", base, "--head", head, "--body-file", str(d / "body.md"), "--labels-json", str(d / "labels.json")]), 0)
+            commits = rep.tag_changes(base, head)
+            self.assertEqual(len(commits), 2)
+            self.assertNotIn("engine/tests/old.rs", [p for c in commits for p, _ in c])
+        finally:
+            rep.ROOT = orig
+
+    def test_a_reproducer_more_than_a_hundred_commits_before_the_head_counts(self):
+        d = Path(tempfile.mkdtemp())
+        g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=d, check=True, capture_output=True, text=True).stdout.strip()
+        g("init", "-q")
+        (d / "engine" / "tests").mkdir(parents=True)
+        (d / "engine" / "tests" / "other.rs").write_text("#[test]\nfn other() {}\n")
+        g("add", "-A"); g("commit", "-qm", "base")
+        base = g("rev-parse", "HEAD")
+        (d / "engine" / "tests" / "issue_1414.rs").write_text(RS_BEFORE)
+        g("add", "-A"); g("commit", "-qm", "reproducer")
+        (d / "engine" / "tests" / "issue_1414.rs").write_text(RS_ALL_FLIPPED)
+        g("add", "-A"); g("commit", "-qm", "fix")
+        for i in range(101):
+            g("commit", "-q", "--allow-empty", "-m", f"later {i}")
+        head = g("rev-parse", "HEAD")
+        (d / "body.md").write_text("Fixes #1414")
+        (d / "labels.json").write_text(json.dumps({"1414": ["safety"]}))
+        orig = rep.ROOT
+        rep.ROOT = d
+        try:
+            self.assertEqual(rep.main(["flip-check", "--base", base, "--head", head, "--body-file", str(d / "body.md"), "--labels-json", str(d / "labels.json")]), 0)
+        finally:
+            rep.ROOT = orig
+
 
 class XfailTest(unittest.TestCase):
     def run_with(self, codes):

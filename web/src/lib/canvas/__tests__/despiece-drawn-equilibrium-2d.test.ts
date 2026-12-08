@@ -224,3 +224,21 @@ describe('the resultant of a distributed load, as drawn', () => {
       expect(d.m).toBeCloseTo(x.m, 4);
     });
 });
+
+it('drawn reactions on screen carry the same factored loads as the reaction figure', () => {
+  const a = modelStore.addNode(0, 0), b = modelStore.addNode(6, 0);
+  const e = modelStore.addElement(a, b, 'frame');
+  modelStore.addSupport(a, 'pinned'); modelStore.addSupport(b, 'rollerX');
+  const [D] = modelStore.loadCases;
+  modelStore.addDistributedLoad(e, -10, -10, 0, false, D.id);
+  const combo = modelStore.addCombination('1.4D', [{ caseId: D.id, factor: 1.4 }]);
+  solve();
+  resultsStore.activeView = 'combo'; resultsStore.activeComboId = combo;
+  const r = resultsStore.results!;
+  const up = r.reactions.reduce((t, x) => t + x.rz, 0);
+  const down = (loads: typeof modelStore.loads) => -loads.reduce((t, l) => t + loadAction(l, { x: 0, y: 0 }).f.y, 0);
+  expect(up).toBeCloseTo(1.4 * 10 * 6, 9);
+  expect(down(resultsStore.screen.reactionLoads2D)).toBeCloseTo(up, 9);
+  expect(resultsStore.screen.reactionLoads2D).toEqual(displayedLoads2D());
+  expect(down(modelStore.model.loads)).toBeCloseTo(10 * 6, 9);
+});

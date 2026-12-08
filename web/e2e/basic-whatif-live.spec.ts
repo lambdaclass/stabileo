@@ -23,6 +23,8 @@ test.describe('@slow explore live', () => {
     await expect.poll(async () => (await frame()).drawn).toBe(true);
     const before = (await frame()).maxMoment!;
     expect(before).toBeCloseTo(10 * 6 ** 2 / 8, 9);
+    const distributed = () => page.evaluate(() => window.__stabileo.allLoads().find(load => load.type === 'distributed')!.data as { qI: number; qJ: number });
+    const original = await distributed();
 
     // A slower machine: each solve then spans frames, so the frames between an edit and its solve are sampled.
     const cdp = await page.context().newCDPSession(page);
@@ -57,6 +59,7 @@ test.describe('@slow explore live', () => {
 
     await expect(panel.locator('.wif-val').first()).toHaveText('3.00×');
     await expect(panel.getByTestId('whatif-diagram-moment')).toHaveClass(/active/);
+    expect(await distributed()).toMatchObject({ qI: 3 * original.qI, qJ: 3 * original.qJ });
     const last = await frame();
     expect(last.held).toBe(false);
     const fresh = await page.evaluate(() => window.__stabileo.freshMaxMoment());
@@ -428,4 +431,427 @@ test('@slow known wrong result: #2491 Explore identifies the held paint and resu
   await expect.poll(() => page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(true);
   await expect(paint).toHaveClass(/active/);
   await expect(page.getByTestId('whatif-show-results')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('@slow explore live clears a painted interior peak when live calculation is disabled during an edit', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => !!window.__stabileoActions);
+  await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+  await page.evaluate(() => window.__stabileoActions.setLiveCalc(true));
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await page.getByTestId('rb-cmd-momentY').click();
+  const frame = () => page.evaluate(() => window.__stabileo.screenFrame());
+  await expect.poll(async () => (await frame()).maxMoment).toBeCloseTo(10 * 6 ** 2 / 8, 9);
+  expect(await page.evaluate(() => window.__stabileo.freshMaxMoment())).toBeCloseTo(10 * 6 ** 2 / 8, 9);
+  const held = await page.evaluate(async () => {
+    window.__stabileoActions.updateSection(1, { iy: 0.000196 });
+    for (let i = 0; i < 10; i++) {
+      await new Promise(requestAnimationFrame);
+      const painted = window.__stabileo.screenFrame();
+      if (painted.held) {
+        const drawn = window.__stabileo.hasDrawnResults();
+        window.__stabileoActions.setLiveCalc(false);
+        return { ...painted, drawn };
+      }
+    }
+    return window.__stabileo.screenFrame();
+  });
+  expect(held).toMatchObject({ drawn: true, held: true, diagram: 'moment' });
+  await expect.poll(frame).toMatchObject({ drawn: false, held: false, diagram: 'none', maxMoment: null });
+  await page.evaluate(async () => {
+    await new Promise(resolve => setTimeout(resolve, 600));
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
+  expect(await frame()).toMatchObject({ drawn: false, held: false, diagram: 'none', maxMoment: null });
+  expect(await page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(false);
+});
+
+test('@slow #1927 the point probe reads the moment before and after a live re-solve, and nothing on the held canvas', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+  await page.evaluate(() => window.__stabileoActions.setLiveCalc(true));
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await page.getByTestId('rb-cmd-momentY').click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.screenFrame().diagram)).toBe('moment');
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T12:00:01Z'));
+  const labels = await page.evaluateHandle(() => {
+    const captured: string[] = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(...args) {
+      if (/kN·m\b/.test(args[0])) captured.push(args[0]);
+      return fillText.apply(this, args);
+    };
+    return captured;
+  });
+  const probe = async () => {
+    await labels.evaluate(values => { values.length = 0; });
+    await page.evaluate(() => {
+      const h = window.__stabileo;
+      const ends = h.elementEnds(h.elementIds()[0])!;
+      const a = h.nodeScreenPos(ends.i)!, b = h.nodeScreenPos(ends.j)!;
+      document.querySelector('.viewport2d-wrapper > canvas')!.dispatchEvent(new MouseEvent('mousemove', {
+        clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2, bubbles: true,
+      }));
+    });
+    await page.clock.runFor(32);
+    return labels.evaluate(values => [...values]);
+  };
+  const moment = async () => {
+    const values = await probe();
+    const label = values.find(value => value.startsWith('M = '));
+    expect(label).toMatch(/^M = [\d.,]+ kN·m\b/);
+    const moment = Number(label!.split(' ')[2]!.replace(',', '.'));
+    expect(values.some(value => /^[-+\d.,]+ kN·m\b/.test(value) && Number(value.split(' ')[0]!.replace(',', '.')) === moment), JSON.stringify(values)).toBe(true);
+    return moment;
+  };
+  expect(await moment()).toBe(45);
+  await page.evaluate(() => window.__stabileoActions.updateLoad(1, { qI: -20, qJ: -20 }));
+  await page.clock.runFor(16);
+  expect(await page.evaluate(() => window.__stabileo.screenFrame().held)).toBe(true);
+  expect(await page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
+  expect((await probe()).some(value => value.startsWith('M = '))).toBe(false);
+  await expect.poll(async () => {
+    await page.clock.runFor(64);
+    return page.evaluate(() => window.__stabileo.screenFrame().held);
+  }).toBe(false);
+  expect(await moment()).toBe(90);
+});
+
+test('@slow #1927 both envelope branches are labelled on hover and click', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.evaluate(() => window.__stabileoActions.loadModelData({
+    name: 'Opposite tip loads',
+    materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3, rho: 78.5 }],
+    sections: [{ id: 1, name: 'Beam', a: 0.01, iy: 0.0001, iz: 0.0001, j: 0.00001 }],
+    nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 4, y: 0, z: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }],
+    supports: [{ id: 1, nodeId: 1, type: 'fixed' }],
+    loads: [-10, 5].map((fz, i) => ({ type: 'nodal', data: { id: i + 1, nodeId: 2, fx: 0, fz, my: 0, caseId: i + 1 } })),
+    plates: [], quads: [], constraints: [],
+    loadCases: [{ id: 1, name: 'Down', type: 'D' }, { id: 2, name: 'Up', type: 'L' }],
+    combinations: [1, 2].map(id => ({ id, name: 'Unit ' + id, factors: [{ caseId: id, factor: 1 }] })),
+  }));
+  await page.getByTestId('rb-cmd-load').click();
+  await page.locator('.combos-fold > summary').click();
+  await page.getByTestId('load-cases-toggle').check();
+  await page.getByTestId('selfweight-toggle').uncheck();
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await page.getByTestId('rb-cmd-momentY').click();
+  await page.getByTestId('results-view-bar').locator('select').first().selectOption('envelope');
+  const labels = await page.evaluateHandle(() => {
+    const values = new Set<string>();
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    let canvas: HTMLCanvasElement | null = null;
+    CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+      if (this.canvas === canvas) values.clear();
+      return clear.apply(this, args);
+    };
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(...args) {
+      if (args[0].startsWith('M ')) { canvas = this.canvas; values.add(args[0]); }
+      return fillText.apply(this, args);
+    };
+    return values;
+  });
+  const midpoint = await page.evaluate(() => {
+    const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  });
+  const check = async () => {
+    await expect.poll(() => labels.evaluate(values => [...values].flatMap(label => {
+      const match = /^M (Min|Max) = ([-\d.,]+) kN·m$/.exec(label);
+      return match ? [[match[1], Number(match[2]!.replace(',', '.'))]] : [];
+    }).sort())).toEqual([['Max', 5 * 2], ['Min', -10 * 2]]);
+  };
+  await page.mouse.move(midpoint.x, midpoint.y);
+  await check();
+  await page.mouse.click(midpoint.x, midpoint.y);
+  await page.mouse.move(midpoint.x, midpoint.y - 40);
+  await labels.evaluate(values => values.clear());
+  await page.mouse.move(midpoint.x + 3, midpoint.y - 41);
+  await check();
+  await page.getByTestId('rb-settings').click();
+  await page.getByTestId('cfg-units').selectOption('MKS');
+  await expect.poll(() => labels.evaluate(values => [...values].filter(label => label.endsWith(' tf·m')).sort()))
+    .toEqual([expect.stringMatching(/^M Max = 1[.,]02/), expect.stringMatching(/^M Min = -2[.,]04/)]);
+
+});
+
+async function loadXZCantilever(page: import('@playwright/test').Page, inclined: boolean) {
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => window.__stabileo?.solverReady());
+  await page.evaluate(async inclined => {
+    await window.__stabileoActions.loadExample('cantilever-point');
+    const file = JSON.parse(window.__stabileo.serializeProject());
+    file.snapshot.drawPlane2D = 'xz';
+    for (const [, node] of file.snapshot.nodes) {
+      node.z = 1 + (inclined ? node.x / 2 : 0);
+      node.y = 0;
+    }
+    const load = file.snapshot.loads[0];
+    load.type = 'nodal3d';
+    load.data = { ...load.data, fy: 0, mx: 0, mz: 0 };
+    await window.__stabileoActions.loadProject(file);
+    await window.__stabileoActions.solve();
+  }, inclined);
+  expect(await page.evaluate(() => window.__stabileo.verticalReaction2D())).toBeCloseTo(15, 9);
+}
+
+test('@slow #1927 node hover uses the drawn XZ coordinates and the support reaction at that node', async ({ page }) => {
+  await loadXZCantilever(page, false);
+  await page.getByTestId('rb-cmd-none').click();
+  await page.getByTestId('rb-cmd-select').click();
+  const point = await page.evaluate(() => window.__stabileo.nodeScreenPos(1)!);
+  const text = await page.evaluateHandle(() => {
+    const lines: string[] = [];
+    const fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(...args) { lines.push(args[0]); return fill.apply(this, args); };
+    return lines;
+  });
+  await page.mouse.move(point.x, point.y);
+  await expect.poll(() => text.evaluate(lines => [...new Set(lines)].slice(-50))).toContain('Node 1');
+  await expect.poll(() => text.evaluate(lines => lines.findLast(line => /^R:/.test(line))))
+    .toMatch(/^R: -?0(?:[.,]0+)?; 15(?:[.,]0+)?(?: ± [^ ]+)? kN$/);
+  await expect.poll(() => text.evaluate(lines => lines.some(line => /^\(0(?:[.,]0+)?, 1(?:[.,]0+)?\) m/.test(line)))).toBe(true);
+  const tip = await page.evaluate(() => window.__stabileo.nodeScreenPos(2)!);
+  await page.mouse.move(tip.x, tip.y);
+  await expect.poll(() => text.evaluate(lines => lines.includes('Node 2'))).toBe(true);
+  await text.evaluate(lines => { lines.length = 0; });
+  await page.mouse.move(tip.x + 1, tip.y);
+  await expect.poll(() => text.evaluate(lines => lines.includes('Node 2'))).toBe(true);
+  expect(await text.evaluate(lines => lines.some(line => /^R:/.test(line)))).toBe(false);
+});
+
+test('@slow #1927 — the XZ section marker is perpendicular to the inclined member on the canvas', async ({ page }) => {
+  await loadXZCantilever(page, true);
+  await openAdvancedFunction(page, 'stress');
+  const endpoints = await page.evaluate(() => [window.__stabileo.nodeScreenPos(1)!, window.__stabileo.nodeScreenPos(2)!]);
+  const [a, b] = endpoints;
+  const segments = await page.evaluateHandle(() => {
+    const lines: number[][] = [];
+    let start: [number, number] | undefined;
+    const proto = CanvasRenderingContext2D.prototype;
+    const move = proto.moveTo, line = proto.lineTo;
+    proto.moveTo = function(x, y) {
+      start = this.strokeStyle === '#4ecdc4' && this.lineWidth === 2 ? [x, y] : undefined;
+      return move.call(this, x, y);
+    };
+    proto.lineTo = function(x, y) {
+      if (start) lines.push([x - start[0], y - start[1]]);
+      start = undefined;
+      return line.call(this, x, y);
+    };
+    return lines;
+  });
+  await page.mouse.click((a.x + b.x) / 2, (a.y + b.y) / 2);
+  await expect.poll(() => segments.evaluate(lines => lines.length)).toBeGreaterThan(0);
+  const [dx, dy] = await segments.evaluate(lines => lines.at(-1)!);
+  const bx = b.x - a.x, by = b.y - a.y;
+  expect(Math.abs(by)).toBeGreaterThan(1);
+  expect((dx * bx + dy * by) / (Math.hypot(dx, dy) * Math.hypot(bx, by))).toBeCloseTo(0, 9);
+});
+
+async function loadTwoPointEnvelope(page: import('@playwright/test').Page) {
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => window.__stabileo?.solverReady());
+  await page.evaluate(() => window.__stabileoActions.loadModelData({
+    name: 'Two point loads',
+    materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3, rho: 78.5, fy: 250 }],
+    sections: [{ id: 1, name: 'Beam', a: 0.01, iy: 0.0001, iz: 0.0001, j: 0.00001, b: 0.1, h: 0.2, shape: 'rect' }],
+    nodes: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 6, y: 0, z: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }],
+    supports: [{ id: 1, nodeId: 1, type: 'fixed' }, { id: 2, nodeId: 2, type: 'fixed' }],
+    loads: [1, 5].map((a, i) => ({ type: 'pointOnElement', data: { id: i + 1, elementId: 1, a, p: -10, caseId: i + 1 } })),
+    plates: [], quads: [], constraints: [],
+    loadCases: [{ id: 1, name: 'Near', type: 'D' }, { id: 2, name: 'Far', type: 'L' }],
+    combinations: [1, 2].map(id => ({ id, name: 'Unit ' + id, factors: [{ caseId: id, factor: 1 }] })),
+  }));
+  await page.getByTestId('rb-cmd-load').click();
+  await page.locator('.combos-fold > summary').click();
+  await page.getByTestId('load-cases-toggle').check();
+  await page.getByTestId('selfweight-toggle').uncheck();
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await page.getByTestId('rb-cmd-momentY').click();
+  await page.getByTestId('results-view-bar').locator('select').first().selectOption('envelope');
+}
+
+async function clickAtThreeQuarters(page: import('@playwright/test').Page) {
+  const at = await page.evaluate(() => {
+    const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+    return { x: a.x + 0.75 * (b.x - a.x), y: a.y + 0.75 * (b.y - a.y) };
+  });
+  await page.mouse.click(at.x, at.y);
+}
+
+test('@slow #1927 the section panel computes no stresses from an envelope, which is no load state', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  await openAdvancedFunction(page, 'stress');
+  await clickAtThreeQuarters(page);
+  await expect(page.getByTestId('stress-envelope-no-state')).toBeVisible();
+  await expect(page.getByTestId('stress-envelope-no-state')).toContainText(/envolvente|envelope/i);
+});
+
+for (const inclined of [true, false]) {
+  test(`@slow #1927 a point load clicked onto ${inclined ? 'an inclined' : 'a level'} member in the XZ plane lands where it was clicked`, async ({ page }) => {
+    await loadXZCantilever(page, inclined);
+    await page.getByTestId('rb-cmd-load').click();
+    const before = await page.evaluate(() => window.__stabileo.allLoads().filter(l => l.type === 'pointOnElement').length);
+    const at = await page.evaluate(() => {
+      const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+      return { x: a.x + 0.5 * (b.x - a.x), y: a.y + 0.5 * (b.y - a.y) };
+    });
+    await page.mouse.click(at.x, at.y);
+    await expect.poll(() => page.evaluate(() => window.__stabileo.allLoads().filter(l => l.type === 'pointOnElement').length)).toBe(before + 1);
+    const placed = await page.evaluate(() => {
+      const nodes = new Map<number, { x: number; y: number; z: number }>(JSON.parse(window.__stabileo.serializeProject()).snapshot.nodes);
+      const i = nodes.get(1)!, j = nodes.get(2)!;
+      const load = window.__stabileo.allLoads().filter(l => l.type === 'pointOnElement').at(-1)!;
+      return { a: (load.data as { a: number }).a, length: Math.hypot(j.x - i.x, j.y - i.y, j.z - i.z) };
+    });
+    expect(placed.length).toBeGreaterThan(1);
+    expect(placed.a / placed.length).toBeCloseTo(0.5, 2);
+  });
+}
+
+test('@slow #1927 the flexure check takes no demand from an envelope, which is no load state', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  await openAdvancedFunction(page, 'cirsocFlex');
+  const mu = page.getByText('Mu [kN·m]', { exact: true }).locator('..').locator('input');
+  const before = await mu.inputValue();
+  await page.getByTestId('flex-pick-loads').click();
+  await expect(page.locator('.fp-note-live')).toBeVisible();
+  await clickAtThreeQuarters(page);
+  await expect(page.locator('.fp-note-live')).toHaveCount(0);
+  await expect(page.locator('.fp-note').filter({ hasText: /envelope/i })).toBeVisible();
+  expect(await mu.inputValue()).toBe(before);
+});
+
+test('@slow #1927 the flexure check takes its demand from a chosen combination', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  await page.getByTestId('results-view-bar').locator('select').first().selectOption('combo_2');
+  await openAdvancedFunction(page, 'cirsocFlex');
+  const mu = page.getByText('Mu [kN·m]', { exact: true }).locator('..').locator('input');
+  await page.getByTestId('flex-pick-loads').click();
+  await clickAtThreeQuarters(page);
+  await expect(page.locator('.fp-note-live')).toHaveCount(0);
+  await expect(page.locator('.fp-note').filter({ hasText: /member|barra/i })).toBeVisible();
+  expect(Math.abs(Number(await mu.inputValue()))).toBeCloseTo(35 / 18, 1);
+});
+
+test('@slow #1927 the stress colour map paints no stresses from an envelope, which is no load state', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  await page.getByTestId('rb-cmd-stress').click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('colorMap');
+  await expect(page.getByTestId('colour-map-envelope-no-state')).toBeVisible();
+  await expect(page.locator('.cs-legend')).toHaveCount(0);
+});
+
+test('@slow #1927 the stress colour map paints a chosen combination', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  await page.getByTestId('results-view-bar').locator('select').first().selectOption('combo_2');
+  await page.getByTestId('rb-cmd-stress').click();
+  await expect(page.locator('.cs-legend')).toBeVisible();
+  await expect(page.getByTestId('colour-map-envelope-no-state')).toHaveCount(0);
+});
+
+test('@slow #1927 a moment reads with one sign in a combination and in the envelope: hover, click, section panel and diagram labels', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  const texts = await page.evaluateHandle(() => {
+    const values = new Set<string>();
+    const canvas = document.querySelector('.viewport2d-wrapper > canvas');
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+      if (this.canvas === canvas) values.clear();
+      return clear.apply(this, args);
+    };
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(...args) {
+      if (this.canvas === canvas) values.add(args[0]);
+      return fillText.apply(this, args);
+    };
+    return values;
+  });
+  const at = await page.evaluate(() => {
+    const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+    return { x: a.x + 0.75 * (b.x - a.x), y: a.y + 0.75 * (b.y - a.y) };
+  });
+  const num = (s: string) => Number(s.replace(',', '.'));
+  const read = () => texts.evaluate(values => [...values]);
+  const probe = async (pattern: RegExp) => {
+    await expect.poll(async () => (await read()).some(v => pattern.test(v))).toBe(true);
+    return (await read()).flatMap(v => { const m = pattern.exec(v); return m ? [m.slice(1)] : []; });
+  };
+  const labels = async () => {
+    await expect.poll(async () => (await read()).some(v => /^-?[\d.,]+ kN·m$/.test(v))).toBe(true);
+    return (await read()).filter(v => /^-?[\d.,]+ kN·m$/.test(v)).map(v => num(v.split(' ')[0]!));
+  };
+  const hoverAndClick = async (pattern: RegExp) => {
+    await page.mouse.move(at.x, at.y);
+    const hovered = await probe(pattern);
+    await page.mouse.click(at.x, at.y);
+    await page.mouse.move(at.x, at.y - 40);
+    await texts.evaluate(values => values.clear());
+    await page.mouse.move(at.x + 3, at.y - 41);
+    const clicked = await probe(pattern);
+    await page.mouse.click(at.x, at.y - 120);
+    return { hovered, clicked };
+  };
+
+  const envelope = await hoverAndClick(/^M (Min|Max) = ([-\d.,]+) kN·m$/);
+  for (const reading of [envelope.hovered, envelope.clicked]) {
+    const byName = Object.fromEntries(reading.map(([name, v]) => [name, num(v!)]));
+    expect(byName.Min).toBeCloseTo(-5 / 18, 2);
+    expect(byName.Max).toBeCloseTo(35 / 18, 2);
+  }
+  const envelopeLabels = await labels();
+  expect(envelopeLabels).toContain(-6.94);
+  expect(envelopeLabels).not.toContain(6.94);
+  expect(envelopeLabels).toContain(2.31);
+  expect(envelopeLabels).not.toContain(-2.31);
+
+  await page.getByTestId('results-view-bar').locator('select').first().selectOption('combo_1');
+  await texts.evaluate(values => values.clear());
+  const combination = await hoverAndClick(/^M = ([-\d.,]+) kN·m$/);
+  for (const reading of [combination.hovered, combination.clicked]) {
+    expect(reading).toHaveLength(1);
+    expect(num(reading[0]![0]!)).toBeCloseTo(-5 / 18, 2);
+  }
+  const combinationLabels = await labels();
+  expect(combinationLabels).toContain(-6.94);
+  expect(combinationLabels).not.toContain(6.94);
+  expect(combinationLabels).toContain(-1.39);
+  expect(combinationLabels).not.toContain(1.39);
+
+  await openAdvancedFunction(page, 'stress');
+  await page.mouse.click(at.x, at.y);
+  const panelMoment = page.locator('.ssp-force').filter({ has: page.locator('.ssp-force-label', { hasText: /^M$/ }) }).locator('.ssp-force-value');
+  await expect(panelMoment).toHaveText(/kN·m/);
+  expect(num((await panelMoment.innerText()).split(' ')[0]!)).toBeCloseTo(-5 / 18, 2);
+});
+
+test('@slow #1927 hovering a withheld envelope stress map gives the envelope reason, not a diagram-extrema notice', async ({ page }) => {
+  await loadTwoPointEnvelope(page);
+  await page.getByTestId('rb-cmd-stress').click();
+  await expect(page.getByTestId('colour-map-envelope-no-state')).toBeVisible();
+  const texts = await page.evaluateHandle(() => {
+    const values: string[] = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(...args) {
+      values.push(args[0]);
+      return fillText.apply(this, args);
+    };
+    return values;
+  });
+  const at = await page.evaluate(() => {
+    const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+    return { x: a.x + 0.75 * (b.x - a.x), y: a.y + 0.75 * (b.y - a.y) };
+  });
+  await page.mouse.move(at.x, at.y);
+  const reason = await page.getByTestId('colour-map-envelope-no-state').innerText();
+  await expect.poll(() => texts.evaluate(values => values.some(v => v.startsWith('x/L')))).toBe(true);
+  const drawn = await texts.evaluate(values => [...values]);
+  expect(drawn).toContain(reason.trim());
+  expect(drawn.some(v => /extrem/i.test(v))).toBe(false);
 });

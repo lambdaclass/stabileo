@@ -94,54 +94,21 @@ fn cross(e: &PElem, fx: &Q, fz: &Q) -> Q {
     &e.dx * fz - &e.dz * fx
 }
 
-fn mp_interval(sec: &PlasticSectionData, fy: f64, over: Option<f64>) -> Result<Option<(Q, Q)>, String> {
-    if let Some(v) = over {
-        let m = q(v).ok_or("non-finite Mp override")?;
-        if !m.is_positive() {
-            return Err("Mp override must be positive".into());
+fn mp_interval(sec: &PlasticSectionData, strength: PlasticStrength<f64>) -> Result<Option<(Q, Q)>, String> {
+    let fy = match strength {
+        PlasticStrength::YieldStress(fy) => fy,
+        PlasticStrength::Prescribed(v) => {
+            let m = q(v).ok_or("non-finite Mp override")?;
+            if !m.is_positive() {
+                return Err("Mp override must be positive".into());
+            }
+            return Ok(Some((m.clone(), m)));
         }
-        return Ok(Some((m.clone(), m)));
-    }
-    let fyk = q(fy).ok_or("non-finite fy")? * qi(1000);
-    if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        let (b, h) = (q(b).ok_or("non-finite b")?, q(h).ok_or("non-finite h")?);
-        let m = fyk * &b * &h * &h / qi(4);
-        if !m.is_positive() {
-            return Err("non-positive plastic moment".into());
-        }
-        Ok(Some((m.clone(), m)))
-    } else if sec.iz > 1e-20 {
-        Ok(Some(approx_mp(&fyk, sec.iz, sec.a)?))
-    } else {
-        Ok(None)
-    }
-}
-
-/// Enclosure of the solvers' approximate plastic moment `fyk · 1.15 · I/(h/2)`
-/// with `h = √(12 I / A)` (the root bracketed by adjacent f64 values).
-pub(super) fn approx_mp(fyk: &Q, i: f64, a: f64) -> Result<(Q, Q), String> {
-    let iz = q(i).ok_or("non-finite I")?;
-    let a = q(a).ok_or("non-finite A")?;
-    if !a.is_positive() {
-        return Err("non-positive section area".into());
-    }
-    let x = qi(12) * &iz / &a;
-    let r = to_f64(&x).sqrt();
-    if !r.is_finite() || r <= 0.0 {
-        return Err("section height out of range".into());
-    }
-    let (mut lo, mut hi) = (r, r);
-    while q(lo).ok_or("range")?.pow(2) > x {
-        lo = lo.next_down();
-    }
-    while q(hi).ok_or("range")?.pow(2) < x {
-        hi = hi.next_up();
-    }
-    if lo <= 0.0 {
-        return Err("section height out of range".into());
-    }
-    let k = fyk * qr(23, 20) * qi(2) * iz;
-    Ok((&k / q(hi).unwrap(), &k / q(lo).unwrap()))
+    };
+    Ok(crate::solver::plastic_capacity::plastic_moment_2d(sec, fy)?.map(|m| {
+        let m = q(m).unwrap();
+        (m.clone(), m)
+    }))
 }
 
 fn support_restrains(s: &SolverSupport) -> Result<[bool; 3], String> {
@@ -269,14 +236,6 @@ pub fn build_model(input: &PlasticInput) -> Result<PlasticModel, String> {
     }
 
     let mut nodal = vec![[Q::zero(), Q::zero(), Q::zero()]; nn];
-    let mut mp_by_sec: HashMap<usize, Option<(Q, Q)>> = HashMap::new();
-    for (sid, sec) in &input.sections {
-        let sec_id: usize = sid.parse().map_err(|_| format!("section id {sid:?} is not a number"))?;
-        let over = input.mp_overrides.as_ref().and_then(|m| m.get(sid)).copied();
-        let fy = input.materials.get(&sec.material_id.to_string()).and_then(|m| m.fy).unwrap_or(250.0);
-        mp_by_sec.insert(sec_id, mp_interval(sec, fy, over)?);
-    }
-
     let mut elem_list: Vec<&SolverElement> = crate::ordered::values(&s.elements).collect();
     elem_list.sort_by_key(|e| e.id);
     let eidx: HashMap<usize, usize> = elem_list.iter().enumerate().map(|(i, e)| (e.id, i)).collect();
@@ -306,7 +265,11 @@ pub fn build_model(input: &PlasticInput) -> Result<PlasticModel, String> {
             l,
             rel_i,
             rel_j,
-            mp: mp_by_sec.get(&el.section_id).cloned().flatten(),
+            mp: match input.capacity_data(el) {
+                Some((sec, strength)) => mp_interval(sec, strength)?,
+                None if el.elem_type == "frame" => return Err(crate::solver::plastic::no_plastic_capacity_message(el.id, el.section_id)),
+                None => None,
+            },
             loads: Vec::new(),
             pieces: Vec::new(),
         });
@@ -473,6 +436,66 @@ fn bernstein_abs_bound(c: &[Q; 4], a: &Q, b: &Q, tol: &Q, depth: u32) -> Q {
     let l = bernstein_abs_bound(c, a, &mid, tol, depth - 1);
     let r = bernstein_abs_bound(c, &mid, b, tol, depth - 1);
     l.max(r)
+}
+
+fn field_at_mechanism(
+    model: &PlasticModel, field: &StaticField, mechanism: &MechanismCheck,
+) -> Option<StaticField> {
+    let lambda = &mechanism.lambda_upper;
+    let scale = lambda / &field.lambda;
+    let base: Vec<Q> = field.elems.iter().flatten().map(|x| x * &scale).collect();
+    let (mut rows, _) = equilibrium_rows(model);
+    let mut rhs = vec![Q::zero(); rows.len()];
+    for (member, t, _) in &mechanism.hinges {
+        let index = model.elems.iter().position(|e| e.id == *member)?;
+        let e = &model.elems[index];
+        let (capacity, high) = e.mp.as_ref()?;
+        if capacity != high { return None; }
+        let pc = e.pieces.iter().find(|p| p.a <= *t && *t <= p.b)?;
+        let lm = if t.is_zero() { Q::zero() } else if t.is_one() { elem_end_moment_load(e) } else { eval_poly(&pc.c, t) };
+        let mut row = vec![Q::zero(); base.len()];
+        let j = 3 * index;
+        let shear = cross(e, &base[j], &base[j + 1]);
+        let moment = t * &shear - &base[j + 2] - lambda * lm;
+        row[j] = -t * &e.dz;
+        row[j + 1] = t * &e.dx;
+        row[j + 2] = -Q::one();
+        rows.push(row);
+        rhs.push(moment.signum() * capacity - moment);
+        if pc.a < *t && *t < pc.b {
+            let mut tangent = vec![Q::zero(); base.len()];
+            tangent[j] = -&e.dz;
+            tangent[j + 1] = e.dx.clone();
+            rows.push(tangent);
+            rhs.push(lambda * (&pc.c[1] + qi(2) * &pc.c[2] * t + qi(3) * &pc.c[3] * t * t) - shear);
+        }
+    }
+    loop {
+        let correction = rref_solve(&rows, Some(&rhs), base.len()).ok()?.particular?;
+        let candidate = to_static(base.iter().zip(correction).map(|(v, d)| v + d).collect(), lambda.clone());
+        let violation = model.elems.iter().zip(&candidate.elems).enumerate().find_map(|(index, (e, f))| {
+            let capacity = &e.mp.as_ref()?.0;
+            let [fx, fz, mi] = f;
+            let (t, moment) = if mi.abs() > *capacity {
+                (Q::zero(), -mi)
+            } else {
+                let mj = -mi + cross(e, fx, fz) - lambda * elem_end_moment_load(e);
+                if mj.abs() <= *capacity { return None; }
+                (Q::one(), mj)
+            };
+            let j = 3 * index;
+            let mut row = vec![Q::zero(); base.len()];
+            row[j] = -&t * &e.dz;
+            row[j + 1] = &t * &e.dx;
+            row[j + 2] = -Q::one();
+            let base_moment = &t * (cross(e, &base[j], &base[j + 1]) - lambda * elem_end_moment_load(e)) - &base[j + 2];
+            Some((row, moment.signum() * capacity - base_moment))
+        });
+        match violation {
+            Some((row, delta)) => { rows.push(row); rhs.push(delta); }
+            None => return Some(candidate),
+        }
+    }
 }
 
 /// Result of a successful static check.
@@ -715,6 +738,83 @@ fn equilibrium_system(model: &PlasticModel) -> Result<Equilibrium, String> {
     let r = rref_solve(&rows, Some(&rhs), 3 * model.elems.len())?;
     let xp = r.particular.ok_or("the loads admit no equilibrium state (the structure cannot carry them)")?;
     Ok(Equilibrium { xp, null: r.null_basis })
+}
+
+pub(crate) fn truss_axial_factor(model: &PlasticModel, capacities: &HashMap<usize, f64>) -> Result<Option<(f64, f64)>, String> {
+    lp_work(model).initial().check_engine_budget()?;
+    let eq = equilibrium_system(model)?;
+    let free_translations = model.restrained.iter().flat_map(|r| &r[..2]).filter(|&&held| !held).count();
+    if model.elems.len() != free_translations + eq.null.len() {
+        return Ok(None);
+    }
+    let mut rows = Vec::new();
+    let mut squared_limit: Option<Q> = None;
+    for (index, element) in model.elems.iter().enumerate() {
+        let Some(&capacity) = capacities.get(&element.id) else { continue };
+        let capacity = q(capacity).filter(|v| v.is_positive()).ok_or("invalid axial yield force")?;
+        let axial = |field: &[Q]| &field[3 * index] * &element.dx + &field[3 * index + 1] * &element.dz;
+        let force = axial(&eq.xp);
+        let capacity2 = capacity.pow(2) * &element.l2;
+        if eq.null.is_empty() {
+            if !force.is_zero() {
+                let squared = capacity2 / force.pow(2);
+                squared_limit = Some(match squared_limit { Some(previous) => previous.min(squared), None => squared });
+            }
+            continue;
+        }
+        let (inner, outer) = if let Some(length) = &element.l {
+            let bound = capacity * length;
+            (bound.clone(), bound)
+        } else {
+            let (lo, hi) = super::exact::sqrt_f64_bounds(&capacity2)?;
+            (q(lo).ok_or("invalid inner capacity")?, q(hi).ok_or("invalid outer capacity")?)
+        };
+        let mut positive: Vec<Q> = eq.null.iter().map(|v| axial(v)).collect();
+        positive.push(force);
+        let mut negative: Vec<Q> = positive.iter().map(|v| -v).collect();
+        positive.extend([inner.clone(), outer.clone()]);
+        negative.extend([inner, outer]);
+        rows.extend([positive, negative]);
+    }
+    if eq.null.is_empty() {
+        return squared_limit.as_ref().map(super::exact::sqrt_f64_bounds).transpose();
+    }
+    let Some(projected) = project_axial_constraints(rows, eq.null.len(), 3) else { return Ok(None) };
+    let limit = |bound: usize| projected.iter().filter(|row| row[0].is_positive()).map(|row| &row[bound] / &row[0]).min();
+    let (Some(inner), Some(outer)) = (limit(1), limit(2)) else { return Ok(None) };
+    Ok(Some((
+        to_f64_down(&inner).ok_or("axial limit out of range")?,
+        to_f64_up(&outer).ok_or("axial limit out of range")?,
+    )))
+}
+
+fn project_axial_constraints(mut rows: Vec<Vec<Q>>, variables: usize, retained: usize) -> Option<Vec<Vec<Q>>> {
+    use super::plastic_budget::{EXACT_CELL_BYTES, MAX_EXACT_BITS, MAX_EXACT_WORKSPACE_BYTES};
+    for remaining in (1..=variables).rev() {
+        let (mut lower, mut upper, mut next) = (Vec::new(), Vec::new(), Vec::new());
+        for row in rows {
+            let coefficient = &row[0];
+            if coefficient.is_zero() {
+                next.push(row[1..].to_vec());
+            } else {
+                let normalized: Vec<Q> = row[1..].iter().map(|v| v / coefficient.abs()).collect();
+                if coefficient.is_positive() { upper.push(normalized); } else { lower.push(normalized); }
+            }
+        }
+        let count = next.len().saturating_add(lower.len().saturating_mul(upper.len()));
+        if count.saturating_mul(remaining - 1 + retained).saturating_mul(EXACT_CELL_BYTES) > MAX_EXACT_WORKSPACE_BYTES / 2 {
+            return None;
+        }
+        for lo in &lower {
+            for hi in &upper {
+                let row: Vec<Q> = lo.iter().zip(hi).map(|(l, u)| l + u).collect();
+                if row.iter().any(|v| v.numer().bits().max(v.denom().bits()) > MAX_EXACT_BITS) { return None; }
+                next.push(row);
+            }
+        }
+        rows = next;
+    }
+    Some(rows)
 }
 
 fn equilibrium_equation_count(model: &PlasticModel) -> usize {
@@ -1629,6 +1729,13 @@ pub fn plastic_candidates(model: &PlasticModel, solver: Option<&PlasticResult>) 
             break;
         }
     }
+    if let (Some((field, lower, _)), Some((_, upper))) = (&best_static, &best_mech) {
+        if lower.lambda_lower < upper.lambda_upper {
+            if let Some(candidate) = field_at_mechanism(model, field, upper) {
+                consider(candidate, "mechanism yield sections", &mut best_static);
+            }
+        }
+    }
     let (static_field, static_check, lower_source) = match best_static {
         Some((f, c, s)) => (Some(f), Some(c), Some(s)),
         None => (None, None, None),
@@ -1777,10 +1884,26 @@ fn collapse_2d(input: &PlasticInput, solver: Option<&PlasticResult>) -> PlasticC
 }
 
 /// Run the incremental plastic solver and certify its collapse load factor.
+/// Released from PL-2D-INVARIANCE (#758) only where its exact bounds meet to 1e-6 at the solver's factor.
 pub fn certify_plastic_2d(input: &PlasticInput) -> Result<CertifiedPlastic2D, String> {
-    super::finite::check_input(input)?;
-    crate::known_issues::refuse(&crate::known_issues::for_2d(&input.solver, crate::known_issues::Analysis::Plastic))?;
-    certify_plastic_2d_body(input)
+    let out = certify_plastic_2d_body(input)?;
+    let mut diagnostics = crate::known_issues::for_2d(&input.solver, crate::known_issues::Analysis::Plastic);
+    if collapse_is_certified(&out) {
+        diagnostics.retain(|d| d.phase.as_deref() != Some("PL-2D-INVARIANCE"));
+    }
+    crate::known_issues::refuse(&diagnostics)?;
+    Ok(out)
+}
+
+pub(crate) fn narrow_collapse_interval(lo: f64, up: f64, lambda: f64) -> bool {
+    lambda.is_finite() && lambda > 0.0 && lo <= up && up - lo <= 1e-6 * lambda
+}
+
+fn collapse_is_certified(out: &CertifiedPlastic2D) -> bool {
+    let (r, c) = (&out.results, &out.certificate);
+    let (Some(lo), Some(up)) = (c.lambda_lower, c.lambda_upper) else { return false };
+    let lambda = r.collapse_factor;
+    r.is_mechanism && c.certified && lambda == lo && c.solver_deviation.is_some_and(|d| d <= 1e-9) && narrow_collapse_interval(lo, up, lambda)
 }
 
 /// `certify_plastic_2d` without the #758 refusal; it exists only in the engine's unit-test build.
@@ -1804,6 +1927,44 @@ mod tests {
     thread_local! {
         pub(super) static COST_EVALUATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
         pub(super) static PHASE_WIDTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    #[test]
+    fn review8_incremental_release_requires_the_static_endpoint() {
+        let value = 100.0;
+        let mut out = CertifiedPlastic2D {
+            results: PlasticResult { collapse_factor: value, steps: vec![], hinges: vec![], is_mechanism: true, redundancy: 0, warnings: vec![] },
+            certificate: PlasticCertificate {
+                certified: true, lambda_lower: Some(value), lambda_upper: Some(value + 0.0000001), lower_source: None, mechanism: vec![],
+                solver_collapse_factor: Some(value), solver_within_bounds: Some(true), solver_deviation: Some(0.0), reason: None,
+            },
+        };
+        assert!(collapse_is_certified(&out));
+        for proposal in [value + 0.00000005, value + 0.0000001] {
+            out.results.collapse_factor = proposal;
+            out.certificate.solver_collapse_factor = Some(proposal);
+            assert!(!collapse_is_certified(&out));
+        }
+    }
+
+    #[test]
+    fn an_incremental_factor_outside_the_certified_interval_cannot_be_released() {
+        let value = 100.0;
+        let mut out = CertifiedPlastic2D {
+            results: PlasticResult { collapse_factor: value, steps: vec![], hinges: vec![], is_mechanism: true, redundancy: 0, warnings: vec![] },
+            certificate: PlasticCertificate {
+                certified: true, lambda_lower: Some(value), lambda_upper: Some(value), lower_source: None, mechanism: vec![],
+                solver_collapse_factor: Some(value), solver_within_bounds: Some(true), solver_deviation: Some(0.0), reason: None,
+            },
+        };
+        assert!(collapse_is_certified(&out));
+        for proposal in [value - 0.00000005, value + 0.00000005] {
+            out.results.collapse_factor = proposal;
+            out.certificate.solver_collapse_factor = Some(proposal);
+            out.certificate.solver_within_bounds = Some(false);
+            out.certificate.solver_deviation = Some((proposal - value).abs() / value);
+            assert!(!collapse_is_certified(&out));
+        }
     }
 
     fn assert_phase_cost_work(f: impl FnOnce()) {
@@ -1840,10 +2001,17 @@ mod tests {
         }
     }
 
+    fn issue_1261_input() -> crate::types::PlasticInput {
+        let bytes = include_bytes!("../../../testing/fuzz/corpus-regressions/plastic-lp-budget/issue-1261.bin");
+        let mut input: crate::types::PlasticInput = serde_json::from_slice(&bytes[2..]).unwrap();
+        let material = input.materials["0"].clone();
+        input.materials.insert("1".to_string(), material);
+        input
+    }
+
     #[test]
     fn mechanism_resource_refusal_is_preserved() {
-        let bytes = include_bytes!("../../../testing/fuzz/corpus-regressions/plastic-lp-budget/issue-1261.bin");
-        let input = serde_json::from_slice(&bytes[2..]).unwrap();
+        let input = issue_1261_input();
         let mut model = build_model(&input).unwrap();
         model.elems[0].dx = Q::from_integer(num_bigint::BigInt::one() << (super::super::plastic_budget::MAX_EXACT_BITS as usize + 1));
         let ends = vec![false; model.elems.len()];
@@ -1857,8 +2025,7 @@ mod tests {
 
     #[test]
     fn lp_work_matches_initial_samples() {
-        let bytes = include_bytes!("../../../testing/fuzz/corpus-regressions/plastic-lp-budget/issue-1261.bin");
-        let input = serde_json::from_slice(&bytes[2..]).unwrap();
+        let input = issue_1261_input();
         let original = build_model(&input).unwrap();
         for degree in 0..4 {
             for count in [1, 2, 7] {

@@ -174,12 +174,13 @@ export interface AdminSettings {
   usage_telemetry_enabled?: boolean;
   cloud_projects_enabled?: boolean;
   save_requires_account?: boolean;
+  assignments_enabled?: boolean;
   editor_requires_account?: boolean;
   cloud_projects_limit?: number;
   terms_version?: string;
 }
 
-export type AdminFlag = 'user_login_enabled' | 'usage_telemetry_enabled' | 'cloud_projects_enabled' | 'save_requires_account' | 'editor_requires_account';
+export type AdminFlag = 'user_login_enabled' | 'usage_telemetry_enabled' | 'cloud_projects_enabled' | 'save_requires_account' | 'assignments_enabled' | 'editor_requires_account';
 export type AdminSettingsUpdate = Partial<Record<AdminFlag, boolean>> & { cloud_projects_limit?: number };
 
 export type AutoresearchProviderId = 'openrouter_api_key' | 'vast_api_key' | 'hf_token' | 'openai_compat_api_key';

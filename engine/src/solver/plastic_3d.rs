@@ -763,24 +763,25 @@ fn solve_plastic_3d_contained(input: &PlasticInput3D) -> Result<PlasticResult3D,
     }
     let max_hinges = input.max_hinges.unwrap_or(30);
 
-    let mut mp_map: HashMap<usize, (f64, f64)> = HashMap::new();
-    for (sid, sec_data) in &input.sections {
-        let sec_id: usize = sid.parse().unwrap_or(0);
-        if let Some(o) = input.mp_overrides.as_ref().and_then(|m| m.get(sid)) {
-            mp_map.insert(sec_id, (o[0], o[1]));
-        } else {
-            let fy = input.materials.get(&sec_data.material_id.to_string()).and_then(|m| m.fy).unwrap_or(250.0);
-            mp_map.insert(sec_id, compute_plastic_moments_3d(sec_data, fy));
-        }
-    }
-
     // Curved beams become ordinary frame members first, so that hinges can
     // form on them like on any other member.
     let mut current_input = super::super::linear::expand_curved_beams_3d(&input.solver);
     let mut frames: Vec<&SolverElement3D> = current_input.elements.values().filter(|e| e.elem_type == "frame").collect();
     frames.sort_by_key(|e| e.id);
+    let mp_map: HashMap<_, _> = frames.iter().filter_map(|member| {
+        let (section, strength) = input.capacity_data(member)?;
+        let mp = match strength {
+            PlasticStrength::Prescribed([y, z]) => (y, z),
+            PlasticStrength::YieldStress(fy) => {
+                let [y, z] = super::super::plastic_capacity::plastic_moments_3d(section, fy)
+                    .map(|mp| mp.map_or(f64::NAN, |mp| mp.unwrap_or(f64::INFINITY)));
+                (y, z)
+            }
+        };
+        Some((member.id, mp))
+    }).collect();
     let usable = |mp: &(f64, f64)| mp.0.is_finite() && mp.0 > 0.0 && mp.1.is_finite() && mp.1 > 0.0;
-    if let Some(e) = frames.iter().find(|e| !mp_map.get(&e.section_id).is_some_and(usable)) {
+    if let Some(e) = frames.iter().find(|e| !mp_map.get(&e.id).is_some_and(usable)) {
         return Err(super::no_plastic_capacity(e.id, e.section_id));
     }
     let node_xyz: HashMap<usize, [f64; 3]> = crate::ordered::values(&current_input.nodes).map(|n| (n.id, [n.x, n.y, n.z])).collect();
@@ -792,7 +793,7 @@ fn solve_plastic_3d_contained(input: &PlasticInput3D) -> Result<PlasticResult3D,
             let pj = node_xyz[&e.node_j];
             let d = [pj[0] - pi[0], pj[1] - pi[1], pj[2] - pi[2]];
             let mp = if e.elem_type == "frame" {
-                mp_map[&e.section_id]
+                mp_map[&e.id]
             } else {
                 (f64::INFINITY, f64::INFINITY)
             };
@@ -1378,38 +1379,6 @@ fn merged_results(
     }
 }
 
-/// Plastic moments `(Mp_y, Mp_z)` about the local axes (the certificate,
-/// `certify::plastic_3d`, encloses the same formulas exactly).
-fn compute_plastic_moments_3d(sec: &PlasticSectionData3D, fy: f64) -> (f64, f64) {
-    let fy_kn = fy * 1000.0; // MPa → kN/m²
-
-    let mp_y = if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        // Rectangular: Zp_y = b*h²/4
-        fy_kn * b * h * h / 4.0
-    } else if sec.iy > 1e-20 {
-        let h_approx = (12.0 * sec.iy / sec.a).sqrt();
-        let s_el = sec.iy / (h_approx / 2.0);
-        fy_kn * 1.15 * s_el
-    } else {
-        f64::INFINITY
-    };
-
-    let mp_z = if let (Some(b), Some(d)) = (sec.b, sec.d) {
-        // Rectangular: Zp_z = d*b²/4
-        fy_kn * d * b * b / 4.0
-    } else if let (Some(b), Some(h)) = (sec.b, sec.h) {
-        // Assume d = b for square-ish sections
-        fy_kn * h * b * b / 4.0
-    } else if sec.iz > 1e-20 {
-        let b_approx = (12.0 * sec.iz / sec.a).sqrt();
-        let s_el = sec.iz / (b_approx / 2.0);
-        fy_kn * 1.15 * s_el
-    } else {
-        f64::INFINITY
-    };
-
-    (mp_y, mp_z)
-}
 
 #[cfg(test)]
 mod tests {

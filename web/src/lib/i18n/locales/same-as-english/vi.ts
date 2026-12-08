@@ -138,6 +138,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "edu.review.helpFileEx",
   "ex.cantilever.desc",
   "ex.simply-supported.desc",
+  "exam.csv.email",
   "export.format.csv",
   "export.format.docx",
   "export.format.html",

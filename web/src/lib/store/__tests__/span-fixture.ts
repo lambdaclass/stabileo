@@ -21,6 +21,7 @@ import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { designRunStore } from '../design-run.svelte';
 import { verificationStore } from '../verification.svelte';
 import { detailingStore } from '../detailing.svelte';
+import { WHOLE_FRAME_RUN_MS } from './detail-exterior-frame';
 import { placeFrame, placeSlabs } from '../../model/building/build-on-grid';
 import { PHYSICAL_GROUP_KIND } from '../../model/physical/types';
 import { bendingSchedule } from '../../sheets/plans/bending-schedule';
@@ -132,13 +133,19 @@ export function tieColumnFootprints(side: number): number {
 }
 
 /** Design columns and beams, detail them and build the document the sheets print. */
+function designFrameFamilies() {
+  const report = designRunStore.designFamilies(['column', 'beam'], { maxRunMs: WHOLE_FRAME_RUN_MS });
+  expect(report.ok, report.families.find(family => family.state === 'failed')?.errorKey).toBe(true);
+}
+
 export function designAndDocument(): DocumentModel {
-  designRunStore.designFamilies(['column', 'beam']);
+  designFrameFamilies();
   return buildTestDocument();
 }
 
 export async function designAndDocumentWithStageYields(): Promise<DocumentModel> {
-  await runWithWorkerYields(designRunStore.designFamilyStages(['column', 'beam'], {}));
+  const report = await runWithWorkerYields(designRunStore.designFamilyStages(['column', 'beam'], { maxRunMs: WHOLE_FRAME_RUN_MS }));
+  expect(report.ok, report.families.find(family => family.state === 'failed')?.errorKey).toBe(true);
   return buildTestDocument();
 }
 
@@ -208,7 +215,7 @@ function* designAndDocumentUnderStages(forces: ReadonlyMap<string, PrescribedFor
   expect(designRunStore.runCodeCheck().ok).toBe(true);
   yield;
   const ids = [...next.values()].filter((c) => c.elementType === 'beam' || c.elementType === 'column').map((c) => c.elementId);
-  expect((yield* designRunStore.autoDesignStages(ids, { deferDetailing: true })).ok).toBe(true);
+  expect((yield* designRunStore.autoDesignStages(ids, { deferDetailing: true, maxRunMs: WHOLE_FRAME_RUN_MS })).ok).toBe(true);
   detailingStore.generate({});
   yield;
   return buildTestDocument();

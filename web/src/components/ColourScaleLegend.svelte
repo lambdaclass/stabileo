@@ -18,7 +18,7 @@
    * the corner is shared, and the gizmo was there first.
    */
   import { resultsStore, uiStore } from '../lib/store';
-  import { colourScaleSource } from '../lib/store/result-view';
+  import { colourScaleSource, stressMapWithheld } from '../lib/store/result-view';
   import { COLOUR_RAMP_STOPS, OVER_SCALE_RGB } from '../lib/three/colour-ramp';
   import { t } from '../lib/i18n';
   import { toDisplay, unitLabel, type Quantity } from '../lib/utils/units';
@@ -90,7 +90,9 @@
   }
 </script>
 
-{#if scale && uiStore.showColourScale}
+{#if stressMapWithheld()}
+  <p class="cs-withheld" role="status" data-testid="colour-map-envelope-no-state">{t('colorMap.envelopeNoState')}</p>
+{:else if scale && uiStore.showColourScale}
   <div class="cs-legend" aria-label={t('results.colourScaleLegend')}>
     <div class="cs-rail">
       {#if overScale}
@@ -122,6 +124,21 @@
     align-items: flex-end;
     gap: 4px;
     pointer-events: none;
+    z-index: 5;
+  }
+
+  .cs-withheld {
+    position: absolute;
+    left: 12px;
+    bottom: 96px;
+    max-width: 280px;
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: var(--st-text-2);
+    background: var(--st-bg);
+    border-left: 2px solid var(--st-amber, var(--st-accent));
     z-index: 5;
   }
 
