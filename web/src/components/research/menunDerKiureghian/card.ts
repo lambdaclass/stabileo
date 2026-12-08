@@ -13,6 +13,7 @@ export const cqc3Card = {
   id: { title: "Dari sisi mana gempa datang?", lead: "Aturan CQC3 pada jembatan lengkung: respons untuk setiap orientasi gerakan tanah, sudut kritis, serta aturan 30% dan 40% yang digantikannya." },
   ja: { title: "地震はどちら側から来るのか", lead: "曲線橋での CQC3 則：地動のあらゆる向きに対する応答、臨界角、そしてこの則が置き換える 30% 則と 40% 則。" },
   vi: { title: "Động đất đến từ phía nào?", lead: "Quy tắc CQC3 trên một cây cầu cong: phản ứng với mọi hướng của chuyển động nền, góc tới hạn và các quy tắc 30% và 40% mà nó thay thế." },
+  ko: { title: "지진은 어느 쪽에서 오는가?", lead: "곡선교에서의 CQC3 규칙: 지반운동의 모든 방향에 대한 응답, 임계각, 그리고 이 규칙이 대체하는 30% 및 40% 규칙." },
 };
 
 export const envelopeCard = {
@@ -30,4 +31,5 @@ export const envelopeCard = {
   id: { title: "Elips sebagai ganti kotak", lead: "Selubung elips untuk vektor respons seismik: pasangan momen di dasar kolom jembatan, dibatasi oleh elips yang ditaksir terlalu besar oleh kotak puncak-puncak terpisah." },
   ja: { title: "箱の代わりに楕円", lead: "地震応答ベクトルの楕円包絡：橋脚基部の一対のモーメントを楕円で囲みます。個別のピークによる箱はこれを過大に見積もります。" },
   vi: { title: "Một ellipse thay cho một hình hộp", lead: "Đường bao ellipse của các véc-tơ phản ứng động đất: cặp mô men tại chân cột cầu, bị chặn bởi một ellipse mà hình hộp của các đỉnh riêng rẽ đánh giá quá cao." },
+  ko: { title: "상자 대신 타원", lead: "지진 응답 벡터의 타원 포락선: 교각 기초부의 모멘트 한 쌍을 타원으로 둘러쌉니다. 각각의 피크로 만든 상자는 이를 과대평가합니다." },
 };

@@ -13,4 +13,5 @@ export const card = {
   id: { title: "Vektor Ritz yang tahu di mana bebannya", lead: "Analisis spektrum respons tumpuan jamak dengan vektor Ritz yang bergantung pada beban pada balok dua bentang: berapa banyak vektor yang setara dengan berapa banyak ragam." },
   ja: { title: "荷重の位置を知る Ritz ベクトル", lead: "二径間の梁で、荷重依存の Ritz ベクトルを用いた多点入力応答スペクトル解析：何本のベクトルが何個のモードに相当するか。" },
   vi: { title: "Các véc-tơ Ritz biết tải trọng nằm ở đâu", lead: "Phân tích phổ phản ứng nhiều gối với các véc-tơ Ritz phụ thuộc tải trọng trên dầm hai nhịp: bao nhiêu véc-tơ tương đương với bao nhiêu dạng dao động." },
+  ko: { title: "하중이 어디 있는지 아는 Ritz 벡터", lead: "2경간 보에서 하중 의존 Ritz 벡터를 사용한 다지점 응답 스펙트럼 해석: 벡터 몇 개가 모드 몇 개에 해당하는가." },
 };

@@ -13,4 +13,5 @@ export const card = {
   id: { title: "Peralatan berat mengubah spektrum lantainya sendiri", lead: "Spektrum respons lantai dengan interaksi osilator–struktur pada model pembangkit nuklir dalam makalah: puncak penalaan turun seiring peralatan makin berat." },
   ja: { title: "重い機器は自らの床応答スペクトルを変える", lead: "論文の原子力発電所モデルで、振動子–構造の相互作用を考慮した床応答スペクトル：機器が重くなるほど同調ピークは下がります。" },
   vi: { title: "Thiết bị nặng làm thay đổi chính phổ sàn của nó", lead: "Phổ phản ứng sàn có tương tác bộ dao động–kết cấu trên mô hình nhà máy điện hạt nhân của bài báo: đỉnh cộng hưởng giảm khi thiết bị nặng hơn." },
+  ko: { title: "무거운 장비는 자신의 층 스펙트럼을 바꾼다", lead: "논문의 원자력 발전소 모델에서 진동자–구조물 상호작용을 고려한 층 응답 스펙트럼: 장비가 무거워질수록 동조 피크가 낮아집니다." },
 };
