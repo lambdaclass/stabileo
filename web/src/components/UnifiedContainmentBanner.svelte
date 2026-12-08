@@ -7,6 +7,8 @@
   import { knownIssueMessage } from '../lib/engine/known-issue-message';
   import { boardNotices, groupKnownIssues, topLevel, visibleNotices, type NoticeKind, type ResultNotice } from '../lib/store/result-notices';
   import NoticeRow from './notices/NoticeRow.svelte';
+  import { noticeTimer } from '../lib/store/notice-timer';
+  import { belowFloatingBar } from '../lib/store/floating-bar.svelte';
 
   type Finding = { code: string; severity: string; phase?: string; value?: number; message: string };
   let { disposition, diagnostics = [], children, preserveModel = false, extra = [], actions: rowActions, onDiagnostics }: {
@@ -33,10 +35,21 @@
     const now = messages.join('\n');
     if (now !== shown) { shown = now; open = false; }
   });
+  let held = $state(false);
+  const visible = $derived(notices.length > 0 && !containmentDismissal.isDismissed(messages));
+  const timer = noticeTimer(() => containmentDismissal.dismiss(messages));
+  $effect(() => {
+    void messages;
+    if (!visible || refused || open || held) return;
+    timer.start();
+    return () => timer.stop();
+  });
 </script>
 
-{#if notices.length && !containmentDismissal.isDismissed(messages)}
-  <div class="containment-notice lvl-{level}" class:refused class:open role="alert" data-testid="containment-notice" data-level={level}>
+{#if visible}
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="containment-notice lvl-{level}" class:refused class:open role="alert" data-testid="containment-notice" data-level={level} style:top="{belowFloatingBar()}px"
+    onpointerenter={() => (held = true)} onpointerleave={() => (held = false)} onfocusin={() => (held = true)} onfocusout={() => (held = false)}>
     <div class="cn-line">
       <span class="cn-dot" aria-hidden="true"></span>
       <span class="cn-headline" data-testid="containment-headline">{headline}</span>

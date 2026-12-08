@@ -2,6 +2,7 @@
   import type { ComponentProps } from 'svelte';
   import type UnifiedContainmentBanner from './UnifiedContainmentBanner.svelte';
   import { t } from '../lib/i18n';
+  import { noticeTimer } from '../lib/store/notice-timer';
   let { disposition, children, preserveModel = false }: ComponentProps<typeof UnifiedContainmentBanner> = $props();
   let open = $state(false);
   let dismissed = $state<string | null>(null);
@@ -10,10 +11,21 @@
   $effect(() => {
     if (signature !== shown) { shown = signature; open = false; }
   });
+  let held = $state(false);
+  const visible = $derived(disposition.messages.length > 0 && (disposition.refused || dismissed !== signature));
+  const timer = noticeTimer(() => (dismissed = signature));
+  $effect(() => {
+    void signature;
+    if (!visible || disposition.refused || open || held) return;
+    timer.start();
+    return () => timer.stop();
+  });
 </script>
 
-{#if disposition.messages.length && (disposition.refused || dismissed !== signature)}
-  <div class="containment-notice published" class:refused={disposition.refused} class:open role="alert" data-testid="containment-notice">
+{#if visible}
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="containment-notice published" class:refused={disposition.refused} class:open role="alert" data-testid="containment-notice"
+    onpointerenter={() => (held = true)} onpointerleave={() => (held = false)} onfocusin={() => (held = true)} onfocusout={() => (held = false)}>
     <span class="cn-dot" aria-hidden="true"></span>
     <div class="cn-msgs">
       {#each disposition.messages as message}<p>{message}</p>{/each}

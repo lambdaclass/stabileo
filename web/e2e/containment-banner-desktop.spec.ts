@@ -65,3 +65,18 @@ test(title, async ({ page }) => {
   await expect(diagRow).toBeVisible();
   await expect(notice).toHaveCount(0);
 });
+
+test('@smoke a notice the reader may close closes itself after five seconds, and stays while pointed at', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
+  await page.evaluate(() => window.__stabileoActions.loadExample('portal-second-order'));
+  await expect.poll(() => page.evaluate(() => window.__stabileo?.solverReady() ?? false), { timeout: 30_000 }).toBe(true);
+  await page.getByTestId('rb-cmd-solve').click();
+  const notice = page.getByTestId('containment-notice');
+  await expect(notice).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('containment-toggle').hover();
+  await page.waitForTimeout(5_500);
+  await expect(notice, 'held while the pointer is on it').toBeVisible();
+  await page.mouse.move(2, 2);
+  await expect(notice).toHaveCount(0, { timeout: 7_000 });
+});
