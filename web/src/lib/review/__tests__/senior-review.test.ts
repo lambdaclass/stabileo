@@ -8,7 +8,7 @@ import { uiStore } from '../../store';
 import '../../store/index';
 import { reviewFindings, seniorReview } from '../senior-review';
 import { TIE_PROFILE } from '../../ai/capabilities/chord-ties';
-import { autoSizeSteel, steelWeightKg, type SizingPass } from '../auto-size';
+import { autoSizeSteel, steelWeightKg, takesProfile, type SizingPass } from '../auto-size';
 import { missingSteelInputs } from '../../engine/verification-service';
 import { candidateSection, catalogueProfileOf, membersFor } from '../../store/steel-optimise.svelte';
 import { lightestPassing, verdictFor, candidates } from '../../engine/steel/profile-optimise';
@@ -96,5 +96,18 @@ describe('sizing the steel by the code checks', () => {
     expect(r.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail')).toEqual([]);
     expect(r.items.find((i) => i.key === 'steel-ok')).toBeTruthy();
     expect(r.items.find((i) => i.key === 'deflection')?.status).toBe('ok');
+  });
+});
+
+describe('a section swinging between two profiles', () => {
+  it('keeps the heavier once it swings back, never goes lighter again, and still goes up when its forces ask', () => {
+    const h = { had: new Map<number, Set<string>>(), settled: new Set<number>() };
+    const p = (name: string, weight: number) => ({ name, weight });
+    expect(takesProfile(h, 1, p('UPN 140', 16), p('UPN 160', 18.8))).toBe(true);
+    expect(takesProfile(h, 1, p('UPN 160', 18.8), p('UPN 140', 16))).toBe(false);
+    expect(h.settled.has(1)).toBe(true);
+    expect(takesProfile(h, 1, p('UPN 160', 18.8), p('UPN 120', 13.4))).toBe(false);
+    expect(takesProfile(h, 1, p('UPN 160', 18.8), p('UPN 180', 22))).toBe(true);
+    expect(takesProfile(h, 2, p('IPE 140', 12.9), p('IPE 120', 10.4))).toBe(true);
   });
 });

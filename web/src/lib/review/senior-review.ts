@@ -11,8 +11,9 @@ import { modelStore } from '../store/model.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { modelSanityReview } from '../pro/diagnostics-list';
 import { findingMessage } from '../engine/model-sanity';
-import { candidateSection, catalogueProfileOf, membersFor } from '../store/steel-optimise.svelte';
-import { verdictFor } from '../engine/steel/profile-optimise';
+import { catalogueProfileOf, steelJobFor, type SectionGroup } from '../store/steel-optimise.svelte';
+import { runJobs } from './auto-size';
+import type { CandidateVerdict } from '../engine/steel/profile-optimise';
 import { deflectionChecks } from '../store/serviceability';
 import { regulationsStore } from '../store/regulations.svelte';
 import { caseSumRefusalText } from '../store/case-sum';
@@ -93,27 +94,27 @@ async function steelChecks(out: SeniorItem[]): Promise<void> {
   for (const e of modelStore.elements.values()) (bySection.get(e.sectionId) ?? bySection.set(e.sectionId, []).get(e.sectionId)!).push(e.id);
   const fails: SeniorItem[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
   let checked = 0, worst = 0;
+  const groups: SectionGroup[] = [];
   for (const [sid, ids] of bySection) {
-    const sec = modelStore.sections.get(sid);
-    const profile = catalogueProfileOf(sec);
+    const profile = catalogueProfileOf(modelStore.sections.get(sid));
     if (!profile) continue;
-    const material = modelStore.materials.get(modelStore.elements.get(ids[0]!)!.materialId);
+    const materialId = modelStore.elements.get(ids[0]!)!.materialId;
+    const material = modelStore.materials.get(materialId);
     if (!material || !(material.fy && material.fy > 100)) continue;
-    let v: ReturnType<typeof verdictFor> = null;
-    // A group at a time, the page drawing in between: a shed with its wind cases takes seconds.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
-      const { members } = membersFor(ids);
-      if (!members.length) continue;
-      // The profile as the section engine resolves it, at the section's orientation: J and Cw are its geometry's.
-      const criteria = { sectionOf: (p: Parameters<typeof candidateSection>[0]) => candidateSection(p, sec!.rotation ?? 0) as never };
-      // Screened first, without the engine's certified twin: a group clearly over is reported on that,
-      // and only what may pass is confirmed by the full check, as the optimiser confirms its picks.
-      const screened = verdictFor(profile, members, material, criteria, true);
-      v = screened && !screened.memberRefusal && screened.ratio > SCREEN_FAIL ? screened : verdictFor(profile, members, material, criteria);
-    } catch { v = null; }
-    const name = `${sec!.name} (${tpn('senior.members', ids.length)})`;
-    if (!v || v.memberRefusal) { held.push(name); heldIds.push(...ids); continue; }
+    groups.push({ sectionId: sid, materialId, profile, elementIds: ids });
+  }
+  // Screened first, without the engine's certified twin, every section side by side in the solver
+  // pool: a group clearly over is reported on that, and only what may pass is confirmed by the full
+  // check, as the optimiser confirms its picks.
+  const safe = (g: SectionGroup, screen: boolean) => { try { return steelJobFor(g, {}, { search: false, screen }); } catch { return null; } };
+  const screened = await runJobs(groups.map((g) => safe(g, true)), () => {}).catch(() => groups.map(() => null)) as Array<CandidateVerdict | null>;
+  const confirm = groups.map((_, k) => { const v = screened[k]; return !!v && !v.memberRefusal && v.ratio <= SCREEN_FAIL; });
+  const full = await runJobs(groups.map((g, k) => (confirm[k] ? safe(g, false) : null)), () => {}).catch(() => groups.map(() => null)) as Array<CandidateVerdict | null>;
+  groups.forEach((g, k) => {
+    const v = confirm[k] ? full[k] : screened[k];
+    const sid = g.sectionId, ids = g.elementIds;
+    const name = `${modelStore.sections.get(sid)!.name} (${tpn('senior.members', ids.length)})`;
+    if (!v || v.memberRefusal) { held.push(name); heldIds.push(...ids); return; }
     checked++;
     worst = Math.max(worst, v.ratio);
     if (v.ratio > 1) {
@@ -123,7 +124,7 @@ async function steelChecks(out: SeniorItem[]): Promise<void> {
     } else if (v.ratio < UNDERUSED) {
       light.push(`${name}: ${fmt(v.ratio)}`); lightIds.push(...ids);
     }
-  }
+  });
   if (!checked && !held.length) return;
   out.push(...fails);
   if (checked && !fails.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst) }) });

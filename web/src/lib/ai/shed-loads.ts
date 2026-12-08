@@ -93,7 +93,12 @@ export function shedGeometry(m: ShedLoadModel, roleOf: ShedLoadInput['roleOf'], 
   const ridgeZ = stations.length ? Math.max(...stations.map((s) => s.z)) : eave;
   const { segs } = shares(stations);
   const slopeDeg = Math.max(0, ...segs.map((s) => (Math.atan2(Math.abs(s.b.z - s.a.z), Math.abs(s.b.x - s.a.x)) * 180) / Math.PI));
-  return { purlins, stations, frames, box, columns, eave, edgeZ, ridgeZ, slopeDeg };
+  // Each long wall rises to its own roof edge: a single slope has a low and a high one.
+  const faceTop = { min: stations[0]?.z ?? eave, max: stations.at(-1)?.z ?? eave };
+  // The roof's mean height over its plan, Fig. 2.4-1's h above 10°: (eave + ridge)/2 on two slopes.
+  const run = segs.reduce((sum, s) => sum + Math.abs(s.b.x - s.a.x), 0);
+  const meanRoofZ = run > 0 ? segs.reduce((sum, s) => sum + Math.abs(s.b.x - s.a.x) * (s.a.z + s.b.z) / 2, 0) / run : edgeZ;
+  return { purlins, stations, frames, box, columns, eave, edgeZ, ridgeZ, slopeDeg, faceTop, meanRoofZ };
 }
 
 type Geometry = ReturnType<typeof shedGeometry>;
@@ -140,12 +145,13 @@ function windCase(m: ShedLoadModel, g: Geometry, site: Site, axis: Axis, s: Sens
       push({ elementId: e.id, q: 0, qJ: 0, frame: 'global', qX: qa, qXJ: qb });
     }
     // The band of wall from the column heads to the roof's edge, on the edge purlin's frame node.
-    const band = g.edgeZ - g.eave;
+    const top = g.faceTop[face];
+    const band = top - g.eave;
     if (band > TOL) {
       for (const f of g.frames) {
-        const node = nodeAt(m, x0, f, g.edgeZ);
+        const node = nodeAt(m, x0, f, top);
         if (node === undefined) continue;
-        const fx = p((g.eave + g.edgeZ) / 2) * bayOf(f) * band * dir;
+        const fx = p((g.eave + top) / 2) * bayOf(f) * band * dir;
         out.nodal.push({ nodeId: node, fx, fy: 0, fz: 0 });
       }
     }
@@ -203,7 +209,8 @@ function windCase(m: ShedLoadModel, g: Geometry, site: Site, axis: Axis, s: Sens
     // Along the ridge the coefficient changes along the purlin: a stretch per band of distance.
     const y0 = a.y, len = Math.abs(b.y - a.y), dirY = Math.sign(b.y - a.y) || 1;
     const dist = (t: number) => Math.abs(y0 + dirY * t - edge);
-    const inside = [h / 2, h, 2 * h].map((d) => Math.abs((s > 0 ? edge + d : edge - d) - y0)).filter((t) => t > TOL && t < len - TOL);
+    // Where the bands of Fig. 2.4-1 (h/2, h, 2h from the windward edge) cross this purlin, from node I.
+    const inside = [h / 2, h, 2 * h].map((d) => ((s > 0 ? edge + d : edge - d) - y0) * dirY).filter((t) => t > TOL && t < len - TOL);
     const cuts = [0, ...inside, len].sort((p, q) => p - q).filter((t, j, all) => j === 0 || t - all[j - 1]! > TOL);
     for (let j = 1; j < cuts.length; j++) {
       const lo = cuts[j - 1]!, hi = cuts[j]!;
@@ -314,8 +321,8 @@ export function shedLoadPlan(input: ShedLoadInput): LoadPlan {
   let seismic: LoadPlan['seismic'];
 
   if (site) {
-    // Below 10° the mean roof height is the eave's (Fig. 2.4-1, h).
-    const h = g.slopeDeg < 10 ? g.edgeZ : (g.edgeZ + g.ridgeZ) / 2;
+    // Below 10° h is the eave's height (Fig. 2.4-1), the mean of the two on a single slope.
+    const h = g.slopeDeg < 10 ? (g.faceTop.min + g.faceTop.max) / 2 : g.meanRoofZ;
     const project: WindProject = {
       basicSpeed: site.windSpeed, exposure: site.exposure, siteAltitudeM: site.altitudeM, kzt: 1, kztSurveyed: false,
       structureKind: 'building', enclosure: site.enclosure, meanRoofHeight: h, L: 1, B: 1, roofSlopeDeg: 0, rigid: true,
@@ -419,6 +426,7 @@ function minimumCase(m: ShedLoadModel, g: Geometry, axis: Axis, s: Sense): CaseL
   const bayOf = (y: number) => bays[g.frames.findIndex((f) => Math.abs(f - y) < 0.01 + TOL)] ?? 0;
   if (axis === 'x') {
     const x0 = s > 0 ? g.box.minX : g.box.maxX;
+    const top = g.faceTop[s > 0 ? 'min' : 'max'];
     for (const e of g.columns) {
       const a = m.nodes.get(e.nodeI)!, b = m.nodes.get(e.nodeJ)!;
       if (Math.abs(a.x - x0) > TOL || Math.abs(b.x - x0) > TOL) continue;
@@ -426,8 +434,8 @@ function minimumCase(m: ShedLoadModel, g: Geometry, axis: Axis, s: Sense): CaseL
       out.distributed.push({ elementId: e.id, q: 0, qJ: 0, frame: 'global', qX: q, qXJ: q });
     }
     for (const f of g.frames) {
-      const node = nodeAt(m, x0, f, g.edgeZ);
-      if (node !== undefined && g.edgeZ - g.eave > TOL) out.nodal.push({ nodeId: node, fx: 0.75 * bayOf(f) * (g.edgeZ - g.eave) * s, fy: 0, fz: 0 });
+      const node = nodeAt(m, x0, f, top);
+      if (node !== undefined && top - g.eave > TOL) out.nodal.push({ nodeId: node, fx: 0.75 * bayOf(f) * (top - g.eave) * s, fy: 0, fz: 0 });
     }
     const { around } = shares(g.stations);
     const stationIndex = new Map(g.stations.map((st, k) => [st.x.toFixed(3), k]));

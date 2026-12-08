@@ -104,7 +104,8 @@ function recordSite(site: Site, roofSlopeDeg: number): void {
       kzt: 1, kztSurveyed: false, roofSlopeDeg: Math.round(roofSlopeDeg * 10) / 10, dynamics: { ...DEFAULT_WIND_DYNAMICS, n1Source: 'declaredRigid' },
     }, true);
   }
-  if (site.seismicZone > 0 && regulationsStore.bound('seismic')) {
+  // Bound already, it takes zone 0 too: an earlier site's zone would be the one its dialog opens on.
+  if (regulationsStore.bound('seismic')) {
     regulationsStore.configureRole('seismic', {
       zone: site.seismicZone, site: site.siteClass, destinationGroup: site.group, systemKey: 'steel_moment_ordinary',
       periodSystem: 'steelMomentFrame', regularity: 'regular', occupancy: 'exceptional', elastic: false,

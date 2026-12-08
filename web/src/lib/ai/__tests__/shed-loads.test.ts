@@ -129,6 +129,23 @@ describe('a shed loaded where it stands', () => {
     expect(dirs.some((n) => n.includes('+Y'))).toBe(true);
   });
 
+  it('on a single slope loads each long wall up to its own roof edge, and the wind from both sides', () => {
+    place({ ...SHED, truss: { ...SHED.truss, monopitch: true }, site: NEUQUEN });
+    const dirs = casesOf('W').map((c) => c.name);
+    expect(dirs.some((n) => n.includes('−X')), dirs.join(' | ')).toBe(true);
+    const xs = [...modelStore.nodes.values()].map((n) => n.x);
+    const maxX = Math.max(...xs);
+    const tops = [...modelStore.nodes.values()].filter((n) => Math.abs(n.x - maxX) < 1e-3).map((n) => Z(n));
+    const highTop = Math.max(...tops);
+    expect(highTop).toBeGreaterThan(6 + 0.5);
+    const atHighEdge = new Set([...modelStore.nodes.values()].filter((n) => Math.abs(n.x - maxX) < 1e-3 && Math.abs(Z(n) - highTop) < 1e-3).map((n) => n.id));
+    const wx = casesOf('W').find((c) => c.name.includes('−X') && c.name.includes('+'))!;
+    // The end frames' nodes there also take the gable walls, along Y.
+    const band = modelStore.loads.filter((l) => l.type === 'nodal3d' && (l.data as { caseId: number }).caseId === wx.id && atHighEdge.has((l.data as { nodeId: number }).nodeId) && (l.data as { fx: number }).fx !== 0);
+    expect(band.length).toBeGreaterThan(0);
+    expect(band.every((l) => ((l.data as { fx: number }).fx) < 0)).toBe(true);
+  });
+
   it('solves under all of it, and the review says which wind and earthquake, with the wind\'s uplift as the anchors\' to take', { timeout: 120_000 }, async () => {
     place({ ...SHED, site: NEUQUEN });
     expect(await runGlobalSolve()).toMatchObject({ ok: true });

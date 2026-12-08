@@ -460,7 +460,7 @@
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
   async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string } = {}) {
-    if (buildLoading || tray.pending > 0) return;
+    if (buildLoading || tray.pending > 0 || modelBusy) return;
     const images = tray.items;
     const text = (opts.text ?? chatInput).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
     if (!text) return;
@@ -731,7 +731,7 @@
 
   /** Sizes the steel by CIRSOC 301 pass by pass, each pass told in the chat, and reviews the result. */
   async function sizeSteel(index: number) {
-    if (sizingIndex >= 0 || buildLoading) return;
+    if (modelBusy || buildLoading) return;
     sizingIndex = index;
     chatMessages.push({ role: 'system', tone: 'info', text: t('sizing.start') });
     scrollChatToBottom();
@@ -763,8 +763,11 @@
   // The sized model of each option, kept out of the chat's state: a model per row is heavy to track.
   const comparedModels = new Map<number, OptionResult[]>();
   let comparing = $state(false);
+  // Sizing and comparing rewrite the model pass by pass: while either runs, nothing else may touch it.
+  const modelBusy = $derived(comparing || sizingIndex >= 0 || engSizing);
 
   async function compareInto(index: number, spec: CompareSpec) {
+    if (modelBusy) return;
     comparing = true;
     try {
       const results = await runComparison(spec, (p) => {
@@ -797,7 +800,7 @@
   async function takeCompared(index: number, k: number) {
     const r = comparedModels.get(index)?.[k];
     const at = chatMessages[index];
-    if (!r || !at) return;
+    if (!r || !at || modelBusy) return;
     comparing = true;
     try {
       await takeOption(r);
@@ -816,7 +819,7 @@
   }
 
   async function engSize() {
-    if (engSizing || sizingIndex >= 0) return;
+    if (modelBusy || buildLoading) return;
     engSizing = true;
     engPasses = [t('sizing.start')];
     try {
@@ -1147,7 +1150,7 @@
         <span class="section-label">{t('senior.engTitle')}</span>
         <p class="eng-hint">{t('senior.engHint')}</p>
         {#if engReview}
-          <SeniorReviewCard review={engReview} sizing={engSizing} progress={engProgress} onSize={engSize} onAskFix={aiEnabled ? engAskFix : undefined} />
+          <SeniorReviewCard review={engReview} sizing={modelBusy} progress={engProgress} onSize={engSize} onAskFix={aiEnabled ? engAskFix : undefined} />
         {/if}
         {#if engPasses.length}
           <ul class="eng-passes">{#each engPasses as line, k (k)}<li>{line}</li>{/each}</ul>
@@ -1303,7 +1306,7 @@
               <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} busy={comparing || sizingIndex >= 0} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
-              <SeniorReviewCard review={msg.review} sizing={sizingIndex >= 0} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
+              <SeniorReviewCard review={msg.review} sizing={modelBusy} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
             {/if}
             {#if msg.ask}
               <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />
@@ -1379,7 +1382,7 @@
         <p class="selection-chip" data-testid="ai-selection-chip">{uiStore.selectedElements.size > 0 ? tpn('ai.selectionMembers', uiStore.selectedElements.size) : tpn('ai.selectionNodes', uiStore.selectedNodes.size)}</p>
       {/if}
       <div class="chat-input-row">
-        <AiAttachButton {tray} {takesImages} disabled={!aiEnabled || buildLoading} />
+        <AiAttachButton {tray} {takesImages} disabled={!aiEnabled || buildLoading || modelBusy} />
         <textarea
           class="chat-input"
           class:correcting={!!pendingDraft}
@@ -1387,7 +1390,7 @@
           bind:value={chatInput}
           onkeydown={handleBuildKeydown}
           onpaste={handlePaste}
-          disabled={!aiEnabled || buildLoading || editingDraft}
+          disabled={!aiEnabled || buildLoading || editingDraft || modelBusy}
           rows="2"
         ></textarea>
         {#if buildLoading}

@@ -36,6 +36,7 @@ describe('shed options to compare', () => {
     modelStore.clear(); historyStore.clear();
     modelStore.addNode(0, 0, 0);
     const undoBefore = historyStore.undoCount;
+    uiStore.visibleLoadCases3D = null;
     const spec = parseCompare({ base: BASE, options: [{ label: 'Pratt', changes: {} }, { label: 'Warren', changes: { truss: { web: 'warren' } } }] });
     const seen: string[] = [];
     const rows = await runComparison(spec, (p) => { seen.push(p.label); });
@@ -50,6 +51,7 @@ describe('shed options to compare', () => {
     expect(modelStore.elements.size).toBe(0);
     expect(modelStore.nodes.size).toBe(1);
     expect(historyStore.undoCount).toBe(undoBefore);
+    expect(uiStore.visibleLoadCases3D).toBeNull();
     const k = lightestSound(rows);
     expect(rows[k]!.kg).toBe(Math.min(...rows.map((r) => r.kg)));
     await takeOption(rows[k]!);

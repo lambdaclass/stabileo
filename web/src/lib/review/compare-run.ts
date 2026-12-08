@@ -5,6 +5,8 @@
  */
 import { modelStore } from '../store/model.svelte';
 import { historyStore, type ModelSnapshot } from '../store/history.svelte';
+import { uiStore } from '../store/ui.svelte';
+import { showGravityCases } from '../store/gravity-cases-view';
 import { runGlobalSolve } from '../engine/live-calc';
 import { placeGenerated } from '../ai/generated-place';
 import { autoSizeSteel, steelWeightKg, type SizingProgress } from './auto-size';
@@ -56,6 +58,8 @@ function worstDeflection(): OptionResult['deflection'] {
 export async function runComparison(spec: CompareSpec, onProgress: (p: CompareProgress) => void, onOption?: (r: OptionResult) => void): Promise<OptionResult[]> {
   const saved = plainDeepCopy(modelStore.snapshot()) as ModelSnapshot;
   const stacks = historyStore.getStacks();
+  // Placing an option shows its gravity cases: the canvas's own choice comes back with its model.
+  const visible = uiStore.visibleLoadCases3D;
   const hadModel = modelStore.elements.size > 0;
   const out: OptionResult[] = [];
   try {
@@ -79,6 +83,7 @@ export async function runComparison(spec: CompareSpec, onProgress: (p: ComparePr
   } finally {
     modelStore.restore(saved);
     historyStore.setStacks(stacks.undo, stacks.redo, stacks.undoKinds, stacks.redoKinds);
+    uiStore.visibleLoadCases3D = visible;
     if (hadModel) await runGlobalSolve();
   }
   return out;
@@ -97,5 +102,6 @@ export function lightestSound(results: readonly OptionResult[]): number {
 /** Take an option onto the canvas, in one undo step, and solve it. */
 export async function takeOption(r: OptionResult): Promise<void> {
   modelStore.batch(() => modelStore.restore(plainDeepCopy(r.snapshot) as ModelSnapshot));
+  showGravityCases();
   await runGlobalSolve();
 }

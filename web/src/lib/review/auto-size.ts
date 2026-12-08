@@ -49,11 +49,25 @@ export function steelWeightKg(): number {
   return kg;
 }
 
+export interface SizingHistory { had: Map<number, Set<string>>; settled: Set<number> }
+
 /**
- * The passes search with the screened check, about three times faster, and the sections they end
- * with are then certified by the full one; a section the certification fails is searched again
- * with it, and the passes go on.
+ * Whether a section takes the profile its search proposes. Back to a profile it had, it is swinging
+ * between two whose stiffness moves its own forces: it keeps the heavier and is settled. A settled
+ * section never goes lighter again, and always goes heavier when its forces ask.
  */
+export function takesProfile(h: SizingHistory, sectionId: number, from: { name: string; weight: number }, to: { name: string; weight: number }): boolean {
+  const lighter = to.weight <= from.weight;
+  if (h.settled.has(sectionId) && lighter) return false;
+  const seen = h.had.get(sectionId) ?? h.had.set(sectionId, new Set([from.name])).get(sectionId)!;
+  if (seen.has(to.name)) {
+    h.settled.add(sectionId);
+    if (lighter) return false;
+  }
+  seen.add(to.name);
+  return true;
+}
+
 /** Where a pass is: the section it reads, of how many, and whether it is the certification. */
 export interface SizingProgress { pass: number; done: number; total: number; name: string; certifying: boolean }
 
@@ -61,14 +75,14 @@ export interface SizingProgress { pass: number; done: number; total: number; nam
  * The jobs in the solver pool, side by side, each told as it ends; here one after another, the page
  * drawing in between, where there are no workers (tests, a browser without them). Null jobs answer null.
  */
-async function runJobs(jobs: Array<SteelSearchJob | null>, onEach: () => void): Promise<unknown[]> {
+export async function runJobs(jobs: Array<SteelSearchJob | null>, onEach: (k: number) => void): Promise<unknown[]> {
   const live = jobs.map((j, k) => ({ j, k })).filter((x): x is { j: SteelSearchJob; k: number } => x.j !== null);
   const out: unknown[] = jobs.map(() => null);
   if (poolAvailable()) {
     try {
-      const results = await steelSearchesInWorkers(live.map((x) => x.j), () => onEach());
+      const results = await steelSearchesInWorkers(live.map((x) => x.j), (i) => onEach(live[i]!.k));
       live.forEach((x, i) => { out[x.k] = results[i]; });
-      for (let k = live.length; k < jobs.length; k++) onEach();
+      jobs.forEach((j, k) => { if (!j) onEach(k); });
       return out;
     } catch (error) {
       console.warn('sizing: the solver pool could not run the searches, running them here', error);
@@ -77,18 +91,20 @@ async function runJobs(jobs: Array<SteelSearchJob | null>, onEach: () => void): 
   for (const [k, j] of jobs.entries()) {
     await yieldToPage();
     out[k] = j ? runSteelSearch(j) : null;
-    onEach();
+    onEach(k);
   }
   return out;
 }
 
+/**
+ * The passes search with the screened check, about three times faster, and the sections they end
+ * with are then certified by the full one; a section the certification fails is searched again
+ * with it, and the passes go on. Converged means certified.
+ */
 export async function autoSizeSteel(onPass: (p: SizingPass) => void, maxPasses = MAX_SIZING_PASSES, onGroup?: (p: SizingProgress) => void): Promise<SizingRun> {
   const passes: SizingPass[] = [];
   let certifyAll = false;
-  // The profiles each section has had. A section whose stiffness moves its own forces can swing
-  // between two profiles pass after pass: back to one it had, it keeps the heavier and stays.
-  const had = new Map<number, Set<string>>();
-  const settled = new Set<number>();
+  const history: SizingHistory = { had: new Map(), settled: new Set() };
   for (let pass = 1; pass <= maxPasses; pass++) {
     const solved = await runGlobalSolve();
     if (!solved || (solved as { ok?: boolean }).ok === false) return { passes, converged: false, failed: tp('sizing.solveFailed', {}) };
@@ -98,9 +114,9 @@ export async function autoSizeSteel(onPass: (p: SizingPass) => void, maxPasses =
     // Each group's members are read off the model here; the searches run side by side in the pool.
     const jobs = groups.map((g) => steelJobFor(g, { deflection: true }, { search: true, screenOnly: !certifyAll }));
     let done = 0;
-    const results = await runJobs(jobs, () => {
+    const results = await runJobs(jobs, (k) => {
       done++;
-      onGroup?.({ pass, done, total: groups.length, name: groups[Math.min(done, groups.length) - 1]!.profile.name, certifying: false });
+      onGroup?.({ pass, done, total: groups.length, name: groups[k]!.profile.name, certifying: false });
     }) as Array<OptimiseResult | null>;
     for (const [k, g] of groups.entries()) {
       const r = results[k];
@@ -111,27 +127,19 @@ export async function autoSizeSteel(onPass: (p: SizingPass) => void, maxPasses =
       }
       const to = r.chosen.profile;
       const changes = g.elementIds.some((id) => modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.name !== to.name);
-      if (!changes || settled.has(g.sectionId)) continue;
-      const seen = had.get(g.sectionId) ?? had.set(g.sectionId, new Set([g.profile.name])).get(g.sectionId)!;
-      if (seen.has(to.name)) {
-        settled.add(g.sectionId);
-        if (to.weight <= g.profile.weight) continue;
-      }
-      seen.add(to.name);
-      picks.push({ sectionId: g.sectionId, elementIds: g.elementIds, to, from: g.profile.name });
+      if (changes && takesProfile(history, g.sectionId, g.profile, to)) picks.push({ sectionId: g.sectionId, elementIds: g.elementIds, to, from: g.profile.name });
     }
     if (picks.length) modelStore.batch(() => { for (const p of picks) writeProfile(p.sectionId, p.elementIds, p.to, true); });
     const report: SizingPass = { pass, changed: picks.map((p) => ({ from: p.from, to: p.to.name, members: p.elementIds.length })), unresolved, kg: steelWeightKg() };
     passes.push(report);
     onPass(report);
     if (picks.length) continue;
-    if (certifyAll) return { passes, converged: true };
-    // Nothing changes on the screened check: certify each section as it stands.
+    // Nothing changes: certify each section as it stands, after a screened pass and after a full one.
     const held = sectionGroups();
     let checked = 0;
-    const verdicts = await runJobs(held.map((g) => steelJobFor(g, { deflection: true }, { search: false })), () => {
+    const verdicts = await runJobs(held.map((g) => steelJobFor(g, { deflection: true }, { search: false })), (k) => {
       checked++;
-      onGroup?.({ pass, done: checked, total: held.length, name: held[Math.min(checked, held.length) - 1]!.profile.name, certifying: true });
+      onGroup?.({ pass, done: checked, total: held.length, name: held[k]!.profile.name, certifying: true });
     }) as Array<CandidateVerdict | null>;
     const uncertified = held.some((g, k) => {
       const v = verdicts[k];
@@ -139,6 +147,9 @@ export async function autoSizeSteel(onPass: (p: SizingPass) => void, maxPasses =
     });
     const worst = Math.max(0, ...verdicts.map((v) => v?.ratio ?? 0));
     if (!uncertified) return { passes, converged: true, worst };
+    // A full search found nothing to change and the certification still fails: no profile of its own
+    // family passes it, and another pass would find the same.
+    if (certifyAll) return { passes, converged: false, worst };
     certifyAll = true;
   }
   // The last pass changed sections: the results on hand are of the ones before it.

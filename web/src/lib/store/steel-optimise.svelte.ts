@@ -229,7 +229,7 @@ export function sectionGroups(): SectionGroup[] {
  * (`steel/steel-search-job.ts`): the members and criteria read here, the checks run there. Null
  * where the group cannot be checked: no designed member, or a deflection its criterion cannot read.
  */
-export function steelJobFor(g: SectionGroup, settings: OptimiseSettings, job: { search: true; screenOnly: boolean } | { search: false }): SteelSearchJob | null {
+export function steelJobFor(g: SectionGroup, settings: OptimiseSettings, job: { search: true; screenOnly: boolean } | { search: false; screen?: boolean }): SteelSearchJob | null {
   const material = modelStore.materials.get(g.materialId);
   if (!material) return null;
   const found = criteriaFor(settings, g.elementIds);
@@ -238,7 +238,7 @@ export function steelJobFor(g: SectionGroup, settings: OptimiseSettings, job: { 
   const base = { inputs: memberInputsFor(g.elementIds), material: { fy: material.fy, e: material.e, fu: material.fu }, rotation };
   return job.search
     ? { ...base, kind: 'search', family: g.profile.family as ProfileFamily, criteria: { ...found, ...(job.screenOnly ? { screenOnly: true } : {}) } }
-    : { ...base, kind: 'verdict', profile: $state.snapshot(g.profile) as SteelProfile, screen: false, criteria: found };
+    : { ...base, kind: 'verdict', profile: $state.snapshot(g.profile) as SteelProfile, screen: !!job.screen, criteria: found };
 }
 
 
