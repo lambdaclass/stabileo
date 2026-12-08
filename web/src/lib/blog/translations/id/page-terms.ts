@@ -61,7 +61,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Model dan proyek yang Anda buat adalah milik Anda. Jika Anda menyimpannya ke awan, kami menyimpannya agar Anda dapat membukanya dari akun Anda, dan Anda dapat menghapusnya kapan saja. Dengan menerima Ketentuan ini Anda setuju bahwa kami memakai proyek tersimpan Anda, secara anonim, untuk meningkatkan Stabileo. Ini aktif, dan jika Anda tidak menghendakinya, Anda dapat menonaktifkannya kapan saja di profil Anda, di bagian Privasi. Jika sebuah proyek bersifat rahasia atau milik klien, menonaktifkannya sebelum menyimpan adalah tanggung jawab Anda. Ini tidak pernah mencakup modul perusahaan yang dibuat khusus."
+      "t": "Model dan proyek yang Anda buat adalah milik Anda. Jika Anda menyimpannya ke awan, kami menyimpannya agar Anda dapat membukanya dari akun Anda, dan Anda dapat menghapusnya kapan saja. Kami memakai proyek tersimpan Anda, secara anonim, untuk meningkatkan Stabileo hanya jika Anda mengaktifkannya: awalnya nonaktif, dan Anda mengaktifkannya saat membuat akun atau kapan saja di profil Anda, di bagian Privasi, tempat Anda juga dapat menonaktifkannya kembali. Jika sebuah proyek bersifat rahasia atau milik klien, membiarkannya nonaktif sebelum menyimpan adalah tanggung jawab Anda. Ini tidak pernah mencakup modul perusahaan yang dibuat khusus."
     },
     {
       "k": "h",
