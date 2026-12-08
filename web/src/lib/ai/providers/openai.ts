@@ -24,25 +24,34 @@ export interface OpenAiCompatible {
   model: string;
   baseURL?: string;
   parallelToolCalls: boolean;
+  /** OpenRouter: mark the system prompt and the history for the provider's prompt cache (`cache_control`). */
+  cacheControl?: boolean;
 }
 
 const OPENAI: OpenAiCompatible = { model: OPENAI_MODEL, parallelToolCalls: true };
+const CACHE = { type: 'ephemeral' as const };
 
-function openaiMessage(m: LlmMessage): ChatCompletionMessageParam {
-  if (m.role === 'assistant' || !m.images?.length) return { role: m.role, content: m.content } as ChatCompletionMessageParam;
-  return {
-    role: 'user',
-    content: [
-      { type: 'text', text: m.content },
-      ...m.images.map((img) => ({ type: 'image_url' as const, image_url: { url: `data:${img.mediaType};base64,${img.data}` } })),
-    ],
-  };
+type Part = { type: 'text'; text: string; cache_control?: typeof CACHE } | { type: 'image_url'; image_url: { url: string } };
+
+function openaiMessage(m: LlmMessage, opts: { lead?: string; cache?: boolean } = {}): ChatCompletionMessageParam {
+  if (!m.images?.length && !opts.lead && !opts.cache) return { role: m.role, content: m.content } as ChatCompletionMessageParam;
+  const parts: Part[] = [
+    ...(opts.lead ? [{ type: 'text' as const, text: opts.lead }] : []),
+    { type: 'text', text: m.content, ...(opts.cache ? { cache_control: CACHE } : {}) },
+    ...(m.role === 'user' ? (m.images ?? []).map((img) => ({ type: 'image_url' as const, image_url: { url: `data:${img.mediaType};base64,${img.data}` } })) : []),
+  ];
+  return { role: m.role, content: parts } as ChatCompletionMessageParam;
 }
 
 export function openaiParams(req: LlmRequest, target: OpenAiCompatible = OPENAI): ChatCompletionCreateParamsNonStreaming {
+  const cache = !!target.cacheControl;
+  const last = req.messages.length - 1;
   const messages: ChatCompletionMessageParam[] = [
-    { role: 'system', content: req.system },
-    ...req.messages.map(openaiMessage),
+    (cache ? { role: 'system', content: [{ type: 'text', text: req.system, cache_control: CACHE }] } : { role: 'system', content: req.system }) as ChatCompletionMessageParam,
+    ...req.messages.map((m, i) => openaiMessage(m, {
+      ...(i === last && req.context ? { lead: req.context } : {}),
+      ...(cache && i === last - 1 ? { cache: true } : {}),
+    })),
   ];
   const params: ChatCompletionCreateParamsNonStreaming = {
     model: target.model,
@@ -164,5 +173,5 @@ export const openaiProvider: LlmProvider = openAiCompatibleProvider(OPENAI);
 export const geminiProvider: LlmProvider = openAiCompatibleProvider({ model: GEMINI_MODEL, parallelToolCalls: false });
 
 export function openrouterProvider(model: string): LlmProvider {
-  return openAiCompatibleProvider({ model, baseURL: OPENROUTER_URL, parallelToolCalls: false });
+  return openAiCompatibleProvider({ model, baseURL: OPENROUTER_URL, parallelToolCalls: false, cacheControl: true });
 }

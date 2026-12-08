@@ -20,7 +20,7 @@ import { is3DWorkspace } from '../utils/workspace';
 import {
   AiActionError,
   buildConversation,
-  buildSystemPrompt,
+  buildPromptParts,
   userAxesSection,
   checkPromptSize,
   checkText,
@@ -312,11 +312,12 @@ export async function buildModel(
   }
   const current = currentSnapshot ? { ...currentSnapshot, analysisMode: mode } : undefined;
   const pro = opts.pro === true;
-  const system = buildSystemPrompt(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
+  const { system, context } = buildPromptParts(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
   const conversation = buildConversation(description, messages, solverDiagnostics, opts.images);
-  checkPromptSize(system, conversation.map((m) => m.content).join(''));
+  checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
   const resp = await complete(creds, {
     system,
+    ...(context ? { context: context.trim() } : {}),
     messages: conversation,
     maxTokens: 32000,
     tools: toolDefinitions(mode, current !== undefined, pro),

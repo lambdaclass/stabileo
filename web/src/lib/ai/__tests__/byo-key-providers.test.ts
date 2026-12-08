@@ -322,7 +322,9 @@ describe('an edit of the model on the canvas', () => {
     expect(offered).toContain('add_nodal_load');
     expect(offered).toContain('delete_element');
     const system = JSON.stringify(calls[0].body.system);
-    expect(system).toContain('[12,{\\"id\\":12,\\"type\\":\\"frame\\",\\"nodeI\\":2,\\"nodeJ\\":3');
+    const lastTurn = JSON.stringify((calls[0].body.messages as unknown[]).at(-1));
+    expect(lastTurn, 'the model on the canvas leads the last message, after the cached prefix').toContain('[12,{\\"id\\":12,\\"type\\":\\"frame\\",\\"nodeI\\":2,\\"nodeJ\\":3');
+    expect(system).not.toContain('## Current model');
     const loads = (resp.snapshot as { loads: Array<{ type: string; data: Record<string, number> }> }).loads;
     expect(loads).toEqual([{ type: 'nodal3d', data: { id: 1, nodeId: 2, fx: 0, fy: 7, fz: 0, mx: 0, my: 0, mz: 0 } }]);
   });
@@ -356,7 +358,7 @@ describe('Anthropic browser provider', () => {
     expect(call.body).not.toHaveProperty('top_p');
     expect(JSON.stringify(call.body)).not.toContain('budget_tokens');
     expect(call.body.tool_choice).toEqual({ type: 'auto', disable_parallel_tool_use: true });
-    expect(call.body.system).toBe('You are a test.');
+    expect(call.body.system).toEqual([{ type: 'text', text: 'You are a test.', cache_control: { type: 'ephemeral' } }]);
     expect(call.body.messages).toEqual([{ role: 'user', content: 'Build a beam' }]);
 
     expect(resp.text).toBe('ok');

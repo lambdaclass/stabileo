@@ -161,9 +161,23 @@ The user works with their own global axes. ${convention}
 }
 
 export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false): string {
+  const parts = buildPromptParts(locale, mode, ctx, snapshot, axes, pro);
+  return parts.system + parts.context;
+}
+
+/**
+ * The prompt in two parts: the system prompt, the same on every request of a session and so
+ * cached, and the context of this request (the model on the canvas), which changes with each one.
+ */
+export function buildPromptParts(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false): { system: string; context: string } {
   const safeLocale = sanitizeLocale(locale);
   const capabilities = promptText(mode);
-  const context = (ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '') + (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '');
+  const fixed = (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '');
+  const context = ((ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '')).trim();
+  return { system: systemText(safeLocale, capabilities + fixed), context: context ? `\n\n${context}` : '' };
+}
+
+function systemText(safeLocale: string, capabilities: string): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
 
 Respond in locale: ${safeLocale}
@@ -185,7 +199,7 @@ Rules for create_model:
 
 For everything else (greetings, questions, explanations, advice, any topic), reply in plain text: the chat shows it as written, so no Markdown (no asterisks, headings or tables).
 
-${capabilities}${context}`;
+${capabilities}`;
 }
 
 function toTuples(entries: unknown[]): unknown[] {

@@ -16,7 +16,13 @@ export interface LlmMessage {
 }
 
 export interface LlmRequest {
+  /** What stays the same from one request to the next; providers cache it, with the history. */
   system: string;
+  /**
+   * What changes with every request (the model on the canvas), sent at the head of the last message
+   * so it does not break the cached system prompt and history in front of it.
+   */
+  context?: string;
   messages: LlmMessage[];
   maxTokens: number;
   tools?: ToolDef[];

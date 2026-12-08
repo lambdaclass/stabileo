@@ -34,7 +34,7 @@ describe('images in the provider payloads', () => {
           { type: 'text', text: 'Build this house' },
         ],
       },
-      { role: 'assistant', content: 'Built.' },
+      { role: 'assistant', content: [{ type: 'text', text: 'Built.', cache_control: { type: 'ephemeral' } }] },
       { role: 'user', content: 'Thicker slabs' },
     ]);
   });
@@ -97,7 +97,7 @@ describe('a PRO build with a plan attached', () => {
     expect(resp.changeSummary).toMatch(/^Concrete building on a grid of 2 × 2 axes, 1 storey: 4 columns, 4 beams, 1 slab\. /);
     const sent = bodies[0]!;
     expect((sent.tools as Array<{ name: string }>).map((t) => t.name)).toContain('create_building');
-    expect(sent.system).toContain('## Buildings from floor plans (PRO)');
+    expect(JSON.stringify(sent.system)).toContain('## Buildings from floor plans (PRO)');
     expect(sent.messages).toEqual([{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: PNG.data } }, { type: 'text', text: 'the house, 5 by 4 m' }] }]);
   });
 
