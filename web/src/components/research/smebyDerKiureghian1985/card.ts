@@ -12,4 +12,5 @@ export const card = {
   ru: { title: 'Откуда приходит землетрясение', lead: 'Комбинирование форм для двух горизонтальных компонент вдоль неизвестных главных осей на криволинейном мосту: критический угол, случайное направление и случайный эпицентр вдоль разлома.' },
   id: { title: "Dari arah mana gempa datang", lead: "Kombinasi modal untuk dua komponen horizontal sepanjang sumbu utama yang tidak diketahui pada jembatan lengkung: sudut kritis, arah acak, dan episentrum acak di sepanjang sesar." },
   ja: { title: "地震はどちらから来るのか", lead: "曲線橋で、主軸が未知の水平二成分に対するモード合成：臨界角、ランダムな方向、断層沿いのランダムな震央。" },
+  vi: { title: "Động đất đến từ hướng nào", lead: "Tổ hợp dạng dao động cho hai thành phần ngang theo các trục chính chưa biết trên cầu cong: góc tới hạn, một hướng ngẫu nhiên và một tâm chấn ngẫu nhiên dọc theo một đứt gãy." },
 };

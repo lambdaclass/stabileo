@@ -12,6 +12,7 @@ export const cqc3Card = {
   ru: { title: 'С какой стороны приходит землетрясение?', lead: 'Правило CQC3 на криволинейном мосту: реакция для любой ориентации движения грунта, критический угол и правила 30% и 40%, которые оно заменяет.' },
   id: { title: "Dari sisi mana gempa datang?", lead: "Aturan CQC3 pada jembatan lengkung: respons untuk setiap orientasi gerakan tanah, sudut kritis, serta aturan 30% dan 40% yang digantikannya." },
   ja: { title: "地震はどちら側から来るのか", lead: "曲線橋での CQC3 則：地動のあらゆる向きに対する応答、臨界角、そしてこの則が置き換える 30% 則と 40% 則。" },
+  vi: { title: "Động đất đến từ phía nào?", lead: "Quy tắc CQC3 trên một cây cầu cong: phản ứng với mọi hướng của chuyển động nền, góc tới hạn và các quy tắc 30% và 40% mà nó thay thế." },
 };
 
 export const envelopeCard = {
@@ -28,4 +29,5 @@ export const envelopeCard = {
   ru: { title: 'Эллипс вместо прямоугольника', lead: 'Эллиптические огибающие векторов сейсмической реакции: пара моментов в основании стойки моста, ограниченная эллипсом, который прямоугольник отдельных пиков завышает.' },
   id: { title: "Elips sebagai ganti kotak", lead: "Selubung elips untuk vektor respons seismik: pasangan momen di dasar kolom jembatan, dibatasi oleh elips yang ditaksir terlalu besar oleh kotak puncak-puncak terpisah." },
   ja: { title: "箱の代わりに楕円", lead: "地震応答ベクトルの楕円包絡：橋脚基部の一対のモーメントを楕円で囲みます。個別のピークによる箱はこれを過大に見積もります。" },
+  vi: { title: "Một ellipse thay cho một hình hộp", lead: "Đường bao ellipse của các véc-tơ phản ứng động đất: cặp mô men tại chân cột cầu, bị chặn bởi một ellipse mà hình hộp của các đỉnh riêng rẽ đánh giá quá cao." },
 };

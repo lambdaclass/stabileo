@@ -12,4 +12,5 @@ export const card = {
   ru: { title: 'Векторы Ритца, которые знают, где приложена нагрузка', lead: 'Расчёт по спектру ответа при многоопорном воздействии с векторами Ритца, зависящими от нагрузки, на двухпролётной балке: сколько векторов заменяют сколько форм.' },
   id: { title: "Vektor Ritz yang tahu di mana bebannya", lead: "Analisis spektrum respons tumpuan jamak dengan vektor Ritz yang bergantung pada beban pada balok dua bentang: berapa banyak vektor yang setara dengan berapa banyak ragam." },
   ja: { title: "荷重の位置を知る Ritz ベクトル", lead: "二径間の梁で、荷重依存の Ritz ベクトルを用いた多点入力応答スペクトル解析：何本のベクトルが何個のモードに相当するか。" },
+  vi: { title: "Các véc-tơ Ritz biết tải trọng nằm ở đâu", lead: "Phân tích phổ phản ứng nhiều gối với các véc-tơ Ritz phụ thuộc tải trọng trên dầm hai nhịp: bao nhiêu véc-tơ tương đương với bao nhiêu dạng dao động." },
 };

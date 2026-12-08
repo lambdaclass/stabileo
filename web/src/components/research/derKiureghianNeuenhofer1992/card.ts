@@ -12,4 +12,5 @@ export const card = {
   ru: { title: 'Мост, который трясут на трёх опорах', lead: 'Спектральный метод для многоопорного воздействия на двухпролётной балке из статьи: прохождение волны, потеря когерентности и их влияние на прогиб, момент и поперечную силу, в сравнении с таблицами II–IX.' },
   id: { title: "Jembatan yang diguncang di tiga tumpuan", lead: "Metode spektrum respons tumpuan jamak pada balok dua bentang dalam makalah: lintasan gelombang, hilangnya koherensi, dan pengaruhnya pada lendutan, momen, dan geser, dibandingkan dengan Tabel II–IX." },
   ja: { title: "三つの支点で揺さぶられる橋", lead: "論文の二径間の梁での多点入力応答スペクトル法：波動の伝播、コヒーレンスの低下と、それらがたわみ、モーメント、せん断に与える影響を、表 II–IX と比較します。" },
+  vi: { title: "Một cây cầu bị rung tại ba gối", lead: "Phương pháp phổ phản ứng nhiều gối trên dầm hai nhịp của bài báo: sự lan truyền sóng, sự mất tương quan và ảnh hưởng của chúng đến độ võng, mô men và lực cắt, so với các Bảng II–IX." },
 };

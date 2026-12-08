@@ -12,4 +12,5 @@ export const card = {
   ru: { title: 'Тяжёлое оборудование меняет собственный поэтажный спектр', lead: 'Поэтажные спектры ответа с учётом взаимодействия осциллятора и сооружения на модели атомной станции из статьи: настроенный пик снижается по мере утяжеления оборудования.' },
   id: { title: "Peralatan berat mengubah spektrum lantainya sendiri", lead: "Spektrum respons lantai dengan interaksi osilator–struktur pada model pembangkit nuklir dalam makalah: puncak penalaan turun seiring peralatan makin berat." },
   ja: { title: "重い機器は自らの床応答スペクトルを変える", lead: "論文の原子力発電所モデルで、振動子–構造の相互作用を考慮した床応答スペクトル：機器が重くなるほど同調ピークは下がります。" },
+  vi: { title: "Thiết bị nặng làm thay đổi chính phổ sàn của nó", lead: "Phổ phản ứng sàn có tương tác bộ dao động–kết cấu trên mô hình nhà máy điện hạt nhân của bài báo: đỉnh cộng hưởng giảm khi thiết bị nặng hơn." },
 };

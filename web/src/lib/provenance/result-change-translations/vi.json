@@ -2334,5 +2334,13 @@
   "steel-slenderness-limits": {
     "title": "Giới hạn độ mảnh D.1 và E.2 của CIRSOC 301",
     "explanation": "CIRSOC 301-2018 yêu cầu kL/r ≤ 200 khi nén (E.2) và ≤ 300 khi kéo (D.1), 150 và 250 dưới tác động động lực khác gió; kiểm tra trước đây không đánh giá giới hạn nào. Mỗi thanh thép có lực dọc nay mang giới hạn ứng với lực của nó, và thanh vượt giới hạn thì không đạt. Trên thanh có thể khai báo tác động động lực, thiết kế do kéo chi phối (không có giới hạn khi nén) hoặc cáp hay thanh tròn căng trước (không có giới hạn khi kéo). Hãy chạy lại kiểm tra thép."
+  },
+  "slab-shells-face-up": {
+    "explanation": "Tấm được vẽ theo chiều kim đồng hồ khi nhìn từ trên xuống, tứ giác được chuyển thành vế thang và các cầu thang đặt trước ngày 2026-12-02 có các vỏ với trục z cục bộ hướng xuống, nên mô men và ứng suất của chúng mang dấu ngược lại và việc đọc ô sàn nhầm mô men dương thành mô men âm. Lưới mới hướng lên trên, và khi mở một dự án, các vỏ sàn, cầu thang và đường dốc đang hướng xuống được lật lại cùng tải trọng tại góc, tải trọng cục bộ, gradient nhiệt và độ lệch tâm cục bộ của chúng. Chuyển vị và phản lực không đổi; hãy kiểm tra lại thiết kế các sàn.",
+    "title": "Vỏ của sàn, cầu thang và đường dốc hướng lên trên, dù được vẽ theo chiều nào"
+  },
+  "slab-systems-as-ribs": {
+    "explanation": "Tấm của sàn là lớp bê tông phủ và các sườn là thanh nằm dưới nó, theo đúng phương thực, nên tải trọng truyền dọc theo sườn đến chỗ chúng tựa lên. Hãy giải và kiểm tra lại các sàn dầm nhỏ, sàn ô cờ, sàn rỗng lõi hoặc sàn liên hợp cùng những gì đỡ chúng.",
+    "title": "Sàn có sườn, sàn một phương và sàn lắp ghép được phân tích cùng các sườn"
   }
 }
