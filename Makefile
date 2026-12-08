@@ -629,7 +629,7 @@ test.nightly-scripts:
 test.web.route-budget:
 	$(NIX_RUN) bash -c 'cd web && node --test scripts/research-route-budget.test.mjs'
 
-test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes test.research-wasm-paths
+test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes test.research-wasm-paths test.readme-facts
 	python3 -B -I scripts/tests/test_cadence.py
 	python3 -B -I scripts/tests/test_playwright_install.py
 	python3 -B -I scripts/tests/test_deps_audit.py
@@ -1443,6 +1443,18 @@ test.testing-map:
 
 check.docs-links:
 	python3 -B -I scripts/check-docs-links.py
+
+## The numbers in README.md and README.es.md, measured from the repository (scripts/readme-facts.py)
+.PHONY: check.readme-facts readme.facts test.readme-facts
+
+check.readme-facts:
+	python3 -B -I scripts/readme-facts.py
+
+readme.facts:
+	python3 -B -I scripts/readme-facts.py --write
+
+test.readme-facts:
+	python3 -B -I scripts/tests/test_readme_facts.py
 
 .PHONY: test.testing-move
 

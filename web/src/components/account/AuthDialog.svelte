@@ -26,6 +26,7 @@
   } = $props();
 
   let acceptTerms = $state(false);
+  let allowResearch = $state(false);
   let busy = $state(false);
   let error = $state<string | null>(null);
   let fields = $state<Record<string, string>>({});
@@ -37,6 +38,7 @@
     if (open) untrack(() => {
       step = { kind: 'start' };
       acceptTerms = false;
+      allowResearch = false;
       error = null;
       fields = {};
     });
@@ -94,7 +96,7 @@
         signup_token: step.token,
         accept_terms: acceptTerms,
         usage_analytics: usage,
-        model_research: false,
+        model_research: allowResearch,
         locale: isOfferedLocale(i18n.locale) ? i18n.locale : 'es',
         source: signupSource(placement, adConsent.granted),
         attribution: adAttribution(),
@@ -145,6 +147,10 @@
             </span>
           </label>
           {#if fields.accept_terms}<span class="acc-field-err">{fields.accept_terms}</span>{/if}
+          <label class="acc-check">
+            <input type="checkbox" bind:checked={allowResearch} data-testid="auth-allow-research" />
+            <span>{t('account.researchToggle')}</span>
+          </label>
           <p class="acc-hint acc-usage" data-testid="auth-usage-note">{t('legal.usageIncluded')}</p>
 
           {#if error}
