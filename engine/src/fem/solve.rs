@@ -556,3 +556,73 @@ pub fn solve_while(model: &mut Model, reduction: &Reduction, loading: &Loading, 
     }
     Ok(outcome)
 }
+
+/// A mode of buckling: the multiple of the loads in place at which it starts, and its shape on
+/// every degree of freedom, its largest translation one.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BucklingMode {
+    pub factor: f64,
+    pub shape: Vec<f64>,
+}
+
+/// The first `count` modes of buckling of `model` at its committed state: the elastic stiffness
+/// there against the geometric stiffness of the stresses it carries (K·φ = λ·(−Kg)·φ), found as
+/// the largest μ = 1/λ of K⁻¹·(−Kg). Modes of a negative factor, which the loads reversed would
+/// set off, are left out.
+pub fn buckling_modes(model: &mut Model, reduction: &Reduction, count: usize) -> Result<Vec<BucklingMode>, String> {
+    let maps: Vec<ElementMap> = model.elements.iter().map(|e| ElementMap::new(e.dofs(&model.dofs), reduction)).collect();
+    let n = reduction.n_eq;
+    if n == 0 {
+        return Ok(Vec::new());
+    }
+    let mut stiffness = SparseSystem::new(n, maps.iter(), Storage::Symmetric);
+    let mut geometric = SparseSystem::new(n, maps.iter(), Storage::Symmetric);
+    stiffness.clear(false);
+    geometric.clear(false);
+    let ctx = Context { nodes: &model.nodes, materials: &model.materials };
+    let (mut u, mut f, mut k) = (Vec::new(), Vec::new(), Vec::new());
+    let mut any = false;
+    for (element, map) in model.elements.iter_mut().zip(&maps) {
+        let m = map.dofs.len();
+        u.resize(m, 0.0);
+        f.resize(m, 0.0);
+        k.resize(m * m, 0.0);
+        map.gather(&model.u, &mut u);
+        let zero = vec![0.0; m];
+        element.evaluate(&ctx, &u, &zero, &mut f, Some((TangentKind::Elastic, &mut k)))?;
+        stiffness.add(map, &k);
+        if let Some(kg) = element.geometric_stiffness() {
+            let negative: Vec<f64> = kg.iter().map(|v| -v).collect();
+            geometric.add(map, &negative);
+            any = true;
+        }
+    }
+    if !any {
+        return Ok(Vec::new());
+    }
+    let wanted = count.clamp(1, n);
+    let Some(result) = crate::linalg::lanczos_buckling_eigen_sparse(stiffness.lower(), geometric.lower(), wanted) else {
+        return Err("The modes of buckling could not be found".into());
+    };
+    let mut modes = Vec::new();
+    let floor = 1e-10 * result.values.iter().fold(0.0f64, |a, &mu| a.max(mu));
+    for (j, &mu) in result.values.iter().enumerate() {
+        if !(mu > 1e-12 && mu > floor) {
+            continue;
+        }
+        let factor = 1.0 / mu;
+        let reduced: Vec<f64> = (0..n).map(|i| result.vectors[i * result.values.len() + j]).collect();
+        let mut shape = vec![0.0; model.u.len()];
+        reduction.add_correction(&mut shape, &reduced, 1.0);
+        let largest = (0..shape.len()).filter(|&d| model.dofs.kind(d as u32).group() == Group::Force).map(|d| shape[d].abs()).fold(0.0, f64::max);
+        if largest > 0.0 {
+            for v in shape.iter_mut() {
+                *v /= largest;
+            }
+        }
+        modes.push(BucklingMode { factor, shape });
+    }
+    modes.sort_by(|a, b| a.factor.total_cmp(&b.factor));
+    modes.truncate(count);
+    Ok(modes)
+}

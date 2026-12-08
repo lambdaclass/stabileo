@@ -88,6 +88,15 @@ impl Element {
         }
     }
 
+    /// The stiffness the element's stresses at its committed state give it against buckling, in
+    /// its degrees of freedom; none for an element that has none.
+    pub fn geometric_stiffness(&self) -> Option<Vec<f64>> {
+        match self {
+            Element::Shell(e) => Some(e.geometric_stiffness()),
+            _ => None,
+        }
+    }
+
     /// Whether the tangent is symmetric at every state the element can reach.
     pub fn symmetric_tangent(&self, materials: &[Material]) -> bool {
         match self {

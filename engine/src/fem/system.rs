@@ -171,6 +171,11 @@ impl SparseSystem {
         }
     }
 
+    /// The lower triangle of a symmetric assembly.
+    pub fn lower(&self) -> &CscMatrix {
+        &self.lower
+    }
+
     pub fn mat_vec(&self, x: &[f64]) -> Vec<f64> {
         if self.general_now { self.general.as_ref().expect("general storage").mat_vec(x) } else { self.lower.sym_mat_vec(x) }
     }

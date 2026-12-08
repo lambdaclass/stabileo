@@ -488,6 +488,15 @@
       "prepared": {"exempt": "the public plastic limit entry has no separate prepared variant; its internal self-stress solve uses a prepared linear system"}
     }},
     "preview_joint": {"scope": "utility"},
+    "buckle_joint": {"scope": "solve", "calls": "joint::buckle_joint", "invariances": {
+      "units": {"exempt": "the input is in metres and kilonewtons by contract: the tolerance for parts that touch and the default element sizes are lengths"},
+      "relabel": {"test": "engine/tests/validation/domains/connection_fe/joint.rs::renaming_the_members_of_a_joint_leaves_its_buckling_as_it_is"},
+      "reversal": {"exempt": "the joint is assembled as analyze_joint assembles it, whose reversal test covers drawing a member from its other end"},
+      "rotation": {"test": "engine/tests/validation/domains/connection_fe/joint.rs::a_joint_turned_in_space_buckles_at_the_same_multiple"},
+      "mirror": {"test": "engine/tests/validation/domains/connection_fe/joint.rs::the_mirror_image_of_a_joint_buckles_at_the_same_multiple"},
+      "planes": {"exempt": "a connection is three-dimensional: there is no plane model to embed"},
+      "prepared": {"exempt": "no prepared or duplicate linear path: it solves its own eigenvalue system"}
+    }},
     "preview_soil": {"scope": "utility"},
     "recover_member": {"scope": "postprocess"},
     "review_model_sanity": {"scope": "utility"},

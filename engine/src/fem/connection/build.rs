@@ -152,7 +152,8 @@ fn mesh_plate(input: &ConnectionInput, index: usize, model: &mut Model) -> Resul
     for (q, quad) in quads.iter().enumerate() {
         let coords = quad.map(|n| model.nodes[n as usize]);
         let zone = mesh.ring[q].is_some();
-        let element = ShellElement::new(*quad, &coords, (2 * steel + usize::from(zone)) as u32, plate.thickness, input.options.layers).map_err(|e| format!("Plate \"{}\": {e}", plate.id))?;
+        let mut element = ShellElement::new(*quad, &coords, (2 * steel + usize::from(zone)) as u32, plate.thickness, input.options.layers).map_err(|e| format!("Plate \"{}\": {e}", plate.id))?;
+        element.geometric = input.options.geometric;
         let share = 0.25 * element.area();
         model.add(Element::Shell(element));
         for k in 0..4 {

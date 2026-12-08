@@ -1370,6 +1370,16 @@ pub fn analyze_joint(json: &str, watcher: Option<ProgressWatcher>) -> Result<Str
     to_json(&result.map_err(|e| JsValue::from_str(&e))?)
 }
 
+/// The modes of buckling of a joint under each of its combinations, its steel kept elastic
+/// (`fem::connection::joint::buckle_joint`): JSON `JointInput` in → JSON `JointBuckling` out.
+#[wasm_bindgen]
+pub fn buckle_joint(json: &str, modes: usize) -> Result<String, JsValue> {
+    let input: fem::connection::joint::JointInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let result = fem::connection::joint::buckle_joint(&input, modes).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&result)
+}
+
 /// The connection a joint assembles into, for drawing it: its plates, bolts with the plates
 /// they clamp, welds and member ends. JSON `JointInput` in → JSON `JointGeometry` out.
 #[wasm_bindgen]
