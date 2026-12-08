@@ -163,6 +163,7 @@ export function placeSlabs(g: StructuralGrid, o: {
     for (const lid of o.levels) {
       const l = g.levels.find((x) => x.id === lid);
       if (!l) continue;
+      const toConvert: Array<{ quads: number[]; plates: number[] }> = [];
       const onLevel = (id: number) => Math.abs((modelStore.nodes.get(id)?.z ?? 0) - l.z) < 1e-6;
       const beams = [...modelStore.elements.values()].filter((e) => framesLevel(e) && onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => e.id);
       const r = fillHoles(beams, o.materialId, o.thickness, o.meshAtSolve ? {} : { density: { mode: 'targetSize', size: o.meshSize } });
@@ -177,15 +178,19 @@ export function placeSlabs(g: StructuralGrid, o: {
           ...(o.typology ? { typology: o.typology } : {}),
         });
         if (__PUBLIC_FEATURES__.proPlatesUnified) {
-          const keys = [...f.quads.map(q => `q${q}`), ...f.plates.map(q => `p${q}`)];
-          const made = platesFromShells(keys, { keepMesh: !o.meshAtSolve, size: o.meshSize });
-          shells += f.quads.filter(id => modelStore.quads.has(id)).length + f.plates.filter(id => modelStore.plates.has(id)).length;
-          if (!made.length) conversionRefused = true;
-          created += made.length;
+          toConvert.push(f);
         } else {
           created++;
           shells += f.quads.length + f.plates.length;
         }
+      }
+      if (toConvert.length) {
+        // Each face is its own group by now, so one conversion keeps one plate per face and settles the level's other plates once.
+        const keys = toConvert.flatMap((f) => [...f.quads.map(q => `q${q}`), ...f.plates.map(q => `p${q}`)]);
+        const made = platesFromShells(keys, { keepMesh: !o.meshAtSolve, size: o.meshSize });
+        for (const f of toConvert) shells += f.quads.filter(id => modelStore.quads.has(id)).length + f.plates.filter(id => modelStore.plates.has(id)).length;
+        if (made.length < toConvert.length) conversionRefused = true;
+        created += made.length;
       }
     }
     if (sheetPlacement?.placementData().reference) sheetPlacement.applyPlacement();
