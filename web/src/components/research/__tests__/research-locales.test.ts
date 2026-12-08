@@ -51,7 +51,7 @@ import { trussCopy } from '../stabileo-papers/truss-buckling-explorer';
 import { rareGapCopy } from '../stabileo-papers/rare-gap-buckling-explorer';
 import { sensorsCopy } from '../stabileo-papers/spectral-sensors-explorer';
 
-const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'];
+const ALL = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'];
 const defined = (...dictionaries: object[]) => {
   const { research } = buildFeatures();
   return ALL.filter(locale => (locale !== 'hu' || research) && dictionaries.every(dict => locale in dict));

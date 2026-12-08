@@ -431,7 +431,7 @@ export type FeedbackStatus = 'new' | 'read' | 'done';
 
 export interface AdminFeedback {
   id: string;
-  kind: 'bug' | 'idea' | 'question' | 'other';
+  kind: 'bug' | 'idea' | 'question' | 'other' | 'glossary';
   message: string;
   contact_email: string | null;
   page: string | null;

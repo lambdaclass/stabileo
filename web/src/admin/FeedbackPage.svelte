@@ -16,7 +16,7 @@
   import type { AdminFeedback, FeedbackStatus } from '../lib/api/admin';
 
   const FILTERS = ['new', 'read', 'done', ''] as const;
-  const KINDS = ['', 'bug', 'idea', 'question', 'other'] as const;
+  const KINDS = ['', 'bug', 'idea', 'question', 'other', 'glossary'] as const;
 
   let filter = $state<(typeof FILTERS)[number]>((adminFeedback.params.status as (typeof FILTERS)[number] | undefined) ?? 'new');
   let kindFilter = $state<(typeof KINDS)[number]>('');

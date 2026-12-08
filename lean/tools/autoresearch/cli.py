@@ -103,6 +103,7 @@ def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int
         ("--max-usd-per-run", args.max_usd_per_run),
         ("--max-usd-per-day", args.max_usd_per_day),
         ("--max-gpu-minutes-per-day", args.max_gpu_minutes_per_day),
+        ("--max-gpu-minutes-per-run", args.max_gpu_minutes_per_run),
     ):
         if not math.isfinite(val) or val < 0.0:
             print(f"Invalid {flag}: must be a finite non-negative number", file=sys.stderr)
@@ -116,6 +117,7 @@ def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int
     for flag, val in (
         ("--rounds", args.rounds),
         ("--samples", args.samples),
+        ("--workers", args.workers),
         ("--max-attempts", args.max_attempts),
         ("--lean-timeout", args.lean_timeout),
     ):
@@ -145,12 +147,16 @@ def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int
             max_usd_per_run=args.max_usd_per_run,
             max_usd_per_day=args.max_usd_per_day,
             max_gpu_minutes_per_day=args.max_gpu_minutes_per_day,
+            max_gpu_minutes_per_run=args.max_gpu_minutes_per_run,
             max_attempts_per_problem=args.max_attempts,
         ),
         model_override=args.model or "",
         base_url_override=args.base_url or "",
         rounds=args.rounds,
         samples_per_round=args.samples,
+        workers=args.workers,
+        loop_until_budget=args.loop_until_budget,
+        output_dir=args.output_dir.resolve() if args.output_dir else None,
         lean_timeout_s=args.lean_timeout,
         vast_max_dph_override=args.max_dph,
         vast_min_vram_override_mb=(args.min_vram_gb * 1000 if args.min_vram_gb else None),
@@ -205,11 +211,34 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--min-vram-gb", type=int, default=None, help="Override minimum Vast.ai GPU VRAM in GB")
     p_run.add_argument("--rounds", type=int, default=3, help="Compiler-feedback repair rounds")
     p_run.add_argument("--samples", type=int, default=2, help="Proof candidates per round")
+    p_run.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Concurrent proof workers per round (e.g. 4 for vLLM batching)",
+    )
     p_run.add_argument("--max-usd-per-run", type=float, default=2.00)
     p_run.add_argument("--max-usd-per-day", type=float, default=5.00)
     p_run.add_argument("--max-gpu-minutes-per-day", type=float, default=120.0)
+    p_run.add_argument(
+        "--max-gpu-minutes-per-run",
+        type=float,
+        default=0.0,
+        help="Optional cross-midnight per-run GPU minute cap (0=disabled)",
+    )
     p_run.add_argument("--max-attempts", type=int, default=16)
     p_run.add_argument("--lean-timeout", type=int, default=120)
+    p_run.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Directory to write verified Lean proofs (default lean/AutoresearchOut)",
+    )
+    p_run.add_argument(
+        "--loop-until-budget",
+        action="store_true",
+        help="Keep cycling unproved problems on the same warm GPU until solved or budget reached",
+    )
     p_run.add_argument(
         "--forward-hf-token",
         action="store_true",

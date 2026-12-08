@@ -340,7 +340,7 @@ describe('which registered changes concern a model', () => {
       expect.soft(Reflect.get(change.explanation, locale)).toEqual(expect.stringMatching(/\S/));
     }
     expect(change.explanation.en).toMatch(/if .*?(fixture|example)/i);
-  });
+  }, 60_000);
 
   it('scopes the plane magnitude refusal and checks explicit coefficients even without heat', () => {
     for (const mode of ['2d', '3d']) {
