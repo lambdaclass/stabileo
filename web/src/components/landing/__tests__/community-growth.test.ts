@@ -27,6 +27,17 @@ describe('CommunityGrowthChart', () => {
     expect(body).not.toContain('<a ');
   });
 
+  it('draws the compact sparkline over the last 30 days of a longer history, with a middle date', () => {
+    setLocale('en');
+    const { body } = render(CommunityGrowthChart, { props: { points: SERIES, variant: 'compact' } });
+    const axis = body.match(/class="cg-compact-axis[^"]*">([\s\S]*?)<\/span>\s*<\/span>/)![1]!;
+    expect(axis).toContain('Nov 7');
+    expect(axis).toContain('Nov 22');
+    expect(axis).toContain('Dec 7');
+    expect(axis).not.toContain('Oct 10');
+    expect(body).toContain('class="cg-base');
+  });
+
   it('renders the full /map/ chart with range controls, Y gridlines, and keyboard-focusable SVG', () => {
     setLocale('es');
     const { body } = render(CommunityGrowthChart, { props: { points: SERIES, variant: 'full' } });

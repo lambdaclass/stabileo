@@ -13,7 +13,8 @@
   let range = $state<GrowthRange>('all');
   let activeIdx = $state<number | null>(null);
 
-  const slice = $derived(sliceGrowth(points, variant === 'compact' ? 'all' : range));
+  const fullSpanDays = $derived(sliceGrowth(points, 'all').spanDays);
+  const slice = $derived(sliceGrowth(points, variant === 'compact' ? (fullSpanDays >= 35 ? '30d' : 'all') : range));
   const visible = $derived(slice.points);
   const canFilter = $derived(variant === 'full' && slice.spanDays >= 35);
   const show90 = $derived(slice.spanDays >= 95);
@@ -37,11 +38,11 @@
 
   // Pure SVG plot geometry (axis text lives in CSS-sized HTML so mobile text stays >= 12px).
   const W = $derived(variant === 'compact' ? 320 : 680);
-  const H = $derived(variant === 'compact' ? 68 : 196);
+  const H = $derived(variant === 'compact' ? 84 : 196);
   const PAD_L = $derived(variant === 'compact' ? 4 : 6);
-  const PAD_R = $derived(variant === 'compact' ? 8 : 10);
-  const PAD_T = $derived(variant === 'compact' ? 8 : 10);
-  const PAD_B = $derived(variant === 'compact' ? 6 : 8);
+  const PAD_R = $derived(variant === 'compact' ? 10 : 10);
+  const PAD_T = $derived(variant === 'compact' ? 10 : 10);
+  const PAD_B = $derived(variant === 'compact' ? 4 : 8);
 
   const plotW = $derived(W - PAD_L - PAD_R);
   const plotH = $derived(H - PAD_T - PAD_B);
@@ -92,7 +93,7 @@
   });
 
   const firstPt = $derived(visible[0] ?? null);
-  const midPt = $derived(visible.length > 4 ? visible[Math.floor((visible.length - 1) / 2)] ?? null : null);
+  const midPt = $derived(visible.length > (variant === 'compact' ? 2 : 4) ? visible[Math.floor((visible.length - 1) / 2)] ?? null : null);
   const lastPt = $derived(visible[visible.length - 1] ?? null);
   const clampedActive = $derived(
     activeIdx !== null && coords.length > 0 ? Math.min(Math.max(0, activeIdx), coords.length - 1) : null,
@@ -192,6 +193,8 @@
             <stop offset="100%" stop-color="var(--lp-accent)" stop-opacity="0.02" />
           </linearGradient>
         </defs>
+        <line class="cg-grid" x1={PAD_L} y1={PAD_T + plotH / 2} x2={W - PAD_R} y2={PAD_T + plotH / 2} />
+        <line class="cg-base" x1={PAD_L} y1={PAD_T + plotH} x2={W - PAD_R} y2={PAD_T + plotH} />
         <path class="cg-area" d={areaPath} fill={`url(#${gradId})`} />
         <path class="cg-line" d={linePath} />
         <circle class="cg-halo" cx={coords[coords.length - 1]!.x} cy={coords[coords.length - 1]!.y} r="5.5" />
@@ -199,6 +202,7 @@
       </svg>
       <span class="cg-compact-axis">
         <span>{formatDate(firstPt.date)}</span>
+        {#if midPt}<span>{formatDate(midPt.date)}</span>{/if}
         <span>{formatDate(lastPt.date)}</span>
       </span>
     </span>
@@ -318,10 +322,10 @@
 <style>
   .cg-compact {
     display: grid;
-    gap: 0.35rem;
-    width: min(100%, 24rem);
-    margin-top: 0.65rem;
-    padding: 0.65rem 0.85rem 0.55rem;
+    gap: 0.5rem;
+    width: min(100%, 30rem);
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.95rem 0.65rem;
     border: 1px solid var(--hair);
     border-radius: 6px;
     background: color-mix(in oklab, var(--fg) 4%, transparent);
@@ -336,7 +340,11 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.25rem 0.6rem;
+    gap: 0.35rem 0.75rem;
+  }
+  .cg-compact-head .cg-badge {
+    margin-left: auto;
+    white-space: nowrap;
   }
   .cg-compact-title {
     font-family: var(--lp-mono);
@@ -506,6 +514,10 @@
   .cg-svg-full {
     cursor: crosshair;
     touch-action: pan-y;
+  }
+  .cg-base {
+    stroke: var(--hair);
+    stroke-width: 1;
   }
   .cg-grid {
     stroke: var(--hair);
