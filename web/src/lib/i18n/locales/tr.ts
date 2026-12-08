@@ -13163,6 +13163,8 @@ const tr: Translations = {
   "ai.as.live": "Hareketli yük L",
   "ai.as.selfWeight": "Öz ağırlık",
   "ai.as.selfWeightValue": "D'ye eklenir",
+  "ai.as.connections": "Birleşimler, kontroller için",
+  "ai.as.connectionsValue": "kaynaklı: profiller tüm elemanlarıyla, köşebentler bir kanattan kanadın iki katı uzunlukta kaynakla, basınçta E.5(a)'ya göre; her çubukta değiştirilebilir",
   "ai.gen.shedSummary": "{span} m açıklıklı yapı, {bay} m arayla {frames} çerçeve, {height} m serbest yükseklik. Makas: {truss}. Kolonlar: {columns}. {members} çubuk.",
   "ai.gen.trussSummary": "Makas: {truss}, {span} m açıklık. {members} çubuk.",
   "ai.gen.structureSummary": "{name}. {members} çubuk.",

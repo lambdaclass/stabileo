@@ -13539,6 +13539,8 @@ const zh: Translations = {
   "ai.as.live": "活载 L",
   "ai.as.selfWeight": "自重",
   "ai.as.selfWeightValue": "计入 D",
+  "ai.as.connections": "连接（用于验算）",
+  "ai.as.connectionsValue": "焊接：型钢全截面连接，角钢单肢连接、焊缝长为肢宽两倍，受压按 E.5(a)；可在各杆件中修改",
   "ai.gen.shedSummary": "厂房：跨度 {span} m，{frames} 榀刚架，间距 {bay} m，净高 {height} m。屋架：{truss}。柱：{columns}。共 {members} 根杆件。",
   "ai.gen.trussSummary": "屋架：{truss}，跨度 {span} m。共 {members} 根杆件。",
   "ai.gen.structureSummary": "{name}。共 {members} 根杆件。",

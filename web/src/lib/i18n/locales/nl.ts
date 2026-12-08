@@ -13126,6 +13126,8 @@ const nl: Translations = {
   "ai.as.live": "Veranderlijke belasting L",
   "ai.as.selfWeight": "Eigen gewicht",
   "ai.as.selfWeightValue": "opgeteld bij D",
+  "ai.as.connections": "Verbindingen, voor de toetsing",
+  "ai.as.connectionsValue": "gelast: profielen met al hun delen, hoekstalen met één been en lassen van tweemaal de beenlengte, gedrukt volgens E.5(a); per staaf aan te passen",
   "ai.gen.shedSummary": "Hal met {span} m overspanning, {frames} portalen om de {bay} m, {height} m vrije hoogte. Spant: {truss}. Kolommen: {columns}. {members} staven.",
   "ai.gen.trussSummary": "Spant: {truss}, overspanning {span} m. {members} staven.",
   "ai.gen.structureSummary": "{name}. {members} staven.",

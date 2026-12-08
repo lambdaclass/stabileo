@@ -13389,6 +13389,8 @@ const ru: Translations = {
   "ai.as.live": "Полезная нагрузка L",
   "ai.as.selfWeight": "Собственный вес",
   "ai.as.selfWeightValue": "добавлен к D",
+  "ai.as.connections": "Узлы, для проверок",
+  "ai.as.connectionsValue": "сварные: профили всеми элементами, уголки одной полкой со швами двойной длины полки, сжатие по E.5(a); меняются в каждом стержне",
   "ai.gen.shedSummary": "Здание пролётом {span} м, {frames} рам с шагом {bay} м, свободная высота {height} м. Ферма: {truss}. Колонны: {columns}. Стержней: {members}.",
   "ai.gen.trussSummary": "Ферма: {truss}, пролёт {span} м. Стержней: {members}.",
   "ai.gen.structureSummary": "{name}. Стержней: {members}.",

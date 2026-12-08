@@ -12568,6 +12568,8 @@ const hu: Translations = {
   "ai.as.live": "Hasznos teher L",
   "ai.as.selfWeight": "Önsúly",
   "ai.as.selfWeightValue": "D-hez adva",
+  "ai.as.connections": "Kapcsolatok, az ellenőrzéshez",
+  "ai.as.connectionsValue": "hegesztett: a szelvények minden elemükkel, a szögacélok egy szárukkal, kétszeres szárhosszú varratokkal, nyomva az E.5(a) szerint; rudanként módosítható",
   "ai.gen.shedSummary": "Csarnok {span} m fesztávval, {frames} keret {bay} m-enként, {height} m szabad magasság. Rácsos tartó: {truss}. Oszlopok: {columns}. {members} rúd.",
   "ai.gen.trussSummary": "Rácsos tartó: {truss}, {span} m fesztáv. {members} rúd.",
   "ai.gen.structureSummary": "{name}. {members} rúd.",

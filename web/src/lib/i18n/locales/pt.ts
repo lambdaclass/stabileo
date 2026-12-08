@@ -13623,6 +13623,8 @@ const pt: Translations = {
   "ai.as.live": "Sobrecarga de uso L",
   "ai.as.selfWeight": "Peso próprio",
   "ai.as.selfWeightValue": "somado a D",
+  "ai.as.connections": "Ligações, para verificar",
+  "ai.as.connectionsValue": "soldadas: os perfis por todos os seus elementos, as cantoneiras por uma aba com cordões de duas vezes a aba, e comprimidas conforme E.5(a); altere-as em cada barra",
   "ai.gen.shedSummary": "Galpão de {span} m de vão, {frames} pórticos a cada {bay} m, {height} m de altura livre. Treliça: {truss}. Pilares: {columns}. {members} barras.",
   "ai.gen.trussSummary": "Treliça: {truss}, vão de {span} m. {members} barras.",
   "ai.gen.structureSummary": "{name}. {members} barras.",

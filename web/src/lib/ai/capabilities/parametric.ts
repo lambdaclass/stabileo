@@ -29,6 +29,19 @@ import {
 import { emitModel, requiredRoles, defaultProfileSpec, type GeneratedModel } from '../../engine/generators/emit';
 import { resolveProfile } from '../../engine/generators/profile-resolve';
 import type { MemberRole } from '../../engine/generators/member-roles';
+import { structuralGradeSource } from '../../grades/catalogue';
+
+/** The steel when none is asked for: F-24, the grade most Argentine rolled sections come in. */
+export const DEFAULT_STEEL_GRADE = 'iram-f24';
+
+/** A catalogued hot-rolled grade by its id or designation ("F-24", "A36", "S275"), or null. */
+export function steelGradeId(asked: unknown): string | null {
+  if (typeof asked !== 'string' || !asked.trim()) return null;
+  const q = asked.trim().toLowerCase().replace(/\s+/g, '');
+  const all = structuralGradeSource.list({ family: 'hot-rolled' } as never);
+  const hit = all.find((g) => g.id === asked) ?? all.find((g) => g.designation.toLowerCase().replace(/\s+/g, '') === q);
+  return hit?.id ?? null;
+}
 
 export const CREATE_SHED_TOOL = 'create_shed';
 export const CREATE_TRUSS_TOOL = 'create_roof_truss';
@@ -62,6 +75,10 @@ export interface GeneratedSpec {
   liveLoad: number | null;
   /** Distance between trusses, for a truss on its own: its loaded width, m. */
   spacingM?: number;
+  /** The catalogued steel grade (`structuralGradeSource`). */
+  gradeId: string;
+  /** A grade the AI named that the catalogue does not have. */
+  gradeAsked?: string;
 }
 
 const fail = (detail: string): never => { throw new AiActionError(tp('ai.bld.bad', { detail })); };
@@ -141,6 +158,11 @@ function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes:
   return { profiles, profilesGiven, replaced };
 }
 
+function gradeOf(o: Record<string, unknown>): { gradeId: string; gradeAsked?: string } {
+  const id = steelGradeId(o.steel_grade);
+  return id ? { gradeId: id } : { gradeId: DEFAULT_STEEL_GRADE, ...(typeof o.steel_grade === 'string' && o.steel_grade.trim() ? { gradeAsked: o.steel_grade } : {}) };
+}
+
 export function parseShed(input: unknown): { spec: GeneratedSpec; topology: Topology } {
   const o = obj(input);
   const spanM = num(o.span_m, 'span_m');
@@ -176,7 +198,7 @@ export function parseShed(input: unknown): { spec: GeneratedSpec; topology: Topo
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'shed', params, ...sized,
+      kind: 'generated', generator: 'shed', params, ...sized, ...gradeOf(o),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', ROOF_LIVE_DEFAULT),
     },
@@ -193,7 +215,7 @@ export function parseTruss(input: unknown): { spec: GeneratedSpec; topology: Top
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'truss', params, ...profilesFor(topology, 'truss', o.profiles, { spanM, bayM: spacingM }),
+      kind: 'generated', generator: 'truss', params, ...profilesFor(topology, 'truss', o.profiles, { spanM, bayM: spacingM }), ...gradeOf(o),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', ROOF_LIVE_DEFAULT),
       spacingM,
@@ -219,14 +241,18 @@ export function parseStructure(input: unknown): { spec: GeneratedSpec; topology:
   if (!topology) fail(`the ${kind} parameters make no structure`);
   return {
     topology: topology!,
-    spec: { kind: 'generated', generator: kind, params, ...profilesFor(topology!, kind, o.profiles, {}), deadLoad: null, liveLoad: null },
+    spec: { kind: 'generated', generator: kind, params, ...profilesFor(topology!, kind, o.profiles, {}), ...gradeOf(o), deadLoad: null, liveLoad: null },
   };
 }
 
 /** The generated model with its roof loads, as the store takes it. */
 export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: string): GeneratedModel {
   const profiles = Object.fromEntries(Object.entries(spec.profiles).map(([role, p]) => [role, defaultProfileSpec(p!)]));
-  const g = emitModel(topology, { name, profiles });
+  const grade = structuralGradeSource.byId(spec.gradeId);
+  const material = grade ? { name: grade.designation, e: grade.eMPa, nu: grade.nu, rho: grade.rhoKNM3, fy: grade.fyMPa, gradeId: grade.id } : undefined;
+  const emitted = emitModel(topology, { name, profiles, ...(material ? { material } : {}) });
+  // The emitter carries no ultimate strength; the steel check needs it and reads it nowhere else.
+  const g = grade ? { ...emitted, json: { ...emitted.json, materials: emitted.json.materials.map((m) => ({ ...m, fu: grade.fuMPa })) } } : emitted;
   if (spec.deadLoad === null || spec.liveLoad === null) return g;
   const loads: GeneratedModel['json']['loads'] = [];
   let id = 1;
@@ -340,6 +366,7 @@ const profilesSchema = (roles: readonly MemberRole[]) => ({
   description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3". Leave a role out for the app\'s starting profile by span; members are sized later by the design checks',
   properties: Object.fromEntries(roles.map((r) => [r, { type: 'string' }])),
 });
+const STEEL_GRADE = { type: 'string', description: 'Steel grade by designation: F-24 (default), F-26, F-36, A36, A572 Gr 50, S235, S275, S355…' };
 const TRUSS_SHAPE = {
   kind: { type: 'string', enum: [...TRUSS_KINDS], description: 'trapezoidal: sloped top chord over a flat bottom chord (an apex, or a flat top with plateau_m); parallelChord: both chords sloped and parallel; pratt: flat parallel chords (a girder); arch: curved top chord; rolledPortal: a solid-web rafter instead of a truss (portal frame)' },
   web: { type: 'string', enum: [...WEB_PATTERNS], description: 'Web members: pratt (diagonals in tension under gravity), howe, warren (no posts), x (cross-braced panels), k' },
@@ -370,6 +397,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
         eave_beams: { type: 'boolean', description: 'Longitudinal beams tying the column heads' },
         bracing: { type: 'object', properties: { walls: { type: 'boolean' }, roof: { type: 'boolean' }, between_trusses: { type: 'boolean' }, bays: { type: 'string', enum: ['end', 'all'] } }, description: 'All on in the end bays by default' },
         fixed_base: { type: 'boolean', description: 'Fixed column bases. Default true' },
+        steel_grade: STEEL_GRADE,
         profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter', 'column', 'beam', 'purlin', 'bracing']),
         ...LOADS,
         interpretation,
@@ -382,7 +410,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
     description: 'Build one roof truss or lattice girder with the app\'s tested generator, in the XZ plane, pinned at one end and on a roller at the other, loaded at its top-chord panel points from the roof loads over spacing_m. Use it for a truss on its own; for a whole shed use create_shed',
     input_schema: {
       type: 'object',
-      properties: { span_m: { type: 'number' }, ...TRUSS_SHAPE, spacing_m: { type: 'number', description: 'Distance to the neighbouring trusses: the loaded width, m. Default 5' }, profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter']), ...LOADS, interpretation },
+      properties: { span_m: { type: 'number' }, ...TRUSS_SHAPE, steel_grade: STEEL_GRADE, spacing_m: { type: 'number', description: 'Distance to the neighbouring trusses: the loaded width, m. Default 5' }, profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter']), ...LOADS, interpretation },
       required: ['span_m', 'interpretation'],
     },
   };
@@ -391,7 +419,7 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
     description: `Build one of the app's generated structures: ${STRUCTURE_KINDS.join(', ')}. Bays are lists of lengths in m ("6; 6; 5", or "3x4" for three of 4 m). Fields per kind: ${STRUCTURE_KINDS.map((k) => `${k} (${STRUCTURE_FIELDS[k].map((f) => f.key).join(', ')})`).join('; ')}. It places no loads. Replaces the model on the canvas`,
     input_schema: {
       type: 'object',
-      properties: { kind: { type: 'string', enum: [...STRUCTURE_KINDS] }, params: { type: 'object', description: 'The kind\'s fields' }, profiles: profilesSchema(['chord', 'post', 'diagonal', 'column', 'beam', 'bracing']), interpretation },
+      properties: { kind: { type: 'string', enum: [...STRUCTURE_KINDS] }, steel_grade: STEEL_GRADE, params: { type: 'object', description: 'The kind\'s fields' }, profiles: profilesSchema(['chord', 'post', 'diagonal', 'column', 'beam', 'bracing']), interpretation },
       required: ['kind', 'params', 'interpretation'],
     },
   };

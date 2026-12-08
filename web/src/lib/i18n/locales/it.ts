@@ -13249,6 +13249,8 @@ const it: Translations = {
   "ai.as.live": "Carico variabile L",
   "ai.as.selfWeight": "Peso proprio",
   "ai.as.selfWeightValue": "sommato a D",
+  "ai.as.connections": "Collegamenti, per le verifiche",
+  "ai.as.connectionsValue": "saldati: i profili con tutti gli elementi, gli angolari con un’ala e cordoni lunghi due volte l’ala, compressi secondo E.5(a); modificabili su ogni asta",
   "ai.gen.shedSummary": "Capannone di {span} m di luce, {frames} portali ogni {bay} m, {height} m di altezza libera. Capriata: {truss}. Pilastri: {columns}. {members} aste.",
   "ai.gen.trussSummary": "Capriata: {truss}, luce {span} m. {members} aste.",
   "ai.gen.structureSummary": "{name}. {members} aste.",

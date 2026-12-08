@@ -13981,6 +13981,8 @@ const en: Record<string, string> = {
   "ai.as.live": "Live load L",
   "ai.as.selfWeight": "Self-weight",
   "ai.as.selfWeightValue": "added to D",
+  "ai.as.connections": "Connections, for the checks",
+  "ai.as.connectionsValue": "welded: sections by all their elements, angles by one leg with welds twice the leg long, compressed as in E.5(a); change them on each member",
   "ai.gen.shedSummary": "Shed of {span} m span, {frames} frames every {bay} m, {height} m clear height. Truss: {truss}. Columns: {columns}. {members} members.",
   "ai.gen.trussSummary": "Truss: {truss}, {span} m span. {members} members.",
   "ai.gen.structureSummary": "{name}. {members} members.",

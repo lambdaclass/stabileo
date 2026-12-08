@@ -106,8 +106,14 @@ const byName = new Map(ALL_PROFILES.map((p) => [p.name, p]));
  * declared section (its own properties under a catalogue-looking name), a drawn one or a built-up
  * one is not, whatever its name.
  */
+/** A generator's section of one profile on its own: the catalogue profile, written as a composition. */
+function singleProfile(sec: { name: string; composition?: unknown }): boolean {
+  const c = sec.composition as { profileName?: string; arrangement?: string; gapMm?: number } | undefined;
+  return !!c && c.arrangement === 'single' && !c.gapMm && c.profileName === sec.name;
+}
+
 export function catalogueProfileOf(sec: { name: string; profileFamily?: string; composition?: unknown; declared?: boolean; drawn?: unknown; built?: unknown } | undefined): SteelProfile | null {
-  if (!sec || sec.composition || sec.declared || sec.drawn || sec.built) return null;
+  if (!sec || (sec.composition && !singleProfile(sec)) || sec.declared || sec.drawn || sec.built) return null;
   const p = byName.get(sec.name);
   return p && (!sec.profileFamily || sec.profileFamily === p.family) ? p : null;
 }
@@ -253,13 +259,15 @@ export function writeProfile(sectionId: number, elementIds: readonly number[], p
   const allUsersChosen = [...modelStore.elements.values()].every(e =>
     (e.sectionId !== sectionId || elementIds.includes(e.id)) && e.variableSection?.sectionJ !== sectionId);
   if (wholeSection && allUsersChosen) {
-    // The section in place, every member sharing it following; where that profile is already a
-    // section of the model, the members move to it and the section they leave goes.
     const twin = sameAs(modelStore.sections.get(sectionId)?.rotation ?? 0);
     if (twin && twin.id !== sectionId) {
       for (const id of elementIds) modelStore.updateElementSection(id, twin.id);
       modelStore.removeSection(sectionId);
-    } else modelStore.updateSection(sectionId, fields);
+    } else {
+      const sec = modelStore.sections.get(sectionId);
+      const composition = sec && singleProfile(sec) ? { composition: { ...(sec.composition as object), profileName: p.name } } : {};
+      modelStore.updateSection(sectionId, { ...fields, ...composition } as never);
+    }
   } else {
     // Each member keeps its own orientation.
     for (const id of elementIds) {

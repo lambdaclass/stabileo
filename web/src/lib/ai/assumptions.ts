@@ -1,7 +1,7 @@
 import { t, tp } from '../i18n';
 import { BUILDING_LIMITS, SIZE_RANGES, buildingCounts, type BuildingSpec } from '../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
-import type { GeneratedSpec } from './capabilities/parametric';
+import { DEFAULT_STEEL_GRADE, type GeneratedSpec } from './capabilities/parametric';
 import type { ShedParams } from '../engine/generators/shed';
 import type { TrussParams } from '../engine/generators/truss-topology';
 
@@ -200,7 +200,8 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
   }
   const names = [...new Set(Object.values(g.profiles))];
   out.push({ key: 'profiles', label: t('ai.as.profiles'), value: names.join(', '), source: g.profilesGiven.length ? 'assistant' : 'app' });
-  out.push({ key: 'material', label: t('ai.as.material'), value: material, source: 'app' });
+  out.push({ key: 'material', label: t('ai.as.material'), value: material, source: material && text.toLowerCase().includes(material.toLowerCase()) ? 'message' : g.gradeId !== DEFAULT_STEEL_GRADE ? 'assistant' : 'app' });
+  out.push({ key: 'connections', label: t('ai.as.connections'), value: t('ai.as.connectionsValue'), source: 'app' });
   if (g.deadLoad !== null && g.liveLoad !== null) {
     out.push(
       { key: 'dead', label: t('ai.as.roofDead'), value: `${fmt(g.deadLoad)} kN/m²`, source: loadMentioned(text, g.deadLoad) ? 'message' : 'assistant', edit: [{ field: 'deadLoad', value: g.deadLoad, unit: 'kN/m²' }] },

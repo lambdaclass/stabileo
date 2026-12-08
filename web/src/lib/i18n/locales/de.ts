@@ -13153,6 +13153,8 @@ const de: Translations = {
   "ai.as.live": "Nutzlast L",
   "ai.as.selfWeight": "Eigengewicht",
   "ai.as.selfWeightValue": "zu D addiert",
+  "ai.as.connections": "Anschlüsse, für die Nachweise",
+  "ai.as.connectionsValue": "geschweißt: Profile über alle Teile, Winkel über einen Schenkel mit Nähten der doppelten Schenkellänge, gedrückt nach E.5(a); an jedem Stab änderbar",
   "ai.gen.shedSummary": "Halle mit {span} m Spannweite, {frames} Rahmen im Abstand von {bay} m, {height} m lichte Höhe. Binder: {truss}. Stützen: {columns}. {members} Stäbe.",
   "ai.gen.trussSummary": "Binder: {truss}, {span} m Spannweite. {members} Stäbe.",
   "ai.gen.structureSummary": "{name}. {members} Stäbe.",

@@ -3,6 +3,31 @@ import { applyGeneratedModel } from '../store/generator-apply';
 import { GRAVITY_SELF_WEIGHT } from '../engine/analysis-settings';
 import { buildGenerated, generatedName, topologyOf, type GeneratedSpec } from './capabilities/parametric';
 import type { ProvenanceSource } from '../model/provenance';
+import { resolveProfile } from '../engine/generators/profile-resolve';
+import type { EndConnection } from '../engine/steel/tension-connection';
+
+/**
+ * The connections a light welded truss has, declared so the CIRSOC 301 checks can run on a draft:
+ * a rolled section joined by all its elements (D.3(1), Ae = Ag), a single angle by one leg with
+ * longitudinal welds twice the leg long (D.3(2)(b)), and loaded through that leg as a web member of
+ * a planar truss (E.5(a)). Stated on the draft as assumptions, and each member's to change.
+ */
+export function declareWeldedConnections(): void {
+  modelStore.bulkMutate(() => {
+    for (const e of [...modelStore.elements.values()]) {
+      const sec = modelStore.sections.get(e.sectionId);
+      const angle = !!sec && resolveProfile(sec.name)?.family === 'L';
+      if (angle) {
+        const legMm = Math.round((sec!.h ?? 0.05) * 1000);
+        const end: EndConnection = { kind: 'welded', connected: 'legH', weld: 'longitudinal', lengthMm: Math.max(80, Math.round((2 * legMm) / 10) * 10) };
+        modelStore.updateElement(e.id, { tensionConnection: { i: end, j: end }, angleCompression: { endCondition: 'e5aLong' } });
+      } else {
+        const end: EndConnection = { kind: 'welded', connected: 'all', weld: 'longitudinalAndTransverse' };
+        modelStore.updateElement(e.id, { tensionConnection: { i: end, j: end } });
+      }
+    }
+  });
+}
 
 const SOURCE: Record<string, ProvenanceSource> = { shed: 'generator-shed', truss: 'generator-truss' };
 
@@ -18,6 +43,7 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
     if (spec.deadLoad !== null && modelStore.analysis?.selfWeight === undefined && dead !== undefined) {
       modelStore.adoptAnalysis({ selfWeight: [{ caseId: dead, ...GRAVITY_SELF_WEIGHT }] });
     }
+    declareWeldedConnections();
   });
   return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions] };
 }

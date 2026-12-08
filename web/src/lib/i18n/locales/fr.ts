@@ -13153,6 +13153,8 @@ const fr: Translations = {
   "ai.as.live": "Charge d’exploitation L",
   "ai.as.selfWeight": "Poids propre",
   "ai.as.selfWeightValue": "ajouté à D",
+  "ai.as.connections": "Assemblages, pour les vérifications",
+  "ai.as.connectionsValue": "soudés : profilés par tous leurs éléments, cornières par une aile avec des cordons de deux fois l’aile, comprimées selon E.5(a) ; modifiables sur chaque barre",
   "ai.gen.shedSummary": "Hangar de {span} m de portée, {frames} portiques tous les {bay} m, {height} m de hauteur libre. Ferme : {truss}. Poteaux : {columns}. {members} barres.",
   "ai.gen.trussSummary": "Ferme : {truss}, portée {span} m. {members} barres.",
   "ai.gen.structureSummary": "{name}. {members} barres.",

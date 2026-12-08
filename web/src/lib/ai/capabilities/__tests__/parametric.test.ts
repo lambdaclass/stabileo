@@ -11,6 +11,8 @@ import { runGlobalSolve } from '../../../engine/live-calc';
 import { resultsStore } from '../../../store/results.svelte';
 import { uiStore } from '../../../store';
 import type { ShedParams } from '../../../engine/generators/shed';
+import { catalogueProfileOf, writeProfile } from '../../../store/steel-optimise.svelte';
+import { ALL_PROFILES } from '../../../data/steel-profiles';
 
 const SHED = { span_m: 20, bay_m: 6, frames: 6, clear_height_m: 7, truss: { kind: 'trapezoidal', web: 'warren', rise_m: 2 }, interpretation: 'A shed.' };
 
@@ -110,5 +112,31 @@ describe('a generated draft on the canvas', () => {
       expect(out, JSON.stringify(columns)).toMatchObject({ ok: true });
       expect(resultsStore.results3D, JSON.stringify(columns)).toBeTruthy();
     }
+  });
+
+  it('is steel of a catalogued grade, with the strength the checks need, and declares the connections it assumes', () => {
+    const { spec } = parseShed({ ...SHED, frames: 3, steel_grade: 'F-36' });
+    expect(spec.gradeId).toBe('iram-f36');
+    expect(parseShed({ ...SHED, frames: 3, steel_grade: 'X-99' }).spec).toMatchObject({ gradeId: 'iram-f24', gradeAsked: 'X-99' });
+    placeGenerated(spec, 'x');
+    const mat = [...modelStore.materials.values()].find((m) => m.name === 'F-36')!;
+    expect(mat).toMatchObject({ fy: 360, fu: 520 });
+    const angles = [...modelStore.elements.values()].filter((e) => modelStore.sections.get(e.sectionId)!.name.startsWith('L '));
+    expect(angles.length).toBeGreaterThan(0);
+    expect(angles.every((e) => e.tensionConnection?.i?.kind === 'welded' && e.tensionConnection.i.connected === 'legH' && e.angleCompression?.endCondition === 'e5aLong')).toBe(true);
+    const others = [...modelStore.elements.values()].filter((e) => !angles.includes(e));
+    expect(others.every((e) => e.tensionConnection?.j?.connected === 'all')).toBe(true);
+  });
+
+  it('can be sized by the optimiser: a generator\'s one-profile section is that catalogue profile, renamed in its composition', () => {
+    const { spec } = parseShed({ ...SHED, frames: 3 });
+    placeGenerated(spec, 'x');
+    const sec = [...modelStore.sections.values()].find((x) => x.name === spec.profiles.chord)!;
+    expect(sec.composition).toMatchObject({ arrangement: 'single', profileName: sec.name });
+    expect(catalogueProfileOf(sec)?.name).toBe(sec.name);
+    expect(catalogueProfileOf({ ...sec, composition: { profileName: sec.name, arrangement: 'backToBack', gapMm: 10 } } as never)).toBeNull();
+    const users = [...modelStore.elements.values()].filter((e) => e.sectionId === sec.id).map((e) => e.id);
+    writeProfile(sec.id, users, ALL_PROFILES.find((p) => p.name === 'IPE 200')!, true);
+    expect(modelStore.sections.get(sec.id)).toMatchObject({ name: 'IPE 200', composition: { profileName: 'IPE 200', arrangement: 'single' } });
   });
 });

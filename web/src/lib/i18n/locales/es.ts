@@ -13970,6 +13970,8 @@ const es: Record<string, string> = {
   "ai.as.live": "Sobrecarga de uso L",
   "ai.as.selfWeight": "Peso propio",
   "ai.as.selfWeightValue": "sumado a D",
+  "ai.as.connections": "Uniones, para verificar",
+  "ai.as.connectionsValue": "soldadas: los perfiles por todos sus elementos, los ángulos por un ala con cordones de dos veces el ala, y comprimidos según E.5(a); cambialas en cada barra",
   "ai.gen.shedSummary": "Nave de {span} m de luz, {frames} pórticos cada {bay} m, {height} m de altura libre. Cabriada: {truss}. Columnas: {columns}. {members} barras.",
   "ai.gen.trussSummary": "Cabriada: {truss}, {span} m de luz. {members} barras.",
   "ai.gen.structureSummary": "{name}. {members} barras.",
