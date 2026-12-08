@@ -59,9 +59,9 @@ const ORIGIN = 'https://stabileo.com';
 
 /** A sentence that only exists in one language, from `landing.heroP`. */
 const HERO = {
-  en: 'from a simple beam to a complete building',
-  es: 'desde una simple viga hasta un edificio completo',
-  pt: 'de uma viga simples até um edifício completo',
+  en: 'generate your models from prompts or architectural drawings',
+  es: 'a partir de prompts o planos de arquitectura',
+  pt: 'a partir de prompts ou plantas de arquitetura',
 } as const;
 
 /** The same, for the blog index — `blog.lead`. */

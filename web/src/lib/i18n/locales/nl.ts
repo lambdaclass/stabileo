@@ -735,7 +735,7 @@ const nl: Translations = {
   "landing.navAutoresearch": "Autoresearch",
   "landing.ebHero": "OPEN SOURCE · CONSTRUCTIEBEREKENING",
   "landing.heroH": "Constructieberekening met AI. Elk resultaat gecontroleerd.",
-  "landing.heroP": "Modelleer gratis met de hand elke constructie in 2D of 3D, van een eenvoudige balk tot een compleet gebouw. Of gebruik kunstmatige intelligentie om je modellen te maken uit prompts of architectuurtekeningen. In beide gevallen rekent een eindige-elementensolver die is vergeleken met andere ingenieursprogramma’s.",
+  "landing.heroP": "Modelleer gratis met de hand elke constructie in 2D of 3D. Of gebruik kunstmatige intelligentie om je modellen te maken uit prompts of architectuurtekeningen. In beide gevallen rekent een eindige-elementensolver die is vergeleken met andere ingenieursprogramma’s.",
   "landing.heroCtaPrimary": "De editor openen",
   "landing.heroBlogLink": "Lees onze blog",
   "landing.heroMetaA": "Werkt in elke moderne browser",
