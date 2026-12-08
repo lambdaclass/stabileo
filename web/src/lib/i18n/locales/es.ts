@@ -13953,6 +13953,7 @@ const es: Record<string, string> = {
   "ai.ask.decide": "Decidí por mí",
   "ai.ask.decided": "Decidí vos con lo que recomendás.",
   "ai.ask.answered": "Respondido.",
+  "ai.ask.readingOk": "Lectura confirmada",
   "ai.draft.fate.applied": "Aplicado",
   "ai.draft.fate.discarded": "Descartado",
   "ai.draft.fate.replaced": "Reemplazado por la corrección",

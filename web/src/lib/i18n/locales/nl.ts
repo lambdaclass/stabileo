@@ -13109,6 +13109,7 @@ const nl: Translations = {
   "ai.ask.decide": "Beslis voor mij",
   "ai.ask.decided": "Beslis jij, met wat je aanbeveelt.",
   "ai.ask.answered": "Beantwoord.",
+  "ai.ask.readingOk": "Lezing bevestigd",
   "ai.draft.fate.applied": "Toegepast",
   "ai.draft.fate.discarded": "Verworpen",
   "ai.draft.fate.replaced": "Vervangen door de correctie",

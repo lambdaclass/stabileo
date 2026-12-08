@@ -13606,6 +13606,7 @@ const pt: Translations = {
   "ai.ask.decide": "Decida por mim",
   "ai.ask.decided": "Decida você, com o que recomenda.",
   "ai.ask.answered": "Respondido.",
+  "ai.ask.readingOk": "Leitura confirmada",
   "ai.draft.fate.applied": "Aplicado",
   "ai.draft.fate.discarded": "Descartado",
   "ai.draft.fate.replaced": "Substituído pela correção",

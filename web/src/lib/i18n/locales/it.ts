@@ -13232,6 +13232,7 @@ const it: Translations = {
   "ai.ask.decide": "Decidi tu",
   "ai.ask.decided": "Decidi tu, con quello che consigli.",
   "ai.ask.answered": "Risposto.",
+  "ai.ask.readingOk": "Lettura confermata",
   "ai.draft.fate.applied": "Applicata",
   "ai.draft.fate.discarded": "Scartata",
   "ai.draft.fate.replaced": "Sostituita dalla correzione",

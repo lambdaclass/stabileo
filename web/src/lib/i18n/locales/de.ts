@@ -13136,6 +13136,7 @@ const de: Translations = {
   "ai.ask.decide": "Für mich entscheiden",
   "ai.ask.decided": "Bitte mit den empfohlenen Optionen entscheiden.",
   "ai.ask.answered": "Beantwortet.",
+  "ai.ask.readingOk": "Lesung bestätigt",
   "ai.draft.fate.applied": "Übernommen",
   "ai.draft.fate.discarded": "Verworfen",
   "ai.draft.fate.replaced": "Durch die Korrektur ersetzt",

@@ -213,8 +213,9 @@
     if (!msg?.ask || msg.answered || buildLoading) return;
     msg.answered = true;
     const ask = $state.snapshot(msg.ask) as AskSpec;
+    const corrected = ask.reading.flatMap((r, k) => { const now = answer.reading[k]?.trim() || r.value; return now !== r.value ? [`${r.label}: ${now}`] : []; });
     const shown = answer.decideForMe ? t('ai.ask.decided') : [
-      ...ask.reading.map((r, k) => `${r.label}: ${answer.reading[k]?.trim() || r.value}`),
+      ...(ask.reading.length && !corrected.length ? [t('ai.ask.readingOk')] : corrected),
       ...ask.questions.map((q, k) => `${q.question} ${answer.choices[k]}`),
     ].join(' · ');
     void handleBuildSend({ text: shown, prompt: askAnswerPrompt(ask, answer) });

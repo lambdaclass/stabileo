@@ -9,7 +9,7 @@ import { generatedSummary, parseParametric, type GeneratedSpec } from './paramet
 import { ASK_TOOL, parseAsk, type AskSpec } from './ask';
 import { executeAction } from './generators';
 import {
-  AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, promptLabel, promptLine, sanitizeLocale,
+  AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, localeVoice, promptLabel, promptLine, sanitizeLocale,
 } from './limits';
 import { type AnalysisMode, CREATE_BUILDING_TOOL, CREATE_BUILDING_ON_PLAN_TOOL, promptText } from './registry';
 import { validateSnapshot } from './validate-snapshot';
@@ -184,7 +184,7 @@ export function buildPromptParts(locale: string, mode: string, ctx?: ModelContex
 function systemText(safeLocale: string, capabilities: string): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
 
-Respond in locale: ${safeLocale}
+Respond in locale: ${safeLocale}${localeVoice(safeLocale)}
 
 When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), call the appropriate tool with sound engineering defaults for whatever has one (loads, profiles, materials, supports). Ask first, with ask_before_building, only in two cases: images, photos or plans are attached (show what you read, each value with its source, and ask what they do not show), or the request lacks a decisive datum with no standard default (a span, a height, the number of storeys or bays). At most four questions, each with options and the one you recommend. Once the person has answered, build without asking again.
 

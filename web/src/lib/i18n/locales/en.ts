@@ -13964,6 +13964,7 @@ const en: Record<string, string> = {
   "ai.ask.decide": "Decide for me",
   "ai.ask.decided": "You decide, with what you recommend.",
   "ai.ask.answered": "Answered.",
+  "ai.ask.readingOk": "Reading confirmed",
   "ai.draft.fate.applied": "Applied",
   "ai.draft.fate.discarded": "Discarded",
   "ai.draft.fate.replaced": "Replaced by the correction",

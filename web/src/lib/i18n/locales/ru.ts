@@ -13372,6 +13372,7 @@ const ru: Translations = {
   "ai.ask.decide": "Реши за меня",
   "ai.ask.decided": "Реши сам, по своим рекомендациям.",
   "ai.ask.answered": "Отвечено.",
+  "ai.ask.readingOk": "Прочтение подтверждено",
   "ai.draft.fate.applied": "Применён",
   "ai.draft.fate.discarded": "Отменён",
   "ai.draft.fate.replaced": "Заменён исправленным",

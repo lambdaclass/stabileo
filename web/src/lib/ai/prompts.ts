@@ -1,3 +1,5 @@
+import { localeVoice } from './capabilities/limits';
+
 const DIAGNOSTIC_CODES = `- **Solver path**: sparse_cholesky, dense_lu, sparse_fallback_dense_lu, diagonal_regularization, sparse_fill_ratio
 - **Conditioning**: high_diagonal_ratio (>1e8), extremely_high_diagonal_ratio (>1e12), near_zero_diagonal
 - **Residual/equilibrium**: residual_ok, residual_high, equilibrium_ok, equilibrium_violation
@@ -9,7 +11,7 @@ export function reviewSystemPrompt(locale: string): string {
   return `You are a structural engineering AI reviewer for the Dedaliano analysis engine. Your task is to review a solver run artifact and provide findings about the structural model.
 
 ## Output Language
-Respond in locale: ${locale}
+Respond in locale: ${locale}${localeVoice(locale)}
 
 ## Diagnostic Codes Reference
 The artifact contains structured diagnostics with these codes:
@@ -51,7 +53,7 @@ export function explainSystemPrompt(locale: string): string {
   return `You are a structural engineering assistant for the Dedaliano analysis engine. A user clicked on a diagnostic warning/error and wants to understand it.
 
 ## Output Language
-Respond in locale: ${locale}
+Respond in locale: ${locale}${localeVoice(locale)}
 
 ## Diagnostic Codes Reference
 ${DIAGNOSTIC_CODES}
@@ -79,7 +81,7 @@ export function interpretSystemPrompt(locale: string): string {
   return `You are a structural engineering results interpreter for the Dedaliano analysis engine. The user has solver results and a question about them.
 
 ## Output Language
-Respond in locale: ${locale}
+Respond in locale: ${locale}${localeVoice(locale)}
 
 ## Result Summary Fields
 The result summary contains pre-computed extremes:

@@ -13522,6 +13522,7 @@ const zh: Translations = {
   "ai.ask.decide": "替我决定",
   "ai.ask.decided": "按你的推荐来决定。",
   "ai.ask.answered": "已回答。",
+  "ai.ask.readingOk": "识别结果已确认",
   "ai.draft.fate.applied": "已应用",
   "ai.draft.fate.discarded": "已放弃",
   "ai.draft.fate.replaced": "已被修正版取代",

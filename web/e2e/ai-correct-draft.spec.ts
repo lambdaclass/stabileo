@@ -167,7 +167,7 @@ test.describe('@smoke Correcting an AI draft before applying it', () => {
     expect(sent).toContain('- Clear height: 7 m (corrected from 6 m)');
     expect(sent).toContain('- Columns? Solid web');
     expect(sent).toContain('do not ask again');
-    await expect(page.locator('.chat-user .chat-text').last()).toHaveText('Span: 20 m · Clear height: 7 m · Columns? Solid web');
+    await expect(page.locator('.chat-user .chat-text').last()).toHaveText('Clear height: 7 m · Columns? Solid web');
     await expect(page.getByTestId('ai-ask-build')).toHaveCount(0);
     await expect(page.locator('.draft-card.pending').getByTestId('ai-assumption-height')).toContainText('7 m');
     await expect(page.locator('.draft-card.pending').getByTestId('ai-assumption-height')).toContainText('from you');

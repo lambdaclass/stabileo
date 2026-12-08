@@ -85,7 +85,7 @@
 </div>
 
 <style>
-  .ask-card { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.3rem; padding: 0.55rem 0.65rem; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); font-size: 0.7rem; color: var(--st-text); }
+  .ask-card { align-self: stretch; display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.3rem; padding: 0.55rem 0.65rem; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); font-size: 0.7rem; color: var(--st-text); }
   .ask-card.answered { border-color: var(--st-hair); background: none; }
   .block { display: flex; flex-direction: column; gap: 0.3rem; }
   .block-title { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--st-text-3); }

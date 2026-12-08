@@ -13146,6 +13146,7 @@ const tr: Translations = {
   "ai.ask.decide": "Benim yerime karar verin",
   "ai.ask.decided": "Önerilen seçeneklerle karar verin.",
   "ai.ask.answered": "Yanıtlandı.",
+  "ai.ask.readingOk": "Okuma onaylandı",
   "ai.draft.fate.applied": "Uygulandı",
   "ai.draft.fate.discarded": "Vazgeçildi",
   "ai.draft.fate.replaced": "Düzeltmeyle değiştirildi",

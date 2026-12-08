@@ -12551,6 +12551,7 @@ const hu: Translations = {
   "ai.ask.decide": "Döntsd el helyettem",
   "ai.ask.decided": "Döntsd el te, a javaslataid szerint.",
   "ai.ask.answered": "Megválaszolva.",
+  "ai.ask.readingOk": "Kiolvasás megerősítve",
   "ai.draft.fate.applied": "Alkalmazva",
   "ai.draft.fate.discarded": "Elvetve",
   "ai.draft.fate.replaced": "A javítás felváltotta",
