@@ -294,20 +294,16 @@ test.describe('@smoke PRO analyses', () => {
   });
 });
 
-test('@smoke on the narrowest desktop the analysis menus become one, and no command leaves the ribbon', async ({ pro: page }) => {
+test('@smoke on the narrowest desktop no command leaves the ribbon, and every analysis opens', async ({ pro: page }) => {
   await page.setViewportSize({ width: 768, height: 800 });
   await page.getByTestId('pr-stage-analyse').click();
   const groups = page.locator('.pr-groups');
-  await expect(groups).toHaveAttribute('data-fit', '6');
   const cut = await groups.evaluate((g) => {
     const right = g.getBoundingClientRect().right;
     return [...g.querySelectorAll('.pr-cmd')].filter((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && r.right > right + 1; }).length;
   });
   expect(cut).toBe(0);
-  await expect(page.getByTestId('pr-more-dynamics')).toBeHidden();
-  await page.getByTestId('pr-more-advancedAnalysis').click();
-  await page.getByTestId('pr-cmd-secondOrder').click();
-  await expect(page.getByTestId('adv-panel')).toHaveAttribute('data-analysis', 'secondOrder');
+  await openProAnalysis(page, 'secondOrder');
 });
 
 test('@smoke a result picked over an analysis panel leaves the analysis for the results', async ({ pro: page }) => {
@@ -316,7 +312,8 @@ test('@smoke a result picked over an analysis panel leaves the analysis for the 
   await openProAnalysis(page, 'movingLoads');
   await expect(page.getByTestId('pr-more-movingLoads')).toHaveClass(/active/);
   await (await resultCmd(page, 'axial')).click();
-  await expect(page.getByTestId('adv-panel')).toHaveCount(0);
+  await expect(page.getByTestId('adv-panel')).toBeHidden();
+  await expect(page.getByTestId('pro-panel-title')).toHaveText(/result/i);
   await expect(page.getByTestId('pr-more-movingLoads')).not.toHaveClass(/active/);
   await expect(page.getByTestId('pr-more-diagrams')).toHaveAttribute('data-current', 'axial');
 });

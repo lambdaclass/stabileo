@@ -307,8 +307,9 @@
   // ─── 2. Modal ───────────────────────────────────────────────────
 
   let modalResult = $state<any | null>(null);
-  let modalGroup = $state<HTMLDivElement | undefined>();
-  $effect(() => { if (modalResult) modalGroup?.scrollIntoView({ block: 'start' }); });
+  let modalResults = $state<HTMLDivElement | undefined>();
+  /* A run's modes come into view, centred, so a notice that lands above them does not push them out. */
+  $effect(() => { if (modalResult) modalResults?.scrollIntoView({ block: 'center' }); });
   let numModes = $state(6);
   /** Add modes until 90 % of the mass participates in X and in Y (INPRES-CIRSOC 103 asks for it). */
   let modalAuto = $state(false);
@@ -733,7 +734,7 @@
 
   <div class="adv-scroll" id="adv-tabpanel" role="tabpanel" aria-labelledby="adv-tab-{view}">
     {#if view === 'modal'}
-    <div class="adv-group modal-group" bind:this={modalGroup}>
+    <div class="adv-group modal-group">
       <div class="adv-panel">
         <div class="adv-form">
           <label class="adv-label">
@@ -749,6 +750,7 @@
       <Hint text={axisNamesIn(t('adv.help.modal'))} />
       {#each knownIssueResultDisposition(modalResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if modalResult && !knownIssueResultDisposition(modalResult).refused}
+        <div class="adv-results">
         <ModalCertificate result={resultsStore.modalResult3D ?? modalResult} mode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : null} />
         <FiniteSpectrumWarning result={modalResult} />
         <div class="adv-inline">
@@ -757,10 +759,13 @@
         </div>
         {#if modalConstrained}<div class="adv-hint" data-testid="modal-constrained">{t('pro.modalConstrained')}</div>{/if}
         {#if modalAutoNote}<div class="adv-hint" data-testid="modal-auto-note">{modalAutoNote}</div>{/if}
+        <div bind:this={modalResults}>
+          <ModalResultsTable modes={modalResult.modes} withheld={modalConstrained}
+            activeMode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : undefined}
+            selectMode={(i) => { resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
+        </div>
         <ProRecordVideo testid="modal-record" />
-        <ModalResultsTable modes={modalResult.modes} withheld={modalConstrained}
-          activeMode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : undefined}
-          selectMode={(i) => { resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
+        </div>
       {/if}
     </div>
     {:else if view === 'timeHistory'}
@@ -1056,6 +1061,7 @@
    */
   .adv-tab { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
   .adv-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .adv-results { display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 6px; }
 
   .adv-picker {
     display: flex;
