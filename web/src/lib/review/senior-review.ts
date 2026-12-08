@@ -14,6 +14,7 @@ import { findingMessage } from '../engine/model-sanity';
 import { candidateSection, catalogueProfileOf, membersFor } from '../store/steel-optimise.svelte';
 import { verdictFor } from '../engine/steel/profile-optimise';
 import { deflectionChecks } from '../store/serviceability';
+import { regulationsStore } from '../store/regulations.svelte';
 import { caseSumRefusalText } from '../store/case-sum';
 import { steelTakeoff } from '../engine/steel/takeoff';
 import { t, tp, tpn, i18n } from '../i18n';
@@ -66,14 +67,28 @@ function engineReview(out: SeniorItem[]): void {
 }
 
 function lateralLoads(out: SeniorItem[]): void {
-  const types = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type]));
-  const lateral = modelStore.loads.some((l) => ['W', 'E'].includes(types.get((l.data as { caseId?: number }).caseId ?? -1) ?? ''));
-  out.push(lateral
-    ? { key: 'lateral', status: 'ok', title: t('senior.lateralOk') }
-    : { key: 'lateral', status: 'warn', title: t('senior.lateralMissing'), why: t('senior.lateralWhy') });
+  const loaded = new Set(modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? -1));
+  const cases = (type: string) => modelStore.model.loadCases.filter((c) => c.type === type && loaded.has(c.id));
+  const wind = cases('W'), quake = cases('E');
+  if (!wind.length && !quake.length) {
+    out.push({ key: 'lateral', status: 'warn', title: t('senior.lateralMissing'), why: t('senior.lateralWhy') });
+    return;
+  }
+  // What the generator wrote them from: the wind speed and zone it saved, the base shear of the plan.
+  const speed = regulationsStore.binding('wind').settings?.basicSpeed;
+  const zone = regulationsStore.binding('seismic').settings?.zone;
+  const v0 = (modelStore.model.designData?.loadBasis as { factors?: { baseShear?: { value?: number } } } | undefined)?.factors?.baseShear?.value;
+  const parts = [
+    wind.length ? (typeof speed === 'number' ? tpn('senior.lateralWind', wind.length, { v: fmt(speed, 0) }) : tpn('senior.lateralWindCases', wind.length)) : null,
+    quake.length && typeof zone === 'number' && typeof v0 === 'number' ? tp('senior.lateralSeismic', { zone, v0: fmt(v0, 1) }) : null,
+  ].filter(Boolean);
+  out.push({ key: 'lateral', status: 'ok', title: t('senior.lateralOk'), ...(parts.length ? { detail: parts.join(' · ') } : {}) });
 }
 
-function steelChecks(out: SeniorItem[]): void {
+/** Over this a screened ratio is a failure without confirming it: the certified check moves it by far less. */
+const SCREEN_FAIL = 1.05;
+
+async function steelChecks(out: SeniorItem[]): Promise<void> {
   const bySection = new Map<number, number[]>();
   for (const e of modelStore.elements.values()) (bySection.get(e.sectionId) ?? bySection.set(e.sectionId, []).get(e.sectionId)!).push(e.id);
   const fails: SeniorItem[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
@@ -85,11 +100,17 @@ function steelChecks(out: SeniorItem[]): void {
     const material = modelStore.materials.get(modelStore.elements.get(ids[0]!)!.materialId);
     if (!material || !(material.fy && material.fy > 100)) continue;
     let v: ReturnType<typeof verdictFor> = null;
+    // A group at a time, the page drawing in between: a shed with its wind cases takes seconds.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     try {
       const { members } = membersFor(ids);
       if (!members.length) continue;
       // The profile as the section engine resolves it, at the section's orientation: J and Cw are its geometry's.
-      v = verdictFor(profile, members, material, { sectionOf: (p) => candidateSection(p, sec!.rotation ?? 0) as never });
+      const criteria = { sectionOf: (p: Parameters<typeof candidateSection>[0]) => candidateSection(p, sec!.rotation ?? 0) as never };
+      // Screened first, without the engine's certified twin: a group clearly over is reported on that,
+      // and only what may pass is confirmed by the full check, as the optimiser confirms its picks.
+      const screened = verdictFor(profile, members, material, criteria, true);
+      v = screened && !screened.memberRefusal && screened.ratio > SCREEN_FAIL ? screened : verdictFor(profile, members, material, criteria);
     } catch { v = null; }
     const name = `${sec!.name} (${tpn('senior.members', ids.length)})`;
     if (!v || v.memberRefusal) { held.push(name); heldIds.push(...ids); continue; }
@@ -128,13 +149,28 @@ function deflections(out: SeniorItem[]): void {
 }
 
 function uplift(out: SeniorItem[]): void {
-  const sets = resultsStore.perCombo3D.size ? resultsStore.perCombo3D : resultsStore.perCase3D;
+  const byCombo = resultsStore.perCombo3D.size > 0;
+  const sets = byCombo ? resultsStore.perCombo3D : resultsStore.perCase3D;
+  const typeOf = new Map(modelStore.model.loadCases.map((c) => [c.id, String(c.type).toUpperCase()]));
+  const lateralCase = (id: number) => ['W', 'E'].includes(typeOf.get(id) ?? '');
+  // Whether a result is one with wind or earthquake in it: a support they lift is what anchors are for.
+  const lateral = (key: number) => (byCombo
+    ? (modelStore.combinations.find((c) => c.id === key)?.factors ?? []).some((f) => f.factor !== 0 && lateralCase(f.caseId))
+    : lateralCase(key));
   const least = new Map<number, number>();
-  for (const r of sets.values()) for (const re of r.reactions) least.set(re.nodeId, Math.min(least.get(re.nodeId) ?? Infinity, re.fz));
+  let byGravity = false;
+  for (const [key, r] of sets) {
+    for (const re of r.reactions) {
+      least.set(re.nodeId, Math.min(least.get(re.nodeId) ?? Infinity, re.fz));
+      if (re.fz < -0.5 && !lateral(key)) byGravity = true;
+    }
+  }
   const up = [...least].filter(([, fz]) => fz < -0.5);
   if (!up.length) return;
   const max = Math.max(...up.map(([, fz]) => -fz));
-  out.push({ key: 'uplift', status: 'warn', title: tpn('senior.uplift', up.length, { max: fmt(max, 1) }), why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) });
+  out.push(byGravity
+    ? { key: 'uplift', status: 'warn', title: tpn('senior.uplift', up.length, { max: fmt(max, 1) }), why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) }
+    : { key: 'uplift', status: 'info', title: tpn('senior.upliftAnchors', up.length, { max: fmt(max, 1) }), why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) });
 }
 
 function weight(out: SeniorItem[]): { kg: number | null; area: number | null } {
@@ -156,12 +192,12 @@ function weight(out: SeniorItem[]): { kg: number | null; area: number | null } {
 }
 
 /** The review of the model on the canvas and its results; empty when nothing is solved. */
-export function seniorReview(): SeniorReview {
+export async function seniorReview(): Promise<SeniorReview> {
   if (!resultsStore.results3D && resultsStore.perCase3D.size === 0) return { items: [], steelKg: null, planAreaM2: null };
   const out: SeniorItem[] = [];
   engineReview(out);
   lateralLoads(out);
-  steelChecks(out);
+  await steelChecks(out);
   deflections(out);
   uplift(out);
   const w = weight(out);

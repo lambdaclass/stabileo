@@ -95,9 +95,12 @@ describe('a generated draft on the canvas', () => {
     const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
     // The generator's members, and the diagonal each lone brace's panel gets to make it a cross.
     expect(modelStore.elements.size).toBeGreaterThan(topology.members.length);
-    expect([...modelStore.elements.values()].filter((e) => e.behaviour === 'tensionOnly').length).toBe(modelStore.elements.size - topology.members.length + topology.members.filter((m) => m.role === 'bracing').length);
+    const ids = [...modelStore.elements.keys()].sort((a, b) => a - b);
+    const bracing = ids.filter((_, k) => topology.members[k]?.role === 'bracing');
+    expect(bracing.every((id) => modelStore.elements.get(id)!.behaviour === 'tensionOnly')).toBe(true);
     expect(modelStore.loads.length).toBeGreaterThan(0);
-    expect(modelStore.analysis?.selfWeight?.[0]?.caseId).toBe(1);
+    const dead = modelStore.model.loadCases.find((c) => c.type === 'D')!;
+    expect(modelStore.analysis?.selfWeight?.[0]?.caseId).toBe(dead.id);
     expect(placed.assumptionKeys.length).toBeGreaterThan(0);
     historyStore.undo();
     expect(modelStore.elements.size).toBe(0);

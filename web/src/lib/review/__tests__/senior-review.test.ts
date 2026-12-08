@@ -7,6 +7,7 @@ import { historyStore } from '../../store/history.svelte';
 import { uiStore } from '../../store';
 import '../../store/index';
 import { reviewFindings, seniorReview } from '../senior-review';
+import { TIE_PROFILE } from '../../ai/capabilities/chord-ties';
 import { autoSizeSteel, steelWeightKg, type SizingPass } from '../auto-size';
 import { missingSteelInputs } from '../../engine/verification-service';
 import { candidateSection, catalogueProfileOf, membersFor } from '../../store/steel-optimise.svelte';
@@ -31,9 +32,14 @@ describe('a generated shed as it is built', () => {
     const roles = topology.members.map((m) => m.role);
     const purlins = g.json.elements.filter((_, k) => roles[k] === 'purlin') as Array<{ releaseI?: object; bracing?: { top?: unknown; bottom?: number[]; Ly?: number } }>;
     expect(purlins.every((e) => !e.releaseI && e.bracing?.top === 'continuous' && e.bracing.bottom?.[0] === 2.5 && Math.abs(e.bracing.Ly! - 2.5) < 1e-9)).toBe(true);
-    const braces = g.json.elements.filter((_, k) => roles[k] === 'bracing' || k >= topology.members.length);
+    const braces = g.json.elements.filter((e, k) => roles[k] === 'bracing' || (k >= topology.members.length && e.behaviour === 'tensionOnly'));
     expect(braces.length).toBeGreaterThan(topology.members.filter((m) => m.role === 'bracing').length);
     expect(braces.every((e) => e.behaviour === 'tensionOnly')).toBe(true);
+    // The rest of what is added holds the bottom chords: struts from truss to truss, in both senses.
+    const tieSection = g.json.sections.find((x) => x.name === TIE_PROFILE)!;
+    const added = g.json.elements.slice(topology.members.length).filter((e) => e.behaviour !== 'tensionOnly');
+    expect(added.length).toBeGreaterThan(0);
+    expect(added.every((e) => e.sectionId === tieSection.id && e.type === 'truss')).toBe(true);
     modelStore.clear(); historyStore.clear();
     placeGenerated(spec, 'x');
     const mat = [...modelStore.materials.values()].find((m) => (m.fy ?? 0) > 100)!;
@@ -45,8 +51,8 @@ describe('a generated shed as it is built', () => {
 describe('what a senior engineer would check', () => {
   beforeAll(async () => { await placed(); }, 120_000);
 
-  it('lists what failed first, says why it matters, points at the members, and weighs the steel', () => {
-    const r = seniorReview();
+  it('lists what failed first, says why it matters, points at the members, and weighs the steel', async () => {
+    const r = await seniorReview();
     const order = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 } as const;
     expect(r.items.map((i) => order[i.status])).toEqual([...r.items.map((i) => order[i.status])].sort((a, b) => a - b));
     expect(r.items.find((i) => i.key === 'lateral')).toMatchObject({ status: 'warn' });
@@ -86,7 +92,7 @@ describe('sizing the steel by the code checks', () => {
     expect(passes.at(-1)!.changed).toEqual([]);
     expect(passes.at(-1)!.unresolved).toEqual([]);
     expect(before).toBeGreaterThan(0);
-    const r = seniorReview();
+    const r = await seniorReview();
     expect(r.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail')).toEqual([]);
     expect(r.items.find((i) => i.key === 'steel-ok')).toBeTruthy();
     expect(r.items.find((i) => i.key === 'deflection')?.status).toBe('ok');

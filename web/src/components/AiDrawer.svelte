@@ -681,15 +681,18 @@
     const msg = chatMessages[index];
     if (!msg) return;
     msg.review = 'running';
-    setTimeout(() => {
+    setTimeout(async () => {
+      let review: SeniorReview | undefined;
+      try { review = await seniorReview(); } catch { review = undefined; }
       const at = chatMessages[index];
       if (!at) return;
-      try { at.review = seniorReview(); } catch { at.review = undefined; }
+      at.review = review;
       scrollChatToBottom();
     }, 30);
   }
 
   let sizingIndex = $state(-1);
+  let sizingNow = $state('');
 
   const passLine = (p: SizingPass) => {
     const kg = (p.kg / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
@@ -710,6 +713,8 @@
         last = p;
         chatMessages.push({ role: 'system', tone: 'info', text: passLine(p) });
         scrollChatToBottom();
+      }, undefined, (g) => {
+        sizingNow = tp(g.certifying ? 'sizing.certifying' : 'sizing.progress', { pass: g.pass, done: g.done, total: g.total, name: g.name });
       });
       const kg = ((last as SizingPass | null)?.kg ?? 0) / 1000;
       const unresolved = (last as SizingPass | null)?.unresolved ?? [];
@@ -722,6 +727,7 @@
       if (!run.failed) reviewInto(chatMessages.length - 1);
     } finally {
       sizingIndex = -1;
+      sizingNow = '';
       scrollChatToBottom();
     }
   }
@@ -1169,7 +1175,7 @@
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
             {#if msg.review}
-              <SeniorReviewCard review={msg.review} sizing={sizingIndex >= 0} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
+              <SeniorReviewCard review={msg.review} sizing={sizingIndex >= 0} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
             {/if}
             {#if msg.ask}
               <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />

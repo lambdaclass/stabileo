@@ -236,17 +236,27 @@ export function sectionGroups(): SectionGroup[] {
  * proposes it; null when the group cannot be checked (no designed member, or the deflection a
  * criterion needs cannot be read).
  */
-export function proposeFor(g: SectionGroup, settings: OptimiseSettings = {}): { result: OptimiseResult; current: CandidateVerdict | null; changes: boolean } | null {
+export function proposeFor(g: SectionGroup, settings: OptimiseSettings = {}, opts: { screenOnly?: boolean } = {}): { result: OptimiseResult; changes: boolean } | null {
   const { members } = membersFor(g.elementIds);
   if (members.length === 0) return null;
   const material = modelStore.materials.get(g.materialId);
   if (!material) return null;
   const found = criteriaFor(settings, g.elementIds);
   if ('refusal' in found) return null;
-  const criteria = withResolvedSections(found, g.sectionId);
+  const criteria = { ...withResolvedSections(found, g.sectionId), ...(opts.screenOnly ? { screenOnly: true } : {}) };
   const result = lightestPassing(g.profile.family as ProfileFamily, members, material, criteria);
   const changes = !!result.chosen && g.elementIds.some((id) => modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.name !== result.chosen!.profile.name);
-  return { result, current: verdictFor(g.profile, members, material, criteria), changes };
+  return { result, changes };
+}
+
+/** How a group's own profile does, certified: the check the verification runs. Null when it cannot be read. */
+export function certifyGroup(g: SectionGroup, settings: OptimiseSettings = {}): CandidateVerdict | null {
+  const { members } = membersFor(g.elementIds);
+  const material = modelStore.materials.get(g.materialId);
+  if (!members.length || !material) return null;
+  const found = criteriaFor(settings, g.elementIds);
+  if ('refusal' in found) return null;
+  return verdictFor(g.profile, members, material, withResolvedSections(found, g.sectionId));
 }
 
 export function profileFields(p: SteelProfile) {

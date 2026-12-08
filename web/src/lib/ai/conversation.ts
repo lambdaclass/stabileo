@@ -30,11 +30,16 @@ const PARAM: Record<EditableField, [string, string?]> = {
   'beam.b': ['beam_section', 'b'], 'beam.h': ['beam_section', 'h'],
   slabThickness: ['slab_thickness'], wallThickness: ['wall_thickness'],
   deadLoad: ['dead_load'], liveLoad: ['live_load'],
+  windSpeed: ['site', 'wind_speed_m_s'], seismicZone: ['site', 'seismic_zone'],
 };
 
 function specValue(s: AnyBuildingSpec, f: EditableField): number | undefined {
   if (f === 'deadLoad') return s.deadLoad;
   if (f === 'liveLoad') return s.liveLoad;
+  if (f === 'windSpeed' || f === 'seismicZone') {
+    const site = (s as { site?: { windSpeed: number; seismicZone: number } }).site;
+    return f === 'windSpeed' ? site?.windSpeed : site?.seismicZone;
+  }
   if ('kind' in s) return undefined;
   if (f === 'slabThickness') return s.slabThickness;
   if (f === 'wallThickness') return s.wallThickness;

@@ -663,6 +663,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'admin.aiPage.title',
   'admin.aiPage.status',
   "ai.as.storeysValue",
+  "ai.as.windSite",
   "ai.as.material",
   'ai.as.wind',
 ];

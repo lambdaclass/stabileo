@@ -713,6 +713,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'exam.mine.score',
   'exam.mine.detail',
   "ai.as.storeysValue",
+  "ai.as.windSite",
   "admin.settings.secAi",
   "admin.nav.ai",
   "admin.aiPage.title",

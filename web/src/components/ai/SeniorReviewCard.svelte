@@ -8,6 +8,7 @@
     onAskFix,
     onSize,
     sizing = false,
+    progress = '',
   }: {
     review: SeniorReview | 'running';
     /** Sends the items that call for a change to the AI. */
@@ -15,6 +16,8 @@
     /** Sizes the steel with the code checks, pass by pass. */
     onSize?: () => void;
     sizing?: boolean;
+    /** Where the sizing is, while it runs. */
+    progress?: string;
   } = $props();
 
   const ICON: Record<SeniorItem['status'], string> = { fail: '✕', warn: '!', pending: '…', info: 'i', ok: '✓' };
@@ -68,6 +71,7 @@
           <button type="button" class="secondary" disabled={sizing} onclick={onAskFix} data-testid="senior-ask-fix">{t('senior.askFix')}</button>
         {/if}
       </div>
+      {#if progress}<p class="progress" data-testid="senior-size-progress"><span class="spinner"></span>{progress}</p>{/if}
     {/if}
   {/if}
 </div>
@@ -102,6 +106,7 @@
   .link-btn { background: none; border: none; padding: 0; font: inherit; color: var(--st-interactive); cursor: pointer; }
   .link-btn:hover { text-decoration: underline; }
   .actions { display: flex; gap: 0.5rem; }
+  .progress { margin: 0; display: flex; align-items: center; gap: 0.45rem; color: var(--st-text-2); font-size: 0.64rem; font-variant-numeric: tabular-nums; }
   .primary { flex: 1.3; padding: 0.35rem 0.6rem; font: inherit; font-weight: 600; border-radius: 5px; border: 1px solid var(--st-accent-fill); background: var(--st-accent-fill); color: var(--st-text-on-accent); cursor: pointer; min-height: 30px; }
   .primary:hover:not(:disabled) { background: var(--st-accent-fill-hover); }
   .secondary { flex: 1; padding: 0.35rem 0.6rem; font: inherit; border-radius: 5px; border: 1px solid var(--st-hair-strong); background: none; color: var(--st-text-2); cursor: pointer; min-height: 30px; }

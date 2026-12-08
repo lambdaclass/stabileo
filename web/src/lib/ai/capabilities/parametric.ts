@@ -13,6 +13,8 @@
  * the model the store then takes in one step.
  */
 import { AiActionError } from './limits';
+import { parseSite, SITE_SCHEMA, type Site } from '../site';
+import { withChordTies } from './chord-ties';
 import { isPlainObject } from './actions';
 import { t, tp } from '../../i18n';
 import {
@@ -79,6 +81,8 @@ export interface GeneratedSpec {
   gradeId: string;
   /** A grade the AI named that the catalogue does not have. */
   gradeAsked?: string;
+  /** Where a shed stands, for its wind and earthquake. */
+  site?: Site;
 }
 
 const fail = (detail: string): never => { throw new AiActionError(tp('ai.bld.bad', { detail })); };
@@ -181,7 +185,7 @@ export function parseShed(input: unknown): { spec: GeneratedSpec; topology: Topo
       widthM: num(columns.width_m, 'columns.width_m', Math.max(0.4, Math.round(spanM / 25 * 10) / 10)),
       lacing: oneOf(columns.lacing, ['zigzag', 'parallel'] as const, 'columns.lacing', 'zigzag'),
     },
-    longitudinalBeams: bool(o.eave_beams, false),
+    longitudinalBeams: bool(o.eave_beams, true),
     roof: true,
     truss: trussOf(obj(o.truss), spanM),
     purlins: bool(o.purlins, true),
@@ -194,6 +198,7 @@ export function parseShed(input: unknown): { spec: GeneratedSpec; topology: Topo
   if (params.frames > MAX_SHED_FRAMES) fail(`frames must be at most ${MAX_SHED_FRAMES}`);
   problems(validateShedParams(params) as never);
   const topology = generateShed(params);
+  const site = parseSite(o.site);
   const sized = profilesFor(topology, 'shed', o.profiles, { spanM, bayM: params.bayM, heightM: params.clearHeightM });
   return {
     topology,
@@ -201,6 +206,7 @@ export function parseShed(input: unknown): { spec: GeneratedSpec; topology: Topo
       kind: 'generated', generator: 'shed', params, ...sized, ...gradeOf(o),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', ROOF_LIVE_DEFAULT),
+      ...(site ? { site } : {}),
     },
   };
 }
@@ -253,7 +259,8 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
   const emitted = emitModel(topology, { name, profiles, ...(material ? { material } : {}) });
   // The emitter carries no ultimate strength; the steel check needs it and reads it nowhere else.
   const withGrade = grade ? { ...emitted, json: { ...emitted.json, materials: emitted.json.materials.map((m) => ({ ...m, fu: grade.fuMPa })) } } : emitted;
-  const g = { ...withGrade, json: designedAsBuilt(withGrade.json, topology) };
+  const asBuilt = designedAsBuilt(withGrade.json, topology);
+  const g = { ...withGrade, json: spec.generator === 'shed' ? withChordTies(asBuilt, topology, (spec.params as ShedParams).clearHeightM) : asBuilt };
   if (spec.deadLoad === null || spec.liveLoad === null) return g;
   const loads: GeneratedModel['json']['loads'] = [];
   let id = 1;
@@ -434,7 +441,7 @@ const TRUSS_SHAPE = {
 export function parametricToolDefinitions(space: boolean, interpretation: Record<string, unknown>) {
   const shed = {
     name: CREATE_SHED_TOOL,
-    description: 'Build a complete steel shed or warehouse (galpón, nave industrial) with the app\'s tested generator: transverse frames along Y spaced bay_m, each a roof truss (or a solid-web rafter) on two columns, with purlins, wall, roof and between-truss bracing and fixed bases. Use it for any shed, warehouse, hangar or industrial building; prefer it to create_model. Spans, heights and spacings are in metres. Then use edit_model for what the generator does not place (crane beams, mezzanines, openings). Replaces the model on the canvas',
+    description: 'Build a complete steel shed or warehouse (galpón, nave industrial) with the app\'s tested generator: transverse frames along Y spaced bay_m, each a roof truss (or a solid-web rafter) on two columns, with purlins, wall, roof and between-truss bracing and fixed bases. Use it for any shed, warehouse, hangar or industrial building; prefer it to create_model. Spans, heights and spacings are in metres. Then use edit_model for what the generator does not place (crane beams, mezzanines, openings). Give site whenever the place is known: the app then loads the shed with that place\'s wind (CIRSOC 102-2025) and earthquake (INPRES-CIRSOC 103), and combines them by CIRSOC 101. Replaces the model on the canvas',
     input_schema: {
       type: 'object',
       properties: {
@@ -445,12 +452,13 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
         columns: { type: 'object', properties: { kind: { type: 'string', enum: ['solid', 'lattice'] }, width_m: { type: 'number', description: 'Lattice column width, m' }, lacing: { type: 'string', enum: ['zigzag', 'parallel'] } } },
         truss: { type: 'object', properties: TRUSS_SHAPE },
         purlins: { type: 'boolean', description: 'Purlins between frames at the top-chord panel points. Default true' },
-        eave_beams: { type: 'boolean', description: 'Longitudinal beams tying the column heads' },
+        eave_beams: { type: 'boolean', description: 'Longitudinal beams tying the column heads to the wall bracing. Default true' },
         bracing: { type: 'object', properties: { walls: { type: 'boolean' }, roof: { type: 'boolean' }, between_trusses: { type: 'boolean' }, bays: { type: 'string', enum: ['end', 'all'] } }, description: 'All on in the end bays by default' },
         fixed_base: { type: 'boolean', description: 'Fixed column bases. Default true' },
         steel_grade: STEEL_GRADE,
         profiles: profilesSchema(['chord', 'post', 'diagonal', 'rafter', 'column', 'beam', 'purlin', 'bracing']),
         ...LOADS,
+        site: SITE_SCHEMA,
         interpretation,
       },
       required: ['span_m', 'bay_m', 'frames', 'clear_height_m', 'interpretation'],

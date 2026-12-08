@@ -5,6 +5,16 @@ import { buildGenerated, generatedName, topologyOf, type GeneratedSpec } from '.
 import type { ProvenanceSource } from '../model/provenance';
 import { resolveProfile } from '../engine/generators/profile-resolve';
 import type { EndConnection } from '../engine/steel/tension-connection';
+import type { ShedParams } from '../engine/generators/shed';
+import type { Topology } from '../engine/generators/truss-topology';
+import { shedGeometry, shedLoadPlan } from './shed-loads';
+import type { Site } from './site';
+import { applyLoadPlan } from '../store/apply-load-plan';
+import { regulationsStore } from '../store/regulations.svelte';
+import { loadCodeFor } from '../codes/families';
+import type { CombinationCode } from '../codes/families/load-codes';
+import { DEFAULT_WIND_DYNAMICS } from '../engine/loads/wind-dynamics';
+import { tp } from '../i18n';
 
 /**
  * The connections a light welded truss has, declared so the CIRSOC 301 checks can run on a draft:
@@ -29,6 +39,30 @@ export function declareWeldedConnections(): void {
   });
 }
 
+/**
+ * The two diagonals of a braced panel joined where they cross, as they are detailed: the one in
+ * tension is held there, so its slenderness (D.1) is read over half its length. Only in pairs that
+ * do cross, at one midpoint.
+ */
+export function holdCrossedBraces(): void {
+  const mid = (e: { nodeI: number; nodeJ: number }) => {
+    const a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!;
+    return `${((a.x + b.x) / 2).toFixed(3)}:${((a.y + b.y) / 2).toFixed(3)}:${(((a.z ?? 0) + (b.z ?? 0)) / 2).toFixed(3)}`;
+  };
+  const byMid = new Map<string, number[]>();
+  for (const e of modelStore.elements.values()) {
+    if (e.behaviour !== 'tensionOnly') continue;
+    const k = mid(e);
+    (byMid.get(k) ?? byMid.set(k, []).get(k)!).push(e.id);
+  }
+  modelStore.bulkMutate(() => {
+    for (const ids of byMid.values()) {
+      if (ids.length !== 2) continue;
+      for (const id of ids) modelStore.updateElement(id, { kStrong: 0.5, kWeak: 0.5 });
+    }
+  });
+}
+
 const SOURCE: Record<string, ProvenanceSource> = { shed: 'generator-shed', truss: 'generator-truss' };
 
 /** How much a purlin may deflect, normal to the roof, under the service loads (L/200). */
@@ -48,21 +82,74 @@ function purlinDeflectionRule(roles: readonly string[]): void {
   modelStore.setDeflectionLimits({ rules: [...rules, { id, scope: { kind: 'members', ids: purlins }, n: PURLIN_DEFLECTION_N, direction: 'localZ' }] });
 }
 
+/** The project's basis code, the one its combinations are written by; CIRSOC 101-2025 when none is bound. */
+function basisCode(): CombinationCode {
+  const bound = loadCodeFor(regulationsStore.roles.basis.adapterId);
+  return (bound?.role === 'basis' ? bound : loadCodeFor('cirsoc101-2025-basis')) as CombinationCode;
+}
+
+/**
+ * The site on the project's wind and seismic roles, as the load generator saves them, so it opens on
+ * the values these loads came from. The seismic code is bound when the zone asks for one.
+ */
+function recordSite(site: Site, roofSlopeDeg: number): void {
+  if (site.seismicZone > 0 && !regulationsStore.bound('seismic')) {
+    regulationsStore.requestChange('seismic', 'inpres103-2018');
+    regulationsStore.applyPending('loadRegulation');
+  }
+  if (regulationsStore.bound('wind')) {
+    regulationsStore.configureRole('wind', {
+      basicSpeed: site.windSpeed, exposure: site.exposure, enclosure: site.enclosure, siteAltitudeM: site.altitudeM,
+      kzt: 1, kztSurveyed: false, roofSlopeDeg: Math.round(roofSlopeDeg * 10) / 10, dynamics: { ...DEFAULT_WIND_DYNAMICS, n1Source: 'declaredRigid' },
+    }, true);
+  }
+  if (site.seismicZone > 0 && regulationsStore.bound('seismic')) {
+    regulationsStore.configureRole('seismic', {
+      zone: site.seismicZone, site: site.siteClass, destinationGroup: site.group, systemKey: 'steel_moment_ordinary',
+      periodSystem: 'steelMomentFrame', regularity: 'regular', occupancy: 'exceptional', elastic: false,
+    }, true);
+  }
+}
+
+/**
+ * A shed's loads as the load generator writes them: roof dead and live loads on the purlins, and with
+ * a site the wind and the earthquake, with the basis code's combinations (`shed-loads.ts`).
+ */
+function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {
+  const ids = [...modelStore.elements.keys()].sort((a, b) => a - b);
+  // The braces `designedAsBuilt` adds come after the generator's members.
+  const roles = new Map(ids.map((id, k) => [id, topology.members[k]?.role ?? 'bracing']));
+  const model = { nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, materials: modelStore.materials };
+  const roleOf = (id: number) => roles.get(id);
+  const clearHeight = (spec.params as ShedParams).clearHeightM;
+  const plan = shedLoadPlan({
+    model: model as never, roleOf, clearHeight,
+    dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, ...(spec.site ? { site: spec.site } : {}), basis: basisCode(),
+  });
+  const refused = applyLoadPlan(plan, { clearExisting: true, bothSenses: true, nameOf: (k, p) => tp(k, p) });
+  if (refused) throw new Error(`shed loads refused: ${refused.key}`);
+  if (spec.site) recordSite(spec.site, shedGeometry(model as never, roleOf, clearHeight).slopeDeg);
+}
+
 /**
  * Replace the model with the generated structure and its roof loads, self-weight in the dead case,
  * in one undo step. Answers the material it was given and the generator's assumptions (i18n keys).
  */
 export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: string; assumptionKeys: string[] } {
   const topology = topologyOf(spec);
-  const g = buildGenerated(spec, topology, generatedName(spec));
+  const built = buildGenerated(spec, topology, generatedName(spec));
+  const shedLoads = spec.generator === 'shed' && spec.deadLoad !== null && topology.members.some((m) => m.role === 'purlin');
+  const g = shedLoads ? { ...built, json: { ...built.json, loads: [] } } : built;
   modelStore.batch(() => {
     applyGeneratedModel(g, { source: SOURCE[spec.generator] ?? 'generator-structure', atIso, params: { generator: spec.generator, ...spec.params } });
+    declareWeldedConnections();
+    holdCrossedBraces();
+    purlinDeflectionRule(topology.members.map((m) => m.role));
+    if (shedLoads) placeShedLoads(spec, topology);
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
     if (spec.deadLoad !== null && modelStore.analysis?.selfWeight === undefined && dead !== undefined) {
       modelStore.adoptAnalysis({ selfWeight: [{ caseId: dead, ...GRAVITY_SELF_WEIGHT }] });
     }
-    declareWeldedConnections();
-    purlinDeflectionRule(topology.members.map((m) => m.role));
   });
   return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions] };
 }

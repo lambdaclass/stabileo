@@ -4,13 +4,15 @@ import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
 import { DEFAULT_STEEL_GRADE, type GeneratedSpec } from './capabilities/parametric';
 import type { ShedParams } from '../engine/generators/shed';
 import type { TrussParams } from '../engine/generators/truss-topology';
+import { WIND_SPEED_RANGE, type Site } from './site';
+import { TIE_PROFILE, TIE_SPACING_M } from './capabilities/chord-ties';
 
 /** Where a value in a draft came from: the person's own words, the AI's choice, or a rule of the app. */
 export type AssumptionSource = 'message' | 'assistant' | 'app';
 
-export type EditableField = 'column.b' | 'column.h' | 'beam.b' | 'beam.h' | 'slabThickness' | 'wallThickness' | 'deadLoad' | 'liveLoad';
+export type EditableField = 'column.b' | 'column.h' | 'beam.b' | 'beam.h' | 'slabThickness' | 'wallThickness' | 'deadLoad' | 'liveLoad' | 'windSpeed' | 'seismicZone';
 
-export interface EditableValue { field: EditableField; value: number; unit: 'cm' | 'kN/m²' }
+export interface EditableValue { field: EditableField; value: number; unit: 'cm' | 'kN/m²' | 'm/s' | '' }
 
 export interface Assumption {
   key: string;
@@ -188,6 +190,7 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
       { key: 'columns', label: t('ai.as.columns'), value: p.columnKind === 'solid' ? t('generator.ui.columnSolid') : tp('ai.as.latticeValue', { width: fmt(p.column.widthM) }), source: 'assistant' },
       { key: 'bracing', label: t('ai.as.bracing'), value: [p.purlins && t('generator.ui.purlins'), p.wallBracing && t('ai.as.bracingWalls'), p.roofBracing && t('ai.as.bracingRoof'), p.trussBracing && t('ai.as.bracingTrusses')].filter(Boolean).join(' · ') || t('generator.sum.none'), source: 'app' },
       { key: 'base', label: t('ai.as.base'), value: p.fixedBase ? t('ai.as.baseFixed') : t('ai.as.basePinned'), source: 'app' },
+      { key: 'asBuilt', label: t('ai.as.asBuilt'), value: tp('ai.as.asBuiltValue', { tie: TIE_PROFILE, spacing: TIE_SPACING_M }), source: 'app' },
     );
   } else if (g.generator === 'truss') {
     const p = g.params as TrussParams;
@@ -207,7 +210,7 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
       { key: 'dead', label: t('ai.as.roofDead'), value: `${fmt(g.deadLoad)} kN/m²`, source: loadMentioned(text, g.deadLoad) ? 'message' : 'assistant', edit: [{ field: 'deadLoad', value: g.deadLoad, unit: 'kN/m²' }] },
       { key: 'live', label: t('ai.as.roofLive'), value: `${fmt(g.liveLoad)} kN/m²`, source: loadMentioned(text, g.liveLoad) ? 'message' : 'assistant', edit: [{ field: 'liveLoad', value: g.liveLoad, unit: 'kN/m²' }] },
       { key: 'selfWeight', label: t('ai.as.selfWeight'), value: t('ai.as.selfWeightValue'), source: 'app' },
-      { key: 'wind', label: t('ai.as.wind'), value: t('ai.as.windValue'), source: 'app' },
+      ...(g.generator === 'shed' ? siteAssumptions(g.site, text) : [{ key: 'wind', label: t('ai.as.wind'), value: t('ai.as.windValue'), source: 'app' as const }]),
     );
   } else {
     out.push({ key: 'loads', label: t('ai.as.loads'), value: t('ai.as.noLoads'), source: 'app' });
@@ -216,8 +219,39 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
   return out;
 }
 
-/** The generated spec with the roof loads the person changed. */
+/** A shed's place and what it brings: the wind and the earthquake, or that neither is there. */
+function siteAssumptions(site: Site | undefined, text: string): Assumption[] {
+  if (!site) return [{ key: 'lateral', label: t('ai.as.lateral'), value: t('ai.as.noSite'), source: 'app' }];
+  const named = text.toLowerCase().includes(site.place.split(',')[0]!.trim().toLowerCase());
+  return [
+    { key: 'site', label: t('ai.as.site'), value: site.place, source: named ? 'message' : 'assistant' },
+    {
+      key: 'windSite', label: t('ai.as.windSite'),
+      value: tp('ai.as.windSiteValue', { v: fmt(site.windSpeed), exposure: site.exposure, enclosure: t(`ai.as.enclosure.${site.enclosure}`) }),
+      source: [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*m\s*\/\s*s/gi)].some((m) => Number(m[1]!.replace(',', '.')) === site.windSpeed) ? 'message' : 'assistant',
+      edit: [{ field: 'windSpeed', value: site.windSpeed, unit: 'm/s' }],
+    },
+    {
+      key: 'seismic', label: t('ai.as.seismic'),
+      value: site.seismicZone === 0 ? t('ai.as.seismicZone0') : tp('ai.as.seismicValue', { zone: site.seismicZone, soil: site.siteClass, group: site.group }),
+      source: 'assistant',
+      edit: [{ field: 'seismicZone', value: site.seismicZone, unit: '' }],
+    },
+  ];
+}
+
+/** The generated spec with the roof loads and the site values the person changed. */
 export function generatedWithEdits(g: GeneratedSpec, edits: Partial<Record<EditableField, number>>): GeneratedSpec {
   const load = (v: number | undefined, was: number | null) => (was === null || v === undefined || !Number.isFinite(v) ? was : clamp(v, [0, 20]));
-  return { ...g, deadLoad: load(edits.deadLoad, g.deadLoad), liveLoad: load(edits.liveLoad, g.liveLoad) };
+  const out = { ...g, deadLoad: load(edits.deadLoad, g.deadLoad), liveLoad: load(edits.liveLoad, g.liveLoad) };
+  if (!g.site) return out;
+  const speed = edits.windSpeed, zone = edits.seismicZone;
+  return {
+    ...out,
+    site: {
+      ...g.site,
+      ...(speed !== undefined && Number.isFinite(speed) ? { windSpeed: clamp(speed, WIND_SPEED_RANGE) } : {}),
+      ...(zone !== undefined && Number.isFinite(zone) ? { seismicZone: clamp(Math.round(zone), [0, 4]) as Site['seismicZone'] } : {}),
+    },
+  };
 }

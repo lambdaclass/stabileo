@@ -459,11 +459,14 @@ export function profileToSectionFull(p: SteelProfile): {
   shape: SectionShape;
   tw?: number; tf?: number; t?: number;
 } {
+  const shape = familyToShape(p.family);
+  // A tube's walls are its web and its flanges: the checks read their slenderness from tw and tf.
+  const wall = (shape === 'RHS' || shape === 'CHS') && p.t ? p.t * 1e-3 : undefined;
   return {
     ...profileToSection(p),
-    shape: familyToShape(p.family),
-    tw: p.tw ? p.tw * 1e-3 : undefined,   // mm → m
-    tf: p.tf ? p.tf * 1e-3 : undefined,   // mm → m
+    shape,
+    tw: p.tw ? p.tw * 1e-3 : wall,   // mm → m
+    tf: p.tf ? p.tf * 1e-3 : wall,   // mm → m
     t: p.t ? p.t * 1e-3 : undefined,      // mm → m
     // The tabulated torsional constant, where the source publishes one. This
     // is the authoritative value the Routh prohibition exists to protect: it

@@ -45,6 +45,11 @@ export interface OptimiseMember {
  * estimate for one in a frame, which the re-verification after the next solve then checks.
  */
 export interface OptimiseCriteria {
+  /**
+   * Confirm a pass with the screened check, without the engine's certified twin. Its picks are
+   * provisional: the caller certifies what it ends with (`autoSizeSteel`).
+   */
+  screenOnly?: boolean;
   /** Families searched. Absent means the current profile's own. */
   families?: readonly ProfileFamily[];
   hMinMm?: number;
@@ -225,7 +230,7 @@ export function lightestPassing(
   if (!active) return search(list, members, members, material, criteria);
   const out = search(list, members, active, material, criteria);
   // A best read on part of the group is not the group's; read it again on all of it.
-  if (!out.chosen && out.best) out.best = verdictFor(out.best.profile, members, material, criteria) ?? out.best;
+  if (!out.chosen && out.best) out.best = verdictFor(out.best.profile, members, material, criteria, !!criteria.screenOnly) ?? out.best;
   return out;
 }
 
@@ -260,7 +265,7 @@ function search(
       if (!v) break;
       tried++;
       if (v.passes) {
-        v = verdictFor(p, members, material, criteria);
+        v = verdictFor(p, members, material, criteria, !!criteria.screenOnly);
         if (v?.passes) return { chosen: v, best: v, tried, pruned };
         if (!v) break;
         if (!whole && !v.memberRefusal && !active.some((m) => m.elementId === v!.elementId)) {
@@ -275,7 +280,7 @@ function search(
     }
   }
   // Everything pruned: the heaviest candidate says how far the search is from passing.
-  if (!best && list.length > 0) best = verdictFor(list[list.length - 1]!, members, material, criteria);
+  if (!best && list.length > 0) best = verdictFor(list[list.length - 1]!, members, material, criteria, !!criteria.screenOnly);
   return { chosen: null, best, tried, pruned };
 }
 
