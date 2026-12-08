@@ -3,6 +3,7 @@ import type { Translations } from '../../../types';
 const words: Translations = {
   "course.plastic.closed": "닫힘",
   "course.plastic.closedTitle": "힌지가 λ = {lambda}에서 하중이 제거되어 다시 강체가 되었습니다.",
+  "course.plastic.limitOnly": "이력은 λ = {history}에서 끝납니다. 한계해석으로 구한 붕괴하중계수는 λc = {lambda}입니다. 추적한 힌지 위치는 근삿값입니다.",
   "course.plastic.unresolved": "해석이 실제 메커니즘과 구별할 수 없는 메커니즘(하중이 제거되는 힌지)에서 멈췄습니다. 이 λ는 해석이 멈춘 지점의 값이며, 검증된 붕괴하중이 아닙니다.",
   "steps.group.plastic": "소성 해석",
   "steps.m.plasticKinematic.title": "운동학적 방법",
@@ -114,6 +115,7 @@ const words: Translations = {
   "course.plastic.trace.eventAxial": "Np에 가장 먼저 도달하는 부재는 {member}입니다: λ 단위당 n = {n}, 누적 N = {N}, Np = {np}.",
   "course.plastic.trace.min": "모든 단면 중 가장 작은 Δλ입니다. 나머지 단면은 아직 그 값에 도달하지 않았습니다.",
   "course.plastic.trace.update": "λ = {before} + {dl} = {after}. 이 해에 Δλ를 곱한 값을 더하여 힘과 변위를 누적합니다.",
+  "course.plastic.trace.moved": "부재 {member}의 힌지 {i}가 x = {from}에서 |M| = Mp인 |M|의 최대점 x = {to}로 이동합니다. 매끄러운 최대점에서는 전단력이 0이 되고, 집중하중을 지나면서 부호가 바뀔 수 있습니다. 이전 단면은 소성 회전을 유지합니다.",
   "course.plastic.trace.hinge": "힌지 {i}는 부재 {member}, x = {x}에 놓입니다. 그 지점의 모멘트는 Mp로 유지되고 단면은 자유롭게 회전합니다.",
   "course.plastic.trace.yield": "부재 {member}가 항복합니다(힌지 {i}). Np를 유지하며 더 이상 강성을 더하지 않습니다.",
   "course.plastic.trace.collapse": "이산화된 구조물이 메커니즘을 형성합니다. 추정 붕괴 배율 λ ≈ {lambda}.",

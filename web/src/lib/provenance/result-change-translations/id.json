@@ -1934,5 +1934,49 @@
   "slab-systems-as-ribs": {
     "explanation": "Pelat dari pelat lantai adalah lapisan penutupnya dan rusuknya adalah batang di bawahnya, pada arah sebenarnya, sehingga beban mengalir sepanjang rusuk ke tumpuannya. Hitung dan periksa ulang lantai bertipe balok anak, waffle, berongga, atau komposit beserta yang memikulnya.",
     "title": "Pelat berusuk, satu arah, dan pracetak dianalisis bersama rusuknya"
+  },
+  "basic-plastic-2d-certified-limit": {
+    "title": "Keruntuhan plastis 2D di Basic dirilis pada faktor analisis batas yang tersertifikasi",
+    "explanation": "Keruntuhan plastis 2D ditahan (PL-2D-INVARIANCE) karena faktor keruntuhannya dapat berubah menurut penomoran titik simpul, arah batang, atau satuan (SA-2026-044, #758). Basic kini melaporkan faktor keruntuhan dari analisis batas mesin, yang dirilis hanya jika batas statis dan kinematis dari sertifikat plastis eksak bertemu pada faktor itu; di tempat lain faktor tetap ditahan. Riwayat sendi dapat berhenti sebelum faktor tersertifikasi. Dalam kasus itu, lokasi sendinya bersifat perkiraan. Metode langkah demi langkah kinematis dan statis berlaku di tempat faktor dirilis. \"Portal Frame\" Basic runtuh pada 1925/27 = 71,296. Pada rangka batang bidang di bawah gaya titik simpul, keseimbangan titik simpul yang eksak juga dapat mengonfirmasi faktor bila gaya batang yang meleleh ditentukan secara unik (#2608). Ini mencakup faktor dengan akar kuadrat irasional. Untuk beban aksial di bentang, sertifikat memeriksa gaya aksial dalam pada setiap interval yang dibebani. Beban aksial parsial pada diagonal kini dapat mempertahankan batas lentur yang tersertifikasi. Untuk batang rangka yang kedua translasinya dikekang di setiap titik simpul, rentang gaya aksial akibat beban bentang dapat menetapkan faktor keruntuhan di atas leleh pertama. Untuk rangka batang redundan dengan panjang batang rasional atau irasional, sertifikat memeriksa kapasitas gabungan dari jalur-jalur beban. Metode langkah demi langkah juga memerlukan riwayat sendi yang dapat dipakai. Rangka batang diagonal yang terkekang penuh juga dapat memikul beban aksial merata dari suatu titik di dalam bentang sampai ujung batang. Beban aksial parsial yang berlawanan disuperposisikan sebelum gaya dibatasi. Suatu gerak lentur hanya ditampilkan bila faktor kinematisnya dapat diterima secara statis, termasuk kapasitas aksial. Riwayat sendi menguji pembalikan terhadap batang yang sama dan mengelompokkan titik tinjau bermomen konstan dengan memakai pembebanan resultan. Beban aksial sebentang penuh pada batang dengan panjang irasional dibatasi bersama beban aksial parsial batang itu, sehingga beban yang saling meniadakan tidak menambah gaya aksial yang bekerja."
+  },
+  "dynamics-rotary-inertia-advisory-deep-members": {
+    "title": "Peringatan inersia rotasi pada dinamika balok hanya menyebut batang tinggi, dan peringatan inkremen yang tidak konvergen hanya muncul pada analisis nonlinier",
+    "explanation": "NL-DYNAMIC-MODES: Mengabaikan inersia rotasi akibat lentur dapat menghasilkan frekuensi lentur yang terlalu tinggi. Galat bergantung pada ragam getar. Periksa respons dinamis. NL-DYNAMIC-GAPS: Batang ini melampaui ambang geometri r/L > 0,045. Perkiraan Rayleigh untuk ragam pertama mengasumsikan balok lurus seragam dengan tumpuan sederhana. NL-UNCONVERGED-INCREMENT: Analisis material nonlinier dapat berlanjut setelah suatu inkremen gagal mencapai konvergensi. Periksa konvergensi secara independen. Dalam hasil modal 3D, setiap pelengkung tinggi diidentifikasi satu kali melalui indeks masukannya. Kasau lurus yang bertemu di sebuah sudut memakai panjangnya masing-masing. Portal lurus berakhir pada sambungan ke balok lengkung yang dibuat pengguna. Kekangan antara dari cangkang, pelat, konektor, dan kekangan multititik juga mengakhiri bentang menerus."
+  },
+  "education-profile-and-guides": {
+    "title": "Kekakuan latihan dan tumpuan geser",
+    "explanation": "Latihan memakai penampang katalog yang ditetapkan untuk analisis. Pemeriksaan stabilitas bidang menghitung momen pada tumpuan geser."
+  },
+  "gallery-outrigger-drift-sweep": {
+    "title": "Simpangan atap pada sapuan galeri outrigger",
+    "explanation": "Grafik menghitung inti seragam di antara dasarnya, outrigger, dan atap pada setiap level percobaan. Simpangan atap dapat berbeda sebatas pembulatan floating-point."
+  },
+  "linear-second-order-critical-factor-2d": {
+    "title": "Analisis linear 2D membatasi peringatan orde keduanya dengan faktor beban kritis struktur",
+    "explanation": "Dalam analisis linear bidang, 1/λcr adalah fraksi beban tekuk proporsional global struktur yang dicapai oleh kasus beban ini. Pencarian ragam elemen hingga mengukur respons portal global. Batas terpisah untuk batang menerus memeriksa apakah portal fisik dapat mencapai pita peringatan yang lebih tinggi. Batas yang belum terselesaikan tetap terlihat dalam kombinasi beban. Peringatan batang mempertahankan ID elemennya. Batang rangka tekan dalam 2D dan 3D tetap memiliki pemeriksaan tekuk lokal tersendiri. Batang yang kedua ujungnya ditumpu disaring terhadap beban Euler sendinya. Jika tumpuan tidak menetapkan batas lokal, hasilnya mempertahankan peringatan batang yang belum terselesaikan. Batang portal dan rangka dengan luas geser memasukkan fleksibilitas geser dalam pemeriksaan lokal. Pemeriksaan rangka batang bidang juga mengenali rol yang sejajar batang sebagai kekangan melintang. Rantai yang fleksibel terhadap geser menggabungkan tekan tertinggi dan kelenturan geser di seluruh bagiannya. Kekangan melintang yang belum terbukti memerlukan pemeriksaan global bahkan pada tekan batang yang kecil."
+  },
+  "plastic-invalid-declared-strength": {
+    "title": "Kuat leleh yang dideklarasikan tidak valid",
+    "explanation": "Batang yang memakai kuat leleh yang dideklarasikan tidak positif atau tidak berhingga kini menghentikan analisis plastis. Periksa materialnya sebelum menjalankan ulang."
+  },
+  "plastic-missing-member-material": {
+    "title": "Material plastis tidak ada pada batang portal",
+    "explanation": "Berikan material plastis batang saat kapasitasnya diturunkan dari tegangan leleh. Masukan langsung ke solver sebelumnya dapat mensertifikasi kekuatan bawaan."
+  },
+  "plastic-mixed-grade-members": {
+    "title": "Keruntuhan plastis batang yang berbagi penampang dengan mutu baja berbeda",
+    "explanation": "Setiap batang memakai tegangan lelehnya sendiri. Jalankan ulang analisis plastis bila batang berbagi penampang tetapi memiliki material berbeda."
+  },
+  "plastic-simultaneous-span-hinges": {
+    "title": "Sendi bentang yang bergerak secara bersamaan",
+    "explanation": "Riwayat langkah kini mengikuti kedua puncak momen bila sendi bentang yang terbentuk bersamaan hanya memungkinkan gerak dengan kerja luar nol. Tinjau posisi sendi sebelumnya. Titik simpul dengan tumpuan geser mempertahankan sendi ujung yang terpisah. Puncak pada batas beban membentuk satu sendi. Pencarian mempertahankan kandidat leleh interior yang berhingga dan membagi setiap beban terbagi di titik perubahan tandanya. Percobaan yang singular dapat menghasilkan faktor tersertifikasi tanpa riwayat langkah. Setiap sendi yang terbentuk bersamaan harus mencapai kapasitasnya pada faktor yang diterima. Pembagian interior yang usang dihapus saat sebuah sendi melepas beban. Inkremen beban positif yang kecil dipertahankan. Pada kopel titik di dalam bentang, kedua muka diperiksa pada penampang fisik, dan muka yang meleleh menentukan pelepasan dan kerja luar."
+  },
+  "rc-frame-steel-ownership": {
+    "title": "Status tulangan portal pada gambar beton bertulang campuran",
+    "explanation": "Panel lantai atau fondasi dapat membuat balok atau kolom tanpa tulangan dengan nomor yang sama tampak sudah dimodelkan. Tinjau ringkasan status tulangan sebelumnya."
+  },
+  "shared-plastic-moment": {
+    "title": "Satu momen plastis untuk solver dan sertifikatnya",
+    "explanation": "Solver plastis dan sertifikatnya mengambil momen plastis setiap batang dari satu fungsi, dibulatkan ke bawah dari momen eksak berdasarkan masukan penampang. Faktor keruntuhan dapat turun paling banyak satu langkah pembulatan, dan faktor 2D yang ditahan karena langkah itu dirilis."
   }
 }

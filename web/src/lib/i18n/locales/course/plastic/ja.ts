@@ -3,6 +3,7 @@ import type { Translations } from '../../../types';
 const words: Translations = {
   "course.plastic.closed": "閉じた",
   "course.plastic.closedTitle": "λ = {lambda} でヒンジが除荷され、再び剛になりました。",
+  "course.plastic.limitOnly": "履歴は λ = {history} で終わります。極限解析による崩壊荷重係数は λc = {lambda} です。追跡したヒンジ位置は近似です。",
   "course.plastic.unresolved": "解析は、偽の機構と区別できない機構（除荷しうるヒンジ）で停止しました。この λ は停止した位置であり、検証済みの崩壊荷重ではありません。",
   "steps.group.plastic": "塑性解析",
   "steps.m.plasticKinematic.title": "機構法",
@@ -114,6 +115,7 @@ const words: Translations = {
   "course.plastic.trace.eventAxial": "最初に Np に達するのは部材 {member} です：λ 1 あたり n = {n}、累積 N = {N}、Np = {np}。",
   "course.plastic.trace.min": "これはすべての断面の中で最小の Δλ です。他の断面はまだそこに達していません。",
   "course.plastic.trace.update": "λ = {before} + {dl} = {after}。断面力と変位は、この解の Δλ 倍を加えて累積します。",
+  "course.plastic.trace.moved": "部材 {member} のヒンジ {i} は x = {from} から、|M| = Mp となる |M| の最大点 x = {to} へ移動します。滑らかな最大点ではせん断力はゼロになり、集中荷重の位置では符号が変わることがあります。前の断面は塑性回転を保持します。",
   "course.plastic.trace.hinge": "ヒンジ {i} を部材 {member} の x = {x} に置きます。そこのモーメントは Mp のままで、断面は自由に回転します。",
   "course.plastic.trace.yield": "部材 {member} が降伏します（ヒンジ {i}）。Np を保ち、剛性はこれ以上加わりません。",
   "course.plastic.trace.collapse": "離散化した構造は機構を形成します。推定した崩壊倍率は λ ≈ {lambda} です。",

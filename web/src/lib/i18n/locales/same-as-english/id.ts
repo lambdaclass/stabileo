@@ -257,6 +257,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "edu.review.helpFileEx",
   "edu.shape.linear",
   "edu.sketch.power.linear",
+  "exam.csv.email",
+  "exam.csv.status",
   "excel.material",
   "excel.model",
   "excel.total",
