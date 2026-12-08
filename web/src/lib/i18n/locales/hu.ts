@@ -377,7 +377,7 @@ const hu: Translations = {
   "landing.navResearch": "Kutatás",
   "landing.navAutoresearch": "Autoresearch",
   "landing.ebHero": "INGYENES ÉS NYÍLT · SZERKEZETSZÁMÍTÁS",
-  "landing.heroH": "Szerkezetszámítás, amelyet ellenőrizhet.",
+  "landing.heroH": "Szerkezetszámítás mesterséges intelligenciával, ellenőrizve.",
   "landing.heroP": "2D és 3D keretek és rácsos tartók, a saját gépén megoldva, és hét másik végeselemes programmal összevetve. Az AI-asszisztens, bár még fejlesztés alatt áll, már ugyanazon a modellen és megoldón dolgozik, az Ön saját Claude- vagy OpenAI-kulcsával.",
   "landing.heroCtaPrimary": "Szerkesztő megnyitása",
   "landing.heroBlogLink": "Olvassa a blogunkat",

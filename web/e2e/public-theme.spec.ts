@@ -68,7 +68,7 @@ test.describe('@smoke one theme for the site and the editor', () => {
 
     test('the prerendered pages carry the site dark default, so the boot script only has to switch to light', async ({ request }) => {
       const pages: Array<[string, string, string]> = [
-        ['/en/', 'en', 'Structural analysis you can check.'],
+        ['/en/', 'en', 'Structural analysis with AI, verified.'],
         ['/es/blog/', 'es', 'Notas sobre el solver, las verificaciones normativas'],
         ['/en/research/', 'en', 'Research in structural engineering'],
       ];
