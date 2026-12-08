@@ -288,7 +288,7 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob;
+type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob | 'steel-search';
 
 function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
   const pw = target ?? defaultWorker();
@@ -434,6 +434,18 @@ export async function warmPool(type: BridgeJob, warm: unknown, count: number): P
 }
 
 export async function bridgeJobsInWorkers(type: BridgeJob, inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
+  return jobsInWorkers(type, inputs, onEach);
+}
+
+/**
+ * Sizing searches across the pool (`steel/steel-search-job.ts`), one per section group.
+ * @throws PoolUnavailableError when Workers are unavailable — caller should run them itself
+ */
+export async function steelSearchesInWorkers(inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
+  return jobsInWorkers('steel-search', inputs, onEach);
+}
+
+async function jobsInWorkers(type: JobType, inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
   await ensurePool();
   const out: unknown[] = new Array(inputs.length);
   const queue = inputs.map((input, i) => ({ input, i }));

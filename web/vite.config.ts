@@ -152,6 +152,26 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
   return { plugin, features: () => features, testing: () => testing };
 }
 
+/**
+ * A worker shows no text: what it hands back is numbers and message keys. The dictionaries its
+ * imports reach are empty there, so they are not bundled into every worker.
+ */
+function workerDictionariesPlugin(): Plugin {
+  const LANGS = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'];
+  const virtual = (s: string) => s === 'virtual:public-i18n' || s === 'virtual:app-i18n' || s.startsWith('virtual:app-i18n/') || s === 'virtual:mesher-i18n';
+  return {
+    name: 'worker-dictionaries',
+    resolveId(s) { return virtual(s) ? '\0worker:' + s : null; },
+    load(id) {
+      if (!id.startsWith('\0worker:')) return null;
+      const s = id.slice('\0worker:'.length);
+      if (s === 'virtual:mesher-i18n') return 'export default {};';
+      const langs = s.startsWith('virtual:app-i18n/') ? [s.slice('virtual:app-i18n/'.length)] : LANGS;
+      return langs.map((l) => `export const ${l} = {};`).join('\n') + (s === 'virtual:public-i18n' ? '\nexport const loaders = {};' : '');
+    },
+  };
+}
+
 function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): Plugin {
   const id = 'virtual:public-i18n';
   const app = 'virtual:app-i18n';
@@ -478,7 +498,7 @@ const baseConfig = defineConfig({
   },
   worker: {
     format: 'es',
-    plugins: () => [wasmStubPlugin()],
+    plugins: () => [wasmStubPlugin(), workerDictionariesPlugin()],
   },
   build: ADMIN
     ? {
