@@ -13,6 +13,7 @@ import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
 import { PoolUnavailableError, jointBucklingInWorker, jointCasesInWorkers } from '../engine/solver-pool';
 import { sectionBending, stiffnessCandidates, stiffnessInput, stiffnessOf, type StiffnessResult } from '../joint-study/stiffness';
+import { meshStudyInputs, meshSize, studyQuantities, type QuantityStudy } from '../joint-study/verification';
 import { semiRigidNotAligned } from '../engine/expand-semi-rigid-3d';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { defaultParams } from '../connection/typology';
@@ -145,8 +146,20 @@ export interface StabilityRun {
 /** A rotational stiffness taken as rigid for a member end: this many times E·I/L of the member, far past any rigid limit of EN 1993-1-8 and still well conditioned. */
 const RIGID_MULTIPLE = 1e4;
 
+/** A joint's mesh study: one combination on the mesh analysed and three coarser ones. */
+export interface MeshRun {
+  key: string;
+  caseId: string;
+  status: 'running' | 'done' | 'failed';
+  /** Each mesh's size and elements, finest first. */
+  meshes: { size: number; elements: number }[];
+  quantities: QuantityStudy[];
+  message?: string;
+}
+
 let runs = $state.raw(new Map<number, JointRun>());
 let stability = $state.raw(new Map<number, StabilityRun>());
+let meshRuns = $state.raw(new Map<number, MeshRun>());
 const stabilityKey = (input: FeJointInput, study: JointStudy) => `${jointFeJson(input)}|${JSON.stringify(study.analyses ?? {})}`;
 let inHand = $state<number | null>(null);
 const live = new Map<number, number>();
@@ -268,6 +281,48 @@ export const jointStudies = {
     await this.analyzeInput(id, build.input);
     const study = this.get(id);
     if (study?.analyses?.buckling || study?.analyses?.stiffness) await this.analyzeStability(id);
+  },
+
+  meshOf(id: number): MeshRun | null { return meshRuns.get(id) ?? null; },
+  /** Whether the mesh study is of the study as it stands. */
+  meshCurrent(id: number): boolean {
+    const run = meshRuns.get(id), build = this.build(id);
+    return !!run && !!build && 'input' in build && run.key === `${jointFeJson(build.input)}|${run.caseId}`;
+  },
+
+  /**
+   * The mesh study of one combination: the analysis on the mesh in use, the current one when it
+   * is of the study as it stands, and three coarser ones on the workers; then each quantity's
+   * convergence.
+   */
+  async verifyMesh(id: number, caseId: string): Promise<void> {
+    const build = this.build(id);
+    if (!build || !('input' in build)) return;
+    const input = build.input;
+    const run: MeshRun = { key: `${jointFeJson(input)}|${caseId}`, caseId, status: 'running', meshes: [], quantities: [] };
+    const tell = () => { const next = new Map(meshRuns); next.set(id, { ...run }); meshRuns = next; };
+    tell();
+    try {
+      const index = input.cases.findIndex((c) => c.id === caseId);
+      const own = this.current(id) ? runs.get(id)?.cases[index] ?? null : null;
+      const jobs = [...(own ? [] : [{ ...input, cases: input.cases.filter((c) => c.id === caseId) }]), ...meshStudyInputs(input, caseId)];
+      const found: (FeCaseResult | null)[] = jobs.map(() => null);
+      try { await jointCasesInWorkers(jobs.map((j) => jointFeJson(j)), (k, json) => { found[k] = (JSON.parse(json) as FeJointResult).cases[0] ?? null; }, () => false, 3); }
+      catch (e) {
+        if (!(e instanceof PoolUnavailableError)) throw e;
+        jobs.forEach((j, k) => { found[k] = analyzeJointFe(j).cases[0] ?? null; });
+      }
+      const results = [...(own ? [own] : []), ...found];
+      if (results.some((r) => !r)) throw new Error('a mesh of the study was not analysed');
+      const done = results as FeCaseResult[];
+      run.meshes = done.map((r) => ({ size: meshSize(r), elements: r.analysis.plates.reduce((n, p) => n + p.quads.length, 0) }));
+      run.quantities = studyQuantities(done);
+      run.status = 'done';
+    } catch (e) {
+      run.status = 'failed';
+      run.message = text(e);
+    }
+    tell();
   },
 
   stabilityOf(id: number): StabilityRun | null { return stability.get(id) ?? null; },
@@ -398,6 +453,7 @@ export const jointStudies = {
     live.clear();
     runs = new Map();
     stability = new Map();
+    meshRuns = new Map();
     inHand = null;
   },
 };

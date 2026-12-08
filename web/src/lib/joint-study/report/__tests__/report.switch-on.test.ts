@@ -7,7 +7,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildJoint } from '../../build';
 import { templateStudy } from '../../scratch';
-import { analyzeJointFe, buckleJointFe } from '../../../connection/fe/kernel';
+import { analyzeJointFe, buckleJointFe, gridConvergenceFe } from '../../../connection/fe/kernel';
 import { partLabel } from '../../../connection/fe/labels';
 import type { FeCaseResult, FeJointGeometry, FeJointInput } from '../../../connection/fe/types';
 import type { JointStudy } from '../../study';
@@ -269,4 +269,31 @@ describe('the chapter on stability and stiffness', () => {
     expect(svg).toContain('<svg');
     expect(svg).not.toContain('mm');
   }, 300_000);
+});
+
+describe('the verification of each combination in the report', () => {
+  it('states the balance, the convergence and the load carried, says it is a diagnostic without a mesh study, and prints the study when there is one', () => {
+    const j = joint('beamColumn');
+    const base = { project: { name: 'Shed', date: '2026-12-08' }, rates: DEFAULT_RATES, program: { version: 'test' } };
+    const plain = renderJointReport({ ...base, studies: [{ study: j.study, input: j.input, geometry: j.geometry, cases: [j.result] }] }, DEFAULT_REPORT, ctx);
+    expect(plain).toContain('jointReport.evidence');
+    expect(plain).toContain('jointStudy.evidence.balanceValue(');
+    expect(plain).toContain('jointStudy.evidence.residualValue(');
+    expect(plain).toContain('jointStudy.evidence.state.diagnostic');
+    expect(plain).toContain('jointStudy.evidence.reason.meshNotStudied');
+    expect(renderJointReport({ ...base, studies: [{ study: j.study, input: j.input, geometry: j.geometry, cases: [j.result] }] }, { ...DEFAULT_REPORT, evidence: false }, ctx)).not.toContain('jointReport.evidence');
+    const sizes = [0.02, 0.0135, 0.0092, 0.0063];
+    const quantities = (['utilization', 'bolts', 'plates'] as const).map((key, k) => {
+      const grids = sizes.map((size, i) => ({ size, value: key === 'plates' ? 0.05 * (1 + i) : 0.31 + 0.001 * k + 1e-4 * i }));
+      const study = gridConvergenceFe({ grids });
+      return { key, grids, study, inUseError: study.verdict === 'bounded' ? study.spread : null };
+    });
+    const mesh = { caseId: j.result.id, meshes: sizes.map((size, i) => ({ size, elements: 1000 * 2 ** i })), quantities };
+    const studied = renderJointReport({ ...base, studies: [{ study: j.study, input: j.input, geometry: j.geometry, cases: [j.result], mesh }] }, DEFAULT_REPORT, ctx);
+    expect(studied).toContain('jointStudy.evidence.meshes(');
+    expect(studied).toContain('jointReport.evidence.method');
+    for (const q of quantities) expect(studied).toContain(`jointStudy.evidence.q.${q.key}`);
+    expect(studied).toContain('jointStudy.evidence.singular');
+    expect(studied).not.toContain('jointStudy.evidence.reason.meshNotStudied');
+  }, 600_000);
 });

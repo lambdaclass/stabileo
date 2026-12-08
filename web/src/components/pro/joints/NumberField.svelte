@@ -22,7 +22,7 @@
 
 <label class="nf" {title}>
   <span>{label}</span>
-  <input type="text" inputmode="decimal" value={value ?? ''} placeholder={auto !== null ? String(Math.round(auto)) : ''} onchange={change} data-testid={testid} />
+  <input type="text" inputmode="decimal" value={value ?? ''} placeholder={auto !== null ? String(Math.abs(auto) < 10 ? Math.round(100 * auto) / 100 : Math.round(auto)) : ''} onchange={change} data-testid={testid} />
   {#if unit}<small>{unit}</small>{/if}
 </label>
 

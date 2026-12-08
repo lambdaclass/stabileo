@@ -1,6 +1,6 @@
 /** The engine's `analyze_joint` and `preview_joint` entry points, registered by WASM initialisation. */
 import { EngineCheckError, EngineUnavailableError } from '../../engine/engine-unavailable';
-import type { FeBuckling, FeJointGeometry, FeJointInput, FeJointResult } from './types';
+import type { FeBuckling, FeGridConvergence, FeGridStudyInput, FeJointGeometry, FeJointInput, FeJointResult } from './types';
 
 type JsonFn = (json: string) => string;
 type BuckleFn = (json: string, modes: number) => string;
@@ -8,11 +8,13 @@ type BuckleFn = (json: string, modes: number) => string;
 let analyze: JsonFn | null = null;
 let preview: JsonFn | null = null;
 let buckle: BuckleFn | null = null;
+let grid: JsonFn | null = null;
 
-export function registerJointFeKernel(fns: { analyze: JsonFn | null; preview: JsonFn | null; buckle?: BuckleFn | null }): void {
+export function registerJointFeKernel(fns: { analyze: JsonFn | null; preview: JsonFn | null; buckle?: BuckleFn | null; grid?: JsonFn | null }): void {
   analyze = fns.analyze;
   preview = fns.preview;
   buckle = fns.buckle ?? null;
+  grid = fns.grid ?? null;
 }
 
 export function jointFeAvailable(): boolean { return analyze !== null && preview !== null; }
@@ -58,4 +60,14 @@ export function buckleJointFe(input: FeJointInput, modes: number): FeBuckling {
   try { raw = buckle(json, modes); }
   catch (e) { throw new EngineCheckError(what, e instanceof Error ? e.message : String(e)); }
   return JSON.parse(raw) as FeBuckling;
+}
+
+/** Whether a quantity found on three or four meshes has stopped depending on the mesh (the engine's grid convergence index). */
+export function gridConvergenceFe(input: FeGridStudyInput): FeGridConvergence {
+  const what = 'the mesh convergence study';
+  if (!grid) throw new EngineUnavailableError(what);
+  let raw: string;
+  try { raw = grid(JSON.stringify(input)); }
+  catch (e) { throw new EngineCheckError(what, e instanceof Error ? e.message : String(e)); }
+  return JSON.parse(raw) as FeGridConvergence;
 }
