@@ -5,7 +5,7 @@
  * clause modules give. What touches what is found by the engine from the geometry.
  */
 import { heldBy, type Connection } from '../../joint-study/connections';
-import { layLap, layTrussNode } from './layout-truss';
+import { cutApex, layLap, layTrussNode } from './layout-truss';
 import { forcesIn } from './walls';
 import { MPA, draftOf, lowest, outOf, splitClear, sameRun, type FeJointMember, type FeJointSpec } from './layout-kit';
 import { layBasePlate, layCleat, layEndPlate, layFinPlate, laySplice, layWelded } from './layouts';
@@ -63,6 +63,7 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
     if (!spec.members.find((m) => m.id === id)?.section) return { unsupportedKey: 'jointFe.unsupported.section', member: id };
   }
   const d = draftOf({ ...spec, members: spec.members.filter((m) => m.section) }, steel, steel(plate.fy, plate.fu));
+  for (const c of spec.connections) if (c.kind === 'trussNode') cutApex(d, c);
   for (const c of [...spec.connections].sort((a, b) => Number(b.kind === 'seat') - Number(a.kind === 'seat'))) {
     if (heldBy(c).some((id) => d.members.some((m) => m.id === `m${id}`))) return { unsupportedKey: 'jointFe.unsupported.twice', member: c.member };
     const refused = lay(d, c);

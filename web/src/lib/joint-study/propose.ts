@@ -139,7 +139,10 @@ export function proposeConnections(members: readonly FeJointMember[], supported:
     if (to && !angular(to)) continue;
     done.add(m);
     if (twin) done.add(twin);
-    const over = (['seat', 'lap'] as const).map((kind) => defaultConnection(kind, next(), m.id, head.id)).find((c) => fits(sized, [...out, c]));
+    const hosts = [head, ...sized.filter((x) => x !== m && !light(x) && angular(x) && !runOf(sized, head).includes(x))];
+    const apex = carriers.length === 1 ? sized.find((x) => x !== m && !light(x) && dot(outOf(x), outOf(head)) < -0.5) : undefined;
+    const ridge = apex ? [trussNode(out.length + 2, head, [apex])] : [];
+    const over = hosts.flatMap((to) => (['seat', 'lap'] as const).map((kind) => defaultConnection(kind, next(), m.id, to.id))).find((c) => fits(sized, [...out, c, ...ridge]));
     out.push(over ?? defaultConnection('lap', next(), m.id, head.id));
   }
   for (const c of gussetsOf(sized, carriers, rest.filter((m) => !done.has(m) && web(m)), out)) {
