@@ -100,6 +100,8 @@ export interface BasePlateConnection extends Joined {
   concreteFc: number;
   /** Ribs welded to the plate and the column: in the web's plane beyond the flanges, or also in the flanges' planes beyond their tips; thickness and height in mm. */
   ribs?: { layout: 'web' | 'cross'; t: number; height: number } | null;
+  /** The concrete under the plate as a block in solids instead of a bed of springs: how far it reaches beyond the plate on every side and how deep it is, mm. */
+  block?: { margin: number; depth: number } | null;
 }
 
 /**

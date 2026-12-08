@@ -17,7 +17,7 @@
   import { partLabel } from '../../../lib/connection/fe/labels';
   import { carriersOf, fitConnection } from '../../../lib/joint-study/propose';
   import { jointFeJson } from '../../../lib/connection/fe/kernel';
-  import { JOINT_FE_FIELDS, JOINT_FE_UNITS, deformationScale, fieldRange, type JointFeField, type JointResultView } from '../../../lib/three/joint-fe-meshes';
+  import { JOINT_FE_UNITS, fieldsOf, deformationScale, fieldRange, type JointFeField, type JointResultView } from '../../../lib/three/joint-fe-meshes';
   import type { FeCaseResult } from '../../../lib/connection/fe/types';
   import StudyWorkspace from '../fe-studies/StudyWorkspace.svelte';
   import SplitPane from '../fe-studies/SplitPane.svelte';
@@ -33,6 +33,7 @@
   let { onclose }: { onclose: () => void } = $props();
 
   let field = $state<JointFeField>('stress');
+  $effect(() => { if (!fieldsOf(active?.analysis).includes(field)) field = 'stress'; });
   let deformation = $state<'none' | 'true' | 'auto'>('auto');
   let mesh = $state(false);
   let picked = $state<string | null>(null);
@@ -193,7 +194,7 @@
                   </label>
                   <label>{t('jointFe.field')}
                     <select bind:value={field} data-testid="joint-fe-field">
-                      {#each JOINT_FE_FIELDS as f (f)}<option value={f}>{t(`jointFe.field.${f}`)}</option>{/each}
+                      {#each fieldsOf(active?.analysis) as f (f)}<option value={f}>{t(`jointFe.field.${f}`)}</option>{/each}
                     </select>
                   </label>
                   <label>{t('jointFe.deformation')}

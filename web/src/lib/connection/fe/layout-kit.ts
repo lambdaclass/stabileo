@@ -41,7 +41,7 @@ export interface FeJointSpec {
 export const MM = 1e-3;
 export const MPA = 1e3;
 const ANCHOR_FU = 370;
-const ANCHOR_EMBEDMENT = 0.3;
+export const ANCHOR_EMBEDMENT = 0.3;
 const END_COVER = 0.02;
 const WEB_CLEARANCE = 0.005;
 
