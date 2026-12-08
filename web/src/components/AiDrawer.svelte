@@ -33,6 +33,9 @@
   import { planBuildingSummary } from '../lib/pro/ai-building/plan-spec';
   import { examplesUi } from '../lib/store/examples-ui.svelte';
   import { tabManager } from '../lib/store/tabs.svelte';
+  import { placeGenerated } from '../lib/ai/generated-place';
+  import type { GeneratedSpec } from '../lib/ai/capabilities/parametric';
+  import { generatedAssumptions, generatedWithEdits } from '../lib/ai/assumptions';
   import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, draftTurn, historyToSend, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
 
   /**
@@ -96,6 +99,9 @@
     turn?: number;
     call?: ToolCall | null;
     fate?: DraftFate;
+    generated?: GeneratedSpec;
+    /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
+    generatorAssumptions?: string[];
   }
 
   const tray = new AttachmentTray();
@@ -205,9 +211,14 @@
   }
 
   function placeBuilding(spec: AnyBuildingSpec): Record<string, unknown> {
+    return placeDraft(() => { draftBuilding(spec); });
+  }
+
+  /** Puts a draft on the canvas as one undo step and shows it; undone again when placing throws. */
+  function placeDraft(place: () => void): Record<string, unknown> {
     const before = historyStore.lastStep;
     try {
-      draftBuilding(spec);
+      place();
     } catch (err) {
       if (historyStore.lastStep !== before) historyStore.undo();
       throw err;
@@ -221,13 +232,15 @@
 
   function handleRedraft(index: number, edits: Partial<Record<EditableField, number>>) {
     const msg = chatMessages[index];
-    if (!msg?.building || !pendingDraft || index !== pendingIndex) return;
+    if (!(msg?.building || msg?.generated) || !pendingDraft || index !== pendingIndex) return;
     finishReplay();
     historyStore.undo();
-    const spec = withEdits($state.snapshot(msg.building) as AnyBuildingSpec, edits);
+    const generated = msg.generated ? generatedWithEdits($state.snapshot(msg.generated) as GeneratedSpec, edits) : null;
+    const spec = generated ?? withEdits($state.snapshot(msg.building) as AnyBuildingSpec, edits);
     let draft: Record<string, unknown>;
+    let material = concreteName();
     try {
-      draft = placeBuilding(spec);
+      draft = generated ? placeDraft(() => { material = placeGenerated(generated, new Date().toISOString()).material; }) : placeBuilding(spec as AnyBuildingSpec);
     } catch (e: any) {
       restoreDraftView();
       frameModel();
@@ -240,14 +253,19 @@
     pendingDraft = draft;
     const changed = new Set([...(msg.edited ?? []), ...Object.keys(edits)]);
     msg.edited = [...changed];
-    msg.building = spec;
     msg.draft = draft;
-    msg.changeSummary = 'kind' in spec ? planBuildingSummary(spec) : buildingSummary(spec);
-    msg.assumptions = buildingAssumptions(spec, msg.request ?? '', concreteName())
+    if (generated) {
+      msg.generated = generated;
+    } else {
+      const b = spec as AnyBuildingSpec;
+      msg.building = b;
+      msg.changeSummary = 'kind' in b ? planBuildingSummary(b) : buildingSummary(b);
+    }
+    msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', material) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
       .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
     msg.findings = draftFindings();
     const entry = msg.turn === undefined ? undefined : conversationHistory[msg.turn];
-    if (entry && msg.call) conversationHistory[msg.turn!] = { ...entry, content: draftTurn(msg.text, withHandEdits($state.snapshot(msg.call) as ToolCall, spec, msg.edited), msg.edited) };
+    if (entry && msg.call) conversationHistory[msg.turn!] = { ...entry, content: draftTurn(msg.text, withHandEdits($state.snapshot(msg.call) as ToolCall, spec as AnyBuildingSpec, msg.edited), msg.edited) };
     chatMessages.push({ role: 'system', tone: 'info', text: t('ai.draft.updated') });
     scrollChatToBottom();
   }
@@ -453,12 +471,13 @@
     try {
       const mode = aiAnalysisMode;
       // A building is corrected from its parameters, which the AI has; the drafted model would only crowd it out.
-      const withModel = hasModelOnCanvas && !correcting?.building;
+      const parametric = !!(correcting?.building || correcting?.generated);
+      const withModel = hasModelOnCanvas && !parametric;
       const ctx = withModel ? buildModelContext(modelStore) : undefined;
       const currentSnap = withModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
       const said = contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text;
-      const sent = correcting ? correctionPrompt(said, !!correcting.building, opts.checks) : said;
+      const sent = correcting ? correctionPrompt(said, parametric, opts.checks) : said;
       const history = historyToSend(conversationHistory);
       const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress });
 
@@ -469,6 +488,11 @@
       if (resp.building) {
         if (correcting) replacePending(correcting);
         showBuildingDraft(resp, request, balanceBefore, correcting);
+        return;
+      }
+      if (resp.generated) {
+        if (correcting) replacePending(correcting);
+        showGeneratedDraft(resp, request, balanceBefore, correcting);
         return;
       }
 
@@ -573,6 +597,7 @@
         request: drafted.request ?? lastDescription,
         assumptions: $state.snapshot(drafted.assumptions ?? []) as Assumption[],
         ...(drafted.building ? { params: $state.snapshot(drafted.building) as unknown as Record<string, unknown> } : {}),
+        ...(drafted.generated ? { params: $state.snapshot(drafted.generated) as unknown as Record<string, unknown>, extraLines: (drafted.generatorAssumptions ?? []).map((k) => t(k)) } : {}),
         atIso: new Date().toISOString(),
       });
     }
@@ -666,6 +691,10 @@
         showBuildingDraft(resp, t('ai.fixRequest'), balanceBefore);
         return;
       }
+      if (resp.generated) {
+        showGeneratedDraft(resp, t('ai.fixRequest'), balanceBefore);
+        return;
+      }
 
       const snap = resp.snapshot;
       const hasStructure = snap
@@ -738,6 +767,28 @@
     }, resp.meta, balanceBefore);
     scrollChatToBottom();
   }
+  function showGeneratedDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null, before?: ChatMessage) {
+    const spec = resp.generated!;
+    let placed = { material: '', assumptionKeys: [] as string[] };
+    const draft = placeDraft(() => { placed = placeGenerated(spec, new Date().toISOString()); });
+    pendingDraft = draft;
+    const kept = carryHandEdits(generatedAssumptions(spec, request, placed.material), before?.assumptions ?? [], before?.edited ?? []);
+    pushDraftMessage({
+      role: 'ai',
+      text: resp.message,
+      changeSummary: resp.changeSummary,
+      rawAiResponse: resp.rawAiResponse,
+      draft,
+      request,
+      generated: spec,
+      generatorAssumptions: placed.assumptionKeys,
+      assumptions: kept.list,
+      ...(kept.edited.length ? { edited: kept.edited } : {}),
+      meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+    }, resp.meta, balanceBefore);
+    scrollChatToBottom();
+  }
+
 
   // ─── Fast rebuild (no diff animation) ───
 
@@ -1030,7 +1081,7 @@
                 trust={msg.trust}
                 pending={i === pendingIndex && !!pendingDraft}
                 fate={msg.fate}
-                editable={!!msg.building && !buildLoading}
+                editable={!!(msg.building || msg.generated) && !buildLoading}
                 onRedraft={(edits) => handleRedraft(i, edits)}
                 onEditing={(v) => (editingDraft = v)}
                 onAskFix={(checks) => handleBuildSend({ text: t('ai.check.askFixMessage'), checks })}

@@ -73,6 +73,8 @@ export interface BuildModelResponse {
   snapshot: Record<string, unknown> | null;
   /** A building to place with the Building commands (PRO), in place of a snapshot. */
   building?: BuildingSpec | PlanBuildingSpec;
+  /** A structure of the app's generators (a shed, a truss, a vault…), in place of a snapshot. */
+  generated?: import('./capabilities/parametric').GeneratedSpec;
   message: string;
   changeSummary?: string;
   scopeRefusal?: boolean;

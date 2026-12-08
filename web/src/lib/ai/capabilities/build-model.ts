@@ -5,6 +5,7 @@ import { gravityLabel, signedLabel, userAxisAlong, planeSigns, type AxesFrame } 
 import { type BuildAction, isEdit, isPlainObject, parseAction, parseActionResponse, validateAction } from './actions';
 import { applyEdit } from './edit-executor';
 import { modelEditCounts } from './edit-model';
+import { generatedSummary, parseParametric, type GeneratedSpec } from './parametric';
 import { executeAction } from './generators';
 import {
   AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, promptLabel, promptLine, sanitizeLocale,
@@ -24,6 +25,7 @@ import { parsePlanBuildingSpec, planBuildingSummary, type PlanBuildingSpec } fro
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
   | { kind: 'building'; spec: BuildingSpec | PlanBuildingSpec; message: string; changeSummary: string }
+  | { kind: 'generated'; spec: GeneratedSpec; message: string; changeSummary: string }
   | { kind: 'refusal'; message: string }
   | { kind: 'text'; message: string };
 
@@ -184,7 +186,7 @@ Respond in locale: ${safeLocale}
 
 When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), even vaguely, call the appropriate tool with reasonable defaults. Do NOT ask clarifying questions — just build it.
 
-When no predefined generator matches the user's request, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
+Prefer the app's own generators to writing members one by one: create_shed for any steel shed, warehouse or industrial building, create_roof_truss for a roof truss on its own, create_structure for vaults, domes, space trusses, frames and grids, and in PRO create_building for concrete buildings. Their geometry, supports and bracing are tested; follow with edit_model for what they do not place. When none of them fits, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
 
 Rules for create_model:
 - Use unique sequential IDs starting from 1 for each entity type
@@ -348,6 +350,11 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     const { interpretation: interp, ...rest } = input;
     if (typeof interp === 'string') interpretation = interp;
     params = rest;
+  }
+  const parametric = parseParametric(name, params);
+  if (parametric) {
+    const summary = generatedSummary(parametric.spec, parametric.topology);
+    return { kind: 'generated', spec: parametric.spec, message: interpretation || summary, changeSummary: summary };
   }
   if (name === CREATE_BUILDING_ON_PLAN_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));

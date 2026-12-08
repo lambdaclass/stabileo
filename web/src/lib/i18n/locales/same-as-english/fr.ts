@@ -914,4 +914,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ai.as.storeysValue",
   "ai.as.sections",
   "ai.prov.by",
+  'ai.as.structure',
 ];

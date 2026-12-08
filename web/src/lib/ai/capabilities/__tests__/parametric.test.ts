@@ -1,0 +1,114 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { buildGenerated, generatedName, parseShed, parseStructure, parseTruss, startingProfiles, ROOF_DEAD_DEFAULT, ROOF_LIVE_DEFAULT } from '../parametric';
+import { outcomeFromToolCall } from '../build-model';
+import { toolDefinitions } from '../registry';
+import { resolveProfile } from '../../../engine/generators/profile-resolve';
+import { modelStore } from '../../../store/model.svelte';
+import { historyStore } from '../../../store/history.svelte';
+import '../../../store/index';
+import { placeGenerated } from '../../generated-place';
+import { runGlobalSolve } from '../../../engine/live-calc';
+import { resultsStore } from '../../../store/results.svelte';
+import { uiStore } from '../../../store';
+import type { ShedParams } from '../../../engine/generators/shed';
+
+const SHED = { span_m: 20, bay_m: 6, frames: 6, clear_height_m: 7, truss: { kind: 'trapezoidal', web: 'warren', rise_m: 2 }, interpretation: 'A shed.' };
+
+type Load = { type: string; data: Record<string, number> };
+const total = (loads: Load[], caseId: number, lengthOf: (id: number) => number) => loads.filter((l) => l.data.caseId === caseId).reduce((sum, l) => sum + (l.type === 'nodal3d' ? -l.data.fz! : -l.data.qZI! * lengthOf(l.data.elementId!)), 0);
+
+describe('the app\'s generators as tools for the AI', () => {
+  it('a shed comes out of the tested generator with a profile for every member and the roof loads it was given', () => {
+    const { spec, topology } = parseShed({ ...SHED, dead_load: 0.3, profiles: { chord: 'IPE 160', purlin: 'C 999' } });
+    expect(spec.generator).toBe('shed');
+    expect((spec.params as ShedParams).truss.webPattern).toBe('warren');
+    expect(topology.members.length).toBeGreaterThan(300);
+    expect(spec.profiles.chord).toBe('IPE 160');
+    expect(spec.profilesGiven).toEqual(['chord']);
+    expect(spec.replaced).toEqual([{ role: 'purlin', asked: 'C 999', used: 'UPN 120' }]);
+    expect([spec.deadLoad, spec.liveLoad]).toEqual([0.3, ROOF_LIVE_DEFAULT]);
+  });
+
+  it('puts the whole roof load on the purlins: the dead load over the roof surface, the live load over its plan', () => {
+    const { spec, topology } = parseShed(SHED);
+    const g = buildGenerated(spec, topology, generatedName(spec));
+    const nodes = new Map(g.json.nodes.map((n) => [n.id, n]));
+    const length = (id: number) => { const e = g.json.elements.find((x) => x.id === id)!; const a = nodes.get(e.nodeI)!, b = nodes.get(e.nodeJ)!; return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); };
+    const longway = 6 * 5;
+    const slope = 2 * Math.hypot(10, 2);
+    expect(total(g.json.loads as Load[], 1, length)).toBeCloseTo(ROOF_DEAD_DEFAULT * slope * longway, 6);
+    expect(total(g.json.loads as Load[], 2, length)).toBeCloseTo(ROOF_LIVE_DEFAULT * 20 * longway, 6);
+    expect(g.json.loads.every((l) => l.type === 'distributed3d' && l.data.frame === 'global')).toBe(true);
+  });
+
+  it('without purlins, puts it on the top-chord panel points of every frame', () => {
+    const { spec, topology } = parseShed({ ...SHED, purlins: false, bracing: { roof: false } });
+    const g = buildGenerated(spec, topology, 'x');
+    expect(g.json.loads.every((l) => l.type === 'nodal3d')).toBe(true);
+    expect(total(g.json.loads as Load[], 2, () => 0)).toBeCloseTo(ROOF_LIVE_DEFAULT * 20 * 30, 6);
+  });
+
+  it('a truss on its own takes the roof over its spacing; a dome takes no loads', () => {
+    const truss = parseTruss({ span_m: 15, kind: 'trapezoidal', spacing_m: 4, live_load: 1 });
+    const g = buildGenerated(truss.spec, truss.topology, 'x');
+    expect(total(g.json.loads as Load[], 2, () => 0)).toBeCloseTo(1 * 15 * 4, 6);
+    const dome = parseStructure({ kind: 'dome', params: { baseRadius: 12, rise: 5 } });
+    expect(dome.spec.deadLoad).toBeNull();
+    expect(buildGenerated(dome.spec, dome.topology, 'x').json.loads).toEqual([]);
+  });
+
+  it('starts every role on a profile the catalogue has', () => {
+    for (const span of [8, 15, 22, 28, 40]) for (const p of Object.values(startingProfiles('shed', { spanM: span, bayM: span / 3, heightM: span / 3 }))) {
+      expect(resolveProfile(p), p).toBeTruthy();
+    }
+  });
+
+  it('refuses parameters the generator does not accept, saying which', () => {
+    expect(() => parseShed({ ...SHED, frames: 1 })).toThrow();
+    expect(() => parseShed({ ...SHED, span_m: undefined })).toThrow(/span_m is required/);
+    expect(() => parseShed({ ...SHED, truss: { kind: 'gothic' } })).toThrow(/truss.kind must be one of/);
+  });
+
+  it('is answered as a generated draft and offered in a space model only, the truss in a plane one too', () => {
+    const o = outcomeFromToolCall('create_shed', SHED, undefined, true);
+    expect(o).toMatchObject({ kind: 'generated', message: 'A shed.' });
+    expect(o!.kind === 'generated' && o!.changeSummary).toMatch(/20 m.*6.*6 m.*7 m/);
+    const names = (mode: string) => toolDefinitions(mode, false, true).map((t) => t.name);
+    expect(names('3d')).toEqual(expect.arrayContaining(['create_shed', 'create_roof_truss', 'create_structure']));
+    expect(names('2d')).toContain('create_roof_truss');
+    expect(names('2d')).not.toContain('create_shed');
+    for (const mode of ['2d', '3d', 'pro']) for (const hasModel of [false, true]) for (const pro of [false, true]) {
+      const list = toolDefinitions(mode, hasModel, pro).map((t) => t.name);
+      expect(new Set(list).size, `${mode} ${hasModel} ${pro}: ${list.join(', ')}`).toBe(list.length);
+    }
+  });
+});
+
+describe('a generated draft on the canvas', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  it('replaces the model in one undo step, with its loads and self-weight in the dead case', () => {
+    modelStore.addNode(0, 0, 0);
+    const { spec, topology } = parseShed(SHED);
+    const placed = placeGenerated(spec, '2026-12-08T10:00:00Z');
+    expect(modelStore.elements.size).toBe(topology.members.length);
+    expect(modelStore.loads.length).toBeGreaterThan(0);
+    expect(modelStore.analysis?.selfWeight?.[0]?.caseId).toBe(1);
+    expect(placed.assumptionKeys.length).toBeGreaterThan(0);
+    historyStore.undo();
+    expect(modelStore.elements.size).toBe(0);
+    expect(modelStore.nodes.size).toBe(1);
+  });
+
+  it('solves as it comes: a shed with lattice columns and one with solid ones, under their roof loads', { timeout: 60000 }, async () => {
+    uiStore.analysisMode = 'pro';
+    for (const columns of [{ kind: 'lattice' }, { kind: 'solid' }]) {
+      modelStore.clear(); historyStore.clear(); resultsStore.clear();
+      const { spec } = parseShed({ ...SHED, frames: 4, columns });
+      placeGenerated(spec, '2026-12-08T10:00:00Z');
+      const out = await runGlobalSolve();
+      expect(out, JSON.stringify(columns)).toMatchObject({ ok: true });
+      expect(resultsStore.results3D, JSON.stringify(columns)).toBeTruthy();
+    }
+  });
+});

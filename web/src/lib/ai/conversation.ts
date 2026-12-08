@@ -4,7 +4,7 @@ import type { AnyBuildingSpec, Assumption, EditableField } from './assumptions';
 
 export interface ToolCall { name: string; input: Record<string, unknown> }
 
-const BUILDING_TOOLS = new Set(['create_building', 'create_building_on_plan']);
+const BUILDING_TOOLS = new Set(['create_building', 'create_building_on_plan', 'create_shed', 'create_roof_truss', 'create_structure']);
 const TOOL_CALL = /^tool_call: ([A-Za-z_]+)\(([\s\S]*)\)$/;
 /** Room left in a history entry for the notes added to it later. */
 const TURN_BYTES = MAX_TEXT_BYTES - 1024;

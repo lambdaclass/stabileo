@@ -273,6 +273,9 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
   if (outcome.kind === 'building') {
     return { snapshot: null, building: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
   }
+  if (outcome.kind === 'generated') {
+    return { snapshot: null, generated: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
+  }
   if (outcome.kind === 'snapshot') {
     return { snapshot: outcome.snapshot, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
   }
@@ -332,7 +335,7 @@ export async function buildModel(
     if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
     throw err;
   }
-  if ((built.snapshot || built.building) && mentionsKey(JSON.stringify(built.snapshot ?? built.building), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
+  if ((built.snapshot || built.building || built.generated) && mentionsKey(JSON.stringify(built.snapshot ?? built.building ?? built.generated), creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
   const clean = (v: string | undefined): string | undefined => (v === undefined ? v : scrubKey(v, creds.apiKey));
   return { ...built, message: scrubKey(built.message, creds.apiKey), changeSummary: clean(built.changeSummary), rawAiResponse: clean(built.rawAiResponse) };
 }

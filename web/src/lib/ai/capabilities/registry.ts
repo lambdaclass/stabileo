@@ -1,4 +1,5 @@
 import { editModelSchema } from './edit-model';
+import { parametricToolDefinitions } from './parametric';
 import { SECTIONS } from './sections';
 
 export type AnalysisMode = '2d' | '3d';
@@ -382,6 +383,7 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     description: "Create an arbitrary structural model by specifying nodes, elements, supports, and loads directly. Use this when no predefined generator matches the user's request.",
     input_schema: structuredClone(CREATE_MODEL_SCHEMA),
   });
+  tools.push(...parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION));
   if (hasModel) {
     tools.push({
       name: 'edit_model',

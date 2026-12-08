@@ -724,4 +724,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ai.source.stabileo",
   "ai.service.model",
   "ai.service.using",
+  'ai.as.wind',
 ];

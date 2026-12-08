@@ -10,6 +10,8 @@ export interface AiDraftRecord {
   assumptions: readonly Assumption[];
   /** What the AI answered with, so the draft can be argued with or drafted again. */
   params?: Record<string, unknown>;
+  /** What the generator it used assumed, in words. */
+  extraLines?: readonly string[];
   atIso: string;
 }
 
@@ -20,7 +22,7 @@ export function aiProvenance(r: AiDraftRecord): ModelProvenance {
     fileName: r.assistant,
     importedAtIso: r.atIso,
     status: 'generated-unreviewed',
-    assumptions: assumptionLines(r.assumptions),
+    assumptions: [...assumptionLines(r.assumptions), ...(r.extraLines ?? [])],
     layerMappings: [],
     generatorParams: { request: r.request, ...(r.params ? { answer: r.params } : {}) },
   };

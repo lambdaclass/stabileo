@@ -1,6 +1,9 @@
 import { t, tp } from '../i18n';
 import { BUILDING_LIMITS, SIZE_RANGES, buildingCounts, type BuildingSpec } from '../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
+import type { GeneratedSpec } from './capabilities/parametric';
+import type { ShedParams } from '../engine/generators/shed';
+import type { TrussParams } from '../engine/generators/truss-topology';
 
 /** Where a value in a draft came from: the person's own words, the AI's choice, or a rule of the app. */
 export type AssumptionSource = 'message' | 'assistant' | 'app';
@@ -167,4 +170,53 @@ export function snapshotAssumptions(snap: Record<string, unknown>, text: string)
 /** One line per assumption, in words, for where the model's provenance is kept. */
 export function assumptionLines(list: readonly Assumption[]): string[] {
   return list.map((a) => `${a.label}: ${a.value} (${t(`ai.src.${a.source}`)})`);
+}
+
+/** What a generated structure assumes (a shed, a truss, a vault…), each with where it came from. */
+export function generatedAssumptions(g: GeneratedSpec, text: string, material: string): Assumption[] {
+  const out: Assumption[] = [];
+  const truss = (p: Omit<TrussParams, 'spanM'>) => tp('ai.as.trussValue', {
+    kind: t(`generator.truss.${p.kind}`), web: t(`generator.webPattern.${p.webPattern}`),
+    rise: fmt(p.riseM), panels: p.panelsPerHalf,
+  });
+  if (g.generator === 'shed') {
+    const p = g.params as ShedParams;
+    out.push(
+      { key: 'shed', label: t('ai.as.shed'), value: tp('ai.as.shedValue', { span: fmt(p.spanM), length: fmt(p.bayM * (p.frames - 1)), frames: p.frames, bay: fmt(p.bayM) }), source: lengthMentioned(text, p.spanM, p.bayM) ? 'message' : 'assistant' },
+      { key: 'height', label: t('ai.as.height'), value: `${fmt(p.clearHeightM)} m`, source: lengthMentioned(text, p.clearHeightM) ? 'message' : 'assistant' },
+      { key: 'truss', label: t('ai.as.truss'), value: p.truss.kind === 'rolledPortal' ? t('generator.truss.rolledPortal') : truss(p.truss), source: 'assistant' },
+      { key: 'columns', label: t('ai.as.columns'), value: p.columnKind === 'solid' ? t('generator.ui.columnSolid') : tp('ai.as.latticeValue', { width: fmt(p.column.widthM) }), source: 'assistant' },
+      { key: 'bracing', label: t('ai.as.bracing'), value: [p.purlins && t('generator.ui.purlins'), p.wallBracing && t('ai.as.bracingWalls'), p.roofBracing && t('ai.as.bracingRoof'), p.trussBracing && t('ai.as.bracingTrusses')].filter(Boolean).join(' · ') || t('generator.sum.none'), source: 'app' },
+      { key: 'base', label: t('ai.as.base'), value: p.fixedBase ? t('ai.as.baseFixed') : t('ai.as.basePinned'), source: 'app' },
+    );
+  } else if (g.generator === 'truss') {
+    const p = g.params as TrussParams;
+    out.push(
+      { key: 'truss', label: t('ai.as.truss'), value: `${fmt(p.spanM)} m · ${truss(p)}`, source: lengthMentioned(text, p.spanM) ? 'message' : 'assistant' },
+      { key: 'spacing', label: t('ai.as.spacing'), value: `${fmt(g.spacingM ?? 5)} m`, source: lengthMentioned(text, g.spacingM ?? 5) ? 'message' : 'assistant' },
+    );
+  } else {
+    out.push({ key: 'structure', label: t('ai.as.structure'), value: t(`generator.structure.${g.generator}`), source: 'assistant' });
+  }
+  const names = [...new Set(Object.values(g.profiles))];
+  out.push({ key: 'profiles', label: t('ai.as.profiles'), value: names.join(', '), source: g.profilesGiven.length ? 'assistant' : 'app' });
+  out.push({ key: 'material', label: t('ai.as.material'), value: material, source: 'app' });
+  if (g.deadLoad !== null && g.liveLoad !== null) {
+    out.push(
+      { key: 'dead', label: t('ai.as.roofDead'), value: `${fmt(g.deadLoad)} kN/m²`, source: loadMentioned(text, g.deadLoad) ? 'message' : 'assistant', edit: [{ field: 'deadLoad', value: g.deadLoad, unit: 'kN/m²' }] },
+      { key: 'live', label: t('ai.as.roofLive'), value: `${fmt(g.liveLoad)} kN/m²`, source: loadMentioned(text, g.liveLoad) ? 'message' : 'assistant', edit: [{ field: 'liveLoad', value: g.liveLoad, unit: 'kN/m²' }] },
+      { key: 'selfWeight', label: t('ai.as.selfWeight'), value: t('ai.as.selfWeightValue'), source: 'app' },
+      { key: 'wind', label: t('ai.as.wind'), value: t('ai.as.windValue'), source: 'app' },
+    );
+  } else {
+    out.push({ key: 'loads', label: t('ai.as.loads'), value: t('ai.as.noLoads'), source: 'app' });
+  }
+  for (const r of g.replaced) out.push({ key: `replaced-${r.role}`, label: t('ai.as.profileReplaced'), value: tp('ai.as.profileReplacedValue', { asked: r.asked, used: r.used }), source: 'app' });
+  return out;
+}
+
+/** The generated spec with the roof loads the person changed. */
+export function generatedWithEdits(g: GeneratedSpec, edits: Partial<Record<EditableField, number>>): GeneratedSpec {
+  const load = (v: number | undefined, was: number | null) => (was === null || v === undefined || !Number.isFinite(v) ? was : clamp(v, [0, 20]));
+  return { ...g, deadLoad: load(edits.deadLoad, g.deadLoad), liveLoad: load(edits.liveLoad, g.liveLoad) };
 }
