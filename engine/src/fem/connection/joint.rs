@@ -806,12 +806,12 @@ fn checks(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) ->
     let limit = input.options.strain_limit;
     let mut out = Vec::new();
     for plate in &result.plates {
-        out.push(Check { part: plate.id.clone(), kind: CheckKind::PlateStrain, demand: plate.max_plastic_strain, capacity: limit, ratio: ratio(plate.max_plastic_strain, limit), decides: true });
+        out.push(Check { part: plate.id.clone(), kind: CheckKind::PlateStrain, demand: plate.max_regularized_strain, capacity: limit, ratio: ratio(plate.max_regularized_strain, limit), decides: true });
     }
     for (weld, spec) in result.welds.iter().zip(&assembly.connection.welds) {
         let stress = weld.points.iter().map(|p| p.equivalent_stress).fold(0.0, f64::max);
         out.push(Check { part: weld.id.clone(), kind: CheckKind::WeldStress, demand: stress, capacity: spec.strength, ratio: ratio(stress, spec.strength), decides: false });
-        out.push(Check { part: weld.id.clone(), kind: CheckKind::WeldStrain, demand: weld.max_plastic_strain, capacity: limit, ratio: ratio(weld.max_plastic_strain, limit), decides: true });
+        out.push(Check { part: weld.id.clone(), kind: CheckKind::WeldStrain, demand: weld.max_regularized_strain, capacity: limit, ratio: ratio(weld.max_regularized_strain, limit), decides: true });
     }
     for (bolt, spec) in result.bolts.iter().zip(&input.bolts) {
         let tension = bolt.tension.max(0.0);

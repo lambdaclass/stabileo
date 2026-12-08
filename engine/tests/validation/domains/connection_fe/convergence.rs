@@ -83,3 +83,29 @@ fn the_stress_at_a_re_entrant_corner_rises_with_every_mesh_and_is_never_verified
     let motion = study(&results.iter().map(|r| (size_of(r, area), r.ends[1].displacement[1])).collect::<Vec<_>>());
     assert!(rise > 1.3 && motion.spread.unwrap() < 0.05, "the peak rises {rise} times while the plate's motion moves {:?}", motion.spread);
 }
+
+#[test]
+fn a_strip_pulled_past_yield_averages_to_its_uniform_strain_away_from_its_ends() {
+    let pulled = |length: Option<f64>| {
+        let mut input = strip(4, [1.05 * B * T * 235e3, 0.0, 0.0]);
+        input.steels[0].yield_stress = 235e3;
+        input.steels[0].hardening = 0.01;
+        input.options.strain_length = length;
+        analyze(&input).unwrap()
+    };
+    let r = pulled(None);
+    let p = &r.plates[0];
+    assert!(p.max_plastic_strain > 1e-4, "it yields: {}", p.max_plastic_strain);
+    let hardening = E * 0.01 / (1.0 - 0.01);
+    let uniform = 0.05 * 235e3 / hardening;
+    let mut along: Vec<f64> = p.regularized_strain.clone();
+    along.sort_by(f64::total_cmp);
+    let median = along[along.len() / 2];
+    assert!((median - uniform).abs() < 0.03 * uniform, "away from its ends it strains {median}, against (σ − fy)/H = {uniform}");
+    assert!(p.max_regularized_strain >= median && p.max_regularized_strain <= p.max_plastic_strain, "the held end concentrates it, the average less than the peak: {} {}", p.max_regularized_strain, p.max_plastic_strain);
+    assert!((p.strain_length - T).abs() < 1e-15, "the plate's own thickness by default");
+    assert!((pulled(Some(0.05)).plates[0].strain_length - 0.05).abs() < 1e-15);
+    let mut bad = strip(4, [1.0, 0.0, 0.0]);
+    bad.options.strain_length = Some(0.0);
+    assert!(analyze(&bad).unwrap_err().contains("averaged over"));
+}

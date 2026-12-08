@@ -817,3 +817,20 @@ fn on_finer_meshes_an_end_plate_joint_governed_by_its_bolts_converges() {
 }
 
 
+
+#[test]
+fn averaged_over_the_plate_thickness_the_strain_at_a_weld_toe_settles_where_its_peak_keeps_rising() {
+    let cases = on_meshes(welded_joint, &[1.0, 1.0 / 1.5, 1.0 / 2.25, 1.0 / 3.375]);
+    let peak: Vec<f64> = cases.iter().map(|c| c.analysis.plates.iter().map(|p| p.max_plastic_strain).fold(0.0, f64::max)).collect();
+    let averaged: Vec<f64> = cases.iter().map(|c| c.analysis.plates.iter().map(|p| p.max_regularized_strain).fold(0.0, f64::max)).collect();
+    let last = |v: &[f64]| (v[3] - v[2]) / v[3];
+    assert!(peak.windows(2).all(|w| w[1] > w[0]), "the peak rises with every mesh: {peak:?}");
+    assert!(last(&averaged).abs() < 0.1 && last(&averaged).abs() < 0.5 * last(&peak), "on the finest step the average moves {} and the peak {}: {averaged:?} {peak:?}", last(&averaged), last(&peak));
+    assert!(averaged.iter().zip(&peak).all(|(a, p)| *a <= *p + 1e-12), "an average is never above the peak");
+    for c in &cases {
+        let check = c.checks.iter().find(|k| k.kind == CheckKind::PlateStrain && k.ratio == c.checks.iter().filter(|k| k.kind == CheckKind::PlateStrain).map(|k| k.ratio).fold(0.0, f64::max)).unwrap();
+        let plate = c.analysis.plates.iter().find(|p| p.id == check.part).unwrap();
+        assert_eq!(check.demand, plate.max_regularized_strain, "the plate is held to its averaged strain");
+        assert!(plate.strain_length > 0.0 && plate.strain_length < 0.05, "averaged over the plate's thickness: {}", plate.strain_length);
+    }
+}
