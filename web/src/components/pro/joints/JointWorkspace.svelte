@@ -67,7 +67,11 @@
     if (!showLoads || !input) return null;
     const id = active?.id ?? forcesCase;
     const c = input.cases.find((x) => x.id === id) ?? input.cases[0];
-    return c ? { input, forces: new Map(c.forces.map((f) => [f.member, f.forces] as const)) } : null;
+    if (!c) return null;
+    const end = active && input.bearing ? active.analysis.ends.find((e) => e.id === input.bearing) : undefined;
+    const axes = end && geometry ? geometry.ends.find((e) => e.member === input.bearing)?.axes : undefined;
+    const reaction = end && axes ? { member: input.bearing!, force: [0, 1, 2].map((a) => [0, 1, 2].reduce((t, k) => t + end.reactionForce[k]! * axes[k]![a]!, 0)) as [number, number, number] } : null;
+    return { input, forces: new Map(c.forces.map((f) => [f.member, f.forces] as const)), reaction };
   });
   const geometry = $derived(fresh?.geometry && active ? fresh.geometry : build && 'geometry' in build ? build.geometry : null);
   const memberName = (id: number) => study?.members.find((m) => m.id === id)?.name;
@@ -246,7 +250,7 @@
                 {#if side === 'results' && active}
                   <JointResults result={active} seconds={fresh?.seconds ?? 0} onpart={partFocus} name={memberName} />
                 {:else}
-                  <ForcesEditor {study} onpick={(id) => (forcesCase = id)} onchange={(cases) => update({ cases })} {...(study.source ? { onrefresh: () => jointStudies.refresh(study.id) } : {})} />
+                  <ForcesEditor {study} bearing={build && 'input' in build && build.input.bearing ? Number(build.input.bearing.slice(1)) : null} onpick={(id) => (forcesCase = id)} onchange={(cases) => update({ cases })} {...(study.source ? { onrefresh: () => jointStudies.refresh(study.id) } : {})} />
                 {/if}
               </div>
             </section>

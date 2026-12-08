@@ -191,4 +191,27 @@ if (BUILD_FEATURES.proJointFe) {
     expect(Number(await desk.getByTestId('joint-fe-view').getAttribute('data-bolts'))).toBeGreaterThan(4);
     expect(errors).toEqual([]);
   });
+
+  test('@smoke forces of a truss node that leave its node out of balance are said, balanced on the chord it bears on, and drawn', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-more').click();
+    await page.getByTestId('joint-group-trusses').getByTestId('joint-new-trussNode').click();
+    const desk = page.getByTestId('joint-workspace');
+    const forces = desk.getByTestId('joint-forces');
+    const chord = forces.locator('[data-testid="joint-forces-row"][data-member="2"]');
+    await chord.getByTestId('joint-force-N').fill('100');
+    await chord.getByTestId('joint-force-N').press('Tab');
+    await expect(desk.getByTestId('joint-forces-imbalance')).toBeVisible();
+    await desk.getByTestId('joint-forces-balance').click();
+    await expect(desk.getByTestId('joint-forces-imbalance')).toHaveCount(0);
+    const loads = desk.getByTestId('joint-fe-loads');
+    await expect(loads).toBeChecked();
+    await loads.uncheck();
+    await expect(loads).not.toBeChecked();
+    expect(errors).toEqual([]);
+  });
 }

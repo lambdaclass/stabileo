@@ -20,7 +20,7 @@
   let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null, loads = null }: {
     geometry: FeJointGeometry;
     /** The forces of one combination on the members' ends, drawn as arrows; null for none. */
-    loads?: { input: Pick<FeJointInput, 'members'>; forces: ReadonlyMap<string, [number, number, number, number, number, number]> } | null;
+    loads?: { input: Pick<FeJointInput, 'members'>; forces: ReadonlyMap<string, [number, number, number, number, number, number]>; reaction?: { member: string; force: [number, number, number] } | null } | null;
     result?: FeCaseResult | null;
     view: JointResultView;
     legendTitle?: string;
@@ -136,7 +136,7 @@
   $effect(() => {
     if (!mounted) return;
     void theme;
-    const next = loads ? buildJointLoads(geometry, loads.input, loads.forces, jointSize(geometry)) : null;
+    const next = loads ? buildJointLoads(geometry, loads.input, loads.forces, jointSize(geometry), loads.reaction ?? null) : null;
     if (arrows) { scene.remove(arrows); disposeJointGroup(arrows); }
     arrows = next;
     if (next) scene.add(next);
