@@ -90,10 +90,12 @@ test.describe('@smoke PRO optimiser criteria', () => {
     await page.evaluate(async () => { await window.__stabileoActions.solve(); });
     await designPlace(page, 'steel');
     await page.getByTestId('steel-sheets-panel').getByTestId('steel-sheets-open').click();
-    await page.getByTestId('steel-criteria-target').fill('80');
-    await page.getByTestId('steel-criteria-target').blur();
-    await page.getByTestId('steel-criteria-depth').fill('400');
-    await page.getByTestId('steel-criteria-depth').blur();
+    await page.getByTestId('steel-dd-toggle').click();
+    const drawer = page.getByTestId('steel-dd-drawer');
+    await drawer.getByTestId('steel-criteria-target').fill('80');
+    await drawer.getByTestId('steel-criteria-target').blur();
+    await drawer.getByTestId('steel-criteria-depth').fill('400');
+    await drawer.getByTestId('steel-criteria-depth').blur();
     await expect(page.getByTestId('steel-proposing')).toHaveCount(0, { timeout: 30_000 });
     const ratios: number[] = [], depths: number[] = [];
     for (const tab of ['column', 'beam', 'brace']) {

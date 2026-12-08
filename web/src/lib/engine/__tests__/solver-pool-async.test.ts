@@ -50,7 +50,8 @@ class FakeWorker implements WorkerLike {
         try {
           const input = finiteObjectWire(msg.input);
           const result = msg.type === 'solve' ? glue.solve_2d(input) : glue.solve_3d(input);
-          fakeSolveCounts[msg.type === 'solve' ? 'solve2d' : 'solve3d']++;
+          // A worker's warm-up is not a solve of the model.
+          if (!msg.warmUp) fakeSolveCounts[msg.type === 'solve' ? 'solve2d' : 'solve3d']++;
           reply({ type: 'result', id: msg.id, result: structuredClone(result) });
         } catch (err: any) {
           reply({ type: 'result', id: msg.id, error: err?.message ?? String(err) });

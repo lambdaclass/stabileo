@@ -39,6 +39,20 @@ function leafCounts(group: THREE.Group) {
 }
 
 describe('load-arrows-batched', () => {
+  it('in a solid view what stands in front of a load hides it; in wireframe it is drawn over all', () => {
+    const materials = (occluded: boolean) => {
+      const b = createLoadArrowsBatched();
+      b.addDistributedLoad({ x: 0, y: 0, z: 0 }, { x: 5, y: 0, z: 0 }, -5, -5, 10, 'Z', undefined, 0xff4444);
+      const out: THREE.Material[] = [];
+      b.build(occluded).traverse((o) => { const m = (o as unknown as { material?: THREE.Material }).material; if (m) out.push(m); });
+      return out;
+    };
+    const solid = materials(true);
+    expect(solid.length).toBeGreaterThan(2);
+    expect(solid.every((m) => m.depthTest)).toBe(true);
+    expect(materials(false).every((m) => !m.depthTest)).toBe(true);
+  });
+
   it('collapses many distributed loads into a bounded number of draw calls', () => {
     const b = createLoadArrowsBatched();
     for (let i = 0; i < 100; i++) {

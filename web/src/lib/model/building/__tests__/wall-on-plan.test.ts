@@ -5,6 +5,8 @@ import '../../../store/index';
 import { physicalGroups } from '../../../store/physical';
 import { beamFromRect, footprintAt, placeColumnOnPlan } from '../draw-on-plan';
 import { placeWallOnPlan } from '../wall-on-plan';
+import { wallGridMesh } from '../build-on-grid';
+import { wallsAtLevel } from '../plan-supports';
 import { slabFraming } from '../slab-on-plan';
 import type { Level } from '../../grid';
 
@@ -18,6 +20,27 @@ const wall = (p: { x: number; y: number }, q: { x: number; y: number }, o: { fix
 
 describe('a wall drawn on the plan', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  it('counts the storeys it was left out of, where an opening does not fit', () => {
+    const tall: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }, { id: 'N2', name: 'P2', z: 4.5 }];
+    const l = beamFromRect({ x: 0, y: -0.1 }, { x: 6, y: 0.1 })!;
+    const r = placeWallOnPlan({ a: l.a, b: l.b, thickness: 0.2, levels: tall, levelFrom: 'N0', levelTo: 'N2', materialId: 1, meshSize: 0.5, openings: [{ offset: 1, width: 1, sill: 0, height: 2.1 }] });
+    expect(r.created).toBe(1);
+    expect(r.skipped).toBe(1);
+    expect(r.refused).toBe('opening');
+  });
+
+  it('meshed with an opening whose edge sums to a hair off a node already there, makes no sliver of cells', () => {
+    modelStore.addNode(1.2, 0, 0);
+    const m = wallGridMesh((s, z) => [s, 0, z], 4, 0, 3, [{ offset: 0.3, width: 0.9, sill: 0, height: 2.1 }], 0.5);
+    const widths = m.cells.map((c) => { const xs = c.map((i) => m.points[i]![0]); return Math.max(...xs) - Math.min(...xs); });
+    expect(Math.min(...widths)).toBeGreaterThan(1e-3);
+  });
+
+  it('stands on its level as thick as it was drawn', () => {
+    wall({ x: 0, y: -0.125 }, { x: 6, y: 0.125 });
+    expect(wallsAtLevel(3).map((w) => w.width)).toEqual([0.25]);
+  });
 
   it('between two columns, reaches their lines, cuts them to share its mesh, holds its base and undoes in one step', () => {
     column(0, 0); column(6, 0);
@@ -100,5 +123,60 @@ describe('a wall drawn flush with the columns\' outer faces', () => {
     expect(centroids.some((c) => c.x > 1 && c.x < 2 && c.z < 2.1), 'no shell in the door').toBe(false);
     expect(centroids.some((c) => c.x > 3.5 && c.x < 5 && c.z > 1 && c.z < 2.2), 'no shell in the window').toBe(false);
     expect(placeWallOnPlan({ a: l.a, b: l.b, thickness: 0.2, levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1, meshSize: 0.5, openings: [{ offset: 5.5, width: 1, sill: 0, height: 2.1 }] }).refused, 'one past its end').toBe('opening');
+  });
+});
+
+describe('walls drawn by their figure on the plan', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  /** The nodes at a point of the plan, by height, that the shells of a wall use. */
+  const cornerNodes = (name: string, x: number, y: number) => {
+    const g = physicalGroups().find((w) => w.name === name)!;
+    const ids = new Set((g.members.quads ?? []).flatMap((q) => modelStore.quads.get(q)!.nodes));
+    return [...ids].filter((n) => { const p = modelStore.nodes.get(n)!; return Math.hypot(p.x - x, p.y - y) < 1e-6; }).sort((a, b) => a - b);
+  };
+
+  it('a lift core\'s U drawn by its three rectangles: each wall\'s ends go onto the axis of the one it meets, and each corner is one line of nodes both walls share', () => {
+    wall({ x: 0, y: 0 }, { x: 0.2, y: 2.5 }, { fixBase: false });
+    wall({ x: 0, y: 0 }, { x: 2, y: 0.2 }, { fixBase: false });
+    wall({ x: 1.8, y: 0 }, { x: 2, y: 2.5 }, { fixBase: false });
+    const walls = physicalGroups().filter((g) => g.physical.kind === 'wall').sort((a, b) => a.name.localeCompare(b.name));
+    expect(walls.map((g) => g.name)).toEqual(['M1', 'M2', 'M3']);
+    for (const [one, other, x, y] of [['M1', 'M2', 0.1, 0.1], ['M2', 'M3', 1.9, 0.1]] as const) {
+      const a = cornerNodes(one, x, y), b = cornerNodes(other, x, y);
+      expect(a.length, `${one} reaches the corner on the axes`).toBeGreaterThanOrEqual(4);
+      expect(b, `${one} and ${other} share the corner's nodes`).toEqual(a);
+    }
+    expect(cornerNodes('M1', 0.1, 0), 'no stub past the corner').toHaveLength(0);
+  });
+
+  it('a wall ending on another\'s face goes on to its axis, and the other is meshed again to meet it (a T)', () => {
+    wall({ x: 0, y: 0 }, { x: 6, y: 0.2 }, { fixBase: false });
+    wall({ x: 2.9, y: 0.2 }, { x: 3.1, y: 3 }, { fixBase: false });
+    const t = cornerNodes('M2', 3, 0.1);
+    expect(t.length).toBeGreaterThanOrEqual(4);
+    expect(cornerNodes('M1', 3, 0.1), 'the through wall has the stem\'s line of nodes').toEqual(t);
+  });
+});
+
+describe('a lift core drawn by its figure, solved', () => {
+  beforeEach(() => { modelStore.clear(); historyStore.clear(); });
+
+  it('pushed along its open side at the top it solves as one U: one node at each corner, the base taking the whole push, the walls along the push stiff in their plane', () => {
+    wall({ x: 0, y: 0 }, { x: 0.2, y: 2.5 });
+    wall({ x: 0, y: 0 }, { x: 2, y: 0.2 });
+    wall({ x: 1.8, y: 0 }, { x: 2, y: 2.5 });
+    modelStore.updateMaterial(1, { e: 25000, nu: 0.2, rho: 0 });
+    const top = [...modelStore.nodes.values()].filter((n) => Math.abs((n.z ?? 0) - 3) < 1e-6);
+    for (const n of top) modelStore.addNodalLoad3D(n.id, 0, 10 / top.length, 0, 0, 0, 0);
+    const res = modelStore.solve3D(true, false, true);
+    if (!res || typeof res === 'string') throw new Error(String(res));
+    const uy = new Map(res.displacements.map((d) => [d.nodeId, d.uy]));
+    const at = (x: number, y: number) => top.filter((n) => Math.hypot(n.x - x, n.y - y) < 1e-6).map((n) => uy.get(n.id)!);
+    expect(at(0.1, 0.1)).toHaveLength(1);
+    expect(at(0.1, 0.1)[0]!).toBeGreaterThan(0);
+    const ry = res.reactions.reduce((s, r) => s + r.fy, 0);
+    expect(ry, 'the base takes the whole push').toBeCloseTo(-10, 6);
+    expect(Math.max(...[...uy.values()].map(Math.abs))).toBeLessThan(1e-3);
   });
 });

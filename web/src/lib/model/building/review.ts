@@ -6,14 +6,17 @@
  * raised slabs with a free edge and elements off their storey's template, each with the elements
  * it is about so the list can take the reader there.
  */
+import { circulationJoined } from './stair-join';
 import { modelStore } from '../../store/model.svelte';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { sortedLevels, type Level } from '../grid';
 import { physicalGroups } from '../../store/physical';
 import { laidExtent } from '../underlay';
 import { panelsAt, insidePolygon } from './slab-panels';
+import { framesLevel } from './draw-on-plan';
 import { beamShape } from './edit-physical';
 import { slabOutlines } from './slab-outlines';
+import { slopePlateIds } from './plate-types';
 import { slabSupportsAt, type SlabRest, type SlabSupport } from './slab-support';
 
 export type IssueKind =
@@ -42,7 +45,7 @@ const levelOf = (levels: readonly Level[], z: number) => levels.find((l) => Math
 function incidence() {
   const n = new Map<number, number>();
   const bump = (id: number) => n.set(id, (n.get(id) ?? 0) + 1);
-  for (const e of modelStore.elements.values()) { bump(e.nodeI); bump(e.nodeJ); }
+  for (const e of modelStore.elements.values()) if (framesLevel(e)) { bump(e.nodeI); bump(e.nodeJ); }
   for (const q of modelStore.quads.values()) for (const id of q.nodes) bump(id);
   for (const p of modelStore.plates.values()) for (const id of p.nodes) bump(id);
   for (const s of modelStore.supports.values()) bump(s.nodeId);
@@ -142,7 +145,8 @@ const SLAB_REST: Partial<Record<SlabRest, { kind: IssueKind; severity: BuildingI
 /** Panels closed by beams and walls with no slab in them, how each slab rests, and raised slabs with a side no beam carries. */
 function panelsAndSlabs(levels: readonly Level[], out: BuildingIssue[]) {
   for (const l of levels) for (const p of panelsWithoutSlab(l.z)) out.push({ kind: 'panelWithoutSlab', severity: 'warn', level: l, elements: [], at: { ...p.center, z: l.z } });
-  const slabs = slabOutlines().map((s) => ({ ...s, data: modelStore.model.groups.get(s.id)?.data }));
+  const slopes = slopePlateIds();
+  const slabs = slabOutlines().filter((s) => !slopes.has(s.id)).map((s) => ({ ...s, data: modelStore.model.groups.get(s.id)?.data }));
   const rest = new Map<number, SlabSupport>();
   for (const z of new Set(slabs.map((s) => s.z))) for (const [id, r] of slabSupportsAt(z, slabs)) rest.set(id, r);
   for (const s of slabs) {
@@ -164,33 +168,70 @@ function columnsAndStairs(levels: readonly Level[], deg: Map<number, number>, ou
       const top = Math.max(...zs);
       if (zs.length && !levels.some((l) => Math.abs(l.z - top) < 0.05)) out.push({ kind: 'columnShort', severity: 'warn', name: g.name, elements: g.members.elements ?? [], ...(levelOf(levels, Math.min(...zs)) ? { level: levelOf(levels, Math.min(...zs))! } : {}) });
     }
-    const kind = (g.data as { kind?: string } | undefined)?.kind;
-    if ((kind === 'stair' || kind === 'ramp') && g.members.quads?.length) {
-      const own = new Map<number, number>();
-      for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
-      const top = Math.max(...[...own.keys()].map((n) => modelStore.nodes.get(n)?.z ?? 0));
-      const head = [...own.keys()].filter((n) => Math.abs((modelStore.nodes.get(n)?.z ?? 0) - top) < 1e-6);
-      const slab = slabUnder(g.members.quads);
-      // Resting on a slab whose mesh it does not share, it is that which is said, not that it lands on nothing.
-      if (slab) out.push({ kind: 'stairOnSlab', severity: 'error', name: g.name, slab: slab.name, group: g.id, elements: [], ...(levelOf(levels, slab.z) ? { level: levelOf(levels, slab.z)! } : {}) });
-      else if (!head.some((n) => (deg.get(n) ?? 0) > (own.get(n) ?? 0))) out.push({ kind: 'circulationLoose', severity: 'warn', name: g.name, group: g.id, elements: [], ...(levelOf(levels, top) ? { level: levelOf(levels, top)! } : {}) });
-    }
+    const rest = circulationRest(g, deg);
+    if (rest?.on === 'slab') out.push({ kind: 'stairOnSlab', severity: 'error', name: g.name, slab: rest.slab.name, group: g.id, elements: [], ...(levelOf(levels, rest.slab.z) ? { level: levelOf(levels, rest.slab.z)! } : {}) });
+    else if (rest?.on === 'nothing') out.push({ kind: 'circulationLoose', severity: 'error', name: g.name, group: g.id, elements: [], ...(levelOf(levels, rest.top) ? { level: levelOf(levels, rest.top)! } : {}) });
   }
 }
 
+type CirculationRest = { on: 'carried' } | { on: 'slab'; slab: { name: string; z: number } } | { on: 'nothing'; top: number };
+
+function circulationRest(g: { data?: unknown; members: { quads?: number[] } }, deg: Map<number, number>): CirculationRest | null {
+  const kind = (g.data as { kind?: string } | undefined)?.kind;
+  if ((kind !== 'stair' && kind !== 'ramp') || !g.members.quads?.length) return null;
+  if (circulationJoined(g)) return { on: 'carried' };
+  const own = new Map<number, number>();
+  for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
+  const top = Math.max(...[...own.keys()].map((n) => modelStore.nodes.get(n)?.z ?? 0));
+  const head = [...own.keys()].filter((n) => Math.abs((modelStore.nodes.get(n)?.z ?? 0) - top) < 1e-6);
+  // A node on a slab's plane with nothing but the stair at it rests on a mesh it does not share; one a beam or a wall takes is carried.
+  const slab = slabUnder(g.members.quads, (n) => (deg.get(n) ?? 0) <= (own.get(n) ?? 0));
+  // Resting on a slab whose mesh it does not share, it is that which is said, not that it lands on nothing.
+  if (slab) return { on: 'slab', slab };
+  return head.some((n) => (deg.get(n) ?? 0) > (own.get(n) ?? 0)) ? { on: 'carried' } : { on: 'nothing', top };
+}
+
+/** The stairs and ramps modeled with plates that rest on a slab without sharing its mesh: the slab, and where on it. */
+export function circulationsOnSlabs(): Array<{ group: number; slab: string; at: { x: number; y: number; z: number } }> {
+  const out: ReturnType<typeof circulationsOnSlabs> = [];
+  let deg: Map<number, number> | null = null;
+  for (const g of modelStore.model.groups.values()) {
+    const d = g.data as { kind?: string; circulation?: { asLoads?: unknown } } | undefined;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || d.circulation?.asLoads || !g.members.quads?.length) continue;
+    deg ??= incidence();
+    const rest = circulationRest(g, deg);
+    if (rest?.on !== 'slab') continue;
+    const own = new Map<number, number>();
+    for (const q of g.members.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) own.set(n, (own.get(n) ?? 0) + 1);
+    const pts = [...own.keys()].filter((n) => (deg!.get(n) ?? 0) <= (own.get(n) ?? 0)).map((n) => modelStore.nodes.get(n)!).filter((n) => n && Math.abs((n.z ?? 0) - rest.slab.z) < 0.5);
+    const use = pts.length ? pts : [...own.keys()].map((n) => modelStore.nodes.get(n)!).filter(Boolean);
+    const at = use.reduce((s, p) => ({ x: s.x + p.x / use.length, y: s.y + p.y / use.length, z: s.z + (p.z ?? 0) / use.length }), { x: 0, y: 0, z: 0 });
+    out.push({ group: g.id, slab: rest.slab.name, at });
+  }
+  return out;
+}
+
+export function circulationCarried(groupId: number): boolean {
+  const g = modelStore.model.groups.get(groupId);
+  const rest = g ? circulationRest(g, incidence()) : null;
+  return rest?.on !== 'slab' && rest?.on !== 'nothing';
+}
+
 /**
- * The slab a stair's plates meet: a node of its flights or landings on a slab's plane, inside its
- * outline or on it. Its plates are not meshed again to meet the slab's, so the joint cannot be
- * solved; as loads on its supports, it can.
+ * The slab a stair's plates meet: a node of its flights or landings, held by nothing else, on a
+ * slab's plane, inside its outline or on it. Its plates are not meshed again to meet the slab's, so
+ * the joint cannot be solved; as loads on its supports, it can.
  */
-function slabUnder(quads: readonly number[]): { name: string; z: number } | null {
-  const pts = [...new Set(quads.flatMap((q) => modelStore.quads.get(q)?.nodes ?? []))].map((n) => modelStore.nodes.get(n)).filter((p): p is NonNullable<typeof p> => !!p);
+function slabUnder(quads: readonly number[], loose: (node: number) => boolean): { name: string; z: number } | null {
+  const pts = [...new Set(quads.flatMap((q) => modelStore.quads.get(q)?.nodes ?? []))].filter(loose).map((n) => modelStore.nodes.get(n)).filter((p): p is NonNullable<typeof p> => !!p);
   const near = (p: { x: number; y: number }, o: readonly { x: number; y: number }[]) => o.some((a, i) => {
     const b = o[(i + 1) % o.length]!, L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
     const t = L2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / L2)) : 0;
     return Math.hypot(p.x - a.x - t * (b.x - a.x), p.y - a.y - t * (b.y - a.y)) < 0.05;
   });
+  const slopes = slopePlateIds();
   for (const s of slabOutlines()) {
+    if (slopes.has(s.id)) continue;
     const z = s.z + s.rise;
     if (pts.some((p) => Math.abs((p.z ?? 0) - z) < 1e-3 && (insidePolygon(p, s.pts) || near(p, s.pts)))) return { name: s.name, z: s.z };
   }

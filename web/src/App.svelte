@@ -18,6 +18,7 @@
   import { viewportCanvas } from './lib/utils/viewport-canvas';
   import { onMount, untrack, tick } from 'svelte';
   import LocaleSelect from './components/LocaleSelect.svelte';
+  import VariantSelect from './components/VariantSelect.svelte';
   import AccountButton from './components/account/AccountButton.svelte';
   import { authStore } from './lib/store/auth.svelte';
   import { accounts } from './lib/features';
@@ -378,6 +379,10 @@
   import SwitchTo2DDialog from './components/SwitchTo2DDialog.svelte';
   import AxesPicker from './components/axes/AxesPicker.svelte';
   import RecheckNotice from './components/RecheckNotice.svelte';
+  import JointPrompt from './components/pro/joints/JointPrompt.svelte';
+  import JointPromptCard from './components/pro/joints/JointPromptCard.svelte';
+  import { jointReview } from './lib/store/joint-review.svelte';
+  const jointPromptOpen = $derived(jointReview.prompt !== 'closed' && uiStore.analysisMode === 'pro');
   import WorkspaceSaveNotice from './components/WorkspaceSaveNotice.svelte';
   import { prepareExportProvenance, pngWithProvenance } from './lib/export/provenance-attach';
   import ReproduceDialog from './components/ReproduceDialog.svelte';
@@ -1802,6 +1807,7 @@
           ariaLabel={t('app.language')}
           testid="lang-select"
         />
+        <VariantSelect testid="variant-select" />
       </div>
 
       {#if __PUBLIC_FEATURES__.accounts && authStore.showAccountEntry}<AccountButton />{/if}
@@ -2636,12 +2642,13 @@
         <button class="toast-dismiss" onclick={() => uiStore.dismissToast(toast.id)} title={t('toast.dismiss')}>&times;</button>
       </div>
     {/each}
+    <JointPromptCard />
   </div>
 {/snippet}
 {#if __PUBLIC_FEATURES__.proPlatesUnified || __PUBLIC_FEATURES__.proRcSheets}
-  <ProgressToasts hasToasts={uiStore.toasts.length > 0} container={toastContainer} />
+  <ProgressToasts hasToasts={uiStore.toasts.length > 0 || jointPromptOpen} container={toastContainer} />
 {:else}
-  {#if uiStore.toasts.length > 0}{@render toastContainer()}{/if}
+  {#if uiStore.toasts.length > 0 || jointPromptOpen}{@render toastContainer()}{/if}
 {/if}
 
 {#if uiStore.liveCalcError}
@@ -2676,6 +2683,7 @@
 {:else}
   <RecheckNotice />
 {/if}
+<JointPrompt />
 <WorkspaceSaveNotice />
 <ReproduceDialog />
 {#if __PUBLIC_FEATURES__.tools && mohrPanel.open}
@@ -3477,6 +3485,7 @@
      that is two pixels short of its neighbours is the kind of thing a reader
      sees without being able to name.
   */
+  .hdr-lang { display: flex; gap: 0.3rem; }
   .hdr-lang :global(.ls-btn) {
     height: 32px;
     background: transparent;
@@ -3521,6 +3530,7 @@
     .header-actions { gap: 0.35rem; }
     .header-actions .btn-help { display: none; }
     .app-header :global(.tab-bar) { min-width: 104px; }
+    .hdr-lang :global([data-testid='variant-select']) { display: none; }
   }
   .ribbon-shell {
     display: flex;

@@ -10,6 +10,7 @@ import type { SteelRole } from './groups';
 import type { CutList, CutMark, CutPiece } from './cut-list';
 import { safeText, type WorkbookSheet } from '../export/workbook-cells';
 import type { Proposal } from './proposals';
+import { orderLines, sortLines, type OrderSettings } from './order';
 
 type T = (key: string) => string;
 const r3 = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? '' : Math.round(x * 1000) / 1000);
@@ -19,7 +20,7 @@ type Table = { header: string[]; rows: Array<Array<string | number>> };
 /** A sheet's pieces as the cut list reads them. */
 export function cutPiecesOf(pieces: readonly SheetPiece[], t: T): CutPiece[] {
   return pieces.map((p) => ({
-    key: p.key, role: p.role, name: pieceName(p, t), ...(p.level ? { level: p.level } : {}), profile: p.sectionName, grade: p.gradeName,
+    key: p.key, role: p.role, name: pieceName(p, t), ...(p.level ? { level: p.level } : {}), profile: p.sectionName, ...(p.profile ? { family: p.profile.family } : {}), grade: p.gradeName,
     length: p.length, cutLength: p.cutLength, kgPerM: p.kgPerM, paintPerM: p.paintPerM, verdict: p.verdict,
   }));
 }
@@ -56,23 +57,24 @@ function cutListTable(list: CutList, t: T, state: (v: CutMark['verdict']) => str
   return { header, rows };
 }
 
-function purchaseTable(list: CutList, settings: { stock: number }, t: T): Table {
-  const header = [t('steelSheet.col.profile'), t('steelSheet.col.grade'), t('steelSheet.cut.count'), t('steelSheet.cut.totalLength'), 'kg', t('steelSheet.cut.kgWithWaste'),
-    `${t('steelSheet.cut.barsCount')} ${settings.stock} m`, t('steelSheet.cut.offcut'), t('steelSheet.cut.tooLongCount')];
-  const rows = list.profiles.map((p) => [p.profile, p.grade, p.count, r3(p.length), r3(p.kg), r3(p.kgWithWaste), p.bars.length, r3(p.bars.reduce((s, b) => s + b.offcut, 0)), p.tooLong.length]);
+function orderTable(pieces: readonly SheetPiece[], settings: OrderSettings, t: T): Table {
+  const header = [t('steelSheet.col.profile'), t('steelSheet.col.grade'), t('steelSheet.cut.count'), t('steelSheet.order.breakdown'), t('steelSheet.cut.totalLength'), 'kg',
+    `${t('steelSheet.cut.barsCount')} ${settings.stock} m`, t('steelSheet.cut.tooLongCount'), t('steelSheet.order.kg')];
+  const rows = sortLines(orderLines(cutPiecesOf(pieces, t), settings), 'profile').map((l) => [l.profile, l.grade, l.count,
+    l.lengths.map((x) => `${x.count} × ${r3(x.cutLength)}`).join(' · '), r3(l.length), r3(l.netKg), l.bars, l.tooLong, r3(l.orderKg)]);
   return { header, rows };
 }
 
 /**
  * The whole sheet in one workbook: a sheet per family with pieces, the cut list with each mark's
- * state, and the purchase by profile. Numbers in SI with a point, as the CSVs.
+ * state, and the order by profile. Numbers in SI with a point, as the CSVs.
  */
-export function steelSheetsWorkbook(pieces: readonly SheetPiece[], proposals: ReadonlyMap<string, Proposal | null>, list: CutList, settings: { stock: number }, t: T, state: (v: CutMark['verdict']) => string): WorkbookSheet[] {
+export function steelSheetsWorkbook(pieces: readonly SheetPiece[], proposals: ReadonlyMap<string, Proposal | null>, list: CutList, settings: OrderSettings, t: T, state: (v: CutMark['verdict']) => string): WorkbookSheet[] {
   const sheet = (name: string, x: Table): WorkbookSheet => ({ name: name.slice(0, 31), rows: [x.header, ...x.rows.map((r) => r.map((c) => (typeof c === 'string' ? safeText(c) : c)))] });
   const roles: SteelRole[] = ['column', 'beam', 'brace'];
   return [
     ...roles.filter((r) => pieces.some((p) => p.role === r)).map((r) => sheet(t(`steelSheet.role.${r}`), piecesTable(pieces, r, proposals, t, state))),
     sheet(t('steelSheet.tab.cut'), cutListTable(list, t, state)),
-    sheet(t('steelSheet.cut.purchase'), purchaseTable(list, settings, t)),
+    sheet(t('steelSheet.order.title'), orderTable(pieces, settings, t)),
   ];
 }

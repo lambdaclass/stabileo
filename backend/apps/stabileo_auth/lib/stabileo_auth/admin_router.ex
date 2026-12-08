@@ -62,6 +62,10 @@ defmodule StabileoAuth.AdminRouter do
     delete("/autoresearch/worker-token", AutoresearchController, :revoke_worker_token)
     get("/autoresearch/runs", AutoresearchController, :index_runs)
     post("/autoresearch/runs", AutoresearchController, :create_run)
+    post("/autoresearch/runs/batch", AutoresearchController, :create_batch)
+    patch("/autoresearch/runs/:id/priority", AutoresearchController, :update_priority)
+    post("/autoresearch/runs/:id/requeue", AutoresearchController, :requeue_run)
+    get("/autoresearch/runs/:id/proof", AutoresearchController, :show_proof)
     post("/autoresearch/runs/:id/cancel", AutoresearchController, :cancel_run)
 
     get("/allowed-emails", AllowedEmailController, :index)

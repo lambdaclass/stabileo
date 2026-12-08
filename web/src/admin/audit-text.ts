@@ -49,6 +49,9 @@ export function auditSentence(entry: AuditEntry): string {
     case 'autoresearch.worker_token_rotate': return tp('admin.audit.s.autoresearchWorkerRotate', { hint: text(d.hint) });
     case 'autoresearch.worker_token_revoke': return t('admin.audit.s.autoresearchWorkerRevoke');
     case 'autoresearch.run_enqueue': return tp('admin.audit.s.autoresearchRunEnqueue', { preset: text(d.preset), problem: text(d.problem) });
+    case 'autoresearch.batch_enqueue': return tp('admin.audit.s.autoresearchBatchEnqueue', { count: text(d.enqueued_count ?? 0), preset: text(d.preset) });
+    case 'autoresearch.run_priority': return tp('admin.audit.s.autoresearchRunPriority', { problem: text(d.problem), priority: text(d.priority) });
+    case 'autoresearch.run_requeue': return tp('admin.audit.s.autoresearchRunRequeue', { preset: text(d.preset), problem: text(d.problem) });
     case 'autoresearch.run_cancel': return tp('admin.audit.s.autoresearchRunCancel', { preset: text(d.preset), problem: text(d.problem) });
     case 'settings.update':
       return Object.entries(d).map(([k, v]) => settingChange(k, v)).join(' · ');

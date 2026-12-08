@@ -187,27 +187,28 @@ async function solvePortal(page: Page) {
 }
 
 test.describe('accounts, legal and anonymous usage', () => {
-  test('sign-up is with Google only, asks only for the terms, and starts usage and research use on', async ({ page }) => {
+  test('sign-up is with Google only, requires only the terms, and starts usage on and research use off', async ({ page }) => {
     const backend = await boot(page);
     await page.getByTestId('account-button').click();
     await continueWithGoogle(page);
     await expect(page.getByTestId('auth-submit')).toBeDisabled();
 
     await expect(page.getByTestId('auth-usage-note')).toBeVisible();
-    await expect(page.getByTestId('auth-dialog').getByRole('checkbox')).toHaveCount(1);
+    await expect(page.getByTestId('auth-dialog').getByRole('checkbox')).toHaveCount(2);
+    await expect(page.getByTestId('auth-allow-research')).not.toBeChecked();
     await page.getByTestId('auth-accept-terms').check();
     await page.getByTestId('auth-submit').click();
 
     await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
     expect(backend.googleOpened).toBe(1);
     expect(backend.register).toEqual([
-      { signup_token: 'signup-1', accept_terms: true, usage_analytics: true, model_research: true, locale: 'es', source: { trigger: 'account_button', page: '/app/basic' }, attribution: {} },
+      { signup_token: 'signup-1', accept_terms: true, usage_analytics: true, model_research: false, locale: 'es', source: { trigger: 'account_button', page: '/app/basic' }, attribution: {} },
     ]);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-usage-consent') ?? '{}').choice)).toBe('granted');
     await expect(page.getByTestId('account-button')).toContainText('Ada Lovelace');
   });
 
-  test('a "no" to usage given in the notice before sign-up is kept, and research use still starts on', async ({ page }) => {
+  test('a "no" to usage given in the notice before sign-up is kept, and research use still starts off', async ({ page }) => {
     const backend = await boot(page);
     await page.getByTestId('usage-notice-decline').click();
     await page.getByTestId('account-button').click();
@@ -216,7 +217,7 @@ test.describe('accounts, legal and anonymous usage', () => {
     await page.getByTestId('auth-submit').click();
 
     await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
-    expect(backend.register).toEqual([expect.objectContaining({ usage_analytics: false, model_research: true })]);
+    expect(backend.register).toEqual([expect.objectContaining({ usage_analytics: false, model_research: false })]);
   });
 
   test('nothing is sent before the notice is answered, and sharing sends what was held under a stable id', async ({ page }) => {
@@ -692,6 +693,27 @@ test.describe('accounts, legal and anonymous usage', () => {
     await page.getByTestId('feedback-send').click();
     await expect(page.getByTestId('feedback-msg')).toBeVisible();
     expect(backend.feedback).toEqual([expect.objectContaining({ kind: 'idea', message: 'Exportar a IFC estructural', page: '/app/basic' })]);
+  });
+
+  test('a term suggested from the glossary post reaches the inbox as a glossary comment, asking for an account first', async ({ page }) => {
+    const backend = await boot(page);
+    await page.goto('/es/blog/how-do-you-say-it-in-your-country');
+    await page.getByTestId('glossary-suggest').click();
+
+    await expect(page.getByTestId('auth-reason')).toBeVisible();
+    await continueWithGoogle(page);
+    await page.getByTestId('auth-accept-terms').check();
+    await page.getByTestId('auth-submit').click();
+
+    await expect(page.getByTestId('feedback-dialog')).toBeVisible();
+    await expect(page.getByTestId('feedback-kind')).toHaveCount(0);
+    await page.getByTestId('feedback-region').selectOption('UY');
+    await page.getByTestId('feedback-message').fill('encadenado: «viga de amarre»');
+    await page.getByTestId('feedback-send').click();
+    await expect(page.getByTestId('feedback-msg')).toBeVisible();
+    expect(backend.feedback).toEqual([expect.objectContaining({
+      kind: 'glossary', message: '[es-UY] encadenado: «viga de amarre»', page: '/es/blog/how-do-you-say-it-in-your-country',
+    })]);
   });
 
   for (const [locale, path, title] of [

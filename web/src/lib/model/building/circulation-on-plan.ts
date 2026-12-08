@@ -13,11 +13,21 @@ import { designStairFromFlight } from '../../store/stair-link';
 import { deadCaseId, liveCaseId } from '../../store/use-zones';
 import { declare, nextName } from './declare';
 import { flightCorners3, layoutCirculation, type CirculationLayout, type CirculationSpec } from './circulation';
-import type { P2 } from './draw-on-plan';
+import { framesLevel, type P2, nodeZ } from './draw-on-plan';
+import { REACH_M, wallsAtLevel } from './plan-supports';
+import { restLandings, type LandingRest, type LandingRested } from './landing-rest';
+import { slabOutlines } from './slab-outlines';
+import { insidePolygon } from './slab-panels';
 
 /** What a stair or ramp keeps of how it was drawn, to be laid out again (`storedCirculations`). */
 export type StoredCirculation = Pick<CirculationSpec, 'path' | 'kinds' | 'width' | 'zFrom' | 'zTo' | 'risers' | 'firstRiser' | 'lastRiser'> & Partial<Pick<CirculationSpec, 'riserTarget' | 'maxSlope'>> & {
   asLoads?: { loads: number[]; live: number; waist: number };
+  /** What its landings rest on besides the flights (`landing-rest.ts`); absent, nothing. */
+  landing?: LandingRest;
+  /** Its live load as plates, kN/m² of plan. */
+  live?: number;
+  /** Meshed with the slab it rests on before every analysis (`stair-join.ts`). */
+  joined?: boolean;
 };
 
 const stored = (spec: CirculationSpec): StoredCirculation => ({
@@ -50,12 +60,64 @@ export function storedCirculations(): Array<{ id: number; kind: 'stair' | 'ramp'
   return out;
 }
 
-export interface CirculationPlaced { created: number; groupId?: number; quads: number; stairs: string[] }
+export interface CirculationPlaced { created: number; groupId?: number; quads: number; stairs: string[]; landing?: LandingRested }
 
-export function placeCirculation(spec: CirculationSpec, layout: CirculationLayout, o: { materialId: number; waist: number }): CirculationPlaced {
+/**
+ * The stair with its foot and head carried on along the walking line to what bears them at their
+ * level, a beam, a wall or a slab's edge (a hole's too), when that is `REACH_M` away at most: drawn
+ * from the template, a stair often stops a few centimetres into the stairwell, touching nothing.
+ * The same stair where both ends already meet something or nothing is in reach.
+ */
+export function reachEnds(spec: CirculationSpec): CirculationSpec {
+  const n = spec.path.length;
+  if (n < 2) return spec;
+  const unit = (p: P2, q: P2): P2 => { const L = Math.hypot(p.x - q.x, p.y - q.y) || 1; return { x: (p.x - q.x) / L, y: (p.y - q.y) / L }; };
+  const foot = reachFrom(spec.path[0]!, unit(spec.path[0]!, spec.path[1]!), spec.zFrom);
+  const head = reachFrom(spec.path[n - 1]!, unit(spec.path[n - 1]!, spec.path[n - 2]!), spec.zTo);
+  if (foot === 0 && head === 0) return spec;
+  const path = spec.path.map((p) => ({ ...p }));
+  const d0 = unit(spec.path[0]!, spec.path[1]!), d1 = unit(spec.path[n - 1]!, spec.path[n - 2]!);
+  path[0] = { x: path[0]!.x + d0.x * foot, y: path[0]!.y + d0.y * foot };
+  path[n - 1] = { x: path[n - 1]!.x + d1.x * head, y: path[n - 1]!.y + d1.y * head };
+  return { ...spec, path };
+}
+
+/** How far from `at`, going `dir`, a line of level `z` that carries a stair is: 0 when `at` is on one or inside a slab, or none is in reach. */
+function reachFrom(at: P2, dir: P2, z: number): number {
+  const lines: Array<[P2, P2]> = [];
+  const onZ = (id: number) => Math.abs(nodeZ(id) - z) < 1e-6;
+  for (const e of modelStore.elements.values()) {
+    if (!framesLevel(e) || !onZ(e.nodeI) || !onZ(e.nodeJ)) continue;
+    const a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!;
+    lines.push([{ x: a.x, y: a.y }, { x: b.x, y: b.y }]);
+  }
+  for (const w of wallsAtLevel(z)) lines.push([w.A, w.B]);
+  for (const o of slabOutlines()) {
+    if (Math.abs(o.z - z) > 1e-6) continue;
+    if (insidePolygon(at, o.pts) && !(o.holes ?? []).some((h) => insidePolygon(at, h))) return 0;
+    for (const loop of [o.pts, ...(o.holes ?? [])]) loop.forEach((p, i) => lines.push([p, loop[(i + 1) % loop.length]!]));
+  }
+  let best = Infinity;
+  for (const [a, b] of lines) {
+    const e = { x: b.x - a.x, y: b.y - a.y }, den = dir.x * e.y - dir.y * e.x;
+    if (Math.abs(den) < 1e-9) continue;
+    const w = { x: a.x - at.x, y: a.y - at.y };
+    const t = (w.x * e.y - w.y * e.x) / den, u = (w.x * dir.y - w.y * dir.x) / den;
+    if (u < -1e-6 || u > 1 + 1e-6 || t < -1e-6 || t > REACH_M) continue;
+    best = Math.min(best, Math.max(0, t));
+  }
+  return Number.isFinite(best) ? best : 0;
+}
+
+/** `live`: the live load on its plates, kN/m² of plan, on the live case; none when absent. */
+export function placeCirculation(drawn: CirculationSpec, drawnLayout: CirculationLayout, o: { materialId: number; waist: number; landing?: LandingRest; live?: number; joined?: boolean }): CirculationPlaced {
   const out: CirculationPlaced = { created: 0, quads: 0, stairs: [] };
+  const spec = reachEnds(drawn);
+  const layout = spec === drawn ? drawnLayout : layoutCirculation(spec);
   if (!layout.flights.length) return out;
   const dead = deadCaseId() ?? modelStore.model.loadCases[0]?.id ?? 1;
+  const liveCase = liveCaseId();
+  const live = o.live && o.live > 0 && liveCase !== null && liveCase !== undefined ? { q: o.live, caseId: liveCase } : null;
   const density = modelStore.materials.get(o.materialId)?.rho ?? 25;
   modelStore.batch(() => {
     const quads: number[] = [];
@@ -65,12 +127,16 @@ export function placeCirculation(spec: CirculationSpec, layout: CirculationLayou
       const stepLoad = steps ? stepWeightPerInclinedArea(steps, density) : 0;
       const divisions = Math.max(1, Math.round(f.length / 1));
       const made = buildFlightInto(flat(flightCorners3(f, spec.width)), { divisions, materialId: o.materialId, waist: o.waist, stepLoad, deadCase: dead });
+      // A surface load is per m² of the inclined shell: the plan's load times the slope's cosine.
+      if (live !== null) { const cos = f.length / Math.hypot(f.length, f.zB - f.zA); for (const q of made) modelStore.addSurfaceLoad3D(q, live.q * cos, live.caseId); }
       quads.push(...made);
       if (steps && made.length) out.stairs.push(designStairFromFlight(steps, spec.width, made));
     }
     for (const l of layout.landings) for (const part of l.parts) {
       const corners = part.map((c) => ({ x: c.x, y: c.y, z: l.z }));
-      quads.push(...buildFlightInto(flat(corners), { divisions: 1, materialId: o.materialId, waist: o.waist, stepLoad: 0, deadCase: dead }));
+      const made = buildFlightInto(flat(corners), { divisions: 1, materialId: o.materialId, waist: o.waist, stepLoad: 0, deadCase: dead });
+      if (live !== null) for (const q of made) modelStore.addSurfaceLoad3D(q, live.q, live.caseId);
+      quads.push(...made);
     }
     if (!quads.length) return;
     // The plates' nodes that lie on a beam of their level cut it there, so the stair bears on it.
@@ -78,11 +144,13 @@ export function placeCirculation(spec: CirculationSpec, layout: CirculationLayou
     const zs = new Set(nodes.map((n) => modelStore.nodes.get(n)?.z ?? 0));
     for (const z of zs) {
       const at = nodes.filter((n) => Math.abs((modelStore.nodes.get(n)?.z ?? 0) - z) < 1e-6);
-      const bars = [...modelStore.elements.values()].filter((e) => [e.nodeI, e.nodeJ].every((n) => Math.abs((modelStore.nodes.get(n)?.z ?? NaN) - z) < 1e-6)).map((e) => e.id);
+      const bars = [...modelStore.elements.values()].filter((e) => framesLevel(e) && [e.nodeI, e.nodeJ].every((n) => Math.abs(nodeZ(n) - z) < 1e-6)).map((e) => e.id);
       if (bars.length && at.length) splitAtNodes(bars, at);
     }
+    const landing = o.landing ?? 'free';
+    if (landing !== 'free') out.landing = restLandings(layout, spec.width, landing, nodes, modelStore.grid?.levels ?? [], o.materialId);
     const kind = layout.flights.some((f) => f.kind === 'stairs') ? 'stair' : 'ramp';
-    out.groupId = declare(nextName(kind === 'stair' ? 'E' : 'R')(), { quads }, { kind, provenance: 'declared', circulation: stored(spec) } as never);
+    out.groupId = declare(nextName(kind === 'stair' ? 'E' : 'R')(), { quads }, { kind, provenance: 'declared', circulation: { ...stored(spec), ...(landing !== 'free' ? { landing } : {}), ...(live ? { live: live.q } : {}), ...(o.joined ? { joined: true } : {}) } } as never);
     out.created = 1;
     out.quads = quads.length;
   });
@@ -153,27 +221,35 @@ export function placeCirculationAsLoads(spec: CirculationSpec, layout: Circulati
   return out;
 }
 
-/** Line loads `w` (kN/m, by case) along `edge` on the beam of level `z` that runs under it; the ids, or none without a beam. */
-function loadOnBeam(edge: { a: P2; b: P2 }, z: number, byCase: Array<[number, number]>): number[] {
+/** The beams of level `z` that run under `edge`, each with the stretch of it under the edge (from its node I, m). */
+export function beamRunsUnder(edge: { a: P2; b: P2 }, z: number): Array<{ id: number; a: number; b: number }> {
   const L = Math.hypot(edge.b.x - edge.a.x, edge.b.y - edge.a.y);
   if (L < 1e-6) return [];
   const u = { x: (edge.b.x - edge.a.x) / L, y: (edge.b.y - edge.a.y) / L };
   const mid = { x: (edge.a.x + edge.b.x) / 2, y: (edge.a.y + edge.b.y) / 2 };
-  const ids: number[] = [];
+  const found: Array<{ id: number; a: number; b: number; off: number }> = [];
   for (const e of modelStore.elements.values()) {
     const ni = modelStore.nodes.get(e.nodeI), nj = modelStore.nodes.get(e.nodeJ);
-    if (!ni || !nj || Math.abs((ni.z ?? 0) - z) > 1e-6 || Math.abs((nj.z ?? 0) - z) > 1e-6) continue;
+    if (!framesLevel(e) || !ni || !nj || Math.abs((ni.z ?? 0) - z) > 1e-6 || Math.abs((nj.z ?? 0) - z) > 1e-6) continue;
     const len = Math.hypot(nj.x - ni.x, nj.y - ni.y);
     if (len < 1e-6) continue;
     const d = { x: (nj.x - ni.x) / len, y: (nj.y - ni.y) / len };
     if (Math.abs(d.x * u.x + d.y * u.y) < 0.94) continue;
-    if (Math.abs((mid.x - ni.x) * -d.y + (mid.y - ni.y) * d.x) > 0.6) continue;
+    const off = Math.abs((mid.x - ni.x) * -d.y + (mid.y - ni.y) * d.x);
+    if (off > 0.6) continue;
     const t = (p: P2) => (p.x - ni.x) * d.x + (p.y - ni.y) * d.y;
     const [t0, t1] = [t(edge.a), t(edge.b)].sort((p, q) => p - q) as [number, number];
     const a = Math.max(0, t0), b = Math.min(len, t1);
-    if (b - a < 1e-3) continue;
-    for (const [caseId, w] of byCase) ids.push(modelStore.addDistributedLoad3D(e.id, 0, 0, -w, -w, a, b, caseId, { frame: 'global' }));
+    if (b - a >= 1e-3) found.push({ id: e.id, a, b, off });
   }
+  const nearest = Math.min(...found.map((f) => f.off));
+  return found.filter((f) => f.off <= nearest + 0.05).map(({ id, a, b }) => ({ id, a, b }));
+}
+
+/** Line loads `w` (kN/m, by case) along `edge` on the beam of level `z` that runs under it; the ids, or none without a beam. */
+export function loadOnBeam(edge: { a: P2; b: P2 }, z: number, byCase: Array<[number, number]>): number[] {
+  const ids: number[] = [];
+  for (const r of beamRunsUnder(edge, z)) for (const [caseId, w] of byCase) ids.push(modelStore.addDistributedLoad3D(r.id, 0, 0, -w, -w, r.a, r.b, caseId, { frame: 'global' }));
   return ids;
 }
 

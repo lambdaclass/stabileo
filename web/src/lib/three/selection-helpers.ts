@@ -113,6 +113,26 @@ export function setMeshColor(mesh: THREE.Mesh, color: number): void {
   }
 }
 
+/** A selected solid wins the depth test on the faces it shares with its neighbours: a beam's top is a slab's. */
+export function liftSelected(group: THREE.Object3D, on: boolean): void {
+  group.traverse((child) => {
+    if (!(child instanceof THREE.Mesh) || child.userData?.pickingHelper || child.userData?.ghost) return;
+    const was = child.userData.unlifted as { polygonOffset: boolean; factor: number; units: number } | undefined;
+    if (on === !!was) return;
+    if (on) privatiseMaterial(child);
+    const m = child.material;
+    if (!(m instanceof THREE.Material)) return;
+    if (on) {
+      child.userData.unlifted = { polygonOffset: m.polygonOffset, factor: m.polygonOffsetFactor, units: m.polygonOffsetUnits };
+      m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;
+    } else {
+      m.polygonOffset = was!.polygonOffset; m.polygonOffsetFactor = was!.factor; m.polygonOffsetUnits = was!.units;
+      delete child.userData.unlifted;
+    }
+    m.needsUpdate = true;
+  });
+}
+
 /** Set color on all Mesh children of a Group */
 export function setGroupColor(group: THREE.Group, color: number): void {
   group.traverse((child) => {

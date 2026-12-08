@@ -1,3 +1,5 @@
+import { isPair } from '../steel-sheets/built-up';
+import { toSectionFields } from '../section/section-choice';
 import { completeResultDemands } from '../engine/result-demand-gate';
 /**
  * Lightest passing steel profiles: propose against the analysis on hand, write them to the
@@ -22,6 +24,7 @@ import { designCombinationsWithheld, stationDemandBasis } from './active-results
 import { computeStationDemands, steelDemandOf, steelMemberLengths, steelSegmentDiagram } from '../engine/verification-service';
 import { steelLengths } from '../engine/steel/flange-bracing';
 import { memberEndsFor } from '../engine/steel/tension-connection';
+import { withTypicalAngle, withTypicalEnds } from '../engine/steel/typical-ends';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
 import { deflectionChecks } from './serviceability';
 import { caseSumRefusalText, type CaseSumRefusal } from './case-sum';
@@ -139,8 +142,8 @@ export function membersFor(ids: readonly number[]): { members: OptimiseMember[];
       demand: maskAxialDemand(steelDemandOf(ef, demands.get(id), stations.get(id)), e.behaviour),
       // The same lengths, bracing, end connections and angle data the check reads
       // (`steelMemberLengths`); the end connections are resolved per candidate section (D.3).
-      lengths: steelMemberLengths(e, len ? { L: len.L, Lb: len.Lb, freeEnd: len.freeEnd, flanges: len.flanges } : { L: ef.length, Lb: ef.length },
-        memberEndsFor(id, modelStore.model as never, len?.chain)),
+      lengths: steelMemberLengths(withTypicalAngle(e, modelStore.model as never, len?.L ?? ef.length), len ? { L: len.L, Lb: len.Lb, freeEnd: len.freeEnd, flanges: len.flanges } : { L: ef.length, Lb: ef.length },
+        withTypicalEnds(id, memberEndsFor(id, modelStore.model as never, len?.chain), modelStore.model as never)),
       // Cb reads the whole unbraced segment, which on a chained member spans sibling elements.
       segment: steelSegmentDiagram(id, len, stations, md as never),
     });
@@ -210,8 +213,12 @@ function groups(scope: OptimiseScope, ids?: readonly number[]) {
  */
 /** The fields a catalogue profile is written to a section with. */
 export function profileFields(p: SteelProfile) {
+  if (isPair(p)) {
+    const f = toSectionFields({ kind: 'standard', spec: { profileName: p.pair.part, arrangement: 'doubleBack', gapMm: p.pair.gapMm, rotationDeg: 0 } }, 0)!;
+    return { name: f.name!, profileFamily: p.family, a: f.a, iy: f.iy, iz: f.iz, j: f.j, b: f.b, h: f.h, shape: undefined, tw: undefined, tf: undefined, t: undefined, composition: f.composition };
+  }
   const full = profileToSectionFull(p);
-  return { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t };
+  return { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t, composition: undefined };
 }
 
 const candidates = new Map<string, Section>();
@@ -222,7 +229,7 @@ const candidates = new Map<string, Section>();
  * never another section's geometry with the profile's numbers on top.
  */
 export function candidateSection(p: SteelProfile, rotation = 0): Section {
-  const key = `${p.family}|${p.name}|${rotation}`;
+  const key = `${p.family}|${p.name}|${rotation}|${isPair(p) ? p.pair.gapMm : ''}`;
   let s = candidates.get(key);
   if (!s) {
     s = resolveOnCreate({ id: -1, ...profileFields(p), rotation } as Section);
@@ -233,24 +240,31 @@ export function candidateSection(p: SteelProfile, rotation = 0): Section {
 
 export function writeProfile(sectionId: number, elementIds: readonly number[], p: SteelProfile, wholeSection: boolean): void {
   const fields = profileFields(p);
+  // A declared, drawn or built-up section of the same name carries other properties: only the
+  // very profile, turned the same way, is the same section.
+  const sameAs = (rotation: number) => [...modelStore.sections.values()].find(s => {
+    if (s.declared || s.drawn || s.built || (s.rotation ?? 0) !== rotation) return false;
+    return Object.entries(fields).every(([key, value]) => key === 'composition'
+      ? JSON.stringify(s.composition ?? null) === JSON.stringify(value ?? null)
+      : s[key as keyof typeof s] === value);
+  });
   // A section a member of variable section names at end J is shared too: that member is
   // not designed, and an update in place would turn its taper round.
   const allUsersChosen = [...modelStore.elements.values()].every(e =>
     (e.sectionId !== sectionId || elementIds.includes(e.id)) && e.variableSection?.sectionJ !== sectionId);
   if (wholeSection && allUsersChosen) {
-    // The section in place: every member sharing it follows.
-    modelStore.updateSection(sectionId, fields);
+    // The section in place, every member sharing it following; where that profile is already a
+    // section of the model, the members move to it and the section they leave goes.
+    const twin = sameAs(modelStore.sections.get(sectionId)?.rotation ?? 0);
+    if (twin && twin.id !== sectionId) {
+      for (const id of elementIds) modelStore.updateElementSection(id, twin.id);
+      modelStore.removeSection(sectionId);
+    } else modelStore.updateSection(sectionId, fields);
   } else {
-    // Each member keeps its own orientation. A section is reused only when it is that
-    // catalogue profile with the same properties: a declared, drawn or built-up section of
-    // the same name carries other properties.
+    // Each member keeps its own orientation.
     for (const id of elementIds) {
       const rotation = modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.rotation ?? 0;
-      const existing = [...modelStore.sections.values()].find(s => {
-        if (s.composition || s.declared || s.drawn || s.built || (s.rotation ?? 0) !== rotation) return false;
-        return Object.entries(fields).every(([key, value]) => s[key as keyof typeof s] === value);
-      });
-      const sid = existing?.id ?? modelStore.addSection({ ...fields, rotation } as never);
+      const sid = sameAs(rotation)?.id ?? modelStore.addSection({ ...fields, rotation } as never);
       modelStore.updateElementSection(id, sid);
     }
   }

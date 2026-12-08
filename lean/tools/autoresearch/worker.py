@@ -75,8 +75,22 @@ class WorkerClient:
         except urllib.error.URLError as exc:
             raise WorkerError(f"Network error calling {path}: {exc.reason}") from exc
 
-    def claim(self, worker_id: str) -> dict[str, Any] | None:
-        res = self._post("/claim", {"worker_id": worker_id})
+    def claim(
+        self,
+        worker_id: str,
+        *,
+        providers: list[str] | None = None,
+        gpu: str = "",
+        max_workers: int = 1,
+    ) -> dict[str, Any] | None:
+        payload: dict[str, Any] = {"worker_id": worker_id}
+        if providers:
+            payload["providers"] = providers
+        if gpu:
+            payload["gpu"] = gpu[:100]
+        if max_workers and max_workers > 0:
+            payload["max_workers"] = max_workers
+        res = self._post("/claim", payload)
         return res.get("data")
 
     def heartbeat(self, run_id: str, metrics: dict[str, Any]) -> dict[str, Any]:
@@ -147,6 +161,7 @@ def execute_claimed_run(
     claimed: dict[str, Any],
     heartbeat_interval_s: float = 15.0,
     max_hb_failures: int = 3,
+    max_workers: int = 8,
     run_fn=run_problems_loop,
 ) -> list[RunOutcome]:
     """Execute one claimed Admin run with scoped in-memory credentials, lease heartbeats, and scrubbed errors."""
@@ -191,18 +206,23 @@ def execute_claimed_run(
     # Never allow base_url_override on credentialed third-party presets (openrouter / vast).
     base_url_override = str(run.get("base_url_override") or "") if preset.provider == "openai_compat" else ""
 
+    requested_workers = int(run.get("workers", 1) or 1)
+    effective_workers = max(1, min(8, requested_workers, max(1, int(max_workers))))
+
     cfg = RunConfig(
         preset=preset,
         budget=BudgetPolicy(
             max_usd_per_run=float(run.get("max_usd_per_run", 2.0)),
             max_usd_per_day=float(run.get("max_usd_per_day", 5.0)),
             max_gpu_minutes_per_day=float(run.get("max_gpu_minutes_per_day", 120.0)),
+            max_gpu_minutes_per_run=float(run.get("max_gpu_minutes_per_run", 0.0) or 0.0),
             max_attempts_per_problem=int(run.get("max_attempts_per_problem", 16)),
         ),
         model_override=str(run.get("model_override") or ""),
         base_url_override=base_url_override,
         rounds=int(run.get("rounds", 3)),
         samples_per_round=int(run.get("samples_per_round", 2)),
+        workers=effective_workers,
         lean_timeout_s=int(run.get("lean_timeout_s", 120)),
         forward_hf_token=bool(run.get("forward_hf_token", False)),
         dry_run=bool(run.get("dry_run", False)),
@@ -274,6 +294,8 @@ def execute_claimed_run(
         stop_reason = "heartbeat_lost"
     elif error_message is not None:
         status = "failed"
+    elif not proved and stop_reason.startswith("provider_unreachable"):
+        status = "failed"
     else:
         status = "completed"
 
@@ -286,6 +308,24 @@ def execute_claimed_run(
     }
     if output_file:
         payload["output_file"] = output_file[:300]
+        if proved:
+            try:
+                proof_path = Path(output_file)
+                if not proof_path.is_absolute():
+                    proof_path = lean_root / proof_path
+                raw_proof = proof_path.read_text(encoding="utf-8", errors="replace")
+                if raw_proof.strip():
+                    payload["proof_code"] = raw_proof[:65_536]
+            except OSError:
+                pass
+    axioms: list[str] | None = None
+    for out in outcomes:
+        out_axioms = getattr(out, "axioms", None)
+        if out.proved and isinstance(out_axioms, list):
+            axioms = [str(a).strip() for a in out_axioms if str(a).strip()][:16]
+            break
+    if axioms is not None:
+        payload["axioms"] = axioms
     if error_message:
         payload["error_message"] = error_message
 
@@ -302,13 +342,16 @@ def run_worker_loop(
     worker_id: str = "",
     poll_interval_s: float = 10.0,
     once: bool = False,
+    providers: list[str] | None = None,
+    gpu: str = "",
+    max_workers: int = 1,
 ) -> int:
     """Poll the Stabileo backend for queued Autoresearch runs and execute them."""
     wid = worker_id.strip() or f"{socket.gethostname()}-{os.getpid()}"
     client = WorkerClient(api_url, token)
 
     while True:
-        claimed = client.claim(wid)
+        claimed = client.claim(wid, providers=providers, gpu=gpu, max_workers=max_workers)
         if claimed is None:
             if once:
                 print("No queued Autoresearch runs.")
@@ -321,7 +364,13 @@ def run_worker_loop(
         # Isolate each claimed run in its own StateStore so local CLI `on`/`off` state is untouched.
         with tempfile.TemporaryDirectory(prefix=f"ar-run-{str(run['id'])[:8]}-") as run_dir:
             run_store = StateStore(Path(run_dir))
-            outcomes = execute_claimed_run(lean_root=lean_root, store=run_store, client=client, claimed=claimed)
+            outcomes = execute_claimed_run(
+                lean_root=lean_root,
+                store=run_store,
+                client=client,
+                claimed=claimed,
+                max_workers=max_workers,
+            )
         for out in outcomes:
             print(f"  [{out.problem_id}] proved={out.proved} attempts={out.attempts} reason={out.stop_reason}")
         if once:

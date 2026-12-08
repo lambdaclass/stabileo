@@ -252,12 +252,47 @@ export interface AutoresearchSummary {
   running_count: number;
 }
 
+export interface AutoresearchDailyPoint {
+  date: string;
+  usd: number;
+  gpu_minutes: number;
+  attempts: number;
+  proved: number;
+  runs: number;
+}
+
+export interface AutoresearchModelBreakdown {
+  preset: string;
+  provider: string;
+  runs: number;
+  proved: number;
+  attempts: number;
+  usd_spent: number;
+  gpu_minutes: number;
+  usd_per_proof: number | null;
+}
+
+export interface AutoresearchWorkerPresence {
+  worker_id: string;
+  status: 'online' | 'stale';
+  providers: string[];
+  gpu: string;
+  max_workers: number;
+  active_run_id: string | null;
+  claims_count: number;
+  last_seen_at: string;
+  age_seconds: number;
+}
+
 export interface AutoresearchOverview {
   config: AutoresearchConfig;
   keys: AutoresearchKeyStatus[];
   worker: AutoresearchWorkerStatus;
   worker_configured: boolean;
   summary: AutoresearchSummary;
+  daily_series?: AutoresearchDailyPoint[];
+  model_breakdown?: AutoresearchModelBreakdown[];
+  workers?: AutoresearchWorkerPresence[];
   presets: AutoresearchPreset[];
   problems: string[];
 }
@@ -279,6 +314,11 @@ export interface AutoresearchRun {
   max_attempts_per_problem: number;
   lean_timeout_s: number;
   forward_hf_token: boolean;
+  priority?: number;
+  max_retries?: number;
+  retry_count?: number;
+  workers?: number;
+  notes?: string;
   usd_spent: number;
   gpu_minutes: number;
   prompt_tokens: number;
@@ -287,13 +327,31 @@ export interface AutoresearchRun {
   proved: boolean;
   stop_reason: string | null;
   output_file: string | null;
+  has_proof?: boolean;
+  axioms?: string[];
   error_message: string | null;
   worker_id: string | null;
+  last_heartbeat_at?: string | null;
   requested_by: { id: string; email: string } | null;
   started_at: string | null;
   finished_at: string | null;
   inserted_at: string;
   updated_at: string;
+}
+
+export interface AutoresearchRunProof {
+  id: string;
+  problem: string;
+  preset: string;
+  provider: string;
+  status: AutoresearchRunStatus;
+  proved: boolean;
+  proof_code: string | null;
+  axioms: string[];
+  output_file: string | null;
+  stop_reason: string | null;
+  error_message: string | null;
+  finished_at: string | null;
 }
 
 export interface EnqueueAutoresearchRunInput {
@@ -310,6 +368,20 @@ export interface EnqueueAutoresearchRunInput {
   max_attempts_per_problem?: number;
   lean_timeout_s?: number;
   forward_hf_token?: boolean;
+  priority?: number;
+  max_retries?: number;
+  workers?: number;
+  notes?: string;
+}
+
+export interface EnqueueAutoresearchBatchInput extends Omit<EnqueueAutoresearchRunInput, 'problem'> {
+  problems?: string[];
+  skip_active_or_proved?: boolean;
+}
+
+export interface EnqueueAutoresearchBatchResult {
+  enqueued: AutoresearchRun[];
+  skipped: string[];
 }
 
 export interface Count { label: string; count: number }
@@ -358,7 +430,7 @@ export type FeedbackStatus = 'new' | 'read' | 'done';
 
 export interface AdminFeedback {
   id: string;
-  kind: 'bug' | 'idea' | 'question' | 'other';
+  kind: 'bug' | 'idea' | 'question' | 'other' | 'glossary';
   message: string;
   contact_email: string | null;
   page: string | null;
@@ -612,6 +684,22 @@ export const adminApi = {
 
   async enqueueAutoresearchRun(input: EnqueueAutoresearchRunInput): Promise<AutoresearchRun> {
     return (await request<{ data: AutoresearchRun }>('POST', `${ADMIN_BASE}/autoresearch/runs`, { body: input, auth: true })).data;
+  },
+
+  async enqueueAutoresearchBatch(input: EnqueueAutoresearchBatchInput): Promise<EnqueueAutoresearchBatchResult> {
+    return (await request<{ data: EnqueueAutoresearchBatchResult }>('POST', `${ADMIN_BASE}/autoresearch/runs/batch`, { body: input, auth: true })).data;
+  },
+
+  async updateAutoresearchRunPriority(id: string, priority: number): Promise<AutoresearchRun> {
+    return (await request<{ data: AutoresearchRun }>('PATCH', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/priority`, { body: { priority }, auth: true })).data;
+  },
+
+  async requeueAutoresearchRun(id: string): Promise<AutoresearchRun> {
+    return (await request<{ data: AutoresearchRun }>('POST', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/requeue`, { auth: true })).data;
+  },
+
+  async getAutoresearchRunProof(id: string): Promise<AutoresearchRunProof> {
+    return (await request<{ data: AutoresearchRunProof }>('GET', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/proof`, { auth: true })).data;
   },
 
   async cancelAutoresearchRun(id: string): Promise<AutoresearchRun> {

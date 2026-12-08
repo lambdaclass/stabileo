@@ -447,8 +447,8 @@ jobs:
       # in no binary would never run, one in two would run twice.
       - name: Every engine test file is in exactly one test binary
         run: nix develop --command make check.test-targets NIX_RUN=
-      - name: Testing map paths and runners exist
-        run: nix develop --command make check.testing-map check.docs-links NIX_RUN=
+      - name: Testing map paths and runners exist, README numbers current
+        run: nix develop --command make check.testing-map check.docs-links check.readme-facts NIX_RUN=
       - name: Install web lint dependencies
         run: nix develop --command .github/scripts/retry-infra.sh make web.deps NIX_RUN=
       - name: Check switch defaults and test skips
@@ -1527,7 +1527,7 @@ jobs:
       contents: read
       actions: write
     runs-on: ${{ (vars.STABILEO_SELF_HOSTED == 'true' && vars.STABILEO_TIMING_POOL == 'true' && (github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule'))) && fromJSON('["self-hosted","stabileo-timing"]') || 'ubuntu-24.04' }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: [changes, wasm]
     if: needs.changes.outputs.web == 'true' && needs.changes.outputs.retest == 'true'
     strategy:

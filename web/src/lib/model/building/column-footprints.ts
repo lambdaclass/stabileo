@@ -59,8 +59,8 @@ export interface FootprintCells { ax: number; ay: number; element?: 'quad' | 'tr
  * columns given and at the `forced` coordinates; null when the corners are not such a rectangle.
  * Cells keep the panel's winding.
  */
-export function footprintGrid(corners: readonly FootprintCorner[], size: number, columns: readonly ColumnFootprint[]): MeshOutput | null {
-  return buildFootprintGrid(corners, columns, (a, b, faces) => sideStations(a, b, size, faces));
+export function footprintGrid(corners: readonly FootprintCorner[], size: number, columns: readonly ColumnFootprint[], cuts: { x?: readonly number[]; y?: readonly number[] } = {}): MeshOutput | null {
+  return buildFootprintGrid(corners, columns, (a, b, faces, axis) => sideStations(a, b, size, [...faces, ...((axis === 'x' ? cuts.x : cuts.y) ?? [])]));
 }
 
 export type FootprintCorner = { x: number; y: number; z?: number };

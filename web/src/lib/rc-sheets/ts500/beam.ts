@@ -8,22 +8,26 @@ import { barsAt, beamStrip, flexChecks, flexureNeeds, mrOf, sectionOf, type Sect
 import { shearState, torsionState, vrOf, type ShearState, type TorsionState } from './beam-shear';
 import { materialSteps } from './steps';
 import { stripAtAxial } from './section';
+import { withCriterion } from '../criteria';
 
 const MAX_ITERATIONS = 12;
 
-interface Requirement { bottom: number; top: number; bySection: BeamRow['req']['bySection'] }
+interface Requirement { bottom: number; top: number; bySection: BeamRow['req']['bySection']; legs: number }
+
+/** The legs a stirrup needs across a web `b` wide so none stands farther than min(d; 600 mm) from the next: TS 500 gives no such rule, and the sheets keep ACI 318-19 §9.7.6.2.2's. */
+export const legsAcross = (b: number, cover: number, sdMm: number, d: number): number => Math.max(2, Math.ceil((b - 2 * cover - sdMm / 1000) / Math.min(d, 0.6) - 1e-9) + 1);
 
 interface Evaluation {
   flex: Ts500Flexure[];
   fitBottom: boolean; fitTop: boolean; areaBottom: boolean; areaTop: boolean;
-  sh: ShearState; tor: TorsionState; vr: number; legs: number;
+  sh: ShearState; tor: TorsionState; vr: number; legs: number; reqLegs: number;
   /** The governing case of each limit over the peak forces and every combination. */
   shear: ShearCase; spacing: ShearCase; torsion: ShearCase; section: ShearCase; vdMax: number;
   perLegProvided: number; perLegRequired: number; sMax: number;
   alProvided: number;
   /** Each combination with the adopted bars, as the combinations' table reads it. */
   combos: ComboRatio[];
-  ok: { shear: boolean; vmax: boolean; stirrups: boolean; spacing: boolean; al: boolean; torsionSection: boolean; combos: boolean };
+  ok: { shear: boolean; vmax: boolean; stirrups: boolean; spacing: boolean; al: boolean; torsionSection: boolean; combos: boolean; legs: boolean };
   all: boolean;
 }
 
@@ -63,12 +67,12 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Ts500Mat, a: BeamAdopted, re
     shear: shear.sh.vd <= vr + 1e-6, vmax: vdMax <= sh.vmax + 1e-6,
     stirrups: perLegProvided >= perLegRequired - 1e-6, spacing: a.stirrups.spacing <= sMax + 1e-6,
     al: !torsion.tor.design || alProvided >= torsion.tor.asl - 1e-6, torsionSection: cases.every((k) => k.tor.sectionOk),
-    combos: combos.every((k) => k.ratio <= 1 + 1e-6),
+    combos: combos.every((k) => k.ratio <= 1 + 1e-6), legs: a.stirrups.legs >= req.legs,
   };
   const areaOk = (sign: 'pos' | 'neg') => req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(a, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
   const fitBottom = fits('bottom'), fitTop = fits('top'), areaBottom = areaOk('pos'), areaTop = areaOk('neg');
   const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && Object.values(ok).every(Boolean);
-  return { flex, fitBottom, fitTop, areaBottom, areaTop, sh, tor, shear, spacing, torsion, section, vdMax, vr, legs, perLegProvided, perLegRequired, sMax, alProvided, combos, ok, all };
+  return { flex, fitBottom, fitTop, areaBottom, areaTop, sh, tor, shear, spacing, torsion, section, vdMax, vr, legs, reqLegs: req.legs, perLegProvided, perLegRequired, sMax, alProvided, combos, ok, all };
 }
 
 const LONG = (c: BeamContext) => c.diameters.filter((x) => x >= 10 && x <= 25);
@@ -87,6 +91,7 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): 
   else if (neg.length || !e.areaTop || over('neg')) next.top = bumpFace(next.top, d, c, sd);
   if (!e.fitBottom) next.bottom = proposeBeamFace(groupsArea(next.bottom), d.b, d.h, c.cover, sd, LONG(c));
   if (!e.fitTop) next.top = proposeBeamFace(groupsArea(next.top), d.b, d.h, c.cover, sd, LONG(c));
+  if (!e.ok.legs) next.stirrups.legs = e.reqLegs;
   if (!e.ok.shear || !e.ok.stirrups || !e.ok.spacing || over('stir') || over('shear')) {
     if (!e.ok.spacing && next.stirrups.spacing > e.sMax + 1e-9) next.stirrups.spacing = roundDown(e.sMax);
     else {
@@ -130,11 +135,11 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
     ...needs.pos.filter((x) => x.env.value > 1e-6 || x.s === 'span').map((x) => ({ section: x.s, sign: 'pos' as const, req: x.r.asReq })),
     ...hogging.map((x) => ({ section: x.s, sign: 'neg' as const, req: x.r.asReq })),
   ];
-  const req: Requirement = { bottom: bottomReq, top: topReq, bySection };
   const d0 = gPos.r.d;
+  const req: Requirement = { bottom: bottomReq, top: topReq, bySection, legs: legsAcross(d.b, c.cover, c.stirrupDia, d0) };
   const sh0 = shearState(t, d.b, d.h, d0, d.vu.value, d.nAtV);
   const tor0 = torsionState(t, c, d.b, d.h, sh0, d.tu.value, c.torsion);
-  const legs = 2;
+  const legs = req.legs;
   const perLeg = Math.max(sh0.swReq, sh0.swMin) / legs + tor0.aoS;
   const sMax = Math.min(sh0.sMax, tor0.sMax);
   const skin = proposeSkin(d, c, d0);
@@ -210,6 +215,7 @@ function checks(d: BeamDemand, e: Evaluation, a: BeamAdopted, bottomReq: number,
     check('rcSheets.v.shear', e.ok.shear, { clause: '8.1.4', demand: `${fmt(sh.vd)} kN`, capacity: `${fmt(e.vr)} kN`, ratio: ratioOf(sh.vd, e.vr) }),
     check(tor.design ? U('rcSheets.v.stirrupsVT') : 'rcSheets.v.stirrupsVT', e.ok.stirrups, { clause: tor.design ? '8.1.4, 8.1.5, 8.2' : '8.1.4, 8.1.5', demand: `${fmt(e.perLegRequired)} cm²/m`, capacity: `${fmt(e.perLegProvided)} cm²/m`, ratio: ratioOf(e.perLegRequired, e.perLegProvided) }),
     check(U('rcSheets.v.stirrupSpacing'), e.ok.spacing, { clause: '8.1', demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(e.sMax * 100, 1)} cm` }),
+    ...(e.reqLegs > 2 ? [check('rcSheets.v.stirrupLegs', e.ok.legs, { clause: withCriterion('ACI 318-19 §9.7.6.2.2'), demand: String(a.stirrups.legs), capacity: `≥ ${e.reqLegs}` })] : []),
     ...(tor.design ? [
       check(U('rcSheets.v.al'), e.ok.al, { clause: '8.2', demand: `${fmt(tor.asl)} cm²`, capacity: `${fmt(e.alProvided)} cm²`, ratio: ratioOf(tor.asl, e.alProvided) }),
       check(U('rcSheets.v.torsionSection'), e.ok.torsionSection, { clause: '8.2', demand: `${fmt(sec.vt)} kN`, capacity: `${fmt(sec.vtMax)} kN`, ratio: ratioOf(sec.vt, sec.vtMax) }),

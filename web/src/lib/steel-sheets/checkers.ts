@@ -3,6 +3,7 @@
  * ratio, the one that governs, and the member's verdict. A check the code requires and the checker
  * did not make keeps the member from passing, whatever the ratio of the rest.
  */
+import { searchOrder } from './built-up';
 import type { CheckRow } from '../design-contract';
 import type { EngineMessage } from '../codes/message';
 import { statusOfRatio } from '../design-contract/status';
@@ -11,7 +12,7 @@ import { EC3_SHEET } from '../engine/design/other-codes/steel-codes';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, CheckReading, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
-import { I_FAMILIES, familyByWeight, mayPass, type OptimiseMember } from '../engine/steel/profile-optimise';
+import { I_FAMILIES, mayPass, type OptimiseMember } from '../engine/steel/profile-optimise';
 import { amplifiedByCompression, checkSteelMember, heldOnFirstOrder } from '../engine/verification-service';
 import { resultsStore } from '../store/results.svelte';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
@@ -156,7 +157,7 @@ export interface SheetChecker {
  * What a proposed profile must meet besides passing: a ratio no higher than `target` (≤ 1), a depth
  * no greater than `maxDepth`, mm, and a weight no less than `minWeight`, kg/m (`floorOf`).
  */
-export interface ProposalCriteria { target?: number; maxDepth?: number; minWeight?: number }
+export interface ProposalCriteria { target?: number; maxDepth?: number; minWeight?: number; builtUp?: boolean; gapMm?: number }
 
 export const targetOf = (c?: ProposalCriteria) => Math.min(c?.target ?? 1, 1);
 export const fits = (p: SteelProfile, c?: ProposalCriteria) => !(c?.maxDepth && c.maxDepth > 0 && p.h > c.maxDepth) && !(c?.minWeight && p.weight < c.minWeight - 1e-9);
@@ -250,7 +251,7 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const target = targetOf(criteria);
       const head = new Set((worst ?? []).slice(0, SCREEN));
       const few = members.filter((m) => head.has(m.elementId));
-      for (const p of familyByWeight(family)) {
+      for (const p of searchOrder(family, criteria)) {
         if (!fits(p, criteria) || (I_FAMILIES.includes(family) && !mayPassEach(p, members, material))) continue;
         yield;
         if (few.length && few.length < members.length) {
@@ -372,7 +373,7 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
       if (!g) return null;
       const target = targetOf(criteria);
       const over = (t: Trial | null | undefined) => !t || t.verdict === 'fail' || t.ratio > target;
-      for (const p of familyByWeight(family)) {
+      for (const p of searchOrder(family, criteria)) {
         if (!fits(p, criteria) || !g.mayPass(p)) continue;
         yield;
         if (few.length && few.length < g.size && over(g.run(p, 0, few.length))) continue;

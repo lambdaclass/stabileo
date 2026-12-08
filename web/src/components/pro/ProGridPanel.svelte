@@ -9,6 +9,7 @@
    */
   import { tick, untrack } from 'svelte';
   import { similarityIssues } from '../../lib/model/similar-storeys';
+  import { freshLevelNames } from '../../lib/model/storeys';
   import { along } from '../../lib/axes/display';
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
@@ -46,7 +47,9 @@
   function addOnTop() {
     const h = readList(more), top = levels[levels.length - 1];
     if (!h || !top) return;
-    const made = levelsFromHeights(h, top.z).slice(1).map((l, i) => ({ ...l, name: `N${levels.length + i}` }));
+    const added = levelsFromHeights(h, top.z).slice(1);
+    const names = freshLevelNames(grid.levels, levels.length, added.length);
+    const made = added.map((l, i) => ({ ...l, name: names[i]! }));
     setGrid({ ...grid, levels: [...grid.levels, ...made] });
   }
 

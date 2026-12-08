@@ -2,20 +2,33 @@
   import { t } from '../../../lib/i18n';
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { STEEL_SHEET_CODE_LIST, STEEL_SHEET_CODES, type SteelSheetCode } from '../../../lib/steel-sheets/codes';
+  import { CIRSOC301_JS_ASSUMPTIONS } from '../../../lib/engine/design/adapters/cirsoc301-capabilities';
+  import { EC3 } from '../../../lib/engine/design/other-codes/steel-codes';
+  import Tip from './Tip.svelte';
 
   let { compact = false }: { compact?: boolean } = $props();
+  const AISC_ASSUMPTIONS = ['steelSheet.aisc.basis', 'steelSheet.aisc.loadHeight', 'steelSheet.aisc.slenderness', 'steelSheet.aisc.lv'];
+  const assumes = $derived(
+    steelSheets.code === 'cirsoc301-2018' ? CIRSOC301_JS_ASSUMPTIONS.map((k) => t(k)).join(' · ')
+      : steelSheets.code === 'aisc360-22' ? AISC_ASSUMPTIONS.map((k) => t(k)).join(' · ')
+        : t(EC3.coverageKey),
+  );
 </script>
 
 <label class="scp" class:compact>
   <span>{t('steelSheet.code')}</span>
-  <select value={steelSheets.code} onchange={(e) => steelSheets.setCode(e.currentTarget.value as SteelSheetCode)} disabled={steelSheets.busy} data-testid="steel-sheet-code">
-    {#each STEEL_SHEET_CODE_LIST as c (c)}<option value={c}>{STEEL_SHEET_CODES[c].name}{compact ? '' : ` · ${t(`steelSheet.country.${STEEL_SHEET_CODES[c].country}`)}`}</option>{/each}
-  </select>
+  <span class="scp-r">
+    <select value={steelSheets.code} onchange={(e) => steelSheets.setCode(e.currentTarget.value as SteelSheetCode)} disabled={steelSheets.busy} data-testid="steel-sheet-code">
+      {#each STEEL_SHEET_CODE_LIST as c (c)}<option value={c}>{STEEL_SHEET_CODES[c].name}{compact ? '' : ` · ${t(`steelSheet.country.${STEEL_SHEET_CODES[c].country}`)}`}</option>{/each}
+    </select>
+    {#if !compact}<Tip text={assumes} testid="steel-sheet-assumptions" />{/if}
+  </span>
 </label>
 
 <style>
   .scp { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; font-size: 0.72rem; color: var(--st-text-3); }
   .scp.compact { width: auto; }
+  .scp-r { display: inline-flex; align-items: center; gap: 6px; }
   .scp select { font: inherit; font-size: 0.76rem; font-weight: 600; height: 28px; padding: 0 6px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
   .scp select:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
 </style>

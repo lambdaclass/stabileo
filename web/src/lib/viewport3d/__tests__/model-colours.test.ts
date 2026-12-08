@@ -6,7 +6,7 @@ vi.hoisted(() => {
 import { modelStore } from '../../store/model.svelte';
 import { uiStore } from '../../store/ui.svelte';
 import '../../store/index';
-import { COLOUR_KEYS, SCHEMES, memberColourKey, modelColours, shellColourKey, shellFaceColour, usedColourKeys } from '../model-colours.svelte';
+import { colourSignature, COLOUR_KEYS, SCHEMES, memberColourKey, modelColours, shellColourKey, shellFaceColour, usedColourKeys } from '../model-colours.svelte';
 
 beforeEach(() => { modelStore.clear(); modelColours.scheme = 'distinct'; modelColours.reset(); modelColours.scheme = 'realistic'; modelColours.reset(); modelColours.scheme = 'distinct'; uiStore.analysisMode = 'pro'; uiStore.elementColorMode = 'uniform'; });
 
@@ -60,5 +60,18 @@ describe('the colours of a model by element', () => {
     modelColours.scheme = 'distinct';
     modelColours.reset();
     expect(modelColours.css('slab.joist')).toBe(SCHEMES.distinct['slab.joist']);
+  });
+});
+
+describe('what the colours by element read from the groups', () => {
+  const g = (id: number, data: unknown, elements: number[] = [1]) => ({ id, kind: 'physicalMember', data, members: { elements } });
+  it('changes when an element\'s typology or members change, not when a group that is no element does', () => {
+    const base = new Map([[1, g(1, { kind: 'beam', typology: 'dropped', provenance: 'declared' })]]);
+    const sig = colourSignature(base);
+    expect(colourSignature(new Map([[1, g(1, { kind: 'beam', typology: 'flat', provenance: 'declared' })]]))).not.toBe(sig);
+    expect(colourSignature(new Map([[1, g(1, { kind: 'beam', typology: 'dropped', provenance: 'declared' }, [1, 2])]]))).not.toBe(sig);
+    const withLoad = new Map<number, { id: number; kind: string; data: unknown; members: { elements?: number[] } }>(base);
+    withLoad.set(2, { id: 2, kind: 'floorLoad', data: { q: 2 }, members: {} });
+    expect(colourSignature(withLoad)).toBe(sig);
   });
 });

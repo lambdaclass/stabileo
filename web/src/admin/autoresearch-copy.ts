@@ -85,6 +85,50 @@ export interface AutoresearchAdminCopy {
   statuses: Record<AutoresearchRunStatus, string>;
   prev: string;
   next: string;
+  autoRefreshLabel: string;
+  autoRefreshOff: string;
+  fleetHeading: string;
+  fleetEmpty: string;
+  fleetOnline: string;
+  fleetStale: string;
+  fleetSlots: string;
+  fleetClaims: string;
+  fleetSeenAgo: string;
+  queueBoardHeading: string;
+  queueActiveLane: string;
+  queuePendingLane: string;
+  queueActiveEmpty: string;
+  queuePendingEmpty: string;
+  queueBatchBtn: string;
+  queueBatchRunning: string;
+  queueBatchResult: string;
+  queuePriorityLabel: string;
+  queueWorkersLabel: string;
+  queueRetriesLabel: string;
+  queueNotesLabel: string;
+  queueNotesPlaceholder: string;
+  priorityUp: string;
+  priorityDown: string;
+  requeueRun: string;
+  viewProof: string;
+  gpuWorkerCmdLabel: string;
+  chartsSpendTitle: string;
+  chartsModelsTitle: string;
+  chartsNoData: string;
+  chartsLegendUsd: string;
+  chartsLegendProved: string;
+  chartsColPreset: string;
+  chartsColRuns: string;
+  chartsColProved: string;
+  chartsColUsd: string;
+  chartsColCostPerProof: string;
+  proofModalTitle: string;
+  proofCopy: string;
+  proofCopied: string;
+  proofClose: string;
+  proofAxioms: string;
+  proofZeroSorry: string;
+  proofUnavailable: string;
 }
 
 const EN: AutoresearchAdminCopy = {
@@ -195,6 +239,50 @@ const EN: AutoresearchAdminCopy = {
   },
   prev: 'Previous',
   next: 'Next',
+  autoRefreshLabel: 'Auto-refresh',
+  autoRefreshOff: 'Off',
+  fleetHeading: 'Connected Autoresearch workers',
+  fleetEmpty: 'No workers have polled in the last 5 minutes. Start a Lean 4 worker below to claim jobs from the queue automatically.',
+  fleetOnline: 'Online',
+  fleetStale: 'Idle',
+  fleetSlots: '{n}× slots',
+  fleetClaims: '{n} claimed',
+  fleetSeenAgo: '{s}s ago',
+  queueBoardHeading: 'Live job queue',
+  queueActiveLane: 'Running / claimed',
+  queuePendingLane: 'Queued (next to claim)',
+  queueActiveEmpty: 'No workers are currently executing a job.',
+  queuePendingEmpty: 'Queue is empty. Enqueue a problem or batch below.',
+  queueBatchBtn: 'Queue all unsolved (OP-01..OP-12)',
+  queueBatchRunning: 'Queueing batch…',
+  queueBatchResult: 'Queued {enqueued} job(s) ({skipped} already active or proved)',
+  queuePriorityLabel: 'Priority (-10..100)',
+  queueWorkersLabel: 'Parallel workers (1..8)',
+  queueRetriesLabel: 'Auto-retries on lease loss (0..5)',
+  queueNotesLabel: 'Note (optional)',
+  queueNotesPlaceholder: 'e.g. Overnight Goedel-V3 4× sweep',
+  priorityUp: 'Raise priority',
+  priorityDown: 'Lower priority',
+  requeueRun: 'Requeue',
+  viewProof: 'View proof',
+  gpuWorkerCmdLabel: 'Vast.ai GPU worker (claims Vast + local-openai jobs):',
+  chartsSpendTitle: 'Daily spend & proofs (14d UTC)',
+  chartsModelsTitle: 'Model cost-effectiveness',
+  chartsNoData: 'No completed live runs yet.',
+  chartsLegendUsd: 'Daily spend (USD)',
+  chartsLegendProved: 'Day with >=1 verified proof',
+  chartsColPreset: 'Preset',
+  chartsColRuns: 'Runs',
+  chartsColProved: 'Proved',
+  chartsColUsd: 'Spend',
+  chartsColCostPerProof: '$ / proof',
+  proofModalTitle: 'Verified Lean 4 Proof',
+  proofCopy: 'Copy Lean proof',
+  proofCopied: 'Copied proof',
+  proofClose: 'Close',
+  proofAxioms: 'Verified axioms',
+  proofZeroSorry: '0 sorry · kernel checked',
+  proofUnavailable: 'Proof source was not uploaded for this run.',
 };
 
 const ES: AutoresearchAdminCopy = {
@@ -305,6 +393,50 @@ const ES: AutoresearchAdminCopy = {
   },
   prev: 'Anterior',
   next: 'Siguiente',
+  autoRefreshLabel: 'Auto-actualizar',
+  autoRefreshOff: 'Pausado',
+  fleetHeading: 'Workers de Autoresearch conectados',
+  fleetEmpty: 'Ningún worker consultó la cola en los últimos 5 minutos. Iniciá un worker Lean 4 abajo para tomar trabajos automáticamente.',
+  fleetOnline: 'En línea',
+  fleetStale: 'Inactivo',
+  fleetSlots: '{n}× paralelos',
+  fleetClaims: '{n} tomadas',
+  fleetSeenAgo: 'hace {s}s',
+  queueBoardHeading: 'Cola de trabajos en vivo',
+  queueActiveLane: 'En ejecución / tomadas',
+  queuePendingLane: 'En cola (próximas a tomar)',
+  queueActiveEmpty: 'No hay workers ejecutando trabajos en este momento.',
+  queuePendingEmpty: 'La cola está vacía. Encolá un problema o lote abajo.',
+  queueBatchBtn: 'Encolar todos sin resolver (OP-01..OP-12)',
+  queueBatchRunning: 'Encolando lote…',
+  queueBatchResult: 'Se encolaron {enqueued} trabajo(s) ({skipped} ya activos o demostrados)',
+  queuePriorityLabel: 'Prioridad (-10..100)',
+  queueWorkersLabel: 'Workers paralelos (1..8)',
+  queueRetriesLabel: 'Reintentos si cae el lease (0..5)',
+  queueNotesLabel: 'Nota (opcional)',
+  queueNotesPlaceholder: 'ej. Barrido nocturno Goedel-V3 4×',
+  priorityUp: 'Subir prioridad',
+  priorityDown: 'Bajar prioridad',
+  requeueRun: 'Reencolar',
+  viewProof: 'Ver prueba',
+  gpuWorkerCmdLabel: 'Worker GPU Vast.ai (toma trabajos Vast + local-openai):',
+  chartsSpendTitle: 'Gasto diario y pruebas (14d UTC)',
+  chartsModelsTitle: 'Costo-efectividad por modelo',
+  chartsNoData: 'Todavía no hay corridas pagas completadas.',
+  chartsLegendUsd: 'Gasto diario (USD)',
+  chartsLegendProved: 'Día con >=1 prueba verificada',
+  chartsColPreset: 'Preset',
+  chartsColRuns: 'Corridas',
+  chartsColProved: 'Probadas',
+  chartsColUsd: 'Gasto',
+  chartsColCostPerProof: '$ / prueba',
+  proofModalTitle: 'Prueba Lean 4 verificada',
+  proofCopy: 'Copiar prueba Lean',
+  proofCopied: 'Prueba copiada',
+  proofClose: 'Cerrar',
+  proofAxioms: 'Axiomas verificados',
+  proofZeroSorry: '0 sorry · verificado por kernel',
+  proofUnavailable: 'No se subió el código fuente de la prueba para esta corrida.',
 };
 
 const PT: AutoresearchAdminCopy = {
@@ -415,6 +547,50 @@ const PT: AutoresearchAdminCopy = {
   },
   prev: 'Anterior',
   next: 'Próxima',
+  autoRefreshLabel: 'Auto-atualizar',
+  autoRefreshOff: 'Pausado',
+  fleetHeading: 'Workers do Autoresearch conectados',
+  fleetEmpty: 'Nenhum worker consultou a fila nos últimos 5 minutos. Inicie um worker Lean 4 abaixo para puxar trabalhos automaticamente.',
+  fleetOnline: 'Online',
+  fleetStale: 'Inativo',
+  fleetSlots: '{n}× paralelos',
+  fleetClaims: '{n} puxadas',
+  fleetSeenAgo: 'há {s}s',
+  queueBoardHeading: 'Fila de trabalhos ao vivo',
+  queueActiveLane: 'Em execução / puxadas',
+  queuePendingLane: 'Na fila (próximas a puxar)',
+  queueActiveEmpty: 'Nenhum worker executando um trabalho agora.',
+  queuePendingEmpty: 'A fila está vazia. Enfileire um problema ou lote abaixo.',
+  queueBatchBtn: 'Enfileirar todos abertos (OP-01..OP-12)',
+  queueBatchRunning: 'Enfileirando lote…',
+  queueBatchResult: 'Enfileirados {enqueued} trabalho(s) ({skipped} já ativos ou provados)',
+  queuePriorityLabel: 'Prioridade (-10..100)',
+  queueWorkersLabel: 'Workers paralelos (1..8)',
+  queueRetriesLabel: 'Retentativas automáticas (0..5)',
+  queueNotesLabel: 'Nota (opcional)',
+  queueNotesPlaceholder: 'ex. Varredura noturna Goedel-V3 4×',
+  priorityUp: 'Aumentar prioridade',
+  priorityDown: 'Reduzir prioridade',
+  requeueRun: 'Reenfileirar',
+  viewProof: 'Ver prova',
+  gpuWorkerCmdLabel: 'Worker GPU Vast.ai (puxa trabalhos Vast + local-openai):',
+  chartsSpendTitle: 'Gasto diário e provas (14d UTC)',
+  chartsModelsTitle: 'Custo-benefício por modelo',
+  chartsNoData: 'Nenhuma execução real concluída ainda.',
+  chartsLegendUsd: 'Gasto diário (USD)',
+  chartsLegendProved: 'Dia com >=1 prova verificada',
+  chartsColPreset: 'Preset',
+  chartsColRuns: 'Execuções',
+  chartsColProved: 'Provadas',
+  chartsColUsd: 'Gasto',
+  chartsColCostPerProof: '$ / prova',
+  proofModalTitle: 'Prova Lean 4 verificada',
+  proofCopy: 'Copiar prova Lean',
+  proofCopied: 'Prova copiada',
+  proofClose: 'Fechar',
+  proofAxioms: 'Axiomas verificados',
+  proofZeroSorry: '0 sorry · checado pelo kernel',
+  proofUnavailable: 'O código da prova não foi enviado para esta execução.',
 };
 
 const BY_LOCALE: Record<string, AutoresearchAdminCopy> = { en: EN, es: ES, pt: PT };

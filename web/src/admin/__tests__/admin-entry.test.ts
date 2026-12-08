@@ -101,6 +101,8 @@ describe('the admin entry in vite.config.ts', () => {
     const cases: [string, string][] = [
       ['/', '/admin.html'],
       ['/?page=2&q=ada', '/admin.html?page=2&q=ada'],
+      ['/users', '/admin.html'],
+      ['/users?page=2&q=ada', '/admin.html?page=2&q=ada'],
       ['/settings', '/admin.html'],
       ['/settings/', '/admin.html'],
       ['/autoresearch', '/admin.html'],

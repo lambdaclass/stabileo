@@ -28,6 +28,8 @@
     label: (code: string) => string;
     /** Hidden unless the page's own styles show it on the button in place of the name. */
     short?: (code: string) => string;
+    /** What the closed button shows, when it should be shorter than the list entry. */
+    valueLabel?: (code: string) => string;
     onChange: (code: string) => void;
     /** For the screen reader, since the button shows only a language name. */
     ariaLabel: string;
@@ -37,18 +39,35 @@
   }
 
   let {
-    value, options, label, short, onChange, ariaLabel, drop = 'down', testid = 'locale-select',
+    value, options, label, short, valueLabel, onChange, ariaLabel, drop = 'down', testid = 'locale-select',
   }: Props = $props();
 
   let open = $state(false);
+  let flipped = $state(false);
   let active = $state(0);
   let button = $state<HTMLButtonElement | null>(null);
   let list = $state<HTMLDivElement | null>(null);
 
   function show() {
     active = Math.max(options.indexOf(value), 0);
+    flipped = false;
     open = true;
   }
+
+  function clipBox(el: HTMLElement): { top: number; bottom: number } {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      if (getComputedStyle(p).overflowY !== 'visible') return p.getBoundingClientRect();
+    }
+    return { top: 0, bottom: window.innerHeight };
+  }
+
+  $effect(() => {
+    if (!open || flipped || drop === 'up' || !list || !button) return;
+    const clip = clipBox(button);
+    const head = button.getBoundingClientRect();
+    const height = list.getBoundingClientRect().height;
+    if (head.bottom + height > clip.bottom && head.top - clip.top > clip.bottom - head.bottom) flipped = true;
+  });
 
   function choose(code: string) {
     onChange(code);
@@ -89,7 +108,7 @@
   meant to assert a locale. A native `<select>` gave this for free
   through `toHaveValue`; a drawn list has to say it.
 -->
-<div class="ls" class:up={drop === 'up'} data-testid={testid} data-value={value}>
+<div class="ls" class:up={drop === 'up' || flipped} data-testid={testid} data-value={value}>
   <button
     bind:this={button}
     class="ls-btn"
@@ -102,7 +121,7 @@
     onkeydown={onKey}
     data-testid="{testid}-button"
   >
-    <span class="ls-value">{label(value)}</span>
+    <span class="ls-value">{(valueLabel ?? label)(value)}</span>
     {#if short}<span class="ls-short">{short(value)}</span>{/if}
     <span class="ls-caret" aria-hidden="true"></span>
   </button>

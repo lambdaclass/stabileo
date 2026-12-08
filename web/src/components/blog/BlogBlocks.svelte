@@ -10,6 +10,7 @@
   import { publicI18n } from '../../lib/i18n/store.svelte';
   import PostEmbed from './PostEmbed.svelte';
   import CoveragePanel from './CoveragePanel.svelte';
+  import GlossaryExplorer from './GlossaryExplorer.svelte';
   import Shot from '../landing/Shot.svelte';
   import PublicLink from '../landing/PublicLink.svelte';
   import { smartQuotes as q } from '../../lib/blog/typography';
@@ -65,7 +66,7 @@
       <a href={`/app/${block.mode ?? 'basic'}?${block.query}`} class="link-arrow" rel="noopener" target="_blank">{block.label}</a>
     </aside>
   {:else if block.k === 'img'}
-    <figure class="post-figure post-shot">
+    <figure class="post-figure post-shot" class:post-shot--cutout={block.cutout}>
       <Shot base={block.base} w={block.w} h={block.h} alt={block.alt} sizes="(max-width: 760px) 92vw, (min-width: 1100px) 960px, 768px" />
       <figcaption>{q(block.caption)}</figcaption>
     </figure>
@@ -93,6 +94,8 @@
     </figure>
   {:else if block.k === 'coverage'}
     <CoveragePanel labels={block.labels} />
+  {:else if block.k === 'glossary'}
+    <GlossaryExplorer {block} />
   {:else if block.k === 'embed'}
     <PostEmbed query={block.query} mode={block.mode} label={block.label} />
   {:else if block.k === 'table'}

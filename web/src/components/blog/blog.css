@@ -540,6 +540,11 @@
   border-radius: var(--lp-radius);
 }
 
+.landing.blog .post-shot--cutout img {
+  border: none;
+  border-radius: 0;
+}
+
 .landing.blog .post-figure figcaption {
   margin-top: 0.65rem;
   font-size: 0.8rem;

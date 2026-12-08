@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 import os
 from pathlib import Path
+import threading
 import time
 from typing import Callable
 import uuid
@@ -41,6 +43,7 @@ class RunOutcome:
     attempts: int
     stop_reason: str
     output_file: Path | None = None
+    axioms: list[str] | None = None
 
 
 def build_initial_messages(problem: OpenProblem) -> list[dict[str, str]]:
@@ -60,11 +63,19 @@ def build_repair_messages(
     problem: OpenProblem,
     previous_code: str,
     diagnostics: str,
+    previous_status: str = "",
 ) -> list[dict[str, str]]:
+    extra = ""
+    if previous_status == "signature_rejected":
+        extra = (
+            "\nIMPORTANT: Your previous attempt modified the theorem signature or helper definitions. "
+            f"Copy this exact Lean 4 block verbatim and replace ONLY `sorry`:\n```lean\n{problem.lean_block}\n```\n"
+        )
     user_prompt = (
         f"Your previous Lean 4 proof attempt for {problem.problem_id} ({problem.theorem_name}) failed.\n\n"
         f"Previous attempt:\n```lean\n{previous_code}\n```\n\n"
-        f"Lean 4 verifier diagnostics:\n```\n{diagnostics}\n```\n\n"
+        f"Lean 4 verifier diagnostics:\n```\n{diagnostics}\n```\n"
+        f"{extra}\n"
         "Fix every error while keeping every helper definition and the exact theorem statement verbatim, "
         "with zero `sorry` and only standard axioms `[propext, Classical.choice, Quot.sound]`. "
         "Return one complete ```lean ... ``` code block."
@@ -73,6 +84,39 @@ def build_repair_messages(
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_prompt},
     ]
+
+
+_STATUS_REPAIR_RANK = {
+    "lean_error": 0,
+    "sorry_rejected": 1,
+    "axiom_rejected": 2,
+    "signature_rejected": 3,
+}
+
+
+def _diag_sort_key(status: str, diag: str) -> tuple[int, int]:
+    return (_STATUS_REPAIR_RANK.get(status, 9), len(diag) if diag else 10**9)
+
+
+def _write_proof_exclusive(out_dir: Path, base_stem: str, content: str) -> Path:
+    """Create a verified Lean proof file without following symlinks or overwriting existing files."""
+    if out_dir.is_symlink():
+        raise OSError(f"Refusing to write proof into symlinked output directory: {out_dir}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if out_dir.is_symlink():
+        raise OSError(f"Refusing to write proof into symlinked output directory: {out_dir}")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    for attempt in range(8):
+        name = f"{base_stem}.lean" if attempt == 0 else f"{base_stem}_{uuid.uuid4().hex[:6]}.lean"
+        target = out_dir / name
+        try:
+            fd = os.open(target, flags, 0o644)
+        except FileExistsError:
+            continue
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        return target
+    raise OSError(f"Unable to allocate unique proof output path in {out_dir}")
 
 
 VerifyFn = Callable[[Path, OpenProblem, str, int], VerifyResult]
@@ -93,19 +137,33 @@ def _solve_one_problem(
     gpu_instance: VastInstance | None,
     verify_fn: VerifyFn,
     monotonic_fn: Callable[[], float],
+    provider_error_streak: list[int] | None = None,
+    run_deadline_m: float | None = None,
 ) -> RunOutcome:
     attempts = 0
+    attempts_lock = threading.Lock()
+    proof_written = False
+    streak = provider_error_streak if provider_error_streak is not None else [0]
+    max_consecutive_provider_errors = max(8, cfg.samples_per_round * 2)
     prev_round_code = ""
     prev_round_diag = ""
+    prev_round_status = ""
 
-    for round_idx in range(cfg.rounds):
-        # Snapshot round r-1 feedback so every sample in round r independently repairs round r-1.
-        seed_code = prev_round_code
-        seed_diag = prev_round_diag
-        round_last_code = ""
-        round_last_diag = ""
+    def _run_one_sample(
+        round_idx: int,
+        sample_idx: int,
+        seed_code: str,
+        seed_diag: str,
+        seed_status: str,
+        round_stop: threading.Event,
+    ) -> tuple[str, str, str, Path | None, list[str] | None]:
+        nonlocal attempts, proof_written
+        if round_stop.is_set():
+            return ("skipped", "", "", None, None)
 
-        for sample_idx in range(cfg.samples_per_round):
+        with attempts_lock:
+            if round_stop.is_set():
+                return ("skipped", "", "", None, None)
             if gpu_instance is not None:
                 gpu_instance.bill_elapsed(
                     store,
@@ -118,42 +176,48 @@ def _solve_one_problem(
                 )
             ok_budget, stop_reason = store.check_budget(cfg.budget, run_id)
             if not ok_budget:
-                return RunOutcome(
-                    run_id=run_id,
-                    problem_id=problem.problem_id,
-                    proved=False,
-                    attempts=attempts,
-                    stop_reason=stop_reason,
+                round_stop.set()
+                return ("budget_stop", "", stop_reason, None, None)
+            if run_deadline_m is not None and monotonic_fn() >= run_deadline_m:
+                round_stop.set()
+                return (
+                    "budget_stop",
+                    "",
+                    f"per-run GPU time cap reached (>= {cfg.budget.max_gpu_minutes_per_run:.1f}m)",
+                    None,
+                    None,
                 )
             if attempts >= cfg.budget.max_attempts_per_problem:
-                return RunOutcome(
-                    run_id=run_id,
-                    problem_id=problem.problem_id,
-                    proved=False,
-                    attempts=attempts,
-                    stop_reason=f"max attempts reached ({cfg.budget.max_attempts_per_problem})",
+                round_stop.set()
+                return (
+                    "max_attempts",
+                    "",
+                    f"max attempts reached ({cfg.budget.max_attempts_per_problem})",
+                    None,
+                    None,
                 )
+            attempts += 1
 
-            messages = (
-                build_initial_messages(problem)
-                if round_idx == 0 or not seed_diag
-                else build_repair_messages(problem, seed_code, seed_diag)
+        messages = (
+            build_initial_messages(problem)
+            if round_idx == 0 or not seed_diag
+            else build_repair_messages(problem, seed_code, seed_diag, previous_status=seed_status)
+        )
+        t0 = monotonic_fn()
+        print(
+            f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} requesting proof from {cfg.effective_model} ...",
+            flush=True,
+        )
+        try:
+            comp: CompletionResult = client.chat(
+                messages,
+                temperature=cfg.preset.temperature,
+                top_p=cfg.preset.top_p,
+                max_tokens=cfg.preset.max_tokens,
             )
-            t0 = monotonic_fn()
-            print(
-                f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} requesting proof from {cfg.effective_model} ...",
-                flush=True,
-            )
-            try:
-                comp: CompletionResult = client.chat(
-                    messages,
-                    temperature=cfg.preset.temperature,
-                    top_p=cfg.preset.top_p,
-                    max_tokens=cfg.preset.max_tokens,
-                )
-            except ProviderError as exc:
-                attempts += 1
-                dt = monotonic_fn() - t0
+        except ProviderError as exc:
+            dt = monotonic_fn() - t0
+            with attempts_lock:
                 if gpu_instance is not None:
                     gpu_instance.bill_elapsed(
                         store,
@@ -176,45 +240,102 @@ def _solve_one_problem(
                             note=f"r{round_idx + 1}.s{sample_idx + 1}: {str(exc)[:160]}",
                         )
                     )
-                print(
-                    f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} -> provider_error ({dt:.1f}s): {exc}",
-                    flush=True,
-                )
-                continue
-            attempts += 1
-            candidate = extract_lean_candidate(comp.content)
-            vr = verify_fn(lean_root, problem, candidate, cfg.lean_timeout_s)
-            dt = monotonic_fn() - t0
+                streak[0] += 1
+                if streak[0] >= max_consecutive_provider_errors:
+                    round_stop.set()
             print(
-                f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} -> {vr.status} "
-                f"(in={comp.prompt_tokens}, out={comp.completion_tokens}, reasoning={comp.reasoning_chars}ch, {dt:.1f}s)",
+                f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} -> provider_error ({dt:.1f}s): {exc}",
                 flush=True,
             )
-            if not vr.ok and vr.diagnostics:
-                preview = " | ".join(line.strip() for line in vr.diagnostics.splitlines()[:4] if line.strip())
-                print(f"[{problem.problem_id}]   diag: {preview[:260]}", flush=True)
+            return ("provider_error", "", str(exc), None, None)
 
-            store.append_event(
-                ConsumptionEvent(
-                    timestamp=utc_now(),
-                    run_id=run_id,
-                    problem_id=problem.problem_id,
-                    provider=cfg.preset.provider,
-                    model=cfg.effective_model,
-                    prompt_tokens=comp.prompt_tokens,
-                    completion_tokens=comp.completion_tokens,
-                    api_usd=round(comp.api_usd, 6),
-                    status=vr.status,
-                    note=f"r{round_idx + 1}.s{sample_idx + 1}",
-                )
+        with attempts_lock:
+            streak[0] = 0
+
+        candidate = extract_lean_candidate(comp.content)
+        vr = verify_fn(lean_root, problem, candidate, cfg.lean_timeout_s)
+        dt = monotonic_fn() - t0
+        print(
+            f"[{problem.problem_id}] r{round_idx + 1}.s{sample_idx + 1} -> {vr.status} "
+            f"(in={comp.prompt_tokens}, out={comp.completion_tokens}, reasoning={comp.reasoning_chars}ch, {dt:.1f}s)",
+            flush=True,
+        )
+        if not vr.ok and vr.diagnostics:
+            preview = " | ".join(line.strip() for line in vr.diagnostics.splitlines()[:4] if line.strip())
+            print(f"[{problem.problem_id}]   diag: {preview[:260]}", flush=True)
+
+        store.append_event(
+            ConsumptionEvent(
+                timestamp=utc_now(),
+                run_id=run_id,
+                problem_id=problem.problem_id,
+                provider=cfg.preset.provider,
+                model=cfg.effective_model,
+                prompt_tokens=comp.prompt_tokens,
+                completion_tokens=comp.completion_tokens,
+                api_usd=round(comp.api_usd, 6),
+                status=vr.status,
+                note=f"r{round_idx + 1}.s{sample_idx + 1}",
             )
+        )
 
-            if vr.ok:
-                out_dir = lean_root / "AutoresearchOut"
-                out_dir.mkdir(parents=True, exist_ok=True)
-                out_file = out_dir / f"{problem.problem_id.replace('-', '_')}_{run_id}.lean"
-                header = "" if "import Mathlib" in candidate else "import Mathlib\n\n"
-                out_file.write_text(header + candidate + "\n", encoding="utf-8")
+        if vr.ok:
+            out_file: Path | None = None
+            with attempts_lock:
+                round_stop.set()
+                if not proof_written:
+                    proof_written = True
+                    out_dir = cfg.output_dir if cfg.output_dir is not None else (lean_root / "AutoresearchOut")
+                    header = "" if "import Mathlib" in candidate else "import Mathlib\n\n"
+                    out_file = _write_proof_exclusive(
+                        out_dir,
+                        f"{problem.problem_id.replace('-', '_')}_{run_id}",
+                        header + candidate + "\n",
+                    )
+            axioms = list(vr.axioms) if vr.axioms is not None else None
+            return ("proved", candidate, vr.diagnostics, out_file, axioms)
+        return (vr.status, candidate, vr.diagnostics, None, None)
+
+    for round_idx in range(cfg.rounds):
+        # Snapshot round r-1 feedback so every sample in round r independently repairs round r-1.
+        seed_code = prev_round_code
+        seed_diag = prev_round_diag
+        seed_status = prev_round_status
+        best_rank: tuple[int, int] | None = None
+        best_code = ""
+        best_diag = ""
+        best_status = ""
+        early_stop_reason = ""
+        round_stop = threading.Event()
+        effective_workers = max(1, min(int(getattr(cfg, "workers", 1) or 1), cfg.samples_per_round))
+
+        if effective_workers == 1:
+            results = []
+            for sample_idx in range(cfg.samples_per_round):
+                res = _run_one_sample(round_idx, sample_idx, seed_code, seed_diag, seed_status, round_stop)
+                results.append(res)
+                if res[0] in ("proved", "budget_stop", "max_attempts") or round_stop.is_set():
+                    break
+        else:
+            results = []
+            with ThreadPoolExecutor(max_workers=effective_workers) as pool:
+                futs = [
+                    pool.submit(
+                        _run_one_sample,
+                        round_idx,
+                        sample_idx,
+                        seed_code,
+                        seed_diag,
+                        seed_status,
+                        round_stop,
+                    )
+                    for sample_idx in range(cfg.samples_per_round)
+                ]
+                for fut in as_completed(futs):
+                    results.append(fut.result())
+
+        for status, cand, diag, out_file, axioms in results:
+            if status == "proved" and out_file is not None:
                 return RunOutcome(
                     run_id=run_id,
                     problem_id=problem.problem_id,
@@ -222,13 +343,34 @@ def _solve_one_problem(
                     attempts=attempts,
                     stop_reason="proved",
                     output_file=out_file,
+                    axioms=axioms,
                 )
-            round_last_code = candidate
-            round_last_diag = vr.diagnostics
+            if status in ("budget_stop", "max_attempts") and not early_stop_reason:
+                early_stop_reason = diag
+            elif status not in ("skipped", "provider_error", "proved") and diag:
+                rank = _diag_sort_key(status, diag)
+                if best_rank is None or rank < best_rank:
+                    best_rank = rank
+                    best_code = cand
+                    best_diag = diag
+                    best_status = status
 
-        if round_last_diag:
-            prev_round_code = round_last_code
-            prev_round_diag = round_last_diag
+        if not early_stop_reason and streak[0] >= max_consecutive_provider_errors:
+            early_stop_reason = f"provider_unreachable ({streak[0]} consecutive provider errors)"
+
+        if early_stop_reason:
+            return RunOutcome(
+                run_id=run_id,
+                problem_id=problem.problem_id,
+                proved=False,
+                attempts=attempts,
+                stop_reason=early_stop_reason,
+            )
+
+        if best_diag:
+            prev_round_code = best_code
+            prev_round_diag = best_diag
+            prev_round_status = best_status
 
     return RunOutcome(
         run_id=run_id,
@@ -279,32 +421,105 @@ def run_problems_loop(
 
         def _execute_all(client: OpenAICompatClient, gpu_instance: VastInstance | None = None) -> list[RunOutcome]:
             outcomes: list[RunOutcome] = []
-            for prob in problems:
-                ok_budget, stop_reason = store.check_budget(cfg.budget, run_id)
-                if not ok_budget:
-                    outcomes.append(
-                        RunOutcome(
-                            run_id=run_id,
-                            problem_id=prob.problem_id,
-                            proved=False,
-                            attempts=0,
-                            stop_reason=stop_reason,
-                        )
-                    )
+            proved_ids: set[str] = set()
+            provider_error_streak = [0]
+            run_start_m = monotonic_fn()
+            run_deadline_m = (
+                run_start_m + cfg.budget.max_gpu_minutes_per_run * 60.0
+                if cfg.budget.max_gpu_minutes_per_run > 0
+                else None
+            )
+            pass_num = 0
+            while True:
+                pass_num += 1
+                remaining = [p for p in problems if p.problem_id not in proved_ids]
+                if not remaining:
                     break
-                outcome = _solve_one_problem(
-                    run_id=run_id,
-                    lean_root=lean_root,
-                    store=store,
-                    problem=prob,
-                    cfg=cfg,
-                    client=client,
-                    gpu_instance=gpu_instance,
-                    verify_fn=verify_fn,
-                    monotonic_fn=monotonic_fn,
-                )
-                outcomes.append(outcome)
-                if not store.is_enabled():
+                if pass_num > 1:
+                    print(
+                        f"[pass {pass_num}] cycling over {len(remaining)} remaining problem(s): "
+                        f"{','.join(p.problem_id for p in remaining)}",
+                        flush=True,
+                    )
+                budget_hit = False
+                pass_attempts = 0
+                for prob in remaining:
+                    if (
+                        cfg.budget.max_gpu_minutes_per_run > 0
+                        and (monotonic_fn() - run_start_m) >= cfg.budget.max_gpu_minutes_per_run * 60.0
+                    ):
+                        elapsed_m = (monotonic_fn() - run_start_m) / 60.0
+                        outcomes.append(
+                            RunOutcome(
+                                run_id=run_id,
+                                problem_id=prob.problem_id,
+                                proved=False,
+                                attempts=0,
+                                stop_reason=(
+                                    f"per-run GPU time cap reached ({elapsed_m:.1f}m >= "
+                                    f"{cfg.budget.max_gpu_minutes_per_run:.1f}m)"
+                                ),
+                            )
+                        )
+                        budget_hit = True
+                        break
+                    ok_budget, stop_reason = store.check_budget(cfg.budget, run_id)
+                    if not ok_budget:
+                        outcomes.append(
+                            RunOutcome(
+                                run_id=run_id,
+                                problem_id=prob.problem_id,
+                                proved=False,
+                                attempts=0,
+                                stop_reason=stop_reason,
+                            )
+                        )
+                        budget_hit = True
+                        break
+                    outcome = _solve_one_problem(
+                        run_id=run_id,
+                        lean_root=lean_root,
+                        store=store,
+                        problem=prob,
+                        cfg=cfg,
+                        client=client,
+                        gpu_instance=gpu_instance,
+                        verify_fn=verify_fn,
+                        monotonic_fn=monotonic_fn,
+                        provider_error_streak=provider_error_streak,
+                        run_deadline_m=run_deadline_m,
+                    )
+                    outcomes.append(outcome)
+                    pass_attempts += outcome.attempts
+                    if outcome.proved:
+                        proved_ids.add(prob.problem_id)
+                    stats = store.summary(run_id=run_id)
+                    rate = (
+                        stats["attempts_total"] / (stats["gpu_minutes_run"] / 60.0)
+                        if stats["gpu_minutes_run"] > 0.5
+                        else 0.0
+                    )
+                    print(
+                        f"[summary] run={run_id} pass={pass_num} last={prob.problem_id}({outcome.stop_reason}) "
+                        f"usd_run=${stats['usd_run']:.4f} gpu_run={stats['gpu_minutes_run']:.1f}m "
+                        f"attempts={stats['attempts_total']} proved={len(stats['proved_problems'])} "
+                        f"rate={rate:.1f}/hr",
+                        flush=True,
+                    )
+                    if not store.is_enabled() or outcome.stop_reason.startswith("provider_unreachable"):
+                        budget_hit = True
+                        break
+                if (
+                    budget_hit
+                    or not cfg.loop_until_budget
+                    or pass_attempts == 0
+                    or not store.check_budget(cfg.budget, run_id)[0]
+                ):
+                    break
+                if (
+                    cfg.budget.max_gpu_minutes_per_run > 0
+                    and (monotonic_fn() - run_start_m) >= cfg.budget.max_gpu_minutes_per_run * 60.0
+                ):
                     break
             return outcomes
 
@@ -333,6 +548,8 @@ def run_problems_loop(
             label = problems[0].problem_id if len(problems) == 1 else "ALL"
             summary = store.summary(run_id=run_id)
             rem_gpu_s = (cfg.budget.max_gpu_minutes_per_day - summary["gpu_minutes_today"]) * 60.0
+            if cfg.budget.max_gpu_minutes_per_run > 0:
+                rem_gpu_s = min(rem_gpu_s, (cfg.budget.max_gpu_minutes_per_run - summary["gpu_minutes_run"]) * 60.0)
             eff_max_dph = cfg.vast_max_dph_override if cfg.vast_max_dph_override is not None else cfg.preset.vast_max_dph_usd
             rem_usd = min(
                 cfg.budget.max_usd_per_run - summary["usd_run"],
