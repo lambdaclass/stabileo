@@ -737,7 +737,7 @@
         touch screen, where a mis-tap places a node.
       -->
       <div class="rb-quick" data-testid="rb-quick">
-        <PhoneFileMenu pro={false} onProject={() => { onOpenPanel('project'); openCluster = null; }}>
+        <PhoneFileMenu pro={false} onProject={() => { onOpenPanel('project'); openCluster = null; }} onNew={() => onOpenPanel(null)}>
           {#snippet trigger({ open, toggle, label })}
             <button
               class="rb-quick-btn"

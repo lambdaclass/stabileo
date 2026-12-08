@@ -52,3 +52,15 @@ test('@smoke a new project closes the sheet so its start card is not underneath 
   const card = (await page.getByTestId('start-card').boundingBox())!;
   expect(card.y + card.height).toBeLessThanOrEqual(844);
 });
+
+test('@smoke a new project closes the sheet with no start card to do it', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('stabileo-start-card', 'off'); } catch { /* private */ } });
+  await boot(page);
+  await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
+  await page.getByTestId('rb-cmd-model').tap();
+  await expect(page.getByTestId('basic-panel')).toBeVisible();
+  await page.getByTestId('hdr-project').tap();
+  await page.getByTestId('fm-new').tap();
+  await expect(page.getByTestId('start-card')).toHaveCount(0);
+  await expect(page.getByTestId('basic-panel')).toHaveCount(0);
+});

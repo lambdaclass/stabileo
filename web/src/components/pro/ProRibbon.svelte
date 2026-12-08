@@ -260,12 +260,12 @@
    * copy of every stage's commands is measured: the stages turn to glyphs only when some stage
    * cannot fit beside them, so at a given width Move, Selection, View and the stages stay put,
    * and only the commands to their right give up room — tighter cells, then names on two smaller
-   * lines, then icons without names, then no group captions. Only a change of width or language measures again.
+   * lines, then icons without names, then no group captions, then a group's menus as one. Only a change of width or language measures again.
    */
   let navEl: HTMLElement | undefined = $state();
   let leftLevel = $state(0);
   let measured = $state<Record<string, number>>({});
-  const GROUP_STEPS = 5;
+  const GROUP_STEPS = 6;
   function fit(): void {
     const nav = navEl;
     if (!nav || !ribbonOpen) { leftLevel = 0; measured = {}; return; }
@@ -415,7 +415,8 @@
     <section class="pr-group" data-group={live ? g.id : undefined}>
       <div class="pr-cmds">
         {#if g.menus}
-          {#each g.menus as mm (mm.id)}{@render moreMenu(mm, live)}{/each}
+          <div class="pr-menus-each">{#each g.menus as mm (mm.id)}{@render moreMenu(mm, live)}{/each}</div>
+          <div class="pr-menus-one">{@render moreMenu({ id: g.id, labelKey: g.labelKey, icon: g.icon, cmds: g.cmds }, live)}</div>
         {:else}
           {#each g.cmds as c (c.id)}
             {#if c.id === 'solve'}{@render solveCell(c, live)}{:else}{@render cmd(c, false, live)}{/if}
@@ -674,14 +675,18 @@
   :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd { min-width: 36px; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='3'], [data-fit='4']) .pr-cmd-label { display: none; }
   :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='3'] .pr-cmd { min-width: 32px; padding-left: 0.2rem; padding-right: 0.2rem; }
-  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='4'], [data-fit='5']) .pr-group-label { display: none; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='4'], [data-fit='5'], [data-fit='6']) .pr-group-label { display: none; }
   :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='4'] .pr-group { padding-left: 0.2rem; padding-right: 0.2rem; }
   :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='4'] .pr-cmd { min-width: 30px; padding-left: 0.15rem; padding-right: 0.15rem; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-group { padding-left: 0.1rem; padding-right: 0.1rem; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-cmd { min-width: 24px; padding-left: 0.05rem; padding-right: 0.05rem; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-cmds { gap: 0; }
-  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5']) .pr-sub-label { display: none; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='5'] .pr-cmd-label { display: none; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-group { padding-left: 0.1rem; padding-right: 0.1rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmd { min-width: 24px; padding-left: 0.05rem; padding-right: 0.05rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmds { gap: 0; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6']) .pr-sub-label { display: none; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmd-label { display: none; }
+  .pr-menus-each { display: contents; }
+  .pr-menus-one { display: none; }
+  :is(.pr-groups, .pr-copy)[data-fit='6'] .pr-menus-each { display: none; }
+  :is(.pr-groups, .pr-copy)[data-fit='6'] .pr-menus-one { display: contents; }
   /* And for the stages, only when some stage cannot fit beside them at this width. */
   .pro-ribbon[data-left='1'] .pr-stages { width: 38px; }
   .pro-ribbon[data-left='1'] .pr-stage { justify-content: center; padding: 0; }

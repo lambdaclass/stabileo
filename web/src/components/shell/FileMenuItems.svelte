@@ -8,8 +8,8 @@
   import { projectSettings } from '../../lib/store/project-settings.svelte';
   import { proPhoneStage } from '../../lib/pro/phone-stage.svelte';
 
-  type Props = { pro: boolean; onProject: () => void; onDone: () => void };
-  let { pro, onProject, onDone }: Props = $props();
+  type Props = { pro: boolean; onProject: () => void; onDone: () => void; onNew?: () => void };
+  let { pro, onProject, onDone, onNew }: Props = $props();
 
   const mod = typeof navigator !== 'undefined' && navigator.platform?.includes('Mac') ? '⌘' : 'Ctrl';
 
@@ -44,7 +44,7 @@
   }
 </script>
 
-<button role="menuitem" class="fm-item" onclick={() => run(() => { tabManager.createTab(); if (pro && uiStore.isMobile) { proPhoneStage.settle(); uiStore.rightDrawerOpen = false; } })} data-testid="fm-new">
+<button role="menuitem" class="fm-item" onclick={() => run(() => { tabManager.createTab(); if (pro && uiStore.isMobile) { proPhoneStage.settle(); uiStore.rightDrawerOpen = false; } onNew?.(); })} data-testid="fm-new">
   <Icon name="file" size={15} /><span>{t('appShell.newProject')}</span>
 </button>
 <button role="menuitem" class="fm-item" onclick={() => run(() => accountGate.guard('open', chooseFile))} data-testid="fm-open">

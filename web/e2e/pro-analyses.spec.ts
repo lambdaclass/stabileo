@@ -293,3 +293,19 @@ test.describe('@smoke PRO analyses', () => {
     await expect.poll(() => element.evaluate((s: HTMLSelectElement) => s.selectedIndex)).toBe(0);
   });
 });
+
+test('@smoke on the narrowest desktop the analysis menus become one, and no command leaves the ribbon', async ({ pro: page }) => {
+  await page.setViewportSize({ width: 768, height: 800 });
+  await page.getByTestId('pr-stage-analyse').click();
+  const groups = page.locator('.pr-groups');
+  await expect(groups).toHaveAttribute('data-fit', '6');
+  const cut = await groups.evaluate((g) => {
+    const right = g.getBoundingClientRect().right;
+    return [...g.querySelectorAll('.pr-cmd')].filter((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && r.right > right + 1; }).length;
+  });
+  expect(cut).toBe(0);
+  await expect(page.getByTestId('pr-more-dynamics')).toBeHidden();
+  await page.getByTestId('pr-more-advancedAnalysis').click();
+  await page.getByTestId('pr-cmd-secondOrder').click();
+  await expect(page.getByTestId('adv-panel')).toHaveAttribute('data-analysis', 'secondOrder');
+});

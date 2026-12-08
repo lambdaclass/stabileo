@@ -63,11 +63,7 @@
     if (!k) return;
     buildingUi.setMaterial(k, modelStore.addMaterial(toMaterialFields(choice) as never));
   }
-  const shown = (k: BuildingMaterialKind) => {
-    const list = of(k);
-    const id = buildingUi.material(k);
-    return list.some((m) => m.id === id) ? id : (list[0]?.id ?? '');
-  };
+  const shown = (k: BuildingMaterialKind) => (of(k).length ? buildingUi.material(k) : '');
   function grade(name: string) {
     const g = REBAR_GRADES.find((x) => x.name === name);
     if (g) patchDesignData({ rebarGrade: g.name, rebarFy: g.fy });

@@ -6,9 +6,11 @@
   type Props = {
     pro: boolean;
     onProject: () => void;
+    /** After File → New: a phone shell closes the sheet the old model had open. */
+    onNew?: () => void;
     trigger: Snippet<[{ open: boolean; toggle: (e: MouseEvent) => void; label: string }]>;
   };
-  let { pro, onProject, trigger }: Props = $props();
+  let { pro, onProject, onNew, trigger }: Props = $props();
 
   let open = $state(false);
   let top = $state(0);
@@ -32,7 +34,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div class="pfm-backdrop" onclick={() => (open = false)}></div>
   <div class="pfm-pop" role="menu" style:top="{top}px" style:left="{left}px" data-testid="phone-file-menu">
-    <FileMenuItems {pro} {onProject} onDone={() => (open = false)} />
+    <FileMenuItems {pro} {onProject} {onNew} onDone={() => (open = false)} />
   </div>
 {/if}
 
