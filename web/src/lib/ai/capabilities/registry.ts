@@ -1,5 +1,6 @@
 import { editModelSchema } from './edit-model';
 import { parametricToolDefinitions } from './parametric';
+import { askToolDefinition } from './ask';
 import { SECTIONS } from './sections';
 
 export type AnalysisMode = '2d' | '3d';
@@ -384,6 +385,7 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     input_schema: structuredClone(CREATE_MODEL_SCHEMA),
   });
   tools.push(...parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION));
+  tools.push(askToolDefinition(INTERPRETATION));
   if (hasModel) {
     tools.push({
       name: 'edit_model',

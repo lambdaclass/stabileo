@@ -60,6 +60,7 @@ export function withHandEdits(call: ToolCall, spec: AnyBuildingSpec, edited: rea
 export function draftTurn(message: string, call: ToolCall | null, edited: readonly string[] = []): string {
   const text = message.trim();
   if (!call) return text;
+  if (call.name === 'ask_before_building') return `${text}\n\n[You asked before building: ${JSON.stringify(call.input)}]`;
   if (!isBuildingCall(call)) return `${text}\n\n[You drafted this with the ${call.name} tool.]`;
   const hand = edited.length
     ? ` The person then set ${[...new Set((edited as EditableField[]).map((f) => PARAM[f]?.[0]).filter(Boolean))].join(', ')} by hand; these parameters already hold their values, keep them.`

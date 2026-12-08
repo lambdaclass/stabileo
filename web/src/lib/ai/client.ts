@@ -75,6 +75,8 @@ export interface BuildModelResponse {
   building?: BuildingSpec | PlanBuildingSpec;
   /** A structure of the app's generators (a shed, a truss, a vault…), in place of a snapshot. */
   generated?: import('./capabilities/parametric').GeneratedSpec;
+  /** What the AI read and asks before building, in place of a model. */
+  ask?: import('./capabilities/ask').AskSpec;
   message: string;
   changeSummary?: string;
   scopeRefusal?: boolean;

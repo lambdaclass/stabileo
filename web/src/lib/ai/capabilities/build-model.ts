@@ -6,6 +6,7 @@ import { type BuildAction, isEdit, isPlainObject, parseAction, parseActionRespon
 import { applyEdit } from './edit-executor';
 import { modelEditCounts } from './edit-model';
 import { generatedSummary, parseParametric, type GeneratedSpec } from './parametric';
+import { ASK_TOOL, parseAsk, type AskSpec } from './ask';
 import { executeAction } from './generators';
 import {
   AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, promptLabel, promptLine, sanitizeLocale,
@@ -26,6 +27,7 @@ export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
   | { kind: 'building'; spec: BuildingSpec | PlanBuildingSpec; message: string; changeSummary: string }
   | { kind: 'generated'; spec: GeneratedSpec; message: string; changeSummary: string }
+  | { kind: 'ask'; ask: AskSpec; message: string }
   | { kind: 'refusal'; message: string }
   | { kind: 'text'; message: string };
 
@@ -184,7 +186,7 @@ function systemText(safeLocale: string, capabilities: string): string {
 
 Respond in locale: ${safeLocale}
 
-When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), even vaguely, call the appropriate tool with reasonable defaults. Do NOT ask clarifying questions — just build it.
+When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), call the appropriate tool with sound engineering defaults for whatever has one (loads, profiles, materials, supports). Ask first, with ask_before_building, only in two cases: images, photos or plans are attached (show what you read, each value with its source, and ask what they do not show), or the request lacks a decisive datum with no standard default (a span, a height, the number of storeys or bays). At most four questions, each with options and the one you recommend. Once the person has answered, build without asking again.
 
 Prefer the app's own generators to writing members one by one: create_shed for any steel shed, warehouse or industrial building, create_roof_truss for a roof truss on its own, create_structure for vaults, domes, space trusses, frames and grids, and in PRO create_building for concrete buildings. Their geometry, supports and bracing are tested; follow with edit_model for what they do not place. When none of them fits, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
 
@@ -351,6 +353,7 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     if (typeof interp === 'string') interpretation = interp;
     params = rest;
   }
+  if (name === ASK_TOOL) return { kind: 'ask', ask: parseAsk(params), message: interpretation };
   const parametric = parseParametric(name, params);
   if (parametric) {
     const summary = generatedSummary(parametric.spec, parametric.topology);

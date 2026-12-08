@@ -105,7 +105,7 @@ describe('registry', () => {
     const names = toolDefinitions('2d', false).map((t) => t.name);
     expect(names).toEqual([
       'create_beam', 'create_cantilever', 'create_continuous_beam', 'create_portal_frame',
-      'create_truss', 'create_multi_story_frame', 'create_model', 'create_roof_truss',
+      'create_truss', 'create_multi_story_frame', 'create_model', 'create_roof_truss', 'ask_before_building',
     ]);
   });
 

@@ -129,6 +129,47 @@ test.describe('@smoke Correcting an AI draft before applying it', () => {
     await expect(page.locator('.draft-card.pending').getByTestId('ai-assumption-beam')).toContainText('20 × 50 cm');
     await expect(page.getByTestId('ai-draft-fate')).toHaveCount(0);
     await page.getByTestId('ai-apply').click();
+    await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByTestId('ai-draft-fate')).toHaveText(['Applied']);
+  });
+
+  test('with a plan or a vague request it first shows what it read and asks; the corrected reading and the answers build the draft', async ({ pro: page }) => {
+    const ask = {
+      reading: [{ label: 'Span', value: '20 m', source: 'written' }, { label: 'Clear height', value: '6 m', source: 'estimated' }],
+      questions: [{ question: 'Columns?', options: ['Latticed', 'Solid web'], recommended: 0 }],
+      interpretation: 'Before I build it, confirm this:',
+    };
+    const shed = { span_m: 20, bay_m: 6, frames: 4, clear_height_m: 7, columns: { kind: 'solid' }, interpretation: 'Shed 20 m, solid columns.' };
+    const bodies: Array<ReturnType<typeof textOf>> = [];
+    await page.route('https://api.anthropic.com/**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
+      bodies.push(textOf(route.request().postDataJSON()));
+      const body = bodies.length === 1 ? toolUseStream('ask_before_building', ask) : toolUseStream('create_shed', shed);
+      await route.fulfill({ status: 200, headers: { ...cors(route), 'content-type': 'text/event-stream' }, body });
+    });
+    await page.getByTestId('ai-open').click();
+    await page.getByTestId('ai-key-input').fill(KEY);
+    await page.getByTestId('ai-key-save').click();
+    await page.getByTestId('ai-live-toggle').uncheck();
+    await page.locator('.chat-input').fill('A steel shed like the one in this plan.');
+    await page.getByTestId('ai-send').click();
+
+    const card = page.getByTestId('ai-ask-card');
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    await expect(card).toContainText('estimated: check it');
+    await expect(page.getByTestId('ai-apply')).toHaveCount(0);
+    await page.getByTestId('ai-ask-reading-1').fill('7 m');
+    await page.getByTestId('ai-ask-option-0-1').check();
+    await page.getByTestId('ai-ask-build').click();
+
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
+    const sent = bodies[1]!.messages.at(-1)!.text;
+    expect(sent).toContain('- Clear height: 7 m (corrected from 6 m)');
+    expect(sent).toContain('- Columns? Solid web');
+    expect(sent).toContain('do not ask again');
+    await expect(page.locator('.chat-user .chat-text').last()).toHaveText('Span: 20 m · Clear height: 7 m · Columns? Solid web');
+    await expect(page.getByTestId('ai-ask-build')).toHaveCount(0);
+    await expect(page.locator('.draft-card.pending').getByTestId('ai-assumption-height')).toContainText('7 m');
+    await expect(page.locator('.draft-card.pending').getByTestId('ai-assumption-height')).toContainText('from you');
   });
 });

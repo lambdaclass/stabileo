@@ -24,6 +24,8 @@
   import { clearLivePreview, previewOf, showLivePreview } from '../lib/ai/live-preview.svelte';
   import type { LlmProgress } from '../lib/ai/providers/types';
   import AiDraftCard from './ai/AiDraftCard.svelte';
+  import AiAskCard from './ai/AiAskCard.svelte';
+  import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
   import { draftFindings, type DraftFinding } from '../lib/ai/draft-check';
   import { aiProvenance } from '../lib/ai/ai-provenance';
@@ -100,6 +102,9 @@
     call?: ToolCall | null;
     fate?: DraftFate;
     generated?: GeneratedSpec;
+    /** What the AI read and asks before building; `answered` once the person replied. */
+    ask?: AskSpec;
+    answered?: boolean;
     /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
     generatorAssumptions?: string[];
   }
@@ -150,6 +155,8 @@
   /** Whether a draft is pending Apply/Cancel. */
   let pendingDraft = $state<Record<string, unknown> | null>(null);
   let pendingIndex = $state(-1);
+  /** The question card the person can still answer: the last one asked. */
+  const lastAskIndex = $derived(chatMessages.findLastIndex((m) => !!m.ask));
   let editingDraft = $state(false);
 
   function assistantName(modelUsed: string): string {
@@ -199,6 +206,18 @@
       { role: 'user', content: sent, ...(images.length ? { images } : {}) },
       { role: 'assistant', content: call ? draftTurn(resp.message || '', call) : resp.message || resp.rawAiResponse || '' },
     ];
+  }
+
+  function answerAsk(index: number, answer: { reading: string[]; choices: string[]; decideForMe: boolean }) {
+    const msg = chatMessages[index];
+    if (!msg?.ask || msg.answered || buildLoading) return;
+    msg.answered = true;
+    const ask = $state.snapshot(msg.ask) as AskSpec;
+    const shown = answer.decideForMe ? t('ai.ask.decided') : [
+      ...ask.reading.map((r, k) => `${r.label}: ${answer.reading[k]?.trim() || r.value}`),
+      ...ask.questions.map((q, k) => `${q.question} ${answer.choices[k]}`),
+    ].join(' · ');
+    void handleBuildSend({ text: shown, prompt: askAnswerPrompt(ask, answer) });
   }
 
   /** Takes the draft being corrected off the canvas, as the corrected one is about to take its place. */
@@ -420,7 +439,7 @@
    * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
    * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
    */
-  async function handleBuildSend(opts: { text?: string; checks?: string[] } = {}) {
+  async function handleBuildSend(opts: { text?: string; checks?: string[]; prompt?: string } = {}) {
     if (buildLoading || tray.pending > 0) return;
     const images = tray.items;
     const text = (opts.text ?? chatInput).trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
@@ -476,7 +495,7 @@
       const ctx = withModel ? buildModelContext(modelStore) : undefined;
       const currentSnap = withModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
-      const said = contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text;
+      const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
       const sent = correcting ? correctionPrompt(said, parametric, opts.checks) : said;
       const history = historyToSend(conversationHistory);
       const resp = await buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, undefined, ac.signal, { images, pro: inPro, onProgress: onStreamProgress });
@@ -484,6 +503,18 @@
       clearLivePreview();
       chatMessages = chatMessages.filter(m => !m.isBuilding);
       rememberExchange(sent, images, resp);
+
+      if (resp.ask) {
+        chatMessages.push({
+          role: 'ai',
+          text: resp.message || t('ai.ask.intro'),
+          ask: resp.ask,
+          rawAiResponse: resp.rawAiResponse,
+          meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+        });
+        scrollChatToBottom();
+        return;
+      }
 
       if (resp.building) {
         if (correcting) replacePending(correcting);
@@ -1073,6 +1104,9 @@
             {/if}
             {#if msg.changeSummary}
               <div class="change-summary">{msg.changeSummary}</div>
+            {/if}
+            {#if msg.ask}
+              <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />
             {/if}
             {#if msg.draft}
               <AiDraftCard
