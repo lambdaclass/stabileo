@@ -16,8 +16,12 @@ const IN_PLANE = 0.17;
 
 type Point = [number, number];
 
+/** Points closer than this are one, so edges that are straight are not broken by rounding. */
+const SNAP = 1e-7;
+
 function hull(points: Point[]): Point[] {
-  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const snap = (v: number) => Math.round(v / SNAP) * SNAP;
+  const p = points.map(([x, y]): Point => [snap(x), snap(y)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const turn = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const half = (list: Point[]) => {
     const out: Point[] = [];
@@ -58,10 +62,10 @@ function clip(polygon: Point[], ka: number, kb: number, limit: number): Point[] 
 }
 
 /** `members` that go on through the joint as the same member as `m`, with `m`. */
-const runOf = (d: Draft, m: FeJointMember) => d.spec.members.filter((o) => o === m || (dot(outOf(o), outOf(m)) < -0.95 && sameSection(o.section, m.section)));
+export const runOf = (d: Draft, m: FeJointMember) => d.spec.members.filter((o) => o === m || (dot(outOf(o), outOf(m)) < -0.95 && sameSection(o.section, m.section)));
 
 /** A stub of `m` from `offset` along it, its axis moved by `shift`. */
-const moved = (d: Draft, m: FeJointMember, offset: number, length: number, shift: Vec3): FeMemberInput => ({ ...d.member(m, offset, length), node: add(d.spec.origin, shift) });
+export const moved = (d: Draft, m: FeJointMember, offset: number, length: number, shift: Vec3): FeMemberInput => ({ ...d.member(m, offset, length), node: add(d.spec.origin, shift) });
 
 /** The plane two of the directions given span best: its unit normal, or null when they are all in line. */
 function planeOf(dirs: Vec3[]): Vec3 | null {
@@ -76,15 +80,24 @@ function planeOf(dirs: Vec3[]): Vec3 | null {
 
 const posed = (d: Draft, m: FeJointMember) => ({ section: m.section, axes: d.axesOf(m) });
 
+/** Whether a member may be turned about its axis to lie on a plate: an angle, a tee or a flat. An I, a channel or a box stands as the model has it. */
+export const turnable = (m: FeJointMember) => ['angle', 'tee', 'flat'].includes(m.section!.shape);
+
 /** The members of each draft whose turn a connection has already decided. */
 const settled = new WeakMap<Draft, Set<number>>();
+
+/** Keep the members' turn as it is from here on. */
+export function settle(d: Draft, members: readonly FeJointMember[]): void {
+  if (!settled.has(d)) settled.set(d, new Set());
+  for (const m of members) settled.get(d)!.add(m.id);
+}
 
 /**
  * The wall of `m` that lies, or can be turned about the member's axis to lie, square to `n`, with
  * its bare face towards `n` when `bareTowards` says so: the turn is the smallest that does it, and
  * the member keeps it. Null when the member runs too far out of the plane square to `n`.
  */
-function sit(d: Draft, m: FeJointMember, n: Vec3, bareTowards: 1 | -1 | 0, pick: (w: WallPlane) => boolean = () => true): WallPlane | null {
+export function sit(d: Draft, m: FeJointMember, n: Vec3, bareTowards: 1 | -1 | 0, pick: (w: WallPlane) => boolean = () => true): WallPlane | null {
   const u = d.axesOf(m)[0];
   if (Math.abs(dot(u, n)) > IN_PLANE) return null;
   const np = unit(sub(n, scale(u, dot(u, n))));
@@ -98,7 +111,7 @@ function sit(d: Draft, m: FeJointMember, n: Vec3, bareTowards: 1 | -1 | 0, pick:
     }
   }
   if (!best) return null;
-  if (settled.get(d)?.has(m.id) && best.cos < 0.99) return null;
+  if ((settled.get(d)?.has(m.id) || !turnable(m)) && best.cos < 0.99) return null;
   if (best.cos < 1 - 1e-9 && !settled.get(d)?.has(m.id)) for (const o of runOf(d, m)) d.turnedAxes.set(o.id, turned(d.axesOf(o), best.from, best.to));
   if (!settled.has(d)) settled.set(d, new Set());
   for (const o of runOf(d, m)) settled.get(d)!.add(o.id);
@@ -119,20 +132,26 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   const t = c.plateT * MM;
 
   const faces = webs.map((w) => supportFace(carrier, outOf(w.m!)));
-  let lapWall = Math.abs(dot(outOf(carrier), n)) < IN_PLANE && !faces.every((f) => f && Math.abs(dot(f.normal, n)) < 0.1) ? sit(d, carrier, n, 0, (w) => w.bare !== 0) ?? undefined : undefined;
-  const faceMode = !lapWall && faces.every((f) => f && Math.abs(dot(f.normal, n)) < 0.1);
+  const fixed = !!settled.get(d)?.has(carrier.id);
+  const facing = !turnable(carrier) && faces.every((f) => f && Math.abs(dot(f.normal, n)) < 0.1);
+  let lapWall = Math.abs(dot(outOf(carrier), n)) < IN_PLANE && !facing ? sit(d, carrier, n, 0, (w) => w.bare !== 0) ?? undefined : undefined;
+  const faceMode = !lapWall && facing;
   if (!lapWall && !faceMode) return 'jointFe.unsupported.trussCarrier';
 
   if (lapWall) {
     const inPlane = (u: Vec3) => sub(u, scale(outOf(carrier), dot(u, outOf(carrier))));
     const towards = webs.reduce<Vec3>((sum, w) => add(sum, unit(inPlane(outOf(w.m!)))), [0, 0, 0]);
-    if (dot(sub(lapWall.middle, origin), towards) < -1e-9) {
-      const axes = d.axesOf(carrier);
-      for (const o of runOf(d, carrier)) d.turnedAxes.set(o.id, turned(d.axesOf(o), axes[1], neg(axes[1])));
-      lapWall = sit(d, carrier, n, 0, (w) => w.bare !== 0) ?? undefined;
+    if (dot(sub(lapWall.middle, origin), towards) < -1e-9 && !fixed) {
+      if (turnable(carrier)) {
+        const axes = d.axesOf(carrier);
+        for (const o of runOf(d, carrier)) d.turnedAxes.set(o.id, turned(d.axesOf(o), axes[1], neg(axes[1])));
+        lapWall = sit(d, carrier, n, 0, (w) => w.bare !== 0) ?? undefined;
+      } else lapWall = sit(d, carrier, n, 0, (w) => w.bare !== 0 && dot(sub(w.middle, origin), towards) >= -1e-9) ?? undefined;
       if (!lapWall) return 'jointFe.unsupported.trussCarrier';
     }
   }
+  const laidAt = d.members.find((x) => x.id === `m${carrier.id}`)?.node;
+  if (lapWall && laidAt) lapWall = { ...lapWall, middle: add(lapWall.middle, sub(laidAt, origin)) };
   const carrierSide = lapWall ? lapWall.bare * Math.sign(dot(lapWall.normal, n) || 1) : 1;
   const plane = lapWall ? level(lapWall, origin, n) + carrierSide * (lapWall.thickness / 2 + t / 2) : 0;
   const centre = add(origin, n, plane);
@@ -203,9 +222,22 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
     for (const s of [lo, hi]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
     if (c.carrierJoin.by === 'bolts') {
       const { d: boltD, grade, rows } = c.carrierJoin;
-      const span = hi - lo - 2 * 1.5 * boltD * MM;
+      let from = lo, until = hi;
+      const stubs = d.members.filter((x) => carriers.some((o) => x.id === `m${o.id}`));
+      if (stubs.length) {
+        const ends = stubs.flatMap((x) => {
+          const axis = x.end === 'start' ? x.axes[0] : neg(x.axes[0]);
+          return [x.offset, x.offset + x.length].map((k) => flat(add(x.node, axis, k))[0]);
+        });
+        const first = Math.min(...ends) + boltD * MM, last = Math.max(...ends) - boltD * MM, need = rows * 3 * boltD * MM;
+        from = Math.max(lo, first);
+        until = Math.max(Math.min(hi, last), Math.min(from + need, last));
+        if (until - from < 3 * boltD * MM) return 'jointFe.unsupported.trussCarrier';
+        for (const s of [from - 1.5 * boltD * MM, until + 1.5 * boltD * MM]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
+      }
+      const span = until - from - 2 * 1.5 * boltD * MM;
       for (let r = 0; r < rows; r++) {
-        const s = rows === 1 ? (lo + hi) / 2 : lo + 1.5 * boltD * MM + (span * r) / (rows - 1);
+        const s = rows === 1 ? (from + until) / 2 : from + 1.5 * boltD * MM + (span * r) / (rows - 1);
         d.bolts.push(bolt(d.name(c, `c${r}`), add(lapWall.middle, e1, s), scale(n, carrierSide), boltD, grade));
       }
     } else {

@@ -146,9 +146,26 @@ export interface LapConnection extends Joined {
   join: Fastening;
 }
 
-export type Connection = EndPlateConnection | WeldedConnection | FinPlateConnection | CleatConnection | SpliceConnection | GussetConnection | BasePlateConnection | TrussNodeConnection | LapConnection;
+/**
+ * A member that runs over another and rests on it, held by a short angle: one leg on the wall of
+ * the carrier that faces up, the other on the member's web. A purlin on a chord or a rafter.
+ */
+export interface SeatConnection extends Joined {
+  kind: 'seat';
+  to: number;
+  /** The catalogue name of the angle. */
+  angle: string;
+  /** Along the member; null for the one that follows from the wall it rests on. */
+  length: number | null;
+  /** The leg on the carrier. */
+  supportJoin: Fastening;
+  /** The leg on the member's web. */
+  memberJoin: Fastening;
+}
+
+export type Connection = EndPlateConnection | WeldedConnection | FinPlateConnection | CleatConnection | SpliceConnection | GussetConnection | BasePlateConnection | TrussNodeConnection | LapConnection | SeatConnection;
 export type ConnectionKind = Connection['kind'];
-export const CONNECTION_KINDS: readonly ConnectionKind[] = ['endPlate', 'welded', 'cleat', 'finPlate', 'splice', 'gusset', 'trussNode', 'lap', 'basePlate'];
+export const CONNECTION_KINDS: readonly ConnectionKind[] = ['endPlate', 'welded', 'cleat', 'finPlate', 'splice', 'gusset', 'trussNode', 'lap', 'seat', 'basePlate'];
 
 /** The members a connection holds. */
 export const heldBy = (c: Connection): number[] => (c.kind === 'trussNode' ? c.members.map((m) => m.id) : [c.member]);
@@ -175,6 +192,7 @@ export function defaultConnection(kind: ConnectionKind, id: number, member: numb
     case 'trussNode': return { ...joined, kind, to: to ?? member, members: [{ id: member, join: bolts(16, 3) }], plateT: 10, carrierJoin: bolts(16, 2), carrierWeld: fillet(6) };
     case 'lap': return { ...joined, kind, to: to ?? member, join: bolts(16, 1) };
     case 'cleat': return { ...joined, kind, to: to ?? member, angle: 'L 80x80x8', double: true, length: null, supportJoin: bolts(16, 2), memberJoin: bolts(16, 2) };
+    case 'seat': return { ...joined, kind, to: to ?? member, angle: 'L 80x80x8', length: null, supportJoin: { by: 'weld', type: 'fillet', leg: 6, sides: 'one' }, memberJoin: bolts(12, 1) };
   }
 }
 
