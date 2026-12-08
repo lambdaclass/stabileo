@@ -96,8 +96,14 @@ pub struct PlateResult {
     /// Pressure from the plates and concrete it bears on, at each node.
     pub contact_pressure: Vec<f64>,
     pub max_stress: f64,
+    /// The largest plastic strain at a point: at a singularity it grows as the mesh is refined.
     pub max_plastic_strain: f64,
-    /// Largest plastic strain over the strain limit.
+    /// The plastic strain averaged over `strain_length` round each element, at each node (the
+    /// mean of its elements), and its largest: the one held to the limit, which converges.
+    pub regularized_strain: Vec<f64>,
+    pub max_regularized_strain: f64,
+    pub strain_length: f64,
+    /// Largest regularized plastic strain over the strain limit.
     pub utilization: f64,
 }
 
@@ -121,7 +127,11 @@ pub struct WeldResult {
     pub id: String,
     pub length: f64,
     pub utilization: f64,
+    /// The largest plastic strain of a point of the seam, and the largest of its average over
+    /// `strain_length` along the seam, the one held to the limit.
     pub max_plastic_strain: f64,
+    pub max_regularized_strain: f64,
+    pub strain_length: f64,
     /// Sum of the forces of its points, in the weld's axes.
     pub force: [f64; 3],
     pub points: Vec<WeldPointResult>,
@@ -251,6 +261,8 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
                 strain[i] /= count[i];
             }
         }
+        let length = input.options.strain_length.unwrap_or(plate.thickness);
+        let (regularized, max_regularized) = regularize(mesh, model, length);
         plates.push(PlateResult {
             id: plate.id.clone(),
             nodes: mesh.nodes.clone().map(|i| model.nodes[i as usize]).collect(),
@@ -262,13 +274,18 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
             contact_pressure: mesh.nodes.clone().map(|i| pressure[i as usize]).collect(),
             max_stress,
             max_plastic_strain: max_strain,
-            utilization: max_strain / input.options.strain_limit,
+            regularized_strain: regularized,
+            max_regularized_strain: max_regularized,
+            strain_length: length,
+            utilization: max_regularized / input.options.strain_limit,
         });
     }
 
     let mut welds = Vec::with_capacity(input.welds.len());
     for (weld, points) in input.welds.iter().zip(&built.welds) {
-        let mut out = WeldResult { id: weld.id.clone(), length: 0.0, utilization: 0.0, max_plastic_strain: 0.0, force: [0.0; 3], points: Vec::with_capacity(points.len()) };
+        let thinner = [&weld.plate, &weld.to].iter().filter_map(|id| input.plates.iter().find(|p| &p.id == *id)).map(|p| p.thickness).fold(f64::INFINITY, f64::min);
+        let length = input.options.strain_length.unwrap_or(if thinner.is_finite() { thinner } else { weld.throat });
+        let mut out = WeldResult { id: weld.id.clone(), length: 0.0, utilization: 0.0, max_plastic_strain: 0.0, max_regularized_strain: 0.0, strain_length: length, force: [0.0; 3], points: Vec::with_capacity(points.len()) };
         let sides = match weld.sides {
             super::input::WeldSides::Both => 2.0,
             super::input::WeldSides::One => 1.0,
@@ -298,6 +315,7 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
             }
             out.points.push(WeldPointResult { position: point.position, length: point.length, force: f, stress, equivalent_stress: equivalent, utilization, plastic_strain: plastic });
         }
+        out.max_regularized_strain = seam_average(&out.points, length);
         welds.push(out);
     }
 
@@ -385,6 +403,91 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
 }
 
 const BALANCE: f64 = 1e-4;
+
+/// Each element's plastic strain (the largest through the thickness, the mean of its four points)
+/// averaged by area over the elements of its plate whose centres lie within `length` of its own,
+/// the elements round bolt holes left out; at each node the mean over its elements, and the
+/// largest of all.
+fn regularize(mesh: &super::build::PlateMesh, model: &Model, length: f64) -> (Vec<f64>, f64) {
+    let first = mesh.nodes.start;
+    let n = mesh.nodes.len();
+    let mut centre = Vec::with_capacity(mesh.quads.len());
+    let mut area = Vec::with_capacity(mesh.quads.len());
+    let mut own = Vec::with_capacity(mesh.quads.len());
+    for (q, element) in mesh.elements.clone().enumerate() {
+        let Element::Shell(shell) = &model.elements[element] else { unreachable!("a plate element") };
+        let layers = shell.layer_count();
+        let strain = (0..4).map(|g| shell.states()[g * layers..(g + 1) * layers].iter().map(|l| l.equivalent_plastic_strain).fold(0.0, f64::max)).sum::<f64>() / 4.0;
+        let [a, b, c, d] = mesh.quads[q].map(|i| model.nodes[i as usize]);
+        let (u, v) = ([c[0] - a[0], c[1] - a[1], c[2] - a[2]], [d[0] - b[0], d[1] - b[1], d[2] - b[2]]);
+        let normal = cross(&u, &v);
+        area.push(0.5 * (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt());
+        centre.push(std::array::from_fn::<f64, 3, _>(|k| 0.25 * (a[k] + b[k] + c[k] + d[k])));
+        own.push(strain);
+    }
+    let cell = |x: &[f64; 3]| x.map(|v| (v / length).floor() as i64);
+    let mut grid: std::collections::HashMap<[i64; 3], Vec<usize>> = std::collections::HashMap::new();
+    for (q, x) in centre.iter().enumerate() {
+        if !mesh.bearing_zone[q] {
+            grid.entry(cell(x)).or_default().push(q);
+        }
+    }
+    let mut averaged = vec![0.0; mesh.quads.len()];
+    let mut largest = 0.0_f64;
+    for q in 0..mesh.quads.len() {
+        if mesh.bearing_zone[q] {
+            continue;
+        }
+        let [i, j, k] = cell(&centre[q]);
+        let (mut sum, mut weight) = (0.0, 0.0);
+        for di in -1..=1 {
+            for dj in -1..=1 {
+                for dk in -1..=1 {
+                    for &p in grid.get(&[i + di, j + dj, k + dk]).map(Vec::as_slice).unwrap_or(&[]) {
+                        let d = [centre[p][0] - centre[q][0], centre[p][1] - centre[q][1], centre[p][2] - centre[q][2]];
+                        if p == q || d[0] * d[0] + d[1] * d[1] + d[2] * d[2] <= length * length {
+                            sum += area[p] * own[p];
+                            weight += area[p];
+                        }
+                    }
+                }
+            }
+        }
+        averaged[q] = if weight > 0.0 { sum / weight } else { own[q] };
+        largest = largest.max(averaged[q]);
+    }
+    let (mut at, mut count) = (vec![0.0; n], vec![0.0; n]);
+    for (q, quad) in mesh.quads.iter().enumerate() {
+        for &i in quad {
+            at[(i - first) as usize] += averaged[q];
+            count[(i - first) as usize] += 1.0;
+        }
+    }
+    for i in 0..n {
+        if count[i] > 0.0 {
+            at[i] /= count[i];
+        }
+    }
+    (at, largest)
+}
+
+/// The largest plastic strain of a seam averaged by length over the points within `length` of
+/// each point.
+fn seam_average(points: &[WeldPointResult], length: f64) -> f64 {
+    let mut largest = 0.0_f64;
+    for p in points {
+        let (mut sum, mut weight) = (0.0, 0.0);
+        for q in points {
+            let d = [q.position[0] - p.position[0], q.position[1] - p.position[1], q.position[2] - p.position[2]];
+            if d[0] * d[0] + d[1] * d[1] + d[2] * d[2] <= length * length {
+                sum += q.length * q.plastic_strain;
+                weight += q.length;
+            }
+        }
+        largest = largest.max(if weight > 0.0 { sum / weight } else { p.plastic_strain });
+    }
+    largest
+}
 
 fn cross(a: &[f64; 3], b: &[f64; 3]) -> [f64; 3] {
     [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
