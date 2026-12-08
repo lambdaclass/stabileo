@@ -61,7 +61,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Các mô hình và dự án bạn tạo là của bạn. Nếu bạn lưu chúng lên đám mây, chúng tôi giữ chúng để bạn mở được từ tài khoản của mình, và bạn có thể xóa chúng bất cứ lúc nào. Khi chấp nhận các Điều khoản này, bạn đồng ý rằng chúng tôi dùng các dự án đã lưu của bạn, đã ẩn danh, để cải thiện Stabileo. Tùy chọn này được bật, và nếu bạn không muốn, bạn có thể tắt bất cứ lúc nào trong hồ sơ của mình, mục Quyền riêng tư. Nếu một dự án là bí mật hoặc thuộc về khách hàng, việc tắt nó trước khi lưu là trách nhiệm của bạn. Tùy chọn này không bao giờ áp dụng cho các mô-đun tùy biến của công ty."
+      "t": "Các mô hình và dự án bạn tạo là của bạn. Nếu bạn lưu chúng lên đám mây, chúng tôi giữ chúng để bạn mở được từ tài khoản của mình, và bạn có thể xóa chúng bất cứ lúc nào. Chúng tôi chỉ dùng các dự án đã lưu của bạn, đã ẩn danh, để cải thiện Stabileo nếu bạn bật tùy chọn này: tùy chọn này tắt theo mặc định, và bạn bật nó khi tạo tài khoản hoặc bất cứ lúc nào trong hồ sơ của mình, mục Quyền riêng tư, nơi bạn cũng có thể tắt lại. Nếu một dự án là bí mật hoặc thuộc về khách hàng, việc để tùy chọn này tắt trước khi lưu là trách nhiệm của bạn. Tùy chọn này không bao giờ áp dụng cho các mô-đun tùy biến của công ty."
     },
     {
       "k": "h",
