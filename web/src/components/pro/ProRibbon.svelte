@@ -358,9 +358,9 @@
   {/if}
 {/snippet}
 
-{#snippet moreMenu(g: ProStage['groups'][number], live = true)}
+{#snippet moreMenu(g: { id: string; labelKey: string; icon?: string; cmds: ProCmd[] }, live = true)}
   {#if !live}
-    <button type="button" class="pr-cmd" tabindex="-1"><span class="pr-icon"><Icon name="data" size={20} /></span><span class="pr-cmd-label" data-text="{t(g.labelKey)} ▾"></span></button>
+    <button type="button" class="pr-cmd" tabindex="-1"><span class="pr-icon"><Icon name={g.icon ?? 'data'} size={20} /></span><span class="pr-cmd-label" data-text="{t(g.labelKey)} ▾"></span></button>
   {:else}
   <!-- Tools on demand: one button, its commands in a list under it (see `ProGroup.menu`). -->
   <div class="pr-more">
@@ -373,7 +373,7 @@
       title={t(g.labelKey)}
       data-testid="pr-more-{g.id}"
     >
-      <span class="pr-icon"><Icon name="data" size={20} /></span>
+      <span class="pr-icon"><Icon name={g.icon ?? 'data'} size={20} /></span>
       <span class="pr-cmd-label">{t(g.labelKey)} ▾</span>
     </button>
     {#if moreOpen === g.id}
@@ -414,9 +414,13 @@
   {#each gs as g (g.id)}
     <section class="pr-group" data-group={live ? g.id : undefined}>
       <div class="pr-cmds">
-        {#each g.cmds as c (c.id)}
-          {#if c.id === 'solve'}{@render solveCell(c, live)}{:else}{@render cmd(c, false, live)}{/if}
-        {/each}
+        {#if g.menus}
+          {#each g.menus as mm (mm.id)}{@render moreMenu(mm, live)}{/each}
+        {:else}
+          {#each g.cmds as c (c.id)}
+            {#if c.id === 'solve'}{@render solveCell(c, live)}{:else}{@render cmd(c, false, live)}{/if}
+          {/each}
+        {/if}
         {#if menu && g === gs[gs.length - 1]}{@render moreMenu(menu, live)}{/if}
       </div>
       {@render caption(t(g.labelKey), live)}

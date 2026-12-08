@@ -414,6 +414,8 @@ const overlay: Record<string, string> = {
   "pro.th.warn.truncated": "A execução cobre {run} s de um registo de {record} s: o resto não é aplicado.",
   "pro.th.warn.undersampled": "O dt da análise é mais grosso que o do registo ({recordDt} s): o movimento reamostrado conserva {kept} % do seu pico. Use o dt do registo.",
   "pro.totalConcrete": "Betão total",
+  "proAnalysis.thSpectrumBasis": "O registo gerado é compatível com INPRES-CIRSOC 103 2018, zona {zone}, sítio {site}: Ca {ca}, Cv {cv}.",
+  "proAnalysis.timeHistoryDesc": "A resposta ao longo do tempo a um registo de acelerações do solo.",
   "proExport.dataNoResults": "Não foi possível calcular o modelo: o ficheiro sai com os dados do modelo, sem resultados.",
   "proExport.dxfLayoutSeparate": "Um desenho por ficheiro",
   "proExport.estimateZip": "Com o escolhido: cerca de {cells} milhões de células, mais do que um .xlsx abre com folga. Sai como um zip de CSV, uma planilha por ficheiro. Para um .xlsx, escolha menos planilhas, menos casos ou combinações, ou menos pontos por barra.",

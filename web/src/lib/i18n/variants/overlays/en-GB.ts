@@ -91,6 +91,7 @@ const overlay: Record<string, string> = {
   "centres.none": "The model has no levels or columns: declare its levels in the grid to read each one's centres.",
   "centres.title": "Centres by level",
   "certificate.tooltip": "Rigorous a-posteriori bound, proved in Lean: the exact solution of the assembled linear system differs from the computed displacements by at most this amount (Euclidean norm over all free degrees of freedom, metres and radians together). The ± next to a member force bounds its error the same way.",
+  "config.axialColorsSwapped": "Axial in colours: tension in blue and compression in red",
   "config.color": "Colour",
   "config.designInProHint": "Adds the Design stage: sizing, reinforcement, detailing and drawings. Modelling, solving, reading results and exporting do not need it. What the project already holds of design is kept while it is off.",
   "config.designLimits.spectrum": "The response spectrum refuses models with eccentricities, such as those imported from IFC to be analysed.",

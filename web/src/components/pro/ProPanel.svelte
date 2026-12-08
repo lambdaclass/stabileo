@@ -76,6 +76,7 @@
   import ProShellTab from './ProShellTab.svelte';
   import ProSpecificationsTab from './spec/ProSpecificationsTab.svelte';
   import ProAdvancedTab from './ProAdvancedTab.svelte';
+  import { proAnalyses, analysisGroupLabel } from '../../lib/store/pro-analyses.svelte';
   import ProDiagnosticsTab from './ProDiagnosticsTab.svelte';
   import ProRcSheetsTab from './rc-sheets/ProRcSheetsTab.svelte';
   /*
@@ -99,6 +100,8 @@
   // activeTab is shared via uiStore.proActiveTab so App.svelte can render the nav strip
   const activeTab = $derived(uiStore.proActiveTab as ProTab);
   let advancedResultsRef = $state<Record<string, any>>({});
+  let advancedSeen = $state(false);
+  $effect.pre(() => { if (activeTab === 'advanced') advancedSeen = true; });
   let tabError = $state<string | null>(null);
   let showReportDialog = $state(false);
   let solving = $state(false);
@@ -271,7 +274,7 @@
       else names the open tab.
     -->
     {#if !uiStore.isMobile}
-      <span class="pro-head-title" data-testid="pro-panel-title">{t(TAB_TITLE[activeTab] ?? 'pro.tabNodes')}</span>
+      <span class="pro-head-title" data-testid="pro-panel-title">{t(activeTab === 'advanced' ? analysisGroupLabel(proAnalyses.view) : TAB_TITLE[activeTab] ?? 'pro.tabNodes')}</span>
     {/if}
     <!--
       The model-diagnostics chip is NOT here any more.
@@ -356,8 +359,6 @@
           <ProSpecificationsTab />
         {:else if activeTab === 'loads'}
           <ProLoadsTab />
-        {:else if activeTab === 'advanced'}
-          <ProAdvancedTab bind:advancedResults={advancedResultsRef} />
         {:else if activeTab === 'results'}
           <ProResultsTab />
         {:else if activeTab === 'steelSheets'}
@@ -375,6 +376,11 @@
       <AiDrawer docked />
     {:else if activeTab === 'diagnostics'}
           <ProDiagnosticsTab />
+        {/if}
+        {#if advancedSeen}
+          <div style:display={activeTab === 'advanced' ? 'contents' : 'none'}>
+            <ProAdvancedTab bind:advancedResults={advancedResultsRef} />
+          </div>
         {/if}
         {#if __PUBLIC_FEATURES__.proRcSheets}
           {#if activeTab === 'rcSheets'}<ProRcSheetsTab />{/if}

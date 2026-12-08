@@ -3,6 +3,7 @@
  * and the clean-up that tells overlapping members from duplicates.
  */
 import { test, expect, loadModel, solveModel } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 import type { Page } from '@playwright/test';
 
 type Load = { type: string; data: Record<string, unknown> };
@@ -141,9 +142,8 @@ test.describe('@smoke PRO — units, names and table tools', () => {
     await page.getByTestId('load-target-by').selectOption('ids');
     await page.getByTestId('load-target-ids').fill('5-8');
     await addLoad(page);
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-run-pdelta').click();
+    await openProAnalysis(page, 'secondOrder');
+    await page.getByTestId('adv-run-second-order').click();
     await expect(page.getByTestId('pdelta-refused')).toBeVisible();
     await expect(page.getByTestId('pdelta-summary')).toContainText('∞');
   });

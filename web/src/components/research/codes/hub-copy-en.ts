@@ -146,7 +146,7 @@ export const en: HubStrings = {
     caption: 'Dated Stabileo baseline milestones with repository links and verification workflows',
     pinnedDep: 'Pinned Lean toolchain: Lean 4.34.1 + Mathlib v4.34.1 · allowed axioms: [propext, Classical.choice, Quot.sound]',
     dateNote: 'Dates record when each baseline revision was published or updated.',
-    communityEmpty: 'Community entries merged as of Dec 2026: 0 (all 12 open mechanics challenges, 8 queued code audits, and 4 solver targets are open).',
+    communityEmpty: 'External community pull requests merged as of Dec 2026: 0 (1 AI-proved draft lemma for OP-09 merged in PR #2797; all 12 full mechanics challenges, 8 queued code audits, and 4 solver targets remain open).',
     metrics: {
       mechanics: { label: 'open mechanics problems solved', note: 'OP-01 to OP-12 open for first verified pull request' },
       codes: { label: 'deep code audits completed', note: '7 audited clause by clause + 8 queued next' },
@@ -165,7 +165,7 @@ export const en: HubStrings = {
       ctaJoin: 'See how to join',
     },
     rows: {
-      base04: { contributor: 'Stabileo Team · Lean 4', scope: '17 structural mechanics & seismic libraries unified in one package (1,542 declarations, including Paper 9 finite-dimensional χ² fragility)', gate: 'Lean CI · 0 sorry', linkLabel: 'StructLean overview' },
+      base04: { contributor: 'Stabileo Team · Lean 4', scope: '17 structural mechanics & seismic libraries unified in one package (1,544 declarations, including Paper 9 finite-dimensional χ² fragility and OP-09 draft lemma)', gate: 'Lean CI · 0 sorry', linkLabel: 'StructLean overview' },
       base03: { contributor: 'Stabileo Team · Z3 + Lean 4', scope: '7 building codes audited clause by clause: 248 checks, 57 contradiction rows, 61 Lean proofs, 4 drafted committee notes', gate: 'Lean CI · 0 sorry', linkLabel: 'CodeContradictions' },
       base02: { contributor: 'Stabileo Team · differential harness', scope: 'OpenSees 3.8.0 IMKBilin rollback bug report (tangent stiffness 1/11.4 and 1/12.4 of committed-state reference in two hinge examples)', gate: 'Reproducible witness · unsubmitted', linkLabel: 'Bug report' },
       base01: { contributor: 'Stabileo Team · Z3 + Lean 4', scope: '69-code lineage graph across 28 jurisdictions & AX1–AX9 axiom survey (71 proofs, 12 axiom violations)', gate: 'Lean CI · 0 sorry', linkLabel: 'BuildingCodes' },

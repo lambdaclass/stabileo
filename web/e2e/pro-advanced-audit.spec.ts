@@ -1,4 +1,5 @@
 import { test, expect, loadModel, solveModel } from './fixtures';
+import { openProAnalysis, type ProAnalysisId } from './pro-analysis';
 
 /**
  * Every analysis in the Advanced panel answers when it is pressed.
@@ -15,25 +16,15 @@ import { test, expect, loadModel, solveModel } from './fixtures';
  * So this presses each and requires an ANSWER: either the analysis reports
  * something, or the panel says why it cannot. What it may not do is nothing.
  */
-/**
- * The panel is four analyses always on screen and ten behind a chip
- * picker, one at a time. A sweep has to walk the chips.
- */
-const CHIPS = [
-  'timehistory', 'harmonic', 'nolineal', 'imperfections', 't', 'ssi',
-  't9', 't10', 'influenceline3d', 'sectionanalyzer',
-];
+/** One panel per analysis, reached from its group's menu in the Analyse stage. */
+const ANALYSES: ProAnalysisId[] = ['modal', 'timeHistory', 'harmonic', 'buckling', 'secondOrder', 'pushover', 'staged', 'influenceLines', 'movingLoads'];
 
 test.describe('@slow PRO — every advanced analysis answers', () => {
-  /* Fourteen real analyses on a real model; the default sixty seconds is for
-     a test that presses one button. */
   test.setTimeout(15 * 60_000);
 
   test('each button reports a result or a reason, never silence', async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');
     await solveModel(page);
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
 
     const silent: string[] = [];
     const blocked: string[] = [];
@@ -88,24 +79,25 @@ test.describe('@slow PRO — every advanced analysis answers', () => {
       silent.push(name);
     };
 
-    // The four that are always on screen.
-    const top = page.locator('.adv-group .adv-run-btn');
-    for (let i = 0; i < await top.count(); i++) {
-      const b = top.nth(i);
-      await press(b, ((await b.textContent()) ?? `#${i}`).trim());
+    for (const analysis of ANALYSES) {
+      await openProAnalysis(page, analysis);
+      if (analysis === 'staged') await page.getByTestId('stage-add').click();
+      const btns = page.locator('.adv-scroll .adv-run-btn, .adv-scroll [data-testid="th-run"], .adv-scroll [data-testid="moving-run"]');
+      const n = await btns.count();
+      if (n === 0) { silent.push(`${analysis} (no run button)`); continue; }
+      for (let i = 0; i < n; i++) await press(btns.nth(i), `${analysis}#${i}`);
     }
 
-    // Then one chip at a time.
-    for (const chip of CHIPS) {
-      const c = page.getByTestId(`adv-chip-${chip}`);
-      if (await c.count() === 0) { silent.push(`${chip} (no chip)`); continue; }
-      await c.click();
-      await page.waitForTimeout(200);
-      const btns = page.locator('.adv-panel .adv-run-btn');
-      const n = await btns.count();
-      if (n === 0) { silent.push(`${chip} (no run button)`); continue; }
-      for (let i = 0; i < n; i++) await press(btns.nth(i), `${chip}#${i}`);
-    }
+    await openProAnalysis(page, 'secondOrder');
+    await page.getByTestId('so-imperfections').check();
+    await press(page.getByTestId('adv-run-second-order'), 'secondOrder+imperfections');
+    expect(blocked, 'second order with imperfections runs on this model').not.toContain('secondOrder+imperfections');
+    await expect(page.getByTestId('pdelta-summary')).toContainText(/^\s*Converged/);
+    await expect(page.getByTestId('pdelta-summary')).toContainText('stable');
+    await expect(page.getByTestId('pdelta-summary')).not.toContainText('unstable');
+    await expect(page.locator('.adv-error')).toHaveCount(0);
+    await expect(page.getByTestId('pdelta-refused')).toHaveCount(0);
+    await expect(page.getByTestId('secondOrder-ran-with')).toContainText('Geometric imperfections');
 
     console.log(`ADV answered=${answered.length} blocked=${blocked.length} silent=${silent.length}`);
     console.log(`ADV blocked: ${blocked.join(', ')}`);

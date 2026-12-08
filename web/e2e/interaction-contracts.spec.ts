@@ -28,6 +28,7 @@
  */
 import {
   test, expect, loadModel, solveModel, designAll, openDeskStage, deskTab, designPlace, addTab, switchToTab } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 import type { Page, Locator } from '@playwright/test';
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -403,12 +404,12 @@ test.describe('interaction contracts', () => {
   test('@smoke C8b — returning to a stage restores the command last used in it (analysis)', async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');
     await solveModel(page);
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await expect(page.getByTestId('pr-cmd-advanced')).toHaveClass(/active/);
+    await openProAnalysis(page, 'modal');
+    await expect(page.getByTestId('pr-more-dynamics')).toHaveClass(/active/);
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-stage-analyse').click();
-    await expect(page.getByTestId('pr-cmd-advanced')).toHaveClass(/active/);
+    await expect(page.getByTestId('pr-more-dynamics')).toHaveClass(/active/);
+    await expect(page.getByTestId('adv-panel')).toHaveAttribute('data-analysis', 'modal');
   });
 
   test('@smoke C9 — the member list keeps its filter, search and open row across a change of place', async ({ pro: page }) => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { axialColors } from '../../lib/theme/axial-colors.svelte';
   import NoticeSettings from '../notices/NoticeSettings.svelte';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { upLabel } from '../../lib/axes/frame';
@@ -230,6 +231,7 @@
     {@render check(t('config.tip.showReactions'), t('config.showReactions'), resultsStore.showReactions, (v) => { resultsStore.showReactions = v; })}
     {@render check(t('config.tip.showConstraintForces'), t('config.showConstraintForces'), resultsStore.showConstraintForces, (v) => { resultsStore.showConstraintForces = v; })}
     {@render check(t('config.tip.hideLoadsWithDiagram'), t('config.hideLoadsWithDiagram'), uiStore.hideLoadsWithDiagram, (v) => { uiStore.hideLoadsWithDiagram = v; })}
+    {@render check(t('config.tip.axialColorsSwapped'), t('config.axialColorsSwapped'), axialColors.swapped, (v) => { axialColors.swapped = v; }, 'cfg-axial-swapped')}
     {@render check(t('config.tip.drawPositiveTowardLocalAxes'), t('config.drawPositiveTowardLocalAxes'), resultsStore.drawPositiveTowardLocalAxes, (v) => { resultsStore.drawPositiveTowardLocalAxes = v; })}
     {@render check(t('config.tip.showPrimarySelector'), t('config.showPrimarySelector'), uiStore.showPrimarySelector, (v) => { uiStore.showPrimarySelector = v; })}
     <div class="cfg-dependent">

@@ -8,6 +8,7 @@ import { BUILD_FEATURES } from './build-features';
  * `dynamics-requests`, `pushover-curve`); this checks that each panel writes what they compute.
  */
 import { test, expect, loadModel } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 
 function checkAnnulus(cells: ShellCell[]): void {
   const points = new Map(cells.flatMap(cell => cell.nodes.map((id, i) => [id, cell.points[i]!] as const)));
@@ -187,9 +188,7 @@ test.describe('@smoke PRO plates and dynamics', () => {
 
   test('the time history is kept with the project: two directions, a scale and a nodal force', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-chip-timehistory').click();
+    await openProAnalysis(page, 'timeHistory');
     await page.getByTestId('th-steps').fill('100');
     await page.getByTestId('th-src-y').selectOption('sine');
     await page.getByTestId('th-scale-y').fill('0.5');
@@ -203,19 +202,17 @@ test.describe('@smoke PRO plates and dynamics', () => {
     expect(d.timeHistory.ground.y.sine).toEqual({ ampG: 0.3, freqHz: 2 });
     expect(d.timeHistory.forces).toHaveLength(1);
     await page.getByTestId('th-show').check();
-    await page.getByTestId('adv-chip-timehistory').click();
+    await page.getByTestId('adv-tab-modal').click();
     await expect(page.getByTestId('th-chart')).toHaveCount(0);
     await expect(page.locator('.containment-notice').filter({ hasText: '#760' })).toBeVisible();
-    await page.getByTestId('adv-chip-timehistory').click();
+    await page.getByTestId('adv-tab-timeHistory').click();
     await expect(page.getByTestId('th-steps')).toHaveValue('100');
     await expect(page.getByTestId('th-scale-y')).toHaveValue('0.5');
   });
 
   test('a time history whose response overflows is refused with its translated reason, not shown', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-chip-timehistory').click();
+    await openProAnalysis(page, 'timeHistory');
     await page.getByTestId('th-steps').fill('20');
     await page.getByTestId('th-scale-x').fill('1e307');
     await page.getByTestId('th-run').click();
@@ -226,9 +223,7 @@ test.describe('@smoke PRO plates and dynamics', () => {
 
   test('a record read in the wrong unit is flagged, and choosing its unit reads it again', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-chip-timehistory').click();
+    await openProAnalysis(page, 'timeHistory');
     await page.getByTestId('th-src-x').selectOption('record');
     // A table in cm/s², a 500 gal peak, read while the unit still says g: 500 g.
     const table = Array.from({ length: 50 }, (_, k) => `${(k * 0.01).toFixed(2)} ${k === 10 ? 500 : 0}`).join('\n');
@@ -241,9 +236,7 @@ test.describe('@smoke PRO plates and dynamics', () => {
 
   test('time-history undo and redo update the editor and survive closing it', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-chip-timehistory').click();
+    await openProAnalysis(page, 'timeHistory');
     const steps = page.getByTestId('th-steps');
     const storedSteps = async () => (await data(page, 'setting', 'dynamics'))?.timeHistory.nSteps;
     await steps.fill('120');
@@ -260,24 +253,23 @@ test.describe('@smoke PRO plates and dynamics', () => {
     await expect(steps).toHaveValue('100');
     await page.keyboard.press(`${mod}+z`);
     await expect(steps).toHaveValue('120');
-    await page.getByTestId('adv-chip-timehistory').click();
+    await page.getByTestId('adv-tab-modal').click();
     await expect.poll(storedSteps).toBe(120);
-    await page.getByTestId('adv-chip-timehistory').click();
+    await page.getByTestId('adv-tab-timeHistory').click();
     await expect(steps).toHaveValue('120');
     // Closing before the debounce fires still saves a pending edit exactly once.
     await steps.fill('80');
-    await page.getByTestId('adv-chip-timehistory').click();
+    await page.getByTestId('adv-tab-modal').click();
     await expect.poll(storedSteps).toBe(80);
     await page.keyboard.press(`${mod}+z`);
     await expect.poll(storedSteps).toBe(120);
-    await page.getByTestId('adv-chip-timehistory').click();
+    await page.getByTestId('adv-tab-timeHistory').click();
     await expect(steps).toHaveValue('120');
   });
 
   test('modes until 90 % of the mass', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
+    await openProAnalysis(page, 'modal');
     await page.getByTestId('modal-auto').check();
     await page.getByTestId('adv-run-modal').click();
     await expect(page.getByTestId('modal-auto-note')).toBeVisible({ timeout: 30_000 });
@@ -292,12 +284,11 @@ test.describe('@smoke PRO plates and dynamics', () => {
     await expect(page.getByTestId('spec-tab')).toBeVisible();
     await page.evaluate(() => window.__stabileoActions.selectElements([1]));
     await page.getByTestId('mb-semi-i-on').check();
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
+    await openProAnalysis(page, 'modal');
     await page.getByTestId('adv-run-modal').click();
     await expect(page.locator('.adv-error')).toContainText(/semirrígidas|semi-rigid/);
     await expect(page.getByTestId('adv-modal-row-0')).toHaveCount(0);
-    await page.getByTestId('adv-chip-timehistory').click();
+    await page.getByTestId('adv-tab-timeHistory').click();
     await page.getByTestId('th-run').click();
     await expect(page.locator('.adv-error')).toContainText(/semirrígidas|semi-rigid/);
     await expect(page.getByTestId('th-chart')).toHaveCount(0);
@@ -305,10 +296,8 @@ test.describe('@smoke PRO plates and dynamics', () => {
 
   test('pushover: the capacity curve, the step slider and the hinges on the model', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-chip-nolineal').click();
-    await page.locator('.adv-panel').filter({ has: page.locator('select') }).getByRole('button').last().click();
+    await openProAnalysis(page, 'pushover');
+    await page.getByTestId('adv-run-pushover').click();
     await expect(page.getByTestId('pushover-view')).toBeVisible({ timeout: 30_000 });
     const readout = page.getByTestId('po-readout');
     await expect(readout).toContainText('λ');

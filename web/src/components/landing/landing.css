@@ -320,6 +320,8 @@
 }
 
 .landing [data-section="hero"] .hero-heading { grid-area: heading; align-self: end; }
+.landing [data-section="hero"] .hero-heading h1 { font-size: clamp(2.1rem, 4.4vw, 3.5rem); max-width: 15ch; min-width: min-content; }
+.landing [data-section="hero"] .hero-sentence { display: block; }
 .landing [data-section="hero"] .hero-copy { grid-area: copy; align-self: start; }
 .landing [data-section="hero"] .hero-figure { grid-area: figure; }
 
