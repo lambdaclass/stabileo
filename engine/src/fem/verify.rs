@@ -64,7 +64,8 @@ pub enum Verdict {
     Uncorroborated,
     /// Converging, but its index above the limit: the mesh is too coarse for it.
     Coarse,
-    /// Oscillating, but within the limit on every mesh: the spread is its uncertainty.
+    /// Oscillating, or converging on four meshes at an order the coarser three do not confirm, but
+    /// within the limit on every mesh: the spread is its uncertainty.
     Bounded,
     /// Oscillating beyond the limit, or diverging: no index can be stated.
     Rejected,
@@ -75,9 +76,10 @@ pub enum Verdict {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrderCheck {
-    pub order: f64,
+    /// None when the meshes it is found from do not converge.
+    pub order: Option<f64>,
     /// |p − p_reference| / p_reference.
-    pub deviation: f64,
+    pub deviation: Option<f64>,
     pub consistent: bool,
 }
 
@@ -89,15 +91,15 @@ pub struct GridConvergence {
     /// Size of the second mesh over the first, and of the third over the second.
     pub r21: f64,
     pub r32: f64,
-    /// Roache's ratio e21/e32 and the bound below which it converges.
-    pub ratio: f64,
+    /// Roache's ratio e21/e32 (none when the finest two agree, or all three) and the bound below which it converges.
+    pub ratio: Option<f64>,
     pub critical_ratio: f64,
     /// Observed order, when it converges.
     pub order: Option<f64>,
     /// Richardson's extrapolation to a mesh of size zero.
     pub extrapolated: Option<f64>,
-    /// |f1 − f2| / |f1|.
-    pub change: f64,
+    /// |f1 − f2| / |f1|; none when f1 is zero.
+    pub change: Option<f64>,
     /// Grid convergence index on the finest mesh and on the middle one, as fractions.
     pub gci_fine: Option<f64>,
     pub gci_coarse: Option<f64>,
@@ -108,8 +110,8 @@ pub struct GridConvergence {
     pub fourth: Option<OrderCheck>,
     /// The finest value, the one the index is of.
     pub value: f64,
-    /// (largest − least) / |finest| over every mesh.
-    pub spread: f64,
+    /// (largest − least) / |finest| over every mesh; none when the finest is zero.
+    pub spread: Option<f64>,
 }
 
 const MIN_RATIO: f64 = 1.3;
@@ -217,6 +219,7 @@ pub fn grid_convergence(input: &GridStudyInput) -> Result<GridConvergence, Strin
     let r21 = first[1].size / first[0].size;
     let r32 = first[2].size / first[1].size;
     let change = if f1 != 0.0 { ((f1 - f2) / f1).abs() } else { f64::INFINITY };
+    let finite = |x: f64| x.is_finite().then_some(x);
     let small_ratio = r21 < MIN_RATIO - 1e-9 || r32 < MIN_RATIO - 1e-9;
 
     let (mut extrapolated, mut gci_fine, mut gci_coarse) = (None, None, None);
@@ -231,7 +234,7 @@ pub fn grid_convergence(input: &GridStudyInput) -> Result<GridConvergence, Strin
     let formal = match (input.formal_order, t.order) {
         (Some(formal), Some(p)) => {
             let deviation = (p - formal).abs() / formal;
-            Some(OrderCheck { order: p, deviation, consistent: deviation <= ORDER_TOLERANCE })
+            Some(OrderCheck { order: Some(p), deviation: finite(deviation), consistent: deviation <= ORDER_TOLERANCE })
         }
         _ => None,
     };
@@ -240,9 +243,9 @@ pub fn grid_convergence(input: &GridStudyInput) -> Result<GridConvergence, Strin
         match (t.order, coarse.order) {
             (Some(p), Some(q)) => {
                 let deviation = (p - q).abs() / p.max(q);
-                OrderCheck { order: q, deviation, consistent: deviation <= ORDER_TOLERANCE }
+                OrderCheck { order: Some(q), deviation: finite(deviation), consistent: deviation <= ORDER_TOLERANCE }
             }
-            _ => OrderCheck { order: coarse.order.unwrap_or(f64::NAN), deviation: f64::INFINITY, consistent: false },
+            _ => OrderCheck { order: coarse.order, deviation: None, consistent: false },
         }
     });
     let corroborated = formal.is_some_and(|c| c.consistent) || fourth.is_some_and(|c| c.consistent);
@@ -256,6 +259,7 @@ pub fn grid_convergence(input: &GridStudyInput) -> Result<GridConvergence, Strin
             None => Verdict::Rejected,
             Some(g) if g > input.limit => Verdict::Coarse,
             Some(_) if corroborated && !small_ratio => Verdict::Verified,
+            Some(_) if grids.len() == 4 && spread <= input.limit => Verdict::Bounded,
             Some(_) => Verdict::Uncorroborated,
         },
     };
@@ -264,18 +268,18 @@ pub fn grid_convergence(input: &GridStudyInput) -> Result<GridConvergence, Strin
         verdict,
         r21,
         r32,
-        ratio: t.ratio,
+        ratio: finite(t.ratio),
         critical_ratio: t.critical,
         order: t.order,
-        extrapolated,
-        change,
-        gci_fine,
-        gci_coarse,
+        extrapolated: extrapolated.and_then(finite),
+        change: finite(change),
+        gci_fine: gci_fine.and_then(finite),
+        gci_coarse: gci_coarse.and_then(finite),
         small_ratio,
         formal,
         fourth,
         value: f1,
-        spread,
+        spread: finite(spread),
     })
 }
 
@@ -323,18 +327,20 @@ mod tests {
         assert_eq!(study(&grids, None).verdict, Verdict::Verified);
         let mixed = [(1.0, f(1.0)), (1.3, f(1.3)), (1.69, f(1.69)), (2.197, f(1.69) + 0.4)];
         assert!(!study(&mixed, None).fourth.unwrap().consistent);
-        assert_eq!(study(&mixed, None).verdict, Verdict::Uncorroborated);
+        assert_eq!(study(&mixed, None).verdict, Verdict::Uncorroborated, "and its spread, {:?}, is beyond the limit", study(&mixed, None).spread);
+        let near = [(1.0, 0.3132), (1.49, 0.3136), (2.13, 0.3141), (2.85, 0.3120)];
+        assert_eq!(study(&near, None).verdict, Verdict::Bounded, "four meshes within 0.7 % bound the quantity though the coarse three swing");
     }
 
     #[test]
     fn swings_and_growth_are_rejected_and_a_constant_is_insensitive() {
         let swing = study(&[(1.0, 5.0), (1.5, 5.2), (2.25, 4.9)], None);
         assert_eq!((swing.regime, swing.verdict), (Regime::Oscillating, Verdict::Rejected));
-        assert!((swing.spread - 0.3 / 5.0).abs() < 1e-12);
+        assert!((swing.spread.unwrap() - 0.3 / 5.0).abs() < 1e-12);
         let narrow = study(&[(1.0, 45.70), (1.3, 45.77), (1.69, 45.56)], None);
-        assert_eq!((narrow.regime, narrow.verdict), (Regime::Oscillating, Verdict::Bounded), "a swing within the limit bounds its own uncertainty: {}", narrow.spread);
+        assert_eq!((narrow.regime, narrow.verdict), (Regime::Oscillating, Verdict::Bounded), "a swing within the limit bounds its own uncertainty: {:?}", narrow.spread);
         let peak = study(&[(1.0, 300.0), (1.5, 260.0), (2.25, 230.0)], None);
-        assert_eq!(peak.regime, Regime::Diverging, "a peak at a re-entrant corner that keeps rising: R = {} ≥ {}", peak.ratio, peak.critical_ratio);
+        assert_eq!(peak.regime, Regime::Diverging, "a peak at a re-entrant corner that keeps rising: R = {:?} ≥ {}", peak.ratio, peak.critical_ratio);
         assert_eq!(peak.verdict, Verdict::Rejected);
         assert!(peak.gci_fine.is_none());
         let flat = study(&[(1.0, 42.0), (1.5, 42.0), (2.25, 42.0)], None);
@@ -361,5 +367,21 @@ mod tests {
         assert!(bad(vec![GridValue { size: 1.0, value: 1.0 }, GridValue { size: 1.0, value: 2.0 }, GridValue { size: 2.0, value: 3.0 }]).is_err());
         assert!(bad(vec![GridValue { size: -1.0, value: 1.0 }, GridValue { size: 1.0, value: 2.0 }, GridValue { size: 2.0, value: 3.0 }]).is_err());
         assert!(bad(vec![GridValue { size: 1.0, value: f64::NAN }, GridValue { size: 1.5, value: 2.0 }, GridValue { size: 2.0, value: 3.0 }]).is_err());
+    }
+
+    #[test]
+    fn whatever_the_meshes_give_every_number_it_reports_is_finite() {
+        let cases: [&[(f64, f64)]; 5] = [
+            &[(1.0, 5.0), (1.5, 5.2), (2.25, 4.9), (3.0, 5.3)],
+            &[(1.0, 42.0), (1.5, 42.0), (2.25, 42.0), (3.0, 42.0)],
+            &[(1.0, 300.0), (1.5, 260.0), (2.25, 230.0), (3.0, 220.0)],
+            &[(1.0, 0.0), (1.5, 0.1), (2.25, 0.3)],
+            &[(1.0, 1.0), (1.3, 1.0), (1.69, 1.2)],
+        ];
+        for grids in cases {
+            let s = study(grids, Some(2.0));
+            let numbers = [Some(s.r21), Some(s.r32), s.ratio, Some(s.critical_ratio), s.order, s.extrapolated, s.change, s.gci_fine, s.gci_coarse, Some(s.value), s.spread, s.formal.and_then(|f| f.order), s.formal.and_then(|f| f.deviation), s.fourth.and_then(|f| f.order), s.fourth.and_then(|f| f.deviation)];
+            assert!(numbers.iter().flatten().all(|x| x.is_finite()), "{grids:?}: {s:?}");
+        }
     }
 }
