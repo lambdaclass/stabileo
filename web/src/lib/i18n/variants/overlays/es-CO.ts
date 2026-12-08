@@ -214,6 +214,8 @@ const overlay: Record<string, string> = {
   "pro.examples.groupRcBuildings": "Edificios de concreto reforzado",
   "pro.slabConcrete": "Losas — Concreto",
   "pro.totalConcrete": "Concreto total",
+  "proRibbon.cmdFoundationsDesc": "Bases aisladas, combinadas y corridas, cabezales de pilotes y vigas de cimentación.",
+  "proRibbon.cmdRcSheets": "Planillas de concreto",
   "proRibbon.cmdRebarDesignDesc": "Dimensionar y verificar las armaduras de concreto.",
   "proRibbon.groupDesign": "Concreto",
   "rcSheets.alt.closest": "Sin armado posible con esta sección y este concreto: las barras son el intento más cercano y no verifican.",

@@ -80,3 +80,27 @@ test('@smoke a notice the reader may close closes itself after five seconds, and
   await page.mouse.move(2, 2);
   await expect(notice).toHaveCount(0, { timeout: 7_000 });
 });
+
+test('@smoke a notice closed with its × leaves the next one to close itself', async ({ page }) => {
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
+  await page.evaluate(() => window.__stabileoActions.loadExample('portal-second-order'));
+  await expect.poll(() => page.evaluate(() => window.__stabileo?.solverReady() ?? false), { timeout: 30_000 }).toBe(true);
+  await page.getByTestId('rb-cmd-solve').click();
+  const notice = page.getByTestId('containment-notice');
+  await expect(notice).toBeVisible({ timeout: 30_000 });
+  const first = await notice.textContent();
+  await page.getByTestId('containment-dismiss').click();
+  await expect(notice).toHaveCount(0);
+  const loaded = await page.evaluate(() => {
+    const file = JSON.parse(window.__stabileo.serializeProject());
+    for (const entry of file.snapshot.materials as Array<[number, { e: number }]>) entry[1].e /= 2000;
+    return window.__stabileoActions.loadProject(file);
+  });
+  expect(loaded).toBe(true);
+  await page.getByTestId('rb-cmd-solve').click();
+  await expect(notice).toBeVisible({ timeout: 30_000 });
+  expect(await notice.textContent(), 'a different notice').not.toBe(first);
+  await page.mouse.move(2, 2);
+  await expect(notice).toHaveCount(0, { timeout: 7_000 });
+});

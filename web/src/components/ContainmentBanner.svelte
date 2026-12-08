@@ -8,10 +8,10 @@
   let dismissed = $state<string | null>(null);
   const signature = $derived(disposition.messages.join('\n'));
   let shown = '';
-  $effect(() => {
-    if (signature !== shown) { shown = signature; open = false; }
-  });
   let held = $state(false);
+  $effect(() => {
+    if (signature !== shown) { shown = signature; open = false; held = false; }
+  });
   const visible = $derived(disposition.messages.length > 0 && (disposition.refused || dismissed !== signature));
   const timer = noticeTimer(() => (dismissed = signature));
   $effect(() => {
@@ -31,7 +31,7 @@
       {#each disposition.messages as message}<p>{message}</p>{/each}
     </div>
     <button class="cn-toggle" aria-expanded={open} onclick={() => (open = !open)} data-testid="containment-toggle">{open ? t('containment.less') : disposition.messages.length > 1 ? `${t('containment.more')} (${disposition.messages.length})` : t('containment.more')}</button>
-    {#if !disposition.refused}<button class="cn-close" aria-label={t('toast.dismiss')} title={t('toast.dismiss')} onclick={() => (dismissed = signature)} data-testid="containment-dismiss">×</button>{/if}
+    {#if !disposition.refused}<button class="cn-close" aria-label={t('toast.dismiss')} title={t('toast.dismiss')} onclick={() => { dismissed = signature; held = false; }} data-testid="containment-dismiss">×</button>{/if}
   </div>
 {/if}
 {#if children && (preserveModel || !disposition.refused)}{@render children()}{/if}

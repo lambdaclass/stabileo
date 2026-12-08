@@ -428,6 +428,7 @@ const overlay: Record<string, string> = {
   "proExport.ifcTip": "O modelo como ficheiro de intercâmbio IFC: barras com seus perfis, placas com seu contorno e seus furos (os lados curvos em trechos retos), e a procedência dos resultados. Com o projeto desligado não leva nada do dimensionamento.",
   "proExport.writing": "Escrevendo o ficheiro…",
   "proReport.formatNote.pdf": "Abre pronto para imprimir ou guardar em PDF.",
+  "proRibbon.cmdRcSheets": "Planilhas de betão",
   "proRibbon.cmdRebarDesignDesc": "Dimensionar e verificar as armaduras de betão.",
   "proRibbon.groupDesign": "Betão",
   "project.chooseFolder": "Escolher a pasta ao guardar",

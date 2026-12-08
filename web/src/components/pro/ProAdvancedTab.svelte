@@ -1097,11 +1097,11 @@
     border-radius: 4px;
     background: color-mix(in srgb, var(--st-warn) 8%, transparent);
     color: var(--st-text-2);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     line-height: 1.45;
   }
   .adv-limits li::marker { color: var(--st-warn); }
-  .adv-wasm-warn { margin: 0 12px 6px; font-size: 0.74rem; color: var(--st-warn); }
+  .adv-wasm-warn { margin: 0 12px 6px; font-size: 0.75rem; color: var(--st-warn); }
   .adv-error { margin: 0 12px 8px; padding: 6px 10px; border-left: 2px solid var(--st-danger); border-radius: 4px; background: color-mix(in srgb, var(--st-danger) 10%, transparent); color: var(--st-text); font-size: 0.75rem; flex-shrink: 0; }
 
   .adv-group { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 18px; }
@@ -1164,7 +1164,7 @@
   .adv-tab .adv-scroll :global(.adv-link) { align-self: flex-start; margin: 0; padding: 0; border: none; background: none; color: var(--st-interactive); font: inherit; font-size: 0.75rem; text-decoration: none; cursor: pointer; }
   .adv-tab .adv-scroll :global(.adv-link:hover) { text-decoration: underline; }
 
-  .adv-tab .adv-scroll :global(.adv-hint) { margin: 0; font-size: 0.73rem; font-style: normal; line-height: 1.45; color: var(--st-text-3); }
+  .adv-tab .adv-scroll :global(.adv-hint) { margin: 0; font-size: 0.75rem; font-style: normal; line-height: 1.45; color: var(--st-text-3); }
   .adv-inline {
     padding: 7px 10px;
     border-left: 2px solid var(--st-ok);
@@ -1172,14 +1172,14 @@
     background: var(--st-surface-2);
     color: var(--st-text);
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     line-height: 1.5;
   }
-  .adv-alert, .adv-refused { margin: 0; padding: 6px 10px; border-left: 2px solid var(--st-warn); border-radius: 4px; background: color-mix(in srgb, var(--st-warn) 8%, transparent); color: var(--st-text); font-size: 0.74rem; line-height: 1.45; }
+  .adv-alert, .adv-refused { margin: 0; padding: 6px 10px; border-left: 2px solid var(--st-warn); border-radius: 4px; background: color-mix(in srgb, var(--st-warn) 8%, transparent); color: var(--st-text); font-size: 0.75rem; line-height: 1.45; }
 
   .adv-table-scroll { max-width: 100%; max-height: 220px; overflow: auto; border: 1px solid var(--st-hair); border-radius: 4px; }
   .adv-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
-  .adv-table th { position: sticky; top: 0; padding: 5px 8px; text-align: left; font-family: var(--st-mono); font-size: 0.66rem; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3); background: var(--st-surface); border-bottom: 1px solid var(--st-hair-strong); }
+  .adv-table th { position: sticky; top: 0; padding: 5px 8px; text-align: left; font-family: var(--st-mono); font-size: 0.75rem; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3); background: var(--st-surface); border-bottom: 1px solid var(--st-hair-strong); }
   .adv-table td { padding: 4px 8px; border-bottom: 1px solid var(--st-hair); color: var(--st-text-2); }
   .col-id { color: var(--st-text-3); font-family: var(--st-mono); text-align: center; }
   .col-num { font-family: var(--st-mono); text-align: right; font-size: 0.75rem; }
@@ -1193,7 +1193,8 @@
     .adv-tab :global(button), .adv-tab :global(input), .adv-tab :global(select), .adv-tab :global(summary) { min-height: 44px; min-width: 44px; max-width: 100%; box-sizing: border-box; }
     .adv-tab .adv-scroll :global(.adv-label) { grid-template-columns: minmax(0, 1fr); text-align: left; row-gap: 4px; }
     .adv-tab .adv-scroll :global(.adv-check) { margin-left: 0; }
-    .adv-chip { white-space: normal; }
+    button, input, select, summary, .adv-check { min-height: 44px; min-width: 44px; font-size: max(12px, 0.75rem); }
+    .adv-label, .adv-run-btn, .adv-chip { white-space: normal; }
     .adv-mode-row { height: 44px; }
   }
 </style>

@@ -31,11 +31,11 @@
   const headline = $derived(notices.length === 1 ? summaryOf(notices[0]!) : tp('notices.count', { n: notices.length }));
   let open = $state(false);
   let shown = '';
+  let held = $state(false);
   $effect(() => {
     const now = messages.join('\n');
-    if (now !== shown) { shown = now; open = false; }
+    if (now !== shown) { shown = now; open = false; held = false; }
   });
-  let held = $state(false);
   const visible = $derived(notices.length > 0 && !containmentDismissal.isDismissed(messages));
   const timer = noticeTimer(() => containmentDismissal.dismiss(messages));
   $effect(() => {
@@ -54,7 +54,7 @@
       <span class="cn-dot" aria-hidden="true"></span>
       <span class="cn-headline" data-testid="containment-headline">{headline}</span>
       <button class="cn-toggle" aria-expanded={open} onclick={() => (open = !open)} data-testid="containment-toggle">{open ? t('containment.less') : notices.length > 1 ? `${t('containment.more')} (${notices.length})` : t('containment.more')}</button>
-      <button class="cn-close" aria-label={t('toast.dismiss')} title={t(uiStore.analysisMode === 'pro' ? 'containment.dismissHintPro' : 'containment.dismissHintBasic')} onclick={() => containmentDismissal.dismiss(messages)} data-testid="containment-dismiss">×</button>
+      <button class="cn-close" aria-label={t('toast.dismiss')} title={t(uiStore.analysisMode === 'pro' ? 'containment.dismissHintPro' : 'containment.dismissHintBasic')} onclick={() => { containmentDismissal.dismiss(messages); held = false; }} data-testid="containment-dismiss">×</button>
     </div>
     <div class="cn-list" hidden={!open}>
       {#each notices as notice (notice.kind)}
