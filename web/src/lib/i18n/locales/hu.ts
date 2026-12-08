@@ -14229,6 +14229,8 @@ const hu: Translations = {
   "jointFe.unsupported.seatWeb": "Az elemnek szabad oldalú gerinc kell a saru szárához, állva vagy legfeljebb 25°-ban dőlve: U-szelvény vagy szögacél.",
   "jointFe.unsupported.seatLeg": "A saru szára nem ér elég magasra a gerincen a csavaraihoz: használjon hosszabb szárú szögacélt, vagy hegessze.",
   "jointStudy.template.purlinSeat": "Szelemen az övön",
+  "jointStudy.start.busy": "A kapcsolatok előkészítése: a modell elemeinek és igénybevételeinek beolvasása és a kapcsolatok javaslata…",
+  "jointStudy.start.refused": "{nodes} nem vehető át: egyik elemének sincs olyan szelvénye, amelyet a végeselemes számítás modellez (I, U, T, szögacél, téglalap cső vagy laposacél).",
   "drawing.cap.of": "{what} · {kind}",
   "drawing.cap.kind.elevation": "nézet",
   "drawing.cap.kind.section": "metszet",

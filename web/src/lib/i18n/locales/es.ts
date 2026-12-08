@@ -15343,6 +15343,8 @@ const es: Record<string, string> = {
   'jointFe.unsupported.seatWeb': 'El miembro necesita un alma con una cara libre para el ala del apoyo, de pie o inclinada a lo sumo 25°: una U o un ángulo.',
   'jointFe.unsupported.seatLeg': 'El ala del apoyo no alcanza el alma del miembro lo suficiente para sus bulones: usá un ángulo de ala más larga o soldala.',
   'jointStudy.template.purlinSeat': 'Correa sobre cordón',
+  'jointStudy.start.busy': 'Preparando las uniones: leyendo los miembros y los esfuerzos del modelo y proponiendo cómo unirlos…',
+  'jointStudy.start.refused': 'No se pudo tomar {nodes}: ninguno de sus miembros tiene un perfil que el análisis por elementos finitos modele (I, U, T, ángulo, tubo rectangular o planchuela).',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'alzado',
   'drawing.cap.kind.section': 'corte',

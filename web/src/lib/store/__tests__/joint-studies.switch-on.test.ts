@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 afterEach(() => { uiStore.analysisMode = '3d'; });
 
-function cantileverOnColumn(tipLoad: number, factors: number[]) {
+function cantileverOnColumn(tipLoad: number, factors: number[], combinationsSolved = true) {
   const ipe = PROFILE_FAMILIES.IPE[10]!;
   const sid = modelStore.addSection({ name: ipe.name, profileFamily: ipe.family, ...profileToSectionFull(ipe) } as never);
   const mid = modelStore.addMaterial({ name: 'S235', e: 200000, nu: 0.3, rho: 78.5, fy: 250, fu: 400 } as never);
@@ -42,6 +42,8 @@ function cantileverOnColumn(tipLoad: number, factors: number[]) {
   const all = modelStore.solve3D(false, false, true);
   if (!all || typeof all === 'string') throw new Error(String(all));
   resultsStore.setResults3D(all);
+  resultsStore.activeView = 'single';
+  if (!combinationsSolved) return { base, top, column, beam, combos };
   const solved = modelStore.solveCombinations3D(false, false, true);
   if (!solved || typeof solved === 'string') throw new Error(String(solved));
   publishCombinations3D(solved);
@@ -55,6 +57,15 @@ const take = (nodeId: number) => {
 };
 
 describe('a joint study taken from the model', () => {
+  it('is taken from a model solved without its combinations, with the forces of its loads', () => {
+    const { top, beam } = cantileverOnColumn(10, [1.5], false);
+    const id = take(top);
+    expect(id).toBeDefined();
+    const study = jointStudies.get(id)!;
+    expect(study.cases).toHaveLength(1);
+    expect(Math.abs(study.cases[0]!.forces[beam]![2])).toBeCloseTo(10, 6);
+  });
+
   it('reads the members, their sections and the forces of each combination', () => {
     const { top, column, beam, combos } = cantileverOnColumn(10, [1, 1.5]);
     const id = take(top);

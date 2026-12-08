@@ -14591,6 +14591,8 @@ const fr: Translations = {
   'jointFe.unsupported.seatWeb': 'La barre doit avoir une âme avec une face libre pour l\'aile de l\'échantignole, droite ou inclinée de 25° au plus : un U ou une cornière.',
   'jointFe.unsupported.seatLeg': 'L\'aile de l\'échantignole ne monte pas assez sur l\'âme pour ses boulons : prenez une cornière à aile plus longue, ou soudez-la.',
   'jointStudy.template.purlinSeat': 'Panne sur membrure',
+  'jointStudy.start.busy': 'Préparation des assemblages : lecture des barres et des efforts du modèle et proposition des attaches…',
+  'jointStudy.start.refused': 'Impossible de prendre {nodes} : aucune de ses barres n\'a un profil que l\'analyse par éléments finis modélise (I, U, T, cornière, tube rectangulaire ou plat).',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'élévation',
   'drawing.cap.kind.section': 'coupe',
