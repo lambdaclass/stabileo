@@ -16,6 +16,9 @@ const PENALTY: f64 = 10.0;
 /// Radius over the anchor's diameter of the ring of concrete that holds its end.
 const HOLD: f64 = 1.5;
 
+/// Nodes that carry a point and the weight of each.
+type Carriers = Vec<(u32, f64)>;
+
 pub struct BlockPart {
     pub mesh: BlockMesh,
     /// Model node of the first node of the mesh; the others follow in order.
@@ -152,23 +155,25 @@ pub fn hold_anchor(part: &BlockPart, model: &mut Model, end: usize, axis: [f64; 
     let at = model.nodes[end];
     let axes = frame_from(axis, part.mesh.axes[0]);
     let radius = HOLD * diameter;
-    let mut carriers: Vec<(u32, f64)> = Vec::new();
     let ring: Vec<[f64; 3]> = (0..8).map(|k| (k as f64) * std::f64::consts::FRAC_PI_4).map(|t| std::array::from_fn(|c| at[c] + radius * (t.cos() * axes[1][c] + t.sin() * axes[2][c]))).collect();
-    for point in std::iter::once(at).chain(ring.iter().copied()) {
-        for (node, w) in part.carriers(&point).ok_or("An anchor ends outside its concrete block")? {
-            match carriers.iter_mut().find(|c| c.0 == node) {
-                Some(c) => c.1 += w / 9.0,
-                None => carriers.push((node, w / 9.0)),
-            }
+    let centre = part.carriers(&at).ok_or("An anchor ends outside its concrete block")?;
+    let inside: Vec<([f64; 3], Carriers)> = ring.iter().filter_map(|&p| part.carriers(&p).map(|c| (p, c))).collect();
+    let Some((side, held)) = inside.first().cloned() else { return Err("An anchor ends too close to the edge of its concrete block: make the block reach further beyond the plate".into()) };
+    let share = 1.0 / (1 + inside.len()) as f64;
+    let mut carriers: Vec<(u32, f64)> = Vec::new();
+    for (node, w) in centre.into_iter().chain(inside.into_iter().flat_map(|(_, c)| c)) {
+        match carriers.iter_mut().find(|c| c.0 == node) {
+            Some(c) => c.1 += w * share,
+            None => carriers.push((node, w * share)),
         }
     }
     let stiffness = PENALTY * block.e * 2.0 * radius;
     add_link(model, Attachment::node(end as u32), Some(Attachment::solid(carriers)), axes, LinkLaw::Elastic { stiffness: [stiffness; 3] })?;
-    let arm: [f64; 3] = std::array::from_fn(|c| radius * axes[1][c]);
-    let side: [f64; 3] = std::array::from_fn(|c| at[c] + arm[c]);
+    let arm: [f64; 3] = std::array::from_fn(|c| side[c] - at[c]);
+    let tangent = unit(&cross(&axes[0], &arm));
     let spin = Attachment { carriers: vec![(end as u32, 1.0)], arm, translations_only: false };
-    let held = Attachment::solid(part.carriers(&side).ok_or("An anchor ends outside its concrete block")?);
-    add_link(model, spin, Some(held), [axes[2], axes[0], axes[1]], LinkLaw::Elastic { stiffness: [stiffness, 0.0, 0.0] })?;
+    let held = Attachment::solid(held);
+    add_link(model, spin, Some(held), frame_from(tangent, axes[0]), LinkLaw::Elastic { stiffness: [stiffness, 0.0, 0.0] })?;
     Ok(())
 }
 

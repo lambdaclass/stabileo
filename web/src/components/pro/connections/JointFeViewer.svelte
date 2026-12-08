@@ -12,6 +12,7 @@
   import { drawAxisGizmoOn } from '../../../lib/viewport3d/axis-gizmo';
   import { sceneBackground } from '../../../lib/three/selection-helpers';
   import { buildJointPreview, buildJointResult, disposeJointGroup, focusJointGroup, type JointResultView } from '../../../lib/three/joint-fe-meshes';
+  import { showCutFacing } from '../../../lib/three/joint-fe-block';
   import type { FeCaseResult, FeJointGeometry } from '../../../lib/connection/fe/types';
   import ContourLegend from '../../viewport/ContourLegend.svelte';
 
@@ -46,6 +47,7 @@
   function render() {
     if (!renderer) return;
     controls.update();
+    if (group) showCutFacing(group, camera.position);
     renderer.render(scene, camera);
     drawAxisGizmoOn(gizmo, camera);
     if (damping > 0) { damping -= 1; frame.schedule(); }
