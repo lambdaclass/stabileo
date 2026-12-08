@@ -13,3 +13,4 @@ pub mod solve;
 pub mod system;
 pub mod tensor;
 pub mod tie;
+pub mod verify;

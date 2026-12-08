@@ -153,6 +153,12 @@ impl ShellElement {
         Ok(ShellElement { nodes, material, thickness, geometry, layers, committed_enhanced: [0.0; EAS], trial_enhanced: [0.0; EAS], committed: vec![LayerState::default(); n], trial: vec![LayerState::default(); n], geometric: false })
     }
 
+    /// The element on other corners, before it has been loaded: an initial imperfection.
+    pub fn reshape(&mut self, coords: &[[f64; 3]; 4]) -> Result<(), String> {
+        self.geometry = Rc::new(Geometry::new(coords)?);
+        Ok(())
+    }
+
     pub fn activate(&self, dofs: &mut DofMap) {
         for &node in &self.nodes {
             for dof in Dof::SHELL {

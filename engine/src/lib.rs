@@ -1370,6 +1370,16 @@ pub fn analyze_joint(json: &str, watcher: Option<ProgressWatcher>) -> Result<Str
     to_json(&result.map_err(|e| JsValue::from_str(&e))?)
 }
 
+/// Whether a quantity found on three or four meshes has stopped depending on the mesh: the grid
+/// convergence index as Celik et al. (2008) give it (`fem::verify`). JSON `GridStudyInput` in →
+/// JSON `GridConvergence` out.
+#[wasm_bindgen]
+pub fn grid_convergence(json: &str) -> Result<String, JsValue> {
+    let input: fem::verify::GridStudyInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    to_json(&fem::verify::grid_convergence(&input).map_err(|e| JsValue::from_str(&e))?)
+}
+
 /// The modes of buckling of a joint under each of its combinations, its steel kept elastic
 /// (`fem::connection::joint::buckle_joint`): JSON `JointInput` in → JSON `JointBuckling` out.
 #[wasm_bindgen]
