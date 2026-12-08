@@ -20,14 +20,16 @@ describe('a joint made from scratch', () => {
     expect(built.geometry.plates.length).toBeGreaterThan(0);
   });
 
-  it('carries the forces typed for the beam of a beam to column joint', () => {
+  it('starts a beam to column joint with forces in balance, the column taking those of the beam', () => {
     const study = templateStudy('beamColumn', 1, 'J', names, 'C1');
+    const column = study.cases[0]!.forces[1]!;
+    expect(Math.hypot(...column.slice(0, 3)), 'the column takes the beam\'s shear').toBeCloseTo(30, 0);
     const built = buildJoint({ ...study, quality: 'fast', findLimit: false });
     if (!('input' in built)) throw new Error(built.blockedKey);
     const c = analyzeJointFe(built.input).cases[0]!;
     expect(c.analysis.stop).toBe('completed');
     expect(c.passes).toBe(true);
-    expect(Math.hypot(...c.unbalancedForce)).toBeCloseTo(30, 0);
+    expect(Math.hypot(...c.unbalancedForce)).toBeCloseTo(0, 3);
   }, 180_000);
 
   it.each(JOINT_TEMPLATES)('analyses the %s joint under the forces it starts with', (template) => {
