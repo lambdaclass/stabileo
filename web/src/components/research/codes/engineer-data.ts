@@ -1,4 +1,4 @@
-import { CODES, DOSSIERS, FINDINGS, HUB, REPO_URL, STATS, type CodeId, type DossierId, type Region } from './data';
+import { CODES, DOSSIERS, FINDINGS, HUB, REPO_URL, STATS, type CodeId, type DossierId, type Region, type RegionFilter } from './data';
 import { CODE_QUEUE, OPEN_PROBLEMS, type CountryId, type OpenProblemId, type QueueItem } from './hub';
 import type { ScenarioId } from './cliffs';
 
@@ -27,7 +27,7 @@ export type DiscoveryAction =
   | { kind: 'paper'; number: string }
   | { kind: 'external'; href: string }
   | { kind: 'demo'; scenarioId: ScenarioId }
-  | { kind: 'section'; id: string };
+  | { kind: 'section'; id: string; region?: RegionFilter; query?: string };
 
 export type DiscoveryItem = {
   id: DiscoveryId;
@@ -97,7 +97,7 @@ export const DISCOVERIES: readonly DiscoveryItem[] = [
     id: 'aiscHss',
     pillar: 'codes',
     evidence: 'proved',
-    action: { kind: 'section', id: 'findings' },
+    action: { kind: 'section', id: 'findings', region: 'americas', query: 'ANSI/AISC 360-22' },
   },
   {
     id: 'biaxialYield',

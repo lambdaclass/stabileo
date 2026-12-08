@@ -206,9 +206,9 @@
   }
   .cl-clear {
     position: absolute;
-    right: 0.25rem;
-    min-width: 40px;
-    min-height: 40px;
+    right: 0.1rem;
+    min-width: 44px;
+    min-height: 44px;
     border: 0;
     background: transparent;
     color: var(--fg-2);
@@ -222,15 +222,16 @@
     gap: 0.35rem;
   }
   .cl-chips-label {
-    font: 600 0.74rem/1.2 var(--lp-mono);
+    font: 600 0.75rem/1.2 var(--lp-mono);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--fg-2);
     margin-right: 0.15rem;
   }
   .cl-chip {
-    min-height: 36px;
-    padding: 0.2rem 0.65rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.25rem 0.75rem;
     border: 1px solid var(--card-hair);
     border-radius: 999px;
     background: var(--card);
@@ -317,7 +318,7 @@
   }
   .cl-card-kicker {
     margin: 0;
-    font: 600 0.74rem/1.3 var(--lp-mono);
+    font: 600 0.75rem/1.3 var(--lp-mono);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--accent-text);
@@ -333,7 +334,8 @@
   .cl-dossier {
     display: inline-flex;
     align-items: center;
-    min-height: 36px;
+    min-height: 44px;
+    min-width: 44px;
     font: 600 0.78rem/1.3 var(--lp-mono);
     text-decoration: underline;
     text-decoration-color: var(--lp-accent);

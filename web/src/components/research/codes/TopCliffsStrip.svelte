@@ -76,7 +76,7 @@
     gap: 0.35rem;
   }
   .tc-code {
-    font: 600 0.74rem/1.35 var(--lp-mono);
+    font: 600 0.75rem/1.35 var(--lp-mono);
     letter-spacing: 0.03em;
     color: var(--fg-2);
   }

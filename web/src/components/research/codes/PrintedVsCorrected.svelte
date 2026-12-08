@@ -46,7 +46,7 @@
     background: color-mix(in srgb, var(--ok) 9%, transparent);
   }
   .pvc-tag {
-    font: 600 0.72rem/1.3 var(--lp-mono);
+    font: 600 0.75rem/1.3 var(--lp-mono);
     letter-spacing: 0.03em;
     text-transform: uppercase;
     color: var(--fg-2);

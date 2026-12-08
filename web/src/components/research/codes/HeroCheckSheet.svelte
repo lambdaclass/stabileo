@@ -212,7 +212,7 @@
     gap: 0.4rem;
   }
   .hcs-badge {
-    font: 600 0.74rem/1.35 var(--lp-mono);
+    font: 600 0.75rem/1.35 var(--lp-mono);
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--accent-text);
@@ -245,7 +245,7 @@
     border-bottom: 0;
   }
   .hcs-table thead th {
-    font: 600 0.72rem/1.3 var(--lp-mono);
+    font: 600 0.75rem/1.3 var(--lp-mono);
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--fg-2);
@@ -263,7 +263,7 @@
     padding: 0.08rem 0.45rem;
     border: 1px solid currentColor;
     border-radius: 999px;
-    font: 700 0.72rem/1.35 var(--lp-mono);
+    font: 700 0.75rem/1.35 var(--lp-mono);
     letter-spacing: 0.03em;
   }
   .hcs-fail {
@@ -292,9 +292,39 @@
   }
   .hcs-slider {
     width: 100%;
-    min-height: 36px;
-    accent-color: var(--lp-accent);
+    height: 44px;
+    margin: 0;
+    background: transparent;
+    appearance: none;
+    -webkit-appearance: none;
     cursor: pointer;
+  }
+  .hcs-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--card-hair);
+  }
+  .hcs-slider::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--card-hair);
+  }
+  .hcs-slider::-webkit-slider-thumb {
+    width: 44px;
+    height: 44px;
+    margin-top: -20px;
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--lp-accent) 0 9px, var(--st-surface) 10px 12px, transparent 13px);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .hcs-slider::-moz-range-thumb {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--lp-accent) 0 9px, var(--st-surface) 10px 12px, transparent 13px);
   }
   .hcs-endpoints {
     display: grid;
@@ -371,7 +401,7 @@
   }
   .hcs-limit-note {
     margin: 0;
-    font: 500 0.72rem/1.3 var(--lp-mono);
+    font: 500 0.75rem/1.3 var(--lp-mono);
     color: var(--fg-2);
     text-align: end;
   }

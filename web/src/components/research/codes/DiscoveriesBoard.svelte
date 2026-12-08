@@ -3,6 +3,7 @@
   import { stabileoPaperPath } from '../../../lib/research/stabileo-paper-pages';
   import PublicLink from '../../landing/PublicLink.svelte';
   import type { ScenarioId } from './cliffs';
+  import type { RegionFilter } from './data';
   import { ENGINEER_STRINGS } from './engineer-copy';
   import {
     DISCOVERIES,
@@ -20,7 +21,7 @@
   }: {
     filter?: DiscoveryFilter;
     onOpenDemo?: (scenarioId: ScenarioId) => void;
-    onJumpSection?: (id: string) => void;
+    onJumpSection?: (id: string, opts?: { region?: RegionFilter; query?: string }) => void;
     onOpenTimeline?: () => void;
   } = $props();
 
@@ -80,7 +81,14 @@
                   {copy.cta} <span aria-hidden="true">↓</span>
                 </button>
               {:else}
-                <button type="button" class="db-btn-link" onclick={() => onJumpSection?.(item.action.kind === 'section' ? item.action.id : 'findings')}>
+                <button
+                  type="button"
+                  class="db-btn-link"
+                  onclick={() =>
+                    item.action.kind === 'section'
+                      ? onJumpSection?.(item.action.id, { region: item.action.region, query: item.action.query })
+                      : onJumpSection?.('findings')}
+                >
                   {copy.cta} <span aria-hidden="true">↓</span>
                 </button>
               {/if}
@@ -185,7 +193,7 @@
     gap: 0.35rem 0.55rem;
   }
   .db-pillar {
-    font: 700 0.72rem/1.3 var(--lp-mono);
+    font: 700 0.75rem/1.3 var(--lp-mono);
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--fg);

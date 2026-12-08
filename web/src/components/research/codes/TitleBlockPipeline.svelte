@@ -150,7 +150,7 @@
   .tb-sub {
     margin-top: auto;
     padding-top: 0.35rem;
-    font: 600 0.74rem/1.3 var(--lp-mono);
+    font: 600 0.75rem/1.3 var(--lp-mono);
     color: var(--accent-text);
   }
   .tb-proved .tb-sub {

@@ -30,7 +30,7 @@
     padding: 0.1rem 0.52rem;
     border: 1px solid currentColor;
     border-radius: 999px;
-    font: 600 0.74rem/1.45 var(--lp-mono);
+    font: 600 0.75rem/1.45 var(--lp-mono);
     letter-spacing: 0.02em;
     white-space: nowrap;
   }

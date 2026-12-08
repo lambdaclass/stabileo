@@ -27,6 +27,7 @@
   import WorldCodeMap from './WorldCodeMap.svelte';
   import {
     CODECHECK_URL,
+    CODES,
     CODE_AUDIT_PATH,
     CROSS_CODE,
     LEAN_ROOT,
@@ -120,7 +121,12 @@
     (event.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>(`[data-code-tab="${codeTab}"]`)?.focus();
   }
 
-  function jumpSection(id: string) {
+  function jumpSection(id: string, opts?: { region?: RegionFilter; query?: string }) {
+    if (opts?.region !== undefined) region = opts.region;
+    if (opts?.query !== undefined) {
+      tier = 'all';
+      findingsQuery = opts.query;
+    }
     if (id === 'findings' || id === 'map' || id === 'charts') {
       codeTab = id;
     }
@@ -135,7 +141,8 @@
   function jumpToCodeFindings(entry: CodeDirectoryEntry) {
     region = entry.region;
     tier = 'all';
-    findingsQuery = entry.name.split(' (')[0].split(' /')[0];
+    const canonical = entry.codeId ? CODES.find((c) => c.id === entry.codeId)?.name : undefined;
+    findingsQuery = canonical ?? entry.name.split(' (')[0].split(' /')[0];
     codeTab = 'findings';
     scrollToId('findings');
   }
@@ -712,7 +719,7 @@
   }
   .ca-band {
     min-width: 0;
-    scroll-margin-top: 5rem;
+    scroll-margin-top: 6rem;
   }
   .ca-band + .ca-band {
     margin-top: 2rem;
@@ -721,7 +728,7 @@
   }
   .ca-block {
     min-width: 0;
-    scroll-margin-top: 5rem;
+    scroll-margin-top: 6rem;
   }
   .ca-block + .ca-block {
     margin-top: 1.5rem;
@@ -814,6 +821,8 @@
   .ca-lab-summary {
     display: grid;
     gap: 0.2rem;
+    min-height: 44px;
+    min-width: 44px;
     cursor: pointer;
     list-style: none;
     padding: 0.25rem 0;
@@ -822,7 +831,7 @@
     display: none;
   }
   .ca-lab-eyebrow {
-    font: 700 0.74rem/1.3 var(--lp-mono);
+    font: 700 0.75rem/1.3 var(--lp-mono);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--accent-text);

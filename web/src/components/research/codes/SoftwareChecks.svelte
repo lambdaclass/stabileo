@@ -113,7 +113,7 @@
     gap: 0.4rem;
   }
   .sw-tag {
-    font: 600 0.74rem/1.35 var(--lp-mono);
+    font: 600 0.75rem/1.35 var(--lp-mono);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--fg-2);
@@ -159,7 +159,7 @@
   }
   .sw-matrix-label {
     margin: 0;
-    font: 600 0.72rem/1.3 var(--lp-mono);
+    font: 600 0.75rem/1.3 var(--lp-mono);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--fg-2);
@@ -185,7 +185,8 @@
     color: var(--ok);
   }
   .sw-pill-open {
-    min-height: 36px;
+    min-height: 44px;
+    min-width: 44px;
     border: 1px dashed var(--lp-accent);
     background: transparent;
     color: var(--accent-text);

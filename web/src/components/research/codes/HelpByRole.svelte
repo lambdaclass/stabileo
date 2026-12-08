@@ -253,7 +253,7 @@
     line-height: 1.25;
   }
   .hr-tab span {
-    font: 500 0.74rem/1.3 var(--lp-mono);
+    font: 500 0.75rem/1.3 var(--lp-mono);
     color: var(--fg-2);
   }
   .hr-tab[aria-selected='true'] {

@@ -97,11 +97,13 @@
   .ms-milestone {
     display: grid;
     gap: 0.55rem;
+    min-width: 0;
     padding: 1.15rem 1.25rem;
     border: 1px solid var(--ok);
     border-left: 4px solid var(--ok);
     border-radius: 6px;
     background: color-mix(in srgb, var(--ok) 7%, var(--card));
+    overflow-wrap: anywhere;
   }
   .ms-m-head {
     display: flex;
@@ -128,6 +130,7 @@
     font-size: 0.9rem;
     line-height: 1.5;
     color: var(--fg-2);
+    overflow-wrap: anywhere;
   }
   .ms-m-scope {
     padding: 0.5rem 0.7rem;
@@ -183,10 +186,12 @@
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+    min-width: 0;
     padding: 0.95rem 1rem;
     border: 1px solid var(--card-hair);
     border-radius: 6px;
     background: var(--card);
+    overflow-wrap: anywhere;
   }
   .ms-card-top {
     display: flex;
@@ -238,7 +243,7 @@
     color: var(--fg-2);
   }
   .ms-op9-pill {
-    font: 600 0.72rem/1.3 var(--lp-mono);
+    font: 600 0.75rem/1.3 var(--lp-mono);
     color: var(--ok);
   }
   .ms-op-q {
