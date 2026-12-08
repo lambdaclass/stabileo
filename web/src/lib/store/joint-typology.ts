@@ -24,10 +24,13 @@ function sectionOf(elementId: number): JointSection | null {
   return { name: s.name, ...(s.shape ? { shape: s.shape } : {}), d: s.h * 1000, bf: s.b * 1000, tf: tf * 1000, tw: tw * 1000, ...(s.r ? { r: s.r * 1000 } : {}), A: s.a * 1e6, Fy: m?.fy ?? 240, Fu: m?.fu ?? 370 };
 }
 
-/** The members of a joint as the typologies read them. */
-export function typologyContext(nodeId: number, elementIds: readonly number[]): TypologyContext | null {
+/**
+ * The members of a joint as the typologies read them. Null while the design withholds the
+ * combinations, unless `withheld` asks for them anyway, read from whatever results there are.
+ */
+export function typologyContext(nodeId: number, elementIds: readonly number[], withheld = false): TypologyContext | null {
   const n = P(nodeId);
-  if (!n || designCombinationsWithheld()) return null;
+  if (!n || (!withheld && designCombinationsWithheld())) return null;
   const perCombo = activePerCombo3D();
   const single = perCombo.size === 0 ? activeResultSet3D() : null;
   const forces = [...(perCombo.size ? perCombo.values() : single ? [single] : [])];

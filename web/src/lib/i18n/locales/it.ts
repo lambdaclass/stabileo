@@ -15127,6 +15127,8 @@ const it: Translations = {
   'jointFe.unsupported.seatWeb': "L'elemento ha bisogno di un'anima con una faccia libera per l'ala dell'appoggio, verticale o inclinata al massimo di 25°: una U o un angolare.",
   'jointFe.unsupported.seatLeg': "L'ala dell'appoggio non arriva abbastanza sull'anima per i suoi bulloni: usa un angolare con ala più lunga, o saldala.",
   'jointStudy.template.purlinSeat': "Arcareccio sul corrente",
+  'jointStudy.start.busy': "Preparazione dei collegamenti: lettura degli elementi e delle sollecitazioni del modello e proposta di come unirli…",
+  'jointStudy.start.refused': "Impossibile prendere {nodes}: nessuno dei suoi elementi ha un profilo che l'analisi agli elementi finiti modella (I, U, T, angolare, tubo rettangolare o piatto).",
   'drawing.cap.of': "{what} · {kind}",
   'drawing.cap.kind.elevation': "prospetto",
   'drawing.cap.kind.section': "sezione",

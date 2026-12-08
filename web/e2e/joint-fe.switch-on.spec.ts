@@ -4,11 +4,13 @@
  * taken from the list of the model's joints, its end plate made welded and analysed through its
  * whole load with how far it has got shown while it runs; a joint made from scratch has its clip angles welded instead of
  * bolted, and is analysed with forces typed. Both are kept with the project. A column base on a
- * block of concrete in solids is analysed and its concrete shown cut through the plate.
+ * block of concrete in solids is analysed and its concrete shown cut through the plate. The joint
+ * at the top of a column of the simple shed, where a truss chord, an eave strut and a roof brace
+ * meet, is taken from the list of the solved model and drawn whole.
  */
 import type { Release } from '../src/lib/store/model.svelte';
 import { BUILD_FEATURES } from './build-features';
-import { test, expect, bootPro, solveModel } from './fixtures';
+import { test, expect, bootPro, solveModel, withCrashGuard } from './fixtures';
 
 if (BUILD_FEATURES.proJointFe) {
   const rel = { my: false, mz: false, t: false } satisfies Release;
@@ -160,6 +162,33 @@ if (BUILD_FEATURES.proJointFe) {
 
     await card.getByTestId('joint-concrete-model').locator('[data-value="bed"]').click();
     await expect(card.getByTestId('joint-block-depth')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('@smoke the joint at the top of a column of the simple shed is taken from the solved model and drawn whole', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('pp-gallery').locator('[data-example="pro-simple-shed"] .pp-ex').click();
+    await withCrashGuard(page, expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(0));
+    await solveModel(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-pick').click();
+    await page.locator('[data-testid="joint-start-node"][data-node="66"]').check();
+    await page.getByTestId('joint-start-take').click();
+    const desk = page.getByTestId('joint-workspace');
+    await expect(desk.getByTestId('joint-study')).toHaveCount(1);
+    await expect(desk.getByTestId('joint-study')).toContainText('66');
+    await expect(desk.getByTestId('joint-connection')).toHaveCount(3);
+    await expect(desk.locator('[data-testid="joint-connection"][data-kind="trussNode"]')).toHaveCount(2);
+    await expect(desk.getByTestId('joint-fe-view')).toBeVisible();
+    await expect(desk.getByTestId('joint-fe-blocked')).toHaveCount(0);
+    await expect(desk.getByTestId('joint-fe-failed')).toHaveCount(0);
+    expect(Number(await desk.getByTestId('joint-fe-view').getAttribute('data-bolts'))).toBeGreaterThan(4);
     expect(errors).toEqual([]);
   });
 }

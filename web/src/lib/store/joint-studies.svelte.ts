@@ -6,6 +6,7 @@
  * has got, and is not stored.
  */
 import { modelStore } from './model.svelte';
+import { resultsStore } from './results.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { steelJoints, typologyContext } from './joint-typology';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
@@ -57,7 +58,7 @@ interface Read { origin: [number, number, number]; members: StudyMember[]; suppo
 
 /** The members of a node of the model as a study takes them, or null while the model has no results to read them with. */
 function readMembers(joint: ModelJoint): Read | null {
-  const ctx = typologyContext(joint.nodeId, joint.elementIds);
+  const ctx = typologyContext(joint.nodeId, joint.elementIds, true);
   if (!ctx) return null;
   const members: StudyMember[] = [];
   for (const m of ctx.members) {
@@ -80,7 +81,7 @@ function readMembers(joint: ModelJoint): Read | null {
 /** The end forces of the members at the node in each combination solved, or under every load when none is. */
 function readCases(members: readonly StudyMember[]): JointCase[] {
   const perCombo = activePerCombo3D();
-  const single = perCombo.size === 0 ? activeResultSet3D() : null;
+  const single = perCombo.size === 0 ? activeResultSet3D() ?? resultsStore.results3D : null;
   const sets: [string, string, AnalysisResults3D][] = perCombo.size
     ? [...perCombo].map(([id, r]) => [String(id), modelStore.model.combinations.find((c) => c.id === id)?.name ?? String(id), r])
     : single ? [[ALL_LOADS_CASE, '', single]] : [];

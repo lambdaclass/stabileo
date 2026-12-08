@@ -26,11 +26,24 @@
   const toggle = (id: number) => { ticked = ticked.includes(id) ? ticked.filter((n) => n !== id) : [...ticked, id]; };
   const nodeName = (nodeId: number) => tp('jointStudy.fromNode', { node: nodeId });
 
-  function take(list: readonly ModelJoint[]) {
-    const made = jointStudies.addFromModel(list, nodeName);
-    const first = made[0] ?? (list[0] ? jointStudies.ofNode(list[0].nodeId)?.id : undefined);
-    ticked = [];
-    if (first !== undefined) onstarted(first);
+  let busy = $state(false);
+  let refused = $state<number[]>([]);
+  const painted = () => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+
+  async function take(list: readonly ModelJoint[]) {
+    if (busy || list.length === 0) return;
+    busy = true;
+    refused = [];
+    await painted();
+    try {
+      const made = jointStudies.addFromModel(list, nodeName);
+      refused = list.filter((j) => !jointStudies.ofNode(j.nodeId)).map((j) => j.nodeId);
+      const first = made[0] ?? list.map((j) => jointStudies.ofNode(j.nodeId)?.id).find((id) => id !== undefined);
+      ticked = [];
+      if (first !== undefined) onstarted(first);
+    } finally {
+      busy = false;
+    }
   }
   function scratch(template: JointTemplate) {
     const id = jointStudies.addScratch(template, t(`jointStudy.template.${template}`), templateNames(t), tp('jointStudy.forces.default', { n: 1 }));
@@ -48,7 +61,7 @@
     {:else}
       <p class="js-dim">{t('jointStudy.start.modelHint')}</p>
       {#if selectedNode !== null && joints.some((j) => j.nodeId === selectedNode)}
-        <button type="button" class="js-btn primary" onclick={() => take(joints.filter((j) => j.nodeId === selectedNode))} data-testid="joint-start-selected">{tp('jointStudy.start.selected', { node: selectedNode })}</button>
+        <button type="button" class="js-btn primary" onclick={() => take(joints.filter((j) => j.nodeId === selectedNode))} disabled={busy} data-testid="joint-start-selected">{tp('jointStudy.start.selected', { node: selectedNode })}</button>
       {/if}
       <input class="js-filter" type="search" placeholder={t('jointStudy.start.filter')} bind:value={filter} aria-label={t('jointStudy.start.filter')} />
       <ul class="js-list" data-testid="joint-start-list">
@@ -64,9 +77,11 @@
           </li>
         {/each}
       </ul>
+      {#if busy}<p class="js-busy" role="status" data-testid="joint-start-busy"><span class="js-spin" aria-hidden="true"></span>{t('jointStudy.start.busy')}</p>{/if}
+      {#if refused.length}<p class="js-refused" role="alert" data-testid="joint-start-refused">{tp('jointStudy.start.refused', { nodes: refused.map((n) => `N${n}`).join(', ') })}</p>{/if}
       <div class="js-actions">
-        <button type="button" class="js-btn primary" onclick={() => take(joints.filter((j) => ticked.includes(j.nodeId)))} disabled={ticked.length === 0} data-testid="joint-start-take">{tp('jointStudy.start.take', { n: ticked.length })}</button>
-        <button type="button" class="js-btn" onclick={() => take(joints.filter((j) => !taken(j)))} disabled={joints.every(taken)} data-testid="joint-start-take-all">{tp('jointStudy.start.takeAll', { n: joints.filter((j) => !taken(j)).length })}</button>
+        <button type="button" class="js-btn primary" onclick={() => take(joints.filter((j) => ticked.includes(j.nodeId)))} disabled={ticked.length === 0 || busy} data-testid="joint-start-take">{tp('jointStudy.start.take', { n: ticked.length })}</button>
+        <button type="button" class="js-btn" onclick={() => take(joints.filter((j) => !taken(j)))} disabled={joints.every(taken) || busy} data-testid="joint-start-take-all">{tp('jointStudy.start.takeAll', { n: joints.filter((j) => !taken(j)).length })}</button>
       </div>
     {/if}
   </section>
@@ -88,6 +103,10 @@
 </div>
 
 <style>
+  .js-busy { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 0.8rem; color: var(--st-text-2); }
+  .js-spin { width: 12px; height: 12px; border: 2px solid var(--st-hair-strong); border-top-color: var(--st-accent); border-radius: 50%; animation: js-spin 0.8s linear infinite; }
+  @keyframes js-spin { to { transform: rotate(360deg); } }
+  .js-refused { margin: 6px 0; font-size: 0.78rem; color: var(--st-warn); }
   .js { flex: 1; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 24px max(16px, calc(50% - 38rem)); align-content: start; }
   h2 { margin: 0 0 4px; font-family: var(--st-display); font-size: 1rem; }
   .js-dim { margin: 0 0 10px; color: var(--st-text-2); line-height: 1.5; }
