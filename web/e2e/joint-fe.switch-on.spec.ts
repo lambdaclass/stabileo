@@ -3,11 +3,14 @@
  * of a solved model (a 4 m IPE 300 cantilever from the top of a 3 m column, 10 kN at its tip) is
  * taken from the list of the model's joints, its end plate made welded and analysed through its
  * whole load with how far it has got shown while it runs; a joint made from scratch has its clip angles welded instead of
- * bolted, and is analysed with forces typed. Both are kept with the project.
+ * bolted, and is analysed with forces typed. Both are kept with the project. A column base on a
+ * block of concrete in solids is analysed and its concrete shown cut through the plate. The joint
+ * at the top of a column of the simple shed, where a truss chord, an eave strut and a roof brace
+ * meet, is taken from the list of the solved model and drawn whole.
  */
 import type { Release } from '../src/lib/store/model.svelte';
 import { BUILD_FEATURES } from './build-features';
-import { test, expect, bootPro, solveModel } from './fixtures';
+import { test, expect, bootPro, solveModel, withCrashGuard } from './fixtures';
 
 if (BUILD_FEATURES.proJointFe) {
   const rel = { my: false, mz: false, t: false } satisfies Release;
@@ -128,6 +131,115 @@ if (BUILD_FEATURES.proJointFe) {
     const listed = page.getByTestId('joint-panel-study');
     await expect(listed).toHaveCount(1);
     await expect(listed).toContainText('η');
+    expect(errors).toEqual([]);
+  });
+
+  test('@smoke a column base on a block of concrete shows the concrete it presses on and checks it', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-more').click();
+    await page.getByTestId('joint-group-bases').getByTestId('joint-new-baseBlock').click();
+    const desk = page.getByTestId('joint-workspace');
+    const card = desk.getByTestId('joint-connection');
+    await expect(card).toHaveAttribute('data-kind', 'basePlate');
+    await expect(card.getByTestId('joint-concrete-model').locator('[data-value="block"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(card.getByTestId('joint-block-depth')).toHaveValue('600');
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+    await desk.getByTestId('joint-fe-find-limit').uncheck();
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('joint-fe-verdict')).toHaveAttribute('data-state', 'ok', { timeout: 240_000 });
+
+    const field = desk.getByTestId('joint-fe-field');
+    await expect(field.locator('option[value="concreteCompression"]')).toHaveCount(1);
+    await field.selectOption('concreteCompression');
+    await expect(desk.locator('.shell-legend .legend-title')).toContainText('Concrete compression');
+    const every = desk.getByTestId('joint-fe-every');
+    if (await every.count()) await every.click();
+    await expect(desk.getByTestId('joint-fe-checks')).toContainText('Crushing of the concrete');
+
+    await card.getByTestId('joint-concrete-model').locator('[data-value="bed"]').click();
+    await expect(card.getByTestId('joint-block-depth')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('@smoke the joint at the top of a column of the simple shed is taken from the solved model and drawn whole', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('pp-gallery').locator('[data-example="pro-simple-shed"] .pp-ex').click();
+    await withCrashGuard(page, expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(0));
+    await solveModel(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-pick').click();
+    await page.locator('[data-testid="joint-start-node"][data-node="66"]').check();
+    await page.getByTestId('joint-start-take').click();
+    const desk = page.getByTestId('joint-workspace');
+    await expect(desk.getByTestId('joint-study')).toHaveCount(1);
+    await expect(desk.getByTestId('joint-study')).toContainText('66');
+    await expect(desk.getByTestId('joint-connection')).toHaveCount(3);
+    await expect(desk.locator('[data-testid="joint-connection"][data-kind="trussNode"]')).toHaveCount(2);
+    await expect(desk.getByTestId('joint-fe-view')).toBeVisible();
+    await expect(desk.getByTestId('joint-fe-blocked')).toHaveCount(0);
+    await expect(desk.getByTestId('joint-fe-failed')).toHaveCount(0);
+    expect(Number(await desk.getByTestId('joint-fe-view').getAttribute('data-bolts'))).toBeGreaterThan(4);
+    expect(errors).toEqual([]);
+  });
+
+  test('@smoke the ridge of the simple shed seats each purlin of its pair on its own chord and is seen from the front', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('pp-gallery').locator('[data-example="pro-simple-shed"] .pp-ex').click();
+    await withCrashGuard(page, expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(0));
+    await solveModel(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-pick').click();
+    await page.locator('[data-testid="joint-start-node"][data-node="73"]').check();
+    await page.getByTestId('joint-start-take').click();
+    const desk = page.getByTestId('joint-workspace');
+    const seats = desk.locator('[data-testid="joint-connection"][data-kind="seat"]');
+    await expect(seats).toHaveCount(2);
+    await expect(seats.first()).toContainText('UPN 120');
+    expect(new Set(await seats.locator('[data-testid="joint-connection-to"]').evaluateAll((s) => s.map((x) => (x as HTMLSelectElement).value))).size).toBe(2);
+    await expect(desk.getByTestId('joint-fe-view')).toBeVisible();
+    await expect(desk.getByTestId('joint-fe-blocked')).toHaveCount(0);
+    await expect(desk.getByTestId('joint-fe-failed')).toHaveCount(0);
+    await desk.getByTestId('joint-fe-view-front').click();
+    await expect(desk.getByTestId('joint-fe-view')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('@smoke forces of a truss node that leave its node out of balance are said, balanced on the chord it bears on, and drawn', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-more').click();
+    await page.getByTestId('joint-group-trusses').getByTestId('joint-new-trussNode').click();
+    const desk = page.getByTestId('joint-workspace');
+    const forces = desk.getByTestId('joint-forces');
+    const chord = forces.locator('[data-testid="joint-forces-row"][data-member="2"]');
+    await chord.getByTestId('joint-force-N').fill('100');
+    await chord.getByTestId('joint-force-N').press('Tab');
+    await expect(desk.getByTestId('joint-forces-imbalance')).toBeVisible();
+    await desk.getByTestId('joint-forces-balance').click();
+    await expect(desk.getByTestId('joint-forces-imbalance')).toHaveCount(0);
+    const loads = desk.getByTestId('joint-fe-loads');
+    await expect(loads).toBeChecked();
+    await loads.uncheck();
+    await expect(loads).not.toBeChecked();
     expect(errors).toEqual([]);
   });
 }

@@ -23,6 +23,8 @@ export interface StudyMember extends FeJointMember {
   profile: string | null;
   /** Where a member placed by hand points, out of the joint: degrees round the vertical, above the horizontal, and about its own axis. */
   placed?: { azimuth: number; elevation: number; roll: number };
+  /** One profile of a member of two set apart: the element it is part of, its share of the element's forces and the element's axes they are given in. */
+  part?: { element: number; share: number; axes: Axes };
 }
 
 export interface JointCase {

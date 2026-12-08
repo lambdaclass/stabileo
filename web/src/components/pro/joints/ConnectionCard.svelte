@@ -5,7 +5,7 @@
    * its parts in the drawing.
    */
   import { t, tp } from '../../../lib/i18n';
-  import { CONNECTION_KINDS, defaultConnection, heldBy, type Connection, type ConnectionKind } from '../../../lib/joint-study/connections';
+  import { CONNECTION_KINDS, defaultConnection, heldBy, singleBolt, type Connection, type ConnectionKind } from '../../../lib/joint-study/connections';
   import type { JointStudy } from '../../../lib/joint-study/study';
   import { fitConnection } from '../../../lib/joint-study/propose';
   import { searchProfiles } from '../../../lib/data/steel-profiles';
@@ -66,13 +66,13 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <article class="cc" class:bad={!!problem} onmouseenter={() => onfocus(true)} onmouseleave={() => onfocus(false)} onfocusin={() => onfocus(true)} onfocusout={() => onfocus(false)} data-testid="joint-connection" data-member={c.member} data-kind={c.kind}>
   <header>
-    <strong>{member?.name ?? `#${c.member}`}</strong>
+    <strong title={member?.profile ?? ''}>{member?.name ?? `#${c.member}`}{#if member?.profile}<small class="cc-profile">{member.profile}</small>{/if}</strong>
     <span class="cc-arrow">→</span>
     {#if c.kind === 'basePlate'}
       <span class="cc-to">{t('jointStudy.concrete')}</span>
     {:else}
       <select class="cc-to" value={c.to} onchange={(e) => set({ to: Number(e.currentTarget.value) })} aria-label={t('jointStudy.joinedTo')} data-testid="joint-connection-to">
-        {#each others as o (o.id)}<option value={o.id}>{o.name}</option>{/each}
+        {#each others as o (o.id)}<option value={o.id}>{o.name}{o.profile ? ` · ${o.profile}` : ''}</option>{/each}
       </select>
     {/if}
     <button type="button" class="cc-x" onclick={onremove} title={t('jointStudy.connection.remove')} aria-label={tp('jointStudy.connection.removeOf', { name: member?.name ?? '' })} data-testid="joint-connection-remove">×</button>
@@ -159,6 +159,16 @@
     </div>
     <FasteningField label={tp('jointStudy.seam.legsToSupport', { name: nameOf(c.to) })} value={c.supportJoin} onchange={(supportJoin) => set({ supportJoin })} testid="joint-seam-support" rowsLabel={t('jointStudy.bolt.count')} />
     <FasteningField label={tp('jointStudy.seam.legsToWeb', { name: member?.name ?? '' })} value={c.memberJoin} onchange={(memberJoin) => set({ memberJoin })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.count')} />
+  {:else if c.kind === 'seat'}
+    <div class="cc-row">
+      <label class="cc-inline">{t('jointStudy.cleat.angle')}
+        <input class="cc-angle" list="joint-cleat-angles" value={c.angle} onchange={(e) => { const v = e.currentTarget.value.trim(); if (v) set({ angle: v }); }} data-testid="joint-seat-angle" />
+      </label>
+      <datalist id="joint-cleat-angles">{#each CLEAT_ANGLES as a (a)}<option value={a}></option>{/each}</datalist>
+      <NumberField label={t('jointStudy.plate.length')} value={c.length} auto={null} onchange={(v) => set({ length: v })} testid="joint-seat-length" />
+    </div>
+    <FasteningField label={tp('jointStudy.seam.legsToSupport', { name: nameOf(c.to) })} value={c.supportJoin} onchange={(supportJoin) => set({ supportJoin })} testid="joint-seam-support" rowsLabel={t('jointStudy.bolt.count')} />
+    <FasteningField label={tp('jointStudy.seam.legsToWeb', { name: member?.name ?? '' })} value={c.memberJoin} onchange={(memberJoin) => set({ memberJoin })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.count')} />
   {:else if c.kind === 'lap'}
     <FasteningField label={tp('jointStudy.seam.memberTo', { name: member?.name ?? '' })} value={c.join} onchange={(join) => set({ join })} testid="joint-seam-join" rowsLabel={t('jointStudy.bolt.count')} />
   {:else if c.kind === 'basePlate'}
@@ -189,15 +199,31 @@
         <NumberField label={t('jointStudy.haunch.depth')} value={r.height} onchange={(v) => v && set({ ribs: { ...r, height: v } })} testid="joint-rib-height" />
       </div>
     {/if}
+    <div class="cc-row">
+      <span class="cc-inline">{t('jointStudy.concrete')}</span>
+      <Segmented value={c.block ? 'block' : 'bed'} options={(['bed', 'block'] as const).map((v) => ({ value: v, label: t(`jointStudy.concrete.${v}`) }))} onchange={(v) => set({ block: v === 'block' ? { margin: c.block?.margin ?? 150, depth: c.block?.depth ?? 600 } : null })} testid="joint-concrete-model" />
+    </div>
+    {#if c.block}
+      {@const b = c.block}
+      <p class="cc-note">{t('jointStudy.concrete.blockNote')}</p>
+      <div class="cc-row">
+        <NumberField label={t('jointStudy.concrete.margin')} value={b.margin} unit="mm" onchange={(v) => v !== null && v >= 0 && set({ block: { ...b, margin: v } })} testid="joint-block-margin" />
+        <NumberField label={t('jointStudy.concrete.depth')} value={b.depth} unit="mm" onchange={(v) => v && set({ block: { ...b, depth: v } })} testid="joint-block-depth" />
+      </div>
+    {/if}
   {/if}
+  {#if singleBolt(c)}<p class="cc-warn" data-testid="joint-one-bolt">{t('jointStudy.oneBolt')}</p>{/if}
   {#if problem}<p class="cc-problem" role="alert" data-testid="joint-connection-problem">{problem}</p>{/if}
 </article>
 
 <style>
+  .cc-profile { margin-left: 6px; font-weight: 400; font-size: 0.68rem; color: var(--st-text-3); }
   .cc { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); }
   .cc:hover, .cc:focus-within { border-color: var(--st-accent); }
   .cc.bad { border-color: var(--st-danger); }
   header { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; }
+  .cc-warn { margin: 0; font-size: 0.72rem; line-height: 1.35; color: var(--st-warn); }
+  .cc-note { margin: 0; font-size: 0.72rem; line-height: 1.35; color: var(--st-text-3); }
   .cc-arrow { color: var(--st-text-3); }
   .cc-to { flex: 1; min-width: 0; color: var(--st-text-2); }
   .cc-x { border: 0; background: none; color: var(--st-text-3); cursor: pointer; font-size: 1rem; padding: 0 4px; }

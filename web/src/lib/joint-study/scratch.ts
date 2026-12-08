@@ -7,6 +7,8 @@ import { fitConnection, proposeConnections } from './propose';
 import { defaultConnection, type Connection, type EndPlateConnection } from './connections';
 import { profileSection } from './sections';
 import { placedAxes, type Forces6, type JointStudy, type StudyMember } from './study';
+import { balanced } from './balance';
+import { jointFeLayout } from '../connection/fe/layout';
 
 /** The joints a study can start from, by the shape of what meets. */
 export const JOINT_GROUPS = {
@@ -14,8 +16,8 @@ export const JOINT_GROUPS = {
   beamBeam: ['beamBeam', 'beamBeamBoth'],
   frame: ['knee', 'kneeHaunch', 'apex'],
   splices: ['splice', 'spliceEndPlate', 'columnSplice', 'columnOnBeam', 'columnCap'],
-  bases: ['base', 'baseRibs', 'baseCross', 'baseHollow', 'baseBrace'],
-  trusses: ['brace', 'trussNode'],
+  bases: ['base', 'baseBlock', 'baseRibs', 'baseCross', 'baseHollow', 'baseBrace'],
+  trusses: ['brace', 'trussNode', 'purlinSeat'],
 } as const;
 export type JointGroup = keyof typeof JOINT_GROUPS;
 export type JointTemplate = (typeof JOINT_GROUPS)[JointGroup][number];
@@ -32,6 +34,12 @@ export function placedMember(id: number, name: string, kind: StudyMember['kind']
 }
 
 const at = (azimuth: number, elevation: number, roll = 0): Placed => ({ azimuth, elevation, roll });
+
+/** The other length of a member that goes on through the joint: the same section in the same place, ending at the node instead of starting there. */
+function onwards(m: StudyMember): StudyMember {
+  const { placed: _, ...rest } = m;
+  return { ...rest, end: 'end' };
+}
 const UP = at(0, 90), DOWN = at(0, -90);
 
 type Made = { members: StudyMember[]; loaded: [number, Forces6][]; supported?: boolean; tweak?: (c: Connection) => Connection };
@@ -62,6 +70,7 @@ function membersOf(template: JointTemplate, n: TemplateNames): Made {
     case 'columnOnBeam': return { members: [beam(1, at(180, 0), `${n.beam} 1`, 'IPE 400'), beam(2, at(0, 0), `${n.beam} 2`, 'IPE 400'), column(3, UP)], loaded: [[3, [-150, 0, 5, 0, 5, 0]]] };
     case 'columnCap': return { members: [beam(1, at(180, 0), `${n.beam} 1`, 'IPE 400'), beam(2, at(0, 0), `${n.beam} 2`, 'IPE 400'), column(3, DOWN)], loaded: [[3, [-150, 0, 5, 0, 5, 0]]] };
     case 'baseHollow': return { members: [column(1, UP, n.column, 'SHS 180x180x8')], loaded: [[1, [-250, 0, 15, 0, 20, 0]]], supported: true };
+    case 'baseBlock': return { members: [column(1, UP)], loaded: [[1, [-300, 0, 20, 0, 20, 0]]], supported: true, tweak: (c) => (c.kind === 'basePlate' ? { ...c, block: { margin: 150, depth: 600 } } : c) };
     case 'base': return { members: [column(1, UP)], loaded: [[1, [-300, 0, 20, 0, 20, 0]]], supported: true };
     case 'baseRibs': return { members: [column(1, UP)], loaded: [[1, [-300, 0, 30, 0, 60, 0]]], supported: true, tweak: (c) => (c.kind === 'basePlate' ? { ...c, length: 400, width: 400, ribs: { layout: 'web', t: 12, height: 150 } } : c) };
     case 'baseCross': return { members: [column(1, UP)], loaded: [[1, [-300, 0, 30, 0, 60, 0]]], supported: true, tweak: (c) => (c.kind === 'basePlate' ? { ...c, length: 450, width: 450, anchors: 4, ribs: { layout: 'cross', t: 12, height: 150 } } : c) };
@@ -70,8 +79,12 @@ function membersOf(template: JointTemplate, n: TemplateNames): Made {
       members: [column(1, DOWN, `${n.column} 1`), column(2, UP, `${n.column} 2`), beam(3, at(0, 0)), angle(4, n.brace, 'brace', 'L 100x100x10', at(0, 45))],
       loaded: [[3, [0, 0, 20, 0, 0, 0]], [4, [60, 0, 0, 0, 0, 0]]],
     };
+    case 'purlinSeat': return {
+      members: [onwards(angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(0, 10), false)), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, 10), false), onwards(placedMember(3, `${n.purlin} 1`, 'beam', 'UPN 120', at(90, 0))), placedMember(4, `${n.purlin} 2`, 'beam', 'UPN 120', at(90, 0))],
+      loaded: [[3, [0, 0, 6, 0, 0, 0]], [4, [0, 0, 6, 0, 0, 0]], [1, [-40, 0, 0, 0, 0, 0]]],
+    };
     case 'trussNode': return {
-      members: [angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(180, 0), false), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, 0), false), angle(3, `${n.diagonal} 1`, 'brace', 'L 60x60x6', at(0, -45)), angle(4, n.post, 'column', 'L 60x60x6', DOWN), angle(5, `${n.diagonal} 2`, 'brace', 'L 60x60x6', at(180, -45))],
+      members: [onwards(angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(0, 0), false)), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, 0), false), angle(3, `${n.diagonal} 1`, 'brace', 'L 60x60x6', at(0, -45)), angle(4, n.post, 'column', 'L 60x60x6', DOWN), angle(5, `${n.diagonal} 2`, 'brace', 'L 60x60x6', at(180, -45))],
       loaded: [[1, [-80, 0, 0, 0, 0, 0]], [2, [-40, 0, 0, 0, 0, 0]], [3, [30, 0, 0, 0, 0, 0]], [4, [-20, 0, 0, 0, 0, 0]], [5, [20, 0, 0, 0, 0, 0]]],
     };
   }
@@ -80,10 +93,14 @@ function membersOf(template: JointTemplate, n: TemplateNames): Made {
 export function templateStudy(template: JointTemplate, id: number, name: string, names: TemplateNames, caseName: string): JointStudy {
   const { members, loaded, supported = false, tweak } = membersOf(template, names);
   const proposed = proposeConnections(members, supported);
+  const connections = tweak ? proposed.map((c) => fitConnection(tweak(c), members)) : proposed;
+  const forces: Record<number, Forces6> = Object.fromEntries(loaded);
+  const laid = jointFeLayout({ origin: [0, 0, 0], members, connections, cases: [] });
+  const bearing = 'input' in laid && laid.input.bearing ? Number(laid.input.bearing.slice(1)) : null;
+  if (bearing !== null) forces[bearing] = balanced(members, forces, bearing);
   return {
-    id, name, source: null, origin: [0, 0, 0], members,
-    connections: tweak ? proposed.map((c) => fitConnection(tweak(c), members)) : proposed,
-    cases: [{ id: 'c1', name: caseName, forces: Object.fromEntries(loaded) }],
+    id, name, source: null, origin: [0, 0, 0], members, connections,
+    cases: [{ id: 'c1', name: caseName, forces }],
     plate: { fy: 240, fu: 370 }, weldFexx: 480, quality: 'normal', findLimit: true,
   };
 }

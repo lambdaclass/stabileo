@@ -17,7 +17,7 @@
   import { partLabel } from '../../../lib/connection/fe/labels';
   import { carriersOf, fitConnection } from '../../../lib/joint-study/propose';
   import { jointFeJson } from '../../../lib/connection/fe/kernel';
-  import { JOINT_FE_FIELDS, JOINT_FE_UNITS, deformationScale, fieldRange, type JointFeField, type JointResultView } from '../../../lib/three/joint-fe-meshes';
+  import { JOINT_FE_UNITS, fieldsOf, deformationScale, fieldRange, type JointFeField, type JointResultView } from '../../../lib/three/joint-fe-meshes';
   import type { FeCaseResult } from '../../../lib/connection/fe/types';
   import StudyWorkspace from '../fe-studies/StudyWorkspace.svelte';
   import SplitPane from '../fe-studies/SplitPane.svelte';
@@ -33,8 +33,11 @@
   let { onclose }: { onclose: () => void } = $props();
 
   let field = $state<JointFeField>('stress');
+  $effect(() => { if (!fieldsOf(active?.analysis).includes(field)) field = 'stress'; });
   let deformation = $state<'none' | 'true' | 'auto'>('auto');
-  let mesh = $state(false);
+  let mesh = $state(true);
+  let showLoads = $state(true);
+  let forcesCase = $state<string | null>(null);
   let picked = $state<string | null>(null);
   let wide = $state(false);
   let side = $state<'forces' | 'results'>('forces');
@@ -58,6 +61,17 @@
     field, mesh, strainLimit,
     range: active ? fieldRange(active.analysis, field, strainLimit) : { min: 0, max: 1 },
     deformation: !active || deformation === 'none' ? 0 : deformation === 'true' ? 1 : deformationScale(active.analysis),
+  });
+  const loads = $derived.by(() => {
+    const input = build && 'input' in build ? build.input : null;
+    if (!showLoads || !input) return null;
+    const id = active?.id ?? forcesCase;
+    const c = input.cases.find((x) => x.id === id) ?? input.cases[0];
+    if (!c) return null;
+    const end = active && input.bearing ? active.analysis.ends.find((e) => e.id === input.bearing) : undefined;
+    const axes = end && geometry ? geometry.ends.find((e) => e.member === input.bearing)?.axes : undefined;
+    const reaction = end && axes ? { member: input.bearing!, force: [0, 1, 2].map((a) => [0, 1, 2].reduce((t, k) => t + end.reactionForce[k]! * axes[k]![a]!, 0)) as [number, number, number] } : null;
+    return { input, forces: new Map(c.forces.map((f) => [f.member, f.forces] as const)), reaction };
   });
   const geometry = $derived(fresh?.geometry && active ? fresh.geometry : build && 'geometry' in build ? build.geometry : null);
   const memberName = (id: number) => study?.members.find((m) => m.id === id)?.name;
@@ -193,7 +207,7 @@
                   </label>
                   <label>{t('jointFe.field')}
                     <select bind:value={field} data-testid="joint-fe-field">
-                      {#each JOINT_FE_FIELDS as f (f)}<option value={f}>{t(`jointFe.field.${f}`)}</option>{/each}
+                      {#each fieldsOf(active?.analysis) as f (f)}<option value={f}>{t(`jointFe.field.${f}`)}</option>{/each}
                     </select>
                   </label>
                   <label>{t('jointFe.deformation')}
@@ -203,10 +217,11 @@
                       <option value="auto">×{deformationScale(active.analysis)}</option>
                     </select>
                   </label>
-                  <label class="jw-check"><input type="checkbox" bind:checked={mesh} /> {t('jointFe.mesh')}</label>
+                  <label class="jw-check"><input type="checkbox" bind:checked={mesh} data-testid="joint-fe-mesh" /> {t('jointFe.mesh')}</label>
                 {:else if geometry}
                   <span class="jw-dim" data-testid="joint-parts">{tp('jointStudy.parts', { plates: geometry.plates.filter((p) => p.part === p.id).length, bolts: geometry.bolts.length, welds: geometry.welds.length })}</span>
                 {/if}
+                {#if geometry}<label class="jw-check"><input type="checkbox" bind:checked={showLoads} data-testid="joint-fe-loads" /> {t('jointFe.loads')}</label>{/if}
                 <button type="button" class="jw-btn jw-wide" onclick={() => (wide = !wide)} aria-pressed={wide} title={t(wide ? 'feStudy.restore' : 'feStudy.maximize')} data-testid="joint-maximize">{wide ? '⤡' : '⤢'} <span>{t(wide ? 'feStudy.restore' : 'feStudy.maximize')}</span></button>
               </div>
               {#if problem}<p class="jw-bad" data-testid="joint-fe-blocked">{problem}</p>{/if}
@@ -215,7 +230,7 @@
               {#if run?.status === 'stopped' && fresh}<p class="jw-dim">{t('jointStudy.stopped')}</p>{/if}
               <div class="jw-canvas">
                 {#if geometry}
-                  <JointFeViewer height="100%" {geometry} result={active} {view} focus={focus ?? (failure?.parts.length ? clash : null)} legendTitle={t(`jointFe.field.${field}`)} legendUnit={JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
+                  <JointFeViewer height="100%" {geometry} result={active} {view} {loads} focus={focus ?? (failure?.parts.length ? clash : null)} legendTitle={t(`jointFe.field.${field}`)} legendUnit={JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
                 {/if}
                 {#if running && run}
                   <div class="jw-over">
@@ -235,7 +250,7 @@
                 {#if side === 'results' && active}
                   <JointResults result={active} seconds={fresh?.seconds ?? 0} onpart={partFocus} name={memberName} />
                 {:else}
-                  <ForcesEditor {study} onchange={(cases) => update({ cases })} {...(study.source ? { onrefresh: () => jointStudies.refresh(study.id) } : {})} />
+                  <ForcesEditor {study} bearing={build && 'input' in build && build.input.bearing ? Number(build.input.bearing.slice(1)) : null} onpick={(id) => (forcesCase = id)} onchange={(cases) => update({ cases })} {...(study.source ? { onrefresh: () => jointStudies.refresh(study.id) } : {})} />
                 {/if}
               </div>
             </section>

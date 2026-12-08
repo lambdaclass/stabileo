@@ -6,7 +6,7 @@
  */
 import { gussetLayout } from '../typology/gusset';
 import { sizingBolts, type LapConnection, type TrussNodeConnection } from '../../joint-study/connections';
-import { MM, add, bolt, cross, depthOf, dot, lapSeam, neg, outOf, sameSection, scale, seam, splitClear, sub, supportFace, unit, type Draft, type FeJointMember } from './layout-kit';
+import { MM, add, bolt, cross, depthOf, dot, lapSeam, neg, outOf, scale, seam, splitClear, sub, supportFace, unit, sameRun, type Draft, type FeJointMember } from './layout-kit';
 import { reach, turned, wallPlanes, type WallPlane } from './walls';
 import type { FeMemberInput, Vec3 } from './types';
 
@@ -16,8 +16,12 @@ const IN_PLANE = 0.17;
 
 type Point = [number, number];
 
+/** Points closer than this are one, so edges that are straight are not broken by rounding. */
+const SNAP = 1e-7;
+
 function hull(points: Point[]): Point[] {
-  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const snap = (v: number) => Math.round(v / SNAP) * SNAP;
+  const p = points.map(([x, y]): Point => [snap(x), snap(y)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const turn = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const half = (list: Point[]) => {
     const out: Point[] = [];
@@ -58,10 +62,10 @@ function clip(polygon: Point[], ka: number, kb: number, limit: number): Point[] 
 }
 
 /** `members` that go on through the joint as the same member as `m`, with `m`. */
-const runOf = (d: Draft, m: FeJointMember) => d.spec.members.filter((o) => o === m || (dot(outOf(o), outOf(m)) < -0.95 && sameSection(o.section, m.section)));
+export const runOf = (d: Draft, m: FeJointMember) => d.spec.members.filter((o) => o === m || sameRun(o, m));
 
 /** A stub of `m` from `offset` along it, its axis moved by `shift`. */
-const moved = (d: Draft, m: FeJointMember, offset: number, length: number, shift: Vec3): FeMemberInput => ({ ...d.member(m, offset, length), node: add(d.spec.origin, shift) });
+export const moved = (d: Draft, m: FeJointMember, offset: number, length: number, shift: Vec3): FeMemberInput => ({ ...d.member(m, offset, length), node: add(add(d.spec.origin, shift), m.eccentric ?? [0, 0, 0]) });
 
 /** The plane two of the directions given span best: its unit normal, or null when they are all in line. */
 function planeOf(dirs: Vec3[]): Vec3 | null {
@@ -76,15 +80,24 @@ function planeOf(dirs: Vec3[]): Vec3 | null {
 
 const posed = (d: Draft, m: FeJointMember) => ({ section: m.section, axes: d.axesOf(m) });
 
+/** Whether a member may be turned about its axis to lie on a plate: an angle, a tee or a flat. An I, a channel or a box stands as the model has it. */
+export const turnable = (m: FeJointMember) => ['angle', 'tee', 'flat'].includes(m.section!.shape);
+
 /** The members of each draft whose turn a connection has already decided. */
 const settled = new WeakMap<Draft, Set<number>>();
+
+/** Keep the members' turn as it is from here on. */
+export function settle(d: Draft, members: readonly FeJointMember[]): void {
+  if (!settled.has(d)) settled.set(d, new Set());
+  for (const m of members) settled.get(d)!.add(m.id);
+}
 
 /**
  * The wall of `m` that lies, or can be turned about the member's axis to lie, square to `n`, with
  * its bare face towards `n` when `bareTowards` says so: the turn is the smallest that does it, and
  * the member keeps it. Null when the member runs too far out of the plane square to `n`.
  */
-function sit(d: Draft, m: FeJointMember, n: Vec3, bareTowards: 1 | -1 | 0, pick: (w: WallPlane) => boolean = () => true): WallPlane | null {
+export function sit(d: Draft, m: FeJointMember, n: Vec3, bareTowards: 1 | -1 | 0, pick: (w: WallPlane) => boolean = () => true): WallPlane | null {
   const u = d.axesOf(m)[0];
   if (Math.abs(dot(u, n)) > IN_PLANE) return null;
   const np = unit(sub(n, scale(u, dot(u, n))));
@@ -98,7 +111,7 @@ function sit(d: Draft, m: FeJointMember, n: Vec3, bareTowards: 1 | -1 | 0, pick:
     }
   }
   if (!best) return null;
-  if (settled.get(d)?.has(m.id) && best.cos < 0.99) return null;
+  if ((settled.get(d)?.has(m.id) || !turnable(m)) && best.cos < 0.99) return null;
   if (best.cos < 1 - 1e-9 && !settled.get(d)?.has(m.id)) for (const o of runOf(d, m)) d.turnedAxes.set(o.id, turned(d.axesOf(o), best.from, best.to));
   if (!settled.has(d)) settled.set(d, new Set());
   for (const o of runOf(d, m)) settled.get(d)!.add(o.id);
@@ -107,6 +120,43 @@ function sit(d: Draft, m: FeJointMember, n: Vec3, bareTowards: 1 | -1 | 0, pick:
 
 /** Where a wall lies along `n`, from the joint. */
 const level = (w: WallPlane, origin: Vec3, n: Vec3) => dot(sub(w.middle, origin), n);
+
+/**
+ * How far along `u` from the node a member must start to stand `clear` off the axis of another
+ * along `axis`, which passes `eccentric` off the node or through it.
+ */
+function clearOf(u: Vec3, axis: Vec3, eccentric: Vec3 | undefined, clear: number): number {
+  const w = sub(u, scale(axis, dot(u, axis)));
+  if (!eccentric) return dot(u, axis) < -0.5 ? 0 : clear / Math.max(0.2, Math.hypot(...w));
+  const ww = dot(w, w);
+  if (ww < 1e-6) return 0;
+  const e = sub(eccentric, scale(axis, dot(eccentric, axis)));
+  const b = dot(w, e), disc = b * b - ww * (dot(e, e) - clear * clear);
+  return disc <= 0 ? 0 : Math.max(0, (b + Math.sqrt(disc)) / ww);
+}
+
+/**
+ * The chord a truss node's carrier meets at an apex: a member it holds, neither a brace nor pinned,
+ * that leaves the joint against the carrier while the carrier ends there. Null at any other node.
+ */
+export function apexPartner(d: Draft, c: TrussNodeConnection): FeJointMember | null {
+  const carrier = d.of(c.to);
+  if (!carrier?.section || runOf(d, carrier).length > 1) return null;
+  return c.members.map((x) => d.of(x.id)).find((m): m is FeJointMember => !!m?.section && !m.pinned && m.kind !== 'brace' && dot(outOf(m), outOf(carrier)) < -0.5) ?? null;
+}
+
+/** How far apart the cut ends of the two chords of an apex stand, each held by the gusset alone. */
+const APEX_GAP = 0.01;
+
+/** Cut the two chords of an apex at their bisector, `APEX_GAP` apart, before any part is laid on them. */
+export function cutApex(d: Draft, c: TrussNodeConnection): void {
+  const carrier = d.of(c.to), partner = apexPartner(d, c);
+  if (!carrier || !partner) return;
+  for (const [a, b] of [[carrier, partner], [partner, carrier]] as const) {
+    const normal = unit(sub(outOf(a), outOf(b)));
+    d.cuts.set(a.id, [add(d.spec.origin, normal, APEX_GAP / 2), normal]);
+  }
+}
 
 export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   const { spec } = d, origin = spec.origin;
@@ -117,22 +167,29 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   const n = planeOf([outOf(carrier), ...webs.map((w) => outOf(w.m!))]);
   if (!n) return 'jointFe.unsupported.trussPlane';
   const t = c.plateT * MM;
+  const partner = apexPartner(d, c);
 
   const faces = webs.map((w) => supportFace(carrier, outOf(w.m!)));
-  let lapWall = Math.abs(dot(outOf(carrier), n)) < IN_PLANE && !faces.every((f) => f && Math.abs(dot(f.normal, n)) < 0.1) ? sit(d, carrier, n, 0, (w) => w.bare !== 0) ?? undefined : undefined;
-  const faceMode = !lapWall && faces.every((f) => f && Math.abs(dot(f.normal, n)) < 0.1);
+  const fixed = !!settled.get(d)?.has(carrier.id);
+  const facing = !turnable(carrier) && faces.every((f) => f && Math.abs(dot(f.normal, n)) < 0.1);
+  let lapWall = Math.abs(dot(outOf(carrier), n)) < IN_PLANE && !facing ? sit(d, carrier, n, 0, (w) => w.bare !== 0) ?? undefined : undefined;
+  const faceMode = !lapWall && facing;
   if (!lapWall && !faceMode) return 'jointFe.unsupported.trussCarrier';
 
   if (lapWall) {
     const inPlane = (u: Vec3) => sub(u, scale(outOf(carrier), dot(u, outOf(carrier))));
     const towards = webs.reduce<Vec3>((sum, w) => add(sum, unit(inPlane(outOf(w.m!)))), [0, 0, 0]);
-    if (dot(sub(lapWall.middle, origin), towards) < -1e-9) {
-      const axes = d.axesOf(carrier);
-      for (const o of runOf(d, carrier)) d.turnedAxes.set(o.id, turned(d.axesOf(o), axes[1], neg(axes[1])));
-      lapWall = sit(d, carrier, n, 0, (w) => w.bare !== 0) ?? undefined;
+    if (dot(sub(lapWall.middle, origin), towards) < -1e-9 && !fixed) {
+      if (turnable(carrier)) {
+        const axes = d.axesOf(carrier);
+        for (const o of runOf(d, carrier)) d.turnedAxes.set(o.id, turned(d.axesOf(o), axes[1], neg(axes[1])));
+        lapWall = sit(d, carrier, n, 0, (w) => w.bare !== 0) ?? undefined;
+      } else lapWall = sit(d, carrier, n, 0, (w) => w.bare !== 0 && dot(sub(w.middle, origin), towards) >= -1e-9) ?? undefined;
       if (!lapWall) return 'jointFe.unsupported.trussCarrier';
     }
   }
+  const laidAt = d.members.find((x) => x.id === `m${carrier.id}`)?.node;
+  if (lapWall && laidAt) lapWall = { ...lapWall, middle: add(lapWall.middle, sub(laidAt, origin)) };
   const carrierSide = lapWall ? lapWall.bare * Math.sign(dot(lapWall.normal, n) || 1) : 1;
   const plane = lapWall ? level(lapWall, origin, n) + carrierSide * (lapWall.thickness / 2 + t / 2) : 0;
   const centre = add(origin, n, plane);
@@ -147,16 +204,18 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   for (const [k, w] of webs.entries()) {
     const m = w.m!, u = outOf(m);
     if (Math.abs(dot(u, n)) > IN_PLANE) return `jointFe.unsupported.outOfPlane:${m.id}`;
-    const wall = sit(d, m, n, 0, (x) => x.bare !== 0 || m.section!.shape === 'flat');
+    const lies = (x: WallPlane) => x.bare !== 0 || m.section!.shape === 'flat';
+    const wall = sit(d, m, scale(n, carrierSide), 1, lies) ?? sit(d, m, n, 0, lies);
     if (!wall) return `jointFe.unsupported.noWallInPlane:${m.id}`;
-    const side = wall.bare === 0 ? -carrierSide : wall.bare * Math.sign(dot(wall.normal, n) || 1);
+    const side = wall.bare === 0 ? carrierSide : wall.bare * Math.sign(dot(wall.normal, n) || 1);
     const target = plane - side * (t / 2 + wall.thickness / 2);
     const shift = scale(n, target - level(wall, origin, n));
     const across = unit(cross(n, u));
     const half = Math.max(reach(posed(d, m), across), reach(posed(d, m), neg(across)));
     const face = faces[k];
     let start: number;
-    if (faceMode && face) {
+    if (m === partner) start = GAP;
+    else if (faceMode && face) {
       const along = Math.max(0.2, dot(face.normal, u));
       start = (face.distance + GAP) / along + (half * Math.sqrt(Math.max(0, 1 - along * along))) / along;
     } else {
@@ -173,11 +232,8 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
     if (q === p.m || carried.has(q) || !q.section) continue;
     const mate = placed.find((x) => x.m === q);
     if (mate && mate.side !== p.side) continue;
-    const cos = dot(p.u, outOf(q));
-    if (cos < -0.5) continue;
-    const sin = Math.max(0.2, Math.sqrt(Math.max(0, 1 - cos * cos)));
     const other = onPlate.has(q) ? mate!.half : depthOf(q.section) / 2;
-    p.start = Math.max(p.start, (p.half + other + GAP) / sin);
+    p.start = Math.max(p.start, clearOf(p.u, outOf(q), q.eccentric, p.half + other + GAP));
   }
   for (const { k, m, u, wall, side, shift, start, join } of placed) {
     const fastened = sizingBolts(join);
@@ -192,10 +248,24 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
     } else {
       d.seams.push(lapSeam(`m${m.id}/${wall.name}`, gusset, join));
     }
-    d.members.push({ ...moved(d, m, start, end - start + 1.5 * depthOf(m.section!), shift), ...(m.pinned ? { rotationsHeld: true } : {}) });
+    if (m === partner) { const [at, normal] = d.cuts.get(m.id)!; d.members.push({ ...moved(d, m, 0, end + 1.5 * depthOf(m.section!), shift), cut: [add(at, shift), normal] }); }
+    else d.members.push({ ...moved(d, m, start, end - start + 1.5 * depthOf(m.section!), shift), ...(m.pinned ? { rotationsHeld: true } : {}) });
   }
 
   const carriers = runOf(d, carrier);
+  const under = lapWall ? d.seated.filter((x) => carriers.some((o) => o.id === x.on) && x.wall === lapWall!.name && dot(x.up, scale(n, carrierSide)) > 0.9) : [];
+  for (const x of under) {
+    for (const p of x.corners) points.push(flat(p));
+    for (const [k, part] of d.members.entries()) if (x.parts.includes(part.id)) d.members[k] = { ...part, node: add(part.node, x.up, t) };
+    for (const [k, b] of d.bolts.entries()) if (x.bolts.includes(b.id)) d.bolts[k] = { ...b, position: add(b.position, x.up, t) };
+    const foot = d.seams.findIndex((s) => s.part === x.foot);
+    if (foot >= 0) {
+      const weld = { ...d.seams[foot]!, to: gusset };
+      for (let k = d.seams.length - 1; k >= 0; k--) if (d.seams[k]!.part === x.foot) d.seams.splice(k, 1);
+      d.seams.push(weld);
+    }
+  }
+  const shelf = under.length ? (() => { const at = under.flatMap((x) => x.corners.map((p) => flat(p)[0])); return [Math.min(...at), Math.max(...at)] as const; })() : null;
   if (lapWall) {
     const along = points.map((p) => p[0]);
     const lo = Math.min(...along), hi = Math.max(...along);
@@ -203,11 +273,35 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
     for (const s of [lo, hi]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
     if (c.carrierJoin.by === 'bolts') {
       const { d: boltD, grade, rows } = c.carrierJoin;
-      const span = hi - lo - 2 * 1.5 * boltD * MM;
+      let from = partner ? Math.max(lo, 1.5 * boltD * MM) : lo, until = hi;
+      const stubs = d.members.filter((x) => carriers.some((o) => x.id === `m${o.id}`));
+      if (stubs.length) {
+        const ends = stubs.flatMap((x) => {
+          const axis = x.end === 'start' ? x.axes[0] : neg(x.axes[0]);
+          return [x.offset, x.offset + x.length].map((k) => flat(add(x.node, axis, k))[0]);
+        });
+        const first = Math.min(...ends) + boltD * MM, last = Math.max(...ends) - boltD * MM, need = rows * 3 * boltD * MM;
+        from = Math.max(lo, first);
+        until = Math.max(Math.min(hi, last), Math.min(from + need, last));
+        if (until - from < 3 * boltD * MM) return 'jointFe.unsupported.trussCarrier';
+        for (const s of [from - 1.5 * boltD * MM, until + 1.5 * boltD * MM]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
+      }
+      if (shelf && from < shelf[1] && until > shelf[0]) {
+        const need = rows * 3 * boltD * MM, before = shelf[0] - from, after = until - shelf[1];
+        if (after >= before) { from = shelf[1]; until = Math.max(until, from + need); }
+        else { until = shelf[0]; from = Math.min(from, until - need); }
+        for (const s of [from - 1.5 * boltD * MM, until + 1.5 * boltD * MM]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
+      }
+      if (until - from < rows * 3 * boltD * MM) {
+        until = from + rows * 3 * boltD * MM;
+        for (const s of [from - 1.5 * boltD * MM, until + 1.5 * boltD * MM]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
+      }
+      const span = until - from - 2 * 1.5 * boltD * MM;
       for (let r = 0; r < rows; r++) {
-        const s = rows === 1 ? (lo + hi) / 2 : lo + 1.5 * boltD * MM + (span * r) / (rows - 1);
+        const s = rows === 1 ? (from + until) / 2 : from + 1.5 * boltD * MM + (span * r) / (rows - 1);
         d.bolts.push(bolt(d.name(c, `c${r}`), add(lapWall.middle, e1, s), scale(n, carrierSide), boltD, grade));
       }
+      for (const o of carriers) d.seams.push({ part: gusset, to: `m${o.id}`, kind: 'none' });
     } else {
       for (const o of carriers) d.seams.push(lapSeam(gusset, `m${o.id}/${lapWall.name}`, c.carrierJoin));
     }
@@ -241,6 +335,8 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   outline = tidy(outline);
   if (outline.length < 3) return 'jointFe.unsupported.support';
   d.plates.push({ id: gusset, origin: centre, u: e1, v: e2, outline, thickness: t, steel: d.plateSteel });
+  for (const q of spec.members) if (q.section && !onPlate.has(q) && !carried.has(q) && !(faceMode && d.seams.some((x) => x.part === gusset && x.to === `m${q.id}`))) d.seams.push({ part: gusset, to: `m${q.id}`, kind: 'none' });
+  for (const x of d.members) if (!/^m\d+$/.test(x.id) && !under.some((y) => y.foot && y.parts.includes(x.id))) d.seams.push({ part: gusset, to: x.id, kind: 'none' });
   d.carry(...carriers);
   return null;
 }
@@ -282,12 +378,13 @@ export function layLap(d: Draft, c: LapConnection): string | null {
   const run = runOf(d, m);
   const span = (sizingBolts(c.join).rows + 1) * 3 * sizingBolts(c.join).d * MM;
   const behind = Math.max(reachHost / Math.max(0.2, Math.abs(ua) || 1), span / 2) + EDGE;
+  const free = c.join.by === 'bolts' && c.join.rows === 1 ? { rotationsHeld: true } : {};
   if (run.length > 1) {
     const [a, b] = run as [FeJointMember, FeJointMember];
     const split = splitClear(d.bolts, origin, outOf(a));
-    d.members.push(moved(d, a, split, behind - split + 1.5 * depthOf(a.section!), shift), moved(d, b, -split, behind + split + 1.5 * depthOf(b.section!), shift));
+    d.members.push({ ...moved(d, a, split, behind - split + 1.5 * depthOf(a.section!), shift), ...free }, { ...moved(d, b, -split, behind + split + 1.5 * depthOf(b.section!), shift), ...free });
   } else {
-    d.members.push(moved(d, m, cross0 - behind, 2 * behind + 1.5 * depthOf(m.section!), shift));
+    d.members.push({ ...moved(d, m, cross0 - behind, 2 * behind + 1.5 * depthOf(m.section!), shift), ...free });
   }
   d.carry(...runOf(d, to));
   return null;

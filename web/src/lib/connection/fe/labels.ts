@@ -6,7 +6,7 @@
 import type { FeCheck, FeCheckKind } from './types';
 
 const WALLS = new Set(['web', 'topFlange', 'bottomFlange', 'leftWeb', 'rightWeb', 'leg', 'foot', 'plate']);
-const PLATES = new Set(['endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate', 'gusset', 'cleat', 'cleatB', 'haunchWeb', 'haunchFlange', 'rib']);
+const PLATES = new Set(['concrete', 'seat', 'endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate', 'gusset', 'cleat', 'cleatB', 'haunchWeb', 'haunchFlange', 'rib']);
 
 type Translate = (key: string) => string;
 
@@ -42,6 +42,7 @@ const SHOWN: Record<FeCheckKind, { factor: number; unit: string }> = {
   boltShear: { factor: 1, unit: 'kN' },
   boltTensionWithShear: { factor: 1, unit: 'kN' },
   bearing: { factor: 1, unit: 'kN' },
+  concreteCrushing: { factor: 1000, unit: '‰' },
 };
 
 /** A check's demand and capacity in the unit it is shown in. */

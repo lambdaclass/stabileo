@@ -8,12 +8,16 @@ import * as THREE from 'three';
 import { colourFor } from './colour-maps';
 import { COLORS } from './selection-helpers';
 import { ink3 } from '../theme/ink';
+import { CONCRETE_FIELDS, blockPreview, blockRange, blockResult, isConcreteField } from './joint-fe-block';
 import type { FeAnalysis, FeBoltGeometry, FeCaseResult, FeJointGeometry, FePlateGeometry, FePlateResult, FeWeldGeometry, Vec3 } from '../connection/fe/types';
 
-export const JOINT_FE_FIELDS = ['stress', 'plasticStrain', 'utilization', 'displacement', 'contactPressure'] as const;
+export const JOINT_FE_FIELDS = ['stress', 'plasticStrain', 'utilization', 'displacement', 'contactPressure', ...CONCRETE_FIELDS] as const;
 export type JointFeField = (typeof JOINT_FE_FIELDS)[number];
 
-export const JOINT_FE_UNITS: Record<JointFeField, string> = { stress: 'MPa', plasticStrain: '%', utilization: '', displacement: 'mm', contactPressure: 'MPa' };
+export const JOINT_FE_UNITS: Record<JointFeField, string> = { stress: 'MPa', plasticStrain: '%', utilization: '', displacement: 'mm', contactPressure: 'MPa', concreteCompression: 'MPa', concreteCracking: '' };
+
+/** The fields an analysis can show: those of the concrete only when it has a block. */
+export const fieldsOf = (analysis: FeAnalysis | null | undefined): JointFeField[] => JOINT_FE_FIELDS.filter((f) => !isConcreteField(f) || !!analysis?.block);
 
 const KPA_TO_MPA = 1e-3;
 const M_TO_MM = 1e3;
@@ -21,6 +25,7 @@ const M_TO_MM = 1e3;
 /** The field at each node of a plate, in the unit it is shown in. */
 export function plateField(plate: FePlateResult, field: JointFeField, strainLimit: number): number[] {
   switch (field) {
+    case 'concreteCompression': case 'concreteCracking': return plate.nodes.map(() => 0);
     case 'stress': return plate.stress.map((s) => s * KPA_TO_MPA);
     case 'plasticStrain': return plate.plasticStrain.map((e) => e * 100);
     case 'utilization': return plate.plasticStrain.map((e) => e / strainLimit);
@@ -36,6 +41,7 @@ export function plateField(plate: FePlateResult, field: JointFeField, strainLimi
  */
 export function fieldRange(analysis: FeAnalysis, field: JointFeField, strainLimit: number): { min: number; max: number } {
   if (field === 'utilization') return { min: 0, max: 1 };
+  if (isConcreteField(field)) return analysis.block ? blockRange(analysis.block, field) : { min: 0, max: 1 };
   let max = 0;
   for (const p of analysis.plates) {
     if (field === 'stress') max = Math.max(max, p.maxStress * KPA_TO_MPA);
@@ -132,6 +138,7 @@ export function buildJointPreview(geometry: FeJointGeometry): THREE.Group {
   for (const plate of geometry.plates) group.add(plateSolid(plate, plate.part === plate.id ? connectionSteel() : steel()));
   for (const bolt of geometry.bolts) group.add(boltSolid(bolt, v3(bolt.head), v3(bolt.end), fastener()));
   for (const weld of geometry.welds) { const b = weldBar(weld, v3(weld.from), v3(weld.until), weldMetal()); if (b) { b.name = weld.id; group.add(b); } }
+  if (geometry.block) group.add(blockPreview(geometry.block));
   return group;
 }
 
@@ -153,7 +160,7 @@ function plateResultMesh(plate: FePlateResult, shape: FePlateGeometry | undefine
   const colour = new THREE.Color();
   for (let i = 0; i < count; i++) {
     const n = plate.nodes[i]!, d = plate.displacement[i]!;
-    colour.setHex(colourFor('shell', values[i]!, view.range.min, view.range.max));
+    colour.setHex(isConcreteField(view.field) ? steel() : colourFor('shell', values[i]!, view.range.min, view.range.max));
     for (const [side, at] of [[1, i], [-1, i + count]] as const) {
       for (let k = 0; k < 3; k++) positions[3 * at + k] = n[k]! + view.deformation * d[k]! + side * half * normal.getComponent(k);
       colours[3 * at] = colour.r; colours[3 * at + 1] = colour.g; colours[3 * at + 2] = colour.b;
@@ -207,6 +214,7 @@ export function buildJointResult(geometry: FeJointGeometry, result: FeCaseResult
     const b = weldBar(weld, moved(weld.from, weld.plate), moved(weld.until, weld.plate), rated(weld.id, weldMetal()));
     if (b) { b.name = weld.id; group.add(b); }
   }
+  if (result.analysis.block && geometry.block) group.add(blockResult(result.analysis.block, geometry.block, view.field, view.range, view.deformation));
   return group;
 }
 
@@ -215,7 +223,7 @@ export function disposeJointGroup(group: THREE.Object3D): void {
     const m = o as THREE.Mesh;
     m.geometry?.dispose();
     const material = m.material as THREE.Material | THREE.Material[] | undefined;
-    if (Array.isArray(material)) for (const x of material) x.dispose(); else material?.dispose();
+    for (const x of Array.isArray(material) ? material : material ? [material] : []) if (!x.userData.shared) x.dispose();
   });
 }
 

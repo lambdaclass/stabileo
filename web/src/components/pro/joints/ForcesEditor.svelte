@@ -5,14 +5,23 @@
    * read from the model are shown as read; a copy of one, or a new one, is typed.
    */
   import { t, tp } from '../../../lib/i18n';
+  import { balanced, imbalance } from '../../../lib/joint-study/balance';
   import type { Forces6, JointCase, JointStudy } from '../../../lib/joint-study/study';
 
-  let { study, onchange, onrefresh }: { study: JointStudy; onchange: (cases: JointCase[]) => void; onrefresh?: () => void } = $props();
+  let { study, onchange, onrefresh, onpick, bearing = null }: { study: JointStudy; onchange: (cases: JointCase[]) => void; onrefresh?: () => void; onpick?: (id: string | null) => void; /** The member the joint bears on, which takes what the forces leave out of balance. */ bearing?: number | null } = $props();
 
   const COLUMNS = ['N', 'Vy', 'Vz', 'Mx', 'My', 'Mz'] as const;
   const UNITS = ['kN', 'kN', 'kN', 'kN·m', 'kN·m', 'kN·m'];
   let picked = $state<string | null>(null);
   const current = $derived(study.cases.find((c) => c.id === picked) ?? study.cases[0] ?? null);
+  $effect(() => { onpick?.(current?.id ?? null); });
+  const off = $derived(current ? imbalance(study.members, current.forces) : null);
+  const offForce = $derived(off ? Math.hypot(...off.force) : 0), offMoment = $derived(off ? Math.hypot(...off.moment) : 0);
+  const bearer = $derived(study.members.find((m) => m.id === bearing) ?? null);
+  function balance() {
+    if (!current || current.fromModel || !bearer) return;
+    onchange(study.cases.map((c) => (c.id === current.id ? { ...c, forces: { ...c.forces, [bearer.id]: balanced(study.members, c.forces, bearer.id) } } : c)));
+  }
   const name = (c: JointCase) => c.name || t('jointFe.allLoads');
   const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
   const freshId = () => { let k = study.cases.length + 1; while (study.cases.some((c) => c.id === `c${k}`)) k++; return `c${k}`; };
@@ -77,6 +86,12 @@
         </tbody>
       </table>
     </div>
+    {#if offForce > 0.5 || offMoment > 0.05}
+      <div class="fe-off" data-testid="joint-forces-imbalance">
+        <p>{tp(bearer ? 'jointStudy.forces.imbalance' : 'jointStudy.forces.imbalanceFree', { force: offForce.toFixed(1), moment: offMoment.toFixed(2), name: bearer?.name ?? '' })}</p>
+        {#if bearer && !current.fromModel}<button type="button" class="fe-btn" onclick={balance} data-testid="joint-forces-balance">{tp('jointStudy.forces.balance', { name: bearer.name })}</button>{/if}
+      </div>
+    {/if}
     <p class="fe-note">{t('jointStudy.forces.convention')}</p>
   {:else}
     <p class="fe-note">{t('jointStudy.forces.none')}</p>
@@ -84,6 +99,9 @@
 </section>
 
 <style>
+  .fe-off { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--st-warn); border-radius: 6px; font-size: 0.78rem; color: var(--st-warn); }
+  .fe-off p { margin: 0; line-height: 1.35; }
+  .fe-off .fe-btn { align-self: flex-start; }
   .fe { display: flex; flex-direction: column; gap: 8px; }
   .fe-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .fe-bar select { flex: 1; min-width: 8rem; }

@@ -11,11 +11,18 @@ use crate::fem::dof::{Dof, DofMap};
 pub struct Attachment {
     pub carriers: Vec<(u32, f64)>,
     pub arm: [f64; 3],
+    /// The carriers have no rotations, as the nodes of a solid: the point moves with them alone.
+    pub translations_only: bool,
 }
 
 impl Attachment {
+    /// A point of a solid, carried by its nodes with these weights.
+    pub fn solid(carriers: Vec<(u32, f64)>) -> Self {
+        Attachment { carriers, arm: [0.0; 3], translations_only: true }
+    }
+
     pub fn node(node: u32) -> Self {
-        Attachment { carriers: vec![(node, 1.0)], arm: [0.0; 3] }
+        Attachment { carriers: vec![(node, 1.0)], arm: [0.0; 3], translations_only: false }
     }
 }
 
@@ -57,6 +64,13 @@ struct Carrier {
     arm: [f64; 3],
     sign: f64,
     rows: [bool; 3],
+    spins: bool,
+}
+
+impl Carrier {
+    fn kinds(&self) -> &'static [Dof] {
+        if self.spins { &Dof::SHELL } else { &Dof::TRANSLATIONS }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -217,7 +231,7 @@ impl LinkElement {
         let mut all = Vec::new();
         let push = |attachment: &Attachment, sign: f64, rows: [bool; 3], all: &mut Vec<Carrier>| {
             for &(node, weight) in &attachment.carriers {
-                all.push(Carrier { node, weight, arm: attachment.arm, sign, rows });
+                all.push(Carrier { node, weight, arm: attachment.arm, sign, rows, spins: !attachment.translations_only });
             }
         };
         push(&self.a, 1.0, main, &mut all);
@@ -233,14 +247,14 @@ impl LinkElement {
 
     pub fn activate(&self, dofs: &mut DofMap) {
         for carrier in self.carriers() {
-            for dof in Dof::SHELL {
+            for &dof in carrier.kinds() {
                 dofs.activate(carrier.node as usize, dof);
             }
         }
     }
 
     pub fn dofs(&self, dofs: &DofMap) -> Vec<u32> {
-        self.carriers().iter().flat_map(|carrier| Dof::SHELL.map(|d| dofs.get(carrier.node as usize, d).expect("an active element has its degrees of freedom"))).collect()
+        self.carriers().iter().flat_map(|carrier| carrier.kinds().iter().map(|&d| dofs.get(carrier.node as usize, d).expect("an active element has its degrees of freedom")).collect::<Vec<_>>()).collect()
     }
 
     pub fn state(&self) -> &LinkState {
@@ -273,9 +287,12 @@ impl LinkElement {
     /// Relative displacement along the local axes per unit of each degree of freedom.
     fn operator(&self) -> Vec<[f64; 3]> {
         let mut columns = Vec::new();
-        for Carrier { weight, arm, sign, rows, .. } in self.carriers() {
+        for Carrier { weight, arm, sign, rows, spins, .. } in self.carriers() {
             for axis in 0..3 {
                 columns.push(std::array::from_fn(|row| if rows[row] { sign * weight * self.axes[row][axis] } else { 0.0 }));
+            }
+            if !spins {
+                continue;
             }
             for axis in 0..3 {
                 let mut rotation = [0.0; 3];
@@ -349,8 +366,27 @@ mod tests {
     }
 
     #[test]
+    fn a_point_of_a_solid_takes_only_the_translations_of_its_nodes() {
+        let mut link = LinkElement::new(Attachment::node(0), Some(Attachment::solid(vec![(1, 0.25), (2, 0.75)])), IDENTITY, LinkLaw::Contact { stiffness: 1000.0, gap: 0.0 }).unwrap();
+        let mut dofs = DofMap::new(3);
+        link.activate(&mut dofs);
+        assert_eq!(dofs.len(), 12);
+        assert!(dofs.get(1, Dof::Rx).is_none() && dofs.get(2, Dof::Rz).is_none());
+        assert_eq!(link.dofs(&dofs).len(), 12);
+        let mut u = vec![0.0; 12];
+        u[0] = -0.002;
+        u[6] = 0.004;
+        u[9] = -0.004;
+        let (f, k) = evaluate(&mut link, &u, &u);
+        let opening = -0.002 - (0.25 * 0.004 - 0.75 * 0.004);
+        assert!((f[0] - 1000.0 * opening).abs() < 1e-12);
+        assert!((f[6] + 0.25 * 1000.0 * opening).abs() < 1e-12 && (f[9] + 0.75 * 1000.0 * opening).abs() < 1e-12);
+        assert!((k[6 * 12 + 9] - 1000.0 * 0.25 * 0.75).abs() < 1e-12);
+    }
+
+    #[test]
     fn an_arm_turns_a_rotation_into_displacement_and_a_force_into_a_moment() {
-        let a = Attachment { carriers: vec![(0, 1.0)], arm: [0.0, 0.5, 0.0] };
+        let a = Attachment { carriers: vec![(0, 1.0)], arm: [0.0, 0.5, 0.0], translations_only: false };
         let mut link = LinkElement::new(a, None, IDENTITY, LinkLaw::Elastic { stiffness: [100.0, 100.0, 100.0] }).unwrap();
         let mut u = vec![0.0; 6];
         u[5] = 0.01;
@@ -421,7 +457,7 @@ mod tests {
 
     #[test]
     fn the_weld_tangent_matches_finite_differences_and_is_not_symmetric() {
-        let mut link = LinkElement::new(Attachment { carriers: vec![(0, 1.0)], arm: [0.01, -0.02, 0.005] }, Some(Attachment { carriers: vec![(1, 0.3), (2, 0.7)], arm: [0.0, 0.0, 0.004] }), IDENTITY, weld()).unwrap();
+        let mut link = LinkElement::new(Attachment { carriers: vec![(0, 1.0)], arm: [0.01, -0.02, 0.005], translations_only: false }, Some(Attachment { carriers: vec![(1, 0.3), (2, 0.7)], arm: [0.0, 0.0, 0.004], translations_only: false }), IDENTITY, weld()).unwrap();
         let n = 18;
         let u: Vec<f64> = (0..n).map(|i| 2e-4 * ((i as f64 * 1.3).sin() + 0.4)).collect();
         assert!(link.symmetric_now() && !link.symmetric_tangent());
@@ -447,7 +483,7 @@ mod tests {
     #[test]
     fn a_weld_whose_stiffness_follows_its_yield_shape_has_a_symmetric_tangent() {
         let law = LinkLaw::Weld { stiffness: [9e5, 9e5, 4e5], shape: [[1.0 / 2.25, 0.0, 0.0], [0.0, 1.0 / 2.25, 0.0], [0.0, 0.0, 1.0]], strength: 100.0 };
-        let mut link = LinkElement::new(Attachment { carriers: vec![(0, 1.0)], arm: [0.01, -0.02, 0.005] }, Some(Attachment { carriers: vec![(1, 0.3), (2, 0.7)], arm: [0.0, 0.0, 0.004] }), IDENTITY, law).unwrap();
+        let mut link = LinkElement::new(Attachment { carriers: vec![(0, 1.0)], arm: [0.01, -0.02, 0.005], translations_only: false }, Some(Attachment { carriers: vec![(1, 0.3), (2, 0.7)], arm: [0.0, 0.0, 0.004], translations_only: false }), IDENTITY, law).unwrap();
         assert!(link.symmetric_tangent());
         let n = 18;
         let u: Vec<f64> = (0..n).map(|i| 6e-4 * ((i as f64 * 1.3).sin() + 0.4)).collect();
@@ -482,8 +518,8 @@ mod tests {
     fn rigid_motions_of_both_points_leave_a_link_unloaded() {
         let nodes = [[0.2, 0.1, 0.0], [0.5, 0.4, 0.3]];
         let point = [0.3, 0.3, 0.1];
-        let a = Attachment { carriers: vec![(0, 1.0)], arm: std::array::from_fn(|i| point[i] - nodes[0][i]) };
-        let b = Attachment { carriers: vec![(1, 1.0)], arm: std::array::from_fn(|i| point[i] - nodes[1][i]) };
+        let a = Attachment { carriers: vec![(0, 1.0)], arm: std::array::from_fn(|i| point[i] - nodes[0][i]), translations_only: false };
+        let b = Attachment { carriers: vec![(1, 1.0)], arm: std::array::from_fn(|i| point[i] - nodes[1][i]), translations_only: false };
         let mut link = LinkElement::new(a, Some(b), IDENTITY, LinkLaw::Elastic { stiffness: [1e3, 2e3, 3e3] }).unwrap();
         let (shift, turn) = ([0.01, -0.02, 0.03], [1e-3, 2e-3, -3e-3]);
         let mut u = Vec::new();
@@ -516,7 +552,7 @@ mod tests {
     fn invalid_links_are_refused() {
         assert!(LinkElement::new(Attachment::node(0), None, IDENTITY, LinkLaw::Contact { stiffness: 0.0, gap: 0.0 }).is_err());
         assert!(LinkElement::new(Attachment::node(0), None, [[1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], LinkLaw::Elastic { stiffness: [1.0; 3] }).is_err());
-        assert!(LinkElement::new(Attachment { carriers: Vec::new(), arm: [0.0; 3] }, None, IDENTITY, LinkLaw::Elastic { stiffness: [1.0; 3] }).is_err());
+        assert!(LinkElement::new(Attachment { carriers: Vec::new(), arm: [0.0; 3], translations_only: false }, None, IDENTITY, LinkLaw::Elastic { stiffness: [1.0; 3] }).is_err());
         let skewed = LinkLaw::Weld { stiffness: [1.0; 3], shape: [[1.0, 2.0, 0.0], [2.0, 1.0, 0.0], [0.0, 0.0, 1.0]], strength: 1.0 };
         assert!(LinkElement::new(Attachment::node(0), None, IDENTITY, skewed).is_err());
     }

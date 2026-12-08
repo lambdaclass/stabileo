@@ -6,6 +6,7 @@
  * has got, and is not stored.
  */
 import { modelStore } from './model.svelte';
+import { resultsStore } from './results.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { steelJoints, typologyContext } from './joint-typology';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
@@ -20,7 +21,9 @@ import type { Axes, FeJointInput, FeJointResult } from '../connection/fe/types';
 import { buildJoint, type JointBuild } from '../joint-study/build';
 import { connectionsOfTypology } from '../joint-study/from-typology';
 import { proposeConnections } from '../joint-study/propose';
+import { settle } from '../joint-study/settle';
 import { feSectionOf } from '../joint-study/sections';
+import { partForces, partsOf } from '../joint-study/parts';
 import { templateStudy, type JointTemplate } from '../joint-study/scratch';
 import { JOINT_STUDIES_SCHEMA_VERSION, type Forces6, type JointCase, type JointStudy, type StudyMember } from '../joint-study/study';
 import type { JointRun } from '../joint-study/run';
@@ -57,7 +60,7 @@ interface Read { origin: [number, number, number]; members: StudyMember[]; suppo
 
 /** The members of a node of the model as a study takes them, or null while the model has no results to read them with. */
 function readMembers(joint: ModelJoint): Read | null {
-  const ctx = typologyContext(joint.nodeId, joint.elementIds);
+  const ctx = typologyContext(joint.nodeId, joint.elementIds, true);
   if (!ctx) return null;
   const members: StudyMember[] = [];
   for (const m of ctx.members) {
@@ -68,11 +71,13 @@ function readMembers(joint: ModelJoint): Read | null {
     const localY = o.localYx !== undefined && o.localYy !== undefined && o.localYz !== undefined ? { x: o.localYx, y: o.localYy, z: o.localYz } : undefined;
     const a = computeLocalAxes3D({ id: nI.id, x: nI.x, y: nI.y, z: nI.z ?? 0 }, { id: nJ.id, x: nJ.x, y: nJ.y, z: nJ.z ?? 0 }, localY, memberRoll(e, modelStore.sections) || undefined, false);
     const section = modelStore.sections.get(e.sectionId);
-    members.push({
+    const whole: StudyMember = {
       id: m.id, name: `E${m.id}`, kind: m.kind, profile: section?.name ?? m.section?.name ?? null, section: feSectionOf(section),
       fy: m.section?.Fy ?? 240, fu: m.section?.Fu ?? 370, axes: [a.ex, a.ey, a.ez] as Axes, end: e.nodeI === joint.nodeId ? 'start' : 'end',
       ...(e.type === 'truss' || m.released ? { pinned: true } : {}),
-    });
+      ...(m.kind === 'column' && (e.type === 'truss' || m.released || ['angle', 'tee', 'flat'].includes(feSectionOf(section)?.shape ?? '')) ? { alone: true } : {}),
+    };
+    members.push(...(partsOf(whole, (section as { composition?: Parameters<typeof partsOf>[1] } | undefined)?.composition) ?? [whole]));
   }
   return { origin: [ctx.origin.x, ctx.origin.y, ctx.origin.z], members, supported: ctx.support !== null, ...(ctx.concreteFc ? { concreteFc: ctx.concreteFc } : {}) };
 }
@@ -80,15 +85,15 @@ function readMembers(joint: ModelJoint): Read | null {
 /** The end forces of the members at the node in each combination solved, or under every load when none is. */
 function readCases(members: readonly StudyMember[]): JointCase[] {
   const perCombo = activePerCombo3D();
-  const single = perCombo.size === 0 ? activeResultSet3D() : null;
+  const single = perCombo.size === 0 ? activeResultSet3D() ?? resultsStore.results3D : null;
   const sets: [string, string, AnalysisResults3D][] = perCombo.size
     ? [...perCombo].map(([id, r]) => [String(id), modelStore.model.combinations.find((c) => c.id === id)?.name ?? String(id), r])
     : single ? [[ALL_LOADS_CASE, '', single]] : [];
   return sets.map(([id, name, r]) => {
     const forces: Record<number, Forces6> = {};
     for (const m of members) {
-      const f = r.elementForces?.find((x) => x.elementId === m.id);
-      if (f) forces[m.id] = m.end === 'start' ? [f.nStart, f.vyStart, f.vzStart, f.mxStart, f.myStart, f.mzStart] : [f.nEnd, f.vyEnd, f.vzEnd, f.mxEnd, f.myEnd, f.mzEnd];
+      const f = r.elementForces?.find((x) => x.elementId === (m.part?.element ?? m.id));
+      if (f) forces[m.id] = partForces(m, m.end === 'start' ? [f.nStart, f.vyStart, f.vzStart, f.mxStart, f.myStart, f.mzStart] : [f.nEnd, f.vyEnd, f.vzEnd, f.mxEnd, f.myEnd, f.mzEnd]);
     }
     return { id, name, forces, fromModel: true };
   });
@@ -106,10 +111,11 @@ export function studyOfNode(joint: ModelJoint, id: number, name: string): JointS
     const stated = connectionsOfTypology(choice.kind, params, read.members, choice.mainId, read.concreteFc);
     if ('connections' in stated) connections = stated.connections;
   }
-  return {
+  const study: JointStudy = {
     id, name, source: { nodeId: joint.nodeId, elementIds: [...joint.elementIds] }, origin: read.origin, members: read.members, connections,
     cases: readCases(read.members), plate: { fy: 240, fu: 370 }, weldFexx: 480, quality: 'normal', findLimit: true,
   };
+  return settle(study, (s) => 'input' in buildJoint(s)).study;
 }
 
 function stored(): JointStudy[] {

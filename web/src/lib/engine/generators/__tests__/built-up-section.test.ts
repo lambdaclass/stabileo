@@ -227,3 +227,23 @@ describe('composeBuiltUp — the bounding box grows with the gap', () => {
     expect(s.iz).toBeCloseTo(composeBuiltUp(CHANNEL, 'doubleBack', 0).iz, 15);
   });
 });
+
+describe('two channels back to back at a ridge', () => {
+  it('is the plain back to back pair when upright', () => {
+    const ridge = composeBuiltUp(CHANNEL, 'ridgeBack', 0.01, 0), back = composeBuiltUp(CHANNEL, 'doubleBack', 0.01);
+    for (const k of ['a', 'iy', 'iz', 'iyz', 'j'] as const) expect(ridge[k]).toBeCloseTo(back[k] as number, 15);
+  });
+
+  it('leans each part out by the tilt, keeping the pair symmetric and the backs the gap apart at their foot', () => {
+    const tilt = 11.5, t = (tilt * Math.PI) / 180;
+    const ridge = composeBuiltUp(CHANNEL, 'ridgeBack', 0.01, tilt);
+    expect(ridge.iyz).toBeCloseTo(0, 15);
+    expect(ridge.iy).toBeCloseTo(2 * (CHANNEL.iy * Math.cos(t) ** 2 + CHANNEL.iz * Math.sin(t) ** 2), 14);
+    expect(ridge.iy).toBeLessThan(2 * CHANNEL.iy);
+    expect(ridge.j).toBeCloseTo(2 * CHANNEL.j!, 18);
+    const [right] = ARRANGEMENTS.ridgeBack.place(CHANNEL.extent, 0.01, t);
+    const foot = right!.dy + (CHANNEL.extent.yMin * Math.cos(t) + CHANNEL.extent.zMin * Math.sin(t));
+    expect(foot).toBeCloseTo(0.005, 12);
+    expect(ridge.name).toContain('11.5°');
+  });
+});

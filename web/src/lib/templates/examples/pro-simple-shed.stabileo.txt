@@ -1,6 +1,7 @@
 stabileo-model 1
 # Four portal frames at 6 m: steel columns carrying pitched roof trusses of angles,
-# channel purlins, and crossed bracing in the end bays. Wind acts on the walls and the roof.
+# channel purlins, a pair of them back to back at the ridge, each square to its slope, and
+# crossed bracing in the end bays. Wind acts on the walls and the roof.
 name "Galpón simple"
 mode pro
 axes zUpStrongAxis
@@ -87,10 +88,11 @@ node 79 14 18 6.4
 node 80 14 18 5
 
 material 1 name="Acero F-24" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=240 fu=370 gradeId="iram-f24"
-section 1 name="IPE 300" profileFamily="IPE" shape="I" a=0.00538 iy=0.00008356 iz=0.00000604 b=0.15 h=0.3 tw=0.0071 tf=0.0107
-section 2 name="L 76.2x76.2x9.5" profileFamily="L" shape="L" a=0.001364 iy=7.19991e-7 iz=7.19991e-7 b=0.0762 h=0.0762 t=0.0095
-section 3 name="L 50.8x50.8x7.9" profileFamily="L" shape="L" a=0.000749 iy=1.70472e-7 iz=1.70472e-7 b=0.0508 h=0.0508 t=0.0079
-section 4 name="UPN 120" profileFamily="UPN" shape="U" a=0.0017 iy=0.00000364 iz=4.32e-7 b=0.055 h=0.12 tw=0.007 tf=0.009
+section 1 name="IPE 300" profileFamily="IPE" shape="I" a=0.00538 iy=0.00008356 iz=0.00000604 j=2.012e-7 b=0.15 h=0.3 tw=0.0071 tf=0.0107
+section 2 name="L 76.2x76.2x9.5" profileFamily="L" shape="L" a=0.001364 iy=7.19991e-7 iz=7.19991e-7 j=4.08e-8 b=0.0762 h=0.0762 t=0.0095
+section 3 name="L 50.8x50.8x7.9" profileFamily="L" shape="L" a=0.000749 iy=1.70472e-7 iz=1.70472e-7 j=1.54e-8 b=0.0508 h=0.0508 t=0.0079
+section 4 name="UPN 120" profileFamily="UPN" shape="U" a=0.0017 iy=0.00000364 iz=4.32e-7 j=4.15e-8 b=0.055 h=0.12 tw=0.007 tf=0.009
+section 5 name="2x UPN 120 \\/ 11.3° (h=200mm)" profileFamily="UPN" composition={"profileName":"UPN 120","arrangement":"ridgeBack","gapMm":200,"tiltDeg":11.31} a=0.0033975 iy=0.0000070397 iz=0.000056352 j=8.3e-8 b=0.35493 h=0.12846
 member 1 frame 1 2 materialId=1 sectionId=1
 member 2 frame 2 3 materialId=1 sectionId=1
 member 3 frame 4 5 materialId=1 sectionId=1
@@ -243,9 +245,9 @@ member 149 frame 49 69 materialId=1 sectionId=4
 member 150 frame 11 31 materialId=1 sectionId=4
 member 151 frame 31 51 materialId=1 sectionId=4
 member 152 frame 51 71 materialId=1 sectionId=4
-member 153 frame 13 33 materialId=1 sectionId=4
-member 154 frame 33 53 materialId=1 sectionId=4
-member 155 frame 53 73 materialId=1 sectionId=4
+member 153 frame 13 33 materialId=1 sectionId=5
+member 154 frame 33 53 materialId=1 sectionId=5
+member 155 frame 53 73 materialId=1 sectionId=5
 member 156 frame 15 35 materialId=1 sectionId=4
 member 157 frame 35 55 materialId=1 sectionId=4
 member 158 frame 55 75 materialId=1 sectionId=4

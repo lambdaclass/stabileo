@@ -100,6 +100,8 @@ export interface BasePlateConnection extends Joined {
   concreteFc: number;
   /** Ribs welded to the plate and the column: in the web's plane beyond the flanges, or also in the flanges' planes beyond their tips; thickness and height in mm. */
   ribs?: { layout: 'web' | 'cross'; t: number; height: number } | null;
+  /** The concrete under the plate as a block in solids instead of a bed of springs: how far it reaches beyond the plate on every side and how deep it is, mm. */
+  block?: { margin: number; depth: number } | null;
 }
 
 /**
@@ -144,9 +146,26 @@ export interface LapConnection extends Joined {
   join: Fastening;
 }
 
-export type Connection = EndPlateConnection | WeldedConnection | FinPlateConnection | CleatConnection | SpliceConnection | GussetConnection | BasePlateConnection | TrussNodeConnection | LapConnection;
+/**
+ * A member that runs over another and rests on it, held by a short angle: one leg on the wall of
+ * the carrier that faces up, the other on the member's web. A purlin on a chord or a rafter.
+ */
+export interface SeatConnection extends Joined {
+  kind: 'seat';
+  to: number;
+  /** The catalogue name of the angle. */
+  angle: string;
+  /** Along the member; null for the one that follows from the wall it rests on. */
+  length: number | null;
+  /** The leg on the carrier. */
+  supportJoin: Fastening;
+  /** The leg on the member's web. */
+  memberJoin: Fastening;
+}
+
+export type Connection = EndPlateConnection | WeldedConnection | FinPlateConnection | CleatConnection | SpliceConnection | GussetConnection | BasePlateConnection | TrussNodeConnection | LapConnection | SeatConnection;
 export type ConnectionKind = Connection['kind'];
-export const CONNECTION_KINDS: readonly ConnectionKind[] = ['endPlate', 'welded', 'cleat', 'finPlate', 'splice', 'gusset', 'trussNode', 'lap', 'basePlate'];
+export const CONNECTION_KINDS: readonly ConnectionKind[] = ['endPlate', 'welded', 'cleat', 'finPlate', 'splice', 'gusset', 'trussNode', 'lap', 'seat', 'basePlate'];
 
 /** The members a connection holds. */
 export const heldBy = (c: Connection): number[] => (c.kind === 'trussNode' ? c.members.map((m) => m.id) : [c.member]);
@@ -171,8 +190,24 @@ export function defaultConnection(kind: ConnectionKind, id: number, member: numb
     case 'gusset': return { ...joined, kind, to: to ?? member, plateT: 10, supportWeld: fillet(6), join: bolts(16, 2) };
     case 'basePlate': return { ...joined, kind, plateT: 25, length: null, width: null, anchorD: 20, anchors: 4, flangeWeld: fillet(8), webWeld: fillet(6), concreteFc: 25 };
     case 'trussNode': return { ...joined, kind, to: to ?? member, members: [{ id: member, join: bolts(16, 3) }], plateT: 10, carrierJoin: bolts(16, 2), carrierWeld: fillet(6) };
-    case 'lap': return { ...joined, kind, to: to ?? member, join: bolts(16, 1) };
+    case 'lap': return { ...joined, kind, to: to ?? member, join: bolts(16, 2) };
     case 'cleat': return { ...joined, kind, to: to ?? member, angle: 'L 80x80x8', double: true, length: null, supportJoin: bolts(16, 2), memberJoin: bolts(16, 2) };
+    case 'seat': return { ...joined, kind, to: to ?? member, angle: 'L 80x80x8', length: null, supportJoin: { by: 'weld', type: 'fillet', leg: 6, sides: 'one' }, memberJoin: bolts(12, 2) };
+  }
+}
+
+/**
+ * Whether a seam of the connection holds a member with a single bolt in line, which CIRSOC 301
+ * allows at the cost of designing the bar with k = 1 and its eccentricity (Appendix 7, notes 1
+ * and 3). End plates, splices and base plates count their bolts in pairs and never have one.
+ */
+export function singleBolt(c: Connection): boolean {
+  const one = (j: Fastening) => j.by === 'bolts' && j.rows === 1;
+  switch (c.kind) {
+    case 'lap': case 'gusset': case 'finPlate': return one(c.join);
+    case 'cleat': case 'seat': return one(c.memberJoin) || one(c.supportJoin);
+    case 'trussNode': return c.members.some((m) => one(m.join)) || one(c.carrierJoin);
+    default: return false;
   }
 }
 

@@ -6,6 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::block::{block_geometry, BlockGeometry, CRUSHING_STRAIN};
 use super::build::{lapping, mesh_plates, touching};
 use super::input::{cross, dot, unit, BoltInput, ConnectionInput, EndInput, EndLoadInput, FoundationInput, JointInput as RigidJoint, OptionsInput, PlateInput, SteelInput, WeldCriterion, WeldInput, WeldSides};
 use super::result::ConnectionResult;
@@ -257,6 +258,8 @@ pub struct JointGeometry {
     /// The plates made one piece where they meet: the walls of a member, two lengths of one
     /// member, and the seams welded in full.
     pub joined: Vec<[String; 2]>,
+    /// The concrete block under the base plate, when it is meshed.
+    pub block: Option<BlockGeometry>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -282,6 +285,8 @@ pub enum CheckKind {
     BoltShear,
     BoltTensionWithShear,
     Bearing,
+    /// The compressive strain of the concrete block under a base plate.
+    ConcreteCrushing,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -728,6 +733,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
         welds: weld_geometry,
         ends: end_geometry,
         joined: connection.joints.iter().map(|j| [j.plate.clone(), j.to.clone()]).collect(),
+        block: connection.foundations.iter().find_map(|f| f.block.as_ref().map(|b| block_geometry(&connection, f, b))),
     };
     Ok(Assembly { connection, geometry, members })
 }
@@ -779,8 +785,14 @@ fn checks(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) ->
             out.push(Check { part: format!("{}@{}", bolt.id, bearing.plate), kind: CheckKind::Bearing, demand: bearing.force, capacity: bearing.capacity, ratio: ratio(bearing.force, bearing.capacity), decides: true });
         }
     }
+    if let Some(block) = &result.block {
+        out.push(Check { part: CONCRETE.into(), kind: CheckKind::ConcreteCrushing, demand: block.max_crushing_strain, capacity: CRUSHING_STRAIN, ratio: block.utilization, decides: true });
+    }
     out
 }
+
+/// The part name of the concrete block in the checks.
+pub const CONCRETE: &str = "concrete";
 
 /// The connection as it will be analysed, without analysing it.
 pub fn preview_joint(input: &JointInput) -> Result<JointGeometry, String> {

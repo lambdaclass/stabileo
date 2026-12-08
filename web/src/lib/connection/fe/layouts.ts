@@ -10,7 +10,7 @@ import { shearTabLayout } from '../typology/shear-tab';
 import { spliceLayout } from '../typology/splice';
 import { profileSection } from '../../joint-study/sections';
 import { sizingBolts, type CleatConnection, type BasePlateConnection, type EndPlateConnection, type FinPlateConnection, type SpliceConnection, type WeldedConnection } from '../../joint-study/connections';
-import { MM, MPA, add, anchor, bolt, connectedWall, cross, depthOf, dot, lapSeam, neg, outOf, outlineCentre, rectangle, sameSection, scale, seam, sized, sub, supportFace, unit, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
+import { ANCHOR_EMBEDMENT, MM, MPA, add, anchor, bolt, connectedWall, cross, depthOf, dot, lapSeam, neg, outOf, outlineCentre, rectangle, sameSection, scale, seam, sized, sub, supportFace, unit, sameRun, type Draft, type FeJointMember, type SupportFace } from './layout-kit';
 import type { Vec3 } from './types';
 
 const BEAM_GAP = 0.01;
@@ -23,7 +23,7 @@ const WELD_MARGIN = 5;
 
 /** `support` and what goes on through the joint as the same member. */
 export const alongWith = (d: Draft, main: FeJointMember, support: FeJointMember) =>
-  d.spec.members.filter((m) => m !== main && (m === support || (dot(outOf(m), outOf(support)) < -0.95 && sameSection(m.section, support.section))));
+  d.spec.members.filter((m) => m !== main && (m === support || sameRun(m, support)));
 
 interface Seat {
   /** The normal of the plane the member ends on, out of what carries it. */
@@ -215,6 +215,9 @@ export function layFinPlate(d: Draft, c: FinPlateConnection): string | null {
   return null;
 }
 
+/** Strength reduction factor and Poisson's ratio of the concrete under a base plate. */
+const CONCRETE_PHI = 0.65, CONCRETE_NU = 0.2;
+
 /** A column on its base plate, the concrete under it and the anchors through it. */
 export function layBasePlate(d: Draft, c: BasePlateConnection): string | null {
   const main = d.of(c.member), { spec } = d;
@@ -233,6 +236,13 @@ export function layBasePlate(d: Draft, c: BasePlateConnection): string | null {
   anchors.forEach(([x, y], k) => d.bolts.push(anchor(d.name(c, `a${k}`), add(add(middle, up, x * MM), lat, y * MM), neg(dir), c.anchorD)));
   const ec = 4700 * Math.sqrt(c.concreteFc) * MPA;
   d.foundation = { plate, normal: dir, modulus: ec / (1.275 * Math.sqrt(N * MM * B * MM)) };
+  if (c.block) {
+    if (c.block.margin < 0 || c.block.depth * MM <= ANCHOR_EMBEDMENT) return 'jointFe.unsupported.block';
+    d.foundation.block = {
+      length: (N + 2 * c.block.margin) * MM, width: (B + 2 * c.block.margin) * MM, depth: c.block.depth * MM, e: ec, nu: CONCRETE_NU,
+      compressiveStrength: CONCRETE_PHI * 0.85 * c.concreteFc * MPA, tensileStrength: CONCRETE_PHI * 0.33 * Math.sqrt(c.concreteFc) * MPA,
+    };
+  }
   d.members.push(d.member(main, 0, Math.max(1.5 * depthOf(section), (c.ribs?.height ?? 0) * MM + depthOf(section))));
   d.weldEnd(main, plate, c.flangeWeld, c.webWeld);
   if (c.ribs && section.shape === 'i') {
