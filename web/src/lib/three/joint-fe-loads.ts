@@ -3,7 +3,8 @@
  * applies them there: an axial force along the member, pointing away from it when it pulls and
  * into it when it pushes; shears across it; moments as double-headed arrows along their axis.
  * Colours and arrows as the rest of the app draws loads, sized to the joint. Every arrow lies
- * beyond the cut, never over the member.
+ * beyond the cut, never over the member. After an analysis, the support of the member the joint
+ * bears on is drawn too, as a reaction: what it takes, which is what the forces leave out of balance.
  */
 import * as THREE from 'three';
 import { COLORS, createTextSprite } from './selection-helpers';
@@ -34,7 +35,7 @@ function label(text: string, colour: number, at: THREE.Vector3, size: number): T
  * The loads of one combination on the joint. `size` is the joint's size, which sets how long the
  * largest arrow is; arrows of smaller forces are shorter, down to a third of it.
  */
-export function buildJointLoads(geometry: FeJointGeometry, input: { members: Pick<FeJointInput['members'][number], 'id' | 'end' | 'node' | 'axes'>[] }, forces: ReadonlyMap<string, Forces>, size: number): THREE.Group {
+export function buildJointLoads(geometry: FeJointGeometry, input: { members: Pick<FeJointInput['members'][number], 'id' | 'end' | 'node' | 'axes'>[] }, forces: ReadonlyMap<string, Forces>, size: number, reaction: { member: string; force: Vec3 } | null = null): THREE.Group {
   const group = new THREE.Group();
   group.name = 'loads';
   const longest = 0.3 * size, head = 0.06 * size, width = 0.035 * size, text = 0.05 * size;
@@ -71,6 +72,20 @@ export function buildJointLoads(geometry: FeJointGeometry, input: { members: Pic
       group.add(new THREE.ArrowHelper(dir, tail, length, COLORS.moment, head, width));
       group.add(new THREE.ArrowHelper(dir, tail.clone().addScaledVector(dir, length - head), head, COLORS.moment, head, width));
       group.add(label(`${['Mx', 'My', 'Mz'][k]} ${fmt(value, 'kN·m')}`, COLORS.moment, tail.clone().addScaledVector(dir, length + 0.04 * size), text));
+    }
+  }
+  const support = reaction ? geometry.ends.find((e) => e.member === reaction.member) : undefined;
+  const supported = support ? input.members.find((m) => m.id === support.member) : undefined;
+  if (reaction && support && supported) {
+    const at = v3(support.point), axis = v3(supported.axes[0]);
+    const outward = supported.end === 'end' ? axis.negate() : axis;
+    const r = v3(reaction.force), magnitude = r.length();
+    if (magnitude > 1e-6) {
+      const dir = r.clone().divideScalar(magnitude), length = longest;
+      const away = dir.dot(outward) > 0;
+      const tail = away ? at.clone().addScaledVector(outward, 0.02 * size) : at.clone().addScaledVector(outward, 0.02 * size).addScaledVector(dir, -length);
+      group.add(new THREE.ArrowHelper(dir, tail, length, COLORS.reaction, head, width));
+      group.add(label(`R ${fmt(magnitude, 'kN')}`, COLORS.reaction, (away ? tail.clone().addScaledVector(dir, length) : tail).clone().addScaledVector(dir, away ? 0.04 * size : -0.04 * size), text));
     }
   }
   return group;
