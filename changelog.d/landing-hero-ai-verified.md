@@ -6,3 +6,6 @@ The heading on the landing reads "Structural analysis with AI. Every result chec
 that sets each in two lines. The paragraph under it leads with both ways in, model by hand as
 always or describe the structure and the AI builds the model, then says any structure in 2D or 3D
 is solved on your own computer and checked against seven other finite-element programs.
+
+The user growth card on the landing draws the last 30 days of a longer history, as its badge does,
+with a baseline, a mid-height guide and a middle date, and keeps its title and badge on one row.
