@@ -927,4 +927,13 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'ground.theories.hansen',
   'ground.theories.vesic',
   'ground.stage.loaded',
+  'jointReport.col.fyPlate',
+  'jointReport.col.direction',
+  'jointReport.steelName',
+  'jointReport.sections',
+  'jointReport.seam.bolts',
+  'jointReport.fig.stressShort',
+  'jointReport.piece.title',
+  'jointReport.cost.total',
+  'jointReport.theory.contact.title',
 ];

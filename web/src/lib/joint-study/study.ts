@@ -52,9 +52,26 @@ export interface JointStudy {
   quality: JointQuality;
   /** Look for the multiple of each combination's forces at which the joint reaches a limit. */
   findLimit: boolean;
+  /** Views of the joint the engineer kept for the report, each with what it showed. */
+  gallery?: JointShot[];
 }
 
-export interface StoredJointStudies { version: number; studies: JointStudy[] }
+/** A view of the joint kept for its report: where the camera looked from and at, how much it framed, and the result it showed, if any. */
+export interface JointShot {
+  id: string;
+  caption: string;
+  from: Vec3;
+  target: Vec3;
+  span: number;
+  /** The field painted and the combination, when the view showed a result. */
+  field?: string | null;
+  caseId?: string | null;
+}
+
+/** What making a joint costs, per unit, for the estimate of its report. */
+export interface JointRates { currency: string; steel: number; bolt: number; anchor: number; fillet: number; butt: number; hole: number; cut: number }
+
+export interface StoredJointStudies { version: number; studies: JointStudy[]; rates?: JointRates }
 
 const RAD = Math.PI / 180;
 
@@ -100,7 +117,20 @@ function readStudy(raw: unknown): JointStudy | null {
     weldFexx: finite(s.weldFexx) ? s.weldFexx : 480,
     quality: s.quality && s.quality in JOINT_QUALITIES ? s.quality : 'normal',
     findLimit: s.findLimit !== false,
+    ...(Array.isArray(s.gallery) ? { gallery: s.gallery.filter(readShot) } : {}),
   };
+}
+
+const readShot = (x: unknown): x is JointShot => {
+  const s = x as Partial<JointShot> | null;
+  return !!s && typeof s.id === 'string' && typeof s.caption === 'string' && vec(s.from) && vec(s.target) && finite(s.span) && s.span > 0;
+};
+
+function readRates(raw: unknown): JointRates | undefined {
+  const r = raw as Partial<JointRates> | null;
+  if (!r || typeof r.currency !== 'string') return undefined;
+  const keys = ['steel', 'bolt', 'anchor', 'fillet', 'butt', 'hole', 'cut'] as const;
+  return keys.every((k) => finite(r[k]) && r[k]! >= 0) ? (r as JointRates) : undefined;
 }
 
 /** The studies of a saved project, read back; one that cannot be read is left out. */
@@ -108,7 +138,8 @@ export function migrateJointStudies(raw: unknown): StoredJointStudies | undefine
   if (!raw || typeof raw !== 'object' || !Array.isArray((raw as { studies?: unknown }).studies)) return undefined;
   const seen = new Set<number>();
   const studies = (raw as { studies: unknown[] }).studies.map(readStudy).filter((s): s is JointStudy => s !== null && !seen.has(s.id) && !!seen.add(s.id));
-  return studies.length ? { version: JOINT_STUDIES_SCHEMA_VERSION, studies } : undefined;
+  const rates = readRates((raw as { rates?: unknown }).rates);
+  return studies.length ? { version: JOINT_STUDIES_SCHEMA_VERSION, studies, ...(rates ? { rates } : {}) } : undefined;
 }
 
 export function cloneJointStudies(stored: StoredJointStudies): StoredJointStudies {
