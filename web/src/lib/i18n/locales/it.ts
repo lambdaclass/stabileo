@@ -14723,6 +14723,7 @@ const it: Translations = {
   'jointStudy.template.purlinSeat': "Arcareccio sul corrente",
   'jointStudy.start.busy': "Preparazione dei collegamenti: lettura degli elementi e delle sollecitazioni del modello e proposta di come unirli…",
   'jointStudy.start.refused': "Impossibile prendere {nodes}: nessuno dei suoi elementi ha un profilo che l'analisi agli elementi finiti modella (I, U, T, angolare, tubo rettangolare o piatto).",
+  'jointFe.loads': "Mostra carichi",
   'drawing.cap.of': "{what} · {kind}",
   'drawing.cap.kind.elevation': "prospetto",
   'drawing.cap.kind.section': "sezione",

@@ -14593,6 +14593,7 @@ const fr: Translations = {
   'jointStudy.template.purlinSeat': 'Panne sur membrure',
   'jointStudy.start.busy': 'Préparation des assemblages : lecture des barres et des efforts du modèle et proposition des attaches…',
   'jointStudy.start.refused': 'Impossible de prendre {nodes} : aucune de ses barres n\'a un profil que l\'analyse par éléments finis modélise (I, U, T, cornière, tube rectangulaire ou plat).',
+  'jointFe.loads': 'Voir les charges',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'élévation',
   'drawing.cap.kind.section': 'coupe',

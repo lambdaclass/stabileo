@@ -14998,6 +14998,7 @@ const pt: Translations = {
   'jointStudy.template.purlinSeat': 'Terça sobre banzo',
   'jointStudy.start.busy': 'Preparando as ligações: lendo os membros e os esforços do modelo e propondo como uni-los…',
   'jointStudy.start.refused': 'Não foi possível tomar {nodes}: nenhum de seus membros tem um perfil que a análise por elementos finitos modele (I, U, T, cantoneira, tubo retangular ou chapa).',
+  'jointFe.loads': 'Ver cargas',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'elevação',
   'drawing.cap.kind.section': 'corte',

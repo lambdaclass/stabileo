@@ -14603,6 +14603,7 @@ const tr: Translations = {
   'jointStudy.template.purlinSeat': 'Başlık üzerinde aşık',
   'jointStudy.start.busy': 'Birleşimler hazırlanıyor: modelin elemanları ve kuvvetleri okunuyor, nasıl birleştirileceği öneriliyor…',
   'jointStudy.start.refused': '{nodes} alınamadı: elemanlarının hiçbirinin sonlu eleman analizinin modellediği bir profili yok (I, U, T, korniyer, dikdörtgen boru veya lama).',
+  'jointFe.loads': 'Yükleri göster',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'görünüş',
   'drawing.cap.kind.section': 'kesit',

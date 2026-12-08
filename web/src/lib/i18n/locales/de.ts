@@ -14593,6 +14593,7 @@ const de: Translations = {
   'jointStudy.template.purlinSeat': 'Pfette auf Gurt',
   'jointStudy.start.busy': 'Verbindungen werden vorbereitet: Stäbe und Schnittgrößen des Modells werden gelesen und Anschlüsse vorgeschlagen…',
   'jointStudy.start.refused': '{nodes} konnte nicht übernommen werden: keiner seiner Stäbe hat ein Profil, das die FE-Analyse modelliert (I, U, T, Winkel, Rechteckrohr oder Flachstahl).',
+  'jointFe.loads': 'Lasten anzeigen',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'Ansicht',
   'drawing.cap.kind.section': 'Schnitt',

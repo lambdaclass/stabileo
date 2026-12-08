@@ -15356,6 +15356,7 @@ const en: Record<string, string> = {
   'jointStudy.template.purlinSeat': 'Purlin on a chord',
   'jointStudy.start.busy': 'Preparing the joints: reading the members and forces of the model and proposing how to join them…',
   'jointStudy.start.refused': 'Could not take {nodes}: none of its members has a profile the finite element analysis models (I, channel, tee, angle, rectangular tube or flat).',
+  'jointFe.loads': 'Show loads',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'elevation',
   'drawing.cap.kind.section': 'section',

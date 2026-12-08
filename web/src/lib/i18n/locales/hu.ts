@@ -14231,6 +14231,7 @@ const hu: Translations = {
   "jointStudy.template.purlinSeat": "Szelemen az övön",
   "jointStudy.start.busy": "A kapcsolatok előkészítése: a modell elemeinek és igénybevételeinek beolvasása és a kapcsolatok javaslata…",
   "jointStudy.start.refused": "{nodes} nem vehető át: egyik elemének sincs olyan szelvénye, amelyet a végeselemes számítás modellez (I, U, T, szögacél, téglalap cső vagy laposacél).",
+  "jointFe.loads": "Terhek mutatása",
   "drawing.cap.of": "{what} · {kind}",
   "drawing.cap.kind.elevation": "nézet",
   "drawing.cap.kind.section": "metszet",

@@ -14919,6 +14919,7 @@ const zh: Translations = {
   "jointStudy.template.purlinSeat": "弦杆上的檩条",
   "jointStudy.start.busy": "正在准备节点：读取模型的构件和内力并给出连接方案…",
   "jointStudy.start.refused": "无法提取 {nodes}：其构件均无有限元分析可建模的截面（工字钢、槽钢、T 型钢、角钢、矩形管或扁钢）。",
+  "jointFe.loads": "显示荷载",
   "drawing.cap.of": "{what} · {kind}",
   "drawing.cap.kind.elevation": "立面",
   "drawing.cap.kind.section": "剖面",
