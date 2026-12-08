@@ -11,13 +11,15 @@ import { jointDesignStore } from './joint-design.svelte';
 import { steelJoints, typologyContext } from './joint-typology';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
-import { PoolUnavailableError, jointCasesInWorkers } from '../engine/solver-pool';
+import { PoolUnavailableError, jointBucklingInWorker, jointCasesInWorkers } from '../engine/solver-pool';
+import { sectionBending, stiffnessCandidates, stiffnessInput, stiffnessOf, type StiffnessResult } from '../joint-study/stiffness';
+import { semiRigidNotAligned } from '../engine/expand-semi-rigid-3d';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { defaultParams } from '../connection/typology';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
-import { analyzeJointFe, jointFeJson } from '../connection/fe/kernel';
-import type { Axes, FeJointInput, FeJointResult } from '../connection/fe/types';
+import { analyzeJointFe, buckleJointFe, jointFeJson } from '../connection/fe/kernel';
+import type { Axes, FeBuckling, FeCaseResult, FeJointInput, FeJointResult } from '../connection/fe/types';
 import { buildJoint, type JointBuild } from '../joint-study/build';
 import { connectionsOfTypology } from '../joint-study/from-typology';
 import { proposeConnections } from '../joint-study/propose';
@@ -131,7 +133,21 @@ function write(studies: JointStudy[]): void {
 }
 
 
+/** The analyses of a study besides its strength, as they run and once done. */
+export interface StabilityRun {
+  key: string;
+  status: 'running' | 'done' | 'failed';
+  buckling: FeBuckling | null;
+  stiffness: StiffnessResult | null;
+  message?: string;
+}
+
+/** A rotational stiffness taken as rigid for a member end: this many times E·I/L of the member, far past any rigid limit of EN 1993-1-8 and still well conditioned. */
+const RIGID_MULTIPLE = 1e4;
+
 let runs = $state.raw(new Map<number, JointRun>());
+let stability = $state.raw(new Map<number, StabilityRun>());
+const stabilityKey = (input: FeJointInput, study: JointStudy) => `${jointFeJson(input)}|${JSON.stringify(study.analyses ?? {})}`;
 let inHand = $state<number | null>(null);
 const live = new Map<number, number>();
 let issued = 0;
@@ -245,11 +261,85 @@ export const jointStudies = {
     return !!run && !!build && 'input' in build && run.key === jointFeJson(build.input);
   },
 
-  /** Analyse every combination of the study; the run is published as each one advances and finishes. */
+  /** Analyse every combination of the study, then its buckling and stiffness when asked; the runs are published as they advance and finish. */
   async analyze(id: number): Promise<void> {
     const build = this.build(id);
     if (!build || !('input' in build)) return;
     await this.analyzeInput(id, build.input);
+    const study = this.get(id);
+    if (study?.analyses?.buckling || study?.analyses?.stiffness) await this.analyzeStability(id);
+  },
+
+  stabilityOf(id: number): StabilityRun | null { return stability.get(id) ?? null; },
+  /** Whether the buckling and stiffness found are of the study as it stands. */
+  stabilityCurrent(id: number): boolean {
+    const run = stability.get(id), build = this.build(id), study = this.get(id);
+    return !!run && !!study && !!build && 'input' in build && run.key === stabilityKey(build.input, study);
+  },
+
+  /** The modes of buckling and the stiffness the study asks for. */
+  async analyzeStability(id: number): Promise<void> {
+    const study = this.get(id), build = this.build(id);
+    if (!study || !build || !('input' in build)) return;
+    const input = build.input;
+    const run: StabilityRun = { key: stabilityKey(input, study), status: 'running', buckling: null, stiffness: null };
+    const tell = () => { const next = new Map(stability); next.set(id, { ...run }); stability = next; };
+    tell();
+    try {
+      if (study.analyses?.buckling) {
+        const json = jointFeJson(input);
+        try { run.buckling = JSON.parse(await jointBucklingInWorker(json, 6)) as FeBuckling; }
+        catch (e) { if (!(e instanceof PoolUnavailableError)) throw e; run.buckling = buckleJointFe(input, 6); }
+        tell();
+      }
+      const asked = study.analyses?.stiffness;
+      const candidates = stiffnessCandidates(study, input);
+      const setting = asked && (candidates.includes(asked.member) ? asked : candidates.length ? { ...asked, member: candidates[0]! } : null);
+      if (asked && !setting) throw new Error('none of the members of this joint has a stiffness to find');
+      const made = setting ? stiffnessInput(input, setting) : null;
+      if (setting && made) {
+        let result: FeCaseResult | null = null;
+        try { await jointCasesInWorkers([jointFeJson(made.input)], (_, json) => { result = (JSON.parse(json) as FeJointResult).cases[0] ?? null; }, () => false, 1); }
+        catch (e) {
+          if (!(e instanceof PoolUnavailableError)) throw e;
+          result = analyzeJointFe(made.input).cases[0] ?? null;
+        }
+        const base = study.connections.some((c) => c.kind === 'basePlate' && c.member === setting.member);
+        run.stiffness = result ? stiffnessOf(input, setting, result, made.applied, base) : null;
+      }
+      run.status = 'done';
+    } catch (e) {
+      run.status = 'failed';
+      run.message = text(e);
+    }
+    tell();
+  },
+
+  /**
+   * Give the model's member the rotational stiffness found for its connection, as a semi-rigid
+   * end, in one step of undo. Its other bending axis keeps what it had, or is made rigid: a
+   * stiffness of zero there would release it. Refused when the study is not of the model, has no
+   * stiffness found, or the member's bending axes do not lie along global ones, which a
+   * semi-rigid end needs.
+   */
+  applyStiffness(id: number): 'applied' | 'none' | 'notAligned' {
+    const study = this.get(id), found = stability.get(id)?.stiffness;
+    if (!study?.source || !found || !Number.isFinite(found.initial) || !(found.initial > 0)) return 'none';
+    const member = study.members.find((m) => m.id === found.member);
+    const element = member && !member.part ? modelStore.elements.get(member.id) : undefined;
+    if (!member || !element) return 'none';
+    const side = member.end === 'start' ? 'i' : 'j';
+    const other = found.axis === 'y' ? 'kz' : 'ky';
+    const material = modelStore.materials.get(element.materialId);
+    const e = (material?.e ?? 200_000) * 1000;
+    const rigid = member.section ? (RIGID_MULTIPLE * e * sectionBending(member.section, other === 'ky' ? 'y' : 'z').i) / found.span : 1e9;
+    const now = element.semiRigid?.[side];
+    const end = { ky: now?.ky ?? rigid, kz: now?.kz ?? rigid, [found.axis === 'y' ? 'ky' : 'kz']: found.initial };
+    const semiRigid = { ...(element.semiRigid ?? {}), [side]: end };
+    const probe = { ...element, semiRigid };
+    if (semiRigidNotAligned([probe], modelStore.nodes, modelStore.sections).length) return 'notAligned';
+    modelStore.batch(() => modelStore.updateElement(element.id, { semiRigid }));
+    return 'applied';
   },
 
   async analyzeInput(id: number, input: FeJointInput): Promise<void> {
@@ -307,6 +397,7 @@ export const jointStudies = {
   clear(): void {
     live.clear();
     runs = new Map();
+    stability = new Map();
     inHand = null;
   },
 };

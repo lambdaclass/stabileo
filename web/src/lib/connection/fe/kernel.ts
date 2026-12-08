@@ -1,15 +1,18 @@
 /** The engine's `analyze_joint` and `preview_joint` entry points, registered by WASM initialisation. */
 import { EngineCheckError, EngineUnavailableError } from '../../engine/engine-unavailable';
-import type { FeJointGeometry, FeJointInput, FeJointResult } from './types';
+import type { FeBuckling, FeJointGeometry, FeJointInput, FeJointResult } from './types';
 
 type JsonFn = (json: string) => string;
+type BuckleFn = (json: string, modes: number) => string;
 
 let analyze: JsonFn | null = null;
 let preview: JsonFn | null = null;
+let buckle: BuckleFn | null = null;
 
-export function registerJointFeKernel(fns: { analyze: JsonFn | null; preview: JsonFn | null }): void {
+export function registerJointFeKernel(fns: { analyze: JsonFn | null; preview: JsonFn | null; buckle?: BuckleFn | null }): void {
   analyze = fns.analyze;
   preview = fns.preview;
+  buckle = fns.buckle ?? null;
 }
 
 export function jointFeAvailable(): boolean { return analyze !== null && preview !== null; }
@@ -44,4 +47,15 @@ export function analyzeJointFe(input: FeJointInput): FeJointResult {
 /** The joint as the engine assembles it, without analysing it. */
 export function previewJointFe(input: FeJointInput): FeJointGeometry {
   return call<FeJointGeometry>(preview, 'the geometry of the joint', input);
+}
+
+/** The first `modes` modes of buckling of the joint, its steel kept elastic, under every combination. */
+export function buckleJointFe(input: FeJointInput, modes: number): FeBuckling {
+  const what = 'the buckling analysis of the joint';
+  if (!buckle) throw new EngineUnavailableError(what);
+  const json = jointFeJson(input, what);
+  let raw: string;
+  try { raw = buckle(json, modes); }
+  catch (e) { throw new EngineCheckError(what, e instanceof Error ? e.message : String(e)); }
+  return JSON.parse(raw) as FeBuckling;
 }

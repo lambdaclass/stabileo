@@ -52,6 +52,8 @@ export interface FeJointSpec {
   weldFexx?: number;
   /** Fillets take their directional strength, 1 + 0.5 sin^1.5 θ (J2-5). */
   weldDirectional?: boolean;
+  /** The plates follow their deflection out of their plane (GMNA). */
+  geometric?: boolean;
   /** Factor on the engine's own mesh size: above one for a coarser, quicker model. */
   meshFactor?: number;
   /** Look for the multiple of the forces at which the joint reaches a limit, up to this many times them. */

@@ -17,6 +17,7 @@
  *                                                         (`isCertifyExport`: certificates, bundles, the
  *                                                         discretization estimate), its results dropped
  *   { type: 'joint', id, input: string }               → finite element analysis of a joint, JSON in and out
+ *   { type: 'jointBuckle', id, input: string, modes }  → the modes of buckling of a joint, JSON in and out
  *   { type: 'ground', id, input: string }              → finite element analysis of a ground model, JSON in and out
  * Inputs/outputs are plain JS objects — structured-cloned both ways, no JSON text.
  */
@@ -205,6 +206,20 @@ self.onmessage = async (e: MessageEvent) => {
     }
     try {
       self.postMessage({ type: 'result', id: msg.id, result: (analyze as Watched)(msg.input, msg.watch ? watcher(msg.id) : undefined) });
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
+    return;
+  }
+
+  if (__PUBLIC_FEATURES__.proJointFe && msg.type === 'jointBuckle') {
+    const buckle = wasmExports.buckle_joint;
+    if (!ready || typeof buckle !== 'function') {
+      self.postMessage({ type: 'result', id: msg.id, error: 'Worker joint buckling not available' });
+      return;
+    }
+    try {
+      self.postMessage({ type: 'result', id: msg.id, result: (buckle as (json: string, modes: number) => string)(msg.input, msg.modes) });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }

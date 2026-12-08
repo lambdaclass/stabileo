@@ -91,7 +91,7 @@
     });
     if (drawings.length === 0) return;
     const text = piecesDxf(drawings);
-    saveFile(`${stem}.dxf`, () => new Blob([dxf2004Bytes(text)], { type: 'application/dxf' }));
+    saveFile(`${stem}.dxf`, () => new Blob([dxf2004Bytes(text) as BlobPart], { type: 'application/dxf' }));
   }
   async function analyseRest() {
     analysing = true;
@@ -171,7 +171,7 @@
           </details>
           <details open>
             <summary>{t('jointReport.ui.resultFigures')}</summary>
-            {#each ['status', 'stress', 'strain', 'deformed', 'welds'] as k (k)}
+            {#each ['status', 'stress', 'strain', 'deformed', 'welds', 'stability'] as k (k)}
               <label class="row"><input type="checkbox" bind:checked={o[k as 'status']} data-testid="joint-report-{k}" /> {t(`jointReport.ui.fig.${k}`)}</label>
             {/each}
             <label class="col">{t('jointReport.ui.cases')}

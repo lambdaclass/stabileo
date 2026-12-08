@@ -20,6 +20,7 @@ import { pieceDrawing, pieceSvg } from './drawing';
 import { VIEW_FROM, modelFigure, resultFigure, weldDiagram, type FigureView } from './figures';
 import { rowOf, rowsAt, SYMBOLS } from './working';
 import { governingCase, verdictOf } from '../run';
+import { BUCKLING_GOVERNS, bucklingVerdictKey, stabilityChapter, type StabilityData } from './stability';
 
 export type JointReportKind = 'summary' | 'detailed' | 'bom';
 
@@ -42,6 +43,8 @@ export interface JointReportOptions {
   strain: boolean;
   deformed: boolean;
   welds: boolean;
+  /** The modes of buckling and the stiffness of the connection, when they were found for the joint as it stands. */
+  stability: boolean;
   /** Which combinations: the one that governs, or each of them. */
   cases: 'governing' | 'all';
   formulas: 'none' | 'extremes' | 'all';
@@ -54,7 +57,7 @@ export interface JointReportOptions {
 export const DEFAULT_REPORT: JointReportOptions = {
   kind: 'detailed', project: true, paragraph: '', materials: true, code: true, theory: false, program: true,
   views: ['iso', 'x', 'y', 'z'], sections: true, gallery: true,
-  status: true, stress: true, strain: true, deformed: false, welds: true, cases: 'governing',
+  status: true, stress: true, strain: true, deformed: false, welds: true, stability: true, cases: 'governing',
   formulas: 'extremes', glossary: 'perTable', bom: 'drawings', cost: true, mono: false,
 };
 
@@ -68,6 +71,8 @@ export interface StudyReportData {
   /** One result per combination of the study, in its order, when its analysis is of the joint as it stands. */
   cases: (FeCaseResult | null)[];
   seconds?: number;
+  /** What the analyses besides strength found, when it is of the joint as it stands. */
+  stability?: StabilityData;
 }
 
 export interface JointReportInput {
@@ -85,6 +90,18 @@ function table(head: string[], rows: string[][], cls = ''): string {
 }
 
 const STATE_CLASS = (ratio: number) => (ratio > 1 + 1e-9 ? 's-fail' : ratio >= 0.95 ? 's-near' : 's-ok');
+
+/** One line each for the buckling and the stiffness, for a summary. */
+function stabilitySummary(st: StabilityData, c: RenderContext): string {
+  const out: string[] = [];
+  const all = st.buckling?.cases.flatMap((x) => x.modes.map((m) => m.factor)) ?? [];
+  if (all.length) {
+    const lowest = Math.min(...all);
+    out.push(`<p class="${lowest >= BUCKLING_GOVERNS ? 's-ok' : lowest >= 1 ? 's-near' : 's-fail'}">${esc(c.tr(bucklingVerdictKey(lowest), { factor: Number.isFinite(lowest) ? c.fmt(lowest, 2) : '∞' }))}</p>`);
+  }
+  if (st.stiffness) out.push(`<p>${esc(c.tr('jointReport.stiffness.summary', { initial: Number.isFinite(st.stiffness.initial) ? c.fmt(st.stiffness.initial, 0) : '∞', ec3: c.tr(`jointStudy.class.${st.stiffness.ec3}`), aisc: c.tr(`jointStudy.class.${st.stiffness.aisc}`) }))}</p>`);
+  return out.join('');
+}
 
 /** Groups of checks, in the order the report prints them. */
 const GROUPS: { key: string; kinds: FeCheck['kind'][] }[] = [
@@ -181,7 +198,7 @@ function bomTables(bom: Bom, c: RenderContext, drawings: boolean, label: (p: str
   const anchors = table([c.tr('jointReport.bom.anchor'), c.tr('jointReport.bom.embedment'), c.tr('jointReport.bom.length'), c.tr('jointReport.bom.count')],
     bom.anchors.map((a) => [`Ø${a.diameter}`, String(a.embedment), String(a.length), String(a.count)]), 'num');
   const welds = table([c.tr('jointReport.bom.weld'), c.tr('jointReport.bom.kind'), 'a [mm]', c.tr('jointReport.bom.leg'), c.tr('jointReport.bom.sides'), c.tr('jointReport.bom.length'), c.tr('jointReport.bom.deposit')],
-    bom.welds.map((w) => [esc(`${label(w.part)} → ${label(w.to)}`), esc(c.tr(`jointReport.weld.${w.kind}`)), f(w.throat), w.kind === 'fillet' ? f(w.leg) : '—', esc(c.tr(`jointReport.weld.${w.sides}`)), String(w.length), f(w.deposit, 3)]), 'num');
+    bom.welds.map((w) => [esc(`${label(w.part)} → ${label(w.to)}`), esc(c.tr(`jointReport.weld.${w.kind}`)), f(w.throat), w.kind === 'fillet' ? f(w.leg) : '—', esc(c.tr(w.sides === 'one' ? 'jointReport.weldSides.single' : 'jointReport.weldSides.double')), String(w.length), f(w.deposit, 3)]), 'num');
   const drilling = table([c.tr('jointReport.bom.member'), c.tr('jointReport.bom.holes'), 'Ø [mm]'], bom.drilling.map((d) => [esc(label(d.member)), String(d.holes), d.diameters.map((x) => f(x)).join(', ')]), 'num');
   const totals = `<p class="totals">${esc(c.tr('jointReport.bom.totals', { steel: f(bom.totals.steel, 2), weld: f(bom.totals.weld, 3), bolts: bom.totals.bolts, anchors: bom.totals.anchors, holes: bom.totals.holes }))}</p>`;
   const parts = [
@@ -245,6 +262,7 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
   if (o.kind === 'summary') {
     if (worst) out.push(checksSummary(worst, label, c));
     if (worst && worst.checks.some((x) => isDetailing(x.kind))) out.push(`<p class="${worst.detailingPasses ? 's-ok' : 's-fail'}">${esc(c.tr(worst.detailingPasses ? 'jointReport.detailing.ok' : 'jointReport.detailing.broken', { n: worst.checks.filter((x) => isDetailing(x.kind) && x.ratio > 1 + 1e-9).length }))}</p>`);
+    if (o.stability && d.stability) out.push(stabilitySummary(d.stability, c));
     if (d.geometry) out.push(figure(modelFigure(d.geometry, VIEW_FROM.iso, style(420, 300)), c.tr('jointReport.view.iso')));
     return out.join('\n');
   }
@@ -268,7 +286,7 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
       out.push(loadsTable(study, cs, c));
       out.push(unbalanced(result, c));
       const a = result.analysis;
-      out.push(`<p class="muted">${esc(c.tr('jointReport.analysis', { factor: c.fmt(a.loadFactor, 2), steps: a.steps.length, elements: a.size.elements, equations: a.size.equations }))}${a.failure ? ` ${esc(a.failure)}` : ''}</p>`);
+      out.push(`<p class="muted">${esc(c.tr('jointReport.analysis', { factor: c.fmt(a.loadFactor, 2), steps: a.steps.length, elements: a.size.elements, equations: a.size.equations }))}${d.input?.options?.geometric ? ` ${esc(c.tr('jointReport.gmna'))}` : ''}${a.failure ? ` ${esc(a.failure)}` : ''}</p>`);
       out.push(`<h4>${esc(c.tr('jointReport.summaryOfChecks'))}</h4>${checksSummary(result, label, c)}`);
       if (result.checks.some((x) => isDetailing(x.kind))) out.push(`<p class="${result.detailingPasses ? 's-ok' : 's-fail'}">${esc(c.tr(result.detailingPasses ? 'jointReport.detailing.ok' : 'jointReport.detailing.broken', { n: result.checks.filter((x) => isDetailing(x.kind) && x.ratio > 1 + 1e-9).length }))}</p>`);
       if (d.geometry) {
@@ -300,6 +318,8 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
       }
     }
   }
+
+  if (o.kind === 'detailed' && o.stability && d.stability) out.push(stabilityChapter(study, d.stability, d.geometry, style, c, (id) => study.members.find((m) => m.id === id)?.name ?? `#${id}`));
 
   if ((o.kind === 'bom' || (o.kind === 'detailed' && o.bom !== 'none')) && d.input && d.geometry) {
     const bom = bomOf(d.geometry, d.input, steelName(d.input, c), study.origin);
@@ -380,7 +400,7 @@ ${p.jobNumber ? `<dt>${esc(c.tr('jointReport.jobNumber'))}</dt><dd>${esc(p.jobNu
 
   if (o.formulas !== 'none' && o.glossary === 'single' && glossaryAt.size) parts.push(`<h2>${esc(c.tr('jointReport.glossary'))}</h2>${glossary([...glossaryAt], c)}`);
   if (o.code && o.kind !== 'bom') parts.push(`<h2>${esc(c.tr('jointReport.code'))}</h2>${codeSettings(input, c)}`);
-  if (o.theory && o.kind !== 'bom') parts.push(`<h2>${esc(c.tr('jointReport.theory'))}</h2>${['plates', 'members', 'bolts', 'welds', 'contact', 'concrete', 'loads', 'checks', 'limit'].map((k) => `<h4>${esc(c.tr(`jointReport.theory.${k}.title`))}</h4><p>${esc(c.tr(`jointReport.theory.${k}`))}</p>`).join('')}`);
+  if (o.theory && o.kind !== 'bom') parts.push(`<h2>${esc(c.tr('jointReport.theory'))}</h2>${['plates', 'members', 'bolts', 'welds', 'contact', 'concrete', 'loads', 'checks', 'limit', 'buckling', 'stiffness'].map((k) => `<h4>${esc(c.tr(`jointReport.theory.${k}.title`))}</h4><p>${esc(c.tr(`jointReport.theory.${k}`))}</p>`).join('')}`);
   if (o.program) parts.push(`<h2>${esc(c.tr('jointReport.program'))}</h2><p>${esc(c.tr('jointReport.programText', { version: input.program.version, date: p.date }))}</p>`);
 
   return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><title>${esc(title)} — ${esc(p.name)}</title><style>${STYLE}${o.mono ? MONO : ''}</style></head><body>${parts.join('\n')}</body></html>`;

@@ -7,7 +7,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildJoint } from '../../build';
 import { templateStudy } from '../../scratch';
-import { analyzeJointFe } from '../../../connection/fe/kernel';
+import { analyzeJointFe, buckleJointFe } from '../../../connection/fe/kernel';
 import { partLabel } from '../../../connection/fe/labels';
 import type { FeCaseResult, FeJointGeometry, FeJointInput } from '../../../connection/fe/types';
 import type { JointStudy } from '../../study';
@@ -16,6 +16,8 @@ import { pieceDrawing, piecesDxf, pieceSvg, piecesOf } from '../drawing';
 import { modelFigure, resultFigure, VIEW_FROM, weldDiagram } from '../figures';
 import { DEFAULT_REPORT, renderJointReport, type JointReportInput } from '../render';
 import { rowOf, rowsAt } from '../working';
+import { curveSvg, modeResult } from '../stability';
+import { stiffnessCandidates, stiffnessInput, stiffnessOf } from '../../stiffness';
 
 const names = { column: 'Column', beam: 'Beam', brace: 'Brace', rafter: 'Rafter', girder: 'Girder', chord: 'Chord', diagonal: 'Diagonal', post: 'Post', purlin: 'Purlin' };
 const tr = (key: string, params?: Record<string, string | number>) => (params ? `${key}(${Object.entries(params).map(([k, v]) => `${k}=${v}`).join(',')})` : key);
@@ -204,4 +206,67 @@ describe('the report', () => {
     expect(doc).toContain('jointReport.overview');
     expect(doc).toMatch(/jointReport\.state\.(ok|fails)/);
   });
+});
+
+describe('the chapter on stability and stiffness', () => {
+  const found = () => {
+    const j = joint('beamColumn');
+    const buckling = buckleJointFe(j.input, 3);
+    const member = stiffnessCandidates(j.study, j.input)[0]!;
+    const setting = { member, axis: 'y' as const, span: 6, braced: false };
+    const made = stiffnessInput(j.input, setting)!;
+    const stiffness = stiffnessOf(j.input, setting, analyzeJointFe(made.input).cases[0]!, made.applied)!;
+    return { j, buckling, stiffness };
+  };
+  let at: ReturnType<typeof found> | null = null;
+  const data = () => (at ??= found());
+  const input = (withStability: boolean): JointReportInput => {
+    const { j, buckling, stiffness } = data();
+    return { project: { name: 'Shed', date: '2026-12-08' }, studies: [{ study: j.study, input: j.input, geometry: j.geometry, cases: [j.result], ...(withStability ? { stability: { buckling, stiffness } } : {}) }], rates: DEFAULT_RATES, program: { version: 'test' } };
+  };
+
+  it('prints the modes with their multiples, draws the first, and plots and classifies the stiffness', () => {
+    const { buckling, stiffness } = data();
+    const doc = renderJointReport(input(true), DEFAULT_REPORT, ctx);
+    expect(doc).toContain('jointReport.stability');
+    expect(doc).toContain('jointReport.buckling.title');
+    for (const m of buckling.cases[0]!.modes) expect(doc).toContain(m.factor.toFixed(2));
+    expect(doc).toMatch(/jointStudy\.buckling\.(none|gmna|below)\(factor=/);
+    expect(doc).toContain('jointReport.buckling.fig(');
+    expect(doc).toContain(`jointReport.stiffness.title(member=${data().j.study.members.find((m) => m.id === stiffness.member)!.name},axis=y)`);
+    expect(doc).toContain(`jointStudy.class.${stiffness.ec3}`);
+    expect(doc).toContain('EN 1993-1-8 5.2.2.5');
+    expect(doc).toContain(`${stiffness.initial.toFixed(0)} kN·m/rad`);
+    expect(doc).toContain('<polyline');
+  }, 300_000);
+
+  it('is left out when not asked for or not found, and is one line each in a summary', () => {
+    expect(renderJointReport(input(true), { ...DEFAULT_REPORT, stability: false }, ctx)).not.toContain('jointReport.stability');
+    expect(renderJointReport(input(false), DEFAULT_REPORT, ctx)).not.toContain('jointReport.stability');
+    const summary = renderJointReport(input(true), { ...DEFAULT_REPORT, kind: 'summary' }, ctx);
+    expect(summary).toContain('jointReport.stiffness.summary(');
+    expect(summary).toMatch(/jointStudy\.buckling\.(none|gmna|below)/);
+    expect(summary).not.toContain('jointReport.buckling.title');
+  }, 300_000);
+
+  it('plots the curve inside its axes, the limit as a line at its moment', () => {
+    const { stiffness } = data();
+    const svg = curveSvg(stiffness, ctx);
+    const points = svg.match(/<polyline points="([^"]+)"/)![1]!.split(' ').map((p) => p.split(',').map(Number));
+    expect(points).toHaveLength(stiffness.curve.length);
+    expect(points.every(([x, y]) => x! >= 60 - 1e-9 && x! <= 460 - 16 + 1e-9 && y! >= 16 - 1e-9 && y! <= 280 - 40 + 1e-9)).toBe(true);
+    expect(svg).toContain(`Mj,Rd = ${stiffness.limit!.toFixed(1)}`);
+  }, 300_000);
+
+  it('draws a mode as the plates’ motion, its largest translation a thousandth', () => {
+    const { buckling } = data();
+    const r = modeResult(buckling, 0, 0)!;
+    const largest = Math.max(...r.analysis.plates.flatMap((p) => p.displacement.flatMap((d) => d.map(Math.abs))));
+    expect(largest).toBeLessThanOrEqual(1e-3 * (1 + 1e-9));
+    expect(largest).toBeGreaterThan(0.5e-3);
+    expect(modeResult(buckling, 0, 99)).toBeNull();
+    const svg = resultFigure(buckling.geometry, r, VIEW_FROM.iso, { width: 400, height: 300 }, { field: 'displacement', deformed: true, title: 'φ', unit: '' });
+    expect(svg).toContain('<svg');
+    expect(svg).not.toContain('mm');
+  }, 300_000);
 });

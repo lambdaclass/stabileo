@@ -18,6 +18,7 @@ import { defaultParams } from '../../connection/typology';
 import { jointStudies, modelJoints } from '../joint-studies.svelte';
 import { governingCase } from '../../joint-study/run';
 import { compressSnapshot, decompressSnapshot } from '../../utils/url-sharing';
+import { sectionBending } from '../../joint-study/stiffness';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => {
@@ -140,10 +141,49 @@ describe('a joint study taken from the model', () => {
   });
 });
 
+describe('the stability and stiffness of a joint taken from the model', () => {
+  it('finds its modes of buckling and the stiffness of the beam’s connection, and gives the model that stiffness', async () => {
+    const { top, beam, column } = cantileverOnColumn(5, [1]);
+    const id = take(top);
+    jointStudies.update(id, { quality: 'fast', findLimit: false, analyses: { buckling: true, stiffness: { member: beam, axis: 'y', span: 4, braced: false } } });
+    expect(jointStudies.applyStiffness(id)).toBe('none');
+    await jointStudies.analyze(id);
+    const run = jointStudies.stabilityOf(id)!;
+    expect(run.status, run.message).toBe('done');
+    expect(jointStudies.stabilityCurrent(id)).toBe(true);
+    expect(run.buckling!.cases[0]!.modes[0]!.factor).toBeGreaterThan(1);
+    const s = run.stiffness!;
+    expect(s.member).toBe(beam);
+    expect(s.initial).toBeGreaterThan(0);
+    expect(Number.isFinite(s.initial)).toBe(true);
+    expect(s.limit).not.toBeNull();
+
+    const tipBefore = modelStore.solve3D(false, false, true);
+    expect(jointStudies.applyStiffness(id)).toBe('applied');
+    const end = modelStore.elements.get(beam)!.semiRigid!;
+    expect(end.j).toBeUndefined();
+    expect(end.i!.ky).toBeCloseTo(s.initial, 6);
+    const weak = sectionBending(jointStudies.get(id)!.members.find((m) => m.id === beam)!.section!, 'z').i;
+    expect(end.i!.kz / ((200_000e3 * weak) / 4)).toBeCloseTo(1e4, 6);
+    expect(modelStore.elements.get(column)!.semiRigid).toBeUndefined();
+    const after = modelStore.solve3D(false, false, true);
+    if (!after || typeof after === 'string' || !tipBefore || typeof tipBefore === 'string') throw new Error('solve');
+    const drop = (r: typeof after) => Math.max(...r.displacements.map((d) => Math.abs(d.uz)));
+    expect(drop(after)).toBeGreaterThan(drop(tipBefore));
+    historyStore.undo();
+    expect(modelStore.elements.get(beam)!.semiRigid).toBeUndefined();
+
+    jointStudies.update(id, { analyses: { buckling: true, stiffness: { member: beam, axis: 'y', span: 5, braced: false } } });
+    expect(jointStudies.stabilityCurrent(id)).toBe(false);
+  }, 300_000);
+});
+
 describe('joint studies with the project', () => {
   it('ride a snapshot, an undo and a share link', () => {
     const id = jointStudies.addScratch('base', 'Base', { column: 'Column', beam: 'Beam', brace: 'Brace', rafter: 'Rafter', girder: 'Girder', chord: 'Chord', diagonal: 'Diagonal', post: 'Post', purlin: 'Purlin' }, 'C1');
+    jointStudies.update(id, { analyses: { geometric: true, buckling: true, stiffness: { member: 1, axis: 'z', span: 3.5, braced: true } } });
     const saved = modelStore.snapshot();
+    expect(saved.jointStudies?.studies[0]?.analyses).toEqual({ geometric: true, buckling: true, stiffness: { member: 1, axis: 'z', span: 3.5, braced: true } });
     expect(saved.jointStudies?.studies.map((s) => s.id)).toEqual([id]);
     jointStudies.remove(id);
     expect(jointStudies.list()).toEqual([]);
