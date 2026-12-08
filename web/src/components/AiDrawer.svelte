@@ -28,6 +28,7 @@
   import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
   import { reviewFindings, seniorReview, type SeniorReview } from '../lib/review/senior-review';
   import CompareCard from './ai/CompareCard.svelte';
+  import { selectionContext } from '../lib/ai/selection-context';
   import { runComparison, lightestSound, takeOption, type OptionResult, type OptionRow } from '../lib/review/compare-run';
   import type { CompareSpec } from '../lib/ai/capabilities/compare';
   import { autoSizeSteel, type SizingPass } from '../lib/review/auto-size';
@@ -511,7 +512,8 @@
       // A building is corrected from its parameters, which the AI has; the drafted model would only crowd it out.
       const parametric = !!(correcting?.building || correcting?.generated);
       const withModel = hasModelOnCanvas && !parametric;
-      const ctx = withModel ? buildModelContext(modelStore) : undefined;
+      const selection = withModel ? selectionContext() : null;
+      const ctx = withModel ? { ...buildModelContext(modelStore), ...(selection ? { selection } : {}) } : undefined;
       const currentSnap = withModel ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
       const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
       const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
@@ -1373,6 +1375,9 @@
         {/if}
       </div>
       <AiAttachmentStrip {tray} />
+      {#if hasModelOnCanvas && !pendingDraft && (uiStore.selectedElements.size > 0 || uiStore.selectedNodes.size > 0)}
+        <p class="selection-chip" data-testid="ai-selection-chip">{uiStore.selectedElements.size > 0 ? tpn('ai.selectionMembers', uiStore.selectedElements.size) : tpn('ai.selectionNodes', uiStore.selectedNodes.size)}</p>
+      {/if}
       <div class="chat-input-row">
         <AiAttachButton {tray} {takesImages} disabled={!aiEnabled || buildLoading} />
         <textarea
@@ -2162,4 +2167,5 @@
   .eng-passes { margin: 0; padding-left: 1rem; font-size: 0.66rem; color: var(--st-text-2); display: flex; flex-direction: column; gap: 0.2rem; }
   .secondary-action { background: none; border: 1px solid var(--st-hair-strong); color: var(--st-text); }
   .ai-review-label { display: block; margin-bottom: 0.35rem; }
+  .selection-chip { margin: 0 0 0.3rem; font-size: 0.64rem; color: var(--st-text-2); }
 </style>

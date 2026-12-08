@@ -100,6 +100,8 @@ export interface ModelContext {
   elementTypes: string[];
   floorHeights: number[];
   bayWidths: number[];
+  /** What the person has selected (`selection-context.ts`). */
+  selection?: import('./selection-prompt').SelectionContext;
 }
 
 /** Inputs for buildModelContext — decoupled from store for testability. */

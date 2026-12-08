@@ -1,6 +1,7 @@
 import { is3DWorkspace } from '../../utils/workspace';
 import { twoD } from '../../axes/display';
 import { COMPARE_TOOL, parseCompare, type CompareSpec } from './compare';
+import { selectionSection } from '../selection-prompt';
 import type { ConversationMessage, ModelContext, SolverDiagnosticMsg } from '../client';
 import { gravityLabel, signedLabel, userAxisAlong, planeSigns, type AxesFrame } from '../../axes/frame';
 import { type BuildAction, isEdit, isPlainObject, parseAction, parseActionResponse, validateAction } from './actions';
@@ -135,7 +136,7 @@ The user has an existing model on canvas:
 You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one.
 Prefer edit tools when the user says "add", "change", "make it taller", "more bays", etc.
 For any other change to part of the model (crane beams, bracing, members to move, swap or take out), use edit_model with only what changes, referring to the model's own ids; never write the whole model again with create_model to change part of it.
-Use create tools when the user wants something entirely different.`;
+Use create tools when the user wants something entirely different.${c.selection ? selectionSection(c.selection) : ''}`;
 }
 
 export const MAX_SNAPSHOT_PROMPT_BYTES = 120 * 1024;
