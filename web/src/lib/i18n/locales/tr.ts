@@ -380,7 +380,7 @@ const tr: Translations = {
   'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'ÜCRETSİZ VE AÇIK · YAPI ANALİZİ',
   'landing.heroH': 'Yapay zekâ ile yapısal analiz. Her sonuç doğrulanmış.',
-  'landing.heroP': '2B ve 3B çerçeve ve kafesler kendi bilgisayarınızda çözülür ve yedi farklı sonlu eleman programıyla karşılaştırılır. Geliştirilmekte olan yapay zekâ asistanı, kendi Claude veya OpenAI anahtarınızla aynı model ve aynı çözücü üzerinde şimdiden çalışıyor.',
+  'landing.heroP': '2B ve 3B çerçeve, kafes ve binalar kendi bilgisayarınızda çözülür ve yedi farklı sonlu eleman programıyla karşılaştırılır. Yapıyı tarif edin, yapay zekâ asistanı modeli aynı çözücü üzerinde kendi Claude veya OpenAI anahtarınızla kurar.',
   'landing.heroCtaPrimary': 'Düzenleyiciyi aç',
   'landing.heroBlogLink': 'Blogumuzu okuyun',
   'landing.heroMetaA': 'Tüm güncel tarayıcılarda çalışır',

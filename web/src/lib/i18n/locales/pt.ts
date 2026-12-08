@@ -970,7 +970,7 @@ const pt: Translations = {
   'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'LIVRE E ABERTO · CÁLCULO ESTRUTURAL',
   'landing.heroH': 'Análise estrutural com IA. Cada resultado, verificado.',
-  'landing.heroP': 'Pórticos e treliças em 2D e 3D, resolvidos na sua própria máquina e comparados com outros sete programas de elementos finitos. O assistente de IA, ainda em desenvolvimento, já trabalha sobre o mesmo modelo e o mesmo solver com a sua própria chave do Claude ou da OpenAI.',
+  'landing.heroP': 'Pórticos, treliças e edifícios em 2D e 3D, resolvidos na sua própria máquina e comparados com outros sete programas de elementos finitos. Descreva a estrutura e o assistente de IA monta o modelo sobre o mesmo solver, com a sua própria chave do Claude ou da OpenAI.',
   'landing.heroCtaPrimary': 'Abrir o editor',
   'landing.heroBlogLink': 'Ler nosso blog',
   'landing.heroMetaA': 'Funciona nos navegadores atuais',

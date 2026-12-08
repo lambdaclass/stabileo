@@ -9,13 +9,15 @@
 
   type Props = { prefersReducedMotion?: boolean };
   let { prefersReducedMotion = false }: Props = $props();
+
+  const headingSentences = $derived(t('landing.heroH').split(/(?<=[.。])\s*(?=\S)/));
 </script>
 
 <section class="sec sec--ink hero" data-section="hero" id="top" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
     <div class="hero-heading">
       <Eyebrow n="01" label={t('landing.ebHero')} />
-      <h1 id="hero-title">{t('landing.heroH')}</h1>
+      <h1 id="hero-title">{#each headingSentences as sentence, i}<span class="hero-sentence">{sentence}{i < headingSentences.length - 1 ? ' ' : ''}</span>{/each}</h1>
     </div>
 
     <div class="hero-figure">
