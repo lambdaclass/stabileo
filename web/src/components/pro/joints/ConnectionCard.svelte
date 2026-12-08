@@ -66,13 +66,13 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <article class="cc" class:bad={!!problem} onmouseenter={() => onfocus(true)} onmouseleave={() => onfocus(false)} onfocusin={() => onfocus(true)} onfocusout={() => onfocus(false)} data-testid="joint-connection" data-member={c.member} data-kind={c.kind}>
   <header>
-    <strong>{member?.name ?? `#${c.member}`}</strong>
+    <strong title={member?.profile ?? ''}>{member?.name ?? `#${c.member}`}{#if member?.profile}<small class="cc-profile">{member.profile}</small>{/if}</strong>
     <span class="cc-arrow">→</span>
     {#if c.kind === 'basePlate'}
       <span class="cc-to">{t('jointStudy.concrete')}</span>
     {:else}
       <select class="cc-to" value={c.to} onchange={(e) => set({ to: Number(e.currentTarget.value) })} aria-label={t('jointStudy.joinedTo')} data-testid="joint-connection-to">
-        {#each others as o (o.id)}<option value={o.id}>{o.name}</option>{/each}
+        {#each others as o (o.id)}<option value={o.id}>{o.name}{o.profile ? ` · ${o.profile}` : ''}</option>{/each}
       </select>
     {/if}
     <button type="button" class="cc-x" onclick={onremove} title={t('jointStudy.connection.remove')} aria-label={tp('jointStudy.connection.removeOf', { name: member?.name ?? '' })} data-testid="joint-connection-remove">×</button>
@@ -217,6 +217,7 @@
 </article>
 
 <style>
+  .cc-profile { margin-left: 6px; font-weight: 400; font-size: 0.68rem; color: var(--st-text-3); }
   .cc { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); }
   .cc:hover, .cc:focus-within { border-color: var(--st-accent); }
   .cc.bad { border-color: var(--st-danger); }
