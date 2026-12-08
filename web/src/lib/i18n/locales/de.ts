@@ -373,7 +373,7 @@ const de: Translations = {
   'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'KOSTENLOS UND OFFEN · TRAGWERKSBERECHNUNG',
   'landing.heroH': 'Tragwerksberechnung mit KI. Jedes Ergebnis geprüft.',
-  'landing.heroP': 'Rahmen, Fachwerke und Gebäude in 2D und 3D, berechnet auf Ihrem eigenen Rechner und mit sieben anderen FE-Programmen abgeglichen. Beschreiben Sie das Tragwerk, und der KI-Assistent baut das Modell mit demselben Löser auf, mit Ihrem eigenen Claude- oder OpenAI-Schlüssel.',
+  'landing.heroP': 'Rahmen, Fachwerke und Gebäude in 2D und 3D, berechnet im Browser ohne Installation und mit sieben anderen FE-Programmen abgeglichen. Beschreiben Sie das Tragwerk, und die KI baut das Modell auf, bereit zur Berechnung.',
   'landing.heroCtaPrimary': 'Editor öffnen',
   'landing.heroBlogLink': 'Unseren Blog lesen',
   'landing.heroMetaA': 'Läuft in jedem aktuellen Browser',

@@ -373,7 +373,7 @@ const fr: Translations = {
   'landing.navAutoresearch': 'Autoresearch',
   'landing.ebHero': 'LIBRE ET OUVERT · CALCUL DE STRUCTURES',
   'landing.heroH': 'Calcul de structures avec l’IA. Chaque résultat vérifié.',
-  'landing.heroP': 'Portiques, treillis et bâtiments en 2D et 3D, résolus sur votre propre machine et confrontés à sept autres logiciels d’éléments finis. Décrivez la structure et l’assistant IA construit le modèle sur le même solveur, avec votre propre clé Claude ou OpenAI.',
+  'landing.heroP': 'Portiques, treillis et bâtiments en 2D et 3D, calculés dans votre navigateur sans rien installer et confrontés à sept autres logiciels d’éléments finis. Décrivez la structure et l’IA construit le modèle, prêt à calculer.',
   'landing.heroCtaPrimary': 'Ouvrir l\'éditeur',
   'landing.heroBlogLink': 'Lire notre blog',
   'landing.heroMetaA': 'Fonctionne dans tout navigateur récent',

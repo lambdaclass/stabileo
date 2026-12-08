@@ -378,7 +378,7 @@ const hu: Translations = {
   "landing.navAutoresearch": "Autoresearch",
   "landing.ebHero": "INGYENES ÉS NYÍLT · SZERKEZETSZÁMÍTÁS",
   "landing.heroH": "Szerkezetszámítás mesterséges intelligenciával. Minden eredmény ellenőrizve.",
-  "landing.heroP": "2D és 3D keretek, rácsos tartók és épületek, a saját gépén megoldva, és hét másik végeselemes programmal összevetve. Írja le a szerkezetet, és az AI-asszisztens ugyanazzal a megoldóval felépíti a modellt, az Ön saját Claude- vagy OpenAI-kulcsával.",
+  "landing.heroP": "2D és 3D keretek, rácsos tartók és épületek, telepítés nélkül a böngészőben számolva, és hét másik végeselemes programmal összevetve. Írja le a szerkezetet, és a mesterséges intelligencia felépíti a számításra kész modellt.",
   "landing.heroCtaPrimary": "Szerkesztő megnyitása",
   "landing.heroBlogLink": "Olvassa a blogunkat",
   "landing.heroMetaA": "Minden modern böngészőben működik",
