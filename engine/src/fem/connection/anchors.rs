@@ -35,6 +35,8 @@ pub enum AnchorCheck {
     ShearBreakout,
     Pryout,
     Interaction,
+    /// The shear the plate takes by friction on the concrete, against the compression it presses with.
+    Friction,
 }
 
 /// One check of the concrete round the anchors: the anchor it is about (None for the group), the
@@ -105,8 +107,10 @@ fn breakout(p: &PedestalInput, group: &[Anchor], forces: Option<&[f64]>) -> f64 
 
 /// The checks of the concrete round `anchors` in `pedestal`. Anchors in tension make the group
 /// for breakout; every anchor makes it for pryout. Shear breakout is checked towards each edge the
-/// shear of the group points to, from the row of anchors nearest that edge.
-pub fn anchor_checks(p: &PedestalInput, anchors: &[Anchor]) -> Vec<AnchorResult> {
+/// shear of the group points to, from the row of anchors nearest that edge. When the pedestal
+/// takes shear by friction and the plate presses it with `compression` (kN) enough for the shear
+/// of the anchors, friction is checked instead of the concrete's shear strength.
+pub fn anchor_checks(p: &PedestalInput, anchors: &[Anchor], compression: f64) -> Vec<AnchorResult> {
     let mut out = Vec::new();
     if anchors.is_empty() || p.compressive_strength <= 0.0 {
         return out;
@@ -142,8 +146,15 @@ pub fn anchor_checks(p: &PedestalInput, anchors: &[Anchor]) -> Vec<AnchorResult>
     }
 
     let vua = [anchors.iter().map(|a| a.shear[0]).sum::<f64>(), anchors.iter().map(|a| a.shear[1]).sum::<f64>()];
-    let vmag = (vua[0] * vua[0] + vua[1] * vua[1]).sqrt();
+    let mut vmag = (vua[0] * vua[0] + vua[1] * vua[1]).sqrt();
     let mut shear_strength = f64::INFINITY;
+    if let Some(mu) = p.friction.filter(|&mu| mu > 0.0 && compression > 0.0 && vmag > 1e-9) {
+        let held = mu * compression;
+        out.push(AnchorResult { check: AnchorCheck::Friction, anchor: None, demand: vmag, capacity: held });
+        if vmag <= held {
+            vmag = 0.0;
+        }
+    }
     if vmag > 1e-9 {
         let points: Vec<[f64; 2]> = anchors.iter().map(|a| [a.at[0] * mm, a.at[1] * mm]).collect();
         for (edge, axis, sign) in [(0usize, 0usize, -1.0), (1, 0, 1.0), (2, 1, -1.0), (3, 1, 1.0)] {
@@ -202,7 +213,7 @@ mod tests {
     use super::*;
 
     fn pedestal(length: f64, width: f64, depth: f64) -> PedestalInput {
-        PedestalInput { length, width, depth, offset: [0.0, 0.0], compressive_strength: 25_000.0, cracked: true, lambda: 1.0, supplementary_reinforcement: false }
+        PedestalInput { length, width, depth, offset: [0.0, 0.0], compressive_strength: 25_000.0, cracked: true, lambda: 1.0, supplementary_reinforcement: false, friction: None }
     }
     fn anchor(x: f64, y: f64, tension: f64, shear: [f64; 2]) -> Anchor {
         Anchor { at: [x, y], embedment: 0.3, diameter: 0.02, head: 0.044, tension, shear }
@@ -211,7 +222,7 @@ mod tests {
     #[test]
     fn a_single_anchor_far_from_every_edge_breaks_out_at_the_basic_strength() {
         let p = pedestal(4.0, 4.0, 2.0);
-        let checks = anchor_checks(&p, &[anchor(0.0, 0.0, 10.0, [0.0, 0.0])]);
+        let checks = anchor_checks(&p, &[anchor(0.0, 0.0, 10.0, [0.0, 0.0])], 0.0);
         let breakout = checks.iter().find(|c| c.check == AnchorCheck::Breakout).unwrap();
         let nb = 3.9 * 25f64.sqrt() * 300f64.powf(5.0 / 3.0) / 1000.0;
         assert!((breakout.capacity - 0.70 * nb).abs() < 1e-6 * nb, "{} vs {}", breakout.capacity, 0.70 * nb);
@@ -221,19 +232,19 @@ mod tests {
     fn four_anchors_close_together_share_one_cone_and_an_edge_cuts_it() {
         let open = pedestal(4.0, 4.0, 2.0);
         let group = [anchor(-0.1, -0.1, 10.0, [0.0; 2]), anchor(0.1, -0.1, 10.0, [0.0; 2]), anchor(-0.1, 0.1, 10.0, [0.0; 2]), anchor(0.1, 0.1, 10.0, [0.0; 2])];
-        let free = anchor_checks(&open, &group).into_iter().find(|c| c.check == AnchorCheck::Breakout).unwrap().capacity;
-        let single = anchor_checks(&open, &group[..1]).into_iter().find(|c| c.check == AnchorCheck::Breakout).unwrap().capacity;
+        let free = anchor_checks(&open, &group, 0.0).into_iter().find(|c| c.check == AnchorCheck::Breakout).unwrap().capacity;
+        let single = anchor_checks(&open, &group[..1], 0.0).into_iter().find(|c| c.check == AnchorCheck::Breakout).unwrap().capacity;
         let area = (0.2 + 0.9) * (0.2 + 0.9) / (0.9 * 0.9);
         assert!((free / single - area).abs() < 1e-9, "{} vs {}", free / single, area);
         let narrow = pedestal(0.5, 0.5, 2.0);
-        let cut = anchor_checks(&narrow, &group).into_iter().find(|c| c.check == AnchorCheck::Breakout).unwrap().capacity;
+        let cut = anchor_checks(&narrow, &group, 0.0).into_iter().find(|c| c.check == AnchorCheck::Breakout).unwrap().capacity;
         assert!(cut < 0.5 * free);
     }
 
     #[test]
     fn shear_toward_a_near_edge_is_checked_against_that_edge_only() {
         let p = pedestal(0.6, 2.0, 1.0);
-        let checks = anchor_checks(&p, &[anchor(0.15, 0.0, 0.0, [20.0, 0.0])]);
+        let checks = anchor_checks(&p, &[anchor(0.15, 0.0, 0.0, [20.0, 0.0])], 0.0);
         let edge: Vec<_> = checks.iter().filter(|c| c.check == AnchorCheck::ShearBreakout).collect();
         assert_eq!(edge.len(), 1);
         let ca1: f64 = 150.0;
@@ -247,7 +258,7 @@ mod tests {
     #[test]
     fn tension_and_shear_together_follow_the_linear_rule_of_17_8() {
         let p = pedestal(4.0, 4.0, 2.0);
-        let checks = anchor_checks(&p, &[anchor(0.0, 0.0, 60.0, [40.0, 0.0])]);
+        let checks = anchor_checks(&p, &[anchor(0.0, 0.0, 60.0, [40.0, 0.0])], 0.0);
         let t = checks.iter().filter(|c| matches!(c.check, AnchorCheck::Breakout | AnchorCheck::Pullout)).map(|c| c.capacity).fold(f64::INFINITY, f64::min);
         let v = checks.iter().filter(|c| matches!(c.check, AnchorCheck::ShearBreakout | AnchorCheck::Pryout)).map(|c| c.capacity).fold(f64::INFINITY, f64::min);
         let interaction = checks.iter().find(|c| c.check == AnchorCheck::Interaction).unwrap();
@@ -257,11 +268,26 @@ mod tests {
     }
 
     #[test]
+    fn a_plate_pressed_hard_enough_takes_the_shear_by_friction_and_its_anchors_none() {
+        let mut p = pedestal(0.6, 2.0, 1.0);
+        p.friction = Some(0.75 * 0.55);
+        let pressed = anchor_checks(&p, &[anchor(0.15, 0.0, 0.0, [20.0, 0.0])], 300.0);
+        let friction = pressed.iter().find(|c| c.check == AnchorCheck::Friction).unwrap();
+        assert!((friction.capacity - 0.75 * 0.55 * 300.0).abs() < 1e-9 && (friction.demand - 20.0).abs() < 1e-9);
+        assert!(!pressed.iter().any(|c| matches!(c.check, AnchorCheck::ShearBreakout | AnchorCheck::Pryout)));
+        let lifted = anchor_checks(&p, &[anchor(0.15, 0.0, 0.0, [20.0, 0.0])], 0.0);
+        assert!(lifted.iter().any(|c| c.check == AnchorCheck::ShearBreakout) && !lifted.iter().any(|c| c.check == AnchorCheck::Friction));
+        let light = anchor_checks(&p, &[anchor(0.15, 0.0, 0.0, [20.0, 0.0])], 30.0);
+        assert!(light.iter().any(|c| c.check == AnchorCheck::Friction && c.demand > c.capacity));
+        assert!(light.iter().any(|c| c.check == AnchorCheck::ShearBreakout), "when friction is not enough the anchors take all the shear");
+    }
+
+    #[test]
     fn an_anchor_near_a_side_face_is_checked_for_blowout() {
         let p = pedestal(0.5, 2.0, 1.0);
-        let checks = anchor_checks(&p, &[anchor(0.18, 0.0, 30.0, [0.0; 2])]);
+        let checks = anchor_checks(&p, &[anchor(0.18, 0.0, 30.0, [0.0; 2])], 0.0);
         assert!(checks.iter().any(|c| c.check == AnchorCheck::SideBlowout));
         let far = pedestal(2.0, 2.0, 1.0);
-        assert!(!anchor_checks(&far, &[anchor(0.0, 0.0, 30.0, [0.0; 2])]).iter().any(|c| c.check == AnchorCheck::SideBlowout));
+        assert!(!anchor_checks(&far, &[anchor(0.0, 0.0, 30.0, [0.0; 2])], 0.0).iter().any(|c| c.check == AnchorCheck::SideBlowout));
     }
 }

@@ -190,6 +190,11 @@ pub struct PedestalInput {
     pub lambda: f64,
     #[serde(default)]
     pub supplementary_reinforcement: bool,
+    /// The shear the plate takes by friction on the concrete, per unit of the compression it
+    /// presses with: φ·μ, 0,75·0,55 for steel on grout (AISC Design Guide 1). While the plate
+    /// presses hard enough, the anchors take no shear; absent, or under uplift, they take it all.
+    #[serde(default)]
+    pub friction: Option<f64>,
 }
 
 fn default_true() -> bool {
