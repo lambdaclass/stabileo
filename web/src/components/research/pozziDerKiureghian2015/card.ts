@@ -14,4 +14,5 @@ export const card = {
   ja: { title: "床加速度と、省いたモード", lead: "論文の T₁ = 1 s の片持ち梁で、打ち切ったモードの剛体的寄与を含む床の最大加速度の CQC：寄与を含めれば三つのモードで足り、含めなければ五十でも足りません。" },
   vi: { title: "Gia tốc sàn và các dạng dao động bạn đã bỏ qua", lead: "CQC cho gia tốc sàn cực đại với phần đóng góp cứng của các dạng dao động bị cắt bỏ, trên dầm công-xôn T₁ = 1 s của bài báo: có phần này thì ba dạng là đủ, không có thì năm mươi dạng cũng không đủ." },
   ko: { title: "층 가속도와 빠뜨린 모드", lead: "논문의 T₁ = 1 s 캔틸레버에서 절단된 모드의 강체 기여를 포함한 최대 층 가속도의 CQC: 이 기여가 있으면 모드 세 개로 충분하고, 없으면 쉰 개로도 부족합니다." },
+  pl: { title: "Przyspieszenie stropu i pominięte postacie drgań", lead: "CQC dla szczytowego przyspieszenia stropu ze sztywnym udziałem pominiętych postaci drgań, na wsporniku z artykułu o T₁ = 1 s: z tym udziałem wystarczą trzy postacie, bez niego nie wystarczy pięćdziesiąt." },
 };

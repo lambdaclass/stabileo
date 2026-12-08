@@ -2334,5 +2334,13 @@
   "steel-slenderness-limits": {
     "title": "Granice smukłości D.1 i E.2 według CIRSOC 301",
     "explanation": "CIRSOC 301-2018 wymaga kL/r ≤ 200 przy ściskaniu (E.2) i ≤ 300 przy rozciąganiu (D.1), a 150 i 250 przy oddziaływaniach dynamicznych innych niż wiatr; sprawdzenie nie oceniało żadnej z nich. Każdy pręt stalowy z siłą podłużną ma teraz granicę odpowiadającą jego sile, a pręt, który ją przekracza, nie spełnia warunków. Na pręcie można podać oddziaływania dynamiczne, wymiarowanie rządzone rozciąganiem (bez granicy dla ściskania) albo cięgno lub pręt okrągły ze wstępnym naciągiem (bez granicy dla rozciągania). Uruchom ponownie sprawdzenie stali."
+  },
+  "slab-shells-face-up": {
+    "explanation": "Płyta narysowana zgodnie z ruchem wskazówek zegara patrząc z góry, czworokąt zamieniony na bieg schodów oraz schody umieszczone przed 2026-12-02 miały powłoki z lokalną osią z skierowaną w dół, więc ich momenty i naprężenia miały przeciwny znak, a odczyt pól płyty brał moment dodatni za ujemny. Nowe siatki są skierowane w górę, a przy otwarciu projektu jego powłoki płyt, schodów i ramp skierowane w dół są odwracane razem z obciążeniami w narożach, obciążeniami lokalnymi, gradientami temperatury i lokalnymi mimośrodami. Przemieszczenia i reakcje się nie zmieniają; sprawdź ponownie wymiarowanie płyt.",
+    "title": "Powłoki płyt, schodów i ramp są skierowane w górę, niezależnie od tego, jak je narysowano"
+  },
+  "slab-systems-as-ribs": {
+    "explanation": "Płyta stropu jest jego nadbetonem, a żebra są prętami pod nią, w ich rzeczywistym kierunku, więc obciążenie biegnie wzdłuż nich do tego, na czym się opierają. Oblicz i sprawdź ponownie stropy belkowe, kasetonowe, kanałowe lub zespolone oraz to, co je przenosi.",
+    "title": "Stropy żebrowe, jednokierunkowe i prefabrykowane są analizowane razem z żebrami"
   }
 }

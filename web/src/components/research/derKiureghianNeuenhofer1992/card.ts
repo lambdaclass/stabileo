@@ -14,4 +14,5 @@ export const card = {
   ja: { title: "三つの支点で揺さぶられる橋", lead: "論文の二径間の梁での多点入力応答スペクトル法：波動の伝播、コヒーレンスの低下と、それらがたわみ、モーメント、せん断に与える影響を、表 II–IX と比較します。" },
   vi: { title: "Một cây cầu bị rung tại ba gối", lead: "Phương pháp phổ phản ứng nhiều gối trên dầm hai nhịp của bài báo: sự lan truyền sóng, sự mất tương quan và ảnh hưởng của chúng đến độ võng, mô men và lực cắt, so với các Bảng II–IX." },
   ko: { title: "세 지점에서 흔들리는 교량", lead: "논문의 2경간 보에 적용한 다지점 응답 스펙트럼 방법: 파동 전파, 상관성 손실, 그리고 이들이 처짐, 모멘트, 전단에 미치는 영향을 표 II–IX와 비교합니다." },
+  pl: { title: "Most wstrząsany w trzech podporach", lead: "Metoda spektrum odpowiedzi przy wymuszeniu wielopodporowym na belce dwuprzęsłowej z artykułu: przejście fali, utrata koherencji i ich wpływ na ugięcie, moment i ścinanie, w porównaniu z tablicami II–IX." },
 };
