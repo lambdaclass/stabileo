@@ -480,6 +480,11 @@ fn the_limit_of_a_joint_is_a_multiple_of_its_forces_that_scales_with_them() {
     assert!((a.factor / b.factor - 1.5).abs() < 0.08, "half as much again leaves that much less: {} against {}", a.factor, b.factor);
     assert_eq!(light.analysis.load_factor, 1.0, "the state reported is the one under the forces given");
     assert!(light.utilization < 1.0);
+    let followed: Vec<f64> = light.analysis.history.iter().map(|h| h.load_factor).collect();
+    assert!(followed.windows(2).all(|w| w[0] < w[1]), "the history runs on through the search for the limit: {followed:?}");
+    assert!(followed.iter().any(|&f| (f - 1.0).abs() < 1e-9) && (followed.last().unwrap() - a.factor).abs() < 0.11 * (4.0 - 1.0), "up to the limit: {followed:?} against {}", a.factor);
+    let pulled_end = |h: &dedaliano_engine::fem::connection::result::HistoryPoint| h.ends.iter().map(|e| e[0].abs() + e[1].abs() + e[2].abs()).sum::<f64>();
+    assert!(light.analysis.history.windows(2).all(|w| pulled_end(&w[1]) > pulled_end(&w[0])), "the ends go on moving as the forces grow");
 
     let failing = pulled(a.factor * 1.2);
     let limit = failing.limit.unwrap();
