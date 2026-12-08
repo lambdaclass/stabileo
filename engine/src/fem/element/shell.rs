@@ -397,14 +397,24 @@ impl ShellElement {
         let elastic = material.elastic();
         let g_t = elastic.shear_modulus() * self.thickness;
         let (shear_rigidity, drill_rigidity) = (SHEAR_CORRECTION * g_t, DRILLING_RATIO * g_t);
+        let components = if self.geometric { 5 } else { 4 };
+        let column = |g: usize, a: usize, c: usize| -> [f64; 6] {
+            let point = &geometry.points[g];
+            if c < 4 {
+                return Self::strain_column(point, a, c);
+            }
+            let ([wx, wy], (nx, ny)) = (gradients[g], (point.dn_dx[a], point.dn_dy[a]));
+            [wx * nx, wy * ny, wx * ny + wy * nx, 0.0, 0.0, 0.0]
+        };
+        let dof_of = |c: usize| if c < 4 { MEMBRANE_BENDING[c] } else { 2 };
         force.fill(0.0);
         for g in 0..4 {
             let point = &geometry.points[g];
             let s = &sections[g].0;
             for a in 0..4 {
-                for (c, &dof) in MEMBRANE_BENDING.iter().enumerate() {
-                    let column = Self::strain_column(point, a, c);
-                    force[6 * a + dof] += point.dv * (0..6).map(|r| column[r] * s[r]).sum::<f64>();
+                for c in 0..components {
+                    let column = column(g, a, c);
+                    force[6 * a + dof_of(c)] += point.dv * (0..6).map(|r| column[r] * s[r]).sum::<f64>();
                 }
             }
         }
@@ -416,53 +426,34 @@ impl ShellElement {
                 force[di] += drill_rigidity * geometry.drill[packed(i, j)] * v[dj];
             }
         }
-        if self.geometric {
-            for g in 0..4 {
-                let point = &geometry.points[g];
-                let (s, [wx, wy]) = (&sections[g].0, gradients[g]);
-                for a in 0..4 {
-                    let (nx, ny) = (point.dn_dx[a], point.dn_dy[a]);
-                    force[6 * a + 2] += point.dv * (s[0] * wx * nx + s[1] * wy * ny + s[2] * (wx * ny + wy * nx));
-                }
-            }
-        }
         if tangent.is_none() {
             return Ok(());
         }
 
         stiffness.fill(0.0);
-        let mut kua = [[0.0; EAS]; 16];
+        let n = 4 * components;
+        let mut kua = [[0.0; EAS]; 20];
         for g in 0..4 {
             let point = &geometry.points[g];
             let d = &sections[g].1;
-            let mut db = [[0.0; 6]; 16];
-            for a in 0..4 {
-                for c in 0..4 {
-                    let column = Self::strain_column(point, a, c);
-                    for r in 0..6 {
-                        db[4 * a + c][r] = point.dv * (0..6).map(|q| d[r][q] * column[q]).sum::<f64>();
-                    }
+            let columns: Vec<[f64; 6]> = (0..n).map(|m| column(g, m / components, m % components)).collect();
+            let db: Vec<[f64; 6]> = columns.iter().map(|col| std::array::from_fn(|r| point.dv * (0..6).map(|q| d[r][q] * col[q]).sum::<f64>())).collect();
+            for m in 0..n {
+                let row = 6 * (m / components) + dof_of(m % components);
+                for p in 0..n {
+                    let col = 6 * (p / components) + dof_of(p % components);
+                    stiffness[row * 24 + col] += (0..6).map(|r| columns[m][r] * db[p][r]).sum::<f64>();
                 }
-            }
-            for a in 0..4 {
-                for c in 0..4 {
-                    let column = Self::strain_column(point, a, c);
-                    let row = 6 * a + MEMBRANE_BENDING[c];
-                    for m in 0..16 {
-                        let col = 6 * (m / 4) + MEMBRANE_BENDING[m % 4];
-                        stiffness[row * 24 + col] += (0..6).map(|r| column[r] * db[m][r]).sum::<f64>();
-                    }
-                    for k in 0..EAS {
-                        kua[4 * a + c][k] += (0..3).map(|r| db[4 * a + c][r] * point.eas[r][k]).sum::<f64>();
-                    }
+                for k in 0..EAS {
+                    kua[m][k] += (0..3).map(|r| db[m][r] * point.eas[r][k]).sum::<f64>();
                 }
             }
         }
-        for m in 0..16 {
-            let row = 6 * (m / 4) + MEMBRANE_BENDING[m % 4];
+        for m in 0..n {
+            let row = 6 * (m / components) + dof_of(m % components);
             let reduced: [f64; EAS] = std::array::from_fn(|k| (0..EAS).map(|l| kua[m][l] * kaa_inverse[l * EAS + k]).sum());
-            for p in 0..16 {
-                let col = 6 * (p / 4) + MEMBRANE_BENDING[p % 4];
+            for p in 0..n {
+                let col = 6 * (p / components) + dof_of(p % components);
                 stiffness[row * 24 + col] -= (0..EAS).map(|k| reduced[k] * kua[p][k]).sum::<f64>();
             }
         }
@@ -477,18 +468,6 @@ impl ShellElement {
         if self.geometric {
             let membrane: [[f64; 3]; 4] = std::array::from_fn(|g| [sections[g].0[0], sections[g].0[1], sections[g].0[2]]);
             Self::add_geometric(&geometry, &membrane, stiffness);
-            for g in 0..4 {
-                let point = &geometry.points[g];
-                let d = &sections[g].1;
-                let [wx, wy] = gradients[g];
-                let bnl: [[f64; 3]; 4] = std::array::from_fn(|a| [wx * point.dn_dx[a], wy * point.dn_dy[a], wx * point.dn_dy[a] + wy * point.dn_dx[a]]);
-                for a in 0..4 {
-                    for b in 0..4 {
-                        let k: f64 = (0..3).map(|r| bnl[a][r] * (0..3).map(|c| d[r][c] * bnl[b][c]).sum::<f64>()).sum();
-                        stiffness[(6 * a + 2) * 24 + 6 * b + 2] += point.dv * k;
-                    }
-                }
-            }
         }
         Ok(())
     }
@@ -707,6 +686,46 @@ mod tests {
             for i in 0..24 {
                 for j in 0..24 {
                     assert!((k[i * 24 + j] - k[j * 24 + i]).abs() <= 1e-8 * size);
+                }
+            }
+        }
+    }
+
+    /// A plate deflected out of its plane by a bump, with membrane strains as well, for the terms
+    /// the deflection adds.
+    fn deflected(scale: f64, coords: &[[f64; 3]; 4]) -> [f64; 24] {
+        let frame = Geometry::new(coords).unwrap().frame;
+        let mut u = pattern(scale);
+        for a in 0..4 {
+            let bump = 40.0 * scale * (1.0 + 0.3 * a as f64);
+            for k in 0..3 {
+                u[6 * a + k] += bump * frame[2][k];
+            }
+        }
+        u
+    }
+
+    #[test]
+    fn followed_in_its_deflection_its_tangent_matches_finite_differences_elastic_or_yielding() {
+        let elastic = Material::Elastic(Elastic { e: E, nu: NU });
+        for (material, scale) in [(elastic, 2e-4), (steel(), 6e-4)] {
+            for coords in quads() {
+                let mut element = ShellElement::new([0, 1, 2, 3], &coords, 0, T, 5).unwrap();
+                element.geometric = true;
+                let u = deflected(scale, &coords);
+                let (_, k) = evaluate(&mut element, &coords, &material, &u, TangentKind::Consistent);
+                let size = k.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+                for j in 0..24 {
+                    let step = 1e-9 * if j % 6 < 3 { 1.0 } else { 6.0 };
+                    let (mut plus, mut minus) = (u, u);
+                    plus[j] += step;
+                    minus[j] -= step;
+                    let fp = evaluate(&mut element, &coords, &material, &plus, TangentKind::Consistent).0;
+                    let fm = evaluate(&mut element, &coords, &material, &minus, TangentKind::Consistent).0;
+                    for i in 0..24 {
+                        let numeric = (fp[i] - fm[i]) / (2.0 * step);
+                        assert!((k[i * 24 + j] - numeric).abs() <= 2e-5 * size, "{coords:?} K[{i}][{j}]: {} against {numeric}", k[i * 24 + j]);
+                    }
                 }
             }
         }
