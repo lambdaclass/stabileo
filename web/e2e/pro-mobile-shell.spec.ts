@@ -347,3 +347,23 @@ test.describe('@smoke PRO phone sheet — the grid is the whole sheet while it i
     expect(style.bg).not.toBe('rgba(0, 0, 0, 0)');
   });
 });
+
+test.describe('@smoke PRO phone sheet — from one stage to the next', () => {
+  test('Model leads to Analyse, where Solve is, and Analyse back to Model, from the corner of the sheet', async ({ pro: page }) => {
+    await toPhone(page);
+    await page.getByTestId('pmt-stage-model').click();
+    const grid = page.getByTestId('pm-grid');
+    await expect(grid).toHaveAttribute('data-stage', 'model');
+    const next = page.getByTestId('pm-next-stage');
+    await expect(next).toHaveAttribute('data-next', 'analyse');
+    const box = (await next.boundingBox())!;
+    const sheet = (await page.locator('.pro-content').boundingBox())!;
+    expect(sheet.x + sheet.width - (box.x + box.width), 'in the right corner').toBeLessThan(24);
+    await next.click();
+    await expect(grid).toHaveAttribute('data-stage', 'analyse');
+    await expect(page.getByTestId('pm-cmd-solve')).toBeVisible();
+    await expect(next).toHaveAttribute('data-next', 'model');
+    await next.click();
+    await expect(grid).toHaveAttribute('data-stage', 'model');
+  });
+});

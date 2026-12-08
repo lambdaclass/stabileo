@@ -13,8 +13,12 @@
   import { resultsStore, uiStore } from '../../lib/store';
   import Icon from '../ribbon/Icon.svelte';
   import type { PhoneShell } from '../../lib/pro/phone-shell.svelte';
+  import { proPhoneStage } from '../../lib/pro/phone-stage.svelte';
 
   const { shell }: { shell: PhoneShell } = $props();
+  /** Model leads to Analyse, where Solve and its settings are, and Analyse back to Model: the step a phone takes most. */
+  const next = $derived(shell.stage?.id === 'model' ? 'analyse' : shell.stage?.id === 'analyse' ? 'model' : null);
+  const nextLabel = $derived(next ? t(shell.stages.find((s) => s.id === next)?.labelKey ?? '') : '');
 </script>
 
     {#if uiStore.isMobile}
@@ -66,11 +70,38 @@
                 </div>
             </section>
           {/each}
+          {#if next}
+            <button class="pm-next" class:forward={next === 'analyse'} onclick={() => proPhoneStage.show(next)} data-testid="pm-next-stage" data-next={next}>
+              {#if next === 'model'}<span aria-hidden="true">←</span>{/if}
+              <span>{nextLabel}</span>
+              {#if next === 'analyse'}<span aria-hidden="true">→</span>{/if}
+            </button>
+          {/if}
         </div>
         {/if}
     {/if}
 
 <style>
+  .pm-next {
+    position: sticky;
+    bottom: 8px;
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 22px;
+    background: var(--st-surface-3);
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+  }
+  .pm-next.forward { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .pm-groups {
     display: flex;
     flex-direction: column;
