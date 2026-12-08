@@ -35,7 +35,7 @@ describe('a joint of a shed proposed from its members', () => {
       placedMember(1, 'Chord 1', 'beam', 'L 76.2x76.2x9.5', at(180, -11.5)), placedMember(2, 'Chord 2', 'beam', 'L 76.2x76.2x9.5', at(0, -11.5)),
       placedMember(3, 'Post', 'column', 'L 50.8x50.8x7.9', at(0, -90), true), placedMember(4, 'Purlin', 'beam', 'UPN 120', at(90, 0)),
     ];
-    expect(carriersOf(members)[0]!.profile).toBe('L 76.2x76.2x9.5');
+    expect(carriersOf(members)[0]!.id).toBe(1);
     expect(study(members).connections.find((c) => c.member === 4)?.kind).toBe('seat');
   });
 

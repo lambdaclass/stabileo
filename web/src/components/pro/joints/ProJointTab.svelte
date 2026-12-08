@@ -23,6 +23,7 @@
     if (!selected) return;
     const id = jointStudies.ofNode(selected.nodeId)?.id ?? jointStudies.addFromModel([selected], (node) => tp('jointStudy.fromNode', { node }))[0];
     if (id !== undefined) jointView.show(id);
+    else uiStore.toast(tp('jointStudy.start.refused', { nodes: `N${selected.nodeId}` }), 'info');
   }
   function scratch(template: JointTemplate) {
     const id = jointStudies.addScratch(template, t(`jointStudy.template.${template}`), templateNames(t), tp('jointStudy.forces.default', { n: 1 }));

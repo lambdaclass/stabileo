@@ -15896,6 +15896,8 @@ const en: Record<string, string> = {
   'jointFe.unsupported.seatWeb': 'The member needs a web with a free face for the seat’s leg, standing or leaning 25° at most: a channel or an angle.',
   'jointFe.unsupported.seatLeg': 'The seat’s leg does not reach far enough up the member’s web for its bolts: use an angle with a longer leg, or weld it.',
   'jointStudy.template.purlinSeat': 'Purlin on a chord',
+  'jointStudy.start.busy': 'Preparing the joints: reading the members and forces of the model and proposing how to join them…',
+  'jointStudy.start.refused': 'Could not take {nodes}: none of its members has a profile the finite element analysis models (I, channel, tee, angle, rectangular tube or flat).',
   'drawing.cap.of': '{what} · {kind}',
   'drawing.cap.kind.elevation': 'elevation',
   'drawing.cap.kind.section': 'section',
