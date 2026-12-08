@@ -24,7 +24,7 @@ fn column_on_block(side: f64, thickness: f64, block: BlockInput, push: f64) -> C
     let column = held(end("column", &["web"], [0.0, 0.0, thickness / 2.0 + 0.2], [Z, X, Y], false), [false, true, true, true, false, false]);
     let mut input = connection(vec![plate, web], vec![column], vec![EndLoadInput { end: "column".into(), force: [push, 0.0, 0.0], moment: [0.0; 3] }]);
     input.joints.push(JointInput { plate: "web".into(), to: "base".into() });
-    input.foundations.push(FoundationInput { plate: "base".into(), normal: Z, modulus: 30e6 / 0.3, block: Some(block) });
+    input.foundations.push(FoundationInput { plate: "base".into(), normal: Z, modulus: 30e6 / 0.3, block: Some(block), pedestal: None });
     input
 }
 

@@ -335,10 +335,12 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
                 let shape = match weld.criterion {
                     WeldCriterion::Directional => [[2.0, sign, 0.0], [sign, 2.0, 0.0], [0.0, 0.0, 3.0]],
                     WeldCriterion::Elliptical { transverse } => [[1.0 / (transverse * transverse), 0.0, 0.0], [0.0, 1.0 / (transverse * transverse), 0.0], [0.0, 0.0, 1.0]],
+                    WeldCriterion::Aisc => [[1.0 / 2.25, 0.0, 0.0], [0.0, 1.0 / 2.25, 0.0], [0.0, 0.0, 1.0]],
                 };
                 let stiffness = match weld.criterion {
                     WeldCriterion::Directional => [steel.e * length, steel.e * length, shear * length],
                     WeldCriterion::Elliptical { transverse } => [steel.e * length, steel.e * length, steel.e * length / (transverse * transverse)],
+                    WeldCriterion::Aisc => [steel.e * length, steel.e * length, steel.e * length / 2.25],
                 };
                 let law = LinkLaw::Weld { stiffness, shape, strength: weld.strength * weld.throat * length };
                 let a = Attachment { carriers: vec![(*node, 1.0)], arm: std::array::from_fn(|k| offset * across[k] + lift * n[k]), translations_only: false };

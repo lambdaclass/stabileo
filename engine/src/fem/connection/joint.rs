@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use super::block::{block_geometry, BlockGeometry, CRUSHING_STRAIN};
 use super::build::{lapping, mesh_plates, touching};
-use super::input::{cross, dot, unit, BoltInput, ConnectionInput, EndInput, EndLoadInput, FoundationInput, JointInput as RigidJoint, OptionsInput, PlateInput, SteelInput, WeldCriterion, WeldInput, WeldSides};
+use super::anchors::{anchor_checks, on_face, Anchor, AnchorCheck};
+use super::detailing::{detailing, BoltSite, Rule, WeldSite};
+use super::input::{cross, dot, unit, BoltInput, ConnectionInput, EndInput, EndLoadInput, FoundationInput, JointInput as RigidJoint, OptionsInput, PedestalInput, PlateInput, SteelInput, WeldCriterion, WeldInput, WeldSides};
 use super::result::ConnectionResult;
 use super::section::SectionInput;
 use super::Limit;
@@ -147,6 +149,25 @@ pub struct PartBolt {
     pub bearing_factor: f64,
     #[serde(default)]
     pub anchored: Option<f64>,
+    /// A slip-critical bolt: the plates must not slip under the shear it takes (J.3.8).
+    #[serde(default)]
+    pub slip: Option<SlipRule>,
+}
+
+/// What a slip-critical bolt holds before the plates slip: `resistance` per slip plane (kN), the
+/// design value φ·μ·Du·hf·Tb, over `planes` planes; tension `du_tb` (Du·Tb, kN) brings it down
+/// as 1 − Tu/(Du·Tb) (J.3.9).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SlipRule {
+    pub resistance: f64,
+    #[serde(default = "one_plane")]
+    pub planes: u32,
+    pub du_tb: f64,
+}
+
+fn one_plane() -> u32 {
+    1
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -287,6 +308,29 @@ pub enum CheckKind {
     Bearing,
     /// The compressive strain of the concrete block under a base plate.
     ConcreteCrushing,
+    /// The shear of a slip-critical bolt against what holds the plates from slipping.
+    Slip,
+    /// The concrete round the anchors (ACI 318-25, 17.6 to 17.8).
+    AnchorBreakout,
+    AnchorPullout,
+    AnchorSideBlowout,
+    AnchorShearBreakout,
+    AnchorPryout,
+    AnchorInteraction,
+    /// Detailing rules: reported apart, they never make the joint's utilization.
+    BoltSpacing,
+    BoltEdge,
+    BoltEdgeMax,
+    BoltSpacingMax,
+    WeldSizeMin,
+    WeldSizeMax,
+}
+
+impl CheckKind {
+    /// Whether the check is a rule of detailing rather than of strength.
+    pub fn is_detailing(self) -> bool {
+        matches!(self, Self::BoltSpacing | Self::BoltEdge | Self::BoltEdgeMax | Self::BoltSpacingMax | Self::WeldSizeMin | Self::WeldSizeMax)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -299,6 +343,8 @@ pub struct CaseResult {
     /// when it did not carry them all.
     pub utilization: f64,
     pub passes: bool,
+    /// Whether every rule of detailing holds; apart from `passes`, which is about strength.
+    pub detailing_passes: bool,
     /// The multiple of the combination's forces at which the first check that decides reaches
     /// its limit, or the joint stops carrying them; when it was asked for.
     pub limit: Option<Limit>,
@@ -788,11 +834,116 @@ fn checks(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) ->
     if let Some(block) = &result.block {
         out.push(Check { part: CONCRETE.into(), kind: CheckKind::ConcreteCrushing, demand: block.max_crushing_strain, capacity: CRUSHING_STRAIN, ratio: block.utilization, decides: true });
     }
+    for (bolt, spec) in result.bolts.iter().zip(&input.bolts) {
+        if let Some(slip) = spec.slip {
+            let ksc = if slip.du_tb > 0.0 { (1.0 - bolt.tension.max(0.0) / slip.du_tb).max(0.0) } else { 1.0 };
+            let capacity = slip.resistance * f64::from(slip.planes) * ksc;
+            out.push(Check { part: bolt.id.clone(), kind: CheckKind::Slip, demand: bolt.shear, capacity, ratio: ratio(bolt.shear, capacity), decides: true });
+        }
+    }
+    out.extend(anchor_checks_of(input, assembly, result));
+    out.extend(detailing_of(input, assembly));
     out
+}
+
+/// The checks of the concrete round the anchors, when the joint stands on a foundation whose
+/// concrete is known: its pedestal, or the block it is analysed with.
+fn anchor_checks_of(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) -> Vec<Check> {
+    let Some(foundation) = assembly.connection.foundations.first() else { return Vec::new() };
+    let pedestal = foundation.pedestal.clone().or_else(|| foundation.block.as_ref().map(|b| PedestalInput {
+        length: b.length, width: b.width, depth: b.depth, offset: b.offset, compressive_strength: b.compressive_strength, cracked: true, lambda: 1.0, supplementary_reinforcement: false,
+    }));
+    let Some(pedestal) = pedestal else { return Vec::new() };
+    let Some(plate) = assembly.connection.plates.iter().position(|p| p.id == foundation.plate) else { return Vec::new() };
+    let (centre, axes) = super::block::frame(&assembly.connection, foundation, plate);
+    let mut anchors = Vec::new();
+    let mut ids = Vec::new();
+    for (bolt, spec) in result.bolts.iter().zip(&input.bolts) {
+        let Some(embedment) = spec.anchored else { continue };
+        anchors.push(Anchor {
+            at: on_face(&spec.position, &centre, &axes[0], &axes[2]),
+            embedment,
+            diameter: spec.diameter,
+            head: spec.head_diameter,
+            tension: bolt.tension.max(0.0),
+            shear: [dot(&bolt.shear_force, &axes[0]), dot(&bolt.shear_force, &axes[1])],
+        });
+        ids.push(bolt.id.clone());
+    }
+    let kind = |c: AnchorCheck| match c {
+        AnchorCheck::Breakout => CheckKind::AnchorBreakout,
+        AnchorCheck::Pullout => CheckKind::AnchorPullout,
+        AnchorCheck::SideBlowout => CheckKind::AnchorSideBlowout,
+        AnchorCheck::ShearBreakout => CheckKind::AnchorShearBreakout,
+        AnchorCheck::Pryout => CheckKind::AnchorPryout,
+        AnchorCheck::Interaction => CheckKind::AnchorInteraction,
+    };
+    anchor_checks(&pedestal, &anchors).into_iter().map(|a| {
+        let ratio = if a.capacity > 0.0 { a.demand / a.capacity } else if a.demand > 0.0 { f64::MAX } else { 0.0 };
+        Check { part: a.anchor.map_or_else(|| ANCHORS.to_string(), |k| ids[k].clone()), kind: kind(a.check), demand: a.demand, capacity: a.capacity, ratio, decides: true }
+    }).collect()
+}
+
+/// The rules of detailing of the joint's bolts and welds. An edge of a plate counts unless it is
+/// the far end of a member's stub, or lies on another plate in its plane that the steel goes on into.
+fn detailing_of(input: &JointInput, assembly: &Assembly) -> Vec<Check> {
+    let c = &assembly.connection;
+    let stub_end = |plate: usize, a: &[f64; 2], b: &[f64; 2]| -> bool {
+        let p = &c.plates[plate];
+        let Some(index) = input.members.iter().position(|m| m.id == part_of(&p.id)) else { return false };
+        let (out, far) = assembly.members[index];
+        let node = input.members[index].node;
+        let station = |q: &[f64; 2]| dot(&sub(&add(&add(&p.origin, &p.u, q[0]), &p.v, q[1]), &node), &out);
+        (station(a) - far).abs() < 1e-6 && (station(b) - far).abs() < 1e-6
+    };
+    let goes_on = |plate: usize, a: &[f64; 2], b: &[f64; 2]| -> bool {
+        let p = &c.plates[plate];
+        let mid = add(&add(&p.origin, &p.u, 0.5 * (a[0] + b[0])), &p.v, 0.5 * (a[1] + b[1]));
+        let n = cross(&p.u, &p.v);
+        c.plates.iter().enumerate().any(|(k, q)| {
+            if k == plate || dot(&n, &cross(&q.u, &q.v)).abs() < 0.99 {
+                return false;
+            }
+            let d = sub(&mid, &q.origin);
+            if dot(&d, &cross(&q.u, &q.v)).abs() > 1e-4 {
+                return false;
+            }
+            let at = [dot(&d, &q.u), dot(&d, &q.v)];
+            inside(at, &q.outline) || q.outline.iter().enumerate().any(|(e, x)| {
+                let y = q.outline[(e + 1) % q.outline.len()];
+                let (dx, dy) = (y[0] - x[0], y[1] - x[1]);
+                let l2 = dx * dx + dy * dy;
+                let s = if l2 > 0.0 { (((at[0] - x[0]) * dx + (at[1] - x[1]) * dy) / l2).clamp(0.0, 1.0) } else { 0.0 };
+                ((at[0] - x[0] - s * dx).powi(2) + (at[1] - x[1] - s * dy).powi(2)).sqrt() < 1e-4
+            })
+        })
+    };
+    let real = |plate: usize, e: usize| {
+        let o = &c.plates[plate].outline;
+        let (a, b) = (o[e], o[(e + 1) % o.len()]);
+        !stub_end(plate, &a, &b) && !goes_on(plate, &a, &b)
+    };
+    let sites: Vec<BoltSite> = c.bolts.iter().map(|b| BoltSite { id: &b.id, position: b.position, direction: b.direction, diameter: b.diameter, plates: &b.plates }).collect();
+    let welds: Vec<WeldSite> = c.welds.iter().map(|w| WeldSite { id: &w.id, plate: &w.plate, to: &w.to, throat: w.throat, lap: w.lap }).collect();
+    detailing(&c.plates, &sites, &welds, real).into_iter().map(|d| {
+        let kind = match d.rule {
+            Rule::Spacing => CheckKind::BoltSpacing,
+            Rule::Edge => CheckKind::BoltEdge,
+            Rule::EdgeMax => CheckKind::BoltEdgeMax,
+            Rule::SpacingMax => CheckKind::BoltSpacingMax,
+            Rule::WeldMin => CheckKind::WeldSizeMin,
+            Rule::WeldMax => CheckKind::WeldSizeMax,
+        };
+        let ratio = d.ratio();
+        let (demand, capacity) = (d.actual, d.required);
+        Check { part: d.part, kind, demand, capacity, ratio, decides: false }
+    }).collect()
 }
 
 /// The part name of the concrete block in the checks.
 pub const CONCRETE: &str = "concrete";
+/// The part the anchors' group checks are about.
+pub const ANCHORS: &str = "anchors";
 
 /// The connection as it will be analysed, without analysing it.
 pub fn preview_joint(input: &JointInput) -> Result<JointGeometry, String> {
@@ -867,6 +1018,7 @@ pub fn analyze_joint_watched(input: &JointInput, tell: &mut dyn FnMut(&JointProg
             limit,
             id: case.id.clone(),
             passes: carried && worst <= 1.0 + 1e-9,
+            detailing_passes: checks.iter().filter(|c| c.kind.is_detailing()).all(|c| c.ratio <= 1.0 + 1e-9),
             utilization,
             unbalanced_force: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_force[a] - expected.0[a])),
             unbalanced_moment: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_moment[a] - expected.1[a] + taken[a])),

@@ -107,6 +107,10 @@ pub enum WeldCriterion {
     /// The force on the throat area, with `transverse` times more strength across the weld than
     /// along it.
     Elliptical { transverse: f64 },
+    /// The force on the throat area against the strength raised by 1 + 0,5·sin^1,5 θ, θ the
+    /// angle between the force and the weld's axis (AISC 360 J2-5). The weld yields on the
+    /// ellipse through its strength along the axis and 1,5 times it across, which lies inside.
+    Aisc,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -161,6 +165,39 @@ pub struct FoundationInput {
     pub modulus: f64,
     #[serde(default)]
     pub block: Option<BlockInput>,
+    /// The concrete the anchors are cast in, for the checks of chapter 17 of ACI 318: the block
+    /// itself when there is one.
+    #[serde(default)]
+    pub pedestal: Option<PedestalInput>,
+}
+
+/// The concrete round the anchors of a base plate, as the anchors' checks read it: its top face,
+/// `length` along the plate's `u` and `width` across, `offset` from the plate's centre, its depth
+/// below, its specified compressive strength (kPa), whether it is taken as cracked, the factor of
+/// lightweight concrete and whether supplementary reinforcement ties the failure surfaces.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PedestalInput {
+    pub length: f64,
+    pub width: f64,
+    pub depth: f64,
+    #[serde(default)]
+    pub offset: [f64; 2],
+    pub compressive_strength: f64,
+    #[serde(default = "default_true")]
+    pub cracked: bool,
+    #[serde(default = "default_one")]
+    pub lambda: f64,
+    #[serde(default)]
+    pub supplementary_reinforcement: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_one() -> f64 {
+    1.0
 }
 
 /// A block of plain concrete under a plate, its top face on the plate's underside and its bottom
@@ -303,7 +340,7 @@ impl ConnectionInput {
             plate(&w.plate, &format!("Weld \"{}\"", w.id))?;
             plate(&w.to, &format!("Weld \"{}\"", w.id))?;
             let shape = match w.criterion {
-                WeldCriterion::Directional => true,
+                WeldCriterion::Directional | WeldCriterion::Aisc => true,
                 WeldCriterion::Elliptical { transverse } => transverse > 0.0 && transverse.is_finite(),
             };
             if !(w.throat > 0.0 && w.strength > 0.0) || !finite(&[w.throat, w.strength]) || !shape {
