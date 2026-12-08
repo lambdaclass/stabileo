@@ -13,7 +13,7 @@
  *   · it produces a file and says which one.
  */
 
-import { test, expect, bootPro, loadModel, solveModel, openClassicDesign, designPlace } from './fixtures';
+import { test, expect, bootPro, loadModel, solveModel, openClassicDesign, designPlace, resultTable } from './fixtures';
 
 /** Small on purpose: 18 nodes and 26 members solve in seconds. */
 const MODEL = 'rc-qa-diagnostic';
@@ -28,7 +28,7 @@ const MODEL = 'rc-qa-diagnostic';
  */
 async function openForcesReport(page: import('@playwright/test').Page) {
   await page.getByTestId('pr-stage-analyse').click();
-  await page.getByTestId('res-tab-report').click();
+  await resultTable(page, 'report');
   await expect(page.getByTestId('forces-report')).toBeVisible();
 }
 

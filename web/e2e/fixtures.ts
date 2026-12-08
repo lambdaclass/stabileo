@@ -955,6 +955,13 @@ const DESIGN_CMD: Record<string, DesignPlace> = {
   design: 'list', designList: 'list', designData: 'designData', designPrepare: 'prepare', steel: 'steel',
   connections: 'connections', otherCodes: 'otherCodes', detailing: 'detailing', documents: 'documents',
 };
+/** One of the results panel's tables, chosen from its outputs list. */
+export async function resultTable(page: Page, id: string): Promise<void> {
+  const item = page.getByTestId(`res-tab-${id}`);
+  if (!(await item.isVisible())) await page.getByTestId('res-section').click();
+  await item.click();
+}
+
 /** A result of the Analyse stage, which the ribbon lists under one button: opens that list first when the result is not in view. */
 export async function resultCmd(page: Page, id: string): Promise<Locator> {
   const cmd = page.getByTestId(`pr-cmd-${id}`);

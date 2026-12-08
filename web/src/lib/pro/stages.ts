@@ -3,7 +3,7 @@ import { openDeskAt } from './design-navigation';
 
 /** Whether the desk is on screen on `place`: what lights a Design command. */
 const deskOn = (place: DeskTab): boolean => deskUi.open && deskUi.tab === place;
-import { TWO_D_INTERNAL_FORCE_LABELS as F2D } from '../geometry/coordinate-system';
+import { RESULT_CHOICES } from './result-choices';
 import { resultsStore } from '../store/results.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { PRO_ANALYSIS_GROUPS, proAnalyses, type ProAnalysis, type ProAnalysisGroup } from '../store/pro-analyses.svelte';
@@ -354,14 +354,7 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           labelKey: 'ribbon.tabResults',
           picker: true,
           cmds: [
-            { id: 'none', labelKey: 'ribbon.noDiagram', icon: 'none', diagram: 'none', enabled: () => solved },
-            { id: 'deformed', labelKey: 'ribbon.deformed', icon: 'deformed', diagram: 'deformed', enabled: () => solved },
-            { id: 'axial', label: F2D.axial, labelKey: 'ribbon.nameAxial', icon: 'axial', diagram: 'axial', enabled: () => solved },
-            { id: 'momentY', label: 'My', labelKey: 'ribbon.nameMomentY', icon: 'moment', diagram: 'momentY', enabled: () => solved },
-            { id: 'shearZ', label: 'Vz', labelKey: 'ribbon.nameShearZ', icon: 'shear', diagram: 'shearZ', enabled: () => solved },
-            { id: 'momentZ', label: 'Mz', labelKey: 'ribbon.nameMomentZ', icon: 'moment', rotate: 90, diagram: 'momentZ', enabled: () => solved },
-            { id: 'shearY', label: 'Vy', labelKey: 'ribbon.nameShearY', icon: 'shear', rotate: 90, diagram: 'shearY', enabled: () => solved },
-            { id: 'torsion', label: 'T', labelKey: 'ribbon.nameTorsion', icon: 'torsion', diagram: 'torsion', enabled: () => solved },
+            ...RESULT_CHOICES.filter((c) => c.id !== 'stress').map((c): ProCmd => ({ ...c, enabled: () => solved })),
             /*
              * Stress belongs with the quantities, at the right of them.
              *

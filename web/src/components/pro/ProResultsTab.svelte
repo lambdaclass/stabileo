@@ -31,6 +31,7 @@
   import PlateResults from './plates/PlateResults.svelte';
   import PieceResults from './pieces/PieceResults.svelte';
   import ProRecordVideo from './ProRecordVideo.svelte';
+  import { RESULT_CHOICES, currentResultChoice } from '../../lib/pro/result-choices';
   import { fmtQ, unitQ } from '../../lib/store/display-units.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
   import { dofQuantity } from '../../lib/utils/units';
@@ -157,26 +158,6 @@
   /** Per table: the result set on screen, or read across the active combinations. */
   let tableModes = $state<Record<'reactions' | 'forces' | 'displacements', TableMode>>({ reactions: 'current', forces: 'current', displacements: 'current' });
 
-  function switchView(mode: ViewMode) {
-    if (mode === 'combo') {
-      const id = resultsStore.activeComboId ?? comboKeys[0] ?? null;
-      if (id === null) return;
-      resultsStore.activeComboId = id;
-    }
-    resultsStore.activeView = mode;
-  }
-
-  function onCaseChange(e: Event) {
-    const v = (e.target as HTMLSelectElement).value;
-    if (v === '') { resultsStore.activeCaseId = null; resultsStore.activeView = 'single'; return; }
-    resultsStore.activeCaseId = Number(v);
-  }
-
-  function onComboChange(e: Event) {
-    resultsStore.activeComboId = Number((e.target as HTMLSelectElement).value);
-    resultsStore.activeView = 'combo';
-  }
-
   function fmtNum(n: number): string {
     if (n === 0) return '0';
     if (Math.abs(n) < 0.001) return n.toExponential(2);
@@ -187,6 +168,33 @@
   function onDeformedScaleInput(e: Event) {
     resultsStore.deformedScale = Number((e.target as HTMLInputElement).value);
   }
+
+/** The result on screen, from the list the ribbon's results menu shows. */
+  const currentChoice = $derived(currentResultChoice(resultsStore.diagramType, resultsStore.colorMapKind));
+  function pickResult(id: string) {
+    const c = RESULT_CHOICES.find((x) => x.id === id);
+    if (!c) return;
+    if (c.id === 'stress') resultsStore.colorMapKind = 'stress';
+    resultsStore.diagramType = c.diagram as never;
+  }
+  /** The cases, the combinations and the envelope as one choice: what the results on screen are for. */
+  const loadValue = $derived(viewMode === 'envelope' ? 'env' : viewMode === 'combo' ? `combo:${resultsStore.activeComboId}` : resultsStore.activeCaseId == null ? 'all' : `case:${resultsStore.activeCaseId}`);
+  function pickLoad(v: string) {
+    if (v === 'env') { resultsStore.activeView = 'envelope'; return; }
+    if (v === 'all') { resultsStore.activeCaseId = null; resultsStore.activeView = 'single'; return; }
+    const [kind, id] = v.split(':');
+    if (kind === 'combo') { resultsStore.activeComboId = Number(id); resultsStore.activeView = 'combo'; return; }
+    resultsStore.activeView = 'single';
+    resultsStore.activeCaseId = Number(id);
+  }
+  /** The outputs in the order a reader checks a solve: equilibrium, then how it moves, then what it carries. */
+  const OUT_GROUPS = [
+    { key: 'proResults.grpEquilibrium', ids: ['statics', 'reactions', 'constraints'] },
+    { key: 'proResults.grpDisplacements', ids: ['displacements', 'deflections', 'drift', 'centres'] },
+    { key: 'proResults.grpForces', ids: ['forces', 'memberStress', 'shells', 'nodalShells'] },
+    { key: 'proResults.grpTools', ids: ['query', 'report', 'diagnostics'] },
+  ];
+  let outOpen = $state(false);
 
   const caseKeys = $derived([...resultsStore.displaySets3D.cases.keys()]);
   const comboKeys = $derived([...resultsStore.displaySets3D.combos.keys()]);
@@ -416,6 +424,8 @@
 {/snippet}
 
 
+<svelte:window onpointerdown={(e) => { if (outOpen && !(e.target as Element).closest?.('.rp-out')) outOpen = false; }} onkeydown={(e) => { if (e.key === 'Escape') outOpen = false; }} />
+
 <div class="pro-res">
   <ResultSelfChecks />
   <div class="pro-res-header">
@@ -431,7 +441,40 @@
   </div>
 
   {#if results}
-    <!-- 3D Visualization controls -->
+    <section class="rp-card" data-testid="pr-results-what">
+      <h4 class="rp-title">{t('proResults.cardShow')}</h4>
+      <label class="rp-field"><span>{t('proResults.result')}</span>
+        <select class="rp-sel" value={currentChoice ?? ''} onchange={(e) => pickResult(e.currentTarget.value)} data-testid="pr-result-select">
+          {#if !currentChoice}<option value="" disabled>{t('proResults.otherView')}</option>{/if}
+          {#each RESULT_CHOICES as c (c.id)}<option value={c.id}>{c.label ? `${c.label} · ${t(c.labelKey)}` : t(c.labelKey)}</option>{/each}
+        </select>
+      </label>
+      {#if comboKeys.length || caseKeys.length || resultsStore.fullEnvelope3D}
+        <label class="rp-field"><span>{t('proResults.loads')}</span>
+          <select class="rp-sel" value={loadValue} onchange={(e) => pickLoad(e.currentTarget.value)} data-testid="pr-load-select">
+            {#if resultsStore.singleResults3D}<option value="all">{t('pro.queryAllLoads')}</option>{/if}
+            {#if caseKeys.length}
+              <optgroup label={t('pro.loadCases')}>
+                {#each caseKeys as cid}<option value="case:{cid}">{resultCaseName(cid, modelStore.loadCases, t('svc.settlementCase'), t('pro.caseN'))}</option>{/each}
+              </optgroup>
+            {/if}
+            {#if comboKeys.length}
+              <optgroup label={t('pro.combos')}>
+                {#each comboKeys as cid}
+                  {@const cb = modelStore.combinations.find((c) => c.id === cid)}
+                  <option value="combo:{cid}">{cb ? cb.name : `${t('pro.comboN')}${cid}`}</option>
+                {/each}
+              </optgroup>
+            {/if}
+            {#if resultsStore.fullEnvelope3D}<option value="env">{t('pro.viewEnvelope')}</option>{/if}
+          </select>
+        </label>
+      {/if}
+      <ProResultScopes />
+    </section>
+
+    <section class="rp-card">
+    <h4 class="rp-title">{t('proResults.cardDraw')}</h4>
     <div class="pro-viz-section">
       <div class="pro-viz-row">
         <!--
@@ -470,8 +513,6 @@
                 : t('results.asColourMap')}</button>
             {/each}
           </div>
-        {:else}
-          <span class="pro-viz-hint">{t('proResults.diagramInRibbon')}</span>
         {/if}
       </div>
 
@@ -614,37 +655,16 @@
         </label>
         <button class="pro-viz-png" onclick={() => window.dispatchEvent(new CustomEvent('stabileo-export-png'))} title={t('annot.pngHint')} data-testid="pr-export-png">{t('annot.png')}</button>
       </div>
-    </div>
-
-    <ProResultScopes />
-    <ProNonlinearReport />
-
-    <!-- View mode selector -->
-    {#if comboKeys.length || caseKeys.length || resultsStore.fullEnvelope3D}
-      <div class="pro-view-selector">
-        <button class="pro-view-btn" class:active={viewMode === 'single'} onclick={() => switchView('single')}>{t('pro.viewCase')}</button>
-        <button class="pro-view-btn" class:active={viewMode === 'combo'} disabled={!comboKeys.length} onclick={() => switchView('combo')}>{t('pro.viewCombo')}</button>
-        <button class="pro-view-btn" class:active={viewMode === 'envelope'} disabled={!resultsStore.fullEnvelope3D} onclick={() => switchView('envelope')}>{t('pro.viewEnvelope')}</button>
-
-        {#if viewMode === 'single' && caseKeys.length > 0}
-          <select class="pro-view-sel" value={resultsStore.activeCaseId ?? ''} onchange={onCaseChange} data-testid="pr-case-select">
-            {#if resultsStore.singleResults3D}<option value="">{t('pro.queryAllLoads')}</option>{/if}
-            {#each caseKeys as cid}
-              <option value={cid}>{resultCaseName(cid, modelStore.loadCases, t('svc.settlementCase'), t('pro.caseN'))}</option>
-            {/each}
-          </select>
-        {/if}
-
-        {#if viewMode === 'combo' && comboKeys.length > 0}
-          <select class="pro-view-sel" value={resultsStore.activeComboId ?? ''} onchange={onComboChange} data-testid="pr-combo-select">
-            {#each comboKeys as cid}
-              {@const cb = modelStore.combinations.find(c => c.id === cid)}
-              <option value={cid}>{cb ? cb.name : `${t('pro.comboN')}${cid}`}</option>
-            {/each}
-          </select>
-        {/if}
+      <div class="pro-viz-row">
+        <label class="pro-viz-check">
+          <input type="checkbox" bind:checked={uiStore.showResultLegend} data-testid="pr-show-legend" />
+          {t('results.showScale')}
+        </label>
       </div>
-    {/if}
+    </div>
+    </section>
+
+    <ProNonlinearReport />
 
     <!-- Results tables — each collapsible -->
     <div>
@@ -673,22 +693,29 @@
         The chosen table then gets the whole panel, which is more rows than any
         of them had before.
       -->
-      <h4 class="res-heading">{t('proResults.outputs')}</h4>
-      <div class="res-tabs" role="tablist">
-        {#each RES_SECTIONS as sec (sec.id)}
-          {@const n = sec.count()}
-          <button
-            class="res-tab"
-            class:on={resSection === sec.id}
-            role="tab"
-            aria-selected={resSection === sec.id}
-            disabled={n === 0 && !sec.always}
-            onclick={() => (resSection = sec.id)}
-            data-testid="res-tab-{sec.id}"
-          >
-            {t(sec.labelKey)}
-            {#if !sec.always}<span class="res-tab-n">{n}</span>{/if}
-          </button>
+      <div class="rp-tables-head">
+        <h4 class="rp-title">{t('proResults.outputs')}</h4>
+        {#each RES_SECTIONS.filter((x) => x.id === resSection) as cur (cur.id)}
+          <div class="rp-out">
+            <button class="rp-out-btn" aria-haspopup="listbox" aria-expanded={outOpen} onclick={() => (outOpen = !outOpen)} data-testid="res-section">
+              <span>{t(cur.labelKey)}</span>{#if !cur.always}<span class="res-tab-n">{cur.count()}</span>{/if}<span aria-hidden="true">▾</span>
+            </button>
+            <div class="rp-out-list" role="listbox" aria-label={t('proResults.outputs')} hidden={!outOpen}>
+              {#each OUT_GROUPS as g (g.key)}
+                {@const secs = g.ids.map((id) => RES_SECTIONS.find((x) => x.id === id)).filter((x) => !!x)}
+                {#if secs.length}
+                  <p class="rp-out-group">{t(g.key)}</p>
+                  {#each secs as sec (sec.id)}
+                    {@const n = sec.count()}
+                    <button class="res-tab" class:on={resSection === sec.id} role="option" aria-selected={resSection === sec.id}
+                      disabled={n === 0 && !sec.always} onclick={() => { resSection = sec.id; outOpen = false; }} data-testid="res-tab-{sec.id}">
+                      <span>{t(sec.labelKey)}</span>{#if !sec.always}<span class="res-tab-n">{n}</span>{/if}
+                    </button>
+                  {/each}
+                {/if}
+              {/each}
+            </div>
+          </div>
         {/each}
       </div>
 
@@ -1091,24 +1118,7 @@
 <style>
   /* ── The output selector ───────────────────────────────────────────── */
 
-  .res-heading {
-    font-family: var(--st-mono);
-    font-size: 0.64rem;
-    font-weight: 400;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-    color: var(--st-text-3);
-    margin: 0.5rem 0 0.1rem;
-  }
 
-  .res-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.15rem;
-    padding: 0.35rem 0 0.4rem;
-    border-bottom: 1px solid var(--st-hair);
-    margin-bottom: 0.4rem;
-  }
 
   .res-tab {
     display: inline-flex;
@@ -1141,11 +1151,6 @@
   .res-tab:disabled .res-tab-n { color: var(--st-text-3); }
 
   /* A two-state choice reads as one control, not two buttons. */
-  .pro-viz-hint {
-    font-size: 0.7rem;
-    color: var(--st-text-3);
-    font-style: italic;
-  }
 
   .pro-seg {
     display: inline-flex;
@@ -1211,7 +1216,7 @@
 
   .pro-res-status {
     display: block;
-    margin-top: 6px;
+    margin: 8px 10px 0;
     font-size: 0.72rem;
     color: var(--st-value);
     font-weight: 500;
@@ -1219,35 +1224,104 @@
 
   /* Visualization controls */
   .pro-viz-section {
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--st-surface-3);
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    background: var(--st-surface);
+    gap: 6px;
     flex-shrink: 0;
   }
 
+  /*
+   * The panel in the order it is read: what the screen shows (the result and the loads it is
+   * for), how it is drawn, then the tables, chosen from one list grouped by what they answer.
+   */
+  .rp-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 10px 0;
+    padding: 10px 12px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair);
+    border-radius: 6px;
+  }
+  .rp-title { margin: 0; font-family: var(--st-mono); font-size: 0.62rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-text-3); }
+  .rp-field { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; column-gap: 10px; font-size: 0.75rem; color: var(--st-text-2); }
+  .rp-sel {
+    min-height: 30px;
+    padding: 3px 8px;
+    background: var(--st-bg);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 4px;
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .rp-sel:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 0; }
+  .rp-tables-head { display: flex; align-items: center; gap: 10px; margin: 14px 10px 6px; }
+  .rp-out { position: relative; flex: 1; min-width: 0; }
+  .rp-out-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 30px;
+    padding: 3px 10px;
+    background: var(--st-bg);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 4px;
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.78rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .rp-out-btn > span:first-child { flex: 1; }
+  .rp-out-list {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 4px;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 6px;
+    box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6);
+  }
+  .rp-out-list[hidden] { display: none; }
+  .rp-out-group { margin: 6px 6px 2px; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .rp-out-list .res-tab { justify-content: space-between; width: 100%; padding: 5px 8px; font-size: 0.76rem; color: var(--st-text-2); }
+  .rp-out-list .res-tab.on { border-color: transparent; background: var(--st-surface-3); }
+
+  .pro-viz-row:empty { display: none; }
   .pro-viz-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
+    min-height: 26px;
   }
 
   .pro-viz-label {
-    font-size: 0.62rem;
-    font-weight: 600;
-    color: var(--st-text-3);
-    min-width: 55px;
+    flex: none;
+    width: 5.5rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--st-text-2);
   }
 
   .pro-viz-sel {
-    padding: 2px 4px;
-    font-size: 0.64rem;
-    background: var(--st-surface-3);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    color: var(--st-text-2);
+    min-height: 28px;
+    padding: 3px 8px;
+    font-size: 0.76rem;
+    background: var(--st-bg);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 4px;
+    color: var(--st-text);
     cursor: pointer;
     flex: 1;
   }
@@ -1259,7 +1333,7 @@
   }
 
   .pro-viz-val {
-    font-size: 0.6rem;
+    font-size: 0.72rem;
     font-family: monospace;
     color: var(--st-value);
     min-width: 36px;
@@ -1267,7 +1341,7 @@
   }
 
   .pro-viz-check {
-    font-size: 0.64rem;
+    font-size: 0.75rem;
     color: var(--st-text-2);
     display: flex;
     align-items: center;
@@ -1278,40 +1352,9 @@
   .pro-viz-check input { cursor: pointer; }
 
   /* View mode selector */
-  .pro-view-selector {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 5px 10px;
-    border-bottom: 1px solid var(--st-surface-3);
-    flex-wrap: wrap;
-    flex-shrink: 0;
-  }
 
-  .pro-view-btn {
-    padding: 3px 10px;
-    font-size: 0.64rem;
-    font-weight: 600;
-    color: var(--st-text-3);
-    background: var(--st-surface-3);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    cursor: pointer;
-  }
 
-  .pro-view-btn:hover { color: var(--st-text-2); background: var(--st-hair-strong); }
-  .pro-view-btn.active { color: var(--st-text); background: var(--st-surface-3); border-color: var(--st-value); }
 
-  .pro-view-sel {
-    padding: 3px 6px;
-    font-size: 0.64rem;
-    background: var(--st-surface-3);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    color: var(--st-text-2);
-    cursor: pointer;
-    margin-left: 4px;
-  }
 
   /* Collapsible result sections */
   .res-detail {

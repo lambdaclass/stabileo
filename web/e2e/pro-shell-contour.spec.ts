@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import * as XLSX from 'xlsx';
-import { test, expect, loadModel, solveModel, resultCmd } from './fixtures';
+import { test, expect, loadModel, solveModel, resultCmd, resultTable } from './fixtures';
 
 /**
  * The shell contour, on the model it exists for.
@@ -106,15 +106,15 @@ test.describe('@smoke PRO — the shells\' faces and criteria', () => {
     await loadModel(page, 'mat-foundation', { meshBeforeAnalysis: false });
     await solveModel(page);
     await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('res-tab-shells').click();
+    await resultTable(page, 'shells');
     const faces = page.getByTestId('shell-faces');
     await expect(faces).toBeVisible();
     // A slab in bending: its faces carry what its membrane does not.
     await expect(faces.locator('tbody tr').first()).toBeVisible();
-    await page.locator('.pro-view-selector .pro-view-btn').nth(1).click();
-    const selected = page.getByTestId('pr-combo-select');
-    await expect(selected).toBeVisible();
-    const comboId = await selected.inputValue();
+    const selected = page.getByTestId('pr-load-select');
+    const firstCombo = await selected.locator('option[value^="combo:"]').first().getAttribute('value');
+    await selected.selectOption(firstCombo!);
+    const comboId = firstCombo!.slice('combo:'.length);
     const comboName = await selected.locator('option:checked').textContent();
     const wait = page.waitForEvent('download');
     await page.getByTestId('shell-faces-csv').click();
