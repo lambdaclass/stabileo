@@ -3,6 +3,6 @@
 
 The heading on the landing reads "Structural analysis with AI. Every result checked." instead of
 "Structural analysis you can check.", in every offered language, one sentence per block and a size
-that sets each in two lines. The paragraph under it adds buildings, says the analysis runs in the
-browser with nothing to install, and offers both ways in: model by hand as always, or describe the
-structure and the AI builds the model, ready to analyse.
+that sets each in two lines. The paragraph under it leads with both ways in, model by hand as
+always or describe the structure and the AI builds the model, then says any structure in 2D or 3D
+is solved on your own computer and checked against seven other finite-element programs.

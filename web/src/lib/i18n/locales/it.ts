@@ -1060,7 +1060,7 @@ const it: Translations = {
   'landing.navAutoresearch': "Autoresearch",
   'landing.ebHero': "GRATUITO E APERTO · ANALISI STRUTTURALE",
   'landing.heroH': "Analisi strutturale con l’IA. Ogni risultato verificato.",
-  'landing.heroP': "Telai, travature reticolari ed edifici in 2D e 3D, calcolati nel tuo browser senza installare nulla e verificati con altri sette programmi agli elementi finiti. Modella a mano come sempre, oppure descrivi la struttura e l’IA costruisce il modello, pronto da calcolare.",
+  'landing.heroP': "Modella a mano come sempre, oppure descrivi la struttura e l’IA costruisce il modello, pronto da calcolare. Qualsiasi struttura in 2D o 3D, calcolata sul tuo computer e verificata con altri sette programmi agli elementi finiti.",
   'landing.heroCtaPrimary': "Apri l’editor",
   'landing.heroBlogLink': "Leggi il nostro blog",
   'landing.heroMetaA': "Funziona in qualsiasi browser moderno",
