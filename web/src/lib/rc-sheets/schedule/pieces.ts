@@ -36,7 +36,7 @@ import type { StairBarRole, StairRow } from '../stair-row';
 
 export type PieceKind = LineBar['kind'] | 'stirrup' | 'stirrupTie' | 'hanger' | 'column' | 'cranked' | 'dowel' | 'hoop' | 'crossTie'
   | 'slabBottom' | 'slabTop' | 'vertical' | 'boundary' | 'horizontal' | 'ubar' | 'wallTie' | 'footingX' | 'footingY' | 'footingTop' | 'footingPunch' | 'pileBar' | 'pileHoop' | 'punchingLeg'
-  | 'stairMain' | 'stairLanding' | 'stairTop' | 'stairDist';
+  | 'stairMain' | 'stairLanding' | 'stairTop' | 'stairDist' | 'openingBar' | 'ribBottom' | 'ribTop' | 'couplingDiagonal';
 
 export interface Piece {
   axis?: 'x' | 'y';
@@ -208,6 +208,29 @@ function slabPieces(r: SlabRow, o: PieceOptions, R: BendRules): ScheduleElement 
   return { key: r.key, name: r.name, level: r.level, family: 'slab', pieces };
 }
 
+/** The bars round a slab's openings, both sides of each, as their own element beside the panel's layers or its level's packages. */
+/**
+ * A ribbed slab's ribs as their bars: in every rib its bottom bars from edge to edge, its top bars over
+ * each stretch it hogs, run on by their development each side within the rib, and its stirrups where
+ * it takes them.
+ */
+export function ribPieces(r: SlabRow, R: BendRules): ScheduleElement {
+  const pieces: Piece[] = (r.ribs ?? []).flatMap((rib) => {
+    const a = rib.adopted, st = a.stirrups, cover = rib.cover;
+    return rib.demand.lines.flatMap((line) => [
+      { kind: 'ribBottom' as const, count: a.bottom.count, shape: straightBar(Math.max(0.1, line.length - 2 * cover), a.bottom.dia, R) },
+      ...line.hog.map(([x0, x1]) => ({ kind: 'ribTop' as const, count: a.top.count, shape: straightBar(Math.max(0.1, Math.min(line.length, x1 + rib.ld.top) - Math.max(0, x0 - rib.ld.top)), a.top.dia, R) })),
+      ...(st ? [{ kind: 'stirrup' as const, count: Math.floor(line.length / st.spacing) + 1, shape: hoop(rib.demand.bw - 2 * cover - st.dia / 1000, rib.demand.h - 2 * cover - st.dia / 1000, st.dia, R) }] : []),
+    ]);
+  });
+  return { key: `${r.key}:ribs`, name: r.name, level: r.level, family: 'slab', pieces };
+}
+
+export function slabOpeningPieces(r: SlabRow, R: BendRules): ScheduleElement {
+  const pieces = (r.openingBars ?? []).map((b) => ({ kind: 'openingBar' as const, count: 2 * b.perSide, shape: straightBar(b.length, b.dia, R) }));
+  return { key: `${r.key}:openings`, name: r.name, level: r.level, family: 'slab', pieces };
+}
+
 export const wallAbove = (rows: readonly WallRow[], r: WallRow): WallRow | undefined => (r.stack?.above ? rows.find((x) => x.key === r.stack!.above) : undefined) ?? above(rows, r);
 
 const wallUpDia = (up: WallRow, boundary: boolean) => (boundary ? up.adopted.boundary?.diameter ?? up.adopted.vertical.diameter : up.adopted.vertical.diameter);
@@ -292,7 +315,37 @@ function wallPieces(rows: readonly WallRow[], r: WallRow, o: PieceOptions, R: Be
   if (h) pieces.push({ kind: 'hoop', count: 2 * grid.hoops.length, shape: h });
   const tie = wallTie(r, det, R);
   if (tie) pieces.push({ kind: 'wallTie', count: grid.ties.along.length * grid.ties.up.length, shape: tie });
+  pieces.push(...openingPieces(r, R), ...lintelPieces(r, R));
   return { key: r.key, name: r.name, level: r.level, family: 'wall', pieces };
+}
+
+/** The bars round a storey's openings: over and under each one (only over a door), and up each side, past the corners by their extension, within the wall. */
+export function openingPieces(r: WallRow, R: BendRules): Piece[] {
+  const b = r.openingBars, boxes = r.demand.openings;
+  if (!b || !boxes?.length) return [];
+  const L = r.demand.storey?.length ?? r.length, H = r.demand.storey?.height ?? r.height;
+  return boxes.flatMap((o) => {
+    const along = Math.min(L, o.u1 + b.extend) - Math.max(0, o.u0 - b.extend);
+    const up = Math.min(H, o.z1 + b.extend) - Math.max(0, o.z0 - b.extend);
+    return [
+      { kind: 'openingBar' as const, count: b.perSide * (o.z0 > 1e-3 ? 2 : 1), shape: straightBar(along, b.dia, R) },
+      { kind: 'openingBar' as const, count: b.perSide * 2, shape: straightBar(up, b.dia, R) },
+    ];
+  });
+}
+
+/** A lintel's bars: its top and bottom bars straight across its opening and into the piers by the wall's tension lap, and its closed stirrups. */
+export function lintelPieces(r: WallRow, R: BendRules): Piece[] {
+  return (r.lintels ?? []).flatMap((l) => {
+    const length = l.demand.length + 2 * r.hLap;
+    const st = l.adopted.stirrups, d = st.dia / 1000;
+    const n = Math.floor(l.demand.length / st.spacing) + 1;
+    return [
+      ...[...l.adopted.bottom, ...l.adopted.top].map((g) => ({ kind: 'continuous' as const, count: g.count, shape: straightBar(length, g.dia, R) })),
+      { kind: 'stirrup' as const, count: n, shape: hoop(l.demand.b - 2 * r.cover - d, l.demand.h - 2 * r.cover - d, st.dia, R) },
+      ...(l.diagonal ? [{ kind: 'couplingDiagonal' as const, count: 2 * l.diagonal.bars, shape: straightBar(l.diagonal.length, l.diagonal.dia, R) }] : []),
+    ];
+  });
 }
 
 /** A level's slab bars as its plan lays them, packages crossing panels and lapped over supports. */
@@ -381,6 +434,8 @@ export function scheduleElements(rows: PieceRows, o: PieceOptions): ScheduleElem
     ...rows.column.map((r) => columnPieces(rows.column, r, o, R)),
     ...(rows.slabPlan ?? []).filter((p) => planned.has(p.level)).map(levelPieces),
     ...rows.slab.filter((r) => !inPlan.has(r.key)).map((r) => slabPieces(r, o, R)),
+    ...rows.slab.filter((r) => r.openingBars?.length).map((r) => slabOpeningPieces(r, R)),
+    ...rows.slab.filter((r) => r.ribs?.length).map((r) => ribPieces(r, R)),
     ...rows.wall.map((r) => wallPieces(rows.wall, r, o, R)),
     ...(rows.footing ?? []).filter((r) => r.B > 0 && (!r.uncovered || ownStraps(r, rows.footing ?? []).length)).map((r) => footingPieces(r, rows.footing ?? [], R, rows.column)),
     ...(rows.punching ?? []).flatMap((r) => (r.figure?.reinforcement ? [punchingPieces(r, r.figure, o, R)] : [])),
