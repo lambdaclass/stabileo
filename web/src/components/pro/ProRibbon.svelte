@@ -160,6 +160,8 @@
   function run(c: ProCmd) {
     if (c.enabled && !c.enabled()) return;
     if (c.diagram) resultsStore.diagramType = c.diagram as never;
+    // A result picked over an advanced analysis's panel leaves that analysis for the results.
+    if (c.diagram && !c.tab && uiStore.proActiveTab === 'advanced') uiStore.proActiveTab = 'results';
     // A command that names a destination must SHOW it: the panel can be closed
     // (it hides, it never unmounts), and a click that changes a hidden panel
     // reads as a click that did nothing.

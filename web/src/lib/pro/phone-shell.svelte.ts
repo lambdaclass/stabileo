@@ -129,6 +129,7 @@ export function createPhoneShell(deps: PhoneShellDeps) {
   function run(c: ProCmd) {
     if (c.enabled && !c.enabled()) return;
     if (c.diagram) resultsStore.diagramType = c.diagram as never;
+    if (c.diagram && !c.tab && uiStore.proActiveTab === 'advanced') uiStore.proActiveTab = 'results' as never;
     if (c.tab) { deps.clearTabError(); uiStore.proActiveTab = c.tab as never; }
     if (c.action) c.action();
     if (c.tab || c.action) proPhoneStage.settle();

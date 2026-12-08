@@ -3,7 +3,7 @@
  * analysis, the loads it runs on chosen from the cases and combinations, results that stay while
  * another panel is shown and go when the model or their own settings change.
  */
-import { test, expect, loadModel, CURRENT_STAMP } from './fixtures';
+import { test, expect, loadModel, solveModel, resultCmd, CURRENT_STAMP } from './fixtures';
 import { openProAnalysis } from './pro-analysis';
 import type { Page } from '@playwright/test';
 
@@ -308,4 +308,15 @@ test('@smoke on the narrowest desktop the analysis menus become one, and no comm
   await page.getByTestId('pr-more-advancedAnalysis').click();
   await page.getByTestId('pr-cmd-secondOrder').click();
   await expect(page.getByTestId('adv-panel')).toHaveAttribute('data-analysis', 'secondOrder');
+});
+
+test('@smoke a result picked over an analysis panel leaves the analysis for the results', async ({ pro: page }) => {
+  await loadModel(page, '3d-portal-frame');
+  await solveModel(page);
+  await openProAnalysis(page, 'movingLoads');
+  await expect(page.getByTestId('pr-more-movingLoads')).toHaveClass(/active/);
+  await (await resultCmd(page, 'axial')).click();
+  await expect(page.getByTestId('adv-panel')).toHaveCount(0);
+  await expect(page.getByTestId('pr-more-movingLoads')).not.toHaveClass(/active/);
+  await expect(page.getByTestId('pr-more-diagrams')).toHaveAttribute('data-current', 'axial');
 });
