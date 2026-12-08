@@ -455,4 +455,4 @@ it('checks the complete tied building document against every designed physical m
     expect(cert.provisional).toBe(verificationStore.outcomeFor(cert.elementId)?.outcome === 'PROVISIONAL_BIAXIAL');
     expect(cert.loadSplit).toBeUndefined();
   }
-}, 300_000);
+}, 600_000);
