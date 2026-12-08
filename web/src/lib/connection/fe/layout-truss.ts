@@ -6,7 +6,7 @@
  */
 import { gussetLayout } from '../typology/gusset';
 import { sizingBolts, type LapConnection, type TrussNodeConnection } from '../../joint-study/connections';
-import { MM, add, bolt, cross, depthOf, dot, lapSeam, neg, outOf, sameSection, scale, seam, splitClear, sub, supportFace, unit, type Draft, type FeJointMember } from './layout-kit';
+import { MM, add, bolt, cross, depthOf, dot, lapSeam, neg, outOf, scale, seam, splitClear, sub, supportFace, unit, sameRun, type Draft, type FeJointMember } from './layout-kit';
 import { reach, turned, wallPlanes, type WallPlane } from './walls';
 import type { FeMemberInput, Vec3 } from './types';
 
@@ -62,7 +62,7 @@ function clip(polygon: Point[], ka: number, kb: number, limit: number): Point[] 
 }
 
 /** `members` that go on through the joint as the same member as `m`, with `m`. */
-export const runOf = (d: Draft, m: FeJointMember) => d.spec.members.filter((o) => o === m || (dot(outOf(o), outOf(m)) < -0.95 && sameSection(o.section, m.section)));
+export const runOf = (d: Draft, m: FeJointMember) => d.spec.members.filter((o) => o === m || sameRun(o, m));
 
 /** A stub of `m` from `offset` along it, its axis moved by `shift`. */
 export const moved = (d: Draft, m: FeJointMember, offset: number, length: number, shift: Vec3): FeMemberInput => ({ ...d.member(m, offset, length), node: add(d.spec.origin, shift) });
@@ -166,7 +166,8 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   for (const [k, w] of webs.entries()) {
     const m = w.m!, u = outOf(m);
     if (Math.abs(dot(u, n)) > IN_PLANE) return `jointFe.unsupported.outOfPlane:${m.id}`;
-    const wall = sit(d, m, n, 0, (x) => x.bare !== 0 || m.section!.shape === 'flat');
+    const lies = (x: WallPlane) => x.bare !== 0 || m.section!.shape === 'flat';
+    const wall = sit(d, m, scale(n, -carrierSide), 1, lies) ?? sit(d, m, n, 0, lies);
     if (!wall) return `jointFe.unsupported.noWallInPlane:${m.id}`;
     const side = wall.bare === 0 ? -carrierSide : wall.bare * Math.sign(dot(wall.normal, n) || 1);
     const target = plane - side * (t / 2 + wall.thickness / 2);

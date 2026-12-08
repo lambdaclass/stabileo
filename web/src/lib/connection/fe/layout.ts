@@ -7,7 +7,7 @@
 import { heldBy, type Connection } from '../../joint-study/connections';
 import { layLap, layTrussNode } from './layout-truss';
 import { forcesIn } from './walls';
-import { MPA, dot, draftOf, lowest, outOf, sameSection, splitClear, type FeJointMember, type FeJointSpec } from './layout-kit';
+import { MPA, draftOf, lowest, outOf, splitClear, sameRun, type FeJointMember, type FeJointSpec } from './layout-kit';
 import { layBasePlate, layCleat, layEndPlate, layFinPlate, laySplice, layWelded } from './layouts';
 import { layGusset } from './layout-gusset';
 import { laySeat } from './layout-seat';
@@ -74,7 +74,7 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
   const laid = (m: FeJointMember) => d.members.some((x) => x.id === `m${m.id}`);
   for (const m of d.carriers) {
     if (laid(m)) continue;
-    const mate = d.carriers.find((o) => o !== m && !laid(o) && dot(outOf(o), outOf(m)) < -0.95 && sameSection(o.section, m.section));
+    const mate = d.carriers.find((o) => !laid(o) && sameRun(o, m));
     if (!mate) { d.members.push(d.stub(m)); continue; }
     const split = splitClear(d.bolts, spec.origin, outOf(m));
     d.members.push(d.stub(m, split), d.stub(mate, -split));

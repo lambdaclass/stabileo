@@ -2,7 +2,8 @@
  * The forces a combination puts on a joint, drawn at the cut end of each member as the engine
  * applies them there: an axial force along the member, pointing away from it when it pulls and
  * into it when it pushes; shears across it; moments as double-headed arrows along their axis.
- * Colours and arrows as the rest of the app draws loads, sized to the joint.
+ * Colours and arrows as the rest of the app draws loads, sized to the joint. Every arrow lies
+ * beyond the cut, never over the member.
  */
 import * as THREE from 'three';
 import { COLORS, createTextSprite } from './selection-helpers';
@@ -33,7 +34,7 @@ function label(text: string, colour: number, at: THREE.Vector3, size: number): T
  * The loads of one combination on the joint. `size` is the joint's size, which sets how long the
  * largest arrow is; arrows of smaller forces are shorter, down to a third of it.
  */
-export function buildJointLoads(geometry: FeJointGeometry, input: Pick<FeJointInput, 'members'>, forces: ReadonlyMap<string, Forces>, size: number): THREE.Group {
+export function buildJointLoads(geometry: FeJointGeometry, input: { members: Pick<FeJointInput['members'][number], 'id' | 'end' | 'node' | 'axes'>[] }, forces: ReadonlyMap<string, Forces>, size: number): THREE.Group {
   const group = new THREE.Group();
   group.name = 'loads';
   const longest = 0.3 * size, head = 0.06 * size, width = 0.035 * size, text = 0.05 * size;
@@ -46,8 +47,8 @@ export function buildJointLoads(geometry: FeJointGeometry, input: Pick<FeJointIn
   const largest = Math.max(1e-9, ...loads.flatMap((l) => l.force.map(Math.abs)));
   const largestMoment = Math.max(1e-9, ...loads.flatMap((l) => l.moment.map(Math.abs)));
   for (const { e, force, moment } of loads) {
-    const at = v3(e.point), axes = e.axes.map(v3) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
     const member = input.members.find((m) => m.id === e.member)!;
+    const at = v3(e.point), axes = member.axes.map(v3) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
     const outward = member.end === 'end' ? axes[0].clone().negate() : axes[0].clone();
     for (const k of [0, 1, 2] as const) {
       const value = force[k];
@@ -65,7 +66,8 @@ export function buildJointLoads(geometry: FeJointGeometry, input: Pick<FeJointIn
       if (Math.abs(value) < 1e-6) continue;
       const dir = axes[k].clone().multiplyScalar(Math.sign(value));
       const length = 0.7 * longest * Math.max(1 / 3, Math.abs(value) / largestMoment);
-      const tail = at.clone().addScaledVector(outward, 0.05 * size);
+      const inward = dir.dot(outward) < -0.5;
+      const tail = at.clone().addScaledVector(outward, (inward ? length : 0) + 0.05 * size);
       group.add(new THREE.ArrowHelper(dir, tail, length, COLORS.moment, head, width));
       group.add(new THREE.ArrowHelper(dir, tail.clone().addScaledVector(dir, length - head), head, COLORS.moment, head, width));
       group.add(label(`${['Mx', 'My', 'Mz'][k]} ${fmt(value, 'kN·m')}`, COLORS.moment, tail.clone().addScaledVector(dir, length + 0.04 * size), text));

@@ -190,9 +190,24 @@ export function defaultConnection(kind: ConnectionKind, id: number, member: numb
     case 'gusset': return { ...joined, kind, to: to ?? member, plateT: 10, supportWeld: fillet(6), join: bolts(16, 2) };
     case 'basePlate': return { ...joined, kind, plateT: 25, length: null, width: null, anchorD: 20, anchors: 4, flangeWeld: fillet(8), webWeld: fillet(6), concreteFc: 25 };
     case 'trussNode': return { ...joined, kind, to: to ?? member, members: [{ id: member, join: bolts(16, 3) }], plateT: 10, carrierJoin: bolts(16, 2), carrierWeld: fillet(6) };
-    case 'lap': return { ...joined, kind, to: to ?? member, join: bolts(16, 1) };
+    case 'lap': return { ...joined, kind, to: to ?? member, join: bolts(16, 2) };
     case 'cleat': return { ...joined, kind, to: to ?? member, angle: 'L 80x80x8', double: true, length: null, supportJoin: bolts(16, 2), memberJoin: bolts(16, 2) };
-    case 'seat': return { ...joined, kind, to: to ?? member, angle: 'L 80x80x8', length: null, supportJoin: { by: 'weld', type: 'fillet', leg: 6, sides: 'one' }, memberJoin: bolts(12, 1) };
+    case 'seat': return { ...joined, kind, to: to ?? member, angle: 'L 80x80x8', length: null, supportJoin: { by: 'weld', type: 'fillet', leg: 6, sides: 'one' }, memberJoin: bolts(12, 2) };
+  }
+}
+
+/**
+ * Whether a seam of the connection holds a member with a single bolt in line, which CIRSOC 301
+ * allows at the cost of designing the bar with k = 1 and its eccentricity (Appendix 7, notes 1
+ * and 3). End plates, splices and base plates count their bolts in pairs and never have one.
+ */
+export function singleBolt(c: Connection): boolean {
+  const one = (j: Fastening) => j.by === 'bolts' && j.rows === 1;
+  switch (c.kind) {
+    case 'lap': case 'gusset': case 'finPlate': return one(c.join);
+    case 'cleat': case 'seat': return one(c.memberJoin) || one(c.supportJoin);
+    case 'trussNode': return c.members.some((m) => one(m.join)) || one(c.carrierJoin);
+    default: return false;
   }
 }
 

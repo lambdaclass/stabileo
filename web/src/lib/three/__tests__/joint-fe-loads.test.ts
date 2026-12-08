@@ -15,9 +15,9 @@ vi.mock('../selection-helpers', async (original) => ({
 import type { FeJointGeometry } from '../../connection/fe/types';
 
 const X: [number, number, number] = [1, 0, 0], Y: [number, number, number] = [0, 1, 0], Z: [number, number, number] = [0, 0, 1];
-const geometry = (end: 'start' | 'end'): { geometry: FeJointGeometry; members: { id: string; end: 'start' | 'end'; node: [number, number, number] }[] } => ({
-  geometry: { plates: [], bolts: [], welds: [], ends: [{ member: 'm1', point: end === 'start' ? [0.5, 0, 0] : [-0.5, 0, 0], axes: [X, Y, Z], supported: false }] },
-  members: [{ id: 'm1', end, node: [0, 0, 0] }],
+const geometry = (end: 'start' | 'end'): { geometry: FeJointGeometry; members: { id: string; end: 'start' | 'end'; node: [number, number, number]; axes: [typeof X, typeof Y, typeof Z] }[] } => ({
+  geometry: { plates: [], bolts: [], welds: [], ends: [{ member: 'm1', point: end === 'start' ? [0.5, 0, 0] : [-0.5, 0, 0], axes: end === 'start' ? [X, Y, Z] : [[-1, 0, 0], [0, -1, 0], Z], supported: false }] },
+  members: [{ id: 'm1', end, node: [0, 0, 0], axes: [X, Y, Z] }],
 });
 
 function axial(end: 'start' | 'end', n: number) {
@@ -36,6 +36,9 @@ describe('the loads drawn on a joint', () => {
     expect(axial('end', -20).dir.x).toBeGreaterThan(0.99);
     const pushed = axial('start', -20);
     expect(pushed.tail.x).toBeGreaterThan(0.5);
+    const pulled = axial('end', 30);
+    expect(pulled.tail.x).toBeLessThan(-0.5);
+    expect(pulled.tail.x + pulled.dir.x * 0.3).toBeLessThan(-0.5);
     expect(pushed.text).toBe('N -20.0 kN');
     expect(axial('end', 30).text).toBe('N 30.0 kN');
   });

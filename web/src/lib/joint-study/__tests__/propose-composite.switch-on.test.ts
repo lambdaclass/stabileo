@@ -8,11 +8,13 @@ import { describe, expect, it } from 'vitest';
 import { proposeConnections, carriersOf } from '../propose';
 import { placedMember } from '../scratch';
 import { buildJoint } from '../build';
+import { templateStudy } from '../scratch';
+import { jointFeLayout } from '../../connection/fe/layout';
 import type { JointStudy, StudyMember } from '../study';
 
 const at = (azimuth: number, elevation: number) => ({ azimuth, elevation, roll: 0 });
 const study = (members: StudyMember[], supported = false): JointStudy => ({
-  id: 1, name: 'J', origin: [0, 0, 0], members, connections: proposeConnections(members, supported),
+  id: 1, name: 'J', source: null, origin: [0, 0, 0], members, connections: proposeConnections(members, supported),
   cases: [{ id: 'c', name: 'c', forces: {}, fromModel: false }], plate: { fy: 240, fu: 370 }, weldFexx: 480, quality: 'fast', findLimit: false,
 });
 
@@ -54,5 +56,31 @@ describe('a joint of a shed proposed from its members', () => {
     const purlin = built.input.members.find((m) => m.id === 'm3' || m.id === 'm4')!;
     expect(Math.abs(purlin.axes[2][0] * seat.axes[2][0] + purlin.axes[2][1] * seat.axes[2][1] + purlin.axes[2][2] * seat.axes[2][2])).toBeGreaterThan(0.999);
     expect(built.geometry.welds.some((w) => w.plate.startsWith('seat'))).toBe(true);
+  });
+
+  it('lays every bar of a truss node on the same face of its gusset, the face away from the chord', () => {
+    const names = { column: 'C', beam: 'B', brace: 'D', rafter: 'R', girder: 'G', chord: 'Ch', diagonal: 'Di', post: 'P', purlin: 'Pu' };
+    const s = templateStudy('trussNode', 1, 'J', names, 'C1');
+    const lay = jointFeLayout({ origin: s.origin, members: s.members, connections: s.connections, cases: [{ id: 't', forces: new Map() }] });
+    if (!('input' in lay)) throw new Error(lay.unsupportedKey);
+    const g = lay.input.plates!.find((p) => p.id === 'gusset')!;
+    const n = [g.u[1] * g.v[2] - g.u[2] * g.v[1], g.u[2] * g.v[0] - g.u[0] * g.v[2], g.u[0] * g.v[1] - g.u[1] * g.v[0]];
+    const side = (id: string) => { const m = lay.input.members.find((x) => x.id === id)!; return Math.sign([0, 1, 2].reduce((t, k) => t + (m.node[k]! - g.origin[k]!) * n[k]!, 0)); };
+    const bars = ['m3', 'm4', 'm5'].map(side), chords = ['m1', 'm2'].map(side);
+    expect(new Set(bars).size).toBe(1);
+    expect(chords.every((c) => c === -bars[0]!)).toBe(true);
+  });
+
+  it('joins two lengths of a column in line only when they are stated apart', () => {
+    const column = (alone: boolean): StudyMember[] => {
+      const below = placedMember(1, 'Column 1', 'column', 'HEB 200', at(0, -90));
+      const { placed: _, ...above } = placedMember(2, 'Column 2', 'column', 'HEB 200', at(0, -90));
+      return [{ ...below, ...(alone ? { alone } : {}) }, { ...above, end: 'end', ...(alone ? { alone } : {}) }];
+    };
+    const beam = placedMember(3, 'Beam', 'beam', 'IPE 300', at(0, 0));
+    const through = study([...column(false), beam]);
+    expect(through.connections.map((c) => c.member)).toEqual([3]);
+    const apart = study([...column(true), beam]);
+    expect(apart.connections.some((c) => (c.member === 1 && 'to' in c && c.to === 2) || (c.member === 2 && 'to' in c && c.to === 1))).toBe(true);
   });
 });
