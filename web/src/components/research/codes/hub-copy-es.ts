@@ -167,7 +167,7 @@ export const es: HubStrings = {
     rows: {
       base04: { contributor: 'Equipo Stabileo · Lean 4', scope: '17 bibliotecas de mecánica estructural y sísmica unificadas en un paquete (1.544 declaraciones, incluida la fragilidad χ² finito-dimensional del artículo 9 y el lema borrador de OP-09)', gate: 'CI de Lean · 0 sorry', linkLabel: 'Resumen de StructLean' },
       base03: { contributor: 'Equipo Stabileo · Z3 + Lean 4', scope: '7 reglamentos auditados cláusula por cláusula: 248 comprobaciones, 57 filas con contradicciones, 61 demostraciones en Lean, 4 notas en borrador', gate: 'CI de Lean · 0 sorry', linkLabel: 'CodeContradictions' },
-      base02: { contributor: 'Equipo Stabileo · pruebas diferenciales', scope: 'Informe de error de rollback en OpenSees 3.8.0 IMKBilin (rigidez tangente de 1/11,4 y 1/12,4 respecto de la referencia en dos rótulas)', gate: 'Testigo reproducible · sin enviar', linkLabel: 'Informe de error' },
+      base02: { contributor: 'Equipo Stabileo · pruebas diferenciales', scope: 'Informe de error de rollback en OpenSees 3.8.0 IMKBilin (rigidez tangente de 1/11,4 y 1/12,4 respecto de la referencia en dos rótulas)', gate: 'Enviado · OpenSees#1874', linkLabel: 'Informe de error' },
       base01: { contributor: 'Equipo Stabileo · Z3 + Lean 4', scope: 'Grafo de linaje de 69 reglamentos en 28 jurisdicciones y auditoría AX1–AX9 (71 pruebas, 12 violaciones)', gate: 'CI de Lean · 0 sorry', linkLabel: 'BuildingCodes' },
     },
   },
@@ -354,7 +354,7 @@ export const es: HubStrings = {
     trackerLink: 'Estado ante el comité',
     explorerLink: 'Abrir saltos interactivos',
     evidence: { lean: 'Lean 4 + ejemplo resuelto', repro: 'Testigo reproducible', sim: 'Estudio de simulación', audit: 'Revisión de auditoría' },
-    statuses: { dossier: 'Nota en borrador', upstream: 'Borrador · sin enviar', paper: 'Artículo', audit: 'Auditoría verificada', draft: 'Borrador del relevamiento' },
+    statuses: { dossier: 'Nota en borrador', upstream: 'Enviado · OpenSees#1874', paper: 'Artículo', audit: 'Auditoría verificada', draft: 'Borrador del relevamiento' },
     items: {
       corrections: {
         target: '7 reglamentos auditados · revisión del 5 dic 2026',

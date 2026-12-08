@@ -1,6 +1,6 @@
 <script lang="ts">
   import { publicI18n } from '../../../lib/i18n/store.svelte';
-  import { OPENSEES_REPORT, errataUrl } from './data';
+  import { OPENSEES_ISSUE_LABEL, OPENSEES_ISSUE_URL, OPENSEES_REPORT, errataUrl } from './data';
   import { ENGINEER_STRINGS } from './engineer-copy';
   import { CERTIFY_MATRIX } from './engineer-data';
   import EvidenceBadge from './EvidenceBadge.svelte';
@@ -32,9 +32,14 @@
       <p class="sw-impact">{sw.opensees.impact}</p>
       <p class="sw-body">{sw.opensees.summary}</p>
       <p class="sw-status">{sw.opensees.statusBadge}</p>
-      <a class="sw-link" href={errataUrl(OPENSEES_REPORT)} rel="noreferrer" target="_blank">
-        {sw.opensees.cta} <span aria-hidden="true">↗</span>
-      </a>
+      <div class="sw-links">
+        <a class="sw-link" href={OPENSEES_ISSUE_URL} rel="noreferrer" target="_blank">
+          {OPENSEES_ISSUE_LABEL} <span aria-hidden="true">↗</span>
+        </a>
+        <a class="sw-link" href={errataUrl(OPENSEES_REPORT)} rel="noreferrer" target="_blank">
+          {sw.opensees.cta} <span aria-hidden="true">↗</span>
+        </a>
+      </div>
     </article>
 
     <article class="sw-card sw-certify" data-software-card="certify">
@@ -195,10 +200,15 @@
   .sw-pill-open:hover {
     background: color-mix(in srgb, var(--lp-accent) 10%, transparent);
   }
+  .sw-links {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+  }
   .sw-link,
   .sw-link-btn {
     align-self: flex-start;
-    margin-top: auto;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -212,6 +222,9 @@
     text-decoration-color: var(--lp-accent);
     text-underline-offset: 4px;
     cursor: pointer;
+  }
+  .sw-link-btn {
+    margin-top: auto;
   }
   .sw-link-btn:hover {
     color: var(--lp-accent);

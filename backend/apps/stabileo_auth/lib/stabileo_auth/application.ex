@@ -7,7 +7,11 @@ defmodule StabileoAuth.Application do
   def start(_type, _args) do
     Supervisor.start_link(
       StabileoAuth.Geo.child_specs() ++
-        [StabileoAuth.Community, StabileoAuth.Autoresearch.Workers] ++ institution_sync(),
+        [
+          StabileoAuth.Community,
+          StabileoAuth.Autoresearch.Workers,
+          StabileoAuth.Autoresearch.PublicSummary
+        ] ++ institution_sync(),
       strategy: :one_for_one,
       name: StabileoAuth.Supervisor
     )

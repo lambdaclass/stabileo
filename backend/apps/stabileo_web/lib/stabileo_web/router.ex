@@ -15,6 +15,7 @@ defmodule StabileoWeb.Router do
   end
 
   forward("/api/v1/auth", StabileoAuth.Router)
+  forward("/api/v1/autoresearch/public", StabileoAuth.AutoresearchPublicRouter)
   forward("/api/v1/autoresearch/worker", StabileoAuth.AutoresearchWorkerRouter)
   forward("/api/v1/projects", StabileoProjects.Router)
   forward("/api/v1/insights", StabileoInsights.Router)

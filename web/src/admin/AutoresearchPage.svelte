@@ -7,6 +7,8 @@
     AutoresearchKeyStatus,
     AutoresearchProviderId,
     AutoresearchRunStatus,
+    AutoresearchSubmission,
+    AutoresearchSubmissionStatus,
   } from '../lib/api/admin';
   import { adminAutoresearch } from './admin-autoresearch.svelte';
   import { adminToast } from './admin-toast.svelte';
@@ -66,6 +68,7 @@
     const handle = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       void adminAutoresearch.refreshLive();
+      void adminAutoresearch.loadSubmissions({ offset: adminAutoresearch.submissionsMeta.offset });
     }, pollSeconds * 1000);
     return () => clearInterval(handle);
   });
@@ -73,7 +76,10 @@
   let copiedId = $state<string | null>(null);
 
   onMount(() => {
-    void adminAutoresearch.load().then(() => adminAutoresearch.loadQueueLanes());
+    void adminAutoresearch.load().then(() => Promise.all([
+      adminAutoresearch.loadQueueLanes(),
+      adminAutoresearch.loadSubmissions(),
+    ]));
   });
 
   onDestroy(() => {
@@ -231,10 +237,67 @@
   }
 
   const RUN_FILTERS: ('' | AutoresearchRunStatus)[] = ['', 'queued', 'running', 'completed', 'failed', 'cancelled'];
+  const SUBMISSION_FILTERS: (AutoresearchSubmissionStatus | '')[] = [
+    'pending',
+    'triaged',
+    'queued',
+    'resolved',
+    'dismissed',
+    '',
+  ];
   const runsHasPrev = $derived(adminAutoresearch.runsMeta.offset > 0);
   const runsHasNext = $derived(
     adminAutoresearch.runsMeta.offset + adminAutoresearch.runs.length < adminAutoresearch.runsMeta.total,
   );
+  const subsHasPrev = $derived(adminAutoresearch.submissionsMeta.offset > 0);
+  const subsHasNext = $derived(
+    adminAutoresearch.submissionsMeta.offset + adminAutoresearch.submissions.length <
+      adminAutoresearch.submissionsMeta.total,
+  );
+
+  // Per-submission triage note & promote drafts
+  let subNotes = $state<Record<string, string>>({});
+  let subProblem = $state<Record<string, string>>({});
+  let subPreset = $state<Record<string, string>>({});
+
+  function noteFor(s: AutoresearchSubmission): string {
+    return subNotes[s.id] ?? s.admin_notes ?? '';
+  }
+
+  function problemFor(s: AutoresearchSubmission): string {
+    const picked = subProblem[s.id];
+    if (picked) return picked;
+    const matched = s.target.toUpperCase().match(/\bOP-(0[1-9]|1[0-2])\b/);
+    if (matched) return matched[0];
+    return ov?.config.default_problem ?? 'OP-07';
+  }
+
+  function presetFor(s: AutoresearchSubmission): string {
+    return subPreset[s.id] ?? ov?.config.default_preset ?? 'openrouter-qwen-coder';
+  }
+
+  async function triageSub(s: AutoresearchSubmission, status: AutoresearchSubmissionStatus) {
+    const updated = await adminAutoresearch.triageSubmission(s.id, {
+      status,
+      admin_notes: noteFor(s).trim(),
+    });
+    if (updated) {
+      adminToast.push(`${copy.submissionStatuses[updated.status]}: ${updated.target.slice(0, 48)}`, 'info');
+    }
+  }
+
+  async function promoteSub(s: AutoresearchSubmission) {
+    const problem = problemFor(s);
+    const preset = presetFor(s);
+    const res = await adminAutoresearch.promoteSubmission(s.id, {
+      problem,
+      preset,
+      priority: 15,
+    });
+    if (res) {
+      adminToast.push(fillCopy(copy.submissionPromotedToast, { problem: res.run.problem }), 'ok');
+    }
+  }
 </script>
 
 <section class="ins ar-page" aria-labelledby="ar-title" data-testid="admin-autoresearch">
@@ -256,7 +319,12 @@
       <button
         type="button"
         class="ins-btn"
-        onclick={() => { void adminAutoresearch.load().then(() => adminAutoresearch.loadQueueLanes()); }}
+        onclick={() => {
+          void adminAutoresearch.load().then(() => Promise.all([
+            adminAutoresearch.loadQueueLanes(),
+            adminAutoresearch.loadSubmissions(),
+          ]));
+        }}
         disabled={adminAutoresearch.loading}
         data-testid="ar-refresh"
       >{copy.refresh}</button>
@@ -317,6 +385,10 @@
       <div class="ins-card">
         <span class="ins-card-value">{ov.summary.queued_count} / {ov.summary.running_count}</span>
         <span class="ins-card-label">{copy.kpiQueue} · {onlineWorkersCount} online</span>
+      </div>
+      <div class="ins-card" data-testid="ar-kpi-submissions">
+        <span class="ins-card-value">{ov.summary.pending_submissions_count ?? 0}</span>
+        <span class="ins-card-label">{copy.kpiPendingSubmissions}</span>
       </div>
     </div>
 
@@ -461,6 +533,187 @@
           </div>
         {/if}
       </div>
+    </div>
+
+    <!-- Community Engineer Reports & Audit Requests Inbox -->
+    <div class="ins-panel ar-runs" data-testid="ar-submissions">
+      <div class="ar-runs-head">
+        <div>
+          <h2>{copy.submissionsHeading} ({adminAutoresearch.submissionsMeta.total})</h2>
+          <p class="ar-help">{copy.submissionsIntro}</p>
+        </div>
+        <div class="ar-filters" role="group" aria-label={copy.submissionsHeading}>
+          {#each SUBMISSION_FILTERS as st (st)}
+            <button
+              type="button"
+              class="ins-btn"
+              class:on={adminAutoresearch.submissionStatusFilter === st}
+              onclick={() => adminAutoresearch.loadSubmissions({ status: st, offset: 0 })}
+              data-testid={`ar-sub-filter-${st || 'all'}`}
+            >
+              {st ? copy.submissionStatuses[st] : copy.submissionsFilterAll}
+            </button>
+          {/each}
+        </div>
+      </div>
+
+      {#if adminAutoresearch.submissionsError}
+        <p class="ar-err" role="alert">{formatApiError(adminAutoresearch.submissionsError)}</p>
+      {/if}
+
+      {#if adminAutoresearch.submissions.length === 0}
+        <p class="ar-help" data-testid="ar-submissions-empty">{copy.submissionsEmpty}</p>
+      {:else}
+        <div class="ar-sub-list">
+          {#each adminAutoresearch.submissions as sub (sub.id)}
+            {@const busy = Boolean(adminAutoresearch.busySubmissionIds[sub.id])}
+            <article class="ar-sub-card" data-testid={`ar-sub-${sub.id}`}>
+              <div class="ar-key-top">
+                <div class="ar-sub-title">
+                  <span class="ins-tag accent">{copy.submissionCategories[sub.category]}</span>
+                  <strong>{sub.target}</strong>
+                </div>
+                <div class="ar-key-meta">
+                  <span class="ins-tag">{sub.locale.toUpperCase()}</span>
+                  <span class="ar-pill" class:ok={sub.status === 'resolved' || sub.status === 'queued'} class:muted={sub.status === 'dismissed'}>
+                    {copy.submissionStatuses[sub.status]}
+                  </span>
+                  <span class="ar-subtle">{formatDateTime(sub.inserted_at)}</span>
+                </div>
+              </div>
+
+              {#if sub.inputs}
+                <p class="ar-sub-detail"><strong>{copy.submissionInputsLabel}:</strong> {sub.inputs}</p>
+              {/if}
+              {#if sub.expected_vs_actual}
+                <p class="ar-sub-detail"><strong>{copy.submissionExpectedLabel}:</strong> {sub.expected_vs_actual}</p>
+              {/if}
+
+              <div class="ar-key-meta">
+                {#if sub.contact_email}
+                  <span class="ar-subtle">
+                    {copy.submissionContactLabel}: <code class="ins-mono">{sub.contact_email}</code>
+                  </span>
+                {/if}
+                {#if sub.linked_run}
+                  <span class="ins-tag accent">
+                    {fillCopy(copy.submissionLinkedRun, {
+                      problem: sub.linked_run.problem,
+                      status: copy.statuses[sub.linked_run.status] ?? sub.linked_run.status,
+                    })}
+                  </span>
+                {/if}
+              </div>
+
+              <div class="ar-sub-controls">
+                <input
+                  type="text"
+                  class="ins-input ar-sub-note-input"
+                  maxlength="1000"
+                  aria-label={copy.submissionNotesLabel}
+                  placeholder={copy.submissionNotesPlaceholder}
+                  value={noteFor(sub)}
+                  oninput={(e) => (subNotes = { ...subNotes, [sub.id]: e.currentTarget.value })}
+                  disabled={busy}
+                  data-testid={`ar-sub-note-${sub.id}`}
+                />
+
+                <div class="ar-job-btns">
+                  {#if sub.status !== 'triaged'}
+                    <button
+                      type="button"
+                      class="ins-btn"
+                      disabled={busy}
+                      onclick={() => triageSub(sub, 'triaged')}
+                      data-testid={`ar-sub-triage-${sub.id}`}
+                    >{copy.submissionMarkTriaged}</button>
+                  {/if}
+                  {#if sub.status !== 'resolved'}
+                    <button
+                      type="button"
+                      class="ins-btn"
+                      disabled={busy}
+                      onclick={() => triageSub(sub, 'resolved')}
+                      data-testid={`ar-sub-resolve-${sub.id}`}
+                    >{copy.submissionMarkResolved}</button>
+                  {/if}
+                  {#if sub.status !== 'dismissed'}
+                    <button
+                      type="button"
+                      class="ins-btn ar-btn-danger"
+                      disabled={busy}
+                      onclick={() => triageSub(sub, 'dismissed')}
+                      data-testid={`ar-sub-dismiss-${sub.id}`}
+                    >{copy.submissionDismiss}</button>
+                  {/if}
+                </div>
+              </div>
+
+              {#if !sub.linked_run_id && sub.status !== 'dismissed'}
+                <div class="ar-sub-promote">
+                  <select
+                    class="ins-select"
+                    aria-label={copy.submissionPromoteProblem}
+                    value={problemFor(sub)}
+                    onchange={(e) => (subProblem = { ...subProblem, [sub.id]: e.currentTarget.value })}
+                    disabled={busy}
+                    data-testid={`ar-sub-problem-${sub.id}`}
+                  >
+                    {#each ov.problems as pid (pid)}
+                      <option value={pid}>{pid}</option>
+                    {/each}
+                  </select>
+                  <select
+                    class="ins-select"
+                    aria-label={copy.submissionPromotePreset}
+                    value={presetFor(sub)}
+                    onchange={(e) => (subPreset = { ...subPreset, [sub.id]: e.currentTarget.value })}
+                    disabled={busy}
+                    data-testid={`ar-sub-preset-${sub.id}`}
+                  >
+                    {#each ov.presets as p (p.name)}
+                      <option value={p.name}>{p.name}</option>
+                    {/each}
+                  </select>
+                  <button
+                    type="button"
+                    class="ins-btn ar-btn-primary"
+                    disabled={busy || !ov.config.enabled}
+                    onclick={() => promoteSub(sub)}
+                    data-testid={`ar-sub-promote-${sub.id}`}
+                  >{copy.submissionPromoteBtn}</button>
+                </div>
+              {/if}
+            </article>
+          {/each}
+        </div>
+
+        {#if subsHasPrev || subsHasNext}
+          <div class="ins-pager" data-testid="ar-submissions-pager">
+            <button
+              type="button"
+              class="ins-btn"
+              disabled={!subsHasPrev || adminAutoresearch.submissionsLoading}
+              onclick={() =>
+                adminAutoresearch.loadSubmissions({
+                  offset: Math.max(0, adminAutoresearch.submissionsMeta.offset - adminAutoresearch.submissionsMeta.limit),
+                })}
+            >{copy.prev}</button>
+            <span>
+              {adminAutoresearch.submissionsMeta.offset + 1}–{adminAutoresearch.submissionsMeta.offset + adminAutoresearch.submissions.length} / {adminAutoresearch.submissionsMeta.total}
+            </span>
+            <button
+              type="button"
+              class="ins-btn"
+              disabled={!subsHasNext || adminAutoresearch.submissionsLoading}
+              onclick={() =>
+                adminAutoresearch.loadSubmissions({
+                  offset: adminAutoresearch.submissionsMeta.offset + adminAutoresearch.submissionsMeta.limit,
+                })}
+            >{copy.next}</button>
+          </div>
+        {/if}
+      {/if}
     </div>
 
     <!-- Encrypted Provider Keys Vault -->
@@ -1238,6 +1491,22 @@
     color: var(--st-accent);
   }
   .ar-job-btns, .ar-row-actions { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+  .ar-sub-list { display: flex; flex-direction: column; gap: 10px; }
+  .ar-sub-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair);
+    border-radius: var(--st-radius);
+  }
+  .ar-sub-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ar-sub-detail { margin: 0; font-size: 0.78rem; line-height: 1.48; color: var(--st-text); white-space: pre-wrap; }
+  .ar-sub-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ar-sub-note-input { flex: 1 1 220px; min-width: 180px; }
+  .ar-sub-promote { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--st-hair); }
 
   @media (max-width: 720px) {
     .ar-key-grid, .ar-two-col { grid-template-columns: 1fr; }

@@ -31,6 +31,12 @@ import LeanBlueprint from '../LeanBlueprint.svelte';
 import ProgressChart from '../ProgressChart.svelte';
 import { ENGINEER_STRINGS } from '../engineer-copy';
 import {
+  loadPublicAutoresearch,
+  parsePublicSummary,
+  resetPublicAutoresearchCache,
+  submitAutoresearchReport,
+} from '../live-status';
+import {
   CERTIFY_MATRIX,
   CODE_BROWSER_TABS,
   CODE_DIRECTORY,
@@ -64,6 +70,7 @@ import {
   HUB,
   LEAN_ROOT,
   LEAN_TREE,
+  OPENSEES_ISSUE_URL,
   OPENSEES_REPORT,
   REGIONS,
   REPRODUCE,
@@ -961,10 +968,11 @@ describe('search and committee tracker', () => {
   it.each(AUDIT_LOCALES)('tracks all 4 committee dossiers and the OpenSees bug report honestly in %s', (locale) => {
     const body = show(CommitteeTracker, {}, locale);
     expect(attrs(body, 'data-tracker')).toEqual(['inti', 'aci', 'aisc', 'cen', 'opensees']);
-    expect(attrs(body, 'data-tracker-stage')).toEqual(['drafted', 'drafted', 'drafted', 'drafted', 'drafted']);
+    expect(attrs(body, 'data-tracker-stage')).toEqual(['drafted', 'drafted', 'drafted', 'drafted', 'submitted']);
     const links = hrefs(body);
     for (const d of Object.values(DOSSIERS)) expect(links).toContain(`${ERRATA}${d.file}`);
     expect(links).toContain(`${ERRATA}${OPENSEES_REPORT}`);
+    expect(links).toContain(OPENSEES_ISSUE_URL);
     expect(body).toContain(escape(HUB_STRINGS[locale].tracker.heading));
     expect(body).toContain('34');
     expect(body).toContain('14');
@@ -1111,5 +1119,87 @@ describe('engineer-first redesign components', () => {
     const limited = show(DiscoveryFeed, { limit: 3 });
     expect(attrs(limited, 'data-feed')).toHaveLength(3);
     expect(limited).not.toContain('data-feed-filter=');
+  });
+
+  it('parses public autoresearch status safely, stays silent during SSR/prerender, and submits reports cleanly', async () => {
+    const parsed = parsePublicSummary({
+      data: {
+        engine_enabled: true,
+        workers_online: 2,
+        workers_gpus: ['RTX 6000 Ada', ''],
+        queue: {
+          queued_count: 3,
+          running_count: 1,
+          completed_count: 5,
+          proved_count: 1,
+          attempts_total: 22,
+          pending_submissions: 4,
+        },
+        active_runs: [{ id: 'r1', status: 'running', problem: 'OP-04', preset: 'vast-goedel-v3-fp8', attempts: 3, started_at: '2026-12-08T15:00:00Z' }],
+        queued_runs: [{ id: 'r2', status: 'queued', problem: 'OP-07', preset: 'vast-goedel-v3-fp8', priority: 10, inserted_at: '2026-12-08T15:05:00Z' }],
+        recent_proved: [{ id: 'r3', problem: 'OP-09', preset: 'vast-goedel-v3-fp8', attempts: 4, axioms: ['propext'], output_file: 'OP_09.lean', finished_at: '2026-12-07T22:00:00Z' }],
+        updated_at: '2026-12-08T15:10:00Z',
+      },
+    });
+    expect(parsed?.engine_enabled).toBe(true);
+    expect(parsed?.workers_gpus).toEqual(['RTX 6000 Ada']);
+    expect(parsed?.queue.pending_submissions).toBe(4);
+    expect(parsePublicSummary({ data: null })).toBeNull();
+
+    // SSR (window undefined) and prerender capture must never perform network calls
+    resetPublicAutoresearchCache();
+    expect(await loadPublicAutoresearch()).toBeNull();
+
+    const origWindow = globalThis.window;
+    const origFetch = globalThis.fetch;
+    try {
+      (globalThis as unknown as { window: Record<string, unknown> }).window = { __prerenderCapture: true };
+      resetPublicAutoresearchCache();
+      expect(await loadPublicAutoresearch()).toBeNull();
+
+      (globalThis as unknown as { window: Record<string, unknown> }).window = {};
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: '12345678-1234-1234-1234-1234567890ab',
+              status: 'pending',
+              category: 'code_clause',
+              target: 'NBR 6118:2023 §17.4.2',
+              inserted_at: '2026-12-08T15:20:00Z',
+            },
+          }),
+          { status: 201, headers: { 'content-type': 'application/json' } },
+        )) as typeof fetch;
+
+      const ok = await submitAutoresearchReport({
+        category: 'code_clause',
+        target: 'NBR 6118:2023 §17.4.2',
+        inputs: 'bw = 300 mm, d = 600 mm',
+        expected_vs_actual: 'Jump at threshold',
+        locale: 'pt',
+      });
+      expect(ok.ok).toBe(true);
+      if (ok.ok) expect(ok.receipt.id).toContain('12345678');
+
+      globalThis.fetch = (async () => new Response('{}', { status: 429 })) as typeof fetch;
+      const limited = await submitAutoresearchReport({
+        category: 'code_clause',
+        target: 'ACI 318',
+        inputs: 'd = 500 mm',
+        expected_vs_actual: '',
+        locale: 'en',
+      });
+      expect(limited).toEqual({ ok: false, kind: 'rate_limited' });
+    } finally {
+      (globalThis as unknown as { window: unknown }).window = origWindow;
+      globalThis.fetch = origFetch;
+      resetPublicAutoresearchCache();
+    }
+
+    const eng = show(HelpByRole, { activeRole: 'engineer' });
+    expect(eng).toContain('data-testid="report-category"');
+    expect(eng).toContain('data-testid="report-submit"');
+    expect(eng).toContain('data-testid="report-email"');
   });
 });
