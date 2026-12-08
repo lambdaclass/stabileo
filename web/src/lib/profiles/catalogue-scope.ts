@@ -33,7 +33,7 @@ export const CATALOGUE_REGIONS: readonly { id: CatalogueRegion; bodies: readonly
 /** Everything, one design code, or one country — written as the value a `<select>` carries. */
 export type CatalogueScope = 'all' | `code:${string}` | `region:${CatalogueRegion}`;
 
-export const SERIES_ORDER: readonly SectionSeries[] = ['i-beam', 'channel', 'angle', 'tee', 'hollow'];
+export const SERIES_ORDER: readonly SectionSeries[] = ['i-beam', 'channel', 'angle', 'tee', 'hollow', 'bar'];
 
 const region = (scope: CatalogueScope) =>
   scope.startsWith('region:') ? CATALOGUE_REGIONS.find((r) => `region:${r.id}` === scope) ?? null : null;

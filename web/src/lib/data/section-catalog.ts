@@ -26,7 +26,7 @@
 import { FAMILY_LIST, type ProfileFamily } from './steel-profiles';
 
 export type SectionMaterial = 'hot-rolled-steel' | 'cold-formed-steel';
-export type SectionSeries = 'i-beam' | 'channel' | 'angle' | 'tee' | 'hollow';
+export type SectionSeries = 'i-beam' | 'channel' | 'angle' | 'tee' | 'hollow' | 'bar';
 
 /** How faithfully the app can draw and analyse a family's real outline. */
 export type GeometryFidelity =
@@ -140,6 +140,7 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   ISA: { family: 'ISA', standard: 'IS 808', standardsBody: 'BIS', country: 'IN', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   AISCL: { family: 'AISCL', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'L (AISC)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'propertiesOnly' },
   GBL: { family: 'GBL', standard: 'GB/T 706', standardsBody: 'SAC', country: 'CN', label: '∠ (GB)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
+  RD: { family: 'RD', standard: 'EN 10060', standardsBody: 'CEN', country: 'EU', label: 'Ø (EN 10060)', material: 'hot-rolled-steel', series: 'bar', fidelity: 'exact' },
   CHS: { family: 'CHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   RHS: { family: 'RHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   SHS: { family: 'SHS', standard: 'IRAM-IAS U 500-218', standardsBody: 'IRAM-IAS', country: 'AR', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
@@ -203,7 +204,7 @@ export const DESIGN_CODES: DesignCode[] = [
     id: 'cirsoc-301',
     label: 'CIRSOC 301',
     region: 'AR',
-    families: ['IPN', 'UPN', 'W', 'HP', 'M', 'C', 'MC', 'L', 'T', 'CHS', 'RHS', 'SHS'],
+    families: ['IPN', 'UPN', 'W', 'HP', 'M', 'C', 'MC', 'L', 'T', 'CHS', 'RHS', 'SHS', 'RD'],
     missingFamilies: ['cat.missingFamily.unequalAngles', 'cat.missingFamily.coldFormedCZ'],
     note: 'cat.note.cirsoc',
   },
@@ -307,7 +308,7 @@ export function classifyFamily(family: ProfileFamily): FamilyClassification | un
 
 /** Families grouped by series, preserving picker order, for a set of families. */
 export function groupBySeries(families: ProfileFamily[]): Array<{ series: SectionSeries; families: ProfileFamily[] }> {
-  const order: SectionSeries[] = ['i-beam', 'channel', 'angle', 'tee', 'hollow'];
+  const order: SectionSeries[] = ['i-beam', 'channel', 'angle', 'tee', 'hollow', 'bar'];
   return order
     .map((series) => ({
       series,

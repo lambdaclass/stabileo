@@ -16,6 +16,9 @@ import { initSolver } from '../../engine/wasm-solver';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { deflectionChecks } from '../../store/serviceability';
 import { seniorReview } from '../../review/senior-review';
+import { candidateSection, catalogueProfileOf, membersFor } from '../../store/steel-optimise.svelte';
+import { verdictFor } from '../../engine/steel/profile-optimise';
+import { checkSteelMember } from '../../engine/verification-service';
 import { G_RIGID, internalPressureCoefficient, velocityPressure } from '../../codes/cirsoc102/wind';
 import { ALL_PROFILES, profileToSectionFull } from '../../data/steel-profiles';
 
@@ -162,6 +165,25 @@ describe('a shed as it is built', () => {
     return runGlobalSolve().then(() => {
       expect([...deflectionChecks(truss).rows.keys()]).toEqual([]);
     });
+  }, 120_000);
+
+  it('braces with ties: round bars checked in tension at their thread, with no slenderness limit', async () => {
+    place({ ...SHED, site: NEUQUEN });
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    const rod = [...modelStore.sections.values()].find((x) => x.name === 'RD 16')!;
+    const ids = [...modelStore.elements.values()].filter((e) => e.sectionId === rod.id).map((e) => e.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.every((id) => modelStore.elements.get(id)!.behaviour === 'tensionOnly')).toBe(true);
+    const { members } = membersFor(ids);
+    const material = modelStore.materials.get(modelStore.elements.get(ids[0]!)!.materialId)!;
+    const profile = catalogueProfileOf(rod)!;
+    const v = verdictFor(profile, members, material, { sectionOf: (p) => candidateSection(p) as never })!;
+    expect(v.memberRefusal).toBeUndefined();
+    const worst = members.find((m) => m.elementId === v.elementId)!;
+    const c = checkSteelMember(worst.elementId, worst.demand, candidateSection(profile) as never, material as never, worst.lengths, worst.segment)!;
+    expect(c.tension?.status).not.toBe('held');
+    expect(JSON.stringify(c.tension?.messages)).toContain('steel.tc.calc.threaded');
+    expect((c as { slenderness?: unknown }).slenderness).toBeFalsy();
   }, 120_000);
 
   it('gives a tube its wall as web and flange, which the steel checks read', () => {

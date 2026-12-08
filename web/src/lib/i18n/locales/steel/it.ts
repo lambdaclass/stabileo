@@ -1204,6 +1204,7 @@ const steelIt: Translations = {
   "steel.tc.calc.u": shearLagTrace(','),
   "steel.tc.calc.uFloor": "U ≥ A collegata/Ag = {Aconn}/{Ag} = {U}  (D.3, sezioni aperte)",
   "steel.tc.calc.weldNoHoles": "Ipotesi di estremo saldato senza fori: An = Ag  (B.4.2.2). Verifica separatamente gli estremi saldati forati.",
+  'steel.tc.calc.threaded': "Tirante filettato: si rompe nella filettatura; J.3.6 dà Fnt = 0,75·Fu sull’area nominale, cioè Ae = 0,75·Ag = 0,75·{Ag} = {Ae} mm²",
   "steel.tc.calc.plateTable": "Piastra saldata lungo entrambi i bordi: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "Ogni elemento collegato: Ae = An = {Ae} mm²  (D.3(1))",

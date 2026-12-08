@@ -77,7 +77,8 @@ export type ProfileFamily =
   | 'STKR' | 'STK' | 'ISSHS' | 'ISRHS' | 'ISCHS'
   | 'AISCW' | 'AISCWT' | 'AISCHP' | 'AISCM' | 'AISCMT' | 'AISCS' | 'AISCST'
   | 'AISCC' | 'AISCMC' | 'AISCL' | 'AISCHSS' | 'AISCHSSR' | 'AISCPIPE'
-  | 'GBH' | 'GBHK' | 'GBI' | 'GBC' | 'GBPC' | 'GBL' | 'GBSHS' | 'GBRHS' | 'GBCHS';
+  | 'GBH' | 'GBHK' | 'GBI' | 'GBC' | 'GBPC' | 'GBL' | 'GBSHS' | 'GBRHS' | 'GBCHS'
+  | 'RD';
 
 export type SectionShape = 'I' | 'H' | 'U' | 'L' | 'RHS' | 'CHS' | 'rect' | 'generic' | 'T' | 'invL' | 'C' | 'Z';
 
@@ -109,6 +110,7 @@ import {
   AISC_W, AISC_WT, AISC_HP, AISC_M, AISC_MT, AISC_S, AISC_ST, AISC_C, AISC_MC, AISC_L, AISC_HSS, AISC_HSS_ROUND, AISC_PIPE,
 } from './aisc-sections';
 import { GB_H, GB_HK, GB_I, GB_C, GB_PC, GB_L, GB_SHS, GB_RHS, GB_CHS } from './gb-sections';
+import { ROUND_BARS } from './round-bars';
 
 export interface SteelProfile {
   family: ProfileFamily;
@@ -300,6 +302,7 @@ export const PROFILE_FAMILIES: Record<ProfileFamily, SteelProfile[]> = {
   STKR: JIS_STKR, STK: JIS_STK, ISSHS: IS_SHS, ISRHS: IS_RHS, ISCHS: IS_CHS,
   AISCW: AISC_W, AISCWT: AISC_WT, AISCHP: AISC_HP, AISCM: AISC_M, AISCMT: AISC_MT, AISCS: AISC_S, AISCST: AISC_ST, AISCC: AISC_C, AISCMC: AISC_MC, AISCL: AISC_L, AISCHSS: AISC_HSS, AISCHSSR: AISC_HSS_ROUND, AISCPIPE: AISC_PIPE,
   GBH: GB_H, GBHK: GB_HK, GBI: GB_I, GBC: GB_C, GBPC: GB_PC, GBL: GB_L, GBSHS: GB_SHS, GBRHS: GB_RHS, GBCHS: GB_CHS,
+  RD: ROUND_BARS,
 };
 
 /** All families available */
@@ -311,6 +314,7 @@ export const FAMILY_LIST: ProfileFamily[] = [
   'T', 'AISCWT', 'AISCMT', 'AISCST', 'L', 'AUEA', 'AUUA', 'ISA', 'GBL', 'AISCL',
   'RHS', 'SHS', 'CHS', 'HFRHS', 'HFSHS', 'HFCHS', 'CFRHS', 'CFSHS', 'CFCHS', 'AURHS', 'AUSHS', 'AUCHS',
   'ISRHS', 'ISSHS', 'ISCHS', 'STKR', 'STK', 'GBRHS', 'GBSHS', 'GBCHS', 'AISCHSS', 'AISCHSSR', 'AISCPIPE',
+  'RD',
 ];
 
 /** All profiles flat list */
@@ -323,7 +327,7 @@ export const ALL_PROFILES: SteelProfile[] = [
     'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'ISA', 'NPB', 'WPB', 'PBP',
     'JISH', 'JISI', 'JISC', 'BRW', 'BRHP', 'STKR', 'STK', 'ISSHS', 'ISRHS', 'ISCHS',
     'AISCW', 'AISCWT', 'AISCHP', 'AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE',
-    'GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
+    'GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS', 'RD'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
 ];
 
 /** Map from ProfileFamily to SectionShape */
@@ -352,6 +356,8 @@ export function familyToShape(family: ProfileFamily): SectionShape {
     case 'HFCHS': case 'CFCHS': case 'AUCHS': case 'STK': case 'ISCHS':
     case 'AISCHSSR': case 'AISCPIPE': case 'GBCHS':
       return 'CHS';
+    // A solid round bar is a CHS whose wall reaches its centre (`section/solid-circle.ts`).
+    case 'RD': return 'CHS';
     case 'UKC': return 'H';
     case 'W': return 'I';
     case 'HP': return 'H';

@@ -1279,6 +1279,7 @@ const steelPt: Record<string, string> = {
   'steel.tc.calc.u': `${shearLagTrace(',')}`,
   'steel.tc.calc.uFloor': 'U ≥ A ligada/Ag = {Aconn}/{Ag} = {U}  (D.3, seções abertas)',
   'steel.tc.calc.weldNoHoles': 'Sem furos na ligação soldada: An = Ag  (B.4.2.2)',
+  'steel.tc.calc.threaded': "Tirante rosqueado: rompe na rosca; a J.3.6 dá Fnt = 0,75·Fu sobre a área nominal, ou seja Ae = 0,75·Ag = 0,75·{Ag} = {Ae} mm²",
   'steel.tc.calc.plateTable': 'Chapa soldada nas duas bordas: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Todos os elementos ligados: Ae = An = {Ae} mm²  (D.3(1))',

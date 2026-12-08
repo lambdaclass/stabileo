@@ -1198,6 +1198,7 @@ const steelRu: Translations = {
   "steel.tc.calc.u": "1 − x̄/L ≈ 1 − {xBar}/{L} ≈ {raw}. U = min(1 − x̄/L, 0.9) = {U}  (D.3.2)",
   "steel.tc.calc.uFloor": "U ≥ A присоед./Ag = {Aconn}/{Ag} = {U}  (D.3, открытые сечения)",
   "steel.tc.calc.weldNoHoles": "В сварном соединении нет отверстий: An = Ag  (B.4.2.2)",
+  'steel.tc.calc.threaded': "Резьбовая тяга: разрушается по резьбе; J.3.6 даёт Fnt = 0,75·Fu на номинальную площадь, то есть Ae = 0,75·Ag = 0,75·{Ag} = {Ae} мм²",
   "steel.tc.calc.plateTable": "Пластина приварена по обеим кромкам: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "Присоединены все элементы: Ae = An = {Ae} mm²  (D.3(1))",

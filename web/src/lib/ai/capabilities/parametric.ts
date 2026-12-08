@@ -143,7 +143,8 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
     column: pick(Math.max(span / 2.5, h), [[6, 'HEB 160'], [8, 'HEB 200'], [10, 'HEB 240'], [Infinity, 'HEB 300']]),
     beam: generator === 'shed' ? 'IPE 200' : pick(span, [[5, 'IPE 220'], [7, 'IPE 300'], [Infinity, 'IPE 360']]),
     purlin: pick(bay, [[5, 'UPN 100'], [6, 'UPN 120'], [7.5, 'UPN 140'], [Infinity, 'UPN 160']]),
-    bracing: 'L 50x50x5',
+    // A shed's braces are crosses in tension only (`designedAsBuilt`): ties, round bars.
+    bracing: generator === 'shed' ? 'RD 16' : 'L 50x50x5',
   };
 }
 
@@ -421,7 +422,7 @@ const LOADS = {
 };
 const profilesSchema = (roles: readonly MemberRole[]) => ({
   type: 'object',
-  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3". Leave a role out for the app\'s starting profile by span; members are sized later by the design checks',
+  description: 'Catalogue profile per member role, e.g. "IPE 160", "HEB 200", "UPN 120", "L 50x50x5", "CF SHS 80x80x3", "RD 16" (round bar, for ties). Leave a role out for the app\'s starting profile by span; members are sized later by the design checks',
   properties: Object.fromEntries(roles.map((r) => [r, { type: 'string' }])),
 });
 const STEEL_GRADE = { type: 'string', description: 'Steel grade by designation: F-24 (default), F-26, F-36, A36, A572 Gr 50, S235, S275, S355…' };

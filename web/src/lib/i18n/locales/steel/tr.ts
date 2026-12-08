@@ -1259,6 +1259,7 @@ const steelTr: Translations = {
   'steel.tc.calc.u': shearLagTrace(','),
   'steel.tc.calc.uFloor': 'U ≥ A birleşen/Ag = {Aconn}/{Ag} = {U}  (D.3, açık kesitler)',
   'steel.tc.calc.weldNoHoles': 'Kaynaklı birleşimde delik yok: An = Ag  (B.4.2.2)',
+  'steel.tc.calc.threaded': "Dişli gergi: dişte kopar; J.3.6 nominal alan üzerinde Fnt = 0,75·Fu verir, yani Ae = 0,75·Ag = 0,75·{Ag} = {Ae} mm²",
   'steel.tc.calc.plateTable': 'İki kenarından kaynaklı levha: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Tüm elemanlar birleştirilmiş: Ae = An = {Ae} mm²  (D.3(1))',
