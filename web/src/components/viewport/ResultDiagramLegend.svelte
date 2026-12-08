@@ -3,7 +3,8 @@
   import { canvasTheme } from '../../lib/canvas/theme';
   import { t } from '../../lib/i18n';
   import { resultsStore, verificationStore } from '../../lib/store';
-  import { COLORS } from '../../lib/three/selection-helpers';
+  import { COLORS, verificationColor, VERIFICATION_UNAVAILABLE_COLOR } from '../../lib/three/selection-helpers';
+  import { DESPIECE_COL } from '../../lib/three/despiece-3d';
   import { diagramColors, envelopeColors, shapeColors } from '../../lib/three/result-colors';
   import type { Diagram3DKind } from '../../lib/engine/diagrams-3d';
 
@@ -29,6 +30,8 @@
     if (dt in DIAGRAM_LABEL_KEYS) return diagramColors(dt as Diagram3DKind).text;
     return null;
   }
+  /** The utilisation map's bands, read from the colour function that paints them. */
+  const UTIL_BANDS: Array<[number, string]> = [[0.5, '≤ 0.5'], [0.9, '≤ 0.9'], [0.95, '≤ 0.95'], [1.0, '≤ 1.0 ⚠'], [1.1, '≤ 1.1 ✗'], [2, '> 1.1 ✗']];
   const diagramLegend = $derived.by(() => {
     const dt = resultsStore.screen.diagram;
     if (dt === 'none' || dt === 'axialColor' || dt === 'colorMap' || dt === 'verification') return null;
@@ -51,7 +54,7 @@
       <span class="legend-text">{diagramLegend.name}</span>
     {/if}
     {#if resultsStore.overlayResults3D && resultsStore.overlayLabel}
-      <span class="legend-color" style="background: #FFA500; margin-left: 8px;"></span>
+      <span class="legend-color" style:background={hex(shapeColors().overlayLine)} style:margin-left="8px"></span>
       <span class="legend-text">{t('viewport3d.overlay').replace('{label}', resultsStore.overlayLabel)}</span>
     {/if}
   </div>
@@ -75,13 +78,13 @@
 
 {#if resultsStore.diagramType === 'despiece' && resultsStore.results3D}
   <div class="diagram-legend">
-    <span class="legend-color" style="background: #ff7070;"></span>
+    <span class="legend-color" style:background={DESPIECE_COL.axial}></span>
     <span class="legend-text">{t('despiece.legendAxial')}</span>
-    <span class="legend-color" style="background: #4ecdc4; margin-left: 8px;"></span>
+    <span class="legend-color" style:background={DESPIECE_COL.shear} style:margin-left="8px"></span>
     <span class="legend-text">{t('despiece.legendShear')}</span>
-    <span class="legend-color" style="background: #ffd166; margin-left: 8px;"></span>
+    <span class="legend-color" style:background={DESPIECE_COL.moment} style:margin-left="8px"></span>
     <span class="legend-text">{t('despiece.legendMoment')}</span>
-    <span class="legend-color" style="background: #00e676; margin-left: 8px;"></span>
+    <span class="legend-color" style:background={DESPIECE_COL.reaction} style:margin-left="8px"></span>
     <span class="legend-text">{t('despiece.legendReaction')}</span>
     <span class="legend-text" style="margin-left: 10px; opacity: 0.7; font-style: italic;">{t('despiece.legendNote')}</span>
   </div>
@@ -92,20 +95,16 @@
 {#if resultsStore.diagramType === 'verification' && (verificationStore.hasResults || verificationStore.hasDemandData)}
   <div class="diagram-legend verification-legend" data-testid="overlay-legend">
     <span class="legend-text legend-util-label">u = D/C</span>
-    <span class="legend-color" style="background: #22cc66;"></span>
-    <span class="legend-text">&le; 0.5</span>
-    <span class="legend-color" style="background: #88cc22; margin-left: 6px;"></span>
-    <span class="legend-text">&le; 0.9</span>
-    <span class="legend-color" style="background: #ddaa00; margin-left: 6px;"></span>
-    <span class="legend-text">&le; 1.0 &#9888;</span>
-    <span class="legend-color" style="background: #ee2222; margin-left: 6px;"></span>
-    <span class="legend-text">&gt; 1.0 &#10007;</span>
+    {#each UTIL_BANDS as [r, label], i (label)}
+      <span class="legend-color" style:background={hex(verificationColor(r))} style:margin-left={i ? '6px' : null}></span>
+      <span class="legend-text">{label}</span>
+    {/each}
     <span class="legend-sep">|</span>
-    <span class="legend-color legend-current" data-testid="overlay-legend-current" style="background: #22cc66;"></span>
+    <span class="legend-color legend-current" data-testid="overlay-legend-current" style:background={hex(verificationColor(0.3))}></span>
     <span class="legend-text">{t('design.overlay.current')}</span>
     <span class="legend-color legend-stale" data-testid="overlay-legend-stale"></span>
     <span class="legend-text">&#8987; {t('design.overlay.stale')}</span>
-    <span class="legend-color legend-unavailable" data-testid="overlay-legend-unavailable" style="background: #888888;"></span>
+    <span class="legend-color legend-unavailable" data-testid="overlay-legend-unavailable" style:background={hex(VERIFICATION_UNAVAILABLE_COLOR)}></span>
     <span class="legend-text">&#9675; {t('design.overlay.unavailable')}</span>
   </div>
 {/if}
@@ -137,12 +136,12 @@
   }
 
   .legend-util-label { opacity: 0.75; margin-right: 2px; }
-  .legend-sep { color: #445; margin: 0 6px; font-size: 0.78rem; }
+  .legend-sep { color: var(--st-hair-strong); margin: 0 6px; font-size: 0.78rem; }
   /* Stale = desaturated status colour + diagonal hatch, so "not current" reads
      without relying on hue alone. */
   .legend-stale {
     margin-left: 6px;
-    background: repeating-linear-gradient(45deg, #8a8f7a 0 3px, #5d6154 3px 6px);
+    background: repeating-linear-gradient(45deg, var(--st-text-3) 0 3px, var(--st-hair-strong) 3px 6px);
   }
   .legend-unavailable { margin-left: 6px; }
   .legend-current { margin-left: 0; }
