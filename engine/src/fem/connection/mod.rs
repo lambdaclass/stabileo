@@ -14,7 +14,7 @@ pub use input::ConnectionInput;
 pub use result::ConnectionResult;
 
 use crate::fem::model::Model;
-use crate::fem::solve::{solve_while, Control, Loading, Outcome, Stop};
+use crate::fem::solve::{buckling_modes, solve_while, Control, Loading, Outcome, Stop};
 
 /// The multiple of the loads at which a connection reaches its limit.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
@@ -110,4 +110,43 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
         (None, _) => Limit { factor: multiple(further.load_factor), reached: true },
     };
     Ok((result, Some(limit)))
+}
+
+/// A mode of buckling of a connection: the multiple of its loads at which it starts, and its
+/// shape on the nodes of each plate, in the order of the analysis' plates, the largest
+/// translation one.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BucklingResult {
+    pub factor: f64,
+    pub plates: Vec<Vec<[f64; 3]>>,
+}
+
+/// The first `count` modes of buckling of a connection under its loads, the steel kept elastic
+/// (linear buckling analysis): the connection is analysed to its loads, contacts and all, and
+/// buckling is looked for from the state it reaches. With the state reached, whose plates carry
+/// the stresses the modes are found from.
+pub fn buckle(input: &ConnectionInput, count: usize) -> Result<(ConnectionResult, Vec<BucklingResult>), String> {
+    let mut elastic = input.clone();
+    for steel in &mut elastic.steels {
+        steel.yield_stress = 1e12;
+    }
+    elastic.options.geometric = false;
+    let mut built = build::build(&elastic)?;
+    let mut model = std::mem::replace(&mut built.model, Model::new(Vec::new(), Vec::new())?);
+    let outcome = solve_while(&mut model, &built.reduction, &built.loading, &elastic.options.control, |_, _| true)?;
+    let state = result::collect(&elastic, &built, &model, &outcome, Vec::new());
+    if outcome.stop != Stop::Completed {
+        return Err(format!("The connection does not carry its loads elastically ({} of them), so its buckling under them cannot be found", (100.0 * outcome.load_factor).round()));
+    }
+    let modes = buckling_modes(&mut model, &built.reduction, count)?;
+    let kept = model.u.clone();
+    let mut out = Vec::with_capacity(modes.len());
+    for mode in modes {
+        model.u.copy_from_slice(&mode.shape);
+        let shaped = result::collect(&elastic, &built, &model, &outcome, Vec::new());
+        out.push(BucklingResult { factor: mode.factor, plates: shaped.plates.iter().map(|p| p.displacement.clone()).collect() });
+    }
+    model.u = kept;
+    Ok((state, out))
 }
