@@ -52,6 +52,8 @@
     <path class="c" d="M8 48H88V62H8Z" /><path class="p" d="M22 44H74V48H22Z M42 24V44H30Z M54 24V44H66Z" /><path class="m" d="M42 2H54V44H42Z" /><path class="p" d="M46 24H50V44H46Z" /><path class="a" d="M26 44V58M70 44V58" />
   {:else if template === 'baseBrace'}
     <path class="c" d="M8 48H88V62H8Z" /><path class="p" d="M22 44H74V48H22Z M54 28H68V44H54Z" /><path class="m" d="M36 2H48V44H36Z" /><path class="m" d="M58 40L88 10L92 14L62 44Z" /><circle class="b" cx="62" cy="37" r="1.4" /><path class="a" d="M28 44V58M68 44V58" />
+  {:else if template === 'purlinSeat'}
+    <path class="m" d="M4 44L92 36V44L4 52Z" /><path class="m" d="M38 14H58V36H38Z" /><path class="w" d="M42 18H54V32H42Z" /><path class="p" d="M58 24H62V38H58Z M58 36H70V39H58Z" /><circle class="b" cx="60" cy="29" r="1.4" />
   {:else if template === 'trussNode'}
     <path class="p" d="M26 40L34 16H62L70 40Z" /><path class="m" d="M4 40H92V48H4Z" /><path class="m" d="M45 4H51V36H45Z" /><path class="m" d="M10 8L40 34L36 38L6 12Z M86 8L56 34L60 38L90 12Z" /><circle class="b" cx="48" cy="24" r="1.4" /><circle class="b" cx="34" cy="30" r="1.4" /><circle class="b" cx="62" cy="30" r="1.4" />
   {:else}

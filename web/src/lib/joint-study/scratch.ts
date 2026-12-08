@@ -15,7 +15,7 @@ export const JOINT_GROUPS = {
   frame: ['knee', 'kneeHaunch', 'apex'],
   splices: ['splice', 'spliceEndPlate', 'columnSplice', 'columnOnBeam', 'columnCap'],
   bases: ['base', 'baseBlock', 'baseRibs', 'baseCross', 'baseHollow', 'baseBrace'],
-  trusses: ['brace', 'trussNode'],
+  trusses: ['brace', 'trussNode', 'purlinSeat'],
 } as const;
 export type JointGroup = keyof typeof JOINT_GROUPS;
 export type JointTemplate = (typeof JOINT_GROUPS)[JointGroup][number];
@@ -32,6 +32,12 @@ export function placedMember(id: number, name: string, kind: StudyMember['kind']
 }
 
 const at = (azimuth: number, elevation: number, roll = 0): Placed => ({ azimuth, elevation, roll });
+
+/** The other length of a member that goes on through the joint: the same section in the same place, ending at the node instead of starting there. */
+function onwards(m: StudyMember): StudyMember {
+  const { placed: _, ...rest } = m;
+  return { ...rest, end: 'end' };
+}
 const UP = at(0, 90), DOWN = at(0, -90);
 
 type Made = { members: StudyMember[]; loaded: [number, Forces6][]; supported?: boolean; tweak?: (c: Connection) => Connection };
@@ -71,8 +77,12 @@ function membersOf(template: JointTemplate, n: TemplateNames): Made {
       members: [column(1, DOWN, `${n.column} 1`), column(2, UP, `${n.column} 2`), beam(3, at(0, 0)), angle(4, n.brace, 'brace', 'L 100x100x10', at(0, 45))],
       loaded: [[3, [0, 0, 20, 0, 0, 0]], [4, [60, 0, 0, 0, 0, 0]]],
     };
+    case 'purlinSeat': return {
+      members: [onwards(angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(0, 10), false)), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, 10), false), onwards(placedMember(3, `${n.purlin} 1`, 'beam', 'UPN 120', at(90, 0))), placedMember(4, `${n.purlin} 2`, 'beam', 'UPN 120', at(90, 0))],
+      loaded: [[3, [0, 0, 6, 0, 0, 0]], [4, [0, 0, 6, 0, 0, 0]], [1, [-40, 0, 0, 0, 0, 0]]],
+    };
     case 'trussNode': return {
-      members: [angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(180, 0), false), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, 0), false), angle(3, `${n.diagonal} 1`, 'brace', 'L 60x60x6', at(0, -45)), angle(4, n.post, 'column', 'L 60x60x6', DOWN), angle(5, `${n.diagonal} 2`, 'brace', 'L 60x60x6', at(180, -45))],
+      members: [onwards(angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(0, 0), false)), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, 0), false), angle(3, `${n.diagonal} 1`, 'brace', 'L 60x60x6', at(0, -45)), angle(4, n.post, 'column', 'L 60x60x6', DOWN), angle(5, `${n.diagonal} 2`, 'brace', 'L 60x60x6', at(180, -45))],
       loaded: [[1, [-80, 0, 0, 0, 0, 0]], [2, [-40, 0, 0, 0, 0, 0]], [3, [30, 0, 0, 0, 0, 0]], [4, [-20, 0, 0, 0, 0, 0]], [5, [20, 0, 0, 0, 0, 0]]],
     };
   }

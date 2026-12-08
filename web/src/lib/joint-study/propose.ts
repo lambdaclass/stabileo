@@ -7,37 +7,110 @@
  */
 import { connectedWall, cross, dot, lowest, outOf, sameSection, supportFace, unit, type FeJointMember } from '../connection/fe/layout-kit';
 import type { Vec3 } from '../connection/fe/types';
-import { BOLT_DIAMETERS, bolts, defaultConnection, sizingBolts, type Connection, type TrussNodeConnection } from './connections';
+import { BOLT_DIAMETERS, bolts, defaultConnection, heldBy, sizingBolts, type Connection, type TrussNodeConnection } from './connections';
 import { shearTabLayout } from '../connection/typology/shear-tab';
 import { gussetLayout } from '../connection/typology/gusset';
 import { gussetCarrier } from './from-typology';
+import { jointFeLayout } from '../connection/fe/layout';
 
 const opposite = (a: FeJointMember, b: FeJointMember) => dot(outOf(a), outOf(b)) < -0.95;
 const through = (members: readonly FeJointMember[], m: FeJointMember) => members.some((o) => o !== m && opposite(o, m) && sameSection(o.section, m.section));
 
-/** The members that carry the rest: a column and what goes on through the joint with it, or the members that go on through. */
+/** A member that never carries others: a brace or one pinned at its end. */
+const light = (m: FeJointMember) => m.kind === 'brace' || !!m.pinned;
+
+/** The area of a member's section, to tell the heavier of two members. */
+function area(m: FeJointMember): number {
+  const s = m.section!;
+  switch (s.shape) {
+    case 'i': case 'channel': return 2 * s.b * s.tf + (s.h - 2 * s.tf) * s.tw;
+    case 'tee': return s.b * s.tf + (s.h - s.tf) * s.tw;
+    case 'angle': return (s.h + s.b - s.t) * s.t;
+    case 'box': return 2 * (s.h + s.b - 2 * s.t) * s.t;
+    case 'flat': return s.b * s.t;
+  }
+}
+
+/** How many of `members` lie in one plane with `m`, at the most: the members of the truss or frame it is a member of. */
+function companions(members: readonly FeJointMember[], m: FeJointMember): number {
+  let most = 0;
+  for (const o of members) {
+    const c = cross(outOf(m), outOf(o));
+    if (o === m || Math.hypot(...c) < 0.2) continue;
+    const n = unit(c);
+    most = Math.max(most, members.filter((x) => Math.abs(dot(outOf(x), n)) < 0.17).length);
+  }
+  return most;
+}
+
+/** Of `bearers`, the one most of the members lie in one plane with, the heavier of two. */
+const central = (members: readonly FeJointMember[], bearers: readonly FeJointMember[]) =>
+  [...bearers].sort((a, b) => companions(members, b) - companions(members, a) || area(b) - area(a))[0];
+
+/** `m` and what goes on through the joint with it as the same member. */
+const runOf = (members: readonly FeJointMember[], m: FeJointMember) => members.filter((o) => o === m || (opposite(o, m) && sameSection(o.section, m.section)));
+
+/**
+ * The members that carry the rest: a column and what goes on through the joint with it, or the
+ * member that goes on through, or the lowest column, or the heaviest member; never a brace or a
+ * bar pinned at its end while there is another.
+ */
 export function carriersOf(members: readonly FeJointMember[]): FeJointMember[] {
   const sized = members.filter((m) => m.section);
-  const columns = sized.filter((m) => m.kind === 'column');
-  const head = columns.find((m) => through(sized, m)) ?? sized.find((m) => m.kind !== 'brace' && !m.pinned && through(sized, m)) ?? (columns.length ? lowest(columns) : undefined);
-  return head ? sized.filter((m) => m === head || (opposite(m, head) && sameSection(m.section, head.section))) : [];
+  const bearers = sized.filter((m) => !light(m));
+  const columns = bearers.filter((m) => m.kind === 'column');
+  const head = columns.find((m) => through(sized, m)) ?? bearers.find((m) => through(sized, m)) ?? (columns.length ? lowest(columns) : sized.length > 2 ? central(sized, bearers) : undefined)
+    ?? (sized.some((m) => m.kind === 'column') ? lowest(sized.filter((m) => m.kind === 'column')) : undefined);
+  return head ? runOf(sized, head) : [];
 }
 
-/** A member that a truss node takes onto its gusset: a brace, a bar pinned at its end, or an angle, a tee or a flat. */
+/** A member that a truss node takes onto a gusset: a brace, a bar pinned at its end, or an angle, a tee or a flat. */
 const web = (m: FeJointMember) => m.kind === 'brace' || !!m.pinned || ['angle', 'tee', 'flat'].includes(m.section!.shape);
 
-/** Groups of members in one plane with `head`, each the members of one gusset. */
-function planes(head: FeJointMember, list: readonly FeJointMember[]): FeJointMember[][] {
-  const groups: { n: Vec3; members: FeJointMember[] }[] = [];
-  for (const m of list) {
-    const c = cross(outOf(head), outOf(m)), size = Math.hypot(...c);
-    if (size < 0.2) continue;
-    const n = unit(c), g = groups.find((x) => Math.abs(dot(x.n, n)) > 0.985);
-    if (g) g.members.push(m); else groups.push({ n, members: [m] });
-  }
-  return groups.map((g) => g.members).sort((a, b) => b.length - a.length);
+/** Whether the connections make a joint, laid out together with every member of the node. */
+function fits(members: readonly FeJointMember[], connections: readonly Connection[]): boolean {
+  const laid = jointFeLayout({ origin: [0, 0, 0], members: [...members], connections: connections.map((c, k) => fitConnection({ ...c, id: k + 1 }, members)), cases: [{ id: 'trial', forces: new Map() }] });
+  return 'input' in laid;
 }
 
+const trussNode = (id: number, to: FeJointMember, list: readonly FeJointMember[]): TrussNodeConnection => {
+  const node = defaultConnection('trussNode', id, list[0]!.id, to.id) as TrussNodeConnection;
+  return { ...node, members: list.map((m) => ({ id: m.id, join: bolts(16, 3) })) };
+};
+
+/**
+ * The gussets of the bars that come to a node, each on a member that can carry it with what is
+ * already decided: the members that carry the rest first, then the others from the heaviest, a
+ * member never on one whose gusset it carries itself. Bars on the same member and in one plane
+ * share a gusset.
+ */
+function gussetsOf(sized: readonly FeJointMember[], carriers: readonly FeJointMember[], webs: readonly FeJointMember[], decided: readonly Connection[]): Connection[] {
+  const others = sized.filter((m) => !light(m) && !carriers.includes(m)).sort((a, b) => area(b) - area(a));
+  const groups: { to: FeJointMember; n: Vec3; members: FeJointMember[] }[] = [];
+  const carrierOf = new Map<FeJointMember, FeJointMember>();
+  const made = (list: typeof groups) => list.map((g, k) => trussNode(k + 1, g.to, g.members));
+  for (const w of webs) {
+    for (const to of [...carriers, ...others]) {
+      if (to === w || carrierOf.get(to) === w || runOf(sized, to).includes(w)) continue;
+      const c = cross(outOf(to), outOf(w));
+      if (Math.hypot(...c) < 0.2) continue;
+      const n = unit(c);
+      const group = groups.find((g) => runOf(sized, g.to).includes(to) && Math.abs(dot(g.n, n)) > 0.985);
+      const tried = group ? groups.map((g) => (g === group ? { ...g, members: [...g.members, w] } : g)) : [...groups, { to, n, members: [w] }];
+      if (!fits(sized, [...decided, ...made(tried)])) continue;
+      if (group) group.members.push(w); else groups.push({ to, n, members: [w] });
+      carrierOf.set(w, to);
+      break;
+    }
+  }
+  return made(groups);
+}
+
+/**
+ * A first way to join the members of a node. What carries the rest is found first; members that
+ * run over it are seated on it or lapped; bars go onto gussets, each tried with what is already
+ * decided; the members left are taken to what carries them by the connection their place asks.
+ */
 export function proposeConnections(members: readonly FeJointMember[], supported: boolean): Connection[] {
   const sized = members.filter((m) => m.section);
   if (sized.length === 0) return [];
@@ -55,31 +128,38 @@ export function proposeConnections(members: readonly FeJointMember[], supported:
   const done = new Set<FeJointMember>(carriers);
   const rest = sized.filter((m) => !done.has(m));
   const partner = (m: FeJointMember) => rest.find((o) => o !== m && opposite(o, m) && sameSection(o.section, m.section));
-  for (const group of planes(head, rest.filter(web))) {
-    const node = defaultConnection('trussNode', next(), group[0]!.id, head.id) as TrussNodeConnection;
-    out.push({ ...node, members: group.map((m) => ({ id: m.id, join: bolts(16, 3) })) });
-    for (const m of group) done.add(m);
+  const angular = (m: FeJointMember) => ['angle', 'tee', 'flat'].includes(m.section!.shape);
+  for (const m of rest) {
+    if (done.has(m) || web(m)) continue;
+    const twin = m.section!.shape === 'channel' || angular(m) || angular(head) ? partner(m) : undefined;
+    const to = carriers.find((c) => supportFace(c, outOf(m)));
+    if (to && !twin && !angular(to)) continue;
+    done.add(m);
+    if (twin) done.add(twin);
+    const over = (['seat', 'lap'] as const).map((kind) => defaultConnection(kind, next(), m.id, head.id)).find((c) => fits(sized, [...out, c]));
+    out.push(over ?? defaultConnection('lap', next(), m.id, head.id));
+  }
+  for (const c of gussetsOf(sized, carriers, rest.filter((m) => !done.has(m) && web(m)), out)) {
+    out.push({ ...c, id: next() });
+    for (const id of heldBy(c)) done.add(sized.find((m) => m.id === id)!);
   }
   const braced = sized.some((m) => m.kind === 'brace');
   for (const m of rest) {
     if (done.has(m)) continue;
     done.add(m);
-    const runsOver = ['channel', 'angle', 'tee', 'flat'].includes(m.section!.shape) || ['angle', 'tee', 'flat'].includes(head.section!.shape);
-    const twin = runsOver ? partner(m) : undefined;
-    if (twin) done.add(twin);
     if (m.kind === 'brace') {
       const to = gussetCarrier(sized, m);
       if (to && connectedWall(m.section!)) out.push(defaultConnection('gusset', next(), m.id, to.id));
       continue;
     }
     const to = carriers.find((c) => supportFace(c, outOf(m)));
-    if (!to || twin) {
+    if (!to) {
       out.push(defaultConnection('lap', next(), m.id, head.id));
       continue;
     }
     const face = supportFace(to, outOf(m))!;
-    const light = m.pinned || face.web || m.section!.shape === 'channel' || braced;
-    const kind = m.section!.shape === 'angle' || m.section!.shape === 'flat' ? 'gusset' : light ? 'cleat' : 'endPlate';
+    const lightEnd = m.pinned || face.web || m.section!.shape === 'channel' || braced;
+    const kind = m.section!.shape === 'angle' || m.section!.shape === 'flat' ? 'gusset' : lightEnd ? 'cleat' : 'endPlate';
     out.push(defaultConnection(kind, next(), m.id, to.id));
   }
   return out.map((c) => fitConnection(c, sized));

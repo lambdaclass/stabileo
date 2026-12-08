@@ -17,6 +17,9 @@ pub struct Ring {
     pub layers: usize,
 }
 
+/// The end of the message of a region that a finer mesh may still mesh.
+pub const AT_THIS_SIZE: &str = "at this element size";
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Region {
     pub outline: Vec<[f64; 2]>,
@@ -390,7 +393,7 @@ pub fn mesh_region(region: &Region) -> Result<QuadMesh, String> {
 
     for quad in &quads {
         if corner_quality(&quad.map(|n| nodes[n as usize])) <= 0.0 {
-            return Err("The plate could not be meshed with valid elements at this element size".into());
+            return Err(format!("The plate could not be meshed with valid elements {AT_THIS_SIZE}"));
         }
     }
     Ok(QuadMesh { nodes, quads, ring, hole_nodes, ring_nodes })
