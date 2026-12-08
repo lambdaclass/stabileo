@@ -1,8 +1,10 @@
 //! A steel connection analysed as plates of shell elements with plasticity, joined by welds,
 //! bolts and contact, under the forces its members bring to it.
 
+pub mod anchors;
 pub mod block;
 pub mod build;
+pub mod detailing;
 pub mod input;
 pub mod joint;
 pub mod result;

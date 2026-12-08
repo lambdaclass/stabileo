@@ -40,7 +40,7 @@ impl BlockPart {
 
 /// The plate's centre on its underside and the block's axes: along the plate's `u`, across it and
 /// along the foundation's normal, away from the concrete.
-fn frame(input: &ConnectionInput, foundation: &FoundationInput, plate: usize) -> ([f64; 3], [[f64; 3]; 3]) {
+pub(crate) fn frame(input: &ConnectionInput, foundation: &FoundationInput, plate: usize) -> ([f64; 3], [[f64; 3]; 3]) {
     let p = &input.plates[plate];
     let n = unit(&foundation.normal);
     let u = unit(&{

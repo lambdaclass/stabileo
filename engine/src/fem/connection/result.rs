@@ -241,6 +241,11 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
             let equivalent = match weld.criterion {
                 WeldCriterion::Directional => (stress[0] * stress[0] + 3.0 * (stress[1] * stress[1] + stress[2] * stress[2])).sqrt(),
                 WeldCriterion::Elliptical { transverse } => ((f[0] * f[0] + f[1] * f[1]) / (transverse * transverse) + f[2] * f[2]).sqrt() / area,
+                WeldCriterion::Aisc => {
+                    let total = (f[0] * f[0] + f[1] * f[1] + f[2] * f[2]).sqrt();
+                    let sin = if total > 0.0 { ((f[0] * f[0] + f[1] * f[1]).sqrt() / total).min(1.0) } else { 0.0 };
+                    total / (area * (1.0 + 0.5 * sin.powf(1.5)))
+                }
             };
             let utilization = equivalent / weld.strength;
             let plastic = state.accumulated / weld.throat;

@@ -113,6 +113,7 @@ fn end_plate_joint(forces: [[f64; 6]; 3]) -> JointInput {
         interaction: Interaction::Linear,
         bearing_factor: 0.75 * 2.4,
         anchored: None,
+        slip: None,
     };
     let mut bolts = Vec::new();
     for (row, z) in [0.19, 0.09, -0.09].into_iter().enumerate() {
@@ -391,7 +392,7 @@ fn a_weld_at_its_strength_is_judged_by_its_plastic_strain() {
     let stress = of(CheckKind::WeldStress).map(|c| c.ratio).fold(0.0, f64::max);
     assert!((stress - 1.0).abs() < 1e-9, "the most stressed point of a weld has yielded and stays at the strength: {stress}");
     assert!(of(CheckKind::WeldStress).all(|c| !c.decides));
-    assert!(case.checks.iter().filter(|c| c.kind != CheckKind::WeldStress).all(|c| c.decides));
+    assert!(case.checks.iter().filter(|c| c.kind != CheckKind::WeldStress && !c.kind.is_detailing()).all(|c| c.decides));
     let strain = of(CheckKind::WeldStrain).map(|c| c.ratio).fold(0.0, f64::max);
     assert!(strain > 0.0 && strain < 0.05, "it has yielded and is far from its limit: {strain}");
     let deciding = case.checks.iter().filter(|c| c.decides).map(|c| c.ratio).fold(0.0, f64::max);
@@ -593,4 +594,71 @@ fn a_plate_wider_than_the_flange_it_is_lapped_on_is_welded_along_the_flange_tips
     let result = joint::analyze_joint(&input).unwrap();
     assert_eq!(result.cases[0].analysis.stop, Stop::Completed, "{:?}", result.cases[0].analysis.failure);
     assert!(result.cases[0].passes, "η {}", result.cases[0].utilization);
+}
+
+#[test]
+fn the_rules_of_detailing_are_reported_apart_and_never_make_the_joints_utilization() {
+    let forces = frame_forces([0.0, 0.0, -15.0], [0.0, 0.0, 0.0]);
+    let result = analyze_joint(&end_plate_joint(forces)).unwrap();
+    let case = &result.cases[0];
+    let detailing: Vec<&Check> = case.checks.iter().filter(|c| c.kind.is_detailing()).collect();
+    for kind in [CheckKind::BoltSpacing, CheckKind::BoltEdge, CheckKind::BoltEdgeMax, CheckKind::BoltSpacingMax, CheckKind::WeldSizeMin] {
+        assert!(detailing.iter().any(|c| c.kind == kind), "{kind:?} is checked");
+    }
+    assert!(detailing.iter().all(|c| !c.decides));
+    let edge = detailing.iter().filter(|c| c.kind == CheckKind::BoltEdge && c.part.ends_with("@endPlate")).map(|c| c.demand).fold(f64::INFINITY, f64::min);
+    assert!((edge - 0.04).abs() < 1e-9, "the end plate's bolts stand 40 mm from its side edges: {edge}");
+    assert!(case.detailing_passes, "{:?}", detailing.iter().filter(|c| c.ratio > 1.0).collect::<Vec<_>>());
+
+    let mut tight = end_plate_joint(forces);
+    for b in tight.bolts.iter_mut() {
+        b.position[1] *= 0.4;
+    }
+    let crowded = &analyze_joint(&tight).unwrap().cases[0];
+    assert!(!crowded.detailing_passes);
+    assert!(crowded.checks.iter().any(|c| c.kind == CheckKind::BoltSpacing && c.ratio > 1.0), "bolts 40 mm apart break the 3d rule for M20");
+    let strength = crowded.checks.iter().filter(|c| c.decides).map(|c| c.ratio).fold(0.0, f64::max);
+    assert!((crowded.utilization - strength).abs() < 1e-12);
+}
+
+#[test]
+fn the_column_lengths_that_go_on_through_the_joint_have_no_edge_where_they_meet() {
+    let result = analyze_joint(&end_plate_joint(frame_forces([0.0, 0.0, -15.0], [0.0, 0.0, 0.0]))).unwrap();
+    let case = &result.cases[0];
+    for c in case.checks.iter().filter(|c| c.kind == CheckKind::BoltEdge && c.part.contains("Flange")) {
+        assert!(c.demand > 0.03, "a bolt in the column flange is measured to the flange's tips, not to where the two lengths meet: {} {}", c.part, c.demand);
+    }
+}
+
+#[test]
+fn a_slip_critical_bolt_is_held_by_what_keeps_its_plates_from_slipping_less_what_its_tension_takes() {
+    let forces = frame_forces([0.0, 0.0, -15.0], [0.0, 0.0, 0.0]);
+    let mut input = end_plate_joint(forces);
+    for b in input.bolts.iter_mut() {
+        b.preload = 142.0;
+        b.slip = Some(SlipRule { resistance: 0.3 * 1.13 * 142.0, planes: 1, du_tb: 1.13 * 142.0 });
+    }
+    let case = &analyze_joint(&input).unwrap().cases[0];
+    let slips: Vec<&Check> = case.checks.iter().filter(|c| c.kind == CheckKind::Slip).collect();
+    assert_eq!(slips.len(), 6);
+    for s in &slips {
+        let bolt = case.analysis.bolts.iter().find(|b| b.id == s.part).unwrap();
+        let ksc = (1.0 - bolt.tension.max(0.0) / (1.13 * 142.0)).max(0.0);
+        assert!((s.capacity - 0.3 * 1.13 * 142.0 * ksc).abs() < 1e-9 && (s.demand - bolt.shear).abs() < 1e-12);
+    }
+    assert!(slips.iter().all(|c| c.decides));
+}
+
+#[test]
+fn the_directional_strength_of_a_fillet_raises_it_by_half_across_its_axis() {
+    let forces = frame_forces([0.0, 0.0, -15.0], [0.0, 0.0, 0.0]);
+    let mut plain = welded_joint(forces);
+    plain.welds.criterion = dedaliano_engine::fem::connection::input::WeldCriterion::Elliptical { transverse: 1.0 };
+    let mut aisc = welded_joint(forces);
+    aisc.welds.criterion = dedaliano_engine::fem::connection::input::WeldCriterion::Aisc;
+    let (p, a) = (analyze_joint(&plain).unwrap(), analyze_joint(&aisc).unwrap());
+    let stress = |r: &JointResult, id: &str| r.cases[0].checks.iter().find(|c| c.kind == CheckKind::WeldStress && c.part == id).unwrap().demand;
+    let flange = "beam/topFlange>upper/topFlange";
+    let (sp, sa) = (stress(&p, flange), stress(&a, flange));
+    assert!(sa < sp / 1.4 && sa > sp / 1.55, "a flange weld pulled across its axis reads about two thirds as much with the directional strength: {sa} against {sp}");
 }
