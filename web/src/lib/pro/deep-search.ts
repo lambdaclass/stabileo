@@ -16,7 +16,7 @@ const TOPICS: Record<string, string> = {
   loads: 'loads', floorLoad: 'loads', writeLoad: 'loads', loadTarget: 'loads', caseDetails: 'loads', combos: 'loads',
   autoLoad: 'loads', wind: 'loads', snow: 'loads', seismic: 'loads', seisDes: 'loads', useZones: 'loads', lateral: 'loads', loadPlan: 'loads', codes: 'tab:project',
   code: 'code',
-  adv: 'advanced', advanced: 'advanced', advHelp: 'advanced', advCat: 'advanced', moving: 'advanced', kin: 'advanced', kinematic: 'advanced',
+  adv: 'tab:advanced', advanced: 'tab:advanced', advHelp: 'tab:advanced', advCat: 'tab:advanced', moving: 'tab:advanced', kin: 'tab:advanced', kinematic: 'tab:advanced',
   diag: 'diagnostics', knownIssue: 'diagnostics', notices: 'diagnostics',
   results: 'tab:results', stress: 'tab:results', contour: 'tab:results', defl: 'tab:results', tables: 'tab:results',
   grid: 'grid', transform: 'transform', edit: 'edit', groups: 'groups', view: 'view', viewExport: 'view',

@@ -49,8 +49,10 @@ test('@smoke the command search finds what is written inside the panels and lead
   await expect(building).toBeVisible();
   await expect(building).toContainText(/stair/i);
   await input.fill('second order');
-  await expect(page.getByTestId('palette-related-advanced')).toBeVisible();
-  await page.getByTestId('palette-related-advanced').click();
+  await expect(page.getByTestId('palette-item-secondOrder'), 'an analysis is a command of its own').toBeVisible();
+  await input.fill('notional loads');
+  await expect(page.getByTestId('palette-related-deep-advanced')).toBeVisible();
+  await page.getByTestId('palette-related-deep-advanced').click();
   await expect(page.getByTestId('command-palette')).toHaveCount(0);
-  await expect(page.getByTestId('pro-panel-title')).toHaveText(/advanced/i);
+  await expect(page.getByTestId('adv-panel')).toBeVisible();
 });
