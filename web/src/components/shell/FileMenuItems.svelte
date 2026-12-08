@@ -23,7 +23,7 @@
     input.oncancel = () => input.remove();
     input.dataset.fileChooser = '';
     // A picked file can reach `change` seconds after the page regains focus, so a chooser that never says `cancel` is only cleared by the next one.
-    document.querySelectorAll('input[data-file-chooser]').forEach((n) => n.remove());
+    document.querySelectorAll<HTMLInputElement>('input[data-file-chooser]').forEach((n) => { n.onchange = null; n.remove(); });
     document.body.append(input);
     input.click();
   }

@@ -67,6 +67,7 @@
       return;
     }
     try {
+      lastGenerated = modelToCode(modelStore.snapshot(), axes());
       text = modelToCode(r.snapshot, axes());
       generatedFrom = modelStore.modelVersion;
     } catch (e) {

@@ -59,3 +59,17 @@ test('@smoke JSON blocks from a .ded become code over the open model, then apply
   await page.getByTestId('cp-convert').click();
   await expect(page.getByTestId('cp-errors')).toContainText(/line 3/i);
 });
+
+test('@smoke JSON that converts to the code on screen is still ahead of a model that moved on', async ({ pro: page }) => {
+  await loadModel(page, '3d-portal-frame');
+  await page.evaluate(() => window.__stabileoActions.openProTab('code'));
+  const nodes = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.nodes);
+  const first = await page.evaluate(() => window.__stabileo.nodeIds()[0]!);
+  await page.evaluate((id) => window.__stabileoActions.moveNode(id, 0.25, 0, 0), first);
+  await expect(page.getByTestId('cp-sync')).toHaveAttribute('data-state', 'behind');
+  await page.getByTestId('cp-text').fill(JSON.stringify({ nodes }, null, 2));
+  await page.getByTestId('cp-convert').click();
+  await expect(page.getByTestId('cp-errors')).toHaveCount(0);
+  await expect(page.getByTestId('cp-sync'), 'the code puts the node back, so it differs from the model').toHaveAttribute('data-state', 'edited');
+  await expect(page.getByTestId('cp-apply')).toBeEnabled();
+});
