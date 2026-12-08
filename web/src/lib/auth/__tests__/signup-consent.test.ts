@@ -31,6 +31,7 @@ const STARTS_OFF: Record<string, [terms: string, hint: string]> = {
   nl: ['het staat standaard uit', 'Standaard uit'],
   ru: ['по умолчанию эта настройка выключена', 'Выключено, пока вы не включите'],
   id: ['awalnya nonaktif', 'Nonaktif kecuali Anda mengaktifkannya'],
+  ja: ['初期状態ではオフ', 'オンにしない限りオフ'],
 };
 
 it('covers every language the app can offer', () => {
