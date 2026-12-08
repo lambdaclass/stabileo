@@ -13,6 +13,8 @@
     editable = false,
     onRedraft,
     onEditing,
+    onAskFix,
+    fate,
   }: {
     assumptions?: Assumption[];
     findings?: DraftFinding[];
@@ -21,6 +23,10 @@
     editable?: boolean;
     onRedraft?: (edits: Partial<Record<EditableField, number>>) => void;
     onEditing?: (editing: boolean) => void;
+    /** Sends the findings to the AI as a correction of this draft. */
+    onAskFix?: (checks: string[]) => void;
+    /** What became of a draft that is no longer pending. */
+    fate?: 'applied' | 'discarded' | 'replaced';
   } = $props();
 
   let editingRequested = $state(false);
@@ -117,6 +123,9 @@
             </li>
           {/each}
         </ul>
+        {#if pending && onAskFix && !editing}
+          <button type="button" class="ask-fix-btn" onclick={() => onAskFix(findings.map((f) => `${f.text}${f.count > 1 ? ` (×${f.count})` : ''}`))} data-testid="ai-draft-ask-fix">{t('ai.check.askFix')}</button>
+        {/if}
       {/if}
     </div>
   {/if}
@@ -133,8 +142,9 @@
     {@render body()}
   </div>
 {:else}
-  <details class="draft-card applied" data-testid="ai-draft-card">
+  <details class="draft-card applied" class:set-aside={fate === 'discarded' || fate === 'replaced'} data-testid="ai-draft-card">
     <summary>
+      {#if fate}<span class="fate fate-{fate}" data-testid="ai-draft-fate">{t(`ai.draft.fate.${fate}`)}</span>{/if}
       <span>{t('ai.draft.assumptions')}</span>
       {#if chosenByAi}<span class="src src-assistant">{tp('ai.draft.aiCount', { n: chosenByAi })}</span>{/if}
     </summary>
@@ -162,6 +172,10 @@
   .draft-card.applied summary::-webkit-details-marker { display: none; }
   .draft-card.applied summary::before { content: '▸'; color: var(--st-text-3); font-size: 0.6rem; }
   .draft-card.applied[open] summary::before { content: '▾'; }
+  .fate { font-weight: 600; color: var(--st-text-2); }
+  .fate-applied { color: var(--st-ok); }
+  .draft-card.set-aside summary { color: var(--st-text-3); }
+  .draft-card.set-aside .fate { text-decoration: none; color: var(--st-text-3); }
   .draft-title { margin: 0; font-weight: 600; color: var(--st-text); }
   .block { display: flex; flex-direction: column; gap: 0.25rem; }
   .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
@@ -191,8 +205,10 @@
   .finding.sev-error .finding-text { color: var(--st-danger); }
   .finding.sev-warning .finding-text { color: var(--st-warn); }
   .finding .link-btn { margin-left: 0.35rem; }
+  .ask-fix-btn { align-self: flex-start; margin-top: 0.15rem; padding: 0.2rem 0.55rem; font: inherit; border-radius: 5px; border: 1px solid var(--st-hair-strong); background: none; color: var(--st-text-2); cursor: pointer; min-height: 26px; }
+  .ask-fix-btn:hover { color: var(--st-text); border-color: var(--st-interactive); }
   .trust { margin: 0; font-size: 0.6rem; color: var(--st-text-3); font-variant-numeric: tabular-nums; }
   @media (pointer: coarse) {
-    .update-btn, .link-btn { min-height: 44px; }
+    .update-btn, .link-btn, .ask-fix-btn { min-height: 44px; }
   }
 </style>

@@ -4,6 +4,7 @@ import type { ConversationMessage, ModelContext, SolverDiagnosticMsg } from '../
 import { gravityLabel, signedLabel, userAxisAlong, planeSigns, type AxesFrame } from '../../axes/frame';
 import { type BuildAction, isEdit, isPlainObject, parseAction, parseActionResponse, validateAction } from './actions';
 import { applyEdit } from './edit-executor';
+import { modelEditCounts } from './edit-model';
 import { executeAction } from './generators';
 import {
   AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, promptLabel, promptLine, sanitizeLocale,
@@ -127,6 +128,7 @@ The user has an existing model on canvas:
 
 You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one.
 Prefer edit tools when the user says "add", "change", "make it taller", "more bays", etc.
+For any other change to part of the model (crane beams, bracing, members to move, swap or take out), use edit_model with only what changes, referring to the model's own ids; never write the whole model again with create_model to change part of it.
 Use create tools when the user wants something entirely different.`;
 }
 
@@ -181,7 +183,7 @@ Rules for create_model:
 - Generate DETAILED structures with realistic geometry: use 20-60 nodes for complex structures like stadiums, bridges, towers. Don't oversimplify — a stadium needs columns, tiers, roof trusses with diagonals. A bridge needs deck, piers, cables or trusses.
 - Use realistic dimensions in meters (e.g. stadium ~60-100m wide, bridge ~30-80m span, tower ~20-50m tall)
 
-For everything else (greetings, questions, explanations, advice, any topic), reply in plain text.
+For everything else (greetings, questions, explanations, advice, any topic), reply in plain text: the chat shows it as written, so no Markdown (no asterisks, headings or tables).
 
 ${capabilities}${context}`;
 }
@@ -258,6 +260,7 @@ function runAction(action: BuildAction, current?: Record<string, unknown>): Reco
   if (isEdit(action)) {
     if (!current) throw new AiActionError('Edit actions require an existing model (send currentSnapshot)');
     const edited = applyEdit(action, current);
+    if (action.action === 'edit_model' && Array.isArray(edited.sections)) edited.sections = edited.sections.map(withCatalogueGeometry);
     validateSnapshot(edited, { existingModel: true });
     return edited;
   }
@@ -305,6 +308,7 @@ export function actionSummary(a: BuildAction): string {
     case 'add_nodal_load': return tp('ai.sum.nodalLoad', { id: a.params.node_id });
     case 'delete_element': return tp('ai.sum.deleteElement', { id: a.params.element_id });
     case 'delete_load': return tp('ai.sum.deleteLoad', { id: a.params.load_id });
+    case 'edit_model': return tp('ai.sum.editModel', modelEditCounts(a.params));
     case 'create_model': return tp('ai.sum.custom', { nodes: a.params.nodes.length, elements: a.params.elements.length });
     case 'unsupported': return '';
   }

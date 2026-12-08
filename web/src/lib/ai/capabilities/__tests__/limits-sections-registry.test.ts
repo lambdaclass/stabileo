@@ -117,7 +117,8 @@ describe('registry', () => {
     expect(promptText('3d')).not.toContain('create_beam');
     expect(names).toContain('add_bay');
     expect(names).toContain('delete_load');
-    expect(names[names.length - 1]).toBe('create_model');
+    expect(names.slice(-2)).toEqual(['create_model', 'edit_model']);
+    expect(toolDefinitions('3d', false).map((t) => t.name)).not.toContain('edit_model');
   });
 
   it('every tool schema requires interpretation and maps parameter types', () => {

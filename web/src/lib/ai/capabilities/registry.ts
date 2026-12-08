@@ -1,3 +1,4 @@
+import { editModelSchema } from './edit-model';
 import { SECTIONS } from './sections';
 
 export type AnalysisMode = '2d' | '3d';
@@ -381,6 +382,13 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
     description: "Create an arbitrary structural model by specifying nodes, elements, supports, and loads directly. Use this when no predefined generator matches the user's request.",
     input_schema: structuredClone(CREATE_MODEL_SCHEMA),
   });
+  if (hasModel) {
+    tools.push({
+      name: 'edit_model',
+      description: 'Change part of the model on the canvas: add, move, change or remove nodes, members, supports and loads, referring to the ids in the current model. Send only what changes; everything else stays as it is.',
+      input_schema: editModelSchema(CREATE_MODEL_SCHEMA, INTERPRETATION),
+    });
+  }
   if (pro && isSpaceProtocol(analysisMode)) tools.push(buildingToolDefinition(), planBuildingToolDefinition());
   return tools;
 }

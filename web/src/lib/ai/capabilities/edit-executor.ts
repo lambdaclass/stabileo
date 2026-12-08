@@ -1,5 +1,6 @@
 import { isPlainObject, type BuildAction } from './actions';
 import { addBay, addStory } from './edit-grow';
+import { applyModelEdit } from './edit-model';
 import { AiActionError } from './limits';
 import { supportTypesFor } from './registry';
 import {
@@ -46,6 +47,7 @@ export function applyEdit(action: BuildAction, snapshot: unknown): Json {
     }
     case 'delete_element': deleteElement(snap, action.params.element_id); break;
     case 'delete_load': deleteLoad(snap, action.params.load_id); break;
+    case 'edit_model': return applyModelEdit(snap, action.params);
     default:
       throw new AiActionError('Action is not an edit action');
   }
