@@ -55,12 +55,13 @@ for (const lang of ['en', 'es'] as const) {
       await openRegulations(page);
       const sel = page.getByTestId('role-select-concrete');
       await expect(sel).toBeVisible();
-      const opts = (await sel.locator('option').allInnerTexts())
+      const opts = (await sel.locator('option:not([disabled])').allInnerTexts())
         .map((s) => s.trim()).filter((s) => s && !s.startsWith('—'));
-      // No duplicate label anywhere in it, and the unsourced edition is not offered.
+      // No duplicate label anywhere in it, and the unsourced edition is listed but not offered.
       expect(new Set(opts).size, opts.join(' | ')).toBe(opts.length);
       expect(opts.filter((o) => /CIRSOC 201/.test(o)), opts.join(' | ')).toHaveLength(1);
       expect(opts.join(' ')).not.toMatch(/2005/);
+      await expect(sel.locator('option[value="cirsoc-2005"]')).toBeDisabled();
     });
 
     test(`${lang}: no duplicate regulation label anywhere on the design surface`,
