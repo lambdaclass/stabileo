@@ -192,6 +192,34 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
+  test('@smoke the ridge of the simple shed seats each purlin of its pair on its own chord and is seen from the front', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('pp-gallery').locator('[data-example="pro-simple-shed"] .pp-ex').click();
+    await withCrashGuard(page, expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(0));
+    await solveModel(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-pick').click();
+    await page.locator('[data-testid="joint-start-node"][data-node="73"]').check();
+    await page.getByTestId('joint-start-take').click();
+    const desk = page.getByTestId('joint-workspace');
+    const seats = desk.locator('[data-testid="joint-connection"][data-kind="seat"]');
+    await expect(seats).toHaveCount(2);
+    await expect(seats.first()).toContainText('UPN 120');
+    expect(new Set(await seats.locator('[data-testid="joint-connection-to"]').evaluateAll((s) => s.map((x) => (x as HTMLSelectElement).value))).size).toBe(2);
+    await expect(desk.getByTestId('joint-fe-view')).toBeVisible();
+    await expect(desk.getByTestId('joint-fe-blocked')).toHaveCount(0);
+    await expect(desk.getByTestId('joint-fe-failed')).toHaveCount(0);
+    await desk.getByTestId('joint-fe-view-front').click();
+    await expect(desk.getByTestId('joint-fe-view')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('@smoke forces of a truss node that leave its node out of balance are said, balanced on the chord it bears on, and drawn', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];

@@ -208,7 +208,7 @@ export function emitModel(t: Topology, opts: EmitOptions): GeneratedModel {
       return id;
     }
     const resolved = resolveProfile(spec.profileName)!;
-    const built = composeBuiltUp(resolved.profile, spec.arrangement, spec.gapMm / 1000);
+    const built = composeBuiltUp(resolved.profile, spec.arrangement, spec.gapMm / 1000, spec.tiltDeg ?? 0);
     if (primary) composed[role] = built;
     sections.push(sectionJson(id, built, resolved, spec));
 

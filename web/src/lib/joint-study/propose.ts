@@ -5,7 +5,7 @@
  * bay the beams by fin plates, as the gussets take the faces beside them. Every choice here is a
  * start the reader changes.
  */
-import { connectedWall, cross, dot, lowest, outOf, supportFace, unit, sameRun, type FeJointMember } from '../connection/fe/layout-kit';
+import { connectedWall, cross, dot, lowest, outOf, pairedParts, supportFace, unit, sameRun, type FeJointMember } from '../connection/fe/layout-kit';
 import type { Vec3 } from '../connection/fe/types';
 import { BOLT_DIAMETERS, bolts, defaultConnection, heldBy, sizingBolts, type Connection, type TrussNodeConnection } from './connections';
 import { shearTabLayout } from '../connection/typology/shear-tab';
@@ -38,7 +38,8 @@ function companions(members: readonly FeJointMember[], m: FeJointMember): number
     const c = cross(outOf(m), outOf(o));
     if (o === m || Math.hypot(...c) < 0.2) continue;
     const n = unit(c);
-    most = Math.max(most, members.filter((x) => Math.abs(dot(outOf(x), n)) < 0.17).length);
+    const inPlane = members.filter((x) => Math.abs(dot(outOf(x), n)) < 0.17);
+    most = Math.max(most, inPlane.filter((x, k) => !inPlane.slice(0, k).some((y) => pairedParts(x, y))).length);
   }
   return most;
 }
@@ -53,12 +54,13 @@ const runOf = (members: readonly FeJointMember[], m: FeJointMember) => members.f
 /**
  * The members that carry the rest: a column and what goes on through the joint with it, or the
  * lowest column, or the member that goes on through (unless another has more of the members in
- * one plane with it), or the member most of the others lie in one plane with; never a brace or a
- * bar pinned at its end while there is another.
+ * one plane with it), or the member most of the others lie in one plane with; never a brace, a
+ * bar pinned at its end or a part of a member set off the node while there is another.
  */
 export function carriersOf(members: readonly FeJointMember[]): FeJointMember[] {
   const sized = members.filter((m) => m.section);
-  const bearers = sized.filter((m) => !light(m));
+  const onNode = sized.filter((m) => !light(m) && !m.eccentric);
+  const bearers = onNode.length ? onNode : sized.filter((m) => !light(m));
   const columns = bearers.filter((m) => m.kind === 'column');
   const goesOn = bearers.find((m) => through(sized, m)), best = sized.length > 2 ? central(sized, bearers) : undefined;
   const onward = goesOn && best && companions(sized, best) > companions(sized, goesOn) ? best : goesOn;
@@ -88,7 +90,8 @@ const trussNode = (id: number, to: FeJointMember, list: readonly FeJointMember[]
  * share a gusset.
  */
 function gussetsOf(sized: readonly FeJointMember[], carriers: readonly FeJointMember[], webs: readonly FeJointMember[], decided: readonly Connection[]): Connection[] {
-  const others = sized.filter((m) => !light(m) && !carriers.includes(m)).sort((a, b) => area(b) - area(a));
+  const truss = (m: FeJointMember) => ['angle', 'tee', 'flat'].includes(m.section!.shape);
+  const others = sized.filter((m) => !light(m) && !carriers.includes(m)).sort((a, b) => Number(truss(b)) - Number(truss(a)) || area(b) - area(a));
   const groups: { to: FeJointMember; n: Vec3; members: FeJointMember[] }[] = [];
   const carrierOf = new Map<FeJointMember, FeJointMember>();
   const made = (list: typeof groups) => list.map((g, k) => trussNode(k + 1, g.to, g.members));

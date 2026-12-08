@@ -425,6 +425,7 @@
               profileName={draft.profileName}
               arrangement={draft.arrangement}
               gapMm={draft.gapMm}
+              tiltDeg={draft.tiltDeg ?? 0}
               rotationDeg={draft.rotationDeg}
               colour={'var(--st-value)'}
               sizePx={140}
@@ -483,6 +484,23 @@
               </label>
               {#if gapProblem}
                 <p class="note" role="status" data-testid="section-gap-problem">{t(gapProblem)}</p>
+              {/if}
+              {#if draft.arrangement === 'ridgeBack'}
+                <label>
+                  <span>{t('section.modal.tilt')}</span>
+                  <input
+                    type="number" min="0" max="45" step="0.5" data-testid="section-tilt"
+                    value={draft.tiltDeg ?? 0}
+                    onchange={(e) => {
+                      const r = parseNumericInput(e.currentTarget.value, { min: 0, zero: 'valid' });
+                      if (r.kind === 'value' && r.value <= 45) draft = { ...draft, tiltDeg: r.value };
+                      else if (r.kind === 'empty') draft = { ...draft, tiltDeg: 0 };
+                      else e.currentTarget.value = String(draft.tiltDeg ?? 0);
+                    }}
+                  />
+                  <span class="unit">°</span>
+                </label>
+                <p class="note">{t('section.modal.tiltNote')}</p>
               {/if}
               {#if isClosedArrangement(draft.arrangement)}
                 <p class="note" data-testid="section-closed-note">

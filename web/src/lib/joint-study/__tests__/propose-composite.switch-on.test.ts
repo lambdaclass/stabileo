@@ -10,6 +10,7 @@ import { placedMember } from '../scratch';
 import { buildJoint } from '../build';
 import { templateStudy } from '../scratch';
 import { jointFeLayout } from '../../connection/fe/layout';
+import { partsOf } from '../parts';
 import type { JointStudy, StudyMember } from '../study';
 
 const at = (azimuth: number, elevation: number) => ({ azimuth, elevation, roll: 0 });
@@ -66,7 +67,7 @@ describe('a joint of a shed proposed from its members', () => {
     expect(built.geometry.welds.some((w) => w.plate.startsWith('seat'))).toBe(true);
   });
 
-  it('lays every bar of a truss node on the same face of its gusset, the face away from the chord', () => {
+  it('lays every bar of a truss node on the same face of its gusset as the chord', () => {
     const names = { column: 'C', beam: 'B', brace: 'D', rafter: 'R', girder: 'G', chord: 'Ch', diagonal: 'Di', post: 'P', purlin: 'Pu' };
     const s = templateStudy('trussNode', 1, 'J', names, 'C1');
     const lay = jointFeLayout({ origin: s.origin, members: s.members, connections: s.connections, cases: [{ id: 't', forces: new Map() }] });
@@ -76,7 +77,27 @@ describe('a joint of a shed proposed from its members', () => {
     const side = (id: string) => { const m = lay.input.members.find((x) => x.id === id)!; return Math.sign([0, 1, 2].reduce((t, k) => t + (m.node[k]! - g.origin[k]!) * n[k]!, 0)); };
     const bars = ['m3', 'm4', 'm5'].map(side), chords = ['m1', 'm2'].map(side);
     expect(new Set(bars).size).toBe(1);
-    expect(chords.every((c) => c === -bars[0]!)).toBe(true);
+    expect(chords.every((c) => c === bars[0]!)).toBe(true);
+  });
+
+  it('at a ridge of a purlin pair seats each purlin on its own chord, over the roof gussets, the chords standing apart', () => {
+    const pair = { profileName: 'UPN 120', arrangement: 'ridgeBack', gapMm: 200, tiltDeg: 11.31 };
+    const parts = partsOf(placedMember(4, 'Purlin', 'beam', 'UPN 120', at(90, 0)), pair)!;
+    const members = [
+      placedMember(1, 'Chord 1', 'beam', 'L 76.2x76.2x9.5', at(180, -11.5)), placedMember(2, 'Chord 2', 'beam', 'L 76.2x76.2x9.5', at(0, -11.5)),
+      placedMember(3, 'Post', 'column', 'L 50.8x50.8x7.9', at(0, -90), true), ...parts,
+      placedMember(5, 'Brace 1', 'brace', 'L 50.8x50.8x7.9', at(236, -6.3), true), placedMember(6, 'Brace 2', 'brace', 'L 50.8x50.8x7.9', at(-56, -6.3), true),
+    ];
+    const s = study(members);
+    const seats = s.connections.filter((c) => c.kind === 'seat');
+    expect(seats.map((c) => c.member).sort()).toEqual([4001, 4002]);
+    expect(new Set(seats.map((c) => ('to' in c ? c.to : null))).size).toBe(2);
+    const built = buildJoint(s);
+    if (!('input' in built)) throw new Error(`${built.blockedKey} ${built.message ?? ''}`);
+    const [a, b] = ['m1', 'm2'].map((id) => built.input.members.find((m) => m.id === id)!.cut![0]);
+    expect(Math.hypot(a![0] - b![0], a![1] - b![1], a![2] - b![2]), 'the cut chords stand apart').toBeGreaterThan(0.005);
+    expect(built.geometry.welds.some((w) => (w.plate.startsWith('seat') && w.to.startsWith('gusset')) || (w.to.startsWith('seat') && w.plate.startsWith('gusset'))), 'a seat rests on a roof gusset').toBe(true);
+    for (const bolt of built.geometry.bolts) for (const p of bolt.plates.filter((x) => /^m400[12]\//.test(x))) expect(p, `${bolt.id} goes through a purlin's web only`).toMatch(/\/web$/);
   });
 
   it('joins two lengths of a column in line only when they are stated apart', () => {

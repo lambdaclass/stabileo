@@ -55,7 +55,8 @@ export function laySeat(d: Draft, c: SeatConnection): string | null {
   }
   if (!host) return 'jointFe.unsupported.seatHost';
   const nh = host.up;
-  const webOf = () => wallPlanes(posed(d, m), origin).filter((w) => w.bare !== 0 && Math.abs(dot(w.normal, nh)) < UPWARD).sort((a, b) => Math.abs(dot(a.normal, nh)) - Math.abs(dot(b.normal, nh)))[0];
+  const own = m.eccentric ? add(origin, m.eccentric) : origin;
+  const webOf = () => wallPlanes(posed(d, m), own).filter((w) => w.bare !== 0 && Math.abs(dot(w.normal, nh)) < UPWARD).sort((a, b) => Math.abs(dot(a.normal, nh)) - Math.abs(dot(b.normal, nh)))[0];
   const first = webOf();
   if (!first) return 'jointFe.unsupported.seatWeb';
   const outward = scale(first.normal, first.bare), square = unit(sub(outward, scale(nh, dot(outward, nh))));
@@ -63,11 +64,10 @@ export function laySeat(d: Draft, c: SeatConnection): string | null {
   if (dot(outward, square) < 1 - 1e-9) for (const o of runOf(d, m)) d.turnedAxes.set(o.id, turned(d.axesOf(o), outward, square));
   const web = webOf()!;
   const top = dot(sub(host.wall.middle, origin), nh) + host.wall.thickness / 2;
-  const shift = scale(nh, top + reach(posed(d, m), neg(nh)));
-  const wn = scale(web.normal, web.bare);
+  const shift = scale(nh, top + reach(posed(d, m), neg(nh)) - dot(m.eccentric ?? [0, 0, 0], nh));
+  const bareNormal = scale(web.normal, web.bare), wn = unit(sub(bareNormal, scale(nh, dot(bareNormal, nh))));
   const face = dot(sub(add(web.middle, shift), origin), wn) + web.thickness / 2;
-  const cut = d.cuts.get(to.id);
-  if (cut && dot(wn, cut[1]) < 0) return 'jointFe.unsupported.seatHost';
+
   const ex = unit(cross(wn, nh));
 
   const ta = angle.t, upA = angle.h - ta / 2, outA = angle.b - ta / 2, area = (upA + outA) * ta;
@@ -76,7 +76,10 @@ export function laySeat(d: Draft, c: SeatConnection): string | null {
   if (length < 0.04) return 'jointFe.unsupported.cleatLength';
   const along = dot(sub(host.wall.middle, origin), ex);
   const heel = add(add(add(origin, nh, top + ta / 2), wn, face + ta / 2), ex, along);
+  const cut = d.cuts.get(to.id);
+  if (cut && [heel, add(heel, wn, outA)].some((p) => dot(sub(p, cut[0]), cut[1]) < 0)) return 'jointFe.unsupported.seatHost';
   const id = d.name(c, 'seat');
+  const firstBolt = d.bolts.length;
   d.members.push({ id, section: angle, steel: d.plateSteel, node: add(add(heel, wn, cy), nh, cz), axes: [ex, wn, nh], end: 'start', offset: -length / 2, length });
 
   const rowsAt = (count: number, boltD: number) => Array.from({ length: count }, (_, k) => (count === 1 ? 0 : -(length - 3 * boltD * MM) / 2 + (k * (length - 3 * boltD * MM)) / (count - 1)));
@@ -111,6 +114,11 @@ export function laySeat(d: Draft, c: SeatConnection): string | null {
   } else {
     d.members.push({ ...moved(d, m, -behind, 2 * behind + 1.5 * depthOf(m.section!), shift), rotationsHeld: true });
   }
+  const ownAt = dot(sub(add(own, shift), origin), wn);
+  const bands = [ownAt - reach(posed(d, m), neg(wn)), ownAt + reach(posed(d, m), wn), face, face + angle.b];
+  const across = Math.max(length / 2, host.wall.width / 2);
+  const corners = [Math.min(...bands), Math.max(...bands)].flatMap((w) => [-across, across].map((e) => add(add(add(origin, nh, top), wn, w), ex, along + e)));
+  d.seated.push({ on: to.id, wall: host.wall.name, up: nh, parts: [id, ...run.map((o) => `m${o.id}`)], bolts: d.bolts.slice(firstBolt).map((b) => b.id), foot: c.supportJoin.by === 'weld' ? `${id}/foot` : null, corners });
   d.carry(...runOf(d, to));
   return null;
 }
