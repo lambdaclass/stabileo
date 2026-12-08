@@ -18,13 +18,14 @@
   import SpecList from './SpecList.svelte';
   import SpecPrestressed from './SpecPrestressed.svelte';
   import ProConstraintsTab from '../ProConstraintsTab.svelte';
+  import ProPhysicalPanel from '../ProPhysicalPanel.svelte';
 
   /*
-   * In the order a model is described: its members, the joints between nodes, its surfaces, how
-   * it is held, how it is solved. The summary is not a part: it lists what the others changed from
+   * In the order a model is described: what each set of bars and shells is, its members, the joints
+   * between nodes, its surfaces, how it is held, how it is solved. The summary is not a part: it lists what the others changed from
    * the default, so it stands apart, at the right.
    */
-  const PARTS: SpecSection[] = ['members', 'prestress', 'links', 'surfaces', ...(__PUBLIC_FEATURES__.proRcSheets ? ['placement'] as const : []), 'supports', 'analysis'];
+  const PARTS: SpecSection[] = ['physical', 'members', 'prestress', 'links', 'surfaces', ...(__PUBLIC_FEATURES__.proRcSheets ? ['placement'] as const : []), 'supports', 'analysis'];
   const SECTIONS: SpecSection[] = [...PARTS, 'list'];
   function navKey(e: KeyboardEvent) {
     const k = SECTIONS.indexOf(uiStore.specSection);
@@ -51,7 +52,8 @@
       <span aria-hidden="true">≡</span> {t('spec.section.list')}</button>
   </div>
   <div class="spec-body" id="spec-panel" role="tabpanel" aria-labelledby="spec-tab-{uiStore.specSection}">
-    {#if uiStore.specSection === 'members'}<SpecMembers />
+    {#if uiStore.specSection === 'physical'}<ProPhysicalPanel />
+    {:else if uiStore.specSection === 'members'}<SpecMembers />
     {:else if uiStore.specSection === 'prestress'}<SpecPrestressed />
     {:else if uiStore.specSection === 'supports'}<SpecSupports />
     {:else if uiStore.specSection === 'links'}<ProConstraintsTab />

@@ -72,6 +72,10 @@ export type ProCmd = {
   label?: string;
   /** Turns the icon, for a force about a perpendicular axis. */
   rotate?: number;
+  /** The name where a long one does not fit, a phone's grid cell. */
+  shortKey?: string;
+  /** One line under the name in a menu, saying what the command makes. */
+  menuDescKey?: string;
   /** Destination: which panel view this opens. */
   tab?: string;
   /**
@@ -132,7 +136,11 @@ export type ProCmd = {
  * on demand, for tools a reader reaches for now and then; the phone grid lists them as any group.
  */
 export type ProMenu = { id: string; labelKey: string; icon?: string; cmds: ProCmd[] };
-export type ProGroup = { id: string; labelKey: string; cmds: ProCmd[]; menu?: boolean; icon?: string; menus?: ProMenu[] };
+export type ProGroup = {
+  id: string; labelKey: string; cmds: ProCmd[]; menu?: boolean; icon?: string; menus?: ProMenu[];
+  /** One button that shows the command on, and lists the rest under it: the results, which are one choice. */
+  picker?: boolean;
+};
 export type ProStage = { id: string; labelKey: string; home: string; groups: ProGroup[] };
 
 /**
@@ -251,14 +259,14 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           labelKey: 'proRibbon.groupMoreTools',
           menu: true,
           cmds: [
-            { id: 'building', labelKey: 'building.title', icon: 'building', tab: 'building' },
-            { id: 'bridge', labelKey: 'bridge.title', icon: 'bridge', tab: 'bridge' },
-            { id: 'foundations', labelKey: 'fdn.title', icon: 'foundation', tab: 'foundations' },
-            { id: 'physical', labelKey: 'physical.title', icon: 'physical', tab: 'physical' },
+            { id: 'building', labelKey: 'proRibbon.cmdBuilding', shortKey: 'building.title', menuDescKey: 'proRibbon.cmdBuildingDesc', icon: 'building', tab: 'building' },
+            { id: 'bridge', labelKey: 'proRibbon.cmdBridge', shortKey: 'bridge.title', menuDescKey: 'proRibbon.cmdBridgeDesc', icon: 'bridge', tab: 'bridge' },
+            { id: 'foundations', labelKey: 'proRibbon.cmdFoundations', shortKey: 'fdn.title', menuDescKey: 'proRibbon.cmdFoundationsDesc', icon: 'foundation', tab: 'foundations' },
             {
               id: 'generators',
               labelKey: 'proRibbon.cmdGenerators',
               descKey: 'proRibbon.cmdGeneratorsDesc',
+              menuDescKey: 'proRibbon.cmdGeneratorsMenuDesc',
               icon: 'examples',
               tab: 'generators',
             },
@@ -344,6 +352,7 @@ function allProStages(ctx: ProStageContext): ProStage[] {
         {
           id: 'diagrams',
           labelKey: 'ribbon.tabResults',
+          picker: true,
           cmds: [
             { id: 'none', labelKey: 'ribbon.noDiagram', icon: 'none', diagram: 'none', enabled: () => solved },
             { id: 'deformed', labelKey: 'ribbon.deformed', icon: 'deformed', diagram: 'deformed', enabled: () => solved },
@@ -379,9 +388,9 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           labelKey: 'proRibbon.groupOutput',
           cmds: [
             { id: 'report', labelKey: 'pro.reportBtn', icon: 'project', action: onReport, enabled: () => canReport },
-            { id: 'steelSheets', labelKey: 'steelSheet.cmd', descKey: 'steelSheet.cmdDesc', icon: 'section', tab: 'steelSheets' },
+            { id: 'steelSheets', labelKey: 'steelSheet.cmd', descKey: 'steelSheet.cmdDesc', icon: 'sheetSteel', tab: 'steelSheets' },
             ...(__PUBLIC_FEATURES__.proRcSheets ? [{
-              id: 'rcSheets', labelKey: 'rcSheets.cmd', descKey: 'rcSheets.cmdDesc', icon: 'data', tab: 'rcSheets', testing: true,
+              id: 'rcSheets', labelKey: 'proRibbon.cmdRcSheets', descKey: 'rcSheets.cmdDesc', icon: 'sheetConcrete', tab: 'rcSheets', testing: true,
             } satisfies ProCmd] : []),
           ],
         },

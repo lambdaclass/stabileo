@@ -62,13 +62,17 @@ test.describe('@smoke Model — Organize, Draw, the tools on demand, and Code on
     expect(draw).toEqual(['pr-cmd-nodes', 'pr-cmd-elements', 'pr-cmd-shells', 'pr-cmd-transform', 'pr-cmd-edit']);
     expect(await groupOf(page, 'code')).toBe('automate');
     // The design-oriented tools are not on the ribbon until asked for.
-    for (const c of ['building', 'bridge', 'foundations', 'physical', 'generators']) await expect(page.getByTestId(`pr-cmd-${c}`), c).toHaveCount(0);
+    for (const c of ['building', 'bridge', 'foundations', 'generators']) await expect(page.getByTestId(`pr-cmd-${c}`), c).toHaveCount(0);
     await openMoreTools(page);
-    for (const c of ['building', 'bridge', 'foundations', 'physical', 'generators']) expect(await groupOf(page, c), c).toBe('automate');
+    for (const c of ['building', 'bridge', 'foundations', 'generators']) expect(await groupOf(page, c), c).toBe('automate');
     const more = await page.locator('[data-testid="pr-more-list-moreTools"] button[data-testid^="pr-cmd-"]')
       .evaluateAll((n) => n.map((x) => x.getAttribute('data-testid')));
     // Generators close the group.
-    expect(more).toEqual(['pr-cmd-building', 'pr-cmd-bridge', 'pr-cmd-foundations', 'pr-cmd-physical', 'pr-cmd-generators']);
+    expect(more).toEqual(['pr-cmd-building', 'pr-cmd-bridge', 'pr-cmd-foundations', 'pr-cmd-generators']);
+    // The physical elements are Specifications' first part, not a tool of their own.
+    await page.keyboard.press('Escape');
+    await page.getByTestId('pr-cmd-specifications').click();
+    await expect(page.getByTestId('spec-section-physical')).toBeVisible();
   });
 
   test('opens the generators panel, and exists exactly once', async ({ pro: page }) => {
@@ -183,8 +187,8 @@ test.describe('@smoke Design — the 3-D reinforcement is gated, and says what i
  * Portuguese is a section a Portuguese user cannot navigate.
  */
 for (const [locale, words] of [
-  ['es', { generators: /^dibujar$/i, more: /^m.s herramientas$/i, button: /^generadores$/i, concrete: /hormig/i, steel: /^acero$/i, list: /^lista$/i, detail: /^armaduras 3d$/i, profiles: /^perfiles$/i, joints: /^uniones met.licas$/i }],
-  ['pt', { generators: /^desenhar$/i, more: /^mais ferramentas$/i, button: /^geradores$/i, concrete: /concreto/i, steel: /^a.o$/i, list: /^lista$/i, detail: /^armaduras 3d$/i, profiles: /^perfis$/i, joints: /^liga..es met.licas$/i }],
+  ['es', { generators: /^dibujar$/i, more: /^modeladores$/i, button: /^generadores$/i, concrete: /hormig/i, steel: /^acero$/i, list: /^lista$/i, detail: /^armaduras 3d$/i, profiles: /^perfiles$/i, joints: /^uniones met.licas$/i }],
+  ['pt', { generators: /^desenhar$/i, more: /^modeladores$/i, button: /^geradores$/i, concrete: /concreto/i, steel: /^a.o$/i, list: /^lista$/i, detail: /^armaduras 3d$/i, profiles: /^perfis$/i, joints: /^liga..es met.licas$/i }],
 ] as const) {
   test.describe(`the hierarchy keeps its names in ${locale}`, () => {
     test.use({ appLocale: locale });

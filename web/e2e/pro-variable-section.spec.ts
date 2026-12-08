@@ -2,7 +2,7 @@
  * A member of variable section, from Specifications: two sections of one family at its ends, the
  * transition the analysis will use, and a solve that reports the member as one with its diagrams.
  */
-import { test, expect, CURRENT_STAMP } from './fixtures';
+import { test, expect, CURRENT_STAMP, resultCmd } from './fixtures';
 
 const cantilever = {
   version: '2.0', name: 'haunch', timestamp: '2026-01-01T00:00:00.000Z', analysisMode: 'pro',
@@ -36,9 +36,8 @@ test.describe('@smoke members of variable section', () => {
 
     await page.getByTestId('pr-stage-analyse').click();
     await page.getByTestId('pr-cmd-solve').click();
-    const my = page.getByTestId('pr-cmd-momentY');
-    await expect(my).toBeEnabled();
-    await my.click();
+    await expect(page.getByTestId('pr-more-diagrams')).toBeEnabled();
+    await (await resultCmd(page, 'momentY')).click();
     await expect.poll(() => page.evaluate(() => window.__stabileo.diagramMembers())).toBeGreaterThan(0);
   });
 });

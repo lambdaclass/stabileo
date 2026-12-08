@@ -1,5 +1,5 @@
 import { BUILD_FEATURES } from './build-features';
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, resultCmd } from './fixtures';
 if (BUILD_FEATURES.proRcSheets) {
 
   test.use({ appLocale: 'es' });
@@ -13,7 +13,7 @@ if (BUILD_FEATURES.proRcSheets) {
     const secondary = page.getByTestId('split-view').locator('canvas');
     await expect(secondary).toBeVisible();
     await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-stress').click();
+    await (await resultCmd(page, 'stress')).click();
     await page.getByTestId('pro-stress-members').uncheck();
     const legend = page.locator('.shell-legend');
     await expect(legend).toBeVisible();

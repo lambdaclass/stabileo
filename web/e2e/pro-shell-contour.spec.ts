@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import * as XLSX from 'xlsx';
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, resultCmd } from './fixtures';
 
 /**
  * The shell contour, on the model it exists for.
@@ -20,7 +20,7 @@ test.describe('@smoke PRO — the shell contour opens on something worth looking
     await page.getByTestId('pr-stage-analyse').click();
     /* Stress is one command now: the "Colour maps" group is gone, because a
        colour map is a way of DRAWING a quantity rather than a quantity. */
-    await page.getByTestId('pr-cmd-stress').click();
+    await (await resultCmd(page, 'stress')).click();
     await page.getByTestId('pro-stress-members').uncheck();
 
     /* First, not second: in stress mode the variable dropdown is gone —
@@ -69,7 +69,7 @@ test.describe('@smoke PRO — the shell contour opens on something worth looking
     await loadModel(page, 'mat-foundation');
     await solveModel(page);
     await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-stress').click();
+    await (await resultCmd(page, 'stress')).click();
     await page.getByTestId('pro-stress-members').uncheck();
     await expect.poll(() => page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
     for (const visible of [false, true]) {
@@ -87,7 +87,7 @@ test.describe('@smoke PRO — the shell contour opens on something worth looking
     await page.getByTestId('pr-stage-analyse').click();
     /* Stress is one command now: the "Colour maps" group is gone, because a
        colour map is a way of DRAWING a quantity rather than a quantity. */
-    await page.getByTestId('pr-cmd-stress').click();
+    await (await resultCmd(page, 'stress')).click();
     await page.getByTestId('pro-stress-members').uncheck();
 
     /* First, not second: in stress mode the variable dropdown is gone —

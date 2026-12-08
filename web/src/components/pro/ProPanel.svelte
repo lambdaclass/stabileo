@@ -49,7 +49,6 @@
   import ProGridPanel from './ProGridPanel.svelte';
   import ProEditPanel from './ProEditPanel.svelte';
   import ProGroupsPanel from './ProGroupsPanel.svelte';
-  import ProPhysicalPanel from './ProPhysicalPanel.svelte';
   import ProBuildingPanel from './ProBuildingPanel.svelte';
   import ProBridgePanel from './ProBridgePanel.svelte';
   import ProFoundationModelPanel from './ProFoundationModelPanel.svelte';
@@ -224,7 +223,7 @@
     connections: 'proRibbon.cmdSteelJoints', diagnostics: 'pro.tabDiagnostics',
     otherCodes: 'proRibbon.groupOtherCodes',
     steelSheets: 'steelSheet.cmd',
-    ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'rcSheets.cmd' } : {}),
+    ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'proRibbon.cmdRcSheets' } : {}),
     // Same rule for the two metallic destinations: the heading repeats the ribbon command
     // (`proRibbon.cmdGenerators` / `proRibbon.cmdSteelProfiles`), not the fallback
     // "Nodes" the map used to produce for both.
@@ -329,8 +328,6 @@
           <ProEditPanel />
         {:else if activeTab === 'groups'}
           <ProGroupsPanel />
-        {:else if activeTab === 'physical'}
-          <ProPhysicalPanel />
         {:else if activeTab === 'building'}
           <ProBuildingPanel />
         {:else if activeTab === 'bridge'}

@@ -23,7 +23,7 @@
   /* Built on the first query long enough to search the texts, again only for another language, dropped when the search closes. */
   const wantDeep = $derived(open && query.trim().length >= 3);
   const deepIndex = $derived.by(() => { void i18n.locale; return wantDeep ? untrack(buildDeepIndex) : null; });
-  const TAB_TITLE: Record<string, string> = { results: 'ribbon.results', settings: 'config.title', project: 'ribbon.project', advanced: 'advanced.title' };
+  const TAB_TITLE: Record<string, string> = { results: 'ribbon.results', settings: 'config.title', project: 'ribbon.project', advanced: 'advanced.title', physical: 'physical.title' };
   const related = $derived.by(() => {
     if (!deepIndex) return [];
     const out: { cmd: ProCmd; label: string; path: string; enabled: boolean; deep: true }[] = [];

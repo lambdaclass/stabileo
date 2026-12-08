@@ -6,7 +6,7 @@ import { BUILD_FEATURES } from './build-features';
  * selection utilities, model tools and the project's data. The numbers are pinned in the unit
  * suites; this checks that each control drives them.
  */
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, resultCmd } from './fixtures';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -64,7 +64,7 @@ test.describe('@smoke PRO results, report, view and tools', () => {
 
   test('shell contours in bands, and a result along a line', async ({ pro: page }) => {
     await results(page, 'mat-foundation');
-    await page.getByTestId('pr-cmd-stress').click();
+    await (await resultCmd(page, 'stress')).click();
     await page.getByTestId('pro-stress-shells').check();
     await expect(page.getByTestId('shell-contour-options')).toBeVisible();
     await page.getByTestId('contour-bands').selectOption('8');

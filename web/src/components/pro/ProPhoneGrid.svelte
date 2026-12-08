@@ -50,7 +50,7 @@
                         <span class="pm-cell-icon">
                           <Icon name={c.icon ?? 'data'} size={20} rotate={c.rotate ?? 0} />
                         </span>
-                        <span class="pm-cell-label" class:symbol={!!c.label}>{c.label ?? t(c.labelKey)}</span>
+                        <span class="pm-cell-label" class:symbol={!!c.label}>{c.label ?? t(c.shortKey ?? c.labelKey)}</span>
                     </button>
                   {/each}
                   {#if g.id === 'diagrams'}

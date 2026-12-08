@@ -20,7 +20,7 @@
  * values), which is not in the DOM.
  */
 import { BUILD_PUBLIC_LOCALES, BUILD_OFFERED_LOCALES } from './build-locales';
-import { test, expect, bootPro, loadModel, alSection, PRO_URL } from './fixtures';
+import { test, expect, bootPro, loadModel, alSection, PRO_URL, resultCmd } from './fixtures';
 import type { Page } from '@playwright/test';
 import es from '../src/lib/i18n/locales/es';
 import en from '../src/lib/i18n/locales/en';
@@ -194,8 +194,8 @@ for (const locale of LOCALES) {
       await page.getByTestId('pr-stage-analyse').click();
       await page.getByTestId('pr-cmd-solve').click();
       await solved(page, before);
-      await expect(page.getByTestId('pr-cmd-axial')).toBeEnabled();
-      await page.getByTestId('pr-cmd-axial').click();
+      await expect(page.getByTestId('pr-more-diagrams')).toBeEnabled();
+      await (await resultCmd(page, 'axial')).click();
       await expectNoRawKeys(page, `PRO results (${locale})`);
 
       await page.getByTestId('pr-stage-model').click();

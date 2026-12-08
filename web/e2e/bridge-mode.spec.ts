@@ -3,7 +3,7 @@
  * girder by girder, with the workbench docked under the model. The engineering is pinned in
  * `lib/bridge/__tests__`; this checks the panel drives it end to end.
  */
-import { test, expect, ribbonCmd } from './fixtures';
+import { test, expect, ribbonCmd, resultCmd } from './fixtures';
 
 test.use({ viewport: { width: 1400, height: 900 } });
 
@@ -74,8 +74,8 @@ test.describe('@smoke bridge mode', () => {
     await expect(page.getByTestId('bridge-dirty')).toBeVisible();
 
     await page.getByTestId('pr-stage-analyse').click();
-    await expect(page.getByTestId('pr-cmd-deformed')).toBeEnabled({ timeout: 45_000 });
-    await page.getByTestId('pr-cmd-momentY').click();
+    await expect(page.getByTestId('pr-more-diagrams')).toBeEnabled({ timeout: 45_000 });
+    await (await resultCmd(page, 'momentY')).click();
     await expect.poll(() => page.evaluate(() => window.__stabileo.diagramType())).toBe('momentY');
   });
 

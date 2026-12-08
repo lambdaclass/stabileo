@@ -32,7 +32,7 @@ describe('the command search over the panels\' texts', () => {
     const ix = buildDeepIndex();
     expect(ix.rows.length).toBeGreaterThan(1000);
     const dests = new Set(ix.rows.map((r) => r.dest));
-    for (const d of ['building', 'physical', 'tab:advanced', 'loads', 'code', 'diagnostics', 'tab:results']) expect(dests.has(d), d).toBe(true);
+    for (const d of ['building', 'tab:physical', 'tab:advanced', 'loads', 'code', 'diagnostics', 'tab:results']) expect(dests.has(d), d).toBe(true);
     expect(ix.rows.every((r) => !/\{[^}]*\}/.test(r.text))).toBe(true);
     expect(searchDeep(ix, 'stair').map((h) => h.dest)).toContain('building');
   });

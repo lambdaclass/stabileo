@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { BUILD_FEATURES } from './build-features';
 import type { GlobalSolveOutcome } from '../src/lib/engine/live-calc';
 import { plateMeshExample } from '../src/lib/store/__tests__/fixtures/plate-mesh-example';
@@ -941,12 +941,12 @@ export async function clickStage(page: Page, stage: string): Promise<void> {
 }
 
 /**
- * The model ribbon's tools for building and design (the building constructor, the foundations,
- * the physical elements, the generators) are behind «More tools» (`ProGroup.menu`), opened on
- * demand. Every other command is on the ribbon itself. This presses a ribbon command wherever it
- * lives, opening that menu first when the command is inside it.
+ * The model ribbon's modelers (building, bridge, foundations, generators) are behind «Modelers»
+ * (`ProGroup.menu`), opened on demand; the physical elements are Specifications' first part.
+ * Every other command is on the ribbon itself. This presses a ribbon command wherever it lives,
+ * opening that menu, or that part, first.
  */
-export const MORE_TOOLS = ['building', 'bridge', 'foundations', 'physical', 'generators'] as const;
+export const MORE_TOOLS = ['building', 'bridge', 'foundations', 'generators'] as const;
 /*
  * The Design stage's commands are places of the desk (interface A); the ribbon draws them only
  * while the desk is not on screen. A spec that pressed one goes to its place instead.
@@ -955,7 +955,20 @@ const DESIGN_CMD: Record<string, DesignPlace> = {
   design: 'list', designList: 'list', designData: 'designData', designPrepare: 'prepare', steel: 'steel',
   connections: 'connections', otherCodes: 'otherCodes', detailing: 'detailing', documents: 'documents',
 };
+/** A result of the Analyse stage, which the ribbon lists under one button: opens that list first when the result is not in view. */
+export async function resultCmd(page: Page, id: string): Promise<Locator> {
+  const cmd = page.getByTestId(`pr-cmd-${id}`);
+  if (!(await cmd.isVisible())) await page.getByTestId('pr-more-diagrams').click();
+  return cmd;
+}
+
 export async function ribbonCmd(page: Page, id: string): Promise<void> {
+  if (id === 'physical') {
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-specifications').click();
+    await page.getByTestId('spec-section-physical').click();
+    return;
+  }
   if (DESIGN_CMD[id] && !(await page.getByTestId(`pr-cmd-${id}`).isVisible())) { await designPlace(page, DESIGN_CMD[id]!); return; }
   const cmd = page.getByTestId(`pr-cmd-${id}`);
   if ((MORE_TOOLS as readonly string[]).includes(id) && !(await cmd.isVisible())) {

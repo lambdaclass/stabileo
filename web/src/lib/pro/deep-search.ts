@@ -9,7 +9,7 @@ import { textsIn } from '../i18n/store.svelte';
 const TOPICS: Record<string, string> = {
   building: 'building', stair: 'building', storeys: 'building', plan: 'building',
   fdn: 'foundations', fdnEd: 'foundations', footing: 'foundations', geotechnical: 'foundations',
-  physical: 'physical', sfl: 'physical', joist: 'physical',
+  physical: 'tab:physical', sfl: 'tab:physical', joist: 'tab:physical',
   plates: 'shells', shell: 'shells', mesher: 'shells', surface: 'shells',
   mat: 'materials', material: 'materials',
   spec: 'specifications', behaviour: 'specifications',

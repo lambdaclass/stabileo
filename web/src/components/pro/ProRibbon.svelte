@@ -338,9 +338,15 @@
     data-testid="pr-cmd-{c.id}"
   >
     <span class="pr-icon"><Icon name={c.icon ?? 'data'} rotate={c.rotate ?? 0} size={20} /></span>
+    {#if inMenu && c.label}
+      <span class="pr-menu-sym">{c.label}</span><span class="pr-cmd-label">{t(c.labelKey)}</span>
+    {:else if inMenu && c.menuDescKey}
+      <span class="pr-menu-text"><span class="pr-cmd-label">{t(c.labelKey)}</span><span class="pr-menu-desc">{t(c.menuDescKey)}</span></span>
+    {:else}
     <span class="pr-cmd-label" class:symbol={!!c.label}>
       {c.label ?? (c.id === 'solve' && isSolving ? t('pro.solving') : t(c.labelKey))}
     </span>
+    {/if}
     {#if c.testing}<span class="pr-cmd-testing" data-testid="pr-cmd-testing-{c.id}">{t('rcSheets.testingBadge')}</span>{/if}
   </button>
   <!--
@@ -360,7 +366,7 @@
 
 {#snippet moreMenu(g: { id: string; labelKey: string; icon?: string; cmds: ProCmd[] }, live = true)}
   {#if !live}
-    <button type="button" class="pr-cmd" tabindex="-1"><span class="pr-icon"><Icon name={g.icon ?? 'data'} size={20} /></span><span class="pr-cmd-label" data-text="{t(g.labelKey)} ▾"></span></button>
+    <button type="button" class="pr-cmd" tabindex="-1"><span class="pr-icon"><Icon name={g.icon ?? 'data'} size={20} /></span><span class="pr-cmd-label" data-text="{t(g.labelKey)} ▾"></span></button>
   {:else}
   <!-- Tools on demand: one button, its commands in a list under it (see `ProGroup.menu`). -->
   <div class="pr-more">
@@ -374,7 +380,7 @@
       data-testid="pr-more-{g.id}"
     >
       <span class="pr-icon"><Icon name={g.icon ?? 'data'} size={20} /></span>
-      <span class="pr-cmd-label">{t(g.labelKey)} ▾</span>
+      <span class="pr-cmd-label">{t(g.labelKey)} ▾</span>
     </button>
     {#if moreOpen === g.id}
       <div class="pr-more-list" role="menu" aria-label={t(g.labelKey)} style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
@@ -408,13 +414,45 @@
   </div>
 {/snippet}
 
+{#snippet resultsPicker(g: ProStage['groups'][number], live: boolean)}
+  {@const current = g.cmds.find((c) => isOn(c)) ?? g.cmds[0]!}
+  {@const faceText = current.label ?? t(current.labelKey)}
+  {#if !live}
+    <button type="button" class="pr-cmd pr-pick" tabindex="-1"><span class="pr-icon"><Icon name="deformed" size={20} /></span><span class="pr-cmd-label" data-text="{t('ribbon.deformed')} ▾"></span></button>
+  {:else}
+    <div class="pr-more">
+      <button
+        class="pr-cmd pr-pick"
+        class:active={current.id !== 'none' && isOn(current)}
+        aria-haspopup="menu"
+        aria-expanded={moreOpen === g.id}
+        disabled={!g.cmds.some((c) => !c.enabled || c.enabled())}
+        onclick={(e) => toggleMore(g.id, e.currentTarget)}
+        title="{t('proRibbon.resultsPick')}: {t(current.labelKey)}"
+        data-testid="pr-more-{g.id}"
+        data-current={current.id}
+      >
+        <span class="pr-icon"><Icon name={current.icon ?? 'data'} rotate={current.rotate ?? 0} size={20} /></span>
+        <span class="pr-cmd-label" class:symbol={!!current.label}>{faceText} ▾</span>
+      </button>
+      {#if moreOpen === g.id}
+        <div class="pr-more-list pr-pick-list" role="menu" aria-label={t(g.labelKey)} style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
+          {#each g.cmds as c (c.id)}{@render cmd(c, true)}{/each}
+        </div>
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
 {#snippet stageRow(st: ProStage, live: boolean)}
   {@const gs = groupsOf(st)}
   {@const menu = st.groups.find((g) => g.menu)}
   {#each gs as g (g.id)}
     <section class="pr-group" data-group={live ? g.id : undefined}>
       <div class="pr-cmds">
-        {#if g.menus}
+        {#if g.picker}
+          {@render resultsPicker(g, live)}
+        {:else if g.menus}
           <div class="pr-menus-each">{#each g.menus as mm (mm.id)}{@render moreMenu(mm, live)}{/each}</div>
           <div class="pr-menus-one">{@render moreMenu({ id: g.id, labelKey: g.labelKey, icon: g.icon, cmds: g.cmds }, live)}</div>
         {:else}
@@ -557,6 +595,8 @@
 
 <style>
   .pro-ribbon {
+    /* Eight pixels over Basic's: a command's name takes two lines, so every cell is near one width. */
+    --pr-body-h: calc(var(--st-ribbon-body-h) + 8px);
     display: flex;
     align-items: stretch;
     background: var(--st-surface);
@@ -609,7 +649,7 @@
     gap: 2px;
     align-self: center;
     width: 116px;
-    height: calc(var(--st-ribbon-body-h) - 12px);
+    height: calc(var(--pr-body-h) - 12px);
     margin: 0 0 0 6px;
   }
   /* No box of its own: the active stage fades into the commands it leads to, so the two read as one. */
@@ -663,25 +703,38 @@
     align-items: stretch;
     flex: 1;
     min-width: 0;
-    height: var(--st-ribbon-body-h);
+    height: var(--pr-body-h);
     padding: 0.2rem 0.4rem 0;
     overflow: hidden;
   }
 
   /* The steps `fit()` takes for the commands, each keeping the ones before it. */
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='1'], [data-fit='2'], [data-fit='3']) .pr-group { padding-left: 0.25rem; padding-right: 0.25rem; }
-  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='1'], [data-fit='2']) .pr-cmd { min-width: 40px; padding-left: 0.2rem; padding-right: 0.2rem; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd-label { white-space: normal; max-width: 5.2rem; font-size: 0.6rem; line-height: 1.05; text-align: center; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd { min-width: 36px; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='3'], [data-fit='4']) .pr-cmd-label { display: none; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='3'] .pr-cmd { min-width: 32px; padding-left: 0.2rem; padding-right: 0.2rem; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='4'], [data-fit='5'], [data-fit='6']) .pr-group-label { display: none; }
   :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='4'] .pr-group { padding-left: 0.2rem; padding-right: 0.2rem; }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='4'] .pr-cmd { min-width: 30px; padding-left: 0.15rem; padding-right: 0.15rem; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-group { padding-left: 0.1rem; padding-right: 0.1rem; }
-  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmd { min-width: 24px; padding-left: 0.05rem; padding-right: 0.05rem; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmds { gap: 0; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6']) .pr-sub-label { display: none; }
+  /*
+   * Every command of the stage is one cell wide, at each step: a name of two words or more takes
+   * two lines, broken between words, and only a single word longer than the cell widens it.
+   */
+  :is(.pr-groups, .pr-tail, .pr-copy) { --pr-cell: 66px; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='1'] { --pr-cell: 58px; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] { --pr-cell: 50px; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='3'] { --pr-cell: 34px; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='4'] { --pr-cell: 30px; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) { --pr-cell: 26px; }
+  :is(.pr-groups, .pr-tail, .pr-copy) .pr-cmd:not(.pr-menu-item) { min-width: var(--pr-cell); padding-left: 0.1rem; padding-right: 0.1rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='0'], [data-fit='1'], [data-fit='2']) .pr-cmd:not(.pr-menu-item) .pr-cmd-label {
+    min-width: min-content;
+    max-width: calc(var(--pr-cell) - 0.2rem);
+    white-space: normal;
+    line-height: 1.08;
+    text-align: center;
+  }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd:not(.pr-menu-item) .pr-cmd-label { font-size: 0.6rem; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmd-label { display: none; }
   .pr-menus-each { display: contents; }
   .pr-menus-one { display: none; }
@@ -713,7 +766,7 @@
   .pr-settings-empty { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
 
   /* Solve, at the end of Model's row whatever the width. */
-  .pr-tail { flex: none; display: flex; align-items: stretch; height: var(--st-ribbon-body-h); padding: 0.2rem 0 0; }
+  .pr-tail { flex: none; display: flex; align-items: stretch; height: var(--pr-body-h); padding: 0.2rem 0 0; }
   .pr-group.pr-go { border-left: 1px solid var(--st-hair); border-right: none; }
   .pr-go-btn { color: var(--st-text); }
   .pr-go-btn .pr-icon { color: var(--st-accent); }
@@ -778,7 +831,7 @@
     flex-direction: column;
     align-items: center;
     gap: 0.15rem;
-    min-width: 52px;
+    min-width: 58px;
     background: none;
     border: 1px solid transparent;
     border-radius: var(--st-radius);
@@ -813,6 +866,11 @@
   }
   .pr-more-list .pr-cmd.pr-menu-item { flex-direction: row; justify-content: flex-start; gap: 0.5rem; min-width: 0; padding: 0.3rem 0.5rem; }
   .pr-more-list .pr-cmd.pr-menu-item .pr-cmd-label { display: inline; }
+  .pr-menu-sym { min-width: 1.8rem; font-family: var(--st-mono); font-size: 0.74rem; color: var(--st-text); }
+  .pr-cmd.active .pr-menu-sym { color: inherit; }
+  .pr-menu-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
+  .pr-menu-text .pr-cmd-label { font-weight: 600; color: var(--st-text); }
+  .pr-menu-desc { max-width: 19rem; font-size: 0.66rem; line-height: 1.3; color: var(--st-text-3); white-space: normal; }
   .pr-cmd-label { white-space: nowrap; }
   .pr-cmd-testing { padding: 0 4px; border: 1px solid var(--st-warn); border-radius: 3px; background: color-mix(in srgb, var(--st-warn) 14%, transparent); color: var(--st-text); font-size: 0.56rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
 

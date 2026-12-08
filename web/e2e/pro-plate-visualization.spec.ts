@@ -3,7 +3,7 @@
  * on a face, averaged per physical plate, principal moments with their directions and the extremes
  * written on the model, and the value read under the pointer.
  */
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, resultCmd } from './fixtures';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -15,7 +15,7 @@ test('@smoke a raft read as forces, faces, principal directions and extremes', a
   await solveModel(page);
   expect(await page.evaluate(() => window.__stabileo.quadIds()), 'the raft uses its original shells').toEqual(shells);
   await page.getByTestId('pr-stage-analyse').click();
-  await page.getByTestId('pr-cmd-stress').click();
+  await (await resultCmd(page, 'stress')).click();
   await page.getByTestId('pro-stress-shells').check();
   const options = page.getByTestId('shell-contour-options');
   await expect(options).toBeVisible();

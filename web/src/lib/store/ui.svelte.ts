@@ -69,8 +69,8 @@ export type { ElementColorMode } from '../viewport/element-colour';
 import type { ElementColorMode } from '../viewport/element-colour';
 
 /** The parts of PRO's Specifications, and what each one selects. */
-export type SpecSection = 'members' | 'prestress' | 'supports' | 'links' | 'surfaces' | 'placement' | 'analysis' | 'list';
-const SPEC_SELECT = { members: 'elements', prestress: 'elements', supports: 'supports', links: 'nodes', surfaces: 'shells', placement: 'elements', analysis: 'elements', list: 'elements' } as const;
+export type SpecSection = 'physical' | 'members' | 'prestress' | 'supports' | 'links' | 'surfaces' | 'placement' | 'analysis' | 'list';
+const SPEC_SELECT = { physical: 'elements', members: 'elements', prestress: 'elements', supports: 'supports', links: 'nodes', surfaces: 'shells', placement: 'elements', analysis: 'elements', list: 'elements' } as const;
 export type SupportType = 'fixed' | 'pinned' | 'rollerX' | 'rollerY' | 'rollerZ' | 'guidedX' | 'guidedZ' | 'spring';
 
 // 3D-specific types
@@ -1290,6 +1290,8 @@ function createUIStore() {
       // Constraints and connectors are edited in Specifications › Links; the old destination
       // still leads there.
       if (v === 'constraints') { specSection = 'links'; v = 'specifications'; }
+      // The physical elements are a part of Specifications, the first.
+      if (v === 'physical') { specSection = 'physical'; v = 'specifications'; }
       proActiveTab = v;
       if (v === 'specifications') { applySelectMode(SPEC_SELECT[specSection]); return; }
       // Auto-align selectMode when entering a geometry subsection so that
