@@ -108,25 +108,41 @@ function quantile(values: ArrayLike<number>, q: number): number {
   return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : 0;
 }
 
+const lineCells = new WeakMap<Topology, number[]>();
+function linesOf(topology: Topology): number[] {
+  let cells = lineCells.get(topology);
+  if (!cells) {
+    cells = [...topology.springs, ...topology.cables];
+    lineCells.set(topology, cells);
+  }
+  return cells;
+}
+
+const netValues = new WeakMap<Topology, ViewerField>();
 function netField(topology: Topology): ViewerField {
+  const cached = netValues.get(topology);
+  if (cached) return cached;
   const springs = topology.springs.length / 2;
   const values: number[] = [];
   for (let k = 0; k < springs; k++) values.push(topology.gridLine[k] ? 0.55 : 0.12);
   for (let k = 0; k < topology.cables.length / 2; k++) values.push(1);
-  return { cells: [...topology.springs, ...topology.cables], cellSize: 2, values, perCell: true, range: { min: 0, max: 1 }, colourMap: 'sequential', hideCell: null, geometryOnly: true };
+  const field: ViewerField = { cells: linesOf(topology), cellSize: 2, values, perCell: true, range: { min: 0, max: 1 }, colourMap: 'sequential', hideCell: null, geometryOnly: true };
+  netValues.set(topology, field);
+  return field;
 }
 
-function lineField(springs: ArrayLike<number>, cables: ArrayLike<number>, springValues: ArrayLike<number>): ViewerField {
+function lineField(topology: Topology, springValues: ArrayLike<number>): ViewerField {
+  const cables = topology.cables;
   const max = quantile(springValues, 0.98);
   const min = quantile(springValues, 0.02);
   const values = Array.from(springValues);
   for (let k = 0; k < cables.length / 2; k++) values.push(max);
-  return { cells: [...Array.from(springs), ...Array.from(cables)], cellSize: 2, values, perCell: true, range: { min, max: Math.max(max, min + 1e-9) }, colourMap: 'sequential', hideCell: null };
+  return { cells: linesOf(topology), cellSize: 2, values, perCell: true, range: { min, max: Math.max(max, min + 1e-9) }, colourMap: 'sequential', hideCell: null };
 }
 
 export function viewerField(field: FieldId, topology: Topology, positions: ArrayLike<number>, fields: Fields | null): ViewerField {
   if (field === 'net' && topology.gridLine.length) return netField(topology);
-  if (field === 'tension' || field === 'net' || !fields) return lineField(topology.springs, topology.cables, fields?.springForce ?? memberLengths(positions, topology.springs));
+  if (field === 'tension' || field === 'net' || !fields) return lineField(topology, fields?.springForce ?? memberLengths(positions, topology.springs));
   if (field === 'emg' || field === 'fr' || field === 'stress') {
     const raw = field === 'emg' ? fields.eMinusG : field === 'fr' ? fields.fRatio : fields.minStress;
     const values = raw.map((v) => (Number.isFinite(v) ? v : 0));

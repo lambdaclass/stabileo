@@ -37,6 +37,11 @@ per grid cell, the twist ratio |f| / (|f| + (|e| + |g|)/2) from second differenc
 a mean-curvature index |H| / max(|H|, √(H² − K)) from a least-squares quadratic fit to each node's
 5 × 5 neighbourhood (independent of the springs), and the smallest principal membrane stress.
 
+In the browser bundle (`wasm/src/lib.rs`), spring and cable nets hand over to the Newton solve once
+the relaxation residual is below 0.1 (retried at a tenth of the residual if it fails), and a warm
+start from the previous shape that has not converged after 8 000 iterations restarts from the cold
+initial state. The validation runs relaxation and Newton separately.
+
 ## Reference run
 
 `reference/` holds our harness: `PStub.java` (Processing's `random(low, high)` and `randomSeed`,

@@ -38,6 +38,8 @@ async function run(request: Extract<Request, { type: 'run' }>) {
   self.postMessage({ type: 'topology', run: request.run, topology });
   let chunk = 20;
   let last = 0;
+  const started = performance.now();
+  let stalled = false;
   for (;;) {
     const t = performance.now();
     const done = sim.step(chunk);
@@ -46,16 +48,17 @@ async function run(request: Extract<Request, { type: 'run' }>) {
     if (current !== request.run) return;
     const residual = sim.residual();
     if (!(residual < 1e6)) break;
-    if (done || performance.now() - last > 45) {
+    if (done || performance.now() - last > 80) {
       last = performance.now();
       self.postMessage({ type: 'frame', run: request.run, positions: sim.positions(), iteration: sim.iterations(), residual });
     }
     if (done) break;
+    if (performance.now() - started > 30000) { stalled = true; break; }
     await pause();
     if (current !== request.run) return;
   }
   self.postMessage({
-    type: 'done', run: request.run, converged: sim.converged(), iteration: sim.iterations(), residual: sim.residual(),
+    type: 'done', run: request.run, stalled, converged: sim.converged(), iteration: sim.iterations(), residual: sim.residual(),
     positions: sim.positions(), history: sim.history(), fields: sim.converged() ? JSON.parse(sim.fields()) : null,
   });
 }

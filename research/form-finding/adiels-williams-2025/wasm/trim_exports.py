@@ -8,7 +8,7 @@ else (and the code only it reaches) is removed by wasm-metadce.
 """
 import json, sys
 
-KEEP = ("simulation_", "__wbg_simulation", "__wbindgen", "memory")
+KEEP = ("simulation_", "__wbg_simulation", "__wbindgen", "__externref", "memory")
 
 
 def leb(b, i):

@@ -2,6 +2,7 @@ use form_finding_adiels_williams_2025::{
     cases::{build, Model, Params},
     export, metrics,
     net::{Relaxation, P3},
+    newton,
 };
 use serde_json::json;
 use wasm_bindgen::prelude::*;
@@ -10,6 +11,10 @@ use wasm_bindgen::prelude::*;
 pub struct Simulation {
     model: Model,
     relax: Relaxation,
+    newton_threshold: f64,
+    newton_done: bool,
+    warm: bool,
+    restarted: bool,
 }
 
 fn err(e: impl ToString) -> JsError {
@@ -26,7 +31,7 @@ impl Simulation {
         options.tolerance = 1e-9;
         options.max_iterations = 400_000;
         let relax = Relaxation::new(&model.net, model.initial(), options).map_err(err)?;
-        Ok(Simulation { model, relax })
+        Ok(Simulation { model, relax, newton_threshold: 0.1, newton_done: false, warm: false, restarted: false })
     }
 
     pub fn topology(&self) -> String {
@@ -63,11 +68,48 @@ impl Simulation {
             }
         }
         self.relax.v = vec![[0.; 3]; self.relax.x.len()];
+        self.warm = true;
         Ok(())
     }
 
     pub fn step(&mut self, iterations: usize) -> bool {
-        self.relax.step(iterations)
+        let mut done = self.relax.step(iterations);
+        if self.warm && !self.relax.converged() && (self.relax.iterations > 8000 || !(self.relax.residual < 1e6)) {
+            let options = self.relax.options;
+            if let Ok(fresh) = Relaxation::new(&self.model.net, self.model.initial(), options) {
+                self.relax = fresh;
+                self.warm = false;
+                self.newton_threshold = 0.1;
+                self.restarted = true;
+                done = self.relax.step(iterations);
+            }
+        }
+        let newton_applies = !self.model.net.film.active() && self.model.net.shear.is_empty();
+        if done || self.newton_done || !newton_applies || !(self.relax.residual < self.newton_threshold) || (!self.warm && self.relax.iterations < 1500) {
+            return done;
+        }
+        match newton::solve(&self.model.net, self.relax.x.clone(), self.relax.options.tolerance, 30) {
+            Ok((x, outcome)) => {
+                self.newton_done = true;
+                self.relax.x = x;
+                self.relax.v = vec![[0.; 3]; self.relax.x.len()];
+                self.relax.residual = outcome.residual;
+                self.relax.history.push([self.relax.iterations as f64, outcome.residual]);
+                true
+            }
+            Err(_) => {
+                self.newton_threshold = self.relax.residual / 10.;
+                false
+            }
+        }
+    }
+
+    pub fn restarted(&self) -> bool {
+        self.restarted
+    }
+
+    pub fn newton_used(&self) -> bool {
+        self.newton_done
     }
 
     pub fn residual(&self) -> f64 {

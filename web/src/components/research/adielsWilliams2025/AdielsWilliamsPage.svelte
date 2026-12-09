@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import ExperimentShell from '../shell/ExperimentShell.svelte';
   import ExperimentLink from '../shell/ExperimentLink.svelte';
   import StabileoViewer from '../shell/StabileoViewer.svelte';
@@ -39,7 +39,7 @@
   let residual = $state(Number.NaN);
   let converged = $state(false);
   let history = $state.raw<number[]>([]);
-  let failure = $state<'diverged' | 'failed' | null>(null);
+  let failure = $state<'diverged' | 'stalled' | 'failed' | null>(null);
   let fit = $state<[number, number, number, number] | null>(null);
   let exportFailed = $state(false);
   let host: HTMLDivElement;
@@ -53,6 +53,19 @@
   const shownPositions = $derived(liveReady ? positions! : replay.frames[playback.shown].positions);
   const shownTopology = $derived(liveReady ? topology! : replayTopology);
   const xy = $derived(project(shownPositions, view, azimuth, tilt));
+  let base = $state.raw<{ topology: Topology; xy: Float64Array } | null>(null);
+  $effect(() => {
+    const topology = shownTopology;
+    void view; void azimuth; void tilt;
+    base = { topology, xy: untrack(() => xy) };
+  });
+  const baseXY = $derived(base && base.topology === shownTopology && base.xy.length === xy.length ? base.xy : xy);
+  const displacement = $derived.by(() => {
+    if (baseXY === xy) return null;
+    const d = new Float64Array(xy.length);
+    for (let i = 0; i < xy.length; i++) d[i] = xy[i] - baseXY[i];
+    return d;
+  });
   const shownField = $derived<FieldId>(!liveReady ? 'tension' : field === 'net' || fields ? field : 'tension');
   const vf = $derived(viewerField(shownField, shownTopology, shownPositions, liveReady ? fields : null));
   const frame = $derived(replay.frames[playback.shown]);
@@ -97,7 +110,8 @@
         if (pendingFit) { fit = bounds(project(data.positions, view, azimuth, tilt)); pendingFit = false; }
       } else if (data.type === 'done') {
         if (!data.converged || !finite(data.positions)) {
-          busy = false; source = 'cached'; failure = 'diverged'; converged = false;
+          busy = false; source = 'cached'; converged = false;
+          failure = data.stalled || params.kind !== 'hanging-shell' ? 'stalled' : 'diverged';
           if (finite(data.positions)) positions = data.positions;
           return;
         }
@@ -154,10 +168,10 @@
     playback.play();
   }
 
-  function changed() {
+  function changed(fresh = false) {
     playback.interact();
     clearTimeout(debounce);
-    debounce = setTimeout(() => run(true), 160);
+    debounce = setTimeout(() => run(!fresh), 160);
   }
 
   function selectCase(kind: Kind) {
@@ -260,7 +274,7 @@
       <div class="cases" role="group" aria-label={t.caseLabel}>
         {#each KINDS as k (k)}<button aria-pressed={source !== 'replay' && params.kind === k} onclick={() => selectCase(k)} title={t.caseHint[k]}>{t.cases[k]}</button>{/each}
       </div>
-      <StabileoViewer plane="plan" xy={xy} cells={vf.cells} cellSize={vf.cellSize} values={vf.values} perCell={vf.perCell} range={vf.range}
+      <StabileoViewer plane="plan" xy={baseXY} {displacement} deformScale={1} cells={vf.cells} cellSize={vf.cellSize} values={vf.values} perCell={vf.perCell} range={vf.range}
         colourMap={vf.colourMap} hideCell={vf.hideCell} geometryOnly={vf.geometryOnly ?? false} lineWidth={1.2} showMesh={false} view={fit} {status}
         title={t.fields[shownField]} unit={shownField === 'tension' ? t.unitForce : ''} legendFooter={shownField === 'tension' ? t.legendNote : ''}
         height="clamp(18rem, 52dvh, 32rem)" editorButton={false} oninteract={() => playback.interact()} ariaLabel={t.alt} />
