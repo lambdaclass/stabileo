@@ -299,7 +299,7 @@ const overlay: Record<string, string> = {
   "steelSheet.leftOut.composite": "Sección compuesta (acero y concreto): {ids}",
   "stress.rankineHelp": "Criterio de Rankine (máx. tensión normal):\nmax(|σ₁|, |σ₃|) ≤ fy\n\nApropiado para materiales frágiles (concreto, roca).\nPara acero, preferir Von Mises.",
   "thermalDefault.alpha": "Estas cargas de temperatura no indican coeficiente de dilatación, así que se supuso α = 12·10⁻⁶ /°C (el del acero); indicá el α del material (concreto cerca de 10·10⁻⁶, aluminio 23·10⁻⁶)",
-  "underAudit.text": "En revisión: una revisión interna detectó errores en la generación automática de cargas y en el diseño de concreto reforzado. Las correcciones siguen en curso. Verifique estos resultados de forma independiente antes de utilizarlos en un proyecto.",
+  "underAudit.text": "En revisión: una revisión interna detectó errores en la generación automática de cargas y en el diseño de concreto reforzado. Las correcciones siguen en curso. Verificá estos resultados de forma independiente antes de usarlos en un proyecto.",
   "verdict.project.title": "Estado del proyecto (miembros de concreto)",
   "wall.typeHint.basement": "Cáscaras de concreto reforzado que retienen suelo.",
   "wall.typeHint.concrete": "Cáscaras de concreto reforzado, con su rigidez y su peso.",

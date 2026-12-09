@@ -1,6 +1,5 @@
 <script lang="ts">
-  import OutdatedNotice from './components/pro/design/OutdatedNotice.svelte';
-  import { modelAuditFeatures } from './lib/provenance/under-audit';
+  import { modelAuditFeatures, underAudit } from './lib/provenance/under-audit';
   import { verificationStore } from './lib/store/verification.svelte';
   import { accountGate } from './lib/store/account-gate.svelte';
   import { editorNeedsAccount, framedByAnotherPage } from './lib/store/editor-gate';
@@ -2193,7 +2192,9 @@
         {#if __PUBLIC_FEATURES__.proPlatesUnified}
           <ModelNoticeBoard children={viewport} />
         {:else}
-          <ContainmentBanner preserveModel disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues} children={viewport} />
+          <ContainmentBanner preserveModel disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues} children={viewport}
+            underReview={!deskUi.open && !rebarWorkspace.open && underAudit([...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])])}
+            onDiagnostics={uiStore.appMode === 'pro' ? () => { uiStore.proActiveTab = 'diagnostics'; uiStore.proPanelVisible = true; } : undefined} />
         {/if}
         {#if uiStore.appMode === 'pro' || uiStore.appMode === 'basico'}<PlacementHud />{/if}
         {#if uiStore.appMode === 'pro' && !uiStore.viewerMode}<ProDrawBar />{/if}
@@ -2320,11 +2321,6 @@
         {/if}
       </main>
       {#if uiStore.appMode === 'pro' && bridgeUi.dock && (bridgeUi.beam !== null || (bridgeUi.results && bridgeData())) && !uiStore.viewerMode && !(deskDocked && deskUi.open)}<BridgeWorkbench />{/if}
-      {#if !__PUBLIC_FEATURES__.proPlatesUnified}
-        {#if !deskUi.open && !rebarWorkspace.open}
-          <OutdatedNotice audit={[...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])]} />
-        {/if}
-      {/if}
     </div>
 
     <!--

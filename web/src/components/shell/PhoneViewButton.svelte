@@ -14,7 +14,7 @@
   let pickId = $state('fit');
   let top = $state(0);
   const actions = $derived(space ? cameraActions() : cameraActions().filter((a) => a.id === 'fit'));
-  const picked = $derived(actions.find((a) => a.id === pickId) ?? actions[0]!);
+  const picked = $derived(actions.find((a) => a.id === pickId) ?? actions[0]);
 
   function toggle(e: MouseEvent) {
     if (open) { open = false; return; }
@@ -25,6 +25,7 @@
 
 <svelte:window onkeydown={(e) => { if (open && e.key === 'Escape') open = false; }} />
 
+{#if picked}
 <div class="pvb">
   <button
     class="pvb-face"
@@ -65,6 +66,7 @@
       </button>
     {/each}
   </div>
+{/if}
 {/if}
 
 <style>

@@ -7,9 +7,10 @@
   import { resultsStore, modelStore, uiStore } from '../../lib/store';
   import { toDisplay, unitLabel } from '../../lib/utils/units';
   import { contourOptions } from '../../lib/store/contour-options.svelte';
-  import { t } from '../../lib/i18n';
+  import { t, tp } from '../../lib/i18n';
   import ContourLegend from './ContourLegend.svelte';
   import { shellComponentLabelKey, shellComponentMeta, shellComponentStats } from '../../lib/engine/shell-stress';
+  import { isolineLevels, isolineValueText } from '../../lib/three/shell-isolines';
 
   // Shell contour mode is selected (regardless of whether data exists).
   const shellMode = $derived(
@@ -64,8 +65,12 @@
   }
 
   const mid = $derived((range.min + range.max) / 2);
+  // The levels the isolines follow, in the unit read here: the same the painter draws.
+  const levels = $derived(contourOptions.style === 'fill' ? [] : isolineLevels(shown(range.min), shown(range.max), bands));
+  const step = $derived(levels.length > 1 ? levels[1]! - levels[0]! : null);
   const footer = $derived(
-    unit + (!contourOptions.auto ? ` · ${t('contour.fixedRange')}` : '') + (contourOptions.at === 'centre' ? ` · ${t('contour.atCentre')}` : ''),
+    unit + (!contourOptions.auto ? ` · ${t('contour.fixedRange')}` : '') + (contourOptions.at === 'centre' ? ` · ${t('contour.atCentre')}` : '')
+      + (step !== null ? ` · ${tp('contour.isolineStep', { step: isolineValueText(step) })}` : ''),
   );
 </script>
 
@@ -87,7 +92,7 @@
     <div class="legend-unit">{footer}</div>
   </div>
 {:else if active}
-  <ContourLegend title={t(shellComponentLabelKey(meta.key))} {unit} min={shown(range.min)} max={shown(range.max)} {bands} {footer} ariaLabel={t('shell.legend')} />
+  <ContourLegend title={t(shellComponentLabelKey(meta.key))} {unit} min={shown(range.min)} max={shown(range.max)} {bands} {footer} {levels} ariaLabel={t('shell.legend')} />
 {/if}
 
 <style>

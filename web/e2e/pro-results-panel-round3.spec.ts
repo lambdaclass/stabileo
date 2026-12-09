@@ -2,7 +2,7 @@ import { test, expect, loadModel, solveModel } from './fixtures';
 
 test.describe('@smoke PRO — the results panel: graphics and tables, tiles, loads, isolines and exports', () => {
   test.beforeEach(async ({ pro: page }) => {
-    await loadModel(page, 'pro-edificio-7p');
+    await loadModel(page, 'rc-qa-diagnostic-shells');
     await solveModel(page);
     await page.getByTestId('pr-stage-analyse').click();
   });

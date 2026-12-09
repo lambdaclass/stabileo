@@ -187,6 +187,14 @@
   }
   /** The cases, the combinations and the envelope as one choice: what the results on screen are for. */
   const loadValue = $derived(viewMode === 'envelope' ? 'env' : viewMode === 'combo' ? `combo:${resultsStore.activeComboId}` : resultsStore.activeCaseId == null ? 'all' : `case:${resultsStore.activeCaseId}`);
+  /** A deformed shape or a stress map is of one load state: an envelope has neither. */
+  const envelopeShown = $derived(!!resultsStore.fullEnvelope3D && resultsStore.diagramType !== 'deformed' && resultsStore.diagramType !== 'colorMap');
+  $effect(() => {
+    if (envelopeShown || viewMode !== 'envelope') return;
+    if (resultsStore.singleResults3D) pickLoad('all');
+    else if (comboKeys.length) pickLoad(`combo:${comboKeys[0]}`);
+    else if (caseKeys.length) pickLoad(`case:${caseKeys[0]}`);
+  });
   function pickLoad(v: string) {
     if (v === 'env') { resultsStore.activeView = 'envelope'; return; }
     if (v === 'all') { resultsStore.activeCaseId = null; resultsStore.activeView = 'single'; return; }
@@ -438,7 +446,7 @@
 {#snippet loadsField()}
   {#if comboKeys.length || caseKeys.length || resultsStore.fullEnvelope3D}
     <div class="rp-field"><span>{t('proResults.loads')}</span>
-      <LoadPicker value={loadValue} hasAll={!!resultsStore.singleResults3D} hasEnvelope={!!resultsStore.fullEnvelope3D} onpick={pickLoad}
+      <LoadPicker value={loadValue} hasAll={!!resultsStore.singleResults3D} hasEnvelope={envelopeShown} onpick={pickLoad}
         cases={caseKeys.map((cid) => ({ id: cid, name: resultCaseName(cid, modelStore.loadCases, t('svc.settlementCase'), t('pro.caseN')), type: modelStore.loadCases.find((c) => c.id === cid)?.type ?? '' }))}
         combos={comboKeys.map((cid) => { const cb = modelStore.combinations.find((c) => c.id === cid); return { id: cid, name: cb ? cb.name : `${t('pro.comboN')}${cid}` }; })} />
     </div>

@@ -287,13 +287,15 @@
       const taken = fixed.reduce((sum, el) => sum + (el ? el.offsetWidth + parseFloat(getComputedStyle(el).marginLeft) : 0), 0);
       const room = nav.clientWidth - taken;
       levels = {};
-      for (const copy of copies) {
-        let level = 0;
-        for (; level <= GROUP_STEPS; level++) { copy.dataset.fit = String(level); if (copy.offsetWidth <= room) break; }
-        levels[copy.dataset.stage!] = Math.min(level, GROUP_STEPS);
-        if (level > GROUP_STEPS && left === 0) break;
+      // Level by level, every copy still too wide at once: writes then reads, one layout per level.
+      let pending = copies;
+      for (let level = 0; level <= GROUP_STEPS && pending.length; level++) {
+        for (const copy of pending) copy.dataset.fit = String(level);
+        const widths = pending.map((copy) => copy.offsetWidth);
+        pending = pending.filter((copy, i) => { if (widths[i]! <= room) { levels[copy.dataset.stage!] = level; return false; } return true; });
       }
-      if (copies.every((c) => c.offsetWidth <= room) || left === 1) break;
+      for (const copy of pending) levels[copy.dataset.stage!] = GROUP_STEPS;
+      if (!pending.length || left === 1) break;
     }
     leftLevel = Math.min(left, 1);
     nav.dataset.left = String(leftLevel);

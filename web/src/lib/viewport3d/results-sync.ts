@@ -25,7 +25,7 @@ import { viewCategories } from '../store/view-categories.svelte';
 import { createDiagramGroup3D, createEnvelopeDiagramGroup3D, tintOverlayDiagram } from '../three/diagram-render-3d';
 import { shapeColors } from '../three/result-colors';
 import { structureNodes } from '../three/node-scale';
-import { ink3, inkIsLight } from '../theme/ink';
+import { ink3 } from '../theme/ink';
 import { COLORS, setGroupColor, disposeObject, axialForceColor, verificationVisual, createTextSpriteCached, heatmapColor, LABEL_SCREEN } from '../three/selection-helpers';
 import { verificationStore } from '../store/verification.svelte';
 import { discretizationStore } from '../store/discretization.svelte';
@@ -36,7 +36,7 @@ import { hasUnsignedForces, computeDiagram3D, type Diagram3DKind } from '../engi
 import type { Displacement3D } from '../engine/types-3d';
 import { timeHistoryView } from '../store/time-history-view.svelte';
 import { sampleElementValues, createHeatmapCylinder, orientHeatmapMesh, applyShellNodalColors, applyShellFlatColor, displaceShellFace, shellContourColor, type HeatmapVariable } from '../three/stress-heatmap';
-import { isolineLabelSpots, isolineLevels, isolineObject, isolineSegments, isolineValueText, shellVertexValues, type IsolineSegment } from '../three/shell-isolines';
+import { chainIsolines, isolineLabelMesh, isolineLayout, isolineLevels, isolineObject, isolineSegments, isolineValueText, shellVertexValues, type IsolineSegment } from '../three/shell-isolines';
 import type { ShellContourComponent } from '../engine/shell-stress';
 import { currentShellContourField, currentShellIsolineField, shellNodesOf, shellStressInputs } from '../store/shell-contour';
 import { buildShellOverlay, overlayUnit, replaceShellOverlay } from './shell-overlay';
@@ -1015,20 +1015,18 @@ function applyShellContour(
     // Over the colours, each line a dark shade of its own band, so it reads on every colour of the ramp.
     const lineColour = (level: number) => {
       const c = shellContourColor(level, field.range.min, field.range.max);
-      return style === 'lines' ? c : shade.setHex(c).multiplyScalar(0.35).getHex();
+      return style === 'lines' ? c : shade.setHex(c).multiplyScalar(0.18).getHex();
     };
-    combined.add(isolineObject(segments, lineColour));
     const box = new THREE.Box3();
     for (const sg of segments) { box.expandByPoint(sg.a); box.expandByPoint(sg.b); }
-    const spacing = box.getSize(new THREE.Vector3()).length() * 0.08;
-    for (const spot of isolineLabelSpots(segments, spacing)) {
-      const v = spot.level * shown.k;
-      // `ink` inverts greys on the light theme, so '#e8edf2' is the dark label there.
-      const sprite = createTextSpriteCached(isolineValueText(v, shown.unit), style === 'both' && !inkIsLight() ? '#1b2026' : '#e8edf2', 24, true);
-      sprite.scale.set(LABEL_SCREEN * 0.8, LABEL_SCREEN * 0.8, 1);
-      sprite.position.copy(spot.at);
-      sprite.renderOrder = 6;
-      combined.add(sprite);
+    // Printed on the plate, in proportion to the drawing and to the labels' size in the settings.
+    const height = box.getSize(new THREE.Vector3()).length() * 0.022 * uiStore.labelScale;
+    const textOf = (level: number) => isolineValueText(level * shown.k, '');
+    const layout = isolineLayout(chainIsolines(segments), { width: (level) => height * (0.62 * textOf(level).length + 0.5), gap: height * 22 });
+    combined.add(isolineObject(layout.segments, lineColour));
+    for (const spot of layout.spots) {
+      const label = isolineLabelMesh(textOf(spot.level), spot, height);
+      if (label) combined.add(label);
     }
   }
   ctx.shellOverlayGroup = replaceShellOverlay(ctx.resultsParent, ctx.shellOverlayGroup, combined);

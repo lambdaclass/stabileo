@@ -5,6 +5,7 @@
   import { downloadRcSheets, meshWallsForSheets, rcSheetsData, sheetsHavePhysical, wallsToMeshForSheets, type SheetRow } from '../../../lib/store/rc-sheets.svelte';
   import { uiStore } from '../../../lib/store/ui.svelte';
   import { runGlobalSolve } from '../../../lib/engine/live-calc';
+  import { rcSheetsNav } from '../../../lib/store/rc-sheets-nav.svelte';
   import { designSheets, followSheetEdits, sheetSize, sheetsRun, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import RcSheetsProgress from './RcSheetsProgress.svelte';
   import RcCoversNotice from './RcCoversNotice.svelte';
@@ -41,6 +42,7 @@
   const stat = (list: SheetRow[]) => ({ n: list.length, ok: list.filter((r) => r.status !== 'fail').length, fail: list.filter((r) => r.status === 'fail').length });
 
   function openAt(k: SheetTab) { tab = k; open = true; }
+  $effect(() => { if (rcSheetsNav.pending) openAt(rcSheetsNav.take()!); });
   const bridge = $derived.by(() => { void modelStore.model.groups; return bridgeData()?.spec ?? null; });
   function toBridgeRebar() { bridgeUi.step = 'rebar'; uiStore.proActiveTab = 'bridge'; }
   let solving = $state(false);

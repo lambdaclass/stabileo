@@ -1897,6 +1897,8 @@
     resultsStore.colorMapKind;
     resultsStore.shellContourComponent;
     contourOptions.signature;
+    // Isoline values are printed at the labels' size.
+    if (contourOptions.style !== 'fill') uiStore.labelScale;
     discretizationStore.showMap;
     discretizationStore.estimate;
     // Deformed contours follow the deformed view's scale.

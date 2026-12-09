@@ -10,6 +10,7 @@
   import { knownIssueMessage } from '../../lib/engine/known-issue-message';
   import { withoutIssueRef } from '../../lib/pro/diagnostic-text';
   import NoticeRow from '../notices/NoticeRow.svelte';
+  import KnownIssuesFold from '../notices/KnownIssuesFold.svelte';
   import { shellRef } from '../../lib/engine/model-findings';
   import { toDisplay, unitLabel } from '../../lib/utils/units';
   import {
@@ -83,9 +84,7 @@
     </div>
   {/if}
 {:else}
-  {#each containment.messages as message}
-    <div role="alert" class="containment-banner">{message}</div>
-  {/each}
+  <KnownIssuesFold messages={containment.messages} />
 {/if}
 <!--
   Which load state the table describes.
@@ -299,7 +298,6 @@
 {/if}
 
 <style>
-  .containment-banner { padding: 6px 10px; border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-danger); border-radius: 4px; margin-bottom: 8px; font-size: 0.8rem; }
   .withheld-banner { margin-bottom: 8px; }
   .results-case-bar {
     display: flex;

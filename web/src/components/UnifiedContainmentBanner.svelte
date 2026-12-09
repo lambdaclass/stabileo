@@ -37,6 +37,8 @@
     if (now !== shown) { shown = now; open = false; held = false; }
   });
   const visible = $derived(notices.length > 0 && !containmentDismissal.isDismissed(messages));
+  // A notice removed under the pointer or the focus sends no leave: it must not hold the next one.
+  $effect(() => { if (!visible) held = false; });
   const timer = noticeTimer(() => containmentDismissal.dismiss(messages));
   $effect(() => {
     void messages;

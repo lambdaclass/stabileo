@@ -11,6 +11,7 @@
   import { staticsRows } from '../../lib/store/statics-rows';
   import { instability } from '../../lib/store/instability.svelte';
   import { verificationStore } from '../../lib/store/verification.svelte';
+  import { modelAuditFeatures, underAudit } from '../../lib/provenance/under-audit';
   import { verdictApproves, verdictReasons } from '../../lib/store/member-verdict';
   import { toCsv } from '../../lib/engine/result-tables';
   import { tp, tpn } from '../../lib/i18n';
@@ -50,11 +51,13 @@
   /** What the list below does not already show: the analysis's own checks and the design. */
   const ownLines = $derived(postAnalysisLines({ ...postInput, diagnostics: [] }, tp as never));
   const notice = $derived(is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues);
+  const underReview = $derived.by(() => { void modelStore.model.groups; return underAudit([...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])]); });
   const noticeLines = $derived.by(() => {
     const severity = notice.refused ? 'error' : 'warning';
     return notice.messages
       .filter(text => !allDiagnostics.some(d => d.code === 'known_issue' && d.severity === severity && d.message === text))
-      .map((text): PostAnalysisLine => ({ part: 'analysis', severity, text }));
+      .map((text): PostAnalysisLine => ({ part: 'analysis', severity, text }))
+      .concat(underReview ? [{ part: 'analysis', severity: 'info', text: t('underAudit.text') } as PostAnalysisLine] : []);
   });
   const extraAnalysis = $derived([...noticeLines, ...partLines(ownLines, 'analysis')]);
   const designLines = $derived(partLines(ownLines, 'design'));

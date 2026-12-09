@@ -8,12 +8,12 @@
     stats: Partial<Record<ShellContourComponent, { status: string }>> | null;
   } = $props();
 
+  // In the order a slab is read; the reinforcement is the bending's, so it is a row under the moments.
   const FAMILIES: ReadonlyArray<{ id: string; groups: ShellComponentGroup[] }> = [
-    { id: 'equiv', groups: ['equiv', 'principal'] },
-    { id: 'membrane', groups: ['membrane', 'forces'] },
-    { id: 'bending', groups: ['bending'] },
+    { id: 'bending', groups: ['bending', 'steel'] },
     { id: 'shear', groups: ['shear'] },
-    { id: 'steel', groups: ['steel'] },
+    { id: 'membrane', groups: ['membrane', 'forces'] },
+    { id: 'equiv', groups: ['equiv', 'principal'] },
   ];
   const families = $derived(FAMILIES.filter((f) => f.groups.some((g) => available.includes(g))));
   const groupOf = (key: ShellContourComponent) => SHELL_CONTOUR_COMPONENTS.find((c) => c.key === key)?.group;
