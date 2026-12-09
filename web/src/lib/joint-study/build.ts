@@ -16,7 +16,7 @@ export const LIMIT_UP_TO = 2.5;
 
 export type JointBuild =
   | { input: FeJointInput; geometry: FeJointGeometry; /** Members no connection holds and that carry nothing. */ left: number[] }
-  | { blockedKey: string; message?: string; member?: number };
+  | { blockedKey: string; message?: string; member?: number; /** The operation that could not be laid. */ operation?: number };
 
 export function buildJoint(study: JointStudy): JointBuild {
   if (study.members.length === 0) return { blockedKey: 'jointStudy.blocked.noMembers' };
@@ -24,11 +24,11 @@ export function buildJoint(study: JointStudy): JointBuild {
   const bad = study.cases.find((c) => Object.values(c.forces).some((f) => f.some((v) => !Number.isFinite(v))));
   if (bad) return { blockedKey: 'jointStudy.blocked.badForces' };
   const layout = jointFeLayout({
-    origin: study.origin, members: study.members, connections: study.connections, plate: study.plate, weldFexx: study.weldFexx, ...(study.directionalWelds ? { weldDirectional: true } : {}), ...(study.strainLength ? { strainLength: study.strainLength * MM } : {}), ...(study.analyses?.geometric ? { geometric: true, ...(study.analyses.imperfection ? { imperfection: { ...study.analyses.imperfection, amplitude: study.analyses.imperfection.amplitude === null ? null : study.analyses.imperfection.amplitude * MM } } : {}) } : {}),
+    origin: study.origin, members: study.members, connections: study.connections, ...(study.operations?.length ? { operations: study.operations } : {}), plate: study.plate, weldFexx: study.weldFexx, ...(study.directionalWelds ? { weldDirectional: true } : {}), ...(study.strainLength ? { strainLength: study.strainLength * MM } : {}), ...(study.analyses?.geometric ? { geometric: true, ...(study.analyses.imperfection ? { imperfection: { ...study.analyses.imperfection, amplitude: study.analyses.imperfection.amplitude === null ? null : study.analyses.imperfection.amplitude * MM } } : {}) } : {}),
     cases: study.cases.map((c) => ({ id: c.id, forces: new Map(Object.entries(c.forces).map(([id, forces]) => [Number(id), forces])) })),
     meshFactor: JOINT_QUALITIES[study.quality], ...(study.findLimit ? { limitUpTo: LIMIT_UP_TO } : {}),
   });
-  if (!('input' in layout)) return { blockedKey: layout.unsupportedKey, ...(layout.member !== undefined ? { member: layout.member } : {}) };
+  if (!('input' in layout)) return { blockedKey: layout.unsupportedKey, ...(layout.member !== undefined ? { member: layout.member } : {}), ...(layout.operation !== undefined ? { operation: layout.operation } : {}) };
   let geometry: FeJointGeometry;
   try { geometry = previewJointFe(layout.input); }
   catch (e) { return { blockedKey: 'jointFe.failed', message: e instanceof Error ? e.message : String(e) }; }

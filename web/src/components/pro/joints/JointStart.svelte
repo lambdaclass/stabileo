@@ -10,6 +10,7 @@
   import { jointStudies, modelJoints, type ModelJoint } from '../../../lib/store/joint-studies.svelte';
   import { JOINT_GROUPS, templateNames, type JointTemplate } from '../../../lib/joint-study/scratch';
   import JointTemplateFigure from './JointTemplateFigure.svelte';
+  import { readLibrary, removeTemplate, type SavedJoint } from '../../../lib/joint-study/library';
 
   let { onstarted, solved, selectedNode = null }: { onstarted: (id: number) => void; solved: boolean; selectedNode?: number | null } = $props();
 
@@ -44,6 +45,15 @@
     } finally {
       busy = false;
     }
+  }
+  let library = $state(readLibrary());
+  function fromLibrary(saved: SavedJoint) {
+    const id = jointStudies.addFromTemplate(saved, saved.name);
+    if (id !== null) onstarted(id);
+  }
+  function forget(saved: SavedJoint) {
+    removeTemplate(saved.id);
+    library = readLibrary();
   }
   function scratch(template: JointTemplate) {
     const id = jointStudies.addScratch(template, t(`jointStudy.template.${template}`), templateNames(t), tp('jointStudy.forces.default', { n: 1 }));
@@ -88,6 +98,20 @@
   <section class="js-scratch">
     <h2>{t('jointStudy.start.scratch')}</h2>
     <p class="js-dim">{t('jointStudy.start.scratchHint')}</p>
+    {#if library.length}
+      <h3 class="js-group">{t('jointStudy.group.mine')}</h3>
+      <div class="js-cards" data-testid="joint-group-mine">
+        {#each library as saved (saved.id)}
+          <div class="js-mine">
+            <button type="button" class="js-card" onclick={() => fromLibrary(saved)} data-testid="joint-new-mine" title={new Date(saved.saved).toLocaleString()}>
+              <strong>{saved.name}</strong>
+              <small class="js-dim">{tp('jointStudy.mine.parts', { members: saved.study.members.length, connections: saved.study.connections.length })}</small>
+            </button>
+            <button type="button" class="js-forget" onclick={() => forget(saved)} aria-label={t('jointStudy.mine.forget')} title={t('jointStudy.mine.forget')} data-testid="joint-mine-forget">×</button>
+          </div>
+        {/each}
+      </div>
+    {/if}
     {#each Object.entries(JOINT_GROUPS) as [group, templates] (group)}
       <h3 class="js-group">{t(`jointStudy.group.${group}`)}</h3>
       <div class="js-cards" data-testid="joint-group-{group}">
@@ -126,6 +150,10 @@
   .js-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 10px; }
   .js-card { display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; padding: 12px 8px; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); color: var(--st-text); cursor: pointer; text-align: center; }
   .js-card:hover { border-color: var(--st-accent); }
+  .js-mine { position: relative; display: flex; }
+  .js-mine .js-card { flex: 1; min-height: 4.5rem; justify-content: center; }
+  .js-forget { position: absolute; top: 2px; right: 4px; border: 0; background: none; color: var(--st-text-3); cursor: pointer; font-size: 1rem; line-height: 1; }
+  .js-forget:hover { color: var(--st-danger); }
   input { font: inherit; padding: 3px 6px; border: 1px solid var(--st-hair-strong); border-radius: 3px; background: var(--st-surface); color: var(--st-text); }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
   @media (max-width: 900px) { .js { grid-template-columns: 1fr; } }

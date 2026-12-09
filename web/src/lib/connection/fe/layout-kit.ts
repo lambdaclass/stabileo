@@ -7,6 +7,7 @@ import { boltAreaCm2, type BoltGrade } from '../bolted-joint';
 import { boltStrength, holeOf } from '../typology/shared';
 import { heldBy, type Connection, type Fastening, type WeldSpec } from '../../joint-study/connections';
 import type { Axes, FeBoltInput, FeJointInput, FeMemberInput, FePlateInput, FeSection, Vec3 } from './types';
+import type { Operation } from '../../joint-study/operations';
 
 export interface FeJointMember {
   id: number;
@@ -44,6 +45,8 @@ export interface FeJointSpec {
   members: FeJointMember[];
   /** How each member is joined to what carries it. */
   connections: Connection[];
+  /** Stiffeners, doublers and openings laid once the connections have laid their plates (`joint-study/operations.ts`). */
+  operations?: readonly Operation[];
   /** One entry per combination: each member's N, Vy, Vz, Mx, My, Mz at the node, kN and kN·m. */
   cases: { id: string; forces: Map<number, [number, number, number, number, number, number]> }[];
   /** Yield and ultimate stress of the connection's plates, MPa; a mild steel when left out. */

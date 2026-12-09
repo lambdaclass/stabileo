@@ -14,6 +14,7 @@ import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
 import { PoolUnavailableError, jointBucklingInWorker, jointCasesInWorkers } from '../engine/solver-pool';
 import { sectionBending, stiffnessCandidates, stiffnessInput, stiffnessOf, type StiffnessResult } from '../joint-study/stiffness';
 import { meshStudyInputs, meshSize, studyQuantities, type QuantityStudy } from '../joint-study/verification';
+import { fromTemplate, saveTemplate, type SavedJoint } from '../joint-study/library';
 import { semiRigidNotAligned } from '../engine/expand-semi-rigid-3d';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { defaultParams } from '../connection/typology';
@@ -199,6 +200,21 @@ export const jointStudies = {
     write([...stored(), study]);
     inHand = study.id;
     return study.id;
+  },
+
+  /** A study started from a template of the engineer's library; null when the template cannot be read. */
+  addFromTemplate(saved: SavedJoint, name: string): number | null {
+    const study = fromTemplate(saved, nextId(), name);
+    if (!study) return null;
+    write([...stored(), study]);
+    inHand = study.id;
+    return study.id;
+  },
+
+  /** Save a study as a template of the engineer's library. */
+  saveAsTemplate(id: number, name: string): SavedJoint | null {
+    const study = this.get(id);
+    return study ? saveTemplate(study, name) : null;
   },
 
   /** What making a joint costs per unit, for the reports; the defaults until the engineer sets them. */
