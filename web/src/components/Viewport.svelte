@@ -134,6 +134,23 @@
   // Diagram hover state (real-time value as mouse moves)
   let diagramHover: { elementId: number; t: number; value: number | null; worldX: number; worldY: number; diagram: DiagramType; label?: string; unit?: string; qty?: 'force' | 'moment' | 'stress' | null; lines?: string[]; bounds?: [number, number]; range?: DiagramKind; notice?: string } | null = null;
 
+  function pinDiagramReading(x: number, y: number): void {
+    clickedQuery = null;
+    const dt = resultsStore.queryable2D?.diagram;
+    if (dt !== 'moment' && dt !== 'shear' && dt !== 'axial') return;
+    const nearElem = findNearestElement(x, y, pickTol(PICK_PX.tight));
+    if (!nearElem) return;
+    const ni = getProjectedNode(nearElem.nodeI);
+    const nj = getProjectedNode(nearElem.nodeJ);
+    if (!ni || !nj) return;
+    const edx = nj.x - ni.x;
+    const edy = nj.y - ni.y;
+    const t = Math.max(0, Math.min(1, ((x - ni.x) * edx + (y - ni.y) * edy) / (edx * edx + edy * edy)));
+    const reading = readDiagram(dt, nearElem.id, t, diagramSource());
+    if (reading?.value === null) uiStore.toast(diagramExtremaNotice(), 'error');
+    else if (reading) clickedQuery = { elementId: nearElem.id, t, value: reading.value, bounds: reading.bounds, worldX: ni.x + t * edx, worldY: ni.y + t * edy, mode: uiStore.selectMode, diagram: dt };
+  }
+
   function diagramSource(): DiagramSource {
     const envelope = resultsStore.screen.envelopeActive ? resultsStore.screen.envelope2D : null;
     const moving = !resultsStore.isEnvelopeActive;
@@ -2341,6 +2358,7 @@
          * multi-kind earns its keep; this ordering just keeps a single click
          * predictable rather than arbitrary.
          */
+        pinDiagramReading(world.x, world.y);
         let hit = false;
         // Nodes and members: tested where the cursor is (the snapped point
         // only as a second chance for a node), and a click again on the same
@@ -2415,30 +2433,7 @@
         }
       } else {
         // ── Elements mode (default): select nodes/bars, drag, box select ──
-        clickedQuery = null;
-
-        const dt = resultsStore.queryable2D?.diagram;
-        if (dt === 'moment' || dt === 'shear' || dt === 'axial') {
-          const nearElem = findNearestElement(world.x, world.y, pickTol(PICK_PX.tight));
-          if (nearElem) {
-            const ni = getProjectedNode(nearElem.nodeI);
-            const nj = getProjectedNode(nearElem.nodeJ);
-            if (ni && nj) {
-              const edx = nj.x - ni.x;
-              const edy = nj.y - ni.y;
-              const lenSq = edx * edx + edy * edy;
-              let t = ((world.x - ni.x) * edx + (world.y - ni.y) * edy) / lenSq;
-              t = Math.max(0, Math.min(1, t));
-              const reading = readDiagram(dt, nearElem.id, t, diagramSource());
-              if (reading?.value === null) uiStore.toast(diagramExtremaNotice(), 'error');
-              else if (reading) {
-                const wx = ni.x + t * edx;
-                const wy = ni.y + t * edy;
-                clickedQuery = { elementId: nearElem.id, t, value: reading.value, bounds: reading.bounds, worldX: wx, worldY: wy, mode: uiStore.selectMode, diagram: dt };
-              }
-            }
-          }
-        }
+        pinDiagramReading(world.x, world.y);
 
         /*
          * ── In "bars" mode, a click selects a BAR ────────────────────
