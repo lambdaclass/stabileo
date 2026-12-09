@@ -75,6 +75,17 @@ config :cors_plug,
     "http://localhost:4173"
   ]
 
+config :stabileo_ai,
+  payments: [
+    source: System.get_env("AI_PAYMENT_SOURCE"),
+    stripe_secret_key: System.get_env("STRIPE_SECRET_KEY"),
+    stripe_webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET")
+  ],
+  openrouter: [
+    api_key: System.get_env("OPENROUTER_API_KEY"),
+    base_url: System.get_env("OPENROUTER_BASE_URL")
+  ]
+
 config :stabileo_marketing,
   meta_pixel_id: System.get_env("META_PIXEL_ID"),
   meta_capi_access_token: System.get_env("META_CAPI_ACCESS_TOKEN"),

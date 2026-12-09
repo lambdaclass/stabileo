@@ -27,12 +27,13 @@ config :stabileo_auth, :admin_accounts, StabileoMarketing.AdminAccounts
 
 config :stabileo_marketing, Oban,
   repo: StabileoRepo.Repo,
-  queues: [ad_conversions: 1, ad_spend: 1],
+  queues: [ad_conversions: 1, ad_spend: 1, ai_payments: 1],
   plugins: [
     {Oban.Plugins.Pruner, max_age: 7 * 24 * 3600},
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
     {Oban.Plugins.Cron,
      crontab: [
+       {"*/5 * * * *", StabileoAi.Workers.PendingPayments},
        {"0 9 * * *", StabileoMarketing.Workers.MetaSpendSync, args: %{"scheduled" => true}}
      ]}
   ]
@@ -47,7 +48,18 @@ cors_headers = [
   "Accept",
   "Origin",
   "X-Client-Version",
-  "X-Request-Id"
+  "X-Request-Id",
+  "Anthropic-Version",
+  "Anthropic-Dangerous-Direct-Browser-Access",
+  "X-Stainless-Arch",
+  "X-Stainless-Helper-Method",
+  "X-Stainless-Lang",
+  "X-Stainless-OS",
+  "X-Stainless-Package-Version",
+  "X-Stainless-Retry-Count",
+  "X-Stainless-Runtime",
+  "X-Stainless-Runtime-Version",
+  "X-Stainless-Timeout"
 ]
 
 config :cors_plug,
