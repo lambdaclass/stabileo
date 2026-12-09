@@ -43,9 +43,9 @@ fn processing(model: &Model, ours: &[P3], text: &str) -> (Vec<P3>, usize) {
     (x, count)
 }
 
-fn check(checks: &mut Vec<Value>, id: &str, metric: &str, observed: f64, tolerance: f64, below: bool) {
-    let passed = observed.is_finite() && if below { observed <= tolerance } else { observed >= tolerance };
-    checks.push(json!({"id": id, "metric": metric, "observed": observed, "tolerance": tolerance, "comparison": if below { "<=" } else { ">=" }, "passed": passed}));
+fn check(checks: &mut Vec<Value>, id: &str, metric: &str, observed: f64, tolerance: f64) {
+    let passed = observed.is_finite() && (0. ..=tolerance).contains(&observed);
+    checks.push(json!({"id": id, "metric": metric, "observed": observed, "tolerance": tolerance, "passed": passed}));
 }
 
 fn gridshell_bending(model: &Model, x: &[P3]) -> (f64, f64, f64) {
@@ -77,39 +77,39 @@ fn reproduces_the_sketch_and_the_paper_properties() {
     let paper = Params::paper(Kind::Principal);
     let (model, x, residual, iterations) = solved(&paper);
     let a = paper.a;
-    check(&mut checks, "relaxation-residual", "Stabileo relaxation, max nodal force / mean spring force", residual, 1e-10, true);
+    check(&mut checks, "relaxation-residual", "Stabileo relaxation, max nodal force / mean spring force", residual, 1e-10);
     observations.insert("relaxation_iterations".into(), json!(iterations));
 
     for (seed, text) in [(1, include_str!("../reference-results/processing_seed1.json")), (2, include_str!("../reference-results/processing_seed2.json"))] {
         let (theirs, count) = processing(&model, &x, text);
         let (max, rms) = distance(&theirs, &x);
-        check(&mut checks, &format!("processing-seed{seed}-max"), &format!("original Processing sketch (seed {seed}) vs Stabileo: max nodal distance / a over {count} nodes"), max / a, 1e-9, true);
-        check(&mut checks, &format!("processing-seed{seed}-rms"), &format!("original Processing sketch (seed {seed}) vs Stabileo: RMS nodal distance / a"), rms / a, 1e-9, true);
+        check(&mut checks, &format!("processing-seed{seed}-max"), &format!("original Processing sketch (seed {seed}) vs Stabileo: max nodal distance / a over {count} nodes"), max / a, 1e-9);
+        check(&mut checks, &format!("processing-seed{seed}-rms"), &format!("original Processing sketch (seed {seed}) vs Stabileo: RMS nodal distance / a"), rms / a, 1e-9);
         let (r, _) = model.net.residual(&theirs);
-        check(&mut checks, &format!("processing-seed{seed}-residual"), &format!("Processing shape (seed {seed}) in Stabileo's force model: max nodal force / mean spring force"), r, 1e-9, true);
+        check(&mut checks, &format!("processing-seed{seed}-residual"), &format!("Processing shape (seed {seed}) in Stabileo's force model: max nodal force / mean spring force"), r, 1e-9);
     }
 
     let mut loose = model.relax_options();
     loose.tolerance = 1e-4;
     let (start, _) = relax(&model.net, model.initial(), loose).unwrap();
     let (xn, newton_outcome) = newton::solve(&model.net, start, 2e-11, 60).unwrap();
-    check(&mut checks, "newton-agreement", "Newton on the same equations (engine sparse Cholesky) vs relaxation: max nodal distance / a", distance(&xn, &x).0 / a, 1e-9, true);
+    check(&mut checks, "newton-agreement", "Newton on the same equations (engine sparse Cholesky) vs relaxation: max nodal distance / a", distance(&xn, &x).0 / a, 1e-9);
     observations.insert("newton_iterations".into(), json!(newton_outcome.iterations));
 
     let (_, xp, _, _) = solved(&Params { random_start: false, ..paper.clone() });
-    check(&mut checks, "start-paraboloid", "start from the hyperbolic paraboloid instead of random points: max nodal distance / a", distance(&xp, &x).0 / a, 1e-9, true);
+    check(&mut checks, "start-paraboloid", "start from the hyperbolic paraboloid instead of random points: max nodal distance / a", distance(&xp, &x).0 / a, 1e-9);
     let (_, xs, _, _) = solved(&Params { seed: 7, ..paper.clone() });
-    check(&mut checks, "start-seed", "random start with seed 7 instead of seed 1: max nodal distance / a", distance(&xs, &x).0 / a, 1e-9, true);
+    check(&mut checks, "start-seed", "random start with seed 7 instead of seed 1: max nodal distance / a", distance(&xs, &x).0 / a, 1e-9);
 
     let principal_summary = metrics::summary(&model, &x, &metrics::fields(&model, &x));
-    check(&mut checks, "fig15-principal", "Fig. 15 net: RMS twist ratio |f|/(|f|+(|e|+|g|)/2) on interior nodes (0 = principal curvature lines, 1 = asymptotic lines)", principal_summary.twist.rms, 0.1, true);
+    check(&mut checks, "fig15-principal", "Fig. 15 net: RMS twist ratio |f|/(|f|+(|e|+|g|)/2) on interior nodes (0 = principal curvature lines, 1 = asymptotic lines)", principal_summary.twist.rms, 0.1);
     observations.insert("fig15_default_grid".into(), serde_json::to_value(&principal_summary).unwrap());
 
     let (asym_model, xa, _, _) = solved(&Params::paper(Kind::Asymptotic));
     let asym = metrics::summary(&asym_model, &xa, &metrics::fields(&asym_model, &xa));
-    check(&mut checks, "fig13-asymptotic", "Fig. 13 net (rotated 45 degrees): mean twist ratio on interior nodes (1 = asymptotic lines)", asym.twist.mean, 0.9, false);
-    check(&mut checks, "fig13-right-angle", "Fig. 13 net: springs meet the constant-tension edge cable at 90 degrees, max |cos|", asym.edge_cosine.max_abs, 1e-3, true);
-    check(&mut checks, "fig13-cable-asymptotic", "Fig. 13 net: edge cable curvature normal to the surface / total cable curvature, max", asym.cable_normal_curvature.max_abs, 1e-6, true);
+    check(&mut checks, "fig13-asymptotic", "Fig. 13 net (rotated 45 degrees): 1 - mean twist ratio on interior nodes (0 = asymptotic lines)", 1. - asym.twist.mean, 0.1);
+    check(&mut checks, "fig13-right-angle", "Fig. 13 net: springs meet the constant-tension edge cable at 90 degrees, max |cos|", asym.edge_cosine.max_abs, 1e-3);
+    check(&mut checks, "fig13-cable-asymptotic", "Fig. 13 net: edge cable curvature normal to the surface / total cable curvature, max", asym.cable_normal_curvature.max_abs, 1e-6);
     observations.insert("fig13_default_grid".into(), serde_json::to_value(&asym).unwrap());
 
     let mut study = Vec::new();
@@ -123,27 +123,27 @@ fn reproduces_the_sketch_and_the_paper_properties() {
     for (key, id, name) in [("eMinusGRms", "refine-e-minus-g", "(E-G)/(E+G)"), ("fRms", "refine-f", "F/(E+G)"), ("meanCurvatureRms", "refine-mean-curvature", "mean-curvature index |H|/max(|H|, sqrt(H^2-K))")] {
         let v: Vec<f64> = study.iter().map(|s| s[key].as_f64().unwrap()).collect();
         let worst = v.windows(2).map(|w| w[1] / w[0]).fold(0., f64::max);
-        check(&mut checks, id, &format!("Fig. 15 RMS {name} on interior cells decreases at every refinement n = 59, 99, 139, 179: largest ratio fine/coarse"), worst, 1.0, true);
+        check(&mut checks, id, &format!("Fig. 15 RMS {name} on interior cells decreases at every refinement n = 59, 99, 139, 179: largest ratio fine/coarse"), worst, 1.0);
     }
     observations.insert("refinement".into(), json!(study));
 
     let (rh_model, xr, rr, _) = solved(&Params::paper(Kind::Rhombi));
     let rh = metrics::summary(&rh_model, &xr, &metrics::fields(&rh_model, &xr));
-    check(&mut checks, "fig14-residual", "Fig. 14 rhombi with edge shear kD/(2l): relaxation residual", rr, 1e-10, true);
+    check(&mut checks, "fig14-residual", "Fig. 14 rhombi with edge shear kD/(2l): relaxation residual", rr, 1e-10);
     observations.insert("fig14_default_grid".into(), serde_json::to_value(&rh).unwrap());
 
     let (cn_model, xc, rc, _) = solved(&Params::paper(Kind::CableNet));
-    check(&mut checks, "cable-net-residual", "prestressed cable net (after Fig. 17): relaxation residual", rc, 1e-10, true);
+    check(&mut checks, "cable-net-residual", "prestressed cable net (after Fig. 17): relaxation residual", rc, 1e-10);
     let cn = metrics::summary(&cn_model, &xc, &metrics::fields(&cn_model, &xc));
     observations.insert("cable_net".into(), serde_json::to_value(&cn).unwrap());
 
     let shell = Params { step_size: 1, ..Params::paper(Kind::HangingShell) };
     let (sh_model, xh, rs, _) = solved(&shell);
     let sh = metrics::summary(&sh_model, &xh, &metrics::fields(&sh_model, &xh));
-    check(&mut checks, "shell-residual", "hanging shell with zero-length springs, isotropic film and self-weight: relaxation residual", rs, 1e-10, true);
-    check(&mut checks, "shell-tension", "hanging shell: smallest principal membrane stress (springs + isotropic film) / k, must stay tensile", sh.min_stress.min, 0., false);
+    check(&mut checks, "shell-residual", "hanging shell with zero-length springs, isotropic film and self-weight: relaxation residual", rs, 1e-10);
+    check(&mut checks, "shell-tension", "hanging shell: compressive part of the smallest principal membrane stress (springs + isotropic film) / k over all cells, max(0, -min)", (-sh.min_stress.min).max(0.), 0.);
     let (balance, bending, n_max) = gridshell_bending(&sh_model, &xh);
-    check(&mut checks, "engine-balance", "production engine (solve_3d), inverted shell as a frame gridshell under its formfinding weight: |sum of reactions + loads| / loads", balance, 1e-8, true);
+    check(&mut checks, "engine-balance", "production engine (solve_3d), inverted shell as a frame gridshell under its formfinding weight: |sum of reactions + loads| / loads", balance, 1e-8);
     let mut flat = xh.clone();
     let rise = xh.iter().map(|p| -p[2]).fold(0., f64::max);
     let (span_x, span_y) = (shell.a, shell.b);

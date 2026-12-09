@@ -1,7 +1,6 @@
 {
   "checks": [
     {
-      "comparison": "<=",
       "id": "relaxation-residual",
       "metric": "Stabileo relaxation, max nodal force / mean spring force",
       "observed": 9.747625464489483e-11,
@@ -9,7 +8,6 @@
       "tolerance": 1e-10
     },
     {
-      "comparison": "<=",
       "id": "processing-seed1-max",
       "metric": "original Processing sketch (seed 1) vs Stabileo: max nodal distance / a over 9940 nodes",
       "observed": 2.8484573851456122e-11,
@@ -17,7 +15,6 @@
       "tolerance": 1e-9
     },
     {
-      "comparison": "<=",
       "id": "processing-seed1-rms",
       "metric": "original Processing sketch (seed 1) vs Stabileo: RMS nodal distance / a",
       "observed": 2.1390076131914035e-11,
@@ -25,7 +22,6 @@
       "tolerance": 1e-9
     },
     {
-      "comparison": "<=",
       "id": "processing-seed1-residual",
       "metric": "Processing shape (seed 1) in Stabileo's force model: max nodal force / mean spring force",
       "observed": 3.4282949178270114e-10,
@@ -33,7 +29,6 @@
       "tolerance": 1e-9
     },
     {
-      "comparison": "<=",
       "id": "processing-seed2-max",
       "metric": "original Processing sketch (seed 2) vs Stabileo: max nodal distance / a over 9940 nodes",
       "observed": 2.8489355026368614e-11,
@@ -41,7 +36,6 @@
       "tolerance": 1e-9
     },
     {
-      "comparison": "<=",
       "id": "processing-seed2-rms",
       "metric": "original Processing sketch (seed 2) vs Stabileo: RMS nodal distance / a",
       "observed": 2.139344015121345e-11,
@@ -49,7 +43,6 @@
       "tolerance": 1e-9
     },
     {
-      "comparison": "<=",
       "id": "processing-seed2-residual",
       "metric": "Processing shape (seed 2) in Stabileo's force model: max nodal force / mean spring force",
       "observed": 4.662649045279788e-10,
@@ -57,7 +50,6 @@
       "tolerance": 1e-9
     },
     {
-      "comparison": "<=",
       "id": "newton-agreement",
       "metric": "Newton on the same equations (engine sparse Cholesky) vs relaxation: max nodal distance / a",
       "observed": 2.8571865152128588e-11,
@@ -65,7 +57,6 @@
       "tolerance": 1e-9
     },
     {
-      "comparison": "<=",
       "id": "start-paraboloid",
       "metric": "start from the hyperbolic paraboloid instead of random points: max nodal distance / a",
       "observed": 4.827580131394136e-11,
@@ -73,7 +64,6 @@
       "tolerance": 1e-9
     },
     {
-      "comparison": "<=",
       "id": "start-seed",
       "metric": "random start with seed 7 instead of seed 1: max nodal distance / a",
       "observed": 5.713309969674226e-11,
@@ -81,7 +71,6 @@
       "tolerance": 1e-9
     },
     {
-      "comparison": "<=",
       "id": "fig15-principal",
       "metric": "Fig. 15 net: RMS twist ratio |f|/(|f|+(|e|+|g|)/2) on interior nodes (0 = principal curvature lines, 1 = asymptotic lines)",
       "observed": 0.0068603500920572736,
@@ -89,15 +78,13 @@
       "tolerance": 0.1
     },
     {
-      "comparison": ">=",
       "id": "fig13-asymptotic",
-      "metric": "Fig. 13 net (rotated 45 degrees): mean twist ratio on interior nodes (1 = asymptotic lines)",
-      "observed": 0.9893467484933339,
+      "metric": "Fig. 13 net (rotated 45 degrees): 1 - mean twist ratio on interior nodes (0 = asymptotic lines)",
+      "observed": 0.010653251506666073,
       "passed": true,
-      "tolerance": 0.9
+      "tolerance": 0.1
     },
     {
-      "comparison": "<=",
       "id": "fig13-right-angle",
       "metric": "Fig. 13 net: springs meet the constant-tension edge cable at 90 degrees, max |cos|",
       "observed": 0.0006112133019668675,
@@ -105,7 +92,6 @@
       "tolerance": 0.001
     },
     {
-      "comparison": "<=",
       "id": "fig13-cable-asymptotic",
       "metric": "Fig. 13 net: edge cable curvature normal to the surface / total cable curvature, max",
       "observed": 1.6389474068941066e-11,
@@ -113,7 +99,6 @@
       "tolerance": 1e-6
     },
     {
-      "comparison": "<=",
       "id": "refine-e-minus-g",
       "metric": "Fig. 15 RMS (E-G)/(E+G) on interior cells decreases at every refinement n = 59, 99, 139, 179: largest ratio fine/coarse",
       "observed": 0.8737977588782087,
@@ -121,7 +106,6 @@
       "tolerance": 1.0
     },
     {
-      "comparison": "<=",
       "id": "refine-f",
       "metric": "Fig. 15 RMS F/(E+G) on interior cells decreases at every refinement n = 59, 99, 139, 179: largest ratio fine/coarse",
       "observed": 0.9277855106730121,
@@ -129,7 +113,6 @@
       "tolerance": 1.0
     },
     {
-      "comparison": "<=",
       "id": "refine-mean-curvature",
       "metric": "Fig. 15 RMS mean-curvature index |H|/max(|H|, sqrt(H^2-K)) on interior cells decreases at every refinement n = 59, 99, 139, 179: largest ratio fine/coarse",
       "observed": 0.8673809349716392,
@@ -137,7 +120,6 @@
       "tolerance": 1.0
     },
     {
-      "comparison": "<=",
       "id": "fig14-residual",
       "metric": "Fig. 14 rhombi with edge shear kD/(2l): relaxation residual",
       "observed": 9.901253213204113e-11,
@@ -145,7 +127,6 @@
       "tolerance": 1e-10
     },
     {
-      "comparison": "<=",
       "id": "cable-net-residual",
       "metric": "prestressed cable net (after Fig. 17): relaxation residual",
       "observed": 9.494768505872802e-11,
@@ -153,7 +134,6 @@
       "tolerance": 1e-10
     },
     {
-      "comparison": "<=",
       "id": "shell-residual",
       "metric": "hanging shell with zero-length springs, isotropic film and self-weight: relaxation residual",
       "observed": 8.920445475057909e-11,
@@ -161,15 +141,13 @@
       "tolerance": 1e-10
     },
     {
-      "comparison": ">=",
       "id": "shell-tension",
-      "metric": "hanging shell: smallest principal membrane stress (springs + isotropic film) / k, must stay tensile",
-      "observed": 0.06902906529063929,
+      "metric": "hanging shell: compressive part of the smallest principal membrane stress (springs + isotropic film) / k over all cells, max(0, -min)",
+      "observed": 0.0,
       "passed": true,
       "tolerance": 0.0
     },
     {
-      "comparison": "<=",
       "id": "engine-balance",
       "metric": "production engine (solve_3d), inverted shell as a frame gridshell under its formfinding weight: |sum of reactions + loads| / loads",
       "observed": 8.788099462402482e-15,

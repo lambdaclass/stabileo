@@ -241,8 +241,8 @@ pub struct RelaxOutcome {
     pub history: Vec<[f64; 2]>,
 }
 
-pub struct Relaxation<'a> {
-    pub net: &'a Net,
+pub struct Relaxation {
+    pub net: Net,
     pub x: Vec<P3>,
     pub v: Vec<P3>,
     f: Vec<P3>,
@@ -253,12 +253,12 @@ pub struct Relaxation<'a> {
     pub history: Vec<[f64; 2]>,
 }
 
-impl<'a> Relaxation<'a> {
-    pub fn new(net: &'a Net, x: Vec<P3>, options: RelaxOptions) -> Result<Self, String> {
+impl Relaxation {
+    pub fn new(net: &Net, x: Vec<P3>, options: RelaxOptions) -> Result<Self, String> {
         net.validate(&x)?;
         let n = net.len();
         let mut r = Self {
-            net,
+            net: net.clone(),
             x,
             v: vec![[0.; 3]; n],
             f: vec![[0.; 3]; n],
