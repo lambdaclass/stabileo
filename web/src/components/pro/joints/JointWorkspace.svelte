@@ -282,6 +282,7 @@
               <label class="jw-check" title={t('jointStudy.analyses.geometric.hint')}><input type="checkbox" checked={!!study.analyses?.geometric} onchange={(e) => update({ analyses: { ...study.analyses, geometric: e.currentTarget.checked, imperfection: e.currentTarget.checked ? study.analyses?.imperfection ?? { mode: 0, amplitude: null, reversed: false } : study.analyses?.imperfection ?? null } })} data-testid="joint-analysis-geometric" /> {t('jointStudy.analyses.geometric')}</label>
               {#if study.analyses?.geometric}
                 <div class="jw-sub">
+                  <label class="jw-check" title={t('jointStudy.analyses.corotational.hint')}><input type="checkbox" checked={!!study.analyses.corotational} onchange={(e) => update({ analyses: { ...study.analyses, corotational: e.currentTarget.checked || undefined } })} data-testid="joint-analysis-corotational" /> {t('jointStudy.analyses.corotational')}</label>
                   <label class="jw-check" title={t('jointStudy.analyses.imperfection.hint')}><input type="checkbox" checked={!!study.analyses.imperfection} onchange={(e) => update({ analyses: { ...study.analyses, imperfection: e.currentTarget.checked ? { mode: 0, amplitude: null, reversed: false } : null } })} data-testid="joint-analysis-imperfection" /> {t('jointStudy.analyses.imperfection')}</label>
                   {#if study.analyses.imperfection}
                     {@const im = study.analyses.imperfection}

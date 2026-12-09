@@ -72,6 +72,7 @@ export interface FeJointSpec {
   strainLength?: number;
   /** With `geometric`, the plates start out of true in a mode of buckling (GMNIA); amplitude in m. */
   imperfection?: { mode: number; amplitude: number | null; reversed: boolean } | null;
+  corotational?: boolean;
   /** Factor on the engine's own mesh size: above one for a coarser, quicker model. */
   meshFactor?: number;
   /** Look for the multiple of the forces at which the joint reaches a limit, up to this many times them. */
