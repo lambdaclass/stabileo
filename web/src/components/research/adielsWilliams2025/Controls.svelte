@@ -16,7 +16,7 @@
     if (k !== 'hanging-shell') s.push({ key: 'edgeTension', label: t.edgeTension, min: k === 'cable-net' ? 0.05 : 0.5, max: k === 'cable-net' ? 2 : 20, step: k === 'cable-net' ? 0.05 : 0.5, dp: 2 });
     if (k === 'rhombi') s.push({ key: 'rhombusCos', label: t.rhombus, min: -0.6, max: 0.6, step: 0.05, dp: 2 });
     if (k === 'cable-net') s.push({ key: 'masts', label: t.masts, min: 1, max: 3, step: 1, dp: 0 }, { key: 'mastHeight', label: t.mastHeight, min: 0, max: 900, step: 10, dp: 0 }, { key: 'ringRadius', label: t.ring, min: 0.03, max: 0.15, step: 0.01, dp: 2 });
-    if (k === 'hanging-shell') s.push({ key: 'b', label: t.b, min: 200, max: 600, step: 10, dp: 0 }, { key: 'weight', label: t.weight, min: 0, max: 0.9, step: 0.02, dp: 2 }, { key: 'compression', label: t.compression, min: 0, max: 0.8, step: 0.02, dp: 2 }, { key: 'openings', label: t.openings, min: 2, max: 4, step: 2, dp: 0 });
+    if (k === 'hanging-shell') s.push({ key: 'b', label: t.b, min: 200, max: 600, step: 10, dp: 0 }, { key: 'weight', label: t.weight, min: 0, max: 0.8, step: 0.02, dp: 2 }, { key: 'compression', label: t.compression, min: 0, max: 0.8, step: 0.02, dp: 2 }, { key: 'openings', label: t.openings, min: 2, max: 4, step: 2, dp: 0 });
     s.push({ key: 'stepSize', label: t.density, min: 1, max: 4, step: 1, dp: 0 });
     if (params.randomStart) s.push({ key: 'seed', label: t.seed, min: 1, max: 99, step: 1, dp: 0 });
     return s;

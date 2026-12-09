@@ -45,6 +45,7 @@ async function run(request: Extract<Request, { type: 'run' }>) {
     chunk = Math.max(5, Math.min(4000, Math.round(chunk * (25 / Math.max(spent, 1)))));
     if (current !== request.run) return;
     const residual = sim.residual();
+    if (!(residual < 1e6)) break;
     if (done || performance.now() - last > 45) {
       last = performance.now();
       self.postMessage({ type: 'frame', run: request.run, positions: sim.positions(), iteration: sim.iterations(), residual });

@@ -60,7 +60,13 @@
   const shownResidual = $derived(source === 'replay' ? (frame.residual ?? Number.NaN) : residual);
   const members = $derived(topology ? (topology.springs.length + topology.cables.length) / 2 : 0);
   const fieldOptions = $derived((['net', 'tension', 'emg', 'fr', 'h', 'twist', 'residual', ...(params.kind === 'hanging-shell' ? ['stress'] : [])] as FieldId[]).map((id) => ({ id, label: t.fields[id], disabled: id !== 'tension' && id !== 'net' && !fields })));
-  const sci = (v: number) => (Number.isFinite(v) ? v.toExponential(2).replace('e', ' × 10^').replace('^+', '^').replace('-', '−') : t.noValue);
+  const SUP: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+  const sci = (v: number) => {
+    if (!Number.isFinite(v)) return t.noValue;
+    if (v === 0) return '0';
+    const [m, e] = v.toExponential(2).split('e');
+    return `${num(Number(m), { dp: 2 })} × 10${e.replace('+', '').split('').map((c) => SUP[c] ?? c).join('')}`;
+  };
   const fmt = (v: number) => (Math.abs(v) < 1e-3 && v !== 0 ? sci(v) : num(v, { sig: 3 }));
 
   $effect(() => {
@@ -70,6 +76,12 @@
     else if (positions && !busy) fit = bounds(project(positions, view, azimuth, tilt));
   });
 
+  function finite(p: Float64Array) {
+    const limit = 50 * Math.max(params.a, params.b, Math.abs(params.mastHeight), 1);
+    for (let i = 0; i < p.length; i++) if (!(Math.abs(p[i]) < limit)) return false;
+    return true;
+  }
+
   function ensureWorker() {
     if (worker) return worker;
     const w = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' });
@@ -77,12 +89,18 @@
       if (data.run !== undefined && data.run !== runId) return;
       if (data.type === 'topology') topology = data.topology;
       else if (data.type === 'frame') {
+        if (!finite(data.positions)) return;
         positions = data.positions;
         iteration = data.iteration;
         residual = data.residual;
         history = [...history, data.iteration, data.residual];
         if (pendingFit) { fit = bounds(project(data.positions, view, azimuth, tilt)); pendingFit = false; }
       } else if (data.type === 'done') {
+        if (!data.converged || !finite(data.positions)) {
+          busy = false; source = 'cached'; failure = 'diverged'; converged = false;
+          if (finite(data.positions)) positions = data.positions;
+          return;
+        }
         positions = data.positions;
         iteration = data.iteration;
         residual = data.residual;
