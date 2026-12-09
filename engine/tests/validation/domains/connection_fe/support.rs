@@ -9,7 +9,7 @@ pub fn steel(yield_stress: f64) -> SteelInput {
 }
 
 pub fn rectangle(id: &str, origin: [f64; 3], u: [f64; 3], v: [f64; 3], width: f64, height: f64, thickness: f64, mesh_size: f64) -> PlateInput {
-    PlateInput { id: id.into(), origin, u, v, outline: vec![[0.0, 0.0], [width, 0.0], [width, height], [0.0, height]], openings: Vec::new(), thickness, steel: "steel".into(), mesh_size: Some(mesh_size) }
+    PlateInput { id: id.into(), origin, u, v, outline: vec![[0.0, 0.0], [width, 0.0], [width, height], [0.0, height]], openings: Vec::new(), thickness, steel: "steel".into(), mesh_size: Some(mesh_size), thicker: Vec::new() }
 }
 
 pub fn end(id: &str, plates: &[&str], point: [f64; 3], axes: [[f64; 3]; 3], supported: bool) -> EndInput {

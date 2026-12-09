@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::block::{build_block, hold_anchor, BlockPart};
-use super::input::{cross, dot, unit, BoltInput, ConnectionInput, PlateInput, WeldCriterion, WeldSides};
+use super::input::{cross, dot, unit, BoltInput, ConnectionInput, PlateInput, Strip, WeldCriterion, WeldSides};
 use crate::fem::dof::{Dof, Reduction, Tie};
 use crate::fem::element::beam::{AxialLaw, BeamElement, BeamSection};
 use crate::fem::element::bearing::HoleBearing;
@@ -120,6 +120,43 @@ fn ring_sides(mesh_factor: f64) -> usize {
     (6.0 / mesh_factor.min(1.0)).round() as usize
 }
 
+/// The share of a quad, by its corners in the plate's coordinates, that a strip covers: the quad
+/// clipped to the strip, so the mesh need not follow it and every mesh carries the same material.
+fn covered(strip: &Strip, quad: &[[f64; 2]; 4]) -> f64 {
+    let d = [strip.to[0] - strip.from[0], strip.to[1] - strip.from[1]];
+    let length = d[0].hypot(d[1]);
+    let (along, left) = ([d[0] / length, d[1] / length], [-d[1] / length, d[0] / length]);
+    let at = |p: &[f64; 2], w: [f64; 2]| (p[0] - strip.from[0]) * w[0] + (p[1] - strip.from[1]) * w[1];
+    let area = |poly: &[[f64; 2]]| 0.5 * (0..poly.len()).map(|k| { let (a, b) = (poly[k], poly[(k + 1) % poly.len()]); a[0] * b[1] - b[0] * a[1] }).sum::<f64>().abs();
+    let whole = area(quad);
+    if !(whole > 0.0) {
+        return 0.0;
+    }
+    let mut poly = quad.to_vec();
+    for (w, lo, hi) in [(left, 0.0, strip.width), (along, 0.0, length)] {
+        for (sign, limit) in [(1.0, lo), (-1.0, -hi)] {
+            let side = |p: &[f64; 2]| sign * at(p, w) - limit;
+            let mut next = Vec::with_capacity(poly.len() + 2);
+            for k in 0..poly.len() {
+                let (p, q) = (poly[k], poly[(k + 1) % poly.len()]);
+                let (sp, sq) = (side(&p), side(&q));
+                if sp >= 0.0 {
+                    next.push(p);
+                }
+                if (sp >= 0.0) != (sq >= 0.0) {
+                    let t = sp / (sp - sq);
+                    next.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+                }
+            }
+            poly = next;
+            if poly.len() < 3 {
+                return 0.0;
+            }
+        }
+    }
+    (area(&poly) / whole).clamp(0.0, 1.0)
+}
+
 fn mesh_plate(input: &ConnectionInput, index: usize, model: &mut Model) -> Result<PlateMesh, String> {
     let plate = &input.plates[index];
     let normal = cross(&plate.u, &plate.v);
@@ -163,7 +200,9 @@ fn mesh_plate(input: &ConnectionInput, index: usize, model: &mut Model) -> Resul
     for (q, quad) in quads.iter().enumerate() {
         let coords = quad.map(|n| model.nodes[n as usize]);
         let zone = mesh.ring[q].is_some();
-        let mut element = ShellElement::new(*quad, &coords, (2 * steel + usize::from(zone)) as u32, plate.thickness, input.options.layers).map_err(|e| format!("Plate \"{}\": {e}", plate.id))?;
+        let local = mesh.quads[q].map(|n| mesh.nodes[n as usize]);
+        let thickness = plate.thickness + plate.thicker.iter().map(|s| s.extra * covered(s, &local)).sum::<f64>();
+        let mut element = ShellElement::new(*quad, &coords, (2 * steel + usize::from(zone)) as u32, thickness, input.options.layers).map_err(|e| format!("Plate \"{}\": {e}", plate.id))?;
         element.geometric = input.options.geometric;
         element.corotational = input.options.geometric && input.options.corotational;
         let share = 0.25 * element.area();
