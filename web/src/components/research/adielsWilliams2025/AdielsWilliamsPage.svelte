@@ -193,7 +193,7 @@
   ]);
   const verification = $derived({
     reference: { kind: 'checks' as const, passed: reproRows.filter((id) => checksById[id]?.passed).length, total: reproRows.length, href: '#aw-original' },
-    published: { kind: 'none' as const, why: t.comparisonText },
+    published: { kind: 'none' as const, why: t.noPublished },
   });
   const bridge = $derived(t.bridgeText.replace('{ff}', num(obs.gridshell.bending_ratio_formfound, { sig: 2 })).replace('{ref}', num(obs.gridshell.bending_ratio_same_rise_surface, { sig: 2 })));
 </script>
@@ -212,12 +212,12 @@
     <h2 id="aw-original">{t.comparisonTitle}</h2><p>{t.comparisonText}</p>
     <table class="checks">
       <thead><tr><th>{t.check}</th><th>{t.observed}</th><th>{t.tolerance}</th></tr></thead>
-      <tbody>{#each reproRows as id (id)}{@const c = checksById[id]}<tr><td>{c.metric}</td><td>{sci(c.observed)}</td><td>{sci(c.tolerance)}</td></tr>{/each}</tbody>
+      <tbody>{#each reproRows as id (id)}{@const c = checksById[id]}<tr><td>{t.checkNames[id] ?? c.metric}</td><td>{sci(c.observed)}</td><td>{sci(c.tolerance)}</td></tr>{/each}</tbody>
     </table>
     <h2>{t.propertiesTitle}</h2><p>{t.propertiesText} <ExperimentLink params={{ field: 'emg' }}>{t.fields.emg}</ExperimentLink> · <ExperimentLink params={{ field: 'h' }}>{t.fields.h}</ExperimentLink> · <ExperimentLink params={{ field: 'twist' }}>{t.fields.twist}</ExperimentLink></p>
     <table class="checks">
       <thead><tr><th>{t.check}</th><th>{t.observed}</th><th>{t.tolerance}</th></tr></thead>
-      <tbody>{#each propertyRows as id (id)}{@const c = checksById[id]}<tr><td>{c.metric}</td><td>{fmt(c.observed)}</td><td>{fmt(c.tolerance)}</td></tr>{/each}</tbody>
+      <tbody>{#each propertyRows as id (id)}{@const c = checksById[id]}<tr><td>{t.checkNames[id] ?? c.metric}</td><td>{fmt(c.observed)}</td><td>{fmt(c.tolerance)}</td></tr>{/each}</tbody>
     </table>
     <h2>{t.refineTitle}</h2><p>{t.refineText}</p>
     <table class="checks">

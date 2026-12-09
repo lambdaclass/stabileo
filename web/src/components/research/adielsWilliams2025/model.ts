@@ -1,3 +1,5 @@
+import metadata from 'virtual:result-change-metadata?research-page';
+
 export type Kind = 'principal' | 'asymptotic' | 'rhombi' | 'cable-net' | 'hanging-shell';
 export const KINDS: Kind[] = ['principal', 'asymptotic', 'rhombi', 'cable-net', 'hanging-shell'];
 
@@ -162,6 +164,7 @@ export function editorModel(input: EngineModel, label: string) {
   const supports = Object.values(input.supports);
   return {
     m: '3d', nm: label, sv: 6, lx: 'zUpStrongAxis',
+    sw: { resultsVersion: metadata.currentResultsVersion, resultsSchemaVersion: 1, analyses: [] },
     n: nodes.map((p) => [p.id, p.x, p.y, p.z]),
     mt: [[1, label, 200000, 0.3, 78.5]],
     sc: Object.values(input.sections).map((s) => [s.id, label, s.a, s.iz, { iy: s.iy, j: s.j }]),
