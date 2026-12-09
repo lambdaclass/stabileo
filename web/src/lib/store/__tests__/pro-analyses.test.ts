@@ -56,7 +56,7 @@ describe('PRO analyses', () => {
       onRebar3D: () => {}, canRebar3D: () => true, rebar3DMissingSteps: () => [],
     });
     const analyse = stages.find((s) => s.id === 'analyse')!;
-    expect(analyse.groups.map((g) => g.id)).toEqual(['run', 'advancedAnalysis', 'diagrams', 'output']);
+    expect(analyse.groups.map((g) => g.id)).toEqual(['run', 'advancedAnalysis', 'diagrams', 'output', 'export']);
     expect(analyse.groups.find((g) => g.id === 'run')!.cmds.map((c) => c.id)).toEqual(['solve', 'diagnostics']);
     const advanced = analyse.groups.find((g) => g.id === 'advancedAnalysis')!;
     expect(advanced.labelKey).toBe('proAnalysis.groupStudies');

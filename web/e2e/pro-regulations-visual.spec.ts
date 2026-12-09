@@ -78,6 +78,7 @@ test.describe('@smoke Project regulations is on the Stabileo visual system', () 
 
   test('G3 — every control takes a visible focus ring from the keyboard', async ({ pro: page }) => {
     await openRegulations(page);
+    await page.getByTestId('regs-jurisdiction-more').locator('summary').click();
 
     for (const id of ['regs-jurisdiction', 'regs-adoption', 'role-select-concrete']) {
       const outline = await page.getByTestId(id).evaluate((el) => {
@@ -92,7 +93,9 @@ test.describe('@smoke Project regulations is on the Stabileo visual system', () 
 
   test('G4 — each role states what it decides and what is in force', async ({ pro: page }) => {
     await openRegulations(page);
-    // The selector was a bare noun. A role now carries a purpose, and a bound one its value.
+    // The selector was a bare noun. A role carries a purpose, and a bound one its value, one click away.
+    await expect(page.getByTestId('role-purpose-concrete')).toBeHidden();
+    await page.getByTestId('role-info-concrete').locator('summary').click();
     await expect(page.getByTestId('role-purpose-concrete')).toBeVisible();
     expect((await page.getByTestId('role-purpose-concrete').innerText()).trim().length)
       .toBeGreaterThan(20);

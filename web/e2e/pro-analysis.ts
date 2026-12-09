@@ -12,7 +12,9 @@ export type ProAnalysisId = keyof typeof GROUP;
 /** One analysis, opened from its group's menu in the Analyse stage. */
 export async function openProAnalysis(page: Page, id: ProAnalysisId): Promise<void> {
   await page.getByTestId('pr-stage-analyse').click();
-  await page.getByTestId(`pr-more-${GROUP[id]}`).click();
+  // On the narrowest desktop the three menus are one (the ribbon's sixth fit step).
+  const menu = page.getByTestId(`pr-more-${GROUP[id]}`);
+  await (await menu.isVisible() ? menu : page.getByTestId('pr-more-advancedAnalysis')).click();
   await page.getByTestId(`pr-cmd-${id}`).click();
   await expect(page.getByTestId('adv-panel')).toHaveAttribute('data-analysis', id);
 }

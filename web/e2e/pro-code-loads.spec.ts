@@ -1,6 +1,6 @@
 import { BUILD_FEATURES } from './build-features';
 import { dwellingFloorLoads, expectGeneratedSeismicStoryLoads, loadSeismicFloor, openSeismicLoadGenerator } from './load-generator-inputs';
-import { test, expect, loadModel, alSection } from './fixtures';
+import { test, expect, loadModel, alSection, resultTable } from './fixtures';
 
 /**
  * The code-backed load generator, on the two halves that were not code-backed.
@@ -226,13 +226,11 @@ test.describe('@smoke story drift is checked on the seismic cases', () => {
     await page.evaluate(async () => { await window.__stabileoActions.solve(); });
     await page.getByTestId('pr-stage-analyse').click();
     const checks = page.getByTestId('pro-panel').getByTestId('result-checks');
-    if (BUILD_FEATURES.proPlatesUnified) {
-      await expect(checks).toHaveAttribute('data-flag-level', 'info');
-      await expect(checks).not.toHaveAttribute('open', '');
-      await checks.getByTestId('result-checks-toggle').click();
-    }
+    if (BUILD_FEATURES.proPlatesUnified) await expect(checks).toHaveAttribute('data-flag-level', 'info');
+    await expect(checks).not.toHaveAttribute('open', '');
+    await checks.getByTestId('result-checks-toggle').click();
     await expect(checks).toHaveAttribute('open', '');
-    await page.getByTestId('res-tab-drift').click();
+    await resultTable(page, 'drift');
     const panel = page.getByTestId('drift-panel');
     await expect(panel).toBeVisible();
     await expect(panel.locator('[data-testid^="drift-table-"]').first()).toBeVisible();

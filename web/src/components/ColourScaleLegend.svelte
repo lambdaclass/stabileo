@@ -1,7 +1,7 @@
 <script lang="ts">
   import { displayUnits } from '../lib/store/display-units.svelte';
   /**
-   * The colour map's scale, bottom-left of the viewport.
+   * The colour map's scale, in the viewport's legend dock (`viewport/ResultLegendDock.svelte`).
    *
    * A gradient without one says WHERE the peaks are and not how big they are —
    * half the information, and the half a reader assumes they have. Red means
@@ -13,9 +13,6 @@
    * did for the utilisation map, but then the two modes would carry two
    * legends drawn by two pieces of code that have to agree on a colour ramp —
    * and the ramp is defined once, in the code that paints the members.
-   *
-   * Positioned above the axes gizmo for the same reason the axial legend is:
-   * the corner is shared, and the gizmo was there first.
    */
   import { resultsStore, uiStore } from '../lib/store';
   import { colourScaleSource, stressMapWithheld } from '../lib/store/result-view';
@@ -92,7 +89,7 @@
 
 {#if stressMapWithheld()}
   <p class="cs-withheld" role="status" data-testid="colour-map-envelope-no-state">{t('colorMap.envelopeNoState')}</p>
-{:else if scale && uiStore.showColourScale}
+{:else if scale}
   <div class="cs-legend" aria-label={t('results.colourScaleLegend')}>
     <div class="cs-rail">
       {#if overScale}

@@ -22,6 +22,7 @@
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import NoticeRow from '../notices/NoticeRow.svelte';
+  import KnownIssuesFold from '../notices/KnownIssuesFold.svelte';
   import { activePerCombo3D, stationDemandBasis } from '../../lib/store/active-results';
     import { exportToExcel } from '../../lib/export/excel';
   import { computeStationDemands } from '../../lib/engine/verification-service';
@@ -154,7 +155,7 @@
     <div role="alert" data-testid="results-withheld"><NoticeRow kind="withheld" level="blocking" summary={t('notices.kind.withheld')} details={resultsStore.knownIssues3D.messages} open /></div>
   {/if}
 {:else}
-  {#each resultsStore.knownIssues3D.messages as message}<p role="alert">{message}</p>{/each}
+  <KnownIssuesFold messages={resultsStore.knownIssues3D.messages} />
 {/if}
 <div class="tm-bar" role="tablist" data-testid="table-modes-{kind}"><div class="pk-tabs tm-tabs">
   {#each modes as m (m)}

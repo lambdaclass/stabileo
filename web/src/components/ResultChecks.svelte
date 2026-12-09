@@ -23,8 +23,8 @@
     discretizationHigh ? t(__PUBLIC_FEATURES__.proPlatesUnified ? 'plates.unified.discretizationHigh' : 'resultChecks.discretizationHigh') : null,
   ].filter(Boolean).join(' · '));
 
+  // Closed even when it warns: the summary line says so, in the warning's colour.
   let open = $state(false);
-  $effect(() => { if (__PUBLIC_FEATURES__.proPlatesUnified ? notCertified : warn) open = true; });
 </script>
 
 {#if cert.status !== 'idle' || discretizationShown}

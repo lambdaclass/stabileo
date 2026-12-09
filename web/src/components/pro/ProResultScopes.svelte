@@ -49,6 +49,27 @@
     write({ ...scopes, active: scopeEdits.toggle(scopes, combos, id) });
   }
 
+  /** A formula's combinations (its wind or seismic variants) chosen or left together. */
+  function setGroup(ids: readonly number[], on: boolean) {
+    const next = new Set(active ?? []);
+    for (const id of ids) { if (on) next.add(id); else next.delete(id); }
+    write({ ...scopes, active: combos.filter((c) => next.has(c.id) && !isMagnitudeCombination(c)).map((c) => c.id) });
+  }
+  let query = $state('');
+  const fold = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  /** The combinations by their factors, the part of a name before its variant in brackets. */
+  const grouped = $derived.by(() => {
+    const q = fold(query.trim());
+    const out = new Map<string, typeof combos>();
+    for (const c of combos) {
+      const name = combinationNameShown(c);
+      if (q && !fold(name).includes(q)) continue;
+      const key = name.split(' (')[0]!.trim();
+      out.set(key, [...(out.get(key) ?? []), c]);
+    }
+    return [...out.entries()];
+  });
+
   function markActive(all: boolean) {
     write({ ...scopes, active: scopeEdits.mark(combos, all) });
   }
@@ -106,19 +127,36 @@
     </summary>
 
     <div class="rs-mode">
-      <label><input type="radio" name="rs-mode" checked={!active} onchange={() => setAll(true)} data-testid="rs-all" /> {t('scopes.all')}</label>
-      <label><input type="radio" name="rs-mode" checked={!!active} onchange={() => setAll(false)} data-testid="rs-chosen" /> {t('scopes.chosen')}</label>
+      <div class="rs-seg" role="radiogroup" aria-label={t(uiStore.designInPro ? 'scopes.title' : 'scopes.titleNoDesign')}>
+        <button role="radio" aria-checked={!active} class:on={!active} onclick={() => setAll(true)} data-testid="rs-all">{t('scopes.all')}</button>
+        <button role="radio" aria-checked={!!active} class:on={!!active} onclick={() => setAll(false)} data-testid="rs-chosen">{t('scopes.chosen')}</button>
+      </div>
       {#if active}
-        <button class="pk-btn" onclick={() => markActive(true)}>{t('scopes.markAll')}</button>
-        <button class="pk-btn" onclick={() => markActive(false)}>{t('scopes.markNone')}</button>
+        <button class="rs-link" onclick={() => markActive(true)}>{t('scopes.markAll')}</button>
+        <button class="rs-link" onclick={() => markActive(false)}>{t('scopes.markNone')}</button>
       {/if}
     </div>
     {#if active}
-      <ul class="rs-list" data-testid="rs-active-list">
-        {#each combos as c (c.id)}
-          <li><label title={isMagnitudeCombination(c) ? t('combos.method.hint') : undefined}><input type="checkbox" checked={active.has(c.id) && !isMagnitudeCombination(c)} disabled={isMagnitudeCombination(c)} onchange={() => toggleActive(c.id)} /> {combinationNameShown(c)}</label></li>
+      <input class="rs-search" type="search" bind:value={query} placeholder={t('proResults.loadSearch')} data-testid="rs-search" />
+      <div class="rs-list" data-testid="rs-active-list">
+        {#each grouped as [group, list] (group)}
+          {@const usable = list.filter((c) => !isMagnitudeCombination(c))}
+          {@const on = usable.filter((c) => active.has(c.id)).length}
+          {#if list.length > 1}
+            <label class="rs-group">
+              <input type="checkbox" checked={on === usable.length && on > 0} indeterminate={on > 0 && on < usable.length} disabled={!usable.length}
+                onchange={(e) => setGroup(usable.map((c) => c.id), e.currentTarget.checked)} />
+              <span class="rs-group-name">{group}</span><span class="rs-n">{on}/{usable.length}</span>
+            </label>
+          {/if}
+          {#each list as c (c.id)}
+            <label class="rs-item" class:nested={list.length > 1} title={isMagnitudeCombination(c) ? t('combos.method.hint') : combinationNameShown(c)}>
+              <input type="checkbox" checked={active.has(c.id) && !isMagnitudeCombination(c)} disabled={isMagnitudeCombination(c)} onchange={() => toggleActive(c.id)} />
+              <span>{list.length > 1 ? combinationNameShown(c).slice(group.length).replace(/^\s*\(|\)\s*$/g, '') : combinationNameShown(c)}</span>
+            </label>
+          {/each}
         {/each}
-      </ul>
+      </div>
       {#if nActive === 0}<p class="pk-warn" role="alert">{t('scopes.noneActive')}</p>{/if}
     {/if}
     <Hint text={t(uiStore.designInPro ? 'scopes.hint' : 'scopes.hintNoDesign')} />
@@ -169,15 +207,29 @@
 {/if}
 
 <style>
-  .rs { margin: 6px 0; }
-  .rs summary { cursor: pointer; color: var(--st-text); font-size: 0.7rem; }
-  .rs[open] summary { margin-bottom: 4px; }
-  .rs-sub { margin-top: 6px; }
-  .rs-mode { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .rs-list { list-style: none; margin: 0; padding: 0 0 0 4px; max-height: 160px; overflow-y: auto; columns: 2; font-size: 0.66rem; }
-  .rs-list li { break-inside: avoid; }
-  .rs-onscreen { margin: 0; color: var(--st-accent); font-size: 0.66rem; }
+  .rs { margin: 0; padding: 0; border: none; background: none; }
+  .rs summary { cursor: pointer; color: var(--st-text-2); font-size: 0.75rem; }
+  .rs summary strong { color: var(--st-text); font-weight: 600; }
+  .rs[open] summary { margin-bottom: 8px; }
+  .rs :global(.pk-hint) { font-size: 0.75rem; }
+  .rs-sub { margin-top: 10px; }
+  .rs-mode { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .rs-seg { display: inline-flex; border: 1px solid var(--st-hair-strong); border-radius: 6px; overflow: hidden; }
+  .rs-seg button { padding: 4px 12px; border: none; background: none; color: var(--st-text-2); font: inherit; font-size: 0.76rem; cursor: pointer; }
+  .rs-seg button + button { border-left: 1px solid var(--st-hair); }
+  .rs-seg button.on { background: var(--st-surface-3); color: var(--st-accent); }
+  .rs-link { padding: 0; border: none; background: none; color: var(--st-interactive); font: inherit; font-size: 0.75rem; cursor: pointer; }
+  .rs-search { width: 100%; min-height: 28px; margin-top: 8px; padding: 3px 8px; background: var(--st-bg); border: 1px solid var(--st-hair-strong); border-radius: 4px; color: var(--st-text); font: inherit; font-size: 0.76rem; }
+  .rs-list { display: flex; flex-direction: column; max-height: 240px; margin-top: 6px; overflow-y: auto; border: 1px solid var(--st-hair); border-radius: 4px; padding: 4px; }
+  ul.rs-list { list-style: none; margin: 6px 0 0; }
+  ul.rs-list label { display: flex; align-items: center; gap: 6px; padding: 3px 4px; font-size: 0.75rem; color: var(--st-text-2); }
+  .rs-group, .rs-item { display: flex; align-items: center; gap: 6px; padding: 3px 4px; font-size: 0.75rem; color: var(--st-text-2); cursor: pointer; }
+  .rs-group { font-weight: 600; color: var(--st-text); }
+  .rs-group-name, .rs-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rs-item.nested { padding-left: 22px; }
+  .rs-n { font-family: var(--st-mono); font-size: 0.75rem; color: var(--st-text-3); font-weight: 400; }
+  .rs-onscreen { margin: 0; color: var(--st-accent); font-size: 0.75rem; }
   .rs-env { display: flex; gap: 4px; align-items: center; }
   .rs-name { flex: 1; min-width: 0; }
-  .rs :global(.pk-btn) { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.64rem; }
+  .rs :global(.pk-btn) { min-height: 24px; padding: 0.1rem 0.5rem; font-size: 0.75rem; }
 </style>

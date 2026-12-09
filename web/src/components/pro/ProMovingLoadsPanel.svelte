@@ -226,68 +226,77 @@
 
 <div class="ml" data-testid="moving-panel">
   <Hint text={gravityNameIn(t('moving.hint'))} />
-  <div class="ml-row">
-    <label>{t('moving.train')}
-      <select value={preset} onchange={(e) => usePreset(Number(e.currentTarget.value))} data-testid="moving-preset">
-        {#each presets as p, i (i)}<option value={i}>{p.name}</option>{/each}
-      </select>
-    </label>
-    <label>{t('moving.step')} <QuantityInput bind:value={step} quantity="length" min={0.05} cls="ml-num" /></label>
-  </div>
-  <table class="ml-axles">
-    <thead><tr><th>{t('moving.offset')} ({unitQ('length')})</th><th>{t('moving.weight')} ({unitQ('force')})</th><th></th></tr></thead>
-    <tbody>
-      {#each axles as a, i (i)}
-        <tr>
-          <td><QuantityInput bind:value={a.offset} quantity="length" showUnit={false} cls="ml-num" /></td>
-          <td><QuantityInput bind:value={a.weight} quantity="force" showUnit={false} cls="ml-num" /></td>
-          <td><button class="ml-x" onclick={() => (axles = axles.filter((_, j) => j !== i))} aria-label={t('moving.removeAxle')}>×</button></td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-  <button class="pk-btn" onclick={() => (axles = [...axles, { offset: (axles.at(-1)?.offset ?? 0) + 1.2, weight: 100 }])}>{t('moving.addAxle')}</button>
-  <div class="ml-row">
-    <label>{t('moving.vehicleName')} <input type="text" bind:value={name} class="ml-name" data-testid="moving-name" /></label>
-    <label>{t('moving.dynamicFactor')} <input type="number" min="0.5" step="0.01" bind:value={dynamicFactor} class="ml-num" data-testid="moving-dyn" /></label>
-    <label>{t('moving.gauge')} <QuantityInput value={gauge} nullable quantity="length" above={0} onchange={(v) => (gauge = v !== null && v > 0 ? v : null)} cls="ml-num" testid="moving-gauge" /></label>
-  </div>
-  <div class="ml-row">
-    <label><input type="checkbox" checked={!!variable} onchange={(e) => (variable = e.currentTarget.checked ? { axle: Math.min(axles.length - 1, 2) || 1, min: 4.3, max: 9 } : null)} data-testid="moving-var" /> {t('moving.variable')}</label>
-    {#if variable}
-      <label>{t('moving.beforeAxle')} <input type="number" min="1" max={axles.length - 1} step="1" bind:value={variable.axle} class="ml-num" /></label>
-      <label>min <QuantityInput bind:value={variable.min} quantity="length" min={0} cls="ml-num" /></label>
-      <label>max <QuantityInput bind:value={variable.max} quantity="length" min={0} cls="ml-num" /></label>
-      <label>{t('moving.spacingStep')} <QuantityInput bind:value={spacingStep} quantity="length" min={0.05} cls="ml-num" /></label>
-    {/if}
-  </div>
-  <div class="ml-row">
-    <button class="pk-btn" onclick={saveFile} data-testid="moving-save">{t('moving.saveVehicle')}</button>
-    <label class="pk-btn">{t('moving.openVehicle')} <input type="file" accept="application/json,.json" onchange={openFile} hidden data-testid="moving-open" /></label>
-  </div>
-  <Hint text={t('moving.vehicleHint')} />
-  <div class="ml-row">
-    <button class="pk-btn" disabled={pathIds.length === 0} onclick={() => (path2Ids = [...pathIds])} data-testid="moving-path2">{t('moving.useAsLine2')}</button>
-    {#if path2Ids.length}<span class="ml-hint" data-testid="moving-path2-n">{tp('moving.line2', { n: path2Ids.length })}</span>
-      <button class="ml-x" onclick={() => (path2Ids = [])} aria-label={t('loadTables.delete')}>×</button>{/if}
-  </div>
-
-  <p class="ml-path" data-testid="moving-path">{pathIds.length > 0 ? tp('moving.path', { n: pathIds.length }) : t('moving.pathEmpty')}</p>
-  <div class="ml-row">
-    <button class="pk-btn pk-btn-primary" disabled={disabled || running || pathIds.length === 0} onclick={run} data-testid="moving-run">
-      {running ? tp('moving.running', { done: progress.done, total: progress.total }) : t('moving.run')}
-    </button>
-    {#if running}<button class="pk-btn" onclick={() => controller?.abort()}>{t('moving.cancel')}</button>{/if}
-  </div>
-  <div class="ml-row">
-    <label>{t('moving.caseStep')} <QuantityInput bind:value={caseStep} quantity="length" min={0.1} cls="ml-num" testid="moving-case-step" /></label>
-    <button class="pk-btn" disabled={pathIds.length === 0} onclick={positionCases} data-testid="moving-cases">{t('moving.createCases')}</button>
-  </div>
-  <p class="ml-hint">{tp('moving.casesHint', { max: MAX_POSITION_CASES })}</p>
-  <div class="ml-row">
-    <label>{t('moving.lane')} <QuantityInput bind:value={laneQ} quantity="distributedLoad" min={0} cls="ml-num" testid="moving-lane-q" /></label>
-    <button class="pk-btn" disabled={pathIds.length === 0 || !(laneQ > 0)} onclick={createLane} data-testid="moving-lane">{t('moving.laneCreate')}</button>
-  </div>
+<section class="ml-card">
+    <h4 class="ml-card-title">{t('moving.cardVehicle')}</h4>
+    <div class="ml-row">
+      <label>{t('moving.train')}
+        <select value={preset} onchange={(e) => usePreset(Number(e.currentTarget.value))} data-testid="moving-preset">
+          {#each presets as p, i (i)}<option value={i}>{p.name}</option>{/each}
+        </select>
+      </label>
+      <label>{t('moving.step')} <QuantityInput bind:value={step} quantity="length" min={0.05} cls="ml-num" /></label>
+    </div>
+    <table class="ml-axles">
+      <thead><tr><th>{t('moving.offset')} ({unitQ('length')})</th><th>{t('moving.weight')} ({unitQ('force')})</th><th></th></tr></thead>
+      <tbody>
+        {#each axles as a, i (i)}
+          <tr>
+            <td><QuantityInput bind:value={a.offset} quantity="length" showUnit={false} cls="ml-num" /></td>
+            <td><QuantityInput bind:value={a.weight} quantity="force" showUnit={false} cls="ml-num" /></td>
+            <td><button class="ml-x" onclick={() => (axles = axles.filter((_, j) => j !== i))} aria-label={t('moving.removeAxle')}>×</button></td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <button class="pk-btn" onclick={() => (axles = [...axles, { offset: (axles.at(-1)?.offset ?? 0) + 1.2, weight: 100 }])}>{t('moving.addAxle')}</button>
+    <div class="ml-row">
+      <label>{t('moving.vehicleName')} <input type="text" bind:value={name} class="ml-name" data-testid="moving-name" /></label>
+      <label>{t('moving.dynamicFactor')} <input type="number" min="0.5" step="0.01" bind:value={dynamicFactor} class="ml-num" data-testid="moving-dyn" /></label>
+      <label>{t('moving.gauge')} <QuantityInput value={gauge} nullable quantity="length" above={0} onchange={(v) => (gauge = v !== null && v > 0 ? v : null)} cls="ml-num" testid="moving-gauge" /></label>
+    </div>
+    <div class="ml-row">
+      <label><input type="checkbox" checked={!!variable} onchange={(e) => (variable = e.currentTarget.checked ? { axle: Math.min(axles.length - 1, 2) || 1, min: 4.3, max: 9 } : null)} data-testid="moving-var" /> {t('moving.variable')}</label>
+      {#if variable}
+        <label>{t('moving.beforeAxle')} <input type="number" min="1" max={axles.length - 1} step="1" bind:value={variable.axle} class="ml-num" /></label>
+        <label>min <QuantityInput bind:value={variable.min} quantity="length" min={0} cls="ml-num" /></label>
+        <label>max <QuantityInput bind:value={variable.max} quantity="length" min={0} cls="ml-num" /></label>
+        <label>{t('moving.spacingStep')} <QuantityInput bind:value={spacingStep} quantity="length" min={0.05} cls="ml-num" /></label>
+      {/if}
+    </div>
+    <div class="ml-row">
+      <button class="pk-btn" onclick={saveFile} data-testid="moving-save">{t('moving.saveVehicle')}</button>
+      <label class="pk-btn">{t('moving.openVehicle')} <input type="file" accept="application/json,.json" onchange={openFile} hidden data-testid="moving-open" /></label>
+    </div>
+    <Hint text={t('moving.vehicleHint')} />
+  </section>
+<section class="ml-card">
+    <h4 class="ml-card-title">{t('moving.cardPath')}</h4>
+    <div class="ml-row">
+      <button class="pk-btn" disabled={pathIds.length === 0} onclick={() => (path2Ids = [...pathIds])} data-testid="moving-path2">{t('moving.useAsLine2')}</button>
+      {#if path2Ids.length}<span class="ml-hint" data-testid="moving-path2-n">{tp('moving.line2', { n: path2Ids.length })}</span>
+        <button class="ml-x" onclick={() => (path2Ids = [])} aria-label={t('loadTables.delete')}>×</button>{/if}
+    </div>
+  
+    <p class="ml-path" data-testid="moving-path">{pathIds.length > 0 ? tp('moving.path', { n: pathIds.length }) : t('moving.pathEmpty')}</p>
+    <div class="ml-row">
+      <button class="pk-btn pk-btn-primary ml-run" disabled={disabled || running || pathIds.length === 0} onclick={run} data-testid="moving-run">
+        {running ? tp('moving.running', { done: progress.done, total: progress.total }) : t('moving.run')}
+      </button>
+      {#if running}<button class="pk-btn" onclick={() => controller?.abort()}>{t('moving.cancel')}</button>{/if}
+    </div>
+  </section>
+<section class="ml-card">
+    <h4 class="ml-card-title">{t('moving.cardCases')}</h4>
+    <div class="ml-row">
+      <label>{t('moving.caseStep')} <QuantityInput bind:value={caseStep} quantity="length" min={0.1} cls="ml-num" testid="moving-case-step" /></label>
+      <button class="pk-btn" disabled={pathIds.length === 0} onclick={positionCases} data-testid="moving-cases">{t('moving.createCases')}</button>
+    </div>
+    <p class="ml-hint">{tp('moving.casesHint', { max: MAX_POSITION_CASES })}</p>
+    <div class="ml-row">
+      <label>{t('moving.lane')} <QuantityInput bind:value={laneQ} quantity="distributedLoad" min={0} cls="ml-num" testid="moving-lane-q" /></label>
+      <button class="pk-btn" disabled={pathIds.length === 0 || !(laneQ > 0)} onclick={createLane} data-testid="moving-lane">{t('moving.laneCreate')}</button>
+    </div>
+  </section>
 
   {#if error}<p class="pk-warn" data-testid="moving-error">{error}</p>{/if}
   {#each notes as n, i (i)}<p class="pk-warn" data-testid="moving-note">{n}</p>{/each}
@@ -324,17 +333,20 @@
 </div>
 
 <style>
-  .ml { display: flex; flex-direction: column; gap: 6px; font-size: 0.66rem; color: var(--st-text-2); }
+  .ml-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--st-surface-2); border: 1px solid var(--st-hair); border-radius: 6px; }
+  .ml-card-title { margin: 0; font-family: var(--st-mono); font-size: 0.62rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-text-3); }
+  .ml-card :global(.ml-run) { flex: 1; min-height: 34px; font-weight: 600; }
+  .ml { display: flex; flex-direction: column; gap: 10px; font-size: 0.75rem; color: var(--st-text-2); }
   .ml-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .ml-hint, .ml-path { margin: 0; font-size: 0.6rem; color: var(--st-text-3); }
-  .ml :global(.ml-num) { width: 64px; }
+  .ml-hint, .ml-path { margin: 0; font-size: 0.72rem; line-height: 1.45; color: var(--st-text-3); }
+  .ml :global(.ml-num) { width: 80px; }
   .ml-name { width: 140px; }
   .ml-axles { border-collapse: collapse; align-self: flex-start; }
   .ml-axles th { font-weight: 500; color: var(--st-text-3); padding: 2px 6px; text-align: left; }
   .ml-axles td { padding: 1px 6px; }
-  .ml > .pk-btn { align-self: flex-start; }
+  .ml-card > .pk-btn { align-self: flex-start; }
   .ml-wrap { overflow-x: auto; }
-  .ml-table { border-collapse: collapse; font-size: 0.62rem; }
+  .ml-table { border-collapse: collapse; font-size: 0.72rem; }
   .ml-table th, .ml-table td { padding: 3px 8px; border-bottom: 1px solid var(--st-hair); text-align: right; }
   .ml-table th:first-child, .ml-table td:first-child { text-align: left; }
   .ml-table tbody tr:hover { background: var(--st-surface-2); }

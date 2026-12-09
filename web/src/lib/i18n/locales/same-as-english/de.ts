@@ -276,6 +276,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'help.diagramMomentY',
   'help.diagramMomentZ',
   'help.diagramTorsion',
+  'ids.toggle',
   'influence.unitLoad',
   'kin.dirHorizontal',
   'kin.plural_n',

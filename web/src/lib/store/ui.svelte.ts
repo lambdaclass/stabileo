@@ -69,8 +69,8 @@ export type { ElementColorMode } from '../viewport/element-colour';
 import type { ElementColorMode } from '../viewport/element-colour';
 
 /** The parts of PRO's Specifications, and what each one selects. */
-export type SpecSection = 'members' | 'prestress' | 'supports' | 'links' | 'surfaces' | 'placement' | 'analysis' | 'list';
-const SPEC_SELECT = { members: 'elements', prestress: 'elements', supports: 'supports', links: 'nodes', surfaces: 'shells', placement: 'elements', analysis: 'elements', list: 'elements' } as const;
+export type SpecSection = 'physical' | 'members' | 'prestress' | 'supports' | 'links' | 'surfaces' | 'placement' | 'analysis' | 'list';
+const SPEC_SELECT = { physical: 'elements', members: 'elements', prestress: 'elements', supports: 'supports', links: 'nodes', surfaces: 'shells', placement: 'elements', analysis: 'elements', list: 'elements' } as const;
 export type SupportType = 'fixed' | 'pinned' | 'rollerX' | 'rollerY' | 'rollerZ' | 'guidedX' | 'guidedZ' | 'spring';
 
 // 3D-specific types
@@ -213,22 +213,17 @@ function createUIStore() {
   /**
    * Selecting more than one KIND of thing at a time.
    *
-   * Off by default, and that default is the point: with one kind active a click
-   * on a node that carries a support and a load has exactly one meaning, and
-   * the status bar can say what was selected without qualifying it. Turning
-   * this on trades that certainty for reach — useful when you want the nodes
-   * AND the supports of a storey in one drag, and confusing as a permanent
-   * setting.
+   * On by default with every kind: a first click takes whatever lies under it,
+   * and pressing one kind from there narrows to it (`toggleSelectKind`).
    *
-   * `selectMode` stays the primary kind, because two dozen callers read it and
-   * because the special modes — section stress, shells — are single by nature:
-   * a stress query is a question about one point, and shells share an id space
-   * with frame elements so mixing them would mis-resolve a Delete.
+   * `selectMode` stays the primary kind, because two dozen callers read it.
+   * Shells keep their own selection channel (`selectedShells`), so Delete never
+   * mistakes a shell for a frame with the same id (`delete-selection.ts`).
    */
-  let multiKindSelect = $state<boolean>(false);
+  let multiKindSelect = $state<boolean>(true);
 
   /** Kinds a click or a drag picks up. Never empty: one is always active. */
-  let selectKinds = $state<Set<SelectMode>>(new Set(['elements']));
+  let selectKinds = $state<Set<SelectMode>>(new Set(['elements', 'nodes', 'shells', 'supports', 'loads']));
 
   /**
    * Called when a build tool is armed, so the results view can stand down.
@@ -292,17 +287,13 @@ function createUIStore() {
   let editingSectionId = $state<number | null>(null);
 
   // Visualization toggles
-  let showNodeLabels = $state<boolean>(true);
+  let showNodeLabels = $state<boolean>(false);
   /**
-   * The colour-map scale, bottom-left of the viewport.
-   *
-   * On by default: a gradient with no scale says where the peaks are and not
-   * how big they are, which is half the information and the half people
-   * assume. It is a preference rather than a fixed part of the drawing because
-   * a reader comparing two models side by side already knows the scale and
-   * wants the pixels back.
+   * The keys to what the viewport draws (the colour scales, the diagram's name and colour), in the
+   * bottom-right corner. On by default: a gradient with no scale says where the peaks are and not
+   * how big they are. A preference, kept per browser, for a reader who wants the pixels back.
    */
-  let showColourScale = $state<boolean>(true);
+  let showResultLegend = $state<boolean>(hasLocalStorage() ? localStorage.getItem('stabileo-result-legend') !== '0' : true);
   let showElementLabels = $state<boolean>(false);
   let showLengths = $state<boolean>(false);
   let elementColorMode = $state<ElementColorMode>('uniform');
@@ -652,7 +643,7 @@ function createUIStore() {
   let snapToGrid3D_basic = $state<boolean>(true);
   let gridSize3D_basic = $state<number>(1);
   let gridExtent3D_basic = $state<number>(100);
-  let showNodeLabels3D_basic = $state<boolean>(true);
+  let showNodeLabels3D_basic = $state<boolean>(false);
   let showElementLabels3D_basic = $state<boolean>(false);
   let showShellLabels3D_basic = $state<boolean>(false);
   let showLengths3D_basic = $state<boolean>(false);
@@ -672,7 +663,7 @@ function createUIStore() {
    * to ten; `updateGrid` draws a patch around the view, so the line count stays sane.
    */
   let gridExtent3D_pro = $state<number>(1000);
-  let showNodeLabels3D_pro = $state<boolean>(true);
+  let showNodeLabels3D_pro = $state<boolean>(false);
   let showElementLabels3D_pro = $state<boolean>(false);
   /* Plate ids. PRO is where shells are modelled, so this is where it matters —
      Basic keeps the state so the getter has one shape in both modes. */
@@ -810,6 +801,8 @@ function createUIStore() {
      * import each other.
      */
     set currentTool(v: Tool) {
+      // Only the plane view drags nodes; asked for in space (a shortcut, a remembered Move), it pans.
+      if (v === 'moveNodes' && is3DWorkspace(analysisMode)) { v = 'pan'; moveMode = 'view'; }
       currentTool = v;
       /*
        * Drawing a plate in PRO is a corner pick, not a pointer tool, so picking any tool (from the
@@ -930,6 +923,9 @@ function createUIStore() {
      */
     toggleSelectKind(k: SelectMode): void {
       if (!multiKindSelect) { applySelectMode(k); dropUnarmed(); return; }
+      // From All, a kind pressed is the kind wanted: it narrows to that one, not to all but it.
+      const every: SelectMode[] = analysisMode === 'pro' ? ['elements', 'nodes', 'shells', 'supports', 'loads'] : ['elements', 'nodes', 'supports', 'loads'];
+      if (every.every((x) => selectKinds.has(x))) { multiKindSelect = false; applySelectMode(k); dropUnarmed(); return; }
       const next = new Set(selectKinds);
       if (next.has(k)) {
         if (next.size === 1) return;
@@ -1058,8 +1054,11 @@ function createUIStore() {
     get showNodeLabels() { return showNodeLabels; },
     set showNodeLabels(v: boolean) { showNodeLabels = v; },
 
-    get showColourScale() { return showColourScale; },
-    set showColourScale(v: boolean) { showColourScale = v; },
+    get showResultLegend() { return showResultLegend; },
+    set showResultLegend(v: boolean) {
+      showResultLegend = v;
+      try { localStorage.setItem('stabileo-result-legend', v ? '1' : '0'); } catch { /* private mode */ }
+    },
     get showElementLabels() { return showElementLabels; },
     set showElementLabels(v: boolean) { showElementLabels = v; },
     get showLengths() { return showLengths; },
@@ -1291,6 +1290,8 @@ function createUIStore() {
       // Constraints and connectors are edited in Specifications › Links; the old destination
       // still leads there.
       if (v === 'constraints') { specSection = 'links'; v = 'specifications'; }
+      // The physical elements are a part of Specifications, the first.
+      if (v === 'physical') { specSection = 'physical'; v = 'specifications'; }
       proActiveTab = v;
       if (v === 'specifications') { applySelectMode(SPEC_SELECT[specSection]); return; }
       // Auto-align selectMode when entering a geometry subsection so that
@@ -1357,6 +1358,8 @@ function createUIStore() {
       // its modes: keep the current one instead.
       if (!isAnalysisMode(v)) return;
       analysisMode = v;
+      // Dragging nodes is the plane view's alone: a space workspace has no such pointer.
+      if (is3DWorkspace(v) && currentTool === 'moveNodes') { currentTool = 'pan'; moveMode = 'view'; }
       this.choosePresentation3D();
     },
     /**

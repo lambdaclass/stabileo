@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { deformedAnimationShare } from '../lib/utils/deformed-animation';
   import { canvasTheme } from '../lib/canvas/theme';
   import { themedContext } from '../lib/theme/ink';
   import { editorActivity } from '../lib/utils/editor-activity';
@@ -96,7 +97,6 @@
   import { COLORS, setGroupColor, findUserData, disposeObject, createTextSprite, setLabelScale3D } from '../lib/three/selection-helpers';
   import HiddenItemsChip from './viewport/HiddenItemsChip.svelte';
   import { paintShell, paintShellEdge, restoreShellColor } from '../lib/three/create-shell-mesh';
-  import ShellContourLegend from './viewport/ShellContourLegend.svelte';
   import { NodesInstanced, resolveNodeStyle } from '../lib/three/nodes-instanced';
   import { nodeRadiusFor, diagonalOf, structureNodes } from '../lib/three/node-scale';
   import { jointSceneLayout, hasSceneContent } from '../lib/three/joint-layout';
@@ -283,30 +283,6 @@
   // ─── Hover tooltip state ─────────────────────────────────────
   let hoverTooltip = $state<{ text: string; x: number; y: number } | null>(null);
 
-  // ─── Diagram legend (overlay) ────────────────────────────────
-  const DIAGRAM_COLORS: Record<string, string> = {
-    momentZ: '#4488ff',
-    momentY: '#44bbaa',
-    shearY:  '#44bb44',
-    shearZ:  '#66aa66',
-    axial:   '#aa66dd',
-    torsion: '#ee8844',
-    deformed:    '#ff8800',
-    modeShape:   '#4ecdc4',
-    bucklingMode:'#e96941',
-  };
-  const DIAGRAM_LABEL_KEYS: Record<string, string> = {
-    momentZ: 'viewport3d.momentZ',
-    momentY: 'viewport3d.momentY',
-    shearY:  'viewport3d.shearY',
-    shearZ:  'viewport3d.shearZ',
-    axial:   'viewport3d.axial',
-    torsion: 'viewport3d.torsion',
-    deformed:    'viewport3d.deformed',
-    modeShape:   'viewport3d.modeShape',
-    bucklingMode:'viewport3d.bucklingMode',
-  };
-
   function shouldProject2DModel(): boolean {
     return shouldProjectModelToXZ({
       analysisMode: uiStore.analysisMode,
@@ -326,14 +302,6 @@
     resultsParent.position.set(0, 0, 0);
     resultsParent.rotation.set(0, 0, 0);
   }
-  const diagramLegend = $derived.by(() => {
-    const dt = resultsStore.screen.diagram;
-    if (dt === 'none' || dt === 'axialColor' || dt === 'colorMap' || dt === 'verification') return null;
-    const color = DIAGRAM_COLORS[dt];
-    const key = DIAGRAM_LABEL_KEYS[dt];
-    if (!color || !key) return null;
-    return { name: t(key), color };
-  });
 
   // ─── Tool interaction state ─────────────────────────────────
   // The first node of the member being drawn is `drawState.memberStart`, shared with the bar.
@@ -997,7 +965,6 @@
         }
       }
 
-      // Animate deformed shape (oscillating scale like 2D viewport)
       const _dt = resultsStore.screen.diagram;
       const _animDeformed = resultsStore.animateDeformed && _dt === 'deformed' && resultsStore.screen.results3D;
       const _animMode = _dt === 'modeShape' && resultsStore.modalResult3D;
@@ -1008,7 +975,7 @@
           syncDeformed();
         } else {
           const baseScale = resultsStore.deformedScale;
-          const animScale = baseScale * Math.sin(performance.now() / (500 / resultsStore.animSpeed));
+          const animScale = baseScale * deformedAnimationShare(performance.now(), resultsStore.animSpeed);
           // Only rebuild if scale changed meaningfully (avoid per-frame full rebuild)
           if (resultsCtx.lastDeformedAnimScale === null || Math.abs(animScale - resultsCtx.lastDeformedAnimScale) > baseScale * 0.02) {
             resultsCtx.lastDeformedAnimScale = animScale;
@@ -1930,6 +1897,8 @@
     resultsStore.colorMapKind;
     resultsStore.shellContourComponent;
     contourOptions.signature;
+    // Isoline values are printed at the labels' size.
+    if (contourOptions.style !== 'fill') uiStore.labelScale;
     discretizationStore.showMap;
     discretizationStore.estimate;
     // Deformed contours follow the deformed view's scale.
@@ -4871,15 +4840,14 @@
   {/if}
   <!-- Camera preset buttons -->
   <!--
-    Not on a PRO phone.
+    Not on a PRO or Basic phone.
     ──────────────────
     Nine buttons down the right edge cost a 44 px column of the only thing the
     reader came to look at, and the last of them sat behind the bottom sheet
     where nothing could reach it. PRO's phone bar carries the same set as one
-    split button. Basic keeps the stack: its bar has no room for it and its
-    canvas is not competing with a nine-high column.
+    split button, and so does Basic's.
   -->
-  {#if !(uiStore.isMobile && uiStore.appMode === 'pro')}
+  {#if !(uiStore.isMobile && (uiStore.appMode === 'pro' || uiStore.appMode === 'basico'))}
   <div class="camera-controls" class:view-dock={!uiStore.isMobile} data-tour="camera-controls" style:top={uiStore.isMobile ? `${uiStore.floatingToolsTopOffset}px` : undefined}>
     <!--
       ── Two buttons, not nine ────────────────────────────────────────
@@ -4994,82 +4962,6 @@
     </div>
   {/if}
 
-  <!-- Diagram legend -->
-  {#if diagramLegend && resultsStore.screen.results3D}
-    <div class="diagram-legend">
-      {#if resultsStore.screen.envelopeActive && resultsStore.screen.envelope3D}
-        <span class="legend-color" style="background: #4169E1;"></span>
-        <span class="legend-text">{t('viewport3d.envPlus')}</span>
-        <span class="legend-color" style="background: #E15041; margin-left: 8px;"></span>
-        <span class="legend-text">{t('viewport3d.envMinus')}</span>
-      {:else}
-        <span class="legend-color" style="background: {diagramLegend.color};"></span>
-        <span class="legend-text">{diagramLegend.name}</span>
-      {/if}
-      {#if resultsStore.overlayResults3D && resultsStore.overlayLabel}
-        <span class="legend-color" style="background: #FFA500; margin-left: 8px;"></span>
-        <span class="legend-text">{t('viewport3d.overlay').replace('{label}', resultsStore.overlayLabel)}</span>
-      {/if}
-    </div>
-  {/if}
-
-  <!--
-    Axial-as-member-colour legend.
-    
-    `diagramLegend` above returns null for this mode on purpose — it describes a
-    diagram drawn in ONE colour, and this mode has two. But two colours with no
-    key is worse than one with a name: red and blue on a shed tell a reader
-    nothing until somebody says which is which. The same pair of strings the 2D
-    viewport paints, so the two modes read identically.
-  -->
-  {#if resultsStore.screen.diagram === 'axialColor' && resultsStore.screen.results3D}
-    {@const ink = canvasTheme()}
-    <div class="diagram-legend">
-      <span class="legend-color" style:background={ink.tension}></span>
-      <span class="legend-text">{t('viewport.tension')}</span>
-      <span class="legend-color" style:background={ink.compression} style:margin-left="8px"></span>
-      <span class="legend-text">{t('viewport.compression')}</span>
-    </div>
-  {/if}
-
-  <!-- Despiece (free-body) legend -->
-  {#if resultsStore.diagramType === 'despiece' && resultsStore.results3D}
-    <div class="diagram-legend">
-      <span class="legend-color" style="background: #ff7070;"></span>
-      <span class="legend-text">{t('despiece.legendAxial')}</span>
-      <span class="legend-color" style="background: #4ecdc4; margin-left: 8px;"></span>
-      <span class="legend-text">{t('despiece.legendShear')}</span>
-      <span class="legend-color" style="background: #ffd166; margin-left: 8px;"></span>
-      <span class="legend-text">{t('despiece.legendMoment')}</span>
-      <span class="legend-color" style="background: #00e676; margin-left: 8px;"></span>
-      <span class="legend-text">{t('despiece.legendReaction')}</span>
-      <span class="legend-text" style="margin-left: 10px; opacity: 0.7; font-style: italic;">{t('despiece.legendNote')}</span>
-    </div>
-  {/if}
-
-  <!-- Verification color legend: utilization is demand/capacity, plus the three
-       honest display states (current / stale / unavailable). -->
-  {#if resultsStore.diagramType === 'verification' && (verificationStore.hasResults || verificationStore.hasDemandData)}
-    <div class="diagram-legend verification-legend" data-testid="overlay-legend">
-      <span class="legend-text legend-util-label">u = D/C</span>
-      <span class="legend-color" style="background: #22cc66;"></span>
-      <span class="legend-text">&le; 0.5</span>
-      <span class="legend-color" style="background: #88cc22; margin-left: 6px;"></span>
-      <span class="legend-text">&le; 0.9</span>
-      <span class="legend-color" style="background: #ddaa00; margin-left: 6px;"></span>
-      <span class="legend-text">&le; 1.0 &#9888;</span>
-      <span class="legend-color" style="background: #ee2222; margin-left: 6px;"></span>
-      <span class="legend-text">&gt; 1.0 &#10007;</span>
-      <span class="legend-sep">|</span>
-      <span class="legend-color legend-current" data-testid="overlay-legend-current" style="background: #22cc66;"></span>
-      <span class="legend-text">{t('design.overlay.current')}</span>
-      <span class="legend-color legend-stale" data-testid="overlay-legend-stale"></span>
-      <span class="legend-text">&#8987; {t('design.overlay.stale')}</span>
-      <span class="legend-color legend-unavailable" data-testid="overlay-legend-unavailable" style="background: #888888;"></span>
-      <span class="legend-text">&#9675; {t('design.overlay.unavailable')}</span>
-    </div>
-  {/if}
-
   <!-- Box select overlay (AutoCAD-style) -->
   {#if boxSelect3D && viewState.lasso && lassoPath.length > 1}
     <svg class="lasso-path" data-testid="lasso-path"><polygon points={lassoPath.map((p) => `${p.x},${p.y}`).join(' ')} /></svg>
@@ -5109,8 +5001,6 @@
     <AxesAffordance hover={gizmoHover} size={80} z={10} />
   {/if}
 
-  <!-- Shell contour legend (visible only while a shell contour map is active) -->
-  <ShellContourLegend />
   <QuickInfoCard />
   {#if __PUBLIC_FEATURES__.proPlatesUnified}<PlateSelectionCard />{/if}
 </div>
@@ -5347,44 +5237,6 @@
 
   .coord-btn-cancel:hover { background: color-mix(in srgb, var(--st-text) 10%, var(--st-surface-3)); }
 
-  .diagram-legend {
-    position: absolute;
-    bottom: 12px;
-    left: 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: color-mix(in srgb, var(--st-bg) 85%, transparent);
-    padding: 5px 12px;
-    border-radius: 5px;
-    border: 1px solid var(--st-hair-strong);
-    pointer-events: none;
-    z-index: 10;
-  }
-
-  .legend-color {
-    width: 12px;
-    height: 12px;
-    border-radius: 2px;
-    flex-shrink: 0;
-  }
-
-  .legend-text {
-    color: var(--st-text-2);
-    font-size: 0.78rem;
-    font-family: monospace;
-  }
-
-  .legend-util-label { opacity: 0.75; margin-right: 2px; }
-  .legend-sep { color: #445; margin: 0 6px; font-size: 0.78rem; }
-  /* Stale = desaturated status colour + diagonal hatch, so "not current" reads
-     without relying on hue alone. */
-  .legend-stale {
-    margin-left: 6px;
-    background: repeating-linear-gradient(45deg, #8a8f7a 0 3px, #5d6154 3px 6px);
-  }
-  .legend-unavailable { margin-left: 6px; }
-  .legend-current { margin-left: 0; }
 
   .hover-tooltip {
     position: absolute;

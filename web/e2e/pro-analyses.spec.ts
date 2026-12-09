@@ -3,7 +3,7 @@
  * analysis, the loads it runs on chosen from the cases and combinations, results that stay while
  * another panel is shown and go when the model or their own settings change.
  */
-import { test, expect, loadModel, CURRENT_STAMP } from './fixtures';
+import { test, expect, loadModel, solveModel, resultCmd, CURRENT_STAMP } from './fixtures';
 import { openProAnalysis } from './pro-analysis';
 import type { Page } from '@playwright/test';
 
@@ -292,4 +292,28 @@ test.describe('@smoke PRO analyses', () => {
     await page.evaluate(async () => { await window.__stabileoActions.loadExample('3d-portal-frame'); });
     await expect.poll(() => element.evaluate((s: HTMLSelectElement) => s.selectedIndex)).toBe(0);
   });
+});
+
+test('@smoke on the narrowest desktop no command leaves the ribbon, and every analysis opens', async ({ pro: page }) => {
+  await page.setViewportSize({ width: 768, height: 800 });
+  await page.getByTestId('pr-stage-analyse').click();
+  const groups = page.locator('.pr-groups');
+  const cut = await groups.evaluate((g) => {
+    const right = g.getBoundingClientRect().right;
+    return [...g.querySelectorAll('.pr-cmd')].filter((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && r.right > right + 1; }).length;
+  });
+  expect(cut).toBe(0);
+  await openProAnalysis(page, 'secondOrder');
+});
+
+test('@smoke a result picked over an analysis panel leaves the analysis for the results', async ({ pro: page }) => {
+  await loadModel(page, '3d-portal-frame');
+  await solveModel(page);
+  await openProAnalysis(page, 'movingLoads');
+  await expect(page.getByTestId('pr-more-movingLoads')).toHaveClass(/active/);
+  await (await resultCmd(page, 'axial')).click();
+  await expect(page.getByTestId('adv-panel')).toBeHidden();
+  await expect(page.getByTestId('pro-panel-title')).toHaveText(/result/i);
+  await expect(page.getByTestId('pr-more-movingLoads')).not.toHaveClass(/active/);
+  await expect(page.getByTestId('pr-more-diagrams')).toHaveAttribute('data-current', 'axial');
 });

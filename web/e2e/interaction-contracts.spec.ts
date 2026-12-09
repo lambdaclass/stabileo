@@ -27,7 +27,7 @@
  * members for the navigator to scroll).
  */
 import {
-  test, expect, loadModel, solveModel, designAll, openDeskStage, deskTab, designPlace } from './fixtures';
+  test, expect, loadModel, solveModel, designAll, openDeskStage, deskTab, designPlace, addTab, switchToTab } from './fixtures';
 import { openProAnalysis } from './pro-analysis';
 import type { Page, Locator } from '@playwright/test';
 
@@ -184,10 +184,10 @@ async function leaveDesignForModel(page: Page): Promise<void> {
 
 /** Open a new project tab, and come back to the first one. */
 async function newProjectTab(page: Page): Promise<void> {
-  await page.locator('.tab-add').click();
+  await addTab(page);
 }
 async function backToFirstTab(page: Page): Promise<void> {
-  await page.locator('.tab-bar .tab').first().click();
+  await switchToTab(page, 0);
 }
 
 /** Make an unsaved edit in the frame editor of a verified beam; returns the beam and its stored bars. */
@@ -554,7 +554,7 @@ test.describe('interaction contracts', () => {
     const id = await verifiedRow(page);
     await pickDesignMember(page, id);
     await leaveDesignByClose(page);
-    await page.locator('.tab-add').click();
+    await addTab(page);
     await designedFrame(page);
     await enterDesign(page);
     await expect.poll(() => designCurrentMember(page), { timeout: 30_000 }).not.toBe(id);

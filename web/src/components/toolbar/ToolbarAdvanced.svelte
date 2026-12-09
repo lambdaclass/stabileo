@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import DespieceOptions from '../DespieceOptions.svelte';
+  import KnownIssuesFold from '../notices/KnownIssuesFold.svelte';
   import { tick, untrack } from 'svelte';
   import { trackUsage } from '../../lib/telemetry/usage';
   import { uiStore, modelStore, resultsStore, dsmStepsStore, fmStepsStore } from '../../lib/store';
@@ -672,7 +673,7 @@
     {/if}
   {/if}
   {#if !__PUBLIC_FEATURES__.proPlatesUnified}
-    {#each (is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues).messages as message}<p class="adv-known" role="alert">{message}</p>{/each}
+    <KnownIssuesFold messages={(is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues).messages} />
   {/if}
   {#if pdR}
     <PDeltaSummary result={pdR} />
@@ -776,7 +777,6 @@
     overflow-wrap: anywhere;
   }
   .adv-withheld p { margin: 0 0 6px; }
-  .adv-known { margin: 0; padding: 6px 8px; border-left: 2px solid var(--st-amber, var(--st-accent)); font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2); overflow-wrap: anywhere; }
   .adv-withheld p:last-of-type { margin: 0; }
   .adv-note-close {
     position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; background: none; border: none; border-radius: 4px;

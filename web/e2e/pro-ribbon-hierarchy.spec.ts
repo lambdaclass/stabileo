@@ -50,22 +50,29 @@ const openMoreTools = async (page: Page) => {
 };
 
 test.describe('@smoke Model — Organize, Draw, the tools on demand, and Code on its own', () => {
-  test('the groups run Organize, Draw, More tools, Properties, Conditions, Automate', async ({ pro: page }) => {
+  test('the groups run Organize, Draw, Properties, Conditions, Automate, with More tools closing Automate', async ({ pro: page }) => {
     await openStage(page, 'model');
-    expect(await groupOrder(page)).toEqual(['organize', 'draw', 'moreTools', 'properties', 'conditions', 'automate']);
-    for (const c of ['view', 'grid', 'groups']) expect(await groupOf(page, c)).toBe('organize');
+    expect(await groupOrder(page)).toEqual(['organize', 'draw', 'properties', 'conditions', 'automate']);
+    const automate = await page.locator('section[data-group="automate"] [data-testid^="pr-"]').evaluateAll((n) => n.map((x) => x.getAttribute('data-testid')).filter((id) => id === 'pr-cmd-code' || id === 'pr-more-moreTools'));
+    expect(automate).toEqual(['pr-cmd-code', 'pr-more-moreTools']);
+    for (const c of ['grid', 'groups']) expect(await groupOf(page, c)).toBe('organize');
+    expect(await groupOf(page, 'view'), 'View sits with the pointer, at every stage').toBe('persistent');
     const draw = await page.locator('section[data-group="draw"] button[data-testid^="pr-cmd-"]')
       .evaluateAll((n) => n.map((x) => x.getAttribute('data-testid')));
     expect(draw).toEqual(['pr-cmd-nodes', 'pr-cmd-elements', 'pr-cmd-shells', 'pr-cmd-transform', 'pr-cmd-edit']);
     expect(await groupOf(page, 'code')).toBe('automate');
     // The design-oriented tools are not on the ribbon until asked for.
-    for (const c of ['building', 'bridge', 'foundations', 'physical', 'generators']) await expect(page.getByTestId(`pr-cmd-${c}`), c).toHaveCount(0);
+    for (const c of ['building', 'bridge', 'foundations', 'generators']) await expect(page.getByTestId(`pr-cmd-${c}`), c).toHaveCount(0);
     await openMoreTools(page);
-    for (const c of ['building', 'bridge', 'foundations', 'physical', 'generators']) expect(await groupOf(page, c), c).toBe('moreTools');
+    for (const c of ['building', 'bridge', 'foundations', 'generators']) expect(await groupOf(page, c), c).toBe('automate');
     const more = await page.locator('[data-testid="pr-more-list-moreTools"] button[data-testid^="pr-cmd-"]')
       .evaluateAll((n) => n.map((x) => x.getAttribute('data-testid')));
     // Generators close the group.
-    expect(more).toEqual(['pr-cmd-building', 'pr-cmd-bridge', 'pr-cmd-foundations', 'pr-cmd-physical', 'pr-cmd-generators']);
+    expect(more).toEqual(['pr-cmd-building', 'pr-cmd-bridge', 'pr-cmd-foundations', 'pr-cmd-generators']);
+    // The physical elements are Specifications' first part, not a tool of their own.
+    await page.keyboard.press('Escape');
+    await page.getByTestId('pr-cmd-specifications').click();
+    await expect(page.getByTestId('spec-section-physical')).toBeVisible();
   });
 
   test('opens the generators panel, and exists exactly once', async ({ pro: page }) => {
@@ -180,8 +187,8 @@ test.describe('@smoke Design — the 3-D reinforcement is gated, and says what i
  * Portuguese is a section a Portuguese user cannot navigate.
  */
 for (const [locale, words] of [
-  ['es', { generators: /^dibujar$/i, more: /^m.s herramientas$/i, button: /^generadores$/i, concrete: /hormig/i, steel: /^acero$/i, list: /^lista$/i, detail: /^armaduras 3d$/i, profiles: /^perfiles$/i, joints: /^uniones met.licas$/i }],
-  ['pt', { generators: /^desenhar$/i, more: /^mais ferramentas$/i, button: /^geradores$/i, concrete: /concreto/i, steel: /^a.o$/i, list: /^lista$/i, detail: /^armaduras 3d$/i, profiles: /^perfis$/i, joints: /^liga..es met.licas$/i }],
+  ['es', { generators: /^dibujar$/i, more: /^modeladores$/i, button: /^generadores$/i, concrete: /hormig/i, steel: /^acero$/i, list: /^lista$/i, detail: /^armaduras 3d$/i, profiles: /^perfiles$/i, joints: /^uniones met.licas$/i }],
+  ['pt', { generators: /^desenhar$/i, more: /^modeladores$/i, button: /^geradores$/i, concrete: /concreto/i, steel: /^a.o$/i, list: /^lista$/i, detail: /^armaduras 3d$/i, profiles: /^perfis$/i, joints: /^liga..es met.licas$/i }],
 ] as const) {
   test.describe(`the hierarchy keeps its names in ${locale}`, () => {
     test.use({ appLocale: locale });
@@ -189,7 +196,7 @@ for (const [locale, words] of [
     test('Model → Draw, and Generators under More tools', async ({ pro: page }) => {
       await openStage(page, 'model');
       await expect(page.locator('section[data-group="draw"] .pr-group-label')).toHaveText(words.generators);
-      await expect(page.locator('section[data-group="moreTools"] .pr-group-label')).toHaveText(words.more);
+      await expect(page.getByTestId('pr-more-moreTools').locator('.pr-cmd-label')).toHaveText(new RegExp(words.more.source.replace('$', ' ▾$'), 'i'));
       await openMoreTools(page);
       await expect(page.getByTestId('pr-cmd-generators').locator('.pr-cmd-label')).toHaveText(words.button);
     });
@@ -206,3 +213,28 @@ for (const [locale, words] of [
     });
   });
 }
+
+test.describe('@smoke the stages and the persistent tools at the left of the ribbon', () => {
+  test('the stages stack beside the mode switch, and Move, Select and View stay through every stage', async ({ pro: page }) => {
+    await clickStage(page, 'model');
+    const stages = page.locator('.pr-stages [data-testid^="pr-stage-"]');
+    expect(await stages.count()).toBeGreaterThanOrEqual(2);
+    const [a, b] = [await stages.nth(0).boundingBox(), await stages.nth(1).boundingBox()];
+    expect(b!.y, 'one above the other').toBeGreaterThan(a!.y);
+    expect(Math.abs(b!.x - a!.x)).toBeLessThan(2);
+    const firstCmd = (await page.locator('.pr-groups .pr-cmd').first().boundingBox())!;
+    const stack = (await page.locator('.pr-stages').boundingBox())!;
+    expect(stack.x + stack.width, 'the stages are left of every command').toBeLessThanOrEqual(firstCmd.x);
+    expect(stack.y + stack.height, 'and within the height of the buttons').toBeLessThanOrEqual(firstCmd.y + 70);
+    for (const stage of ['model', 'analyse']) {
+      await clickStage(page, stage);
+      for (const id of ['pr-pan', 'pr-select', 'pr-cmd-view']) await expect(page.locator('section[data-group="persistent"]').getByTestId(id), `${id} on ${stage}`).toBeVisible();
+    }
+    await page.getByTestId('pr-cmd-view').click();
+    await expect(page.getByTestId('pro-panel-title')).toHaveText(/view/i);
+    await page.getByTestId('pr-toggle-ribbon').click();
+    await expect(page.locator('.pr-groups')).toHaveCount(0);
+    await expect(page.getByTestId('pr-stage-model')).toBeVisible();
+    expect((await page.getByTestId('pro-ribbon').boundingBox())!.height, 'folded to one slim row').toBeLessThan(40);
+  });
+});

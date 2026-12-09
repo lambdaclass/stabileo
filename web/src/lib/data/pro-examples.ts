@@ -89,6 +89,8 @@ export interface ProExample {
   combinations: ExampleCombinations;
   loads: ExampleLoads;
   load: () => Promise<boolean>;
+  /** Kept loadable (tests and links reach it by id) but left out of the gallery and the start card. */
+  hidden?: boolean;
 }
 
 /** One heading with its cards, ready to render. */
@@ -263,8 +265,28 @@ export const publishedBuildingExamples: readonly ProExample[] = [
   entry({ id: 'torre-irregular-con-retiros', source: 'fixture', group: 'buildings', tags: ['pro.tagSteel', 'pro.tagDrift'], stats: { nodes: 556, members: 1420 }, selfWeight: 'all', combinations: 'regulation' }),
 ];
 
-export const PRO_EXAMPLES: readonly ProExample[] = [
-  ...(unifiedPlates() ? unifiedBuildingExamples() : publishedBuildingExamples),
+/** Out of the gallery while it is curated; each stays in the catalogue, loadable by id. */
+const HIDDEN_EXAMPLES = new Set([
+  'pro-edificio-7p', 'pro-rc-frame-area-loads', 'rc-design-frame', 'torre-irregular-con-retiros',
+  'cad-arch-only-dxf', 'cad-arch-structure-dxf', '3d-nave-industrial',
+  'cable-stayed-bridge', 'geodesic-dome', 'full-stadium', 'suspension-bridge',
+  'pro-plane-frame-seismic', 'pro-steel-building-slabs', 'rc-qa-diagnostic', '3d-building',
+]);
+
+/*
+ * With unified plates the generated buildings replace the published ones, which stay loadable by
+ * id. Without it the generated files are not even bundled, and the load generator the buildings
+ * rely on is a stub, so the published list is what there is.
+ */
+const buildingExamples = (): readonly ProExample[] => {
+  const generated = unifiedBuildingExamples();
+  if (!generated.length) return publishedBuildingExamples;
+  const ids = new Set(generated.map((e) => e.id));
+  return [...generated, ...publishedBuildingExamples.filter((e) => !ids.has(e.id)).map((e) => ({ ...e, hidden: true }))];
+};
+
+const CATALOGUE: readonly ProExample[] = [
+  ...buildingExamples(),
   // ── From CAD ── their dead load holds the slab's weight, and their provenance lists the
   // combinations they were drafted with.
   entry({ id: 'cad-arch-only-dxf', source: 'fixture', group: 'cad', tags: ['pro.tagRC', 'pro.tagCad'], stats: { nodes: 800, members: 1000, shells: 720 }, selfWeight: 'none', combinations: 'own' }),
@@ -296,6 +318,11 @@ export const PRO_EXAMPLES: readonly ProExample[] = [
   entry({ id: 'la-bombonera', source: 'fixture', group: 'showcase', tags: ['pro.tagBowl', 'pro.tagScale'], stats: { nodes: 1005, members: 2476, shells: 120 }, selfWeight: 'all', combinations: 'regulation' }),
 ];
 
+export const PRO_EXAMPLES: readonly ProExample[] = CATALOGUE.map((e) => (HIDDEN_EXAMPLES.has(e.id) ? { ...e, hidden: true } : e));
+
+/** What the gallery and the start card offer. */
+export const SHOWN_PRO_EXAMPLES: readonly ProExample[] = PRO_EXAMPLES.filter((e) => !e.hidden);
+
 /**
  * The catalogue grouped for display, in `PRO_EXAMPLE_GROUP_ORDER`, each group in the order it is
  * listed. A group with no examples is dropped rather than rendered empty.
@@ -304,8 +331,8 @@ export function proExampleGroups(translate: (key: string) => string): ProExample
   return PRO_EXAMPLE_GROUP_ORDER.map((group) => ({
     group,
     title: translate(GROUP_KEYS[group]),
-    examples: unifiedPlates() ? PRO_EXAMPLES.filter(ex => ex.group === group)
-      : PRO_EXAMPLES.filter(ex => ex.group === group).sort((a, b) => a.stats.nodes - b.stats.nodes),
+    examples: unifiedPlates() ? SHOWN_PRO_EXAMPLES.filter(ex => ex.group === group)
+      : SHOWN_PRO_EXAMPLES.filter(ex => ex.group === group).sort((a, b) => a.stats.nodes - b.stats.nodes),
   })).filter((g) => g.examples.length > 0);
 }
 

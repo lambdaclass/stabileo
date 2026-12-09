@@ -221,7 +221,7 @@ test.describe('@smoke stairs from a flight', () => {
 });
 
 test.describe('@smoke the model ribbon and the screen', () => {
-  test('the model ribbon keeps the building and design tools behind «More tools»', async ({ pro: page }) => {
+  test('the model ribbon keeps the modelers behind «Modelers»', async ({ pro: page }) => {
     await page.getByTestId('pr-stage-model').click();
     for (const id of MORE_TOOLS) await expect(page.getByTestId(`pr-cmd-${id}`)).toHaveCount(0);
     await page.getByTestId('pr-more-moreTools').click();

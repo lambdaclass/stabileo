@@ -12,7 +12,7 @@ test('@smoke known wrong result: #2670 reopening the same load with and without 
   Object.assign(generated.snapshot.loads[0]!.data, { generatedBy: 'cirsoc' });
   const notice = BUILD_FEATURES.proPlatesUnified
     ? page.getByTestId('containment-row').and(page.locator('[data-kind="underReview"]'))
-    : page.locator('main + p[data-testid="under-audit-notice"]');
+    : page.getByTestId('containment-notice').getByTestId('under-audit-notice');
   await expect(notice).toHaveCount(0);
   const reopen = async (file: DedalFile) => {
     expect(await page.evaluate(project => window.__stabileoActions.loadProject(project), { ...file })).toBe(true);

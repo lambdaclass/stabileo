@@ -191,7 +191,7 @@
     {@render check(t('config.tip.nodeIds'), t('config.nodeIds'), is3D ? uiStore.showNodeLabels3D : uiStore.showNodeLabels,
       (v) => { if (is3D) uiStore.showNodeLabels3D = v; else uiStore.showNodeLabels = v; }, 'cfg-node-ids')}
     {@render check(t('config.tip.elementIds'), t('config.elementIds'), is3D ? uiStore.showElementLabels3D : uiStore.showElementLabels,
-      (v) => { if (is3D) uiStore.showElementLabels3D = v; else uiStore.showElementLabels = v; })}
+      (v) => { if (is3D) uiStore.showElementLabels3D = v; else uiStore.showElementLabels = v; }, 'cfg-element-ids')}
     {#if is3D}
       {@render check(t('config.tip.shellIds'), t('config.shellIds'), uiStore.showShellLabels3D, (v) => { uiStore.showShellLabels3D = v; }, 'cfg-shell-ids')}
     {/if}

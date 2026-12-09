@@ -357,7 +357,7 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await student.goto('/app/basic?e2e=1');
     await student.waitForFunction(() => !!window.__stabileoActions);
     await student.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
-    const saved = await student.locator('.tab.active .tab-name').inputValue();
+    const saved = (await student.getByTestId('tab-switcher').locator('.mts-name').textContent())!.trim();
     expect(saved).toBeTruthy();
     await student.clock.fastForward(31_000);
     await student.waitForFunction(name => localStorage.getItem('stabileo-workspace')?.includes(name), saved);
@@ -370,8 +370,9 @@ test.describe('@smoke Education — homework and exams with an account', () => {
       history.pushState(null, '', '/app/basic?e2e=1');
       dispatchEvent(new PopStateEvent('popstate'));
     });
-    await expect(student.locator('.tab.active .tab-name')).toHaveValue('Handoff beam');
-    await expect(student.locator('.tab:not(.active) .tab-name')).toHaveValue(saved);
+    await expect(student.getByTestId('tab-switcher').locator('.mts-name')).toHaveText('Handoff beam');
+    await student.getByTestId('tab-switcher').click();
+    await expect(student.locator('[data-testid="tab-switcher-row"]:not(.active) .mts-row-name')).toHaveText(saved);
     expect(await student.evaluate(() => sessionStorage.getItem('stabileo.exam.steps.v2'))).toBeNull();
     await context.close();
   });
@@ -385,7 +386,7 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await student.goto('/app/basic?e2e=1');
     await student.waitForFunction(() => !!window.__stabileoActions);
     await student.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
-    const saved = await student.locator('.tab.active .tab-name').inputValue();
+    const saved = (await student.getByTestId('tab-switcher').locator('.mts-name').textContent())!.trim();
     expect(saved).toBeTruthy();
     await student.clock.fastForward(31_000);
     await student.waitForFunction(name => localStorage.getItem('stabileo-workspace')?.includes(name), saved);
@@ -415,8 +416,9 @@ test.describe('@smoke Education — homework and exams with an account', () => {
       dispatchEvent(new PopStateEvent('popstate'));
     });
     await expect(student.locator('body')).toHaveAttribute('data-interrupted-restore', 'true');
-    await expect(student.locator('.tab.active .tab-name')).toHaveValue('Handoff beam');
-    await expect(student.locator('.tab:not(.active) .tab-name')).toHaveValue(saved);
+    await expect(student.getByTestId('tab-switcher').locator('.mts-name')).toHaveText('Handoff beam');
+    await student.getByTestId('tab-switcher').click();
+    await expect(student.locator('[data-testid="tab-switcher-row"]:not(.active) .mts-row-name')).toHaveText(saved);
     expect(await student.evaluate(() => sessionStorage.getItem('stabileo.exam.steps.v2'))).toBeNull();
     await context.close();
   });
@@ -542,7 +544,7 @@ test.describe('@smoke Education — homework and exams with an account', () => {
     await expect(student.getByTestId('exam-countdown').first()).toBeVisible();
     await student.waitForFunction(() => (window.__stabileo?.nodeIds?.() ?? []).length === 2, null, { timeout: 30_000 });
 
-    for (const absent of ['account-button', 'ai-open', 'rb-settings', 'pro-settings', 'edu-handin', 'edu-feedback-preview']) {
+    for (const absent of ['tab-switcher', 'account-button', 'ai-open', 'rb-settings', 'pro-settings', 'edu-handin', 'edu-feedback-preview']) {
       await expect(student.getByTestId(absent), `${absent} is locked away`).toHaveCount(0);
     }
     for (const absent of ['.tab-bar', '.mode-toggle', '.ribbon', '.btn-help', '.verify-btn', '.reveal-btn', '.edu-author-btn']) {
