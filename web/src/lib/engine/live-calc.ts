@@ -1,7 +1,7 @@
 import { unifiedPlates } from '../features';
 import { hasSettlement, SETTLEMENT_CASE_ID } from './settlement-case';
 import { errorText } from '../utils/error-text';
-import { knownIssueRefusal, knownIssueResultDisposition } from './known-issues';
+import { failureMayBeMechanism, knownIssueRefusal, knownIssueResultDisposition } from './known-issues';
 /**
  * live-calc.ts — Extracted live-calculation logic from App.svelte.
  *
@@ -488,7 +488,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: 
     if (typeof r === 'string') {
       uiStore.toast(knownIssueRefusal(r) ?? localizeEngineText(r), 'error', solveErrorAction(r));
       // Name the mechanism, when that is what stopped it (`store/instability.svelte.ts`).
-      if (isPro) instability.explain(uiStore.includeSelfWeight, leftHand);
+      if (isPro) { if (failureMayBeMechanism(r)) instability.explain(uiStore.includeSelfWeight, leftHand); else instability.clear(); }
       return failed(knownIssueRefusal(r) ?? localizeEngineText(r));
     }
     if (!r) {

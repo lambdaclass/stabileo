@@ -12,7 +12,6 @@ import { initSolver } from '../../engine/wasm-solver';
 import { autoLoadsMemory } from '../../../components/pro/auto-loads-memory';
 import { physicalPlates } from '../../store/physical-plates';
 import { designData } from '../../store/design-data';
-import { teAll } from '../../i18n/engine-text';
 import es from '../../i18n/locales/es';
 import en from '../../i18n/locales/en';
 import pt from '../../i18n/locales/pt';
@@ -21,29 +20,29 @@ import fr from '../../i18n/locales/fr';
 import tr from '../../i18n/locales/tr';
 import hu from '../../i18n/locales/hu';
 import zh from '../../i18n/locales/zh';
-import { PRO_EXAMPLES, PRO_EXAMPLE_GROUP_ORDER, proExampleGroups, isHeavyExample } from '../pro-examples';
+import { PRO_EXAMPLES, SHOWN_PRO_EXAMPLES, PRO_EXAMPLE_GROUP_ORDER, proExampleGroups, isHeavyExample } from '../pro-examples';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { uiStore.analysisMode = 'pro'; });
 afterEach(() => { uiStore.analysisMode = '3d'; });
 
 describe('the gallery', () => {
-  it('opens on the concrete buildings, from a house to a building with its lift and stair, then the steel ones', () => {
+  it('opens on the concrete buildings, from a house to a building with its lift and stair', () => {
     const groups = proExampleGroups((k) => k);
-    expect(groups.map((g) => g.group)).toEqual([...PRO_EXAMPLE_GROUP_ORDER]);
-    expect(groups.slice(0, 2).map((g) => [g.group, g.examples.map((e) => e.id)])).toEqual([
+    expect(groups.map((g) => g.group)).toEqual(PRO_EXAMPLE_GROUP_ORDER.filter((g) => SHOWN_PRO_EXAMPLES.some((e) => e.group === g)));
+    expect(groups.slice(0, 1).map((g) => [g.group, g.examples.map((e) => e.id)])).toEqual([
       ['rcBuildings', ['pro-rc-house', 'pro-rc-four-storey', 'pro-rc-steel-columns', 'pro-rc-lift-core', 'pro-rc-party-wall']],
-      ['steelBuildings', ['pro-plane-frame-seismic', 'pro-steel-building-slabs', 'torre-irregular-con-retiros']],
     ]);
-    for (const g of groups) expect(g.examples, g.group).toEqual(PRO_EXAMPLES.filter((e) => e.group === g.group));
+    for (const g of groups) expect(g.examples, g.group).toEqual(SHOWN_PRO_EXAMPLES.filter((e) => e.group === g.group));
   });
 
   it('shows each model once and warns on the heavy ones only', () => {
     const ids = PRO_EXAMPLES.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).not.toContain('pro-edificio-7p');
-    expect(ids).not.toContain('pro-rc-frame-area-loads');
-    expect(PRO_EXAMPLES.filter(isHeavyExample).map((e) => e.id).sort()).toEqual(['cad-arch-structure-dxf', 'la-bombonera', 'xl-diagrid-tower']);
+    const shown = SHOWN_PRO_EXAMPLES.map((e) => e.id);
+    expect(shown).not.toContain('pro-edificio-7p');
+    expect(shown).not.toContain('pro-rc-frame-area-loads');
+    expect(SHOWN_PRO_EXAMPLES.filter(isHeavyExample).map((e) => e.id).sort()).toEqual(['la-bombonera', 'xl-diagrid-tower']);
   });
 
   it.each([['es', es], ['en', en], ['pt', pt], ['de', de], ['fr', fr], ['tr', tr], ['hu', hu], ['zh', zh]] as const)('says every card in %s', (_lang, dict) => {
@@ -53,32 +52,7 @@ describe('the gallery', () => {
   });
 });
 
-const WIND_WITHOUT_CARRIER = new Set(['pro-rc-lift-core', 'pro-rc-party-wall']);
-
-function census() {
-  return {
-    nodes: modelStore.nodes.size, elements: modelStore.elements.size, plates: physicalPlates().length,
-    loads: modelStore.loads.length, cases: modelStore.model.loadCases.map((c) => [c.name, c.type]),
-    combinations: modelStore.combinations.map((c) => c.name),
-  };
-}
-
-describe.each([...WIND_WITHOUT_CARRIER].map((id) => [id, PRO_EXAMPLES.find((e) => e.id === id)!] as const))('%s', (_id, ex) => {
-  it('refuses to load, its wind having a height band with no physical carrier, and leaves the open model as it was', async () => {
-    const house = PRO_EXAMPLES.find((e) => e.id === 'pro-rc-house')!;
-    await house.load();
-    const before = census();
-    expect([before.nodes, before.elements, before.plates]).toEqual([house.stats.nodes, house.stats.members, house.stats.plates]);
-    const refused = await ex.load().then(() => null, (err: unknown) => err as { key?: string; params?: { reasons?: string } });
-    expect(refused?.key).toBe('pro.examples.loadGenerationRefused');
-    const gap = teAll([{ key: 'wind.pressure.heightGap' }])[0]!;
-    expect(gap).not.toBe('wind.pressure.heightGap');
-    expect(refused?.params?.reasons).toContain(gap);
-    expect(census()).toEqual(before);
-  }, 300_000);
-});
-
-describe.each(PRO_EXAMPLES.filter((e) => e.loads === 'generator' && !WIND_WITHOUT_CARRIER.has(e.id)).map((e) => [e.id, e] as const))('%s', (_id, ex) => {
+describe.each(PRO_EXAMPLES.filter((e) => e.loads === 'generator').map((e) => [e.id, e] as const))('%s', (_id, ex) => {
   it('is the size its card says, its plates not meshed, and arrives with the generator\'s loads, the live load on every slab, wind and no earthquake, the gravity cases shown, its dialog on its settings', async () => {
     await ex.load();
     expect([modelStore.nodes.size, modelStore.elements.size, modelStore.quads.size + modelStore.plates.size]).toEqual([ex.stats.nodes, ex.stats.members, ex.stats.shells ?? 0]);

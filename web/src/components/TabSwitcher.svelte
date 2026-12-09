@@ -2,13 +2,14 @@
   import { tick } from 'svelte';
   import { tabManager } from '../lib/store/tabs.svelte';
   import { modelStore, uiStore } from '../lib/store';
-  import { saveStatus } from '../lib/store/save-status.svelte';
-  import ProSaveStatus from './pro/ProSaveStatus.svelte';
   import { t, tp } from '../lib/i18n';
+  import { viewBase, viewBadge, type ViewBase } from '../lib/store/view-base.svelte';
 
   let open = $state(false);
   let editingId = $state<string | null>(null);
   let panelTop = $state(0);
+  let panelLeft = $state(0);
+  let panelWidth = $state(0);
   let root: HTMLDivElement | undefined = $state();
   let trigger: HTMLButtonElement | undefined = $state();
   let panel: HTMLDivElement | undefined = $state();
@@ -17,7 +18,13 @@
   const activeIndex = $derived(Math.max(0, tabManager.tabs.findIndex((tab) => tab.id === tabManager.activeTabId)));
   const activeName = $derived(modelStore.model.name || t('tabBar.newStructure'));
   const count = $derived(tabManager.tabs.length);
-  const pro = $derived(uiStore.appMode === 'pro');
+  const compact = $derived(uiStore.compactTabs);
+
+  function modeBadge(tab: { id: string; analysisMode: string; viewBase?: ViewBase }): string {
+    const active = tab.id === tabManager.activeTabId;
+    return viewBadge((active ? viewBase.current : tab.viewBase)?.mode, active ? uiStore.analysisMode : tab.analysisMode);
+  }
+  const activeBadge = $derived(modeBadge(tabManager.tabs[activeIndex] ?? { id: tabManager.activeTabId, analysisMode: uiStore.analysisMode }));
 
   async function focusActiveRow() {
     await tick();
@@ -27,6 +34,11 @@
   function openPanel() {
     const header = trigger?.closest('header');
     panelTop = Math.round((header ?? trigger)?.getBoundingClientRect().bottom ?? 0);
+    const box = trigger?.getBoundingClientRect();
+    if (box && !compact) {
+      panelWidth = Math.round(Math.min(Math.max(box.width, 340), window.innerWidth - 16));
+      panelLeft = Math.round(Math.max(8, Math.min(box.left, window.innerWidth - panelWidth - 8)));
+    }
     open = true;
     void focusActiveRow();
   }
@@ -113,7 +125,7 @@
 
 <svelte:window onkeydown={onWindowKeydown} onpointerdown={onWindowPointerDown} />
 
-<div class="mts" bind:this={root} onfocusout={onFocusOut}>
+<div class="mts" class:desk={!compact} bind:this={root} onfocusout={onFocusOut}>
   <div class="mts-fit">
   <button
     bind:this={trigger}
@@ -127,18 +139,20 @@
     title={activeName}
     data-testid="tab-switcher"
     data-count={count}
+    data-mode={activeBadge}
   >
+    {#if !compact}<span class="mts-badge" aria-hidden="true">{activeBadge}</span>{/if}
     <span class="mts-name">{activeName}</span>
     <span class="mts-meta" aria-hidden="true">
+      {#if compact}<span class="mts-badge">{activeBadge}</span>{/if}
       <span class="mts-count">{activeIndex + 1}/{count}</span>
-      {#if pro && saveStatus.state !== 'idle'}<span class="mts-save" data-state={saveStatus.state}></span>{/if}
       <svg class="mts-chev" viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </span>
   </button>
   </div>
 
   {#if open}
-    <div class="mts-backdrop" style:top="{panelTop}px" onclick={() => closePanel(false)} aria-hidden="true"></div>
+    {#if compact}<div class="mts-backdrop" style:top="{panelTop}px" onclick={() => closePanel(false)} aria-hidden="true"></div>{/if}
     <div
       bind:this={panel}
       class="mts-panel"
@@ -146,6 +160,8 @@
       role="group"
       aria-label={t('tabBar.tabs')}
       style:top="{panelTop + 4}px"
+      style:left={compact ? undefined : `${panelLeft}px`}
+      style:width={compact ? undefined : `${panelWidth}px`}
       data-testid="tab-switcher-panel"
     >
       <p class="mts-title">{t('tabBar.tabs')}</p>
@@ -153,7 +169,8 @@
         {#each tabManager.tabs as tab (tab.id)}
           {@const name = nameOf(tab.id, tab.name)}
           {@const active = tab.id === tabManager.activeTabId}
-          <li class="mts-row" class:active data-tab-id={tab.id} data-testid="tab-switcher-row">
+          {@const badge = modeBadge(tab)}
+          <li class="mts-row" class:active data-tab-id={tab.id} data-mode={badge} data-testid="tab-switcher-row">
             {#if editingId === tab.id}
               <input
                 class="mts-input"
@@ -171,10 +188,12 @@
                 type="button"
                 class="mts-switch"
                 aria-current={active ? 'true' : undefined}
+                aria-label="{badge} · {name}"
                 onclick={() => (active ? closePanel() : switchTo(tab.id))}
                 data-testid="tab-switcher-tab"
               >
                 <span class="mts-mark" aria-hidden="true"></span>
+                <span class="mts-badge" data-testid="tab-switcher-mode">{badge}</span>
                 <span class="mts-row-name">{name}</span>
               </button>
               <button
@@ -203,10 +222,6 @@
           </li>
         {/each}
       </ul>
-      {#if pro && saveStatus.state !== 'idle'}
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <div class="mts-save-row" onclick={() => closePanel(false)}><ProSaveStatus labelled /></div>
-      {/if}
       <button type="button" class="mts-new" onclick={newTab} data-testid="tab-switcher-new">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
         <span>{t('tabBar.newTab')}</span>
@@ -280,30 +295,53 @@
   }
 
   .mts-chev { flex: none; color: var(--st-interactive); }
+  .mts-meta .mts-chev { margin-left: auto; }
 
-  .mts-save {
-    position: absolute;
-    top: 5px;
-    right: 5px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--st-ok);
+  .mts-badge {
+    flex: none;
+    padding: 0 0.3rem;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 3px;
+    font-family: var(--st-mono);
+    font-size: 0.6rem;
+    line-height: 1.45;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--st-text-3);
   }
-  .mts-save[data-state='saving'] { background: var(--st-text-3); }
-  .mts-save[data-state='changed'] { background: none; box-shadow: inset 0 0 0 1.5px var(--st-text-2); }
-  .mts-save[data-state='degraded'] { background: var(--st-warn); }
-  .mts-save[data-state='failed'] { background: var(--st-danger); }
+  .mts-trigger .mts-badge,
+  .mts-row.active .mts-badge { color: var(--st-accent); border-color: color-mix(in srgb, var(--st-accent) 45%, transparent); }
+  .mts-meta .mts-badge { font-size: 0.56rem; line-height: 1.3; padding: 0 0.2rem; }
 
-  .mts-save-row {
-    display: flex;
-    margin-top: 0.3rem;
-    padding: 0 0.15rem;
+  .mts.desk { flex: 0 1 22rem; min-width: 4.5rem; }
+  .mts.desk .mts-fit { flex: 1 1 auto; min-width: 0; container-type: normal; }
+  .mts.desk .mts-trigger {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.45rem;
+    height: 30px;
+    width: 100%;
+    min-width: 0;
+    max-width: 22rem;
+    padding: 0 0.55rem 0 0.4rem;
+    background: color-mix(in srgb, var(--st-accent) 8%, transparent);
+    border-color: var(--st-hair-strong);
+    border-bottom: 2px solid var(--st-accent);
+    border-radius: 4px 4px 0 0;
   }
+  .mts.desk .mts-trigger:hover { background: color-mix(in srgb, var(--st-accent) 14%, transparent); }
+  .mts.desk .mts-name { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; font-weight: 500; }
+  .mts.desk .mts-meta { flex: none; gap: 0.45rem; font-size: 0.72rem; }
+  .mts.desk .mts-panel { right: auto; max-height: min(70vh, 30rem); z-index: 502; }
+  .mts.desk .mts-switch { min-height: 36px; font-size: 0.84rem; }
+  .mts.desk .mts-icon { width: 34px; height: 34px; }
+  .mts.desk .mts-input { height: 34px; font-size: 0.9rem; }
+  .mts.desk .mts-new { min-height: 36px; }
 
   @container (max-width: 64px) {
     .mts-trigger { padding: 0 4px; align-items: center; }
     .mts-name { display: none; }
+    .mts-meta .mts-badge { display: none; }
     .mts-meta { flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
   }
 

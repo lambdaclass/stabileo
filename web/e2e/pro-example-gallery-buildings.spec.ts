@@ -17,14 +17,14 @@ if (BUILD_FEATURES.proPlatesUnified) {
     });
   });
 
-  test('@slow the gallery opens on the concrete buildings, one loads with the generator\'s wind, its dialog on its settings, and the party wall is refused whole', async ({ pro: page }) => {
+  test('@slow the gallery opens on the concrete buildings, one loads with the generator\'s wind, its dialog on its settings, and the party wall loads whole with its wind', async ({ pro: page }) => {
     test.setTimeout(180_000);
     await page.getByTestId('pr-project').click();
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-open-example').click();
     const gallery = page.getByTestId('pp-gallery');
     await expect(gallery.locator('.pg-group').first()).toHaveText('Reinforced concrete buildings');
-    await expect(gallery.locator('.pg-group').nth(1)).toHaveText('Steel buildings');
+    await expect(gallery.locator('.pg-group').nth(1)).toHaveText('Sheds and industrial buildings');
     const ids = await gallery.locator('.pg-card').evaluateAll((cards) => cards.slice(0, 5).map((c) => c.getAttribute('data-example')));
     expect(ids).toEqual(['pro-rc-house', 'pro-rc-four-storey', 'pro-rc-steel-columns', 'pro-rc-lift-core', 'pro-rc-party-wall']);
 
@@ -127,27 +127,6 @@ if (BUILD_FEATURES.proPlatesUnified) {
     }
     expect([...named].sort(), 'wind in each configured direction and no other').toEqual([...wind.configured].sort());
 
-    await page.getByTestId('pr-project').click();
-    await page.getByTestId('tb-file').click();
-    await page.getByTestId('tb-open-example').click();
-    const partyWall = gallery.locator('[data-example="pro-rc-party-wall"]');
-    await partyWall.locator('.pp-ex').click();
-    await expect(partyWall.getByTestId('pp-example-confirm'), 'with a model open the card asks first and loads nothing').toBeVisible();
-    expect(await page.evaluate(() => window.__stabileo.elementIds().length)).toBe(42);
-    await partyWall.locator('.pg-go').click();
-    await expect(page.locator('.toast-error').filter({ hasText: 'Could not generate loads for' })).toContainText('A height band has no physical carrier for its wind load.');
-    await expect(page.getByTestId('example-progress')).toHaveCount(0);
-    expect((await steps()).map(([step]) => step)).not.toContain('draw');
-    await page.evaluate(() => cancelAnimationFrame((window as unknown as { __exampleStepsFrame: number }).__exampleStepsFrame));
-    const after = await page.evaluate(() => ({
-      census: window.__stabileo.modelCensus(),
-      cases: window.__stabileo.loadCaseNames(),
-      types: (window.__stabileo.loadCases() as Array<{ type?: string }>).map((c) => c.type ?? ''),
-      combinations: window.__stabileo.entityData('setting', 'combinations'),
-    }));
-    expect(after, 'the house back as it was, nothing of the party wall left').toEqual(loaded);
-    expect(await page.evaluate(() => window.__stabileo.plates().length)).toBe(8);
-
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-loads').click();
     await page.getByTestId('pro-auto-loads-btn').click();
@@ -160,5 +139,22 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await expect(page.getByTestId('al-enable-wind')).toBeChecked();
     await expect(page.getByTestId('al-nav-wind')).not.toHaveClass(/\boff\b/);
     await expect(page.getByTestId('al-nav-seismic')).toHaveClass(/\boff\b/);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    const partyWall = gallery.locator('[data-example="pro-rc-party-wall"]');
+    await partyWall.locator('.pp-ex').click();
+    await expect(partyWall.getByTestId('pp-example-confirm'), 'with a model open the card asks first and loads nothing').toBeVisible();
+    expect(await page.evaluate(() => window.__stabileo.elementIds().length)).toBe(42);
+    steps();
+    await partyWall.locator('.pg-go').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length), { timeout: 120_000 }).toBe(406);
+    await expect(page.getByTestId('example-progress')).toHaveCount(0);
+    await expect(page.locator('.toast-error')).toHaveCount(0);
+    await page.evaluate(() => cancelAnimationFrame((window as unknown as { __exampleStepsFrame: number }).__exampleStepsFrame));
+    expect((await steps()).map(([step]) => step), 'the party wall loads whole, with its generated loads').toEqual(['model', 'loads', 'draw']);
+    expect(await page.evaluate(() => window.__stabileo.plates().length)).toBe(287);
+    expect(await page.evaluate(() => (window.__stabileo.loadCases() as Array<{ type?: string }>).some((c) => c.type === 'W')), 'wind cases, carried by the frame and its walls').toBe(true);
   });
 }

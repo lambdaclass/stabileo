@@ -421,6 +421,20 @@ export function writeFootingToModel(row: FootingRow): number {
   return id!;
 }
 
+/**
+ * Every footing of a layout written to the model in one undo step. The sheets then size from the
+ * model's footings ('full' becomes 'minimum'), so what is edited there afterwards is what they design.
+ */
+export function writeFoundationToModel(rows: readonly FootingRow[]): { written: number; caps: number; unsized: number } {
+  const caps = rows.filter((r) => !writableFooting(r)).length;
+  const ready = rows.filter((r) => writableFooting(r) && r.B > 0 && !r.uncovered);
+  if (ready.length) {
+    modelStore.batchFoundation(() => { for (const r of ready) writeFootingToModel(r); });
+    if (footingSizing(rcSheetsData()) === 'full') setFootingSizing('minimum');
+  }
+  return { written: ready.length, caps, unsized: rows.length - caps - ready.length };
+}
+
 /** What makes the footing rows out of date besides the results: the model's footings and soils and the mesh preferences. */
 export const foundationStamp = (): string =>
   JSON.stringify([[...modelStore.model.footings.values()].map(({ revision: _r, ...f }) => f), modelStore.model.geotechnical ?? null, modelStore.footingMatPreferences()]);

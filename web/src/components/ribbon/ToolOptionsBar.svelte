@@ -20,6 +20,11 @@
   let size = $state({ w: 0, h: 0, W: 0, H: 0 });
   const at = $derived(placeBar(floatingBar.pos, size.w, size.h, size.W, size.H));
 
+  $effect(() => {
+    floatingBar.rect = size.W > 0 ? { left: at.left, top: at.top, w: size.w, h: size.h } : null;
+    return () => { floatingBar.rect = null; };
+  });
+
   onMount(() => {
     const host = bar?.parentElement;
     if (!bar || !host) return;

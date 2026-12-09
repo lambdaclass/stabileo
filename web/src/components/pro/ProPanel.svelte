@@ -49,7 +49,6 @@
   import ProGridPanel from './ProGridPanel.svelte';
   import ProEditPanel from './ProEditPanel.svelte';
   import ProGroupsPanel from './ProGroupsPanel.svelte';
-  import ProPhysicalPanel from './ProPhysicalPanel.svelte';
   import ProBuildingPanel from './ProBuildingPanel.svelte';
   import ProBridgePanel from './ProBridgePanel.svelte';
   import ProFoundationModelPanel from './ProFoundationModelPanel.svelte';
@@ -199,6 +198,9 @@
   onDestroy(leaveSelfWeightRule);
 
 
+  let contentEl: HTMLDivElement | undefined = $state();
+  $effect(() => { if (shell.gridOpen && contentEl) contentEl.scrollTop = 0; });
+
   const shell = createPhoneShell({
     hasModel: () => hasModel,
     solving: () => solving,
@@ -221,7 +223,7 @@
     connections: 'proRibbon.cmdSteelJoints', diagnostics: 'pro.tabDiagnostics',
     otherCodes: 'proRibbon.groupOtherCodes',
     steelSheets: 'steelSheet.cmd',
-    ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'rcSheets.cmd' } : {}),
+    ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'proRibbon.cmdRcSheets' } : {}),
     // Same rule for the two metallic destinations: the heading repeats the ribbon command
     // (`proRibbon.cmdGenerators` / `proRibbon.cmdSteelProfiles`), not the fallback
     // "Nodes" the map used to produce for both.
@@ -291,7 +293,7 @@
   </header>
 
   <!-- Tab content -->
-  <div class="pro-content">
+  <div class="pro-content" class:grid-up={uiStore.isMobile && shell.gridOpen} bind:this={contentEl}>
     <!-- Above every tab: a failed solve's mechanism is news wherever the user is. -->
     <ProInstabilityReport />
     <!--
@@ -326,8 +328,6 @@
           <ProEditPanel />
         {:else if activeTab === 'groups'}
           <ProGroupsPanel />
-        {:else if activeTab === 'physical'}
-          <ProPhysicalPanel />
         {:else if activeTab === 'building'}
           <ProBuildingPanel />
         {:else if activeTab === 'bridge'}
@@ -569,6 +569,9 @@
       height: auto;
       min-height: 0;
     }
+
+    /* While the stage's commands are up they are the whole sheet; the open tab stays mounted under them. */
+    .pro-content.grid-up :global(.pm-groups ~ *) { display: none; }
 
     /* Above the rows it holds, and above the grid if that is still open. */
     .pro-content :global(thead) {

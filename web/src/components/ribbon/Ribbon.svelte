@@ -2,13 +2,15 @@
   import { t } from '../../lib/i18n';
   import { showDiagram, armTool } from '../../lib/store/view-mode';
   import { commandShowsQuantity, showStressMap, activeMapMeasure } from '../../lib/store/result-view';
-  import { enterPlane, enterSpace } from '../../lib/store/workspace-switch';
-  import { modeLock } from '../../lib/store/mode-lock.svelte';
   import { TWO_D_INTERNAL_FORCE_LABELS as F2D } from '../../lib/geometry/coordinate-system';
   import { uiStore, EDIT_TOOLS } from '../../lib/store/ui.svelte';
   import { historyStore } from '../../lib/store/history.svelte';
   import { resultsStore } from '../../lib/store/results.svelte';
   import Icon from './Icon.svelte';
+  import { exportRequest } from '../../lib/store/export-request.svelte';
+  import PhoneFileMenu from '../shell/PhoneFileMenu.svelte';
+  import PhonePointerButton from '../shell/PhonePointerButton.svelte';
+  import PhoneViewButton from '../shell/PhoneViewButton.svelte';
   import { runSolve } from '../../lib/actions/solve';
   import { TOOL_KEY_MAP, TOOL_DATA_TAB } from '../../lib/tool-keys';
 
@@ -55,6 +57,26 @@
     activeDataTab?: string;
   };
   let { onOpenPanel, activePanel, activeDataTab }: Props = $props();
+
+  /* Basic's exports, the ones its project panel offers, started from the ribbon. */
+  const BASIC_EXPORTS = [
+    { kind: 'report', labelKey: 'export.reportBtn', descKey: 'exportMenu.reportDesc', icon: 'project' },
+    { kind: 'data', labelKey: 'export.resultsBtn', descKey: 'exportMenu.resultsDesc', icon: 'data' },
+    { kind: 'drawings', labelKey: 'export.drawingsBtn', descKey: 'exportMenu.drawingsDesc', icon: 'section' },
+  ] as const;
+  let exportOpen = $state(false);
+  let exportPos = $state({ top: 0, right: 0 });
+  function toggleExport(e: MouseEvent) {
+    if (exportOpen) { exportOpen = false; return; }
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    exportPos = { top: Math.round(r.bottom + 2), right: Math.max(8, Math.round(window.innerWidth - r.right)) };
+    exportOpen = true;
+  }
+  function exportAs(kind: 'report' | 'data' | 'drawings') {
+    exportOpen = false;
+    exportRequest.ask(kind);
+    onOpenPanel('project', { toggle: false });
+  }
 
   type Cmd = {
     id: string;
@@ -209,16 +231,6 @@
          */
         { id: 'move', icon: 'move', labelKey: 'move.title', panel: 'move' },
         { id: 'select', icon: 'select', labelKey: 'ribbon.selection', panel: 'selection' },
-        ...(narrow ? [{
-          id: 'dim',
-          icon: () => (threeD ? 'view2d' : 'view3d'),
-          labelKey: () => (threeD ? 'ribbon.view2d' : 'ribbon.view3d'),
-          action: () => {
-            if (modeLock.locked) { modeLock.ask(threeD ? 'plane' : 'space'); return; }
-            if (!threeD) enterSpace();
-            else if (enterPlane() === 'ask') uiStore.switchTo2DPrompt = true;
-          },
-        }] : []),
       ],
     },
     /*
@@ -345,8 +357,8 @@
    * they are also the two that are long — so those two collapse to a single
    * button each that opens the group, and everything else stays flat.
    *
-   * Nine controls: Project, undo, redo, Selection, 2D/3D, Model, Solve,
-   * Advanced, Results. That is the whole application, and it very nearly fits
+   * Nine controls: File, undo, redo, the pointer, Model, Solve, Advanced,
+   * Results and the view. That is the whole application, and it very nearly fits
    * without scrolling at 375 px — see the size variant in the stylesheet.
    *
    * PRO already works this way, which is where the shape comes from.
@@ -408,7 +420,6 @@
 
   /** The phone's row, in order, with the one remaining cluster spliced in. */
   const PHONE_ROW: ({ kind: 'cmd'; cmd: Cmd } | { kind: 'cluster'; cluster: Cluster })[] = $derived([
-    ...cmdsOf('view').map((cmd) => ({ kind: 'cmd' as const, cmd })),
     { kind: 'cmd' as const, cmd: modelCmd },
     ...cmdsOf('analyse').map((cmd) => ({ kind: 'cmd' as const, cmd })),
     { kind: 'cluster' as const, cluster: CLUSTERS[0] },
@@ -521,7 +532,7 @@
      * the wrong place — neither of these edits a table.
      */
     if (cmd.id === 'move') {
-      uiStore.currentTool = uiStore.moveMode === 'nodes' ? 'moveNodes' : 'pan';
+      uiStore.currentTool = uiStore.moveMode === 'nodes' && !uiStore.is3DWorkspace ? 'moveNodes' : 'pan';
     } else if (cmd.id === 'select') {
       uiStore.currentTool = 'select';
     }
@@ -735,8 +746,8 @@
   {#if narrow}
     <!--
       The phone row. Nine controls, no group captions, no horizontal scroll to
-      reach anything: Project, undo, redo, Selection, 2D/3D, Model, Solve,
-      Advanced, Results.
+      reach anything: File, undo, redo, the pointer, Model, Solve,
+      Advanced, Results and the view.
     -->
     <div class="rb-row rb-row-phone">
       <!--
@@ -747,14 +758,20 @@
         touch screen, where a mis-tap places a node.
       -->
       <div class="rb-quick" data-testid="rb-quick">
-        <button
-          class="rb-quick-btn"
-          class:active={activePanel === 'project'}
-          onclick={() => { onOpenPanel('project'); openCluster = null; }}
-          title={t('ribbon.project')}
-          aria-label={t('ribbon.project')}
-          data-testid="hdr-project"
-        ><Icon name="project" size={21} /></button>
+        <PhoneFileMenu pro={false} onProject={() => { onOpenPanel('project'); openCluster = null; }} onNew={() => onOpenPanel(null)}>
+          {#snippet trigger({ open, toggle, label })}
+            <button
+              class="rb-quick-btn"
+              class:active={open || activePanel === 'project'}
+              onclick={(e) => { openCluster = null; toggle(e); }}
+              title={label}
+              aria-label={label}
+              aria-haspopup="menu"
+              aria-expanded={open}
+              data-testid="hdr-project"
+            ><Icon name="bars" size={20} /></button>
+          {/snippet}
+        </PhoneFileMenu>
         <button
           class="rb-quick-btn"
           onclick={() => historyStore.undo()}
@@ -771,6 +788,7 @@
         ><Icon name="redo" size={19} /></button>
       </div>
 
+      <PhonePointerButton moveNodes={!threeD} testid="rb" onSelect={() => { openCluster = null; onOpenPanel('selection', { toggle: false }); }} />
       {#each PHONE_ROW as item (item.kind === 'cmd' ? item.cmd.id : item.cluster.id)}
         {#if item.kind === 'cmd'}
           {@render cmdButton(item.cmd, false)}
@@ -790,6 +808,7 @@
           </button>
         {/if}
       {/each}
+      <PhoneViewButton space={threeD} testid="rb" />
     </div>
 
     {#if openCluster}
@@ -834,9 +853,31 @@
     {/each}
 
     <div class="rb-spacer"></div>
+    <section class="rb-group rb-export">
+      <div class="rb-cmds">
+        <button class="rb-cmd" class:active={exportOpen} aria-haspopup="menu" aria-expanded={exportOpen} onclick={toggleExport} data-testid="rb-export" title={t('proRibbon.export')}>
+          <span class="rb-icon"><Icon name="export" /></span>
+          <span class="rb-label">{t('proRibbon.export')}&nbsp;▾</span>
+        </button>
+      </div>
+      <p class="rb-group-label">{t('proRibbon.export')}</p>
+    </section>
   </div>
   {/if}
 </div>
+
+{#if exportOpen}
+  <div class="rb-export-list" role="menu" aria-label={t('proRibbon.export')} style:top="{exportPos.top}px" style:right="{exportPos.right}px" data-testid="rb-export-list">
+    {#each BASIC_EXPORTS as x (x.kind)}
+      <button class="rb-export-item" role="menuitem" onclick={() => exportAs(x.kind)} data-testid="rb-export-{x.kind}">
+        <span class="rb-icon"><Icon name={x.icon} /></span>
+        <span class="rb-export-text"><span class="rb-export-name">{t(x.labelKey)}</span><span class="rb-export-desc">{t(x.descKey)}</span></span>
+      </button>
+    {/each}
+  </div>
+{/if}
+
+<svelte:window onpointerdown={(e) => { if (exportOpen && !(e.target as Element).closest?.('.rb-export, .rb-export-list')) exportOpen = false; }} onkeydown={(e) => { if (exportOpen && e.key === 'Escape') exportOpen = false; }} />
 
 <style>
   .ribbon {
@@ -995,6 +1036,13 @@
   }
 
   .rb-spacer { flex: 1; min-width: 0.5rem; }
+  .rb-export { border-left: 1px solid var(--st-hair); }
+  .rb-export-list { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 2px; width: 20rem; padding: 4px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 6px; box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6); }
+  .rb-export-item { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border: none; border-radius: 4px; background: none; color: var(--st-text-2); font: inherit; text-align: left; cursor: pointer; }
+  .rb-export-item:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .rb-export-text { display: flex; flex-direction: column; gap: 1px; }
+  .rb-export-name { font-size: 0.8rem; font-weight: 600; color: var(--st-text); }
+  .rb-export-desc { font-size: 0.75rem; line-height: 1.3; color: var(--st-text-3); }
 
   /*
      Boxed off, ahead of the first group, with the same rule the groups use
@@ -1079,8 +1127,8 @@
      than the scale. See `PHONE_ROW` in the script for why: seventeen commands
      laid flat are 748 px of content in a 375 px row, so the interface becomes
      the swipe. Two long groups collapse to one button each and the row holds
-     nine controls — Project, undo, redo, Selection, 2D/3D, Model, Solve,
-     Advanced, Results.
+     nine controls — File, undo, redo, the pointer, Model, Solve,
+     Advanced, Results and the view.
 
      Nine × 44 px is 396 px, so at 375 px the row still gives up about 20 px to
      a scroll and at 390 px and above it fits outright. Twenty pixels and four
@@ -1114,6 +1162,8 @@
        along a row is least sensitive to.
     */
     .rb-row-phone {
+      /* Nine equal slots, as PRO's bar (`App.svelte`); the 3 px are the document trio's rule and margin. */
+      --slot: calc((100% - 3px) / 9);
       display: flex;
       align-items: stretch;
       gap: 0;
@@ -1131,8 +1181,10 @@
        content — without it the icons hold the row at its natural width and the
        whole arrangement silently goes back to scrolling.
     */
+    .rb-row-phone > :global(.ppb), .rb-row-phone > :global(.pvb) { flex: 0 0 var(--slot); }
+    .rb-row-phone > :global(.pvb) { margin-left: auto; }
     .rb-row-phone .rb-cmd {
-      flex: 1 1 0;
+      flex: 0 0 var(--slot);
       min-width: 0;
       min-height: 44px;
       padding: 0;
@@ -1146,7 +1198,7 @@
        so it stays in step if the row ever gains or loses a control.
     */
     .rb-row-phone .rb-quick {
-      flex: 3 1 0;
+      flex: 0 0 calc(var(--slot) * 3);
       min-width: 0;
       display: flex;
       margin: 0 2px 0 0;

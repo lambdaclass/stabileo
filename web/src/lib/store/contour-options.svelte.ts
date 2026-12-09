@@ -25,6 +25,7 @@ function createContourOptions() {
   let directions = $state(false);
   /** The largest and smallest values written on the shells. */
   let values = $state(false);
+  let style = $state<'fill' | 'lines' | 'both'>('fill');
 
   return {
     get at() { return at; }, set at(v: ContourAt) { at = v; },
@@ -37,8 +38,9 @@ function createContourOptions() {
     get face() { return face; }, set face(v: import('../engine/shell-stress').ShellFace) { face = v; },
     get directions() { return directions; }, set directions(v: boolean) { directions = v; },
     get values() { return values; }, set values(v: boolean) { values = v; },
+    get style() { return style; }, set style(v: 'fill' | 'lines' | 'both') { style = v; },
     /** Reads every option, for effects that repaint when any changes. */
-    get signature() { return `${at}|${auto}|${min}|${max}|${bands}|${onDeformed}|${within}|${face}|${directions}|${values}`; },
+    get signature() { return `${at}|${auto}|${min}|${max}|${bands}|${onDeformed}|${within}|${face}|${directions}|${values}|${style}`; },
   };
 }
 

@@ -177,6 +177,7 @@
     if (r === 'save') showSave = true;
     else if (r === 'data') dataOpen = true;
     else if (r === 'drawings') openDrawings();
+    else if (r === 'ifc') void exportIfc();
     else if (r === 'viewerLink') void copyViewerLink();
   });
   function pickDrawing(f: DrawingFormat) {

@@ -307,8 +307,9 @@
   // ─── 2. Modal ───────────────────────────────────────────────────
 
   let modalResult = $state<any | null>(null);
-  let modalGroup = $state<HTMLDivElement | undefined>();
-  $effect(() => { if (modalResult) modalGroup?.scrollIntoView({ block: 'start' }); });
+  let modalResults = $state<HTMLDivElement | undefined>();
+  /* A run's modes come into view, centred, so a notice that lands above them does not push them out. */
+  $effect(() => { if (modalResult) modalResults?.scrollIntoView({ block: 'center' }); });
   let numModes = $state(6);
   /** Add modes until 90 % of the mass participates in X and in Y (INPRES-CIRSOC 103 asks for it). */
   let modalAuto = $state(false);
@@ -733,20 +734,23 @@
 
   <div class="adv-scroll" id="adv-tabpanel" role="tabpanel" aria-labelledby="adv-tab-{view}">
     {#if view === 'modal'}
-    <div class="adv-group modal-group" bind:this={modalGroup}>
-      <div class="adv-row">
+    <div class="adv-group modal-group">
+      <div class="adv-panel">
+        <div class="adv-form">
+          <label class="adv-label">
+            {t('adv.modes')}:
+            <input type="number" class="adv-num" bind:value={numModes} min={1} max={50} />
+          </label>
+          <label class="adv-check"><input type="checkbox" bind:checked={modalAuto} data-testid="modal-auto" /> {t('pro.modalAuto')}</label>
+          <button class="adv-link" onclick={() => proAnalyses.openMassAndSpectra()} title={t('proAnalysis.massFromLoads')} data-testid="adv-open-mass">{t('proAnalysis.massAndSpectra')} →</button>
+        </div>
         <button class="adv-run-btn" onclick={handleModal} disabled={!hasModel || solving} data-testid="adv-run-modal">{t('pro.adv.modal')}</button>
-        <label class="adv-label">
-          {t('adv.modes')}:
-          <input type="number" class="adv-num" bind:value={numModes} min={1} max={50} />
-        </label>
-        <label class="adv-check"><input type="checkbox" bind:checked={modalAuto} data-testid="modal-auto" /> {t('pro.modalAuto')}</label>
-        <button class="adv-link" onclick={() => proAnalyses.openMassAndSpectra()} title={t('proAnalysis.massFromLoads')} data-testid="adv-open-mass">{t('proAnalysis.massAndSpectra')}</button>
       </div>
       {#if diaphragmCount > 0}<p class="adv-hint" data-testid="adv-diaphragms">{tp('pro.diaphragmsFromModel', { n: diaphragmCount })}</p>{/if}
       <Hint text={axisNamesIn(t('adv.help.modal'))} />
       {#each knownIssueResultDisposition(modalResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if modalResult && !knownIssueResultDisposition(modalResult).refused}
+        <div class="adv-results">
         <ModalCertificate result={resultsStore.modalResult3D ?? modalResult} mode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : null} />
         <FiniteSpectrumWarning result={modalResult} />
         <div class="adv-inline">
@@ -755,14 +759,18 @@
         </div>
         {#if modalConstrained}<div class="adv-hint" data-testid="modal-constrained">{t('pro.modalConstrained')}</div>{/if}
         {#if modalAutoNote}<div class="adv-hint" data-testid="modal-auto-note">{modalAutoNote}</div>{/if}
+        <div bind:this={modalResults}>
+          <ModalResultsTable modes={modalResult.modes} withheld={modalConstrained}
+            activeMode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : undefined}
+            selectMode={(i) => { resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
+        </div>
         <ProRecordVideo testid="modal-record" />
-        <ModalResultsTable modes={modalResult.modes} withheld={modalConstrained}
-          activeMode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : undefined}
-          selectMode={(i) => { resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
+        </div>
       {/if}
     </div>
     {:else if view === 'timeHistory'}
     <div class="adv-group">
+      <div class="adv-panel">
       <div class="adv-form">
         <label class="adv-label">{t('autoLoad.zone')}:
           <select class="adv-sel" bind:value={seismicZone} data-testid="spectral-zone">
@@ -782,6 +790,7 @@
           {tp('proAnalysis.thSpectrumBasis', { zone: seismicZone, site: siteClass, ca: codeSpectrum.ca.toFixed(2), cv: codeSpectrum.cv.toFixed(2) })}
           {#if fromProject}· {t('spectral.fromProject')}{/if}
         {/if}
+      </div>
       </div>
       <TimeHistoryPanel {buildDynamicInput} disabled={!hasModel || solving || !wasmAvailable} onError={(m) => (solveError = m)}
         spectrumSa={isBlocked(codeSpectrum) ? null : (T) => spectralOrdinate(T, codeSpectrum as never)} />
@@ -834,14 +843,16 @@
     </div>
     {:else if view === 'buckling'}
     <div class="adv-group">
-      <div class="adv-row">
+      <div class="adv-panel">
+        <div class="adv-form">
+          <label class="adv-label">
+            {t('adv.modes')}:
+            <input type="number" class="adv-num" bind:value={numBucklingModes} min={1} max={20} />
+          </label>
+          {@render loadPicker('buckling')}
+        </div>
         <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
-        <label class="adv-label">
-          {t('adv.modes')}:
-          <input type="number" class="adv-num" bind:value={numBucklingModes} min={1} max={20} />
-        </label>
       </div>
-      <div class="adv-row">{@render loadPicker('buckling')}</div>
       <Hint text={t('adv.help.buckling')} />
       {#each knownIssueResultDisposition(bucklingResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if bucklingResult && !knownIssueResultDisposition(bucklingResult).refused}
@@ -1041,249 +1052,149 @@
 </div>
 
 <style>
-  /* ── The analysis picker ───────────────────────────────────────────── */
+  /*
+   * One look for every analysis, and for the panels it embeds (time history, staged construction,
+   * load trains): the analyses as one segmented control, what the analysis computes first, its
+   * parameters on one card with the names aligned on the left, one primary Run at the card's foot,
+   * then the results. The rules reach into the embedded panels on purpose (`:global`, under
+   * `.adv-scroll`), so their own copies of these classes read the same.
+   */
+  .adv-tab { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+  .adv-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .adv-results { display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 6px; }
 
   .adv-picker {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.15rem;
-    padding: 0.35rem 0 0.45rem;
-    border-bottom: 1px solid var(--st-hair);
-    margin-bottom: 0.5rem;
-  }
-
-  .adv-chip {
-    background: none;
-    border: 1px solid var(--st-hair);
-    border-radius: var(--st-radius);
-    color: var(--st-text-2);
-    font-family: var(--st-sans);
-    font-size: 0.75rem;
-    padding: 0.18rem 0.45rem;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.12s, color 0.12s, border-color 0.12s;
-  }
-
-  .adv-chip:hover { background: var(--st-surface-3); color: var(--st-text); }
-  .adv-chip.on { color: var(--st-accent); border-color: var(--st-accent); background: var(--st-selected-bg); }
-
-  .adv-tab {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
+    align-self: flex-start;
+    margin: 10px 12px 8px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 6px;
     overflow: hidden;
   }
-
-
-  .adv-scroll {
-    flex: 1;
-    overflow-y: auto;
-    min-height: 0;
-  }
-
-  .adv-error {
+  .adv-chip {
     padding: 6px 12px;
-    font-size: 0.75rem;
-    color: var(--st-danger);
-    background: rgba(229, 72, 42, 0.1);
-    flex-shrink: 0;
-  }
-
-  .adv-wasm-warn {
-    font-size: 0.75rem;
-    color: var(--st-warn);
-  }
-
-  .adv-check {
-    font-size: 0.75rem;
+    border: none;
+    border-right: 1px solid var(--st-hair);
+    background: none;
     color: var(--st-text-2);
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    font-family: var(--st-sans);
+    font-size: 0.76rem;
+    white-space: nowrap;
     cursor: pointer;
+    transition: background 0.12s, color 0.12s;
   }
+  .adv-chip:last-child { border-right: none; }
+  .adv-chip:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .adv-chip.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 -2px 0 var(--st-accent); }
+  .adv-chip:focus { outline: none; }
+  .adv-chip:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: -2px; }
 
-  .adv-check input { cursor: pointer; }
+  .adv-limits {
+    margin: 0 12px 8px;
+    padding: 6px 10px 6px 24px;
+    border-left: 2px solid var(--st-warn);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--st-warn) 8%, transparent);
+    color: var(--st-text-2);
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+  .adv-limits li::marker { color: var(--st-warn); }
+  .adv-wasm-warn { margin: 0 12px 6px; font-size: 0.75rem; color: var(--st-warn); }
+  .adv-error { margin: 0 12px 8px; padding: 6px 10px; border-left: 2px solid var(--st-danger); border-radius: 4px; background: color-mix(in srgb, var(--st-danger) 10%, transparent); color: var(--st-text); font-size: 0.75rem; flex-shrink: 0; }
 
-  /* Groups — each analysis type */
-  .adv-group {
+  .adv-group { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 18px; }
+  /* What the analysis computes reads first, above its parameters. */
+  .adv-group > :global([data-hint]) { order: -1; margin: 0; font-size: 0.75rem; font-style: normal; line-height: 1.5; color: var(--st-text-3); }
+
+  .adv-scroll :global(.adv-panel) {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--st-surface-3);
-  }
-
-
-
-
-
-
-  .adv-row {
-    display: flex;
-    align-items: center;
     gap: 10px;
-    flex-wrap: wrap;
+    padding: 12px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair);
+    border-radius: 6px;
   }
-
-  .adv-run-btn {
-    padding: 5px 14px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--st-text);
-    background: linear-gradient(135deg, var(--st-surface-3), var(--st-hair-strong));
-    border: 1px solid var(--st-value);
-    border-radius: 4px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .adv-run-btn:hover { background: linear-gradient(135deg, var(--st-info), var(--st-surface-3)); }
-  .adv-run-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-
-
-
-
-
-  .adv-hint {
-    font-size: 0.75rem;
-    color: var(--st-text-3);
-    font-style: italic;
-  }
-
-
-  .adv-inline {
-    font-size: 0.75rem;
-    color: var(--st-text-2);
-    padding: 2px 0;
-    font-family: monospace;
-  }
-
-
-  /* Forms */
-  .adv-form {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+  .adv-scroll :global(.adv-form), .adv-scroll :global(.adv-row) { display: flex; flex-direction: column; align-items: stretch; gap: 7px; }
+  /* A field is its name and its control on one line: the names aligned in one column. */
+  .adv-tab .adv-scroll :global(.adv-label) {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
     align-items: center;
-  }
-
-  .adv-label {
+    column-gap: 10px;
     font-size: 0.75rem;
-    color: var(--st-text-3);
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
-  }
-
-  .adv-num {
-    width: 55px;
-    padding: 3px 5px;
-    font-size: 0.75rem;
-    background: var(--st-surface);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
     color: var(--st-text-2);
     text-align: right;
+    white-space: normal;
   }
-
-  .adv-num-wide { width: 70px; }
-
-  .adv-sel {
-    padding: 3px 5px;
-    font-size: 0.75rem;
-    background: var(--st-surface);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    color: var(--st-text-2);
-    cursor: pointer;
+  .adv-tab .adv-scroll :global(.adv-label > *) { justify-self: start; text-align: left; }
+  .adv-tab .adv-scroll :global(.adv-check) { display: flex; align-items: center; gap: 6px; margin-left: calc(8.5rem + 10px); font-size: 0.75rem; color: var(--st-text-2); cursor: pointer; }
+  .adv-tab .adv-scroll :global(:is(.adv-num, .adv-sel)) {
+    min-height: 28px;
+    padding: 3px 8px;
+    background: var(--st-bg);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 4px;
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.76rem;
   }
+  .adv-tab .adv-scroll :global(.adv-num) { width: 90px; text-align: right; }
+  .adv-tab .adv-scroll :global(.adv-num-wide) { width: 110px; }
+  .adv-tab .adv-scroll :global(.adv-sel) { max-width: 100%; cursor: pointer; }
+  .adv-tab .adv-scroll :global(:is(.adv-num, .adv-sel):focus-visible) { outline: 2px solid var(--st-interactive); outline-offset: 0; }
 
-
-  .adv-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 6px 0;
-  }
-
-  .modal-group .adv-inline, .modal-group .adv-hint, .modal-group .adv-label,
-  .modal-group .adv-check, .modal-group .adv-num, .modal-group .adv-run-btn { font-size: 12px; }
-  .modal-group .adv-run-btn, .modal-group .adv-num, .modal-group .adv-check { min-height: 44px; min-width: 44px; box-sizing: border-box; }
-  .modal-group .adv-check { display: flex; align-items: center; }
-  .modal-group .adv-row { flex-wrap: wrap; }
-
-  .adv-table-scroll {
-    max-width: 100%;
-    overflow-x: auto;
-    max-height: 150px;
-    overflow-y: auto;
-  }
-
-  .adv-table {
+  .adv-tab .adv-scroll :global(.adv-run-btn) {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 0.75rem;
-  }
-
-  .adv-table th {
-    padding: 3px 5px;
-    text-align: left;
-    font-size: 0.75rem;
+    min-height: 34px;
+    padding: 6px 14px;
+    border: 1px solid var(--st-accent-fill);
+    border-radius: 5px;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
+    font-family: var(--st-sans);
+    font-size: 0.8rem;
     font-weight: 600;
-    color: var(--st-text-3);
-    text-transform: uppercase;
-    background: var(--st-surface);
-    border-bottom: 1px solid var(--st-surface-3);
-  }
-
-  .adv-table td {
-    padding: 3px 5px;
-    border-bottom: 1px solid var(--st-surface-2);
-    color: var(--st-text-2);
-  }
-
-  .col-id { color: var(--st-text-3); font-family: monospace; text-align: center; }
-  .col-num { font-family: monospace; text-align: right; font-size: 0.75rem; }
-
-
-
-
-
-
-  .adv-steps-toggle {
-    font-size: 0.75rem;
-    color: var(--st-ok);
     cursor: pointer;
   }
+  .adv-tab .adv-scroll :global(.adv-run-btn:hover:not(:disabled)) { filter: brightness(1.08); }
+  .adv-tab .adv-scroll :global(.adv-run-btn:disabled) { background: var(--st-surface-3); border-color: var(--st-hair-strong); color: var(--st-text-3); cursor: not-allowed; }
+  .adv-tab .adv-scroll :global(.adv-link) { align-self: flex-start; margin: 0; padding: 0; border: none; background: none; color: var(--st-interactive); font: inherit; font-size: 0.75rem; text-decoration: none; cursor: pointer; }
+  .adv-tab .adv-scroll :global(.adv-link:hover) { text-decoration: underline; }
 
+  .adv-tab .adv-scroll :global(.adv-hint) { margin: 0; font-size: 0.75rem; font-style: normal; line-height: 1.45; color: var(--st-text-3); }
+  .adv-inline {
+    padding: 7px 10px;
+    border-left: 2px solid var(--st-ok);
+    border-radius: 4px;
+    background: var(--st-surface-2);
+    color: var(--st-text);
+    font-family: var(--st-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+  .adv-alert, .adv-refused { margin: 0; padding: 6px 10px; border-left: 2px solid var(--st-warn); border-radius: 4px; background: color-mix(in srgb, var(--st-warn) 8%, transparent); color: var(--st-text); font-size: 0.75rem; line-height: 1.45; }
 
-
-
-
-
-
-  .adv-limits { margin: 0 0 6px; padding: 4px 8px 4px 20px; font-size: 0.75rem; color: var(--st-warn); background: var(--st-surface-2); border-radius: 3px; }
+  .adv-table-scroll { max-width: 100%; max-height: 220px; overflow: auto; border: 1px solid var(--st-hair); border-radius: 4px; }
+  .adv-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  .adv-table th { position: sticky; top: 0; padding: 5px 8px; text-align: left; font-family: var(--st-mono); font-size: 0.75rem; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3); background: var(--st-surface); border-bottom: 1px solid var(--st-hair-strong); }
+  .adv-table td { padding: 4px 8px; border-bottom: 1px solid var(--st-hair); color: var(--st-text-2); }
+  .col-id { color: var(--st-text-3); font-family: var(--st-mono); text-align: center; }
+  .col-num { font-family: var(--st-mono); text-align: right; font-size: 0.75rem; }
+  .adv-steps-toggle { font-size: 0.75rem; color: var(--st-interactive); cursor: pointer; }
   .adv-mode-row { cursor: pointer; }
-  .adv-mode-row:hover td { background: var(--st-surface-2, color-mix(in srgb, var(--st-text) 4%, transparent)); }
+  .adv-mode-row:hover td { background: var(--st-surface-3); }
   .adv-mode-on td { color: var(--st-accent); }
-  .adv-alert { margin: 4px 0; padding: 4px 8px; font-size: 0.75rem; line-height: 1.4; color: var(--st-warn); background: var(--st-surface-2); border-radius: 3px; }
-  .adv-link { background: none; border: none; padding: 0; margin-left: 0.25rem; color: var(--st-accent); font: inherit; text-decoration: underline; cursor: pointer; }
-  .adv-refused { margin: 4px 0 0; font-size: 0.75rem; color: var(--st-warn); line-height: 1.4; }
+
   @media (max-width: 810px) {
     .adv-tab :global(*) { min-width: 0; font-size: max(12px, 0.75rem); overflow-wrap: anywhere; }
     .adv-tab :global(button), .adv-tab :global(input), .adv-tab :global(select), .adv-tab :global(summary) { min-height: 44px; min-width: 44px; max-width: 100%; box-sizing: border-box; }
-    .adv-tab :global(label), .adv-tab :global(.row) { flex-wrap: wrap; white-space: normal; }
-
+    .adv-tab .adv-scroll :global(.adv-label) { grid-template-columns: minmax(0, 1fr); text-align: left; row-gap: 4px; }
+    .adv-tab .adv-scroll :global(.adv-check) { margin-left: 0; }
     button, input, select, summary, .adv-check { min-height: 44px; min-width: 44px; font-size: max(12px, 0.75rem); }
-    input, select { max-width: 100%; box-sizing: border-box; }
-    .adv-row, .adv-label { flex-wrap: wrap; }
     .adv-label, .adv-run-btn, .adv-chip { white-space: normal; }
-    .adv-tab, .adv-scroll, .adv-group { min-width: 0; }
-    .adv-error, .adv-inline, .adv-limits { overflow-wrap: anywhere; }
     .adv-mode-row { height: 44px; }
   }
 </style>
-

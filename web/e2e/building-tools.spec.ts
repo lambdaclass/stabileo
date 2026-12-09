@@ -55,11 +55,19 @@ test.describe('@smoke the Building mode in steps', () => {
     expect((s.groups ?? []).filter(([, g]) => g.kind === 'floorLoad').map(([, g]) => [g.data?.storeyLoad, g.data?.q]).sort()).toEqual([['dead', 2], ['live', 3]]);
 
     await page.getByTestId('building-tab-site').click();
-    const concretes = await page.getByTestId('building-material-column').locator('option').count();
-    expect(concretes).toBeGreaterThan(0);
-    await page.getByTestId('building-material-column').selectOption({ index: concretes - 1 });
+    const concretes = page.getByTestId('building-material-column').locator('option:not([value="new"]):not([disabled])');
+    expect(await concretes.count()).toBeGreaterThan(0);
+    await page.getByTestId('building-material-column').selectOption(await concretes.last().getAttribute('value'));
     s = await snap(page);
     expect(s.designData?.buildingMaterials?.column, 'the material is the project\'s').toBeDefined();
+
+    await page.getByTestId('building-material-column').selectOption('new');
+    await expect(page.getByTestId('pro-material-modal')).toBeVisible();
+    await expect(page.getByTestId('material-kind')).toHaveValue('hormigon');
+    await page.getByTestId('material-search').fill('H-25');
+    await page.getByTestId('material-list').locator('button.row').first().click();
+    await expect(page.getByTestId('pro-material-modal')).toHaveCount(0);
+    await expect(page.getByTestId('building-material-column').locator('option:checked')).toHaveText('H-25');
   });
 
   test('columns and walls are one tool: the shape decides; steel comes from the catalogue; the list spans them', async ({ pro: page }) => {

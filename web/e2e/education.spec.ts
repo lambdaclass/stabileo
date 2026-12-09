@@ -101,7 +101,7 @@ test.describe('@smoke Education — a handed-out exercise', () => {
 
     // No mode switcher, no tab strip, no "+" for a new project.
     await expect(page.locator('.mode-toggle')).toHaveCount(0);
-    await expect(page.locator('.tab-bar')).toHaveCount(0);
+    await expect(page.getByTestId('tab-switcher')).toHaveCount(0);
   });
 
   test('one step at a time, and the stepper moves between them', async ({ page }) => {

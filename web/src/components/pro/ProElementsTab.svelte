@@ -7,6 +7,7 @@
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp, capitalized } from '../../lib/i18n';
   import DrawInModelButton from './DrawInModelButton.svelte';
+  import IdsToggle from '../IdsToggle.svelte';
   import NextMemberFields from './NextMemberFields.svelte';
   import BatchEditBar from './BatchEditBar.svelte';
   import { nextMember } from '../../lib/store/next-member.svelte';
@@ -277,22 +278,21 @@
 
 <div class="pro-elems">
   <PiecePanel />
-  <!-- What the selected members are told beyond geometry, section and material is edited in
-       one place, Specifications › Members; this opens it on them. Its place is kept while it is
-       hidden: appearing on the first click of a double click, it moved the table under the
-       pointer and the second click landed on the row above. -->
-  {#if selectedIds.length === 1}
-    <button class="pro-elems-spec" onclick={() => { uiStore.specSection = 'members'; uiStore.proActiveTab = 'specifications'; }} data-testid="elems-open-spec">
-      {t('spec.openForSelection').replace('{n}', String(uiStore.selectedElements.size))}
-    </button>
-  {:else}
-    <button class="pro-elems-spec pro-elems-spec-slot" tabindex="-1" aria-hidden="true" disabled>&nbsp;</button>
-  {/if}
   <div class="pro-elems-header">
-    <span class="pro-elems-count">{t('pro.nElements').replace('{n}', String(elemCount))}</span>
+    <!-- What one selected member is told beyond geometry, section and material is edited in
+         Specifications › Members; this opens it on it. In this row, not above it, so appearing
+         on the first click of a double click does not move the table under the pointer. -->
+    <span class="pro-elems-lead">
+      <span class="pro-elems-count">{t('pro.nElements').replace('{n}', String(elemCount))}</span>
+      {#if selectedIds.length === 1}
+        <button class="pro-elems-spec" title={t('spec.openForSelection').replace('{n}', String(uiStore.selectedElements.size))}
+          onclick={() => { uiStore.specSection = 'members'; uiStore.proActiveTab = 'specifications'; }} data-testid="elems-open-spec">{t('spec.title')} ›</button>
+      {/if}
+    </span>
     <!-- "Draw" works the MODEL; "Write" takes the two node ids. Both make the member the
          fields in their card or bar describe (`NextMemberFields`). -->
     <div class="pro-elems-actions">
+      <IdsToggle kind="members" look="panel" />
       <DrawInModelButton tool="element" label={t('pro.oneElement')} icon="element" testid="draw-element" />
       <WriteInPanelButton kind="element" label={t('pro.oneElement')} testid="write-element" />
       <button class="pro-btn" class:pro-btn-active={showArc} onclick={() => (showArc = !showArc)}
@@ -490,7 +490,15 @@
 </div>
 
 <style>
-  .pro-elems-spec { margin: 6px 10px; align-self: flex-start; font-size: 0.66rem; }
+  .pro-elems-lead { flex: 1 1 0; display: flex; align-items: center; gap: 8px; overflow: hidden; }
+  .pro-elems-count { flex: none; }
+  .pro-elems-spec {
+    flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
+    /* Its width never counts toward the row's: appearing, it cannot push the actions onto a second line. */
+    contain: inline-size;
+    padding: 0; border: none; background: none; color: var(--st-accent); font: inherit; font-size: 0.7rem; cursor: pointer;
+  }
+  .pro-elems-spec:hover { text-decoration: underline; }
   .pro-elems {
     display: flex;
     flex-direction: column;
@@ -501,6 +509,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
     padding: 8px 10px;
     border-bottom: 1px solid var(--st-surface-3);
     flex-shrink: 0;
@@ -515,6 +525,7 @@
   .pro-elems-actions {
     display: flex;
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .pro-btn {
@@ -681,5 +692,4 @@
     font-style: italic;
     padding: 20px 10px !important;
   }
-  .pro-elems-spec-slot { visibility: hidden; pointer-events: none; }
 </style>

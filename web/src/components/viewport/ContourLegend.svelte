@@ -15,7 +15,12 @@
     ariaLabel = title,
     colourMap = 'shell',
     format,
-  }: { title: string; unit: string; min: number; max: number; bands?: number; footer?: string; ariaLabel?: string; colourMap?: ColourMap; format?: typeof formatContourLabel } = $props();
+    levels = [],
+  }: { title: string; unit: string; min: number; max: number; bands?: number; footer?: string; ariaLabel?: string; colourMap?: ColourMap; format?: typeof formatContourLabel;
+    /** The isolines drawn, each a tick on the scale with its value. */
+    levels?: readonly number[] } = $props();
+  const at = (v: number) => (max > min ? (1 - (v - min) / (max - min)) * 100 : 50);
+  const barHeight = $derived(levels.length ? Math.min(220, Math.max(96, levels.length * 15)) : 96);
   const shellContourColor = (v: number, lo: number, hi: number) => colourFor(colourMap, v, lo, hi);
 
   function hex(n: number): string {
@@ -46,7 +51,16 @@
 <div class="shell-legend" role="img" aria-label={ariaLabel}>
   <div class="legend-title">{title}{#if unit} <span class="legend-unit-inline">[{unit}]</span>{/if}</div>
   <div class="legend-body">
-    <div class="legend-bar" style="background:{gradient}"></div>
+    <div class="legend-bar" style:background={gradient} style:height="{barHeight}px">
+      {#each levels as v (v)}<span class="legend-level" style:top="{at(v)}%"></span>{/each}
+    </div>
+    {#if levels.length}
+      <div class="legend-levels" style:height="{barHeight}px" data-testid="contour-legend-levels">
+        {#if at(levels[levels.length - 1]!) > 9}<span style:top="0%">{fmt(max)}</span>{/if}
+        {#each levels as v (v)}<span class="lvl" style:top="{at(v)}%">{fmt(v)}</span>{/each}
+        {#if at(levels[0]!) < 91}<span style:top="100%">{fmt(min)}</span>{/if}
+      </div>
+    {:else}
     <div class="legend-ticks">
       {#if bands > 0 && bands <= 8}
         {#each bandEdges(min, max, bands).reverse() as v, i (i)}<span>{fmt(v)}</span>{/each}
@@ -56,6 +70,7 @@
         <span>{fmt(min)}</span>
       {/if}
     </div>
+    {/if}
   </div>
   {#if footer || unit}<div class="legend-unit">{footer || unit}</div>{/if}
 </div>
@@ -89,6 +104,11 @@
     justify-content: space-between;
     font-variant-numeric: tabular-nums;
   }
+  .legend-bar { position: relative; }
+  .legend-level { position: absolute; left: -2px; right: -2px; height: 0; border-top: 1px solid var(--st-text); opacity: 0.75; }
+  .legend-levels { position: relative; min-width: 3.2rem; font-variant-numeric: tabular-nums; font-size: 10px; }
+  .legend-levels span { position: absolute; left: 0; transform: translateY(-50%); white-space: nowrap; opacity: 0.6; }
+  .legend-levels .lvl { opacity: 1; }
   .legend-unit { margin-top: 5px; text-align: center; opacity: 0.7; }
   .legend-unit-inline { font-weight: 400; opacity: 0.6; font-size: 12px; }
 </style>

@@ -275,7 +275,7 @@ function viewport(page: Page, three: boolean): Locator {
   return three ? page.locator('.viewport3d-wrapper').first() : page.locator('canvas:not(.axis-gizmo)').first();
 }
 
-/** The model view as an image, without the toasts that float over it. */
+/** The model view as an image, without the toasts and notices that float over it. */
 async function shot(page: Page): Promise<string> {
   const three = await is3D(page);
   /*
@@ -287,7 +287,7 @@ async function shot(page: Page): Promise<string> {
   if (box) await page.mouse.move(box.x + box.width - 24, box.y + box.height - 24);
   await page.waitForTimeout(three ? 500 : 250);
   const buf = await viewport(page, three).screenshot({
-    style: '.toast-container, .live-calc-error, [data-testid="tool-options-bar"] { visibility: hidden !important; }',
+    style: '.toast-container, .live-calc-error, [data-testid="tool-options-bar"], [data-testid="containment-notice"] { visibility: hidden !important; }',
     animations: 'disabled',
   });
   return buf.toString('base64');
@@ -775,6 +775,8 @@ async function dragANode(ctx: Ctx): Promise<boolean> {
   });
   const before = await page.evaluate((n) => window.__stabileo.nodePos(n), pick);
   await page.getByTestId('rb-cmd-move').click();
+  // Only the plane view drags nodes.
+  if (!(await page.getByTestId('move-nodes').isVisible())) return false;
   await page.getByTestId('move-nodes').click();
   const p = (await page.evaluate((n) => window.__stabileo.nodeScreenPos(n), pick))!;
   await page.mouse.move(p.x, p.y);

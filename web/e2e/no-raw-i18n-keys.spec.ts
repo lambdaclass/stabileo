@@ -20,7 +20,7 @@
  * values), which is not in the DOM.
  */
 import { BUILD_PUBLIC_LOCALES, BUILD_OFFERED_LOCALES } from './build-locales';
-import { test, expect, bootPro, loadModel, alSection, PRO_URL } from './fixtures';
+import { test, expect, bootPro, loadModel, alSection, PRO_URL, resultCmd } from './fixtures';
 import type { Page } from '@playwright/test';
 import es from '../src/lib/i18n/locales/es';
 import en from '../src/lib/i18n/locales/en';
@@ -64,7 +64,7 @@ const NEW_STRUCTURE = (locale: Locale): string => DICTS[locale]['tabBar.newStruc
 /** The project tab names a fresh project in the reader's language. */
 async function expectNewProjectName(page: Page, locale: Locale): Promise<void> {
   expect(NEW_STRUCTURE(locale), `the ${locale} dictionary names a new structure`).toBeTruthy();
-  await expect(page.locator('input.tab-name').first()).toHaveValue(NEW_STRUCTURE(locale));
+  await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(NEW_STRUCTURE(locale));
 }
 
 /** Everything a person is shown, with where: visible text, tooltips, labels, the window title. */
@@ -84,8 +84,7 @@ function shown(page: Page): Promise<Array<{ where: string; text: string }>> {
       }
     }
     // The live value of every visible text-entry control: `innerText` does not include it, and
-    // the project's name is one (the tab's `<input>`, `TabBar.svelte`), the very place the
-    // desktop app showed `tabBar.newStructure`.
+    // the tab switcher's rename field holds the project's name.
     for (const el of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
       'input:not([type]), input[type="text"], input[type="search"], input[type="number"], textarea',
     )) {
@@ -195,8 +194,8 @@ for (const locale of LOCALES) {
       await page.getByTestId('pr-stage-analyse').click();
       await page.getByTestId('pr-cmd-solve').click();
       await solved(page, before);
-      await expect(page.getByTestId('pr-cmd-axial')).toBeEnabled();
-      await page.getByTestId('pr-cmd-axial').click();
+      await expect(page.getByTestId('pr-more-diagrams')).toBeEnabled();
+      await (await resultCmd(page, 'axial')).click();
       await expectNoRawKeys(page, `PRO results (${locale})`);
 
       await page.getByTestId('pr-stage-model').click();
@@ -237,23 +236,12 @@ test('@smoke the check finds a raw key in the title, a tooltip and the visible t
     b.dataset.testid = 'planted-raw-key';
     document.body.prepend(b);
   });
-  // The tab's own name field, as the desktop app showed it: only its live value is the key; the
-  // text and the tooltips around it stay clean.
-  await page.evaluate(() => {
-    const input = document.querySelector<HTMLInputElement>('input.tab-name');
-    if (!input) throw new Error('the project tab has no name field');
-    input.value = 'tabBar.newStructure';
-  });
   const hits = (await shown(page)).flatMap(({ where, text }) => findRawKeys(text, INDEX).map((h) => `${h.text} @ ${where}`));
   expect(hits).toEqual(expect.arrayContaining([
     'tabBar.newStructure @ document.title',
     'design.banner.rerunCodeCheck @ visible text',
     'ribbon.settings @ <button data-testid="planted-raw-key"> title',
   ]));
-  // The tab's value is found as the field's value, and not through the visible text or a title.
-  const fromField = hits.filter((h) => h.startsWith('tabBar.newStructure @ <input'));
-  expect(fromField).toHaveLength(1);
-  expect(fromField[0]).toMatch(/class="tab-name[^"]*"> value$/);
 });
 
 test('@smoke the check reads the live value of a text field, and nothing else needs to show the key', async ({ page }) => {

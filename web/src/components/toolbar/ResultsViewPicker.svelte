@@ -20,6 +20,13 @@
   const caseKeys = $derived([...sets.cases.keys()]);
   const comboKeys = $derived([...sets.combos.keys()]);
   const choice = $derived(primaryViewChoice(is3D));
+  /** A deformed shape or a colour map is of one load state: an envelope has neither. */
+  const envelopeFits = $derived(resultsStore.diagramType !== 'deformed' && resultsStore.diagramType !== 'colorMap');
+  $effect(() => {
+    if (envelopeFits || resultsStore.activeView !== 'envelope') return;
+    resultsStore.activeCaseId = null;
+    resultsStore.activeView = 'single';
+  });
 </script>
 
 <div class="rvp" class:in-bar={inBar} data-testid={inBar ? 'results-view-bar' : 'results-view-panel'}>
@@ -62,7 +69,7 @@
         {@const combo = modelStore.model.combinations.find(c => c.id === comboId)}
         <option value={`combo_${comboId}`}>{(combo ? combinationNameShown(combo) : undefined) ?? `${t('results.comboFallback')} ${comboId}`}</option>
       {/each}
-      {#if choice.envelope}<option value="envelope">{choice.envelope.name ?? t('results.envelope')}{#if !choice.envelope.available} · {t('pro.noResults')}{/if}</option>{/if}
+      {#if choice.envelope && envelopeFits}<option value="envelope">{choice.envelope.name ?? t('results.envelope')}{#if !choice.envelope.available} · {t('pro.noResults')}{/if}</option>{/if}
     </select>
   </div>
   <!--
@@ -119,7 +126,7 @@
           {@const combo = modelStore.model.combinations.find(c => c.id === comboId)}
           <option value={`combo_${comboId}`}>{(combo ? combinationNameShown(combo) : undefined) ?? `${t('results.comboFallback')} ${comboId}`}</option>
         {/each}
-        {#if choice.envelope?.available}
+        {#if choice.envelope?.available && envelopeFits}
           <option value="envelope">{choice.envelope.name ?? t('results.envelope')}</option>
         {/if}
       </select>

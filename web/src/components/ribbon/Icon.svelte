@@ -329,6 +329,23 @@
   {:else if name === 'project'}
     <path d="M5 3.5h9l5 5v12H5z" />
     <path d="M14 3.5v5h5" />
+  {:else if name === 'export'}
+    <!-- What leaves the program: a tray with an arrow out of it. -->
+    <path d="M4.5 14.5v4h15v-4" />
+    <path d="M12 15V4.5M7.5 9l4.5-4.5L16.5 9" />
+  {:else if name === 'sheetSteel'}
+    <!-- A design sheet with what it designs on it: a steel I profile. Its concrete sibling carries a reinforced section. -->
+    <path d="M5 3.5h9l5 5v12H5z" />
+    <path d="M14 3.5v5h5" />
+    <path d="M8.5 11.5h7M8.5 17.5h7M12 11.5v6" />
+  {:else if name === 'sheetConcrete'}
+    <path d="M5 3.5h9l5 5v12H5z" />
+    <path d="M14 3.5v5h5" />
+    <rect x="8" y="11" width="8" height="7" rx="0.5" />
+    <circle cx="9.9" cy="12.9" r="0.75" fill="currentColor" stroke="none" />
+    <circle cx="14.1" cy="12.9" r="0.75" fill="currentColor" stroke="none" />
+    <circle cx="9.9" cy="16.1" r="0.75" fill="currentColor" stroke="none" />
+    <circle cx="14.1" cy="16.1" r="0.75" fill="currentColor" stroke="none" />
   {:else if name === 'trash'}
     <!-- The one bin, wherever something is deleted. -->
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />

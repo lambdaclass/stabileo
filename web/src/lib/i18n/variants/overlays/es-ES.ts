@@ -34,6 +34,7 @@ const overlay: Record<string, string> = {
   "plan.det.raft.t": "Losa de cimentación de fundación",
   "plan.det.tie-beam.n": "Viga de atado con barras Ø{d} en las cuatro esquinas y estribos cerrados; recubrimiento de {c} mm. Las barras entran ld = {ld} mm en las bases que vincula.",
   "plan.det.tie-beam.t": "Viga de atado",
+  "proRibbon.cmdFoundationsDesc": "Bases aisladas, combinadas y corridas, cabezales de pilotes y vigas de atado.",
   "rcSheets.alt.footing.mat": "Las bases no entran ni combinadas: corresponde una losa de cimentación o una fundación profunda, que se diseñan fuera de esta planilla.",
   "rcSheets.foot.matCover": "Las bases ocupan el {share} % de la planta ({footings} de {plan} m²), más del {limit} % (Criterio Stabileo): no entran como bases aisladas. Conviene una losa de cimentación, una fundación profunda o confirmar una tensión admisible mayor con el estudio de suelos.",
   "rcSheets.footKind.mat": "Losa de cimentación",

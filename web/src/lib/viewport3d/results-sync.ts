@@ -25,17 +25,20 @@ import { viewCategories } from '../store/view-categories.svelte';
 import { createDiagramGroup3D, createEnvelopeDiagramGroup3D, tintOverlayDiagram } from '../three/diagram-render-3d';
 import { shapeColors } from '../three/result-colors';
 import { structureNodes } from '../three/node-scale';
+import { ink3 } from '../theme/ink';
 import { COLORS, setGroupColor, disposeObject, axialForceColor, verificationVisual, createTextSpriteCached, heatmapColor, LABEL_SCREEN } from '../three/selection-helpers';
 import { verificationStore } from '../store/verification.svelte';
 import { discretizationStore } from '../store/discretization.svelte';
 import { createReactionArrow, createConstraintForceArrow } from '../three/create-load-arrow';
-import { dofQuantity } from '../utils/units';
+import { dofQuantity, toDisplay, unitLabel } from '../utils/units';
 import { envelopeAxialRanges, signedAxialRange, axialPaintLabel } from '../viewport/axial-paint';
 import { hasUnsignedForces, computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
 import type { Displacement3D } from '../engine/types-3d';
 import { timeHistoryView } from '../store/time-history-view.svelte';
-import { sampleElementValues, createHeatmapCylinder, orientHeatmapMesh, applyShellNodalColors, displaceShellFace, type HeatmapVariable } from '../three/stress-heatmap';
-import { currentShellContourField, shellNodesOf, shellStressInputs } from '../store/shell-contour';
+import { sampleElementValues, createHeatmapCylinder, orientHeatmapMesh, applyShellNodalColors, applyShellFlatColor, displaceShellFace, shellContourColor, type HeatmapVariable } from '../three/stress-heatmap';
+import { chainIsolines, isolineLabelMesh, isolineLayout, isolineLevels, isolineObject, isolineSegments, isolineValueText, shellVertexValues, type IsolineSegment } from '../three/shell-isolines';
+import type { ShellContourComponent } from '../engine/shell-stress';
+import { currentShellContourField, currentShellIsolineField, shellNodesOf, shellStressInputs } from '../store/shell-contour';
 import { buildShellOverlay, overlayUnit, replaceShellOverlay } from './shell-overlay';
 import { contourOptions } from '../store/contour-options.svelte';
 import { colourMapUnit } from '../three/colour-ramp';
@@ -962,6 +965,12 @@ function applyShellContour(
   const field = currentShellContourField(r3d);
   if (!field) { ctx.shellOverlayGroup = replaceShellOverlay(ctx.resultsParent, ctx.shellOverlayGroup, null); return; }
   const disp = contourOptions.onDeformed ? new Map(r3d.displacements.map((d) => [d.nodeId, d])) : null;
+  const style = contourOptions.style;
+  // Levels are rounded in the legend's unit (MPa), not in the field's kN/m².
+  const shown = isolineDisplay(resultsStore.shellContourComponent);
+  const lineField = style === 'fill' ? null : currentShellIsolineField(r3d);
+  const levels = lineField ? isolineLevels(field.range.min * shown.k, field.range.max * shown.k, contourOptions.bands).map((v) => v / shown.k) : [];
+  const segments: IsolineSegment[] = [];
   for (const [key, group] of ctx.shellGroups) {
     const values = field.corners.get(key);
     if (!values) { resetShellGroup(group); continue; }
@@ -972,8 +981,13 @@ function applyShellContour(
       : null;
     group.traverse((child) => {
       if (child instanceof THREE.Mesh && child.userData?.shellFace) {
-        applyShellNodalColors(child, values, field.range, isQuad, contourOptions.bands);
+        if (style === 'lines') applyShellFlatColor(child, ink3(0x353c44));
+        else applyShellNodalColors(child, values, field.range, isQuad, contourOptions.bands);
         displaceShellFace(child, corners, resultsStore.deformedScale, isQuad);
+        if (style !== 'fill' && levels.length && !viewCategories.isHidden('shells') && !viewVisibility.isShellHidden(key)) {
+          const along = lineField?.corners.get(key);
+          if (along) segments.push(...isolineSegments(child, shellVertexValues(child.geometry, along, isQuad), levels));
+        }
       }
     });
   }
@@ -995,7 +1009,33 @@ function applyShellContour(
     format: (v) => `${Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(3)} ${unit}`,
     shown: (key) => !viewCategories.isHidden('shells') && !viewVisibility.isShellHidden(key),
   }) : null;
-  ctx.shellOverlayGroup = replaceShellOverlay(ctx.resultsParent, ctx.shellOverlayGroup, overlay);
+  const combined = overlay ?? (segments.length ? new THREE.Group() : null);
+  if (combined && segments.length) {
+    const shade = new THREE.Color();
+    // Over the colours, each line a dark shade of its own band, so it reads on every colour of the ramp.
+    const lineColour = (level: number) => {
+      const c = shellContourColor(level, field.range.min, field.range.max);
+      return style === 'lines' ? c : shade.setHex(c).multiplyScalar(0.18).getHex();
+    };
+    const box = new THREE.Box3();
+    for (const sg of segments) { box.expandByPoint(sg.a); box.expandByPoint(sg.b); }
+    // Printed on the plate, in proportion to the drawing and to the labels' size in the settings.
+    const height = box.getSize(new THREE.Vector3()).length() * 0.022 * uiStore.labelScale;
+    const textOf = (level: number) => isolineValueText(level * shown.k, '');
+    const layout = isolineLayout(chainIsolines(segments), { width: (level) => height * (0.62 * textOf(level).length + 0.5), gap: height * 22 });
+    combined.add(isolineObject(layout.segments, lineColour));
+    for (const spot of layout.spots) {
+      const label = isolineLabelMesh(textOf(spot.level), spot, height);
+      if (label) combined.add(label);
+    }
+  }
+  ctx.shellOverlayGroup = replaceShellOverlay(ctx.resultsParent, ctx.shellOverlayGroup, combined);
+}
+
+function isolineDisplay(component: ShellContourComponent): { k: number; unit: string } {
+  const unit = overlayUnit(component);
+  if (unit === 'kN/m²') return { k: toDisplay(1 / 1000, 'stress', uiStore.unitSystem), unit: unitLabel('stress', uiStore.unitSystem) };
+  return { k: 1, unit };
 }
 
 /**
