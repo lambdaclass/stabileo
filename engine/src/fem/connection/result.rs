@@ -142,6 +142,8 @@ pub struct WeldResult {
 pub struct BearingResult {
     pub plate: String,
     pub force: f64,
+    /// Which way the bolt pushes the plate, a unit vector; zero while it does not.
+    pub direction: [f64; 3],
     pub capacity: f64,
     pub utilization: f64,
 }
@@ -340,7 +342,8 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
             let Element::Bearing(bearing) = &model.elements[*element] else { unreachable!("a hole's bearing") };
             let resultant = bearing.resultant();
             let force = (resultant[0] * resultant[0] + resultant[1] * resultant[1] + resultant[2] * resultant[2]).sqrt();
-            out.bearing.push(BearingResult { plate: input.plates[*plate].id.clone(), force, capacity: bolt.bearing_capacity[k], utilization: force / bolt.bearing_capacity[k] });
+            let direction = if force > 0.0 { resultant.map(|c| -c / force) } else { [0.0; 3] };
+            out.bearing.push(BearingResult { plate: input.plates[*plate].id.clone(), force, direction, capacity: bolt.bearing_capacity[k], utilization: force / bolt.bearing_capacity[k] });
         }
         bolts.push(out);
     }
