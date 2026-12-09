@@ -1,6 +1,7 @@
 import { featureDefines, featuresForMode, unitFeatureProfile, type BuildFeatures } from './config/public-features.mjs';
 import { defineConfig, searchForWorkspaceRoot, type Plugin, type UserConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { desktopPlugins } from './vite.desktop';
 import { copyFileSync, cpSync, existsSync, readFileSync } from 'fs';
 import { execSync, execFileSync } from 'child_process';
 import { dirname, resolve } from 'path';
@@ -293,6 +294,7 @@ const INCLUDED_SWITCH_ON_UNIT_TESTS = [...switchOnUnitFiles, ...sharedSwitchOnUn
 const RESULTS_SNAPSHOT_TESTS = ['src/lib/results-snapshot/__tests__/**'];
 
 const PRODUCTION_BUILD_TESTS = [
+  'src/lib/platform/__tests__/export-links.browser.test.ts',
   'src/components/edu/__tests__/exam-deadline-overlap.test.ts',
   'src/lib/__tests__/route-worker-footprint.test.ts',
   'src/lib/__tests__/read-route-artifact.test.ts',
@@ -453,6 +455,7 @@ export function createWebConfig(featureConfig?: unknown): UserConfig {
       svelte({ preprocess: { markup: ({ content }) => switches.testing() ? { code: content } : prunePublicBuildBranches(content, switches.features()) } }),
       ...(ADMIN ? [adminRootPlugin(), adminPublicAssetsPlugin()] : [previewAuthConfigPlugin()]),
       libraryEntryPlugin(),
+      ...desktopPlugins(() => [publicI18nPlugin(switches.features, switches.testing), svelte({ preprocess: { markup: ({ content }) => switches.testing() ? { code: content } : prunePublicBuildBranches(content, switches.features()) } })]),
     ],
   };
 }

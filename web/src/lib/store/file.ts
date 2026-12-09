@@ -163,6 +163,9 @@ export function saveTextTo(
   mime: string,
   opts: { chooseLocation?: boolean } = {},
 ): Promise<'saved' | 'downloaded' | 'cancelled'> {
+  if (import.meta.env.VITE_DESKTOP === '1') {
+    return import('../platform/desktop.svelte').then((m) => m.saveTextAs(content, filename));
+  }
   return accountGate.run('save', () => writeTextTo(content, filename, mime, opts), 'cancelled');
 }
 
@@ -572,7 +575,7 @@ export function acceptSessionTabs(rawTabs: unknown): SessionTabsVerdict {
     const tabName = typeof name === 'string' && name.trim() !== '' ? name : null;
     try {
       const accepted = acceptSessionTab(raw);
-      if (accepted) {
+      if (accepted && !verdict.tabs.some((other) => other.id === accepted.tab.id)) {
         verdict.tabs.push(accepted.tab);
         if (accepted.discardedHistory) {
           verdict.discardedHistory.push({ index, name: tabName, ...accepted.discardedHistory });
@@ -692,6 +695,10 @@ function validateDedalFile(data: unknown): data is DedalFile {
 // ─── Save / Load ────────────────────────────────────────────────
 
 export function saveProject(): void {
+  if (import.meta.env.VITE_DESKTOP === '1') {
+    void import('../platform/desktop.svelte').then((m) => m.runCommand('save'));
+    return;
+  }
   const { content, filename } = projectPayload();
   saveFile(filename, () => new Blob([content], { type: 'application/json' }), 'save');
 }
@@ -711,6 +718,10 @@ export async function loadProject(file: File): Promise<void> {
 // ─── Session Save / Load (all tabs) ─────────────────────────────
 
 export function saveSession(): void {
+  if (import.meta.env.VITE_DESKTOP === '1') {
+    void import('../platform/desktop.svelte').then((m) => m.runCommand('save_session'));
+    return;
+  }
   const { content, filename } = sessionPayload();
   saveFile(filename, () => new Blob([content], { type: 'application/json' }), 'save');
 }
@@ -723,7 +734,10 @@ function isSessionFile(data: unknown): data is DedalSessionFile {
 
 /** Load a .ded file — auto-detects single tab vs full session */
 export async function loadFile(file: File): Promise<{ type: 'tab' | 'session'; count: number }> {
-  const text = await file.text();
+  return loadFileText(await file.text());
+}
+
+export function loadFileText(text: string): { type: 'tab' | 'session'; count: number } {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -740,7 +754,8 @@ export async function loadFile(file: File): Promise<{ type: 'tab' | 'session'; c
     // one of them. Nothing is lost either way, since the file stays on disk as it was; but
     // refusing it kept every good tab out of reach, and the toast says what did not open.
     const { tabs, dropped, discardedHistory } = acceptSessionTabs(data.tabs);
-    if (tabs.length === 0) throw new Error(dropped.find(d => d.reason)?.reason ?? t('file.invalidFormat'));
+    // A desktop save writes the file back: one that opened with tabs left out would lose them.
+    if (tabs.length === 0 || (import.meta.env.VITE_DESKTOP === '1' && dropped.length > 0)) throw new Error(dropped.find(d => d.reason)?.reason ?? t('file.invalidFormat'));
     const activeTabId = typeof data.activeTabId === 'string' ? data.activeTabId : '';
     tabManager.restoreSession(tabs, activeTabId);
     if (dropped.length > 0) {

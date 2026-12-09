@@ -36,11 +36,16 @@ function installTestHooks() {
 
 async function bootstrap() {
   restoreRedirectedRoute();
+  if (import.meta.env.VITE_DESKTOP === '1' && routeKind().kind !== 'app') history.replaceState(null, '', '/app/basic');
   if (__PUBLIC_FEATURES__.tools || __PUBLIC_FEATURES__.diagramGame) restoreMovedRoute();
   if (__PUBLIC_FEATURES__.accounts && accounts()) void import('./lib/tracking/tracking').then(m => m.startTracking());
   const target = document.getElementById('app')!;
   window.addEventListener('stabileo-app-ready', installTestHooks, { once: true });
   if (routeKind().kind === 'app') {
+    if (import.meta.env.VITE_DESKTOP === '1') {
+      const selfCheckPassed = await (await import('./lib/platform/self-check')).runSelfCheck();
+      window.addEventListener('stabileo-app-ready', () => void import('./lib/platform/desktop.svelte').then((m) => m.startDesktop(selfCheckPassed)), { once: true });
+    }
     document.getElementById('prerender')?.remove();
     document.documentElement.classList.add('app-boot');
     return mount(Root, { target });
