@@ -11,8 +11,9 @@ use super::input::{cross, dot, unit, PedestalInput};
 /// reinforcement (condition B and A): concrete breakout, pullout and pryout.
 const PHI_CONCRETE: [f64; 2] = [0.70, 0.75];
 const PHI_PULLOUT: f64 = 0.70;
-/// kc for cast-in anchors (17.6.2.2.1), in N, mm and MPa.
+/// kc for cast-in and for post-installed anchors (17.6.2.2.1), in N, mm and MPa.
 const KC: f64 = 10.0;
+const KC_POST_INSTALLED: f64 = 7.0;
 
 /// One anchor in the pedestal's frame: where it stands on the top face from the plate's centre, its
 /// depth of embedment, shank and head diameters (m), and its tension and shear (kN, the shear along
@@ -72,8 +73,14 @@ fn projected(p: &PedestalInput, anchors: &[[f64; 2]], reach: f64) -> f64 {
 }
 
 /// The basic breakout strength of one anchor in cracked concrete, N (17.6.2.2.1 and .3).
-fn basic_breakout(fc: f64, lambda: f64, hef: f64) -> f64 {
-    if (280.0..=635.0).contains(&hef) { 3.9 * lambda * fc.sqrt() * hef.powf(5.0 / 3.0) } else { KC * lambda * fc.sqrt() * hef.powf(1.5) }
+fn basic_breakout(fc: f64, lambda: f64, hef: f64, post_installed: bool) -> f64 {
+    if post_installed {
+        KC_POST_INSTALLED * lambda * fc.sqrt() * hef.powf(1.5)
+    } else if (280.0..=635.0).contains(&hef) {
+        3.9 * lambda * fc.sqrt() * hef.powf(5.0 / 3.0)
+    } else {
+        KC * lambda * fc.sqrt() * hef.powf(1.5)
+    }
 }
 
 /// The breakout strength of `group` in tension, kN, with ψec,N from the eccentricity of the forces
@@ -101,8 +108,8 @@ fn breakout(p: &PedestalInput, group: &[Anchor], forces: Option<&[f64]>) -> f64 
         (0..2).map(|k| 1.0 / (1.0 + (resultant[k] - centre[k]).abs() / (1.5 * hef))).product()
     });
     let psi_ed = if ca_min >= 1.5 * hef { 1.0 } else { 0.7 + 0.3 * ca_min / (1.5 * hef) };
-    let psi_c = if p.cracked { 1.0 } else { 1.25 };
-    (anc / anco).min(group.len() as f64) * psi_ec * psi_ed * psi_c * basic_breakout(fc, p.lambda, hef) / 1000.0
+    let psi_c = if p.cracked { 1.0 } else if p.post_installed { 1.4 } else { 1.25 };
+    (anc / anco).min(group.len() as f64) * psi_ec * psi_ed * psi_c * basic_breakout(fc, p.lambda, hef, p.post_installed) / 1000.0
 }
 
 /// The checks of the concrete round `anchors` in `pedestal`. Anchors in tension make the group
@@ -130,7 +137,7 @@ pub fn anchor_checks(p: &PedestalInput, anchors: &[Anchor], compression: f64) ->
 
     let mut weakest_pullout = f64::INFINITY;
     for (k, a) in anchors.iter().enumerate() {
-        if a.tension <= 1e-9 {
+        if a.tension <= 1e-9 || p.post_installed {
             continue;
         }
         let abrg = std::f64::consts::FRAC_PI_4 * ((a.head * mm).powi(2) - (a.diameter * mm).powi(2));
@@ -213,7 +220,7 @@ mod tests {
     use super::*;
 
     fn pedestal(length: f64, width: f64, depth: f64) -> PedestalInput {
-        PedestalInput { length, width, depth, offset: [0.0, 0.0], compressive_strength: 25_000.0, cracked: true, lambda: 1.0, supplementary_reinforcement: false, friction: None }
+        PedestalInput { length, width, depth, offset: [0.0, 0.0], compressive_strength: 25_000.0, cracked: true, lambda: 1.0, supplementary_reinforcement: false, friction: None, post_installed: false }
     }
     fn anchor(x: f64, y: f64, tension: f64, shear: [f64; 2]) -> Anchor {
         Anchor { at: [x, y], embedment: 0.3, diameter: 0.02, head: 0.044, tension, shear }
@@ -290,4 +297,20 @@ mod tests {
         let far = pedestal(2.0, 2.0, 1.0);
         assert!(!anchor_checks(&far, &[anchor(0.0, 0.0, 30.0, [0.0; 2])], 0.0).iter().any(|c| c.check == AnchorCheck::SideBlowout));
     }
+
+    #[test]
+    fn a_post_installed_anchor_breaks_out_at_seven_tenths_and_has_no_pullout_or_blowout() {
+        let a = Anchor { at: [0.0, 0.0], embedment: 0.22, diameter: 0.019, head: 0.032, tension: 50.0, shear: [0.0, 0.0] };
+        let cast = pedestal(2.0, 2.0, 1.0);
+        let post = PedestalInput { post_installed: true, ..cast.clone() };
+        let of = |p: &PedestalInput, check: AnchorCheck| anchor_checks(p, &[a], 0.0).into_iter().filter(|r| r.check == check).map(|r| r.capacity).collect::<Vec<_>>();
+        let (nc, np) = (of(&cast, AnchorCheck::Breakout)[0], of(&post, AnchorCheck::Breakout)[0]);
+        assert!((np / nc - 0.7).abs() < 1e-12, "cracked: kc 7 against 10, {np} against {nc}");
+        let expected = 0.70 * 7.0 * (25.0_f64).sqrt() * 220.0_f64.powf(1.5) / 1000.0;
+        assert!((np - expected).abs() < 1e-9 * expected, "{np} against φ·7·√fc·hef^1,5 = {expected}");
+        assert!(of(&post, AnchorCheck::Pullout).is_empty() && of(&post, AnchorCheck::SideBlowout).is_empty());
+        let uncracked = |p: &PedestalInput| of(&PedestalInput { cracked: false, ..p.clone() }, AnchorCheck::Breakout)[0];
+        assert!((uncracked(&post) / np - 1.4).abs() < 1e-12 && (uncracked(&cast) / nc - 1.25).abs() < 1e-12, "uncracked, ψc,N is 1,4 post-installed and 1,25 cast in");
+    }
+
 }
