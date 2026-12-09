@@ -16,4 +16,6 @@ import Certify.ComboSound
 import Certify.BundleParse
 import Certify.EndToEnd
 import Certify.PDelta
+import Certify.PDeltaCheck
+import Certify.PDeltaSound
 import Certify.Dynamics
