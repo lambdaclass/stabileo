@@ -39,7 +39,7 @@
       </label>
     {/each}
   </div>
-  <label class="check"><input type="checkbox" bind:checked={params.randomStart} onchange={() => onchange(true)} /> {t.paramLabels.randomStart}</label>
+  <label class="switch"><input type="checkbox" role="switch" bind:checked={params.randomStart} onchange={() => onchange(true)} /><span class="track" aria-hidden="true"></span>{t.paramLabels.randomStart}</label>
 </section>
 
 <style>
@@ -50,6 +50,11 @@
   .name strong { font-variant-numeric: tabular-nums; }
   .param input { width: 100%; min-height: 44px; margin: 0; }
   .help { font-size: 0.75rem; color: var(--fg-2); margin-top: -0.3rem; }
-  .check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-size: 0.85rem; }
-  .check input { width: 22px; height: 22px; }
+  .switch { position: relative; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; min-width: 44px; padding-right: 0.25rem; font-size: 0.85rem; cursor: pointer; }
+  .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .track { flex: none; position: relative; width: 36px; height: 20px; border-radius: 10px; background: var(--hair); transition: background 0.15s; }
+  .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg, #fff); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
+  .switch input:checked + .track { background: var(--st-accent, currentColor); }
+  .switch input:checked + .track::after { transform: translateX(16px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--st-accent, currentColor); outline-offset: 2px; }
 </style>

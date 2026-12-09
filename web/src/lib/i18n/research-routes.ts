@@ -38,7 +38,7 @@ const PUBLISHED: Record<string, readonly string[]> = {
   '/research/benchmarks/navier-plate': ALL,
   '/research/benchmarks/newmark-1959': ALL,
   '/research/form-finding/pastrana-2026': ALL,
-  '/research/form-finding/adiels-williams-2025': ['en', 'es', 'pt'],
+  '/research/form-finding/adiels-williams-2025': ALL,
   '/research/benchmarks/plastic-collapse': ALL,
   '/research/benchmarks/riks-crisfield': ALL,
   '/research/fracture/shauer-2025': ALL,

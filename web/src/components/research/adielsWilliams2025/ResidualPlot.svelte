@@ -1,6 +1,6 @@
 <script lang="ts">
   let { history, marker = null, label }: { history: number[]; marker?: number | null; label: string } = $props();
-  const W = 320, H = 110, L = 34, B = 18;
+  const W = 320, H = 120, L = 40, B = 20;
   const data = $derived(history);
   const points = $derived.by(() => {
     const out: [number, number][] = [];
@@ -18,7 +18,7 @@
   <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
     {#each [0, -3, -6, -9] as g (g)}
       <line x1={L} x2={W - 6} y1={y(g)} y2={y(g)} class="grid" />
-      <text x={L - 4} y={y(g) + 3} text-anchor="end">1e{g}</text>
+      <text x={L - 4} y={y(g) + 4} text-anchor="end">1e{g}</text>
     {/each}
     <line x1={L} x2={W - 6} y1={y(-9)} y2={y(-9)} class="tol" />
     <path d={path} class="curve" />
@@ -31,11 +31,11 @@
 
 <style>
   .plot { margin: 0.5rem 0; }
-  svg { width: 100%; height: auto; max-height: 9rem; }
-  text { font-size: 9px; fill: var(--fg-2); }
+  svg { display: block; width: 100%; height: auto; max-height: 10rem; }
+  text { font-size: 12px; fill: var(--fg-2); }
   .grid { stroke: var(--hair); stroke-width: 0.5; }
   .tol { stroke: var(--fg-2); stroke-dasharray: 3 3; stroke-width: 0.7; }
   .marker { stroke: var(--fg); stroke-width: 1; opacity: 0.6; }
   .curve { fill: none; stroke: var(--st-accent, #4ea1ff); stroke-width: 1.5; }
-  figcaption { font-size: 0.75rem; color: var(--fg-2); }
+  figcaption { font-size: 0.8rem; color: var(--fg-2); }
 </style>
