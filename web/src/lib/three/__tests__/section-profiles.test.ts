@@ -171,3 +171,28 @@ describe('a section given only its diameter', () => {
     expect(shape.holes).toHaveLength(0);
   });
 });
+
+describe('the radii a section is drawn with', () => {
+  const area = (shape: import('three').Shape) => {
+    const ring = (pts: { x: number; y: number }[]) => Math.abs(pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]!; return s + p.x * q.y - q.x * p.y; }, 0)) / 2;
+    return ring(shape.getPoints()) - shape.holes.reduce((s, h) => s + ring(h.getPoints()), 0);
+  };
+  const ipe300 = { id: 1, name: 'IPE 300', shape: 'I', h: 0.3, b: 0.15, tw: 0.0071, tf: 0.0107, a: 53.8e-4, iz: 8356e-8 } as Section;
+
+  it('draws a rolled profile with its root fillets, to its tabulated area', () => {
+    expect(area(createSectionShape(ipe300)!) * 1e4).toBeCloseTo(53.8, 0);
+    expect(area(createIShape(0.3, 0.15, 0.0071, 0.0107)) * 1e4, 'sharp, the fillets are missing').toBeLessThan(52.5);
+  });
+
+  it('draws a section declared welded, or declared from another program, with sharp corners', () => {
+    for (const stated of [{ fabrication: 'welded' }, { declared: true }]) {
+      expect(area(createSectionShape({ ...ipe300, ...stated } as Section)!)).toBeCloseTo(area(createIShape(0.3, 0.15, 0.0071, 0.0107)), 12);
+    }
+  });
+
+  it('draws a cold-formed tube with its corners bent, outside 2t and inside t', () => {
+    const tube = { id: 2, name: 'SHS 100x100x4', shape: 'RHS', h: 0.1, b: 0.1, t: 0.004, a: 14.95e-4, iz: 226.2e-8 } as Section;
+    expect(area(createSectionShape(tube)!) * 1e4).toBeCloseTo(14.95, 1);
+    expect(area(createRHSShape(0.1, 0.1, 0.004)) * 1e4, 'square corners hold more than the tube').toBeGreaterThan(15.3);
+  });
+});

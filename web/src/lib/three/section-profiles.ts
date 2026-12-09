@@ -8,6 +8,9 @@ import { buildSectionOutline } from '../engine/generators/section-outline';
 import type { BuiltUpArrangement } from '../engine/generators/built-up-section';
 import { zedOutline } from '../profiles/cold-formed';
 import { drawingGeometry } from '../section/drawing';
+import { profileByName } from '../data/steel-profiles';
+import { makeOf } from '../joint-study/sections';
+import type { FeSectionMake } from '../connection/fe/types';
 
 /**
  * Create an I/H beam shape (doubly-symmetric).
@@ -23,56 +26,61 @@ import { drawingGeometry } from '../section/drawing';
  *    │      tf         │
  *    └─────────────────┘
  */
-export function createIShape(h: number, b: number, tw: number, tf: number): THREE.Shape {
+export function createIShape(h: number, b: number, tw: number, tf: number, r = 0): THREE.Shape {
   const halfH = h / 2;
   const halfB = b / 2;
   const halfTw = tw / 2;
-
   const shape = new THREE.Shape();
-  // Bottom flange (from bottom-left, counter-clockwise)
   shape.moveTo(-halfB, -halfH);
   shape.lineTo(halfB, -halfH);
   shape.lineTo(halfB, -halfH + tf);
-  shape.lineTo(halfTw, -halfH + tf);
-  // Web (right side up)
-  shape.lineTo(halfTw, halfH - tf);
-  // Top flange
+  root(shape, halfTw + r, -halfH + tf + r, r, 270, 180, halfTw, -halfH + tf);
+  root(shape, halfTw + r, halfH - tf - r, r, 180, 90, halfTw, halfH - tf);
   shape.lineTo(halfB, halfH - tf);
   shape.lineTo(halfB, halfH);
   shape.lineTo(-halfB, halfH);
   shape.lineTo(-halfB, halfH - tf);
-  shape.lineTo(-halfTw, halfH - tf);
-  // Web (left side down)
-  shape.lineTo(-halfTw, -halfH + tf);
+  root(shape, -halfTw - r, halfH - tf - r, r, 90, 0, -halfTw, halfH - tf);
+  root(shape, -halfTw - r, -halfH + tf + r, r, 0, -90, -halfTw, -halfH + tf);
   shape.lineTo(-halfB, -halfH + tf);
   shape.closePath();
-
   return shape;
+}
+
+/** Segments in a quarter round: few enough to keep a large model light, and no edge drawn along it (15° each). */
+const ROUND = 6;
+
+/**
+ * Continue `path` round a corner of radius `r` centred at (cx, cy), from angle `from` to `to` in
+ * degrees; with no radius, to the sharp corner (x, y) instead.
+ */
+function root(path: THREE.Path, cx: number, cy: number, r: number, from: number, to: number, x: number, y: number): void {
+  if (!(r > 0)) { path.lineTo(x, y); return; }
+  for (let k = 0; k <= ROUND; k++) {
+    const a = ((from + ((to - from) * k) / ROUND) * Math.PI) / 180;
+    path.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+  }
 }
 
 /**
  * Create a rectangular hollow section (RHS/tube).
  */
-export function createRHSShape(h: number, b: number, t: number): THREE.Shape {
+export function createRHSShape(h: number, b: number, t: number, bend = 0): THREE.Shape {
   const halfH = h / 2;
   const halfB = b / 2;
-
+  const rounded = (path: THREE.Path, x: number, y: number, r: number) => {
+    path.moveTo(-x + r, -y);
+    root(path, x - r, -y + r, r, 270, 360, x, -y);
+    root(path, x - r, y - r, r, 0, 90, x, y);
+    root(path, -x + r, y - r, r, 90, 180, -x, y);
+    root(path, -x + r, -y + r, r, 180, 270, -x, -y);
+    path.closePath();
+  };
   const outer = new THREE.Shape();
-  outer.moveTo(-halfB, -halfH);
-  outer.lineTo(halfB, -halfH);
-  outer.lineTo(halfB, halfH);
-  outer.lineTo(-halfB, halfH);
-  outer.closePath();
-
-  // Inner cutout
+  rounded(outer, halfB, halfH, bend > 0 ? Math.min(bend + t, halfB, halfH) : 0);
   const inner = new THREE.Path();
-  inner.moveTo(-halfB + t, -halfH + t);
-  inner.lineTo(halfB - t, -halfH + t);
-  inner.lineTo(halfB - t, halfH - t);
-  inner.lineTo(-halfB + t, halfH - t);
-  inner.closePath();
+  rounded(inner, halfB - t, halfH - t, bend > 0 ? Math.min(bend, halfB - t, halfH - t) : 0);
   outer.holes.push(inner);
-
   return outer;
 }
 
@@ -110,14 +118,14 @@ export function createRectShape(h: number, b: number): THREE.Shape {
 /**
  * Create a U/channel shape (open to the right).
  */
-export function createUShape(h: number, b: number, tw: number, tf: number): THREE.Shape {
+export function createUShape(h: number, b: number, tw: number, tf: number, r = 0): THREE.Shape {
   const halfH = h / 2;
   const shape = new THREE.Shape();
   shape.moveTo(0, -halfH);
   shape.lineTo(b, -halfH);
   shape.lineTo(b, -halfH + tf);
-  shape.lineTo(tw, -halfH + tf);
-  shape.lineTo(tw, halfH - tf);
+  root(shape, tw + r, -halfH + tf + r, r, 270, 180, tw, -halfH + tf);
+  root(shape, tw + r, halfH - tf - r, r, 180, 90, tw, halfH - tf);
   shape.lineTo(b, halfH - tf);
   shape.lineTo(b, halfH);
   shape.lineTo(0, halfH);
@@ -214,52 +222,36 @@ export function createZShape(h: number, b: number, tw: number, tf: number, c: nu
 /**
  * Create an L-angle shape.
  */
-export function createLShape(h: number, b: number, t: number): THREE.Shape {
+export function createLShape(h: number, b: number, t: number, r = 0): THREE.Shape {
+  const cx = b / 2, cy = h / 2, toe = r / 2;
   const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.lineTo(b, 0);
-  shape.lineTo(b, t);
-  shape.lineTo(t, t);
-  shape.lineTo(t, h);
-  shape.lineTo(0, h);
+  shape.moveTo(-cx, -cy);
+  shape.lineTo(b - cx, -cy);
+  root(shape, b - toe - cx, t - toe - cy, toe, 0, 90, b - cx, t - cy);
+  root(shape, t + r - cx, t + r - cy, r, 270, 180, t - cx, t - cy);
+  root(shape, t - toe - cx, h - toe - cy, toe, 0, 90, t - cx, h - cy);
+  shape.lineTo(-cx, h - cy);
   shape.closePath();
-
-  // Center the shape
-  const cx = b / 2;
-  const cy = h / 2;
-  // We need to translate. THREE.Shape doesn't support translate directly,
-  // so we rebuild:
-  const centered = new THREE.Shape();
-  centered.moveTo(0 - cx, 0 - cy);
-  centered.lineTo(b - cx, 0 - cy);
-  centered.lineTo(b - cx, t - cy);
-  centered.lineTo(t - cx, t - cy);
-  centered.lineTo(t - cx, h - cy);
-  centered.lineTo(0 - cx, h - cy);
-  centered.closePath();
-
-  return centered;
+  return shape;
 }
 
 /**
  * Create a T-shape.
  */
-export function createTShape(h: number, b: number, tw: number, tf: number): THREE.Shape {
+export function createTShape(h: number, b: number, tw: number, tf: number, r = 0): THREE.Shape {
   const halfB = b / 2;
   const halfH = h / 2;
   const halfTw = tw / 2;
 
   const shape = new THREE.Shape();
-  // Web (bottom part)
   shape.moveTo(-halfTw, -halfH);
   shape.lineTo(halfTw, -halfH);
-  shape.lineTo(halfTw, halfH - tf);
-  // Top flange
+  root(shape, halfTw + r, halfH - tf - r, r, 180, 90, halfTw, halfH - tf);
   shape.lineTo(halfB, halfH - tf);
   shape.lineTo(halfB, halfH);
   shape.lineTo(-halfB, halfH);
   shape.lineTo(-halfB, halfH - tf);
-  shape.lineTo(-halfTw, halfH - tf);
+  root(shape, -halfTw - r, halfH - tf - r, r, 90, 0, -halfTw, halfH - tf);
   shape.closePath();
 
   return shape;
@@ -360,8 +352,28 @@ export function canonicalShapes(sec: Section): THREE.Shape[] {
   });
 }
 
+/**
+ * The radii a section is drawn with: a rolled catalogue profile's root radius, a cold-formed
+ * tube's bends. None for a section declared welded, one whose numbers are declared, or one whose
+ * sizes are not the catalogue's of its name. Kept per section, as every member drawn asks.
+ */
+const radii = new Map<string, FeSectionMake>();
+export function radiiOf(sec: Section): FeSectionMake {
+  if (sec.declared || sec.fabrication === 'welded' || !sec.name) return {};
+  const key = `${sec.name}|${sec.h}|${sec.b}|${sec.fabrication ?? ''}`;
+  const known = radii.get(key);
+  if (known) return known;
+  const p = profileByName(sec.name);
+  const same = !!p && Math.abs(p.h * 1e-3 - (sec.h ?? 0)) < 1e-6 && Math.abs(p.b * 1e-3 - (sec.b ?? 0)) < 1e-6;
+  const made = same ? makeOf(p!) : {};
+  radii.set(key, made);
+  return made;
+}
+
 export function createSectionShape(sec: Section): THREE.Shape | null {
   const shape = sec.shape;
+  const { r: rolled = 0, bend = 0 } = radiiOf(sec);
+  const fits = (limit: number) => (rolled > 0 && rolled < limit ? rolled : 0);
   const h = sec.h ?? 0;
   const b = sec.b ?? 0;
   const tw = sec.tw ?? 0;
@@ -385,7 +397,7 @@ export function createSectionShape(sec: Section): THREE.Shape | null {
     case 'I':
     case 'H':
       if (h > 0 && b > 0 && tw > 0 && tf > 0) {
-        return createIShape(h, b, tw, tf);
+        return createIShape(h, b, tw, tf, fits(Math.min((b - tw) / 2, (h - 2 * tf) / 2)));
       }
       // Estimate from h and b
       if (h > 0 && b > 0) {
@@ -395,7 +407,7 @@ export function createSectionShape(sec: Section): THREE.Shape | null {
 
     case 'RHS':
       if (h > 0 && b > 0 && t > 0) {
-        return createRHSShape(h, b, t);
+        return createRHSShape(h, b, t, bend > 0 && bend < Math.min(h, b) / 2 - t ? bend : 0);
       }
       if (h > 0 && b > 0) {
         return createRHSShape(h, b, Math.min(h, b) * 0.1);
@@ -418,7 +430,7 @@ export function createSectionShape(sec: Section): THREE.Shape | null {
 
     case 'U':
       if (h > 0 && b > 0 && tw > 0 && tf > 0) {
-        return createUShape(h, b, tw, tf);
+        return createUShape(h, b, tw, tf, fits(Math.min(b - tw, (h - 2 * tf) / 2)));
       }
       if (h > 0 && b > 0) {
         return createUShape(h, b, h * 0.05, h * 0.08);
@@ -427,7 +439,7 @@ export function createSectionShape(sec: Section): THREE.Shape | null {
 
     case 'L':
       if (h > 0 && b > 0 && t > 0) {
-        return createLShape(h, b, t);
+        return createLShape(h, b, t, fits(Math.min(h, b) - t));
       }
       if (h > 0 && b > 0) {
         return createLShape(h, b, Math.min(h, b) * 0.1);
@@ -436,7 +448,7 @@ export function createSectionShape(sec: Section): THREE.Shape | null {
 
     case 'T':
       if (h > 0 && b > 0 && tw > 0 && tf > 0) {
-        return createTShape(h, b, tw, tf);
+        return createTShape(h, b, tw, tf, fits(Math.min((b - tw) / 2, h - tf)));
       }
       if (h > 0 && b > 0) {
         return createTShape(h, b, h * 0.05, h * 0.08);

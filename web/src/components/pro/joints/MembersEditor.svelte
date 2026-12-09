@@ -13,12 +13,14 @@
   import { copable, sameRun, type JointCope } from '../../../lib/connection/fe/layout-kit';
   import NumberField from './NumberField.svelte';
   import { heldBy } from '../../../lib/joint-study/connections';
+  import { makeText } from '../../../lib/joint-study/report/describe';
 
   let { study, onchange, onfocus }: { study: JointStudy; onchange: (patch: Partial<JointStudy>) => void; onfocus: (member: number | null) => void } = $props();
 
   let query = $state('');
   const options = $derived(searchProfiles(query).slice(0, 60));
   const deg = (v: number) => `${Math.round(v)}°`;
+  const made = (m: StudyMember) => makeText(m.section, (key, params) => (params ? tp(key, params) : t(key)), (v, digits) => v.toLocaleString(undefined, { maximumFractionDigits: digits }));
 
   function update(id: number, patch: Partial<StudyMember>) {
     onchange({ members: study.members.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
@@ -89,7 +91,7 @@
           <label class="me-check" title={t('jointStudy.member.continuous.hint')}><input type="checkbox" checked={!m.alone && !twin.alone} onchange={(e) => continuity(m, twin, e.currentTarget.checked)} data-testid="joint-member-continuous" /> {tp('jointStudy.member.continuous', { name: twin.name })}</label>
         {/if}
       </div>
-      {#if !m.section}<p class="me-bad" data-testid="joint-member-unsupported">{t('jointStudy.member.unsupported')}</p>{/if}
+      {#if !m.section}<p class="me-bad" data-testid="joint-member-unsupported">{t('jointStudy.member.unsupported')}</p>{:else}<p class="me-dim me-make" data-make={m.section.make ?? 'unknown'} data-testid="joint-member-make">{made(m)}</p>{/if}
       {#if copable(m.section)}
         <div class="me-row" data-testid="joint-member-copes">
           {#each ['top', 'bottom'] as const as side (side)}
@@ -130,6 +132,7 @@
   .me-check, .me-dir label { display: inline-flex; align-items: center; gap: 4px; color: var(--st-text-2); font-size: 0.72rem; }
   .me-dir input { width: 3.6rem; }
   .me-dim { color: var(--st-text-3); font-size: 0.7rem; }
+  .me-make { margin: 0; line-height: 1.35; }
   .me-link { font: inherit; font-size: 0.7rem; padding: 0; border: 0; background: none; color: var(--st-text-2); text-decoration: underline; cursor: pointer; }
   .me-bad { margin: 0; color: var(--st-warn); font-size: 0.7rem; }
   .me-x { border: 0; background: none; color: var(--st-text-3); cursor: pointer; font-size: 1rem; padding: 0 4px; }

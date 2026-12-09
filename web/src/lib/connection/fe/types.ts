@@ -5,7 +5,18 @@
 export type Vec3 = [number, number, number];
 export type Axes = [Vec3, Vec3, Vec3];
 
-export type FeSection =
+/**
+ * How a section is made, where that is known: rolled hot, with the root fillets its rolling
+ * leaves (`r`, m, as tabulated, or by the rule of its standard), or cold-formed, its corners bent
+ * to an inside radius (`bend`, m) that tables seldom give and the walls' design neglects.
+ */
+export interface FeSectionMake {
+  make?: 'rolled' | 'coldFormed';
+  r?: number;
+  bend?: number;
+}
+
+export type FeSection = FeSectionMake & (
   | { shape: 'i'; h: number; b: number; tf: number; tw: number }
   | { shape: 'channel'; h: number; b: number; tf: number; tw: number }
   | { shape: 'angle'; h: number; b: number; t: number }
@@ -13,7 +24,7 @@ export type FeSection =
   | { shape: 'box'; h: number; b: number; t: number }
   | { shape: 'flat'; b: number; t: number }
   /** Circular hollow section; `h` and `b` both its outside diameter `d`, for what sizes a section by its box. */
-  | { shape: 'pipe'; d: number; t: number; h: number; b: number };
+  | { shape: 'pipe'; d: number; t: number; h: number; b: number });
 
 export interface FeSteel { id: string; e: number; nu: number; yieldStress: number; ultimate: number }
 
@@ -36,6 +47,8 @@ export interface FeMemberInput {
   fit?: string[];
   /** Corners of the section taken out at the end that reaches the connection, m. */
   copes?: FeCope[];
+  /** The radius of the root fillets of a rolled section, m: their material goes into the walls they join. */
+  rootRadius?: number;
 }
 
 export interface FeCope {
@@ -144,10 +157,23 @@ export interface FeJointInput {
   };
 }
 
-export interface FePlateGeometry { id: string; part: string; origin: Vec3; u: Vec3; v: Vec3; outline: [number, number][]; openings: [number, number][][]; thickness: number }
+export interface FePlateGeometry {
+  id: string; part: string; origin: Vec3; u: Vec3; v: Vec3; outline: [number, number][]; openings: [number, number][][]; thickness: number;
+  /** For a wall of a member, how far it is drawn past its first and last edge across, to close the outside of a square corner. */
+  reach?: [number, number];
+}
 export interface FeBoltGeometry { id: string; head: Vec3; end: Vec3; diameter: number; headDiameter: number; plates: string[]; anchored: boolean }
 export interface FeWeldGeometry { id: string; plate: string; to: string; throat: number; sides: 'one' | 'both'; from: Vec3; until: Vec3 }
 export interface FeEndGeometry { member: string; point: Vec3; axes: Axes; supported: boolean }
+/** A root fillet along a member: its corner line, the faces of the two walls away from it, and its radius. */
+export interface FeFilletGeometry {
+  member: string;
+  from: Vec3;
+  until: Vec3;
+  faces: [Vec3, Vec3];
+  radius: number;
+}
+
 export interface FeJointGeometry {
   plates: FePlateGeometry[];
   bolts: FeBoltGeometry[];
@@ -156,6 +182,8 @@ export interface FeJointGeometry {
   /** The plates made one piece where they meet: the walls of a member, two lengths of one member, the seams welded in full. */
   joined?: [string, string][];
   block?: FeBlockGeometry | null;
+  /** The root fillets of the rolled members, where both walls they join are laid. */
+  fillets?: FeFilletGeometry[];
 }
 
 export type FeStop = 'completed' | 'collapse' | 'stepTooSmall' | 'stepLimit' | 'halted';
@@ -226,10 +254,10 @@ export interface FeAnalysis {
 
 export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing' | 'boltTearOut' | 'concreteCrushing'
   | 'slip' | 'anchorBreakout' | 'anchorPullout' | 'anchorSideBlowout' | 'anchorShearBreakout' | 'anchorPryout' | 'anchorInteraction' | 'anchorFriction'
-  | 'boltSpacing' | 'boltEdge' | 'boltEdgeMax' | 'boltSpacingMax' | 'weldSizeMin' | 'weldSizeMax';
+  | 'boltSpacing' | 'boltEdge' | 'boltEdgeMax' | 'boltSpacingMax' | 'weldSizeMin' | 'weldSizeMax' | 'boltRoot';
 
 /** The checks that are rules of detailing: reported apart, never the joint's utilization. */
-export const DETAILING_KINDS: readonly FeCheckKind[] = ['boltSpacing', 'boltEdge', 'boltEdgeMax', 'boltSpacingMax', 'weldSizeMin', 'weldSizeMax'];
+export const DETAILING_KINDS: readonly FeCheckKind[] = ['boltSpacing', 'boltEdge', 'boltEdgeMax', 'boltSpacingMax', 'weldSizeMin', 'weldSizeMax', 'boltRoot'];
 export const isDetailing = (kind: FeCheckKind) => DETAILING_KINDS.includes(kind);
 export interface FeCheck {
   part: string;

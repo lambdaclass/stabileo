@@ -62,6 +62,7 @@ const SHOWN: Record<FeCheckKind, { factor: number; unit: string }> = {
   boltSpacingMax: { factor: 1000, unit: 'mm' },
   weldSizeMin: { factor: 1000, unit: 'mm' },
   weldSizeMax: { factor: 1000, unit: 'mm' },
+  boltRoot: { factor: 1000, unit: 'mm' },
 };
 
 /** A check's demand and capacity in the unit it is shown in. */
