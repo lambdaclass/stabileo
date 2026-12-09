@@ -19,3 +19,5 @@ import Certify.PDelta
 import Certify.PDeltaCheck
 import Certify.PDeltaSound
 import Certify.Dynamics
+import Certify.Harmonic
+import Certify.Spectral

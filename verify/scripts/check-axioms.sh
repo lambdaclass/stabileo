@@ -145,9 +145,24 @@ theorems=(
 	Certify.pdelta_gram_certificate_sound
 	Certify.PDelta.check_sound
 	Certify.PDelta.check_sound_stability
-	# time-history dynamics (Newmark stability and symmetric energy identities)
+	# time-history dynamics (Newmark/HHT-alpha stability and Rayleigh energy identities)
 	Certify.newmark_unconditional_and_conditional_stability
 	Certify.symm_quad_form_diff
+	Certify.rayleigh_damping_psd_and_decay
+	Certify.hht_alpha_routh_hurwitz_inequalities
+	Certify.hht_alpha_charpoly_bilinear_reduction
+	Certify.hht_alpha_unconditional_routh_hurwitz
+	# harmonic steady-state response (rotated coercivity and Gram/Gershgorin soundness)
+	Certify.harmonic_shifted_coercivity_identity
+	Certify.harmonic_rayleigh_shifted_matrix_formula
+	Certify.harmonic_shifted_coercivity_lower_bound
+	Certify.harmonic_aposteriori_error_and_amplitude_bound
+	Certify.harmonic_gram_certificate_sound
+	# response spectrum (SRSS / CQC modal correlation, perturbation, and effective mass)
+	Certify.spectral_cqc_der_kiureghian_properties
+	Certify.spectral_srss_perturbation_and_cqc_abs_bound
+	Certify.spectral_cqc_two_mode_coercivity_sandwich
+	Certify.spectral_modal_participation_and_meff_enclosure
 )
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

@@ -1149,8 +1149,11 @@ isolation fail (`Uncertified`).
 
 Honesty test (`tests/certify_nonlinear.rs`): an independent dense reference (Cholesky of
 `K`, cyclic Jacobi on `L⁻¹ML⁻ᵀ`) of the exact modal response, combined in f64; the
-reference lies inside every enclosure (to 1e-14 relative, its own accuracy). Not
-formalized in Lean.
+reference lies inside every enclosure (to 1e-14 relative, its own accuracy). The core
+soundness theorems (Der Kiureghian CQC correlation bounds and reciprocal symmetry,
+Euclidean SRSS perturbation and CQC ABS-sum bounds, two-mode CQC coercivity sandwich, and
+exact eigenpair modal-participation / effective-mass enclosures) are formalized in Lean in
+`verify/Certify/Spectral.lean`.
 
 ## Harmonic (steady-state) response
 
@@ -1204,7 +1207,9 @@ enclosures (the max is 1-Lipschitz). The phase is not bounded.
 Honesty tests (`tests/certify_nonlinear.rs`): the same system solved by LU of the real
 2n×2n block matrix with double-double residual refinement, at frequencies below, near,
 at and above the first resonance; the reference lies within every bound. Unit tests use
-decoupled systems with closed-form solutions. Not formalized in Lean.
+decoupled systems with closed-form solutions. The rotated coercivity lemma, Rayleigh
+shifted-matrix identity, global complex error / target-DOF amplitude bounds, and
+end-to-end Gram/Gershgorin bridge are formalized in Lean in `verify/Certify/Harmonic.lean`.
 ## Plastic collapse load factor
 
 `engine/src/certify/plastic.rs` (wasm: `certify_plastic_2d`). The solver
@@ -1439,7 +1444,10 @@ the numerical damping at `ωΔt ≈ 33`.
   latter is only *estimated*: `timeErrorEstimate` is the Zienkiewicz–Xie local
   displacement error `max_n ‖(β − 1/6) Δt² (a_{n+1} − a_n)‖_∞` — an estimate, not a bound.
   The load sequence `f_n` is taken as data as the solver evaluated it (interpolation of
-  force histories and ground-motion products included). Not formalized in Lean.
+  force histories and ground-motion products included). The scheme stability theorems
+  (exact Newmark Jury/Schur branches and unconditional HHT-α Routh–Hurwitz stability) and
+  the symmetric energy / Rayleigh-damping decay identities are formalized in Lean in
+  `verify/Certify/Dynamics.lean`.
 
 **What the certificate found: modal truncation.** The solver superposes the lowest modes
 (at most `min(100, n/2)` from the eigensolve, and only those with `ω_j < 4·ω_max`); plain

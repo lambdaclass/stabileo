@@ -33,7 +33,7 @@ export const LIBRARIES: readonly Library[] = [
   { id: 'BuildingCodes', layer: 3, declarations: 71, released: '2026-11-30' },
 ];
 
-export const CERTIFY = { declarations: 260, href: `${REPO_URL}/tree/main/verify/Certify` } as const;
+export const CERTIFY = { declarations: 279, href: `${REPO_URL}/tree/main/verify/Certify` } as const;
 export const MATHLIB_URL = 'https://github.com/leanprover-community/mathlib4/tree/v4.34.1';
 export const libraryUrl = (id: LibraryId) => `${LEAN_TREE}/${id}`;
 
