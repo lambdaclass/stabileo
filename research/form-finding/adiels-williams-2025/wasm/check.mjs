@@ -13,9 +13,11 @@ for (const kind of ['principal', 'asymptotic', 'rhombi', 'cable-net', 'hanging-s
   assert.ok(sim.converged(), kind);
   const fields = JSON.parse(sim.fields());
   console.log(`${kind}: ${sim.iterations()} iterations, residual ${sim.residual().toExponential(2)}, ${((performance.now() - t) / 1000).toFixed(2)} s, twist rms ${fields.summary.twist.rms.toFixed(4)}`);
+  const engine = JSON.parse(sim.engine_model(30));
+  assert.ok(engine.loads.length > 0 && engine.loads.every((l) => l.data.fz < 0), `${kind}: the Stabileo model carries no surface load`);
   if (kind === 'principal') assert.ok(Math.abs(fields.summary.twist.rms - validation.observations.fig15_default_grid.twist.rms) < 1e-6);
   sim.free();
 }
 assert.throws(() => new glue.Simulation(JSON.stringify({ kind: 'principal', a: Number.NaN })));
 assert.throws(() => new glue.Simulation(JSON.stringify({ kind: 'principal', stepSize: 9 })));
-console.log('Adiels-Williams WASM: five cases converge; invalid input refused');
+console.log('Adiels-Williams WASM: five cases converge and open in Stabileo loaded; invalid input refused');

@@ -1,4 +1,5 @@
 use crate::cases::Model;
+use crate::metrics;
 use crate::net::P3;
 use serde_json::{json, Map, Value};
 use std::fmt::Write;
@@ -63,16 +64,25 @@ pub fn gridshell_members(model: &Model) -> Vec<[usize; 2]> {
         .collect()
 }
 
-pub fn tributary_weight(model: &Model, x: &[P3]) -> Vec<f64> {
+fn triangle_area(x: &[P3], [i, j, k]: [usize; 3]) -> f64 {
+    let u = [x[j][0] - x[i][0], x[j][1] - x[i][1], x[j][2] - x[i][2]];
+    let v = [x[k][0] - x[i][0], x[k][1] - x[i][1], x[k][2] - x[i][2]];
+    let c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    0.5 * (c[0] * c[0] + c[1] * c[1] + c[2] * c[2]).sqrt()
+}
+
+pub fn tributary_area(model: &Model, x: &[P3]) -> Vec<f64> {
     let mut w = vec![0.; x.len()];
-    for &[i, j, k] in &model.net.triangles {
-        let u = [x[j][0] - x[i][0], x[j][1] - x[i][1], x[j][2] - x[i][2]];
-        let v = [x[k][0] - x[i][0], x[k][1] - x[i][1], x[k][2] - x[i][2]];
-        let c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-        let area = 0.5 * (c[0] * c[0] + c[1] * c[1] + c[2] * c[2]).sqrt();
-        for n in [i, j, k] {
-            w[n] += area / 3.;
+    if !model.net.triangles.is_empty() {
+        for &t in &model.net.triangles {
+            let share = triangle_area(x, t) / 3.;
+            t.iter().for_each(|&n| w[n] += share);
         }
+        return w;
+    }
+    for q in metrics::fields(model, x).cells {
+        let share = (triangle_area(x, [q[0], q[1], q[2]]) + triangle_area(x, [q[0], q[2], q[3]])) / 4.;
+        q.iter().for_each(|&n| w[n] += share);
     }
     w
 }
@@ -112,7 +122,7 @@ pub fn engine_input(model: &Model, x: &[P3], span_m: f64, load_kn_m2: f64) -> Va
         .filter(|&&i| used[i])
         .map(|&i| ((i + 1).to_string(), json!({"nodeId": i + 1, "rx": true, "ry": true, "rz": true, "rrx": false, "rry": false, "rrz": false})))
         .collect();
-    let area = tributary_weight(model, x);
+    let area = tributary_area(model, x);
     let loads: Vec<Value> = if area.iter().any(|a| *a > 0.) {
         area.iter()
             .enumerate()
