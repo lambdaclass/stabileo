@@ -16,6 +16,8 @@ const IN_PLANE = 0.17;
 
 type Point = [number, number];
 
+const dot2 = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1];
+
 /** Points closer than this are one, so edges that are straight are not broken by rounding. */
 const SNAP = 1e-7;
 
@@ -307,6 +309,20 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
     }
   }
   let outline = hull(points);
+  const mate = partner && lapWall ? placed.find((p) => p.m === partner) : undefined;
+  if (mate && lapWall) {
+    const along = (u: Vec3): Point => { const p: Point = [dot(u, e1), dot(u, e2)], k = Math.hypot(...p); return [p[0] / k, p[1] / k]; };
+    const ridge = (wall: WallPlane, middle: Vec3, own: Point, other: Point) => {
+      const inner = dot2(other, own), raw: Point = [other[0] - inner * own[0], other[1] - inner * own[1]], k = Math.hypot(...raw);
+      if (k < 1e-6) return;
+      const out: Point = [-raw[0] / k, -raw[1] / k];
+      const edge = dot2(flat(middle), out) + (wall.width / 2) * Math.abs(dot2(along(wall.across), out));
+      outline = clip(outline, -out[0], -out[1], -edge - 1e-9);
+    };
+    const c = along(outOf(carrier)), p = along(mate.u);
+    ridge(lapWall, lapWall.middle, c, p);
+    ridge(mate.wall, add(mate.wall.middle, mate.shift), p, c);
+  }
   if (faceMode) {
     const cuts: { ka: number; kb: number; limit: number; welded: FeJointMember[] }[] = [];
     const first = faces[0]!;

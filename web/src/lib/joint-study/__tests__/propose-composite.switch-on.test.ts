@@ -48,6 +48,12 @@ describe('a joint of a shed proposed from its members', () => {
       expect(chord.offset, `${id} does not run past the apex`).toBeGreaterThanOrEqual(0);
       expect(chord.cut, `${id} is cut at the bisector`).toBeDefined();
     }
+    const g = built.input.plates!.find((p) => p.id.startsWith('gusset'))!;
+    const corners = g.outline.map(([a, b]) => [0, 1, 2].map((k) => g.origin[k]! + a * g.u[k]! + b * g.v[k]!));
+    const top = corners.reduce((best, q) => (q[2]! > best[2]! ? q : best));
+    expect(Math.abs(top[0]!), 'the gusset peaks at the apex, not out along a chord').toBeLessThan(0.01);
+    const slope = Math.tan((11.5 * Math.PI) / 180);
+    for (const q of corners) expect(q[2]!, 'no corner stands above either chord').toBeLessThanOrEqual(top[2]! - slope * Math.abs(q[0]!) + 1e-3);
   });
 
   it('seats a purlin running over an angle chord, the chord with a flat leg up and the purlin square to it', () => {
