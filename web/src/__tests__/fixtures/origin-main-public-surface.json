@@ -30,6 +30,7 @@
     "/changelog",
     "/cirsoc",
     "/coverage",
+    "/download",
     "/etabs-alternative",
     "/examples",
     "/examples/beam-frame",
@@ -143,6 +144,12 @@
       "id": "blog",
       "to": "/blog",
       "key": "landing.navBlog"
+    },
+    {
+      "kind": "page",
+      "id": "download",
+      "to": "/download",
+      "key": "landing.navDownload"
     }
   ],
   "research": [
