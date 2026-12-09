@@ -58,7 +58,7 @@ const GROUP: Partial<Record<QuantityKey, FeCheck['kind'][]>> = {
   plates: ['plateStrain'],
   bolts: ['boltTension', 'boltShear', 'boltTensionWithShear', 'slip'],
   welds: ['weldStrain', 'weldStress'],
-  bearing: ['bearing'],
+  bearing: ['bearing', 'boltTearOut'],
   anchors: ['anchorFriction', 'anchorBreakout', 'anchorPullout', 'anchorSideBlowout', 'anchorShearBreakout', 'anchorPryout', 'anchorInteraction'],
   concrete: ['concreteCrushing'],
 };
@@ -118,30 +118,30 @@ export function studyQuantities(results: FeCaseResult[]): QuantityStudy[] {
 
 export const SETTLED: FeGridVerdict[] = ['verified', 'bounded', 'insensitive'];
 
-export type Reason = 'balance' | 'residual' | 'short' | 'mesh' | 'meshNotStudied' | 'turn';
+export type Concern = 'balance' | 'residual' | 'short' | 'mesh' | 'meshNotStudied' | 'turn';
 
 export interface Evidence {
   state: 'verified' | 'diagnostic';
-  reasons: Reason[];
+  concerns: Concern[];
   balance: { force: number; moment: number; turn: number; passes: boolean } | null;
   residual: { largest: number; tolerance: number } | null;
 }
 
 /** Whether a joint's result is verified, and why not. `mesh` is the study of its utilization, when one was run. */
 export function evidenceOf(result: FeCaseResult, tolerance: number, geometric: boolean, mesh: QuantityStudy | null): Evidence {
-  const reasons: Reason[] = [];
+  const concerns: Concern[] = [];
   const b = result.analysis.balance;
-  if (!b?.passes) reasons.push('balance');
+  if (!b?.passes) concerns.push('balance');
   const residuals = result.analysis.steps.map((s) => s.residual).filter((r): r is number => typeof r === 'number');
   const largest = residuals.length ? Math.max(...residuals) : NaN;
-  if (!(largest <= tolerance)) reasons.push('residual');
-  if (result.analysis.loadFactor < 1 - 1e-9) reasons.push('short');
-  if (geometric && b && b.turn > GMNA_TURN) reasons.push('turn');
-  if (!mesh) reasons.push('meshNotStudied');
-  else if (!mesh.study || !SETTLED.includes(mesh.study.verdict) || !(mesh.inUseError !== null && mesh.inUseError <= GCI_LIMIT)) reasons.push('mesh');
+  if (!(largest <= tolerance)) concerns.push('residual');
+  if (result.analysis.loadFactor < 1 - 1e-9) concerns.push('short');
+  if (geometric && b && b.turn > GMNA_TURN) concerns.push('turn');
+  if (!mesh) concerns.push('meshNotStudied');
+  else if (!mesh.study || !SETTLED.includes(mesh.study.verdict) || !(mesh.inUseError !== null && mesh.inUseError <= GCI_LIMIT)) concerns.push('mesh');
   return {
-    state: reasons.length ? 'diagnostic' : 'verified',
-    reasons,
+    state: concerns.length ? 'diagnostic' : 'verified',
+    concerns,
     balance: b ? { force: b.forceError, moment: b.momentError, turn: b.turn, passes: b.passes } : null,
     residual: residuals.length ? { largest, tolerance } : null,
   };

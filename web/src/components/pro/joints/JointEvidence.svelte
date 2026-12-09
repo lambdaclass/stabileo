@@ -3,7 +3,7 @@
    * The evidence behind the result shown: whether the forces on the joint as a whole balance,
    * whether every step met the tolerance, whether it carried the whole of its forces, and, once
    * asked for, whether its quantities stopped depending on the mesh. Verified when all of them
-   * hold; a diagnostic otherwise, with the reasons.
+   * hold; a diagnostic otherwise, with the concerns.
    */
   import { t, tp } from '../../../lib/i18n';
   import type { FeCaseResult } from '../../../lib/connection/fe/types';
@@ -42,15 +42,15 @@
       <span class="je-v">{evidence.balance ? tp('jointStudy.evidence.balanceValue', { force: sci(evidence.balance.force), moment: sci(evidence.balance.moment) }) : '—'}</span>
     </li>
     {#if geometric && evidence.balance}
-      <li data-state={evidence.reasons.includes('turn') ? 'warn' : 'ok'} data-testid="joint-evidence-turn">
+      <li data-state={evidence.concerns.includes('turn') ? 'warn' : 'ok'} data-testid="joint-evidence-turn">
         <span>{t('jointStudy.evidence.turn')}</span><span class="je-v">{(1000 * evidence.balance.turn).toFixed(1)} mrad</span>
       </li>
     {/if}
-    <li data-state={evidence.reasons.includes('residual') ? 'bad' : 'ok'} data-testid="joint-evidence-residual">
+    <li data-state={evidence.concerns.includes('residual') ? 'bad' : 'ok'} data-testid="joint-evidence-residual">
       <span>{t('jointStudy.evidence.residual')}</span>
       <span class="je-v">{evidence.residual ? tp('jointStudy.evidence.residualValue', { largest: sci(evidence.residual.largest), tolerance: sci(evidence.residual.tolerance), steps: result.analysis.steps.length }) : '—'}</span>
     </li>
-    <li data-state={evidence.reasons.includes('short') ? 'bad' : 'ok'}>
+    <li data-state={evidence.concerns.includes('short') ? 'bad' : 'ok'}>
       <span>{t('jointStudy.evidence.carried')}</span><span class="je-v">{Math.round(100 * result.analysis.loadFactor)} %</span>
     </li>
     {#if result.analysis.imperfection}
@@ -60,7 +60,7 @@
         <span class="je-v">{tp('jointStudy.evidence.imperfectionValue', { mode: im.mode + 1, factor: im.factor.toFixed(2), amplitude: (1000 * im.amplitude).toFixed(2), plate: im.plate })}</span>
       </li>
     {/if}
-    <li data-state={evidence.reasons.includes('meshNotStudied') ? 'warn' : evidence.reasons.includes('mesh') ? 'bad' : 'ok'} data-testid="joint-evidence-mesh">
+    <li data-state={evidence.concerns.includes('meshNotStudied') ? 'warn' : evidence.concerns.includes('mesh') ? 'bad' : 'ok'} data-testid="joint-evidence-mesh">
       <span>{t('jointStudy.evidence.mesh')}</span>
       <span class="je-v">
         {#if own?.status === 'running'}{t('jointStudy.evidence.meshRunning')}
@@ -99,8 +99,8 @@
     {/if}
   {/if}
   {#if evidence.state === 'diagnostic'}
-    <ul class="je-reasons" data-testid="joint-evidence-reasons">
-      {#each evidence.reasons as r (r)}<li>{t(`jointStudy.evidence.reason.${r}`)}</li>{/each}
+    <ul class="je-concerns" data-testid="joint-evidence-reasons">
+      {#each evidence.concerns as r (r)}<li>{t(`jointStudy.evidence.reason.${r}`)}</li>{/each}
     </ul>
   {/if}
 </section>
@@ -128,5 +128,5 @@
   .je-chip[data-tone='ok'] { color: var(--st-ok); border-color: var(--st-ok); }
   .je-chip[data-tone='warn'] { color: var(--st-warn); border-color: var(--st-warn); }
   .je-chip[data-tone='bad'] { color: var(--st-danger); border-color: var(--st-danger); }
-  .je-reasons { margin: 0; padding-left: 16px; color: var(--st-text-2); font-size: 0.7rem; }
+  .je-concerns { margin: 0; padding-left: 16px; color: var(--st-text-2); font-size: 0.7rem; }
 </style>

@@ -152,6 +152,7 @@ export function layWelded(d: Draft, c: WeldedConnection): string | null {
   if (!main?.section || !support?.section || main === support) return 'jointFe.unsupported.support';
   const section = main.section;
   if (section.shape === 'flat') return 'jointFe.unsupported.mainShape';
+  if (support.section.shape === 'pipe') return layOnTube(d, c, main, support);
   const seat = seatOf(main, support);
   if (typeof seat === 'string') return seat;
   const { n, distance, cos, skew, face } = seat;
@@ -171,6 +172,20 @@ export function layWelded(d: Draft, c: WeldedConnection): string | null {
   const carriers = alongWith(d, main, support);
   for (const o of carriers) d.weldEnd(main, `m${o.id}`, c.flangeWeld, c.webWeld);
   if (c.stiffeners) stiffen(d, (part) => d.name(c, part), main, support, seat, centre);
+  d.carry(...carriers);
+  return null;
+}
+
+/**
+ * A member welded round onto a circular tube: its walls are cut to the saddle where they meet the
+ * tube and welded along it. The stub starts at the node, inside the tube, for the cut to trim it.
+ */
+function layOnTube(d: Draft, c: WeldedConnection, main: FeJointMember, support: FeJointMember): string | null {
+  if (Math.abs(dot(outOf(main), support.axes[0])) > 0.95) return 'jointFe.unsupported.skew';
+  const carriers = alongWith(d, main, support);
+  const reach = depthOf(support.section!) / 2 + 1.5 * depthOf(main.section!);
+  d.members.push({ ...d.member(main, 0, reach), fit: carriers.map((o) => `m${o.id}`) });
+  for (const o of carriers) d.weldEnd(main, `m${o.id}`, c.flangeWeld, c.webWeld);
   d.carry(...carriers);
   return null;
 }

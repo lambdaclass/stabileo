@@ -27,7 +27,18 @@ export interface FeJointMember {
   alone?: boolean;
   /** Its axis runs this far from the node, in global axes: one part of a member of two set apart, as a purlin of a ridge pair. */
   eccentric?: Vec3;
+  /** Corners cut away at the end that reaches the joint, mm: the top or bottom of the section over a length, to clear what it frames into. */
+  copes?: JointCope[];
 }
+
+export interface JointCope {
+  side: 'top' | 'bottom';
+  length: number;
+  depth: number;
+}
+
+/** The copes a section can take: those of an I or a channel, the only sections with flanges to cut back. */
+export const copable = (s: FeSection | null) => s?.shape === 'i' || s?.shape === 'channel';
 
 /** Whether `a` and `b` are the two lengths of one member that goes on through the joint: in line, of one profile, and neither stated apart. */
 export const sameRun = (a: FeJointMember, b: FeJointMember) => a !== b && !a.alone && !b.alone && dot(outOf(a), outOf(b)) < -0.95 && sameSection(a.section, b.section) && sameOffset(a, b);
@@ -68,10 +79,12 @@ export interface FeJointSpec {
 }
 
 export const MM = 1e-3;
+/** Facets round a circular hollow section, as the engine lays them (`PIPE_FACETS` in `section.rs`). */
+export const PIPE_FACETS = 16;
 export const MPA = 1e3;
 const ANCHOR_FU = 370;
 export const ANCHOR_EMBEDMENT = 0.3;
-const END_COVER = 0.02;
+export const END_COVER = 0.02;
 const WEB_CLEARANCE = 0.005;
 
 export const add = (a: Vec3, b: Vec3, s = 1): Vec3 => [a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2]];
@@ -140,7 +153,7 @@ export function connectedWall(s: FeSection): { name: string; y: number; thicknes
       const up = s.h - s.t / 2, out = s.b - s.t / 2, area = (up + out) * s.t;
       return { name: 'leg', y: -(out * out * s.t) / (2 * area), thickness: s.t, freeSide: -1, middle: up / 2 - (up * up * s.t) / (2 * area) + s.t / 4, clear: s.h - s.t };
     }
-    case 'box': return null;
+    case 'box': case 'pipe': return null;
   }
 }
 
@@ -151,7 +164,7 @@ export function bolt(id: string, position: Vec3, direction: Vec3, d: number, gra
   return {
     id, position, direction,
     diameter: d * MM, holeDiameter: holeOf(d) * MM, tensileArea: 0.78 * boltAreaCm2(d) * 1e-4, headDiameter: 1.7 * d * MM,
-    yieldStress: yieldOf(grade) * MPA, tensionCapacity: b.tension, shearCapacity: b.shear, interaction: 'linear', bearingFactor: 0.75 * 2.4,
+    yieldStress: yieldOf(grade) * MPA, tensionCapacity: b.tension, shearCapacity: b.shear, interaction: 'linear', bearingFactor: 0.75 * 2.4, tearOutFactor: 0.75 * 1.2,
   };
 }
 
@@ -183,7 +196,7 @@ export interface SupportFace {
  */
 export function supportFace(support: FeJointMember, dir: Vec3): SupportFace | null {
   const s = support.section;
-  if (!s || s.shape === 'flat') return null;
+  if (!s || s.shape === 'flat' || s.shape === 'pipe') return null;
   const axis = support.axes[0];
   const across = add(dir, axis, -dot(dir, axis)), size = Math.hypot(across[0], across[1], across[2]);
   if (size < 0.5) return null;
@@ -215,6 +228,7 @@ export function wallsOf(s: FeSection): string[] {
     case 'angle': return ['leg', 'foot'];
     case 'box': return ['topFlange', 'bottomFlange', 'leftWeb', 'rightWeb'];
     case 'flat': return ['plate'];
+    case 'pipe': return Array.from({ length: PIPE_FACETS }, (_, k) => `facet${k + 1}`);
   }
 }
 
@@ -230,8 +244,8 @@ export const lapSeam = (part: string, to: string, weld: Extract<Fastening, { by:
  * Where along `axis` two lengths of one member may meet at the joint: the node when no bolt is
  * there, or the nearest point that keeps every bolt off the seam, which a hole cannot straddle.
  */
-export function splitClear(bolts: readonly FeBoltInput[], origin: Vec3, axis: Vec3): number {
-  const taken = bolts.map((b) => ({ at: dot(sub(b.position, origin), axis), clear: b.headDiameter / 2 + END_COVER }));
+export function splitClear(bolts: readonly FeBoltInput[], origin: Vec3, axis: Vec3, footprints: readonly { at: number; clear: number }[] = []): number {
+  const taken = [...bolts.map((b) => ({ at: dot(sub(b.position, origin), axis), clear: b.headDiameter / 2 + END_COVER })), ...footprints];
   const free = (s: number) => taken.every((b) => Math.abs(b.at - s) >= b.clear);
   if (free(0)) return 0;
   const candidates = taken.flatMap((b) => [b.at - b.clear, b.at + b.clear]).sort((a, b) => Math.abs(a) - Math.abs(b));
@@ -281,7 +295,8 @@ export function draftOf(spec: FeJointSpec, steel: (fy: number, fu: number) => st
   const cuts = new Map<number, [Vec3, Vec3]>();
   const axesOf = (m: FeJointMember) => turnedAxes.get(m.id) ?? m.axes;
   const member: Draft['member'] = (m, offset, length, cut) =>
-    ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: m.eccentric ? add(spec.origin, m.eccentric) : spec.origin, axes: axesOf(m), end: m.end, offset, length, ...(cut ? { cut } : {}), ...(m.pinned ? { rotationsHeld: true } : {}) });
+    ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: m.eccentric ? add(spec.origin, m.eccentric) : spec.origin, axes: axesOf(m), end: m.end, offset, length, ...(cut ? { cut } : {}), ...(m.pinned ? { rotationsHeld: true } : {}),
+      ...(m.copes?.length && copable(m.section) ? { copes: m.copes.map((c) => ({ side: c.side, length: c.length * MM, depth: c.depth * MM })) } : {}) });
   const through = (m: FeJointMember) => spec.members.some((o) => sameRun(o, m));
   return {
     spec, plateSteel, members, plates, bolts, seams, carriers, turnedAxes, axesOf, foundation: null, member, continues: through, cuts, seated: [],

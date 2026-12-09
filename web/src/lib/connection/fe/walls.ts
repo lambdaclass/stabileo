@@ -3,7 +3,7 @@
  * which a test holds this to): each wall's mid-plane, its normal, the line along its middle, how
  * wide it is and which of its faces is bare, the one nothing of the section stands on.
  */
-import { add, dot, scale, sub, unit, type FeJointMember } from './layout-kit';
+import { PIPE_FACETS, add, dot, scale, sub, unit, type FeJointMember } from './layout-kit';
 import type { FeSection, Vec3 } from './types';
 
 type Line = { name: string; from: [number, number]; to: [number, number]; t: number };
@@ -24,6 +24,10 @@ export function sectionWalls(s: FeSection): Line[] {
     case 'tee': { const stem = s.h - s.tf / 2, area = s.b * s.tf + stem * s.tw, top = (stem * s.tw * stem) / (2 * area); return [wall('topFlange', [-s.b / 2, top], [s.b / 2, top], s.tf), wall('web', [0, top - stem], [0, top], s.tw)]; }
     case 'box': { const y = (s.b - s.t) / 2, z = (s.h - s.t) / 2; return [wall('topFlange', [-y, z], [y, z], s.t), wall('bottomFlange', [-y, -z], [y, -z], s.t), wall('leftWeb', [-y, -z], [-y, z], s.t), wall('rightWeb', [y, -z], [y, z], s.t)]; }
     case 'flat': return [wall('plate', [0, -s.b / 2], [0, s.b / 2], s.t)];
+    case 'pipe': {
+      const r = (s.d - s.t) / 2, at = (k: number): [number, number] => { const a = (2 * Math.PI * (k - 0.5)) / PIPE_FACETS; return [r * Math.cos(a), r * Math.sin(a)]; };
+      return Array.from({ length: PIPE_FACETS }, (_, k) => wall(`facet${k + 1}`, at(k), at(k + 1), s.t));
+    }
   }
 }
 

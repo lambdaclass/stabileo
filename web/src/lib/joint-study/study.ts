@@ -117,7 +117,9 @@ function readMember(raw: unknown): StudyMember | null {
   if (m.kind !== 'column' && m.kind !== 'beam' && m.kind !== 'brace') return null;
   if (m.end !== 'start' && m.end !== 'end') return null;
   if (!finite(m.fy) || !finite(m.fu)) return null;
-  return { ...(m as StudyMember), section: m.section ?? null, profile: typeof m.profile === 'string' ? m.profile : null };
+  const copes = Array.isArray(m.copes) ? m.copes.filter((c) => c && (c.side === 'top' || c.side === 'bottom') && finite(c.length) && c.length > 0 && finite(c.depth) && c.depth > 0) : [];
+  const { copes: _copes, ...rest } = m as StudyMember;
+  return { ...rest, section: m.section ?? null, profile: typeof m.profile === 'string' ? m.profile : null, ...(copes.length ? { copes } : {}) };
 }
 
 export function readStudy(raw: unknown): JointStudy | null {

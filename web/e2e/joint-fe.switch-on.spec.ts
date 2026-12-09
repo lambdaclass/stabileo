@@ -466,4 +466,49 @@ if (BUILD_FEATURES.proJointFe) {
     await expect(loads).not.toBeChecked();
     expect(errors).toEqual([]);
   });
+
+  test('@smoke a tube welded round a tube is drawn on its saddle; a plate of its own is placed with a click in the view; a beam is coped', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-more').click();
+    await page.getByTestId('joint-group-trusses').getByTestId('joint-new-tubeTee').click();
+    const desk = page.getByTestId('joint-workspace');
+    const view = desk.getByTestId('joint-fe-view');
+    await expect(view).toHaveAttribute('data-plates', '48');
+    expect(Number(await view.getAttribute('data-welds'))).toBeGreaterThanOrEqual(16);
+
+    await desk.getByTestId('joint-add').click();
+    await page.getByTestId('joint-group-beamColumn').getByTestId('joint-new-beamColumnWelded').click();
+    await expect(view).toHaveAttribute('data-plates', /\d+/);
+    const plates = Number(await view.getAttribute('data-plates'));
+    const ops = desk.getByTestId('joint-operations');
+    await ops.locator('..').locator('summary').click();
+    await ops.getByTestId('joint-add-plate').click();
+    await expect(view).toHaveAttribute('data-plates', String(plates + 1));
+    const card = ops.getByTestId('joint-operation');
+    const place = card.getByTestId('joint-operation-place');
+    await place.click();
+    await expect(place).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(place).toHaveAttribute('aria-pressed', 'false');
+    await place.click();
+    const box = (await view.boundingBox())!;
+    for (const [fx, fy] of [[0.5, 0.5], [0.45, 0.5], [0.55, 0.5], [0.5, 0.45], [0.5, 0.55], [0.4, 0.5], [0.6, 0.5]] as const) {
+      if ((await place.getAttribute('aria-pressed')) === 'false') break;
+      await page.mouse.click(box.x + fx * box.width, box.y + fy * box.height);
+    }
+    await expect(place).toHaveAttribute('aria-pressed', 'false');
+    await expect(view).toHaveAttribute('data-plates', String(plates + 1));
+    expect(['1', '2', '3']).toContain(await card.getByTestId('joint-operation-member').inputValue());
+
+    const beam = desk.locator('[data-testid="joint-member"][data-member="3"]');
+    await beam.getByTestId('joint-member-cope-top').check();
+    await expect(beam.getByTestId('joint-member-cope-top-length')).toBeVisible();
+    await expect(view).toHaveAttribute('data-plates', String(plates + 1));
+    expect(errors).toEqual([]);
+  });
+
 }

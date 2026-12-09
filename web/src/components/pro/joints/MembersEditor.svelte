@@ -10,7 +10,8 @@
   import { profileSection, sectionLabel } from '../../../lib/joint-study/sections';
   import { directionOf, placedAxes, type JointStudy, type StudyMember } from '../../../lib/joint-study/study';
   import { placedMember } from '../../../lib/joint-study/scratch';
-  import { sameRun } from '../../../lib/connection/fe/layout-kit';
+  import { copable, sameRun, type JointCope } from '../../../lib/connection/fe/layout-kit';
+  import NumberField from './NumberField.svelte';
   import { heldBy } from '../../../lib/joint-study/connections';
 
   let { study, onchange, onfocus }: { study: JointStudy; onchange: (patch: Partial<JointStudy>) => void; onfocus: (member: number | null) => void } = $props();
@@ -34,6 +35,17 @@
   function place(m: StudyMember, key: 'azimuth' | 'elevation' | 'roll', value: number) {
     const placed = { ...(m.placed ?? { ...directionOf(m), roll: 0 }), [key]: value };
     update(m.id, { placed, axes: placedAxes(placed), end: 'start' });
+  }
+  const copeOf = (m: StudyMember, side: JointCope['side']) => m.copes?.find((c) => c.side === side);
+  function cope(m: StudyMember, side: JointCope['side'], next: JointCope | null) {
+    const others = (m.copes ?? []).filter((c) => c.side !== side);
+    const copes = next ? [...others, next] : others;
+    update(m.id, { copes: copes.length ? copes : undefined });
+  }
+  /** A cope an engineer would start from: past the flange and its root, back far enough to clear a flange of the same width. */
+  function defaultCope(m: StudyMember, side: JointCope['side']): JointCope {
+    const s = m.section!, tf = 'tf' in s ? s.tf : 0.01;
+    return { side, length: Math.round((s.b * 1000) / 2 + 25), depth: Math.max(20, Math.round(tf * 1000 + 15)) };
   }
   function add() {
     const id = Math.max(0, ...study.members.map((m) => m.id)) + 1;
@@ -78,6 +90,18 @@
         {/if}
       </div>
       {#if !m.section}<p class="me-bad" data-testid="joint-member-unsupported">{t('jointStudy.member.unsupported')}</p>{/if}
+      {#if copable(m.section)}
+        <div class="me-row" data-testid="joint-member-copes">
+          {#each ['top', 'bottom'] as const as side (side)}
+            {@const c = copeOf(m, side)}
+            <label class="me-check" title={t('jointStudy.member.cope.hint')}><input type="checkbox" checked={!!c} onchange={(e) => cope(m, side, e.currentTarget.checked ? defaultCope(m, side) : null)} data-testid="joint-member-cope-{side}" /> {t(`jointStudy.member.cope.${side}`)}</label>
+            {#if c}
+              <NumberField label={t('jointStudy.member.cope.length')} value={c.length} onchange={(v) => v && cope(m, side, { ...c, length: v })} testid="joint-member-cope-{side}-length" />
+              <NumberField label={t('jointStudy.member.cope.depth')} value={c.depth} onchange={(v) => v && cope(m, side, { ...c, depth: v })} testid="joint-member-cope-{side}-depth" />
+            {/if}
+          {/each}
+        </div>
+      {/if}
       <div class="me-row me-dir">
         {#if m.placed || !study.source}
           {#each ['azimuth', 'elevation', 'roll'] as const as k (k)}

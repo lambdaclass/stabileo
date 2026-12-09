@@ -11,7 +11,9 @@ export type FeSection =
   | { shape: 'angle'; h: number; b: number; t: number }
   | { shape: 'tee'; h: number; b: number; tf: number; tw: number }
   | { shape: 'box'; h: number; b: number; t: number }
-  | { shape: 'flat'; b: number; t: number };
+  | { shape: 'flat'; b: number; t: number }
+  /** Circular hollow section; `h` and `b` both its outside diameter `d`, for what sizes a section by its box. */
+  | { shape: 'pipe'; d: number; t: number; h: number; b: number };
 
 export interface FeSteel { id: string; e: number; nu: number; yieldStress: number; ultimate: number }
 
@@ -30,6 +32,16 @@ export interface FeMemberInput {
   meshSize?: number | null;
   /** The far end of the stub keeps its direction: a member that brings no moment to the joint. */
   rotationsHeld?: boolean;
+  /** Members this one is cut to fit against: its walls stop on the surface through their mid-lines (a beam on a tube, a brace on the saddle of a chord). */
+  fit?: string[];
+  /** Corners of the section taken out at the end that reaches the connection, m. */
+  copes?: FeCope[];
+}
+
+export interface FeCope {
+  side: 'top' | 'bottom';
+  length: number;
+  depth: number;
 }
 
 export interface FePlateInput {
@@ -61,6 +73,8 @@ export interface FeBoltInput {
   anchored?: number | null;
   /** A slip-critical bolt: the design slip resistance per plane φ·μ·Du·hf·Tb and Du·Tb, kN. */
   slip?: { resistance: number; planes?: number; duTb: number } | null;
+  /** A plate also takes no more than this times lc·t·Fu from the bolt, lc the clear distance ahead of the hole the way it pushes (J.3.10: φ·1,2); none leaves tearing out unchecked. */
+  tearOutFactor?: number;
 }
 
 /** A block of plain concrete under the base plate, meshed in solids: sizes in m along the plate, across it and down, strengths in kPa. */
@@ -208,7 +222,7 @@ export interface FeAnalysis {
   imperfection?: FeImperfectionResult | null;
 }
 
-export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing' | 'concreteCrushing'
+export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing' | 'boltTearOut' | 'concreteCrushing'
   | 'slip' | 'anchorBreakout' | 'anchorPullout' | 'anchorSideBlowout' | 'anchorShearBreakout' | 'anchorPryout' | 'anchorInteraction' | 'anchorFriction'
   | 'boltSpacing' | 'boltEdge' | 'boltEdgeMax' | 'boltSpacingMax' | 'weldSizeMin' | 'weldSizeMax';
 

@@ -112,7 +112,7 @@ function stabilitySummary(st: StabilityData, c: RenderContext): string {
 const GROUPS: { key: string; kinds: FeCheck['kind'][] }[] = [
   { key: 'plates', kinds: ['plateStrain'] },
   { key: 'bolts', kinds: ['boltTension', 'boltShear', 'boltTensionWithShear', 'slip'] },
-  { key: 'bearing', kinds: ['bearing'] },
+  { key: 'bearing', kinds: ['bearing', 'boltTearOut'] },
   { key: 'welds', kinds: ['weldStrain', 'weldStress'] },
   { key: 'concrete', kinds: ['concreteCrushing'] },
   { key: 'anchors', kinds: ['anchorFriction', 'anchorBreakout', 'anchorPullout', 'anchorSideBlowout', 'anchorShearBreakout', 'anchorPryout', 'anchorInteraction'] },
@@ -170,10 +170,11 @@ function checksTable(r: FeCaseResult, kinds: FeCheck['kind'][], label: (p: strin
 function boltsTable(r: FeCaseResult, label: (p: string) => string, c: RenderContext): string {
   const by = new Map<string, Partial<Record<FeCheck['kind'], FeCheck>>>();
   for (const x of r.checks) {
-    if (!['boltTension', 'boltShear', 'boltTensionWithShear', 'bearing', 'slip'].includes(x.kind)) continue;
+    if (!['boltTension', 'boltShear', 'boltTensionWithShear', 'bearing', 'boltTearOut', 'slip'].includes(x.kind)) continue;
     const bolt = x.part.split('@')[0]!;
     const at = by.get(bolt) ?? {};
-    if (x.kind !== 'bearing' || !at.bearing || x.ratio > at.bearing.ratio) at[x.kind] = x;
+    const slot = x.kind === 'boltTearOut' ? 'bearing' : x.kind;
+    if (slot !== 'bearing' || !at.bearing || x.ratio > at.bearing.ratio) at[slot] = x;
     by.set(bolt, at);
   }
   const worst = (row: Partial<Record<FeCheck['kind'], FeCheck>>) => Math.max(...Object.values(row).map((x) => x!.ratio));
@@ -305,7 +306,7 @@ function studyBody(d: StudyReportData, o: JointReportOptions, input: JointReport
       }
       for (const g of GROUPS) {
         const t = g.key === 'bolts' ? boltsTable(result, label, c) : g.key === 'bearing' ? '' : checksTable(result, g.kinds, label, c);
-        const kinds = g.key === 'bolts' ? [...g.kinds, 'bearing' as const] : g.kinds;
+        const kinds = g.key === 'bolts' ? [...g.kinds, 'bearing' as const, 'boltTearOut' as const] : g.kinds;
         if (!t) continue;
         out.push(`<h4>${esc(c.tr(`jointReport.group.${g.key}`))}</h4>${t}`);
         if (o.formulas !== 'none' && d.input && d.geometry) {
