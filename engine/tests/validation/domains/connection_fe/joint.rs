@@ -62,6 +62,10 @@ fn members(mesh: f64) -> Vec<MemberInput> {
         cut: None,
         mesh_size: Some(mesh),
         rotations_held: false,
+        held: None,
+        fit: Vec::new(),
+        copes: Vec::new(),
+        shapes: None,
     };
     vec![member("lower", COLUMN, 1, 2, MemberEnd::End, 0.0, 0.35), member("upper", COLUMN, 2, 3, MemberEnd::Start, 0.0, 0.35), member("beam", BEAM, 4, 2, MemberEnd::End, 0.12, 0.3)]
 }
@@ -115,6 +119,7 @@ fn end_plate_joint(forces: [[f64; 6]; 3]) -> JointInput {
         bearing_factor: 0.75 * 2.4,
         anchored: None,
         slip: None,
+        tear_out_factor: None,
     };
     let mut bolts = Vec::new();
     for (row, z) in [0.19, 0.09, -0.09].into_iter().enumerate() {
