@@ -60,6 +60,7 @@ export function sectionArea(s: FeSection): number {
     case 'angle': return (s.h + s.b - s.t) * s.t;
     case 'box': return 2 * (s.h + s.b - 2 * s.t) * s.t;
     case 'flat': return s.b * s.t;
+    case 'pipe': return Math.PI * (s.d - s.t) * s.t;
   }
 }
 
@@ -72,6 +73,7 @@ export function sectionLabel(s: FeSection): string {
     case 'box': return `□ ${m(s.h)}×${m(s.b)}×${m(s.t)}`;
     case 'i': return `I ${m(s.h)}×${m(s.b)}`;
     case 'channel': return `U ${m(s.h)}×${m(s.b)}`;
+    case 'pipe': return `Ø ${m(s.d)}×${m(s.t)}`;
   }
 }
 

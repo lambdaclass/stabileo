@@ -69,22 +69,22 @@ describe('the evidence of a result', () => {
   const settled = { key: 'utilization' as const, grids: [], study: { verdict: 'verified' }, inUseError: 0.01 } as unknown as QuantityStudy;
   it('is verified only when it balances, every step met the tolerance, it carried its forces and its utilization stopped depending on the mesh', () => {
     expect(evidenceOf(result(), 1e-4, false, settled).state).toBe('verified');
-    expect(evidenceOf(result(), 1e-4, false, null).reasons).toEqual(['meshNotStudied']);
-    expect(evidenceOf(result(), 1e-4, false, { ...settled, study: { verdict: 'coarse' } } as unknown as QuantityStudy).reasons).toEqual(['mesh']);
-    expect(evidenceOf(result(), 1e-4, false, { ...settled, study: null } as unknown as QuantityStudy).reasons).toEqual(['mesh']);
-    expect(evidenceOf(result({ balance: { forceError: 1e-2, momentError: 0, turn: 0, passes: false } }), 1e-4, false, settled).reasons).toEqual(['balance']);
-    expect(evidenceOf(result({ balance: undefined }), 1e-4, false, settled).reasons).toEqual(['balance']);
-    expect(evidenceOf(result({ residuals: [1e-6, 3e-4] }), 1e-4, false, settled).reasons).toEqual(['residual']);
-    expect(evidenceOf(result({ residuals: [] }), 1e-4, false, settled).reasons).toEqual(['residual']);
-    expect(evidenceOf(result({ loadFactor: 0.8 }), 1e-4, false, settled).reasons).toEqual(['short']);
+    expect(evidenceOf(result(), 1e-4, false, null).concerns).toEqual(['meshNotStudied']);
+    expect(evidenceOf(result(), 1e-4, false, { ...settled, study: { verdict: 'coarse' } } as unknown as QuantityStudy).concerns).toEqual(['mesh']);
+    expect(evidenceOf(result(), 1e-4, false, { ...settled, study: null } as unknown as QuantityStudy).concerns).toEqual(['mesh']);
+    expect(evidenceOf(result({ balance: { forceError: 1e-2, momentError: 0, turn: 0, passes: false } }), 1e-4, false, settled).concerns).toEqual(['balance']);
+    expect(evidenceOf(result({ balance: undefined }), 1e-4, false, settled).concerns).toEqual(['balance']);
+    expect(evidenceOf(result({ residuals: [1e-6, 3e-4] }), 1e-4, false, settled).concerns).toEqual(['residual']);
+    expect(evidenceOf(result({ residuals: [] }), 1e-4, false, settled).concerns).toEqual(['residual']);
+    expect(evidenceOf(result({ loadFactor: 0.8 }), 1e-4, false, settled).concerns).toEqual(['short']);
     for (const verdict of ['bounded', 'insensitive']) expect(evidenceOf(result(), 1e-4, false, { ...settled, study: { verdict } } as unknown as QuantityStudy).state).toBe('verified');
-    expect(evidenceOf(result(), 1e-4, false, { ...settled, inUseError: 0.05 } as unknown as QuantityStudy).reasons).toEqual(['mesh']);
-    expect(evidenceOf(result(), 1e-4, false, { ...settled, inUseError: null } as unknown as QuantityStudy).reasons).toEqual(['mesh']);
+    expect(evidenceOf(result(), 1e-4, false, { ...settled, inUseError: 0.05 } as unknown as QuantityStudy).concerns).toEqual(['mesh']);
+    expect(evidenceOf(result(), 1e-4, false, { ...settled, inUseError: null } as unknown as QuantityStudy).concerns).toEqual(['mesh']);
   });
 
   it('flags turns beyond the reach of moderate rotations when the plates follow their deflection', () => {
     const turned = result({ balance: { forceError: 1e-10, momentError: 0.04, turn: 0.06, passes: true } });
-    expect(evidenceOf(turned, 1e-4, true, settled).reasons).toEqual(['turn']);
-    expect(evidenceOf(turned, 1e-4, false, settled).reasons).toEqual([]);
+    expect(evidenceOf(turned, 1e-4, true, settled).concerns).toEqual(['turn']);
+    expect(evidenceOf(turned, 1e-4, false, settled).concerns).toEqual([]);
   });
 });

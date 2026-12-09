@@ -63,8 +63,13 @@ export function sectionSvg(s: FeSection, mono = false): string {
     case 'angle': body = R(0, 0, mm(s.t), h) + R(0, h - mm(s.t), b, mm(s.t)); break;
     case 'box': body = R(0, 0, b, h) + `<rect x="${(x0 + mm(s.t) * k).toFixed(2)}" y="${(y0 + mm(s.t) * k).toFixed(2)}" width="${((b - 2 * mm(s.t)) * k).toFixed(2)}" height="${((h - 2 * mm(s.t)) * k).toFixed(2)}" fill="#fff"/>`; break;
     case 'flat': body = R(0, 0, b, h); break;
+    case 'pipe': {
+      const cx = (x0 + (b / 2) * k).toFixed(2), cy = (y0 + (h / 2) * k).toFixed(2);
+      body = `<circle cx="${cx}" cy="${cy}" r="${((b / 2) * k).toFixed(2)}"/><circle cx="${cx}" cy="${cy}" r="${((b / 2 - mm(s.t)) * k).toFixed(2)}" fill="#fff"/>`;
+      break;
+    }
   }
-  const t = s.shape === 'angle' || s.shape === 'box' ? `t ${f(mm(s.t))}` : s.shape === 'flat' ? `t ${f(mm(s.t))}` : `tf ${f(mm(s.tf))} · tw ${f(mm(s.tw))}`;
+  const t = s.shape === 'angle' || s.shape === 'box' || s.shape === 'pipe' ? `t ${f(mm(s.t))}` : s.shape === 'flat' ? `t ${f(mm(s.t))}` : `tf ${f(mm(s.tf))} · tw ${f(mm(s.tw))}`;
   const fill = mono ? '#bbb' : '#8fb4d9';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + 14}" width="${W}" height="${H + 14}" font-family="Helvetica, Arial, sans-serif" font-size="9"><rect width="100%" height="100%" fill="#fff"/><g fill="${fill}" stroke="#222" stroke-width="0.6">${body}</g>`
     + `<text x="${W / 2}" y="${y0 - 6}" text-anchor="middle">b ${f(b)}</text><text x="${x0 - 6}" y="${H / 2}" text-anchor="middle" transform="rotate(-90 ${x0 - 6} ${H / 2})">${s.shape === 'flat' ? '' : `h ${f(h)}`}</text><text x="${W / 2}" y="${H + 8}" text-anchor="middle">${t}</text></svg>`;

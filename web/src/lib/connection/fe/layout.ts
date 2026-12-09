@@ -7,7 +7,7 @@
 import { heldBy, type Connection } from '../../joint-study/connections';
 import { cutApex, layLap, layTrussNode } from './layout-truss';
 import { forcesIn } from './walls';
-import { MPA, draftOf, lowest, outOf, splitClear, sameRun, type FeJointMember, type FeJointSpec } from './layout-kit';
+import { END_COVER, MPA, depthOf, dot, draftOf, lowest, neg, outOf, splitClear, sameRun, sub, type FeJointMember, type FeJointSpec } from './layout-kit';
 import { layBasePlate, layCleat, layEndPlate, layFinPlate, laySplice, layWelded } from './layouts';
 import { slipCritical } from './slip';
 import { layOperations } from '../../joint-study/operations';
@@ -85,7 +85,14 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
     if (laid(m)) continue;
     const mate = d.carriers.find((o) => !laid(o) && sameRun(o, m));
     if (!mate) { d.members.push(d.stub(m)); continue; }
-    const split = splitClear(d.bolts, spec.origin, outOf(m));
+    const axis = outOf(m);
+    const fitted = d.members.filter((x) => x.fit?.some((id) => id === `m${m.id}` || id === `m${mate.id}`));
+    const footprints = fitted.map((x) => {
+      const out = x.end === 'start' ? x.axes[0] : neg(x.axes[0]);
+      const sine = Math.sqrt(Math.max(0, 1 - dot(out, axis) ** 2));
+      return { at: dot(sub(x.node, spec.origin), axis), clear: depthOf(x.section) / 2 / Math.max(sine, 0.2) + END_COVER };
+    });
+    const split = splitClear(d.bolts, spec.origin, axis, footprints);
     d.members.push(d.stub(m, split), d.stub(mate, -split));
   }
   const bearers = d.carriers.filter((m) => !held.has(m.id));

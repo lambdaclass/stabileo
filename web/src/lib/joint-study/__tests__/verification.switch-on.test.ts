@@ -41,7 +41,7 @@ describe('a joint’s evidence and mesh study', () => {
     expect(e.balance!.passes).toBe(true);
     expect(e.balance!.force).toBeLessThan(1e-6);
     expect(e.residual!.largest).toBeLessThanOrEqual(input.options!.control!.tolerance);
-    expect(e.reasons).toEqual(['meshNotStudied']);
+    expect(e.concerns).toEqual(['meshNotStudied']);
     const finer = meshStudyInputs(input, base.id).map((j) => analyzeJointFe(j).cases[0]!);
     const results = [base, ...finer];
     const sizes = results.map(meshSize);
@@ -60,7 +60,7 @@ describe('a joint’s evidence and mesh study', () => {
     expect(utilization.grids.map((g) => g.value)).toEqual(plates.grids.map((g) => g.value));
     const judged = evidenceOf(base, input.options!.control!.tolerance, false, utilization);
     expect(judged.state).toBe('diagnostic');
-    expect(judged.reasons).toEqual(['mesh']);
+    expect(judged.concerns).toEqual(['mesh']);
   }, 600_000);
 
   it('start the plates out of true by the mode asked, by EN 1993-1-5 when no amplitude is given', () => {

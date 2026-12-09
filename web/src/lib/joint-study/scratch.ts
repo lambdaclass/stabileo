@@ -17,7 +17,7 @@ export const JOINT_GROUPS = {
   frame: ['knee', 'kneeHaunch', 'apex'],
   splices: ['splice', 'spliceEndPlate', 'columnSplice', 'columnOnBeam', 'columnCap'],
   bases: ['base', 'baseBlock', 'baseRibs', 'baseCross', 'baseHollow', 'baseBrace'],
-  trusses: ['brace', 'trussNode', 'purlinSeat'],
+  trusses: ['brace', 'trussNode', 'tubeTee', 'purlinSeat'],
 } as const;
 export type JointGroup = keyof typeof JOINT_GROUPS;
 export type JointTemplate = (typeof JOINT_GROUPS)[JointGroup][number];
@@ -42,7 +42,7 @@ function onwards(m: StudyMember): StudyMember {
 }
 const UP = at(0, 90), DOWN = at(0, -90);
 
-type Made = { members: StudyMember[]; loaded: [number, Forces6][]; supported?: boolean; tweak?: (c: Connection) => Connection };
+type Made = { members: StudyMember[]; loaded: [number, Forces6][]; supported?: boolean; tweak?: (c: Connection) => Connection; connections?: Connection[] };
 
 function membersOf(template: JointTemplate, n: TemplateNames): Made {
   const column = (id: number, placed: Placed, label = n.column, profile = 'HEB 200') => placedMember(id, label, 'column', profile, placed);
@@ -83,6 +83,11 @@ function membersOf(template: JointTemplate, n: TemplateNames): Made {
       members: [onwards(angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(0, 10), false)), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, 10), false), onwards(placedMember(3, `${n.purlin} 1`, 'beam', 'UPN 120', at(90, 0))), placedMember(4, `${n.purlin} 2`, 'beam', 'UPN 120', at(90, 0))],
       loaded: [[3, [0, 0, 6, 0, 0, 0]], [4, [0, 0, 6, 0, 0, 0]], [1, [-40, 0, 0, 0, 0, 0]]],
     };
+    case 'tubeTee': return {
+      members: [onwards(placedMember(1, `${n.chord} 1`, 'beam', 'CHS 168.3x7.1', at(0, 0))), placedMember(2, `${n.chord} 2`, 'beam', 'CHS 168.3x7.1', at(0, 0)), placedMember(3, n.post, 'column', 'CHS 88.9x5.5', UP, true)],
+      loaded: [[3, [-60, 0, 0, 0, 0, 0]], [2, [-80, 0, 0, 0, 0, 0]]],
+      connections: [defaultConnection('welded', 1, 3, 1)],
+    };
     case 'trussNode': return {
       members: [onwards(angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(0, 0), false)), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, 0), false), angle(3, `${n.diagonal} 1`, 'brace', 'L 60x60x6', at(0, -45)), angle(4, n.post, 'column', 'L 60x60x6', DOWN), angle(5, `${n.diagonal} 2`, 'brace', 'L 60x60x6', at(180, -45))],
       loaded: [[1, [-80, 0, 0, 0, 0, 0]], [2, [-40, 0, 0, 0, 0, 0]], [3, [30, 0, 0, 0, 0, 0]], [4, [-20, 0, 0, 0, 0, 0]], [5, [20, 0, 0, 0, 0, 0]]],
@@ -91,8 +96,8 @@ function membersOf(template: JointTemplate, n: TemplateNames): Made {
 }
 
 export function templateStudy(template: JointTemplate, id: number, name: string, names: TemplateNames, caseName: string): JointStudy {
-  const { members, loaded, supported = false, tweak } = membersOf(template, names);
-  const proposed = proposeConnections(members, supported);
+  const { members, loaded, supported = false, tweak, connections: given } = membersOf(template, names);
+  const proposed = given ? given.map((c) => fitConnection(c, members)) : proposeConnections(members, supported);
   const connections = tweak ? proposed.map((c) => fitConnection(tweak(c), members)) : proposed;
   const forces: Record<number, Forces6> = Object.fromEntries(loaded);
   const laid = jointFeLayout({ origin: [0, 0, 0], members, connections, cases: [] });

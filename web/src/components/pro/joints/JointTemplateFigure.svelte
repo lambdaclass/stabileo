@@ -54,6 +54,8 @@
     <path class="c" d="M8 48H88V62H8Z" /><path class="p" d="M22 44H74V48H22Z M54 28H68V44H54Z" /><path class="m" d="M36 2H48V44H36Z" /><path class="m" d="M58 40L88 10L92 14L62 44Z" /><circle class="b" cx="62" cy="37" r="1.4" /><path class="a" d="M28 44V58M68 44V58" />
   {:else if template === 'purlinSeat'}
     <path class="m" d="M4 46L92 38V46L4 54Z" /><path class="m" d="M46 12H64V15.5H49.5V30.5H64V34H46Z" /><path class="p" d="M42 16H46V37H42Z M32 37H46V40.5H32Z" /><circle class="b" cx="44" cy="24" r="1.4" /><circle class="b" cx="44" cy="31" r="1.4" />
+  {:else if template === 'tubeTee'}
+    <path class="m" d="M4 40H92V54H4Z" /><path class="m" d="M41 4H55V41Q48 37 41 41Z" /><path class="p" d="M39 41Q48 35 57 41L55 42Q48 38 41 42Z" />
   {:else if template === 'trussNode'}
     <path class="p" d="M26 40L34 16H62L70 40Z" /><path class="m" d="M4 40H92V48H4Z" /><path class="m" d="M45 4H51V36H45Z" /><path class="m" d="M10 8L40 34L36 38L6 12Z M86 8L56 34L60 38L90 12Z" /><circle class="b" cx="48" cy="24" r="1.4" /><circle class="b" cx="34" cy="30" r="1.4" /><circle class="b" cx="62" cy="30" r="1.4" />
   {:else}
