@@ -15,13 +15,18 @@ type Json = GeneratedModel['json'];
 
 /** A catalogue tube as the generator writes a section, so the steel checks read it as theirs. */
 function tieSection(id: number): Json['sections'][number] {
+  return catalogueSection(id, TIE_PROFILE);
+}
+
+/** A catalogue profile as the generator writes its section. */
+export function catalogueSection(id: number, profile: string): Json['sections'][number] {
   const counts = Object.fromEntries(MEMBER_ROLES.map((r) => [r, r === 'beam' ? 1 : 0])) as Record<MemberRole, number>;
   const t: Topology = {
     nodes: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }] as Topology['nodes'],
     members: [{ a: 0, b: 1, role: 'beam', type: 'truss' }],
     supports: [], counts, totalLengthM: 1, slopePercent: null, assumptions: [],
   };
-  const s = emitModel(t, { name: '', profiles: { beam: defaultProfileSpec(TIE_PROFILE) } }).json.sections[0]!;
+  const s = emitModel(t, { name: '', profiles: { beam: defaultProfileSpec(profile) } }).json.sections[0]!;
   return { ...s, id };
 }
 

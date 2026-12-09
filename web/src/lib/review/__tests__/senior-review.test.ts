@@ -65,6 +65,18 @@ describe('what a senior engineer would check', () => {
     expect(reviewFindings(r).length).toBe(r.items.filter((i) => i.status === 'fail' || i.status === 'warn').length);
   });
 
+  it('on the draft\'s starting profiles, gathers the sections that do not pass into one notice to size them', async () => {
+    const plain = await seniorReview();
+    const fails = plain.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail');
+    expect(fails.length).toBeGreaterThan(0);
+    const r = await seniorReview({ startingProfiles: true });
+    expect(r.items.filter((i) => i.key.startsWith('steel-') && i.status === 'fail')).toEqual([]);
+    const notice = r.items.find((i) => i.key === 'steel-unsized')!;
+    expect(notice.status).toBe('warn');
+    expect(notice.detail!.split(' · ')).toHaveLength(fails.length);
+    expect(new Set(notice.elementIds)).toEqual(new Set(fails.flatMap((f) => f.elementIds!)));
+  });
+
   it('searches a large group on its most demanded members and finds what the exhaustive search finds', () => {
     const chords = [...modelStore.elements.values()].filter((e) => modelStore.sections.get(e.sectionId)!.name === 'IPE 100');
     const ids = chords.map((e) => e.id);

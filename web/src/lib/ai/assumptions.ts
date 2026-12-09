@@ -4,6 +4,7 @@ import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
 import { DEFAULT_STEEL_GRADE, type GeneratedSpec } from './capabilities/parametric';
 import type { ShedParams } from '../engine/generators/shed';
 import type { TrussParams } from '../engine/generators/truss-topology';
+import { FOOTBRIDGE_DEFLECTION_N, FOOTBRIDGE_MIN_FREQUENCY_HZ, type FootbridgeParams } from '../engine/generators/footbridge';
 import { WIND_SPEED_RANGE, type Site } from './site';
 import { TIE_PROFILE, TIE_SPACING_M } from './capabilities/chord-ties';
 
@@ -199,6 +200,14 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
       { key: 'truss', label: t('ai.as.truss'), value: `${fmt(p.spanM)} m · ${truss(p)}`, source: lengthMentioned(text, p.spanM) ? 'message' : 'assistant' },
       { key: 'spacing', label: t('ai.as.spacing'), value: `${fmt(g.spacingM ?? 5)} m`, source: lengthMentioned(text, g.spacingM ?? 5) ? 'message' : 'assistant' },
     );
+  } else if (g.generator === 'footbridge') {
+    const p = g.params as FootbridgeParams;
+    out.push(
+      { key: 'footbridge', label: t('ai.as.footbridge'), value: tp('ai.as.footbridgeValue', { span: fmt(p.spanM), width: fmt(p.widthM), depth: fmt(p.depthM), panels: p.panels, web: t(`generator.webPattern.${p.web}`) }), source: lengthMentioned(text, p.spanM) ? 'message' : 'assistant' },
+      { key: 'deck', label: t('ai.as.deck'), value: t(`ai.gen.deck.${p.deck}`), source: 'assistant' },
+      { key: 'bracing', label: t('ai.as.footbridgeBracingLabel'), value: t(`ai.as.footbridgeBracing.${p.deck}`), source: 'app' },
+      { key: 'supports', label: t('ai.as.supports'), value: t('ai.as.footbridgeSupports'), source: 'app' },
+    );
   } else {
     out.push({ key: 'structure', label: t('ai.as.structure'), value: t(`generator.structure.${g.generator}`), source: 'assistant' });
   }
@@ -206,7 +215,15 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
   out.push({ key: 'profiles', label: t('ai.as.profiles'), value: names.join(', '), source: g.profilesGiven.length ? 'assistant' : 'app' });
   out.push({ key: 'material', label: t('ai.as.material'), value: material, source: material && text.toLowerCase().includes(material.toLowerCase()) ? 'message' : g.gradeId !== DEFAULT_STEEL_GRADE ? 'assistant' : 'app' });
   out.push({ key: 'connections', label: t('ai.as.connections'), value: t('ai.as.connectionsValue'), source: 'app' });
-  if (g.deadLoad !== null && g.liveLoad !== null) {
+  if (g.generator === 'footbridge' && g.deadLoad !== null && g.liveLoad !== null) {
+    out.push(
+      { key: 'dead', label: t('ai.as.deckDead'), value: `${fmt(g.deadLoad)} kN/m²`, source: loadMentioned(text, g.deadLoad) ? 'message' : 'assistant', edit: [{ field: 'deadLoad', value: g.deadLoad, unit: 'kN/m²' }] },
+      { key: 'live', label: t('ai.as.pedestrian'), value: `${fmt(g.liveLoad)} kN/m²`, source: loadMentioned(text, g.liveLoad) ? 'message' : 'assistant', edit: [{ field: 'liveLoad', value: g.liveLoad, unit: 'kN/m²' }] },
+      { key: 'selfWeight', label: t('ai.as.selfWeight'), value: t('ai.as.selfWeightValue'), source: 'app' },
+      { key: 'lateral', label: t('ai.as.lateral'), value: t('ai.as.footbridgeNoLateral'), source: 'app' },
+      { key: 'checks', label: t('ai.as.footbridgeChecks'), value: tp('ai.as.footbridgeChecksValue', { n: FOOTBRIDGE_DEFLECTION_N, hz: FOOTBRIDGE_MIN_FREQUENCY_HZ }), source: 'app' },
+    );
+  } else if (g.deadLoad !== null && g.liveLoad !== null) {
     out.push(
       { key: 'dead', label: t('ai.as.roofDead'), value: `${fmt(g.deadLoad)} kN/m²`, source: loadMentioned(text, g.deadLoad) ? 'message' : 'assistant', edit: [{ field: 'deadLoad', value: g.deadLoad, unit: 'kN/m²' }] },
       { key: 'live', label: t('ai.as.roofLive'), value: `${fmt(g.liveLoad)} kN/m²`, source: loadMentioned(text, g.liveLoad) ? 'message' : 'assistant', edit: [{ field: 'liveLoad', value: g.liveLoad, unit: 'kN/m²' }] },

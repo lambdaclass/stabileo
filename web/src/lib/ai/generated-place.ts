@@ -8,6 +8,7 @@ import type { EndConnection } from '../engine/steel/tension-connection';
 import type { ShedParams } from '../engine/generators/shed';
 import type { Topology } from '../engine/generators/truss-topology';
 import { shedGeometry, shedLoadPlan } from './shed-loads';
+import { footbridgeLoadPlan } from './footbridge-loads';
 import type { Site } from './site';
 import { applyLoadPlan } from '../store/apply-load-plan';
 import { regulationsStore } from '../store/regulations.svelte';
@@ -134,6 +135,15 @@ function placeShedLoads(spec: GeneratedSpec, topology: Topology): void {
   if (spec.site) recordSite(spec.site, shedGeometry(model as never, roleOf, clearHeight).slopeDeg);
 }
 
+/** A footbridge's deck and pedestrian loads on its floor beams, combined by the basis code. */
+function placeFootbridgeLoads(spec: GeneratedSpec, topology: Topology): void {
+  const ids = [...modelStore.elements.keys()].sort((a, b) => a - b);
+  const beams = ids.filter((_, k) => topology.members[k]?.role === 'beam').map((id) => modelStore.elements.get(id)!);
+  const plan = footbridgeLoadPlan({ nodes: modelStore.nodes, beams, dead: spec.deadLoad ?? 0, live: spec.liveLoad ?? 0, basis: basisCode() });
+  const refused = applyLoadPlan(plan, { clearExisting: true, bothSenses: true, nameOf: (k, p) => tp(k, p) });
+  if (refused) throw new Error(`footbridge loads refused: ${refused.key}`);
+}
+
 /**
  * Replace the model with the generated structure and its roof loads, self-weight in the dead case,
  * in one undo step. Answers the material it was given and the generator's assumptions (i18n keys).
@@ -145,13 +155,15 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
   // drafted gravity loads with its own self-weight.
   const pro = uiStore.analysisMode === 'pro';
   const shedLoads = pro && spec.generator === 'shed' && spec.deadLoad !== null && topology.members.some((m) => m.role === 'purlin');
-  const g = shedLoads ? { ...built, json: { ...built.json, loads: [] } } : built;
+  const footbridgeLoads = pro && spec.generator === 'footbridge' && spec.deadLoad !== null;
+  const g = shedLoads || footbridgeLoads ? { ...built, json: { ...built.json, loads: [] } } : built;
   modelStore.batch(() => {
     applyGeneratedModel(g, { source: SOURCE[spec.generator] ?? 'generator-structure', atIso, params: { generator: spec.generator, ...spec.params } });
     declareWeldedConnections();
     holdCrossedBraces();
     purlinDeflectionRule(topology.members.map((m) => m.role));
     if (shedLoads) placeShedLoads(spec, topology);
+    if (footbridgeLoads) placeFootbridgeLoads(spec, topology);
     showGravityCases();
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
     if (spec.deadLoad !== null && pro && modelStore.analysis?.selfWeight === undefined && dead !== undefined) {

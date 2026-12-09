@@ -14,6 +14,7 @@
  */
 import { AiActionError } from './limits';
 import { parseSite, SITE_SCHEMA, type Site } from '../site';
+import { footbridgeSections } from './footbridge-sections';
 import { ownBottomChordSections, ownColumnSections, withChordTies } from './chord-ties';
 import { isPlainObject } from './actions';
 import { t, tp } from '../../i18n';
@@ -28,6 +29,7 @@ import {
   DEFAULT_STRUCTURE_PARAMS, STRUCTURE_FIELDS, STRUCTURE_KINDS, generateStructure, validateStructureParams,
   type StructureKind, type StructureParams,
 } from '../../engine/generators/structures';
+import { FOOTBRIDGE_WEBS, THROUGH_MIN_DEPTH_M, defaultFootbridge, generateFootbridge, validateFootbridge, type FootbridgeParams } from '../../engine/generators/footbridge';
 import { emitModel, requiredRoles, defaultProfileSpec, type GeneratedModel } from '../../engine/generators/emit';
 import { resolveProfile } from '../../engine/generators/profile-resolve';
 import type { MemberRole } from '../../engine/generators/member-roles';
@@ -48,7 +50,8 @@ export function steelGradeId(asked: unknown): string | null {
 export const CREATE_SHED_TOOL = 'create_shed';
 export const CREATE_TRUSS_TOOL = 'create_roof_truss';
 export const CREATE_STRUCTURE_TOOL = 'create_structure';
-export const PARAMETRIC_TOOLS: readonly string[] = [CREATE_SHED_TOOL, CREATE_TRUSS_TOOL, CREATE_STRUCTURE_TOOL];
+export const CREATE_FOOTBRIDGE_TOOL = 'create_footbridge';
+export const PARAMETRIC_TOOLS: readonly string[] = [CREATE_SHED_TOOL, CREATE_TRUSS_TOOL, CREATE_STRUCTURE_TOOL, CREATE_FOOTBRIDGE_TOOL];
 
 /** Load cases of a cleared model (`defaultLoadCases`): dead and live. */
 const DEAD_CASE = 1;
@@ -59,13 +62,18 @@ export const ROOF_DEAD_DEFAULT = 0.25;
 /** The roof live load of maintenance when none is given (CIRSOC 101 §4.8.1, unreduced), kN/m². */
 export const ROOF_LIVE_DEFAULT = 0.96;
 
-export type GeneratorId = 'shed' | 'truss' | StructureKind;
+/** A footbridge deck's superimposed dead load when none is given: grating or plate, and railings, kN/m². */
+export const FOOTBRIDGE_DEAD_DEFAULT = 1;
+/** The pedestrian load when none is given: 90 psf of the AASHTO pedestrian bridge guide, kN/m². */
+export const FOOTBRIDGE_LIVE_DEFAULT = 4.3;
+
+export type GeneratorId = 'shed' | 'truss' | 'footbridge' | StructureKind;
 
 export interface GeneratedSpec {
   kind: 'generated';
   generator: GeneratorId;
   /** The generator's own parameters. */
-  params: ShedParams | TrussParams | StructureParams;
+  params: ShedParams | TrussParams | FootbridgeParams | StructureParams;
   /** Profile name per role, every role the topology uses. */
   profiles: Partial<Record<MemberRole, string>>;
   /** Roles whose profile the AI named. */
@@ -136,12 +144,14 @@ export function startingProfiles(generator: GeneratorId, p: { spanM?: number; ba
   const span = p.spanM ?? 12, bay = p.bayM ?? 6, h = p.heightM ?? 6;
   const pick = (v: number, steps: Array<[number, string]>) => steps.find(([max]) => v <= max)?.[1] ?? steps.at(-1)![1];
   return {
-    chord: pick(span, [[12, 'IPE 100'], [18, 'IPE 120'], [24, 'IPE 140'], [30, 'IPE 160'], [Infinity, 'IPE 200']]),
+    chord: generator === 'footbridge' ? pick(span, [[12, 'IPE 140'], [20, 'IPE 180'], [30, 'IPE 220'], [Infinity, 'IPE 270']]) : pick(span, [[12, 'IPE 100'], [18, 'IPE 120'], [24, 'IPE 140'], [30, 'IPE 160'], [Infinity, 'IPE 200']]),
     post: pick(span, [[18, 'L 50x50x5'], [Infinity, 'L 60x60x6']]),
     diagonal: pick(span, [[18, 'L 50x50x5'], [Infinity, 'L 60x60x6']]),
     rafter: pick(span, [[10, 'IPE 220'], [15, 'IPE 300'], [20, 'IPE 360'], [Infinity, 'IPE 450']]),
     column: pick(Math.max(span / 2.5, h), [[6, 'HEB 160'], [8, 'HEB 200'], [10, 'HEB 240'], [Infinity, 'HEB 300']]),
-    beam: generator === 'shed' ? 'IPE 200' : pick(span, [[5, 'IPE 220'], [7, 'IPE 300'], [Infinity, 'IPE 360']]),
+    beam: generator === 'shed' ? 'IPE 200'
+      : generator === 'footbridge' ? pick(bay, [[2, 'IPE 140'], [3, 'IPE 180'], [4, 'IPE 220'], [Infinity, 'IPE 270']])
+      : pick(span, [[5, 'IPE 220'], [7, 'IPE 300'], [Infinity, 'IPE 360']]),
     purlin: pick(bay, [[5, 'UPN 100'], [6, 'UPN 120'], [7.5, 'UPN 140'], [Infinity, 'UPN 160']]),
     // A shed's braces are crosses in tension only (`designedAsBuilt`): ties, round bars.
     bracing: generator === 'shed' ? 'RD 16' : 'L 50x50x5',
@@ -230,6 +240,31 @@ export function parseTruss(input: unknown): { spec: GeneratedSpec; topology: Top
   };
 }
 
+export function parseFootbridge(input: unknown): { spec: GeneratedSpec; topology: Topology } {
+  const o = obj(input);
+  const spanM = num(o.span_m, 'span_m');
+  const base = defaultFootbridge(spanM);
+  const depthM = num(o.depth_m, 'depth_m', base.depthM);
+  const params: FootbridgeParams = {
+    spanM,
+    widthM: num(o.width_m, 'width_m', base.widthM),
+    depthM,
+    panels: int(o.panels, 'panels', Math.max(2, 2 * Math.round(spanM / depthM / 2))),
+    web: oneOf(o.web, FOOTBRIDGE_WEBS, 'web', base.web),
+    deck: oneOf(o.deck, ['bottom', 'top'] as const, 'deck', depthM >= THROUGH_MIN_DEPTH_M ? 'bottom' : 'top'),
+  };
+  problems(validateFootbridge(params) as never);
+  const topology = generateFootbridge(params)!;
+  return {
+    topology,
+    spec: {
+      kind: 'generated', generator: 'footbridge', params, ...profilesFor(topology, 'footbridge', o.profiles, { spanM, bayM: params.widthM }), ...gradeOf(o),
+      deadLoad: loadOf(o.dead_load, 'dead_load', FOOTBRIDGE_DEAD_DEFAULT),
+      liveLoad: loadOf(o.live_load, 'live_load', FOOTBRIDGE_LIVE_DEFAULT),
+    },
+  };
+}
+
 export function parseStructure(input: unknown): { spec: GeneratedSpec; topology: Topology } {
   const o = obj(input);
   const kind = oneOf(o.kind, STRUCTURE_KINDS, 'kind', 'spaceFrame');
@@ -260,10 +295,17 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
   const emitted = emitModel(topology, { name, profiles, ...(material ? { material } : {}) });
   // The emitter carries no ultimate strength; the steel check needs it and reads it nowhere else.
   const withGrade = grade ? { ...emitted, json: { ...emitted.json, materials: emitted.json.materials.map((m) => ({ ...m, fu: grade.fuMPa })) } } : emitted;
-  const asBuilt = designedAsBuilt(withGrade.json, topology);
+  const detailed = designedAsBuilt(withGrade.json, topology);
+  // A footbridge's crosses are angles that take compression too: with no lateral load a tension-only
+  // pair carries nothing, and the trusses' ends would stand on nothing but pinned webs.
+  const asBuilt = spec.generator === 'footbridge'
+    ? { ...detailed, elements: detailed.elements.map(({ behaviour: _, ...e }) => e) }
+    : detailed;
   const shed = spec.generator === 'shed' ? (spec.params as ShedParams) : null;
-  const g = { ...withGrade, json: shed ? ownBottomChordSections(ownColumnSections(withChordTies(asBuilt, topology, shed.clearHeightM), topology, shed.clearHeightM), topology, shed.clearHeightM) : asBuilt };
+  const footbridge = spec.generator === 'footbridge' ? (spec.params as FootbridgeParams) : null;
+  const g = footbridge ? { ...withGrade, json: footbridgeSections(asBuilt, topology, footbridge, spec.profiles.chord!) } : { ...withGrade, json: shed ? ownBottomChordSections(ownColumnSections(withChordTies(asBuilt, topology, shed.clearHeightM), topology, shed.clearHeightM), topology, shed.clearHeightM) : asBuilt };
   if (spec.deadLoad === null || spec.liveLoad === null) return g;
+  if (spec.generator === 'footbridge') return { ...g, json: { ...g.json, loads: deckLoads(g.json, topology, spec.deadLoad, spec.liveLoad) } };
   const loads: GeneratedModel['json']['loads'] = [];
   let id = 1;
   const pushLine = (elementId: number, q: number, caseId: number) => {
@@ -375,7 +417,31 @@ function topChordNodes(g: GeneratedModel, t: Topology) {
   return [...best.values()];
 }
 
+/**
+ * A footbridge deck's loads on its floor beams: each carries the deck halfway to the next one on
+ * either side, as a line load along it.
+ */
+export function deckLoads(json: GeneratedModel['json'], t: Topology, dead: number, live: number): GeneratedModel['json']['loads'] {
+  const at = new Map(json.nodes.map((n) => [n.id, n]));
+  const beams = json.elements.filter((_, k) => t.members[k]?.role === 'beam');
+  const xs = [...new Set(beams.map((e) => +at.get(e.nodeI)!.x.toFixed(4)))].sort((a, b) => a - b);
+  const share = (x: number) => {
+    const k = xs.indexOf(+x.toFixed(4));
+    return ((k > 0 ? x - xs[k - 1]! : 0) + (k < xs.length - 1 ? xs[k + 1]! - x : 0)) / 2;
+  };
+  const loads: GeneratedModel['json']['loads'] = [];
+  let id = 1;
+  for (const e of beams) {
+    const w = share(at.get(e.nodeI)!.x);
+    for (const [q, caseId] of [[dead * w, DEAD_CASE], [live * w, LIVE_CASE]] as const) {
+      if (q > 0) loads.push({ type: 'distributed3d', data: { id: id++, elementId: e.id, qYI: 0, qYJ: 0, qZI: -q, qZJ: -q, frame: 'global', caseId } });
+    }
+  }
+  return loads;
+}
+
 export function generatedName(spec: GeneratedSpec): string {
+  if (spec.generator === 'footbridge') return tp('ai.gen.footbridgeName', { span: (spec.params as FootbridgeParams).spanM });
   if (spec.generator === 'shed') {
     const p = spec.params as ShedParams;
     return `${t('generator.ui.kindShed')} ${p.spanM} × ${+(p.bayM * (p.frames - 1)).toFixed(2)} m`;
@@ -395,6 +461,10 @@ export function generatedSummary(spec: GeneratedSpec, topology: Topology): strin
       members,
     });
   }
+  if (spec.generator === 'footbridge') {
+    const p = spec.params as FootbridgeParams;
+    return tp('ai.gen.footbridgeSummary', { span: p.spanM, width: p.widthM, depth: p.depthM, web: t(`generator.webPattern.${p.web}`), deck: t(`ai.gen.deck.${p.deck}`), members });
+  }
   if (spec.generator === 'truss') {
     const p = spec.params as TrussParams;
     return tp('ai.gen.trussSummary', { truss: t(`generator.truss.${p.kind}`), span: p.spanM, members });
@@ -407,6 +477,7 @@ export function parseParametric(name: string, input: unknown): { spec: Generated
   if (name === CREATE_SHED_TOOL) return parseShed(input);
   if (name === CREATE_TRUSS_TOOL) return parseTruss(input);
   if (name === CREATE_STRUCTURE_TOOL) return parseStructure(input);
+  if (name === CREATE_FOOTBRIDGE_TOOL) return parseFootbridge(input);
   return null;
 }
 
@@ -414,6 +485,7 @@ export function parseParametric(name: string, input: unknown): { spec: Generated
 export function topologyOf(spec: GeneratedSpec): Topology {
   if (spec.generator === 'shed') return generateShed(spec.params as ShedParams);
   if (spec.generator === 'truss') return generateTruss(spec.params as TrussParams);
+  if (spec.generator === 'footbridge') return generateFootbridge(spec.params as FootbridgeParams)!;
   return generateStructure(spec.generator, spec.params as StructureParams)!;
 }
 
@@ -485,5 +557,26 @@ export function parametricToolDefinitions(space: boolean, interpretation: Record
       required: ['kind', 'params', 'interpretation'],
     },
   };
-  return space ? [shed, truss, structure] : [truss];
+  const footbridge = {
+    name: CREATE_FOOTBRIDGE_TOOL,
+    description: 'Build a steel truss footbridge (pasarela peatonal) with the app\'s tested generator: two flat trusses width_m apart along X, floor beams across at the deck chord\'s panel points, both chord planes braced, pinned at x = 0 and on rollers along X at the far end, the deck and pedestrian loads on the floor beams. A through truss (deck on the bottom chord, struts and bracing overhead) needs depth_m of at least 3 for headroom; below it the deck goes on the top chord. Prefer it to create_model for any footbridge or truss bridge. Replaces the model on the canvas',
+    input_schema: {
+      type: 'object',
+      properties: {
+        span_m: { type: 'number', description: 'Between bearings, m' },
+        width_m: { type: 'number', description: 'Between the trusses\' centrelines, m (a walkway\'s clear width plus about 0.3). Default 2.5' },
+        depth_m: { type: 'number', description: 'Between chord centrelines, m. Default span/10, at least 1.2' },
+        panels: { type: 'integer', description: 'Panels over the span, even. Default panels about as long as the truss is deep' },
+        web: { type: 'string', enum: [...FOOTBRIDGE_WEBS], description: 'pratt: diagonals in tension under the deck load (default); howe; warren: no posts' },
+        deck: { type: 'string', enum: ['bottom', 'top'], description: 'bottom: a through truss, walking between the trusses (depth_m 3 or more); top: a deck truss, walking over it. Default by depth' },
+        steel_grade: STEEL_GRADE,
+        profiles: profilesSchema(['chord', 'post', 'diagonal', 'beam', 'bracing']),
+        dead_load: { type: 'number', description: 'Superimposed dead load of the deck, kN/m² (grating or plate and railings 1.0, the default; a 12 cm concrete slab about 3.2). Self-weight is added by the app' },
+        live_load: { type: 'number', description: 'Pedestrian load, kN/m². Default 4.3 (AASHTO pedestrian bridge guide, 90 psf)' },
+        interpretation,
+      },
+      required: ['span_m', 'interpretation'],
+    },
+  };
+  return space ? [shed, truss, structure, footbridge] : [truss];
 }

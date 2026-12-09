@@ -700,18 +700,18 @@
         : t('ai.applied'),
       ...(drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
-    if (results) reviewInto(chatMessages.length - 1);
+    if (results) reviewInto(chatMessages.length - 1, true);
     scrollChatToBottom();
   }
 
   /** Runs the senior review on the model on hand into a chat message, after the page has drawn the result. */
-  function reviewInto(index: number) {
+  function reviewInto(index: number, startingProfiles = false) {
     const msg = chatMessages[index];
     if (!msg) return;
     msg.review = 'running';
     setTimeout(async () => {
       let review: SeniorReview | undefined;
-      try { review = await seniorReview(); } catch { review = undefined; }
+      try { review = await seniorReview({ startingProfiles }); } catch { review = undefined; }
       const at = chatMessages[index];
       if (!at) return;
       at.review = review;

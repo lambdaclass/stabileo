@@ -24,7 +24,7 @@
   const items = $derived(review === 'running' ? [] : review.items);
   const count = (s: SeniorItem['status']) => items.filter((i) => i.status === s).length;
   const actionable = $derived(items.some((i) => i.status === 'fail' || i.status === 'warn'));
-  const steelFails = $derived(items.some((i) => i.key.startsWith('steel-') && i.status === 'fail'));
+  const steelFails = $derived(items.some((i) => (i.key.startsWith('steel-') && i.status === 'fail') || i.key === 'steel-unsized'));
 
   function show(i: SeniorItem) {
     uiStore.setSelection(new Set(i.nodeIds ?? []), new Set(i.elementIds ?? []));

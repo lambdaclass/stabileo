@@ -14,6 +14,7 @@ import { modelSanityReview } from '../pro/diagnostics-list';
 import { findingMessage } from '../engine/model-sanity';
 import { catalogueProfileOf, type SectionGroup } from '../store/steel-optimise.svelte';
 import { verdictGroups } from './group-jobs';
+import { FOOTBRIDGE_DEFLECTION_N, FOOTBRIDGE_MIN_FREQUENCY_HZ } from '../engine/generators/footbridge';
 import { deflectionChecks } from '../store/serviceability';
 import { regulationsStore } from '../store/regulations.svelte';
 import { caseSumRefusalText } from '../store/case-sum';
@@ -90,10 +91,10 @@ function lateralLoads(out: SeniorItem[]): void {
 /** Over this a screened ratio is a failure without confirming it: the certified check moves it by far less. */
 const SCREEN_FAIL = 1.05;
 
-async function steelChecks(out: SeniorItem[]): Promise<void> {
+async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promise<void> {
   const bySection = new Map<number, number[]>();
   for (const e of modelStore.elements.values()) (bySection.get(e.sectionId) ?? bySection.set(e.sectionId, []).get(e.sectionId)!).push(e.id);
-  const fails: SeniorItem[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
+  const fails: SeniorItem[] = [], unsized: string[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
   let checked = 0, worst = 0;
   const groups: SectionGroup[] = [];
   for (const [sid, ids] of bySection) {
@@ -120,6 +121,7 @@ async function steelChecks(out: SeniorItem[]): Promise<void> {
     checked++;
     worst = Math.max(worst, v.ratio);
     if (v.ratio > 1) {
+      unsized.push(`${name}: ${fmt(v.ratio)}`);
       fails.push({ key: `steel-${sid}`, status: 'fail', title: tp('senior.steelFails', { name, ratio: fmt(v.ratio) }), why: t('senior.steelFailsWhy'), elementIds: ids });
     } else if (!v.passes) {
       held.push(name); heldIds.push(...ids);
@@ -128,7 +130,10 @@ async function steelChecks(out: SeniorItem[]): Promise<void> {
     }
   });
   if (!checked && !held.length) return;
-  out.push(...fails);
+  if (startingProfiles && fails.length) {
+    const over = fails.map((f) => f.elementIds ?? []).flat();
+    out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', fails.length, { ratio: fmt(worst) }), detail: unsized.join(' · '), why: t('senior.steelUnsizedWhy'), elementIds: over });
+  } else out.push(...fails);
   if (checked && !fails.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst) }) });
   if (held.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: held.join(' · '), why: t('senior.steelHeldWhy'), elementIds: heldIds });
   if (light.length) out.push({ key: 'steel-light', status: 'info', title: t('senior.steelLight'), detail: light.join(' · '), why: t('senior.steelLightWhy'), elementIds: lightIds });
@@ -194,15 +199,52 @@ function weight(out: SeniorItem[]): { kg: number | null; area: number | null } {
   return { kg, area: area > 1 ? area : null };
 }
 
-/** The review of the model on the canvas and its results; empty when nothing is solved. */
-export async function seniorReview(): Promise<SeniorReview> {
+/**
+ * A footbridge's own two checks, on the whole span: its sag under the pedestrian load against the
+ * span over 360, and its first vertical frequency, estimated from the sag under the permanent load
+ * (f ≈ 17.75 / √δ[mm], a simply supported span of even mass), against the 3 Hz footfall can excite.
+ */
+function footbridge(out: SeniorItem[]): void {
+  // From the generator itself, or from an applied AI draft, which keeps the generator's spec as its answer.
+  type Given = { generator?: string; spanM?: number; params?: { spanM?: number }; answer?: Given };
+  const given = modelStore.model.provenance?.generatorParams as Given | undefined;
+  const spec = given?.generator ? given : given?.answer;
+  const span = spec?.generator === 'footbridge' ? spec.spanM ?? spec.params?.spanM : undefined;
+  if (!span) return;
+  const sag = (type: string) => {
+    const ids = modelStore.model.loadCases.filter((c) => c.type === type).map((c) => c.id);
+    const runs = ids.map((id) => resultsStore.perCase3D.get(id)).filter((r) => !!r);
+    if (!runs.length) return null;
+    let worst = { mm: 0, nodeId: -1 };
+    for (const r of runs) for (const d of r!.displacements) if (-d.uz * 1000 > worst.mm) worst = { mm: -d.uz * 1000, nodeId: d.nodeId };
+    return worst;
+  };
+  const live = sag('L');
+  if (live && live.mm > 0) {
+    const n = Math.round((span * 1000) / live.mm);
+    out.push(n < FOOTBRIDGE_DEFLECTION_N
+      ? { key: 'footbridge-sag', status: 'warn', title: tp('senior.footbridgeSagFails', { mm: fmt(live.mm, 0), n, limit: FOOTBRIDGE_DEFLECTION_N }), why: t('senior.footbridgeSagWhy'), nodeIds: [live.nodeId] }
+      : { key: 'footbridge-sag', status: 'ok', title: tp('senior.footbridgeSagOk', { mm: fmt(live.mm, 0), n, limit: FOOTBRIDGE_DEFLECTION_N }), nodeIds: [live.nodeId] });
+  }
+  const dead = sag('D');
+  if (dead && dead.mm > 0) {
+    const hz = 17.75 / Math.sqrt(dead.mm);
+    out.push(hz < FOOTBRIDGE_MIN_FREQUENCY_HZ
+      ? { key: 'footbridge-frequency', status: 'warn', title: tp('senior.footbridgeFrequencyFails', { hz: fmt(hz, 1), min: FOOTBRIDGE_MIN_FREQUENCY_HZ }), why: t('senior.footbridgeFrequencyWhy') }
+      : { key: 'footbridge-frequency', status: 'ok', title: tp('senior.footbridgeFrequencyOk', { hz: fmt(hz, 1), min: FOOTBRIDGE_MIN_FREQUENCY_HZ }), why: t('senior.footbridgeFrequencyWhy') });
+  }
+}
+
+/** The review of the model on the canvas and its results; empty when nothing is solved. `startingProfiles`: the draft's profiles as the generator chose them, before any sizing. */
+export async function seniorReview(opts: { startingProfiles?: boolean } = {}): Promise<SeniorReview> {
   if (!resultsStore.results3D && resultsStore.perCase3D.size === 0) return { items: [], steelKg: null, planAreaM2: null };
   const out: SeniorItem[] = [];
   engineReview(out);
   lateralLoads(out);
   // Steel design is PRO's: Basic has no CIRSOC 301 to check against.
-  if (uiStore.analysisMode === 'pro') await steelChecks(out);
+  if (uiStore.analysisMode === 'pro') await steelChecks(out, opts.startingProfiles ?? false);
   deflections(out);
+  footbridge(out);
   uplift(out);
   const w = weight(out);
   out.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
