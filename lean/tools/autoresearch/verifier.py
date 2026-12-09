@@ -63,6 +63,7 @@ PREAMBLE_DECL_NAME_RE = re.compile(
     re.MULTILINE,
 )
 LEAN_FENCE_RE = re.compile(r"```(?:lean4?|)\s*\n([\s\S]*?)```", re.IGNORECASE)
+LEAN_UNCLOSED_FENCE_RE = re.compile(r"```(?:lean4?|)\s*\n([\s\S]+)$", re.IGNORECASE)
 
 # Only non-secret toolchain/OS variables are forwarded to `lake env lean`.
 _LEAN_ENV_ALLOWLIST = frozenset(
@@ -178,9 +179,24 @@ def _sanitized_lean_env() -> dict[str, str]:
     return env
 
 
+def resolve_problems_path(lean_root: Path, problems_file: Path | str | None = None) -> Path:
+    """Resolve a target Markdown file path relative to `lean_root` (defaulting to OPEN_PROBLEMS.md)."""
+    if problems_file is None or str(problems_file).strip() == "":
+        return lean_root / "structlean" / "OPEN_PROBLEMS.md"
+    raw = Path(problems_file)
+    if raw.is_absolute():
+        return raw
+    under_lean = lean_root / raw
+    if under_lean.is_file():
+        return under_lean
+    if raw.is_file():
+        return raw.resolve()
+    return under_lean
+
+
 def parse_open_problems(path: Path) -> list[OpenProblem]:
     text = path.read_text(encoding="utf-8")
-    sections = re.split(r"(?m)^## (OP-\d+):\s*", text)
+    sections = re.split(r"(?m)^## ([A-Z][A-Z0-9]*-\d+):\s*", text)
     problems: list[OpenProblem] = []
     for idx in range(1, len(sections), 2):
         pid = sections[idx].strip()
@@ -220,6 +236,9 @@ def extract_lean_candidate(response: str) -> str:
     if matches:
         # Prefer the last Lean fenced block (models often sketch first, then emit the final proof).
         return matches[-1].strip()
+    unclosed = LEAN_UNCLOSED_FENCE_RE.search(response)
+    if unclosed:
+        return unclosed.group(1).strip()
     return response.strip()
 
 
@@ -300,6 +319,70 @@ def verify_axiom_output(theorem_name: str, output: str) -> tuple[bool, str]:
     if disallowed:
         return False, f"non-standard axioms used: {sorted(disallowed)}"
     return True, "ok"
+
+
+def verify_problem_stub(
+    lean_root: Path,
+    problem: OpenProblem,
+    *,
+    timeout_s: int = 120,
+) -> VerifyResult:
+    """Verify a target stub has clean hygiene (modulo `sorry`) and typechecks in Lean 4 + Mathlib."""
+    stripped = strip_lean_comments(problem.lean_block)
+    for pat, status in FORBIDDEN_TOKENS:
+        if status == "sorry_rejected":
+            continue
+        m = pat.search(stripped)
+        if m:
+            tok = m.group(0).strip()
+            return VerifyResult(ok=False, status=status, diagnostics=f"forbidden token in target stub: {tok!r}")
+
+    header = "" if re.search(r"^\s*import\s+Mathlib\b", stripped, re.MULTILINE) else "import Mathlib\n\n"
+    source = header + problem.lean_block + "\n"
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".lean",
+            prefix=f"autoresearch_stub_{problem.problem_id.lower().replace('-', '_')}_",
+            dir=lean_root,
+            delete=False,
+            encoding="utf-8",
+        ) as tmp:
+            tmp.write(source)
+            tmp_path = Path(tmp.name)
+    except OSError as exc:
+        return VerifyResult(ok=False, status="lean_error", diagnostics=f"failed to create temp Lean file: {exc}")
+
+    proc: subprocess.Popen[str] | None = None
+    try:
+        proc = subprocess.Popen(
+            ["lake", "env", "lean", str(tmp_path)],
+            cwd=lean_root,
+            env=_sanitized_lean_env(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        )
+        stdout, stderr = proc.communicate(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        if proc is not None:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.communicate()
+        return VerifyResult(ok=False, status="lean_error", diagnostics=f"Lean timed out after {timeout_s}s")
+    except FileNotFoundError:
+        return VerifyResult(ok=False, status="lean_error", diagnostics="`lake` executable not found in PATH")
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+    output = (stdout + "\n" + stderr).strip()
+    if proc.returncode != 0:
+        return VerifyResult(ok=False, status="lean_error", diagnostics=output[-2000:])
+    return VerifyResult(ok=True, status="stub_ok", diagnostics=output[-1000:])
 
 
 def verify_lean_candidate(

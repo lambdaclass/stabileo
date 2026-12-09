@@ -31,8 +31,10 @@ from tools.autoresearch.verifier import (
     check_candidate_hygiene,
     extract_lean_candidate,
     parse_open_problems,
+    resolve_problems_path,
     strip_lean_comments,
     verify_axiom_output,
+    verify_problem_stub,
 )
 
 LEAN_ROOT = Path(__file__).resolve().parents[2]
@@ -179,6 +181,8 @@ class AutoresearchTests(unittest.TestCase):
     def test_extract_lean_candidate_prefers_last_fence(self) -> None:
         text = "Sketch:\n```lean\ntheorem a : True := by sorry\n```\nFinal:\n```lean4\ntheorem b : True := by trivial\n```"
         self.assertEqual(extract_lean_candidate(text), "theorem b : True := by trivial")
+        unclosed = "Done:\n```lean\ntheorem c : True := by trivial"
+        self.assertEqual(extract_lean_candidate(unclosed), "theorem c : True := by trivial")
 
     def test_openrouter_client_prefers_reported_usage_cost(self) -> None:
         def fake_http(_method, _url, _headers, _payload, _timeout):
@@ -1185,6 +1189,195 @@ class AutoresearchTests(unittest.TestCase):
             self.assertEqual(len(outcomes), 1)
             self.assertIn("per-run GPU time cap", outcomes[0].stop_reason)
             self.assertLess(outcomes[0].attempts, 10)
+
+    def test_parses_curated_useful_targets_and_rejects_vacuous_placeholders(self) -> None:
+        useful_path = LEAN_ROOT / "structlean" / "USEFUL_TARGETS.md"
+        targets = parse_open_problems(useful_path)
+        ids = [t.problem_id for t in targets]
+        self.assertEqual(
+            ids,
+            [
+                "CERT-01",
+                "CERT-02",
+                "CERT-03",
+                "CERT-04",
+                "CERT-05",
+                "CERT-06",
+                "CERT-07",
+                "CERT-08",
+                "BLAST-01",
+                "BLAST-02",
+                "BLAST-03",
+                "BLAST-04",
+                "HSR-01",
+                "HSR-02",
+                "DAM-01",
+                "DAM-02",
+                "CODE-01",
+                "CODE-02",
+                "CODE-03",
+                "CODE-04",
+            ],
+        )
+        for target in targets:
+            stripped = strip_lean_comments(target.lean_block)
+            self.assertNotIn("→ True", stripped, f"{target.problem_id} must not be vacuous")
+            self.assertNotIn("∧ True", stripped, f"{target.problem_id} must not have True placeholder")
+            # Replacing `sorry` with a dummy tactic must pass candidate hygiene (no forbidden tokens/preambles)
+            fake_proof = target.lean_block.replace("sorry", "trivial")
+            ok, status, reason = check_candidate_hygiene(target, fake_proof)
+            self.assertTrue(ok, f"{target.problem_id} failed hygiene: {status} ({reason})")
+
+        # Verify OP-07 and OP-08 in OPEN_PROBLEMS.md no longer contain vacuous True conclusions
+        open_probs = {p.problem_id: p for p in parse_open_problems(LEAN_ROOT / "structlean" / "OPEN_PROBLEMS.md")}
+        self.assertNotIn("→ True", strip_lean_comments(open_probs["OP-07"].lean_block))
+        self.assertNotIn("∧ True", strip_lean_comments(open_probs["OP-08"].lean_block))
+        self.assertIn("op08SwingEnergy", open_probs["OP-08"].preamble_decl_names)
+
+    def test_cli_problems_file_and_stub_hygiene_gate(self) -> None:
+        self.assertEqual(
+            resolve_problems_path(LEAN_ROOT, None),
+            LEAN_ROOT / "structlean" / "OPEN_PROBLEMS.md",
+        )
+        self.assertEqual(
+            resolve_problems_path(LEAN_ROOT, "structlean/USEFUL_TARGETS.md"),
+            LEAN_ROOT / "structlean" / "USEFUL_TARGETS.md",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            state_dir = Path(tmp) / "state"
+            self.assertEqual(
+                cli_main(
+                    [
+                        "--lean-root",
+                        str(LEAN_ROOT),
+                        "--state-dir",
+                        str(state_dir),
+                        "problems",
+                        "--problems-file",
+                        "structlean/USEFUL_TARGETS.md",
+                    ]
+                ),
+                0,
+            )
+            self.assertEqual(
+                cli_main(
+                    [
+                        "--lean-root",
+                        str(LEAN_ROOT),
+                        "--state-dir",
+                        str(state_dir),
+                        "problems",
+                        "--problems-file",
+                        "structlean/DOES_NOT_EXIST.md",
+                    ]
+                ),
+                2,
+            )
+            self.assertEqual(cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", str(state_dir), "on"]), 0)
+            self.assertEqual(
+                cli_main(
+                    [
+                        "--lean-root",
+                        str(LEAN_ROOT),
+                        "--state-dir",
+                        str(state_dir),
+                        "run",
+                        "--preset",
+                        "vast-goedel-v3-fp8",
+                        "--problems-file",
+                        "structlean/USEFUL_TARGETS.md",
+                        "--problem",
+                        "CERT-01,BLAST-03,CODE-01",
+                        "--dry-run",
+                    ]
+                ),
+                0,
+            )
+            self.assertEqual(cli_main(["--lean-root", str(LEAN_ROOT), "--state-dir", str(state_dir), "off"]), 0)
+
+        bad_stub = OpenProblem(
+            problem_id="BAD-01",
+            title="Forbidden namespace in stub",
+            difficulty="Open",
+            lean_block="namespace Bad\ntheorem bad_thm : True := by\n  sorry\nend Bad",
+            theorem_name="bad_thm",
+            theorem_signature="theorem bad_thm : True",
+        )
+        res = verify_problem_stub(LEAN_ROOT, bad_stub)
+        self.assertFalse(res.ok)
+        self.assertEqual(res.status, "signature_rejected")
+
+    def test_worker_resolves_useful_target_ids_from_curated_pack(self) -> None:
+        completed: list[dict] = []
+
+        class StubClient:
+            def heartbeat(self, _run_id, _metrics):
+                return {"should_stop": False}
+
+            def complete(self, _run_id, payload):
+                completed.append(payload)
+                return {}
+
+        seen_ids: list[str] = []
+
+        def fake_run_fn(*, lean_root, store, problems, cfg):
+            seen_ids.extend(p.problem_id for p in problems)
+            return [RunOutcome(run_id="r1", problem_id=p.problem_id, proved=False, attempts=1, stop_reason="done") for p in problems]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StateStore(Path(tmp))
+            claimed = {
+                "lease_token": "lease-1",
+                "credentials": {},
+                "run": {
+                    "id": "run-useful-1",
+                    "preset": "local-openai",
+                    "problem": "CERT-01,CODE-02",
+                    "dry_run": True,
+                },
+            }
+            execute_claimed_run(
+                lean_root=LEAN_ROOT,
+                store=store,
+                client=StubClient(),  # type: ignore[arg-type]
+                claimed=claimed,
+                run_fn=fake_run_fn,
+            )
+        self.assertEqual(seen_ids, ["CERT-01", "CODE-02"])
+        self.assertEqual(len(completed), 1)
+        self.assertEqual(completed[0]["status"], "completed")
+
+        # Empty comma tokens must be rejected cleanly
+        bad_completed: list[dict] = []
+
+        class RejectStubClient:
+            def heartbeat(self, _run_id, _metrics):
+                return {"should_stop": False}
+
+            def complete(self, _run_id, payload):
+                bad_completed.append(payload)
+                return {}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StateStore(Path(tmp))
+            execute_claimed_run(
+                lean_root=LEAN_ROOT,
+                store=store,
+                client=RejectStubClient(),  # type: ignore[arg-type]
+                claimed={
+                    "lease_token": "lease-2",
+                    "credentials": {},
+                    "run": {
+                        "id": "run-useful-bad",
+                        "preset": "local-openai",
+                        "problem": "CERT-01,,CODE-02",
+                        "dry_run": True,
+                    },
+                },
+                run_fn=fake_run_fn,
+            )
+        self.assertEqual(bad_completed[0]["status"], "failed")
+        self.assertEqual(bad_completed[0]["stop_reason"], "unknown_problem")
 
 
 if __name__ == "__main__":
