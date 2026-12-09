@@ -80,6 +80,18 @@ function planeOf(dirs: Vec3[]): Vec3 | null {
 }
 
 
+/**
+ * A plane's normal turned away from the members that leave the joint out of it, so the bars go on
+ * the face of the gusset clear of them; as it is when they tell no side. A normal from in-plane
+ * directions alone turns over in a mirrored joint, and this one turns with the mirror.
+ */
+function faced(members: readonly FeJointMember[], n: Vec3 | null): Vec3 | null {
+  if (!n) return null;
+  const out = members.filter((q) => q.section && Math.abs(dot(outOf(q), n)) > IN_PLANE).reduce<Vec3>((sum, q) => add(sum, outOf(q)), [0, 0, 0]);
+  const k = dot(out, n);
+  return Math.abs(k) > 1e-3 && k > 0 ? neg(n) : n;
+}
+
 const posed = (d: Draft, m: FeJointMember) => ({ section: m.section, axes: d.axesOf(m) });
 
 /** Whether a member may be turned about its axis to lie on a plate: an angle, a tee or a flat. An I, a channel or a box stands as the model has it. */
@@ -96,22 +108,26 @@ export function settle(d: Draft, members: readonly FeJointMember[]): void {
 
 /**
  * The wall of `m` that lies, or can be turned about the member's axis to lie, square to `n`, with
- * its bare face towards `n` when `bareTowards` says so: the turn is the smallest that does it, and
- * the member keeps it. Null when the member runs too far out of the plane square to `n`.
+ * its bare face towards `n` when `bareTowards` says so, and the member keeps the turn. Of the ways
+ * to lay it, the one `rank` puts first, as the member stands once turned; between ways it does not
+ * tell apart, the smallest turn. Null when the member runs too far out of the plane square to `n`.
  */
-export function sit(d: Draft, m: FeJointMember, n: Vec3, bareTowards: 1 | -1 | 0, pick: (w: WallPlane) => boolean = () => true): WallPlane | null {
+export function sit(d: Draft, m: FeJointMember, n: Vec3, bareTowards: 1 | -1 | 0, pick: (w: WallPlane) => boolean = () => true, rank?: (w: WallPlane) => number): WallPlane | null {
   const u = d.axesOf(m)[0];
   if (Math.abs(dot(u, n)) > IN_PLANE) return null;
   const np = unit(sub(n, scale(u, dot(u, n))));
-  let best: { name: string; from: Vec3; to: Vec3; cos: number } | null = null;
+  const ways: { name: string; from: Vec3; to: Vec3; cos: number; score: number }[] = [];
+  const free = turnable(m) && !settled.get(d)?.has(m.id);
   for (const w of wallPlanes(posed(d, m), d.spec.origin)) {
     if (!pick(w)) continue;
     const targets: Vec3[] = bareTowards === 0 || w.bare === 0 ? [np, neg(np)] : [scale(np, bareTowards * w.bare)];
     for (const to of targets) {
-      const cos = dot(w.normal, to);
-      if (!best || cos > best.cos) best = { name: w.name, from: w.normal, to, cos };
+      const laid = rank && free ? wallPlanes({ section: m.section, axes: turned(d.axesOf(m), w.normal, to) }, d.spec.origin).find((x) => x.name === w.name) : undefined;
+      ways.push({ name: w.name, from: w.normal, to, cos: dot(w.normal, to), score: laid ? rank!(laid) : 0 });
     }
   }
+  const top = Math.max(...ways.map((x) => x.score));
+  const best = ways.filter((x) => x.score > top - 1e-6).reduce<(typeof ways)[number] | null>((a, x) => (!a || x.cos > a.cos ? x : a), null);
   if (!best) return null;
   if ((settled.get(d)?.has(m.id) || !turnable(m)) && best.cos < 0.99) return null;
   if (best.cos < 1 - 1e-9 && !settled.get(d)?.has(m.id)) for (const o of runOf(d, m)) d.turnedAxes.set(o.id, turned(d.axesOf(o), best.from, best.to));
@@ -141,10 +157,20 @@ function clearOf(u: Vec3, axis: Vec3, eccentric: Vec3 | undefined, clear: number
  * The chord a truss node's carrier meets at an apex: a member it holds, neither a brace nor pinned,
  * that leaves the joint against the carrier while the carrier ends there. Null at any other node.
  */
-export function apexPartner(d: Draft, c: TrussNodeConnection): FeJointMember | null {
-  const carrier = d.of(c.to);
-  if (!carrier?.section || runOf(d, carrier).length > 1) return null;
-  return c.members.map((x) => d.of(x.id)).find((m): m is FeJointMember => !!m?.section && !m.pinned && m.kind !== 'brace' && dot(outOf(m), outOf(carrier)) < -0.5) ?? null;
+export function apexMate(members: readonly FeJointMember[], c: Pick<TrussNodeConnection, 'to' | 'members'>): FeJointMember | null {
+  const carrier = members.find((m) => m.id === c.to);
+  if (!carrier?.section || members.some((o) => o !== carrier && sameRun(o, carrier))) return null;
+  return c.members.map((x) => members.find((m) => m.id === x.id)).find((m): m is FeJointMember => !!m?.section && !m.pinned && m.kind !== 'brace' && dot(outOf(m), outOf(carrier)) < -0.5) ?? null;
+}
+
+export const apexPartner = (d: Draft, c: TrussNodeConnection): FeJointMember | null => apexMate(d.spec.members, c);
+
+/** Where along `dir` from `from` a member's cut at the apex lies; null when the member is not cut. */
+function cutAlong(d: Draft, m: FeJointMember, from: Vec3, dir: Vec3): number | null {
+  const cut = d.cuts.get(m.id);
+  if (!cut) return null;
+  const k = dot(dir, cut[1]);
+  return Math.abs(k) < 1e-6 ? null : dot(sub(cut[0], from), cut[1]) / k;
 }
 
 /** How far apart the cut ends of the two chords of an apex stand, each held by the gusset alone. */
@@ -166,7 +192,7 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   if (!carrier?.section) return 'jointFe.unsupported.support';
   const webs = c.members.map((x) => ({ m: d.of(x.id), join: x.join }));
   for (const w of webs) if (!w.m?.section || w.m === carrier) return 'jointFe.unsupported.section';
-  const n = planeOf([outOf(carrier), ...webs.map((w) => outOf(w.m!))]);
+  const n = faced(spec.members, planeOf([outOf(carrier), ...webs.map((w) => outOf(w.m!))]));
   if (!n) return 'jointFe.unsupported.trussPlane';
   const t = c.plateT * MM;
   const partner = apexPartner(d, c);
@@ -201,13 +227,48 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   const points: Point[] = [];
   const gusset = d.name(c, 'gusset');
 
+  /**
+   * The chords a bar on the gusset must stand clear of: the carrier, and at an apex the chord it
+   * meets as well, each with its direction in the plane and, where it is cut at the apex, the
+   * normal of its cut towards it. Only a chord on the bar's side of the cut takes room from it.
+   */
+  const chords = [carrier, ...(partner && lapWall ? [partner] : [])].map((m) => {
+    const u = outOf(m), dir = m === carrier ? e1 : unit(sub(u, scale(n, dot(u, n))));
+    return { m, dir, cut: d.cuts.get(m.id)?.[1] ?? null };
+  });
+  const clearOfChord = (chord: (typeof chords)[number], u: Vec3, half: number) => {
+    if (chord.cut && dot(u, chord.cut) < -0.5) return 0;
+    const v = sub(u, scale(chord.dir, dot(u, chord.dir)));
+    const off = Math.hypot(...v) > 1e-9 ? unit(v) : cross(n, chord.dir);
+    const sin = Math.max(0.2, Math.abs(dot(u, off)));
+    return (reach(posed(d, chord.m), off) + GAP) / sin + (half * Math.abs(dot(u, chord.dir))) / sin;
+  };
+  /**
+   * Across a bar, the way its leg on the gusset reaches: towards the chord nearest it in the plane
+   * (a chord that goes on through the node counts both ways), its other leg away; for a bar as near
+   * to two, away from the other bars of the gusset. Mirrored bars are so laid mirrored. None when
+   * neither tells.
+   */
+  const ways = [...chords.map((ch) => ch.dir), ...runOf(d, carrier).filter((o) => o !== carrier).map((o) => unit(sub(outOf(o), scale(n, dot(outOf(o), n)))))];
+  const across = (u: Vec3, to: Vec3): Vec3 | null => { const w = sub(to, scale(u, dot(u, to))); return Math.hypot(...w) > 1e-6 ? unit(w) : null; };
+  const nearestChord = (u: Vec3): Vec3 | null => {
+    const near = ways.map((dir) => ({ dir, cos: dot(u, dir) })).sort((a, b) => b.cos - a.cos);
+    if (near[0] && !(near[1] && near[0].cos - near[1].cos < 1e-3)) return across(u, near[0].dir);
+    const others = webs.map((w) => outOf(w.m!)).filter((o) => Math.abs(dot(o, u)) < 1 - 1e-6).reduce<Vec3>((sum, o) => add(sum, o), [0, 0, 0]);
+    const away = across(u, neg(others));
+    return away && Math.hypot(...sub(others, scale(u, dot(u, others)))) > 1e-3 ? away : null;
+  };
+  /** Across a chord at an apex, the way to the bars of its gusset: its leg on the gusset reaches to them, as the carrier's does, its heel on the outer edge. */
+  const towardsBars = (m: FeJointMember, u: Vec3): Vec3 | null => across(u, webs.filter((w) => w.m !== m).reduce<Vec3>((sum, w) => add(sum, unit(sub(outOf(w.m!), scale(u, dot(outOf(w.m!), u))))), [0, 0, 0]));
   type Placed = { k: number; m: FeJointMember; u: Vec3; wall: WallPlane; side: number; shift: Vec3; start: number; half: number; join: TrussNodeConnection['members'][number]['join'] };
   const placed: Placed[] = [];
   for (const [k, w] of webs.entries()) {
     const m = w.m!, u = outOf(m);
     if (Math.abs(dot(u, n)) > IN_PLANE) return `jointFe.unsupported.outOfPlane:${m.id}`;
     const lies = (x: WallPlane) => x.bare !== 0 || m.section!.shape === 'flat';
-    const wall = sit(d, m, scale(n, carrierSide), 1, lies) ?? sit(d, m, n, 0, lies);
+    const toChord = m === partner && lapWall ? towardsBars(m, u) : nearestChord(u);
+    const rank = toChord ? (x: WallPlane) => dot(sub(x.middle, origin), toChord) : undefined;
+    const wall = sit(d, m, scale(n, carrierSide), 1, lies, rank) ?? sit(d, m, n, 0, lies, rank);
     if (!wall) return `jointFe.unsupported.noWallInPlane:${m.id}`;
     const side = wall.bare === 0 ? carrierSide : wall.bare * Math.sign(dot(wall.normal, n) || 1);
     const target = plane - side * (t / 2 + wall.thickness / 2);
@@ -216,22 +277,18 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
     const half = Math.max(reach(posed(d, m), across), reach(posed(d, m), neg(across)));
     const face = faces[k];
     let start: number;
-    if (m === partner) start = GAP;
+    if (m === partner) start = lapWall ? cutAlong(d, m, wall.middle, u) ?? 0 : GAP;
     else if (faceMode && face) {
       const along = Math.max(0.2, dot(face.normal, u));
       start = (face.distance + GAP) / along + (half * Math.sqrt(Math.max(0, 1 - along * along))) / along;
-    } else {
-      const v = unit(sub(u, scale(e1, dot(u, e1))));
-      const off = Math.hypot(...v) > 1e-9 ? v : e2;
-      const sin = Math.max(0.2, Math.abs(dot(u, off)));
-      start = (reach(posed(d, carrier), off) + GAP) / sin + (half * Math.abs(dot(u, e1))) / sin;
-    }
+    } else start = Math.max(...chords.map((chord) => clearOfChord(chord, u, half)));
     placed.push({ k, m, u, wall, side, shift, start, half, join: w.join });
   }
   const onPlate = new Set(placed.map((p) => p.m));
   const carried = new Set(runOf(d, carrier));
+  const chordAt = (m: FeJointMember) => !!lapWall && m === partner;
   for (const p of placed) for (const q of spec.members) {
-    if (q === p.m || carried.has(q) || !q.section) continue;
+    if (q === p.m || carried.has(q) || !q.section || chordAt(p.m) || chordAt(q)) continue;
     const mate = placed.find((x) => x.m === q);
     if (mate && mate.side !== p.side) continue;
     const other = onPlate.has(q) ? mate!.half : depthOf(q.section) / 2;
@@ -242,8 +299,8 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
     const { pitch, le, L } = gussetLayout({ boltD: fastened.d, rows: fastened.rows });
     const end = start + (2 * le + L) * MM;
     const mid = add(wall.middle, shift);
-    const edge = scale(wall.across, wall.width / 2 + EDGE);
-    for (const s of [start - EDGE, end]) for (const sgn of [1, -1]) points.push(flat(add(add(mid, u, s), edge, sgn)));
+    const edge = scale(wall.across, wall.width / 2 + (chordAt(m) ? 0 : EDGE));
+    for (const s of chordAt(m) ? [start, end] : [start - EDGE, end]) for (const sgn of [1, -1]) points.push(flat(add(add(mid, u, s), edge, sgn)));
     if (join.by === 'bolts') {
       if (wall.width / 2 < 1.25 * join.d * MM) return `jointFe.unsupported.boltEdge:${m.id}`;
       for (let r = 0; r < join.rows; r++) d.bolts.push(bolt(d.name(c, `b${k}${r}`), add(mid, u, start + (le + r * pitch) * MM), scale(n, side), join.d, join.grade));
@@ -269,47 +326,55 @@ export function layTrussNode(d: Draft, c: TrussNodeConnection): string | null {
   }
   const shelf = under.length ? (() => { const at = under.flatMap((x) => x.corners.map((p) => flat(p)[0])); return [Math.min(...at), Math.max(...at)] as const; })() : null;
   if (lapWall) {
-    const along = points.map((p) => p[0]);
-    const lo = Math.min(...along), hi = Math.max(...along);
-    const half = scale(lapWall.across, lapWall.width / 2);
-    for (const s of [lo, hi]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
+    const wall = lapWall;
+    const flush = (middle: Vec3, dir: Vec3, across: Vec3, width: number, at: number) => { for (const sgn of [1, -1]) points.push(flat(add(add(middle, dir, at), across, (sgn * width) / 2))); };
+    const cutAt = cutAlong(d, carrier, wall.middle, e1);
     if (c.carrierJoin.by === 'bolts') {
       const { d: boltD, grade, rows } = c.carrierJoin;
-      let from = partner ? Math.max(lo, 1.5 * boltD * MM) : lo, until = hi;
+      const { pitch, le } = gussetLayout({ boltD, rows });
+      const length = (rows - 1) * pitch * MM, edge = le * MM;
+      let low = cutAt === null ? -Infinity : cutAt + edge, high = Infinity;
       const stubs = d.members.filter((x) => carriers.some((o) => x.id === `m${o.id}`));
       if (stubs.length) {
         const ends = stubs.flatMap((x) => {
           const axis = x.end === 'start' ? x.axes[0] : neg(x.axes[0]);
-          return [x.offset, x.offset + x.length].map((k) => flat(add(x.node, axis, k))[0]);
+          return [x.offset, x.offset + x.length].map((k) => dot(sub(add(x.node, axis, k), wall.middle), e1));
         });
-        const first = Math.min(...ends) + boltD * MM, last = Math.max(...ends) - boltD * MM, need = rows * 3 * boltD * MM;
-        from = Math.max(lo, first);
-        until = Math.max(Math.min(hi, last), Math.min(from + need, last));
-        if (until - from < 3 * boltD * MM) return 'jointFe.unsupported.trussCarrier';
-        for (const s of [from - 1.5 * boltD * MM, until + 1.5 * boltD * MM]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
+        low = Math.max(low, Math.min(...ends) + boltD * MM);
+        high = Math.max(...ends) - boltD * MM;
+        if (high < low) return 'jointFe.unsupported.trussCarrier';
       }
-      if (shelf && from < shelf[1] && until > shelf[0]) {
-        const need = rows * 3 * boltD * MM, before = shelf[0] - from, after = until - shelf[1];
-        if (after >= before) { from = shelf[1]; until = Math.max(until, from + need); }
-        else { until = shelf[0]; from = Math.min(from, until - need); }
-        for (const s of [from - 1.5 * boltD * MM, until + 1.5 * boltD * MM]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
+      const within = (g: number) => g >= low - 1e-9 && g + length <= high + 1e-9;
+      let first = high - low < length ? low : Math.min(Math.max(-length / 2, low), high - length);
+      if (shelf) {
+        const [a, b] = [shelf[0] - dot(sub(wall.middle, centre), e1), shelf[1] - dot(sub(wall.middle, centre), e1)];
+        if (first - edge < b && first + length + edge > a) {
+          const ways = [b + edge, a - edge - length].filter(within).sort((x, y) => Math.abs(x + length / 2) - Math.abs(y + length / 2));
+          first = ways[0] ?? b + edge;
+        }
       }
-      if (until - from < rows * 3 * boltD * MM) {
-        until = from + rows * 3 * boltD * MM;
-        for (const s of [from - 1.5 * boltD * MM, until + 1.5 * boltD * MM]) for (const sgn of [1, -1]) points.push(flat(add(add(lapWall.middle, e1, s), half, sgn)));
-      }
-      const span = until - from - 2 * 1.5 * boltD * MM;
-      for (let r = 0; r < rows; r++) {
-        const s = rows === 1 ? (from + until) / 2 : from + 1.5 * boltD * MM + (span * r) / (rows - 1);
-        d.bolts.push(bolt(d.name(c, `c${r}`), add(lapWall.middle, e1, s), scale(n, carrierSide), boltD, grade));
-      }
+      for (const at of [first - edge, first + length + edge]) flush(wall.middle, e1, wall.across, wall.width, at);
+      for (let r = 0; r < rows; r++) d.bolts.push(bolt(d.name(c, `c${r}`), add(wall.middle, e1, first + r * pitch * MM), scale(n, carrierSide), boltD, grade));
       for (const o of carriers) d.seams.push({ part: gusset, to: `m${o.id}`, kind: 'none' });
     } else {
-      for (const o of carriers) d.seams.push(lapSeam(gusset, `m${o.id}/${lapWall.name}`, c.carrierJoin));
+      for (const o of carriers) d.seams.push(lapSeam(gusset, `m${o.id}/${wall.name}`, c.carrierJoin));
     }
+    const band = (middle: Vec3, dir: Vec3, across: Vec3, width: number, from: number | null) => {
+      const o = flat(middle), f: Point = [dot(dir, e1), dot(dir, e2)];
+      const along = points.map((p) => dot2([p[0] - o[0], p[1] - o[1]], f));
+      for (const at of [from ?? Math.min(...along), Math.max(...along)]) flush(middle, dir, across, width, at);
+    };
+    band(wall.middle, e1, wall.across, wall.width, cutAt === null ? null : partner ? cutAt - wall.width : cutAt);
+    const mate = partner ? placed.find((p) => p.m === partner) : undefined;
+    if (mate) band(add(mate.wall.middle, mate.shift), chords[1]!.dir, mate.wall.across, mate.wall.width, mate.start - mate.wall.width);
   }
   let outline = hull(points);
   const mate = partner && lapWall ? placed.find((p) => p.m === partner) : undefined;
+  const ended = d.cuts.get(carrier.id);
+  if (ended && !partner) {
+    const [at, normal] = ended;
+    outline = clip(outline, dot(e1, normal), dot(e2, normal), dot(sub(at, centre), normal) - 1e-9);
+  }
   if (mate && lapWall) {
     const along = (u: Vec3): Point => { const p: Point = [dot(u, e1), dot(u, e2)], k = Math.hypot(...p); return [p[0] / k, p[1] / k]; };
     const ridge = (wall: WallPlane, middle: Vec3, own: Point, other: Point) => {
