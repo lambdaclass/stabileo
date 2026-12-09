@@ -23,7 +23,7 @@
   const reproRows = ['processing-seed1-max', 'processing-seed1-rms', 'processing-seed1-residual', 'processing-seed2-max', 'processing-seed2-residual', 'newton-agreement', 'start-paraboloid', 'start-seed', 'relaxation-residual'];
   const propertyRows = ['fig15-principal', 'fig13-asymptotic', 'fig13-right-angle', 'fig13-cable-asymptotic', 'refine-e-minus-g', 'refine-f', 'refine-mean-curvature', 'shell-tension', 'engine-balance'];
   const playback = new Playback(150);
-  const replayTopology: Topology = { kind: 'principal', nodes: replay.frames[0].positions.length / 3, springs: replay.springs, cables: replay.cables, cells: [], gridLine: [], fixed: [], supports: [], inverted: false, cableTension: 2500 };
+  const replayTopology: Topology = { kind: 'principal', nodes: replay.frames[0].positions.length / 3, springs: replay.springs, cables: replay.cables, cells: [], gridLine: replay.gridLine, fixed: [], supports: [], inverted: false, cableTension: 2500 };
 
   let params = $state<Params>({ ...defaults.principal });
   let field = $state<FieldId>('net');
@@ -48,6 +48,8 @@
   let liveKey = '';
   let pendingFit = true;
   let debounce: ReturnType<typeof setTimeout> | undefined;
+  let started = 0;
+  let elapsed = $state(0);
 
   const liveReady = $derived(source !== 'replay' && !!positions && !!topology && positions.length === 3 * topology.nodes);
   const shownPositions = $derived(liveReady ? positions! : replay.frames[playback.shown].positions);
@@ -56,7 +58,6 @@
   let base = $state.raw<{ topology: Topology; xy: Float64Array } | null>(null);
   $effect(() => {
     const topology = shownTopology;
-    void view; void azimuth; void tilt;
     base = { topology, xy: untrack(() => xy) };
   });
   const baseXY = $derived(base && base.topology === shownTopology && base.xy.length === xy.length ? base.xy : xy);
@@ -66,7 +67,7 @@
     for (let i = 0; i < xy.length; i++) d[i] = xy[i] - baseXY[i];
     return d;
   });
-  const shownField = $derived<FieldId>(!liveReady ? 'tension' : field === 'net' || fields ? field : 'tension');
+  const shownField = $derived<FieldId>(!liveReady ? (field === 'net' ? 'net' : 'tension') : field === 'net' || fields ? field : 'tension');
   const vf = $derived(viewerField(shownField, shownTopology, shownPositions, liveReady ? fields : null));
   const frame = $derived(replay.frames[playback.shown]);
   const shownIteration = $derived(source === 'replay' ? frame.iteration : iteration);
@@ -82,12 +83,38 @@
   };
   const fmt = (v: number) => (Math.abs(v) < 1e-3 && v !== 0 ? sci(v) : num(v, { sig: 3 }));
 
+  function refit() {
+    if (source === 'replay') fit = bounds(project(replay.frames[replay.frames.length - 1].positions, view, azimuth, tilt));
+    else if (positions) fit = bounds(project(positions, view, azimuth, tilt));
+  }
+
   $effect(() => {
-    const replayFit = source === 'replay';
-    void view; void azimuth; void tilt;
-    if (replayFit) fit = bounds(project(replay.frames[replay.frames.length - 1].positions, view, azimuth, tilt));
-    else if (positions && !busy) fit = bounds(project(positions, view, azimuth, tilt));
+    void view;
+    void (source === 'replay');
+    untrack(refit);
   });
+
+  let drag: { x: number; y: number; id: number } | null = null;
+  function rotateStart(e: PointerEvent) {
+    if (view !== 'oblique' || e.button !== 0 || e.shiftKey || (e.target as HTMLElement).closest('button, input, .shell-legend')) return;
+    e.stopPropagation();
+    e.preventDefault();
+    playback.interact();
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  function rotateMove(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.stopPropagation();
+    azimuth = ((azimuth - 0.4 * (e.clientX - drag.x) + 540) % 360) - 180;
+    tilt = Math.max(0, Math.min(90, tilt + 0.3 * (e.clientY - drag.y)));
+    drag = { ...drag, x: e.clientX, y: e.clientY };
+  }
+  function rotateEnd(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.stopPropagation();
+    drag = null;
+  }
 
   function finite(p: Float64Array) {
     const limit = 50 * Math.max(params.a, params.b, Math.abs(params.mastHeight), 1);
@@ -123,7 +150,7 @@
         fields = data.fields;
         busy = false;
         source = 'cached';
-        if (!data.converged) failure = 'diverged';
+        elapsed = (performance.now() - started) / 1000;
         fit = bounds(project(data.positions, view, azimuth, tilt));
       } else if (data.type === 'export') deliver(data.what, data.text);
       else if (data.type === 'error') { busy = false; failure = 'failed'; source = positions ? 'cached' : 'replay'; }
@@ -148,6 +175,7 @@
     fields = null;
     history = [];
     source = 'live';
+    started = performance.now();
     ensureWorker().postMessage({ type: 'run', run: runId, base: new URL(`${import.meta.env.BASE_URL}research-wasm/adiels-williams-2025/`, location.origin).href, params: $state.snapshot(params), warm: start });
   }
 
@@ -269,23 +297,29 @@
     <div bind:this={host} class="experiment">
       <div class="status">
         <p class="notice">{common.notDesign}.</p>
-        <p aria-live="polite" data-testid="source">{busy ? t.live : source === 'replay' ? t.replay : source === 'live' ? t.live : t.cached}{converged && source !== 'replay' ? ` · ${t.converged}` : ''}</p>
+        <p aria-live="polite" data-testid="source">{busy ? t.live : source === 'replay' ? t.replay : source === 'live' ? t.live : t.cached}{converged && source !== 'replay' ? ` · ${t.convergedIn.replace('{n}', String(iteration)).replace('{s}', num(elapsed, { dp: 1 }))}` : ''}</p>
       </div>
       <div class="cases" role="group" aria-label={t.caseLabel}>
         {#each KINDS as k (k)}<button aria-pressed={source !== 'replay' && params.kind === k} onclick={() => selectCase(k)} title={t.caseHint[k]}>{t.cases[k]}</button>{/each}
       </div>
+      <p class="hint">{source === 'replay' ? t.startHint : t.caseHint[params.kind]}</p>
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="viewer" class:rotating={view === 'oblique'} onpointerdowncapture={rotateStart} onpointermovecapture={rotateMove} onpointerupcapture={rotateEnd} onpointercancelcapture={rotateEnd}>
       <StabileoViewer plane="plan" xy={baseXY} {displacement} deformScale={1} cells={vf.cells} cellSize={vf.cellSize} values={vf.values} perCell={vf.perCell} range={vf.range}
         colourMap={vf.colourMap} hideCell={vf.hideCell} geometryOnly={vf.geometryOnly ?? false} lineWidth={1.2} showMesh={false} view={fit} {status}
         title={t.fields[shownField]} unit={shownField === 'tension' ? t.unitForce : ''} legendFooter={shownField === 'tension' ? t.legendNote : ''}
         height="clamp(18rem, 52dvh, 32rem)" editorButton={false} oninteract={() => playback.interact()} ariaLabel={t.alt} />
+        {#if view === 'oblique'}<p class="gesture">{t.gesture}</p>{/if}
+      </div>
       <div class="row">
         <Segmented label={t.fieldLabel} options={fieldOptions} bind:value={field} />
       </div>
+      <p class="hint" data-testid="field-hint">{!fields && field !== 'net' && field !== 'tension' ? t.fieldsAfterRun : t.fieldHint[shownField]}</p>
       <div class="row">
         <Segmented label={t.viewLabel} options={(['oblique', 'plan', 'side'] as ViewId[]).map((id) => ({ id, label: t.views[id] }))} bind:value={view} />
         {#if view === 'oblique'}
-          <label class="slider">{t.azimuth} <input type="range" min="-180" max="180" step="2" bind:value={azimuth} /></label>
-          <label class="slider">{t.tilt} <input type="range" min="0" max="90" step="2" bind:value={tilt} /></label>
+          <label class="slider">{t.azimuth} <input type="range" min="-180" max="180" step="2" bind:value={azimuth} onchange={refit} /></label>
+          <label class="slider">{t.tilt} <input type="range" min="0" max="90" step="2" bind:value={tilt} onchange={refit} /></label>
         {/if}
       </div>
       {#if failure}<p role="alert" class="alert">{t[failure]}</p>{/if}
@@ -324,7 +358,12 @@
   button:disabled { opacity: 0.55; cursor: default; }
   .slider { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; }
   .slider input { min-height: 44px; width: 8rem; }
-  .hint { font-size: 0.8rem; color: var(--fg-2); }
+  .hint { font-size: 0.8rem; color: var(--fg-2); margin: 0.25rem 0 0.5rem; }
+  .viewer { position: relative; }
+  .viewer.rotating :global(canvas) { cursor: grab; }
+  .viewer.rotating :global(canvas:active) { cursor: grabbing; }
+  .gesture { position: absolute; left: 12px; top: 18px; margin: 0; font-size: 12px; color: var(--fg-2); pointer-events: none; }
+  .aw :global(.camera-controls .cam-menu-wrap), .aw :global(.camera-controls > .sfv-mode:first-of-type) { display: none; }
   .alert { color: var(--st-warning, #b7791f); font-weight: 600; }
   .summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; font-size: 0.85rem; margin: 0.5rem 0; }
   .summary dd { margin: 0; font-variant-numeric: tabular-nums; }

@@ -41,6 +41,7 @@ fn main() {
             "params": params,
             "springs": model.net.springs.iter().flatten().collect::<Vec<_>>(),
             "cables": model.net.cables.iter().flatten().collect::<Vec<_>>(),
+            "gridLine": model.net.springs.iter().map(|&[a, b]| export::on_grid_line(&model, a, b)).collect::<Vec<_>>(),
             "frames": frames,
             "history": relax.history,
         },
