@@ -195,6 +195,10 @@ pub struct PedestalInput {
     /// presses hard enough, the anchors take no shear; absent, or under uplift, they take it all.
     #[serde(default)]
     pub friction: Option<f64>,
+    /// The anchors are set in holes drilled after the concrete (17.6.2.2.1: kc = 7 instead of 10,
+    /// ψc,N = 1,4 uncracked): their pullout and side-face blowout are qualified by test, not checked.
+    #[serde(default)]
+    pub post_installed: bool,
 }
 
 fn default_true() -> bool {
