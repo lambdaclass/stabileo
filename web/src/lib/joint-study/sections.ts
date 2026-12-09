@@ -36,11 +36,17 @@ export function makeOf(profile: SteelProfile): FeSectionMake {
   return { make: 'rolled', ...(r ? { r: r * 1e-3 } : {}) };
 }
 
+const byName = new Map<string, FeSection | null>();
+
 /** The section of a catalogue profile, or null when the catalogue has none of that name or the analysis does not model its shape. */
 export function profileSection(name: string): FeSection | null {
-  const profile = profileByName(name);
-  const section = profile ? feSectionOf(profileToSectionFull(profile)) : null;
-  return section && profile ? { ...section, ...makeOf(profile) } : section;
+  if (!byName.has(name)) {
+    const profile = profileByName(name);
+    const section = profile ? feSectionOf(profileToSectionFull(profile)) : null;
+    byName.set(name, section && profile ? { ...section, ...makeOf(profile) } : section);
+  }
+  const known = byName.get(name);
+  return known ? { ...known } : null;
 }
 
 /**
