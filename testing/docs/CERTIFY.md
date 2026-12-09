@@ -1018,7 +1018,10 @@ never certified stable. Uncertified when `sym(J)` is not certified positive defi
 for the curvature bound).
 
 Honesty test (`tests/certify_nonlinear.rs`): the exact fixed point of the same model by
-Newton's method with double-double residuals. Not formalized in Lean.
+Newton's method with double-double residuals. The underlying mathematical soundness theorems
+(amplification coercivity, coercive Jacobian inverse norm bound, quadratic Newton–Kantorovich
+contraction & uniqueness radius, exact-solution stability margin, and the Gram/Gershgorin
+bridge) are formalized in Lean in `verify/Certify/PDelta.lean`.
 
 ## Response spectrum (SRSS / CQC)
 
