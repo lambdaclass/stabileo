@@ -10,6 +10,16 @@ lines = ['Rust dependency notices', '']
 cache = pathlib.Path('desktop/release/licenses')
 cache.mkdir(exist_ok=True)
 
+def same_licence_text(package):
+    for other in sorted(metadata['packages'], key=lambda p: (p['name'], p['version'])):
+        if other['license'] != package['license'] or other['source'] is None:
+            continue
+        other_root = pathlib.Path(other['manifest_path']).parent
+        for path in sorted(other_root.iterdir()):
+            if path.is_file() and path.name.lower().startswith(('license', 'licence')):
+                return [f"{package['license']} text, as {other['name']} {other['version']} ships it in {path.name}", path.read_text(encoding='utf-8')]
+    return []
+
 def upstream_licenses(package, root):
     vcs = root / '.cargo_vcs_info.json'
     revision = json.loads(vcs.read_text(encoding="utf-8"))['git']['sha1'] if vcs.exists() else None
@@ -40,6 +50,8 @@ def upstream_licenses(package, root):
                     continue
                 raise
             texts += [url, text]
+        if not texts and package['license'] == 'MPL-2.0':
+            texts = same_licence_text(package)
         if not texts:
             raise SystemExit(f"No root licence for {package['name']} at {revision}")
         cached.write_text('\n\n'.join(texts), encoding='utf-8')
