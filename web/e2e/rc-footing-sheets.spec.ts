@@ -31,7 +31,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(panel.getByTestId('foundation-rebar-open')).toBeDisabled();
 
     await panel.getByTestId('foundation-sheet-propose').click();
-    await expect(panel.getByTestId('foundation-sheet-to-model')).toBeVisible({ timeout: 60_000 });
+    await expect(panel.getByTestId('foundation-sheet-to-model')).toBeVisible({ timeout: 45_000 });
     await expect(panel.getByTestId('rc-foundation-layout-auto')).toBeVisible();
     await expect(panel.getByTestId('foundation-rebar-state')).toContainText(/diseñadas/);
 
@@ -42,9 +42,9 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(panel.getByTestId('foundation-sheet-sizing')).toHaveValue('minimum');
 
     // The footings changed under the sheets: they are designed again from the model's.
-    await expect(panel.getByTestId('foundation-rebar-state')).toContainText(/diseñadas|cambió/, { timeout: 60_000 });
+    await expect(panel.getByTestId('foundation-rebar-state')).toContainText(/diseñadas|cambió/, { timeout: 45_000 });
     if (await panel.getByTestId('foundation-rebar-design').isEnabled()) await panel.getByTestId('foundation-rebar-design').click();
-    await expect(panel.getByTestId('foundation-rebar-state')).toContainText(/diseñadas/, { timeout: 60_000 });
+    await expect(panel.getByTestId('foundation-rebar-state')).toContainText(/diseñadas/, { timeout: 45_000 });
     await panel.getByTestId('foundation-rebar-open').click();
     const ws = page.getByTestId('rc-sheets-workspace');
     await expect(ws.getByTestId('rc-table-footing')).toBeVisible();
