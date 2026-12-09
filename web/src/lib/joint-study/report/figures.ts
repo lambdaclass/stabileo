@@ -211,16 +211,62 @@ export function resultFigure(geometry: FeJointGeometry, result: FeCaseResult, fr
   const statusFill = (ratio: number) => (ratio > 1 + 1e-9 ? bad : ratio >= 0.95 ? near : ok);
   const stroke = options.mesh ? (mono ? '#666' : 'rgba(29,39,49,0.35)') : 'none';
   const faces: Omit<Face, 'depth'>[] = [];
+  const plates = new Map(geometry.plates.map((g) => [g.id, g]));
+  const edgeStroke = mono ? '#333' : '#1d2731';
+  const grey = (t: number) => { const l = Math.round(255 * (0.25 + 0.7 * (1 - t))); return (l << 16) | (l << 8) | l; };
+  const colourOf = (v: number) => (mono ? grey((v - range.min) / Math.max(range.max - range.min, 1e-12)) : colourFor('shell', v, range.min, range.max));
+  const inside = (x: number, y: number, ring: readonly [number, number][]) => {
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i]!, [xj, yj] = ring[j]!;
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const nearRing = (x: number, y: number, ring: readonly [number, number][]) => Math.min(...ring.map(([x0, y0], k) => {
+    const [x1, y1] = ring[(k + 1) % ring.length]!, dx = x1 - x0, dy = y1 - y0;
+    const t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / Math.max(dx * dx + dy * dy, 1e-18)));
+    return Math.hypot(x - x0 - t * dx, y - y0 - t * dy);
+  }));
+  const against = (own: string, m: Vec3) => geometry.plates.some((o) => {
+    if (o.id === own) return false;
+    const n = unit(cross(o.u, o.v)), d = sub(m, o.origin);
+    const x = dot(d, o.u), y = dot(d, o.v);
+    return Math.abs(dot(d, n)) < o.thickness + 1e-3 && (inside(x, y, o.outline) || nearRing(x, y, o.outline) < o.thickness + 1e-3);
+  });
   for (const p of a.plates) {
     const values = status ? null : plateField(p, options.field as JointFeField, strainLimit);
-    const partFill = status ? statusFill(partRatio(result, p.id)) : '';
+    const partColour = status ? parseInt(statusFill(partRatio(result, p.id)).slice(1), 16) : 0;
     const at = (i: number): Vec3 => add(p.nodes[i]!, p.displacement[i]!, scale);
+    const g = plates.get(p.id), h = (g?.thickness ?? 0) / 2;
+    const rims = g ? [g.outline, ...g.openings] : [];
+    const onRim = (i: number) => {
+      if (!g) return false;
+      const d = sub(p.nodes[i]!, g.origin), x = dot(d, g.u), y = dot(d, g.v);
+      return rims.some((ring) => nearRing(x, y, ring) < 1e-4);
+    };
+    const edges = new Map<string, number>();
+    for (const q of p.quads) for (let k = 0; k < 4; k++) {
+      const a0 = q[k]!, b0 = q[(k + 1) % 4]!, key = a0 < b0 ? `${a0}-${b0}` : `${b0}-${a0}`;
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    }
     for (const q of p.quads) {
-      const fill = status ? partFill : (() => {
-        const v = (values![q[0]]! + values![q[1]]! + values![q[2]]! + values![q[3]]!) / 4;
-        return mono ? shade(0xffffff, 0.25 + 0.7 * (1 - (v - range.min) / Math.max(range.max - range.min, 1e-12)), true) : hex(colourFor('shell', v, range.min, range.max));
-      })();
-      faces.push({ points: [at(q[0]), at(q[1]), at(q[2]), at(q[3])], fill, stroke, width: 0.25, part: p.id });
+      const pts = q.map(at) as [Vec3, Vec3, Vec3, Vec3];
+      const n = unit(cross(sub(pts[2], pts[0]), sub(pts[3], pts[1])));
+      const colour = status ? partColour : colourOf((values![q[0]]! + values![q[1]]! + values![q[2]]! + values![q[3]]!) / 4);
+      const k = 0.8 + 0.2 * Math.abs(dot(n, LIGHT));
+      const fill = shade(colour, k, false);
+      faces.push({ points: pts, fill, stroke: options.mesh ? stroke : fill, width: options.mesh ? 0.25 : 0.6, part: p.id });
+      if (h <= 0) continue;
+      for (let e = 0; e < 4; e++) {
+        const i = q[e]!, j = q[(e + 1) % 4]!;
+        if (edges.get(i < j ? `${i}-${j}` : `${j}-${i}`) !== 1 || !onRim(i) || !onRim(j) || against(p.id, add(p.nodes[i]!, sub(p.nodes[j]!, p.nodes[i]!), 0.5))) continue;
+        const edgeColour = status ? partColour : colourOf((values![i]! + values![j]!) / 2);
+        const A = pts[e]!, B = pts[(e + 1) % 4]!;
+        const side = shade(edgeColour, 0.62, false);
+        faces.push({ points: [add(A, n, h), add(B, n, h), add(B, n, -h), add(A, n, -h)], fill: side, stroke: side, width: 0.6, part: p.id });
+        for (const s of [h, -h]) faces.push({ points: [add(A, n, s), add(B, n, s)], fill: 'none', stroke: edgeStroke, width: 0.5, part: p.id });
+      }
     }
   }
   for (const b of geometry.bolts) for (const f of boltFaces(b, mono)) faces.push(status ? { ...f, fill: statusFill(partRatio(result, b.id)) } : f);
