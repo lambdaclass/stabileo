@@ -4,6 +4,7 @@ vi.mock('../../../dev-favicon', () => ({}));
 vi.mock('../../../Root.svelte', () => ({ default: {} }));
 vi.mock('../../../App.svelte', () => ({ default: {} }));
 vi.mock('../../public-route', () => ({ routeKind: () => ({ kind: 'app' }), restoreRedirectedRoute: vi.fn() }));
+vi.mock('../../legacy-routes', () => ({ restoreMovedRoute: vi.fn() }));
 vi.mock('svelte', async original => ({ ...await original<object>(), mount: vi.fn() }));
 vi.mock('../desktop.svelte', () => ({ startDesktop: vi.fn() }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
@@ -20,7 +21,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 it('waits for a delayed failing self-check before mounting a recovered hadResults tab', async () => {
   vi.stubEnv('VITE_DESKTOP', '1');
-  vi.stubGlobal('document', { getElementById: (id: string) => id === 'app' ? {} : null });
+  vi.stubGlobal('document', { getElementById: (id: string) => id === 'app' ? {} : null, documentElement: { classList: { add: () => {} } } });
   const events = new EventTarget();
   vi.stubGlobal('window', events);
   const publish = vi.fn();
@@ -37,7 +38,7 @@ it('waits for a delayed failing self-check before mounting a recovered hadResult
     tabManager.restoreSession(recovered, recovered[0].id);
     return {};
   });
-  const boot = import('../../../main');
+  const boot = import('../../../main').then((m) => m.default);
   await vi.waitFor(() => expect(initSolver).toHaveBeenCalled());
   await new Promise(resolve => setTimeout(resolve, 80));
   expect(mount).not.toHaveBeenCalled();

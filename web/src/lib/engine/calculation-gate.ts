@@ -5,8 +5,14 @@ const waiters = new Set<() => void>();
 export class CalculationRefused extends Error {}
 export function refuseNewJobs(reason: string | null): void { refusal = reason; }
 export function failCalculations(reason: string): void { failure = reason; }
+let continuing = 0;
 export function assertCalculationsAllowed(): void {
-  if (import.meta.env.VITE_DESKTOP === '1' && (failure ?? refusal) !== null) throw new CalculationRefused((failure ?? refusal)!);
+  if (import.meta.env.VITE_DESKTOP === '1' && (failure ?? (continuing > 0 ? null : refusal)) !== null) throw new CalculationRefused((failure ?? refusal)!);
+}
+/** A step of a calculation that already holds a lease: an update waiting for it does not refuse it. */
+export function continueCalculation<T>(step: () => T): T {
+  continuing++;
+  try { return step(); } finally { continuing--; }
 }
 export function calculationsBusy(): boolean { return active > 0; }
 export function calculationsIdle(): Promise<void> {

@@ -1,6 +1,7 @@
 export const GENERATED_OUTPUT = [
   '**/dist/**',
   '**/dist-admin/**',
+  '**/dist-desktop/**',
   '**/.dist-*/**',
   '**/.perf/**',
   '**/e2e/.artifacts/**',

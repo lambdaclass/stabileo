@@ -21,11 +21,11 @@ it('accepts signed analytical displacement and support equilibrium', async () =>
 });
 it.each(['main', 'worker', 'reaction', 'initialization'])('fails closed for incorrect %s results', async source => {
   const wrong = answer();
-  wrong.displacements[0].uz *= -1;
+  (wrong.displacements[0] as { uz: number }).uz *= -1;
   if (source === 'main') vi.mocked(solve).mockReturnValue(wrong);
   if (source === 'worker') vi.mocked(solve2DInWorker).mockResolvedValue(wrong);
   if (source === 'reaction') {
-    const result = answer(); result.reactions[0].my *= -1;
+    const result = answer(); (result.reactions[0] as { my: number }).my *= -1;
     vi.mocked(solve).mockReturnValue(result);
   }
   if (source === 'initialization') vi.mocked(initSolver).mockRejectedValueOnce(new Error('init failed'));
