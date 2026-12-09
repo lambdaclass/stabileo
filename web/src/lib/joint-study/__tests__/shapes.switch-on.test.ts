@@ -126,7 +126,7 @@ describe('bolts and the plate ahead of them', () => {
   it('are checked for tearing out as well as bearing, with the clause and clear distance in the working', () => {
     const built = buildJoint(study('beamColumnCleat'));
     if (!('input' in built)) throw new Error(built.blockedKey);
-    expect(built.input.bolts.every((b) => b.tearOutFactor === 0.75 * 1.2)).toBe(true);
+    expect(built.input.bolts!.every((b) => b.tearOutFactor === 0.75 * 1.2)).toBe(true);
     const r = analyzeJointFe(built.input).cases[0]!;
     const tear = r.checks.filter((c) => c.kind === 'boltTearOut');
     expect(tear.length).toBeGreaterThan(0);
