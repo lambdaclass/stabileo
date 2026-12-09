@@ -92,7 +92,7 @@
       {#each kinds as k (k.id)}
         {@const on = tool === 'select' && uiStore.selectsKind(k.id)}
         <button class="ppb-kind" class:on aria-pressed={on} title={t(k.hint)}
-          onclick={() => selecting(() => uiStore.toggleSelectKind(k.id))}
+          onclick={() => selecting(() => { if (!(tool !== 'select' && !allOn && uiStore.selectsKind(k.id))) uiStore.toggleSelectKind(k.id); })}
           data-testid="{testid}-select-{k.id}">{t(k.key)}</button>
       {/each}
       <button class="ppb-kind" class:on={tool === 'select' && allOn} aria-pressed={tool === 'select' && allOn} title={t('selection.allTip')}
