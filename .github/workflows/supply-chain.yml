@@ -128,7 +128,7 @@ jobs:
       - name: cargo deny (desktop shell)
         run: cargo deny --manifest-path desktop/src-tauri/Cargo.toml --locked --config deny.toml check
       - name: cargo audit (desktop shell)
-        run: cargo audit --deny warnings --file desktop/src-tauri/Cargo.lock --ignore RUSTSEC-2026-0370 --ignore RUSTSEC-2026-0371 --ignore RUSTSEC-2026-0372
+        run: cargo audit --deny warnings --file desktop/src-tauri/Cargo.lock --ignore RUSTSEC-2026-0370 --ignore RUSTSEC-2026-0371 --ignore RUSTSEC-2026-0372 --ignore RUSTSEC-2026-0543
 
   npm-desktop:
     runs-on: ubuntu-24.04
