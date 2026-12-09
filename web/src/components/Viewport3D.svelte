@@ -36,6 +36,7 @@
   import { modelStore, uiStore, resultsStore, historyStore, dsmStepsStore, verificationStore } from '../lib/store';
   import { bridgeOverlay } from '../lib/viewport3d/bridge-overlay';
   import { bridgeData } from '../lib/bridge/apply';
+  import { engineStatus } from '../lib/store/engine-status.svelte';
   import { setGeometryDrag } from '../lib/store/physical-frame';
   import { discretizationStore } from '../lib/store/discretization.svelte';
   import { syncStructuralGrid } from '../lib/three/structural-grid-3d';
@@ -1592,6 +1593,7 @@
   $effect(() => {
     if (sceneHeld()) return;
     modelStore.elements;
+    void engineStatus.ready;
     syncElements();
     syncLoads(); // loads reference elements
     invalidate();

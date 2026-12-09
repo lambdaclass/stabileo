@@ -28,6 +28,7 @@ import { NodesInstanced } from '../three/nodes-instanced';
 import { ElementsBatched } from '../three/elements-batched';
 import { ElementsPicking } from '../three/elements-picking';
 import { createElementGroup } from '../three/create-element-mesh';
+import { hasCanonicalGeometryExport } from '../engine/wasm-solver';
 import { createSupportGizmo } from '../three/create-support-gizmo';
 import type { SupportGizmoType } from '../three/create-support-gizmo';
 import { createLoadArrowsBatched } from '../three/load-arrows-batched';
@@ -344,6 +345,7 @@ export function syncElements(ctx: SceneSyncContext): void {
         `|${posI.x}:${posI.y}:${posI.z}|${posJ.x}:${posJ.y}:${posJ.z}` +
         `|${elem.sectionId}:${sec?.shape ?? ''}:${sec?.a ?? ''}:${sec?.b ?? ''}:${sec?.h ?? ''}:${sec?.tw ?? ''}:${sec?.tf ?? ''}:${sec?.t ?? ''}:${sec?.tl ?? ''}:${sec?.rotation ?? ''}:${sec?.canonical?.kind === 'geometry-backed' ? sec.canonical.digest : ''}` +
         `|vs:${variableKey(elem)}` +
+        (sec?.composition ? `|cmp:${JSON.stringify(sec.composition)}:${hasCanonicalGeometryExport() ? 1 : 0}` : '') +
         `|${elem.rollAngle ?? ''}:${elem.localYx ?? ''}:${elem.localYy ?? ''}:${elem.localYz ?? ''}|${leftHand ? 'L' : 'R'}` +
         `|off:${elem.offset ? JSON.stringify(elem.offset) : ''}` +
         `|jnt:${jointKey}` + `|m:${materialTint(elem.materialId) ?? ''}` +

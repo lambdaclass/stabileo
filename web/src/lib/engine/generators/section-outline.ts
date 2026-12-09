@@ -27,6 +27,7 @@
 
 import { ARRANGEMENTS, type BuiltUpArrangement } from './built-up-section';
 import { resolveProfile, canCompose } from './profile-resolve';
+import { hasCanonicalGeometryExport } from '../wasm-solver';
 
 export interface OutlinePolygon {
   /** `[y, z]` in metres, referred to the assembly centroid. */
@@ -103,7 +104,8 @@ export function buildSectionOutline(opts: OutlineOptions): SectionOutline {
   const hit = cache.get(key);
   if (hit) return hit;
   const built = compute(opts);
-  cache.set(key, built);
+  // Asked before the engine is up, a catalogue profile has no polygons yet: kept, it would stay unavailable after.
+  if (!built.unavailable || hasCanonicalGeometryExport()) cache.set(key, built);
   return built;
 }
 
