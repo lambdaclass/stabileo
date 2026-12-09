@@ -56,6 +56,39 @@ pub struct PlateInput {
     pub steel: String,
     #[serde(default)]
     pub mesh_size: Option<f64>,
+    /// Strips of the plate thicker than the rest: the root fillets of a rolled section, their
+    /// material taken into the walls they join.
+    #[serde(default)]
+    pub thicker: Vec<Strip>,
+}
+
+/// A strip of a plate `width` wide on the left of the line from `from` to `to`, in the plate's own
+/// coordinates, `extra` thicker than the plate.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Strip {
+    pub from: [f64; 2],
+    pub to: [f64; 2],
+    pub width: f64,
+    pub extra: f64,
+}
+
+impl Strip {
+    /// How far a point stands into the strip from its line, and whether it lies along it.
+    pub fn depth(&self, p: [f64; 2]) -> Option<f64> {
+        let d = [self.to[0] - self.from[0], self.to[1] - self.from[1]];
+        let length = (d[0] * d[0] + d[1] * d[1]).sqrt();
+        if length <= 0.0 {
+            return None;
+        }
+        let r = [p[0] - self.from[0], p[1] - self.from[1]];
+        let along = (r[0] * d[0] + r[1] * d[1]) / length;
+        (along >= 0.0 && along <= length).then(|| (d[0] * r[1] - d[1] * r[0]) / length)
+    }
+
+    pub fn covers(&self, p: [f64; 2]) -> bool {
+        self.depth(p).is_some_and(|k| k >= 0.0 && k <= self.width)
+    }
 }
 
 /// The edge nodes of `plate` that lie on the surface of `to` follow it rigidly: the junction of
@@ -367,6 +400,9 @@ impl ConnectionInput {
             }
             if p.mesh_size.is_some_and(|s| !(s > 0.0) || !s.is_finite()) {
                 return Err(format!("Plate \"{}\" has a mesh size that is not positive", p.id));
+            }
+            if p.thicker.iter().any(|t| !(t.width > 0.0) || !(t.extra >= 0.0) || !finite(&[t.width, t.extra, t.from[0], t.from[1], t.to[0], t.to[1]]) || t.from == t.to) {
+                return Err(format!("Plate \"{}\" has a thicker strip with no line, no width or a negative thickness", p.id));
             }
             let (uu, vv, uv) = (dot(&p.u, &p.u), dot(&p.v, &p.v), dot(&p.u, &p.v));
             if (uu - 1.0).abs() > 1e-6 || (vv - 1.0).abs() > 1e-6 || uv.abs() > 1e-6 {

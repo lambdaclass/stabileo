@@ -66,6 +66,7 @@ fn members(mesh: f64) -> Vec<MemberInput> {
         fit: Vec::new(),
         copes: Vec::new(),
         shapes: None,
+        root_radius: 0.0,
     };
     vec![member("lower", COLUMN, 1, 2, MemberEnd::End, 0.0, 0.35), member("upper", COLUMN, 2, 3, MemberEnd::Start, 0.0, 0.35), member("beam", BEAM, 4, 2, MemberEnd::End, 0.12, 0.3)]
 }

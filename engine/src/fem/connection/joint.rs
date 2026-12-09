@@ -10,9 +10,9 @@ use super::block::{block_geometry, BlockGeometry, CRUSHING_STRAIN};
 use super::build::{lapping, mesh_plates, touching};
 use super::anchors::{anchor_checks, on_face, Anchor, AnchorCheck};
 use super::detailing::{detailing, BoltSite, Rule, WeldSite};
-use super::input::{cross, dot, unit, BoltInput, ConnectionInput, EndInput, EndLoadInput, FoundationInput, JointInput as RigidJoint, OptionsInput, PedestalInput, PlateInput, SteelInput, WeldCriterion, WeldInput, WeldSides};
+use super::input::{cross, dot, unit, BoltInput, ConnectionInput, EndInput, EndLoadInput, FoundationInput, JointInput as RigidJoint, OptionsInput, PedestalInput, PlateInput, SteelInput, Strip, WeldCriterion, WeldInput, WeldSides};
 use super::result::ConnectionResult;
-use super::section::SectionInput;
+use super::section::{FilletStrip, SectionInput};
 use super::Limit;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -110,6 +110,10 @@ pub struct MemberInput {
     /// Corners of the section taken out at the end that reaches the connection.
     #[serde(default)]
     pub copes: Vec<Cope>,
+    /// The radius of the root fillets of a rolled section, m: zero for a section cold-formed,
+    /// welded up or of unknown make, whose walls meet at sharp corners.
+    #[serde(default)]
+    pub root_radius: f64,
     /// The outline of each wall as it is, in the order of the section's walls, instead of the
     /// strip `offset`, `length`, `cut`, `fit` and `copes` make: points (s, v), s along the member
     /// out of the connection from the node and v across the wall from where it starts. The far
@@ -290,6 +294,9 @@ pub struct PlateGeometry {
     pub outline: Vec<[f64; 2]>,
     pub openings: Vec<Vec<[f64; 2]>>,
     pub thickness: f64,
+    /// For a wall of a member, how far to draw it past its first and last edge across (v = 0
+    /// and v = its width) to close the outside of a square corner with the wall it meets there.
+    pub reach: [f64; 2],
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -338,6 +345,20 @@ pub struct JointGeometry {
     pub joined: Vec<[String; 2]>,
     /// The concrete block under the base plate, when it is meshed.
     pub block: Option<BlockGeometry>,
+    /// The root fillets of the rolled members, where both walls they join are laid.
+    pub fillets: Vec<FilletGeometry>,
+}
+
+/// A root fillet along a member: its corner line from `from` to `until`, where the faces of the two
+/// walls meet, those faces' directions away from it, and its radius.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FilletGeometry {
+    pub member: String,
+    pub from: [f64; 3],
+    pub until: [f64; 3],
+    pub faces: [[f64; 3]; 2],
+    pub radius: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -385,12 +406,14 @@ pub enum CheckKind {
     BoltSpacingMax,
     WeldSizeMin,
     WeldSizeMax,
+    /// A hole clear of the root fillet of a rolled member it goes through.
+    BoltRoot,
 }
 
 impl CheckKind {
     /// Whether the check is a rule of detailing rather than of strength.
     pub fn is_detailing(self) -> bool {
-        matches!(self, Self::BoltSpacing | Self::BoltEdge | Self::BoltEdgeMax | Self::BoltSpacingMax | Self::WeldSizeMin | Self::WeldSizeMax)
+        matches!(self, Self::BoltSpacing | Self::BoltEdge | Self::BoltEdgeMax | Self::BoltSpacingMax | Self::WeldSizeMin | Self::WeldSizeMax | Self::BoltRoot)
     }
 }
 
@@ -518,6 +541,9 @@ impl JointInput {
         let steel = |id: &String, of: &str| if self.steels.iter().any(|s| &s.id == id) { Ok(()) } else { Err(format!("{of} names the steel \"{id}\", which does not exist")) };
         for member in &self.members {
             member.section.validate().map_err(|e| format!("Member \"{}\": {e}", member.id))?;
+            if !(member.root_radius >= 0.0) || !member.root_radius.is_finite() || !member.section.takes_fillet(member.root_radius) {
+                return Err(format!("Member \"{}\": a root radius of {} mm does not fit its section", member.id, member.root_radius * 1e3));
+            }
             for other in &member.fit {
                 if other == &member.id || !self.members.iter().any(|m| &m.id == other) {
                     return Err(format!("Member \"{}\" is cut to fit \"{other}\", which is not another member", member.id));
@@ -602,8 +628,10 @@ fn member_plates(member: &MemberInput, members: &[MemberInput], mesh_factor: f64
     let walls = member.section.walls();
     let top = walls.iter().map(|w| (w.start[1] + 0.5 * w.thickness).max(w.start[1] + w.width * w.across[1] + 0.5 * w.thickness)).fold(f64::NEG_INFINITY, f64::max);
     let bottom = walls.iter().map(|w| (w.start[1] - 0.5 * w.thickness).min(w.start[1] + w.width * w.across[1] - 0.5 * w.thickness)).fold(f64::INFINITY, f64::min);
+    let fillets = member.section.root_fillets(member.root_radius);
     let mut plates = Vec::new();
     for (index, wall) in walls.into_iter().enumerate() {
+        let strips: Vec<FilletStrip> = fillets.iter().flat_map(|f| f.strips).filter(|s| s.wall == index).collect();
         let across = add(&[member.axes[1][0] * wall.across[0], member.axes[1][1] * wall.across[0], member.axes[1][2] * wall.across[0]], &member.axes[2], wall.across[1]);
         let start = add(&add(&member.node, &member.axes[1], wall.start[0]), &member.axes[2], wall.start[1]);
         let origin = add(&start, &out, back);
@@ -612,7 +640,8 @@ fn member_plates(member: &MemberInput, members: &[MemberInput], mesh_factor: f64
         if let Some(shape) = member.shapes.as_ref().and_then(|s| s.get(index)) {
             let origin = start;
             let size = member.mesh_size.unwrap_or_else(|| mesh_factor * (0.125 * depth).min(wall.width / ACROSS_A_WALL).clamp(0.008, 0.05));
-            plates.push(PlateInput { id: format!("{}/{}", member.id, wall.name), origin, u: out, v: across, outline: shape.outline.clone(), openings: shape.openings.clone(), thickness: wall.thickness, steel: member.steel.clone(), mesh_size: Some(size) });
+            let thicker = strips_along(&shape.outline, &strips);
+            plates.push(PlateInput { id: format!("{}/{}", member.id, wall.name), origin, u: out, v: across, outline: shape.outline.clone(), openings: shape.openings.clone(), thickness: wall.thickness, steel: member.steel.clone(), mesh_size: Some(size), thicker });
             continue;
         }
         let outline = if shaped {
@@ -627,9 +656,67 @@ fn member_plates(member: &MemberInput, members: &[MemberInput], mesh_factor: f64
             return Err(format!("Member \"{}\": its cut leaves nothing of the {}", member.id, wall.name));
         }
         let size = member.mesh_size.unwrap_or_else(|| mesh_factor * (0.125 * depth).min(wall.width / ACROSS_A_WALL).clamp(0.008, 0.05));
-        plates.push(PlateInput { id: format!("{}/{}", member.id, wall.name), origin, u: out, v: across, outline, openings: Vec::new(), thickness: wall.thickness, steel: member.steel.clone(), mesh_size: Some(size) });
+        let thicker = strips_along(&outline, &strips);
+        plates.push(PlateInput { id: format!("{}/{}", member.id, wall.name), origin, u: out, v: across, outline, openings: Vec::new(), thickness: wall.thickness, steel: member.steel.clone(), mesh_size: Some(size), thicker });
     }
     Ok(plates)
+}
+
+/// The root fillets of a member as laid: each along the stretch where the walls it joins both reach
+/// its corner line, cut, coped or fitted as they are.
+fn fillets_of(member: &MemberInput, walls: &[PlateInput]) -> Vec<FilletGeometry> {
+    let out = out_of(member);
+    let names: Vec<&str> = member.section.walls().iter().map(|w| w.name).collect();
+    let in_section = |p: [f64; 2]| add(&add(&member.node, &member.axes[1], p[0]), &member.axes[2], p[1]);
+    member
+        .section
+        .root_fillets(member.root_radius)
+        .iter()
+        .filter_map(|f| {
+            let reach = f.strips.iter().map(|strip| {
+                let plate = walls.iter().find(|p| p.id == format!("{}/{}", member.id, names[strip.wall]))?;
+                let (lo, hi) = span_at(&plate.outline, strip.line)?;
+                let base = dot(&sub(&plate.origin, &member.node), &out);
+                Some((base + lo, base + hi))
+            });
+            let (lo, hi) = reach.fold(Some((f64::NEG_INFINITY, f64::INFINITY)), |acc, r| acc.zip(r).map(|((a, b), (c, d))| (a.max(c), b.min(d))))?;
+            if hi - lo < 1e-6 {
+                return None;
+            }
+            let corner = in_section(f.corner);
+            let face = |d: [f64; 2]| add(&[member.axes[1][0] * d[0], member.axes[1][1] * d[0], member.axes[1][2] * d[0]], &member.axes[2], d[1]);
+            Some(FilletGeometry { member: member.id.clone(), from: add(&corner, &out, lo), until: add(&corner, &out, hi), faces: [face(f.faces[0]), face(f.faces[1])], radius: f.radius })
+        })
+        .collect()
+}
+
+/// Where along u the line across a plate at `v` lies within its outline, from its first entry to
+/// its last exit.
+fn span_at(outline: &[[f64; 2]], v: f64) -> Option<(f64, f64)> {
+    let mut at: Vec<f64> = Vec::new();
+    for k in 0..outline.len() {
+        let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
+        if (a[1] > v) != (b[1] > v) {
+            at.push(a[0] + (v - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
+        }
+    }
+    let lo = at.iter().copied().fold(f64::INFINITY, f64::min);
+    let hi = at.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    (hi > lo).then_some((lo, hi))
+}
+
+/// The strips of a wall along the whole of its outline, each on the line where the other wall's
+/// face meets it and reaching away from that face.
+fn strips_along(outline: &[[f64; 2]], strips: &[FilletStrip]) -> Vec<Strip> {
+    let (lo, hi) = outline.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| (lo.min(p[0]), hi.max(p[0])));
+    strips
+        .iter()
+        .map(|s| {
+            let up = s.from >= s.line - 1e-12;
+            let (from, to) = if up { ([lo, s.line], [hi, s.line]) } else { ([hi, s.line], [lo, s.line]) };
+            Strip { from, to, width: s.to - s.from, extra: s.extra }
+        })
+        .collect()
 }
 
 /// The faces of the prism through the mid-lines of a member's walls, each a point and its
@@ -865,8 +952,14 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
     let mut members = Vec::with_capacity(input.members.len());
     let mut ends = Vec::with_capacity(input.members.len());
     let mut end_geometry = Vec::new();
+    let mut fillet_geometry = Vec::new();
+    let mut reaches: std::collections::BTreeMap<String, [f64; 2]> = std::collections::BTreeMap::new();
     for member in &input.members {
         let walls = member_plates(member, &input.members, input.options.mesh_factor)?;
+        fillet_geometry.extend(fillets_of(member, &walls));
+        for (wall, reach) in member.section.walls().iter().zip(member.section.corner_reach()) {
+            reaches.insert(format!("{}/{}", member.id, wall.name), reach);
+        }
         let out = out_of(member);
         let far = member.offset + member.length;
         let axes = [out, member.axes[1], cross(&out, &member.axes[1])];
@@ -878,7 +971,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
         plates.extend(walls);
     }
     for part in &input.plates {
-        plates.push(PlateInput { id: part.id.clone(), origin: part.origin, u: part.u, v: part.v, outline: part.outline.clone(), openings: part.openings.clone(), thickness: part.thickness, steel: part.steel.clone(), mesh_size: part.mesh_size });
+        plates.push(PlateInput { id: part.id.clone(), origin: part.origin, u: part.u, v: part.v, outline: part.outline.clone(), openings: part.openings.clone(), thickness: part.thickness, steel: part.steel.clone(), mesh_size: part.mesh_size, thicker: Vec::new() });
     }
     let steels: Vec<SteelInput> = input.steels.iter().map(|s| SteelInput { id: s.id.clone(), e: s.e, nu: s.nu, yield_stress: s.yield_stress * input.plate_factor, hardening: 1e-3 }).collect();
     let ultimate = |plate: &PlateInput| input.steels.iter().find(|s| s.id == plate.steel).map_or(0.0, |s| s.ultimate);
@@ -1009,11 +1102,12 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
     }
 
     let geometry = JointGeometry {
-        plates: connection.plates.iter().map(|p| PlateGeometry { id: p.id.clone(), part: part_of(&p.id).to_string(), origin: p.origin, u: p.u, v: p.v, outline: p.outline.clone(), openings: p.openings.clone(), thickness: p.thickness }).collect(),
+        plates: connection.plates.iter().map(|p| PlateGeometry { id: p.id.clone(), part: part_of(&p.id).to_string(), origin: p.origin, u: p.u, v: p.v, outline: p.outline.clone(), openings: p.openings.clone(), thickness: p.thickness, reach: reaches.get(&p.id).copied().unwrap_or([0.0; 2]) }).collect(),
         bolts: bolt_geometry,
         welds: weld_geometry,
         ends: end_geometry,
         joined: connection.joints.iter().map(|j| [j.plate.clone(), j.to.clone()]).collect(),
+        fillets: fillet_geometry,
         block: connection.foundations.iter().find_map(|f| f.block.as_ref().map(|b| block_geometry(&connection, f, b))),
     };
     Ok(Assembly { connection, geometry, members })
@@ -1275,7 +1369,7 @@ fn detailing_of(input: &JointInput, assembly: &Assembly) -> Vec<Check> {
         let (a, b) = (o[e], o[(e + 1) % o.len()]);
         !stub_end(plate, &a, &b) && !goes_on(plate, &a, &b)
     };
-    let sites: Vec<BoltSite> = c.bolts.iter().map(|b| BoltSite { id: &b.id, position: b.position, direction: b.direction, diameter: b.diameter, plates: &b.plates }).collect();
+    let sites: Vec<BoltSite> = c.bolts.iter().map(|b| BoltSite { id: &b.id, position: b.position, direction: b.direction, diameter: b.diameter, hole: b.hole_diameter, plates: &b.plates }).collect();
     let welds: Vec<WeldSite> = c.welds.iter().map(|w| WeldSite { id: &w.id, plate: &w.plate, to: &w.to, throat: w.throat, lap: w.lap }).collect();
     detailing(&c.plates, &sites, &welds, real).into_iter().map(|d| {
         let kind = match d.rule {
@@ -1285,6 +1379,7 @@ fn detailing_of(input: &JointInput, assembly: &Assembly) -> Vec<Check> {
             Rule::SpacingMax => CheckKind::BoltSpacingMax,
             Rule::WeldMin => CheckKind::WeldSizeMin,
             Rule::WeldMax => CheckKind::WeldSizeMax,
+            Rule::Root => CheckKind::BoltRoot,
         };
         let ratio = d.ratio();
         let (demand, capacity) = (d.actual, d.required);

@@ -3,7 +3,8 @@
 //! plate they cross, and close enough for the plates to stay in contact; fillet welds no smaller
 //! than the thicker part asks for, and no larger than the edge of a lapped part allows. Only real
 //! edges count: the far end of a member's stub, and the edge where two lengths of a member meet,
-//! are where the model stops, not where the steel does.
+//! are where the model stops, not where the steel does. A hole through a wall of a rolled member
+//! stays off its root fillet.
 
 use super::input::{cross, dot, PlateInput};
 
@@ -23,6 +24,8 @@ pub enum Rule {
     WeldMin,
     /// Leg of a fillet weld along the edge of a lapped part, at most t, or t − 2 mm from 6 mm (J.2.2b).
     WeldMax,
+    /// Centre to the face of the wall a rolled wall meets, at least its root radius and half the hole.
+    Root,
 }
 
 /// One rule applied: the bolt (and the plate) or the weld it is about, what the joint has and what
@@ -39,7 +42,7 @@ impl Detail {
     /// Over one when the rule is broken.
     pub fn ratio(&self) -> f64 {
         match self.rule {
-            Rule::Spacing | Rule::Edge | Rule::WeldMin => if self.actual > 0.0 { self.required / self.actual } else { f64::MAX },
+            Rule::Spacing | Rule::Edge | Rule::WeldMin | Rule::Root => if self.actual > 0.0 { self.required / self.actual } else { f64::MAX },
             Rule::EdgeMax | Rule::SpacingMax | Rule::WeldMax => if self.required > 0.0 { self.actual / self.required } else { f64::MAX },
         }
     }
@@ -82,6 +85,7 @@ pub struct BoltSite<'a> {
     pub position: [f64; 3],
     pub direction: [f64; 3],
     pub diameter: f64,
+    pub hole: f64,
     pub plates: &'a [String],
 }
 
@@ -129,6 +133,13 @@ pub fn detailing(plates: &[PlateInput], bolts: &[BoltSite], welds: &[WeldSite], 
                 out.push(Detail { rule: Rule::Edge, part: part.clone(), actual: nearest, required: min_edge(bolt.diameter) });
                 out.push(Detail { rule: Rule::EdgeMax, part: part.clone(), actual: nearest, required: (12.0 * plate.thickness).min(0.150) });
             }
+            for strip in &plate.thicker {
+                if let Some(depth) = strip.depth(*at).filter(|d| *d > -0.5 * bolt.hole) {
+                    if depth < 3.0 * (strip.width + 0.5 * bolt.hole) {
+                        out.push(Detail { rule: Rule::Root, part: part.clone(), actual: depth.max(0.0), required: strip.width + 0.5 * bolt.hole });
+                    }
+                }
+            }
             let neighbour = here.iter().enumerate().filter(|(j, _)| *j != k).map(|(_, (_, b))| ((b[0] - at[0]).powi(2) + (b[1] - at[1]).powi(2)).sqrt()).fold(f64::INFINITY, f64::min);
             if neighbour.is_finite() {
                 out.push(Detail { rule: Rule::Spacing, part: part.clone(), actual: neighbour, required: 3.0 * bolt.diameter });
@@ -154,7 +165,7 @@ mod tests {
     use super::*;
 
     fn plate(id: &str, w: f64, h: f64, t: f64) -> PlateInput {
-        PlateInput { id: id.into(), origin: [0.0; 3], u: [1.0, 0.0, 0.0], v: [0.0, 1.0, 0.0], outline: vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]], openings: vec![], thickness: t, steel: "s".into(), mesh_size: None }
+        PlateInput { id: id.into(), origin: [0.0; 3], u: [1.0, 0.0, 0.0], v: [0.0, 1.0, 0.0], outline: vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]], openings: vec![], thickness: t, steel: "s".into(), mesh_size: None, thicker: vec![] }
     }
 
     #[test]
@@ -170,8 +181,8 @@ mod tests {
         let plates = [plate("p", 0.2, 0.1, 0.01)];
         let ids = vec!["p".to_string()];
         let bolts = [
-            BoltSite { id: "b1", position: [0.02, 0.05, 1.0], direction: [0.0, 0.0, -1.0], diameter: 0.02, plates: &ids },
-            BoltSite { id: "b2", position: [0.07, 0.05, 1.0], direction: [0.0, 0.0, -1.0], diameter: 0.02, plates: &ids },
+            BoltSite { id: "b1", position: [0.02, 0.05, 1.0], direction: [0.0, 0.0, -1.0], diameter: 0.02, hole: 0.022, plates: &ids },
+            BoltSite { id: "b2", position: [0.07, 0.05, 1.0], direction: [0.0, 0.0, -1.0], diameter: 0.02, hole: 0.022, plates: &ids },
         ];
         let out = detailing(&plates, &bolts, &[], |_, _| true);
         let edge = out.iter().find(|d| d.rule == Rule::Edge && d.part == "b1@p").unwrap();
@@ -184,10 +195,30 @@ mod tests {
     fn an_edge_that_is_not_steel_is_not_an_edge() {
         let plates = [plate("p", 0.2, 0.1, 0.01)];
         let ids = vec!["p".to_string()];
-        let bolts = [BoltSite { id: "b1", position: [0.02, 0.05, 1.0], direction: [0.0, 0.0, -1.0], diameter: 0.02, plates: &ids }];
+        let bolts = [BoltSite { id: "b1", position: [0.02, 0.05, 1.0], direction: [0.0, 0.0, -1.0], diameter: 0.02, hole: 0.022, plates: &ids }];
         let out = detailing(&plates, &bolts, &[], |_, e| e != 3);
         let edge = out.iter().find(|d| d.rule == Rule::Edge).unwrap();
         assert!((edge.actual - 0.05).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_hole_on_the_root_fillet_of_a_rolled_wall_is_flagged_and_one_clear_of_it_is_not() {
+        use super::super::input::Strip;
+        let mut flange = plate("m/topFlange", 0.4, 0.15, 0.0107);
+        flange.thicker = vec![
+            Strip { from: [0.0, 0.07855], to: [0.4, 0.07855], width: 0.015, extra: 0.0016 },
+            Strip { from: [0.4, 0.07145], to: [0.0, 0.07145], width: 0.015, extra: 0.0016 },
+        ];
+        let ids = vec!["m/topFlange".to_string()];
+        let site = |id, y: f64| BoltSite { id, position: [0.2, y, 1.0], direction: [0.0, 0.0, -1.0], diameter: 0.02, hole: 0.022, plates: &ids };
+        let on = [site("on", 0.075 + 0.0036 + 0.02)];
+        let out = detailing(&[flange.clone()], &on, &[], |_, _| true);
+        let root = out.iter().find(|d| d.rule == Rule::Root).expect("a hole 20 mm off the web face is on a 15 mm fillet");
+        assert!((root.actual - 0.02).abs() < 1e-4 && (root.required - 0.026).abs() < 1e-12 && root.ratio() > 1.0);
+        let below = [site("below", 0.075 - 0.0036 - 0.02)];
+        assert!(detailing(&[flange.clone()], &below, &[], |_, _| true).iter().any(|d| d.rule == Rule::Root && (d.actual - 0.02).abs() < 1e-4), "the other side of the web is read from its face too");
+        let clear = [site("clear", 0.075 + 0.0036 + 0.03)];
+        assert!(detailing(&[flange], &clear, &[], |_, _| true).iter().filter(|d| d.rule == Rule::Root).all(|d| d.ratio() <= 1.0), "a hole clear of the fillet passes");
     }
 
     #[test]
