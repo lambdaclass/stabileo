@@ -26,7 +26,7 @@ import { buildJoint, type JointBuild } from '../joint-study/build';
 import { connectionsOfTypology } from '../joint-study/from-typology';
 import { proposeConnections } from '../joint-study/propose';
 import { settle } from '../joint-study/settle';
-import { feSectionOf } from '../joint-study/sections';
+import { feSectionOf, madeSection } from '../joint-study/sections';
 import { partForces, partsOf } from '../joint-study/parts';
 import { templateStudy, type JointTemplate } from '../joint-study/scratch';
 import { JOINT_STUDIES_SCHEMA_VERSION, type Forces6, type JointCase, type JointRates, type JointShot, type JointStudy, type StudyMember } from '../joint-study/study';
@@ -79,7 +79,7 @@ function readMembers(joint: ModelJoint): Read | null {
     const a = computeLocalAxes3D({ id: nI.id, x: nI.x, y: nI.y, z: nI.z ?? 0 }, { id: nJ.id, x: nJ.x, y: nJ.y, z: nJ.z ?? 0 }, localY, memberRoll(e, modelStore.sections) || undefined, false);
     const section = modelStore.sections.get(e.sectionId);
     const whole: StudyMember = {
-      id: m.id, name: `E${m.id}`, kind: m.kind, profile: section?.name ?? m.section?.name ?? null, section: feSectionOf(section),
+      id: m.id, name: `E${m.id}`, kind: m.kind, profile: section?.name ?? m.section?.name ?? null, section: madeSection(feSectionOf(section), section?.name ?? m.section?.name, { ...(section?.fabrication ? { fabrication: section.fabrication } : {}), ...(section?.declared ? { declared: true } : {}) }),
       fy: m.section?.Fy ?? 240, fu: m.section?.Fu ?? 370, axes: [a.ex, a.ey, a.ez] as Axes, end: e.nodeI === joint.nodeId ? 'start' : 'end',
       ...(e.type === 'truss' || m.released ? { pinned: true } : {}),
       ...(m.kind === 'column' && (e.type === 'truss' || m.released || ['angle', 'tee', 'flat'].includes(feSectionOf(section)?.shape ?? '')) ? { alone: true } : {}),

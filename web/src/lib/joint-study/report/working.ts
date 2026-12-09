@@ -52,6 +52,7 @@ export const CLAUSE: Record<FeCheck['kind'], { code: string; edition: string; cl
   boltSpacingMax: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.5' },
   weldSizeMin: { code: 'cirsoc-301', edition: '2018', clause: 'J.2.2b' },
   weldSizeMax: { code: 'cirsoc-301', edition: '2018', clause: 'J.2.2b' },
+  boltRoot: { code: 'aisc-360', edition: '2022', clause: 'Manual 16 · T, k' },
 };
 
 /** The formula each anchor check holds to, as ACI 318-25 writes it. */
@@ -181,9 +182,9 @@ export function rowOf(check: FeCheck, c: WorkingContext): CheckRow {
       lines.push(`(Nua/φNn + Vua/φVn)/1,2 = ${f(check.demand, 3)} ≤ 1`);
       return { ...base, formula: 'Nua/φNn + Vua/φVn ≤ 1,2', inputs, demand: check.demand, capacity: 1, derivation: lines };
     }
-    case 'boltSpacing': case 'boltEdge': case 'boltEdgeMax': case 'boltSpacingMax': case 'weldSizeMin': case 'weldSizeMax': {
+    case 'boltSpacing': case 'boltEdge': case 'boltEdgeMax': case 'boltSpacingMax': case 'weldSizeMin': case 'weldSizeMax': case 'boltRoot': {
       const at = check.demand * MM, need = check.capacity * MM, most = check.kind.endsWith('Max');
-      const symbol = check.kind.startsWith('weld') ? 'w' : check.kind.includes('Edge') ? 'le' : 's';
+      const symbol = check.kind === 'boltRoot' ? 'e_r' : check.kind.startsWith('weld') ? 'w' : check.kind.includes('Edge') ? 'le' : 's';
       inputs.push({ symbol, value: round(at, 1), unit: 'mm' }, { symbol: `${symbol}${most ? ',max' : ',min'}`, value: round(need, 1), unit: 'mm', clause: CLAUSE[check.kind].clause });
       lines.push(`${symbol} = ${f(at, 1)} mm ${most ? (at <= need ? '≤' : '>') : (at >= need ? '≥' : '<')} ${f(need, 1)} mm`);
       return { ...base, status: statusOfRatio(check.ratio), formula: most ? `${symbol} ≤ ${symbol},max` : `${symbol} ≥ ${symbol},min`, inputs, demand: at, capacity: need, unit: 'mm', derivation: lines };
