@@ -143,6 +143,8 @@ theorems=(
 	Certify.pdelta_newton_kantorovich_quadratic_contraction
 	Certify.pdelta_exact_solution_stability_margin
 	Certify.pdelta_gram_certificate_sound
+	Certify.PDelta.check_sound
+	Certify.PDelta.check_sound_stability
 	# time-history dynamics (Newmark stability and symmetric energy identities)
 	Certify.newmark_unconditional_and_conditional_stability
 	Certify.symm_quad_form_diff

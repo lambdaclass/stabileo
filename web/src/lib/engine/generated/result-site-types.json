@@ -1219,6 +1219,20 @@
         }
       }
     ],
+    "PDeltaBundle": [
+      {
+        "origin": "src/certify/pdelta_bundle.rs::PDeltaBundle",
+        "shape": {
+          "fields": {
+            "structuredDiagnostics": {
+              "seq": "diagnostic"
+            }
+          },
+          "flatten": [],
+          "kind": "struct"
+        }
+      }
+    ],
     "PDeltaResult": [
       {
         "origin": "src/solver/pdelta.rs::PDeltaResult",

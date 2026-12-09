@@ -521,6 +521,42 @@ forces the per-case bounds (`forces.rs`, f64 evaluation of the force formulas) r
 assumption and only the combination step is checked. Station (diagram) bounds are not in
 the bundle.
 
+### P-Delta bundles
+
+`certify::pdelta_bundle::export_pdelta_bundle_{2d,3d}(input)` export
+`stabileo.pdelta-certificate.v1` (numbers as exact `[m, e]` dyadics):
+
+| field | meaning |
+|---|---|
+| `nFree`, `nTotal` | free and total DOF counts (`0..nFree` free, `nFree..nTotal` restrained) |
+| `k` | lower triangle of the full assembled `K` (CSC, including span-load correction) |
+| `f`, `u` | full assembled load vector `f` (free rows used) and candidate displacement `ũ` (restrained entries define `u_R`) |
+| `terms[]` | affine geometric-stiffness terms `{dofs, g, elongation, e, a, l, thermal, cLo, cHi, nLo, nHi, w}` |
+| `perm`, `l`, `mu` | fill-reducing permutation, Cholesky factor `L_J`, and claimed `μ` with `xᵀ J(ũ) x ≥ μ‖x‖²` |
+| `d`, `dn` | untrusted Newton step candidate `d` and claimed `‖d‖₂ ≤ d_n` |
+| `beta`, `radius` | quadratic curvature constant `β` and claimed certified error radius `r` |
+| `stability` | optional `{perm, l, muA, margin}` certifying `λ_min(sym(K + K_G(u*))_FF) ≥ margin` |
+
+**Check (`Certify.PDelta.check`, `verify/Certify/PDeltaCheck.lean`, core + `Std` only).**
+No division and no square roots anywhere:
+* per term: `l > 0`, `cLo·l ≤ e·a ≤ cHi·l`, and `nLo·l ≤ e·a·(t_eᵀũ − l·αΔT) ≤ nHi·l`;
+* `β`: `w_e ≥ 0`, `(c_max)² · ‖t_e‖₂² · ‖G_e‖_F² ≤ w_e²`, and `Σ_{e ∋ d} w_e ≤ β` for every free DOF `d`;
+* `sym(J(ũ))`: exact dyadic interval enclosure of `(K + K_G(ũ))_FF + Σ_e c_e (G_e ũ)_F t_eᵀ`,
+  verified via midpoint Gram residual (`BundleCheck.gershSums`) minus exact row radii `≥ μ > 0`;
+* Newton–Kantorovich: exact dyadic interval enclosure of `F(ũ) − J(ũ) d`, `‖d‖₂² ≤ dn²`,
+  `μ·r − μ·dn − β·r² ≥ 0`, `‖F(ũ) − J(ũ) d‖₂² ≤ (μ·r − μ·dn − β·r²)²`, and `2·β·r < μ`;
+* optional stability: interval Gram + Gershgorin check on `sym((K + K_G(ũ))_FF) ≥ μ_A` and `margin + β·r ≤ μ_A`.
+
+**Soundness (`verify/Certify/PDeltaSound.lean`).**
+* `Certify.PDelta.check_sound`: `check b = true` implies there exists a unique exact zero
+  `δ*` of `F(ũ + δ) = 0` in the closed ball `‖δ‖₂ ≤ r` (proved via Mathlib's Banach
+  fixed-point theorem on `T(δ) = −J⁻¹(F(ũ) + q(δ, δ))`), and it is the unique zero in the
+  open uniqueness ball `‖δ‖₂ < μ / (2 β)` (all `δ` when `β = 0`).
+* `Certify.PDelta.check_sound_stability`: when `stability` is present and `check b = true`,
+  the exact equilibrium state `u* = ũ + δ*` additionally satisfies
+  `xᵀ (K + K_G(u*))_FF x ≥ margin · ‖x‖₂²` for every `x` (connecting directly to
+  `pdelta_exact_solution_stability_margin` in `verify/Certify/PDelta.lean`).
+
 ### Provenance
 
 Every bundle (linear `v2`, plastic, combination) carries
@@ -1021,7 +1057,9 @@ Honesty test (`tests/certify_nonlinear.rs`): the exact fixed point of the same m
 Newton's method with double-double residuals. The underlying mathematical soundness theorems
 (amplification coercivity, coercive Jacobian inverse norm bound, quadratic Newton–Kantorovich
 contraction & uniqueness radius, exact-solution stability margin, and the Gram/Gershgorin
-bridge) are formalized in Lean in `verify/Certify/PDelta.lean`.
+bridge) are formalized in Lean in `verify/Certify/PDelta.lean`, and exported bundles
+(`stabileo.pdelta-certificate.v1`) are checked independently by `lake exe certcheck`
+(`verify/Certify/PDeltaCheck.lean`, soundness proved in `verify/Certify/PDeltaSound.lean`).
 
 ## Response spectrum (SRSS / CQC)
 
