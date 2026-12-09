@@ -188,8 +188,20 @@ def execute_claimed_run(
     preset = PRESETS[preset_name]
     problems = parse_open_problems(lean_root / "structlean" / "OPEN_PROBLEMS.md")
     by_id = {p.problem_id.upper(): p for p in problems}
+    useful_path = lean_root / "structlean" / "USEFUL_TARGETS.md"
+    if useful_path.is_file():
+        for prob in parse_open_problems(useful_path):
+            by_id.setdefault(prob.problem_id.upper(), prob)
     target_key = str(run["problem"]).upper()
-    target_problems = problems if target_key == "ALL" else ([by_id[target_key]] if target_key in by_id else [])
+    if target_key == "ALL":
+        target_problems = problems
+    elif "," in target_key:
+        parts = [tok.strip() for tok in target_key.split(",") if tok.strip()]
+        target_problems = [by_id[tok] for tok in dict.fromkeys(parts) if tok in by_id] if all(
+            tok in by_id for tok in parts
+        ) else []
+    else:
+        target_problems = [by_id[target_key]] if target_key in by_id else []
     if not target_problems:
         _complete_with_retry(
             client,

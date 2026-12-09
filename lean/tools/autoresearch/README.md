@@ -62,7 +62,24 @@ source ~/.config/stabileo/autoresearch.env
 - **Hardware auto-selected:** Vast.ai `RTX 6000Ada` (49 GB VRAM, `$0.616/hr`, `vllm/vllm-openai:v0.19.0`).
 - **Boot time:** `556s` cold boot to `/v1/models` ready (28.51 GiB FP8 weights loaded in `140s`).
 - **Result:** Proved the `OP-07` draft statement (`op07_hsr_moving_load_resonance_and_cancellation`) on attempt `r1.s2` (`6,254` completion tokens, `307.5s`), verified cleanly by Lean 4.34.1 + Mathlib v4.34.1 (`0 sorry`, axioms `[propext, Classical.choice, Quot.sound]`), then verified forced-close continuation + signature guard on `OP-09` and auto-destroyed the GPU cleanly upon hitting the daily GPU minute cap (`$0.28` for the proving session).
-- **Scope honesty note:** In `lean/structlean/OPEN_PROBLEMS.md`, `OP-07` is a draft statement whose part (1) proves the resonant geometric-series bound `(1 - r^M)/(1 - r) < 1/(1 - r)` while part (2) is a `True` placeholder; this run validates the automatic Vast.ai + Goedel-Prover-V3 verification pipeline end-to-end rather than solving the full moving-load bridge ODE.
+- **Scope honesty note:** The 2026-12-07 benchmark ran on the earlier `OP-07` draft statement whose part (1) proved the resonant geometric-series bound `(1 - r^M)/(1 - r) < 1/(1 - r)` while part (2) had a `True` placeholder (since tightened in `OPEN_PROBLEMS.md` to require the actual zero-residual odd-harmonic cancellation integrals for `j ≥ 1`); this run validated the automatic Vast.ai + Goedel-Prover-V3 verification pipeline end-to-end.
+
+## Curated Useful-Theorem Target Pack (`structlean/USEFUL_TARGETS.md`)
+
+For high-yield GPU proving runs aimed directly at commit-worthy Stabileo solver certificates (`CERT-01`…`CERT-08`), decomposed structural mechanics (`BLAST-01`…`BLAST-04`, `HSR-01`…`HSR-02`, `DAM-01`…`DAM-02`), and unclosed building-code audit theorems (`CODE-01`…`CODE-04`), pass `--problems-file structlean/USEFUL_TARGETS.md`:
+
+```bash
+# List and compile-verify every target stub locally before spending GPU budget
+python3 -m tools.autoresearch problems --problems-file structlean/USEFUL_TARGETS.md --check-stubs
+
+# Run Goedel-Prover-V3-FP8 against the curated useful-theorem target pack
+python3 -m tools.autoresearch run \
+  --preset vast-goedel-v3-fp8 \
+  --problems-file structlean/USEFUL_TARGETS.md \
+  --problem ALL --loop-until-budget \
+  --workers 4 --rounds 3 --samples 4 \
+  --max-usd-per-run 15.00 --max-usd-per-day 15.00 --max-gpu-minutes-per-day 1800
+```
 
 ## Other Presets (from `lean/`)
 

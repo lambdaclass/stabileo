@@ -289,19 +289,18 @@ excited by M axles spaced at distance d moving at speed v > 0 across span L > 0.
 theorem op07_hsr_moving_load_resonance_and_cancellation
     {L d ω ζ v : ℝ} (hL : 0 < L) (hd : 0 < d) (hω : 0 < ω)
     (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hv : 0 < v) (M : ℕ) (hM : 1 ≤ M) :
-    let ω_d := ω * Real.sqrt (1 - ζ ^ 2)
     let Ω := Real.pi * v / L -- bridge transit angular frequency
     -- (1) Exact geometric-series envelope at resonant speed v_res = ω d / (2 π k)
     (∀ k : ℕ, 1 ≤ k → v = ω * d / (2 * Real.pi * (k : ℝ)) →
       let r := Real.exp (-ζ * ω * d / v)
-      -- Cumulative resonant factor bounded sharply by (1 - r^M) / (1 - r) < 1 / (1 - r)
+      -- Cumulative resonant sum equals (1 - r^M) / (1 - r) and is strictly bounded by 1 / (1 - r)
+      (∑ m ∈ Finset.range M, r ^ m) = (1 - r ^ M) / (1 - r) ∧
       (1 - r ^ M) / (1 - r) < 1 / (1 - r)) ∧
-    -- (2) Exact cancellation speed condition: when L / v = (2 j + 1) π / ω_d at ζ = 0,
+    -- (2) Exact cancellation speed condition: when L / v = (2 j + 1) π / ω (j ≥ 1) at ζ = 0,
     -- each axle leaves zero residual free-vibration energy after exiting the span!
-    (∀ j : ℕ, Ω = ω / (2 * (j : ℝ) + 1) →
+    (∀ j : ℕ, 1 ≤ j → Ω = ω / (2 * (j : ℝ) + 1) →
       (∫ s in (0 : ℝ)..(L / v), Real.sin (Ω * s) * Real.cos (ω * (L / v - s))) ^ 2 +
-      (∫ s in (0 : ℝ)..(L / v), Real.sin (Ω * s) * Real.sin (ω * (L / v - s))) ^ 2 = 0 →
-      True) := by
+      (∫ s in (0 : ℝ)..(L / v), Real.sin (Ω * s) * Real.sin (ω * (L / v - s))) ^ 2 = 0) := by
   sorry
 ```
 
@@ -316,25 +315,38 @@ theorem op07_hsr_moving_load_resonance_and_cancellation
 - **Formal Lean 4 Target Statement:**
 
 ```lean
+/-- Exact single-swing minimum L² energy kernel on `[-L, L]` (Paper 6, `RockingOverturning.C_swing`). -/
+noncomputable def op08SwingEnergy (x y L : ℝ) : ℝ :=
+  (2 * Real.sinh L - (x + y) * Real.cosh L) ^ 2 / (Real.sinh L * Real.cosh L + L) +
+  (x - y) ^ 2 * Real.sinh L ^ 2 / (Real.sinh L * Real.cosh L - L)
+
 /-- OP-08: Exact finite-duration rocking overturning threshold r_c(T) > 1/2 and sharp
 time-budgeted multi-impact floor E_*(r, T) > E_*(r, ∞) for Housner's rocking block. -/
 theorem op08_finite_duration_rocking_optimality
     {T : ℝ} (hT : 0 < T) :
     -- (1) For every finite duration T > 0, there exists a strictly shifted restitution
-    -- threshold r_c(T) ∈ (1/2, 1) below which zero-impact overturning is strictly optimal
-    ∃ rc_T : ℝ, 1 / 2 < rc_T ∧ rc_T < 1 ∧
-      -- Below r_c(T), every finite-duration K-impact chain with total duration ≤ T
-      -- requires strictly more energy than the finite-duration 0-impact floor 2 / tanh(T)
-      (∀ (r : ℝ), 0 < r → r ≤ rc_T →
+    -- threshold r_c(T) ∈ (1/2, 1) below which zero-impact overturning is optimal
+    -- among all finite-duration K-impact chains fitting strictly inside [0, T]
+    (∃ rc_T : ℝ, 1 / 2 < rc_T ∧ rc_T < 1 ∧
+      ∀ (r : ℝ), 0 < r → r ≤ rc_T →
         ∀ (K : ℕ) (L : Fin K → ℝ) (v : Fin (K + 1) → ℝ),
           (∀ j, 0 < L j) →
-          2 * (∑ j : Fin K, L j) ≤ T →
+          (∀ j, 0 ≤ v j) →
+          2 * (∑ j : Fin K, L j) < T →
           v 0 = 0 →
-          2 / Real.tanh T ≤
-            (∑ j : Fin K, (v j.succ - r * v j.castSucc) ^ 2 / (2 * L j)) +
-            2 * max 0 (1 - r * v ⟨K, Nat.lt_succ_self K⟩) ^ 2) ∧
-      -- (2) As T → ∞, the finite-duration threshold converges to Paper 6's r_c = 1/2
-      True := by
+          2 / (1 - Real.exp (-2 * T)) ≤
+            (∑ j : Fin K, op08SwingEnergy (r * v j.castSucc) (v j.succ) (L j)) +
+            2 * (max 0 (1 - r * v ⟨K, Nat.lt_succ_self K⟩)) ^ 2 /
+              (1 - Real.exp (-2 * (T - 2 * ∑ j : Fin K, L j)))) ∧
+    -- (2) As T → ∞, the shifted threshold converges to Paper 6's r_c = 1/2:
+    -- for every r ∈ (1/2, 1), sufficiently long finite durations T' admit a 1-impact
+    -- chain strictly beating the finite-duration 0-impact floor 2 / (1 - e^{-2T'}).
+    (∀ r : ℝ, 1 / 2 < r → r < 1 →
+      ∃ T0 : ℝ, 0 < T0 ∧ ∀ T' : ℝ, T0 ≤ T' →
+        ∃ (L v1 : ℝ), 0 < L ∧ 2 * L < T' ∧ 0 < v1 ∧
+          op08SwingEnergy 0 v1 L +
+            2 * (max 0 (1 - r * v1)) ^ 2 / (1 - Real.exp (-2 * (T' - 2 * L))) <
+          2 / (1 - Real.exp (-2 * T'))) := by
   sorry
 ```
 

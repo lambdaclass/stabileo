@@ -13,7 +13,7 @@ from .config import PRESETS, BudgetPolicy, RunConfig
 from .ledger import StateLockError, StateStore
 from .providers import ProviderError, VastGPUManager
 from .runner import run_problems_loop
-from .verifier import parse_open_problems
+from .verifier import parse_open_problems, resolve_problems_path, verify_problem_stub
 from .worker import WorkerError, run_worker_loop
 
 
@@ -90,11 +90,32 @@ def cmd_presets(_store: StateStore, _args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_problems(lean_root: Path) -> int:
-    problems = parse_open_problems(lean_root / "structlean" / "OPEN_PROBLEMS.md")
+def cmd_problems(lean_root: Path, args: argparse.Namespace) -> int:
+    problems_path = resolve_problems_path(lean_root, getattr(args, "problems_file", None))
+    if not problems_path.is_file():
+        print(f"Problems file not found: {problems_path}", file=sys.stderr)
+        return 2
+    problems = parse_open_problems(problems_path)
+    if not problems:
+        print(f"No Lean targets parsed from: {problems_path}", file=sys.stderr)
+        return 2
+    check_stubs = bool(getattr(args, "check_stubs", False))
+    timeout_s = int(getattr(args, "lean_timeout", 120))
+    if timeout_s < 1:
+        print("Invalid --lean-timeout: must be >= 1", file=sys.stderr)
+        return 2
+    failed = 0
     for prob in problems:
-        print(f"  {prob.problem_id:6s} [{prob.difficulty:22s}] {prob.theorem_name} — {prob.title}")
-    return 0
+        if check_stubs:
+            res = verify_problem_stub(lean_root, prob, timeout_s=timeout_s)
+            tag = "OK" if res.ok else f"FAIL ({res.status})"
+            print(f"  {prob.problem_id:8s} [{tag:18s}] {prob.theorem_name} — {prob.title}", flush=True)
+            if not res.ok:
+                failed += 1
+                print(f"    {res.diagnostics}", file=sys.stderr, flush=True)
+        else:
+            print(f"  {prob.problem_id:8s} [{prob.difficulty:22s}] {prob.theorem_name} — {prob.title}")
+    return 1 if failed else 0
 
 
 def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int:
@@ -125,7 +146,11 @@ def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int
             print(f"Invalid {flag}: must be >= 1", file=sys.stderr)
             return 2
 
-    problems = parse_open_problems(lean_root / "structlean" / "OPEN_PROBLEMS.md")
+    problems_path = resolve_problems_path(lean_root, getattr(args, "problems_file", None))
+    if not problems_path.is_file():
+        print(f"Problems file not found: {problems_path}", file=sys.stderr)
+        return 2
+    problems = parse_open_problems(problems_path)
     by_id = {p.problem_id.upper(): p for p in problems}
     raw_problem = args.problem.strip().upper()
     if raw_problem == "ALL":
@@ -133,7 +158,7 @@ def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int
     else:
         raw_parts = raw_problem.split(",")
         if not raw_problem or any(not tok.strip() for tok in raw_parts):
-            print("Invalid --problem list: use OP-07, OP-07,OP-09, or ALL (no empty items)", file=sys.stderr)
+            print("Invalid --problem list: use OP-07, CERT-01,BLAST-03, or ALL (no empty items)", file=sys.stderr)
             return 2
         target_ids = list(dict.fromkeys(tok.strip() for tok in raw_parts))
     missing = [pid for pid in target_ids if pid not in by_id]
@@ -200,11 +225,36 @@ def build_parser() -> argparse.ArgumentParser:
     p_status.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
 
     sub.add_parser("presets", help="List built-in OpenRouter and Vast.ai presets")
-    sub.add_parser("problems", help="List open Lean 4 problems parsed from structlean/OPEN_PROBLEMS.md")
+    p_problems = sub.add_parser(
+        "problems",
+        help="List Lean 4 targets parsed from structlean/OPEN_PROBLEMS.md (or --problems-file)",
+    )
+    p_problems.add_argument(
+        "--problems-file",
+        type=Path,
+        default=None,
+        help="Target Markdown file (default: structlean/OPEN_PROBLEMS.md; e.g. structlean/USEFUL_TARGETS.md)",
+    )
+    p_problems.add_argument(
+        "--check-stubs",
+        action="store_true",
+        help="Compile-check every parsed target stub with `lake env lean` (allowing `sorry`)",
+    )
+    p_problems.add_argument("--lean-timeout", type=int, default=120, help="Per-stub timeout when using --check-stubs")
 
     p_run = sub.add_parser("run", help="Run compiler-in-the-loop Lean 4 proving with hard budget caps")
     p_run.add_argument("--preset", choices=sorted(PRESETS), default="vast-goedel-v3-fp8")
-    p_run.add_argument("--problem", default="OP-07", help="Problem ID (OP-01..OP-12, comma list like OP-07,OP-09, or ALL)")
+    p_run.add_argument(
+        "--problems-file",
+        type=Path,
+        default=None,
+        help="Target Markdown file (default: structlean/OPEN_PROBLEMS.md; e.g. structlean/USEFUL_TARGETS.md)",
+    )
+    p_run.add_argument(
+        "--problem",
+        default="OP-07",
+        help="Target ID (e.g. OP-07, CERT-01, comma list like CERT-01,BLAST-03, or ALL)",
+    )
     p_run.add_argument("--model", default="", help="Override model ID")
     p_run.add_argument("--base-url", default="", help="Override OpenAI-compatible base URL")
     p_run.add_argument("--max-dph", type=float, default=None, help="Override max Vast.ai $/hr ceiling")
@@ -304,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "presets":
         return cmd_presets(store, args)
     if args.command == "problems":
-        return cmd_problems(lean_root)
+        return cmd_problems(lean_root, args)
     if args.command == "run":
         return cmd_run(lean_root, store, args)
     if args.command == "worker":
