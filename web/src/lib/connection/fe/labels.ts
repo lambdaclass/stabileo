@@ -27,6 +27,8 @@ export function partLabel(id: string, t: Translate, name?: MemberName): string {
   if (owned) return `${partLabel(owned[1]!, t, name)} (${memberLabel(`m${owned[2]}`, t, name)})`;
   const [part, wall] = id.split('/');
   if (wall !== undefined) return `${/^m\d+$/.test(part!) ? memberLabel(part!, t, name) : partLabel(part!, t, name)} · ${WALLS.has(wall) ? t(`jointFe.wall.${wall}`) : wall}`;
+  const operation = /^(stiffener|doubler)(\d+)([ab]?)$/.exec(id);
+  if (operation) return `${t(`jointFe.part.${operation[1]}`)} ${operation[2]}${operation[3]}`;
   const rib = /^rib(\d?)([AB])$/.exec(id);
   if (rib) return `${t('jointFe.part.rib')} ${rib[1] ?? ''}${rib[2]}`.replace('  ', ' ');
   const numbered = /^([A-Za-z]+?)(\d+)$/.exec(id);

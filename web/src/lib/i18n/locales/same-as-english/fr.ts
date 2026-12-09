@@ -943,4 +943,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'jointStudy.evidence.verdictCol',
   'jointStudy.imperfection.mode',
   'jointStudy.imperfection.amplitude',
+  'jointStudy.operation.at',
 ];

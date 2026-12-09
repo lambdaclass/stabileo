@@ -10,6 +10,7 @@ import { forcesIn } from './walls';
 import { MPA, draftOf, lowest, outOf, splitClear, sameRun, type FeJointMember, type FeJointSpec } from './layout-kit';
 import { layBasePlate, layCleat, layEndPlate, layFinPlate, laySplice, layWelded } from './layouts';
 import { slipCritical } from './slip';
+import { layOperations } from '../../joint-study/operations';
 import { layGusset } from './layout-gusset';
 import { laySeat } from './layout-seat';
 import type { FeJointInput, FeSteel } from './types';
@@ -18,7 +19,7 @@ export { outOf, type FeJointMember, type FeJointSpec } from './layout-kit';
 
 export type FeLayout =
   | { input: FeJointInput; /** The members no connection holds and that carry nothing: they are left out of the model. */ left: number[] }
-  | { unsupportedKey: string; /** The member whose connection cannot be laid out. */ member?: number };
+  | { unsupportedKey: string; /** The member whose connection cannot be laid out. */ member?: number; /** The operation that cannot be laid. */ operation?: number };
 
 export const PLATE_STEEL = { fy: 240, fu: 370 };
 export const WELD_FEXX = 480;
@@ -74,6 +75,10 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
       const [key, about] = refused.split(':');
       return { unsupportedKey: key!, member: about ? Number(about) : c.member };
     }
+  }
+  if (spec.operations?.length) {
+    const refused = layOperations(d, d.spec.members, spec.operations);
+    if (refused) return { unsupportedKey: refused.refusedKey, operation: refused.operation };
   }
   const laid = (m: FeJointMember) => d.members.some((x) => x.id === `m${m.id}`);
   for (const m of d.carriers) {

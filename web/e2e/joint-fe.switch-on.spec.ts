@@ -394,6 +394,56 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
+  test('@smoke a joint takes stiffeners, a doubler and an opening, is analysed with them, and is saved to my joints to start another', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-more').click();
+    await page.getByTestId('joint-group-beamColumn').getByTestId('joint-new-beamColumnWelded').click();
+    const desk = page.getByTestId('joint-workspace');
+    const view = desk.getByTestId('joint-fe-view');
+    const plates = Number(await view.getAttribute('data-plates'));
+    const welds = Number(await view.getAttribute('data-welds'));
+
+    const ops = desk.getByTestId('joint-operations');
+    await ops.locator('..').locator('summary').click();
+    await ops.getByTestId('joint-add-stiffener').click();
+    const card = ops.getByTestId('joint-operation');
+    await expect(card).toHaveCount(1);
+    await card.getByTestId('joint-operation-at').fill('145');
+    await card.getByTestId('joint-operation-at').press('Tab');
+    await expect(view).toHaveAttribute('data-plates', String(plates + 2));
+    expect(Number(await view.getAttribute('data-welds'))).toBeGreaterThan(welds);
+    await card.getByTestId('joint-operation-sides').locator('[data-value="positive"]').click();
+    await expect(view).toHaveAttribute('data-plates', String(plates + 1));
+
+    await ops.getByTestId('joint-add-doubler').click();
+    await expect(view).toHaveAttribute('data-plates', String(plates + 2));
+    await card.nth(1).getByTestId('joint-operation-at').fill('9000');
+    await card.nth(1).getByTestId('joint-operation-at').press('Tab');
+    await expect(card.nth(1).getByTestId('joint-operation-problem')).toBeVisible();
+    await card.nth(1).getByTestId('joint-operation-remove').click();
+    await expect(card).toHaveCount(1);
+
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+    await desk.getByTestId('joint-fe-find-limit').uncheck();
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('joint-fe-verdict')).toBeVisible({ timeout: 240_000 });
+
+    await desk.getByTestId('joint-save-template').click();
+    await desk.getByTestId('joint-template-name').fill('Welded with stiffener');
+    await desk.getByTestId('joint-template-confirm').click();
+    await desk.getByTestId('joint-add').click();
+    const mine = page.getByTestId('joint-group-mine');
+    await expect(mine.getByTestId('joint-new-mine')).toContainText('Welded with stiffener');
+    await mine.getByTestId('joint-new-mine').click();
+    await expect(desk.getByTestId('joint-operations').getByTestId('joint-operation')).toHaveCount(1);
+    await expect(view).toHaveAttribute('data-plates', String(plates + 1));
+    expect(errors).toEqual([]);
+  });
+
   test('@smoke forces of a truss node that leave its node out of balance are said, balanced on the chord it bears on, and drawn', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];
