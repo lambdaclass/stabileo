@@ -1345,6 +1345,38 @@ class AutoresearchTests(unittest.TestCase):
         self.assertEqual(len(completed), 1)
         self.assertEqual(completed[0]["status"], "completed")
 
+        # Empty comma tokens must be rejected cleanly
+        bad_completed: list[dict] = []
+
+        class RejectStubClient:
+            def heartbeat(self, _run_id, _metrics):
+                return {"should_stop": False}
+
+            def complete(self, _run_id, payload):
+                bad_completed.append(payload)
+                return {}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StateStore(Path(tmp))
+            execute_claimed_run(
+                lean_root=LEAN_ROOT,
+                store=store,
+                client=RejectStubClient(),  # type: ignore[arg-type]
+                claimed={
+                    "lease_token": "lease-2",
+                    "credentials": {},
+                    "run": {
+                        "id": "run-useful-bad",
+                        "preset": "local-openai",
+                        "problem": "CERT-01,,CODE-02",
+                        "dry_run": True,
+                    },
+                },
+                run_fn=fake_run_fn,
+            )
+        self.assertEqual(bad_completed[0]["status"], "failed")
+        self.assertEqual(bad_completed[0]["stop_reason"], "unknown_problem")
+
 
 if __name__ == "__main__":
     unittest.main()

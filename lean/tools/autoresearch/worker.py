@@ -196,10 +196,14 @@ def execute_claimed_run(
     if target_key == "ALL":
         target_problems = problems
     elif "," in target_key:
-        parts = [tok.strip() for tok in target_key.split(",") if tok.strip()]
-        target_problems = [by_id[tok] for tok in dict.fromkeys(parts) if tok in by_id] if all(
-            tok in by_id for tok in parts
-        ) else []
+        raw_parts = target_key.split(",")
+        if any(not tok.strip() for tok in raw_parts):
+            target_problems = []
+        else:
+            parts = [tok.strip() for tok in raw_parts]
+            target_problems = [by_id[tok] for tok in dict.fromkeys(parts)] if all(
+                tok in by_id for tok in parts
+            ) else []
     else:
         target_problems = [by_id[target_key]] if target_key in by_id else []
     if not target_problems:

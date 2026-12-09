@@ -336,16 +336,19 @@ def verify_problem_stub(
     header = "" if re.search(r"^\s*import\s+Mathlib\b", stripped, re.MULTILINE) else "import Mathlib\n\n"
     source = header + problem.lean_block + "\n"
 
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        suffix=".lean",
-        prefix=f"autoresearch_stub_{problem.problem_id.lower().replace('-', '_')}_",
-        dir=lean_root,
-        delete=False,
-        encoding="utf-8",
-    ) as tmp:
-        tmp.write(source)
-        tmp_path = Path(tmp.name)
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".lean",
+            prefix=f"autoresearch_stub_{problem.problem_id.lower().replace('-', '_')}_",
+            dir=lean_root,
+            delete=False,
+            encoding="utf-8",
+        ) as tmp:
+            tmp.write(source)
+            tmp_path = Path(tmp.name)
+    except OSError as exc:
+        return VerifyResult(ok=False, status="lean_error", diagnostics=f"failed to create temp Lean file: {exc}")
 
     proc: subprocess.Popen[str] | None = None
     try:
