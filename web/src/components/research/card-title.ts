@@ -7,6 +7,7 @@ import { archCard } from './heyman1966/card';
 import { snapCard } from './vella2024/card';
 import { topoptStrings } from './andreassen2011/i18n';
 import { fs } from './fairclough2026/i18n';
+import { aw } from './adielsWilliams2025/i18n';
 import { strings as newmarkStrings } from './newmark1959/i18n';
 import { cqcStrings } from './cqc1981/strings';
 import { ps } from './plastic-collapse/i18n';
@@ -34,6 +35,7 @@ export function cardTitle(e: Experiment): string {
     case 'cqc-1981': return cqcStrings().title;
     case 'newmark-1959': return newmarkStrings().title;
     case 'fairclough-2026': return fs().title;
+    case 'adiels-williams-2025': return aw().title;
     case 'zmyslony-2026': return archStrings().title;
     case 'gay-neto-2014': return riserTitle[locale as keyof typeof riserTitle] ?? riserTitle.en;
     case 'heyman-1966': return (archCard[locale as keyof typeof archCard] ?? archCard.en).title;

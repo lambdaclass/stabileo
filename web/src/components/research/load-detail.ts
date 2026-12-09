@@ -9,6 +9,7 @@ export const researchDetails: Record<string, () => Promise<{ default: Component 
   '/research/metamaterials/grossman-2026': () => import('./grossman2026/SpringsPage.svelte'),
   '/research/stability/ferrari-sigmund-2025': () => import('./ferrari2025/FerrariPage.svelte'),
   '/research/form-finding/pastrana-2026': () => import('./pastrana2026/FormPage.svelte'),
+  '/research/form-finding/adiels-williams-2025': () => import('./adielsWilliams2025/AdielsWilliamsPage.svelte'),
   '/research/mechanics/biggins-2026': () => import('./biggins2026/BigginsPage.svelte'),
   '/research/mechanics/gay-neto-2014': () => import('./gayNeto2014/RiserPage.svelte'),
   '/research/stability/feher-sipos-varkonyi-2026': () => import('./feher2026/ShapePage.svelte'),
