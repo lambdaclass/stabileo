@@ -58,6 +58,8 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
       testing = !!process.env.VITEST && command === 'serve';
       const profile = testing ? unitFeatureProfile()
         : command === 'build' && process.env.VITE_E2E === '1' ? process.env.STABILEO_E2E_PROFILE || mode
+        // The desktop app ships what stabileo.com ships.
+        : mode === 'desktop' ? 'production'
         : mode;
       const declared = featuresForMode(profile, featureConfig);
       features = {
