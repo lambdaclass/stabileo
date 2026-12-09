@@ -15457,6 +15457,7 @@ const zh: Translations = {
   "jointFe.unsupported.seatWeb": "构件需要一块带自由面的腹板来贴托座的肢，竖直或倾斜不超过 25°：槽钢或角钢。",
   "jointFe.unsupported.seatLeg": "托座的肢在构件腹板上不够高，放不下螺栓：请用肢更长的角钢，或改为焊接。",
   "jointStudy.template.purlinSeat": "弦杆上的檩条",
+  "jointStudy.template.ridgePurlins": "屋脊檩条",
   "jointStudy.start.busy": "正在准备节点：读取模型的构件和内力并给出连接方案…",
   "jointStudy.start.refused": "无法提取 {nodes}：其构件均无有限元分析可建模的截面（工字钢、槽钢、T 型钢、角钢、矩形管或扁钢）。",
   "jointFe.loads": "显示荷载",

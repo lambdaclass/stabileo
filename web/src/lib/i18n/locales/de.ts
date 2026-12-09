@@ -15078,6 +15078,7 @@ const de: Translations = {
   'jointFe.unsupported.seatWeb': 'Der Stab braucht einen Steg mit freier Seite für den Schenkel des Auflagers, stehend oder höchstens 25° geneigt: ein U oder ein Winkel.',
   'jointFe.unsupported.seatLeg': 'Der Schenkel des Auflagers reicht nicht weit genug am Steg hinauf für seine Schrauben: Winkel mit längerem Schenkel verwenden oder schweißen.',
   'jointStudy.template.purlinSeat': 'Pfette auf Gurt',
+  'jointStudy.template.ridgePurlins': 'Firstpfetten',
   'jointStudy.start.busy': 'Verbindungen werden vorbereitet: Stäbe und Schnittgrößen des Modells werden gelesen und Anschlüsse vorgeschlagen…',
   'jointStudy.start.refused': '{nodes} konnte nicht übernommen werden: keiner seiner Stäbe hat ein Profil, das die FE-Analyse modelliert (I, U, T, Winkel, Rechteckrohr oder Flachstahl).',
   'jointFe.loads': 'Lasten anzeigen',
