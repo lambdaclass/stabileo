@@ -63,6 +63,7 @@ PREAMBLE_DECL_NAME_RE = re.compile(
     re.MULTILINE,
 )
 LEAN_FENCE_RE = re.compile(r"```(?:lean4?|)\s*\n([\s\S]*?)```", re.IGNORECASE)
+LEAN_UNCLOSED_FENCE_RE = re.compile(r"```(?:lean4?|)\s*\n([\s\S]+)$", re.IGNORECASE)
 
 # Only non-secret toolchain/OS variables are forwarded to `lake env lean`.
 _LEAN_ENV_ALLOWLIST = frozenset(
@@ -235,6 +236,9 @@ def extract_lean_candidate(response: str) -> str:
     if matches:
         # Prefer the last Lean fenced block (models often sketch first, then emit the final proof).
         return matches[-1].strip()
+    unclosed = LEAN_UNCLOSED_FENCE_RE.search(response)
+    if unclosed:
+        return unclosed.group(1).strip()
     return response.strip()
 
 

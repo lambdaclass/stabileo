@@ -181,6 +181,8 @@ class AutoresearchTests(unittest.TestCase):
     def test_extract_lean_candidate_prefers_last_fence(self) -> None:
         text = "Sketch:\n```lean\ntheorem a : True := by sorry\n```\nFinal:\n```lean4\ntheorem b : True := by trivial\n```"
         self.assertEqual(extract_lean_candidate(text), "theorem b : True := by trivial")
+        unclosed = "Done:\n```lean\ntheorem c : True := by trivial"
+        self.assertEqual(extract_lean_candidate(unclosed), "theorem c : True := by trivial")
 
     def test_openrouter_client_prefers_reported_usage_cost(self) -> None:
         def fake_http(_method, _url, _headers, _payload, _timeout):
