@@ -40,7 +40,13 @@ a mean-curvature index |H| / max(|H|, √(H² − K)) from a least-squares quadr
 In the browser bundle (`wasm/src/lib.rs`), spring and cable nets hand over to the Newton solve once
 the relaxation residual is below 0.1 (retried at a tenth of the residual if it fails), and a warm
 start from the previous shape that has not converged after 8 000 iterations restarts from the cold
-initial state. The validation runs relaxation and Newton separately.
+initial state. The validation runs relaxation and Newton separately. The worker records the shape
+at iterations growing by 12 % each, so the page can play back how any run formed; the precomputed
+replay (`src/bin/reproduce.rs`) records the sketch on the stepSize 1 grid the same way, at 22 %.
+
+`src/export.rs` writes the Stabileo model: every member a frame of steel tube, pinned supports, and
+1 kN/m² of surface spread to the nodes by tributary area (the film triangles for the hanging shell,
+the grid cells for the other cases). `tests/export.rs` checks that every case carries that load.
 
 ## Reference run
 

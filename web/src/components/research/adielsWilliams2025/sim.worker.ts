@@ -1,3 +1,5 @@
+export {};
+
 type Simulation = {
   topology(): string;
   positions(): Float64Array;
@@ -36,31 +38,39 @@ async function run(request: Extract<Request, { type: 'run' }>) {
   const topology = JSON.parse(sim.topology());
   if (request.warm && request.warm.length === 3 * topology.nodes) sim.set_positions(request.warm);
   self.postMessage({ type: 'topology', run: request.run, topology });
+  const send = (type: 'frame' | 'done', extra: Record<string, unknown> = {}) => {
+    const positions = new Float32Array(sim!.positions());
+    self.postMessage({ type, run: request.run, positions, iteration: sim!.iterations(), residual: sim!.residual(), ...extra }, { transfer: [positions.buffer] });
+  };
+  send('frame');
   let chunk = 20;
-  let last = 0;
-  const started = performance.now();
+  let record = 1;
+  let rested = performance.now();
+  const started = rested;
   let stalled = false;
+  let done = false;
   for (;;) {
     const t = performance.now();
-    const done = sim.step(chunk);
+    const target = Math.min(chunk, Math.max(1, record - sim.iterations()));
+    done = sim.step(target);
     const spent = performance.now() - t;
-    chunk = Math.max(5, Math.min(4000, Math.round(chunk * (25 / Math.max(spent, 1)))));
+    if (target === chunk) chunk = Math.max(5, Math.min(4000, Math.round(chunk * (25 / Math.max(spent, 1)))));
     if (current !== request.run) return;
-    const residual = sim.residual();
-    if (!(residual < 1e6)) break;
-    if (done || performance.now() - last > 80) {
-      last = performance.now();
-      self.postMessage({ type: 'frame', run: request.run, positions: sim.positions(), iteration: sim.iterations(), residual });
-    }
+    if (!(sim.residual() < 1e6)) break;
     if (done) break;
+    if (sim.iterations() >= record) {
+      send('frame');
+      record = Math.max(record + 1, Math.ceil(record * 1.12));
+    }
     if (performance.now() - started > 30000) { stalled = true; break; }
-    await pause();
-    if (current !== request.run) return;
+    if (performance.now() - rested > 30) {
+      await pause();
+      rested = performance.now();
+      if (current !== request.run) return;
+    }
   }
-  self.postMessage({
-    type: 'done', run: request.run, stalled, converged: sim.converged(), iteration: sim.iterations(), residual: sim.residual(),
-    positions: sim.positions(), history: sim.history(), fields: sim.converged() ? JSON.parse(sim.fields()) : null,
-  });
+  const converged = sim.converged();
+  send('done', { stalled, converged, seconds: (performance.now() - started) / 1000, history: sim.history(), fields: converged ? JSON.parse(sim.fields()) : null });
 }
 
 self.onmessage = async ({ data }: MessageEvent<Request>) => {

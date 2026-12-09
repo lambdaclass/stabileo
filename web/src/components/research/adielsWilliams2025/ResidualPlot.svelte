@@ -1,7 +1,7 @@
 <script lang="ts">
-  let { history, replay = null, label }: { history: number[]; replay?: number[] | null; label: string } = $props();
+  let { history, marker = null, label }: { history: number[]; marker?: number | null; label: string } = $props();
   const W = 320, H = 110, L = 34, B = 18;
-  const data = $derived(replay ?? history);
+  const data = $derived(history);
   const points = $derived.by(() => {
     const out: [number, number][] = [];
     for (let i = 0; i + 1 < data.length; i += 2) if (data[i + 1] > 0 && Number.isFinite(data[i + 1])) out.push([data[i], Math.log10(data[i + 1])]);
@@ -22,6 +22,7 @@
     {/each}
     <line x1={L} x2={W - 6} y1={y(-9)} y2={y(-9)} class="tol" />
     <path d={path} class="curve" />
+    {#if marker !== null && Number.isFinite(marker)}<line x1={x(Math.min(marker, maxIt))} x2={x(Math.min(marker, maxIt))} y1={4} y2={H - B} class="marker" />{/if}
     <text x={W - 6} y={H - 4} text-anchor="end">{Math.round(maxIt)}</text>
     <text x={L} y={H - 4}>0</text>
   </svg>
@@ -34,6 +35,7 @@
   text { font-size: 9px; fill: var(--fg-2); }
   .grid { stroke: var(--hair); stroke-width: 0.5; }
   .tol { stroke: var(--fg-2); stroke-dasharray: 3 3; stroke-width: 0.7; }
+  .marker { stroke: var(--fg); stroke-width: 1; opacity: 0.6; }
   .curve { fill: none; stroke: var(--st-accent, #4ea1ff); stroke-width: 1.5; }
   figcaption { font-size: 0.75rem; color: var(--fg-2); }
 </style>

@@ -19,14 +19,14 @@ fn main() {
         })
     };
     let mut frames = vec![frame(&relax)];
-    let mut next = 4usize;
+    let mut next = 2usize;
     loop {
         let done = relax.step(next - relax.iterations);
         frames.push(frame(&relax));
         if done {
             break;
         }
-        next = ((next as f64) * 1.45).ceil() as usize;
+        next = ((next as f64) * 1.22).ceil() as usize;
     }
     assert!(relax.converged());
     let defaults: serde_json::Map<String, serde_json::Value> = [Kind::Principal, Kind::Asymptotic, Kind::Rhombi, Kind::CableNet, Kind::HangingShell]

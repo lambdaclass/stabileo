@@ -174,7 +174,7 @@ type EngineModel = {
   loads: { type: string; data: Record<string, number> }[];
 };
 
-export function editorModel(input: EngineModel, label: string) {
+export function editorModel(input: EngineModel, label: string, loadCase = label) {
   const nodes = Object.values(input.nodes);
   const elements = Object.values(input.elements);
   const supports = Object.values(input.supports);
@@ -187,14 +187,14 @@ export function editorModel(input: EngineModel, label: string) {
     e: elements.map((e) => [e.id, 0, e.nodeI, e.nodeJ, 1, e.sectionId]),
     s: supports.map((s, i) => [i + 1, s.nodeId, 'pinned']),
     l: input.loads.map((l, i) => ({ type: 'nodal3d', data: { ...l.data, id: i + 1, caseId: 1 } })),
-    lc: [{ id: 1, name: label, type: 'dead' }],
+    lc: [{ id: 1, name: loadCase, type: 'dead' }],
     ni: [Math.max(0, ...nodes.map((p) => p.id)) + 1, 2, 2, elements.length + 1, supports.length + 1, input.loads.length + 1, 3, 1],
     _: { autoSolve: true, diagramType: 'axialColor' },
   };
 }
 
-export async function editorHash(model: string, label: string): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify(editorModel(JSON.parse(model) as EngineModel, label)));
+export async function editorHash(model: string, label: string, loadCase: string): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(editorModel(JSON.parse(model) as EngineModel, label, loadCase)));
   const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
   let binary = '';
