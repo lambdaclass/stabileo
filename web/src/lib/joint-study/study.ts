@@ -69,6 +69,8 @@ export interface JointAnalyses {
   geometric?: boolean;
   /** With `geometric`: the plates start out of true in the shape of a mode of buckling (GMNIA), from 0 for the first; the amplitude in mm, or EN 1993-1-5 C.5's min(a, b)/200 when null. */
   imperfection?: { mode: number; amplitude: number | null; reversed: boolean } | null;
+  /** With `geometric`: each plate element followed in its own frame (corotational). */
+  corotational?: boolean;
   buckling?: boolean;
   /** The moment–rotation of the connection of `member` about its axis `axis`, for a member `span` long (m), in a frame braced or not. */
   stiffness?: { member: number; axis: 'y' | 'z'; span: number; braced: boolean } | null;
@@ -152,7 +154,7 @@ function readAnalyses(raw: unknown): JointAnalyses | null {
   const stiffness = st && finite(st.member) && (st.axis === 'y' || st.axis === 'z') && finite(st.span) && st.span > 0 ? { member: st.member, axis: st.axis, span: st.span, braced: st.braced !== false } : null;
   const im = a.imperfection;
   const imperfection = im && Number.isInteger(im.mode) && im.mode >= 0 && im.mode < 20 && (im.amplitude === null || (finite(im.amplitude) && im.amplitude > 0)) ? { mode: im.mode, amplitude: im.amplitude, reversed: im.reversed === true } : null;
-  return { ...(a.geometric === true ? { geometric: true } : {}), ...(imperfection ? { imperfection } : {}), ...(a.buckling === true ? { buckling: true } : {}), ...(stiffness ? { stiffness } : {}) };
+  return { ...(a.geometric === true ? { geometric: true } : {}), ...(a.geometric === true && a.corotational === true ? { corotational: true } : {}), ...(imperfection ? { imperfection } : {}), ...(a.buckling === true ? { buckling: true } : {}), ...(stiffness ? { stiffness } : {}) };
 }
 
 const readShot = (x: unknown): x is JointShot => {
