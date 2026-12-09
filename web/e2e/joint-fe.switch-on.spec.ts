@@ -6,7 +6,8 @@
  * bolted, and is analysed with forces typed. Both are kept with the project. A column base on a
  * block of concrete in solids is analysed and its concrete shown cut through the plate. The joint
  * at the top of a column of the simple shed, where a truss chord, an eave strut and a roof brace
- * meet, is taken from the list of the solved model and drawn whole.
+ * meet, is taken from the list of the solved model and drawn whole; the gusset of its ridge is
+ * trimmed at a corner.
  */
 import type { Release } from '../src/lib/store/model.svelte';
 import { BUILD_FEATURES } from './build-features';
@@ -217,6 +218,27 @@ if (BUILD_FEATURES.proJointFe) {
     await expect(desk.getByTestId('joint-fe-failed')).toHaveCount(0);
     await desk.getByTestId('joint-fe-view-front').click();
     await expect(desk.getByTestId('joint-fe-view')).toBeVisible();
+
+    const ops = desk.getByTestId('joint-operations');
+    await ops.locator('..').locator('summary').click();
+    await ops.getByTestId('joint-add-trim').click();
+    const card = ops.locator('[data-testid="joint-operation"][data-kind="trim"]');
+    const plate = card.getByTestId('joint-operation-plate');
+    const gusset = await plate.locator('option').evaluateAll((o) => (o as HTMLOptionElement[]).map((x) => x.value).find((v) => /^gusset/.test(v)));
+    expect(gusset).toBeTruthy();
+    await plate.selectOption(gusset!);
+    await expect(card.getByTestId('joint-operation-x1')).toBeVisible();
+    await expect(card.getByTestId('joint-operation-problem')).toHaveCount(0);
+    await expect(desk.getByTestId('joint-fe-blocked')).toHaveCount(0);
+    await card.getByTestId('joint-operation-flip').click();
+    await expect(card.getByTestId('joint-operation-problem')).toBeVisible();
+    await card.getByTestId('joint-operation-flip').click();
+    await expect(card.getByTestId('joint-operation-problem')).toHaveCount(0);
+    const place = card.getByTestId('joint-operation-place');
+    await place.click();
+    await expect(place).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(place).toHaveAttribute('aria-pressed', 'false');
     expect(errors).toEqual([]);
   });
 

@@ -33,7 +33,7 @@
   import JointStability from './JointStability.svelte';
   import JointEvidence from './JointEvidence.svelte';
   import OperationsEditor from './OperationsEditor.svelte';
-  import { placed, type Operation, type Pick } from '../../../lib/joint-study/operations';
+  import { placed, trimBetween, type Operation, type Pick } from '../../../lib/joint-study/operations';
   import { stiffnessCandidates as measurable } from '../../../lib/joint-study/stiffness';
   import { jointSize } from '../../../lib/three/joint-fe-loads';
   import { modeResult } from '../../../lib/joint-study/report/stability';
@@ -54,13 +54,21 @@
   let reporting = $state(false);
   /** The operation waiting for a click on the view to be placed. */
   let placing = $state<number | null>(null);
+  /** The first point of a trim being placed, on the plate it cuts. */
+  let anchor = $state<Pick | null>(null);
+  const placeOn = (id: number | null) => { placing = id; anchor = null; };
   function placeAt(hit: Pick) {
     const op = study?.operations?.find((o) => o.id === placing);
-    if (!study || !op || !geometry) { placing = null; return; }
-    const change = placed(op, hit, geometry, study.members, study.origin);
-    if (!change) { uiStore.toast(t(op.kind === 'opening' ? 'jointStudy.operation.place.wrongPlate' : 'jointStudy.operation.place.wrongMember'), 'error'); return; }
+    if (!study || !op || !geometry) { placeOn(null); return; }
+    const first = op.kind === 'trim' ? anchor : null;
+    const change = first ? trimBetween(first, hit, geometry) : placed(op, hit, geometry, study.members, study.origin);
+    if (!change) {
+      uiStore.toast(t(first ? 'jointStudy.operation.place.samePlate' : op.kind === 'trim' ? 'jointStudy.operation.place.wrongTrim' : op.kind === 'opening' ? 'jointStudy.operation.place.wrongPlate' : 'jointStudy.operation.place.wrongMember'), 'error');
+      return;
+    }
+    if (op.kind === 'trim' && !first) { anchor = hit; return; }
     update({ operations: (study.operations ?? []).map((o) => (o.id === op.id ? ({ ...o, ...change } as Operation) : o)) });
-    placing = null;
+    placeOn(null);
   }
   function keep(v: { from: [number, number, number]; target: [number, number, number]; span: number }) {
     if (!study) return;
@@ -193,7 +201,7 @@
   const partFocus = (part: string | null) => { focus = part === null ? null : (id) => id === part || id.split(/[>#@]/).includes(part) || part.split(/[>#@]/).includes(id); };
 </script>
 
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && placing !== null) { placing = null; e.stopPropagation(); } }} />
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && placing !== null) { placeOn(null); e.stopPropagation(); } }} />
 <StudyWorkspace title={t('jointStudy.title')} testid="joint-workspace" {onclose}>
   {#snippet items()}
     {#each studies as s (s.id)}
@@ -258,7 +266,7 @@
             </details>
             <details open={!!study.operations?.length}>
               <summary>{t('jointStudy.section.operations')} <small>{study.operations?.length ?? 0}</small></summary>
-              <OperationsEditor {study} plates={operationPlates} problem={operationProblem} {placing} onplace={(id) => (placing = id)} onchange={(operations) => update({ operations })} onfocus={(parts) => (focus = parts)} />
+              <OperationsEditor {study} plates={operationPlates} problem={operationProblem} {placing} anchored={!!anchor} onplace={placeOn} onchange={(operations) => update({ operations })} onfocus={(parts) => (focus = parts)} />
             </details>
             <details open>
               <summary>{t('jointStudy.section.members')} <small>{study.members.length}</small></summary>
@@ -359,7 +367,7 @@
               {#if run?.status === 'stopped' && fresh}<p class="jw-dim">{t('jointStudy.stopped')}</p>{/if}
               <div class="jw-canvas">
                 {#if geometry}
-                  <JointFeViewer height="100%" geometry={modeView?.geometry ?? geometry} result={placing !== null ? null : modeView?.result ?? active} picking={placing !== null} onpick={placeAt} view={modeView?.view ?? view} loads={modeView ? null : loads} onkeep={keep} focus={focus ?? (failure?.parts.length ? clash : null)} legendTitle={modeView ? t('jointStudy.buckling.shape') : t(`jointFe.field.${field}`)} legendUnit={modeView ? '' : JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
+                  <JointFeViewer height="100%" geometry={modeView?.geometry ?? geometry} result={placing !== null ? null : modeView?.result ?? active} picking={placing !== null} onpick={placeAt} marker={anchor?.point ?? null} view={modeView?.view ?? view} loads={modeView ? null : loads} onkeep={keep} focus={focus ?? (failure?.parts.length ? clash : null)} legendTitle={modeView ? t('jointStudy.buckling.shape') : t(`jointFe.field.${field}`)} legendUnit={modeView ? '' : JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
                 {/if}
                 {#if running && run}
                   <div class="jw-over">

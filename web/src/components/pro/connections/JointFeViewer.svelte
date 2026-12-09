@@ -18,10 +18,12 @@
   import ContourLegend from '../../viewport/ContourLegend.svelte';
   import { t } from '../../../lib/i18n';
 
-  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null, loads = null, onkeep, picking = false, onpick }: {
+  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null, loads = null, onkeep, picking = false, onpick, marker = null }: {
     /** A click on a plate tells which, where and on which face; the view waits for one while `picking`. */
     picking?: boolean;
     onpick?: (hit: { plate: string; point: [number, number, number]; normal: [number, number, number] }) => void;
+    /** A point marked on the view, such as the first of two clicks; null for none. */
+    marker?: [number, number, number] | null;
     /** Keep the view as it is framed now, for the report; no button when not given. */
     onkeep?: (view: { from: [number, number, number]; target: [number, number, number]; span: number }) => void;
     geometry: FeJointGeometry;
@@ -164,6 +166,7 @@
     renderer?.domElement.removeEventListener('pointerdown', down);
     renderer?.domElement.removeEventListener('pointerup', up);
     if (group) disposeJointGroup(group);
+    if (mark) { mark.geometry.dispose(); (mark.material as THREE.Material).dispose(); }
     controls?.dispose();
     renderer?.dispose();
     renderer?.domElement.remove();
@@ -190,6 +193,21 @@
     if (arrows) { scene.remove(arrows); disposeJointGroup(arrows); }
     arrows = next;
     if (next) scene.add(next);
+    invalidate();
+  });
+
+  let mark: THREE.Mesh | null = null;
+  $effect(() => {
+    if (!mounted) return;
+    if (mark) { scene.remove(mark); mark.geometry.dispose(); (mark.material as THREE.Material).dispose(); mark = null; }
+    if (marker) {
+      const accent = getComputedStyle(container).getPropertyValue('--st-accent').trim() || '#e8613c';
+      mark = new THREE.Mesh(new THREE.SphereGeometry(0.012 * jointSize(geometry), 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(accent), depthTest: false }));
+      mark.renderOrder = 10;
+      mark.position.set(...marker);
+      mark.name = 'marker';
+      scene.add(mark);
+    }
     invalidate();
   });
 
