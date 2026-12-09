@@ -1,0 +1,533 @@
+{
+  "checks": [
+    {
+      "comparison": "<=",
+      "id": "relaxation-residual",
+      "metric": "Stabileo relaxation, max nodal force / mean spring force",
+      "observed": 9.747625464489483e-11,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "comparison": "<=",
+      "id": "processing-seed1-max",
+      "metric": "original Processing sketch (seed 1) vs Stabileo: max nodal distance / a over 9940 nodes",
+      "observed": 2.8484573851456122e-11,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "comparison": "<=",
+      "id": "processing-seed1-rms",
+      "metric": "original Processing sketch (seed 1) vs Stabileo: RMS nodal distance / a",
+      "observed": 2.1390076131914035e-11,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "comparison": "<=",
+      "id": "processing-seed1-residual",
+      "metric": "Processing shape (seed 1) in Stabileo's force model: max nodal force / mean spring force",
+      "observed": 3.4282949178270114e-10,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "comparison": "<=",
+      "id": "processing-seed2-max",
+      "metric": "original Processing sketch (seed 2) vs Stabileo: max nodal distance / a over 9940 nodes",
+      "observed": 2.8489355026368614e-11,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "comparison": "<=",
+      "id": "processing-seed2-rms",
+      "metric": "original Processing sketch (seed 2) vs Stabileo: RMS nodal distance / a",
+      "observed": 2.139344015121345e-11,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "comparison": "<=",
+      "id": "processing-seed2-residual",
+      "metric": "Processing shape (seed 2) in Stabileo's force model: max nodal force / mean spring force",
+      "observed": 4.662649045279788e-10,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "comparison": "<=",
+      "id": "newton-agreement",
+      "metric": "Newton on the same equations (engine sparse Cholesky) vs relaxation: max nodal distance / a",
+      "observed": 2.8571865152128588e-11,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "comparison": "<=",
+      "id": "start-paraboloid",
+      "metric": "start from the hyperbolic paraboloid instead of random points: max nodal distance / a",
+      "observed": 4.827580131394136e-11,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "comparison": "<=",
+      "id": "start-seed",
+      "metric": "random start with seed 7 instead of seed 1: max nodal distance / a",
+      "observed": 5.713309969674226e-11,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "comparison": "<=",
+      "id": "fig15-principal",
+      "metric": "Fig. 15 net: RMS twist ratio |f|/(|f|+(|e|+|g|)/2) on interior nodes (0 = principal curvature lines, 1 = asymptotic lines)",
+      "observed": 0.0068603500920572736,
+      "passed": true,
+      "tolerance": 0.1
+    },
+    {
+      "comparison": ">=",
+      "id": "fig13-asymptotic",
+      "metric": "Fig. 13 net (rotated 45 degrees): mean twist ratio on interior nodes (1 = asymptotic lines)",
+      "observed": 0.9893467484933339,
+      "passed": true,
+      "tolerance": 0.9
+    },
+    {
+      "comparison": "<=",
+      "id": "fig13-right-angle",
+      "metric": "Fig. 13 net: springs meet the constant-tension edge cable at 90 degrees, max |cos|",
+      "observed": 0.0006112133019668675,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "comparison": "<=",
+      "id": "fig13-cable-asymptotic",
+      "metric": "Fig. 13 net: edge cable curvature normal to the surface / total cable curvature, max",
+      "observed": 1.6389474068941066e-11,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "comparison": "<=",
+      "id": "refine-e-minus-g",
+      "metric": "Fig. 15 RMS (E-G)/(E+G) on interior cells decreases at every refinement n = 59, 99, 139, 179: largest ratio fine/coarse",
+      "observed": 0.8737977588782087,
+      "passed": true,
+      "tolerance": 1.0
+    },
+    {
+      "comparison": "<=",
+      "id": "refine-f",
+      "metric": "Fig. 15 RMS F/(E+G) on interior cells decreases at every refinement n = 59, 99, 139, 179: largest ratio fine/coarse",
+      "observed": 0.9277855106730121,
+      "passed": true,
+      "tolerance": 1.0
+    },
+    {
+      "comparison": "<=",
+      "id": "refine-mean-curvature",
+      "metric": "Fig. 15 RMS mean-curvature index |H|/max(|H|, sqrt(H^2-K)) on interior cells decreases at every refinement n = 59, 99, 139, 179: largest ratio fine/coarse",
+      "observed": 0.8673809349716392,
+      "passed": true,
+      "tolerance": 1.0
+    },
+    {
+      "comparison": "<=",
+      "id": "fig14-residual",
+      "metric": "Fig. 14 rhombi with edge shear kD/(2l): relaxation residual",
+      "observed": 9.901253213204113e-11,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "comparison": "<=",
+      "id": "cable-net-residual",
+      "metric": "prestressed cable net (after Fig. 17): relaxation residual",
+      "observed": 9.494768505872802e-11,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "comparison": "<=",
+      "id": "shell-residual",
+      "metric": "hanging shell with zero-length springs, isotropic film and self-weight: relaxation residual",
+      "observed": 8.920445475057909e-11,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "comparison": ">=",
+      "id": "shell-tension",
+      "metric": "hanging shell: smallest principal membrane stress (springs + isotropic film) / k, must stay tensile",
+      "observed": 0.06902906529063929,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "comparison": "<=",
+      "id": "engine-balance",
+      "metric": "production engine (solve_3d), inverted shell as a frame gridshell under its formfinding weight: |sum of reactions + loads| / loads",
+      "observed": 8.788099462402482e-15,
+      "passed": true,
+      "tolerance": 1e-8
+    }
+  ],
+  "observations": {
+    "cable_net": {
+      "cable_normal_curvature": {
+        "count": 0,
+        "max": 0.0,
+        "max_abs": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "rms": 0.0,
+        "std": 0.0
+      },
+      "e_minus_g": {
+        "count": 3232,
+        "max": 0.38027372444465074,
+        "max_abs": 0.41578675031658097,
+        "mean": 0.0001562252903405131,
+        "min": -0.41578675031658097,
+        "rms": 0.1168031216611461,
+        "std": 0.11680301718469088
+      },
+      "edge_cosine": {
+        "count": 0,
+        "max": 0.0,
+        "max_abs": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "rms": 0.0,
+        "std": 0.0
+      },
+      "f_ratio": {
+        "count": 3232,
+        "max": 0.16962170822904998,
+        "max_abs": 0.1696217082302387,
+        "mean": -3.3105731611802764e-13,
+        "min": -0.1696217082302387,
+        "rms": 0.058900239803977086,
+        "std": 0.05890023980397715
+      },
+      "mean_curvature": {
+        "count": 3015,
+        "max": 1.0,
+        "max_abs": 1.0,
+        "mean": -0.09592295331487283,
+        "min": -0.4283433930869211,
+        "rms": 0.15016490568574126,
+        "std": 0.11553478232532545
+      },
+      "min_stress": {
+        "count": 4416,
+        "max": 0.9976246519388462,
+        "max_abs": 0.9976246519388462,
+        "mean": 0.8377196997785068,
+        "min": 0.11166597422424829,
+        "rms": 0.8458260872716755,
+        "std": 0.11682240586601123
+      },
+      "rhombus_f": {
+        "count": 0,
+        "max": 0.0,
+        "max_abs": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "rms": 0.0,
+        "std": 0.0
+      },
+      "twist": {
+        "count": 3015,
+        "max": 0.9997910944417943,
+        "max_abs": 0.9997910944417943,
+        "mean": 0.5585557674668691,
+        "min": 1.6337803039060247e-13,
+        "rms": 0.6171781089652573,
+        "std": 0.2625343269277953
+      }
+    },
+    "fig13_default_grid": {
+      "cable_normal_curvature": {
+        "count": 380,
+        "max": 1.6389474068941066e-11,
+        "max_abs": 1.6389474068941066e-11,
+        "mean": -4.911270901089319e-15,
+        "min": -1.4093672826185947e-11,
+        "rms": 3.7820339456954305e-12,
+        "std": 3.782030756856781e-12
+      },
+      "e_minus_g": {
+        "count": 8464,
+        "max": 0.19579493388480432,
+        "max_abs": 0.19579493388480432,
+        "mean": 2.0757147033744066e-17,
+        "min": -0.19579493388480249,
+        "rms": 0.04680677114227459,
+        "std": 0.0468067711422746
+      },
+      "edge_cosine": {
+        "count": 380,
+        "max": 0.0006112133019668675,
+        "max_abs": 0.0006112133019668675,
+        "mean": 0.000024019988552508557,
+        "min": 1.9255075881796646e-6,
+        "rms": 0.0000798741712717386,
+        "std": 0.00007617692161202365
+      },
+      "f_ratio": {
+        "count": 8464,
+        "max": -0.004127482085005786,
+        "max_abs": 0.19939138083569918,
+        "mean": -0.02905960681351791,
+        "min": -0.19939138083569918,
+        "rms": 0.03519013353787495,
+        "std": 0.01984652992986972
+      },
+      "mean_curvature": {
+        "count": 8281,
+        "max": -0.008898212467139588,
+        "max_abs": 0.3182133783552408,
+        "mean": -0.05722327028956617,
+        "min": -0.3182133783552408,
+        "rms": 0.0677750177011217,
+        "std": 0.036317356205464765
+      },
+      "min_stress": {
+        "count": 9604,
+        "max": 0.9941569477580996,
+        "max_abs": 0.9941569477580996,
+        "mean": 0.9281611925849875,
+        "min": 0.4002085906849342,
+        "rms": 0.9296187507127631,
+        "std": 0.05203673948251764
+      },
+      "rhombus_f": {
+        "count": 0,
+        "max": 0.0,
+        "max_abs": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "rms": 0.0,
+        "std": 0.0
+      },
+      "twist": {
+        "count": 8281,
+        "max": 0.9999999999998951,
+        "max_abs": 0.9999999999998951,
+        "mean": 0.9893467484933339,
+        "min": 0.94495778395823,
+        "rms": 0.9893922610275528,
+        "std": 0.00948985916043298
+      }
+    },
+    "fig14_default_grid": {
+      "cable_normal_curvature": {
+        "count": 0,
+        "max": 0.0,
+        "max_abs": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "rms": 0.0,
+        "std": 0.0
+      },
+      "e_minus_g": {
+        "count": 8464,
+        "max": 0.17994775999266932,
+        "max_abs": 0.17994775999266932,
+        "mean": 1.4838340567572992e-17,
+        "min": -0.17994775999263485,
+        "rms": 0.035673125288943265,
+        "std": 0.03567312528894327
+      },
+      "edge_cosine": {
+        "count": 0,
+        "max": 0.0,
+        "max_abs": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "rms": 0.0,
+        "std": 0.0
+      },
+      "f_ratio": {
+        "count": 8464,
+        "max": 0.28107655881532306,
+        "max_abs": 0.28107655881532306,
+        "mean": 0.25198489368531846,
+        "min": -0.141690634401234,
+        "rms": 0.25579014127590893,
+        "std": 0.04395690762949503
+      },
+      "mean_curvature": {
+        "count": 8281,
+        "max": 0.5623003856637102,
+        "max_abs": 0.5623003856637102,
+        "mean": 0.5063219674574692,
+        "min": -0.19902056435098647,
+        "rms": 0.5130822861482526,
+        "std": 0.08301504459502153
+      },
+      "min_stress": {
+        "count": 9604,
+        "max": 0.9778994241894597,
+        "max_abs": 0.9778994241894597,
+        "mean": 0.5753859760830884,
+        "min": 0.40700225018603087,
+        "rms": 0.5787719477042976,
+        "std": 0.06251356633833394
+      },
+      "rhombus_f": {
+        "count": 8464,
+        "max": 0.41372928945255444,
+        "max_abs": 0.789702315050664,
+        "mean": 0.35636149441499154,
+        "min": -0.789702315050664,
+        "rms": 0.3611081331142307,
+        "std": 0.05835725404402933
+      },
+      "twist": {
+        "count": 8281,
+        "max": 0.9999999999999244,
+        "max_abs": 0.9999999999999244,
+        "mean": 0.9647000747054725,
+        "min": 0.9143970573077764,
+        "rms": 0.9650060707248014,
+        "std": 0.024299843599857842
+      }
+    },
+    "fig15_default_grid": {
+      "cable_normal_curvature": {
+        "count": 0,
+        "max": 0.0,
+        "max_abs": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "rms": 0.0,
+        "std": 0.0
+      },
+      "e_minus_g": {
+        "count": 8321,
+        "max": -0.0014753870918976463,
+        "max_abs": 0.20387318537378707,
+        "mean": -0.024509186903330326,
+        "min": -0.20387318537378707,
+        "rms": 0.030699958488433435,
+        "std": 0.018487487891250997
+      },
+      "edge_cosine": {
+        "count": 0,
+        "max": 0.0,
+        "max_abs": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "rms": 0.0,
+        "std": 0.0
+      },
+      "f_ratio": {
+        "count": 8321,
+        "max": 0.041935276481661954,
+        "max_abs": 0.041935276481668296,
+        "mean": -9.20622338799343e-18,
+        "min": -0.041935276481668296,
+        "rms": 0.009853155089910786,
+        "std": 0.009853155089910786
+      },
+      "mean_curvature": {
+        "count": 8064,
+        "max": -0.0018865964161709783,
+        "max_abs": 0.2191141136976236,
+        "mean": -0.025396896399264325,
+        "min": -0.2191141136976236,
+        "rms": 0.03223216884526599,
+        "std": 0.01984717515806147
+      },
+      "min_stress": {
+        "count": 9661,
+        "max": 0.9991694379400908,
+        "max_abs": 0.9991694379400908,
+        "mean": 0.9682600907961233,
+        "min": 0.4196296832470714,
+        "rms": 0.9686737474809779,
+        "std": 0.028305929243239745
+      },
+      "rhombus_f": {
+        "count": 0,
+        "max": 0.0,
+        "max_abs": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "rms": 0.0,
+        "std": 0.0
+      },
+      "twist": {
+        "count": 8064,
+        "max": 0.02706613650805119,
+        "max_abs": 0.02706613650805119,
+        "mean": 0.005013385772220355,
+        "min": 1.3127253214220706e-6,
+        "rms": 0.0068603500920572736,
+        "std": 0.004682986919102885
+      }
+    },
+    "gridshell": {
+      "bending_ratio_formfound": 0.8286015424349854,
+      "bending_ratio_same_rise_surface": 1.816315284361612,
+      "max_axial_kN": 70.39869168303538,
+      "note": "max |M| / (max |N| * radius of gyration) for the same bars, supports and nodal weight; the comparison surface is z = rise*(1-(x/a)^2)(1-(y/b)^2) on the same plan grid"
+    },
+    "newton_iterations": 2,
+    "refinement": [
+      {
+        "eMinusGMean": -0.04295856691225727,
+        "eMinusGRms": 0.04874767692406594,
+        "fRms": 0.011600757483080266,
+        "iterations": 3450,
+        "meanCurvatureRms": 0.05290359309135444,
+        "n": 59,
+        "nodes": 1864,
+        "stepSize": 1,
+        "twistRms": 0.00947711157912076
+      },
+      {
+        "eMinusGMean": -0.03048724050070577,
+        "eMinusGRms": 0.03680867901944228,
+        "fRms": 0.010763014705633392,
+        "iterations": 3488,
+        "meanCurvatureRms": 0.039094404561846686,
+        "n": 99,
+        "nodes": 5104,
+        "stepSize": 2,
+        "twistRms": 0.007948666833487968
+      },
+      {
+        "eMinusGMean": -0.024509186843875506,
+        "eMinusGRms": 0.030699958447764075,
+        "fRms": 0.009853155088370914,
+        "iterations": 7785,
+        "meanCurvatureRms": 0.03223216880092762,
+        "n": 139,
+        "nodes": 9944,
+        "stepSize": 3,
+        "twistRms": 0.006860350095461829
+      },
+      {
+        "eMinusGMean": -0.020893857145900196,
+        "eMinusGRms": 0.026825554889310377,
+        "fRms": 0.009100212203696377,
+        "iterations": 14558,
+        "meanCurvatureRms": 0.027957568710712297,
+        "n": 179,
+        "nodes": 16384,
+        "stepSize": 4,
+        "twistRms": 0.006091774378497887
+      }
+    ],
+    "relaxation_iterations": 10006
+  },
+  "scope": "Original Processing sketch (Fig. 15 geometry) run unmodified in its numerical part with fixed seeds; Stabileo relaxation and Newton on the same equations; paper properties for Figs. 13-15; variants after Figs. 1-4 and 17 checked for equilibrium only"
+}
