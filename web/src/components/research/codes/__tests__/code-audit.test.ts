@@ -307,7 +307,7 @@ describe('page', () => {
     expect(body).toContain('data-testid="proof-lab"');
     const strip = body.match(/data-testid="ca-stats"[\s\S]*?<\/dl>/)![0];
     expect(attrs(strip, 'data-stat')).toEqual(['mechanics', 'ai', 'software', 'codes']);
-    for (const value of [(1680).toLocaleString(locale), '1', '260', '61']) expect(strip).toMatch(new RegExp(`<dd[^>]*>${value}</dd>`));
+    for (const value of [(1680).toLocaleString(locale), '1', '279', '61']) expect(strip).toMatch(new RegExp(`<dd[^>]*>${value}</dd>`));
     expect(attrs(body, 'data-code-tab')).toEqual([...CODE_BROWSER_TABS]);
     expect(attrs(body, 'data-top-cliff')).toEqual(TOP_CLIFFS.map((c) => c.id));
     expect(attrs(body, 'data-role-tab')).toEqual([...ROLE_TABS]);
