@@ -72,7 +72,7 @@
       <div class="op-head">
         <strong>{kindLabel(op.kind)} {op.id}</strong>
         {#if onplace}
-          <button type="button" class="op-place" aria-pressed={placing === op.id} onclick={() => onplace(placing === op.id ? null : op.id)} title={t('jointStudy.operation.place.hint')} data-testid="joint-operation-place">⌖ {placing === op.id ? t(op.kind === 'trim' ? (anchored ? 'jointStudy.operation.trim.second' : 'jointStudy.operation.trim.first') : 'jointStudy.operation.placing') : t('jointStudy.operation.place')}</button>
+          <button type="button" class="op-place" aria-pressed={placing === op.id} onclick={() => onplace(placing === op.id ? null : op.id)} title={t('jointStudy.operation.place.hint')} data-anchored={placing === op.id && anchored ? 'true' : undefined} data-testid="joint-operation-place">⌖ {placing === op.id ? t(op.kind === 'trim' ? (anchored ? 'jointStudy.operation.trim.second' : 'jointStudy.operation.trim.first') : 'jointStudy.operation.placing') : t('jointStudy.operation.place')}</button>
         {/if}
         <button type="button" class="op-x" onclick={() => remove(op)} aria-label={t('jointStudy.operation.remove')} data-testid="joint-operation-remove">×</button>
       </div>

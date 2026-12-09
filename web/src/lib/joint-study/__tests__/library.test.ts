@@ -42,6 +42,12 @@ describe('a joint saved as a template', () => {
     expect('source' in t || 'gallery' in t).toBe(false);
   });
 
+  it('names the plate of an opening or a trim after its member renumbered, as the layout names it', () => {
+    const s = fromModel();
+    const t = toTemplate({ ...s, operations: [{ kind: 'trim', id: 3, part: 'gusset~37', from: [0, 0], to: [20, 20], keep: 1 }, { kind: 'opening', id: 4, part: 'endPlate', shape: 'circle', at: [0, 0], size: [10, 10] }] });
+    expect(t.operations!.map((o) => ('part' in o ? o.part : null))).toEqual(['gusset~3', 'endPlate']);
+  });
+
   it('starts a study as it was, and is kept, replaced by name, listed newest first and removed', () => {
     const storage = new Memory();
     const first = saveTemplate(fromModel(), 'Extended end plate', storage as unknown as Storage, new Date('2026-12-08T10:00:00Z'));

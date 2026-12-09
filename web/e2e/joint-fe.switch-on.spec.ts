@@ -232,6 +232,7 @@ if (BUILD_FEATURES.proJointFe) {
     await expect(desk.getByTestId('joint-fe-blocked')).toHaveCount(0);
     await card.getByTestId('joint-operation-flip').click();
     await expect(card.getByTestId('joint-operation-problem')).toBeVisible();
+    await expect(desk.getByTestId('joint-fe-view'), 'the joint is still seen while its trim is refused').toBeVisible();
     await card.getByTestId('joint-operation-flip').click();
     await expect(card.getByTestId('joint-operation-problem')).toHaveCount(0);
     const place = card.getByTestId('joint-operation-place');
@@ -239,6 +240,20 @@ if (BUILD_FEATURES.proJointFe) {
     await expect(place).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Escape');
     await expect(place).toHaveAttribute('aria-pressed', 'false');
+
+    const x1 = card.getByTestId('joint-operation-x1');
+    const before = await x1.inputValue();
+    const box = (await desk.getByTestId('joint-fe-view').boundingBox())!;
+    for (const [fx, fy] of [[0.27, 0.5], [0.3, 0.53], [0.62, 0.5], [0.58, 0.53], [0.35, 0.5], [0.45, 0.5], [0.4, 0.55], [0.5, 0.56]] as const) {
+      await place.click();
+      await page.mouse.click(box.x + fx * box.width, box.y + fy * box.height);
+      if ((await place.getAttribute('data-anchored')) === 'true') await page.mouse.click(box.x + (fx + 0.025) * box.width, box.y + (fy + 0.01) * box.height);
+      if ((await place.getAttribute('aria-pressed')) === 'false') break;
+      await page.keyboard.press('Escape');
+    }
+    await expect(place).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => x1.inputValue(), 'two clicks on the plate mark the line').not.toBe(before);
+    await expect(desk.getByTestId('joint-fe-view')).toBeVisible();
     expect(errors).toEqual([]);
   });
 

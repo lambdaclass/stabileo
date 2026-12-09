@@ -131,13 +131,16 @@ function keptBy(from: Flat, to: Flat, keep: 1 | -1): ((p: Flat) => number) | nul
   return (p) => (keep * (dx * (p[1] - from[1]) - dy * (p[0] - from[0]))) / length;
 }
 
+/** A corner closer to the line than this is on it, so the cut leaves no edge too short to mesh. */
+const ON_LINE = 5e-4;
+
 /**
  * An outline with what lies on the negative side of `side` cut away, or the key of why it cannot be:
  * the line misses the plate, takes it all, or crosses it more than once and would leave it in pieces.
  */
 export function trimOutline(outline: readonly Flat[], side: (p: Flat) => number): Flat[] | string {
   const s = outline.map(side);
-  const signs = s.filter((x) => Math.abs(x) > 1e-9).map(Math.sign);
+  const signs = s.filter((x) => Math.abs(x) > ON_LINE).map(Math.sign);
   if (!signs.some((x) => x < 0)) return 'jointStudy.operation.refused.trimMisses';
   if (!signs.some((x) => x > 0)) return 'jointStudy.operation.refused.trimAll';
   let changes = 0;
@@ -146,13 +149,13 @@ export function trimOutline(outline: readonly Flat[], side: (p: Flat) => number)
   const out: Flat[] = [];
   outline.forEach((q, i) => {
     const j = (i + 1) % outline.length, r = outline[j]!, sq = s[i]!, sr = s[j]!;
-    if (sq >= -1e-9) out.push(q);
-    if ((sq > 1e-9 && sr < -1e-9) || (sq < -1e-9 && sr > 1e-9)) {
+    if (sq >= -ON_LINE) out.push(q);
+    if ((sq > ON_LINE && sr < -ON_LINE) || (sq < -ON_LINE && sr > ON_LINE)) {
       const t = sq / (sq - sr);
       out.push([q[0] + t * (r[0] - q[0]), q[1] + t * (r[1] - q[1])]);
     }
   });
-  const kept = out.filter((q, i) => Math.hypot(q[0] - out[(i + 1) % out.length]![0], q[1] - out[(i + 1) % out.length]![1]) > 1e-6);
+  const kept = out.filter((q, i) => Math.hypot(q[0] - out[(i + 1) % out.length]![0], q[1] - out[(i + 1) % out.length]![1]) > ON_LINE);
   if (kept.length < 3 || Math.abs(area(kept)) < 1e-3 * Math.abs(area(outline))) return 'jointStudy.operation.refused.trimAll';
   return kept;
 }
@@ -194,12 +197,12 @@ function layTrim(d: Draft, op: Extract<Operation, { kind: 'trim' }>): string | n
   const n = cross(plate.u, plate.v);
   for (const b of d.bolts) {
     const axis = scale(b.direction, 1 / Math.hypot(...b.direction)), across = dot(axis, n);
-    if (Math.abs(across) < 0.1) continue;
+    if (Math.abs(across) < 0.5) continue;
     const t = dot(sub(plate.origin, b.position), n) / across;
     if (Math.abs(t) > 0.1) continue;
     const r = sub(add(b.position, scale(axis, t)), plate.origin);
     const at: Flat = [dot(r, plate.u), dot(r, plate.v)];
-    if (inside(at, plate.outline) && side(at) < b.holeDiameter / 2) return 'jointStudy.operation.refused.trimBolt';
+    if (inside(at, plate.outline) && !(plate.openings ?? []).some((o) => inside(at, o)) && side(at) < b.holeDiameter / 2) return 'jointStudy.operation.refused.trimBolt';
   }
   plate.outline = outline;
   return null;
@@ -340,7 +343,10 @@ export function placed(op: Operation, hit: Pick, geometry: FeJointGeometry, memb
   const plate = geometry.plates.find((p) => p.id === hit.plate);
   if (!plate) return null;
   const wall = /^m(\d+)\/(.+)$/.exec(hit.plate);
-  if (op.kind === 'trim') return wall ? null : { part: plate.id };
+  if (op.kind === 'trim') {
+    const laid = /^(?:stiffener|doubler|plate)(\d+)/.exec(plate.id);
+    return wall || (laid && Number(laid[1]) >= op.id) ? null : { part: plate.id };
+  }
   if (op.kind === 'opening') {
     if (wall || plate.part !== plate.id || /^(stiffener|doubler|plate)\d+/.test(plate.id)) return null;
     const r = sub(hit.point, plate.origin);
