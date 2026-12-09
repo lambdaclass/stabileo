@@ -7,3 +7,4 @@ import CodeContradictions.Auto.Aci31819Shear
 import CodeContradictions.Auto.Eurocode3
 import CodeContradictions.Auto.Eurocode8
 import CodeContradictions.TranscontinentalTheorems
+import CodeContradictions.ParametricAudits

@@ -137,6 +137,15 @@ theorems=(
 	Certify.Combo.case_sound
 	Certify.Combo.check_sound_disp
 	Certify.Combo.check_sound_quantities
+	# P-Delta second-order stability and Newton-Kantorovich certificates
+	Certify.pdelta_amplification_coercivity_bound
+	Certify.pdelta_coercive_jacobian_norm_bound
+	Certify.pdelta_newton_kantorovich_quadratic_contraction
+	Certify.pdelta_exact_solution_stability_margin
+	Certify.pdelta_gram_certificate_sound
+	# time-history dynamics (Newmark stability and symmetric energy identities)
+	Certify.newmark_unconditional_and_conditional_stability
+	Certify.symm_quad_form_diff
 )
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
