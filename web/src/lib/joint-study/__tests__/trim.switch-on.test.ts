@@ -38,6 +38,16 @@ describe('an outline cut along a line', () => {
     for (const q of cut) expect(0.75 - q[0] - q[1] * 0.5).toBeGreaterThanOrEqual(-1e-12);
   });
 
+  it('takes a corner within half a millimetre of the line as on it, leaving no edge too short to mesh', () => {
+    const cut = trimOutline(square, (p) => p[0] + p[1] - 1.0003);
+    if (typeof cut === 'string') throw new Error(cut);
+    for (const [i, q] of cut.entries()) {
+      const r = cut[(i + 1) % cut.length]!;
+      expect(Math.hypot(r[0] - q[0], r[1] - q[1])).toBeGreaterThan(5e-4);
+    }
+    expect(trimOutline(square, (p) => 1.0003 - p[0])).toBe('jointStudy.operation.refused.trimMisses');
+  });
+
   it('refuses a line that misses the outline, takes it all, or leaves it in pieces', () => {
     expect(trimOutline(square, (p) => 2 - p[0])).toBe('jointStudy.operation.refused.trimMisses');
     expect(trimOutline(square, (p) => p[0] - 2)).toBe('jointStudy.operation.refused.trimAll');
@@ -89,7 +99,9 @@ describe('a trim of a plate of a joint', () => {
     expect(refused(trim(2, [x1 + 0.1, y0], [x1 + 0.1, y1]))).toMatchObject({ blockedKey: 'jointStudy.operation.refused.trimMisses', operation: 2 });
     expect(refused(trim(3, [x1 + 0.1, y0], [x1 + 0.1, y1], -1))).toMatchObject({ blockedKey: 'jointStudy.operation.refused.trimAll', operation: 3 });
     expect(refused({ kind: 'trim', id: 4, part: 'endPlate', from: [10, 10], to: [10, 10], keep: 1 })).toMatchObject({ blockedKey: 'jointStudy.operation.refused.trimLine', operation: 4 });
-    expect(refused({ kind: 'trim', id: 5, part: 'nothing', from: [0, 0], to: [100, 0], keep: 1 })).toMatchObject({ blockedKey: 'jointStudy.operation.refused.trimNoPlate', operation: 5 });
+    const lost = refused({ kind: 'trim', id: 5, part: 'nothing', from: [0, 0], to: [100, 0], keep: 1 });
+    expect(lost).toMatchObject({ blockedKey: 'jointStudy.operation.refused.trimNoPlate', operation: 5 });
+    expect('geometry' in lost && lost.geometry?.plates.find((p) => p.id === 'endPlate')?.outline, 'the joint is still seen, without the trim refused').toEqual(end.outline);
     const built = buildJoint(study('beamColumn'));
     if (!('input' in built)) throw new Error(built.blockedKey);
     const n = [end.u[1] * end.v[2] - end.u[2] * end.v[1], end.u[2] * end.v[0] - end.u[0] * end.v[2], end.u[0] * end.v[1] - end.u[1] * end.v[0]];
