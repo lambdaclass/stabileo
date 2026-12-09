@@ -145,3 +145,43 @@ export function ownColumnSections(json: Json, t: Topology, clearHeight: number):
   });
   return added.length ? { ...json, sections: [...json.sections, ...added], elements } : json;
 }
+
+/**
+ * A truss's bottom chord as a section of its own, apart from the top chord: one carries the roof's
+ * compression held at every purlin, the other the uplift's held only at the tie lines, and a shared
+ * section is sized for the worse of both. A chord member is a bottom one where another chord of
+ * its truss runs above it.
+ */
+export function ownBottomChordSections(json: Json, t: Topology, clearHeight: number): Json {
+  const at = new Map(json.nodes.map((n) => [n.id, n]));
+  const chords = json.elements.flatMap((e, k) => {
+    if (t.members[k]?.role !== 'chord') return [];
+    const a = at.get(e.nodeI)!, b = at.get(e.nodeJ)!;
+    if (Math.min(a.z, b.z) < clearHeight - 1e-3 || Math.abs(a.y - b.y) > 1e-4 || Math.abs(a.x - b.x) < 1e-4) return [];
+    return [{ e, a, b }];
+  });
+  const zAt = (c: (typeof chords)[number], x: number) => {
+    const s = (x - c.a.x) / (c.b.x - c.a.x);
+    return s < -1e-6 || s > 1 + 1e-6 ? null : c.a.z + s * (c.b.z - c.a.z);
+  };
+  const bottom = new Set<number>();
+  for (const c of chords) {
+    const x = (c.a.x + c.b.x) / 2, z = (c.a.z + c.b.z) / 2;
+    if (chords.some((o) => o !== c && Math.abs(o.a.y - c.a.y) < 1e-4 && (zAt(o, x) ?? -Infinity) > z + 0.05)) bottom.add(c.e.id);
+  }
+  if (!bottom.size) return json;
+  let nextId = Math.max(0, ...json.sections.map((s) => s.id)) + 1;
+  const own = new Map<number, number>();
+  const added: Json['sections'] = [];
+  const elements = json.elements.map((e) => {
+    if (!bottom.has(e.id)) return e;
+    let id = own.get(e.sectionId);
+    if (id === undefined) {
+      id = nextId++;
+      own.set(e.sectionId, id);
+      added.push({ ...json.sections.find((s) => s.id === e.sectionId)!, id });
+    }
+    return { ...e, sectionId: id };
+  });
+  return { ...json, sections: [...json.sections, ...added], elements };
+}

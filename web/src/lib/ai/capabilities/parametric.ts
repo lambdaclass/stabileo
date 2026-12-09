@@ -14,7 +14,7 @@
  */
 import { AiActionError } from './limits';
 import { parseSite, SITE_SCHEMA, type Site } from '../site';
-import { ownColumnSections, withChordTies } from './chord-ties';
+import { ownBottomChordSections, ownColumnSections, withChordTies } from './chord-ties';
 import { isPlainObject } from './actions';
 import { t, tp } from '../../i18n';
 import {
@@ -262,7 +262,7 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
   const withGrade = grade ? { ...emitted, json: { ...emitted.json, materials: emitted.json.materials.map((m) => ({ ...m, fu: grade.fuMPa })) } } : emitted;
   const asBuilt = designedAsBuilt(withGrade.json, topology);
   const shed = spec.generator === 'shed' ? (spec.params as ShedParams) : null;
-  const g = { ...withGrade, json: shed ? ownColumnSections(withChordTies(asBuilt, topology, shed.clearHeightM), topology, shed.clearHeightM) : asBuilt };
+  const g = { ...withGrade, json: shed ? ownBottomChordSections(ownColumnSections(withChordTies(asBuilt, topology, shed.clearHeightM), topology, shed.clearHeightM), topology, shed.clearHeightM) : asBuilt };
   if (spec.deadLoad === null || spec.liveLoad === null) return g;
   const loads: GeneratedModel['json']['loads'] = [];
   let id = 1;
