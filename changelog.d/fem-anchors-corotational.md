@@ -1,0 +1,4 @@
+### Added
+#### Post-installed anchors and plates followed in their own frames (2026-12-09)
+
+A pedestal can hold anchors set in holes drilled after the concrete (`postInstalled`): their concrete breakout takes kc = 7 instead of 10 and ψc,N = 1,4 uncracked instead of 1,25 (ACI 318-25 17.6.2), and their pullout and side-face blowout, qualified by test, are left unchecked. With it and cracked concrete the breakout strength of a group comes out to the kN of a program in use on the joints compared. With the deflection followed, the plates can also be followed in their own frames (`corotational`): each element's rigid turn is taken out exactly through the exponential map of its corners' rotations, so a plate turned through any angle is unstrained and its forces balance in moment; its tangent comes from an exact Jacobian of that map. The ends, bolts and welds still tie the plates for small turns, so von Kármán stays the default.

@@ -165,6 +165,7 @@ fn mesh_plate(input: &ConnectionInput, index: usize, model: &mut Model) -> Resul
         let zone = mesh.ring[q].is_some();
         let mut element = ShellElement::new(*quad, &coords, (2 * steel + usize::from(zone)) as u32, plate.thickness, input.options.layers).map_err(|e| format!("Plate \"{}\": {e}", plate.id))?;
         element.geometric = input.options.geometric;
+        element.corotational = input.options.geometric && input.options.corotational;
         let share = 0.25 * element.area();
         model.add(Element::Shell(element));
         for k in 0..4 {
