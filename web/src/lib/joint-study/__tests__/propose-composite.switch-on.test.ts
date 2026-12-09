@@ -103,6 +103,10 @@ describe('a joint of a shed proposed from its members', () => {
     const [a, b] = ['m1', 'm2'].map((id) => built.input.members.find((m) => m.id === id)!.cut![0]);
     expect(Math.hypot(a![0] - b![0], a![1] - b![1], a![2] - b![2]), 'the cut chords stand apart').toBeGreaterThan(0.005);
     expect(built.geometry.welds.some((w) => (w.plate.startsWith('seat') && w.to.startsWith('gusset')) || (w.to.startsWith('seat') && w.plate.startsWith('gusset'))), 'a seat rests on a roof gusset').toBe(true);
+    for (const g of built.input.plates!.filter((p) => /^gusset~[56]$/.test(p.id))) {
+      const side = g.id === 'gusset~5' ? -1 : 1;
+      for (const [x, y] of g.outline) expect(side * (g.origin[0] + x * g.u[0] + y * g.v[0]), `${g.id} ends at the cut of its chord, clear of the other roof gusset`).toBeGreaterThan(0);
+    }
     for (const bolt of built.geometry.bolts) for (const p of bolt.plates.filter((x) => /^m400[12]\//.test(x))) expect(p, `${bolt.id} goes through a purlin's web only`).toMatch(/\/web$/);
   });
 
