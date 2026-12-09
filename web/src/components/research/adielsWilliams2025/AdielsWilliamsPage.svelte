@@ -51,6 +51,8 @@
   let pending: { run: number; topology: Topology | null; paced: boolean } | null = null;
   let liveKey = '';
   let liveTopology: Topology | null = null;
+  let lastConverged: { key: string; shape: Float32Array } | null = null;
+  let reduced = false;
   let debounce: ReturnType<typeof setTimeout> | undefined;
 
   const track = $derived(formation.track ?? replayTrack);
@@ -163,6 +165,7 @@
       return;
     }
     fields = data.fields;
+    if (frame) lastConverged = { key: liveKey, shape: frame.positions };
     refit();
   }
 
@@ -194,10 +197,9 @@
     exportFailed = false;
     stoppedAt = null;
     const key = topologyKey(params);
-    const current = formation.track;
-    const start = warm && converged && current?.origin === 'live' && formation.complete && liveKey === key ? Float64Array.from(finalShape(current)) : null;
+    const start = warm && lastConverged?.key === key ? Float64Array.from(lastConverged.shape) : null;
     runId += 1;
-    pending = { run: runId, topology: null, paced: !start };
+    pending = { run: runId, topology: null, paced: !start && !reduced };
     busy = true;
     converged = false;
     fields = null;
@@ -282,7 +284,7 @@
   }
 
   onMount(() => {
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     touch = matchMedia('(pointer: coarse)').matches;
     formation.start(replayTrack, { paced: !reduced, complete: true, autoLoop: innerWidth >= 600 });
     const observer = new IntersectionObserver(([entry]) => formation.setVisible(entry.isIntersecting));
@@ -400,11 +402,11 @@
           <h3>{t.resultsTitle}</h3>
           {#if liveFields}
             <dl class="summary">
-              <dt>{t.emg} · {t.interior}</dt><dd>RMS {fmt(liveFields.summary.e_minus_g.rms)}</dd>
-              <dt>{t.fr} · {t.interior}</dt><dd>RMS {fmt(liveFields.summary.f_ratio.rms)}</dd>
-              <dt>{t.hIndex}</dt><dd>RMS {fmt(liveFields.summary.mean_curvature.rms)}</dd>
+              <dt>{t.emg} · {t.interior}</dt><dd>{t.rms} {fmt(liveFields.summary.e_minus_g.rms)}</dd>
+              <dt>{t.fr} · {t.interior}</dt><dd>{t.rms} {fmt(liveFields.summary.f_ratio.rms)}</dd>
+              <dt>{t.hIndex}</dt><dd>{t.rms} {fmt(liveFields.summary.mean_curvature.rms)}</dd>
               <dt>{t.twist}</dt><dd>{fmt(liveFields.summary.twist.mean)}</dd>
-              {#if params.kind === 'hanging-shell'}<dt>{t.fields.stress}</dt><dd>min {fmt(liveFields.summary.min_stress.min)}</dd>{/if}
+              {#if params.kind === 'hanging-shell'}<dt>{t.fields.stress}</dt><dd>{t.minimum} {fmt(liveFields.summary.min_stress.min)}</dd>{/if}
             </dl>
           {:else}<p class="hint">{t.resultsPending}</p>{/if}
           <ResidualPlot history={plotHistory} marker={shownFrame.iteration} label={t.history} />
@@ -458,7 +460,6 @@
   .checks th, .checks td { border-bottom: 1px solid var(--hair); padding: 0.3rem 0.4rem; text-align: left; vertical-align: top; }
   .checks td:not(:first-child), .checks th:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .experiment :global(.sfv-mark), .experiment :global(.shell-legend), .experiment :global(.status-value) { font-size: 12px; }
-  .aw :global(.camera-controls .cam-menu-wrap), .aw :global(.camera-controls > .sfv-mode:first-of-type) { display: none; }
   .aw :global(.rs-shell-grid) { min-width: 0; }
   @media (min-width: 70rem) {
     .aw :global(.rs-shell-app) { top: 0.75rem; }
