@@ -15546,6 +15546,7 @@ const pt: Translations = {
   'jointFe.unsupported.seatWeb': 'O membro precisa de uma alma com uma face livre para a aba do apoio, em pé ou inclinada no máximo 25°: um U ou uma cantoneira.',
   'jointFe.unsupported.seatLeg': 'A aba do apoio não alcança a alma do membro o suficiente para os parafusos: use uma cantoneira de aba maior ou solde-a.',
   'jointStudy.template.purlinSeat': 'Terça sobre banzo',
+  'jointStudy.template.ridgePurlins': 'Terças de cumeeira',
   'jointStudy.start.busy': 'Preparando as ligações: lendo os membros e os esforços do modelo e propondo como uni-los…',
   'jointStudy.start.refused': 'Não foi possível tomar {nodes}: nenhum de seus membros tem um perfil que a análise por elementos finitos modele (I, U, T, cantoneira, tubo retangular ou chapa).',
   'jointFe.loads': 'Ver cargas',
