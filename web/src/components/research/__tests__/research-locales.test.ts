@@ -11,6 +11,7 @@ import { translations as shape } from '../feher2026/strings';
 import { translations as heyman } from '../heyman1966/strings';
 import { translations as snap } from '../vella2024/strings';
 import { translations as cqc } from '../cqc1981/strings';
+import { translations as hrennikoff1941 } from '../hrennikoff1941/strings';
 import { translations as turner1956 } from '../turner1956/strings';
 import { translations as timoshenko } from '../timoshenko1921/strings';
 import { translations as dk1981 } from '../derKiureghian1981/strings';
@@ -90,6 +91,7 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/mechanics/heyman-1966': [heyman],
   '/research/mechanics/vella-2024': [snap],
   '/research/benchmarks/cqc-1981': [cqc],
+  '/research/benchmarks/hrennikoff-1941': [hrennikoff1941],
   '/research/benchmarks/turner-1956': [turner1956],
   '/research/benchmarks/timoshenko-1921': [timoshenko],
   '/research/benchmarks/der-kiureghian-1981': [dk1981],

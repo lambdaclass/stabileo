@@ -187,6 +187,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/turner-1956',
   },
   {
+    paperId: 'hrennikoff-1941', path: '/research/benchmarks/hrennikoff-1941',
+    name: 'A plate made of bars', hook: "Hrennikoff's framework converges on a cantilever.",
+    thumbnail: 'research-thumbs/hrennikoff-1941.svg', thumbnailAlt: 'Hrennikoff framework of the cantilever coloured by axial force from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/hrennikoff-1941',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
