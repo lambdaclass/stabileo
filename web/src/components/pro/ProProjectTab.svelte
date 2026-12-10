@@ -123,11 +123,12 @@
    * Above the ceiling there is no link; the code is shared instead.
    */
   const currentLink = () => codeShareUrl(modelStore.snapshot(), `${location.origin}${location.pathname}`);
-  // Read outside the render: a snapshot settles a pending remesh, which writes the model.
+  // Read outside the render and once a remesh has landed: a snapshot finishes a pending remesh at once, which writes the model.
   let proLink = $state<{ url: string; length: number } | null>(null);
   $effect(() => {
     void modelStore.modelVersion;
     if (!hasModel) { proLink = null; return; }
+    if (modelStore.hasPendingWork) return;
     const wait = setTimeout(() => { proLink = currentLink(); }, 400);
     return () => clearTimeout(wait);
   });

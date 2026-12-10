@@ -505,7 +505,7 @@ export function renderedResultLayer(lists: RenderedLists, layer: THREE.Object3D 
 }
 
 export function renderedShellContour(lists: RenderedLists): boolean {
-  const painted = (o: THREE.Object3D) => o instanceof THREE.Mesh && o.userData.shellFace && !Array.isArray(o.material) &&
+  const painted = (o: THREE.Object3D) => o instanceof THREE.Mesh && o.visible && o.userData.shellFace && !Array.isArray(o.material) &&
     o.material.vertexColors && o.geometry.hasAttribute('color') && hasDrawnVertices(o.geometry);
   const contour = ({ object, material, geometry }: RenderedItem) => object instanceof THREE.Mesh && material.visible && material.opacity > 0 &&
     (object.userData.shellFace ? material.vertexColors && geometry?.hasAttribute('color') && hasDrawnVertices(geometry) : batchSources(object).some(painted));

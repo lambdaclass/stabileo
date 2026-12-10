@@ -1481,6 +1481,7 @@ function createModelStore() {
   // History integration — set externally to avoid circular import
   let _pushUndo: (() => void) | null = null;
   const _unsettled = new Set<(why: SettleReason) => void>();
+  let _pendingWork = $state(0);
   let _settling = false;
   const settlePending = (why: SettleReason = 'edit') => {
     if (_settling) return;
@@ -2642,8 +2643,12 @@ function createModelStore() {
     /** Work told before any edit, undo, restore or analysis read lands, so it can finish or know it was undone; the returned function drops it. */
     untilSettled(settle: (why: SettleReason) => void): () => void {
       _unsettled.add(settle);
-      return () => { _unsettled.delete(settle); };
+      _pendingWork = _unsettled.size;
+      return () => { _unsettled.delete(settle); _pendingWork = _unsettled.size; };
     },
+
+    /** Whether work such as a sliced remesh is still landing; reading the model now would finish it at once. */
+    get hasPendingWork(): boolean { return _pendingWork > 0; },
 
     settlePending,
 
