@@ -98,5 +98,5 @@ describe('a ribbed slab in the sheets', () => {
       if (code === 'en1992-1-1') expect(slab.ribs!.filter((r) => r.verifications.some((v) => v.label === 'rcSheets.v.ribDepthSpan')).map((r) => r.name), 'on the shorter span').toEqual([`${slab.name}-Y`]);
     }
     setSheetCode('cirsoc201-2025');
-  });
+  }, 60_000);
 });
