@@ -4,11 +4,11 @@ import { setLocale } from '../../../lib/i18n/store.svelte';
 import CommunityGrowthChart from '../community/CommunityGrowthChart.svelte';
 
 const SERIES = [
-  { date: '2026-10-10', total: 15 },
-  { date: '2026-10-25', total: 80 },
-  { date: '2026-11-07', total: 210 },
-  { date: '2026-11-22', total: 430 },
-  { date: '2026-12-07', total: 760 },
+  { date: '2026-12-10', total: 15 },
+  { date: '2026-12-25', total: 80 },
+  { date: '2027-01-07', total: 210 },
+  { date: '2027-01-22', total: 430 },
+  { date: '2027-02-06', total: 760 },
 ];
 
 describe('CommunityGrowthChart', () => {
@@ -31,11 +31,21 @@ describe('CommunityGrowthChart', () => {
     setLocale('en');
     const { body } = render(CommunityGrowthChart, { props: { points: SERIES, variant: 'compact' } });
     const axis = body.match(/class="cg-compact-axis[^"]*">([\s\S]*?)<\/span>\s*<\/span>/)![1]!;
-    expect(axis).toContain('Nov 7');
-    expect(axis).toContain('Nov 22');
-    expect(axis).toContain('Dec 7');
-    expect(axis).not.toContain('Oct 10');
+    expect(axis).toContain('Jan 7');
+    expect(axis).toContain('Jan 22');
+    expect(axis).toContain('Feb 6');
+    expect(axis).not.toContain('Dec 10');
     expect(body).toContain('class="cg-base');
+  });
+
+  it('starts on the day sign-up opened to everyone, whatever the history before it', () => {
+    setLocale('en');
+    const points = [{ date: '2026-10-26', total: 1 }, { date: '2026-11-19', total: 5 }, { date: '2026-11-20', total: 8 }, { date: '2026-11-30', total: 200 }, { date: '2026-12-10', total: 969 }];
+    const { body } = render(CommunityGrowthChart, { props: { points, variant: 'compact' } });
+    const axis = body.match(/class="cg-compact-axis[^"]*">([\s\S]*?)<\/span>\s*<\/span>/)![1]!;
+    expect(axis).toContain('Nov 20');
+    expect(axis).not.toContain('Oct 26');
+    expect(axis).not.toContain('Nov 19');
   });
 
   it('renders the full /map/ chart with range controls, Y gridlines, and keyboard-focusable SVG', () => {

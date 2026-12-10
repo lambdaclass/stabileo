@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tPublic as t, tpPublic as tp, publicI18n } from '../../../lib/i18n/store.svelte';
-  import { sliceGrowth, type CommunityGrowthPoint, type GrowthRange } from '../../../lib/community';
+  import { sliceFromOpening, type CommunityGrowthPoint, type GrowthRange } from '../../../lib/community';
 
   let {
     points,
@@ -13,8 +13,8 @@
   let range = $state<GrowthRange>('all');
   let activeIdx = $state<number | null>(null);
 
-  const fullSpanDays = $derived(sliceGrowth(points, 'all').spanDays);
-  const slice = $derived(sliceGrowth(points, variant === 'compact' ? (fullSpanDays >= 35 ? '30d' : 'all') : range));
+  const fullSpanDays = $derived(sliceFromOpening(points, 'all').spanDays);
+  const slice = $derived(sliceFromOpening(points, variant === 'compact' ? (fullSpanDays >= 35 ? '30d' : 'all') : range));
   const visible = $derived(slice.points);
   const canFilter = $derived(variant === 'full' && slice.spanDays >= 35);
   const show90 = $derived(slice.spanDays >= 95);
