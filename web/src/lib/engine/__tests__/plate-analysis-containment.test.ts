@@ -7,6 +7,7 @@ import { runDirectAnalysis } from '../direct-analysis';
 import { runGlobalSolve } from '../live-calc';
 import type { AnalysisResults3D } from '../types-3d';
 import { initSolver } from '../wasm-solver';
+import { unifiedPlates } from '../../features';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => {
@@ -152,10 +153,12 @@ function editMeshedFloor() {
   return group.id;
 }
 
-it('#2368 preparation refuses the stale outline with automatic meshing disabled', () => {
+it('#2368 preparation with automatic meshing disabled refuses the stale outline, or with unified plates solves its last mesh and names it stale', () => {
   editMeshedFloor();
   meshBeforeAnalysis.value = false;
-  expect(preparePlatesForAnalysis()).toEqual({ ok: false, reason: 'needsMesh', plates: ['supported floor'] });
+  expect(preparePlatesForAnalysis()).toEqual(unifiedPlates()
+    ? { ok: true, meshed: 0, cells: 0, stale: ['supported floor'] }
+    : { ok: false, reason: 'needsMesh', plates: ['supported floor'] });
 });
 
 it('#2368 automatic preparation remeshes the edited outline and balances its new area load', async () => {
