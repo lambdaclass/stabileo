@@ -18,26 +18,22 @@ beforeAll(async () => { await initSolver(); });
 
 const check = (l: { verifications: Array<{ label: string; ok: boolean }> }) => l.verifications.find((v) => v.label === 'rcSheets.v.lineMinimum')!;
 
-const issue2693 = process.env.RUN_KNOWN_WRONG === '2693' ? it : it.skip;
-
 describe('the steel of a line against its chart', () => {
-  issue2693('known wrong result: #2693 is never short in a proposal, a short span given its own bars; adopted short, it fails', async () => {
+  it('is never short in a proposal; a line adopted short of its chart fails', async () => {
     await solvedExample('pro-rc-party-wall');
     const lines = buildSheetRows().line;
     for (const l of lines) {
       expect(check(l).ok, l.name).toBe((['top', 'bottom'] as const).every((f) => shortStretches(l.steel ?? [], f).length === 0));
       if (!l.isAdopted) expect(check(l).ok, l.name).toBe(true);
     }
-    const candidates = lines.filter((l) => !l.isAdopted && l.adopted.spanBottom.some((g) => g.count > 0)).slice(0, 6);
-    expect(candidates.length, 'lines given a span\'s own bottom bars').toBeGreaterThan(0);
     let short: (typeof lines)[number] | undefined;
-    for (const l of candidates) {
-      setAdopted(l.key, { ...l.adopted, spanBottom: l.adopted.spanBottom.map((g) => ({ ...g, count: 0 })) });
+    for (const l of lines.filter((x) => !x.isAdopted)) {
+      setAdopted(l.key, { ...l.adopted, bottom: { ...l.adopted.bottom, count: 2 }, spanBottom: l.adopted.spanBottom.map((g) => ({ ...g, count: 0 })) });
       const now = buildSheetRows().line.find((x) => x.key === l.key)!;
       if (!check(now).ok) { short = now; break; }
       setAdopted(l.key, null);
     }
-    expect(short, 'a line whose span bars, taken away, leave it short').toBeDefined();
+    expect(short, 'a line adopted with two bars along its bottom and none of its own in the spans, short of its chart').toBeDefined();
     expect(short!.status).toBe('fail');
 
     setLocale('es');
