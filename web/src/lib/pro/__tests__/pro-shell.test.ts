@@ -20,9 +20,9 @@ describe('the PRO shell is loaded on demand', () => {
     expect([...barrel.matchAll(/default as (\w+)/g)].map((m) => m[1]).sort()).toEqual([...SHELLS].sort());
   });
 
-  it('the application waits for the shell only on the PRO address', () => {
+  it('the application waits for the shell only on the PRO address, and opens without it if it fails', () => {
     const loader = readFileSync(join(SRC, 'load-app.ts'), 'utf8');
-    expect(loader).toContain("pathToMode(location.pathname) === 'pro' ? loadProShell() : null");
+    expect(loader).toContain("pathToMode(location.pathname) === 'pro' ? loadProShell().catch(() => null) : null");
   });
 
   it('is absent until loaded, is requested once, and then holds the four parts', async () => {
@@ -51,6 +51,6 @@ describe('the PRO shell is loaded on demand', () => {
     expect(proShell.failed).toBe(false);
     await expect(again).rejects.toThrow();
     expect(proShell.failed).toBe(true);
-    expect(attempts).toBeGreaterThanOrEqual(1);
+    expect(attempts).toBe(2);
   });
 });
