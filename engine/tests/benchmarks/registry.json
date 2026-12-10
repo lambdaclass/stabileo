@@ -3604,6 +3604,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "zheng-2014",
+      "files": [
+        "engine/tests/benchmarks/zheng_2014.json",
+        "engine/tests/benchmarks/zheng_2014.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Prefactor of the octet lattice's stretch-dominated stiffness, E / (Es rho)",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Deshpande, Fleck & Ashby (2001), J. Mech. Phys. Solids 49(8), 1747-1769, DOI 10.1016/S0022-5096(01)00010-2: 1/9, the scaling tested by Zheng et al. (2014), Science 344(6190), 1373-1377",
+              "location": "research/benchmarks/zheng-2014/README.md",
+              "value": 0.1111111111111111,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.01,
+            "justification": "Extrapolated in 1/n from blocks of 3 and 4 cells a side (observed 1.4e-3).",
+            "evidence": "research/benchmarks/zheng-2014/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/zheng_2014.rs",
+              "pattern": "\\(limit\\s*\\*\\s*9\\.0\\s*\\-\\s*1\\.0\\)\\.abs\\(\\),\\s*(0\\.01)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The prefactor is a published closed form; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds zheng-2014"
+          }
+        }
+      ]
     }
   ]
 }
