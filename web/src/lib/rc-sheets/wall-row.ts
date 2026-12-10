@@ -3,6 +3,7 @@ import type { CouplingDiagonal, OpeningBars } from './wall-openings-row';
 import type { BeamRow } from './beam-row';
 import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRatios, minimumWallThickness, PHI_WALL_SHEAR } from './wall-design';
 import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlane } from './wall-member';
+import { grownWallMesh } from './wall-curtain-layout';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { compressionLap, tensionLap } from './column-row';
 import { wallTieListCheck, wallTieRule } from './wall-detail';
@@ -197,8 +198,8 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
       if (next) a = { ...a, boundary: next };
       else a = { ...a, vertical: { ...a.vertical, spacing: roundDown(Math.max(0.075, a.vertical.spacing - 0.025)) } };
     }
-    if (!all(e.outVOk) || e.rhoL < e.rhoLMin - 1e-9) a = { ...a, vertical: a.vertical.spacing > 0.1 + 1e-9 ? { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } : { diameter: nextWallBar(bars, a.vertical.diameter), spacing: a.vertical.spacing } };
-    if (!all(e.shearOk) || !all(e.outHOk) || e.rhoT < e.rhoTMin - 1e-9) a = { ...a, horizontal: a.horizontal.spacing > 0.1 + 1e-9 ? { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } : { diameter: nextWallBar(bars, a.horizontal.diameter), spacing: a.horizontal.spacing } };
+    if (!all(e.outVOk) || e.rhoL < e.rhoLMin - 1e-9) a = a.vertical.spacing > 0.1 + 1e-9 ? { ...a, vertical: { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'vertical', nextWallBar(bars, a.vertical.diameter));
+    if (!all(e.shearOk) || !all(e.outHOk) || e.rhoT < e.rhoTMin - 1e-9) a = a.horizontal.spacing > 0.1 + 1e-9 ? { ...a, horizontal: { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'horizontal', nextWallBar(bars, a.horizontal.diameter));
     e = evaluate(d, c, a);
   }
   const seisOf = (x: WallAdopted) => wallSeismic(d, c, x, d.combos.map((k) => wallInPlane({ length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy, pu: k.pu, mu: k.mu, r: x }).c), fmt, wallTieRule(code));
@@ -209,7 +210,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     const thinner = ext && ext.diameter < a.vertical.diameter ? 'boundary' : 'vertical';
     const grown = thinner === 'boundary'
       ? { ...a, boundary: { ...ext!, diameter: boundaryBars(c.diameters).sort((p, q) => p - q).find((x) => x > ext!.diameter) ?? ext!.diameter } }
-      : { ...a, vertical: { ...a.vertical, diameter: nextWallBar(bars, a.vertical.diameter) } };
+      : grownWallMesh(d.thickness, c.cover, a, 'vertical', nextWallBar(bars, a.vertical.diameter));
     if (JSON.stringify(grown) === JSON.stringify(a) || !wallBoundaryFits(d.length, d.thickness, c.cover, grown)) break;
     a = grown; iterations++;
     e = evaluate(d, c, a);

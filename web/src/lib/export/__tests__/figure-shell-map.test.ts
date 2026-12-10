@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shellPatches, drawnPeak } from '../figure-shell-map';
+import { shellPatches, drawnPeak, patchesByColour } from '../figure-shell-map';
 import { faceVertexWeights } from '../../three/create-shell-mesh';
 import { bandEdges, bandValue } from '../../engine/contour-scale';
 
@@ -64,5 +64,28 @@ describe('a shell face cut into pieces for the figure', () => {
     expect(drawnPeak(corners, faces, at)).toEqual({ v: 3, at: { x: 3, y: 0, z: 0 } });
     expect(drawnPeak(corners, faces, (id) => ({ x: id, y: 0, z: 0 }))).toEqual({ v: -4, at: { x: 7, y: 0, z: 0 } });
     expect(drawnPeak(corners, [], at)).toBeNull();
+  });
+});
+
+describe('a shell face written as one path per colour', () => {
+  const pts = [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 6 }, { x: 0, y: 6 }];
+
+  it('a face the field leaves in one colour is its own outline, one path instead of one per piece', () => {
+    const patches = shellPatches(pts, [0, 0, 0, 0], bandEdges(-1, 1, 24));
+    expect(patches.length).toBeGreaterThan(1);
+    const byColour = patchesByColour(pts, patches, () => '#123456');
+    expect([...byColour]).toEqual([['#123456', [pts]]]);
+  });
+
+  it('a face across several bands keeps every piece, each under its band\'s colour, the colours in the order they first appear', () => {
+    const levels = bandEdges(0, 10, 5);
+    const patches = shellPatches(pts, [0, 1, 10, 2], levels);
+    const colour = (v: number) => `band ${bandValue(v, 0, 10, 5)}`;
+    const byColour = patchesByColour(pts, patches, colour);
+    expect(byColour.size).toBeGreaterThan(1);
+    expect([...byColour.keys()]).toEqual([...new Set(patches.map((p) => colour(p.value)))]);
+    expect([...byColour.values()].flat()).toHaveLength(patches.length);
+    for (const [c, polys] of byColour) expect(polys).toEqual(patches.filter((p) => colour(p.value) === c).map((p) => p.pts));
+    expect([...byColour.values()].flat().reduce((a, q) => a + area(q), 0)).toBeCloseTo(36, 9);
   });
 });

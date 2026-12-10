@@ -15,7 +15,7 @@ import { physicalDataOf, type PhysicalData } from '../model/physical';
 import { physicalGroups } from './physical';
 import { DEFAULT_PLATE_MESH, frameOfLoop, plateGeometry, plateKindOf, type PlateSurface } from '../model/physical/plate';
 import type { Vec3 } from '../model/edit/affine';
-import { adoptCurrentMesh, physicalPlates, plateLevels, plateLoadDef, plateNamer, plateOfShell, plateStatus, shellAreaLoads, uniformLoads } from './physical-plates';
+import { adoptCurrentMeshes, physicalPlates, plateLevels, plateLoadDef, plateNamer, plateOfShell, plateStatus, shellAreaLoads, uniformLoads } from './physical-plates';
 import { syncDefinedLoads } from './defined-loads';
 import { whatIf } from './whatif.svelte';
 import { meshProgress } from './mesh-progress.svelte';
@@ -262,8 +262,8 @@ export function platesFromShells(keys: readonly string[], opts: { keepMesh?: boo
       syncDefinedLoads();
     }
     // A plate's signature reads the nodes every plate's mesh owns, so each conversion can put the others out of date: settled once all are in.
-    for (const id of retained) adoptCurrentMesh(id, { original: opts.size === undefined });
-    for (const id of current) if (plateStatus(id) === 'stale') adoptCurrentMesh(id);
+    adoptCurrentMeshes(retained, { original: opts.size === undefined });
+    adoptCurrentMeshes(current.filter((id) => plateStatus(id) === 'stale'));
   });
   return out;
 }

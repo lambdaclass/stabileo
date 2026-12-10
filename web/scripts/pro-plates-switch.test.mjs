@@ -9,9 +9,8 @@ import { readRegistry, readRegistryAt } from './result-changes/registry.mjs';
 import { featuresForMode } from '../config/public-features.mjs';
 import { withProductionFeatures } from './public-features-test-fixture.mjs';
 
-test('#1928 production keeps unified PRO plates disabled', () => {
-  assert.equal(featuresForMode('production').proPlatesUnified, false);
-  assert.equal(featuresForMode('test').proPlatesUnified, true);
+test('#1928 unified PRO plates are on in every profile', () => {
+  for (const mode of ['production', 'development', 'test']) assert.equal(featuresForMode(mode).proPlatesUnified, true, mode);
 });
 
 test('#2670 the reinforcement sheets are on in every profile, as a module in testing', () => {
@@ -988,7 +987,7 @@ test('known wrong result: #1928 a validated released profile compiles absent pla
     const released = await resolveConfig({ root, configFile }, 'build', 'production');
     const current = await resolveConfig({ root }, 'build', 'production');
     for (const key of ['proPlatesUnified', 'proRcSheets']) assert.equal(released.define['__PUBLIC_FEATURES__.' + key], 'false', key);
-    assert.equal(current.define['__PUBLIC_FEATURES__.proPlatesUnified'], 'false');
+    assert.equal(current.define['__PUBLIC_FEATURES__.proPlatesUnified'], 'true');
     assert.equal(current.define['__PUBLIC_FEATURES__.proRcSheets'], 'true');
     assert.equal(released.define['__PUBLIC_FEATURES__.diagramGame'], 'true');
   } finally {
