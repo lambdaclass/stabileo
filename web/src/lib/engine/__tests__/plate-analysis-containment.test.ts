@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
-import { PLATE_EDGE_TOL } from '../../model/physical/plate-analysis';
+import { PLATE_EDGE_TOL, nonconformingWallSlab } from '../../model/physical/plate-analysis';
 import { modelStore, resultsStore, uiStore } from '../../store';
 import { deserializeProject, serializeProject } from '../../store/file';
 import { applyPlateMeshes, planPlateMesh, setPlateShellSpec, addPlateLoad, createPlate, meshBeforeAnalysis, plateStatus, preparePlatesForAnalysis } from '../../store/physical-plates';
@@ -36,6 +36,19 @@ function missingFloor() {
   expect(plateStatus(plate.id)).toBe('unmeshed');
   modelStore.updateNode(outline[0]!, 8, 0, 3);
   expect(plateStatus(plate.id)).toBe('invalid');
+}
+
+/** Published, the global solve refuses `error`; with unified plates it remeshes the joint, which then conforms and carries the slab's 16 kN to the supports. */
+async function refusedOrRemeshed(error: unknown) {
+  const outcome = await runGlobalSolve({ directBase: true });
+  if (!unifiedPlates()) {
+    expect(outcome).toEqual({ ok: false, error });
+    expect(resultsStore.results3D).toBeNull();
+    return;
+  }
+  expect(outcome).toMatchObject({ ok: true });
+  expect(nonconformingWallSlab(modelStore.model)).toBeNull();
+  expectLoadedSlab(resultsStore.results3D);
 }
 
 function expectLoadedSlab(result: AnalysisResults3D | string | null) {
@@ -217,8 +230,7 @@ function wallSlabJoint(stations: 'wall' | 'slab' | 'both' | 'duplicate' | 'neith
 
 it('#2388 global analysis refuses duplicate junction endpoints and publishes no results', async () => {
   wallSlabJoint('duplicate');
-  expect(await runGlobalSolve({ directBase: true })).toEqual({ ok: false, error: expect.stringMatching(/wall.*slab/i) });
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.stringMatching(/wall.*slab/i));
 });
 
 it('#2388 refuses overlapping endpoints inside the distance limit', () => {
@@ -242,8 +254,7 @@ it('#2388 solves shells with only point contact and a separate frame connection'
 
 it.each(['wall', 'slab'] as const)('#2388 refuses a hanging %s node where the wall meets the slab', async stations => {
   wallSlabJoint(stations);
-  expect(await runGlobalSolve({ directBase: true })).toEqual({ ok: false, error: expect.any(String) });
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.any(String));
 });
 
 it.each(entries)('#2388 the %s entry refuses a nonconforming wall–slab joint', async (_entry, solve) => {
@@ -423,9 +434,7 @@ it('#2430 refuses a supported wall ending inside a loaded slab face', async () =
   }
   modelStore.clear();
   wallUnderSlab();
-  const outcome = await runGlobalSolve({ directBase: true });
-  expect(outcome.ok ? 'returned a result' : outcome.error).toEqual(expect.stringMatching(/wall.*slab/i));
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.stringMatching(/wall.*slab/i));
 });
 
 it('#2430 refuses a wall edge piercing the interior of a loaded slab', async () => {
@@ -509,8 +518,7 @@ it.each(directEntries)(
 
 it('global analysis refuses a wall passing through a slab', async () => {
   throughSlab(2);
-  expect(await runGlobalSolve({ directBase: true })).toEqual({ ok: false, error: expect.stringMatching(/wall.*slab/i) });
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.stringMatching(/wall.*slab/i));
 });
 
 it.each([[2, 0.01], [-0.01, -1]])('solves the loaded slab and a wall clear of its face at y=%s, bottom=%s', (y, bottom) => {
@@ -525,8 +533,7 @@ it.each(directEntries)('#2586 the %s entry refuses a wall spanning the slab face
 
 it('#2586 global solve refuses a face intersection with no wall-edge crossings', async () => {
   throughSlab(2, -1, -1, 5);
-  expect(await runGlobalSolve({ directBase: true })).toEqual({ ok: false, error: expect.stringMatching(/wall.*slab/i) });
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.stringMatching(/wall.*slab/i));
 });
 
 it('solves when the wide wall crosses the slab plane beyond its face', () => {
@@ -653,9 +660,7 @@ it('#2430 refuses a wall piercing the internal edge of a loaded slab mesh', asyn
 
   modelStore.clear();
   wallPiercingSeam();
-  const outcome = await runGlobalSolve({ directBase: true });
-  expect.soft(outcome.ok ? 'returned a result' : outcome.error).toEqual(expect.stringMatching(/wall q3.*slab q[12]/i));
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(expect.stringMatching(/wall q3.*slab q[12]/i));
 });
 
 it('#2430 solves a loaded acute wall joint that shares the slab seam', async () => {
@@ -730,7 +735,8 @@ it.each([
   modelStore.clear();
   const id = wall();
   const outcome = await runGlobalSolve({ directBase: true });
-  expect.soft(outcome.ok ? 'returned a result' : outcome.error).toEqual(expect.stringMatching(new RegExp('wall q' + id + '.*slab q1', 'i')));
+  const refusal = unifiedPlates() ? /Plate [LM]1 has a different area or boundary|Wall M1 meets slab L1/ : new RegExp('wall q' + id + '.*slab q1', 'i');
+  expect.soft(outcome.ok ? 'returned a result' : outcome.error).toEqual(expect.stringMatching(refusal));
   expect(resultsStore.results3D).toBeNull();
 });
 
@@ -767,6 +773,10 @@ it('#2580 solves a wall that shares the slab edge within the contact band', asyn
     expect.soft(typeof result, entry + ': ' + String(result)).toBe('object');
   }
   const outcome = await runGlobalSolve({ directBase: true });
+  if (unifiedPlates()) {
+    expect(outcome, 'a wall 0.3 mm tall is no outline to mesh').toEqual({ ok: false, error: expect.stringMatching(/M1/) });
+    return;
+  }
   expect.soft(outcome).toMatchObject({ ok: true });
   const result = resultsStore.results3D;
   if (!result) throw new Error('Missing result for the shared wall edge');
@@ -782,8 +792,7 @@ it('#2580 refuses a wall edge that shares slab corners across an unmeshed diagon
   for (const [entry, solve] of directEntries) {
     expect.soft(await solve(), entry).toEqual(entry === 'reproducible input' ? null : refusal);
   }
-  expect(await runGlobalSolve({ directBase: true })).toEqual({ ok: false, error: refusal });
-  expect(resultsStore.results3D).toBeNull();
+  await refusedOrRemeshed(refusal);
 });
 
 function springFloor(holdHorizontal = true) {
