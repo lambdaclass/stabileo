@@ -36,6 +36,10 @@ pub enum LinkLaw {
     Contact { stiffness: f64, gap: f64 },
     /// As a contact, with the push limited to `capacity`: beyond it the closure is plastic.
     Bearing { stiffness: f64, gap: f64, capacity: f64 },
+    /// As a contact, and while closed it holds the two points from sliding along the other two
+    /// local axes with `shear` up to `mu` times the push, past which they slip (Coulomb). Open, it
+    /// holds nothing, and they stick again where they close.
+    Friction { stiffness: f64, gap: f64, mu: f64, shear: f64 },
     /// A weld throat. The local axes are the normal to the plate welded to, the direction across
     /// the weld in that plate, and the weld's axis; `strength` is the force at which the
     /// quadratic form `√(fᵀ·shape·f)` of the force yields, with no hardening. A force beyond it
@@ -119,6 +123,14 @@ impl LinkLaw {
                 positive(*stiffness, "contact stiffness")?;
                 if gap.is_finite() { Ok(()) } else { Err("A contact gap must be finite".into()) }
             }
+            LinkLaw::Friction { stiffness, gap, mu, shear } => {
+                positive(*stiffness, "contact stiffness")?;
+                positive(*shear, "sliding stiffness")?;
+                if !(*mu >= 0.0 && mu.is_finite()) {
+                    return Err(format!("A coefficient of friction cannot be negative, got {mu}"));
+                }
+                if gap.is_finite() { Ok(()) } else { Err("A contact gap must be finite".into()) }
+            }
             LinkLaw::Bearing { stiffness, gap, capacity } => {
                 positive(*stiffness, "bearing stiffness")?;
                 positive(*capacity, "bearing capacity")?;
@@ -153,6 +165,49 @@ impl LinkLaw {
                     tangent[0][0] = *stiffness;
                 }
                 (LinkState { force: [if closed { stiffness * opening } else { 0.0 }, 0.0, 0.0], active: closed, ..*committed }, tangent)
+            }
+            LinkLaw::Friction { stiffness, gap, mu, shear } => {
+                let opening = gap + total[0];
+                let mut state = LinkState { force: [0.0; 3], active: false, ..*committed };
+                if opening > 0.0 {
+                    state.plastic[1] = total[1];
+                    state.plastic[2] = total[2];
+                    if kind == TangentKind::Elastic {
+                        tangent[0][0] = *stiffness;
+                    }
+                    return (state, tangent);
+                }
+                state.force[0] = stiffness * opening;
+                tangent[0][0] = *stiffness;
+                let trial = [shear * (total[1] - committed.plastic[1]), shear * (total[2] - committed.plastic[2])];
+                let size = (trial[0] * trial[0] + trial[1] * trial[1]).sqrt();
+                let limit = mu * -state.force[0];
+                if size <= limit || kind == TangentKind::Elastic {
+                    tangent[1][1] = *shear;
+                    tangent[2][2] = *shear;
+                }
+                if size <= limit {
+                    state.force[1] = trial[0];
+                    state.force[2] = trial[1];
+                    return (state, tangent);
+                }
+                let ratio = limit / size;
+                let along = [trial[0] / size, trial[1] / size];
+                state.force[1] = ratio * trial[0];
+                state.force[2] = ratio * trial[1];
+                state.plastic[1] = committed.plastic[1] + (trial[0] - state.force[1]) / shear;
+                state.plastic[2] = committed.plastic[2] + (trial[1] - state.force[2]) / shear;
+                state.accumulated = committed.accumulated + (trial[0] - state.force[1]).hypot(trial[1] - state.force[2]) / shear;
+                state.active = true;
+                if kind == TangentKind::Consistent {
+                    for i in 0..2 {
+                        for j in 0..2 {
+                            tangent[1 + i][1 + j] = shear * ratio * (if i == j { 1.0 } else { 0.0 } - along[i] * along[j]);
+                        }
+                        tangent[1 + i][0] = -mu * stiffness * along[i];
+                    }
+                }
+                (state, tangent)
             }
             LinkLaw::Bearing { stiffness, gap, capacity } => {
                 let opening = gap + total[0] - committed.plastic[0];
@@ -272,6 +327,7 @@ impl LinkElement {
                 let scale = stiffness[0] * shape[0][0];
                 (0..3).all(|i| (0..3).all(|j| (stiffness[i] * shape[i][j] - if i == j { scale } else { 0.0 }).abs() <= 1e-12 * scale.abs()))
             }
+            LinkLaw::Friction { .. } => false,
             _ => true,
         }
     }
@@ -394,6 +450,25 @@ mod tests {
         assert!((f[0] + 100.0 * 0.01 * 0.5).abs() < 1e-12, "a turn about z moves the point along −x");
         assert!((f[5] - 0.5 * 0.5).abs() < 1e-12, "and the spring force gives the moment back");
         assert!(f[1].abs() < 1e-15 && f[2].abs() < 1e-15);
+    }
+
+    #[test]
+    fn friction_holds_a_closed_contact_up_to_mu_times_the_push_and_lets_it_slip_beyond() {
+        let law = LinkLaw::Friction { stiffness: 1000.0, gap: 0.0, mu: 0.5, shear: 1000.0 };
+        let start = LinkState::default();
+        let (stick, k) = law.update(&start, &[-1e-3, 1e-4, 0.0], &[-1e-3, 1e-4, 0.0], TangentKind::Consistent);
+        assert!((stick.force[0] + 1.0).abs() < 1e-12 && (stick.force[1] - 0.1).abs() < 1e-12 && !stick.active, "{stick:?}");
+        assert_eq!(k[1][1], 1000.0);
+        let (slip, k) = law.update(&start, &[-1e-3, 0.0, 3e-3], &[-1e-3, 0.0, 3e-3], TangentKind::Consistent);
+        assert!((slip.force[2] - 0.5).abs() < 1e-12 && slip.active, "held at half the push: {slip:?}");
+        assert!((slip.plastic[2] - 2.5e-3).abs() < 1e-12, "it slipped the rest: {slip:?}");
+        assert!(k[2][2].abs() < 1e-9 && (k[2][0] + 0.5 * 1000.0).abs() < 1e-9, "no stiffness along the slip, and more push holds more: {k:?}");
+        let (back, _) = law.update(&slip, &[-1e-3, 0.0, 3e-3], &[0.0; 3], TangentKind::Consistent);
+        assert!((back.force[2] - 0.5).abs() < 1e-12, "where it slipped to it is at the limit, not past it");
+        let (open, k) = law.update(&slip, &[1e-4, 0.0, 4e-3], &[1.1e-3, 0.0, 1e-3], TangentKind::Consistent);
+        assert!(open.force == [0.0; 3] && (open.plastic[2] - 4e-3).abs() < 1e-12, "open, it holds nothing and sticks again where it closes: {open:?}");
+        assert!(k.iter().flatten().all(|v| *v == 0.0));
+        assert!(LinkLaw::Friction { stiffness: 1.0, gap: 0.0, mu: -0.1, shear: 1.0 }.validate().is_err());
     }
 
     #[test]
