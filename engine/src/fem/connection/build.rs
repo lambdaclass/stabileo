@@ -533,11 +533,18 @@ fn build_bolt(input: &ConnectionInput, bolt: &BoltInput, index: usize, plates: &
     Ok(BoltParts { shank, bearing, head, nut, axis, anchor_end })
 }
 
+/// Plates a bolt clamps are drawn together as it is tightened: a gap between them up to this,
+/// left by how the plates were placed rather than by a packing, starts closed.
+const CLAMPED_GAP: f64 = 5e-4;
+
 fn build_contacts(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model) -> Result<Vec<ContactPoint>, String> {
     let mut pairs: Vec<(usize, usize)> = input.contacts.iter().map(|c| (plate_index(input, &c.a), plate_index(input, &c.b))).collect();
+    let mut clamped = std::collections::BTreeSet::new();
     for bolt in &input.bolts {
         for pair in bolt.plates.windows(2) {
-            pairs.push((plate_index(input, &pair[0]), plate_index(input, &pair[1])));
+            let (a, b) = (plate_index(input, &pair[0]), plate_index(input, &pair[1]));
+            pairs.push((a, b));
+            clamped.insert((a.min(b), a.max(b)));
         }
     }
     for weld in input.welds.iter().filter(|w| w.lap) {
@@ -556,6 +563,7 @@ fn build_contacts(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Mod
         if dot(&plates[first].normal, &plates[second].normal).abs() < 0.999 {
             return Err(format!("Plates \"{}\" and \"{}\" are not parallel, so they cannot bear on each other face to face", input.plates[first].id, input.plates[second].id));
         }
+        let drawn = clamped.contains(&(first, second));
         for (pusher, host) in [(first, second), (second, first)] {
             let (moving, fixed) = (&input.plates[pusher], &input.plates[host]);
             let together = 0.5 * (moving.thickness + fixed.thickness);
@@ -570,7 +578,8 @@ fn build_contacts(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Mod
                 let Some((quad, foot)) = plates[host].foot(fixed, model, &position, 1e-9) else { continue };
                 let towards: [f64; 3] = std::array::from_fn(|a| height.signum() * plates[host].normal[a]);
                 let area = plates[pusher].tributary[(node - plates[pusher].nodes.start) as usize];
-                let law = LinkLaw::Contact { stiffness: 0.5 * steel.e * area / together, gap: gap.max(0.0) };
+                let gap = if drawn && gap <= CLAMPED_GAP { 0.0 } else { gap.max(0.0) };
+                let law = LinkLaw::Contact { stiffness: 0.5 * steel.e * area / together, gap };
                 let b = Attachment { carriers: plates[host].carriers(quad, &foot), arm: [0.0; 3], translations_only: false };
                 let element = add_link(model, Attachment::node(node), Some(b), frame_from(towards, moving.u), law)?;
                 out.push(ContactPoint { element, plate: pusher, node, area });
