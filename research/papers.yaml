@@ -2293,12 +2293,20 @@ papers:
   methods: *id017
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's shell mesh convergence across thicknesses, geometries and boundary conditions.
-  status: proposed
+  relevance: Chapelle and Bathe's cylinder under cos(2 theta) pressure on Stabileo's production curved shell
+    and MITC4. With free ends it bends and its displacement grows as t^-3; with clamped ends it stretches
+    and grows as t^-1, over three decades of thickness and without locking.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - bending- and membrane-dominated cylinder, load-scaling exponents
+  implementation: benchmarks/chapelle-1998
+  page: web/src/components/research/chapelle1998/ChapellePage.svelte
   contacts: []
+  bibliography:
+    authors: [D. Chapelle, Klaus-Jürgen Bathe]
+    source: https://doi.org/10.1016/S0045-7949(97)00078-3
 - id: zupan-2004
   doi: 10.1016/j.finel.2003.10.001
   crossref:
