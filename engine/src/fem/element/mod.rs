@@ -2,6 +2,8 @@ pub mod beam;
 pub mod bearing;
 pub mod link;
 pub mod plane;
+pub mod plane_bar;
+pub mod plane_beam;
 pub mod shell;
 
 use super::dof::DofMap;
@@ -25,6 +27,8 @@ pub enum Element {
     Link(link::LinkElement),
     Beam(beam::BeamElement),
     Bearing(bearing::HoleBearing),
+    PlaneBeam(plane_beam::PlaneBeam),
+    PlaneBar(plane_bar::PlaneBar),
 }
 
 impl Element {
@@ -35,6 +39,8 @@ impl Element {
             Element::Link(e) => e.activate(dofs),
             Element::Beam(e) => e.activate(dofs),
             Element::Bearing(e) => e.activate(dofs),
+            Element::PlaneBeam(e) => e.activate(dofs),
+            Element::PlaneBar(e) => e.activate(dofs),
         }
     }
 
@@ -45,6 +51,8 @@ impl Element {
             Element::Link(e) => e.dofs(dofs),
             Element::Beam(e) => e.dofs(dofs),
             Element::Bearing(e) => e.dofs(dofs),
+            Element::PlaneBeam(e) => e.dofs(dofs),
+            Element::PlaneBar(e) => e.dofs(dofs),
         }
     }
 
@@ -57,6 +65,8 @@ impl Element {
             Element::Link(e) => e.evaluate(ctx, u, du, force, tangent),
             Element::Beam(e) => e.evaluate(ctx, u, du, force, tangent),
             Element::Bearing(e) => e.evaluate(ctx, u, du, force, tangent),
+            Element::PlaneBeam(e) => e.evaluate(ctx, u, du, force, tangent),
+            Element::PlaneBar(e) => e.evaluate(ctx, u, du, force, tangent),
         }
     }
 
@@ -67,6 +77,8 @@ impl Element {
             Element::Link(e) => e.commit(),
             Element::Beam(e) => e.commit(),
             Element::Bearing(e) => e.commit(),
+            Element::PlaneBeam(e) => e.commit(),
+            Element::PlaneBar(e) => e.commit(),
         }
     }
 
@@ -74,7 +86,7 @@ impl Element {
     pub fn symmetric_tangent(&self, materials: &[Material]) -> bool {
         match self {
             Element::Plane(e) => materials[e.material as usize].symmetric_tangent(),
-            Element::Shell(_) | Element::Beam(_) | Element::Bearing(_) => true,
+            Element::Shell(_) | Element::Beam(_) | Element::Bearing(_) | Element::PlaneBeam(_) | Element::PlaneBar(_) => true,
             Element::Link(e) => e.symmetric_tangent(),
         }
     }

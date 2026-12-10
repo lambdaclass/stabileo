@@ -65,6 +65,15 @@
       "planes": {"exempt": "a connection is three-dimensional: there is no plane model to embed"},
       "prepared": {"exempt": "no prepared or duplicate linear path: it solves its own iterative, eigenvalue or frequency-domain system"}
     }},
+    "analyze_soil": {"scope": "solve", "calls": "soil::analyze", "invariances": {
+      "units": {"exempt": "the input is in metres and kilonewtons by contract: the default element size, the tolerances for points on a line and the default unit weight of water are in those units"},
+      "relabel": {"test": "engine/tests/validation/domains/soil_fe/invariance.rs::renaming_and_reordering_the_parts_changes_nothing"},
+      "reversal": {"test": "engine/tests/validation/domains/soil_fe/invariance.rs::an_outline_or_a_line_drawn_from_its_other_end_changes_nothing"},
+      "rotation": {"exempt": "a ground model has one orientation by contract: weight acts along −y and a water level is a height against x"},
+      "mirror": {"test": "engine/tests/validation/domains/soil_fe/invariance.rs::the_mirror_image_of_the_ground_moves_as_the_mirror_image"},
+      "planes": {"exempt": "a ground model is a plane section by definition: there is no other plane to embed it in"},
+      "prepared": {"exempt": "no prepared or duplicate linear path: it solves its own iterative, eigenvalue or frequency-domain system"}
+    }},
     "analyze_kinematics_2d": {"scope": "solve", "calls": "kinematic::analyze_kinematics_2d", "invariances": {
       "units": {"metamorphic": "pr_2d", "analysis": "kinematic check"},
       "relabel": {"metamorphic": "pr_2d", "analysis": "kinematic check"},
@@ -479,6 +488,7 @@
       "prepared": {"exempt": "the public plastic limit entry has no separate prepared variant; its internal self-stress solve uses a prepared linear system"}
     }},
     "preview_joint": {"scope": "utility"},
+    "preview_soil": {"scope": "utility"},
     "recover_member": {"scope": "postprocess"},
     "review_model_sanity": {"scope": "utility"},
     "section_geometry_digest": {"scope": "section"},

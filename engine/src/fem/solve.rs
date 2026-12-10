@@ -53,6 +53,10 @@ pub struct Control {
     pub arc_length: bool,
     /// Stiffness along the path over the initial one below which the model has collapsed.
     pub collapse_stiffness: f64,
+    /// When the tangent is singular, go on with the elastic stiffness for that iteration instead
+    /// of giving the step up. For ground: soil at its apex beside a bared face has no tangent
+    /// stiffness and is no mechanism. Off, a singular tangent is reported with where it is.
+    pub elastic_when_singular: bool,
 }
 
 impl Default for Control {
@@ -69,6 +73,7 @@ impl Default for Control {
             line_search: false,
             arc_length: false,
             collapse_stiffness: 1e-3,
+            elastic_when_singular: false,
         }
     }
 }
@@ -259,8 +264,16 @@ impl<'a> Workspace<'a> {
         if control.tangent == TangentUpdate::Never { TangentKind::Elastic } else { TangentKind::Consistent }
     }
 
-    fn factorize(&mut self) -> Result<(), String> {
-        self.factor = Some(self.system.factorize()?);
+    /// Factorize the tangent assembled at `lambda`.
+    fn factorize(&mut self, lambda: f64, control: &Control) -> Result<(), String> {
+        match self.system.factorize() {
+            Ok(factor) => self.factor = Some(factor),
+            Err(_) if control.elastic_when_singular && control.tangent != TangentUpdate::Never => {
+                self.assemble(lambda, Some(TangentKind::Elastic))?;
+                self.factor = Some(self.system.factorize()?);
+            }
+            Err(e) => return Err(e),
+        }
         Ok(())
     }
 
@@ -316,7 +329,7 @@ impl<'a> Workspace<'a> {
         let wants = control.tangent != TangentUpdate::Never || self.factor.is_none();
         self.assemble(lambda, wants.then_some(kind))?;
         if wants {
-            self.factorize()?;
+            self.factorize(lambda, control)?;
         }
         let rhs: Vec<f64> = (0..self.residual.len()).map(|e| self.residual[e] + (target - lambda) * self.load_rate[e]).collect();
         let delta = self.solve(&rhs);
@@ -335,7 +348,7 @@ impl<'a> Workspace<'a> {
             }
             first = first.min(measure);
             if wants {
-                self.factorize()?;
+                self.factorize(target, control)?;
             }
             let delta = self.solve(&self.residual);
             if control.line_search {
@@ -354,7 +367,7 @@ impl<'a> Workspace<'a> {
         let wants = control.tangent != TangentUpdate::Never || self.factor.is_none();
         self.assemble(lambda, wants.then_some(kind))?;
         if wants {
-            self.factorize()?;
+            self.factorize(lambda, control)?;
         }
         let tangential = self.solve(&self.load_rate);
         let size = self.dot(&tangential, &tangential).sqrt();
@@ -383,7 +396,7 @@ impl<'a> Workspace<'a> {
             }
             first = first.min(measure);
             let tangential = if wants {
-                self.factorize()?;
+                self.factorize(lambda + d_lambda, control)?;
                 self.solve(&self.load_rate)
             } else {
                 tangential.clone()
@@ -403,6 +416,45 @@ impl<'a> Workspace<'a> {
             self.place_motion(lambda + d_lambda);
         }
         Ok(None)
+    }
+}
+
+/// A model kept under forces that do not change while something else about it does between one
+/// equilibrium and the next: its materials weakened step by step. The system and its ordering
+/// are set up once, and the elastic stiffness is factorized once for every step that uses it.
+pub struct Settling<'a> {
+    w: Workspace<'a>,
+    elastic_factor: bool,
+}
+
+impl<'a> Settling<'a> {
+    /// `loading.base` are the forces; its reference and motion are not used.
+    pub fn new(model: &'a mut Model, reduction: &'a Reduction, loading: &'a Loading) -> Result<Self, String> {
+        Ok(Settling { w: Workspace::new(model, reduction, loading)?, elastic_factor: false })
+    }
+
+    pub fn model(&mut self) -> &mut Model {
+        self.w.model
+    }
+
+    /// Iterate to equilibrium from the state the model is in. The iterations it took when it
+    /// is found, and the state is kept; nothing when it is not, and the state is put back.
+    pub fn settle(&mut self, control: &Control) -> Option<usize> {
+        let elastic = control.tangent == TangentUpdate::Never;
+        if elastic != self.elastic_factor {
+            self.w.factor = None;
+        }
+        self.elastic_factor = elastic;
+        match self.w.load_step(0.0, 0.0, control) {
+            Ok(Some(iterations)) => {
+                self.w.commit();
+                Some(iterations)
+            }
+            _ => {
+                self.w.rollback();
+                None
+            }
+        }
     }
 }
 
