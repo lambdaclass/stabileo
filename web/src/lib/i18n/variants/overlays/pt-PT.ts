@@ -312,6 +312,7 @@ const overlay: Record<string, string> = {
   "jointReport.symbol.ec": "Maior deformação de compressão do betão",
   "jointReport.symbol.ecu": "Deformação de esmagamento do betão",
   "jointReport.symbol.fc": "Resistência à compressão especificada do betão",
+  "jointReport.theory.buckling": "A flambagem linear resolve K·φ = λ·(−Kg)·φ, onde K é a rigidez elástica da ligação e Kg a rigidez geométrica das forças de membrana de suas chapas sob os esforços da combinação, com o aço elástico e os contactos como ficaram. Cada λ é o múltiplo dos esforços em que um modo começa. Com a não linearidade geométrica ativada, as chapas somam às deformações de membrana o giro fora do seu plano (von Kármán), de modo que uma chapa comprimida flamba e seu comportamento pós-crítico é acompanhado junto com a plasticidade.",
   "jointReport.theory.checks": "Chapas e soldas são limitadas a uma deformação plástica de 5 %; os parafusos à resistência à tração, ao corte e combinada, e ao esmagamento em cada furo, segundo CIRSOC 301; o betão à deformação de esmagamento.",
   "jointReport.theory.concrete": "Sob uma placa de base o betão é um leito elástico, ou um bloco de elementos sólidos com a lei de Mohr-Coulomb e corte na tração, que mostra onde é comprimido e onde fissura.",
   "jointReport.theory.concrete.title": "Betão",
