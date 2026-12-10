@@ -1,7 +1,8 @@
 <script lang="ts">
   import { publicI18n, tPublic as t, tpPublic as tp } from '../../lib/i18n/store.svelte';
   import BrandMark from '../landing/BrandMark.svelte';
-  import { editorProgress, type EditorFiles } from '../../lib/editor-progress';
+  import { untrack } from 'svelte';
+  import { arrivedPaths, editorProgress, parseEditorFiles, type EditorFiles } from '../../lib/editor-progress';
 
   let { failed = false }: { failed?: boolean } = $props();
 
@@ -12,16 +13,23 @@
 
   $effect(() => {
     if (failed) return;
-    let live = true;
-    const tally = () => { if (live && files) share = editorProgress(files, performance.getEntriesByType('resource')); };
-    const take = (list: EditorFiles) => { if (!live) return; files = list; tally(); };
-    const inline = document.getElementById('editor-chunks')?.textContent;
-    if (inline) take(JSON.parse(inline) as EditorFiles);
-    else void fetch(`${import.meta.env.BASE_URL}editor-chunks.json`).then((r) => (r.ok ? r.json() : null)).then((list) => list && take(list)).catch(() => {});
-    const observer = typeof PerformanceObserver === 'undefined' ? null : new PerformanceObserver(tally);
-    observer?.observe({ type: 'resource', buffered: true });
-    const slowly = setTimeout(() => { if (live) slow = true; }, SLOW_MS);
-    return () => { live = false; observer?.disconnect(); clearTimeout(slowly); };
+    return untrack(() => {
+      let live = true;
+      let list: EditorFiles | null = null;
+      const arrived = new Set<string>(arrivedPaths(performance.getEntriesByType('resource')));
+      const tally = () => { if (live && list) share = editorProgress(list, arrived); };
+      const take = (found: EditorFiles | null) => { if (!live || !found) return; list = found; files = found; tally(); };
+      const inline = document.getElementById('editor-chunks');
+      if (inline) take(parseEditorFiles(inline.textContent));
+      else void fetch(`${import.meta.env.BASE_URL}editor-chunks.json`).then((r) => (r.ok ? r.text() : null)).then((text) => take(parseEditorFiles(text))).catch(() => {});
+      const observer = typeof PerformanceObserver === 'undefined' ? null : new PerformanceObserver((entries) => {
+        for (const path of arrivedPaths(entries.getEntries() as PerformanceResourceTiming[])) arrived.add(path);
+        tally();
+      });
+      observer?.observe({ type: 'resource', buffered: true });
+      const slowly = setTimeout(() => { if (live) slow = true; }, SLOW_MS);
+      return () => { live = false; observer?.disconnect(); clearTimeout(slowly); };
+    });
   });
 
   const percent = $derived(Math.round(share * 100));

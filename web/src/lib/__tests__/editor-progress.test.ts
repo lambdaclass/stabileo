@@ -1,20 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import type { OutputBundle } from 'rollup';
-import { editorProgress } from '../editor-progress';
+import { arrivedPaths, editorProgress, parseEditorFiles } from '../editor-progress';
 import { editorFiles } from '../../../scripts/editor-shell';
 
 describe('editorProgress', () => {
   const files = [['/assets/App-a.js', 600], ['/assets/dict-b.js', 300], ['/assets/App-c.css', 100]] as const;
 
+  const share = (entries: { name: string; responseStatus?: number }[]) => editorProgress(files, arrivedPaths(entries));
+
   it('counts the bytes of the listed files the page has fetched, whatever its origin and query', () => {
-    expect(editorProgress(files, [])).toBe(0);
-    expect(editorProgress(files, [{ name: 'https://stabileo.com/assets/dict-b.js' }, { name: 'https://stabileo.com/assets/other.js' }])).toBeCloseTo(0.3, 12);
-    expect(editorProgress(files, [{ name: 'https://stabileo.com/assets/App-a.js?v=1' }, { name: 'https://stabileo.com/assets/App-a.js' }, { name: 'https://stabileo.com/assets/App-c.css' }])).toBeCloseTo(0.7, 12);
-    expect(editorProgress(files, files.map(([path]) => ({ name: `https://stabileo.com${path}` })))).toBe(1);
+    expect(share([])).toBe(0);
+    expect(share([{ name: 'https://stabileo.com/assets/dict-b.js' }, { name: 'https://stabileo.com/assets/other.js' }])).toBeCloseTo(0.3, 12);
+    expect(share([{ name: 'https://stabileo.com/assets/App-a.js?v=1' }, { name: 'https://stabileo.com/assets/App-a.js' }, { name: 'https://stabileo.com/assets/App-c.css' }])).toBeCloseTo(0.7, 12);
+    expect(share(files.map(([path]) => ({ name: `https://stabileo.com${path}` })))).toBe(1);
+  });
+
+  it('does not count a file whose request failed', () => {
+    expect(share([{ name: 'https://stabileo.com/assets/App-a.js', responseStatus: 404 }, { name: 'https://stabileo.com/assets/dict-b.js', responseStatus: 200 }])).toBeCloseTo(0.3, 12);
   });
 
   it('reads an empty list as done', () => {
     expect(editorProgress([], [])).toBe(1);
+  });
+
+  it('reads the inline list, and none from a malformed one', () => {
+    expect(parseEditorFiles('[["/assets/App-a.js",600]]')).toEqual([['/assets/App-a.js', 600]]);
+    for (const bad of [null, '', '{', '{"a":1}', '[["/a.js","600"]]']) expect(parseEditorFiles(bad), String(bad)).toBeNull();
   });
 });
 
@@ -24,11 +35,11 @@ describe('editorFiles', () => {
     isDynamicEntry: !!o.dynamic, viteMetadata: { importedCss: new Set(o.css ?? []), importedAssets: new Set() },
   });
 
-  it('lists the application chunk and its static imports the entry does not already load, and their CSS', () => {
+  it('lists the application chunk and its static imports the entry does not already load, and their CSS the entry has not linked', () => {
     const bundle = Object.fromEntries([
       chunk('assets/index.js', { entry: '/w/index.html', imports: ['assets/shared.js'] }),
-      chunk('assets/shared.js', {}),
-      chunk('assets/App.js', { dynamic: true, modules: ['/w/src/App.svelte'], imports: ['assets/shared.js', 'assets/dict.js'], css: ['assets/App.css'] }),
+      chunk('assets/shared.js', { css: ['assets/shared.css'] }),
+      chunk('assets/App.js', { dynamic: true, modules: ['/w/src/App.svelte'], imports: ['assets/shared.js', 'assets/dict.js'], css: ['assets/App.css', 'assets/shared.css'] }),
       chunk('assets/dict.js', { imports: ['assets/strings.js'] }),
       chunk('assets/strings.js', { css: ['assets/strings.css'] }),
       chunk('assets/lazy.js', { dynamic: true, modules: ['/w/src/Lazy.svelte'] }),

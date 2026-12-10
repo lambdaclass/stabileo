@@ -17,9 +17,10 @@ export function editorFiles(bundle: OutputBundle): { js: string[]; css: string[]
   if (entry) walk(entry.fileName, loaded);
   const graph = new Set<string>();
   walk(app.fileName, graph);
-  const css = new Set<string>();
-  for (const file of graph) for (const sheet of chunks.get(file)?.viteMetadata?.importedCss ?? []) css.add(sheet);
-  return { js: [...graph].filter((file) => !loaded.has(file)), css: [...css] };
+  const sheets = (files: Iterable<string>) => new Set([...files].flatMap((file) => [...(chunks.get(file)?.viteMetadata?.importedCss ?? [])]));
+  const loadedCss = sheets(loaded);
+  const js = [...graph].filter((file) => !loaded.has(file));
+  return { js, css: [...sheets(js)].filter((sheet) => !loadedCss.has(sheet)) };
 }
 
 const bytes = (item: OutputChunk | OutputAsset): number =>
@@ -42,7 +43,7 @@ export function editorShellPlugin(): Plugin {
       const files = editorFiles(bundle);
       if (!files || !shell || shell.type !== 'asset' || typeof shell.source !== 'string') return;
       const listed = [...files.js, ...files.css].map((file) => [`${base}${file}`, bytes(bundle[file]!)] as const);
-      const manifest = JSON.stringify(listed);
+      const manifest = JSON.stringify(listed).replace(/</g, '\\u003c');
       // CSS without crossorigin: Vite inserts the stylesheet without it, and a preload in another mode is fetched twice.
       const links = [
         ...files.js.map((file) => `<link rel="modulepreload" crossorigin href="${base}${file}">`),
