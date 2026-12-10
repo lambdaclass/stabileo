@@ -20253,6 +20253,17 @@ const ja: Translations = {
   'jointStudy.make.coldFormedCounts': "冷間成形 · 内側曲げ半径は約 {r} mm（表にない値）で、5t = {five} mm または 0.10 bp = {bp} mm より大きいため、EN 1993-1-3, 5.1(3) は考慮を求めています。プレートモデルは角を鋭角とします。",
   'jointStudy.make.coldFormedRound': "冷間成形 · 円形鋼管で、角はありません。",
   'jointStudy.make.unknown': "製法の指定なし（溶接組立またはカタログ外）。モデルは角を鋭角とします。",
+  'jointFe.check.weldNormal': "のど断面に垂直な応力",
+  'jointStudy.steel.weldStress': "溶接の応力",
+  'jointStudy.steel.weldStress.segment': "区間平均（通常の方法）",
+  'jointStudy.steel.weldStress.peak': "点（ピーク、安全側）",
+  'jointStudy.steel.weldStress.hint': "区間平均：通常の検定と同様に、塑性化でピークがならされた後、長さ 8～50 mm の溶接区間で応力を平均します。点：溶接線の各点のピーク値で、メッシュを細かくするほど大きくなり、安全側の評価になります。",
+  'jointReport.working.weldSegment': "塑性再配分後、溶接線の区間 Ls = {length} mm で平均した応力。",
+  'jointReport.working.weldPeak': "溶接線の 1 点でのピークは {peak} MPa です。通常の検定ではこれを溶接に沿って分散させます。",
+  'jointStudy.anchorInteraction': "引張とせん断",
+  'jointStudy.anchorInteraction.exponential': "5/3 曲線（一般的）",
+  'jointStudy.anchorInteraction.linear': "線形（17.8.3）",
+  'jointStudy.anchorInteraction.hint': "アンカーの引張とせん断の組み合わせ方です。5/3 曲線：(N/φNn)^5/3 + (V/φVn)^5/3 ≤ 1。ACI 318 R17.8 が試験結果に基づいて示し、一般的な実務で用いられる曲線です。線形：17.8.2 と 17.8.3 の三折線則で、より安全側です。",
 };
 
 export default ja;

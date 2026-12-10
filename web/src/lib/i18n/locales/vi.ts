@@ -20253,6 +20253,17 @@ const vi: Translations = {
   'jointStudy.make.coldFormedCounts': "Tạo hình nguội · uốn với bán kính trong khoảng {r} mm, không có trong bảng, lớn hơn 5t = {five} mm hoặc 0,10 bp = {bp} mm: EN 1993-1-3, 5.1(3) yêu cầu kể đến nó; mô hình bản thép lấy góc vuông sắc.",
   'jointStudy.make.coldFormedRound': "Tạo hình nguội · ống tròn, không có góc.",
   'jointStudy.make.unknown': "Không nêu cách chế tạo (tổ hợp hàn hoặc không có trong danh mục): mô hình lấy góc vuông sắc.",
+  'jointFe.check.weldNormal': "Ứng suất pháp với tiết diện tính toán đường hàn",
+  'jointStudy.steel.weldStress': "Ứng suất đường hàn",
+  'jointStudy.steel.weldStress.segment': "Theo đoạn (phương pháp thông thường)",
+  'jointStudy.steel.weldStress.peak': "Tại một điểm (đỉnh, thiên về an toàn)",
+  'jointStudy.steel.weldStress.hint': "Theo đoạn: ứng suất được lấy trung bình trên các đoạn đường hàn dài 8 đến 50 mm, sau khi dẻo hóa đã san bằng các đỉnh, như kiểm tra thông thường. Tại một điểm: giá trị đỉnh tại mỗi điểm của đường hàn, tăng khi lưới được làm mịn và thiên về an toàn.",
+  'jointReport.working.weldSegment': "Ứng suất lấy trung bình trên một đoạn Ls = {length} mm của đường hàn, sau khi phân phối lại dẻo.",
+  'jointReport.working.weldPeak': "Giá trị đỉnh tại một điểm của đường hàn là {peak} MPa; kiểm tra thông thường phân bố nó dọc theo đường hàn.",
+  'jointStudy.anchorInteraction': "Kéo và cắt",
+  'jointStudy.anchorInteraction.exponential': "Đường cong 5/3 (thông dụng)",
+  'jointStudy.anchorInteraction.linear': "Tuyến tính (17.8.3)",
+  'jointStudy.anchorInteraction.hint': "Cách tổ hợp lực kéo và lực cắt của bu lông neo. Đường cong 5/3: (N/φNn)^5/3 + (V/φVn)^5/3 ≤ 1, đường cong ACI 318 R17.8 vẽ qua các thí nghiệm và thực hành thông dụng sử dụng. Tuyến tính: quy tắc ba đoạn của 17.8.2 và 17.8.3, thiên về an toàn hơn.",
 };
 
 export default vi;
