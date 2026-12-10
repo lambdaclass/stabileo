@@ -111,7 +111,7 @@ export interface ModelStoreView {
   sections: Map<number, { id: number; name: string }>;
   materials: Map<number, { id: number; name: string }>;
   supports: Map<number, { id: number; type: string }>;
-  loads: unknown[];
+  loads: readonly unknown[];
 }
 
 /** Build a compact ModelContext from store data. */
