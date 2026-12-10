@@ -225,6 +225,13 @@ describe('what is drawn over several pieces', () => {
     const both = spanStep('P1', [a, b], flight)!;
     expect([both.outStart, both.outEnd]).toEqual([5, 8]);
     expect(spanStep('P1', [a, { ...b, outStart: undefined, outEnd: undefined }], flight)!.outStart).toBeUndefined();
+    expect(spanStep('P1', [a, { ...b, outEnd: undefined }], flight)!.outStart).toBeUndefined();
+  });
+
+  it('follows only the pieces that have a turn, take-down included', () => {
+    const a: BuildStep = { key: 'a', start: 2, end: 3, origin: P(0, 0, 0), dir: P(0, 0, 1), kind: 'shell', top: 0, outStart: 5, outEnd: 6 };
+    const s = spanStep('P1', [undefined, a, undefined], flight)!;
+    expect([s.start, s.end, s.outStart, s.outEnd]).toEqual([2, 3, 5, 6]);
   });
 
   it('a shell whose first three corners are in line still grows in its plane', () => {

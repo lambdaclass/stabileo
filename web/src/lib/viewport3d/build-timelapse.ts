@@ -299,14 +299,12 @@ function newell(pts: readonly P3[]): P3 {
  * when none of them goes up.
  */
 export function spanStep(key: string, parts: ReadonlyArray<BuildStep | undefined>, outline: readonly P3[]): BuildStep | null {
-  let start = Infinity, end = -Infinity;
-  for (const s of parts) if (s) { start = Math.min(start, s.start); end = Math.max(end, s.end); }
-  if (!Number.isFinite(start) || outline.length === 0) return null;
-  const step = stepFor({ key, kind: 'shell', pts: [...outline], nodes: [] }, start, end);
-  const outs = parts.map((s) => s?.outStart);
-  if (outs.every((o) => o !== undefined)) {
-    step.outStart = Math.min(...(outs as number[]));
-    step.outEnd = Math.max(...parts.map((s) => s!.outEnd!));
+  const turns = parts.filter((s): s is BuildStep => s !== undefined);
+  if (turns.length === 0 || outline.length === 0) return null;
+  const step = stepFor({ key, kind: 'shell', pts: [...outline], nodes: [] }, Math.min(...turns.map((s) => s.start)), Math.max(...turns.map((s) => s.end)));
+  if (turns.every((s) => s.outStart !== undefined && s.outEnd !== undefined)) {
+    step.outStart = Math.min(...turns.map((s) => s.outStart!));
+    step.outEnd = Math.max(...turns.map((s) => s.outEnd!));
   }
   return step;
 }

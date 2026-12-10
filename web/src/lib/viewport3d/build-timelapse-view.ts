@@ -229,10 +229,10 @@ export function createTimelapseView() {
     });
   }
 
-  function place(obj: THREE.Object3D, step: BuildStep | null, tp: number, drop: number, withoutTurn: 0 | 1 = schedule?.partial ? 0 : 1): void {
+  function place(obj: THREE.Object3D, step: BuildStep | null, tp: number, drop: number): void {
     touched.add(obj);
     // A piece with no turn is one no stage puts up: it is not part of what gets built.
-    const s = step ? growthAt(step, tp) : withoutTurn;
+    const s = step ? growthAt(step, tp) : schedule?.partial ? 0 : 1;
     if (s <= 0.002) { obj.visible = false; return; }
     obj.visible = true;
     obj.matrixAutoUpdate = false;
@@ -289,12 +289,11 @@ export function createTimelapseView() {
     const drop = Math.max(2, (sch.zMax - sch.zMin) * 0.4 + 1);
     for (const [id, g] of refs.elementGroups) place(g, stepOf.get(`e${id}`) ?? null, tp, drop);
     for (const [key, g] of refs.shellGroups) {
-      if (key[0] === 'O') place(g, plateStep.get(Number(key.slice(1))) ?? null, tp, drop, 0);
-      else place(g, stepOf.get(key) ?? null, tp, drop);
+      place(g, (key[0] === 'O' ? plateStep.get(Number(key.slice(1))) : stepOf.get(key)) ?? null, tp, drop);
     }
     for (const g of refs.shellsParent.children) {
       const flight = g.userData.stairSteps as number | undefined;
-      if (flight !== undefined) place(g, plateStep.get(flight) ?? null, tp, drop, 0);
+      if (flight !== undefined) place(g, plateStep.get(flight) ?? null, tp, drop);
     }
     const sup = [...refs.supportGizmos.values()];
     sup.forEach((g, k) => placeSupport(g, k, sup.length, t));

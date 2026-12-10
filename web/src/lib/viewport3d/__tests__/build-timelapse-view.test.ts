@@ -86,6 +86,9 @@ describe('the build timelapse of a building with a stair', () => {
     expect(plates.filter((p) => p.physical.stair)).toHaveLength(12);
     expect(plates.every((p) => !(p.group.members.quads?.length))).toBe(true);
     const { refs } = stage();
+    const orphan = new THREE.Group();
+    orphan.userData.stairSteps = -1;
+    refs.shellsParent.add(orphan);
     uiStore.renderMode3D = 'sections';
     const { view, first, at } = play(refs);
     expect(asBuiltShown(), 'the building is not drawn as built under the build').toBe(false);
@@ -94,6 +97,7 @@ describe('the build timelapse of a building with a stair', () => {
     for (const share of [0.05, 0.3, 0.6, 0.9]) {
       at(share);
       for (const f of flights(refs)) expect(f.steps, `flight ${f.id} at ${share}`).toBe(f.shells);
+      expect(orphan.visible, 'steps of a plate no stage puts up stand throughout').toBe(true);
     }
     at(0.3);
     const standing = [...refs.shellGroups].filter(([k]) => k[0] === 'P').map(([, g]) => g.visible);
