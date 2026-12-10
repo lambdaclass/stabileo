@@ -298,7 +298,7 @@
     {:else if panel === 'project'}
       <ToolbarProject flat />
     {:else if panel === 'ai'}
-      {#await import('../AiDrawer.svelte') then { default: AiDrawer }}<AiDrawer docked />{/await}
+      {#await import('../AiDrawer.svelte') then { default: AiDrawer }}<AiDrawer docked />{:catch}<p role="alert">{t('landing.loadFailed')}</p>{/await}
     {:else if panel === 'data'}
       <DataTable bind:activeTab={dataTab} />
     {/if}

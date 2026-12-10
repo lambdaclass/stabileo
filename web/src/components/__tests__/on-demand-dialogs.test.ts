@@ -12,10 +12,11 @@ describe('dialogs and pages the editor opens on request are loaded on request', 
     expect(app).not.toMatch(new RegExp(`^\\s*import ${name} from`, 'm'));
   });
 
-  it('the CAD wizard and the reproduce dialog are imported where they are drawn', () => {
-    expect(app).toContain("{#await import('./components/CadImportWizard.svelte') then { default: CadImportWizard }}");
-    expect(app).toContain("{#await import('./components/ReproduceDialog.svelte') then { default: ReproduceDialog }}<ReproduceDialog initiallyOpen />{/await}");
-    expect(app).toContain("window.addEventListener('stabileo-reproduce', askReproduce, { once: true });");
+  it('the CAD wizard and the reproduce dialog are imported when asked for, and a failed download is reported and can be asked for again', () => {
+    expect(app).toContain("void import('./components/CadImportWizard.svelte').then((m) => { CadImportWizard = m.default; }, () => {");
+    expect(app).toContain('{#if showCadWizard && CadImportWizard}');
+    expect(app).toContain("void import('./components/ReproduceDialog.svelte').then((m) => { ReproduceDialog = m.default; }, () => uiStore.toast(t('landing.loadFailed'), 'error'));");
+    expect(app).toContain('{#if ReproduceDialog}<ReproduceDialog initiallyOpen />{/if}');
   });
 
   it('the landing is drawn from the page the public router loaded', () => {
@@ -25,7 +26,7 @@ describe('dialogs and pages the editor opens on request are loaded on request', 
   it('the basic panel imports the assistant when its tab is drawn', () => {
     const panel = readFileSync(join(SRC, 'components/ribbon/BasicPanel.svelte'), 'utf8');
     expect(panel).not.toMatch(/^\s*import AiDrawer from/m);
-    expect(panel).toContain("{#await import('../AiDrawer.svelte') then { default: AiDrawer }}<AiDrawer docked />{/await}");
+    expect(panel).toContain("{#await import('../AiDrawer.svelte') then { default: AiDrawer }}<AiDrawer docked />{:catch}<p role=\"alert\">{t('landing.loadFailed')}</p>{/await}");
   });
 
   it('the reproduce dialog is closed when mounted, and open when mounted by the request for it', () => {

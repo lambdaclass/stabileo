@@ -883,6 +883,15 @@
   // CAD → RC draft wizard (PRO/3D modes route DXF files here instead of the
   // 2D bar-model import dialog).
   let showCadWizard = $state(false);
+  let CadImportWizard = $state.raw<typeof import('./components/CadImportWizard.svelte').default | null>(null);
+  $effect(() => {
+    if (!showCadWizard || CadImportWizard) return;
+    void import('./components/CadImportWizard.svelte').then((m) => { CadImportWizard = m.default; }, () => {
+      showCadWizard = false;
+      cadWizardFile = null;
+      uiStore.toast(t('landing.loadFailed'), 'error');
+    });
+  });
   let cadWizardFile = $state<File | null>(null);
   const dxfGoesToCadWizard = () =>
     uiStore.is3DWorkspace;
@@ -1401,8 +1410,11 @@
       proPanelRef?.report();
     };
     window.addEventListener('stabileo-open-report', handleOpenReportEvent);
-    const askReproduce = () => { reproduceAsked = true; };
-    window.addEventListener('stabileo-reproduce', askReproduce, { once: true });
+    const askReproduce = () => {
+      if (ReproduceDialog) return;
+      void import('./components/ReproduceDialog.svelte').then((m) => { ReproduceDialog = m.default; }, () => uiStore.toast(t('landing.loadFailed'), 'error'));
+    };
+    window.addEventListener('stabileo-reproduce', askReproduce);
 
     // Global solve event — always mounted (mobile bottom bar dispatches this)
     // Cancel any pending debounced live calc so the manual solve supersedes it.
@@ -1541,7 +1553,7 @@
 
   // ─── PRO panel drag-resize ────────────────────────────────────────
   let proPanelRef: any = $state(null);
-  let reproduceAsked = $state(false);
+  let ReproduceDialog = $state.raw<typeof import('./components/ReproduceDialog.svelte').default | null>(null);
   /**
    * What `ProPanel.canSolve()` answers, for when there is no panel to ask.
    *
@@ -2653,9 +2665,7 @@
 {/if}
 <JointPrompt />
 <WorkspaceSaveNotice />
-{#if reproduceAsked}
-  {#await import('./components/ReproduceDialog.svelte') then { default: ReproduceDialog }}<ReproduceDialog initiallyOpen />{/await}
-{/if}
+{#if ReproduceDialog}<ReproduceDialog initiallyOpen />{/if}
 {#if __PUBLIC_FEATURES__.tools && mohrPanel.open}
   {#await import('./components/mohr/MohrDialog.svelte') then { default: MohrDialog }}<MohrDialog />{/await}
 {/if}
@@ -2679,10 +2689,8 @@
     (e.currentTarget as HTMLInputElement).value = '';
   }}
 />
-{#if showCadWizard}
-  {#await import('./components/CadImportWizard.svelte') then { default: CadImportWizard }}
-    <CadImportWizard open file={cadWizardFile} onclose={() => { showCadWizard = false; cadWizardFile = null; }} />
-  {/await}
+{#if showCadWizard && CadImportWizard}
+  <CadImportWizard open file={cadWizardFile} onclose={() => { showCadWizard = false; cadWizardFile = null; }} />
 {/if}
 <IfcImportDialog
   open={showIfcImport}
