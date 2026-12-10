@@ -530,6 +530,17 @@ jobs:
           CHAPELLE_VALIDATION_OUT="$PWD/research/benchmarks/chapelle-1998/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver chapelle_1998 -- --nocapture
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/chapelle-1998/VALIDATION.json'))['checks']; sys.exit(len(c) != 5 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/chapelle-committed.json" research/benchmarks/chapelle-1998/VALIDATION.json
+      - name: Bathe 2000 problem definition matches the shared case
+        run: |
+          python3 research/benchmarks/bathe-2000/reference.py
+          git diff --exit-code research/benchmarks/bathe-2000/reference-results/problem.json
+      - name: Bathe 2000 production shell checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/bathe-2000/VALIDATION.json "$RUNNER_TEMP/bathe-2000-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/bathe-2000-committed.json" > research/benchmarks/bathe-2000/VALIDATION.json
+          BATHE_2000_VALIDATION_OUT="$PWD/research/benchmarks/bathe-2000/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver bathe_2000 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bathe-2000/VALIDATION.json'))['checks']; sys.exit(len(c) != 4 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bathe-2000-committed.json" research/benchmarks/bathe-2000/VALIDATION.json
       - name: Newmark 1959 closed form matches the shared case
         run: |
           python3 -I research/benchmarks/newmark-1959/reference.py

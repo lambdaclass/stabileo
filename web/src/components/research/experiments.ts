@@ -241,6 +241,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/chapelle-1998',
   },
   {
+    paperId: 'bathe-2000', path: '/research/benchmarks/bathe-2000',
+    name: 'Does the error stay put as the shell thins?', hook: "The clamped hyperboloid on Stabileo's three shell elements, from a hundred to ten thousand times thinner than long.",
+    thumbnail: 'research-thumbs/bathe-2000.svg', thumbnailAlt: 'The clamped hyperboloid coloured by the cos 2θ pressure', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bathe-2000',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
