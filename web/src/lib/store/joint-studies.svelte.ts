@@ -130,8 +130,8 @@ function stored(): JointStudy[] {
 }
 
 function write(studies: JointStudy[]): void {
-  const rates = modelStore.model.jointStudies?.rates;
-  modelStore.model.jointStudies = studies.length ? { version: JOINT_STUDIES_SCHEMA_VERSION, studies, ...(rates ? { rates } : {}) } : undefined;
+  const { rates, preferences } = modelStore.model.jointStudies ?? {};
+  modelStore.model.jointStudies = studies.length ? { version: JOINT_STUDIES_SCHEMA_VERSION, studies, ...(rates ? { rates } : {}), ...(preferences ? { preferences } : {}) } : undefined;
 }
 
 
