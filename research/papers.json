@@ -799,11 +799,16 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Maxwell's rule for when a pin-jointed frame is stiff; Stabileo's truss solver and its mechanism detection can show the rule and its exceptions live. Crossref has no abstract, so no summary.",
-   "status": "proposed",
+   "relevance": "Six pin-jointed plane frames on the production truss solver, counted through the rank of their equilibrium matrix (states of self-stress and mechanisms), including the collinear exception; the solver refuses exactly the mechanisms, and a Pratt truss deflects as the Maxwell-Mohr sum.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "six frames, rank of the equilibrium matrix",
+    "Maxwell-Mohr deflection of a Pratt truss"
+   ],
+   "implementation": "benchmarks/maxwell-1864",
+   "page": "web/src/components/research/maxwell1864/MaxwellPage.svelte",
    "contacts": []
   },
   {

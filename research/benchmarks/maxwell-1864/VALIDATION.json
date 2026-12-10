@@ -1,0 +1,104 @@
+{
+  "checks": [
+    {
+      "id": "count",
+      "metric": "frames whose s and m from the rank differ from the expected ones, or break dof - b = m - s",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "solver",
+      "metric": "frames the production solver solves although m > 0, or refuses although m = 0",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "determinate-ea",
+      "metric": "Pratt truss: largest change of a bar force when one bar's EA is multiplied by 10, over the largest force",
+      "observed": 5.826450433232831e-15,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "id": "indeterminate-ea",
+      "metric": "Crossed square: 1e-2 over the relative change of its bar forces when one diagonal's EA is multiplied by 10 (must be large)",
+      "observed": 0.027935706248589705,
+      "passed": true,
+      "tolerance": 1.0
+    },
+    {
+      "id": "maxwell-mohr",
+      "metric": "Pratt truss, loaded joint: engine deflection against sum of N n L / EA, relative difference",
+      "observed": 3.5261651672376512e-15,
+      "passed": true,
+      "tolerance": 1e-10
+    }
+  ],
+  "observations": {
+    "frames": [
+      {
+        "bars": 5,
+        "dof": 5,
+        "frame": "braced",
+        "joints": 4,
+        "m": 0,
+        "rank": 5,
+        "s": 0,
+        "solved": true
+      },
+      {
+        "bars": 2,
+        "dof": 2,
+        "frame": "collinear",
+        "joints": 3,
+        "m": 1,
+        "rank": 1,
+        "s": 1,
+        "solved": false
+      },
+      {
+        "bars": 6,
+        "dof": 5,
+        "frame": "crossed",
+        "joints": 4,
+        "m": 0,
+        "rank": 5,
+        "s": 1,
+        "solved": true
+      },
+      {
+        "bars": 21,
+        "dof": 21,
+        "frame": "pratt",
+        "joints": 12,
+        "m": 0,
+        "rank": 21,
+        "s": 0,
+        "solved": true
+      },
+      {
+        "bars": 4,
+        "dof": 5,
+        "frame": "square",
+        "joints": 4,
+        "m": 1,
+        "rank": 4,
+        "s": 0,
+        "solved": false
+      },
+      {
+        "bars": 3,
+        "dof": 3,
+        "frame": "triangle",
+        "joints": 3,
+        "m": 0,
+        "rank": 3,
+        "s": 0,
+        "solved": true
+      }
+    ],
+    "prattDeflection": 0.01180698051533942
+  }
+}

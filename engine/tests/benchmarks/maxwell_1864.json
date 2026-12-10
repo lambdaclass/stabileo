@@ -1,0 +1,18 @@
+{
+  "id": "maxwell-1864",
+  "description": "Pin-jointed plane frames against Maxwell's count: the rank of the equilibrium matrix gives the states of self-stress s and mechanisms m, with dof - b = m - s; the production solver solves exactly the frames with m = 0; a statically determinate frame's forces do not depend on EA; and a Pratt truss deflects as the Maxwell-Mohr virtual-work sum.",
+  "material": { "e": 200000, "nu": 0.3 },
+  "area": 0.002,
+  "frames": {
+    "triangle": { "nodes": [[0, 0], [4, 0], [2, 3]], "bars": [[0, 1], [1, 2], [2, 0]], "supports": [[0, "pinned"], [1, "rollerX"]], "load": [2, 0, -10], "s": 0, "m": 0 },
+    "square": { "nodes": [[0, 0], [3, 0], [3, 3], [0, 3]], "bars": [[0, 1], [1, 2], [2, 3], [3, 0]], "supports": [[0, "pinned"], [1, "rollerX"]], "load": [2, 5, 0], "s": 0, "m": 1 },
+    "braced": { "nodes": [[0, 0], [3, 0], [3, 3], [0, 3]], "bars": [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2]], "supports": [[0, "pinned"], [1, "rollerX"]], "load": [2, 5, 0], "s": 0, "m": 0 },
+    "crossed": { "nodes": [[0, 0], [3, 0], [3, 3], [0, 3]], "bars": [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]], "supports": [[0, "pinned"], [1, "rollerX"]], "load": [2, 5, 0], "s": 1, "m": 0 },
+    "collinear": { "nodes": [[0, 0], [2, 0], [4, 0]], "bars": [[0, 1], [1, 2]], "supports": [[0, "pinned"], [2, "pinned"]], "load": [1, 0, -10], "s": 1, "m": 1 },
+    "pratt": {
+      "nodes": [[0, 0], [3, 0], [6, 0], [9, 0], [12, 0], [15, 0], [18, 0], [3, 3], [6, 3], [9, 3], [12, 3], [15, 3]],
+      "bars": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [7, 8], [8, 9], [9, 10], [10, 11], [0, 7], [11, 6], [1, 7], [2, 8], [3, 9], [4, 10], [5, 11], [1, 8], [2, 9], [4, 9], [5, 10]],
+      "supports": [[0, "pinned"], [6, "rollerX"]], "load": [3, 0, -100], "s": 0, "m": 0
+    }
+  }
+}
