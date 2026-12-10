@@ -30,6 +30,10 @@
   import JointStart from './JointStart.svelte';
   import NumberField from './NumberField.svelte';
   import JointReportDialog from './JointReportDialog.svelte';
+  import JointStability from './JointStability.svelte';
+  import { stiffnessCandidates as measurable } from '../../../lib/joint-study/stiffness';
+  import { jointSize } from '../../../lib/three/joint-fe-loads';
+  import { modeResult } from '../../../lib/joint-study/report/stability';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -41,7 +45,8 @@
   let forcesCase = $state<string | null>(null);
   let picked = $state<string | null>(null);
   let wide = $state(false);
-  let side = $state<'forces' | 'results'>('forces');
+  let side = $state<'forces' | 'results' | 'stability'>('forces');
+  let mode = $state<{ caseId: string; mode: number } | null>(null);
   let focus = $state<((id: string) => boolean) | null>(null);
   let reporting = $state(false);
   function keep(v: { from: [number, number, number]; target: [number, number, number]; span: number }) {
@@ -102,6 +107,31 @@
   }) : []);
 
   const update = (patch: Partial<JointStudy>) => { if (study) jointStudies.update(study.id, patch); };
+  const stabilityRun = $derived.by(() => { watch(); return study ? jointStudies.stabilityOf(study.id) : null; });
+  const stabilityFresh = $derived.by(() => { watch(); return !!study && jointStudies.stabilityCurrent(study.id); });
+  /** The members whose connection's stiffness can be asked for: those a connection holds, with a section that bends. */
+  const stiffnessCandidates = $derived.by(() => {
+    if (!study || !build || !('input' in build)) return [];
+    const ids = measurable(study, build.input);
+    return study.members.filter((m) => ids.includes(m.id));
+  });
+  function defaultStiffness() {
+    const m = stiffnessCandidates[0]!;
+    const element = study?.source ? modelStore.elements.get(m.part?.element ?? m.id) : undefined;
+    const ni = element ? modelStore.nodes.get(element.nodeI) : undefined, nj = element ? modelStore.nodes.get(element.nodeJ) : undefined;
+    const span = ni && nj ? Math.hypot(nj.x - ni.x, nj.y - ni.y, (nj.z ?? 0) - (ni.z ?? 0)) : 6;
+    return { member: m.id, axis: 'y' as const, span: Math.round(span * 100) / 100 || 6, braced: false };
+  }
+  /** The mode of buckling picked, drawn as the joint deflects in it, its largest move a twentieth of the joint, painted from 0 to 1 by the size of its motion. */
+  const modeView = $derived.by(() => {
+    const run = stabilityRun, pick = mode;
+    if (!run?.buckling || !pick || side !== 'stability' || !stabilityFresh) return null;
+    const index = run.buckling.cases.findIndex((x) => x.id === pick.caseId);
+    const result = index >= 0 ? modeResult(run.buckling, index, pick.mode) : null;
+    if (!result) return null;
+    const deformation = 0.05 * jointSize(run.buckling.geometry) * 1e3;
+    return { result, geometry: run.buckling.geometry, view: { field: 'displacement' as const, mesh, strainLimit, range: fieldRange(result.analysis, 'displacement', strainLimit), deformation } };
+  });
   function connection(next: Connection) {
     if (!study) return;
     update({ connections: study.connections.map((c) => (c.id === next.id ? next : c)) });
@@ -122,8 +152,10 @@
   async function analyze() {
     if (!study) return;
     picked = null;
+    mode = null;
     await jointStudies.analyze(study.id);
-    if (jointStudies.runOf(study.id)?.status === 'done') side = 'results';
+    if (jointStudies.stabilityOf(study.id)?.status === 'done' && (study.analyses?.buckling || study.analyses?.stiffness)) side = 'stability';
+    else if (jointStudies.runOf(study.id)?.status === 'done') side = 'results';
   }
   function started(id: number) {
     jointStudies.pick(id);
@@ -201,6 +233,31 @@
               </div>
               <label class="jw-check" title={t('jointStudy.steel.directional.hint')}><input type="checkbox" checked={!!study.directionalWelds} onchange={(e) => update({ directionalWelds: e.currentTarget.checked })} data-testid="joint-weld-directional" /> {t('jointStudy.steel.directional')}</label>
             </details>
+            <details data-testid="joint-analyses">
+              <summary>{t('jointStudy.section.analyses')}</summary>
+              <p class="jw-dim">{t('jointStudy.analyses.hint')}</p>
+              <label class="jw-check" title={t('jointStudy.analyses.geometric.hint')}><input type="checkbox" checked={!!study.analyses?.geometric} onchange={(e) => update({ analyses: { ...study.analyses, geometric: e.currentTarget.checked } })} data-testid="joint-analysis-geometric" /> {t('jointStudy.analyses.geometric')}</label>
+              <label class="jw-check" title={t('jointStudy.analyses.buckling.hint')}><input type="checkbox" checked={!!study.analyses?.buckling} onchange={(e) => update({ analyses: { ...study.analyses, buckling: e.currentTarget.checked } })} data-testid="joint-analysis-buckling" /> {t('jointStudy.analyses.buckling')}</label>
+              <label class="jw-check"><input type="checkbox" checked={!!study.analyses?.stiffness} onchange={(e) => update({ analyses: { ...study.analyses, stiffness: e.currentTarget.checked ? defaultStiffness() : null } })} data-testid="joint-analysis-stiffness" disabled={!stiffnessCandidates.length} /> {t('jointStudy.analyses.stiffness')}</label>
+              {#if !stiffnessCandidates.length}<p class="jw-dim" data-testid="joint-stiffness-none">{t('jointStudy.stiffness.none')}</p>{/if}
+              {#if study.analyses?.stiffness}
+                {@const st = study.analyses.stiffness}
+                <div class="jw-row">
+                  <label class="jw-tool">{t('jointStudy.stiffness.member')}
+                    <select value={st.member} onchange={(e) => update({ analyses: { ...study.analyses, stiffness: { ...st, member: Number(e.currentTarget.value) } } })} data-testid="joint-stiffness-member">
+                      {#each stiffnessCandidates as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
+                    </select>
+                  </label>
+                  <label class="jw-tool">{t('jointStudy.stiffness.axis')}
+                    <select value={st.axis} onchange={(e) => update({ analyses: { ...study.analyses, stiffness: { ...st, axis: e.currentTarget.value as 'y' | 'z' } } })} data-testid="joint-stiffness-axis">
+                      <option value="y">My</option><option value="z">Mz</option>
+                    </select>
+                  </label>
+                  <NumberField label={t('jointStudy.stiffness.span')} unit="m" value={st.span} onchange={(v) => v && v > 0 && update({ analyses: { ...study.analyses, stiffness: { ...st, span: v } } })} testid="joint-stiffness-span" />
+                </div>
+                <label class="jw-check"><input type="checkbox" checked={st.braced} onchange={(e) => update({ analyses: { ...study.analyses, stiffness: { ...st, braced: e.currentTarget.checked } } })} data-testid="joint-stiffness-braced" /> {t('jointStudy.stiffness.braced')}</label>
+              {/if}
+            </details>
           </div>
         </section>
       {/snippet}
@@ -240,7 +297,7 @@
               {#if run?.status === 'stopped' && fresh}<p class="jw-dim">{t('jointStudy.stopped')}</p>{/if}
               <div class="jw-canvas">
                 {#if geometry}
-                  <JointFeViewer height="100%" {geometry} result={active} {view} {loads} onkeep={keep} focus={focus ?? (failure?.parts.length ? clash : null)} legendTitle={t(`jointFe.field.${field}`)} legendUnit={JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
+                  <JointFeViewer height="100%" geometry={modeView?.geometry ?? geometry} result={modeView?.result ?? active} view={modeView?.view ?? view} loads={modeView ? null : loads} onkeep={keep} focus={focus ?? (failure?.parts.length ? clash : null)} legendTitle={modeView ? t('jointStudy.buckling.shape') : t(`jointFe.field.${field}`)} legendUnit={modeView ? '' : JOINT_FE_UNITS[field]} fitLabel={t('jointFe.fit')} ariaLabel={t('jointFe.view')} />
                 {/if}
                 {#if running && run}
                   <div class="jw-over">
@@ -255,9 +312,12 @@
               <div class="jw-tabs" role="tablist">
                 <button type="button" role="tab" aria-selected={side === 'forces'} class:on={side === 'forces'} onclick={() => (side = 'forces')} data-testid="joint-tab-forces">{t('jointStudy.tab.forces')}</button>
                 <button type="button" role="tab" aria-selected={side === 'results'} class:on={side === 'results'} onclick={() => (side = 'results')} disabled={!active} data-testid="joint-tab-results">{t('jointStudy.tab.results')}</button>
+                {#if stabilityRun}<button type="button" role="tab" aria-selected={side === 'stability'} class:on={side === 'stability'} onclick={() => (side = 'stability')} data-testid="joint-tab-stability">{t('jointStudy.tab.stability')}</button>{/if}
               </div>
               <div class="jw-scroll">
-                {#if side === 'results' && active}
+                {#if side === 'stability' && stabilityRun}
+                  <JointStability run={stabilityRun} stale={!stabilityFresh} {caseName} picked={mode} onpick={(p) => (mode = p)} applicable={!!study.source} onapply={() => { const done = jointStudies.applyStiffness(study.id); if (done === 'applied') uiStore.toast(t('jointStudy.stiffness.applied'), 'success'); else if (done === 'notAligned') uiStore.toast(t('jointStudy.stiffness.notAligned'), 'error'); }} />
+                {:else if side === 'results' && active}
                   <JointResults result={active} seconds={fresh?.seconds ?? 0} onpart={partFocus} name={memberName} />
                 {:else}
                   <ForcesEditor {study} bearing={build && 'input' in build && build.input.bearing ? Number(build.input.bearing.slice(1)) : null} onpick={(id) => (forcesCase = id)} onchange={(cases) => update({ cases })} {...(study.source ? { onrefresh: () => jointStudies.refresh(study.id) } : {})} />

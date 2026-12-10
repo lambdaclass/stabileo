@@ -22,7 +22,7 @@ export function describeMember(m: StudyMember, c: RenderContext): string[] {
 }
 
 function weldText(w: WeldSpec, c: RenderContext): string {
-  return w.type === 'butt' ? c.tr('jointReport.seam.butt') : c.tr('jointReport.seam.fillet', { leg: w.leg, sides: c.tr(`jointReport.weld.${w.sides}`) });
+  return w.type === 'butt' ? c.tr('jointReport.seam.butt') : c.tr('jointReport.seam.fillet', { leg: w.leg, sides: c.tr(w.sides === 'one' ? 'jointReport.weldSides.single' : 'jointReport.weldSides.double') });
 }
 
 function fasteningText(f: Fastening, c: RenderContext): string {

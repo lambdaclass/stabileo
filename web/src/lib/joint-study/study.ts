@@ -54,8 +54,17 @@ export interface JointStudy {
   findLimit: boolean;
   /** Fillets take their directional strength, 1 + 0.5 sin^1.5 θ (CIRSOC 301 / AISC 360, J2-5). */
   directionalWelds?: boolean;
+  /** The analyses besides strength: the plates followed in their deflection (GMNA), the modes of buckling, and the stiffness of one member's connection. */
+  analyses?: JointAnalyses;
   /** Views of the joint the engineer kept for the report, each with what it showed. */
   gallery?: JointShot[];
+}
+
+export interface JointAnalyses {
+  geometric?: boolean;
+  buckling?: boolean;
+  /** The moment–rotation of the connection of `member` about its axis `axis`, for a member `span` long (m), in a frame braced or not. */
+  stiffness?: { member: number; axis: 'y' | 'z'; span: number; braced: boolean } | null;
 }
 
 /** A view of the joint kept for its report: where the camera looked from and at, how much it framed, and the result it showed, if any. */
@@ -120,8 +129,17 @@ function readStudy(raw: unknown): JointStudy | null {
     quality: s.quality && s.quality in JOINT_QUALITIES ? s.quality : 'normal',
     findLimit: s.findLimit !== false,
     ...(s.directionalWelds === true ? { directionalWelds: true } : {}),
+    ...(readAnalyses(s.analyses) ? { analyses: readAnalyses(s.analyses)! } : {}),
     ...(Array.isArray(s.gallery) ? { gallery: s.gallery.filter(readShot) } : {}),
   };
+}
+
+function readAnalyses(raw: unknown): JointAnalyses | null {
+  const a = raw as Partial<JointAnalyses> | null;
+  if (!a || typeof a !== 'object') return null;
+  const st = a.stiffness;
+  const stiffness = st && finite(st.member) && (st.axis === 'y' || st.axis === 'z') && finite(st.span) && st.span > 0 ? { member: st.member, axis: st.axis, span: st.span, braced: st.braced !== false } : null;
+  return { ...(a.geometric === true ? { geometric: true } : {}), ...(a.buckling === true ? { buckling: true } : {}), ...(stiffness ? { stiffness } : {}) };
 }
 
 const readShot = (x: unknown): x is JointShot => {

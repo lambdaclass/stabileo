@@ -266,7 +266,7 @@ export async function initSolver(): Promise<void> {
     registerCirsoc201BeamKernel(wasm.cirsoc201_beam_batch ?? null);
     registerCirsoc301Kernel({ check: wasm.check_cirsoc301_members ?? null, certify: wasm.certify_cirsoc301_members ?? null });
     registerCirsoc301InputsKernel(wasm.cirsoc301_inputs ?? null);
-    if (__PUBLIC_FEATURES__.proJointFe) registerJointFeKernel({ analyze: wasm.analyze_joint ?? null, preview: wasm.preview_joint ?? null });
+    if (__PUBLIC_FEATURES__.proJointFe) registerJointFeKernel({ analyze: wasm.analyze_joint ?? null, preview: wasm.preview_joint ?? null, buckle: wasm.buckle_joint ?? null });
     if (__PUBLIC_FEATURES__.proGroundFe) registerGroundKernel({ analyze: wasm.analyze_soil ?? null, preview: wasm.preview_soil ?? null });
     loadSession2D = wasm.LoadSession2D ?? null;
     loadSession3D = wasm.LoadSession3D ?? null;

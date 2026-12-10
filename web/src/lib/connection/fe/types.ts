@@ -117,6 +117,8 @@ export interface FeJointInput {
   limitUpTo?: number | null;
   options?: {
     layers?: number; bearingRing?: number; strainLimit?: number; meshFactor?: number;
+    /** The plates follow their deflection out of their plane: they buckle in compression (GMNA). */
+    geometric?: boolean;
     /** The incremental solver's control; every field the engine's own default for joints when given. */
     control?: { firstStep: number; maxStep: number; minStep: number; maxIterations: number; tolerance: number; elasticWhenSingular?: boolean };
   };
@@ -222,3 +224,8 @@ export interface FeCaseResult {
 }
 
 export interface FeJointResult { geometry: FeJointGeometry; cases: FeCaseResult[] }
+
+/** A mode of buckling: the multiple of the combination's forces at which it starts, and its shape on the nodes of each plate of the analysis, the largest translation one. */
+export interface FeBucklingMode { factor: number; plates: Vec3[][] }
+export interface FeCaseBuckling { id: string; analysis: FeAnalysis; modes: FeBucklingMode[] }
+export interface FeBuckling { geometry: FeJointGeometry; cases: FeCaseBuckling[] }

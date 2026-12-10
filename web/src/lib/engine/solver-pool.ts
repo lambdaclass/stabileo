@@ -293,7 +293,7 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | 'joint' | 'ground' | BridgeJob;
+type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | 'joint' | 'ground' | 'jointBuckle' | BridgeJob;
 
 function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}, progress?: (at: any) => void): Promise<any> {
   const pw = target ?? defaultWorker();
@@ -493,6 +493,15 @@ export async function jointCasesInWorkers(
     while (waiting() && pool.includes(pw)) await run(pw);
   }));
   if (waiting()) throw new Error('The solver workers stopped before the joint was analysed');
+}
+
+/**
+ * The modes of buckling of a joint (the engine's `buckle_joint` input as JSON) on a worker.
+ * @throws PoolUnavailableError when Workers are unavailable: the caller analyses on its own thread
+ */
+export async function jointBucklingInWorker(json: string, modes: number): Promise<string> {
+  await ensurePool();
+  return runJob('jointBuckle', json, undefined, { modes });
 }
 
 /**

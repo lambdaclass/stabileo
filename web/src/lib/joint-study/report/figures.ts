@@ -192,6 +192,8 @@ export interface ResultFigureOptions {
   mesh?: boolean;
   strainLimit?: number;
   title?: string;
+  /** The legend's unit in place of the field's own: none for a mode shape, which has no size. */
+  unit?: string;
 }
 
 /**
@@ -226,7 +228,7 @@ export function resultFigure(geometry: FeJointGeometry, result: FeCaseResult, fr
   for (const w of geometry.welds) for (const f of weldFaces(w, toward, mono)) faces.push(status ? { ...f, fill: statusFill(partRatio(result, w.id)) } : f);
   if (geometry.block) faces.push(...blockFaces(geometry.block, mono));
   const frame = frameOf(faces.flatMap((f) => f.points), from, { ...style, width: style.width - 60 }, view);
-  const key = status ? statusKey(style, ok, near, bad) : legend(style, range, unitOf(options.field as JointFeField), options.title ?? '', mono);
+  const key = status ? statusKey(style, ok, near, bad) : legend(style, range, options.unit ?? unitOf(options.field as JointFeField), options.title ?? '', mono);
   return render(faces, endMarks(geometry, style.labels), frame, style, key);
 }
 
