@@ -10,7 +10,7 @@ use super::block::{block_geometry, BlockGeometry, CRUSHING_STRAIN};
 use super::build::{lapping, mesh_plates, touching};
 use super::anchors::{anchor_checks, on_face, Anchor, AnchorCheck};
 use super::detailing::{detailing, BoltSite, Rule, WeldSite};
-use super::input::{cross, dot, unit, BoltInput, ConnectionInput, EndInput, EndLoadInput, FoundationInput, JointInput as RigidJoint, OptionsInput, PedestalInput, PlateInput, SteelInput, Strip, WeldCriterion, WeldInput, WeldSides};
+use super::input::{cross, dot, unit, BoltInput, ConnectionInput, EndInput, EndLoadInput, FoundationInput, JointInput as RigidJoint, OptionsInput, PedestalInput, PlateInput, SteelInput, Strip, WeldCriterion, WeldInput, WeldSides, WeldStress};
 use super::result::ConnectionResult;
 use super::section::{FilletStrip, SectionInput};
 use super::Limit;
@@ -238,6 +238,9 @@ pub struct WeldRule {
     pub strength: f64,
     #[serde(default)]
     pub criterion: WeldCriterion,
+    /// The limit of the stress normal to the throat on its own (EN 1993-1-8 4.5.3.2(6)).
+    #[serde(default)]
+    pub perpendicular: Option<f64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -380,6 +383,8 @@ pub enum CheckKind {
     PlateStrain,
     WeldStress,
     WeldStrain,
+    /// The stress normal to a weld's throat on its own (EN 1993-1-8 4.5.3.2(6)).
+    WeldNormal,
     BoltTension,
     BoltShear,
     BoltTensionWithShear,
@@ -906,6 +911,23 @@ fn lapped_edges(plate: &PlateInput, nodes: &[[f64; 3]]) -> Vec<([f64; 3], [f64; 
     out
 }
 
+/// The length of seam a weld's stress is averaged over, as the usual method's weld elements
+/// follow the mesh of the edge welded: a twelfth of the widest wall of a member, or a twentieth
+/// of the longer side of a plate, from 8 to 50 mm.
+fn weld_segment(plates: &[PlateInput], welded: &PlateInput) -> f64 {
+    let extent = |p: &PlateInput, k: usize| {
+        let (low, high) = p.outline.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), q| (l.min(q[k]), h.max(q[k])));
+        if high > low { high - low } else { 0.0 }
+    };
+    let part = part_of(&welded.id);
+    let size = if part == welded.id {
+        extent(welded, 0).max(extent(welded, 1)) / 20.0
+    } else {
+        plates.iter().filter(|p| part_of(&p.id) == part).map(|p| extent(p, 1)).fold(0.0, f64::max) / 12.0
+    };
+    size.clamp(0.008, 0.050)
+}
+
 fn part_of(plate: &str) -> &str {
     plate.split('/').next().unwrap_or(plate)
 }
@@ -1069,7 +1091,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
                     let id = format!("{}>{}", a.id, b.id);
                     let (from, until) = span[slave][master].expect("two touching nodes span a line");
                     weld_geometry.push(WeldGeometry { id: id.clone(), plate: a.id.clone(), to: b.id.clone(), throat, sides, from, until });
-                    connection.welds.push(WeldInput { id, plate: a.id.clone(), to: b.id.clone(), throat, sides, strength: input.welds.strength, criterion: input.welds.criterion, between: None, lap: false });
+                    connection.welds.push(WeldInput { id, plate: a.id.clone(), to: b.id.clone(), throat, sides, strength: input.welds.strength, criterion: input.welds.criterion, between: None, lap: false, segment: Some(weld_segment(&connection.plates, a)), perpendicular: input.welds.perpendicular });
                 }
             }
         }
@@ -1095,7 +1117,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
                 for (k, (from, until)) in lapped_edges(a, &nodes).into_iter().enumerate() {
                     let id = format!("{}>{}#{}", a.id, b.id, k + 1);
                     weld_geometry.push(WeldGeometry { id: id.clone(), plate: a.id.clone(), to: b.id.clone(), throat, sides: WeldSides::One, from, until });
-                    connection.welds.push(WeldInput { id, plate: a.id.clone(), to: b.id.clone(), throat, sides: WeldSides::One, strength: input.welds.strength, criterion: input.welds.criterion, between: Some([from, until]), lap: true });
+                    connection.welds.push(WeldInput { id, plate: a.id.clone(), to: b.id.clone(), throat, sides: WeldSides::One, strength: input.welds.strength, criterion: input.welds.criterion, between: Some([from, until]), lap: true, segment: Some(weld_segment(&connection.plates, a)), perpendicular: input.welds.perpendicular });
                 }
             }
         }
@@ -1244,8 +1266,21 @@ fn checks(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) ->
         out.push(Check { part: plate.id.clone(), kind: CheckKind::PlateStrain, demand: plate.max_regularized_strain, capacity: limit, ratio: ratio(plate.max_regularized_strain, limit), decides: true });
     }
     for (weld, spec) in result.welds.iter().zip(&assembly.connection.welds) {
-        let stress = weld.points.iter().map(|p| p.equivalent_stress).fold(0.0, f64::max);
+        let segment = input.options.weld_stress == WeldStress::Segment;
+        let stress = if segment {
+            weld.critical.iter().map(|c| c.equivalent_stress).fold(0.0, f64::max)
+        } else {
+            weld.points.iter().map(|p| p.equivalent_stress).fold(0.0, f64::max)
+        };
         out.push(Check { part: weld.id.clone(), kind: CheckKind::WeldStress, demand: stress, capacity: spec.strength, ratio: ratio(stress, spec.strength), decides: false });
+        if let Some(limit) = spec.perpendicular {
+            let normal = if segment {
+                weld.critical.iter().map(|c| c.stress[0].abs()).fold(0.0, f64::max)
+            } else {
+                weld.points.iter().map(|p| p.stress[0].abs()).fold(0.0, f64::max)
+            };
+            out.push(Check { part: weld.id.clone(), kind: CheckKind::WeldNormal, demand: normal, capacity: limit, ratio: ratio(normal, limit), decides: true });
+        }
         out.push(Check { part: weld.id.clone(), kind: CheckKind::WeldStrain, demand: weld.max_regularized_strain, capacity: limit, ratio: ratio(weld.max_regularized_strain, limit), decides: true });
     }
     for (bolt, spec) in result.bolts.iter().zip(&input.bolts) {

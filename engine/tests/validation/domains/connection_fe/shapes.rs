@@ -24,7 +24,7 @@ fn joint(members: Vec<MemberInput>, bearing: &str, forces: Vec<(&str, [f64; 6])>
         members,
         plates: Vec::new(),
         bolts: Vec::new(),
-        welds: WeldRule { throat: 0.005, strength: 0.75 * 0.6 * 480e3, criterion: dedaliano_engine::fem::connection::input::WeldCriterion::Aisc },
+        welds: WeldRule { throat: 0.005, strength: 0.75 * 0.6 * 480e3, criterion: dedaliano_engine::fem::connection::input::WeldCriterion::Aisc, perpendicular: None },
         weld_overrides: Vec::new(),
         foundation: None,
         bearing: Some(bearing.into()),

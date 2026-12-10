@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use super::block::{block_result, BlockResult};
 use super::build::Built;
-use super::input::{ConnectionInput, WeldCriterion};
+use super::input::{ConnectionInput, WeldCriterion, WeldInput, WeldStress};
 use crate::fem::dof::Dof;
 use crate::fem::element::Element;
 use crate::fem::material::plane_stress::von_mises_plane;
@@ -121,12 +121,36 @@ pub struct WeldPointResult {
     pub plastic_strain: f64,
 }
 
+/// The stresses of a weld averaged over one segment of its seam, on one side.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WeldSegmentResult {
+    /// The middle of the segment.
+    pub position: [f64; 3],
+    pub length: f64,
+    /// Stresses on the throat plane: normal to it, in it across the weld, and along the weld.
+    pub stress: [f64; 3],
+    pub equivalent_stress: f64,
+    pub utilization: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WeldResult {
     pub id: String,
     pub length: f64,
+    /// The utilization the weld is checked by, `segment_utilization` or `peak_utilization` as the
+    /// options say.
     pub utilization: f64,
+    /// The largest of a point of the seam, and of a segment `segment` long.
+    pub peak_utilization: f64,
+    pub segment_utilization: f64,
+    pub segment: f64,
+    /// The mean of the utilization of its points along the seam, on its most loaded side: how
+    /// much of the weld's strength as a whole is in use.
+    pub capacity_utilization: f64,
+    /// The most loaded segment of each side.
+    pub critical: Vec<WeldSegmentResult>,
     /// The largest plastic strain of a point of the seam, and the largest of its average over
     /// `strain_length` along the seam, the one held to the limit.
     pub max_plastic_strain: f64,
@@ -287,7 +311,8 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
     for (weld, points) in input.welds.iter().zip(&built.welds) {
         let thinner = [&weld.plate, &weld.to].iter().filter_map(|id| input.plates.iter().find(|p| &p.id == *id)).map(|p| p.thickness).fold(f64::INFINITY, f64::min);
         let length = input.options.strain_length.unwrap_or(if thinner.is_finite() { thinner } else { weld.throat });
-        let mut out = WeldResult { id: weld.id.clone(), length: 0.0, utilization: 0.0, max_plastic_strain: 0.0, max_regularized_strain: 0.0, strain_length: length, force: [0.0; 3], points: Vec::with_capacity(points.len()) };
+        let segment = weld.segment.unwrap_or_else(|| default_segment(input, weld));
+        let mut out = WeldResult { id: weld.id.clone(), length: 0.0, utilization: 0.0, peak_utilization: 0.0, segment_utilization: 0.0, segment, capacity_utilization: 0.0, critical: Vec::new(), max_plastic_strain: 0.0, max_regularized_strain: 0.0, strain_length: length, force: [0.0; 3], points: Vec::with_capacity(points.len()) };
         let sides = match weld.sides {
             super::input::WeldSides::Both => 2.0,
             super::input::WeldSides::One => 1.0,
@@ -295,22 +320,10 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
         for point in points {
             let state = link(point.element);
             let f = state.force;
-            let area = weld.throat * point.length;
-            let root = std::f64::consts::SQRT_2;
-            let stress = [(f[0] - point.side * f[1]) / (root * area), (f[0] + point.side * f[1]) / (root * area), f[2] / area];
-            let equivalent = match weld.criterion {
-                WeldCriterion::Directional => (stress[0] * stress[0] + 3.0 * (stress[1] * stress[1] + stress[2] * stress[2])).sqrt(),
-                WeldCriterion::Elliptical { transverse } => ((f[0] * f[0] + f[1] * f[1]) / (transverse * transverse) + f[2] * f[2]).sqrt() / area,
-                WeldCriterion::Aisc => {
-                    let total = (f[0] * f[0] + f[1] * f[1] + f[2] * f[2]).sqrt();
-                    let sin = if total > 0.0 { ((f[0] * f[0] + f[1] * f[1]).sqrt() / total).min(1.0) } else { 0.0 };
-                    total / (area * (1.0 + 0.5 * sin.powf(1.5)))
-                }
-            };
-            let utilization = equivalent / weld.strength;
+            let (stress, equivalent, utilization) = throat_stress(weld, &f, weld.throat * point.length, point.side);
             let plastic = state.accumulated / weld.throat;
             out.length += point.length / sides;
-            out.utilization = out.utilization.max(utilization);
+            out.peak_utilization = out.peak_utilization.max(utilization);
             out.max_plastic_strain = out.max_plastic_strain.max(plastic);
             for i in 0..3 {
                 out.force[i] += f[i];
@@ -318,6 +331,25 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
             out.points.push(WeldPointResult { position: point.position, length: point.length, force: f, stress, equivalent_stress: equivalent, utilization, plastic_strain: plastic });
         }
         out.max_regularized_strain = seam_average(&out.points, length);
+        let sided: Vec<f64> = points.iter().map(|p| p.side).collect();
+        for side in [1.0, -1.0] {
+            let on: Vec<&WeldPointResult> = out.points.iter().zip(&sided).filter(|(_, s)| **s == side).map(|(p, _)| p).collect();
+            if on.is_empty() {
+                continue;
+            }
+            let total: f64 = on.iter().map(|p| p.length).sum();
+            if total > 0.0 {
+                out.capacity_utilization = out.capacity_utilization.max(on.iter().map(|p| p.length * p.utilization).sum::<f64>() / total);
+            }
+            if let Some(critical) = critical_segment(weld, &on, side, segment) {
+                out.segment_utilization = out.segment_utilization.max(critical.utilization);
+                out.critical.push(critical);
+            }
+        }
+        out.utilization = match input.options.weld_stress {
+            WeldStress::Segment => out.segment_utilization,
+            WeldStress::Peak => out.peak_utilization,
+        };
         welds.push(out);
     }
 
@@ -476,6 +508,72 @@ fn regularize(mesh: &super::build::PlateMesh, model: &Model, length: f64) -> (Ve
 
 /// The largest plastic strain of a seam averaged by length over the points within `length` of
 /// each point.
+/// The stresses on the throat plane of a weld carrying `f` (normal to the plate welded to, across
+/// the weld and along it) over `area` of throat on the side `side`, their combination by the
+/// weld's criterion, and its share of the strength: the larger of the combined stress's and, where
+/// it is limited, the normal stress's.
+fn throat_stress(weld: &WeldInput, f: &[f64; 3], area: f64, side: f64) -> ([f64; 3], f64, f64) {
+    let root = std::f64::consts::SQRT_2;
+    let stress = [(f[0] - side * f[1]) / (root * area), (f[0] + side * f[1]) / (root * area), f[2] / area];
+    let equivalent = match weld.criterion {
+        WeldCriterion::Directional => (stress[0] * stress[0] + 3.0 * (stress[1] * stress[1] + stress[2] * stress[2])).sqrt(),
+        WeldCriterion::Elliptical { transverse } => ((f[0] * f[0] + f[1] * f[1]) / (transverse * transverse) + f[2] * f[2]).sqrt() / area,
+        WeldCriterion::Aisc => {
+            let total = (f[0] * f[0] + f[1] * f[1] + f[2] * f[2]).sqrt();
+            let sin = if total > 0.0 { ((f[0] * f[0] + f[1] * f[1]).sqrt() / total).min(1.0) } else { 0.0 };
+            total / (area * (1.0 + 0.5 * sin.powf(1.5)))
+        }
+    };
+    let normal = weld.perpendicular.map_or(0.0, |limit| stress[0].abs() / limit);
+    (stress, equivalent, (equivalent / weld.strength).max(normal))
+}
+
+/// A twentieth of the longer side of the plate whose edge is welded, from 8 to 50 mm.
+fn default_segment(input: &ConnectionInput, weld: &WeldInput) -> f64 {
+    let Some(plate) = input.plates.iter().find(|p| p.id == weld.plate) else { return 0.008 };
+    let extent = |k: usize| {
+        let (low, high) = plate.outline.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), q| (l.min(q[k]), h.max(q[k])));
+        if high > low { high - low } else { 0.0 }
+    };
+    (extent(0).max(extent(1)) / 20.0).clamp(0.008, 0.050)
+}
+
+/// The segment `segment` long, lying within the seam, whose points carry the most of the weld's
+/// strength between them: their forces summed over their throat.
+fn critical_segment(weld: &WeldInput, points: &[&WeldPointResult], side: f64, segment: f64) -> Option<WeldSegmentResult> {
+    let first = points.first()?.position;
+    let far = points.iter().map(|p| p.position).max_by(|a, b| distance(a, &first).total_cmp(&distance(b, &first)))?;
+    let reach = distance(&far, &first);
+    let axis: [f64; 3] = if reach > 0.0 { std::array::from_fn(|k| (far[k] - first[k]) / reach) } else { [0.0; 3] };
+    let station = |p: &[f64; 3]| (0..3).map(|k| (p[k] - first[k]) * axis[k]).sum::<f64>();
+    let (low, high) = points.iter().map(|p| station(&p.position)).fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), t| (l.min(t), h.max(t)));
+    let half = 0.5 * segment;
+    let mut best: Option<WeldSegmentResult> = None;
+    for p in points {
+        let centre = if high - low <= segment { 0.5 * (low + high) } else { station(&p.position).clamp(low + half, high - half) };
+        let (mut force, mut length, mut middle) = ([0.0; 3], 0.0, [0.0; 3]);
+        for q in points.iter().filter(|q| (station(&q.position) - centre).abs() <= half + 1e-9) {
+            for k in 0..3 {
+                force[k] += q.force[k];
+                middle[k] += q.length * q.position[k];
+            }
+            length += q.length;
+        }
+        if !(length > 0.0) {
+            continue;
+        }
+        let (stress, equivalent_stress, utilization) = throat_stress(weld, &force, weld.throat * length, side);
+        if best.as_ref().is_none_or(|b| utilization > b.utilization) {
+            best = Some(WeldSegmentResult { position: middle.map(|c| c / length), length, stress, equivalent_stress, utilization });
+        }
+    }
+    best
+}
+
+fn distance(a: &[f64; 3], b: &[f64; 3]) -> f64 {
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+}
+
 fn seam_average(points: &[WeldPointResult], length: f64) -> f64 {
     let mut largest = 0.0_f64;
     for p in points {

@@ -37,7 +37,7 @@ fn splice(force: f64) -> JointInput {
         members: vec![stub("held", MemberEnd::End), stub("pulled", MemberEnd::Start)],
         plates: vec![PartPlate { id: "splice".into(), origin: [-0.15, T, -0.05], u: [1.0, 0.0, 0.0], v: [0.0, 0.0, 1.0], outline: vec![[0.0, 0.0], [0.3, 0.0], [0.3, 0.1], [0.0, 0.1]], openings: Vec::new(), thickness: T, steel: "S".into(), mesh_size: Some(0.008) }],
         bolts: vec![bolt("a2", -0.12), bolt("a1", -0.05), bolt("b1", 0.05), bolt("b2", 0.12)],
-        welds: WeldRule { throat: 0.005, strength: 200e3, criterion: Default::default() },
+        welds: WeldRule { throat: 0.005, strength: 200e3, criterion: Default::default(), perpendicular: None },
         weld_overrides: Vec::new(),
         foundation: None,
         bearing: Some("held".into()),
