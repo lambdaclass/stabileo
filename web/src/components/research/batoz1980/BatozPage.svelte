@@ -9,7 +9,7 @@
   import { publicI18n } from '../../../lib/i18n/store.svelte';
   import { rs } from '../i18n';
   import { batozStrings } from './strings';
-  import { editorModel, mesh, MESHES, reference, replayFor, solve, THICKNESSES, type LoadKind, type Pattern, type Solved, type Support } from './case';
+  import { coefficientOf, editorModel, mesh, MESHES, reference, replayFor, solve, THICKNESSES, type LoadKind, type Pattern, type Solved, type Support } from './case';
   import { openInEditor } from '../shell/editor-link';
   import validation from '../../../../../research/benchmarks/batoz-1980/VALIDATION.json';
 
@@ -34,7 +34,7 @@
   const geometry = $derived(mesh(n, pattern));
   const xy = $derived(geometry.nodes.flatMap((p) => [p.x, p.y]));
   const cells = $derived(geometry.triangles.flat());
-  const values = $derived(shown ? shown.w.map((w) => 1000 * w) : null);
+  const values = $derived(shown ? shown.w.map((w) => coefficientOf(shown.plate, w)) : null);
   const peak = $derived(values ? Math.max(...values, 1e-12) : 1);
   const series = $derived([
     { name: t.referenceName, color: 'var(--rs-plot-ref)', dashed: true, points: MESHES.map((m) => [m, exact] as [number, number]) },
@@ -100,7 +100,7 @@
       <p class="notice">{shared.notDesign}.</p>
       <p class="source" aria-live="polite" data-testid="source">{failed ? t.failed : shared.liveSource}</p>
       <StabileoViewer plane="plan" editorButton={false} {xy} {cells} cellSize={3} values={values ?? geometry.nodes.map(() => 0)} displayMode={values ? 'field' : 'geometry'}
-        range={{ min: 0, max: peak }} colourMap="sequential" lineWidth={1} title={t.deflection} unit="mm"
+        range={{ min: 0, max: peak }} colourMap="sequential" lineWidth={1} title={load === 'uniform' ? 'w D / (q a⁴)' : 'w D / (P a²)'} unit=""
         view={[-0.08, -0.08, 1.62, 1.08]} height="clamp(12rem, 30dvh, 17rem)" ariaLabel={t.alt} />
       <section>
         <div class="row"><Segmented label={t.support} options={[{ id: 'simple', label: t.simple }, { id: 'clamped', label: t.clamped }]} bind:value={support} onchange={changed} /></div>
