@@ -118,6 +118,7 @@ test('the posts chunk the landing teaser loads lazily leaves the app footprint; 
 });
 test('only a chunk of nothing but the blog posts and their index is the posts boundary', () => {
   assert.ok(isBlogPostsChunk(['/w/src/lib/blog/index.ts', '/w/src/lib/blog/posts/a.ts', '/w/src/lib/blog/translations/de/a.ts']));
+  assert.ok(isBlogPostsChunk(['/w/src/lib/blog/index.ts', '/w/src/lib/blog/translations.svelte.ts', '\0virtual:blog-translations']));
   assert.ok(!isBlogPostsChunk(['/w/src/lib/blog/posts/a.ts']));
   assert.ok(!isBlogPostsChunk(['/w/src/lib/blog/index.ts', '/w/src/lib/store/model.svelte.ts']));
 });

@@ -20,8 +20,10 @@
   let blog = $state<typeof import('../../lib/blog') | null>(null);
   void import('../../lib/blog').then((m) => (blog = m));
 
+  $effect(() => { void blog?.ensureBlogLocale(publicI18n.locale).catch(() => {}); });
+
   const latest = $derived(blog?.POSTS_NEWEST_FIRST[0]);
-  const body = $derived(blog && latest ? blog.inLocale(latest.i18n, publicI18n.locale) : undefined);
+  const body = $derived(blog && latest && blog.blogLocaleArrived(publicI18n.locale) ? blog.inLocale(latest.i18n, publicI18n.locale) : undefined);
 </script>
 
 <section class="sec sec--ink blog-cta" data-section="blog" id="blog" aria-labelledby="blog-cta-title">

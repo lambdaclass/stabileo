@@ -149,7 +149,7 @@ export function isLazyRouteBoundary(key) {
 }
 
 export function isBlogPostsChunk(moduleIds) {
-  return moduleIds.some((id) => id.endsWith('/src/lib/blog/index.ts')) && moduleIds.every((id) => id.includes('/src/lib/blog/'));
+  return moduleIds.some((id) => id.endsWith('/src/lib/blog/index.ts')) && moduleIds.every((id) => id.includes('/src/lib/blog/') || id.startsWith('\0virtual:blog-translations'));
 }
 
 function manifestChunk(manifest, key) {

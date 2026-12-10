@@ -1,5 +1,7 @@
 import type { Component } from 'svelte';
 import { routeKind } from './public-route';
+import { parsePublicPath } from './i18n/public-routes';
+import { publicI18n } from './i18n/store.svelte';
 
 type Page = Component<{ path: string }>;
 const pending = new Map<string, Promise<Page | null>>();
@@ -33,7 +35,10 @@ export function loadPublicPage(path: string): Promise<Page | null> {
           : Promise.resolve(null);
     pending.set(key, loading.catch(error => { pending.delete(key); throw error; }));
   }
-  return pending.get(key)!;
+  const page = pending.get(key)!;
+  if (route.kind !== 'blog') return page;
+  const locale = parsePublicPath(url.pathname).locale ?? publicI18n.locale;
+  return Promise.all([page, import('./blog/translations.svelte').then(m => m.ensureBlogLocale(locale))]).then(([loaded]) => loaded);
 }
 
 export function saveData() {

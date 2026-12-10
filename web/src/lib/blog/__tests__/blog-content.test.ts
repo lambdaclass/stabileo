@@ -770,14 +770,18 @@ describe('translations added as files', () => {
   const item = () => ({ slug: 'a-post', i18n: { en: { title: 'en' }, es: { title: 'es' }, pt: { title: 'pt' } } as Localized<{ title: string }> });
 
   it('attach to the item their file names', () => {
-    const post = item();
-    addTranslations([post], (p) => p.slug, { './translations/de/a-post.ts': { title: 'de' } });
-    expect(inLocale(post.i18n, 'de').title).toBe('de');
-    expect(inLocale(post.i18n, 'fr').title).toBe('en');
+    const post = { ...item(), slug: 'safety-advisories' };
+    addTranslations([post], (p) => p.slug);
+    expect(inLocale(post.i18n, 'de')).toBe(findPost('safety-advisories')!.i18n.de);
+    const unnamed = item();
+    addTranslations([unnamed], (p) => p.slug);
+    expect(inLocale(unnamed.i18n, 'de').title).toBe('en');
   });
 
-  it('refuse a file that names nothing', () => {
-    expect(() => addTranslations([item()], (p) => p.slug, { './translations/de/no-such-post.ts': { title: 'de' } })).toThrow();
+  it('refuse a translation written inline instead of as a file', () => {
+    const post = item();
+    (post.i18n as Record<string, { title: string }>).de = { title: 'de' };
+    expect(() => addTranslations([post], (p) => p.slug)).toThrow('inline blog translation must be a file: de/a-post');
   });
 });
 

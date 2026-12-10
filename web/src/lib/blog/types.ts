@@ -18,6 +18,7 @@
  */
 import { PUBLIC_LOCALES, type PublicLocale } from '../i18n/store.svelte';
 import { BASE_LOCALES } from './base-locales';
+import { addTranslations, blogLocaleArrived, offersTranslation } from './translations.svelte';
 import type { AreaGroup, CoverageArea } from '../coverage/types';
 
 export type Block =
@@ -77,36 +78,14 @@ export type Block =
 export type Localized<T> = Record<(typeof BASE_LOCALES)[number], T> & Partial<Record<PublicLocale, T>>;
 
 export function inLocale<T>(texts: Localized<T>, locale: PublicLocale): T {
-  return texts[locale] ?? texts.en;
+  return (blogLocaleArrived(locale) ? texts[locale] : undefined) ?? texts.en;
 }
 
 export function writtenIn(texts: Localized<unknown>): PublicLocale[] {
-  return PUBLIC_LOCALES.filter((l) => texts[l]);
+  return PUBLIC_LOCALES.filter((l) => texts[l] || offersTranslation(texts, l));
 }
 
-/** Attaches `translations/<locale>/<id>.ts` bodies to the items they name, so a language arrives as files only. */
-export function addTranslations<T extends { i18n: Localized<unknown> }>(
-  items: T[],
-  id: (item: T) => string,
-  modules: Record<string, unknown>,
-): void {
-  const translations = Object.entries(modules).map(([path, body]) => {
-    const m = /translations\/([a-z]{2})\/(.+)\.ts$/.exec(path);
-    const item = m && items.find((i) => id(i) === m[2]);
-    if (!m || !item) throw new Error(`blog translation without a match: ${path}`);
-    return { item, locale: m[1], body };
-  });
-  for (const item of items) {
-    for (const locale of Object.keys(item.i18n)) {
-      if (!BASE_LOCALES.some((base) => base === locale) && !translations.some((translation) => translation.item === item && translation.locale === locale)) {
-        throw new Error(`inline blog translation must be a file: ${locale}/${id(item)}`);
-      }
-    }
-  }
-  for (const { item, locale, body } of translations) {
-    (item.i18n as Record<string, unknown>)[locale] = body;
-  }
-}
+export { addTranslations };
 
 /** One post in one language. */
 export type PostBody = {
