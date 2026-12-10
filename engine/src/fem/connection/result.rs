@@ -91,6 +91,9 @@ pub struct PlateResult {
     pub displacement: Vec<[f64; 3]>,
     /// Largest von Mises stress through the thickness, at each node.
     pub stress: Vec<f64>,
+    /// The principal stress of larger magnitude on each face, with its sign (tension positive),
+    /// at each node: on the face behind the plate's normal (u × v) and on the face in front of it.
+    pub principal_stress: Vec<[f64; 2]>,
     /// Largest equivalent plastic strain through the thickness, at each node.
     pub plastic_strain: Vec<f64>,
     /// Pressure from the plates and concrete it bears on, at each node.
@@ -247,6 +250,25 @@ fn failure(outcome: &Outcome, gave_way: &Option<GaveWay>) -> Option<String> {
 
 /// What each part carries in the state `model` is in. The model is given apart from what was
 /// built round it so that a step can be read while the solution still holds the model.
+/// The normal of a quad by its diagonals, along which its layers run from bottom to top.
+fn shell_normal(model: &Model, nodes: &[u32; 4]) -> [f64; 3] {
+    let at = |k: usize| model.nodes[nodes[k] as usize];
+    let (a, b, c, d) = (at(0), at(1), at(2), at(3));
+    cross(&[c[0] - a[0], c[1] - a[1], c[2] - a[2]], &[d[0] - b[0], d[1] - b[1], d[2] - b[2]])
+}
+
+fn dot3(a: &[f64; 3], b: &[f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+/// The principal stress of a plane state with the larger magnitude, with its sign.
+pub(super) fn signed_principal(s: &[f64; 3]) -> f64 {
+    let centre = 0.5 * (s[0] + s[1]);
+    let radius = (0.25 * (s[0] - s[1]) * (s[0] - s[1]) + s[2] * s[2]).sqrt();
+    let (high, low) = (centre + radius, centre - radius);
+    if high.abs() >= low.abs() { high } else { low }
+}
+
 pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, outcome: &Outcome, history: Vec<HistoryPoint>) -> ConnectionResult {
     let link = |element: usize| match &model.elements[element] {
         Element::Link(l) => l.state(),
@@ -263,6 +285,8 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
         let n = mesh.nodes.len();
         let first = mesh.nodes.start;
         let (mut stress, mut strain, mut count) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+        let mut principal = vec![[0.0; 2]; n];
+        let facing = cross(&plate.u, &plate.v);
         let (mut max_stress, mut max_strain) = (0.0_f64, 0.0_f64);
         for (q, element) in mesh.elements.clone().enumerate() {
             let Element::Shell(shell) = &model.elements[element] else { unreachable!("a plate element") };
@@ -272,7 +296,11 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
                 let s = states.iter().map(|l| von_mises_plane(&l.stress)).fold(0.0, f64::max);
                 let e = states.iter().map(|l| l.equivalent_plastic_strain).fold(0.0, f64::max);
                 let node = (mesh.quads[q][g] - first) as usize;
+                let [bottom, top] = [signed_principal(&states[0].stress), signed_principal(&states[layers - 1].stress)];
+                let faces = if dot3(&shell_normal(model, &shell.nodes), &facing) >= 0.0 { [bottom, top] } else { [top, bottom] };
                 stress[node] += s;
+                principal[node][0] += faces[0];
+                principal[node][1] += faces[1];
                 strain[node] += e;
                 count[node] += 1.0;
                 if !mesh.bearing_zone[q] {
@@ -285,6 +313,7 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
             if count[i] > 0.0 {
                 stress[i] /= count[i];
                 strain[i] /= count[i];
+                principal[i] = principal[i].map(|p| p / count[i]);
             }
         }
         let length = input.options.strain_length.unwrap_or(plate.thickness);
@@ -296,6 +325,7 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
             bearing_zone: mesh.bearing_zone.clone(),
             displacement: mesh.nodes.clone().map(|i| Dof::TRANSLATIONS.map(|d| model.displacement(i as usize, d))).collect(),
             stress,
+            principal_stress: principal,
             plastic_strain: strain,
             contact_pressure: mesh.nodes.clone().map(|i| pressure[i as usize]).collect(),
             max_stress,
@@ -689,3 +719,17 @@ pub(super) fn balance(input: &ConnectionInput, built: &Built, model: &Model, loa
         passes: force_error <= BALANCE && moment_error <= moment_bound,
     }
 }
+
+#[cfg(test)]
+mod principal_tests {
+    use super::signed_principal;
+
+    #[test]
+    fn the_principal_stress_of_larger_magnitude_keeps_its_sign() {
+        assert_eq!(signed_principal(&[100.0, 0.0, 0.0]), 100.0);
+        assert_eq!(signed_principal(&[-100.0, 20.0, 0.0]), -100.0);
+        assert!((signed_principal(&[0.0, 0.0, 50.0]).abs() - 50.0).abs() < 1e-12, "pure shear: a principal stress as large as the shear");
+        assert!((signed_principal(&[30.0, 10.0, 10.0]) - (20.0 + 200.0_f64.sqrt())).abs() < 1e-12);
+    }
+}
+
