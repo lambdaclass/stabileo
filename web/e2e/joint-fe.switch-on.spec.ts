@@ -505,6 +505,40 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
+  test('@smoke a joint is designed by analysis from the stock chosen, and what it changes is applied and analysed', async ({ page }) => {
+    test.setTimeout(480_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-new-beamColumn').click();
+    const desk = page.getByTestId('joint-workspace');
+    await expect(desk.getByTestId('joint-study')).toHaveCount(1);
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+
+    await desk.getByTestId('joint-sizing-open').click();
+    await expect(desk.getByTestId('joint-tab-design')).toHaveAttribute('aria-selected', 'true');
+    const sizing = desk.getByTestId('joint-sizing');
+    await expect(sizing.getByTestId('joint-sizing-summary')).toContainText('M16–M24');
+    await sizing.getByTestId('joint-pref-diameters').locator('[data-value="30"]').click();
+    await expect(sizing.getByTestId('joint-sizing-summary')).toContainText('M16–M30');
+    await sizing.getByTestId('joint-pref-objective').locator('[data-value="bolts"]').click();
+
+    await sizing.getByTestId('joint-sizing-run').click();
+    const verdict = sizing.getByTestId('joint-sizing-verdict');
+    await expect(verdict).toBeVisible({ timeout: 420_000 });
+    await expect(verdict).toHaveAttribute('data-verdict', 'ok');
+    const changed = await sizing.getByTestId('joint-sizing-change').count();
+    if (changed > 0) {
+      await sizing.getByTestId('joint-sizing-apply').click();
+      await expect(desk.getByTestId('joint-tab-results')).toHaveAttribute('aria-selected', 'true');
+      await expect(desk.getByTestId('joint-fe-verdict')).toBeVisible({ timeout: 240_000 });
+    } else {
+      await expect(sizing.getByTestId('joint-sizing-none')).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('@smoke the ridge purlins start as a pair, each profile seated on its own chord, in balance', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];

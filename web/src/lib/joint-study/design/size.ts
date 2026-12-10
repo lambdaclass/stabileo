@@ -159,10 +159,10 @@ export async function designJoint(start: JointStudy, prefs: JointPreferences, op
   };
 
   while (analyses < budget) {
-    if (options.stopped?.()) return { study: passing?.study ?? study, rounds, verdict: 'stopped', stuck };
+    if (options.stopped?.()) return { study, rounds, verdict: 'stopped', stuck };
     const cases = await analyse(study);
     analyses++;
-    if (!cases) return { study: passing?.study ?? start, rounds, verdict: 'unbuildable', stuck };
+    if (!cases) return { study: start, rounds, verdict: 'unbuildable', stuck };
     const reading = read(cases, study, prefs.target);
     if (reading.within) {
       passing = { study, reading };
@@ -198,7 +198,7 @@ export async function designJoint(start: JointStudy, prefs: JointPreferences, op
     if (options.stopped?.()) break;
     const spare = passing.study.connections.flatMap(leversOfConnection).filter((l) => !raised.has(leverKey(l)) && (passing!.reading.usage.get(leverKey(l)) ?? Infinity) < SPARE);
     if (!spare.length) break;
-    let lighter = passing.study;
+    let lighter: JointStudy = passing.study;
     const changes: DesignChange[] = [];
     for (const lever of tries === 0 ? spare : spare.slice(0, 1)) {
       const before = connectionOf(lighter, lever.connection);

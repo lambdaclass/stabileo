@@ -744,4 +744,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'jointStudy.imperfection.amplitude',
   'jointStudy.operation.opening',
   'jointStudy.operation.facet',
+  "jointDesign.criteria",
 ];

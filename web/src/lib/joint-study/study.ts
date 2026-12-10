@@ -4,6 +4,7 @@
  * of the model, whose members and forces it reads, or is made from scratch with the forces typed.
  * Only what is stated is kept on the project: the mesh and the answers are computed again.
  */
+import { readPreferences, type JointPreferences } from './design/preferences';
 import { readOperation, type Operation } from './operations';
 import { madeSection } from './sections';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
@@ -94,7 +95,7 @@ export interface JointShot {
 /** What making a joint costs, per unit, for the estimate of its report. */
 export interface JointRates { currency: string; steel: number; bolt: number; anchor: number; fillet: number; butt: number; hole: number; cut: number }
 
-export interface StoredJointStudies { version: number; studies: JointStudy[]; rates?: JointRates }
+export interface StoredJointStudies { version: number; studies: JointStudy[]; rates?: JointRates; preferences?: JointPreferences }
 
 const RAD = Math.PI / 180;
 
@@ -180,7 +181,8 @@ export function migrateJointStudies(raw: unknown): StoredJointStudies | undefine
   const seen = new Set<number>();
   const studies = (raw as { studies: unknown[] }).studies.map(readStudy).filter((s): s is JointStudy => s !== null && !seen.has(s.id) && !!seen.add(s.id));
   const rates = readRates((raw as { rates?: unknown }).rates);
-  return studies.length ? { version: JOINT_STUDIES_SCHEMA_VERSION, studies, ...(rates ? { rates } : {}) } : undefined;
+  const preferences = (raw as { preferences?: unknown }).preferences;
+  return studies.length ? { version: JOINT_STUDIES_SCHEMA_VERSION, studies, ...(rates ? { rates } : {}), ...(preferences ? { preferences: readPreferences(preferences) } : {}) } : undefined;
 }
 
 export function cloneJointStudies(stored: StoredJointStudies): StoredJointStudies {

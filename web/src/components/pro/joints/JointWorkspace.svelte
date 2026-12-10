@@ -10,6 +10,9 @@
   import { modelStore, resultsStore, uiStore } from '../../../lib/store';
   import { jointStudies } from '../../../lib/store/joint-studies.svelte';
   import { jointView } from '../../../lib/store/joint-view.svelte';
+  import { jointSizing } from '../../../lib/store/joint-sizing.svelte';
+  import JointSizing from './JointSizing.svelte';
+  import JointProjectSizing from './JointProjectSizing.svelte';
   import { JOINT_QUALITIES, type JointQuality, type JointStudy } from '../../../lib/joint-study/study';
   import { carrierOf, defaultConnection, heldBy, type Connection } from '../../../lib/joint-study/connections';
   import { connectionParts } from '../../../lib/joint-study/focus';
@@ -48,7 +51,10 @@
   let forcesCase = $state<string | null>(null);
   let picked = $state<string | null>(null);
   let wide = $state(false);
-  let side = $state<'forces' | 'results' | 'stability'>('forces');
+  let side = $state<'forces' | 'results' | 'stability' | 'design'>('forces');
+  const sizingRun = $derived(study ? jointSizing.of(study.id) : null);
+  let sizingAll = $state(false);
+  const size = () => { if (!study) return; side = 'design'; void jointSizing.size(study.id); };
   let mode = $state<{ caseId: string; mode: number } | null>(null);
   let focus = $state<((id: string) => boolean) | null>(null);
   let reporting = $state(false);
@@ -233,6 +239,8 @@
         </form>
       {/if}
       <button type="button" class="jw-btn" onclick={() => (reporting = true)} disabled={running} data-testid="joint-report-open">{t('jointReport.open')}</button>
+      <button type="button" class="jw-btn" onclick={() => (side = 'design')} disabled={running} title={t('jointDesign.open.hint')} data-testid="joint-sizing-open">{t('jointDesign.open')}</button>
+      {#if studies.length > 1}<button type="button" class="jw-btn" onclick={() => (sizingAll = true)} disabled={running} title={t('jointDesign.project.hint')} data-testid="joint-project-sizing-open">{t('jointDesign.project.open')}</button>{/if}
       <button type="button" class="jw-btn jw-go" onclick={analyze} disabled={!input || running} data-testid="joint-fe-run">{running ? t('jointStudy.analyzing') : t(fresh ? 'jointFe.rerun' : 'jointFe.run')}</button>
     {/if}
   {/snippet}
@@ -390,10 +398,14 @@
               <div class="jw-tabs" role="tablist">
                 <button type="button" role="tab" aria-selected={side === 'forces'} class:on={side === 'forces'} onclick={() => (side = 'forces')} data-testid="joint-tab-forces">{t('jointStudy.tab.forces')}</button>
                 <button type="button" role="tab" aria-selected={side === 'results'} class:on={side === 'results'} onclick={() => (side = 'results')} disabled={!active} data-testid="joint-tab-results">{t('jointStudy.tab.results')}</button>
+                <button type="button" role="tab" aria-selected={side === 'design'} class:on={side === 'design'} onclick={() => (side = 'design')} data-testid="joint-tab-design">{t('jointDesign.tab')}</button>
                 {#if stabilityRun}<button type="button" role="tab" aria-selected={side === 'stability'} class:on={side === 'stability'} onclick={() => (side = 'stability')} data-testid="joint-tab-stability">{t('jointStudy.tab.stability')}</button>{/if}
               </div>
               <div class="jw-scroll">
-                {#if side === 'stability' && stabilityRun}
+                {#if side === 'design'}
+                  <JointSizing {study} run={sizingRun} prefs={jointSizing.preferences()} onprefs={(p) => jointSizing.setPreferences(p)} onsize={size} onstop={() => jointSizing.stop(study.id)}
+                    onapply={() => { side = 'results'; void jointSizing.apply(study.id); }} ondiscard={() => jointSizing.discard(study.id)} {label} {memberName} />
+                {:else if side === 'stability' && stabilityRun}
                   <JointStability run={stabilityRun} stale={!stabilityFresh} {caseName} picked={mode} onpick={(p) => (mode = p)} applicable={!!study.source} onapply={() => { const done = jointStudies.applyStiffness(study.id); if (done === 'applied') uiStore.toast(t('jointStudy.stiffness.applied'), 'success'); else if (done === 'notAligned') uiStore.toast(t('jointStudy.stiffness.notAligned'), 'error'); }} />
                 {:else if side === 'results' && active}
                   <JointEvidence result={active} tolerance={build && 'input' in build ? build.input.options?.control?.tolerance ?? 1e-4 : 1e-4} geometric={!!study.analyses?.geometric} mesh={meshRun} fresh={meshFresh} onverify={() => jointStudies.verifyMesh(study.id, active.id)} />
@@ -410,6 +422,7 @@
   {/if}
 </StudyWorkspace>
 {#if reporting && study}<JointReportDialog current={study.id} onclose={() => (reporting = false)} />{/if}
+{#if sizingAll}<JointProjectSizing onclose={() => (sizingAll = false)} />{/if}
 
 <style>
   .jw-tab { flex: none; display: inline-flex; align-items: stretch; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface-2); overflow: hidden; }
