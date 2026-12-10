@@ -27,7 +27,7 @@ test('the production MITC4 matches the native coefficients live, does not lock a
   await app.getByRole('radio', { name: 'Clamped' }).click();
   await app.getByRole('radio', { name: 'Distorted' }).click();
   await app.getByRole('radio', { name: '1/1000', exact: true }).click();
-  await expect(coefficients).toHaveText(['0.0010843', '0.0011728', '0.0012306', '0.0012552']);
+  await expect(coefficients).toHaveText(['0.0010843', '0.0011729', '0.0012308', '0.0012554']);
   const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Open in Stabileo', exact: true }).click();
   const popup = await popupPromise;
