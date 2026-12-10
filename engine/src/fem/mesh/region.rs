@@ -174,7 +174,37 @@ fn mapped(outline: &[[f64; 2]], size: f64) -> Option<QuadMesh> {
     Some(QuadMesh { ring: vec![None; quads.len()], nodes, quads, hole_nodes: Vec::new(), ring_nodes: Vec::new() })
 }
 
+/// Triangles smaller than this, over the square of twice the element size, are left as they are.
+/// An outline drawn elsewhere can carry an edge a fraction of a millimetre long, and refining
+/// for angle round it cascades to hundreds of thousands of elements; the holes and their rings
+/// are meshed far coarser than this.
+const SMALLEST: f64 = 0.02;
+
+/// The loop without the points where it turns back on itself or goes straight on: a needle a
+/// few microns wide, left where an outline drawn elsewhere was moved, otherwise makes the
+/// refinement split its two sides into tens of thousands of triangles.
+fn clean_loop(points: &[[f64; 2]]) -> Vec<[f64; 2]> {
+    let mut out = points.to_vec();
+    let mut k = 0;
+    while out.len() > 3 && k < out.len() {
+        let n = out.len();
+        let (a, b, c) = (out[(k + n - 1) % n], out[k], out[(k + 1) % n]);
+        let (u, v) = ([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
+        let (lu, lv) = ((u[0] * u[0] + u[1] * u[1]).sqrt(), (v[0] * v[0] + v[1] * v[1]).sqrt());
+        let sine = if lu > 0.0 && lv > 0.0 { (u[0] * v[1] - u[1] * v[0]).abs() / (lu * lv) } else { 0.0 };
+        let back = u[0] * v[0] + u[1] * v[1] < 0.0;
+        if lu == 0.0 || lv == 0.0 || sine < 1e-9 || (back && sine < 0.02) {
+            out.remove(k);
+            k = k.saturating_sub(1);
+        } else {
+            k += 1;
+        }
+    }
+    out
+}
+
 pub fn mesh_region(region: &Region) -> Result<QuadMesh, String> {
+    let region = &Region { outline: clean_loop(&region.outline), holes: region.holes.iter().map(|h| clean_loop(h)).collect(), ..region.clone() };
     validate(region)?;
     let coarse = 2.0 * region.size;
     let mut outline = region.outline.clone();
@@ -216,7 +246,7 @@ pub fn mesh_region(region: &Region) -> Result<QuadMesh, String> {
         points.push(line[1]);
         insert_loop(&points, false)?;
     }
-    let refinement = RefinementParameters::<f64>::new().with_angle_limit(AngleLimit::from_deg(25.0)).with_max_allowed_area(0.6 * coarse * coarse).with_max_additional_vertices(400_000).exclude_outer_faces(true);
+    let refinement = RefinementParameters::<f64>::new().with_angle_limit(AngleLimit::from_deg(25.0)).with_max_allowed_area(0.6 * coarse * coarse).with_min_required_area(SMALLEST * coarse * coarse).with_max_additional_vertices(400_000).exclude_outer_faces(true);
     cdt.refine(refinement);
 
     let positions: Vec<[f64; 2]> = cdt.vertices().map(|v| [v.position().x, v.position().y]).collect();
@@ -404,6 +434,26 @@ pub fn mesh_region(region: &Region) -> Result<QuadMesh, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_needle_left_on_an_outline_does_not_blow_the_mesh_up() {
+        let plain = vec![[0.0, 0.0], [0.5457, 0.0], [0.5457, 0.1195], [0.0498, 0.1195], [0.0508, 0.1175], [0.0564, 0.1105], [0.161, 0.006], [0.166, 0.0016]];
+        let mut needle = plain.clone();
+        needle.insert(2, [0.545_705, 0.1211]);
+        let size = 0.02;
+        let reference = mesh_region(&Region { outline: plain, size, ..Default::default() }).unwrap();
+        let mesh = mesh_region(&Region { outline: needle, size, ..Default::default() }).unwrap();
+        assert!(mesh.quads.len() <= 2 * reference.quads.len() + 20, "{} quads against {} without the needle", mesh.quads.len(), reference.quads.len());
+        assert!((area(&mesh) - area(&reference)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn an_edge_a_fraction_of_a_millimetre_long_meshes_in_a_bounded_count() {
+        let outline = vec![[0.0, 0.0], [0.5, 0.0], [0.5, 0.12], [0.0005, 0.12], [0.0, 0.1195]];
+        let mesh = mesh_region(&Region { outline, size: 0.02, ..Default::default() }).unwrap();
+        assert!(mesh.quads.len() < 2000, "{} quads for a strip of some 150 elements", mesh.quads.len());
+        assert!((area(&mesh) - (0.5 * 0.12 - 0.5 * 0.0005 * 0.0005)).abs() < 1e-9);
+    }
 
     fn area(mesh: &QuadMesh) -> f64 {
         mesh.quads.iter().map(|q| signed_area(&q.map(|n| mesh.nodes[n as usize]))).sum()

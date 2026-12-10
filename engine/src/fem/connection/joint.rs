@@ -97,6 +97,58 @@ pub struct MemberInput {
     /// end, which holds it, and a stub free to turn would lean on the connection for that.
     #[serde(default)]
     pub rotations_held: bool,
+    /// Which displacements along and rotations about the far end's axes (the member out of the
+    /// connection, then the section's y and z) are held, when it is not the rotations alone: an
+    /// end that carries the joint only in the plane of a frame. What is held there is taken by
+    /// the support, not applied.
+    #[serde(default)]
+    pub held: Option<[bool; 6]>,
+    /// Members this one is cut to fit against: its walls stop on the surface through the
+    /// mid-lines of theirs, as a brace cut to the saddle of a tube it is welded onto.
+    #[serde(default)]
+    pub fit: Vec<String>,
+    /// Corners of the section taken out at the end that reaches the connection.
+    #[serde(default)]
+    pub copes: Vec<Cope>,
+    /// The outline of each wall as it is, in the order of the section's walls, instead of the
+    /// strip `offset`, `length`, `cut`, `fit` and `copes` make: points (s, v), s along the member
+    /// out of the connection from the node and v across the wall from where it starts. The far
+    /// end must stay square at `offset + length`.
+    #[serde(default)]
+    pub shapes: Option<Vec<WallShape>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WallShape {
+    pub outline: Vec<[f64; 2]>,
+    #[serde(default)]
+    pub openings: Vec<Vec<[f64; 2]>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CopeSide {
+    /// Towards the section's +z.
+    Top,
+    Bottom,
+}
+
+/// A notch at the start of a stub: everything within `length` of where it begins and `depth`
+/// of the section's top or bottom face is cut away, as a beam coped to clear the flange of the
+/// girder it frames into.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Cope {
+    pub side: CopeSide,
+    pub length: f64,
+    pub depth: f64,
+}
+
+impl MemberInput {
+    pub fn holds(&self) -> [bool; 6] {
+        self.held.unwrap_or(if self.rotations_held { [false, false, false, true, true, true] } else { [false; 6] })
+    }
 }
 
 /// A plate of the connection itself: an end plate, a base plate, a stiffener, a gusset.
@@ -152,6 +204,11 @@ pub struct PartBolt {
     /// A slip-critical bolt: the plates must not slip under the shear it takes (J.3.8).
     #[serde(default)]
     pub slip: Option<SlipRule>,
+    /// A plate also takes from the bolt no more than `tear_out_factor · lc · thickness ·
+    /// ultimate`, lc the clear distance from the hole, the way the bolt pushes, to the plate's
+    /// free edge or the next hole (AISC 360 J3.10: φ·1,2). None leaves tearing out unchecked.
+    #[serde(default)]
+    pub tear_out_factor: Option<f64>,
 }
 
 /// What a slip-critical bolt holds before the plates slip: `resistance` per slip plane (kN), the
@@ -306,6 +363,9 @@ pub enum CheckKind {
     BoltShear,
     BoltTensionWithShear,
     Bearing,
+    /// The bearing force of a bolt against the plate tearing out ahead of it, to its free edge or
+    /// the next hole.
+    BoltTearOut,
     /// The compressive strain of the concrete block under a base plate.
     ConcreteCrushing,
     /// The shear of a slip-critical bolt against what holds the plates from slipping.
@@ -458,6 +518,23 @@ impl JointInput {
         let steel = |id: &String, of: &str| if self.steels.iter().any(|s| &s.id == id) { Ok(()) } else { Err(format!("{of} names the steel \"{id}\", which does not exist")) };
         for member in &self.members {
             member.section.validate().map_err(|e| format!("Member \"{}\": {e}", member.id))?;
+            for other in &member.fit {
+                if other == &member.id || !self.members.iter().any(|m| &m.id == other) {
+                    return Err(format!("Member \"{}\" is cut to fit \"{other}\", which is not another member", member.id));
+                }
+            }
+            if let Some(shapes) = &member.shapes {
+                let far = member.offset + member.length;
+                let reach = |o: &Vec<[f64; 2]>| o.iter().map(|p| p[0]).fold(f64::NEG_INFINITY, f64::max);
+                if shapes.len() != member.section.walls().len() || shapes.iter().any(|w| w.outline.len() < 3 || w.outline.iter().chain(w.openings.iter().flatten()).any(|p| !p[0].is_finite() || !p[1].is_finite()) || (reach(&w.outline) - far).abs() > 1e-6) {
+                    return Err(format!("Member \"{}\" needs an outline for each of its {} walls, every one reaching its far end at {far}", member.id, member.section.walls().len()));
+                }
+            }
+            for cope in &member.copes {
+                if !(cope.length > 0.0 && cope.depth > 0.0) || !cope.length.is_finite() || !cope.depth.is_finite() || cope.length >= member.length {
+                    return Err(format!("Member \"{}\" needs copes of positive length and depth, shorter than its stub", member.id));
+                }
+            }
             steel(&member.steel, &format!("Member \"{}\"", member.id))?;
             for i in 0..3 {
                 for j in 0..3 {
@@ -508,7 +585,7 @@ impl JointInput {
 /// four elements wide gave more than twice the strain of one meshed finely.
 const ACROSS_A_WALL: f64 = 6.0;
 
-fn member_plates(member: &MemberInput, mesh_factor: f64) -> Result<Vec<PlateInput>, String> {
+fn member_plates(member: &MemberInput, members: &[MemberInput], mesh_factor: f64) -> Result<Vec<PlateInput>, String> {
     let out = out_of(member);
     let depth = member.section.depth();
     let far = member.offset + member.length;
@@ -520,14 +597,32 @@ fn member_plates(member: &MemberInput, mesh_factor: f64) -> Result<Vec<PlateInpu
         Some(_) => member.offset - 3.0 * depth,
         None => member.offset,
     };
+    let shaped = !member.fit.is_empty() || !member.copes.is_empty();
+    let hulls: Vec<Vec<([f64; 3], [f64; 3])>> = member.fit.iter().filter_map(|id| members.iter().find(|m| &m.id == id)).map(hull_faces).collect();
+    let walls = member.section.walls();
+    let top = walls.iter().map(|w| (w.start[1] + 0.5 * w.thickness).max(w.start[1] + w.width * w.across[1] + 0.5 * w.thickness)).fold(f64::NEG_INFINITY, f64::max);
+    let bottom = walls.iter().map(|w| (w.start[1] - 0.5 * w.thickness).min(w.start[1] + w.width * w.across[1] - 0.5 * w.thickness)).fold(f64::INFINITY, f64::min);
     let mut plates = Vec::new();
-    for wall in member.section.walls() {
+    for (index, wall) in walls.into_iter().enumerate() {
         let across = add(&[member.axes[1][0] * wall.across[0], member.axes[1][1] * wall.across[0], member.axes[1][2] * wall.across[0]], &member.axes[2], wall.across[1]);
         let start = add(&add(&member.node, &member.axes[1], wall.start[0]), &member.axes[2], wall.start[1]);
         let origin = add(&start, &out, back);
         let rectangle = [[0.0, 0.0], [far - back, 0.0], [far - back, wall.width], [0.0, wall.width]];
         let value = |p: &[f64; 2]| dot(&sub(&add(&add(&origin, &out, p[0]), &across, p[1]), &point), &normal);
-        let outline = if member.cut.is_some() { clip(&rectangle, value) } else { rectangle.to_vec() };
+        if let Some(shape) = member.shapes.as_ref().and_then(|s| s.get(index)) {
+            let origin = start;
+            let size = member.mesh_size.unwrap_or_else(|| mesh_factor * (0.125 * depth).min(wall.width / ACROSS_A_WALL).clamp(0.008, 0.05));
+            plates.push(PlateInput { id: format!("{}/{}", member.id, wall.name), origin, u: out, v: across, outline: shape.outline.clone(), openings: shape.openings.clone(), thickness: wall.thickness, steel: member.steel.clone(), mesh_size: Some(size) });
+            continue;
+        }
+        let outline = if shaped {
+            let bounds = start_bounds(member, &wall, &origin, &out, &across, back, &point, &normal, &hulls, top, bottom);
+            shaped_outline(&bounds, far - back, wall.width)
+        } else if member.cut.is_some() {
+            clip(&rectangle, value)
+        } else {
+            rectangle.to_vec()
+        };
         if outline.len() < 3 {
             return Err(format!("Member \"{}\": its cut leaves nothing of the {}", member.id, wall.name));
         }
@@ -535,6 +630,145 @@ fn member_plates(member: &MemberInput, mesh_factor: f64) -> Result<Vec<PlateInpu
         plates.push(PlateInput { id: format!("{}/{}", member.id, wall.name), origin, u: out, v: across, outline, openings: Vec::new(), thickness: wall.thickness, steel: member.steel.clone(), mesh_size: Some(size) });
     }
     Ok(plates)
+}
+
+/// The faces of the prism through the mid-lines of a member's walls, each a point and its
+/// outward normal: the convex hull of the mid-lines in the section, along the member's axis.
+fn hull_faces(member: &MemberInput) -> Vec<([f64; 3], [f64; 3])> {
+    let mut points: Vec<[f64; 2]> = Vec::new();
+    for w in member.section.walls() {
+        points.push(w.start);
+        points.push([w.start[0] + w.width * w.across[0], w.start[1] + w.width * w.across[1]]);
+    }
+    points.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+    points.dedup_by(|a, b| (a[0] - b[0]).abs() < 1e-12 && (a[1] - b[1]).abs() < 1e-12);
+    let turn = |o: &[f64; 2], a: &[f64; 2], b: &[f64; 2]| (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    let mut hull: Vec<[f64; 2]> = Vec::new();
+    for pass in 0..2 {
+        let start = hull.len();
+        let iter: Box<dyn Iterator<Item = &[f64; 2]>> = if pass == 0 { Box::new(points.iter()) } else { Box::new(points.iter().rev()) };
+        for p in iter {
+            while hull.len() >= start + 2 && turn(&hull[hull.len() - 2], &hull[hull.len() - 1], p) <= 1e-15 {
+                hull.pop();
+            }
+            hull.push(*p);
+        }
+        hull.pop();
+    }
+    let at = |p: &[f64; 2]| add(&add(&member.node, &member.axes[1], p[0]), &member.axes[2], p[1]);
+    (0..hull.len())
+        .map(|i| {
+            let (a, b) = (hull[i], hull[(i + 1) % hull.len()]);
+            let outward = [b[1] - a[1], a[0] - b[0]];
+            let normal = unit(&add(&[member.axes[1][0] * outward[0], member.axes[1][1] * outward[0], member.axes[1][2] * outward[0]], &member.axes[2], outward[1]));
+            (at(&a), normal)
+        })
+        .collect()
+}
+
+/// Where a wall begins along the member, as a function of the distance across it: pieces
+/// `(from, to, s(v))`, linear in between, the largest of the bounds that apply there.
+type Bound<'a> = Box<dyn Fn(f64) -> f64 + 'a>;
+
+#[allow(clippy::too_many_arguments)]
+fn start_bounds<'a>(member: &'a MemberInput, wall: &super::section::Wall, origin: &[f64; 3], out: &[f64; 3], across: &[f64; 3], back: f64, point: &[f64; 3], normal: &[f64; 3], hulls: &[Vec<([f64; 3], [f64; 3])>], top: f64, bottom: f64) -> (Vec<Bound<'a>>, Vec<f64>) {
+    let floor = member.offset - back;
+    let mut bounds: Vec<Bound<'a>> = vec![Box::new(move |_| floor)];
+    let mut breaks = Vec::new();
+    if member.cut.is_some() {
+        let (along, sideways, base) = (dot(out, normal), dot(across, normal), dot(&sub(origin, point), normal));
+        if along > 1e-12 {
+            bounds.push(Box::new(move |v| -(base + sideways * v) / along));
+        }
+    }
+    for hull in hulls {
+        let planes: Vec<(f64, f64, f64)> = hull.iter().map(|(p, n)| (dot(out, n), dot(across, n), dot(&sub(origin, p), n))).collect();
+        for i in 0..planes.len() {
+            for j in i + 1..planes.len() {
+                let ((a1, b1, c1), (a2, b2, c2)) = (planes[i], planes[j]);
+                let det = a1 * b2 - a2 * b1;
+                if det.abs() > 1e-14 {
+                    breaks.push((c2 * a1 - c1 * a2) / det);
+                }
+            }
+        }
+        bounds.push(Box::new(move |v| {
+            let (mut low, mut high) = (f64::NEG_INFINITY, f64::INFINITY);
+            for &(a, b, c) in &planes {
+                let rest = c + b * v;
+                if a.abs() < 1e-14 {
+                    if rest > 1e-12 {
+                        return floor;
+                    }
+                } else if a > 0.0 {
+                    high = high.min(-rest / a);
+                } else {
+                    low = low.max(-rest / a);
+                }
+            }
+            if low <= high { high } else { floor }
+        }));
+    }
+    for cope in &member.copes {
+        let (z0, dz) = (wall.start[1], wall.across[1]);
+        let z = move |v: f64| z0 + v * dz;
+        let (edge, side) = match cope.side {
+            CopeSide::Top => (top - cope.depth, 1.0),
+            CopeSide::Bottom => (bottom + cope.depth, -1.0),
+        };
+        let reach = member.offset - back + cope.length;
+        let thickness = wall.thickness;
+        let flat = wall.across[1].abs() < 1e-12;
+        if !flat {
+            breaks.push((edge - wall.start[1]) / wall.across[1]);
+        }
+        bounds.push(Box::new(move |v| {
+            let inside = if flat { side * (z(v) + side * 0.5 * thickness - edge) > 0.0 && side * (z(v) - side * 0.5 * thickness - edge) >= -1e-12 } else { side * (z(v) - edge) > 1e-12 };
+            if inside { reach } else { f64::NEG_INFINITY }
+        }));
+    }
+    (bounds, breaks)
+}
+
+/// The outline of a wall that begins at the largest of `bounds` across it and runs to `length`.
+fn shaped_outline((bounds, breaks): &(Vec<Bound<'_>>, Vec<f64>), length: f64, width: f64) -> Vec<[f64; 2]> {
+    let start = |v: f64| bounds.iter().map(|b| b(v)).fold(f64::NEG_INFINITY, f64::max);
+    let step = 1e-9 * width.max(1e-6);
+    let mut at: Vec<f64> = vec![0.0, width];
+    for &b in breaks {
+        if b > step && b < width - step {
+            at.extend([b - step, b, b + step]);
+        }
+    }
+    at.sort_by(f64::total_cmp);
+    at.dedup_by(|a, b| (*a - *b).abs() < 0.1 * step);
+    let mut edge: Vec<[f64; 2]> = at.iter().map(|&v| [start(v), v]).collect();
+    if edge.iter().any(|p| p[0] >= length - 1e-9) {
+        return Vec::new();
+    }
+    let mut outline = vec![[edge[0][0], 0.0], [length, 0.0], [length, width]];
+    edge.reverse();
+    outline.extend(edge);
+    outline.pop();
+    let mut simple: Vec<[f64; 2]> = Vec::with_capacity(outline.len());
+    for p in outline {
+        if simple.last().is_some_and(|q: &[f64; 2]| (q[0] - p[0]).abs() < 1e-12 && (q[1] - p[1]).abs() < 1e-12) {
+            continue;
+        }
+        simple.push(p);
+    }
+    let mut k = 0;
+    while simple.len() > 3 && k < simple.len() {
+        let n = simple.len();
+        let (a, b, c) = (simple[(k + n - 1) % n], simple[k], simple[(k + 1) % n]);
+        let cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+        if cross.abs() < 1e-14 {
+            simple.remove(k);
+        } else {
+            k += 1;
+        }
+    }
+    simple
 }
 
 /// Whether a name in a weld rule is this plate's: the plate itself, or the member it is a wall of.
@@ -632,13 +866,13 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
     let mut ends = Vec::with_capacity(input.members.len());
     let mut end_geometry = Vec::new();
     for member in &input.members {
-        let walls = member_plates(member, input.options.mesh_factor)?;
+        let walls = member_plates(member, &input.members, input.options.mesh_factor)?;
         let out = out_of(member);
         let far = member.offset + member.length;
         let axes = [out, member.axes[1], cross(&out, &member.axes[1])];
         let point = add(&member.node, &out, far);
         let supported = input.bearing.as_ref() == Some(&member.id);
-        ends.push(EndInput { id: member.id.clone(), plates: walls.iter().map(|p| p.id.clone()).collect(), point, axes, supported, held: member.rotations_held.then_some([false, false, false, true, true, true]) });
+        ends.push(EndInput { id: member.id.clone(), plates: walls.iter().map(|p| p.id.clone()).collect(), point, axes, supported, held: member.holds().contains(&true).then(|| member.holds()) });
         end_geometry.push(EndGeometry { member: member.id.clone(), point, axes, supported });
         members.push((out, far));
         plates.extend(walls);
@@ -801,6 +1035,113 @@ pub fn end_load(member: &MemberInput, forces: &[f64; 6], lever: f64) -> ([f64; 3
     (global(force), global(moment))
 }
 
+/// The clear distance in `plate` from the edge of the bolt's hole, the way the bolt pushes, to
+/// the free edge of the plate, an opening or the next hole; None when nothing free lies ahead,
+/// as where the plate goes on into the plate it is welded or joined to.
+fn clear_ahead(input: &JointInput, assembly: &Assembly, bolt: &PartBolt, plate_id: &str, push: &[f64; 3]) -> Option<f64> {
+    let plates = &assembly.connection.plates;
+    let plate = plates.iter().find(|p| p.id == plate_id)?;
+    let normal = cross(&plate.u, &plate.v);
+    let axis = unit(&bolt.direction);
+    let across = dot(&axis, &normal);
+    if across.abs() < 1e-9 {
+        return None;
+    }
+    let local = |point: &[f64; 3]| -> [f64; 2] {
+        let r = sub(point, &plate.origin);
+        [dot(&r, &plate.u), dot(&r, &plate.v)]
+    };
+    let crossing = |b: &PartBolt| -> [f64; 3] {
+        let a = unit(&b.direction);
+        let t = dot(&sub(&plate.origin, &b.position), &normal) / dot(&a, &normal);
+        add(&b.position, &a, t)
+    };
+    let centre = local(&crossing(bolt));
+    let d = [dot(push, &plate.u), dot(push, &plate.v)];
+    let length = (d[0] * d[0] + d[1] * d[1]).sqrt();
+    if length < 1e-9 {
+        return None;
+    }
+    let d = [d[0] / length, d[1] / length];
+    let ray = |a: [f64; 2], b: [f64; 2]| -> Option<f64> {
+        let e = [b[0] - a[0], b[1] - a[1]];
+        let det = d[0] * (-e[1]) - d[1] * (-e[0]);
+        if det.abs() < 1e-14 {
+            return None;
+        }
+        let r = [a[0] - centre[0], a[1] - centre[1]];
+        let s = (r[0] * (-e[1]) - r[1] * (-e[0])) / det;
+        let t = (d[0] * r[1] - d[1] * r[0]) / det;
+        (s > 1e-9 && (-1e-9..=1.0 + 1e-9).contains(&t)).then_some(s)
+    };
+    let attached = |a: [f64; 2], b: [f64; 2]| -> bool {
+        let middle = [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])];
+        let point = add(&add(&plate.origin, &plate.u, middle[0]), &plate.v, middle[1]);
+        plates.iter().any(|other| {
+            let n = cross(&other.u, &other.v);
+            if other.id == plate.id || dot(&n, &normal).abs() > 0.99 {
+                return false;
+            }
+            let height = dot(&sub(&point, &other.origin), &n);
+            if height.abs() > 0.5 * other.thickness + 0.5 * plate.thickness + 1e-3 {
+                return false;
+            }
+            let foot = sub(&point, &[n[0] * height, n[1] * height, n[2] * height]);
+            let r = sub(&foot, &other.origin);
+            let at = [dot(&r, &other.u), dot(&r, &other.v)];
+            inside(at, &other.outline) || near_outline(at, &other.outline, 1e-3)
+        })
+    };
+    let mut best: Option<(f64, bool)> = None;
+    let mut consider = |s: f64, free: bool| {
+        if best.is_none_or(|(b, _)| s < b) {
+            best = Some((s, free));
+        }
+    };
+    let n = plate.outline.len();
+    for i in 0..n {
+        let (a, b) = (plate.outline[i], plate.outline[(i + 1) % n]);
+        if let Some(s) = ray(a, b) {
+            consider(s, !attached(a, b));
+        }
+    }
+    for opening in &plate.openings {
+        for i in 0..opening.len() {
+            if let Some(s) = ray(opening[i], opening[(i + 1) % opening.len()]) {
+                consider(s, true);
+            }
+        }
+    }
+    for (other, placed) in input.bolts.iter().zip(&assembly.connection.bolts) {
+        if other.id == bolt.id || !placed.plates.iter().any(|p| p == plate_id) {
+            continue;
+        }
+        let c = local(&crossing(other));
+        let r = [c[0] - centre[0], c[1] - centre[1]];
+        let along = r[0] * d[0] + r[1] * d[1];
+        let side = (r[0] * r[0] + r[1] * r[1] - along * along).max(0.0);
+        let radius = 0.5 * other.hole_diameter;
+        if along > 0.0 && side < radius * radius && inside(c, &plate.outline) {
+            consider(along - (radius * radius - side).sqrt(), true);
+        }
+    }
+    match best {
+        Some((s, true)) => Some(s - 0.5 * bolt.hole_diameter),
+        _ => None,
+    }
+}
+
+fn near_outline(p: [f64; 2], outline: &[[f64; 2]], tolerance: f64) -> bool {
+    (0..outline.len()).any(|i| {
+        let (a, b) = (outline[i], outline[(i + 1) % outline.len()]);
+        let e = [b[0] - a[0], b[1] - a[1]];
+        let l2 = e[0] * e[0] + e[1] * e[1];
+        let t = if l2 > 0.0 { (((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / l2).clamp(0.0, 1.0) } else { 0.0 };
+        let q = [a[0] + t * e[0] - p[0], a[1] + t * e[1] - p[1]];
+        q[0] * q[0] + q[1] * q[1] <= tolerance * tolerance
+    })
+}
+
 fn checks(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) -> Vec<Check> {
     let ratio = |demand: f64, capacity: f64| if capacity > 0.0 { demand / capacity } else if demand > 0.0 { f64::MAX } else { 0.0 };
     let limit = input.options.strain_limit;
@@ -830,6 +1171,14 @@ fn checks(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) ->
         out.push(combined);
         for bearing in &bolt.bearing {
             out.push(Check { part: format!("{}@{}", bolt.id, bearing.plate), kind: CheckKind::Bearing, demand: bearing.force, capacity: bearing.capacity, ratio: ratio(bearing.force, bearing.capacity), decides: true });
+            if let (Some(factor), true) = (spec.tear_out_factor, bearing.force > 0.0) {
+                if let Some(clear) = clear_ahead(input, assembly, spec, &bearing.plate, &bearing.direction) {
+                    let plate = assembly.connection.plates.iter().find(|p| p.id == bearing.plate).expect("a bolt bears on a plate of the joint");
+                    let ultimate = input.steels.iter().find(|s| s.id == plate.steel).map_or(0.0, |s| s.ultimate);
+                    let capacity = factor * clear.max(0.0) * plate.thickness * ultimate;
+                    out.push(Check { part: format!("{}@{}", bolt.id, bearing.plate), kind: CheckKind::BoltTearOut, demand: bearing.force, capacity, ratio: ratio(bearing.force, capacity), decides: true });
+                }
+            }
         }
     }
     if let Some(block) = &result.block {
@@ -970,16 +1319,15 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
     analyze_joint_watched(input, &mut |_| {})
 }
 
-/// As `analyze_joint`, telling how far it has got.
 /// The connection of a joint loaded with one combination: each member's end forces on its stub,
-/// those of the member it bears on kept apart as what its support should give back, and the
-/// moment a stub with its rotations held takes at its far end withheld.
-type Loaded = (ConnectionInput, ([f64; 3], [f64; 3]), Vec<[f64; 3]>);
+/// those of the member it bears on kept apart as what its support should give back, and what a
+/// stub's held far end takes withheld.
+type Loaded = (ConnectionInput, ([f64; 3], [f64; 3]), Vec<[f64; 6]>);
 
 fn loaded(input: &JointInput, assembly: &Assembly, case: &CaseInput, bearing: Option<usize>) -> Loaded {
     let mut connection = assembly.connection.clone();
     let mut expected = ([0.0; 3], [0.0; 3]);
-    let mut withheld = vec![[0.0; 3]; input.members.len()];
+    let mut withheld = vec![[0.0; 6]; input.members.len()];
     for forces in &case.forces {
         let index = input.members.iter().position(|m| m.id == forces.member).expect("validated");
         let (force, moment) = end_load(&input.members[index], &forces.forces, assembly.members[index].1);
@@ -987,12 +1335,21 @@ fn loaded(input: &JointInput, assembly: &Assembly, case: &CaseInput, bearing: Op
         let local = |v: [f64; 3]| -> [f64; 3] { std::array::from_fn(|a| dot(&axes[a], &v)) };
         if Some(index) == bearing {
             expected = (local(force), local(moment));
-        } else if input.members[index].rotations_held {
-            withheld[index] = local(moment);
-            connection.loads.push(EndLoadInput { end: forces.member.clone(), force: local(force), moment: [0.0; 3] });
-        } else {
-            connection.loads.push(EndLoadInput { end: forces.member.clone(), force: local(force), moment: local(moment) });
+            continue;
         }
+        let held = input.members[index].holds();
+        let (mut force, mut moment) = (local(force), local(moment));
+        for k in 0..3 {
+            if held[k] {
+                withheld[index][k] = force[k];
+                force[k] = 0.0;
+            }
+            if held[k + 3] {
+                withheld[index][k + 3] = moment[k];
+                moment[k] = 0.0;
+            }
+        }
+        connection.loads.push(EndLoadInput { end: forces.member.clone(), force, moment });
     }
     (connection, expected, withheld)
 }
@@ -1028,6 +1385,7 @@ pub fn buckle_joint(input: &JointInput, count: usize) -> Result<JointBuckling, S
     Ok(JointBuckling { geometry: assembly.geometry, cases })
 }
 
+/// As `analyze_joint`, telling how far it has got.
 pub fn analyze_joint_watched(input: &JointInput, tell: &mut dyn FnMut(&JointProgress)) -> Result<JointResult, String> {
     let assembly = assemble(input)?;
     let bearing = input.bearing.as_ref().map(|id| input.members.iter().position(|m| &m.id == id).expect("validated"));
@@ -1046,26 +1404,45 @@ pub fn analyze_joint_watched(input: &JointInput, tell: &mut dyn FnMut(&JointProg
         let carried = analysis.load_factor >= 1.0 - 1e-9;
         let utilization = if carried { worst } else { worst.max(1.0 / analysis.load_factor.max(1e-6)) };
         let support = bearing.map(|index| &analysis.ends[index]);
-        let mut taken = [0.0; 3];
+        let mut taken = ([0.0; 3], [0.0; 3]);
         for (index, member) in input.members.iter().enumerate() {
-            if member.rotations_held && Some(index) != bearing {
-                let axes = &connection.ends[index].axes;
-                for k in 0..3 {
-                    for a in 0..3 {
-                        taken[a] += axes[k][a] * (analysis.ends[index].reaction_moment[k] - withheld[index][k]);
+            let held = member.holds();
+            if !held.contains(&true) || Some(index) == bearing {
+                continue;
+            }
+            let axes = &connection.ends[index].axes;
+            let end = &analysis.ends[index];
+            let point = connection.ends[index].point;
+            let origin = bearing.map_or(point, |b| connection.ends[b].point);
+            let mut force = [0.0; 3];
+            for k in 0..3 {
+                for a in 0..3 {
+                    if held[k] {
+                        force[a] += axes[k][a] * (end.reaction_force[k] - withheld[index][k]);
+                    }
+                    if held[k + 3] {
+                        taken.1[a] += axes[k][a] * (end.reaction_moment[k] - withheld[index][k + 3]);
                     }
                 }
             }
+            let arm = cross(&sub(&point, &origin), &force);
+            for a in 0..3 {
+                taken.0[a] += force[a];
+                taken.1[a] += arm[a];
+            }
         }
-        let taken: [f64; 3] = bearing.map_or([0.0; 3], |index| std::array::from_fn(|a| dot(&connection.ends[index].axes[a], &taken)));
+        let taken: ([f64; 3], [f64; 3]) = bearing.map_or(([0.0; 3], [0.0; 3]), |index| {
+            let axes = &connection.ends[index].axes;
+            (std::array::from_fn(|a| dot(&axes[a], &taken.0)), std::array::from_fn(|a| dot(&axes[a], &taken.1)))
+        });
         cases.push(CaseResult {
             limit,
             id: case.id.clone(),
             passes: carried && worst <= 1.0 + 1e-9,
             detailing_passes: checks.iter().filter(|c| c.kind.is_detailing()).all(|c| c.ratio <= 1.0 + 1e-9),
             utilization,
-            unbalanced_force: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_force[a] - expected.0[a])),
-            unbalanced_moment: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_moment[a] - expected.1[a] + taken[a])),
+            unbalanced_force: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_force[a] - expected.0[a] + taken.0[a])),
+            unbalanced_moment: std::array::from_fn(|a| support.map_or(0.0, |s| s.reaction_moment[a] - expected.1[a] + taken.1[a])),
             checks,
             analysis,
         });

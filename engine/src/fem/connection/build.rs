@@ -320,6 +320,7 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
         found.sort_by(|x, y| dot(&model.nodes[x.0 as usize], &axis).total_cmp(&dot(&model.nodes[y.0 as usize], &axis)));
         let stations: Vec<f64> = found.iter().map(|(node, _, _)| dot(&model.nodes[*node as usize], &axis)).collect();
         let leg = weld.throat * std::f64::consts::SQRT_2;
+        let neighbours: Vec<usize> = input.joints.iter().filter_map(|j| if j.plate == weld.to { Some(&j.to) } else if j.to == weld.to { Some(&j.plate) } else { None }).map(|id| plate_index(input, id)).collect();
         let offsets: Vec<f64> = match (weld.lap, weld.sides) {
             (true, _) => vec![leg / 3.0],
             (false, WeldSides::Both) => vec![0.5 * welded.thickness + leg / 3.0, -(0.5 * welded.thickness + leg / 3.0)],
@@ -341,9 +342,7 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
                 let offset = offset + half;
                 let length = 0.5 * length;
                 let position = along(&along(&model.nodes[*node as usize], &across, offset), &n, lift);
-                let Some((quad, foot)) = plates[master].foot(host, model, &position, 0.5) else {
-                    return Err(format!("Weld \"{}\" runs off the edge of plate \"{}\"", weld.id, weld.to));
-                };
+                let (on, quad, foot) = std::iter::once(master).chain(neighbours.iter().copied()).find_map(|p| plates[p].foot(&input.plates[p], model, &position, 0.5).map(|(q, f)| (p, q, f))).unwrap_or((master, *node_quad, *node_foot));
                 let shape = match weld.criterion {
                     WeldCriterion::Directional => [[2.0, sign, 0.0], [sign, 2.0, 0.0], [0.0, 0.0, 3.0]],
                     WeldCriterion::Elliptical { transverse } => [[1.0 / (transverse * transverse), 0.0, 0.0], [0.0, 1.0 / (transverse * transverse), 0.0], [0.0, 0.0, 1.0]],
@@ -356,7 +355,7 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
                 };
                 let law = LinkLaw::Weld { stiffness, shape, strength: weld.strength * weld.throat * length };
                 let a = Attachment { carriers: vec![(*node, 1.0)], arm: std::array::from_fn(|k| offset * across[k] + lift * n[k]), translations_only: false };
-                let b = Attachment { carriers: plates[master].carriers(quad, &foot), arm: foot.arm, translations_only: false };
+                let b = Attachment { carriers: plates[on].carriers(quad, &foot), arm: foot.arm, translations_only: false };
                 let link = LinkElement::new(a, Some(b), [n, across, axis], law)?;
                 let link = if weld.lap {
                     link
