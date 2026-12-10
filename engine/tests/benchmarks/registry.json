@@ -3279,6 +3279,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "batoz-1980",
+      "files": [
+        "engine/tests/benchmarks/batoz_1980.json",
+        "engine/tests/benchmarks/batoz_1980.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Central deflection coefficient w D / (q a^4) of the simply supported square plate under uniform pressure",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Navier's double series for the simply supported plate, the problem of Batoz, Bathe & Ho (1980), Int. J. Numer. Methods Eng. 15(12), 1771-1812, DOI 10.1002/nme.1620151205",
+              "location": "research/benchmarks/batoz-1980/reference-results/closed-form.json /simplySupportedUniform",
+              "value": 0.004062352660675045,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.002,
+            "justification": "Discretisation error of the 32 x 32 DKT mesh (observed 1.7e-3).",
+            "evidence": "research/benchmarks/batoz-1980/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/batoz_1980.rs",
+              "pattern": "ss_err,\\s*(2e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py sums the series in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds batoz-1980"
+          }
+        }
+      ]
     }
   ]
 }
