@@ -15,7 +15,8 @@ An isostatic (Maxwell) lattice has as many bonds as degrees of freedom per cell.
 showed that where its floppy modes go at a free edge is set by a bulk topological invariant, the
 polarization R_T = Σ_p a_p sgn(x_p)/2 of their deformed kagome lattice (x₁, x₂, x₃; z). It is
 independent of z. The site positions follow the paper (d₁ = a₁/2 + s₂, d₂ = a₂/2 − s₁, d₃ = a₃/2).
-The bonds join the midpoints of the triangular lattice's edges, two triangles per cell.
+The bonds join the midpoints of the triangular lattice's edges, two triangles per cell. A site that
+no bond reaches, such as the bottom row's third sites, is left out.
 
 The case (`engine/tests/benchmarks/kane_2014.json`):
 - **Lattices:** all eight sign octants of x = (±0.1, ±0.1, ±0.1), z = 0. These are the twisted
@@ -39,24 +40,24 @@ The case (`engine/tests/benchmarks/kane_2014.json`):
 | Loaded strips with zero modes that the production solver solves | 0 | 0 |
 
 **What the runs show:**
-- **Twisted lattices:** 3 zero modes on the bottom edge and 2 on the top. The two edges are cut
+- **Twisted lattices:** 1 zero mode on the bottom edge and 2 on the top. The two edges are cut
   differently.
-- **R_T along the edge:** the same 3 and 2. The polarization is parallel to the edge, so G·R_T = 0.
-- **R_T across the edge:** one mode moves from one edge to the other, 2 and 3 or 4 and 1, in the
-  direction R_T points.
+- **R_T along the edge:** the same 1 and 2. The polarization is parallel to the edge, so G·R_T = 0.
+- **R_T across the edge:** one mode moves from one edge to the other, in the direction R_T points.
+  The counts become 0 and 3, or 2 and 1. With R_T = ±a₃ the bottom edge has no floppy mode at all
+  at this wavenumber: it is rigid.
 - **The invariant itself:** the bulk winding numbers reproduce R_T for all eight octants.
 
 ## Engine findings
 
 - **Mechanism count:** the production kinematic analysis counts fewer mechanisms than exist on 7 of
-  the 64 strips, all twisted lattices 12 rows wide (for instance 4 instead of 5, or 17 instead of
-  20). The spectrum shows no ambiguity: the zero eigenvalues sit at 1e-17 and the next one at 2e-2.
+  the 64 strips, all twisted lattices 12 rows wide (for instance 2 instead of 3, or 9 instead of 12). The spectrum shows no ambiguity: the zero eigenvalues sit at 1e-17 and the next one at 2e-2.
   The pivot-based rank does not reveal the exponentially localized modes. The solver still refuses
   every one of these strips, so no result is wrong; only the number of mechanisms it reports is.
   Recorded under `engineCountMismatches`.
 - **Constraint ties:** for a `linearMPC` with equal coefficients, the engine eliminates the last
   term. With the master written last, several ties share one eliminated DOF, and all but the last
-  are dropped with only a warning. A one-cell periodic strip then shows 26 mechanisms instead of 5.
+  are dropped with only a warning. A one-cell periodic strip then shows 24 mechanisms instead of 3.
   The test writes each ghost last, so every tie eliminates its own ghost. Recorded under
   `mpcTieOrder`.
 

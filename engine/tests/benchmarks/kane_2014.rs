@@ -38,7 +38,8 @@ pub fn patch(x: [f64; 3], z: f64, n: usize, m: usize, along: Along) -> Patch {
     patch_with(&|_, _| x, z, n, m, along)
 }
 
-/// n × m cells at R = i a_1 + j (a_1 + a_2), cell (i, j) with parameters `x(i, j)`.
+/// n × m cells at R = i a_1 + j (a_1 + a_2), cell (i, j) with parameters `x(i, j)`; a site no bond
+/// reaches (the bottom row's third sites) is left out.
 pub fn patch_with(x: &dyn Fn(usize, usize) -> [f64; 3], z: f64, n: usize, m: usize, along: Along) -> Patch {
     let (a1, b) = (lattice_vector(1), add(lattice_vector(1), lattice_vector(2)));
     let mut nodes = vec![];
@@ -79,6 +80,13 @@ pub fn patch_with(x: &dyn Fn(usize, usize) -> [f64; 3], z: f64, n: usize, m: usi
             }
         }
     }
+    let mut keep = vec![usize::MAX; nodes.len()];
+    for &(u, v, _, _) in &bars { keep[u] = 0; keep[v] = 0; }
+    let mut next = 0;
+    for k in keep.iter_mut() { if *k == 0 { *k = next; next += 1; } }
+    let nodes = nodes.iter().enumerate().filter(|(k, _)| keep[*k] != usize::MAX).map(|(_, p)| *p).collect();
+    let cell = cell.iter().enumerate().filter(|(k, _)| keep[*k] != usize::MAX).map(|(_, c)| *c).collect();
+    let bars = bars.into_iter().map(|(u, v, sh, sg)| (keep[u], keep[v], sh, sg)).collect();
     Patch { nodes, bars, cell, m }
 }
 
@@ -311,7 +319,7 @@ fn kane_lubensky_topological_polarization() {
                     if zeros as i64 != maxwell { wrong_count += 1.0; }
                     let mut inp = input(&pt, &|_| false);
                     let kin = kinematic::analyze_kinematics_2d(&inp);
-                    inp.loads = serde_json::from_value(json!([{"type": "nodal", "data": {"nodeId": 3 * n * m - 1, "fx": 1.0, "fz": 0.0, "my": 0.0}}])).unwrap();
+                    inp.loads = serde_json::from_value(json!([{"type": "nodal", "data": {"nodeId": pt.nodes.len() - 1, "fx": 1.0, "fz": 0.0, "my": 0.0}}])).unwrap();
                     if dedaliano_engine::solver::linear::solve_2d(&inp).is_ok() { accepted += 1.0; }
                     if kin.mechanism_modes != zeros { engine_misses.push(json!({"cells": n, "rows": m, "along": format!("{along:?}"), "lattice": name, "exact": zeros, "engine": kin.mechanism_modes})); }
                     strips.push(json!({"cells": n, "rows": m, "along": format!("{along:?}"), "lattice": name, "zeroModes": zeros, "maxwell": maxwell, "engine": kin.mechanism_modes}));

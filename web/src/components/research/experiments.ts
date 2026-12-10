@@ -253,6 +253,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/zienkiewicz-zhu-1987',
   },
   {
+    paperId: 'kane-2014', path: '/research/benchmarks/kane-2014',
+    name: 'Which edge is floppy?', hook: 'A Maxwell lattice whose loose modes gather on one edge or the other, as a bulk invariant dictates.',
+    thumbnail: 'research-thumbs/kane-2014.svg', thumbnailAlt: 'Polarized kagome lattice, its floppy modes gathered on the top edge', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/kane-2014',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
