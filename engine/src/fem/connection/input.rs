@@ -253,6 +253,22 @@ pub struct PedestalInput {
     /// ψc,N = 1,4 uncracked): their pullout and side-face blowout are qualified by test, not checked.
     #[serde(default)]
     pub post_installed: bool,
+    /// How tension and shear on the anchors combine.
+    #[serde(default)]
+    pub interaction: AnchorInteraction,
+}
+
+/// How the tension and the shear of a group of anchors combine (ACI 318-25 17.8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AnchorInteraction {
+    /// (Nua/φNn)^5/3 + (Vua/φVn)^5/3 ≤ 1, the curve R17.8 gives for the tests the linear rule
+    /// approximates, which design practice uses.
+    #[default]
+    Exponential,
+    /// Each alone while the other is under a fifth of its strength, their sum up to 1,2 otherwise
+    /// (17.8.2, 17.8.3).
+    Linear,
 }
 
 fn default_true() -> bool {
