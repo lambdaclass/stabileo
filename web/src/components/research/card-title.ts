@@ -9,6 +9,7 @@ import { topoptStrings } from './andreassen2011/i18n';
 import { fs } from './fairclough2026/i18n';
 import { strings as newmarkStrings } from './newmark1959/i18n';
 import { cqcStrings } from './cqc1981/strings';
+import { menunDerKiureghian2000bCard } from './menunDerKiureghian2000b/card';
 import { strogatz2005Card } from './strogatz2005/card';
 import { gilbert2003Card } from './gilbert2003/card';
 import { michell1904Card } from './michell1904/card';
@@ -51,6 +52,7 @@ export function cardTitle(e: Experiment): string {
     case 'navier-plate': return navierStrings(locale).title;
     case 'horne-1979': return ps().title;
     case 'cqc-1981': return cqcStrings().title;
+    case 'menun-der-kiureghian-2000b': return (menunDerKiureghian2000bCard[locale as keyof typeof menunDerKiureghian2000bCard] ?? menunDerKiureghian2000bCard.en).title;
     case 'strogatz-2005': return (strogatz2005Card[locale as keyof typeof strogatz2005Card] ?? strogatz2005Card.en).title;
     case 'gilbert-2003': return (gilbert2003Card[locale as keyof typeof gilbert2003Card] ?? gilbert2003Card.en).title;
     case 'michell-1904': return (michell1904Card[locale as keyof typeof michell1904Card] ?? michell1904Card.en).title;

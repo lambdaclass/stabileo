@@ -289,6 +289,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/strogatz-2005',
   },
   {
+    paperId: 'menun-der-kiureghian-2000b', path: '/research/benchmarks/menun-der-kiureghian-2000b',
+    name: 'The envelope against time histories', hook: "A column's force vector from one spectrum analysis, against twenty records.",
+    thumbnail: 'research-thumbs/menun-der-kiureghian-2000b.svg', thumbnailAlt: 'Six-storey frame in an oblique view, deformed', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/menun-der-kiureghian-2000b',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',

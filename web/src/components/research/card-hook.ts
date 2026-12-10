@@ -9,6 +9,7 @@ import { topoptStrings } from './andreassen2011/i18n';
 import { fs } from './fairclough2026/i18n';
 import { strings as newmarkStrings } from './newmark1959/i18n';
 import { cqcStrings } from './cqc1981/strings';
+import { menunDerKiureghian2000bCard } from './menunDerKiureghian2000b/card';
 import { strogatz2005Card } from './strogatz2005/card';
 import { gilbert2003Card } from './gilbert2003/card';
 import { michell1904Card } from './michell1904/card';
@@ -54,6 +55,7 @@ export function cardHook(e: Experiment): string {
     case 'navier-plate': return navierStrings(researchLocale()).lead;
     case 'horne-1979': return ps().lead;
     case 'cqc-1981': return cqcStrings().lead;
+    case 'menun-der-kiureghian-2000b': return pick(menunDerKiureghian2000bCard, locale).hook;
     case 'strogatz-2005': return pick(strogatz2005Card, locale).hook;
     case 'gilbert-2003': return pick(gilbert2003Card, locale).hook;
     case 'michell-1904': return pick(michell1904Card, locale).hook;
