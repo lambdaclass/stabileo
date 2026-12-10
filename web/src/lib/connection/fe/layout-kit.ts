@@ -54,6 +54,8 @@ export interface FeJointSpec {
   weldDirectional?: boolean;
   /** The plates follow their deflection out of their plane (GMNA). */
   geometric?: boolean;
+  /** The length plastic strain is averaged over, m. */
+  strainLength?: number;
   /** With `geometric`, the plates start out of true in a mode of buckling (GMNIA); amplitude in m. */
   imperfection?: { mode: number; amplitude: number | null; reversed: boolean } | null;
   /** Factor on the engine's own mesh size: above one for a coarser, quicker model. */

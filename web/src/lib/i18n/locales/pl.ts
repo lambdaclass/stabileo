@@ -20162,6 +20162,14 @@ const pl: Translations = {
   'jointReport.evidence': "Weryfikacja wyniku",
   'jointReport.evidence.method': "Wskaźnik zbieżności siatki Roache’a w ujęciu Celika i in. (2008), współczynnik bezpieczeństwa 1,25; wynik zweryfikowany, gdy rząd zbieżności potwierdza czwarta siatka, a wskaźnik na gęstej siatce nie przekracza 3 %.",
   'jointReport.ui.fig.evidence': "Weryfikacja (równowaga, zbieżność, siatka)",
+  'jointStudy.evidence.q.platePeak': "Lokalny szczyt εPl (informacyjnie)",
+  'jointReport.working.peakStrain': "Lokalny szczyt εPl,max = {peak} %: informacyjnie, nie porównuje się go z wartością graniczną, ponieważ rośnie przy zagęszczaniu siatki.",
+  'jointReport.working.averagedWeld': "Odkształcenie plastyczne uśrednione wzdłuż spoiny na długości Lm = {length} mm.",
+  'jointReport.working.averagedPlate': "Odkształcenie plastyczne uśrednione na długości Lm = {length} mm wokół każdego punktu blachy (EN 1993-1-5 C.8: odkształcenie w punkcie osobliwym nie jest zbieżne przy zagęszczaniu siatki).",
+  'jointStudy.steel.strainLength.hint': "Odkształcenie plastyczne w punkcie przy licu spoiny lub w narożu rośnie bez końca przy zagęszczaniu siatki; sprawdza się jego średnią na tej długości wokół każdego punktu (puste: grubość każdej blachy).",
+  'jointStudy.steel.strainLength.auto': "grubość",
+  'jointStudy.steel.strainLength': "Długość uśredniania εPl",
+  'jointFe.field.averagedStrain': "Uśrednione odkształcenie plastyczne",
 };
 
 export default pl;
