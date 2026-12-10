@@ -19,7 +19,6 @@
   import { fmStepsStore } from '../../lib/store/fmSteps.svelte';
   import { uiStore } from '../../lib/store/ui.svelte';
   import SheetGrab from '../SheetGrab.svelte';
-  import AiDrawer from '../AiDrawer.svelte';
   import { resultsStore } from '../../lib/store/results.svelte';
   import { panelTrail } from '../../lib/advanced/panel-trail.svelte';
 
@@ -299,7 +298,7 @@
     {:else if panel === 'project'}
       <ToolbarProject flat />
     {:else if panel === 'ai'}
-      <AiDrawer docked />
+      {#await import('../AiDrawer.svelte') then { default: AiDrawer }}<AiDrawer docked />{/await}
     {:else if panel === 'data'}
       <DataTable bind:activeTab={dataTab} />
     {/if}

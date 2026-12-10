@@ -5,7 +5,7 @@
    * Opened by the `stabileo-reproduce` window event, so any surface (the Básico project toolbar,
    * PRO's file actions) can offer it without owning the dialog.
    */
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { parseProvenance } from '../lib/provenance/result-provenance';
   import { reproduceFrom, reproduceStatus, reportTextOf, OTHER_RESULT_SET, OTHER_MANIFEST, type ReproduceOutcome } from '../lib/actions/reproduce';
   import { captureFocus, cycleTabWithin } from '../lib/utils/dialog-focus';
@@ -23,7 +23,8 @@
     if (b) downloadText(b.json, `solver-input-${b.dim}.json`, 'application/json');
   }
 
-  let open = $state(false);
+  let { initiallyOpen = false }: { initiallyOpen?: boolean } = $props();
+  let open = $state(untrack(() => initiallyOpen));
   let text = $state('');
   let busy = $state(false);
   let error = $state<string | null>(null);
