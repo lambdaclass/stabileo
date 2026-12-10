@@ -3804,6 +3804,57 @@
           }
         }
       ]
+    },
+    {
+      "id": "menun-der-kiureghian-2000b",
+      "files": [
+        "engine/tests/benchmarks/menun_der_kiureghian_2000b.json",
+        "engine/tests/benchmarks/menun_der_kiureghian_2000b.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Peak ground acceleration of the first synthetic record, X component",
+          "unit": "m/s^2",
+          "references": [
+            {
+              "source": "research/benchmarks/menun-der-kiureghian-2000b/reference.py: the seeded Clough-Penzien record generator, an independent Python implementation of the records the engine test builds for Menun & Der Kiureghian (2000), J. Struct. Eng. 126(5), 527-536, DOI 10.1061/(ASCE)0733-9445(2000)126:5(527)",
+              "location": "research/benchmarks/menun-der-kiureghian-2000b/reference-results/records.json /records/0/0/pga",
+              "value": 2.8742541747530637,
+              "unit": "m/s^2"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Two implementations of the same seeded generator; the bound is rounding over 2000 steps (observed below 1e-12).",
+            "evidence": "research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/menun_der_kiureghian_2000b.json",
+              "pointer": "/tolerances/records",
+              "consumers": [
+                {
+                  "file": "engine/tests/benchmarks/menun_der_kiureghian_2000b.rs",
+                  "bindings": {
+                    "records_tolerance": "case[\"tolerances\"][\"records\"].as_f64().unwrap()"
+                  },
+                  "assertions": [
+                    "generator <= records_tolerance"
+                  ]
+                }
+              ]
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py generates the records in Python with no engine code; the engine test builds them in Rust from the same seed.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's records are not published; the only reference is our own seeded generator in Python.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds menun-der-kiureghian-2000b"
+          }
+        }
+      ]
     }
   ]
 }

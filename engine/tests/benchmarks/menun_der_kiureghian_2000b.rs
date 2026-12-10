@@ -253,7 +253,9 @@ fn menun_der_kiureghian_envelopes_against_engine_time_histories() {
         let at5 = pair[d][(5.0 / dt).round() as usize];
         ((pga - refs[d]["pga"].as_f64().unwrap()).abs() / pga).max((at5 - refs[d]["at5s"].as_f64().unwrap()).abs() / pga)
     })).fold(0.0, f64::max);
-    check(&mut checks, "records-vs-reference", "largest relative difference of each record's peak and its value at 5 s against reference.py", generator, tol("records"), generator <= tol("records"));
+    let records_tolerance = case["tolerances"]["records"].as_f64().unwrap();
+    assert!(generator <= records_tolerance, "records-vs-reference: {generator} against {records_tolerance}");
+    check(&mut checks, "records-vs-reference", "largest relative difference of each record's peak and its value at 5 s against reference.py", generator, records_tolerance, true);
     let sd = mean_spectra(&m, &recs, dt);
     let points: Vec<Value> = m.modal.modes.iter().zip(&sd[0]).rev().map(|(mode, s)| json!({"period": mode.period, "sa": s * mode.omega * mode.omega})).collect();
     let mut worst_spectral: f64 = 0.0;
