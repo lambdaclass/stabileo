@@ -1114,11 +1114,15 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Stretch- versus bending-dominated lattices are a direct truss and frame comparison on Stabileo's solvers (stiffness against relative density).",
-   "status": "proposed",
+   "relevance": "Octet and Kelvin lattice blocks on Stabileo's production 3D solver and kinematics, as frames and as trusses; E ~ rho^1.000 with E/(Es rho) -> 1/9 for the octet, E ~ rho^2.00 for Kelvin, whose stiffness doubles with the struts' second moment while the octet's does not move.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "octet and Kelvin blocks, stiffness against relative density"
+   ],
+   "implementation": "benchmarks/zheng-2014",
+   "page": "web/src/components/research/zheng2014/ZhengPage.svelte",
    "contacts": []
   },
   {

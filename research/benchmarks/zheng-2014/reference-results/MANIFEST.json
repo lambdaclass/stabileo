@@ -1,0 +1,7 @@
+{
+  "what": "Infinite-lattice closed forms behind engine/tests/benchmarks/zheng_2014.json: struts per cubic cell, strut length and connectivity of the octet and Kelvin lattices, their relative density per r^2 (24 pi r^2 L), the octet's E/(Es rho) = 1/9 (Deshpande, Fleck and Ashby 2001) and the scaling exponents 1 and 2. Written by ../reference.py. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed_form.json": "47ba21a2561b4213a7898d4f75fcef2fe7a38916bff76aca6e975326f0064fec"
+  }
+}
