@@ -83,6 +83,8 @@ mod bathe_dvorkin_1986;
 mod chapelle_1998;
 #[path = "../benchmarks/bathe_2000.rs"]
 mod bathe_2000;
+#[path = "../benchmarks/zienkiewicz_zhu_1987.rs"]
+mod zienkiewicz_zhu_1987;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
 #[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]

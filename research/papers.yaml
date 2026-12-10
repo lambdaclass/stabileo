@@ -2099,12 +2099,17 @@ papers:
   methods: *id011
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's existing recovery-based energy-norm error estimator and shell mesh-refinement
-    workflow.
-  status: proposed
+  relevance: Stabileo's production zz-spr estimate on four-node shells in plane stress, against the true
+    energy-norm error of the Timoshenko-Goodier cantilever (effectivity 0.9997) and of Williams' L-shaped
+    corner (1.13, on the safe side), with the corner grading chosen from the estimate.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - Timoshenko-Goodier cantilever, effectivity index
+  - L-shaped plate under Williams' corner field, effectivity and grading
+  implementation: benchmarks/zienkiewicz-zhu-1987
+  page: web/src/components/research/zienkiewiczZhu1987/ZienkiewiczZhuPage.svelte
   contacts: []
 - id: sigmund-2001
   doi: 10.1007/s001580050176
