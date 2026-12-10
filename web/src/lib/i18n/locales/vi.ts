@@ -20245,6 +20245,14 @@ const vi: Translations = {
   'jointStudy.operation.refused.trimBolt': "Đường cắt đi qua lỗ bu lông trên bản thép: hãy di chuyển nó.",
   'jointStudy.analyses.corotational.hint': "Mỗi phần tử bản được theo dõi trong hệ tọa độ riêng khi nó xoay: phần tử không bị biến dạng và cân bằng mô men dù xoay bao nhiêu. Các đầu thanh, bu lông và đường hàn vẫn ràng buộc các bản như với góc xoay nhỏ, nên mối nối nói chung chỉ được lợi khi chúng xoay ít.",
   'jointStudy.analyses.corotational': "Theo dõi mỗi bản trong hệ tọa độ riêng (đồng xoay)",
+  'jointStudy.template.ridgePurlins': "Xà gồ đỉnh mái",
+  'jointFe.check.boltRoot': "Lỗ tránh góc lượn chân",
+  'jointStudy.make.rolled': "Cán nóng · bán kính góc lượn r = {r} mm, theo bảng: vật liệu của nó được đưa vào mô hình tại chỗ các thành gặp nhau.",
+  'jointStudy.make.rolledNoRadius': "Cán nóng · bảng không cho bán kính góc lượn: mô hình lấy góc vuông sắc.",
+  'jointStudy.make.coldFormed': "Tạo hình nguội · uốn với bán kính trong khoảng {r} mm, không có trong bảng: bỏ qua vì r ≤ 5t = {five} mm và r ≤ 0,10 bp = {bp} mm (EN 1993-1-3, 5.1(3)).",
+  'jointStudy.make.coldFormedCounts': "Tạo hình nguội · uốn với bán kính trong khoảng {r} mm, không có trong bảng, lớn hơn 5t = {five} mm hoặc 0,10 bp = {bp} mm: EN 1993-1-3, 5.1(3) yêu cầu kể đến nó; mô hình bản thép lấy góc vuông sắc.",
+  'jointStudy.make.coldFormedRound': "Tạo hình nguội · ống tròn, không có góc.",
+  'jointStudy.make.unknown': "Không nêu cách chế tạo (tổ hợp hàn hoặc không có trong danh mục): mô hình lấy góc vuông sắc.",
 };
 
 export default vi;

@@ -20245,6 +20245,14 @@ const ja: Translations = {
   'jointStudy.operation.refused.trimBolt': "トリムがプレートのボルト孔を通っています。移動してください。",
   'jointStudy.analyses.corotational.hint': "各プレート要素を、回転に伴う固有の座標系で追跡します。どれだけ回転しても、要素はひずみを生じず、モーメントの釣合いを保ちます。部材端、ボルト、溶接は引き続き微小回転としてプレートを結合するため、接合部全体としての効果はそれらの回転が小さい間に限られます。",
   'jointStudy.analyses.corotational': "各プレートを固有の座標系で追跡（共回転）",
+  'jointStudy.template.ridgePurlins': "棟の母屋",
+  'jointFe.check.boltRoot': "フィレット部を避けた孔位置",
+  'jointStudy.make.rolled': "熱間圧延 · フィレット半径 r = {r} mm（表の値）。その材料は板要素が交わる位置でモデルに含めます。",
+  'jointStudy.make.rolledNoRadius': "熱間圧延 · 表にフィレット半径がないため、モデルは角を鋭角とします。",
+  'jointStudy.make.coldFormed': "冷間成形 · 内側曲げ半径は約 {r} mm（表にない値）。r ≤ 5t = {five} mm かつ r ≤ 0.10 bp = {bp} mm のため無視します（EN 1993-1-3, 5.1(3)）。",
+  'jointStudy.make.coldFormedCounts': "冷間成形 · 内側曲げ半径は約 {r} mm（表にない値）で、5t = {five} mm または 0.10 bp = {bp} mm より大きいため、EN 1993-1-3, 5.1(3) は考慮を求めています。プレートモデルは角を鋭角とします。",
+  'jointStudy.make.coldFormedRound': "冷間成形 · 円形鋼管で、角はありません。",
+  'jointStudy.make.unknown': "製法の指定なし（溶接組立またはカタログ外）。モデルは角を鋭角とします。",
 };
 
 export default ja;
