@@ -19,14 +19,14 @@ test('the live estimate matches the native one on the beam and at the corner, an
   await page.goto(`/en/${PATH}?e2e=1`);
   const app = page.locator('.zz1987');
   const readout = page.getByTestId('readout');
-  await expect(readout).toContainText('Estimated error14.37 %', { timeout: 60_000 }); // slow-ok: WASM load and one estimate.
+  await expect(readout.locator('dd').first()).toHaveText('14.37 %', { timeout: 60_000 }); // slow-ok: WASM load and one estimate.
   await app.getByRole('radio', { name: '768', exact: true }).click();
   await app.getByRole('radio', { name: 'g = 2', exact: true }).click();
-  await expect(readout).toContainText('Estimated error5.16 %True error4.39 %Effectivity (estimated / true)1.174', { timeout: 60_000 }); // slow-ok: one estimate on 768 shells.
+  await expect(readout.locator('dd')).toHaveText(['5.16 %', '4.39 %', '1.174'], { timeout: 60_000 }); // slow-ok: one estimate on 768 shells.
   await expect(page.getByTestId('grades').locator('tbody tr.on')).toHaveText(/^g = 2/);
   await app.getByRole('radio', { name: 'Cantilever' }).click();
   await app.getByRole('radio', { name: '40 × 8', exact: true }).click();
-  await expect(readout).toContainText('Estimated error8.82 %True error8.83 %Effectivity (estimated / true)0.999', { timeout: 60_000 }); // slow-ok: one estimate.
+  await expect(readout.locator('dd')).toHaveText(['8.82 %', '8.83 %', '0.999'], { timeout: 60_000 }); // slow-ok: one estimate.
   await app.getByRole('radio', { name: 'L-shaped plate' }).click();
   const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Open in Stabileo', exact: true }).click();
