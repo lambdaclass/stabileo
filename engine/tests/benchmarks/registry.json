@@ -3440,6 +3440,47 @@
           }
         }
       ]
+    },
+    {
+      "id": "chapelle-1998",
+      "files": [
+        "engine/tests/benchmarks/chapelle_1998.json",
+        "engine/tests/benchmarks/chapelle_1998.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Exponent rho of the bending-dominated cylinder, displacement growing as t^-rho",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Chapelle & Bathe (1998), Comput. Struct. 66(1), 19-36, DOI 10.1016/S0045-7949(97)00078-5: rho = 3 for a bending-dominated shell",
+              "location": "engine/tests/benchmarks/chapelle_1998.json /exponents/bending",
+              "value": 3,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.01,
+            "justification": "Exponent fitted between thicknesses on 32 x 32 meshes of both elements (observed |rho - 3| = 4.1e-3).",
+            "evidence": "research/benchmarks/chapelle-1998/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/chapelle_1998.rs",
+              "pattern": "bending_err,\\s*(1e\\-2)\\)",
+              "kind": "absolute"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The exponent is a theoretical value; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds chapelle-1998"
+          }
+        }
+      ]
     }
   ]
 }
