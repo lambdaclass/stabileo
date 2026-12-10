@@ -464,7 +464,8 @@ export function deleteElements(list: readonly Picked[], keep?: number): number {
       const fresh = modelStore.model.groups.get(g.id);
       if (!fresh) continue;
       const pair = g.physical.kind === 'beam' ? slabsAlong(g) : [];
-      const mid = g.physical.kind === 'beam' ? (() => { const s = beamShape(g)!; return { p: { x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2 }, level: s.level }; })() : null;
+      const shape = g.physical.kind === 'beam' ? beamShape(g) : null;
+      const mid = shape ? { p: { x: (shape.a.x + shape.b.x) / 2, y: (shape.a.y + shape.b.y) / 2 }, level: shape.level } : null;
       const kept = keep !== undefined && pair.includes(keep) ? slabAsWas(keep) : null;
       removeMembers(fresh);
       n++;
