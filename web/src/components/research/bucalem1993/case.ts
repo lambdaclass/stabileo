@@ -67,7 +67,7 @@ function surface(family: Family, n: number, t: number, eMpa: number, nu: number,
     }
   }
   const prefix = family === 'mitc4' ? 'quad' : 'quad9';
-  const loads = ids.flatMap((e) => (load.pressure !== undefined
+  const loads = ids.flatMap((e): { type: string; data: Record<string, number> }[] => (load.pressure !== undefined
     ? [{ type: `${prefix}Pressure`, data: { elementId: e, pressure: load.pressure } }]
     : load.weight ? [{ type: `${prefix}SelfWeight`, data: { elementId: e, density: 1000 / t, gx: load.weight[0], gy: load.weight[1], gz: load.weight[2] } }] : []));
   const wire: Wire = { nodes, materials: { 1: { id: 1, e: eMpa, nu } }, sections: {}, elements: {}, supports, loads, quads, quad9s };
