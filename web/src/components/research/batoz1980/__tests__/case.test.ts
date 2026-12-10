@@ -39,6 +39,8 @@ describe('Batoz 1980 case', () => {
     expect(m.m).toBe('pro');
     expect(m.pl).toHaveLength(32);
     expect(m.s.every((s) => s[2] === 'fixed')).toBe(true);
+    const simple = editorModel({ n: 4, pattern: 'diagonal', support: 'simple', load: 'uniform', thickness: 0.01 }, 'Plate', 'Load');
+    expect(simple.s.every((s) => s[2] === 'pinned3d')).toBe(true);
     expect(m.l.every((l) => l.type === 'surface3d')).toBe(true);
     expect(m.ni[8]).toBe(33);
   });

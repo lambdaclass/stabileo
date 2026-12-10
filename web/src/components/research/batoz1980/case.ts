@@ -113,7 +113,7 @@ export function editorModel(p: Plate, label: string, loadCase: string) {
     mt: [[1, label, shared.plate.e, shared.plate.nu, 78.5]],
     sc: [], e: [],
     pl: triangles.map((t, k) => [k + 1, [t[0] + 1, t[1] + 1, t[2] + 1], 1, p.thickness]),
-    s: edge.map((k, i) => [i + 1, k + 1, p.support === 'clamped' ? 'fixed' : 'pinned']),
+    s: edge.map((k, i) => [i + 1, k + 1, p.support === 'clamped' ? 'fixed' : 'pinned3d']),
     l: loads,
     lc: [{ id: 1, name: loadCase, type: 'live' }],
     ni: [nodes.length + 1, 2, 1, 1, edge.length + 1, loads.length + 1, 2, 1, triangles.length + 1],
