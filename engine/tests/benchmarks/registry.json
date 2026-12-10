@@ -3764,6 +3764,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "strogatz-2005",
+      "files": [
+        "engine/tests/benchmarks/strogatz_2005.json",
+        "engine/tests/benchmarks/strogatz_2005.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "First lateral frequency of the bridge deck modelled as a simply supported beam",
+          "unit": "Hz",
+          "references": [
+            {
+              "source": "Strogatz et al. (2005), Nature 438, 43-44, DOI 10.1038/438043a, via the reduced model's lateral mode of the Millennium Bridge, 1.03 Hz",
+              "location": "engine/tests/benchmarks/strogatz_2005.json /bridge/frequency",
+              "value": 1.03,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-05,
+            "justification": "The deck of 32 beam elements is built for 1.03 Hz; the bound is discretisation (observed below 1e-5).",
+            "evidence": "research/benchmarks/strogatz-2005/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/strogatz_2005.rs",
+              "pattern": "\\(mode\\.frequency\\s*/\\s*f_hz\\s*\\-\\s*1\\.0\\)\\.abs\\(\\),\\s*(1e\\-5)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The frequency is the published input of the reduced model; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds strogatz-2005"
+          }
+        }
+      ]
     }
   ]
 }
