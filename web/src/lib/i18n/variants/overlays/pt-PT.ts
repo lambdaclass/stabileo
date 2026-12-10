@@ -322,6 +322,7 @@ const overlay: Record<string, string> = {
   "jointStudy.concrete.blockNote": "O betão é calculado como um bloco de elementos sólidos não lineares: mostra como a placa lhe passa a carga, onde é comprimido e onde fissura ao redor dos chumbadores. Demora mais que o apoio elástico.",
   "jointStudy.cracked": "Betão fissurado",
   "jointStudy.cracked.hint": "Desmarque só se a análise mostrar que o betão em volta dos chumbadores não fissura em serviço.",
+  "jointStudy.evidence.q.concrete": "Betão",
   "jointStudy.kind.basePlate.desc": "O pilar sobre uma placa ancorada ao betão abaixo dela.",
   "jointStudy.pedestal.note": "O betão onde os chumbadores são embutidos, para verificar arrancamento, extração e ruptura de borda (ACI 318, capítulo 17).",
   "jointStudy.slip.hint": "Parafusos protendidos que não devem deixar as chapas deslizar (J.3.8): superfícies de contacto classe A (μ 0,30) ou B (μ 0,50).",
