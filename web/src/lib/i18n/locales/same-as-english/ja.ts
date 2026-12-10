@@ -282,4 +282,10 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ground.theory.mohrCoulomb.short",
   "ground.theory.druckerPrager.short",
   "ground.theory.undrainedClay.short",
+  "jointReport.fileStem",
+  "jointReport.col.fyPlate",
+  "jointReport.steelName",
+  "jointReport.seam.bolts",
+  "jointReport.fig.stressShort",
+  "jointReport.piece.title",
 ];
