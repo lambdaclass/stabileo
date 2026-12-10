@@ -1,7 +1,7 @@
 {
   "id": "near-vertical-axis-warning-z-up",
   "date": "2026-12-10",
-  "prs": [],
+  "prs": [2860],
   "area": "analysis",
   "when": { "all": ["space3D"] },
   "quantities": ["structuredDiagnostics"],
