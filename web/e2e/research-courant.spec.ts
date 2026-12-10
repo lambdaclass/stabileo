@@ -28,7 +28,7 @@ test('the app’s own section solver gives J below the exact value on every mesh
   await popup.waitForURL(/app\/basic\?e2e=1#data=2\./);
   const shared = JSON.parse(inflateRawSync(Buffer.from(popup.url().split('#data=2.')[1], 'base64url')).toString());
   expect(shared.m).toBe('3d');
-  expect(shared.sc[0][4].j).toBeCloseTo(1.123047e-4, 9);
+  expect(shared.sc[0][4].j).toBeCloseTo(1.1223047e-4, 10);
   type Hooks = { hasAnalysisResults(): boolean };
   await expect.poll(() => popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.hasAnalysisResults()), { timeout: 60_000 }).toBe(true); // slow-ok: the editor loads its WASM before solving the shaft.
   await popup.close();
