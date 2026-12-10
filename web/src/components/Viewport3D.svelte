@@ -911,7 +911,7 @@
         const key = `${modelStore.modelVersion}|${uiStore.analysisMode}|${uiStore.viewportPresentation3D}`;
         if (key !== timelapseProjectKey) { timelapseProjectKey = key; timelapseProject = shouldProject2DModel(); }
         timelapseInfo = timelapseView.frame({
-          scene, elementGroups, shellGroups: sceneCtx.shellGroups, supportGizmos,
+          scene, elementGroups, shellGroups: sceneCtx.shellGroups, supportGizmos, shellsParent,
           keep: new Set<THREE.Object3D>([elementsParent, shellsParent, supportsParent]),
           background: new Set<THREE.Object3D>([gridGroup, structuralGridGroup].filter((o): o is THREE.Object3D => !!o)),
           project2D: timelapseProject,
