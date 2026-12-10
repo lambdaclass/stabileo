@@ -41,6 +41,16 @@ describe('the application registers English and loads the language being read', 
     expect(store.dictFor(locale)['steel.family.noMaterial']).toContain(steel);
   });
 
+  it('sheets written in another language are laid out again once that language is in', () => {
+    const panel = readFileSync(join(SRC, 'components/pro/design/SheetsPanel.svelte'), 'utf8');
+    expect(panel).toContain('const language = st.language ?? i18n.locale;');
+    expect(panel).toContain('void ensureLocale(language).then(() => { if (built) sheets = projectSheetSet(doc, projectName); });');
+    const set = readFileSync(join(SRC, 'lib/store/sheet-set.ts'), 'utf8');
+    expect(set).toContain('await ensureLocale(sheetLanguage());');
+    const listings = readFileSync(join(SRC, 'lib/store/listing-export.ts'), 'utf8');
+    expect(listings.match(/await ensureLocale\(locale\);/g)).toHaveLength(2);
+  });
+
   it('English needs no load', async () => {
     const store = await application();
     await store.ensureLocale('en');
