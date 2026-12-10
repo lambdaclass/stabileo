@@ -317,8 +317,12 @@ if (BUILD_FEATURES.proRcSheets) {
     const wallFig = ws.getByTestId('rc-wall-detail');
     if (BUILD_FEATURES.proPlatesUnified) {
       await expect(wallFig).toBeVisible();
-      await expect(wallFig.getByTestId('rc-wall-plan').getByTestId('rc-wall-plan-ends').locator('path')).toHaveCount(2);
       await expect(wallFig).toContainText(/Horquillas en los bordes|Una sola cortina: las horizontales terminan con gancho/);
+      const ends = wallFig.getByTestId('rc-wall-plan').getByTestId('rc-wall-plan-ends');
+      if (/Una sola cortina/.test((await wallFig.textContent()) ?? '')) {
+        await expect(ends.locator('path')).toHaveCount(0);
+        expect(await ends.getByTestId('rc-wall-plan-hook').count()).toBeGreaterThanOrEqual(2);
+      } else await expect(ends.locator('path')).toHaveCount(2);
       await expect(wallFig.getByTestId('rc-wall-note').filter({ hasText: 'Tabique ordinario (capítulo 11)' })).toHaveCount(1);
       await expect(wallFig.getByTestId('rc-wall-plan-column-tag').first()).toHaveText('C1 40×40');
       await wallFig.getByTestId('rc-wall-layer-vertical').uncheck();
