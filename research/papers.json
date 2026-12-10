@@ -2699,12 +2699,24 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Exercises Stabileo's MITC9 shell elements on the linear subset of the paper's formulation and tests.",
-   "status": "proposed",
+   "relevance": "Stabileo's production nine-node shell is a flat-facet MITC9. Its rank, the square plate down to t/a = 0.0001 against the Reissner-Mindlin series, and the Scordelis-Lo roof and pinched cylinder are checked, beside MITC4 on the same nodes.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
-   "contacts": []
+   "benchmarks": [
+    "element rank and square plate from thin to very thin",
+    "Scordelis-Lo roof and pinched cylinder beside MITC4"
+   ],
+   "implementation": "benchmarks/bucalem-1993",
+   "page": "web/src/components/research/bucalem1993/BucalemPage.svelte",
+   "contacts": [],
+   "bibliography": {
+    "authors": [
+     "Miguel Luiz Bucalem",
+     "Klaus-Jürgen Bathe"
+    ],
+    "source": "https://doi.org/10.1002/nme.1620362109"
+   }
   },
   {
    "id": "chapelle-1998",

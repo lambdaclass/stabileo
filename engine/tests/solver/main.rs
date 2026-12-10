@@ -73,6 +73,10 @@ mod courant_1943;
 mod batoz_1980;
 #[path = "../benchmarks/bathe_dvorkin_1985.rs"]
 mod bathe_dvorkin_1985;
+#[path = "../benchmarks/shell_surfaces.rs"]
+mod shell_surfaces;
+#[path = "../benchmarks/bucalem_1993.rs"]
+mod bucalem_1993;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
 #[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]
