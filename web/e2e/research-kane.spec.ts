@@ -29,7 +29,7 @@ test('flipping a buckling sign moves one zero mode between the edges, the engine
   const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Open in Stabileo', exact: true }).click();
   const popup = await popupPromise;
-  await popup.waitForURL(/\/app\?e2e=1#data=2\./);
+  await popup.waitForURL(/app\/basic\?e2e=1#data=2\./);
   const shared = JSON.parse(inflateRawSync(Buffer.from(popup.url().split('#data=2.')[1], 'base64url')).toString());
   expect(shared.m).toBe('2d');
   type Hooks = { hasAnalysisResults(): boolean };
