@@ -1220,6 +1220,7 @@ const steelPl: Translations = {
   "steel.tc.calc.aeTitle": "§D.3 — Efektywne pole netto z połączeń końcowych modelu",
   "steel.tc.calc.ruptureTitle": "§D.2(b) — Zerwanie w przekroju netto",
   "steel.tc.calc.rupture": "φPn = 0.75·Fu·Ae = 0.75·{Fu}·{Ae}·10⁻³ = {phiPn} kN  (D.2.2)",
+  "steel.tc.calc.threaded": "Ściąg gwintowany: zrywa się na gwincie; J.3.6 daje Fnt = 0.75·Fu na pole nominalne, czyli Ae = 0.75·Ag = 0.75·{Ag} = {Ae} mm²",
   "steel.tc.calc.governs": "Miarodajne: {which}, φPn = {phiPn} kN; Pu = {Pu} kN; wskaźnik = {ratio}",
   "c301.text": "{text}",
   "c301.demand": "  {what} = {value}; wskaźnik = {ratio}",

@@ -1220,6 +1220,7 @@ const steelJa: Translations = {
   "steel.tc.calc.aeTitle": "§D.3：モデルの端部接合による有効正味断面積",
   "steel.tc.calc.ruptureTitle": "§D.2(b)：正味断面での破断",
   "steel.tc.calc.rupture": "φPn = 0.75·Fu·Ae = 0.75·{Fu}·{Ae}·10⁻³ = {phiPn} kN  (D.2.2)",
+  "steel.tc.calc.threaded": "ねじ付きタイ材: ねじ部で破断します。J.3.6 では公称断面積に対して Fnt = 0.75·Fu とし、すなわち Ae = 0.75·Ag = 0.75·{Ag} = {Ae} mm²",
   "steel.tc.calc.governs": "支配：{which}、φPn = {phiPn} kN、Pu = {Pu} kN、比 = {ratio}",
   "c301.text": "{text}",
   "c301.demand": "  {what} = {value}、比 = {ratio}",

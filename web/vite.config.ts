@@ -157,7 +157,7 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
  * imports reach are empty there, so they are not bundled into every worker.
  */
 function workerDictionariesPlugin(): Plugin {
-  const LANGS = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'];
+  const LANGS = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'];
   const virtual = (s: string) => s === 'virtual:public-i18n' || s === 'virtual:app-i18n' || s.startsWith('virtual:app-i18n/') || s === 'virtual:mesher-i18n';
   return {
     name: 'worker-dictionaries',
