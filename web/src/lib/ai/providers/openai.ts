@@ -89,8 +89,11 @@ export function mapOpenAiError(err: unknown, apiKey = ''): unknown {
     const kind = kindForStatus(err.status);
     return new AiProviderError(kind, err.status, kind === 'badRequest' || kind === 'unknown' ? shortDetail(err.message, apiKey) : undefined);
   }
+  if (err instanceof OpenAI.OpenAIError && STREAM_CUT.test(err.message)) return new AiProviderError('truncated');
   return err;
 }
+
+const STREAM_CUT = /missing finish_reason|request ended without sending any chunks|stream ended without/;
 
 function parseArguments(raw: string): unknown {
   try {

@@ -453,6 +453,11 @@ describe('Anthropic browser provider', () => {
     const mapped = mapAnthropicError(new Anthropic.APIUserAbortError()) as Error;
     expect(mapped.name).toBe('AbortError');
   });
+
+  it('reads a stream the connection closed before the end as a cut answer, not an unknown failure', () => {
+    const cut = mapAnthropicError(new Anthropic.AnthropicError('stream ended without producing a Message with role=assistant')) as AiProviderError;
+    expect(cut.kind).toBe('truncated');
+  });
 });
 
 function chatCompletion(message: Record<string, unknown>, finish: string): Record<string, unknown> {
@@ -533,6 +538,13 @@ describe('OpenAI browser provider', () => {
     const conn = mapOpenAiError(new OpenAI.APIConnectionError({ message: 'offline' })) as AiProviderError;
     expect([rate.kind, quota.kind, server.kind, conn.kind]).toEqual(['rateLimited', 'billing', 'unavailable', 'connection']);
     expect((mapOpenAiError(new OpenAI.APIUserAbortError()) as Error).name).toBe('AbortError');
+  });
+
+  it('reads a stream the connection closed before the end as a cut answer, not an unknown failure', () => {
+    for (const message of ['missing finish_reason for choice 0', 'request ended without sending any chunks']) {
+      expect((mapOpenAiError(new OpenAI.OpenAIError(message)) as AiProviderError).kind, message).toBe('truncated');
+    }
+    expect(mapOpenAiError(new OpenAI.OpenAIError('something else'))).toBeInstanceOf(OpenAI.OpenAIError);
   });
 });
 

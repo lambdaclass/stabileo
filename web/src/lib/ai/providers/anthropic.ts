@@ -75,6 +75,7 @@ export function mapAnthropicError(err: unknown, apiKey = ''): unknown {
     const kind = kindForStatus(err.status);
     return new AiProviderError(kind, err.status, kind === 'badRequest' || kind === 'unknown' ? shortDetail(err.message, apiKey) : undefined);
   }
+  if (err instanceof Anthropic.AnthropicError && /stream ended without|stream has ended/.test(err.message)) return new AiProviderError('truncated');
   return err;
 }
 
