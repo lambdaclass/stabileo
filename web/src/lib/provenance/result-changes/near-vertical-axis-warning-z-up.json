@@ -3,7 +3,7 @@
   "date": "2026-12-10",
   "prs": [2860],
   "area": "analysis",
-  "when": { "all": ["space3D"] },
+  "when": { "all": ["space3D", "members"] },
   "quantities": ["structuredDiagnostics", "diagnosticCodes"],
   "title": {
     "en": "The near-vertical member notice measures against global Z",
@@ -15,7 +15,13 @@
     "hu": "A közel függőleges rúdra vonatkozó figyelmeztetés a globális Z-tengelyhez mér",
     "tr": "Neredeyse düşey eleman uyarısı genel Z eksenine göre ölçülür",
     "it": "L’avviso di asta quasi verticale si misura rispetto alla Z globale",
-    "nl": "De melding voor bijna verticale staven meet ten opzichte van de globale Z-as"
+    "nl": "De melding voor bijna verticale staven meet ten opzichte van de globale Z-as",
+    "ru": "Предупреждение о почти вертикальном стержне измеряется относительно глобальной оси Z",
+    "id": "Peringatan batang hampir vertikal diukur terhadap sumbu Z global",
+    "ja": "ほぼ鉛直な部材の通知は全体座標の Z 軸を基準に判定します",
+    "vi": "Thông báo thanh gần thẳng đứng được đo theo trục Z tổng thể",
+    "ko": "거의 수직인 부재 알림을 전체 Z축 기준으로 판정합니다",
+    "pl": "Uwaga o pręcie prawie pionowym mierzona względem globalnej osi Z"
   },
   "explanation": {
     "en": "The notice tested global Y, while the members' default axes take Z as up. Horizontal members along Y no longer raise it; members tilted near the switch of their default axes do. Results are unchanged.",
@@ -27,7 +33,13 @@
     "hu": "A figyelmeztetés a globális Y-tengelyt vizsgálta, míg a rudak alapértelmezett tengelyei a Z-t tekintik függőlegesnek. Az Y irányú vízszintes rudak már nem váltják ki; az alapértelmezett tengelyek átváltásához közel dőlt rudak igen. Az eredmények nem változnak.",
     "tr": "Uyarı genel Y eksenini sınıyordu; elemanların varsayılan eksenleri ise Z’yi düşey alır. Y doğrultusundaki yatay elemanlar artık uyarı vermez; varsayılan eksenlerinin geçiş noktasına yakın eğik elemanlar verir. Sonuçlar değişmez.",
     "it": "L’avviso controllava la Y globale, mentre gli assi predefiniti delle aste prendono Z come verticale. Le aste orizzontali lungo Y non lo fanno più scattare; lo fanno quelle inclinate vicino al cambio dei loro assi predefiniti. I risultati non cambiano.",
-    "nl": "De melding toetste de globale Y-as, terwijl de standaardassen van staven Z als verticaal nemen. Horizontale staven langs Y geven haar niet meer; staven die schuin staan dicht bij het omslagpunt van hun standaardassen wel. De resultaten veranderen niet."
+    "nl": "De melding toetste de globale Y-as, terwijl de standaardassen van staven Z als verticaal nemen. Horizontale staven langs Y geven haar niet meer; staven die schuin staan dicht bij het omslagpunt van hun standaardassen wel. De resultaten veranderen niet.",
+    "ru": "Предупреждение проверяло глобальную ось Y, тогда как оси стержней по умолчанию считают вертикалью Z. Горизонтальные стержни вдоль Y его больше не вызывают; его вызывают стержни, наклонённые вблизи переключения их осей по умолчанию. Результаты не меняются.",
+    "id": "Peringatan ini memeriksa sumbu Y global, sedangkan sumbu bawaan batang menganggap Z sebagai arah vertikal. Batang horizontal sepanjang Y tidak lagi memicunya; batang yang miring dekat titik peralihan sumbu bawaannya memicunya. Hasil tidak berubah.",
+    "ja": "この通知は全体座標の Y 軸を調べていましたが、部材の既定の軸は Z を鉛直とします。Y 方向の水平部材では通知されなくなり、既定の軸の切り替わり付近で傾いた部材で通知されます。計算結果は変わりません。",
+    "vi": "Thông báo này kiểm tra trục Y tổng thể, trong khi trục mặc định của thanh lấy Z làm phương thẳng đứng. Thanh nằm ngang theo Y không còn gây ra thông báo; thanh nghiêng gần điểm chuyển của trục mặc định thì có. Kết quả không thay đổi.",
+    "ko": "이 알림은 전체 Y축을 검사했지만 부재의 기본 축은 Z를 연직으로 봅니다. Y 방향 수평 부재에서는 더 이상 알림이 뜨지 않고, 기본 축이 전환되는 지점 근처로 기울어진 부재에서 뜹니다. 결과는 바뀌지 않습니다.",
+    "pl": "Uwaga sprawdzała globalną oś Y, podczas gdy domyślne osie prętów przyjmują Z jako pion. Poziome pręty wzdłuż Y już jej nie wywołują; wywołują ją pręty nachylone blisko przełączenia ich domyślnych osi. Wyniki się nie zmieniają."
   },
   "changelog": {
     "file": "docs/results-changes/2026-12-near-vertical-axis-warning-z-up.md",
