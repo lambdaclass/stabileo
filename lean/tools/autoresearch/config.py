@@ -9,13 +9,17 @@ from pathlib import Path
 @dataclass(frozen=True)
 class ModelPreset:
     name: str
-    provider: str  # "openrouter" | "vast" | "openai_compat"
+    provider: str  # "anthropic" | "openrouter" | "vast" | "openai_compat"
     model: str
     description: str
     base_url: str = ""
     # Fallback USD per 1M tokens when provider does not return usage.cost
     input_usd_per_mtok: float = 0.0
     output_usd_per_mtok: float = 0.0
+    cache_write_usd_per_mtok: float = 0.0
+    cache_read_usd_per_mtok: float = 0.0
+    # Interactive compiler-tool turns per sample (used when provider == "anthropic")
+    max_tool_turns: int = 12
     # Vast.ai GPU launch settings (used only when provider == "vast")
     vast_image: str = "vllm/vllm-openai:v0.19.0"
     vast_min_vram_mb: int = 0
@@ -33,13 +37,49 @@ class ModelPreset:
 
 
 PRESETS: dict[str, ModelPreset] = {
+    "anthropic-sonnet-5-5": ModelPreset(
+        name="anthropic-sonnet-5-5",
+        provider="anthropic",
+        model="claude-sonnet-5-5",
+        base_url="https://api.anthropic.com/v1",
+        description=(
+            "Recommended default: Claude Sonnet 5.5 over minimal raw Anthropic Messages API with "
+            "ephemeral prompt caching and live `check_lean` compiler tool loop (~$0.03-$0.06/proof, zero idle GPU)."
+        ),
+        input_usd_per_mtok=2.00,
+        output_usd_per_mtok=10.00,
+        cache_write_usd_per_mtok=2.50,
+        cache_read_usd_per_mtok=0.10,
+        max_tool_turns=12,
+        temperature=1.0,
+        top_p=1.0,
+        max_tokens=16384,
+    ),
+    "anthropic-opus-5-5": ModelPreset(
+        name="anthropic-opus-5-5",
+        provider="anthropic",
+        model="claude-opus-5-5",
+        base_url="https://api.anthropic.com/v1",
+        description=(
+            "Escalation tier: Claude Opus 5.5 over minimal raw Anthropic Messages API with "
+            "live `check_lean` compiler tool loop for grand-challenge proofs (~$0.10-$0.25/proof)."
+        ),
+        input_usd_per_mtok=4.00,
+        output_usd_per_mtok=20.00,
+        cache_write_usd_per_mtok=5.00,
+        cache_read_usd_per_mtok=0.20,
+        max_tool_turns=16,
+        temperature=1.0,
+        top_p=1.0,
+        max_tokens=16384,
+    ),
     "vast-goedel-v3-fp8": ModelPreset(
         name="vast-goedel-v3-fp8",
         provider="vast",
         model="PrincetonPLI/Goedel-Prover-V3-FP8",
         description=(
-            "Princeton PLI Goedel-Prover-V3 (27B Lean 4 agent fine-tuned from Qwen3.8-27B, "
-            "~28 GiB FP8) on a single verified amd64 FP8 Vast.ai GPU (48-96 GB) via vLLM 0.19.0."
+            "[Legacy / opt-in GPU] Princeton PLI Goedel-Prover-V3 (27B Lean 4 agent, ~28 GiB FP8) "
+            "on an ephemeral amd64 Vast.ai GPU (48-96 GB) via vLLM 0.19.0."
         ),
         vast_image="vllm/vllm-openai:v0.19.0",
         vast_min_vram_mb=46000,
