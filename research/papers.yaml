@@ -2000,12 +2000,17 @@ papers:
   methods: *id008
   dependencies: []
   complexity: low
-  relevance: Exercises the mixed-interpolation basis of Stabileo's MITC shells, restricted to supported
-    linear shell analysis.
-  status: proposed
+  relevance: Stabileo's production curved shell is the degenerated continuum element with MITC4 tying. Its
+    rank, and MacNeal and Harder's roof, pinched cylinder and hemisphere are checked beside the flat MITC4;
+    it solves the hemisphere meshes the engine withholds for MITC4 (#798).
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - rank of one curved element
+  - Scordelis-Lo roof, pinched cylinder and hemisphere beside the flat MITC4
+  implementation: benchmarks/bathe-dvorkin-1986
+  page: web/src/components/research/batheDvorkin1986/BatheDvorkin1986Page.svelte
   contacts: []
 - id: timoshenko-1921
   doi: 10.1080/14786442108636264

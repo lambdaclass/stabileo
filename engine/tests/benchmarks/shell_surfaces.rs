@@ -1,10 +1,10 @@
 //! Structured shell meshes for the shell benchmarks of the classics chain, on the production
-//! four-node (MITC4) and nine-node (MITC9) shell elements.
+//! four-node (MITC4), nine-node (MITC9) and degenerated curved (MITC4 tying) shell elements.
 use dedaliano_engine::types::SolverInput3D;
 use serde_json::{json, Map, Value};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Family { Mitc4, Mitc9 }
+pub enum Family { Mitc4, Mitc9, Curved }
 
 #[derive(Clone, Copy)]
 pub enum Load {
@@ -39,7 +39,7 @@ pub fn surface(fam: Family, nx: usize, ny: usize, t: f64, e_mpa: f64, nu: f64, m
             id += 1;
         }
     }
-    let (mut quads, mut quad9s) = (Map::new(), Map::new());
+    let (mut quads, mut quad9s, mut curved) = (Map::new(), Map::new(), Map::new());
     let mut ids = vec![];
     let mut eid = 1;
     for i in 0..nx {
@@ -47,6 +47,11 @@ pub fn surface(fam: Family, nx: usize, ny: usize, t: f64, e_mpa: f64, nu: f64, m
             match fam {
                 Family::Mitc4 => {
                     quads.insert(eid.to_string(), json!({"id": eid, "nodes": [lattice[i][j], lattice[i + 1][j], lattice[i + 1][j + 1], lattice[i][j + 1]], "materialId": 1, "thickness": t}));
+                }
+                Family::Curved => {
+                    let corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)];
+                    let normals: Vec<[f64; 3]> = corners.iter().map(|&(a, b)| map(a as f64 / nx as f64, b as f64 / ny as f64).1).collect();
+                    curved.insert(eid.to_string(), json!({"id": eid, "nodes": corners.map(|(a, b)| lattice[a][b]), "materialId": 1, "thickness": t, "normals": normals}));
                 }
                 Family::Mitc9 => {
                     let (a, b) = (2 * i, 2 * j);
@@ -67,14 +72,14 @@ pub fn surface(fam: Family, nx: usize, ny: usize, t: f64, e_mpa: f64, nu: f64, m
             }
         }
     }
-    let prefix = match fam { Family::Mitc4 => "quad", Family::Mitc9 => "quad9" };
+    let prefix = match fam { Family::Mitc4 => "quad", Family::Mitc9 => "quad9", Family::Curved => "curvedShell" };
     let loads: Vec<Value> = ids.iter().filter_map(|&e| match load {
         Load::Pressure(q) => Some(json!({"type": format!("{prefix}Pressure"), "data": {"elementId": e, "pressure": q}})),
         Load::Weight(g) => Some(json!({"type": format!("{prefix}SelfWeight"), "data": {"elementId": e, "density": 1000.0 / t, "gx": g[0], "gy": g[1], "gz": g[2]}})),
         Load::None => None,
     }).collect();
     let input = json!({"nodes": nodes, "materials": {"1": {"id": 1, "e": e_mpa, "nu": nu}}, "sections": {}, "elements": {},
-        "supports": supports, "loads": loads, "quads": quads, "quad9s": quad9s});
+        "supports": supports, "loads": loads, "quads": quads, "quad9s": quad9s, "curvedShells": curved});
     let grid = (0..=nx).map(|i| (0..=ny).map(|j| lattice[k * i][k * j]).collect()).collect();
     Surface { input: serde_json::from_value(input).unwrap(), grid }
 }
@@ -120,4 +125,28 @@ pub fn pinched_cylinder(fam: Family, n: usize) -> (Surface, usize) {
     let loaded = s.grid[0][0];
     s.input.loads.push(serde_json::from_value(json!({"type": "nodal", "data": {"nodeId": loaded, "fx": 0.0, "fy": -0.25, "fz": 0.0, "mx": 0.0, "my": 0.0, "mz": 0.0}})).unwrap());
     (s, loaded)
+}
+
+/// Hemispherical shell with an 18-degree hole, one quarter: R = 10, t = 0.04, E = 6.825e7,
+/// nu = 0.3, opposite radial unit loads on the equator, each half carried by the quarter.
+/// Returns the mesh and the node loaded along +x.
+pub fn hemisphere(fam: Family, n: usize) -> (Surface, usize) {
+    let r = 10.0;
+    let map = move |u: f64, v: f64| {
+        let (phi, th) = (u * 72.0_f64.to_radians(), v * std::f64::consts::PI / 2.0);
+        let nrm = [phi.cos() * th.cos(), phi.cos() * th.sin(), phi.sin()];
+        ([r * nrm[0], r * nrm[1], r * nrm[2]], nrm)
+    };
+    let bc = |i: usize, j: usize, mx: usize, my: usize| -> Option<[bool; 6]> {
+        let mut f = [false; 6];
+        if j == 0 { f[1] = true; f[3] = true; f[5] = true; }
+        if j == my { f[0] = true; f[4] = true; f[5] = true; }
+        if i == mx && j == 0 { f[2] = true; }
+        f.iter().any(|&b| b).then_some(f)
+    };
+    let mut s = surface(fam, n, n, 0.04, 68250.0, 0.3, &map, &bc, Load::None);
+    let (a, b) = (s.grid[0][0], s.grid[0][n]);
+    s.input.loads.push(serde_json::from_value(json!({"type": "nodal", "data": {"nodeId": a, "fx": 1.0, "fy": 0.0, "fz": 0.0, "mx": 0.0, "my": 0.0, "mz": 0.0}})).unwrap());
+    s.input.loads.push(serde_json::from_value(json!({"type": "nodal", "data": {"nodeId": b, "fx": 0.0, "fy": -1.0, "fz": 0.0, "mx": 0.0, "my": 0.0, "mz": 0.0}})).unwrap());
+    (s, a)
 }
