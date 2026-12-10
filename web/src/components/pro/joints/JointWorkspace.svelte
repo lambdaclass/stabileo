@@ -199,6 +199,7 @@
                 <NumberField label={t('jointStudy.steel.plateFu')} unit="MPa" value={study.plate.fu} onchange={(v) => v && update({ plate: { ...study.plate, fu: v } })} testid="joint-plate-fu" />
                 <NumberField label={t('jointStudy.steel.weldFexx')} unit="MPa" value={study.weldFexx} onchange={(v) => v && update({ weldFexx: v })} testid="joint-weld-fexx" />
               </div>
+              <label class="jw-check" title={t('jointStudy.steel.directional.hint')}><input type="checkbox" checked={!!study.directionalWelds} onchange={(e) => update({ directionalWelds: e.currentTarget.checked })} data-testid="joint-weld-directional" /> {t('jointStudy.steel.directional')}</label>
             </details>
           </div>
         </section>

@@ -6,13 +6,17 @@
    */
   import { t, tp } from '../../../lib/i18n';
   import { checkShown, partLabel, rankedChecks, type MemberName } from '../../../lib/connection/fe/labels';
-  import type { FeCaseResult } from '../../../lib/connection/fe/types';
+  import { isDetailing, type FeCaseResult } from '../../../lib/connection/fe/types';
   import { verdictOf } from '../../../lib/joint-study/run';
 
   let { result, seconds, onpart, name }: { result: FeCaseResult; seconds: number; onpart: (part: string | null) => void; name?: MemberName } = $props();
 
   let every = $state(false);
-  const checks = $derived(rankedChecks(result.checks, every ? Infinity : 14));
+  const strength = $derived(result.checks.filter((c) => !isDetailing(c.kind)));
+  const detailing = $derived(rankedChecks(result.checks.filter((c) => isDetailing(c.kind))));
+  const broken = $derived(detailing.filter((c) => c.ratio > 1 + 1e-9));
+  let showDetailing = $state(false);
+  const checks = $derived(rankedChecks(strength, every ? Infinity : 14));
   const fmt = (x: number) => (Number.isFinite(x) ? (Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2)) : '∞');
   const percent = (x: number) => Math.round(100 * x);
   const verdict = $derived(verdictOf(result));
@@ -45,12 +49,34 @@
       {/each}
     </tbody>
   </table>
-  {#if result.checks.length > 14}<button type="button" class="jr-link" onclick={() => (every = !every)} data-testid="joint-fe-every">{every ? t('jointFe.fewer') : tp('jointFe.every', { n: result.checks.length })}</button>{/if}
+  {#if strength.length > 14}<button type="button" class="jr-link" onclick={() => (every = !every)} data-testid="joint-fe-every">{every ? t('jointFe.fewer') : tp('jointFe.every', { n: strength.length })}</button>{/if}
+  {#if detailing.length}
+    <div class="jr-detailing" data-state={broken.length ? 'bad' : 'ok'} data-testid="joint-fe-detailing">
+      <span>{broken.length ? tp('jointFe.detailing.broken', { n: broken.length }) : t('jointFe.detailing.ok')}</span>
+      <button type="button" class="jr-link" onclick={() => (showDetailing = !showDetailing)} data-testid="joint-fe-detailing-toggle">{showDetailing ? t('jointFe.fewer') : tp('jointFe.detailing.show', { n: detailing.length })}</button>
+    </div>
+    {#if showDetailing}
+      <table data-testid="joint-fe-detailing-checks">
+        <thead><tr><th>{t('jointFe.col.part')}</th><th>{t('jointFe.col.rule')}</th><th class="n">{t('jointFe.col.actual')}</th><th class="n">{t('jointFe.col.required')}</th></tr></thead>
+        <tbody>
+          {#each detailing as c, i (i)}
+            {@const s = checkShown(c)}
+            <tr class:bad={c.ratio > 1 + 1e-9} onmouseenter={() => onpart(c.part)} onmouseleave={() => onpart(null)}>
+              <td>{partLabel(c.part, t, name)}</td><td>{t(`jointFe.check.${c.kind}`)}</td><td class="n">{fmt(s.demand)} {s.unit}</td><td class="n">{c.kind.endsWith('Max') ? '≤' : '≥'} {fmt(s.capacity)} {s.unit}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+  {/if}
   <p class="jr-note" data-testid="joint-fe-size">{tp('jointFe.size', { elements: result.analysis.size.elements, equations: result.analysis.size.equations, seconds: fmt(seconds) })}</p>
 </section>
 
 <style>
   .jr { display: flex; flex-direction: column; gap: 8px; }
+  .jr-detailing { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--st-hair-strong); font-size: 0.74rem; }
+  .jr-detailing[data-state='ok'] { border-color: var(--st-ok); color: var(--st-ok); }
+  .jr-detailing[data-state='bad'] { border-color: var(--st-warn); color: var(--st-warn); }
   .jr-verdict { display: flex; align-items: baseline; gap: 10px; padding: 10px; border-radius: 6px; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); font-size: 0.76rem; line-height: 1.4; }
   .jr-verdict[data-state='ok'] { border-color: var(--st-ok); }
   .jr-verdict[data-state='bad'], .jr-verdict[data-state='short'] { border-color: var(--st-danger); }

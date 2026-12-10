@@ -6,7 +6,7 @@
 import type { FeCheck, FeCheckKind } from './types';
 
 const WALLS = new Set(['web', 'topFlange', 'bottomFlange', 'leftWeb', 'rightWeb', 'leg', 'foot', 'plate']);
-const PLATES = new Set(['concrete', 'seat', 'endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate', 'gusset', 'cleat', 'cleatB', 'haunchWeb', 'haunchFlange', 'rib']);
+const PLATES = new Set(['concrete', 'anchors', 'seat', 'endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate', 'gusset', 'cleat', 'cleatB', 'haunchWeb', 'haunchFlange', 'rib']);
 
 type Translate = (key: string) => string;
 
@@ -43,6 +43,20 @@ const SHOWN: Record<FeCheckKind, { factor: number; unit: string }> = {
   boltTensionWithShear: { factor: 1, unit: 'kN' },
   bearing: { factor: 1, unit: 'kN' },
   concreteCrushing: { factor: 1000, unit: '‰' },
+  slip: { factor: 1, unit: 'kN' },
+  anchorBreakout: { factor: 1, unit: 'kN' },
+  anchorPullout: { factor: 1, unit: 'kN' },
+  anchorSideBlowout: { factor: 1, unit: 'kN' },
+  anchorShearBreakout: { factor: 1, unit: 'kN' },
+  anchorPryout: { factor: 1, unit: 'kN' },
+  anchorInteraction: { factor: 1, unit: '' },
+  anchorFriction: { factor: 1, unit: 'kN' },
+  boltSpacing: { factor: 1000, unit: 'mm' },
+  boltEdge: { factor: 1000, unit: 'mm' },
+  boltEdgeMax: { factor: 1000, unit: 'mm' },
+  boltSpacingMax: { factor: 1000, unit: 'mm' },
+  weldSizeMin: { factor: 1000, unit: 'mm' },
+  weldSizeMax: { factor: 1000, unit: 'mm' },
 };
 
 /** A check's demand and capacity in the unit it is shown in. */

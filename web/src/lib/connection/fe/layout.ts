@@ -9,6 +9,7 @@ import { cutApex, layLap, layTrussNode } from './layout-truss';
 import { forcesIn } from './walls';
 import { MPA, draftOf, lowest, outOf, splitClear, sameRun, type FeJointMember, type FeJointSpec } from './layout-kit';
 import { layBasePlate, layCleat, layEndPlate, layFinPlate, laySplice, layWelded } from './layouts';
+import { slipCritical } from './slip';
 import { layGusset } from './layout-gusset';
 import { laySeat } from './layout-seat';
 import type { FeJointInput, FeSteel } from './types';
@@ -66,7 +67,9 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
   for (const c of spec.connections) if (c.kind === 'trussNode') cutApex(d, c);
   for (const c of [...spec.connections].sort((a, b) => Number(b.kind === 'seat') - Number(a.kind === 'seat'))) {
     if (heldBy(c).some((id) => d.members.some((m) => m.id === `m${id}`))) return { unsupportedKey: 'jointFe.unsupported.twice', member: c.member };
+    const before = d.bolts.length;
     const refused = lay(d, c);
+    if (!refused && c.slip) for (let k = before; k < d.bolts.length; k++) d.bolts[k] = slipCritical(d.bolts[k]!, c.slip);
     if (refused) {
       const [key, about] = refused.split(':');
       return { unsupportedKey: key!, member: about ? Number(about) : c.member };
@@ -95,7 +98,7 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
     left: spec.members.filter((m) => !used.has(`m${m.id}`)).map((m) => m.id),
     input: {
       steels: [...steels.values()], members: d.members, plates: d.plates, bolts: d.bolts,
-      welds: { throat: Math.SQRT1_2 * WELD_LEG, strength: WELD_PHI * 0.6 * (spec.weldFexx ?? WELD_FEXX) * MPA, criterion: { elliptical: { transverse: 1 } } },
+      welds: { throat: Math.SQRT1_2 * WELD_LEG, strength: WELD_PHI * 0.6 * (spec.weldFexx ?? WELD_FEXX) * MPA, criterion: spec.weldDirectional ? 'aisc' : { elliptical: { transverse: 1 } } },
       foundation: d.foundation, bearing, cases, plateFactor: 0.9,
       ...(d.seams.length ? { weldOverrides: d.seams } : {}),
       ...(spec.limitUpTo !== undefined ? { limitUpTo: spec.limitUpTo } : {}),

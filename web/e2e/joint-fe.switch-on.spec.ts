@@ -261,6 +261,42 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
+  test('@smoke a column base has the concrete round its anchors checked and its detailing reported apart; a beam to column can be slip-critical', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-more').click();
+    await page.getByTestId('joint-group-bases').getByTestId('joint-new-base').click();
+    const desk = page.getByTestId('joint-workspace');
+    const card = desk.getByTestId('joint-connection');
+    await expect(card.getByTestId('joint-pedestal')).toBeChecked();
+    await expect(card.getByTestId('joint-base-shear').locator('[data-value="friction"]')).toHaveAttribute('aria-checked', 'true');
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+    await desk.getByTestId('joint-fe-find-limit').uncheck();
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('joint-fe-verdict')).toBeVisible({ timeout: 240_000 });
+    await desk.getByTestId('joint-fe-every').click();
+    await expect(desk.getByTestId('joint-fe-checks')).toContainText('friction');
+    const detailing = desk.getByTestId('joint-fe-detailing');
+    await expect(detailing).toBeVisible();
+    await desk.getByTestId('joint-fe-detailing-toggle').click();
+    await expect(desk.getByTestId('joint-fe-detailing-checks')).toContainText('mm');
+
+    await desk.getByTestId('joint-add').click();
+    await page.getByTestId('joint-group-beamColumn').getByTestId('joint-new-beamColumn').click();
+    const beam = desk.getByTestId('joint-connection');
+    await beam.getByTestId('joint-slip').selectOption('B');
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+    await desk.getByTestId('joint-fe-find-limit').uncheck();
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('joint-fe-verdict')).toBeVisible({ timeout: 240_000 });
+    await desk.getByTestId('joint-fe-every').click();
+    await expect(desk.getByTestId('joint-fe-checks')).toContainText('Slip');
+    expect(errors).toEqual([]);
+  });
+
   test('@smoke forces of a truss node that leave its node out of balance are said, balanced on the chord it bears on, and drawn', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];

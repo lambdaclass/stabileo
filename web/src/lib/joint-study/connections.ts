@@ -27,6 +27,8 @@ interface Joined {
   id: number;
   /** The member this connection holds. */
   member: number;
+  /** Its bolts slip-critical, with the faying surfaces of class A (μ = 0.30) or B (μ = 0.50), pretensioned as Table J.3.1 asks. */
+  slip?: 'A' | 'B' | null;
 }
 
 /** A plate across the member's end, welded to it and bolted, or welded, to the face of what carries it. */
@@ -102,7 +104,19 @@ export interface BasePlateConnection extends Joined {
   ribs?: { layout: 'web' | 'cross'; t: number; height: number } | null;
   /** The concrete under the plate as a block in solids instead of a bed of springs: how far it reaches beyond the plate on every side and how deep it is, mm. */
   block?: { margin: number; depth: number } | null;
+  /**
+   * The concrete round the anchors, for their checks (ACI 318 chapter 17): how far the pedestal
+   * reaches beyond the plate, how deep it is (mm), and whether it is taken as cracked. The block's
+   * own sizes when the concrete is a block; the defaults when not stated.
+   */
+  pedestal?: { margin: number; depth: number; cracked: boolean; shear?: 'friction' | 'anchors' } | null;
 }
+
+/** The pedestal a base plate stands on when none is stated: the column's shear taken by friction while it presses. */
+export const DEFAULT_PEDESTAL = { margin: 150, depth: 600, cracked: true, shear: 'friction' } as const;
+
+/** φ·μ of a steel plate on grout (AISC Design Guide 1). */
+export const BASE_FRICTION = 0.75 * 0.55;
 
 /**
  * One gusset in the plane of a truss, holding the members that arrive in that plane: each lies on
