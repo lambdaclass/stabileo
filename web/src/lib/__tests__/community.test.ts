@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { countryLabel, parseCommunity, sliceGrowth } from '../community';
+import { countryLabel, fromOpening, parseCommunity, SIGNUP_OPENED, sliceGrowth } from '../community';
 
 const body = {
   data: {
@@ -179,5 +179,38 @@ describe('sliceGrowth', () => {
       { date: '2026-10-01', total: 25 },
       { date: '2026-12-07', total: 40 },
     ]);
+  });
+});
+
+describe('fromOpening', () => {
+  const live = [
+    { date: '2026-10-26', total: 1 },
+    { date: '2026-11-10', total: 4 },
+    { date: '2026-11-19', total: 5 },
+    { date: '2026-11-20', total: 8 },
+    { date: '2026-11-21', total: 18 },
+    { date: '2026-12-10', total: 969 },
+  ];
+
+  it('starts the drawn series on the day sign-up opened, and counts the last 30 days from the whole series', () => {
+    const drawn = fromOpening(sliceGrowth(live, 'all'));
+    expect(drawn.points).toEqual(live.slice(3));
+    expect(drawn.deltas).toEqual([3, 10, 951]);
+    expect(drawn.spanDays).toBe(20);
+    expect(drawn.recentWindow).toBe('30d');
+    expect(drawn.recentAdded).toBe(965);
+  });
+
+  it('opens on a point of its own, holding the accounts made before it, when the series has none that day', () => {
+    const sparse = [{ date: '2026-11-10', total: 4 }, { date: '2026-11-24', total: 52 }];
+    const drawn = fromOpening(sliceGrowth(sparse, 'all'));
+    expect(drawn.points).toEqual([{ date: SIGNUP_OPENED, total: 4 }, { date: '2026-11-24', total: 52 }]);
+    expect(drawn.deltas).toEqual([0, 48]);
+    expect(drawn.spanDays).toBe(4);
+  });
+
+  it('leaves a series that starts on or after the opening as it is', () => {
+    const later = sliceGrowth([{ date: '2026-11-25', total: 60 }, { date: '2026-12-01', total: 90 }], 'all');
+    expect(fromOpening(later)).toEqual(later);
   });
 });

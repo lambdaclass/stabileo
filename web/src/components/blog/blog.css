@@ -44,7 +44,7 @@
   .landing.blog .blog-masthead {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-items: end;
+    align-items: center;
     column-gap: clamp(2.5rem, 6vw, 5rem);
   }
   .landing.blog .blog-masthead .display {
