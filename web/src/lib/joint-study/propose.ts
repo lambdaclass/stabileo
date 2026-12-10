@@ -28,6 +28,7 @@ function area(m: FeJointMember): number {
     case 'angle': return (s.h + s.b - s.t) * s.t;
     case 'box': return 2 * (s.h + s.b - 2 * s.t) * s.t;
     case 'flat': return s.b * s.t;
+    case 'pipe': return Math.PI * (s.d - s.t) * s.t;
   }
 }
 

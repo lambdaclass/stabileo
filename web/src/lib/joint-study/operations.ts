@@ -6,11 +6,15 @@
  *   its flanges, either side of the web or one of them, chamfered at the root; for a channel one
  *   on the side of its toes; for a box a diaphragm inside it;
  * - a doubler plate on the web of an I or a channel, lapped on one side or both and welded round;
- * - an opening, rectangular or round, in a plate of a connection.
+ * - an opening, rectangular or round, in a plate of a connection;
+ * - a plate of its own on any wall of any member: lying flat on the face, or standing on it along
+ *   the member or across it, welded where it meets the wall.
  * The engine welds a stiffener where its edges touch the member with the joint's fillet, or with
  * the one given.
  */
-import { add, depthOf, lapSeam, outOf, scale, seam, sub, type Draft, type FeJointMember } from '../connection/fe/layout-kit';
+import { add, depthOf, dot, lapSeam, outOf, scale, seam, sub, type Draft, type FeJointMember } from '../connection/fe/layout-kit';
+import type { FeJointGeometry, Vec3 } from '../connection/fe/types';
+import { wallPlanes } from '../connection/fe/walls';
 import type { FeSection } from '../connection/fe/types';
 
 const MM = 1e-3;
@@ -20,7 +24,22 @@ const REACH = 5;
 export type Operation =
   | { kind: 'stiffener'; id: number; member: number; at: number; thickness: number; sides: 'both' | 'positive' | 'negative'; chamfer: number; weld: number | null }
   | { kind: 'doubler'; id: number; member: number; at: number; length: number; thickness: number; sides: 'both' | 'positive' | 'negative'; weld: number }
-  | { kind: 'opening'; id: number; part: string; shape: 'rectangle' | 'circle'; at: [number, number]; size: [number, number] };
+  | { kind: 'opening'; id: number; part: string; shape: 'rectangle' | 'circle'; at: [number, number]; size: [number, number] }
+  | {
+    kind: 'plate'; id: number; member: number;
+    /** The wall it stands or lies on, as the engine names the walls of the member's section. */
+    wall: string;
+    /** Its middle, mm: along the member from the node, and across the wall from the wall's middle. */
+    at: number; across: number;
+    /** Which face of the wall, along the wall's normal. */
+    side: 1 | -1;
+    /** Lying on the face, standing on it along the member, or standing on it across the member. */
+    lay: 'flat' | 'along' | 'across';
+    /** Along the member (across it for `across`), and out from the face or across the wall for `flat`, mm. */
+    width: number; height: number; thickness: number;
+    /** Leg of the fillet round it or at its foot, mm; null for the joint's. */
+    weld: number | null;
+  };
 
 export type OperationKind = Operation['kind'];
 
@@ -37,6 +56,8 @@ export function readOperation(raw: unknown): Operation | null {
     return { kind: 'stiffener', id, member: o.member as number, at: o.at, thickness: o.thickness, sides: side(o.sides), chamfer: o.chamfer as number, weld: positive(o.weld) ? o.weld : null };
   if (o.kind === 'doubler' && Number.isInteger(o.member) && finite(o.at) && positive(o.length) && positive(o.thickness) && positive(o.weld))
     return { kind: 'doubler', id, member: o.member as number, at: o.at, length: o.length, thickness: o.thickness, sides: side(o.sides), weld: o.weld };
+  if (o.kind === 'plate' && Number.isInteger(o.member) && typeof o.wall === 'string' && finite(o.at) && finite(o.across) && positive(o.width) && positive(o.height) && positive(o.thickness))
+    return { kind: 'plate', id, member: o.member as number, wall: o.wall, at: o.at, across: o.across, side: o.side === -1 ? -1 : 1, lay: o.lay === 'flat' || o.lay === 'across' ? o.lay : 'along', width: o.width, height: o.height, thickness: o.thickness, weld: positive(o.weld) ? o.weld : null };
   const at = o.at as unknown[], size = o.size as unknown[];
   if (o.kind === 'opening' && typeof o.part === 'string' && Array.isArray(at) && at.length === 2 && at.every(finite) && Array.isArray(size) && size.length === 2 && size.every(positive))
     return { kind: 'opening', id, part: o.part, shape: o.shape === 'circle' ? 'circle' : 'rectangle', at: [at[0] as number, at[1] as number], size: [size[0] as number, size[1] as number] };
@@ -49,6 +70,7 @@ export function defaultOperation(kind: OperationKind, id: number, member: number
     case 'stiffener': return { kind, id, member, at: 0, thickness: 10, sides: 'both', chamfer: 15, weld: null };
     case 'doubler': return { kind, id, member, at: 0, length: 300, thickness: 8, sides: 'positive', weld: 6 };
     case 'opening': return { kind, id, part, shape: 'circle', at: [0, 0], size: [30, 30] };
+    case 'plate': return { kind, id, member, wall: part, at: 0, across: 0, side: 1, lay: 'along', width: 200, height: 120, thickness: 10, weld: null };
   }
 }
 
@@ -102,7 +124,39 @@ export function layOperations(d: Draft, members: readonly FeJointMember[], opera
   return null;
 }
 
+/** A plate of its own on a wall of a member, where the operation puts it. */
+function layPlate(d: Draft, members: readonly FeJointMember[], op: Extract<Operation, { kind: 'plate' }>): string | null {
+  const m = members.find((x) => x.id === op.member);
+  if (!m?.section) return 'jointStudy.operation.refused.section';
+  const axes = d.axesOf(m);
+  const node = m.eccentric ? add(d.spec.origin, m.eccentric) : d.spec.origin;
+  const wall = wallPlanes({ section: m.section, axes }, node).find((w) => w.name === op.wall);
+  if (!wall) return 'jointStudy.operation.refused.wall';
+  const out = outOf({ axes, end: m.end });
+  const at = op.at * MM, across = op.across * MM, t = op.thickness * MM, width = op.width * MM, height = op.height * MM;
+  if (Math.abs(at) + width / 2 > REACH * depthOf(m.section)) return 'jointStudy.operation.refused.beyond';
+  const laid = d.members.find((x) => x.id === `m${m.id}`);
+  if (laid && op.lay !== 'across' && (at - width / 2 < laid.offset - 1e-9 || at + width / 2 > laid.offset + laid.length + 1e-9)) return 'jointStudy.operation.refused.beyond';
+  const normal = scale(wall.normal, op.side);
+  const centre = add(add(wall.middle, scale(out, at)), scale(wall.across, across));
+  const part = operationPart(op);
+  const steel = d.plateSteel;
+  const fillet = op.weld ? { type: 'fillet' as const, leg: op.weld, sides: 'both' as const } : null;
+  if (op.lay === 'flat') {
+    const origin = sub(sub(add(centre, scale(normal, (wall.thickness + t) / 2)), scale(out, width / 2)), scale(wall.across, height / 2));
+    d.plates.push({ id: part, origin, u: out, v: wall.across, outline: chamfered(width, height, 0), thickness: t, steel });
+    d.seams.push(lapSeam(part, `m${m.id}/${op.wall}`, { by: 'weld', type: 'fillet', leg: op.weld ?? 6, sides: 'one' }));
+    return null;
+  }
+  const u = op.lay === 'along' ? out : wall.across;
+  const origin = sub(centre, scale(u, width / 2));
+  d.plates.push({ id: part, origin, u, v: normal, outline: chamfered(width, height + wall.thickness / 2, 0), thickness: t, steel });
+  if (fillet) d.seams.push(seam(part, `m${m.id}/${op.wall}`, fillet));
+  return null;
+}
+
 function layOne(d: Draft, members: readonly FeJointMember[], op: Operation): string | null {
+  if (op.kind === 'plate') return layPlate(d, members, op);
   if (op.kind === 'opening') {
     const plate = d.plates.find((p) => p.id === op.part);
     if (!plate) return 'jointStudy.operation.refused.noPlate';
@@ -165,4 +219,43 @@ function layOne(d: Draft, members: readonly FeJointMember[], op: Operation): str
     d.seams.push(lapSeam(part, `m${m.id}/web`, { by: 'weld', type: 'fillet', leg: op.weld, sides: 'one' }));
   }
   return null;
+}
+
+/** A click in the view of the joint: the plate hit, the point and the normal of the face hit. */
+export interface Pick {
+  plate: string;
+  point: Vec3;
+  normal: Vec3;
+}
+
+const round = (v: number, step: number) => Math.round(v / step) * step;
+
+/**
+ * Where a click puts an operation: an opening at the point of the connection plate clicked, in the
+ * plate's own coordinates; anything else at the point of the member wall clicked, its distance from
+ * the node along the member (and for a plate of its own, the wall, the offset across it and the
+ * face). Null when what was clicked cannot take it: a member wall for an opening, a plate for the
+ * rest, a member a stiffener or a doubler does not go on.
+ */
+export function placed(op: Operation, hit: Pick, geometry: FeJointGeometry, members: readonly FeJointMember[], origin: Vec3): Partial<Operation> | null {
+  const plate = geometry.plates.find((p) => p.id === hit.plate);
+  if (!plate) return null;
+  const wall = /^m(\d+)\/(.+)$/.exec(hit.plate);
+  if (op.kind === 'opening') {
+    if (wall || plate.part !== plate.id || /^(stiffener|doubler|plate)\d+/.test(plate.id)) return null;
+    const r = sub(hit.point, plate.origin);
+    return { part: plate.id, at: [round(dot(r, plate.u) / MM, 1), round(dot(r, plate.v) / MM, 1)] };
+  }
+  if (!wall) return null;
+  const m = members.find((x) => x.id === Number(wall[1]));
+  if (!m?.section) return null;
+  if ((op.kind === 'stiffener' || op.kind === 'doubler') && !takes(op.kind, m.section)) return null;
+  const node = m.eccentric ? add(origin, m.eccentric) : origin;
+  const out = outOf({ axes: m.axes, end: m.end });
+  const at = round(dot(sub(hit.point, node), out) / MM, 5);
+  if (op.kind !== 'plate') return { member: m.id, at };
+  const plane = wallPlanes({ section: m.section, axes: m.axes }, node).find((w) => w.name === wall[2]);
+  if (!plane) return null;
+  const across = round(dot(sub(hit.point, plane.middle), plane.across) / MM, 5);
+  return { member: m.id, wall: plane.name, at, across, side: dot(hit.normal, plane.normal) < 0 ? -1 : 1 };
 }

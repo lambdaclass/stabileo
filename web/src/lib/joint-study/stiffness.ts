@@ -10,6 +10,7 @@
 import type { FeCaseResult, FeJointInput, FeSection } from '../connection/fe/types';
 import type { JointAnalyses, JointStudy } from './study';
 import { heldBy } from './connections';
+import { PIPE_FACETS } from '../connection/fe/layout-kit';
 
 /** The engine looks for a limit up to ten times the forces: the joint is loaded with a tenth of 1.2·Mpl. */
 const LIMIT_UP_TO = 10;
@@ -28,6 +29,10 @@ export function sectionWalls(s: FeSection): Wall[] {
     case 'tee': { const stem = s.h - 0.5 * s.tf; return [w([-0.5 * s.b, 0], [0.5 * s.b, 0], s.tf), w([0, -stem], [0, 0], s.tw)]; }
     case 'box': { const y = 0.5 * (s.b - s.t), z = 0.5 * (s.h - s.t); return [w([-y, z], [y, z], s.t), w([-y, -z], [y, -z], s.t), w([-y, -z], [-y, z], s.t), w([y, -z], [y, z], s.t)]; }
     case 'flat': return [w([0, -0.5 * s.b], [0, 0.5 * s.b], s.t)];
+    case 'pipe': {
+      const r = 0.5 * (s.d - s.t), at = (k: number): [number, number] => { const a = (2 * Math.PI * (k - 0.5)) / PIPE_FACETS; return [r * Math.cos(a), r * Math.sin(a)]; };
+      return Array.from({ length: PIPE_FACETS }, (_, k) => w(at(k), at(k + 1), s.t));
+    }
   }
 }
 

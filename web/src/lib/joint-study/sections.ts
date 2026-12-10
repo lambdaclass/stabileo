@@ -13,9 +13,13 @@ export function feSectionOf(s: SectionLike | undefined): FeSection | null {
     case 'T': return tf && tw ? { shape: 'tee', h: s.h, b: s.b, tf, tw } : null;
     case 'L': return tf ? { shape: 'angle', h: s.h, b: s.b, t: tf } : null;
     case 'RHS': return s.t ? { shape: 'box', h: s.h, b: s.b, t: s.t } : null;
+    case 'CHS': return s.t ? pipeSection(s.h, s.t) : null;
     default: return null;
   }
 }
+
+/** A circular hollow section of outside diameter `d` and wall `t`. */
+export const pipeSection = (d: number, t: number): FeSection => ({ shape: 'pipe', d, t, h: d, b: d });
 
 /** The section of a catalogue profile, or null when the catalogue has none of that name or the analysis does not model its shape. */
 export function profileSection(name: string): FeSection | null {
@@ -27,5 +31,6 @@ export function profileSection(name: string): FeSection | null {
 export function sectionLabel(s: FeSection | null): string {
   if (!s) return '—';
   const mm = (v: number) => Math.round(v * 1000);
+  if (s.shape === 'pipe') return `Ø${mm(s.d)}×${mm(s.t)}`;
   return s.shape === 'flat' ? `${mm(s.b)}×${mm(s.t)}` : `${s.shape.toUpperCase()} ${mm(s.h)}×${mm(s.b)}`;
 }

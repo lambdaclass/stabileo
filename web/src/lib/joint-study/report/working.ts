@@ -33,6 +33,7 @@ export const CLAUSE: Record<FeCheck['kind'], { code: string; edition: string; cl
   boltTension: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.6' },
   boltTensionWithShear: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.7' },
   bearing: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.10' },
+  boltTearOut: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.10' },
   weldStress: { code: 'cirsoc-301', edition: '2018', clause: 'J.2.4' },
   weldStrain: { code: 'en-1993-1-5', edition: '2006', clause: 'C.8' },
   plateStrain: { code: 'en-1993-1-5', edition: '2006', clause: 'C.8' },
@@ -120,6 +121,16 @@ export function rowOf(check: FeCheck, c: WorkingContext): CheckRow {
       inputs.push({ symbol: 'Vu', value: round(check.demand, 2), unit: 'kN' }, { symbol: 'd', value: round(d, 1), unit: 'mm' }, { symbol: 't', value: round(t, 1), unit: 'mm' }, { symbol: 'Fu', value: round(fu, 0), unit: 'MPa' }, { symbol: 'φ', value: PHI });
       lines.push(`φRn = φ·2,4·d·t·Fu = ${f(factor, 2)}·${f(d, 1)}·${f(t, 1)}·${f(fu, 0)}·10⁻³ = ${f(check.capacity, 2)} kN`, `Vu = ${f(check.demand, 2)} kN ${check.demand <= check.capacity ? '≤' : '>'} φRn = ${f(check.capacity, 2)} kN`);
       return { ...base, formula: 'Vu ≤ φ·2,4·d·t·Fu', inputs, demand: check.demand, capacity: check.capacity, unit: 'kN', derivation: lines };
+    }
+    case 'boltTearOut': {
+      const [bolt, plate] = check.part.split('@') as [string, string];
+      const b = boltOf(c, bolt), p = plateOf(c, plate);
+      const t = (p?.thickness ?? 0) * MM, fu = ultimateOf(c, plate) ?? 0;
+      const factor = b?.tearOutFactor ?? PHI * 1.2;
+      const lc = factor > 0 && t > 0 && fu > 0 ? check.capacity / (factor * t * fu * 1e-3) : 0;
+      inputs.push({ symbol: 'Vu', value: round(check.demand, 2), unit: 'kN' }, { symbol: 'lc', value: round(lc, 1), unit: 'mm' }, { symbol: 't', value: round(t, 1), unit: 'mm' }, { symbol: 'Fu', value: round(fu, 0), unit: 'MPa' }, { symbol: 'φ', value: PHI });
+      lines.push(c.tr('jointReport.working.tearOut.lc'), `φRn = φ·1,2·lc·t·Fu = ${f(factor, 2)}·${f(lc, 1)}·${f(t, 1)}·${f(fu, 0)}·10⁻³ = ${f(check.capacity, 2)} kN`, `Vu = ${f(check.demand, 2)} kN ${check.demand <= check.capacity ? '≤' : '>'} φRn = ${f(check.capacity, 2)} kN`);
+      return { ...base, formula: 'Vu ≤ φ·1,2·lc·t·Fu', inputs, demand: check.demand, capacity: check.capacity, unit: 'kN', derivation: lines };
     }
     case 'weldStress': {
       const directional = c.input.welds.criterion === 'directional';

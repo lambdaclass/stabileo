@@ -18,7 +18,10 @@
   import ContourLegend from '../../viewport/ContourLegend.svelte';
   import { t } from '../../../lib/i18n';
 
-  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null, loads = null, onkeep }: {
+  let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null, loads = null, onkeep, picking = false, onpick }: {
+    /** A click on a plate tells which, where and on which face; the view waits for one while `picking`. */
+    picking?: boolean;
+    onpick?: (hit: { plate: string; point: [number, number, number]; normal: [number, number, number] }) => void;
     /** Keep the view as it is framed now, for the report; no button when not given. */
     onkeep?: (view: { from: [number, number, number]; target: [number, number, number]; span: number }) => void;
     geometry: FeJointGeometry;
@@ -59,6 +62,29 @@
     if (damping > 0) { damping -= 1; frame.schedule(); }
   }
   function invalidate() { damping = 12; frame.schedule(); }
+
+  let pressed: { x: number; y: number } | null = null;
+  const caster = new THREE.Raycaster();
+  /** The plate under a point of the canvas: the group named after it that holds the mesh hit. */
+  function pick(event: PointerEvent) {
+    if (!renderer || !group || !onpick) return;
+    const box = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
+    caster.setFromCamera(ndc, camera);
+    const meshes: THREE.Object3D[] = [];
+    group.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.parent?.name && geometry.plates.some((p) => p.id === o.parent!.name)) meshes.push(o); });
+    const hit = caster.intersectObjects(meshes, false)[0];
+    if (!hit || !hit.face) return;
+    const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+    onpick({ plate: hit.object.parent!.name, point: [hit.point.x, hit.point.y, hit.point.z], normal: [normal.x, normal.y, normal.z] });
+  }
+  function down(event: PointerEvent) { pressed = { x: event.clientX, y: event.clientY }; }
+  function up(event: PointerEvent) {
+    const was = pressed;
+    pressed = null;
+    if (!picking || !was || Math.hypot(event.clientX - was.x, event.clientY - was.y) > 5) return;
+    pick(event);
+  }
 
   /** Where each view looks from, towards the joint: plan tipped a little so Z stays a valid up. */
   const VIEWS = { iso: [1, -1.3, 0.75], front: [0, -1, 0], top: [0, -0.018, 1], right: [1, 0, 0] } as const;
@@ -126,6 +152,8 @@
     themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     resizeWatch = new ResizeObserver(resize);
     resizeWatch.observe(container);
+    renderer.domElement.addEventListener('pointerdown', down);
+    renderer.domElement.addEventListener('pointerup', up);
     mounted = true;
   });
 
@@ -133,6 +161,8 @@
     frame.cancel();
     resizeWatch?.disconnect();
     themeWatch?.disconnect();
+    renderer?.domElement.removeEventListener('pointerdown', down);
+    renderer?.domElement.removeEventListener('pointerup', up);
     if (group) disposeJointGroup(group);
     controls?.dispose();
     renderer?.dispose();
@@ -172,7 +202,7 @@
 </script>
 
 <div class="jfv viewport-container" style:height>
-  <div class="jfv-canvas" bind:this={container} role="img" aria-label={ariaLabel} data-testid="joint-fe-view" data-mode={result ? 'result' : 'preview'} data-plates={geometry.plates.length} data-bolts={geometry.bolts.length} data-welds={geometry.welds.length}></div>
+  <div class="jfv-canvas" class:picking bind:this={container} role="img" aria-label={ariaLabel} data-testid="joint-fe-view" data-mode={result ? 'result' : 'preview'} data-plates={geometry.plates.length} data-bolts={geometry.bolts.length} data-welds={geometry.welds.length}></div>
   <canvas bind:this={gizmo} class="axis-gizmo" width="80" height="80" aria-hidden="true"></canvas>
   <button class="jfv-fit" onclick={() => fit()} title={fitLabel} aria-label={fitLabel}>⤢</button>
   <div class="jfv-views" role="group" aria-label={t('view.presets')}>
@@ -185,6 +215,7 @@
 </div>
 
 <style>
+  .jfv-canvas.picking :global(canvas) { cursor: crosshair; }
   .jfv {
     position: relative;
     width: 100%;

@@ -27,6 +27,8 @@ export function partLabel(id: string, t: Translate, name?: MemberName): string {
   if (owned) return `${partLabel(owned[1]!, t, name)} (${memberLabel(`m${owned[2]}`, t, name)})`;
   const [part, wall] = id.split('/');
   if (wall !== undefined) return `${/^m\d+$/.test(part!) ? memberLabel(part!, t, name) : partLabel(part!, t, name)} · ${WALLS.has(wall) ? t(`jointFe.wall.${wall}`) : wall}`;
+  const free = /^plate(\d+)$/.exec(id);
+  if (free) return `${t('jointStudy.operation.freePlate')} ${free[1]}`;
   const operation = /^(stiffener|doubler)(\d+)([ab]?)$/.exec(id);
   if (operation) return `${t(`jointFe.part.${operation[1]}`)} ${operation[2]}${operation[3]}`;
   const rib = /^rib(\d?)([AB])$/.exec(id);
@@ -44,6 +46,7 @@ const SHOWN: Record<FeCheckKind, { factor: number; unit: string }> = {
   boltShear: { factor: 1, unit: 'kN' },
   boltTensionWithShear: { factor: 1, unit: 'kN' },
   bearing: { factor: 1, unit: 'kN' },
+  boltTearOut: { factor: 1, unit: 'kN' },
   concreteCrushing: { factor: 1000, unit: '‰' },
   slip: { factor: 1, unit: 'kN' },
   anchorBreakout: { factor: 1, unit: 'kN' },
