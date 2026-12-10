@@ -30,7 +30,7 @@ describe('Bathe and Dvorkin 1985 case', () => {
 
   it('compares with the reference script and ships the native coefficients for every thickness', () => {
     for (const ratio of RATIOS) {
-      expect(reference('hard', ratio)).toBe(closed[String(ratio) as keyof typeof closed].mindlin);
+      expect(reference('hard', ratio)).toBe((closed as unknown as Record<string, { mindlin: number }>)[String(ratio)].mindlin);
       expect(nativeRow(ratio)).toHaveLength(MESHES.length);
     }
     expect(reference('clamped', 0.001)).toBe(closed.clampedKirchhoffTable);

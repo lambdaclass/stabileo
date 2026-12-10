@@ -12,7 +12,7 @@ export type Plate = { n: number; ratio: number; support: Support; distorted: boo
 
 export function reference(support: Support, ratio: number): number {
   if (support === 'clamped') return closed.clampedKirchhoffTable;
-  return closed[String(ratio) as keyof typeof closed].mindlin as number;
+  return (closed as unknown as Record<string, { mindlin: number }>)[String(ratio)].mindlin;
 }
 
 /** The native test's mesh: n x n quadrilaterals, interior nodes moved by +-distortion * h when `distorted`. */
