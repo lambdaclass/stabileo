@@ -32,7 +32,19 @@ if config_env() == :prod do
     meta_ads_access_token: StabileoUtils.fetch_env("META_ADS_ACCESS_TOKEN")
 
   host = StabileoUtils.fetch_env!("PHX_HOST")
-  app_url = StabileoUtils.fetch_env("APP_URL", "https://#{host}") |> String.trim_trailing("/")
+
+  api_url =
+    StabileoUtils.fetch_env!("API_URL", "The public URL of this backend.")
+    |> String.trim_trailing("/")
+
+  app_url =
+    StabileoUtils.fetch_env!("APP_URL", "The URL the product site is served from.")
+    |> String.trim_trailing("/")
+
+  admin_frontend_url =
+    StabileoUtils.fetch_env!("ADMIN_FRONTEND_URL", "The URL the admin site is served from.")
+    |> String.trim_trailing("/")
+
   port = StabileoUtils.fetch_env_integer("PORT", 4100)
   bind_address = StabileoUtils.fetch_env("BIND_ADDRESS", "127.0.0.1")
 
@@ -61,8 +73,7 @@ if config_env() == :prod do
     refresh_token_ttl: StabileoUtils.fetch_env_integer("REFRESH_TOKEN_TTL", 604_800),
     admin_refresh_token_ttl: StabileoUtils.fetch_env_integer("ADMIN_REFRESH_TOKEN_TTL", 14_400),
     admin_password_login: false,
-    admin_frontend_url:
-      StabileoUtils.fetch_env!("ADMIN_FRONTEND_URL", "The URL the admin site is served from."),
+    admin_frontend_url: admin_frontend_url,
     app_frontend_url: app_url,
     admin_domains:
       "ADMIN_DOMAINS"
@@ -80,15 +91,19 @@ if config_env() == :prod do
     client_secret: StabileoUtils.fetch_env("GOOGLE_CLIENT_SECRET"),
     app_client_id: StabileoUtils.fetch_env("GOOGLE_APP_CLIENT_ID"),
     app_client_secret: StabileoUtils.fetch_env("GOOGLE_APP_CLIENT_SECRET"),
-    redirect_uri:
-      StabileoUtils.fetch_env!("API_URL", "The public URL of this backend.") <>
-        "/api/v1/admin/auth/google/callback",
-    app_redirect_uri: app_url <> "/api/v1/auth/google/callback"
+    redirect_uri: api_url <> "/api/v1/admin/auth/google/callback",
+    app_redirect_uri: api_url <> "/api/v1/auth/google/callback"
+
+  cors_origins =
+    "CORS_ALLOWED_ORIGINS"
+    |> StabileoUtils.fetch_env("")
+    |> String.split(",", trim: true)
+    |> Enum.map(&String.trim/1)
 
   config :cors_plug,
     origin:
-      "CORS_ALLOWED_ORIGINS"
-      |> StabileoUtils.fetch_env("")
-      |> String.split(",", trim: true)
-      |> Enum.map(&String.trim/1)
+      if(cors_origins == [],
+        do: [app_url, admin_frontend_url],
+        else: cors_origins
+      )
 end

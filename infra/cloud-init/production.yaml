@@ -172,8 +172,6 @@ write_files:
       	}
       }
 
-      import /etc/caddy/sites.d/*.caddy
-
       (headers) {
       	header {
       		X-Content-Type-Options "nosniff"
@@ -184,110 +182,25 @@ write_files:
       	}
       }
 
-      (common) {
+      {$API_DOMAIN} {
       	encode zstd gzip
       	import headers "{$ROBOTS_TAG}"
 
       	handle /api/* {
       		reverse_proxy 127.0.0.1:{$BACKEND_PORT:4100}
       	}
-      }
-
-      {$APP_DOMAIN} {
-      	root * {$STABILEO_ROOT}/live/frontends/app
-      	import common
-
-      	# The sitemap and canonicals carry only the slashed form; /en must answer 301, not 200.
-      	@dirNoSlash {
-      		not path */
-      		file {path}/index.html
-      	}
-      	redir @dirNoSlash {path}/ 301
-
-      	@notFoundPage path_regexp ^/([a-z]{2}/)?404\.html$
-      	handle @notFoundPage {
-      		error 404
-      	}
-
-      	@static path_regexp \.
-      	handle @static {
-      		@assets path /assets/*
-      		header @assets Cache-Control "public, max-age=31536000, immutable"
-      		@html path *.html
-      		header @html Cache-Control "no-cache"
-      		file_server
-      	}
-
-      	@spa path /app /app/* /demo /demo/
-      	handle @spa {
-      		header Cache-Control "no-cache"
-      		rewrite * /index.html
-      		file_server
-      	}
-
-      	# Links from before the language prefixes (/blog/x) are still drawn by the client router.
-      	@unprefixed file /en{path}/index.html
-      	handle @unprefixed {
-      		header Cache-Control "no-cache"
-      		rewrite * /index.html
-      		file_server
-      	}
 
       	handle {
-      		header Cache-Control "no-cache"
-      		try_files {path} {path}/index.html
-      		file_server
-      	}
-
-      	handle_errors {
-      		encode zstd gzip
-      		import headers noindex
-      		@notFound expression {err.status_code} == 404
-      		handle @notFound {
-      			header Cache-Control "no-cache"
-      			try_files /{path.0}/404.html /404.html
-      			file_server {
-      				status 404
-      			}
-      		}
-      	}
-      }
-
-      {$ADMIN_DOMAIN} {
-      	root * {$STABILEO_ROOT}/live/frontends/admin
-      	import common
-
-      	@static path_regexp \.
-      	handle @static {
-      		@assets path /assets/*
-      		header @assets Cache-Control "public, max-age=31536000, immutable"
-      		@html path *.html
-      		header @html Cache-Control "no-cache"
-      		file_server
-      	}
-
-      	handle {
-      		header Cache-Control "no-cache"
-      		try_files {path} /admin.html
-      		file_server
+      		respond "Not Found" 404
       	}
       }
   - path: /etc/caddy/stabileo.env
     permissions: "0644"
     defer: true
     content: |
-      APP_DOMAIN=stabileo.com
-      ADMIN_DOMAIN=admin.stabileo.com
-      STABILEO_ROOT=/srv/stabileo
+      API_DOMAIN=api.stabileo.com
       BACKEND_PORT=4100
       ROBOTS_TAG=all
-  - path: /etc/caddy/sites.d/www-redirect.caddy
-    permissions: "0644"
-    defer: true
-    content: |
-      www.stabileo.com {
-      	redir https://stabileo.com{uri} permanent
-      }
   - path: /etc/systemd/system/caddy.service.d/stabileo.conf
     permissions: "0644"
     defer: true
@@ -348,7 +261,7 @@ write_files:
       APT::Periodic::Unattended-Upgrade "1";
 
 runcmd:
-  - mkdir -p /srv/stabileo/releases /srv/stabileo/gcroots /srv/stabileo/caddy /srv/stabileo/incoming /etc/caddy/sites.d
+  - mkdir -p /srv/stabileo/releases /srv/stabileo/gcroots /srv/stabileo/caddy /srv/stabileo/incoming
   - chown -R app:app /srv/stabileo
   - chmod 0755 /srv/stabileo
   - sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE stabileo LOGIN PASSWORD '__DB_PASSWORD__' CREATEDB;"

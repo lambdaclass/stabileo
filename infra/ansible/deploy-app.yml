@@ -64,13 +64,6 @@
         dest: "{{ tmp_dir }}/.env"
         mode: '0600'
 
-    - name: Let Caddy read the frontends
-      shell: |
-        find {{ tmp_dir }} -type d -exec chmod o+x {} \;
-        find {{ tmp_dir }}/frontends -type f -exec chmod o+r {} \;
-      args:
-        executable: /bin/bash
-
     - name: Preflight - validate the new release boots its runtime config
       shell: |
         cd {{ tmp_dir }}

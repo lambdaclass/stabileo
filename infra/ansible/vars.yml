@@ -16,6 +16,7 @@ required_env:
   - PHX_HOST
   - API_URL
   - ADMIN_FRONTEND_URL
+  - APP_URL
 
 optional_env:
   - PORT
@@ -28,7 +29,6 @@ optional_env:
   - GOOGLE_CLIENT_SECRET
   - GOOGLE_APP_CLIENT_ID
   - GOOGLE_APP_CLIENT_SECRET
-  - APP_URL
   - META_PIXEL_ID
   - META_CAPI_ACCESS_TOKEN
   - META_CAPI_TEST_EVENT_CODE

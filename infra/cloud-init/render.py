@@ -6,8 +6,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = ROOT / "infra" / "cloud-init"
 
 HOSTS = {
-    "staging": {"hostname": "staging-stabileo", "db": "stabileo_staging", "caddy_env": "staging.env", "sites": []},
-    "production": {"hostname": "prod-stabileo", "db": "stabileo", "caddy_env": "production.env", "sites": ["www-redirect.caddy"]},
+    "staging": {"hostname": "staging-stabileo", "db": "stabileo_staging", "caddy_env": "staging.env"},
+    "production": {"hostname": "prod-stabileo", "db": "stabileo", "caddy_env": "production.env"},
 }
 
 SUDO = [
@@ -38,8 +38,6 @@ def write_file(path, source, defer=True):
 def render(name, host):
     files = write_file("/etc/caddy/Caddyfile", ROOT / "infra/caddy/Caddyfile")
     files += write_file("/etc/caddy/stabileo.env", ROOT / "infra/caddy" / host["caddy_env"])
-    for site in host["sites"]:
-        files += write_file(f"/etc/caddy/sites.d/{site}", ROOT / "infra/caddy/sites.d" / site)
     files += write_file("/etc/systemd/system/caddy.service.d/stabileo.conf", ROOT / "infra/systemd/caddy-dropin.conf")
     files += write_file("/etc/systemd/system/stabileo-backend.service", ROOT / "infra/systemd/stabileo-backend.service")
     files += ("  - path: /etc/apt/apt.conf.d/20auto-upgrades\n    permissions: \"0644\"\n    content: |\n"
@@ -87,7 +85,7 @@ users:
 write_files:
 {files}
 runcmd:
-  - mkdir -p /srv/stabileo/releases /srv/stabileo/gcroots /srv/stabileo/caddy /srv/stabileo/incoming /etc/caddy/sites.d
+  - mkdir -p /srv/stabileo/releases /srv/stabileo/gcroots /srv/stabileo/caddy /srv/stabileo/incoming
   - chown -R app:app /srv/stabileo
   - chmod 0755 /srv/stabileo
   - sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE stabileo LOGIN PASSWORD '__DB_PASSWORD__' CREATEDB;"

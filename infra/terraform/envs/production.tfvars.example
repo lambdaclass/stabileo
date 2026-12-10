@@ -1,0 +1,10 @@
+account_id   = "00000000000000000000000000000000"
+zone_id      = "00000000000000000000000000000000"
+pages_suffix = "production"
+
+app_domain   = "stabileo.com"
+admin_domain = "admin.stabileo.com"
+api_domain   = "api.stabileo.com"
+
+origin_ipv4  = "203.0.113.20"
+www_redirect = true

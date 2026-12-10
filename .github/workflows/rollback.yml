@@ -8,6 +8,11 @@ on:
         type: choice
         options: [staging, production]
         default: staging
+      target:
+        description: What to roll back
+        type: choice
+        options: [all, backend, frontends]
+        default: all
       rollback_db:
         description: 'Also roll back database migrations (only if a bad migration was deployed)'
         required: false
@@ -21,8 +26,9 @@ on:
 permissions: {}
 
 jobs:
-  rollback:
-    name: Rollback (${{ inputs.environment }})
+  rollback-backend:
+    name: Rollback backend (${{ inputs.environment }})
+    if: ${{ inputs.target == 'all' || inputs.target == 'backend' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: ${{ inputs.environment }}
@@ -88,3 +94,59 @@ jobs:
         run: |
           # shellcheck disable=SC2029
           ssh "$HOST" "curl -sf http://127.0.0.1:$PORT/api/v1/health"
+
+  rollback-frontends:
+    name: Roll back Pages frontends (${{ inputs.environment }})
+    needs: [rollback-backend]
+    if: always() && (inputs.target == 'all' || inputs.target == 'frontends') && needs.rollback-backend.result != 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [app, admin]
+    concurrency:
+      group: deploy-${{ inputs.environment }}-pages-${{ matrix.site }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+
+    steps:
+      - name: Roll back the Pages frontend
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          PAGES_SUFFIX: ${{ vars.PAGES_SUFFIX }}
+          SITE: ${{ matrix.site }}
+          APP_URL: ${{ vars.APP_URL }}
+          ADMIN_FRONTEND_URL: ${{ vars.ADMIN_FRONTEND_URL }}
+        run: |
+          set -euo pipefail
+          if [ "$SITE" = admin ]; then SITE_URL="$ADMIN_FRONTEND_URL"; else SITE_URL="$APP_URL"; fi
+          project="stabileo-$SITE-$PAGES_SUFFIX"
+          api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/pages/projects/$project"
+          auth="Authorization: Bearer $CF_API_TOKEN"
+
+          current=$(curl -sf -H "$auth" "$api" | jq -r '.result.canonical_deployment.id // ""')
+          deployments=$(curl -sf -H "$auth" "$api/deployments?env=production&per_page=10")
+          candidate=$(printf '%s' "$deployments" | jq -c --arg current "$current" '[.result[] | select(.id != $current and (.latest_stage.status // "") == "success")][0] // empty')
+
+          if [ -z "$candidate" ]; then
+            echo "::error::No previous successful production deployment found for $project"
+            exit 1
+          fi
+
+          candidate_id=$(printf '%s' "$candidate" | jq -r '.id')
+          curl -sf -X POST -H "$auth" "$api/deployments/$candidate_id/rollback" >/dev/null
+          printf '%s' "$candidate" | jq -r '"rolled back deployment \(.id), created \(.created_on), commit \(.deployment_trigger.metadata.commit_hash // "unknown")"'
+
+          ok=0
+          for _ in $(seq 1 10); do
+            if curl -sf "$SITE_URL/" >/dev/null 2>&1; then ok=1; break; fi
+            sleep 6
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::$SITE_URL did not answer after rollback"
+            exit 1
+          fi

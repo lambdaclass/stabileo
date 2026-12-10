@@ -47,9 +47,14 @@ jobs:
           PHX_HOST: ${{ vars.PHX_HOST }}
           API_URL: ${{ vars.API_URL }}
           ADMIN_FRONTEND_URL: ${{ vars.ADMIN_FRONTEND_URL }}
+          APP_URL: ${{ vars.APP_URL }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          PAGES_SUFFIX: ${{ vars.PAGES_SUFFIX }}
         run: >
           ./.github/scripts/require-env.sh DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS
           NIX_SIGNING_KEY SECRET_KEY_BASE JWT_SECRET DATABASE_URL PHX_HOST API_URL ADMIN_FRONTEND_URL
+          APP_URL CF_ACCOUNT_ID CF_API_TOKEN PAGES_SUFFIX
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
@@ -259,15 +264,17 @@ jobs:
       - name: Build WASM engine
         run: make wasm
 
-      # VITE_API_URL stays unset: both sites call /api/* on their own origin through Caddy.
       - name: Build the app
         env:
           BASE_PATH: /
+          VITE_API_URL: ${{ vars.API_URL }}
         run: nix develop --command bash -c "cd web && npm run build"
 
       - name: Build the admin site
         env:
           BASE_PATH: /
+          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_PRODUCT_URL: ${{ vars.APP_URL }}
         run: make admin.build
 
       - name: Verify the public pages were prerendered
@@ -290,6 +297,30 @@ jobs:
           test -f dist-admin/admin.html
           echo "prerendered pages verified"
 
+      - name: Prepare the Pages sites
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = production ]; then
+            robots=index
+          else
+            robots=noindex
+          fi
+          bash infra/pages/prepare.sh app web/dist "$robots"
+          bash infra/pages/prepare.sh admin web/dist-admin "$robots"
+          failed=0
+          for dist in web/dist web/dist-admin; do
+            while IFS= read -r f; do
+              echo "oversized file: $f" >&2
+              failed=1
+            done < <(find "$dist" -type f -size +26214400c)
+            count=$(find "$dist" -type f | wc -l | tr -d ' ')
+            if [ "$count" -gt 20000 ]; then
+              echo "$dist has $count files, exceeds the 20000-file Pages limit" >&2
+              failed=1
+            fi
+          done
+          [ "$failed" -eq 0 ] || exit 1
+
       - name: Validate the Caddyfile
         run: nix run nixpkgs#caddy -- validate --config infra/caddy/Caddyfile --adapter caddyfile --envfile "infra/caddy/$TARGET.env"
 
@@ -302,10 +333,8 @@ jobs:
           set -euo pipefail
           rel=backend/_build/prod/rel/stabileo
           pkg=release-package
-          mkdir -p "$pkg/backend" "$pkg/frontends/app" "$pkg/frontends/admin" "$pkg/caddy"
+          mkdir -p "$pkg/backend" "$pkg/caddy"
           cp -r "$rel"/. "$pkg/backend/"
-          cp -r web/dist/. "$pkg/frontends/app/"
-          cp -r web/dist-admin/. "$pkg/frontends/admin/"
           cp infra/caddy/Caddyfile "$pkg/caddy/Caddyfile"
 
           ./.github/scripts/release-store-paths.sh "$rel" > "$pkg/store-paths.txt"
@@ -330,6 +359,22 @@ jobs:
         with:
           name: stabileo-release-${{ github.sha }}
           path: stabileo-release.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload app Pages artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stabileo-app-${{ github.sha }}
+          path: web/dist
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload admin Pages artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stabileo-admin-${{ github.sha }}
+          path: web/dist-admin
           retention-days: 7
           if-no-files-found: error
 
@@ -422,3 +467,66 @@ jobs:
         run: |
           # shellcheck disable=SC2029
           ssh "$HOST" "curl -sf http://127.0.0.1:$PORT/api/v1/health"
+
+  publish-frontends:
+    name: Publish frontends
+    needs: [build, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ${{ inputs.environment || 'production' }}
+    concurrency:
+      group: deploy-${{ inputs.environment || 'production' }}-pages-${{ matrix.site }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [app, admin]
+    env:
+      PROJECT: stabileo-${{ matrix.site }}-${{ vars.PAGES_SUFFIX }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
+      SITE_URL: ${{ matrix.site == 'app' && vars.APP_URL || vars.ADMIN_FRONTEND_URL }}
+
+    steps:
+      - name: Download Pages artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: stabileo-${{ matrix.site }}-${{ github.sha }}
+          path: site
+
+      - name: Assert the Pages project publishes from main
+        run: |
+          set -euo pipefail
+          branch=$(curl -sf \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" \
+            | jq -r '.result.production_branch')
+          if [ "$branch" != "main" ]; then
+            echo "::error::Pages project $PROJECT publishes from $branch, expected main"
+            exit 1
+          fi
+
+      - name: Publish to Cloudflare Pages
+        run: npx --yes wrangler@4 pages deploy site --project-name="$PROJECT" --branch=main --commit-hash="$GITHUB_SHA" --commit-dirty=true
+
+      - name: Verify the published site
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 10); do
+            root_code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/")
+            if [ "$root_code" = 200 ]; then
+              asset=$(find site/assets -name '*.js' -print -quit)
+              if [ -n "$asset" ]; then
+                asset_code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/${asset#site/}")
+                if [ "$asset_code" = 200 ]; then
+                  echo "$PROJECT is published at $SITE_URL"
+                  exit 0
+                fi
+              fi
+            fi
+            sleep 6
+          done
+          echo "::error::$SITE_URL did not serve the published site"
+          exit 1

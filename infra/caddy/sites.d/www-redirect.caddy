@@ -1,3 +1,0 @@
-www.stabileo.com {
-	redir https://stabileo.com{uri} permanent
-}

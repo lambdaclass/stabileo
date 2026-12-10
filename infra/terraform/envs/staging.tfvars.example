@@ -1,0 +1,10 @@
+account_id   = "00000000000000000000000000000000"
+zone_id      = "00000000000000000000000000000000"
+pages_suffix = "staging"
+
+app_domain   = "staging.stabileo.com"
+admin_domain = "admin.staging.stabileo.com"
+api_domain   = "api.staging.stabileo.com"
+
+origin_ipv4  = "203.0.113.10"
+www_redirect = false

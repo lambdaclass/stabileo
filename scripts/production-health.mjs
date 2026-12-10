@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Production health check (.github/workflows/production-health.yml, #720).
 //
-//   node scripts/production-health.mjs https://stabileo.com [https://staging.stabileo.com ...]
+//   node scripts/production-health.mjs URL [--api API_URL] [URL [--api API_URL] ...]
 //
 // For each site: the landing, a blog page and the backend's health endpoint answer; then, in
 // headless Chromium, /app/basic mounts the application, the engine's WASM is served as
@@ -17,9 +17,27 @@
 import { createRequire } from 'node:module';
 import { appendFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const prefix = resolve(process.env.PLAYWRIGHT_PREFIX || join(import.meta.dirname, '..', 'web'));
-const { chromium } = createRequire(join(prefix, 'package.json'))('playwright');
+const USAGE = 'usage: production-health.mjs URL [--api API_URL] [URL [--api API_URL] ...]';
+
+export function parseArgs(argv) {
+  const sites = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === '--api') {
+      const value = argv[i + 1];
+      if (sites.length === 0 || !value) throw new Error(USAGE);
+      sites[sites.length - 1].api = value;
+      i += 1;
+    } else {
+      sites.push({ site: argv[i], api: null });
+    }
+  }
+  return sites.map(({ site, api }) => ({
+    site: site.replace(/\/+$/, ''),
+    api: (api ?? site).replace(/\/+$/, ''),
+  }));
+}
 
 const TIMEOUT = 60_000;
 
@@ -112,12 +130,12 @@ async function appCheck(browser, base) {
   }
 }
 
-async function checkSite(browser, base) {
+async function checkSite(browser, base, apiBase) {
   base = base.replace(/\/+$/, '');
   const checks = [
     ['landing', () => fetchCheck(`${base}/`, { type: 'text/html', contains: /Stabileo/ })],
     ['blog', () => fetchCheck(`${base}/en/blog/`, { type: 'text/html', contains: /<title>[^<]*Blog/ })],
-    ['backend health', () => fetchCheck(`${base}/api/v1/health`, { type: 'application/json' })],
+    ['backend health', () => fetchCheck(`${apiBase}/api/v1/health`, { type: 'application/json' })],
     ['app, WASM and reference solve', () => appCheck(browser, base)],
   ];
   const results = [];
@@ -132,24 +150,33 @@ async function checkSite(browser, base) {
   return { site: base, ok: results.every((r) => r.ok), checks: results };
 }
 
-const sites = process.argv.slice(2);
-if (sites.length === 0) {
-  console.error('usage: production-health.mjs URL [URL ...]');
-  process.exit(2);
-}
-const browser = await chromium.launch();
-let failed = false;
-try {
-  for (const site of sites) {
-    const report = await checkSite(browser, site);
-    failed ||= !report.ok;
-    for (const c of report.checks) {
-      console.log(`${c.ok ? 'ok  ' : 'FAIL'} ${report.site} ${c.name}`);
-      for (const d of c.detail) console.log(`       ${d}`);
-    }
-    if (process.env.HEALTH_RESULTS) appendFileSync(process.env.HEALTH_RESULTS, `${JSON.stringify(report)}\n`);
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  let sites;
+  try {
+    sites = parseArgs(process.argv.slice(2));
+  } catch {
+    sites = null;
   }
-} finally {
-  await browser.close();
+  if (!sites || sites.length === 0) {
+    console.error(USAGE);
+    process.exit(2);
+  }
+  const prefix = resolve(process.env.PLAYWRIGHT_PREFIX || join(import.meta.dirname, '..', 'web'));
+  const { chromium } = createRequire(join(prefix, 'package.json'))('playwright');
+  const browser = await chromium.launch();
+  let failed = false;
+  try {
+    for (const site of sites) {
+      const report = await checkSite(browser, site.site, site.api);
+      failed ||= !report.ok;
+      for (const c of report.checks) {
+        console.log(`${c.ok ? 'ok  ' : 'FAIL'} ${report.site} ${c.name}`);
+        for (const d of c.detail) console.log(`       ${d}`);
+      }
+      if (process.env.HEALTH_RESULTS) appendFileSync(process.env.HEALTH_RESULTS, `${JSON.stringify(report)}\n`);
+    }
+  } finally {
+    await browser.close();
+  }
+  process.exit(failed ? 1 : 0);
 }
-process.exit(failed ? 1 : 0);

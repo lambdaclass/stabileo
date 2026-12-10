@@ -244,6 +244,8 @@ jobs:
               - '.github/workflows/post-merge.yml'
               - 'scripts/tests/**'
               - 'scripts/ci/**'
+              - 'infra/pages/**'
+              - 'scripts/production-health.mjs'
               - 'scripts/verification-metrics.py'
               - 'scripts/check-fail-closed.py'
               - 'scripts/check-message-matching.py'
@@ -381,33 +383,25 @@ jobs:
           use-flakehub: false
       - run: .github/scripts/retry-infra.sh make test.infra.caddy
 
-  caddy-redirects:
-    name: Caddy Language Redirects
+  pages-workers:
+    name: Pages Workers
     needs: changes
     if: needs.changes.outputs.ci_scripts == 'true'
-    runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' || (github.ref == 'refs/heads/main' && github.event_name != 'schedule')) && fromJSON('["self-hosted","stabileo"]') || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Clear sparse checkout state from earlier jobs
-        working-directory: ${{ github.workspace }}
-        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          clean: true
           persist-credentials: false
-      - if: runner.environment == 'github-hosted'
-        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
         continue-on-error: true
-      - if: runner.environment == 'github-hosted' && github.event_name != 'pull_request'
+      - if: github.event_name != 'pull_request'
         uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
         continue-on-error: true
         with:
           use-flakehub: false
-      - name: Prepare Nix shells (infrastructure retries)
-        run: |
-          .github/scripts/retry-infra.sh nix develop --command true
-          .github/scripts/retry-infra.sh nix shell --inputs-from . nixpkgs#caddy nixpkgs#curl nixpkgs#python3 --command true
-      - run: make test.infra.caddy.redirects
+      - run: make test.infra.pages
+      - run: nix develop --command node --test scripts/tests/production-health-args.test.mjs
 
   # One version of each tool everywhere (rust-toolchain.toml, .nvmrc, flake.nix and the
   # workflows), and changelog.d/ fragments well formed. On every run: neither has a path filter.
@@ -2581,7 +2575,7 @@ jobs:
       - test-ci-scripts
       - docker-smoke
       - caddy-routing
-      - caddy-redirects
+      - pages-workers
       - lint-engine
       - test-engine-gates
       - test-engine-suite
@@ -2640,7 +2634,7 @@ jobs:
       - test-ci-scripts
       - docker-smoke
       - caddy-routing
-      - caddy-redirects
+      - pages-workers
       - lint-engine
       - test-engine-gates
       - test-engine-suite
