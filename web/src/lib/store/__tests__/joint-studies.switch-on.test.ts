@@ -178,12 +178,35 @@ describe('the stability and stiffness of a joint taken from the model', () => {
   }, 300_000);
 });
 
+describe('the mesh study of a joint taken from the model', () => {
+  it('studies the combination shown on the mesh in use and three finer ones, and is stale once the joint changes', async () => {
+    const { top } = cantileverOnColumn(5, [1]);
+    const id = take(top);
+    jointStudies.update(id, { quality: 'fast', findLimit: false });
+    await jointStudies.analyze(id);
+    const caseId = jointStudies.runOf(id)!.cases[0]!.id;
+    await jointStudies.verifyMesh(id, caseId);
+    const mesh = jointStudies.meshOf(id)!;
+    expect(mesh.status, mesh.message).toBe('done');
+    expect(mesh.caseId).toBe(caseId);
+    expect(mesh.meshes).toHaveLength(4);
+    expect(mesh.meshes.every((m, k) => k === 0 || (m.size < mesh.meshes[k - 1]!.size && m.elements > mesh.meshes[k - 1]!.elements))).toBe(true);
+    expect(mesh.meshes[0]!.elements).toBe(jointStudies.runOf(id)!.cases[0]!.analysis.plates.reduce((n, p) => n + p.quads.length, 0));
+    const utilization = mesh.quantities.find((q) => q.key === 'utilization')!;
+    expect(utilization.grids).toHaveLength(4);
+    expect(utilization.study).not.toBeNull();
+    expect(jointStudies.meshCurrent(id)).toBe(true);
+    jointStudies.update(id, { quality: 'normal' });
+    expect(jointStudies.meshCurrent(id)).toBe(false);
+  }, 600_000);
+});
+
 describe('joint studies with the project', () => {
   it('ride a snapshot, an undo and a share link', () => {
     const id = jointStudies.addScratch('base', 'Base', { column: 'Column', beam: 'Beam', brace: 'Brace', rafter: 'Rafter', girder: 'Girder', chord: 'Chord', diagonal: 'Diagonal', post: 'Post', purlin: 'Purlin' }, 'C1');
-    jointStudies.update(id, { analyses: { geometric: true, buckling: true, stiffness: { member: 1, axis: 'z', span: 3.5, braced: true } } });
+    jointStudies.update(id, { analyses: { geometric: true, imperfection: { mode: 1, amplitude: 2, reversed: true }, buckling: true, stiffness: { member: 1, axis: 'z', span: 3.5, braced: true } } });
     const saved = modelStore.snapshot();
-    expect(saved.jointStudies?.studies[0]?.analyses).toEqual({ geometric: true, buckling: true, stiffness: { member: 1, axis: 'z', span: 3.5, braced: true } });
+    expect(saved.jointStudies?.studies[0]?.analyses).toEqual({ geometric: true, imperfection: { mode: 1, amplitude: 2, reversed: true }, buckling: true, stiffness: { member: 1, axis: 'z', span: 3.5, braced: true } });
     expect(saved.jointStudies?.studies.map((s) => s.id)).toEqual([id]);
     jointStudies.remove(id);
     expect(jointStudies.list()).toEqual([]);

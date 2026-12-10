@@ -149,6 +149,7 @@ const overlay: Record<string, string> = {
   "jointStudy.concrete.blockNote": "El concreto se calcula como un bloque de elementos sólidos no lineales: se ve cómo la placa le pasa la carga, dónde se comprime y dónde se fisura alrededor de los anclajes. Tarda más que el apoyo elástico.",
   "jointStudy.cracked": "Concreto fisurado",
   "jointStudy.cracked.hint": "Destildalo sólo si el análisis muestra que el concreto alrededor de los anclajes no se fisura en servicio.",
+  "jointStudy.evidence.q.concrete": "Concreto",
   "jointStudy.kind.basePlate.desc": "La columna sobre una placa anclada al concreto que tiene debajo.",
   "jointStudy.pedestal.note": "El concreto donde se empotran los anclajes, para verificar arrancamiento, extracción y rotura de borde (ACI 318, capítulo 17).",
   "jointStudy.template.baseBlock": "Base sobre bloque de concreto",

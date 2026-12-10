@@ -31,6 +31,7 @@
   import NumberField from './NumberField.svelte';
   import JointReportDialog from './JointReportDialog.svelte';
   import JointStability from './JointStability.svelte';
+  import JointEvidence from './JointEvidence.svelte';
   import { stiffnessCandidates as measurable } from '../../../lib/joint-study/stiffness';
   import { jointSize } from '../../../lib/three/joint-fe-loads';
   import { modeResult } from '../../../lib/joint-study/report/stability';
@@ -109,6 +110,8 @@
   const update = (patch: Partial<JointStudy>) => { if (study) jointStudies.update(study.id, patch); };
   const stabilityRun = $derived.by(() => { watch(); return study ? jointStudies.stabilityOf(study.id) : null; });
   const stabilityFresh = $derived.by(() => { watch(); return !!study && jointStudies.stabilityCurrent(study.id); });
+  const meshRun = $derived.by(() => { watch(); return study ? jointStudies.meshOf(study.id) : null; });
+  const meshFresh = $derived.by(() => { watch(); return !!study && jointStudies.meshCurrent(study.id); });
   /** The members whose connection's stiffness can be asked for: those a connection holds, with a section that bends. */
   const stiffnessCandidates = $derived.by(() => {
     if (!study || !build || !('input' in build)) return [];
@@ -236,7 +239,25 @@
             <details data-testid="joint-analyses">
               <summary>{t('jointStudy.section.analyses')}</summary>
               <p class="jw-dim">{t('jointStudy.analyses.hint')}</p>
-              <label class="jw-check" title={t('jointStudy.analyses.geometric.hint')}><input type="checkbox" checked={!!study.analyses?.geometric} onchange={(e) => update({ analyses: { ...study.analyses, geometric: e.currentTarget.checked } })} data-testid="joint-analysis-geometric" /> {t('jointStudy.analyses.geometric')}</label>
+              <label class="jw-check" title={t('jointStudy.analyses.geometric.hint')}><input type="checkbox" checked={!!study.analyses?.geometric} onchange={(e) => update({ analyses: { ...study.analyses, geometric: e.currentTarget.checked, imperfection: e.currentTarget.checked ? study.analyses?.imperfection ?? { mode: 0, amplitude: null, reversed: false } : study.analyses?.imperfection ?? null } })} data-testid="joint-analysis-geometric" /> {t('jointStudy.analyses.geometric')}</label>
+              {#if study.analyses?.geometric}
+                <div class="jw-sub">
+                  <label class="jw-check" title={t('jointStudy.analyses.imperfection.hint')}><input type="checkbox" checked={!!study.analyses.imperfection} onchange={(e) => update({ analyses: { ...study.analyses, imperfection: e.currentTarget.checked ? { mode: 0, amplitude: null, reversed: false } : null } })} data-testid="joint-analysis-imperfection" /> {t('jointStudy.analyses.imperfection')}</label>
+                  {#if study.analyses.imperfection}
+                    {@const im = study.analyses.imperfection}
+                    <div class="jw-row">
+                      <label class="jw-tool">{t('jointStudy.imperfection.mode')}
+                        <select value={im.mode} onchange={(e) => update({ analyses: { ...study.analyses, imperfection: { ...im, mode: Number(e.currentTarget.value) } } })} data-testid="joint-imperfection-mode">
+                          {#each [0, 1, 2, 3, 4, 5] as k (k)}<option value={k}>{k + 1}</option>{/each}
+                        </select>
+                      </label>
+                      <NumberField label={t('jointStudy.imperfection.amplitude')} unit="mm" value={im.amplitude} auto={active?.analysis.imperfection ? Math.round(1e5 * active.analysis.imperfection.amplitude) / 100 : 0} title={t('jointStudy.imperfection.amplitude.hint')} onchange={(v) => update({ analyses: { ...study.analyses, imperfection: { ...im, amplitude: v !== null && v > 0 ? v : null } } })} testid="joint-imperfection-amplitude" />
+                    </div>
+                    <label class="jw-check"><input type="checkbox" checked={im.reversed} onchange={(e) => update({ analyses: { ...study.analyses, imperfection: { ...im, reversed: e.currentTarget.checked } } })} data-testid="joint-imperfection-reversed" /> {t('jointStudy.imperfection.reversed')}</label>
+                    <p class="jw-dim">{t('jointStudy.imperfection.hint')}</p>
+                  {/if}
+                </div>
+              {/if}
               <label class="jw-check" title={t('jointStudy.analyses.buckling.hint')}><input type="checkbox" checked={!!study.analyses?.buckling} onchange={(e) => update({ analyses: { ...study.analyses, buckling: e.currentTarget.checked } })} data-testid="joint-analysis-buckling" /> {t('jointStudy.analyses.buckling')}</label>
               <label class="jw-check"><input type="checkbox" checked={!!study.analyses?.stiffness} onchange={(e) => update({ analyses: { ...study.analyses, stiffness: e.currentTarget.checked ? defaultStiffness() : null } })} data-testid="joint-analysis-stiffness" disabled={!stiffnessCandidates.length} /> {t('jointStudy.analyses.stiffness')}</label>
               {#if !stiffnessCandidates.length}<p class="jw-dim" data-testid="joint-stiffness-none">{t('jointStudy.stiffness.none')}</p>{/if}
@@ -318,6 +339,7 @@
                 {#if side === 'stability' && stabilityRun}
                   <JointStability run={stabilityRun} stale={!stabilityFresh} {caseName} picked={mode} onpick={(p) => (mode = p)} applicable={!!study.source} onapply={() => { const done = jointStudies.applyStiffness(study.id); if (done === 'applied') uiStore.toast(t('jointStudy.stiffness.applied'), 'success'); else if (done === 'notAligned') uiStore.toast(t('jointStudy.stiffness.notAligned'), 'error'); }} />
                 {:else if side === 'results' && active}
+                  <JointEvidence result={active} tolerance={build && 'input' in build ? build.input.options?.control?.tolerance ?? 1e-4 : 1e-4} geometric={!!study.analyses?.geometric} mesh={meshRun} fresh={meshFresh} onverify={() => jointStudies.verifyMesh(study.id, active.id)} />
                   <JointResults result={active} seconds={fresh?.seconds ?? 0} onpart={partFocus} name={memberName} />
                 {:else}
                   <ForcesEditor {study} bearing={build && 'input' in build && build.input.bearing ? Number(build.input.bearing.slice(1)) : null} onpick={(id) => (forcesCase = id)} onchange={(cases) => update({ cases })} {...(study.source ? { onrefresh: () => jointStudies.refresh(study.id) } : {})} />
@@ -358,6 +380,7 @@
   .jw-join:hover { border-color: var(--st-accent); }
   .jw-row { display: flex; flex-wrap: wrap; gap: 6px 12px; }
   .jw-dim { margin: 4px 0; color: var(--st-text-3); font-size: 0.7rem; line-height: 1.45; }
+  .jw-sub { margin-left: 18px; padding-left: 8px; border-left: 1px solid var(--st-hair); }
   .jw-warn { margin: 4px 0; color: var(--st-warn); font-size: 0.72rem; }
   .jw-bad { margin: 0; color: var(--st-red-text); font-size: 0.74rem; }
   .jw-view { padding: 8px 10px; gap: 6px; }
