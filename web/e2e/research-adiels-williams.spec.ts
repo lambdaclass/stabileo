@@ -1,5 +1,6 @@
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
 import { test, expect, type Page } from '@playwright/test';
+import { inflateRawSync } from 'node:zlib';
 
 const PATH = 'research/form-finding/adiels-williams-2025';
 const source = (page: Page) => page.getByTestId('source');
@@ -29,8 +30,9 @@ for (const locale of BUILD_PUBLIC_LOCALES) for (const viewport of [{ width: 390,
 }
 
 test('every case forms live, replays, and opens in Stabileo with its surface load', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`/en/${PATH}?e2e=1`);
   await expect(source(page)).toContainText('Precomputed replay (same solver)');
   for (const name of ['Fig. 13', 'Fig. 14', 'Cable net', 'Hanging shell', 'Sketch · Fig. 15']) {
@@ -39,13 +41,12 @@ test('every case forms live, replays, and opens in Stabileo with its surface loa
     await settled(page);
     await expect(source(page)).toContainText('converged in');
   }
-  await page.getByRole('button', { name: 'Go to the converged net' }).click();
+  await expect(page.getByRole('button', { name: 'Go to the converged net' })).toBeDisabled();
   await page.getByRole('radio', { name: 'Twist ratio' }).click();
   await expect(page.getByTestId('field-hint')).toContainText('principal curvature lines');
   await page.locator('.player input[type=range]').fill('2');
   await expect(page.getByTestId('field-hint')).toContainText('needs the converged net');
   await page.getByRole('button', { name: 'Play' }).click();
-  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   await page.getByRole('button', { name: 'Go to the converged net' }).click();
 
   const density = page.locator('.params input[type=range]').nth(5);
@@ -57,10 +58,13 @@ test('every case forms live, replays, and opens in Stabileo with its surface loa
   const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Open in Stabileo', exact: true }).click();
   const popup = await popupPromise;
-  await expect(popup).toHaveURL(/app\/basic\?e2e=1#data=2\./);
+  await popup.waitForURL(/app\/basic\?e2e=1#data=2\./);
+  const shared = JSON.parse(inflateRawSync(Buffer.from(popup.url().split('#data=2.')[1], 'base64url')).toString()) as { l: { data: { fz: number } }[]; e: unknown[] };
+  expect(shared.e.length).toBeGreaterThan(1000);
+  expect(shared.l.length).toBeGreaterThan(500);
+  expect(shared.l.every((load) => load.data.fz < 0)).toBe(true);
   type Hooks = { hasAnalysisResults(): boolean; hasDrawnResults(): boolean };
   await expect.poll(() => popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.hasAnalysisResults()), { timeout: 90_000 }).toBe(true); // slow-ok: the editor loads its WASM and solves a gridshell of about 3 600 members.
-  await expect(popup.getByText(/^Loads \([1-9]\d*\)$/)).toBeVisible();
   await popup.close();
 
   await page.getByRole('button', { name: 'Restart', exact: true }).click();

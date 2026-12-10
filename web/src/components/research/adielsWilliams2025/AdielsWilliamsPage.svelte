@@ -322,20 +322,20 @@
     <h2>{t.sketchTitle}</h2><p>{t.sketchText} <ExperimentLink params={{ kind: 'principal' }}>{t.cases.principal}</ExperimentLink> · <ExperimentLink params={{ kind: 'asymptotic' }}>{t.cases.asymptotic}</ExperimentLink></p>
     <h2>{t.reproTitle}</h2><p>{t.reproText}</p>
     <h2 id="aw-original">{t.comparisonTitle}</h2><p>{t.comparisonText}</p>
-    <table class="checks">
+    <div class="rs-table-scroll"><table class="checks">
       <thead><tr><th>{t.check}</th><th>{t.observed}</th><th>{t.tolerance}</th></tr></thead>
       <tbody>{#each reproRows as id (id)}{@const c = checksById[id]}<tr><td>{t.checkNames[id] ?? c.metric}</td><td>{sci(c.observed)}</td><td>{sci(c.tolerance)}</td></tr>{/each}</tbody>
-    </table>
+    </table></div>
     <h2>{t.propertiesTitle}</h2><p>{t.propertiesText} <ExperimentLink params={{ field: 'emg' }}>{t.fields.emg}</ExperimentLink> · <ExperimentLink params={{ field: 'h' }}>{t.fields.h}</ExperimentLink> · <ExperimentLink params={{ field: 'twist' }}>{t.fields.twist}</ExperimentLink></p>
-    <table class="checks">
+    <div class="rs-table-scroll"><table class="checks">
       <thead><tr><th>{t.check}</th><th>{t.observed}</th><th>{t.tolerance}</th></tr></thead>
       <tbody>{#each propertyRows as id (id)}{@const c = checksById[id]}<tr><td>{t.checkNames[id] ?? c.metric}</td><td>{fmt(c.observed)}</td><td>{fmt(c.tolerance)}</td></tr>{/each}</tbody>
-    </table>
+    </table></div>
     <h2>{t.refineTitle}</h2><p>{t.refineText}</p>
-    <table class="checks">
+    <div class="rs-table-scroll"><table class="checks">
       <thead><tr><th>{t.gridN}</th><th>{t.nodes}</th><th>{t.emg}</th><th>{t.fr}</th><th>{t.hIndex}</th><th>{t.twist}</th></tr></thead>
       <tbody>{#each obs.refinement as r (r.n)}<tr><td>{r.n}</td><td>{r.nodes}</td><td>{fmt(r.eMinusGRms)}</td><td>{fmt(r.fRms)}</td><td>{fmt(r.meanCurvatureRms)}</td><td>{fmt(r.twistRms)}</td></tr>{/each}</tbody>
-    </table>
+    </table></div>
     <h2>{t.variantsTitle}</h2>
     <p>{t.fig13Text} <ExperimentLink params={{ kind: 'asymptotic' }}>{t.cases.asymptotic}</ExperimentLink></p>
     <p>{t.fig14Text} <ExperimentLink params={{ kind: 'rhombi' }}>{t.cases.rhombi}</ExperimentLink></p>
@@ -456,6 +456,7 @@
   .alert { color: var(--st-warning, #b7791f); font-weight: 600; margin: 0.25rem 0 0.5rem; }
   .summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; font-size: 0.85rem; margin: 0.5rem 0; }
   .summary dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .rs-table-scroll { max-width: 100%; overflow-x: auto; }
   .checks { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0 1rem; }
   .checks th, .checks td { border-bottom: 1px solid var(--hair); padding: 0.3rem 0.4rem; text-align: left; vertical-align: top; }
   .checks td:not(:first-child), .checks th:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
