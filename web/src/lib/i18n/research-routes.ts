@@ -17,6 +17,7 @@ const PUBLISHED: Record<string, readonly string[]> = {
   '/research/mechanics/biggins-2026': ALL,
   '/research/mechanics/gay-neto-2014': ALL,
   '/research/benchmarks/cqc-1981': ALL,
+  '/research/benchmarks/chapelle-1998': ALL,
   '/research/benchmarks/bathe-dvorkin-1986': ALL,
   '/research/benchmarks/bucalem-1993': ALL,
   '/research/benchmarks/bathe-dvorkin-1985': ALL,

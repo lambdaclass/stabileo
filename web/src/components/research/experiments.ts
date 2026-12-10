@@ -235,6 +235,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bathe-dvorkin-1986',
   },
   {
+    paperId: 'chapelle-1998', path: '/research/benchmarks/chapelle-1998',
+    name: 'Does the shell bend or stretch?', hook: "Chapelle and Bathe's cylinder: free ends bend as t^-3, clamped ends stretch as t^-1, on Stabileo's shells.",
+    thumbnail: 'research-thumbs/chapelle-1998.svg', thumbnailAlt: 'Octant of the cylinder of Chapelle and Bathe, deformed and coloured by scaled displacement', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/chapelle-1998',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',

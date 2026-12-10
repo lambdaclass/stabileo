@@ -9,6 +9,7 @@ import { topoptStrings } from './andreassen2011/i18n';
 import { fs } from './fairclough2026/i18n';
 import { strings as newmarkStrings } from './newmark1959/i18n';
 import { cqcStrings } from './cqc1981/strings';
+import { chapelleCard } from './chapelle1998/card';
 import { batheDvorkin1986Card } from './batheDvorkin1986/card';
 import { bucalemCard } from './bucalem1993/card';
 import { batheDvorkin1985Card } from './batheDvorkin1985/card';
@@ -42,6 +43,7 @@ export function cardTitle(e: Experiment): string {
     case 'navier-plate': return navierStrings(locale).title;
     case 'horne-1979': return ps().title;
     case 'cqc-1981': return cqcStrings().title;
+    case 'chapelle-1998': return (chapelleCard[locale as keyof typeof chapelleCard] ?? chapelleCard.en).title;
     case 'bathe-dvorkin-1986': return (batheDvorkin1986Card[locale as keyof typeof batheDvorkin1986Card] ?? batheDvorkin1986Card.en).title;
     case 'bucalem-1993': return (bucalemCard[locale as keyof typeof bucalemCard] ?? bucalemCard.en).title;
     case 'bathe-dvorkin-1985': return (batheDvorkin1985Card[locale as keyof typeof batheDvorkin1985Card] ?? batheDvorkin1985Card.en).title;
