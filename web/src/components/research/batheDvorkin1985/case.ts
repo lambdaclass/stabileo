@@ -95,7 +95,7 @@ export function editorModel(p: Plate, label: string, loadCase: string) {
     mt: [[1, label, shared.plate.e, shared.plate.nu, 78.5]],
     sc: [], e: [],
     qu: quads.map((q, k) => [k + 1, q.map((v) => v + 1), 1, p.ratio * shared.plate.side]),
-    s: edge.map((k, i) => [i + 1, k + 1, p.support === 'clamped' ? 'fixed' : 'pinned']),
+    s: edge.map((k, i) => [i + 1, k + 1, p.support === 'clamped' ? 'fixed' : 'pinned3d']),
     l: quads.map((_, k) => ({ type: 'surface3d', data: { id: k + 1, quadId: k + 1, q: shared.plate.pressure, caseId: 1 } })),
     lc: [{ id: 1, name: loadCase, type: 'live' }],
     ni: [nodes.length + 1, 2, 1, 1, edge.length + 1, quads.length + 1, 2, 1, 1, quads.length + 1],

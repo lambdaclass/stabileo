@@ -44,5 +44,7 @@ describe('Bathe and Dvorkin 1985 case', () => {
     expect(m.qu).toHaveLength(16);
     expect(m.l.every((l) => l.type === 'surface3d')).toBe(true);
     expect(m.ni[9]).toBe(17);
+    const hard = editorModel({ n: 4, ratio: 0.01, support: 'hard', distorted: false }, 'Plate', 'Load');
+    expect(hard.s.every((s) => s[2] === 'pinned3d')).toBe(true);
   });
 });
