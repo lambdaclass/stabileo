@@ -121,7 +121,7 @@
         <button aria-pressed={author} disabled={!atPaper} onclick={()=>{stop();author=true;}}>{text.author}</button>
       </div>
       {#if !atPaper}<p class="hint">{text.paperOnly}</p>{/if}
-      {#if editor && atPaper}<a id="edit" class="editor" href={editor} onclick={stop}>{text.open} · {text.own}</a>{/if}
+      {#if editor && atPaper}<a id="edit" class="editor" href={editor} onclick={stop}>{text.open}</a>{/if}
       {#if exportFailed}<p role="alert">{text.exportFailed}</p>{/if}
       {#if failure}<p role="alert">{text[failure]}</p>{/if}
     </div>
@@ -134,7 +134,7 @@
   .controls {display:flex;flex-wrap:wrap;gap:0.5rem;margin:0.6rem 0;}
   button,.editor {min-height:44px;padding:0.65rem 0.85rem;font-size:0.875rem;color:var(--fg);background:var(--bg-2);border:1px solid var(--hair);border-radius:0.4rem;}
   button[aria-pressed='true'] {border-color:var(--fg);}
-  .editor {display:inline-flex;align-items:center;box-sizing:border-box;}
+  .editor {display:inline-flex;align-items:center;box-sizing:border-box;text-decoration:none;font-weight:500;}
   .experiment :global(button) {min-height:44px;min-width:44px;font-size:max(12px,0.875rem);}
   .experiment :global(small), .experiment :global(.cam-group-title), .experiment :global(.vc-status) {font-size:12px;}
   .experiment :global(.sfv-mark), .experiment :global(.shell-legend), .experiment :global(.legend-unit-inline), .experiment :global(.status-value) {font-size:12px;}

@@ -83,7 +83,6 @@
   .landing.research .rs-panel-viewer .rs-viewer-slot { order: -1; }
   .landing.research .rs-compare-line { order: 1; }
   .landing.research .rs-viewer-slot { height: auto; }
-  .landing.research .rs-viewer-host .sfv { min-height: 280px; }
   .landing.research .rs-viewer-slot .sfv {
     flex: none;
     height: max(280px, min(90vw, 60svh)) !important;
@@ -110,10 +109,6 @@
   .landing.research .sp-controls label { grid-template-columns: minmax(0, 1fr) minmax(44px, 1fr) 3.5rem; }
 }
 
-@media (orientation: landscape) and (max-height: 500px) {
-  .landing.research .rs-viewer-slot .sfv-stage .sfv { flex: 1 1 0; min-width: 0; }
-}
-
 @media (any-pointer: coarse), (max-width: 1119px) {
   .landing.research :is(button, [role='tab'], input, select, summary),
   .landing.research a:not(p a, li a),
@@ -127,39 +122,6 @@
     display: inline-flex;
     align-items: center;
   }
-  .landing.research input[type='range'] {
-    appearance: none;
-    background: transparent;
-  }
-  .landing.research input[type='range']::-webkit-slider-runnable-track {
-    height: 4px;
-    background: var(--rs-control-border);
-    border-radius: 2px;
-  }
-  .landing.research input[type='range']::-webkit-slider-thumb {
-    box-sizing: border-box;
-    appearance: none;
-    width: 44px;
-    height: 44px;
-    margin-top: -20px;
-    border: 12px solid transparent;
-    border-radius: 50%;
-    background: var(--st-accent);
-    background-clip: content-box;
-  }
-  .landing.research input[type='range']::-moz-range-track {
-    height: 4px;
-    background: var(--rs-control-border);
-  }
-  .landing.research input[type='range']::-moz-range-thumb {
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    border: 12px solid transparent;
-    border-radius: 50%;
-    background: var(--st-accent);
-    background-clip: content-box;
-  }
   .landing.research :is(sub, sup, .box, .sfv-mode, .sfv-mark, .sfv-editor,
     .status-value, .shell-legend, .legend-unit-inline, .cam-item, .footer-legal p,
     .btn-sm, .nav-gh, tspan) {
@@ -171,7 +133,7 @@
 
 /* One look for the controls in every experiment pane. Zero specificity, so a page's own styles
    still win; it only dresses the buttons, selects and checkboxes a page left unstyled. */
-:where(.landing.research .rs-shell-app) :where(button:not([role='tab'], [role='radio'])) {
+:where(.landing.research .rs-shell-app) :where(button:not([role='tab'], [role='radio'], .rs-viewer-host button)) {
   font: 500 0.875rem / 1.2 var(--st-sans, sans-serif);
   min-height: 40px;
   padding: 0.45rem 0.85rem;
@@ -181,7 +143,7 @@
   border-radius: 6px;
   cursor: pointer;
 }
-:where(.landing.research .rs-shell-app) :where(button:not([role='tab'], [role='radio'])):hover:not(:disabled) {
+:where(.landing.research .rs-shell-app) :where(button:not([role='tab'], [role='radio'], .rs-viewer-host button)):hover:not(:disabled) {
   border-color: var(--fg-2);
 }
 :where(.landing.research .rs-shell-app) :where(button:disabled) {
@@ -207,9 +169,53 @@
   border: 1px solid var(--rs-control-border, var(--hair));
   border-radius: 6px;
 }
-:where(.landing.research .rs-shell-app) :where(input[type='range']) {
+/* Range sliders: a thin track and a round thumb in the accent, in every pane and at every size. */
+.landing.research input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
   accent-color: var(--st-accent);
 }
+.landing.research input[type='range']:disabled { cursor: default; opacity: 0.5; }
+.landing.research input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--rs-control-border, var(--hair));
+  border-radius: 2px;
+}
+.landing.research input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  border: 2px solid var(--bg, #fff);
+  border-radius: 50%;
+  background: var(--st-accent);
+  box-shadow: 0 0 0 1px var(--st-accent);
+  transition: transform 0.12s ease;
+}
+.landing.research input[type='range']:hover::-webkit-slider-thumb { transform: scale(1.15); }
+.landing.research input[type='range']:focus-visible { outline: none; }
+.landing.research input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--st-accent), 0 0 0 5px color-mix(in srgb, var(--st-accent) 30%, transparent); }
+.landing.research input[type='range']::-moz-range-track {
+  height: 4px;
+  background: var(--rs-control-border, var(--hair));
+  border-radius: 2px;
+}
+.landing.research input[type='range']::-moz-range-progress {
+  height: 4px;
+  background: var(--st-accent);
+  border-radius: 2px;
+}
+.landing.research input[type='range']::-moz-range-thumb {
+  box-sizing: border-box;
+  border: 2px solid var(--bg, #fff);
+  border-radius: 50%;
+  background: var(--st-accent);
+  box-shadow: 0 0 0 1px var(--st-accent);
+}
+.landing.research input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1px var(--st-accent), 0 0 0 5px color-mix(in srgb, var(--st-accent) 30%, transparent); }
 :where(.landing.research .rs-shell-app) :where(input[type='checkbox']) {
   appearance: none;
   display: inline-grid;
@@ -236,3 +242,35 @@
   outline: 2px solid var(--st-accent);
   outline-offset: 2px;
 }
+
+@media (min-width: 1120px) and (not (any-pointer: coarse)) {
+  .landing.research input[type='range']::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; }
+  .landing.research input[type='range']::-moz-range-thumb { width: 16px; height: 16px; }
+}
+/* On touch the thumb is a 44 px target around a 20 px dot. */
+@media (any-pointer: coarse), (max-width: 1119px) {
+  .landing.research input[type='range']::-webkit-slider-thumb { width: 44px; height: 44px; margin-top: -20px; border: 12px solid transparent; background-clip: content-box; box-shadow: none; }
+  .landing.research input[type='range']::-moz-range-thumb { width: 44px; height: 44px; border: 12px solid transparent; background-clip: content-box; box-shadow: none; }
+  .landing.research .rs-g-tools :is(select, input) { min-height: 44px; }
+}
+
+/* On wide screens every pane's controls share one type size and the number fields one look; compact layouts keep their own. */
+@media (min-width: 1120px) {
+  .landing.research .rs-shell-app :is(button, select, input[type='number'], input[type='text']):not(.rs-viewer-host *, [role='tab'], .rs-xlink) {
+    font-family: var(--st-sans, sans-serif);
+    font-size: max(12px, 0.875rem);
+  }
+  .landing.research .rs-shell-app :is(input[type='number'], input[type='text']):not(.rs-viewer-host *) {
+    color: var(--fg);
+    background-color: var(--bg-2, transparent);
+    border: 1px solid var(--rs-control-border, var(--hair));
+    border-radius: 6px;
+  }
+}
+.landing.research .rs-viewer-host .sfv { min-height: 280px; }
+
+/* The gallery's search bar: the blog's controls, the search on its own row and the filters sharing the next. */
+.landing.research .rs-g-tools { max-width: none; margin: 1.5rem 0 0.75rem; }
+.landing.research .rs-g-tools .bt-search { flex: 1 1 100%; }
+.landing.research .rs-g-tools select { flex: 1 1 10rem; min-width: 0; }
+.landing.research .rs-g-count { max-width: none; margin: 0 0 0.75rem; flex-wrap: wrap; }

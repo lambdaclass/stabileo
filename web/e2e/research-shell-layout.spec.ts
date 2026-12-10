@@ -105,3 +105,27 @@ test('@smoke #2311 layout measurements wait for the live Grossman shell', async 
   await expect(page.locator('#prerender')).toHaveCount(0);
   expect(await pane.boundingBox()).not.toBeNull();
 });
+
+test('@smoke a pane taller than the window follows the page scroll to its last control and back to the model', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const root = await openResearchPage(page, '/research/stability/ferrari-sigmund-2025');
+  const pane = root.locator('.rs-shell-wrap.rs-split .rs-shell-app');
+  await expect(pane.locator('.rs-viewer-host .sfv')).toBeVisible();
+  const state = () => pane.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const scroller = el.closest('.landing')!;
+    const window = scroller.getBoundingClientRect();
+    return { top: box.top - window.top, bottom: box.bottom - window.top, height: box.height, view: scroller.clientHeight, inner: el.scrollHeight - el.clientHeight };
+  });
+  const scrollTo = (y: number) => page.evaluate((y) => document.querySelector('.landing')!.scrollTo(0, y), y);
+  const start = await state();
+  expect(start.height).toBeGreaterThan(start.view);
+  expect(start.inner).toBe(0);
+  for (const y of [200, 600, 1200]) await scrollTo(y);
+  await expect.poll(async () => { const s = await state(); return s.bottom <= s.view && s.bottom > s.view - 40; }).toBe(true);
+  await scrollTo(900);
+  await scrollTo(300);
+  await expect.poll(async () => (await state()).top).toBeGreaterThanOrEqual(0);
+  await expect(pane.locator('.rs-viewer-host .sfv')).toBeInViewport();
+});
