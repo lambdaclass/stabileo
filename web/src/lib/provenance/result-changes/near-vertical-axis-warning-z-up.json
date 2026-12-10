@@ -1,0 +1,36 @@
+{
+  "id": "near-vertical-axis-warning-z-up",
+  "date": "2026-12-10",
+  "prs": [],
+  "area": "analysis",
+  "when": { "all": ["space3D"] },
+  "quantities": ["structuredDiagnostics"],
+  "title": {
+    "en": "The near-vertical member notice measures against global Z",
+    "es": "El aviso de barra casi vertical se mide contra el Z global",
+    "pt": "O aviso de barra quase vertical é medido contra o Z global",
+    "de": "Der Hinweis auf fast senkrechte Stäbe misst gegen die globale Z-Achse",
+    "fr": "L’avis de barre presque verticale se mesure par rapport à Z global",
+    "zh": "近竖直杆件提示改为相对整体 Z 轴判断",
+    "hu": "A közel függőleges rúdra vonatkozó figyelmeztetés a globális Z-tengelyhez mér",
+    "tr": "Neredeyse düşey eleman uyarısı genel Z eksenine göre ölçülür",
+    "it": "L’avviso di asta quasi verticale si misura rispetto alla Z globale",
+    "nl": "De melding voor bijna verticale staven meet ten opzichte van de globale Z-as"
+  },
+  "explanation": {
+    "en": "The notice tested global Y, while the members' default axes take Z as up. Horizontal members along Y no longer raise it; members tilted near the switch of their default axes do. Results are unchanged.",
+    "es": "El aviso miraba el Y global, mientras que los ejes por defecto de las barras toman Z como vertical. Las barras horizontales según Y ya no lo disparan; sí las inclinadas cerca del cambio de sus ejes por defecto. Los resultados no cambian.",
+    "pt": "O aviso olhava o Y global, enquanto os eixos padrão das barras tomam Z como vertical. As barras horizontais segundo Y já não o disparam; disparam as inclinadas perto da troca dos seus eixos padrão. Os resultados não mudam.",
+    "de": "Der Hinweis prüfte die globale Y-Achse, während die Standardachsen der Stäbe Z als oben nehmen. Waagerechte Stäbe in Y-Richtung lösen ihn nicht mehr aus, wohl aber Stäbe, die nahe am Umschaltpunkt ihrer Standardachsen geneigt sind. Die Ergebnisse ändern sich nicht.",
+    "fr": "L’avis testait Y global, alors que les axes par défaut des barres prennent Z comme verticale. Les barres horizontales selon Y ne le déclenchent plus ; les barres inclinées près du basculement de leurs axes par défaut, si. Les résultats ne changent pas.",
+    "zh": "该提示原先检查整体 Y 轴，而杆件的默认局部轴以 Z 为竖直方向。沿 Y 方向的水平杆件不再触发提示；倾斜角度接近默认轴切换点的杆件会触发。计算结果不变。",
+    "hu": "A figyelmeztetés a globális Y-tengelyt vizsgálta, míg a rudak alapértelmezett tengelyei a Z-t tekintik függőlegesnek. Az Y irányú vízszintes rudak már nem váltják ki; az alapértelmezett tengelyek átváltásához közel dőlt rudak igen. Az eredmények nem változnak.",
+    "tr": "Uyarı genel Y eksenini sınıyordu; elemanların varsayılan eksenleri ise Z’yi düşey alır. Y doğrultusundaki yatay elemanlar artık uyarı vermez; varsayılan eksenlerinin geçiş noktasına yakın eğik elemanlar verir. Sonuçlar değişmez.",
+    "it": "L’avviso controllava la Y globale, mentre gli assi predefiniti delle aste prendono Z come verticale. Le aste orizzontali lungo Y non lo fanno più scattare; lo fanno quelle inclinate vicino al cambio dei loro assi predefiniti. I risultati non cambiano.",
+    "nl": "De melding toetste de globale Y-as, terwijl de standaardassen van staven Z als verticaal nemen. Horizontale staven langs Y geven haar niet meer; staven die schuin staan dicht bij het omslagpunt van hun standaardassen wel. De resultaten veranderen niet."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-near-vertical-axis-warning-z-up.md",
+    "heading": "Measure the near-vertical member notice against global Z (2026-12-10)"
+  }
+}
