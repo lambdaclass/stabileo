@@ -18,7 +18,7 @@
   import { carriersOf, fitConnection } from '../../../lib/joint-study/propose';
   import { jointFeJson } from '../../../lib/connection/fe/kernel';
   import { JOINT_FE_UNITS, fieldsOf, deformationScale, fieldRange, type JointFeField, type JointResultView } from '../../../lib/three/joint-fe-meshes';
-  import type { FeCaseResult } from '../../../lib/connection/fe/types';
+  import type { FeCaseResult, FePlateInput } from '../../../lib/connection/fe/types';
   import StudyWorkspace from '../fe-studies/StudyWorkspace.svelte';
   import SplitPane from '../fe-studies/SplitPane.svelte';
   import StudyProgress from '../fe-studies/StudyProgress.svelte';
@@ -32,6 +32,7 @@
   import JointReportDialog from './JointReportDialog.svelte';
   import JointStability from './JointStability.svelte';
   import JointEvidence from './JointEvidence.svelte';
+  import OperationsEditor from './OperationsEditor.svelte';
   import { stiffnessCandidates as measurable } from '../../../lib/joint-study/stiffness';
   import { jointSize } from '../../../lib/three/joint-fe-loads';
   import { modeResult } from '../../../lib/joint-study/report/stability';
@@ -98,6 +99,10 @@
   const problem = $derived(failure ? null : build && 'blockedKey' in build ? tp(build.blockedKey, { message: build.message ?? '' }) : null);
   const clash = (id: string) => !!failure && failure.parts.some((p) => id === p || id.startsWith(`${p}/`) || id.split(/[>#@]/).includes(p));
   const problemMember = $derived(build && 'blockedKey' in build ? build.member ?? null : null);
+  const operationProblem = $derived(build && 'blockedKey' in build && build.operation !== undefined && problem ? { operation: build.operation, message: problem } : null);
+  let laidPlates = $state.raw<FePlateInput[]>([]);
+  $effect(() => { if (build && 'input' in build) laidPlates = build.input.plates ?? []; });
+  const operationPlates = $derived(build && 'input' in build ? build.input.plates ?? [] : laidPlates);
   const loose = $derived(build && 'left' in build ? build.left : []);
   const carriers = $derived(study ? carriersOf(study.members) : []);
   const unjoined = $derived(study ? study.members.filter((m) => !study.connections.some((c) => heldBy(c).includes(m.id)) && !study.connections.some((c) => carrierOf(c) === m.id) && !carriers.includes(m)) : []);
@@ -152,6 +157,13 @@
     const kind = !to ? 'basePlate' : m?.kind === 'brace' || m?.section?.shape === 'angle' || m?.section?.shape === 'flat' ? 'gusset' : 'endPlate';
     update({ connections: [...study.connections, fitConnection(defaultConnection(kind, id, member, to?.id ?? null), study.members)] });
   }
+  let naming = $state<string | null>(null);
+  function saveTemplate() {
+    if (!study || naming === null) return;
+    const saved = jointStudies.saveAsTemplate(study.id, naming);
+    naming = null;
+    if (saved) uiStore.toast(tp('jointStudy.mine.saved', { name: saved.name }), 'success');
+  }
   async function analyze() {
     if (!study) return;
     picked = null;
@@ -191,6 +203,15 @@
         </select>
       </label>
       <label class="jw-tool" title={t('jointFe.findLimit.why')}><input type="checkbox" checked={study.findLimit} onchange={(e) => update({ findLimit: e.currentTarget.checked })} disabled={running} data-testid="joint-fe-find-limit" /> {t('jointFe.findLimit')}</label>
+      {#if naming === null}
+        <button type="button" class="jw-btn" onclick={() => (naming = study.name)} disabled={running} title={t('jointStudy.mine.save.hint')} data-testid="joint-save-template">{t('jointStudy.mine.save')}</button>
+      {:else}
+        <form class="jw-naming" onsubmit={(e) => { e.preventDefault(); saveTemplate(); }}>
+          <input type="text" bind:value={naming} aria-label={t('jointStudy.mine.name')} data-testid="joint-template-name" onkeydown={(e) => { if (e.key === 'Escape') { e.preventDefault(); naming = null; } }} />
+          <button type="submit" class="jw-btn jw-go" data-testid="joint-template-confirm">{t('jointStudy.mine.confirm')}</button>
+          <button type="button" class="jw-btn" onclick={() => (naming = null)}>{t('jointStudy.mine.cancel')}</button>
+        </form>
+      {/if}
       <button type="button" class="jw-btn" onclick={() => (reporting = true)} disabled={running} data-testid="joint-report-open">{t('jointReport.open')}</button>
       <button type="button" class="jw-btn jw-go" onclick={analyze} disabled={!input || running} data-testid="joint-fe-run">{running ? t('jointStudy.analyzing') : t(fresh ? 'jointFe.rerun' : 'jointFe.run')}</button>
     {/if}
@@ -222,6 +243,10 @@
               {/if}
               {#if carriers.length}<p class="jw-dim">{tp('jointStudy.carriers', { names: carriers.map((m) => study.members.find((x) => x.id === m.id)?.name ?? `#${m.id}`).join(', ') })}</p>{/if}
               {#if loose.length}<p class="jw-warn" data-testid="joint-loose">{tp('jointStudy.leftOut', { names: loose.map((id) => study.members.find((m) => m.id === id)?.name ?? `#${id}`).join(', ') })}</p>{/if}
+            </details>
+            <details open={!!study.operations?.length}>
+              <summary>{t('jointStudy.section.operations')} <small>{study.operations?.length ?? 0}</small></summary>
+              <OperationsEditor {study} plates={operationPlates} problem={operationProblem} onchange={(operations) => update({ operations })} onfocus={(parts) => (focus = parts)} />
             </details>
             <details open>
               <summary>{t('jointStudy.section.members')} <small>{study.members.length}</small></summary>
@@ -383,6 +408,8 @@
   .jw-join:hover { border-color: var(--st-accent); }
   .jw-row { display: flex; flex-wrap: wrap; gap: 6px 12px; }
   .jw-dim { margin: 4px 0; color: var(--st-text-3); font-size: 0.7rem; line-height: 1.45; }
+  .jw-naming { display: inline-flex; gap: 4px; align-items: center; }
+  .jw-naming input { font: inherit; font-size: 0.74rem; padding: 2px 6px; border: 1px solid var(--st-hair-strong); border-radius: 4px; width: 12rem; background: var(--st-surface); color: var(--st-text); }
   .jw-sub { margin-left: 18px; padding-left: 8px; border-left: 1px solid var(--st-hair); }
   .jw-warn { margin: 4px 0; color: var(--st-warn); font-size: 0.72rem; }
   .jw-bad { margin: 0; color: var(--st-red-text); font-size: 0.74rem; }

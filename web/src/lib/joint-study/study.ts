@@ -4,6 +4,7 @@
  * of the model, whose members and forces it reads, or is made from scratch with the forces typed.
  * Only what is stated is kept on the project: the mesh and the answers are computed again.
  */
+import { readOperation, type Operation } from './operations';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import type { FeJointMember } from '../connection/fe/layout-kit';
 import type { Axes, Vec3 } from '../connection/fe/types';
@@ -56,6 +57,8 @@ export interface JointStudy {
   directionalWelds?: boolean;
   /** The length plastic strain is averaged over before it is checked, mm; each plate's thickness when absent. */
   strainLength?: number;
+  /** Stiffeners, doublers and openings beyond the connections. */
+  operations?: Operation[];
   /** The analyses besides strength: the plates followed in their deflection (GMNA), the modes of buckling, and the stiffness of one member's connection. */
   analyses?: JointAnalyses;
   /** Views of the joint the engineer kept for the report, each with what it showed. */
@@ -117,7 +120,7 @@ function readMember(raw: unknown): StudyMember | null {
   return { ...(m as StudyMember), section: m.section ?? null, profile: typeof m.profile === 'string' ? m.profile : null };
 }
 
-function readStudy(raw: unknown): JointStudy | null {
+export function readStudy(raw: unknown): JointStudy | null {
   const s = raw as Partial<JointStudy> | null;
   if (!s || !finite(s.id) || typeof s.name !== 'string' || !Array.isArray(s.members) || !Array.isArray(s.connections) || !Array.isArray(s.cases)) return null;
   const members = s.members.map(readMember);
@@ -135,6 +138,7 @@ function readStudy(raw: unknown): JointStudy | null {
     ...(s.directionalWelds === true ? { directionalWelds: true } : {}),
     ...(finite(s.strainLength) && s.strainLength > 0 ? { strainLength: s.strainLength } : {}),
     ...(readAnalyses(s.analyses) ? { analyses: readAnalyses(s.analyses)! } : {}),
+    ...(Array.isArray(s.operations) && s.operations.length ? { operations: s.operations.map(readOperation).filter((o): o is Operation => !!o) } : {}),
     ...(Array.isArray(s.gallery) ? { gallery: s.gallery.filter(readShot) } : {}),
   };
 }

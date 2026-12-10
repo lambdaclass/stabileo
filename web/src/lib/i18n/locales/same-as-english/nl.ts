@@ -742,4 +742,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'jointReport.project',
   'jointStudy.section.analyses',
   'jointStudy.imperfection.amplitude',
+  'jointStudy.operation.opening',
 ];
