@@ -370,4 +370,10 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "wb.stations5",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  "ground.study.default",
+  "ground.layer.k0",
+  "ground.layer.k0Auto",
+  "ground.theory.mohrCoulomb.short",
+  "ground.theory.druckerPrager.short",
+  "ground.theory.undrainedClay.short",
 ];
