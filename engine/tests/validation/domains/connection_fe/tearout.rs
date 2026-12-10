@@ -13,7 +13,7 @@ const FU: f64 = 510e3;
 fn splice(force: f64) -> JointInput {
     let bar = SectionInput::Flat { b: 0.1, t: T };
     let along = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-    let stub = |id: &str, end: MemberEnd| MemberInput { id: id.into(), section: bar, steel: "S".into(), node: [0.0; 3], axes: along, end, offset: 0.01, length: 0.4, cut: None, mesh_size: Some(0.008), rotations_held: false, held: None, fit: Vec::new(), copes: Vec::new(), shapes: None };
+    let stub = |id: &str, end: MemberEnd| MemberInput { id: id.into(), section: bar, steel: "S".into(), node: [0.0; 3], axes: along, end, offset: 0.01, length: 0.4, cut: None, mesh_size: Some(0.008), rotations_held: false, held: None, fit: Vec::new(), copes: Vec::new(), shapes: None, root_radius: 0.0 };
     let bolt = |id: &str, x: f64| PartBolt {
         id: id.into(),
         position: [x, 0.5 * T, 0.0],

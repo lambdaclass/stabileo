@@ -48,6 +48,28 @@ pub struct Wall {
     pub thickness: f64,
 }
 
+/// A root fillet of a rolled section: the corner where the faces of two walls meet, in (y, z), the
+/// directions along those faces away from it, its radius, and the strip of each wall that takes
+/// half its material.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RootFillet {
+    pub corner: [f64; 2],
+    pub faces: [[f64; 2]; 2],
+    pub radius: f64,
+    pub strips: [FilletStrip; 2],
+}
+
+/// The strip of wall `wall` between `from` and `to` across it, `extra` thicker; `line` is where the
+/// face of the other wall meets it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FilletStrip {
+    pub wall: usize,
+    pub from: f64,
+    pub to: f64,
+    pub extra: f64,
+    pub line: f64,
+}
+
 fn wall(name: &'static str, from: [f64; 2], to: [f64; 2], thickness: f64) -> Wall {
     let d = [to[0] - from[0], to[1] - from[1]];
     let width = (d[0] * d[0] + d[1] * d[1]).sqrt();
@@ -115,6 +137,92 @@ impl SectionInput {
                 FACET_NAMES.iter().enumerate().map(|(k, name)| wall(name, at(k as f64), at(k as f64 + 1.0), t)).collect()
             }
         }
+    }
+
+    /// The root fillets of the section rolled with radius `r`, each where two of its walls meet.
+    /// Their material goes into a strip of each wall `r` wide along the face of the other, half
+    /// into each, so the walls carry the section's tabulated area and are stiffer where they join,
+    /// as the fillet makes them. A hollow section, a flat or a section with no radius has none.
+    pub fn root_fillets(&self, r: f64) -> Vec<RootFillet> {
+        if !(r > 0.0) {
+            return Vec::new();
+        }
+        let share = 0.5 * (1.0 - 0.25 * std::f64::consts::PI) * r * r;
+        let walls = self.walls();
+        let fillet = |corner: [f64; 2], faces: [[f64; 2]; 2], on: [(usize, f64, f64); 2]| RootFillet {
+            corner,
+            faces,
+            radius: r,
+            strips: on.map(|(wall, at, way)| FilletStrip { wall, from: if way > 0.0 { at } else { at - r }, to: if way > 0.0 { at + r } else { at }, extra: share / r, line: at }),
+        };
+        match *self {
+            SectionInput::I { h, b, tf, tw } => {
+                let web = walls[2].width;
+                let mut out = Vec::new();
+                for (flange, z) in [(0, 0.5 * h - tf), (1, -(0.5 * h - tf))] {
+                    let down = -z.signum();
+                    let on_web = if z > 0.0 { web - 0.5 * tf } else { 0.5 * tf };
+                    for side in [1.0, -1.0] {
+                        out.push(fillet([side * 0.5 * tw, z], [[side, 0.0], [0.0, down]], [(flange, 0.5 * b + side * 0.5 * tw, side), (2, on_web, down)]));
+                    }
+                }
+                out
+            }
+            SectionInput::Channel { h, tf, tw, .. } => {
+                let web = walls[2].width;
+                let back = walls[2].start[0];
+                [(0, 0.5 * h - tf), (1, -(0.5 * h - tf))]
+                    .into_iter()
+                    .map(|(flange, z)| {
+                        let down = -z.signum();
+                        let on_web = if z > 0.0 { web - 0.5 * tf } else { 0.5 * tf };
+                        fillet([back + 0.5 * tw, z], [[1.0, 0.0], [0.0, down]], [(flange, 0.5 * tw, 1.0), (2, on_web, down)])
+                    })
+                    .collect()
+            }
+            SectionInput::Tee { b, tf, tw, .. } => {
+                let (top, stem) = (walls[0].start[1], walls[1].width);
+                [1.0, -1.0].into_iter().map(|side| fillet([side * 0.5 * tw, top - 0.5 * tf], [[side, 0.0], [0.0, -1.0]], [(0, 0.5 * b + side * 0.5 * tw, side), (1, stem - 0.5 * tf, -1.0)])).collect()
+            }
+            SectionInput::Angle { t, .. } => {
+                let heel = walls[0].start;
+                vec![fillet([heel[0] + 0.5 * t, heel[1] + 0.5 * t], [[0.0, 1.0], [1.0, 0.0]], [(0, 0.5 * t, 1.0), (1, 0.5 * t, 1.0)])]
+            }
+            SectionInput::Box { .. } | SectionInput::Flat { .. } | SectionInput::Pipe { .. } => Vec::new(),
+        }
+    }
+
+    /// How far past each end of its mid-line each wall reaches to close the outside of a corner
+    /// with the wall it meets there square: half that wall's thickness. Walls meeting at a point
+    /// along another (the web of an I in its flange), or at a slant (the facets of a tube), close
+    /// on their own.
+    pub fn corner_reach(&self) -> Vec<[f64; 2]> {
+        let walls = self.walls();
+        let ends = |w: &Wall| [w.start, [w.start[0] + w.width * w.across[0], w.start[1] + w.width * w.across[1]]];
+        walls
+            .iter()
+            .enumerate()
+            .map(|(i, w)| {
+                ends(w).map(|p| {
+                    walls
+                        .iter()
+                        .enumerate()
+                        .filter(|(j, o)| *j != i && (w.across[0] * o.across[0] + w.across[1] * o.across[1]).abs() < 0.1 && ends(o).iter().any(|q| (q[0] - p[0]).hypot(q[1] - p[1]) < 1e-9))
+                        .map(|(_, o)| 0.5 * o.thickness)
+                        .fold(0.0, f64::max)
+                })
+            })
+            .collect()
+    }
+
+    /// Whether a root fillet of radius `r` fits: within the flat of every wall it lies along.
+    pub fn takes_fillet(&self, r: f64) -> bool {
+        let walls = self.walls();
+        self.root_fillets(r).iter().all(|f| f.strips.iter().all(|s| s.from >= -1e-12 && s.to <= walls[s.wall].width + 1e-12))
+            && match *self {
+                SectionInput::I { h, tf, .. } | SectionInput::Channel { h, tf, .. } => h - 2.0 * (tf + r) > 0.0,
+                _ => true,
+            }
     }
 
     /// Largest dimension across the section.
@@ -196,6 +304,49 @@ mod tests {
         let area: f64 = walls.iter().map(|w| w.width * w.thickness).sum();
         let ring = std::f64::consts::PI * (d - t) * t;
         assert!(area < ring && area > 0.99 * ring, "{area} against the ring's {ring}");
+    }
+
+    #[test]
+    fn the_root_fillets_add_the_area_the_tables_give_and_lie_where_the_walls_meet() {
+        let k = 1.0 - 0.25 * std::f64::consts::PI;
+        let ipe300 = SectionInput::I { h: 0.3, b: 0.15, tf: 0.0107, tw: 0.0071 };
+        let r = 0.015;
+        let walls = ipe300.walls();
+        let fillets = ipe300.root_fillets(r);
+        assert_eq!(fillets.len(), 4);
+        let added: f64 = fillets.iter().flat_map(|f| f.strips).map(|s| (s.to - s.from) * s.extra).sum();
+        assert!((added - 4.0 * k * r * r).abs() < 1e-15, "four fillets of (1 - pi/4) r^2: {added}");
+        let mid_line: f64 = walls.iter().map(|w| w.width * w.thickness).sum();
+        let overlap = 2.0 * 0.0071 * 0.5 * 0.0107;
+        assert!(((mid_line - overlap + added) * 1e4 - 53.8).abs() < 0.05, "the walls, less where the web runs into the flanges, and the fillets give the tabulated 53.8 cm2 of an IPE 300: {}", (mid_line - overlap + added) * 1e4);
+        for f in &fillets {
+            for s in &f.strips {
+                assert!(s.from >= 0.0 && s.to <= walls[s.wall].width, "{s:?} within its wall");
+                assert!((s.to - s.from - r).abs() < 1e-15);
+            }
+            let web = f.strips[1];
+            assert!(web.from.min(web.to) >= 0.5 * 0.0107 - 1e-15 && web.to.max(web.from) <= walls[2].width - 0.5 * 0.0107 + 1e-15, "the web strip starts at the inner face of the flange");
+        }
+        assert!(ipe300.takes_fillet(r));
+        assert!(!ipe300.takes_fillet(0.08), "a radius wider than the flange's outstand is refused");
+        let angle = SectionInput::Angle { h: 0.08, b: 0.08, t: 0.008 };
+        let f = angle.root_fillets(0.01);
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].strips.map(|s| s.wall), [0, 1]);
+        assert!(SectionInput::Box { h: 0.1, b: 0.1, t: 0.005 }.root_fillets(0.01).is_empty(), "a cold-formed tube has bends, not root fillets");
+        assert!(ipe300.root_fillets(0.0).is_empty());
+    }
+
+    #[test]
+    fn walls_reach_past_a_square_corner_to_close_its_outside_and_no_further() {
+        let angle = SectionInput::Angle { h: 0.08, b: 0.08, t: 0.008 }.corner_reach();
+        assert_eq!(angle, vec![[0.004, 0.0], [0.004, 0.0]], "both legs of an angle reach back to the heel's outside");
+        let i = SectionInput::I { h: 0.3, b: 0.15, tf: 0.0107, tw: 0.0071 }.corner_reach();
+        assert!(i.iter().all(|r| r == &[0.0, 0.0]), "an I has no square corner: {i:?}");
+        let channel = SectionInput::Channel { h: 0.12, b: 0.055, tf: 0.009, tw: 0.007 }.corner_reach();
+        assert_eq!(channel[2], [0.0045, 0.0045], "the web of a channel reaches to the flanges' outside");
+        assert_eq!(channel[0], [0.0035, 0.0], "a flange reaches back to the web's outside, not past its toe");
+        assert!(SectionInput::Pipe { d: 0.1683, t: 0.0071 }.corner_reach().iter().all(|r| r == &[0.0, 0.0]));
     }
 
     #[test]

@@ -1,0 +1,4 @@
+### Added
+#### Root fillets of rolled members in the joint's shell model (2026-12-09)
+
+A member of a joint can carry the root radius of its rolled section (`rootRadius`). The material of each root fillet goes into a strip of each wall it joins, as wide as the radius along the face of the other wall and half the fillet's area thicker; every element takes the share of the strip it covers, exactly, so the mesh need not follow it and a mesh study refines one and the same geometry. A rolled member so carries its tabulated area, and its walls are stiffer where they join, as the fillet makes them. The geometry reports each fillet along the stretch where both its walls are laid, and how far each wall of a member is drawn past a square corner to close its outside. A new detailing rule keeps every hole through a wall of a rolled member clear of its root fillet. A section with no radius (cold-formed, welded or of unknown make) keeps its sharp corners.

@@ -15,7 +15,7 @@ fn steel() -> Vec<JointSteel> {
 }
 
 fn member(id: &str, section: SectionInput, axes: [[f64; 3]; 3], end: MemberEnd, offset: f64, length: f64) -> MemberInput {
-    MemberInput { id: id.into(), section, steel: "S".into(), node: [0.0; 3], axes, end, offset, length, cut: None, mesh_size: None, rotations_held: false, held: None, fit: Vec::new(), copes: Vec::new(), shapes: None }
+    MemberInput { id: id.into(), section, steel: "S".into(), node: [0.0; 3], axes, end, offset, length, cut: None, mesh_size: None, rotations_held: false, held: None, fit: Vec::new(), copes: Vec::new(), shapes: None, root_radius: 0.0 }
 }
 
 fn joint(members: Vec<MemberInput>, bearing: &str, forces: Vec<(&str, [f64; 6])>) -> JointInput {
