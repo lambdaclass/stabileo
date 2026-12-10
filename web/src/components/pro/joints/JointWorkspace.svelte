@@ -99,7 +99,7 @@
   const strainLimit = $derived(input?.options?.strainLimit ?? 0.05);
   const view = $derived<JointResultView>({
     field, mesh, strainLimit,
-    range: active ? fieldRange(active.analysis, field, strainLimit) : { min: 0, max: 1 },
+    range: active ? fieldRange(active.analysis, field, strainLimit, fresh?.geometry) : { min: 0, max: 1 },
     deformation: !active || deformation === 'none' ? 0 : deformation === 'true' ? 1 : deformationScale(active.analysis),
   });
   const loads = $derived.by(() => {
