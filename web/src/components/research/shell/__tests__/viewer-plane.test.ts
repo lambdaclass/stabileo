@@ -21,6 +21,7 @@ const usages = svelteFiles(research)
   })));
 
 const expected: Record<string, string[]> = {
+  'calladine1978/CalladinePage.svelte': ['plan'],
   'maxwell1864/MaxwellPage.svelte': ['plan'],
   'hrennikoff1941/HrennikoffPage.svelte': ['plan'],
   'turner1956/TurnerPage.svelte': ['plan'],

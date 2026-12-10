@@ -199,6 +199,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/maxwell-1864',
   },
   {
+    paperId: 'calladine-1978', path: '/research/benchmarks/calladine-1978',
+    name: "Tensegrity and Maxwell's rule", hook: "Fuller's prism passes Maxwell's count, yet at one twist it can move, and its prestress stiffens it.",
+    thumbnail: 'research-thumbs/calladine-1978.svg', thumbnailAlt: 'Tensegrity prism coloured by its state of self-stress from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/calladine-1978',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',

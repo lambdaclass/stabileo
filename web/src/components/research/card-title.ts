@@ -9,6 +9,7 @@ import { topoptStrings } from './andreassen2011/i18n';
 import { fs } from './fairclough2026/i18n';
 import { strings as newmarkStrings } from './newmark1959/i18n';
 import { cqcStrings } from './cqc1981/strings';
+import { calladineCard } from './calladine1978/card';
 import { maxwellCard } from './maxwell1864/card';
 import { hrennikoffCard } from './hrennikoff1941/card';
 import { turnerCard } from './turner1956/card';
@@ -36,6 +37,7 @@ export function cardTitle(e: Experiment): string {
     case 'navier-plate': return navierStrings(locale).title;
     case 'horne-1979': return ps().title;
     case 'cqc-1981': return cqcStrings().title;
+    case 'calladine-1978': return (calladineCard[locale as keyof typeof calladineCard] ?? calladineCard.en).title;
     case 'maxwell-1864': return (maxwellCard[locale as keyof typeof maxwellCard] ?? maxwellCard.en).title;
     case 'hrennikoff-1941': return (hrennikoffCard[locale as keyof typeof hrennikoffCard] ?? hrennikoffCard.en).title;
     case 'turner-1956': return (turnerCard[locale as keyof typeof turnerCard] ?? turnerCard.en).title;
