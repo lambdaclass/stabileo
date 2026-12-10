@@ -164,7 +164,7 @@ export function editorModel(n: number, label: string, loadCase: string) {
     mt: [[1, label, e, nu, 78.5]],
     sc: [], e: [],
     qu: quads.map((q, k) => [k + 1, q, 1, shared.ratios[0] * a]),
-    s: edge.map((k, i) => [i + 1, k + 1, 'pinned']),
+    s: edge.map((k, i) => [i + 1, k + 1, 'pinned3d']),
     l: quads.map((_, k) => ({ type: 'surface3d', data: { id: k + 1, quadId: k + 1, q: pressure, caseId: 1 } })),
     lc: [{ id: 1, name: loadCase, type: 'live' }],
     ni: [nodes.length + 1, 2, 1, 1, edge.length + 1, quads.length + 1, 2, 1, 1, quads.length + 1],

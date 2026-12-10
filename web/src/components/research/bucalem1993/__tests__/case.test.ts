@@ -39,5 +39,6 @@ describe('Bucalem 1993 case', () => {
     expect(m.n).toHaveLength(81);
     expect(m.qu).toHaveLength(64);
     expect(m.ni[9]).toBe(65);
+    expect(m.s.every((s) => s[2] === 'pinned3d')).toBe(true);
   });
 });
