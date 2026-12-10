@@ -13,6 +13,7 @@
   import PhoneViewButton from '../shell/PhoneViewButton.svelte';
   import { runSolve } from '../../lib/actions/solve';
   import { TOOL_KEY_MAP, TOOL_DATA_TAB } from '../../lib/tool-keys';
+  import ProjectGuideDialog from '../ProjectGuideDialog.svelte';
 
   /**
    * Ribbon toolbar.
@@ -57,6 +58,12 @@
     activeDataTab?: string;
   };
   let { onOpenPanel, activePanel, activeDataTab }: Props = $props();
+  let guideOpen = $state(false);
+  $effect(() => {
+    const openGuide = () => (guideOpen = true);
+    window.addEventListener('stabileo-open-guide', openGuide);
+    return () => window.removeEventListener('stabileo-open-guide', openGuide);
+  });
 
   /* Basic's exports, the ones its project panel offers, started from the ribbon. */
   const BASIC_EXPORTS = [
@@ -231,6 +238,7 @@
          */
         { id: 'move', icon: 'move', labelKey: 'move.title', panel: 'move' },
         { id: 'select', icon: 'select', labelKey: 'ribbon.selection', panel: 'selection' },
+        { id: 'guide', icon: 'examples', label: 'Guía', action: () => (guideOpen = true) },
       ],
     },
     /*
@@ -878,6 +886,7 @@
 {/if}
 
 <svelte:window onpointerdown={(e) => { if (exportOpen && !(e.target as Element).closest?.('.rb-export, .rb-export-list')) exportOpen = false; }} onkeydown={(e) => { if (exportOpen && e.key === 'Escape') exportOpen = false; }} />
+<ProjectGuideDialog bind:open={guideOpen} />
 
 <style>
   .ribbon {

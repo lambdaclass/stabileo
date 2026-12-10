@@ -13,6 +13,7 @@
   import SignInNotice from '../account/SignInNotice.svelte';
   import { authStore } from '../../lib/store/auth.svelte';
   import { accountGate } from '../../lib/store/account-gate.svelte';
+  import { calcReportSeed } from '../../lib/store/calc-report-seed.svelte';
   import CalcReportDialog from '../CalcReportDialog.svelte';
   import ExportViewDialog from '../export/ExportViewDialog.svelte';
   import ResultsExportDialog from '../export/ResultsExportDialog.svelte';
@@ -406,7 +407,7 @@
   onchange={handleImportExcel}
 />
 
-<CalcReportDialog bind:open={showCalcReport} />
+<CalcReportDialog bind:open={showCalcReport} seed={calcReportSeed.value} />
 <ExportViewDialog bind:open={viewExportOpen} bind:format={viewExport} />
 <ResultsExportDialog bind:open={resultsOpen} />
 

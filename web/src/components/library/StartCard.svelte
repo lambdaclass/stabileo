@@ -8,6 +8,7 @@
   import { SHOWN_PRO_EXAMPLES } from '../../lib/pro/example-catalog';
   import { loadProExample } from '../../lib/pro/load-pro-example';
   import ExamplePreview from './ExamplePreview.svelte';
+  import { gt } from '../../lib/project-guide/copy';
 
   let { mode, onShow }: { mode: 'basico' | 'pro'; onShow?: () => void } = $props();
 
@@ -61,6 +62,7 @@
       {/each}
     </div>
     <div class="start-links">
+      <button class="start-link" onclick={() => window.dispatchEvent(new CustomEvent('stabileo-open-guide'))} data-testid="start-guide">{gt('start')} →</button>
       <button class="start-link" onclick={() => examplesUi.open('examples', shelf)} data-testid="start-all-examples">{t('appShell.startAllExamples')} →</button>
       <button class="start-link" onclick={() => examplesUi.open('tutorials')} data-testid="start-tutorials">{t('appShell.tutorials')} →</button>
       <span class="start-spacer"></span>
