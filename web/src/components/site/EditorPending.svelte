@@ -1,8 +1,31 @@
 <script lang="ts">
-  import { publicI18n, tPublic as t } from '../../lib/i18n/store.svelte';
+  import { publicI18n, tPublic as t, tpPublic as tp } from '../../lib/i18n/store.svelte';
   import BrandMark from '../landing/BrandMark.svelte';
+  import { editorProgress, type EditorFiles } from '../../lib/editor-progress';
 
   let { failed = false }: { failed?: boolean } = $props();
+
+  const SLOW_MS = 8000;
+  let files = $state<EditorFiles | null>(null);
+  let share = $state(0);
+  let slow = $state(false);
+
+  $effect(() => {
+    if (failed) return;
+    let live = true;
+    const tally = () => { if (live && files) share = editorProgress(files, performance.getEntriesByType('resource')); };
+    const take = (list: EditorFiles) => { if (!live) return; files = list; tally(); };
+    const inline = document.getElementById('editor-chunks')?.textContent;
+    if (inline) take(JSON.parse(inline) as EditorFiles);
+    else void fetch(`${import.meta.env.BASE_URL}editor-chunks.json`).then((r) => (r.ok ? r.json() : null)).then((list) => list && take(list)).catch(() => {});
+    const observer = typeof PerformanceObserver === 'undefined' ? null : new PerformanceObserver(tally);
+    observer?.observe({ type: 'resource', buffered: true });
+    const slowly = setTimeout(() => { if (live) slow = true; }, SLOW_MS);
+    return () => { live = false; observer?.disconnect(); clearTimeout(slowly); };
+  });
+
+  const percent = $derived(Math.round(share * 100));
+  const downloaded = $derived(!!files && share >= 1);
 </script>
 
 <main data-editor-loading lang={publicI18n.locale}>
@@ -12,6 +35,12 @@
     <button type="button" onclick={() => location.reload()}>{t('landing.reload')}</button>
   {:else}
     <p role="status">{t('landing.openingEditor')}</p>
+    {#if files}<p class="detail" data-testid="editor-loading-detail">{downloaded ? t('landing.editorStarting') : tp('landing.editorDownloading', { percent })}</p>{/if}
+    <div class="bar" class:indeterminate={!files || downloaded} role="progressbar" aria-label={t('landing.openingEditor')}
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow={files && !downloaded ? percent : undefined} data-testid="editor-loading-bar">
+      <span style:width={files && !downloaded ? `${percent}%` : undefined}></span>
+    </div>
+    {#if slow}<p class="slow" data-testid="editor-loading-slow">{t('landing.editorSlow')}</p>{/if}
   {/if}
 </main>
 
@@ -44,12 +73,53 @@
     animation: pulse 1.5s ease-in-out infinite alternate;
   }
 
+  p { margin: 0; }
+
+  .bar {
+    position: relative;
+    width: min(16rem, 70vw);
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--st-hair);
+  }
+
+  .bar span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--st-accent);
+    transition: width 0.25s ease-out;
+  }
+
+  .bar.indeterminate span {
+    width: 35%;
+    animation: sweep 1.2s ease-in-out infinite;
+  }
+
+  .detail {
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--st-text-2);
+  }
+
+  .slow {
+    max-width: 22rem;
+    font-size: 0.875rem;
+    color: var(--st-text-2);
+  }
+
   @keyframes pulse {
     from { opacity: 0.6; }
     to { opacity: 1; }
   }
 
+  @keyframes sweep {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(290%); }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .pulse { animation: none; }
+    .bar.indeterminate span { animation: none; width: 100%; opacity: 0.4; }
   }
 </style>

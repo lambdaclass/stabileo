@@ -7,6 +7,7 @@ import { dirname, resolve } from 'path';
 import { PUBLIC_KEY_PREFIXES } from './src/lib/i18n/public-prefixes';
 import { mesherLabels } from './src/lib/i18n/locales/mesher-labels';
 import { loadedPreloads } from './scripts/loaded-preloads';
+import { editorShellPlugin } from './scripts/editor-shell';
 import { buildPublicLocales } from './src/lib/i18n/offered-research';
 import { resultChangeMetadataPlugin } from './scripts/result-change-metadata.mjs';
 import { coverageCensusPlugin } from './scripts/coverage-census.mjs';
@@ -451,7 +452,7 @@ export function createWebConfig(featureConfig?: unknown): UserConfig {
       resultChangeMetadataPlugin(),
       coverageCensusPlugin(),
       svelte({ preprocess: { markup: ({ content }) => switches.testing() ? { code: content } : prunePublicBuildBranches(content, switches.features()) } }),
-      ...(ADMIN ? [adminRootPlugin(), adminPublicAssetsPlugin()] : [previewAuthConfigPlugin()]),
+      ...(ADMIN ? [adminRootPlugin(), adminPublicAssetsPlugin()] : [previewAuthConfigPlugin(), editorShellPlugin()]),
       libraryEntryPlugin(),
     ],
   };
