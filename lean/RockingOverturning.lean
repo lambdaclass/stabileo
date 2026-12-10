@@ -4,3 +4,4 @@ import RockingOverturning.PhaseTransition
 import RockingOverturning.Certificates
 import RockingOverturning.WeakLossLimit
 import RockingOverturning.WeakLossAsymptotics
+import RockingOverturning.FiniteDurationOptimality
