@@ -73,6 +73,8 @@ export interface FeJointSpec {
   strainLength?: number;
   /** Welds checked by the stress at a point of the seam instead of over its segments. */
   weldStress?: 'peak';
+  /** The coefficient of friction between plates pressed on each other. */
+  friction?: number;
   /** With `geometric`, the plates start out of true in a mode of buckling (GMNIA); amplitude in m. */
   imperfection?: { mode: number; amplitude: number | null; reversed: boolean } | null;
   corotational?: boolean;

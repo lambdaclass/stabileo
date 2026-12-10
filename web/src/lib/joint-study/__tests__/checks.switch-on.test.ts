@@ -142,3 +142,17 @@ describe('the anchors\' interaction', () => {
     expect(linear.input.foundation?.pedestal?.interaction).toBe('linear');
   });
 });
+
+describe('friction between plates', () => {
+  it('is asked of the engine only when the study chooses a class of surface, and a joint is analysed with it', () => {
+    const study = fast(templateStudy('beamColumn', 1, 'J', names, 'C1'));
+    const free = buildJoint(study), held = buildJoint({ ...study, friction: 0.3 });
+    if (!('input' in free) || !('input' in held)) throw new Error('not built');
+    expect(free.input.options?.friction).toBeUndefined();
+    expect(held.input.options?.friction).toBe(0.3);
+    expect(readStudy(JSON.parse(JSON.stringify({ ...study, friction: 0.5 })))?.friction).toBe(0.5);
+    expect(readStudy(JSON.parse(JSON.stringify({ ...study, friction: -1 })))?.friction).toBeUndefined();
+    const r = analyzeJointFe(held.input).cases[0]!;
+    expect(r.analysis.loadFactor).toBe(1);
+  }, 300_000);
+});

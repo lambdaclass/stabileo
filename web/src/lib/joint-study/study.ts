@@ -61,6 +61,8 @@ export interface JointStudy {
   strainLength?: number;
   /** Welds checked by the stress at a point of the seam instead of over its segments. */
   weldStress?: 'peak';
+  /** The coefficient of friction between plates pressed on each other; they slide freely without it. */
+  friction?: number;
   /** Stiffeners, doublers and openings beyond the connections. */
   operations?: Operation[];
   /** The analyses besides strength: the plates followed in their deflection (GMNA), the modes of buckling, and the stiffness of one member's connection. */
@@ -147,6 +149,7 @@ export function readStudy(raw: unknown): JointStudy | null {
     ...(s.directionalWelds === true ? { directionalWelds: true } : {}),
     ...(finite(s.strainLength) && s.strainLength > 0 ? { strainLength: s.strainLength } : {}),
     ...(s.weldStress === 'peak' ? { weldStress: 'peak' as const } : {}),
+    ...(finite(s.friction) && s.friction > 0 && s.friction <= 1 ? { friction: s.friction } : {}),
     ...(readAnalyses(s.analyses) ? { analyses: readAnalyses(s.analyses)! } : {}),
     ...(Array.isArray(s.operations) && s.operations.length ? { operations: s.operations.map(readOperation).filter((o): o is Operation => !!o) } : {}),
     ...(Array.isArray(s.gallery) ? { gallery: s.gallery.filter(readShot) } : {}),

@@ -136,7 +136,7 @@ export interface FeJointInput {
   bolts?: FeBoltInput[];
   welds: { throat: number; strength: number; criterion?: FeWeldCriterion };
   weldOverrides?: { part: string; to: string; kind?: 'fillet' | 'butt' | 'none'; throat?: number | null; sides?: 'one' | 'both' | null }[];
-  foundation?: { plate: string; normal: Vec3; modulus: number; block?: FeBlockInput | null; pedestal?: FePedestalInput | null } | null;
+  foundation?: { plate: string; normal: Vec3; modulus: number; block?: FeBlockInput | null; pedestal?: FePedestalInput | null; friction?: number | null } | null;
   bearing?: string | null;
   cases: { id: string; forces: { member: string; forces: [number, number, number, number, number, number] }[] }[];
   plateFactor?: number;
@@ -154,6 +154,8 @@ export interface FeJointInput {
     corotational?: boolean;
     /** The stress a weld is checked by: averaged over segments of its seam (the engine's default) or at a point. */
     weldStress?: 'segment' | 'peak';
+    /** The coefficient of friction between plates pressed on each other; they slide freely without it. */
+    friction?: number;
     /** The incremental solver's control; every field the engine's own default for joints when given. */
     control?: { firstStep: number; maxStep: number; minStep: number; maxIterations: number; tolerance: number; elasticWhenSingular?: boolean };
   };
