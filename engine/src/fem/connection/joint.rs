@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::build::{mesh_plates, touching};
+use super::build::{lapping, mesh_plates, touching};
 use super::input::{cross, dot, unit, BoltInput, ConnectionInput, EndInput, EndLoadInput, FoundationInput, JointInput as RigidJoint, OptionsInput, PlateInput, SteelInput, WeldCriterion, WeldInput, WeldSides};
 use super::result::ConnectionResult;
 use super::section::SectionInput;
@@ -254,6 +254,9 @@ pub struct JointGeometry {
     pub bolts: Vec<BoltGeometry>,
     pub welds: Vec<WeldGeometry>,
     pub ends: Vec<EndGeometry>,
+    /// The plates made one piece where they meet: the walls of a member, two lengths of one
+    /// member, and the seams welded in full.
+    pub joined: Vec<[String; 2]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -439,7 +442,8 @@ impl JointInput {
             }
         }
         for o in &self.weld_overrides {
-            if !ids.contains(&o.part) || !ids.contains(&o.to) {
+            let known = |name: &str| ids.iter().any(|id| id.as_str() == part_of(name));
+            if !known(&o.part) || !known(&o.to) {
                 return Err(format!("A weld between \"{}\" and \"{}\" names a part that does not exist", o.part, o.to));
             }
         }
@@ -479,6 +483,54 @@ fn member_plates(member: &MemberInput, mesh_factor: f64) -> Result<Vec<PlateInpu
         plates.push(PlateInput { id: format!("{}/{}", member.id, wall.name), origin, u: out, v: across, outline, openings: Vec::new(), thickness: wall.thickness, steel: member.steel.clone(), mesh_size: Some(size) });
     }
     Ok(plates)
+}
+
+/// Whether a name in a weld rule is this plate's: the plate itself, or the member it is a wall of.
+fn names(name: &str, plate: &str) -> bool {
+    name == plate || name == part_of(plate)
+}
+
+/// The rule for the seam between two plates: the one that names the most of them by plate
+/// rather than by member, so a wall can be told apart from the rest of its member.
+fn rule_between<'a>(rules: &'a [WeldOverride], a: &str, b: &str) -> Option<&'a WeldOverride> {
+    let exact = |o: &WeldOverride| [a, b].iter().filter(|id| o.part == **id || o.to == **id).count();
+    rules.iter().filter(|o| (names(&o.part, a) && names(&o.to, b)) || (names(&o.part, b) && names(&o.to, a))).max_by_key(|o| exact(o))
+}
+
+/// The stretches of a plate's outline that the nodes given lie along: for each side of the
+/// outline with two of them or more, the two furthest apart.
+fn lapped_edges(plate: &PlateInput, nodes: &[[f64; 3]]) -> Vec<([f64; 3], [f64; 3])> {
+    let local = |p: &[f64; 3]| { let r = sub(p, &plate.origin); [dot(&r, &plate.u), dot(&r, &plate.v)] };
+    let tolerance = 1e-6 + 1e-3 * plate.thickness;
+    let mut out = Vec::new();
+    for k in 0..plate.outline.len() {
+        let (p, q) = (plate.outline[k], plate.outline[(k + 1) % plate.outline.len()]);
+        let d = [q[0] - p[0], q[1] - p[1]];
+        let length = (d[0] * d[0] + d[1] * d[1]).sqrt();
+        if !(length > 0.0) {
+            continue;
+        }
+        let mut span: Option<(f64, [f64; 3], f64, [f64; 3])> = None;
+        for node in nodes {
+            let x = local(node);
+            let r = [x[0] - p[0], x[1] - p[1]];
+            let along = (r[0] * d[0] + r[1] * d[1]) / length;
+            let off = (r[0] * d[1] - r[1] * d[0]).abs() / length;
+            if off > tolerance || along < -tolerance || along > length + tolerance {
+                continue;
+            }
+            span = Some(match span {
+                None => (along, *node, along, *node),
+                Some((low, first, high, last)) => (low.min(along), if along < low { *node } else { first }, high.max(along), if along > high { *node } else { last }),
+            });
+        }
+        if let Some((low, first, high, last)) = span {
+            if high - low > tolerance {
+                out.push((first, last));
+            }
+        }
+    }
+    out
 }
 
 fn part_of(plate: &str) -> &str {
@@ -627,7 +679,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
             let (a, b) = (&connection.plates[slave], &connection.plates[master]);
             let (part_a, part_b) = (part_of(&a.id), part_of(&b.id));
             let coplanar = dot(&cross(&a.u, &a.v), &cross(&b.u, &b.v)).abs() > 0.99;
-            let rule = input.weld_overrides.iter().find(|o| (o.part == part_a && o.to == part_b) || (o.part == part_b && o.to == part_a));
+            let rule = rule_between(&input.weld_overrides, &a.id, &b.id);
             let kind = if part_a == part_b || coplanar { WeldKind::Butt } else { rule.map_or(WeldKind::Fillet, |o| o.kind) };
             match kind {
                 WeldKind::None => {}
@@ -638,7 +690,33 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
                     let id = format!("{}>{}", a.id, b.id);
                     let (from, until) = span[slave][master].expect("two touching nodes span a line");
                     weld_geometry.push(WeldGeometry { id: id.clone(), plate: a.id.clone(), to: b.id.clone(), throat, sides, from, until });
-                    connection.welds.push(WeldInput { id, plate: a.id.clone(), to: b.id.clone(), throat, sides, strength: input.welds.strength, criterion: input.welds.criterion, between: None });
+                    connection.welds.push(WeldInput { id, plate: a.id.clone(), to: b.id.clone(), throat, sides, strength: input.welds.strength, criterion: input.welds.criterion, between: None, lap: false });
+                }
+            }
+        }
+    }
+
+    for rule in input.weld_overrides.iter().filter(|o| o.kind == WeldKind::Fillet) {
+        for slave in 0..count {
+            for master in 0..count {
+                let (a, b) = (&connection.plates[slave], &connection.plates[master]);
+                let named = (names(&rule.part, &a.id) && names(&rule.to, &b.id)) || (names(&rule.to, &a.id) && names(&rule.part, &b.id));
+                if slave == master || !named || rule_between(&input.weld_overrides, &a.id, &b.id) != Some(rule) {
+                    continue;
+                }
+                let shared: std::collections::BTreeSet<u32> = connection
+                    .joints
+                    .iter()
+                    .filter_map(|j| if j.plate == a.id { Some(&j.to) } else if j.to == a.id { Some(&j.plate) } else { None })
+                    .filter_map(|other| connection.plates.iter().position(|p| &p.id == other))
+                    .flat_map(|other| touching(&connection, &meshes, &model, slave, other).into_iter().map(|(n, _, _)| n))
+                    .collect();
+                let nodes: Vec<[f64; 3]> = lapping(&connection, &meshes, &model, slave, master).iter().filter(|(n, _, _)| !shared.contains(n)).map(|(n, _, _)| model.nodes[*n as usize]).collect();
+                let throat = rule.throat.unwrap_or(input.welds.throat);
+                for (k, (from, until)) in lapped_edges(a, &nodes).into_iter().enumerate() {
+                    let id = format!("{}>{}#{}", a.id, b.id, k + 1);
+                    weld_geometry.push(WeldGeometry { id: id.clone(), plate: a.id.clone(), to: b.id.clone(), throat, sides: WeldSides::One, from, until });
+                    connection.welds.push(WeldInput { id, plate: a.id.clone(), to: b.id.clone(), throat, sides: WeldSides::One, strength: input.welds.strength, criterion: input.welds.criterion, between: Some([from, until]), lap: true });
                 }
             }
         }
@@ -649,6 +727,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
         bolts: bolt_geometry,
         welds: weld_geometry,
         ends: end_geometry,
+        joined: connection.joints.iter().map(|j| [j.plate.clone(), j.to.clone()]).collect(),
     };
     Ok(Assembly { connection, geometry, members })
 }

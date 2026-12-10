@@ -1,12 +1,13 @@
 /**
- * A joint of a solved model analysed by finite elements from the Connections place: a 4 m IPE 300
- * cantilever from the top of a 3 m column, 10 kN at its tip. The joint is proposed a typology,
- * analysed under the combination, and shown with its verdict, its checks and a field over the
- * deformed plates.
+ * Steel joints analysed by finite elements from the Nonlinear menu of the Analyse stage. A joint
+ * of a solved model (a 4 m IPE 300 cantilever from the top of a 3 m column, 10 kN at its tip) is
+ * taken from the list of the model's joints, its end plate made welded and analysed through its
+ * whole load with how far it has got shown while it runs; a joint made from scratch has its clip angles welded instead of
+ * bolted, and is analysed with forces typed. Both are kept with the project.
  */
 import type { Release } from '../src/lib/store/model.svelte';
 import { BUILD_FEATURES } from './build-features';
-import { test, expect, bootPro, solveModel, designPlace } from './fixtures';
+import { test, expect, bootPro, solveModel } from './fixtures';
 
 if (BUILD_FEATURES.proJointFe) {
   const rel = { my: false, mz: false, t: false } satisfies Release;
@@ -34,93 +35,99 @@ if (BUILD_FEATURES.proJointFe) {
     },
   });
 
-  test('@smoke a joint of the solved model is analysed by finite elements and shown with its checks', async ({ page }) => {
-    test.setTimeout(240_000);
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await bootPro(page);
-    expect(await page.evaluate((file) => window.__stabileoActions.loadProject(file), cantilever())).toBe(true);
-    await solveModel(page);
-    await designPlace(page, 'connections');
+  const openJoints = async (page: import('@playwright/test').Page) => {
+    await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-more-nonlinear').click();
+    await page.getByTestId('pr-cmd-jointFe').click();
+    await expect(page.getByTestId('joint-panel')).toBeVisible();
+  };
 
-    const overview = page.getByTestId('joints-overview');
-    await overview.getByTestId('joints-propose-all').click();
-    const rows = overview.getByTestId('joints-table').locator('tr');
-    await expect(rows.first()).toBeVisible();
-    await rows.filter({ hasText: 'N2' }).locator('button').click();
-
-    const panel = page.getByTestId('joint-fe');
-    await expect(panel).toBeVisible();
-    const view = panel.getByTestId('joint-fe-view');
-    await expect(view).toHaveAttribute('data-mode', 'preview');
-    expect(Number(await view.getAttribute('data-plates'))).toBeGreaterThan(6);
-    expect(Number(await view.getAttribute('data-bolts'))).toBeGreaterThan(3);
-    expect(Number(await view.getAttribute('data-welds'))).toBeGreaterThan(2);
-
-    await panel.getByTestId('joint-fe-quality').selectOption('fast');
-    await panel.getByTestId('joint-fe-run').click();
-    const verdict = panel.getByTestId('joint-fe-verdict');
-    await expect(verdict).toBeVisible({ timeout: 180_000 });
-    await expect(verdict).toHaveAttribute('data-state', /ok|bad/);
-    await expect(verdict).toContainText(/η = \d/);
-    await expect(view).toHaveAttribute('data-mode', 'result');
-    await expect(panel.getByTestId('joint-fe-case')).toContainText('1.4D');
-    expect(await panel.getByTestId('joint-fe-checks').locator('tbody tr').count()).toBeGreaterThan(5);
-    await expect(panel.getByTestId('joint-fe-size')).toContainText(/\d+ elements, \d+ equations/);
-    await expect(panel.getByTestId('joint-fe-unbalanced')).toHaveCount(0);
-
-    await expect(panel.locator('.shell-legend')).toContainText('Equivalent stress');
-    await panel.getByTestId('joint-fe-field').selectOption('plasticStrain');
-    await expect(panel.locator('.shell-legend')).toContainText('Plastic strain');
-
-    const plateThickness = page.getByTestId('joint-typology').locator('input[type="number"]').first();
-    await plateThickness.fill('14');
-    await plateThickness.press('Tab');
-    await expect(panel.getByTestId('joint-fe-stale')).toBeVisible();
-    await expect(view).toHaveAttribute('data-mode', 'preview');
-    expect(errors).toEqual([]);
-  });
-
-  test('@smoke joints set apart are listed and analysed together, and one is modelled from scratch', async ({ page }) => {
+  test('@smoke a joint of the solved model is taken, made welded and analysed with its progress shown', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await bootPro(page);
     expect(await page.evaluate((file) => window.__stabileoActions.loadProject(file), cantilever())).toBe(true);
     await solveModel(page);
-    await designPlace(page, 'connections');
-    await page.getByTestId('desk-rail-jointFe').click();
+    await openJoints(page);
 
-    const calculator = page.getByTestId('joint-calculator');
-    await expect(calculator).toBeVisible();
-    await expect(calculator.getByTestId('jc-empty')).toBeVisible();
-    await calculator.getByTestId('jc-add').click();
-    await calculator.getByTestId('jc-add-all').click();
-    const items = calculator.getByTestId('jc-list').locator('li');
-    await expect(items).toHaveCount(2);
-    await expect(calculator.getByTestId('joint-fe-loads')).toBeVisible();
-    await expect(calculator.getByTestId('joint-fe-view')).toHaveAttribute('data-mode', 'preview');
+    await page.getByTestId('joint-panel-pick').click();
+    const desk = page.getByTestId('joint-workspace');
+    await expect(desk.getByTestId('joint-start')).toBeVisible();
+    await desk.locator('[data-testid="joint-start-node"][data-node="2"]').check();
+    await desk.getByTestId('joint-start-take').click();
+    await expect(desk.getByTestId('joint-study')).toHaveCount(1);
+    await expect(desk.getByTestId('joint-study')).toContainText('N2');
 
-    await calculator.getByTestId('jc-analyze-all').click();
-    await expect(items.nth(0).locator('.jc-badge')).toHaveText(/η \d|\d+ %/, { timeout: 240_000 });
-    await expect(items.nth(1).locator('.jc-badge')).toHaveText(/η \d|\d+ %/, { timeout: 240_000 });
-    await expect(calculator.getByTestId('joint-fe-verdict')).toBeVisible();
+    const card = desk.getByTestId('joint-connection');
+    await expect(card).toHaveCount(1);
+    await expect(card).toHaveAttribute('data-kind', 'endPlate');
+    const view = desk.getByTestId('joint-fe-view');
+    await expect(view).toHaveAttribute('data-mode', 'preview');
+    expect(Number(await view.getAttribute('data-bolts'))).toBeGreaterThan(3);
 
-    await calculator.getByTestId('jc-scratch').click();
-    const dialog = page.getByTestId('joint-scratch');
-    await dialog.getByTestId('joint-scratch-kind-knee').click();
-    await dialog.getByTestId('joint-scratch-force-0-4').fill('35');
-    await dialog.getByTestId('joint-scratch-force-0-4').press('Tab');
-    await dialog.getByTestId('joint-scratch-create').click();
-    await expect(dialog).toBeHidden({ timeout: 60_000 });
+    await card.getByTestId('joint-seam-join-by').locator('[data-value="weld"]').click();
+    await expect(view).toHaveAttribute('data-bolts', '0');
+    await card.getByTestId('joint-seam-flanges-type').locator('[data-value="butt"]').click();
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('study-progress')).toBeVisible();
+    const verdict = desk.getByTestId('joint-fe-verdict');
+    await expect(verdict).toBeVisible({ timeout: 240_000 });
+    await expect(desk.getByTestId('study-progress')).toHaveCount(0);
+    await expect(verdict).not.toHaveAttribute('data-state', 'short');
+    await expect(view).toHaveAttribute('data-mode', 'result');
+    await expect(desk.getByTestId('joint-fe-checks').locator('tbody tr').first()).toBeVisible();
 
-    const fresh = page.getByTestId('joint-calculator');
-    await expect(fresh.getByTestId('jc-list').locator('li')).toHaveCount(1);
-    await expect(fresh.getByTestId('joint-typ-kind')).toHaveValue('knee');
-    await expect(fresh.getByTestId('joint-fe-loads')).toContainText('35');
-    await fresh.getByTestId('joint-fe-run').click();
-    await expect(fresh.getByTestId('joint-fe-verdict')).toBeVisible({ timeout: 180_000 });
-    await expect(fresh.getByTestId('joint-fe-unbalanced')).toHaveCount(0);
+    await desk.getByTestId('joint-maximize').click();
+    await expect(desk.getByTestId('joint-editor')).toHaveCount(0);
+    await desk.getByTestId('joint-maximize').click();
+    await card.getByTestId('joint-plate-t').fill('25');
+    await card.getByTestId('joint-plate-t').press('Tab');
+    await expect(desk.getByTestId('joint-fe-stale')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('@smoke a joint made from scratch has its clip angles welded instead of bolted and is analysed with forces typed', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await expect(page.getByTestId('joint-panel').getByText('Solve the model')).toBeVisible();
+
+    await page.getByTestId('joint-panel-new-beamColumnWeb').click();
+    const desk = page.getByTestId('joint-workspace');
+    await expect(desk.getByTestId('joint-study')).toHaveCount(1);
+    const card = desk.getByTestId('joint-connection');
+    await expect(card).toHaveAttribute('data-kind', 'cleat');
+    await card.getByTestId('joint-seam-join-by').locator('[data-value="weld"]').click();
+    await card.getByTestId('joint-seam-support-by').locator('[data-value="weld"]').click();
+    const view = desk.getByTestId('joint-fe-view');
+    await expect(view).toHaveAttribute('data-bolts', '0');
+    expect(Number(await view.getAttribute('data-welds'))).toBeGreaterThan(2);
+
+    const forces = desk.getByTestId('joint-forces');
+    const beam = forces.locator('[data-testid="joint-forces-row"][data-member="3"]');
+    await beam.getByTestId('joint-force-Vz').fill('25');
+    await beam.getByTestId('joint-force-Vz').press('Tab');
+    await desk.getByTestId('joint-fe-quality').selectOption('fast');
+    await desk.getByTestId('joint-fe-find-limit').uncheck();
+    await desk.getByTestId('joint-fe-run').click();
+    await expect(desk.getByTestId('joint-fe-verdict')).toBeVisible({ timeout: 240_000 });
+    await expect(desk.getByTestId('joint-tab-results')).toHaveAttribute('aria-selected', 'true');
+
+    await desk.getByTestId('joint-member-add').click();
+    await expect(desk.getByTestId('joint-member')).toHaveCount(4);
+    await expect(desk.getByTestId('joint-loose')).toBeVisible();
+    await desk.getByTestId('joint-join').click();
+    await expect(desk.getByTestId('joint-connection')).toHaveCount(2);
+
+    await page.keyboard.press('Escape');
+    await expect(desk).toHaveCount(0);
+    const listed = page.getByTestId('joint-panel-study');
+    await expect(listed).toHaveCount(1);
+    await expect(listed).toContainText('η');
     expect(errors).toEqual([]);
   });
 }

@@ -76,14 +76,25 @@ export interface FeJointInput {
   plateFactor?: number;
   /** Look for the multiple of each combination's forces at which the joint reaches a limit, up to this many times them. */
   limitUpTo?: number | null;
-  options?: { layers?: number; bearingRing?: number; strainLimit?: number; meshFactor?: number };
+  options?: {
+    layers?: number; bearingRing?: number; strainLimit?: number; meshFactor?: number;
+    /** The incremental solver's control; every field the engine's own default for joints when given. */
+    control?: { firstStep: number; maxStep: number; minStep: number; maxIterations: number; tolerance: number; elasticWhenSingular?: boolean };
+  };
 }
 
 export interface FePlateGeometry { id: string; part: string; origin: Vec3; u: Vec3; v: Vec3; outline: [number, number][]; openings: [number, number][][]; thickness: number }
 export interface FeBoltGeometry { id: string; head: Vec3; end: Vec3; diameter: number; headDiameter: number; plates: string[]; anchored: boolean }
 export interface FeWeldGeometry { id: string; plate: string; to: string; throat: number; sides: 'one' | 'both'; from: Vec3; until: Vec3 }
 export interface FeEndGeometry { member: string; point: Vec3; axes: Axes; supported: boolean }
-export interface FeJointGeometry { plates: FePlateGeometry[]; bolts: FeBoltGeometry[]; welds: FeWeldGeometry[]; ends: FeEndGeometry[] }
+export interface FeJointGeometry {
+  plates: FePlateGeometry[];
+  bolts: FeBoltGeometry[];
+  welds: FeWeldGeometry[];
+  ends: FeEndGeometry[];
+  /** The plates made one piece where they meet: the walls of a member, two lengths of one member, the seams welded in full. */
+  joined?: [string, string][];
+}
 
 export type FeStop = 'completed' | 'collapse' | 'stepTooSmall' | 'stepLimit' | 'halted';
 

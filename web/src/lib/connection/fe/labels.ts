@@ -6,25 +6,32 @@
 import type { FeCheck, FeCheckKind } from './types';
 
 const WALLS = new Set(['web', 'topFlange', 'bottomFlange', 'leftWeb', 'rightWeb', 'leg', 'foot', 'plate']);
-const PLATES = new Set(['endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate', 'gusset']);
+const PLATES = new Set(['endPlate', 'tab', 'basePlate', 'stiffener', 'coverTop', 'coverBottom', 'webPlate', 'gusset', 'cleat', 'cleatB', 'haunchWeb', 'haunchFlange', 'rib']);
 
 type Translate = (key: string) => string;
 
-function memberLabel(id: string, t: Translate): string {
+/** The name a joint gives its member `id`; the generic «member 3» when it gives none. */
+export type MemberName = (id: number) => string | undefined;
+
+function memberLabel(id: string, t: Translate, name?: MemberName): string {
   const member = /^m(\d+)$/.exec(id);
-  return member ? `${t('jointFe.member')} ${member[1]}` : id;
+  return member ? name?.(Number(member[1])) ?? `${t('jointFe.member')} ${member[1]}` : id;
 }
 
-export function partLabel(id: string, t: Translate): string {
-  const seam = id.split('>');
-  if (seam.length === 2) return `${partLabel(seam[0]!, t)} → ${partLabel(seam[1]!, t)}`;
+export function partLabel(id: string, t: Translate, name?: MemberName): string {
+  const seam = id.split('#')[0]!.split('>');
+  if (seam.length === 2) return `${partLabel(seam[0]!, t, name)} → ${partLabel(seam[1]!, t, name)}`;
   const bearing = id.split('@');
-  if (bearing.length === 2) return `${bearing[0]} · ${partLabel(bearing[1]!, t)}`;
+  if (bearing.length === 2) return `${partLabel(bearing[0]!, t, name)} · ${partLabel(bearing[1]!, t, name)}`;
+  const owned = /^(.+)~(\d+)$/.exec(id);
+  if (owned) return `${partLabel(owned[1]!, t, name)} (${memberLabel(`m${owned[2]}`, t, name)})`;
   const [part, wall] = id.split('/');
-  if (wall !== undefined) return `${memberLabel(part!, t)} · ${WALLS.has(wall) ? t(`jointFe.wall.${wall}`) : wall}`;
+  if (wall !== undefined) return `${/^m\d+$/.test(part!) ? memberLabel(part!, t, name) : partLabel(part!, t, name)} · ${WALLS.has(wall) ? t(`jointFe.wall.${wall}`) : wall}`;
+  const rib = /^rib(\d?)([AB])$/.exec(id);
+  if (rib) return `${t('jointFe.part.rib')} ${rib[1] ?? ''}${rib[2]}`.replace('  ', ' ');
   const numbered = /^([A-Za-z]+?)(\d+)$/.exec(id);
   if (numbered && PLATES.has(numbered[1]!)) return `${t(`jointFe.part.${numbered[1]}`)} ${numbered[2]}`;
-  return PLATES.has(id) ? t(`jointFe.part.${id}`) : memberLabel(id, t);
+  return PLATES.has(id) ? t(`jointFe.part.${id}`) : memberLabel(id, t, name);
 }
 
 const SHOWN: Record<FeCheckKind, { factor: number; unit: string }> = {

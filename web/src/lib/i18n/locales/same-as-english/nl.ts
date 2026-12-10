@@ -714,6 +714,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'exam.mine.score',
   'exam.mine.detail',
   "ground.study.default",
+  "jointFe.part.rib",
+  "jointStudy.forces.model",
   "ground.tab.model",
   "ground.diagram.moment",
   "ground.form.water",

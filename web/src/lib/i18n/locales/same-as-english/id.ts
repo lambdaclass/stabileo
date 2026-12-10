@@ -733,4 +733,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ground.theories.hansen",
   "ground.theories.vesic",
   "proRibbon.groupNonlinear",
+  "jointStudy.forces.model",
+  "jointStudy.name.diagonal",
 ];

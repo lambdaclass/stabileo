@@ -192,6 +192,35 @@ pub(super) fn touching(input: &ConnectionInput, plates: &[PlateMesh], model: &Mo
         .collect()
 }
 
+/// How far apart the middles of two plates that lie flat on each other may be from the sum of
+/// their half thicknesses, as a fraction of it.
+const LAP_GAP: f64 = 0.1;
+
+/// How far from the line of a lap weld an edge node of the plate may lie and still be on it: the
+/// nodes of the edge welded lie on that line, those of the next edge leave it.
+const LAP_EDGE: f64 = 1e-3;
+
+/// Edge nodes of `slave` that lie over `master`, a plate parallel to it that it is lapped on,
+/// with their foot on it.
+pub(super) fn lapping(input: &ConnectionInput, plates: &[PlateMesh], model: &Model, slave: usize, master: usize) -> Vec<(u32, usize, SurfacePoint)> {
+    let host = &input.plates[master];
+    let gap = 0.5 * (host.thickness + input.plates[slave].thickness);
+    if dot(&plates[slave].normal, &plates[master].normal).abs() < 0.99 {
+        return Vec::new();
+    }
+    plates[slave]
+        .edge_nodes
+        .iter()
+        .filter_map(|&node| {
+            let height = dot(&sub(&model.nodes[node as usize], &host.origin), &plates[master].normal);
+            if (height.abs() - gap).abs() > LAP_GAP * gap + TOUCH {
+                return None;
+            }
+            plates[master].foot(host, model, &model.nodes[node as usize], 1e-6).map(|(quad, found)| (node, quad, found))
+        })
+        .collect()
+}
+
 fn plate_index(input: &ConnectionInput, id: &str) -> usize {
     input.plates.iter().position(|p| p.id == id).expect("validated")
 }
@@ -212,7 +241,7 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
     for weld in &input.welds {
         let (slave, master) = (plate_index(input, &weld.plate), plate_index(input, &weld.to));
         let (welded, host) = (&input.plates[slave], &input.plates[master]);
-        let mut found = touching(input, plates, model, slave, master);
+        let mut found = if weld.lap { lapping(input, plates, model, slave, master) } else { touching(input, plates, model, slave, master) };
         if let Some([p, q]) = weld.between {
             let direction = sub(&q, &p);
             let length = dot(&direction, &direction);
@@ -220,7 +249,8 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
                 let relative = sub(&model.nodes[*node as usize], &p);
                 let t = if length > 0.0 { dot(&relative, &direction) / length } else { 0.0 };
                 let offset = sub(&relative, &[t * direction[0], t * direction[1], t * direction[2]]);
-                (-1e-6..=1.0 + 1e-6).contains(&t) && dot(&offset, &offset).sqrt() <= 0.5 * welded.thickness + 0.5 * host.thickness + TOUCH
+                let reach = if weld.lap { LAP_EDGE } else { 0.5 * welded.thickness + 0.5 * host.thickness + TOUCH };
+                (-1e-6..=1.0 + 1e-6).contains(&t) && dot(&offset, &offset).sqrt() <= reach
             });
         }
         if found.len() < 2 {
@@ -229,27 +259,48 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
         let normal_host = plates[master].normal;
         let centre: [f64; 3] = std::array::from_fn(|a| plates[slave].nodes.clone().map(|n| model.nodes[n as usize][a]).sum::<f64>() / plates[slave].nodes.len() as f64);
         let first = model.nodes[found[0].0 as usize];
-        let side = if dot(&sub(&centre, &first), &normal_host) >= 0.0 { 1.0 } else { -1.0 };
+        let above = if weld.lap { dot(&sub(&first, &host.origin), &normal_host) } else { dot(&sub(&centre, &first), &normal_host) };
+        let side = if above >= 0.0 { 1.0 } else { -1.0 };
         let n: [f64; 3] = std::array::from_fn(|a| side * normal_host[a]);
         let parallel = cross(&plates[slave].normal, &n);
-        let axis = if dot(&parallel, &parallel) > 1e-6 {
+        let mut axis = if dot(&parallel, &parallel) > 1e-6 {
             unit(&parallel)
         } else {
-            let last = model.nodes[found[found.len() - 1].0 as usize];
-            let chord = sub(&last, &first);
+            let mut chord = [0.0; 3];
+            for (node, _, _) in &found {
+                let reach = sub(&model.nodes[*node as usize], &first);
+                if dot(&reach, &reach) > dot(&chord, &chord) {
+                    chord = reach;
+                }
+            }
             if dot(&chord, &chord) <= 0.0 {
                 return Err(format!("Weld \"{}\" has no length", weld.id));
             }
             unit(&chord)
         };
+        if weld.lap {
+            let off_line = |node: u32| {
+                let reach = sub(&model.nodes[node as usize], &first);
+                let along = dot(&reach, &axis);
+                (dot(&reach, &reach) - along * along).max(0.0).sqrt()
+            };
+            if found.iter().any(|(node, _, _)| off_line(*node) > TOUCH) {
+                return Err(format!("Weld \"{}\" laps more than one side of plate \"{}\": give the side it runs along", weld.id, weld.plate));
+            }
+        }
+        if weld.lap && dot(&cross(&axis, &n), &sub(&first, &centre)) < 0.0 {
+            axis = [-axis[0], -axis[1], -axis[2]];
+        }
         let across = cross(&axis, &n);
         found.sort_by(|x, y| dot(&model.nodes[x.0 as usize], &axis).total_cmp(&dot(&model.nodes[y.0 as usize], &axis)));
         let stations: Vec<f64> = found.iter().map(|(node, _, _)| dot(&model.nodes[*node as usize], &axis)).collect();
         let leg = weld.throat * std::f64::consts::SQRT_2;
-        let offsets: Vec<f64> = match weld.sides {
-            WeldSides::Both => vec![0.5 * welded.thickness + leg / 3.0, -(0.5 * welded.thickness + leg / 3.0)],
-            WeldSides::One => vec![0.5 * welded.thickness + leg / 3.0],
+        let offsets: Vec<f64> = match (weld.lap, weld.sides) {
+            (true, _) => vec![leg / 3.0],
+            (false, WeldSides::Both) => vec![0.5 * welded.thickness + leg / 3.0, -(0.5 * welded.thickness + leg / 3.0)],
+            (false, WeldSides::One) => vec![0.5 * welded.thickness + leg / 3.0],
         };
+        let lift = if weld.lap { leg / 3.0 - 0.5 * welded.thickness } else { 0.0 };
         let steel = input.steels.iter().find(|s| s.id == host.steel).expect("validated");
         let shear = steel.e / (2.0 * (1.0 + steel.nu));
         let mut points = Vec::new();
@@ -264,7 +315,7 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
                 let sign = if offset > 0.0 { 1.0 } else { -1.0 };
                 let offset = offset + half;
                 let length = 0.5 * length;
-                let position = along(&model.nodes[*node as usize], &across, offset);
+                let position = along(&along(&model.nodes[*node as usize], &across, offset), &n, lift);
                 let Some((quad, foot)) = plates[master].foot(host, model, &position, 0.5) else {
                     return Err(format!("Weld \"{}\" runs off the edge of plate \"{}\"", weld.id, weld.to));
                 };
@@ -277,10 +328,15 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
                     WeldCriterion::Elliptical { transverse } => [steel.e * length, steel.e * length, steel.e * length / (transverse * transverse)],
                 };
                 let law = LinkLaw::Weld { stiffness, shape, strength: weld.strength * weld.throat * length };
-                let a = Attachment { carriers: vec![(*node, 1.0)], arm: [offset * across[0], offset * across[1], offset * across[2]] };
+                let a = Attachment { carriers: vec![(*node, 1.0)], arm: std::array::from_fn(|k| offset * across[k] + lift * n[k]) };
                 let b = Attachment { carriers: plates[master].carriers(quad, &foot), arm: foot.arm };
-                let middle = Attachment { carriers: plates[master].carriers(*node_quad, node_foot), arm: node_foot.arm };
-                let link = LinkElement::new(a, Some(b), [n, across, axis], law)?.with_across(Attachment::node(*node), middle);
+                let link = LinkElement::new(a, Some(b), [n, across, axis], law)?;
+                let link = if weld.lap {
+                    link
+                } else {
+                    let middle = Attachment { carriers: plates[master].carriers(*node_quad, node_foot), arm: node_foot.arm };
+                    link.with_across(Attachment::node(*node), middle)
+                };
                 points.push(WeldPoint { element: model.add(Element::Link(link)), position, length, side: sign });
             }
         }
@@ -416,6 +472,9 @@ fn build_contacts(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Mod
         for pair in bolt.plates.windows(2) {
             pairs.push((plate_index(input, &pair[0]), plate_index(input, &pair[1])));
         }
+    }
+    for weld in input.welds.iter().filter(|w| w.lap) {
+        pairs.push((plate_index(input, &weld.plate), plate_index(input, &weld.to)));
     }
     for pair in pairs.iter_mut() {
         *pair = (pair.0.min(pair.1), pair.0.max(pair.1));

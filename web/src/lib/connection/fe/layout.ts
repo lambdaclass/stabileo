@@ -1,22 +1,49 @@
 /**
- * A joint's typology laid out as the engine's finite element analysis takes it: the members as
- * stubs that begin where the connection does, the connection's plates and bolts placed in space
- * (`layouts.ts`), and the capacities the clause modules give. What joins what is found by the
- * engine from the geometry.
+ * A joint laid out as the engine's finite element analysis takes it: the members as stubs that
+ * begin where their connection does, each connection's plates and bolts placed in space
+ * (`layouts.ts`), every seam welded or bolted as its connection says, and the capacities the
+ * clause modules give. What touches what is found by the engine from the geometry.
  */
-import { MM, MPA, draftOf, type FeJointMember, type FeJointSpec } from './layout-kit';
-import { layBase, layEndPlate, layShearTab, laySplice } from './layouts';
+import { heldBy, type Connection } from '../../joint-study/connections';
+import { layLap, layTrussNode } from './layout-truss';
+import { forcesIn } from './walls';
+import { MPA, dot, draftOf, lowest, outOf, sameSection, splitClear, type FeJointMember, type FeJointSpec } from './layout-kit';
+import { layBasePlate, layCleat, layEndPlate, layFinPlate, laySplice, layWelded } from './layouts';
 import { layGusset } from './layout-gusset';
 import type { FeJointInput, FeSteel } from './types';
 
 export { outOf, type FeJointMember, type FeJointSpec } from './layout-kit';
 
-export type FeLayout = { input: FeJointInput } | { unsupportedKey: string };
+export type FeLayout =
+  | { input: FeJointInput; /** The members no connection holds and that carry nothing: they are left out of the model. */ left: number[] }
+  | { unsupportedKey: string; /** The member whose connection cannot be laid out. */ member?: number };
 
-const PLATE_STEEL = { fy: 240, fu: 370 };
+export const PLATE_STEEL = { fy: 240, fu: 370 };
+export const WELD_FEXX = 480;
 const E_STEEL = 210e6;
-const FEXX = 480;
 const WELD_PHI = 0.6;
+const WELD_LEG = 6e-3;
+
+/**
+ * The engine's control for joints, going on with the elastic stiffness through an iteration whose
+ * tangent is singular: a bolt in its hole holds nothing until it bears, so a joint loaded across
+ * starts free along the member it does not load.
+ */
+const JOINT_CONTROL = { firstStep: 0.2, maxStep: 0.25, minStep: 2e-3, maxIterations: 20, tolerance: 1e-4, elasticWhenSingular: true };
+
+function lay(d: ReturnType<typeof draftOf>, c: Connection): string | null {
+  switch (c.kind) {
+    case 'endPlate': return layEndPlate(d, c);
+    case 'welded': return layWelded(d, c);
+    case 'finPlate': return layFinPlate(d, c);
+    case 'splice': return laySplice(d, c);
+    case 'gusset': return layGusset(d, c);
+    case 'basePlate': return layBasePlate(d, c);
+    case 'trussNode': return layTrussNode(d, c);
+    case 'lap': return layLap(d, c);
+    case 'cleat': return layCleat(d, c);
+  }
+}
 
 export function jointFeLayout(spec: FeJointSpec): FeLayout {
   const steels = new Map<string, FeSteel>();
@@ -25,31 +52,51 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
     if (!steels.has(id)) steels.set(id, { id, e: E_STEEL, nu: 0.3, yieldStress: fy * MPA, ultimate: Math.max(fu, fy) * MPA });
     return id;
   };
-  const plateSteel = steel(PLATE_STEEL.fy, PLATE_STEEL.fu);
-  const base = spec.typology === 'basePinned' || spec.typology === 'baseFixed';
-  const role = (m: FeJointMember) => (spec.typology === 'gusset' ? m.kind === 'brace' : (m.kind === 'column') === base);
-  const main = spec.members.find((m) => m.id === spec.mainId) ?? spec.members.find(role) ?? spec.members[0];
-  if (!main?.section) return { unsupportedKey: 'jointFe.unsupported.section' };
-  const d = draftOf({ ...spec, members: spec.members.filter((m) => m.section) }, main, steel, plateSteel);
-  const refused = spec.typology === 'endPlate' || spec.typology === 'knee' || spec.typology === 'apex' ? layEndPlate(d, spec.typology)
-    : spec.typology === 'shearTab' ? layShearTab(d)
-    : spec.typology === 'splice' ? laySplice(d)
-    : spec.typology === 'gusset' ? layGusset(d)
-    : base ? layBase(d)
-    : 'jointFe.unsupported.typology';
-  if (refused) return { unsupportedKey: refused };
+  const plate = spec.plate ?? PLATE_STEEL;
+  if (spec.connections.length === 0) return { unsupportedKey: 'jointFe.unsupported.noConnection' };
+  const held = new Set<number>();
+  for (const c of spec.connections) for (const id of heldBy(c)) {
+    if (held.has(id)) return { unsupportedKey: 'jointFe.unsupported.twice', member: id };
+    held.add(id);
+    if (!spec.members.find((m) => m.id === id)?.section) return { unsupportedKey: 'jointFe.unsupported.section', member: id };
+  }
+  const d = draftOf({ ...spec, members: spec.members.filter((m) => m.section) }, steel, steel(plate.fy, plate.fu));
+  for (const c of spec.connections) {
+    if (heldBy(c).some((id) => d.members.some((m) => m.id === `m${id}`))) return { unsupportedKey: 'jointFe.unsupported.twice', member: c.member };
+    const refused = lay(d, c);
+    if (refused) {
+      const [key, about] = refused.split(':');
+      return { unsupportedKey: key!, member: about ? Number(about) : c.member };
+    }
+  }
+  const laid = (m: FeJointMember) => d.members.some((x) => x.id === `m${m.id}`);
+  for (const m of d.carriers) {
+    if (laid(m)) continue;
+    const mate = d.carriers.find((o) => o !== m && !laid(o) && dot(outOf(o), outOf(m)) < -0.95 && sameSection(o.section, m.section));
+    if (!mate) { d.members.push(d.stub(m)); continue; }
+    const split = splitClear(d.bolts, spec.origin, outOf(m));
+    d.members.push(d.stub(m, split), d.stub(mate, -split));
+  }
+  const bearers = d.carriers.filter((m) => !held.has(m.id));
+  const bearing = d.foundation ? null : `m${lowest(bearers.length ? bearers : d.carriers).id}`;
+  if (!d.foundation && d.carriers.length === 0) return { unsupportedKey: 'jointFe.unsupported.support' };
 
   const ids = new Map(spec.members.map((m) => [m.id, `m${m.id}`]));
   const used = new Set(d.members.map((m) => m.id));
-  const cases = spec.cases.map((c) => ({ id: c.id, forces: [...c.forces].filter(([id]) => used.has(ids.get(id) ?? '')).map(([id, forces]) => ({ member: ids.get(id)!, forces })) }));
+  const axesBy = new Map(spec.members.map((m) => [m.id, m.axes]));
+  const cases = spec.cases.map((c) => ({ id: c.id, forces: [...c.forces].filter(([id]) => used.has(ids.get(id) ?? '')).map(([id, forces]) => {
+    const turnedTo = d.turnedAxes.get(id);
+    return { member: ids.get(id)!, forces: turnedTo ? forcesIn(forces, axesBy.get(id)!, turnedTo) : forces };
+  }) }));
   return {
+    left: spec.members.filter((m) => !used.has(`m${m.id}`)).map((m) => m.id),
     input: {
       steels: [...steels.values()], members: d.members, plates: d.plates, bolts: d.bolts,
-      welds: { throat: Math.SQRT1_2 * spec.params.weldLeg * MM, strength: WELD_PHI * 0.6 * FEXX * MPA, criterion: { elliptical: { transverse: 1 } } },
-      foundation: d.foundation, bearing: d.bearing, cases, plateFactor: 0.9,
+      welds: { throat: Math.SQRT1_2 * WELD_LEG, strength: WELD_PHI * 0.6 * (spec.weldFexx ?? WELD_FEXX) * MPA, criterion: { elliptical: { transverse: 1 } } },
+      foundation: d.foundation, bearing, cases, plateFactor: 0.9,
       ...(d.seams.length ? { weldOverrides: d.seams } : {}),
       ...(spec.limitUpTo !== undefined ? { limitUpTo: spec.limitUpTo } : {}),
-      ...(spec.meshFactor !== undefined && spec.meshFactor !== 1 ? { options: { meshFactor: spec.meshFactor } } : {}),
+      options: { ...(spec.meshFactor !== undefined && spec.meshFactor !== 1 ? { meshFactor: spec.meshFactor } : {}), control: JOINT_CONTROL },
     },
   };
 }
