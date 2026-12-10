@@ -20162,6 +20162,14 @@ const ko: Translations = {
   'jointReport.evidence': "결과의 검증",
   'jointReport.evidence.method': "Celik 등(2008)이 제시한 Roache의 격자 수렴 지수, 안전계수 1.25. 네 번째 메쉬로 차수가 확인되고 세밀한 메쉬의 지수가 3 % 이하이면 검증된 것으로 봅니다.",
   'jointReport.ui.fig.evidence': "검증(평형, 수렴, 메쉬)",
+  'jointStudy.evidence.q.platePeak': "εPl의 국부 최댓값(참고용)",
+  'jointReport.working.peakStrain': "국부 최댓값 εPl,max = {peak} %: 참고용이며, 메쉬를 세분할수록 커지므로 한계와 비교하지 않습니다.",
+  'jointReport.working.averagedWeld': "용접선을 따라 Lm = {length} mm에 걸쳐 평균한 소성 변형률.",
+  'jointReport.working.averagedPlate': "플레이트 각 점 주변 Lm = {length} mm에 걸쳐 평균한 소성 변형률(EN 1993-1-5 C.8: 특이점의 변형률은 메쉬에 대해 수렴하지 않습니다).",
+  'jointStudy.steel.strainLength.hint': "용접 토우나 모서리의 한 점의 소성 변형률은 메쉬를 세분할수록 끝없이 커집니다. 검토하는 것은 각 점 주변 이 길이에 걸친 평균값입니다(비워 두면: 각 플레이트의 두께).",
+  'jointStudy.steel.strainLength.auto': "두께",
+  'jointStudy.steel.strainLength': "εPl 평균 길이",
+  'jointFe.field.averagedStrain': "평균 소성 변형률",
 };
 
 export default ko;

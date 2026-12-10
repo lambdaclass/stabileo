@@ -20162,6 +20162,14 @@ const id: Translations = {
   'jointReport.evidence': "Verifikasi hasil",
   'jointReport.evidence.method': "Indeks konvergensi grid Roache sebagaimana diberikan Celik dkk. (2008), faktor keamanan 1,25; terverifikasi bila orde dikonfirmasi oleh mesh keempat dan indeks pada mesh halus paling besar 3 %.",
   'jointReport.ui.fig.evidence': "Verifikasi (keseimbangan, konvergensi, mesh)",
+  'jointStudy.evidence.q.platePeak': "Puncak lokal εPl (sebagai informasi)",
+  'jointReport.working.peakStrain': "Puncak lokal εPl,max = {peak} %: sebagai informasi, tidak dibandingkan dengan batas karena terus bertambah saat mesh diperhalus.",
+  'jointReport.working.averagedWeld': "Regangan plastis dirata-ratakan sepanjang jalur las pada Lm = {length} mm.",
+  'jointReport.working.averagedPlate': "Regangan plastis dirata-ratakan pada Lm = {length} mm di sekitar setiap titik pelat (EN 1993-1-5 C.8: regangan pada titik singular tidak konvergen terhadap mesh).",
+  'jointStudy.steel.strainLength.hint': "Regangan plastis di satu titik pada kaki las atau sudut terus bertambah saat mesh diperhalus; yang diperiksa adalah rata-ratanya pada panjang ini di sekitar setiap titik (kosong: tebal masing-masing pelat).",
+  'jointStudy.steel.strainLength.auto': "tebal",
+  'jointStudy.steel.strainLength': "Panjang perataan εPl",
+  'jointFe.field.averagedStrain': "Regangan plastis rata-rata",
 };
 
 export default id;
