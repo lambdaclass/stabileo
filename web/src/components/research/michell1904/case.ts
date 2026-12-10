@@ -41,7 +41,7 @@ export function threePoint(divisions: number): Problem {
   return { g, left, right, load, rows, index, rhs, sign };
 }
 
-function column(p: Problem, [a, b, l]: [number, number, number]): [number, number][] {
+export function column(p: Problem, [a, b, l]: [number, number, number]): [number, number][] {
   const e = [(p.g.nodes[b][0] - p.g.nodes[a][0]) / l, (p.g.nodes[b][1] - p.g.nodes[a][1]) / l];
   const out: [number, number][] = [];
   for (const d of [0, 1]) {

@@ -11,6 +11,7 @@ import { translations as shape } from '../feher2026/strings';
 import { translations as heyman } from '../heyman1966/strings';
 import { translations as snap } from '../vella2024/strings';
 import { translations as cqc } from '../cqc1981/strings';
+import { translations as gilbert2003 } from '../gilbert2003/strings';
 import { translations as michell1904 } from '../michell1904/strings';
 import { translations as schek1974 } from '../schek1974/strings';
 import { translations as zheng2014 } from '../zheng2014/strings';
@@ -105,6 +106,7 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/mechanics/heyman-1966': [heyman],
   '/research/mechanics/vella-2024': [snap],
   '/research/benchmarks/cqc-1981': [cqc],
+  '/research/benchmarks/gilbert-2003': [gilbert2003],
   '/research/benchmarks/michell-1904': [michell1904],
   '/research/benchmarks/schek-1974': [schek1974],
   '/research/benchmarks/zheng-2014': [zheng2014],

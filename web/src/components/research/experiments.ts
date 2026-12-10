@@ -277,6 +277,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/michell-1904',
   },
   {
+    paperId: 'gilbert-2003', path: '/research/benchmarks/gilbert-2003',
+    name: 'Five million bars, one per cent of them', hook: "Member adding finds the full ground structure's optimum from a linear program a hundred times smaller.",
+    thumbnail: 'research-thumbs/gilbert-2003.svg', thumbnailAlt: 'A faint ground structure of candidate bars with the few member adding kept drawn over it', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/gilbert-2003',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
