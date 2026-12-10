@@ -387,6 +387,15 @@ let coarseMemo: { version: number; groups: unknown; loads: unknown; map: Map<num
  * for a whole bay: no mesher's mesh, and what "mesh before analysis" meshes. A fine mesh that came
  * with the model is kept, and so are shells carrying loads put on them by hand, which a new mesh would drop.
  */
+/** Whether a support or a nodal load sits on a node inside the plate's own mesh, which a new mesh would leave behind. */
+function pinnedInsideMesh(e: PlateEntry): boolean {
+  const inside = new Set(plateLoops(e.group).owned);
+  if (!inside.size) return false;
+  for (const sp of modelStore.supports.values()) if (inside.has(sp.nodeId)) return true;
+  for (const l of modelStore.loads) if ((l.type === 'nodal3d' || l.type === 'nodal') && inside.has((l.data as { nodeId: number }).nodeId)) return true;
+  return false;
+}
+
 export function coarseAsModelled(e: PlateEntry): boolean {
   if (!unifiedPlates() || !e.surface.meshed?.original) return false;
   if (!coarseMemo || coarseMemo.version !== modelStore.modelVersion || coarseMemo.groups !== modelStore.model.groups || coarseMemo.loads !== modelStore.loads) {
@@ -396,7 +405,7 @@ export function coarseAsModelled(e: PlateEntry): boolean {
   if (hit !== undefined) return hit;
   const limit = 1.5 * specOf(e).size;
   let coarse = false;
-  if (localLoadsOn(e) > 0) { coarseMemo.map.set(e.id, false); return false; }
+  if (localLoadsOn(e) > 0 || pinnedInsideMesh(e)) { coarseMemo.map.set(e.id, false); return false; }
   const ids = shellIdsOf(e.group);
   const shells = [...ids.quads.map((q) => modelStore.quads.get(q)?.nodes), ...ids.plates.map((q) => modelStore.plates.get(q)?.nodes)];
   for (const ns of shells) {
