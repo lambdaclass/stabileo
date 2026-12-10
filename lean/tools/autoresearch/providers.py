@@ -1,4 +1,4 @@
-"""OpenRouter, OpenAI-compatible vLLM, and ephemeral Vast.ai GPU provider clients."""
+"""Anthropic Messages API, OpenRouter, OpenAI-compatible vLLM, and legacy Vast.ai GPU provider clients."""
 
 from __future__ import annotations
 
@@ -80,6 +80,7 @@ def _sanitize_terminal_text(text: str) -> str:
 def _redact_secrets(text: str, extra_secrets: tuple[str, ...] = ()) -> str:
     redacted = _sanitize_terminal_text(text)
     candidates = [
+        os.environ.get("ANTHROPIC_API_KEY", ""),
         os.environ.get("VAST_API_KEY", ""),
         os.environ.get("OPENROUTER_API_KEY", ""),
         os.environ.get("HF_TOKEN", ""),
@@ -742,6 +743,308 @@ class VastGPUManager:
                 print(f"Warning: failed to write final GPU billing event: {bill_exc}", file=sys.stderr)
             if destroy_err is not None and not in_error:
                 raise destroy_err
+
+
+ANTHROPIC_API_VERSION = "2023-06-01"
+
+ANTHROPIC_CHECK_LEAN_TOOL: dict[str, Any] = {
+    "name": "check_lean",
+    "description": (
+        "Compile and kernel-verify a self-contained Lean 4.34.1 + Mathlib proof candidate. "
+        "Checks forbidden tokens, exact preservation of helper definitions and theorem signature, "
+        "`lake env lean` compilation, and `#print axioms` ⊆ [propext, Classical.choice, Quot.sound]. "
+        "Returns PASS when verified or exact compiler/hygiene diagnostics to fix."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "code": {
+                "type": "string",
+                "description": "Complete self-contained Lean 4 proof source (no markdown fences).",
+            }
+        },
+        "required": ["code"],
+    },
+}
+
+
+@dataclass(frozen=True)
+class ToolLoopTurn:
+    turn_index: int
+    prompt_tokens: int
+    completion_tokens: int
+    api_usd: float
+    candidate: str
+    verify_status: str
+    verify_ok: bool
+    verify_diagnostics: str
+    axioms: tuple[str, ...] | None = None
+
+
+class AnthropicClient:
+    """Minimal raw Anthropic Messages API client with ephemeral prompt caching and `check_lean` tool loop."""
+
+    def __init__(
+        self,
+        *,
+        model: str,
+        api_key: str,
+        base_url: str = "https://api.anthropic.com/v1",
+        input_usd_per_mtok: float = 2.0,
+        output_usd_per_mtok: float = 10.0,
+        cache_write_usd_per_mtok: float = 2.5,
+        cache_read_usd_per_mtok: float = 0.10,
+        http_fn: HttpFn = default_http_json,
+        should_continue: Callable[[], bool] | None = None,
+    ) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self.api_key = api_key
+        self.input_usd_per_mtok = input_usd_per_mtok
+        self.output_usd_per_mtok = output_usd_per_mtok
+        self.cache_write_usd_per_mtok = cache_write_usd_per_mtok
+        self.cache_read_usd_per_mtok = cache_read_usd_per_mtok
+        self._http = http_fn
+        self._should_continue = should_continue
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Content-Type": "application/json",
+            "x-api-key": self.api_key,
+            "anthropic-version": ANTHROPIC_API_VERSION,
+        }
+
+    def _usage_metrics(self, usage: dict[str, Any]) -> tuple[int, int, float]:
+        in_tok = int(usage.get("input_tokens") or 0)
+        cw_tok = int(usage.get("cache_creation_input_tokens") or 0)
+        cr_tok = int(usage.get("cache_read_input_tokens") or 0)
+        out_tok = int(usage.get("output_tokens") or 0)
+        usd = (
+            in_tok * self.input_usd_per_mtok
+            + cw_tok * self.cache_write_usd_per_mtok
+            + cr_tok * self.cache_read_usd_per_mtok
+            + out_tok * self.output_usd_per_mtok
+        ) / 1_000_000.0
+        return in_tok + cw_tok + cr_tok, out_tok, usd
+
+    def _post_messages(self, payload: dict[str, Any], timeout_s: float) -> dict[str, Any]:
+        url = f"{self.base_url}/messages"
+        try:
+            return self._http("POST", url, self._headers(), payload, timeout_s)
+        except ProviderError as exc:
+            raise ProviderError(_redact_secrets(str(exc), (self.api_key,)), status_code=exc.status_code) from exc
+
+    def chat(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        temperature: float = 1.0,
+        top_p: float | None = None,
+        max_tokens: int = 16384,
+        timeout_s: float = 300.0,
+    ) -> CompletionResult:
+        system_parts: list[str] = []
+        anth_messages: list[dict[str, Any]] = []
+        for msg in messages:
+            role = str(msg.get("role") or "user")
+            content = msg.get("content", "")
+            if role == "system":
+                if isinstance(content, str) and content.strip():
+                    system_parts.append(content)
+            else:
+                anth_messages.append({"role": role, "content": content})
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "messages": anth_messages,
+        }
+        if system_parts:
+            payload["system"] = [
+                {
+                    "type": "text",
+                    "text": "\n\n".join(system_parts),
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ]
+        if temperature is not None:
+            payload["temperature"] = temperature
+        if top_p is not None and top_p < 1.0:
+            payload["top_p"] = top_p
+
+        data = self._post_messages(payload, timeout_s)
+        blocks = data.get("content") or []
+        text_parts: list[str] = []
+        thinking_chars = 0
+        for blk in blocks:
+            if not isinstance(blk, dict):
+                continue
+            btype = blk.get("type")
+            if btype == "text":
+                text_parts.append(str(blk.get("text") or ""))
+            elif btype == "thinking":
+                thinking_chars += len(str(blk.get("thinking") or ""))
+        prompt_tokens, completion_tokens, api_usd = self._usage_metrics(data.get("usage") or {})
+        return CompletionResult(
+            content="\n".join(p for p in text_parts if p),
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            api_usd=api_usd,
+            reasoning_chars=thinking_chars,
+        )
+
+    def prove_with_tool_loop(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        verify_candidate_fn: Callable[[str], Any],
+        extract_candidate_fn: Callable[[str], str],
+        on_turn_fn: Callable[[ToolLoopTurn], bool] | None = None,
+        max_turns: int = 12,
+        max_tokens: int = 16384,
+        timeout_s: float = 300.0,
+    ) -> list[ToolLoopTurn]:
+        """Run a multi-turn raw Messages API loop with a single `check_lean` tool."""
+        turns: list[ToolLoopTurn] = []
+        messages: list[dict[str, Any]] = [{"role": "user", "content": user_prompt}]
+        system_blocks = [
+            {
+                "type": "text",
+                "text": system_prompt,
+                "cache_control": {"type": "ephemeral"},
+            }
+        ]
+        tools = [{**ANTHROPIC_CHECK_LEAN_TOOL, "cache_control": {"type": "ephemeral"}}]
+
+        for turn_idx in range(1, max(1, max_turns) + 1):
+            if self._should_continue is not None and not self._should_continue():
+                break
+            payload: dict[str, Any] = {
+                "model": self.model,
+                "max_tokens": max_tokens,
+                "system": system_blocks,
+                "tools": tools,
+                "messages": list(messages),
+            }
+            data = self._post_messages(payload, timeout_s)
+            blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
+            prompt_tokens, completion_tokens, api_usd = self._usage_metrics(data.get("usage") or {})
+
+            tool_uses = [b for b in blocks if b.get("type") == "tool_use" and b.get("name") == "check_lean"]
+            if tool_uses:
+                messages.append({"role": "assistant", "content": blocks})
+                tool_results: list[dict[str, Any]] = []
+                stop_now = False
+                for idx, tu in enumerate(tool_uses):
+                    tu_in = tu.get("input") or {}
+                    raw_code = str(tu_in.get("code") or "") if isinstance(tu_in, dict) else ""
+                    candidate = extract_candidate_fn(raw_code) if "```" in raw_code else raw_code.strip()
+                    vr = verify_candidate_fn(candidate)
+                    turn = ToolLoopTurn(
+                        turn_index=turn_idx,
+                        prompt_tokens=prompt_tokens if idx == 0 else 0,
+                        completion_tokens=completion_tokens if idx == 0 else 0,
+                        api_usd=api_usd if idx == 0 else 0.0,
+                        candidate=candidate,
+                        verify_status=vr.status,
+                        verify_ok=bool(vr.ok),
+                        verify_diagnostics=str(vr.diagnostics or ""),
+                        axioms=vr.axioms,
+                    )
+                    turns.append(turn)
+                    keep_going = True if on_turn_fn is None else bool(on_turn_fn(turn))
+                    if vr.ok:
+                        return turns
+                    if not keep_going:
+                        stop_now = True
+                    diag = (vr.diagnostics or vr.status)[:4000]
+                    tool_results.append(
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": str(tu.get("id") or f"call_{turn_idx}_{idx}"),
+                            "content": f"FAIL ({vr.status}):\n{diag}",
+                            "is_error": True,
+                        }
+                    )
+                if stop_now:
+                    break
+                messages.append({"role": "user", "content": tool_results})
+                continue
+
+            # No `check_lean` tool call: inspect any plain-text ```lean``` candidate.
+            text_out = "\n".join(str(b.get("text") or "") for b in blocks if b.get("type") == "text")
+            candidate = extract_candidate_fn(text_out)
+            if candidate.strip():
+                vr = verify_candidate_fn(candidate)
+                turn = ToolLoopTurn(
+                    turn_index=turn_idx,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    api_usd=api_usd,
+                    candidate=candidate,
+                    verify_status=vr.status,
+                    verify_ok=bool(vr.ok),
+                    verify_diagnostics=str(vr.diagnostics or ""),
+                    axioms=vr.axioms,
+                )
+                turns.append(turn)
+                keep_going = True if on_turn_fn is None else bool(on_turn_fn(turn))
+                if vr.ok or not keep_going:
+                    break
+                messages.append({"role": "assistant", "content": blocks})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Verification failed ({vr.status}):\n{(vr.diagnostics or '')[:4000]}\n\n"
+                            "Fix every error and verify by calling the `check_lean` tool."
+                        ),
+                    }
+                )
+            else:
+                turn = ToolLoopTurn(
+                    turn_index=turn_idx,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    api_usd=api_usd,
+                    candidate="",
+                    verify_status="lean_error",
+                    verify_ok=False,
+                    verify_diagnostics="Model returned neither a `check_lean` tool call nor a Lean proof block.",
+                )
+                turns.append(turn)
+                if on_turn_fn is not None and not on_turn_fn(turn):
+                    break
+                messages.append({"role": "assistant", "content": blocks or [{"type": "text", "text": text_out}]})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": "Call the `check_lean` tool with the complete Lean 4 proof source (zero `sorry`).",
+                    }
+                )
+        return turns
+
+
+def make_anthropic_client(
+    preset: ModelPreset,
+    model: str,
+    http_fn: HttpFn = default_http_json,
+    should_continue: Callable[[], bool] | None = None,
+) -> AnthropicClient:
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not api_key:
+        raise ProviderError("ANTHROPIC_API_KEY environment variable is required for Anthropic presets")
+    return AnthropicClient(
+        base_url=preset.base_url or "https://api.anthropic.com/v1",
+        model=model,
+        api_key=api_key,
+        input_usd_per_mtok=preset.input_usd_per_mtok,
+        output_usd_per_mtok=preset.output_usd_per_mtok,
+        cache_write_usd_per_mtok=preset.cache_write_usd_per_mtok,
+        cache_read_usd_per_mtok=preset.cache_read_usd_per_mtok,
+        http_fn=http_fn,
+        should_continue=should_continue,
+    )
 
 
 def make_openrouter_client(preset: ModelPreset, model: str, http_fn: HttpFn = default_http_json) -> OpenAICompatClient:

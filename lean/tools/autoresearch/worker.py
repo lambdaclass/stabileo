@@ -188,10 +188,11 @@ def execute_claimed_run(
     preset = PRESETS[preset_name]
     problems = parse_open_problems(lean_root / "structlean" / "OPEN_PROBLEMS.md")
     by_id = {p.problem_id.upper(): p for p in problems}
-    useful_path = lean_root / "structlean" / "USEFUL_TARGETS.md"
-    if useful_path.is_file():
-        for prob in parse_open_problems(useful_path):
-            by_id.setdefault(prob.problem_id.upper(), prob)
+    for extra_name in ("USEFUL_TARGETS.md", "PACK_V3_USEFUL.md"):
+        extra_path = lean_root / "structlean" / extra_name
+        if extra_path.is_file():
+            for prob in parse_open_problems(extra_path):
+                by_id.setdefault(prob.problem_id.upper(), prob)
     target_key = str(run["problem"]).upper()
     if target_key == "ALL":
         target_problems = problems
