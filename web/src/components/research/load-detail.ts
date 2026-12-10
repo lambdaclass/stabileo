@@ -17,6 +17,7 @@ export const researchDetails: Record<string, () => Promise<{ default: Component 
   '/research/optimisation/fairclough-2026': () => import('./fairclough2026/FaircloughPage.svelte'),
   '/research/benchmarks/newmark-1959': () => import('./newmark1959/NewmarkPage.svelte'),
   '/research/benchmarks/cqc-1981': () => import('./cqc1981/CqcPage.svelte'),
+  '/research/benchmarks/bathe-dvorkin-1986': () => import('./batheDvorkin1986/BatheDvorkin1986Page.svelte'),
   '/research/benchmarks/bucalem-1993': () => import('./bucalem1993/BucalemPage.svelte'),
   '/research/benchmarks/bathe-dvorkin-1985': () => import('./batheDvorkin1985/BatheDvorkinPage.svelte'),
   '/research/benchmarks/batoz-1980': () => import('./batoz1980/BatozPage.svelte'),
