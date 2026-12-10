@@ -25,9 +25,12 @@ import { settle } from '../joint-study/settle';
 import { feSectionOf } from '../joint-study/sections';
 import { partForces, partsOf } from '../joint-study/parts';
 import { templateStudy, type JointTemplate } from '../joint-study/scratch';
-import { JOINT_STUDIES_SCHEMA_VERSION, type Forces6, type JointCase, type JointStudy, type StudyMember } from '../joint-study/study';
+import { JOINT_STUDIES_SCHEMA_VERSION, type Forces6, type JointCase, type JointRates, type JointShot, type JointStudy, type StudyMember } from '../joint-study/study';
+import { DEFAULT_RATES } from '../joint-study/report/bom';
 import type { JointRun } from '../joint-study/run';
 import { heldBy } from '../joint-study/connections';
+import { provideMemoriaElements } from '../report/memoria/extra';
+import { jointStudyElements } from '../joint-study/report/memoria-rows';
 
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -123,8 +126,10 @@ function stored(): JointStudy[] {
 }
 
 function write(studies: JointStudy[]): void {
-  modelStore.model.jointStudies = studies.length ? { version: JOINT_STUDIES_SCHEMA_VERSION, studies } : undefined;
+  const rates = modelStore.model.jointStudies?.rates;
+  modelStore.model.jointStudies = studies.length ? { version: JOINT_STUDIES_SCHEMA_VERSION, studies, ...(rates ? { rates } : {}) } : undefined;
 }
+
 
 let runs = $state.raw(new Map<number, JointRun>());
 let inHand = $state<number | null>(null);
@@ -165,6 +170,33 @@ export const jointStudies = {
     write([...stored(), study]);
     inHand = study.id;
     return study.id;
+  },
+
+  /** What making a joint costs per unit, for the reports; the defaults until the engineer sets them. */
+  rates(): JointRates { return modelStore.model.jointStudies?.rates ?? DEFAULT_RATES; },
+  setRates(rates: JointRates): void {
+    const stored = modelStore.model.jointStudies;
+    if (stored) modelStore.model.jointStudies = { ...stored, rates };
+  },
+
+  /** Keep a view of the joint for its report. */
+  addShot(id: number, shot: Omit<JointShot, 'id'>): string {
+    const study = this.get(id);
+    if (!study) return '';
+    const taken = new Set((study.gallery ?? []).map((g) => g.id));
+    let k = (study.gallery?.length ?? 0) + 1;
+    while (taken.has(`v${k}`)) k++;
+    const made = { ...shot, id: `v${k}` };
+    this.update(id, { gallery: [...(study.gallery ?? []), made] });
+    return made.id;
+  },
+  removeShot(id: number, shotId: string): void {
+    const study = this.get(id);
+    if (study?.gallery) this.update(id, { gallery: study.gallery.filter((g) => g.id !== shotId) });
+  },
+  renameShot(id: number, shotId: string, caption: string): void {
+    const study = this.get(id);
+    if (study?.gallery) this.update(id, { gallery: study.gallery.map((g) => (g.id === shotId ? { ...g, caption } : g)) });
   },
 
   update(id: number, patch: Partial<JointStudy>): void {
@@ -278,3 +310,5 @@ export const jointStudies = {
     inHand = null;
   },
 };
+
+provideMemoriaElements(jointStudyElements);
