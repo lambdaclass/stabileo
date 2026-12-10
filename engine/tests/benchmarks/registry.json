@@ -3319,6 +3319,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "bathe-dvorkin-1985",
+      "files": [
+        "engine/tests/benchmarks/bathe_dvorkin_1985.json",
+        "engine/tests/benchmarks/bathe_dvorkin_1985.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Central deflection coefficient w D / (q a^4) of the hard simply supported square plate, t/a = 0.1",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Reissner-Mindlin series for the simply supported plate, the problem of Bathe & Dvorkin (1985), Int. J. Numer. Methods Eng. 21(2), 367-383, DOI 10.1002/nme.1620210213",
+              "location": "research/benchmarks/bathe-dvorkin-1985/reference-results/closed-form.json /0.1/mindlin",
+              "value": 0.004272842240759619,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.002,
+            "justification": "Discretisation error of the 32 x 32 MITC4 mesh at every thickness (observed 3.1e-4).",
+            "evidence": "research/benchmarks/bathe-dvorkin-1985/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bathe_dvorkin_1985.rs",
+              "pattern": "worst_mindlin,\\s*(2e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py sums the series in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds bathe-dvorkin-1985"
+          }
+        }
+      ]
     }
   ]
 }
