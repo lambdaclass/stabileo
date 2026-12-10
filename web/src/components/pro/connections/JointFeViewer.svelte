@@ -17,6 +17,7 @@
   import { buildJointLoads, jointSize } from '../../../lib/three/joint-fe-loads';
   import ContourLegend from '../../viewport/ContourLegend.svelte';
   import { t } from '../../../lib/i18n';
+  import { ink } from '../../../lib/theme/ink';
 
   let { geometry, result = null, view, legendTitle = '', legendUnit = '', fitLabel, ariaLabel, height = '24rem', focus = null, loads = null, onkeep, picking = false, onpick, marker = null }: {
     /** A click on a plate tells which, where and on which face; the view waits for one while `picking`. */
@@ -80,7 +81,31 @@
     const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     onpick({ plate: hit.object.parent!.name, point: [hit.point.x, hit.point.y, hit.point.z], normal: [normal.x, normal.y, normal.z] });
   }
-  function down(event: PointerEvent) { pressed = { x: event.clientX, y: event.clientY }; }
+  /** The weld under the pointer, named by how it is laid, and where to show it. */
+  const keyColours = $derived.by(() => { void theme; return { fillet: ink('#e0a030'), butt: ink('#c2702e') }; });
+  let hovered = $state<{ text: string; x: number; y: number } | null>(null);
+  let hovering = 0;
+  function describeWeld(id: string): string | null {
+    const fillet = geometry.welds.find((w) => w.id === id);
+    if (fillet) return `${t('jointStudy.weld.fillet')} · ${t('jointStudy.weld.leg')} ${Math.round(fillet.throat * Math.SQRT2 * 1000)} mm · ${t(fillet.sides === 'both' ? 'jointStudy.weld.bothSides' : 'jointStudy.weld.oneSide')}`;
+    return geometry.butts?.some((w) => w.id === id) ? t('jointStudy.weld.butt') : null;
+  }
+  function hover(event: PointerEvent) {
+    if (pressed || event.buttons || !renderer || !group) { hovered = null; return; }
+    const { clientX, clientY } = event;
+    cancelAnimationFrame(hovering);
+    hovering = requestAnimationFrame(() => {
+      if (!renderer || !group) return;
+      const box = renderer.domElement.getBoundingClientRect();
+      caster.setFromCamera(new THREE.Vector2(((clientX - box.left) / box.width) * 2 - 1, -((clientY - box.top) / box.height) * 2 + 1), camera);
+      const hit = caster.intersectObjects(group.children, true).find((h) => (h.object as THREE.Mesh).isMesh && (h.object as THREE.Mesh).material && ((h.object as THREE.Mesh).material as THREE.Material).opacity > 0.5);
+      const weld = hit?.object.parent?.userData.weld ? hit.object.parent.name : null;
+      const text = weld ? describeWeld(weld) : null;
+      hovered = text ? { text, x: clientX - box.left, y: clientY - box.top } : null;
+    });
+  }
+  function leave() { cancelAnimationFrame(hovering); hovered = null; }
+  function down(event: PointerEvent) { pressed = { x: event.clientX, y: event.clientY }; hovered = null; }
   function up(event: PointerEvent) {
     const was = pressed;
     pressed = null;
@@ -156,6 +181,8 @@
     resizeWatch.observe(container);
     renderer.domElement.addEventListener('pointerdown', down);
     renderer.domElement.addEventListener('pointerup', up);
+    renderer.domElement.addEventListener('pointermove', hover);
+    renderer.domElement.addEventListener('pointerleave', leave);
     mounted = true;
   });
 
@@ -165,6 +192,9 @@
     themeWatch?.disconnect();
     renderer?.domElement.removeEventListener('pointerdown', down);
     renderer?.domElement.removeEventListener('pointerup', up);
+    renderer?.domElement.removeEventListener('pointermove', hover);
+    renderer?.domElement.removeEventListener('pointerleave', leave);
+    cancelAnimationFrame(hovering);
     if (group) disposeJointGroup(group);
     if (mark) { mark.geometry.dispose(); (mark.material as THREE.Material).dispose(); }
     controls?.dispose();
@@ -227,6 +257,13 @@
     {#each Object.keys(VIEWS) as View[] as v (v)}<button type="button" onclick={() => fit(v)} title={t(`view.preset.${v}`)} data-testid="joint-fe-view-{v}">{t(`view.preset.${v}`)}</button>{/each}
     {#if onkeep}<button type="button" class="jfv-keep" onclick={() => { const v = viewpoint(); if (v) onkeep(v); }} title={t('jointReport.keepView.hint')} data-testid="joint-fe-keep">◉ {t('jointReport.keepView')}</button>{/if}
   </div>
+  {#if hovered}<div class="jfv-tip" style:left="{hovered.x + 12}px" style:top="{hovered.y + 12}px" data-testid="joint-fe-weld-tip">{hovered.text}</div>{/if}
+  {#if !result && (geometry.welds.length || geometry.butts?.length)}
+    <div class="jfv-key" data-testid="joint-fe-weld-key">
+      {#if geometry.welds.length}<span><i style:background={keyColours.fillet}></i>{t('jointStudy.weld.fillet')}</span>{/if}
+      {#if geometry.butts?.length}<span><i style:background={keyColours.butt}></i>{t('jointStudy.weld.butt')}</span>{/if}
+    </div>
+  {/if}
   {#if result}
     <ContourLegend title={legendTitle} unit={legendUnit} min={view.range.min} max={view.range.max} />
   {/if}
@@ -263,5 +300,9 @@
   .jfv-views button { font: inherit; font-size: 0.7rem; padding: 3px 8px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: color-mix(in srgb, var(--st-surface) 90%, transparent); color: var(--st-text-2); cursor: pointer; }
   .jfv-views button:hover { background: var(--st-surface-3); color: var(--st-text); }
   .jfv-views .jfv-keep { margin-left: 6px; }
+  .jfv-key { position: absolute; right: 8px; bottom: 8px; z-index: 10; display: flex; gap: 10px; padding: 3px 8px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: color-mix(in srgb, var(--st-surface) 90%, transparent); color: var(--st-text-2); font-size: 0.7rem; pointer-events: none; }
+  .jfv-key span { display: inline-flex; align-items: center; gap: 5px; }
+  .jfv-key i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgb(0 0 0 / 0.35); }
+  .jfv-tip { position: absolute; z-index: 11; pointer-events: none; padding: 3px 8px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: color-mix(in srgb, var(--st-surface) 94%, transparent); color: var(--st-text); font-size: 0.72rem; white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); }
   .jfv-views button:focus-visible, .jfv-fit:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
 </style>

@@ -9,6 +9,7 @@
 import { colourFor } from '../../three/colour-maps';
 import { deformationScale, fieldRange, partRatio, plateField, type JointFeField } from '../../three/joint-fe-meshes';
 import type { FeCaseResult, FeJointGeometry, FeWeldResult, Vec3 } from '../../connection/fe/types';
+import { weldFacesOf, weldSolids } from '../../connection/fe/weld-shape';
 
 export type FigureView = 'iso' | 'front' | 'top' | 'right' | 'x' | 'y' | 'z';
 
@@ -44,6 +45,7 @@ type Face = { points: Vec3[]; fill: string; stroke: string; width: number; depth
 type Mark = { at: Vec3; text: string };
 
 const STEEL = [0xb8c4cf, 0x8fb4d9, 0x5d6b78, 0xe0a030, 0x9aa0a6];
+const BUTT = 0xc2702e;
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 function shade(colour: number, k: number, mono: boolean): string {
   const r = (colour >> 16) & 255, g = (colour >> 8) & 255, b = colour & 255;
@@ -95,14 +97,17 @@ function boltFaces(b: FeJointGeometry['bolts'][number], mono: boolean): Omit<Fac
   return out;
 }
 
-/** A weld along its seam: a thin band across the seam, as wide as the weld's leg. */
-function weldFaces(w: FeJointGeometry['welds'][number], toward: Vec3, mono: boolean): Omit<Face, 'depth'>[] {
-  const along = unit(sub(w.until, w.from));
-  let across = cross(along, toward);
-  if (Math.hypot(...across) < 1e-6) across = cross(along, [0, 0, 1]);
-  across = unit(across);
-  const half = Math.max(w.throat * Math.SQRT2, 0.004) / 2;
-  return [{ points: [add(w.from, across, half), add(w.until, across, half), add(w.until, across, -half), add(w.from, across, -half)], fill: mono ? '#555' : hex(STEEL[3]!), stroke: 'none', width: 0, part: w.id }];
+/** The welds as the beads and collars they are laid as, each face lit by its own slope. */
+function weldFaces(geometry: FeJointGeometry, mono: boolean, fill?: (id: string) => string): Omit<Face, 'depth'>[] {
+  const stroke = mono ? '#222' : '#1d2731', out: Omit<Face, 'depth'>[] = [];
+  for (const solid of weldSolids(geometry)) {
+    const colour = solid.kind === 'butt' ? BUTT : STEEL[3]!;
+    for (const points of weldFacesOf(solid)) {
+      const n = cross(sub(points[1]!, points[0]!), sub(points[2]!, points[0]!));
+      out.push({ points, fill: fill?.(solid.id) ?? shade(colour, lit(n), mono), stroke, width: 0.25, part: solid.id });
+    }
+  }
+  return out;
 }
 
 function blockFaces(b: NonNullable<FeJointGeometry['block']>, mono: boolean): Omit<Face, 'depth'>[] {
@@ -165,8 +170,7 @@ export function modelFigure(geometry: FeJointGeometry, from: Vec3, style: Figure
   const faces: Omit<Face, 'depth'>[] = [];
   for (const p of geometry.plates) faces.push(...slab(p, isMember(memberOf(p.part)) ? STEEL[0]! : STEEL[1]!, mono));
   for (const b of geometry.bolts) faces.push(...boltFaces(b, mono));
-  const { toward } = cameraOf(from);
-  for (const w of geometry.welds) faces.push(...weldFaces(w, toward, mono));
+  faces.push(...weldFaces(geometry, mono));
   if (geometry.block) faces.push(...blockFaces(geometry.block, mono));
   const frame = frameOf(faces.flatMap((f) => f.points), from, style, view);
   return render(faces, endMarks(geometry, style.labels), frame, style);
@@ -270,8 +274,7 @@ export function resultFigure(geometry: FeJointGeometry, result: FeCaseResult, fr
     }
   }
   for (const b of geometry.bolts) for (const f of boltFaces(b, mono)) faces.push(status ? { ...f, fill: statusFill(partRatio(result, b.id)) } : f);
-  const { toward } = cameraOf(from);
-  for (const w of geometry.welds) for (const f of weldFaces(w, toward, mono)) faces.push(status ? { ...f, fill: statusFill(partRatio(result, w.id)) } : f);
+  faces.push(...weldFaces(geometry, mono, status ? (id) => statusFill(partRatio(result, id)) : undefined));
   if (geometry.block) faces.push(...blockFaces(geometry.block, mono));
   const frame = frameOf(faces.flatMap((f) => f.points), from, { ...style, width: style.width - 60 }, view);
   const key = status ? statusKey(style, ok, near, bad) : legend(style, range, options.unit ?? unitOf(options.field as JointFeField), options.title ?? '', mono);

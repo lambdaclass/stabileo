@@ -131,6 +131,28 @@ describe('the joint before the analysis', () => {
     expect(weld.min.z).toBeCloseTo(0, 6);
     expect(weld.max.z).toBeCloseTo(0.1, 6);
   });
+
+  it('lays a fillet welded on both sides as a bead on each face of the plate, in the corner with the other', () => {
+    const weld = group.children.find((c) => c.name === 'm1/web>endPlate')!;
+    expect(weld.userData.weld).toBe('fillet');
+    const beads = weld.children.filter((c) => (c as THREE.Mesh).isMesh).map((c) => box(c));
+    expect(beads).toHaveLength(2);
+    const leg = 0.004 * Math.SQRT2;
+    expect(beads.map((b) => b.min.y + b.max.y).sort((a, b) => a - b).map(Math.sign)).toEqual([-1, 1]);
+    for (const b of beads) {
+      expect(b.max.x).toBeCloseTo(0.19, 6);
+      expect(b.max.x - b.min.x).toBeGreaterThan(leg - 1e-9);
+    }
+  });
+
+  it('draws a seam welded in full penetration as its own collar, apart from the fillets', () => {
+    const butted = buildJointPreview({ ...geometry, welds: [], butts: [{ id: 'm1/web>endPlate', plate: 'm1/web', to: 'endPlate', from: [0.2, 0, 0], until: [0.2, 0, 0.1] }] });
+    const weld = butted.children.find((c) => c.name === 'm1/web>endPlate')!;
+    expect(weld.userData.weld).toBe('butt');
+    const extent = box(weld);
+    expect(extent.min.y).toBeLessThan(-0.005);
+    expect(extent.max.y).toBeGreaterThan(0.005);
+  });
 });
 
 describe('the joint under a combination', () => {
@@ -164,6 +186,15 @@ describe('the joint under a combination', () => {
     const lines = (mesh: boolean) => (buildJointResult(geometry, result, view({ mesh })).children.find((c) => c.name === 'm1/web')!.children.find((c) => (c as THREE.LineSegments).isLineSegments) as THREE.LineSegments).geometry.getIndex()!.count;
     expect(lines(false)).toBe(6 * 4 + 6 * 2);
     expect(lines(true)).toBe(7 * 4 + 6 * 2);
+  });
+
+  it('draws the plates\' edges where they stood, faint, under a shape drawn larger than it moved, and not under the true one', () => {
+    const outline = (g: THREE.Group) => g.children.find((c) => c.name === 'undeformed');
+    const ghost = outline(buildJointResult(geometry, result, view({ deformation: 50 })))!;
+    expect(ghost.children).toHaveLength(geometry.plates.length);
+    expect(ghost.children.every((c) => (c as THREE.LineSegments).isLineSegments)).toBe(true);
+    expect(((ghost.children[0] as THREE.LineSegments).material as THREE.LineBasicMaterial).opacity).toBeLessThan(0.5);
+    expect(outline(buildJointResult(geometry, result, view({ deformation: 1 })))).toBeUndefined();
   });
 
   it('paints bolts and welds by their ratio on the utilization field, and marks only the failing ones otherwise', () => {

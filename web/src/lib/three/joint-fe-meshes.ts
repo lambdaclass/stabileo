@@ -1,15 +1,17 @@
 /**
  * A joint's finite element model as three.js objects. Before the analysis, the plates are solids
  * cut from their outlines; after it, they are their meshes given thickness, displaced by the
- * deformation and painted with a field. Bolts are shanks with a head and a nut, welds are bars
- * along their seams. Store-free: the viewer owns the scene.
+ * deformation and painted with a field. Bolts are shanks with a head and a nut, welds are the
+ * beads and collars they are laid as (`weld-shape`). Store-free: the viewer owns the scene.
  */
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { colourFor } from './colour-maps';
 import { COLORS } from './selection-helpers';
 import { ink3 } from '../theme/ink';
 import { CONCRETE_FIELDS, blockPreview, blockRange, blockResult, isConcreteField } from './joint-fe-block';
-import type { FeAnalysis, FeBoltGeometry, FeCaseResult, FeFilletGeometry, FeJointGeometry, FePlateGeometry, FePlateResult, FeWeldGeometry, Vec3 } from '../connection/fe/types';
+import type { FeAnalysis, FeBoltGeometry, FeCaseResult, FeFilletGeometry, FeJointGeometry, FePlateGeometry, FePlateResult, Vec3 } from '../connection/fe/types';
+import { weldSolids, type WeldSolid } from '../connection/fe/weld-shape';
 
 export const JOINT_FE_FIELDS = ['stress', 'plasticStrain', 'averagedStrain', 'utilization', 'displacement', 'contactPressure', ...CONCRETE_FIELDS] as const;
 export type JointFeField = (typeof JOINT_FE_FIELDS)[number];
@@ -81,6 +83,7 @@ const steel = () => COLORS.frame;
 const connectionSteel = () => ink3(0x8fb4d9);
 const fastener = () => ink3(0x5d6b78);
 const weldMetal = () => ink3(0xe0a030);
+const buttMetal = () => ink3(0xc2702e);
 const edge = () => ink3(0x1d2731);
 const failing = () => COLORS.nodeSelected;
 
@@ -177,8 +180,34 @@ function boltSolid(bolt: FeBoltGeometry, head: THREE.Vector3, end: THREE.Vector3
   return group;
 }
 
-function weldBar(weld: FeWeldGeometry, from: THREE.Vector3, until: THREE.Vector3, colour: number): THREE.Mesh | null {
-  return bar(from, until, Math.max(weld.throat, 0.003) * 0.6, 6, colour);
+/**
+ * The welds as solids, one group per weld named after it: both fillets of a seam welded on both
+ * sides together. `shift` moves each end of a seam, for the deformed shape; `colour` paints a weld.
+ */
+function weldGroups(geometry: FeJointGeometry, colour: (solid: WeldSolid) => number, shift?: (point: Vec3, plate: string) => THREE.Vector3): THREE.Object3D[] {
+  const seams = new Map([...geometry.welds, ...(geometry.butts ?? [])].map((w) => [w.id, w]));
+  const groups = new Map<string, THREE.Group>();
+  for (const solid of weldSolids(geometry)) {
+    const seam = seams.get(solid.id)!;
+    const moves = shift ? [shift(seam.from, seam.plate), shift(seam.until, seam.plate)] : null;
+    const [p, q] = solid.sections.map((section, end) => section.map((x) => (moves ? v3(x).add(moves[end]!) : v3(x))));
+    const n = p!.length, positions: number[] = [];
+    const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    for (let k = 1; k < n - 1; k++) { tri(p![0]!, p![k + 1]!, p![k]!); tri(q![0]!, q![k]!, q![k + 1]!); }
+    for (let k = 0; k < n; k++) {
+      const j = (k + 1) % n;
+      tri(p![k]!, p![j]!, q![j]!); tri(p![k]!, q![j]!, q![k]!);
+    }
+    const shape = new THREE.BufferGeometry();
+    shape.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    const smooth = toCreasedNormals(shape, Math.PI / 5);
+    shape.dispose();
+    let group = groups.get(solid.id);
+    if (!group) { group = new THREE.Group(); group.name = solid.id; group.userData.weld = solid.kind; groups.set(solid.id, group); }
+    group.add(new THREE.Mesh(smooth, new THREE.MeshLambertMaterial({ color: colour(solid), side: THREE.DoubleSide })));
+    group.add(new THREE.LineSegments(new THREE.EdgesGeometry(smooth, 40), new THREE.LineBasicMaterial({ color: edge(), transparent: true, opacity: 0.55 })));
+  }
+  return [...groups.values()];
 }
 
 /** The joint as assembled, before any analysis. */
@@ -187,7 +216,7 @@ export function buildJointPreview(geometry: FeJointGeometry): THREE.Group {
   for (const plate of geometry.plates) group.add(plateSolid(plate, plate.part === plate.id ? connectionSteel() : steel()));
   for (const fillet of geometry.fillets ?? []) group.add(filletSolid(fillet, steel()));
   for (const bolt of geometry.bolts) group.add(boltSolid(bolt, v3(bolt.head), v3(bolt.end), fastener()));
-  for (const weld of geometry.welds) { const b = weldBar(weld, v3(weld.from), v3(weld.until), weldMetal()); if (b) { b.name = weld.id; group.add(b); } }
+  for (const weld of weldGroups(geometry, (w) => (w.kind === 'butt' ? buttMetal() : weldMetal()))) group.add(weld);
   if (geometry.block) group.add(blockPreview(geometry.block));
   return group;
 }
@@ -245,6 +274,25 @@ function plateResultMesh(plate: FePlateResult, shape: FePlateGeometry | undefine
   return group;
 }
 
+/**
+ * The plates' edges where they stand before the analysis, faint: the reference a deformed shape
+ * drawn many times larger than it is is read against.
+ */
+function undeformedOutline(geometry: FeJointGeometry): THREE.Object3D {
+  const group = new THREE.Group();
+  group.name = 'undeformed';
+  const material = new THREE.LineBasicMaterial({ color: edge(), transparent: true, opacity: 0.3, depthWrite: false });
+  for (const plate of geometry.plates) {
+    const solid = plateSolid(plate, 0);
+    const lines = solid.children.find((c) => (c as THREE.LineSegments).isLineSegments) as THREE.LineSegments;
+    for (const c of solid.children) if (c !== lines) { const m = c as THREE.Mesh; m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+    (lines.material as THREE.Material).dispose();
+    lines.material = material;
+    group.add(lines);
+  }
+  return group;
+}
+
 /** The joint under one combination: the plates' meshes with the field, and the bolts and welds moved with them. */
 export function buildJointResult(geometry: FeJointGeometry, result: FeCaseResult, view: JointResultView): THREE.Group {
   const group = new THREE.Group();
@@ -259,11 +307,10 @@ export function buildJointResult(geometry: FeJointGeometry, result: FeCaseResult
     return view.field === 'utilization' ? colourFor('shell', ratio, 0, 1) : ratio > 1 ? failing() : idle;
   };
   for (const plate of result.analysis.plates) group.add(plateResultMesh(plate, shapes.get(plate.id), view));
+  if (view.deformation > 1) group.add(undeformedOutline(geometry));
   for (const bolt of geometry.bolts) group.add(boltSolid(bolt, moved(bolt.head, bolt.plates[0]), moved(bolt.end, bolt.plates.at(-1)), rated(bolt.id, fastener())));
-  for (const weld of geometry.welds) {
-    const b = weldBar(weld, moved(weld.from, weld.plate), moved(weld.until, weld.plate), rated(weld.id, weldMetal()));
-    if (b) { b.name = weld.id; group.add(b); }
-  }
+  const shift = (point: Vec3, plate: string) => moved(point, plate).sub(v3(point));
+  for (const weld of weldGroups(geometry, (w) => rated(w.id, w.kind === 'butt' ? buttMetal() : weldMetal()), shift)) group.add(weld);
   if (result.analysis.block && geometry.block) group.add(blockResult(result.analysis.block, geometry.block, view.field, view.range, view.deformation));
   return group;
 }
