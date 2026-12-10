@@ -20,7 +20,7 @@
 
   let current = $state(routeKind());
   // A page served by the fallback carries the landing's head, whose structured data would describe the landing until this page's chunk states its own.
-  if (!document.querySelector(`link[hreflang][href*="${location.pathname}"]`)) document.querySelector('[type$=json]')?.remove();
+  if (!document.querySelector(`link[hreflang][href*="${location.pathname}"]`)) document.querySelector('script[type="application/ld+json"]')?.remove();
   /** Once loaded, the application owns the page. */
   let app = $state<typeof import('./App.svelte').default | null>(null);
   $effect(() => { if (!app) applyTheme(theme.current, /^\/app(\/|$)/.test(location.pathname) ? 'editor' : 'public'); });
