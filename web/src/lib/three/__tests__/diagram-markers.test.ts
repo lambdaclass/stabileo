@@ -34,11 +34,15 @@ it('labels each member’s peaks only when their values are shown, and draws no 
   expect(shown.labels).toBeGreaterThan(0);
 });
 
-it('labels an envelope’s extremes when its values are shown, and draws no sphere at them', () => {
+it('labels an envelope’s extremes only when its values are shown, and draws no sphere at them', () => {
   modelStore.clear();
   const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(5, 0, 0);
   const id = modelStore.addElement(a, b);
   const envelope = { kind: 'momentY' as const, globalMax: 10, elements: [{ elementId: id, tPositions: [0, 0.5, 1], posValues: [4, 10, 4], negValues: [-3, -8, -3] }] };
+  const hidden = createEnvelopeDiagramGroup3D(modelStore.elements, modelStore.nodes, envelope, 'momentY', 1, false);
+  try {
+    expect(hidden.children.filter((c) => (c as Sprite).isSprite)).toHaveLength(0);
+  } finally { disposeObject(hidden); }
   const group = createEnvelopeDiagramGroup3D(modelStore.elements, modelStore.nodes, envelope, 'momentY', 1, true);
   try {
     expect(group.children.filter((c) => (c as Mesh).isMesh && ((c as Mesh).geometry as SphereGeometry).type === 'SphereGeometry')).toHaveLength(0);
