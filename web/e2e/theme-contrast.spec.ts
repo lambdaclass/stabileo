@@ -200,6 +200,8 @@ for (const theme of ['dark', 'light'] as const) {
     });
 
     test('Professional: model panels, analysis and design', async ({ page }) => {
+      // The seven-storey building's first solve meshes its seventy plates.
+      test.setTimeout(150_000);
       const found: Record<string, Finding[]> = {};
       await open(page, '/app/pro', theme);
       await loadModel(page, 'pro-edificio-7p');

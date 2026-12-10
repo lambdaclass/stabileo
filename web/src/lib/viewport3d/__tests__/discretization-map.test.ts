@@ -52,6 +52,27 @@ it('known wrong result: #1927 — only a submitted shell contour counts as a pai
   expect(renderedShellContour({ opaque: [item], transparent: [], transmissive: [] })).toBe(false);
 });
 
+it('known wrong result: #1927 — a shell contour drawn through the shells’ batch counts as painted, and not once its shells are hidden', async () => {
+  const { renderedShellContour } = await import('../results-sync');
+  const { ShellBatch } = await import('../../three/shell-batch');
+  const parent = new THREE.Group();
+  const shell = square(1);
+  parent.add(shell);
+  applyShellNodalColors(face(shell), [1, 2, 3, 4], { min: 0, max: 4 }, true);
+  const batch = new ShellBatch(parent);
+  const drawn = () => {
+    batch.sync();
+    const items = batch.batches().filter((b): b is THREE.Mesh => b instanceof THREE.Mesh)
+      .map((b) => ({ object: b, material: b.material as THREE.MeshStandardMaterial, geometry: b.geometry }));
+    return renderedShellContour({ opaque: items, transparent: [], transmissive: [] });
+  };
+  expect(drawn()).toBe(true);
+  face(shell).visible = false;
+  expect(drawn()).toBe(false);
+  face(shell).visible = true;
+  expect(drawn()).toBe(true);
+});
+
 describe('the discretization-error map', () => {
   it('clears a previous contour, and its displacement, from shells it has no value for', async () => {
     uiStore.renderMode3D = 'solid';

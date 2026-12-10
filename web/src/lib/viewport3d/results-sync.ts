@@ -9,6 +9,7 @@
 import { hiddenPlateMeshNodes } from './shell-members';
 import { BUILDING_DETAIL, dimBuildingDetail } from '../three/slab-detail';
 import * as THREE from 'three';
+import { batchSources } from '../three/shell-batch';
 import { canvasUnitSystem } from '../canvas/canvas-units';
 import { fixedQuantity, displacementText } from '../utils/unit-format';
 import { modelStore, uiStore, resultsStore } from '../store';
@@ -504,9 +505,10 @@ export function renderedResultLayer(lists: RenderedLists, layer: THREE.Object3D 
 }
 
 export function renderedShellContour(lists: RenderedLists): boolean {
-  const contour = ({ object, material, geometry }: RenderedItem) =>
-    object instanceof THREE.Mesh && object.userData.shellFace && material.visible && material.opacity > 0 &&
-    material.vertexColors && geometry?.hasAttribute('color') && hasDrawnVertices(geometry);
+  const painted = (o: THREE.Object3D) => o instanceof THREE.Mesh && o.userData.shellFace && !Array.isArray(o.material) &&
+    o.material.vertexColors && o.geometry.hasAttribute('color') && hasDrawnVertices(o.geometry);
+  const contour = ({ object, material, geometry }: RenderedItem) => object instanceof THREE.Mesh && material.visible && material.opacity > 0 &&
+    (object.userData.shellFace ? material.vertexColors && geometry?.hasAttribute('color') && hasDrawnVertices(geometry) : batchSources(object).some(painted));
   return lists.opaque.some(contour) || lists.transparent.some(contour) || lists.transmissive.some(contour);
 }
 

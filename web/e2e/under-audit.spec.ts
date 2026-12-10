@@ -24,15 +24,18 @@ test('@smoke known wrong result: #2670 reopening the same load with and without 
     expect(await page.evaluate(project => window.__stabileoActions.loadProject(project), { ...file })).toBe(true);
   };
   await reopen(generated);
-  if (BUILD_FEATURES.proPlatesUnified) {
-    const toggle = page.getByTestId('containment-toggle');
-    await expect(toggle).toBeVisible();
-    if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
-  }
-  await expect(notice).toHaveCount(1);
-  await expect(notice).toBeVisible();
-  await expect(notice).toContainText(/(?:check|verify) these results independently/i);
-  await expect(notice.getByRole('link')).toHaveAttribute('href', 'https://github.com/lambdaclass/stabileo/blob/main/docs/under-audit.md');
+  // The board folds again whenever what it says changes, as the reopened project's notices settle.
+  await expect(async () => {
+    if (BUILD_FEATURES.proPlatesUnified) {
+      const toggle = page.getByTestId('containment-toggle');
+      await expect(toggle).toBeVisible();
+      if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+    }
+    await expect(notice).toHaveCount(1, { timeout: 2000 });
+    await expect(notice).toBeVisible({ timeout: 2000 });
+    await expect(notice).toContainText(/(?:check|verify) these results independently/i, { timeout: 2000 });
+    await expect(notice.getByRole('link')).toHaveAttribute('href', 'https://github.com/lambdaclass/stabileo/blob/main/docs/under-audit.md', { timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
   await reopen(manual);
   await expect(notice).toHaveCount(0);
 });
