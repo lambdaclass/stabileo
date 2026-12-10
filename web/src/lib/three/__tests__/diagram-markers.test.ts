@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { Sprite, type Mesh, type SphereGeometry } from 'three';
 import type { ElementForces3D } from '../../engine/types-3d';
 import { modelStore } from '../../store/model.svelte';
-import { createDiagramGroup3D } from '../diagram-render-3d';
+import { createDiagramGroup3D, createEnvelopeDiagramGroup3D } from '../diagram-render-3d';
 import { disposeObject } from '../selection-helpers';
 
 vi.mock('../selection-helpers', async (real) => ({ ...(await real<typeof import('../selection-helpers')>()), createTextSprite: () => new Sprite() }));
@@ -27,9 +27,21 @@ const markers = (showValues: boolean) => {
   } finally { disposeObject(group); modelStore.clear(); }
 };
 
-it('marks each member’s peaks only when their values are shown', () => {
+it('labels each member’s peaks only when their values are shown, and draws no sphere at them', () => {
   expect(markers(false)).toEqual({ spheres: 0, labels: 0 });
   const shown = markers(true);
-  expect(shown.spheres).toBeGreaterThan(0);
-  expect(shown.labels).toBe(shown.spheres);
+  expect(shown.spheres).toBe(0);
+  expect(shown.labels).toBeGreaterThan(0);
+});
+
+it('labels an envelope’s extremes when its values are shown, and draws no sphere at them', () => {
+  modelStore.clear();
+  const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(5, 0, 0);
+  const id = modelStore.addElement(a, b);
+  const envelope = { kind: 'momentY' as const, globalMax: 10, elements: [{ elementId: id, tPositions: [0, 0.5, 1], posValues: [4, 10, 4], negValues: [-3, -8, -3] }] };
+  const group = createEnvelopeDiagramGroup3D(modelStore.elements, modelStore.nodes, envelope, 'momentY', 1, true);
+  try {
+    expect(group.children.filter((c) => (c as Mesh).isMesh && ((c as Mesh).geometry as SphereGeometry).type === 'SphereGeometry')).toHaveLength(0);
+    expect(group.children.filter((c) => (c as Sprite).isSprite).length).toBeGreaterThan(0);
+  } finally { disposeObject(group); modelStore.clear(); }
 });
