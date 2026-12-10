@@ -1040,11 +1040,15 @@
    ],
    "dependencies": [],
    "complexity": "medium",
-   "relevance": "Truss layout optimization whose optimal layouts can be analysed and checked on Stabileo's truss solver; useful to engineers for early-stage layouts.",
-   "status": "proposed",
+   "relevance": "Member adding on Michell's three-point problem up to 5.4 million potential bars, with linear programs solved by an interior point on the engine's sparse Cholesky. It reaches the full ground structure's optimum with under 1 % of the bars, and on the small grid it also runs on the engine's own simplex.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "member adding against full ground structures, three-point problem"
+   ],
+   "implementation": "benchmarks/gilbert-2003",
+   "page": "web/src/components/research/gilbert2003/GilbertPage.svelte",
    "contacts": []
   },
   {

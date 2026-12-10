@@ -1,0 +1,118 @@
+{
+  "checks": [
+    {
+      "id": "ground-structures",
+      "metric": "grids whose number of potential bars differs from reference.py's count by primitive offsets",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "same-optimum",
+      "metric": "grids of 1/8 and 1/12: relative difference between member adding and the full ground structure",
+      "observed": 5.733541060576385e-10,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "id": "certificate",
+      "metric": "every grid: largest virtual strain over 1 on any potential bar at the end (the dual certifies the full ground structure's optimum)",
+      "observed": 0.00007432683142294394,
+      "passed": true,
+      "tolerance": 0.0001
+    },
+    {
+      "id": "fraction",
+      "metric": "grid of 1/32 (5.4 million potential bars): share of them the final linear program holds",
+      "observed": 0.00711999316185909,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "monotone",
+      "metric": "grids from 1/8 to 1/32: refinements whose least volume rises",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "michell",
+      "metric": "grid of 1/32: relative excess over Michell's (1 + pi/2) P a / sigma",
+      "observed": 0.0020870731045221635,
+      "passed": true,
+      "tolerance": 0.005
+    },
+    {
+      "id": "engine-simplex",
+      "metric": "grid of 1/3: member adding on the engine's own simplex against its full ground structure (relative)",
+      "observed": 1.6653345369377343e-16,
+      "passed": true,
+      "tolerance": 1e-9
+    }
+  ],
+  "observations": {
+    "engineSimplex": {
+      "divisions3": {
+        "activeBars": 214,
+        "potentialBars": 748,
+        "volume": 2.666666666666667
+      },
+      "divisions4Solved": false
+    },
+    "exact": 2.5707963267948966,
+    "runs": [
+      {
+        "activeBars": 1509,
+        "divisionsPerUnit": 8.0,
+        "full": {
+          "volume": 2.602564104084981
+        },
+        "potentialBars": 25456,
+        "rounds": 4,
+        "volume": 2.6025641025927904
+      },
+      {
+        "activeBars": 3804,
+        "divisionsPerUnit": 12.0,
+        "full": {
+          "volume": 2.597619047702136
+        },
+        "potentialBars": 119040,
+        "rounds": 5,
+        "volume": 2.5976190479483385
+      },
+      {
+        "activeBars": 6703,
+        "divisionsPerUnit": 16.0,
+        "full": null,
+        "potentialBars": 361328,
+        "rounds": 8,
+        "volume": 2.585064935762827
+      },
+      {
+        "activeBars": 11913,
+        "divisionsPerUnit": 20.0,
+        "full": null,
+        "potentialBars": 859168,
+        "rounds": 7,
+        "volume": 2.5817251049339753
+      },
+      {
+        "activeBars": 18430,
+        "divisionsPerUnit": 24.0,
+        "full": null,
+        "potentialBars": 1753472,
+        "rounds": 8,
+        "volume": 2.577062474224827
+      },
+      {
+        "activeBars": 38650,
+        "divisionsPerUnit": 32.0,
+        "full": null,
+        "potentialBars": 5428376,
+        "rounds": 10,
+        "volume": 2.5761617666657544
+      }
+    ]
+  }
+}
