@@ -40,4 +40,10 @@ describe('Turner 1956 case', () => {
     expect(m.l).toHaveLength(3);
     expect(m.l.reduce((s, l) => s + l.data.fy, 0)).toBeCloseTo(benchmark.beam.load, 10);
   });
+
+  it('hands the editor counters past its plates, so a plate drawn there does not overwrite plate 1', () => {
+    const m = editorModel([8, 2], 'Cantilever', 'Load');
+    expect(m.ni[8]).toBe(m.pl.length + 1);
+    expect(m.ni[0]).toBe(m.n.length + 1);
+  });
 });

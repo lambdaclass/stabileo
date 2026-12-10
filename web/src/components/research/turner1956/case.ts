@@ -101,7 +101,7 @@ export function editorModel([nx, ny]: Mesh, label: string, loadCase: string) {
     s: Array.from({ length: ny + 1 }, (_, j) => [j + 1, j * (nx + 1) + 1, 'fixed']),
     l: fy.map((f, j) => ({ type: 'nodal3d', data: { id: j + 1, nodeId: j * (nx + 1) + nx + 1, fx: 0, fy: f, fz: 0, mx: 0, my: 0, mz: 0, caseId: 1 } })),
     lc: [{ id: 1, name: loadCase, type: 'live' }],
-    ni: [count + 1, 2, 1, 1, ny + 2, ny + 2, 3, 1],
+    ni: [count + 1, 2, 1, 1, ny + 2, ny + 2, 2, 1, triangles.length / 3 + 1],
     _: { autoSolve: true },
   };
 }
