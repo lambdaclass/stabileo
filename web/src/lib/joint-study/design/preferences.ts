@@ -1,6 +1,6 @@
 /**
  * What the engineer asks of a joint the program sizes: what to spend least on, how much of each
- * part's strength to use at most, and the stock to size it from. The stock is what a shop keeps
+ * part's strength to use at most and at least, and the stock to size it from. The stock is what a shop keeps
  * and an erector bolts up without mixing: a few bolt diameters in one grade, a series of plate
  * thicknesses and of weld legs, a few anchor sizes; and how many of each one project may use.
  */
@@ -13,6 +13,8 @@ export interface JointPreferences {
   objective: DesignObjective;
   /** The largest share of a part's strength a design may use, below 1 to keep a reserve. */
   target: number;
+  /** The least share a design should use: a part used less is made smaller while the code allows it. */
+  floor: number;
   grade: BoltGrade;
   /** Bolt diameters in stock, mm. */
   diameters: number[];
@@ -34,6 +36,7 @@ export const ANCHOR_SERIES = [16, 20, 24, 30, 36] as const;
 export const DEFAULT_PREFERENCES: JointPreferences = {
   objective: 'cost',
   target: 0.9,
+  floor: 0.7,
   grade: 'A325',
   diameters: [16, 20, 24],
   maxDiameters: 2,
@@ -55,9 +58,11 @@ export function readPreferences(raw: unknown): JointPreferences {
   const p = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof JointPreferences, unknown>>;
   const d = DEFAULT_PREFERENCES;
   const target = typeof p.target === 'number' && p.target >= 0.5 && p.target <= 1 ? p.target : d.target;
+  const floor = typeof p.floor === 'number' && p.floor >= 0 && p.floor <= target ? p.floor : Math.min(d.floor, target);
   return {
     objective: p.objective === 'weight' || p.objective === 'bolts' || p.objective === 'cost' ? p.objective : d.objective,
     target,
+    floor,
     grade: BOLT_GRADES.includes(p.grade as BoltGrade) ? (p.grade as BoltGrade) : d.grade,
     diameters: sizes(p.diameters, BOLT_DIAMETERS) ?? [...d.diameters],
     maxDiameters: count(p.maxDiameters, BOLT_DIAMETERS.length) ?? d.maxDiameters,
