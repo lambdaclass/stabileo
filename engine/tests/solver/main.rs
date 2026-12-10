@@ -95,6 +95,8 @@ mod schek_1974;
 mod michell_1904;
 #[path = "../benchmarks/gilbert_2003.rs"]
 mod gilbert_2003;
+#[path = "../benchmarks/strogatz_2005.rs"]
+mod strogatz_2005;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
 #[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]

@@ -1,0 +1,7 @@
+{
+  "what": "For engine/tests/benchmarks/strogatz_2005.json: the deck's mass per metre and lateral stiffness for the given frequency and modal mass, its modal mass m L / 2 and participation 4/pi, the critical crowd from the small-damping formula 8 M Omega (eps/Omega)(Delta/Omega) / (F beta), the exact threshold of the linearised bridge and order parameter (characteristic polynomial, Durand-Kerner roots, bisection), and the resonant amplification 1/(2 zeta). Written by ../reference.py. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed_form.json": "debf3e22c4d2d9df8c2a5fa9a090f0d4ee9b7adf7793ac8ed6d9b947e1cfdade"
+  }
+}

@@ -1210,11 +1210,15 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Pedestrian-induced lateral vibration of a footbridge; the bridge's lateral modes come from Stabileo's modal analysis, relevant to engineers designing footbridges. Crossref has no abstract, so no summary.",
-   "status": "proposed",
+   "relevance": "The walker model of Eckhardt et al. on a deck whose lateral mode and resonant response come from Stabileo's modal and harmonic analyses. The critical crowd comes out at 72.2 walkers against the 73 quoted, and individual walkers lock to the bridge above it. Crossref has no abstract, so no summary.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "critical crowd and synchronised sway of a footbridge"
+   ],
+   "implementation": "benchmarks/strogatz-2005",
+   "page": "web/src/components/research/strogatz2005/StrogatzPage.svelte",
    "contacts": []
   },
   {
