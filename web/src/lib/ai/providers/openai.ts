@@ -17,7 +17,7 @@ import {
 
 export const OPENAI_MODEL = 'gpt-6-astra';
 
-function openaiMessage(m: LlmMessage): ChatCompletionMessageParam {
+export function openaiMessage(m: LlmMessage): ChatCompletionMessageParam {
   if (m.role === 'assistant' || !m.images?.length) return { role: m.role, content: m.content } as ChatCompletionMessageParam;
   return {
     role: 'user',
