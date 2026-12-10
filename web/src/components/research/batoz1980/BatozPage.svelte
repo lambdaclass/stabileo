@@ -111,7 +111,7 @@
       </section>
       <section>
         <h3>{t.resultTitle}</h3>
-        <div class="rs-table-scroll"><table class="rows" data-testid="rows">
+        <div class="rs-table-scroll"><table class="rows" data-testid="rows" aria-busy={busy}>
           <thead><tr><th>{t.mesh}</th><th>{t.coefficient}</th><th>{t.difference}</th></tr></thead>
           <tbody>{#each rows as r (r.plate.n)}<tr class:on={r.plate.n === n}><td>{r.plate.n} × {r.plate.n}</td><td>{num(r.coefficient, { dp: 6 })}</td><td>{num((100 * (r.coefficient - exact)) / exact, { dp: 2 })} %</td></tr>{/each}</tbody>
         </table></div>
