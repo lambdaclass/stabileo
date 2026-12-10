@@ -79,11 +79,17 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(notice).toContainText('vigas y columnas de 25 a 30 mm');
     await expect(notice).toContainText('Se deshace en un solo paso con Deshacer.');
     await expect(notice.getByTestId('rc-covers-apply')).toHaveText(/^Pasar a 30 mm \(vigas y columnas\), 55 mm \(zapatas\) y volver a dimensionar$/);
+    // With unified plates every beam of this building has Ø10 stirrups (25 + 10 = 35 mm meets the
+    // table), so the old covers fail its columns.
+    const unified = BUILD_FEATURES.proPlatesUnified;
+    if (unified) await ws.getByTestId('rc-tab-vertical').click();
     const failing = ws.locator('[data-testid="rc-row"].st-fail').first();
     await failing.click();
-    await ws.getByTestId('rc-span-toggle').first().click();
+    if (!unified) await ws.getByTestId('rc-span-toggle').first().click();
     const why = ws.getByTestId('rc-check-covers-why').first();
-    await expect(why).toHaveText('El recubrimiento de vigas es 25 mm (valor por defecto anterior del programa), menos que los 27 mm de la tabla; el botón lo pasa a 30 mm.');
+    await expect(why).toHaveText(unified
+      ? /^El recubrimiento de columnas es 25 mm \(valor por defecto anterior del programa\), menos que los \d+ mm de la tabla; el botón lo pasa a 30 mm\.$/
+      : 'El recubrimiento de vigas es 25 mm (valor por defecto anterior del programa), menos que los 27 mm de la tabla; el botón lo pasa a 30 mm.');
     await expect(ws.getByTestId('rc-check-covers-apply').first()).toHaveText(await notice.getByTestId('rc-covers-apply').innerText());
     await ws.locator('.rcw-body').evaluate((b) => b.scrollTo(0, 0));
     await page.screenshot({ path: test.info().outputPath('covers-before.png') });
@@ -95,6 +101,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-stale')).toHaveCount(0, { timeout: 90_000 });
     await expect(ws.getByTestId('rc-row').first()).toBeVisible({ timeout: 90_000 });
     await expect(ws.getByTestId('rc-check-covers-why')).toHaveCount(0);
+    if (unified) await ws.getByTestId('rc-tab-beam').click();
     const again = ws.locator('[data-testid="rc-row"]').first();
     if (!(await again.getAttribute('class'))!.includes('open')) await again.click();
     await ws.getByTestId('rc-span-toggle').first().click();
