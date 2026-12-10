@@ -122,10 +122,14 @@
    * does — shells, groups, the mass source, foundations — where the compact link carried a subset.
    * Above the ceiling there is no link; the code is shared instead.
    */
-  const proLink = $derived.by(() => {
+  const currentLink = () => codeShareUrl(modelStore.snapshot(), `${location.origin}${location.pathname}`);
+  // Read outside the render: a snapshot settles a pending remesh, which writes the model.
+  let proLink = $state<{ url: string; length: number } | null>(null);
+  $effect(() => {
     void modelStore.modelVersion;
-    if (!hasModel) return null;
-    return codeShareUrl(modelStore.snapshot(), `${location.origin}${location.pathname}`);
+    if (!hasModel) { proLink = null; return; }
+    const wait = setTimeout(() => { proLink = currentLink(); }, 400);
+    return () => clearTimeout(wait);
   });
   const linkTooLong = $derived(!!proLink && proLink.length > MAX_URL_SAFE);
 
@@ -139,9 +143,10 @@
   }
 
   async function copyShareLink() {
-    if (!proLink) { uiStore.toast(t('project.emptyModel'), 'error'); return; }
-    if (linkTooLong) { uiStore.toast(tp('project.linkTooLong', { n: proLink.length }), 'info'); return; }
-    await navigator.clipboard.writeText(proLink.url);
+    if (!hasModel) { uiStore.toast(t('project.emptyModel'), 'error'); return; }
+    const link = currentLink();
+    if (link.length > MAX_URL_SAFE) { uiStore.toast(tp('project.linkTooLong', { n: link.length }), 'info'); return; }
+    await navigator.clipboard.writeText(link.url);
     uiStore.toast(t('project.linkCopied'), 'success');
   }
 
