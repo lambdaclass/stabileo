@@ -14,7 +14,7 @@
   import { buildJointPreview, buildJointResult, disposeJointGroup, focusJointGroup, type JointResultView } from '../../../lib/three/joint-fe-meshes';
   import { showCutFacing } from '../../../lib/three/joint-fe-block';
   import type { FeCaseResult, FeJointGeometry, FeJointInput } from '../../../lib/connection/fe/types';
-  import { buildJointLoads, jointSize } from '../../../lib/three/joint-fe-loads';
+  import { buildJointLoads, declutterLabels, jointSize } from '../../../lib/three/joint-fe-loads';
   import ContourLegend from '../../viewport/ContourLegend.svelte';
   import { t } from '../../../lib/i18n';
   import { ink } from '../../../lib/theme/ink';
@@ -60,6 +60,7 @@
     if (!renderer) return;
     controls.update();
     if (group) showCutFacing(group, camera.position);
+    if (arrows) declutterLabels(arrows, camera, container.clientWidth, container.clientHeight);
     renderer.render(scene, camera);
     drawAxisGizmoOn(gizmo, camera);
     if (damping > 0) { damping -= 1; frame.schedule(); }
