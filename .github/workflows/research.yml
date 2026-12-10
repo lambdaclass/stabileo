@@ -464,6 +464,17 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/calladine-1978/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/calladine-committed.json" research/benchmarks/calladine-1978/VALIDATION.json
           python3 -I research/tools/compare_evidence.py research/benchmarks/calladine-1978/results/stabileo_results.json "$RUNNER_TEMP/calladine-replay.json"
+      - name: Courant 1943 exact series matches the shared case
+        run: |
+          python3 research/benchmarks/courant-1943/reference.py
+          git diff --exit-code research/benchmarks/courant-1943/reference-results/closed-form.json
+      - name: Courant 1943 production section torsion checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/courant-1943/VALIDATION.json "$RUNNER_TEMP/courant-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/courant-committed.json" > research/benchmarks/courant-1943/VALIDATION.json
+          COURANT_VALIDATION_OUT="$PWD/research/benchmarks/courant-1943/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver courant_1943 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/courant-1943/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/courant-committed.json" research/benchmarks/courant-1943/VALIDATION.json
       - name: Newmark 1959 closed form matches the shared case
         run: |
           python3 -I research/benchmarks/newmark-1959/reference.py

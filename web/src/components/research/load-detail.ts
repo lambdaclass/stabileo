@@ -17,6 +17,7 @@ export const researchDetails: Record<string, () => Promise<{ default: Component 
   '/research/optimisation/fairclough-2026': () => import('./fairclough2026/FaircloughPage.svelte'),
   '/research/benchmarks/newmark-1959': () => import('./newmark1959/NewmarkPage.svelte'),
   '/research/benchmarks/cqc-1981': () => import('./cqc1981/CqcPage.svelte'),
+  '/research/benchmarks/courant-1943': () => import('./courant1943/CourantPage.svelte'),
   '/research/benchmarks/calladine-1978': () => import('./calladine1978/CalladinePage.svelte'),
   '/research/benchmarks/maxwell-1864': () => import('./maxwell1864/MaxwellPage.svelte'),
   '/research/benchmarks/hrennikoff-1941': () => import('./hrennikoff1941/HrennikoffPage.svelte'),

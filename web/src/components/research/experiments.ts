@@ -205,6 +205,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/calladine-1978',
   },
   {
+    paperId: 'courant-1943', path: '/research/benchmarks/courant-1943',
+    name: 'Triangles for a twisted bar', hook: "Courant's piecewise-linear Ritz method, as Stabileo applies it to every section, closes in on J from below.",
+    thumbnail: 'research-thumbs/courant-1943.svg', thumbnailAlt: 'Rectangular section meshed by Stabileo and coloured by the shear stress of torsion', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/courant-1943',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
