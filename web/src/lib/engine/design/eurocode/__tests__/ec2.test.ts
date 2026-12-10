@@ -6,6 +6,7 @@
  * section's resistance, Annex B's creep coefficient and 6.3.2's torsion.
  */
 import { describe, expect, it } from 'vitest';
+import { unifiedPlates } from '../../../../features';
 import { EC2_RECOMMENDED, EC2_UK, ec2CreepCoefficient, ec2Material, ec2Psi2 } from '../ec2-params';
 import { ec2BeamDesign, ec2FlexuralSteel } from '../ec2-beam';
 import { biaxialExponent, ec2ColumnDesign, momentAt, sectionResistance } from '../ec2-column';
@@ -60,9 +61,9 @@ describe('EC2 beams', () => {
     expect(d.rows[0]!.derivation!.join(' ')).toContain('compression steel');
   });
 
-  it('known wrong result: #2365 keeps the saved UK compression-steel transition for both concrete strength ranges', () => {
+  it('known wrong result: #2365 keeps the saved UK compression-steel transition for both concrete strength ranges; with unified plates, the profile\'s NA limit', () => {
     for (const fck of [30, 50, 51]) {
-      const saved = { ...EC2_RECOMMENDED, code: EC2_UK.code, alphaCC: EC2_UK.alphaCC, alphaCCShear: EC2_UK.alphaCCShear };
+      const saved = unifiedPlates() ? EC2_UK : { ...EC2_RECOMMENDED, code: EC2_UK.code, alphaCC: EC2_UK.alphaCC, alphaCCShear: EC2_UK.alphaCCShear };
       const section = [0.3, 0.55, 0.05, fck, 500] as const;
       const { Kp } = ec2FlexuralSteel(0, ...section, saved);
       const limit = Kp * section[0] * section[1] ** 2 * fck * 1000;
@@ -76,7 +77,7 @@ describe('EC2 beams', () => {
 
   it('the UK National Annex (αcc = 0,85) asks for more steel than the recommended values', () => {
     const uk = ec2FlexuralSteel(250, 0.3, 0.55, 0.05, 30, 500, EC2_UK);
-    expect(uk.Kp).toBeCloseTo(0.16728, 4);
+    expect(uk.Kp).toBeCloseTo(unifiedPlates() ? 0.20672 : 0.16728, 4);
     expect(uk.as * 1e4).toBeCloseTo(11.8045, 3);
     const d = ec2BeamDesign({ ...beam, MEdPos: 250, VEd: 200, params: EC2_UK });
     expect(d.rows[0]!.code).toBe('bs-en-1992-1-1');

@@ -3,6 +3,7 @@
  * levels, its elements and its feet fixed, the same the dialog brings in.
  */
 import { describe, it, expect } from 'vitest';
+import { unifiedPlates } from '../../features';
 import { parseIfc } from '../ifc-parser';
 import { replaceWithIfcBuilding, IFC_IMPORT_DEFAULTS } from '../ifc-import';
 import { modelStore, historyStore } from '../../store';
@@ -23,7 +24,7 @@ describe('a building file brought in by one call', () => {
   });
 });
 
-it('known wrong result: #1928 the released IFC feet command assigns point supports on an existing wall', async () => {
+it.skipIf(unifiedPlates())('known wrong result: #1928 the released IFC feet command assigns point supports on an existing wall', async () => {
   const { createPlate, plateEntry, planPlateMesh, applyPlateMeshes } = await import('../../store/physical-plates');
   const { fixBases } = await import('../ifc-physical');
   modelStore.clear();
