@@ -134,6 +134,8 @@ const overlay: Record<string, string> = {
   "joint.typ.assume.concrete": "El proyecto no declara concreto: el aplastamiento y el arrancamiento se calculan con H-25.",
   "joint.typ.check.base.bearing": "Aplastamiento sobre el concreto",
   "joint.typ.check.base.breakout": "Arrancamiento del concreto",
+  "jointStudy.concrete": "Concreto",
+  "jointStudy.kind.basePlate.desc": "La columna sobre una placa anclada al concreto que tiene debajo.",
   "joist.blockKind.concrete": "de concreto",
   "landing.bldDesc": "Edificio de concreto H-30 de 7 pisos, del ejemplo de PRO. Columnas, tabiques del núcleo, vigas y losas entran piso por piso y la pieza que entra se pinta de rojo, mientras la cámara gira despacio. Al terminar muestra los resultados de la combinación U2: primero los esfuerzos normales en azul y después los diagramas de momento flector en las vigas.",
   "landing.bldTag": "MODO PRO · CONCRETO H-30",
