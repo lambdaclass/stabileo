@@ -32,8 +32,17 @@ test('the curved shell solves every hemisphere mesh the engine withholds for the
   expect(shared.qu).toHaveLength(64);
   type Hooks = { hasAnalysisResults(): boolean; verticalReaction3D(): number | null };
   await expect.poll(() => popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.hasAnalysisResults()), { timeout: 60_000 }).toBe(true); // slow-ok: PRO loads its WASM before solving the roof.
-  const weight = 90 * 25 * 25 * ((40 * Math.PI) / 180);
+  const at = new Map<number, number[]>(shared.n.map((n: number[]) => [n[0], n.slice(1)]));
+  const triangle = (a: number[], b: number[], c: number[]) => {
+    const u = [0, 1, 2].map((k) => b[k] - a[k]);
+    const v = [0, 1, 2].map((k) => c[k] - a[k]);
+    return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+  };
+  const facets = shared.qu.reduce((sum: number, q: [number, number[]]) => {
+    const [a, b, c, d] = q[1].map((id) => at.get(id)!);
+    return sum + triangle(a, b, c) + triangle(a, c, d);
+  }, 0);
   const reaction = await popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.verticalReaction3D());
-  expect(Math.abs(reaction!)).toBeCloseTo(weight, -1);
+  expect(Math.abs(reaction!) / (90 * facets)).toBeCloseTo(1, 4);
   await popup.close();
 });
