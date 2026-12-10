@@ -197,6 +197,26 @@ fn a_bolted_end_plate_carries_the_moment_of_the_beam_by_its_tension_bolts() {
     assert_eq!(case.passes, case.utilization <= 1.0);
 }
 
+#[test]
+fn the_principal_stress_tells_the_flange_the_moment_pulls_from_the_one_it_pushes_and_each_face_of_a_bent_plate() {
+    let result = analyze_joint(&end_plate_joint(frame_forces([0.0, 0.0, -15.0], [0.0, 0.0, 0.0]))).unwrap();
+    let plates = &result.cases[0].analysis.plates;
+    let median = |id: &str| {
+        let p = plates.iter().find(|p| p.id == id).unwrap();
+        let mut v: Vec<f64> = p.principal_stress.iter().map(|f| 0.5 * (f[0] + f[1])).collect();
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        v[v.len() / 2]
+    };
+    assert!(median("beam/topFlange") > 20e3, "the hogging moment pulls the top flange: {}", median("beam/topFlange"));
+    assert!(median("beam/bottomFlange") < -20e3, "and pushes the bottom one: {}", median("beam/bottomFlange"));
+    let plate = plates.iter().find(|p| p.id == "endPlate").unwrap();
+    let bent = plate.principal_stress.iter().filter(|f| f[0] * f[1] < 0.0 && f[0].abs().min(f[1].abs()) > 30e3).count();
+    assert!(bent > 0, "the end plate bends about its bolts: one face pulled, the other pushed");
+    for (p, s) in plate.principal_stress.iter().zip(&plate.stress) {
+        assert!(p[0].abs().max(p[1].abs()) <= 1.0 + 1e-6 * s.max(1.0) + s * 1.16, "a principal stress is no larger than 2/√3 of the von Mises stress through the thickness: {p:?} against {s}");
+    }
+}
+
 /// The beam welded straight to the column flange: no bolts and no contact, so the analysis is
 /// one elastic step.
 fn welded_joint(forces: [[f64; 6]; 3]) -> JointInput {
