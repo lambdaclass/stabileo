@@ -12,6 +12,7 @@ import { shearTabLayout } from '../connection/typology/shear-tab';
 import { gussetLayout } from '../connection/typology/gusset';
 import { gussetCarrier } from './from-typology';
 import { jointFeLayout } from '../connection/fe/layout';
+import { apexMate } from '../connection/fe/layout-truss';
 
 const opposite = (a: FeJointMember, b: FeJointMember) => dot(outOf(a), outOf(b)) < -0.95;
 const through = (members: readonly FeJointMember[], m: FeJointMember) => members.some((o) => sameRun(o, m));
@@ -84,6 +85,13 @@ const trussNode = (id: number, to: FeJointMember, list: readonly FeJointMember[]
   return { ...node, members: list.map((m) => ({ id: m.id, join: bolts(16, 3) })) };
 };
 
+/** At an apex both chords end on the gusset and pass all their force through it: the one it lies on is joined as the one it meets. */
+function matched(c: TrussNodeConnection, members: readonly FeJointMember[]): TrussNodeConnection {
+  const mate = apexMate(members, c);
+  const join = mate ? c.members.find((x) => x.id === mate.id)?.join : undefined;
+  return join ? { ...c, carrierJoin: join } : c;
+}
+
 /**
  * The gussets of the bars that come to a node, each on a member that can carry it with what is
  * already decided: the members that carry the rest first, then the others from the heaviest, a
@@ -95,7 +103,7 @@ function gussetsOf(sized: readonly FeJointMember[], carriers: readonly FeJointMe
   const others = sized.filter((m) => !light(m) && !carriers.includes(m)).sort((a, b) => Number(truss(b)) - Number(truss(a)) || area(b) - area(a));
   const groups: { to: FeJointMember; n: Vec3; members: FeJointMember[] }[] = [];
   const carrierOf = new Map<FeJointMember, FeJointMember>();
-  const made = (list: typeof groups) => list.map((g, k) => trussNode(k + 1, g.to, g.members));
+  const made = (list: typeof groups) => list.map((g, k) => matched(trussNode(k + 1, g.to, g.members), sized));
   for (const w of webs) {
     for (const to of [...carriers, ...others]) {
       if (to === w || carrierOf.get(to) === w || runOf(sized, to).includes(w)) continue;
@@ -145,7 +153,7 @@ export function proposeConnections(members: readonly FeJointMember[], supported:
     if (twin) done.add(twin);
     const hosts = [head, ...sized.filter((x) => x !== m && !light(x) && angular(x) && !runOf(sized, head).includes(x))];
     const apex = carriers.length === 1 ? sized.find((x) => x !== m && !light(x) && dot(outOf(x), outOf(head)) < -0.5) : undefined;
-    const ridge = apex ? [trussNode(out.length + 2, head, [apex])] : [];
+    const ridge = apex ? [matched(trussNode(out.length + 2, head, [apex]), sized)] : [];
     const over = hosts.flatMap((to) => (['seat', 'lap'] as const).map((kind) => defaultConnection(kind, next(), m.id, to.id))).find((c) => fits(sized, [...out, c, ...ridge]));
     out.push(over ?? defaultConnection('lap', next(), m.id, head.id));
   }

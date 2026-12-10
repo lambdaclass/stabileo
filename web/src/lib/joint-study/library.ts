@@ -29,7 +29,8 @@ export function toTemplate(study: JointStudy): SavedJoint['study'] {
     if (c.kind === 'trussNode') (next as Extract<Connection, { kind: 'trussNode' }>).members = c.members.map((m) => ({ ...m, id: to(m.id) }));
     return next as Connection;
   });
-  const operations = (study.operations ?? []).map((o): Operation => (o.kind === 'opening' ? o : { ...o, member: to(o.member) }));
+  const plate = (part: string) => part.replace(/~(\d+)$/, (_, id: string) => `~${to(Number(id))}`);
+  const operations = (study.operations ?? []).map((o): Operation => (o.kind === 'opening' || o.kind === 'trim' ? { ...o, part: plate(o.part) } : { ...o, member: to(o.member) }));
   const cases = study.cases.map((c) => ({ ...c, forces: Object.fromEntries(Object.entries(c.forces).map(([id, f]) => [String(to(Number(id))), f])) }));
   const { id: _id, name: _name, source: _source, gallery: _gallery, ...rest } = study;
   return { ...rest, origin: [0, 0, 0], members, connections, cases, ...(operations.length ? { operations } : { operations: undefined }) };

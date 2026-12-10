@@ -114,7 +114,7 @@ export interface FeBlockGeometry { origin: Vec3; axes: [Vec3, Vec3, Vec3]; size:
 export type FeWeldCriterion = 'directional' | 'aisc' | { elliptical: { transverse: number } };
 
 /** The concrete round the anchors of a base plate, for the checks of ACI 318 chapter 17: sizes in m along the plate and across, strength in kPa (f′c, not reduced). */
-export interface FePedestalInput { length: number; width: number; depth: number; offset?: [number, number]; compressiveStrength: number; cracked?: boolean; lambda?: number; supplementaryReinforcement?: boolean; friction?: number | null }
+export interface FePedestalInput { length: number; width: number; depth: number; offset?: [number, number]; compressiveStrength: number; cracked?: boolean; lambda?: number; supplementaryReinforcement?: boolean; friction?: number | null; postInstalled?: boolean }
 
 export interface FeJointInput {
   steels: FeSteel[];
@@ -137,6 +137,8 @@ export interface FeJointInput {
     geometric?: boolean;
     /** The plates start out of true in the shape of a mode of buckling (GMNIA); the amplitude in m, EN 1993-1-5 C.5 without it. */
     imperfection?: { mode?: number; amplitude?: number | null; reversed?: boolean } | null;
+    /** With `geometric`, each plate element is followed in its own frame (corotational). */
+    corotational?: boolean;
     /** The incremental solver's control; every field the engine's own default for joints when given. */
     control?: { firstStep: number; maxStep: number; minStep: number; maxIterations: number; tolerance: number; elasticWhenSingular?: boolean };
   };
