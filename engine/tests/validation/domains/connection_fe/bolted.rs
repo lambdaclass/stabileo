@@ -41,7 +41,7 @@ fn column_base(held_sideways: bool) -> ConnectionInput {
     let ends = vec![if held_sideways { held(column, [false, true, true, true, false, false]) } else { column }];
     let mut input = connection(vec![plate, web], ends, vec![EndLoadInput { end: "column".into(), force: [-300.0, 0.0, 0.0], moment: [0.0; 3] }]);
     input.joints.push(JointInput { plate: "web".into(), to: "base".into() });
-    input.foundations.push(FoundationInput { plate: "base".into(), normal: Z, modulus: 30e6 / 0.3, block: None, pedestal: None });
+    input.foundations.push(FoundationInput { plate: "base".into(), normal: Z, modulus: 30e6 / 0.3, block: None, pedestal: None, friction: None });
     input
 }
 
@@ -102,3 +102,56 @@ fn a_gap_a_bolt_cannot_close_is_left_open() {
     let result = analyze(&sandwich(3e-3)).unwrap();
     assert_ne!(result.stop, Stop::Completed, "three millimetres stay open until something closes them");
 }
+
+fn column_base_pushed(sideways: f64, friction: Option<f64>) -> ConnectionInput {
+    let mut input = column_base(false);
+    input.loads[0].force = [-300.0, sideways, 0.0];
+    input.foundations[0].friction = friction;
+    input
+}
+
+#[test]
+fn a_plate_pressed_on_concrete_is_held_sideways_by_friction_below_mu_times_the_push() {
+    let result = analyze(&column_base_pushed(100.0, Some(0.5))).unwrap();
+    assert_eq!(result.stop, Stop::Completed, "a third of the push sideways, under half: {:?}", result.failure);
+    let base = &result.plates[0];
+    let slid = base.displacement.iter().map(|d| d[0]).sum::<f64>() / base.displacement.len() as f64;
+    assert!(slid.abs() < 1e-4, "the plate hardly slides on the concrete, though the column rocks on it: {slid}");
+    let foundation = &result.foundations[0];
+    assert!((foundation.force - 300.0).abs() < 0.5, "the concrete pushes back {}", foundation.force);
+}
+
+#[test]
+fn a_plate_pushed_sideways_beyond_mu_times_the_push_slides() {
+    assert_ne!(analyze(&column_base_pushed(200.0, Some(0.5))).unwrap().stop, Stop::Completed, "two thirds of the push sideways, over half");
+    assert_ne!(analyze(&column_base_pushed(100.0, None)).unwrap().stop, Stop::Completed, "without friction nothing holds it");
+}
+
+/// A plate pressed down on another by its end and pushed along it, with nothing but their contact
+/// between them; both thick enough to stay elastic.
+fn pressed_lap(sideways: f64, friction: Option<f64>) -> ConnectionInput {
+    let mut input = lap(0.0, 0, 0.0125);
+    for plate in &mut input.plates {
+        plate.thickness = 0.03;
+    }
+    input.plates[1].origin[2] = 0.03;
+    input.ends[1].point[2] = 0.03;
+    input.loads[0].force = [sideways, 0.0, -10.0];
+    input.contacts.push(ContactInput { a: "lower".into(), b: "upper".into() });
+    input.options.friction = friction;
+    let pulled = input.ends.iter_mut().find(|e| e.id == "pulled").unwrap();
+    *pulled = held(pulled.clone(), [false, true, false, true, true, true]);
+    input
+}
+
+#[test]
+fn plates_pressed_together_hold_each_other_by_friction_below_mu_times_the_push() {
+    let held = analyze(&pressed_lap(3.0, Some(0.5))).unwrap();
+    assert_eq!(held.stop, Stop::Completed, "{:?}", held.failure);
+    let upper = &held.plates.iter().find(|p| p.id == "upper").unwrap().displacement;
+    let slid = upper.iter().map(|d| d[0]).sum::<f64>() / upper.len() as f64;
+    assert!(slid.abs() < 1e-4, "the upper plate hardly slides: {slid}");
+    assert_ne!(analyze(&pressed_lap(8.0, Some(0.5))).unwrap().stop, Stop::Completed, "pushed beyond half its push, it slips");
+    assert_ne!(analyze(&pressed_lap(3.0, None)).unwrap().stop, Stop::Completed, "without friction it slides away");
+}
+

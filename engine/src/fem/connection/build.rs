@@ -579,7 +579,11 @@ fn build_contacts(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Mod
                 let towards: [f64; 3] = std::array::from_fn(|a| height.signum() * plates[host].normal[a]);
                 let area = plates[pusher].tributary[(node - plates[pusher].nodes.start) as usize];
                 let gap = if drawn && gap <= CLAMPED_GAP { 0.0 } else { gap.max(0.0) };
-                let law = LinkLaw::Contact { stiffness: 0.5 * steel.e * area / together, gap };
+                let stiffness = 0.5 * steel.e * area / together;
+                let law = match input.options.friction {
+                    Some(mu) if mu > 0.0 => LinkLaw::Friction { stiffness, gap, mu, shear: stiffness },
+                    _ => LinkLaw::Contact { stiffness, gap },
+                };
                 let b = Attachment { carriers: plates[host].carriers(quad, &foot), arm: [0.0; 3], translations_only: false };
                 let element = add_link(model, Attachment::node(node), Some(b), frame_from(towards, moving.u), law)?;
                 out.push(ContactPoint { element, plate: pusher, node, area });
@@ -661,7 +665,15 @@ fn finish(input: &ConnectionInput, mut model: Model, plates: Vec<PlateMesh>) -> 
         let mut points = Vec::new();
         for node in plates[p].nodes.clone() {
             let area = plates[p].tributary[(node - plates[p].nodes.start) as usize];
-            let law = LinkLaw::Contact { stiffness: foundation.modulus * area, gap: 0.0 };
+            let stiffness = foundation.modulus * area;
+            let law = match foundation.friction {
+                Some(mu) if mu > 0.0 => {
+                    let plate = &input.plates[p];
+                    let steel = input.steels.iter().find(|s| s.id == plate.steel).expect("validated");
+                    LinkLaw::Friction { stiffness, gap: 0.0, mu, shear: steel.e * area / plate.thickness }
+                }
+                _ => LinkLaw::Contact { stiffness, gap: 0.0 },
+            };
             let element = add_link(&mut model, Attachment::node(node), None, frame_from(up, input.plates[p].u), law)?;
             points.push(ContactPoint { element, plate: p, node, area });
         }
