@@ -3038,6 +3038,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "timoshenko-1921",
+      "files": [
+        "engine/tests/benchmarks/timoshenko_1921.json",
+        "engine/tests/benchmarks/timoshenko_1921.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "First flexural frequency of the simply supported beam at L/h = 4, with shear deformation and rotary inertia",
+          "unit": "Hz",
+          "references": [
+            {
+              "source": "Timoshenko (1921), Phil. Mag. 41(245), 744-746, DOI 10.1080/14786442108636264: closed-form frequency equation of the simply supported beam",
+              "location": "research/benchmarks/timoshenko-1921/reference.py; engine/tests/benchmarks/timoshenko_1921.json /reference/4/timoshenko/0",
+              "value": 267.0734970152637,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.001,
+            "justification": "Discretisation error of 80 frame elements on modes 1 to 5 over L/h = 4 to 32 (observed maximum 5.9e-4).",
+            "evidence": "research/benchmarks/timoshenko-1921/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/timoshenko_1921.rs",
+              "pattern": "largest\\(\\&case,\\s*\"\",\\s*true,\\s*true,\\s*80\\),\\s*(1e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py solves the closed-form frequency equation in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds timoshenko-1921"
+          }
+        }
+      ]
     }
   ]
 }
