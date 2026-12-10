@@ -223,6 +223,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bathe-dvorkin-1985',
   },
   {
+    paperId: 'bucalem-1993', path: '/research/benchmarks/bucalem-1993',
+    name: 'The nine-node shell', hook: "Stabileo's nine-node shell beside the four-node one on the same nodes: a plate, a roof and a pinched cylinder.",
+    thumbnail: 'research-thumbs/bucalem-1993.svg', thumbnailAlt: 'Scordelis-Lo roof of nine-node shells, deformed and coloured by displacement', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bucalem-1993',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
