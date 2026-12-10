@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SRC = join(__dirname, '../../..');
-const SHELLS = ['ProPanel', 'RebarWorkspace', 'DesignDesk', 'BridgeWorkbench'];
+const SHELLS = ['ProPanel', 'RebarWorkspace', 'DesignDesk', 'BridgeWorkbench', 'ProRibbon', 'ProDrawBar', 'ProQuickEdit', 'ProLinkedLayer', 'StoreyScopeBar', 'ProVideosOffer'];
 
 describe('the PRO shell is loaded on demand', () => {
   beforeEach(() => { vi.resetModules(); });
@@ -13,8 +13,8 @@ describe('the PRO shell is loaded on demand', () => {
     const app = readFileSync(join(SRC, 'App.svelte'), 'utf8');
     for (const name of SHELLS) {
       expect(app, name).not.toMatch(new RegExp(`import ${name} from`));
-      expect(app, name).not.toMatch(new RegExp(`<${name}[ />]`));
-      expect(app, name).toMatch(new RegExp(`<pro\\.${name}[ />]`));
+      expect(app, name).not.toMatch(new RegExp(`<${name}[\\s/>]`));
+      expect(app, name).toMatch(new RegExp(`<pro\\.${name}[\\s/>]`));
     }
     const barrel = readFileSync(join(SRC, 'components/pro/shell.ts'), 'utf8');
     expect([...barrel.matchAll(/default as (\w+)/g)].map((m) => m[1]).sort()).toEqual([...SHELLS].sort());
@@ -25,7 +25,7 @@ describe('the PRO shell is loaded on demand', () => {
     expect(loader).toContain("pathToMode(location.pathname) === 'pro' ? loadProShell().catch(() => null) : null");
   });
 
-  it('is absent until loaded, is requested once, and then holds the four parts', async () => {
+  it('is absent until loaded, is requested once, and then holds its parts', async () => {
     const parts = Object.fromEntries(SHELLS.map((name) => [name, () => name]));
     const factory = vi.fn(() => parts);
     vi.doMock('../../../components/pro/shell', factory);
