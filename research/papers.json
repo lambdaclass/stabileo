@@ -2608,11 +2608,16 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Exercises Stabileo's MITC4 plate bending formulation across thin and thick plates.",
-   "status": "proposed",
+   "relevance": "Stabileo's production four-node plate and shell uses the MITC4 shear tying. One element has only the six rigid-body modes, a distorted patch passes the constant-curvature test, and the square plate meets the Reissner-Mindlin series from t/a 0.1 to 0.0001 without locking, on regular and distorted meshes.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "element rank and patch test",
+    "square plate from thick to very thin, regular and distorted meshes"
+   ],
+   "implementation": "benchmarks/bathe-dvorkin-1985",
+   "page": "web/src/components/research/batheDvorkin1985/BatheDvorkinPage.svelte",
    "contacts": []
   },
   {
