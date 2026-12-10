@@ -574,6 +574,17 @@ jobs:
           ZHENG_2014_VALIDATION_OUT="$PWD/research/benchmarks/zheng-2014/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver zheng_2014 -- --nocapture
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/zheng-2014/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/zheng-2014-committed.json" research/benchmarks/zheng-2014/VALIDATION.json
+      - name: Schek 1974 reference forms match the shared case
+        run: |
+          python3 -I research/benchmarks/schek-1974/reference.py
+          git diff --exit-code research/benchmarks/schek-1974/reference-results/forms.json
+      - name: Schek 1974 production force-density checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/schek-1974/VALIDATION.json "$RUNNER_TEMP/schek-1974-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/schek-1974-committed.json" > research/benchmarks/schek-1974/VALIDATION.json
+          SCHEK_1974_VALIDATION_OUT="$PWD/research/benchmarks/schek-1974/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver schek_1974 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/schek-1974/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/schek-1974-committed.json" research/benchmarks/schek-1974/VALIDATION.json
       - name: Newmark 1959 closed form matches the shared case
         run: |
           python3 -I research/benchmarks/newmark-1959/reference.py

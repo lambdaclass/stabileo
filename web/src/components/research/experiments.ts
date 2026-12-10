@@ -265,6 +265,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/zheng-2014',
   },
   {
+    paperId: 'schek-1974', path: '/research/benchmarks/schek-1974',
+    name: "A cable net's shape in one solve", hook: "Fix every cable's force-to-length ratio and the form of a net follows from one linear solve.",
+    thumbnail: 'research-thumbs/schek-1974.svg', thumbnailAlt: 'Cable net found by force densities, its edge cables bowing between the corners', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/schek-1974',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
