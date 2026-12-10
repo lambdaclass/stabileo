@@ -20253,6 +20253,17 @@ const id: Translations = {
   'jointStudy.make.coldFormedCounts': "Canai dingin · ditekuk dengan radius dalam sekitar {r} mm, tidak ditabelkan, lebih besar dari 5t = {five} mm atau 0,10 bp = {bp} mm: EN 1993-1-3, 5.1(3) meminta radius ini diperhitungkan; model pelat memakai sudut tajam.",
   'jointStudy.make.coldFormedRound': "Canai dingin · tabung bulat, tanpa sudut.",
   'jointStudy.make.unknown': "Cara pembuatan tidak dinyatakan (dilas atau tidak ada di katalog): model memakai sudut tajam.",
+  'jointFe.check.weldNormal': "Tegangan normal terhadap leher",
+  'jointStudy.steel.weldStress': "Tegangan las",
+  'jointStudy.steel.weldStress.segment': "Per segmen (metode biasa)",
+  'jointStudy.steel.weldStress.peak': "Di satu titik (puncak, konservatif)",
+  'jointStudy.steel.weldStress.hint': "Per segmen: tegangan dirata-ratakan pada segmen jalur las sepanjang 8 sampai 50 mm, setelah plastisitas meratakan puncaknya, seperti pada pemeriksaan biasa. Di satu titik: puncak di setiap titik jalur las, yang bertambah saat mesh diperhalus dan tetap di sisi aman.",
+  'jointReport.working.weldSegment': "Tegangan dirata-ratakan pada segmen Ls = {length} mm dari jalur las, setelah redistribusi plastis.",
+  'jointReport.working.weldPeak': "Puncak di satu titik jalur las adalah {peak} MPa; pemeriksaan biasa menyebarkannya sepanjang las.",
+  'jointStudy.anchorInteraction': "Tarik dan geser",
+  'jointStudy.anchorInteraction.exponential': "Kurva 5/3 (umum)",
+  'jointStudy.anchorInteraction.linear': "Linear (17.8.3)",
+  'jointStudy.anchorInteraction.hint': "Cara tarik dan geser angkur digabungkan. Kurva 5/3: (N/φNn)^5/3 + (V/φVn)^5/3 ≤ 1, kurva yang ditarik ACI 318 R17.8 melalui hasil uji dan dipakai dalam praktik umum. Linear: aturan trilinear 17.8.2 dan 17.8.3, lebih konservatif.",
 };
 
 export default id;

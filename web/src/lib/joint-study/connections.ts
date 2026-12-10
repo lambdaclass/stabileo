@@ -112,6 +112,8 @@ export interface BasePlateConnection extends Joined {
   pedestal?: { margin: number; depth: number; cracked: boolean; shear?: 'friction' | 'anchors' } | null;
   /** The anchors are set in holes drilled after the concrete instead of cast in with heads (ACI 318-25 17.6.2.2.1: kc = 7). */
   postInstalled?: boolean;
+  /** Tension and shear on the anchors combined by the linear rule of ACI 318-25 17.8.3 instead of the five-thirds curve of R17.8. */
+  interaction?: 'linear';
 }
 
 /** The pedestal a base plate stands on when none is stated: the column's shear taken by friction while it presses. */

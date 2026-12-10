@@ -42,6 +42,7 @@ const SHOWN: Record<FeCheckKind, { factor: number; unit: string }> = {
   plateStrain: { factor: 100, unit: '%' },
   weldStrain: { factor: 100, unit: '%' },
   weldStress: { factor: 1e-3, unit: 'MPa' },
+  weldNormal: { factor: 1e-3, unit: 'MPa' },
   boltTension: { factor: 1, unit: 'kN' },
   boltShear: { factor: 1, unit: 'kN' },
   boltTensionWithShear: { factor: 1, unit: 'kN' },

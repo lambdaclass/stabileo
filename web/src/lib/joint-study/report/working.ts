@@ -36,6 +36,7 @@ export const CLAUSE: Record<FeCheck['kind'], { code: string; edition: string; cl
   boltTearOut: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.10' },
   weldStress: { code: 'cirsoc-301', edition: '2018', clause: 'J.2.4' },
   weldStrain: { code: 'en-1993-1-5', edition: '2006', clause: 'C.8' },
+  weldNormal: { code: 'en-1993-1-8', edition: '2005', clause: '4.5.3.2(6)' },
   plateStrain: { code: 'en-1993-1-5', edition: '2006', clause: 'C.8' },
   concreteCrushing: { code: 'en-1992-1-1', edition: '2004', clause: '3.1.7' },
   slip: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.8' },
@@ -44,7 +45,7 @@ export const CLAUSE: Record<FeCheck['kind'], { code: string; edition: string; cl
   anchorSideBlowout: { code: 'aci-318', edition: '25', clause: '17.6.4' },
   anchorShearBreakout: { code: 'aci-318', edition: '25', clause: '17.7.2' },
   anchorPryout: { code: 'aci-318', edition: '25', clause: '17.7.3' },
-  anchorInteraction: { code: 'aci-318', edition: '25', clause: '17.8.3' },
+  anchorInteraction: { code: 'aci-318', edition: '25', clause: '17.8' },
   anchorFriction: { code: 'aisc-360', edition: '16', clause: 'DG1 4.3' },
   boltSpacing: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.3' },
   boltEdge: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.4' },
@@ -138,8 +139,16 @@ export function rowOf(check: FeCheck, c: WorkingContext): CheckRow {
       const fw = check.capacity * KPA_TO_MPA, s = check.demand * KPA_TO_MPA;
       inputs.push({ symbol: 'fw', value: round(s, 1), unit: 'MPa' }, { symbol: 'φ·0,6·FEXX', value: round(fw, 1), unit: 'MPa', clause: 'J.2.4' });
       const formula = directional ? '√(σ⊥² + 3·(τ⊥² + τ∥²)) ≤ φ·0,6·FEXX' : '|F|/(a·ℓ) ≤ φ·0,6·FEXX';
+      const weld = c.result?.analysis.welds.find((w) => w.id === check.part);
+      if (weld?.segment && c.input.options?.weldStress !== 'peak') {
+        inputs.push({ symbol: 'Ls', value: round(weld.segment * 1000, 1), unit: 'mm' });
+        lines.push(c.tr('jointReport.working.weldSegment', { length: f(weld.segment * 1000, 1) }));
+      }
       lines.push(`${formula.split(' ≤ ')[0]} = ${f(s, 1)} MPa ${s <= fw + 1e-9 ? '≤' : '='} ${f(fw, 1)} MPa`);
       if (s >= fw - 1e-6) lines.push(c.tr('jointReport.working.weldYields'));
+      if (weld?.peakUtilization !== undefined && weld.segmentUtilization !== undefined && c.input.options?.weldStress !== 'peak' && weld.peakUtilization > weld.segmentUtilization * (1 + 1e-3)) {
+        lines.push(c.tr('jointReport.working.weldPeak', { peak: f(weld.peakUtilization * fw, 1) }));
+      }
       return { ...base, formula, inputs, demand: s, capacity: fw, unit: 'MPa', derivation: lines };
     }
     case 'weldStrain': case 'plateStrain': {
@@ -178,9 +187,14 @@ export function rowOf(check: FeCheck, c: WorkingContext): CheckRow {
       return { ...base, formula: 'Vua ≤ φ·μ·C', inputs, demand: check.demand, capacity: check.capacity, unit: 'kN', derivation: lines };
     }
     case 'anchorInteraction': {
-      inputs.push({ symbol: 'Nua/φNn + Vua/φVn', value: round(check.demand * 1.2, 3) });
-      lines.push(`(Nua/φNn + Vua/φVn)/1,2 = ${f(check.demand, 3)} ≤ 1`);
-      return { ...base, formula: 'Nua/φNn + Vua/φVn ≤ 1,2', inputs, demand: check.demand, capacity: 1, derivation: lines };
+      if (c.input.foundation?.pedestal?.interaction === 'linear') {
+        inputs.push({ symbol: 'Nua/φNn + Vua/φVn', value: round(check.demand * 1.2, 3), clause: '17.8.3' });
+        lines.push(`(Nua/φNn + Vua/φVn)/1,2 = ${f(check.demand, 3)} ≤ 1`);
+        return { ...base, formula: 'Nua/φNn + Vua/φVn ≤ 1,2', inputs, demand: check.demand, capacity: 1, derivation: lines };
+      }
+      inputs.push({ symbol: '(Nua/φNn)^5/3 + (Vua/φVn)^5/3', value: round(check.demand ** (5 / 3), 3), clause: 'R17.8' });
+      lines.push(`[(Nua/φNn)^5/3 + (Vua/φVn)^5/3]^3/5 = ${f(check.demand, 3)} ≤ 1`);
+      return { ...base, formula: '(Nua/φNn)^5/3 + (Vua/φVn)^5/3 ≤ 1', inputs, demand: check.demand, capacity: 1, derivation: lines };
     }
     case 'boltSpacing': case 'boltEdge': case 'boltEdgeMax': case 'boltSpacingMax': case 'weldSizeMin': case 'weldSizeMax': case 'boltRoot': {
       const at = check.demand * MM, need = check.capacity * MM, most = check.kind.endsWith('Max');
@@ -188,6 +202,12 @@ export function rowOf(check: FeCheck, c: WorkingContext): CheckRow {
       inputs.push({ symbol, value: round(at, 1), unit: 'mm' }, { symbol: `${symbol}${most ? ',max' : ',min'}`, value: round(need, 1), unit: 'mm', clause: CLAUSE[check.kind].clause });
       lines.push(`${symbol} = ${f(at, 1)} mm ${most ? (at <= need ? '≤' : '>') : (at >= need ? '≥' : '<')} ${f(need, 1)} mm`);
       return { ...base, status: statusOfRatio(check.ratio), formula: most ? `${symbol} ≤ ${symbol},max` : `${symbol} ≥ ${symbol},min`, inputs, demand: at, capacity: need, unit: 'mm', derivation: lines };
+    }
+    case 'weldNormal': {
+      const limit = check.capacity * KPA_TO_MPA, s = check.demand * KPA_TO_MPA;
+      inputs.push({ symbol: '|σ⊥|', value: round(s, 1), unit: 'MPa' }, { symbol: '0,9·fu/γM2', value: round(limit, 1), unit: 'MPa', clause: '4.5.3.2(6)' });
+      lines.push(`|σ⊥| = ${f(s, 1)} MPa ${s <= limit + 1e-9 ? '≤' : '>'} ${f(limit, 1)} MPa`);
+      return { ...base, formula: '|σ⊥| ≤ 0,9·fu/γM2', inputs, demand: s, capacity: limit, unit: 'MPa', derivation: lines };
     }
     case 'concreteCrushing': {
       inputs.push({ symbol: 'εc', value: round(check.demand * 1000, 3), unit: '‰' }, { symbol: 'εcu', value: round(check.capacity * 1000, 2), unit: '‰' });

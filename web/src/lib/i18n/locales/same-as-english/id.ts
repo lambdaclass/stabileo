@@ -744,4 +744,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "jointReport.program",
   "jointReport.group.detailing",
   "jointReport.col.etaSlip",
+  "jointStudy.anchorInteraction.linear",
 ];
