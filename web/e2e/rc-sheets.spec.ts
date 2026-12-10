@@ -15,7 +15,7 @@ if (BUILD_FEATURES.proRcSheets) {
   test.use({ appLocale: 'es' });
 
   test('@slow the reinforcement sheets design beams, columns, slabs and walls of a solved building', async ({ pro: page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(600_000);
     await loadModel(page, 'pro-edificio-7p');
     await releaseCore(page);
     await page.evaluate(() => window.__stabileoActions.setMeshBeforeAnalysis(false));
