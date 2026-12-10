@@ -22,7 +22,7 @@ fn column(root_radius: f64, forces: [f64; 6]) -> JointInput {
         members: vec![member("base", MemberEnd::End, 0.6, root_radius), member("tip", MemberEnd::Start, 0.6, root_radius)],
         plates: Vec::new(),
         bolts: Vec::new(),
-        welds: WeldRule { throat: 0.005, strength: 0.75 * 0.6 * 480e3, criterion: dedaliano_engine::fem::connection::input::WeldCriterion::Aisc },
+        welds: WeldRule { throat: 0.005, strength: 0.75 * 0.6 * 480e3, criterion: dedaliano_engine::fem::connection::input::WeldCriterion::Aisc, perpendicular: None },
         weld_overrides: Vec::new(),
         foundation: None,
         bearing: Some("base".into()),

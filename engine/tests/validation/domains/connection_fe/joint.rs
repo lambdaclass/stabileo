@@ -143,7 +143,7 @@ fn end_plate_joint(forces: [[f64; 6]; 3]) -> JointInput {
             mesh_size: Some(0.035),
         }],
         bolts,
-        welds: WeldRule { throat: 0.006, strength: 0.75 * 0.6 * 480e3, criterion: dedaliano_engine::fem::connection::input::WeldCriterion::Elliptical { transverse: 1.5 } },
+        welds: WeldRule { throat: 0.006, strength: 0.75 * 0.6 * 480e3, criterion: dedaliano_engine::fem::connection::input::WeldCriterion::Elliptical { transverse: 1.5 }, perpendicular: None },
         weld_overrides: Vec::new(),
         foundation: None,
         bearing: Some("lower".into()),
@@ -396,8 +396,10 @@ fn a_weld_at_its_strength_is_judged_by_its_plastic_strain() {
     let case = &result.cases[0];
     assert_eq!(case.analysis.load_factor, 1.0);
     let of = |kind: CheckKind| case.checks.iter().filter(move |c| c.kind == kind);
+    let peak = case.analysis.welds.iter().map(|w| w.peak_utilization).fold(0.0, f64::max);
+    assert!((peak - 1.0).abs() < 1e-9, "the most stressed point of a weld has yielded and stays at the strength: {peak}");
     let stress = of(CheckKind::WeldStress).map(|c| c.ratio).fold(0.0, f64::max);
-    assert!((stress - 1.0).abs() < 1e-9, "the most stressed point of a weld has yielded and stays at the strength: {stress}");
+    assert!(stress > 0.9 && stress <= 1.0 + 1e-9, "its most loaded segment is near the strength, never over it: {stress}");
     assert!(of(CheckKind::WeldStress).all(|c| !c.decides));
     assert!(case.checks.iter().filter(|c| c.kind != CheckKind::WeldStress && !c.kind.is_detailing()).all(|c| c.decides));
     let strain = of(CheckKind::WeldStrain).map(|c| c.ratio).fold(0.0, f64::max);
