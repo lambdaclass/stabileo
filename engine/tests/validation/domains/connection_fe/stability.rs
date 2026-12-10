@@ -63,6 +63,30 @@ fn followed_in_its_deflection_the_bar_amplifies_a_small_sideways_push_as_euler_s
 }
 
 #[test]
+fn followed_in_its_own_frame_as_well_the_bar_amplifies_the_push_as_euler_says() {
+    let (beam, plate) = euler();
+    let critical = 0.5 * (beam + plate);
+    let axial = 0.5 * critical;
+    let side = 0.002 * axial;
+    let run = |geometric: bool, corotational: bool| {
+        let mut input = bar(axial, side, geometric);
+        input.options.corotational = corotational;
+        let r = analyze(&input).unwrap();
+        assert_eq!(r.stop, Stop::Completed, "{:?}", r.failure);
+        r.plates[0].displacement.iter().map(|d| d[2]).fold(0.0, |a: f64, b| if b.abs() > a.abs() { b } else { a })
+    };
+    let linear = run(false, false);
+    let expected = 1.0 / (1.0 - axial / critical);
+    for (corotational, name) in [(false, "von Kármán"), (true, "corotational")] {
+        let amplification = run(true, corotational) / linear;
+        assert!((amplification - expected).abs() < 0.05 * expected, "{name}: the sideways deflection grows {amplification} times, against {expected}");
+    }
+    let mut alone = bar(axial, side, false);
+    alone.options.corotational = true;
+    assert!(analyze(&alone).is_err(), "following each plate in its own frame needs the deflection followed");
+}
+
+#[test]
 fn the_multiple_at_which_it_buckles_is_of_the_loads_given() {
     let (_, once) = buckle(&bar(1.0, 0.0, false), 1).unwrap();
     let (_, twice) = buckle(&bar(2.0, 0.0, false), 1).unwrap();

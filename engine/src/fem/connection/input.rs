@@ -195,6 +195,10 @@ pub struct PedestalInput {
     /// presses hard enough, the anchors take no shear; absent, or under uplift, they take it all.
     #[serde(default)]
     pub friction: Option<f64>,
+    /// The anchors are set in holes drilled after the concrete (17.6.2.2.1: kc = 7 instead of 10,
+    /// ψc,N = 1,4 uncracked): their pullout and side-face blowout are qualified by test, not checked.
+    #[serde(default)]
+    pub post_installed: bool,
 }
 
 fn default_true() -> bool {
@@ -295,6 +299,11 @@ pub struct OptionsInput {
     /// The plates start out of true, in the shape of a mode of buckling of the connection under
     /// its loads (GMNIA). Only with `geometric`.
     pub imperfection: Option<ImperfectionInput>,
+    /// With `geometric`, each plate element is followed in its own frame (corotational): its
+    /// rigid turn is taken out exactly, so it stays unstrained and balanced however far it turns.
+    /// The ends, bolts and welds still tie the plates as for small turns, so the joint as a whole
+    /// gains from it only while those turn little.
+    pub corotational: bool,
 }
 
 /// An initial deviation of the plates from their planes, in the shape of a mode of buckling.
@@ -315,7 +324,7 @@ pub struct ImperfectionInput {
 
 impl Default for OptionsInput {
     fn default() -> Self {
-        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, strain_length: None, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() }, geometric: false, imperfection: None }
+        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, strain_length: None, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() }, geometric: false, imperfection: None, corotational: false }
     }
 }
 
@@ -452,6 +461,9 @@ impl ConnectionInput {
         }
         if !(3..=7).contains(&self.options.layers) || !(self.options.bearing_ring > 0.0) || !(self.options.strain_limit > 0.0) {
             return Err("The options need 3 to 7 layers, a positive bearing ring and a positive strain limit".into());
+        }
+        if self.options.corotational && !self.options.geometric {
+            return Err("Following the plates in their own frames needs them followed in their deflection".into());
         }
         if let Some(imperfection) = &self.options.imperfection {
             if !self.options.geometric {

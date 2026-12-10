@@ -1201,7 +1201,7 @@ fn checks(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) ->
 fn anchor_checks_of(input: &JointInput, assembly: &Assembly, result: &ConnectionResult) -> Vec<Check> {
     let Some(foundation) = assembly.connection.foundations.first() else { return Vec::new() };
     let pedestal = foundation.pedestal.clone().or_else(|| foundation.block.as_ref().map(|b| PedestalInput {
-        length: b.length, width: b.width, depth: b.depth, offset: b.offset, compressive_strength: b.compressive_strength, cracked: true, lambda: 1.0, supplementary_reinforcement: false, friction: None,
+        length: b.length, width: b.width, depth: b.depth, offset: b.offset, compressive_strength: b.compressive_strength, cracked: true, lambda: 1.0, supplementary_reinforcement: false, friction: None, post_installed: false,
     }));
     let Some(pedestal) = pedestal else { return Vec::new() };
     let Some(plate) = assembly.connection.plates.iter().position(|p| p.id == foundation.plate) else { return Vec::new() };

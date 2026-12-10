@@ -32,6 +32,9 @@ struct Point {
 
 #[derive(Debug, Clone)]
 struct Geometry {
+    /// The corners as given, and each in the local axes from their centroid.
+    coords: [[f64; 3]; 4],
+    initial: [[f64; 3]; 4],
     /// Rows are the local axes in global components.
     frame: [[f64; 3]; 3],
     warp: [f64; 4],
@@ -102,7 +105,9 @@ impl Geometry {
                 }
             }
         }
-        Ok(Geometry { frame: [ex, ey, ez], warp: warp_offsets(coords), points, shear, drill })
+        let centre: [f64; 3] = std::array::from_fn(|k| 0.25 * coords.iter().map(|c| c[k]).sum::<f64>());
+        let initial = std::array::from_fn(|a| std::array::from_fn(|r| [ex, ey, ez][r].iter().zip(&coords[a]).zip(&centre).map(|((e, x), c)| e * (x - c)).sum()));
+        Ok(Geometry { coords: *coords, initial, frame: [ex, ey, ez], warp: warp_offsets(coords), points, shear, drill })
     }
 }
 
@@ -121,6 +126,10 @@ pub struct ShellElement {
     /// The membrane strains take the rotation of the plate out of its plane, ½·w,x², ½·w,y² and
     /// w,x·w,y (von Kármán): a plate in compression buckles and its post-buckling is followed.
     pub geometric: bool,
+    /// The element is followed in its own frame as it moves (corotational): the rigid motion of
+    /// its corners is taken out before its strains are read, so a plate turned through any angle
+    /// is unstrained and its forces balance in moment as well as in force.
+    pub corotational: bool,
 }
 
 /// Membrane forces and moments of a section with their tangent, in the order
@@ -150,7 +159,7 @@ impl ShellElement {
         let geometry = Rc::new(Geometry::new(coords)?);
         let layers: Vec<(f64, f64)> = gauss_lobatto(layers).iter().map(|&(zeta, weight)| (0.5 * thickness * zeta, 0.5 * thickness * weight)).collect();
         let n = 4 * layers.len();
-        Ok(ShellElement { nodes, material, thickness, geometry, layers, committed_enhanced: [0.0; EAS], trial_enhanced: [0.0; EAS], committed: vec![LayerState::default(); n], trial: vec![LayerState::default(); n], geometric: false })
+        Ok(ShellElement { nodes, material, thickness, geometry, layers, committed_enhanced: [0.0; EAS], trial_enhanced: [0.0; EAS], committed: vec![LayerState::default(); n], trial: vec![LayerState::default(); n], geometric: false, corotational: false })
     }
 
     /// The element on other corners, before it has been loaded: an initial imperfection.
@@ -535,10 +544,133 @@ impl ShellElement {
         local
     }
 
+    /// The deformational displacements of the corners in the frame that follows the element, and
+    /// their derivative by the global displacements. Translations: the corners' places in the
+    /// current frame from the current centroid, less those at the start. Rotations: the turn of
+    /// each corner left once the frame's own turn is taken out, log(R·Q·R₀ᵀ). Both then go to the
+    /// flat element through the warping offsets, as `to_local` does.
+    fn corotated(&self, u: &[f64]) -> ([f64; 24], [[f64; 24]; 24]) {
+        use crate::fem::rotation::{exp, log, mul, skew, tangent, tangent_inverse, transpose};
+        let g = &self.geometry;
+        let x: [[f64; 3]; 4] = std::array::from_fn(|a| std::array::from_fn(|k| g.coords[a][k] + u[6 * a + k]));
+        let (ex, ey, ez) = quad_local_axes(&x);
+        let r = [ex, ey, ez];
+        let centre: [f64; 3] = std::array::from_fn(|k| 0.25 * x.iter().map(|p| p[k]).sum::<f64>());
+        let dot = |a: &[f64; 3], b: &[f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        let cross = |a: &[f64; 3], b: &[f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        let sub = |a: &[f64; 3], b: &[f64; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+        let local: [[f64; 3]; 4] = std::array::from_fn(|a| std::array::from_fn(|i| dot(&r[i], &sub(&x[a], &centre))));
+        let (d13, d24) = (sub(&x[2], &x[0]), sub(&x[3], &x[1]));
+        let n = cross(&d13, &d24);
+        let nn = dot(&n, &n).sqrt();
+        let v01 = sub(&x[1], &x[0]);
+        let lift = dot(&v01, &ez);
+        let span = (dot(&v01, &v01) - lift * lift).sqrt();
+        // δn·a as a row over the twelve translations: δx2 − δx0 against d24 × a, δx3 − δx1 against a × d13.
+        let along_n = |a: &[f64; 3]| -> [f64; 12] {
+            let (p, q) = (cross(&d24, a), cross(a, &d13));
+            let mut row = [0.0; 12];
+            for k in 0..3 {
+                row[6 + k] += p[k];
+                row[k] -= p[k];
+                row[9 + k] += q[k];
+                row[3 + k] -= q[k];
+            }
+            row
+        };
+        let (ny, nx) = (along_n(&ey), along_n(&ex));
+        let mut omega = [[0.0; 12]; 3];
+        for j in 0..12 {
+            omega[0][j] = -ny[j] / nn;
+            omega[1][j] = nx[j] / nn;
+        }
+        for j in 0..12 {
+            let edge = if j < 3 { -ey[j] } else if j < 6 { ey[j - 3] } else { 0.0 };
+            omega[2][j] = (edge + lift * omega[0][j]) / span;
+        }
+        let mut v = [0.0; 24];
+        let mut jac = [[0.0; 24]; 24];
+        for a in 0..4 {
+            let du: [f64; 3] = std::array::from_fn(|i| local[a][i] - g.initial[a][i]);
+            let psi = [u[6 * a + 3], u[6 * a + 4], u[6 * a + 5]];
+            let turned = mul(&mul(&r, &exp(&psi)), &transpose(&g.frame));
+            let theta = log(&turned);
+            let inverse = tangent_inverse(&theta);
+            let spin = mul(&inverse, &mul(&r, &tangent(&psi)));
+            let arm = skew(&local[a]);
+            let h = g.warp[a];
+            let rows: [usize; 6] = std::array::from_fn(|k| 6 * a + k);
+            let mut part = [[0.0; 24]; 6];
+            for b in 0..4 {
+                let weight = if a == b { 0.75 } else { -0.25 };
+                for i in 0..3 {
+                    for k in 0..3 {
+                        part[i][6 * b + k] += weight * r[i][k];
+                    }
+                }
+            }
+            for i in 0..3 {
+                for j in 0..12 {
+                    let col = 6 * (j / 3) + j % 3;
+                    part[i][col] += (0..3).map(|k| arm[i][k] * omega[k][j]).sum::<f64>();
+                    part[3 + i][col] -= (0..3).map(|k| inverse[i][k] * omega[k][j]).sum::<f64>();
+                }
+                for k in 0..3 {
+                    part[3 + i][6 * a + 3 + k] += spin[i][k];
+                }
+            }
+            v[rows[0]] = du[0] - h * theta[1];
+            v[rows[1]] = du[1] + h * theta[0];
+            v[rows[2]] = du[2];
+            v[rows[3]] = theta[0];
+            v[rows[4]] = theta[1];
+            v[rows[5]] = theta[2];
+            for c in 0..24 {
+                jac[rows[0]][c] = part[0][c] - h * part[4][c];
+                jac[rows[1]][c] = part[1][c] + h * part[3][c];
+                jac[rows[2]][c] = part[2][c];
+                jac[rows[3]][c] = part[3][c];
+                jac[rows[4]][c] = part[4][c];
+                jac[rows[5]][c] = part[5][c];
+            }
+        }
+        (v, jac)
+    }
+
+    fn evaluate_corotated(&mut self, material: &Material, u: &[f64], du: &[f64], force: &mut [f64], tangent: Option<(TangentKind, &mut [f64])>) -> Result<(), String> {
+        let (v, jac) = self.corotated(u);
+        let before: [f64; 24] = std::array::from_fn(|k| u[k] - du[k]);
+        let (was, _) = self.corotated(&before);
+        let dv: [f64; 24] = std::array::from_fn(|k| v[k] - was[k]);
+        let mut local_force = [0.0; 24];
+        let mut local_stiffness = [0.0; 576];
+        self.local(material, &v, &dv, tangent.as_ref().map(|(kind, _)| *kind), &mut local_force, &mut local_stiffness)?;
+        for c in 0..24 {
+            force[c] = (0..24).map(|r| jac[r][c] * local_force[r]).sum();
+        }
+        if let Some((_, k)) = tangent {
+            let mut half = [[0.0; 24]; 24];
+            for r in 0..24 {
+                for c in 0..24 {
+                    half[r][c] = (0..24).map(|q| local_stiffness[r * 24 + q] * jac[q][c]).sum();
+                }
+            }
+            for r in 0..24 {
+                for c in 0..24 {
+                    k[r * 24 + c] = (0..24).map(|q| jac[q][r] * half[q][c]).sum();
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub fn evaluate(&mut self, ctx: &Context, u: &[f64], du: &[f64], force: &mut [f64], tangent: Option<(TangentKind, &mut [f64])>) -> Result<(), String> {
         let material = &ctx.materials[self.material as usize];
         if !material.supports_layers() {
             return Err("A plate needs an elastic or a von Mises material".into());
+        }
+        if self.corotational {
+            return self.evaluate_corotated(material, u, du, force, tangent);
         }
         let (v, dv) = (self.to_local(u), self.to_local(du));
         let mut local_force = [0.0; 24];
@@ -825,4 +957,108 @@ mod tests {
         let mut f = [0.0; 24];
         assert!(element.evaluate(&Context { nodes: &nodes, materials: &[soil] }, &[0.0; 24], &[0.0; 24], &mut f, None).is_err());
     }
+
+    /// A rigid motion of the corners: a turn `w` about the origin and a shift, with every corner's
+    /// own rotation the same turn.
+    fn rigid(coords: &[[f64; 3]; 4], w: [f64; 3], shift: [f64; 3]) -> [f64; 24] {
+        let q = crate::fem::rotation::exp(&w);
+        let mut u = [0.0; 24];
+        for a in 0..4 {
+            let moved = crate::fem::rotation::apply(&q, &coords[a]);
+            for k in 0..3 {
+                u[6 * a + k] = moved[k] + shift[k] - coords[a][k];
+                u[6 * a + 3 + k] = w[k];
+            }
+        }
+        u
+    }
+
+    #[test]
+    fn followed_in_its_own_frame_its_jacobian_matches_finite_differences() {
+        for coords in quads() {
+            let element = ShellElement::new([0, 1, 2, 3], &coords, 0, T, 5).unwrap();
+            let base = rigid(&coords, [0.3, -0.5, 0.8], [0.01, 0.02, -0.03]);
+            let wobble = pattern(2e-3);
+            let u: [f64; 24] = std::array::from_fn(|k| base[k] + wobble[k]);
+            let (_, jac) = element.corotated(&u);
+            for c in 0..24 {
+                let h = 1e-7;
+                let (mut up, mut down) = (u, u);
+                up[c] += h;
+                down[c] -= h;
+                let (vp, _) = element.corotated(&up);
+                let (vd, _) = element.corotated(&down);
+                for r in 0..24 {
+                    let fd = (vp[r] - vd[r]) / (2.0 * h);
+                    assert!((fd - jac[r][c]).abs() < 1e-6 * (1.0 + fd.abs()), "row {r} column {c}: {fd} against {}", jac[r][c]);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn followed_in_its_own_frame_a_plate_turned_through_any_angle_is_unstrained() {
+        let material = steel();
+        for coords in quads() {
+            let mut element = ShellElement::new([0, 1, 2, 3], &coords, 0, T, 5).unwrap();
+            element.geometric = true;
+            element.corotational = true;
+            for w in [[0.0, 0.0, 1.2], [0.9, -0.4, 0.3], [0.0, 1.5, 0.0]] {
+                let u = rigid(&coords, w, [0.2, -0.1, 0.05]);
+                let (v, _) = element.corotated(&u);
+                assert!(v.iter().all(|x| x.abs() < 1e-12), "{w:?}: {v:?}");
+                let (f, _) = evaluate(&mut element, &coords, &material, &u, TangentKind::Consistent);
+                assert!(f.iter().all(|x| x.abs() < 1e-6), "{w:?}: {f:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn followed_in_its_own_frame_it_has_the_stiffness_of_the_plate_when_its_motion_is_small() {
+        let material = Material::Elastic(Elastic { e: E, nu: NU });
+        for coords in quads() {
+            let mut plain = ShellElement::new([0, 1, 2, 3], &coords, 0, T, 5).unwrap();
+            let mut followed = plain.clone();
+            followed.corotational = true;
+            let u = pattern(1e-9);
+            let (f0, k0) = evaluate(&mut plain, &coords, &material, &u, TangentKind::Consistent);
+            let (f1, k1) = evaluate(&mut followed, &coords, &material, &u, TangentKind::Consistent);
+            let size = k0.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+            assert!(k0.iter().zip(&k1).all(|(a, b)| (a - b).abs() < 1e-6 * size), "the tangent at rest is the plate's");
+            let fsize = f0.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+            assert!(f0.iter().zip(&f1).all(|(a, b)| (a - b).abs() < 1e-5 * fsize), "{f0:?} against {f1:?}");
+        }
+    }
+
+    #[test]
+    fn followed_in_its_own_frame_its_forces_balance_in_moment_at_any_turn() {
+        use crate::fem::rotation::{apply, tangent_inverse, transpose};
+        let material = steel();
+        for coords in quads() {
+            let mut element = ShellElement::new([0, 1, 2, 3], &coords, 0, T, 5).unwrap();
+            element.geometric = true;
+            element.corotational = true;
+            let base = rigid(&coords, [0.4, 0.7, -0.6], [0.0, 0.0, 0.0]);
+            let strain = pattern(3e-4);
+            let u: [f64; 24] = std::array::from_fn(|k| base[k] + strain[k]);
+            let (f, _) = evaluate(&mut element, &coords, &material, &u, TangentKind::Consistent);
+            let (mut force, mut moment) = ([0.0; 3], [0.0; 3]);
+            let size = f.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+            for a in 0..4 {
+                let x: [f64; 3] = std::array::from_fn(|k| coords[a][k] + u[6 * a + k]);
+                let fa = [f[6 * a], f[6 * a + 1], f[6 * a + 2]];
+                let psi = [u[6 * a + 3], u[6 * a + 4], u[6 * a + 5]];
+                let m = apply(&transpose(&tangent_inverse(&psi)), &[f[6 * a + 3], f[6 * a + 4], f[6 * a + 5]]);
+                let turn = [x[1] * fa[2] - x[2] * fa[1], x[2] * fa[0] - x[0] * fa[2], x[0] * fa[1] - x[1] * fa[0]];
+                for k in 0..3 {
+                    force[k] += fa[k];
+                    moment[k] += turn[k] + m[k];
+                }
+            }
+            assert!(size > 1.0);
+            assert!(force.iter().all(|v| v.abs() < 1e-9 * size), "{force:?}");
+            assert!(moment.iter().all(|v| v.abs() < 1e-9 * size), "{moment:?} of forces up to {size}");
+        }
+    }
+
 }
