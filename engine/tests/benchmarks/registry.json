@@ -3118,6 +3118,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "hrennikoff-1941",
+      "files": [
+        "engine/tests/benchmarks/hrennikoff_1941.json",
+        "engine/tests/benchmarks/hrennikoff_1941.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Tip deflection of the end-loaded cantilever in plane stress (nu = 1/3)",
+          "unit": "m",
+          "references": [
+            {
+              "source": "Elasticity solution of the end-loaded cantilever (Timoshenko & Goodier, Theory of Elasticity), modelled with Hrennikoff (1941), J. Appl. Mech. 8(4), A169-A175, DOI 10.1115/1.4009129",
+              "location": "research/benchmarks/hrennikoff-1941/reference.py (exactTip)",
+              "value": 0.0171389,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.025,
+            "justification": "The bar framework is stiff; on 40 x 8 cells the tip deflection is 1.9 % low (observed 1.87e-2).",
+            "evidence": "research/benchmarks/hrennikoff-1941/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/hrennikoff_1941.rs",
+              "pattern": "runs\\[3\\]\\.1\\.abs\\(\\),\\s*(2\\.5e\\-2)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the elasticity formula in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds hrennikoff-1941"
+          }
+        }
+      ]
     }
   ]
 }
