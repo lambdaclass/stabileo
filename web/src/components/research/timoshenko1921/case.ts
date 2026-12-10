@@ -1,3 +1,4 @@
+import metadata from 'virtual:result-change-metadata?research-page';
 import type { SolverInput } from '../../../lib/engine/types';
 import shared from '../../../../../engine/tests/benchmarks/timoshenko_1921.json';
 import replay from '../../../../../research/benchmarks/timoshenko-1921/results/stabileo_results.json';
@@ -99,7 +100,8 @@ export function editorModel(o: Options, label: string, loadCase: string) {
   const ids = Array.from({ length: o.elements + 1 }, (_, i) => i + 1);
   const mid = Math.floor(o.elements / 2) + 1;
   return {
-    m: '2d', nm: label, sv: 6,
+    m: '2d', dp: 'xy', nm: label, lx: 'zUpStrongAxis', sv: 6,
+    sw: { resultsVersion: metadata.currentResultsVersion, resultsSchemaVersion: 1, analyses: [] },
     n: ids.map((id, i) => [id, i * le, 0]),
     mt: [[1, label, beam.e, beam.nu, (beam.density * 9.80665) / 1000]],
     sc: [[1, label, area, inertia, { b: beam.width, h: beam.length / o.slenderness }]],
