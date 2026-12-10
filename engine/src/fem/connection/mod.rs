@@ -13,7 +13,9 @@ pub mod section;
 pub use input::ConnectionInput;
 pub use result::ConnectionResult;
 
+use crate::fem::element::Element;
 use crate::fem::model::Model;
+use build::Built;
 use crate::fem::solve::{buckling_modes, solve_while, Control, Loading, Outcome, Stop};
 
 /// The multiple of the loads at which a connection reaches its limit.
@@ -60,8 +62,49 @@ fn crossing(before: (f64, f64), after: (f64, f64)) -> f64 {
 
 const LIMIT_STEP: f64 = 0.1;
 
+/// Move the plates of a connection built true out of their planes in the shape of a mode of its
+/// buckling under its loads, and give its plate elements those corners.
+fn imperfect(input: &ConnectionInput, built: &mut Built, asked: &input::ImperfectionInput) -> Result<result::ImperfectionResult, String> {
+    let (_, modes) = buckle(input, asked.mode + 1)?;
+    let Some(mode) = modes.get(asked.mode) else {
+        return Err(format!("The connection has no mode of buckling {} under its loads to shape its imperfection", asked.mode + 1));
+    };
+    let size = |d: &[f64; 3]| (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+    let (plate, largest) = mode.plates.iter().enumerate().map(|(p, shape)| (p, shape.iter().map(size).fold(0.0, f64::max))).fold((0, 0.0), |a, b| if b.1 > a.1 { b } else { a });
+    if !(largest > 0.0) {
+        return Err("The mode of buckling does not move the plates, so it cannot shape an imperfection".into());
+    }
+    let amplitude = asked.amplitude.unwrap_or_else(|| {
+        let outline = &input.plates[plate].outline;
+        let span = |k: usize| outline.iter().map(|p| p[k]).fold(f64::NEG_INFINITY, f64::max) - outline.iter().map(|p| p[k]).fold(f64::INFINITY, f64::min);
+        span(0).min(span(1)) / 200.0
+    });
+    let scale = if asked.reversed { -amplitude / largest } else { amplitude / largest };
+    for (p, mesh) in built.plates.iter().enumerate() {
+        for (i, node) in mesh.nodes.clone().enumerate() {
+            let d = mode.plates[p][i];
+            for k in 0..3 {
+                built.model.nodes[node as usize][k] += scale * d[k];
+            }
+        }
+    }
+    for mesh in &built.plates {
+        for element in mesh.elements.clone() {
+            if let Element::Shell(shell) = &mut built.model.elements[element] {
+                let coords = shell.nodes.map(|n| built.model.nodes[n as usize]);
+                shell.reshape(&coords)?;
+            }
+        }
+    }
+    Ok(result::ImperfectionResult { mode: asked.mode, factor: mode.factor, amplitude, plate: input.plates[plate].id.clone() })
+}
+
 fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: Option<(f64, F)>, advance: &mut dyn FnMut(f64)) -> Result<(ConnectionResult, Option<Limit>), String> {
     let mut built = build::build(input)?;
+    let imperfection = match &input.options.imperfection {
+        Some(asked) => Some(imperfect(input, &mut built, asked)?),
+        None => None,
+    };
     let mut model = std::mem::replace(&mut built.model, Model::new(Vec::new(), Vec::new())?);
     let mut history = Vec::new();
     let passing = |stop: Stop| Outcome { stop, load_factor: 0.0, peak_load_factor: 0.0, steps: Vec::new(), iterations: 0, failure: None, singular: None };
@@ -79,8 +122,8 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
         }
         true
     })?;
-    let Some((up_to, mut used)) = limit else { return Ok((result::collect(input, &built, &model, &outcome, history), None)) };
-    let result = result::collect(input, &built, &model, &outcome, Vec::new());
+    let Some((up_to, mut used)) = limit else { return Ok((ConnectionResult { imperfection, ..result::collect(input, &built, &model, &outcome, history) }, None)) };
+    let result = ConnectionResult { imperfection, ..result::collect(input, &built, &model, &outcome, Vec::new()) };
     if let Some(factor) = crossed {
         return Ok((ConnectionResult { history, ..result }, Some(Limit { factor, reached: true })));
     }
@@ -92,7 +135,7 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
         reference: built.loading.reference.iter().map(|r| (up_to - 1.0) * r).collect(),
         motion: Vec::new(),
     };
-    let control = Control { first_step: LIMIT_STEP, max_step: LIMIT_STEP, ..input.options.control.clone() };
+    let control = Control { first_step: LIMIT_STEP, max_step: LIMIT_STEP, ..input.options.control };
     let multiple = |fraction: f64| 1.0 + fraction * (up_to - 1.0);
     last.0 = 1.0;
     let further = solve_while(&mut model, &built.reduction, &beyond, &control, |model, step| {
@@ -133,6 +176,7 @@ pub fn buckle(input: &ConnectionInput, count: usize) -> Result<(ConnectionResult
         steel.yield_stress = 1e12;
     }
     elastic.options.geometric = false;
+    elastic.options.imperfection = None;
     let mut built = build::build(&elastic)?;
     let mut model = std::mem::replace(&mut built.model, Model::new(Vec::new(), Vec::new())?);
     let outcome = solve_while(&mut model, &built.reduction, &built.loading, &elastic.options.control, |_, _| true)?;

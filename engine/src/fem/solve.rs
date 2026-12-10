@@ -98,6 +98,8 @@ pub struct StepReport {
     /// Stiffness along the path over that of the first step.
     pub stiffness: f64,
     pub positive_definite: bool,
+    /// The out-of-balance force the step was accepted at, over the forces in play.
+    pub residual: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -140,6 +142,8 @@ struct Workspace<'a> {
     diagonal: Vec<f64>,
     factor: Option<Factor>,
     translation: Vec<bool>,
+    /// The out-of-balance measure of the last assembly.
+    measure: f64,
 }
 
 impl<'a> Workspace<'a> {
@@ -177,7 +181,7 @@ impl<'a> Workspace<'a> {
         let moves = rate.iter().any(|&v| v != 0.0);
         let translation = (0..n).map(|e| reduction.group(e) == Group::Force).collect();
         let start = model.u.clone();
-        Ok(Workspace { model, reduction, maps, system, base, reference, motion: &loading.motion, start, rate, moves, residual: vec![0.0; n], flux: vec![0.0; n], load_rate: vec![0.0; n], diagonal: vec![0.0; n], factor: None, translation })
+        Ok(Workspace { model, reduction, maps, system, base, reference, motion: &loading.motion, start, rate, moves, residual: vec![0.0; n], flux: vec![0.0; n], load_rate: vec![0.0; n], diagonal: vec![0.0; n], factor: None, translation, measure: f64::INFINITY })
     }
 
     fn place_motion(&mut self, lambda: f64) {
@@ -257,6 +261,7 @@ impl<'a> Workspace<'a> {
         if measure.is_nan() {
             return Err("The residual is not a number".into());
         }
+        self.measure = measure;
         Ok(measure)
     }
 
@@ -291,6 +296,8 @@ impl<'a> Workspace<'a> {
         (0..dofs.len() as u32).find(|&d| self.reduction.equation(d) == Some(equation)).map(|d| (dofs.node(d), dofs.kind(d)))
     }
 
+    /// Back to the committed displacements. The elements' trial states and the internal forces
+    /// stay those of the attempt until the next assembly.
     fn rollback(&mut self) {
         let committed = self.model.committed_u.clone();
         self.model.u.copy_from_slice(&committed);
@@ -521,7 +528,7 @@ pub fn solve_while(model: &mut Model, reduction: &Reduction, loading: &Loading, 
                 outcome.iterations += iterations;
                 outcome.load_factor = lambda;
                 outcome.peak_load_factor = outcome.peak_load_factor.max(lambda);
-                let report = StepReport { load_factor: lambda, iterations, stiffness, positive_definite };
+                let report = StepReport { load_factor: lambda, iterations, stiffness, positive_definite, residual: w.measure };
                 outcome.steps.push(report);
                 outcome.failure = None;
                 outcome.singular = None;
@@ -553,6 +560,10 @@ pub fn solve_while(model: &mut Model, reduction: &Reduction, loading: &Loading, 
                 }
             }
         }
+    }
+    if outcome.stop != Stop::Completed {
+        w.rollback();
+        w.assemble(lambda, None)?;
     }
     Ok(outcome)
 }

@@ -29,6 +29,47 @@ pub struct ConnectionResult {
     /// Motion of each end after every step, for stiffness curves.
     pub history: Vec<HistoryPoint>,
     pub size: ModelSize,
+    /// Whether the forces on the connection as a whole balance.
+    pub balance: Balance,
+    /// The deviation the plates started with, when one was asked for.
+    pub imperfection: Option<ImperfectionResult>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImperfectionResult {
+    /// The mode it has the shape of, from 0, and the multiple of the loads at which that mode starts.
+    pub mode: usize,
+    pub factor: f64,
+    /// Its largest deviation, m, and the plate it is on.
+    pub amplitude: f64,
+    pub plate: String,
+}
+
+/// The forces on the connection as a whole, about the centre of its ends, in global axes (about
+/// where the points have moved when the plates follow their deflection, and where they stand
+/// otherwise, as the small-displacement equations balance them): what
+/// was applied, what the supports and the ground give back, and what is left over, each over
+/// the largest force (and that times the size of the connection for moments). Every element's
+/// own forces balance, so what is left is what the iterations left out of balance and what a
+/// link between points apart, which carries no moment, leaves unbalanced.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Balance {
+    pub applied_force: [f64; 3],
+    pub applied_moment: [f64; 3],
+    pub reaction_force: [f64; 3],
+    pub reaction_moment: [f64; 3],
+    pub force_error: f64,
+    pub moment_error: f64,
+    /// The largest turn of a member end, rad. Followed in their deflection, the plates take
+    /// moderate rotations and the ends are tied to them as rigid bodies that turn a little: the
+    /// moments balance to the order of this turn, and beyond about 0.05 the formulation is
+    /// stretched.
+    pub turn: f64,
+    /// Forces within 1e-4 of the largest, and moments within 1e-4 (or 1.5 times the turn when
+    /// the plates follow their deflection).
+    pub passes: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -338,5 +379,109 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, out
         block: built.block.as_ref().zip(input.foundations.iter().find_map(|f| f.block.as_ref())).map(|(part, concrete)| block_result(part, concrete, model)),
         history,
         size: ModelSize { nodes: model.nodes.len(), elements: model.elements.len(), equations: built.reduction.n_eq },
+        balance: balance(input, built, model, outcome.load_factor),
+        imperfection: None,
+    }
+}
+
+const BALANCE: f64 = 1e-4;
+
+fn cross(a: &[f64; 3], b: &[f64; 3]) -> [f64; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+/// The forces on the whole connection at the load factor it was left at: on each unknown, in
+/// the axes of its node (an end's handle moves along the end's axes), the forces applied and,
+/// on the unknowns held, the reactions; and the pull of every link to the ground.
+pub(super) fn balance(input: &ConnectionInput, built: &Built, model: &Model, load_factor: f64) -> Balance {
+    let identity = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    let mut axes_of = vec![None; model.nodes.len()];
+    for (i, &handle) in built.ends.iter().enumerate() {
+        axes_of[handle] = Some(input.ends[i].axes);
+    }
+    let centre = {
+        let n = input.ends.len().max(1) as f64;
+        let sum = input.ends.iter().fold([0.0; 3], |a, e| [a[0] + e.point[0], a[1] + e.point[1], a[2] + e.point[2]]);
+        [sum[0] / n, sum[1] / n, sum[2] / n]
+    };
+    let place = |node: usize| -> [f64; 3] {
+        let axes = axes_of[node].unwrap_or(identity);
+        let mut x = model.nodes[node];
+        for k in (0..3).filter(|_| input.options.geometric) {
+            let u = model.displacement(node, Dof::TRANSLATIONS[k]);
+            for a in 0..3 {
+                x[a] += u * axes[k][a];
+            }
+        }
+        [x[0] - centre[0], x[1] - centre[1], x[2] - centre[2]]
+    };
+    let add = |wrench: &mut ([f64; 3], [f64; 3]), d: usize, value: f64| {
+        if value == 0.0 {
+            return;
+        }
+        let (node, kind) = (model.dofs.node(d as u32), model.dofs.kind(d as u32));
+        let axes = axes_of[node].unwrap_or(identity);
+        let k = kind as usize;
+        if k < 3 {
+            let f: [f64; 3] = std::array::from_fn(|a| value * axes[k][a]);
+            let m = cross(&place(node), &f);
+            for a in 0..3 {
+                wrench.0[a] += f[a];
+                wrench.1[a] += m[a];
+            }
+        } else if k < 6 {
+            for a in 0..3 {
+                wrench.1[a] += value * axes[k - 3][a];
+            }
+        }
+    };
+    let external: Vec<f64> = built.loading.base.iter().zip(&built.loading.reference).map(|(b, r)| b + load_factor * r).collect();
+    let mut applied = ([0.0; 3], [0.0; 3]);
+    for (d, &f) in external.iter().enumerate() {
+        add(&mut applied, d, f);
+    }
+    let internal = built.reduction.gather(&model.internal_force);
+    let gathered = built.reduction.gather(&external);
+    let mut reaction = ([0.0; 3], [0.0; 3]);
+    for &d in built.reduction.prescribed() {
+        add(&mut reaction, d as usize, internal[d as usize] - gathered[d as usize]);
+    }
+    for element in &model.elements {
+        let Element::Link(link) = element else { continue };
+        if link.b.is_some() {
+            continue;
+        }
+        let local = link.state().force;
+        let f: [f64; 3] = std::array::from_fn(|a| -(0..3).map(|k| local[k] * link.axes[k][a]).sum::<f64>());
+        let mut at = link.a.arm;
+        for &(node, w) in &link.a.carriers {
+            let x = place(node as usize);
+            for a in 0..3 {
+                at[a] += w * (x[a] + centre[a]);
+            }
+        }
+        let at = [at[0] - centre[0], at[1] - centre[1], at[2] - centre[2]];
+        let m = cross(&at, &f);
+        for a in 0..3 {
+            reaction.0[a] += f[a];
+            reaction.1[a] += m[a];
+        }
+    }
+    let norm = |v: &[f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+    let size = input.ends.iter().map(|e| norm(&[e.point[0] - centre[0], e.point[1] - centre[1], e.point[2] - centre[2]])).fold(0.0, f64::max).max(1e-3);
+    let scale = norm(&applied.0).max(norm(&reaction.0)).max(norm(&applied.1).max(norm(&reaction.1)) / size).max(1e-12);
+    let left = |a: &[f64; 3], b: &[f64; 3]| norm(&[a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
+    let turn = built.ends.iter().map(|&handle| Dof::ROTATIONS.iter().map(|&d| model.displacement(handle, d).abs()).fold(0.0, f64::max)).fold(0.0, f64::max);
+    let (force_error, moment_error) = (left(&applied.0, &reaction.0) / scale, left(&applied.1, &reaction.1) / (scale * size));
+    let moment_bound = if input.options.geometric { BALANCE.max(1.5 * turn) } else { BALANCE };
+    Balance {
+        applied_force: applied.0,
+        applied_moment: applied.1,
+        reaction_force: reaction.0,
+        reaction_moment: reaction.1,
+        force_error,
+        moment_error,
+        turn,
+        passes: force_error <= BALANCE && moment_error <= moment_bound,
     }
 }

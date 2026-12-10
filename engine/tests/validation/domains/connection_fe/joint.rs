@@ -4,6 +4,7 @@
 use crate::common::make_3d_input;
 use dedaliano_engine::element::compute_local_axes_3d;
 use dedaliano_engine::fem::connection::input::{OptionsInput, WeldSides};
+use dedaliano_engine::fem::verify::{grid_convergence, GridConvergence, GridStudyInput, GridValue, Regime, Verdict};
 use dedaliano_engine::fem::connection::joint::{self, *};
 use dedaliano_engine::fem::connection::section::SectionInput;
 use dedaliano_engine::fem::solve::{Control, Stop};
@@ -724,3 +725,95 @@ fn renaming_the_members_of_a_joint_leaves_its_buckling_as_it_is() {
     let (factor, named) = (first_mode(&joint::buckle_joint(&input, 2).unwrap()), first_mode(&joint::buckle_joint(&renamed, 2).unwrap()));
     assert!((named - factor).abs() < 1e-3 * factor, "renamed: {named} against {factor}");
 }
+
+#[test]
+fn every_joint_balances_as_a_whole_welded_bolted_or_followed_in_its_deflection() {
+    let mut followed = welded_joint(reference_forces());
+    followed.options.geometric = true;
+    for (name, input) in [("welded", welded_joint(reference_forces())), ("end plate", end_plate_joint(reference_forces())), ("followed", followed)] {
+        for case in analyze_joint(&input).unwrap().cases {
+            let b = &case.analysis.balance;
+            assert!(b.passes, "{name} {}: forces {} moments {} at a turn of {}", case.id, b.force_error, b.moment_error, b.turn);
+            if name == "followed" {
+                assert!(b.force_error < 1e-6 && b.moment_error <= 1.5 * b.turn, "moderate rotations balance moments to the order of the turn: {} at {}", b.moment_error, b.turn);
+            } else {
+                assert!(b.force_error < 1e-8 && b.moment_error < 1e-8, "{name}: {} {}", b.force_error, b.moment_error);
+            }
+            assert!(case.analysis.steps.iter().all(|s| s.residual <= input.options.control.tolerance));
+        }
+    }
+}
+
+#[test]
+fn a_joint_stopped_at_its_limit_reports_the_forces_of_the_state_it_stopped_in() {
+    let input = welded_joint(reference_forces().map(|f| f.map(|v| 3.0 * v)));
+    let case = analyze_joint(&input).unwrap().cases.remove(0);
+    assert!(case.analysis.load_factor < 1.0, "it stops short of three times the forces: {}", case.analysis.load_factor);
+    let b = &case.analysis.balance;
+    assert!(b.force_error < 1e-6 && b.moment_error < 1e-6, "the reactions are those of the last state carried, not of the attempt that failed: {} {}", b.force_error, b.moment_error);
+    let f = case.analysis.load_factor;
+    assert!(case.unbalanced_force.iter().zip(&b.applied_force).all(|(u, _)| u.is_finite()));
+    let support = case.analysis.ends.iter().find(|e| e.reaction_force.iter().any(|v| *v != 0.0)).expect("the bearing member");
+    let carried = support.reaction_force.iter().map(|v| v * v).sum::<f64>().sqrt();
+    let applied = b.applied_force.iter().map(|v| v * v).sum::<f64>().sqrt();
+    assert!((carried - applied).abs() < 1e-6 * applied.max(1.0), "the bearing member gives back what is applied at {f}: {carried} against {applied}");
+}
+
+/// The plates' area over their elements, squared rooted: the size of a mesh of plates.
+fn mesh_size(case: &CaseResult) -> f64 {
+    let (mut area, mut count) = (0.0, 0usize);
+    for p in &case.analysis.plates {
+        for q in &p.quads {
+            let [a, b, c, d] = q.map(|n| p.nodes[n as usize]);
+            let cross = |u: [f64; 3], v: [f64; 3]| [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            let sub = |u: [f64; 3], v: [f64; 3]| [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
+            let n = cross(sub(c, a), sub(d, b));
+            area += 0.5 * (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+            count += 1;
+        }
+    }
+    (area / count as f64).sqrt()
+}
+
+/// The welded joint on meshes from coarse to fine (each plate meshed by the factor, as the app
+/// meshes it), with the multiple of its forces at its limit looked for.
+fn on_meshes(make: fn([[f64; 6]; 3]) -> JointInput, factors: &[f64]) -> Vec<CaseResult> {
+    factors
+        .iter()
+        .map(|&factor| {
+            let mut input = make(reference_forces().map(|f| f.map(|v| 0.6 * v)));
+            input.options.mesh_factor = factor;
+            input.members.iter_mut().for_each(|m| m.mesh_size = None);
+            input.plates.iter_mut().for_each(|p| p.mesh_size = None);
+            analyze_joint(&input).unwrap().cases.remove(0)
+        })
+        .collect()
+}
+
+fn study(cases: &[CaseResult], quantity: impl Fn(&CaseResult) -> f64) -> GridConvergence {
+    grid_convergence(&GridStudyInput { grids: cases.iter().map(|c| GridValue { size: mesh_size(c), value: quantity(c) }).collect(), formal_order: None, safety_factor: 1.25, limit: 0.03 }).unwrap()
+}
+
+#[test]
+fn on_finer_meshes_the_turn_of_a_welded_joint_converges_and_the_peak_strain_at_its_weld_toe_does_not() {
+    let cases = on_meshes(welded_joint, &[1.3, 1.0, 0.77, 0.59]);
+    let sizes: Vec<f64> = cases.iter().map(mesh_size).collect();
+    assert!(sizes.windows(2).all(|w| w[0] / w[1] > 1.2), "each mesh finer than the last: {sizes:?}");
+    let turn = study(&cases, |c| c.analysis.ends.iter().map(|e| e.rotation[1].abs().max(e.rotation[2].abs())).fold(0.0, f64::max));
+    assert_eq!(turn.regime, Regime::Converging, "{turn:?}");
+    assert!(turn.gci_fine.unwrap() < 0.03, "the turn, and so the stiffness, is known to {:?}", turn.gci_fine);
+    let peak = study(&cases, |c| c.analysis.plates.iter().map(|p| p.max_plastic_strain).fold(0.0, f64::max));
+    assert!(matches!(peak.verdict, Verdict::Rejected | Verdict::Coarse), "the plastic strain at the toe of a fillet grows as the mesh is refined, a singularity, and is never verified: {peak:?}");
+    assert!(cases.windows(2).all(|w| w[1].analysis.plates.iter().map(|p| p.max_plastic_strain).fold(0.0, f64::max) > w[0].analysis.plates.iter().map(|p| p.max_plastic_strain).fold(0.0, f64::max)));
+}
+
+#[test]
+fn on_finer_meshes_an_end_plate_joint_governed_by_its_bolts_converges() {
+    let cases = on_meshes(end_plate_joint, &[1.3, 1.0, 0.77, 0.59]);
+    let bolt = study(&cases, |c| c.analysis.bolts.iter().map(|b| b.tension).fold(0.0, f64::max));
+    assert!(matches!(bolt.verdict, Verdict::Bounded | Verdict::Verified | Verdict::Uncorroborated), "{bolt:?}");
+    assert!(bolt.spread.unwrap() < 0.01, "the bolts' tension moves less than 1 %: {:?}", bolt.spread);
+    assert!(cases.iter().all(|c| (c.utilization - cases[3].utilization).abs() < 0.03 * cases[3].utilization), "its utilization moves less than 3 %: {:?}", cases.iter().map(|c| c.utilization).collect::<Vec<_>>());
+}
+
+

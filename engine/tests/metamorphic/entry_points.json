@@ -488,6 +488,7 @@
       "prepared": {"exempt": "the public plastic limit entry has no separate prepared variant; its internal self-stress solve uses a prepared linear system"}
     }},
     "preview_joint": {"scope": "utility"},
+    "grid_convergence": {"scope": "utility"},
     "buckle_joint": {"scope": "solve", "calls": "joint::buckle_joint", "invariances": {
       "units": {"exempt": "the input is in metres and kilonewtons by contract: the tolerance for parts that touch and the default element sizes are lengths"},
       "relabel": {"test": "engine/tests/validation/domains/connection_fe/joint.rs::renaming_the_members_of_a_joint_leaves_its_buckling_as_it_is"},
