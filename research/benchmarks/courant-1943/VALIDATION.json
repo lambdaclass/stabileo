@@ -38,32 +38,44 @@
     {
       "id": "app-converges",
       "metric": "the app's finest Delaunay mesh of the square: relative error in J",
-      "observed": 0.0010466033126259968,
+      "observed": 0.00042693922129062676,
       "passed": true,
-      "tolerance": 0.002
+      "tolerance": 0.001
+    },
+    {
+      "id": "app-automatic",
+      "metric": "the square at the mesh size the app picks for every section (area / 2000): relative error in J",
+      "observed": 0.001715880711294253,
+      "passed": true,
+      "tolerance": 0.005
     }
   ],
   "observations": {
     "delaunay": [
       {
-        "j": 0.13140270309613372,
+        "j": 0.1296908007101521,
         "maxArea": 0.02,
-        "triangles": 65
+        "triangles": 72
       },
       {
-        "j": 0.13834781015481884,
+        "j": 0.13803130870009261,
         "maxArea": 0.005,
-        "triangles": 295
+        "triangles": 320
       },
       {
-        "j": 0.13999922856314645,
-        "maxArea": 0.00125,
-        "triangles": 1197
+        "j": 0.1395904694146793,
+        "maxArea": 0.002,
+        "triangles": 775
       },
       {
-        "j": 0.14042988658664252,
-        "maxArea": 0.0003125,
-        "triangles": 4908
+        "j": 0.1403358015677601,
+        "maxArea": 0.0005,
+        "triangles": 3088
+      },
+      {
+        "j": 0.14051699711487797,
+        "maxArea": 0.000125,
+        "triangles": 12386
       }
     ],
     "uniform": [

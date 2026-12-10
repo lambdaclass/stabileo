@@ -22,7 +22,8 @@ as h².
 The case (`engine/tests/benchmarks/courant_1943.json`) covers solid rectangles 1 m wide with aspect
 ratios 1, 2 and 4. Each is cut into uniform grids of right triangles with 4 to 64 divisions across
 the width, the kind of mesh Courant drew. The square is also meshed with the app's own Delaunay
-mesher at four sizes. `reference.py` gives the exact series solution (J = 0.140577 b⁴ and
+mesher at five sizes, scaled as the app's section endpoints scale it. One of those sizes is
+A/2000, the size the app picks for every section. `reference.py` gives the exact series solution (J = 0.140577 b⁴ and
 τmax = 0.675314 b for the square).
 
 ## Results (VALIDATION.json, written by `engine/tests/benchmarks/courant_1943.rs`)
@@ -34,7 +35,8 @@ mesher at four sizes. `reference.py` gives the exact series solution (J = 0.1405
 | Richardson extrapolation of the two finest uniform meshes against the exact J | 2.4e-6 | 2e-5 |
 | Largest shear stress on the 64-division mesh against the exact one | 2.3e-2 | 3e-2 |
 | The app's Delaunay meshes of the square whose J is not below the exact one | 0 | 0 |
-| The app's finest Delaunay mesh of the square: error in J | 1.0e-3 | 2e-3 |
+| The app's finest Delaunay mesh of the square: error in J | 4.3e-4 | 1e-3 |
+| The square at the app's automatic mesh size (A/2000): error in J | 1.7e-3 | 5e-3 |
 
 The shear stress is constant on each triangle, so its error at the boundary falls only as h. That
 is why its tolerance is looser than the one on J.

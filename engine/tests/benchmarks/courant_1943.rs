@@ -38,10 +38,13 @@ pub fn uniform(a: f64, b: f64, nb: usize) -> SectionMesh {
     SectionMesh { nodes, triangles, boundary_edges, loop_count: 1 }
 }
 
-pub fn delaunay(a: f64, b: f64, max_area: f64) -> SectionMesh {
-    let (ha, hb) = (a / 2.0, b / 2.0);
+/// The app's mesh of an a x b rectangle: like the section endpoints, the outline is scaled to an
+/// extent of 100 before meshing; returns the mesh and that scale.
+pub fn delaunay(a: f64, b: f64, max_area: f64) -> (SectionMesh, f64) {
+    let scale = 100.0 / (a / 2.0).max(b / 2.0);
+    let (ha, hb) = (scale * a / 2.0, scale * b / 2.0);
     let polygon = SectionPolygon { vertices: vec![[-ha, -hb], [ha, -hb], [ha, hb], [-ha, hb]], material_id: 0, is_void: false };
-    mesh_section(&[polygon], &MeshParams { max_area, ..Default::default() }).unwrap()
+    (mesh_section(&[polygon], &MeshParams { max_area: max_area * scale * scale, ..Default::default() }).unwrap(), scale)
 }
 
 #[test]
@@ -90,14 +93,17 @@ fn courant_torsion_of_a_rectangle() {
     let mut app = vec![];
     let mut app_above = 0.0;
     for area in case["delaunayAreas"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()) {
-        let mesh = delaunay(b, b, area);
-        let r = solve_torsion(&mesh, SolveStrategy::Sparse).unwrap();
-        if r.j >= j_square { app_above += 1.0; }
-        app.push((area, mesh.triangles.len(), r.j));
+        let (mesh, scale) = delaunay(b, b, area);
+        let j = solve_torsion(&mesh, SolveStrategy::Sparse).unwrap().j / scale.powi(4);
+        if j >= j_square { app_above += 1.0; }
+        app.push((area, mesh.triangles.len(), j));
     }
     check("app-lower-bound", "the app's Delaunay meshes of the square whose J is not below the exact one", app_above, 0.0);
     let app_err = (j_square - app.last().unwrap().2) / j_square;
-    check("app-converges", "the app's finest Delaunay mesh of the square: relative error in J", app_err, 2e-3);
+    check("app-converges", "the app's finest Delaunay mesh of the square: relative error in J", app_err, 1e-3);
+    let auto = case["appAutomaticArea"].as_f64().unwrap();
+    let auto_err = app.iter().find(|x| x.0 == auto).map(|x| (j_square - x.2) / j_square).unwrap();
+    check("app-automatic", "the square at the mesh size the app picks for every section (area / 2000): relative error in J", auto_err, 5e-3);
     for (area, t, j) in &app { println!("delaunay area {area} triangles {t} J {j:.9} err {:.3e}", (j_square - j) / j_square); }
 
     if let Ok(path) = std::env::var("COURANT_VALIDATION_OUT") {
