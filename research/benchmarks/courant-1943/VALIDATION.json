@@ -1,0 +1,183 @@
+{
+  "checks": [
+    {
+      "id": "lower-bound",
+      "metric": "uniform meshes (three aspect ratios, five meshes each) whose J is not below the exact one: Ritz with Prandtl's function bounds J from below",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "order",
+      "metric": "uniform meshes, two finest: largest |order - 2| of the error in J over the three aspect ratios",
+      "observed": 0.003293747117023571,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "richardson",
+      "metric": "uniform meshes: Richardson extrapolation of the two finest against the exact J, largest relative error",
+      "observed": 2.411428053680521e-6,
+      "passed": true,
+      "tolerance": 0.00002
+    },
+    {
+      "id": "tau-max",
+      "metric": "uniform 64-division mesh: largest shear stress against the exact one at the middle of the long side, largest relative error",
+      "observed": 0.023096268062519392,
+      "passed": true,
+      "tolerance": 0.03
+    },
+    {
+      "id": "app-lower-bound",
+      "metric": "the app's Delaunay meshes of the square whose J is not below the exact one",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "app-converges",
+      "metric": "the app's finest Delaunay mesh of the square: relative error in J",
+      "observed": 0.0010466033126259968,
+      "passed": true,
+      "tolerance": 0.002
+    }
+  ],
+  "observations": {
+    "delaunay": [
+      {
+        "j": 0.13140270309613372,
+        "maxArea": 0.02,
+        "triangles": 65
+      },
+      {
+        "j": 0.13834781015481884,
+        "maxArea": 0.005,
+        "triangles": 295
+      },
+      {
+        "j": 0.13999922856314645,
+        "maxArea": 0.00125,
+        "triangles": 1197
+      },
+      {
+        "j": 0.14042988658664252,
+        "maxArea": 0.0003125,
+        "triangles": 4908
+      }
+    ],
+    "uniform": [
+      {
+        "aspect": 1.0,
+        "exactJ": 0.14057701495617472,
+        "exactTau": 0.6753144833135676,
+        "meshes": [
+          {
+            "divisions": 4,
+            "j": 0.11523437499999997,
+            "tauMax": 0.48613591206575135,
+            "triangles": 32
+          },
+          {
+            "divisions": 8,
+            "j": 0.13369212431066174,
+            "tauMax": 0.5529888719749377,
+            "triangles": 128
+          },
+          {
+            "divisions": 16,
+            "j": 0.1388110092555825,
+            "tauMax": 0.6133078528917778,
+            "triangles": 512
+          },
+          {
+            "divisions": 32,
+            "j": 0.14013207816869502,
+            "tauMax": 0.6441778879226954,
+            "triangles": 2048
+          },
+          {
+            "divisions": 64,
+            "j": 0.14046552651578662,
+            "tauMax": 0.6597172389804556,
+            "triangles": 8192
+          }
+        ]
+      },
+      {
+        "aspect": 2.0,
+        "exactJ": 0.4573633542401628,
+        "exactTau": 0.9300602697970924,
+        "meshes": [
+          {
+            "divisions": 4,
+            "j": 0.40802585510368977,
+            "tauMax": 0.6772865236381465,
+            "triangles": 64
+          },
+          {
+            "divisions": 8,
+            "j": 0.44445617427750506,
+            "tauMax": 0.8041116951996311,
+            "triangles": 256
+          },
+          {
+            "divisions": 16,
+            "j": 0.45409053110812353,
+            "tauMax": 0.8673081732807439,
+            "triangles": 1024
+          },
+          {
+            "divisions": 32,
+            "j": 0.4565416387173615,
+            "tauMax": 0.8987463309462103,
+            "triangles": 4096
+          },
+          {
+            "divisions": 64,
+            "j": 0.4571576665209025,
+            "tauMax": 0.9144192284278864,
+            "triangles": 16384
+          }
+        ]
+      },
+      {
+        "aspect": 4.0,
+        "exactJ": 1.1232518332317305,
+        "exactTau": 0.9969726252570533,
+        "meshes": [
+          {
+            "divisions": 4,
+            "j": 1.031934199162539,
+            "tauMax": 0.7463253558542443,
+            "triangles": 128
+          },
+          {
+            "divisions": 8,
+            "j": 1.0998538778266826,
+            "tauMax": 0.8718069296035422,
+            "triangles": 512
+          },
+          {
+            "divisions": 16,
+            "j": 1.1173565980952787,
+            "tauMax": 0.9344310205593059,
+            "triangles": 2048
+          },
+          {
+            "divisions": 32,
+            "j": 1.1217745325417943,
+            "tauMax": 0.9657122137604615,
+            "triangles": 8192
+          },
+          {
+            "divisions": 64,
+            "j": 1.122882250338581,
+            "tauMax": 0.9813450217533739,
+            "triangles": 32768
+          }
+        ]
+      }
+    ]
+  }
+}

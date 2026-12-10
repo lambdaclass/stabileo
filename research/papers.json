@@ -2315,11 +2315,15 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Provides variational energy checks for Stabileo's linear stiffness and modal eigenvalue calculations.",
-   "status": "proposed",
+   "relevance": "Courant's piecewise-linear Ritz method on Saint-Venant torsion, as Stabileo's production section solver applies it. J stays below the exact series value on every mesh and converges as h squared, on uniform meshes and on the app's own Delaunay meshes. Crossref has no abstract, so no summary.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "torsion of solid rectangles, uniform and Delaunay meshes"
+   ],
+   "implementation": "benchmarks/courant-1943",
+   "page": "web/src/components/research/courant1943/CourantPage.svelte",
    "contacts": []
   },
   {

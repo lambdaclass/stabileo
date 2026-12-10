@@ -67,6 +67,8 @@ mod hrennikoff_1941;
 mod maxwell_1864;
 #[path = "../benchmarks/calladine_1978.rs"]
 mod calladine_1978;
+#[path = "../benchmarks/courant_1943.rs"]
+mod courant_1943;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
 #[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]
