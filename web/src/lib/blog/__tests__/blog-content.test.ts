@@ -14,6 +14,7 @@
  *    "tidying" 105.6 to 105 fails here rather than being published as
  *    engineering.
  */
+import safetyAdvisoriesDe from '../translations/de/safety-advisories';
 import { describe, it, expect } from 'vitest';
 import { POSTS, findPost } from '..';
 import huAdvisories from '../translations/hu/safety-advisories';
@@ -770,9 +771,9 @@ describe('translations added as files', () => {
   const item = () => ({ slug: 'a-post', i18n: { en: { title: 'en' }, es: { title: 'es' }, pt: { title: 'pt' } } as Localized<{ title: string }> });
 
   it('attach to the item their file names', () => {
-    const post = { ...item(), slug: 'safety-advisories' };
-    addTranslations([post], (p) => p.slug);
-    expect(inLocale(post.i18n, 'de')).toBe(findPost('safety-advisories')!.i18n.de);
+    const post = findPost('safety-advisories')!;
+    expect(inLocale(post.i18n, 'de')).toBe(safetyAdvisoriesDe);
+    expect(inLocale(post.i18n, 'de')).not.toBe(post.i18n.en);
     const unnamed = item();
     addTranslations([unnamed], (p) => p.slug);
     expect(inLocale(unnamed.i18n, 'de').title).toBe('en');

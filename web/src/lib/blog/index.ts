@@ -102,4 +102,4 @@ export function formatPostDate(iso: string, locale: string): string {
 
 export type { Post, PostBody, Block, Localized } from './types';
 export { inLocale, writtenIn } from './types';
-export { ensureBlogLocale, blogLocaleArrived } from './translations.svelte';
+export { ensureBlogLocale, blogLocaleArrived, blogLocaleSettled } from './translations.svelte';

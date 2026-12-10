@@ -78,7 +78,8 @@ export type Block =
 export type Localized<T> = Record<(typeof BASE_LOCALES)[number], T> & Partial<Record<PublicLocale, T>>;
 
 export function inLocale<T>(texts: Localized<T>, locale: PublicLocale): T {
-  return (blogLocaleArrived(locale) ? texts[locale] : undefined) ?? texts.en;
+  const awaited = offersTranslation(texts, locale) && !blogLocaleArrived(locale);
+  return (awaited ? undefined : texts[locale]) ?? texts.en;
 }
 
 export function writtenIn(texts: Localized<unknown>): PublicLocale[] {

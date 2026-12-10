@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { readdirSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { blogLocaleModule, blogTranslationLocales, blogTranslationsIndex } from '../../../../scripts/blog-translations';
 import { POSTS, writtenIn, inLocale } from '../index';
@@ -59,4 +60,65 @@ describe('blog translations arrive one language at a time', () => {
       }
     }
   });
+});
+
+describe('a language that is downloaded', () => {
+  afterEach(() => { vi.doUnmock('virtual:blog-translations'); vi.resetModules(); });
+
+  const texts = () => ({ en: { title: 'en' }, es: { title: 'es' }, pt: { title: 'pt' } }) as Record<string, { title: string }>;
+
+  async function lazily(load: () => Promise<{ default: Record<string, unknown> }>) {
+    vi.resetModules();
+    vi.doMock('virtual:blog-translations', () => ({ names: { de: ['a-post'] }, bodies: {}, loaders: { de: load } }));
+    const translations = await import('../translations.svelte');
+    const types = await import('../types');
+    const post = { slug: 'a-post', i18n: texts() };
+    translations.addTranslations([post], (p) => p.slug);
+    return { translations, types, post };
+  }
+
+  it('is offered before it arrives, reads English meanwhile, and its own text once it is in', async () => {
+    const { translations, types, post } = await lazily(async () => ({ default: { 'a-post': { title: 'de' } } }));
+    expect(types.writtenIn(post.i18n as never)).toContain('de');
+    expect(translations.blogLocaleArrived('de')).toBe(false);
+    expect(translations.blogLocaleSettled('de')).toBe(false);
+    expect(types.inLocale(post.i18n as never, 'de')).toEqual({ title: 'en' });
+    await translations.ensureBlogLocale('de');
+    expect(translations.blogLocaleArrived('de')).toBe(true);
+    expect(types.inLocale(post.i18n as never, 'de')).toEqual({ title: 'de' });
+  });
+
+  it('settles in English when its download fails, and is asked for again the next time', async () => {
+    let calls = 0;
+    const { translations, types, post } = await lazily(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('offline');
+      return { default: { 'a-post': { title: 'de' } } };
+    });
+    await expect(translations.ensureBlogLocale('de')).rejects.toThrow('offline');
+    expect(translations.blogLocaleArrived('de')).toBe(false);
+    expect(translations.blogLocaleSettled('de')).toBe(true);
+    expect(types.inLocale(post.i18n as never, 'de')).toEqual({ title: 'en' });
+    await translations.ensureBlogLocale('de');
+    expect(calls).toBe(2);
+    expect(types.inLocale(post.i18n as never, 'de')).toEqual({ title: 'de' });
+  });
+
+  it('does not hide a text that was never one of its files', async () => {
+    const { types } = await lazily(async () => ({ default: {} }));
+    const loose = { ...texts(), de: { title: 'inline' } };
+    expect(types.inLocale(loose as never, 'de')).toEqual({ title: 'inline' });
+  });
+});
+
+it('a stray file beside the language folders is not taken for a language', () => {
+  const root = mkdtempSync(join(tmpdir(), 'blog-translations-'));
+  try {
+    mkdirSync(join(root, 'src/lib/blog/translations/de'), { recursive: true });
+    writeFileSync(join(root, 'src/lib/blog/translations/de/a.ts'), 'export default {};');
+    writeFileSync(join(root, 'src/lib/blog/translations/.DS_Store'), '');
+    expect(blogTranslationLocales(root, true)).toEqual(['de']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

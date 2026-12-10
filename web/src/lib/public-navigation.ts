@@ -39,7 +39,9 @@ export function loadPublicPage(path: string): Promise<Page | null> {
   if (route.kind !== 'blog') return page;
   const locale = parsePublicPath(url.pathname).locale ?? publicI18n.locale;
   return page.then(async (loaded) => {
-    await (await import('./blog/translations.svelte')).ensureBlogLocale(locale);
+    await (await import('./blog/translations.svelte')).ensureBlogLocale(locale).catch((error) => {
+      console.warn(`blog: the ${locale} translations did not load; showing English until they do`, error);
+    });
     return loaded;
   });
 }

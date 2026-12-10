@@ -14,6 +14,7 @@ const registered = new Map<string, Texts>();
 const nameOf = new Map<Texts, string>();
 const arrived = new Map<string, Record<string, unknown>>(Object.entries(published(built.bodies)));
 const requests = new Map<string, Promise<void>>();
+const failed = new Set<string>();
 const arrivals = $state({ count: 0 });
 
 function attach(locale: string, name: string, texts: Texts): void {
@@ -51,15 +52,25 @@ export function blogLocaleArrived(locale: string): boolean {
   return !loaders[locale] || arrived.has(locale);
 }
 
+/** True once `locale` needs no waiting: its bodies arrived, or their download failed and English stands in. */
+export function blogLocaleSettled(locale: string): boolean {
+  return blogLocaleArrived(locale) || failed.has(locale);
+}
+
 export function ensureBlogLocale(locale: string): Promise<void> {
   const load = loaders[locale];
   if (!load || arrived.has(locale)) return Promise.resolve();
   let request = requests.get(locale);
   if (!request) {
+    failed.delete(locale);
     request = load().then((module) => {
       arrived.set(locale, module.default);
       for (const [name, texts] of registered) attach(locale, name, texts);
       arrivals.count += 1;
+    }, (error) => {
+      failed.add(locale);
+      arrivals.count += 1;
+      throw error;
     }).finally(() => requests.delete(locale));
     requests.set(locale, request);
   }

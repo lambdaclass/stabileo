@@ -42,7 +42,8 @@ let localeSwitch = 0;
 export async function switchPublicLocale(locale: PublicLocale) {
   const request = ++localeSwitch;
   try {
-    await Promise.all([ensurePublicLocale(locale), routeKind(window.location).kind === 'blog' ? import('../../lib/blog/translations.svelte').then(m => m.ensureBlogLocale(locale)) : undefined]);
+    const readsBlog = ['blog', 'landing'].includes(routeKind(window.location).kind);
+    await Promise.all([ensurePublicLocale(locale), readsBlog ? import('../../lib/blog/translations.svelte').then(m => m.ensureBlogLocale(locale)).catch(() => {}) : undefined]);
   } catch (err) {
     console.warn(`i18n: the ${locale} public entries did not load; staying in the current language`, err);
     return;

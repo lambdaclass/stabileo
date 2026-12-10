@@ -33,7 +33,8 @@ function translationFiles(webRoot: string, locale: string): string[] {
 }
 
 export function blogTranslationLocales(webRoot: string, research: boolean): string[] {
-  return readdirSync(join(webRoot, 'src/lib/blog/translations')).filter((locale) => research || locale !== 'hu').sort();
+  return readdirSync(join(webRoot, 'src/lib/blog/translations'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && (research || entry.name !== 'hu')).map((entry) => entry.name).sort();
 }
 
 export function blogLocaleModule(webRoot: string, locale: string): string {
