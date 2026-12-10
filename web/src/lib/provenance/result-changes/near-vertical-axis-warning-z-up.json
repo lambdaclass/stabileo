@@ -4,7 +4,7 @@
   "prs": [2860],
   "area": "analysis",
   "when": { "all": ["space3D"] },
-  "quantities": ["structuredDiagnostics"],
+  "quantities": ["structuredDiagnostics", "diagnosticCodes"],
   "title": {
     "en": "The near-vertical member notice measures against global Z",
     "es": "El aviso de barra casi vertical se mide contra el Z global",
