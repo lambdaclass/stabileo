@@ -181,6 +181,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/timoshenko-1921',
   },
   {
+    paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
+    name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
+    thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/turner-1956',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',

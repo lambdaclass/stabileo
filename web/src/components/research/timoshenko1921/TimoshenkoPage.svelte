@@ -9,7 +9,8 @@
   import { publicI18n } from '../../../lib/i18n/store.svelte';
   import { rs } from '../i18n';
   import { timoshenkoStrings } from './strings';
-  import { benchmark, closedForm, editorHash, normalised, precomputed, solve, variantOf, type Mode, type Options, type Variant } from './case';
+  import { benchmark, closedForm, editorModel, normalised, precomputed, solve, variantOf, type Mode, type Options, type Variant } from './case';
+  import { openInEditor } from '../shell/editor-link';
   import validation from '../../../../../research/benchmarks/timoshenko-1921/VALIDATION.json';
 
   const t = $derived(timoshenkoStrings());
@@ -112,14 +113,9 @@
   async function openEditor() {
     interact();
     exportFailed = false;
-    const popup = window.open('about:blank', '_blank');
-    if (popup) popup.opener = null;
     try {
-      const hash = await editorHash($state.snapshot(computed), `${shared.notDesign} · ${t.title}`, t.loadCase);
-      const url = `${import.meta.env.BASE_URL}app/basic${location.search.includes('e2e=1') ? '?e2e=1' : ''}${hash}`;
-      if (popup) popup.location.href = url; else location.href = url;
+      await openInEditor(editorModel($state.snapshot(computed), `${shared.notDesign} · ${t.title}`, t.loadCase));
     } catch {
-      popup?.close();
       exportFailed = true;
     }
   }

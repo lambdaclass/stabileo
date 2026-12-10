@@ -421,6 +421,16 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/timoshenko-1921/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/timoshenko-committed.json" research/benchmarks/timoshenko-1921/VALIDATION.json
           python3 -I research/tools/compare_evidence.py research/benchmarks/timoshenko-1921/results/stabileo_results.json "$RUNNER_TEMP/timoshenko-replay.json"
+      - name: Turner 1956 closed form matches the shared case
+        run: python3 research/benchmarks/turner-1956/reference.py
+      - name: Turner 1956 production constant-strain triangle checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/turner-1956/VALIDATION.json "$RUNNER_TEMP/turner-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/turner-committed.json" > research/benchmarks/turner-1956/VALIDATION.json
+          TURNER_VALIDATION_OUT="$PWD/research/benchmarks/turner-1956/VALIDATION.json" TURNER_REPLAY_OUTPUT="$RUNNER_TEMP/turner-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver turner_1956 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/turner-1956/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/turner-committed.json" research/benchmarks/turner-1956/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/turner-1956/results/stabileo_results.json "$RUNNER_TEMP/turner-replay.json"
       - name: Newmark 1959 closed form matches the shared case
         run: |
           python3 -I research/benchmarks/newmark-1959/reference.py

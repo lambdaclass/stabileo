@@ -9,6 +9,7 @@ import { topoptStrings } from './andreassen2011/i18n';
 import { fs } from './fairclough2026/i18n';
 import { strings as newmarkStrings } from './newmark1959/i18n';
 import { cqcStrings } from './cqc1981/strings';
+import { turnerCard } from './turner1956/card';
 import { timoshenkoCard } from './timoshenko1921/card';
 import { ps } from './plastic-collapse/i18n';
 import { navierStrings } from './navier1823/strings';
@@ -33,6 +34,7 @@ export function cardTitle(e: Experiment): string {
     case 'navier-plate': return navierStrings(locale).title;
     case 'horne-1979': return ps().title;
     case 'cqc-1981': return cqcStrings().title;
+    case 'turner-1956': return (turnerCard[locale as keyof typeof turnerCard] ?? turnerCard.en).title;
     case 'timoshenko-1921': return (timoshenkoCard[locale as keyof typeof timoshenkoCard] ?? timoshenkoCard.en).title;
     case 'newmark-1959': return newmarkStrings().title;
     case 'fairclough-2026': return fs().title;
