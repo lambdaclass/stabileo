@@ -3522,6 +3522,47 @@
           }
         }
       ]
+    },
+    {
+      "id": "zienkiewicz-zhu-1987",
+      "files": [
+        "engine/tests/benchmarks/zienkiewicz_zhu_1987.json",
+        "engine/tests/benchmarks/zienkiewicz_zhu_1987.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Effectivity of the Zienkiewicz-Zhu error estimate on the cantilever (estimated over true error)",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Zienkiewicz & Zhu (1987), Int. J. Numer. Methods Eng. 24(2), 337-357, DOI 10.1002/nme.1620240206: the estimate is asymptotically exact, effectivity 1",
+              "location": "research/benchmarks/zienkiewicz-zhu-1987/reference.py",
+              "value": 1,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.025,
+            "justification": "Every mesh from 10 x 2 to 80 x 16 (observed largest |effectivity - 1| = 1.7e-2).",
+            "evidence": "research/benchmarks/zienkiewicz-zhu-1987/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/zienkiewicz_zhu_1987.rs",
+              "pattern": "worst,\\s*(0\\.025)\\)",
+              "kind": "absolute"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The true error comes from the exact elasticity solution in reference.py, with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds zienkiewicz-zhu-1987"
+          }
+        }
+      ]
     }
   ]
 }

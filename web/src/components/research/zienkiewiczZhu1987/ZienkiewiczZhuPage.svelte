@@ -67,12 +67,12 @@
   }
 
   function changeProblem() {
-    if (!(meshes as number[]).includes(n)) meshKey = String(meshes[1]);
+    if (!meshes.some((m) => m === n)) meshKey = String(meshes[1]);
     recompute();
   }
 
   function setParams(p: Record<string, number | string | boolean>) {
-    if (typeof p.problem === 'string' && (PROBLEMS as string[]).includes(p.problem)) problem = p.problem as Problem;
+    if (typeof p.problem === 'string' && PROBLEMS.some((x) => x === p.problem)) problem = p.problem as Problem;
     if (typeof p.grade === 'number' && GRADES.includes(p.grade)) gradeKey = String(p.grade);
     changeProblem();
   }
