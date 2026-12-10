@@ -20245,6 +20245,14 @@ const pl: Translations = {
   'jointStudy.operation.refused.trimBolt': "Przycięcie przechodzi przez otwór na śrubę w blasze: przesuń je.",
   'jointStudy.analyses.corotational.hint': "Każdy element blachy jest śledzony we własnym układzie w miarę obrotu: pozostaje nieodkształcony i w równowadze momentów niezależnie od wielkości obrotu. Końce, śruby i spoiny wiążą jednak blachy jak przy małych obrotach, więc węzeł jako całość zyskuje na tym tylko, dopóki one obracają się niewiele.",
   'jointStudy.analyses.corotational': "Śledź każdą blachę we własnym układzie (korotacyjnie)",
+  'jointStudy.template.ridgePurlins': "Płatwie kalenicowe",
+  'jointFe.check.boltRoot': "Otwór poza zaokrągleniem przy nasadzie",
+  'jointStudy.make.rolled': "Walcowany na gorąco · promień zaokrąglenia r = {r} mm, z tablic: jego materiał jest uwzględniony w modelu tam, gdzie łączą się ścianki.",
+  'jointStudy.make.rolledNoRadius': "Walcowany na gorąco · tablice nie podają promienia zaokrąglenia: model przyjmuje ostre naroża.",
+  'jointStudy.make.coldFormed': "Gięty na zimno · gięty z promieniem wewnętrznym około {r} mm, spoza tablic: pominięty, ponieważ r ≤ 5t = {five} mm i r ≤ 0,10 bp = {bp} mm (EN 1993-1-3, 5.1(3)).",
+  'jointStudy.make.coldFormedCounts': "Gięty na zimno · gięty z promieniem wewnętrznym około {r} mm, spoza tablic, większym niż 5t = {five} mm lub 0,10 bp = {bp} mm: EN 1993-1-3, 5.1(3) wymaga jego uwzględnienia; model płytowy przyjmuje ostre naroża.",
+  'jointStudy.make.coldFormedRound': "Gięty na zimno · rura okrągła, bez naroży.",
+  'jointStudy.make.unknown': "Nie podano sposobu wykonania (spawany lub spoza katalogu): model przyjmuje ostre naroża.",
 };
 
 export default pl;

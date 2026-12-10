@@ -20245,6 +20245,14 @@ const id: Translations = {
   'jointStudy.operation.refused.trimBolt': "Pemotongan melewati lubang baut pada pelat: pindahkan.",
   'jointStudy.analyses.corotational.hint': "Setiap elemen pelat diikuti dalam sistem acuannya sendiri saat berotasi: elemen tetap tanpa regangan dan seimbang momen sejauh apa pun ia berotasi. Ujung, baut, dan las tetap mengikat pelat seperti untuk rotasi kecil, sehingga sambungan secara keseluruhan hanya mendapat manfaat selama bagian-bagian itu berotasi sedikit.",
   'jointStudy.analyses.corotational': "Ikuti setiap pelat dalam sistem acuannya sendiri (korotasional)",
+  'jointStudy.template.ridgePurlins': "Gording bubungan",
+  'jointFe.check.boltRoot': "Lubang bebas dari radius akar",
+  'jointStudy.make.rolled': "Canai panas · radius akar r = {r} mm, dari tabel: materialnya masuk ke model di pertemuan dinding-dindingnya.",
+  'jointStudy.make.rolledNoRadius': "Canai panas · tabelnya tidak memberikan radius akar: model memakai sudut tajam.",
+  'jointStudy.make.coldFormed': "Canai dingin · ditekuk dengan radius dalam sekitar {r} mm, tidak ditabelkan: diabaikan karena r ≤ 5t = {five} mm dan r ≤ 0,10 bp = {bp} mm (EN 1993-1-3, 5.1(3)).",
+  'jointStudy.make.coldFormedCounts': "Canai dingin · ditekuk dengan radius dalam sekitar {r} mm, tidak ditabelkan, lebih besar dari 5t = {five} mm atau 0,10 bp = {bp} mm: EN 1993-1-3, 5.1(3) meminta radius ini diperhitungkan; model pelat memakai sudut tajam.",
+  'jointStudy.make.coldFormedRound': "Canai dingin · tabung bulat, tanpa sudut.",
+  'jointStudy.make.unknown': "Cara pembuatan tidak dinyatakan (dilas atau tidak ada di katalog): model memakai sudut tajam.",
 };
 
 export default id;
