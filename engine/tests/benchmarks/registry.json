@@ -3078,6 +3078,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "turner-1956",
+      "files": [
+        "engine/tests/benchmarks/turner_1956.json",
+        "engine/tests/benchmarks/turner_1956.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Tip deflection of the end-loaded cantilever in plane stress",
+          "unit": "m",
+          "references": [
+            {
+              "source": "Elasticity solution of the end-loaded cantilever (Timoshenko & Goodier, Theory of Elasticity), the problem of Turner, Clough, Martin & Topp (1956), J. Aeronaut. Sci. 23(9), 805-823, DOI 10.2514/8.3664",
+              "location": "research/benchmarks/turner-1956/reference.py (exactTip)",
+              "value": 0.0171042,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.02,
+            "justification": "Constant-strain triangles are stiff; on 64 x 16 the tip deflection is 1.5 % low (observed 1.53e-2).",
+            "evidence": "research/benchmarks/turner-1956/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/turner_1956.rs",
+              "pattern": "runs\\[3\\]\\.1\\.abs\\(\\),\\s*(2e\\-2)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the elasticity formula in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds turner-1956"
+          }
+        }
+      ]
     }
   ]
 }
