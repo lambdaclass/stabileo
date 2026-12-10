@@ -145,7 +145,6 @@
   button:disabled {opacity:0.6;cursor:default;}
   dl {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0.5rem;font-size:0.9rem;}
   dd {margin:0;}
-  .fairclough :global(.rs-shell-app) {height:auto;overflow:visible;}
   .fairclough :global(.rs-shell-grid) {min-width:0;}
   @media(max-width:900px) {
     .fairclough :global(.rs-shell) {padding-top:4rem;}

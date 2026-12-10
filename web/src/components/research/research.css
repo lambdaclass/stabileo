@@ -168,3 +168,71 @@
   .landing.research .sfv-status { height: auto; }
   .landing.research .nav-inner { gap: 0.5rem; padding-block: 0.4rem; }
 }
+
+/* One look for the controls in every experiment pane. Zero specificity, so a page's own styles
+   still win; it only dresses the buttons, selects and checkboxes a page left unstyled. */
+:where(.landing.research .rs-shell-app) :where(button:not([role='tab'], [role='radio'])) {
+  font: 500 0.875rem / 1.2 var(--st-sans, sans-serif);
+  min-height: 40px;
+  padding: 0.45rem 0.85rem;
+  color: var(--fg);
+  background: var(--bg-2, transparent);
+  border: 1px solid var(--rs-control-border, var(--hair));
+  border-radius: 6px;
+  cursor: pointer;
+}
+:where(.landing.research .rs-shell-app) :where(button:not([role='tab'], [role='radio'])):hover:not(:disabled) {
+  border-color: var(--fg-2);
+}
+:where(.landing.research .rs-shell-app) :where(button:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+:where(.landing.research .rs-shell-app) :where(select) {
+  font: 0.875rem / 1.2 var(--st-sans, sans-serif);
+  min-height: 40px;
+  padding: 0.4rem 0.5rem;
+  color: var(--fg);
+  background-color: var(--bg-2, transparent);
+  border: 1px solid var(--rs-control-border, var(--hair));
+  border-radius: 6px;
+  cursor: pointer;
+}
+:where(.landing.research .rs-shell-app) :where(input[type='number'], input[type='text']) {
+  font: 0.875rem / 1.2 var(--st-sans, sans-serif);
+  min-height: 40px;
+  padding: 0.4rem 0.6rem;
+  color: var(--fg);
+  background: var(--bg-2, transparent);
+  border: 1px solid var(--rs-control-border, var(--hair));
+  border-radius: 6px;
+}
+:where(.landing.research .rs-shell-app) :where(input[type='range']) {
+  accent-color: var(--st-accent);
+}
+:where(.landing.research .rs-shell-app) :where(input[type='checkbox']) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  margin: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+:where(.landing.research .rs-shell-app) :where(input[type='checkbox'])::before {
+  content: '';
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--rs-control-border, var(--fg-2));
+  border-radius: 4px;
+  background: var(--bg);
+}
+:where(.landing.research .rs-shell-app) :where(input[type='checkbox']:checked)::before {
+  border-color: var(--st-accent);
+  background: var(--st-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3.5 3.5L11 1.5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") no-repeat center;
+}
+:where(.landing.research .rs-shell-app) :where(input[type='checkbox']:focus-visible)::before {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 2px;
+}

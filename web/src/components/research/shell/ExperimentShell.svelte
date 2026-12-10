@@ -172,14 +172,31 @@
     .rs-split .rs-shell-head { grid-column: 1; grid-row: 1; }
     .rs-split .rs-shell-article { grid-column: 1; grid-row: 2; }
     .rs-split .rs-shell-app { grid-column: 2; grid-row: 1 / span 2; }
-    /* One scroll for the page: the pane is sticky, exactly a viewport tall, and never scrolls on
-       its own; tabs organise content, with panel overflow scrolling as a short-window fallback. */
+    /* The research page scrolls inside `.landing.research`, which already starts below the nav,
+       so the sticky offset is measured from there and the pane ends inside the window. The pane
+       scrolls on its own when its controls do not fit; the shadows say there is more. */
     .rs-shell-app {
       order: 0;
       position: sticky;
-      top: calc(var(--lp-nav-h, 3.6rem) + 0.75rem);
+      top: 0.75rem;
       height: calc(100dvh - var(--lp-nav-h, 3.6rem) - 1.5rem);
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-gutter: stable;
+      padding-right: 0.25rem;
+      background:
+        linear-gradient(var(--bg), transparent) top / 100% 1.25rem no-repeat local,
+        linear-gradient(transparent, var(--bg)) bottom / 100% 1.25rem no-repeat local,
+        linear-gradient(rgba(0, 0, 0, 0.16), transparent) top / 100% 0.5rem no-repeat scroll,
+        linear-gradient(transparent, rgba(0, 0, 0, 0.16)) bottom / 100% 0.5rem no-repeat scroll;
+    }
+    /* Without tabs the controls sit below the model: keep the model in view while they scroll. */
+    .rs-shell-grid:not(.rs-wide) .rs-shell-app:not(:has([role='tablist'])) :global(.rs-viewer-host) {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--bg);
     }
     .rs-shell-grid.rs-wide {
       display: flex;
