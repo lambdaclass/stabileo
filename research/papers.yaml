@@ -850,12 +850,16 @@ papers:
   - optimal truss layout theory
   dependencies: []
   complexity: low
-  relevance: Analytical optimal trusses used as benchmarks for layout optimization; a Michell layout can
-    be built and checked on Stabileo's truss solver. Crossref has no abstract, so no summary.
-  status: proposed
+  relevance: Michell's three-point problem by ground structures on the engine's simplex and an interior point
+    on its Cholesky, approaching (1 + pi/2) P a / sigma from above, with Michell's criterion read from the dual
+    and the optimum analysed by the production solver. Crossref has no abstract, so no summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - three-point problem, ground structures against the closed form
+  implementation: benchmarks/michell-1904
+  page: web/src/components/research/michell1904/MichellPage.svelte
   contacts: []
 - id: gilbert-2003
   doi: 10.1108/02644400310503017

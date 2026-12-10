@@ -91,6 +91,8 @@ mod kane_2014;
 mod zheng_2014;
 #[path = "../benchmarks/schek_1974.rs"]
 mod schek_1974;
+#[path = "../benchmarks/michell_1904.rs"]
+mod michell_1904;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
 #[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]

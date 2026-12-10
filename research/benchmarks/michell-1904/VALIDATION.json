@@ -1,0 +1,121 @@
+{
+  "checks": [
+    {
+      "id": "simplex-agrees",
+      "metric": "ground structures of 1/2 and 1/3: relative difference between the interior point and the engine's own simplex",
+      "observed": 2.1667667660049915e-12,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "upper-bound",
+      "metric": "ground structures whose optimum falls below Michell's (1 + pi/2) P a / sigma",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "converges",
+      "metric": "finest ground structure (h = 1/16): relative excess over (1 + pi/2) P a / sigma",
+      "observed": 0.005550267852396207,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "michell-criterion",
+      "metric": "finest ground structure: largest virtual strain over 1 on any of its potential bars (Michell: |eps| <= 1)",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "michell-used",
+      "metric": "finest ground structure: largest | |eps| - 1 | on the bars that carry force (Michell: they lie along |eps| = 1)",
+      "observed": 3.4283687000424834e-13,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "simplex-dual",
+      "metric": "the engine simplex's dual on the ground structure of 1/3: largest virtual strain over 1 (Michell's criterion from the engine's own LP)",
+      "observed": 4.440892098500626e-15,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "fully-stressed",
+      "metric": "the engine simplex's optimum on the ground structure of 1/3, sized A = |N| / sigma with rigid joints and solved by the production solver: largest | |axial stress| / sigma - 1 |",
+      "observed": 2.1361038085032646e-6,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "compliance",
+      "metric": "the same truss: load-point work against sigma^2 V / E (a fully stressed design stores sigma^2/2E in every unit of volume)",
+      "observed": 8.980436094763178e-7,
+      "passed": true,
+      "tolerance": 0.001
+    }
+  ],
+  "observations": {
+    "exact": 2.5707963267948966,
+    "runs": [
+      {
+        "divisionsPerUnit": 2.0,
+        "milliseconds": 0.800791,
+        "nodes": 25,
+        "potentialBars": 200,
+        "volume": 3.0000000000037703
+      },
+      {
+        "divisionsPerUnit": 3.0,
+        "milliseconds": 3.8016669999999997,
+        "nodes": 49,
+        "potentialBars": 748,
+        "volume": 2.6666666666724455
+      },
+      {
+        "divisionsPerUnit": 4.0,
+        "milliseconds": 6.011458,
+        "nodes": 81,
+        "potentialBars": 2040,
+        "volume": 2.6666666666485703
+      },
+      {
+        "divisionsPerUnit": 6.0,
+        "milliseconds": 52.15375,
+        "nodes": 169,
+        "potentialBars": 8744,
+        "volume": 2.6111111112873098
+      },
+      {
+        "divisionsPerUnit": 8.0,
+        "milliseconds": 317.780417,
+        "nodes": 289,
+        "potentialBars": 25456,
+        "volume": 2.602564102553314
+      },
+      {
+        "divisionsPerUnit": 10.0,
+        "milliseconds": 1225.493833,
+        "nodes": 441,
+        "potentialBars": 59456,
+        "volume": 2.5948051947622566
+      },
+      {
+        "divisionsPerUnit": 16.0,
+        "milliseconds": 24211.598417,
+        "nodes": 1089,
+        "potentialBars": 361328,
+        "volume": 2.5850649350025647
+      }
+    ],
+    "vertex": {
+      "divisionsPerUnit": 3,
+      "members": 5,
+      "pinJointedMechanisms": 1,
+      "pinJointedSolved": false,
+      "volume": 2.6666666666666674
+    }
+  }
+}
