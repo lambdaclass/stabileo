@@ -563,6 +563,17 @@ jobs:
           KANE_2014_VALIDATION_OUT="$PWD/research/benchmarks/kane-2014/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver kane_2014 -- --nocapture
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/kane-2014/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/kane-2014-committed.json" research/benchmarks/kane-2014/VALIDATION.json
+      - name: Zheng 2014 closed forms match the shared case
+        run: |
+          python3 -I research/benchmarks/zheng-2014/reference.py
+          git diff --exit-code research/benchmarks/zheng-2014/reference-results/closed_form.json
+      - name: Zheng 2014 production lattice checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/zheng-2014/VALIDATION.json "$RUNNER_TEMP/zheng-2014-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/zheng-2014-committed.json" > research/benchmarks/zheng-2014/VALIDATION.json
+          ZHENG_2014_VALIDATION_OUT="$PWD/research/benchmarks/zheng-2014/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver zheng_2014 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/zheng-2014/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/zheng-2014-committed.json" research/benchmarks/zheng-2014/VALIDATION.json
       - name: Newmark 1959 closed form matches the shared case
         run: |
           python3 -I research/benchmarks/newmark-1959/reference.py
