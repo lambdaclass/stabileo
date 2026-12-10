@@ -128,7 +128,7 @@ test('@smoke while the editor downloads, the screen says how much of it is in', 
   await expect.poll(now, { message: 'every listed file but the held one counts' }).toBe(percent);
   await expect(page.getByTestId('editor-loading-detail')).toHaveText(`Downloaded: ${percent} %`);
   release.resolve();
-  await expect(page.getByTestId('ribbon')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('ribbon')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-editor-loading]')).toHaveCount(0);
 });
 
@@ -147,5 +147,5 @@ test('@smoke an editor that takes long to download says the connection is slow a
   await page.clock.fastForward(9000);
   await expect(page.getByTestId('editor-loading-slow')).toHaveText('The connection is slow. The editor is still loading; there is no need to reload.');
   release.resolve();
-  await expect(page.getByTestId('ribbon')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('ribbon')).toBeVisible({ timeout: 30_000 });
 });
