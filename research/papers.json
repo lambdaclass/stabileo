@@ -1151,11 +1151,15 @@
    ],
    "dependencies": [],
    "complexity": "medium",
-   "relevance": "Isostatic (Maxwell) lattices with boundary floppy modes; a truss-network experiment on Stabileo's solver, following the Grossman spring-network work. Crossref dates it 2013 (online); the print issue is 2014. Crossref has no abstract, so no summary.",
-   "status": "proposed",
+   "relevance": "The deformed kagome lattice as pin-jointed strips through Stabileo's kinematic analysis and solver; per-edge zero-mode counts at k = pi move by -G.R_T/2pi for all eight sign octants, and the bulk winding numbers reproduce R_T. Crossref dates it 2013 (online); the print issue is 2014.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "deformed kagome strips, zero modes per edge against the topological polarization"
+   ],
+   "implementation": "benchmarks/kane-2014",
+   "page": "web/src/components/research/kane2014/KanePage.svelte",
    "contacts": []
   },
   {

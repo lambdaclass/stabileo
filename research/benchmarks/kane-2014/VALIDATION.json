@@ -1,0 +1,868 @@
+{
+  "checks": [
+    {
+      "id": "integer-edges",
+      "metric": "k = pi, 16 rows, eight lattices: largest distance of the bottom edge's zero-mode count from an integer",
+      "observed": 0.000023074203199247023,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "polarization-shift",
+      "metric": "lattices whose bottom-edge count moves from the twisted lattice's by other than -G.R_T/2pi, R_T = sum a_p sgn(x_p)/2",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "winding",
+      "metric": "lattices whose bulk winding numbers of arg det Q(k), less the twisted lattice's, differ from -R_T (the sign of the Bloch convention e^{+ik.R})",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "z-independent",
+      "metric": "lattices whose edge counts change when z goes from 0 to 0.05 (R_T does not depend on z)",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "spectral-gap",
+      "metric": "1e-4 over the smallest nonzero eigenvalue of A A^T over its largest (the zero modes are separated from the rest)",
+      "observed": 0.008654746712136417,
+      "passed": true,
+      "tolerance": 1.0
+    },
+    {
+      "id": "maxwell",
+      "metric": "strips (1 to 4 cells, periodic and antiperiodic, 8 and 12 rows) whose zero modes differ from 2 N_sites - N_bonds (no state of self-stress)",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "solver-refuses",
+      "metric": "loaded strips with zero modes that the production solver solves",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    }
+  ],
+  "observations": {
+    "engineCountMismatches": [
+      {
+        "along": "AntiPeriodic",
+        "cells": 1,
+        "engine": 4,
+        "exact": 5,
+        "lattice": "twisted",
+        "rows": 12
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 2,
+        "engine": 8,
+        "exact": 10,
+        "lattice": "twisted",
+        "rows": 12
+      },
+      {
+        "along": "Periodic",
+        "cells": 2,
+        "engine": 9,
+        "exact": 10,
+        "lattice": "twisted",
+        "rows": 12
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 3,
+        "engine": 12,
+        "exact": 15,
+        "lattice": "twisted",
+        "rows": 12
+      },
+      {
+        "along": "Periodic",
+        "cells": 3,
+        "engine": 13,
+        "exact": 15,
+        "lattice": "twisted",
+        "rows": 12
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 4,
+        "engine": 18,
+        "exact": 20,
+        "lattice": "twisted",
+        "rows": 12
+      },
+      {
+        "along": "Periodic",
+        "cells": 4,
+        "engine": 17,
+        "exact": 20,
+        "lattice": "twisted",
+        "rows": 12
+      }
+    ],
+    "lattices": [
+      {
+        "bottom": 2.9999998222528683,
+        "bottomWithZ": 2.9999998241421952,
+        "gap": 0.02448562842278367,
+        "name": "twisted",
+        "polarization": [
+          -2.0717043678169392e-16,
+          1.922962686383564e-16
+        ],
+        "top": 2.0000001777471317,
+        "windingShift": [
+          0.0,
+          0.0
+        ],
+        "x": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "zeroModes": 5
+      },
+      {
+        "bottom": 2.000007051672653,
+        "bottomWithZ": 2.0000070610504292,
+        "gap": 0.011580826216902144,
+        "name": "pol-a3",
+        "polarization": [
+          1.922962686383564e-16,
+          1.0
+        ],
+        "top": 2.999992948327347,
+        "windingShift": [
+          0.0,
+          -1.0
+        ],
+        "x": [
+          0.1,
+          0.1,
+          -0.1
+        ],
+        "zeroModes": 5
+      },
+      {
+        "bottom": 3.999990988701586,
+        "bottomWithZ": 3.999991320601506,
+        "gap": 0.011554353157414942,
+        "name": "pol-a2",
+        "polarization": [
+          1.0,
+          -1.0
+        ],
+        "top": 1.0000090112984141,
+        "windingShift": [
+          -1.0,
+          1.0
+        ],
+        "x": [
+          0.1,
+          -0.1,
+          0.1
+        ],
+        "zeroModes": 5
+      },
+      {
+        "bottom": 2.999991408132836,
+        "bottomWithZ": 2.9999911430392707,
+        "gap": 0.011991542099743277,
+        "name": "pol-a1",
+        "polarization": [
+          -1.0000000000000002,
+          1.922962686383564e-16
+        ],
+        "top": 2.000008591867164,
+        "windingShift": [
+          1.0,
+          0.0
+        ],
+        "x": [
+          -0.1,
+          0.1,
+          0.1
+        ],
+        "zeroModes": 5
+      },
+      {
+        "bottom": 3.9999910990069885,
+        "bottomWithZ": 3.9999913142615924,
+        "gap": 0.011576855344873217,
+        "name": "pol+a3",
+        "polarization": [
+          -1.922962686383564e-16,
+          -1.0
+        ],
+        "top": 1.0000089009930115,
+        "windingShift": [
+          0.0,
+          1.0
+        ],
+        "x": [
+          -0.1,
+          -0.1,
+          0.1
+        ],
+        "zeroModes": 5
+      },
+      {
+        "bottom": 2.0000068956639137,
+        "bottomWithZ": 2.0000068141234113,
+        "gap": 0.011566124564992359,
+        "name": "pol+a2",
+        "polarization": [
+          -1.0,
+          1.0
+        ],
+        "top": 2.9999931043360863,
+        "windingShift": [
+          1.0,
+          -1.0
+        ],
+        "x": [
+          -0.1,
+          0.1,
+          -0.1
+        ],
+        "zeroModes": 5
+      },
+      {
+        "bottom": 2.9999769257968008,
+        "bottomWithZ": 2.9999780658175763,
+        "gap": 0.012011929388532731,
+        "name": "pol+a1",
+        "polarization": [
+          1.0000000000000002,
+          -1.922962686383564e-16
+        ],
+        "top": 2.0000230742031992,
+        "windingShift": [
+          -1.0,
+          0.0
+        ],
+        "x": [
+          0.1,
+          -0.1,
+          -0.1
+        ],
+        "zeroModes": 5
+      },
+      {
+        "bottom": 2.99999833550006,
+        "bottomWithZ": 2.999998355706225,
+        "gap": 0.024514604661099806,
+        "name": "twisted-",
+        "polarization": [
+          2.0717043678169392e-16,
+          -1.922962686383564e-16
+        ],
+        "top": 2.00000166449994,
+        "windingShift": [
+          0.0,
+          0.0
+        ],
+        "x": [
+          -0.1,
+          -0.1,
+          -0.1
+        ],
+        "zeroModes": 5
+      }
+    ],
+    "mpcTieOrder": {
+      "exact": 5,
+      "ghostLast": 5,
+      "masterLast": 26,
+      "strip": "one cell, periodic, 12 rows, twisted"
+    },
+    "rows": 16,
+    "strips": [
+      {
+        "along": "AntiPeriodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "twisted",
+        "maxwell": 5,
+        "rows": 8,
+        "zeroModes": 5
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 1,
+        "engine": 4,
+        "lattice": "twisted",
+        "maxwell": 5,
+        "rows": 12,
+        "zeroModes": 5
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a3",
+        "maxwell": 5,
+        "rows": 8,
+        "zeroModes": 5
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a3",
+        "maxwell": 5,
+        "rows": 12,
+        "zeroModes": 5
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a2",
+        "maxwell": 5,
+        "rows": 8,
+        "zeroModes": 5
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a2",
+        "maxwell": 5,
+        "rows": 12,
+        "zeroModes": 5
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a1",
+        "maxwell": 5,
+        "rows": 8,
+        "zeroModes": 5
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a1",
+        "maxwell": 5,
+        "rows": 12,
+        "zeroModes": 5
+      },
+      {
+        "along": "Periodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "twisted",
+        "maxwell": 5,
+        "rows": 8,
+        "zeroModes": 5
+      },
+      {
+        "along": "Periodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "twisted",
+        "maxwell": 5,
+        "rows": 12,
+        "zeroModes": 5
+      },
+      {
+        "along": "Periodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a3",
+        "maxwell": 5,
+        "rows": 8,
+        "zeroModes": 5
+      },
+      {
+        "along": "Periodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a3",
+        "maxwell": 5,
+        "rows": 12,
+        "zeroModes": 5
+      },
+      {
+        "along": "Periodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a2",
+        "maxwell": 5,
+        "rows": 8,
+        "zeroModes": 5
+      },
+      {
+        "along": "Periodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a2",
+        "maxwell": 5,
+        "rows": 12,
+        "zeroModes": 5
+      },
+      {
+        "along": "Periodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a1",
+        "maxwell": 5,
+        "rows": 8,
+        "zeroModes": 5
+      },
+      {
+        "along": "Periodic",
+        "cells": 1,
+        "engine": 5,
+        "lattice": "pol-a1",
+        "maxwell": 5,
+        "rows": 12,
+        "zeroModes": 5
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "twisted",
+        "maxwell": 10,
+        "rows": 8,
+        "zeroModes": 10
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 2,
+        "engine": 8,
+        "lattice": "twisted",
+        "maxwell": 10,
+        "rows": 12,
+        "zeroModes": 10
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a3",
+        "maxwell": 10,
+        "rows": 8,
+        "zeroModes": 10
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a3",
+        "maxwell": 10,
+        "rows": 12,
+        "zeroModes": 10
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a2",
+        "maxwell": 10,
+        "rows": 8,
+        "zeroModes": 10
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a2",
+        "maxwell": 10,
+        "rows": 12,
+        "zeroModes": 10
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a1",
+        "maxwell": 10,
+        "rows": 8,
+        "zeroModes": 10
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a1",
+        "maxwell": 10,
+        "rows": 12,
+        "zeroModes": 10
+      },
+      {
+        "along": "Periodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "twisted",
+        "maxwell": 10,
+        "rows": 8,
+        "zeroModes": 10
+      },
+      {
+        "along": "Periodic",
+        "cells": 2,
+        "engine": 9,
+        "lattice": "twisted",
+        "maxwell": 10,
+        "rows": 12,
+        "zeroModes": 10
+      },
+      {
+        "along": "Periodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a3",
+        "maxwell": 10,
+        "rows": 8,
+        "zeroModes": 10
+      },
+      {
+        "along": "Periodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a3",
+        "maxwell": 10,
+        "rows": 12,
+        "zeroModes": 10
+      },
+      {
+        "along": "Periodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a2",
+        "maxwell": 10,
+        "rows": 8,
+        "zeroModes": 10
+      },
+      {
+        "along": "Periodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a2",
+        "maxwell": 10,
+        "rows": 12,
+        "zeroModes": 10
+      },
+      {
+        "along": "Periodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a1",
+        "maxwell": 10,
+        "rows": 8,
+        "zeroModes": 10
+      },
+      {
+        "along": "Periodic",
+        "cells": 2,
+        "engine": 10,
+        "lattice": "pol-a1",
+        "maxwell": 10,
+        "rows": 12,
+        "zeroModes": 10
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "twisted",
+        "maxwell": 15,
+        "rows": 8,
+        "zeroModes": 15
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 3,
+        "engine": 12,
+        "lattice": "twisted",
+        "maxwell": 15,
+        "rows": 12,
+        "zeroModes": 15
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a3",
+        "maxwell": 15,
+        "rows": 8,
+        "zeroModes": 15
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a3",
+        "maxwell": 15,
+        "rows": 12,
+        "zeroModes": 15
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a2",
+        "maxwell": 15,
+        "rows": 8,
+        "zeroModes": 15
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a2",
+        "maxwell": 15,
+        "rows": 12,
+        "zeroModes": 15
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a1",
+        "maxwell": 15,
+        "rows": 8,
+        "zeroModes": 15
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a1",
+        "maxwell": 15,
+        "rows": 12,
+        "zeroModes": 15
+      },
+      {
+        "along": "Periodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "twisted",
+        "maxwell": 15,
+        "rows": 8,
+        "zeroModes": 15
+      },
+      {
+        "along": "Periodic",
+        "cells": 3,
+        "engine": 13,
+        "lattice": "twisted",
+        "maxwell": 15,
+        "rows": 12,
+        "zeroModes": 15
+      },
+      {
+        "along": "Periodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a3",
+        "maxwell": 15,
+        "rows": 8,
+        "zeroModes": 15
+      },
+      {
+        "along": "Periodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a3",
+        "maxwell": 15,
+        "rows": 12,
+        "zeroModes": 15
+      },
+      {
+        "along": "Periodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a2",
+        "maxwell": 15,
+        "rows": 8,
+        "zeroModes": 15
+      },
+      {
+        "along": "Periodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a2",
+        "maxwell": 15,
+        "rows": 12,
+        "zeroModes": 15
+      },
+      {
+        "along": "Periodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a1",
+        "maxwell": 15,
+        "rows": 8,
+        "zeroModes": 15
+      },
+      {
+        "along": "Periodic",
+        "cells": 3,
+        "engine": 15,
+        "lattice": "pol-a1",
+        "maxwell": 15,
+        "rows": 12,
+        "zeroModes": 15
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "twisted",
+        "maxwell": 20,
+        "rows": 8,
+        "zeroModes": 20
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 4,
+        "engine": 18,
+        "lattice": "twisted",
+        "maxwell": 20,
+        "rows": 12,
+        "zeroModes": 20
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a3",
+        "maxwell": 20,
+        "rows": 8,
+        "zeroModes": 20
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a3",
+        "maxwell": 20,
+        "rows": 12,
+        "zeroModes": 20
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a2",
+        "maxwell": 20,
+        "rows": 8,
+        "zeroModes": 20
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a2",
+        "maxwell": 20,
+        "rows": 12,
+        "zeroModes": 20
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a1",
+        "maxwell": 20,
+        "rows": 8,
+        "zeroModes": 20
+      },
+      {
+        "along": "AntiPeriodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a1",
+        "maxwell": 20,
+        "rows": 12,
+        "zeroModes": 20
+      },
+      {
+        "along": "Periodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "twisted",
+        "maxwell": 20,
+        "rows": 8,
+        "zeroModes": 20
+      },
+      {
+        "along": "Periodic",
+        "cells": 4,
+        "engine": 17,
+        "lattice": "twisted",
+        "maxwell": 20,
+        "rows": 12,
+        "zeroModes": 20
+      },
+      {
+        "along": "Periodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a3",
+        "maxwell": 20,
+        "rows": 8,
+        "zeroModes": 20
+      },
+      {
+        "along": "Periodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a3",
+        "maxwell": 20,
+        "rows": 12,
+        "zeroModes": 20
+      },
+      {
+        "along": "Periodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a2",
+        "maxwell": 20,
+        "rows": 8,
+        "zeroModes": 20
+      },
+      {
+        "along": "Periodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a2",
+        "maxwell": 20,
+        "rows": 12,
+        "zeroModes": 20
+      },
+      {
+        "along": "Periodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a1",
+        "maxwell": 20,
+        "rows": 8,
+        "zeroModes": 20
+      },
+      {
+        "along": "Periodic",
+        "cells": 4,
+        "engine": 20,
+        "lattice": "pol-a1",
+        "maxwell": 20,
+        "rows": 12,
+        "zeroModes": 20
+      }
+    ]
+  }
+}
