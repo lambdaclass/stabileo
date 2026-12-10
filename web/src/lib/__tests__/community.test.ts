@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { countryLabel, fromOpening, parseCommunity, SIGNUP_OPENED, sliceGrowth } from '../community';
+import { countryLabel, parseCommunity, SIGNUP_OPENED, sliceFromOpening, sliceGrowth } from '../community';
 
 const body = {
   data: {
@@ -182,7 +182,7 @@ describe('sliceGrowth', () => {
   });
 });
 
-describe('fromOpening', () => {
+describe('sliceFromOpening', () => {
   const live = [
     { date: '2026-10-26', total: 1 },
     { date: '2026-11-10', total: 4 },
@@ -192,8 +192,8 @@ describe('fromOpening', () => {
     { date: '2026-12-10', total: 969 },
   ];
 
-  it('starts the drawn series on the day sign-up opened, and counts the last 30 days from the whole series', () => {
-    const drawn = fromOpening(sliceGrowth(live, 'all'));
+  it('starts the drawn series on the day sign-up opened, and counts each day and the last 30 days from the whole series', () => {
+    const drawn = sliceFromOpening(live, 'all');
     expect(drawn.points).toEqual(live.slice(3));
     expect(drawn.deltas).toEqual([3, 10, 951]);
     expect(drawn.spanDays).toBe(20);
@@ -201,16 +201,23 @@ describe('fromOpening', () => {
     expect(drawn.recentAdded).toBe(965);
   });
 
+  it('keeps the span since the opening in every range, so the range buttons stay', () => {
+    const long = [{ date: '2026-10-01', total: 2 }, { date: '2026-11-25', total: 30 }, { date: '2027-03-01', total: 900 }, { date: '2027-03-20', total: 1000 }];
+    for (const range of ['all', '90d', '30d'] as const) expect(sliceFromOpening(long, range).spanDays, range).toBe(120);
+    expect(sliceFromOpening(long, '30d').points).toEqual(long.slice(2));
+    expect(sliceFromOpening(long, '30d').deltas).toEqual([870, 100]);
+  });
+
   it('opens on a point of its own, holding the accounts made before it, when the series has none that day', () => {
-    const sparse = [{ date: '2026-11-10', total: 4 }, { date: '2026-11-24', total: 52 }];
-    const drawn = fromOpening(sliceGrowth(sparse, 'all'));
+    const drawn = sliceFromOpening([{ date: '2026-11-10', total: 4 }, { date: '2026-11-24', total: 52 }], 'all');
     expect(drawn.points).toEqual([{ date: SIGNUP_OPENED, total: 4 }, { date: '2026-11-24', total: 52 }]);
     expect(drawn.deltas).toEqual([0, 48]);
     expect(drawn.spanDays).toBe(4);
   });
 
-  it('leaves a series that starts on or after the opening as it is', () => {
-    const later = sliceGrowth([{ date: '2026-11-25', total: 60 }, { date: '2026-12-01', total: 90 }], 'all');
-    expect(fromOpening(later)).toEqual(later);
+  it('draws whole a series that starts on or after the opening, one that ends before it, and an empty one', () => {
+    for (const series of [[{ date: '2026-11-25', total: 60 }, { date: '2026-12-01', total: 90 }], [{ date: '2026-10-01', total: 2 }, { date: '2026-11-01', total: 3 }], []]) {
+      expect(sliceFromOpening(series, 'all')).toEqual(sliceGrowth(series, 'all'));
+    }
   });
 });

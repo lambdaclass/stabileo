@@ -132,17 +132,20 @@ export function sliceGrowth(allPoints: readonly CommunityGrowthPoint[], range: G
 /** The day sign-up opened to everyone: the public chart starts there. */
 export const SIGNUP_OPENED = '2026-11-20';
 
-/** `slice` drawn from `SIGNUP_OPENED`: the accounts made before it are the first point's total; the recent count still reads the whole series. */
-export function fromOpening(slice: GrowthSlice): GrowthSlice {
-  const at = slice.points.findIndex((p) => p.date >= SIGNUP_OPENED);
-  if (at === 0) return slice;
-  const before = slice.points[(at < 0 ? slice.points.length : at) - 1]!;
-  const kept = at < 0 ? [] : slice.points.slice(at);
-  const keptDeltas = at < 0 ? [] : slice.deltas.slice(at);
-  const opens = kept[0]?.date === SIGNUP_OPENED;
-  const points = opens ? kept : [{ date: SIGNUP_OPENED, total: before.total }, ...kept];
-  const deltas = opens ? keptDeltas : [0, ...keptDeltas];
-  return { ...slice, points, deltas, spanDays: daysBetween(points[0]!.date, points[points.length - 1]!.date) };
+/**
+ * `sliceGrowth` drawn from `SIGNUP_OPENED`: the accounts made before it are the first point's total,
+ * each point's delta and the recent count still read the whole series, and the span is the one since
+ * the opening whatever the range. A series with nothing on or after the opening is drawn whole.
+ */
+export function sliceFromOpening(all: readonly CommunityGrowthPoint[], range: GrowthRange): GrowthSlice {
+  const whole = sliceGrowth(all, range);
+  const at = all.findIndex((p) => p.date >= SIGNUP_OPENED);
+  if (at <= 0) return whole;
+  const opened = all[at]!.date === SIGNUP_OPENED ? all.slice(at) : [{ date: SIGNUP_OPENED, total: all[at - 1]!.total }, ...all.slice(at)];
+  const drawn = sliceGrowth(opened, range);
+  const previous = new Map(all.map((p, i) => [p.date, i > 0 ? all[i - 1]!.total : p.total]));
+  const deltas = drawn.points.map((p) => Math.max(0, p.total - (previous.get(p.date) ?? p.total)));
+  return { ...whole, points: drawn.points, deltas, spanDays: drawn.spanDays };
 }
 
 const FRESH_MS = 300_000;
