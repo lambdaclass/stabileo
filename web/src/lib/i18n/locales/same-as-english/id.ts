@@ -735,4 +735,11 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "proRibbon.groupNonlinear",
   "jointStudy.forces.model",
   "jointStudy.name.diagonal",
+  "jointReport.col.fyPlate",
+  "jointReport.steelName",
+  "jointReport.seam.bolts",
+  "jointReport.fig.stressShort",
+  "jointReport.piece.title",
+  "jointReport.cost.total",
+  "jointReport.program",
 ];
