@@ -295,6 +295,13 @@
                     <option value="peak">{t('jointStudy.steel.weldStress.peak')}</option>
                   </select>
                 </label>
+                <label class="jw-tool" title={t('jointStudy.steel.friction.hint')}>{t('jointStudy.steel.friction')}
+                  <select value={String(study.friction ?? 0)} onchange={(e) => { const mu = Number(e.currentTarget.value); update({ friction: mu > 0 ? mu : undefined }); }} data-testid="joint-friction">
+                    <option value="0">{t('jointStudy.steel.friction.none')}</option>
+                    <option value="0.3">{t('jointStudy.steel.friction.a')}</option>
+                    <option value="0.5">{t('jointStudy.steel.friction.b')}</option>
+                  </select>
+                </label>
               </div>
               <div class="jw-row">
                 <NumberField label={t('jointStudy.steel.strainLength')} unit="mm" value={study.strainLength ?? null} auto={0} placeholder={t('jointStudy.steel.strainLength.auto')} title={t('jointStudy.steel.strainLength.hint')} onchange={(v) => update({ strainLength: v !== null && v > 0 ? v : undefined })} testid="joint-strain-length" />
