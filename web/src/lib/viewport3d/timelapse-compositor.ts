@@ -59,6 +59,12 @@ function brand(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
   ctx.restore();
 }
 
+/** How far down a w×h picture its title and subtitle reach, in pixels: the band the framing leaves clear. */
+export function titleBand(w: number, h: number): number {
+  const u = Math.min(w, h) / 1080;
+  return 56 * u + 100 * u;
+}
+
 export function createTimelapseCompositor() {
   const canvas = document.createElement('canvas');
   canvas.className = 'tl-frame';
