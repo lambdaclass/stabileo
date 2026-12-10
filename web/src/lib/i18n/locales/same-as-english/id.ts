@@ -742,4 +742,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "jointReport.piece.title",
   "jointReport.cost.total",
   "jointReport.program",
+  "jointReport.group.detailing",
+  "jointReport.col.etaSlip",
 ];
