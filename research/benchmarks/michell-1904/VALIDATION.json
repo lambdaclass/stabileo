@@ -62,49 +62,42 @@
     "runs": [
       {
         "divisionsPerUnit": 2.0,
-        "milliseconds": 0.800791,
         "nodes": 25,
         "potentialBars": 200,
         "volume": 3.0000000000037703
       },
       {
         "divisionsPerUnit": 3.0,
-        "milliseconds": 3.8016669999999997,
         "nodes": 49,
         "potentialBars": 748,
         "volume": 2.6666666666724455
       },
       {
         "divisionsPerUnit": 4.0,
-        "milliseconds": 6.011458,
         "nodes": 81,
         "potentialBars": 2040,
         "volume": 2.6666666666485703
       },
       {
         "divisionsPerUnit": 6.0,
-        "milliseconds": 52.15375,
         "nodes": 169,
         "potentialBars": 8744,
         "volume": 2.6111111112873098
       },
       {
         "divisionsPerUnit": 8.0,
-        "milliseconds": 317.780417,
         "nodes": 289,
         "potentialBars": 25456,
         "volume": 2.602564102553314
       },
       {
         "divisionsPerUnit": 10.0,
-        "milliseconds": 1225.493833,
         "nodes": 441,
         "potentialBars": 59456,
         "volume": 2.5948051947622566
       },
       {
         "divisionsPerUnit": 16.0,
-        "milliseconds": 24211.598417,
         "nodes": 1089,
         "potentialBars": 361328,
         "volume": 2.5850649350025647

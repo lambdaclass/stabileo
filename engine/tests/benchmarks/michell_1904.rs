@@ -217,9 +217,7 @@ fn michell_three_point() {
     let mut last = None;
     for &h in &grids {
         let p = three_point(h);
-        let t = std::time::Instant::now();
         let (v, forces, dual) = full_optimum(&p);
-        let ms = t.elapsed().as_secs_f64() * 1e3;
         if v < exact * (1.0 - 1e-9) { below += 1.0; }
         if p.g.bars.len() <= 1000 {
             let all: Vec<usize> = (0..p.g.bars.len()).collect();
@@ -227,7 +225,7 @@ fn michell_three_point() {
             simplex_gap = simplex_gap.max((d.volume - v).abs() / v);
         }
         println!("h {h:.4}: bars {} volume {v:.6} excess {:.4} %", p.g.bars.len(), 100.0 * (v / exact - 1.0));
-        runs.push(json!({"divisionsPerUnit": (1.0 / h).round(), "nodes": p.g.nodes.len(), "potentialBars": p.g.bars.len(), "volume": v, "milliseconds": ms}));
+        runs.push(json!({"divisionsPerUnit": (1.0 / h).round(), "nodes": p.g.nodes.len(), "potentialBars": p.g.bars.len(), "volume": v}));
         last = Some((p, v, forces, dual));
     }
     check("simplex-agrees", "ground structures of 1/2 and 1/3: relative difference between the interior point and the engine's own simplex", simplex_gap, 1e-9);
