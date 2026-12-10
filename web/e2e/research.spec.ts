@@ -656,3 +656,16 @@ test('@smoke the research search finds papers by name, author, field, status and
   await expect(cards).toHaveCount(EXPERIMENTS.length);
   await expect(page.getByTestId('research-count')).toHaveCount(0);
 });
+
+test('@smoke while a prerendered research page loads its code, the page has one main heading', async ({ page }) => {
+  const release = Promise.withResolvers<void>();
+  const requested = Promise.withResolvers<void>();
+  await page.route('**/assets/RiksCrisfieldPage-*.js', async (route) => { requested.resolve(); await release.promise; await route.continue(); });
+  await page.goto('/de/research/benchmarks/riks-crisfield/', { waitUntil: 'domcontentloaded' });
+  await requested.promise;
+  await expect(page.locator('#prerender h1')).toBeVisible();
+  await expect(page.locator('h1')).toHaveCount(1);
+  release.resolve();
+  await expect(page.locator('#prerender')).toHaveCount(0);
+  await expect(page.locator('h1')).toHaveCount(1);
+});
