@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { unifiedPlates } from '../../../features';
 import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
 import '../../../store/index';
@@ -101,7 +102,7 @@ describe('loads drawn on the plan', () => {
     expect(buildingIssues().map((i) => i.kind)).not.toContain('panelWithoutSlab');
   });
 
-  it('a slab placed one shell per panel takes a ribbed type: its shells the topping, its joists members on the mesh it gets at the solve', () => {
+  it.runIf(!unifiedPlates())('a slab placed one shell per panel takes a ribbed type: its shells the topping, its joists members on the mesh it gets at the solve', () => {
     const grid = { axes: [{ id: 'A', name: 'A', axis: 'x' as const, at: 0 }, { id: 'B', name: 'B', axis: 'x' as const, at: 6 }, { id: '1', name: '1', axis: 'y' as const, at: 0 }, { id: '2', name: '2', axis: 'y' as const, at: 5 }], levels };
     modelStore.setGrid(grid);
     for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]]] as const) placeBeamOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });

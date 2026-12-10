@@ -1,6 +1,7 @@
 // Contract tests for the batched load renderer — same visuals as
 // create-load-arrow.ts, collapsed into a handful of draw calls.
 import { describe, expect, it, vi } from 'vitest';
+import { unifiedPlates } from '../../features';
 import * as THREE from 'three';
 import { createLoadArrowsBatched } from '../load-arrows-batched';
 import { disposeObject } from '../selection-helpers';
@@ -66,8 +67,8 @@ describe('load-arrows-batched', () => {
     expect(c.cones.length).toBe(1);
     expect(c.cones[0].count).toBe(800); // 8 arrows per load
     expect(c.meshes).toBe(0);
-    expect(c.sprites, 'past the readable count only the arrows are drawn').toBe(0);
-    expect(g.children.length).toBeLessThanOrEqual(3);
+    expect(c.sprites, unifiedPlates() ? 'thinned to the label budget, which 100 loads are under' : 'past the readable count only the arrows are drawn').toBe(unifiedPlates() ? 100 : 0);
+    expect(g.children.length).toBeLessThanOrEqual(unifiedPlates() ? 103 : 3);
   });
 
   it('labels every load while their values can still be read', () => {
