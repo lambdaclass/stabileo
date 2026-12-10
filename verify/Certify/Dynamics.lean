@@ -283,4 +283,52 @@ theorem hht_alpha_unconditional_routh_hurwitz
   rw [hred.1, hred.2.1, hred.2.2.1, hred.2.2.2]
   exact hrh
 
+private lemma newmark_symm_dot {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.transpose = A)
+    (x y : Fin n → ℝ) : x ⬝ᵥ Matrix.mulVec A y = y ⬝ᵥ Matrix.mulVec A x := by
+  rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hA, dotProduct_comm]
+
+/-- **DYN-04:** Exact n-DOF one-step discrete energy balance for average-acceleration
+Newmark (`β = 1/4`, `γ = 1/2`) with symmetric `M` and `K`:
+`Δ(½ vᵀ M v + ½ uᵀ K u) = ½ (u₁ - u₀)ᵀ (f₀ + f₁) - (dt / 4) (v₀ + v₁)ᵀ C (v₀ + v₁)`. -/
+theorem newmark_avg_accel_mdof_energy_conservation
+    {n : ℕ} (M C K : Matrix (Fin n) (Fin n) ℝ)
+    (hM : M.transpose = M) (hK : K.transpose = K)
+    {dt : ℝ}
+    (u0 v0 a0 f0 u1 v1 a1 f1 : Fin n → ℝ)
+    (heq0 : Matrix.mulVec M a0 + Matrix.mulVec C v0 + Matrix.mulVec K u0 = f0)
+    (heq1 : Matrix.mulVec M a1 + Matrix.mulVec C v1 + Matrix.mulVec K u1 = f1)
+    (hu : u1 - u0 = (dt / 2 : ℝ) • (v0 + v1))
+    (hv : v1 - v0 = (dt / 2 : ℝ) • (a0 + a1)) :
+    (1 / 2 : ℝ) * (v1 ⬝ᵥ Matrix.mulVec M v1 + u1 ⬝ᵥ Matrix.mulVec K u1) -
+      (1 / 2 : ℝ) * (v0 ⬝ᵥ Matrix.mulVec M v0 + u0 ⬝ᵥ Matrix.mulVec K u0) =
+      (1 / 2 : ℝ) * ((u1 - u0) ⬝ᵥ (f0 + f1)) -
+      (dt / 4 : ℝ) * ((v0 + v1) ⬝ᵥ Matrix.mulVec C (v0 + v1)) := by
+  have E1 : v1 ⬝ᵥ Matrix.mulVec M v1 - v0 ⬝ᵥ Matrix.mulVec M v0
+      = (v1 - v0) ⬝ᵥ Matrix.mulVec M (v0 + v1) := by
+    have := newmark_symm_dot M hM v1 v0
+    simp only [Matrix.mulVec_add, dotProduct_add, sub_dotProduct]
+    linarith
+  have E2 : u1 ⬝ᵥ Matrix.mulVec K u1 - u0 ⬝ᵥ Matrix.mulVec K u0
+      = (u1 - u0) ⬝ᵥ Matrix.mulVec K (u0 + u1) := by
+    have := newmark_symm_dot K hK u1 u0
+    simp only [Matrix.mulVec_add, dotProduct_add, sub_dotProduct]
+    linarith
+  have E3 : (v0 + v1) ⬝ᵥ Matrix.mulVec M (a0 + a1) = (a0 + a1) ⬝ᵥ Matrix.mulVec M (v0 + v1) :=
+    newmark_symm_dot M hM _ _
+  have hf : f0 + f1 = Matrix.mulVec M (a0 + a1) + Matrix.mulVec C (v0 + v1)
+      + Matrix.mulVec K (u0 + u1) := by
+    rw [← heq0, ← heq1]
+    simp only [Matrix.mulVec_add]
+    abel
+  have key : (1 / 2 : ℝ) * (v1 ⬝ᵥ Matrix.mulVec M v1 + u1 ⬝ᵥ Matrix.mulVec K u1) -
+      (1 / 2 : ℝ) * (v0 ⬝ᵥ Matrix.mulVec M v0 + u0 ⬝ᵥ Matrix.mulVec K u0)
+      = (1 / 2 : ℝ) * ((v1 - v0) ⬝ᵥ Matrix.mulVec M (v0 + v1)
+        + (u1 - u0) ⬝ᵥ Matrix.mulVec K (u0 + u1)) := by
+    rw [← E1, ← E2]; ring
+  rw [key, hf]
+  rw [hv, hu]
+  simp only [smul_dotProduct, dotProduct_add, smul_eq_mul]
+  rw [E3]
+  ring
+
 end Certify
