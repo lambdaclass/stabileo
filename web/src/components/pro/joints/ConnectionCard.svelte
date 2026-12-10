@@ -224,6 +224,10 @@
       </div>
     {/if}
     <label class="cc-check" title={t('jointStudy.postInstalled.hint')}><input type="checkbox" checked={!!c.postInstalled} onchange={(e) => set({ postInstalled: e.currentTarget.checked || undefined })} data-testid="joint-post-installed" /> {t('jointStudy.postInstalled')}</label>
+    <div class="cc-row">
+      <span class="cc-inline" title={t('jointStudy.anchorInteraction.hint')}>{t('jointStudy.anchorInteraction')}</span>
+      <Segmented value={c.interaction ?? 'exponential'} options={(['exponential', 'linear'] as const).map((v) => ({ value: v, label: t(`jointStudy.anchorInteraction.${v}`) }))} onchange={(v) => set({ interaction: v === 'linear' ? 'linear' : undefined })} testid="joint-anchor-interaction" />
+    </div>
     <label class="cc-check" title={t('jointStudy.cracked.hint')}><input type="checkbox" checked={(c.pedestal ?? DEFAULT_PEDESTAL).cracked} onchange={(e) => set({ pedestal: { ...(c.pedestal ?? DEFAULT_PEDESTAL), cracked: e.currentTarget.checked } })} data-testid="joint-cracked" /> {t('jointStudy.cracked')}</label>
     <div class="cc-row">
       <span class="cc-inline" title={t('jointStudy.baseShear.hint')}>{t('jointStudy.baseShear')}</span>

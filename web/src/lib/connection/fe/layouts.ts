@@ -257,7 +257,7 @@ export function layBasePlate(d: Draft, c: BasePlateConnection): string | null {
   if (pedestal) {
     if (pedestal.margin < 0 || pedestal.depth * MM <= ANCHOR_EMBEDMENT) return 'jointFe.unsupported.pedestal';
     d.foundation.pedestal = {
-      length: (N + 2 * pedestal.margin) * MM, width: (B + 2 * pedestal.margin) * MM, depth: pedestal.depth * MM, compressiveStrength: c.concreteFc * MPA, cracked: pedestal.cracked, ...(c.postInstalled ? { postInstalled: true } : {}),
+      length: (N + 2 * pedestal.margin) * MM, width: (B + 2 * pedestal.margin) * MM, depth: pedestal.depth * MM, compressiveStrength: c.concreteFc * MPA, cracked: pedestal.cracked, ...(c.postInstalled ? { postInstalled: true } : {}), ...(c.interaction === 'linear' ? { interaction: 'linear' as const } : {}),
       ...((pedestal.shear ?? DEFAULT_PEDESTAL.shear) === 'friction' ? { friction: BASE_FRICTION } : {}),
     };
   }

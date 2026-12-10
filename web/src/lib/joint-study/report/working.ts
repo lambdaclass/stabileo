@@ -45,7 +45,7 @@ export const CLAUSE: Record<FeCheck['kind'], { code: string; edition: string; cl
   anchorSideBlowout: { code: 'aci-318', edition: '25', clause: '17.6.4' },
   anchorShearBreakout: { code: 'aci-318', edition: '25', clause: '17.7.2' },
   anchorPryout: { code: 'aci-318', edition: '25', clause: '17.7.3' },
-  anchorInteraction: { code: 'aci-318', edition: '25', clause: '17.8.3' },
+  anchorInteraction: { code: 'aci-318', edition: '25', clause: '17.8' },
   anchorFriction: { code: 'aisc-360', edition: '16', clause: 'DG1 4.3' },
   boltSpacing: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.3' },
   boltEdge: { code: 'cirsoc-301', edition: '2018', clause: 'J.3.4' },
@@ -187,9 +187,14 @@ export function rowOf(check: FeCheck, c: WorkingContext): CheckRow {
       return { ...base, formula: 'Vua ≤ φ·μ·C', inputs, demand: check.demand, capacity: check.capacity, unit: 'kN', derivation: lines };
     }
     case 'anchorInteraction': {
-      inputs.push({ symbol: 'Nua/φNn + Vua/φVn', value: round(check.demand * 1.2, 3) });
-      lines.push(`(Nua/φNn + Vua/φVn)/1,2 = ${f(check.demand, 3)} ≤ 1`);
-      return { ...base, formula: 'Nua/φNn + Vua/φVn ≤ 1,2', inputs, demand: check.demand, capacity: 1, derivation: lines };
+      if (c.input.foundation?.pedestal?.interaction === 'linear') {
+        inputs.push({ symbol: 'Nua/φNn + Vua/φVn', value: round(check.demand * 1.2, 3), clause: '17.8.3' });
+        lines.push(`(Nua/φNn + Vua/φVn)/1,2 = ${f(check.demand, 3)} ≤ 1`);
+        return { ...base, formula: 'Nua/φNn + Vua/φVn ≤ 1,2', inputs, demand: check.demand, capacity: 1, derivation: lines };
+      }
+      inputs.push({ symbol: '(Nua/φNn)^5/3 + (Vua/φVn)^5/3', value: round(check.demand ** (5 / 3), 3), clause: 'R17.8' });
+      lines.push(`[(Nua/φNn)^5/3 + (Vua/φVn)^5/3]^3/5 = ${f(check.demand, 3)} ≤ 1`);
+      return { ...base, formula: '(Nua/φNn)^5/3 + (Vua/φVn)^5/3 ≤ 1', inputs, demand: check.demand, capacity: 1, derivation: lines };
     }
     case 'boltSpacing': case 'boltEdge': case 'boltEdgeMax': case 'boltSpacingMax': case 'weldSizeMin': case 'weldSizeMax': case 'boltRoot': {
       const at = check.demand * MM, need = check.capacity * MM, most = check.kind.endsWith('Max');

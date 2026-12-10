@@ -681,4 +681,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'jointReport.seam.bolts',
   'jointReport.fig.stressShort',
   'jointStudy.imperfection.amplitude',
+  'jointStudy.anchorInteraction.linear',
 ];
