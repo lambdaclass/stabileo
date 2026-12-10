@@ -421,6 +421,7 @@ if (BUILD_FEATURES.proJointFe) {
 
     await expect(desk.getByTestId('joint-strain-length')).toHaveAttribute('placeholder', /\S/);
     await expect(desk.getByTestId('joint-weld-stress')).toHaveValue('segment');
+    await expect(desk.getByTestId('joint-friction')).toHaveValue('0');
     const analyses = desk.getByTestId('joint-analyses');
     await analyses.locator('summary').click();
     await analyses.getByTestId('joint-analysis-geometric').check();
