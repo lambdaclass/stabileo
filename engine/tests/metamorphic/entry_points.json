@@ -4,7 +4,7 @@
     "section": "Properties and stresses of one cross-section; no structural model is solved.",
     "postprocess": "Reads results a solve already produced (diagrams, stations, combinations, envelopes, section stresses); the envelope and combination type is roadmap section 3 item 10.",
     "session": "Builds a prepared session; its solve method carries the invariances.",
-    "utility": "Not an analysis: initialisation, build information, reproduction hashes, the model review, member load endpoint canonicalization and the editor collision geometry."
+    "utility": "Not an analysis: initialisation, build information, reproduction hashes, the model review, member load endpoint canonicalization, the editor collision geometry and the geometry a joint assembles into."
   },
   "entry_points": {
     "Cirsoc201SectionKernel::at_axial": {"scope": "design"},
@@ -53,6 +53,15 @@
       "reversal": {"test": "engine/tests/validation/domains/connection_fe/invariance.rs::a_bolt_listed_from_its_other_end_changes_nothing"},
       "rotation": {"test": "engine/tests/validation/domains/connection_fe/invariance.rs::turning_the_connection_in_space_changes_nothing"},
       "mirror": {"test": "engine/tests/validation/domains/connection_fe/invariance.rs::the_mirror_image_carries_the_mirrored_forces"},
+      "planes": {"exempt": "a connection is three-dimensional: there is no plane model to embed"},
+      "prepared": {"exempt": "no prepared or duplicate linear path: it solves its own iterative, eigenvalue or frequency-domain system"}
+    }},
+    "analyze_joint": {"scope": "solve", "calls": "joint::analyze_joint", "invariances": {
+      "units": {"exempt": "the input is in metres and kilonewtons by contract: the tolerance for parts that touch and the default element sizes are lengths"},
+      "relabel": {"test": "engine/tests/validation/domains/connection_fe/joint.rs::renaming_and_reordering_the_members_changes_nothing"},
+      "reversal": {"test": "engine/tests/validation/domains/connection_fe/joint.rs::a_member_drawn_from_its_other_end_gives_the_same_joint"},
+      "rotation": {"test": "engine/tests/validation/domains/connection_fe/joint.rs::turning_the_joint_in_space_changes_nothing"},
+      "mirror": {"test": "engine/tests/validation/domains/connection_fe/joint.rs::the_mirror_image_of_a_joint_carries_the_mirrored_forces"},
       "planes": {"exempt": "a connection is three-dimensional: there is no plane model to embed"},
       "prepared": {"exempt": "no prepared or duplicate linear path: it solves its own iterative, eigenvalue or frequency-domain system"}
     }},
@@ -469,6 +478,7 @@
       "planes": {"tracked": 1497},
       "prepared": {"exempt": "the public plastic limit entry has no separate prepared variant; its internal self-stress solve uses a prepared linear system"}
     }},
+    "preview_joint": {"scope": "utility"},
     "recover_member": {"scope": "postprocess"},
     "review_model_sanity": {"scope": "utility"},
     "section_geometry_digest": {"scope": "section"},

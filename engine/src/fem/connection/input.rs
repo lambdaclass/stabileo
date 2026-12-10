@@ -199,12 +199,14 @@ pub struct OptionsInput {
     pub bearing_ring: f64,
     /// Equivalent plastic strain at which a plate is taken as failed.
     pub strain_limit: f64,
+    /// Factor on the mesh size of the plates that state none: above one for a coarser, quicker model.
+    pub mesh_factor: f64,
     pub control: Control,
 }
 
 impl Default for OptionsInput {
     fn default() -> Self {
-        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() } }
+        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() } }
     }
 }
 
@@ -326,6 +328,9 @@ impl ConnectionInput {
         }
         if !(3..=7).contains(&self.options.layers) || !(self.options.bearing_ring > 0.0) || !(self.options.strain_limit > 0.0) {
             return Err("The options need 3 to 7 layers, a positive bearing ring and a positive strain limit".into());
+        }
+        if !(0.25..=4.0).contains(&self.options.mesh_factor) {
+            return Err("The mesh factor must be between 0.25 and 4".into());
         }
         Ok(())
     }

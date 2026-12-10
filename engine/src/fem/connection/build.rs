@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use super::input::{cross, dot, unit, BoltInput, ConnectionInput, PlateInput, WeldCriterion, WeldSides};
 use crate::fem::dof::{Dof, Reduction, Tie};
 use crate::fem::element::beam::{AxialLaw, BeamElement, BeamSection};
+use crate::fem::element::bearing::HoleBearing;
 use crate::fem::element::link::{Attachment, LinkElement, LinkLaw};
 use crate::fem::element::shell::ShellElement;
 use crate::fem::element::Element;
@@ -41,8 +42,8 @@ pub struct WeldPoint {
 pub struct BoltParts {
     /// Shank elements from the head to the nut or the anchored end.
     pub shank: Vec<usize>,
-    /// Bearing links on each plate, with the plate's index.
-    pub bearing: Vec<(usize, Vec<usize>)>,
+    /// The bearing element on each plate, with the plate's index.
+    pub bearing: Vec<(usize, usize)>,
     pub head: Vec<usize>,
     pub nut: Vec<usize>,
     pub axis: [f64; 3],
@@ -124,7 +125,7 @@ fn mesh_plate(input: &ConnectionInput, index: usize, model: &mut Model) -> Resul
         ring_bolts.push(b);
     }
     let extent = plate.outline.iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |m, p| [m[0].min(p[0]), m[1].min(p[1]), m[2].max(p[0]), m[3].max(p[1])]);
-    let size = plate.mesh_size.unwrap_or_else(|| (0.125 * (extent[2] - extent[0]).min(extent[3] - extent[1])).clamp(0.008, 0.05));
+    let size = plate.mesh_size.unwrap_or_else(|| input.options.mesh_factor * (0.125 * (extent[2] - extent[0]).min(extent[3] - extent[1])).clamp(0.008, 0.05));
     let mesh = mesh_region(&Region { outline: plate.outline.clone(), holes: plate.openings.clone(), rings, lines: Vec::new(), size }).map_err(|e| format!("Plate \"{}\": {e}", plate.id))?;
 
     let first = model.nodes.len() as u32;
@@ -175,7 +176,7 @@ fn mesh_plate(input: &ConnectionInput, index: usize, model: &mut Model) -> Resul
 }
 
 /// Edge nodes of `slave` that touch the surface of `master`, with their foot on it.
-fn touching(input: &ConnectionInput, plates: &[PlateMesh], model: &Model, slave: usize, master: usize) -> Vec<(u32, usize, SurfacePoint)> {
+pub(super) fn touching(input: &ConnectionInput, plates: &[PlateMesh], model: &Model, slave: usize, master: usize) -> Vec<(u32, usize, SurfacePoint)> {
     let host = &input.plates[master];
     let reach = 0.5 * host.thickness + TOUCH;
     plates[slave]
@@ -271,7 +272,11 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
                     WeldCriterion::Directional => [[2.0, sign, 0.0], [sign, 2.0, 0.0], [0.0, 0.0, 3.0]],
                     WeldCriterion::Elliptical { transverse } => [[1.0 / (transverse * transverse), 0.0, 0.0], [0.0, 1.0 / (transverse * transverse), 0.0], [0.0, 0.0, 1.0]],
                 };
-                let law = LinkLaw::Weld { stiffness: [steel.e * length, steel.e * length, shear * length], shape, strength: weld.strength * weld.throat * length };
+                let stiffness = match weld.criterion {
+                    WeldCriterion::Directional => [steel.e * length, steel.e * length, shear * length],
+                    WeldCriterion::Elliptical { transverse } => [steel.e * length, steel.e * length, steel.e * length / (transverse * transverse)],
+                };
+                let law = LinkLaw::Weld { stiffness, shape, strength: weld.strength * weld.throat * length };
                 let a = Attachment { carriers: vec![(*node, 1.0)], arm: [offset * across[0], offset * across[1], offset * across[2]] };
                 let b = Attachment { carriers: plates[master].carriers(quad, &foot), arm: foot.arm };
                 let middle = Attachment { carriers: plates[master].carriers(*node_quad, node_foot), arm: node_foot.arm };
@@ -283,6 +288,18 @@ fn build_welds(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Model)
     }
     Ok(out)
 }
+
+/// The concrete holds an anchor sideways where it enters it. Without that the embedded length
+/// bends as a free cantilever under the base's shear, the head tilts on the plate and pulls the
+/// anchor as no anchor in concrete is pulled. The hold is a spring at the concrete's surface,
+/// this fraction of the anchor's modulus times its diameter, across the anchor only.
+const ANCHOR_SIDE: f64 = 0.1;
+
+/// A bolt whose plates are pressed together goes slack: head and nut both lose their plate and
+/// nothing holds the shank along its axis. This fraction of the head's contact stiffness holds it
+/// midway between the two plates; acting between the shank and the mean of both, it passes no force
+/// from one plate to the other.
+const SLACK_CENTRING: f64 = 1e-3;
 
 /// The shank, its bearing on each plate and the head and nut pressing on the outer plates. The
 /// shank is free to spin in its holes, so its turn about its axis is tied to that of the first
@@ -301,11 +318,16 @@ fn build_bolt(input: &ConnectionInput, bolt: &BoltInput, index: usize, plates: &
     let (first, last) = (&input.plates[grip[0]], &input.plates[grip[grip.len() - 1]]);
     let head_at = stations[0] - 0.5 * first.thickness;
     let end_at = stations[stations.len() - 1] + 0.5 * last.thickness + bolt.anchored.unwrap_or(0.0);
-    let mut shank_nodes = Vec::with_capacity(grip.len() + 2);
-    for s in std::iter::once(head_at).chain(stations.iter().copied()).chain(std::iter::once(end_at)) {
+    let surface_at = bolt.anchored.map(|_| stations[stations.len() - 1] + 0.5 * last.thickness);
+    let mut shank_nodes = Vec::with_capacity(grip.len() + 3);
+    for s in std::iter::once(head_at).chain(stations.iter().copied()).chain(surface_at).chain(std::iter::once(end_at)) {
         let node = model.add_node(along(&bolt.position, &axis, s));
         model.activate(node, &Dof::SHELL);
         shank_nodes.push(node);
+    }
+    if surface_at.is_some() {
+        let side = ANCHOR_SIDE * bolt.e * bolt.diameter;
+        add_link(model, Attachment::node(shank_nodes[grip.len() + 1] as u32), None, frame_from(axis, first.u), LinkLaw::Elastic { stiffness: [0.0, side, side] })?;
     }
     let section = BeamSection::round(bolt.e, 0.3, bolt.diameter, Some(bolt.tensile_area));
     let law = AxialLaw { yield_force: bolt.yield_stress * bolt.tensile_area, hardening: 0.01, preload: bolt.preload };
@@ -342,18 +364,18 @@ fn build_bolt(input: &ConnectionInput, bolt: &BoltInput, index: usize, plates: &
             dot(&radial, &input.plates[p].v).atan2(dot(&radial, &input.plates[p].u))
         };
         let angles: Vec<f64> = hole.iter().map(|&n| angle_of(n)).collect();
-        let mut links = Vec::with_capacity(count);
-        for i in 0..count {
-            let gap = |a: f64, b: f64| (b - a).rem_euclid(std::f64::consts::TAU);
-            let share = 0.5 * (gap(angles[(i + count - 1) % count], angles[i]) + gap(angles[i], angles[(i + 1) % count]));
-            let arm = sub(&model.nodes[hole[i] as usize], &centre);
-            let axes = frame_from(arm, axis);
-            let a = Attachment::node(hole[i]);
-            let b = Attachment { carriers: vec![(centre_node as u32, 1.0)], arm };
-            let law = LinkLaw::Bearing { stiffness: 2.0 * bolt.bearing_stiffness[k] / std::f64::consts::PI * share, gap: 0.0, capacity: 0.5 * bolt.bearing_capacity[k] * share };
-            links.push(add_link(model, a, Some(b), axes, law)?);
-        }
-        bearing.push((p, links));
+        let gap = |a: f64, b: f64| (b - a).rem_euclid(std::f64::consts::TAU);
+        let share: Vec<f64> = (0..count).map(|i| 0.5 * (gap(angles[(i + count - 1) % count], angles[i]) + gap(angles[i], angles[(i + 1) % count]))).collect();
+        let element = HoleBearing::new(
+            centre_node as u32,
+            hole.clone(),
+            hole.iter().map(|&n| unit(&sub(&model.nodes[n as usize], &centre))).collect(),
+            share.iter().map(|s| 2.0 * bolt.bearing_stiffness[k] / std::f64::consts::PI * s).collect(),
+            share.iter().map(|s| 0.5 * bolt.bearing_capacity[k] * s).collect(),
+            &share,
+        )
+        .map_err(|e| format!("Bolt \"{}\": {e}", bolt.id))?;
+        bearing.push((p, model.add(Element::Bearing(element))));
     }
 
     let press = |plate: usize, shank_node: usize, towards: [f64; 3], model: &mut Model| -> Result<Vec<usize>, String> {
@@ -375,7 +397,15 @@ fn build_bolt(input: &ConnectionInput, bolt: &BoltInput, index: usize, plates: &
         fixed.push(shank_nodes[shank_nodes.len() - 1]);
         Vec::new()
     } else {
-        press(grip[grip.len() - 1], shank_nodes[shank_nodes.len() - 1], [-axis[0], -axis[1], -axis[2]], model)?
+        let (first, last) = (grip[0], grip[grip.len() - 1]);
+        let rings: Vec<u32> = [first, last].iter().flat_map(|&p| plates[p].holes.iter().find(|(b, _, _)| *b == index).expect("the plate was meshed with this bolt's hole").2.clone()).collect();
+        let steel = input.steels.iter().find(|s| s.id == input.plates[first].steel).expect("validated");
+        let area = std::f64::consts::FRAC_PI_4 * (bolt.head_diameter * bolt.head_diameter - bolt.hole_diameter * bolt.hole_diameter);
+        let plates_mean = Attachment { carriers: rings.iter().map(|&n| (n, 1.0 / rings.len() as f64)).collect(), arm: [0.0; 3] };
+        let ends = Attachment { carriers: vec![(shank_nodes[0] as u32, 0.5), (shank_nodes[shank_nodes.len() - 1] as u32, 0.5)], arm: [0.0; 3] };
+        let centring = SLACK_CENTRING * steel.e * area / input.plates[first].thickness;
+        add_link(model, plates_mean, Some(ends), frame_from(axis, input.plates[first].u), LinkLaw::Elastic { stiffness: [centring, 0.0, 0.0] })?;
+        press(last, shank_nodes[shank_nodes.len() - 1], [-axis[0], -axis[1], -axis[2]], model)?
     };
     Ok(BoltParts { shank, bearing, head, nut, axis })
 }
@@ -426,6 +456,12 @@ fn build_contacts(input: &ConnectionInput, plates: &[PlateMesh], model: &mut Mod
 
 pub fn build(input: &ConnectionInput) -> Result<Built, String> {
     input.validate()?;
+    let (model, plates) = mesh_plates(input)?;
+    finish(input, model, plates)
+}
+
+/// The plates meshed, each on its own, before anything joins them.
+pub(super) fn mesh_plates(input: &ConnectionInput) -> Result<(Model, Vec<PlateMesh>), String> {
     let mut materials = Vec::with_capacity(2 * input.steels.len());
     for steel in &input.steels {
         let elastic = Elastic { e: steel.e, nu: steel.nu };
@@ -438,7 +474,10 @@ pub fn build(input: &ConnectionInput) -> Result<Built, String> {
     for index in 0..input.plates.len() {
         plates.push(mesh_plate(input, index, &mut model)?);
     }
+    Ok((model, plates))
+}
 
+fn finish(input: &ConnectionInput, mut model: Model, plates: Vec<PlateMesh>) -> Result<Built, String> {
     let mut ties: Vec<Tie> = Vec::new();
     let mut tied = vec![false; model.nodes.len()];
     for joint in &input.joints {

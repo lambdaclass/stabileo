@@ -8,9 +8,15 @@ import { blockShear, boltLineBlock, shearStrength } from '../connecting-elements
 import { add, bearing, box, boltParts, boltStrength, holeOf, lateral, row, scale, stateOf, weldRows, Z, cross, norm } from './shared';
 import type { JointMember, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
 
+/** The tab and its line of bolts, mm: pitch, edge distance, height and width. */
+export function shearTabLayout(p: Pick<TypologyParams, 'boltD' | 'rows'>) {
+  const pitch = 3 * p.boltD, le = Math.max(1.5 * p.boltD, 35);
+  return { pitch, le, h: (p.rows - 1) * pitch + 2 * le, w: 2 * le + 10 };
+}
+
 export function designShearTab(ctx: TypologyContext, beam: JointMember, p: TypologyParams): TypologyDesign {
   const s = beam.section!, d = p.boltD, dh = holeOf(d), n = p.rows, t = p.plateT;
-  const pitch = 3 * d, le = Math.max(1.5 * d, 35), h = (n - 1) * pitch + 2 * le, w = 2 * le + 10;
+  const { pitch, le, h, w } = shearTabLayout(p);
   const V = beam.V, b = boltStrength(d, p.boltGrade);
   const checks: TypologyCheck[] = [
     row('J.3.6', 'joint.typ.check.boltShear', V / n, b.shear, 'kN'),

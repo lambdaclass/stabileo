@@ -1,7 +1,8 @@
 pub const KINDS: usize = 7;
 const ABSENT: u32 = u32::MAX;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Dof {
     Ux = 0,
     Uy = 1,
@@ -27,6 +28,18 @@ impl Dof {
     pub const TRANSLATIONS: [Dof; 3] = [Dof::Ux, Dof::Uy, Dof::Uz];
     pub const ROTATIONS: [Dof; 3] = [Dof::Rx, Dof::Ry, Dof::Rz];
     pub const SHELL: [Dof; 6] = [Dof::Ux, Dof::Uy, Dof::Uz, Dof::Rx, Dof::Ry, Dof::Rz];
+
+    pub fn describe(self) -> &'static str {
+        match self {
+            Dof::Ux => "its displacement along x",
+            Dof::Uy => "its displacement along y",
+            Dof::Uz => "its displacement along z",
+            Dof::Rx => "its rotation about x",
+            Dof::Ry => "its rotation about y",
+            Dof::Rz => "its rotation about z",
+            Dof::P => "its pore pressure",
+        }
+    }
 
     pub fn group(self) -> Group {
         match self {

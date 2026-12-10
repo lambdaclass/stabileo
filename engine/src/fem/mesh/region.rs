@@ -57,6 +57,11 @@ fn inside(p: [f64; 2], loop_: &[[f64; 2]]) -> bool {
     within
 }
 
+/// Three points of a sloping edge, each computed along it, are not exactly in line, and the
+/// triangulation makes a triangle of no area out of them against the edge. A triangle whose area
+/// is under this fraction of its longest side squared is such a one and is left out.
+const SLIVER: f64 = 1e-9;
+
 fn distance_to_segment(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> f64 {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let length = dx * dx + dy * dy;
@@ -138,12 +143,43 @@ fn validate(region: &Region) -> Result<(), String> {
     Ok(())
 }
 
+/// A region with four straight sides and nothing inside it, as a grid mapped between its
+/// corners: the walls of a member, cut square or on the skew.
+fn mapped(outline: &[[f64; 2]], size: f64) -> Option<QuadMesh> {
+    let side = |a: usize, b: usize| ((outline[b][0] - outline[a][0]).powi(2) + (outline[b][1] - outline[a][1]).powi(2)).sqrt();
+    if outline.len() != 4 || corner_quality(&[outline[0], outline[1], outline[2], outline[3]]) < 0.3 {
+        return None;
+    }
+    let nx = ((0.5 * (side(0, 1) + side(3, 2)) / size).round() as usize).max(1);
+    let ny = ((0.5 * (side(1, 2) + side(0, 3)) / size).round() as usize).max(1);
+    let mut nodes = Vec::with_capacity((nx + 1) * (ny + 1));
+    for j in 0..=ny {
+        for i in 0..=nx {
+            let (s, t) = (i as f64 / nx as f64, j as f64 / ny as f64);
+            nodes.push(std::array::from_fn(|a| (1.0 - s) * (1.0 - t) * outline[0][a] + s * (1.0 - t) * outline[1][a] + s * t * outline[2][a] + (1.0 - s) * t * outline[3][a]));
+        }
+    }
+    let at = |i: usize, j: usize| (j * (nx + 1) + i) as u32;
+    let mut quads = Vec::with_capacity(nx * ny);
+    for j in 0..ny {
+        for i in 0..nx {
+            quads.push([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]);
+        }
+    }
+    Some(QuadMesh { ring: vec![None; quads.len()], nodes, quads, hole_nodes: Vec::new(), ring_nodes: Vec::new() })
+}
+
 pub fn mesh_region(region: &Region) -> Result<QuadMesh, String> {
     validate(region)?;
     let coarse = 2.0 * region.size;
     let mut outline = region.outline.clone();
     if signed_area(&outline) < 0.0 {
         outline.reverse();
+    }
+    if region.holes.is_empty() && region.rings.is_empty() && region.lines.is_empty() {
+        if let Some(mesh) = mapped(&outline, region.size) {
+            return Ok(mesh);
+        }
     }
     let ring_polygons: Vec<Vec<[f64; 2]>> = region.rings.iter().map(|r| ring_polygon(r, coarse)).collect();
 
@@ -192,6 +228,10 @@ pub fn mesh_region(region: &Region) -> Result<QuadMesh, String> {
         let c = [(positions[v[0]][0] + positions[v[1]][0] + positions[v[2]][0]) / 3.0, (positions[v[0]][1] + positions[v[1]][1] + positions[v[2]][1]) / 3.0];
         if inside(c, &outline) && !region.holes.iter().any(|h| inside(c, h)) && !ring_polygons.iter().any(|p| inside(c, p)) {
             let turn = (positions[v[1]][0] - positions[v[0]][0]) * (positions[v[2]][1] - positions[v[0]][1]) - (positions[v[2]][0] - positions[v[0]][0]) * (positions[v[1]][1] - positions[v[0]][1]);
+            let longest = (0..3).map(|k| (positions[v[k]][0] - positions[v[(k + 1) % 3]][0]).powi(2) + (positions[v[k]][1] - positions[v[(k + 1) % 3]][1]).powi(2)).fold(0.0, f64::max);
+            if turn.abs() <= SLIVER * longest {
+                continue;
+            }
             triangles.push(if turn > 0.0 { v } else { [v[0], v[2], v[1]] });
         }
     }
@@ -396,6 +436,21 @@ mod tests {
     }
 
     #[test]
+    fn a_four_sided_region_gets_a_grid_mapped_between_its_corners() {
+        let mesh = mesh_region(&Region { outline: rectangle(0.4, 0.3), size: 0.05, ..Default::default() }).unwrap();
+        assert_eq!(mesh.quads.len(), 8 * 6);
+        assert_eq!(mesh.nodes.len(), 9 * 7);
+        assert!((worst(&mesh) - 1.0).abs() < 1e-12);
+        for p in &mesh.nodes {
+            assert!(mesh.nodes.iter().any(|q| (q[0] - (0.4 - p[0])).abs() < 1e-12 && (q[1] - p[1]).abs() < 1e-12), "the grid is its own mirror image");
+        }
+        let skewed = mesh_region(&Region { outline: vec![[0.0, 0.0], [0.4, 0.0], [0.4, 0.3], [0.15, 0.3]], size: 0.05, ..Default::default() }).unwrap();
+        assert!((area(&skewed) - (0.12 - 0.5 * 0.15 * 0.3)).abs() < 1e-12);
+        assert!(worst(&skewed) > 0.3);
+        conforming(&skewed);
+    }
+
+    #[test]
     fn a_clockwise_outline_gives_the_same_counter_clockwise_mesh() {
         let mut outline = rectangle(0.4, 0.3);
         outline.reverse();
@@ -479,4 +534,23 @@ mod tests {
         let inverted = Ring { centre: [0.1, 0.1], hole: 0.03, outer: 0.025, layers: 1 };
         assert!(mesh_region(&Region { outline: plate, rings: vec![inverted], size: 0.02, ..Default::default() }).is_err());
     }
+
+    #[test]
+    fn a_region_with_sloping_edges_is_covered_exactly() {
+        let outline = vec![[0.449, -0.1167], [0.449, 0.0642], [0.2763, 0.0642], [0.1768, -0.0354], [0.2581, -0.1167]];
+        let exact = signed_area(&outline);
+        let rings: Vec<Ring> = [0.318, 0.366, 0.414].iter().map(|&a| Ring { centre: [a, -0.02625], hole: 0.009, outer: 0.0146, layers: 1 }).collect();
+        for size in [0.03, 0.0226, 0.015, 0.012] {
+            let plain = mesh_region(&Region { outline: outline.clone(), holes: Vec::new(), rings: Vec::new(), lines: Vec::new(), size }).unwrap();
+            assert!((area(&plain) - exact).abs() < 1e-9 * exact, "size {size}: {} against {exact}", area(&plain));
+            assert!(conforming(&plain) > 0);
+            assert!(worst(&plain) > 0.1, "size {size}: {}", worst(&plain));
+            let holed = mesh_region(&Region { outline: outline.clone(), holes: Vec::new(), rings: rings.clone(), lines: Vec::new(), size }).unwrap();
+            assert_eq!(holed.hole_nodes.len(), 3);
+            assert!(conforming(&holed) > conforming(&plain), "the holes add their edges to the border");
+            let holes: f64 = rings.iter().map(|r| std::f64::consts::PI * r.hole * r.hole).sum();
+            assert!((area(&holed) - (exact - holes)).abs() < 0.2 * holes, "size {size}: the holes are left out, as the polygons that stand for them");
+        }
+    }
+
 }

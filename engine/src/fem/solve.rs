@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::dof::{Group, Reduction};
+use super::dof::{Dof, Group, Reduction};
 use super::element::{Context, TangentKind};
 use super::model::Model;
 use super::system::{ElementMap, Factor, SparseSystem, Storage};
@@ -81,6 +81,8 @@ pub enum Stop {
     Collapse,
     StepTooSmall,
     StepLimit,
+    /// The caller, watching each step, asked for no more.
+    Halted,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -104,6 +106,9 @@ pub struct Outcome {
     pub iterations: usize,
     /// Why the last attempted step failed, when one did.
     pub failure: Option<String>,
+    /// The node and the unknown at which the tangent lost its stiffness, when that is why.
+    #[serde(skip)]
+    pub singular: Option<(usize, Dof)>,
 }
 
 impl Outcome {
@@ -267,6 +272,12 @@ impl<'a> Workspace<'a> {
         (0..a.len()).filter(|&e| self.translation[e]).map(|e| a[e] * b[e]).sum()
     }
 
+    fn singular(&self) -> Option<(usize, Dof)> {
+        let equation = self.system.singular_equation()? as u32;
+        let dofs = &self.model.dofs;
+        (0..dofs.len() as u32).find(|&d| self.reduction.equation(d) == Some(equation)).map(|d| (dofs.node(d), dofs.kind(d)))
+    }
+
     fn rollback(&mut self) {
         let committed = self.model.committed_u.clone();
         self.model.u.copy_from_slice(&committed);
@@ -404,11 +415,19 @@ struct Arc {
 /// Bring `model` from its committed state towards λ = 1. The model is left at the last
 /// converged step, whose load factor the outcome gives. `on_step` sees the model after each one.
 pub fn solve(model: &mut Model, reduction: &Reduction, loading: &Loading, control: &Control, mut on_step: impl FnMut(&Model, &StepReport)) -> Result<Outcome, String> {
+    solve_while(model, reduction, loading, control, |model, step| {
+        on_step(model, step);
+        true
+    })
+}
+
+/// As `solve`, stopping after the first step for which `on_step` answers false.
+pub fn solve_while(model: &mut Model, reduction: &Reduction, loading: &Loading, control: &Control, mut on_step: impl FnMut(&Model, &StepReport) -> bool) -> Result<Outcome, String> {
     if !(control.tolerance > 0.0) || control.max_iterations == 0 || !(control.first_step > 0.0) || !(control.min_step > 0.0) || !(control.max_step >= control.first_step) {
         return Err("The solution control needs a positive tolerance, iterations and step sizes with first step ≤ largest step".into());
     }
     let mut w = Workspace::new(model, reduction, loading)?;
-    let mut outcome = Outcome { stop: Stop::Completed, load_factor: 0.0, peak_load_factor: 0.0, steps: Vec::new(), iterations: 0, failure: None };
+    let mut outcome = Outcome { stop: Stop::Completed, load_factor: 0.0, peak_load_factor: 0.0, steps: Vec::new(), iterations: 0, failure: None, singular: None };
     let mut lambda = 0.0_f64;
     let mut step = control.first_step.min(1.0);
     let mut arc = Arc::default();
@@ -452,8 +471,12 @@ pub fn solve(model: &mut Model, reduction: &Reduction, loading: &Loading, contro
                 outcome.peak_load_factor = outcome.peak_load_factor.max(lambda);
                 let report = StepReport { load_factor: lambda, iterations, stiffness, positive_definite };
                 outcome.steps.push(report);
-                on_step(w.model, &report);
                 outcome.failure = None;
+                outcome.singular = None;
+                if !on_step(w.model, &report) {
+                    outcome.stop = Stop::Halted;
+                    break;
+                }
                 if control.arc_length {
                     flat_steps = if stiffness < control.collapse_stiffness { flat_steps + 1 } else { 0 };
                     if flat_steps >= 3 {
@@ -465,6 +488,7 @@ pub fn solve(model: &mut Model, reduction: &Reduction, loading: &Loading, contro
                 step = (step * ratio).min(control.max_step);
             }
             failed => {
+                outcome.singular = if failed.is_err() { w.singular() } else { None };
                 outcome.failure = Some(match failed {
                     Err(message) => message,
                     _ => format!("No equilibrium within {} iterations at a step of {step:.3e}", control.max_iterations),

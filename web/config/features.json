@@ -6,7 +6,8 @@
     "globalAxes": false,
     "proPlatesUnified": false,
     "proRcSheets": true,
-    "diagramGame": true
+    "diagramGame": true,
+    "proJointFe": false
   },
   "development": {
     "accounts": true,
@@ -15,7 +16,8 @@
     "globalAxes": true,
     "proPlatesUnified": true,
     "proRcSheets": true,
-    "diagramGame": true
+    "diagramGame": true,
+    "proJointFe": true
   },
   "test": {
     "accounts": true,
@@ -24,6 +26,7 @@
     "globalAxes": true,
     "proPlatesUnified": true,
     "proRcSheets": true,
-    "diagramGame": true
+    "diagramGame": true,
+    "proJointFe": true
   }
 }

@@ -15,6 +15,8 @@ pub struct ConnectionResult {
     pub load_factor: f64,
     pub stop: Stop,
     pub failure: Option<String>,
+    /// Where the tangent lost its stiffness, when that is why the last step failed.
+    pub gave_way: Option<GaveWay>,
     pub steps: Vec<StepReport>,
     pub plates: Vec<PlateResult>,
     pub welds: Vec<WeldResult>,
@@ -95,8 +97,12 @@ pub struct BearingResult {
 pub struct BoltResult {
     pub id: String,
     pub tension: f64,
-    /// Largest shear force in the shank between plates.
+    /// Largest shear force in the shank where it crosses from one plate to the next, or from
+    /// the last plate into the concrete.
     pub shear: f64,
+    /// That shear as a vector in global axes: the force the shank takes from the plate on the
+    /// head side.
+    pub shear_force: [f64; 3],
     pub yielding: bool,
     pub plastic_elongation: f64,
     pub bearing: Vec<BearingResult>,
@@ -135,8 +141,32 @@ pub(super) fn end_motion(ends: &[usize], model: &Model) -> Vec<[f64; 6]> {
     ends.iter().map(|&node| Dof::SHELL.map(|d| model.displacement(node, d))).collect()
 }
 
-pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome, history: Vec<HistoryPoint>) -> ConnectionResult {
-    let model = &built.model;
+/// Where a singular tangent gave way: the plate, when it is in one, the point and the motion
+/// that was free there.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GaveWay {
+    pub plate: Option<String>,
+    pub at: [f64; 3],
+    pub motion: Dof,
+}
+
+fn gave_way(input: &ConnectionInput, built: &Built, model: &Model, outcome: &Outcome) -> Option<GaveWay> {
+    let (node, motion) = outcome.singular?;
+    let plate = built.plates.iter().position(|p| p.nodes.contains(&(node as u32))).map(|plate| input.plates[plate].id.clone());
+    Some(GaveWay { plate, at: model.nodes[node], motion })
+}
+
+fn failure(outcome: &Outcome, gave_way: &Option<GaveWay>) -> Option<String> {
+    let message = outcome.failure.clone()?;
+    let Some(found) = gave_way else { return Some(message) };
+    let part = found.plate.as_ref().map_or("a bolt or a member end".to_string(), |id| format!("plate \"{id}\""));
+    Some(format!("{message}. It gives way first in {part}, at ({:.3}, {:.3}, {:.3}), in {}", found.at[0], found.at[1], found.at[2], found.motion.describe()))
+}
+
+/// What each part carries in the state `model` is in. The model is given apart from what was
+/// built round it so that a step can be read while the solution still holds the model.
+pub(super) fn collect(input: &ConnectionInput, built: &Built, model: &Model, outcome: &Outcome, history: Vec<HistoryPoint>) -> ConnectionResult {
     let link = |element: usize| match &model.elements[element] {
         Element::Link(l) => l.state(),
         _ => unreachable!("a link element"),
@@ -223,23 +253,24 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome,
 
     let mut bolts = Vec::with_capacity(input.bolts.len());
     for (bolt, parts) in input.bolts.iter().zip(&built.bolts) {
-        let mut out = BoltResult { id: bolt.id.clone(), tension: 0.0, shear: 0.0, yielding: false, plastic_elongation: 0.0, bearing: Vec::new() };
-        for &element in &parts.shank {
+        let mut out = BoltResult { id: bolt.id.clone(), tension: 0.0, shear: 0.0, shear_force: [0.0; 3], yielding: false, plastic_elongation: 0.0, bearing: Vec::new() };
+        let last = if bolt.anchored.is_some() { parts.shank.len() } else { parts.shank.len() - 1 };
+        for (k, &element) in parts.shank.iter().enumerate() {
             let Element::Beam(beam) = &model.elements[element] else { unreachable!("a shank element") };
             let state = beam.state();
             out.tension = out.tension.max(state.axial_force);
-            out.shear = out.shear.max((state.end_forces[1].powi(2) + state.end_forces[2].powi(2)).sqrt());
+            let shear = (state.end_forces[1].powi(2) + state.end_forces[2].powi(2)).sqrt();
+            if k >= 1 && k < last && shear > out.shear {
+                out.shear = shear;
+                let frame = beam.frame();
+                out.shear_force = std::array::from_fn(|c| state.end_forces[1] * frame[1][c] + state.end_forces[2] * frame[2][c]);
+            }
             out.yielding |= state.yielding;
             out.plastic_elongation += state.plastic_elongation;
         }
-        for (k, (plate, links)) in parts.bearing.iter().enumerate() {
-            let mut resultant = [0.0; 3];
-            for &element in links {
-                let Element::Link(l) = &model.elements[element] else { unreachable!("a bearing link") };
-                for a in 0..3 {
-                    resultant[a] += l.state().force[0] * l.axes[0][a];
-                }
-            }
+        for (k, (plate, element)) in parts.bearing.iter().enumerate() {
+            let Element::Bearing(bearing) = &model.elements[*element] else { unreachable!("a hole's bearing") };
+            let resultant = bearing.resultant();
             let force = (resultant[0] * resultant[0] + resultant[1] * resultant[1] + resultant[2] * resultant[2]).sqrt();
             out.bearing.push(BearingResult { plate: input.plates[*plate].id.clone(), force, capacity: bolt.bearing_capacity[k], utilization: force / bolt.bearing_capacity[k] });
         }
@@ -283,10 +314,12 @@ pub(super) fn collect(input: &ConnectionInput, built: &Built, outcome: &Outcome,
         })
         .collect();
 
+    let gave_way = gave_way(input, built, model, outcome);
     ConnectionResult {
         load_factor: outcome.load_factor,
         stop: outcome.stop,
-        failure: outcome.failure.clone(),
+        failure: failure(outcome, &gave_way),
+        gave_way,
         steps: outcome.steps.clone(),
         plates,
         welds,

@@ -89,10 +89,16 @@ pub struct SparseLu {
     row_to_pivot: Vec<usize>,
     order: Vec<usize>,
     smallest_pivot_ratio: f64,
+    weakest_column: usize,
 }
 
 /// `None` when a column has no usable pivot: the matrix is singular to working precision.
 pub fn sparse_lu(a: &GeneralCsc, order: &[usize]) -> Option<SparseLu> {
+    sparse_lu_located(a, order).ok()
+}
+
+/// As `sparse_lu`, naming the column that had no usable pivot.
+pub fn sparse_lu_located(a: &GeneralCsc, order: &[usize]) -> Result<SparseLu, usize> {
     let n = a.n;
     assert_eq!(order.len(), n, "the column order must name every column");
     let mut l_ptr = Vec::with_capacity(n + 1);
@@ -108,6 +114,7 @@ pub fn sparse_lu(a: &GeneralCsc, order: &[usize]) -> Option<SparseLu> {
     let mut position: Vec<usize> = vec![0; n];
     let mut mark: Vec<usize> = vec![NONE; n];
     let mut smallest_pivot_ratio = f64::INFINITY;
+    let mut weakest_column = 0;
 
     for k in 0..n {
         let col = order[k];
@@ -185,14 +192,15 @@ pub fn sparse_lu(a: &GeneralCsc, order: &[usize]) -> Option<SparseLu> {
             }
         }
         if best == NONE || !(largest > 0.0) || !largest.is_finite() {
-            return None;
+            return Err(col);
         }
         if row_to_pivot[col] == NONE && x[col].abs() >= PIVOT_THRESHOLD * largest {
             best = col;
         }
         let pivot = x[best];
-        if column_size > 0.0 {
-            smallest_pivot_ratio = smallest_pivot_ratio.min(pivot.abs() / column_size);
+        if column_size > 0.0 && pivot.abs() / column_size < smallest_pivot_ratio {
+            smallest_pivot_ratio = pivot.abs() / column_size;
+            weakest_column = col;
         }
         u_idx.push(k);
         u_val.push(pivot);
@@ -212,7 +220,7 @@ pub fn sparse_lu(a: &GeneralCsc, order: &[usize]) -> Option<SparseLu> {
     for i in l_idx.iter_mut() {
         *i = row_to_pivot[*i];
     }
-    Some(SparseLu { n, l_ptr, l_idx, l_val, u_ptr, u_idx, u_val, row_to_pivot, order: order.to_vec(), smallest_pivot_ratio })
+    Ok(SparseLu { n, l_ptr, l_idx, l_val, u_ptr, u_idx, u_val, row_to_pivot, order: order.to_vec(), smallest_pivot_ratio, weakest_column })
 }
 
 impl SparseLu {
@@ -255,6 +263,11 @@ impl SparseLu {
     /// close to singular.
     pub fn smallest_pivot_ratio(&self) -> f64 {
         self.smallest_pivot_ratio
+    }
+
+    /// The column whose pivot was the smallest against the column's size.
+    pub fn weakest_column(&self) -> usize {
+        self.weakest_column
     }
 }
 
@@ -345,6 +358,7 @@ mod tests {
         assert!(sparse_lu(&a, &[0, 1, 2]).is_none());
         let empty_column = GeneralCsc::from_triplets(2, &[0], &[0], &[1.0]);
         assert!(sparse_lu(&empty_column, &[0, 1]).is_none());
+        assert_eq!(sparse_lu_located(&empty_column, &[0, 1]).err(), Some(1), "the column with nothing in it");
     }
 
     #[test]

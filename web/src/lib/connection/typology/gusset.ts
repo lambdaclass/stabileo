@@ -9,10 +9,15 @@ import { blockShear, boltLineBlock, tensionStrength } from '../connecting-elemen
 import { add, bearing, box, boltParts, boltStrength, cross, holeOf, lateral, norm, row, scale, stateOf, weldRows } from './shared';
 import type { JointMember, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
 
+/** The line of bolts and the plate round it, mm: pitch, edge distance, the line's length and the Whitmore width at its last bolt. */
+export function gussetLayout(p: Pick<TypologyParams, 'boltD' | 'rows'>) {
+  const pitch = 3 * p.boltD, le = Math.max(1.5 * p.boltD, 35), L = (p.rows - 1) * pitch;
+  return { pitch, le, L, lw: 2 * L * Math.tan(Math.PI / 6) + 2 * le };
+}
+
 export function designGusset(ctx: TypologyContext, brace: JointMember, p: TypologyParams): TypologyDesign {
   const d = p.boltD, dh = holeOf(d), t = p.plateT, n = p.rows, P = Math.abs(brace.N);
-  const pitch = 3 * d, le = Math.max(1.5 * d, 35), L = (n - 1) * pitch;
-  const lw = 2 * L * Math.tan(Math.PI / 6) + 2 * le;
+  const { pitch, le, L, lw } = gussetLayout(p);
   const b = boltStrength(d, p.boltGrade);
   const tw = brace.section?.tf ?? brace.section?.tw ?? t;
   const checks: TypologyCheck[] = [

@@ -9,12 +9,20 @@
 import { columnAtMomentJoint } from '../column-web';
 import { pryingCapacity } from '../prying';
 import { add, box, boltParts, boltStrength, cross, holeOf, lateral, norm, row, scale, stateOf, weldRows } from './shared';
-import type { JointMember, Part, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
+import type { JointMember, JointSection, Part, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
+
+/** The plate and its bolt rows, mm: gauge, plate width and height, and each row's height over the beam's axis. */
+export function endPlateLayout(s: Pick<JointSection, 'd' | 'bf' | 'tf' | 'tw'>, p: Pick<TypologyParams, 'boltD' | 'rows'>) {
+  const d = p.boltD;
+  const g = Math.max(s.tw + 2 * (1.5 * d + 10), 90), bp = Math.max(s.bf + 20, g + 2 * 1.5 * d), ext = 2.5 * d;
+  const hp = s.d + 2 * ext;
+  const rowsZ = [s.d / 2 + ext / 2, ...Array.from({ length: p.rows - 1 }, (_, k) => s.d / 2 - s.tf - 1.5 * d - k * 3 * d), -(s.d / 2 - s.tf - 1.5 * d), -(s.d / 2 + ext / 2)];
+  return { g, bp, hp, ext, rowsZ };
+}
 
 export function designEndPlate(ctx: TypologyContext, beam: JointMember, column: JointMember | null, p: TypologyParams, kind: 'endPlate' | 'knee' | 'apex'): TypologyDesign {
   const s = beam.section!, d = p.boltD, t = p.plateT;
-  const g = Math.max(s.tw + 2 * (1.5 * d + 10), 90), bp = Math.max(s.bf + 20, g + 2 * 1.5 * d), ext = 2.5 * d;
-  const hp = s.d + 2 * ext;
+  const { g, bp, hp, rowsZ } = endPlateLayout(s, p);
   const b = boltStrength(d, p.boltGrade);
   // Tension rows at the tension flange: one outside and (p.rows − 1) inside, two bolts each.
   // Rows: one outside and (rows − 1) inside the tension flange, one inside and one outside the other.
@@ -51,7 +59,6 @@ export function designEndPlate(ctx: TypologyContext, beam: JointMember, column: 
   const pc = add(ctx.origin, scale(u, face));
   const parts: Part[] = [box('plate', pc, across, up, [bp / 1000, hp / 1000, t / 1000])];
   if (kind === 'apex') parts.push(box('plate', add(ctx.origin, scale(u, -t / 2000)), across, up, [bp / 1000, hp / 1000, t / 1000]));
-  const rowsZ = [s.d / 2 + ext / 2, ...Array.from({ length: p.rows - 1 }, (_, k) => s.d / 2 - s.tf - 1.5 * d - k * 3 * d), -(s.d / 2 - s.tf - 1.5 * d), -(s.d / 2 + ext / 2)];
   const centres = rowsZ.flatMap((z) => [-g / 2, g / 2].map((x) => add(add(pc, scale(across, x / 1000)), scale(up, z / 1000))));
   parts.push(...boltParts(centres, u, d, t + (column?.section?.tf ?? t)));
   if (p.stiffeners && column?.section) {

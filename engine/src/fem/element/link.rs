@@ -247,9 +247,19 @@ impl LinkElement {
         &self.committed
     }
 
-    /// Only a weld has an unsymmetric tangent, and only while it yields.
+    /// Only a weld can have an unsymmetric tangent, and only while it yields. Scaling a force
+    /// back along its own direction is the closest point of the yield surface in energy, and so
+    /// has a symmetric tangent, when the stiffness times the yield shape is the same number on
+    /// every axis; a weld with the directional criterion, whose shape couples two axes, is not
+    /// such a one.
     pub fn symmetric_tangent(&self) -> bool {
-        !matches!(self.law, LinkLaw::Weld { .. })
+        match &self.law {
+            LinkLaw::Weld { stiffness, shape, .. } => {
+                let scale = stiffness[0] * shape[0][0];
+                (0..3).all(|i| (0..3).all(|j| (stiffness[i] * shape[i][j] - if i == j { scale } else { 0.0 }).abs() <= 1e-12 * scale.abs()))
+            }
+            _ => true,
+        }
     }
 
     pub fn symmetric_now(&self) -> bool {
@@ -432,6 +442,30 @@ mod tests {
             }
         }
         assert!(skew > 1e-3 * size);
+    }
+
+    #[test]
+    fn a_weld_whose_stiffness_follows_its_yield_shape_has_a_symmetric_tangent() {
+        let law = LinkLaw::Weld { stiffness: [9e5, 9e5, 4e5], shape: [[1.0 / 2.25, 0.0, 0.0], [0.0, 1.0 / 2.25, 0.0], [0.0, 0.0, 1.0]], strength: 100.0 };
+        let mut link = LinkElement::new(Attachment { carriers: vec![(0, 1.0)], arm: [0.01, -0.02, 0.005] }, Some(Attachment { carriers: vec![(1, 0.3), (2, 0.7)], arm: [0.0, 0.0, 0.004] }), IDENTITY, law).unwrap();
+        assert!(link.symmetric_tangent());
+        let n = 18;
+        let u: Vec<f64> = (0..n).map(|i| 6e-4 * ((i as f64 * 1.3).sin() + 0.4)).collect();
+        let (_, k) = evaluate(&mut link, &u, &u);
+        assert!(link.trial_state().active, "it yields");
+        let size = k.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        for j in 0..n {
+            let (mut plus, mut minus) = (u.clone(), u.clone());
+            plus[j] += 1e-9;
+            minus[j] -= 1e-9;
+            let fp = evaluate(&mut link, &plus, &plus).0;
+            let fm = evaluate(&mut link, &minus, &minus).0;
+            for i in 0..n {
+                assert!((k[i * n + j] - (fp[i] - fm[i]) / 2e-9).abs() <= 1e-5 * size);
+                assert!((k[i * n + j] - k[j * n + i]).abs() <= 1e-9 * size, "K[{i}][{j}] against K[{j}][{i}]");
+            }
+        }
+        assert!(!LinkElement::new(Attachment::node(0), None, IDENTITY, LinkLaw::Weld { stiffness: [9e5, 9e5, 9e5], shape: [[1.0 / 2.25, 0.0, 0.0], [0.0, 1.0 / 2.25, 0.0], [0.0, 0.0, 1.0]], strength: 100.0 }).unwrap().symmetric_tangent());
     }
 
     #[test]

@@ -1,0 +1,164 @@
+/**
+ * The engine's finite element analysis of a joint (`engine/src/fem/connection/joint.rs`): what
+ * goes in and what comes back. Lengths in metres, forces in kN, stresses in kN/m².
+ */
+export type Vec3 = [number, number, number];
+export type Axes = [Vec3, Vec3, Vec3];
+
+export type FeSection =
+  | { shape: 'i'; h: number; b: number; tf: number; tw: number }
+  | { shape: 'channel'; h: number; b: number; tf: number; tw: number }
+  | { shape: 'angle'; h: number; b: number; t: number }
+  | { shape: 'tee'; h: number; b: number; tf: number; tw: number }
+  | { shape: 'box'; h: number; b: number; t: number }
+  | { shape: 'flat'; b: number; t: number };
+
+export interface FeSteel { id: string; e: number; nu: number; yieldStress: number; ultimate: number }
+
+export interface FeMemberInput {
+  id: string;
+  section: FeSection;
+  steel: string;
+  node: Vec3;
+  /** The member's axes in the frame analysis: along it from start to end, then y and z. */
+  axes: Axes;
+  /** Which end of the member is at the node. */
+  end: 'start' | 'end';
+  offset: number;
+  length: number;
+  cut?: [Vec3, Vec3] | null;
+  meshSize?: number | null;
+  /** The far end of the stub keeps its direction: a member that brings no moment to the joint. */
+  rotationsHeld?: boolean;
+}
+
+export interface FePlateInput {
+  id: string;
+  origin: Vec3;
+  u: Vec3;
+  v: Vec3;
+  outline: [number, number][];
+  openings?: [number, number][][];
+  thickness: number;
+  steel: string;
+  meshSize?: number | null;
+}
+
+export interface FeBoltInput {
+  id: string;
+  position: Vec3;
+  direction: Vec3;
+  diameter: number;
+  holeDiameter: number;
+  tensileArea: number;
+  headDiameter: number;
+  yieldStress: number;
+  preload?: number;
+  tensionCapacity: number;
+  shearCapacity: number;
+  interaction?: 'linear' | 'combined';
+  bearingFactor: number;
+  anchored?: number | null;
+}
+
+export type FeWeldCriterion = 'directional' | { elliptical: { transverse: number } };
+
+export interface FeJointInput {
+  steels: FeSteel[];
+  members: FeMemberInput[];
+  plates?: FePlateInput[];
+  bolts?: FeBoltInput[];
+  welds: { throat: number; strength: number; criterion?: FeWeldCriterion };
+  weldOverrides?: { part: string; to: string; kind?: 'fillet' | 'butt' | 'none'; throat?: number | null; sides?: 'one' | 'both' | null }[];
+  foundation?: { plate: string; normal: Vec3; modulus: number } | null;
+  bearing?: string | null;
+  cases: { id: string; forces: { member: string; forces: [number, number, number, number, number, number] }[] }[];
+  plateFactor?: number;
+  /** Look for the multiple of each combination's forces at which the joint reaches a limit, up to this many times them. */
+  limitUpTo?: number | null;
+  options?: { layers?: number; bearingRing?: number; strainLimit?: number; meshFactor?: number };
+}
+
+export interface FePlateGeometry { id: string; part: string; origin: Vec3; u: Vec3; v: Vec3; outline: [number, number][]; openings: [number, number][][]; thickness: number }
+export interface FeBoltGeometry { id: string; head: Vec3; end: Vec3; diameter: number; headDiameter: number; plates: string[]; anchored: boolean }
+export interface FeWeldGeometry { id: string; plate: string; to: string; throat: number; sides: 'one' | 'both'; from: Vec3; until: Vec3 }
+export interface FeEndGeometry { member: string; point: Vec3; axes: Axes; supported: boolean }
+export interface FeJointGeometry { plates: FePlateGeometry[]; bolts: FeBoltGeometry[]; welds: FeWeldGeometry[]; ends: FeEndGeometry[] }
+
+export type FeStop = 'completed' | 'collapse' | 'stepTooSmall' | 'stepLimit' | 'halted';
+
+export interface FePlateResult {
+  id: string;
+  nodes: Vec3[];
+  quads: [number, number, number, number][];
+  bearingZone: boolean[];
+  displacement: Vec3[];
+  stress: number[];
+  plasticStrain: number[];
+  contactPressure: number[];
+  maxStress: number;
+  maxPlasticStrain: number;
+  utilization: number;
+}
+
+export interface FeWeldResult {
+  id: string;
+  length: number;
+  utilization: number;
+  maxPlasticStrain: number;
+  force: Vec3;
+  points: { position: Vec3; length: number; force: Vec3; stress: Vec3; equivalentStress: number; utilization: number; plasticStrain: number }[];
+}
+
+export interface FeBoltResult {
+  id: string;
+  tension: number;
+  shear: number;
+  shearForce: Vec3;
+  yielding: boolean;
+  plasticElongation: number;
+  bearing: { plate: string; force: number; capacity: number; utilization: number }[];
+}
+
+export interface FeEndResult { id: string; displacement: Vec3; rotation: Vec3; reactionForce: Vec3; reactionMoment: Vec3 }
+
+export interface FeAnalysis {
+  loadFactor: number;
+  stop: FeStop;
+  failure: string | null;
+  /** Where the model lost its stiffness, when that is why it stopped: the plate (null for a bolt or a member end), the point and the motion that was free. */
+  gaveWay?: { plate: string | null; at: Vec3; motion: 'ux' | 'uy' | 'uz' | 'rx' | 'ry' | 'rz' | 'p' } | null;
+  steps: { loadFactor: number; iterations: number; stiffness: number; positiveDefinite: boolean }[];
+  plates: FePlateResult[];
+  welds: FeWeldResult[];
+  bolts: FeBoltResult[];
+  ends: FeEndResult[];
+  foundations: { plate: string; maxPressure: number; force: number; bearingArea: number }[];
+  history: { loadFactor: number; ends: number[][] }[];
+  size: { nodes: number; elements: number; equations: number };
+}
+
+export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing';
+export interface FeCheck {
+  part: string;
+  kind: FeCheckKind;
+  demand: number;
+  capacity: number;
+  ratio: number;
+  /** False for a level that is reported and is not a limit: a weld's stress, which stays at the strength once it yields. */
+  decides: boolean;
+}
+
+export interface FeCaseResult {
+  id: string;
+  analysis: FeAnalysis;
+  checks: FeCheck[];
+  utilization: number;
+  passes: boolean;
+  /** The multiple of the combination's forces at which the joint reaches a limit; not reached when it carried `factor` times them, the most looked for. */
+  limit?: { factor: number; reached: boolean } | null;
+  unbalancedForce: Vec3;
+  unbalancedMoment: Vec3;
+}
+
+export interface FeJointResult { geometry: FeJointGeometry; cases: FeCaseResult[] }
