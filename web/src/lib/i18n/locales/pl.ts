@@ -20253,6 +20253,17 @@ const pl: Translations = {
   'jointStudy.make.coldFormedCounts': "Gięty na zimno · gięty z promieniem wewnętrznym około {r} mm, spoza tablic, większym niż 5t = {five} mm lub 0,10 bp = {bp} mm: EN 1993-1-3, 5.1(3) wymaga jego uwzględnienia; model płytowy przyjmuje ostre naroża.",
   'jointStudy.make.coldFormedRound': "Gięty na zimno · rura okrągła, bez naroży.",
   'jointStudy.make.unknown': "Nie podano sposobu wykonania (spawany lub spoza katalogu): model przyjmuje ostre naroża.",
+  'jointFe.check.weldNormal': "Naprężenie prostopadłe do przekroju spoiny",
+  'jointStudy.steel.weldStress': "Naprężenie w spoinie",
+  'jointStudy.steel.weldStress.segment': "Na odcinkach (metoda zwykła)",
+  'jointStudy.steel.weldStress.peak': "W punkcie (szczyt, bezpiecznie)",
+  'jointStudy.steel.weldStress.hint': "Na odcinkach: naprężenie uśrednia się na odcinkach spoiny o długości od 8 do 50 mm, po wyrównaniu szczytów przez uplastycznienie, jak w zwykłym sprawdzeniu. W punkcie: szczyt w każdym punkcie spoiny, który rośnie przy zagęszczaniu siatki i jest po stronie bezpiecznej.",
+  'jointReport.working.weldSegment': "Naprężenie uśrednione na odcinku spoiny Ls = {length} mm, po redystrybucji plastycznej.",
+  'jointReport.working.weldPeak': "Szczyt w punkcie spoiny wynosi {peak} MPa; zwykłe sprawdzenie rozkłada go wzdłuż spoiny.",
+  'jointStudy.anchorInteraction': "Rozciąganie i ścinanie",
+  'jointStudy.anchorInteraction.exponential': "Krzywa 5/3 (zwykle)",
+  'jointStudy.anchorInteraction.linear': "Liniowo (17.8.3)",
+  'jointStudy.anchorInteraction.hint': "Jak łączy się rozciąganie i ścinanie kotew. Krzywa 5/3: (N/φNn)^5/3 + (V/φVn)^5/3 ≤ 1 – krzywa, którą ACI 318 R17.8 prowadzi przez wyniki badań i której używa zwykła praktyka. Liniowo: reguła trójliniowa z 17.8.2 i 17.8.3, bardziej zachowawcza.",
 };
 
 export default pl;

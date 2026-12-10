@@ -20253,6 +20253,17 @@ const ko: Translations = {
   'jointStudy.make.coldFormedCounts': "냉간성형 · 안쪽 굽힘 반지름 약 {r} mm(표에 없음)로 5t = {five} mm 또는 0.10 bp = {bp} mm보다 큽니다. EN 1993-1-3, 5.1(3)은 이를 고려하도록 요구하지만, 플레이트 모델은 모서리를 날카롭게 봅니다.",
   'jointStudy.make.coldFormedRound': "냉간성형 · 원형 강관으로 모서리가 없습니다.",
   'jointStudy.make.unknown': "제작 방식 미지정(용접 조립 또는 카탈로그에 없음): 모델은 모서리를 날카롭게 봅니다.",
+  'jointFe.check.weldNormal': "목두께면에 수직인 응력",
+  'jointStudy.steel.weldStress': "용접 응력",
+  'jointStudy.steel.weldStress.segment': "구간 평균(일반적인 방법)",
+  'jointStudy.steel.weldStress.peak': "한 점(최댓값, 보수적)",
+  'jointStudy.steel.weldStress.hint': "구간 평균: 일반적인 검토와 같이, 소성으로 최댓값이 고르게 된 후 길이 8~50 mm의 용접 구간에서 응력을 평균합니다. 한 점: 용접선 각 점의 최댓값으로, 메쉬를 세분할수록 커지며 안전측입니다.",
+  'jointReport.working.weldSegment': "소성 재분배 후 용접선의 구간 Ls = {length} mm에 걸쳐 평균한 응력.",
+  'jointReport.working.weldPeak': "용접선 한 점의 최댓값은 {peak} MPa입니다. 일반적인 검토에서는 이를 용접을 따라 분산시킵니다.",
+  'jointStudy.anchorInteraction': "인장과 전단",
+  'jointStudy.anchorInteraction.exponential': "5/3 곡선(일반적)",
+  'jointStudy.anchorInteraction.linear': "선형(17.8.3)",
+  'jointStudy.anchorInteraction.hint': "앵커의 인장과 전단을 조합하는 방식입니다. 5/3 곡선: (N/φNn)^5/3 + (V/φVn)^5/3 ≤ 1, ACI 318 R17.8이 시험 결과를 따라 제시하고 일반 실무에서 쓰는 곡선입니다. 선형: 17.8.2와 17.8.3의 3선형 규칙으로, 더 보수적입니다.",
 };
 
 export default ko;
