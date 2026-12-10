@@ -441,6 +441,17 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/hrennikoff-1941/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/hrennikoff-committed.json" research/benchmarks/hrennikoff-1941/VALIDATION.json
           python3 -I research/tools/compare_evidence.py research/benchmarks/hrennikoff-1941/results/stabileo_results.json "$RUNNER_TEMP/hrennikoff-replay.json"
+      - name: Maxwell 1864 exact ranks match the shared frames
+        run: |
+          python3 research/benchmarks/maxwell-1864/reference.py
+          git diff --exit-code research/benchmarks/maxwell-1864/reference-results/counts.json
+      - name: Maxwell 1864 production truss solver checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/maxwell-1864/VALIDATION.json "$RUNNER_TEMP/maxwell-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/maxwell-committed.json" > research/benchmarks/maxwell-1864/VALIDATION.json
+          MAXWELL_VALIDATION_OUT="$PWD/research/benchmarks/maxwell-1864/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver maxwell_1864 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/maxwell-1864/VALIDATION.json'))['checks']; sys.exit(len(c) != 5 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/maxwell-committed.json" research/benchmarks/maxwell-1864/VALIDATION.json
       - name: Newmark 1959 closed form matches the shared case
         run: |
           python3 -I research/benchmarks/newmark-1959/reference.py
