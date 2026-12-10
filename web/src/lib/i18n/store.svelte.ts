@@ -53,7 +53,7 @@ export function registerFeatureDictionaries(feature: Record<string, Translations
 }
 
 /** The whole dictionaries (main, steel, steps), registered once by `full-dictionaries.ts`. */
-export function registerDictionaries(full: Record<'es' | 'en' | 'pt', Translations>): void {
+export function registerDictionaries(full: Partial<Record<'es' | 'pt', Translations>> & { en: Translations }): void {
   for (const loc of ['es', 'en', 'pt'] as const) Object.assign(dicts[loc], full[loc]);
   appDictionaries = true;
 }
