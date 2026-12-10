@@ -52,9 +52,9 @@ export const ja: Strings = {
   nodesAxis: "節点数の log₁₀",
   errorAxis: "相対誤差",
   exportTitle: "Stabileo へ",
-  exportNote: "PRO には曲面要素も 1/4 モデルの対称支持もないため、PRO では半球全体を 4 節点シェル n × 4n として開きます。赤道の四つの荷重と、何も負担しない穴の縁の六つの拘束を付けます。PRO は解く前にシェルをメッシュし直すので、その数値は PRO 自身のメッシュによるものです。",
+  exportNote: "現在のメッシュの 1/4 Scordelis–Lo 屋根を、4 節点シェルとして自重をかけて PRO で開きます。PRO には曲面要素がなく、リンクでは一方向だけを拘束して他方を自由にできないため、対称とダイヤフラムの拘束は非常に剛なばねとして渡します。たわみは上の平面要素の列と一致するはずです。",
   open: "Stabileo で開く",
-  exportFailed: "半球を Stabileo で開けませんでした。もう一度試してください。",
-  loadCase: "つまむ荷重",
+  exportFailed: "屋根を Stabileo で開けませんでした。もう一度試してください。",
+  loadCase: "屋根の自重",
   alt: "Stabileo がメッシュ分割し変形後の形で描いた曲面シェル、変位で色分け",
 };

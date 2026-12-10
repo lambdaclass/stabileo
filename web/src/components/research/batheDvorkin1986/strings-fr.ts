@@ -52,9 +52,9 @@ export const fr: Strings = {
   nodesAxis: "log₁₀ du nombre de nœuds",
   errorAxis: "Erreur relative",
   exportTitle: "L’emmener dans Stabileo",
-  exportNote: "PRO n’a ni l’élément courbe ni les appuis de symétrie du quart ; l’hémisphère entière s’ouvre donc dans PRO en coques à quatre nœuds, n × 4n, avec ses quatre charges à l’équateur et six liaisons au bord du trou qui ne portent rien. PRO remaille les coques avant de résoudre, ses nombres viennent donc de son propre maillage.",
+  exportNote: "Ouvre dans PRO le quart de toiture de Scordelis–Lo au maillage actuel, en coques à quatre nœuds, sous son poids propre. PRO n’a pas l’élément courbe, et un lien ne peut pas bloquer un axe en libérant un autre ; les liaisons de symétrie et de diaphragme voyagent donc comme des ressorts très raides. Sa flèche devrait correspondre à la colonne de l’élément plan.",
   open: "Ouvrir dans Stabileo",
-  exportFailed: "L’hémisphère n’a pas pu être ouverte dans Stabileo. Réessayez.",
-  loadCase: "Charges de pincement",
+  exportFailed: "La toiture n’a pas pu être ouverte dans Stabileo. Réessayez.",
+  loadCase: "Poids propre de la toiture",
   alt: "Coque courbe maillée par Stabileo, dessinée déformée et colorée selon le déplacement",
 };

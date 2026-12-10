@@ -52,9 +52,9 @@ export const it: Strings = {
   nodesAxis: "log₁₀ del numero di nodi",
   errorAxis: "Errore relativo",
   exportTitle: "Portarlo in Stabileo",
-  exportNote: "PRO non ha né l’elemento curvo né gli appoggi di simmetria del quarto, quindi l’intera semisfera si apre in PRO come gusci a quattro nodi, n × 4n, con i suoi quattro carichi all’equatore e sei vincoli sul bordo del foro che non portano nulla. PRO rimesha i gusci prima di risolvere, quindi i suoi numeri vengono dalla sua mesh.",
+  exportNote: "Apre in PRO il quarto di copertura di Scordelis–Lo sulla mesh attuale, come gusci a quattro nodi, sotto peso proprio. PRO non ha l’elemento curvo, e un link non può bloccare un asse liberandone un altro, quindi i vincoli di simmetria e di diaframma viaggiano come molle molto rigide. L’abbassamento dovrebbe coincidere con la colonna dell’elemento piano.",
   open: "Apri in Stabileo",
-  exportFailed: "Non è stato possibile aprire la semisfera in Stabileo. Riprova.",
-  loadCase: "Carichi che pizzicano",
+  exportFailed: "Non è stato possibile aprire la copertura in Stabileo. Riprova.",
+  loadCase: "Peso proprio della copertura",
   alt: "Guscio curvo meshato da Stabileo, disegnato deformato e colorato per spostamento",
 };

@@ -52,9 +52,9 @@ export const es: Strings = {
   nodesAxis: "log₁₀ de la cantidad de nudos",
   errorAxis: "Error relativo",
   exportTitle: "Llevarlo a Stabileo",
-  exportNote: "PRO no tiene el elemento curvo ni los apoyos de simetría del cuarto, así que la semiesfera entera se abre en PRO como cáscaras de cuatro nudos, n × 4n, con sus cuatro cargas en el ecuador y seis restricciones en el borde del agujero que no toman nada. PRO vuelve a mallar las cáscaras antes de resolver, así que sus números salen de su propia malla.",
+  exportNote: "Abre en PRO el cuarto de cubierta de Scordelis–Lo con la malla actual, como cáscaras de cuatro nudos, bajo su peso propio. PRO no tiene el elemento curvo, y un enlace no puede fijar un eje y liberar otro, así que las restricciones de simetría y de diafragma viajan como resortes muy rígidos. Su descenso debería coincidir con la columna del elemento plano.",
   open: "Abrir en Stabileo",
-  exportFailed: "No se pudo abrir la semiesfera en Stabileo. Probá de nuevo.",
-  loadCase: "Cargas que pellizcan",
+  exportFailed: "No se pudo abrir la cubierta en Stabileo. Probá de nuevo.",
+  loadCase: "Peso propio de la cubierta",
   alt: "Cáscara curva mallada por Stabileo, dibujada deformada y coloreada por el desplazamiento",
 };

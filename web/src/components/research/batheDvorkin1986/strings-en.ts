@@ -51,10 +51,10 @@ export const en = {
   nodesAxis: "log₁₀ of the number of nodes",
   errorAxis: "Relative error",
   exportTitle: "Take it to Stabileo",
-  exportNote: "PRO has neither the curved element nor the quarter’s symmetry supports, so the whole hemisphere opens in PRO as four-node shells, n × 4n, with its four equator loads and six restraints on the hole’s edge that carry nothing. PRO meshes the shells again before it solves, so its numbers come from its own mesh.",
+  exportNote: "Opens the quarter Scordelis–Lo roof in PRO on the current mesh as four-node shells, under its own weight. PRO has no curved element, and a link cannot hold one axis while freeing another, so the symmetry and diaphragm restraints travel as very stiff springs. Its sag should match the flat column above.",
   open: "Open in Stabileo",
-  exportFailed: "The hemisphere could not be opened in Stabileo. Try again.",
-  loadCase: "Pinching loads",
+  exportFailed: "The roof could not be opened in Stabileo. Try again.",
+  loadCase: "Own weight of the roof",
   alt: "Curved shell meshed by Stabileo, drawn deformed and coloured by displacement",
 };
 

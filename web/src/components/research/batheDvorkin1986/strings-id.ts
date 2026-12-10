@@ -52,9 +52,9 @@ export const id: Strings = {
   nodesAxis: "log₁₀ jumlah simpul",
   errorAxis: "Galat relatif",
   exportTitle: "Bawa ke Stabileo",
-  exportNote: "PRO tidak memiliki elemen lengkung maupun tumpuan simetri seperempat, jadi seluruh setengah bola terbuka di PRO sebagai cangkang empat simpul, n × 4n, dengan empat beban ekuator dan enam kekangan di tepi lubang yang tidak memikul apa pun. PRO menjaring ulang cangkang sebelum menghitung, jadi angkanya berasal dari jaringnya sendiri.",
+  exportNote: "Membuka seperempat atap Scordelis–Lo dengan jaring saat ini di PRO sebagai cangkang empat simpul, di bawah berat sendiri. PRO tidak memiliki elemen lengkung, dan tautan tidak dapat menahan satu sumbu sambil membebaskan yang lain, sehingga kekangan simetri dan diafragma dibawa sebagai pegas yang sangat kaku. Lendutannya semestinya sama dengan kolom elemen datar.",
   open: "Buka di Stabileo",
-  exportFailed: "Setengah bola tidak dapat dibuka di Stabileo. Coba lagi.",
-  loadCase: "Beban penjepit",
+  exportFailed: "Atap tidak dapat dibuka di Stabileo. Coba lagi.",
+  loadCase: "Berat sendiri atap",
   alt: "Cangkang lengkung yang dijaring Stabileo, digambar terdeformasi dan diwarnai menurut perpindahan",
 };

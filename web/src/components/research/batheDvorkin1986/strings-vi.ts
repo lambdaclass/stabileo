@@ -52,9 +52,9 @@ export const vi: Strings = {
   nodesAxis: "log₁₀ của số nút",
   errorAxis: "Sai số tương đối",
   exportTitle: "Mang sang Stabileo",
-  exportNote: "PRO không có phần tử cong cũng như các gối đối xứng của một phần tư, nên cả bán cầu được mở trong PRO dưới dạng vỏ bốn nút, n × 4n, với bốn tải ở xích đạo và sáu liên kết ở mép lỗ không chịu gì. PRO chia lưới lại các vỏ trước khi giải, nên số liệu của nó đến từ lưới của chính nó.",
+  exportNote: "Mở một phần tư mái Scordelis–Lo với lưới hiện tại trong PRO dưới dạng vỏ bốn nút, chịu trọng lượng bản thân. PRO không có phần tử cong, và một liên kết không thể giữ một trục mà thả trục khác, nên các ràng buộc đối xứng và vách được truyền dưới dạng lò xo rất cứng. Độ võng sẽ khớp với cột của phần tử phẳng.",
   open: "Mở trong Stabileo",
-  exportFailed: "Không mở được bán cầu trong Stabileo. Hãy thử lại.",
-  loadCase: "Tải kẹp",
+  exportFailed: "Không mở được mái trong Stabileo. Hãy thử lại.",
+  loadCase: "Trọng lượng bản thân của mái",
   alt: "Vỏ cong do Stabileo chia lưới, vẽ ở dạng biến dạng và tô màu theo chuyển vị",
 };

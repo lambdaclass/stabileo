@@ -52,9 +52,9 @@ export const pt: Strings = {
   nodesAxis: "log₁₀ do número de nós",
   errorAxis: "Erro relativo",
   exportTitle: "Levar para o Stabileo",
-  exportNote: "O PRO não tem o elemento curvo nem os apoios de simetria do quarto, então a semiesfera inteira abre no PRO como cascas de quatro nós, n × 4n, com suas quatro cargas no equador e seis restrições na borda do furo que não carregam nada. O PRO volta a malhar as cascas antes de resolver, então os números dele vêm da própria malha.",
+  exportNote: "Abre no PRO o quarto da cobertura de Scordelis–Lo na malha atual, como cascas de quatro nós, sob peso próprio. O PRO não tem o elemento curvo, e um link não consegue prender um eixo e soltar outro, então as restrições de simetria e de diafragma viajam como molas muito rígidas. A descida deve coincidir com a coluna do elemento plano.",
   open: "Abrir no Stabileo",
-  exportFailed: "Não foi possível abrir a semiesfera no Stabileo. Tente de novo.",
-  loadCase: "Cargas que pinçam",
+  exportFailed: "Não foi possível abrir a cobertura no Stabileo. Tente de novo.",
+  loadCase: "Peso próprio da cobertura",
   alt: "Casca curva malhada pelo Stabileo, desenhada deformada e colorida pelo deslocamento",
 };

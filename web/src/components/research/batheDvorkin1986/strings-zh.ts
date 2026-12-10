@@ -52,9 +52,9 @@ export const zh: Strings = {
   nodesAxis: "节点数的 log₁₀",
   errorAxis: "相对误差",
   exportTitle: "带到 Stabileo",
-  exportNote: "PRO 既没有曲壳单元，也无法携带四分之一模型的对称约束，因此在 PRO 中打开的是完整半球壳，用四节点壳 n × 4n，带四个赤道荷载以及开孔边缘上六个不承受任何力的约束。PRO 在求解前会重新划分壳的网格，因此其数值来自它自己的网格。",
+  exportNote: "在 PRO 中以当前网格打开四分之一 Scordelis–Lo 屋顶，用四节点壳并施加自重。PRO 没有曲壳单元，链接也无法只约束一个方向而释放另一个方向，因此对称约束和隔板约束以刚度极大的弹簧传递。其下垂量应与上方平面单元一栏一致。",
   open: "在 Stabileo 中打开",
-  exportFailed: "无法在 Stabileo 中打开该半球壳。请重试。",
-  loadCase: "挤压荷载",
+  exportFailed: "无法在 Stabileo 中打开该屋顶。请重试。",
+  loadCase: "屋顶自重",
   alt: "Stabileo 划分网格的曲壳，以变形形状绘制并按位移着色",
 };

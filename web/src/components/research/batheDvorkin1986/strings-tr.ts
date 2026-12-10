@@ -52,9 +52,9 @@ export const tr: Strings = {
   nodesAxis: "Düğüm sayısının log₁₀’u",
   errorAxis: "Bağıl hata",
   exportTitle: "Stabileo’ya taşı",
-  exportNote: "PRO’da ne eğri eleman ne de çeyreğin simetri mesnetleri vardır; bu yüzden yarım kürenin tamamı PRO’da dört düğümlü kabuklar olarak, n × 4n, dört ekvator yükü ve delik kenarında hiçbir şey taşımayan altı bağ ile açılır. PRO çözmeden önce kabukları yeniden ağlar; sayıları kendi ağından gelir.",
+  exportNote: "Çeyrek Scordelis–Lo çatısını mevcut ağla PRO’da dört düğümlü kabuklar olarak öz ağırlığı altında açar. PRO’da eğri eleman yoktur ve bir bağlantı bir ekseni tutup diğerini serbest bırakamaz; bu yüzden simetri ve diyafram mesnetleri çok rijit yaylar olarak taşınır. Çökmesi düzlem eleman sütunuyla örtüşmelidir.",
   open: "Stabileo’da aç",
-  exportFailed: "Yarım küre Stabileo’da açılamadı. Tekrar deneyin.",
-  loadCase: "Sıkıştıran yükler",
+  exportFailed: "Çatı Stabileo’da açılamadı. Tekrar deneyin.",
+  loadCase: "Çatının öz ağırlığı",
   alt: "Stabileo’nun ağladığı, şekil değiştirmiş çizilen ve yer değiştirmeye göre renklendirilen eğri kabuk",
 };

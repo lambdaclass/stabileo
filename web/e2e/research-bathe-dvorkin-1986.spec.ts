@@ -14,7 +14,7 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
   });
 }
 
-test('the curved shell solves every hemisphere mesh the engine withholds for the flat element, and the hemisphere opens in PRO solved', async ({ page }) => {
+test('the curved shell solves every hemisphere mesh the engine withholds for the flat element, and the roof opens in PRO solved under its whole weight', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`/en/${PATH}?e2e=1`);
   const curved = page.getByTestId('rows').locator('tbody tr td:nth-child(2)');
@@ -29,8 +29,11 @@ test('the curved shell solves every hemisphere mesh the engine withholds for the
   await popup.waitForURL(/\/app\?e2e=1#data=2\./);
   const shared = JSON.parse(inflateRawSync(Buffer.from(popup.url().split('#data=2.')[1], 'base64url')).toString());
   expect(shared.m).toBe('pro');
-  expect(shared.qu).toHaveLength(256);
-  type Hooks = { hasAnalysisResults(): boolean };
-  await expect.poll(() => popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.hasAnalysisResults()), { timeout: 90_000 }).toBe(true); // slow-ok: PRO remeshes and solves the whole hemisphere.
+  expect(shared.qu).toHaveLength(64);
+  type Hooks = { hasAnalysisResults(): boolean; verticalReaction3D(): number | null };
+  await expect.poll(() => popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.hasAnalysisResults()), { timeout: 60_000 }).toBe(true); // slow-ok: PRO loads its WASM before solving the roof.
+  const weight = 90 * 25 * 25 * ((40 * Math.PI) / 180);
+  const reaction = await popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.verticalReaction3D());
+  expect(Math.abs(reaction!)).toBeCloseTo(weight, -1);
   await popup.close();
 });

@@ -133,43 +133,38 @@ export function native(problem: Problem, family: Family): (number | null)[] {
   return validation.observations.shells[problem][family === 'curved' ? 'curved' : 'flat'];
 }
 
+/** Stiffness of the springs that stand for rigid restraints in the exported roof: the share link carries no per-axis restraint. */
+export const RIGID = 1e12;
+
 /**
- * The whole hemisphere in PRO as four-node shells, n divisions per quarter: PRO has neither the
- * curved element nor the quarter's symmetry supports. Six restraints on the hole's edge hold the
- * rigid-body motion of a self-equilibrated load, so they carry nothing.
+ * The quarter Scordelis-Lo roof in PRO as four-node shells on the page's mesh: PRO has no curved
+ * element. Its symmetry and diaphragm restraints travel as very stiff springs on free supports,
+ * which is the only way a link can hold one axis and free another.
  */
 export function editorModel(n: number, label: string, loadCase: string) {
-  const r = 10;
-  const around = 4 * n;
-  const nodes: V3[] = [];
-  for (let i = 0; i <= n; i++) {
-    const phi = ((i / n) * 72 * Math.PI) / 180;
-    for (let j = 0; j < around; j++) {
-      const th = (2 * Math.PI * j) / around;
-      nodes.push([r * Math.cos(phi) * Math.cos(th), r * Math.cos(phi) * Math.sin(th), r * Math.sin(phi)]);
-    }
-  }
-  const id = (i: number, j: number) => i * around + (j % around) + 1;
-  const quads: number[][] = [];
-  for (let i = 0; i < n; i++) for (let j = 0; j < around; j++) quads.push([id(i, j), id(i, j + 1), id(i + 1, j + 1), id(i + 1, j)]);
-  const top = (k: number) => id(n, k * n);
-  const loads = [
-    { node: id(0, 0), f: [2, 0, 0] }, { node: id(0, n), f: [0, -2, 0] },
-    { node: id(0, 2 * n), f: [-2, 0, 0] }, { node: id(0, 3 * n), f: [0, 2, 0] },
-  ];
+  const shell = build('roof', 'mitc4', n);
+  const supports = Object.values(shell.wire.supports as Record<string, { nodeId: number; rx: boolean; ry: boolean; rz: boolean; rrx: boolean; rry: boolean; rrz: boolean }>);
+  const spring = (on: boolean) => (on ? RIGID : 0);
   return {
     m: 'pro', nm: label, lx: 'zUpStrongAxis', sv: 6, sw: freshStamp(),
-    n: nodes.map((p, k) => [k + 1, ...p]),
-    mt: [[1, label, 68250, 0.3, 78.5]],
+    n: shell.xyz.map((p, k) => [k + 1, ...p]),
+    mt: [[1, label, 4.32e8 / 1000, 0, 0]],
     sc: [], e: [],
-    qu: quads.map((q, k) => [k + 1, q, 1, 0.04]),
-    s: [[1, top(0), 'pinned3d'], [2, top(1), 'rollerXY'], [3, top(2), 'rollerXZ'], [4, top(3), 'rollerXY']],
-    l: loads.map((l, k) => ({ type: 'nodal3d', data: { id: k + 1, nodeId: l.node, fx: l.f[0], fy: l.f[1], fz: l.f[2], mx: 0, my: 0, mz: 0, caseId: 1 } })),
-    lc: [{ id: 1, name: loadCase, type: 'live' }],
-    ni: [nodes.length + 1, 2, 1, 1, 5, 5, 2, 1, 1, quads.length + 1],
+    qu: Object.values(shell.wire.quads as Record<string, { id: number; nodes: number[] }>).map((q) => [q.id, q.nodes, 1, 0.25]),
+    s: supports.map((f, k) => {
+      const opt: Record<string, number> = {};
+      for (const [key, on] of [['kx', f.rx], ['ky', f.ry], ['kz', f.rz], ['Rx', f.rrx], ['Ry', f.rry], ['Rz', f.rrz]] as const) if (on) opt[key] = spring(on);
+      return [k + 1, f.nodeId, 'spring3d', opt];
+    }),
+    l: Object.keys(shell.wire.quads as object).map((id, k) => ({ type: 'surface3d', data: { id: k + 1, quadId: Number(id), q: 90, caseId: 1 } })),
+    lc: [{ id: 1, name: loadCase, type: 'dead' }],
+    ni: [shell.xyz.length + 1, 2, 1, 1, supports.length + 1, n * n + 1, 2, 1, 1, n * n + 1],
     _: { autoSolve: true },
   };
 }
+
+/** The free-edge sag at midspan of the exported roof, for comparing with the editor. */
+export const editorProbe = (n: number) => build('roof', 'mitc4', n).probe;
 
 const AZ = (30 * Math.PI) / 180;
 const ELEVATION: Record<Problem, number> = { roof: (62 * Math.PI) / 180, cylinder: (25 * Math.PI) / 180, hemisphere: (20 * Math.PI) / 180 };

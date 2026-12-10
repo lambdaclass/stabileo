@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import validation from '../../../../../../research/benchmarks/bathe-dvorkin-1986/VALIDATION.json';
-import { build, editorModel, MESHES, native, PROBLEMS, reference } from '../case';
+import { build, editorModel, editorProbe, MESHES, native, PROBLEMS, reference, RIGID } from '../case';
 
 describe('Bathe and Dvorkin 1986 case', () => {
   it('meshes each shell the same way for both elements, giving the curved one its nodal directors', () => {
@@ -23,12 +23,14 @@ describe('Bathe and Dvorkin 1986 case', () => {
     expect(validation.checks.every((c) => c.passed)).toBe(true);
   });
 
-  it('opens the whole hemisphere with four self-equilibrated loads and six restraints that hold only the rigid-body motion', () => {
-    const m = editorModel(4, 'Hemisphere', 'Loads');
-    expect(m.qu).toHaveLength(4 * 16);
-    const restraints = { pinned3d: 3, rollerXY: 1, rollerXZ: 1 } as Record<string, number>;
-    expect(m.s.reduce((sum, s) => sum + restraints[s[2] as string], 0)).toBe(6);
-    const total = [0, 1, 2].map((k) => m.l.reduce((sum, l) => sum + [l.data.fx, l.data.fy, l.data.fz][k], 0));
-    expect(total).toEqual([0, 0, 0]);
+  it('opens the quarter roof with its restraints as stiff springs on the same nodes and the whole weight', () => {
+    const m = editorModel(4, 'Roof', 'Weight');
+    expect(m.m).toBe('pro');
+    expect(m.qu).toHaveLength(16);
+    expect(m.l).toHaveLength(16);
+    expect(m.s.every((s) => s[2] === 'spring3d')).toBe(true);
+    const crown = m.s.find((s) => s[1] === 1)![3] as Record<string, number>;
+    expect(crown).toEqual({ kx: RIGID, ky: RIGID, Rx: RIGID, Ry: RIGID, Rz: RIGID });
+    expect(editorProbe(4)).toBe(5);
   });
 });

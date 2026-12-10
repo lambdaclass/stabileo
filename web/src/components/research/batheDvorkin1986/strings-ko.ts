@@ -52,9 +52,9 @@ export const ko: Strings = {
   nodesAxis: "절점 수의 log₁₀",
   errorAxis: "상대 오차",
   exportTitle: "Stabileo로 가져가기",
-  exportNote: "PRO에는 곡면 요소도, 1/4 모델의 대칭 지점도 없으므로 PRO에서는 반구 전체를 4절점 쉘 n × 4n으로 엽니다. 적도의 네 하중과 아무것도 받지 않는 구멍 가장자리의 여섯 구속을 둡니다. PRO는 해석 전에 쉘을 다시 메시하므로 그 수치는 PRO 자체 메시에서 나옵니다.",
+  exportNote: "현재 메시의 1/4 Scordelis–Lo 지붕을 4절점 쉘로 자중과 함께 PRO에서 엽니다. PRO에는 곡면 요소가 없고, 링크는 한 축만 구속하고 다른 축은 풀 수 없으므로 대칭과 격막 구속은 매우 강한 스프링으로 전달됩니다. 처짐은 위의 평면 요소 열과 같아야 합니다.",
   open: "Stabileo에서 열기",
-  exportFailed: "반구를 Stabileo에서 열지 못했습니다. 다시 시도하세요.",
-  loadCase: "집중 하중",
+  exportFailed: "지붕을 Stabileo에서 열지 못했습니다. 다시 시도하세요.",
+  loadCase: "지붕 자중",
   alt: "Stabileo가 메시를 만들고 변형된 모양으로 그린 곡면 쉘, 변위로 색칠",
 };

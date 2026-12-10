@@ -52,9 +52,9 @@ export const de: Strings = {
   nodesAxis: "log₁₀ der Knotenzahl",
   errorAxis: "Relativer Fehler",
   exportTitle: "Nach Stabileo übernehmen",
-  exportNote: "PRO hat weder das gekrümmte Element noch die Symmetrielager des Viertels, daher öffnet sich die ganze Halbkugel in PRO als Vierknotenschalen, n × 4n, mit ihren vier Äquatorlasten und sechs Bindungen am Lochrand, die nichts tragen. PRO vernetzt die Schalen vor dem Lösen neu, seine Zahlen stammen also aus seinem eigenen Netz.",
+  exportNote: "Öffnet das Viertel des Scordelis–Lo-Dachs im aktuellen Netz in PRO als Vierknotenschalen unter Eigengewicht. PRO hat kein gekrümmtes Element, und ein Link kann nicht eine Achse halten und eine andere freigeben, daher reisen die Symmetrie- und Scheibenlager als sehr steife Federn. Die Absenkung sollte der Spalte des ebenen Elements entsprechen.",
   open: "In Stabileo öffnen",
-  exportFailed: "Die Halbkugel konnte nicht in Stabileo geöffnet werden. Versuchen Sie es erneut.",
-  loadCase: "Quetschende Lasten",
+  exportFailed: "Das Dach konnte nicht in Stabileo geöffnet werden. Versuchen Sie es erneut.",
+  loadCase: "Eigengewicht des Dachs",
   alt: "Von Stabileo vernetzte gekrümmte Schale, verformt gezeichnet und nach Verschiebung eingefärbt",
 };

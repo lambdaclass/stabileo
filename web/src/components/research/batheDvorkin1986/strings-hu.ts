@@ -52,9 +52,9 @@ export const hu: Strings = {
   nodesAxis: "A csomópontszám log₁₀-e",
   errorAxis: "Relatív hiba",
   exportTitle: "Átvitel a Stabileóba",
-  exportNote: "A PRO-ban nincs görbült elem, és a negyed szimmetria-támaszai sincsenek meg, ezért a teljes félgömb nyílik meg a PRO-ban négycsomópontú héjként, n × 4n, négy egyenlítői teherrel és hat, semmit sem hordó kényszerrel a lyuk peremén. A PRO megoldás előtt újrahálózza a héjakat, így számai a saját hálójából erednek.",
+  exportNote: "A Scordelis–Lo-tető negyedét nyitja meg a PRO-ban a jelenlegi hálóval, négycsomópontú héjként, önsúly alatt. A PRO-ban nincs görbült elem, és egy link nem tud egy tengelyt megfogni, egy másikat szabadon hagyni, ezért a szimmetria- és tárcsatámaszok nagyon merev rugókként utaznak. Süllyedésének egyeznie kell a sík elem oszlopával.",
   open: "Megnyitás a Stabileóban",
-  exportFailed: "A félgömböt nem sikerült megnyitni a Stabileóban. Próbáld újra.",
-  loadCase: "Benyomó terhek",
+  exportFailed: "A tetőt nem sikerült megnyitni a Stabileóban. Próbáld újra.",
+  loadCase: "A tető önsúlya",
   alt: "A Stabileo által hálózott görbült héj, alakváltozott állapotban rajzolva, elmozdulás szerint színezve",
 };

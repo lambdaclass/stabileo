@@ -52,9 +52,9 @@ export const nl: Strings = {
   nodesAxis: "log₁₀ van het aantal knopen",
   errorAxis: "Relatieve fout",
   exportTitle: "Meenemen naar Stabileo",
-  exportNote: "PRO heeft het gekromde element niet en ook niet de symmetrieopleggingen van het kwart, dus de hele halve bol opent in PRO als vierknoopsschalen, n × 4n, met zijn vier evenaarlasten en zes opleggingen aan de rand van het gat die niets dragen. PRO vermaast de schalen opnieuw voor het rekenen, dus zijn getallen komen uit zijn eigen net.",
+  exportNote: "Opent het kwart Scordelis–Lo-dak op het huidige net in PRO als vierknoopsschalen, onder eigen gewicht. PRO heeft geen gekromd element, en een link kan niet één as vasthouden en een andere vrijlaten, dus de symmetrie- en diafragmaopleggingen reizen als zeer stijve veren. De zakking hoort overeen te komen met de kolom van het vlakke element.",
   open: "Openen in Stabileo",
-  exportFailed: "De halve bol kon niet in Stabileo worden geopend. Probeer het opnieuw.",
-  loadCase: "Knijpende lasten",
+  exportFailed: "Het dak kon niet in Stabileo worden geopend. Probeer het opnieuw.",
+  loadCase: "Eigen gewicht van het dak",
   alt: "Door Stabileo vermaasde gekromde schaal, vervormd getekend en gekleurd naar verplaatsing",
 };

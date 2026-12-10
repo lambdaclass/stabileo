@@ -52,9 +52,9 @@ export const pl: Strings = {
   nodesAxis: "log₁₀ liczby węzłów",
   errorAxis: "Błąd względny",
   exportTitle: "Przenieś do Stabileo",
-  exportNote: "PRO nie ma ani elementu zakrzywionego, ani podpór symetrii ćwiartki, więc cała półkula otwiera się w PRO jako powłoki czterowęzłowe, n × 4n, z czterema obciążeniami na równiku i sześcioma więzami na brzegu otworu, które nic nie przenoszą. PRO przed obliczeniem dzieli powłoki na nowo, więc jego liczby pochodzą z jego własnej siatki.",
+  exportNote: "Otwiera w PRO ćwiartkę dachu Scordelisa–Lo na bieżącej siatce, jako powłoki czterowęzłowe pod ciężarem własnym. PRO nie ma elementu zakrzywionego, a link nie potrafi zablokować jednej osi i zwolnić drugiej, więc więzy symetrii i przepon przenoszą się jako bardzo sztywne sprężyny. Ugięcie powinno zgadzać się z kolumną elementu płaskiego.",
   open: "Otwórz w Stabileo",
-  exportFailed: "Nie udało się otworzyć półkuli w Stabileo. Spróbuj ponownie.",
-  loadCase: "Obciążenia ściskające",
+  exportFailed: "Nie udało się otworzyć dachu w Stabileo. Spróbuj ponownie.",
+  loadCase: "Ciężar własny dachu",
   alt: "Zakrzywiona powłoka podzielona przez Stabileo, narysowana po odkształceniu i pokolorowana przemieszczeniem",
 };
