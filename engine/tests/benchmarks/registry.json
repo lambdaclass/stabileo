@@ -3481,6 +3481,47 @@
           }
         }
       ]
+    },
+    {
+      "id": "bathe-2000",
+      "files": [
+        "engine/tests/benchmarks/bathe_2000.json",
+        "engine/tests/benchmarks/bathe_2000.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Convergence order of the control-point error of the curved shell on the clamped hyperboloid",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Bathe, Iosilevich & Chapelle (2000), Comput. Struct. 75(1), 1-30, DOI 10.1016/S0045-7949(99)00213-X: uniform optimal convergence, order 2 for four-node elements",
+              "location": "research/benchmarks/bathe-2000/README.md",
+              "value": 2,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.2,
+            "justification": "Order measured from 16 to 32 divisions at every thickness; 0.2 admits the pre-asymptotic spread.",
+            "evidence": "research/benchmarks/bathe-2000/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bathe_2000.rs",
+              "pattern": "curved_order,\\s*(0\\.2)\\)",
+              "kind": "absolute"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The order is a theoretical value; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds bathe-2000"
+          }
+        }
+      ]
     }
   ]
 }
