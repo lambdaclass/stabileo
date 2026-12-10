@@ -175,6 +175,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/cqc-1981',
   },
   {
+    paperId: 'timoshenko-1921', path: '/research/benchmarks/timoshenko-1921',
+    name: 'Timoshenko beams in vibration', hook: 'Shear and rotary inertia lower the frequencies of a deep beam.',
+    thumbnail: 'research-thumbs/timoshenko-1921.svg', thumbnailAlt: 'Third mode shape of the simply supported beam from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/timoshenko-1921',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
