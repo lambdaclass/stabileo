@@ -1,0 +1,7 @@
+{
+  "what": "For engine/tests/benchmarks/menun_der_kiureghian_2000b.json: the 20 synthetic record pairs (Clough-Penzien noise as 250 cosines with mulberry32 phases under a Jennings envelope), each record's peak, strong-phase RMS and value at 5 s. Written by ../reference.py. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "records.json": "ac06d4e668dc883bc6343053a37ba21d66958927114cf4d332620a67029b5b1a"
+  }
+}

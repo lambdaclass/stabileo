@@ -103,6 +103,8 @@ mod der_kiureghian_1981;
 mod der_kiureghian_neuenhofer_1992;
 #[path = "../benchmarks/menun_der_kiureghian_1998.rs"]
 mod menun_der_kiureghian_1998;
+#[path = "../benchmarks/menun_der_kiureghian_2000b.rs"]
+mod menun_der_kiureghian_2000b;
 #[path = "../benchmarks/pozzi_der_kiureghian_2015.rs"]
 mod pozzi_der_kiureghian_2015;
 #[path = "../benchmarks/igusa_der_kiureghian_1985.rs"]

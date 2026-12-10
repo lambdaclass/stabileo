@@ -1458,13 +1458,17 @@ papers:
   - time history
   dependencies: []
   complexity: medium
-  relevance: The companion application (six-storey building in DRAIN-3DX, time-history comparisons and
-    reinforced concrete column designs). Its theory runs on the menun-der-kiureghian-2000 page; the
-    building and the designs are not reproduced.
-  status: proposed
+  relevance: Part II's application on our own six-storey frame with Stabileo's modes, time histories and
+    CIRSOC 201 biaxial column check. The envelope of a corner column's (N, My, Mz) matches the mean
+    peaks of 20 record pairs within 4.3 %, and its utilisation the records' within 6 %. The paper's
+    building, records and designs are not reproduced.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - envelope of a column force vector against engine time histories and a biaxial column check
+  implementation: benchmarks/menun-der-kiureghian-2000b
+  page: web/src/components/research/menunDerKiureghian2000b/EnvelopeAppPage.svelte
   contacts: []
 - id: pozzi-der-kiureghian-2015
   doi: 10.1002/eqe.2583
