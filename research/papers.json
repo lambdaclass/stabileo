@@ -2645,11 +2645,16 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Exercises Stabileo's DKT triangular plate bending elements against formulation examples.",
-   "status": "proposed",
+   "relevance": "Stabileo's production plate is the DKT triangle. Its patch test, simply supported and clamped square plates under pressure and point load in two mesh patterns, and the thin limit without locking are checked against Navier's series and Timoshenko's tables.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "DKT patch test under constant curvature",
+    "square plates, simply supported and clamped, two mesh patterns"
+   ],
+   "implementation": "benchmarks/batoz-1980",
+   "page": "web/src/components/research/batoz1980/BatozPage.svelte",
    "contacts": []
   },
   {
