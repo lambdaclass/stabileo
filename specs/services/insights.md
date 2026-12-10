@@ -10,9 +10,10 @@ Sharing is on by default and the Terms say so; sign-up has no choice for it. A n
 
 - Batch ingestion of usage events, validated event by event: a malformed event is dropped and counted, never stored
 - A server-side switch, `usage_telemetry_enabled` (off by default): while off, batches are answered and nothing is stored, and the app stops asking for consent
-- Feedback from signed-in users (bug, idea, question, other, and glossary for a term suggested from the blog's regional glossary), optionally with a link to the open model; the link must start with the app's own address (`app_frontend_url` + `/`), because the admin site renders it as a link
+- Feedback from signed-in users (bug, idea, question, other, glossary for a term suggested from the blog's regional glossary, and ai_tokens for a request for Stabileo AI balance), optionally with a link to the open model; the link must start with the app's own address (`app_frontend_url` + `/`), because the admin site renders it as a link
 - Admin metrics over a window: `days` back (1–3650), `from`/`to` dates (Buenos Aires days, both included) or `period=all`. `segment` (`basic-2d`, `basic-3d`, `basic`, `pro`, `edu`) narrows the usage events: a basic event is 2D or 3D by the `dim3` the app sends with every event since December 2026, and plain `basic` before that; the modes panel always counts every segment. `institution` narrows what is counted from accounts (accounts, projects): usage events carry no account and cannot be narrowed by it. `institutions` lists the 20 with most accounts: accounts, new and active (a lasting session) in the window, and how many ever solved, saved and exported. Admin metrics over the window, `{visitors, usage, gate, accounts, projects, feedback}`. A visit is a distinct `COALESCE(session_id, install_id)`. `visitors`: visits, browsers (distinct `install_id` without the `v-` prefix), visits with a `solve`, solves, and visits and solving visits per day. `usage`: per value, the visits that used it (tools, diagrams, advanced, examples, exports, step methods, gate actions, mode, version, locale), except `solve_outcomes` and `solve_dims`, which count solves. `gate`: visits shown the account request and visits that passed it. `accounts`: total, new in the window, active in 1, 7 and 30 days (`last_active_at` in that span: a session handed out), current consents. `projects`: total, owners, by mode, the per-account limit. `feedback`: unread
 - Feedback list filters by sender with `account_id`
+- A request for AI balance (`ai_tokens`) comes from the Stabileo AI panel while buying is off. An account has at most one that is not `done`: sending another answers the open one, without a second row. The admin inbox grants the balance from the row itself (`POST /api/v1/admin/ai/accounts/:id/grants`, `specs/services/ai.md`) and then marks the request done
 - Admin feedback inbox with status (`new`, `read`, `done`)
 - `StabileoInsights.Retention` deletes events older than 395 days (13 months) once a day, as the privacy policy promises
 
@@ -49,7 +50,7 @@ Usage ingestion is open, as it must be for anonymous browsers. Feedback needs a 
 ## Concurrency Invariants and Idempotency
 
 - `usage_events`: none; append-only, and a duplicated batch only duplicates counts
-- `feedback`: none; the status is a last-write-wins field set by admins
+- `feedback`: the status is a last-write-wins field set by admins. One open `ai_tokens` request per account: partial unique index `feedback_one_open_ai_tokens_index` on `account_id` where `kind = 'ai_tokens' AND status <> 'done'`; a concurrent second request answers the one that won, and reopening a request while another is open is a 422 on `account_id`
 
 ## Non-functional Requirements
 
@@ -78,4 +79,7 @@ None.
 | A 31st batch in a minute from one address | 429 `rate_limited` with `retry-after`, nothing stored |
 | Events older than 13 months | Deleted by the daily retention |
 | Feedback status change | Updated, and an `feedback.status` audit row |
+| Second request for AI balance while one is open | 201 with the open request; one row |
+| Request for AI balance after the last one is done | A new row |
+| Reopening a done request while another is open | 422 on `account_id`, status unchanged |
 | Summary | Counts match the rows: browsers are distinct stable `install_id`, visits are distinct sessions, breakdowns count visits and solve breakdowns count solves, consents are each account's latest decision |

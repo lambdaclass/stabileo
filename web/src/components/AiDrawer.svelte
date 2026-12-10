@@ -6,6 +6,7 @@
   import { aiService, formatBalance } from '../lib/ai/service.svelte';
   import { modelName } from '../lib/ai/keys.svelte';
   import { authStore } from '../lib/store/auth.svelte';
+  import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
   import AiKeySettings from './AiKeySettings.svelte';
   import { aiBackendConfigured, reviewModel, buildArtifact, buildModel, buildModelContext, type ReviewModelResponse, type ReviewFinding, type BuildModelResponse, type ConversationMessage, type SolverDiagnosticMsg } from '../lib/ai/client';
   import { runGlobalSolve } from '../lib/engine/live-calc';
@@ -1426,6 +1427,9 @@
       <span class="ai-key-bar-text" data-testid="ai-key-bar-text">{aiKeys.active.service
         ? tp('ai.service.using', { provider: modelName(aiKeys.active.model ?? ''), amount: formatBalance(aiService.account?.balance_micros ?? 0, i18n.locale) })
         : tp('ai.key.using', { provider: PROVIDER_ACCOUNT[aiKeys.active.provider] })}</span>
+      {#if aiKeys.active.service && aiService.account && !aiService.funded && !aiService.purchasable && !aiService.account.balance_request}
+        <button class="ai-key-manage" data-testid="ai-key-bar-trial" onclick={() => feedbackDialog.requestAiTokens(() => void aiService.refresh())}>{t('ai.trial.request')}</button>
+      {/if}
       <button class="ai-key-manage" data-testid="ai-key-manage" disabled={!!pendingDraft || buildLoading} onclick={() => (showKeySettings = true)}>{t('ai.key.manage')}</button>
     </div>
   {/if}

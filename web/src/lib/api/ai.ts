@@ -6,6 +6,7 @@ export interface AiServiceAccount {
   model: string;
   max_output_tokens: number;
   purchases?: { enabled: boolean; amounts_cents: number[] };
+  balance_request?: { id: string; status: 'new' | 'read'; inserted_at: string } | null;
 }
 
 export interface AiPayment {

@@ -77,4 +77,61 @@ defmodule StabileoInsights.FeedbackInboxTest do
     {rows, _} = FeedbackInbox.list(%{"account_id" => "nope"})
     assert rows == []
   end
+
+  describe "a request for AI balance" do
+    test "is kept once per account until an admin closes it" do
+      account = Factory.insert(:account)
+      attrs = %{"kind" => "ai_tokens", "message" => "Para probar", "model_link" => "x"}
+
+      assert {:ok, first} = FeedbackInbox.create(attrs, account, %{})
+      assert first.kind == "ai_tokens"
+      assert first.account_id == account.id
+      assert first.model_link == nil
+
+      assert {:ok, again} = FeedbackInbox.create(%{attrs | "message" => "otra vez"}, account, %{})
+      assert again.id == first.id
+      assert Repo.get!(Feedback, first.id).message == "Para probar"
+
+      {:ok, _} = FeedbackInbox.set_status(Factory.insert(:account), first.id, "read")
+      assert {:ok, %{id: id}} = FeedbackInbox.create(attrs, account, %{})
+      assert id == first.id
+
+      {:ok, _} = FeedbackInbox.set_status(Factory.insert(:account), first.id, "done")
+      assert {:ok, next} = FeedbackInbox.create(attrs, account, %{})
+      assert next.id != first.id
+      assert Repo.aggregate(Feedback, :count) == 2
+    end
+
+    test "needs an account" do
+      assert {:error, changeset} =
+               FeedbackInbox.create(%{"kind" => "ai_tokens", "message" => "m"}, nil, %{})
+
+      assert %{account_id: ["can't be blank"]} = errors_on(changeset)
+      assert Repo.aggregate(Feedback, :count) == 0
+    end
+
+    test "cannot be reopened while the account has another open one" do
+      admin = Factory.insert(:account)
+      account = Factory.insert(:account)
+      attrs = %{"kind" => "ai_tokens", "message" => "m"}
+
+      {:ok, first} = FeedbackInbox.create(attrs, account, %{})
+      {:ok, _} = FeedbackInbox.set_status(admin, first.id, "done")
+      {:ok, _second} = FeedbackInbox.create(attrs, account, %{})
+
+      assert {:error, changeset} = FeedbackInbox.set_status(admin, first.id, "new")
+      assert %{account_id: ["already has an open AI balance request"]} = errors_on(changeset)
+      assert Repo.get!(Feedback, first.id).status == "done"
+    end
+
+    test "the index keeps one open request even when the check is skipped" do
+      account = Factory.insert(:account)
+      attrs = %{account_id: account.id, kind: "ai_tokens", message: "m"}
+
+      Repo.insert!(Feedback.create_changeset(%Feedback{}, attrs))
+
+      assert {:error, changeset} = Repo.insert(Feedback.create_changeset(%Feedback{}, attrs))
+      assert %{account_id: ["already has an open AI balance request"]} = errors_on(changeset)
+    end
+  end
 end

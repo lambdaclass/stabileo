@@ -354,6 +354,12 @@ user ticks it, the model's share link.
 The team reads and answers them on the admin site, under Comentarios (`src/admin/FeedbackPage.svelte`):
 mark them read or done, filter by sender, reply by email.
 
+While buying Stabileo AI balance is off, the AI panel offers "Pedir tokens de prueba" to an account
+without balance (`AiKeySettings.svelte`, and the bar under the chat). It opens the same dialog in its
+`ai_tokens` mode (`feedbackDialog.requestAiTokens`). In Comentarios those rows carry
+`FeedbackAiGrant.svelte`: the sender's balance, preset amounts and a link to the user; a grant marks
+the request done (`admin/feedback-ai-grant.ts`).
+
 ## Known Limitations (3D)
 
 - DXF export/import: disabled for 3D ("En desarrollo para 3D")

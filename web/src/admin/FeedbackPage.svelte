@@ -12,11 +12,12 @@
     type FeedbackIssueDraft,
   } from './feedback-issue';
   import { fmtOps, opsCopy } from './admin-ops-copy';
+  import FeedbackAiGrant from './FeedbackAiGrant.svelte';
   import { i18n, t, tp } from '../lib/i18n';
   import type { AdminFeedback, FeedbackStatus } from '../lib/api/admin';
 
   const FILTERS = ['new', 'read', 'done', ''] as const;
-  const KINDS = ['', 'bug', 'idea', 'question', 'other', 'glossary'] as const;
+  const KINDS = ['', 'ai_tokens', 'bug', 'idea', 'question', 'other', 'glossary'] as const;
 
   let filter = $state<(typeof FILTERS)[number]>((adminFeedback.params.status as (typeof FILTERS)[number] | undefined) ?? 'new');
   let kindFilter = $state<(typeof KINDS)[number]>('');
@@ -226,18 +227,23 @@
             {#if f.app_version}<span class="ins-mono">v{f.app_version}</span>{/if}
           </div>
           <p class="ins-feed-msg">{f.message}</p>
+          {#if f.kind === 'ai_tokens' && f.account}
+            <FeedbackAiGrant request={f} accountId={f.account.id} />
+          {/if}
           <div class="ins-feed-actions">
             {#each ['read', 'done', 'new'] as const as s (s)}
               {#if f.status !== s}
                 <button type="button" class="ins-btn" onclick={() => mark(f.id, s)} data-testid={`admin-feedback-mark-${s}`}>{t(`admin.feedback.mark.${s}`)}</button>
               {/if}
             {/each}
-            <button
-              type="button"
-              class="ins-btn"
-              onclick={() => openIssueReview(f)}
-              data-testid="admin-feedback-github"
-            >{copy.feedbackOpenIssue}</button>
+            {#if f.kind !== 'ai_tokens'}
+              <button
+                type="button"
+                class="ins-btn"
+                onclick={() => openIssueReview(f)}
+                data-testid="admin-feedback-github"
+              >{copy.feedbackOpenIssue}</button>
+            {/if}
             {#if modelLink}<a href={modelLink} target="_blank" rel="noopener noreferrer" data-testid="admin-feedback-model">{t('admin.feedback.openModel')}</a>{/if}
             {#if f.account}<a href={reply(f)} data-testid="admin-feedback-reply">{t('admin.feedback.reply')}</a>{/if}
           </div>

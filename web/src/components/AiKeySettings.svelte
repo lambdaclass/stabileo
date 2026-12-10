@@ -4,6 +4,7 @@
   import { connectOpenRouter, openRouterKeyUrl, OpenRouterConnectError, type PendingConnect } from '../lib/ai/openrouter-connect';
   import { aiService, formatBalance, type AiSource } from '../lib/ai/service.svelte';
   import { authStore } from '../lib/store/auth.svelte';
+  import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
   import AuthDialog from './account/AuthDialog.svelte';
 
   let { onDone }: { onDone?: () => void } = $props();
@@ -52,6 +53,8 @@
       if (connecting === attempt) connecting = null;
     }
   }
+
+  const requestedOn = (iso: string) => new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'medium' }).format(new Date(iso));
 
   const dollars = (cents: number) => new Intl.NumberFormat(i18n.locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(cents / 100);
 
@@ -106,7 +109,18 @@
       <p class="ai-key-saved-text" data-testid="ai-service-balance">
         {tp('ai.service.balance', { amount: formatBalance(aiService.account.balance_micros, i18n.locale) })}
       </p>
-      {#if !aiService.funded}
+      {#if !aiService.funded && !aiService.purchasable}
+        {#if aiService.account.balance_request}
+          <p class="ai-key-lead" role="status" data-testid="ai-trial-pending">
+            {tp('ai.trial.pending', { date: requestedOn(aiService.account.balance_request.inserted_at) })}
+          </p>
+        {:else}
+          <p class="ai-key-lead" data-testid="ai-trial-lead">{t('ai.trial.lead')}</p>
+          <button type="button" class="ai-key-btn ai-key-primary" data-testid="ai-trial-request" onclick={() => feedbackDialog.requestAiTokens(() => void aiService.refresh())}>
+            {t('ai.trial.request')}
+          </button>
+        {/if}
+      {:else if !aiService.funded}
         <p class="ai-key-error" role="alert" data-testid="ai-service-empty">{t('ai.service.empty')}</p>
       {/if}
       {#if aiService.purchasable}

@@ -4,7 +4,8 @@ defmodule StabileoAi do
   balance per account. See `specs/services/ai.md`.
   """
 
-  alias StabileoRepo.Features
+  alias StabileoRepo.{Features, Repo}
+  alias StabileoRepo.Schemas.Feedback
 
   @base_url "https://openrouter.ai/api/v1"
 
@@ -12,6 +13,9 @@ defmodule StabileoAi do
 
   @doc "Whether this deployment holds an OpenRouter key."
   def available?, do: api_key() != nil
+
+  @doc "The account's request for balance that no admin has closed yet: feedback of kind `ai_tokens`."
+  def open_balance_request(account_id), do: Repo.one(Feedback.open_ai_tokens(account_id))
 
   def api_key, do: settings() |> Keyword.get(:api_key) |> presence()
 
