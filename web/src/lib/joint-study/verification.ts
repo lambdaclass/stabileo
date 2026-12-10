@@ -57,7 +57,7 @@ export type QuantityKey = 'utilization' | 'limit' | 'turn' | 'plates' | 'platePe
 const GROUP: Partial<Record<QuantityKey, FeCheck['kind'][]>> = {
   plates: ['plateStrain'],
   bolts: ['boltTension', 'boltShear', 'boltTensionWithShear', 'slip'],
-  welds: ['weldStrain', 'weldStress'],
+  welds: ['weldStrain', 'weldStress', 'weldNormal'],
   bearing: ['bearing', 'boltTearOut'],
   anchors: ['anchorFriction', 'anchorBreakout', 'anchorPullout', 'anchorSideBlowout', 'anchorShearBreakout', 'anchorPryout', 'anchorInteraction'],
   concrete: ['concreteCrushing'],

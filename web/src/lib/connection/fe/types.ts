@@ -152,6 +152,8 @@ export interface FeJointInput {
     imperfection?: { mode?: number; amplitude?: number | null; reversed?: boolean } | null;
     /** With `geometric`, each plate element is followed in its own frame (corotational). */
     corotational?: boolean;
+    /** The stress a weld is checked by: averaged over segments of its seam (the engine's default) or at a point. */
+    weldStress?: 'segment' | 'peak';
     /** The incremental solver's control; every field the engine's own default for joints when given. */
     control?: { firstStep: number; maxStep: number; minStep: number; maxIterations: number; tolerance: number; elasticWhenSingular?: boolean };
   };
@@ -207,10 +209,22 @@ export interface FePlateResult {
   utilization: number;
 }
 
+/** A weld's stresses averaged over one segment of its seam, on one side. */
+export interface FeWeldSegment { position: Vec3; length: number; stress: Vec3; equivalentStress: number; utilization: number }
+
 export interface FeWeldResult {
   id: string;
   length: number;
+  /** The utilization it is checked by: over a segment of the seam, or at a point where the peak was asked for. */
   utilization: number;
+  /** The largest at a point of the seam, and over a segment `segment` long (m). */
+  peakUtilization?: number;
+  segmentUtilization?: number;
+  segment?: number;
+  /** The mean utilization along the seam: how much of the weld's strength as a whole is in use. */
+  capacityUtilization?: number;
+  /** The most loaded segment of each side. */
+  critical?: FeWeldSegment[];
   maxPlasticStrain: number;
   /** The plastic strain averaged along the seam over `strainLength`, the one checked, and the length, m. */
   maxRegularizedStrain?: number;
@@ -252,7 +266,7 @@ export interface FeAnalysis {
   imperfection?: FeImperfectionResult | null;
 }
 
-export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing' | 'boltTearOut' | 'concreteCrushing'
+export type FeCheckKind = 'plateStrain' | 'weldStress' | 'weldStrain' | 'weldNormal' | 'boltTension' | 'boltShear' | 'boltTensionWithShear' | 'bearing' | 'boltTearOut' | 'concreteCrushing'
   | 'slip' | 'anchorBreakout' | 'anchorPullout' | 'anchorSideBlowout' | 'anchorShearBreakout' | 'anchorPryout' | 'anchorInteraction' | 'anchorFriction'
   | 'boltSpacing' | 'boltEdge' | 'boltEdgeMax' | 'boltSpacingMax' | 'weldSizeMin' | 'weldSizeMax' | 'boltRoot';
 

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildJoint } from '../build';
+import { readStudy } from '../study';
 import { templateStudy } from '../scratch';
 import { analyzeJointFe } from '../../connection/fe/kernel';
 import { isDetailing } from '../../connection/fe/types';
@@ -99,4 +100,34 @@ describe('fillets with their directional strength', () => {
     expect(plain.input.welds.criterion).toEqual({ elliptical: { transverse: 1 } });
     expect(directional.input.welds.criterion).toBe('aisc');
   });
+});
+
+describe('welds checked over segments of their seam', () => {
+  it('are the engine\'s own way, and the peak at a point is asked for only when the study says so', () => {
+    const study = fast(templateStudy('beamColumnWelded', 1, 'J', names, 'C1'));
+    const segments = buildJoint(study), peak = buildJoint({ ...study, weldStress: 'peak' });
+    if (!('input' in segments) || !('input' in peak)) throw new Error('not built');
+    expect(segments.input.options?.weldStress).toBeUndefined();
+    expect(peak.input.options?.weldStress).toBe('peak');
+    expect(readStudy(JSON.parse(JSON.stringify({ ...study, weldStress: 'peak' })))?.weldStress).toBe('peak');
+    expect(readStudy(JSON.parse(JSON.stringify({ ...study, weldStress: 'anything' })))?.weldStress).toBeUndefined();
+  });
+
+  it('report the most loaded segment of each side under the peak, and the weld is held to it', () => {
+    const study = fast(templateStudy('beamColumnWelded', 1, 'J', names, 'C1'));
+    const built = buildJoint(study);
+    if (!('input' in built)) throw new Error('not built');
+    const r = analyzeJointFe(built.input).cases[0]!;
+    const welds = r.analysis.welds.filter((w) => (w.segmentUtilization ?? 0) > 0);
+    expect(welds.length).toBeGreaterThan(0);
+    for (const w of welds) {
+      expect(w.segment! * 1000).toBeGreaterThanOrEqual(8 - 1e-9);
+      expect(w.segment! * 1000).toBeLessThanOrEqual(50 + 1e-9);
+      expect(w.segmentUtilization!).toBeLessThanOrEqual(w.peakUtilization! + 1e-12);
+      expect(w.utilization).toBe(w.segmentUtilization);
+      expect(w.critical!.length).toBeGreaterThan(0);
+    }
+    const stress = r.checks.filter((c) => c.kind === 'weldStress');
+    expect(Math.max(...stress.map((c) => c.ratio))).toBeCloseTo(Math.max(...welds.map((w) => w.segmentUtilization!)), 6);
+  }, 300_000);
 });
