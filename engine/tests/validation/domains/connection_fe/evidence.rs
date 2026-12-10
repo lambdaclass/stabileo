@@ -30,7 +30,7 @@ fn a_plate_pressed_on_concrete_balances_with_the_push_of_the_ground() {
     let column = held(end("column", &["web"], [0.0, 0.0, 0.2125], [Z, X, Y], false), [false, true, true, true, false, false]);
     let mut input = connection(vec![plate, web], vec![column], vec![EndLoadInput { end: "column".into(), force: [-300.0, 0.0, 0.0], moment: [0.0, 0.0, 6.0] }]);
     input.joints.push(JointInput { plate: "web".into(), to: "base".into() });
-    input.foundations.push(FoundationInput { plate: "base".into(), normal: Z, modulus: 30e6 / 0.3, block: None, pedestal: None });
+    input.foundations.push(FoundationInput { plate: "base".into(), normal: Z, modulus: 30e6 / 0.3, block: None, pedestal: None, friction: None });
     let r = analyze(&input).unwrap();
     assert_eq!(r.stop, Stop::Completed, "{:?}", r.failure);
     balanced(&r, 1e-4);

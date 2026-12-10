@@ -223,6 +223,10 @@ pub struct FoundationInput {
     /// itself when there is one.
     #[serde(default)]
     pub pedestal: Option<PedestalInput>,
+    /// The coefficient of friction of the plate on what it rests on: while pressed, it holds the
+    /// plate from sliding up to this times the pressure. Without it the plate slides freely.
+    #[serde(default)]
+    pub friction: Option<f64>,
 }
 
 /// The concrete round the anchors of a base plate, as the anchors' checks read it: its top face,
@@ -376,6 +380,10 @@ pub struct OptionsInput {
     pub corotational: bool,
     /// The stress a weld is checked by.
     pub weld_stress: WeldStress,
+    /// The coefficient of friction between plates pressed on each other: while pressed, they
+    /// hold each other from sliding up to this times the pressure. Without it they slide freely,
+    /// as the usual method takes them.
+    pub friction: Option<f64>,
 }
 
 /// An initial deviation of the plates from their planes, in the shape of a mode of buckling.
@@ -396,7 +404,7 @@ pub struct ImperfectionInput {
 
 impl Default for OptionsInput {
     fn default() -> Self {
-        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, strain_length: None, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() }, geometric: false, imperfection: None, corotational: false, weld_stress: WeldStress::Segment }
+        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, strain_length: None, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() }, geometric: false, imperfection: None, corotational: false, weld_stress: WeldStress::Segment, friction: None }
     }
 }
 
@@ -533,6 +541,9 @@ impl ConnectionInput {
             if !finite(&l.force) || !finite(&l.moment) {
                 return Err(format!("The load on end \"{}\" is not finite", l.end));
             }
+        }
+        if self.options.friction.is_some_and(|mu| !(mu >= 0.0) || !mu.is_finite()) || self.foundations.iter().any(|f| f.friction.is_some_and(|mu| !(mu >= 0.0) || !mu.is_finite())) {
+            return Err("A coefficient of friction cannot be negative".into());
         }
         if self.options.strain_length.is_some_and(|l| !(l > 0.0) || !l.is_finite()) {
             return Err("The length the plastic strain is averaged over must be positive".into());
