@@ -61,7 +61,7 @@
   }
 
   function setParams(p: Record<string, number | string | boolean>) {
-    if (typeof p.problem === 'string' && (PROBLEMS as string[]).includes(p.problem)) problem = p.problem as Problem;
+    if (typeof p.problem === 'string' && PROBLEMS.some((x) => x === p.problem)) problem = p.problem as Problem;
     if (typeof p.qEdge === 'number' && EDGE_DENSITIES.includes(p.qEdge)) qEdgeKey = String(p.qEdge);
     recompute();
   }
