@@ -127,7 +127,7 @@ export interface FeBlockGeometry { origin: Vec3; axes: [Vec3, Vec3, Vec3]; size:
 export type FeWeldCriterion = 'directional' | 'aisc' | { elliptical: { transverse: number } };
 
 /** The concrete round the anchors of a base plate, for the checks of ACI 318 chapter 17: sizes in m along the plate and across, strength in kPa (f′c, not reduced). */
-export interface FePedestalInput { length: number; width: number; depth: number; offset?: [number, number]; compressiveStrength: number; cracked?: boolean; lambda?: number; supplementaryReinforcement?: boolean; friction?: number | null; postInstalled?: boolean }
+export interface FePedestalInput { length: number; width: number; depth: number; offset?: [number, number]; compressiveStrength: number; cracked?: boolean; lambda?: number; supplementaryReinforcement?: boolean; friction?: number | null; postInstalled?: boolean; interaction?: 'exponential' | 'linear' }
 
 export interface FeJointInput {
   steels: FeSteel[];

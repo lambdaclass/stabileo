@@ -131,3 +131,14 @@ describe('welds checked over segments of their seam', () => {
     expect(Math.max(...stress.map((c) => c.ratio))).toBeCloseTo(Math.max(...welds.map((w) => w.segmentUtilization!)), 6);
   }, 300_000);
 });
+
+describe('the anchors\' interaction', () => {
+  it('asks the engine for the linear rule only when the base plate says so', () => {
+    const study = fast(templateStudy('baseBlock', 1, 'J', names, 'C1'));
+    const plate = study.connections.find((c) => c.kind === 'basePlate') as BasePlateConnection;
+    const built = buildJoint(study), linear = buildJoint({ ...study, connections: study.connections.map((c) => (c === plate ? { ...plate, interaction: 'linear' as const } : c)) });
+    if (!('input' in built) || !('input' in linear)) throw new Error('not built');
+    expect(built.input.foundation?.pedestal?.interaction).toBeUndefined();
+    expect(linear.input.foundation?.pedestal?.interaction).toBe('linear');
+  });
+});
