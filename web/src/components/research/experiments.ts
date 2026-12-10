@@ -283,6 +283,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/gilbert-2003',
   },
   {
+    paperId: 'strogatz-2005', path: '/research/benchmarks/strogatz-2005',
+    name: 'How many walkers make a bridge sway?', hook: 'Below a critical crowd nothing happens; above it, walkers and bridge lock together.',
+    thumbnail: 'research-thumbs/strogatz-2005.svg', thumbnailAlt: 'Deck in plan swaying in its first lateral mode', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/strogatz-2005',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',

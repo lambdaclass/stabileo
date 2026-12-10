@@ -607,6 +607,17 @@ jobs:
           GILBERT_2003_VALIDATION_OUT="$PWD/research/benchmarks/gilbert-2003/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver gilbert_2003 -- --nocapture
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/gilbert-2003/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/gilbert-2003-committed.json" research/benchmarks/gilbert-2003/VALIDATION.json
+      - name: Strogatz 2005 closed form matches the shared case
+        run: |
+          python3 -I research/benchmarks/strogatz-2005/reference.py
+          git diff --exit-code research/benchmarks/strogatz-2005/reference-results/closed_form.json
+      - name: Strogatz 2005 crowd-synchrony checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/strogatz-2005/VALIDATION.json "$RUNNER_TEMP/strogatz-2005-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/strogatz-2005-committed.json" > research/benchmarks/strogatz-2005/VALIDATION.json
+          STROGATZ_2005_VALIDATION_OUT="$PWD/research/benchmarks/strogatz-2005/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver strogatz_2005 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/strogatz-2005/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/strogatz-2005-committed.json" research/benchmarks/strogatz-2005/VALIDATION.json
       - name: Newmark 1959 closed form matches the shared case
         run: |
           python3 -I research/benchmarks/newmark-1959/reference.py
