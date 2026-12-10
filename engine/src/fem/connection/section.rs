@@ -25,9 +25,21 @@ pub enum SectionInput {
     #[serde(rename_all = "camelCase")]
     Flat { b: f64, t: f64 },
     /// Circular hollow section of outside diameter `d`, its wall as a ring of flat facets with
-    /// flats facing ±y and ±z.
+    /// flats facing ±y and ±z. `turn` is where the first facet starts, in facets from +y: a
+    /// half, the default, centres a flat on each axis; a joint turns the facets of a tube a plate
+    /// is slotted into so that an edge lies in the plate's plane, which would otherwise cut away
+    /// most of the facet it passes through.
     #[serde(rename_all = "camelCase")]
-    Pipe { d: f64, t: f64 },
+    Pipe {
+        d: f64,
+        t: f64,
+        #[serde(default = "half_facet")]
+        turn: f64,
+    },
+}
+
+fn half_facet() -> f64 {
+    0.5
 }
 
 /// Facets round a circular hollow section: the polygon's area falls short of the circle's by
@@ -81,7 +93,7 @@ impl SectionInput {
         let sizes: Vec<f64> = match *self {
             SectionInput::I { h, b, tf, tw } | SectionInput::Channel { h, b, tf, tw } | SectionInput::Tee { h, b, tf, tw } => vec![h, b, tf, tw],
             SectionInput::Angle { h, b, t } | SectionInput::Box { h, b, t } => vec![h, b, t],
-            SectionInput::Flat { b, t } | SectionInput::Pipe { d: b, t } => vec![b, t],
+            SectionInput::Flat { b, t } | SectionInput::Pipe { d: b, t, .. } => vec![b, t],
         };
         if sizes.iter().any(|v| !(*v > 0.0) || !v.is_finite()) {
             return Err("A section needs positive dimensions".into());
@@ -92,7 +104,7 @@ impl SectionInput {
             SectionInput::Angle { h, b, t } => h > t && b > t,
             SectionInput::Box { h, b, t } => h > 2.0 * t && b > 2.0 * t,
             SectionInput::Flat { .. } => true,
-            SectionInput::Pipe { d, t } => d > 2.0 * t,
+            SectionInput::Pipe { d, t, turn } => d > 2.0 * t && turn.is_finite(),
         };
         if fits { Ok(()) } else { Err("The walls of a section are thicker than the section allows".into()) }
     }
@@ -128,10 +140,10 @@ impl SectionInput {
                 vec![wall("topFlange", [-y, z], [y, z], t), wall("bottomFlange", [-y, -z], [y, -z], t), wall("leftWeb", [-y, -z], [-y, z], t), wall("rightWeb", [y, -z], [y, z], t)]
             }
             SectionInput::Flat { b, t } => vec![wall("plate", [0.0, -0.5 * b], [0.0, 0.5 * b], t)],
-            SectionInput::Pipe { d, t } => {
+            SectionInput::Pipe { d, t, turn } => {
                 let r = 0.5 * (d - t);
                 let at = |k: f64| {
-                    let a = 2.0 * std::f64::consts::PI * (k - 0.5) / PIPE_FACETS as f64;
+                    let a = 2.0 * std::f64::consts::PI * (k - turn) / PIPE_FACETS as f64;
                     [r * a.cos(), r * a.sin()]
                 };
                 FACET_NAMES.iter().enumerate().map(|(k, name)| wall(name, at(k as f64), at(k as f64 + 1.0), t)).collect()
@@ -260,7 +272,7 @@ mod tests {
             SectionInput::Tee { h: 0.15, b: 0.15, tf: 0.012, tw: 0.008 },
             SectionInput::Box { h: 0.2, b: 0.1, t: 0.006 },
             SectionInput::Flat { b: 0.12, t: 0.01 },
-            SectionInput::Pipe { d: 0.1683, t: 0.0071 },
+            SectionInput::Pipe { d: 0.1683, t: 0.0071, turn: 0.5 },
         ];
         for section in sections {
             section.validate().unwrap();
@@ -293,7 +305,7 @@ mod tests {
     #[test]
     fn a_pipe_is_a_closed_ring_of_facets_flat_to_its_axes() {
         let (d, t) = (0.1683, 0.0071);
-        let walls = SectionInput::Pipe { d, t }.walls();
+        let walls = SectionInput::Pipe { d, t, turn: 0.5 }.walls();
         assert_eq!(walls.len(), PIPE_FACETS);
         for (k, w) in walls.iter().enumerate() {
             let next = walls[(k + 1) % walls.len()];
@@ -301,6 +313,10 @@ mod tests {
             assert!((end[0] - next.start[0]).abs() < 1e-12 && (end[1] - next.start[1]).abs() < 1e-12, "facet {k} meets the next");
         }
         assert!(walls[0].across[0].abs() < 1e-12 && walls[0].across[1] > 0.0, "the first facet faces +y");
+        let turned = SectionInput::Pipe { d, t, turn: 0.0 }.walls();
+        assert!(turned[0].start[1].abs() < 1e-12 && turned[0].start[0] > 0.0, "turned, an edge lies on +y");
+        let area_turned: f64 = turned.iter().map(|w| w.width * w.thickness).sum();
+        assert!((area_turned - walls.iter().map(|w| w.width * w.thickness).sum::<f64>()).abs() < 1e-12);
         let area: f64 = walls.iter().map(|w| w.width * w.thickness).sum();
         let ring = std::f64::consts::PI * (d - t) * t;
         assert!(area < ring && area > 0.99 * ring, "{area} against the ring's {ring}");
@@ -346,12 +362,12 @@ mod tests {
         let channel = SectionInput::Channel { h: 0.12, b: 0.055, tf: 0.009, tw: 0.007 }.corner_reach();
         assert_eq!(channel[2], [0.0045, 0.0045], "the web of a channel reaches to the flanges' outside");
         assert_eq!(channel[0], [0.0035, 0.0], "a flange reaches back to the web's outside, not past its toe");
-        assert!(SectionInput::Pipe { d: 0.1683, t: 0.0071 }.corner_reach().iter().all(|r| r == &[0.0, 0.0]));
+        assert!(SectionInput::Pipe { d: 0.1683, t: 0.0071, turn: 0.5 }.corner_reach().iter().all(|r| r == &[0.0, 0.0]));
     }
 
     #[test]
     fn walls_that_do_not_fit_are_refused() {
-        assert!(SectionInput::Pipe { d: 0.01, t: 0.006 }.validate().is_err());
+        assert!(SectionInput::Pipe { d: 0.01, t: 0.006, turn: 0.5 }.validate().is_err());
         assert!(SectionInput::I { h: 0.02, b: 0.1, tf: 0.012, tw: 0.006 }.validate().is_err());
         assert!(SectionInput::Box { h: 0.1, b: 0.01, t: 0.006 }.validate().is_err());
         assert!(SectionInput::Flat { b: 0.0, t: 0.01 }.validate().is_err());

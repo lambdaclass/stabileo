@@ -70,3 +70,35 @@ fn a_connection_nothing_holds_sideways_is_reported_as_a_mechanism() {
     assert!(found.at.iter().all(|v| v.is_finite()));
     assert_eq!(serde_json::to_value(found).unwrap()["motion"].as_str().map(|m| m.len()), Some(2), "the motion goes out as ux, uy, uz, rx, ry or rz");
 }
+
+/// A plate between two others, bolted through all three and pulled along them, `gap` off the
+/// faces of each; nothing but the outer plates holds it out of its plane.
+fn sandwich(gap: f64) -> ConnectionInput {
+    let t = 0.01;
+    let below = rectangle("below", [0.0, -0.05, 0.0], X, Y, 0.25, 0.1, t, 0.0125);
+    let above = rectangle("above", [0.0, -0.05, 2.0 * t + 2.0 * gap], X, Y, 0.25, 0.1, t, 0.0125);
+    let middle = rectangle("middle", [0.15, -0.05, t + gap], X, Y, 0.25, 0.1, t, 0.0125);
+    let ends = vec![
+        end("fixed", &["below", "above"], [0.0, 0.0, t + gap], [[-1.0, 0.0, 0.0], Y, [0.0, 0.0, -1.0]], true),
+        held(end("pulled", &["middle"], [0.4, 0.0, t + gap], [X, Y, Z], false), [false, true, false, true, true, true]),
+    ];
+    let mut input = connection(vec![below, middle, above], ends, vec![EndLoadInput { end: "pulled".into(), force: [20.0, 0.0, 0.0], moment: [0.0; 3] }]);
+    for (k, x) in [0.175, 0.225].into_iter().enumerate() {
+        input.bolts.push(m16(&format!("b{k}"), [x, 0.0, -0.02], Z, &["below", "middle", "above"], &[t, t, t], 360e3));
+    }
+    input
+}
+
+#[test]
+fn plates_a_bolt_clamps_are_drawn_together_across_a_hair_of_gap() {
+    let result = analyze(&sandwich(5e-5)).unwrap();
+    assert_eq!(result.stop, Stop::Completed, "a twentieth of a millimetre left by placing the plates is closed by the bolts: {:?}", result.failure);
+    let shear: f64 = result.bolts.iter().map(|b| b.shear).sum();
+    assert!(shear > 9.0, "the bolts carry the pull, in two planes: {shear}");
+}
+
+#[test]
+fn a_gap_a_bolt_cannot_close_is_left_open() {
+    let result = analyze(&sandwich(3e-3)).unwrap();
+    assert_ne!(result.stop, Stop::Completed, "three millimetres stay open until something closes them");
+}

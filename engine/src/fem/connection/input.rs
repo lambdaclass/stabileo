@@ -129,6 +129,27 @@ pub struct WeldInput {
     /// `plate` lies flat on `to`, and the weld runs along its edge on the face of `to`: a lap.
     #[serde(default)]
     pub lap: bool,
+    /// The length of seam its stress is averaged over for the check, m (the weld elements of the
+    /// usual method). Without it, a twentieth of the longer side of `plate`, from 8 to 50 mm.
+    #[serde(default)]
+    pub segment: Option<f64>,
+    /// The limit of the stress normal to the throat on its own, as EN 1993-1-8 4.5.3.2(6) sets
+    /// it at 0,9·fu/γM2. Without it, only the combined stress is held to `strength`.
+    #[serde(default)]
+    pub perpendicular: Option<f64>,
+}
+
+/// The stress a weld is checked by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WeldStress {
+    /// Averaged over each segment of the seam after the throat has yielded where it is most
+    /// loaded: the forces are carried along the weld as a code check assumes.
+    #[default]
+    Segment,
+    /// At each point of the seam. A weld's ends, and its points over a stiff edge, take a peak
+    /// the code check spreads along the weld, and its size depends on the mesh.
+    Peak,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
@@ -232,6 +253,22 @@ pub struct PedestalInput {
     /// ψc,N = 1,4 uncracked): their pullout and side-face blowout are qualified by test, not checked.
     #[serde(default)]
     pub post_installed: bool,
+    /// How tension and shear on the anchors combine.
+    #[serde(default)]
+    pub interaction: AnchorInteraction,
+}
+
+/// How the tension and the shear of a group of anchors combine (ACI 318-25 17.8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AnchorInteraction {
+    /// (Nua/φNn)^5/3 + (Vua/φVn)^5/3 ≤ 1, the curve R17.8 gives for the tests the linear rule
+    /// approximates, which design practice uses.
+    #[default]
+    Exponential,
+    /// Each alone while the other is under a fifth of its strength, their sum up to 1,2 otherwise
+    /// (17.8.2, 17.8.3).
+    Linear,
 }
 
 fn default_true() -> bool {
@@ -337,6 +374,8 @@ pub struct OptionsInput {
     /// The ends, bolts and welds still tie the plates as for small turns, so the joint as a whole
     /// gains from it only while those turn little.
     pub corotational: bool,
+    /// The stress a weld is checked by.
+    pub weld_stress: WeldStress,
 }
 
 /// An initial deviation of the plates from their planes, in the shape of a mode of buckling.
@@ -357,7 +396,7 @@ pub struct ImperfectionInput {
 
 impl Default for OptionsInput {
     fn default() -> Self {
-        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, strain_length: None, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() }, geometric: false, imperfection: None, corotational: false }
+        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, strain_length: None, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() }, geometric: false, imperfection: None, corotational: false, weld_stress: WeldStress::Segment }
     }
 }
 
@@ -420,6 +459,9 @@ impl ConnectionInput {
                 WeldCriterion::Directional | WeldCriterion::Aisc => true,
                 WeldCriterion::Elliptical { transverse } => transverse > 0.0 && transverse.is_finite(),
             };
+            if w.segment.is_some_and(|l| !(l > 0.0) || !l.is_finite()) || w.perpendicular.is_some_and(|f| !(f > 0.0) || !f.is_finite()) {
+                return Err(format!("Weld \"{}\" needs a positive segment and limit of the normal stress", w.id));
+            }
             if !(w.throat > 0.0 && w.strength > 0.0) || !finite(&[w.throat, w.strength]) || !shape {
                 return Err(format!("Weld \"{}\" needs a positive throat and strength", w.id));
             }

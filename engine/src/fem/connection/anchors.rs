@@ -5,7 +5,7 @@
 //! (17.7.3) and the two together (17.8). The forces are those the analysis gives each anchor; the
 //! pedestal is the block the anchors are cast in, measured from the plate's centre.
 
-use super::input::{cross, dot, unit, PedestalInput};
+use super::input::{cross, dot, unit, AnchorInteraction, PedestalInput};
 
 /// The resistance factors of 17.5.3 for a cast-in anchor, without and with supplementary
 /// reinforcement (condition B and A): concrete breakout, pullout and pryout.
@@ -201,7 +201,10 @@ pub fn anchor_checks(p: &PedestalInput, anchors: &[Anchor], compression: f64) ->
     let n = tension_strength.min(weakest_pullout);
     if nua > 1e-9 && vmag > 1e-9 && n.is_finite() && shear_strength.is_finite() {
         let (rn, rv) = (nua / n, vmag / shear_strength);
-        let used = if rv <= 0.2 { rn } else if rn <= 0.2 { rv } else { (rn + rv) / 1.2 };
+        let used = match p.interaction {
+            AnchorInteraction::Linear => if rv <= 0.2 { rn } else if rn <= 0.2 { rv } else { (rn + rv) / 1.2 },
+            AnchorInteraction::Exponential => (rn.powf(5.0 / 3.0) + rv.powf(5.0 / 3.0)).powf(0.6),
+        };
         out.push(AnchorResult { check: AnchorCheck::Interaction, anchor: None, demand: used, capacity: 1.0 });
     }
     out
@@ -220,7 +223,7 @@ mod tests {
     use super::*;
 
     fn pedestal(length: f64, width: f64, depth: f64) -> PedestalInput {
-        PedestalInput { length, width, depth, offset: [0.0, 0.0], compressive_strength: 25_000.0, cracked: true, lambda: 1.0, supplementary_reinforcement: false, friction: None, post_installed: false }
+        PedestalInput { length, width, depth, offset: [0.0, 0.0], compressive_strength: 25_000.0, cracked: true, lambda: 1.0, supplementary_reinforcement: false, friction: None, post_installed: false, interaction: Default::default() }
     }
     fn anchor(x: f64, y: f64, tension: f64, shear: [f64; 2]) -> Anchor {
         Anchor { at: [x, y], embedment: 0.3, diameter: 0.02, head: 0.044, tension, shear }
@@ -263,8 +266,22 @@ mod tests {
     }
 
     #[test]
-    fn tension_and_shear_together_follow_the_linear_rule_of_17_8() {
+    fn tension_and_shear_together_follow_the_five_thirds_curve_and_scale_with_the_load() {
         let p = pedestal(4.0, 4.0, 2.0);
+        let at = |scale: f64| anchor_checks(&p, &[anchor(0.0, 0.0, 60.0 * scale, [40.0 * scale, 0.0])], 0.0);
+        let checks = at(1.0);
+        let t = checks.iter().filter(|c| matches!(c.check, AnchorCheck::Breakout | AnchorCheck::Pullout)).map(|c| c.capacity).fold(f64::INFINITY, f64::min);
+        let v = checks.iter().filter(|c| matches!(c.check, AnchorCheck::ShearBreakout | AnchorCheck::Pryout)).map(|c| c.capacity).fold(f64::INFINITY, f64::min);
+        let interaction = |c: &[AnchorResult]| c.iter().find(|c| c.check == AnchorCheck::Interaction).unwrap().demand;
+        let (rn, rv) = (60.0 / t, 40.0 / v);
+        assert!((interaction(&checks) - (rn.powf(5.0 / 3.0) + rv.powf(5.0 / 3.0)).powf(0.6)).abs() < 1e-9);
+        assert!((interaction(&at(1.5)) - 1.5 * interaction(&checks)).abs() < 1e-9, "a utilization: half as much load again, half as much again of it");
+        assert!(interaction(&checks) < rn + rv, "the curve lies outside the straight line between the two strengths");
+    }
+
+    #[test]
+    fn tension_and_shear_together_follow_the_linear_rule_of_17_8() {
+        let p = PedestalInput { interaction: AnchorInteraction::Linear, ..pedestal(4.0, 4.0, 2.0) };
         let checks = anchor_checks(&p, &[anchor(0.0, 0.0, 60.0, [40.0, 0.0])], 0.0);
         let t = checks.iter().filter(|c| matches!(c.check, AnchorCheck::Breakout | AnchorCheck::Pullout)).map(|c| c.capacity).fold(f64::INFINITY, f64::min);
         let v = checks.iter().filter(|c| matches!(c.check, AnchorCheck::ShearBreakout | AnchorCheck::Pryout)).map(|c| c.capacity).fold(f64::INFINITY, f64::min);

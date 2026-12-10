@@ -24,7 +24,7 @@ fn tee(pull: [f64; 3], sides: WeldSides) -> ConnectionInput {
         held(end("top", &["stem"], [0.0, 0.0, 0.015 + ARM], [Z, X, Y], false), [false, false, false, false, false, true]),
     ];
     let mut input = connection(vec![base, stem], ends, vec![EndLoadInput { end: "top".into(), force: pull, moment: [0.0, pull[2] * ARM, -pull[1] * ARM] }]);
-    input.welds.push(WeldInput { id: "w".into(), plate: "stem".into(), to: "base".into(), throat: THROAT, sides, strength: WELD_STRENGTH, criterion: WeldCriterion::Directional, between: None, lap: false });
+    input.welds.push(WeldInput { id: "w".into(), plate: "stem".into(), to: "base".into(), throat: THROAT, sides, strength: WELD_STRENGTH, criterion: WeldCriterion::Directional, between: None, lap: false, segment: None, perpendicular: None });
     input
 }
 
@@ -47,10 +47,78 @@ fn a_tee_in_tension_passes_its_force_through_the_welds_to_the_supports() {
     let reaction: f64 = result.ends.iter().filter(|e| e.id != "top").map(|e| if e.id == "left" { -e.reaction_force[2] } else { e.reaction_force[2] }).sum();
     assert!((reaction + tension).abs() < 1e-3 * tension, "the supports give back {reaction}");
     let uniform = std::f64::consts::SQRT_2 * (0.5 * tension) / (THROAT * 0.2) / WELD_STRENGTH;
-    assert!(weld.utilization > uniform && weld.utilization < 2.0 * uniform, "peak utilization {} over a uniform {uniform}", weld.utilization);
+    assert!(weld.peak_utilization > uniform && weld.peak_utilization < 2.0 * uniform, "peak utilization {} over a uniform {uniform}", weld.peak_utilization);
     let mean: f64 = weld.points.iter().map(|p| p.utilization * p.length).sum::<f64>() / weld.points.iter().map(|p| p.length).sum::<f64>();
     assert!(mean >= uniform * (1.0 - 1e-9) && mean < 1.3 * uniform, "mean utilization {mean} against {uniform}: the plate under the welds bends and adds to it");
     assert!(result.plates.iter().all(|p| p.max_plastic_strain == 0.0));
+}
+
+/// The force a tee of `tension` gives each fillet, as the code check takes it: spread evenly.
+fn uniform_share(tension: f64) -> f64 {
+    std::f64::consts::SQRT_2 * (0.5 * tension) / (THROAT * 0.2) / WELD_STRENGTH
+}
+
+#[test]
+fn a_weld_is_checked_by_its_stress_over_a_segment_of_its_seam() {
+    let tension = 150.0;
+    let result = analyze(&tee([tension, 0.0, 0.0], WeldSides::Both)).unwrap();
+    let weld = &result.welds[0];
+    assert!((weld.segment - 0.01).abs() < 1e-12, "a twentieth of the stem's 200 mm: {}", weld.segment);
+    assert_eq!(weld.critical.len(), 2, "one segment on each side");
+    assert!(weld.critical.iter().all(|c| (c.length - weld.segment).abs() < 0.5 * weld.segment), "{:?}", weld.critical.iter().map(|c| c.length).collect::<Vec<_>>());
+    assert_eq!(weld.utilization, weld.segment_utilization);
+    assert!(weld.segment_utilization < weld.peak_utilization, "segment {} under the peak {}", weld.segment_utilization, weld.peak_utilization);
+    assert!(weld.capacity_utilization > 0.99 * uniform_share(tension) && weld.capacity_utilization < weld.segment_utilization, "capacity {} between the even share {} and the segment {}", weld.capacity_utilization, uniform_share(tension), weld.segment_utilization);
+}
+
+#[test]
+fn a_segment_as_long_as_the_seam_gives_the_stress_of_the_code_check() {
+    let tension = 150.0;
+    let mut input = tee([tension, 0.0, 0.0], WeldSides::Both);
+    input.welds[0].segment = Some(0.2);
+    let weld = &analyze(&input).unwrap().welds[0];
+    let even = uniform_share(tension);
+    assert!((weld.segment_utilization - even).abs() < 0.03 * even, "the whole seam {} against the even share {even}", weld.segment_utilization);
+}
+
+#[test]
+fn the_stress_of_a_segment_settles_as_the_mesh_is_refined() {
+    let tension = 150.0;
+    let at = |factor: f64| {
+        let mut input = tee([tension, 0.0, 0.0], WeldSides::Both);
+        input.welds[0].segment = Some(0.04);
+        for plate in &mut input.plates {
+            plate.mesh_size = plate.mesh_size.map(|m| m * factor);
+        }
+        let weld = analyze(&input).unwrap().welds.remove(0);
+        (weld.segment_utilization, weld.peak_utilization)
+    };
+    let meshes = [at(1.0), at(0.7), at(0.5)];
+    let finest = meshes[2].0;
+    assert!(meshes.iter().all(|m| (m.0 - finest).abs() < 0.03 * finest), "segments {:?}", meshes);
+    let peaks: Vec<f64> = meshes.iter().map(|m| m.1).collect();
+    assert!(peaks.iter().zip(&meshes).all(|(p, m)| *p >= m.0), "a point is never under its segment: {peaks:?}");
+}
+
+#[test]
+fn the_peak_of_a_point_can_be_asked_for_instead() {
+    let mut input = tee([150.0, 0.0, 0.0], WeldSides::Both);
+    input.options.weld_stress = WeldStress::Peak;
+    let weld = &analyze(&input).unwrap().welds[0];
+    assert_eq!(weld.utilization, weld.peak_utilization);
+    assert!(weld.utilization > weld.segment_utilization);
+}
+
+#[test]
+fn the_stress_normal_to_the_throat_is_held_to_its_own_limit_where_one_is_given() {
+    let tension = 150.0;
+    let mut input = tee([tension, 0.0, 0.0], WeldSides::Both);
+    let free = analyze(&input).unwrap().welds.remove(0);
+    let normal = free.critical.iter().map(|c| c.stress[0].abs()).fold(0.0, f64::max);
+    input.welds[0].perpendicular = Some(0.5 * normal / free.segment_utilization);
+    let held = analyze(&input).unwrap().welds.remove(0);
+    assert!(held.segment_utilization >= 2.0 * free.segment_utilization * (1.0 - 1e-9), "{} against {}", held.segment_utilization, 2.0 * free.segment_utilization);
+    assert!(held.critical.iter().any(|c| (c.stress[0].abs() / input.welds[0].perpendicular.unwrap() - held.segment_utilization).abs() < 1e-9), "the normal stress decides");
 }
 
 #[test]
@@ -114,7 +182,7 @@ fn welded_lap(force: f64, sides: &[(&str, [f64; 2], [f64; 2])]) -> ConnectionInp
     for (id, from, to) in sides {
         input.welds.push(WeldInput {
             id: id.to_string(), plate: "strap".into(), to: "under".into(), throat: THROAT, sides: WeldSides::One, strength: WELD_STRENGTH, criterion: WeldCriterion::Directional,
-            between: Some([[from[0], from[1], level], [to[0], to[1], level]]), lap: true,
+            between: Some([[from[0], from[1], level], [to[0], to[1], level]]), lap: true, segment: None, perpendicular: None,
         });
     }
     input
