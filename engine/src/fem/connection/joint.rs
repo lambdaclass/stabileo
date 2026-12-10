@@ -12,7 +12,7 @@ use super::anchors::{anchor_checks, on_face, Anchor, AnchorCheck};
 use super::detailing::{detailing, BoltSite, Rule, WeldSite};
 use super::input::{cross, dot, unit, BoltInput, ConnectionInput, EndInput, EndLoadInput, FoundationInput, JointInput as RigidJoint, OptionsInput, PedestalInput, PlateInput, SteelInput, Strip, WeldCriterion, WeldInput, WeldSides, WeldStress};
 use super::result::ConnectionResult;
-use super::section::{FilletStrip, SectionInput};
+use super::section::{FilletStrip, SectionInput, PIPE_FACETS};
 use super::Limit;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -968,8 +968,48 @@ fn grip(bolt: &PartBolt, plates: &[PlateInput]) -> Result<Vec<usize>, String> {
     Ok(crossed[first..=last].iter().map(|&(_, index)| index).collect())
 }
 
+/// The joint with the facets of each tube a plate is slotted into turned so that an edge lies in
+/// the plate's plane: a slot through the middle of a facet would leave of it two strips thinner
+/// than the tube wall, which yield long before the tube does.
+fn tubes_turned(input: &JointInput) -> JointInput {
+    let mut out = input.clone();
+    for member in &mut out.members {
+        let SectionInput::Pipe { d, t, turn } = member.section else { continue };
+        if member.shapes.as_ref().is_some_and(|s| !s.is_empty()) {
+            continue;
+        }
+        let r = 0.5 * (d - t);
+        let [x, y, z] = member.axes;
+        let slotted = input.plates.iter().find(|p| {
+            let n = cross(&p.u, &p.v);
+            if dot(&n, &x).abs() > 1e-3 {
+                return false;
+            }
+            let reach = member.offset.abs() + member.length;
+            dot(&std::array::from_fn::<f64, 3, _>(|k| member.node[k] - p.origin[k]), &n).abs() < r
+                && (0..=20).any(|i| {
+                    let s = reach * (i as f64 / 10.0 - 1.0);
+                    let at: [f64; 3] = std::array::from_fn(|k| member.node[k] + s * x[k] - p.origin[k]);
+                    inside([dot(&at, &p.u), dot(&at, &p.v)], &p.outline)
+                })
+        });
+        if let Some(p) = slotted {
+            let along = cross(&cross(&p.u, &p.v), &x);
+            let phi = dot(&along, &z).atan2(dot(&along, &y));
+            let step = 2.0 * std::f64::consts::PI / PIPE_FACETS as f64;
+            let wanted = (-phi / step).rem_euclid(1.0);
+            if (wanted - turn).abs() > 1e-9 {
+                member.section = SectionInput::Pipe { d, t, turn: wanted };
+            }
+        }
+    }
+    out
+}
+
 fn assemble(input: &JointInput) -> Result<Assembly, String> {
     input.validate()?;
+    let turned = tubes_turned(input);
+    let input = &turned;
     let mut plates: Vec<PlateInput> = Vec::new();
     let mut members = Vec::with_capacity(input.members.len());
     let mut ends = Vec::with_capacity(input.members.len());
@@ -1578,4 +1618,47 @@ pub fn analyze_joint_watched(input: &JointInput, tell: &mut dyn FnMut(&JointProg
         });
     }
     Ok(JointResult { geometry: assembly.geometry, cases })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tube_with(plate_along: [f64; 3]) -> JointInput {
+        let section = SectionInput::Pipe { d: 0.0889, t: 0.0044, turn: 0.5 };
+        let tube = MemberInput { id: "V".into(), section, steel: "S".into(), node: [0.0; 3], axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], end: MemberEnd::Start, offset: 0.0, length: 0.3, cut: None, mesh_size: None, rotations_held: false, held: None, fit: Vec::new(), copes: Vec::new(), shapes: None, root_radius: 0.0 };
+        let gusset = PartPlate { id: "G".into(), origin: [-0.1, 0.0, 0.0], u: [1.0, 0.0, 0.0], v: plate_along, outline: vec![[0.0, -0.08], [0.2, -0.08], [0.2, 0.08], [0.0, 0.08]], openings: Vec::new(), thickness: 0.012, steel: "S".into(), mesh_size: None };
+        JointInput {
+            steels: vec![JointSteel { id: "S".into(), e: 210e6, nu: 0.3, yield_stress: 355e3, ultimate: 510e3 }],
+            members: vec![tube], plates: vec![gusset], bolts: Vec::new(),
+            welds: WeldRule { throat: 0.004, strength: 200e3, criterion: Default::default(), perpendicular: None },
+            weld_overrides: Vec::new(), foundation: None, bearing: None, cases: Vec::new(), plate_factor: 1.0, limit_up_to: None, options: Default::default(),
+        }
+    }
+
+    /// The angle of each edge between two facets of the tube, round its axis from y.
+    fn edges(input: &JointInput) -> Vec<f64> {
+        input.members[0].section.walls().iter().map(|w| w.start[1].atan2(w.start[0])).collect()
+    }
+
+    #[test]
+    fn a_tube_a_plate_is_slotted_into_has_an_edge_of_its_facets_in_the_plate() {
+        for degrees in [0.0_f64, 30.0, 90.0, 137.0] {
+            let a = degrees.to_radians();
+            let input = tubes_turned(&tube_with([0.0, a.cos(), a.sin()]));
+            let gap = edges(&input).iter().map(|e| { let d = (e - a).rem_euclid(std::f64::consts::PI); d.min(std::f64::consts::PI - d) }).fold(f64::INFINITY, f64::min);
+            assert!(gap < 1e-9, "a plate at {degrees}° is {gap} rad from the nearest edge");
+        }
+    }
+
+    #[test]
+    fn a_tube_nothing_is_slotted_into_keeps_a_flat_on_each_axis() {
+        let mut input = tube_with([0.0, 1.0, 0.0]);
+        input.plates[0].origin = [-0.1, 0.0, 0.2];
+        assert_eq!(tubes_turned(&input).members[0].section, input.members[0].section);
+        let mut lying = tube_with([0.0, 1.0, 0.0]);
+        lying.plates[0].u = [0.0, 1.0, 0.0];
+        lying.plates[0].v = [0.0, 0.0, 1.0];
+        assert_eq!(tubes_turned(&lying).members[0].section, lying.members[0].section, "a plate across the tube is not slotted into it");
+    }
 }
