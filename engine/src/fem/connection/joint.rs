@@ -326,6 +326,17 @@ pub struct WeldGeometry {
     pub until: [f64; 3],
 }
 
+/// A seam welded in full penetration between two parts: the edge of `plate` where it meets `to`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ButtGeometry {
+    pub id: String,
+    pub plate: String,
+    pub to: String,
+    pub from: [f64; 3],
+    pub until: [f64; 3],
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EndGeometry {
@@ -342,6 +353,7 @@ pub struct JointGeometry {
     pub plates: Vec<PlateGeometry>,
     pub bolts: Vec<BoltGeometry>,
     pub welds: Vec<WeldGeometry>,
+    pub butts: Vec<ButtGeometry>,
     pub ends: Vec<EndGeometry>,
     /// The plates made one piece where they meet: the walls of a member, two lengths of one
     /// member, and the seams welded in full.
@@ -1111,6 +1123,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
         }
     }
     let mut weld_geometry = Vec::new();
+    let mut butt_geometry = Vec::new();
     for slave in 0..count {
         for master in 0..count {
             let n = found[slave][master];
@@ -1124,7 +1137,14 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
             let kind = if part_a == part_b || coplanar { WeldKind::Butt } else { rule.map_or(WeldKind::Fillet, |o| o.kind) };
             match kind {
                 WeldKind::None => {}
-                WeldKind::Butt => connection.joints.push(RigidJoint { plate: a.id.clone(), to: b.id.clone() }),
+                WeldKind::Butt => {
+                    let walls = a.id.contains('/') && b.id.contains('/');
+                    if part_a != part_b && !(walls && coplanar) {
+                        let (from, until) = span[slave][master].expect("two touching nodes span a line");
+                        butt_geometry.push(ButtGeometry { id: format!("{}>{}", a.id, b.id), plate: a.id.clone(), to: b.id.clone(), from, until });
+                    }
+                    connection.joints.push(RigidJoint { plate: a.id.clone(), to: b.id.clone() });
+                }
                 WeldKind::Fillet => {
                     let throat = rule.and_then(|o| o.throat).unwrap_or(input.welds.throat);
                     let sides = rule.and_then(|o| o.sides).unwrap_or_default();
@@ -1167,6 +1187,7 @@ fn assemble(input: &JointInput) -> Result<Assembly, String> {
         plates: connection.plates.iter().map(|p| PlateGeometry { id: p.id.clone(), part: part_of(&p.id).to_string(), origin: p.origin, u: p.u, v: p.v, outline: p.outline.clone(), openings: p.openings.clone(), thickness: p.thickness, reach: reaches.get(&p.id).copied().unwrap_or([0.0; 2]) }).collect(),
         bolts: bolt_geometry,
         welds: weld_geometry,
+        butts: butt_geometry,
         ends: end_geometry,
         joined: connection.joints.iter().map(|j| [j.plate.clone(), j.to.clone()]).collect(),
         fillets: fillet_geometry,

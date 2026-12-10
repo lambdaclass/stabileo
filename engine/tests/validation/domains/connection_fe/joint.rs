@@ -538,6 +538,12 @@ fn the_walls_of_a_member_are_welded_each_as_their_rule_says() {
     let geometry = preview_joint(&input).unwrap();
     let welded: Vec<(&str, f64)> = geometry.welds.iter().map(|w| (w.id.as_str(), w.throat)).collect();
     assert_eq!(welded, vec![("beam/web>endPlate", 0.004)], "the flanges are butt welded and only the web keeps a fillet, of the throat its rule gives");
+    let mut butted: Vec<&str> = geometry.butts.iter().map(|b| b.id.as_str()).collect();
+    butted.sort();
+    assert_eq!(butted, vec!["beam/bottomFlange>endPlate", "beam/topFlange>endPlate"], "the geometry draws the two seams welded in full penetration");
+    let flange = geometry.butts.iter().find(|b| b.plate == "beam/topFlange").unwrap();
+    let seam = ((0..3).map(|k| (flange.until[k] - flange.from[k]).powi(2)).sum::<f64>()).sqrt();
+    assert!(seam > 0.1, "the seam runs across the flange: {seam}");
 }
 
 #[test]
@@ -578,6 +584,7 @@ fn the_geometry_says_which_plates_are_made_one_piece() {
     assert!(joined("lower/", "upper/"), "the two lengths of the column are one piece");
     assert!(joined("beam/", "beam/"), "the walls of a member are one piece");
     assert!(!joined("beam/", "endPlate"), "the beam is welded to its plate by fillets, not made one with it");
+    assert!(geometry.butts.is_empty(), "two lengths of one column and the walls of a member are not welds to draw: {:?}", geometry.butts.iter().map(|b| &b.id).collect::<Vec<_>>());
 }
 
 #[test]
