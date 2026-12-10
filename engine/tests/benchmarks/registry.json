@@ -3239,6 +3239,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "courant-1943",
+      "files": [
+        "engine/tests/benchmarks/courant_1943.json",
+        "engine/tests/benchmarks/courant_1943.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Torsion constant of the unit square section",
+          "unit": "m^4",
+          "references": [
+            {
+              "source": "Saint-Venant series for the torsion of a rectangular bar, the problem of Courant (1943), Bull. Amer. Math. Soc. 49(1), 1-23, DOI 10.1090/S0002-9904-1943-07818-4",
+              "location": "research/benchmarks/courant-1943/reference-results/closed-form.json /1/j",
+              "value": 0.14057701495617472,
+              "unit": "m^4"
+            }
+          ],
+          "tolerance": {
+            "relative": 2e-05,
+            "justification": "Richardson extrapolation of the two finest Delaunay meshes (observed 2.4e-6).",
+            "evidence": "research/benchmarks/courant-1943/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/courant_1943.rs",
+              "pattern": "worst_richardson,\\s*(2e\\-5)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py sums the series in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds courant-1943"
+          }
+        }
+      ]
     }
   ]
 }
