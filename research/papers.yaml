@@ -2218,6 +2218,9 @@ papers:
   implementation: benchmarks/batoz-1980
   page: web/src/components/research/batoz1980/BatozPage.svelte
   contacts: []
+  bibliography:
+    authors: [Jean-Louis Batoz, Klaus-Jürgen Bathe, Lee-Wing Ho]
+    source: https://doi.org/10.1002/nme.1620151205
 - id: bucalem-1993
   doi: 10.1002/nme.1620362109
   crossref:

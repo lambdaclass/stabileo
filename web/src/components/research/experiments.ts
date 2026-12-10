@@ -211,6 +211,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/courant-1943',
   },
   {
+    paperId: 'batoz-1980', path: '/research/benchmarks/batoz-1980',
+    name: 'The discrete Kirchhoff triangle', hook: "Stabileo's plate element, the DKT triangle, against Navier, Timoshenko and the patch test.",
+    thumbnail: 'research-thumbs/batoz-1980.svg', thumbnailAlt: 'Square plate of DKT triangles coloured by deflection from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/batoz-1980',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',

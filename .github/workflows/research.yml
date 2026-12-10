@@ -475,6 +475,17 @@ jobs:
           COURANT_VALIDATION_OUT="$PWD/research/benchmarks/courant-1943/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver courant_1943 -- --nocapture
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/courant-1943/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/courant-committed.json" research/benchmarks/courant-1943/VALIDATION.json
+      - name: Batoz 1980 Navier series matches the shared plate
+        run: |
+          python3 research/benchmarks/batoz-1980/reference.py
+          git diff --exit-code research/benchmarks/batoz-1980/reference-results/closed-form.json
+      - name: Batoz 1980 production DKT plate checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/batoz-1980/VALIDATION.json "$RUNNER_TEMP/batoz-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/batoz-committed.json" > research/benchmarks/batoz-1980/VALIDATION.json
+          BATOZ_VALIDATION_OUT="$PWD/research/benchmarks/batoz-1980/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver batoz_1980 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/batoz-1980/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/batoz-committed.json" research/benchmarks/batoz-1980/VALIDATION.json
       - name: Newmark 1959 closed form matches the shared case
         run: |
           python3 -I research/benchmarks/newmark-1959/reference.py
