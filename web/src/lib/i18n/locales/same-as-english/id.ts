@@ -732,4 +732,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "ground.theories.meyerhof",
   "ground.theories.hansen",
   "ground.theories.vesic",
+  "proRibbon.groupNonlinear",
 ];

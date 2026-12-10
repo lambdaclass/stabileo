@@ -492,3 +492,22 @@ fn the_limit_of_a_joint_is_a_multiple_of_its_forces_that_scales_with_them() {
     modest.limit_up_to = Some(1.0);
     assert!(analyze_joint(&modest).unwrap_err().contains("above one"));
 }
+
+#[test]
+fn the_analysis_of_a_joint_tells_the_multiple_of_the_forces_it_has_carried() {
+    let mut input = welded_joint(reference_forces().map(|f| f.map(|v| 0.3 * v)));
+    input.limit_up_to = Some(2.0);
+    let mut told: Vec<JointProgress> = Vec::new();
+    let watched = joint::analyze_joint_watched(&input, &mut |at| told.push(at.clone())).unwrap();
+    let plain = joint::analyze_joint(&input).unwrap();
+    assert_eq!(serde_json::to_string(&watched).unwrap(), serde_json::to_string(&plain).unwrap(), "watching changes nothing");
+
+    assert_eq!(told[0].multiple, 0.0);
+    assert!(told.iter().all(|at| at.case == 0 && at.cases == 1 && at.up_to == 2.0));
+    assert!(told.windows(2).all(|w| w[0].multiple <= w[1].multiple), "the multiple only grows");
+    assert!(told.iter().any(|at| (at.multiple - 1.0).abs() < 1e-9), "the forces as given are passed through");
+    let limit = watched.cases[0].limit.as_ref().unwrap();
+    let last = told.last().unwrap().multiple;
+    assert!(last > 1.0 && last <= 2.0 + 1e-9);
+    assert!(if limit.reached { last >= limit.factor - 1e-9 } else { (last - 2.0).abs() < 1e-9 });
+}

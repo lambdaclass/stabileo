@@ -1356,11 +1356,18 @@ pub fn analyze_connection(json: &str) -> Result<String, JsValue> {
 /// plates, bolts, the welds its geometry implies) and analyse it under each combination of end
 /// forces (`fem::connection::joint`). JSON `JointInput` in → JSON `JointResult` out.
 #[wasm_bindgen]
-pub fn analyze_joint(json: &str) -> Result<String, JsValue> {
+pub fn analyze_joint(json: &str, watcher: Option<ProgressWatcher>) -> Result<String, JsValue> {
     let input: fem::connection::joint::JointInput = serde_json::from_str(json)
         .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
-    let result = fem::connection::joint::analyze_joint(&input).map_err(|e| JsValue::from_str(&e))?;
-    to_json(&result)
+    let result = match watcher {
+        Some(watcher) => fem::connection::joint::analyze_joint_watched(&input, &mut |at| {
+            if let Ok(json) = serde_json::to_string(at) {
+                watcher.progress(&json);
+            }
+        }),
+        None => fem::connection::joint::analyze_joint(&input),
+    };
+    to_json(&result.map_err(|e| JsValue::from_str(&e))?)
 }
 
 /// The connection a joint assembles into, for drawing it: its plates, bolts with the plates
@@ -1376,12 +1383,31 @@ pub fn preview_joint(json: &str) -> Result<String, JsValue> {
 /// Analyse a section through the ground in stages: stresses at rest, digging and filling, plates
 /// and anchors, loads, water levels and the factor of safety by strength reduction
 /// (`fem::soil`). JSON `SoilInput` in → JSON `SoilResult` out.
+///
+/// `watcher`, when given, is told how far the analysis has got: its `progress` is called with the
+/// JSON of a `fem::soil::Progress` as each stage starts and advances.
 #[wasm_bindgen]
-pub fn analyze_soil(json: &str) -> Result<String, JsValue> {
+pub fn analyze_soil(json: &str, watcher: Option<ProgressWatcher>) -> Result<String, JsValue> {
     let input: fem::soil::SoilInput = serde_json::from_str(json)
         .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
-    let result = fem::soil::analyze(&input).map_err(|e| JsValue::from_str(&e))?;
-    to_json(&result)
+    let result = match watcher {
+        Some(watcher) => fem::soil::analyze_watched(&input, &mut |at| {
+            if let Ok(json) = serde_json::to_string(at) {
+                watcher.progress(&json);
+            }
+        }),
+        None => fem::soil::analyze(&input),
+    };
+    to_json(&result.map_err(|e| JsValue::from_str(&e))?)
+}
+
+#[wasm_bindgen]
+extern "C" {
+    /// What an analysis reports its progress to: any object with a `progress(json)` method.
+    pub type ProgressWatcher;
+
+    #[wasm_bindgen(structural, method)]
+    fn progress(this: &ProgressWatcher, json: &str);
 }
 
 /// The mesh of a ground model with its plates, anchors and fixities, for drawing it. JSON

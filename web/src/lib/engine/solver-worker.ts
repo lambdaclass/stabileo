@@ -37,6 +37,27 @@ const nonlinearSessions = new Map<number, ReturnType<typeof nonlinearWorkerSessi
 let wasmExports: Record<string, unknown> = {};
 let bridgeEngine: BridgeEngine = {};
 
+type Watched = (json: string, watcher?: { progress(json: string): void }) => string;
+
+const PROGRESS_EVERY_MS = 80;
+
+/** Posts an analysis's progress to the page: every change of stage or combination, and otherwise no more often than the page can draw it. */
+function watcher(id: number): { progress(json: string): void } {
+  let last = -Infinity;
+  let part: unknown;
+  return {
+    progress(json) {
+      const at = JSON.parse(json) as { stage?: number; case?: number };
+      const now = performance.now();
+      const here = at.stage ?? at.case;
+      if (here === part && now - last < PROGRESS_EVERY_MS) return;
+      part = here;
+      last = now;
+      self.postMessage({ type: 'progress', id, progress: at });
+    },
+  };
+}
+
 function handleSolve(msg: any, solveFn: ((input: any) => any) | null): void {
   if (!ready || !solveFn) {
     self.postMessage({ type: 'result', id: msg.id, error: 'Worker not initialized' });
@@ -169,7 +190,7 @@ self.onmessage = async (e: MessageEvent) => {
       return;
     }
     try {
-      self.postMessage({ type: 'result', id: msg.id, result: (analyze as (json: string) => string)(msg.input) });
+      self.postMessage({ type: 'result', id: msg.id, result: (analyze as Watched)(msg.input, msg.watch ? watcher(msg.id) : undefined) });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }
@@ -183,7 +204,7 @@ self.onmessage = async (e: MessageEvent) => {
       return;
     }
     try {
-      self.postMessage({ type: 'result', id: msg.id, result: (analyze as (json: string) => string)(msg.input) });
+      self.postMessage({ type: 'result', id: msg.id, result: (analyze as Watched)(msg.input, msg.watch ? watcher(msg.id) : undefined) });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }

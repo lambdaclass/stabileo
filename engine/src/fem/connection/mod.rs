@@ -27,17 +27,25 @@ pub struct Limit {
 /// connection cannot carry all the loads the result is the last state it held, with the
 /// fraction of the loads reached.
 pub fn analyze(input: &ConnectionInput) -> Result<ConnectionResult, String> {
-    Ok(run(input, None::<(f64, fn(&ConnectionResult) -> f64)>)?.0)
+    Ok(run(input, None::<(f64, fn(&ConnectionResult) -> f64)>, &mut |_| {})?.0)
 }
 
-/// As `analyze`, and then on with the same loads growing, up to `up_to` times them, to find the
-/// multiple at which `used` first reaches one: `used` reads a state and answers how much of its
-/// limit it has taken. The result is still the state under the loads as given.
-pub fn analyze_to_limit(input: &ConnectionInput, up_to: f64, used: impl FnMut(&ConnectionResult) -> f64) -> Result<(ConnectionResult, Limit), String> {
+/// As `analyze`, telling the multiple of the loads carried as each step is found. With `up_to`
+/// it goes on with the same loads growing, up to `up_to` times them, to find the multiple at
+/// which `used` first reaches one: `used` reads a state and answers how much of its limit it has
+/// taken. The result is still the state under the loads as given.
+pub fn analyze_watched(input: &ConnectionInput, up_to: Option<f64>, used: impl FnMut(&ConnectionResult) -> f64, advance: &mut dyn FnMut(f64)) -> Result<(ConnectionResult, Option<Limit>), String> {
+    match up_to {
+        Some(up_to) => analyze_to_limit_watched(input, up_to, used, advance).map(|(result, limit)| (result, Some(limit))),
+        None => run(input, None::<(f64, fn(&ConnectionResult) -> f64)>, advance),
+    }
+}
+
+fn analyze_to_limit_watched(input: &ConnectionInput, up_to: f64, used: impl FnMut(&ConnectionResult) -> f64, advance: &mut dyn FnMut(f64)) -> Result<(ConnectionResult, Limit), String> {
     if !(up_to > 1.0) || !up_to.is_finite() {
         return Err("The limit is looked for beyond the loads given: up to a multiple above one".into());
     }
-    let (result, limit) = run(input, Some((up_to, used)))?;
+    let (result, limit) = run(input, Some((up_to, used)), advance)?;
     Ok((result, limit.expect("a limit was asked for")))
 }
 
@@ -49,7 +57,7 @@ fn crossing(before: (f64, f64), after: (f64, f64)) -> f64 {
 
 const LIMIT_STEP: f64 = 0.1;
 
-fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: Option<(f64, F)>) -> Result<(ConnectionResult, Option<Limit>), String> {
+fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: Option<(f64, F)>, advance: &mut dyn FnMut(f64)) -> Result<(ConnectionResult, Option<Limit>), String> {
     let mut built = build::build(input)?;
     let mut model = std::mem::replace(&mut built.model, Model::new(Vec::new(), Vec::new())?);
     let mut history = Vec::new();
@@ -58,6 +66,7 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
     let mut crossed: Option<f64> = None;
     let outcome = solve_while(&mut model, &built.reduction, &built.loading, &input.options.control, |model, step| {
         history.push(result::HistoryPoint { load_factor: step.load_factor, ends: result::end_motion(&built.ends, model) });
+        advance(step.load_factor);
         if let Some((_, used)) = limit.as_mut() {
             let now = (step.load_factor, used(&result::collect(input, &built, model, &passing(Stop::Completed), Vec::new())));
             if crossed.is_none() && now.1 >= 1.0 {
@@ -85,6 +94,7 @@ fn run<F: FnMut(&ConnectionResult) -> f64>(input: &ConnectionInput, mut limit: O
     last.0 = 1.0;
     let further = solve_while(&mut model, &built.reduction, &beyond, &control, |model, step| {
         let now = (multiple(step.load_factor), used(&result::collect(input, &built, model, &passing(Stop::Completed), Vec::new())));
+        advance(now.0);
         if now.1 >= 1.0 {
             crossed = Some(crossing(last, now));
         }

@@ -98,11 +98,12 @@
     ];
   });
   const fmtU = (u: number) => (Number.isFinite(u) ? u.toFixed(2) : '∞');
-  /** A ground study of this footing, opened in its place of the desk. */
+  /** A ground study of this footing, opened in the ground workspace. */
   async function groundStudy(id: number) {
     if (!__PUBLIC_FEATURES__.proGroundFe) return;
-    const [{ groundStudies }, { openDeskAt }] = await Promise.all([import('../../../../lib/store/ground-studies.svelte'), import('../../../../lib/pro/design-navigation')]);
-    if (groundStudies.addForFooting(id, t('ground.layer.first')) !== null) openDeskAt('groundFe');
+    const [{ groundStudies, studyOfFootingId }, { groundView }] = await Promise.all([import('../../../../lib/store/ground-studies.svelte'), import('../../../../lib/store/ground-view.svelte')]);
+    const study = studyOfFootingId(id) ?? groundStudies.addForFooting(id, t('ground.layer.first'));
+    if (study !== null) groundView.show(study);
   }
 </script>
 
