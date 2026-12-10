@@ -1,3 +1,4 @@
+import { BUILD_FEATURES } from './build-features';
 import { test, expect, type Page } from '@playwright/test';
 import { addTab, loadModel } from './fixtures';
 
@@ -200,11 +201,9 @@ for (const theme of ['dark', 'light'] as const) {
     });
 
     test('Professional: model panels, analysis and design', async ({ page }) => {
-      // The seven-storey building's first solve meshes its seventy plates.
-      test.setTimeout(150_000);
       const found: Record<string, Finding[]> = {};
       await open(page, '/app/pro', theme);
-      await loadModel(page, 'pro-edificio-7p');
+      await loadModel(page, BUILD_FEATURES.proPlatesUnified ? 'rc-qa-diagnostic-shells' : 'pro-edificio-7p');
       for (const panel of ['nodes', 'shells', 'specifications', 'loads']) {
         await page.getByTestId(`pr-cmd-${panel}`).click();
         found[panel] = await scan(page, theme === 'light');
