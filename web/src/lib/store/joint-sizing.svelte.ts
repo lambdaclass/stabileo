@@ -51,6 +51,9 @@ const builds = (s: JointStudy) => 'input' in buildJoint(s);
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Every combination of the study analysed as a design round sees it, on the workers where they run. */
+/** Analyses each joint of a project may take to be sized: fewer than one alone, as there are many. */
+const PROJECT_ANALYSES = 12;
+
 async function analyseRound(study: JointStudy, target: number, stopped: () => boolean): Promise<FeCaseResult[] | null> {
   const input = roundInput(study, target);
   if (!input) return null;
@@ -145,7 +148,7 @@ export const jointSizing = {
     const tell = (patch: Partial<ProjectSizing> = {}) => { if (current()) project = { ...state, ...patch, outcomes: new Map(state.outcomes) }; };
     tell();
     try {
-      const size = async (study: JointStudy, stock: JointPreferences) => designJoint(study, stock, { builds, analyse: (s) => analyseRound(s, stock.target, () => !current()), stopped: () => !current() });
+      const size = async (study: JointStudy, stock: JointPreferences) => designJoint(study, stock, { builds, analyse: (s) => analyseRound(s, stock.target, () => !current()), stopped: () => !current(), maxAnalyses: PROJECT_ANALYSES });
       for (const id of ids) {
         if (!current()) return;
         const study = jointStudies.get(id);

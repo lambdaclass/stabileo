@@ -7,7 +7,8 @@
   import type { JointStudy } from '../../../lib/joint-study/study';
   import type { Connection } from '../../../lib/joint-study/connections';
   import type { JointPreferences } from '../../../lib/joint-study/design/preferences';
-  import { netChanges, type Size } from '../../../lib/joint-study/design/describe';
+  import type { Lever } from '../../../lib/joint-study/design/levers';
+  import { netChanges, sizeOf, type Size } from '../../../lib/joint-study/design/describe';
   import type { SizingRun } from '../../../lib/store/joint-sizing.svelte';
   import StudyProgress from '../fe-studies/StudyProgress.svelte';
   import JointPreferencesForm from './JointPreferencesForm.svelte';
@@ -30,7 +31,7 @@
   const changes = $derived(run && outcome ? netChanges(run.before, outcome) : []);
   const fmt = (v: number, d = 2) => v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
   const range = (s: readonly number[], name: (v: number) => string) => (s.length > 1 ? `${name(s[0]!)}–${name(s[s.length - 1]!)}` : name(s[0]!));
-  const summary = $derived([t(`jointDesign.objective.${prefs.objective}`), `η ≤ ${fmt(prefs.target)}`, `${range(prefs.diameters, (d) => `M${d}`)} ${prefs.grade}`, `${range(prefs.thicknesses, (v) => `${v}`)} mm`].join(' · '));
+  const summary = $derived([t(`jointDesign.objective.${prefs.objective}`), `${fmt(prefs.floor)} ≤ η ≤ ${fmt(prefs.target)}`, `${range(prefs.diameters, (d) => `M${d}`)} ${prefs.grade}`, `${range(prefs.thicknesses, (v) => `${v}`)} mm`].join(' · '));
   const connectionName = (c: Connection) => `${t(`jointStudy.kind.${c.kind}`)} · ${memberName(c.member) ?? `#${c.member}`}`;
   const sizeText = (s: Size) => {
     switch (s.kind) {
@@ -41,6 +42,11 @@
       case 'angle': return s.name;
       case 'stiffeners': return t(s.on ? 'jointDesign.with' : 'jointDesign.without');
     }
+  };
+  const lowSize = (connectionId: number, lever: Lever) => {
+    const c = outcome?.study.connections.find((x) => x.id === connectionId);
+    const size = c ? sizeOf(c, lever) : null;
+    return c ? `${connectionName(c)} · ${t(`jointDesign.lever.${lever.path}`)}${lever.index !== undefined ? ` ${lever.index + 1}` : ''}${size ? ` ${sizeText(size)}` : ''}` : '';
   };
   const stale = $derived(!!run && JSON.stringify(run.before.connections) !== JSON.stringify(study.connections));
   const steps = $derived(run ? [...run.rounds.map((r, k) => ({ label: tp('jointDesign.round', { n: k + 1 }), state: 'done' as const, note: r.within ? t('jointDesign.round.within') : `η ${fmt(Math.min(r.utilization, 9.99))}` })), ...(running ? [{ label: tp('jointDesign.round', { n: run.rounds.length + 1 }), state: 'now' as const }] : [])] : []);
@@ -65,7 +71,18 @@
     {:else if outcome}
       <p class="js-msg" data-tone={outcome.verdict === 'ok' ? 'ok' : outcome.verdict === 'stopped' ? 'info' : 'warn'} data-verdict={outcome.verdict} data-testid="joint-sizing-verdict">
         {tp(`jointDesign.verdict.${outcome.verdict}`, { target: fmt(prefs.target), rounds: outcome.rounds.length, seconds: fmt(run.seconds, 0) })}
+        {#if outcome.verdict === 'ok' && outcome.utilization !== undefined}<span data-testid="joint-sizing-reached">{tp('jointDesign.reached', { utilization: fmt(outcome.utilization) })}</span>{/if}
       </p>
+      {#if outcome.low?.length}
+        <div class="js-low" data-testid="joint-sizing-low">
+          <p class="js-dim">{tp('jointDesign.low', { floor: fmt(prefs.floor) })}</p>
+          <ul>
+            {#each outcome.low as l (`${l.lever.connection}|${l.lever.path}|${l.lever.index ?? ''}`)}
+              <li data-why={l.why}>{lowSize(l.lever.connection, l.lever)} · <span class="js-why">{t(`jointDesign.low.${l.why}`)}</span></li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
       {#if outcome.stuck.length}
         <ul class="js-stuck" data-testid="joint-sizing-stuck">
           {#each outcome.stuck as r (`${r.part}|${r.kind}`)}<li>{label(r.part)} · {t(`jointFe.check.${r.kind}`)}{Number.isFinite(r.ratio) ? ` · η ${fmt(r.ratio)}` : ''}</li>{/each}
@@ -112,6 +129,7 @@
   .js-msg[data-tone='warn'] { border-left-color: var(--st-warn); }
   .js-msg[data-tone='error'] { border-left-color: var(--st-danger); }
   .js-stuck { margin: 0; padding-left: 18px; color: var(--st-text-2); }
+  .js-low ul { margin: 4px 0 0; padding-left: 18px; color: var(--st-text-2); }
   .js-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .js-table th { text-align: left; font-weight: 600; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); padding: 3px 4px; }
   .js-table td { border-bottom: 1px solid var(--st-hair); padding: 3px 4px; vertical-align: top; }

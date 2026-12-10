@@ -26,8 +26,11 @@ describe('a starting joint sized by analysis', () => {
     if (out.verdict === 'ok') {
       for (const c of cases) {
         expect(c.analysis.loadFactor).toBe(1);
+        expect(c.passes).toBe(true);
         for (const k of c.checks.filter((x) => x.decides && PROPORTIONAL.test(x.kind))) expect(k.ratio, `${k.kind} ${k.part}`).toBeLessThanOrEqual(prefs.target + 1e-6);
       }
+      expect(out.utilization).toBeGreaterThan(0);
+      for (const l of out.low ?? []) expect(['least', 'holds']).toContain(l.why);
     }
     for (const c of out.study.connections) {
       const any = c as unknown as { plateT?: number; join?: { by: string; d?: number } };

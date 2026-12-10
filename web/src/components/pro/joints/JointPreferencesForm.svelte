@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * What the program sizes a joint for and from: the aim, the share of strength it may use, and
+   * What the program sizes a joint for and from: the aim, the shares of strength it may and should use, and
    * the stock it takes sizes from, with how many of each a project may mix.
    */
   import { t } from '../../../lib/i18n';
@@ -27,7 +27,11 @@
   </div>
   <div class="jpf-row">
     <label class="jpf-label" for="jpf-target" title={t('jointDesign.target.hint')}>{t('jointDesign.target')}</label>
-    <input id="jpf-target" class="jpf-num" type="number" min="0.5" max="1" step="0.05" value={prefs.target} onchange={(e) => { const v = Number(e.currentTarget.value); if (v >= 0.5 && v <= 1) set({ target: v }); else e.currentTarget.value = String(prefs.target); }} data-testid="joint-pref-target" />
+    <input id="jpf-target" class="jpf-num" type="number" min="0.5" max="1" step="0.05" value={prefs.target} onchange={(e) => { const v = Number(e.currentTarget.value); if (v >= 0.5 && v <= 1) set({ target: v, floor: Math.min(prefs.floor, v) }); else e.currentTarget.value = String(prefs.target); }} data-testid="joint-pref-target" />
+  </div>
+  <div class="jpf-row">
+    <label class="jpf-label" for="jpf-floor" title={t('jointDesign.floor.hint')}>{t('jointDesign.floor')}</label>
+    <input id="jpf-floor" class="jpf-num" type="number" min="0" max={prefs.target} step="0.05" value={prefs.floor} onchange={(e) => { const v = Number(e.currentTarget.value); if (v >= 0 && v <= prefs.target) set({ floor: v }); else e.currentTarget.value = String(prefs.floor); }} data-testid="joint-pref-floor" />
   </div>
   <div class="jpf-row">
     <label class="jpf-label" for="jpf-grade">{t('jointDesign.grade')}</label>

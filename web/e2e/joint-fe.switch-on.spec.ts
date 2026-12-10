@@ -523,11 +523,16 @@ if (BUILD_FEATURES.proJointFe) {
     await sizing.getByTestId('joint-pref-diameters').locator('[data-value="30"]').click();
     await expect(sizing.getByTestId('joint-sizing-summary')).toContainText('M16–M30');
     await sizing.getByTestId('joint-pref-objective').locator('[data-value="bolts"]').click();
+    await expect(sizing.getByTestId('joint-sizing-summary')).toContainText('0.70 ≤ η ≤ 0.90');
+    await sizing.getByTestId('joint-pref-floor').fill('0.6');
+    await sizing.getByTestId('joint-pref-floor').blur();
+    await expect(sizing.getByTestId('joint-sizing-summary')).toContainText('0.60 ≤ η ≤ 0.90');
 
     await sizing.getByTestId('joint-sizing-run').click();
     const verdict = sizing.getByTestId('joint-sizing-verdict');
     await expect(verdict).toBeVisible({ timeout: 420_000 });
     await expect(verdict).toHaveAttribute('data-verdict', 'ok');
+    await expect(sizing.getByTestId('joint-sizing-reached')).toContainText('η');
     const changed = await sizing.getByTestId('joint-sizing-change').count();
     if (changed > 0) {
       await sizing.getByTestId('joint-sizing-apply').click();

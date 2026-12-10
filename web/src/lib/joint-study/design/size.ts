@@ -1,7 +1,10 @@
 /**
  * A joint sized by analysis: each round analyses it, finds the parts used beyond what the
- * engineer allows and steps up what sizes them; once every part is within it, the sizes used
- * least are stepped down while the joint still holds. Every change says which check asked for it.
+ * engineer allows and steps up what sizes them; once every part is within it, every size whose
+ * parts are used less than the engineer's floor is stepped down, one step at a time and each way
+ * it can go, for as long as the joint still holds in every combination and every rule of the code.
+ * A step that breaks a check goes back and that way is not tried again. Every change says which
+ * check asked for it.
  *
  * What "within" means depends on the check. A bolt, an anchor or the stress of a weld grows with
  * the load, so its utilization is held to the target. The plastic strain of a plate does not (it
@@ -46,12 +49,18 @@ export interface DesignRound {
 
 export type DesignVerdict = 'ok' | 'limit' | 'unbuildable' | 'stopped' | 'budget';
 
+/** A size left below the floor: at the least the stock and the code allow, or holding nothing smaller. */
+export interface DesignFloor { lever: Lever; why: 'least' | 'holds' }
+
 export interface DesignOutcome {
   study: JointStudy;
   rounds: DesignRound[];
   verdict: DesignVerdict;
   /** What could not be made any stronger, with the check that wanted it. */
   stuck: DesignReason[];
+  /** The joint's utilization as proposed, and the sizes whose parts it leaves used under the floor. */
+  utilization?: number;
+  low?: DesignFloor[];
 }
 
 export interface DesignOptions {
@@ -64,16 +73,13 @@ export interface DesignOptions {
   onRound?: (round: DesignRound, study: JointStudy) => void;
 }
 
-/** A study the economy pass may step down a lever of: used at most this share of the target. */
-const SPARE = 0.6;
-
 interface Reading {
   within: boolean;
   utilization: number;
   limit: number | null;
   /** The levers wanted stronger, each with the worst check that wants it, the worst first. */
   wanted: { levers: Lever[]; reason: DesignReason }[];
-  /** How much of the target each lever's parts use, at the most, by key. */
+  /** The largest ratio of each lever's parts, by key. */
   usage: Map<string, number>;
 }
 
@@ -98,8 +104,7 @@ function read(cases: readonly FeCaseResult[], study: JointStudy, target: number)
       const levers = leversOf(k.part, study);
       if (levers.length) {
         const key = leverKey(levers[0]!);
-        const used = PROPORTIONAL.has(k.kind) ? k.ratio / target : k.ratio;
-        usage.set(key, Math.max(usage.get(key) ?? 0, used));
+        usage.set(key, Math.max(usage.get(key) ?? 0, k.ratio));
       }
       if (PROPORTIONAL.has(k.kind) ? k.ratio > target + 1e-9 : k.ratio > 1 + 1e-9) { within = false; want(k, c.id, k.ratio); }
     }
@@ -118,6 +123,15 @@ function read(cases: readonly FeCaseResult[], study: JointStudy, target: number)
 }
 
 const connectionOf = (study: JointStudy, id: number) => study.connections.find((c) => c.id === id)!;
+
+/** Every lever of a study the economy pass may step down, stiffeners included. */
+const leversToLighten = (study: JointStudy): Lever[] => study.connections.flatMap((c) => [...leversOfConnection(c), ...(c.kind === 'endPlate' || c.kind === 'welded' ? [{ connection: c.id, path: 'stiffeners' as const }] : [])]);
+
+/** The ways `lever` steps down from where it stands that the joint can be laid out with. */
+function waysDown(study: JointStudy, lever: Lever, prefs: JointPreferences, builds: DesignOptions['builds']): JointStudy[] {
+  const c = study.connections.find((x) => x.id === lever.connection);
+  return c ? stepsOf(c, lever, -1, prefs).map((x) => withConnection(study, x)).filter(builds) : [];
+}
 
 /** The first way `lever` steps that the joint can be laid out with. */
 function stepped(study: JointStudy, lever: Lever, dir: 1 | -1, prefs: JointPreferences, builds: DesignOptions['builds'], pulled = false): JointStudy | null {
@@ -142,7 +156,7 @@ export function roundInput(study: JointStudy, target: number): FeJointInput | nu
 /** Size `start` within `prefs` by analysis. */
 export async function designJoint(start: JointStudy, prefs: JointPreferences, options: DesignOptions): Promise<DesignOutcome> {
   const { analyse, builds } = options;
-  const budget = options.maxAnalyses ?? 10;
+  const budget = options.maxAnalyses ?? 16;
   const stocked = inStock(start, prefs);
   let study = builds(stocked) ? stocked : start;
   if (!builds(study)) return { study: start, rounds: [], verdict: 'unbuildable', stuck: [] };
@@ -193,29 +207,50 @@ export async function designJoint(start: JointStudy, prefs: JointPreferences, op
   }
   if (!passing) return { study, rounds, verdict: 'budget', stuck };
 
-  let tries = 0;
-  while (analyses < budget && tries < 3) {
-    if (options.stopped?.()) break;
-    const spare = passing.study.connections.flatMap(leversOfConnection).filter((l) => !raised.has(leverKey(l)) && (passing!.reading.usage.get(leverKey(l)) ?? Infinity) < SPARE);
-    if (!spare.length) break;
-    let lighter: JointStudy = passing.study;
-    const changes: DesignChange[] = [];
-    for (const lever of tries === 0 ? spare : spare.slice(0, 1)) {
-      const before = connectionOf(lighter, lever.connection);
-      const after = stepped(lighter, lever, -1, prefs, builds);
-      if (!after) continue;
-      changes.push({ lever, before, after: connectionOf(after, lever.connection), direction: 'down', why: null });
-      lighter = after;
+  /*
+   * Down: each lever used under the floor steps down the first way it has; a round that fails puts
+   * back the steps of the levers its checks name, and tries their next way after. A round that
+   * fails and names none of its steps puts them all back and goes on one lever at a time, so the
+   * step that broke it is found. A lever stepped up on the way up is where it has to be.
+   */
+  const tried = new Map<string, number>();
+  const settled = new Set<string>(raised);
+  let single = false;
+  while (analyses < budget && !options.stopped?.()) {
+    const at: JointStudy = passing.study;
+    const candidates = leversToLighten(at)
+      .filter((l) => !settled.has(leverKey(l)) && (passing!.reading.usage.get(leverKey(l)) ?? 0) < prefs.floor - 1e-9)
+      .sort((a, b) => (passing!.reading.usage.get(leverKey(a)) ?? 0) - (passing!.reading.usage.get(leverKey(b)) ?? 0));
+    let lighter: JointStudy = at;
+    const changes: (DesignChange & { way: number })[] = [];
+    for (const lever of candidates) {
+      if (single && changes.length) break;
+      const key = leverKey(lever), way = tried.get(key) ?? 0;
+      const ways = waysDown(lighter, lever, prefs, builds);
+      if (way >= ways.length) { settled.add(key); continue; }
+      const next = ways[way]!;
+      changes.push({ lever, before: connectionOf(lighter, lever.connection), after: connectionOf(next, lever.connection), direction: 'down', why: null, way });
+      lighter = next;
     }
-    tries++;
     if (!changes.length) break;
     const cases = await analyse(lighter);
     analyses++;
     if (!cases) break;
     const reading = read(cases, lighter, prefs.target);
-    round(reading, changes, lighter);
-    if (reading.within) passing = { study: lighter, reading };
-    else for (const c of changes) raised.add(leverKey(c.lever));
+    round(reading, changes.map(({ way: _, ...c }) => c), lighter);
+    if (reading.within) {
+      passing = { study: lighter, reading };
+      for (const c of changes) tried.delete(leverKey(c.lever));
+      continue;
+    }
+    const named = new Set(reading.wanted.flatMap((w) => w.levers.map(leverKey)));
+    const blamed = changes.filter((c) => named.has(leverKey(c.lever)));
+    if (blamed.length || single) for (const c of blamed.length ? blamed : changes) tried.set(leverKey(c.lever), c.way + 1);
+    else single = true;
   }
-  return { study: passing.study, rounds, verdict: 'ok', stuck: [] };
+  const utilization = passing.reading.utilization;
+  const low: DesignFloor[] = leversToLighten(passing.study)
+    .filter((l) => (passing!.reading.usage.get(leverKey(l)) ?? Infinity) < prefs.floor - 1e-9)
+    .map((lever) => ({ lever, why: waysDown(passing!.study, lever, prefs, builds).length ? 'holds' as const : 'least' as const }));
+  return { study: passing.study, rounds, verdict: 'ok', stuck: [], utilization, low };
 }
