@@ -38,7 +38,10 @@ export function loadPublicPage(path: string): Promise<Page | null> {
   const page = pending.get(key)!;
   if (route.kind !== 'blog') return page;
   const locale = parsePublicPath(url.pathname).locale ?? publicI18n.locale;
-  return Promise.all([page, import('./blog/translations.svelte').then(m => m.ensureBlogLocale(locale))]).then(([loaded]) => loaded);
+  return page.then(async (loaded) => {
+    await (await import('./blog/translations.svelte')).ensureBlogLocale(locale);
+    return loaded;
+  });
 }
 
 export function saveData() {
