@@ -1,0 +1,85 @@
+{
+  "checks": [
+    {
+      "id": "hypar",
+      "metric": "uniform force density, boundary on the hyperbolic paraboloid: largest |z - 4c(x - 1/2)(y - 1/2)| and plan drift (the discrete Laplacian of xy is zero)",
+      "observed": 4.440892098500626e-16,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "id": "membrane-order",
+      "metric": "flat boundary, load w h^2 per node, q = 1: |order - 2| of the centre sag's error against the membrane value 0.07367 w/q (Poisson series)",
+      "observed": 0.00555938188657934,
+      "passed": true,
+      "tolerance": 0.05
+    },
+    {
+      "id": "membrane-sag",
+      "metric": "flat boundary, 32 x 32: relative difference of the centre sag from the membrane value",
+      "observed": 0.000768465776348335,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "equilibrium",
+      "metric": "every net: largest |sum q (x_j - x_i) + p| at a free node, over the nodal load",
+      "observed": 4.263256414560601e-13,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "edge-cables",
+      "metric": "corners fixed, edges free: edge densities whose inward bow of the edge midpoint is not smaller than the previous, slacker one's",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "reference",
+      "metric": "corners fixed, every edge density: largest coordinate difference from reference.py's own solve of the same equations",
+      "observed": 2.7200464103316335e-15,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "id": "scale",
+      "metric": "corners fixed: largest coordinate change when every force density is multiplied by 10 (the form depends on their ratios only)",
+      "observed": 9.992007221626409e-16,
+      "passed": true,
+      "tolerance": 1e-12
+    }
+  ],
+  "observations": {
+    "freeEdges": {
+      "bows": [
+        0.30616800012696016,
+        0.23162569467419314,
+        0.1357568428463574,
+        0.0807234584615996,
+        0.04464201513266417
+      ],
+      "edgeDensities": [
+        1,
+        2,
+        5,
+        10,
+        20
+      ]
+    },
+    "membrane": {
+      "cells": [
+        8,
+        16,
+        32
+      ],
+      "limit": 0.0736713512666702,
+      "order": 1.9944406181134207,
+      "sags": [
+        0.07278262867647056,
+        0.07344576657891973,
+        0.07361473735452442
+      ]
+    }
+  }
+}

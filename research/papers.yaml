@@ -728,12 +728,17 @@ papers:
   - sparse linear solve
   dependencies: []
   complexity: low
-  relevance: The force density method behind queued pastrana-2026; one sparse solve with the engine's
-    Cholesky, and the found form opens in the editor. Crossref has no abstract, so no summary.
-  status: proposed
+  relevance: The force density method as one solve of Stabileo's production 3D solver, with zero-length
+    connectors of stiffness q and every node starting at the origin. It gives the exact hypar, a loaded net
+    converging at order 2 to the membrane, and edge cables that straighten as their force density grows. Crossref has no abstract, so no
+    summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - hypar, loaded membrane and free-edge cable nets by force densities
+  implementation: benchmarks/schek-1974
+  page: web/src/components/research/schek1974/SchekPage.svelte
   contacts: []
 - id: heyman-1966
   doi: 10.1016/0020-7683(66)90018-7

@@ -1,0 +1,7 @@
+{
+  "id": "schek-1974",
+  "description": "Schek's force density method as one linear solve of Stabileo's production 3D solver: square cable nets whose cables are zero-length connectors of stiffness q in the three global directions, all nodes starting at the origin, the fixed nodes moved to their positions and the free nodes loaded, so the displacements are the form.",
+  "hypar": { "cells": 8, "rise": 0.5 },
+  "membrane": { "cells": [8, 16, 32], "load": 1 },
+  "freeEdges": { "cells": 8, "rise": 0.3, "edgeDensities": [1, 2, 5, 10, 20] }
+}
