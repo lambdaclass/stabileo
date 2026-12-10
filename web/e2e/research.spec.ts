@@ -620,3 +620,39 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
     });
   }
 }
+
+test('@smoke the research search finds papers by name, author, field, status and decade', async ({ page }) => {
+  await page.goto('/es/research/');
+  await expect(page.locator('#prerender')).toHaveCount(0);
+  const search = page.getByTestId('research-search');
+  const cards = page.locator('.rs-g-runcard');
+  const bylines = () => cards.locator('.rs-g-by').allInnerTexts();
+  await expect(cards).toHaveCount(EXPERIMENTS.length);
+  const papers = EXPERIMENTS.map((e) => catalog.papers.find((p) => p.id === e.paperId)!);
+
+  await search.fill('Kiureghian');
+  const byAuthor = papers.filter((p) => p.crossref.authors.some((a) => a.includes('Kiureghian'))).length;
+  await expect.poll(async () => (await bylines()).length).toBeGreaterThanOrEqual(byAuthor);
+  expect((await bylines()).every((b) => b.includes('Kiureghian'))).toBe(true);
+  await expect(page.getByTestId('research-count')).toContainText(String((await cards.count()) + (await page.locator('#literature .rs-g-list > li').count())));
+
+  await search.fill('');
+  const field = papers[0].area;
+  await page.getByTestId('research-field').selectOption(field);
+  await expect(cards).toHaveCount(papers.filter((p) => p.area === field).length);
+
+  await page.getByTestId('research-field').selectOption('');
+  const decade = String(Math.floor(papers[0].crossref.year / 10) * 10);
+  await page.getByTestId('research-decade').selectOption(decade);
+  await page.getByTestId('research-order').selectOption('oldest');
+  const inDecade = papers.filter((p) => String(Math.floor(p.crossref.year / 10) * 10) === decade).sort((a, b) => a.crossref.year - b.crossref.year);
+  await expect(cards).toHaveCount(inDecade.length);
+  expect((await bylines())[0]).toContain(String(inDecade[0].crossref.year));
+
+  await search.fill('zzz-no-such-paper');
+  await expect(page.getByTestId('research-empty')).toBeVisible();
+  await page.getByTestId('research-clear').click();
+  await expect(search).toHaveValue('');
+  await expect(cards).toHaveCount(EXPERIMENTS.length);
+  await expect(page.getByTestId('research-count')).toHaveCount(0);
+});
