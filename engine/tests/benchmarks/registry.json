@@ -3724,6 +3724,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "gilbert-2003",
+      "files": [
+        "engine/tests/benchmarks/gilbert_2003.json",
+        "engine/tests/benchmarks/gilbert_2003.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Least volume of Michell's truss for a point load a from the support",
+          "unit": "P a / sigma",
+          "references": [
+            {
+              "source": "Michell (1904), Phil. Mag. 8(47), 589-597, DOI 10.1080/14786440409463229: (1 + pi/2) P a / sigma, the limit of Gilbert & Tyas (2003) member adding",
+              "location": "research/benchmarks/gilbert-2003/reference.py (exact)",
+              "value": 2.5707963267948966,
+              "unit": "P a / sigma"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.005,
+            "justification": "Member adding on the grid of 1/32 (observed excess 2.1e-3).",
+            "evidence": "research/benchmarks/gilbert-2003/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/gilbert_2003.rs",
+              "pattern": "volumes\\.last\\(\\)\\.unwrap\\(\\)\\s*/\\s*exact\\s*\\-\\s*1\\.0,\\s*(5e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The volume is a closed form; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds gilbert-2003"
+          }
+        }
+      ]
     }
   ]
 }
