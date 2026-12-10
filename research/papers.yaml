@@ -693,13 +693,18 @@ papers:
   - self-stress and mechanism counting
   dependencies: []
   complexity: low
-  relevance: Extends Maxwell's rule with states of self-stress and mechanisms; checkable with Stabileo's
-    truss solver (prestressed tensegrity, rank of the equilibrium matrix). Crossref has no abstract, so
-    no summary.
-  status: proposed
+  relevance: Fuller's triangular tensegrity prism on the production 3D truss solver. It meets Maxwell's count
+    yet has one state of self-stress and one mechanism at its 150-degree twist, which the engine's
+    kinematic analysis finds and the production geometric stiffness of the prestress stiffens. Crossref
+    has no abstract, so no summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - tensegrity prism, rank and engine kinematics at three twists
+  - prestress stability with the production geometric stiffness
+  implementation: benchmarks/calladine-1978
+  page: web/src/components/research/calladine1978/CalladinePage.svelte
   contacts: []
 - id: schek-1974
   doi: 10.1016/0045-7825(74)90045-0

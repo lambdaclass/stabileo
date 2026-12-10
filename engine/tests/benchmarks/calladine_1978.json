@@ -1,0 +1,12 @@
+{
+  "id": "calladine-1978",
+  "description": "Fuller's triangular tensegrity prism: two triangles of cables of radius r, the top one at height h and turned by a twist, joined by three struts and three vertical cables. With 6 joints and 12 bars it satisfies Maxwell's count 3j - 6 = b, yet at a twist of 150 degrees the equilibrium matrix loses one rank: one state of self-stress and one infinitesimal mechanism, which the self-stress stiffens.",
+  "geometry": { "radius": 1.0, "height": 1.0, "equilibriumTwist": 150.0 },
+  "material": { "e": 200000, "nu": 0.3 },
+  "areas": { "cable": 0.0001, "strut": 0.001 },
+  "supports": [[0, [true, true, true]], [1, [false, true, true]], [2, [false, false, true]]],
+  "torque": 1.0,
+  "prestress": 10.0,
+  "nearby": [140.0, 160.0],
+  "sweep": [120, 125, 130, 135, 140, 143, 146, 148, 149, 149.5, 150.5, 151, 152, 154, 157, 160, 165, 170, 175, 180]
+}
