@@ -20162,6 +20162,14 @@ const vi: Translations = {
   'jointReport.evidence': "Kiểm chứng kết quả",
   'jointReport.evidence.method': "Chỉ số hội tụ lưới của Roache theo Celik và cộng sự (2008), hệ số an toàn 1,25; được kiểm chứng khi bậc hội tụ được lưới thứ tư xác nhận và chỉ số trên lưới mịn không quá 3 %.",
   'jointReport.ui.fig.evidence': "Kiểm chứng (cân bằng, hội tụ, lưới)",
+  'jointStudy.evidence.q.platePeak': "Đỉnh cục bộ của εPl (để tham khảo)",
+  'jointReport.working.peakStrain': "Đỉnh cục bộ εPl,max = {peak} %: để tham khảo, không so với giới hạn vì nó tăng khi lưới được làm mịn.",
+  'jointReport.working.averagedWeld': "Biến dạng dẻo lấy trung bình dọc theo đường hàn trên Lm = {length} mm.",
+  'jointReport.working.averagedPlate': "Biến dạng dẻo lấy trung bình trên Lm = {length} mm quanh mỗi điểm của bản thép (EN 1993-1-5 C.8: biến dạng tại điểm kỳ dị không hội tụ theo lưới).",
+  'jointStudy.steel.strainLength.hint': "Biến dạng dẻo tại một điểm ở chân đường hàn hoặc ở góc tăng không giới hạn khi lưới được làm mịn; giá trị được kiểm tra là trung bình trên chiều dài này quanh mỗi điểm (để trống: chiều dày của từng bản).",
+  'jointStudy.steel.strainLength.auto': "chiều dày",
+  'jointStudy.steel.strainLength': "Chiều dài lấy trung bình εPl",
+  'jointFe.field.averagedStrain': "Biến dạng dẻo trung bình",
 };
 
 export default vi;

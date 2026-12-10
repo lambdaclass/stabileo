@@ -20162,6 +20162,14 @@ const ja: Translations = {
   'jointReport.evidence': "結果の検証",
   'jointReport.evidence.method': "Celik ら（2008）による Roache の格子収束指標、安全係数 1.25。4 番目のメッシュで次数が確認され、細かいメッシュでの指標が 3 % 以下の場合に検証済みとします。",
   'jointReport.ui.fig.evidence': "検証（釣合い、収束、メッシュ）",
+  'jointStudy.evidence.q.platePeak': "εPl の局所ピーク（参考）",
+  'jointReport.working.peakStrain': "局所ピーク εPl,max = {peak} %：参考値です。メッシュを細かくするほど大きくなるため、限界値とは比較しません。",
+  'jointReport.working.averagedWeld': "溶接線に沿って Lm = {length} mm で平均した塑性ひずみ。",
+  'jointReport.working.averagedPlate': "プレートの各点周りの Lm = {length} mm で平均した塑性ひずみ（EN 1993-1-5 C.8：特異点のひずみはメッシュに対して収束しません）。",
+  'jointStudy.steel.strainLength.hint': "溶接止端や隅角部の 1 点の塑性ひずみは、メッシュを細かくするほど際限なく大きくなります。検定するのは各点周りのこの長さでの平均値です（空欄：各プレートの板厚）。",
+  'jointStudy.steel.strainLength.auto': "板厚",
+  'jointStudy.steel.strainLength': "εPl を平均する長さ",
+  'jointFe.field.averagedStrain': "平均塑性ひずみ",
 };
 
 export default ja;
