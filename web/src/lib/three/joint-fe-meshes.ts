@@ -9,7 +9,7 @@ import { colourFor } from './colour-maps';
 import { COLORS } from './selection-helpers';
 import { ink3 } from '../theme/ink';
 import { CONCRETE_FIELDS, blockPreview, blockRange, blockResult, isConcreteField } from './joint-fe-block';
-import type { FeAnalysis, FeBoltGeometry, FeCaseResult, FeJointGeometry, FePlateGeometry, FePlateResult, FeWeldGeometry, Vec3 } from '../connection/fe/types';
+import type { FeAnalysis, FeBoltGeometry, FeCaseResult, FeFilletGeometry, FeJointGeometry, FePlateGeometry, FePlateResult, FeWeldGeometry, Vec3 } from '../connection/fe/types';
 
 export const JOINT_FE_FIELDS = ['stress', 'plasticStrain', 'averagedStrain', 'utilization', 'displacement', 'contactPressure', ...CONCRETE_FIELDS] as const;
 export type JointFeField = (typeof JOINT_FE_FIELDS)[number];
@@ -84,8 +84,20 @@ const weldMetal = () => ink3(0xe0a030);
 const edge = () => ink3(0x1d2731);
 const failing = () => COLORS.nodeSelected;
 
+/**
+ * A plate's outline as drawn: a wall of a member carried past the edges where it meets another
+ * wall at a square corner, to that wall's outside face, so the corner of an angle, a channel or a
+ * tube is drawn whole. The analysis keeps the walls on their mid-lines.
+ */
+function drawnOutline(plate: FePlateGeometry): [number, number][] {
+  const [low, high] = plate.reach ?? [0, 0];
+  if (!low && !high) return plate.outline;
+  const vs = plate.outline.map((p) => p[1]), lo = Math.min(...vs), hi = Math.max(...vs);
+  return plate.outline.map(([x, y]) => [x, Math.abs(y - lo) < 1e-9 ? y - low : Math.abs(y - hi) < 1e-9 ? y + high : y]);
+}
+
 function plateSolid(plate: FePlateGeometry, colour: number): THREE.Object3D {
-  const shape = new THREE.Shape(plate.outline.map(([x, y]) => new THREE.Vector2(x, y)));
+  const shape = new THREE.Shape(drawnOutline(plate).map(([x, y]) => new THREE.Vector2(x, y)));
   for (const hole of plate.openings) shape.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x, y))));
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: plate.thickness, bevelEnabled: false, curveSegments: 1 });
   geometry.translate(0, 0, -plate.thickness / 2);
@@ -95,6 +107,41 @@ function plateSolid(plate: FePlateGeometry, colour: number): THREE.Object3D {
   group.name = plate.id;
   group.add(new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: colour, side: THREE.DoubleSide })));
   group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), new THREE.LineBasicMaterial({ color: edge() })));
+  return group;
+}
+
+/**
+ * The root fillet of a rolled member: the quarter round filling the corner where the faces of two
+ * of its walls meet, along the stretch where both are laid. Named after the member's walls, so it
+ * is shown and faded with them.
+ */
+function filletSolid(fillet: FeFilletGeometry, colour: number): THREE.Object3D {
+  const SEGMENTS = 8;
+  const [a, b] = fillet.faces.map(v3) as [THREE.Vector3, THREE.Vector3];
+  const r = fillet.radius;
+  const profile: THREE.Vector3[] = [new THREE.Vector3(), a.clone().multiplyScalar(r)];
+  const centre = a.clone().add(b).multiplyScalar(r);
+  for (let k = 1; k < SEGMENTS; k++) {
+    const t = (k / SEGMENTS) * Math.PI / 2;
+    profile.push(centre.clone().sub(b.clone().multiplyScalar(r * Math.cos(t))).sub(a.clone().multiplyScalar(r * Math.sin(t))));
+  }
+  profile.push(b.clone().multiplyScalar(r));
+  const ends = [v3(fillet.from), v3(fillet.until)];
+  const positions: number[] = [];
+  for (const end of ends) for (const p of profile) positions.push(end.x + p.x, end.y + p.y, end.z + p.z);
+  const n = profile.length, index: number[] = [];
+  for (let k = 1; k < n - 1; k++) index.push(0, k, k + 1, n, n + k + 1, n + k);
+  for (let k = 0; k < n; k++) {
+    const next = (k + 1) % n;
+    index.push(k, n + k, n + next, k, n + next, next);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  const group = new THREE.Group();
+  group.name = `${fillet.member}/root`;
+  group.add(new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: colour, side: THREE.DoubleSide })));
   return group;
 }
 
@@ -138,6 +185,7 @@ function weldBar(weld: FeWeldGeometry, from: THREE.Vector3, until: THREE.Vector3
 export function buildJointPreview(geometry: FeJointGeometry): THREE.Group {
   const group = new THREE.Group();
   for (const plate of geometry.plates) group.add(plateSolid(plate, plate.part === plate.id ? connectionSteel() : steel()));
+  for (const fillet of geometry.fillets ?? []) group.add(filletSolid(fillet, steel()));
   for (const bolt of geometry.bolts) group.add(boltSolid(bolt, v3(bolt.head), v3(bolt.end), fastener()));
   for (const weld of geometry.welds) { const b = weldBar(weld, v3(weld.from), v3(weld.until), weldMetal()); if (b) { b.name = weld.id; group.add(b); } }
   if (geometry.block) group.add(blockPreview(geometry.block));

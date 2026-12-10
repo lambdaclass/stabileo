@@ -20245,6 +20245,14 @@ const ko: Translations = {
   'jointStudy.operation.refused.trimBolt': "트림이 플레이트의 볼트 구멍을 지납니다. 옮기십시오.",
   'jointStudy.analyses.corotational.hint': "각 플레이트 요소를 회전에 따라 자체 좌표계에서 추적합니다. 아무리 회전해도 요소는 변형률 없이 모멘트 평형을 유지합니다. 단부, 볼트, 용접은 여전히 작은 회전과 같이 플레이트를 묶으므로, 접합부 전체로는 이들이 조금 회전하는 동안에만 효과가 있습니다.",
   'jointStudy.analyses.corotational': "각 플레이트를 자체 좌표계에서 추적(공회전)",
+  'jointStudy.template.ridgePurlins': "용마루 퍼린",
+  'jointFe.check.boltRoot': "필렛부를 피한 구멍 위치",
+  'jointStudy.make.rolled': "열간압연 · 필렛 반지름 r = {r} mm(표의 값): 그 재료를 판 요소가 만나는 곳에서 모델에 포함합니다.",
+  'jointStudy.make.rolledNoRadius': "열간압연 · 표에 필렛 반지름이 없어 모델은 모서리를 날카롭게 봅니다.",
+  'jointStudy.make.coldFormed': "냉간성형 · 안쪽 굽힘 반지름 약 {r} mm(표에 없음): r ≤ 5t = {five} mm이고 r ≤ 0.10 bp = {bp} mm이므로 무시합니다(EN 1993-1-3, 5.1(3)).",
+  'jointStudy.make.coldFormedCounts': "냉간성형 · 안쪽 굽힘 반지름 약 {r} mm(표에 없음)로 5t = {five} mm 또는 0.10 bp = {bp} mm보다 큽니다. EN 1993-1-3, 5.1(3)은 이를 고려하도록 요구하지만, 플레이트 모델은 모서리를 날카롭게 봅니다.",
+  'jointStudy.make.coldFormedRound': "냉간성형 · 원형 강관으로 모서리가 없습니다.",
+  'jointStudy.make.unknown': "제작 방식 미지정(용접 조립 또는 카탈로그에 없음): 모델은 모서리를 날카롭게 봅니다.",
 };
 
 export default ko;

@@ -504,6 +504,24 @@ if (BUILD_FEATURES.proJointFe) {
     expect(errors).toEqual([]);
   });
 
+  test('@smoke the ridge purlins start as a pair, each profile seated on its own chord, in balance', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await bootPro(page);
+    await openJoints(page);
+    await page.getByTestId('joint-panel-more').click();
+    await page.getByTestId('joint-group-trusses').getByTestId('joint-new-ridgePurlins').click();
+    const desk = page.getByTestId('joint-workspace');
+    await expect(desk.locator('[data-testid="joint-connection"][data-kind="seat"]')).toHaveCount(2);
+    await expect(desk.locator('[data-testid="joint-connection"][data-kind="trussNode"]')).toHaveCount(1);
+    await expect(desk.getByTestId('joint-fe-view')).toBeVisible();
+    await expect(desk.getByTestId('joint-fe-blocked')).toHaveCount(0);
+    expect(Number(await desk.getByTestId('joint-fe-view').getAttribute('data-bolts'))).toBeGreaterThan(4);
+    await expect(desk.getByTestId('joint-forces-imbalance')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('@smoke a tube welded round a tube is drawn on its saddle; a plate of its own is placed with a click in the view; a beam is coped', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];

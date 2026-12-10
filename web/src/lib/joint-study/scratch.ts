@@ -9,6 +9,7 @@ import { profileSection } from './sections';
 import { placedAxes, type Forces6, type JointStudy, type StudyMember } from './study';
 import { balanced } from './balance';
 import { jointFeLayout } from '../connection/fe/layout';
+import { partForces, partsOf } from './parts';
 
 /** The joints a study can start from, by the shape of what meets. */
 export const JOINT_GROUPS = {
@@ -17,7 +18,7 @@ export const JOINT_GROUPS = {
   frame: ['knee', 'kneeHaunch', 'apex'],
   splices: ['splice', 'spliceEndPlate', 'columnSplice', 'columnOnBeam', 'columnCap'],
   bases: ['base', 'baseBlock', 'baseRibs', 'baseCross', 'baseHollow', 'baseBrace'],
-  trusses: ['brace', 'trussNode', 'tubeTee', 'purlinSeat'],
+  trusses: ['brace', 'trussNode', 'tubeTee', 'purlinSeat', 'ridgePurlins'],
 } as const;
 export type JointGroup = keyof typeof JOINT_GROUPS;
 export type JointTemplate = (typeof JOINT_GROUPS)[JointGroup][number];
@@ -41,6 +42,7 @@ function onwards(m: StudyMember): StudyMember {
   return { ...rest, end: 'end' };
 }
 const UP = at(0, 90), DOWN = at(0, -90);
+const RIDGE_SLOPE = 11.31;
 
 type Made = { members: StudyMember[]; loaded: [number, Forces6][]; supported?: boolean; tweak?: (c: Connection) => Connection; connections?: Connection[] };
 
@@ -81,8 +83,17 @@ function membersOf(template: JointTemplate, n: TemplateNames): Made {
     };
     case 'purlinSeat': return {
       members: [onwards(angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(0, 10), false)), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, 10), false), onwards(placedMember(3, `${n.purlin} 1`, 'beam', 'UPN 120', at(90, 0))), placedMember(4, `${n.purlin} 2`, 'beam', 'UPN 120', at(90, 0))],
-      loaded: [[3, [0, 0, 6, 0, 0, 0]], [4, [0, 0, 6, 0, 0, 0]], [1, [-40, 0, 0, 0, 0, 0]]],
+      loaded: [[3, [0, 0, -6, 0, 0, 0]], [4, [0, 0, 6, 0, 0, 0]], [2, [-40, 0, 0, 0, 0, 0]]],
     };
+    case 'ridgePurlins': {
+      const pair = { profileName: 'UPN 120', arrangement: 'ridgeBack', gapMm: 200, tiltDeg: RIDGE_SLOPE };
+      const purlins = [onwards(placedMember(3, `${n.purlin} 1`, 'beam', 'UPN 120', at(90, 0))), placedMember(4, `${n.purlin} 2`, 'beam', 'UPN 120', at(90, 0))].flatMap((m) => partsOf(m, pair) ?? [m]);
+      const shear = 6, thrust = -(2 * shear) / Math.sin((RIDGE_SLOPE * Math.PI) / 180);
+      return {
+        members: [angle(1, `${n.chord} 1`, 'beam', 'L 80x80x8', at(180, -RIDGE_SLOPE), false), angle(2, `${n.chord} 2`, 'beam', 'L 80x80x8', at(0, -RIDGE_SLOPE), false), ...purlins],
+        loaded: [[2, [thrust / 2, 0, 0, 0, 0, 0]], ...purlins.map((m): [number, Forces6] => [m.id, partForces(m, [0, 0, m.end === 'end' ? -shear : shear, 0, 0, 0])])],
+      };
+    }
     case 'tubeTee': return {
       members: [onwards(placedMember(1, `${n.chord} 1`, 'beam', 'CHS 168.3x7.1', at(0, 0))), placedMember(2, `${n.chord} 2`, 'beam', 'CHS 168.3x7.1', at(0, 0)), placedMember(3, n.post, 'column', 'CHS 88.9x5.5', UP, true)],
       loaded: [[3, [-60, 0, 0, 0, 0, 0]], [2, [-80, 0, 0, 0, 0, 0]]],
@@ -103,6 +114,7 @@ export function templateStudy(template: JointTemplate, id: number, name: string,
   const laid = jointFeLayout({ origin: [0, 0, 0], members, connections, cases: [] });
   const bearing = 'input' in laid && laid.input.bearing ? Number(laid.input.bearing.slice(1)) : null;
   if (bearing !== null) forces[bearing] = balanced(members, forces, bearing);
+  for (const k of Object.keys(forces)) forces[Number(k)] = forces[Number(k)]!.map((v) => Math.round(v * 100) / 100 || 0) as Forces6;
   return {
     id, name, source: null, origin: [0, 0, 0], members, connections,
     cases: [{ id: 'c1', name: caseName, forces }],

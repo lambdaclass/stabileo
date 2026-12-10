@@ -168,6 +168,16 @@ describe('the figures', () => {
     expect(mono).not.toMatch(/NaN/);
   });
 
+  it('draw the plates of a result with depth: shaded as each face turns, their rims with their thickness', () => {
+    const { geometry, result } = joint('beamColumn');
+    const svg = resultFigure(geometry, result, VIEW_FROM.iso, { width: 500, height: 360 }, { field: 'status' });
+    const fills = new Set([...svg.matchAll(/<polygon points="[^"]+" fill="(rgb\([^)]+\))"/g)].map((m) => m[1]));
+    expect(fills.size, 'faces of one colour turned apart are shaded apart').toBeGreaterThan(3);
+    const rims = svg.match(/fill="none" stroke="#1d2731"/g)?.length ?? 0;
+    expect(rims, 'the free edges are outlined on both faces').toBeGreaterThan(2 * geometry.plates.length);
+    expect(svg).not.toMatch(/NaN|Infinity/);
+  });
+
   it('plot a weld’s stresses along its seam against its strength', () => {
     const { input, result } = joint('beamColumn');
     const weld = [...result.analysis.welds].sort((a, b) => b.utilization - a.utilization)[0]!;

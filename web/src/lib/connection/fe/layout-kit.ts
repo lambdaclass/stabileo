@@ -7,6 +7,7 @@ import { boltAreaCm2, type BoltGrade } from '../bolted-joint';
 import { boltStrength, holeOf } from '../typology/shared';
 import { heldBy, type Connection, type Fastening, type WeldSpec } from '../../joint-study/connections';
 import type { Axes, FeBoltInput, FeJointInput, FeMemberInput, FePlateInput, FeSection, Vec3 } from './types';
+import { rootRadiusOf } from '../../joint-study/sections';
 import type { Operation } from '../../joint-study/operations';
 
 export interface FeJointMember {
@@ -139,20 +140,21 @@ export const sized = (s: FeSection) => (s.shape === 'i' || s.shape === 'channel'
  * walls (`fem/connection/section.rs`); a test holds the two together.
  */
 export function connectedWall(s: FeSection): { name: string; y: number; thickness: number; freeSide: 1 | -1; middle: number; clear: number } | null {
+  const r = rootRadiusOf(s);
   switch (s.shape) {
-    case 'i': return { name: 'web', y: 0, thickness: s.tw, freeSide: 1, middle: 0, clear: s.h - 2 * s.tf };
+    case 'i': return { name: 'web', y: 0, thickness: s.tw, freeSide: 1, middle: 0, clear: s.h - 2 * (s.tf + r) };
     case 'tee': {
       const stem = s.h - s.tf / 2, top = (stem * s.tw * stem) / (2 * (s.b * s.tf + stem * s.tw));
-      return { name: 'web', y: 0, thickness: s.tw, freeSide: 1, middle: top - stem / 2 - s.tf / 4, clear: s.h - s.tf };
+      return { name: 'web', y: 0, thickness: s.tw, freeSide: 1, middle: top - stem / 2 - s.tf / 4 - r / 2, clear: s.h - s.tf - r };
     }
     case 'flat': return { name: 'plate', y: 0, thickness: s.t, freeSide: 1, middle: 0, clear: s.b };
     case 'channel': {
       const reach = s.b - s.tw / 2, area = 2 * reach * s.tf + (s.h - s.tf) * s.tw;
-      return { name: 'web', y: -(reach * reach * s.tf) / area, thickness: s.tw, freeSide: -1, middle: 0, clear: s.h - 2 * s.tf };
+      return { name: 'web', y: -(reach * reach * s.tf) / area, thickness: s.tw, freeSide: -1, middle: 0, clear: s.h - 2 * (s.tf + r) };
     }
     case 'angle': {
       const up = s.h - s.t / 2, out = s.b - s.t / 2, area = (up + out) * s.t;
-      return { name: 'leg', y: -(out * out * s.t) / (2 * area), thickness: s.t, freeSide: -1, middle: up / 2 - (up * up * s.t) / (2 * area) + s.t / 4, clear: s.h - s.t };
+      return { name: 'leg', y: -(out * out * s.t) / (2 * area), thickness: s.t, freeSide: -1, middle: up / 2 - (up * up * s.t) / (2 * area) + s.t / 4 + r / 2, clear: s.h - s.t - r };
     }
     case 'box': case 'pipe': return null;
   }
@@ -297,7 +299,8 @@ export function draftOf(spec: FeJointSpec, steel: (fy: number, fu: number) => st
   const axesOf = (m: FeJointMember) => turnedAxes.get(m.id) ?? m.axes;
   const member: Draft['member'] = (m, offset, length, cut) =>
     ({ id: `m${m.id}`, section: m.section!, steel: steel(m.fy, m.fu), node: m.eccentric ? add(spec.origin, m.eccentric) : spec.origin, axes: axesOf(m), end: m.end, offset, length, ...(cut ? { cut } : {}), ...(m.pinned ? { rotationsHeld: true } : {}),
-      ...(m.copes?.length && copable(m.section) ? { copes: m.copes.map((c) => ({ side: c.side, length: c.length * MM, depth: c.depth * MM })) } : {}) });
+      ...(m.copes?.length && copable(m.section) ? { copes: m.copes.map((c) => ({ side: c.side, length: c.length * MM, depth: c.depth * MM })) } : {}),
+      ...(rootRadiusOf(m.section) ? { rootRadius: rootRadiusOf(m.section) } : {}) });
   const through = (m: FeJointMember) => spec.members.some((o) => sameRun(o, m));
   return {
     spec, plateSteel, members, plates, bolts, seams, carriers, turnedAxes, axesOf, foundation: null, member, continues: through, cuts, seated: [],

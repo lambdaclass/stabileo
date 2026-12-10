@@ -5,6 +5,7 @@
  * Only what is stated is kept on the project: the mesh and the answers are computed again.
  */
 import { readOperation, type Operation } from './operations';
+import { madeSection } from './sections';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import type { FeJointMember } from '../connection/fe/layout-kit';
 import type { Axes, Vec3 } from '../connection/fe/types';
@@ -121,7 +122,8 @@ function readMember(raw: unknown): StudyMember | null {
   if (!finite(m.fy) || !finite(m.fu)) return null;
   const copes = Array.isArray(m.copes) ? m.copes.filter((c) => c && (c.side === 'top' || c.side === 'bottom') && finite(c.length) && c.length > 0 && finite(c.depth) && c.depth > 0) : [];
   const { copes: _copes, ...rest } = m as StudyMember;
-  return { ...rest, section: m.section ?? null, profile: typeof m.profile === 'string' ? m.profile : null, ...(copes.length ? { copes } : {}) };
+  const profile = typeof m.profile === 'string' ? m.profile : null;
+  return { ...rest, section: madeSection(m.section ?? null, profile), profile, ...(copes.length ? { copes } : {}) };
 }
 
 export function readStudy(raw: unknown): JointStudy | null {

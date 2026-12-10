@@ -11,6 +11,7 @@ import { buildJoint } from '../build';
 import { templateStudy } from '../scratch';
 import { jointFeLayout } from '../../connection/fe/layout';
 import { partsOf } from '../parts';
+import { imbalance } from '../balance';
 import type { JointStudy, StudyMember } from '../study';
 
 const at = (azimuth: number, elevation: number) => ({ azimuth, elevation, roll: 0 });
@@ -108,6 +109,32 @@ describe('a joint of a shed proposed from its members', () => {
       for (const [x, y] of g.outline) expect(side * (g.origin[0] + x * g.u[0] + y * g.v[0]), `${g.id} ends at the cut of its chord, clear of the other roof gusset`).toBeGreaterThan(0);
     }
     for (const bolt of built.geometry.bolts) for (const p of bolt.plates.filter((x) => /^m400[12]\//.test(x))) expect(p, `${bolt.id} goes through a purlin's web only`).toMatch(/\/web$/);
+  });
+
+  it('starts the ridge purlins on their chords, each profile of the pair on its own, the chords taking the roof alike', () => {
+    const names = { column: 'C', beam: 'B', brace: 'D', rafter: 'R', girder: 'G', chord: 'Ch', diagonal: 'Di', post: 'P', purlin: 'Pu' };
+    const s = templateStudy('ridgePurlins', 1, 'J', names, 'C1');
+    const seats = s.connections.filter((c) => c.kind === 'seat');
+    expect(seats.map((c) => c.member).sort()).toEqual([3001, 3002]);
+    expect(new Set(seats.map((c) => ('to' in c ? c.to : null)))).toEqual(new Set([1, 2]));
+    const f = s.cases[0]!.forces;
+    expect(f[1]![0]).toBeLessThan(0);
+    expect(f[1]![0]).toBe(f[2]![0]);
+    for (const k of [1, 2, 3, 4, 5]) expect(f[1]![k]).toBe(0);
+    const { force } = imbalance(s.members, f);
+    expect(Math.hypot(...force)).toBeLessThan(0.05);
+    const built = buildJoint(s);
+    if (!('input' in built)) throw new Error(`${built.blockedKey} ${built.message ?? ''}`);
+    expect(built.left).toEqual([]);
+  });
+
+  it('starts a purlin on a chord with the seat taking the purlin onto the chord', () => {
+    const names = { column: 'C', beam: 'B', brace: 'D', rafter: 'R', girder: 'G', chord: 'Ch', diagonal: 'Di', post: 'P', purlin: 'Pu' };
+    const s = templateStudy('purlinSeat', 1, 'J', names, 'C1');
+    const purlins = s.members.filter((m) => m.id === 3 || m.id === 4);
+    const down = imbalance(purlins, s.cases[0]!.forces).force[2];
+    expect(down, 'the two lengths of the purlin bear down on the node').toBeLessThan(-11);
+    expect(Math.abs(s.cases[0]!.forces[1]![2])).toBeGreaterThan(10);
   });
 
   it('joins two lengths of a column in line only when they are stated apart', () => {
