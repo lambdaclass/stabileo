@@ -3158,6 +3158,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "maxwell-1864",
+      "files": [
+        "engine/tests/benchmarks/maxwell_1864.json",
+        "engine/tests/benchmarks/maxwell_1864.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Deflection of the Pratt truss's loaded joint by Maxwell's virtual-work sum N n L / EA",
+          "unit": "m",
+          "references": [
+            {
+              "source": "Maxwell (1864), Phil. Mag. 27(182), 294-299, DOI 10.1080/14786446408643668: the unit-load (virtual work) deflection of a truss",
+              "location": "engine/tests/benchmarks/maxwell_1864.rs (maxwell-mohr); research/benchmarks/maxwell-1864/VALIDATION.json /observations/prattDeflection",
+              "value": 0.011807,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-10,
+            "justification": "Two exact computations of one statically determinate truss; the bound is rounding (observed 3.5e-15).",
+            "evidence": "research/benchmarks/maxwell-1864/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/maxwell_1864.rs",
+              "pattern": "\\(\\(\\-node\\.uz\\s*\\-\\s*virtual_work\\)\\s*/\\s*virtual_work\\)\\.abs\\(\\),\\s*(1e\\-10)\\)"
+            }
+          ],
+          "independent_of_derivation": false,
+          "independence_note": "The virtual-work sum uses the engine member forces, so it checks the engine displacement against the engine forces, not against an outside value.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds maxwell-1864"
+          }
+        }
+      ]
     }
   ]
 }
