@@ -1,0 +1,9 @@
+{
+  "id": "bathe-2000",
+  "description": "Bathe, Iosilevich and Chapelle's evaluation of MITC shells on the hyperboloid x^2 + z^2 = 1 + y^2 under the pressure cos(2 theta), clamped at y = +-1 (membrane-dominated), one eighth modelled. Stabileo's curved shell, flat MITC4 and facet MITC9 on uniform meshes at t/L = 1/100, 1/1000 and 1/10000: does the error at a given mesh stay put as the shell thins?",
+  "thicknesses": [0.01, 0.001, 0.0001],
+  "meshes": [8, 16, 32, 64],
+  "mitc9Meshes": [4, 8, 16, 32],
+  "e": 200000,
+  "nu": 0.3333333333333333
+}

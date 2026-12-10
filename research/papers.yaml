@@ -2361,12 +2361,16 @@ papers:
   methods: *id019
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's MITC4 and MITC9 shells against published shell test results and mesh-convergence
-    comparisons.
-  status: proposed
+  relevance: The clamped hyperboloid of the paper on Stabileo's production curved shell, MITC4 and facet
+    MITC9 at t/L = 1/100 to 1/10000. The curved shell converges uniformly at order 2; MITC4 loses some
+    accuracy on coarse meshes at 1/10000; the facet MITC9 does not converge uniformly on this thin shell.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - clamped hyperboloid, uniform convergence in the thickness
+  implementation: benchmarks/bathe-2000
+  page: web/src/components/research/bathe2000/Bathe2000Page.svelte
   contacts: []
 - id: carrone-2026-first-yield-collapse
   doi: 10.5281/zenodo.24876304

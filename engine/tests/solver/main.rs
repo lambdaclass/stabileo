@@ -81,6 +81,8 @@ mod bucalem_1993;
 mod bathe_dvorkin_1986;
 #[path = "../benchmarks/chapelle_1998.rs"]
 mod chapelle_1998;
+#[path = "../benchmarks/bathe_2000.rs"]
+mod bathe_2000;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
 #[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]
