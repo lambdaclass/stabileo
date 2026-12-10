@@ -3563,6 +3563,47 @@
           }
         }
       ]
+    },
+    {
+      "id": "kane-2014",
+      "files": [
+        "engine/tests/benchmarks/kane_2014.json",
+        "engine/tests/benchmarks/kane_2014.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Distance of the bottom edge's zero-mode count from an integer, k = pi",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Kane & Lubensky (2014), Nat. Phys. 10(1), 39-45, DOI 10.1038/nphys2835: edge zero modes are counted by an integer topological index",
+              "location": "research/benchmarks/kane-2014/reference.py",
+              "value": 0,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 0.001,
+            "justification": "Eight lattices of 16 rows; the count comes from the null space and 1e-3 is a rounding bound.",
+            "evidence": "research/benchmarks/kane-2014/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/kane_2014.rs",
+              "pattern": "worst_integer,\\s*(1e\\-3)\\)",
+              "kind": "absolute"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py computes the lattice counts in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds kane-2014"
+          }
+        }
+      ]
     }
   ]
 }
