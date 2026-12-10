@@ -217,6 +217,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/batoz-1980',
   },
   {
+    paperId: 'bathe-dvorkin-1985', path: '/research/benchmarks/bathe-dvorkin-1985',
+    name: 'A plate that does not lock', hook: "Stabileo's four-node plate, MITC4, from thick to very thin and on distorted meshes.",
+    thumbnail: 'research-thumbs/bathe-dvorkin-1985.svg', thumbnailAlt: 'Square plate of MITC4 quadrilaterals coloured by deflection from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bathe-dvorkin-1985',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
