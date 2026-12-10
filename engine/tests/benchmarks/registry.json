@@ -3198,6 +3198,47 @@
           }
         }
       ]
+    },
+    {
+      "id": "calladine-1978",
+      "files": [
+        "engine/tests/benchmarks/calladine_1978.json",
+        "engine/tests/benchmarks/calladine_1978.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Strut force in the tensegrity prism's state of self-stress, r = h, horizontal cables at 1",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Calladine (1978), Int. J. Solids Struct. 14(2), 161-172, DOI 10.1016/0020-7683(78)90052-5: the prism's self-stress, closed form -sqrt(3 + sqrt 3)",
+              "location": "research/benchmarks/calladine-1978/reference.py",
+              "value": -2.175327747161075,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-10,
+            "justification": "The null space of the equilibrium matrix against the closed form; the bound is rounding (observed 5.3e-15).",
+            "evidence": "research/benchmarks/calladine-1978/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/calladine_1978.rs",
+              "pattern": "err,\\s*(1e\\-10)\\)",
+              "kind": "absolute"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds calladine-1978"
+          }
+        }
+      ]
     }
   ]
 }
