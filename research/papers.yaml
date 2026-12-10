@@ -623,12 +623,17 @@ papers:
   - triangular plane-stress elements
   dependencies: []
   complexity: low
-  relevance: The founding paper of the direct stiffness method that Stabileo's engine implements; its
-    truss and plate examples run on Stabileo as it is.
-  status: proposed
+  relevance: A plane-stress cantilever meshed with the constant-strain membrane of the production shell
+    triangle, against the elasticity solution with exact boundary data, and the constant-strain patch test.
+    Not the paper's own examples.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - constant-strain patch test
+  - plane-stress cantilever, four meshes
+  implementation: benchmarks/turner-1956
+  page: web/src/components/research/turner1956/TurnerPage.svelte
   contacts: []
 - id: maxwell-1864
   doi: 10.1080/14786446408643668
