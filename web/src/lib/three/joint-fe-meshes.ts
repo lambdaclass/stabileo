@@ -92,7 +92,7 @@ const failing = () => COLORS.nodeSelected;
  * wall at a square corner, to that wall's outside face, so the corner of an angle, a channel or a
  * tube is drawn whole. The analysis keeps the walls on their mid-lines.
  */
-function drawnOutline(plate: FePlateGeometry): [number, number][] {
+export function drawnOutline(plate: FePlateGeometry): [number, number][] {
   const [low, high] = plate.reach ?? [0, 0];
   if (!low && !high) return plate.outline;
   const vs = plate.outline.map((p) => p[1]), lo = Math.min(...vs), hi = Math.max(...vs);

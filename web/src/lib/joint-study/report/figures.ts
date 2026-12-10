@@ -7,7 +7,8 @@
  * seam along its length.
  */
 import { colourFor } from '../../three/colour-maps';
-import { deformationScale, fieldRange, partRatio, plateField, type JointFeField } from '../../three/joint-fe-meshes';
+import { deformationScale, drawnOutline, fieldRange, partRatio, plateField, type JointFeField } from '../../three/joint-fe-meshes';
+import { paintOrder } from './painter';
 import type { FeCaseResult, FeJointGeometry, FeWeldResult, Vec3 } from '../../connection/fe/types';
 import { weldFacesOf, weldSolids } from '../../connection/fe/weld-shape';
 
@@ -41,7 +42,8 @@ export function cameraOf(from: Vec3): { right: Vec3; up: Vec3; toward: Vec3 } {
   return { right, up: cross(toward, right), toward };
 }
 
-type Face = { points: Vec3[]; fill: string; stroke: string; width: number; depth: number; part: string; opacity?: number };
+/** A face to paint; `normal` points out of the solid it closes, and a face looking away from the eye is not painted. */
+type Face = { points: Vec3[]; fill: string; stroke: string; width: number; depth: number; part: string; opacity?: number; normal?: Vec3 };
 type Mark = { at: Vec3; text: string };
 
 const STEEL = [0xb8c4cf, 0x8fb4d9, 0x5d6b78, 0xe0a030, 0x9aa0a6];
@@ -58,17 +60,20 @@ const lit = (n: Vec3) => 0.62 + 0.38 * Math.abs(dot(unit(n), LIGHT));
 /** The faces of a plate as a slab: its two faces and one side per edge of its outline. */
 function slab(p: FeJointGeometry['plates'][number], colour: number, mono: boolean): Omit<Face, 'depth'>[] {
   const n = unit(cross(p.u, p.v)), h = p.thickness / 2;
+  const outline = drawnOutline(p);
   const at = (x: number, y: number, s: number): Vec3 => add(add(add(p.origin, p.u, x), p.v, y), n, s * h);
-  const top = p.outline.map(([x, y]) => at(x, y, 1)), bottom = p.outline.map(([x, y]) => at(x, y, -1));
+  const top = outline.map(([x, y]) => at(x, y, 1)), bottom = outline.map(([x, y]) => at(x, y, -1));
   const stroke = mono ? '#222' : '#1d2731';
+  const turning = Math.sign(outline.reduce((sum, [x, y], i) => { const [x1, y1] = outline[(i + 1) % outline.length]!; return sum + x * y1 - x1 * y; }, 0)) || 1;
   const out: Omit<Face, 'depth'>[] = [
-    { points: top, fill: shade(colour, lit(n), mono), stroke, width: 0.6, part: p.id },
-    { points: bottom, fill: shade(colour, lit(n), mono), stroke, width: 0.6, part: p.id },
+    { points: top, fill: shade(colour, lit(n), mono), stroke, width: 0.6, part: p.id, normal: n },
+    { points: bottom, fill: shade(colour, lit(n), mono), stroke, width: 0.6, part: p.id, normal: [-n[0], -n[1], -n[2]] },
   ];
-  for (let i = 0; i < p.outline.length; i++) {
-    const j = (i + 1) % p.outline.length;
+  for (let i = 0; i < outline.length; i++) {
+    const j = (i + 1) % outline.length;
     const side = [top[i]!, top[j]!, bottom[j]!, bottom[i]!];
-    out.push({ points: side, fill: shade(colour, lit(cross(sub(side[1]!, side[0]!), n)) * 0.92, mono), stroke, width: 0.4, part: p.id });
+    const outward = unit(cross(sub(side[1]!, side[0]!), n)).map((v) => v * turning) as Vec3;
+    out.push({ points: side, fill: shade(colour, lit(outward) * 0.92, mono), stroke, width: 0.4, part: p.id, normal: outward });
   }
   return out;
 }
@@ -89,11 +94,17 @@ function boltFaces(b: FeJointGeometry['bolts'][number], mono: boolean): Omit<Fac
   if (!b.anchored) heads.push([b.end, add(b.end, axis, cap)]);
   for (const [a, z] of heads) {
     const lo = ring(a, b.headDiameter / 2, 6), hi = ring(z, b.headDiameter / 2, 6);
-    out.push({ points: lo, fill: shade(colour, lit(axis), mono), stroke, width: 0.5, part: b.id }, { points: hi, fill: shade(colour, lit(axis), mono), stroke, width: 0.5, part: b.id });
-    for (let k = 0; k < 6; k++) out.push({ points: [lo[k]!, lo[(k + 1) % 6]!, hi[(k + 1) % 6]!, hi[k]!], fill: shade(colour, lit(sub(lo[k]!, a)), mono), stroke, width: 0.3, part: b.id });
+    out.push({ points: lo, fill: shade(colour, lit(axis), mono), stroke, width: 0.5, part: b.id, normal: [-axis[0], -axis[1], -axis[2]] }, { points: hi, fill: shade(colour, lit(axis), mono), stroke, width: 0.5, part: b.id, normal: axis });
+    for (let k = 0; k < 6; k++) {
+      const side = [lo[k]!, lo[(k + 1) % 6]!, hi[(k + 1) % 6]!, hi[k]!], outward = sub(add(lo[k]!, lo[(k + 1) % 6]!), add(a, a));
+      out.push({ points: side, fill: shade(colour, lit(outward), mono), stroke, width: 0.3, part: b.id, normal: outward });
+    }
   }
   const lo = ring(b.head, b.diameter / 2, 8), hi = ring(b.end, b.diameter / 2, 8);
-  for (let k = 0; k < 8; k++) out.push({ points: [lo[k]!, lo[(k + 1) % 8]!, hi[(k + 1) % 8]!, hi[k]!], fill: shade(colour, lit(sub(lo[k]!, b.head)), mono), stroke: 'none', width: 0, part: b.id });
+  for (let k = 0; k < 8; k++) {
+    const outward = sub(add(lo[k]!, lo[(k + 1) % 8]!), add(b.head, b.head));
+    out.push({ points: [lo[k]!, lo[(k + 1) % 8]!, hi[(k + 1) % 8]!, hi[k]!], fill: shade(colour, lit(outward), mono), stroke: 'none', width: 0, part: b.id, normal: outward });
+  }
   return out;
 }
 
@@ -102,9 +113,12 @@ function weldFaces(geometry: FeJointGeometry, mono: boolean, fill?: (id: string)
   const stroke = mono ? '#222' : '#1d2731', out: Omit<Face, 'depth'>[] = [];
   for (const solid of weldSolids(geometry)) {
     const colour = solid.kind === 'butt' ? BUTT : STEEL[3]!;
+    const all = solid.sections.flat(), middle = all.reduce<Vec3>((m, p) => add(m, p, 1 / all.length), [0, 0, 0]);
     for (const points of weldFacesOf(solid)) {
-      const n = cross(sub(points[1]!, points[0]!), sub(points[2]!, points[0]!));
-      out.push({ points, fill: fill?.(solid.id) ?? shade(colour, lit(n), mono), stroke, width: 0.25, part: solid.id });
+      const raw = cross(sub(points[1]!, points[0]!), sub(points[2]!, points[0]!));
+      const centre = points.reduce<Vec3>((m, p) => add(m, p, 1 / points.length), [0, 0, 0]);
+      const n = dot(raw, sub(centre, middle)) < 0 ? ([-raw[0], -raw[1], -raw[2]] as Vec3) : raw;
+      out.push({ points, fill: fill?.(solid.id) ?? shade(colour, lit(n), mono), stroke, width: 0.25, part: solid.id, normal: n });
     }
   }
   return out;
@@ -118,13 +132,15 @@ function blockFaces(b: NonNullable<FeJointGeometry['block']>, mono: boolean): Om
     [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]],
     [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]],
   ];
+  const middle = add(b.origin, a3, -d / 2);
   return faces.map((f) => {
     const points = f.map(([i, j, k]) => corner(i, j, k));
-    return { points, fill: mono ? '#cfcfcf' : '#c9c3b8', stroke: mono ? '#444' : '#6b655c', width: 0.5, part: 'block', opacity: 0.55 };
+    const normal = sub(points.reduce<Vec3>((m, p) => add(m, p, 1 / points.length), [0, 0, 0]), middle);
+    return { points, fill: mono ? '#cfcfcf' : '#c9c3b8', stroke: mono ? '#444' : '#6b655c', width: 0.5, part: 'block', opacity: 0.55, normal };
   });
 }
 
-interface Frame { toScreen: (p: Vec3) => [number, number]; depth: (p: Vec3) => number; scale: number }
+interface Frame { toScreen: (p: Vec3) => [number, number]; depth: (p: Vec3) => number; toward: Vec3; scale: number }
 
 /** Fit the points into the figure with a margin, as seen from `from`; a viewpoint's span and target frame it instead. */
 function frameOf(points: Vec3[], from: Vec3, style: FigureStyle, view?: Viewpoint, margin = 0.08): Frame {
@@ -138,13 +154,11 @@ function frameOf(points: Vec3[], from: Vec3, style: FigureStyle, view?: Viewpoin
   const w = style.width * (1 - 2 * margin), h = style.height * (1 - 2 * margin);
   const scale = Math.min(w / Math.max(x1 - x0, 1e-6), h / Math.max(y1 - y0, 1e-6));
   const ox = style.width / 2 - ((x0 + x1) / 2) * scale, oy = style.height / 2 + ((y0 + y1) / 2) * scale;
-  return { toScreen: (p) => [ox + dot(p, right) * scale, oy - dot(p, up) * scale], depth: (p) => dot(p, toward), scale };
+  return { toScreen: (p) => [ox + dot(p, right) * scale, oy - dot(p, up) * scale], depth: (p) => dot(p, toward), toward, scale };
 }
 
 function render(faces: Omit<Face, 'depth'>[], marks: Mark[], frame: Frame, style: FigureStyle, extra = ''): string {
-  const placed: Face[] = faces.map((f) => ({ ...f, depth: f.points.reduce((s, p) => s + frame.depth(p), 0) / f.points.length }));
-  placed.sort((a, b) => a.depth - b.depth);
-  const body = placed.map((f) => {
+  const body = paintOrder(faces, frame.toward, frame.toScreen).map((k) => faces[k]!).map((f) => {
     const pts = f.points.map((p) => frame.toScreen(p).map(r2).join(',')).join(' ');
     return `<polygon points="${pts}" fill="${f.fill}" stroke="${f.stroke}" stroke-width="${f.width}"${f.opacity !== undefined ? ` fill-opacity="${f.opacity}"` : ''} stroke-linejoin="round"/>`;
   }).join('');
