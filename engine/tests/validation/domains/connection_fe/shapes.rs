@@ -41,7 +41,7 @@ const UP: [[f64; 3]; 3] = [[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
 fn a_tube_of_flat_facets_bends_as_a_cantilever_of_its_section() {
     let (d, t) = (0.1683, 0.0071);
     let (below, above) = (0.5, 0.7);
-    let pipe = SectionInput::Pipe { d, t };
+    let pipe = SectionInput::Pipe { d, t, turn: 0.5 };
     let load = 5.0;
     let members = vec![member("base", pipe, UP, MemberEnd::End, 0.0, below), member("tip", pipe, UP, MemberEnd::Start, 0.0, above)];
     let input = joint(members, "base", vec![("tip", [0.0, -load, 0.0, 0.0, 0.0, -above * load])]);
@@ -60,8 +60,8 @@ fn a_tube_of_flat_facets_bends_as_a_cantilever_of_its_section() {
 }
 
 fn truss_node() -> JointInput {
-    let chord = SectionInput::Pipe { d: 0.1683, t: 0.0071 };
-    let brace = SectionInput::Pipe { d: 0.0889, t: 0.005 };
+    let chord = SectionInput::Pipe { d: 0.1683, t: 0.0071, turn: 0.5 };
+    let brace = SectionInput::Pipe { d: 0.0889, t: 0.005, turn: 0.5 };
     let along = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     let s = std::f64::consts::FRAC_1_SQRT_2;
     let diagonal = [[s, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, s]];
