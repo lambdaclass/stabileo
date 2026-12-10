@@ -3400,6 +3400,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "bathe-dvorkin-1986",
+      "files": [
+        "engine/tests/benchmarks/bathe_dvorkin_1986.json",
+        "engine/tests/benchmarks/bathe_dvorkin_1986.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Midspan deflection of the Scordelis-Lo roof at its free edge",
+          "unit": "ft",
+          "references": [
+            {
+              "source": "MacNeal & Harder (1985), Finite Elem. Anal. Des. 1(1), 3-20, DOI 10.1016/0168-874X(85)90003-4: the Scordelis-Lo roof reference 0.3024, used by Bathe & Dvorkin (1986)",
+              "location": "engine/tests/benchmarks/bathe_dvorkin_1986.json /references/roof",
+              "value": 0.3024,
+              "unit": "ft"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.01,
+            "justification": "Aitken extrapolation of 8, 16 and 32 divisions with the curved element (observed 3.1e-3).",
+            "evidence": "research/benchmarks/bathe-dvorkin-1986/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bathe_dvorkin_1986.rs",
+              "pattern": "err\\(aitken,\\s*roof_ref\\),\\s*(1e\\-2)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The reference is a published value; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds bathe-dvorkin-1986"
+          }
+        }
+      ]
     }
   ]
 }

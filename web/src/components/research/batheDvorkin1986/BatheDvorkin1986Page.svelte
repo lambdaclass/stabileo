@@ -71,7 +71,7 @@
   function changed() { rows = []; recompute(); }
 
   function setParams(p: Record<string, number | string | boolean>) {
-    if (typeof p.problem === 'string' && (PROBLEMS as string[]).includes(p.problem)) { problem = p.problem as Problem; changed(); }
+    if (typeof p.problem === 'string' && PROBLEMS.some((x) => x === p.problem)) { problem = p.problem as Problem; changed(); }
     if (p.family === 'curved' || p.family === 'mitc4') family = p.family;
   }
 
