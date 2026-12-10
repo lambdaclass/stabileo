@@ -281,6 +281,14 @@
               </div>
               <label class="jw-check" title={t('jointStudy.steel.directional.hint')}><input type="checkbox" checked={!!study.directionalWelds} onchange={(e) => update({ directionalWelds: e.currentTarget.checked })} data-testid="joint-weld-directional" /> {t('jointStudy.steel.directional')}</label>
               <div class="jw-row">
+                <label class="jw-tool" title={t('jointStudy.steel.weldStress.hint')}>{t('jointStudy.steel.weldStress')}
+                  <select value={study.weldStress ?? 'segment'} onchange={(e) => update({ weldStress: e.currentTarget.value === 'peak' ? 'peak' : undefined })} data-testid="joint-weld-stress">
+                    <option value="segment">{t('jointStudy.steel.weldStress.segment')}</option>
+                    <option value="peak">{t('jointStudy.steel.weldStress.peak')}</option>
+                  </select>
+                </label>
+              </div>
+              <div class="jw-row">
                 <NumberField label={t('jointStudy.steel.strainLength')} unit="mm" value={study.strainLength ?? null} auto={0} placeholder={t('jointStudy.steel.strainLength.auto')} title={t('jointStudy.steel.strainLength.hint')} onchange={(v) => update({ strainLength: v !== null && v > 0 ? v : undefined })} testid="joint-strain-length" />
               </div>
             </details>

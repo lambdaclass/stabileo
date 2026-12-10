@@ -113,7 +113,7 @@ const GROUPS: { key: string; kinds: FeCheck['kind'][] }[] = [
   { key: 'plates', kinds: ['plateStrain'] },
   { key: 'bolts', kinds: ['boltTension', 'boltShear', 'boltTensionWithShear', 'slip'] },
   { key: 'bearing', kinds: ['bearing', 'boltTearOut'] },
-  { key: 'welds', kinds: ['weldStrain', 'weldStress'] },
+  { key: 'welds', kinds: ['weldStrain', 'weldStress', 'weldNormal'] },
   { key: 'concrete', kinds: ['concreteCrushing'] },
   { key: 'anchors', kinds: ['anchorFriction', 'anchorBreakout', 'anchorPullout', 'anchorSideBlowout', 'anchorShearBreakout', 'anchorPryout', 'anchorInteraction'] },
   { key: 'detailing', kinds: ['boltSpacing', 'boltEdge', 'boltEdgeMax', 'boltSpacingMax', 'weldSizeMin', 'weldSizeMax', 'boltRoot'] },
