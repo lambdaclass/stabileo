@@ -971,6 +971,63 @@ pub fn analyze_joint(input: &JointInput) -> Result<JointResult, String> {
 }
 
 /// As `analyze_joint`, telling how far it has got.
+/// The connection of a joint loaded with one combination: each member's end forces on its stub,
+/// those of the member it bears on kept apart as what its support should give back, and the
+/// moment a stub with its rotations held takes at its far end withheld.
+type Loaded = (ConnectionInput, ([f64; 3], [f64; 3]), Vec<[f64; 3]>);
+
+fn loaded(input: &JointInput, assembly: &Assembly, case: &CaseInput, bearing: Option<usize>) -> Loaded {
+    let mut connection = assembly.connection.clone();
+    let mut expected = ([0.0; 3], [0.0; 3]);
+    let mut withheld = vec![[0.0; 3]; input.members.len()];
+    for forces in &case.forces {
+        let index = input.members.iter().position(|m| m.id == forces.member).expect("validated");
+        let (force, moment) = end_load(&input.members[index], &forces.forces, assembly.members[index].1);
+        let axes = &connection.ends[index].axes;
+        let local = |v: [f64; 3]| -> [f64; 3] { std::array::from_fn(|a| dot(&axes[a], &v)) };
+        if Some(index) == bearing {
+            expected = (local(force), local(moment));
+        } else if input.members[index].rotations_held {
+            withheld[index] = local(moment);
+            connection.loads.push(EndLoadInput { end: forces.member.clone(), force: local(force), moment: [0.0; 3] });
+        } else {
+            connection.loads.push(EndLoadInput { end: forces.member.clone(), force: local(force), moment: local(moment) });
+        }
+    }
+    (connection, expected, withheld)
+}
+
+/// The modes of buckling of a joint under one combination: the elastic state its forces bring it
+/// to, and the first modes from there, each with the multiple of the forces at which it starts.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CaseBuckling {
+    pub id: String,
+    pub analysis: ConnectionResult,
+    pub modes: Vec<super::BucklingResult>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JointBuckling {
+    pub geometry: JointGeometry,
+    pub cases: Vec<CaseBuckling>,
+}
+
+/// The first `count` modes of buckling of a joint under each of its combinations (linear
+/// buckling analysis of the elastic joint).
+pub fn buckle_joint(input: &JointInput, count: usize) -> Result<JointBuckling, String> {
+    let assembly = assemble(input)?;
+    let bearing = input.bearing.as_ref().map(|id| input.members.iter().position(|m| &m.id == id).expect("validated"));
+    let mut cases = Vec::with_capacity(input.cases.len());
+    for case in &input.cases {
+        let (connection, _, _) = loaded(input, &assembly, case, bearing);
+        let (analysis, modes) = super::buckle(&connection, count)?;
+        cases.push(CaseBuckling { id: case.id.clone(), analysis, modes });
+    }
+    Ok(JointBuckling { geometry: assembly.geometry, cases })
+}
+
 pub fn analyze_joint_watched(input: &JointInput, tell: &mut dyn FnMut(&JointProgress)) -> Result<JointResult, String> {
     let assembly = assemble(input)?;
     let bearing = input.bearing.as_ref().map(|id| input.members.iter().position(|m| &m.id == id).expect("validated"));
@@ -978,23 +1035,7 @@ pub fn analyze_joint_watched(input: &JointInput, tell: &mut dyn FnMut(&JointProg
     for (k, case) in input.cases.iter().enumerate() {
         let mut at = JointProgress { case: k, cases: input.cases.len(), id: case.id.clone(), multiple: 0.0, up_to: input.limit_up_to.unwrap_or(1.0) };
         tell(&at);
-        let mut connection = assembly.connection.clone();
-        let mut expected = ([0.0; 3], [0.0; 3]);
-        let mut withheld = vec![[0.0; 3]; input.members.len()];
-        for forces in &case.forces {
-            let index = input.members.iter().position(|m| m.id == forces.member).expect("validated");
-            let (force, moment) = end_load(&input.members[index], &forces.forces, assembly.members[index].1);
-            let axes = &connection.ends[index].axes;
-            let local = |v: [f64; 3]| -> [f64; 3] { std::array::from_fn(|a| dot(&axes[a], &v)) };
-            if Some(index) == bearing {
-                expected = (local(force), local(moment));
-            } else if input.members[index].rotations_held {
-                withheld[index] = local(moment);
-                connection.loads.push(EndLoadInput { end: forces.member.clone(), force: local(force), moment: [0.0; 3] });
-            } else {
-                connection.loads.push(EndLoadInput { end: forces.member.clone(), force: local(force), moment: local(moment) });
-            }
-        }
+        let (connection, expected, withheld) = loaded(input, &assembly, case, bearing);
         let used = |state: &ConnectionResult| checks(input, &assembly, state).iter().filter(|c| c.decides).map(|c| c.ratio).fold(0.0, f64::max);
         let (analysis, limit) = super::analyze_watched(&connection, input.limit_up_to, used, &mut |multiple| {
             at.multiple = multiple;

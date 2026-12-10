@@ -118,6 +118,9 @@ pub struct ShellElement {
     trial_enhanced: [f64; EAS],
     committed: Vec<LayerState>,
     trial: Vec<LayerState>,
+    /// The membrane strains take the rotation of the plate out of its plane, ½·w,x², ½·w,y² and
+    /// w,x·w,y (von Kármán): a plate in compression buckles and its post-buckling is followed.
+    pub geometric: bool,
 }
 
 /// Membrane forces and moments of a section with their tangent, in the order
@@ -147,7 +150,7 @@ impl ShellElement {
         let geometry = Rc::new(Geometry::new(coords)?);
         let layers: Vec<(f64, f64)> = gauss_lobatto(layers).iter().map(|&(zeta, weight)| (0.5 * thickness * zeta, 0.5 * thickness * weight)).collect();
         let n = 4 * layers.len();
-        Ok(ShellElement { nodes, material, thickness, geometry, layers, committed_enhanced: [0.0; EAS], trial_enhanced: [0.0; EAS], committed: vec![LayerState::default(); n], trial: vec![LayerState::default(); n] })
+        Ok(ShellElement { nodes, material, thickness, geometry, layers, committed_enhanced: [0.0; EAS], trial_enhanced: [0.0; EAS], committed: vec![LayerState::default(); n], trial: vec![LayerState::default(); n], geometric: false })
     }
 
     pub fn activate(&self, dofs: &mut DofMap) {
@@ -349,7 +352,21 @@ impl ShellElement {
     /// plane: `v` in total and `dv` since the committed state.
     fn local(&mut self, material: &Material, v: &[f64; 24], dv: &[f64; 24], tangent: Option<TangentKind>, force: &mut [f64; 24], stiffness: &mut [f64]) -> Result<(), String> {
         let geometry = Rc::clone(&self.geometry);
-        let base: [[f64; 6]; 4] = std::array::from_fn(|g| Self::generalized_strain(&geometry.points[g], dv));
+        let mut base: [[f64; 6]; 4] = std::array::from_fn(|g| Self::generalized_strain(&geometry.points[g], dv));
+        let slope = |g: usize, w: &dyn Fn(usize) -> f64| -> [f64; 2] {
+            let p = &geometry.points[g];
+            [(0..4).map(|a| p.dn_dx[a] * w(a)).sum(), (0..4).map(|a| p.dn_dy[a] * w(a)).sum()]
+        };
+        let gradients: [[f64; 2]; 4] = std::array::from_fn(|g| if self.geometric { slope(g, &|a| v[6 * a + 2]) } else { [0.0; 2] });
+        if self.geometric {
+            for g in 0..4 {
+                let [wx, wy] = gradients[g];
+                let [px, py] = slope(g, &|a| v[6 * a + 2] - dv[6 * a + 2]);
+                base[g][0] += 0.5 * (wx * wx - px * px);
+                base[g][1] += 0.5 * (wy * wy - py * py);
+                base[g][2] += wx * wy - px * py;
+            }
+        }
         let (pass, mut kaa_inverse) = self.settle(material, &geometry, &base)?;
         let mut sections = pass.sections;
         if tangent == Some(TangentKind::Elastic) {
@@ -397,6 +414,16 @@ impl ShellElement {
                 let (sj, dj) = (6 * (j / 3) + SHEAR_DOFS[j % 3], 6 * (j / 3) + DRILL_DOFS[j % 3]);
                 force[si] += shear_rigidity * geometry.shear[packed(i, j)] * v[sj];
                 force[di] += drill_rigidity * geometry.drill[packed(i, j)] * v[dj];
+            }
+        }
+        if self.geometric {
+            for g in 0..4 {
+                let point = &geometry.points[g];
+                let (s, [wx, wy]) = (&sections[g].0, gradients[g]);
+                for a in 0..4 {
+                    let (nx, ny) = (point.dn_dx[a], point.dn_dy[a]);
+                    force[6 * a + 2] += point.dv * (s[0] * wx * nx + s[1] * wy * ny + s[2] * (wx * ny + wy * nx));
+                }
             }
         }
         if tangent.is_none() {
@@ -447,7 +474,63 @@ impl ShellElement {
                 stiffness[di * 24 + dj] += drill_rigidity * geometry.drill[packed(i, j)];
             }
         }
+        if self.geometric {
+            let membrane: [[f64; 3]; 4] = std::array::from_fn(|g| [sections[g].0[0], sections[g].0[1], sections[g].0[2]]);
+            Self::add_geometric(&geometry, &membrane, stiffness);
+            for g in 0..4 {
+                let point = &geometry.points[g];
+                let d = &sections[g].1;
+                let [wx, wy] = gradients[g];
+                let bnl: [[f64; 3]; 4] = std::array::from_fn(|a| [wx * point.dn_dx[a], wy * point.dn_dy[a], wx * point.dn_dy[a] + wy * point.dn_dx[a]]);
+                for a in 0..4 {
+                    for b in 0..4 {
+                        let k: f64 = (0..3).map(|r| bnl[a][r] * (0..3).map(|c| d[r][c] * bnl[b][c]).sum::<f64>()).sum();
+                        stiffness[(6 * a + 2) * 24 + 6 * b + 2] += point.dv * k;
+                    }
+                }
+            }
+        }
         Ok(())
+    }
+
+    /// The stiffness the membrane forces at each integration point give the plate's deflection:
+    /// what makes a plate in compression buckle.
+    fn add_geometric(geometry: &Geometry, membrane: &[[f64; 3]; 4], stiffness: &mut [f64]) {
+        for g in 0..4 {
+            let point = &geometry.points[g];
+            let [nxx, nyy, nxy] = membrane[g];
+            for a in 0..4 {
+                for b in 0..4 {
+                    let k = nxx * point.dn_dx[a] * point.dn_dx[b] + nyy * point.dn_dy[a] * point.dn_dy[b] + nxy * (point.dn_dx[a] * point.dn_dy[b] + point.dn_dy[a] * point.dn_dx[b]);
+                    stiffness[(6 * a + 2) * 24 + 6 * b + 2] += point.dv * k;
+                }
+            }
+        }
+    }
+
+    /// The geometric stiffness at the committed state, in global axes.
+    pub fn geometric_stiffness(&self) -> Vec<f64> {
+        let membrane: [[f64; 3]; 4] = self.section_forces().map(|s| [s[0], s[1], s[2]]);
+        let mut local = [0.0; 576];
+        Self::add_geometric(&self.geometry, &membrane, &mut local);
+        let frame = self.geometry.frame;
+        let mut k = vec![0.0; 576];
+        for bi in 0..8 {
+            for bj in 0..8 {
+                for r in 0..3 {
+                    for c in 0..3 {
+                        let mut sum = 0.0;
+                        for q in 0..3 {
+                            for p in 0..3 {
+                                sum += frame[q][r] * local[(3 * bi + q) * 24 + 3 * bj + p] * frame[p][c];
+                            }
+                        }
+                        k[(3 * bi + r) * 24 + 3 * bj + c] = sum;
+                    }
+                }
+            }
+        }
+        k
     }
 
     fn to_local(&self, global: &[f64]) -> [f64; 24] {

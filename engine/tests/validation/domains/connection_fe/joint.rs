@@ -480,6 +480,11 @@ fn the_limit_of_a_joint_is_a_multiple_of_its_forces_that_scales_with_them() {
     assert!((a.factor / b.factor - 1.5).abs() < 0.08, "half as much again leaves that much less: {} against {}", a.factor, b.factor);
     assert_eq!(light.analysis.load_factor, 1.0, "the state reported is the one under the forces given");
     assert!(light.utilization < 1.0);
+    let followed: Vec<f64> = light.analysis.history.iter().map(|h| h.load_factor).collect();
+    assert!(followed.windows(2).all(|w| w[0] < w[1]), "the history runs on through the search for the limit: {followed:?}");
+    assert!(followed.iter().any(|&f| (f - 1.0).abs() < 1e-9) && (followed.last().unwrap() - a.factor).abs() < 0.11 * (4.0 - 1.0), "up to the limit: {followed:?} against {}", a.factor);
+    let pulled_end = |h: &dedaliano_engine::fem::connection::result::HistoryPoint| h.ends.iter().map(|e| e[0].abs() + e[1].abs() + e[2].abs()).sum::<f64>();
+    assert!(light.analysis.history.windows(2).all(|w| pulled_end(&w[1]) > pulled_end(&w[0])), "the ends go on moving as the forces grow");
 
     let failing = pulled(a.factor * 1.2);
     let limit = failing.limit.unwrap();
@@ -661,4 +666,61 @@ fn the_directional_strength_of_a_fillet_raises_it_by_half_across_its_axis() {
     let flange = "beam/topFlange>upper/topFlange";
     let (sp, sa) = (stress(&p, flange), stress(&a, flange));
     assert!(sa < sp / 1.4 && sa > sp / 1.55, "a flange weld pulled across its axis reads about two thirds as much with the directional strength: {sa} against {sp}");
+}
+
+fn first_mode(b: &JointBuckling) -> f64 {
+    b.cases[0].modes.first().expect("a mode of buckling").factor
+}
+
+#[test]
+fn a_welded_joint_buckles_far_beyond_its_forces() {
+    let input = welded_joint(reference_forces());
+    let factor = first_mode(&joint::buckle_joint(&input, 2).unwrap());
+    assert!(factor > 5.0 && factor.is_finite(), "rolled sections and an end plate this stocky buckle far beyond the forces: {factor}");
+    let b = joint::buckle_joint(&input, 2).unwrap();
+    let mode = &b.cases[0].modes[0];
+    assert_eq!(mode.plates.len(), b.cases[0].analysis.plates.len());
+    assert!(mode.plates.iter().zip(&b.cases[0].analysis.plates).all(|(m, p)| m.len() == p.nodes.len()));
+}
+
+#[test]
+fn a_joint_turned_in_space_buckles_at_the_same_multiple() {
+    let input = welded_joint(reference_forces());
+    let (c, s) = (0.7_f64.cos(), 0.7_f64.sin());
+    let turn = |p: [f64; 3]| [c * p[0] - s * p[1], s * p[0] + c * p[1], p[2]];
+    let (factor, turned) = (first_mode(&joint::buckle_joint(&input, 2).unwrap()), first_mode(&joint::buckle_joint(&placed(&input, turn, [1.0, -3.0, 2.0]), 2).unwrap()));
+    assert!((turned - factor).abs() < 1e-3 * factor, "turned in space: {turned} against {factor}");
+}
+
+#[test]
+fn the_mirror_image_of_a_joint_buckles_at_the_same_multiple() {
+    let input = welded_joint(reference_forces());
+    let mut mirrored = placed(&input, |p| [p[0], -p[1], p[2]], [0.0; 3]);
+    for case in mirrored.cases.iter_mut() {
+        for member in case.forces.iter_mut() {
+            for k in [1, 3, 5] {
+                member.forces[k] = -member.forces[k];
+            }
+        }
+    }
+    for member in mirrored.members.iter_mut() {
+        member.axes[1] = member.axes[1].map(|c| -c);
+    }
+    let (factor, mirror) = (first_mode(&joint::buckle_joint(&input, 2).unwrap()), first_mode(&joint::buckle_joint(&mirrored, 2).unwrap()));
+    assert!((mirror - factor).abs() < 1e-3 * factor, "mirrored: {mirror} against {factor}");
+}
+
+#[test]
+fn renaming_the_members_of_a_joint_leaves_its_buckling_as_it_is() {
+    let input = welded_joint(reference_forces());
+    let mut renamed = input.clone();
+    renamed.members.reverse();
+    let rename = |id: &mut String| *id = format!("m-{id}");
+    renamed.members.iter_mut().for_each(|m| rename(&mut m.id));
+    rename(renamed.bearing.as_mut().unwrap());
+    for case in renamed.cases.iter_mut() {
+        case.forces.iter_mut().for_each(|f| rename(&mut f.member));
+    }
+    let (factor, named) = (first_mode(&joint::buckle_joint(&input, 2).unwrap()), first_mode(&joint::buckle_joint(&renamed, 2).unwrap()));
+    assert!((named - factor).abs() < 1e-3 * factor, "renamed: {named} against {factor}");
 }

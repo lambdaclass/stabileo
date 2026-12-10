@@ -284,11 +284,14 @@ pub struct OptionsInput {
     /// Factor on the mesh size of the plates that state none: above one for a coarser, quicker model.
     pub mesh_factor: f64,
     pub control: Control,
+    /// The plates follow their deflection out of their plane in their membrane strains
+    /// (geometrically and materially nonlinear analysis): a plate in compression buckles.
+    pub geometric: bool,
 }
 
 impl Default for OptionsInput {
     fn default() -> Self {
-        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() } }
+        OptionsInput { layers: 5, bearing_ring: 0.35, strain_limit: 0.05, mesh_factor: 1.0, control: Control { first_step: 0.2, max_step: 0.25, min_step: 2e-3, max_iterations: 20, tolerance: 1e-4, ..Control::default() }, geometric: false }
     }
 }
 
