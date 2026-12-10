@@ -2265,11 +2265,16 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Exercises Stabileo's linear frame and truss solvers with bar-framework approximations to elastic structures.",
-   "status": "proposed",
+   "relevance": "Hrennikoff's square framework (sides 3at/4, diagonals 3√2at/8, ν = 1/3) on the production 2D truss solver, exact under uniform strain and converging on a plane-stress cantilever against the elasticity solution with exact boundary data. Not the paper's own examples.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "uniform-strain patch",
+    "plane-stress cantilever, four frameworks"
+   ],
+   "implementation": "benchmarks/hrennikoff-1941",
+   "page": "web/src/components/research/hrennikoff1941/HrennikoffPage.svelte",
    "contacts": []
   },
   {

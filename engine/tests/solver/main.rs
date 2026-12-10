@@ -61,6 +61,8 @@ mod cqc_1981;
 mod timoshenko_1921;
 #[path = "../benchmarks/turner_1956.rs"]
 mod turner_1956;
+#[path = "../benchmarks/hrennikoff_1941.rs"]
+mod hrennikoff_1941;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
 #[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]
