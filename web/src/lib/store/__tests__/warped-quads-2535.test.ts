@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, expect, it } from 'vitest';
+import { unifiedPlates } from '../../features';
 import { t } from '../../i18n';
 import { finiteObjectWire, initSolver, input2DToWireObject, input3DToWireObject } from '../../engine/wasm-solver';
 import { tallyRoles } from '../../engine/generators/member-roles';
@@ -36,6 +37,7 @@ it('#2535 uses node IDs for warp containment in the linear WASM export', () => {
   drawQuad(0.1);
   const wire = finiteObjectWire(input3DToWireObject(modelStore.buildSolverInput3D()!));
   wire.nodes = Object.fromEntries(Object.values(wire.nodes).map(node => [`corner-${node.id}`, node]));
+  flatShells(wire);
   expect(() => solve_3d(wire)).toThrow(/SH-WARPED-MITC4/);
 });
 
@@ -43,8 +45,16 @@ it('#2535 uses node IDs for warp containment in the nonlinear WASM export', () =
   drawQuad(0.1);
   const wire = finiteObjectWire(input3DToWireObject(modelStore.buildSolverInput3D()!));
   wire.nodes = Object.fromEntries(Object.values(wire.nodes).map(node => [`corner-${node.id}`, node]));
+  flatShells(wire);
   expect(() => solve_pdelta_3d(JSON.stringify(wire), 20, 1e-4)).toThrow(/SH-WARPED-MITC4/);
 });
+
+/** The drawn quad as a flat shell on the wire: with unified plates a warped one is drawn curved and sent as a curved shell. */
+function flatShells(wire: object) {
+  const w = wire as { quads?: Record<string, unknown>; curvedShells?: Record<string, unknown> };
+  w.quads = { ...w.quads, ...w.curvedShells };
+  w.curvedShells = {};
+}
 
 function frameWithDrawnQuad() {
   const { a, b, c, d } = drawQuad(0.1);
@@ -79,7 +89,7 @@ it('#2535 a restored quad is never omitted by a projected 2D analysis', async ()
   expect(modelStore.buildSolverInput(false, 'xz')).toBeNull();
 });
 
-it('#2535 contains the drawn flat formulation in PRO through both store solves and restore', async () => {
+it.runIf(!unifiedPlates())('#2535 contains the drawn flat formulation in PRO through both store solves and restore', async () => {
   drawQuad(0.1);
   expect(modelStore.solve3D(false, false, true)).toBe(warpedRefusal());
   modelStore.restore(modelStore.snapshot());
@@ -173,7 +183,7 @@ it('#2535 sends generated quad data through the same PRO warp check', () => {
   expect(modelStore.solve3D(false, false, true)).toBe(warpedRefusal());
 });
 
-it('#2535 contains the same drawn quad in the nonlinear store paths', async () => {
+it.runIf(!unifiedPlates())('#2535 contains the same drawn quad in the nonlinear store paths', async () => {
   const { a, b } = drawQuad(0.1);
   const member = modelStore.addElement(a, b, 'truss');
   modelStore.updateElement(member, { behaviour: 'tensionOnly' });
