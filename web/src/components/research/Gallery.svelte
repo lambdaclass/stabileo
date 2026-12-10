@@ -34,8 +34,8 @@
   const { stabileoPapers, externalCatalogue } = partitionCatalogue(papers.filter((p) => !EXPERIMENTS.some((e) => e.paperId === p.id)));
 
   let query = $state<ResearchQuery>({ ...NO_RESEARCH_QUERY });
-  let searchInput = $state<HTMLInputElement>();
   const filtering = $derived(!isDefaultResearchQuery(query));
+  const narrowing = $derived(!!(query.text.trim() || query.field || query.status || query.decade));
   const q = $derived(searchStrings());
   const paperText = (p: Paper) => [p.crossref.title, ...p.crossref.authors, p.crossref.venue ?? '', p.doi, p.area, fieldName(p.area), statusName(p.status), ...(p.keywords ?? [])];
   const runView = ({ e, p }: (typeof run)[number]): Searchable => ({ id: p.id, title: cardTitle(e), year: p.crossref.year, field: p.area, statuses: [p.status, 'interactive'], text: [cardHook(e), ...paperText(p)] });
@@ -95,9 +95,6 @@
   }
 
   onMount(() => {
-    const early = document.querySelector<HTMLInputElement>('#prerender [data-testid="research-search"]');
-    if (early?.value) query.text = early.value;
-    if (early && document.activeElement === early) requestAnimationFrame(() => searchInput?.focus());
     followHash();
     addEventListener('hashchange', followHash);
     return () => removeEventListener('hashchange', followHash);
@@ -122,7 +119,7 @@
       <label class="bt-search">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
         <span class="sr-only">{q.label}</span>
-        <input type="search" bind:this={searchInput} bind:value={query.text} placeholder={q.placeholder} data-testid="research-search" />
+        <input type="search" bind:value={query.text} placeholder={q.placeholder} data-testid="research-search" />
       </label>
       <select bind:value={query.field} aria-label={q.field} data-testid="research-field">
         <option value="">{q.allFields}</option>
@@ -143,7 +140,7 @@
         <option value="title">{q.title}</option>
       </select>
     </div>
-    {#if filtering}
+    {#if narrowing}
       <p class="bt-count rs-g-count" aria-live="polite" data-testid="research-count">
         {fill((activeTab === 'own' ? ownCount : literatureCount) === 1 ? q.resultsOne : q.resultsMany, activeTab === 'own' ? ownCount : literatureCount)}
         {#if (activeTab === 'own' ? literatureCount : ownCount) > 0}<button type="button" class="bt-clear rs-g-other" onclick={() => select(activeTab === 'own' ? 'literature' : 'own')}>{fill(q.otherTab, activeTab === 'own' ? literatureCount : ownCount)}</button>{/if}
@@ -165,10 +162,10 @@
           onkeydown={onTabKey}
         >
           {#if tab === 'own'}
-            <span class="rs-g-tab-name">{o.tabOwn} ({filtering ? ownCount : stabileoPapers.length + 1})</span>
+            <span class="rs-g-tab-name">{o.tabOwn} ({narrowing ? ownCount : stabileoPapers.length + 1})</span>
             <span class="rs-g-tab-note">{o.tabOwnNote.replace('{n}', String(stabileoPapers.length))}</span>
           {:else}
-            <span class="rs-g-tab-name">{o.tabLiterature} ({filtering ? literatureCount : o.tabLiteratureCount.replace('{n}', String(run.length))})</span>
+            <span class="rs-g-tab-name">{o.tabLiterature} ({narrowing ? literatureCount : o.tabLiteratureCount.replace('{n}', String(run.length))})</span>
             <span class="rs-g-tab-note">{o.tabCatalogueNote.replace('{n}', String(externalCatalogue.length))}</span>
           {/if}
         </button>
@@ -217,7 +214,7 @@
       {/if}
 
       {#if shown.length}<h2 class="rs-g-h2" id="catalogue">{s.catalog}</h2>{/if}
-      {#if filtering && !literatureCount}<p class="bt-empty" data-testid="research-empty">{q.noMatch}</p>{/if}
+      {#if narrowing && !literatureCount}<p class="bt-empty" data-testid="research-empty">{q.noMatch}</p>{/if}
       <ul class="rs-g-list">
         {#each shown as p (p.id)}
           <li class="rs-g-card">
@@ -282,7 +279,7 @@
             <button type="button" class="rs-g-interactive-toggle" class:on={interactiveOnly} aria-pressed={interactiveOnly} onclick={() => (interactiveOnly = !interactiveOnly)}>{statusName('interactive')} ({ownInteractiveCount})</button>
           </div>
         </div>
-        {#if filtering && !ownCount}<p class="bt-empty">{q.noMatch}</p>{/if}
+        {#if narrowing && !ownCount}<p class="bt-empty">{q.noMatch}</p>{/if}
         <ul class="rs-g-own-list">
           {#each ownShown as p (p.id)}
             {@const t = STABILEO_PAPERS[p.id].track}

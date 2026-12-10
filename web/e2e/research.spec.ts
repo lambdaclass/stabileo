@@ -632,9 +632,8 @@ test('@smoke the research search finds papers by name, author, field, status and
 
   await search.fill('Kiureghian');
   const byAuthor = papers.filter((p) => p.crossref.authors.some((a) => a.includes('Kiureghian'))).length;
-  await expect.poll(async () => (await bylines()).length).toBeGreaterThanOrEqual(byAuthor);
-  expect((await bylines()).every((b) => b.includes('Kiureghian'))).toBe(true);
-  await expect(page.getByTestId('research-count')).toContainText(String((await cards.count()) + (await page.locator('#literature .rs-g-list > li').count())));
+  await expect.poll(async () => { const b = await bylines(); return b.length >= byAuthor && b.length < papers.length && b.every((x) => x.includes('Kiureghian')); }).toBe(true);
+  await expect.poll(async () => (await page.getByTestId('research-count').innerText()).includes(String((await cards.count()) + (await page.locator('#literature .rs-g-list > li').count())))).toBe(true);
 
   await search.fill('');
   const field = papers[0].area;

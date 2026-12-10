@@ -11,27 +11,36 @@ export function stickyPane(node: HTMLElement) {
   const target: EventTarget = scroller === document.scrollingElement ? window : scroller;
   let last = scroller.scrollTop;
   let top = GAP;
+  let sticky = false;
+  let frame = 0;
   const place = () => {
-    if (getComputedStyle(node).position !== 'sticky') {
-      node.style.removeProperty('top');
-      last = scroller.scrollTop;
+    frame = 0;
+    const y = scroller.scrollTop;
+    if (!sticky) {
+      last = y;
       return;
     }
     const lowest = Math.min(GAP, scroller.clientHeight - node.offsetHeight - GAP);
-    const y = scroller.scrollTop;
     top = Math.max(lowest, Math.min(GAP, top - (y - last)));
     last = y;
     node.style.top = `${top}px`;
   };
-  const resize = new ResizeObserver(place);
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(place); };
+  const measure = () => {
+    sticky = getComputedStyle(node).position === 'sticky';
+    if (!sticky) node.style.removeProperty('top');
+    place();
+  };
+  const resize = new ResizeObserver(measure);
   resize.observe(node);
   resize.observe(scroller);
-  target.addEventListener('scroll', place, { passive: true });
-  place();
+  target.addEventListener('scroll', schedule, { passive: true });
+  measure();
   return {
     destroy() {
       resize.disconnect();
-      target.removeEventListener('scroll', place);
+      target.removeEventListener('scroll', schedule);
+      if (frame) cancelAnimationFrame(frame);
     },
   };
 }

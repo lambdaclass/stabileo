@@ -243,7 +243,7 @@
   outline-offset: 2px;
 }
 
-@media (min-width: 1120px) and (not (any-pointer: coarse)) {
+@media (min-width: 1120px) and (any-pointer: fine) {
   .landing.research input[type='range']::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; }
   .landing.research input[type='range']::-moz-range-thumb { width: 16px; height: 16px; }
 }
