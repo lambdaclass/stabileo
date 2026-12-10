@@ -247,6 +247,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bathe-2000',
   },
   {
+    paperId: 'zienkiewicz-zhu-1987', path: '/research/benchmarks/zienkiewicz-zhu-1987',
+    name: 'How wrong is the mesh?', hook: "Stabileo's own mesh-error estimate against the true error, on a beam and on an L-shaped plate with an infinite corner stress.",
+    thumbnail: 'research-thumbs/zienkiewicz-zhu-1987.svg', thumbnailAlt: 'L-shaped plate meshed toward its re-entrant corner, shaded by the corner stress', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/zienkiewicz-zhu-1987',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
