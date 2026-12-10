@@ -1,5 +1,6 @@
 /**
  * The PRO examples written as model code, solved as the gallery loads them, against baselines.
+ * The generated buildings mesh their plates first and are held in `building-examples-*.test.ts`.
  *
  * Each is loaded through its catalogue card (so with the combinations the card builds), solved
  * with every combination, and its maxima and statics are held to `baselines/<id>.json`. The
@@ -22,7 +23,7 @@ import { publishCombinations3D } from '../../../store/active-results';
 import { currentWorkbookSheets } from '../../../store/project-workbook';
 import { PRO_EXAMPLES } from '../../../data/pro-examples';
 import { expectBaseline } from '../../__tests__/result-baseline';
-import { CODE_EXAMPLES } from '../index';
+import { CODE_EXAMPLES, GENERATED_BUILDING_FILES } from '../index';
 
 const BASELINES = fileURLToPath(new URL('../baselines/', import.meta.url));
 
@@ -32,7 +33,7 @@ beforeAll(async () => { await initSolver(); setLocale('es'); });
 afterAll(() => setLocale('en'));
 beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); });
 
-describe.each(Object.keys(CODE_EXAMPLES))('%s', (id) => {
+describe.each(Object.keys(CODE_EXAMPLES).filter((id) => !(id in (GENERATED_BUILDING_FILES ?? {}))))('%s', (id) => {
   it('solves every combination, closes its statics and matches its baseline', async () => {
     await PRO_EXAMPLES.find((e) => e.id === id)!.load();
     const r = modelStore.solveCombinations3D(true, false, true);
