@@ -288,7 +288,7 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | 'joint' | BridgeJob;
+type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | 'joint' | 'ground' | BridgeJob;
 
 function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
   const pw = target ?? defaultWorker();
@@ -487,6 +487,16 @@ export async function jointCasesInWorkers(
     while (waiting() && pool.includes(pw)) await run(pw);
   }));
   if (waiting()) throw new Error('The solver workers stopped before the joint was analysed');
+}
+
+/**
+ * Analyse a ground model by finite elements (the engine's `analyze_soil` input as JSON) on a
+ * worker, off the page's thread.
+ * @throws PoolUnavailableError when Workers are unavailable: the caller analyses on its own thread
+ */
+export async function groundInWorker(json: string): Promise<string> {
+  await ensurePool();
+  return runJob('ground', json);
 }
 
 export interface NonlinearSolveOptions {

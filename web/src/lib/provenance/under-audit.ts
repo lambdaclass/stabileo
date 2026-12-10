@@ -38,7 +38,7 @@ export const AUTO_LOAD_AUDIT_FEATURES = {
 export const DESIGN_AUDIT_FEATURES = {
   prepare: null, designData: null, plan: 'rc-design', frame: 'rc-design', column: 'rc-design',
   wall: 'rc-design', slab: 'rc-design', joist: 'rc-design', footing: 'rc-design', seismic: 'rc-seismic',
-  joint: 'rc-design', levels: 'rc-design', list: 'rc-design', steel: null, connections: null, steelInventory: null, jointFe: null,
+  joint: 'rc-design', levels: 'rc-design', list: 'rc-design', steel: null, connections: null, steelInventory: null, jointFe: null, groundFe: null,
   report: 'rc-design', geometry: null, materials: null, special: 'rc-design', stairs: 'rc-design',
   pt: 'rc-design', elements: 'rc-design', fire: 'rc-design', codes: null, detailing: 'rc-detailing',
   budget: null, collab: null, arch: null, site: null, sheets: 'rc-sheets', listings: 'rc-detailing', documents: 'rc-detailing',
