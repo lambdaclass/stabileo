@@ -134,6 +134,7 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
     'lib/store/spectral-cases.ts solveModal3D',
   ]);
   expect([...bindings].sort()).toEqual([
+    'components/research/bathe2000/case.ts',
     'components/research/batheDvorkin1986/case.ts',
     'components/research/bucalem1993/case.ts',
     'components/research/chapelle1998/case.ts',
