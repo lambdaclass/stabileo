@@ -142,6 +142,7 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
     'components/research/bucalem1993/case.ts',
     'components/research/chapelle1998/case.ts',
     'components/research/kane2014/case.ts',
+    'components/research/zheng2014/case.ts',
     'components/research/zienkiewiczZhu1987/case.ts',
     'lib/engine/nonlinear-worker-session.ts',
     'lib/engine/solver-worker.ts',
