@@ -64,6 +64,7 @@
     "/research/benchmarks/maxwell-1864",
     "/research/benchmarks/menun-der-kiureghian-1998",
     "/research/benchmarks/menun-der-kiureghian-2000",
+    "/research/benchmarks/menun-der-kiureghian-2000b",
     "/research/benchmarks/michell-1904",
     "/research/benchmarks/navier-plate",
     "/research/benchmarks/newmark-1959",
@@ -213,7 +214,8 @@
     "/research/benchmarks/schek-1974",
     "/research/benchmarks/michell-1904",
     "/research/benchmarks/gilbert-2003",
-    "/research/benchmarks/strogatz-2005"
+    "/research/benchmarks/strogatz-2005",
+    "/research/benchmarks/menun-der-kiureghian-2000b"
   ],
   "researchLocales": {
     "/research": [
@@ -694,6 +696,16 @@
       "zh"
     ],
     "/research/benchmarks/strogatz-2005": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/menun-der-kiureghian-2000b": [
       "en",
       "es",
       "pt",
