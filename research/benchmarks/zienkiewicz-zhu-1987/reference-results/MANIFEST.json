@@ -2,6 +2,6 @@
   "what": "Closed forms behind engine/tests/benchmarks/zienkiewicz_zhu_1987.json: the exponent lambda of the 270-degree corner (root of sin(3 pi lambda / 2) = lambda), the coefficient of Williams' symmetric eigenfunction and its traction residual on the corner faces, the energy norm of the Timoshenko-Goodier cantilever stresses, and the convergence rates theory predicts. Written by ../reference.py. No reference code adapted.",
   "source": "../reference.py and ../README.md",
   "files_sha256": {
-    "closed_form.json": "52635ce62668a727c814f5792543739330633b6505300065d0c928a31f130e4e"
+    "closed_form.json": "f81b87ec8ea4473ac7f7ce2ec36d953f295c600c01e6fc8496e7fd5fabc974c3"
   }
 }
