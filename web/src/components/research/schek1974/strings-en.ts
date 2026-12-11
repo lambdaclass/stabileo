@@ -24,7 +24,7 @@ export const en = {
     "hypar": "Saddle boundary: largest distance from the hyperbolic paraboloid",
     "membrane-order": "Flat boundary: |order − 2| of the centre sag against the membrane",
     "membrane-sag": "Flat boundary, 32 × 32: relative difference from the membrane value",
-    "equilibrium": "Every net: largest equilibrium residual over the nodal load",
+    "equilibrium": "Every net: largest equilibrium residual over the nodal load, or the largest bar force where there is none",
     "edge-cables": "Free edges: edge densities whose inward bow does not shrink",
     "reference": "Free edges: largest difference from the reference script’s own solve",
     "scale": "Free edges: change when every force density is multiplied by 10",

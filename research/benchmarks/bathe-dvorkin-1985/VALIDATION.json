@@ -38,14 +38,14 @@
     {
       "id": "distortion",
       "metric": "clamped thin plate (t/a = 0.001) with every interior node moved by 0.2 h: relative gap to the regular mesh at 64 x 64",
-      "observed": 0.0018067929221685073,
+      "observed": 0.0016700121159474945,
       "passed": true,
       "tolerance": 0.005
     },
     {
       "id": "distortion-order",
       "metric": "the same gap from 32 to 64 divisions: |order - 2| (the distorted mesh converges to the same plate at the same rate)",
-      "observed": 0.025604815812286796,
+      "observed": 0.029629841834278414,
       "passed": true,
       "tolerance": 0.25
     },
@@ -60,17 +60,17 @@
   "observations": {
     "clamped": [
       {
-        "distorted": 0.0012307865563857847,
+        "distorted": 0.0012337665314244477,
         "divisions": 16,
         "regular": 0.0012616707543211957
       },
       {
-        "distorted": 0.0012554465206973714,
+        "distorted": 0.0012561492649527742,
         "divisions": 32,
         "regular": 0.001264423976523881
       },
       {
-        "distorted": 0.0012628284334535984,
+        "distorted": 0.0012630014767983355,
         "divisions": 64,
         "regular": 0.0012651142328953284
       }

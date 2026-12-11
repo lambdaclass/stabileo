@@ -25,7 +25,7 @@ export const hu: Strings = {
     "hypar": "Nyeregperem: legnagyobb távolság a hiperbolikus paraboloidtól",
     "membrane-order": "Sík perem: a középső lehajlás |rend − 2| értéke a membránhoz képest",
     "membrane-sag": "Sík perem, 32 × 32: relatív eltérés a membránértéktől",
-    "equilibrium": "Minden háló: legnagyobb egyensúlyi maradék a csomóponti teherhez képest",
+    "equilibrium": "Minden háló: legnagyobb egyensúlyi maradék a csomóponti teherhez, teher nélkül a legnagyobb rúderőhöz képest",
     "edge-cables": "Szabad szegélyek: szegélysűrűségek, amelyeknél a befelé hajlás nem csökken",
     "reference": "Szabad szegélyek: legnagyobb eltérés a referencia-szkript saját megoldásától",
     "scale": "Szabad szegélyek: változás, ha minden erősűrűséget 10-zel szorzunk",

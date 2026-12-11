@@ -25,7 +25,7 @@ export const pt: Strings = {
     "hypar": "Borda em sela: maior distância ao paraboloide hiperbólico",
     "membrane-order": "Borda plana: |ordem − 2| da flecha central contra a membrana",
     "membrane-sag": "Borda plana, 32 × 32: diferença relativa em relação ao valor de membrana",
-    "equilibrium": "Toda rede: maior resíduo de equilíbrio sobre a carga nodal",
+    "equilibrium": "Toda rede: maior resíduo de equilíbrio sobre a carga nodal, ou sobre a maior força de barra se não houver carga",
     "edge-cables": "Bordas livres: densidades de borda cujo arqueamento para dentro não diminui",
     "reference": "Bordas livres: maior diferença para o cálculo próprio do script de referência",
     "scale": "Bordas livres: mudança ao multiplicar todas as densidades de força por 10",

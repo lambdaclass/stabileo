@@ -659,13 +659,13 @@ papers:
   complexity: low
   relevance: Six pin-jointed plane frames on the production truss solver, counted through the rank of their
     equilibrium matrix (states of self-stress and mechanisms), including the collinear exception; the
-    solver refuses exactly the mechanisms, and a Pratt truss deflects as the Maxwell-Mohr sum.
+    solver refuses exactly the mechanisms, and a Howe truss deflects as the Maxwell-Mohr sum.
   status: numerically-validated
   stage: first-version
   reproduced_published_results: false
   benchmarks:
   - six frames, rank of the equilibrium matrix
-  - Maxwell-Mohr deflection of a Pratt truss
+  - Maxwell-Mohr deflection of a Howe truss
   implementation: benchmarks/maxwell-1864
   page: web/src/components/research/maxwell1864/MaxwellPage.svelte
   contacts: []
@@ -890,8 +890,8 @@ papers:
   dependencies: []
   complexity: medium
   relevance: Member adding on Michell's three-point problem up to 5.4 million potential bars, with linear programs
-    solved by an interior point on the engine's sparse Cholesky. It reaches the full ground structure's optimum
-    with under 1 % of the bars, and on the small grid it also runs on the engine's own simplex.
+    solved by an interior point on the engine's sparse Cholesky. At 1/32 its dual certifies the full ground structure's
+    optimum with under 1 % of the bars, and on the small grid it also runs on the engine's own simplex.
   status: numerically-validated
   stage: first-version
   reproduced_published_results: false

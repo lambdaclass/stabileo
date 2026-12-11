@@ -44,7 +44,7 @@
     result = null;
     setTimeout(() => {
       if (id !== run) return;
-      const out = memberAdding(problem);
+      const out = memberAdding(problem, divisions);
       if (id !== run) return;
       busy = false;
       if (out) result = out;

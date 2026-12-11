@@ -85,12 +85,12 @@ export const sags = validation.observations.membrane;
 export function editorModel(net: Net, x: V3[], label: string, loadCase: string, scaleM = 10) {
   const pinned = net.fixed.map((f, k) => (f ? k : -1)).filter((k) => k >= 0);
   const free = net.fixed.map((f, k) => (f ? -1 : k)).filter((k) => k >= 0);
-  const [a, i] = [Math.PI * (0.03 ** 2 - 0.027 ** 2), (Math.PI * (0.03 ** 4 - 0.027 ** 4)) / 4];
+  const [a, iz] = [Math.PI * (0.03 ** 2 - 0.027 ** 2), (Math.PI * (0.03 ** 4 - 0.027 ** 4)) / 4];
   return {
     m: '3d', nm: label, lx: 'zUpStrongAxis', sv: 6, sw: freshStamp(),
     n: x.map((q, k) => [k + 1, q[0] * scaleM, q[1] * scaleM, q[2] * scaleM]),
     mt: [[1, label, 200000, 0.3, 78.5]],
-    sc: [[1, 'CHS 60 × 3', a, i, { iy: i, j: 2 * i }]],
+    sc: [[1, 'CHS 60 × 3', a, iz, { iy: iz, j: 2 * iz }]],
     e: net.edges.map(([u, v], c) => [c + 1, 0, u + 1, v + 1, 1, 1]),
     s: pinned.map((k, i) => [i + 1, k + 1, 'pinned3d']),
     l: free.map((k, i) => ({ type: 'nodal3d', data: { id: i + 1, nodeId: k + 1, fx: 0, fy: 0, fz: -1, mx: 0, my: 0, mz: 0, caseId: 1 } })),

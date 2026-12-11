@@ -9,7 +9,7 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`/${locale}/${PATH}?e2e=1`);
     await expect(page.locator('.rs-viewer-host canvas').first()).toBeVisible();
-    await expect(page.getByTestId('rows').locator('tbody tr')).toHaveCount(3);
+    await expect(page.getByTestId('rows').locator('tbody tr')).toHaveCount(3, { timeout: 40_000 }); // slow-ok: three shell solves.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

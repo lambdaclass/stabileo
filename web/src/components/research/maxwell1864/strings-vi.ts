@@ -16,11 +16,11 @@ export const vi: Strings = {
   observed: "Kết quả",
   tolerance: "Dung sai",
   checkNames: {
-    "count": "Các dàn có s và m, hoặc dof − b = m − s, không khớp với phép đếm",
+    "count": "Các dàn có s và m không khớp với phép đếm",
     "solver": "Các dàn bộ giải giải dù có cơ cấu, hoặc từ chối dù không có",
-    "determinate-ea": "Dàn Pratt: thay đổi nội lực thanh khi nhân EA của một thanh lên 10",
+    "determinate-ea": "Dàn Howe: thay đổi nội lực thanh khi nhân EA của một thanh lên 10",
     "indeterminate-ea": "Hình vuông hai đường chéo: 0,01 chia cho cùng thay đổi đó, vốn phải lớn",
-    "maxwell-mohr": "Dàn Pratt: chuyển vị nút chịu tải so với Σ N n L / EA",
+    "maxwell-mohr": "Dàn Howe: chuyển vị nút chịu tải so với Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Giới hạn",
   limitsText: "Chúng tôi không truy cập được bài báo; các dàn là của chúng tôi. Lõi tính toán từ chối cơ cấu, nên trang vẽ chúng từ không gian không của ma trận tương thích do trang tự tính.",
@@ -31,7 +31,7 @@ export const vi: Strings = {
     "braced": "Một đường chéo",
     "crossed": "Hai đường chéo",
     "collinear": "Thanh thẳng hàng",
-    "pratt": "Dàn Pratt",
+    "pratt": "Dàn Howe",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Tĩnh định: bộ giải cho nội lực các thanh.",

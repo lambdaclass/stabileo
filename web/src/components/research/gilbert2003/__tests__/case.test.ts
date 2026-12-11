@@ -11,7 +11,7 @@ describe('Gilbert 2003 case', () => {
 
   it('reaches the native member-adding result and the full ground structure’s optimum at 1/8', () => {
     const p = threePoint(8);
-    const out = memberAdding(p)!;
+    const out = memberAdding(p, 8)!;
     const native = nativeRuns.find((r) => r.divisionsPerUnit === 8)!;
     expect(out.active).toHaveLength(native.activeBars);
     expect(out.rounds).toHaveLength(native.rounds);

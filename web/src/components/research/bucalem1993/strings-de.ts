@@ -7,7 +7,7 @@ export const de: Strings = {
   paperTitle: "Was der Aufsatz zeigt",
   paperText: "Bucalem und Bathe übertrugen die gemischte Interpolation tensorieller Komponenten (MITC) von der Vierknotenschale auf Elemente mit neun und sechzehn Knoten. Sie banden Membran- und Querschubverzerrungen an gewählte Punkte, sodass die Elemente höherer Ordnung in dünnen Schalen genau bleiben, ohne zu sperren, und schneller konvergieren als das Vierknotenelement.",
   modelTitle: "Das Modell in Stabileo",
-  modelText: "Stabileo hat ein MITC-Element mit neun Knoten, gebaut als ebene Facette: Jedes Element liegt in einer Ebene, die Krümmung kommt aus dem Netz. Die Seite löst damit drei Aufgaben und auf denselben Knoten mit dem Vierknoten-MITC4: eine quadratische Platte unter Druck, gelenkig gelagert mit gehaltener Verdrehung um jede Kante (t/a = 0,01); das Scordelis–Lo-Dach unter Eigengewicht; und den zwischen starren Scheiben gequetschten Zylinder, die beiden letzten aus der Reihe von MacNeal und Harder. Die Seite ruft den WebAssembly-Löser des Rechenkerns direkt auf, weil die typisierte Hülle der App keine Neunknotenschalen trägt.",
+  modelText: "Stabileo hat ein MITC-Element mit neun Knoten, gebaut als ebene Facette: Jedes Element liegt in einer Ebene, die Krümmung kommt aus dem Netz. Die Seite löst damit drei Aufgaben und auf denselben Knoten mit dem Vierknoten-MITC4: eine quadratische Platte unter Druck, gelenkig gelagert mit gehaltener Neigung entlang jeder Kante (t/a = 0,01); das Scordelis–Lo-Dach unter Eigengewicht; und den zwischen starren Scheiben gequetschten Zylinder, die beiden letzten aus der Reihe von MacNeal und Harder. Die Seite ruft den WebAssembly-Löser des Rechenkerns direkt auf, weil die typisierte Hülle der App keine Neunknotenschalen trägt.",
   problems: {
     "plate": "Quadratische Platte",
     "roof": "Scordelis–Lo-Dach",
@@ -50,7 +50,7 @@ export const de: Strings = {
   nodesAxis: "log₁₀ der Knotenzahl",
   errorAxis: "Relativer Fehler",
   exportTitle: "Nach Stabileo übernehmen",
-  exportNote: "PRO hat kein Neunknotenelement, und die Symmetrielager des Viertel-Dachs reisen nicht in einem Link. Daher öffnet sich in PRO die Platte auf denselben Knoten als Vierknotenschalen, mit gelenkigen Rändern und dem Druck auf jedem Viereck, beim Öffnen gelöst.",
+  exportNote: "PRO hat kein Neunknotenelement, und die Symmetrielager des Viertel-Dachs reisen nicht in einem Link. Daher öffnet sich in PRO die Platte auf denselben Knoten als Vierknotenschalen, mit gelenkigen Rändern und dem Druck auf jedem Viereck, beim Öffnen gelöst. Gelenkige Ränder lassen die Neigung entlang des Randes frei, daher fällt die Durchbiegung etwas größer aus als auf der Seite.",
   open: "In Stabileo öffnen",
   exportFailed: "Die Platte konnte nicht in Stabileo geöffnet werden. Versuchen Sie es erneut.",
   loadCase: "Druck auf der Platte",

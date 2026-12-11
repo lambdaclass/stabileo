@@ -11,7 +11,7 @@ export const nl: Strings = {
   octetTruss: "Octet met scharnieren",
   kelvinTruss: "Kelvin met scharnieren",
   findingTitle: "Wat eruit kwam",
-  findingText: "Het octet blijft stijf met scharnierknopen, en stijve knopen voegen slechts 0,04 % stijfheid toe: zijn staven rekken. Zijn modulus groeit als ρ̄^1,0009 en E/(Eₛρ̄) nadert 0,1113 bij groeiend blok, tegen 1/9 van Deshpande, Fleck en Ashby. Het Kelvin-rooster is met scharnieren een mechanisme, zijn modulus groeit als ρ̄^1,998, en het traagheidsmoment van de staven verdubbelen bij gelijke doorsnede verdubbelt zijn stijfheid terwijl die van het octet niet beweegt: zijn staven buigen. Bij ongeveer 0,1 % dichtheid is het octet zo’n zeshonderd keer stijver.",
+  findingText: "Het octet blijft stijf met scharnierknopen, en stijve knopen voegen slechts 0,04 % stijfheid toe: zijn staven rekken. Zijn modulus groeit als ρ̄^1,0009 en E/(Eₛρ̄) nadert 0,1113 bij groeiend blok, tegen 1/9 van Deshpande, Fleck en Ashby. Het Kelvin-rooster is met scharnieren een mechanisme, zijn modulus groeit als ρ̄^1,998, en het traagheidsmoment van de staven verdubbelen bij gelijke doorsnede verdubbelt zijn stijfheid terwijl die van het octet niet beweegt: zijn staven buigen. Bij ongeveer 0,1 % dichtheid is het octet zo’n 240 keer stijver.",
   checksTitle: "Controles",
   checksText: "Geschreven door de native test van de rekenkern.",
   check: "Controle",

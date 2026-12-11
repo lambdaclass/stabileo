@@ -16,7 +16,7 @@ export const fr: Strings = {
   observed: "Observé",
   tolerance: "Tolérance",
   checkNames: {
-    "count": "Torsions (150°, 140°, 160°) dont s et m, ou 3j − b − 6 = m − s, contredisent le comptage",
+    "count": "Torsions (150°, 140°, 160°) dont s et m contredisent le comptage",
     "engine-kinematics": "Torsions où l’analyse cinématique du moteur compte un autre nombre de mécanismes",
     "solver": "Torsions que le solveur résout avec un mécanisme, ou refuse sans",
     "self-stress": "Autocontrainte du noyau contre la forme fermée",

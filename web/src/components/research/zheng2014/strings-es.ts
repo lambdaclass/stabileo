@@ -11,7 +11,7 @@ export const es: Strings = {
   octetTruss: "Octeto articulado",
   kelvinTruss: "Kelvin articulado",
   findingTitle: "Qué salió",
-  findingText: "El octeto sigue rígido con nudos articulados, y los nudos rígidos le suman sólo un 0,04 % de rigidez: sus barras se estiran. Su módulo crece como ρ̄^1,0009, y E/(Eₛρ̄) tiende a 0,1113 al crecer el bloque, frente al 1/9 de Deshpande, Fleck y Ashby. La red de Kelvin es un mecanismo con nudos articulados, su módulo crece como ρ̄^1,998, y duplicar el momento de inercia de las barras con la misma área duplica su rigidez mientras la del octeto no se mueve: sus barras se flexionan. Con alrededor de 0,1 % de densidad el octeto es unas seiscientas veces más rígido.",
+  findingText: "El octeto sigue rígido con nudos articulados, y los nudos rígidos le suman sólo un 0,04 % de rigidez: sus barras se estiran. Su módulo crece como ρ̄^1,0009, y E/(Eₛρ̄) tiende a 0,1113 al crecer el bloque, frente al 1/9 de Deshpande, Fleck y Ashby. La red de Kelvin es un mecanismo con nudos articulados, su módulo crece como ρ̄^1,998, y duplicar el momento de inercia de las barras con la misma área duplica su rigidez mientras la del octeto no se mueve: sus barras se flexionan. Con alrededor de 0,1 % de densidad el octeto es unas 240 veces más rígido.",
   checksTitle: "Controles",
   checksText: "Los escribe el test nativo del motor.",
   check: "Control",

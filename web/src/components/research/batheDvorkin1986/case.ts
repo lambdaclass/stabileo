@@ -1,6 +1,9 @@
 import shared from '../../../../../engine/tests/benchmarks/bathe_dvorkin_1986.json';
 import validation from '../../../../../research/benchmarks/bathe-dvorkin-1986/VALIDATION.json';
+import { refusedKnownIssues } from '../../../lib/engine/known-issues';
 import { freshStamp } from '../shell/editor-link';
+
+const WITHHELD_ISSUE = 798;
 
 export const benchmark = shared;
 export const MESHES = shared.meshes as number[];
@@ -115,11 +118,13 @@ export async function solve(problem: Problem, family: Family, n: number): Promis
   const engine = await import('../../../lib/engine/wasm-solver');
   await engine.initSolver();
   const wasm = await import('../../../lib/wasm/dedaliano_engine.js');
+  await new Promise((resolve) => setTimeout(resolve));
   const shell = build(problem, family, n);
   let raw: Raw;
   try {
     raw = wasm.solve_3d(shell.wire) as Raw;
-  } catch {
+  } catch (e) {
+    if (!refusedKnownIssues(e).some((d) => d.value === WITHHELD_ISSUE)) throw e;
     return { problem, family, n, value: null, u: null };
   }
   const d = [...raw.displacements].sort((p, q) => p.nodeId - q.nodeId);
