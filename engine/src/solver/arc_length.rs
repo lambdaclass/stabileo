@@ -103,6 +103,8 @@ pub struct ArcLengthResult {
     pub final_load_factor: f64,
     pub converged: bool,
     pub total_iterations: usize,
+    #[serde(default)]
+    pub displacement_scale: f64,
 }
 
 /// Displacement control result.
@@ -411,6 +413,7 @@ fn solve_arc_length_contained(input: &ArcLengthInput, start: Option<&super::coro
         final_load_factor: lambda,
         converged: overall_converged,
         total_iterations: total_iters,
+        displacement_scale: displacement_scale.unwrap_or(0.0),
     })
 }
 

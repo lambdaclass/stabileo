@@ -588,7 +588,7 @@ mod tests {
         let diagnostics = check_dense_eigen(&identity, &identity, 2, &valid).unwrap();
         assert_eq!(diagnostics.len(), 4);
         assert!(diagnostics.iter().all(|d| d.severity == Severity::Info));
-        let duplicate = crate::linalg::EigenResult { values: vec![1.0, 1.0], vectors: vec![1.0, 0.0, 1.0, 0.0] };
+        let duplicate = crate::linalg::EigenResult { values: vec![1.0, 1.0], vectors: vec![1.0, 0.5, 0.5, 0.0] };
         let error = check_dense_eigen(&identity, &identity, 2, &duplicate).unwrap_err();
         assert!(error.contains("modal_orthogonality"), "{error}");
 
