@@ -81,6 +81,8 @@ def cmd_presets(_store: StateStore, _args: argparse.Namespace) -> int:
         cost = (
             f"<= ${p.vast_max_dph_usd:.2f}/hr (VRAM >= {p.vast_min_vram_mb // 1000} GB)"
             if p.provider == "vast"
+            else f"${p.input_usd_per_mtok:.2f}/${p.output_usd_per_mtok:.2f} per 1M tok ({p.max_tool_turns} tool turns)"
+            if p.provider == "anthropic"
             else f"${p.input_usd_per_mtok:.2f}/${p.output_usd_per_mtok:.2f} per 1M tok"
             if p.provider == "openrouter"
             else "local endpoint ($0)"
@@ -209,7 +211,7 @@ def cmd_run(lean_root: Path, store: StateStore, args: argparse.Namespace) -> int
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="autoresearch",
-        description="Stabileo Autoresearch prover loop (OpenRouter + Vast.ai Goedel-Prover-V3 / LoopedQwen).",
+        description="Stabileo Autoresearch prover loop (Anthropic Sonnet/Opus tool loop, OpenRouter, and legacy Vast.ai).",
     )
     parser.add_argument("--lean-root", type=Path, default=default_lean_root(), help="Path to lean/ workspace")
     parser.add_argument("--state-dir", type=Path, default=None, help="Override .autoresearch state directory")
@@ -224,7 +226,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_status = sub.add_parser("status", help="Show ON/OFF state, spend, GPU minutes, and solved problems")
     p_status.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
 
-    sub.add_parser("presets", help="List built-in OpenRouter and Vast.ai presets")
+    sub.add_parser("presets", help="List built-in Anthropic, OpenRouter, and legacy Vast.ai presets")
     p_problems = sub.add_parser(
         "problems",
         help="List Lean 4 targets parsed from structlean/OPEN_PROBLEMS.md (or --problems-file)",
@@ -243,7 +245,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_problems.add_argument("--lean-timeout", type=int, default=120, help="Per-stub timeout when using --check-stubs")
 
     p_run = sub.add_parser("run", help="Run compiler-in-the-loop Lean 4 proving with hard budget caps")
-    p_run.add_argument("--preset", choices=sorted(PRESETS), default="vast-goedel-v3-fp8")
+    p_run.add_argument("--preset", choices=sorted(PRESETS), default="anthropic-sonnet-5-5")
     p_run.add_argument(
         "--problems-file",
         type=Path,

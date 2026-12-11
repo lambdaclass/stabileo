@@ -9,6 +9,7 @@ import { DEFAULT_RIBS, seatSlabSystem } from '../slab-systems';
 import { PLANK_TOPPING } from '../slab-ribs';
 import { physicalPlates } from '../../../store/physical-plates';
 import { physicalGroups } from '../../../store/physical';
+import { declare } from '../declare';
 import {
   alignBeamFace, assignType, beamShape, deleteElements, extendBeamTo, joinBeams, moveElements,
   releasedEnds, replaceBeam, setEndReleased, slabsAlong, splitBeamAt, fitEdgeBeams, type Picked,
@@ -194,5 +195,19 @@ describe('moving, deleting and assigning', () => {
     const s = physicalGroups().find((g) => g.name === keep)!;
     expect((s.data as { precast?: { depth: number } }).precast?.depth).toBeCloseTo(0.2, 9);
     expect(physicalPlates().find((p) => p.id === s.id)!.surface.thickness, 'its plate the planks\' diaphragm, the planks members under it').toBeCloseTo(PLANK_TOPPING, 9);
+  });
+});
+
+describe('a beam of a model with no levels', () => {
+  it('is deleted, with nothing to slab again around it', () => {
+    modelStore.clear(); historyStore.clear();
+    const a = modelStore.addNode(0, 0, 3), b = modelStore.addNode(5, 0, 3);
+    const bar = modelStore.addElement(a, b, 'frame');
+    const id = declare('V1', { elements: [bar] }, { kind: 'beam', provenance: 'declared' } as never);
+    expect(modelStore.grid?.levels ?? []).toEqual([]);
+    const beam = physicalGroups().find((g) => g.id === id)!;
+    expect(beamShape(beam)).toBeNull();
+    expect(deleteElements([beam])).toBe(1);
+    expect(modelStore.elements.has(bar)).toBe(false);
   });
 });

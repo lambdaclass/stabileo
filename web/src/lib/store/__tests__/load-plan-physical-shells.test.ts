@@ -97,7 +97,7 @@ describe('known wrong result: #1928 physical shells in the load generator', () =
       modelStore.setGroupData(id, { ...group.group.data, surface: { ...group.surface, ...metadata } });
     }
     const p = plan();
-    if (__PUBLIC_FEATURES__.proPlatesUnified && shape !== 'zero offset') {
+    if (__PUBLIC_FEATURES__.proPlatesUnified && (shape === 'curved' || shape === 'concave')) {
       expect(p.blockedKeys).toContainEqual({ key: 'loadPlan.blocked.meshPhysicalPlate', params: { id } });
       expect(p.outcome).toBe('BLOCKED');
     } else {

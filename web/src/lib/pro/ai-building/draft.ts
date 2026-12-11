@@ -153,11 +153,12 @@ export function addSlabLoads(levels: ReadonlyArray<{ name: string; z: number }>,
   return n;
 }
 
-function bayOf(s: BuildingSpec, members: { quads?: number[]; plates?: number[] }): string | null {
-  const ids = [
+function bayOf(s: BuildingSpec, members: { quads?: number[]; plates?: number[]; nodes?: number[] }): string | null {
+  const shells = [
     ...(members.quads ?? []).flatMap((q) => modelStore.quads.get(q)?.nodes ?? []),
     ...(members.plates ?? []).flatMap((p) => modelStore.plates.get(p)?.nodes ?? []),
   ];
+  const ids = shells.length ? shells : members.nodes ?? [];
   const pts = ids.map((id) => modelStore.nodes.get(id)).filter((n): n is NonNullable<typeof n> => !!n);
   if (pts.length === 0) return null;
   const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;

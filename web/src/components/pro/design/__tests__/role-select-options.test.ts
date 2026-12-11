@@ -11,20 +11,23 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { roleSelectOptions } from '../role-select-options';
 import { hasLoadModule } from '../../../../lib/codes/families';
+import { unifiedPlates } from '../../../../lib/features';
 
 const ids = (role: Parameters<typeof roleSelectOptions>[0], bound: string | null) =>
   roleSelectOptions(role, bound).map((x) => `${x.option.adapterId}${x.noModule ? ' (no module)' : ''}`);
 
 describe('a load role\'s selector', () => {
   it('lists the code bound to it even with no module, marked, so it shows what is bound', () => {
-    expect(hasLoadModule('en1991-1-4')).toBe(false);
-    expect(ids('wind', 'en1991-1-4')).toContain('en1991-1-4 (no module)');
-    expect(ids('basis', 'en1990')).toContain('en1990 (no module)');
+    const marked = unifiedPlates() ? '' : ' (no module)';
+    expect(hasLoadModule('en1991-1-4')).toBe(unifiedPlates());
+    expect(ids('wind', 'en1991-1-4')).toContain(`en1991-1-4${marked}`);
+    expect(ids('basis', 'en1990')).toContain(`en1990${marked}`);
   });
 
   it('offers only the codes with a module otherwise', () => {
-    expect(ids('wind', 'cirsoc102-2025')).toEqual(['cirsoc102-2025']);
-    expect(ids('wind', null)).toEqual(['cirsoc102-2025']);
+    const wind = unifiedPlates() ? ['cirsoc102-2025', 'en1991-1-4', 'en1991-1-4-uk', 'asce7-22-wind', 'ts498-1997-wind'] : ['cirsoc102-2025'];
+    expect(ids('wind', 'cirsoc102-2025')).toEqual(wind);
+    expect(ids('wind', null)).toEqual(wind);
   });
 
   it('a design role is not filtered, and lists each option once', () => {

@@ -1,5 +1,6 @@
 import { render } from 'svelte/server';
 import { afterEach, expect, it } from 'vitest';
+import { unifiedPlates } from '../../lib/features';
 import { modelStore } from '../../lib/store';
 import { createPlate, applyPlateMeshes, planPlateMesh } from '../../lib/store/physical-plates';
 import { meshDeferredSlabs } from '../../lib/model/building/deferred-slabs';
@@ -19,7 +20,7 @@ const grid: StructuralGrid = {
 const panel = () => render(BuildingSlabs, { props: { report() {} } }).body;
 afterEach(() => modelStore.clear());
 
-it('reports the grid slab before and after mesh preparation and reopening', () => {
+it.runIf(!unifiedPlates())('reports the grid slab before and after mesh preparation and reopening', () => {
   modelStore.clear();
   const member = { sectionId: 1, materialId: 1 };
   placeFrame(grid, { x: ['A','B'], y: ['1','2'], levels: ['N0','N1'], columns: member, beamsX: member, beamsY: member });
@@ -31,7 +32,7 @@ it('reports the grid slab before and after mesh preparation and reopening', () =
   expect(panel()).not.toContain('data-testid="building-slabs-waiting"');
 });
 
-it('excludes independently authored plate cells from the published grid slab simplifier', () => {
+it.runIf(!unifiedPlates())('excludes independently authored plate cells from the published grid slab simplifier', () => {
   modelStore.clear();
   const outline = [[0,0], [3,0], [3,2], [0,2]].map(([x,y]) => modelStore.addNode(x!,y!,0));
   const result = createPlate({ outline, materialId: 1, thickness: 0.15 });

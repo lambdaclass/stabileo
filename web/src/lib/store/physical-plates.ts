@@ -251,19 +251,28 @@ const storedKey = (m: { signature: string; footprints?: string }) => m.signature
  */
 /** Take a plate's shells as its current mesh. `original`: they came with the model, no mesher made them (kept when the plate already had a mesh). */
 export function adoptCurrentMesh(id: number, opts: { original?: boolean } = {}): void {
-  const e = plateEntry(id);
-  const f = e ? featuresOf(e) : null;
-  if (!e || !f) return;
-  const cells: number[][] = [], index = new Map<number, number>(), points: Vec3[] = [];
-  const at = (n: number) => { let k = index.get(n); if (k === undefined) { const p = modelStore.nodes.get(n)!; k = points.push([p.x, p.y, p.z ?? 0]) - 1; index.set(n, k); } return k; };
-  const ids = shellIdsOf(e.group);
-  for (const q of ids.quads) { const sh = modelStore.quads.get(q); if (sh) cells.push(sh.nodes.map(at)); }
-  for (const q of ids.plates) { const sh = modelStore.plates.get(q); if (sh) cells.push(sh.nodes.map(at)); }
-  if (!cells.length) return;
-  writeSurface(id, (s) => {
-    const original = s.meshed ? s.meshed.original : opts.original;
-    return { ...s, meshed: { ...withoutFootprints(s.meshed), ...meshedKey(signatureOf(e, f, specOf(e))), cells: cells.length, quality: meshQuality({ points, cells }), ...(original ? { original: true } : {}) } };
+  adoptCurrentMeshes([id], opts);
+}
+
+/** The same for several plates: every one read before any is written, since each write starts the model's shared reading over. */
+export function adoptCurrentMeshes(plates: readonly number[], opts: { original?: boolean } = {}): void {
+  const reads = plates.flatMap((id) => {
+    const e = plateEntry(id);
+    const f = e ? featuresOf(e) : null;
+    if (!e || !f) return [];
+    const cells: number[][] = [], index = new Map<number, number>(), points: Vec3[] = [];
+    const at = (n: number) => { let k = index.get(n); if (k === undefined) { const p = modelStore.nodes.get(n)!; k = points.push([p.x, p.y, p.z ?? 0]) - 1; index.set(n, k); } return k; };
+    const ids = shellIdsOf(e.group);
+    for (const q of ids.quads) { const sh = modelStore.quads.get(q); if (sh) cells.push(sh.nodes.map(at)); }
+    for (const q of ids.plates) { const sh = modelStore.plates.get(q); if (sh) cells.push(sh.nodes.map(at)); }
+    return cells.length ? [{ id, key: meshedKey(signatureOf(e, f, specOf(e))), cells: cells.length, quality: meshQuality({ points, cells }) }] : [];
   });
+  for (const r of reads) {
+    writeSurface(r.id, (s) => {
+      const original = s.meshed ? s.meshed.original : opts.original;
+      return { ...s, meshed: { ...withoutFootprints(s.meshed), ...r.key, cells: r.cells, quality: r.quality, ...(original ? { original: true } : {}) } };
+    });
+  }
 }
 
 /** The type of a node's support when it is a plain one (a type and nothing else). */
@@ -1157,10 +1166,10 @@ function removePlateMesh(id: number, updateNeighbours = true, preserveNodes?: Re
     modelStore.setGroupMembers(id, { ...g.members, nodes: [...loops.outer, ...loops.holes.flat()], quads: [], plates: [] });
     writeSurface(id, (s) => { const { meshed: _m, ...rest } = s; return rest; });
     // A neighbour reads its mesh's nodes against this one's, so taking this one out would put it out of date.
-    for (const x of current) {
+    adoptCurrentMeshes(current.filter((x) => {
       const neighbour = plateEntry(x);
-      if (neighbour && plateStatus(x) === 'stale' && !meshHangsNeighbours(neighbour)) adoptCurrentMesh(x);
-    }
+      return neighbour && plateStatus(x) === 'stale' && !meshHangsNeighbours(neighbour);
+    }));
   });
   return { removedNodes, keptNodes };
 }
@@ -1523,11 +1532,11 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planne
     loadDefsChanged = false;
   };
   const finish = (finished: boolean) => {
-    if (finished) for (const id of new Set([...current, ...meshed])) {
-      if (plateStatus(id) !== 'stale') continue;
+    if (finished) adoptCurrentMeshes([...new Set([...current, ...meshed])].filter((id) => {
+      if (plateStatus(id) !== 'stale') return false;
       const e = plateEntry(id);
-      if (e && !meshHangsNeighbours(e)) adoptCurrentMesh(id);
-    }
+      return e && !meshHangsNeighbours(e);
+    }));
     if (finished) syncLoadDefs();
     const springy = meshed.slice(sprung).filter((id) => plateEntry(id)?.surface.springs);
     sprung = meshed.length;
