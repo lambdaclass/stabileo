@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { nextLimit, stretchWith } from '../progressive-rows.svelte';
+import { nextLimit, stretchOf, stretchWith } from '../progressive-rows.svelte';
 
 function drawn(total: number, onDemandPast: number, endInView: (limit: number) => boolean, first = 30, more = 100): number {
   let limit = first;
@@ -60,6 +60,19 @@ describe('stretchWith', () => {
   });
 });
 
+describe('stretchOf', () => {
+  it('is the stretch asked for while the rows reach its start', () => {
+    expect(stretchOf(0, 330, 8415, 30)).toEqual([0, 330]);
+    expect(stretchOf(8365, 8416, 8415, 30)).toEqual([8365, 8416]);
+  });
+
+  it('starts again from the top, as long, when the rows no longer reach it: not every row at once', () => {
+    expect(stretchOf(8365, 8416, 7000, 30)).toEqual([0, 51]);
+    expect(stretchOf(8365, 8416, 8365, 30)).toEqual([0, 51]);
+    expect(stretchOf(4000, 4010, 20, 30)).toEqual([0, 30]);
+  });
+});
+
 describe('the PRO loads tables', () => {
   const tables = readFileSync(join(__dirname, '../../../components/pro/loads/ProLoadTables.svelte'), 'utf8');
 
@@ -73,9 +86,9 @@ describe('the PRO loads tables', () => {
 describe.each([['nodes', 'ProNodesTab', 'undefined, undefined', 6], ['members', 'ProElementsTab', '30, 40', 8]] as const)('the PRO %s table', (_, file, batch, columns) => {
   const tab = readFileSync(join(__dirname, `../../../components/pro/${file}.svelte`), 'utf8').replaceAll(`colspan="${columns}"`, 'colspan="6"');
 
-  it('draws a stretch of its rows past 300, with a marker at each end and each row under its own index', () => {
+  it('draws a stretch of its rows past 300, with a marker at each end and each row kept under its own index when the stretch moves', () => {
     expect(tab).toContain(`const batches = progressiveRows(() => rows, ${batch}, 300);`);
-    expect(tab).toMatch(/\{#if batches\.before\}<tr use:batches\.top aria-hidden="true"><td colspan="6"><\/td><\/tr>\{\/if\}\n\s*\{#each batches\.rows as row, at\}\n\s*\{@const idx = batches\.offset \+ at\}/);
+    expect(tab).toMatch(/\{#if batches\.before\}<tr use:batches\.top aria-hidden="true"><td colspan="6"><\/td><\/tr>\{\/if\}\n\s*\{#each batches\.rows as row, at \(batches\.offset \+ at\)\}\n\s*\{@const idx = batches\.offset \+ at\}/);
     expect(tab).toMatch(/\{\/each\}\n\s*\{#if batches\.after\}<tr use:batches\.end aria-hidden="true"><td colspan="6"><\/td><\/tr>\{\/if\}/);
   });
 

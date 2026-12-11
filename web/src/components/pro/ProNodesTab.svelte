@@ -299,7 +299,7 @@
       </thead>
       <tbody>
         {#if batches.before}<tr use:batches.top aria-hidden="true"><td colspan="6"></td></tr>{/if}
-        {#each batches.rows as row, at}
+        {#each batches.rows as row, at (batches.offset + at)}
           {@const idx = batches.offset + at}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <tr

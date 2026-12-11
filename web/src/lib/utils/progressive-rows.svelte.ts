@@ -27,6 +27,11 @@ export function nextLimit(limit: number, total: number, more: number, onDemandPa
   return Math.min(total, limit + more);
 }
 
+/** The stretch to draw of `total` rows: `[start, limit)`, or from the top and as long when the rows no longer reach `start`. */
+export function stretchOf(start: number, limit: number, total: number, first: number): [number, number] {
+  return start > 0 && start >= total ? [0, Math.max(first, limit - start)] : [start, limit];
+}
+
 /** The stretch `[start, limit)` that draws row `index`: grown to it when it is near or the table is short, else a batch around it. */
 export function stretchWith(start: number, limit: number, total: number, index: number, more: number, onDemandPast: number): [number, number] {
   if (index >= start && index < limit) return [start, limit];
@@ -60,21 +65,27 @@ export function progressiveLimit(count: () => number, first = FIRST_ROWS, more =
   let start = $state(0);
   let limit = $state(first);
   let endSeen = $state(unwatched);
-  const from = () => (start < count() ? start : 0);
+  const stretch = () => stretchOf(start, limit, count(), first);
+  const from = () => stretch()[0];
+  const upTo = () => stretch()[1];
   $effect(() => {
-    const next = nextLimit(limit, count(), more, onDemandPast, endSeen);
+    const [a, b] = stretch();
+    if (a !== start || b !== limit) { start = a; limit = b; }
+  });
+  $effect(() => {
+    const next = nextLimit(upTo(), count(), more, onDemandPast, endSeen);
     if (next === null) return;
-    const id = requestAnimationFrame(() => { limit = next; });
+    const id = requestAnimationFrame(() => { [start, limit] = [from(), next]; });
     return () => cancelAnimationFrame(id);
   });
   return {
-    get limit(): number { return limit; },
+    get limit(): number { return upTo(); },
     /** The index, over every table in order, of the first row drawn. */
     get offset(): number { return from(); },
     /** Whether rows above the drawn ones are left out. */
     get before(): boolean { return from() > 0; },
     /** Whether rows below the drawn ones are left out. */
-    get after(): boolean { return limit < count(); },
+    get after(): boolean { return upTo() < count(); },
     /** An action for the element after the rows. */
     end: (node: Element) => onScreen(node, (seen) => { endSeen = seen; }),
     /** An action for the element before the rows: coming on screen, it draws a batch above and leaves what was on screen where it was. */
@@ -88,11 +99,11 @@ export function progressiveLimit(count: () => number, first = FIRST_ROWS, more =
     }),
     /** The part of `rows` drawn when `before` rows of the tables above it come first. */
     slice<T>(rows: readonly T[], before = 0): readonly T[] {
-      const a = Math.max(0, from() - before), b = Math.max(0, limit - before);
+      const a = Math.max(0, from() - before), b = Math.max(0, upTo() - before);
       return a === 0 && b >= rows.length ? rows : rows.slice(a, b);
     },
     /** Draw the row at `index` (0-based, over every table in order). */
-    reach(index: number): void { [start, limit] = stretchWith(from(), limit, count(), index, more, onDemandPast); },
+    reach(index: number): void { [start, limit] = stretchWith(from(), upTo(), count(), index, more, onDemandPast); },
   };
 }
 
