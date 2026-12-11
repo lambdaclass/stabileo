@@ -494,7 +494,7 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/batoz-committed.json" research/benchmarks/batoz-1980/VALIDATION.json
       - name: Bathe-Dvorkin 1985 plate series match the shared plate
         run: |
-          python3 research/benchmarks/bathe-dvorkin-1985/reference.py
+          python3 -I research/benchmarks/bathe-dvorkin-1985/reference.py
           git diff --exit-code research/benchmarks/bathe-dvorkin-1985/reference-results/closed-form.json
       - name: Bathe-Dvorkin 1985 production MITC4 checks match the committed VALIDATION.json
         run: |
