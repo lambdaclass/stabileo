@@ -90,7 +90,8 @@ describe('the unoffered dictionaries stay out of the application', () => {
     const src = readFileSync(join(SRC, 'lib/i18n/full-dictionaries.ts'), 'utf8');
     const imported = [...src.matchAll(/from '\.\/locales\/([\w/]+)'/g)].map((m) => m[1]).sort();
     expect(imported).toEqual(['steel/en', 'steel/es', 'steel/pt']);
-    expect(src).toContain("import { es, en, pt } from 'virtual:app-i18n'");
+    const appImports = [...src.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](virtual:app-i18n[^'"]*)['"]/g)].map((m) => m[1]).sort();
+    expect(appImports).toEqual(['virtual:app-i18n/en', 'virtual:app-i18n/es', 'virtual:app-i18n/pt']);
     const course = readFileSync(join(SRC, 'lib/course/course-dictionaries.ts'), 'utf8');
     expect([...course.matchAll(/from '\.\.\/i18n\/locales\/([\w/]+)'/g)].map((m) => m[1]).sort()).toEqual(['steps', 'steps/de', 'steps/fr', 'steps/hu', 'steps/id', 'steps/it', 'steps/ja', 'steps/ko', 'steps/nl', 'steps/pl', 'steps/ru', 'steps/tr', 'steps/vi', 'steps/zh']);
   });
