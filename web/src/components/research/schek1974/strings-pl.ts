@@ -25,7 +25,7 @@ export const pl: Strings = {
     "hypar": "Brzeg siodłowy: największa odległość od paraboloidy hiperbolicznej",
     "membrane-order": "Płaski brzeg: |rząd − 2| ugięcia środka względem membrany",
     "membrane-sag": "Płaski brzeg, 32 × 32: względna różnica od wartości membranowej",
-    "equilibrium": "Każda siatka: największa reszta równowagi względem obciążenia węzła",
+    "equilibrium": "Każda siatka: największa reszta równowagi względem obciążenia węzła lub, bez obciążenia, największej siły w pręcie",
     "edge-cables": "Swobodne krawędzie: gęstości brzegowe, przy których ugięcie do środka nie maleje",
     "reference": "Swobodne krawędzie: największa różnica od własnego rozwiązania skryptu referencyjnego",
     "scale": "Swobodne krawędzie: zmiana po pomnożeniu wszystkich gęstości sił przez 10",

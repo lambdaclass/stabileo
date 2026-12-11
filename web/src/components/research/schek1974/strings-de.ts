@@ -25,7 +25,7 @@ export const de: Strings = {
     "hypar": "Sattelrand: größter Abstand vom hyperbolischen Paraboloid",
     "membrane-order": "Ebener Rand: |Ordnung − 2| des Durchhangs in der Mitte gegenüber der Membran",
     "membrane-sag": "Ebener Rand, 32 × 32: relative Abweichung vom Membranwert",
-    "equilibrium": "Jedes Netz: größtes Gleichgewichtsresiduum, bezogen auf die Knotenlast",
+    "equilibrium": "Jedes Netz: größtes Gleichgewichtsresiduum, bezogen auf die Knotenlast oder, ohne Last, auf die größte Stabkraft",
     "edge-cables": "Freie Ränder: Randdichten, deren Einbauchung nicht kleiner wird",
     "reference": "Freie Ränder: größte Abweichung von der eigenen Lösung des Referenzskripts",
     "scale": "Freie Ränder: Änderung, wenn alle Kraftdichten mit 10 multipliziert werden",
