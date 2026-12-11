@@ -449,6 +449,23 @@ impl EquilibriumMetric {
         }
     }
 
+    pub(crate) fn displacement_product(&self, a: &[f64], b: &[f64]) -> f64 {
+        a.iter()
+            .zip(b)
+            .zip(&self.weights)
+            .take(self.nf)
+            .map(|((a, b), w)| (a * w) * (b * w))
+            .sum()
+    }
+
+    pub(crate) fn displacement_norm(&self, vector: &[f64]) -> f64 {
+        vector
+            .iter()
+            .zip(&self.weights)
+            .take(self.nf)
+            .fold(0.0f64, |norm, (v, w)| norm.hypot(v * w))
+    }
+
     pub(crate) fn relative_increment(&self, previous: &[f64], next: &[f64]) -> f64 {
         if previous.iter().chain(next).any(|v| !v.is_finite()) {
             return f64::INFINITY;

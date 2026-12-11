@@ -246,6 +246,7 @@ fn benchmark_craig_bampton_frequencies() {
                             "CB should keep some interior modes, got {}",
                             cb.n_modes_kept
                         );
+                        assert!(cb.structured_diagnostics.iter().any(|d| d.phase.as_deref().is_some_and(|p| p.starts_with("self_check:modal_orthogonality:"))));
 
                         // Reduced stiffness should be symmetric
                         let nr = cb.n_reduced;
@@ -625,6 +626,7 @@ fn benchmark_reduction_scaled_model() {
         n_modes: 5,
         densities: densities(),
     }).expect("Craig-Bampton (40-elem) must succeed");
+    assert!(cb.structured_diagnostics.iter().any(|d| d.phase.as_deref().is_some_and(|p| p.starts_with("self_check:modal_orthogonality:"))));
     let nr = cb.n_reduced;
     for i in 0..nr {
         assert!(cb.k_reduced[i * nr + i] > 0.0, "CB K diag[{}] not positive", i);

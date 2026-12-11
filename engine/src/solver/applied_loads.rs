@@ -1,6 +1,83 @@
 use crate::types::*;
 use std::collections::HashMap;
 
+pub(super) fn scale_2d(input: &SolverInput, factor: f64) -> SolverInput {
+    let mut model = input.clone();
+    for load in &mut model.loads {
+        match load {
+            SolverLoad::Nodal(n) => {
+                n.fx *= factor;
+                n.fz *= factor;
+                n.my *= factor;
+            }
+            SolverLoad::Distributed(d) => {
+                d.q_i *= factor;
+                d.q_j *= factor;
+            }
+            SolverLoad::AxialDistributed(d) => {
+                d.q_i *= factor;
+                d.q_j *= factor;
+            }
+            SolverLoad::PointOnElement(p) => {
+                p.p *= factor;
+                p.px = p.px.map(|v| v * factor);
+                p.my = p.my.map(|v| v * factor);
+            }
+            SolverLoad::Thermal(t) => {
+                t.dt_uniform *= factor;
+                t.dt_gradient *= factor;
+            }
+        }
+    }
+    model
+}
+
+pub(super) fn scale_3d(input: &SolverInput3D, factor: f64) -> SolverInput3D {
+    let mut model = input.clone();
+    for load in &mut model.loads {
+        match load {
+            SolverLoad3D::Nodal(n) => {
+                for value in [&mut n.fx, &mut n.fy, &mut n.fz, &mut n.mx, &mut n.my, &mut n.mz] {
+                    *value *= factor;
+                }
+                n.bw = n.bw.map(|v| v * factor);
+            }
+            SolverLoad3D::Distributed(d) => {
+                for value in [&mut d.q_xi, &mut d.q_xj, &mut d.q_yi, &mut d.q_yj, &mut d.q_zi, &mut d.q_zj] {
+                    *value *= factor;
+                }
+            }
+            SolverLoad3D::PointOnElement(p) => {
+                p.px *= factor;
+                p.py *= factor;
+                p.pz *= factor;
+            }
+            SolverLoad3D::Thermal(t) => {
+                t.dt_uniform *= factor;
+                t.dt_gradient_y *= factor;
+                t.dt_gradient_z *= factor;
+            }
+            SolverLoad3D::Bimoment(b) => b.bimoment *= factor,
+            SolverLoad3D::Pressure(p) | SolverLoad3D::QuadPressure(p) | SolverLoad3D::Quad9Pressure(p)
+            | SolverLoad3D::SolidShellPressure(p) | SolverLoad3D::CurvedShellPressure(p) => p.pressure *= factor,
+            SolverLoad3D::PlateThermal(t) | SolverLoad3D::QuadThermal(t) | SolverLoad3D::Quad9Thermal(t)
+            | SolverLoad3D::CurvedShellThermal(t) => {
+                t.dt_uniform *= factor;
+                t.dt_gradient *= factor;
+            }
+            SolverLoad3D::QuadEdge(e) | SolverLoad3D::Quad9Edge(e) | SolverLoad3D::CurvedShellEdge(e) => {
+                e.qn *= factor;
+                e.qt *= factor;
+            }
+            SolverLoad3D::QuadSelfWeight(w) | SolverLoad3D::Quad9SelfWeight(w) | SolverLoad3D::CurvedShellSelfWeight(w) => {
+                w.density *= factor;
+            }
+            SolverLoad3D::SolidShellSelfWeight(w) => w.density *= factor,
+        }
+    }
+    model
+}
+
 pub(super) fn plane(input: &SolverInput, loads: &[SolverLoad]) -> Vec<Vec<f64>> {
     let canonical_loads = super::member_loads::plane(input, loads);
     let loads = canonical_loads.as_ref();

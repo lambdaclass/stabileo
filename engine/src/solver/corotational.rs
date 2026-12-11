@@ -435,22 +435,7 @@ pub fn solve_corotational_2d_from(
 /// reports is the last converged increment, and its reactions and member
 /// forces are those of the load that increment carries.
 pub(super) fn scaled_loads_2d(input: &SolverInput, factor: f64) -> SolverInput {
-    let mut m = input.clone();
-    for l in m.loads.iter_mut() {
-        match l {
-            SolverLoad::Nodal(n) => { n.fx *= factor; n.fz *= factor; n.my *= factor; }
-            SolverLoad::Distributed(d) => { d.q_i *= factor; d.q_j *= factor; }
-            SolverLoad::AxialDistributed(d) => { d.q_i *= factor; d.q_j *= factor; }
-            SolverLoad::PointOnElement(p) => {
-                p.p *= factor;
-                p.px = p.px.map(|v| v * factor);
-                p.my = p.my.map(|v| v * factor);
-            }
-            // Refused at the entry point.
-            SolverLoad::Thermal(_) => {}
-        }
-    }
-    m
+    super::applied_loads::scale_2d(input, factor)
 }
 
 fn blended_loads_2d(from: &SolverInput, to: &SolverInput, factor: f64) -> SolverInput {
@@ -507,25 +492,7 @@ pub(crate) fn start_state_2d(input: &SolverInput, start: &CorotationalStart2D, d
 /// 3D twin of [`scaled_loads_2d`] (shell, thermal and bimoment loads are
 /// refused at the entry point).
 fn scaled_loads_3d(input: &SolverInput3D, factor: f64) -> SolverInput3D {
-    let mut m = input.clone();
-    for l in m.loads.iter_mut() {
-        match l {
-            SolverLoad3D::Nodal(n) => {
-                for v in [&mut n.fx, &mut n.fy, &mut n.fz, &mut n.mx, &mut n.my, &mut n.mz] {
-                    *v *= factor;
-                }
-                n.bw = n.bw.map(|v| v * factor);
-            }
-            SolverLoad3D::Distributed(d) => {
-                for v in [&mut d.q_xi, &mut d.q_xj, &mut d.q_yi, &mut d.q_yj, &mut d.q_zi, &mut d.q_zj] {
-                    *v *= factor;
-                }
-            }
-            SolverLoad3D::PointOnElement(p) => { p.py *= factor; p.pz *= factor; }
-            _ => {}
-        }
-    }
-    m
+    super::applied_loads::scale_3d(input, factor)
 }
 
 /// Public entry point for co-rotational assembly (used by arc-length solver).

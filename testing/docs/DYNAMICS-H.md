@@ -97,13 +97,14 @@ internally.
 ## Containment decision after the CI registry mismatch
 
 Keep #759 as WARN under `MD-ORTHOGONALITY`. The strengthened `ModalChecks`
-checks bases returned through `solve_modal_2d/3d`. The dense and sparse harmonic
-modal paths in `solver/harmonic.rs` and the Craig–Bampton paths in
-`solver/reduction.rs` invoke the eigensolver directly without this guard. Passing
-the original modal reproductions and tightening the standalone modal guard do
-not establish that every consumer covered by the existing warning is corrected.
-No new wrong public numerical result was reproduced in this follow-up, and the
-runtime warning is unchanged. The ledger's earlier CORRECTED claim was premature.
+checks bases returned through `solve_modal_2d/3d`. At the time of this decision,
+the dense and sparse harmonic modal paths and the Craig–Bampton paths invoked
+the eigensolver directly without that guard. The follow-up now runs the same
+checks in those consumers, falling back to direct harmonic analysis or refusing
+the reduction when a basis is rejected. The original modal reproductions alone
+still do not establish correctness across the full model corpus, so the runtime
+warning remains unchanged pending that validation. The ledger's earlier
+CORRECTED claim was premature.
 
 `known_issues_759_remains_warned_pending_all_modal_consumers` pins the active
 registry entry, modal warning predicate and WARN ledger disposition. It fails

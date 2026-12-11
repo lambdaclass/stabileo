@@ -1,8 +1,8 @@
 /// Arc-length (Riks) and displacement control solvers for tracing
 /// nonlinear equilibrium paths including limit points and snap-through.
 ///
-/// Crisfield spherical arc-length:
-///   ||Δu||² + Δλ² × ||f_ref||² = Δs²
+/// Crisfield spherical arc-length with displacement and load-factor terms
+/// normalized by the initial predictor's physical displacement norm.
 ///
 /// Reference: Crisfield, "Non-linear Finite Element Analysis of Solids
 ///            and Structures" Vol. 1, Ch. 9
@@ -34,13 +34,13 @@ pub struct ArcLengthInput {
     /// Convergence tolerance
     #[serde(default = "default_tol")]
     pub tolerance: f64,
-    /// Initial arc-length increment
+    /// Initial increment in the predictor-normalized arc-length metric
     #[serde(default = "default_initial_ds")]
     pub initial_ds: f64,
-    /// Minimum arc-length
+    /// Minimum increment in the predictor-normalized arc-length metric
     #[serde(default = "default_min_ds")]
     pub min_ds: f64,
-    /// Maximum arc-length
+    /// Maximum increment in the predictor-normalized arc-length metric
     #[serde(default = "default_max_ds")]
     pub max_ds: f64,
     /// Target N-R iterations per step (for adaptive Δs)
@@ -203,9 +203,7 @@ fn solve_arc_length_contained(input: &ArcLengthInput, start: Option<&super::coro
     if f_ref_norm == 0.0 && !moves_supports {
         return Err("Zero reference load".into());
     }
-    // The load-factor term of the arc-length constraint, in force² when there
-    // is a reference load and in displacement² when only supports move.
-    let psi2 = if f_ref_norm > 0.0 { vec_norm(&f_ref).powi(2) } else { vec_norm(&du_support).powi(2) };
+    let mut displacement_scale = None;
     let set_supports = |u: &mut [f64], lambda: f64| {
         for (r, (&u0, &du)) in u_r_start.iter().zip(&du_support).enumerate() {
             u[nf + r] = u0 + lambda * du;
@@ -254,14 +252,23 @@ fn solve_arc_length_contained(input: &ArcLengthInput, start: Option<&super::coro
         };
         let du_hat = if let Some(ref cs) = cs { cs.expand_solution(&du_hat_s, MasterMotion::Prescribed(&du_support)) } else { du_hat_s };
 
-        // Determine Δλ from arc-length constraint
-        // ||Δu||² + Δλ² × ||f_ref||² = Δs²
-        let du_hat_norm = vec_norm(&du_hat);
-        let denom = du_hat_norm * du_hat_norm + psi2;
+        if displacement_scale.is_none() {
+            let scale = metric.displacement_norm(&du_hat);
+            if !scale.is_finite() || scale <= 0.0 {
+                return Err("Arc-length predictor has no finite displacement scale".into());
+            }
+            displacement_scale = Some(scale);
+        }
+        let arc_scale = displacement_scale.unwrap();
+        let displacement_product = |a: &[f64], b: &[f64]| {
+            metric.displacement_product(a, b) / (arc_scale * arc_scale)
+        };
+        let du_hat_norm = metric.displacement_norm(&du_hat) / arc_scale;
+        let denom = du_hat_norm * du_hat_norm + 1.0;
         let mut delta_lambda = ds / denom.sqrt();
 
         // Sign: follow previous direction
-        let dot = dot_product(&prev_delta_u, &du_hat) + prev_delta_lambda * delta_lambda * psi2;
+        let dot = displacement_product(&prev_delta_u, &du_hat) + prev_delta_lambda * delta_lambda;
         if dot < 0.0 {
             delta_lambda = -delta_lambda;
         }
@@ -312,12 +319,12 @@ fn solve_arc_length_contained(input: &ArcLengthInput, start: Option<&super::coro
 
             // Arc-length constraint: quadratic equation for δλ
             // a*δλ² + b*δλ + c = 0
-            let a_coeff = dot_product(&du_t, &du_t) + psi2;
-            let b_coeff = 2.0 * (dot_product(&delta_u, &du_t) + dot_product(&du_r, &du_t)
-                + delta_lambda * psi2);
-            let c_coeff = dot_product(&delta_u, &delta_u) + 2.0 * dot_product(&delta_u, &du_r)
-                + dot_product(&du_r, &du_r)
-                + delta_lambda * delta_lambda * psi2
+            let a_coeff = displacement_product(&du_t, &du_t) + 1.0;
+            let b_coeff = 2.0 * (displacement_product(&delta_u, &du_t) + displacement_product(&du_r, &du_t)
+                + delta_lambda);
+            let c_coeff = displacement_product(&delta_u, &delta_u) + 2.0 * displacement_product(&delta_u, &du_r)
+                + displacement_product(&du_r, &du_r)
+                + delta_lambda * delta_lambda
                 - ds * ds;
 
             let discriminant = b_coeff * b_coeff - 4.0 * a_coeff * c_coeff;
@@ -329,13 +336,12 @@ fn solve_arc_length_contained(input: &ArcLengthInput, start: Option<&super::coro
                 // Choose root that gives positive work (follows the path)
                 let du1: Vec<f64> = (0..nf).map(|i| du_r[i] + root1 * du_t[i]).collect();
                 let du2: Vec<f64> = (0..nf).map(|i| du_r[i] + root2 * du_t[i]).collect();
-                let work1 = dot_product(&delta_u, &du1);
-                let work2 = dot_product(&delta_u, &du2);
+                let work1 = displacement_product(&delta_u, &du1) + delta_lambda * root1;
+                let work2 = displacement_product(&delta_u, &du2) + delta_lambda * root2;
 
                 if work1 >= work2 { root1 } else { root2 }
             } else {
-                // Negative discriminant: use minimum residual approach
-                -b_coeff / (2.0 * a_coeff)
+                break;
             };
 
             // Update
@@ -633,14 +639,6 @@ fn solve_displacement_control_contained(input: &DisplacementControlInput) -> Res
 }
 
 // ==================== Helpers ====================
-
-fn vec_norm(v: &[f64]) -> f64 {
-    v.iter().fold(0.0f64, |norm, v| norm.hypot(*v))
-}
-
-fn dot_product(a: &[f64], b: &[f64]) -> f64 {
-    a.iter().zip(b.iter()).map(|(x, y)| x * y).sum()
-}
 
 /// Tangent stiffness factored once, reusable for multiple right-hand sides.
 /// The dense decompositions (Cholesky with LU fallback) match what the

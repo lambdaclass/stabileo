@@ -683,7 +683,7 @@ fn issue_761_path_correctors_keep_relative_equilibrium_under_rescaling() {
                 .unwrap()
                 .converged
         );
-        let ds = units.force.hypot(axial * units.length) / 10.0;
+        let ds = 0.1 * std::f64::consts::SQRT_2;
         let arc = ArcLengthInput {
             solver: s,
             max_steps: 1,
@@ -697,6 +697,40 @@ fn issue_761_path_correctors_keep_relative_equilibrium_under_rescaling() {
         let r = arc_length::solve_arc_length(&arc).unwrap();
         assert!(r.converged);
         crate::common::assert_close(r.final_load_factor, 0.1, 1e-10, "arc length load factor");
+    }
+}
+
+#[test]
+fn arc_length_path_is_invariant_under_unit_changes() {
+    use dedaliano_engine::solver::arc_length::{self, ArcLengthInput};
+    let input = |solver| ArcLengthInput {
+        solver,
+        max_steps: 8,
+        max_iter: 60,
+        tolerance: 1e-10,
+        initial_ds: 0.1,
+        min_ds: 1e-8,
+        max_ds: 0.2,
+        target_iter: 4,
+    };
+    let expected = arc_length::solve_arc_length(&input(cantilever())).unwrap();
+    assert!(expected.converged && expected.steps.len() > 1);
+    for units in [
+        Units::froude(0.001, 1e-6),
+        Units::froude(1000.0, 1e6),
+    ] {
+        let actual = arc_length::solve_arc_length(&input(scale_2d(&cantilever(), &units))).unwrap();
+        assert!(actual.converged);
+        assert_eq!(actual.steps.len(), expected.steps.len());
+        for (a, e) in actual.steps.iter().zip(&expected.steps) {
+            crate::common::assert_close(a.load_factor, e.load_factor, 1e-8, "arc-length load factor under unit change");
+            assert_eq!(a.displacements.len(), e.displacements.len());
+            for (a, e) in a.displacements.iter().zip(&e.displacements) {
+                crate::common::assert_close(a.ux / units.length, e.ux, 1e-7, "arc-length ux under unit change");
+                crate::common::assert_close(a.uz / units.length, e.uz, 1e-7, "arc-length uz under unit change");
+                crate::common::assert_close(a.ry, e.ry, 1e-7, "arc-length rotation under unit change");
+            }
+        }
     }
 }
 
@@ -889,9 +923,7 @@ fn issue_761_rotated_resolved_arc_length_and_displacement_control_refusal() {
     {
         let solver: SolverInput = serde_json::from_value(case["solver"].clone()).unwrap();
         let expected = case["expectedAxialDisplacement"].as_f64().unwrap();
-        let length = solver.nodes["2"].x.hypot(solver.nodes["2"].z);
-        let force = expected * 1000.0 * solver.materials["1"].e * solver.sections["1"].a / length;
-        let ds = force.hypot(expected) / 10.0;
+        let ds = 0.1 * std::f64::consts::SQRT_2;
         let input = ArcLengthInput {
             solver: solver.clone(),
             max_steps: 1,
@@ -2212,7 +2244,7 @@ mod r3 {
                 )
                 .displacements;
                 calls.push(serde_json::json!({"api":"solve_corotational_2d","input":s,"maxIter":60,"converged":true,"expectedDisplacements":expected}));
-                let ds = factor * 0.1;
+                let ds = 0.1 * std::f64::consts::SQRT_2;
                 calls.push(serde_json::json!({"api":"solve_arc_length","input":arc(s.clone(),ds),"converged":true,"nonzeroTip":true}));
                 let target = expected.iter().find(|d| d.node_id == 2).unwrap().ux;
                 calls.push(serde_json::json!({"api":"solve_displacement_control","input":DisplacementControlInput { solver:s, control_node:2, control_dof:0, target_displacement:target, n_steps:1, max_iter:60, tolerance:1e-10 },"converged":true,"nonzeroTip":true,"expectedControl":target}));
