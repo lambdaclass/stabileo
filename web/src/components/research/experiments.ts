@@ -195,7 +195,7 @@ export const EXPERIMENTS: Experiment[] = [
   {
     paperId: 'maxwell-1864', path: '/research/benchmarks/maxwell-1864',
     name: 'Counting bars and joints', hook: "Maxwell's count, the rank of the equilibrium matrix and Stabileo's solver agree on which frames are stiff.",
-    thumbnail: 'research-thumbs/maxwell-1864.svg', thumbnailAlt: 'Pratt truss coloured by bar force from our run', thumbnailQuery: '',
+    thumbnail: 'research-thumbs/maxwell-1864.svg', thumbnailAlt: 'Howe truss coloured by bar force from our run', thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/maxwell-1864',
   },
   {
@@ -260,7 +260,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     paperId: 'zheng-2014', path: '/research/benchmarks/zheng-2014',
-    name: 'Why the octet truss is stiff', hook: 'Two lattices of the same density, one six hundred times stiffer: struts that stretch against struts that bend.',
+    name: 'Why the octet truss is stiff', hook: 'Two lattices of the same density, one hundreds of times stiffer: struts that stretch against struts that bend.',
     thumbnail: 'research-thumbs/zheng-2014.svg', thumbnailAlt: 'Block of octet-truss cells, struts that carry the vertical load in red', thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/zheng-2014',
   },

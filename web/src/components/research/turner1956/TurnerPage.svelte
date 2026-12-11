@@ -106,7 +106,7 @@
     let visible = true;
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
     observer.observe(host);
-    meshKey = '0';
+    if (auto) meshKey = '0';
     const timer = setInterval(() => { if (auto && visible) meshKey = String((index + 1) % meshes.length); }, 2200);
     return () => { clearInterval(timer); observer.disconnect(); };
   });

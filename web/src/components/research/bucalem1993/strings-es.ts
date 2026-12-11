@@ -7,7 +7,7 @@ export const es: Strings = {
   paperTitle: "Qué muestra el paper",
   paperText: "Bucalem y Bathe llevaron la interpolación mixta de componentes tensoriales (MITC) de la cáscara de cuatro nudos a elementos de nueve y dieciséis nudos. Ataron las deformaciones de membrana y de corte transversal en puntos elegidos, de modo que los elementos de orden superior conservan la precisión sin trabarse en cáscaras delgadas y convergen más rápido que el de cuatro nudos.",
   modelTitle: "El modelo en Stabileo",
-  modelText: "Stabileo tiene un elemento MITC de nueve nudos, armado como faceta plana: cada elemento está en un plano y la curvatura la da la malla. La página resuelve con él tres problemas y, sobre los mismos nudos, con el MITC4 de cuatro nudos: una placa cuadrada con presión, simplemente apoyada con el giro alrededor de cada borde impedido (t/a = 0,01); la cubierta de Scordelis–Lo bajo su peso propio; y el cilindro pellizcado entre diafragmas rígidos, los dos últimos de la serie de MacNeal y Harder. La página llama directamente al solver WebAssembly del motor, porque el envoltorio tipado de la app no lleva cáscaras de nueve nudos.",
+  modelText: "Stabileo tiene un elemento MITC de nueve nudos, armado como faceta plana: cada elemento está en un plano y la curvatura la da la malla. La página resuelve con él tres problemas y, sobre los mismos nudos, con el MITC4 de cuatro nudos: una placa cuadrada con presión, simplemente apoyada con la pendiente a lo largo de cada borde impedida (t/a = 0,01); la cubierta de Scordelis–Lo bajo su peso propio; y el cilindro pellizcado entre diafragmas rígidos, los dos últimos de la serie de MacNeal y Harder. La página llama directamente al solver WebAssembly del motor, porque el envoltorio tipado de la app no lleva cáscaras de nueve nudos.",
   problems: {
     "plate": "Placa cuadrada",
     "roof": "Cubierta de Scordelis–Lo",
@@ -50,7 +50,7 @@ export const es: Strings = {
   nodesAxis: "log₁₀ de la cantidad de nudos",
   errorAxis: "Error relativo",
   exportTitle: "Llevarlo a Stabileo",
-  exportNote: "PRO no tiene elemento de nueve nudos, y los apoyos de simetría del cuarto de cubierta no viajan en un enlace. Por eso se abre en PRO la placa, sobre los mismos nudos, como cáscaras de cuatro nudos, con los bordes articulados y la presión en cada cuadrilátero, resuelta al abrir.",
+  exportNote: "PRO no tiene elemento de nueve nudos, y los apoyos de simetría del cuarto de cubierta no viajan en un enlace. Por eso se abre en PRO la placa, sobre los mismos nudos, como cáscaras de cuatro nudos, con los bordes articulados y la presión en cada cuadrilátero, resuelta al abrir. Los bordes articulados dejan libre la pendiente a lo largo de ellos, así que su flecha resulta algo mayor que la de la página.",
   open: "Abrir en Stabileo",
   exportFailed: "No se pudo abrir la placa en Stabileo. Probá de nuevo.",
   loadCase: "Presión sobre la placa",

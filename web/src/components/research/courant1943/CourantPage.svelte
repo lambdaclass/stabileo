@@ -19,7 +19,6 @@
   let aspectKey = $state('1');
   let levelKey = $state(String(AUTOMATIC));
   let levels = $state.raw<Level[]>([]);
-  let busy = $state(false);
   let failed = $state(false);
   let exportFailed = $state(false);
   let run = 0;
@@ -31,7 +30,7 @@
   const xy = $derived(current ? current.field.nodes.flat() : []);
   const cells = $derived(current ? current.field.triangles.flat() : []);
   const values = $derived(current ? current.field.tau.map(([a, b]) => Math.hypot(a, b) * 1000) : null);
-  const peak = $derived(values ? Math.max(...values, 1e-12) : 1);
+  const peak = $derived(values ? values.reduce((m, v) => (v > m ? v : m), 1e-12) : 1);
   const view = $derived([-0.56 * aspect * WIDTH, -0.62 * WIDTH, (0.5 + 0.62) * aspect * WIDTH, 0.62 * WIDTH] as [number, number, number, number]);
   const uniform = $derived(uniformRows(aspect));
   const series = $derived([
@@ -43,7 +42,6 @@
 
   async function recompute() {
     const id = ++run;
-    busy = true;
     failed = false;
     try {
       const result = await solve(aspect);
@@ -51,13 +49,11 @@
       levels = result;
     } catch {
       if (id === run) failed = true;
-    } finally {
-      if (id === run) busy = false;
     }
   }
 
   function setParams(p: Record<string, number | string | boolean>) {
-    if (typeof p.aspect === 'number' && ASPECTS.includes(p.aspect)) { aspectKey = String(p.aspect); levels = []; recompute(); }
+    if (typeof p.aspect === 'number' && ASPECTS.includes(p.aspect) && String(p.aspect) !== aspectKey) { aspectKey = String(p.aspect); levels = []; recompute(); }
     if (typeof p.level === 'number' && p.level >= 0 && p.level < LEVELS.length) levelKey = String(p.level);
   }
 
@@ -93,7 +89,7 @@
   {#snippet app()}
     <div class="courant" role="group" aria-label={t.title}>
       <p class="notice">{shared.notDesign}.</p>
-      <p class="source" aria-live="polite" data-testid="source">{busy ? shared.liveSource : failed ? t.failed : shared.liveSource}</p>
+      <p class="source" aria-live="polite" data-testid="source">{failed ? t.failed : shared.liveSource}</p>
       {#if current}
         <StabileoViewer plane="plan" editorButton={false} {xy} {cells} cellSize={3} {values} perCell={true}
           range={{ min: 0, max: peak }} colourMap="sequential" lineWidth={1} title={t.shear} unit="mm"

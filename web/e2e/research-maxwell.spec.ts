@@ -37,7 +37,7 @@ test('the production solver refuses exactly the frames the rank calls mechanisms
   await expect(hint).toHaveText(/refused this frame/);
   await page.getByRole('button', { name: 'Restore every bar' }).click();
   await expect(verdict).toHaveText(/^Statically determinate/);
-  await page.getByRole('radio', { name: 'Pratt truss' }).click();
+  await page.getByRole('radio', { name: 'Howe truss' }).click();
   await expect(hint).toHaveText(/solved this frame/);
   const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Open in Stabileo', exact: true }).click();

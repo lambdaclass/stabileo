@@ -11,7 +11,7 @@ export const fr: Strings = {
   octetTruss: "Octet articulé",
   kelvinTruss: "Kelvin articulé",
   findingTitle: "Ce qui en est sorti",
-  findingText: "L’octet reste rigide avec des articulations, et les nœuds rigides n’ajoutent que 0,04 % de raideur : ses barres s’étirent. Son module croît comme ρ̄^1,0009 et E/(Eₛρ̄) tend vers 0,1113 quand le bloc grandit, contre le 1/9 de Deshpande, Fleck et Ashby. Le réseau de Kelvin est un mécanisme avec des articulations, son module croît comme ρ̄^1,998, et doubler le moment quadratique des barres à section égale double sa raideur alors que celle de l’octet ne bouge pas : ses barres fléchissent. Vers 0,1 % de densité, l’octet est quelque six cents fois plus raide.",
+  findingText: "L’octet reste rigide avec des articulations, et les nœuds rigides n’ajoutent que 0,04 % de raideur : ses barres s’étirent. Son module croît comme ρ̄^1,0009 et E/(Eₛρ̄) tend vers 0,1113 quand le bloc grandit, contre le 1/9 de Deshpande, Fleck et Ashby. Le réseau de Kelvin est un mécanisme avec des articulations, son module croît comme ρ̄^1,998, et doubler le moment quadratique des barres à section égale double sa raideur alors que celle de l’octet ne bouge pas : ses barres fléchissent. Vers 0,1 % de densité, l’octet est quelque 240 fois plus raide.",
   checksTitle: "Contrôles",
   checksText: "Écrits par le test natif du moteur.",
   check: "Contrôle",

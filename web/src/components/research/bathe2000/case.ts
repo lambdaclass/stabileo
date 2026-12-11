@@ -111,7 +111,7 @@ export function editorModel(n: number, t: number, label: string, loadCase: strin
     for (const [a, b] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]) {
       const [, nrm] = surfacePoint(a / n, (b / n) * HALF);
       const k = o.lattice[a][b] - 1;
-      for (let d = 0; d < 3; d++) force[k][d] -= (p * area * nrm[d]) / 4;
+      for (let d = 0; d < 3; d++) force[k][d] += (p * area * nrm[d]) / 4;
     }
   }
   const supports = Object.values(o.wire.supports as Record<string, { nodeId: number; rx: boolean; ry: boolean; rz: boolean; rrx: boolean; rry: boolean; rrz: boolean }>);

@@ -25,7 +25,7 @@ export const vi: Strings = {
     "hypar": "Biên yên ngựa: khoảng cách lớn nhất tới paraboloid hyperbol",
     "membrane-order": "Biên phẳng: |bậc − 2| của độ võng giữa so với màng",
     "membrane-sag": "Biên phẳng, 32 × 32: chênh lệch tương đối so với giá trị màng",
-    "equilibrium": "Mọi lưới: phần dư cân bằng lớn nhất chia cho tải nút",
+    "equilibrium": "Mọi lưới: phần dư cân bằng lớn nhất chia cho tải nút, hoặc cho lực thanh lớn nhất khi không có tải",
     "edge-cables": "Biên tự do: số mật độ biên mà độ cong vào trong không giảm",
     "reference": "Biên tự do: chênh lệch lớn nhất so với lời giải riêng của script tham chiếu",
     "scale": "Biên tự do: thay đổi khi nhân mọi mật độ lực với 10",

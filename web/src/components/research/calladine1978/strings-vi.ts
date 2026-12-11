@@ -16,7 +16,7 @@ export const vi: Strings = {
   observed: "Kết quả",
   tolerance: "Dung sai",
   checkNames: {
-    "count": "Các góc xoắn (150°, 140°, 160°) có s và m, hoặc 3j − b − 6 = m − s, không khớp phép đếm",
+    "count": "Các góc xoắn (150°, 140°, 160°) có s và m không khớp phép đếm",
     "engine-kinematics": "Các góc mà phân tích động học của lõi đếm số cơ cấu khác",
     "solver": "Các góc bộ giải giải dù có cơ cấu, hoặc từ chối dù không có",
     "self-stress": "Tự ứng suất từ không gian không so với dạng đóng",

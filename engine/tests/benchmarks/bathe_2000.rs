@@ -55,12 +55,13 @@ fn bathe_iosilevich_chapelle_mitc_evaluation() {
         assert!(observed.is_finite() && observed <= tolerance, "{id}: {observed:e} > {tolerance:e}");
         checks.push(json!({"id": id, "metric": metric, "observed": observed, "tolerance": tolerance, "passed": true}));
     };
+    assert_eq!((case["e"].as_f64(), case["nu"].as_f64()), (Some(200000.0), Some(1.0 / 3.0)), "hyperboloid() builds the shell with this material, which the page reads from the case");
     let ts: Vec<f64> = case["thicknesses"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
     let meshes: Vec<usize> = case["meshes"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as usize).collect();
     let nine: Vec<usize> = case["mitc9Meshes"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as usize).collect();
     let k = meshes.len();
     let mut table = vec![];
-    let (mut curved_ratio, mut curved_order, mut agree): (f64, f64, f64) = (0.0, 0.0, 0.0);
+    let (mut curved_order, mut agree): (f64, f64) = (0.0, 0.0);
     let mut errors16 = vec![];
     let mut limits = vec![];
     for &t in &ts {
@@ -77,7 +78,7 @@ fn bathe_iosilevich_chapelle_mitc_evaluation() {
         table.push(json!({"thickness": t, "reference": reference, "meshes": meshes, "mitc9Meshes": nine,
             "scaled": {"curved": curved, "mitc4": flat, "mitc9": facet}, "errors": {"curved": ec, "mitc4": ef, "mitc9": e9}}));
     }
-    curved_ratio = curved_ratio.max(errors16.iter().cloned().fold(0.0, f64::max) / errors16.iter().cloned().fold(f64::INFINITY, f64::min));
+    let curved_ratio = errors16.iter().cloned().fold(0.0, f64::max) / errors16.iter().cloned().fold(f64::INFINITY, f64::min);
     check("uniform", "curved shell, 16 x 16: largest over smallest relative error across t/L = 1/100, 1/1000, 1/10000 (a locking element would grow as t falls)", curved_ratio, 1.5);
     check("order", "curved shell, every thickness: largest |order - 2| of the error from 16 to 32 divisions", curved_order, 0.2);
     check("elements-agree", "64 x 64, every thickness: relative difference between the flat MITC4 and the curved shell", agree, 2e-3);

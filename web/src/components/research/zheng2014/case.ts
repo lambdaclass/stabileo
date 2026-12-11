@@ -102,6 +102,7 @@ export async function solve(l: Lattice, r: number, frame: boolean): Promise<Solv
   } catch (err) {
     if (frame) throw err;
     const kin = JSON.parse(wasm.analyze_kinematics_3d(JSON.stringify(w))) as { mechanismModes: number };
+    if (!(kin.mechanismModes > 0)) throw err;
     return { ok: false, mechanisms: kin.mechanismModes };
   }
 }
