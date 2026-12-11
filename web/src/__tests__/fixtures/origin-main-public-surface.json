@@ -42,6 +42,7 @@
     "/prices",
     "/reliability",
     "/research",
+    "/research/benchmarks/batoz-1980",
     "/research/benchmarks/calladine-1978",
     "/research/benchmarks/courant-1943",
     "/research/benchmarks/cqc-1981",
@@ -187,7 +188,8 @@
     "/research/benchmarks/hrennikoff-1941",
     "/research/benchmarks/maxwell-1864",
     "/research/benchmarks/calladine-1978",
-    "/research/benchmarks/courant-1943"
+    "/research/benchmarks/courant-1943",
+    "/research/benchmarks/batoz-1980"
   ],
   "researchLocales": {
     "/research": [
@@ -538,6 +540,16 @@
       "zh"
     ],
     "/research/benchmarks/courant-1943": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/batoz-1980": [
       "en",
       "es",
       "pt",
