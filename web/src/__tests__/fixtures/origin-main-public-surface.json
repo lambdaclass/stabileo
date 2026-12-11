@@ -51,6 +51,7 @@
     "/research/benchmarks/lee-frame-1968",
     "/research/benchmarks/macneal-harder-1985",
     "/research/benchmarks/mattiasson-elastica",
+    "/research/benchmarks/maxwell-1864",
     "/research/benchmarks/menun-der-kiureghian-1998",
     "/research/benchmarks/menun-der-kiureghian-2000",
     "/research/benchmarks/navier-plate",
@@ -181,7 +182,8 @@
     "/research/benchmarks/smeby-der-kiureghian-1985",
     "/research/benchmarks/timoshenko-1921",
     "/research/benchmarks/turner-1956",
-    "/research/benchmarks/hrennikoff-1941"
+    "/research/benchmarks/hrennikoff-1941",
+    "/research/benchmarks/maxwell-1864"
   ],
   "researchLocales": {
     "/research": [
@@ -502,6 +504,16 @@
       "zh"
     ],
     "/research/benchmarks/hrennikoff-1941": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/maxwell-1864": [
       "en",
       "es",
       "pt",
