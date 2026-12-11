@@ -16,7 +16,7 @@ export const id: Strings = {
   observed: "Hasil",
   tolerance: "Toleransi",
   checkNames: {
-    "count": "Puntiran (150°, 140°, 160°) yang s dan m-nya, atau 3j − b − 6 = m − s, tidak cocok dengan hitungan",
+    "count": "Puntiran (150°, 140°, 160°) yang s dan m-nya tidak cocok dengan hitungan",
     "engine-kinematics": "Puntiran saat analisis kinematik mesin menghitung jumlah mekanisme yang berbeda",
     "solver": "Puntiran yang diselesaikan pemecah padahal ada mekanisme, atau ditolak padahal tidak ada",
     "self-stress": "Swategangan dari ruang nol dibandingkan bentuk tertutup",

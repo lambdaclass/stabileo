@@ -17,7 +17,7 @@
   const shared = $derived(rs());
   const meshes = benchmark.meshes as Mesh[];
   const pageMesh = benchmark.pageMesh as Mesh;
-  const replayIndex = meshes.findIndex((m) => m[0] === pageMesh[0]);
+  const replayIndex = Math.max(0, meshes.findIndex((m) => m[0] === pageMesh[0] && m[1] === pageMesh[1]));
 
   let results = $state.raw<(Result | null)[]>(precomputed.frames as Result[]);
   let meshKey = $state(String(replayIndex));

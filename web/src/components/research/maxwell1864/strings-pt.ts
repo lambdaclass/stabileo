@@ -16,11 +16,11 @@ export const pt: Strings = {
   observed: "Observado",
   tolerance: "Tolerância",
   checkNames: {
-    "count": "Treliças cujos s e m, ou dof − b = m − s, discordam da contagem",
+    "count": "Treliças cujos s e m discordam da contagem",
     "solver": "Treliças que o solver resolve com mecanismo, ou recusa sem ele",
-    "determinate-ea": "Treliça Pratt: variação dos esforços ao multiplicar por 10 o EA de uma barra",
+    "determinate-ea": "Treliça Howe: variação dos esforços ao multiplicar por 10 o EA de uma barra",
     "indeterminate-ea": "Quadrado com as duas diagonais: 0,01 sobre a mesma variação, que deve ser grande",
-    "maxwell-mohr": "Treliça Pratt: deslocamento do nó carregado contra Σ N n L / EA",
+    "maxwell-mohr": "Treliça Howe: deslocamento do nó carregado contra Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Limites",
   limitsText: "Não tivemos acesso ao artigo; as treliças são nossas. O motor recusa os mecanismos, então a página os desenha a partir do espaço nulo da matriz de compatibilidade que ela mesma calcula.",
@@ -31,7 +31,7 @@ export const pt: Strings = {
     "braced": "Uma diagonal",
     "crossed": "Duas diagonais",
     "collinear": "Barras colineares",
-    "pratt": "Treliça Pratt",
+    "pratt": "Treliça Howe",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Isostática: o solver dá os esforços nas barras.",

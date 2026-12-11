@@ -20,10 +20,10 @@ and shells use this tying. The case (`engine/tests/benchmarks/bathe_dvorkin_1985
   have exactly six zero eigenvalues, the rigid-body motions;
 - a patch of five distorted quadrilaterals whose boundary nodes are held to a constant-curvature
   field;
-- a 1 m square plate, E = 200 GPa, ν = 0.3, simply supported with the rotation about each edge held
+- a 1 m square plate, E = 200 GPa, ν = 0.3, simply supported with the slope along each edge held
   ("hard"), under 10 kN/m², with t/a from 0.1 to 0.0001 on 4 to 32 divisions. It is compared with
   Navier's series, with the Reissner–Mindlin shear term from `reference.py`;
-- the clamped plate at t/a = 0.001 on regular meshes and on meshes with every interior node moved
+- the clamped plate at t/a = 0.001 on regular meshes and on meshes with every interior node but the centre moved
   by 0.2 h.
 
 ## Results (VALIDATION.json, written by `engine/tests/benchmarks/bathe_dvorkin_1985.rs`)
@@ -35,8 +35,8 @@ and shells use this tying. The case (`engine/tests/benchmarks/bathe_dvorkin_1985
 | t/a 0.1 to 0.0001, 32 × 32: against the Reissner–Mindlin series | 3.1e-4 | 2e-3 |
 | t/a 0.01 to 0.0001: \|order − 2\| from 16 to 32 divisions | 8.9e-3 | 0.1 |
 | t/a 0.001 and 0.0001, coarse 8 × 8: difference from Kirchhoff | 5.2e-3 | 1.5e-2 |
-| Clamped, distorted mesh: gap to the regular mesh at 64 × 64 | 1.8e-3 | 5e-3 |
-| The same gap from 32 to 64: \|order − 2\| | 2.6e-2 | 0.25 |
+| Clamped, distorted mesh: gap to the regular mesh at 64 × 64 | 1.7e-3 | 5e-3 |
+| The same gap from 32 to 64: \|order − 2\| | 3.0e-2 | 0.25 |
 | Clamped, regular 32 × 32: against Timoshenko's 0.00126 | 3.5e-3 | 5e-3 |
 
 **How to read the results:**

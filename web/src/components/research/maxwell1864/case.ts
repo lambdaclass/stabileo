@@ -97,10 +97,10 @@ export type Solved = { ok: true; axial: number[]; ux: number[]; uy: number[] } |
 type Wire = { displacements: { nodeId: number; ux: number; uz: number }[]; elementForces: { elementId: number; nStart: number }[] };
 
 export async function solve(f: Frame): Promise<Solved> {
-  const engine = await import('../../../lib/engine/wasm-solver');
-  await engine.initSolver();
   let r: Wire;
   try {
+    const engine = await import('../../../lib/engine/wasm-solver');
+    await engine.initSolver();
     r = engine.solve(input(f)) as unknown as Wire;
   } catch {
     return { ok: false };
@@ -108,7 +108,7 @@ export async function solve(f: Frame): Promise<Solved> {
   if (!r?.displacements?.length) return { ok: false };
   const d = [...r.displacements].sort((a, b) => a.nodeId - b.nodeId);
   const axial = [...r.elementForces].sort((a, b) => a.elementId - b.elementId).map((x) => x.nStart);
-  if (![...axial, ...d.map((x) => x.uz)].every(Number.isFinite)) return { ok: false };
+  if (![...axial, ...d.map((x) => x.ux), ...d.map((x) => x.uz)].every(Number.isFinite)) return { ok: false };
   return { ok: true, axial, ux: d.map((x) => x.ux), uy: d.map((x) => x.uz) };
 }
 

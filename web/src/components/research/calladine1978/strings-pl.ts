@@ -16,7 +16,7 @@ export const pl: Strings = {
   observed: "Wynik",
   tolerance: "Tolerancja",
   checkNames: {
-    "count": "Skręcenia (150°, 140°, 160°), których s i m albo 3j − b − 6 = m − s nie zgadzają się z rachunkiem",
+    "count": "Skręcenia (150°, 140°, 160°), których s i m nie zgadzają się z rachunkiem",
     "engine-kinematics": "Skręcenia, przy których analiza kinematyczna silnika liczy inną liczbę mechanizmów",
     "solver": "Skręcenia, które solver rozwiązuje z mechanizmem albo odrzuca bez niego",
     "self-stress": "Samonaprężenie z jądra wobec postaci zamkniętej",
