@@ -16,11 +16,11 @@ export const de: Strings = {
   observed: "Beobachtet",
   tolerance: "Toleranz",
   checkNames: {
-    "count": "Fachwerke, deren s und m oder dof − b = m − s nicht zur Abzählung passen",
+    "count": "Fachwerke, deren s und m nicht zur Abzählung passen",
     "solver": "Fachwerke, die der Löser mit Mechanismus löst oder ohne ihn zurückweist",
-    "determinate-ea": "Pratt-Fachwerk: Änderung der Stabkräfte, wenn EA eines Stabs verzehnfacht wird",
+    "determinate-ea": "Howe-Fachwerk: Änderung der Stabkräfte, wenn EA eines Stabs verzehnfacht wird",
     "indeterminate-ea": "Quadrat mit beiden Diagonalen: 0,01 geteilt durch dieselbe Änderung, die groß sein muss",
-    "maxwell-mohr": "Pratt-Fachwerk: Verschiebung des belasteten Knotens gegen Σ N n L / EA",
+    "maxwell-mohr": "Howe-Fachwerk: Verschiebung des belasteten Knotens gegen Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Grenzen",
   limitsText: "Der Aufsatz war für uns nicht zugänglich; die Fachwerke stammen von uns. Der Rechenkern weist Mechanismen zurück, daher zeichnet die Seite sie aus dem Nullraum der Verträglichkeitsmatrix, den sie selbst berechnet.",
@@ -31,7 +31,7 @@ export const de: Strings = {
     "braced": "Eine Diagonale",
     "crossed": "Beide Diagonalen",
     "collinear": "Kollineare Stäbe",
-    "pratt": "Pratt-Fachwerk",
+    "pratt": "Howe-Fachwerk",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Statisch bestimmt: Der Löser liefert die Stabkräfte.",

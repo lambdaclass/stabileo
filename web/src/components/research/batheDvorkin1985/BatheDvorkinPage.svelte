@@ -85,7 +85,7 @@
   actions={{ goToStep: () => {}, setParams, showTab: () => {} }}>
   {#snippet article()}
     <h2>{t.paperTitle}</h2><p>{t.paperText}</p>
-    <h2>{t.modelTitle}</h2><p>{t.modelText} <ExperimentLink params={{ support: 'hard', ratio: RATIOS[0] }}>{t.linkThick}</ExperimentLink> · <ExperimentLink params={{ support: 'hard', ratio: RATIOS[3] }}>{t.linkThin}</ExperimentLink> · <ExperimentLink params={{ support: 'clamped', ratio: RATIOS[2], distorted: true }}>{t.linkDistorted}</ExperimentLink></p>
+    <h2>{t.modelTitle}</h2><p>{t.modelText} <ExperimentLink params={{ support: 'hard', ratio: RATIOS[0], distorted: false }}>{t.linkThick}</ExperimentLink> · <ExperimentLink params={{ support: 'hard', ratio: RATIOS[3], distorted: false }}>{t.linkThin}</ExperimentLink> · <ExperimentLink params={{ support: 'clamped', ratio: RATIOS[2], distorted: true }}>{t.linkDistorted}</ExperimentLink></p>
     <h2>{t.rankTitle}</h2><p>{t.rankText}</p>
     <h2 id="checks">{t.checksTitle}</h2><p>{t.checksText}</p>
     <div class="rs-table-scroll"><table class="checks">
@@ -109,7 +109,7 @@
       </section>
       <section>
         <h3>{t.resultTitle}</h3>
-        <div class="rs-table-scroll"><table class="rows" data-testid="rows" aria-busy={busy}>
+        <div class="rs-table-scroll"><table class="rows" data-testid="rows" data-ratio={rows[0]?.plate.ratio ?? ''} aria-busy={busy}>
           <thead><tr><th>{t.mesh}</th><th>{t.coefficient}</th><th>{t.difference}</th></tr></thead>
           <tbody>{#each rows as r (r.plate.n)}<tr class:on={r.plate.n === n}><td>{r.plate.n} × {r.plate.n}</td><td>{num(r.coefficient, { dp: 7 })}</td><td>{num((100 * (r.coefficient - exact)) / exact, { dp: 2 })} %</td></tr>{/each}</tbody>
         </table></div>

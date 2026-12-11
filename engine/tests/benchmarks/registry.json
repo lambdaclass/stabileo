@@ -3168,7 +3168,7 @@
       ],
       "quantities": [
         {
-          "quantity": "Deflection of the Pratt truss's loaded joint by Maxwell's virtual-work sum N n L / EA",
+          "quantity": "Deflection of the Howe truss's loaded joint by Maxwell's virtual-work sum N n L / EA",
           "unit": "m",
           "references": [
             {
@@ -3261,7 +3261,7 @@
           ],
           "tolerance": {
             "relative": 2e-05,
-            "justification": "Richardson extrapolation of the two finest Delaunay meshes (observed 2.4e-6).",
+            "justification": "Richardson extrapolation of the two finest uniform meshes, largest relative error over the 1:1, 2:1 and 4:1 sections, the unit square among them (observed 2.4e-6).",
             "evidence": "research/benchmarks/courant-1943/VALIDATION.json"
           },
           "test_tolerances": [
@@ -3453,7 +3453,7 @@
           "unit": "1",
           "references": [
             {
-              "source": "Chapelle & Bathe (1998), Comput. Struct. 66(1), 19-36, DOI 10.1016/S0045-7949(97)00078-5: rho = 3 for a bending-dominated shell",
+              "source": "Chapelle & Bathe (1998), Comput. Struct. 66(1), 19-36, DOI 10.1016/S0045-7949(97)00078-3: rho = 3 for a bending-dominated shell",
               "location": "engine/tests/benchmarks/chapelle_1998.json /exponents/bending",
               "value": 3,
               "unit": "1"

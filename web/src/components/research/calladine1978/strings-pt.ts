@@ -16,7 +16,7 @@ export const pt: Strings = {
   observed: "Observado",
   tolerance: "Tolerância",
   checkNames: {
-    "count": "Giros (150°, 140°, 160°) cujos s e m, ou 3j − b − 6 = m − s, discordam da contagem",
+    "count": "Giros (150°, 140°, 160°) cujos s e m discordam da contagem",
     "engine-kinematics": "Giros em que a análise cinemática do motor conta outro número de mecanismos",
     "solver": "Giros que o solver resolve com mecanismo, ou recusa sem ele",
     "self-stress": "Autotensão do espaço nulo contra a forma fechada",

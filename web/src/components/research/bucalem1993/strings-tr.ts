@@ -7,7 +7,7 @@ export const tr: Strings = {
   paperTitle: "Makale ne gösteriyor",
   paperText: "Bucalem ve Bathe, tansörel bileşenlerin karma interpolasyonunu (MITC) dört düğümlü kabuktan dokuz ve on altı düğümlü elemanlara taşıdı. Membran ve enine kayma şekil değiştirmelerini seçilmiş noktalara bağladılar; böylece yüksek mertebeli elemanlar ince kabuklarda kilitlenmeden doğruluklarını korur ve dört düğümlüden daha hızlı yakınsar.",
   modelTitle: "Stabileo’daki model",
-  modelText: "Stabileo’nun düzlem faset olarak kurulmuş dokuz düğümlü bir MITC elemanı vardır: her eleman bir düzlemde yer alır, eğrilik ağdan gelir. Sayfa onunla ve aynı düğümlerde dört düğümlü MITC4 ile üç problem çözer: basınç altında, her kenar etrafındaki dönmesi tutulmuş basit mesnetli kare bir plak (t/a = 0,01); öz ağırlığı altında Scordelis–Lo çatısı; ve rijit diyaframlar arasında sıkıştırılmış silindir, son ikisi MacNeal ve Harder serisinden. Sayfa motorun WebAssembly çözücüsünü doğrudan çağırır, çünkü uygulamanın tipli sarmalayıcısı dokuz düğümlü kabukları taşımaz.",
+  modelText: "Stabileo’nun düzlem faset olarak kurulmuş dokuz düğümlü bir MITC elemanı vardır: her eleman bir düzlemde yer alır, eğrilik ağdan gelir. Sayfa onunla ve aynı düğümlerde dört düğümlü MITC4 ile üç problem çözer: basınç altında, her kenar boyunca eğimi tutulmuş basit mesnetli kare bir plak (t/a = 0,01); öz ağırlığı altında Scordelis–Lo çatısı; ve rijit diyaframlar arasında sıkıştırılmış silindir, son ikisi MacNeal ve Harder serisinden. Sayfa motorun WebAssembly çözücüsünü doğrudan çağırır, çünkü uygulamanın tipli sarmalayıcısı dokuz düğümlü kabukları taşımaz.",
   problems: {
     "plate": "Kare plak",
     "roof": "Scordelis–Lo çatısı",
@@ -50,7 +50,7 @@ export const tr: Strings = {
   nodesAxis: "Düğüm sayısının log₁₀’u",
   errorAxis: "Bağıl hata",
   exportTitle: "Stabileo’ya taşı",
-  exportNote: "PRO’da dokuz düğümlü eleman yoktur ve çeyrek çatının simetri mesnetleri bir bağlantıyla taşınamaz. Bu yüzden PRO’da plak, aynı düğümlerde dört düğümlü kabuklar olarak açılır; kenarlar mafsallı, her dörtgende basınç, açılışta çözülür.",
+  exportNote: "PRO’da dokuz düğümlü eleman yoktur ve çeyrek çatının simetri mesnetleri bir bağlantıyla taşınamaz. Bu yüzden PRO’da plak, aynı düğümlerde dört düğümlü kabuklar olarak açılır; kenarlar mafsallı, her dörtgende basınç, açılışta çözülür. Mafsallı kenarlar kenar boyunca eğimi serbest bırakır, bu yüzden çökme sayfadakinden biraz büyük çıkar.",
   open: "Stabileo’da aç",
   exportFailed: "Plak Stabileo’da açılamadı. Tekrar deneyin.",
   loadCase: "Plaktaki basınç",

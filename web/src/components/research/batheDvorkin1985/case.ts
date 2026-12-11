@@ -23,9 +23,9 @@ export function mesh(n: number, distorted: boolean) {
   const nodes: { x: number; y: number }[] = [];
   for (let j = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++) {
-      const interior = i > 0 && i < n && j > 0 && j < n;
-      const dx = interior ? d * h * ((i + j) % 2 === 0 ? 1 : -1) : 0;
-      const dy = interior ? d * h * (i % 2 === 0 ? 1 : -1) : 0;
+      const moved = i > 0 && i < n && j > 0 && j < n && !(2 * i === n && 2 * j === n);
+      const dx = moved ? d * h * ((i + j) % 2 === 0 ? 1 : -1) : 0;
+      const dy = moved ? d * h * (i % 2 === 0 ? 1 : -1) : 0;
       nodes.push({ x: h * i + dx, y: h * j + dy });
     }
   }

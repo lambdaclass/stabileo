@@ -21,13 +21,14 @@ test('the production MITC4 matches the native coefficients live, does not lock a
   await expect(coefficients).toHaveText(['0.0039690', '0.0040414', '0.0040572', '0.0040611']);
   const app = page.locator('.bd');
   await app.getByRole('radio', { name: '1/10000' }).click();
+  await expect(page.getByTestId('rows')).toHaveAttribute('data-ratio', '0.0001');
   await expect(coefficients).toHaveText(['0.0039690', '0.0040414', '0.0040572', '0.0040611']);
   await app.getByRole('radio', { name: '1/10', exact: true }).click();
   await expect(coefficients).toHaveText(['0.0041902', '0.0042545', '0.0042684', '0.0042717']);
   await app.getByRole('radio', { name: 'Clamped' }).click();
   await app.getByRole('radio', { name: 'Distorted' }).click();
   await app.getByRole('radio', { name: '1/1000', exact: true }).click();
-  await expect(coefficients).toHaveText(['0.0010843', '0.0011729', '0.0012308', '0.0012554']);
+  await expect(coefficients).toHaveText(['0.0011516', '0.0011869', '0.0012338', '0.0012561']);
   const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Open in Stabileo', exact: true }).click();
   const popup = await popupPromise;

@@ -7,7 +7,7 @@ export const vi: Strings = {
   paperTitle: "Bài báo cho thấy điều gì",
   paperText: "Bucalem và Bathe mở rộng phép nội suy hỗn hợp các thành phần tenxơ (MITC) từ vỏ bốn nút sang phần tử chín và mười sáu nút. Họ buộc biến dạng màng và biến dạng trượt ngang tại các điểm chọn sẵn, để phần tử bậc cao giữ độ chính xác mà không bị khóa ở vỏ mỏng và hội tụ nhanh hơn phần tử bốn nút.",
   modelTitle: "Mô hình trong Stabileo",
-  modelText: "Stabileo có một phần tử MITC chín nút, dựng như một mặt phẳng: mỗi phần tử nằm trong một mặt phẳng và độ cong do lưới thể hiện. Trang giải ba bài toán bằng phần tử này và, trên cùng các nút, bằng MITC4 bốn nút: tấm vuông chịu áp lực, tựa đơn với góc xoay quanh mỗi cạnh bị giữ (t/a = 0,01); mái Scordelis–Lo dưới trọng lượng bản thân; và trụ bị kẹp giữa các vách cứng, hai bài cuối thuộc bộ của MacNeal và Harder. Trang gọi trực tiếp bộ giải WebAssembly của lõi tính toán, vì lớp bọc có kiểu của ứng dụng không mang vỏ chín nút.",
+  modelText: "Stabileo có một phần tử MITC chín nút, dựng như một mặt phẳng: mỗi phần tử nằm trong một mặt phẳng và độ cong do lưới thể hiện. Trang giải ba bài toán bằng phần tử này và, trên cùng các nút, bằng MITC4 bốn nút: tấm vuông chịu áp lực, tựa đơn với độ dốc dọc mỗi cạnh bị giữ (t/a = 0,01); mái Scordelis–Lo dưới trọng lượng bản thân; và trụ bị kẹp giữa các vách cứng, hai bài cuối thuộc bộ của MacNeal và Harder. Trang gọi trực tiếp bộ giải WebAssembly của lõi tính toán, vì lớp bọc có kiểu của ứng dụng không mang vỏ chín nút.",
   problems: {
     "plate": "Tấm vuông",
     "roof": "Mái Scordelis–Lo",
@@ -50,7 +50,7 @@ export const vi: Strings = {
   nodesAxis: "log₁₀ của số nút",
   errorAxis: "Sai số tương đối",
   exportTitle: "Mang sang Stabileo",
-  exportNote: "PRO không có phần tử chín nút, và các gối đối xứng của một phần tư mái không truyền được qua liên kết. Vì thế trong PRO mở tấm, trên cùng các nút, dưới dạng vỏ bốn nút, biên khớp và áp lực trên mỗi tứ giác, được giải khi mở.",
+  exportNote: "PRO không có phần tử chín nút, và các gối đối xứng của một phần tư mái không truyền được qua liên kết. Vì thế trong PRO mở tấm, trên cùng các nút, dưới dạng vỏ bốn nút, biên khớp và áp lực trên mỗi tứ giác, được giải khi mở. Biên khớp để tự do độ dốc dọc theo cạnh, nên độ võng lớn hơn một chút so với trên trang.",
   open: "Mở trong Stabileo",
   exportFailed: "Không mở được tấm trong Stabileo. Hãy thử lại.",
   loadCase: "Áp lực lên tấm",

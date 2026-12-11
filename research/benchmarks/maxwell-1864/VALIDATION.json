@@ -2,7 +2,7 @@
   "checks": [
     {
       "id": "count",
-      "metric": "frames whose s and m from the rank differ from the expected ones, or break dof - b = m - s",
+      "metric": "frames whose s and m from the rank differ from the expected ones",
       "observed": 0.0,
       "passed": true,
       "tolerance": 0.0
@@ -16,7 +16,7 @@
     },
     {
       "id": "determinate-ea",
-      "metric": "Pratt truss: largest change of a bar force when one bar's EA is multiplied by 10, over the largest force",
+      "metric": "Howe truss: largest change of a bar force when one bar's EA is multiplied by 10, over the largest force",
       "observed": 5.826450433232831e-15,
       "passed": true,
       "tolerance": 1e-10
@@ -30,7 +30,7 @@
     },
     {
       "id": "maxwell-mohr",
-      "metric": "Pratt truss, loaded joint: engine deflection against sum of N n L / EA, relative difference",
+      "metric": "Howe truss, loaded joint: engine deflection against sum of N n L / EA, relative difference",
       "observed": 3.5261651672376512e-15,
       "passed": true,
       "tolerance": 1e-10

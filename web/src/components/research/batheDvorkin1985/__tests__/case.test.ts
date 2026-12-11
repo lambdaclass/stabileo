@@ -4,11 +4,12 @@ import validation from '../../../../../../research/benchmarks/bathe-dvorkin-1985
 import { coefficientOf, editorModel, input, mesh, MESHES, nativeRow, RATIOS, reference } from '../case';
 
 describe('Bathe and Dvorkin 1985 case', () => {
-  it('builds the native test’s mesh, keeping the edges straight and the centre on a node when distorted', () => {
+  it('builds the native test’s mesh, keeping the edges straight and the centre where the deflection is read when distorted', () => {
     const { nodes, quads, centre } = mesh(8, true);
     expect(nodes).toHaveLength(81);
     expect(quads).toHaveLength(64);
-    expect(nodes[centre].x).not.toBe(0.5);
+    expect(nodes[centre]).toEqual({ x: 0.5, y: 0.5 });
+    expect(nodes[centre + 1].x).not.toBe(0.625);
     for (const [k, p] of nodes.entries()) {
       const i = k % 9;
       const j = Math.floor(k / 9);
@@ -21,7 +22,7 @@ describe('Bathe and Dvorkin 1985 case', () => {
     }
   });
 
-  it('holds the rotation about each edge for the hard support and both for the clamped plate', () => {
+  it('holds the slope along each edge for the hard support and both for the clamped plate', () => {
     const hard = [...input({ n: 4, ratio: 0.01, support: 'hard', distorted: false }).input.supports.values()] as { rrx: boolean; rry: boolean }[];
     const clamped = [...input({ n: 4, ratio: 0.01, support: 'clamped', distorted: false }).input.supports.values()] as { rrx: boolean; rry: boolean }[];
     expect(hard.some((s) => s.rrx && !s.rry)).toBe(true);
