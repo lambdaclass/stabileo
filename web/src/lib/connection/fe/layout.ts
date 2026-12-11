@@ -101,6 +101,10 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
 
   const ids = new Map(spec.members.map((m) => [m.id, `m${m.id}`]));
   const used = new Set(d.members.map((m) => m.id));
+  const plates = new Set(d.plates.map((p) => p.id));
+  const exists = (part: string) => plates.has(part) || used.has(part.split('/')[0]!);
+  const named = d.seams.filter((s) => exists(s.part) && exists(s.to));
+  d.seams.splice(0, d.seams.length, ...named);
   const axesBy = new Map(spec.members.map((m) => [m.id, m.axes]));
   const cases = spec.cases.map((c) => ({ id: c.id, forces: [...c.forces].filter(([id]) => used.has(ids.get(id) ?? '')).map(([id, forces]) => {
     const turnedTo = d.turnedAxes.get(id);
