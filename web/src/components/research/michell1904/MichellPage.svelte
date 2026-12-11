@@ -23,7 +23,7 @@
   let run = 0;
 
   const problem = $derived(threePoint(Number(divisionsKey)));
-  const members = $derived(optimum ? layout(problem, optimum.forces) : []);
+  const members = $derived(optimum && optimum.forces.length === problem.g.bars.length ? layout(problem, optimum.forces) : []);
   const xy = $derived(problem.g.nodes.flat());
   const cells = $derived(members.flatMap(({ bar }) => [bar[0], bar[1]]));
   const values = $derived(members.map(({ n }) => n));
@@ -41,7 +41,8 @@
     optimum = null;
     setTimeout(() => {
       if (id !== run) return;
-      const out = optimise(problem);
+      let out: ReturnType<typeof optimise> = null;
+      try { out = optimise(problem); } catch { out = null; }
       if (id !== run) return;
       busy = false;
       if (out) optimum = out;

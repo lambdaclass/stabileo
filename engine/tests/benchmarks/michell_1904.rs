@@ -213,7 +213,7 @@ fn michell_three_point() {
     let exact = 1.0 + std::f64::consts::FRAC_PI_2;
     let grids: Vec<f64> = case["divisions"].as_array().unwrap().iter().map(|v| 1.0 / v.as_f64().unwrap()).collect();
     let mut runs = vec![];
-    let (mut below, mut simplex_gap) = (0.0, 0.0f64);
+    let (mut below, mut simplex_gap, mut simplex_runs) = (0.0, 0.0f64, 0);
     let mut last = None;
     for &h in &grids {
         let p = three_point(h);
@@ -223,11 +223,13 @@ fn michell_three_point() {
             let all: Vec<usize> = (0..p.g.bars.len()).collect();
             let d = optimise_over(&p.g, &p.r, &all).expect("engine simplex");
             simplex_gap = simplex_gap.max((d.volume - v).abs() / v);
+            simplex_runs += 1;
         }
         println!("h {h:.4}: bars {} volume {v:.6} excess {:.4} %", p.g.bars.len(), 100.0 * (v / exact - 1.0));
         runs.push(json!({"divisionsPerUnit": (1.0 / h).round(), "nodes": p.g.nodes.len(), "potentialBars": p.g.bars.len(), "volume": v}));
         last = Some((p, v, forces, dual));
     }
+    assert_eq!(simplex_runs, 2, "the simplex comparison names the 1/2 and 1/3 ground structures");
     check("simplex-agrees", "ground structures of 1/2 and 1/3: relative difference between the interior point and the engine's own simplex", simplex_gap, 1e-9);
     check("upper-bound", "ground structures whose optimum falls below Michell's (1 + pi/2) P a / sigma", below, 0.0);
     let (p, v, forces, dual) = last.unwrap();

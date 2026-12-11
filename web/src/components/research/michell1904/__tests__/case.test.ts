@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import validation from '../../../../../../research/benchmarks/michell-1904/VALIDATION.json';
-import { editorModel, EXACT, ground, optimise, threePoint } from '../case';
+import { editorModel, EXACT, ground, layout, optimise, threePoint } from '../case';
 
 describe('Michell 1904 case', () => {
   it('builds the native ground structures, no bar passing through a node', () => {
@@ -29,5 +29,6 @@ describe('Michell 1904 case', () => {
     expect(m.e.every((e) => e[1] === 0)).toBe(true);
     expect(m.s).toHaveLength(2);
     expect(m.l[0].data.fy).toBe(-100);
+    expect(m.e, 'the bars drawn on the page are the bars that open').toHaveLength(layout(p, o.forces).length);
   });
 });
