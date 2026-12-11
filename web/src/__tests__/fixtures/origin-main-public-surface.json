@@ -42,6 +42,7 @@
     "/prices",
     "/reliability",
     "/research",
+    "/research/benchmarks/calladine-1978",
     "/research/benchmarks/cqc-1981",
     "/research/benchmarks/dadeppo-arch-1975",
     "/research/benchmarks/der-kiureghian-1981",
@@ -183,7 +184,8 @@
     "/research/benchmarks/timoshenko-1921",
     "/research/benchmarks/turner-1956",
     "/research/benchmarks/hrennikoff-1941",
-    "/research/benchmarks/maxwell-1864"
+    "/research/benchmarks/maxwell-1864",
+    "/research/benchmarks/calladine-1978"
   ],
   "researchLocales": {
     "/research": [
@@ -514,6 +516,16 @@
       "zh"
     ],
     "/research/benchmarks/maxwell-1864": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/calladine-1978": [
       "en",
       "es",
       "pt",
