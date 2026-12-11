@@ -13,8 +13,10 @@ the spend it needs to put a cost on them.
 - Advertising consent: the browser loads the Meta, TikTok and X pixels and GTM, and writes the
   `stb_visit` cookie, only after the person accepts advertising cookies; the banner appears only
   when tracking ids are configured. Without consent nothing is stored on the device and nothing
-  reaches Meta, TikTok, X or Google. Withdrawing tells each loaded tracker to stop and deletes
-  their cookies.
+  reaches Meta, TikTok, X or Google. Withdrawing tells the loaded Meta and TikTok pixels and
+  GTM to stop, sends X nothing more and keeps its pixel, which has no call for a withdrawal,
+  from writing cookies again, and deletes every tracker's cookies. A `ttclid` or `twclid` is
+  kept whole or not at all, never cut.
 - Where each account came from (`signup_sources`): the UTM tags, `gclid`/`gbraid`/`wbraid`,
   `fbclid`, `ttclid`, `twclid`, `network`, referring host, landing page and first visit, sent with `/google/register`
   as `source`, with `trigger`, what asked for the account (`gate.<action>`, `register.<place>`,

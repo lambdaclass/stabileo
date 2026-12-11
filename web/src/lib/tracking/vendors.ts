@@ -8,13 +8,16 @@ type Ttq = TtqQueue & {
   track: TtqCall;
   grantConsent: TtqCall;
   revokeConsent: TtqCall;
+  methods: string[];
+  setAndDefer: (queue: TtqQueue, method: string) => void;
   instance: (pixelId: string) => TtqQueue;
+  load: (pixelId: string, options?: Record<string, unknown>) => void;
   _i: Record<string, TtqQueue>;
   _t: Record<string, number>;
   _o: Record<string, Record<string, unknown>>;
 };
 
-type Twq = ((...args: unknown[]) => void) & { exe?: (...args: unknown[]) => void; queue: unknown[]; version: string };
+type Twq = ((...args: unknown[]) => void) & { exe?: (...args: unknown[]) => void; queue: unknown[]; version: string; dontSetCookie?: boolean };
 
 declare global {
   interface Window {
@@ -63,26 +66,32 @@ export function loadPixel(pixelId: string, win: Window = window): void {
 const TIKTOK_SDK = 'https://analytics.tiktok.com/i18n/pixel/events.js';
 const TTQ_METHODS = ['page', 'track', 'identify', 'instances', 'debug', 'on', 'off', 'once', 'ready', 'alias', 'group', 'enableCookie', 'disableCookie', 'holdConsent', 'revokeConsent', 'grantConsent'];
 
-function deferTo(queue: TtqQueue): void {
-  for (const method of TTQ_METHODS) queue[method] = (...args: unknown[]) => void queue.push([method, ...args]);
-}
-
 /** Without `historyObserver` false the pixel reports every route change by itself, with the address as it is then. */
 export function loadTikTok(pixelId: string, win: Window = window): Ttq {
   if (win.ttq) return win.ttq;
   const ttq = [] as unknown as Ttq;
-  deferTo(ttq);
+  ttq.methods = TTQ_METHODS;
+  ttq.setAndDefer = (queue, method) => {
+    queue[method] = (...args: unknown[]) => void queue.push([method, ...args]);
+  };
+  for (const method of ttq.methods) ttq.setAndDefer(ttq, method);
   ttq.instance = (id) => {
     const queue = ttq._i[id] ?? ([] as unknown as TtqQueue);
-    deferTo(queue);
+    for (const method of ttq.methods) ttq.setAndDefer(queue, method);
     return queue;
   };
-  ttq._i = { [pixelId]: Object.assign([] as unknown[][], { _u: TIKTOK_SDK }) as unknown as TtqQueue };
-  ttq._t = { [pixelId]: Date.now() };
-  ttq._o = { [pixelId]: { historyObserver: false } };
+  ttq.load = (id, options) => {
+    ttq._i = ttq._i ?? {};
+    ttq._i[id] = Object.assign([] as unknown[][], { _u: TIKTOK_SDK }) as unknown as TtqQueue;
+    ttq._t = ttq._t ?? {};
+    ttq._t[id] = Date.now();
+    ttq._o = ttq._o ?? {};
+    ttq._o[id] = options ?? {};
+    addScript(`${TIKTOK_SDK}?sdkid=${encodeURIComponent(id)}&lib=ttq`, win.document);
+  };
   win.TiktokAnalyticsObject = 'ttq';
   win.ttq = ttq;
-  addScript(`${TIKTOK_SDK}?sdkid=${encodeURIComponent(pixelId)}&lib=ttq`, win.document);
+  ttq.load(pixelId, { historyObserver: false });
   return ttq;
 }
 
@@ -130,6 +139,10 @@ export function loadGtm(containerId: string, win: Window = window): void {
 function setVendorConsent(value: 'granted' | 'denied', win: Window): void {
   safe(() => win.fbq?.('consent', value === 'granted' ? 'grant' : 'revoke'));
   safe(() => (value === 'granted' ? win.ttq?.grantConsent() : win.ttq?.revokeConsent()));
+  // X's pixel has no call for a withdrawal; this is the switch its script reads before writing a cookie.
+  safe(() => {
+    if (win.twq) win.twq.dontSetCookie = value === 'denied';
+  });
   safe(() => {
     if (win.dataLayer) gtag(win, 'consent', 'update', consentSignals(value));
   });

@@ -5,9 +5,10 @@ vi.mock('../../features', () => ({ accounts: () => true }));
 const { startTracking, tracking, resetTrackingForTests, hashedId } = await import('../tracking');
 const { adConsent } = await import('../ad-consent.svelte');
 const { adAttribution, pixelCookies } = await import('../attribution');
+const { visitFrom, readVisit } = await import('../visit');
 
-type Queue = unknown[][] & { _i?: Record<string, unknown>; _o?: Record<string, unknown> };
-type Win = Record<string, unknown> & { ttq?: Queue; twq?: { queue: unknown[][] }; fbq?: { queue: unknown[] }; dataLayer?: unknown[] };
+type Queue = unknown[][] & { _i?: Record<string, unknown>; _o?: Record<string, unknown>; methods?: string[] };
+type Win = Record<string, unknown> & { ttq?: Queue; twq?: { queue: unknown[][]; dontSetCookie?: boolean }; fbq?: { queue: unknown[] }; dataLayer?: unknown[] };
 
 function stubBrowser({ hash = '', search = '?utm_source=tiktok' } = {}) {
   const scripts: string[] = [];
@@ -82,6 +83,7 @@ describe('the TikTok and X pixels', () => {
     expect(win.TiktokAnalyticsObject).toBe('ttq');
     expect(win.ttq!._o).toEqual({ [TIKTOK]: { historyObserver: false } });
     expect(Object.keys(win.ttq!._i!)).toEqual([TIKTOK]);
+    expect(win.ttq!.methods).toEqual(expect.arrayContaining(['page', 'track', 'identify', 'grantConsent', 'revokeConsent']));
     expect([...win.ttq!]).toEqual([['page']]);
     expect(win.twq!.queue).toEqual([
       ['set', 'autoConfig', 'false', 'oka17'],
@@ -169,6 +171,7 @@ describe('the TikTok and X pixels', () => {
     adConsent.decide('denied', { reload: false });
 
     expect(win.ttq!.at(-1)).toEqual(['revokeConsent']);
+    expect(win.twq!.dontSetCookie).toBe(true);
     for (const name of ['_ttp', 'ttclid', 'ttcsid_CTEST', '_twclid', '_twpid', '_twsid']) expect(written.some((v) => v.startsWith(`${name}=; path=/; max-age=0`)), name).toBe(true);
     expect(written.some((v) => v.startsWith('preference='))).toBe(false);
 
@@ -180,6 +183,7 @@ describe('the TikTok and X pixels', () => {
 
     adConsent.decide('granted');
     expect(win.ttq!.at(-1)).toEqual(['grantConsent']);
+    expect(win.twq!.dontSetCookie).toBe(false);
     await tracking.completeRegistration('acc-4');
     await flush();
     expect(win.ttq!.at(-1)).toEqual(['track', 'CompleteRegistration', {}, { event_id: await hashedId('acc-4') }]);
@@ -209,6 +213,19 @@ describe('the identifiers sent with a sign-up', () => {
     expect(pixelCookies({ cookie: `ttclid=COOKIE-TT; ${twclid}; ${visit}` } as Document, '')).toEqual({ ttclid: 'COOKIE-TT', twclid: 'COOKIE-TW' });
     expect(pixelCookies({ cookie: `_twclid=%7Bbroken; ${visit}` } as Document, '')).toEqual({ ttclid: 'VISIT-TT', twclid: 'VISIT-TW' });
     expect(pixelCookies({ cookie: '' } as Document, '')).toEqual({});
+  });
+
+  it('a click id is kept whole or not at all, never cut, while a tag is cut', () => {
+    const long = 'E.C.P.' + 'a'.repeat(600);
+    const loc = { hostname: 'stabileo.com', pathname: '/en/' };
+    const visit = visitFrom(`?ttclid=${long}&twclid=${'b'.repeat(1001)}&utm_campaign=${'c'.repeat(300)}`, '', loc);
+    expect(visit.ttclid).toBe(long);
+    expect(visit.twclid).toBeUndefined();
+    expect(visit.utm_campaign).toHaveLength(200);
+
+    const stored = { cookie: 'stb_visit=' + encodeURIComponent(JSON.stringify(visit)) } as Document;
+    expect(readVisit(stored).ttclid).toBe(long);
+    expect(pixelCookies(stored, '')).toEqual({ ttclid: long });
   });
 
   it('go to the backend only with advertising consent', () => {

@@ -16,7 +16,7 @@ defmodule StabileoMarketing.Conversions do
     "fbp" => {:fbp, ~r/\Afb\.[\w.-]{1,500}\z/},
     "fbc" => {:fbc, ~r/\Afb\.[\w.-]{1,500}\z/},
     "ttp" => {:ttp, ~r/\A[\w.-]{1,200}\z/},
-    "ttclid" => {:ttclid, ~r/\A[\w.-]{1,1000}\z/},
+    "ttclid" => {:ttclid, ~r/\A[\w.+\/=~%-]{1,1000}\z/},
     "twclid" => {:twclid, ~r/\A[\w-]{1,200}\z/},
     "twpid" => {:twpid, ~r/\Atw\.[\w.-]{1,200}\z/}
   }

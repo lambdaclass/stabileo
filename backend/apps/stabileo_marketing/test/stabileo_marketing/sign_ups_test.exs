@@ -158,11 +158,15 @@ defmodule StabileoMarketing.SignUpsTest do
                "attribution" => %{"consent" => true, "ttp" => "bad" <> <<0>>, "ttclid" => "has space", "twclid" => "ok"}
              })
 
+    assert {:ok, _payload} =
+             sign_up("ads13@gmail.com", %{"attribution" => %{"consent" => true, "ttclid" => "E.C.P.Cn0/ab+cd_ef-gh=" <> String.duplicate("a", 600)}})
+
     assert all_enqueued(worker: XConversionSender) == []
-    assert [job] = all_enqueued(worker: TikTokConversionSender)
+    assert [long, job] = all_enqueued(worker: TikTokConversionSender) |> Enum.sort_by(& &1.id, :desc)
     user = hd(job.args["events"])["user"]
     refute Map.has_key?(user, "ttp")
     refute Map.has_key?(user, "ttclid")
+    assert hd(long.args["events"])["user"]["ttclid"] == "E.C.P.Cn0/ab+cd_ef-gh=" <> String.duplicate("a", 600)
   end
 
   test "without the pixel and token nothing is queued, and the account still records a direct visit" do
