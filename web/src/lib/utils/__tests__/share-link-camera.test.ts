@@ -49,9 +49,11 @@ describe('the camera a shared 3D link opens with', () => {
     location.hash = link.url.slice(link.url.indexOf('#'));
     modelStore.clear();
     uiStore.cameraPosition3D = { x: 1, y: 1, z: 1 };
+    fitRequest.afterLoad();
+    const earlier = fitRequest.pending!;
     expect(loadFromURLHash()).toBe('data');
     expect(uiStore.cameraPosition3D).toEqual({ x: 20, y: -15, z: 12 });
     expect(dispatched).toContain('stabileo-restore-camera-3d');
-    expect(fitRequest.pending).toBeNull();
+    expect(fitRequest.isCurrent(earlier), 'a fit asked for before the link loaded no longer frames').toBe(false);
   });
 });

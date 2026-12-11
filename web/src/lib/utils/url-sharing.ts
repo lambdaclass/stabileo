@@ -935,10 +935,6 @@ function restoreMeta(snapshot: ModelSnapshot): void {
 
 // ─── Load from URL / link ─────────────────────────────────────────────────
 
-/**
- * Try to load a model from the current URL hash.
- * Returns 'data' | 'embed' | null depending on what was found.
- */
 /** A link that carries a camera stands where it stood; one without frames the model it opened. */
 function placeCamera(snapshot: ModelSnapshot): void {
   const meta = (snapshot as { _shareMeta?: ShareMeta })._shareMeta;
@@ -946,6 +942,10 @@ function placeCamera(snapshot: ModelSnapshot): void {
   else fitRequest.afterLoad();
 }
 
+/**
+ * Try to load a model from the current URL hash.
+ * Returns 'data' | 'embed' | null depending on what was found.
+ */
 export function loadFromURLHash(): 'data' | 'embed' | null {
   const hash = location.hash;
   if (!hash) return null;
