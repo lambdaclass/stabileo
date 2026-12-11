@@ -16,11 +16,11 @@ export const ja: Strings = {
   observed: "実測値",
   tolerance: "許容値",
   checkNames: {
-    "count": "s と m、または dof − b = m − s が計数と合わないトラスの数",
+    "count": "s と m が計数と合わないトラスの数",
     "solver": "機構があるのにソルバーが解く、またはないのに拒否するトラスの数",
-    "determinate-ea": "Pratt トラス：一本の部材の EA を 10 倍したときの軸力の変化",
+    "determinate-ea": "Howe トラス：一本の部材の EA を 10 倍したときの軸力の変化",
     "indeterminate-ea": "二本の対角線をもつ正方形：0.01 を同じ変化で割った値（変化は大きいはず）",
-    "maxwell-mohr": "Pratt トラス：載荷節点の変位と Σ N n L / EA",
+    "maxwell-mohr": "Howe トラス：載荷節点の変位と Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "限界",
   limitsText: "論文は入手できませんでした。トラスは私たちのものです。エンジンは機構を拒否するため、ページは自ら計算した適合行列の零空間から機構を描きます。",
@@ -31,7 +31,7 @@ export const ja: Strings = {
     "braced": "対角線一本",
     "crossed": "対角線二本",
     "collinear": "一直線の部材",
-    "pratt": "Pratt トラス",
+    "pratt": "Howe トラス",
   } as Record<string, string>,
   verdicts: {
     "determinate": "静定：ソルバーが部材の軸力を与えます。",

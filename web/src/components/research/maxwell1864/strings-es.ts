@@ -16,11 +16,11 @@ export const es: Strings = {
   observed: "Observado",
   tolerance: "Tolerancia",
   checkNames: {
-    "count": "Reticulados cuyos s y m, o dof − b = m − s, no coinciden con el conteo",
+    "count": "Reticulados cuyos s y m no coinciden con el conteo",
     "solver": "Reticulados que el solver resuelve con mecanismo, o rechaza sin él",
-    "determinate-ea": "Reticulado Pratt: cambio de los esfuerzos al multiplicar por 10 el EA de una barra",
+    "determinate-ea": "Reticulado Howe: cambio de los esfuerzos al multiplicar por 10 el EA de una barra",
     "indeterminate-ea": "Cuadrado con las dos diagonales: 0,01 sobre ese mismo cambio, que tiene que ser grande",
-    "maxwell-mohr": "Reticulado Pratt: deformación del nudo cargado contra Σ N n L / EA",
+    "maxwell-mohr": "Reticulado Howe: deformación del nudo cargado contra Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Límites",
   limitsText: "No tuvimos acceso al paper; los reticulados son nuestros. El motor rechaza los mecanismos, así que la página los dibuja a partir del espacio nulo de la matriz de compatibilidad que calcula ella misma.",
@@ -31,7 +31,7 @@ export const es: Strings = {
     "braced": "Una diagonal",
     "crossed": "Dos diagonales",
     "collinear": "Barras colineales",
-    "pratt": "Reticulado Pratt",
+    "pratt": "Reticulado Howe",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Isostático: el solver da los esfuerzos de las barras.",
