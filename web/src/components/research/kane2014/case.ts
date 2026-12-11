@@ -172,7 +172,6 @@ export function display(s: Strip, values: number[], copies = 8) {
 
 export const native = (name: string) => validation.observations.lattices.find((l) => l.name === name)!;
 export const LATTICES = shared.lattices;
-export const nameOf = (x: [number, number, number]) => LATTICES.find((l) => l.x.every((v, k) => Math.sign(v) === Math.sign(x[k])))!.name;
 
 /** A finite patch of the lattice in Basic 2D as a frame (rigid joints, slender members): the bottom row fixed, a load along the top edge. */
 export function editorModel(x: [number, number, number], label: string, loadCase: string, cols = 8, rows = 6) {

@@ -16,11 +16,11 @@ export const tr: Strings = {
   observed: "Gözlenen",
   tolerance: "Tolerans",
   checkNames: {
-    "count": "s ve m’si ya da dof − b = m − s eşitliği sayımla uyuşmayan kafesler",
+    "count": "s ve m’si sayımla uyuşmayan kafesler",
     "solver": "Çözücünün mekanizmayla çözdüğü ya da mekanizma olmadan reddettiği kafesler",
-    "determinate-ea": "Pratt kafesi: bir çubuğun EA’sı 10 ile çarpıldığında çubuk kuvvetlerindeki değişim",
+    "determinate-ea": "Howe kafesi: bir çubuğun EA’sı 10 ile çarpıldığında çubuk kuvvetlerindeki değişim",
     "indeterminate-ea": "İki köşegenli kare: 0,01 bölü aynı değişim, ki büyük olmalıdır",
-    "maxwell-mohr": "Pratt kafesi: yüklü düğümün yer değiştirmesi ile Σ N n L / EA",
+    "maxwell-mohr": "Howe kafesi: yüklü düğümün yer değiştirmesi ile Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Sınırlar",
   limitsText: "Makaleye erişemedik; kafesler bizim. Motor mekanizmaları reddeder, bu yüzden sayfa onları kendi hesapladığı uygunluk matrisinin sıfır uzayından çizer.",
@@ -31,7 +31,7 @@ export const tr: Strings = {
     "braced": "Tek köşegen",
     "crossed": "İki köşegen",
     "collinear": "Doğrusal çubuklar",
-    "pratt": "Pratt kafesi",
+    "pratt": "Howe kafesi",
   } as Record<string, string>,
   verdicts: {
     "determinate": "İzostatik: çözücü çubuk kuvvetlerini verir.",

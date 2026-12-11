@@ -15,7 +15,9 @@ const NU = shared.nu;
 
 type Support = { nodeId: number; rx: boolean; ry: boolean; rz: boolean; rrx: boolean; rry: boolean; rrz: boolean; dx?: number; dy?: number };
 type Nodal = { nodeId: number; fx: number; fy: number };
-export type Mesh = { xy: number[]; cells: number[]; supports: Support[]; loads: Nodal[]; corner?: number; farX?: number };
+export type Mesh = { xy: number[]; cells: number[]; supports: Support[]; loads: Nodal[]; thickness: number; corner?: number; farX?: number };
+
+const L_THICKNESS = 1;
 
 const inertia = () => (2 * B.thickness * B.halfDepth ** 3) / 3;
 
@@ -73,7 +75,7 @@ export function cantilever(n: number): Mesh {
     }
     loads.push({ nodeId: lat[0][j], fx: 0, fy: fa }, { nodeId: lat[0][j + 1], fx: 0, fy: fb });
   }
-  return { xy, cells, supports, loads };
+  return { xy, cells, supports, loads, thickness: B.thickness };
 }
 
 const LAMBDA = validation.observations.lambda;
@@ -142,14 +144,14 @@ export function lShape(n: number, grade: number): Mesh {
     }
   }
   const loads = [...f.keys()].sort((p, q) => p - q).map((k) => ({ nodeId: k, fx: f.get(k)![0], fy: f.get(k)![1] }));
-  return { xy, cells, supports, loads, corner, farX };
+  return { xy, cells, supports, loads, thickness: L_THICKNESS, corner, farX };
 }
 
 export function wire(mesh: Mesh) {
   const nodes: Record<string, unknown> = {};
   for (let k = 0; k < mesh.xy.length / 2; k++) nodes[k + 1] = { id: k + 1, x: mesh.xy[2 * k], y: mesh.xy[2 * k + 1], z: 0 };
   const quads: Record<string, unknown> = {};
-  for (let e = 0; e < mesh.cells.length / 4; e++) quads[e + 1] = { id: e + 1, nodes: mesh.cells.slice(4 * e, 4 * e + 4).map((v) => v + 1), materialId: 1, thickness: B.thickness };
+  for (let e = 0; e < mesh.cells.length / 4; e++) quads[e + 1] = { id: e + 1, nodes: mesh.cells.slice(4 * e, 4 * e + 4).map((v) => v + 1), materialId: 1, thickness: mesh.thickness };
   const supports: Record<string, unknown> = {};
   mesh.supports.forEach((s, i) => { supports[i + 1] = s; });
   return {
@@ -177,9 +179,10 @@ export type Row = { elements: number; stressNorm: number; estimated: number; tru
 /** The native test's row for a problem, mesh and grading. */
 export function native(problem: Problem, n: number, grade = 1): Row {
   const o = validation.observations;
-  if (problem === 'beam') return o.beam.rows[o.beam.meshes.indexOf(n)];
-  const run = o.lShape.find((r) => r.grade === grade)!;
-  return run.rows[run.meshes.indexOf(n)];
+  const run = problem === 'beam' ? o.beam : o.lShape.find((r) => r.grade === grade)!;
+  const k = run.meshes.indexOf(n);
+  if (k < 0) throw new Error(`no native row for ${problem} at ${n}`);
+  return run.rows[k];
 }
 
 export const PENALTY = 1e4;
@@ -187,7 +190,7 @@ export const PENALTY = 1e4;
 /** The L-shaped plate in PRO: four-node shells, out-of-plane and rigid restraints as springs scaled to the plate, the corner tractions as nodal forces. */
 export function editorModel(n: number, grade: number, label: string, loadCase: string) {
   const mesh = lShape(n, grade);
-  const t = B.thickness;
+  const t = mesh.thickness;
   const [membrane, bending] = [PENALTY * E * t, (PENALTY * E * t ** 3) / 12];
   return {
     m: 'pro', nm: label, lx: 'zUpStrongAxis', sv: 6, sw: freshStamp(),

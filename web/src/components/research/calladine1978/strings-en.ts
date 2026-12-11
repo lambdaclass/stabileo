@@ -15,7 +15,7 @@ export const en = {
   observed: "Observed",
   tolerance: "Tolerance",
   checkNames: {
-    "count": "Twists (150°, 140°, 160°) whose s and m, or 3j − b − 6 = m − s, disagree with the count",
+    "count": "Twists (150°, 140°, 160°) whose s and m disagree with the count",
     "engine-kinematics": "Twists where the engine’s kinematic analysis counts a different number of mechanisms",
     "solver": "Twists the production solver solves with a mechanism, or refuses without one",
     "self-stress": "Self-stress from the null space against the closed form",

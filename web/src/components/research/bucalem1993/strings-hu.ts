@@ -7,7 +7,7 @@ export const hu: Strings = {
   paperTitle: "Mit mutat a cikk",
   paperText: "Bucalem és Bathe a tenzorkomponensek vegyes interpolációját (MITC) a négycsomópontú héjról kilenc- és tizenhat csomópontú elemekre vitte át. A membrán- és keresztirányú nyírási alakváltozásokat kiválasztott pontokban kötötték meg, így a magasabb rendű elemek vékony héjakban is bezáródás nélkül pontosak maradnak, és gyorsabban konvergálnak a négycsomópontúnál.",
   modelTitle: "A modell a Stabileóban",
-  modelText: "A Stabileónak van egy kilenccsomópontú MITC-eleme, sík lapként felépítve: minden elem egy síkban fekszik, a görbületet a háló adja. A lap ezzel és ugyanazokon a csomópontokon a négycsomópontú MITC4-gyel három feladatot old meg: nyomás alatti négyzetes lemezt, csuklósan megtámasztva, minden perem körüli elfordulást megfogva (t/a = 0,01); a Scordelis–Lo-tetőt önsúly alatt; és a merev tárcsák közt benyomott hengert, az utóbbi kettő MacNeal és Harder sorozatából. A lap közvetlenül hívja a számítómag WebAssembly-megoldóját, mert az alkalmazás típusos burka nem visz kilenccsomópontú héjakat.",
+  modelText: "A Stabileónak van egy kilenccsomópontú MITC-eleme, sík lapként felépítve: minden elem egy síkban fekszik, a görbületet a háló adja. A lap ezzel és ugyanazokon a csomópontokon a négycsomópontú MITC4-gyel három feladatot old meg: nyomás alatti négyzetes lemezt, csuklósan megtámasztva, minden perem menti lejtést megfogva (t/a = 0,01); a Scordelis–Lo-tetőt önsúly alatt; és a merev tárcsák közt benyomott hengert, az utóbbi kettő MacNeal és Harder sorozatából. A lap közvetlenül hívja a számítómag WebAssembly-megoldóját, mert az alkalmazás típusos burka nem visz kilenccsomópontú héjakat.",
   problems: {
     "plate": "Négyzetes lemez",
     "roof": "Scordelis–Lo-tető",
@@ -50,7 +50,7 @@ export const hu: Strings = {
   nodesAxis: "A csomópontszám log₁₀-e",
   errorAxis: "Relatív hiba",
   exportTitle: "Átvitel a Stabileóba",
-  exportNote: "A PRO-ban nincs kilenccsomópontú elem, a negyed tető szimmetria-támaszai pedig nem utaznak egy linkben. Ezért a PRO-ban a lemez nyílik meg ugyanazokon a csomópontokon négycsomópontú héjként, csuklós peremekkel és minden négyszögön nyomással, megnyitáskor megoldva.",
+  exportNote: "A PRO-ban nincs kilenccsomópontú elem, a negyed tető szimmetria-támaszai pedig nem utaznak egy linkben. Ezért a PRO-ban a lemez nyílik meg ugyanazokon a csomópontokon négycsomópontú héjként, csuklós peremekkel és minden négyszögön nyomással, megnyitáskor megoldva. A csuklós peremek szabadon hagyják a perem menti lejtést, ezért a lehajlás kissé nagyobb, mint a lapon.",
   open: "Megnyitás a Stabileóban",
   exportFailed: "A lemezt nem sikerült megnyitni a Stabileóban. Próbáld újra.",
   loadCase: "Nyomás a lemezen",

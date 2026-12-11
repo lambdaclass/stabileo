@@ -16,11 +16,11 @@ export const fr: Strings = {
   observed: "Observé",
   tolerance: "Tolérance",
   checkNames: {
-    "count": "Treillis dont s et m, ou dof − b = m − s, contredisent le comptage",
+    "count": "Treillis dont s et m contredisent le comptage",
     "solver": "Treillis que le solveur résout avec un mécanisme, ou refuse sans",
-    "determinate-ea": "Treillis Pratt : variation des efforts quand l’EA d’une barre est multiplié par 10",
+    "determinate-ea": "Treillis Howe : variation des efforts quand l’EA d’une barre est multiplié par 10",
     "indeterminate-ea": "Carré à deux diagonales : 0,01 divisé par la même variation, qui doit être grande",
-    "maxwell-mohr": "Treillis Pratt : déplacement du nœud chargé contre Σ N n L / EA",
+    "maxwell-mohr": "Treillis Howe : déplacement du nœud chargé contre Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Limites",
   limitsText: "Nous n’avons pas eu accès à l’article ; les treillis sont les nôtres. Le moteur refuse les mécanismes, donc la page les dessine à partir du noyau de la matrice de compatibilité qu’elle calcule elle-même.",
@@ -31,7 +31,7 @@ export const fr: Strings = {
     "braced": "Une diagonale",
     "crossed": "Deux diagonales",
     "collinear": "Barres alignées",
-    "pratt": "Treillis Pratt",
+    "pratt": "Treillis Howe",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Isostatique : le solveur donne les efforts dans les barres.",

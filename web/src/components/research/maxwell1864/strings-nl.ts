@@ -16,11 +16,11 @@ export const nl: Strings = {
   observed: "Waargenomen",
   tolerance: "Tolerantie",
   checkNames: {
-    "count": "Vakwerken waarvan s en m, of dof − b = m − s, niet met de telling kloppen",
+    "count": "Vakwerken waarvan s en m niet met de telling kloppen",
     "solver": "Vakwerken die de rekenkern oplost met een mechanisme, of weigert zonder",
-    "determinate-ea": "Pratt-vakwerk: verandering van de staafkrachten als EA van één staaf ×10 gaat",
+    "determinate-ea": "Howe-vakwerk: verandering van de staafkrachten als EA van één staaf ×10 gaat",
     "indeterminate-ea": "Vierkant met beide diagonalen: 0,01 gedeeld door dezelfde verandering, die groot moet zijn",
-    "maxwell-mohr": "Pratt-vakwerk: verplaatsing van de belaste knoop tegen Σ N n L / EA",
+    "maxwell-mohr": "Howe-vakwerk: verplaatsing van de belaste knoop tegen Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Beperkingen",
   limitsText: "Het artikel was voor ons niet toegankelijk; de vakwerken zijn van ons. De rekenkern weigert mechanismen, dus tekent de pagina ze uit de nulruimte van de compatibiliteitsmatrix die ze zelf berekent.",
@@ -31,7 +31,7 @@ export const nl: Strings = {
     "braced": "Eén diagonaal",
     "crossed": "Twee diagonalen",
     "collinear": "Collineaire staven",
-    "pratt": "Pratt-vakwerk",
+    "pratt": "Howe-vakwerk",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Statisch bepaald: de rekenkern geeft de staafkrachten.",

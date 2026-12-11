@@ -43,7 +43,11 @@ pub fn zero_modes(case: &Value) -> usize {
 
 /// The probe displacement, or None when the engine withholds the result.
 fn probe(s: &crate::shell_surfaces::Surface, node: usize, axis: usize) -> Option<f64> {
-    let r = linear::solve_3d(&s.input).ok()?;
+    let r = match linear::solve_3d(&s.input) {
+        Ok(r) => r,
+        Err(e) if dedaliano_engine::known_issues::is_refusal(&e) => return None,
+        Err(e) => panic!("shell solve failed: {e}"),
+    };
     let d = r.displacements.iter().find(|d| d.node_id == node)?;
     Some([d.ux, d.uy, d.uz][axis])
 }
@@ -60,6 +64,7 @@ fn bathe_dvorkin_general_shell() {
     check("rank", "one free curved element on a cylindrical patch: zero-energy modes besides the six rigid-body motions", (modes as f64 - 6.0).abs(), 0.0);
 
     let meshes: Vec<usize> = case["meshes"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as usize).collect();
+    assert_eq!(meshes, [4, 8, 16, 32], "the checks below name their meshes by these sizes");
     let refs = &case["references"];
     let (roof_ref, cyl_ref, hemi_ref) = (refs["roof"].as_f64().unwrap(), refs["cylinder"].as_f64().unwrap(), refs["hemisphere"].as_f64().unwrap());
     let run = |fam: Family, kind: &str| -> Vec<Option<f64>> {

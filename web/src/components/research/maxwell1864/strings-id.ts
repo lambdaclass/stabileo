@@ -16,11 +16,11 @@ export const id: Strings = {
   observed: "Hasil",
   tolerance: "Toleransi",
   checkNames: {
-    "count": "Rangka yang s dan m-nya, atau dof − b = m − s, tidak cocok dengan hitungan",
+    "count": "Rangka yang s dan m-nya tidak cocok dengan hitungan",
     "solver": "Rangka yang diselesaikan pemecah padahal ada mekanisme, atau ditolak padahal tidak ada",
-    "determinate-ea": "Rangka Pratt: perubahan gaya batang saat EA satu batang dikali 10",
+    "determinate-ea": "Rangka Howe: perubahan gaya batang saat EA satu batang dikali 10",
     "indeterminate-ea": "Persegi dengan dua diagonal: 0,01 dibagi perubahan yang sama, yang harus besar",
-    "maxwell-mohr": "Rangka Pratt: perpindahan simpul terbebani dibandingkan Σ N n L / EA",
+    "maxwell-mohr": "Rangka Howe: perpindahan simpul terbebani dibandingkan Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Batasan",
   limitsText: "Makalah ini tidak dapat kami akses; rangkanya buatan kami. Mesin menolak mekanisme, jadi halaman menggambarnya dari ruang nol matriks kompatibilitas yang dihitungnya sendiri.",
@@ -31,7 +31,7 @@ export const id: Strings = {
     "braced": "Satu diagonal",
     "crossed": "Dua diagonal",
     "collinear": "Batang segaris",
-    "pratt": "Rangka Pratt",
+    "pratt": "Rangka Howe",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Statis tertentu: pemecah memberi gaya batang.",

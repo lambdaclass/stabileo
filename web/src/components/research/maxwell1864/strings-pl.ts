@@ -16,11 +16,11 @@ export const pl: Strings = {
   observed: "Wynik",
   tolerance: "Tolerancja",
   checkNames: {
-    "count": "Kratownice, których s i m albo dof − b = m − s nie zgadzają się z rachunkiem",
+    "count": "Kratownice, których s i m nie zgadzają się z rachunkiem",
     "solver": "Kratownice, które solver rozwiązuje z mechanizmem albo odrzuca bez niego",
-    "determinate-ea": "Kratownica Pratta: zmiana sił w prętach po pomnożeniu EA jednego pręta przez 10",
+    "determinate-ea": "Kratownica Howea: zmiana sił w prętach po pomnożeniu EA jednego pręta przez 10",
     "indeterminate-ea": "Kwadrat z dwiema przekątnymi: 0,01 przez tę samą zmianę, która musi być duża",
-    "maxwell-mohr": "Kratownica Pratta: przemieszczenie obciążonego węzła wobec Σ N n L / EA",
+    "maxwell-mohr": "Kratownica Howea: przemieszczenie obciążonego węzła wobec Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Ograniczenia",
   limitsText: "Artykuł nie był dla nas dostępny; kratownice są nasze. Silnik odrzuca mechanizmy, więc strona rysuje je z jądra macierzy zgodności, które sama oblicza.",
@@ -31,7 +31,7 @@ export const pl: Strings = {
     "braced": "Jedna przekątna",
     "crossed": "Dwie przekątne",
     "collinear": "Pręty współliniowe",
-    "pratt": "Kratownica Pratta",
+    "pratt": "Kratownica Howea",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Statycznie wyznaczalna: solver podaje siły w prętach.",
