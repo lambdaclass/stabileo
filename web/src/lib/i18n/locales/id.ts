@@ -19234,6 +19234,7 @@ const id: Translations = {
   'jointFe.allLoads': "Semua beban",
   'jointFe.field': "Tampilkan",
   'jointFe.field.stress': "Tegangan ekuivalen",
+  'jointFe.field.principalStress': "Tegangan utama (tarik +, tekan −)",
   'jointFe.field.plasticStrain': "Regangan plastis",
   'jointFe.field.utilization': "Pemanfaatan",
   'jointFe.field.displacement': "Perpindahan",

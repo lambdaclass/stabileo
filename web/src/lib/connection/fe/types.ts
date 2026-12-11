@@ -203,6 +203,8 @@ export interface FePlateResult {
   bearingZone: boolean[];
   displacement: Vec3[];
   stress: number[];
+  /** The principal stress of larger magnitude on each face, tension positive: behind the plate's normal (u × v), then in front of it. */
+  principalStress?: [number, number][];
   plasticStrain: number[];
   contactPressure: number[];
   maxStress: number;

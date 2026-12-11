@@ -19234,6 +19234,7 @@ const pl: Translations = {
   'jointFe.allLoads': "Wszystkie obciążenia",
   'jointFe.field': "Pokaż",
   'jointFe.field.stress': "Naprężenie zastępcze",
+  'jointFe.field.principalStress': "Naprężenie główne (rozciąganie +, ściskanie −)",
   'jointFe.field.plasticStrain': "Odkształcenie plastyczne",
   'jointFe.field.utilization': "Stopień wykorzystania",
   'jointFe.field.displacement': "Przemieszczenie",

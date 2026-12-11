@@ -6,8 +6,8 @@
  * field over their deformed shape, with its scale beside it. Weld diagrams plot the stresses of a
  * seam along its length.
  */
-import { colourFor } from '../../three/colour-maps';
-import { boltField, cornerReach, deformationScale, drawnOutline, fieldRange, partRatio, plateField, weldPointField, type JointFeField } from '../../three/joint-fe-meshes';
+import { colourFor, type ColourMap } from '../../three/colour-maps';
+import { boltField, cornerReach, deformationScale, drawnOutline, fieldMap, fieldRange, partRatio, plateFaces, plateField, weldPointField, type JointFeField } from '../../three/joint-fe-meshes';
 import { paintOrder } from './painter';
 import type { FeCaseResult, FeJointGeometry, FeWeldResult, Vec3 } from '../../connection/fe/types';
 import { weldFacesOf, weldSolids } from '../../connection/fe/weld-shape';
@@ -191,12 +191,12 @@ export function modelFigure(geometry: FeJointGeometry, from: Vec3, style: Figure
 }
 
 /** A scale bar for a field: the colours from its least to its largest value, with both written and the unit. */
-function legend(style: FigureStyle, range: { min: number; max: number }, unit: string, title: string, mono: boolean): string {
+function legend(style: FigureStyle, range: { min: number; max: number }, unit: string, title: string, mono: boolean, map: ColourMap = 'shell'): string {
   const x = style.width - 46, y = 28, h = Math.min(220, style.height - 70), steps = 24;
   const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
   const bands = Array.from({ length: steps }, (_, k) => {
     const t = 1 - (k + 0.5) / steps, v = range.min + t * (range.max - range.min);
-    const fill = mono ? shade(0xffffff, 0.25 + 0.7 * (1 - t), true) : hex(colourFor('shell', v, range.min, range.max));
+    const fill = mono ? shade(0xffffff, 0.25 + 0.7 * (1 - t), true) : hex(colourFor(map, v, range.min, range.max));
     return `<rect x="${x}" y="${r2(y + (k * h) / steps)}" width="14" height="${r2(h / steps + 0.5)}" fill="${fill}"/>`;
   }).join('');
   const label = (v: number, at: number) => `<text x="${x - 4}" y="${r2(at + 4)}" font-size="10" text-anchor="end" font-family="Helvetica, Arial, sans-serif">${fmt(v)}</text>`;
@@ -224,6 +224,7 @@ export function resultFigure(geometry: FeJointGeometry, result: FeCaseResult, fr
   const strainLimit = options.strainLimit ?? 0.05;
   const scale = options.deformed ? deformationScale(a) : 0;
   const status = options.field === 'status';
+  const { toward } = cameraOf(from);
   const range = status ? { min: 0, max: 1 } : fieldRange(a, options.field as JointFeField, strainLimit, geometry);
   const ok = mono ? '#d9d9d9' : '#7cc47f', near = mono ? '#a6a6a6' : '#e8c547', bad = mono ? '#555' : '#d9534f';
   const statusFill = (ratio: number) => (ratio > 1 + 1e-9 ? bad : ratio >= 0.95 ? near : ok);
@@ -232,7 +233,8 @@ export function resultFigure(geometry: FeJointGeometry, result: FeCaseResult, fr
   const plates = new Map(geometry.plates.map((g) => [g.id, g]));
   const edgeStroke = mono ? '#333' : '#1d2731';
   const grey = (t: number) => { const l = Math.round(255 * (0.25 + 0.7 * (1 - t))); return (l << 16) | (l << 8) | l; };
-  const colourOf = (v: number) => (mono ? grey((v - range.min) / Math.max(range.max - range.min, 1e-12)) : colourFor('shell', v, range.min, range.max));
+  const map = status ? 'shell' : fieldMap(options.field as JointFeField);
+  const colourOf = (v: number) => (mono ? grey((v - range.min) / Math.max(range.max - range.min, 1e-12)) : colourFor(map, v, range.min, range.max));
   const inside = (x: number, y: number, ring: readonly [number, number][]) => {
     let c = false;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -253,7 +255,9 @@ export function resultFigure(geometry: FeJointGeometry, result: FeCaseResult, fr
     return Math.abs(dot(d, n)) < o.thickness + 1e-3 && (inside(x, y, o.outline) || nearRing(x, y, o.outline) < o.thickness + 1e-3);
   });
   for (const p of a.plates) {
-    const values = status ? null : plateField(p, options.field as JointFeField, strainLimit);
+    const shown = plates.get(p.id), sides = !status && options.field === 'principalStress' ? plateFaces(p) : null;
+    const facing = shown ? dot(unit(cross(shown.u, shown.v)), toward) >= 0 : true;
+    const values = status ? null : sides ? sides[facing ? 1 : 0] : plateField(p, options.field as JointFeField, strainLimit);
     const partColour = status ? parseInt(statusFill(partRatio(result, p.id)).slice(1), 16) : 0;
     const g = plates.get(p.id), h = (g?.thickness ?? 0) / 2, reach = cornerReach(g);
     const at = (i: number): Vec3 => add(add(p.nodes[i]!, reach(p.nodes[i]!)), p.displacement[i]!, scale);
@@ -300,7 +304,7 @@ export function resultFigure(geometry: FeJointGeometry, result: FeCaseResult, fr
   faces.push(...weldFaces(geometry, mono, status ? (id) => statusFill(partRatio(result, id)) : (id) => tinted(weldValue(id))));
   if (geometry.block) faces.push(...blockFaces(geometry.block, mono));
   const frame = frameOf(faces.flatMap((f) => f.points), from, { ...style, width: style.width - 60 }, view);
-  const key = status ? statusKey(style, ok, near, bad) : legend(style, range, options.unit ?? unitOf(options.field as JointFeField), options.title ?? '', mono);
+  const key = status ? statusKey(style, ok, near, bad) : legend(style, range, options.unit ?? unitOf(options.field as JointFeField), options.title ?? '', mono, map);
   return render(faces, endMarks(geometry, style.labels), frame, style, key);
 }
 

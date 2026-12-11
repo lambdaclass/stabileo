@@ -14632,6 +14632,7 @@ const it: Translations = {
   'jointFe.allLoads': "Tutti i carichi",
   'jointFe.field': "Mostra",
   'jointFe.field.stress': "Tensione equivalente",
+  'jointFe.field.principalStress': "Tensione principale (trazione +, compressione −)",
   'jointFe.field.plasticStrain': "Deformazione plastica",
   'jointFe.field.utilization': "Sfruttamento",
   'jointFe.field.displacement': "Spostamento",

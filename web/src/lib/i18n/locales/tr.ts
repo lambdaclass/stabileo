@@ -14585,6 +14585,7 @@ const tr: Translations = {
   'jointFe.allLoads': 'Tüm yükler',
   'jointFe.field': 'Göster',
   'jointFe.field.stress': 'Eşdeğer gerilme',
+  'jointFe.field.principalStress': "Asal gerilme (çekme +, basınç −)",
   'jointFe.field.plasticStrain': 'Plastik şekil değiştirme',
   'jointFe.field.utilization': 'Kullanım oranı',
   'jointFe.field.displacement': 'Yer değiştirme',

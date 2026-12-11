@@ -15401,6 +15401,7 @@ const en: Record<string, string> = {
   'jointFe.allLoads': 'All loads',
   'jointFe.field': 'Show',
   'jointFe.field.stress': 'Equivalent stress',
+  'jointFe.field.principalStress': "Principal stress (tension +, compression −)",
   'jointFe.field.plasticStrain': 'Plastic strain',
   'jointFe.field.utilization': 'Utilization',
   'jointFe.field.displacement': 'Displacement',

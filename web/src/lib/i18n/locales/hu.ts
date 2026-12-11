@@ -13981,6 +13981,7 @@ const hu: Translations = {
   "jointFe.allLoads": "Minden teher",
   "jointFe.field": "Megjelenítés",
   "jointFe.field.stress": "Egyenértékű feszültség",
+  "jointFe.field.principalStress": "Főfeszültség (húzás +, nyomás −)",
   "jointFe.field.plasticStrain": "Képlékeny alakváltozás",
   "jointFe.field.utilization": "Kihasználtság",
   "jointFe.field.displacement": "Elmozdulás",

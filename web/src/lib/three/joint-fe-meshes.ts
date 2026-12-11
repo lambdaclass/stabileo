@@ -5,29 +5,42 @@
  * beads and collars they are laid as (`weld-shape`). Store-free: the viewer owns the scene.
  */
 import * as THREE from 'three';
-import { colourFor } from './colour-maps';
+import { colourFor, type ColourMap } from './colour-maps';
 import { COLORS } from './selection-helpers';
 import { ink3 } from '../theme/ink';
 import { CONCRETE_FIELDS, blockPreview, blockRange, blockResult, isConcreteField } from './joint-fe-block';
 import type { FeAnalysis, FeBoltGeometry, FeBoltResult, FeCaseResult, FeFilletGeometry, FeJointGeometry, FePlateGeometry, FePlateResult, FeWeldResult, Vec3 } from '../connection/fe/types';
 import { weldSolids, type WeldSolid } from '../connection/fe/weld-shape';
 
-export const JOINT_FE_FIELDS = ['stress', 'plasticStrain', 'averagedStrain', 'utilization', 'displacement', 'contactPressure', ...CONCRETE_FIELDS] as const;
+export const JOINT_FE_FIELDS = ['stress', 'principalStress', 'plasticStrain', 'averagedStrain', 'utilization', 'displacement', 'contactPressure', ...CONCRETE_FIELDS] as const;
 export type JointFeField = (typeof JOINT_FE_FIELDS)[number];
 
-export const JOINT_FE_UNITS: Record<JointFeField, string> = { stress: 'MPa', plasticStrain: '%', averagedStrain: '%', utilization: '', displacement: 'mm', contactPressure: 'MPa', concreteCompression: 'MPa', concreteCracking: '' };
+export const JOINT_FE_UNITS: Record<JointFeField, string> = { stress: 'MPa', principalStress: 'MPa', plasticStrain: '%', averagedStrain: '%', utilization: '', displacement: 'mm', contactPressure: 'MPa', concreteCompression: 'MPa', concreteCracking: '' };
 
-/** The fields an analysis can show: those of the concrete only when it has a block. */
-export const fieldsOf = (analysis: FeAnalysis | null | undefined): JointFeField[] => JOINT_FE_FIELDS.filter((f) => !isConcreteField(f) || !!analysis?.block);
+/** The fields an analysis can show: those of the concrete only when it has a block, the principal stress when the engine gave it. */
+export const fieldsOf = (analysis: FeAnalysis | null | undefined): JointFeField[] => JOINT_FE_FIELDS.filter((f) => (!isConcreteField(f) || !!analysis?.block) && (f !== 'principalStress' || !!analysis?.plates[0]?.principalStress));
+
+/** The colours a field is painted in: a signed one from compression blue to tension vermillion, the others from low to high. */
+export const fieldMap = (field: JointFeField): ColourMap => (field === 'principalStress' ? 'diverging' : 'shell');
+
+/** The larger in magnitude of two values, with its sign. */
+const larger = (a: number, b: number) => (Math.abs(b) > Math.abs(a) ? b : a);
 
 const KPA_TO_MPA = 1e-3;
 const M_TO_MM = 1e3;
 
-/** The field at each node of a plate, in the unit it is shown in. */
+/** The principal stress at each node of a plate on each face, MPa: behind its normal and in front of it. */
+export function plateFaces(plate: FePlateResult): [number[], number[]] | null {
+  const p = plate.principalStress;
+  return p ? [p.map((f) => f[0] * KPA_TO_MPA), p.map((f) => f[1] * KPA_TO_MPA)] : null;
+}
+
+/** The field at each node of a plate, in the unit it is shown in; for the principal stress, the face where it is larger. */
 export function plateField(plate: FePlateResult, field: JointFeField, strainLimit: number): number[] {
   switch (field) {
     case 'concreteCompression': case 'concreteCracking': return plate.nodes.map(() => 0);
     case 'stress': return plate.stress.map((s) => s * KPA_TO_MPA);
+    case 'principalStress': return (plate.principalStress ?? plate.stress.map(() => [0, 0] as [number, number])).map(([a, b]) => larger(a, b) * KPA_TO_MPA);
     case 'plasticStrain': return plate.plasticStrain.map((e) => e * 100);
     case 'averagedStrain': return (plate.regularizedStrain ?? plate.plasticStrain).map((e) => e * 100);
     case 'utilization': return (plate.regularizedStrain ?? plate.plasticStrain).map((e) => e / strainLimit);
@@ -46,6 +59,7 @@ const boltStress = (bolt: FeBoltResult, shape: FeBoltGeometry) => {
 export function boltField(bolt: FeBoltResult, shape: FeBoltGeometry, field: JointFeField, ratio: number): number | null {
   switch (field) {
     case 'stress': return boltStress(bolt, shape) * KPA_TO_MPA;
+    case 'principalStress': return (bolt.tension / ((Math.PI * shape.diameter * shape.diameter) / 4)) * KPA_TO_MPA;
     case 'plasticStrain': case 'averagedStrain': {
       const grip = Math.hypot(shape.end[0] - shape.head[0], shape.end[1] - shape.head[1], shape.end[2] - shape.head[2]);
       return grip > 0 ? (bolt.plasticElongation / grip) * 100 : 0;
@@ -59,6 +73,7 @@ export function boltField(bolt: FeBoltResult, shape: FeBoltGeometry, field: Join
 export function weldPointField(point: FeWeldResult['points'][number], field: JointFeField): number | null {
   switch (field) {
     case 'stress': return point.equivalentStress * KPA_TO_MPA;
+    case 'principalStress': return point.stress[0] * KPA_TO_MPA;
     case 'plasticStrain': case 'averagedStrain': return point.plasticStrain * 100;
     case 'utilization': return point.utilization;
     default: return null;
@@ -66,7 +81,8 @@ export function weldPointField(point: FeWeldResult['points'][number], field: Joi
 }
 
 /**
- * The scale a field is painted on. Stress and plastic strain stop at the largest value outside the
+ * The scale a field is painted on. The principal stress, signed, runs as far below zero as above
+ * it, so zero sits in its middle. Stress and plastic strain stop at the largest value outside the
  * rings around the bolt holes, which stay elastic and would otherwise take the whole scale; the
  * welds and, given the joint's geometry, the bolts, which are painted on the same scale, take part.
  * A field that is zero everywhere keeps a nominal span, so it paints as the bottom of the scale.
@@ -74,6 +90,21 @@ export function weldPointField(point: FeWeldResult['points'][number], field: Joi
 export function fieldRange(analysis: FeAnalysis, field: JointFeField, strainLimit: number, geometry?: FeJointGeometry | null): { min: number; max: number } {
   if (field === 'utilization') return { min: 0, max: 1 };
   if (isConcreteField(field)) return analysis.block ? blockRange(analysis.block, field) : { min: 0, max: 1 };
+  if (field === 'principalStress') {
+    let most = 0;
+    for (const p of analysis.plates) {
+      const faces = plateFaces(p);
+      if (!faces) continue;
+      const outside = new Set<number>();
+      p.quads.forEach((q, k) => { if (!p.bearingZone[k]) for (const i of q) outside.add(i); });
+      for (const i of outside) most = Math.max(most, Math.abs(faces[0][i]!), Math.abs(faces[1][i]!));
+    }
+    for (const w of analysis.welds) for (const point of w.points) most = Math.max(most, Math.abs(weldPointField(point, field) ?? 0));
+    const shapes = new Map((geometry?.bolts ?? []).map((b) => [b.id, b]));
+    for (const b of analysis.bolts) { const shape = shapes.get(b.id); if (shape) most = Math.max(most, Math.abs(boltField(b, shape, field, 0) ?? 0)); }
+    const m = most > 0 ? most : 1;
+    return { min: -m, max: m };
+  }
   let max = 0;
   for (const p of analysis.plates) {
     if (field === 'stress') max = Math.max(max, p.maxStress * KPA_TO_MPA);
@@ -325,12 +356,15 @@ function plateResultMesh(plate: FePlateResult, shape: FePlateGeometry | undefine
   const normal = shape ? new THREE.Vector3().crossVectors(v3(shape.u), v3(shape.v)).normalize() : new THREE.Vector3(0, 0, 1);
   const half = (shape?.thickness ?? 0) / 2;
   const values = plateField(plate, view.field, view.strainLimit);
+  const faces = view.field === 'principalStress' ? plateFaces(plate) : null;
+  const map = fieldMap(view.field);
   const positions = new Float32Array(count * 6), colours = new Float32Array(count * 6);
   const colour = new THREE.Color();
   for (let i = 0; i < count; i++) {
     const n = plate.nodes[i]!, d = plate.displacement[i]!, r = reach(n);
-    colour.setHex(isConcreteField(view.field) ? steel() : colourFor('shell', values[i]!, view.range.min, view.range.max));
     for (const [side, at] of [[1, i], [-1, i + count]] as const) {
+      const value = faces ? faces[side > 0 ? 1 : 0][i]! : values[i]!;
+      colour.setHex(isConcreteField(view.field) ? steel() : colourFor(map, value, view.range.min, view.range.max));
       for (let k = 0; k < 3; k++) positions[3 * at + k] = n[k]! + r[k]! + view.deformation * d[k]! + side * half * normal.getComponent(k);
       colours[3 * at] = colour.r; colours[3 * at + 1] = colour.g; colours[3 * at + 2] = colour.b;
     }
@@ -398,7 +432,7 @@ export function buildJointResult(geometry: FeJointGeometry, result: FeCaseResult
   };
   for (const plate of result.analysis.plates) group.add(plateResultMesh(plate, shapes.get(plate.id), view));
   if (view.deformation > 1) group.add(undeformedOutline(geometry));
-  const painted = (value: number | null, idle: number) => (value === null ? idle : colourFor('shell', value, view.range.min, view.range.max));
+  const painted = (value: number | null, idle: number) => (value === null ? idle : colourFor(fieldMap(view.field), value, view.range.min, view.range.max));
   const travel = (point: Vec3, plateId: string | undefined) => nearestDisplacement(plateId ? plates.get(plateId) : undefined, v3(point)).length() * M_TO_MM;
   const boltResults = new Map(result.analysis.bolts.map((b) => [b.id, b]));
   for (const bolt of geometry.bolts) {

@@ -19234,6 +19234,7 @@ const ko: Translations = {
   'jointFe.allLoads': "모든 하중",
   'jointFe.field': "표시",
   'jointFe.field.stress': "등가응력",
+  'jointFe.field.principalStress': "주응력 (인장 +, 압축 −)",
   'jointFe.field.plasticStrain': "소성 변형률",
   'jointFe.field.utilization': "검토비",
   'jointFe.field.displacement': "변위",

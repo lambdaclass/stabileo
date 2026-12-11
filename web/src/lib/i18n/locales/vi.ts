@@ -19234,6 +19234,7 @@ const vi: Translations = {
   'jointFe.allLoads': "Tất cả tải trọng",
   'jointFe.field': "Hiển thị",
   'jointFe.field.stress': "Ứng suất tương đương",
+  'jointFe.field.principalStress': "Ứng suất chính (kéo +, nén −)",
   'jointFe.field.plasticStrain': "Biến dạng dẻo",
   'jointFe.field.utilization': "Hệ số sử dụng",
   'jointFe.field.displacement': "Chuyển vị",

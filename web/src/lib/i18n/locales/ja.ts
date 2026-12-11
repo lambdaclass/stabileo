@@ -19234,6 +19234,7 @@ const ja: Translations = {
   'jointFe.allLoads': "すべての荷重",
   'jointFe.field': "表示",
   'jointFe.field.stress': "相当応力",
+  'jointFe.field.principalStress': "主応力（引張 +、圧縮 −）",
   'jointFe.field.plasticStrain': "塑性ひずみ",
   'jointFe.field.utilization': "検定比",
   'jointFe.field.displacement': "変位",
