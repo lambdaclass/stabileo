@@ -760,11 +760,16 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "The founding paper of the direct stiffness method that Stabileo's engine implements; its truss and plate examples run on Stabileo as it is.",
-   "status": "proposed",
+   "relevance": "A plane-stress cantilever meshed with the constant-strain membrane of the production shell triangle, against the elasticity solution with exact boundary data, and the constant-strain patch test. Not the paper's own examples.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "constant-strain patch test",
+    "plane-stress cantilever, four meshes"
+   ],
+   "implementation": "benchmarks/turner-1956",
+   "page": "web/src/components/research/turner1956/TurnerPage.svelte",
    "contacts": []
   },
   {
@@ -794,11 +799,16 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Maxwell's rule for when a pin-jointed frame is stiff; Stabileo's truss solver and its mechanism detection can show the rule and its exceptions live. Crossref has no abstract, so no summary.",
-   "status": "proposed",
+   "relevance": "Six pin-jointed plane frames on the production truss solver, counted through the rank of their equilibrium matrix (states of self-stress and mechanisms), including the collinear exception; the solver refuses exactly the mechanisms, and a Howe truss deflects as the Maxwell-Mohr sum.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "six frames, rank of the equilibrium matrix",
+    "Maxwell-Mohr deflection of a Howe truss"
+   ],
+   "implementation": "benchmarks/maxwell-1864",
+   "page": "web/src/components/research/maxwell1864/MaxwellPage.svelte",
    "contacts": []
   },
   {
@@ -829,11 +839,16 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Extends Maxwell's rule with states of self-stress and mechanisms; checkable with Stabileo's truss solver (prestressed tensegrity, rank of the equilibrium matrix). Crossref has no abstract, so no summary.",
-   "status": "proposed",
+   "relevance": "Fuller's triangular tensegrity prism on the production 3D truss solver. It meets Maxwell's count yet has one state of self-stress and one mechanism at its 150-degree twist, which the engine's kinematic analysis finds and the production geometric stiffness of the prestress stiffens. Crossref has no abstract, so no summary.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "tensegrity prism, rank and engine kinematics at three twists",
+    "prestress stability with the production geometric stiffness"
+   ],
+   "implementation": "benchmarks/calladine-1978",
+   "page": "web/src/components/research/calladine1978/CalladinePage.svelte",
    "contacts": []
   },
   {
@@ -2260,11 +2275,16 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Exercises Stabileo's linear frame and truss solvers with bar-framework approximations to elastic structures.",
-   "status": "proposed",
+   "relevance": "Hrennikoff's square framework (sides 3at/4, diagonals 3√2at/8, ν = 1/3) on the production 2D truss solver, exact under uniform strain and converging on a plane-stress cantilever against the elasticity solution with exact boundary data. Not the paper's own examples.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "uniform-strain patch",
+    "plane-stress cantilever, four frameworks"
+   ],
+   "implementation": "benchmarks/hrennikoff-1941",
+   "page": "web/src/components/research/hrennikoff1941/HrennikoffPage.svelte",
    "contacts": []
   },
   {
@@ -2295,11 +2315,15 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Provides variational energy checks for Stabileo's linear stiffness and modal eigenvalue calculations.",
-   "status": "proposed",
+   "relevance": "Courant's piecewise-linear Ritz method on Saint-Venant torsion, as Stabileo's production section solver applies it. J stays below the exact series value on every mesh and converges as h squared, on uniform meshes and on the app's own Delaunay meshes. Crossref has no abstract, so no summary.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "torsion of solid rectangles, uniform and Delaunay meshes"
+   ],
+   "implementation": "benchmarks/courant-1943",
+   "page": "web/src/components/research/courant1943/CourantPage.svelte",
    "contacts": []
   },
   {
@@ -2584,11 +2608,16 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Exercises Stabileo's MITC4 plate bending formulation across thin and thick plates.",
-   "status": "proposed",
+   "relevance": "Stabileo's production four-node plate and shell uses the MITC4 shear tying. One element has only the six rigid-body modes, a distorted patch passes the constant-curvature test, and the square plate meets the Reissner-Mindlin series from t/a 0.1 to 0.0001 without locking, on regular and distorted meshes.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "element rank and patch test",
+    "square plate from thick to very thin, regular and distorted meshes"
+   ],
+   "implementation": "benchmarks/bathe-dvorkin-1985",
+   "page": "web/src/components/research/batheDvorkin1985/BatheDvorkinPage.svelte",
    "contacts": []
   },
   {
@@ -2621,12 +2650,25 @@
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Exercises Stabileo's DKT triangular plate bending elements against formulation examples.",
-   "status": "proposed",
+   "relevance": "Stabileo's production plate is the DKT triangle. Its patch test, simply supported and clamped square plates under pressure and point load in two mesh patterns, and the thin limit without locking are checked against Navier's series and Timoshenko's tables.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
-   "contacts": []
+   "benchmarks": [
+    "DKT patch test under constant curvature",
+    "square plates, simply supported and clamped, two mesh patterns"
+   ],
+   "implementation": "benchmarks/batoz-1980",
+   "page": "web/src/components/research/batoz1980/BatozPage.svelte",
+   "contacts": [],
+   "bibliography": {
+    "authors": [
+     "Jean-Louis Batoz",
+     "Klaus-Jürgen Bathe",
+     "Lee-Wing Ho"
+    ],
+    "source": "https://doi.org/10.1002/nme.1620151205"
+   }
   },
   {
    "id": "bucalem-1993",

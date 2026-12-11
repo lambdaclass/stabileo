@@ -42,14 +42,20 @@
     "/prices",
     "/reliability",
     "/research",
+    "/research/benchmarks/bathe-dvorkin-1985",
+    "/research/benchmarks/batoz-1980",
+    "/research/benchmarks/calladine-1978",
+    "/research/benchmarks/courant-1943",
     "/research/benchmarks/cqc-1981",
     "/research/benchmarks/dadeppo-arch-1975",
     "/research/benchmarks/der-kiureghian-1981",
     "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/hrennikoff-1941",
     "/research/benchmarks/igusa-der-kiureghian-1985",
     "/research/benchmarks/lee-frame-1968",
     "/research/benchmarks/macneal-harder-1985",
     "/research/benchmarks/mattiasson-elastica",
+    "/research/benchmarks/maxwell-1864",
     "/research/benchmarks/menun-der-kiureghian-1998",
     "/research/benchmarks/menun-der-kiureghian-2000",
     "/research/benchmarks/navier-plate",
@@ -60,6 +66,7 @@
     "/research/benchmarks/shell-obstacle-course",
     "/research/benchmarks/smeby-der-kiureghian-1985",
     "/research/benchmarks/timoshenko-1921",
+    "/research/benchmarks/turner-1956",
     "/research/benchmarks/wang-der-kiureghian-2014",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
@@ -177,7 +184,14 @@
     "/research/benchmarks/igusa-der-kiureghian-1985",
     "/research/benchmarks/wang-der-kiureghian-2014",
     "/research/benchmarks/smeby-der-kiureghian-1985",
-    "/research/benchmarks/timoshenko-1921"
+    "/research/benchmarks/timoshenko-1921",
+    "/research/benchmarks/turner-1956",
+    "/research/benchmarks/hrennikoff-1941",
+    "/research/benchmarks/maxwell-1864",
+    "/research/benchmarks/calladine-1978",
+    "/research/benchmarks/courant-1943",
+    "/research/benchmarks/batoz-1980",
+    "/research/benchmarks/bathe-dvorkin-1985"
   ],
   "researchLocales": {
     "/research": [
@@ -478,6 +492,76 @@
       "zh"
     ],
     "/research/benchmarks/timoshenko-1921": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/turner-1956": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/hrennikoff-1941": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/maxwell-1864": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/calladine-1978": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/courant-1943": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/batoz-1980": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/bathe-dvorkin-1985": [
       "en",
       "es",
       "pt",

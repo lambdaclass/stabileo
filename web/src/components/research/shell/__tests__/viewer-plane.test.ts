@@ -21,6 +21,13 @@ const usages = svelteFiles(research)
   })));
 
 const expected: Record<string, string[]> = {
+  'batheDvorkin1985/BatheDvorkinPage.svelte': ['plan'],
+  'batoz1980/BatozPage.svelte': ['plan'],
+  'courant1943/CourantPage.svelte': ['plan'],
+  'calladine1978/CalladinePage.svelte': ['plan'],
+  'maxwell1864/MaxwellPage.svelte': ['plan'],
+  'hrennikoff1941/HrennikoffPage.svelte': ['plan'],
+  'turner1956/TurnerPage.svelte': ['plan'],
   'timoshenko1921/TimoshenkoPage.svelte': ['elevation'],
   'andreassen2011/TopoptPage.svelte': ['elevation'],
   'biggins2026/BigginsPage.svelte': ['elevation'],

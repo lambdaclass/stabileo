@@ -59,6 +59,20 @@ mod tower_fixture_test;
 mod cqc_1981;
 #[path = "../benchmarks/timoshenko_1921.rs"]
 mod timoshenko_1921;
+#[path = "../benchmarks/turner_1956.rs"]
+mod turner_1956;
+#[path = "../benchmarks/hrennikoff_1941.rs"]
+mod hrennikoff_1941;
+#[path = "../benchmarks/maxwell_1864.rs"]
+mod maxwell_1864;
+#[path = "../benchmarks/calladine_1978.rs"]
+mod calladine_1978;
+#[path = "../benchmarks/courant_1943.rs"]
+mod courant_1943;
+#[path = "../benchmarks/batoz_1980.rs"]
+mod batoz_1980;
+#[path = "../benchmarks/bathe_dvorkin_1985.rs"]
+mod bathe_dvorkin_1985;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
 #[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]

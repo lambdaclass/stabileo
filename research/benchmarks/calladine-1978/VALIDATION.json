@@ -1,0 +1,110 @@
+{
+  "checks": [
+    {
+      "id": "count",
+      "metric": "twists (150, 140 and 160 degrees) whose s and m from the rank differ from 1, 0 and 0",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "engine-kinematics",
+      "metric": "twists where the engine's kinematic analysis counts a different number of mechanisms",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "solver",
+      "metric": "twists the production solver solves with a mechanism, or refuses without one",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "self-stress",
+      "metric": "self-stress from the null space of the equilibrium matrix against the closed form (for r = h: struts -sqrt(3 + sqrt 3), vertical cables sqrt(3 - sqrt 3), horizontal cables 1): largest difference",
+      "observed": 5.329070518200751e-15,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "id": "mechanism-stiffness",
+      "metric": "smallest eigenvalue of the production stiffness K over its largest, unstressed prism at 150 degrees (zero: the mechanism)",
+      "observed": 3.163682061000534e-17,
+      "passed": true,
+      "tolerance": 1e-12
+    },
+    {
+      "id": "linear-in-prestress",
+      "metric": "mechanism stiffness q'(K + Kg)q: relative difference between twice the prestress and twice the stiffness",
+      "observed": 1.86911973116517e-13,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "prestress-stable",
+      "metric": "sign errors: with the cables in tension K + Kg must be positive definite and stiffen the mechanism; with the self-stress reversed it must not",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "blow-up",
+      "metric": "linear solves near 150 degrees: |order - 2| of the twist displacement growing as 1/(twist - 150)^order",
+      "observed": 0.005745104621415864,
+      "passed": true,
+      "tolerance": 0.05
+    }
+  ],
+  "observations": {
+    "blowUpOrder": 1.9942548953785841,
+    "counts": [
+      {
+        "bars": 12,
+        "dof": 12,
+        "engineMechanisms": 1,
+        "m": 1,
+        "rank": 11,
+        "s": 1,
+        "solved": false,
+        "twist": 150.0
+      },
+      {
+        "bars": 12,
+        "dof": 12,
+        "engineMechanisms": 0,
+        "m": 0,
+        "rank": 12,
+        "s": 0,
+        "solved": true,
+        "twist": 140.0
+      },
+      {
+        "bars": 12,
+        "dof": 12,
+        "engineMechanisms": 0,
+        "m": 0,
+        "rank": 12,
+        "s": 0,
+        "solved": true,
+        "twist": 160.0
+      }
+    ],
+    "mechanismStiffness": 13.856406460548454,
+    "selfStress": [
+      -2.175327747161075,
+      -2.17532774716107,
+      -2.1753277471610692,
+      1.0,
+      0.9999999999999963,
+      0.9999999999999983,
+      0.9999999999999992,
+      0.9999999999999992,
+      1.0000000000000002,
+      1.126032500610492,
+      1.1260325006104945,
+      1.1260325006104923
+    ]
+  }
+}

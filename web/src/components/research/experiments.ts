@@ -181,6 +181,48 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/timoshenko-1921',
   },
   {
+    paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
+    name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
+    thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/turner-1956',
+  },
+  {
+    paperId: 'hrennikoff-1941', path: '/research/benchmarks/hrennikoff-1941',
+    name: 'A plate made of bars', hook: "Hrennikoff's framework converges on a cantilever.",
+    thumbnail: 'research-thumbs/hrennikoff-1941.svg', thumbnailAlt: 'Hrennikoff framework of the cantilever coloured by axial force from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/hrennikoff-1941',
+  },
+  {
+    paperId: 'maxwell-1864', path: '/research/benchmarks/maxwell-1864',
+    name: 'Counting bars and joints', hook: "Maxwell's count, the rank of the equilibrium matrix and Stabileo's solver agree on which frames are stiff.",
+    thumbnail: 'research-thumbs/maxwell-1864.svg', thumbnailAlt: 'Howe truss coloured by bar force from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/maxwell-1864',
+  },
+  {
+    paperId: 'calladine-1978', path: '/research/benchmarks/calladine-1978',
+    name: "Tensegrity and Maxwell's rule", hook: "Fuller's prism passes Maxwell's count, yet at one twist it can move, and its prestress stiffens it.",
+    thumbnail: 'research-thumbs/calladine-1978.svg', thumbnailAlt: 'Tensegrity prism coloured by its state of self-stress from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/calladine-1978',
+  },
+  {
+    paperId: 'courant-1943', path: '/research/benchmarks/courant-1943',
+    name: 'Triangles for a twisted bar', hook: "Courant's piecewise-linear Ritz method, as Stabileo applies it to every section, closes in on J from below.",
+    thumbnail: 'research-thumbs/courant-1943.svg', thumbnailAlt: 'Rectangular section meshed by Stabileo and coloured by the shear stress of torsion', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/courant-1943',
+  },
+  {
+    paperId: 'batoz-1980', path: '/research/benchmarks/batoz-1980',
+    name: 'The discrete Kirchhoff triangle', hook: "Stabileo's plate element, the DKT triangle, against Navier, Timoshenko and the patch test.",
+    thumbnail: 'research-thumbs/batoz-1980.svg', thumbnailAlt: 'Square plate of DKT triangles coloured by deflection from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/batoz-1980',
+  },
+  {
+    paperId: 'bathe-dvorkin-1985', path: '/research/benchmarks/bathe-dvorkin-1985',
+    name: 'A plate that does not lock', hook: "Stabileo's four-node plate, MITC4, from thick to very thin and on distorted meshes.",
+    thumbnail: 'research-thumbs/bathe-dvorkin-1985.svg', thumbnailAlt: 'Square plate of MITC4 quadrilaterals coloured by deflection from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bathe-dvorkin-1985',
+  },
+  {
     paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
     name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
     thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',

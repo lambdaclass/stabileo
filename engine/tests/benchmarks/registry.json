@@ -3078,6 +3078,287 @@
           }
         }
       ]
+    },
+    {
+      "id": "turner-1956",
+      "files": [
+        "engine/tests/benchmarks/turner_1956.json",
+        "engine/tests/benchmarks/turner_1956.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Tip deflection of the end-loaded cantilever in plane stress",
+          "unit": "m",
+          "references": [
+            {
+              "source": "Elasticity solution of the end-loaded cantilever (Timoshenko & Goodier, Theory of Elasticity), the problem of Turner, Clough, Martin & Topp (1956), J. Aeronaut. Sci. 23(9), 805-823, DOI 10.2514/8.3664",
+              "location": "research/benchmarks/turner-1956/reference.py (exactTip)",
+              "value": 0.0171042,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.02,
+            "justification": "Constant-strain triangles are stiff; on 64 x 16 the tip deflection is 1.5 % low (observed 1.53e-2).",
+            "evidence": "research/benchmarks/turner-1956/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/turner_1956.rs",
+              "pattern": "runs\\[3\\]\\.1\\.abs\\(\\),\\s*(2e\\-2)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the elasticity formula in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds turner-1956"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hrennikoff-1941",
+      "files": [
+        "engine/tests/benchmarks/hrennikoff_1941.json",
+        "engine/tests/benchmarks/hrennikoff_1941.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Tip deflection of the end-loaded cantilever in plane stress (nu = 1/3)",
+          "unit": "m",
+          "references": [
+            {
+              "source": "Elasticity solution of the end-loaded cantilever (Timoshenko & Goodier, Theory of Elasticity), modelled with Hrennikoff (1941), J. Appl. Mech. 8(4), A169-A175, DOI 10.1115/1.4009129",
+              "location": "research/benchmarks/hrennikoff-1941/reference.py (exactTip)",
+              "value": 0.0171389,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.025,
+            "justification": "The bar framework is stiff; on 40 x 8 cells the tip deflection is 1.9 % low (observed 1.87e-2).",
+            "evidence": "research/benchmarks/hrennikoff-1941/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/hrennikoff_1941.rs",
+              "pattern": "runs\\[3\\]\\.1\\.abs\\(\\),\\s*(2\\.5e\\-2)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the elasticity formula in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds hrennikoff-1941"
+          }
+        }
+      ]
+    },
+    {
+      "id": "maxwell-1864",
+      "files": [
+        "engine/tests/benchmarks/maxwell_1864.json",
+        "engine/tests/benchmarks/maxwell_1864.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Deflection of the Howe truss's loaded joint by Maxwell's virtual-work sum N n L / EA",
+          "unit": "m",
+          "references": [
+            {
+              "source": "Maxwell (1864), Phil. Mag. 27(182), 294-299, DOI 10.1080/14786446408643668: the unit-load (virtual work) deflection of a truss",
+              "location": "engine/tests/benchmarks/maxwell_1864.rs (maxwell-mohr); research/benchmarks/maxwell-1864/VALIDATION.json /observations/prattDeflection",
+              "value": 0.011807,
+              "unit": "m"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-10,
+            "justification": "Two exact computations of one statically determinate truss; the bound is rounding (observed 3.5e-15).",
+            "evidence": "research/benchmarks/maxwell-1864/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/maxwell_1864.rs",
+              "pattern": "\\(\\(\\-node\\.uz\\s*\\-\\s*virtual_work\\)\\s*/\\s*virtual_work\\)\\.abs\\(\\),\\s*(1e\\-10)\\)"
+            }
+          ],
+          "independent_of_derivation": false,
+          "independence_note": "The virtual-work sum uses the engine member forces, so it checks the engine displacement against the engine forces, not against an outside value.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds maxwell-1864"
+          }
+        }
+      ]
+    },
+    {
+      "id": "calladine-1978",
+      "files": [
+        "engine/tests/benchmarks/calladine_1978.json",
+        "engine/tests/benchmarks/calladine_1978.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Strut force in the tensegrity prism's state of self-stress, r = h, horizontal cables at 1",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Calladine (1978), Int. J. Solids Struct. 14(2), 161-172, DOI 10.1016/0020-7683(78)90052-5: the prism's self-stress, closed form -sqrt(3 + sqrt 3)",
+              "location": "research/benchmarks/calladine-1978/reference.py",
+              "value": -2.175327747161075,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "absolute": 1e-10,
+            "justification": "The null space of the equilibrium matrix against the closed form; the bound is rounding (observed 5.3e-15).",
+            "evidence": "research/benchmarks/calladine-1978/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/calladine_1978.rs",
+              "pattern": "err,\\s*(1e\\-10)\\)",
+              "kind": "absolute"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds calladine-1978"
+          }
+        }
+      ]
+    },
+    {
+      "id": "courant-1943",
+      "files": [
+        "engine/tests/benchmarks/courant_1943.json",
+        "engine/tests/benchmarks/courant_1943.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Torsion constant of the unit square section",
+          "unit": "m^4",
+          "references": [
+            {
+              "source": "Saint-Venant series for the torsion of a rectangular bar, the problem of Courant (1943), Bull. Amer. Math. Soc. 49(1), 1-23, DOI 10.1090/S0002-9904-1943-07818-4",
+              "location": "research/benchmarks/courant-1943/reference-results/closed-form.json /1/j",
+              "value": 0.14057701495617472,
+              "unit": "m^4"
+            }
+          ],
+          "tolerance": {
+            "relative": 2e-05,
+            "justification": "Richardson extrapolation of the two finest uniform meshes, largest relative error over the 1:1, 2:1 and 4:1 sections, the unit square among them (observed 2.4e-6).",
+            "evidence": "research/benchmarks/courant-1943/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/courant_1943.rs",
+              "pattern": "worst_richardson,\\s*(2e\\-5)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py sums the series in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds courant-1943"
+          }
+        }
+      ]
+    },
+    {
+      "id": "batoz-1980",
+      "files": [
+        "engine/tests/benchmarks/batoz_1980.json",
+        "engine/tests/benchmarks/batoz_1980.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Central deflection coefficient w D / (q a^4) of the simply supported square plate under uniform pressure",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Navier's double series for the simply supported plate, the problem of Batoz, Bathe & Ho (1980), Int. J. Numer. Methods Eng. 15(12), 1771-1812, DOI 10.1002/nme.1620151205",
+              "location": "research/benchmarks/batoz-1980/reference-results/closed-form.json /simplySupportedUniform",
+              "value": 0.004062352660675045,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.002,
+            "justification": "Discretisation error of the 32 x 32 DKT mesh (observed 1.7e-3).",
+            "evidence": "research/benchmarks/batoz-1980/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/batoz_1980.rs",
+              "pattern": "ss_err,\\s*(2e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py sums the series in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds batoz-1980"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bathe-dvorkin-1985",
+      "files": [
+        "engine/tests/benchmarks/bathe_dvorkin_1985.json",
+        "engine/tests/benchmarks/bathe_dvorkin_1985.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Central deflection coefficient w D / (q a^4) of the hard simply supported square plate, t/a = 0.1",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Reissner-Mindlin series for the simply supported plate, the problem of Bathe & Dvorkin (1985), Int. J. Numer. Methods Eng. 21(2), 367-383, DOI 10.1002/nme.1620210213",
+              "location": "research/benchmarks/bathe-dvorkin-1985/reference-results/closed-form.json /0.1/mindlin",
+              "value": 0.004272842240759619,
+              "unit": "1"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.002,
+            "justification": "Discretisation error of the 32 x 32 MITC4 mesh at every thickness (observed 3.1e-4).",
+            "evidence": "research/benchmarks/bathe-dvorkin-1985/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/bathe_dvorkin_1985.rs",
+              "pattern": "worst_mindlin,\\s*(2e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py sums the series in Python with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds bathe-dvorkin-1985"
+          }
+        }
+      ]
     }
   ]
 }
