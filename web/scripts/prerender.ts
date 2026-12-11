@@ -90,6 +90,7 @@ const MIME: Record<string, string> = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.avif': 'image/avif',
+  '.mp4': 'video/mp4',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
 };
@@ -110,7 +111,18 @@ function serveDist(port: number) {
       if (!extname(file) || !existsSync(file)) file = join(DIST, 'index.html');
       try {
         const body = await readFile(file);
-        res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+        const type = MIME[extname(file)] ?? 'application/octet-stream';
+        // Chromium probes MP4 metadata with an open-ended range from byte zero.
+        // A 200 keeps that request in flight until Chromium's media timeout.
+        if (type === 'video/mp4' && req.headers.range === 'bytes=0-' && body.length > 0) {
+          res.writeHead(206, {
+            'content-type': type,
+            'content-length': body.length,
+            'content-range': `bytes 0-${body.length - 1}/${body.length}`,
+          });
+        } else {
+          res.writeHead(200, { 'content-type': type });
+        }
         res.end(body);
       } catch {
         res.writeHead(404).end();
@@ -168,7 +180,7 @@ function feedXml(locale: Locale, posts: PostHead[]): string {
  * blog's eyebrow and the date. One per language (dist/og/blog/<slug>.<locale>.png); the post's
  * og:image and twitter:image point at it (postImageUrl in src/lib/page-meta.ts).
  */
-async function renderPostCard(browser: Browser, base: string, post: PostHead, out: string) {
+async function renderPostCard(page: Page, base: string, post: PostHead, out: string) {
   const day = POST_DATE.get(post.path) ?? TODAY;
   const date = new Date(`${day}T12:00:00Z`).toLocaleDateString(post.locale, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
   const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -192,18 +204,12 @@ async function renderPostCard(browser: Browser, base: string, post: PostHead, ou
     <h1>${esc(post.title)}</h1>
     <div class="foot"><span class="logo">S</span><span class="name">Stabileo</span><span class="dot">&middot;</span><span>${esc(date)}</span><span class="dot">&middot;</span><span>stabileo.com</span></div>
   </div>`;
-  const page = await newPrerenderPage(() => browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 }));
-  try {
-    // Same origin as the fonts: a card set on about:blank cannot load them from the build server,
-    // and falls back to the system faces.
-    await page.goto(`${base}/en/`, { waitUntil: 'domcontentloaded' });
-    await page.setContent(html, { waitUntil: 'load' });
-    await page.evaluate(() => document.fonts.ready);
-    await mkdir(dirname(out), { recursive: true });
-    await page.screenshot({ path: out });
-  } finally {
-    await page.close();
-  }
+  // Establish the font origin once per worker. setContent keeps the document URL.
+  if (page.url() === 'about:blank') await page.goto(`${base}/en/`, { waitUntil: 'domcontentloaded' });
+  await page.setContent(html, { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready);
+  await mkdir(dirname(out), { recursive: true });
+  await page.screenshot({ path: out });
 }
 
 /**
@@ -433,10 +439,12 @@ async function main() {
       await mkdir(join(DIST, locale, 'blog'), { recursive: true });
       await writeFile(join(DIST, locale, 'blog', 'feed.xml'), feedXml(locale, posts));
     }
-    for (const post of posts) {
-      const slug = post.path.slice('/blog/'.length);
-      await renderPostCard(browser, base, post, join(DIST, 'og', 'blog', `${slug}.${post.locale}.png`));
-    }
+    const cards = posts.map(post => ({ post, href: `og/${post.path.slice(1)}.${post.locale}.png` }));
+    await routePool(cards, concurrency,
+      () => newPrerenderPage(() => browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })),
+      p => p.close(),
+      (p, { post, href }) => renderPostCard(p, base, post, join(DIST, href)),
+    );
 
     /*
      * The editor is not content and must not be indexed: its routes 404 for a
