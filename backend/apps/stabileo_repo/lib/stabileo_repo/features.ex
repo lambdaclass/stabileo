@@ -200,11 +200,10 @@ defmodule StabileoRepo.Features do
 
   defp number(key, range, default \\ 0) do
     case SystemSettings.get(key) do
-      %{"value" => n} when is_integer(n) -> if n in range, do: n, else: 0
-      nil -> default
-      _ -> 0
+      %{"value" => n} when is_integer(n) -> if n in range, do: n, else: default
+      _ -> default
     end
   rescue
-    _ -> 0
+    _ -> default
   end
 end

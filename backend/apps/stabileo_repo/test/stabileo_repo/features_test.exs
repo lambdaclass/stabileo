@@ -70,7 +70,13 @@ defmodule StabileoRepo.FeaturesTest do
     assert_raise FunctionClauseError, fn -> Features.set_ai_signup_grant_micros(-1) end
 
     {:ok, _} = SystemSettings.set("ai_margin_percent", %{"value" => 9_000})
-    assert Features.ai_margin_percent() == 0
+    assert Features.ai_margin_percent() == 50
+
+    {:ok, _} = SystemSettings.set("ai_margin_percent", %{"value" => "30"})
+    assert Features.ai_margin_percent() == 50
+
+    {:ok, _} = SystemSettings.set("ai_signup_grant_micros", %{"value" => -5})
+    assert Features.ai_signup_grant_micros() == 0
   end
 
   test "a malformed value reads as off" do

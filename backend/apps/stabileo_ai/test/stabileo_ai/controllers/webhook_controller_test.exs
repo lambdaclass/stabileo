@@ -71,7 +71,8 @@ defmodule StabileoAi.Controllers.WebhookControllerTest do
         PaymentsHttpStub.event("refund.created", %{
           id: "re_1",
           payment_intent: "pi_cs_1",
-          amount: 1_000
+          amount: 1_000,
+          status: "succeeded"
         })
       )
 
@@ -86,5 +87,18 @@ defmodule StabileoAi.Controllers.WebhookControllerTest do
 
   test "an event of another kind answers 200" do
     assert deliver(PaymentsHttpStub.event("customer.created", %{id: "cus_1"})).status == 200
+  end
+
+  test "a paid amount that differs from the payment answers 200, so Stripe does not resend it for days",
+       %{account: account, payment: payment} do
+    PaymentsHttpStub.stub(fn _ ->
+      {:ok, 200, PaymentsHttpStub.paid_session("cs_1", %{"amount_total" => 5_000})}
+    end)
+
+    conn = deliver(PaymentsHttpStub.event("checkout.session.completed", %{id: "cs_1"}))
+
+    assert json_body(conn, 200) == %{"received" => true}
+    assert Repo.get!(StabileoRepo.Schemas.AiPayment, payment.id).status == "pending"
+    assert Ledger.balance(account.id) == 0
   end
 end

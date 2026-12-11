@@ -60,16 +60,19 @@ defmodule StabileoAi.Ledger do
   it shows before the first request and not only after one.
   """
   def opening_balance(account_id) do
-    if Features.ai_signup_grant_micros() > 0 and not granted?(account_id) do
-      {:ok, balance} =
-        Repo.transaction(fn ->
-          {:ok, balance} = account_id |> lock() |> signup_grant()
-          balance
-        end)
-
+    with true <- Features.ai_signup_grant_micros() > 0 and not granted?(account_id),
+         {:ok, %AiBalance{} = balance} <-
+           Repo.transaction(fn -> grant_or_rollback(account_id) end) do
       balance.balance_micros
     else
-      balance(account_id)
+      _ -> balance(account_id)
+    end
+  end
+
+  defp grant_or_rollback(account_id) do
+    case account_id |> lock() |> signup_grant() do
+      {:ok, balance} -> balance
+      {:error, reason} -> Repo.rollback(reason)
     end
   end
 

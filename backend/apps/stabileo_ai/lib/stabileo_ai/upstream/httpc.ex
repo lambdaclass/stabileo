@@ -22,6 +22,7 @@ defmodule StabileoAi.Upstream.Httpc do
 
   defp receive_response(ref, acc, fun) do
     receive do
+      # :httpc streams only 200 and 206 answers; any other status arrives whole, two clauses below.
       {:http, {^ref, :stream_start, headers}} ->
         receive_response(ref, fun.({:status, 200, content_type(headers)}, acc), fun)
 

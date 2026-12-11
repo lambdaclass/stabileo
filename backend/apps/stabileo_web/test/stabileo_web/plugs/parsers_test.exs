@@ -7,14 +7,41 @@ defmodule StabileoWeb.Plugs.ParsersTest do
     |> post(path, Jason.encode!(%{messages: [String.duplicate("a", bytes)]}))
   end
 
-  test "an AI request of 9 MB is read and reaches the router", %{conn: conn} do
-    body = conn |> post_json("/api/v1/ai/chat/completions", 9_000_000) |> json_response(401)
-    assert body["error"] == "missing_token"
+  defp signed_in(conn, app \\ "app") do
+    account = StabileoRepo.Factory.insert(:account)
+    {:ok, session} = StabileoAuth.sign_in(account, %{}, app)
+    put_req_header(conn, "authorization", "Bearer " <> session.access_token)
   end
 
-  test "an AI request over 40 MB is refused", %{conn: conn} do
+  test "a signed-in AI request of 9 MB is read and reaches the AI router", %{conn: conn} do
+    body =
+      conn
+      |> signed_in()
+      |> post_json("/api/v1/ai/chat/completions", 9_000_000)
+      |> json_response(403)
+
+    assert body["error"] == "ai_service_disabled"
+  end
+
+  test "an AI request over 40 MB is refused even signed in", %{conn: conn} do
     assert_error_sent(413, fn ->
-      post_json(conn, "/api/v1/ai/chat/completions", 40_000_001)
+      conn |> signed_in() |> post_json("/api/v1/ai/chat/completions", 40_000_001)
+    end)
+  end
+
+  test "a 9 MB AI request is not read without a product token", %{conn: conn} do
+    assert_error_sent(413, fn -> post_json(conn, "/api/v1/ai/chat/completions", 9_000_000) end)
+
+    assert_error_sent(413, fn ->
+      conn
+      |> put_req_header("authorization", "Bearer not-a-token")
+      |> post_json("/api/v1/ai/chat/completions", 9_000_000)
+    end)
+  end
+
+  test "other AI paths keep the 8 MB default", %{conn: conn} do
+    assert_error_sent(413, fn ->
+      conn |> signed_in() |> post_json("/api/v1/ai/purchases", 9_000_000)
     end)
   end
 
