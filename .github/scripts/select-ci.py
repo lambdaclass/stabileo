@@ -202,9 +202,12 @@ def select(event, paths, root=None, force_full=False, tested=False):
         outputs.update(backend=False, ci_scripts=False, ai_backend=False, engine=False, results=False, retest=False)
     outputs = {key: str(value).lower() for key, value in outputs.items()}
     sharded = full or scope == 'site' or slow_e2e
+    # Only duplicate runner setup for a queue entry running both full suites.
+    split_suites = queue and (full or scope == 'site') and slow_e2e and set(slow) == ALL_SLOW_SET
     outputs.update(scope=scope, unit_area=scope if scope in ('research', 'tools') else '',
                    e2e_specs=json.dumps(SPECS.get(scope, [])),
                    slow_specs=json.dumps(slow),
+                   e2e_suites=json.dumps(['smoke', 'slow'] if split_suites else ['combined']),
                    e2e_shards=json.dumps(list(range(1, E2E_SHARDS + 1)) if sharded else [1]),
                    e2e_total=str(E2E_SHARDS) if sharded else '1')
     return outputs

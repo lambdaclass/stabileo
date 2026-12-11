@@ -364,8 +364,8 @@ exit 0
 
     def test_site_scope_runs_the_whole_smoke_suite(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
-        self.assertIn("if: needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site'", workflow)
-        self.assertIn("if: needs.changes.outputs.scope != 'full' && needs.changes.outputs.scope != 'site'", workflow)
+        self.assertIn("if: matrix.suite != 'slow' && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site')", workflow)
+        self.assertIn("if: matrix.suite != 'slow' && needs.changes.outputs.scope != 'full' && needs.changes.outputs.scope != 'site'", workflow)
 
     def assert_full(self, result):
         self.assertEqual(result['scope'], 'full')
@@ -535,12 +535,27 @@ exit 0
                 self.assertEqual(selection.select(event, None, tested=True)['retest'], 'true')
                 self.assertEqual(selection.select(event, None, tested=True)['engine'], 'true')
 
+    def test_parallel_e2e_suites_only_for_full_slow_selection_in_queue(self):
+        cases = [
+            ('merge_group', ['engine/src/lib.rs'], False, ['smoke', 'slow']),
+            ('merge_group', ['web/src/App.svelte'], False, ['smoke', 'slow']),
+            ('merge_group', ['research/example/model.rs'], False, ['combined']),
+            ('merge_group', ['web/src/components/tools/a.svelte'], False, ['combined']),
+            ('pull_request', ['engine/src/lib.rs'], True, ['combined']),
+            ('push', [], False, ['combined']),
+        ]
+        for event, paths, force_full, suites in cases:
+            with self.subTest(event=event, paths=paths):
+                result = selection.select(event, paths, force_full=force_full)
+                self.assertEqual(json.loads(result['e2e_suites']), suites)
+
     def test_workflow_wiring(self):
         text = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertIn('shard: ${{ fromJSON(needs.changes.outputs.e2e_shards) }}', text)
         self.assertNotIn('CHANGED_FILES', text)
         self.assertNotIn('list-files:', text)
-        self.assertIn("if: needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true'", text)
+        self.assertIn('suite: ${{ fromJSON(needs.changes.outputs.e2e_suites) }}', text)
+        self.assertIn("if: matrix.suite != 'smoke' && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')", text)
         for key in selection.select('push', []):
             self.assertIn('${{ steps.select.outputs.' + key + ' }}', text)
         self.assertNotIn('\n  rust:', text)
