@@ -513,10 +513,12 @@ jobs:
         run: |
           .github/scripts/retry-infra.sh nix develop --command true
       - name: Timoshenko 1921 shared reference matches the closed form
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/timoshenko-1921/reference.py
           git diff --exit-code -- research/benchmarks/timoshenko-1921/reference-results
       - name: Timoshenko 1921 production frame and modal checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/timoshenko-1921/VALIDATION.json "$RUNNER_TEMP/timoshenko-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/timoshenko-committed.json" > research/benchmarks/timoshenko-1921/VALIDATION.json
@@ -525,10 +527,12 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/timoshenko-committed.json" research/benchmarks/timoshenko-1921/VALIDATION.json
           python3 -I research/tools/compare_evidence.py research/benchmarks/timoshenko-1921/results/stabileo_results.json "$RUNNER_TEMP/timoshenko-replay.json"
       - name: Turner 1956 closed form matches the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/turner-1956/reference.py
           git diff --exit-code -- research/benchmarks/turner-1956/reference-results
       - name: Turner 1956 production constant-strain triangle checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/turner-1956/VALIDATION.json "$RUNNER_TEMP/turner-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/turner-committed.json" > research/benchmarks/turner-1956/VALIDATION.json
@@ -537,10 +541,12 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/turner-committed.json" research/benchmarks/turner-1956/VALIDATION.json
           python3 -I research/tools/compare_evidence.py research/benchmarks/turner-1956/results/stabileo_results.json "$RUNNER_TEMP/turner-replay.json"
       - name: Hrennikoff 1941 closed form matches the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/hrennikoff-1941/reference.py
           git diff --exit-code -- research/benchmarks/hrennikoff-1941/reference-results
       - name: Hrennikoff 1941 production truss framework checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/hrennikoff-1941/VALIDATION.json "$RUNNER_TEMP/hrennikoff-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/hrennikoff-committed.json" > research/benchmarks/hrennikoff-1941/VALIDATION.json
@@ -549,10 +555,12 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/hrennikoff-committed.json" research/benchmarks/hrennikoff-1941/VALIDATION.json
           python3 -I research/tools/compare_evidence.py research/benchmarks/hrennikoff-1941/results/stabileo_results.json "$RUNNER_TEMP/hrennikoff-replay.json"
       - name: Maxwell 1864 exact ranks match the shared frames
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/maxwell-1864/reference.py
           git diff --exit-code research/benchmarks/maxwell-1864/reference-results/counts.json
       - name: Maxwell 1864 production truss solver checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/maxwell-1864/VALIDATION.json "$RUNNER_TEMP/maxwell-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/maxwell-committed.json" > research/benchmarks/maxwell-1864/VALIDATION.json
@@ -560,10 +568,12 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/maxwell-1864/VALIDATION.json'))['checks']; sys.exit(len(c) != 5 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/maxwell-committed.json" research/benchmarks/maxwell-1864/VALIDATION.json
       - name: Calladine 1978 closed-form self-stress matches the shared prism
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/calladine-1978/reference.py
           git diff --exit-code research/benchmarks/calladine-1978/reference-results/closed-form.json
       - name: Calladine 1978 production 3D truss checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/calladine-1978/VALIDATION.json "$RUNNER_TEMP/calladine-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/calladine-committed.json" > research/benchmarks/calladine-1978/VALIDATION.json
@@ -572,10 +582,12 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/calladine-committed.json" research/benchmarks/calladine-1978/VALIDATION.json
           python3 -I research/tools/compare_evidence.py research/benchmarks/calladine-1978/results/stabileo_results.json "$RUNNER_TEMP/calladine-replay.json"
       - name: Courant 1943 exact series matches the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/courant-1943/reference.py
           git diff --exit-code research/benchmarks/courant-1943/reference-results/closed-form.json
       - name: Courant 1943 production section torsion checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/courant-1943/VALIDATION.json "$RUNNER_TEMP/courant-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/courant-committed.json" > research/benchmarks/courant-1943/VALIDATION.json
@@ -583,10 +595,12 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/courant-1943/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/courant-committed.json" research/benchmarks/courant-1943/VALIDATION.json
       - name: Batoz 1980 Navier series matches the shared plate
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/batoz-1980/reference.py
           git diff --exit-code research/benchmarks/batoz-1980/reference-results/closed-form.json
       - name: Batoz 1980 production DKT plate checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/batoz-1980/VALIDATION.json "$RUNNER_TEMP/batoz-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/batoz-committed.json" > research/benchmarks/batoz-1980/VALIDATION.json
@@ -594,10 +608,12 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/batoz-1980/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/batoz-committed.json" research/benchmarks/batoz-1980/VALIDATION.json
       - name: Bathe-Dvorkin 1985 plate series match the shared plate
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/bathe-dvorkin-1985/reference.py
           git diff --exit-code research/benchmarks/bathe-dvorkin-1985/reference-results/closed-form.json
       - name: Bathe-Dvorkin 1985 production MITC4 checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/bathe-dvorkin-1985/VALIDATION.json "$RUNNER_TEMP/bathe-dvorkin-1985-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/bathe-dvorkin-1985-committed.json" > research/benchmarks/bathe-dvorkin-1985/VALIDATION.json
@@ -605,10 +621,12 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bathe-dvorkin-1985/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bathe-dvorkin-1985-committed.json" research/benchmarks/bathe-dvorkin-1985/VALIDATION.json
       - name: Bucalem 1993 plate series match the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/bucalem-1993/reference.py
           git diff --exit-code research/benchmarks/bucalem-1993/reference-results/closed-form.json
       - name: Bucalem 1993 production MITC9 checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/bucalem-1993/VALIDATION.json "$RUNNER_TEMP/bucalem-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/bucalem-committed.json" > research/benchmarks/bucalem-1993/VALIDATION.json
@@ -616,10 +634,12 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bucalem-1993/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bucalem-committed.json" research/benchmarks/bucalem-1993/VALIDATION.json
       - name: Bathe-Dvorkin 1986 shell references match the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/bathe-dvorkin-1986/reference.py
           git diff --exit-code research/benchmarks/bathe-dvorkin-1986/reference-results/references.json
       - name: Bathe-Dvorkin 1986 production curved shell checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/bathe-dvorkin-1986/VALIDATION.json "$RUNNER_TEMP/bathe-dvorkin-1986-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/bathe-dvorkin-1986-committed.json" > research/benchmarks/bathe-dvorkin-1986/VALIDATION.json
@@ -627,10 +647,12 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bathe-dvorkin-1986/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bathe-dvorkin-1986-committed.json" research/benchmarks/bathe-dvorkin-1986/VALIDATION.json
       - name: Chapelle 1998 asymptotic values match the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/chapelle-1998/reference.py
           git diff --exit-code research/benchmarks/chapelle-1998/reference-results/asymptotics.json
       - name: Chapelle 1998 production shell checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/chapelle-1998/VALIDATION.json "$RUNNER_TEMP/chapelle-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/chapelle-committed.json" > research/benchmarks/chapelle-1998/VALIDATION.json
@@ -638,10 +660,12 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/chapelle-1998/VALIDATION.json'))['checks']; sys.exit(len(c) != 5 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/chapelle-committed.json" research/benchmarks/chapelle-1998/VALIDATION.json
       - name: Bathe 2000 problem definition matches the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/bathe-2000/reference.py
           git diff --exit-code research/benchmarks/bathe-2000/reference-results/problem.json
       - name: Bathe 2000 production shell checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/bathe-2000/VALIDATION.json "$RUNNER_TEMP/bathe-2000-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/bathe-2000-committed.json" > research/benchmarks/bathe-2000/VALIDATION.json
@@ -649,10 +673,12 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bathe-2000/VALIDATION.json'))['checks']; sys.exit(len(c) != 4 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bathe-2000-committed.json" research/benchmarks/bathe-2000/VALIDATION.json
       - name: Zienkiewicz-Zhu 1987 closed forms match the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/zienkiewicz-zhu-1987/reference.py
           git diff --exit-code research/benchmarks/zienkiewicz-zhu-1987/reference-results/closed_form.json
       - name: Zienkiewicz-Zhu 1987 production error-estimate checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/zienkiewicz-zhu-1987/VALIDATION.json "$RUNNER_TEMP/zienkiewicz-zhu-1987-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/zienkiewicz-zhu-1987-committed.json" > research/benchmarks/zienkiewicz-zhu-1987/VALIDATION.json
@@ -660,10 +686,12 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/zienkiewicz-zhu-1987/VALIDATION.json'))['checks']; sys.exit(len(c) != 9 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/zienkiewicz-zhu-1987-committed.json" research/benchmarks/zienkiewicz-zhu-1987/VALIDATION.json
       - name: Kane 2014 polarization matches the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/kane-2014/reference.py
           git diff --exit-code research/benchmarks/kane-2014/reference-results/polarization.json
       - name: Kane 2014 production kinematics checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/kane-2014/VALIDATION.json "$RUNNER_TEMP/kane-2014-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/kane-2014-committed.json" > research/benchmarks/kane-2014/VALIDATION.json
@@ -671,10 +699,12 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/kane-2014/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/kane-2014-committed.json" research/benchmarks/kane-2014/VALIDATION.json
       - name: Zheng 2014 closed forms match the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/zheng-2014/reference.py
           git diff --exit-code research/benchmarks/zheng-2014/reference-results/closed_form.json
       - name: Zheng 2014 production lattice checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/zheng-2014/VALIDATION.json "$RUNNER_TEMP/zheng-2014-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/zheng-2014-committed.json" > research/benchmarks/zheng-2014/VALIDATION.json
@@ -682,16 +712,25 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/zheng-2014/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/zheng-2014-committed.json" research/benchmarks/zheng-2014/VALIDATION.json
       - name: Schek 1974 reference forms match the shared case
+        if: ${{ !cancelled() }}
         run: |
           python3 -I research/benchmarks/schek-1974/reference.py
           git diff --exit-code research/benchmarks/schek-1974/reference-results/forms.json
       - name: Schek 1974 production force-density checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
         run: |
           cp research/benchmarks/schek-1974/VALIDATION.json "$RUNNER_TEMP/schek-1974-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/schek-1974-committed.json" > research/benchmarks/schek-1974/VALIDATION.json
           SCHEK_1974_VALIDATION_OUT="$PWD/research/benchmarks/schek-1974/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver schek_1974 -- --nocapture
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/schek-1974/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/schek-1974-committed.json" research/benchmarks/schek-1974/VALIDATION.json
+      - name: Upload the fresh evidence when it disagrees with the committed one
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: classics-fresh-evidence
+          path: research/benchmarks/*/VALIDATION.json
+          retention-days: 7
 
   der-kiureghian:
     if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
