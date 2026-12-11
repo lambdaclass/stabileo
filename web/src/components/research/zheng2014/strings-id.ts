@@ -11,7 +11,7 @@ export const id: Strings = {
   octetTruss: "Oktet bersendi",
   kelvinTruss: "Kelvin bersendi",
   findingTitle: "Apa hasilnya",
-  findingText: "Oktet tetap kaku dengan sambungan sendi, dan sambungan kaku hanya menambah 0,04 % kekakuan: batangnya meregang. Modulusnya tumbuh sebagai ρ̄^1,0009, dan E/(Eₛρ̄) menuju 0,1113 seiring blok membesar, dibanding 1/9 dari Deshpande, Fleck, dan Ashby. Kisi Kelvin dengan sendi adalah mekanisme, modulusnya tumbuh sebagai ρ̄^1,998, dan menggandakan momen inersia batang pada luas yang sama menggandakan kekakuannya, sementara milik oktet tidak berubah: batangnya melentur. Pada kerapatan sekitar 0,1 % oktet kira-kira enam ratus kali lebih kaku.",
+  findingText: "Oktet tetap kaku dengan sambungan sendi, dan sambungan kaku hanya menambah 0,04 % kekakuan: batangnya meregang. Modulusnya tumbuh sebagai ρ̄^1,0009, dan E/(Eₛρ̄) menuju 0,1113 seiring blok membesar, dibanding 1/9 dari Deshpande, Fleck, dan Ashby. Kisi Kelvin dengan sendi adalah mekanisme, modulusnya tumbuh sebagai ρ̄^1,998, dan menggandakan momen inersia batang pada luas yang sama menggandakan kekakuannya, sementara milik oktet tidak berubah: batangnya melentur. Pada kerapatan sekitar 0,1 % oktet kira-kira 240 kali lebih kaku.",
   checksTitle: "Pemeriksaan",
   checksText: "Ditulis oleh uji native mesin.",
   check: "Pemeriksaan",

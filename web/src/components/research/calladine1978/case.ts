@@ -104,10 +104,15 @@ export function twistOf(p: Prism, u: number[]): number {
 }
 
 export async function solve(p: Prism): Promise<Solved> {
-  const engine = await import('../../../lib/engine/wasm-solver');
-  await engine.initSolver();
-  const kinematics = engine.analyzeKinematics3D(input(p)) as { mechanismModes: number };
-  const engineMechanisms = kinematics.mechanismModes;
+  let engine: typeof import('../../../lib/engine/wasm-solver');
+  let engineMechanisms: number;
+  try {
+    engine = await import('../../../lib/engine/wasm-solver');
+    await engine.initSolver();
+    engineMechanisms = (engine.analyzeKinematics3D(input(p)) as { mechanismModes: number }).mechanismModes;
+  } catch {
+    return { ok: false, engineMechanisms: NaN };
+  }
   let r: Wire;
   try {
     r = engine.solve3D(input(p)) as unknown as Wire;

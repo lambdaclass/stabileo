@@ -25,7 +25,7 @@ export const nl: Strings = {
     "hypar": "Zadelrand: grootste afstand tot de hyperbolische paraboloïde",
     "membrane-order": "Vlakke rand: |orde − 2| van de doorzakking in het midden tegen het membraan",
     "membrane-sag": "Vlakke rand, 32 × 32: relatief verschil met de membraanwaarde",
-    "equilibrium": "Elk net: grootste evenwichtsresidu gedeeld door de knooplast",
+    "equilibrium": "Elk net: grootste evenwichtsresidu gedeeld door de knooplast, of zonder last door de grootste staafkracht",
     "edge-cables": "Vrije randen: randdichtheden waarvan de inbuiging niet afneemt",
     "reference": "Vrije randen: grootste verschil met de eigen oplossing van het referentiescript",
     "scale": "Vrije randen: verandering als alle krachtdichtheden met 10 worden vermenigvuldigd",

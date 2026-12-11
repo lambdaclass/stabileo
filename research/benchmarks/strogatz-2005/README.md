@@ -52,7 +52,7 @@ The case is `engine/tests/benchmarks/strogatz_2005.json`.
 - **Below it:** the bridge's sway dies out in the reduced model. With individual walkers only a
   random residue of about 1.6 mm stays, with |Z| ≈ 0.1, the 1/√N of uncorrelated steps.
 - **Above it:** the walkers lock to the bridge. At 1.1 N_c the deck sways 8.4 mm with |Z| = 0.29;
-  at 2 N_c it sways 35 mm with |Z| = 0.69, and the individual walkers agree to 1 %.
+  at 2 N_c it sways 35 mm with |Z| = 0.69, and the individual walkers agree to about 1 % (1.2 %).
 - **The engine's harmonic analysis:** it puts 35.2 mm at 1.030 Hz under that synchronised force,
   against the saturated 35.4 mm.
 

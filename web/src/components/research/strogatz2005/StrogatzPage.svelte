@@ -8,7 +8,7 @@
   import { publicI18n } from '../../../lib/i18n/store.svelte';
   import { rs } from '../i18n';
   import { strogatz2005Strings } from './strings';
-  import { bridgeMode, criticalFormula, crowdFor, CROWDS, editorModel, full, native, reduced, type Bridge, type Trace } from './case';
+  import { benchmark, bridgeMode, criticalFormula, crowdFor, CROWDS, editorModel, full, native, reduced, type Bridge, type Trace } from './case';
   import { openInEditor } from '../shell/editor-link';
   import validation from '../../../../../research/benchmarks/strogatz-2005/VALIDATION.json';
 
@@ -26,8 +26,9 @@
   const crowd = $derived(bridge ? crowdFor(bridge) : null);
   const nc = $derived(crowd ? criticalFormula(crowd) : null);
   const walkers = $derived(nc ? Math.round(ratio * native.critical.exact) : 0);
-  const xy = $derived(Array.from({ length: 33 }, (_, k) => [(80 * k) / 32, 0]).flat());
-  const cells = $derived(Array.from({ length: 32 }, (_, k) => [k, k + 1]).flat());
+  const deck = benchmark.bridge;
+  const xy = Array.from({ length: deck.elements + 1 }, (_, k) => [(deck.span * k) / deck.elements, 0]).flat();
+  const cells = Array.from({ length: deck.elements }, (_, k) => [k, k + 1]).flat();
   const sway = $derived(bridge && traces ? bridge.shape.map((s) => Math.abs(s) * traces!.reduced.peak * 1000) : null);
   const series = $derived(traces ? [
     { name: t.reducedLine, color: 'var(--rs-plot-ours)', markers: false, points: traces.reduced.t.map((x, i) => [x, traces!.reduced.y[i] * 1000] as [number, number]) },

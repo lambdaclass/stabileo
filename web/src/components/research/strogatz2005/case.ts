@@ -50,7 +50,7 @@ export const criticalFormula = (c: Crowd) => (8 * c.m * c.omega * (c.eps / c.ome
 
 export type Trace = { t: number[]; y: number[]; z: number[]; peak: number; order: number };
 
-/** Port of the native reduced model (Ott–Antonsen, Lorentzian walkers), RK4, sampled every `every` seconds. */
+/** The native reduced model (Ott–Antonsen, Lorentzian walkers) by RK4, at a coarser step than the native test's, sampled every `every` seconds. */
 export function reduced(c: Crowd, n: number, tEnd = 1500, dt = 0.01, every = 5): Trace {
   const k = (n * c.f) / c.m;
   const rhs = (s: number[]) => {
@@ -80,7 +80,7 @@ export function reduced(c: Crowd, n: number, tEnd = 1500, dt = 0.01, every = 5):
   return out;
 }
 
-/** Port of the native full model: N walkers at Lorentzian quantile frequencies, evenly spread phases. */
+/** The native full model, at a coarser step than the native test's: N walkers at Lorentzian quantile frequencies, evenly spread phases. */
 export function full(c: Crowd, n: number, tEnd = 1500, dt = 0.01, every = 5): Trace {
   const w = Array.from({ length: n }, (_, i) => c.wbar + c.delta * Math.tan(Math.PI * ((i + 0.5) / n - 0.5)));
   let th = Array.from({ length: n }, (_, i) => 2 * Math.PI * ((i * 0.61803398875) % 1));
@@ -113,8 +113,8 @@ export function full(c: Crowd, n: number, tEnd = 1500, dt = 0.01, every = 5): Tr
 export const native = validation.observations;
 
 /** The deck in Basic 2D with the synchronised crowd's force at midspan (N F |Z|), for a modal or harmonic analysis there. */
-export function editorModel(forceKn: number, label: string, loadCase: string) {
-  const d = deckInput(16);
+export function editorModel(forceKn: number, label: string, loadCase: string, n = 16) {
+  const d = deckInput(n);
   const s = d.solver;
   return {
     m: '2d', dp: 'xy', nm: label, lx: 'zUpStrongAxis', sv: 6, sw: freshStamp(),
@@ -122,10 +122,10 @@ export function editorModel(forceKn: number, label: string, loadCase: string) {
     mt: [[1, label, E, 0.3, (massPerMetre * 9.81) / 1000]],
     sc: [[1, 'Deck, lateral', 1, s.sections[1].iz]],
     e: Object.values(s.elements).map((e) => [e.id, 0, e.nodeI, e.nodeJ, 1, 1]),
-    s: [[1, 1, 'pinned'], [2, 17, 'rollerX']],
-    l: [{ type: 'nodal', data: { id: 1, nodeId: 9, fx: 0, fy: forceKn, mz: 0, caseId: 1 } }],
+    s: [[1, 1, 'pinned'], [2, n + 1, 'rollerX']],
+    l: [{ type: 'nodal', data: { id: 1, nodeId: n / 2 + 1, fx: 0, fy: forceKn, mz: 0, caseId: 1 } }],
     lc: [{ id: 1, name: loadCase, type: 'live' }],
-    ni: [18, 2, 2, 17, 3, 2, 2, 1],
+    ni: [n + 2, 2, 2, n + 1, 3, 2, 2, 1],
     _: { autoSolve: true },
   };
 }

@@ -22,7 +22,7 @@ s = b − r states of self-stress and m = dof − r mechanisms, and dof − b = 
 | Square with one diagonal | 4 | 5 | 5 | 5 | 0 | 0 | solves |
 | Square with both diagonals | 4 | 6 | 5 | 5 | 1 | 0 | solves |
 | Two collinear bars between pins | 3 | 2 | 2 | 1 | 1 | 1 | refuses (mechanism) |
-| Six-panel Pratt truss | 12 | 21 | 21 | 21 | 0 | 0 | solves |
+| Six-panel Howe truss | 12 | 21 | 21 | 21 | 0 | 0 | solves |
 
 The collinear pair is Maxwell's exception: the count balances (dof − b = 0) yet the frame has an
 infinitesimal mechanism and a state of self-stress at once.
@@ -34,11 +34,11 @@ floating point and runs the production solver.
 
 | Check | Observed | Tolerance |
 |---|---|---|
-| Frames whose s, m or dof − b = m − s disagree with the expected count | 0 | 0 |
+| Frames whose s or m disagree with the expected count | 0 | 0 |
 | Frames the solver solves with m > 0, or refuses with m = 0 | 0 | 0 |
-| Pratt truss: change of the bar forces when one bar's EA is ×10 | 0 (to round-off) | 1e-10 |
+| Howe truss: change of the bar forces when one bar's EA is ×10 | 0 (to round-off) | 1e-10 |
 | Square with both diagonals: the same change, which must be large | ≥ 1e-2 | — |
-| Pratt truss: loaded-joint deflection against Σ N n L / EA (Maxwell–Mohr) | 0 (to round-off) | 1e-10 |
+| Howe truss: loaded-joint deflection against Σ N n L / EA (Maxwell–Mohr) | 0 (to round-off) | 1e-10 |
 
 ## Limits
 

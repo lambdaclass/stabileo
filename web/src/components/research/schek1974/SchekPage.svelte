@@ -43,7 +43,8 @@
   const series = $derived([{ name: t.bow, color: 'var(--rs-plot-ours)', markers: true, points: EDGE_DENSITIES.map((q, i) => [q, bows[i]] as [number, number]) }]);
   const sci = (v: number) => {
     if (v === 0) return '0';
-    const e = Math.floor(Math.log10(Math.abs(v)));
+    let e = Math.floor(Math.log10(Math.abs(v)));
+    if (Math.abs(Number((v / 10 ** e).toFixed(1))) >= 10) e += 1;
     return `${num(v / 10 ** e, { dp: 1 })} × 10${String(e).replace('-', '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)])}`;
   };
   const passed = validation.checks.filter((c) => c.passed).length;

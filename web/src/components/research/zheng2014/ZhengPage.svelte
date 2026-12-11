@@ -39,7 +39,8 @@
   ]);
   const sci = (v: number) => {
     if (v === 0 || (Math.abs(v) >= 1e-3 && Math.abs(v) < 1e4)) return num(v, { sig: 4 });
-    const e = Math.floor(Math.log10(Math.abs(v)));
+    let e = Math.floor(Math.log10(Math.abs(v)));
+    if (Math.abs(Number((v / 10 ** e).toFixed(3))) >= 10) e += 1;
     return `${num(v / 10 ** e, { dp: 3 })} × 10${String(e).replace('-', '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)])}`;
   };
   const passed = validation.checks.filter((c) => c.passed).length;

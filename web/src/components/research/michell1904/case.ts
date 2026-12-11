@@ -144,7 +144,7 @@ export function layout(p: Problem, forces: number[], cut = 1e-4) {
 
 /** The layout in Basic 2D as members with rigid joints, solid circles of area |N| / σ, the two pins and the load. */
 export function editorModel(p: Problem, forces: number[], label: string, loadCase: string, scaleM = 5) {
-  const members = layout(p, forces, 1e-3);
+  const members = layout(p, forces);
   const used = new Map<number, number>();
   for (const { bar } of members) for (const k of [bar[0], bar[1]]) if (!used.has(k)) used.set(k, used.size + 1);
   for (const k of [p.left, p.right, p.load]) if (!used.has(k)) used.set(k, used.size + 1);

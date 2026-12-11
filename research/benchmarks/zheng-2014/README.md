@@ -45,7 +45,9 @@ The case (`engine/tests/benchmarks/zheng_2014.json`):
   stiffness.
 - **Second moment of area:** doubling it at fixed area leaves the octet unchanged and doubles the
   Kelvin lattice's stiffness. That is the meaning of "bending-dominated".
-- **At equal density:** near ρ̄ = 0.0015 the octet is about 600 times stiffer.
+- **At equal density:** near ρ̄ = 0.0015 the octet is about 160 times stiffer, and the gap narrows as
+  1/ρ̄, to about 40 times near ρ̄ = 0.006. At equal strut radius it is about 640 times, but the octet
+  is then twice as dense.
 - **Kelvin:** as a truss it has 157 to 1021 mechanisms, and the solver refuses it.
 
 `reference.py` gives the infinite lattices' closed forms. Each has 24 struts per cubic cell, with

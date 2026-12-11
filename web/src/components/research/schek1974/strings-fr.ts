@@ -25,7 +25,7 @@ export const fr: Strings = {
     "hypar": "Contour en selle : plus grande distance au paraboloïde hyperbolique",
     "membrane-order": "Contour plan : |ordre − 2| de la flèche centrale contre la membrane",
     "membrane-sag": "Contour plan, 32 × 32 : écart relatif à la valeur de membrane",
-    "equilibrium": "Chaque réseau : plus grand résidu d’équilibre rapporté à la charge nodale",
+    "equilibrium": "Chaque réseau : plus grand résidu d’équilibre rapporté à la charge nodale, ou à la plus grande force de barre sans charge",
     "edge-cables": "Rives libres : densités de rive dont la courbure vers l’intérieur ne diminue pas",
     "reference": "Rives libres : plus grand écart avec la résolution propre du script de référence",
     "scale": "Rives libres : changement quand toutes les densités de force sont multipliées par 10",

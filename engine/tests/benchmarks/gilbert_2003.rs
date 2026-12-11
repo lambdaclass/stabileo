@@ -1,7 +1,7 @@
 use super::michell_1904::{ground_columns, interior_point_with, optimise_over, strain, three_point, Problem};
 use serde_json::{json, Value};
 
-pub struct Added { pub volume: f64, pub active: Vec<usize>, pub rounds: usize, pub seconds: f64 }
+pub struct Added { pub volume: f64, pub active: Vec<usize>, pub dual: Vec<f64>, pub rounds: usize, pub seconds: f64 }
 
 /// Gilbert and Tyas's member adding: start from the bars no longer than `start`, solve, add the
 /// potential bars whose virtual strain (from the dual) exceeds 1 + `tol`, at most `cap` of the worst,
@@ -15,7 +15,7 @@ pub fn member_adding(p: &Problem, start: f64, cap: usize, tol: f64) -> Option<Ad
         let mut on = vec![false; p.g.bars.len()];
         for &i in &active { on[i] = true; }
         let mut worst: Vec<(f64, usize)> = (0..p.g.bars.len()).filter(|&i| !on[i]).map(|i| (strain(&p.g, &p.r, &y, p.g.bars[i]), i)).filter(|&(s, _)| s > 1.0 + tol).collect();
-        if worst.is_empty() { return Some(Added { volume: x.iter().sum(), active, rounds: round, seconds: t.elapsed().as_secs_f64() }); }
+        if worst.is_empty() { return Some(Added { volume: x.iter().sum(), active, dual: y, rounds: round, seconds: t.elapsed().as_secs_f64() }); }
         worst.sort_by(|a, b| b.0.total_cmp(&a.0));
         active.extend(worst.iter().take(cap).map(|&(_, i)| i));
     }
@@ -61,10 +61,8 @@ fn gilbert_member_adding() {
         let p = three_point(1.0 / div);
         if reference["potentialBars"][format!("{}", div as usize)].as_u64() != Some(p.g.bars.len() as u64) { wrong_size += 1.0; }
         let a = member_adding(&p, std::f64::consts::SQRT_2 / div + 1e-9, p.g.nodes.len(), tol).expect("member adding");
-        let (x, y, _) = interior_point_with(&ground_columns(&p.g, &p.r, &a.active), &p.r.rhs, true).unwrap();
-        let s = p.g.bars.iter().map(|&b| strain(&p.g, &p.r, &y, b)).fold(0.0f64, f64::max);
+        let s = p.g.bars.iter().map(|&b| strain(&p.g, &p.r, &a.dual, b)).fold(0.0f64, f64::max);
         worst_strain = worst_strain.max(s - 1.0);
-        let _ = x;
         let mut full = Value::Null;
         if compare.contains(&div) {
             let all: Vec<usize> = (0..p.g.bars.len()).collect();

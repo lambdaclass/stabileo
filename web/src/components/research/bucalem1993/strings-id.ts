@@ -7,7 +7,7 @@ export const id: Strings = {
   paperTitle: "Apa yang ditunjukkan makalah ini",
   paperText: "Bucalem dan Bathe membawa interpolasi campuran komponen tensor (MITC) dari cangkang empat simpul ke elemen sembilan dan enam belas simpul. Mereka mengikat regangan membran dan geser melintang di titik-titik terpilih, sehingga elemen orde tinggi tetap akurat tanpa terkunci pada cangkang tipis dan konvergen lebih cepat daripada elemen empat simpul.",
   modelTitle: "Model di Stabileo",
-  modelText: "Stabileo memiliki elemen MITC sembilan simpul yang dibangun sebagai faset datar: setiap elemen terletak pada satu bidang dan kelengkungan berasal dari jaring. Halaman menyelesaikan tiga masalah dengannya dan, pada simpul yang sama, dengan MITC4 empat simpul: pelat persegi di bawah tekanan, bertumpuan sederhana dengan rotasi di sekitar setiap tepi ditahan (t/a = 0,01); atap Scordelis–Lo di bawah berat sendiri; dan silinder yang dijepit di antara diafragma kaku, dua terakhir dari himpunan MacNeal dan Harder. Halaman memanggil pemecah WebAssembly mesin secara langsung, karena pembungkus bertipe aplikasi tidak membawa cangkang sembilan simpul.",
+  modelText: "Stabileo memiliki elemen MITC sembilan simpul yang dibangun sebagai faset datar: setiap elemen terletak pada satu bidang dan kelengkungan berasal dari jaring. Halaman menyelesaikan tiga masalah dengannya dan, pada simpul yang sama, dengan MITC4 empat simpul: pelat persegi di bawah tekanan, bertumpuan sederhana dengan kemiringan di sepanjang setiap tepi ditahan (t/a = 0,01); atap Scordelis–Lo di bawah berat sendiri; dan silinder yang dijepit di antara diafragma kaku, dua terakhir dari himpunan MacNeal dan Harder. Halaman memanggil pemecah WebAssembly mesin secara langsung, karena pembungkus bertipe aplikasi tidak membawa cangkang sembilan simpul.",
   problems: {
     "plate": "Pelat persegi",
     "roof": "Atap Scordelis–Lo",
@@ -50,7 +50,7 @@ export const id: Strings = {
   nodesAxis: "log₁₀ jumlah simpul",
   errorAxis: "Galat relatif",
   exportTitle: "Bawa ke Stabileo",
-  exportNote: "PRO tidak memiliki elemen sembilan simpul, dan tumpuan simetri seperempat atap tidak dapat dibawa dalam tautan. Karena itu di PRO yang terbuka adalah pelatnya, pada simpul yang sama, sebagai cangkang empat simpul, dengan tepi bersendi dan tekanan pada setiap segi empat, langsung dihitung saat dibuka.",
+  exportNote: "PRO tidak memiliki elemen sembilan simpul, dan tumpuan simetri seperempat atap tidak dapat dibawa dalam tautan. Karena itu di PRO yang terbuka adalah pelatnya, pada simpul yang sama, sebagai cangkang empat simpul, dengan tepi bersendi dan tekanan pada setiap segi empat, langsung dihitung saat dibuka. Tepi bersendi membiarkan kemiringan di sepanjangnya bebas, sehingga lendutannya sedikit lebih besar daripada di halaman.",
   open: "Buka di Stabileo",
   exportFailed: "Pelat tidak dapat dibuka di Stabileo. Coba lagi.",
   loadCase: "Tekanan pada pelat",

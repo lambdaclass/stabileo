@@ -7,7 +7,7 @@ export const fr: Strings = {
   paperTitle: "Ce que montre l’article",
   paperText: "Bucalem et Bathe ont étendu l’interpolation mixte des composantes tensorielles (MITC) de la coque à quatre nœuds à des éléments à neuf et seize nœuds. Ils ont lié les déformations de membrane et de cisaillement transversal en des points choisis, pour que les éléments d’ordre supérieur restent précis sans verrouiller dans les coques minces tout en convergeant plus vite que l’élément à quatre nœuds.",
   modelTitle: "Le modèle dans Stabileo",
-  modelText: "Stabileo a un élément MITC à neuf nœuds, construit en facette plane : chaque élément est dans un plan et la courbure vient du maillage. La page résout avec lui trois problèmes et, sur les mêmes nœuds, avec le MITC4 à quatre nœuds : une plaque carrée sous pression, simplement appuyée avec la rotation autour de chaque bord bloquée (t/a = 0,01) ; la toiture de Scordelis–Lo sous son poids propre ; et le cylindre pincé entre diaphragmes rigides, les deux derniers de la série de MacNeal et Harder. La page appelle directement le solveur WebAssembly du moteur, car l’enveloppe typée de l’application ne porte pas les coques à neuf nœuds.",
+  modelText: "Stabileo a un élément MITC à neuf nœuds, construit en facette plane : chaque élément est dans un plan et la courbure vient du maillage. La page résout avec lui trois problèmes et, sur les mêmes nœuds, avec le MITC4 à quatre nœuds : une plaque carrée sous pression, simplement appuyée avec la pente le long de chaque bord bloquée (t/a = 0,01) ; la toiture de Scordelis–Lo sous son poids propre ; et le cylindre pincé entre diaphragmes rigides, les deux derniers de la série de MacNeal et Harder. La page appelle directement le solveur WebAssembly du moteur, car l’enveloppe typée de l’application ne porte pas les coques à neuf nœuds.",
   problems: {
     "plate": "Plaque carrée",
     "roof": "Toiture de Scordelis–Lo",
@@ -50,7 +50,7 @@ export const fr: Strings = {
   nodesAxis: "log₁₀ du nombre de nœuds",
   errorAxis: "Erreur relative",
   exportTitle: "L’emmener dans Stabileo",
-  exportNote: "PRO n’a pas d’élément à neuf nœuds, et les appuis de symétrie du quart de toiture ne voyagent pas dans un lien. La plaque s’ouvre donc dans PRO sur les mêmes nœuds en coques à quatre nœuds, bords articulés et pression sur chaque quadrilatère, résolue à l’ouverture.",
+  exportNote: "PRO n’a pas d’élément à neuf nœuds, et les appuis de symétrie du quart de toiture ne voyagent pas dans un lien. La plaque s’ouvre donc dans PRO sur les mêmes nœuds en coques à quatre nœuds, bords articulés et pression sur chaque quadrilatère, résolue à l’ouverture. Des bords articulés laissent libre la pente le long de chacun, donc sa flèche sort un peu plus grande que celle de la page.",
   open: "Ouvrir dans Stabileo",
   exportFailed: "La plaque n’a pas pu être ouverte dans Stabileo. Réessayez.",
   loadCase: "Pression sur la plaque",

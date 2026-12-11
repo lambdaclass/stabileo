@@ -23,7 +23,7 @@
     },
     {
       "id": "equilibrium",
-      "metric": "every net: largest |sum q (x_j - x_i) + p| at a free node, over the nodal load",
+      "metric": "every net: largest |sum q (x_j - x_i) + p| at a free node, over the nodal load or, where there is none, the largest bar force",
       "observed": 4.263256414560601e-13,
       "passed": true,
       "tolerance": 1e-9

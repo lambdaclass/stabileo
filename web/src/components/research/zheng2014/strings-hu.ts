@@ -11,7 +11,7 @@ export const hu: Strings = {
   octetTruss: "Csuklós oktett",
   kelvinTruss: "Csuklós Kelvin",
   findingTitle: "Mi jött ki",
-  findingText: "Az oktett csuklós csomópontokkal is merev, a merev csomópontok csak 0,04 %-kal növelik merevségét: rúdjai nyúlnak. Modulusa ρ̄^1,0009 szerint nő, és a tömb növelésével E/(Eₛρ̄) 0,1113-hoz tart, szemben Deshpande, Fleck és Ashby 1/9-ével. A Kelvin-rács csuklókkal mechanizmus, modulusa ρ̄^1,998 szerint nő, és a rudak inerciájának megduplázása azonos keresztmetszettel megduplázza merevségét, míg az oktetté meg sem moccan: rúdjai hajlanak. Kb. 0,1 % sűrűségnél az oktett mintegy hatszázszor merevebb.",
+  findingText: "Az oktett csuklós csomópontokkal is merev, a merev csomópontok csak 0,04 %-kal növelik merevségét: rúdjai nyúlnak. Modulusa ρ̄^1,0009 szerint nő, és a tömb növelésével E/(Eₛρ̄) 0,1113-hoz tart, szemben Deshpande, Fleck és Ashby 1/9-ével. A Kelvin-rács csuklókkal mechanizmus, modulusa ρ̄^1,998 szerint nő, és a rudak inerciájának megduplázása azonos keresztmetszettel megduplázza merevségét, míg az oktetté meg sem moccan: rúdjai hajlanak. Kb. 0,1 % sűrűségnél az oktett mintegy 240-szer merevebb.",
   checksTitle: "Ellenőrzések",
   checksText: "A számítómag natív tesztje írja.",
   check: "Ellenőrzés",

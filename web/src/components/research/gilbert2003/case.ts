@@ -11,8 +11,8 @@ export type Round = { bars: number; volume: number; worst: number; added: number
 export type Added = { rounds: Round[]; volume: number; forces: number[]; active: number[] };
 
 /** Port of the native member adding: start from neighbouring bars, add those the dual strains beyond 1 + tol (at most one per node, worst first). */
-export function memberAdding(p: Problem, tol = shared.strainTolerance): Added | null {
-  const start = Math.SQRT2 / Math.round(1 / (p.g.nodes[1][0] - p.g.nodes[0][0])) + 1e-9;
+export function memberAdding(p: Problem, divisions: number, tol = shared.strainTolerance): Added | null {
+  const start = Math.SQRT2 / divisions + 1e-9;
   let active = p.g.bars.map((_, i) => i).filter((i) => p.g.bars[i][2] <= start);
   const cols = p.g.bars.map((bar) => column(p, bar));
   const rounds: Round[] = [];
@@ -25,7 +25,7 @@ export function memberAdding(p: Problem, tol = shared.strainTolerance): Added | 
     const over = strains.map((s, i) => [s, i] as [number, number]).filter(([s]) => s > 1 + tol).sort((a, b) => b[0] - a[0]);
     const m = active.length;
     const volume = out.x.reduce((s, v) => s + v, 0);
-    const worst = Math.max(0, ...strains);
+    const worst = strains.reduce((m, v) => (v > m ? v : m), 0);
     const added = Math.min(over.length, p.g.nodes.length);
     rounds.push({ bars: m, volume, worst, added });
     if (over.length === 0) {

@@ -11,7 +11,7 @@ export const vi: Strings = {
   octetTruss: "Octet khớp",
   kelvinTruss: "Kelvin khớp",
   findingTitle: "Kết quả ra sao",
-  findingText: "Octet vẫn cứng với nút khớp, nút cứng chỉ thêm 0,04 % độ cứng: các thanh của nó kéo nén. Mô-đun của nó tăng theo ρ̄^1,0009, và E/(Eₛρ̄) tiến tới 0,1113 khi khối lớn dần, so với 1/9 của Deshpande, Fleck và Ashby. Mạng Kelvin với nút khớp là một cơ cấu, mô-đun tăng theo ρ̄^1,998, và nhân đôi mô-men quán tính của thanh khi giữ nguyên diện tích thì độ cứng tăng gấp đôi, trong khi của octet không đổi: các thanh của nó bị uốn. Ở mật độ khoảng 0,1 %, octet cứng hơn khoảng sáu trăm lần.",
+  findingText: "Octet vẫn cứng với nút khớp, nút cứng chỉ thêm 0,04 % độ cứng: các thanh của nó kéo nén. Mô-đun của nó tăng theo ρ̄^1,0009, và E/(Eₛρ̄) tiến tới 0,1113 khi khối lớn dần, so với 1/9 của Deshpande, Fleck và Ashby. Mạng Kelvin với nút khớp là một cơ cấu, mô-đun tăng theo ρ̄^1,998, và nhân đôi mô-men quán tính của thanh khi giữ nguyên diện tích thì độ cứng tăng gấp đôi, trong khi của octet không đổi: các thanh của nó bị uốn. Ở mật độ khoảng 0,1 %, octet cứng hơn khoảng 240 lần.",
   checksTitle: "Kiểm tra",
   checksText: "Do bài kiểm tra gốc của lõi tính toán ghi ra.",
   check: "Kiểm tra",

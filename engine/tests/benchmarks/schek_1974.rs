@@ -73,6 +73,11 @@ pub fn residual(net: &Net, x: &[V3]) -> f64 {
     (0..x.len()).filter(|&k| net.fixed[k].is_none()).map(|k| { r[k][2] -= net.load; r[k].iter().map(|v| v.abs()).fold(0.0, f64::max) }).fold(0.0, f64::max)
 }
 
+/// The largest bar force q |x_j - x_i| in the net: the scale of a residual where no load is applied.
+fn bar_force(net: &Net, x: &[V3]) -> f64 {
+    net.edges.iter().map(|&(a, b, q)| q * (0..3).map(|d| (x[b][d] - x[a][d]).powi(2)).sum::<f64>().sqrt()).fold(0.0, f64::max)
+}
+
 #[test]
 fn schek_force_density_method() {
     let case = case();
@@ -90,13 +95,13 @@ fn schek_force_density_method() {
     let xh = form(&h, &origin).unwrap();
     let err = xh.iter().map(|p| (p[2] - hypar(p[0], p[1])).abs()).fold(0.0, f64::max);
     let drift = (0..xh.len()).map(|k| ((xh[k][0] - (k % (n + 1)) as f64 / n as f64).abs()).max((xh[k][1] - (k / (n + 1)) as f64 / n as f64).abs())).fold(0.0, f64::max);
+    let mut worst_res = residual(&h, &xh) / bar_force(&h, &xh);
     check("hypar", "uniform force density, boundary on the hyperbolic paraboloid: largest |z - 4c(x - 1/2)(y - 1/2)| and plan drift (the discrete Laplacian of xy is zero)", err.max(drift), 1e-12);
 
     let dm = &case["membrane"];
     let w = dm["load"].as_f64().unwrap();
     let limit = reference["membraneCentre"].as_f64().unwrap() * w;
     let mut sags = vec![];
-    let mut worst_res: f64 = 0.0;
     for m in dm["cells"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as usize) {
         let h2 = 1.0 / (m * m) as f64;
         let d = net(m, 1.0, 1.0, w * h2, false, &|_, _| 0.0);
@@ -111,7 +116,6 @@ fn schek_force_density_method() {
     println!("membrane sags {sags:?} limit {limit} errors {errs:?} order {order}");
     check("membrane-order", "flat boundary, load w h^2 per node, q = 1: |order - 2| of the centre sag's error against the membrane value 0.07367 w/q (Poisson series)", (order - 2.0).abs(), 0.05);
     check("membrane-sag", "flat boundary, 32 x 32: relative difference of the centre sag from the membrane value", errs[k - 1], 1e-3);
-    check("equilibrium", "every net: largest |sum q (x_j - x_i) + p| at a free node, over the nodal load", worst_res, 1e-9);
 
     let fe = &case["freeEdges"];
     let (nf, rise) = (fe["cells"].as_u64().unwrap() as usize, fe["rise"].as_f64().unwrap());
@@ -121,20 +125,22 @@ fn schek_force_density_method() {
     for (idx, qe) in fe["edgeDensities"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).enumerate() {
         let f = net(nf, 1.0, qe, 0.0, true, &corner_z);
         let x = form(&f, &origin).unwrap();
-        worst_res = worst_res.max(residual(&f, &x));
+        worst_res = worst_res.max(residual(&f, &x) / bar_force(&f, &x));
         let mid = nf / 2;
         bows.push(x[mid][1]);
         let r: Vec<Vec<f64>> = serde_json::from_value(reference["freeEdges"][idx]["nodes"].clone()).unwrap();
         for (k, p) in x.iter().enumerate() { for dd in 0..3 { ref_diff = ref_diff.max((p[dd] - r[k][dd]).abs()); } }
     }
     println!("free-edge bows {bows:?}");
+    check("equilibrium", "every net: largest |sum q (x_j - x_i) + p| at a free node, over the nodal load or, where there is none, the largest bar force", worst_res, 1e-9);
     let monotone = bows.windows(2).filter(|w| !(w[1] < w[0])).count() as f64;
     check("edge-cables", "corners fixed, edges free: edge densities whose inward bow of the edge midpoint is not smaller than the previous, slacker one's", monotone, 0.0);
     check("reference", "corners fixed, every edge density: largest coordinate difference from reference.py's own solve of the same equations", ref_diff, 1e-12);
 
     let s = 10.0;
-    let scaled = Net { n: nf, fixed: net(nf, 1.0, 5.0, 0.0, true, &corner_z).fixed, edges: net(nf, 1.0, 5.0, 0.0, true, &corner_z).edges.iter().map(|&(a, b, q)| (a, b, s * q)).collect(), load: 0.0 };
-    let base = form(&net(nf, 1.0, 5.0, 0.0, true, &corner_z), &origin).unwrap();
+    let plain = net(nf, 1.0, 5.0, 0.0, true, &corner_z);
+    let base = form(&plain, &origin).unwrap();
+    let scaled = Net { edges: plain.edges.iter().map(|&(a, b, q)| (a, b, s * q)).collect(), ..plain };
     let up = form(&scaled, &origin).unwrap();
     let inv = base.iter().zip(&up).map(|(a, b)| (0..3).map(|d| (a[d] - b[d]).abs()).fold(0.0, f64::max)).fold(0.0, f64::max);
     check("scale", "corners fixed: largest coordinate change when every force density is multiplied by 10 (the form depends on their ratios only)", inv, 1e-12);

@@ -6,7 +6,7 @@ export const en = {
   paperTitle: "What the paper shows",
   paperText: "Bucalem and Bathe carried the mixed interpolation of tensorial components (MITC) from the four-node shell to nine- and sixteen-node elements. They tied the membrane and transverse shear strains at chosen points, so the higher-order elements keep their accuracy without locking in thin shells while converging faster than the four-node one.",
   modelTitle: "The model in Stabileo",
-  modelText: "Stabileo has a nine-node MITC element, built as a flat facet: each element lies in one plane and curvature comes from the mesh. The page solves three problems with it and, on the same nodes, with the four-node MITC4: a square plate under pressure, simply supported with the rotation about each edge held (t/a = 0.01); the Scordelis–Lo roof under its own weight; and the cylinder pinched between rigid diaphragms. These are the last two of MacNeal and Harder’s set. The page calls the engine’s WebAssembly solver itself, because the app’s typed wrapper does not carry nine-node shells.",
+  modelText: "Stabileo has a nine-node MITC element, built as a flat facet: each element lies in one plane and curvature comes from the mesh. The page solves three problems with it and, on the same nodes, with the four-node MITC4: a square plate under pressure, simply supported with the slope along each edge held (t/a = 0.01); the Scordelis–Lo roof under its own weight; and the cylinder pinched between rigid diaphragms. These are the last two of MacNeal and Harder’s set. The page calls the engine’s WebAssembly solver itself, because the app’s typed wrapper does not carry nine-node shells.",
   problems: {
     "plate": "Square plate",
     "roof": "Scordelis–Lo roof",
@@ -49,7 +49,7 @@ export const en = {
   nodesAxis: "log₁₀ of the number of nodes",
   errorAxis: "Relative error",
   exportTitle: "Take it to Stabileo",
-  exportNote: "PRO has no nine-node element, and the symmetry supports of the quarter roof cannot travel in a link. So the plate opens in PRO on the same nodes as four-node shells, with its edges pinned and the pressure on each quadrilateral, solved on opening.",
+  exportNote: "PRO has no nine-node element, and the symmetry supports of the quarter roof cannot travel in a link. So the plate opens in PRO on the same nodes as four-node shells, with its edges pinned and the pressure on each quadrilateral, solved on opening. Pinned edges leave the slope along them free, so its deflection comes out a little larger than the page’s.",
   open: "Open in Stabileo",
   exportFailed: "The plate could not be opened in Stabileo. Try again.",
   loadCase: "Pressure on the plate",

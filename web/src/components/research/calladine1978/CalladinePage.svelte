@@ -93,7 +93,7 @@
     let last = performance.now();
     let visible = true;
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
-    observer.observe(host);
+    if (host) observer.observe(host);
     const tick = (now: number) => {
       if (visible && mode) phase = (phase + ((now - last) / 1000) * 0.6) % 1;
       last = now;
@@ -145,7 +145,7 @@
           <dt>{t.rank}</dt><dd>{c.rank}</dd>
           <dt>{t.selfStresses}</dt><dd>{c.s}</dd>
           <dt>{t.mechanisms}</dt><dd>{c.m}</dd>
-          <dt>{t.engineMechanisms}</dt><dd data-testid="engine-mechanisms">{solved ? solved.engineMechanisms : '…'}</dd>
+          <dt>{t.engineMechanisms}</dt><dd data-testid="engine-mechanisms">{solved && Number.isFinite(solved.engineMechanisms) ? solved.engineMechanisms : '…'}</dd>
         </dl>
         <p class="verdict" data-testid="verdict">{verdict}</p>
         <p class="hint" data-testid="engine">{engineLine}</p>
