@@ -117,6 +117,7 @@ jobs:
       unit_area: ${{ steps.select.outputs.unit_area }}
       e2e_specs: ${{ steps.select.outputs.e2e_specs }}
       slow_specs: ${{ steps.select.outputs.slow_specs }}
+      e2e_suites: ${{ steps.select.outputs.e2e_suites }}
       e2e_shards: ${{ steps.select.outputs.e2e_shards }}
       e2e_total: ${{ steps.select.outputs.e2e_total }}
       web_build: ${{ steps.select.outputs.web_build }}
@@ -2135,7 +2136,7 @@ jobs:
   # determinism the config explains, so the parallelism is across runners. The slowest shard is
   # the queue's critical path: refresh the table from a queue run's reports when shards drift apart.
   e2e:
-    name: E2E (${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
+    name: E2E${{ matrix.suite == 'slow' && ' slow' || '' }} (${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     needs: [changes, wasm, site-e2e]
@@ -2146,6 +2147,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        suite: ${{ fromJSON(needs.changes.outputs.e2e_suites) }}
         shard: ${{ fromJSON(needs.changes.outputs.e2e_shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2215,7 +2217,7 @@ jobs:
       # `browser.newContext`; run `npx playwright test --grep @landing` locally.
       # `@flaky` tests are quarantined (web/e2e/README.md): left out here, run by `e2e-flaky`.
       - name: Measured E2E timings (from a recent main or merge-queue run)
-        if: needs.changes.outputs.e2e_timings_run != ''
+        if: matrix.suite != 'slow' && needs.changes.outputs.e2e_timings_run != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -2225,7 +2227,7 @@ jobs:
           test -s web/e2e/.timings/shard-timings.json
           echo "E2E_SHARD_TIMINGS=e2e/.timings/shard-timings.json" >> "$GITHUB_ENV"
       - name: Area E2E smoke suite
-        if: needs.changes.outputs.scope != 'full' && needs.changes.outputs.scope != 'site'
+        if: matrix.suite != 'slow' && needs.changes.outputs.scope != 'full' && needs.changes.outputs.scope != 'site'
         env:
           E2E_SPECS: ${{ needs.changes.outputs.e2e_specs }}
           CI_SCOPE: ${{ needs.changes.outputs.scope }}
@@ -2236,7 +2238,7 @@ jobs:
             nix develop --command bash -c 'cd web && python3 ../.github/scripts/run-area-e2e.py'
           fi
       - name: E2E smoke suite (shard ${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
-        if: needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site'
+        if: matrix.suite != 'slow' && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site')
         run: |
           if [ "${{ runner.environment }}" = self-hosted ]; then
             nix develop .#e2e -c make e2e.web.smoke.production SHARD=${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }} NIX_RUN=
@@ -2245,7 +2247,7 @@ jobs:
           fi
       - name: E2E slow suite (shard ${{ matrix.shard }}/${{ needs.changes.outputs.e2e_total }})
         id: slow
-        if: needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true'
+        if: matrix.suite != 'smoke' && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
         env:
           E2E_SLOW_SPECS: ${{ needs.changes.outputs.slow_specs }}
         run: |
@@ -2258,7 +2260,7 @@ jobs:
       # prove stable. Never pass --update-snapshots by default: it would overwrite
       # the baselines and leave the gate inert. UPDATE_SNAPSHOTS=1 refreshes them once.
       - name: E2E visual baselines (non-blocking comparison)
-        if: matrix.shard == 1 && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
+        if: matrix.suite != 'smoke' && matrix.shard == 1 && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')
         continue-on-error: true
         run: |
           if [ "${{ runner.environment }}" = self-hosted ]; then
@@ -2267,7 +2269,7 @@ jobs:
             make e2e.web.visual UPDATE_SNAPSHOTS=${{ vars.UPDATE_SNAPSHOTS == '1' && '1' || '' }}
           fi
       - name: Upload Linux screenshot baselines / diffs
-        if: always() && matrix.shard == 1
+        if: always() && matrix.suite != 'smoke' && matrix.shard == 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-screenshot-baselines
@@ -2291,7 +2293,7 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
       - name: Upload smoke timings
-        if: success() && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site') && (github.event_name == 'merge_group' || github.event_name == 'push')
+        if: success() && matrix.suite != 'slow' && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site') && (github.event_name == 'merge_group' || github.event_name == 'push')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-results-${{ matrix.shard }}
@@ -2304,7 +2306,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-artifacts-${{ matrix.shard }}
+          name: playwright-artifacts-${{ matrix.suite == 'slow' && 'slow-' || '' }}${{ matrix.shard }}
           path: |
             web/e2e/.report
             web/e2e/.artifacts
