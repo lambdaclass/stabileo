@@ -4,7 +4,7 @@ import { templateStudy } from '../../scratch';
 import type { EndPlateConnection } from '../../connections';
 import type { FeCaseResult, FeCheck } from '../../../connection/fe/types';
 import type { JointStudy } from '../../study';
-import { designJoint } from '../size';
+import { designJoint, type QuickRound } from '../size';
 import { DEFAULT_PREFERENCES, readPreferences } from '../preferences';
 
 const names = { column: 'Column', beam: 'Beam', brace: 'Brace', rafter: 'Rafter', girder: 'Girder', chord: 'Chord', diagonal: 'Diagonal', post: 'Post', purlin: 'Purlin' };
@@ -134,4 +134,59 @@ describe('a joint sized by analysis', () => {
     expect(out.verdict).toBe('unbuildable');
     expect(out.rounds).toEqual([]);
   });
+
+  it('brings each connection into the stock on its own, and reports the size one cannot take', async () => {
+    const cross = templateStudy('beamColumnCross', 1, 'J', names, 'C1');
+    const small: JointStudy = { ...cross, connections: cross.connections.map((c) => (c.kind === 'endPlate' && c.join.by === 'bolts' ? { ...c, join: { ...c.join, d: 12 } } : c)) };
+    const second = small.connections.filter((c) => c.kind === 'endPlate')[1]!.id;
+    const fitsOnly12 = (st: JointStudy) => builds(st) && st.connections.every((c) => c.id !== second || (c.kind === 'endPlate' && c.join.by === 'bolts' && c.join.d === 12));
+    const analyse = async (st: JointStudy): Promise<FeCaseResult[]> => [{ id: 'C1', analysis: { loadFactor: 1, gaveWay: null } as never, utilization: 0.5, passes: true, detailingPasses: true, unbalancedForce: [0, 0, 0], unbalancedMoment: [0, 0, 0], checks: st.connections.flatMap((c): FeCheck[] => (c.kind === 'endPlate' ? [{ part: `b00~${c.member}`, kind: 'boltShear', demand: 0.5, capacity: 1, ratio: 0.5, decides: true }] : [])) }];
+    const out = await designJoint(small, { ...DEFAULT_PREFERENCES, floor: 0 }, { analyse, builds: fitsOnly12 });
+    const plates = out.study.connections.filter((c): c is EndPlateConnection => c.kind === 'endPlate');
+    expect(plates.map((c) => (c.join.by === 'bolts' ? c.join.d : 0))).toEqual([16, 12]);
+    expect(out.unmet).toContainEqual({ lever: { connection: second, path: 'join' }, rule: 'stock' });
+  });
+
+  it('gives a bolt group the two bolts the code asks for where they fit, and reports one where they do not', async () => {
+    const base = templateStudy('beamColumnCleat', 1, 'J', names, 'C1');
+    const single: JointStudy = { ...base, connections: base.connections.map((c) => (c.kind === 'cleat' && c.memberJoin.by === 'bolts' ? { ...c, memberJoin: { ...c.memberJoin, rows: 1 } } : c)) };
+    const cleatOf = (st: JointStudy) => st.connections.find((c) => c.kind === 'cleat')!;
+    const rowsOf = (st: JointStudy) => { const c = cleatOf(st); return c.kind === 'cleat' && c.memberJoin.by === 'bolts' ? c.memberJoin.rows : 0; };
+    const quiet = async (): Promise<FeCaseResult[]> => [{ id: 'C1', analysis: { loadFactor: 1, gaveWay: null } as never, checks: [], utilization: 0.3, passes: true, detailingPasses: true, unbalancedForce: [0, 0, 0], unbalancedMoment: [0, 0, 0] }];
+    const raised = await designJoint(single, { ...DEFAULT_PREFERENCES, floor: 0 }, { analyse: quiet, builds });
+    expect(rowsOf(raised.study)).toBeGreaterThanOrEqual(2);
+    expect(raised.unmet?.some((u) => u.rule === 'fewestBolts')).toBe(false);
+    const cramped = await designJoint(single, { ...DEFAULT_PREFERENCES, floor: 0 }, { analyse: quiet, builds: (st) => builds(st) && rowsOf(st) <= 1 });
+    expect(rowsOf(cramped.study)).toBe(1);
+    expect(cramped.unmet).toContainEqual({ lever: { connection: cleatOf(single).id, path: 'memberJoin' }, rule: 'fewestBolts' });
+  });
+
+  it('says when the joint does not hold and its analysis names no part a size could mend', async () => {
+    const analyse = async (): Promise<FeCaseResult[]> => [{ id: 'C1', analysis: { loadFactor: 0, gaveWay: null } as never, checks: [], utilization: 1e6, passes: false, detailingPasses: true, unbalancedForce: [0, 0, 0], unbalancedMoment: [0, 0, 0] }];
+    const out = await designJoint(start(), DEFAULT_PREFERENCES, { analyse, builds });
+    expect(out.verdict).toBe('unclear');
+    expect(out.stuck).toEqual([]);
+  });
+
+  it('analyses a step down from the most loaded combination and may stop at the first that does not hold; a step up sees them all', async () => {
+    const base = fake(10);
+    const seen: { quick: boolean; first: readonly string[] }[] = [];
+    const analyse = async (st: JointStudy, quick?: QuickRound) => {
+      const [r] = await base.analyse(st);
+      const light = { ...r!, id: 'C2', utilization: r!.utilization / 2, checks: r!.checks.map((k) => ({ ...k, ratio: k.ratio / 2 })) };
+      seen.push({ quick: !!quick, first: quick?.first ?? [] });
+      const all = [r!, light];
+      if (!quick) return all;
+      const ordered = [...all].sort((a, b) => quick.first.indexOf(a.id) - quick.first.indexOf(b.id));
+      return quick.holds(ordered[0]!) ? ordered : [ordered[0]!];
+    };
+    const out = await designJoint(start(), { ...DEFAULT_PREFERENCES, floor: 0.9 }, { analyse, builds });
+    expect(out.verdict).toBe('ok');
+    expect(seen[0]!.quick).toBe(false);
+    const quick = seen.filter((x) => x.quick);
+    expect(quick.length).toBeGreaterThan(0);
+    expect(quick.every((x) => x.first[0] === 'C1')).toBe(true);
+    expect(0.3 * (16 / plateOf(out.study).plateT) ** 3).toBeLessThanOrEqual(1);
+  });
 });
+

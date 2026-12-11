@@ -24,7 +24,8 @@
     const before = run.before.get(id) ?? null;
     return { id, outcome, changes: outcome && before ? netChanges(before, outcome).length : 0 };
   }) : []);
-  const applicable = $derived(!!run && !running && [...run.outcomes.values()].some((o) => o.verdict === 'ok'));
+  const stale = $derived.by(() => { void studies; return run && !running ? jointSizing.staleInProject() : []; });
+  const applicable = $derived(!!run && !running && [...run.outcomes.entries()].some(([id, o]) => o.verdict === 'ok' && !stale.includes(id)));
   const steps = $derived(run ? run.ids.map((id, k) => ({ label: nameOf(id), state: (run.at === id ? 'now' : k < run.done || run.outcomes.has(id) ? 'done' : 'next') as 'now' | 'done' | 'next' })) : []);
 
   function handleKeydown(e: KeyboardEvent) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
@@ -62,13 +63,17 @@
             </p>
           {/if}
           {#if run.kept.length}<p class="msg" data-tone="warn">{tp('jointDesign.project.kept', { n: run.kept.length })}</p>{/if}
+          {#if run.typical.size}<p class="msg" data-tone="info" data-testid="joint-project-groups">{tp('jointDesign.project.groups', { joints: run.ids.length, groups: run.ids.length - run.typical.size })}</p>{/if}
+          {#if run.apart.length}<p class="msg" data-tone="warn" data-testid="joint-project-apart">{tp('jointDesign.project.apart', { joints: run.apart.map(nameOf).join(', ') })}</p>{/if}
+          {#if stale.length}<p class="msg" data-tone="warn" data-testid="joint-project-stale">{tp('jointDesign.project.stale', { joints: stale.map(nameOf).join(', ') })}</p>{/if}
           <table data-testid="joint-project-table">
-            <thead><tr><th>{t('jointDesign.col.joint')}</th><th>{t('jointDesign.col.result')}</th><th class="n">{t('jointDesign.col.changes')}</th></tr></thead>
+            <thead><tr><th>{t('jointDesign.col.joint')}</th><th>{t('jointDesign.col.result')}</th><th class="n">η</th><th class="n">{t('jointDesign.col.changes')}</th></tr></thead>
             <tbody>
               {#each rows as r (r.id)}
                 <tr data-testid="joint-project-row" data-verdict={r.outcome?.verdict ?? 'none'}>
-                  <td>{nameOf(r.id)}</td>
-                  <td data-tone={r.outcome?.verdict === 'ok' ? 'ok' : 'warn'}>{r.outcome ? t(`jointDesign.short.${r.outcome.verdict}`) : '—'}</td>
+                  <td>{nameOf(r.id)}{#if run.typical.has(r.id)}<small class="muted" data-testid="joint-project-typical"> · {tp('jointDesign.project.typical', { joint: nameOf(run.typical.get(r.id)!) })}</small>{/if}</td>
+                  <td data-tone={r.outcome?.verdict === 'ok' && !r.outcome.unmet?.length ? 'ok' : 'warn'}>{r.outcome ? t(`jointDesign.short.${r.outcome.verdict}`) : '—'}{#if r.outcome?.unmet?.length}<small data-testid="joint-project-unmet"> · {tp('jointDesign.project.unmet', { n: r.outcome.unmet.length })}</small>{/if}</td>
+                  <td class="n">{r.outcome?.utilization !== undefined ? fmt(r.outcome.utilization) : '—'}</td>
                   <td class="n">{r.changes}</td>
                 </tr>
               {/each}

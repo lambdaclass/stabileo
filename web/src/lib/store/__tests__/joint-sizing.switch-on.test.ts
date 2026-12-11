@@ -61,3 +61,27 @@ describe('a joint designed from its workspace', () => {
     expect(JSON.stringify(jointStudies.get(id)!.connections)).toBe(before);
   }, 300_000);
 });
+
+describe('every joint of the project designed at once', () => {
+  it('designs two alike joints once, as typical, under both their combinations, and applies it to neither once one is edited after', async () => {
+    const a = jointStudies.addScratch('beamColumn', 'A', names, 'C1');
+    const b = jointStudies.addScratch('beamColumn', 'B', names, 'C1');
+    for (const id of [a, b]) jointStudies.update(id, { quality: 'fast', findLimit: false });
+    const heavier = jointStudies.get(b)!;
+    jointStudies.update(b, { cases: heavier.cases.map((c) => ({ ...c, forces: Object.fromEntries(Object.entries(c.forces).map(([k, f]) => [k, f.map((v) => v * 1.3)])) as typeof c.forces })) });
+    await jointSizing.sizeProject([a, b]);
+    const run = jointSizing.project()!;
+    expect(run.status).toBe('done');
+    expect(run.typical.get(b)).toBe(a);
+    const [oa, ob] = [run.outcomes.get(a)!, run.outcomes.get(b)!];
+    expect(oa.verdict).toBe(ob.verdict);
+    const sizes = (o: typeof oa) => o.study.connections.map((c) => JSON.stringify({ ...c, id: 0, member: 0, to: 0 }));
+    expect(sizes(ob)).toEqual(sizes(oa));
+    expect(ob.study.cases).toEqual(jointStudies.get(b)!.cases);
+    jointStudies.update(b, { name: 'B, edited', connections: jointStudies.get(b)!.connections.map((c) => (c.kind === 'endPlate' ? { ...c, plateT: 25 } : c)) });
+    expect(jointSizing.staleInProject()).toEqual([b]);
+    await jointSizing.applyProject();
+    expect(plateOf(b).plateT).toBe(25);
+  }, 600_000);
+});
+

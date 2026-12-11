@@ -20308,6 +20308,7 @@ const vi: Translations = {
   'jointDesign.verdict.budget': "Cần nhiều vòng hơn cho phép và vẫn chưa đạt mục tiêu; hiển thị các thay đổi đến hiện tại.",
   'jointDesign.verdict.unbuildable': "Không thể dựng mối nối như hiện tại: hãy sửa các liên kết trước.",
   'jointDesign.verdict.stopped': "Đã dừng. Hiển thị các thay đổi đến hiện tại.",
+  'jointDesign.verdict.unclear': "Liên kết không đạt và phân tích không chỉ ra chi tiết nào có thể tăng kích thước để khắc phục (có thể không đạt tới nội lực). Hãy xem trong Kết quả trước khi thiết kế.",
   'jointDesign.col.connection': "Liên kết",
   'jointDesign.col.what': "Nội dung",
   'jointDesign.col.before': "Trước",
@@ -20345,6 +20346,14 @@ const vi: Translations = {
   'jointDesign.project.running': "Đang thiết kế: {done}/{total} mối nối",
   'jointDesign.project.sizes': "Dự án giữ bu lông {bolts} và bản thép {plates} mm.",
   'jointDesign.project.kept': "{n} liên kết không nhận được kích thước thống nhất và giữ kích thước riêng.",
+  'jointDesign.project.groups': "{joints} liên kết tạo thành {groups} nhóm liên kết điển hình: mỗi nhóm được thiết kế một lần với các tổ hợp của mọi liên kết trong nhóm.",
+  'jointDesign.project.apart': "Không đạt với kích thước đã thống nhất nên giữ kích thước riêng: {joints}.",
+  'jointDesign.project.typical': "như {joint}",
+  'jointDesign.project.stale': "Đã sửa sau khi thiết kế nên không áp dụng: {joints}. Hãy thiết kế lại.",
+  'jointDesign.unmet': "Các chi tiết sau vi phạm một quy định và không thể bố trí liên kết theo cách khác: hãy đổi liên kết hoặc kho.",
+  'jointDesign.unmet.stock': "ngoài kho: không kích thước nào đã chọn vừa",
+  'jointDesign.unmet.fewestBolts': "ít hơn 2 bu lông mà tiêu chuẩn yêu cầu: không vừa thêm",
+  'jointDesign.project.unmet': "{n} chưa đạt",
   'jointDesign.project.apply': "Áp dụng cho tất cả mối nối đạt",
   'jointDesign.project.note': "Áp dụng sẽ ghi kích thước mới vào mỗi mối nối đạt với η ≤ {target} và phân tích lại; các mối nối khác giữ nguyên.",
   'jointDesign.col.joint': "Mối nối",
@@ -20355,6 +20364,7 @@ const vi: Translations = {
   'jointDesign.short.budget': "chưa đạt",
   'jointDesign.short.unbuildable': "không dựng được",
   'jointDesign.short.stopped': "đã dừng",
+  'jointDesign.short.unclear': "không có chi tiết để tăng",
 };
 
 export default vi;

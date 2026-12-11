@@ -20593,6 +20593,7 @@ const fr: Translations = {
   'jointDesign.verdict.budget': "Il a fallu plus de tours que permis et l’objectif n’est pas encore atteint ; les changements faits jusqu’ici sont affichés.",
   'jointDesign.verdict.unbuildable': "L’assemblage ne peut pas être construit tel quel : corrigez d’abord ses attaches.",
   'jointDesign.verdict.stopped': "Arrêté. Les changements faits jusqu’ici sont affichés.",
+  'jointDesign.verdict.unclear': "L'assemblage ne vérifie pas et son analyse ne désigne aucune pièce qu'une taille plus grande corrigerait (il n'atteint peut-être pas ses efforts). Examinez-le dans Résultats avant de le dimensionner.",
   'jointDesign.col.connection': "Attache",
   'jointDesign.col.what': "Quoi",
   'jointDesign.col.before': "Avant",
@@ -20630,6 +20631,14 @@ const fr: Translations = {
   'jointDesign.project.running': "Dimensionnement : {done} sur {total} assemblages",
   'jointDesign.project.sizes': "Le projet garde les boulons {bolts} et les platines de {plates} mm.",
   'jointDesign.project.kept': "{n} attaches n’ont pas pu prendre une dimension unifiée et gardent la leur.",
+  'jointDesign.project.groups': "Les {joints} assemblages forment {groups} groupes d'assemblages types : chaque groupe est dimensionné une fois sous les combinaisons de tous ses assemblages.",
+  'jointDesign.project.apart': "Ne vérifient pas avec les tailles unifiées et gardent les leurs : {joints}.",
+  'jointDesign.project.typical': "comme {joint}",
+  'jointDesign.project.stale': "Modifiés après le dimensionnement et non appliqués : {joints}. Dimensionnez-les de nouveau.",
+  'jointDesign.unmet': "Ces pièces ne respectent pas une règle et l'assemblage ne peut pas être disposé autrement : changez l'assemblage ou le stock.",
+  'jointDesign.unmet.stock': "hors stock : aucune des tailles choisies ne convient",
+  'jointDesign.unmet.fewestBolts': "moins des 2 boulons exigés par la norme : il n'en tient pas plus",
+  'jointDesign.project.unmet': "{n} non respectées",
   'jointDesign.project.apply': "Appliquer à tous ceux qui sont vérifiés",
   'jointDesign.project.note': "Appliquer écrit les nouvelles dimensions dans chaque assemblage vérifié avec η ≤ {target} et le recalcule ; les autres restent tels quels.",
   'jointDesign.col.joint': "Assemblage",
@@ -20640,6 +20649,7 @@ const fr: Translations = {
   'jointDesign.short.budget': "pas encore vérifié",
   'jointDesign.short.unbuildable': "non constructible",
   'jointDesign.short.stopped': "arrêté",
+  'jointDesign.short.unclear': "aucune pièce à agrandir",
 };
 
 export default fr;
