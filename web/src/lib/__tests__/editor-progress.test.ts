@@ -42,6 +42,13 @@ describe('editorShell', () => {
   });
 });
 
+describe('editorShell with a file name the replacement would read as a pattern', () => {
+  it('writes the links as they are', () => {
+    const links = '<link rel="modulepreload" crossorigin href="/assets/a$&b$$c.js">';
+    expect(editorShell('<html>\n  <head>\n  </head>\n</html>', links)).toBe(`<html>\n  <head>\n      ${links}\n  </head>\n</html>`);
+  });
+});
+
 describe('editorFiles', () => {
   const chunk = (fileName: string, o: { imports?: string[]; css?: string[]; modules?: string[]; entry?: string; dynamic?: boolean }) => ({
     type: 'chunk', fileName, code: '', imports: o.imports ?? [], moduleIds: o.modules ?? [], isEntry: !!o.entry, facadeModuleId: o.entry ?? null,

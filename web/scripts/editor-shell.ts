@@ -29,7 +29,7 @@ const bytes = (item: OutputChunk | OutputAsset): number =>
 /** The editor's page from the landing's: the same head without the link naming the homepage as this page's address, plus the editor's files. */
 export function editorShell(landing: string, links: string): string {
   const head = landing.split('\n').filter((line) => !line.includes('rel="canonical"')).join('\n');
-  return head.replace('</head>', `    ${links}\n  </head>`);
+  return head.replace('</head>', () => `    ${links}\n  </head>`);
 }
 
 /**
