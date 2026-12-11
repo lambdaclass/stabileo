@@ -39,6 +39,8 @@ jobs:
         run: .github/scripts/retry-infra.sh nix develop --command true
       - name: Measure against the ceilings
         id: measure
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
         run: |
           .github/scripts/retry-infra.sh nix develop . -c sh -c 'cd web && npm ci'
           if nix develop . -c sh -c "cd web && node scripts/check-research-route-size.mjs --ceiling scripts/route-size-ceilings.json --report '$RUNNER_TEMP/over.md'"; then
