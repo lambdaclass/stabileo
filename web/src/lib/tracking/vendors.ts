@@ -1,11 +1,29 @@
 /** Without `autoConfig` false and `disablePushState` the pixel reports every route change and click by itself. */
 type Fbq = ((...args: unknown[]) => void) & { callMethod?: (...a: unknown[]) => void; queue: unknown[]; loaded?: boolean; version?: string; push?: unknown; disablePushState?: boolean };
 
+type TtqCall = (...args: unknown[]) => void;
+type TtqQueue = unknown[][] & Record<string, unknown>;
+type Ttq = TtqQueue & {
+  page: TtqCall;
+  track: TtqCall;
+  grantConsent: TtqCall;
+  revokeConsent: TtqCall;
+  instance: (pixelId: string) => TtqQueue;
+  _i: Record<string, TtqQueue>;
+  _t: Record<string, number>;
+  _o: Record<string, Record<string, unknown>>;
+};
+
+type Twq = ((...args: unknown[]) => void) & { exe?: (...args: unknown[]) => void; queue: unknown[]; version: string };
+
 declare global {
   interface Window {
     fbq?: Fbq;
     _fbq?: Fbq;
     dataLayer?: Record<string, unknown>[];
+    TiktokAnalyticsObject?: string;
+    ttq?: Ttq;
+    twq?: Twq;
   }
 }
 
@@ -42,6 +60,49 @@ export function loadPixel(pixelId: string, win: Window = window): void {
   addScript('https://connect.facebook.net/en_US/fbevents.js', win.document);
 }
 
+const TIKTOK_SDK = 'https://analytics.tiktok.com/i18n/pixel/events.js';
+const TTQ_METHODS = ['page', 'track', 'identify', 'instances', 'debug', 'on', 'off', 'once', 'ready', 'alias', 'group', 'enableCookie', 'disableCookie', 'holdConsent', 'revokeConsent', 'grantConsent'];
+
+function deferTo(queue: TtqQueue): void {
+  for (const method of TTQ_METHODS) queue[method] = (...args: unknown[]) => void queue.push([method, ...args]);
+}
+
+/** Without `historyObserver` false the pixel reports every route change by itself, with the address as it is then. */
+export function loadTikTok(pixelId: string, win: Window = window): Ttq {
+  if (win.ttq) return win.ttq;
+  const ttq = [] as unknown as Ttq;
+  deferTo(ttq);
+  ttq.instance = (id) => {
+    const queue = ttq._i[id] ?? ([] as unknown as TtqQueue);
+    deferTo(queue);
+    return queue;
+  };
+  ttq._i = { [pixelId]: Object.assign([] as unknown[][], { _u: TIKTOK_SDK }) as unknown as TtqQueue };
+  ttq._t = { [pixelId]: Date.now() };
+  ttq._o = { [pixelId]: { historyObserver: false } };
+  win.TiktokAnalyticsObject = 'ttq';
+  win.ttq = ttq;
+  addScript(`${TIKTOK_SDK}?sdkid=${encodeURIComponent(pixelId)}&lib=ttq`, win.document);
+  return ttq;
+}
+
+const X_AUTOMATIC = ['autoConfig', 'autoAdvancedMatching', 'dataLayerTracking', 'autoDwellTracking'];
+
+/** `config` reports the page by itself. Without the switches the pixel also reports clicks, form fields and what GTM is told. */
+export function loadX(pixelId: string, win: Window = window): void {
+  if (win.twq) return;
+  const twq = function (...args: unknown[]) {
+    if (twq.exe) twq.exe(...args);
+    else twq.queue.push(args);
+  } as Twq;
+  twq.version = '1.1';
+  twq.queue = [];
+  win.twq = twq;
+  for (const feature of X_AUTOMATIC) twq('set', feature, 'false', pixelId);
+  twq('config', pixelId);
+  addScript('https://static.ads-twitter.com/uwt.js', win.document);
+}
+
 const CONSENT_SIGNALS = ['ad_storage', 'analytics_storage', 'ad_user_data', 'ad_personalization'] as const;
 
 /** Google reads consent mode only from an `arguments` object pushed by a `gtag` function, never from an array. */
@@ -68,6 +129,7 @@ export function loadGtm(containerId: string, win: Window = window): void {
 
 function setVendorConsent(value: 'granted' | 'denied', win: Window): void {
   safe(() => win.fbq?.('consent', value === 'granted' ? 'grant' : 'revoke'));
+  safe(() => (value === 'granted' ? win.ttq?.grantConsent() : win.ttq?.revokeConsent()));
   safe(() => {
     if (win.dataLayer) gtag(win, 'consent', 'update', consentSignals(value));
   });

@@ -398,6 +398,13 @@ jobs:
           GTM_CONTAINER_ID: ${{ vars.GTM_CONTAINER_ID }}
           META_ADS_ACCOUNT_ID: ${{ vars.META_ADS_ACCOUNT_ID }}
           META_ADS_ACCESS_TOKEN: ${{ secrets.META_ADS_ACCESS_TOKEN }}
+          TIKTOK_PIXEL_ID: ${{ vars.TIKTOK_PIXEL_ID }}
+          TIKTOK_EVENTS_ACCESS_TOKEN: ${{ secrets.TIKTOK_EVENTS_ACCESS_TOKEN }}
+          TIKTOK_TEST_EVENT_CODE: ${{ vars.TIKTOK_TEST_EVENT_CODE }}
+          X_PIXEL_ID: ${{ vars.X_PIXEL_ID }}
+          X_CONVERSIONS_ACCESS_TOKEN: ${{ secrets.X_CONVERSIONS_ACCESS_TOKEN }}
+          X_SIGN_UP_EVENT_ID: ${{ vars.X_SIGN_UP_EVENT_ID }}
+          X_FIRST_SAVE_EVENT_ID: ${{ vars.X_FIRST_SAVE_EVENT_ID }}
           PORT: ${{ vars.PORT }}
           BIND_ADDRESS: ${{ vars.BIND_ADDRESS }}
           POOL_SIZE: ${{ vars.POOL_SIZE }}

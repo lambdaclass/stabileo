@@ -1,5 +1,5 @@
 const COOKIE = 'stb_visit';
-const PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'network', 'gclid', 'gbraid', 'wbraid', 'fbclid'] as const;
+const PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'network', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'ttclid', 'twclid'] as const;
 const MAX_AGE = 30 * 24 * 60 * 60;
 const MAX_LENGTH = 200;
 
@@ -76,7 +76,7 @@ export function signupSource(trigger: string, consented: boolean, doc: Pick<Docu
   return { ...visit, trigger: trigger.slice(0, 64), page: path.slice(0, 256) };
 }
 
-const AD_COOKIE = /^(stb_visit|_fbp|_fbc|_ga\w*|_gid|_gcl_\w+)$/;
+const AD_COOKIE = /^(stb_visit|_fbp|_fbc|_ga\w*|_gid|_gcl_\w+|_ttp|tto?clid|ttcsid\w*|_tt_enable_cookie|_twclid|_twpid|_twsid)$/;
 
 export function clearAdCookies(doc: Pick<Document, 'cookie'> = document, host = location.hostname, secure = location.protocol === 'https:'): void {
   const domains = ['', `; domain=${host}`, `; domain=.${host.replace(/^www\./, '')}`];

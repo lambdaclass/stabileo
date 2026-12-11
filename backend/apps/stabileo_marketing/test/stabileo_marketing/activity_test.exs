@@ -1,7 +1,7 @@
 defmodule StabileoMarketing.ActivityTest do
   use StabileoMarketing.ConnCase, async: false
 
-  alias StabileoMarketing.Workers.MetaConversionSender
+  alias StabileoMarketing.Workers.{MetaConversionSender, TikTokConversionSender, XConversionSender}
   alias StabileoRepo.Schemas.{AccountActiveDay, AccountMilestone}
 
   setup do
@@ -37,6 +37,32 @@ defmodule StabileoMarketing.ActivityTest do
     assert [job] = all_enqueued(worker: MetaConversionSender)
     assert hd(job.args["events"])["event_name"] == "FirstSave"
     assert hd(job.args["events"])["event_id"] == "first_save-" <> Base.encode16(:crypto.hash(:sha256, account.id), case: :lower)
+  end
+
+  test "FirstSave goes to TikTok and X once, with the ids their pixels send", %{account: account, token: token} do
+    configure(%{
+      "tiktok_pixel_id" => "CTESTPIXEL0123456789",
+      "tiktok_events_access_token" => "tt-token-0123456789",
+      "x_pixel_id" => "oka17",
+      "x_conversions_access_token" => "x-token-0123456789",
+      "x_sign_up_event_id" => "ol288",
+      "x_first_save_event_id" => "ol299"
+    })
+
+    attribution = %{"consent" => true, "ttp" => "2bcDEFgh-ijk_LMN", "twclid" => "26l6412g5p4iyj65a2oic2ayg2"}
+    body = request(:post, "/activity", %{"milestones" => ["first_save"], "page" => "/app", "attribution" => attribution}, token) |> json_body(200)
+    assert body["data"]["recorded"] == ["first_save"]
+    request(:post, "/activity", %{"milestones" => ["first_save"], "attribution" => attribution}, token) |> json_body(200)
+
+    event_id = "first_save-" <> Base.encode16(:crypto.hash(:sha256, account.id), case: :lower)
+
+    assert [tiktok] = all_enqueued(worker: TikTokConversionSender)
+    assert %{"event" => "FirstSave", "event_id" => ^event_id, "user" => %{"ttp" => "2bcDEFgh-ijk_LMN"}} = hd(tiktok.args["events"])
+
+    assert [x] = all_enqueued(worker: XConversionSender)
+    assert %{"event_id" => "tw-oka17-ol299", "conversion_id" => ^event_id, "identifiers" => [%{"twclid" => "26l6412g5p4iyj65a2oic2ayg2"}]} = hd(x.args["conversions"])
+
+    assert all_enqueued(worker: MetaConversionSender) == []
   end
 
   test "FirstSave stays off Meta without advertising consent", %{account: account, token: token} do

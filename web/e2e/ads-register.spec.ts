@@ -26,7 +26,9 @@ interface Backend {
   trackers: string[];
 }
 
-async function boot(page: Page, query: string): Promise<Backend> {
+const META_AND_GOOGLE = { meta_pixel_id: '123456789', gtm_container_id: 'GTM-ABC123' };
+
+async function boot(page: Page, query: string, ids: Record<string, string | null> = META_AND_GOOGLE): Promise<Backend> {
   const backend: Backend = { attempts: [], register: [], trackers: [] };
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
@@ -44,11 +46,11 @@ async function boot(page: Page, query: string): Promise<Backend> {
   const body = (r: Route) => (r.request().postData() ? JSON.parse(r.request().postData()!) : undefined);
   const json = (r: Route, status: number, data: unknown) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
 
-  await page.context().route(/connect\.facebook\.net|googletagmanager\.com/, (r) => {
+  await page.context().route(/connect\.facebook\.net|googletagmanager\.com|analytics\.tiktok\.com|static\.ads-twitter\.com/, (r) => {
     backend.trackers.push(r.request().url());
     return r.abort();
   });
-  await page.route('**/api/v1/marketing/tracking', (r) => json(r, 200, { data: { meta_pixel_id: '123456789', gtm_container_id: 'GTM-ABC123' } }));
+  await page.route('**/api/v1/marketing/tracking', (r) => json(r, 200, { data: ids }));
   await page.route('**/api/v1/marketing/activity', (r) => json(r, 200, { data: { recorded: [] } }));
   await page.route('**/api/v1/auth/config', (r) =>
     json(r, 200, { user_login_enabled: true, terms_version: '2026-10-27', usage_telemetry_enabled: false, cloud_projects_enabled: true, save_requires_account: true, google_login: true }),
@@ -106,6 +108,48 @@ test.describe('the ads sign-up page', () => {
     const layer = await page.evaluate(() => (window as unknown as { dataLayer?: Record<string, unknown>[] }).dataLayer ?? []);
     expect(layer).toEqual(expect.arrayContaining([expect.objectContaining({ event: 'sign_up', event_id: createHash('sha256').update(ACCOUNT.id).digest('hex'), utm_campaign: '120210' })]));
     expect(backend.trackers.some((u) => u.includes('fbevents.js'))).toBe(true);
+  });
+
+  test('from a TikTok ad, with the TikTok and X pixels set: the account carries its click id and both pixels get the sign-up', async ({ page }) => {
+    const backend = await boot(page, '?utm_source=tiktok&utm_medium=paid&utm_campaign=c9&ttclid=E.C.P.abc123', {
+      meta_pixel_id: null,
+      gtm_container_id: null,
+      tiktok_pixel_id: 'CTESTPIXEL0123456789',
+      x_pixel_id: 'oka17',
+      x_sign_up_event_id: 'tw-oka17-ol288',
+      x_first_save_event_id: null,
+    });
+    await expect(page.getByTestId('register-page')).toBeVisible();
+    expect(backend.trackers).toEqual([]);
+    expect(await page.evaluate(() => 'ttq' in window || 'twq' in window)).toBe(false);
+    await page.getByTestId('ad-consent-accept').click();
+    await expect(page.getByTestId('ad-consent')).toHaveCount(0);
+
+    await page.getByTestId('register-cta-hero').click();
+    await page.getByTestId('register-accept-terms').check();
+    await page.getByTestId('register-terms-submit').click();
+    await expect(page).toHaveURL(/\/app\/basic\?example=portal-frame/);
+
+    const sent = backend.register[0] as { source: Record<string, string>; attribution: Record<string, unknown> };
+    expect(sent.source).toMatchObject({ utm_source: 'tiktok', utm_medium: 'paid', utm_campaign: 'c9', ttclid: 'E.C.P.abc123', trigger: 'register.hero' });
+    expect(sent.attribution).toMatchObject({ consent: true, ttclid: 'E.C.P.abc123' });
+
+    const eventId = createHash('sha256').update(ACCOUNT.id).digest('hex');
+    const tiktok = await page.evaluate(() => Array.from((window as unknown as { ttq?: unknown[] }).ttq ?? []));
+    expect(tiktok).toEqual(expect.arrayContaining([
+      ['page'],
+      ['track', 'SignUpClick', { placement: 'hero' }],
+      ['track', 'CompleteRegistration', {}, { event_id: eventId }],
+    ]));
+    const x = await page.evaluate(() => (window as unknown as { twq?: { queue: unknown[] } }).twq?.queue ?? []);
+    expect(x).toEqual(expect.arrayContaining([
+      ['set', 'autoConfig', 'false', 'oka17'],
+      ['config', 'oka17'],
+      ['event', 'tw-oka17-ol288', { conversion_id: eventId }],
+    ]));
+    expect(backend.trackers.some((u) => u.includes('analytics.tiktok.com/i18n/pixel/events.js?sdkid=CTESTPIXEL0123456789'))).toBe(true);
+    expect(backend.trackers.some((u) => u.includes('static.ads-twitter.com/uwt.js'))).toBe(true);
+    expect(backend.trackers.some((u) => u.includes('facebook') || u.includes('googletagmanager'))).toBe(false);
   });
 
   test('declining advertising cookies: no tracker, no cookie, and the account still knows its campaign', async ({ page }) => {

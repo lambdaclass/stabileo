@@ -1,6 +1,7 @@
 defmodule StabileoMarketing.SignupSources do
   @moduledoc """
-  `paid` is nil when only a `fbclid` says Meta, since Meta adds one to organic links too.
+  `paid` is nil when only a `fbclid` says Meta, since Meta adds one to organic links too. TikTok and
+  X add `ttclid` and `twclid` to ad clicks only, so either one alone says paid.
   """
 
   alias StabileoRepo.Repo
@@ -17,6 +18,8 @@ defmodule StabileoMarketing.SignupSources do
     {"gbraid", :gbraid},
     {"wbraid", :wbraid},
     {"fbclid", :fbclid},
+    {"ttclid", :ttclid},
+    {"twclid", :twclid},
     {"referrer", :referrer},
     {"landing", :landing_path},
     {"trigger", :trigger}
@@ -41,6 +44,8 @@ defmodule StabileoMarketing.SignupSources do
   }
 
   @google_sources ~w(google adwords googleads google_ads youtube)
+  @tiktok_sources ~w(tiktok tiktok_ads tiktokads tt)
+  @x_sources ~w(x twitter x_ads xads twitter_ads)
 
   @networks %{
     "g" => "search",
@@ -120,14 +125,23 @@ defmodule StabileoMarketing.SignupSources do
       campaign = from_campaign(attrs, referrer) ->
         campaign
 
-      attrs[:fbclid] ->
-        result("meta", nil, social_placement(referrer))
+      click = from_click_id(attrs, referrer) ->
+        click
 
       referrer ->
         from_referrer(referrer)
 
       true ->
         result("direct", nil, nil)
+    end
+  end
+
+  defp from_click_id(attrs, referrer) do
+    cond do
+      attrs[:ttclid] -> result("tiktok", true, nil)
+      attrs[:twclid] -> result("x", true, nil)
+      attrs[:fbclid] -> result("meta", nil, social_placement(referrer))
+      true -> nil
     end
   end
 
@@ -139,6 +153,8 @@ defmodule StabileoMarketing.SignupSources do
       medium in @email_mediums -> result("email", false, source)
       Map.has_key?(@meta_sources, source) -> result("meta", paid(medium), @meta_sources[source] || social_placement(referrer))
       source in @google_sources -> google_source(paid(medium), attrs, source)
+      source in @tiktok_sources -> result("tiktok", paid(medium, attrs[:ttclid]), nil)
+      source in @x_sources -> result("x", paid(medium, attrs[:twclid]), nil)
       source -> result("other", paid(medium), attrs[:utm_source])
       true -> nil
     end
@@ -164,9 +180,11 @@ defmodule StabileoMarketing.SignupSources do
         result("search", false, engine)
 
       social = social_placement(referrer) ->
-        if social in ["instagram", "facebook"],
-          do: result("meta", false, social),
-          else: result("social", false, social)
+        cond do
+          social in ["instagram", "facebook"] -> result("meta", false, social)
+          social in ["tiktok", "x"] -> result(social, false, nil)
+          true -> result("social", false, social)
+        end
 
       true ->
         result("referral", false, referrer)
@@ -189,6 +207,13 @@ defmodule StabileoMarketing.SignupSources do
   defp paid(medium) when medium in @paid_mediums, do: true
   defp paid(medium) when medium in @organic_mediums, do: false
   defp paid(_medium), do: nil
+
+  defp paid(medium, click_id) do
+    case paid(medium) do
+      nil -> if click_id, do: true
+      known -> known
+    end
+  end
 
   defp result(channel, paid, placement), do: %{channel: channel, paid: paid, placement: placement}
 
