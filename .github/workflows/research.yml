@@ -527,7 +527,7 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bathe-dvorkin-1986-committed.json" research/benchmarks/bathe-dvorkin-1986/VALIDATION.json
       - name: Chapelle 1998 asymptotic values match the shared case
         run: |
-          python3 research/benchmarks/chapelle-1998/reference.py
+          python3 -I research/benchmarks/chapelle-1998/reference.py
           git diff --exit-code research/benchmarks/chapelle-1998/reference-results/asymptotics.json
       - name: Chapelle 1998 production shell checks match the committed VALIDATION.json
         run: |

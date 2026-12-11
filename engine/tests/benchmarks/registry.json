@@ -3453,7 +3453,7 @@
           "unit": "1",
           "references": [
             {
-              "source": "Chapelle & Bathe (1998), Comput. Struct. 66(1), 19-36, DOI 10.1016/S0045-7949(97)00078-5: rho = 3 for a bending-dominated shell",
+              "source": "Chapelle & Bathe (1998), Comput. Struct. 66(1), 19-36, DOI 10.1016/S0045-7949(97)00078-3: rho = 3 for a bending-dominated shell",
               "location": "engine/tests/benchmarks/chapelle_1998.json /exponents/bending",
               "value": 3,
               "unit": "1"
