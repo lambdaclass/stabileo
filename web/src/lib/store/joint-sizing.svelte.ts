@@ -10,7 +10,8 @@ import { analyzeJointFe, jointFeJson } from '../connection/fe/kernel';
 import type { FeCaseResult, FeJointResult } from '../connection/fe/types';
 import { buildJoint } from '../joint-study/build';
 import type { JointStudy } from '../joint-study/study';
-import { designJoint, roundInput, type DesignOutcome, type DesignRound } from '../joint-study/design/size';
+import { designJoint, roundInput, type DesignOutcome, type DesignRound, type QuickRound } from '../joint-study/design/size';
+import { carriedTo, typicalGroups, underAll, type Typical } from '../joint-study/design/typical';
 import { readPreferences, type JointPreferences } from '../joint-study/design/preferences';
 import { chooseSizes, needsOf, unify, type UnifyChange } from '../joint-study/design/unify';
 
@@ -38,6 +39,10 @@ export interface ProjectSizing {
   unified: UnifyChange[];
   /** Connections that could not take a kept size and keep their own. */
   kept: UnifyChange[];
+  /** Each study sized as another typical joint of the structure, by the study it was sized with. */
+  typical: Map<number, number>;
+  /** The studies that do not hold in the kept sizes and keep the sizes they were given alone. */
+  apart: number[];
   message?: string;
 }
 
@@ -48,25 +53,33 @@ const live = new Map<number, number>();
 let projectIssued = 0;
 
 const builds = (s: JointStudy) => 'input' in buildJoint(s);
+/** Whether a study was changed in what its design depends on: its members, connections or forces. */
+const edited = (before: JointStudy, now: JointStudy) => JSON.stringify([before.members, before.connections, before.cases]) !== JSON.stringify([now.members, now.connections, now.cases]);
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Every combination of the study analysed as a design round sees it, on the workers where they run. */
 /** Analyses each joint of a project may take to be sized: fewer than one alone, as there are many. */
 const PROJECT_ANALYSES = 12;
 
-async function analyseRound(study: JointStudy, target: number, stopped: () => boolean): Promise<FeCaseResult[] | null> {
+/** Every combination of the study analysed as a design round sees it, on the workers where they run. */
+async function analyseRound(study: JointStudy, target: number, stopped: () => boolean, quick?: QuickRound): Promise<FeCaseResult[] | null> {
   const input = roundInput(study, target);
   if (!input) return null;
-  const results: (FeCaseResult | null)[] = input.cases.map(() => null);
+  const rank = (id: string) => { const k = quick?.first.indexOf(id) ?? -1; return k < 0 ? Infinity : k; };
+  const cases = quick ? [...input.cases].sort((a, b) => rank(a.id) - rank(b.id)) : input.cases;
+  const results: (FeCaseResult | null)[] = cases.map(() => null);
+  let broke = false;
+  const take = (index: number, result: FeCaseResult | null) => { results[index] = result; if (quick && result && !quick.holds(result)) broke = true; };
+  const done = () => stopped() || broke;
   try {
-    await jointCasesInWorkers(input.cases.map((one) => jointFeJson({ ...input, cases: [one] })), (index, json) => { results[index] = (JSON.parse(json) as FeJointResult).cases[0] ?? null; }, stopped, 3);
+    await jointCasesInWorkers(cases.map((one) => jointFeJson({ ...input, cases: [one] })), (index, json) => take(index, (JSON.parse(json) as FeJointResult).cases[0] ?? null), done, 3);
   } catch (e) {
     if (!(e instanceof PoolUnavailableError)) throw e;
-    for (let index = 0; index < input.cases.length && !stopped(); index++) {
-      results[index] = analyzeJointFe({ ...input, cases: [input.cases[index]!] }).cases[0] ?? null;
-      await new Promise<void>((done) => setTimeout(done, 0));
+    for (let index = 0; index < cases.length && !done(); index++) {
+      take(index, analyzeJointFe({ ...input, cases: [cases[index]!] }).cases[0] ?? null);
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
   }
+  if (broke && !stopped()) return results.filter((r): r is FeCaseResult => r !== null);
   return results.every((r): r is FeCaseResult => r !== null) ? results : null;
 }
 
@@ -108,7 +121,7 @@ export const jointSizing = {
     try {
       const outcome = await designJoint(study, prefs, {
         builds,
-        analyse: (s) => analyseRound(s, prefs.target, () => !current()),
+        analyse: (s, quick) => analyseRound(s, prefs.target, () => !current(), quick),
         stopped: () => !current(),
         onRound: (r) => { run.rounds.push(r); tell(); },
       });
@@ -128,7 +141,8 @@ export const jointSizing = {
   /** Write the sized connections into the study and analyse it as the engineer analyses it. */
   async apply(id: number): Promise<void> {
     const run = runs.get(id);
-    if (!run?.outcome) return;
+    const now = jointStudies.get(id);
+    if (!run?.outcome || !now || edited(run.before, now)) return;
     jointStudies.update(id, { connections: run.outcome.study.connections });
     drop(id);
     await jointStudies.analyze(id);
@@ -144,24 +158,30 @@ export const jointSizing = {
     const mine = ++projectIssued;
     const current = () => projectIssued === mine;
     const prefs = this.preferences();
-    const state: ProjectSizing = { status: 'running', ids: [...ids], startedAt: performance.now(), at: null, done: 0, outcomes: new Map(), before: new Map(), sizes: null, unified: [], kept: [] };
+    const state: ProjectSizing = { status: 'running', ids: [...ids], startedAt: performance.now(), at: null, done: 0, outcomes: new Map(), before: new Map(), sizes: null, unified: [], kept: [], typical: new Map(), apart: [] };
     const tell = (patch: Partial<ProjectSizing> = {}) => { if (current()) project = { ...state, ...patch, outcomes: new Map(state.outcomes) }; };
     tell();
     try {
-      const size = async (study: JointStudy, stock: JointPreferences) => designJoint(study, stock, { builds, analyse: (s) => analyseRound(s, stock.target, () => !current()), stopped: () => !current(), maxAnalyses: PROJECT_ANALYSES });
-      for (const id of ids) {
+      const size = async (study: JointStudy, stock: JointPreferences) => designJoint(study, stock, { builds, analyse: (s, quick) => analyseRound(s, stock.target, () => !current(), quick), stopped: () => !current(), maxAnalyses: PROJECT_ANALYSES });
+      const studies = ids.map((id) => jointStudies.get(id)).filter((s): s is JointStudy => !!s);
+      const groups = typicalGroups(studies);
+      for (const g of groups) for (const x of g.studies) { state.before.set(x.study.id, x.study); if (x.study !== g.lead) state.typical.set(x.study.id, g.lead.id); }
+      /** One group sized from `lead` under every combination of its joints, and what came out carried to each joint. */
+      const sizeGroup = async (g: Typical, lead: JointStudy, stock: JointPreferences) => {
+        const outcome = await size(underAll({ ...g, lead }), stock);
+        return new Map(g.studies.map((x) => [x.study.id, { ...outcome, study: { ...x.study, connections: carriedTo(outcome.study.connections, g, x) } }]));
+      };
+      for (const g of groups) {
         if (!current()) return;
-        const study = jointStudies.get(id);
-        if (!study) continue;
-        state.before.set(id, study);
-        state.at = id;
+        state.at = g.lead.id;
         tell();
-        state.outcomes.set(id, await size(study, prefs));
-        state.done++;
+        for (const [id, o] of await sizeGroup(g, g.lead, prefs)) state.outcomes.set(id, o);
+        state.done += g.studies.length;
         tell();
       }
       const sized = [...state.outcomes.values()].filter((o) => o.verdict === 'ok').map((o) => o.study);
-      const needs = needsOf(sized);
+      const wanted = needsOf(sized);
+      const needs = { bolts: wanted.bolts.filter((n) => prefs.diameters.includes(n.size)), plates: wanted.plates.filter((n) => prefs.thicknesses.includes(n.size)) };
       const bolts = chooseSizes(needs.bolts, prefs.maxDiameters, (d) => d * d);
       const plates = chooseSizes(needs.plates, prefs.maxThicknesses, (t) => t);
       state.sizes = { bolts, plates };
@@ -170,12 +190,15 @@ export const jointSizing = {
       state.kept = brought.kept;
       const touched = new Set(brought.changes.map((c) => c.study));
       const stock = { ...prefs, diameters: bolts.length ? bolts : prefs.diameters, thicknesses: plates.length ? plates : prefs.thicknesses };
-      for (const study of brought.studies) {
+      for (const g of groups) {
         if (!current()) return;
-        if (!touched.has(study.id)) continue;
-        state.at = study.id;
+        const lead = brought.studies.find((s) => s.id === g.lead.id);
+        if (!lead || !touched.has(lead.id)) continue;
+        state.at = lead.id;
         tell();
-        state.outcomes.set(study.id, await size(study, stock));
+        const again = await sizeGroup(g, { ...lead, cases: g.lead.cases }, stock);
+        if ([...again.values()].every((o) => o.verdict === 'ok')) for (const [id, o] of again) state.outcomes.set(id, o);
+        else state.apart.push(...g.studies.map((x) => x.study.id));
         tell();
       }
       state.at = null;
@@ -189,13 +212,21 @@ export const jointSizing = {
 
   stopProject(): void { projectIssued++; if (project?.status === 'running') project = { ...project, status: 'stopped' }; },
 
-  /** Write every study sized within the target into the project and analyse them again. */
+  /** The studies of the project's sizing that were edited after it began: applying it would undo the edit. */
+  staleInProject(): number[] {
+    const p = project;
+    if (!p) return [];
+    return [...p.before.entries()].filter(([id, before]) => { const now = jointStudies.get(id); return !now || edited(before, now); }).map(([id]) => id);
+  },
+
+  /** Write every study sized within the target, and not edited since, into the project and analyse them again. */
   async applyProject(): Promise<void> {
     const p = project;
     if (!p) return;
     const ids: number[] = [];
+    const stale = new Set(this.staleInProject());
     for (const [id, outcome] of p.outcomes) {
-      if (outcome.verdict !== 'ok') continue;
+      if (outcome.verdict !== 'ok' || stale.has(id)) continue;
       jointStudies.update(id, { connections: outcome.study.connections });
       ids.push(id);
     }

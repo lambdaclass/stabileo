@@ -20308,6 +20308,7 @@ const ko: Translations = {
   'jointDesign.verdict.budget': "허용된 라운드보다 많이 걸렸고 아직 목표를 만족하지 않습니다. 지금까지의 변경을 표시합니다.",
   'jointDesign.verdict.unbuildable': "현재 상태로는 접합부를 구성할 수 없습니다. 먼저 접합을 수정하십시오.",
   'jointDesign.verdict.stopped': "중지되었습니다. 지금까지의 변경을 표시합니다.",
+  'jointDesign.verdict.unclear': "접합부가 만족하지 않으며 해석이 크기를 키워 해결할 부재를 가리키지 않습니다(하중에 도달하지 못했을 수 있음). 설계하기 전에 결과에서 확인하십시오.",
   'jointDesign.col.connection': "접합",
   'jointDesign.col.what': "항목",
   'jointDesign.col.before': "이전",
@@ -20345,6 +20346,14 @@ const ko: Translations = {
   'jointDesign.project.running': "설계 중: {total}개 중 {done}개",
   'jointDesign.project.sizes': "프로젝트는 볼트 {bolts}와 {plates} mm 판을 남깁니다.",
   'jointDesign.project.kept': "{n}개 접합은 통일된 크기를 쓸 수 없어 자체 크기를 유지합니다.",
+  'jointDesign.project.groups': "{joints}개의 접합부가 {groups}개의 대표 접합부 그룹이 됩니다. 각 그룹은 모든 접합부의 조합으로 한 번 설계합니다.",
+  'jointDesign.project.apart': "통일된 크기로는 만족하지 않아 자체 크기를 유지합니다: {joints}.",
+  'jointDesign.project.typical': "{joint}와 동일",
+  'jointDesign.project.stale': "설계 후 편집되어 적용하지 않습니다: {joints}. 다시 설계하십시오.",
+  'jointDesign.unmet': "다음 부재는 규정을 만족하지 않으며 접합부를 다르게 배치할 수 없습니다. 접합 방식이나 재고를 바꾸십시오.",
+  'jointDesign.unmet.stock': "재고 외: 선택한 크기가 하나도 맞지 않음",
+  'jointDesign.unmet.fewestBolts': "기준이 요구하는 볼트 2개 미만: 더 들어가지 않음",
+  'jointDesign.project.unmet': "미충족 {n}",
   'jointDesign.project.apply': "만족하는 모든 접합부에 적용",
   'jointDesign.project.note': "적용하면 η ≤ {target}을 만족하는 각 접합부에 새 크기를 기록하고 다시 해석합니다. 나머지는 그대로 둡니다.",
   'jointDesign.col.joint': "접합부",
@@ -20355,6 +20364,7 @@ const ko: Translations = {
   'jointDesign.short.budget': "아직 불만족",
   'jointDesign.short.unbuildable': "구성 불가",
   'jointDesign.short.stopped': "중지됨",
+  'jointDesign.short.unclear': "키울 부재 없음",
 };
 
 export default ko;
