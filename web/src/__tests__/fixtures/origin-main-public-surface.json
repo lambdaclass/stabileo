@@ -43,6 +43,7 @@
     "/reliability",
     "/research",
     "/research/benchmarks/bathe-dvorkin-1985",
+    "/research/benchmarks/bathe-dvorkin-1986",
     "/research/benchmarks/batoz-1980",
     "/research/benchmarks/bucalem-1993",
     "/research/benchmarks/calladine-1978",
@@ -193,7 +194,8 @@
     "/research/benchmarks/courant-1943",
     "/research/benchmarks/batoz-1980",
     "/research/benchmarks/bathe-dvorkin-1985",
-    "/research/benchmarks/bucalem-1993"
+    "/research/benchmarks/bucalem-1993",
+    "/research/benchmarks/bathe-dvorkin-1986"
   ],
   "researchLocales": {
     "/research": [
@@ -574,6 +576,16 @@
       "zh"
     ],
     "/research/benchmarks/bucalem-1993": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/bathe-dvorkin-1986": [
       "en",
       "es",
       "pt",
