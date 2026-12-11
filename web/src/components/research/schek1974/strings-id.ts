@@ -25,7 +25,7 @@ export const id: Strings = {
     "hypar": "Batas pelana: jarak terbesar dari paraboloid hiperbolik",
     "membrane-order": "Batas datar: |orde − 2| lendutan tengah terhadap membran",
     "membrane-sag": "Batas datar, 32 × 32: selisih relatif dari nilai membran",
-    "equilibrium": "Setiap jaring: residu keseimbangan terbesar dibagi beban simpul",
+    "equilibrium": "Setiap jaring: residu keseimbangan terbesar dibagi beban simpul, atau gaya batang terbesar bila tanpa beban",
     "edge-cables": "Tepi bebas: kerapatan tepi yang lengkungan ke dalamnya tidak mengecil",
     "reference": "Tepi bebas: selisih terbesar dari penyelesaian skrip rujukan sendiri",
     "scale": "Tepi bebas: perubahan saat semua kerapatan gaya dikalikan 10",

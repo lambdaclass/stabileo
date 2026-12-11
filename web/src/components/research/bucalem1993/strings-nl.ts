@@ -7,7 +7,7 @@ export const nl: Strings = {
   paperTitle: "Wat het artikel laat zien",
   paperText: "Bucalem en Bathe brachten de gemengde interpolatie van tensoriële componenten (MITC) van de vierknoopsschaal naar elementen met negen en zestien knopen. Ze koppelden de membraan- en dwarsafschuifrekken in gekozen punten, zodat de elementen van hogere orde nauwkeurig blijven zonder te vergrendelen in dunne schalen en sneller convergeren dan het vierknoopselement.",
   modelTitle: "Het model in Stabileo",
-  modelText: "Stabileo heeft een MITC-element met negen knopen, gebouwd als vlak facet: elk element ligt in één vlak en de kromming komt uit het net. De pagina lost er drie problemen mee op en, op dezelfde knopen, met de vierknoops-MITC4: een vierkante plaat onder druk, scharnierend opgelegd met de rotatie om elke rand vastgehouden (t/a = 0,01); het Scordelis–Lo-dak onder eigen gewicht; en de cilinder geknepen tussen starre diafragma’s, de laatste twee uit de reeks van MacNeal en Harder. De pagina roept de WebAssembly-rekenkern rechtstreeks aan, omdat de getypeerde wrapper van de app geen negenknoopsschalen draagt.",
+  modelText: "Stabileo heeft een MITC-element met negen knopen, gebouwd als vlak facet: elk element ligt in één vlak en de kromming komt uit het net. De pagina lost er drie problemen mee op en, op dezelfde knopen, met de vierknoops-MITC4: een vierkante plaat onder druk, scharnierend opgelegd met de helling langs elke rand vastgehouden (t/a = 0,01); het Scordelis–Lo-dak onder eigen gewicht; en de cilinder geknepen tussen starre diafragma’s, de laatste twee uit de reeks van MacNeal en Harder. De pagina roept de WebAssembly-rekenkern rechtstreeks aan, omdat de getypeerde wrapper van de app geen negenknoopsschalen draagt.",
   problems: {
     "plate": "Vierkante plaat",
     "roof": "Scordelis–Lo-dak",
@@ -50,7 +50,7 @@ export const nl: Strings = {
   nodesAxis: "log₁₀ van het aantal knopen",
   errorAxis: "Relatieve fout",
   exportTitle: "Meenemen naar Stabileo",
-  exportNote: "PRO heeft geen negenknoopselement, en de symmetrieopleggingen van het kwart dak reizen niet mee in een link. Daarom opent in PRO de plaat, op dezelfde knopen, als vierknoopsschalen, met scharnierende randen en de druk op elke vierhoek, opgelost bij het openen.",
+  exportNote: "PRO heeft geen negenknoopselement, en de symmetrieopleggingen van het kwart dak reizen niet mee in een link. Daarom opent in PRO de plaat, op dezelfde knopen, als vierknoopsschalen, met scharnierende randen en de druk op elke vierhoek, opgelost bij het openen. Scharnierende randen laten de helling langs de rand vrij, dus de doorbuiging valt iets groter uit dan op de pagina.",
   open: "Openen in Stabileo",
   exportFailed: "De plaat kon niet in Stabileo worden geopend. Probeer het opnieuw.",
   loadCase: "Druk op de plaat",

@@ -173,7 +173,7 @@ fn calladine_tensegrity_prism() {
         let (dof, b) = (a.len(), p.bars.len());
         let (s, m) = (b - rank, dof - rank);
         let expected = if tw == alpha { 1 } else { 0 };
-        if s != expected || m != expected || dof as i64 - b as i64 != m as i64 - s as i64 { wrong_count += 1.0; }
+        if s != expected || m != expected { wrong_count += 1.0; }
         let kin = kinematic::analyze_kinematics_3d(&input(&case, &p, true));
         if kin.mechanism_modes != expected { wrong_engine += 1.0; }
         let solved = linear::solve_3d(&input(&case, &p, true)).is_ok();
@@ -181,7 +181,7 @@ fn calladine_tensegrity_prism() {
         println!("twist {tw}: dof {dof} b {b} rank {rank} s {s} m {m} engine mechanisms {} solved {solved}", kin.mechanism_modes);
         counts.push(json!({"twist": tw, "dof": dof, "bars": b, "rank": rank, "s": s, "m": m, "engineMechanisms": kin.mechanism_modes, "solved": solved}));
     }
-    check("count", "twists (150, 140 and 160 degrees) whose s and m from the rank differ from 1, 0 and 0, or break dof - b = m - s", wrong_count, 0.0);
+    check("count", "twists (150, 140 and 160 degrees) whose s and m from the rank differ from 1, 0 and 0", wrong_count, 0.0);
     check("engine-kinematics", "twists where the engine's kinematic analysis counts a different number of mechanisms", wrong_engine, 0.0);
     check("solver", "twists the production solver solves with a mechanism, or refuses without one", wrong_solver, 0.0);
 

@@ -25,7 +25,7 @@ export const tr: Strings = {
     "hypar": "Eyer sınırı: hiperbolik paraboloide en büyük uzaklık",
     "membrane-order": "Düz sınır: orta sehimin membrana göre |mertebe − 2| değeri",
     "membrane-sag": "Düz sınır, 32 × 32: membran değerinden bağıl fark",
-    "equilibrium": "Her ağ: düğüm yüküne bölünen en büyük denge artığı",
+    "equilibrium": "Her ağ: düğüm yüküne, yük yoksa en büyük çubuk kuvvetine bölünen en büyük denge artığı",
     "edge-cables": "Serbest kenarlar: içe eğilmesi küçülmeyen kenar yoğunlukları",
     "reference": "Serbest kenarlar: referans betiğinin kendi çözümünden en büyük fark",
     "scale": "Serbest kenarlar: tüm kuvvet yoğunlukları 10 ile çarpıldığında değişim",

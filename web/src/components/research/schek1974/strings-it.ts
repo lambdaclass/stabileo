@@ -25,7 +25,7 @@ export const it: Strings = {
     "hypar": "Contorno a sella: massima distanza dal paraboloide iperbolico",
     "membrane-order": "Contorno piano: |ordine − 2| dell’abbassamento centrale rispetto alla membrana",
     "membrane-sag": "Contorno piano, 32 × 32: differenza relativa dal valore di membrana",
-    "equilibrium": "Ogni rete: massimo residuo di equilibrio rispetto al carico nodale",
+    "equilibrium": "Ogni rete: massimo residuo di equilibrio rispetto al carico nodale o, senza carico, alla massima forza d’asta",
     "edge-cables": "Bordi liberi: densità di bordo la cui curvatura verso l’interno non diminuisce",
     "reference": "Bordi liberi: massima differenza dalla soluzione propria dello script di riferimento",
     "scale": "Bordi liberi: variazione moltiplicando tutte le densità di forza per 10",

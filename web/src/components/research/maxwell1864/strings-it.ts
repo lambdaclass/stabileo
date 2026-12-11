@@ -16,11 +16,11 @@ export const it: Strings = {
   observed: "Osservato",
   tolerance: "Tolleranza",
   checkNames: {
-    "count": "Travature i cui s e m, o dof − b = m − s, non tornano con il conteggio",
+    "count": "Travature i cui s e m non tornano con il conteggio",
     "solver": "Travature che il solutore risolve con un meccanismo, o rifiuta senza",
-    "determinate-ea": "Travatura Pratt: variazione degli sforzi moltiplicando per 10 l’EA di un’asta",
+    "determinate-ea": "Travatura Howe: variazione degli sforzi moltiplicando per 10 l’EA di un’asta",
     "indeterminate-ea": "Quadrato con due diagonali: 0,01 diviso la stessa variazione, che deve essere grande",
-    "maxwell-mohr": "Travatura Pratt: spostamento del nodo caricato contro Σ N n L / EA",
+    "maxwell-mohr": "Travatura Howe: spostamento del nodo caricato contro Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Limiti",
   limitsText: "L’articolo non ci era accessibile; le travature sono nostre. Il motore rifiuta i meccanismi, quindi la pagina li disegna dallo spazio nullo della matrice di congruenza che calcola da sé.",
@@ -31,7 +31,7 @@ export const it: Strings = {
     "braced": "Una diagonale",
     "crossed": "Due diagonali",
     "collinear": "Aste allineate",
-    "pratt": "Travatura Pratt",
+    "pratt": "Travatura Howe",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Isostatica: il solutore dà gli sforzi nelle aste.",

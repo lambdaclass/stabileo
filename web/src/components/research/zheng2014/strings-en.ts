@@ -10,7 +10,7 @@ export const en = {
   octetTruss: "Octet with pins",
   kelvinTruss: "Kelvin with pins",
   findingTitle: "What came out",
-  findingText: "The octet stays rigid with pin joints, and rigid joints add only 0.04 % to its stiffness: its struts stretch. Its modulus grows as ρ̄^1.0009, and E/(Eₛρ̄) tends to 0.1113 as the block grows, against Deshpande, Fleck and Ashby’s 1/9. The Kelvin lattice is a mechanism with pins, its modulus grows as ρ̄^1.998, and doubling the struts’ second moment at the same area doubles its stiffness while the octet’s does not move: its struts bend. At about 0.1 % density the octet is some six hundred times stiffer.",
+  findingText: "The octet stays rigid with pin joints, and rigid joints add only 0.04 % to its stiffness: its struts stretch. Its modulus grows as ρ̄^1.0009, and E/(Eₛρ̄) tends to 0.1113 as the block grows, against Deshpande, Fleck and Ashby’s 1/9. The Kelvin lattice is a mechanism with pins, its modulus grows as ρ̄^1.998, and doubling the struts’ second moment at the same area doubles its stiffness while the octet’s does not move: its struts bend. At about 0.1 % density the octet is some 240 times stiffer.",
   checksTitle: "Checks",
   checksText: "Written by the native engine test.",
   check: "Check",

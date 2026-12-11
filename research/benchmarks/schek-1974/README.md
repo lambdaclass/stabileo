@@ -35,7 +35,7 @@ The case is `engine/tests/benchmarks/schek_1974.json`.
 | Uniform q, boundary on the hyperbolic paraboloid: \|z − 4c(x − ½)(y − ½)\| and plan drift | 4.4e-16 | 1e-12 |
 | Flat boundary, load w h² per node: \|order − 2\| of the centre sag against the membrane value | 5.6e-3 | 0.05 |
 | Flat boundary, 32 × 32: relative difference from the membrane value 0.07367 w/q | 7.7e-4 | 1e-3 |
-| Every net: largest equilibrium residual at a free node, over the nodal load | 4.3e-13 | 1e-9 |
+| Every net: largest equilibrium residual at a free node, over the nodal load or, where there is none, the largest bar force | 4.3e-13 | 1e-9 |
 | Corners fixed, edges free: edge densities whose inward bow does not shrink | 0 | 0 |
 | Corners fixed: largest difference from `reference.py`'s own solve | 2.7e-15 | 1e-12 |
 | Corners fixed: change when every force density is multiplied by 10 | 1.0e-15 | 1e-12 |

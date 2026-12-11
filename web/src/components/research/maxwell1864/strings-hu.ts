@@ -16,11 +16,11 @@ export const hu: Strings = {
   observed: "Mért",
   tolerance: "Tűrés",
   checkNames: {
-    "count": "Rácsok, amelyek s és m értéke vagy a dof − b = m − s nem egyezik a számlálással",
+    "count": "Rácsok, amelyek s és m értéke nem egyezik a számlálással",
     "solver": "Rácsok, amelyeket a megoldó mechanizmussal megold vagy mechanizmus nélkül elutasít",
-    "determinate-ea": "Pratt-rács: a rúderők változása, ha egy rúd EA-ját tízszerezzük",
+    "determinate-ea": "Howe-rács: a rúderők változása, ha egy rúd EA-ját tízszerezzük",
     "indeterminate-ea": "Négyzet két átlóval: 0,01 osztva ugyanazzal a változással, amelynek nagynak kell lennie",
-    "maxwell-mohr": "Pratt-rács: a terhelt csomópont elmozdulása kontra Σ N n L / EA",
+    "maxwell-mohr": "Howe-rács: a terhelt csomópont elmozdulása kontra Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Korlátok",
   limitsText: "A cikkhez nem fértünk hozzá; a rácsok a mieink. A számítómag elutasítja a mechanizmusokat, ezért a lap a saját maga által számolt kompatibilitási mátrix nullteréből rajzolja ki őket.",
@@ -31,7 +31,7 @@ export const hu: Strings = {
     "braced": "Egy átló",
     "crossed": "Két átló",
     "collinear": "Egy egyenesbe eső rudak",
-    "pratt": "Pratt-rács",
+    "pratt": "Howe-rács",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Statikailag határozott: a megoldó megadja a rúderőket.",

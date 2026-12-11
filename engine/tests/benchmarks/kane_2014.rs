@@ -144,7 +144,7 @@ pub fn equilibrium(pt: &Patch, held: &dyn Fn(usize) -> bool) -> (Vec<Vec<f64>>, 
 
 /// Zero-mode density of the free patch: per node, Σ over an orthonormal basis of floppy modes of
 /// |u_k|², from the null space of the compatibility matrix Aᵀ (basis independent: the diagonal of the projector).
-pub fn mode_density(pt: &Patch) -> (Vec<f64>, usize) {
+pub fn mode_density(pt: &Patch) -> (Vec<f64>, usize, f64) {
     let (a, dofs) = equilibrium(pt, &|_| false);
     let nd = dofs.len();
     let mut g = vec![0.0; nd * nd];
@@ -158,28 +158,22 @@ pub fn mode_density(pt: &Patch) -> (Vec<f64>, usize) {
     let eig = dedaliano_engine::linalg::jacobi::jacobi_eigen(&g, nd, 200);
     let top = eig.values.iter().cloned().fold(0.0, f64::max);
     let zero: Vec<usize> = (0..nd).filter(|&k| eig.values[k].abs() < 1e-10 * top).collect();
+    let gap = eig.values.iter().filter(|v| v.abs() >= 1e-10 * top).cloned().fold(f64::INFINITY, f64::min) / top;
     let mut rho = vec![0.0; pt.nodes.len()];
     for &k in &zero {
         for (r, &(node, _)) in dofs.iter().enumerate() {
             rho[node] += eig.vectors[r * nd + k].powi(2);
         }
     }
-    (rho, zero.len())
+    (rho, zero.len(), gap)
 }
 
 /// Zero modes (from the spectrum of A Aᵀ, whose gap separates them from the rest) and the number
 /// of them on the half of the strip nearer the bottom edge: Σ over the bottom half's sites of the
 /// projector's diagonal, a basis-independent count.
 pub fn zero_modes(pt: &Patch) -> (usize, f64, f64) {
-    let (rho, zeros) = mode_density(pt);
+    let (rho, zeros, gap) = mode_density(pt);
     let bottom: f64 = pt.cell.iter().enumerate().filter(|(_, c)| c.1 < pt.m / 2).map(|(k, _)| rho[k]).sum();
-    let (a, dofs) = equilibrium(pt, &|_| false);
-    let nd = dofs.len();
-    let mut g = vec![0.0; nd * nd];
-    for r in 0..nd { for c in 0..nd { g[r * nd + c] = a[r].iter().zip(&a[c]).map(|(x, y)| x * y).sum(); } }
-    let eig = dedaliano_engine::linalg::jacobi::jacobi_eigen(&g, nd, 200);
-    let top = eig.values.iter().cloned().fold(0.0, f64::max);
-    let gap = eig.values.iter().filter(|v| v.abs() >= 1e-10 * top).cloned().fold(f64::INFINITY, f64::min) / top;
     (zeros, bottom, gap)
 }
 
@@ -332,15 +326,15 @@ fn kane_lubensky_topological_polarization() {
     println!("engine kinematic count differs from the exact one on {} of {} strips: {:?}", engine_misses.len(), strips.len(), engine_misses);
 
     let pt = patch(lattices[0].1, 0.0, 1, 12, Along::Periodic);
-    let master_first = kinematic::analyze_kinematics_2d(&input_ordered(&pt, &|_| false, false)).mechanism_modes;
+    let master_last = kinematic::analyze_kinematics_2d(&input_ordered(&pt, &|_| false, false)).mechanism_modes;
     let ghost_last = kinematic::analyze_kinematics_2d(&input_ordered(&pt, &|_| false, true)).mechanism_modes;
-    println!("one-cell periodic strip: ghost last {ghost_last}, master last {master_first}");
+    println!("one-cell periodic strip: ghost last {ghost_last}, master last {master_last}");
 
     if let Ok(path) = std::env::var("KANE_2014_VALIDATION_OUT") {
         let mut evidence: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         evidence["checks"] = Value::Array(checks);
         evidence["observations"] = json!({"rows": rows, "lattices": table, "strips": strips, "engineCountMismatches": engine_misses,
-            "mpcTieOrder": {"strip": "one cell, periodic, 12 rows, twisted", "exact": zero_modes(&pt).0, "ghostLast": ghost_last, "masterLast": master_first}});
+            "mpcTieOrder": {"strip": "one cell, periodic, 12 rows, twisted", "exact": zero_modes(&pt).0, "ghostLast": ghost_last, "masterLast": master_last}});
         std::fs::write(path, serde_json::to_string_pretty(&evidence).unwrap() + "\n").unwrap();
     }
 }
