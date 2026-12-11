@@ -12,11 +12,25 @@ import { add, box, boltParts, boltStrength, cross, holeOf, lateral, norm, row, s
 import type { JointMember, JointSection, Part, TypologyCheck, TypologyContext, TypologyDesign, TypologyParams } from './types';
 
 /** The plate and its bolt rows, mm: gauge, plate width and height, and each row's height over the beam's axis. */
+/** The pitch between rows of bolts, in diameters: the one AISC 360 J3.3 prefers to its least, 2⅔ d. */
+const ROW_PITCH = 3;
+
+/**
+ * Rows inside a member's depth, from the top down, kept no closer than `pitch` to the one above:
+ * a member too shallow for its two inner rows takes one row in their middle.
+ */
+function spaced(rows: readonly number[], pitch: number): number[] {
+  const kept: number[] = [];
+  for (const z of rows) if (!kept.length || kept[kept.length - 1]! - z >= pitch - 1e-9) kept.push(z);
+  return kept.length === 1 && rows.length > 1 ? [(rows[0]! + rows[rows.length - 1]!) / 2] : kept;
+}
+
 export function endPlateLayout(s: Pick<JointSection, 'd' | 'bf' | 'tf' | 'tw'>, p: Pick<TypologyParams, 'boltD' | 'rows'>) {
   const d = p.boltD;
   const g = Math.max(s.tw + 2 * (1.5 * d + 10), 90), bp = Math.max(s.bf + 20, g + 2 * 1.5 * d), ext = 2.5 * d;
   const hp = s.d + 2 * ext;
-  const rowsZ = [s.d / 2 + ext / 2, ...Array.from({ length: p.rows - 1 }, (_, k) => s.d / 2 - s.tf - 1.5 * d - k * 3 * d), -(s.d / 2 - s.tf - 1.5 * d), -(s.d / 2 + ext / 2)];
+  const inner = [...Array.from({ length: p.rows - 1 }, (_, k) => s.d / 2 - s.tf - 1.5 * d - k * 3 * d), -(s.d / 2 - s.tf - 1.5 * d)];
+  const rowsZ = [s.d / 2 + ext / 2, ...spaced(inner, ROW_PITCH * d), -(s.d / 2 + ext / 2)];
   return { g, bp, hp, ext, rowsZ };
 }
 
