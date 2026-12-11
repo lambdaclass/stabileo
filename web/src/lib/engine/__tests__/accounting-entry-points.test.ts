@@ -76,6 +76,7 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
     'components/research/timoshenko1921/case.ts dynamic',
     'components/research/turner1956/case.ts dynamic',
     'components/research/wangDerKiureghian2014/benchmark.ts dynamic',
+    'components/research/zheng2014/case.ts dynamic',
     'components/research/zienkiewiczZhu1987/case.ts dynamic',
     'components/toolbar/ToolbarAdvanced.svelte solveBuckling3D',
     'components/toolbar/ToolbarAdvanced.svelte solveModal',
