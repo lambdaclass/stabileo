@@ -68,6 +68,7 @@
     "/research/benchmarks/plastic-collapse",
     "/research/benchmarks/pozzi-der-kiureghian-2015",
     "/research/benchmarks/riks-crisfield",
+    "/research/benchmarks/schek-1974",
     "/research/benchmarks/shell-obstacle-course",
     "/research/benchmarks/smeby-der-kiureghian-1985",
     "/research/benchmarks/timoshenko-1921",
@@ -205,7 +206,8 @@
     "/research/benchmarks/bathe-2000",
     "/research/benchmarks/zienkiewicz-zhu-1987",
     "/research/benchmarks/kane-2014",
-    "/research/benchmarks/zheng-2014"
+    "/research/benchmarks/zheng-2014",
+    "/research/benchmarks/schek-1974"
   ],
   "researchLocales": {
     "/research": [
@@ -646,6 +648,16 @@
       "zh"
     ],
     "/research/benchmarks/zheng-2014": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/schek-1974": [
       "en",
       "es",
       "pt",
