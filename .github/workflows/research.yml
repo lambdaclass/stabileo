@@ -424,7 +424,9 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/timoshenko-committed.json" research/benchmarks/timoshenko-1921/VALIDATION.json
           python3 -I research/tools/compare_evidence.py research/benchmarks/timoshenko-1921/results/stabileo_results.json "$RUNNER_TEMP/timoshenko-replay.json"
       - name: Turner 1956 closed form matches the shared case
-        run: python3 research/benchmarks/turner-1956/reference.py
+        run: |
+          python3 -I research/benchmarks/turner-1956/reference.py
+          git diff --exit-code -- research/benchmarks/turner-1956/reference-results
       - name: Turner 1956 production constant-strain triangle checks match the committed VALIDATION.json
         run: |
           cp research/benchmarks/turner-1956/VALIDATION.json "$RUNNER_TEMP/turner-committed.json"
