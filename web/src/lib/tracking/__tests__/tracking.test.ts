@@ -150,7 +150,12 @@ describe('tracking', () => {
     await startTracking(async () => ids);
     await tracking.completeRegistration('acc-2');
     const h = await hashedId('acc-2');
-    expect(relay).toHaveBeenCalledWith({ pixel: ['track', 'CompleteRegistration', {}, { eventID: h }], gtm: { event: 'sign_up', event_id: h } });
+    expect(relay).toHaveBeenCalledWith({
+      pixel: ['track', 'CompleteRegistration', {}, { eventID: h }],
+      gtm: { event: 'sign_up', event_id: h },
+      tiktok: ['CompleteRegistration', {}, { event_id: h }],
+      x: { event: 'sign_up', conversion_id: h },
+    });
   });
 
   it('without Web Crypto (a page served over plain http) the conversion is skipped, never thrown', async () => {

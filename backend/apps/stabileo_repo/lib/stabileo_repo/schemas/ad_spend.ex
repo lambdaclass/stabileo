@@ -17,7 +17,7 @@ defmodule StabileoRepo.Schemas.AdSpend do
   @type t :: %__MODULE__{}
 
   @sources ~w(meta_api manual import)
-  @channels ~w(google meta search social referral email direct other)
+  @channels ~w(google meta tiktok x search social referral email direct other)
 
   schema "ad_spend" do
     field(:source, :string)

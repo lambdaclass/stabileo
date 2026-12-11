@@ -2,7 +2,7 @@ defmodule StabileoMarketing.SignUpsTest do
   use StabileoMarketing.ConnCase, async: false
 
   alias StabileoAuth.UserOAuth
-  alias StabileoMarketing.Workers.MetaConversionSender
+  alias StabileoMarketing.Workers.{MetaConversionSender, TikTokConversionSender, XConversionSender}
   alias StabileoRepo.Schemas.{Account, SignupSource}
 
   @verifier "sign-ups-test-verifier-0123456789abcdefghijk"
@@ -47,6 +47,125 @@ defmodule StabileoMarketing.SignUpsTest do
     refute Map.has_key?(event["user_data"], "evil")
     refute Map.has_key?(event["user_data"], "consent")
     refute inspect(job.args) =~ "EAAB-token"
+  end
+
+  @tiktok %{"tiktok_pixel_id" => "CTESTPIXEL0123456789", "tiktok_events_access_token" => "tt-token-0123456789"}
+  @x %{"x_pixel_id" => "oka17", "x_conversions_access_token" => "x-token-0123456789", "x_sign_up_event_id" => "ol288"}
+
+  test "an account from a TikTok ad keeps its source and queues CompleteRegistration for TikTok alone" do
+    configure(@tiktok)
+
+    assert {:ok, _payload} =
+             sign_up("ads8@gmail.com", %{
+               "source" => %{"utm_source" => "tiktok", "utm_medium" => "paid", "utm_campaign" => "c2", "ttclid" => "E.C.P.abc-123", "page" => "/app"},
+               "attribution" => %{"consent" => true, "ttp" => "2bcDEFgh-ijk_LMN", "ttclid" => "E.C.P.abc-123", "fbp" => "fb.1.1700000000.123"}
+             })
+
+    account = Repo.get_by!(Account, email: "ads8@gmail.com")
+    hashed_id = Base.encode16(:crypto.hash(:sha256, account.id), case: :lower)
+
+    source = Repo.get_by!(SignupSource, account_id: account.id)
+    assert {source.channel, source.paid, source.utm_campaign, source.ttclid} == {"tiktok", true, "c2", "E.C.P.abc-123"}
+
+    assert [job] = all_enqueued(worker: TikTokConversionSender)
+    assert [event] = job.args["events"]
+    assert event["event"] == "CompleteRegistration"
+    assert event["event_id"] == hashed_id
+    assert is_integer(event["event_time"])
+    assert event["page"] == %{"url" => "http://localhost:4000/app"}
+
+    assert event["user"] == %{
+             "ttclid" => "E.C.P.abc-123",
+             "ttp" => "2bcDEFgh-ijk_LMN",
+             "email" => Base.encode16(:crypto.hash(:sha256, "ads8@gmail.com"), case: :lower),
+             "external_id" => hashed_id,
+             "ip" => "203.0.113.9",
+             "user_agent" => "Mozilla/5.0 test"
+           }
+
+    refute inspect(job.args) =~ account.id
+    refute inspect(job.args) =~ "tt-token"
+    assert all_enqueued(worker: MetaConversionSender) == []
+    assert all_enqueued(worker: XConversionSender) == []
+  end
+
+  test "an account from an X ad keeps its source and queues the sign-up event for X alone" do
+    configure(@x)
+
+    assert {:ok, _payload} =
+             sign_up("ads9@gmail.com", %{
+               "source" => %{"utm_source" => "x", "utm_medium" => "paid", "twclid" => "26l6412g5p4iyj65a2oic2ayg2", "page" => "/app"},
+               "attribution" => %{"consent" => true, "twclid" => "26l6412g5p4iyj65a2oic2ayg2"}
+             })
+
+    account = Repo.get_by!(Account, email: "ads9@gmail.com")
+
+    source = Repo.get_by!(SignupSource, account_id: account.id)
+    assert {source.channel, source.paid, source.twclid} == {"x", true, "26l6412g5p4iyj65a2oic2ayg2"}
+
+    assert [job] = all_enqueued(worker: XConversionSender)
+    assert [conversion] = job.args["conversions"]
+    assert conversion["event_id"] == "tw-oka17-ol288"
+    assert conversion["conversion_id"] == Base.encode16(:crypto.hash(:sha256, account.id), case: :lower)
+    assert {:ok, %DateTime{}, 0} = DateTime.from_iso8601(conversion["conversion_time"])
+    assert conversion["event_source_url"] == "http://localhost:4000/app"
+
+    assert conversion["identifiers"] == [
+             %{
+               "twclid" => "26l6412g5p4iyj65a2oic2ayg2",
+               "hashed_email" => Base.encode16(:crypto.hash(:sha256, "ads9@gmail.com"), case: :lower),
+               "ip_address" => "203.0.113.9",
+               "user_agent" => "Mozilla/5.0 test"
+             }
+           ]
+
+    refute inspect(job.args) =~ account.id
+    refute inspect(job.args) =~ "x-token"
+    assert all_enqueued(worker: TikTokConversionSender) == []
+  end
+
+  test "with every platform set, one sign-up queues one job for each" do
+    configure(Map.merge(Map.merge(@tiktok, @x), %{"meta_pixel_id" => "123456789", "meta_capi_access_token" => "EAAB-token-0123456789"}))
+
+    assert {:ok, _payload} = sign_up("ads10@gmail.com", %{"attribution" => %{"consent" => true}})
+
+    assert [_] = all_enqueued(worker: MetaConversionSender)
+    assert [_] = all_enqueued(worker: TikTokConversionSender)
+    assert [_] = all_enqueued(worker: XConversionSender)
+  end
+
+  test "without advertising consent nothing goes to TikTok or X" do
+    configure(Map.merge(@tiktok, @x))
+
+    assert {:ok, _payload} =
+             sign_up("ads11@gmail.com", %{
+               "source" => %{"ttclid" => "E.C.P.abc-123"},
+               "attribution" => %{"ttclid" => "E.C.P.abc-123", "twclid" => "26l6412g5p4iyj65a2oic2ayg2"}
+             })
+
+    account = Repo.get_by!(Account, email: "ads11@gmail.com")
+    assert Repo.get_by!(SignupSource, account_id: account.id).channel == "tiktok"
+    assert all_enqueued(worker: TikTokConversionSender) == []
+    assert all_enqueued(worker: XConversionSender) == []
+  end
+
+  test "X gets nothing for an event it has no id for, and an identifier that is not one is dropped" do
+    configure(Map.merge(@tiktok, Map.delete(@x, "x_sign_up_event_id")))
+
+    assert {:ok, _payload} =
+             sign_up("ads12@gmail.com", %{
+               "attribution" => %{"consent" => true, "ttp" => "bad" <> <<0>>, "ttclid" => "has space", "twclid" => "ok"}
+             })
+
+    assert {:ok, _payload} =
+             sign_up("ads13@gmail.com", %{"attribution" => %{"consent" => true, "ttclid" => "E.C.P.Cn0/ab+cd_ef-gh=" <> String.duplicate("a", 600)}})
+
+    assert all_enqueued(worker: XConversionSender) == []
+    assert [long, job] = all_enqueued(worker: TikTokConversionSender) |> Enum.sort_by(& &1.id, :desc)
+    user = hd(job.args["events"])["user"]
+    refute Map.has_key?(user, "ttp")
+    refute Map.has_key?(user, "ttclid")
+    assert hd(long.args["events"])["user"]["ttclid"] == "E.C.P.Cn0/ab+cd_ef-gh=" <> String.duplicate("a", 600)
   end
 
   test "without the pixel and token nothing is queued, and the account still records a direct visit" do

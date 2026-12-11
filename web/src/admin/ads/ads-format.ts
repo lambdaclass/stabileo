@@ -49,8 +49,10 @@ function known(key: string, fallback: string): string {
   return text === key ? fallback : text;
 }
 
+const BRANDS: Record<string, string> = { tiktok: 'TikTok', x: 'X' };
+
 export function channelLabel(channel: string): string {
-  return known(`admin.ads.channel.${channel}`, channel);
+  return known(`admin.ads.channel.${channel}`, BRANDS[channel] ?? channel);
 }
 
 export function triggerLabel(trigger: string): string {

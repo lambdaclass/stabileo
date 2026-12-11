@@ -9,7 +9,7 @@
 
   let { settings, onchange }: { settings: MarketingSettings | null; onchange: () => void } = $props();
 
-  const CHANNELS = ['meta', 'google', 'social', 'search', 'referral', 'email', 'other'];
+  const CHANNELS = ['meta', 'google', 'tiktok', 'x', 'social', 'search', 'referral', 'email', 'other'];
   const today = adminDay();
 
   let lines = $state<SpendLine[]>([]);
