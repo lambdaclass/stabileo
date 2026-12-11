@@ -494,6 +494,47 @@ jobs:
       - name: Test shell measurement, projection and editor handoff
         run: nix develop -c sh -c 'cd web && npx vitest run src/components/research/shell1985'
 
+  ground-structures:
+    if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
+    name: Ground-structure layout optimisation (Michell and Gilbert)
+    runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' && fromJSON('["self-hosted","stabileo"]') || (github.ref == 'refs/heads/main' && github.event_name != 'schedule') && (vars.STABILEO_PR_POOL == 'true' && fromJSON('["self-hosted","stabileo-pr"]') || fromJSON('["self-hosted","stabileo"]'))) || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - if: runner.environment == 'github-hosted'
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        continue-on-error: true
+      - name: Prepare Nix shell (infrastructure retries)
+        run: |
+          .github/scripts/retry-infra.sh nix develop --command true
+      - name: Michell 1904 closed form matches the shared case
+        run: |
+          python3 -I research/benchmarks/michell-1904/reference.py
+          git diff --exit-code research/benchmarks/michell-1904/reference-results/closed_form.json
+      - name: Michell 1904 ground-structure checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/michell-1904/VALIDATION.json "$RUNNER_TEMP/michell-1904-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/michell-1904-committed.json" > research/benchmarks/michell-1904/VALIDATION.json
+          MICHELL_1904_VALIDATION_OUT="$PWD/research/benchmarks/michell-1904/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver michell_1904 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/michell-1904/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/michell-1904-committed.json" research/benchmarks/michell-1904/VALIDATION.json
+      - name: Gilbert 2003 ground-structure counts match the shared case
+        run: |
+          python3 -I research/benchmarks/gilbert-2003/reference.py
+          git diff --exit-code research/benchmarks/gilbert-2003/reference-results/ground_structures.json
+      - name: Gilbert 2003 member-adding checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/gilbert-2003/VALIDATION.json "$RUNNER_TEMP/gilbert-2003-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/gilbert-2003-committed.json" > research/benchmarks/gilbert-2003/VALIDATION.json
+          GILBERT_2003_VALIDATION_OUT="$PWD/research/benchmarks/gilbert-2003/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver gilbert_2003 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/gilbert-2003/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/gilbert-2003-committed.json" research/benchmarks/gilbert-2003/VALIDATION.json
+
   classics-benchmarks:
     if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
     name: Classic papers on the production engine
@@ -724,6 +765,32 @@ jobs:
           SCHEK_1974_VALIDATION_OUT="$PWD/research/benchmarks/schek-1974/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver schek_1974 -- --nocapture
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/schek-1974/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/schek-1974-committed.json" research/benchmarks/schek-1974/VALIDATION.json
+      - name: Strogatz 2005 closed form matches the shared case
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/benchmarks/strogatz-2005/reference.py
+          git diff --exit-code research/benchmarks/strogatz-2005/reference-results/closed_form.json
+      - name: Strogatz 2005 crowd-synchrony checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
+        run: |
+          cp research/benchmarks/strogatz-2005/VALIDATION.json "$RUNNER_TEMP/strogatz-2005-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/strogatz-2005-committed.json" > research/benchmarks/strogatz-2005/VALIDATION.json
+          STROGATZ_2005_VALIDATION_OUT="$PWD/research/benchmarks/strogatz-2005/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver strogatz_2005 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/strogatz-2005/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/strogatz-2005-committed.json" research/benchmarks/strogatz-2005/VALIDATION.json
+      - name: Menun-Der Kiureghian 2000b records match the shared case
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I research/benchmarks/menun-der-kiureghian-2000b/reference.py
+          git diff --exit-code research/benchmarks/menun-der-kiureghian-2000b/reference-results/records.json
+      - name: Menun-Der Kiureghian 2000b envelope checks match the committed VALIDATION.json
+        if: ${{ !cancelled() }}
+        run: |
+          cp research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json "$RUNNER_TEMP/menun-der-kiureghian-2000b-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/menun-der-kiureghian-2000b-committed.json" > research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json
+          MENUN_DER_KIUREGHIAN_2000B_VALIDATION_OUT="$PWD/research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver menun_der_kiureghian_2000b -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json'))['checks']; sys.exit(len(c) != 9 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/menun-der-kiureghian-2000b-committed.json" research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json
       - name: Upload the fresh evidence when it disagrees with the committed one
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

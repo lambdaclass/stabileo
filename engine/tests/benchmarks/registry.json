@@ -3684,6 +3684,177 @@
           }
         }
       ]
+    },
+    {
+      "id": "michell-1904",
+      "files": [
+        "engine/tests/benchmarks/michell_1904.json",
+        "engine/tests/benchmarks/michell_1904.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Least volume of Michell's truss for a point load a from the support",
+          "unit": "P a / sigma",
+          "references": [
+            {
+              "source": "Michell (1904), Phil. Mag. 8(47), 589-597, DOI 10.1080/14786440409463229: (1 + pi/2) P a / sigma",
+              "location": "research/benchmarks/michell-1904/reference.py (exact)",
+              "value": 2.5707963267948966,
+              "unit": "P a / sigma"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.01,
+            "justification": "Ground structure of h = 1/16 (observed excess 5.6e-3).",
+            "evidence": "research/benchmarks/michell-1904/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/michell_1904.rs",
+              "pattern": "v\\s*/\\s*exact\\s*\\-\\s*1\\.0,\\s*(0\\.01)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The volume is a closed form; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds michell-1904"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gilbert-2003",
+      "files": [
+        "engine/tests/benchmarks/gilbert_2003.json",
+        "engine/tests/benchmarks/gilbert_2003.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Least volume of Michell's truss for a point load a from the support",
+          "unit": "P a / sigma",
+          "references": [
+            {
+              "source": "Michell (1904), Phil. Mag. 8(47), 589-597, DOI 10.1080/14786440409463229: (1 + pi/2) P a / sigma, the limit of Gilbert & Tyas (2003) member adding",
+              "location": "research/benchmarks/gilbert-2003/reference.py (exact)",
+              "value": 2.5707963267948966,
+              "unit": "P a / sigma"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.005,
+            "justification": "Member adding on the grid of 1/32 (observed excess 2.1e-3).",
+            "evidence": "research/benchmarks/gilbert-2003/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/gilbert_2003.rs",
+              "pattern": "volumes\\.last\\(\\)\\.unwrap\\(\\)\\s*/\\s*exact\\s*\\-\\s*1\\.0,\\s*(5e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The volume is a closed form; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds gilbert-2003"
+          }
+        }
+      ]
+    },
+    {
+      "id": "strogatz-2005",
+      "files": [
+        "engine/tests/benchmarks/strogatz_2005.json",
+        "engine/tests/benchmarks/strogatz_2005.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "First lateral frequency of the bridge deck modelled as a simply supported beam",
+          "unit": "Hz",
+          "references": [
+            {
+              "source": "Strogatz et al. (2005), Nature 438, 43-44, DOI 10.1038/438043a, via the reduced model's lateral mode of the Millennium Bridge, 1.03 Hz",
+              "location": "engine/tests/benchmarks/strogatz_2005.json /bridge/frequency",
+              "value": 1.03,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-05,
+            "justification": "The deck of 32 beam elements is built for 1.03 Hz; the bound is discretisation (observed below 1e-5).",
+            "evidence": "research/benchmarks/strogatz-2005/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/strogatz_2005.rs",
+              "pattern": "\\(mode\\.frequency\\s*/\\s*f_hz\\s*\\-\\s*1\\.0\\)\\.abs\\(\\),\\s*(1e\\-5)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "The frequency is the published input of the reduced model; no engine code produces it.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "One reference per quantity: the closed form or published value this page reproduces; a second independent source is tracked in the issue.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds strogatz-2005"
+          }
+        }
+      ]
+    },
+    {
+      "id": "menun-der-kiureghian-2000b",
+      "files": [
+        "engine/tests/benchmarks/menun_der_kiureghian_2000b.json",
+        "engine/tests/benchmarks/menun_der_kiureghian_2000b.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Peak ground acceleration of the first synthetic record, X component",
+          "unit": "m/s^2",
+          "references": [
+            {
+              "source": "research/benchmarks/menun-der-kiureghian-2000b/reference.py: the seeded Clough-Penzien record generator, an independent Python implementation of the records the engine test builds for Menun & Der Kiureghian (2000), J. Struct. Eng. 126(4), 474-481, DOI 10.1061/(ASCE)0733-9445(2000)126:4(474)",
+              "location": "research/benchmarks/menun-der-kiureghian-2000b/reference-results/records.json /records/0/0/pga",
+              "value": 2.8742541747530637,
+              "unit": "m/s^2"
+            }
+          ],
+          "tolerance": {
+            "relative": 1e-09,
+            "justification": "Two implementations of the same seeded generator; the bound is rounding over 2000 steps (observed below 1e-12).",
+            "evidence": "research/benchmarks/menun-der-kiureghian-2000b/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/menun_der_kiureghian_2000b.json",
+              "pointer": "/tolerances/records",
+              "consumers": [
+                {
+                  "file": "engine/tests/benchmarks/menun_der_kiureghian_2000b.rs",
+                  "bindings": {
+                    "records_tolerance": "case[\"tolerances\"][\"records\"].as_f64().unwrap()"
+                  },
+                  "assertions": [
+                    "generator <= records_tolerance"
+                  ]
+                }
+              ]
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py generates the records in Python with no engine code; the engine test builds them in Rust from the same seed.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper's records are not published; the only reference is our own seeded generator in Python.",
+            "issue": 1481,
+            "reviewed": "Recorded with the classics research series; reviewed in the PR that adds menun-der-kiureghian-2000b"
+          }
+        }
+      ]
     }
   ]
 }

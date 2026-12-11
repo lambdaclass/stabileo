@@ -91,12 +91,20 @@ mod kane_2014;
 mod zheng_2014;
 #[path = "../benchmarks/schek_1974.rs"]
 mod schek_1974;
+#[path = "../benchmarks/michell_1904.rs"]
+mod michell_1904;
+#[path = "../benchmarks/gilbert_2003.rs"]
+mod gilbert_2003;
+#[path = "../benchmarks/strogatz_2005.rs"]
+mod strogatz_2005;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
 #[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]
 mod der_kiureghian_neuenhofer_1992;
 #[path = "../benchmarks/menun_der_kiureghian_1998.rs"]
 mod menun_der_kiureghian_1998;
+#[path = "../benchmarks/menun_der_kiureghian_2000b.rs"]
+mod menun_der_kiureghian_2000b;
 #[path = "../benchmarks/pozzi_der_kiureghian_2015.rs"]
 mod pozzi_der_kiureghian_2015;
 #[path = "../benchmarks/igusa_der_kiureghian_1985.rs"]

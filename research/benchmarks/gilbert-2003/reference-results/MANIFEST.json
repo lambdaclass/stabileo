@@ -1,0 +1,7 @@
+{
+  "what": "For engine/tests/benchmarks/gilbert_2003.json: the number of potential bars of each ground structure, counted from the primitive offsets between grid nodes without listing the bars, and Michell's least volume (1 + pi/2) P a / sigma the grids approach. Written by ../reference.py. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "ground_structures.json": "8aa4ce3c13f169bd9cfdb10ddb4f7ce4796a6287d31d21693b7716816d760d51"
+  }
+}

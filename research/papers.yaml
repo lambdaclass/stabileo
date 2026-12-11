@@ -850,12 +850,16 @@ papers:
   - optimal truss layout theory
   dependencies: []
   complexity: low
-  relevance: Analytical optimal trusses used as benchmarks for layout optimization; a Michell layout can
-    be built and checked on Stabileo's truss solver. Crossref has no abstract, so no summary.
-  status: proposed
+  relevance: Michell's three-point problem by ground structures on the engine's simplex and an interior point
+    on its Cholesky, approaching (1 + pi/2) P a / sigma from above, with Michell's criterion read from the dual
+    and the optimum analysed by the production solver. Crossref has no abstract, so no summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - three-point problem, ground structures against the closed form
+  implementation: benchmarks/michell-1904
+  page: web/src/components/research/michell1904/MichellPage.svelte
   contacts: []
 - id: gilbert-2003
   doi: 10.1108/02644400310503017
@@ -885,12 +889,16 @@ papers:
   - ground structure
   dependencies: []
   complexity: medium
-  relevance: Truss layout optimization whose optimal layouts can be analysed and checked on Stabileo's
-    truss solver; useful to engineers for early-stage layouts.
-  status: proposed
+  relevance: Member adding on Michell's three-point problem up to 5.4 million potential bars, with linear programs
+    solved by an interior point on the engine's sparse Cholesky. At 1/32 its dual certifies the full ground structure's
+    optimum with under 1 % of the bars, and on the small grid it also runs on the engine's own simplex.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - member adding against full ground structures, three-point problem
+  implementation: benchmarks/gilbert-2003
+  page: web/src/components/research/gilbert2003/GilbertPage.svelte
   contacts: []
 - id: bendsoe-1988
   doi: 10.1016/0045-7825(88)90086-2
@@ -1033,13 +1041,16 @@ papers:
   - modal dynamics
   dependencies: []
   complexity: low
-  relevance: Pedestrian-induced lateral vibration of a footbridge; the bridge's lateral modes come from
-    Stabileo's modal analysis, relevant to engineers designing footbridges. Crossref has no abstract,
-    so no summary.
-  status: proposed
+  relevance: The walker model of Eckhardt et al. on a deck whose lateral mode and resonant response come from
+    Stabileo's modal and harmonic analyses. The critical crowd comes out at 72.2 walkers against the 73
+    quoted, and individual walkers lock to the bridge above it. Crossref has no abstract, so no summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - critical crowd and synchronised sway of a footbridge
+  implementation: benchmarks/strogatz-2005
+  page: web/src/components/research/strogatz2005/StrogatzPage.svelte
   contacts: []
 - id: aage-2017
   doi: 10.1038/nature23911
@@ -1447,13 +1458,17 @@ papers:
   - time history
   dependencies: []
   complexity: medium
-  relevance: The companion application (six-storey building in DRAIN-3DX, time-history comparisons and
-    reinforced concrete column designs). Its theory runs on the menun-der-kiureghian-2000 page; the
-    building and the designs are not reproduced.
-  status: proposed
+  relevance: Part II's application on our own six-storey frame with Stabileo's modes, time histories and
+    CIRSOC 201 biaxial column check. The envelope of a corner column's (N, My, Mz) matches the mean
+    peaks of 20 record pairs within 4.3 %, and its utilisation the records' within 6 %. The paper's
+    building, records and designs are not reproduced.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - envelope of a column force vector against engine time histories and a biaxial column check
+  implementation: benchmarks/menun-der-kiureghian-2000b
+  page: web/src/components/research/menunDerKiureghian2000b/EnvelopeAppPage.svelte
   contacts: []
 - id: pozzi-der-kiureghian-2015
   doi: 10.1002/eqe.2583
