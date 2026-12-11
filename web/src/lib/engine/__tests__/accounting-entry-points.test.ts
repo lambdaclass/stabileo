@@ -135,6 +135,7 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
   expect([...bindings].sort()).toEqual([
     'components/research/batheDvorkin1986/case.ts',
     'components/research/bucalem1993/case.ts',
+    'components/research/chapelle1998/case.ts',
     'lib/engine/nonlinear-worker-session.ts',
     'lib/engine/solver-worker.ts',
     'lib/engine/wasm-solver.ts',
