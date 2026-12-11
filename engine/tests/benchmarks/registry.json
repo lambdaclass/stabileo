@@ -3168,7 +3168,7 @@
       ],
       "quantities": [
         {
-          "quantity": "Deflection of the Pratt truss's loaded joint by Maxwell's virtual-work sum N n L / EA",
+          "quantity": "Deflection of the Howe truss's loaded joint by Maxwell's virtual-work sum N n L / EA",
           "unit": "m",
           "references": [
             {
@@ -3261,7 +3261,7 @@
           ],
           "tolerance": {
             "relative": 2e-05,
-            "justification": "Richardson extrapolation of the two finest Delaunay meshes (observed 2.4e-6).",
+            "justification": "Richardson extrapolation of the two finest uniform meshes, largest relative error over the 1:1, 2:1 and 4:1 sections, the unit square among them (observed 2.4e-6).",
             "evidence": "research/benchmarks/courant-1943/VALIDATION.json"
           },
           "test_tolerances": [

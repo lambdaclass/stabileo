@@ -7,7 +7,7 @@ export const it: Strings = {
   paperTitle: "Che cosa mostra l’articolo",
   paperText: "Bucalem e Bathe estesero l’interpolazione mista delle componenti tensoriali (MITC) dal guscio a quattro nodi a elementi a nove e sedici nodi. Legarono le deformazioni di membrana e di taglio trasversale in punti scelti, così che gli elementi di ordine superiore restano precisi senza bloccarsi nei gusci sottili e convergono più in fretta dell’elemento a quattro nodi.",
   modelTitle: "Il modello in Stabileo",
-  modelText: "Stabileo ha un elemento MITC a nove nodi, costruito come faccetta piana: ogni elemento sta in un piano e la curvatura viene dalla mesh. La pagina risolve con esso tre problemi e, sugli stessi nodi, con il MITC4 a quattro nodi: una piastra quadrata sotto pressione, semplicemente appoggiata con la rotazione attorno a ogni bordo impedita (t/a = 0,01); la copertura di Scordelis–Lo sotto peso proprio; e il cilindro pizzicato tra diaframmi rigidi, gli ultimi due della serie di MacNeal e Harder. La pagina chiama direttamente il solutore WebAssembly del motore, perché l’involucro tipizzato dell’app non porta gusci a nove nodi.",
+  modelText: "Stabileo ha un elemento MITC a nove nodi, costruito come faccetta piana: ogni elemento sta in un piano e la curvatura viene dalla mesh. La pagina risolve con esso tre problemi e, sugli stessi nodi, con il MITC4 a quattro nodi: una piastra quadrata sotto pressione, semplicemente appoggiata con la pendenza lungo ogni bordo impedita (t/a = 0,01); la copertura di Scordelis–Lo sotto peso proprio; e il cilindro pizzicato tra diaframmi rigidi, gli ultimi due della serie di MacNeal e Harder. La pagina chiama direttamente il solutore WebAssembly del motore, perché l’involucro tipizzato dell’app non porta gusci a nove nodi.",
   problems: {
     "plate": "Piastra quadrata",
     "roof": "Copertura di Scordelis–Lo",
@@ -50,7 +50,7 @@ export const it: Strings = {
   nodesAxis: "log₁₀ del numero di nodi",
   errorAxis: "Errore relativo",
   exportTitle: "Portarlo in Stabileo",
-  exportNote: "PRO non ha un elemento a nove nodi, e gli appoggi di simmetria del quarto di copertura non viaggiano in un link. Perciò in PRO si apre la piastra, sugli stessi nodi, come gusci a quattro nodi, con bordi incernierati e la pressione su ogni quadrilatero, risolta all’apertura.",
+  exportNote: "PRO non ha un elemento a nove nodi, e gli appoggi di simmetria del quarto di copertura non viaggiano in un link. Perciò in PRO si apre la piastra, sugli stessi nodi, come gusci a quattro nodi, con bordi incernierati e la pressione su ogni quadrilatero, risolta all’apertura. I bordi incernierati lasciano libera la pendenza lungo di essi, quindi l’abbassamento risulta un po’ maggiore di quello della pagina.",
   open: "Apri in Stabileo",
   exportFailed: "Non è stato possibile aprire la piastra in Stabileo. Riprova.",
   loadCase: "Pressione sulla piastra",

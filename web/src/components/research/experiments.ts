@@ -195,7 +195,7 @@ export const EXPERIMENTS: Experiment[] = [
   {
     paperId: 'maxwell-1864', path: '/research/benchmarks/maxwell-1864',
     name: 'Counting bars and joints', hook: "Maxwell's count, the rank of the equilibrium matrix and Stabileo's solver agree on which frames are stiff.",
-    thumbnail: 'research-thumbs/maxwell-1864.svg', thumbnailAlt: 'Pratt truss coloured by bar force from our run', thumbnailQuery: '',
+    thumbnail: 'research-thumbs/maxwell-1864.svg', thumbnailAlt: 'Howe truss coloured by bar force from our run', thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/maxwell-1864',
   },
   {

@@ -7,7 +7,7 @@ export const pl: Strings = {
   paperTitle: "Co pokazuje artykuł",
   paperText: "Bucalem i Bathe przenieśli mieszaną interpolację składowych tensorowych (MITC) z czterowęzłowej powłoki na elementy dziewięcio- i szesnastowęzłowe. Związali odkształcenia błonowe i poprzeczne ścinanie w wybranych punktach, dzięki czemu elementy wyższego rzędu zachowują dokładność bez blokowania w cienkich powłokach i zbiegają szybciej niż element czterowęzłowy.",
   modelTitle: "Model w Stabileo",
-  modelText: "Stabileo ma dziewięciowęzłowy element MITC zbudowany jako płaska ścianka: każdy element leży w jednej płaszczyźnie, a krzywiznę daje siatka. Strona rozwiązuje nim trzy zadania i na tych samych węzłach czterowęzłowym MITC4: kwadratową płytę pod ciśnieniem, swobodnie podpartą z zablokowanym obrotem wokół każdej krawędzi (t/a = 0,01); dach Scordelisa–Lo pod ciężarem własnym; i walec ściskany między sztywnymi przeponami, dwa ostatnie z zestawu MacNeala i Hardera. Strona wywołuje bezpośrednio solver WebAssembly silnika, bo typowana otoczka aplikacji nie przenosi powłok dziewięciowęzłowych.",
+  modelText: "Stabileo ma dziewięciowęzłowy element MITC zbudowany jako płaska ścianka: każdy element leży w jednej płaszczyźnie, a krzywiznę daje siatka. Strona rozwiązuje nim trzy zadania i na tych samych węzłach czterowęzłowym MITC4: kwadratową płytę pod ciśnieniem, swobodnie podpartą z zablokowanym nachyleniem wzdłuż każdej krawędzi (t/a = 0,01); dach Scordelisa–Lo pod ciężarem własnym; i walec ściskany między sztywnymi przeponami, dwa ostatnie z zestawu MacNeala i Hardera. Strona wywołuje bezpośrednio solver WebAssembly silnika, bo typowana otoczka aplikacji nie przenosi powłok dziewięciowęzłowych.",
   problems: {
     "plate": "Płyta kwadratowa",
     "roof": "Dach Scordelisa–Lo",
@@ -50,7 +50,7 @@ export const pl: Strings = {
   nodesAxis: "log₁₀ liczby węzłów",
   errorAxis: "Błąd względny",
   exportTitle: "Przenieś do Stabileo",
-  exportNote: "PRO nie ma elementu dziewięciowęzłowego, a podpór symetrii ćwiartki dachu nie da się przekazać w linku. Dlatego w PRO otwiera się płyta, na tych samych węzłach, jako powłoki czterowęzłowe, z przegubowymi krawędziami i ciśnieniem na każdym czworokącie, obliczona przy otwarciu.",
+  exportNote: "PRO nie ma elementu dziewięciowęzłowego, a podpór symetrii ćwiartki dachu nie da się przekazać w linku. Dlatego w PRO otwiera się płyta, na tych samych węzłach, jako powłoki czterowęzłowe, z przegubowymi krawędziami i ciśnieniem na każdym czworokącie, obliczona przy otwarciu. Przegubowe krawędzie zostawiają swobodne nachylenie wzdłuż nich, więc ugięcie wychodzi nieco większe niż na stronie.",
   open: "Otwórz w Stabileo",
   exportFailed: "Nie udało się otworzyć płyty w Stabileo. Spróbuj ponownie.",
   loadCase: "Ciśnienie na płycie",
