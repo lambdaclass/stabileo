@@ -47,6 +47,7 @@
     "/research/benchmarks/batoz-1980",
     "/research/benchmarks/bucalem-1993",
     "/research/benchmarks/calladine-1978",
+    "/research/benchmarks/chapelle-1998",
     "/research/benchmarks/courant-1943",
     "/research/benchmarks/cqc-1981",
     "/research/benchmarks/dadeppo-arch-1975",
@@ -195,7 +196,8 @@
     "/research/benchmarks/batoz-1980",
     "/research/benchmarks/bathe-dvorkin-1985",
     "/research/benchmarks/bucalem-1993",
-    "/research/benchmarks/bathe-dvorkin-1986"
+    "/research/benchmarks/bathe-dvorkin-1986",
+    "/research/benchmarks/chapelle-1998"
   ],
   "researchLocales": {
     "/research": [
@@ -586,6 +588,16 @@
       "zh"
     ],
     "/research/benchmarks/bathe-dvorkin-1986": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/chapelle-1998": [
       "en",
       "es",
       "pt",
