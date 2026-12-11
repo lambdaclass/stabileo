@@ -54,6 +54,7 @@
     "/research/benchmarks/dadeppo-arch-1975",
     "/research/benchmarks/der-kiureghian-1981",
     "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/gilbert-2003",
     "/research/benchmarks/hrennikoff-1941",
     "/research/benchmarks/igusa-der-kiureghian-1985",
     "/research/benchmarks/kane-2014",
@@ -209,7 +210,8 @@
     "/research/benchmarks/kane-2014",
     "/research/benchmarks/zheng-2014",
     "/research/benchmarks/schek-1974",
-    "/research/benchmarks/michell-1904"
+    "/research/benchmarks/michell-1904",
+    "/research/benchmarks/gilbert-2003"
   ],
   "researchLocales": {
     "/research": [
@@ -670,6 +672,16 @@
       "zh"
     ],
     "/research/benchmarks/michell-1904": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/gilbert-2003": [
       "en",
       "es",
       "pt",
