@@ -472,7 +472,7 @@ jobs:
           python3 -I research/tools/compare_evidence.py research/benchmarks/calladine-1978/results/stabileo_results.json "$RUNNER_TEMP/calladine-replay.json"
       - name: Courant 1943 exact series matches the shared case
         run: |
-          python3 research/benchmarks/courant-1943/reference.py
+          python3 -I research/benchmarks/courant-1943/reference.py
           git diff --exit-code research/benchmarks/courant-1943/reference-results/closed-form.json
       - name: Courant 1943 production section torsion checks match the committed VALIDATION.json
         run: |
