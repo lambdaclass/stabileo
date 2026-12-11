@@ -8,7 +8,7 @@ import { mkdtemp, writeFile, rm, cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { benchmarkPlugins } from './benchmark-plugins.mjs';
+import { benchmarkPlugins, benchmarkWorkerPlugins } from './benchmark-plugins.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = await mkdtemp(join(tmpdir(), 'stabileo-collision-worker-'));
@@ -20,7 +20,7 @@ try {
     configFile: false, root, plugins: benchmarkPlugins(),
     define: { __STABILEO_COMMIT__: JSON.stringify('benchmark') },
     build: { outDir, emptyOutDir: true, target: 'esnext', rollupOptions: { input: entry } },
-    worker: { format: 'es' },
+    worker: { format: 'es', plugins: benchmarkWorkerPlugins },
   });
   // Build coverage uses the exact benchmark entry and config without launching Chromium.
   if (!process.argv.includes('--build-only')) {

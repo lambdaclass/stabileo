@@ -57,7 +57,10 @@ async function send(page: Page) {
 
 const modelCounts = (page: Page) => page.evaluate(() => {
   const s = JSON.parse(window.__stabileo.serializeProject()).snapshot;
-  return { elements: s.elements.length as number, quads: s.quads.length as number };
+  const groups = ((s.groups ?? []) as Array<[number, { data?: { surface?: { loops?: unknown[] } }; members?: { quads?: number[]; plates?: number[] } }]>).map(([, g]) => g);
+  // Counted as the replay counts them: shells, plus a slab with unified plates still unmeshed as one.
+  const unmeshed = groups.filter((g) => (g.data?.surface?.loops?.length ?? 0) > 0 && !g.members?.quads?.length && !g.members?.plates?.length).length;
+  return { elements: s.elements.length as number, shells: (s.quads.length as number) + ((s.plates ?? []).length as number) + unmeshed };
 });
 
 test.describe('@smoke Stabileo AI shows the model going up, or loads it whole', () => {
@@ -70,9 +73,9 @@ test.describe('@smoke Stabileo AI shows the model going up, or loads it whole', 
     await expect(status).toContainText('Stabileo AI is reading the request');
     const progress = page.getByTestId('ai-build-status-progress');
     await expect(progress).toBeVisible({ timeout: 20_000 });
-    const { elements, quads } = await modelCounts(page);
-    expect(quads).toBe(24);
-    const total = elements + quads;
+    const { elements, shells } = await modelCounts(page);
+    expect(shells).toBe(24);
+    const total = elements + shells;
     await expect(progress).toHaveText(new RegExp(`^\\d+ / ${total}$`));
     const shown = Number((await progress.textContent())!.split(' / ')[0]);
     expect(shown, 'part of the building is still hidden while it goes up').toBeLessThan(total);
@@ -80,7 +83,7 @@ test.describe('@smoke Stabileo AI shows the model going up, or loads it whole', 
     await page.getByTestId('ai-build-show-all').click();
     await expect(status).toHaveCount(0);
     await expect(page.getByTestId('ai-apply')).toBeVisible();
-    expect(await modelCounts(page)).toEqual({ elements, quads });
+    expect(await modelCounts(page)).toEqual({ elements, shells });
     await page.getByTestId('ai-apply').click();
     // Apply solves the building, slabs meshed: some 13 s alone in a headless browser, longer beside other workers.
     await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 60_000 }); // slow-ok: Apply solves the drafted building with its slabs meshed, about 13 s alone in headless Chromium.
@@ -96,7 +99,7 @@ test.describe('@smoke Stabileo AI shows the model going up, or loads it whole', 
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
     await expect(status).toHaveCount(0);
     await expect(page.getByTestId('ai-build-status-progress')).toHaveCount(0);
-    expect((await modelCounts(page)).quads).toBe(24);
+    expect((await modelCounts(page)).shells).toBe(24);
 
     expect(await page.evaluate(() => localStorage.getItem('stabileo-ai-live-build'))).toBe('off');
   });
