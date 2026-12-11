@@ -10,7 +10,7 @@ import { publishedLocales } from '../lib/i18n/published';
 import { setPublicLocale } from '../lib/i18n/store.svelte';
 import ShapePage from '../components/research/feher2026/ShapePage.svelte';
 
-const SPECTRA_PAGE = /kiureghian/;
+const SPECTRA_PAGE = /kiureghian(?!-2000b)/;
 const off = () => {
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
   vi.stubGlobal('__PUBLIC_FEATURES__', { accounts: false, research: false, tools: false, diagramGame: false });
