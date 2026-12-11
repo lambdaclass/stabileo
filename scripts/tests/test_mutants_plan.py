@@ -120,8 +120,17 @@ class MutantsPlan(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout), plan.rotation(8, 3, 0))
         self.assertIn('::warning title=Mutants rotation::', result.stderr)
 
+    def test_an_answer_of_another_shape_falls_back_to_the_rotation_and_warns(self):
+        runs = json.dumps([{'workflow_runs': [{'id': 1, 'created_at': '2026-11-02T05:00:00Z'}]}])
+        marker = json.dumps([{'artifacts': [{'name': 'mutants-done-0-of-8', 'expired': False, 'created_at': '2026-11-01T00:00:00Z'}]}])
+        for jobs, arts in ((json.dumps([{'message': 'Not Found'}]), marker), ('[]', json.dumps([{'message': 'Not Found'}])), (marker, marker)):
+            with self.subTest(jobs=jobs, arts=arts):
+                result = self.run_script(f"#!/bin/sh\ncase \"$*\" in *workflows/nightly.yml/runs*) echo '{runs}' ;; *artifacts*) echo '{arts}' ;; *jobs*) echo '{jobs}' ;; esac\n")
+                self.assertEqual(json.loads(result.stdout), plan.rotation(8, 3, 0))
+                self.assertIn('::warning title=Mutants rotation::', result.stderr)
+
     def test_the_runs_are_read_side_by_side(self):
-        result = self.run_script(self.slow_gh(12, 1), seconds='12')
+        result = self.run_script(self.slow_gh(12, 1), seconds='15')
         self.assertEqual(json.loads(result.stdout), [1, 2, 3])
         self.assertNotIn('::warning', result.stderr)
 

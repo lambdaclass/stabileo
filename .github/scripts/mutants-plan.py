@@ -36,7 +36,7 @@ def pick(total, slots, last_done, attempts=None):
 def gh(path, deadline):
     left = deadline - time.monotonic()
     if left <= 0:
-        raise TimeoutError(f"not read within {os.environ.get('MUTANTS_PLAN_SECONDS', '180')} s")
+        raise TimeoutError("not read within MUTANTS_PLAN_SECONDS")
     out = subprocess.run(["gh", "api", "--paginate", "--slurp", path], capture_output=True, text=True, timeout=min(120, left), check=True)
     return json.loads(out.stdout)
 
@@ -52,13 +52,15 @@ def markers(repo, total, days, deadline):
     finally:
         pool.shutdown(cancel_futures=True)
     last, attempts = {}, {}
-    for pages in answers:
+    for pages in answers[0::2]:
         for page in pages:
-            for job in page.get("jobs", []):
+            for job in page["jobs"]:
                 m = JOB.fullmatch(job["name"])
                 if m and int(m.group(2)) == total and job["status"] == "completed" and job["started_at"]:
                     attempts.setdefault(int(m.group(1)), []).append(job["started_at"])
-            for artifact in page.get("artifacts", []):
+    for pages in answers[1::2]:
+        for page in pages:
+            for artifact in page["artifacts"]:
                 m = MARKER.fullmatch(artifact["name"])
                 if m and int(m.group(2)) == total and not artifact["expired"]:
                     k = int(m.group(1))
