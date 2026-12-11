@@ -51,6 +51,9 @@
   const passed = validation.checks.filter((c) => c.passed).length;
   const kN = (v: number) => `${num(v, { dp: 0 })}`;
 
+  let ready: Promise<void> | null = null;
+  let disposed = false;
+
   async function prepare() {
     wasm = await engine();
     recs = records();
@@ -59,7 +62,9 @@
     const sd = meanSpectra(m, recs);
     const x = covariance(m, sd);
     const gravity = gravityAxial(wasm);
-    sec = await section();
+    const made = await section();
+    if (disposed) { made.free(); return; }
+    sec = made;
     const single = (d: number) => { const c = covariance(m, sd, [d]); return [0, 1, 2].map((a) => Math.sqrt(c[a][a])) as Vec3; };
     const [px, py] = [single(0), single(1)];
     const max = (pts: Vec3[]) => pts.reduce((s, p) => Math.max(s, utilisation(sec!, gravity, p)), 0);
@@ -76,9 +81,10 @@
     failed = false;
     trace = null;
     try {
-      if (!setup) await prepare();
-      if (id !== run) return;
+      if (!setup) await (ready ??= prepare().catch((e) => { ready = null; throw e; }));
+      if (id !== run || !setup) return;
       await new Promise((r) => setTimeout(r, 20));
+      if (id !== run) return;
       const out = timeHistory(wasm!, setup!.k, recs[n - 1]);
       let [util, peakStep] = [0, 0];
       out.forces.forEach((f, i) => { const u = utilisation(sec!, setup!.gravity, f); if (u > util) { util = u; peakStep = i; } });
@@ -103,7 +109,7 @@
     }
   }
 
-  onMount(() => { show(record); return () => { run += 1; sec?.free(); }; });
+  onMount(() => { show(record); return () => { run += 1; disposed = true; sec?.free(); sec = null; }; });
 </script>
 
 <ExperimentShell paperId="menun-der-kiureghian-2000b" name={t.title} lead={t.lead} introInArticle compactHeader locale={publicI18n.locale}

@@ -240,7 +240,7 @@ export function editorModel(label: string, loadCase: string) {
   return {
     m: '3d', nm: label, lx: 'zUpStrongAxis', sv: 6, sw: freshStamp(),
     n: Object.values(s.nodes).map((p) => [p.id, p.x, p.y, p.z]),
-    mt: [[1, `${label} · columns`, 25000, 0.2, 25], [2, `${label} · beams + floor`, 25000, 0.2, (shared.densities['2'] * G) / 1000]],
+    mt: [[1, `${label} · columns`, 25000, 0.2, (shared.densities['1'] * G) / 1000], [2, `${label} · beams + floor`, 25000, 0.2, (shared.densities['2'] * G) / 1000]],
     sc: Object.values(secs).map((c) => [c.id, c.name, c.a, c.iz, { iy: c.iy, j: c.j }]),
     e: Object.values(s.elements).map((e) => [e.id, 0, e.nodeI, e.nodeJ, e.materialId, e.sectionId]),
     s: Object.values(s.supports).map((p, i) => [i + 1, p.nodeId, 'fixed3d']),

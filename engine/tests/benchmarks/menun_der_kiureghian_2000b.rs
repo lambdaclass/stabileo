@@ -248,6 +248,7 @@ fn menun_der_kiureghian_envelopes_against_engine_time_histories() {
 
     let recs = records(&case);
     let reference: Value = serde_json::from_str(include_str!("../../../research/benchmarks/menun-der-kiureghian-2000b/reference-results/records.json")).unwrap();
+    assert_eq!(recs.len(), reference["records"].as_array().unwrap().len(), "every generated record has its reference");
     let generator = recs.iter().zip(reference["records"].as_array().unwrap()).flat_map(|(pair, refs)| (0..2).map(move |d| {
         let pga = pair[d].iter().fold(0.0_f64, |p, v| p.max(v.abs()));
         let at5 = pair[d][(5.0 / dt).round() as usize];

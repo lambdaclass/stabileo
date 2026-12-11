@@ -3817,7 +3817,7 @@
           "unit": "m/s^2",
           "references": [
             {
-              "source": "research/benchmarks/menun-der-kiureghian-2000b/reference.py: the seeded Clough-Penzien record generator, an independent Python implementation of the records the engine test builds for Menun & Der Kiureghian (2000), J. Struct. Eng. 126(5), 527-536, DOI 10.1061/(ASCE)0733-9445(2000)126:5(527)",
+              "source": "research/benchmarks/menun-der-kiureghian-2000b/reference.py: the seeded Clough-Penzien record generator, an independent Python implementation of the records the engine test builds for Menun & Der Kiureghian (2000), J. Struct. Eng. 126(4), 474-481, DOI 10.1061/(ASCE)0733-9445(2000)126:4(474)",
               "location": "research/benchmarks/menun-der-kiureghian-2000b/reference-results/records.json /records/0/0/pga",
               "value": 2.8742541747530637,
               "unit": "m/s^2"
