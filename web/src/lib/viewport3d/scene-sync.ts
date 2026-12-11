@@ -5,6 +5,7 @@
 //   - syncNodes(), syncElements(), syncSupports(), syncLoads(), syncSelection()
 
 import { unifiedPlates } from '../features';
+import { sharedValue } from './shared-value.svelte';
 import { userVecParts } from '../axes/user-names';
 import { shellContourActive, meshHidden, meshOnlyNodes, hiddenPlateMeshNodes, platesAsPieces, syncShellMembers } from './shell-members';
 import { plateLoadLayers, type PieceLoad } from './plate-load-layers';
@@ -894,6 +895,8 @@ export function loadsSignature(project2D: boolean): string {
   return parts.join('|');
 }
 
+const currentLoadsSignature = sharedValue(() => loadsSignature(projectFlag()));
+
 function groupedPlateLoads(drawView: LoadDrawView, project2D: boolean) {
   const pieceOf = new Map<string, number>();
   const shellsOf = new Map<number, number>();
@@ -936,7 +939,7 @@ export function syncLoads(ctx: SceneSyncContext): void {
   const project2D = projectFlag();
 
   // Skip the full rebuild when nothing syncLoads depends on changed.
-  const sig = loadsSignature(project2D);
+  const sig = currentLoadsSignature();
   if (ctx.lastLoadsSig === sig) return;
   ctx.lastLoadsSig = sig;
 
