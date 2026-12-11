@@ -133,6 +133,7 @@ export async function solve(problem: Problem, family: Family, n: number): Promis
   const engine = await import('../../../lib/engine/wasm-solver');
   await engine.initSolver();
   const wasm = await import('../../../lib/wasm/dedaliano_engine.js');
+  await new Promise((resolve) => setTimeout(resolve));
   const shell = build(problem, family, n);
   const raw = wasm.solve_3d(shell.wire) as Raw;
   const d = [...raw.displacements].sort((a, b) => a.nodeId - b.nodeId);

@@ -505,7 +505,7 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bathe-dvorkin-1985-committed.json" research/benchmarks/bathe-dvorkin-1985/VALIDATION.json
       - name: Bucalem 1993 plate series match the shared case
         run: |
-          python3 research/benchmarks/bucalem-1993/reference.py
+          python3 -I research/benchmarks/bucalem-1993/reference.py
           git diff --exit-code research/benchmarks/bucalem-1993/reference-results/closed-form.json
       - name: Bucalem 1993 production MITC9 checks match the committed VALIDATION.json
         run: |

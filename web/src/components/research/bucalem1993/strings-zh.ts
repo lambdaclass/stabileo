@@ -7,7 +7,7 @@ export const zh: Strings = {
   paperTitle: "论文讲了什么",
   paperText: "Bucalem 和 Bathe 把张量分量混合插值（MITC）从四节点壳推广到九节点和十六节点单元。他们在选定点上约束膜应变和横向剪应变，使高阶单元在薄壳中保持精度而不锁死，并比四节点单元收敛更快。",
   modelTitle: "Stabileo 中的模型",
-  modelText: "Stabileo 有一个九节点 MITC 单元，按平面小面构造：每个单元位于一个平面内，曲率由网格表达。页面用它和（在相同节点上的）四节点 MITC4 求解三个问题：受压方板，简支并约束绕各边转角（t/a = 0.01）；自重作用下的 Scordelis–Lo 屋顶；以及在刚性隔板之间受挤压的圆柱壳，后两者来自 MacNeal 和 Harder 的测试集。由于应用的类型化封装不支持九节点壳，页面直接调用引擎的 WebAssembly 求解器。",
+  modelText: "Stabileo 有一个九节点 MITC 单元，按平面小面构造：每个单元位于一个平面内，曲率由网格表达。页面用它和（在相同节点上的）四节点 MITC4 求解三个问题：受压方板，简支并约束沿各边的斜率（t/a = 0.01）；自重作用下的 Scordelis–Lo 屋顶；以及在刚性隔板之间受挤压的圆柱壳，后两者来自 MacNeal 和 Harder 的测试集。由于应用的类型化封装不支持九节点壳，页面直接调用引擎的 WebAssembly 求解器。",
   problems: {
     "plate": "方板",
     "roof": "Scordelis–Lo 屋顶",
@@ -50,7 +50,7 @@ export const zh: Strings = {
   nodesAxis: "节点数的 log₁₀",
   errorAxis: "相对误差",
   exportTitle: "带到 Stabileo",
-  exportNote: "PRO 没有九节点单元，四分之一屋顶的对称约束也无法通过链接传递。因此在 PRO 中打开的是该板，在相同节点上用四节点壳，边界铰接、每个四边形施加压力，打开时即求解。",
+  exportNote: "PRO 没有九节点单元，四分之一屋顶的对称约束也无法通过链接传递。因此在 PRO 中打开的是该板，在相同节点上用四节点壳，边界铰接、每个四边形施加压力，打开时即求解。铰接边界不约束沿边的斜率，因此挠度会比页面上的略大。",
   open: "在 Stabileo 中打开",
   exportFailed: "无法在 Stabileo 中打开该板。请重试。",
   loadCase: "板上压力",

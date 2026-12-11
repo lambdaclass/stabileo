@@ -7,7 +7,7 @@ export const pt: Strings = {
   paperTitle: "O que o artigo mostra",
   paperText: "Bucalem e Bathe levaram a interpolação mista de componentes tensoriais (MITC) da casca de quatro nós para elementos de nove e dezesseis nós. Amarraram as deformações de membrana e de cisalhamento transversal em pontos escolhidos, de modo que os elementos de ordem superior mantêm a precisão sem travar em cascas finas e convergem mais rápido que o de quatro nós.",
   modelTitle: "O modelo no Stabileo",
-  modelText: "O Stabileo tem um elemento MITC de nove nós, montado como faceta plana: cada elemento fica num plano e a curvatura vem da malha. A página resolve com ele três problemas e, nos mesmos nós, com o MITC4 de quatro nós: uma placa quadrada sob pressão, simplesmente apoiada com a rotação em torno de cada borda impedida (t/a = 0,01); a cobertura de Scordelis–Lo sob peso próprio; e o cilindro pinçado entre diafragmas rígidos, os dois últimos da série de MacNeal e Harder. A página chama diretamente o solver WebAssembly do motor, porque o invólucro tipado do app não leva cascas de nove nós.",
+  modelText: "O Stabileo tem um elemento MITC de nove nós, montado como faceta plana: cada elemento fica num plano e a curvatura vem da malha. A página resolve com ele três problemas e, nos mesmos nós, com o MITC4 de quatro nós: uma placa quadrada sob pressão, simplesmente apoiada com a inclinação ao longo de cada borda impedida (t/a = 0,01); a cobertura de Scordelis–Lo sob peso próprio; e o cilindro pinçado entre diafragmas rígidos, os dois últimos da série de MacNeal e Harder. A página chama diretamente o solver WebAssembly do motor, porque o invólucro tipado do app não leva cascas de nove nós.",
   problems: {
     "plate": "Placa quadrada",
     "roof": "Cobertura de Scordelis–Lo",
@@ -50,7 +50,7 @@ export const pt: Strings = {
   nodesAxis: "log₁₀ do número de nós",
   errorAxis: "Erro relativo",
   exportTitle: "Levar para o Stabileo",
-  exportNote: "O PRO não tem elemento de nove nós, e os apoios de simetria do quarto de cobertura não viajam num link. Por isso a placa abre no PRO, nos mesmos nós, como cascas de quatro nós, com as bordas articuladas e a pressão em cada quadrilátero, resolvida ao abrir.",
+  exportNote: "O PRO não tem elemento de nove nós, e os apoios de simetria do quarto de cobertura não viajam num link. Por isso a placa abre no PRO, nos mesmos nós, como cascas de quatro nós, com as bordas articuladas e a pressão em cada quadrilátero, resolvida ao abrir. As bordas articuladas deixam livre a inclinação ao longo delas, então o deslocamento sai um pouco maior que o da página.",
   open: "Abrir no Stabileo",
   exportFailed: "Não foi possível abrir a placa no Stabileo. Tente de novo.",
   loadCase: "Pressão na placa",
