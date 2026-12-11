@@ -131,6 +131,7 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
     'lib/store/spectral-cases.ts solveModal3D',
   ]);
   expect([...bindings].sort()).toEqual([
+    'components/research/bucalem1993/case.ts',
     'lib/engine/nonlinear-worker-session.ts',
     'lib/engine/solver-worker.ts',
     'lib/engine/wasm-solver.ts',
