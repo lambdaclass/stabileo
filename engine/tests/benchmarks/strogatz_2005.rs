@@ -19,9 +19,7 @@ pub fn deck(l: f64, n: usize, ei: f64, m: f64) -> (SolverInput, HashMap<String, 
 
 /// First lateral mode: angular frequency and the modal mass in kg for unit amplitude at midspan
 /// (effective mass over the participation factor squared, the shape normalised to 1 at its peak).
-pub fn lateral_mode(input: &SolverInput, densities: &HashMap<String, f64>) -> (f64, f64) {
-    let r = modal::solve_modal_2d(input, densities, 3).expect("modal");
-    let m = &r.modes[0];
+pub fn lateral_mode(m: &modal::ModeShape) -> (f64, f64) {
     (m.omega, 1000.0 * m.effective_mass_y / (m.participation_y * m.participation_y))
 }
 
@@ -171,7 +169,7 @@ fn strogatz_crowd_synchrony() {
     let (input, dens) = deck(l, n_el, ei, m);
     let r = modal::solve_modal_2d(&input, &dens, 3).expect("modal");
     let mode = &r.modes[0];
-    let (omega, modal_mass) = lateral_mode(&input, &dens);
+    let (omega, modal_mass) = lateral_mode(mode);
     check("engine-frequency", "deck of 32 beam elements: relative difference of the engine's first lateral frequency from the simply supported beam's", (mode.frequency / f_hz - 1.0).abs(), 1e-5);
     check("engine-modal-mass", "same: relative difference of the modal mass for unit midspan amplitude (effective mass / participation^2) from m L / 2", (modal_mass / mstar - 1.0).abs(), 1e-4);
     check("engine-participation", "same: relative difference of the participation factor from 4/pi (a half-sine on a uniform beam)", (mode.participation_y.abs() / (4.0 / PI) - 1.0).abs(), 1e-4);
@@ -187,7 +185,9 @@ fn strogatz_crowd_synchrony() {
     let mut runs = vec![];
     let (mut wrong_side, mut gap): (f64, f64) = (0.0, 0.0);
     let mut saturated = (0.0, 0.0);
-    for frac in case["simulation"]["crowds"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()) {
+    let crowds: Vec<f64> = case["simulation"]["crowds"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    assert!(crowds.contains(&2.0), "the resonance check reads the crowd at 2 N_c");
+    for frac in crowds {
         let n = frac * ne;
         let red = reduced(&c, n, t_end, tail);
         let fl = full(&c, n.round() as usize, t_end, tail);
