@@ -180,7 +180,7 @@ export type Row = { elements: number; stressNorm: number; estimated: number; tru
 export function native(problem: Problem, n: number, grade = 1): Row {
   const o = validation.observations;
   const run = problem === 'beam' ? o.beam : o.lShape.find((r) => r.grade === grade)!;
-  const k = run.meshes.indexOf(n);
+  const k = run.meshes.findIndex((m) => m === n);
   if (k < 0) throw new Error(`no native row for ${problem} at ${n}`);
   return run.rows[k];
 }
