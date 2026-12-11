@@ -1305,7 +1305,7 @@ mod tests {
     #[test]
     fn modal_solvers_attach_basis_checks_dense_and_sparse() {
         let n = 4;
-        let k = (0..n).flat_map(|i| (0..n).map(move |j| if i == j { 1.0 } else { 0.0 })).collect::<Vec<_>>();
+        let k = (0..n).flat_map(|i| (0..n).map(move |j| if i == j { (i + 1) as f64 } else { 0.0 })).collect::<Vec<_>>();
         let m = k.clone();
         let f = vec![1.0, 0.0, 0.0, 0.0];
         let dense = solve_harmonic_modal(&k, &m, &f, n, &[0.0, 0.1], 0.05, &[(0, 1.0)]).unwrap();

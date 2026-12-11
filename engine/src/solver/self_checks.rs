@@ -589,11 +589,13 @@ mod tests {
         assert_eq!(diagnostics.len(), 4);
         assert!(diagnostics.iter().all(|d| d.severity == Severity::Info));
         let duplicate = crate::linalg::EigenResult { values: vec![1.0, 1.0], vectors: vec![1.0, 0.0, 1.0, 0.0] };
-        assert!(check_dense_eigen(&identity, &identity, 2, &duplicate).unwrap_err().contains("modal_orthogonality"));
+        let error = check_dense_eigen(&identity, &identity, 2, &duplicate).unwrap_err();
+        assert!(error.contains("modal_orthogonality"), "{error}");
 
         let sparse = crate::linalg::CscMatrix::from_triplets(2, &[0, 1], &[0, 1], &[1.0, 1.0]);
         assert_eq!(check_sparse_eigen(&sparse, &sparse, &valid).unwrap().len(), 4);
-        assert!(check_sparse_eigen(&sparse, &sparse, &duplicate).unwrap_err().contains("modal_orthogonality"));
+        let error = check_sparse_eigen(&sparse, &sparse, &duplicate).unwrap_err();
+        assert!(error.contains("modal_orthogonality"), "{error}");
     }
 }
 

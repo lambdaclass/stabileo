@@ -1876,11 +1876,18 @@ mod r2 {
                     "ry":basis[dofs.global_dof(node.id,2).unwrap()]}));
             }
         }
+        let baseline = dedaliano_engine::solver::linear::solve_2d(solver).unwrap();
+        let length = (solver.nodes["2"].x - solver.nodes["1"].x)
+            .hypot(solver.nodes["2"].z - solver.nodes["1"].z) / 2.0;
+        let predictor_norm_squared = baseline.displacements.iter().map(|d| {
+            d.ux * d.ux + d.uz * d.uz + (length * d.ry) * (length * d.ry)
+        }).sum::<f64>();
         serde_json::json!({"dx":solver.nodes["2"].x-solver.nodes["1"].x,
             "dz":solver.nodes["2"].z-solver.nodes["1"].z,
             "e":solver.materials["1"].e,"a":solver.sections["1"].a,
             "tx":axis[tangent],"tz":axis[normal],"force":assembly.f[tangent],
             "forceNormSquared":assembly.f[..dofs.n_free].iter().map(|v|v*v).sum::<f64>(),
+            "predictorNormSquared":predictor_norm_squared,
             "freeDofs":free_dofs,"ds":input.initial_ds})
     }
 
@@ -1950,12 +1957,15 @@ mod r2 {
                 let displacement = d.iter().find(|d| d["nodeId"] == basis["nodeId"]).unwrap();
                 ["ux", "uz", "ry"]
                     .iter()
-                    .map(|key| basis[*key].as_f64().unwrap() * displacement[*key].as_f64().unwrap())
+                    .map(|key| {
+                        let weight = if *key == "ry" { l0 / 2.0 } else { 1.0 };
+                        (weight * basis[*key].as_f64().unwrap() * displacement[*key].as_f64().unwrap()).powi(2)
+                    })
                     .sum::<f64>()
-                    .powi(2)
             })
             .sum::<f64>();
-        let arc_squared = free_norm_squared + factor * factor * get("forceNormSquared");
+        assert!(get("predictorNormSquared") > 0.0);
+        let arc_squared = free_norm_squared / get("predictorNormSquared") + factor * factor;
         let ds_squared = get("ds").powi(2);
         assert!(ds_squared.is_finite() && ds_squared > 0.0);
         assert!(
