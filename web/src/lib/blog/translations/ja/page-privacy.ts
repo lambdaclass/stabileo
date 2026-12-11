@@ -128,7 +128,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "当社のサーバーはドイツにあります。欧州委員会はアルゼンチンが十分な保護水準を確保していると認めているため、Stabileo SAS への移転に追加の保護措置は必要ありません。Meta と Google は米国でデータを処理することがあり、EU-米国データプライバシーフレームワークの認証を受けています。TikTok は米国、マレーシア、シンガポールに、X は米国、アイルランド、および事業を展開するその他の国にデータを保存しており、いずれも標準契約条項に依拠しています。Meta ピクセルが収集するデータについては、Meta の Controller Addendum に基づき、Stabileo SAS と Meta Platforms Ireland が共同管理者となります。当社が TikTok に送信するデータの収集とそれによる測定については、TikTok の Jurisdiction Specific Terms に基づき、Stabileo SAS、TikTok Technology Limited（アイルランド）、TikTok Information Technologies UK Limited が共同管理者となります。TikTok が保有するデータに関する請求には、同社のプライバシーポリシー（tiktok.com/legal）に説明されているとおり、TikTok が対応します。X Internet Unlimited Company（アイルランド）は、当社が X に送信するデータを、自身のプライバシーポリシー（x.com/privacy）に基づき、独立した管理者として受け取ります。同ポリシーから、興味・関心に基づく X の広告をオプトアウトすることもできます。"
+      "t": "当社のサーバーはドイツにあります。欧州委員会はアルゼンチンが十分な保護水準を確保していると認めているため、Stabileo SAS への移転に追加の保護措置は必要ありません。Meta と Google は米国でデータを処理することがあり、EU-米国データプライバシーフレームワークの認証を受けています。TikTok は米国、マレーシア、シンガポールに、X は米国、アイルランド、および事業を展開するその他の国にデータを保存しており、いずれも標準契約条項に依拠しています。Meta ピクセルが収集するデータについては、Meta の Controller Addendum に基づき、Stabileo SAS と Meta Platforms Ireland が共同管理者となります。当社が TikTok に送信するデータの収集とそれによる測定については、TikTok の Jurisdiction Specific Terms に基づき、Stabileo SAS、TikTok Technology Limited（アイルランド）、TikTok Information Technologies UK Limited が共同管理者となります。TikTok は、ハッシュ化したメールアドレスを当社に代わって自社のユーザーと照合し、また、同社のプライバシーポリシー（tiktok.com/legal/page/eea/privacy-policy）に説明されているとおり、TikTok が保有するデータに関する請求に対応します。X Internet Unlimited Company（アイルランド）は、当社が送信する識別子を当社に代わって自社のユーザーと照合し、コンバージョンそのものは、自身のプライバシーポリシー（x.com/privacy）に基づき、独立した管理者として受け取ります。興味・関心に基づく X の広告は、help.x.com/en/safety-and-security/privacy-controls-for-tailored-ads からオプトアウトできます。"
     },
     {
       "k": "p",
