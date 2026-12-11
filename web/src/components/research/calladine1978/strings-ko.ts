@@ -16,7 +16,7 @@ export const ko: Strings = {
   observed: "측정값",
   tolerance: "허용 오차",
   checkNames: {
-    "count": "s와 m, 또는 3j − b − 6 = m − s가 계수와 맞지 않는 비틀림 각(150°, 140°, 160°)",
+    "count": "s와 m이 계수와 맞지 않는 비틀림 각(150°, 140°, 160°)",
     "engine-kinematics": "엔진의 기구학 해석이 다른 수의 기구를 세는 비틀림 각",
     "solver": "기구가 있는데 해석기가 풀거나, 없는데 거부하는 비틀림 각",
     "self-stress": "영공간에서 얻은 자기 응력과 닫힌 해",

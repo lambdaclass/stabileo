@@ -7,7 +7,7 @@ const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * b[i], 0)
 
 describe('Calladine 1978 case', () => {
   it('meets Maxwell’s count at every twist and loses one rank only at 150 degrees, as the native test found', () => {
-    for (const twist of [120, 140, 149, EQUILIBRIUM, 151, 160, 180]) {
+    for (const twist of [120, 140, 149, 149.5, EQUILIBRIUM, 150.5, 151, 160, 180]) {
       const c = count(prism(twist));
       expect(c.dof - c.bars).toBe(c.m - c.s);
       expect([c.s, c.m]).toEqual(twist === EQUILIBRIUM ? [1, 1] : [0, 0]);

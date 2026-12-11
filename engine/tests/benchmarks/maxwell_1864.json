@@ -1,6 +1,6 @@
 {
   "id": "maxwell-1864",
-  "description": "Pin-jointed plane frames against Maxwell's count: the rank of the equilibrium matrix gives the states of self-stress s and mechanisms m, with dof - b = m - s; the production solver solves exactly the frames with m = 0; a statically determinate frame's forces do not depend on EA; and a Pratt truss deflects as the Maxwell-Mohr virtual-work sum.",
+  "description": "Pin-jointed plane frames against Maxwell's count: the rank of the equilibrium matrix gives the states of self-stress s and mechanisms m, with dof - b = m - s; the production solver solves exactly the frames with m = 0; a statically determinate frame's forces do not depend on EA; and a Howe truss deflects as the Maxwell-Mohr virtual-work sum.",
   "material": { "e": 200000, "nu": 0.3 },
   "area": 0.002,
   "frames": {
