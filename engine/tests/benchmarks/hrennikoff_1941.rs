@@ -133,6 +133,7 @@ fn hrennikoff_framework_against_elasticity() {
     check("patch-traction", "uniform strain: edge reactions against sigma t height, largest relative error", pt, 1e-10);
     let meshes: Vec<(usize, usize)> = case["meshes"].as_array().unwrap().iter().map(|m| (m[0].as_u64().unwrap() as usize, m[1].as_u64().unwrap() as usize)).collect();
     let runs: Vec<(f64, f64)> = meshes.iter().map(|&(nx, ny)| tip(&b, nx, ny)).collect();
+    assert_eq!(runs.len(), 4, "the checks below name the 20 x 4 and 40 x 8 meshes as the last two of four");
     check("below-exact", "largest tip deflection over the exact one, every framework (stiffer than the plate: below 1)", runs.iter().map(|r| 1.0 + r.1).fold(0.0, f64::max), 1.0);
     check("tip-40x8", "tip deflection, 40 x 8 cells: relative error", runs[3].1.abs(), 2.5e-2);
     check("order", "|observed order - 2| of the tip error, 20 x 4 to 40 x 8", ((runs[2].1 / runs[3].1).log2() - 2.0).abs(), 0.15);

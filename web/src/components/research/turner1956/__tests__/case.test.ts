@@ -46,4 +46,16 @@ describe('Turner 1956 case', () => {
     expect(m.ni[8]).toBe(m.pl.length + 1);
     expect(m.ni[0]).toBe(m.n.length + 1);
   });
+
+  it('opens in the editor fully clamped, a difference from the exact edge below the error of each mesh offered', async () => {
+    const engine = await import('../../../../lib/engine/wasm-solver');
+    await engine.initSolver();
+    for (const mesh of benchmark.meshes as Mesh[]) {
+      const tipOn = (model: ReturnType<typeof input>) => (engine.solve3D(model) as unknown as { displacements: { nodeId: number; uy: number }[] }).displacements.find((d) => d.nodeId === grid(mesh).tip + 1)!.uy;
+      const clamped = input(mesh);
+      for (const s of clamped.supports.values()) { delete s.dx; delete s.dy; }
+      const exactEdge = tipOn(input(mesh));
+      expect(Math.abs(tipOn(clamped) - exactEdge), `${mesh}`).toBeLessThan(0.1 * Math.abs(exactEdge - exactTip));
+    }
+  });
 });

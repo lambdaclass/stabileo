@@ -11,7 +11,7 @@ export const pt: Strings = {
   octetTruss: "Octeto articulado",
   kelvinTruss: "Kelvin articulado",
   findingTitle: "O que saiu",
-  findingText: "O octeto continua rígido com nós articulados, e os nós rígidos somam só 0,04 % à rigidez: suas barras se esticam. Seu módulo cresce como ρ̄^1,0009, e E/(Eₛρ̄) tende a 0,1113 com o bloco crescendo, contra o 1/9 de Deshpande, Fleck e Ashby. A rede de Kelvin é um mecanismo com nós articulados, seu módulo cresce como ρ̄^1,998, e dobrar o momento de inércia das barras com a mesma área dobra sua rigidez enquanto a do octeto não se mexe: suas barras fletem. Com cerca de 0,1 % de densidade o octeto é umas seiscentas vezes mais rígido.",
+  findingText: "O octeto continua rígido com nós articulados, e os nós rígidos somam só 0,04 % à rigidez: suas barras se esticam. Seu módulo cresce como ρ̄^1,0009, e E/(Eₛρ̄) tende a 0,1113 com o bloco crescendo, contra o 1/9 de Deshpande, Fleck e Ashby. A rede de Kelvin é um mecanismo com nós articulados, seu módulo cresce como ρ̄^1,998, e dobrar o momento de inércia das barras com a mesma área dobra sua rigidez enquanto a do octeto não se mexe: suas barras fletem. Com cerca de 0,1 % de densidade o octeto é umas 240 vezes mais rígido.",
   checksTitle: "Controles",
   checksText: "Escritos pelo teste nativo do motor.",
   check: "Controle",

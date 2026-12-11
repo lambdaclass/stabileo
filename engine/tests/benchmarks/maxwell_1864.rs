@@ -107,13 +107,13 @@ fn maxwell_counting_and_virtual_work() {
         let r = rank(a);
         let (s, m) = (b - r, dof - r);
         let (ws, wm) = (v["s"].as_u64().unwrap() as usize, v["m"].as_u64().unwrap() as usize);
-        if s != ws || m != wm || dof as i64 - b as i64 != m as i64 - s as i64 { wrong_count += 1.0; }
+        if s != ws || m != wm { wrong_count += 1.0; }
         let solved = linear::solve_2d(&input(&f, e, &vec![area; b])).is_ok();
         if solved != (m == 0) { wrong_solver += 1.0; }
         println!("{name:>10}: j {} b {b} dof {dof} rank {r} s {s} m {m} solved {solved}", f.nodes.len());
         table.push(json!({"frame": name, "joints": f.nodes.len(), "bars": b, "dof": dof, "rank": r, "s": s, "m": m, "solved": solved}));
     }
-    check("count", "frames whose s and m from the rank differ from the expected ones, or break dof - b = m - s", wrong_count, 0.0);
+    check("count", "frames whose s and m from the rank differ from the expected ones", wrong_count, 0.0);
     check("solver", "frames the production solver solves although m > 0, or refuses although m = 0", wrong_solver, 0.0);
     let ea = |frame: &Frame, scale_bar: usize| {
         let mut areas = vec![area; frame.bars.len()];
@@ -123,7 +123,7 @@ fn maxwell_counting_and_virtual_work() {
     let pratt = frame(&case["frames"]["pratt"]);
     let (base, stiff) = ea(&pratt, 7);
     let change = base.iter().zip(&stiff).map(|(x, y)| (x - y).abs()).fold(0.0, f64::max) / base.iter().fold(0.0f64, |m, v| m.max(v.abs()));
-    check("determinate-ea", "Pratt truss: largest change of a bar force when one bar's EA is multiplied by 10, over the largest force", change, 1e-10);
+    check("determinate-ea", "Howe truss: largest change of a bar force when one bar's EA is multiplied by 10, over the largest force", change, 1e-10);
     let crossed = frame(&case["frames"]["crossed"]);
     let (cb, cs) = ea(&crossed, 4);
     let moved = cb.iter().zip(&cs).map(|(x, y)| (x - y).abs()).fold(0.0, f64::max) / cb.iter().fold(0.0f64, |m, v| m.max(v.abs()));
@@ -136,8 +136,8 @@ fn maxwell_counting_and_virtual_work() {
         n[k] * unit[k] * l / (e * 1000.0 * area)
     }).sum();
     let node = r.displacements.iter().find(|d| d.node_id == pratt.load.0 + 1).unwrap();
-    check("maxwell-mohr", "Pratt truss, loaded joint: engine deflection against sum of N n L / EA, relative difference", ((-node.uz - virtual_work) / virtual_work).abs(), 1e-10);
-    println!("Pratt deflection engine {:.9e} virtual work {:.9e}", -node.uz, virtual_work);
+    check("maxwell-mohr", "Howe truss, loaded joint: engine deflection against sum of N n L / EA, relative difference", ((-node.uz - virtual_work) / virtual_work).abs(), 1e-10);
+    println!("Howe deflection engine {:.9e} virtual work {:.9e}", -node.uz, virtual_work);
     if let Ok(path) = std::env::var("MAXWELL_VALIDATION_OUT") {
         let mut evidence: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         evidence["checks"] = Value::Array(checks);

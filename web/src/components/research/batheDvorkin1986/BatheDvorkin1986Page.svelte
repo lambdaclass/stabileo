@@ -58,7 +58,10 @@
     failed = false;
     try {
       const out: Solved[] = [];
-      for (const f of ['curved', 'mitc4'] as Family[]) for (const m of MESHES) out.push(await solve(problem, f, m));
+      for (const f of ['curved', 'mitc4'] as Family[]) for (const m of MESHES) {
+        if (id !== run) return;
+        out.push(await solve(problem, f, m));
+      }
       if (id !== run) return;
       rows = out;
     } catch {

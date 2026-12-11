@@ -11,7 +11,7 @@ export const pl: Strings = {
   octetTruss: "Oktet przegubowy",
   kelvinTruss: "Kelvin przegubowy",
   findingTitle: "Co wyszło",
-  findingText: "Oktet pozostaje sztywny z przegubami, a sztywne węzły dodają tylko 0,04 % sztywności: jego pręty się rozciągają. Jego moduł rośnie jak ρ̄^1,0009, a E/(Eₛρ̄) dąży do 0,1113 wraz ze wzrostem bloku, wobec 1/9 Deshpande’a, Flecka i Ashby’ego. Kratownica Kelvina z przegubami jest mechanizmem, jej moduł rośnie jak ρ̄^1,998, a podwojenie momentu bezwładności prętów przy tym samym polu podwaja jej sztywność, podczas gdy sztywność oktetu się nie zmienia: jej pręty się zginają. Przy gęstości ok. 0,1 % oktet jest około sześćset razy sztywniejszy.",
+  findingText: "Oktet pozostaje sztywny z przegubami, a sztywne węzły dodają tylko 0,04 % sztywności: jego pręty się rozciągają. Jego moduł rośnie jak ρ̄^1,0009, a E/(Eₛρ̄) dąży do 0,1113 wraz ze wzrostem bloku, wobec 1/9 Deshpande’a, Flecka i Ashby’ego. Kratownica Kelvina z przegubami jest mechanizmem, jej moduł rośnie jak ρ̄^1,998, a podwojenie momentu bezwładności prętów przy tym samym polu podwaja jej sztywność, podczas gdy sztywność oktetu się nie zmienia: jej pręty się zginają. Przy gęstości ok. 0,1 % oktet jest około 240 razy sztywniejszy.",
   checksTitle: "Testy",
   checksText: "Zapisuje je natywny test silnika.",
   check: "Test",

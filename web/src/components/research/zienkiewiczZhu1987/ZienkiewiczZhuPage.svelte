@@ -35,7 +35,8 @@
   const values = $derived(live ? live.local.map((v) => (v === null ? 0 : Math.log10(Math.max(v, 1e-3)))) : null);
   const top = $derived(values ? Math.max(...values, 1) : 1);
   const meshLabel = (m: number) => (problem === 'beam' ? `${5 * m} × ${m}` : `${3 * m * m}`);
-  const chosenAt = $derived(problem === 'corner' ? GRADES.reduce((best, g) => (native('corner', n, g).estimated < native('corner', n, best).estimated ? g : best), GRADES[0]) : 1);
+  const eta = (r: { estimated: number; stressNorm: number }) => r.estimated * r.stressNorm;
+  const chosenAt = $derived(problem === 'corner' ? GRADES.reduce((best, g) => (eta(native('corner', n, g)) < eta(native('corner', n, best)) ? g : best), GRADES[0]) : 1);
   const series = $derived.by(() => {
     const line = (name: string, color: string, g: number, key: 'true' | 'estimated') => ({
       name, color, markers: true,

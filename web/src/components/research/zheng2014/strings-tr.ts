@@ -11,7 +11,7 @@ export const tr: Strings = {
   octetTruss: "Mafsallı oktet",
   kelvinTruss: "Mafsallı Kelvin",
   findingTitle: "Ne çıktı",
-  findingText: "Oktet mafsallı düğümlerle de rijit kalır, rijit düğümler yalnızca %0,04 rijitlik ekler: çubukları uzar. Modülü ρ̄^1,0009 ile büyür ve blok büyüdükçe E/(Eₛρ̄) 0,1113’e yaklaşır; Deshpande, Fleck ve Ashby’nin değeri 1/9’dur. Kelvin kafesi mafsallarla bir mekanizmadır, modülü ρ̄^1,998 ile büyür ve aynı alanda çubukların atalet momentini iki katına çıkarmak rijitliğini iki katına çıkarırken oktetinki kıpırdamaz: çubukları eğilir. Yaklaşık %0,1 yoğunlukta oktet altı yüz kat kadar daha rijittir.",
+  findingText: "Oktet mafsallı düğümlerle de rijit kalır, rijit düğümler yalnızca %0,04 rijitlik ekler: çubukları uzar. Modülü ρ̄^1,0009 ile büyür ve blok büyüdükçe E/(Eₛρ̄) 0,1113’e yaklaşır; Deshpande, Fleck ve Ashby’nin değeri 1/9’dur. Kelvin kafesi mafsallarla bir mekanizmadır, modülü ρ̄^1,998 ile büyür ve aynı alanda çubukların atalet momentini iki katına çıkarmak rijitliğini iki katına çıkarırken oktetinki kıpırdamaz: çubukları eğilir. Yaklaşık %0,1 yoğunlukta oktet 240 kat kadar daha rijittir.",
   checksTitle: "Kontroller",
   checksText: "Motorun yerel testi tarafından yazılır.",
   check: "Kontrol",

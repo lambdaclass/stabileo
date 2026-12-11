@@ -11,7 +11,7 @@ export const de: Strings = {
   octetTruss: "Oktett gelenkig",
   kelvinTruss: "Kelvin gelenkig",
   findingTitle: "Was herauskam",
-  findingText: "Das Oktett bleibt mit Gelenkknoten steif, und biegesteife Knoten fügen nur 0,04 % Steifigkeit hinzu: seine Stäbe werden gedehnt. Sein Modul wächst wie ρ̄^1,0009, und E/(Eₛρ̄) strebt mit wachsendem Block gegen 0,1113, gegenüber 1/9 nach Deshpande, Fleck und Ashby. Das Kelvin-Gitter ist mit Gelenken ein Mechanismus, sein Modul wächst wie ρ̄^1,998, und das Verdoppeln des Flächenträgheitsmoments bei gleicher Fläche verdoppelt seine Steifigkeit, während sich die des Oktetts nicht rührt: Seine Stäbe biegen. Bei etwa 0,1 % Dichte ist das Oktett rund sechshundertmal steifer.",
+  findingText: "Das Oktett bleibt mit Gelenkknoten steif, und biegesteife Knoten fügen nur 0,04 % Steifigkeit hinzu: seine Stäbe werden gedehnt. Sein Modul wächst wie ρ̄^1,0009, und E/(Eₛρ̄) strebt mit wachsendem Block gegen 0,1113, gegenüber 1/9 nach Deshpande, Fleck und Ashby. Das Kelvin-Gitter ist mit Gelenken ein Mechanismus, sein Modul wächst wie ρ̄^1,998, und das Verdoppeln des Flächenträgheitsmoments bei gleicher Fläche verdoppelt seine Steifigkeit, während sich die des Oktetts nicht rührt: Seine Stäbe biegen. Bei etwa 0,1 % Dichte ist das Oktett rund 240-mal steifer.",
   checksTitle: "Prüfungen",
   checksText: "Vom nativen Test des Rechenkerns geschrieben.",
   check: "Prüfung",
