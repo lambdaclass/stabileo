@@ -73,12 +73,12 @@ class MutantsPlan(unittest.TestCase):
         del last[5]
         self.assertEqual(plan.pick(8, 3, last), [5, 0, 1])
 
-    def run_script(self, fake_gh):
+    def run_script(self, fake_gh, seconds=None):
         with tempfile.TemporaryDirectory() as directory:
             gh = pathlib.Path(directory) / 'gh'
             gh.write_text(fake_gh)
             gh.chmod(0o755)
-            env = {**os.environ, 'PATH': f'{directory}:{os.environ["PATH"]}', 'GH_REPO': 'o/r'}
+            env = {**os.environ, 'PATH': f'{directory}:{os.environ["PATH"]}', 'GH_REPO': 'o/r', **({'MUTANTS_PLAN_SECONDS': seconds} if seconds else {})}
             return subprocess.run(['python3', '-I', str(SCRIPT), '8', '3', '0'], env=env, capture_output=True, text=True, check=True)
 
     def test_markers_of_another_total_or_expired_do_not_count(self):
@@ -108,6 +108,22 @@ class MutantsPlan(unittest.TestCase):
         result = self.run_script('#!/bin/sh\nexit 1\n')
         self.assertEqual(json.loads(result.stdout), plan.rotation(8, 3, 0))
         self.assertIn('::warning title=Mutants rotation::', result.stderr)
+
+
+    def slow_gh(self, runs, seconds):
+        listed = json.dumps([{'workflow_runs': [{'id': i, 'created_at': '2026-11-02T05:00:00Z'} for i in range(1, runs + 1)]}])
+        marker = json.dumps([{'artifacts': [{'name': 'mutants-done-0-of-8', 'expired': False, 'created_at': '2026-11-01T00:00:00Z'}]}])
+        return f"#!/bin/sh\ncase \"$*\" in *workflows/nightly.yml/runs*) echo '{listed}' ;; *) sleep {seconds}; case \"$*\" in *runs/1/artifacts*) echo '{marker}' ;; *) echo '[]' ;; esac ;; esac\n"
+
+    def test_a_history_too_slow_to_read_falls_back_to_the_rotation_instead_of_outlasting_the_job(self):
+        result = self.run_script(self.slow_gh(2, 4), seconds='1')
+        self.assertEqual(json.loads(result.stdout), plan.rotation(8, 3, 0))
+        self.assertIn('::warning title=Mutants rotation::', result.stderr)
+
+    def test_the_runs_are_read_side_by_side(self):
+        result = self.run_script(self.slow_gh(12, 1), seconds='12')
+        self.assertEqual(json.loads(result.stdout), [1, 2, 3])
+        self.assertNotIn('::warning', result.stderr)
 
 
 if __name__ == '__main__':
