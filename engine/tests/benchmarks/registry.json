@@ -3167,7 +3167,7 @@
       ],
       "quantities": [
         {
-          "quantity": "Deflection of the Pratt truss's loaded joint by Maxwell's virtual-work sum N n L / EA",
+          "quantity": "Deflection of the Howe truss's loaded joint by Maxwell's virtual-work sum N n L / EA",
           "unit": "m",
           "references": [
             {

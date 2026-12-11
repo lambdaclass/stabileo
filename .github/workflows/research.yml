@@ -449,7 +449,7 @@ jobs:
           python3 -I research/tools/compare_evidence.py research/benchmarks/hrennikoff-1941/results/stabileo_results.json "$RUNNER_TEMP/hrennikoff-replay.json"
       - name: Maxwell 1864 exact ranks match the shared frames
         run: |
-          python3 research/benchmarks/maxwell-1864/reference.py
+          python3 -I research/benchmarks/maxwell-1864/reference.py
           git diff --exit-code research/benchmarks/maxwell-1864/reference-results/counts.json
       - name: Maxwell 1864 production truss solver checks match the committed VALIDATION.json
         run: |
