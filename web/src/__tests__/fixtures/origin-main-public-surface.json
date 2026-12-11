@@ -63,6 +63,7 @@
     "/research/benchmarks/maxwell-1864",
     "/research/benchmarks/menun-der-kiureghian-1998",
     "/research/benchmarks/menun-der-kiureghian-2000",
+    "/research/benchmarks/michell-1904",
     "/research/benchmarks/navier-plate",
     "/research/benchmarks/newmark-1959",
     "/research/benchmarks/plastic-collapse",
@@ -207,7 +208,8 @@
     "/research/benchmarks/zienkiewicz-zhu-1987",
     "/research/benchmarks/kane-2014",
     "/research/benchmarks/zheng-2014",
-    "/research/benchmarks/schek-1974"
+    "/research/benchmarks/schek-1974",
+    "/research/benchmarks/michell-1904"
   ],
   "researchLocales": {
     "/research": [
@@ -658,6 +660,16 @@
       "zh"
     ],
     "/research/benchmarks/schek-1974": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/michell-1904": [
       "en",
       "es",
       "pt",
