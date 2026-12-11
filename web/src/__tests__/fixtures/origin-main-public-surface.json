@@ -56,6 +56,7 @@
     "/research/benchmarks/der-kiureghian-neuenhofer-1992",
     "/research/benchmarks/hrennikoff-1941",
     "/research/benchmarks/igusa-der-kiureghian-1985",
+    "/research/benchmarks/kane-2014",
     "/research/benchmarks/lee-frame-1968",
     "/research/benchmarks/macneal-harder-1985",
     "/research/benchmarks/mattiasson-elastica",
@@ -201,7 +202,8 @@
     "/research/benchmarks/bathe-dvorkin-1986",
     "/research/benchmarks/chapelle-1998",
     "/research/benchmarks/bathe-2000",
-    "/research/benchmarks/zienkiewicz-zhu-1987"
+    "/research/benchmarks/zienkiewicz-zhu-1987",
+    "/research/benchmarks/kane-2014"
   ],
   "researchLocales": {
     "/research": [
@@ -622,6 +624,16 @@
       "zh"
     ],
     "/research/benchmarks/zienkiewicz-zhu-1987": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/kane-2014": [
       "en",
       "es",
       "pt",
