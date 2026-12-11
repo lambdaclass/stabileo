@@ -2396,16 +2396,22 @@
    "code": [],
    "data": [],
    "methods": [
-    "shear deformation",
-    "beam vibration"
+    "modal analysis",
+    "shear-deformable frame elements",
+    "rotary inertia"
    ],
    "dependencies": [],
    "complexity": "low",
-   "relevance": "Exercises Stabileo's shear-deformable Timoshenko frame elements and their modal response.",
-   "status": "proposed",
+   "relevance": "A simply supported beam meshed with the production shear-deformable frame elements, with rotary inertia as nodal mass, against the closed-form Timoshenko frequencies; the corrections for shear and rotary inertia are measured separately. Not the paper's own numbers.",
+   "status": "numerically-validated",
+   "stage": "first-version",
    "reproduced_published_results": false,
-   "benchmarks": [],
-   "implementation": null,
+   "benchmarks": [
+    "simply supported beam, modes 1 to 5, L/h 4 to 32",
+    "shear and rotary-inertia corrections"
+   ],
+   "implementation": "benchmarks/timoshenko-1921",
+   "page": "web/src/components/research/timoshenko1921/TimoshenkoPage.svelte",
    "contacts": []
   },
   {

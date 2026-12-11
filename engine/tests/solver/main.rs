@@ -57,6 +57,8 @@ mod tower_fixture_test;
 
 #[path = "../benchmarks/cqc_1981.rs"]
 mod cqc_1981;
+#[path = "../benchmarks/timoshenko_1921.rs"]
+mod timoshenko_1921;
 #[path = "../benchmarks/der_kiureghian_1981.rs"]
 mod der_kiureghian_1981;
 #[path = "../benchmarks/der_kiureghian_neuenhofer_1992.rs"]

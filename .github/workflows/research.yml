@@ -494,6 +494,37 @@ jobs:
       - name: Test shell measurement, projection and editor handoff
         run: nix develop -c sh -c 'cd web && npx vitest run src/components/research/shell1985'
 
+  classics-benchmarks:
+    if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
+    name: Classic papers on the production engine
+    runs-on: ${{ vars.STABILEO_SELF_HOSTED == 'true' && (github.event_name == 'merge_group' && fromJSON('["self-hosted","stabileo"]') || (github.ref == 'refs/heads/main' && github.event_name != 'schedule') && (vars.STABILEO_PR_POOL == 'true' && fromJSON('["self-hosted","stabileo-pr"]') || fromJSON('["self-hosted","stabileo"]'))) || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - name: Clear sparse checkout state from earlier jobs
+        working-directory: ${{ github.workspace }}
+        run: rm -f .git/index.lock .git/config.lock .git/info/sparse-checkout .git/config.worktree && if [ -f .git/config ]; then git config --file .git/config --unset-all core.sparseCheckout || [ $? -eq 5 ]; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - if: runner.environment == 'github-hosted'
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        continue-on-error: true
+      - name: Prepare Nix shell (infrastructure retries)
+        run: |
+          .github/scripts/retry-infra.sh nix develop --command true
+      - name: Timoshenko 1921 shared reference matches the closed form
+        run: |
+          python3 -I research/benchmarks/timoshenko-1921/reference.py
+          git diff --exit-code -- research/benchmarks/timoshenko-1921/reference-results
+      - name: Timoshenko 1921 production frame and modal checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/timoshenko-1921/VALIDATION.json "$RUNNER_TEMP/timoshenko-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/timoshenko-committed.json" > research/benchmarks/timoshenko-1921/VALIDATION.json
+          TIMOSHENKO_VALIDATION_OUT="$PWD/research/benchmarks/timoshenko-1921/VALIDATION.json" TIMOSHENKO_REPLAY_OUTPUT="$RUNNER_TEMP/timoshenko-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver timoshenko_1921 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/timoshenko-1921/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/timoshenko-committed.json" research/benchmarks/timoshenko-1921/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/timoshenko-1921/results/stabileo_results.json "$RUNNER_TEMP/timoshenko-replay.json"
+
   der-kiureghian:
     if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
     name: Der Kiureghian response spectrum benchmarks (native and WASM)

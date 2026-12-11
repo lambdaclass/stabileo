@@ -59,6 +59,7 @@
     "/research/benchmarks/riks-crisfield",
     "/research/benchmarks/shell-obstacle-course",
     "/research/benchmarks/smeby-der-kiureghian-1985",
+    "/research/benchmarks/timoshenko-1921",
     "/research/benchmarks/wang-der-kiureghian-2014",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
@@ -175,7 +176,8 @@
     "/research/benchmarks/pozzi-der-kiureghian-2015",
     "/research/benchmarks/igusa-der-kiureghian-1985",
     "/research/benchmarks/wang-der-kiureghian-2014",
-    "/research/benchmarks/smeby-der-kiureghian-1985"
+    "/research/benchmarks/smeby-der-kiureghian-1985",
+    "/research/benchmarks/timoshenko-1921"
   ],
   "researchLocales": {
     "/research": [
@@ -466,6 +468,16 @@
       "zh"
     ],
     "/research/benchmarks/smeby-der-kiureghian-1985": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/timoshenko-1921": [
       "en",
       "es",
       "pt",
