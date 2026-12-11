@@ -123,7 +123,8 @@ export function pairsCloserThan(points: ReadonlyArray<{ x: number; y: number; z?
   const pairs: Array<[number, number]> = [];
   const cell = 2 * within;
   let gridded = cell > 0 && Number.isFinite(cell);
-  for (let i = 0; gridded && i < n; i++) gridded = Number.isSafeInteger(Math.floor(x[i] / cell) - 1) && Number.isSafeInteger(Math.floor(y[i] / cell) - 1) && Number.isSafeInteger(Math.floor(z[i] / cell) - 1);
+  const numbered = (v: number) => { const c = Math.floor(v / cell); return Number.isSafeInteger(c - 1) && Number.isSafeInteger(c + 1); };
+  for (let i = 0; gridded && i < n; i++) gridded = numbered(x[i]) && numbered(y[i]) && numbered(z[i]);
   if (!gridded) {
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (closer(i, j)) pairs.push([i, j]);
     return pairs;
@@ -140,11 +141,15 @@ export function pairsCloserThan(points: ReadonlyArray<{ x: number; y: number; z?
   for (let i = 0; i < n; i++) {
     const [cx, cy, cz] = at[i];
     const found: number[] = [];
+    let ordered = true;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
       const held = cells.get(`${cx + a},${cy + b},${cz + c}`);
-      if (held) for (const j of held) if (j > i && closer(i, j)) found.push(j);
+      if (held) for (const j of held) if (j > i && closer(i, j)) {
+        if (found.length && j < found[found.length - 1]) ordered = false;
+        found.push(j);
+      }
     }
-    found.sort((p, q) => p - q);
+    if (!ordered) found.sort((p, q) => p - q);
     for (const j of found) pairs.push([i, j]);
   }
   return pairs;

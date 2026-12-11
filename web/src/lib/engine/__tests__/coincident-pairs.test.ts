@@ -52,6 +52,7 @@ describe('pairsCloserThan', () => {
     ['a coordinate that is not a number', [{ x: 0, y: 0 }, { x: NaN, y: 0 }, { x: 1e-4, y: 0 }, { x: NaN, y: 0 }]],
     ['an infinite coordinate', [{ x: 0, y: 0 }, { x: Infinity, y: 0 }, { x: 1e-4, y: 0 }, { x: Infinity, y: 0 }]],
     ['a coordinate too large for a cell number', [{ x: 1e300, y: 0 }, { x: 1e300, y: 0 }, { x: 0, y: 0 }, { x: 1e-4, y: 0 }]],
+    ['a cell number whose neighbour is not a number of its own', [{ x: 2 ** 53 * 2e-3, y: 0 }, { x: 2 ** 53 * 2e-3, y: 0 }, { x: -(2 ** 53) * 2e-3, y: 0 }, { x: -(2 ** 53) * 2e-3, y: 0 }]],
   ] as Array<[string, P[]]>)('answers as the nested loops with %s', (_, points) => {
     expect(pairsCloserThan(points, 1e-3)).toEqual(nested(points, 1e-3));
   });
@@ -59,6 +60,13 @@ describe('pairsCloserThan', () => {
   it.each([0, -1, NaN, Infinity])('answers as the nested loops for a limit of %f', (within) => {
     const points = cloud(60, 9, 0.01);
     expect(pairsCloserThan(points, within)).toEqual(nested(points, within));
+  });
+
+  it('gives each pair once for many points at one place', () => {
+    const points: P[] = Array.from({ length: 300 }, (_, i) => ({ x: 4, y: i % 2 ? 7 : 7.0000001, z: 1 }));
+    const found = pairsCloserThan(points, 1e-3);
+    expect(found.length).toBe(300 * 299 / 2);
+    expect(found).toEqual(nested(points, 1e-3));
   });
 
   it('reads each point once, however many there are', () => {
