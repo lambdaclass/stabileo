@@ -23,7 +23,7 @@ test('the force densities give the native free edges, the exact hypar and the me
   await app.getByRole('radio', { name: '20 q', exact: true }).click();
   await expect(dd).toHaveText('0.04464', { timeout: 60_000 }); // slow-ok: one solve.
   await app.getByRole('radio', { name: 'Saddle' }).click();
-  await expect(dd).toHaveText(/^0$|× 10⁻(1[2-9]|2\d)$/, { timeout: 60_000 }); // slow-ok: one solve.
+  await expect(dd).toHaveText(/^0$|× 10⁻(¹[²³⁴⁵⁶⁷⁸⁹]|²[⁰¹²³⁴⁵⁶⁷⁸⁹])$/, { timeout: 60_000 }); // slow-ok: one solve.
   await app.getByRole('radio', { name: 'Hanging membrane' }).click();
   await expect(dd).toHaveText('0.072783 (membrane 0.073671)', { timeout: 60_000 }); // slow-ok: one solve.
   const popupPromise = page.waitForEvent('popup');
