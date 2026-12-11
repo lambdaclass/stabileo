@@ -27,7 +27,7 @@
 
   const aiEnabled = $derived(aiKeys.active !== null || aiBackendConfigured);
   let showKeySettings = $state(false);
-  const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI' } as const;
+  const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI', deepseek: 'DeepSeek', kimi: 'Kimi' } as const;
 
   type AiTab = 'review' | 'explain' | 'query' | 'build';
   let activeTab = $state<AiTab>('build');

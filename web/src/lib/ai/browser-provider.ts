@@ -12,7 +12,7 @@ import type {
 } from './client';
 import { uiStore } from '../store';
 import { axesStore } from '../axes/axes.svelte';
-import type { AiCredentials } from './keys.svelte';
+import { isOpenAICompatibleProvider, type AiCredentials } from './keys.svelte';
 import { t } from '../i18n';
 import { is3DWorkspace } from '../utils/workspace';
 import {
@@ -46,10 +46,15 @@ import { AiProviderError, withoutKey, type LlmProvider, type LlmRequest, type Ll
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
   if (creds.provider === 'openai') return (await import('./providers/openai')).openaiProvider;
+  if (isOpenAICompatibleProvider(creds.provider)) {
+    return (await import('./providers/openai-compatible')).createOpenAICompatibleProvider({
+      baseUrl: creds.baseUrl ?? '', model: creds.model ?? '',
+    });
+  }
   return (await import('./providers/anthropic')).anthropicProvider;
 }
 
-async function complete(creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
+export async function completeLlm(creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
   const provider = await providerFor(creds);
   try {
     return await provider.complete(creds.apiKey, req);
@@ -151,7 +156,7 @@ export async function reviewModel(
     ? `## Solver Run Artifact\n\n\`\`\`json\n${artifactJson}\n\`\`\`\n\n## User Notes\n\n${context}`
     : `## Solver Run Artifact\n\n\`\`\`json\n${artifactJson}\n\`\`\``;
   checkPromptSize(system, user);
-  const resp = await complete(creds, {
+  const resp = await completeLlm(creds, {
     system,
     messages: [{ role: 'user', content: user }],
     maxTokens: 16000,
@@ -171,7 +176,7 @@ export async function explainDiagnostic(
   const system = explainSystemPrompt(sanitizeLocale(locale)) + userAxesSection(axesStore.frame, uiStore.analysisMode, 'The diagnostic');
   let details = `Diagnostic code: ${promptLabel(code)}\nSeverity: ${promptLabel(severity)}`;
   if (message !== undefined) details += `\nMessage: ${message}`;
-  const resp = await complete(creds, {
+  const resp = await completeLlm(creds, {
     system,
     messages: [{ role: 'user', content: details }],
     maxTokens: 8000,
@@ -206,7 +211,7 @@ export async function interpretResults(
     if (modelInfo.structureType !== undefined) user += `- Structure type: ${promptLabel(modelInfo.structureType)}\n`;
   }
   checkPromptSize(system, user);
-  const resp = await complete(creds, {
+  const resp = await completeLlm(creds, {
     system,
     messages: [{ role: 'user', content: user }],
     maxTokens: 8000,
@@ -275,7 +280,7 @@ export async function buildModel(
   const system = buildSystemPrompt(sanitizeLocale(locale), mode, modelContext, current, axesStore.frame, pro);
   const conversation = buildConversation(description, messages, solverDiagnostics, opts.images);
   checkPromptSize(system, conversation.map((m) => m.content).join(''));
-  const resp = await complete(creds, {
+  const resp = await completeLlm(creds, {
     system,
     messages: conversation,
     maxTokens: 32000,

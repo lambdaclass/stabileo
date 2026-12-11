@@ -8,6 +8,7 @@
   import { SHOWN_PRO_EXAMPLES } from '../../lib/pro/example-catalog';
   import { loadProExample } from '../../lib/pro/load-pro-example';
   import ExamplePreview from './ExamplePreview.svelte';
+  import { gt } from '../../lib/project-guide/copy';
 
   let { mode, onShow }: { mode: 'basico' | 'pro'; onShow?: () => void } = $props();
 
@@ -61,6 +62,7 @@
       {/each}
     </div>
     <div class="start-links">
+      <button class="start-link" onclick={() => window.dispatchEvent(new CustomEvent('stabileo-open-guide'))} data-testid="start-guide">{gt('start')} →</button>
       <button class="start-link" onclick={() => examplesUi.open('examples', shelf)} data-testid="start-all-examples">{t('appShell.startAllExamples')} →</button>
       <button class="start-link" onclick={() => examplesUi.open('tutorials')} data-testid="start-tutorials">{t('appShell.tutorials')} →</button>
       <span class="start-spacer"></span>
@@ -125,6 +127,8 @@
   .start-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .start-link { background: none; border: none; padding: 0; color: var(--st-accent); font: inherit; font-size: 0.76rem; cursor: pointer; }
   .start-link:hover { text-decoration: underline; }
+  .start-link[data-testid=start-guide] { padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--st-accent) 42%, var(--st-hair-strong)); border-radius: 5px; background: color-mix(in srgb, var(--st-accent) 14%, var(--st-surface-2)); color: var(--st-accent); font-weight: 600; }
+  .start-link[data-testid=start-guide]:hover { background: color-mix(in srgb, var(--st-accent) 22%, var(--st-surface-2)); text-decoration: none; }
   .start-spacer { flex: 1; }
   .start-off { background: none; border: none; padding: 0; color: var(--st-text-3); font: inherit; font-size: 0.7rem; cursor: pointer; }
   .start-off:hover { color: var(--st-text-2); text-decoration: underline; }

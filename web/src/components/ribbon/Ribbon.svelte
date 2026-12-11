@@ -13,6 +13,7 @@
   import PhoneViewButton from '../shell/PhoneViewButton.svelte';
   import { runSolve } from '../../lib/actions/solve';
   import { TOOL_KEY_MAP, TOOL_DATA_TAB } from '../../lib/tool-keys';
+  import ProjectGuideDialog from '../ProjectGuideDialog.svelte';
 
   /**
    * Ribbon toolbar.
@@ -57,6 +58,12 @@
     activeDataTab?: string;
   };
   let { onOpenPanel, activePanel, activeDataTab }: Props = $props();
+  let guideOpen = $state(false);
+  $effect(() => {
+    const openGuide = () => (guideOpen = true);
+    window.addEventListener('stabileo-open-guide', openGuide);
+    return () => window.removeEventListener('stabileo-open-guide', openGuide);
+  });
 
   /* Basic's exports, the ones its project panel offers, started from the ribbon. */
   const BASIC_EXPORTS = [
@@ -231,6 +238,7 @@
          */
         { id: 'move', icon: 'move', labelKey: 'move.title', panel: 'move' },
         { id: 'select', icon: 'select', labelKey: 'ribbon.selection', panel: 'selection' },
+        { id: 'guide', icon: 'robot', label: 'GuIA', action: () => (guideOpen = true) },
       ],
     },
     /*
@@ -728,6 +736,7 @@
   {@const on = !c.enabled || c.enabled()}
   <button
     class="rb-cmd"
+    class:rb-guide={c.id === 'guide'}
     class:active={isActive(c)}
     class:go={c.id === 'solve'}
     class:labelled
@@ -878,6 +887,7 @@
 {/if}
 
 <svelte:window onpointerdown={(e) => { if (exportOpen && !(e.target as Element).closest?.('.rb-export, .rb-export-list')) exportOpen = false; }} onkeydown={(e) => { if (exportOpen && e.key === 'Escape') exportOpen = false; }} />
+<ProjectGuideDialog bind:open={guideOpen} />
 
 <style>
   .ribbon {
@@ -1379,5 +1389,16 @@
       .rb-pop-row .rb-cmd.labelled .rb-label-short { display: block; }
     }
   }
+  .rb-cmd.rb-guide {
+    margin: 2px 5px;
+    padding-inline: 12px;
+    border: 1px solid color-mix(in srgb, var(--st-accent) 42%, var(--st-hair-strong));
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--st-accent) 14%, var(--st-surface-2));
+    color: var(--st-accent);
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--st-accent) 10%, transparent);
+    font-weight: 700;
+  }
+  .rb-cmd.rb-guide:hover { background: color-mix(in srgb, var(--st-accent) 22%, var(--st-surface-2)); }
 
 </style>
