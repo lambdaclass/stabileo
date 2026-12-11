@@ -16,7 +16,7 @@ export const de: Strings = {
   observed: "Beobachtet",
   tolerance: "Toleranz",
   checkNames: {
-    "count": "Verdrehungen (150°, 140°, 160°), deren s und m oder 3j − b − 6 = m − s nicht zur Abzählung passen",
+    "count": "Verdrehungen (150°, 140°, 160°), deren s und m nicht zur Abzählung passen",
     "engine-kinematics": "Verdrehungen, bei denen die kinematische Analyse des Rechenkerns eine andere Zahl von Mechanismen findet",
     "solver": "Verdrehungen, die der Löser mit Mechanismus löst oder ohne ihn zurückweist",
     "self-stress": "Eigenspannung aus dem Nullraum gegen die geschlossene Lösung",

@@ -460,7 +460,7 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/maxwell-committed.json" research/benchmarks/maxwell-1864/VALIDATION.json
       - name: Calladine 1978 closed-form self-stress matches the shared prism
         run: |
-          python3 research/benchmarks/calladine-1978/reference.py
+          python3 -I research/benchmarks/calladine-1978/reference.py
           git diff --exit-code research/benchmarks/calladine-1978/reference-results/closed-form.json
       - name: Calladine 1978 production 3D truss checks match the committed VALIDATION.json
         run: |
