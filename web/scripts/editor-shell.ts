@@ -26,6 +26,12 @@ export function editorFiles(bundle: OutputBundle): { js: string[]; css: string[]
 const bytes = (item: OutputChunk | OutputAsset): number =>
   item.type === 'chunk' ? Buffer.byteLength(item.code) : typeof item.source === 'string' ? Buffer.byteLength(item.source) : item.source.byteLength;
 
+/** The editor's page from the landing's: the same head without the link naming the homepage as this page's address, plus the editor's files. */
+export function editorShell(landing: string, links: string): string {
+  const head = landing.split('\n').filter((line) => !line.includes('rel="canonical"')).join('\n');
+  return head.replace('</head>', () => `    ${links}\n  </head>`);
+}
+
 /**
  * `app.html`: the page shell for the editor's addresses, which starts downloading the application
  * with the entry instead of after it, and lists those files and their sizes for the loading card.
@@ -50,7 +56,7 @@ export function editorShellPlugin(): Plugin {
         ...files.css.map((file) => `<link rel="preload" as="style" href="${base}${file}">`),
         `<script type="application/json" id="editor-chunks">${manifest}</script>`,
       ].join('\n    ');
-      this.emitFile({ type: 'asset', fileName: 'app.html', source: shell.source.replace('</head>', `    ${links}\n  </head>`) });
+      this.emitFile({ type: 'asset', fileName: 'app.html', source: editorShell(shell.source, links) });
       this.emitFile({ type: 'asset', fileName: 'editor-chunks.json', source: manifest });
     },
   };
