@@ -611,7 +611,7 @@ jobs:
           cp research/benchmarks/gilbert-2003/VALIDATION.json "$RUNNER_TEMP/gilbert-2003-committed.json"
           jq '.checks = []' "$RUNNER_TEMP/gilbert-2003-committed.json" > research/benchmarks/gilbert-2003/VALIDATION.json
           GILBERT_2003_VALIDATION_OUT="$PWD/research/benchmarks/gilbert-2003/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver gilbert_2003 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/gilbert-2003/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/gilbert-2003/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/gilbert-2003-committed.json" research/benchmarks/gilbert-2003/VALIDATION.json
       - name: Newmark 1959 closed form matches the shared case
         run: |

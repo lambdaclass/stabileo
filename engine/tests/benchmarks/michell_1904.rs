@@ -100,14 +100,18 @@ pub fn interior_point_with(cols: &[Vec<(usize, f64)>], b: &[f64], sparse: bool) 
         let pinf = rp.iter().map(|v| v.abs()).fold(0.0, f64::max) / bnorm;
         let dinf = rd.iter().map(|v| v.abs()).fold(0.0, f64::max);
         let gap = (primal - dual).abs() / (1.0 + primal.abs());
-        // Degenerate ground structures stall near a gap of 1e-9 to 1e-8 as the normal equations lose
-        // accuracy; the looser gap is accepted only once the iteration has run long.
-        if pinf < 1e-9 && dinf < 1e-10 && (gap < 1e-9 || (it >= 60 && gap < 1e-8)) { return Some((x, y, it)); }
-        // Near the optimum the normal equations can lose so much accuracy that the iterates drift
-        // away again: keep the best one and return it once 25 iterations bring no improvement.
-        let merit = pinf.max(dinf).max(gap);
-        if best.as_ref().map_or(true, |b| merit < b.0) { best = Some((merit, (x.clone(), y.clone(), it))); stale = 0; } else { stale += 1; }
-        if stale >= 25 { return best.filter(|b| b.0 < 1e-6).map(|b| b.1); }
+        if !sparse {
+            if pinf < 1e-10 && dinf < 1e-10 && gap < 1e-10 { return Some((x, y, it)); }
+        } else {
+            // Degenerate ground structures stall near a gap of 1e-9 to 1e-8 as the normal equations lose
+            // accuracy; the looser gap is accepted only once the iteration has run long.
+            if pinf < 1e-9 && dinf < 1e-10 && (gap < 1e-9 || (it >= 60 && gap < 1e-8)) { return Some((x, y, it)); }
+            // Near the optimum the iterates can drift away again: keep the best one and return it once
+            // 25 iterations bring no improvement, only if it meets the looser test above.
+            let merit = pinf.max(dinf).max(gap);
+            if best.as_ref().map_or(true, |b| merit < b.0) { best = Some((merit, (x.clone(), y.clone(), it))); stale = 0; } else { stale += 1; }
+            if stale >= 25 { return best.filter(|b| b.0 < 1e-8).map(|b| b.1); }
+        }
         let d: Vec<f64> = (0..n).map(|j| x[j] / s[j]).collect();
         let mut mat = vec![];
         let mut factor = None;
@@ -119,7 +123,7 @@ pub fn interior_point_with(cols: &[Vec<(usize, f64)>], b: &[f64], sparse: bool) 
             for i in 0..m { ri.push(i); ci.push(i); vi.push(1e-14 * top); }
             let a = CscMatrix::from_triplets(m, &ri, &ci, &vi);
             let sym = symbolic.get_or_insert_with(|| std::rc::Rc::new(symbolic_cholesky(&a))).clone();
-            let Some(f) = numeric_cholesky(&sym, &a) else { return best.filter(|b| b.0 < 1e-6).map(|b| b.1) };
+            let Some(f) = numeric_cholesky(&sym, &a) else { return best.filter(|b| b.0 < 1e-8).map(|b| b.1) };
             factor = Some(f);
         } else {
             mat = vec![0.0; m * m];
@@ -150,7 +154,7 @@ pub fn interior_point_with(cols: &[Vec<(usize, f64)>], b: &[f64], sparse: bool) 
         for j in 0..n { x[j] += ap * dx[j]; s[j] += ad * ds[j]; }
         for i in 0..m { y[i] += ad * dy[i]; }
     }
-    best.filter(|b| b.0 < 1e-6).map(|b| b.1)
+    best.filter(|b| b.0 < 1e-8).map(|b| b.1)
 }
 
 pub fn ground_columns(g: &Ground, r: &Rows, use_bars: &[usize]) -> Vec<Vec<(usize, f64)>> {
@@ -264,7 +268,7 @@ fn michell_three_point() {
         last = Some((p, v, forces, dual));
     }
     assert_eq!(simplex_runs, 2, "the simplex comparison names the 1/2 and 1/3 ground structures");
-    check("simplex-agrees", "ground structures of 1/2 and 1/3: relative difference between the interior point and the engine's own simplex", simplex_gap, 1e-8);
+    check("simplex-agrees", "ground structures of 1/2 and 1/3: relative difference between the interior point and the engine's own simplex", simplex_gap, 1e-9);
     check("upper-bound", "ground structures whose optimum falls below Michell's (1 + pi/2) P a / sigma", below, 0.0);
     let (p, v, forces, dual) = last.unwrap();
     check("converges", "finest ground structure (h = 1/16): relative excess over (1 + pi/2) P a / sigma", v / exact - 1.0, 0.01);
