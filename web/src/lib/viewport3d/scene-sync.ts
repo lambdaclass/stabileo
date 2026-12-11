@@ -843,14 +843,30 @@ export function loadsSignature(project2D: boolean): string {
     uiStore.unitSystem, JSON.stringify(displayUnits.decimals), uiStore.loadArrowScale,
   ];
   if (unifiedPlates()) parts.push(platesAsPieces() ? 1 : 0, modelStore.modelVersion);
+  const once = <T,>(read: () => T) => { let got = false, value: T; return () => { if (!got) { value = read(); got = true; } return value!; }; };
+  const nodes = once(() => modelStore.nodes), elements = once(() => modelStore.elements), sections = once(() => modelStore.sections);
+  const quads = once(() => modelStore.quads), plates = once(() => modelStore.plates), axisConvention = once(() => uiStore.axisConvention3D);
+  const placed = new Map<number, string>();
   const np = (id: number | undefined): string => {
-    const n = id != null ? modelStore.nodes.get(id) : undefined;
-    return n ? `${n.x},${n.y},${n.z ?? 0}` : '_';
+    if (id == null) return '_';
+    let at = placed.get(id);
+    if (at === undefined) {
+      const n = nodes().get(id);
+      at = n ? `${n.x},${n.y},${n.z ?? 0}` : '_';
+      placed.set(id, at);
+    }
+    return at;
   };
   const positions = (ids: readonly number[]) => JSON.stringify(ids.map(np));
+  const colours = new Map<number, string>();
+  const colour = (caseId: number): string => {
+    let c = colours.get(caseId);
+    if (c === undefined) { c = modelStore.getLoadCaseColor(caseId); colours.set(caseId, c); }
+    return c;
+  };
   for (const load of modelStore.loads) {
     const d = load.data as unknown as Record<string, number | undefined>;
-    parts.push(load.type, JSON.stringify(d), modelStore.getLoadCaseColor((d.caseId as number) ?? 1));
+    parts.push(load.type, JSON.stringify(d), colour((d.caseId as number) ?? 1));
     // Every drawing placed by nodes holds their positions, or it stays where a moved node left it:
     // a tendon (its profile also along the member's z, so the roll and section rotation), a
     // member's temperature, a slab's, an imposed displacement.
@@ -859,17 +875,17 @@ export function loadsSignature(project2D: boolean): string {
     } else if (load.type === 'distributed' || load.type === 'distributed3d'
       || load.type === 'pointOnElement' || load.type === 'pointOnElement3d'
       || load.type === 'thermal' || load.type === 'prestress3d') {
-      const elem = modelStore.elements.get(d.elementId as number);
+      const elem = elements().get(d.elementId as number);
       // element endpoints + (for distributed3d) the local frame that orients qY/qZ
       parts.push(elem ? positions([elem.nodeI, elem.nodeJ]) : '_',
         elem?.localYx ?? '', elem?.localYy ?? '', elem?.localYz ?? '', elem?.rollAngle ?? '',
         // A rigid end offset moves the segment a member load is drawn on.
         elem?.offset ? JSON.stringify(elem.offset) : '',
         // Local loads are drawn along the displayed axes: section rotation and convention.
-        elem ? (modelStore.sections.get(elem.sectionId)?.rotation ?? 0) : '', uiStore.axisConvention3D,
+        elem ? (sections().get(elem.sectionId)?.rotation ?? 0) : '', axisConvention(),
         (d as { frame?: string }).frame ?? '', (d as { qXI?: number }).qXI ?? '', (d as { qXJ?: number }).qXJ ?? '');
     } else if (load.type === 'surface3d' || load.type === 'thermalQuad3d') {
-      const shell = (d as { on?: string }).on === 'plate' ? modelStore.plates.get(d.quadId as number) : modelStore.quads.get(d.quadId as number);
+      const shell = (d as { on?: string }).on === 'plate' ? plates().get(d.quadId as number) : quads().get(d.quadId as number);
       parts.push(shell ? positions(shell.nodes) : '_');
     }
   }
