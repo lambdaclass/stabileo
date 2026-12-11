@@ -115,7 +115,7 @@
 
   const readout = $derived(chartReadout(series, hoverX, nearest === 'xy' ? (p) => Math.hypot(sx(p[0]) - sx(hoverX!), sy(p[1]) - hoverY) : undefined));
   const atMarker = $derived(
-    marker === null ? [] : series.filter((s) => !s.dashed).map((s) => ({ s, p: s.points.reduce<[number, number] | null>((b, p) => (!b || Math.abs(p[0] - marker!) < Math.abs(b[0] - marker!) ? p : b), null) })),
+    marker === null ? [] : series.filter((s) => !s.dashed).map((s) => ({ s, p: s.points.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])).reduce<[number, number] | null>((b, p) => (!b || Math.abs(p[0] - marker!) < Math.abs(b[0] - marker!) ? p : b), null) })),
   );
 
   function onMove(e: PointerEvent) {
@@ -131,7 +131,7 @@
 
 <div class="chart" bind:clientWidth={width}>
   <svg {width} {height} viewBox="0 0 {width} {height}" role="img" aria-label={ariaLabel || strings.axes.replace('{y}', yLabel).replace('{x}', xLabel)} onpointerdown={onMove} onpointermove={onMove} onpointerleave={() => (hoverX = null)}>
-    <text x={M.l - 6} y={11} class="label" text-anchor="start">{yLabel}{#if yExp}&#8201;(×10<tspan baseline-shift="super" font-size="12px">{num(yExp, {})}</tspan>){/if}</text>
+    <text x={M.l + 4} y={11} class="label" text-anchor="start">{yLabel}{#if yExp}&#8201;(×10<tspan baseline-shift="super" font-size="12px">{num(yExp, {})}</tspan>){/if}</text>
     {#each yt.ticks as t (t)}
       {@const yy = log ? syRaw(t) : sy(t * 10 ** yExp)}
       <line x1={M.l} x2={width - M.r} y1={yy} y2={yy} class="grid" />

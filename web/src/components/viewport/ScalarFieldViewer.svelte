@@ -364,7 +364,7 @@
 <svelte:window onkeydown={event => { if (event.key === 'Escape' && menuOpen) { event.preventDefault(); closeMenu(); } }} />
 <div class="sfv-wrap">
   {#if toolbar}<div class="sfv-toolbar">{@render toolbar()}</div>{/if}
-  <div class="sfv-stage">
+  <div class="sfv viewport-container" style:height>
     {#if chrome}
     <div class="sfv-navigation">
       <div class="camera-controls">
@@ -376,7 +376,7 @@
           {#if menuOpen}
             <button class="cam-backdrop" onclick={closeMenu} aria-label={t('scalarViewer.close')} tabindex="-1"></button>
             <div class="cam-menu" bind:this={menu}>
-              <button class="cam-item" onclick={() => { closeMenu(); fit(); }}><span class="cam-glyph" aria-hidden="true">⤢</span><span>{t('scalarViewer.fit')}</span></button>
+              <button class="cam-item" onclick={() => { closeMenu(); fit(); }}><span class="cam-glyph" aria-hidden="true"><Icon name="fit" size={14} /></span><span>{t('scalarViewer.fit')}</span></button>
               <div class="cam-sep"></div>
               <button class="cam-item" class:on={projection === 'plan'} onclick={() => setProjection('plan')}><span class="cam-glyph" aria-hidden="true">⊤</span><span>{t('scalarViewer.plan')}</span></button>
               <button class="cam-item" class:on={projection === 'orbit'} onclick={() => setProjection('orbit')}><span class="cam-glyph" aria-hidden="true">◇</span><span>{t('scalarViewer.orbit')}</span></button>
@@ -384,20 +384,18 @@
           {/if}
         </div>
         <button class="sfv-mode" onclick={() => setProjection(projection === 'plan' ? 'orbit' : 'plan')} title={t('scalarViewer.switchProjection')} aria-label={t(projection === 'plan' ? 'scalarViewer.orbit' : 'scalarViewer.plan')}>{projection === 'plan' ? '2D' : '3D'}</button>
-        <button class="sfv-mode" onclick={() => fit()} title={t('scalarViewer.fit')} aria-label={t('scalarViewer.fit')}>⤢</button>
+        <button class="sfv-mode" onclick={() => fit()} title={t('scalarViewer.fit')} aria-label={t('scalarViewer.fit')}><Icon name="fit" size={16} /></button>
       </div>
     </div>
     {/if}
-    <div class="sfv viewport-container" style:height>
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-      <div class="sfv-canvas" bind:this={container} role="application" tabindex="0" onkeydown={onKey} aria-label={ariaLabel} title={t('scalarViewer.keyboard')} aria-describedby={keysId} aria-keyshortcuts={SCALAR_FIELD_SHORTCUTS}></div>
-      <span id={keysId} hidden>{t('scalarViewer.keyboard')}</span>
-      <canvas bind:this={gizmo} class="axis-gizmo" class:sfv-hidden={!showAxes} width="80" height="80" aria-hidden="true"></canvas>
-      {#if displayMode === 'field' && values && !geometryOnly}
-        <ContourLegend {title} {unit} min={range.min} max={range.max} {bands} footer={legendFooter} {colourMap} format={legendFormat} ariaLabel={`${title}${unit ? ` [${unit}]` : ''}: ${legendFormat(range.min, range.min, range.max, bands)} – ${legendFormat(range.max, range.min, range.max, bands)}`} />
-      {/if}
-      {#if chrome}<span class="sfv-mark">{t('scalarViewer.viewer')}</span>{/if}
-    </div>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+    <div class="sfv-canvas" bind:this={container} role="application" tabindex="0" onkeydown={onKey} aria-label={ariaLabel} title={t('scalarViewer.keyboard')} aria-describedby={keysId} aria-keyshortcuts={SCALAR_FIELD_SHORTCUTS}></div>
+    <span id={keysId} hidden>{t('scalarViewer.keyboard')}</span>
+    <canvas bind:this={gizmo} class="axis-gizmo" class:sfv-hidden={!showAxes} width="80" height="80" aria-hidden="true"></canvas>
+    {#if displayMode === 'field' && values && !geometryOnly}
+      <ContourLegend {title} {unit} min={range.min} max={range.max} {bands} footer={legendFooter} {colourMap} format={legendFormat} ariaLabel={`${title}${unit ? ` [${unit}]` : ''}: ${legendFormat(range.min, range.min, range.max, bands)} – ${legendFormat(range.max, range.min, range.max, bands)}`} />
+    {/if}
+    {#if chrome}<span class="sfv-mark">{t('scalarViewer.viewer')}</span>{/if}
   </div>
   {#if chrome}
   <div class="status-bar sfv-status">
@@ -431,19 +429,14 @@
     overflow: hidden;
   }
   .sfv-navigation {
-    display: flex;
-    justify-content: flex-end;
-    padding: 6px;
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 10;
   }
-  .sfv-navigation .camera-controls { position: relative; inset: auto; flex-direction: row; }
+  .sfv-navigation .camera-controls { position: relative; inset: auto; flex-direction: row; right: auto; }
   .sfv-navigation :global(button) { min-width: 44px; min-height: 44px; }
-  .sfv-stage { display: contents; }
-  @media (orientation: landscape) and (max-height: 500px) {
-    .sfv-stage { display: flex; flex: 1 1 auto; min-height: 0; }
-    .sfv-stage .sfv-navigation { order: 1; align-items: flex-start; }
-    .sfv-navigation .camera-controls { flex-direction: column; }
-    .sfv-stage .sfv { flex: 1 1 0; min-width: 0; }
-  }
+  .sfv-mode { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
   .sfv-toolbar {
     padding: 0.4rem 0.5rem;
     border-bottom: 1px solid var(--st-hair, rgba(143, 163, 179, 0.22));

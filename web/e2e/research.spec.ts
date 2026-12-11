@@ -620,3 +620,51 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
     });
   }
 }
+
+test('@smoke the research search finds papers by name, author, field, status and decade', async ({ page }) => {
+  await page.goto('/es/research/');
+  await expect(page.locator('#prerender')).toHaveCount(0);
+  const search = page.getByTestId('research-search');
+  const cards = page.locator('.rs-g-runcard');
+  const bylines = () => cards.locator('.rs-g-by').allInnerTexts();
+  await expect(cards).toHaveCount(EXPERIMENTS.length);
+  const papers = EXPERIMENTS.map((e) => catalog.papers.find((p) => p.id === e.paperId)!);
+
+  await search.fill('Kiureghian');
+  const byAuthor = papers.filter((p) => p.crossref.authors.some((a) => a.includes('Kiureghian'))).length;
+  await expect.poll(async () => { const b = await bylines(); return b.length >= byAuthor && b.length < papers.length && b.every((x) => x.includes('Kiureghian')); }).toBe(true);
+  await expect.poll(async () => (await page.getByTestId('research-count').innerText()).includes(String((await cards.count()) + (await page.locator('#literature .rs-g-list > li').count())))).toBe(true);
+
+  await search.fill('');
+  const field = papers[0].area;
+  await page.getByTestId('research-field').selectOption(field);
+  await expect(cards).toHaveCount(papers.filter((p) => p.area === field).length);
+
+  await page.getByTestId('research-field').selectOption('');
+  const decade = String(Math.floor(papers[0].crossref.year / 10) * 10);
+  await page.getByTestId('research-decade').selectOption(decade);
+  await page.getByTestId('research-order').selectOption('oldest');
+  const inDecade = papers.filter((p) => String(Math.floor(p.crossref.year / 10) * 10) === decade).sort((a, b) => a.crossref.year - b.crossref.year);
+  await expect(cards).toHaveCount(inDecade.length);
+  expect((await bylines())[0]).toContain(String(inDecade[0].crossref.year));
+
+  await search.fill('zzz-no-such-paper');
+  await expect(page.getByTestId('research-empty')).toBeVisible();
+  await page.getByTestId('research-clear').click();
+  await expect(search).toHaveValue('');
+  await expect(cards).toHaveCount(EXPERIMENTS.length);
+  await expect(page.getByTestId('research-count')).toHaveCount(0);
+});
+
+test('@smoke while a prerendered research page loads its code, the page has one main heading', async ({ page }) => {
+  const release = Promise.withResolvers<void>();
+  const requested = Promise.withResolvers<void>();
+  await page.route('**/assets/RiksCrisfieldPage-*.js', async (route) => { requested.resolve(); await release.promise; await route.continue(); });
+  await page.goto('/de/research/benchmarks/riks-crisfield/', { waitUntil: 'domcontentloaded' });
+  await requested.promise;
+  await expect(page.locator('#prerender h1')).toBeVisible();
+  await expect(page.locator('h1')).toHaveCount(1);
+  release.resolve();
+  await expect(page.locator('#prerender')).toHaveCount(0);
+  await expect(page.locator('h1')).toHaveCount(1);
+});

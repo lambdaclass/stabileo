@@ -23,27 +23,37 @@
   import { GALLERY_TABS, hashOfTab, tabAfterKey, tabOfHash, type GalleryTab } from './gallery-tabs';
   import { onMount, tick } from 'svelte';
   import { PDF_HREF, ORIGINAL_PDF_HREF } from '../../lib/paper/pdfs';
+  import { NO_RESEARCH_QUERY, decades, isDefaultResearchQuery, searchResearch, type ResearchQuery, type Searchable } from './gallery-search';
+  import { searchStrings } from './search-i18n';
 
   type Paper = (typeof catalog.papers)[number];
   const ORDER = ['published-figures-compared', 'numerically-validated', 'implementation-in-progress', 'reference-reproduced', 'proposed'];
   const papers: Paper[] = [...catalog.papers].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || b.crossref.year - a.crossref.year);
   const byId = new Map(papers.map((p) => [p.id, p]));
   const run = EXPERIMENTS.map((e) => ({ e, p: byId.get(e.paperId)! })).filter((x) => x.p);
-  const runFields = [...new Set(run.map(({ p }) => p.area))];
-  let runField = $state<string | null>(null);
-  const runShown = $derived(runField ? run.filter(({ p }) => p.area === runField) : run);
   const { stabileoPapers, externalCatalogue } = partitionCatalogue(papers.filter((p) => !EXPERIMENTS.some((e) => e.paperId === p.id)));
+
+  let query = $state<ResearchQuery>({ ...NO_RESEARCH_QUERY });
+  const filtering = $derived(!isDefaultResearchQuery(query));
+  const narrowing = $derived(!!(query.text.trim() || query.field || query.status || query.decade));
+  const q = $derived(searchStrings());
+  const paperText = (p: Paper) => [p.crossref.title, ...p.crossref.authors, p.crossref.venue ?? '', p.doi, p.area, fieldName(p.area), statusName(p.status), ...(p.keywords ?? [])];
+  const runView = ({ e, p }: (typeof run)[number]): Searchable => ({ id: p.id, title: cardTitle(e), year: p.crossref.year, field: p.area, statuses: [p.status, 'interactive'], text: [cardHook(e), ...paperText(p)] });
+  const paperView = (p: Paper): Searchable => ({ id: p.id, title: displayTitle(p.crossref.title), year: p.crossref.year, field: p.area, statuses: hasExplorer(p.id) ? [p.status, 'interactive'] : [p.status], text: [p.summary ?? '', ...paperText(p)] });
+  const everyPaper = [...run.map(({ p }) => p), ...externalCatalogue, ...stabileoPapers];
+  const fieldOptions = [...new Set(everyPaper.map((p) => p.area))].map((f) => [f, everyPaper.filter((p) => p.area === f).length] as const).sort((a, b) => b[1] - a[1]);
+  const statusOptions = [...ORDER.filter((st) => everyPaper.some((p) => p.status === st)), 'interactive'];
+  const decadeOptions = decades(everyPaper.map((p) => p.crossref.year));
+  const runShown = $derived(searchResearch(run, runView, query));
+  const shown = $derived(searchResearch(externalCatalogue, paperView, query));
 
   let track = $state<Track | null>(null);
   let interactiveOnly = $state(false);
   const ownInteractiveCount = stabileoPapers.filter((p) => hasExplorer(p.id)).length;
-  const ownShown = $derived(inTrack(stabileoPapers, track).filter((p) => !interactiveOnly || hasExplorer(p.id)));
-
-  const fields = [...new Set(externalCatalogue.map((p) => p.area))];
-  const statuses = [...new Set(externalCatalogue.map((p) => p.status))];
-  let field = $state<string | null>(null);
-  let status = $state<string | null>(null);
-  const shown = $derived(externalCatalogue.filter((p) => (!field || p.area === field) && (!status || p.status === status)));
+  const ownShown = $derived(searchResearch(inTrack(stabileoPapers, track).filter((p) => !interactiveOnly || hasExplorer(p.id)), paperView, query));
+  const literatureCount = $derived(runShown.length + shown.length);
+  const ownCount = $derived(ownShown.length);
+  const fill = (template: string, n: number | string) => template.replace(/\{(n|decade)\}/g, String(n));
   let thumbFailed = $state<Record<string, boolean>>({});
 
   const base = import.meta.env.BASE_URL;
@@ -105,6 +115,39 @@
       <p class="rs-g-note"><strong>{s.notDesign}.</strong> {s.galleryDisclaimer} <a href="https://github.com/lambdaclass/stabileo/blob/main/research/CONTRIBUTING.md" rel="noreferrer" target="_blank">{"CONTRIBUTING.md"}</a>.</p>
     </header>
 
+    <div class="blog-tools rs-g-tools" role="search" aria-label={q.label} data-testid="research-tools">
+      <label class="bt-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+        <span class="sr-only">{q.label}</span>
+        <input type="search" bind:value={query.text} placeholder={q.placeholder} data-testid="research-search" />
+      </label>
+      <select bind:value={query.field} aria-label={q.field} data-testid="research-field">
+        <option value="">{q.allFields}</option>
+        {#each fieldOptions as [f, n] (f)}<option value={f}>{fieldName(f)} ({n})</option>{/each}
+      </select>
+      <select bind:value={query.status} aria-label={q.status} data-testid="research-status">
+        <option value="">{q.anyStatus}</option>
+        {#each statusOptions as st (st)}<option value={st}>{statusName(st)}</option>{/each}
+      </select>
+      <select bind:value={query.decade} aria-label={q.period} data-testid="research-decade">
+        <option value="">{q.anyPeriod}</option>
+        {#each decadeOptions as [d, n] (d)}<option value={d}>{fill(q.decade, d)} ({n})</option>{/each}
+      </select>
+      <select bind:value={query.order} aria-label={q.sort} data-testid="research-order">
+        <option value="curated">{q.curated}</option>
+        <option value="newest">{q.newest}</option>
+        <option value="oldest">{q.oldest}</option>
+        <option value="title">{q.title}</option>
+      </select>
+    </div>
+    {#if narrowing}
+      <p class="bt-count rs-g-count" aria-live="polite" data-testid="research-count">
+        {fill((activeTab === 'own' ? ownCount : literatureCount) === 1 ? q.resultsOne : q.resultsMany, activeTab === 'own' ? ownCount : literatureCount)}
+        {#if (activeTab === 'own' ? literatureCount : ownCount) > 0}<button type="button" class="bt-clear rs-g-other" onclick={() => select(activeTab === 'own' ? 'literature' : 'own')}>{fill(q.otherTab, activeTab === 'own' ? literatureCount : ownCount)}</button>{/if}
+        <button type="button" class="bt-clear" onclick={() => (query = { ...NO_RESEARCH_QUERY })} data-testid="research-clear">{q.clear}</button>
+      </p>
+    {/if}
+
     <div class="rs-g-tabs" role="tablist" aria-label={o.tabsLabel}>
       {#each GALLERY_TABS as tab (tab)}
         <button
@@ -119,10 +162,10 @@
           onkeydown={onTabKey}
         >
           {#if tab === 'own'}
-            <span class="rs-g-tab-name">{o.tabOwn} ({stabileoPapers.length + 1})</span>
+            <span class="rs-g-tab-name">{o.tabOwn} ({narrowing ? ownCount : stabileoPapers.length + 1})</span>
             <span class="rs-g-tab-note">{o.tabOwnNote.replace('{n}', String(stabileoPapers.length))}</span>
           {:else}
-            <span class="rs-g-tab-name">{o.tabLiterature} ({o.tabLiteratureCount.replace('{n}', String(run.length))})</span>
+            <span class="rs-g-tab-name">{o.tabLiterature} ({narrowing ? literatureCount : o.tabLiteratureCount.replace('{n}', String(run.length))})</span>
             <span class="rs-g-tab-note">{o.tabCatalogueNote.replace('{n}', String(externalCatalogue.length))}</span>
           {/if}
         </button>
@@ -130,13 +173,7 @@
     </div>
 
     <div role="tabpanel" id={PANELS.literature} class="rs-g-panel" aria-labelledby="research-tab-literature" hidden={activeTab !== 'literature'}>
-      <h2 class="rs-g-h2" id="benchmarks">{s.runIt}</h2>
-      <div class="rs-g-filters rs-g-run-filters">
-        <div role="group" aria-label={s.field}>
-          <button type="button" class:on={runField === null} aria-pressed={runField === null} onclick={() => (runField = null)}>{s.all} ({run.length})</button>
-          {#each runFields as f (f)}<button type="button" class:on={runField === f} aria-pressed={runField === f} onclick={() => (runField = f)}>{fieldName(f)} ({run.filter(({ p }) => p.area === f).length})</button>{/each}
-        </div>
-      </div>
+      {#if runShown.length}<h2 class="rs-g-h2" id="benchmarks">{s.runIt}</h2>{/if}
       <ul class="rs-g-run">
         {#each runShown as { e, p } (e.paperId)}
           {@const languages = researchLocales(e.path)}
@@ -167,7 +204,7 @@
         {/each}
       </ul>
 
-      {#if SHOW_COMING_NEXT && COMING_NEXT.length}
+      {#if SHOW_COMING_NEXT && COMING_NEXT.length && !filtering}
         <h2 class="rs-g-h2">{s.comingNext}</h2>
         <ul class="rs-g-next">
           {#each COMING_NEXT as c (c.name)}
@@ -176,21 +213,8 @@
         </ul>
       {/if}
 
-      <h2 class="rs-g-h2" id="catalogue">{s.catalog}</h2>
-      <div class="rs-g-filters">
-        <div role="group" aria-label={s.field}>
-          <span class="rs-g-flabel">{s.field}</span>
-          <button type="button" class:on={field === null} aria-pressed={field === null} onclick={() => (field = null)}>{s.all}</button>
-          {#each fields as f (f)}<button type="button" class:on={field === f} aria-pressed={field === f} onclick={() => (field = f)}>{fieldName(f)}</button>{/each}
-        </div>
-        {#if statuses.length > 1}
-          <div role="group" aria-label={s.status}>
-            <span class="rs-g-flabel">{s.status}</span>
-            <button type="button" class:on={status === null} aria-pressed={status === null} onclick={() => (status = null)}>{s.all}</button>
-            {#each statuses as st (st)}<button type="button" class:on={status === st} aria-pressed={status === st} onclick={() => (status = st)}>{statusName(st)}</button>{/each}
-          </div>
-        {/if}
-      </div>
+      {#if shown.length}<h2 class="rs-g-h2" id="catalogue">{s.catalog}</h2>{/if}
+      {#if narrowing && !literatureCount}<p class="bt-empty" data-testid="research-empty">{q.noMatch}</p>{/if}
       <ul class="rs-g-list">
         {#each shown as p (p.id)}
           <li class="rs-g-card">
@@ -255,6 +279,7 @@
             <button type="button" class="rs-g-interactive-toggle" class:on={interactiveOnly} aria-pressed={interactiveOnly} onclick={() => (interactiveOnly = !interactiveOnly)}>{statusName('interactive')} ({ownInteractiveCount})</button>
           </div>
         </div>
+        {#if narrowing && !ownCount}<p class="bt-empty">{q.noMatch}</p>{/if}
         <ul class="rs-g-own-list">
           {#each ownShown as p (p.id)}
             {@const t = STABILEO_PAPERS[p.id].track}

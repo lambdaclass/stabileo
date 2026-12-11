@@ -17,6 +17,7 @@
   import ComparisonTable from './ComparisonTable.svelte';
   import { BUILD_COMMIT } from '../../../lib/build-info';
   import { paperHead } from '../head.svelte';
+  import { stickyPane } from './sticky-pane';
 
   type Props = {
     paperId: string;
@@ -83,7 +84,7 @@
       {#if !introInArticle}{@render introduction()}{/if}
     </header>
     <div class="rs-shell-grid" class:rs-wide={wide}>
-      <aside lang={locale} class="rs-shell-app" aria-label={s.theExperiment}>
+      <aside lang={locale} class="rs-shell-app" aria-label={s.theExperiment} use:stickyPane>
         {@render app()}
       </aside>
       <article class="rs-shell-article rs-prose" lang={locale ?? paperTextLocale(paperId)}>
@@ -172,14 +173,13 @@
     .rs-split .rs-shell-head { grid-column: 1; grid-row: 1; }
     .rs-split .rs-shell-article { grid-column: 1; grid-row: 2; }
     .rs-split .rs-shell-app { grid-column: 2; grid-row: 1 / span 2; }
-    /* One scroll for the page: the pane is sticky, exactly a viewport tall, and never scrolls on
-       its own; tabs organise content, with panel overflow scrolling as a short-window fallback. */
     .rs-shell-app {
       order: 0;
       position: sticky;
-      top: calc(var(--lp-nav-h, 3.6rem) + 0.75rem);
+      top: 0.75rem;
+    }
+    .rs-shell-app:has(> :global(.rs-app)) {
       height: calc(100dvh - var(--lp-nav-h, 3.6rem) - 1.5rem);
-      overflow: hidden;
     }
     .rs-shell-grid.rs-wide {
       display: flex;
@@ -188,8 +188,6 @@
     .rs-wide .rs-shell-app {
       order: -1;
       position: static;
-      height: auto;
-      overflow: visible;
     }
   }
   :global(.research .mobile-sticky) {
