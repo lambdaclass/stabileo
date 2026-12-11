@@ -1,0 +1,49 @@
+{
+  "id": "plate-mesh-preview",
+  "date": "2026-11-27",
+  "prs": [],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "physicalPlateDefinitions"
+    ]
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-plate-mesh-preview.md",
+    "heading": "Check meshes applied after stopping a preview"
+  },
+  "title": {
+    "en": "Plate meshes applied after Stop",
+    "es": "Mallas de placa aplicadas tras detener la vista previa",
+    "pt": "Malhas de placa aplicadas após parar a prévia",
+    "de": "Nach Abbruch der Vorschau übernommene Plattennetze",
+    "fr": "Maillages de plaques appliqués après arrêt de l’aperçu",
+    "tr": "Önizleme durdurulduktan sonra uygulanan plak ağları",
+    "zh": "停止预览后应用的板网格",
+    "hu": "Az előnézet leállítása után alkalmazott lemezháló",
+    "ar": "شبكة البلاطة بعد إيقاف المعاينة",
+    "hi": "पूर्वावलोकन रोकने के बाद प्लेट जाल",
+    "id": "Mesh pelat setelah pratinjau dihentikan",
+    "it": "Mesh della piastra dopo l’arresto dell’anteprima",
+    "ja": "プレビュー停止後の板メッシュ",
+    "ko": "미리보기 중지 후 판 메시",
+    "ru": "Сетка плиты после остановки предпросмотра"
+  },
+  "explanation": {
+    "en": "After stopping a replacement preview, Apply could use the previous mesh. Check element types and cell sizes on the plate, then remesh and rerun if needed.",
+    "es": "Al detener una nueva vista previa, Aplicar podía usar la malla anterior. Compruebe el tipo y las dimensiones de los elementos y, si hace falta, vuelva a mallar y calcular.",
+    "pt": "Ao parar uma nova prévia, Aplicar podia usar a malha anterior. Verifique os tipos e as dimensões dos elementos e, se necessário, refaça a malha e a análise.",
+    "de": "Nach Abbruch einer neuen Vorschau konnte das vorherige Netz übernommen werden. Elementtypen und Zellgrößen prüfen. Bei Bedarf neu vernetzen und berechnen.",
+    "fr": "Après l’arrêt d’un nouvel aperçu, Appliquer pouvait utiliser le maillage précédent. Vérifiez le type et les dimensions des éléments et, si nécessaire, refaites le maillage et le calcul.",
+    "tr": "Yeni önizleme durdurulduğunda Uygula önceki ağı kullanabiliyordu. Eleman türlerini ve boyutlarını kontrol edin. Gerekirse ağı yeniden oluşturup analizi tekrarlayın.",
+    "zh": "停止新的预览后，应用操作可能采用上一次的网格。请检查板单元类型和尺寸，必要时重新划分网格并重新分析。",
+    "hu": "Az új előnézet leállítása után az előző háló kerülhetett a modellbe. Ellenőrizze az elemtípusokat és a cellaméreteket, szükség esetén hálózzon és számoljon újra.",
+    "ar": "قد يطبّق الأمر الشبكة السابقة. راجع نوع العناصر وأحجامها وأعد التشبيك والتحليل عند الحاجة.",
+    "hi": "पुराना जाल लागू हो सकता था। तत्व प्रकार और आकार जाँचें और आवश्यक हो तो नया जाल बनाकर पुनः विश्लेषण करें।",
+    "id": "Mesh sebelumnya dapat diterapkan. Periksa jenis serta ukuran elemen, lalu buat ulang mesh dan analisis jika perlu.",
+    "it": "Poteva essere applicata la mesh precedente. Verificare tipi e dimensioni degli elementi, poi ridiscretizzare e ricalcolare se necessario.",
+    "ja": "以前のメッシュが適用された可能性があります。要素の種類・寸法を確認し、必要なら再分割・再解析してください。",
+    "ko": "이전 메시가 적용됐을 수 있습니다. 요소 종류와 크기를 확인하고 필요하면 다시 분할해 해석하세요.",
+    "ru": "Могла примениться предыдущая сетка. Проверьте типы и размеры элементов, при необходимости перестройте сетку и повторите расчёт."
+  }
+}

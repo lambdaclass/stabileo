@@ -20,3 +20,9 @@ export function releaseOnGizmo(e: MouseEvent, el: Element | null | undefined): '
 export function forgetGizmoPress(el: Element | null | undefined): void {
   if (el) presses.delete(el);
 }
+
+export function overGizmo(e: MouseEvent, el: Element | null | undefined): boolean {
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+}

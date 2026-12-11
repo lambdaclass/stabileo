@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { checks, compare, cornerMoment, cumulativeStep, events, fixed, hingeNode, mechanisms, portal, residual, run, viewer, type Result } from './case';
+import { checks, compare, cornerMoment, cumulativeStep, events, fixed, governing, hingeNode, isPaper, mechanisms, PAPER, portal, portalInput, residual, run, viewer, type Result } from './case';
 import { fill, plasticLocale, ps, strings } from './i18n';
 import { publicI18n, setLocale } from '../../../lib/i18n/store.svelte';
 import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
@@ -62,6 +62,35 @@ describe('portal mechanism benchmark', () => {
   });
 });
 
+describe('model parameters', () => {
+  it('builds exactly the shared case for our example', () => {
+    expect(isPaper(PAPER)).toBe(true);
+    expect(portalInput(PAPER)).toEqual(portal.input);
+    expect(portalInput()).not.toBe(portal.input);
+  });
+  it('moves the roof and scales the vertical load for a variant', () => {
+    const p = { ...PAPER, height: 4.5, vertical: 3 };
+    const input = portalInput(p);
+    expect(Object.values(input.solver.nodes).map(n => [n.id, n.x, n.z])).toEqual([[1, 0, 0], [2, 0, 4.5], [3, 4, 4.5], [4, 4, 0], [5, 2, 4.5]]);
+    expect(input.solver.loads.map(l => [l.data.nodeId, l.data.fx, l.data.fz])).toEqual([[2, 1, 0], [5, 0, -3]]);
+    expect(portal.input.solver.nodes['2'].z).toBe(3);
+  });
+  it('switches the governing mechanism at V/H = h/L and V/H = 4h/L, and reports ties', () => {
+    expect(governing(PAPER)).toBe('combined');
+    expect(governing({ ...PAPER, vertical: 0.5 })).toBe('sway');
+    expect(governing({ ...PAPER, vertical: 4 })).toBe('beam');
+    expect(governing({ ...PAPER, vertical: 0.75 })).toBeNull();
+    expect(governing({ ...PAPER, vertical: 3 })).toBeNull();
+    expect(governing({ ...PAPER, height: 2 })).toBeNull();
+    const aboveMinimum = { ...PAPER, vertical: 1.5 };
+    const bounds = mechanisms(aboveMinimum);
+    expect(bounds.beam).toBe(bounds.sway);
+    expect(bounds.combined).toBeLessThan(bounds.beam);
+    expect(governing(aboveMinimum)).toBe('combined');
+    expect(mechanisms({ ...PAPER, vertical: 4 }).beam).toBe(50);
+  });
+});
+
 describe('the recorded replay', () => {
   it('matches the native expectations event by event', () => {
     expect(replay.steps).toHaveLength(portal.events.length);
@@ -91,7 +120,7 @@ describe('the recorded replay', () => {
   });
   it('fails the checks a wrong result would break', () => {
     const shifted = { ...replay, collapseFactor: replay.collapseFactor + 1e-3 };
-    expect(checks(shifted).filter(c => !c.passed).map(c => c.id)).toEqual(['collapse', 'equilibrium', 'corner']);
+    expect(checks(shifted).filter(c => !c.passed).map(c => c.id)).toEqual(['collapse', 'hinges', 'equilibrium', 'corner']);
     const wrongHinge = { ...replay, steps: replay.steps.map((s, i) => (i === 3 ? { ...s, hingesFormed: [{ ...s.hingesFormed![0], elementId: 2, end: 'start' }] } : s)) };
     expect(checks(wrongHinge).find(c => c.id === 'hinges')!.passed).toBe(false);
     const unyielded = { ...replay, steps: replay.steps.map(s => ({ ...s, hingesFormed: s.hingesFormed?.map(h => ({ ...h, momentY: 0 })) })) };
@@ -124,7 +153,7 @@ describe('the recorded replay', () => {
     const zeroLoads = { ...replay, steps: replay.steps.map(s => ({ ...s, loadFactor: 0 })) };
     expect(checks(zeroLoads).filter(c => !c.passed).map(c => c.id)).toEqual(['hinges']);
     const reversedCorner = { ...replay, steps: replay.steps.map(s => ({ ...s, results: { ...s.results, elementForces: s.results.elementForces!.map(f => (f.elementId === 1 ? { ...f, myEnd: -f.myEnd } : f)) } })) };
-    expect(checks(reversedCorner).filter(c => !c.passed).map(c => c.id)).toEqual(['corner']);
+    expect(checks(reversedCorner).filter(c => !c.passed).map(c => c.id)).toEqual(['equilibrium', 'corner']);
   });
 });
 
@@ -144,7 +173,7 @@ describe('page text', () => {
       const flat = JSON.stringify(locale);
       expect(flat).not.toMatch(/"\s*"/);
     }
-    expect(Object.keys(strings).sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'pt', 'tr', 'zh']);
+    expect(Object.keys(strings).sort()).toEqual(['de', 'en', 'es', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'tr', 'vi', 'zh']);
   });
   it('builds the model description from the solved parameters', () => {
     for (const locale of Object.values(strings)) {
@@ -163,4 +192,110 @@ describe('page text', () => {
       expect(ps()).toBe(strings[code as keyof typeof strings]);
     }
   });
+});
+
+it('signed absolute residuals are stated for every locale', () => {
+  for (const locale of PUBLIC_LOCALES) {
+    for (const item of [strings[locale].equilibriumVariant, strings[locale].checks.equilibrium]) {
+      for (const residual of ['|ΣRₓ + λH|', '|ΣR_z − λV|', '|ΣM + λ(Hh + VL/2)|']) expect(item).toContain(residual);
+    }
+  }
+  expect(strings.hu.tie).toContain('felső korlát');
+});
+
+it.each(['beam', 'sway'] as const)('checks signed %s collapse actions independently of the replay', mode => {
+  const p = { ...PAPER, vertical: (mode === 'beam' ? 4 : 0.5) * PAPER.horizontal };
+  const lambda = mechanisms(p)[mode];
+  const mp = p.mp;
+  const leftColumnEnd = mode === 'beam' ? mp : -mp;
+  const actions = [
+    { elementId: 1, myStart: mode === 'beam' ? mp / 2 : mp, myEnd: leftColumnEnd },
+    { elementId: 2, myStart: -leftColumnEnd, myEnd: mode === 'beam' ? mp : 2 * mp / 3 },
+    { elementId: 3, myStart: mp, myEnd: -mp },
+    { elementId: 4, myStart: mode === 'beam' ? mp : 2 * mp / 3, myEnd: -mp },
+  ];
+  const formed = [
+    { elementId: 3, end: 'start', momentY: mp },
+    { elementId: 3, end: 'end', momentY: -mp },
+    { elementId: 1, end: 'end', momentY: leftColumnEnd },
+    mode === 'beam' ? { elementId: 4, end: 'start', momentY: mp } : { elementId: 1, end: 'start', momentY: mp },
+  ].map(h => ({ ...h, loadFactor: lambda }));
+  const rightVertical = (actions[3].myStart - actions[3].myEnd) / (p.span / 2);
+  const reactions = [
+    { nodeId: 1, fx: (actions[0].myEnd - actions[0].myStart) / p.height, fz: lambda * p.vertical - rightVertical, my: -actions[0].myStart },
+    { nodeId: 4, fx: (actions[2].myEnd - actions[2].myStart) / p.height, fz: rightVertical, my: -actions[2].myStart },
+  ];
+  const r: Result = { collapseFactor: lambda, isMechanism: true, steps: [{ loadFactor: lambda, hingesFormed: formed, results: { displacements: [], elementForces: actions, reactions } }] };
+  const verdict = (id: string) => checks(r, p).find(c => c.id === id)!.passed;
+  expect(checks(r, p).filter(c => !c.passed)).toEqual([]);
+  if (mode === 'sway') {
+    expect(reactions[0].fx).toBe(-lambda * p.horizontal / 2);
+    expect(reactions[1].fx).toBe(reactions[0].fx);
+    reactions[0].fx *= 2;
+    reactions[1].fx = 0;
+    expect(verdict('equilibrium')).toBe(false);
+    reactions[0].fx /= 2;
+    reactions[1].fx = reactions[0].fx;
+  }
+  if (mode === 'beam') {
+    actions[1].myStart *= -1;
+    expect(verdict('hinges')).toBe(false);
+    actions[1].myStart *= -1;
+  }
+  formed.pop();
+  expect(verdict('hinges')).toBe(false);
+  reactions[0].fx += 2e-8 * lambda * p.horizontal;
+  expect(verdict('equilibrium')).toBe(false);
+});
+
+it('distinguishes both sides of each portal transition independently of load normalization', () => {
+  for (const horizontal of [1, 2]) {
+    for (const [ratio, below, above] of [[0.75, 'sway', 'combined'], [3, 'combined', 'beam']] as const) {
+      const mode = (r: number) => governing({ ...PAPER, horizontal, vertical: r * horizontal });
+      expect(mode(ratio)).toBeNull();
+      expect(mode(ratio - 1e-8)).toBe(below);
+      expect(mode(ratio + 1e-8)).toBe(above);
+    }
+  }
+});
+
+it('enforces the same support balance for equivalent collapse loads', () => {
+  for (const scale of [1, 2]) {
+    const p = { ...PAPER, horizontal: PAPER.horizontal * scale, vertical: PAPER.vertical * scale };
+    const result = structuredClone(replay);
+    result.collapseFactor /= scale;
+    const equilibrated = () => checks(result, p).find(c => c.id === 'equilibrium')!.passed;
+    expect(equilibrated()).toBe(true);
+    result.steps[0].results.reactions![0].fx += 1e-7;
+    expect(equilibrated()).toBe(false);
+  }
+});
+
+it('rejects a globally balanced horizontal reaction transfer between columns', () => {
+  const result = structuredClone(replay);
+  const reactions = result.steps[0].results.reactions!;
+  reactions[0].fx += 1;
+  reactions[1].fx -= 1;
+  expect(checks(result).find(c => c.id === 'equilibrium')!.passed).toBe(false);
+});
+
+it('rejects a globally balanced transfer of vertical reactions and base moments', () => {
+  const result = structuredClone(replay);
+  const [left, right] = result.steps[0].results.reactions!;
+  left.fz -= 1;
+  right.fz += 1;
+  left.my += PAPER.span;
+  expect(checks(result).find(c => c.id === 'equilibrium')!.passed).toBe(false);
+});
+
+it('requires event loads to follow the rescaled collapse path', () => {
+  const p = { ...PAPER, horizontal: 2 * PAPER.horizontal, vertical: 2 * PAPER.vertical };
+  const result = structuredClone(replay);
+  result.collapseFactor /= 2;
+  const hinges = () => checks(result, p).find(c => c.id === 'hinges')!.passed;
+  expect(hinges()).toBe(false);
+  for (const step of result.steps) step.loadFactor /= 2;
+  expect(hinges()).toBe(false);
+  for (const step of result.steps) for (const hinge of step.hingesFormed!) hinge.loadFactor /= 2;
+  expect(hinges()).toBe(true);
 });

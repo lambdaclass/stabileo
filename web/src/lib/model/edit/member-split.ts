@@ -100,6 +100,7 @@ export function splitElementLoads(
   newId: () => number,
   segmentLengths: readonly number[],
   points?: MemberEndpoints,
+  inherit: (descendant: Load, source: Load) => Load = load => load,
 ): { kept: Load[]; added: Load[] } {
   const kept: Load[] = [];
   const added: Load[] = [];
@@ -113,6 +114,7 @@ export function splitElementLoads(
 
   for (const l of loads) {
     if (!onThis(l)) { kept.push(l); continue; }
+    const deliver = (load: Load) => added.push(inherit(load, l));
     switch (l.type) {
       case 'distributed': {
         const d = l.data as DistributedLoad;
@@ -124,7 +126,7 @@ export function splitElementLoads(
           const data: DistributedLoad = { ...meta, id: newId(), elementId: segmentIds[k]!, qI: c.values[0]![0], qJ: c.values[0]![1] };
           if (c.a !== undefined) data.a = c.a;
           if (c.b !== undefined) data.b = c.b;
-          added.push({ type: 'distributed', data });
+          deliver({ type: 'distributed', data });
         }
         break;
       }
@@ -143,25 +145,25 @@ export function splitElementLoads(
           };
           if (c.a !== undefined) data.a = c.a;
           if (c.b !== undefined) data.b = c.b;
-          added.push({ type: 'distributed3d', data });
+          deliver({ type: 'distributed3d', data });
         }
         break;
       }
       case 'pointOnElement': {
         const d = l.data as PointLoadOnElement;
         const k = segmentOf(bounds, d.a);
-        added.push({ type: 'pointOnElement', data: { ...d, id: newId(), elementId: segmentIds[k]!, a: Math.max(0, d.a - bounds[k]!) } });
+        deliver({ type: 'pointOnElement', data: { ...d, id: newId(), elementId: segmentIds[k]!, a: Math.max(0, d.a - bounds[k]!) } });
         break;
       }
       case 'pointOnElement3d': {
         const d = l.data as PointLoadOnElement3D;
         const k = segmentOf(bounds, d.a);
-        added.push({ type: 'pointOnElement3d', data: { ...d, id: newId(), elementId: segmentIds[k]!, a: Math.max(0, d.a - bounds[k]!) } });
+        deliver({ type: 'pointOnElement3d', data: { ...d, id: newId(), elementId: segmentIds[k]!, a: Math.max(0, d.a - bounds[k]!) } });
         break;
       }
       case 'thermal': {
         const d = l.data as ThermalLoad;
-        for (const sid of segmentIds) added.push({ type: 'thermal', data: { ...d, id: newId(), elementId: sid } });
+        for (const sid of segmentIds) deliver({ type: 'thermal', data: { ...d, id: newId(), elementId: sid } });
         break;
       }
       case 'prestress3d': {
@@ -169,7 +171,7 @@ export function splitElementLoads(
         // and middle, and the anchor loads of neighbours cancel at the node they share (exact).
         const d = l.data as PrestressLoad3D;
         for (let k = 0; k < segmentIds.length; k++) {
-          added.push({ type: 'prestress3d', data: { ...tendonStretch(d, bounds[k]!, bounds[k + 1]!, L), id: newId(), elementId: segmentIds[k]! } });
+          deliver({ type: 'prestress3d', data: { ...tendonStretch(d, bounds[k]!, bounds[k + 1]!, L), id: newId(), elementId: segmentIds[k]! } });
         }
         break;
       }
@@ -185,7 +187,7 @@ const NO_RELEASE: Release = { my: false, mz: false, t: false };
  *
  * `reinforcement` and `variableSection` are left out on purpose; see the module note.
  */
-export function segmentFields(elem: Element, k: number, count: number, t0 = k / count, t1 = (k + 1) / count): Omit<Element, 'id' | 'nodeI' | 'nodeJ'> {
+export function segmentFields(elem: Element, k: number, count: number, t0 = k / count, t1 = (k + 1) / count, length?: number): Omit<Element, 'id' | 'nodeI' | 'nodeJ'> {
   const first = k === 0, last = k === count - 1;
   const { id: _id, nodeI: _i, nodeJ: _j, reinforcement: _r, variableSection: _v, releaseI, releaseJ, jointI, jointJ, offset, ...whole } = elem;
   const out: Omit<Element, 'id' | 'nodeI' | 'nodeJ'> = {
@@ -215,6 +217,13 @@ export function segmentFields(elem: Element, k: number, count: number, t0 = k / 
     const kept = { ...(first && tc.i ? { i: JSON.parse(JSON.stringify(tc.i)) } : {}), ...(last && tc.j ? { j: JSON.parse(JSON.stringify(tc.j)) } : {}) };
     if (Object.keys(kept).length) out.tensionConnection = kept;
     else delete out.tensionConnection;
+  }
+  // Flange holds are measured from the element's start node, so each segment keeps its own, from its own start.
+  const br = elem.bracing;
+  if (br && length !== undefined && (Array.isArray(br.top) || Array.isArray(br.bottom))) {
+    const a = t0 * length, b = t1 * length;
+    const cut = (h: typeof br.top) => (Array.isArray(h) ? h.filter((x) => x >= a - 1e-9 && x <= b + 1e-9).map((x) => Math.round((x - a) * 1e9) / 1e9) : h);
+    out.bracing = { ...br, ...(br.top !== undefined ? { top: cut(br.top) } : {}), ...(br.bottom !== undefined ? { bottom: cut(br.bottom) } : {}) };
   }
   if (offset) {
     const o: NonNullable<Element['offset']> = { frame: offset.frame };

@@ -17,6 +17,7 @@ import { t } from '../../i18n';
 import { parseDxf } from '../../dxf/parser';
 import { mapDxfToModel } from '../../dxf/mapper';
 import { shownCoords } from '../display';
+import { activeTranslator } from '../../i18n/engine-text';
 
 afterEach(() => axesStore.reset());
 
@@ -46,6 +47,21 @@ describe('generated case names', () => {
     expect(combinationNameShown({ name: '1.0 D + 1.6 W (Viento +Y)', origin: {}, factors: [{ caseId: d, factor: 1 }, { caseId: w, factor: 1.6 }] })).toBe('1.0 D + 1.6 W (Viento −Z)');
     expect(combinationNameShown({ name: '1.0 D + 1.6 W (Viento +Y)', origin: {}, nameTyped: true })).toBe('1.0 D + 1.6 W (Viento +Y)');
     expect(combinationNameShown({ name: 'Mine Y' })).toBe('Mine Y');
+  });
+
+  it('known wrong result: #2491 renders the generated combination in the selected axes in the table', async () => {
+    const { render } = await import('svelte/server');
+    const { default: Table } = await import('../../../components/tables/ResultsTable.svelte');
+    axesStore.choice = Y_UP;
+    modelStore.clear();
+    uiStore.analysisMode = 'pro';
+    const d = modelStore.model.loadCases.find(c => c.type === 'D')!.id;
+    const w = modelStore.addLoadCase('Viento +Y', 'W', { axisNamed: true });
+    modelStore.addLoadCase('Viento +X', 'W', { axisNamed: true });
+    const id = modelStore.addCombination('1.0 D + 1.6 W (Viento +Y)', [{ caseId: d, factor: 1 }, { caseId: w, factor: 1.6 }], {} as never);
+    const r = { displacements: [], reactions: [], elementForces: [] } as never;
+    resultsStore.setCombinationResults3D(new Map([[w,r]]), new Map([[id,r]]), null);
+    expect(render(Table).body).toContain('1.0 D + 1.6 W (Viento −Z)');
   });
 
   it('the default frame leaves every name as stored', () => {
@@ -155,13 +171,13 @@ describe('the PRO report keeps its presentation', () => {
     resultsStore.setResults3D({ displacements: [], reactions: [], elementForces: [] } as never);
     const stored = withPresentation(config());
     expect(typeof stored.uprightPlane).toBe('boolean');
-    const standing = generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: true }, t })!);
-    const lying = generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: false }, t })!);
+    const standing = generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: true }, t: activeTranslator })!);
+    const lying = generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: false }, t: activeTranslator })!);
     const row = (html: string) => /<tr><td>2<\/td><td class="num">([^<]*)<\/td><td class="num">([^<]*)<\/td><td class="num">([^<]*)<\/td>/.exec(html)!.slice(1).map((v) => Number(v.replace(',', '.')));
     expect(row(standing)).toEqual([4, 0, 3]);
     expect(row(lying)).toEqual([4, 3, 0]);
     uiStore.viewportPresentation3D = uiStore.viewportPresentation3D === 'native3d' ? 'upright2dIn3d' : 'native3d';
-    expect(row(generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: true }, t })!))).toEqual([4, 0, 3]);
+    expect(row(generateReportHtml(buildProReportData({ config: { ...config(), uprightPlane: true }, t: activeTranslator })!))).toEqual([4, 0, 3]);
   });
 });
 

@@ -1,9 +1,11 @@
+import { RESULT_CHANGES } from '../../provenance/full-registry';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { findPost } from '..';
-import notice from '../../provenance/result-changes/wind-physical-pressure-field.json';
 import hu from '../translations/hu/safety-advisories';
 import type { PublicLocale } from '../../i18n/store.svelte';
+
+const notice = RESULT_CHANGES.changes.find(change => change.id === 'wind-physical-pressure-field')!;
 
 const document = (path: string) => readFileSync(new URL(`../../../../../docs/${path}`, import.meta.url), 'utf8');
 const entries = [
@@ -38,7 +40,6 @@ it.each<[PublicLocale | 'hu', string, string]>([
     expect(blocks.some(b => b.k === 'ext' && b.label === id && b.href.endsWith(`/docs/advisories/${id}-${slug}.md`))).toBe(true);
     expect(notice.explanation[locale]).toContain(id);
   }
-  expect(post.updated).toBe('2026-11-20');
   expect(table.rows.some(r => /^SA-2026-07[6-8]$/.test(r[0]!) && r[1]!.includes('#2206'))).toBe(false);
 });
 

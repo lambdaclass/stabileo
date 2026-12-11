@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { shellLayout } from '../../lib/store/shell-layout.svelte';
+  import { onMount, untrack } from 'svelte';
   import { t } from '../../lib/i18n';
   import ToolbarResults from '../toolbar/ToolbarResults.svelte';
   import SelectionPanel from '../SelectionPanel.svelte';
@@ -20,6 +21,7 @@
   import SheetGrab from '../SheetGrab.svelte';
   import AiDrawer from '../AiDrawer.svelte';
   import { resultsStore } from '../../lib/store/results.svelte';
+  import { panelTrail } from '../../lib/advanced/panel-trail.svelte';
 
   /**
    * The right-hand panel: one thing, named by the command that opened it.
@@ -43,40 +45,30 @@
   };
   let { panel, dataTab = $bindable('nodes'), onClose }: Props = $props();
 
-  /**
-   * Width is dragged and remembered.
-   *
-   * A fixed 300 px is a guess that is wrong for both ends of the work: the
-   * results panel wants to be narrow and the model data table wants to be wide.
-   * Persisting it in localStorage means the guess only has to be corrected
-   * once, ever.
-   */
   const MIN = 240;
   const MAX = 620;
-  const KEY = 'stabileo-basic-panel-width';
-
-  function stored(): number {
-    try {
-      const v = Number(localStorage.getItem(KEY));
-      return Number.isFinite(v) && v >= MIN && v <= MAX ? v : 320;
-    } catch { return 320; }
-  }
-
-  let width = $state(stored());
+  const width = $derived(Math.min(MAX, Math.max(MIN, shellLayout.panelWidth)));
   let dragging = $state(false);
   let widthPublishFrame = 0;
 
+  const onLeft = $derived(shellLayout.panelSide === 'left' && !uiStore.isMobile);
+
   function publishWidth() {
-    document.documentElement.style.setProperty('--st-right-panel-w', `${width}px`);
+    document.documentElement.style.setProperty('--st-right-panel-w', `${onLeft ? 0 : width}px`);
+    document.documentElement.style.setProperty('--st-left-panel-w', `${onLeft ? width : 0}px`);
   }
+
+  $effect(() => {
+    void onLeft;
+    publishWidth();
+  });
 
   function startResize(e: PointerEvent) {
     dragging = true;
     const startX = e.clientX;
     const startW = width;
     const move = (ev: PointerEvent) => {
-      // The handle is on the panel's LEFT edge, so dragging left widens it.
-      width = Math.min(MAX, Math.max(MIN, startW - (ev.clientX - startX)));
+      shellLayout.panelWidth = Math.min(MAX, Math.max(MIN, startW + (onLeft ? 1 : -1) * (ev.clientX - startX)));
       // Publishing the width writes a custom property on the ROOT element,
       // which re-resolves styles document-wide — that must happen at most
       // once per frame, not once per pointermove.
@@ -89,7 +81,7 @@
     };
     const up = () => {
       dragging = false;
-      try { localStorage.setItem(KEY, String(Math.round(width))); } catch { /* private mode */ }
+      shellLayout.rememberWidth();
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
     };
@@ -126,6 +118,13 @@
     return text === key ? '' : text;
   });
 
+  /* Where the reader is inside Advanced, published by the view on screen (`panel-trail`). */
+  const trail = $derived(panel === 'advanced' ? panelTrail.current : null);
+  const crumbs = $derived(trail?.crumbs ?? []);
+  let helpOpen = $state(false);
+  const shownKey = $derived(trail?.running ?? crumbs.map((c) => c.label).join('›'));
+  $effect(() => { void shownKey; helpOpen = false; });
+
   /*
    * Publish the width so fixed-position overlays can stay clear of the panel.
    *
@@ -144,6 +143,7 @@
     return () => {
       if (widthPublishFrame) cancelAnimationFrame(widthPublishFrame);
       document.documentElement.style.removeProperty('--st-right-panel-w');
+      document.documentElement.style.removeProperty('--st-left-panel-w');
     };
   });
 
@@ -159,6 +159,14 @@
    */
   /* A step-by-step solution is on screen in the Advanced panel. */
   const stepsOpen = $derived(panel === 'advanced' && (dsmStepsStore.isOpen || fmStepsStore.isOpen || explainedSteps.isOpen));
+  let closeParent: (() => void) | undefined;
+  $effect.pre(() => {
+    closeParent = stepsOpen ? untrack(() => panelTrail.current?.running ? panelTrail.current.home : undefined) : undefined;
+  });
+  function goHome() {
+    closeParent?.();
+    trail?.home?.();
+  }
   let course = $state<Course | null>(null);
   $effect(() => {
     if (stepsOpen && !course) loadCourse().then((c) => { course = c; }, () => {});
@@ -182,6 +190,7 @@
 
 <aside
   class="basic-panel"
+  class:on-left={onLeft}
   class:st-panel-scrollbars={uiStore.panelScrollbars && !uiStore.isMobile}
   data-testid="basic-panel"
   data-panel={panel}
@@ -219,10 +228,31 @@
     heading: Results and Project have nothing else that names them.
   -->
   {#if !(uiStore.isMobile && panel === 'data')}
-    <header class="bp-head">
-      <span class="bp-title" data-testid="bp-title">{title}</span>
-      <button class="bp-close" onclick={onClose} title={t('ribbon.close')} aria-label={t('ribbon.close')}>×</button>
+    <header class="bp-head" class:bp-trail={crumbs.length > 0}>
+      <nav class="bp-crumbs" aria-label={title} data-testid="bp-title">
+        {#if crumbs.length && trail?.home}
+          <button type="button" class="bp-crumb bp-home" onclick={goHome} data-testid="bp-home">{title}</button>
+        {:else}
+          <span class="bp-crumb bp-home" class:bp-here={!crumbs.length}>{title}</span>
+        {/if}
+        {#each crumbs as c, i (i)}
+          {@const last = i === crumbs.length - 1}
+          <span class="bp-level"><span class="bp-sep" aria-hidden="true">›</span>{#if c.go && !last}<button type="button" class="bp-crumb" onclick={c.go}>{c.label}</button>{:else}<span class="bp-crumb" class:bp-here={last} aria-current={last ? 'page' : undefined}
+              data-testid={last && trail?.running ? 'adv-running' : undefined} data-adv={last ? trail?.running : undefined}>{c.label}</span>{/if}</span>
+        {/each}
+      </nav>
+      <span class="bp-actions">
+        {#if trail?.back}
+          <button type="button" class="bp-back" onclick={trail.back.run} title={trail.back.title} aria-label={trail.back.title} data-testid={trail.back.testid}>← {t('adv.back')}</button>
+        {/if}
+        {#if trail?.help}
+          <button type="button" class="bp-help" class:on={helpOpen} onclick={() => (helpOpen = !helpOpen)} aria-expanded={helpOpen}
+            title={t('steps.catalog.help')} aria-label={t('steps.catalog.help')} data-testid="adv-help">?</button>
+        {/if}
+        <button class="bp-close" onclick={onClose} title={t('ribbon.close')} aria-label={t('ribbon.close')}>×</button>
+      </span>
     </header>
+    {#if helpOpen && trail?.help}<p class="bp-helptext" data-testid="adv-help-text">{trail.help}</p>{/if}
   {/if}
 
   <div class="bp-body" class:bp-steps={stepsOpen}>
@@ -265,7 +295,7 @@
         <SectionStressPanel docked />
       </div>
     {:else if panel === 'settings'}
-      <ToolbarConfig flat />
+      <ToolbarConfig />
     {:else if panel === 'project'}
       <ToolbarProject flat />
     {:else if panel === 'ai'}
@@ -296,12 +326,89 @@
     flex: none;
   }
 
-  .bp-title {
+  .bp-head { gap: 0.5rem; }
+
+  /* The levels wrap onto a second line rather than ever scrolling sideways. */
+  .bp-crumbs {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.3rem;
+    row-gap: 0.1rem;
     font-family: var(--st-mono);
     font-size: 0.68rem;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
+    line-height: 1.35;
     color: var(--st-text-2);
+  }
+
+  .bp-crumb {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    text-align: left;
+  }
+
+  button.bp-crumb { cursor: pointer; text-decoration: underline transparent; }
+  button.bp-crumb:hover { color: var(--st-text); text-decoration-color: currentColor; }
+  .bp-crumb.bp-here:not(.bp-home) { color: var(--st-accent); }
+  .bp-level { display: inline-flex; align-items: baseline; gap: 0.3rem; min-width: 0; }
+  .bp-sep { flex: none; color: var(--st-text-3); }
+
+  .bp-actions { flex: none; display: flex; align-items: center; gap: 0.35rem; }
+
+  .bp-back {
+    background: none;
+    border: 1px solid var(--st-hair-strong);
+    color: var(--st-text-2);
+    font-family: inherit;
+    font-size: 0.68rem;
+    line-height: 1;
+    padding: 0.3rem 0.5rem;
+    cursor: pointer;
+    border-radius: var(--st-radius);
+    white-space: nowrap;
+  }
+  .bp-back:hover { border-color: var(--st-accent); color: var(--st-accent); }
+
+  .bp-help {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border: 1px solid var(--st-hair-strong);
+    background: var(--st-surface-2);
+    color: var(--st-text-2);
+  }
+  .bp-help.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent, #fff); }
+
+  .bp-helptext {
+    flex: none;
+    margin: 0;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.76rem;
+    line-height: 1.45;
+    color: var(--st-text-2);
+    border-bottom: 1px solid var(--st-hair);
+    max-height: 30vh;
+    overflow-y: auto;
+  }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    .bp-back { min-height: 44px; padding: 0 0.75rem; font-size: 0.76rem; }
+    .bp-help { width: 44px; height: 44px; }
+    button.bp-crumb { min-height: 32px; }
   }
 
   .bp-close {
@@ -338,6 +445,9 @@
     cursor: col-resize;
     z-index: 2;
   }
+
+  .on-left { border-left: none; border-right: 1px solid var(--st-hair); }
+  .on-left .bp-resize { left: auto; right: -2px; }
 
   .bp-resize:hover,
   .bp-resize.dragging { background: var(--st-accent); }
@@ -381,12 +491,7 @@
       border-left: none;
       border-top: 1px solid var(--st-hair-strong);
       border-radius: 12px 12px 0 0;
-      animation: bp-sheet-up 0.25s ease;
-    }
-
-    @keyframes bp-sheet-up {
-      from { transform: translateY(100%); }
-      to { transform: translateY(0); }
+      animation: st-sheet-slide-up 0.25s ease;
     }
 
     /* A horizontal drag on the leading edge cannot widen a full-width sheet. */

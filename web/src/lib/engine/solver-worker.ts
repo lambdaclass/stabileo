@@ -7,17 +7,22 @@
  *   { type: 'solve',   id: number, input: object }    → 2D solve (SolverInput wire object)
  *   { type: 'solve3d', id: number, input: object }    → 3D solve (SolverInput3D wire object)
  *   { type: 'pdelta3d', id, input, maxIter, tol }      → 3D P-Delta, one load set
+ *   { type: 'harmonic3d', id, input: string }           → 3D harmonic sweep (its JSON config)
  *   { type: 'certify2d' | 'certify3d', id, input }      → certificate of a linear solve
  *                                                         ({ certificate, forceBounds, …bounds }, no results)
+ *   { type: 'bridge-cases' | 'bridge-influence' | 'bridge-envelopes', id, input }
+ *                                                       → a job of the bridge analysis (`lib/bridge/jobs.ts`),
+ *                                                         its typed arrays transferred back
  *   { type: 'certify', id, name, input: args }          → any export of the registry in `wasm-solver.ts`
  *                                                         (`isCertifyExport`: certificates, bundles, the
  *                                                         discretization estimate), its results dropped
  * Inputs/outputs are plain JS objects — structured-cloned both ways, no JSON text.
  */
 
-import { assertFiniteWire, certificateOnly, isCertifyExport, readCertifyAnswer } from './wasm-solver';
+import { finiteObjectWire, certificateOnly, isCertifyExport, readCertifyAnswer, solvePDelta3DWire, HARMONIC_WORKER_UNAVAILABLE } from './wasm-solver';
 import { nonlinearWorkerReply, nonlinearWorkerSession } from './nonlinear-worker-session';
-import { finishSolve3D, finishPDelta3D } from './solve-finish';
+import { finishSolve3D } from './solve-finish';
+import { runBridgeJobInWorker, type BridgeEngine } from '../bridge/jobs';
 
 let solve_2d: ((input: any) => any) | null = null;
 let solve_3d: ((input: any) => any) | null = null;
@@ -28,6 +33,7 @@ let ready = false;
 const nonlinearSessions = new Map<number, ReturnType<typeof nonlinearWorkerSession>>();
 /** The module's exports, for the named `certify` jobs. */
 let wasmExports: Record<string, unknown> = {};
+let bridgeEngine: BridgeEngine = {};
 
 function handleSolve(msg: any, solveFn: ((input: any) => any) | null): void {
   if (!ready || !solveFn) {
@@ -36,8 +42,7 @@ function handleSolve(msg: any, solveFn: ((input: any) => any) | null): void {
   }
   try {
     // The finiteness guard preserves the old JSON-boundary semantics (NaN/Inf rejected).
-    assertFiniteWire(msg.input);
-    const raw = solveFn(msg.input);
+    const raw = solveFn(finiteObjectWire(msg.input));
     /* Finished as the main thread finishes it (`solve-finish.ts`). */
     const result = msg.type === 'solve3d' ? finishSolve3D(raw, msg.input) : raw;
     self.postMessage({ type: 'result', id: msg.id, result });
@@ -62,6 +67,8 @@ self.onmessage = async (e: MessageEvent) => {
       certify_linear_3d = (wasm as { certify_linear_3d?: typeof certify_linear_3d }).certify_linear_3d ?? null;
 
       wasmExports = wasm as unknown as Record<string, unknown>;
+      const bridgeExports = wasm as { compute_influence_matrix_3d?: BridgeEngine['influenceMatrix3D']; solve_multi_case_3d?: BridgeEngine['multiCase3D'] };
+      bridgeEngine = { influenceMatrix3D: bridgeExports.compute_influence_matrix_3d, multiCase3D: bridgeExports.solve_multi_case_3d };
 
       wasm.initSync({ module: msg.wasmModule });
       ready = true;
@@ -83,6 +90,19 @@ self.onmessage = async (e: MessageEvent) => {
     return;
   }
 
+  if (msg.type === 'bridge-cases' || msg.type === 'bridge-influence' || msg.type === 'bridge-envelopes') {
+    try {
+      if (!ready) throw new Error('Worker not initialized');
+      const result = runBridgeJobInWorker(msg.type, msg.input, bridgeEngine);
+      const transfer = result instanceof Float64Array ? [result.buffer]
+        : Array.isArray(result) ? result.flatMap((r: { forces?: Float64Array; moves?: Float64Array }) => [r.forces?.buffer, r.moves?.buffer].filter((b): b is ArrayBuffer => !!b)) : [];
+      (self as unknown as Worker).postMessage({ type: 'result', id: msg.id, result }, transfer as Transferable[]);
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
+    return;
+  }
+
   if (msg.type === 'solve') {
     handleSolve(msg, solve_2d);
     return;
@@ -100,9 +120,8 @@ self.onmessage = async (e: MessageEvent) => {
       return;
     }
     try {
-      assertFiniteWire(msg.input);
       // Only the certificate crosses back: the results are the solve's, already on screen.
-      self.postMessage({ type: 'result', id: msg.id, result: certificateOnly(certify(msg.input)) });
+      self.postMessage({ type: 'result', id: msg.id, result: certificateOnly(certify(finiteObjectWire(msg.input))) });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }
@@ -119,8 +138,22 @@ self.onmessage = async (e: MessageEvent) => {
     }
     try {
       const args: unknown[] = Array.isArray(msg.input) ? msg.input : [];
-      for (const a of args) if (a && typeof a === 'object') assertFiniteWire(a);
-      self.postMessage({ type: 'result', id: msg.id, result: readCertifyAnswer(name, (fn as (...a: unknown[]) => unknown)(...args)) });
+      const wireArgs = args.map(a => a && typeof a === 'object' ? finiteObjectWire(a) : a);
+      self.postMessage({ type: 'result', id: msg.id, result: readCertifyAnswer(name, (fn as (...a: unknown[]) => unknown)(...wireArgs)) });
+    } catch (err: any) {
+      self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
+    }
+    return;
+  }
+
+  if (msg.type === 'harmonic3d') {
+    const harmonic = wasmExports.solve_harmonic_3d as ((json: string) => string) | undefined;
+    if (!ready || !harmonic) {
+      self.postMessage({ type: 'result', id: msg.id, error: HARMONIC_WORKER_UNAVAILABLE });
+      return;
+    }
+    try {
+      self.postMessage({ type: 'result', id: msg.id, result: JSON.parse(harmonic(msg.input)) });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });
     }
@@ -133,10 +166,8 @@ self.onmessage = async (e: MessageEvent) => {
       return;
     }
     try {
-      assertFiniteWire(msg.input);
-      // The P-Delta export takes JSON text, as its main-thread wrapper sends it.
-      const result = JSON.parse(solve_pdelta_3d(JSON.stringify(msg.input), msg.maxIter, msg.tol));
-      finishPDelta3D(result, msg.input);
+      const { maxIter, tol: tolerance } = msg;
+      const result = solvePDelta3DWire(msg.input, maxIter, tolerance, solve_pdelta_3d);
       self.postMessage({ type: 'result', id: msg.id, result });
     } catch (err: any) {
       self.postMessage({ type: 'result', id: msg.id, error: err?.message ?? String(err) });

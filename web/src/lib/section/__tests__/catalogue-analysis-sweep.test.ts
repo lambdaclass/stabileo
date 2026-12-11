@@ -68,10 +68,10 @@ describe('every profile resolves and draws', () => {
     expect(failures).toEqual([]);
   });
 
-  it('only MC lacks geometry, and the count is stated rather than drifting', () => {
+  it('only the properties-only families lack geometry, and the count is stated rather than drifting', () => {
     const without = ALL_PROFILES.filter((p) => asSection(p).canonical?.kind !== 'geometry-backed');
-    expect(new Set(without.map((p) => p.family))).toEqual(new Set(['MC']));
-    expect(without.length).toBe(33);
+    expect(new Set(without.map((p) => p.family))).toEqual(new Set(['MC', 'AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL']));
+    expect(without.length).toBe(33 + 16 + 14 + 28 + 28 + 32 + 40 + 137);
   });
 });
 

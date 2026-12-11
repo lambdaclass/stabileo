@@ -10,13 +10,16 @@ import { firstModeB2, type SoSettings } from '../engine/second-order/settings';
 import { solveBuckling3D } from '../engine/wasm-solver';
 import { refusedWithCode } from '../engine/containment-error';
 import { secondOrderSettings } from '../store/second-order.svelte';
-import { resultsStore } from '../store';
+import { modelStore, resultsStore } from '../store';
+import type { DrawPlane } from '../geometry/plane-projection';
 import { explainedSteps } from '../store/explained-steps.svelte';
-import { openExplainedCatalog } from './step-wizards';
+import { openExplainedMethod } from './step-wizards';
 import { tp } from '../i18n';
 
 /** 2D P-Δ with the panel's settings; a sentence when the chosen method cannot take the model. */
-export function pdeltaBasic2D(input: SolverInput): SoPDeltaResult | string {
+export function pdeltaBasic2D(includeSelfWeight: boolean, plane: DrawPlane): SoPDeltaResult | string | null {
+  const input = modelStore.buildSolverInput(includeSelfWeight, plane);
+  if (!input) return null;
   const got = runPDelta2D(input, secondOrderSettings.snapshot());
   return got.ok ? got.result : tp(got.reason.key, got.reason.params);
 }
@@ -41,18 +44,34 @@ export function withFirstModeB2<R extends { b2Factor: number; isStable: boolean 
   return { ...result, b2Factor: b2, isStable: result.isStable && lambda1 > 1, secondOrder: { lambda1, b2 } };
 }
 
+export function currentSecondOrder(selected: 'pdelta' | 'buckling' | null) {
+  if (resultsStore.pdeltaResult) return 'pdelta';
+  if (resultsStore.bucklingResult) return 'buckling';
+  return selected;
+}
+
+export function runPlaneSecondOrder(kind: 'pdelta' | 'buckling', run: () => void): 'pdelta' | 'buckling' | null {
+  const published = () => kind === 'pdelta' ? resultsStore.pdeltaResult : resultsStore.bucklingResult;
+  const before = published();
+  run();
+  const after = published();
+  if (after && after !== before) return kind;
+  if (resultsStore.pdeltaResult) resultsStore.clearPDelta();
+  if (resultsStore.bucklingResult) resultsStore.clearBuckling();
+  return null;
+}
+
 /** Open one of the second-order explained methods over the model on screen, with the panel's assumptions. */
 export function openSecondOrderSteps(methodId: string, s: Pick<SoSettings, 'method' | 'axialRigid'> = secondOrderSettings.snapshot()): void {
-  openExplainedCatalog();
-  explainedSteps.openMethod(methodId);
+  openExplainedMethod(methodId);
   explainedSteps.setOption('axialRigid', s.axialRigid);
   if (methodId.endsWith('-kg')) explainedSteps.setOption('chord', s.method === 'string');
 }
 
-export function rerunSecondOrder(runPDelta: () => void, runBuckling: () => void): void {
-  const pd = !!resultsStore.pdeltaResult, bk = !!resultsStore.bucklingResult;
-  if (!pd && !bk) return;
+export function rerunSecondOrder(runPDelta: () => void, runBuckling: () => void, selected: 'pdelta' | 'buckling' | null = null): void {
+  const kind = currentSecondOrder(selected);
+  if (!kind) return;
   resultsStore.clearAdvanced();
-  if (pd) runPDelta();
-  if (bk) runBuckling();
+  if (kind === 'pdelta') runPDelta();
+  else runBuckling();
 }

@@ -27,7 +27,8 @@
  * members for the navigator to scroll).
  */
 import {
-  test, expect, loadModel, solveModel, designAll, openDeskStage, deskTab, designPlace } from './fixtures';
+  test, expect, loadModel, solveModel, designAll, openDeskStage, deskTab, designPlace, addTab, switchToTab } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 import type { Page, Locator } from '@playwright/test';
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -183,10 +184,10 @@ async function leaveDesignForModel(page: Page): Promise<void> {
 
 /** Open a new project tab, and come back to the first one. */
 async function newProjectTab(page: Page): Promise<void> {
-  await page.locator('.tab-add').click();
+  await addTab(page);
 }
 async function backToFirstTab(page: Page): Promise<void> {
-  await page.locator('.tab-bar .tab').first().click();
+  await switchToTab(page, 0);
 }
 
 /** Make an unsaved edit in the frame editor of a verified beam; returns the beam and its stored bars. */
@@ -403,12 +404,12 @@ test.describe('interaction contracts', () => {
   test('@smoke C8b — returning to a stage restores the command last used in it (analysis)', async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');
     await solveModel(page);
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await expect(page.getByTestId('pr-cmd-advanced')).toHaveClass(/active/);
+    await openProAnalysis(page, 'modal');
+    await expect(page.getByTestId('pr-more-dynamics')).toHaveClass(/active/);
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-stage-analyse').click();
-    await expect(page.getByTestId('pr-cmd-advanced')).toHaveClass(/active/);
+    await expect(page.getByTestId('pr-more-dynamics')).toHaveClass(/active/);
+    await expect(page.getByTestId('adv-panel')).toHaveAttribute('data-analysis', 'modal');
   });
 
   test('@smoke C9 — the member list keeps its filter, search and open row across a change of place', async ({ pro: page }) => {
@@ -432,7 +433,7 @@ test.describe('interaction contracts', () => {
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-grid').click();
     await page.getByTestId('grid-from-model').click();
-    const radios = page.locator('[data-testid^="grid-activate-"]');
+    const radios = page.locator('[data-testid^="storey-activate-"]');
     await expect.poll(() => radios.count()).toBeGreaterThan(1);
     const zNow = () => page.evaluate(() => (window.__stabileo as unknown as { nodeCreateZ(): number }).nodeCreateZ());
     // Work on a level above the ground, whichever row lists it.
@@ -553,7 +554,7 @@ test.describe('interaction contracts', () => {
     const id = await verifiedRow(page);
     await pickDesignMember(page, id);
     await leaveDesignByClose(page);
-    await page.locator('.tab-add').click();
+    await addTab(page);
     await designedFrame(page);
     await enterDesign(page);
     await expect.poll(() => designCurrentMember(page), { timeout: 30_000 }).not.toBe(id);

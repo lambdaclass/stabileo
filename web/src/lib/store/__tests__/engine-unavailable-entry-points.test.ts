@@ -76,6 +76,7 @@ function planInput(): LoadPlanInput {
 }
 
 beforeEach(() => { flags.loads = 'up'; flags.init = 'up'; flags.combos = 'up'; });
+beforeEach(() => { uiStore.toasts.splice(0); });
 afterEach(() => { flags.loads = 'up'; flags.init = 'up'; flags.combos = 'up'; });
 
 describe('the helpers', () => {
@@ -127,7 +128,17 @@ describe('each entry point, with the engine down', () => {
     const tab = read('components/pro/ProLoadsTab.svelte');
     expect(tab).toMatch(/runEngineAction\(\(\) => buildCandidates\(template\)\)/);
     expect(tab.match(/candidateCombos = buildCandidates\(/g)).toBeNull();
-    expect(read('components/pro/ProCombinationRules.svelte')).toMatch(/runEngineAction\(\(\) => \[\.\.\.generateCombinations/);
+    // The seed runs the bound basis code's combinations, CIRSOC 101's among them, inside it.
+    const seed = read('components/pro/ProCombinationRules.svelte').split('function seed()')[1]!;
+    expect(seed).toContain(`const specs = runEngineAction(() => {
+      if (__PUBLIC_FEATURES__.proPlatesUnified) {
+        const basis = boundBasis?.();
+        if (basis) return [...basis.strength({ present }).combinations, ...basis.service({ present })];
+      }
+      return [...generateCombinations({ present }), ...generateServiceCombinations({ present })];
+    });
+    if (!specs) return;
+    const ids = freshRuleIds`);
   });
 
   it('opening a PRO example while the engine failed to load: a toast, nothing half-loaded', async () => {
@@ -135,9 +146,35 @@ describe('each entry point, with the engine down', () => {
     const ex = PRO_EXAMPLES.find((e) => e.combinations !== 'own')!;
     await expect(ex.load()).rejects.toBeInstanceOf(EngineUnavailableError);
     const before = uiStore.toasts.length;
-    expect(await runEngineActionAsync(async () => { await ex.load(); return true; })).toBeUndefined();
+    expect(await runEngineActionAsync(() => ex.load())).toBeUndefined();
     expect(uiStore.toasts.length).toBe(before + 1);
-    expect(read('components/pro/ProPanel.svelte')).toMatch(/runEngineActionAsync\(async \(\) => \{ await ex\.load\(\); return true; \}\)/);
+    expect(read('lib/pro/load-pro-example.ts')).toMatch(/runEngineActionAsync\(\(\) => ex\.load\(\)\)/);
+  });
+
+  it('a PRO example chosen while the engine failed to load opens no tab and leaves the mode as it was', async () => {
+    const { tabManager } = await import('../tabs.svelte');
+    const { modeLock } = await import('../mode-lock.svelte');
+    const { openExampleIn } = await import('../open-example');
+    const { loadProExample } = await import('../../pro/load-pro-example');
+    tabManager.init();
+    modelStore.clear();
+    uiStore.analysisMode = '3d';
+    uiStore.proPanelVisible = false;
+    const tabs = tabManager.tabs.length, active = tabManager.activeTabId;
+    flags.init = 'down';
+    for (const locked of [true, false]) {
+      modeLock.locked = locked;
+      for (const n of [...uiStore.toasts]) uiStore.dismissToast(n.id);
+      const load = vi.fn(() => loadProExample(PRO_EXAMPLES[0]));
+      expect(await openExampleIn('pro', load)).toBe(false);
+      expect(load).not.toHaveBeenCalled();
+      expect(tabManager.tabs.length).toBe(tabs);
+      expect(tabManager.activeTabId).toBe(active);
+      expect(uiStore.analysisMode).toBe('3d');
+      expect(uiStore.proPanelVisible).toBe(false);
+      expect(uiStore.toasts.map((n) => [n.type, n.message])).toEqual([['error', t('engine.unavailable')]]);
+    }
+    modeLock.locked = false;
   });
 
   it('the code spectrum of a spectral case: the reason, as the string the solve reports', () => {
@@ -160,14 +197,13 @@ const read = (p: string) => readFileSync(SRC + p, 'utf8');
 describe('the remaining entry points route the engine error to the screen', () => {
   // Their behaviour is the helpers' above; this pins that each one uses them.
   it.each([
-    ['components/pro/steel/SteelResultsTable.svelte', /engineGuarded\(/, /data-testid="steel-results-engine"/],
-    ['components/pro/steel/TensionRuptureTable.svelte', /engineGuarded\(/, /data-testid="tc-results-engine"/],
+    ['lib/store/steel-sheets.svelte.ts', /isEngineError\(err\)/, /'engine\.unavailable'/],
+    ['components/pro/steel-sheets/ProSteelSheetsTab.svelte', /steelSheets\.error/, /data-testid="steel-sheet-error"/],
     ['components/pro/steel/TensionConnectionEditor.svelte', /engineGuarded\(\(\) => tensionGeometry\(s\)\)/, /data-testid="tc-preview-engine"/],
     ['components/pro/ProResultTableModes.svelte', /engineGuarded\(/, /data-testid="tm-maxtype-engine"/],
     ['components/CirsocFlexPanel.svelte', /isEngineUnavailable\(e\)/, /engineGuarded\(\(\) => fcoSurfaceCut/],
     ['components/SectionStressPanel.svelte', /stressFailure/, /data-testid="stress-engine-failure"/],
     ['components/pro/ProOtherCodesPanel.svelte', /engineFailureText\(err\)/, /data-testid="other-codes-run-error"/],
-    ['components/pro/ProSteelOptimise.svelte', /errorDetail/, /data-testid="so-error"/],
     ['lib/store/steel-optimise.svelte.ts', /engineFailed\(err\)/, /errorDetail/],
     ['lib/store/detailing.svelte.ts', /lastError = errorText\(e\)/, /from '.\/engine-action'/],
     ['lib/store/design-run.svelte.ts', /isEngineUnavailable\(err\)/, /fail\('engine\.unavailable'\)/],

@@ -2,14 +2,24 @@
   import { modelVec, userVec } from '../../../lib/axes/display';
   import Hint from '../Hint.svelte';
   /**
-   * Specifications › Surfaces: whether the selected quads are curved shells, and the offset of
-   * the selected shells' mid-surface. Thickness is the shell's section, set where the shell is.
+   * Specifications › Surfaces: the system of the selected plates (a slab's, a wall's, a stair's or a
+   * ramp's, however the plate was drawn), whether the selected quads are curved shells,
+   * and the offset of the selected shells' mid-surface. Thickness is the shell's section, set where the shell is.
    */
   import { modelStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import ProFoundationSprings from '../ProFoundationSprings.svelte';
   import SpecEmpty from './SpecEmpty.svelte';
   import QuantityInput from '../loads/QuantityInput.svelte';
+  import { setSelectedPlateSpec } from '../../../lib/store/selected-plate-spec';
+  import PlateSystemCard from './PlateSystemCard.svelte';
+  import { plateElements } from '../../../lib/model/building/plate-types';
+
+  /** The plates the selection holds, whole, whatever drew them, and the shells that are no element yet. */
+  const selectedPlates = $derived.by(() => {
+    void modelStore.model.groups; void modelStore.modelVersion;
+    return plateElements(uiStore.selectedPlates, uiStore.selectedShells);
+  });
 
   /* ── Curvature, on a shell that already exists ─────────────────────
    *
@@ -48,6 +58,7 @@
   function setSelectedCurved(on: boolean) {
     modelStore.batch(() => {
       for (const q of selectedQuads) modelStore.setQuadCurved(q.id, on);
+      setSelectedPlateSpec?.(uiStore.selectedShells, { curved: on });
     });
   }
 
@@ -87,11 +98,19 @@
     }
   }
   // One undo step for the whole selection.
+  // A plate selected whole keeps the offset too, so every mesh it is given gets it.
   function applyShellOffset() {
-    modelStore.batch(() => eachSelectedShell((kind, id) => modelStore.setShellOffset(kind, id, shellOffsetOf())));
+    const offset = shellOffsetOf();
+    modelStore.batch(() => {
+      eachSelectedShell((kind, id) => modelStore.setShellOffset(kind, id, offset));
+      setSelectedPlateSpec?.(uiStore.selectedShells, { offset });
+    });
   }
   function clearShellOffset() {
-    modelStore.batch(() => eachSelectedShell((kind, id) => modelStore.setShellOffset(kind, id, undefined)));
+    modelStore.batch(() => {
+      eachSelectedShell((kind, id) => modelStore.setShellOffset(kind, id, undefined));
+      setSelectedPlateSpec?.(uiStore.selectedShells, { offset: null });
+    });
   }
   /** Quick preset: offset along the shell normal by ±half its thickness so the
    *  top/bottom face sits at the node plane (slab top-of-beam, wall face). */
@@ -99,15 +118,21 @@
     // Each shell by its own thickness: a slab and its thicker drop panel both get their face
     // on the node plane. The first shell's used to be applied to all.
     offFrame = 'local';
-    modelStore.batch(() => eachSelectedShell((kind, id) => {
-      const shell = kind === 'plate' ? modelStore.model.plates.get(id) : modelStore.model.quads.get(id);
-      if (shell) modelStore.setShellOffset(kind, id, { frame: 'local', x: 0, y: 0, z: sign * shell.thickness / 2 });
-    }));
+    modelStore.batch(() => {
+      eachSelectedShell((kind, id) => {
+        const shell = kind === 'plate' ? modelStore.model.plates.get(id) : modelStore.model.quads.get(id);
+        if (shell) modelStore.setShellOffset(kind, id, { frame: 'local', x: 0, y: 0, z: sign * shell.thickness / 2 });
+      });
+      setSelectedPlateSpec?.(uiStore.selectedShells, thickness => ({
+        offset: { frame: 'local', x: 0, y: 0, z: sign * thickness / 2 },
+      }));
+    });
   }
 </script>
 
-{#if selectedShellKeys.length === 0}
+{#if selectedShellKeys.length === 0 && selectedPlates.length === 0}
   <SpecEmpty kind="shells" items={[
+    { title: 'spec.plateSystem', hint: 'spec.item.plateSystem' },
     { title: 'pro.shellCurvature', hint: 'spec.item.curvature' },
     { title: 'pro.shellOffset', hint: 'spec.item.shellOffset' },
     { title: 'foundation.title', hint: 'spec.item.foundation' },
@@ -115,6 +140,15 @@
 {:else}
 <div class="pk" data-testid="spec-surfaces">
   <p class="sf-title">{tp('spec.surfaces.title', { n: selectedShellKeys.length })}</p>
+
+  <section class="pk-card" data-testid="spec-plate-system">
+    <h4 class="pk-heading">{t('spec.plateSystem')}</h4>
+    <Hint text={t('spec.plateSystemHint')} />
+    {#each selectedPlates.slice(0, 8) as el (el.family === 'loose' ? `loose-${el.tilt}` : el.id)}
+      <PlateSystemCard {el} />
+    {/each}
+    {#if selectedPlates.length > 8}<p class="pk-hint">{tp('spec.plateSystem.more', { n: selectedPlates.length - 8 })}</p>{/if}
+  </section>
 
   <section class="pk-card">
     <h4 class="pk-heading">{t('pro.shellCurvature')}</h4>

@@ -10,15 +10,19 @@
  *  - undo and redo take the creation and the mesh back and forth without orphans;
  *  - saved and opened, the plate keeps its outline, its mesh and its load.
  */
-import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
+import { describe, it, expect, assert, beforeEach, beforeAll } from 'vitest';
+import { unifiedPlates } from '../../features';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { historyStore, modelStore, uiStore } from '..';
 import {
-  addPlateLoad, applyPlateMeshes, clearPlateMesh, createPlate, deletePlate, meshBeforeAnalysis, physicalPlates, planPlateMesh,
+  addPlateLoad, applyPlateMeshes, applyPlateMeshesAsync, clearPlateMesh, createPlate, deletePlate, meshBeforeAnalysis, physicalPlates, planPlateMesh,
   plateOfShell, plateShellKeys, plateStatus, preparePlatesForAnalysis, setShellProperties,
 } from '../physical-plates';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { serializeProject, deserializeProject } from '../file';
+import { loadCodeFile } from '../../templates/examples';
+import { GENERATED_BUILDING_FILES } from '../../templates/examples/unified-building-files';
+import { planPlateMeshes } from '../physical-plates';
 import { plateLoops } from '../../model/physical/plate';
 import { copyTransformed } from '../../model/edit/transformed-copy';
 import { compose, rotation, translation } from '../../model/edit/affine';
@@ -67,6 +71,37 @@ beforeAll(async () => {
 
 describe('a physical plate', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); meshBeforeAnalysis.value = true; });
+
+  it('known wrong result: #2365 rectangular neighbors plan the same stations before a batch is applied', async () => {
+    const node = (x: number, y: number) => modelStore.addNode(x, y, 0);
+    const middle = [node(2, 0), node(2, 3)] as const;
+    const outlines = [[node(0, 0), middle[0], middle[1], node(0, 3)], [middle[0], node(4, 0), node(4, 3), middle[1]]];
+    modelStore.addElement(node(3, 0.75), node(4, 0.75));
+    const ids = outlines.map(outline => {
+      const result = createPlate({ outline, mesh: { size: 1, element: 'quad', pattern: 'rect', followMembers: true }, materialId: 1, thickness: 0.15 });
+      if (!('id' in result)) throw new Error(result.problem);
+      return result.id;
+    });
+    const plans = (await planPlateMeshes(ids))!;
+    expect(plans).toHaveLength(2);
+    const stations = plans.map(p => p.mesh!.points.filter(point => point[0] === 2).map(point => point[1]).sort((a, b) => a - b));
+    expect(stations[0]).toEqual(stations[1]);
+    expect(stations[0]).toContain(0.75);
+  });
+
+  for (const [example, name] of [
+    ['pro-steel-building-slabs', 'Losa 0–6 × 3–6 · 1º piso'],
+    ['pro-rc-party-wall', 'Tabique escalera 3 · 1º piso (abajo)'],
+  ] as const) it(`known wrong result: #2365 honors the declared rectangular grid on ${name}`, async () => {
+    await loadCodeFile(example, GENERATED_BUILDING_FILES[example]);
+    const plate = physicalPlates().find(p => p.name === name);
+    assert(plate, name);
+    for (const plan of [planPlateMesh(plate.id), ...(await planPlateMeshes([plate.id]))!]) {
+      expect(plan?.refused).toBeUndefined();
+      expect(plan?.mesh?.cells.length).toBeGreaterThan(0);
+      expect(plan?.mesh?.cells.every(cell => cell.length === 4)).toBe(true);
+    }
+  });
 
   it('is made without a mesh and refuses outlines that make no plate', () => {
     const { id, corners, hole } = build();
@@ -165,7 +200,7 @@ describe('a physical plate', () => {
   it('meshes before an analysis only when asked to, and once', () => {
     const { id } = build();
     meshBeforeAnalysis.value = false;
-    expect(preparePlatesForAnalysis()).toEqual({ ok: false, reason: 'needsMesh', plates: ['P1'] });
+    expect(preparePlatesForAnalysis()).toEqual({ ok: false, reason: 'needsMesh', plates: [unifiedPlates() ? 'L1' : 'P1'] });
     meshBeforeAnalysis.value = true;
     const r = preparePlatesForAnalysis();
     expect(r.ok && r.meshed).toBe(1);
@@ -176,25 +211,25 @@ describe('a physical plate', () => {
   it('never remeshes before an analysis a plate whose old mesh carries loads put on its elements', () => {
     const { id, corners } = build();
     mesh(id, 1);
-    const quad = [...plateShellKeys(id)][0]!;
-    modelStore.addSurfaceLoad3D(Number(quad.slice(1)), -3);
+    const shell = [...plateShellKeys(id)][0]!;
+    modelStore.addSurfaceLoad3D(Number(shell.slice(1)), -3, undefined, shell[0] === 'p' ? { on: 'plate' } : {});
     modelStore.updateNode(corners[2]!, 6.5, 4, 0);
     expect(plateStatus(id)).toBe('stale');
     meshBeforeAnalysis.value = true;
     const loads = modelStore.loads.length, quads = modelStore.quads.size;
-    expect(preparePlatesForAnalysis()).toEqual({ ok: false, reason: 'localLoads', plates: ['P1'] });
+    expect(preparePlatesForAnalysis()).toEqual({ ok: false, reason: 'localLoads', plates: [unifiedPlates() ? 'L1' : 'P1'] });
     expect(modelStore.loads.length).toBe(loads);
     expect(modelStore.quads.size).toBe(quads);
   });
 
-  it('names a new plate after the ones left, never twice', () => {
+  it('names a new plate never twice: after the ones left when published, the lowest free slab number with unified plates', () => {
     modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
     const sq = (x: number) => [[x, 0], [x + 2, 0], [x + 2, 2], [x, 2]].map(([a, b]) => modelStore.addNode(a!, b!, 0));
     const a = createPlate({ outline: sq(0), materialId: 1, thickness: 0.2 }) as { id: number };
     createPlate({ outline: sq(3), materialId: 1, thickness: 0.2 });
     deletePlate(a.id);
     createPlate({ outline: sq(6), materialId: 1, thickness: 0.2 });
-    expect(physicalPlates().map((p) => p.name).sort()).toEqual(['P2', 'P3']);
+    expect(physicalPlates().map((p) => p.name).sort()).toEqual(unifiedPlates() ? ['L1', 'L2'] : ['P2', 'P3']);
   });
 
   it('undoes and redoes its creation and its mesh without orphans', () => {
@@ -235,12 +270,12 @@ describe('a physical plate', () => {
     // Written by its own definition onto every shell of the copy, once.
     syncDefinedLoadsForAnalysis();
     const def = plateLoadDefs(copy.id)[0]!.id;
-    const loaded = modelStore.loads.filter((l) => l.type === 'surface3d' && (l.data as { fromDef?: number }).fromDef === def).map((l) => (l.data as { quadId: number }).quadId);
+    const loaded = modelStore.loads.filter((l) => l.type === 'surface3d' && (l.data as { fromDef?: number }).fromDef === def).map((l) => `${(l.data as { on?: string }).on ?? 'quad'}${(l.data as { quadId: number }).quadId}`);
     expect(new Set(loaded).size).toBe(loaded.length);
-    expect(loaded.length).toBe(copy.group.members.quads!.length);
+    expect(loaded.length).toBe((copy.group.members.quads ?? []).length + (copy.group.members.plates ?? []).length);
   });
 
-  it('meets the plate beside it node to node, whatever the two sizes, and stays current', () => {
+  async function checkSharedEdge(apply: typeof applyPlateMeshes | typeof applyPlateMeshesAsync) {
     modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
     const n = (x: number, y: number) => modelStore.addNode(x, y, 0);
     const a0 = n(0, 0), a1 = n(4, 0), a2 = n(4, 4), a3 = n(0, 4), b1 = n(7, 0), b2 = n(7, 4);
@@ -251,13 +286,72 @@ describe('a physical plate', () => {
       const of = (id: number) => new Set((modelStore.model.groups.get(id)!.members.quads ?? []).flatMap((q) => on(modelStore.quads.get(q)!)));
       return { a: [...of(A)].sort(), b: [...of(B)].sort() };
     };
-    applyPlateMeshes([planPlateMesh(A, { size: 0.5, element: 'quad', followMembers: true })!, planPlateMesh(B, { size: 0.8, element: 'quad', followMembers: true })!]);
+    expect((await apply([planPlateMesh(A, { size: 0.5, element: 'quad', followMembers: true })!, planPlateMesh(B, { size: 0.8, element: 'quad', followMembers: true })!])).refused).toEqual([]);
+    expect(shared().a.length).toBeGreaterThan(2);
     expect(shared().a).toEqual(shared().b);
     expect([plateStatus(A), plateStatus(B)]).toEqual(['current', 'current']);
     // B meshed again at another size: it still meets A, and A is not disturbed.
-    applyPlateMeshes([planPlateMesh(B, { size: 0.3, element: 'quad', followMembers: true })!]);
+    expect((await apply([planPlateMesh(B, { size: 0.3, element: 'quad', followMembers: true })!])).refused).toEqual([]);
+    expect(shared().a.length).toBeGreaterThan(2);
     expect(shared().a).toEqual(shared().b);
     expect([plateStatus(A), plateStatus(B)]).toEqual(['current', 'current']);
+  }
+
+  it('meets the plate beside it node to node, whatever the two sizes, and stays current', () => checkSharedEdge(applyPlateMeshes));
+
+  it('known wrong result: #2365 asynchronous remeshing preserves all shared edge nodes', () => checkSharedEdge(applyPlateMeshesAsync));
+
+  it('an L-shaped plate meshed beside a meshed one keeps its stations on the shared side, so both stay current and analysis is ready in one pass', () => {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    const n = (x: number, y: number) => modelStore.addNode(x, y, 0);
+    const a0 = n(0, 0), a1 = n(4, 0), a2 = n(4, 4), a3 = n(0, 4), l1 = n(8, 0), l2 = n(8, 6), l3 = n(2, 6), l4 = n(2, 4);
+    const A = (createPlate({ outline: [a0, a1, a2, a3], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    const L = (createPlate({ outline: [a1, l1, l2, l3, l4, a2], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    const onShared = (id: number) => new Set((modelStore.model.groups.get(id)!.members.quads ?? []).concat()
+      .flatMap((q) => modelStore.quads.get(q)!.nodes).concat((modelStore.model.groups.get(id)!.members.plates ?? []).flatMap((p) => modelStore.plates.get(p)!.nodes))
+      .filter((k) => { const p = modelStore.nodes.get(k)!; return Math.abs(p.x - 4) < 1e-9 && p.y > 1e-9 && p.y < 4 - 1e-9; }));
+    const prep = preparePlatesForAnalysis();
+    expect(prep).toMatchObject({ ok: true, meshed: 2 });
+    expect([plateStatus(A), plateStatus(L)]).toEqual(['current', 'current']);
+    expect([...onShared(L)].sort(), 'no node of the L between A\'s nodes on their side').toEqual([...onShared(A)].sort());
+    expect(onShared(A).size).toBeGreaterThan(0);
+  });
+
+  it('a cantilever balcony on part of a slab\'s edge, a beam along it and a diagonal beam from a corner: one pass meshes all, node to node', () => {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    const n = (x: number, y: number) => modelStore.addNode(x, y, 0);
+    const s0 = n(0, 0), s1 = n(5, 0), s2 = n(5, 4), s3 = n(0, 4), b0 = n(1.2, 0), b1 = n(3.7, 0), b2 = n(3.7, -1.2), b3 = n(1.2, -1.2), d = n(7, -2);
+    const S = (createPlate({ outline: [s0, s1, s2, s3], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    const B = (createPlate({ outline: [b0, b3, b2, b1], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    modelStore.addElement(s0, s1);
+    modelStore.addElement(s1, d);
+    expect(preparePlatesForAnalysis()).toMatchObject({ ok: true, meshed: 2 });
+    expect([plateStatus(S), plateStatus(B)]).toEqual(['current', 'current']);
+    const onEdge = (id: number) => new Set((modelStore.model.groups.get(id)!.members.quads ?? []).flatMap((q) => modelStore.quads.get(q)!.nodes)
+      .concat((modelStore.model.groups.get(id)!.members.plates ?? []).flatMap((p) => modelStore.plates.get(p)!.nodes))
+      .filter((k) => { const p = modelStore.nodes.get(k)!; return Math.abs(p.y) < 1e-9 && p.x > 1.2 + 1e-9 && p.x < 3.7 - 1e-9; }));
+    expect([...onEdge(B)].sort(), 'the balcony meets the slab at the slab\'s nodes').toEqual([...onEdge(S)].sort());
+    expect(onEdge(S).size, 'the shared stretch is cut to the size, not left one long edge').toBeGreaterThanOrEqual(4);
+  });
+
+  it('a plate no grid fits is meshed in triangles, not in distorted quads; a rectangle keeps its grid of quads, and with unified plates so does an L', () => {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    const n = (x: number, y: number) => modelStore.addNode(x, y, 0);
+    const L = (createPlate({ outline: [n(0, 0), n(4, 0), n(4, 2), n(2, 2), n(2, 4), n(0, 4)], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    const R = (createPlate({ outline: [n(10, 0), n(14, 0), n(14, 3), n(10, 3)], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    expect(preparePlatesForAnalysis()).toMatchObject({ ok: true, meshed: 2 });
+    const kinds = (id: number) => { const g = modelStore.model.groups.get(id)!; return { quads: g.members.quads?.length ?? 0, plates: g.members.plates?.length ?? 0 }; };
+    expect(kinds(R)).toEqual({ quads: 48, plates: 0 });
+    if (!unifiedPlates()) {
+      expect(kinds(L).quads).toBe(0);
+      expect(kinds(L).plates).toBeGreaterThan(20);
+      return;
+    }
+    expect(kinds(L)).toEqual({ quads: 48, plates: 0 });
+    const K = (createPlate({ outline: [n(20, 0), n(24, 0), n(25, 3), n(20.5, 4)], materialId: 1, thickness: 0.2 }) as { id: number }).id;
+    expect(preparePlatesForAnalysis()).toMatchObject({ ok: true, meshed: 1 });
+    expect(kinds(K).quads).toBe(0);
+    expect(kinds(K).plates).toBeGreaterThan(20);
   });
 
   it('keeps the loads of the members its mesh cuts, on their pieces', async () => {
@@ -348,4 +442,35 @@ describe('a physical plate', () => {
     syncDefinedLoadsForAnalysis();
     expect(modelStore.model.loads.filter((l) => (l.data as { caseId?: number }).caseId === 1)).toHaveLength(0);
   });
+});
+
+describe('manually applying mixed plate previews', () => {
+  for (const [entry, apply] of [['sync', applyPlateMeshes], ['async', applyPlateMeshesAsync]] as const) {
+    it(entry + ' applies independent accepted plans and refuses a changed batch', async () => {
+      for (const stale of [false, true]) {
+        modelStore.clear();
+        historyStore.clear();
+        const rings = [0, 3].map(z => [[0, 0], [2, 0], [2, 2], [0, 2]].map(([x, y]) => modelStore.addNode(x!, y!, z)));
+        const ids = rings.map(outline => {
+          const result = createPlate({ outline, materialId: 1, thickness: 0.15 });
+          if ('problem' in result) throw Error(result.problem);
+          return result.id;
+        });
+        const warp = () => modelStore.updateNode(rings[0]![2]!, 2, 2, 1);
+        if (!stale) warp();
+        const plans = ids.map(id => {
+          const plan = planPlateMesh(id);
+          if (!plan) throw Error('Missing plate plan');
+          return plan;
+        });
+        expect(plans.map(p => !!p.mesh)).toEqual([stale, true]);
+        if (stale) warp();
+        const result = await apply(plans);
+        expect(result.refused.map(r => r.id)).toContain(ids[0]);
+        expect(result.plates).toBe(stale ? 0 : 1);
+        expect(plateShellKeys(ids[0]!)).toHaveLength(0);
+        expect(plateShellKeys(ids[1]!).length > 0).toBe(!stale);
+      }
+    });
+  }
 });

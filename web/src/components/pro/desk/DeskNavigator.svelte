@@ -18,19 +18,25 @@
 
   /*
    * The current member's row is kept in view: on opening (the list mounts at its top) and when the
-   * member changes from outside the list, a pick in the viewer or the plan. Only the list scrolls;
-   * `scrollIntoView` would move every scrolled ancestor too.
+   * member changes from outside the list, a pick in the viewer or the plan. The list scrolls, and
+   * on a short window the rail holding it, which scrolls as one column; `scrollIntoView` would
+   * move every scrolled ancestor up to the page.
    */
   let list = $state<HTMLUListElement | null>(null);
+  const reveal = (box: HTMLElement, row: HTMLElement) => {
+    const r = row.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (r.top < b.top) box.scrollTop -= b.top - r.top;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+  };
   $effect(() => {
     const id = deskUi.selected;
     void shown;
     if (!list || id === null) return;
     const row = list.querySelector<HTMLElement>(`[data-testid="desk-row-${id}"]`);
     if (!row) return;
-    const r = row.getBoundingClientRect(), l = list.getBoundingClientRect();
-    if (r.top < l.top) list.scrollTop -= l.top - r.top;
-    else if (r.bottom > l.bottom) list.scrollTop += r.bottom - l.bottom;
+    reveal(list, row);
+    const rail = list.parentElement?.parentElement;
+    if (rail && rail.scrollHeight > rail.clientHeight && /auto|scroll/.test(getComputedStyle(rail).overflowY)) reveal(rail, row);
   });
 </script>
 
@@ -75,7 +81,7 @@
   .dn-filters button, .dn-step button { font-size: 0.64rem; padding: 1px 6px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); border-radius: 10px; cursor: pointer; }
   .dn-filters .on { border-color: var(--st-accent); color: var(--st-text); }
   .dn-step { display: flex; align-items: center; gap: 6px; font-size: 0.66rem; color: var(--st-text-2); }
-  .dn-list { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; }
+  .dn-list { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; min-height: 4.5rem; }
   .dn-row { display: flex; align-items: center; gap: 6px; width: 100%; padding: 2px 4px; background: none; border: none; text-align: left; cursor: pointer; color: var(--st-text); font-size: 0.7rem; }
   .dn-row.on { background: var(--st-surface-3); }
   .dn-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

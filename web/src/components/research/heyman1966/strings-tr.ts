@@ -5,12 +5,11 @@ export const tr: Strings = {
   title: archCard.tr.title,
   lead: archCard.tr.hook,
   referenceLabel: 'Yayımlanmış çözümlere ve bağımsız bir uygulamaya karşı',
-  publishedWhy: 'Heyman’ın makalesi burada okunmadı; tablo, Rizzi ve ark. (2010) tarafından tablolaştırılan yayımlanmış çözümlerle karşılaştırır.',
 
   ideaHeading: 'Plastik bir malzeme olarak yığma',
   idea: 'Heyman’ın yığma yapılar için plastik teorisi üç varsayıma dayanır: taş çekme taşımaz, hiç ezilmez ve bloklar birbiri üzerinde hiç kaymaz. Bu varsayımlar altında, yüklerle dengede olan bir basınç çizgisi yığmanın içine çizilebiliyorsa kemer güvenlidir. Çizginin bir yüzeye değdiği yerde derz açılabilir ve mafsal gibi davranır; yeterli sayıda mafsalla kemer bir mekanizmaya dönüşür ve göçer. Dayanım neredeyse önemsizdir: kararlılık bir geometri sorusudur.',
   modelHeading: 'Doğrusal program olarak kemer',
-  model: 'Kemerimiz, radyal derzlerle N rijit kemer taşına bölünmüş bir dairedir. Her derzde bilinmeyenler, sol parçanın sağ parçaya uyguladığı kuvvet ve bu kuvvetin derz ortasına göre momentidir. Her kemer taşı, ağırlığı ve varsa tekil yük λP ile üç denge denklemi verir. Her derz basınç altında olmalıdır, n ≥ 0, ve bileşke derzi taşın içinden kesmelidir, |M| ≤ n·t/2. Sol üzengideki kuvvetler ve moment seçildiğinde denge tüm derz kuvvetlerini belirler; bu yüzden her problem, dört bilinmeyenli ve derz başına üç eşitsizlikli bir doğrusal programdır.',
+  model: 'Kemerimiz, radyal derzlerle N rijit kemer taşına bölünmüş bir çember yayıdır. Her derzde bilinmeyenler, sol parçanın sağ parçaya uyguladığı kuvvet ve bu kuvvetin derz ortasına göre momentidir. Her kemer taşı, ağırlığı ve varsa tekil yük λP ile üç denge denklemi verir. Her derz basınç altında olmalıdır, n ≥ 0, ve bileşke derzi taşın içinden kesmelidir, |M| ≤ n·t/2. Sol üzengideki kuvvetler ve moment seçildiğinde denge tüm derz kuvvetlerini belirler; bu yüzden her problem, dört bilinmeyenli ve derz başına üç eşitsizlikli bir doğrusal programdır.',
   weights: 'Ağırlığın iki şekilde yerleştirilmesi karşılaştırılır. Gerçek ağırlıklarla her kemer taşı kendi halka diliminin ağırlığı kadar gelir ve ağırlık merkezinde etkir: bu Milankovitch çözümüdür. Ağırlık eksen boyunca düzgün yayıldığında, Heyman’ın kapalı formülünde ve CCR çözümünde olduğu gibi, her bloğun dış kısmı olması gerekenden hafif kalır.',
   methodHeading: 'Nasıl yeniden ürettik',
   method: 'Öz ağırlık altındaki en küçük kalınlık t/r üzerinde ikiye bölme ile bulunur. Her adımda doğrusal program, derz koşullarını en az ihlal eden durumu bulur; bu ihlal pozitif değilse kalınlık kabul edilir. Tekil yükün göçme yükü, doğrusal programın izin verdiği en büyük λ değeridir. Kinematik kontrol olarak, ardışık yüzlerde dört mafsallı tüm mekanizmalar sayılır; aralarındaki en küçük yük çarpanı bir üst sınırdır ve statik değere eşittir. Çözücü kendi Rust kodumuzdur ve bu sayfa için WebAssembly’ye derlenmiştir.',
@@ -25,7 +24,7 @@ export const tr: Strings = {
   tryDeep: 'α = 145° deneyin',
 
   checksHeading: 'Yayımlanmış çözümlerle karşılaştırma',
-  tableIntro: 'Rizzi, Cocchetti, Colasante ve Rusconi (2010), Tablo 1’de (s. 469) dört açıklık açısı için en küçük kalınlık t/r’yi, kilitten ölçülen böğür mafsalı açısı β’yı ve w = γ t d olmak üzere itki h = H/(w r)’yi verir. Hesaplarımız 2·round(800·α/90) kemer taşı kullanır; β, böğür mafsalı çevresindeki dış merkezliklerden geçen parabolün tepe noktasıdır. ✓, t/r ve h için 10⁻⁴ bağıl, β için 0,01° içinde uyumu gösterir.',
+  tableIntro: 'Rizzi, Cocchetti, Colasante ve Rusconi (2010), Tablo 1’de (s. 469) dört yarı açıklık açısı α için en küçük kalınlık t/r’yi, kilitten ölçülen böğür mafsalı açısı β’yı ve w = γ t d olmak üzere itki h = H/(w r)’yi verir. Hesaplarımız 2·round(800·α/90) kemer taşı kullanır; β, böğür mafsalı çevresindeki dış merkezliklerden geçen parabolün tepe noktasıdır. ✓, t/r ve h için 10⁻⁴ bağıl, β için 0,01° içinde uyumu gösterir.',
   table: { quantity: 'Büyüklük', published: 'Yayımlanan', ours: 'Stabileo', difference: 'Fark' },
   milankovitch: 'α = {a}°, gerçek ağırlıklar ve Milankovitch',
   ccr: 'α = {a}°, eksen üzerinde ağırlık ve CCR',

@@ -449,20 +449,23 @@ impl EquilibriumMetric {
         }
     }
 
-    pub(crate) fn displacement_product(&self, a: &[f64], b: &[f64]) -> f64 {
-        a.iter()
-            .zip(b)
-            .zip(&self.weights)
-            .take(self.nf)
-            .map(|((a, b), w)| (a * w) * (b * w))
-            .sum()
-    }
-
     pub(crate) fn displacement_norm(&self, vector: &[f64]) -> f64 {
         vector
             .iter()
             .zip(&self.weights)
             .take(self.nf)
+            .fold(0.0f64, |norm, (v, w)| norm.hypot(v * w))
+    }
+
+    pub(crate) fn displacement_weights(&self) -> &[f64] {
+        &self.weights[..self.nf]
+    }
+
+    pub(crate) fn displacement_norm_with_supports(&self, free: &[f64], supports: &[f64]) -> f64 {
+        debug_assert_eq!(free.len() + supports.len(), self.weights.len());
+        free.iter()
+            .chain(supports)
+            .zip(&self.weights)
             .fold(0.0f64, |norm, (v, w)| norm.hypot(v * w))
     }
 

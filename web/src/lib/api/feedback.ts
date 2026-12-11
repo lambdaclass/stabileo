@@ -1,6 +1,6 @@
 import { request } from './client';
 
-export type FeedbackKind = 'bug' | 'idea' | 'question' | 'other';
+export type FeedbackKind = 'bug' | 'idea' | 'question' | 'other' | 'glossary';
 
 export interface FeedbackInput {
   kind: FeedbackKind;

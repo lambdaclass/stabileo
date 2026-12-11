@@ -9,38 +9,9 @@
    Everything is scoped under `.landing` except the :root token block.
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* Shared font faces are supplied by styles/tokens.css in both application entries. */
-
-/* ─── TOKENS ─────────────────────────────────────────────────────────────
-   Measured from the deck. `--lp-*` is a private namespace; nothing outside
-   the landing reads these.
-   ───────────────────────────────────────────────────────────────────────── */
-
-:root {
-  --lp-ink: #0c1620;
-  --lp-ink-2: #0f1e2b;
-  --lp-ink-3: #13212d;
-  --lp-paper: #e7ecf1;
-  --lp-paper-2: #f4f7fa;
-  --lp-accent: #e5482a;
-  --lp-accent-dim: rgba(229, 72, 42, 0.14);
-  --lp-blue: #2c6cb4;
-  --lp-green: #1f8a52;
-  --lp-slate: #43525e;
-  --lp-slate-2: #8fa3b3;
-  --lp-hair: #c2cdd7;
-
-  --lp-sans: 'IBM Plex Sans', 'Stabileo Math', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --lp-display: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
-  --lp-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --lp-gut: clamp(1.25rem, 5.7vw, 6.5rem);
-  --lp-max: 1360px;
-  --lp-radius: 3px;
-
-  /* Must equal .site-header height in site-header.css: .landing starts below the header. */
-  --lp-nav-h: 3.625rem;
-}
+/* Shared font faces are supplied by styles/tokens.css in both application entries; the --lp-* tokens
+   by site/public-base.css, which the site header loads with the first paint. */
+@import '../site/public-base.css';
 
 /* ─── SHELL ──────────────────────────────────────────────────────────────── */
 
@@ -50,8 +21,8 @@
   z-index: 10000;
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--lp-ink);
-  color: var(--lp-paper-2);
+  background: var(--lp-ground);
+  color: var(--lp-on-ground);
   font-family: var(--lp-sans);
   font-size: 16px;
   line-height: 1.6;
@@ -109,8 +80,8 @@
    variant: every pair below is ≥ 4.5.
 */
 .landing .sec--ink {
-  --bg: var(--lp-ink);
-  --fg: var(--lp-paper-2);
+  --bg: var(--lp-ground);
+  --fg: var(--lp-on-ground);
   --fg-2: var(--lp-slate-2);
   --hair: rgba(143, 163, 179, 0.22);
   --card: var(--lp-ink-2);
@@ -118,6 +89,14 @@
   --ok: #2aa869;          /* 6.00 on ink */
   --dev: #4a8fd4;         /* 5.36 on ink */
   --accent-text: var(--lp-accent); /* 4.60 on ink */
+}
+
+:root[data-theme='light'] .landing .sec--ink {
+  --hair: rgba(67, 82, 94, 0.2);
+  --card-hair: rgba(67, 82, 94, 0.16);
+  --ok: #17703f;
+  --dev: #255d9e;
+  --accent-text: #b3341c;
 }
 
 .landing .sec--paper {
@@ -230,33 +209,6 @@
 
 /* ─── BUTTONS & LINKS ────────────────────────────────────────────────────── */
 
-:is(.landing, .site-header) .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  font-family: var(--lp-sans);
-  font-weight: 600;
-  font-size: 0.92rem;
-  line-height: 1;
-  padding: 0.85rem 1.4rem;
-  border: 1px solid transparent;
-  border-radius: var(--lp-radius);
-  cursor: pointer;
-  text-decoration: none;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-  white-space: nowrap;
-}
-
-:is(.landing, .site-header) .btn-primary {
-  background: var(--st-accent-fill);
-  color: #fff;
-}
-
-:is(.landing, .site-header) .btn-primary:hover {
-  background: var(--st-accent-fill-hover);
-}
-
 .landing .btn-ghost {
   background: transparent;
   color: var(--fg);
@@ -270,11 +222,6 @@
 .landing .btn-lg {
   padding: 1rem 1.7rem;
   font-size: 0.98rem;
-}
-
-:is(.landing, .site-header) .btn-sm {
-  padding: 0.6rem 1rem;
-  font-size: 0.84rem;
 }
 
 .landing .link-arrow {
@@ -373,6 +320,8 @@
 }
 
 .landing [data-section="hero"] .hero-heading { grid-area: heading; align-self: end; }
+.landing [data-section="hero"] .hero-heading h1 { font-size: clamp(2.1rem, 4.4vw, 3.5rem); max-width: 15ch; min-width: min-content; }
+.landing [data-section="hero"] .hero-sentence { display: block; }
 .landing [data-section="hero"] .hero-copy { grid-area: copy; align-self: start; }
 .landing [data-section="hero"] .hero-figure { grid-area: figure; }
 
@@ -388,6 +337,46 @@
   display: inline-block;
   margin-bottom: 2.5rem;
 }
+
+.landing .hero-community {
+  min-height: 2.6rem;
+  margin: -1.1rem 0 1.6rem;
+}
+
+.landing .hero-community-link {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 100%;
+  color: var(--fg-2);
+  text-decoration: none;
+}
+
+.landing .hero-community-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}
+
+.landing .hero-community-n {
+  font-family: var(--lp-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--fg);
+}
+
+.landing .hero-community-map {
+  font-family: var(--lp-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-accent);
+}
+
+.landing .hero-community-map::after { content: ' →'; }
+.landing .hero-community-link:hover .hero-community-map { text-decoration: underline; text-underline-offset: 0.25em; }
 
 .landing .hero-meta {
   display: flex;
@@ -475,10 +464,6 @@
   fill: var(--tf-tension);
   stroke-width: 1.6;
 }
-
-
-
-
 
 /* compact still frames used by the real-time comparison */
 .landing .truss-fig.compact .tf-caption {
@@ -603,7 +588,8 @@
 }
 
 .landing .mode-split-shot picture,
-.landing .mode-split-shot img {
+.landing .mode-split-shot img,
+.landing .mode-split-shot video {
   display: block;
   width: 100%;
   height: auto;
@@ -910,7 +896,7 @@
 }
 
 .landing .footer-social a:hover {
-  color: var(--lp-paper-2);
+  color: var(--lp-on-ground);
   border-color: rgba(143, 163, 179, 0.45);
 }
 
@@ -1044,7 +1030,7 @@
     bottom: 0;
     z-index: 40;
     padding: 0.7rem var(--lp-gut) calc(0.7rem + env(safe-area-inset-bottom));
-    background: rgba(12, 22, 32, 0.94);
+    background: var(--lp-header-bg);
     border-top: 1px solid rgba(143, 163, 179, 0.16);
   }
 
@@ -1077,8 +1063,9 @@
   .landing,
   .landing * {
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }
@@ -1099,13 +1086,39 @@
    title someone can judge, and enough of the piece to decide on. */
 .landing .blog-latest {
   display: grid;
-  gap: 0.6rem;
-  justify-items: start;
-  padding: clamp(1.25rem, 2.5vw, 1.75rem);
   background: var(--card);
   border: 1px solid var(--card-hair);
   border-left: 2px solid var(--lp-accent);
   border-radius: var(--lp-radius);
+  overflow: hidden;
+}
+
+.landing .blog-latest-cover {
+  display: block;
+  border-bottom: 1px solid var(--card-hair);
+}
+
+.landing .blog-latest-body {
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+  justify-items: start;
+  padding: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+@media (min-width: 48rem) {
+  .landing .blog-latest {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .landing .blog-latest-cover {
+    border-bottom: 0;
+    border-right: 1px solid var(--card-hair);
+  }
+  .landing .blog-latest-cover .post-cover {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 16rem;
+  }
 }
 
 .landing .blog-latest h3 {
@@ -1167,14 +1180,14 @@
   background: var(--lp-ink-2);
   border: 1px solid rgba(143, 163, 179, 0.28);
   color: var(--lp-accent);
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 6px 22px var(--lp-lift);
   transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s, box-shadow 0.18s;
 }
 
 .landing .links-fab:hover {
   transform: translateY(-2px);
   border-color: var(--lp-accent);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 28px var(--lp-lift);
 }
 
 .landing .links-fab:focus-visible {
@@ -1254,6 +1267,7 @@
 /* Per CELL, not per row. "PRO · Diseño" is paid for firms and free for
    universities; colouring the row painted that free in the paid red. */
 .landing .model-table .price.is-free { color: #4ba36b; }
+:root[data-theme='light'] .landing .model-table .price.is-free { color: var(--ok); }
 .landing .model-table .price.is-paid { color: var(--lp-accent); }
 
 /* ─── TWO PICTURES, ONE CAPTION ──────────────────────────────────────────
@@ -1365,7 +1379,7 @@
   border-radius: var(--lp-radius);
   background: var(--lp-ink-2);
   border: 1px solid rgba(143, 163, 179, 0.28);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 14px 34px var(--lp-lift);
 }
 
 .landing .links-panel-title {
@@ -1399,7 +1413,7 @@
 }
 
 .landing .links-panel a:hover {
-  color: var(--lp-paper-2);
+  color: var(--lp-on-ground);
   background: rgba(143, 163, 179, 0.1);
 }
 

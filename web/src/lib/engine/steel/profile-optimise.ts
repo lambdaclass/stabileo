@@ -20,10 +20,12 @@
  * a loop that does not converge would present nothing at all.
  */
 
-import { PROFILE_FAMILIES, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../../data/steel-profiles';
+import { DESIGN_CODES } from '../../data/section-catalog';
+import { FAMILY_LIST, PROFILE_FAMILIES, familyToShape, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../../data/steel-profiles';
 import { checkSteelMember, steelGoverningRatio, type SteelMemberDemand, type SteelSegmentDiagram } from '../verification-service';
 import type { MemberEnd } from './tension-connection';
 import type { AngleCompressionInput } from './angle-section';
+import type { SteelSpec } from '../codes/argentina/cirsoc301';
 
 export interface OptimiseMember {
   elementId: number;
@@ -62,7 +64,17 @@ export interface OptimiseCriteria {
 }
 
 /** Families the member checker can read: its expressions are those of doubly symmetric I and H. */
-export const I_FAMILIES: readonly ProfileFamily[] = ['IPE', 'IPN', 'HEA', 'HEB', 'HEM', 'W', 'HP', 'M'];
+export const I_FAMILIES: readonly ProfileFamily[] = FAMILY_LIST.filter((f) => ['I', 'H'].includes(familyToShape(f)));
+
+/**
+ * The I and H families worth offering beside the ones a model already uses: those a design code
+ * offers together with any of them. With none in use, none: each group then stays in its own.
+ */
+export function optimiseFamilies(used: readonly ProfileFamily[]): ProfileFamily[] {
+  if (used.length === 0) return [];
+  const near = new Set(DESIGN_CODES.filter((c) => used.some((f) => c.families.includes(f))).flatMap((c) => c.families));
+  return I_FAMILIES.filter((f) => near.has(f) || used.includes(f));
+}
 
 /** The candidates, lightest first, across the families asked for and within the size limits. */
 export function candidates(criteria: OptimiseCriteria, current: ProfileFamily): SteelProfile[] {
@@ -121,6 +133,7 @@ export function verdictFor(
   criteria: OptimiseCriteria = {},
   /** Screen without the engine gate (see `checkSteelMember`); a pass must then be confirmed. */
   screen = false,
+  spec?: SteelSpec,
 ): CandidateVerdict | null {
   const target = criteria.target ?? 1;
   const section = profileToSectionFull(profile);
@@ -128,11 +141,11 @@ export function verdictFor(
   let passes = true;
   let memberRefusal: string | undefined;
   for (const m of members) {
-    const v = checkSteelMember(m.elementId, m.demand, section, material, m.lengths, m.segment, { screen });
+    const v = checkSteelMember(m.elementId, m.demand, section, material, m.lengths, m.segment, { screen, ...(spec ? { spec } : {}) });
     if (!v) return null;
     for (const c of [v.tension, v.compression, v.flexureZ, v.flexureY, v.shear, v.interaction]) {
       const k = c?.notEvaluatedMessage?.key;
-      if (k && c!.ratio > 0 && MEMBER_LEVEL_REFUSALS.has(k)) memberRefusal ??= k;
+      if (k && c!.ratio > 0 && MEMBER_LEVEL_REFUSALS.has(k.replace(/^a360\./, 'c301.'))) memberRefusal ??= k;
     }
     const r = steelGoverningRatio(v);
     // A held verdict (a limit state not evaluated, or one that depends on whether the profile is

@@ -1,3 +1,8 @@
+import { recordSettlementDependency, SETTLEMENT_CASE_ID } from './combination-sources';
+import { recordEnvelopeSources } from './envelope-sources';
+import { computeDiagram3D, hasUnsignedForces } from './diagrams-3d';
+import { unavailableDiagramExtrema } from './member-diagram';
+import { collapseVariableEnvelope, reexpandVariableResults, sameVariableLayout } from './variable-member-results';
 import { registerMemberIntervalKernel } from './member-interval-kernel';
 import { CodedRefusal, asCodedRefusal, isContainmentRefusal, refusedWithCode } from './containment-error';
 import { element3DToWire, results3DFromWasm, resultsFromWasm, type AnalysisResultsWire, type AnalysisResults3DWire, load3DToWire, loadToWire, materialToWire, node3DToWire, nodeToWire, section3DToWire, sectionToWire, support3DToWire, supportToWire, type Element3DWire, type ElasticMaterialWire, type ElasticSection3DWire, type ElasticSectionWire, type Load3DWire, type LoadWire, type Node3DWire, type NodeWire, type Support3DWire, type SupportWire } from './unit-types';
@@ -52,7 +57,14 @@ let wasmSolveBuckling2d: ((json: string, numModes: number) => string) | null = n
 let wasmSolveModal2d: ((json: string, numModes: number) => string) | null = null;
 let wasmSolveSpectral2d: ((json: string) => string) | null = null;
 let wasmSolvePlastic2d: ((json: string) => string) | null = null;
+let wasmPlasticLimit2d: ((json: string) => string) | null = null;
 let wasmSolveMovingLoads2d: ((json: string) => string) | null = null;
+let wasmMovingFaceForce: ((interior: number, localForce: number, atEnd: boolean, axial: boolean) => number) | null = null;
+let wasmMovingAxleStation: ((start: number, end: number, length: number, reversed: boolean, position: number, startRoundoff: number, endRoundoff: number, arithmetic: number) => number | undefined) | null = null;
+let wasmCheckMovingPathSegment: ((start: number, end: number, length: number, startRoundoff: number, endRoundoff: number) => void) | null = null;
+let wasmMovingSampleStation: ((base: number, step: number, index: number, offset: number) => Float64Array) | null = null;
+let wasmMovingSegmentRoundoff: ((xi: number, yi: number, zi: number, xj: number, yj: number, zj: number) => number) | null = null;
+let wasmMovingReferenceSampleCount: ((start: number, end: number, step: number, endRoundoff: number) => number) | null = null;
 
 // 2D advanced analysis WASM functions
 let wasmSolveCorotational2d: ((json: string, maxIter: number, tolerance: number, nIncrements: number) => string) | null = null;
@@ -72,7 +84,7 @@ let wasmAnalyzeKinematics3d: ((json: string) => string) | null = null;
 let wasmReviewModelSanity: ((json: string) => string) | null = null;
 
 // Combinations & Envelope
-let wasmNetCombinationFactors: ((input: unknown) => unknown) | null = null;
+let wasmNetCombinationFactors: ((input: unknown, allowCancellation?: boolean) => unknown) | null = null;
 let wasmCombineResults2d: ((input: any) => any) | null = null;
 let wasmCombineResults3d: ((input: any) => any) | null = null;
 let wasmCombineResultsBatch3d: ((input: any) => any) | null = null;
@@ -155,6 +167,7 @@ let wasmSolveWithImperfections3d: ((json: string) => string) | null = null;
 
 // 3D influence line
 let wasmComputeInfluenceLine3d: ((json: string) => string) | null = null;
+let wasmComputeInfluenceMatrix3d: ((json: string) => string) | null = null;
 
 // Section analysis
 let wasmAnalyzeSection: ((json: string) => string) | null = null;
@@ -175,6 +188,7 @@ let wasmCheckSteelMembers: ((json: string) => string) | null = null;
 let wasmCheckRcMembers: ((json: string) => string) | null = null;
 let wasmCheckTimberMembers: ((json: string) => string) | null = null;
 let wasmCheckEc3Members: ((json: string) => string) | null = null;
+let wasmOpenMemberBuckling: ((json: string) => string) | null = null;
 let wasmCheckEc2Members: ((json: string) => string) | null = null;
 let wasmCheckCirsoc201Members: ((json: string) => string) | null = null;
 let wasmCheckCfsMembers: ((json: string) => string) | null = null;
@@ -261,7 +275,14 @@ export async function initSolver(): Promise<void> {
     wasmSolveModal2d = wasm.solve_modal_2d;
     wasmSolveSpectral2d = wasm.solve_spectral_2d;
     wasmSolvePlastic2d = wasm.solve_plastic_2d;
+    wasmPlasticLimit2d = wasm.plastic_limit_2d;
     wasmSolveMovingLoads2d = wasm.solve_moving_loads_2d;
+    wasmMovingFaceForce = wasm.moving_face_force;
+    wasmMovingAxleStation = wasm.moving_axle_station;
+    wasmCheckMovingPathSegment = wasm.check_moving_path_segment;
+    wasmMovingSampleStation = wasm.moving_sample_station;
+    wasmMovingSegmentRoundoff = wasm.moving_segment_roundoff;
+    wasmMovingReferenceSampleCount = wasm.moving_reference_sample_count;
     // 2D advanced
     wasmSolveCorotational2d = wasm.solve_corotational_2d;
     wasmSolveNonlinearMaterial2d = wasm.solve_nonlinear_material_2d;
@@ -363,6 +384,7 @@ export async function initSolver(): Promise<void> {
 
     // 3D influence line
     wasmComputeInfluenceLine3d = wasm.compute_influence_line_3d ?? null;
+    wasmComputeInfluenceMatrix3d = wasm.compute_influence_matrix_3d ?? null;
 
     // Section analysis
     wasmAnalyzeSection = wasm.analyze_section ?? null;
@@ -376,6 +398,7 @@ export async function initSolver(): Promise<void> {
     wasmCheckRcMembers = wasm.check_rc_members ?? null;
     wasmCheckTimberMembers = wasm.check_timber_members ?? null;
     wasmCheckEc3Members = wasm.check_ec3_members ?? null;
+    wasmOpenMemberBuckling = wasm.open_member_buckling ?? null;
     wasmCheckEc2Members = wasm.check_ec2_members ?? null;
     wasmCheckCirsoc201Members = wasm.check_cirsoc201_members ?? null;
     wasmCheckCfsMembers = wasm.check_cfs_members ?? null;
@@ -409,7 +432,10 @@ export async function initSolver(): Promise<void> {
     wasmReviewModelSanity = wasm.review_model_sanity ?? null;
 
     wasmReady = true;
-  })();
+  })().catch(error => {
+    wasmInitPromise = null;
+    throw error;
+  });
   return wasmInitPromise;
 }
 
@@ -464,24 +490,56 @@ function mapToPlainObj<T>(map: Map<number, T>): Record<string, T> {
  * the solver. serde-wasm-bindgen would pass them through as f64. This walk
  * restores the old rejection semantics without a string round trip.
  */
-export function assertFiniteWire(value: any, path = 'input'): void {
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) {
-      throw new CodedRefusal(`Non-finite number (${value}) at ${path}`, 'non_finite_result');
-    }
-    return;
-  }
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i++) assertFiniteWire(value[i], `${path}[${i}]`);
-    return;
-  }
-  if (value !== null && typeof value === 'object') {
-    for (const k of Object.keys(value)) assertFiniteWire(value[k], `${path}.${k}`);
+class NonFiniteWireInput extends CodedRefusal {
+  constructor(readonly path: string, readonly value: number) {
+    super(`Non-finite number (${value}) at ${path}`, 'non_finite_result');
   }
 }
 
-export function finiteWireJson(payload: unknown): string {
-  assertFiniteWire(payload);
+export function assertFiniteWire(value: unknown, path = 'input'): void {
+  inspectWire(value, path, false);
+}
+
+export function finiteObjectWire<T>(value: T, path = 'input'): T {
+  return inspectWire(value, path, true) as T;
+}
+
+function inspectWire(value: unknown, path: string, omitUndefined: boolean): unknown {
+  if (typeof value === 'number' && !Number.isFinite(value)) throw new NonFiniteWireInput(path, value);
+  if (Array.isArray(value)) {
+    let copy: unknown[] | undefined;
+    for (let i = 0; i < value.length; i++) {
+      const item = inspectWire(value[i], `${path}[${i}]`, omitUndefined);
+      if (item !== value[i]) (copy ??= value.slice())[i] = item;
+    }
+    return copy ?? value;
+  }
+  if (value === null || typeof value !== 'object') return value;
+
+  const record = value as Record<string, unknown>;
+  let copy: Record<string, unknown> | undefined;
+  for (const key of Object.keys(record)) {
+    const original = record[key];
+    if (omitUndefined && original === undefined) {
+      delete (copy ??= { ...record })[key];
+    } else {
+      const checked = inspectWire(original, `${path}.${key}`, omitUndefined);
+      if (checked !== original) (copy ??= { ...record })[key] = checked;
+    }
+  }
+  return copy ?? value;
+}
+
+export function finiteWireJson(payload: unknown, options?: Record<string, number>): string {
+  try {
+    assertFiniteWire(payload);
+    assertFiniteWire(options, 'options');
+  } catch (error) {
+    if (guards && error instanceof NonFiniteWireInput) {
+      throw new CodedRefusal(guards.text('svc.engine.nonFiniteNumber', { path: error.path, value: error.value }), error.code);
+    }
+    throw error;
+  }
   return JSON.stringify(payload);
 }
 
@@ -508,8 +566,8 @@ export function input2DToWireObject(input: SolverInput): Record<string, any> & {
 }
 
 /** Serialize SolverInput (with Maps) to JSON string for WASM. */
-function serializeInput2D(input: SolverInput): string {
-  return JSON.stringify(input2DToWireObject(input));
+function serializeInput2D(input: SolverInput, options?: Record<string, number>): string {
+  return finiteWireJson(input2DToWireObject(input), options);
 }
 
 /**
@@ -569,8 +627,8 @@ export function input3DToWireObject(input: SolverInput3D): Record<string, any> &
 }
 
 /** Serialize SolverInput3D (with Maps) to JSON string for WASM. */
-export function serializeInput3D(input: SolverInput3D): string {
-  return JSON.stringify(input3DToWireObject(input));
+export function serializeInput3D(input: SolverInput3D, options?: Record<string, number>): string {
+  return finiteWireJson(input3DToWireObject(input), options);
 }
 
 /**
@@ -809,16 +867,14 @@ function eigen3D<R>(input: SolverInput3D, run: (i: SolverInput3D) => R): { resul
 export function solve(input: SolverInput, session?: ReturnType<typeof prepareLoadSession2D>): AnalysisResultsWire {
   if (session) return resultsFromWasm(session.solveInput(input));
   if (!wasmReady || !wasmSolve2d) throw new Error('WASM solver not initialized. Call initSolver() first.');
-  const wire = input2DToWireObject(input);
-  assertFiniteWire(wire);
+  const wire = finiteObjectWire(input2DToWireObject(input));
   return resultsFromWasm(wasmSolve2d(wire));
 }
 
 /** Solve 3D linear static analysis via WASM. JsValue in/out — no JSON round trip. */
 export function solve3D(input: SolverInput3D): AnalysisResults3DWire {
   if (!wasmReady || !wasmSolve3d) throw new Error('WASM solver not initialized. Call initSolver() first.');
-  const wire = input3DToWireObject(input);
-  assertFiniteWire(wire);
+  const wire = finiteObjectWire(input3DToWireObject(input));
   // Intercept console.error to capture Rust panic messages from console_error_panic_hook
   const captured: string[] = [];
   const origError = console.error;
@@ -851,12 +907,11 @@ function loadSession<L, R>(Constructor: LoadSessionConstructor | null, wire: () 
       if (!useNative) return fallback(loads);
       if (!attempted) {
         attempted = true;
-        try { const input = wire(); assertFiniteWire(input); native = new Constructor!(input); }
+        try { native = new Constructor!(finiteObjectWire(wire())); }
         catch (e) { failure = e; failed = true; }
       }
       if (failed) throw failure;
-      assertFiniteWire(loads, 'loads');
-      return finish(native!.solve(loads), loads);
+      return finish(native!.solve(finiteObjectWire(loads, 'loads')), loads);
     },
     free() { if (!closed) { closed = true; native?.free(); native = null; } },
   };
@@ -1004,16 +1059,14 @@ function normalizeLinear<T extends { certificate: LinearCertificate; endToEnd?: 
 /** Solve and certify a 2D linear static analysis (a few times the cost of `solve`). */
 export function certifyLinear2D(input: SolverInput): CertifiedLinear2D {
   if (!wasmReady || !wasmCertifyLinear2d) throw new Error('WASM certificate export not available.');
-  const wire = input2DToWireObject(input);
-  assertFiniteWire(wire);
+  const wire = finiteObjectWire(input2DToWireObject(input));
   return normalizeLinear(wasmCertifyLinear2d(wire));
 }
 
 /** Solve and certify a 3D linear static analysis (a few times the cost of `solve3D`). */
 export function certifyLinear3D(input: SolverInput3D): CertifiedLinear3D {
   if (!wasmReady || !wasmCertifyLinear3d) throw new Error('WASM certificate export not available.');
-  const wire = input3DToWireObject(input);
-  assertFiniteWire(wire);
+  const wire = finiteObjectWire(input3DToWireObject(input));
   const out: CertifiedLinear3D = normalizeLinear(wasmCertifyLinear3d(wire));
   finishSolve3D(out.results, input);
   return out;
@@ -1023,8 +1076,7 @@ export function certifyLinear3D(input: SolverInput3D): CertifiedLinear3D {
 export function certifyLinearWire(dim: '2d' | '3d', wire: Record<string, any>): LinearCertificateOnly {
   const certify = { '2d': wasmCertifyLinear2d, '3d': wasmCertifyLinear3d }[dim];
   if (!wasmReady || !certify) throw new Error('WASM certificate export not available.');
-  assertFiniteWire(wire);
-  return certificateOnly(normalizeLinear(certify(wire)));
+  return certificateOnly(normalizeLinear(certify(finiteObjectWire(wire))));
 }
 
 /** A linear certificate without the results it re-solved (3D carries the shells' bounds). */
@@ -1088,8 +1140,7 @@ export function hasCertify(name: string): boolean {
 export function callCertify(name: string, args: unknown[]): any {
   const fn = certifyExports.get(name);
   if (!wasmReady || !fn) throw new Error(`WASM certificate export ${name} not available.`);
-  for (const a of args) if (a && typeof a === 'object') assertFiniteWire(a);
-  return readCertifyAnswer(name, fn(...args));
+  return readCertifyAnswer(name, fn(...args.map(a => a && typeof a === 'object' ? finiteObjectWire(a) : a)));
 }
 
 /** A certify export's answer as the callers read it (shared with the worker). */
@@ -1144,7 +1195,7 @@ export function solvePDelta(input: SolverInput, maxIter = 20, tolerance = 1e-4) 
   refuse(guards?.refuse2D(input));
   const merged = mergeAllHingedJoints2D(input);
   let result;
-  const json = serializeInput2D(merged);
+  const json = serializeInput2D(merged, { maxIter, tolerance });
   try {
     result = normalizePDeltaResult(JSON.parse(wasmSolvePdelta2d(json, maxIter, tolerance)));
   } catch (e) {
@@ -1166,7 +1217,7 @@ export function solveBuckling(input: SolverInput, numModes = 4) {
   const merged = mergeAllHingedJoints2D(input);
   let result;
   try {
-    const json = serializeInput2D(restrainOrphanRotations2D(merged));
+    const json = serializeInput2D(restrainOrphanRotations2D(merged), { numModes });
     result = bucklingWithCertificate(wasmCertifyBuckling2d, json, numModes) ?? JSON.parse(wasmSolveBuckling2d(json, numModes));
   } catch (e) {
     if (noFreeDofsRefusal(e)) noFreeDofs('buckling', () => solve(merged));
@@ -1185,10 +1236,10 @@ export function solveModal(
   refuse(guards?.refuse2D(input));
   input = restrainOrphanRotations2D(mergeAllHingedJoints2D(input));
   // The whole model, constraints and connectors included, as every other 2D analysis sends it.
-  const payload = JSON.stringify({
+  const payload = finiteWireJson({
     solver: input2DToWireObject(input),
     densities: mapToObj(densities),
-  });
+  }, { numModes });
   let result;
   try {
     result = JSON.parse(wasmSolveModal2d(payload, numModes));
@@ -1214,7 +1265,7 @@ export function solveSpectral(config: {
 }) {
   if (!wasmReady || !wasmSolveSpectral2d) throw new Error('WASM solver not available.');
   config = { ...config, solver: mergeAllHingedJoints2D(config.solver) };
-  const payload = JSON.stringify({
+  const payload = finiteWireJson({
     solver: {
       nodes: mapToObj(config.solver.nodes),
       materials: mapToObj(config.solver.materials),
@@ -1245,7 +1296,7 @@ export function solvePlastic(config: {
   mpOverrides?: Map<number, number>;
 }) {
   if (!wasmReady || !wasmSolvePlastic2d) throw new Error('WASM solver not available.');
-  const payload = JSON.stringify({
+  const payload = finiteWireJson({
     solver: {
       nodes: mapToObj(config.solver.nodes),
       materials: mapToObj(config.solver.materials),
@@ -1263,6 +1314,74 @@ export function solvePlastic(config: {
   return JSON.parse(resultJson);
 }
 
+export interface PlasticLimitResult {
+  motion?: {
+    nodes: Record<number, [number, number, number]>;
+    paths: Record<number, Array<[number, number, number]>>;
+    hinges: Array<[number, number, number]>;
+  };
+  lambda: number;
+  lambdaUpper: number;
+  hinges: Array<{ elementId: number; position: number; kind: 'bending' | 'axial'; sign: number }>;
+  /** The exact certificate's verdict on `lambda`: the engine releases only `exact`. */
+  confirmation: { kind: 'exact' } | { kind: 'contradicted'; reason: string; lower: number } | { kind: 'bracketed'; reason: string; lower: number; upper: number } | { kind: 'outOfScope'; reason: string };
+}
+
+/**
+ * Collapse load factor by limit analysis (engine `plastic_limit_2d`): the largest λ with a field in
+ * equilibrium and |M| ≤ Mp, |N| ≤ Np at every section. The engine releases it only where the exact
+ * plastic certificate's static and kinematic bounds meet at it; anything else throws the
+ * PL-2D-INVARIANCE refusal (#758). `mp`/`np` per element id; every frame needs a finite Mp,
+ * Infinity or an omitted Np never yields axially, and a zero, negative or NaN capacity is refused.
+ */
+export class PlasticSolverUnavailable extends Error {
+  constructor() { super('WASM solver not available.'); }
+}
+
+export function plasticLimit2D(solver: SolverInput, mp: Map<number, number>, np: Map<number, number>): PlasticLimitResult {
+  if (!wasmReady || !wasmPlasticLimit2d) throw new PlasticSolverUnavailable();
+  const frame = [...solver.elements.values()].find((e) => e.type === 'frame' && !Number.isFinite(mp.get(e.id)));
+  if (frame) throw new Error(`element ${frame.id}: frame has no finite plastic moment`);
+  const finite = (m: Map<number, number>) => {
+    const bad = [...m].find(([, v]) => !(v > 0));
+    if (bad) throw new Error(`element ${bad[0]}: plastic capacity ${bad[1]} must be positive`);
+    return Object.fromEntries([...m].filter(([, v]) => v !== Infinity).map(([k, v]) => [String(k), v]));
+  };
+  return JSON.parse(wasmPlasticLimit2d(JSON.stringify({ solver: input2DToWireObject(solver), mp: finite(mp), np: finite(np) })));
+}
+
+export function movingFaceForce(interior: number, localForce: number, atEnd: boolean, axial: boolean): number {
+  if (!wasmReady || !wasmMovingFaceForce) throw new EngineUnavailableError('moving axle face');
+  return wasmMovingFaceForce(interior, localForce, atEnd, axial);
+}
+
+export function movingAxleStation(start: number, end: number, length: number, reversed: boolean, position: number, startRoundoff: number, endRoundoff: number, arithmetic: number): number | undefined {
+  if (!wasmReady || !wasmMovingAxleStation) throw new EngineUnavailableError('moving axle station');
+  return wasmMovingAxleStation(start, end, length, reversed, position, startRoundoff, endRoundoff, arithmetic);
+}
+
+export function checkMovingPathSegment(start: number, end: number, length: number, startRoundoff: number, endRoundoff: number): void {
+  if (!wasmReady || !wasmCheckMovingPathSegment) throw new EngineUnavailableError('moving axle station');
+  wasmCheckMovingPathSegment(start, end, length, startRoundoff, endRoundoff);
+}
+
+export function movingSampleStation(base: number, step: number, index: number, offset: number): Float64Array {
+  if (!wasmReady || !wasmMovingSampleStation) throw new EngineUnavailableError('moving axle station');
+  return wasmMovingSampleStation(base, step, index, offset);
+}
+
+export function movingSegmentRoundoff(
+  start: { x: number; y?: number; z: number }, end: { x: number; y?: number; z: number },
+): number {
+  if (!wasmReady || !wasmMovingSegmentRoundoff) throw new EngineUnavailableError('moving axle station');
+  return wasmMovingSegmentRoundoff(start.x, start.y ?? 0, start.z, end.x, end.y ?? 0, end.z);
+}
+
+export function movingReferenceSampleCount(start: number, end: number, step: number, endRoundoff: number): number {
+  if (!wasmReady || !wasmMovingReferenceSampleCount) throw new EngineUnavailableError('moving reference grid');
+  return wasmMovingReferenceSampleCount(start, end, step, endRoundoff);
+}
+
 /** Solve 2D moving loads analysis via WASM. */
 export function solveMovingLoads(config: {
   solver: SolverInput;
@@ -1271,15 +1390,8 @@ export function solveMovingLoads(config: {
   pathElementIds?: number[];
 }) {
   if (!wasmReady || !wasmSolveMovingLoads2d) throw new Error('WASM solver not available.');
-  const payload = JSON.stringify({
-    solver: {
-      nodes: mapToObj(config.solver.nodes),
-      materials: mapToObj(config.solver.materials),
-      sections: mapToObj(config.solver.sections),
-      elements: mapToObj(config.solver.elements),
-      supports: mapToObj(config.solver.supports),
-      loads: config.solver.loads,
-    },
+  const payload = finiteWireJson({
+    solver: input2DToWireObject(config.solver),
     train: config.train,
     step: config.step,
     pathElementIds: config.pathElementIds,
@@ -1290,17 +1402,26 @@ export function solveMovingLoads(config: {
 
 // ─── 3D Advanced Analysis ─────────────────────────────────────────
 
+function preparePDelta3D(input: SolverInput3D, maxIter: number, tolerance: number) {
+  const wire = input3DToWireObject(input);
+  refuse(guards?.refuse3D(input));
+  refuse(torsionGapRefusal(input, 'pdelta'));
+  return { wire, json: finiteWireJson(wire, { maxIter, tolerance }) };
+}
+
+function publishPDelta3D(result: any, json: string, maxIter: number, tolerance: number) {
+  if (guards && result?.linearResults && !(maxDisplacement(result.linearResults) > 0)) return linearPDelta(result.linearResults, 'noLoads');
+  return tagCertifyJob(normalizePDeltaResult(result), { name: 'certify_pdelta_3d', args: [json, maxIter, tolerance] });
+}
+
 /**
  * Solve 3D P-Delta analysis via WASM, as the engine answers. Its member forces are
  * (K + Kg(N))·u − FEF, the geometric stiffness included, so they balance the reactions.
  */
 export function solvePDelta3D(input: SolverInput3D, maxIter = 20, tolerance = 1e-4) {
   if (!wasmReady || !wasmSolvePdelta3d) throw new Error('WASM P-Delta 3D solver not available.');
-  const wire = input3DToWireObject(input);
-  refuse(guards?.refuse3D(input));
-  refuse(torsionGapRefusal(input, 'pdelta'));
+  const { json } = preparePDelta3D(input, maxIter, tolerance);
   let result;
-  const json = JSON.stringify(wire);
   try {
     result = JSON.parse(wasmSolvePdelta3d(json, maxIter, tolerance));
   } catch (e) {
@@ -1308,10 +1429,34 @@ export function solvePDelta3D(input: SolverInput3D, maxIter = 20, tolerance = 1e
     if (guards) return linearPDelta(solve3D(input), 'noFreeDofs');
     throw asCodedRefusal(e, 'no_free_dofs');
   }
-  // Same as `solve3D` (`solve-finish.ts`). The no-free-DOF answer above is solve3D's, already finished.
   finishPDelta3D(result, input);
-  if (guards && result?.linearResults && !(maxDisplacement(result.linearResults) > 0)) return linearPDelta(result.linearResults, 'noLoads');
-  return tagCertifyJob(normalizePDeltaResult(result), { name: 'certify_pdelta_3d', args: [json, maxIter, tolerance] });
+  return publishPDelta3D(result, json, maxIter, tolerance);
+}
+
+export function solvePDelta3DWire(
+  input: ReturnType<typeof input3DToWireObject>,
+  maxIter: number,
+  tolerance: number,
+  run: (json: string, maxIter: number, tolerance: number) => string,
+) {
+  const json = finiteWireJson(input, { maxIter, tolerance });
+  return finishPDelta3D(JSON.parse(run(json, maxIter, tolerance)), input);
+}
+
+export async function solvePDelta3DAsync(
+  input: SolverInput3D,
+  maxIter: number,
+  tolerance: number,
+  run: (wire: ReturnType<typeof input3DToWireObject>, maxIter: number, tol: number) => Promise<any>,
+) {
+  const { wire, json } = preparePDelta3D(input, maxIter, tolerance);
+  let result;
+  try {
+    result = await run(wire, maxIter, tolerance);
+  } catch {
+    return solvePDelta3D(input, maxIter, tolerance);
+  }
+  return publishPDelta3D(result, json, maxIter, tolerance);
 }
 
 /** Solve 3D modal analysis via WASM. */
@@ -1321,13 +1466,13 @@ export function solveModal3D(input: SolverInput3D, densities: Map<number, number
   let run;
   let payload = '';
   try {
-    run = eigen3D(guards ? guards.eigenInput3D(input) : input, (i) => JSON.parse(wasmSolveModal3d!(payload = JSON.stringify({
+    run = eigen3D(guards ? guards.eigenInput3D(input) : input, (i) => JSON.parse(wasmSolveModal3d!(payload = finiteWireJson({
       // The whole model, through the same serializer every other 3D analysis uses. This built its
       // own subset and left out quads, plates, constraints and connectors — so a slab contributed
       // neither stiffness nor mass to PRO's modal analysis.
       solver: input3DToWireObject(i),
       densities: mapToObj(densities),
-    }), numModes)));
+    }, { numModes }), numModes)));
   } catch (e) {
     if (noFreeDofsRefusal(e)) noFreeDofs('modal');
     translateModalMechanism(e);
@@ -1359,7 +1504,7 @@ export function solveBuckling3D(input: SolverInput3D, numModes = 4) {
     run = eigen3D(guards ? guards.eigenInput3D(input) : input, (i) => {
       const w = axial ? bucklingWarpingInput(i, axial) : { input: i, warped: [] };
       warpingMembers = w.warped;
-      const json = serializeInput3D(w.input);
+      const json = serializeInput3D(w.input, { numModes });
       return bucklingWithCertificate(wasmCertifyBuckling3d, json, numModes) ?? JSON.parse(wasmSolveBuckling3d!(json, numModes));
     });
   } catch (e) {
@@ -1407,7 +1552,7 @@ export function solveSpectral3D(config: {
   reductionFactor?: number;
 }) {
   if (!wasmReady || !wasmSolveSpectral3d) throw new Error('WASM Spectral 3D solver not available.');
-  const payload = JSON.stringify({
+  const payload = finiteWireJson({
     solver: input3DToWireObject(config.solver),
     modes: config.modes,
     densities: mapToObj(config.densities),
@@ -1425,7 +1570,7 @@ export function solveSpectral3D(config: {
 /** Solve 2D corotational (large displacement) analysis via WASM. */
 export function solveCorotational2D(input: SolverInput, maxIter = 50, tolerance = 1e-6, nIncrements = 10) {
   if (!wasmReady || !wasmSolveCorotational2d) throw new Error('WASM Corotational solver not available.');
-  const json = serializeInput2D(input);
+  const json = serializeInput2D(input, { maxIter, tolerance, nIncrements });
   const resultJson = wasmSolveCorotational2d(json, maxIter, tolerance, nIncrements);
   return JSON.parse(resultJson);
 }
@@ -1445,14 +1590,14 @@ export function solveTimeHistory2D(config: {
   dampingXi?: number;
 }) {
   if (!wasmReady || !wasmSolveTimeHistory2d) throw new Error('WASM Time History solver not available.');
-  const payload = JSON.stringify({
+  const payload = finiteWireJson({
     solver: input2DToWireObject(config.solver),
     densities: mapToObj(config.densities),
     timeStep: config.timeStep,
     nSteps: config.nSteps,
     ...(config.groundAccel ? { groundAccel: config.groundAccel, groundDirection: config.groundDirection ?? 'X' } : {}),
     ...(config.forceHistory ? { forceHistory: config.forceHistory } : {}),
-    ...(config.dampingXi ? { dampingXi: config.dampingXi } : {}),
+    dampingXi: config.dampingXi === 0 ? undefined : config.dampingXi,
   });
   const resultJson = wasmSolveTimeHistory2d(payload);
   return tagCertifyJob(JSON.parse(resultJson), { name: 'certify_time_history_2d', args: [payload] });
@@ -1491,11 +1636,25 @@ function combinationCases<T>(factors: Array<{ caseId: number }>, perCase: Map<nu
     .map(caseId => ({ caseId, results: perCase.get(caseId)! }));
 }
 
-export function netCombinationFactors(factors: Array<{ caseId: number; factor: number }>): typeof factors {
-  if (factors.length <= 1 || new Set(factors.map(f => f.caseId)).size === factors.length) return factors;
-  if (!wasmNetCombinationFactors) throw new Error('WASM solver not initialized.');
+type CaseFactor = { caseId: number; factor: number };
+
+function recordCombinedCases<T extends object>(result: T, factors: readonly CaseFactor[]): T {
+  return recordSettlementDependency(result, factors.some(f => f.caseId === SETTLEMENT_CASE_ID && f.factor !== 0));
+}
+
+export function netCombinationFactors(factors: CaseFactor[], allowCancellation?: boolean): CaseFactor[] {
   assertFiniteWire(factors);
-  return wasmNetCombinationFactors(factors) as typeof factors;
+  if (factors.length <= 1 || new Set(factors.map(f => f.caseId)).size === factors.length) return factors;
+  if (!wasmNetCombinationFactors) throw new EngineUnavailableError('load case factors');
+  return wasmNetCombinationFactors(factors, allowCancellation) as CaseFactor[];
+}
+
+export function sumCombinationFactors(factors: readonly CaseFactor[]): CaseFactor[] {
+  try { return netCombinationFactors([...factors], true); }
+  catch (err) {
+    if (err instanceof EngineUnavailableError) throw err;
+    throw new EngineCheckError('load case factors', errorText(err, String(err)));
+  }
 }
 
 /** Combine 2D results with factors via WASM. JsValue in/out — no JSON round trip. */
@@ -1510,7 +1669,7 @@ export function combineResults(
   // model data — so re-walking multi-MB result trees per combo was pure cost.
   assertFiniteWire(factors);
   const combined = wasmCombineResults2d({ factors, cases });
-  return combined === null ? null : resultsFromWasm(combined);
+  return combined === null ? null : recordCombinedCases(resultsFromWasm(combined), factors);
 }
 
 /**
@@ -1527,7 +1686,7 @@ export function combineResults3D(
   // Same rationale as combineResults: guard factors (cheap), trust solver output.
   assertFiniteWire(factors);
   const combined = wasmCombineResults3d({ factors, cases, plateThicknesses: [...plates].map(([id, p]) => [id, p.thickness]) });
-  return combined === null ? null : results3DFromWasm(combined);
+  return combined === null ? null : recordCombinedCases(results3DFromWasm(combined), factors);
 }
 
 export function combineResultsBatch3D(
@@ -1542,7 +1701,7 @@ export function combineResultsBatch3D(
   const results: Array<any | null> = wasmCombineResultsBatch3d({
     combinations, cases, plateThicknesses: [...plates].map(([id, p]) => [id, p.thickness]),
   });
-  return results.map(result => result == null ? null : results3DFromWasm(result));
+  return results.map((result, index) => result == null ? null : recordCombinedCases(results3DFromWasm(result), combinations[index]!));
 }
 
 export function combineResultsEnvelope3D(
@@ -1557,7 +1716,11 @@ export function combineResultsEnvelope3D(
   const [results, envelope]: [Array<unknown | null>, FullEnvelope3D | null] = wasmCombineResultsEnvelope3d({
     combinations, cases, plateThicknesses: [...plates].map(([id, p]) => [id, p.thickness]),
   });
-  return { combinations: results.map(result => result == null ? null : results3DFromWasm(result)), envelope };
+  const combined = results.map((result, index) => result == null ? null : recordCombinedCases(results3DFromWasm(result), combinations[index]!));
+  const used = new Set(combinations.flatMap((factors, i) => combined[i]
+    ? sumCombinationFactors(factors).filter(f => f.factor !== 0).map(f => f.caseId) : []));
+  const sources = new Map([...perCase].filter(([id]) => used.has(id)));
+  return { combinations: combined, envelope: recordEnvelopeSources(envelope, combined.filter(result => result !== null), sources) };
 }
 
 /** Compute 2D envelope via WASM. JsValue in/out — no JSON round trip. */
@@ -1565,7 +1728,7 @@ export function computeEnvelope(results: AnalysisResults[]): FullEnvelope | null
   if (!wasmReady || !wasmComputeEnvelope2d) throw new Error('WASM solver not initialized.');
   if (results.length === 0) return null;
   // Solver output — no guard (see combineResults).
-  return wasmComputeEnvelope2d(results);
+  return recordEnvelopeSources(wasmComputeEnvelope2d(results), results);
 }
 
 /** Compute 3D envelope via WASM. JsValue in/out — no JSON round trip. */
@@ -1573,7 +1736,18 @@ export function computeEnvelope3D(results: AnalysisResults3D[]): FullEnvelope3D 
   if (!wasmReady || !wasmComputeEnvelope3d) throw new Error('WASM solver not initialized.');
   if (results.length === 0) return null;
   // Solver output — no guard (see combineResults).
-  return wasmComputeEnvelope3d(results);
+  if (results.some(r => r.magnitude || r.elementForces.some(hasUnsignedForces))) throw unavailableDiagramExtrema();
+  if (!results.some(r => r.elementForces.some(f => f.pieces?.length))) return recordEnvelopeSources(wasmComputeEnvelope3d(results), results);
+  const expanded = results.map(reexpandVariableResults);
+  if (expanded.some(r => r.results.elementForces.some(f => f.pieces?.length))) throw unavailableDiagramExtrema();
+  const reference = expanded[0]!;
+  if (!reference.exp) throw unavailableDiagramExtrema();
+  const layout = reference.exp;
+  const lengths = new Map(reference.results.elementForces.map(ef => [ef.elementId, ef.length]));
+  if (expanded.some(({ results, exp }) => !sameVariableLayout(layout, exp) ||
+    results.elementForces.some(ef => lengths.get(ef.elementId) !== ef.length))) throw unavailableDiagramExtrema();
+  const raw = wasmComputeEnvelope3d(expanded.map(r => r.results));
+  return recordEnvelopeSources(raw && collapseVariableEnvelope(raw, layout), results);
 }
 
 // ─── Influence Lines ─────────────────────────────────────────────
@@ -1588,7 +1762,7 @@ export function computeInfluenceLineWasm(ilInput: {
   nPointsPerElement?: number;
 }) {
   if (!wasmReady || !wasmComputeInfluenceLine) throw new Error('WASM solver not initialized.');
-  const payload = JSON.stringify({
+  const payload = finiteWireJson({
     solver: {
       nodes: mapToObj(ilInput.solver.nodes),
       materials: mapToObj(ilInput.solver.materials),
@@ -1658,20 +1832,13 @@ export function computeDiagrams2D(input: SolverInput, results: AnalysisResults) 
 }
 
 /** Compute 3D diagrams (My, Mz, Vy, Vz, N, T) via WASM. */
-export function computeDiagrams3D(input: SolverInput3D, results: AnalysisResults3D) {
+export function computeDiagrams3D(_input: SolverInput3D, results: AnalysisResults3D) {
   if (!wasmReady || !wasmComputeDiagrams3d) throw new Error('WASM solver not initialized.');
-  const payload = JSON.stringify({
-    input: {
-      nodes: mapToObj(input.nodes),
-      materials: mapToObj(input.materials),
-      sections: mapToObj(input.sections),
-      elements: mapToObj(input.elements),
-      supports: mapToObj(input.supports),
-      loads: input.loads,
-    },
-    results,
-  });
-  return JSON.parse(wasmComputeDiagrams3d(payload));
+  if (results.elementForces.some(f => f.combined || f.pieces?.length)) {
+    return Object.fromEntries(['momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion'].map(kind =>
+      [kind, results.elementForces.map(ef => computeDiagram3D(ef, kind as Parameters<typeof computeDiagram3D>[1]))]));
+  }
+  return JSON.parse(wasmComputeDiagrams3d(JSON.stringify(results)));
 }
 
 /** Compute deformed shape for one element via WASM. */
@@ -1698,15 +1865,15 @@ export function computeDeformedShape(input: any) {
 }
 
 /** Compute 2D diagram value at position t for one element via WASM. Returns null if WASM not available. */
-export function computeDiagramValueAtWasm(kind: string, t: number, elementForces: any): number | null {
+export function computeDiagramValueAtWasm(kind: string, t: number, elementForces: any, right?: boolean): number | null {
   if (!wasmReady || !wasmComputeDiagramValueAt) return null;
-  return wasmComputeDiagramValueAt(JSON.stringify({ kind, t, elementForces }));
+  return wasmComputeDiagramValueAt(JSON.stringify({ kind, t, elementForces, right }));
 }
 
 /** Compute 3D diagram value at position t for one element via WASM. Returns null if WASM not available. */
-export function computeDiagramValueAt3DWasm(kind: string, t: number, elementForces: any): number | null {
+export function computeDiagramValueAt3DWasm(kind: string, t: number, elementForces: any, right?: boolean): number | null {
   if (!wasmReady || !wasmComputeDiagramValueAt3d) return null;
-  return wasmComputeDiagramValueAt3d(JSON.stringify({ kind, t, elementForces }));
+  return wasmComputeDiagramValueAt3d(JSON.stringify({ kind, t, elementForces, right }));
 }
 
 /** Check if WASM solver is ready. */
@@ -1747,6 +1914,11 @@ export function checkTimberMembers(input: any): any {
 /** Eurocode 3 steel member checks via WASM. Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
 export function checkEc3Members(input: any): any {
   return runDesignCheck('Eurocode 3 steel member checks', wasmCheckEc3Members, input);
+}
+
+/** The elastic critical factor of a tee or an angle member (`postprocess::member_buckling`). Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
+export function openMemberBuckling(input: unknown): { factor: number | null; mirrorY: boolean; mirrorZ: boolean; theta: number; betaY: number; betaZ: number; elements: number; mode: Array<{ x: number; uy: number; uz: number; phi: number }> } {
+  return runDesignCheck('member buckling', wasmOpenMemberBuckling, input);
 }
 
 /** Eurocode 2 RC member checks via WASM. Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
@@ -1838,7 +2010,7 @@ export function solveNonlinearMaterial2D(config: {
   nIncrements?: number;
 }) {
   if (!wasmReady || !wasmSolveNonlinearMaterial2d) throw new Error('WASM nonlinear material solver not available.');
-  const payload = JSON.stringify({
+  const payload = finiteWireJson({
     solver: {
       nodes: mapToObj(config.solver.nodes),
       materials: mapToObj(config.solver.materials),
@@ -1862,25 +2034,25 @@ export function solveNonlinearMaterial2D(config: {
 export function solveCorotational3D(input: SolverInput3D, maxIter = 50, tolerance = 1e-6, nIncrements = 10): any {
   if (!wasmReady || !wasmSolveCorotational3d) throw new Error('WASM Corotational 3D solver not available.');
   refuse(torsionGapRefusal(input, 'nonlinear'));
-  return JSON.parse(wasmSolveCorotational3d(serializeInput3D(input), maxIter, tolerance, nIncrements));
+  return JSON.parse(wasmSolveCorotational3d(serializeInput3D(input, { maxIter, tolerance, nIncrements }), maxIter, tolerance, nIncrements));
 }
 
 /** Solve 3D nonlinear material analysis via WASM. */
 export function solveNonlinearMaterial3D(config: any): any {
   if (!wasmReady || !wasmSolveNonlinearMaterial3d) throw new Error('WASM nonlinear material 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveNonlinearMaterial3d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveNonlinearMaterial3d(finiteWireJson(config)));
 }
 
 /** Solve 3D time history analysis via WASM. */
 export function solveTimeHistory3D(config: any): any {
   if (!wasmReady || !wasmSolveTimeHistory3d) throw new Error('WASM time history 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  const json = JSON.stringify(config);
+  const json = finiteWireJson(config);
   return tagCertifyJob(JSON.parse(wasmSolveTimeHistory3d(json)), { name: 'certify_time_history_3d', args: [json] });
 }
 
@@ -1888,18 +2060,18 @@ export function solveTimeHistory3D(config: any): any {
 export function solvePlastic3D(config: any): any {
   if (!wasmReady || !wasmSolvePlastic3d) throw new Error('WASM plastic 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolvePlastic3d(JSON.stringify(config)));
+  return JSON.parse(wasmSolvePlastic3d(finiteWireJson(config)));
 }
 
 /** Solve 3D moving loads analysis via WASM. */
 export function solveMovingLoads3D(config: any): any {
   if (!wasmReady || !wasmSolveMovingLoads3d) throw new Error('WASM moving loads 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveMovingLoads3d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveMovingLoads3d(finiteWireJson(config)));
 }
 
 // ─── Constrained / Contact / SSI / Winkler Solvers ────────────────
@@ -1908,36 +2080,36 @@ export function solveMovingLoads3D(config: any): any {
 export function solveConstrained2D(config: any): any {
   if (!wasmReady || !wasmSolveConstrained2d) throw new Error('WASM constrained 2D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput2D(config.solver)) };
+    config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveConstrained2d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveConstrained2d(finiteWireJson(config)));
 }
 
 /** Solve 3D constrained analysis via WASM. */
 export function solveConstrained3D(config: any): any {
   if (!wasmReady || !wasmSolveConstrained3d) throw new Error('WASM constrained 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveConstrained3d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveConstrained3d(finiteWireJson(config)));
 }
 
 /** Solve 2D contact analysis via WASM. */
 export function solveContact2D(config: any): any {
   if (!wasmReady || !wasmSolveContact2d) throw new Error('WASM contact 2D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput2D(config.solver)) };
+    config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveContact2d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveContact2d(finiteWireJson(config)));
 }
 
 /** Solve 3D contact analysis via WASM. */
 export function solveContact3D(config: any): any {
   if (!wasmReady || !wasmSolveContact3d) throw new Error('WASM contact 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveContact3d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveContact3d(finiteWireJson(config)));
 }
 
 /** Solve 2D soil-structure interaction via WASM. */
@@ -1963,18 +2135,18 @@ export function solveSSI3D(config: any): any {
 export function solveWinkler2D(config: any): any {
   if (!wasmReady || !wasmSolveWinkler2d) throw new Error('WASM Winkler 2D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput2D(config.solver)) };
+    config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveWinkler2d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveWinkler2d(finiteWireJson(config)));
 }
 
 /** Solve 3D Winkler foundation analysis via WASM. */
 export function solveWinkler3D(config: any): any {
   if (!wasmReady || !wasmSolveWinkler3d) throw new Error('WASM Winkler 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveWinkler3d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveWinkler3d(finiteWireJson(config)));
 }
 
 // ─── Fiber Nonlinear Solvers ──────────────────────────────────────
@@ -1983,18 +2155,18 @@ export function solveWinkler3D(config: any): any {
 export function solveFiberNonlinear2D(config: any): any {
   if (!wasmReady || !wasmSolveFiberNonlinear2d) throw new Error('WASM fiber nonlinear 2D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput2D(config.solver)) };
+    config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveFiberNonlinear2d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveFiberNonlinear2d(finiteWireJson(config)));
 }
 
 /** Solve 3D fiber nonlinear analysis via WASM. */
 export function solveFiberNonlinear3D(config: any): any {
   if (!wasmReady || !wasmSolveFiberNonlinear3d) throw new Error('WASM fiber nonlinear 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveFiberNonlinear3d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveFiberNonlinear3d(finiteWireJson(config)));
 }
 
 // ─── Staged Construction Solvers ──────────────────────────────────
@@ -2003,9 +2175,9 @@ export function solveFiberNonlinear3D(config: any): any {
 export function solveStaged2D(config: any): any {
   if (!wasmReady || !wasmSolveStaged2d) throw new Error('WASM staged 2D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput2D(config.solver)) };
+    config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveStaged2d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveStaged2d(finiteWireJson(config)));
 }
 
 /** Solve 3D staged construction analysis via WASM.
@@ -2019,9 +2191,9 @@ export function solveStaged3D(config: any): any {
   if (!wasmReady || !wasmSolveStaged3d) throw new Error('WASM staged 3D solver not available.');
   const { solver, ...rest } = config;
   const wire = solver && solver.nodes instanceof Map
-    ? JSON.parse(serializeInput3D(solver))
+    ? input3DToWireObject(solver)
     : solver;
-  return JSON.parse(wasmSolveStaged3d(JSON.stringify({ ...wire, ...rest })));
+  return JSON.parse(wasmSolveStaged3d(finiteWireJson({ ...wire, ...rest })));
 }
 
 // ─── Cable Solver ─────────────────────────────────────────────────
@@ -2040,7 +2212,7 @@ export function solveCable2D(
 ): any {
   if (!wasmReady || !wasmSolveCable2d) throw new Error('WASM cable 2D solver not available.');
   const payload = { solver: input2DToWireObject(input), densities };
-  return JSON.parse(wasmSolveCable2d(finiteWireJson(payload), maxIter, tolerance));
+  return JSON.parse(wasmSolveCable2d(finiteWireJson(payload, { maxIter, tolerance }), maxIter, tolerance));
 }
 
 /** One cable element of a 3D cable analysis, SI units (kN, m). */
@@ -2082,7 +2254,7 @@ export function solveCable3D(
   // The wire form does not look at the member type; it passes `cable` through to the engine.
   const payload = { solver: input3DToWireObject(input), densities, pretension };
   // As the engine answers: its caller finishes the results (`solve-finish.ts`, member-behaviour.ts).
-  return JSON.parse(wasmSolveCable3d(finiteWireJson(payload), maxIter, tolerance)) as CableAnalysis3D;
+  return JSON.parse(wasmSolveCable3d(finiteWireJson(payload, { maxIter, tolerance }), maxIter, tolerance)) as CableAnalysis3D;
 }
 
 // ─── Harmonic Solvers ─────────────────────────────────────────────
@@ -2091,9 +2263,9 @@ export function solveCable3D(
 export function solveHarmonic2D(config: any): any {
   if (!wasmReady || !wasmSolveHarmonic2d) throw new Error('WASM harmonic 2D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput2D(config.solver)) };
+    config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  const json = JSON.stringify(config);
+  const json = finiteWireJson(config);
   return tagCertifyJob(JSON.parse(wasmSolveHarmonic2d(json)), { name: 'certify_harmonic_2d', args: [json] });
 }
 
@@ -2101,10 +2273,34 @@ export function solveHarmonic2D(config: any): any {
 export function solveHarmonic3D(config: any): any {
   if (!wasmReady || !wasmSolveHarmonic3d) throw new Error('WASM harmonic 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  const json = JSON.stringify(config);
+  const json = finiteWireJson(config);
   return tagCertifyJob(JSON.parse(wasmSolveHarmonic3d(json)), { name: 'certify_harmonic_3d', args: [json] });
+}
+
+export const HARMONIC_WORKER_UNAVAILABLE = 'Worker harmonic not available';
+
+export async function solveHarmonic3DAsync(config: any, run: (json: string) => Promise<any> = harmonic3DInWorkerLazy): Promise<any> {
+  if (!wasmReady || !wasmSolveHarmonic3d) throw new Error('WASM harmonic 3D solver not available.');
+  if (config.solver && config.solver.nodes instanceof Map) {
+    config = { ...config, solver: input3DToWireObject(config.solver) };
+  }
+  const json = finiteWireJson(config);
+  let result;
+  try {
+    result = await run(json);
+  } catch (e) {
+    const unavailable = e instanceof Error && (e.name === 'PoolUnavailableError' || e.message === HARMONIC_WORKER_UNAVAILABLE);
+    if (!unavailable) throw e;
+    result = JSON.parse(wasmSolveHarmonic3d(json));
+  }
+  return tagCertifyJob(result, { name: 'certify_harmonic_3d', args: [json] });
+}
+
+async function harmonic3DInWorkerLazy(json: string): Promise<any> {
+  const { harmonic3DInWorker } = await import('./solver-pool');
+  return harmonic3DInWorker(json);
 }
 
 // ─── Creep & Shrinkage Solvers ────────────────────────────────────
@@ -2113,18 +2309,18 @@ export function solveHarmonic3D(config: any): any {
 export function solveCreepShrinkage2D(config: any): any {
   if (!wasmReady || !wasmSolveCreepShrinkage2d) throw new Error('WASM creep/shrinkage 2D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput2D(config.solver)) };
+    config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveCreepShrinkage2d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveCreepShrinkage2d(finiteWireJson(config)));
 }
 
 /** Solve 3D creep & shrinkage analysis via WASM. */
 export function solveCreepShrinkage3D(config: any): any {
   if (!wasmReady || !wasmSolveCreepShrinkage3d) throw new Error('WASM creep/shrinkage 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveCreepShrinkage3d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveCreepShrinkage3d(finiteWireJson(config)));
 }
 
 // ─── Multi-Case Solvers ───────────────────────────────────────────
@@ -2135,8 +2331,7 @@ export function solveMultiCase2D(config: any): any {
   if (config.solver && config.solver.nodes instanceof Map) {
     config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  assertFiniteWire(config);
-  return wasmSolveMultiCase2d(config);
+  return wasmSolveMultiCase2d(finiteObjectWire(config));
 }
 
 /** Solve 3D multi-case analysis via WASM. JsValue in/out — no JSON round trip. */
@@ -2148,7 +2343,7 @@ export function solveMultiCase3D(config: any): any {
   if (config.solver && config.solver.nodes instanceof Map) {
     config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  assertFiniteWire(config);
+  config = finiteObjectWire(config);
   const captured: string[] = [];
   const origError = console.error;
   console.error = (...args: any[]) => { captured.push(args.map(String).join(' ')); origError.apply(console, args); };
@@ -2180,9 +2375,9 @@ export function solveArcLength(config: any): any {
   if (!wasmReady || !wasmSolveArcLength) throw new Error('WASM arc-length solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
     const is3D = config.solver.plates || config.solver.quads || config.solver.constraints;
-    config = { ...config, solver: JSON.parse(is3D ? serializeInput3D(config.solver) : serializeInput2D(config.solver)) };
+    config = { ...config, solver: is3D ? input3DToWireObject(config.solver) : input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveArcLength(JSON.stringify(config)));
+  return JSON.parse(wasmSolveArcLength(finiteWireJson(config)));
 }
 
 /** Solve displacement-control analysis via WASM. */
@@ -2190,9 +2385,9 @@ export function solveDisplacementControl(config: any): any {
   if (!wasmReady || !wasmSolveDisplacementControl) throw new Error('WASM displacement-control solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
     const is3D = config.solver.plates || config.solver.quads || config.solver.constraints;
-    config = { ...config, solver: JSON.parse(is3D ? serializeInput3D(config.solver) : serializeInput2D(config.solver)) };
+    config = { ...config, solver: is3D ? input3DToWireObject(config.solver) : input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveDisplacementControl(JSON.stringify(config)));
+  return JSON.parse(wasmSolveDisplacementControl(finiteWireJson(config)));
 }
 
 // ─── Imperfection Solvers ─────────────────────────────────────────
@@ -2201,9 +2396,9 @@ export function solveDisplacementControl(config: any): any {
 export function solveWithImperfections2D(config: any): any {
   if (!wasmReady || !wasmSolveWithImperfections2d) throw new Error('WASM imperfections 2D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput2D(config.solver)) };
+    config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveWithImperfections2d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveWithImperfections2d(finiteWireJson(config)));
 }
 
 /** Solve 3D analysis with geometric imperfections via WASM. */
@@ -2211,9 +2406,9 @@ export function solveWithImperfections3D(config: any): any {
   if (!wasmReady || !wasmSolveWithImperfections3d) throw new Error('WASM imperfections 3D solver not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
     refuse(torsionGapRefusal(config.solver, 'nonlinear'));
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmSolveWithImperfections3d(JSON.stringify(config)));
+  return JSON.parse(wasmSolveWithImperfections3d(finiteWireJson(config)));
 }
 
 // ─── 3D Influence Line ────────────────────────────────────────────
@@ -2222,9 +2417,20 @@ export function solveWithImperfections3D(config: any): any {
 export function computeInfluenceLine3D(config: any): any {
   if (!wasmReady || !wasmComputeInfluenceLine3d) throw new Error('WASM influence line 3D not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput3D(config.solver)) };
+    config = { ...config, solver: input3DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmComputeInfluenceLine3d(JSON.stringify(config)));
+  return JSON.parse(wasmComputeInfluenceLine3d(finiteWireJson(config)));
+}
+
+export type InfluenceTarget3D =
+  | { kind: 'member'; elementId: number; end: 'start' | 'end'; quantity: 'N' | 'Vy' | 'Vz' | 'T' | 'My' | 'Mz' }
+  | { kind: 'reaction'; nodeId: number; quantity: 'Fx' | 'Fy' | 'Fz' | 'Mx' | 'My' | 'Mz' };
+
+/** Responses at `targets` to a unit downward force at each load node: `values[t * loadNodes.length + k]`. */
+export function computeInfluenceMatrix3D(solver: SolverInput3D, loadNodes: readonly number[], targets: readonly InfluenceTarget3D[]): Float64Array {
+  if (!wasmReady || !wasmComputeInfluenceMatrix3d) throw new Error('WASM influence matrix 3D not available.');
+  const out = JSON.parse(wasmComputeInfluenceMatrix3d(finiteWireJson({ solver: input3DToWireObject(solver), loadNodes, targets }))) as { values: number[] };
+  return Float64Array.from(out.values);
 }
 
 // ─── Section Analysis ─────────────────────────────────────────────
@@ -2232,7 +2438,7 @@ export function computeInfluenceLine3D(config: any): any {
 /** Analyze cross-section properties via WASM. */
 export function analyzeSection(input: any): any {
   if (!wasmReady || !wasmAnalyzeSection) throw new Error('WASM section analysis not available.');
-  return JSON.parse(wasmAnalyzeSection(JSON.stringify(input)));
+  return JSON.parse(wasmAnalyzeSection(finiteWireJson(input)));
 }
 
 // ─── Model Reduction ──────────────────────────────────────────────
@@ -2241,18 +2447,18 @@ export function analyzeSection(input: any): any {
 export function guyanReduce2D(config: any): any {
   if (!wasmReady || !wasmGuyanReduce2d) throw new Error('WASM Guyan reduction not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput2D(config.solver)) };
+    config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmGuyanReduce2d(JSON.stringify(config)));
+  return JSON.parse(wasmGuyanReduce2d(finiteWireJson(config)));
 }
 
 /** Craig-Bampton substructure reduction of a 2D model via WASM. */
 export function craigBampton2D(config: any): any {
   if (!wasmReady || !wasmCraigBampton2d) throw new Error('WASM Craig-Bampton reduction not available.');
   if (config.solver && config.solver.nodes instanceof Map) {
-    config = { ...config, solver: JSON.parse(serializeInput2D(config.solver)) };
+    config = { ...config, solver: input2DToWireObject(config.solver) };
   }
-  return JSON.parse(wasmCraigBampton2d(JSON.stringify(config)));
+  return JSON.parse(wasmCraigBampton2d(finiteWireJson(config)));
 }
 
 // ─── Beam Station Extraction ─────────────────────────────────────
@@ -2337,11 +2543,12 @@ export type SectionGeometryRequest =
   | { kind: 'chs'; d: number; t: number; arcSegments?: number }
   | { kind: 'iSection'; h: number; b: number; tw: number; tf: number; rootRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'ipn'; h: number; b: number; tw: number; tf: number; arcSegments?: number; profileId?: string; standard?: string }
+  | { kind: 'taperedI'; h: number; b: number; tw: number; tf: number; slope: number; rootRadius?: number; toeRadius?: number; taperRef: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'upn'; h: number; b: number; tw: number; tf: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'tee'; h: number; b: number; tw: number; tf: number; rootRadius?: number; toeRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'angle'; h: number; b: number; t: number; rootRadius?: number; toeRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'channel'; h: number; b: number; tw: number; tf: number; slope?: number; rootRadius?: number; toeRadius?: number; taperRef?: number; arcSegments?: number; profileId?: string; standard?: string }
-  | { kind: 'rhs'; b: number; h: number; t: number; cornerRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
+  | { kind: 'rhs'; b: number; h: number; t: number; cornerRadius?: number; innerRadius?: number; arcSegments?: number; profileId?: string; standard?: string }
   | { kind: 'custom'; outer: Array<[number, number]>; holes?: Array<Array<[number, number]>> };
 
 /** Build canonical geometry and its derived properties. */
@@ -2527,10 +2734,21 @@ export interface PlasticResponse {
  * tee or a channel, and using the centroid understates the result. `Cw` is what
  * lateral-torsional buckling needs alongside `J`.
  */
+/** The plastic pass meshes the section, tens of ms each; strong and weak moduli and Cw of one profile ask for it with the same input. */
+const PLASTIC_MEMO_LIMIT = 1024;
+const plasticMemo = new Map<string, string>();
+
 export function analyzeSectionPlastic(input: {
   geometry: CanonicalGeometry;
   maxArea?: number;
 }): PlasticResponse {
   if (!wasmReady || !wasmAnalyzeSectionPlastic) throw new Error('WASM solver not initialized. Call initSolver() first.');
-  return JSON.parse(wasmAnalyzeSectionPlastic(JSON.stringify(input)));
+  const key = JSON.stringify(input);
+  let out = plasticMemo.get(key);
+  if (out === undefined) {
+    out = wasmAnalyzeSectionPlastic(key) as string;
+    if (plasticMemo.size >= PLASTIC_MEMO_LIMIT) plasticMemo.delete(plasticMemo.keys().next().value!);
+    plasticMemo.set(key, out);
+  }
+  return JSON.parse(out);
 }

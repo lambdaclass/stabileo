@@ -24,10 +24,12 @@
  * CI runs: `node scripts/results-snapshot/gate.mjs --base <sha>`.
  */
 import { compareFrozen, FROZEN_DIR } from './frozen.mjs';
-import { fieldCovered } from './applicability.mjs';
+import { fieldCovered, unexplainedDiff } from './applicability.mjs';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { compareValues, formatCaseReport, parseSnapshot, FORMAT, FORMAT_ADDITIONS } from './compare.mjs';
-import { compareSources, readSourcesAt, DIR } from '../result-changes/registry.mjs';
+import { compareSources, readSourcesAt, readRegistryAt, DIR } from '../result-changes/registry.mjs';
 
 export const SNAPSHOT_DIR = 'web/results-snapshots';
 export const REGISTRY = DIR;
@@ -35,6 +37,7 @@ export const FRAGMENT_DIR = 'changelog.d';
 export const FIXTURE_DIR = 'web/src/lib/templates/fixtures';
 export const CORPUS = 'web/src/lib/results-snapshot/corpus.ts';
 export const EQUIVALENCE_TEST = 'web/src/lib/results-snapshot/__tests__/examples-equivalence.test.ts';
+export const CAPTURE_TEST = 'web/src/lib/results-snapshot/__tests__/equivalence-capture.test.ts';
 
 /** A fixture's model inputs: its JSON without the names and descriptions it shows, keys sorted. */
 export function modelInputs(fixtureText) {
@@ -77,9 +80,21 @@ export function newlyRecorded(path, baseFormat, headFormat, format = FORMAT, for
   return false;
 }
 
-export function decide({ snapshots, baseRegistry, headRegistry, fragments, format = FORMAT, formatAdditions = FORMAT_ADDITIONS, changedFixtures = [], caseExample = {}, caseFeatures = {} }) {
+export function decide({ snapshots, baseRegistry, headRegistry, baseVersions, headVersions, fragments, format = FORMAT, formatAdditions = FORMAT_ADDITIONS, changedFixtures = [], caseExample = {}, caseFeatures = {} }) {
   const changed = [];
+  const transitions = new Map();
   const { problems, added } = compareSources(baseRegistry, headRegistry);
+  if (baseVersions && headVersions) {
+    const released = new Map(baseVersions.changes.map(c => [c.id, c.resultsVersion]));
+    for (const change of headVersions.changes) {
+      if (released.has(change.id)) {
+        const version = released.get(change.id);
+        if (change.resultsVersion !== version) problems.push(`${change.id}: shipped at version ${version}, now numbered ${change.resultsVersion}`);
+      } else if (change.resultsVersion <= baseVersions.currentResultsVersion) {
+        problems.push(`${change.id}: new change numbered ${change.resultsVersion}, already released through ${baseVersions.currentResultsVersion}`);
+      }
+    }
+  }
   const entries = (headRegistry?.unnumbered ?? []).filter((c) => added.includes(c.id));
   if (problems.length) {
     return {
@@ -89,13 +104,14 @@ export function decide({ snapshots, baseRegistry, headRegistry, fragments, forma
   }
   for (const s of snapshots) {
     if (s.base === null) continue; // a new case: coverage, not a change
-    if (s.head === null) { changed.push({ file: s.file, paths: Object.keys(s.base.values ?? {}), report: `✗ ${s.file}: snapshot deleted` }); continue; }
+    if (s.head === null) { changed.push({ file: s.file, paths: Object.keys(s.base.values ?? {}), removed: Object.keys(s.base.values ?? {}), report: `✗ ${s.file}: snapshot deleted` }); continue; }
     const exact = s.file.startsWith(`${FROZEN_DIR}/`);
     const diff = (exact ? compareFrozen : compareValues)(s.base.values ?? {}, s.head.values ?? {});
     const added = diff.added.filter((path) => (exact || !newlyRecorded(path, s.base.format ?? 1, s.head.format ?? 1, format, formatAdditions)));
     const counted = { ...diff, added };
+    transitions.set(s.file, new Map(diff.changed.map(change => [change.path, change])));
     if (counted.changed.length || counted.removed.length || counted.added.length) {
-      changed.push({ file: s.file, paths: [...counted.changed.map((c) => c.path), ...counted.removed, ...counted.added], report: formatCaseReport(s.file, counted) });
+      changed.push({ file: s.file, paths: [...counted.changed.map((c) => c.path), ...counted.removed, ...counted.added], removed: counted.removed, report: formatCaseReport(s.file, counted) });
     }
   }
   const exampleEntries = entries.filter((e) => e.scope === 'examples');
@@ -125,7 +141,12 @@ export function decide({ snapshots, baseRegistry, headRegistry, fragments, forma
   if (entries.length === 0) missing.push(`no new entry in ${REGISTRY}`);
   for (const c of changed) {
     if (listed.has(caseExample[c.file])) continue;
-    const uncovered = c.paths.filter((path) => !entries.some((entry) => entry.scope !== 'examples' && fieldCovered(entry, path, caseFeatures[c.file])));
+    const removed = new Set(c.removed);
+    const uncovered = c.paths.filter(path => {
+      const change = transitions.get(c.file)?.get(path);
+      return !entries.some(entry => entry.scope !== 'examples' && (entry.quantityScope !== 'thermalLoads' || change)
+        && fieldCovered(entry, path, caseFeatures[c.file], change, removed.has(path)));
+    });
     if (!c.paths.length || uncovered.length) missing.push(`no applicable entry can explain ${c.file}: ${uncovered.join(', ') || 'deleted coverage'}`);
   }
 
@@ -138,7 +159,7 @@ export function decide({ snapshots, baseRegistry, headRegistry, fragments, forma
   ];
   if (missing.length === 0) {
     return {
-      ok: true, changed, equivalence,
+      ok: true, changed, equivalence, engineEntries: entries.filter((e) => e.scope !== 'examples'),
       report: [...head,
         `Registered: ${entries.map((e) => e.id).join(', ')} (the next results version, when this reaches main);`,
         `changelog: ${breaking.map((f) => f.file).join(', ')}.`].join('\n'),
@@ -181,24 +202,34 @@ async function main(argv) {
   for (const s of snapshots.filter(s => s.file.startsWith(`${FROZEN_DIR}/`))) {
     caseFeatures[s.file] = (s.head ?? s.base)?.features;
   }
-  const r = decide({ caseFeatures, snapshots, baseRegistry: readSourcesAt(base, root), headRegistry: readSourcesAt('HEAD', root), fragments, changedFixtures, caseExample: corpusExamples(at('HEAD', CORPUS)) });
+  const baseRegistry = readSourcesAt(base, root);
+  const headRegistry = readSourcesAt('HEAD', root);
+  const r = decide({
+    caseFeatures, snapshots, baseRegistry, headRegistry,
+    baseVersions: readRegistryAt(base, root, baseRegistry),
+    headVersions: readRegistryAt('HEAD', root, headRegistry),
+    fragments, changedFixtures, caseExample: corpusExamples(at('HEAD', CORPUS)),
+  });
   (r.ok ? console.log : console.error)(r.report);
   if (!r.ok) return 1;
   if (!r.equivalence?.length) return 0;
-  return proveEquivalence(r.equivalence, base, at, { solve: (tree, list) => solveIn(tree ?? root, list), baseTree: () => checkoutBase(base, root, git) });
+  const excuse = r.engineEntries?.length ? { entries: r.engineEntries, features: await readExampleFeatures(r.equivalence, base, at, root) } : undefined;
+  return proveEquivalence(r.equivalence, base, at, { solve: (tree, list) => solveIn(tree ?? root, list, tree ? CAPTURE_TEST : EQUIVALENCE_TEST), baseTree: () => checkoutBase(base, root, git), excuse });
 }
 
 /**
  * Both engines must agree on both fixtures: this build's on each listed example as it was at
  * `base`, and the `base` engine on the example as it is now, which an engine change that touches
- * only what the new fixture uses would fail.
+ * only what the new fixture uses would fail. With `excuse`, the engine entries of the same pull
+ * request (`{ entries, features: { [file]: { base, head } } }`), a value may differ only where one
+ * of them holds for the fixture solved and declares that value: saved models are told of those.
  */
-export async function proveEquivalence(cases, base, at, { solve, baseTree }) {
-  const { mkdtempSync, writeFileSync } = await import('node:fs');
+export async function proveEquivalence(cases, base, at, { solve, baseTree, excuse, comparators = revisionComparators }) {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
-  const fixtureOf = (example) => `${FIXTURE_DIR}/${example}.json`;
-  const missing = cases.filter(({ file, example }) => [base, 'HEAD'].some((rev) => at(rev, file) === null || at(rev, fixtureOf(example)) === null));
+  const models = revisionModels(cases, base, at);
+  const missing = cases.filter(({ file }) => [base, 'HEAD'].some(rev => !models[rev][file] || at(rev, file) === null));
   if (missing.length) {
     console.error(`FAIL: an examples-scoped entry lists examples with no snapshot or fixture at ${base} or HEAD: ${missing.map((c) => c.file).join(', ')}. `
       + 'Nothing then proves the engine gives them the same numbers before and after: add the corpus case in its own pull request first.');
@@ -210,42 +241,63 @@ export async function proveEquivalence(cases, base, at, { solve, baseTree }) {
   }
   const dir = mkdtempSync(join(tmpdir(), 'examples-equivalence-'));
   const listAt = (rev) => {
-    const list = cases.map(({ file, example }) => {
+    const list = cases.map(({ file }) => {
+      const model = models[rev][file];
       const name = file.slice(SNAPSHOT_DIR.length + 1, -'.json'.length);
       const tag = rev === 'HEAD' ? 'head' : 'base';
       const fixture = join(dir, `${name}.${tag}.fixture.json`);
       const snapshot = join(dir, `${name}.${tag}.snapshot.json`);
-      writeFileSync(fixture, at(rev, fixtureOf(example)));
+      writeFileSync(fixture, model.fixture);
       writeFileSync(snapshot, at(rev, file));
-      return { case: name, fixture, snapshot };
+      return { case: name, definition: model.definition, fixture, snapshot, output: join(dir, name + '.' + tag + '.captured.json'), ...(excuse ? { excuse: { entries: excuse.entries, features: excuse.features[file]?.[rev === 'HEAD' ? 'head' : 'base'] ?? [] } } : {}) };
     });
     const path = join(dir, `${rev === 'HEAD' ? 'head' : 'base'}.json`);
     writeFileSync(path, JSON.stringify(list));
     return path;
   };
-  const names = cases.map(({ file }) => file.slice(SNAPSHOT_DIR.length + 1, -'.json'.length)).join(', ');
-  if (await solve(null, listAt(base)) !== 0) {
-    console.error('FAIL: an examples-scoped entry suppresses the recheck notice, so this engine must give each example it explains its old numbers from its old inputs, and it does not. '
-      + 'This change moves results of saved models too: register it with an entry that has `when`.');
-    return 1;
-  }
-  const tree = await baseTree();
+  let tree;
   try {
-    if (await solve(tree.dir, listAt('HEAD')) !== 0) {
-      console.error(`FAIL: the ${base} engine does not give the committed numbers for the examples as they are now, so the engine changed for what the new inputs use. `
-        + 'Saved models using it move too: register this change with an entry that has `when`.');
-      return 1;
-    }
+    const oldInput = listAt(base);
+    if (await solve(null, oldInput) !== 0) return 1;
+    tree = await baseTree();
+    const contracts = await comparators(tree.dir);
+    if (!checkedCaptures(oldInput, contracts)) return 1;
+    const newInput = listAt('HEAD');
+    if (await solve(tree.dir, newInput) !== 0 || !checkedCaptures(newInput, contracts)) return 1;
+    console.log('Examples-only change proven for both revisions: ' + cases.map(c => c.file).join(', '));
+    return 0;
   } finally {
-    tree.dispose();
+    try { tree?.dispose(); } finally { rmSync(dir, { recursive: true, force: true }); }
   }
-  console.log(`Examples-only change proven: ${names} give the same numbers with the ${base} engine and this one, from both their ${base} and their new fixtures.`);
-  return 0;
 }
 
-function solveIn(tree, list) {
-  return import('node:child_process').then(({ spawnSync }) => spawnSync('npx', ['vitest', 'run', '--project', 'results', EQUIVALENCE_TEST.slice('web/'.length)],
-    { cwd: `${tree}/web`, env: { ...process.env, EXAMPLES_EQUIVALENCE: list }, stdio: 'inherit' }).status);
+async function revisionComparators(tree) {
+  const historical = await import(pathToFileURL(resolve(tree, 'web/scripts/results-snapshot/compare.mjs')).href);
+  return [{ parseSnapshot, compareValues }, historical];
+}
+
+function checkedCaptures(list, contracts) {
+  for (const item of JSON.parse(readFileSync(list, 'utf8'))) {
+    let values;
+    try { values = JSON.parse(readFileSync(item.output, 'utf8')); }
+    catch (error) { console.error('No readable capture for ' + item.case, error.message); return false; }
+    if (!values || typeof values !== 'object' || Array.isArray(values)) return false;
+    const snapshot = readFileSync(item.snapshot, 'utf8');
+    for (const contract of contracts) {
+      const before = contract.parseSnapshot(snapshot);
+      const diff = unexplainedDiff(contract.compareValues(before.values, values), item.excuse);
+      if (diff.differs) {
+        console.error(formatCaseReport(item.case, diff));
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function solveIn(tree, list, driver) {
+  return import('node:child_process').then(({ spawnSync }) => spawnSync('npx', ['vitest', 'run', '--project', 'results', driver.slice('web/'.length)],
+    { cwd: `${tree}/web`, env: { ...process.env, EXAMPLES_GATE_CAPTURE: list }, stdio: 'inherit' }).status);
 }
 
 export function headEngineServesBase(changedPaths) {
@@ -270,6 +322,7 @@ async function checkoutBase(base, root, git) {
   else run('npm', ['ci'], join(dir, 'web'));
   if (headEngineServesBase(changed)) cpSync(join(root, 'web/src/lib/wasm'), join(dir, 'web/src/lib/wasm'), { recursive: true });
   else run('bash', ['scripts/wasm-cached.sh'], dir);
+  cpSync(join(root, EQUIVALENCE_TEST), join(dir, CAPTURE_TEST), { force: false, errorOnExist: true });
   return { dir, dispose };
 }
 
@@ -287,31 +340,58 @@ export function corpusCases(text) {
     const snowRoof = /source: \{ snowRoof: '([^']+)' \}/.exec(line)?.[1];
     if (!name || !workspace || (!example && !ded && !snowRoof)) continue;
     const advanced = /advanced: \[([^\]]*)\]/.exec(line)?.[1];
-    cases[`${SNAPSHOT_DIR}/${name}.json`] = { name, workspace, source: example ? { example } : ded ? { ded } : { snowRoof }, design: /design: true/.test(line), advanced: advanced ? [...advanced.matchAll(/'([^']+)'/g)].map((m) => m[1]) : [], group: 'basic', covers: '' };
+    cases[`${SNAPSHOT_DIR}/${name}.json`] = { name, workspace, source: example ? { example } : ded ? { ded } : { snowRoof }, design: /design: true/.test(line), advanced: advanced ? [...advanced.matchAll(/'([^']+)'/g)].map((m) => m[1]) : [], group: /group: '(basic|loads|pro|design)'/.exec(line)?.[1] ?? 'basic', covers: '' };
   }
   return cases;
 }
 
 export async function readCaseFeatures(files, base, at, root) {
+  const headCases = corpusCases(at('HEAD', CORPUS));
+  const baseCases = corpusCases(at(base, CORPUS));
+  return readFeatures(files.map((file) => {
+    const c = headCases[file] ?? baseCases[file];
+    if (!c) throw new Error(`No corpus model context for ${file}`);
+    if (c.source.snowRoof) return { key: file, case: c };
+    const path = c.source.example ? `${FIXTURE_DIR}/${c.source.example}.json` : `web/${c.source.ded}`;
+    const fixture = at(headCases[file] ? 'HEAD' : base, path);
+    if (fixture === null) throw new Error(`No opened fixture for ${file}: ${path}`);
+    return { key: file, case: c, fixture: JSON.parse(fixture) };
+  }), root);
+}
+
+/** The features of each listed example as it was at `base` and as it is now, opened by this build: what decides which engine entries reach each. */
+function revisionModels(cases, base, at) {
+  return Object.fromEntries([base, 'HEAD'].map(rev => {
+    const corpus = corpusCases(at(rev, CORPUS));
+    const models = cases.map(({ file }) => {
+      const definition = corpus[file];
+      const example = definition?.source.example;
+      const fixture = example ? at(rev, FIXTURE_DIR + '/' + example + '.json') : null;
+      return [file, fixture === null ? null : { definition, fixture }];
+    });
+    return [rev, Object.fromEntries(models)];
+  }));
+}
+
+export async function readExampleFeatures(cases, base, at, root, open = readFeatures) {
+  const models = revisionModels(cases, base, at);
+  const features = await open(cases.flatMap(({ file }) => ['base', 'head'].map(side => {
+    const model = models[side === 'base' ? base : 'HEAD'][file];
+    if (!model) throw new Error('No opened fixture for ' + file + ' at ' + side);
+    return { key: file + '#' + side, case: model.definition, fixture: JSON.parse(model.fixture) };
+  })), root);
+  return Object.fromEntries(cases.map(({ file }) => [file, { base: features[`${file}#base`], head: features[`${file}#head`] }]));
+}
+
+async function readFeatures(requests, root) {
   const { mkdtempSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
   const { spawnSync } = await import('node:child_process');
   const { join } = await import('node:path');
-  const headCases = corpusCases(at('HEAD', CORPUS));
-  const baseCases = corpusCases(at(base, CORPUS));
   const dir = mkdtempSync(join(root, '.snapshot-features-'));
   try {
     const output = join(dir, 'features.json');
-    const cases = files.map((file) => {
-      const c = headCases[file] ?? baseCases[file];
-      if (!c) throw new Error(`No corpus model context for ${file}`);
-      if (c.source.snowRoof) return { file, case: c };
-      const path = c.source.example ? `${FIXTURE_DIR}/${c.source.example}.json` : `web/${c.source.ded}`;
-      const fixture = at(headCases[file] ? 'HEAD' : base, path);
-      if (fixture === null) throw new Error(`No opened fixture for ${file}: ${path}`);
-      return { file, case: c, fixture: JSON.parse(fixture) };
-    });
     const request = join(dir, 'request.json');
-    writeFileSync(request, JSON.stringify({ cases, output }));
+    writeFileSync(request, JSON.stringify({ cases: requests.map((r) => ({ file: r.key, case: r.case, fixture: r.fixture })), output }));
     const run = spawnSync('npx', [
       '--no-install', 'vitest', 'run', '--project', 'results',
       'src/lib/results-snapshot/__tests__/applicability-context.test.ts',

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 /**
  * The typecheck gate must not be able to pass without having typechecked.
@@ -24,9 +25,9 @@ const WEB = resolve(new URL('../../../..', import.meta.url).pathname);
 const SCRIPT = resolve(WEB, 'scripts/typecheck.mjs');
 
 /** Run the gate and return its exit code and combined output. */
-function runGate(env: Record<string, string>): { code: number; out: string } {
+function runGate(env: Record<string, string>, script = SCRIPT): { code: number; out: string } {
   try {
-    const out = execFileSync(process.execPath, [SCRIPT], {
+    const out = execFileSync(process.execPath, [script], {
       cwd: WEB, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, ...env },
     });
@@ -61,5 +62,55 @@ describe('the typecheck gate cannot report a false green', () => {
     const src = readFileSync(SCRIPT, 'utf8');
     expect(src).toContain('crashed && errors.length === 0');
     expect(src).toMatch(/reported no parseable diagnostics/);
+  });
+
+  it('gives the compiler an 8 GB heap, since the default 4 GB runs out on the full app', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'typecheck-heap-'));
+    try {
+      const fake = join(dir, 'tsc.mjs');
+      const report = join(dir, 'heap');
+      writeFileSync(fake, `import { getHeapStatistics } from 'node:v8';\nimport { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(report)}, String(getHeapStatistics().heap_size_limit));\n`);
+      runGate({ STABILEO_TYPECHECK_TSC: fake });
+      expect(Number(readFileSync(report, 'utf8'))).toBeGreaterThanOrEqual(8192 * 1024 * 1024);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('compiler completion during the baseline check', () => {
+  const entry = { file: 'src/example.ts', code: 'TS2322', message: 'Fixture diagnostic.', count: 1 };
+  const { file, code, message } = entry;
+  const diagnostic = JSON.stringify(`${file}(1,1): error ${code}: ${message}\n`);
+
+  function runCompiler(termination: string) {
+    const dir = mkdtempSync(resolve(WEB, 'node_modules/.typecheck-test-'));
+    try {
+      const compiler = resolve(dir, 'tsc.cjs');
+      writeFileSync(compiler, `require('fs').writeSync(1, ${diagnostic});\n${termination}`);
+      const scripts = resolve(dir, 'scripts');
+      mkdirSync(scripts);
+      const script = resolve(scripts, 'typecheck.mjs');
+      cpSync(SCRIPT, script);
+      cpSync(resolve(WEB, 'scripts/typecheck-projects'), resolve(scripts, 'typecheck-projects'), { recursive: true });
+      writeFileSync(resolve(scripts, 'typecheck-baseline.json'), JSON.stringify({ total: 1, entries: [entry] }));
+      return runGate({ STABILEO_TYPECHECK_TSC: compiler }, script);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('accepts a completed check reporting an allowed diagnostic', () => {
+    expect(runCompiler('process.exit(2)').code).toBe(0);
+  });
+
+  it.each([
+    ['compiler exception', "throw new Error('internal compiler failure')"],
+    ['compiler terminated by a signal', "process.kill(process.pid, 'SIGTERM')"],
+    ['project-wide error', "console.log('error TS5083: Cannot read file tsconfig.json'); process.exit(2)"],
+  ])('rejects a %s after an allowed diagnostic', (_, termination) => {
+    const { code, out } = runCompiler(termination);
+    expect(code).toBe(2);
+    expect(out).not.toMatch(/no new type errors/);
   });
 });

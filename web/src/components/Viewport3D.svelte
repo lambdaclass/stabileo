@@ -1,42 +1,67 @@
 <script lang="ts">
+  import { deformedAnimationShare } from '../lib/utils/deformed-animation';
+  import { canvasTheme } from '../lib/canvas/theme';
+  import { themedContext } from '../lib/theme/ink';
   import { editorActivity } from '../lib/utils/editor-activity';
   const editorActive = editorActivity();
   import { is3DWorkspace } from '../lib/utils/workspace';
   import { displayUnits, fmtCoord, unitQ } from '../lib/store/display-units.svelte';
   import QuickInfoCard from './viewport/QuickInfoCard.svelte';
+  import PlateSelectionCard from './pro/plates/PlateSelectionCard.svelte';
   import { syncViewOverlays } from '../lib/viewport3d/view-overlays';
   import { deformedView } from '../lib/store/deformed-view.svelte';
   import { focusNodeIds } from '../lib/model/select-like';
-  import { viewState, viewVisibility, visibleElements, visibleNodes, visiblePlates, visibleQuads } from '../lib/store/view-state.svelte';
+  import { viewState, viewVisibility, visibleElements as shownElements, visibleNodes as shownNodes, visiblePlates, visibleQuads } from '../lib/store/view-state.svelte';
   import { insidePolygon, extendLasso } from '../lib/viewport/lasso';
   import { timeHistoryView } from '../lib/store/time-history-view.svelte';
   import { contourOptions } from '../lib/store/contour-options.svelte';
   import { nextMember } from '../lib/store/next-member.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
-  import { t, tp } from '../lib/i18n';
+  import { meshRunning } from '../lib/store/mesh-progress.svelte';
+  import { jointReview } from '../lib/store/joint-review.svelte';
+  import { syncJointMarks } from '../lib/viewport3d/joint-marks';
+  import { i18n, t, tp } from '../lib/i18n';
   import * as THREE from 'three';
   import '../styles/viewer-chrome.css';
   import { drawAxisGizmoOn } from '../lib/viewport3d/axis-gizmo';
   import { axesStore } from '../lib/axes/axes.svelte';
   import { forgetGizmoPress, pressOnGizmo, releaseOnGizmo } from '../lib/axes/gizmo-press';
+  import { overGizmo } from '../lib/axes/gizmo-press';
+  import AxesAffordance from './AxesAffordance.svelte';
   import { userComponent, XYZ, along, modelAxisOf, modelLoad3D, planeDistributedLoad, planeGlobalAngle, twoD } from '../lib/axes/display';
   import { nodeMoveArgs3D, nodeShown3D } from '../lib/axes/node-coords';
   import { relabelComponents, supportTypeShown } from '../lib/axes/user-names';
   import { createViewerScene, createViewerPerspectiveCamera, createViewerOrthographicCamera, createViewerRenderer, createViewerControls, applyDefaultNavigation, addViewerLights } from '../lib/viewport3d/scene-setup';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   import { modelStore, uiStore, resultsStore, historyStore, dsmStepsStore, verificationStore } from '../lib/store';
+  import { bridgeOverlay } from '../lib/viewport3d/bridge-overlay';
+  import { bridgeData } from '../lib/bridge/apply';
   import { setGeometryDrag } from '../lib/store/physical-frame';
   import { discretizationStore } from '../lib/store/discretization.svelte';
   import { syncStructuralGrid } from '../lib/three/structural-grid-3d';
+  import { laidExtent } from '../lib/model/underlay';
   import { sceneHost } from '../lib/viewport3d/scene-host.svelte';
+  import { hideAllBut, showAgain } from '../lib/viewport3d/scene-solo';
   import SplitView3D from './viewport/SplitView3D.svelte';
   import { currentShellContourField, shellStressInputs } from '../lib/store/shell-contour';
   import { shellComponentValue, shellComponentMeta, shellComponentLabelKey } from '../lib/engine/shell-stress';
   import { toneObject } from '../lib/viewport3d/category-tone';
+  import { toneBelowPlanCut, clearPlanCut, planCutFor, planClipZ, planCutVersion, planPickRank, underPlanFloor } from '../lib/viewport3d/plan-cut';
+  import { storeyAt } from '../lib/model/storeys';
   import { viewCategories, type ViewCategory } from '../lib/store/view-categories.svelte';
   import { syncUnderlays } from '../lib/three/underlay-3d';
+  import { tracked } from '../lib/model/building/drafting-input';
+  import { planSymbols, stairAt, wallAt } from '../lib/viewport3d/plan-symbols';
+  import { cadCursor, drawGlyphOf } from '../lib/viewport3d/draw-glyphs';
+  import { circulationShellKeys } from '../lib/model/building/circulation-on-plan';
+  import { isInternalZone } from '../lib/model/use-zones';
+  import { asBuiltShown, buildingDetailSpecs, carriedUnderRay } from '../lib/viewport3d/building-detail';
+  import { byElement, colourSignature, modelColours } from '../lib/viewport3d/model-colours.svelte';
+  import { buildBuildingDetail, dimBuildingDetail } from '../lib/three/slab-detail';
+  import { buildingView } from '../lib/store/building-view.svelte';
+  import { underlayView } from '../lib/store/underlay-view.svelte';
   import { syncFootings } from '../lib/three/footings-3d';
-  import { osnapUnderlays } from '../lib/model/osnap';
+  import { osnapUnderlays, underlayLevelFor } from '../lib/model/osnap';
   import { PlacementGhost } from '../lib/three/placement-ghost';
   import { placementStore } from '../lib/store/placement.svelte';
   import { editPreview } from '../lib/store/edit-preview.svelte';
@@ -57,16 +82,21 @@
   import { createDrawFeedback } from '../lib/viewport3d/draw-feedback';
   import PlanViewChip from './viewport/PlanViewChip.svelte';
   import PointerModeButton from './PointerModeButton.svelte';
+  import ViewMenu3D from './ViewMenu3D.svelte';
   import SelectionDeleteButton from './ribbon/SelectionDeleteButton.svelte';
   import SelectionClipboardButtons from './ribbon/SelectionClipboardButtons.svelte';
   import ConnectionPrompt from './ConnectionPrompt.svelte';
+  import PlanDrawBar from './viewport/PlanDrawBar.svelte';
+  import PlanGrips from './viewport/PlanGrips.svelte';
+  import { planDraw } from '../lib/store/plan-draw.svelte';
+  import { buildingUi } from '../lib/store/building-ui.svelte';
+  import { beamSnapPoints, columnSnapPoints } from '../lib/model/building/draw-on-plan';
   import { askAboutNewMember } from '../lib/model/edit/connection-questions';
   import { addThermalLoadIfAny } from '../lib/store/load-ops';
   import Icon from './ribbon/Icon.svelte';
   import { COLORS, setGroupColor, findUserData, disposeObject, createTextSprite, setLabelScale3D } from '../lib/three/selection-helpers';
   import HiddenItemsChip from './viewport/HiddenItemsChip.svelte';
   import { paintShell, paintShellEdge, restoreShellColor } from '../lib/three/create-shell-mesh';
-  import ShellContourLegend from './viewport/ShellContourLegend.svelte';
   import { NodesInstanced, resolveNodeStyle } from '../lib/three/nodes-instanced';
   import { nodeRadiusFor, diagonalOf, structureNodes } from '../lib/three/node-scale';
   import { jointSceneLayout, hasSceneContent } from '../lib/three/joint-layout';
@@ -75,10 +105,12 @@
   import { jointDesignStore } from '../lib/store/joint-design.svelte';
   import { detectJoints } from '../lib/engine/connection-design';
   import { ElementsBatched } from '../lib/three/elements-batched';
+  import { ShellBatch } from '../lib/three/shell-batch';
   import { ElementsPicking } from '../lib/three/elements-picking';
   import { fatLineResolution } from '../lib/three/create-element-mesh';
-  import { resolveHitUserData, shellSelectionKey } from '../lib/viewport3d/picking';
-  import { plateOfShell, platesInMarquee } from '../lib/store/physical-plates';
+  import { resolveHitUserData, shellSelectionKey, shownInScene } from '../lib/viewport3d/picking';
+  import { physicalOfShell, plateOfShell, platesInMarquee } from '../lib/store/physical-plates';
+  import { selectPhysical, selectedPhysical } from '../lib/model/building/edit-physical';
   import { selectPiece } from '../lib/store/curved-members';
   import { zoneDraw } from '../lib/store/zone-draw.svelte';
   import { useZoneMap } from '../lib/store/use-zone-map.svelte';
@@ -90,19 +122,19 @@
   import { toDisplay } from '../lib/utils/units';
   import type { StationBound3D } from '../lib/engine/wasm-solver';
   import { getGroundIntersection as _getGroundIntersection, findNodeHit as _findNodeHit, findElementHit as _findElementHit, segmentIntersectsRect2D, worldPerPixel } from '../lib/viewport3d/picking';
-  import { getModelBounds as _getModelBounds, zoomToFit as _zoomToFit, setView as _setView, type PresetView, handleResize as _handleResize, syncOrthoFrustum as _syncOrthoFrustum, nearPlaneFor, farPlaneFor } from '../lib/viewport3d/camera';
+  import { getModelBounds as _getModelBounds, zoomToFit as _zoomToFit, frameKeepingView, coveredTopPx, setView as _setView, placeOverhead, type PresetView, handleResize as _handleResize, syncOrthoFrustum as _syncOrthoFrustum, nearPlaneFor, farPlaneFor } from '../lib/viewport3d/camera';
   import { createFrameCoalescer } from '../lib/viewport3d/frame-coalesce';
   import { planeNormal, projectNodeToScene, setCameraUp, shouldProjectModelToXZ, GLOBAL_X, GLOBAL_Y, GLOBAL_Z } from '../lib/geometry/coordinate-system';
   import { setCameraProbe, setWorldProjector } from '../lib/viewport3d/camera-probe';
   import { updateGrid as _updateGrid, gridLayout, gridKey, createFatAxes as _createFatAxes, addAxisLabels as _addAxisLabels } from '../lib/viewport3d/grid';
-  import { syncNodes as _syncNodes, syncElements as _syncElements, syncSupports as _syncSupports, syncLoads as _syncLoads, syncShells as _syncShells, syncSelection as _syncSelection, syncLocalAxes as _syncLocalAxes, syncMemberOffsets as _syncMemberOffsets, syncShellOffsets as _syncShellOffsets, applyElementVisibility, type SceneSyncContext } from '../lib/viewport3d/scene-sync';
-  import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
+  import { syncNodes as _syncNodes, syncElements as _syncElements, syncSupports as _syncSupports, syncLoads as _syncLoads, syncShells as _syncShells, syncSelection as _syncSelection, syncLocalAxes as _syncLocalAxes, syncMemberOffsets as _syncMemberOffsets, syncShellOffsets as _syncShellOffsets, applyElementVisibility, ghostDetailedSlabs, type SceneSyncContext } from '../lib/viewport3d/scene-sync';
+  import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
+  import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, renderedShellContour, renderedResultLayer, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, deformedOnScreen, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
   import { applyLowDetail, isHeavyModel } from '../lib/viewport3d/lod';
-  import { meshHidden } from '../lib/viewport3d/shell-members';
+  import { meshHidden, shellContourActive } from '../lib/viewport3d/shell-members';
   import { buildTimelapse, FORMAT_SIZE } from '../lib/store/build-timelapse.svelte';
   import { createTimelapseView } from '../lib/viewport3d/build-timelapse-view';
-  import { createTimelapseCompositor } from '../lib/viewport3d/timelapse-compositor';
-  import { timelapseSound } from '../lib/viewport3d/timelapse-sound';
+  import { createTimelapseCompositor, titleBand } from '../lib/viewport3d/timelapse-compositor';
   import { setLineResolution } from '../lib/three/create-element-mesh';
   import BuildTimelapsePanel from './BuildTimelapsePanel.svelte';
   import { drawFreeBody, freeBodyFocus } from '../lib/canvas/free-body';
@@ -124,6 +156,19 @@
   // Declared here so $effect blocks can call invalidate() from outside onMount.
   // The actual implementation is assigned inside onMount once the renderer exists.
   let invalidate: () => void = () => {};
+
+  /** The bridge's roadway and lanes over its deck, while bridge mode is open. */
+  let bridgeGroup: THREE.Group | null = null;
+  let sceneReady = $state(false);
+  $effect(() => {
+    const spec = sceneReady && uiStore.appMode === 'pro' && uiStore.proActiveTab === 'bridge' ? bridgeData()?.spec ?? null : null;
+    untrack(() => {
+      if (!scene) return;
+      if (bridgeGroup) { scene.remove(bridgeGroup); disposeObject(bridgeGroup); bridgeGroup = null; }
+      if (spec) { bridgeGroup = bridgeOverlay(spec); scene.add(bridgeGroup); }
+      invalidate();
+    });
+  });
   // Restore idle render quality (pixel ratio + full detail) and re-render.
   // Used when a box-select starts: OrbitControls 'start' fires on pointer-down
   // and drops pixelRatio/low-detail assuming an orbit, but a box-select then
@@ -164,6 +209,8 @@
   let loadsParent: THREE.Group;
   let resultsParent: THREE.Group;
   let shellsParent: THREE.Group;
+  let shellBatch: ShellBatch | null = null;
+  let memberBatches: ShellBatch[] = [];
   let localAxesParent: THREE.Group;
 
   // ─── Clipping plane ─────────────────────────────────────────
@@ -209,8 +256,6 @@
   let timelapseAspect: number | null = null;
   let toolBeforeTimelapse: typeof uiStore.currentTool | null = null;
   /** How the bars can be drawn, one at a time, from the lightest to the building as built. */
-  const RENDER_MODES = ['wireframe', 'solid', 'sections', 'physical'] as const;
-  const RENDER_GLYPH: Record<(typeof RENDER_MODES)[number], string> = { wireframe: '╱', solid: '▬', sections: '⬡', physical: '▣' };
   let boxSelect3D = $state<{ startX: number; startY: number; endX: number; endY: number; additive: boolean } | null>(null);
   /** The lasso's outline while one is being drawn (`viewState.lasso`). */
   let lassoPath = $state<Array<{ x: number; y: number }>>([]);
@@ -238,30 +283,6 @@
   // ─── Hover tooltip state ─────────────────────────────────────
   let hoverTooltip = $state<{ text: string; x: number; y: number } | null>(null);
 
-  // ─── Diagram legend (overlay) ────────────────────────────────
-  const DIAGRAM_COLORS: Record<string, string> = {
-    momentZ: '#4488ff',
-    momentY: '#44bbaa',
-    shearY:  '#44bb44',
-    shearZ:  '#66aa66',
-    axial:   '#aa66dd',
-    torsion: '#ee8844',
-    deformed:    '#ff8800',
-    modeShape:   '#4ecdc4',
-    bucklingMode:'#e96941',
-  };
-  const DIAGRAM_LABEL_KEYS: Record<string, string> = {
-    momentZ: 'viewport3d.momentZ',
-    momentY: 'viewport3d.momentY',
-    shearY:  'viewport3d.shearY',
-    shearZ:  'viewport3d.shearZ',
-    axial:   'viewport3d.axial',
-    torsion: 'viewport3d.torsion',
-    deformed:    'viewport3d.deformed',
-    modeShape:   'viewport3d.modeShape',
-    bucklingMode:'viewport3d.bucklingMode',
-  };
-
   function shouldProject2DModel(): boolean {
     return shouldProjectModelToXZ({
       analysisMode: uiStore.analysisMode,
@@ -281,14 +302,6 @@
     resultsParent.position.set(0, 0, 0);
     resultsParent.rotation.set(0, 0, 0);
   }
-  const diagramLegend = $derived.by(() => {
-    const dt = resultsStore.diagramType;
-    if (dt === 'none' || dt === 'axialColor' || dt === 'colorMap' || dt === 'verification') return null;
-    const color = DIAGRAM_COLORS[dt];
-    const key = DIAGRAM_LABEL_KEYS[dt];
-    if (!color || !key) return null;
-    return { name: t(key), color };
-  });
 
   // ─── Tool interaction state ─────────────────────────────────
   // The first node of the member being drawn is `drawState.memberStart`, shared with the bar.
@@ -329,6 +342,8 @@
   // Cursor style based on active tool
   let cursorStyle = $derived.by(() => {
     if (uiStore.measureMode) return 'crosshair';
+    // Drawing on the plan, the cross of a CAD program with the figure of what is drawn.
+    if (planDraw.active) return cadCursor(drawGlyphOf(planDraw.picking ? null : planDraw.kind, planDraw.column));
     if (uiStore.selectMode === 'stress') return 'crosshair';
     // Picking a plate's corners is drawing, as a member is: the cross, not the hand the select
     // and pan tools show over a node.
@@ -417,7 +432,7 @@
      * the scene graph. Both branches of this rebase hid the markers in sections mode
      * and each did it its own way; this is the one that says why.
      */
-    const drawn = uiStore.renderMode3D !== 'sections' && uiStore.renderMode3D !== 'physical';
+    const drawn = uiStore.renderMode3D !== 'sections';
     nodesInstanced.setDrawn(drawn);
     publishMarkerState(drawn, drawn ? undefined : null);
     if (!drawn) return;
@@ -614,6 +629,7 @@
   onMount(() => {
     // Scene
     scene = createViewerScene();
+    sceneReady = true;
 
     // Parent groups
     nodesParent = new THREE.Group();
@@ -633,6 +649,10 @@
     resultsParent.name = 'results';
     shellsParent = new THREE.Group();
     shellsParent.name = 'shells';
+    if (__PUBLIC_FEATURES__.proPlatesUnified) {
+      shellBatch = new ShellBatch(shellsParent);
+      memberBatches = [new ShellBatch(elementsParent), new ShellBatch(supportsParent)];
+    }
     localAxesParent = new THREE.Group();
     localAxesParent.name = 'localAxes';
     // The batched wireframe LineSegments2 lives directly under `scene`, not
@@ -778,8 +798,8 @@
 
     /** Check if any animation is currently active that requires continuous rendering */
     function isAnimating(): boolean {
-      const dt = resultsStore.diagramType;
-      const animDeformed = resultsStore.animateDeformed && dt === 'deformed' && !!resultsStore.results3D;
+      const dt = resultsStore.screen.diagram;
+      const animDeformed = resultsStore.animateDeformed && dt === 'deformed' && !!resultsStore.screen.results3D;
       const animMode = dt === 'modeShape' && !!resultsStore.modalResult3D;
       const animBuckling = dt === 'bucklingMode' && !!resultsStore.bucklingResult3D;
       // Despiece is a one-shot pull-apart; keep rendering only while it plays.
@@ -852,28 +872,30 @@
         camera.position.add(forward);
       }
 
-      // Q/E — vertical movement
-      if (keysPressed.has('q')) {
-        controls.target.z -= panSpeed;
-        camera.position.z -= panSpeed;
-      }
-      if (keysPressed.has('e')) {
-        controls.target.z += panSpeed;
-        camera.position.z += panSpeed;
-      }
+      if (!uiStore.planView3D) {
+        // Q/E — vertical movement
+        if (keysPressed.has('q')) {
+          controls.target.z -= panSpeed;
+          camera.position.z -= panSpeed;
+        }
+        if (keysPressed.has('e')) {
+          controls.target.z += panSpeed;
+          camera.position.z += panSpeed;
+        }
 
-      // Arrow keys — orbit around target
-      _orbitSpherical.setFromVector3(
-        camera.position.clone().sub(controls.target)
-      );
-      if (keysPressed.has('ArrowLeft')) _orbitSpherical.theta -= orbitSpeed;
-      if (keysPressed.has('ArrowRight')) _orbitSpherical.theta += orbitSpeed;
-      if (keysPressed.has('ArrowUp')) _orbitSpherical.phi = Math.max(0.1, _orbitSpherical.phi - orbitSpeed);
-      if (keysPressed.has('ArrowDown')) _orbitSpherical.phi = Math.min(Math.PI - 0.1, _orbitSpherical.phi + orbitSpeed);
-      if (keysPressed.has('ArrowLeft') || keysPressed.has('ArrowRight') || keysPressed.has('ArrowUp') || keysPressed.has('ArrowDown')) {
-        camera.position.copy(controls.target).add(
-          _panVec.setFromSpherical(_orbitSpherical)
+        // Arrow keys — orbit around target
+        _orbitSpherical.setFromVector3(
+          camera.position.clone().sub(controls.target)
         );
+        if (keysPressed.has('ArrowLeft')) _orbitSpherical.theta -= orbitSpeed;
+        if (keysPressed.has('ArrowRight')) _orbitSpherical.theta += orbitSpeed;
+        if (keysPressed.has('ArrowUp')) _orbitSpherical.phi = Math.max(0.1, _orbitSpherical.phi - orbitSpeed);
+        if (keysPressed.has('ArrowDown')) _orbitSpherical.phi = Math.min(Math.PI - 0.1, _orbitSpherical.phi + orbitSpeed);
+        if (keysPressed.has('ArrowLeft') || keysPressed.has('ArrowRight') || keysPressed.has('ArrowUp') || keysPressed.has('ArrowDown')) {
+          camera.position.copy(controls.target).add(
+            _panVec.setFromSpherical(_orbitSpherical)
+          );
+        }
       }
     }
 
@@ -889,7 +911,7 @@
         const key = `${modelStore.modelVersion}|${uiStore.analysisMode}|${uiStore.viewportPresentation3D}`;
         if (key !== timelapseProjectKey) { timelapseProjectKey = key; timelapseProject = shouldProject2DModel(); }
         timelapseInfo = timelapseView.frame({
-          scene, elementGroups, shellGroups: sceneCtx.shellGroups, supportGizmos,
+          scene, elementGroups, shellGroups: sceneCtx.shellGroups, supportGizmos, shellsParent,
           keep: new Set<THREE.Object3D>([elementsParent, shellsParent, supportsParent]),
           background: new Set<THREE.Object3D>([gridGroup, structuralGridGroup].filter((o): o is THREE.Object3D => !!o)),
           project2D: timelapseProject,
@@ -943,9 +965,8 @@
         }
       }
 
-      // Animate deformed shape (oscillating scale like 2D viewport)
-      const _dt = resultsStore.diagramType;
-      const _animDeformed = resultsStore.animateDeformed && _dt === 'deformed' && resultsStore.results3D;
+      const _dt = resultsStore.screen.diagram;
+      const _animDeformed = resultsStore.animateDeformed && _dt === 'deformed' && resultsStore.screen.results3D;
       const _animMode = _dt === 'modeShape' && resultsStore.modalResult3D;
       const _animBuckling = _dt === 'bucklingMode' && resultsStore.bucklingResult3D;
       if (_animDeformed || _animMode || _animBuckling) {
@@ -954,7 +975,7 @@
           syncDeformed();
         } else {
           const baseScale = resultsStore.deformedScale;
-          const animScale = baseScale * Math.sin(performance.now() / (500 / resultsStore.animSpeed));
+          const animScale = baseScale * deformedAnimationShare(performance.now(), resultsStore.animSpeed);
           // Only rebuild if scale changed meaningfully (avoid per-frame full rebuild)
           if (resultsCtx.lastDeformedAnimScale === null || Math.abs(animScale - resultsCtx.lastDeformedAnimScale) > baseScale * 0.02) {
             resultsCtx.lastDeformedAnimScale = animScale;
@@ -985,11 +1006,29 @@
       const _perfT0 = perfHud.on ? performance.now() : 0;
       nodesInstanced.setPixelRatio(renderer.getPixelRatio());
       if (toneDirty) { toneDirty = false; applyCategoryTones(); }
-      renderer.render(scene, camera);
-      splitView?.render();
-      drawFreeBody3D();
-      if (timelapseInfo && timelapseFrame) composeTimelapse(timelapseInfo);
-      else renderInset();
+      const soloHidden = __PUBLIC_FEATURES__.proRcSheets && sceneHost.solo ? hideAllBut(scene) : null;
+      if (__PUBLIC_FEATURES__.proPlatesUnified && !isOrbiting && dampingFrames === 0) for (const b of [shellBatch, ...memberBatches]) b?.sync(buildTimelapse.active || !!soloHidden);
+      try {
+        renderer.render(scene, camera);
+        if (import.meta.env.VITE_E2E === '1') {
+          const lists = renderer.renderLists.get(scene, 0);
+          let painted = false;
+          if (shellContourActive()) painted = renderedShellContour(lists);
+          else if (DIAGRAM_3D_TYPES.has(_dt)) painted = renderedResultLayer(lists, resultsCtx.diagramGroup);
+          else if (_dt === 'none' && resultsStore.screen.showReactions) painted = renderedResultLayer(lists, resultsCtx.reactionGroup);
+          else if (resultsCtx.colorMapApplied) {
+            painted = renderedResultLayer(lists, resultsCtx.elementsBatched.mesh) ||
+              [...resultsCtx.elementGroups.values()].some(group => renderedResultLayer(lists, group));
+          } else painted = renderedResultLayer(lists, resultsCtx.deformedGroup);
+          renderer.domElement.dataset.paintedResults = String(painted);
+        }
+        if (!soloHidden) splitView?.render();
+        drawFreeBody3D();
+        if (timelapseInfo && timelapseFrame) composeTimelapse(timelapseInfo);
+        else renderInset();
+      } finally {
+        if (soloHidden) showAgain(soloHidden);
+      }
       drawAxisGizmo();
       if (perfHud.on) {
         // GPU side: draw calls + triangles (renderer.info auto-resets per render,
@@ -1050,31 +1089,29 @@
     // Slight aliasing during drag is acceptable — users perceive smoothness more
     // than pixel fidelity while rotating.
     const idlePixelRatio = window.devicePixelRatio;
-    // Level-of-detail during orbit. Typical models keep full detail while the
-    // camera moves; heavy models (per the isHeavyModel policy in lod.ts, which
-    // weighs shells and the sections render mode) fall back to hiding the
-    // decorative parents + per-element solids and forcing the single batched
-    // LineSegments2 draw call on as the stand-in.
+    // Level-of-detail during orbit: only with the opt-in smooth orbit. Shells, members and
+    // supports are drawn in batches (`three/shell-batch.ts`), so a model keeps its full detail
+    // while the camera moves.
     function setLowDetail(on: boolean): void {
-      const dt = resultsStore.diagramType;
+      const dt = resultsStore.screen.diagram;
       // Despiece manages element visibility itself (the original members are hidden
       // and the separated free-body overlay is drawn instead). The heavy-model LOD
       // fallback would force the batched wireframe visible during camera motion,
       // flashing the un-separated model over the free-body view — so skip LOD
       // entirely while Despiece is active. applyElementVisibility stays the authority.
       if (dt === 'despiece') return;
-      const resultsColoringActive = !!resultsStore.results3D
+      const resultsColoringActive = !!resultsStore.screen.results3D
         && (dt === 'axialColor' || dt === 'colorMap' || dt === 'verification');
       // Opt-in "smooth orbit" forces the heavy-model low-detail path for any
       // model during camera motion (collapse to the single batched wireframe).
-      const heavyModel = uiStore.smoothOrbit3D || isHeavyModel(
+      const heavyModel = uiStore.smoothOrbit3D || (!__PUBLIC_FEATURES__.proPlatesUnified && isHeavyModel(
         {
           elements: modelStore.elements.size,
           shells: modelStore.plates.size + modelStore.quads.size,
           supports: modelStore.supports.size,
         },
         uiStore.renderMode3D,
-      );
+      ));
       applyLowDetail(on, {
         nodesParent, supportsParent, loadsParent, resultsParent, shellsParent,
         localAxesParent,
@@ -1138,7 +1175,7 @@
     });
 
     // Listen for global zoom-to-fit event (dispatched by F key from Toolbar)
-    const handleZoomToFitEvent = () => { zoomToFit(); }; // zoomToFit() calls invalidate() internally
+    const handleZoomToFitEvent = (e: Event) => { zoomToFit({ tight: (e as CustomEvent<{ tight?: boolean } | null>).detail?.tight === true }); }; // zoomToFit() calls invalidate() internally
     window.addEventListener('stabileo-zoom-to-fit', handleZoomToFitEvent);
     /*
      * The preset views, asked for from outside.
@@ -1162,6 +1199,7 @@
       setCameraUp(camera);
       camera.position.set(pos.x, pos.y, pos.z);
       controls.target.set(tgt.x, tgt.y, tgt.z);
+      if (camera === orthoCamera && uiStore.cameraOrthoZoom3D > 0) { orthoCamera.zoom = uiStore.cameraOrthoZoom3D; orthoCamera.updateProjectionMatrix(); }
       controls.update();
       invalidate();
     };
@@ -1343,6 +1381,8 @@
   let toneDirty = true;
   function applyCategoryTones() {
     const s = (c: ViewCategory) => viewCategories.state(c);
+    const planned = [elementsParent, nodesParent, shellsParent, supportsParent, loadsParent?.getObjectByName('loadsContainer')];
+    clearPlanCut(planned);
     toneObject(elementsParent, s('members'));
     toneObject(nodesParent, s('nodes'));
     toneObject(shellsParent, s('shells'));
@@ -1351,6 +1391,12 @@
     for (const g of [resultsCtx?.nodeLabelsGroup, resultsCtx?.elementLabelsGroup, resultsCtx?.shellLabelsGroup]) toneObject(g, s('labels'));
     toneObject(underlaysGroup, s('underlays'));
     for (const [obj, c] of sceneHost.toned) toneObject(obj, s(c));
+    const storey = storeyAt(modelStore.grid?.levels ?? [], uiStore.nodeCreateZ);
+    const cut = uiStore.planView3D && uiStore.planCutZ !== null
+      ? planCutFor(uiStore.nodeCreateZ, { lowest: storey.lowest, ceiling: storey.ceiling !== null, below: uiStore.planBelow, topZ: planClipZ(uiStore.planCutZ) }) : null;
+    toneBelowPlanCut(planned, cut, [shellsParent], cut && uiStore.analysisMode === 'pro' ? circulationShellKeys() : undefined);
+    nodesInstanced.setClipBelow(cut?.below === 'hidden' ? cut.nodeFloorZ : null);
+    elementsBatched.setPlanFloor(cut ? cut.keepFromZ ?? cut.floorZ : null, cut?.below ?? 'hidden');
   }
   // Decorative overlays (member/shell local-axis triads, offset viz) fully rebuild
   // on every call. The nodes $effect re-runs them on every modelVersion bump, i.e.
@@ -1378,8 +1424,8 @@
     // Drawn as members, a shell shows its offset while selected (`shell-members.ts`).
     if (meshHidden()) syncShellOffsets();
     // Re-apply color map if active (syncSelection overwrites element colors)
-    const dt = resultsStore.diagramType;
-    if (resultsStore.results3D && (dt === 'axialColor' || dt === 'colorMap' || dt === 'verification')) {
+    const dt = resultsStore.screen.diagram;
+    if (resultsStore.screen.results3D && (dt === 'axialColor' || dt === 'colorMap' || dt === 'verification')) {
       syncColorMap3D();
     }
   }
@@ -1398,9 +1444,9 @@
   const fbView = new THREE.Vector3();
   function drawFreeBody3D(): void {
     if (!fbCanvas || !container) return;
-    const g = fbCanvas.getContext('2d');
+    const g = themedContext(fbCanvas);
     if (!g) return;
-    const on = resultsStore.diagramType === 'despiece' && !!resultsStore.results3D && !buildTimelapse.active;
+    const on = resultsStore.diagramType === 'despiece' && !!resultsStore.results3D && !buildTimelapse.active && (!__PUBLIC_FEATURES__.proRcSheets || !sceneHost.solo);
     if (!on) {
       if (fbDrawn) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, fbCanvas.width, fbCanvas.height); fbDrawn = false; }
       return;
@@ -1451,7 +1497,12 @@
     deformedGroup = resultsCtx.deformedGroup;
   }
   function syncDiagrams3D() {
-    _syncDiagrams3D(resultsCtx);
+    try {
+      _syncDiagrams3D(resultsCtx);
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== DIAGRAM_EXTREMA_UNAVAILABLE) throw error;
+      uiStore.toast(t(DIAGRAM_EXTREMA_UNAVAILABLE), 'error');
+    }
   }
   function syncColorMap3D() {
     _syncColorMap3D(resultsCtx);
@@ -1484,9 +1535,11 @@
   });
 
   // ─── Reactive effects ────────────────────────────────────────
+  const sceneHeld = () => __PUBLIC_FEATURES__.proPlatesUnified && meshRunning();
   // Hiding or isolating in the view (store/view-state): the scene and every overlay on it
   // are rebuilt from the visible part of the model. Nothing in the model changes.
   $effect(() => {
+    if (sceneHeld()) return;
     viewVisibility.version;
     void viewCategories.hiddenKey;
     untrack(() => {
@@ -1502,15 +1555,31 @@
     invalidate();
   });
 
+  $effect(() => { if (__PUBLIC_FEATURES__.proRcSheets && sceneHost.solo) untrack(() => { handleMouseLeave(); uiStore.clearSelection(); }); });
+  // The colours by element: a change of scheme or colour, of how members are coloured, or of what an element is.
+  const colourGroups = $derived(byElement() ? colourSignature(modelStore.model.groups) : '');
+  $effect(() => {
+    if (sceneHeld()) return;
+    void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void colourGroups;
+    untrack(() => { syncElements(); syncShells(); syncSelection(); });
+    invalidate();
+  });
+
   // Meshed plates as pieces or with their mesh: only the drawing changes.
   $effect(() => {
+    if (sceneHeld()) return;
     void uiStore.platesShowMesh;
-    syncShells();
+    if (__PUBLIC_FEATURES__.proPlatesUnified) {
+      void resultsStore.results3D;
+      untrack(() => { syncShells(); syncNodes(); syncLoads(); syncLabels3D(); });
+    } else {
+      syncShells();
+    }
     invalidate();
   });
 
   $effect(() => {
-    // Trigger on model changes
+    if (sceneHeld()) return;
     modelStore.nodes;
     syncNodes();
     syncElements(); // elements depend on nodes for position
@@ -1521,6 +1590,7 @@
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.elements;
     syncElements();
     syncLoads(); // loads reference elements
@@ -1528,9 +1598,11 @@
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.plates;
     modelStore.quads;
     uiStore.renderMode3D; // flat ↔ extruded slab rebuild
+    uiStore.planView3D;
     syncShells();
     invalidate();
   });
@@ -1538,14 +1610,17 @@
   // The slabs and walls as members or as their mesh (`shell-members.ts`): results arriving or
   // cleared, the view's switch, the model crossing the size, all redraw them and the mesh's nodes.
   $effect(() => {
+    if (sceneHeld()) return;
     meshHidden();
     untrack(() => { syncShells(); syncNodes(); syncShellOffsets(); });
     invalidate();
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     uiStore.renderMode3D;
     syncElements();
+    syncLoads();
     invalidate();
   });
 
@@ -1557,6 +1632,7 @@
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.supports;
     uiStore.showSupports;
     void viewVisibility.version;
@@ -1583,19 +1659,20 @@
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.loads;
     uiStore.unitSystem;
     uiStore.showLoads3D;
     uiStore.hideLoadsWithDiagram;
     uiStore.momentStyle3D;
-    resultsStore.diagramType;
+    resultsStore.screen.diagram;
     syncLoads();
     invalidate();
   });
 
   $effect(() => {
-    resultsStore.results3D;
-    resultsStore.diagramType;
+    resultsStore.screen.results3D;
+    resultsStore.screen.diagram;
     resultsStore.deformedScale;
     uiStore.unitSystem;
     resultsStore.modalResult3D;
@@ -1610,7 +1687,7 @@
     resultsStore.bucklingResult3D;
     resultsStore.activeBucklingMode;
     const animating = resultsStore.animateDeformed;
-    const dt = resultsStore.diagramType;
+    const dt = resultsStore.screen.diagram;
     if (resultsCtx) resultsCtx.lastDeformedAnimScale = null;
     // Mode shapes and buckling modes always animate from the render loop
     if (dt === 'modeShape' || dt === 'bucklingMode') { invalidate(); return; }
@@ -1697,6 +1774,7 @@
    * Iso view, framed for the timelapse's picture: the structure's bounding sphere fits the
    * narrower of the two angles, so a tall 9:16 frame takes the model whole and a wide one is not
    * left with the margin the fit keeps for labels and loads, which the timelapse does not draw.
+   * It sits below the title's band, so the names of the top levels do not run under the title.
    */
   function frameTimelapse(): void {
     setView('iso');
@@ -1715,9 +1793,14 @@
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * (timelapseAspect ?? perspCamera.aspect));
     // A sphere is generous upright (models are lower than they are long), so a wide frame can
     // come in closer; a tall frame is limited across, where a long model is as wide as its sphere.
-    const dist = (Math.max(sphere.radius, 0.5) / Math.sin(Math.min(vfov, hfov) / 2)) * (hfov < vfov ? 1.02 : 0.88);
-    controls.target.copy(sphere.center);
-    camera.position.copy(sphere.center).addScaledVector(dir, dist);
+    const { w, h } = timelapseSize();
+    const band = buildTimelapse.texts && h > 0 ? Math.min(0.3, titleBand(w, h) / h) : 0;
+    const dist = (Math.max(sphere.radius, 0.5) / Math.sin(Math.min(vfov, hfov) / 2)) * (hfov < vfov ? 1.02 : 0.88) / (1 - band);
+    const up = camera.up.clone().addScaledVector(dir, -camera.up.dot(dir));
+    const halfH = camera === orthoCamera ? Math.max(1, dist * 0.5) : dist * Math.tan(vfov / 2);
+    const lift = up.lengthSq() > 1e-12 ? up.normalize().multiplyScalar(band * halfH) : up.set(0, 0, 0);
+    controls.target.copy(sphere.center).add(lift);
+    camera.position.copy(sphere.center).addScaledVector(dir, dist).add(lift);
     if (camera === orthoCamera) syncOrthoFrustum();
     controls.update();
   }
@@ -1769,9 +1852,9 @@
     });
     invalidate();
   });
-  // A new format changes the picture's shape: render at its size and frame the model again.
+  // A new format changes the picture's shape, and the texts the band left clear: frame the model again.
   $effect(() => {
-    buildTimelapse.format;
+    buildTimelapse.format; buildTimelapse.texts;
     untrack(() => {
       if (!buildTimelapse.active || renderModeBeforeTimelapse === null) return;
       applyTimelapseSize();
@@ -1800,14 +1883,14 @@
   });
 
   $effect(() => {
-    resultsStore.results3D;
-    resultsStore.diagramType;
+    resultsStore.screen.results3D;
+    resultsStore.screen.diagram;
     resultsStore.diagramScale;
     resultsStore.showDiagramValues;
     resultsStore.drawPositiveTowardLocalAxes; // rebuild diagrams immediately on toggle (no re-solve)
     resultsStore.overlayResults3D;
-    resultsStore.isEnvelopeActive;
-    resultsStore.fullEnvelope3D;
+    resultsStore.screen.envelopeActive;
+    resultsStore.screen.envelope3D;
     uiStore.unitSystem; // value labels are in the chosen units
     displayUnits.decimals; // and with the decimals the reader set
     syncDiagrams3D();
@@ -1815,11 +1898,13 @@
   });
 
   $effect(() => {
-    resultsStore.results3D;
-    resultsStore.diagramType;
+    resultsStore.screen.results3D;
+    resultsStore.screen.diagram;
     resultsStore.colorMapKind;
     resultsStore.shellContourComponent;
     contourOptions.signature;
+    // Isoline values are printed at the labels' size.
+    if (contourOptions.style !== 'fill') uiStore.labelScale;
     discretizationStore.showMap;
     discretizationStore.estimate;
     // Deformed contours follow the deformed view's scale.
@@ -1848,9 +1933,9 @@
   });
 
   $effect(() => {
-    resultsStore.results3D;
+    resultsStore.screen.results3D;
     uiStore.unitSystem;
-    resultsStore.showReactions;
+    resultsStore.screen.showReactions;
     syncReactions();
     invalidate();
   });
@@ -1880,9 +1965,11 @@
   // 'selected' mode (nested reads are tracked), so 'always' mode does not
   // dispose + rebuild every triad on each selection click.
   $effect(() => {
+    if (sceneHeld()) return;
     uiStore.localAxesMode3D;
     uiStore.shellAxesMode3D;
     uiStore.analysisMode;
+    uiStore.planView3D;
     modelStore.nodes;
     modelStore.elements;
     modelStore.plates;
@@ -1894,26 +1981,33 @@
 
   // Member-offset preview: ghost centerline + offset line + rigid arms.
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.elements;
     modelStore.nodes;
     modelStore.modelVersion;
     uiStore.analysisMode;
+    uiStore.renderMode3D;
+    uiStore.planView3D;
     syncMemberOffsets();
     invalidate();
   });
 
   // Shell-offset preview: rigid arms + ghost outline of the offset surface.
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.plates;
     modelStore.quads;
     modelStore.nodes;
     modelStore.modelVersion;
     uiStore.analysisMode;
+    uiStore.renderMode3D;
+    uiStore.planView3D;
     syncShellOffsets();
     invalidate();
   });
 
   $effect(() => {
+    if (sceneHeld()) return;
     modelStore.nodes;
     modelStore.elements;
     uiStore.showNodeLabels3D;
@@ -1934,6 +2028,7 @@
   // Constraints, member ends and notes, beside the members.
   let viewOverlaysGroup: THREE.Group | null = null;
   $effect(() => {
+    if (sceneHeld()) return;
     void modelStore.nodes; void modelStore.elements; void modelStore.model.constraints; void modelStore.notes;
     void viewState.showConstraints; void viewState.showMemberEnds; void viewState.labelsOnSelection; void viewVisibility.version;
     if (viewState.showMemberEnds && viewState.labelsOnSelection) void uiStore.selectedElements;
@@ -1947,8 +2042,9 @@
   $effect(() => {
     const list = uiStore.analysisMode === 'pro' ? modelStore.model.footings.values() : [];
     const nodes = modelStore.nodes;
+    const color = byElement() ? modelColours.hex('footing') : undefined;
     if (!scene) return;
-    footingsGroup = syncFootings(scene, footingsGroup, list, nodes);
+    footingsGroup = syncFootings(scene, footingsGroup, list, nodes, color);
     invalidate();
   });
 
@@ -1956,10 +2052,50 @@
   let underlaysGroup: THREE.Group | null = null;
   $effect(() => {
     const list = uiStore.analysisMode === 'pro' ? modelStore.underlays : [];
-    const z = uiStore.workingPlane === 'XY' ? uiStore.nodeCreateZ : null;
+    const z = uiStore.workingPlane === 'XY' ? underlayLevelFor(list, uiStore.nodeCreateZ) ?? uiStore.nodeCreateZ : null;
     if (!scene) return;
-    underlaysGroup = syncUnderlays(scene, underlaysGroup, list, z);
+    underlaysGroup = syncUnderlays(scene, underlaysGroup, list, z, underlayView.all || (modelStore.grid?.levels.length ?? 0) < 2);
     toneDirty = true;
+    invalidate();
+  });
+
+  // The plan of formwork over the storey in the plan view (PRO): slabs, cuts, names, stairs, loads.
+  let slabSymbolsGroup: THREE.Group | null = null;
+  $effect(() => {
+    void modelStore.modelVersion; void modelStore.model.groups; void i18n.locale;
+    void uiStore.selectedElements; void uiStore.selectedShells; void uiStore.selectedPlates;
+    const on = uiStore.analysisMode === 'pro' && uiStore.planView3D;
+    const ceiling = on ? storeyAt(modelStore.grid?.levels ?? [], uiStore.nodeCreateZ).ceiling : null;
+    if (!scene) return;
+    if (slabSymbolsGroup) { scene.remove(slabSymbolsGroup); disposeObject(slabSymbolsGroup); slabSymbolsGroup = null; }
+    if (!on) { invalidate(); return; }
+    const picked = new Set(untrack(() => selectedPhysical()).filter((g) => g.physical.kind === 'stair' || g.physical.kind === 'ramp').map((g) => g.id));
+    slabSymbolsGroup = planSymbols(uiStore.nodeCreateZ, ceiling?.z ?? uiStore.nodeCreateZ, picked);
+    if (slabSymbolsGroup) scene.add(slabSymbolsGroup);
+    invalidate();
+  });
+
+  // The building drawn as built in the solid and sections views (PRO): ribbed and hollow-core slabs, steps.
+  let detailGroup: THREE.Group | null = null;
+  $effect(() => {
+    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs; void modelColours.version; void uiStore.elementColorMode; void uiStore.selectedPlates;
+    const asBuilt = asBuiltShown();
+    // What is a load and not a shell (a stair as loads, an infill, a partition) is drawn in every PRO view but the plan, which draws it its own way.
+    const on = asBuilt || (uiStore.analysisMode === 'pro' && !uiStore.planView3D);
+    if (!scene) return;
+    if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
+    if (on) { const d = buildingDetailSpecs(asBuilt); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) { dimBuildingDetail(detailGroup, untrack(deformedOnScreen)); scene.add(detailGroup); } }
+    if (sceneCtx) ghostDetailedSlabs(sceneCtx);
+    invalidate();
+  });
+
+  // The joints a review found, marked where they are, and the pass sweeping the model (PRO).
+  let jointMarksGroup: THREE.Group | null = null;
+  $effect(() => {
+    const on = jointReview.marks && uiStore.analysisMode === 'pro';
+    const state = { findings: on ? jointReview.findings : [], dismissed: jointReview.dismissed, hovered: jointReview.hovered, fixed: on ? jointReview.fixed : [], sweep: on ? jointReview.sweep : null };
+    if (!scene) return;
+    jointMarksGroup = syncJointMarks(scene, jointMarksGroup, state, untrack(shouldProject2DModel));
     invalidate();
   });
 
@@ -1967,7 +2103,7 @@
   let useZonesGroup: THREE.Group | null = null;
   $effect(() => {
     const mode = uiStore.analysisMode === 'pro' ? useZoneMap.mode : 'off';
-    const zones = [...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone');
+    const zones = [...modelStore.model.groups.values()].filter((g) => g.kind === 'loadZone' && !isInternalZone(g));
     const nodes = modelStore.nodes;
     if (!scene) return;
     useZonesGroup = syncUseZoneMap(scene, useZonesGroup, zones, nodes, mode);
@@ -1979,10 +2115,10 @@
     const grid = uiStore.analysisMode === 'pro' ? modelStore.grid : undefined;
     const z = uiStore.workingPlane === 'XY' ? uiStore.nodeCreateZ : null;
     if (!scene) return;
-    structuralGridGroup = syncStructuralGrid(scene, structuralGridGroup, grid, z);
+    structuralGridGroup = syncStructuralGrid(scene, structuralGridGroup, grid, z, laidExtent(uiStore.analysisMode === 'pro' ? modelStore.underlays : []));
   }
   $effect(() => {
-    void modelStore.grid; void uiStore.analysisMode; void uiStore.workingPlane; void uiStore.nodeCreateZ;
+    void modelStore.grid; void uiStore.analysisMode; void uiStore.workingPlane; void uiStore.nodeCreateZ; void modelStore.underlays;
     syncStructGrid();
     invalidate();
   });
@@ -2073,7 +2209,7 @@
       stressMarkerGroup = null;
     }
 
-    if (!sq || !resultsStore.results3D || !initialized) return;
+    if (!sq || !resultsStore.queryable3D || !initialized) return;
 
     stressMarkerGroup = new THREE.Group();
     const pos = new THREE.Vector3(sq.worldX, sq.worldY, sq.worldZ ?? 0);
@@ -2163,6 +2299,7 @@
   }
   function openContextMenu3D(e: MouseEvent) {
     if (uiStore.viewerMode) return;
+    if (planDraw.active) { planDraw.pause(); return; }
     updateMouseNDC(e);
     if (!camera) return;
     raycaster.setFromCamera(mouse, camera);
@@ -2264,7 +2401,8 @@
     // A point of the background drawing on this level, of the kinds turned on, within a few pixels.
     if (uiStore.analysisMode === 'pro' && uiStore.snapToAxes && uiStore.workingPlane === 'XY' && modelStore.underlays.length > 0 && camera && container) {
       const tol = worldPerPixel(camera, pos, container.clientHeight) * 10;
-      const hit = osnapUnderlays(modelStore.underlays, pos.x, pos.y, tol, uiStore.nodeCreateZ, uiStore.osnapModes, osnapFrom());
+      const on = underlayLevelFor(modelStore.underlays, uiStore.nodeCreateZ);
+      const hit = on === null ? null : osnapUnderlays(modelStore.underlays, pos.x, pos.y, tol, on, uiStore.osnapModes, osnapFrom());
       if (hit) return { x: hit.x, y: hit.y, z: uiStore.nodeCreateZ, label: t(`osnap.${hit.mode}`), mode: hit.mode };
     }
     const grid = uiStore.analysisMode === 'pro' && uiStore.snapToAxes && uiStore.workingPlane === 'XY' ? modelStore.grid : undefined;
@@ -2280,6 +2418,141 @@
     }
     return uiStore.snapWorld3D(pos.x, pos.y, pos.z);
   }
+
+  /** What a box, a lasso or a pick near the pointer can take: shown, and in the plan view inside the storey. */
+  const planShown = new Map<string, { src: Map<number, unknown>; key: string; out: Map<number, unknown> }>();
+  function inPlan<T>(type: 'node' | 'element', src: Map<number, T>): Map<number, T> {
+    if (!uiStore.planView3D) return src;
+    const key = `${planCutVersion()}:${modelStore.modelVersion}`;
+    const c = planShown.get(type);
+    if (c && c.src === src && c.key === key) return c.out as Map<number, T>;
+    const out = new Map([...src].filter(([id]) => !underPlanFloor({ type, id })));
+    planShown.set(type, { src: src as Map<number, unknown>, key, out });
+    return out;
+  }
+  const visibleNodes = () => inPlan('node', shownNodes());
+  const visibleElements = () => inPlan('element', shownElements());
+  let columnSnapCache: { key: string; points: ReturnType<typeof columnSnapPoints>; beams: ReturnType<typeof beamSnapPoints>; nodes: Array<{ x: number; y: number }> } | null = null;
+  /** Where the pointer rested on a snap point, and since when: half a second there picks it up for tracking. */
+  let resting: { x: number; y: number; since: number } | null = null;
+  function restOn(p: { x: number; y: number }) {
+    const now = performance.now();
+    if (!resting || Math.hypot(resting.x - p.x, resting.y - p.y) > 1e-6) { resting = { x: p.x, y: p.y, since: now }; return; }
+    if (now - resting.since > 450) planDraw.acquire({ x: p.x, y: p.y });
+  }
+  let trackLines: Array<{ from: { x: number; y: number }; axis: 'x' | 'y' }> = [];
+  function planDrawPoint(e: MouseEvent): { x: number; y: number; mode?: string; label?: string } | null {
+    trackLines = [];
+    const ground = getGroundIntersection(e);
+    if (!ground || !camera || !container) return null;
+    if (planDraw.capturing) return { x: ground.x, y: ground.y };
+    const free = { x: Math.round(ground.x * 100) / 100, y: Math.round(ground.y * 100) / 100 };
+    const sn = planDraw.snap;
+    if (!sn.on) return free;
+    const tol = worldPerPixel(camera, ground, container.clientHeight) * 10;
+    const z = planDraw.z;
+    let best: { x: number; y: number; d: number; mode: string; label: string } | null = null;
+    const offer = (x: number, y: number, mode: string, label: string) => {
+      const d = Math.hypot(x - ground.x, y - ground.y);
+      if (d <= tol && (!best || d < best.d)) best = { x, y, d, mode, label };
+    };
+    const key = `${modelStore.modelVersion}:${z}`;
+    if (columnSnapCache?.key !== key) columnSnapCache = { key, points: columnSnapPoints(z), beams: beamSnapPoints(z), nodes: [...modelStore.nodes.values()].filter((n) => Math.abs((n.z ?? 0) - z) < 1e-6).map((n) => ({ x: n.x, y: n.y })) };
+    const kindMode = (k: 'corner' | 'face' | 'center') => (k === 'corner' ? 'endpoint' : k === 'face' ? 'midpoint' : 'center');
+    if (sn.column) for (const p of columnSnapCache.points) offer(p.x, p.y, kindMode(p.kind), `planDraw.snap.${kindMode(p.kind)}`);
+    if (sn.beam) for (const p of columnSnapCache.beams) offer(p.x, p.y, kindMode(p.kind), `planDraw.snap.beam.${kindMode(p.kind)}`);
+    if (sn.node) for (const n of columnSnapCache.nodes) offer(n.x, n.y, 'node', 'planDraw.snap.node');
+    let near: { x: number; y: number } | null = null;
+    if (sn.template && modelStore.underlays.length) {
+      const on = underlayLevelFor(modelStore.underlays, uiStore.nodeCreateZ);
+      const last = planDraw.points[planDraw.points.length - 1] ?? null;
+      const hit = on === null ? null : osnapUnderlays(modelStore.underlays, ground.x, ground.y, tol, on, uiStore.osnapModes, last);
+      if (hit && hit.mode === 'nearest') near = hit;
+      else if (hit) offer(hit.x, hit.y, hit.mode, `osnap.${hit.mode}`);
+    }
+    const b = best as { x: number; y: number; d: number; mode: string; label: string } | null;
+    if (b) { restOn(b); return { x: b.x, y: b.y, mode: b.mode, label: t(b.label) }; }
+    resting = null;
+    if (near) return { x: near.x, y: near.y, mode: 'nearest', label: t('osnap.nearest') };
+    if (planDraw.aids.track && planDraw.acquired.length) {
+      const tr = tracked(ground, planDraw.acquired, tol);
+      if (tr.lines.length) { trackLines = tr.lines; return { x: tr.p.x, y: tr.p.y, mode: 'tracking', label: t('aids.track') }; }
+    }
+    if (sn.axes && modelStore.grid) {
+      const hit = snapToAxes(modelStore.grid, ground.x, ground.y, tol);
+      if (hit?.kind === 'intersection') return { x: hit.x, y: hit.y, mode: 'intersection', label: hit.label };
+      if (hit) return { x: hit.x, y: hit.y, mode: 'axis', label: hit.label };
+    }
+    if (sn.grid) { const s = uiStore.snapWorld3D(ground.x, ground.y, z); return { x: s.x, y: s.y, mode: 'grid' }; }
+    return free;
+  }
+  let planHint = $state<{ snap: { sx: number; sy: number; mode: string; label?: string } | null; outlines: string[]; frames: string[]; guides: Array<{ x1: number; y1: number; x2: number; y2: number }>; acquired: Array<{ x: number; y: number }>; mx: number; my: number; text: string; sides: Array<{ x1: number; y1: number; x2: number; y2: number; mx: number; my: number; kind: 'held' | 'free'; label?: string }>; empty: Array<{ points: string; x: number; y: number }> } | null>(null);
+  let planHintFrame = 0;
+  let planHintEvent: MouseEvent | null = null;
+  let planLast: { cx: number; cy: number; p: { x: number; y: number; mode?: string; label?: string } | null } | null = null;
+  function schedulePlanHint(e: MouseEvent) {
+    planHintEvent = e;
+    if (planHintFrame) return;
+    planHintFrame = requestAnimationFrame(() => {
+      planHintFrame = 0;
+      const ev = planHintEvent; planHintEvent = null;
+      if (!ev || !container || !planDraw.active) { planHint = null; return; }
+      const p = planDrawPoint(ev);
+      planDraw.hover = p ? { x: p.x, y: p.y } : null;
+      planLast = { cx: ev.clientX, cy: ev.clientY, p };
+      refreshPlanHint(ev.clientX, ev.clientY, p);
+    });
+  }
+  function refreshPlanHint(cx: number, cy: number, p: { x: number; y: number; mode?: string; label?: string } | null) {
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const z = planDraw.z;
+    const outlines = planDraw.outlines.map((o) => o.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '));
+    const h = planDraw.hover;
+    const snap = h && p?.mode ? (() => { const s = projectToScreen(h.x, h.y, z); return { sx: s.x, sy: s.y, mode: p.mode!, ...(p.label ? { label: p.label } : {}) }; })() : null;
+    const len = planDraw.rubber;
+    const into = planDraw.frames;
+    const frames = (into?.outlines ?? []).map((o) => o.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '));
+    const text = planDraw.typed ? `${planDraw.typed} m ⏎` : into?.text ?? planDraw.size ?? (len !== null ? `${len.toFixed(2)} m` : '');
+    // Each side of the slab the next click gives: what carries it, solid and named; free, dashed; a side partly carried, both.
+    const sides = planDraw.slabEdges.flatMap((ed) => {
+      const at = (t: number) => projectToScreen(ed.a.x + (ed.b.x - ed.a.x) * t, ed.a.y + (ed.b.y - ed.a.y) * t, z);
+      const seg = (lo: number, hi: number, kind: 'held' | 'free', label?: string) => { const a = at(lo), b = at(hi), m = at((lo + hi) / 2); return { x1: a.x, y1: a.y, x2: b.x, y2: b.y, mx: m.x, my: m.y, kind, ...(label ? { label } : {}) }; };
+      if (ed.support !== 'free') return [seg(0, 1, 'held', t(`planDraw.support.${ed.support}`))];
+      const held = ed.held ?? [];
+      const out = held.map(([lo, hi]) => seg(lo, hi, 'held'));
+      let from = 0;
+      for (const [lo, hi] of held) { if (lo > from + 1e-6) out.push(seg(from, lo, 'free')); from = Math.max(from, hi); }
+      if (from < 1 - 1e-6) out.push(seg(from, 1, 'free', t('planDraw.support.free')));
+      return out;
+    });
+    // Tracking lines across the view through the points picked up, and the polar ray from the last point.
+    const far = 1e3;
+    const guides = trackLines.map((l) => {
+      const a = l.axis === 'x' ? projectToScreen(l.from.x, l.from.y - far, z) : projectToScreen(l.from.x - far, l.from.y, z);
+      const b = l.axis === 'x' ? projectToScreen(l.from.x, l.from.y + far, z) : projectToScreen(l.from.x + far, l.from.y, z);
+      return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+    });
+    const lastPt = planDraw.points[planDraw.points.length - 1];
+    if (planDraw.aids.polar && lastPt && h && planDraw.typing) {
+      const deg = Math.atan2(h.y - lastPt.y, h.x - lastPt.x) * 180 / Math.PI;
+      if (Math.abs(deg / planDraw.aids.polarStep - Math.round(deg / planDraw.aids.polarStep)) < 1e-6) {
+        const a = projectToScreen(lastPt.x, lastPt.y, z), d = Math.hypot(h.x - lastPt.x, h.y - lastPt.y) || 1;
+        const b = projectToScreen(lastPt.x + (h.x - lastPt.x) / d * far, lastPt.y + (h.y - lastPt.y) / d * far, z);
+        guides.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      }
+    }
+    const acquired = planDraw.acquired.map((q) => { const s = projectToScreen(q.x, q.y, z); return { x: s.x, y: s.y }; });
+    const empty = planDraw.emptyPanels.map((p) => { const c = projectToScreen(p.center.x, p.center.y, z); return { points: p.outline.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '), x: c.x, y: c.y }; });
+    planHint = { snap, outlines, frames, guides, acquired, mx: cx - rect.left, my: cy - rect.top, text, sides, empty };
+  }
+  $effect(() => {
+    void planDraw.points; void planDraw.typed; void planDraw.column.b; void planDraw.column.h; void planDraw.column.angle; void planDraw.column.fixedPoint;
+    void planDraw.beam.width; void planDraw.beam.align; void planDraw.kind; void planDraw.column.mode; void planDraw.beam.mode;
+    void planDraw.column.as; void planDraw.column.typology; void planDraw.column.wallThickness; void planDraw.column.wallAlign;
+    if (!planDraw.active) { planHint = null; return; }
+    untrack(() => { if (planLast) refreshPlanHint(planLast.cx, planLast.cy, planLast.p); });
+  });
 
   // ─── Placement ─────────────────────────────────────────────
   let ghost: PlacementGhost | null = null;
@@ -3059,8 +3332,8 @@
             const flags = nodeIds.map(cornerIn);
             if (isWindow ? flags.every(Boolean) : flags.some(Boolean)) newShells.add(key);
           };
-          for (const p of visiblePlates().values()) collectShell('p' + p.id, p.nodes);
-          for (const q of visibleQuads().values()) collectShell('q' + q.id, q.nodes);
+          for (const p of visiblePlates().values()) if (!underPlanFloor({ type: 'plate', id: p.id })) collectShell('p' + p.id, p.nodes);
+          for (const q of visibleQuads().values()) if (!underPlanFloor({ type: 'quad', id: q.id })) collectShell('q' + q.id, q.nodes);
         }
 
         /*
@@ -3194,7 +3467,8 @@
     const rect = container.getBoundingClientRect();
     const pointLoads = new Set<number>();
     for (const l of modelStore.loads) if (l.type === 'nodal' || l.type === 'nodal3d' || l.type === 'pointOnElement' || l.type === 'pointOnElement3d') pointLoads.add(l.data.id);
-    return pickLoadsWithDistance(e.clientX - rect.left, e.clientY - rect.top, fp, projectToScreen, 10, pointLoads, sceneCtx?.loadAreas);
+    return pickLoadsWithDistance(e.clientX - rect.left, e.clientY - rect.top, fp, projectToScreen, 10, pointLoads, sceneCtx?.loadAreas)
+      .filter((h) => !underPlanFloor({ type: 'load', id: h.id }));
   }
   /**
    * The load a click selects. Loads drawn on top of each other (the same load twice on a member,
@@ -3291,6 +3565,27 @@
   }
 
   /**
+   * The stair or wall under the pointer on the plan of a storey, taken by its drawing: a stair's
+   * plates are not drawn there, a wall's stand edge-on to the ray, and the ceiling's slab lies over both.
+   */
+  function drawnOnPlanAt(): number | null {
+    if (uiStore.analysisMode !== 'pro' || !uiStore.planView3D) return null;
+    const floor = new THREE.Vector3();
+    if (!raycaster.ray.intersectPlane(new THREE.Plane(GLOBAL_Z.clone(), -uiStore.nodeCreateZ), floor)) return null;
+    const p = { x: floor.x, y: floor.y };
+    return stairAt(p, uiStore.nodeCreateZ) ?? wallAt(p, storeyAt(modelStore.grid?.levels ?? [], uiStore.nodeCreateZ).ceiling?.z ?? uiStore.nodeCreateZ);
+  }
+  /** The plates and shells under the pointer that are drawn, nearest first; on the plan, the storey's own before its ceiling's slab and what shows from below. */
+  function shellHitsUnderPointer(): Array<{ type: string; id: number }> {
+    const hits = raycaster.intersectObjects(shellsParent.children, true)
+      .filter((h) => shownInScene(h.object))
+      .map((h) => resolveHitUserData(h))
+      .filter((ud): ud is { type: string; id: number } => ud !== null && (ud.type === 'physicalPlate' || shellSelectionKey(ud) !== null));
+    if (uiStore.planView3D) hits.sort((a, b) => planPickRank(a) - planPickRank(b));
+    return hits;
+  }
+
+  /**
    * Double-click in PRO opens the quick editor on what is under the pointer: a node first, as
    * a point is the most specific thing at a joint, then a member, then a shell
    * (`ProQuickEdit.svelte`). The two clicks before it have already selected it.
@@ -3319,7 +3614,15 @@
     if (nodeHit !== null && nodeHit !== undefined) { quickEdit.open({ kind: 'node', id: nodeHit }, e.clientX, e.clientY); return; }
     const memberHit = first(elementsParent, ['element'])?.id ?? screenPick(e, 'member');
     if (memberHit !== null && memberHit !== undefined) { quickEdit.open({ kind: 'member', id: memberHit }, e.clientX, e.clientY); return; }
-    const shellHit = first(shellsParent, ['plate', 'quad']);
+    // A stair or wall taken on the plan is edited in its step's list, opened on it by the clicks before.
+    const drawn = drawnOnPlanAt();
+    if (drawn !== null) {
+      const kind = (modelStore.model.groups.get(drawn)?.data as { kind?: string } | undefined)?.kind;
+      buildingUi.tool = kind === 'wall' ? 'columns' : 'stairs';
+      uiStore.proActiveTab = 'building';
+      return;
+    }
+    const shellHit = shellHitsUnderPointer().find((h) => h.type === 'plate' || h.type === 'quad');
     if (shellHit) quickEdit.open({ kind: shellHit.type as 'plate' | 'quad', id: shellHit.id }, e.clientX, e.clientY);
   }
 
@@ -3329,6 +3632,12 @@
 
     raycaster.setFromCamera(mouse, camera);
     raycaster.camera = camera;
+
+    if (planDraw.active) {
+      const p = planDrawPoint(e);
+      if (p) planDraw.add({ x: p.x, y: p.y });
+      return;
+    }
 
     // ── Drawing a use zone: a click is a point of its outline, captured as a new node would be ──
     if (zoneDraw.active) {
@@ -3400,7 +3709,7 @@
     }
 
     // ── Stress mode: click on element → stress query ──
-    if (uiStore.selectMode === 'stress' && resultsStore.results3D) {
+    if (uiStore.selectMode === 'stress' && resultsStore.queryable3D) {
       const elemHits = raycaster.intersectObjects(elementsParent.children, true);
       for (const hit of elemHits) {
         const ud = resolveHitUserData(hit);
@@ -3446,18 +3755,25 @@
      * mesh is only ever the plate; an element of a plate's mesh is the plate when picking plates whole.
      */
     const pickShell = (): boolean => {
-      for (const hit of raycaster.intersectObjects(shellsParent.children, true)) {
-        const ud = resolveHitUserData(hit);
-        if (ud?.type === 'physicalPlate') { uiStore.selectPlates([ud.id], addToSel); return true; }
-        const key = shellSelectionKey(ud);
-        if (key) {
-          const plate = uiStore.shellPickScope === 'plate' ? plateOfShell(key) : null;
-          if (plate !== null) uiStore.selectPlates([plate], addToSel);
-          else uiStore.selectShell(key, addToSel);
-          return true;
-        }
+      const whole = uiStore.shellPickScope === 'plate';
+      const drawn = whole ? drawnOnPlanAt() : null;
+      if (drawn !== null) { selectPhysical([drawn], addToSel); return true; }
+      // A stair put as loads, or an infill or partition, has no shell: its drawing is what a click meets.
+      const carried = uiStore.analysisMode === 'pro' && !uiStore.planView3D ? carriedUnderRay(raycaster.ray) : null;
+      if (carried) {
+        const near = raycaster.intersectObjects(shellsParent.children, true).find((h) => shownInScene(h.object));
+        if (!near || carried.d < near.distance) { selectPhysical([carried.id], addToSel); return true; }
       }
-      return false;
+      const ud = shellHitsUnderPointer()[0];
+      if (!ud) return false;
+      if (ud.type === 'physicalPlate') { uiStore.selectPlates([ud.id], addToSel); return true; }
+      const key = shellSelectionKey(ud)!;
+      const plate = whole ? plateOfShell(key) : null;
+      const element = whole && plate === null ? physicalOfShell(key) : null;
+      if (plate !== null) uiStore.selectPlates([plate], addToSel);
+      else if (element !== null) selectPhysical([element], addToSel);
+      else uiStore.selectShell(key, addToSel);
+      return true;
     };
 
     if (sm === 'shells') {
@@ -3494,7 +3810,7 @@
       } else if (pick?.kind === 'load') { uiStore.selectLoad(pick.id, addToSel); hit = true; }
       if (!hit && uiStore.selectsKind('supports') && !viewCategories.isHidden('supports')) {
         for (const h of raycaster.intersectObjects(supportsParent.children, true)) {
-          const ud = findUserData(h.object);
+          const ud = resolveHitUserData(h);
           if (ud?.type === 'support') {
             uiStore.selectSupport(ud.id, addToSel);
             hit = true;
@@ -3517,7 +3833,7 @@
     if (sm === 'supports') {
       const supHits = !viewCategories.isHidden('supports') ? raycaster.intersectObjects(supportsParent.children, true) : [];
       for (const hit of supHits) {
-        const ud = findUserData(hit.object);
+        const ud = resolveHitUserData(hit);
         if (ud?.type === 'support') {
           uiStore.selectSupport(ud.id, addToSel);
           return;
@@ -3569,6 +3885,7 @@
 
   function handleMouseMove(e: MouseEvent) {
     updateMouseNDC(e);
+    gizmoHover = uiStore.showAxes3D && overGizmo(e, axesHit3D);
     if (!camera || !initialized) return;
 
     // Update status bar with 3D world position (cheap single-plane raycast)
@@ -3595,6 +3912,7 @@
     else if (nodeHint) nodeHint = null;
     if (uiStore.currentTool === 'element') scheduleSnapHint(e);
     else if (snapHint) snapHint = null;
+    if (planDraw.active) schedulePlanHint(e);
     if (uiStore.currentTool === 'load' && uiStore.loadType === 'distributed' && uiStore.distLoadPartial && uiStore.appMode !== 'pro') scheduleStretchHint(e);
     else if (stretchHint) stretchHint = null;
 
@@ -3781,10 +4099,10 @@
     }
 
     if (!newHover) {
-      // ─── Diagram hover tooltip ─────────────────────────────────
-      const dt = resultsStore.diagramType;
-      const r3d = resultsStore.results3D;
-      if (r3d && DIAGRAM_3D_TYPES.has(dt) && resultsParent.children.length > 0) {
+      const query = resultsStore.queryable3D;
+      const dt = query?.diagram;
+      const r3d = query?.results;
+      if (r3d && dt && DIAGRAM_3D_TYPES.has(dt) && resultsParent.children.length > 0) {
         const diagramHits = raycaster.intersectObjects(resultsParent.children, true);
         let diagramTooltip: string | null = null;
         for (const hit of diagramHits) {
@@ -3806,14 +4124,21 @@
             const lenSq = edx * edx + edy * edy + edz * edz;
             if (lenSq < 1e-12) break;
             const p = hit.point;
-            let t = ((p.x - ni.x) * edx + (p.y - ni.y) * edy + (p.z - niz) * edz) / lenSq;
-            t = Math.max(0, Math.min(1, t));
+            let station = ((p.x - ni.x) * edx + (p.y - ni.y) * edy + (p.z - niz) * edz) / lenSq;
+            station = Math.max(0, Math.min(1, station));
             // Find ElementForces3D for this element
             const ef = r3d.elementForces.find(f => f.elementId === elemId);
             if (!ef) break;
-            const val = evaluateDiagramAt(ef, kind, t);
+            let val: number;
+            try {
+              val = evaluateDiagramAt(ef, kind, station);
+            } catch (error) {
+              if (!(error instanceof Error) || error.message !== DIAGRAM_EXTREMA_UNAVAILABLE) throw error;
+              diagramTooltip = t(DIAGRAM_EXTREMA_UNAVAILABLE);
+              break;
+            }
             const formatted = formatDiagramValue3D(val, kind, uiStore.unitSystem);
-            const posLabel = `x=${(t * ef.length).toFixed(2)}m`;
+            const posLabel = `x=${(station * ef.length).toFixed(2)}m`;
             // The certified bound holds at every point of an engine member (not a split or combined one).
             const cert = ef.pieces?.length || ef.combined ? null
               : diagramBound3D(certificateStore.stationBound<StationBound3D>(true, elemId), kind);
@@ -3849,6 +4174,7 @@
 
   function handleMouseLeave() {
     forgetGizmoPress(axesHit3D);
+    gizmoHover = false;
     drawFeedback.setTarget(null);
     nodeHint = null;
     stretchHint = null;
@@ -3953,13 +4279,6 @@
     return `${t(shellComponentLabelKey(c))} = ${fmt(v)} ${meta.unit}${span}`;
   }
 
-  function shellContourActive(): boolean {
-    if (resultsStore.diagramType !== 'colorMap') return false;
-    const k = resultsStore.colorMapKind;
-    if (k !== 'shellVonMises' && k !== 'shellBending') return false;
-    const r = resultsStore.results3D;
-    return !!(r && ((r.plateStresses?.length ?? 0) > 0 || (r.quadStresses?.length ?? 0) > 0));
-  }
 
   function applyHoverColor(data: { type: string; id: number }) {
     if (data.type === 'node') {
@@ -3998,9 +4317,37 @@
   // ═══════════════════════════════════════════════════════════════
 
 
-  function zoomToFit() {
-    _zoomToFit(camera, controls, modelStore.nodes, orthoCamera, container);
+  function zoomToFit(opts: { tight?: boolean } = {}) {
+    if (uiStore.planView3D) { framePlan(); return; }
+    _zoomToFit(camera, controls, modelStore.nodes.size ? modelStore.nodes : templateCorners(), orthoCamera, container, opts);
     invalidate();
+  }
+  /** With nothing modelled yet, a fit frames the templates: what there is to model over. */
+  function templateCorners(): Map<number, { x: number; y: number; z: number }> {
+    const shown = modelStore.underlays.filter((u) => u.visible);
+    const e = laidExtent(shown);
+    const z = shown[0]?.z ?? 0;
+    return e ? new Map([[1, { x: e.x0, y: e.y0, z }], [2, { x: e.x1, y: e.y1, z }]]) : modelStore.nodes;
+  }
+
+  function frameView() {
+    if (uiStore.planView3D) { framePlan(); return; }
+    const covers = [...document.querySelectorAll('[data-covers-model]')].map((el) => el.getBoundingClientRect());
+    frameKeepingView(camera, controls, modelStore.nodes, orthoCamera, container, container ? coveredTopPx(container.getBoundingClientRect(), covers) : 0);
+    invalidate();
+  }
+
+  let framedAt: { pose: number[]; model: number } | null = null;
+  const cameraPose = () => (controls ? [...camera.position.toArray(), ...controls.target.toArray()] : []);
+  /** Outside the plan view, a second press with the camera still where the first left it, on the same model, goes back to the home view. */
+  function fitThenHome() {
+    if (!controls) return;
+    const now = cameraPose();
+    const reach = Math.max(1e-6, camera.position.distanceTo(controls.target));
+    const still = framedAt !== null && framedAt.model === modelStore.modelVersion && now.every((v, i) => Math.abs(v - framedAt!.pose[i]) < reach * 0.01);
+    if (still && !uiStore.planView3D) setView('iso');
+    else frameView();
+    framedAt = { pose: cameraPose(), model: modelStore.modelVersion };
   }
 
   // ─── Navigation: what a drag does, and the plan view ──────────
@@ -4023,26 +4370,55 @@
 
   /** What the plan view replaced, put back when it is left. */
   let beforePlan: { mode: 'perspective' | 'orthographic'; tool: typeof uiStore.currentTool } | null = null;
-  /** Above the working level, a little over its floor: the beams and the slab on it stay, the storeys above go. */
+  /** With no level above, the cut a little over the floor: the beams and the slab on it stay. */
   const PLAN_CUT_M = 0.15;
   /**
-   * The plan view on level `z`: the camera over it and the plan's own cut a little above its floor.
-   * The cut plane a person set stays as it was: the two are separate (QA of 20-oct).
+   * The plan view of the storey on level `z`: the camera over it and the plan's own cut at the next
+   * level, its ceiling, so its beams and slab show. The cut plane a person set stays as it was.
    */
   function followLevel(z: number) {
     if (!camera || !controls) return;
-    uiStore.planCutZ = z + PLAN_CUT_M;
+    uiStore.planCutZ = storeyAt(modelStore.grid?.levels ?? [], z).ceiling?.z ?? z + PLAN_CUT_M;
     const dz = z - controls.target.z;
     controls.target.z += dz;
     camera.position.z += dz;
     controls.update();
     invalidate();
   }
+  const OVERHEAD_TIP = 2e-6;
+  const TOP_VIEW_TIP = 0.018;
+  function framePlan() {
+    if (!camera || !controls) return;
+    let { center, maxDim } = _getModelBounds(modelStore.nodes);
+    // The plan frames the templates laid to draw over, with what is already drawn, close.
+    const laid = uiStore.analysisMode === 'pro' ? laidExtent(modelStore.underlays) : null;
+    let near = 1.8;
+    if (laid) {
+      const h = modelStore.nodes.size ? maxDim / 2 : 0;
+      const b = modelStore.nodes.size
+        ? { x0: Math.min(laid.x0, center.x - h), x1: Math.max(laid.x1, center.x + h), y0: Math.min(laid.y0, center.y - h), y1: Math.max(laid.y1, center.y + h) }
+        : laid;
+      center = new THREE.Vector3((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0);
+      maxDim = Math.max(b.x1 - b.x0, b.y1 - b.y0, 4);
+      near = 1.45;
+      // Held a little high, clear of the drawing bar along the bottom of the view.
+      const r = (uiStore.planRotation * Math.PI) / 180, lift = maxDim * 0.1;
+      center = new THREE.Vector3(center.x + Math.sin(r) * lift, center.y - Math.cos(r) * lift, 0);
+    }
+    placeOverhead(camera, controls, { x: center.x, y: center.y, z: uiStore.nodeCreateZ }, maxDim * near, uiStore.planRotation, OVERHEAD_TIP);
+    if (camera === orthoCamera) syncOrthoFrustum(container ? container.clientWidth / container.clientHeight : 1);
+    invalidate();
+  }
+  function turnPlan() {
+    if (!camera || !controls) return;
+    placeOverhead(camera, controls, controls.target, camera.position.distanceTo(controls.target), uiStore.planRotation, OVERHEAD_TIP);
+    invalidate();
+  }
   function enterPlanView() {
     if (!camera || !controls || beforePlan) return;
     beforePlan = { mode: uiStore.cameraMode3D, tool: uiStore.currentTool };
-    setView('top');
-    if (uiStore.cameraMode3D === 'perspective') toggleCameraMode();
+    if (uiStore.cameraMode3D === 'perspective') setCameraMode('orthographic');
+    framePlan();
     followLevel(uiStore.nodeCreateZ);
     // On entering, a drag slides over the floor (the Pan tool); any other tool can still be taken.
     uiStore.currentTool = 'pan';
@@ -4054,7 +4430,11 @@
     beforePlan = null;
     uiStore.planCutZ = null;
     if (uiStore.currentTool === 'pan' && b.tool !== 'pan') uiStore.currentTool = b.tool;
-    if (uiStore.cameraMode3D !== b.mode) toggleCameraMode();
+    // Left straight down, the first orbit would spin about the pole.
+    if (camera && controls && camera.position.z - controls.target.z > 0.999 * camera.position.distanceTo(controls.target)) {
+      placeOverhead(camera, controls, controls.target, camera.position.distanceTo(controls.target), uiStore.planRotation, TOP_VIEW_TIP);
+    }
+    if (uiStore.cameraMode3D !== b.mode) setCameraMode(b.mode);
     applyNavigation();
     invalidate();
   }
@@ -4062,9 +4442,19 @@
     const on = uiStore.planView3D;
     untrack(() => { if (on) enterPlanView(); else exitPlanView(); });
   });
+  $effect(() => {
+    void uiStore.planRotation;
+    untrack(() => { if (uiStore.planView3D && beforePlan) turnPlan(); });
+  });
+  $effect(() => {
+    void uiStore.planView3D; void uiStore.planCutZ; void uiStore.planBelow; void uiStore.nodeCreateZ; void modelStore.grid;
+    toneDirty = true;
+    invalidate();
+  });
   // The working level moves the plan view with it: the camera and the cut follow.
   $effect(() => {
     const z = uiStore.nodeCreateZ;
+    void (modelStore.grid?.levels ?? []).map((l) => l.z).join();
     untrack(() => { if (uiStore.planView3D && beforePlan) followLevel(z); });
   });
 
@@ -4113,6 +4503,7 @@
   function setView(view: PresetView) {
     // Another standard view leaves the plan view (which holds the camera above the floor).
     if (view !== 'top' && uiStore.planView3D) uiStore.planView3D = false;
+    if (uiStore.planView3D) { framePlan(); return; }
     _setView(view, camera, controls, modelStore.nodes);
     invalidate();
   }
@@ -4120,6 +4511,7 @@
   // ─── 3D Axis gizmo (bottom-left corner) ────────────────────
   let gizmoCanvas: HTMLCanvasElement | null = null;
   let axesHit3D: HTMLButtonElement | undefined = $state();
+  let gizmoHover = $state(false);
 
   /*
    * A second window on a saved view, in the lower-right corner of the same canvas.
@@ -4161,9 +4553,13 @@
 
 
   function toggleCameraMode() {
+    setCameraMode(camera === orthoCamera ? 'perspective' : 'orthographic');
+  }
+  function setCameraMode(newMode: 'perspective' | 'orthographic') {
     if (!camera || !controls || !renderer) return;
-    const isPersp = uiStore.cameraMode3D === 'perspective';
-    const newMode = isPersp ? 'orthographic' : 'perspective';
+    if (uiStore.planView3D && newMode === 'perspective') { uiStore.cameraMode3D = 'orthographic'; return; }
+    const isPersp = camera !== orthoCamera;
+    if ((newMode === 'perspective') === isPersp) { uiStore.cameraMode3D = newMode; return; }
     const from = isPersp ? perspCamera : orthoCamera;
     const to = isPersp ? orthoCamera : perspCamera;
 
@@ -4186,6 +4582,10 @@
     uiStore.cameraMode3D = newMode;
     invalidate();
   }
+  $effect(() => {
+    const m = uiStore.cameraMode3D;
+    untrack(() => { if (camera && (m === 'orthographic') !== (camera === orthoCamera)) setCameraMode(m); });
+  });
 
   // ─── Utils ──────────────────────────────────────────────────
 
@@ -4199,7 +4599,7 @@
     const planes: THREE.Plane[] = [];
     // The plan view's own cut, beside the cut plane a person set.
     if (uiStore.planView3D && uiStore.planCutZ !== null) {
-      planPlane.constant = uiStore.planCutZ;
+      planPlane.constant = planClipZ(uiStore.planCutZ);
       planes.push(planPlane);
     }
     if (uiStore.clippingEnabled) {
@@ -4307,7 +4707,8 @@
     axisLabelSprites = _addAxisLabels(scene);
   }
   /** The view split in two (PRO, not on a phone): this view on the left, the other half beside it. */
-  const splitOn = $derived(viewState.split && uiStore.analysisMode === 'pro' && !uiStore.isMobile);
+  const splitOn = $derived(viewState.split && uiStore.analysisMode === 'pro' && !uiStore.isMobile
+    && (!__PUBLIC_FEATURES__.proRcSheets || !sceneHost.solo));
   let splitView: { render: () => void } | undefined = $state();
 </script>
 
@@ -4316,16 +4717,18 @@
   class="viewport3d-wrapper"
   class:split-main={splitOn}
   bind:this={container}
-  style="cursor: {cursorStyle};"
-  onmousedown={handleMouseDown}
+  style="cursor: {gizmoHover ? 'pointer' : cursorStyle};"
+  onmousedown={__PUBLIC_FEATURES__.proRcSheets ? (e) => { if (!sceneHost.solo) handleMouseDown(e); } : handleMouseDown}
   onpointerdowncapture={onRightDown}
   onpointerupcapture={onRightUp}
-  onmouseup={handleMouseUp}
-  ondblclick={handleDoubleClick3D}
-  onmousemove={handleMouseMove}
+  onmouseup={__PUBLIC_FEATURES__.proRcSheets ? (e) => { if (!sceneHost.solo) handleMouseUp(e); } : handleMouseUp}
+  ondblclick={__PUBLIC_FEATURES__.proRcSheets ? (e) => { if (!sceneHost.solo) handleDoubleClick3D(e); } : handleDoubleClick3D}
+  onmousemove={__PUBLIC_FEATURES__.proRcSheets ? (e) => { if (!sceneHost.solo) handleMouseMove(e); } : handleMouseMove}
   onmouseleave={handleMouseLeave}
-  oncontextmenu={handleContextMenu3D}
+  oncontextmenu={__PUBLIC_FEATURES__.proRcSheets ? (e) => { if (sceneHost.solo) e.preventDefault(); else handleContextMenu3D(e); } : handleContextMenu3D}
+  data-scene-solo={(__PUBLIC_FEATURES__.proRcSheets && sceneHost.solo) || undefined}
 >
+  {#if resultsStore.screen.held}<span class="pending-result" role="status">{t('pro.calculating')}</span>{/if}
   {#if uiStore.planView3D}<PlanViewChip />{/if}
 
   <!-- The despiece, drawn over the scene in screen space (`canvas/free-body.ts`); only while it is on. -->
@@ -4382,6 +4785,32 @@
       {#if label}<text class="nh-text" x={x + 12} y={y - 12}>{label}</text>{/if}
     </g>
   {/snippet}
+  {#if planDraw.active && planHint}
+    <svg class="node-hint plan-draw-hint" aria-hidden="true" data-testid="plan-draw-hint">
+      {#each planHint.empty as e, i (i)}<polygon class="pd-empty" points={e.points} /><text class="pd-empty-q" x={e.x} y={e.y} data-testid="plan-draw-empty-panel">?</text>{/each}
+      {#each planHint.guides as g, i (i)}<line class="pd-guide" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} data-testid="plan-draw-guide" />{/each}
+      {#each planHint.acquired as q, i (i)}<path class="pd-acq" d="M {q.x - 4} {q.y} h 8 M {q.x} {q.y - 4} v 8" />{/each}
+      {#each planHint.frames as f, i (i)}<polygon class="pd-frames" points={f} data-testid="plan-draw-frames" />{/each}
+      {#each planHint.outlines as o, i (i)}<polygon points={o} data-testid="plan-draw-outline" />{/each}
+      {#each planHint.sides as f, i (i)}
+        <line class={f.kind === 'free' ? 'pd-free' : 'pd-held'} x1={f.x1} y1={f.y1} x2={f.x2} y2={f.y2} data-testid={f.kind === 'free' ? 'plan-draw-free-edge' : 'plan-draw-held-edge'} />
+        {#if f.label}<text class="pd-side-label" class:free={f.kind === 'free'} x={f.mx} y={f.my - 6}>{f.label}</text>{/if}
+      {/each}
+      {#if planHint.snap}<g data-testid="plan-draw-snap" data-mode={planHint.snap.mode}>{@render osnapGlyph(planHint.snap.mode, planHint.snap.sx, planHint.snap.sy, planHint.snap.label)}</g>{/if}
+      {#if planHint.text}<text class="nh-text" x={planHint.mx + 14} y={planHint.my + 22}>{planHint.text}</text>{/if}
+    </svg>
+  {/if}
+  {#if uiStore.analysisMode === 'pro' && uiStore.planView3D}<PlanGrips project={projectToScreen} />{/if}
+  {#if !planDraw.active && planDraw.paused && uiStore.planView3D}
+    <div class="vp-plan-draw vp-plan-resume" onmousedown={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()} role="toolbar" tabindex="-1">
+      <button class="pk-btn pk-btn-primary" onclick={() => planDraw.resume()} data-testid="plan-draw-resume">▶ {tp('planDraw.resume', { kind: t(`planDraw.kind.${planDraw.paused}`) })}</button>
+      <button class="vp-resume-x" onclick={() => planDraw.forgetPause()} aria-label={t('planDraw.exit')} title={t('planDraw.exit')} data-testid="plan-draw-resume-close">×</button>
+    </div>
+  {/if}
+  {#if planDraw.active}
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="vp-plan-draw" onmousedown={(e) => e.stopPropagation()} onpointerdown={(e) => e.stopPropagation()}><PlanDrawBar /></div>
+  {/if}
   {#if snapHint && uiStore.currentTool === 'element'}
     <svg class="node-hint" aria-hidden="true" data-testid="osnap-hint" data-mode={snapHint.mode}>
       {@render osnapGlyph(snapHint.mode, snapHint.sx, snapHint.sy, snapHint.label)}
@@ -4417,16 +4846,15 @@
   {/if}
   <!-- Camera preset buttons -->
   <!--
-    Not on a PRO phone.
+    Not on a PRO or Basic phone.
     ──────────────────
     Nine buttons down the right edge cost a 44 px column of the only thing the
     reader came to look at, and the last of them sat behind the bottom sheet
     where nothing could reach it. PRO's phone bar carries the same set as one
-    split button. Basic keeps the stack: its bar has no room for it and its
-    canvas is not competing with a nine-high column.
+    split button, and so does Basic's.
   -->
-  {#if !(uiStore.isMobile && uiStore.appMode === 'pro')}
-  <div class="camera-controls" data-tour="camera-controls" style="top: {uiStore.floatingToolsTopOffset}px">
+  {#if !(uiStore.isMobile && (uiStore.appMode === 'pro' || uiStore.appMode === 'basico'))}
+  <div class="camera-controls" class:view-dock={!uiStore.isMobile} data-tour="camera-controls" style:top={uiStore.isMobile ? `${uiStore.floatingToolsTopOffset}px` : undefined}>
     <!--
       ── Two buttons, not nine ────────────────────────────────────────
       The stack had grown to nine: fit, three axis views, projection,
@@ -4441,6 +4869,12 @@
       picking a view is a thing you do once, not a mode you live in.
     -->
     <PointerModeButton />
+    {#if !uiStore.isMobile}
+      <button onclick={fitThenHome} title={t('appShell.fitThenHome')} aria-label={t('appShell.fitThenHome')} data-testid="dock-fit">
+        <Icon name="fit" size={17} />
+      </button>
+      <span class="view-dock-rule" aria-hidden="true"></span>
+    {/if}
 
     <div class="cam-menu-wrap">
       <button
@@ -4464,82 +4898,7 @@
           aria-label={t('ribbon.close')}
           tabindex="-1"
         ></button>
-        <div class="cam-menu" data-testid="cam-menu-pop">
-          <button class="cam-item" onclick={() => { zoomToFit(); camMenuOpen = false; }}>
-            <Icon name="fit" size={15} /><span>{t('viewport3d.zoomToFit')}</span>
-          </button>
-          <div class="cam-sep"></div>
-          <button class="cam-item" onclick={() => { setView('top'); camMenuOpen = false; }}>
-            <span class="cam-glyph">⊤</span><span>{t('viewport3d.topView')}</span>
-          </button>
-          <button class="cam-item" onclick={() => { setView('front'); camMenuOpen = false; }}>
-            <span class="cam-glyph">⊡</span><span>{t('viewport3d.frontView')}</span>
-          </button>
-          <button class="cam-item" onclick={() => { setView('side'); camMenuOpen = false; }}>
-            <span class="cam-glyph">⊟</span><span>{t('viewport3d.sideView')}</span>
-          </button>
-          <div class="cam-sep"></div>
-          <!--
-            These four are STATES, so they stay open on click and show a tick:
-            a reader turning clipping on usually wants to reach for the axis
-            next, and a menu that vanished would make them open it again.
-          -->
-          <!-- The plan view and what a drag does: states too, how the reader holds the view while modelling. -->
-          <button class="cam-item" class:on={uiStore.planView3D} onclick={() => { uiStore.planView3D = !uiStore.planView3D; }}
-                  title={uiStore.planView3D ? t('viewport.planViewOff') : t('viewport.planViewOn')} data-testid="nav-plan-view">
-            <span class="cam-glyph">▦</span><span>{t('viewport.planView')}</span>
-          </button>
-          {#if uiStore.analysisMode === 'pro' && !uiStore.isMobile}
-            <button class="cam-item" class:on={viewState.split} onclick={() => { viewState.split = !viewState.split; }} data-testid="nav-split-view">
-              <span class="cam-glyph">◫</span><span>{t('viewport.split')}</span>
-            </button>
-          {/if}
-          <button class="cam-item" onclick={toggleCameraMode}>
-            <span class="cam-glyph">{uiStore.cameraMode3D === 'perspective' ? 'P' : 'O'}</span>
-            <span>{uiStore.cameraMode3D === 'perspective'
-              ? t('viewport3d.switchToOrtho') : t('viewport3d.switchToPersp')}</span>
-          </button>
-          <button
-            class="cam-item" class:on={uiStore.clippingEnabled}
-            onclick={() => { uiStore.clippingEnabled = !uiStore.clippingEnabled; }}
-          >
-            <span class="cam-glyph">✂</span>
-            <span>{uiStore.clippingEnabled
-              ? t('viewport3d.disableClipping') : t('viewport3d.enableClipping')}</span>
-          </button>
-          <button
-            class="cam-item" class:on={uiStore.measureMode}
-            onclick={() => { uiStore.measureMode = !uiStore.measureMode; }}
-          >
-            <span class="cam-glyph">📏</span>
-            <span>{uiStore.measureMode
-              ? t('viewport3d.disableMeasure') : t('viewport3d.enableMeasure')}</span>
-          </button>
-          <div class="cam-sep"></div>
-          <!--
-            How the bars are drawn: one choice of four (QA of 20-oct: «Modelo con secciones» and
-            «Geometría física» read as two things on at once). Each says what it draws.
-          -->
-          <div class="cam-group" role="radiogroup" aria-label={t('viewport.render.title')} data-testid="cam-render">
-            <span class="cam-group-title">{t('viewport.render.title')}</span>
-            {#each RENDER_MODES as m (m)}
-              <button class="cam-item" class:on={uiStore.renderMode3D === m} role="radio" aria-checked={uiStore.renderMode3D === m}
-                      onclick={() => { uiStore.renderMode3D = m; }} title={t(`viewport.render.${m}Hint`)}
-                      data-testid={m === 'physical' ? 'cam-physical' : `cam-render-${m}`}>
-                <span class="cam-glyph">{RENDER_GLYPH[m]}</span>
-                <span class="cam-two"><span>{t(`config.${m}`)}</span><small>{t(`viewport.render.${m}Hint`)}</small></span>
-              </button>
-            {/each}
-          </div>
-          <div class="cam-sep"></div>
-          <button
-            class="cam-item" class:on={buildTimelapse.active} data-testid="cam-build-timelapse"
-            onclick={() => { if (buildTimelapse.active) buildTimelapse.close(); else { timelapseSound.unlock(); buildTimelapse.open(); } camMenuOpen = false; }}
-          >
-            <span class="cam-glyph">▶</span>
-            <span>{t('timelapse.menu')}</span>
-          </button>
-        </div>
+        <ViewMenu3D pro={uiStore.analysisMode === 'pro'} onfit={frameView} onhome={() => setView('iso')} onview={setView} onprojection={(m) => { if (uiStore.cameraMode3D !== m) toggleCameraMode(); }} onclose={() => (camMenuOpen = false)} />
       {/if}
     </div>
   </div>
@@ -4609,81 +4968,6 @@
     </div>
   {/if}
 
-  <!-- Diagram legend -->
-  {#if diagramLegend && resultsStore.results3D}
-    <div class="diagram-legend">
-      {#if resultsStore.isEnvelopeActive && resultsStore.fullEnvelope3D}
-        <span class="legend-color" style="background: #4169E1;"></span>
-        <span class="legend-text">{t('viewport3d.envPlus')}</span>
-        <span class="legend-color" style="background: #E15041; margin-left: 8px;"></span>
-        <span class="legend-text">{t('viewport3d.envMinus')}</span>
-      {:else}
-        <span class="legend-color" style="background: {diagramLegend.color};"></span>
-        <span class="legend-text">{diagramLegend.name}</span>
-      {/if}
-      {#if resultsStore.overlayResults3D && resultsStore.overlayLabel}
-        <span class="legend-color" style="background: #FFA500; margin-left: 8px;"></span>
-        <span class="legend-text">{t('viewport3d.overlay').replace('{label}', resultsStore.overlayLabel)}</span>
-      {/if}
-    </div>
-  {/if}
-
-  <!--
-    Axial-as-member-colour legend.
-    
-    `diagramLegend` above returns null for this mode on purpose — it describes a
-    diagram drawn in ONE colour, and this mode has two. But two colours with no
-    key is worse than one with a name: red and blue on a shed tell a reader
-    nothing until somebody says which is which. The same pair of strings the 2D
-    viewport paints, so the two modes read identically.
-  -->
-  {#if resultsStore.diagramType === 'axialColor' && resultsStore.results3D}
-    <div class="diagram-legend">
-      <span class="legend-color" style="background: #e5482a;"></span>
-      <span class="legend-text">{t('viewport.tension')}</span>
-      <span class="legend-color" style="background: #2c6cb4; margin-left: 8px;"></span>
-      <span class="legend-text">{t('viewport.compression')}</span>
-    </div>
-  {/if}
-
-  <!-- Despiece (free-body) legend -->
-  {#if resultsStore.diagramType === 'despiece' && resultsStore.results3D}
-    <div class="diagram-legend">
-      <span class="legend-color" style="background: #ff7070;"></span>
-      <span class="legend-text">{t('despiece.legendAxial')}</span>
-      <span class="legend-color" style="background: #4ecdc4; margin-left: 8px;"></span>
-      <span class="legend-text">{t('despiece.legendShear')}</span>
-      <span class="legend-color" style="background: #ffd166; margin-left: 8px;"></span>
-      <span class="legend-text">{t('despiece.legendMoment')}</span>
-      <span class="legend-color" style="background: #00e676; margin-left: 8px;"></span>
-      <span class="legend-text">{t('despiece.legendReaction')}</span>
-      <span class="legend-text" style="margin-left: 10px; opacity: 0.7; font-style: italic;">{t('despiece.legendNote')}</span>
-    </div>
-  {/if}
-
-  <!-- Verification color legend: utilization is demand/capacity, plus the three
-       honest display states (current / stale / unavailable). -->
-  {#if resultsStore.diagramType === 'verification' && (verificationStore.hasResults || verificationStore.hasDemandData)}
-    <div class="diagram-legend verification-legend" data-testid="overlay-legend">
-      <span class="legend-text legend-util-label">u = D/C</span>
-      <span class="legend-color" style="background: #22cc66;"></span>
-      <span class="legend-text">&le; 0.5</span>
-      <span class="legend-color" style="background: #88cc22; margin-left: 6px;"></span>
-      <span class="legend-text">&le; 0.9</span>
-      <span class="legend-color" style="background: #ddaa00; margin-left: 6px;"></span>
-      <span class="legend-text">&le; 1.0 &#9888;</span>
-      <span class="legend-color" style="background: #ee2222; margin-left: 6px;"></span>
-      <span class="legend-text">&gt; 1.0 &#10007;</span>
-      <span class="legend-sep">|</span>
-      <span class="legend-color legend-current" data-testid="overlay-legend-current" style="background: #22cc66;"></span>
-      <span class="legend-text">{t('design.overlay.current')}</span>
-      <span class="legend-color legend-stale" data-testid="overlay-legend-stale"></span>
-      <span class="legend-text">&#8987; {t('design.overlay.stale')}</span>
-      <span class="legend-color legend-unavailable" data-testid="overlay-legend-unavailable" style="background: #888888;"></span>
-      <span class="legend-text">&#9675; {t('design.overlay.unavailable')}</span>
-    </div>
-  {/if}
-
   <!-- Box select overlay (AutoCAD-style) -->
   {#if boxSelect3D && viewState.lasso && lassoPath.length > 1}
     <svg class="lasso-path" data-testid="lasso-path"><polygon points={lassoPath.map((p) => `${p.x},${p.y}`).join(' ')} /></svg>
@@ -4720,11 +5004,11 @@
   ></canvas>
   {#if __PUBLIC_FEATURES__.globalAxes && uiStore.showAxes3D}
     <button type="button" class="axis-gizmo-hit" bind:this={axesHit3D} title={t('axes.open')} aria-label={t('axes.open')} data-testid="axes-open-3d" onclick={() => { axesStore.pickerOpen = true; }}></button>
+    <AxesAffordance hover={gizmoHover} size={80} z={10} />
   {/if}
 
-  <!-- Shell contour legend (visible only while a shell contour map is active) -->
-  <ShellContourLegend />
   <QuickInfoCard />
+  {#if __PUBLIC_FEATURES__.proPlatesUnified}<PlateSelectionCard />{/if}
 </div>
 {#if splitOn && scene}
   <SplitView3D bind:this={splitView} {scene} parents={() => ({ elements: elementsParent, nodes: nodesParent })} />
@@ -4732,11 +5016,13 @@
 
 
 <style>
+  .pending-result { position: absolute; top: 0.5rem; left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none; background: var(--st-surface); color: var(--st-text); padding: 0.25rem 0.5rem; }
   .viewport3d-wrapper {
     width: 100%;
     height: 100%;
     position: relative;
     overflow: hidden;
+    container-type: size;
   }
   .viewport3d-wrapper.split-main { width: 50%; }
 
@@ -4748,8 +5034,8 @@
     z-index: 50;
     pointer-events: none;
     font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: #cfe8ff;
-    background: rgba(10, 18, 28, 0.82);
+    color: var(--st-text);
+    background: color-mix(in srgb, var(--st-bg) 82%, transparent);
     border: 1px solid rgba(120, 180, 255, 0.25);
     border-radius: 6px;
     padding: 6px 8px;
@@ -4765,6 +5051,19 @@
     z-index: 2;
   }
   .node-hint { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+  .vp-plan-resume { display: flex; align-items: center; gap: 4px; }
+  .vp-resume-x { border: none; background: var(--st-surface); color: var(--st-text-2); border-radius: 4px; cursor: pointer; padding: 2px 6px; }
+  .plan-draw-hint .pd-free { stroke: var(--st-warn, #e0a030); stroke-width: 3; stroke-dasharray: 7 5; }
+  .plan-draw-hint .pd-held { stroke: var(--st-ok); stroke-width: 3.5; }
+  .plan-draw-hint .pd-side-label { font-size: 10px; font-weight: 600; fill: var(--st-ok); text-anchor: middle; paint-order: stroke; stroke: var(--st-surface); stroke-width: 3px; }
+  .plan-draw-hint .pd-side-label.free { fill: var(--st-warn, #e0a030); }
+  .plan-draw-hint .pd-empty { fill: var(--st-accent); fill-opacity: 0.06; stroke: var(--st-accent); stroke-opacity: 0.35; stroke-dasharray: 4 3; }
+  .plan-draw-hint .pd-empty-q { fill: var(--st-accent); font-size: 18px; font-weight: 600; text-anchor: middle; dominant-baseline: middle; }
+  .plan-draw-hint polygon { fill: color-mix(in srgb, var(--st-accent) 18%, transparent); stroke: var(--st-accent); stroke-width: 1.5; stroke-dasharray: 5 3; }
+  .plan-draw-hint .pd-guide { stroke: var(--st-interactive, #4ecdc4); stroke-width: 1; stroke-dasharray: 2 4; }
+  .plan-draw-hint .pd-acq { stroke: var(--st-interactive, #4ecdc4); stroke-width: 1.5; }
+  .plan-draw-hint polygon.pd-frames { fill: color-mix(in srgb, var(--st-ok, #3fb68b) 22%, transparent); stroke: var(--st-ok, #3fb68b); stroke-width: 2; stroke-dasharray: none; }
+  .vp-plan-draw { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); z-index: 7; }
   .nh-member { stroke: var(--st-accent); stroke-width: 6; stroke-linecap: round; opacity: 0.45; }
   .nh-split { fill: var(--st-surface); stroke: var(--st-accent); stroke-width: 2; }
   .nh-plus { stroke: var(--st-accent); stroke-width: 2; }
@@ -4796,7 +5095,7 @@
     color: var(--st-text-2);
   }
   .lasso-path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
-  .lasso-path polygon { fill: rgba(127, 212, 204, 0.12); stroke: #7fd4cc; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .lasso-path polygon { fill: color-mix(in srgb, var(--st-value) 12%, transparent); stroke: #7fd4cc; stroke-width: 1.5; stroke-dasharray: 4 3; }
 
   /* The card positions itself; this only keeps presses on it off the model. */
   .vp-prompt, .vp-hidden-chip { display: contents; }
@@ -4830,7 +5129,7 @@
   .clip-axis-btns button {
     width: 24px;
     height: 24px;
-    border: 1px solid #445;
+    border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
     background: transparent;
     color: var(--st-text-2);
@@ -4849,7 +5148,7 @@
     accent-color: #4ecdc4;
   }
   .clip-val {
-    color: #aabbcc;
+    color: var(--st-text-2);
     font-size: 0.65rem;
     min-width: 30px;
     text-align: right;
@@ -4866,8 +5165,8 @@
   }
 
   .coord-dialog {
-    background: #16213e;
-    border: 1px solid #0f3460;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 8px;
     padding: 1rem 1.25rem;
     min-width: 200px;
@@ -4876,7 +5175,7 @@
 
   .coord-title {
     font-size: 0.85rem;
-    color: #4ecdc4;
+    color: var(--st-value);
     margin-bottom: 0.75rem;
     font-weight: 600;
   }
@@ -4890,7 +5189,7 @@
 
   .coord-row label {
     width: 20px;
-    color: #aaa;
+    color: var(--st-text-2);
     font-size: 0.8rem;
     font-weight: 600;
     text-align: center;
@@ -4898,10 +5197,10 @@
 
   .coord-row input {
     flex: 1;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    color: #eee;
+    color: var(--st-text);
     padding: 0.3rem 0.5rem;
     font-size: 0.85rem;
     text-align: right;
@@ -4910,7 +5209,7 @@
 
   .coord-row input:focus {
     outline: none;
-    border-color: #4ecdc4;
+    border-color: var(--st-value);
   }
 
   .coord-actions {
@@ -4922,79 +5221,40 @@
 
   .coord-btn-ok {
     padding: 0.3rem 0.8rem;
-    background: #e94560;
+    background: var(--st-accent-fill);
     border: none;
     border-radius: 4px;
-    color: white;
+    color: var(--st-text-on-accent);
     font-size: 0.8rem;
     cursor: pointer;
   }
 
-  .coord-btn-ok:hover { background: #ff6b6b; }
+  .coord-btn-ok:hover { background: var(--st-accent-fill-hover); }
 
   .coord-btn-cancel {
     padding: 0.3rem 0.8rem;
-    background: #2a2a4e;
+    background: var(--st-surface-3);
     border: none;
     border-radius: 4px;
-    color: #aaa;
+    color: var(--st-text-2);
     font-size: 0.8rem;
     cursor: pointer;
   }
 
-  .coord-btn-cancel:hover { background: #3a3a5e; }
+  .coord-btn-cancel:hover { background: color-mix(in srgb, var(--st-text) 10%, var(--st-surface-3)); }
 
-  .diagram-legend {
-    position: absolute;
-    bottom: 12px;
-    left: 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(10, 15, 30, 0.85);
-    padding: 5px 12px;
-    border-radius: 5px;
-    border: 1px solid #334;
-    pointer-events: none;
-    z-index: 10;
-  }
-
-  .legend-color {
-    width: 12px;
-    height: 12px;
-    border-radius: 2px;
-    flex-shrink: 0;
-  }
-
-  .legend-text {
-    color: #ccd;
-    font-size: 0.78rem;
-    font-family: monospace;
-  }
-
-  .legend-util-label { opacity: 0.75; margin-right: 2px; }
-  .legend-sep { color: #445; margin: 0 6px; font-size: 0.78rem; }
-  /* Stale = desaturated status colour + diagonal hatch, so "not current" reads
-     without relying on hue alone. */
-  .legend-stale {
-    margin-left: 6px;
-    background:
-      repeating-linear-gradient(45deg, #8a8f7a 0 3px, #5d6154 3px 6px);
-  }
-  .legend-unavailable { margin-left: 6px; }
-  .legend-current { margin-left: 0; }
 
   .hover-tooltip {
     position: absolute;
-    background: rgba(10, 15, 30, 0.92);
-    color: #ccd;
+    background: color-mix(in srgb, var(--st-bg) 92%, transparent);
+    color: var(--st-text-2);
     padding: 4px 10px;
     border-radius: 4px;
     font-size: 0.75rem;
     font-family: monospace;
     pointer-events: none;
     white-space: nowrap;
-    border: 1px solid #334;
+    border: 1px solid var(--st-hair-strong);
     z-index: 20;
   }
 
@@ -5005,8 +5265,8 @@
     z-index: 15;
   }
   .box-select-rect.window-mode {
-    border: 1px solid #4ecdc4;
-    background: rgba(78, 205, 196, 0.08);
+    border: 1px solid var(--st-value);
+    background: color-mix(in srgb, var(--st-value) 8%, transparent);
   }
   .box-select-rect.crossing-mode {
     border: 1px dashed #44bb44;
@@ -5027,7 +5287,7 @@
   .tl-stage :global(canvas.tl-frame) {
     display: block;
     flex: none;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--st-text) 6%, transparent);
   }
   .axis-gizmo-hit {
     position: absolute;

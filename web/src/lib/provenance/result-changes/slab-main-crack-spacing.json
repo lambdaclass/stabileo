@@ -1,0 +1,51 @@
+{
+  "id": "slab-main-crack-spacing",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "One-way slab crack-control spacing",
+    "es": "Separación por fisuración en losas unidireccionales",
+    "pt": "Espaçamento para fissuração em lajes unidirecionais",
+    "de": "Rissbegrenzender Stababstand einachsig gespannter Platten",
+    "fr": "Espacement de fissuration des dalles unidirectionnelles",
+    "tr": "Tek doğrultulu döşemede çatlak kontrol aralığı",
+    "zh": "单向板裂缝控制间距",
+    "hu": "Egyirányú lemez repedéskorlátozó rúdköze",
+    "ar": "تباعد التسليح لضبط تشقق البلاطات أحادية الاتجاه",
+    "hi": "एकदिशीय स्लैब में दरार नियंत्रण की दूरी",
+    "id": "Spasi pengendali retak pelat satu arah",
+    "it": "Interasse per la fessurazione delle solette monodirezionali",
+    "ja": "一方向スラブのひび割れ制御間隔",
+    "ko": "일방향 슬래브의 균열 제어 간격",
+    "ru": "Шаг арматуры для ограничения трещин в плитах, работающих в одном направлении"
+  },
+  "explanation": {
+    "en": "Recheck adopted main bar spacing against the crack-control limit at the actual tension-face cover.",
+    "es": "Revisá la separación principal adoptada con el límite de fisuración para el recubrimiento real de la cara traccionada.",
+    "pt": "Reveja o espaçamento principal adotado com o limite de fissuração para o cobrimento real da face tracionada.",
+    "de": "Gewählten Hauptstababstand für die tatsächliche Zugseitenüberdeckung auf Rissbegrenzung prüfen.",
+    "fr": "Revérifiez l’espacement principal adopté pour l’enrobage réel de la face tendue.",
+    "tr": "Seçilen ana donatı aralığını çekme yüzündeki gerçek paspayına göre kontrol edin.",
+    "zh": "按受拉面实际保护层厚度复核所选主筋间距的裂缝控制限值。",
+    "hu": "A húzott oldal tényleges takarásával ellenőrizze a fővasalás repedéskorlátozó rúdközét.",
+    "ar": "راجع تباعد التسليح الرئيسي المعتمد وفق حد التشقق والغطاء الفعلي عند وجه الشد.",
+    "hi": "तनन फलक के वास्तविक आवरण पर मुख्य सरियों की स्वीकृत दूरी को दरार सीमा से जाँचें।",
+    "id": "Periksa spasi tulangan utama terhadap batas retak dengan selimut aktual pada muka tarik.",
+    "it": "Verificare il passo adottato delle barre principali con il limite di fessurazione e il copriferro reale sul lato teso.",
+    "ja": "引張面の実かぶりで主筋間隔のひび割れ制限を再確認してください。",
+    "ko": "인장면의 실제 피복으로 주철근 간격의 균열 제어 한계를 다시 확인하세요.",
+    "ru": "Перепроверьте принятый шаг основной арматуры по ограничению трещин при фактическом защитном слое с растянутой стороны."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-slab-main-crack-spacing.md",
+    "heading": "One-way slab crack-control spacing"
+  }
+}

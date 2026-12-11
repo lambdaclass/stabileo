@@ -1,0 +1,59 @@
+{
+  "id": "independent-load-cases",
+  "date": "2026-11-29",
+  "prs": [
+    2491
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "uncombinedLoadCases"
+    ],
+    "any": [
+      "members",
+      "shells",
+      "connectors",
+      "springs"
+    ]
+  },
+  "title": {
+    "en": "Inspect individual load cases without defining a combination",
+    "es": "Consultar casos de carga sin definir combinaciones",
+    "pt": "Consultar casos de carga sem definir combinações",
+    "de": "Lastfälle ohne Lastkombination einzeln prüfen",
+    "fr": "Consulter les cas de charge sans définir de combinaison",
+    "hu": "Teheresetek vizsgálata kombináció megadása nélkül",
+    "tr": "Birleşim tanımlamadan yük durumlarını ayrı ayrı inceleyin",
+    "zh": "无需定义组合即可查看单个荷载工况",
+    "ar": "مراجعة حالات التحميل منفردة دون تعريف تركيبة",
+    "hi": "संयोजन बनाए बिना अलग-अलग भार स्थितियाँ देखें",
+    "id": "Periksa setiap kasus beban tanpa mendefinisikan kombinasi",
+    "it": "Esaminare i singoli casi di carico senza definire combinazioni",
+    "nl": "Bekijk afzonderlijke belastinggevallen zonder een combinatie te definiëren",
+    "ja": "組み合わせを定義せずに個々の荷重ケースを確認",
+    "ko": "조합 정의 없이 개별 하중 케이스 확인",
+    "ru": "Проверка отдельных загружений без задания сочетаний"
+  },
+  "explanation": {
+    "en": "Recalculate and reselect the case. An earlier case view could show reactions from all loads together.",
+    "es": "Recalculá y volvé a seleccionar el caso. Antes podían aparecer las reacciones de todas las cargas juntas.",
+    "pt": "Recalcule e selecione novamente o caso. Antes podiam aparecer as reações de todas as cargas juntas.",
+    "de": "Erneut berechnen und den Lastfall auswählen. Früher konnten die Auflagerreaktionen aller Lasten zusammen erscheinen.",
+    "fr": "Recalculez et sélectionnez à nouveau le cas. La vue pouvait afficher les réactions de toutes les charges réunies.",
+    "hu": "Számítsa újra a modellt, majd válassza ki a teheresetet. Korábban az összes teher együttes támaszerői jelenhettek meg.",
+    "tr": "Yeniden hesaplayıp yük durumunu seçin. Önceki görünüm tüm yüklerin birlikte oluşturduğu mesnet tepkilerini gösterebiliyordu.",
+    "zh": "重新计算并选择工况。旧版工况视图可能显示全部荷载共同作用下的支座反力。",
+    "ar": "أعد الحساب واختر الحالة مجدداً. كان من الممكن أن تظهر ردود الأفعال لجميع الأحمال مجتمعة.",
+    "hi": "दोबारा गणना करके भार स्थिति चुनें। पहले उस दृश्य में सभी भारों की संयुक्त आधार प्रतिक्रियाएँ दिखाई दे सकती थीं।",
+    "id": "Hitung ulang dan pilih kembali kasus beban. Tampilan sebelumnya dapat menunjukkan reaksi tumpuan akibat semua beban sekaligus.",
+    "it": "Ricalcolare e selezionare di nuovo il caso. In precedenza potevano apparire le reazioni dovute a tutti i carichi insieme.",
+    "nl": "Bereken opnieuw en selecteer het belastinggeval opnieuw. Een eerdere weergave van een belastinggeval kon de reacties van alle belastingen samen tonen.",
+    "ja": "再計算して荷重ケースを選び直してください。以前は全荷重を同時に作用させた支点反力が表示される場合がありました。",
+    "ko": "다시 계산한 뒤 하중 케이스를 선택하세요. 이전에는 모든 하중을 함께 가했을 때의 반력이 표시될 수 있었습니다.",
+    "ru": "Повторите расчёт и выберите загружение. Ранее могли отображаться реакции опор от всех нагрузок вместе."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-independent-load-cases.md",
+    "heading": "Inspect individual load cases without defining a combination"
+  }
+}

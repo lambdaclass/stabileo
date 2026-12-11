@@ -5,6 +5,7 @@
   import { uiStore, modelStore, resultsStore, historyStore } from '../lib/store';
   import { saveProject, saveSession, loadFile } from '../lib/store/file';
   import { deleteSelection } from '../lib/actions/delete-selection';
+  import { keyKeptByPanel } from '../lib/utils/keeps-keys';
   import { copySelection, cutSelection, paste, hasClipboard } from '../lib/store/model-clipboard';
   import { runSolve } from '../lib/actions/solve';
   import { TOOL_KEYS, TOOL_DATA_TAB, OPEN_PANEL_EVENT, type OpenPanelRequest } from '../lib/tool-keys';
@@ -261,6 +262,7 @@
 
     // Delete: everything selected, every kind, one undo step (lib/actions/delete-selection).
     if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (keyKeptByPanel(e)) return;
       deleteSelection();
       return;
     }

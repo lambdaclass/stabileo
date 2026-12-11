@@ -72,7 +72,7 @@ function deepProxy<T>(value: T, depth = 0): T {
 }
 
 /** The per-case load payload, in a form two runs can be compared by. */
-function loadFingerprint(loads: Load[], cases: LoadCase[]): string {
+function loadFingerprint(loads: readonly Load[], cases: LoadCase[]): string {
   return cases
     .map((lc) => {
       const mine = loads
@@ -137,20 +137,12 @@ describe('project restore round-trip', () => {
       .toBe(beforeFingerprint);
   });
 
-  it('never converts a stored sequence into a unit value', () => {
-    // A rigid link with no stored `dofs` must come back with NO `dofs` key at all —
-    // an own property holding `undefined` is what serde rejects.
-    const rigid = modelStore.model.constraints.filter((c) => c.type === 'rigidLink');
-    expect(rigid.length, 'the example carries rigid links to migrate').toBeGreaterThan(0);
-    for (const c of rigid) {
-      if ('dofs' in c) expect(Array.isArray((c as { dofs?: unknown }).dofs)).toBe(true);
-    }
-    // Diaphragms must still carry their slave-node sequence.
-    for (const c of modelStore.model.constraints) {
-      if (c.type === 'diaphragm') {
-        expect(Array.isArray((c as { slaveNodes?: unknown }).slaveNodes)).toBe(true);
-        expect((c as { slaveNodes: number[] }).slaveNodes.length).toBeGreaterThan(0);
-      }
+  it('restores diaphragm slave-node sequences', () => {
+    const diaphragms = modelStore.model.constraints.filter(c => c.type === 'diaphragm');
+    expect(diaphragms.length, 'the example carries diaphragms to migrate').toBeGreaterThan(0);
+    for (const c of diaphragms) {
+      expect(Array.isArray(c.slaveNodes)).toBe(true);
+      expect(c.slaveNodes.length).toBeGreaterThan(0);
     }
   });
 
@@ -327,20 +319,18 @@ describe('constraint migration', () => {
     expect(first().dofs).toEqual([0, 2, 4]);
   });
 
-  it('gives an equalDOF the empty list the solver requires, never undefined', () => {
-    // `EqualDOFConstraint.dofs` is a plain `Vec<usize>` with NO serde default, so the field
-    // must be present. Absent and undefined are both rejected; empty is not.
-    restoreWithConstraints([{ type: 'equalDOF', masterNode: 13, slaveNode: 121 }]);
+  it('refuses an equalDOF when its DOF list is missing', () => {
+    expect(() => restoreWithConstraints([{ type: 'equalDOF', masterNode: 13, slaveNode: 121 }]))
+      .toThrow('constraints[0].dofs');
+    restoreWithConstraints([{ type: 'equalDOF', masterNode: 13, slaveNode: 121, dofs: [] }]);
     expect(first().dofs).toEqual([]);
   });
 
-  it('drops a constraint kind the solver does not know instead of shipping it', () => {
-    restoreWithConstraints([
+  it('refuses an unknown constraint without dropping the saved equation', () => {
+    expect(() => restoreWithConstraints([
       { type: 'rigidLink', masterNode: 13, slaveNode: 121 },
       { type: 'somethingElse', masterNode: 13, slaveNode: 121 },
-    ]);
-    expect(modelStore.model.constraints).toHaveLength(1);
-    expect(first().type).toBe('rigidLink');
+    ])).toThrow('constraints[1].type');
   });
 
   it('leaves every migrated constraint structured-cloneable', () => {
@@ -357,5 +347,54 @@ describe('constraint migration', () => {
     const diaphragm = (wire.constraints as Array<Record<string, unknown>>)
       .find((c) => c.type === 'diaphragm')!;
     expect(diaphragm.slaveNodes).toEqual([14, 15, 16]);
+  });
+});
+
+
+describe('legacy rigid-link restore round-trip', () => {
+  const side = 2;
+  const pressure = 1;
+  let master: number;
+  let slave: number;
+  let storedSnapshot: ReturnType<typeof modelStore.snapshot>;
+
+  beforeAll(() => {
+    modelStore.clear();
+    master = modelStore.addNode(0, 0, 0);
+    slave = modelStore.addNode(0, 0, 1);
+    const corners = [
+      modelStore.addNode(side, 0, 1),
+      modelStore.addNode(side, side, 1),
+      modelStore.addNode(0, side, 1),
+    ] as const;
+    for (const node of [master, ...corners]) modelStore.addSupport(node, 'fixed3d');
+    const quad = modelStore.addQuad([slave, ...corners], 1, 0.15);
+    modelStore.addConstraint({ type: 'rigidLink', masterNode: master, slaveNode: slave });
+    modelStore.addSurfaceLoad3D(quad, pressure);
+    storedSnapshot = JSON.parse(serializeProject()).snapshot;
+  });
+
+  it('stores a rigid link without DOFs for the restore round-trip', () => {
+    const rigid = (storedSnapshot.constraints ?? []).filter(c => c.type === 'rigidLink');
+    expect(rigid.length, 'the saved model carries rigid links to migrate').toBeGreaterThan(0);
+    expect(rigid.some(c => !('dofs' in c))).toBe(true);
+  });
+
+  it('never converts a stored sequence into a unit value', () => {
+    modelStore.restore(deepProxy(storedSnapshot));
+    const rigid = modelStore.model.constraints.filter(c => c.type === 'rigidLink');
+    expect(rigid.length, 'the fixture carries rigid links to migrate').toBeGreaterThan(0);
+    expect(rigid).toEqual([{ type: 'rigidLink', masterNode: master, slaveNode: slave }]);
+    expect('dofs' in rigid[0]!).toBe(false);
+
+    const input = buildSolverInput3D(modelStore.model, false, false);
+    expect(input).not.toBeNull();
+    const wire = input3DToWireObject(input!);
+    expect(findUncloneablePath(wire)).toBeNull();
+    expect(() => structuredClone(wire)).not.toThrow();
+
+    const result = solve3D(input!);
+    expect(result.reactions.find(r => r.nodeId === master)?.fz).toBeGreaterThan(0);
+    expect(result.reactions.reduce((sum, r) => sum + r.fz, 0)).toBeCloseTo(side ** 2 * pressure, 8);
   });
 });

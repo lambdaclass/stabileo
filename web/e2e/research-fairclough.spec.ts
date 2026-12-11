@@ -1,5 +1,5 @@
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { translations } from '../src/components/research/fairclough2026/translations';
 import result from '../../research/optimisation/fairclough-2026/results/stabileo_results.json' with { type: 'json' };
 import reference from '../../research/optimisation/fairclough-2026/reference-results/five-node.json' with { type: 'json' };
@@ -54,17 +54,39 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
       for (const node of await page.locator('.experiment p, .experiment .shell-legend, .experiment .status-value, .experiment .status-label, .experiment .sfv-mark').all()) {
         expect(await node.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12);
       }
-      const editor=page.getByRole('link',{name:`${text.open} · ${text.own}`,exact:true});
+      const editor=page.getByRole('link',{name:text.open,exact:true});
       await expect(editor).toHaveAttribute('href',/app\/basic(?:\?e2e=1)?#data=2\./);
       await editor.click();
       await expect(page).toHaveURL(/app\/basic(?:\?e2e=1)?#data=2\./);
       await expect(page.locator('canvas').first()).toBeVisible();
       await expect.poll(async () => page.evaluate(() => {
-        const hooks = (window as unknown as {__stabileo?: {hasDrawnResults(): boolean; nodeCount():number}}).__stabileo;
-        return hooks?.hasDrawnResults() ? hooks.nodeCount() : 0;
+        const hooks = (window as unknown as {__stabileo?: {hasAnalysisResults(): boolean; nodeCount():number}}).__stabileo;
+        return hooks?.hasAnalysisResults() ? hooks.nodeCount() : 0;
       }), {timeout:60000}).toBe(129); // slow-ok: The editor initializes WASM and solves the imported 129-node gridshell before drawing results.
+      await expect.poll(() => page.evaluate(() => window.__stabileo.hasDrawnResults())).toBe(true);
+      const axial = page.getByTestId('rb-cmd-axial');
+      if (!(await axial.isVisible())) await page.getByTestId('rb-cluster-results').click();
+      await axial.click();
+      await expect.poll(() => page.evaluate(() => window.__stabileo.diagramMembers())).toBeGreaterThan(0);
       const reaction = await page.evaluate(() => (window as unknown as {__stabileo:{verticalReaction3D():number}}).__stabileo.verticalReaction3D());
       expect(Math.abs(reaction-result.engine.vertical_reaction)/Math.abs(result.engine.vertical_reaction)).toBeLessThan(1e-8);
     });
   }
 }
+
+test('Fairclough reruns a Table 1 row at its unit weight @smoke', async ({page}) => {
+  const text = translations.en;
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/en/research/optimisation/fairclough-2026?e2e=1');
+  await expect(page.locator('#comparison tbody tr')).toHaveCount(published.checks.length);
+  const row = published.checks.find(r => r.id === 'table1-v5-1.85')!;
+  await page.getByRole('button',{name:'ρgL/σ = 1.85',exact:true}).click();
+  await expect(page.getByTestId('source')).toContainText(text.cached,{timeout:30000});
+  await expect(page.getByTestId('unit-weight')).toHaveText('1.85');
+  expect(Math.abs(Number((await page.getByTestId('selected-volume').innerText()).replace(/,/g, '')) - row.computed)).toBeLessThan(1e-6);
+  await expect(page.getByRole('button',{name:text.author,exact:true})).toBeDisabled();
+  await expect(page.getByRole('link',{name:text.open,exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:text.restart}).click();
+  await expect(page.getByTestId('unit-weight')).toHaveText('1.65');
+  await expect(page.getByRole('button',{name:text.author,exact:true})).toBeEnabled();
+});

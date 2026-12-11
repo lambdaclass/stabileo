@@ -2,15 +2,17 @@
   import { t } from '../../lib/i18n';
   import { showDiagram, armTool } from '../../lib/store/view-mode';
   import { commandShowsQuantity, showStressMap, activeMapMeasure } from '../../lib/store/result-view';
-  import { needsPlaneChoice, switchPlain, hasBackup, restore3D } from '../../lib/store/switch-2d';
   import { TWO_D_INTERNAL_FORCE_LABELS as F2D } from '../../lib/geometry/coordinate-system';
   import { uiStore, EDIT_TOOLS } from '../../lib/store/ui.svelte';
   import { historyStore } from '../../lib/store/history.svelte';
   import { resultsStore } from '../../lib/store/results.svelte';
   import Icon from './Icon.svelte';
+  import { exportRequest } from '../../lib/store/export-request.svelte';
+  import PhoneFileMenu from '../shell/PhoneFileMenu.svelte';
+  import PhonePointerButton from '../shell/PhonePointerButton.svelte';
+  import PhoneViewButton from '../shell/PhoneViewButton.svelte';
   import { runSolve } from '../../lib/actions/solve';
   import { TOOL_KEY_MAP, TOOL_DATA_TAB } from '../../lib/tool-keys';
-  import { saveProject } from '../../lib/store/file';
 
   /**
    * Ribbon toolbar.
@@ -35,7 +37,7 @@
    * labels and scale give way:
    *
    *     ≥ 1500   large icons, a label under every command
-   *     ≥ 1180   smaller icons, labels kept
+   *     ≥ 1240   smaller icons, labels kept (where PRO drops its labels too)
    *     ≥  900   icons only; the group label carries the meaning
    *     <  900   the ribbon yields to the mobile tool strip entirely
    *
@@ -55,6 +57,26 @@
     activeDataTab?: string;
   };
   let { onOpenPanel, activePanel, activeDataTab }: Props = $props();
+
+  /* Basic's exports, the ones its project panel offers, started from the ribbon. */
+  const BASIC_EXPORTS = [
+    { kind: 'report', labelKey: 'export.reportBtn', descKey: 'exportMenu.reportDesc', icon: 'project' },
+    { kind: 'data', labelKey: 'export.resultsBtn', descKey: 'exportMenu.resultsDesc', icon: 'data' },
+    { kind: 'drawings', labelKey: 'export.drawingsBtn', descKey: 'exportMenu.drawingsDesc', icon: 'section' },
+  ] as const;
+  let exportOpen = $state(false);
+  let exportPos = $state({ top: 0, right: 0 });
+  function toggleExport(e: MouseEvent) {
+    if (exportOpen) { exportOpen = false; return; }
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    exportPos = { top: Math.round(r.bottom + 2), right: Math.max(8, Math.round(window.innerWidth - r.right)) };
+    exportOpen = true;
+  }
+  function exportAs(kind: 'report' | 'data' | 'drawings') {
+    exportOpen = false;
+    exportRequest.ask(kind);
+    onOpenPanel('project', { toggle: false });
+  }
 
   type Cmd = {
     id: string;
@@ -209,39 +231,6 @@
          */
         { id: 'move', icon: 'move', labelKey: 'move.title', panel: 'move' },
         { id: 'select', icon: 'select', labelKey: 'ribbon.selection', panel: 'selection' },
-        /*
-         * One button, not two. A pair where one is always lit reads as a
-         * permanent alarm — the accent is for what you are doing now, and
-         * "the view is 2D" is a condition, not an action. The button shows the
-         * mode you would switch TO, which is how a toggle explains itself.
-         */
-        {
-          id: 'dim',
-          icon: () => (threeD ? 'view2d' : 'view3d'),
-          labelKey: () => (threeD ? 'ribbon.view2d' : 'ribbon.view3d'),
-          /*
-           * Going UP is free — a 2D model is a 3D model with one coordinate
-           * at zero. Coming DOWN throws a dimension away, and what to do with
-           * it is a decision only the author can make: flatten everything, or
-           * take the frame on one grid line. So that direction asks, unless
-           * the model is already flat and there is nothing to decide.
-           */
-          action: () => {
-            /*
-             * Coming back up restores the 3D original if this 2D model was cut
-             * or flattened out of one. Without that the trip is one-way: the
-             * button returns to a 3D viewport showing the derived model, and
-             * the structure the user built is gone with no message saying so.
-             */
-            if (!threeD) {
-              if (hasBackup()) restore3D();
-              else uiStore.analysisMode = '3d';
-              return;
-            }
-            if (needsPlaneChoice()) uiStore.switchTo2DPrompt = true;
-            else switchPlain();
-          },
-        },
       ],
     },
     /*
@@ -368,8 +357,8 @@
    * they are also the two that are long — so those two collapse to a single
    * button each that opens the group, and everything else stays flat.
    *
-   * Nine controls: Project, undo, redo, Selection, 2D/3D, Model, Solve,
-   * Advanced, Results. That is the whole application, and it very nearly fits
+   * Nine controls: File, undo, redo, the pointer, Model, Solve, Advanced,
+   * Results and the view. That is the whole application, and it very nearly fits
    * without scrolling at 375 px — see the size variant in the stylesheet.
    *
    * PRO already works this way, which is where the shape comes from.
@@ -431,7 +420,6 @@
 
   /** The phone's row, in order, with the one remaining cluster spliced in. */
   const PHONE_ROW: ({ kind: 'cmd'; cmd: Cmd } | { kind: 'cluster'; cluster: Cluster })[] = $derived([
-    ...cmdsOf('view').map((cmd) => ({ kind: 'cmd' as const, cmd })),
     { kind: 'cmd' as const, cmd: modelCmd },
     ...cmdsOf('analyse').map((cmd) => ({ kind: 'cmd' as const, cmd })),
     { kind: 'cluster' as const, cluster: CLUSTERS[0] },
@@ -544,7 +532,7 @@
      * the wrong place — neither of these edits a table.
      */
     if (cmd.id === 'move') {
-      uiStore.currentTool = uiStore.moveMode === 'nodes' ? 'moveNodes' : 'pan';
+      uiStore.currentTool = uiStore.moveMode === 'nodes' && !uiStore.is3DWorkspace ? 'moveNodes' : 'pan';
     } else if (cmd.id === 'select') {
       uiStore.currentTool = 'select';
     }
@@ -706,8 +694,6 @@
     return false;  // `dim` is a switch, not a state: it never lights up.
   }
 
-  const mod = typeof navigator !== 'undefined' && navigator.platform?.includes('Mac') ? '⌘' : 'Ctrl';
-
   /** Keyboard shortcuts the application already listens for (lib/tool-keys.ts). */
   const KEYS: Record<string, string> = { ...TOOL_KEY_MAP, solve: 'Enter' };
 
@@ -760,8 +746,8 @@
   {#if narrow}
     <!--
       The phone row. Nine controls, no group captions, no horizontal scroll to
-      reach anything: Project, undo, redo, Selection, 2D/3D, Model, Solve,
-      Advanced, Results.
+      reach anything: File, undo, redo, the pointer, Model, Solve,
+      Advanced, Results and the view.
     -->
     <div class="rb-row rb-row-phone">
       <!--
@@ -772,14 +758,20 @@
         touch screen, where a mis-tap places a node.
       -->
       <div class="rb-quick" data-testid="rb-quick">
-        <button
-          class="rb-quick-btn"
-          class:active={activePanel === 'project'}
-          onclick={() => { onOpenPanel('project'); openCluster = null; }}
-          title={t('ribbon.project')}
-          aria-label={t('ribbon.project')}
-          data-testid="hdr-project"
-        ><Icon name="project" size={21} /></button>
+        <PhoneFileMenu pro={false} onProject={() => { onOpenPanel('project'); openCluster = null; }} onNew={() => onOpenPanel(null)}>
+          {#snippet trigger({ open, toggle, label })}
+            <button
+              class="rb-quick-btn"
+              class:active={open || activePanel === 'project'}
+              onclick={(e) => { openCluster = null; toggle(e); }}
+              title={label}
+              aria-label={label}
+              aria-haspopup="menu"
+              aria-expanded={open}
+              data-testid="hdr-project"
+            ><Icon name="bars" size={20} /></button>
+          {/snippet}
+        </PhoneFileMenu>
         <button
           class="rb-quick-btn"
           onclick={() => historyStore.undo()}
@@ -796,6 +788,7 @@
         ><Icon name="redo" size={19} /></button>
       </div>
 
+      <PhonePointerButton moveNodes={!threeD} testid="rb" onSelect={() => { openCluster = null; onOpenPanel('selection', { toggle: false }); }} />
       {#each PHONE_ROW as item (item.kind === 'cmd' ? item.cmd.id : item.cluster.id)}
         {#if item.kind === 'cmd'}
           {@render cmdButton(item.cmd, false)}
@@ -815,6 +808,7 @@
           </button>
         {/if}
       {/each}
+      <PhoneViewButton space={threeD} testid="rb" />
     </div>
 
     {#if openCluster}
@@ -847,55 +841,6 @@
     {/if}
   {:else}
   <div class="rb-row">
-    <!--
-      Document-level commands, in their own box before the first group.
-      ─────────────────────────────────────────────────────────────────
-      Project, Save, Undo and Redo do not act on the model in front of you —
-      they act on WHICH model you have. Filing them under a group heading would
-      misstate their scope, and scattering them (two in the title bar, three at
-      the far right) made the most consequential commands the hardest to find.
-
-      Two rows of two, not a row of four: at ribbon height a single row of small
-      square buttons reads as a strip of unrelated glyphs, while a 2×2 block
-      reads as one control with the document pair above and the history pair
-      below. It also costs half the width, which the groups want.
-    -->
-    <div class="rb-quick" data-testid="rb-quick">
-      <div class="rb-quick-row">
-        <button
-          class="rb-quick-btn"
-          class:active={activePanel === 'project'}
-          onclick={() => onOpenPanel('project')}
-          title={t('ribbon.project')}
-          aria-label={t('ribbon.project')}
-          data-testid="hdr-project"
-        ><Icon name="project" size={21} /></button>
-        <button
-          class="rb-quick-btn"
-          onclick={() => saveProject()}
-          title="{t('project.saveTab')} ({mod}+S)"
-          aria-label={t('project.saveTab')}
-          data-testid="rb-save"
-        ><Icon name="save" size={21} /></button>
-      </div>
-      <div class="rb-quick-row">
-        <button
-          class="rb-quick-btn"
-          onclick={() => historyStore.undo()}
-          disabled={!historyStore.canUndo}
-          title="{t('toolbar.undo')} ({mod}+Z)"
-          aria-label={t('toolbar.undo')}
-        ><Icon name="undo" size={16} /></button>
-        <button
-          class="rb-quick-btn"
-          onclick={() => historyStore.redo()}
-          disabled={!historyStore.canRedo}
-          title="{t('toolbar.redo')} ({mod}+Y)"
-          aria-label={t('toolbar.redo')}
-        ><Icon name="redo" size={16} /></button>
-      </div>
-    </div>
-
     {#each GROUPS as g (g.id)}
       <section class="rb-group" data-group={g.id} aria-label={t(g.labelKey)}>
         <div class="rb-cmds">
@@ -908,9 +853,31 @@
     {/each}
 
     <div class="rb-spacer"></div>
+    <section class="rb-group rb-export">
+      <div class="rb-cmds">
+        <button class="rb-cmd" class:active={exportOpen} aria-haspopup="menu" aria-expanded={exportOpen} onclick={toggleExport} data-testid="rb-export" title={t('proRibbon.export')}>
+          <span class="rb-icon"><Icon name="export" /></span>
+          <span class="rb-label">{t('proRibbon.export')}&nbsp;▾</span>
+        </button>
+      </div>
+      <p class="rb-group-label">{t('proRibbon.export')}</p>
+    </section>
   </div>
   {/if}
 </div>
+
+{#if exportOpen}
+  <div class="rb-export-list" role="menu" aria-label={t('proRibbon.export')} style:top="{exportPos.top}px" style:right="{exportPos.right}px" data-testid="rb-export-list">
+    {#each BASIC_EXPORTS as x (x.kind)}
+      <button class="rb-export-item" role="menuitem" onclick={() => exportAs(x.kind)} data-testid="rb-export-{x.kind}">
+        <span class="rb-icon"><Icon name={x.icon} /></span>
+        <span class="rb-export-text"><span class="rb-export-name">{t(x.labelKey)}</span><span class="rb-export-desc">{t(x.descKey)}</span></span>
+      </button>
+    {/each}
+  </div>
+{/if}
+
+<svelte:window onpointerdown={(e) => { if (exportOpen && !(e.target as Element).closest?.('.rb-export, .rb-export-list')) exportOpen = false; }} onkeydown={(e) => { if (exportOpen && e.key === 'Escape') exportOpen = false; }} />
 
 <style>
   .ribbon {
@@ -1069,6 +1036,13 @@
   }
 
   .rb-spacer { flex: 1; min-width: 0.5rem; }
+  .rb-export { border-left: 1px solid var(--st-hair); }
+  .rb-export-list { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 2px; width: 20rem; padding: 4px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 6px; box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6); }
+  .rb-export-item { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border: none; border-radius: 4px; background: none; color: var(--st-text-2); font: inherit; text-align: left; cursor: pointer; }
+  .rb-export-item:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .rb-export-text { display: flex; flex-direction: column; gap: 1px; }
+  .rb-export-name { font-size: 0.8rem; font-weight: 600; color: var(--st-text); }
+  .rb-export-desc { font-size: 0.75rem; line-height: 1.3; color: var(--st-text-3); }
 
   /*
      Boxed off, ahead of the first group, with the same rule the groups use
@@ -1112,24 +1086,6 @@
     flex: none;
   }
 
-  /* The grid places the four cells; the rows are transparent wrappers. */
-  .rb-quick-row {
-    display: contents;
-  }
-
-  /*
-     The document pair carries the dividers; history sits plain beneath it.
-     `--st-hair-strong` rather than `--st-hair`: the group separators run the
-     ribbon's full height, so they read at a low alpha — these are short
-     segments and disappear at the same value.
-
-     With `display: contents` the rows vanish from the box model but remain in
-     the DOM, so the rules are still addressed through them — `:nth-child` on
-     the buttons would count within each row and hit both.
-  */
-  .rb-quick-row:first-child .rb-quick-btn { border-bottom: 1px solid var(--st-hair-strong); }
-  .rb-quick-row:first-child .rb-quick-btn:first-child { border-right: 1px solid var(--st-hair-strong); }
-
 
   .rb-quick-btn {
     display: flex;
@@ -1160,7 +1116,7 @@
     .rb-group { padding: 0 0.45rem 0.2rem; }
   }
 
-  @media (max-width: 1180px) {
+  @media (max-width: 1240px) {
     .rb-label { display: none; }
     .rb-cmd { min-width: 34px; padding: 0.35rem 0.3rem; }
     .rb-group { padding: 0 0.35rem 0.2rem; }
@@ -1171,13 +1127,21 @@
      than the scale. See `PHONE_ROW` in the script for why: seventeen commands
      laid flat are 748 px of content in a 375 px row, so the interface becomes
      the swipe. Two long groups collapse to one button each and the row holds
-     nine controls — Project, undo, redo, Selection, 2D/3D, Model, Solve,
-     Advanced, Results.
+     nine controls — File, undo, redo, the pointer, Model, Solve,
+     Advanced, Results and the view.
 
      Nine × 44 px is 396 px, so at 375 px the row still gives up about 20 px to
      a scroll and at 390 px and above it fits outright. Twenty pixels and four
      hundred and sixty are not the same problem.
      ────────────────────────────────────────────────────────────────── */
+  @media (min-width: 768px) {
+    .ribbon { height: calc(var(--st-ribbon-body-h) + 1px); }
+    .rb-row { height: 100%; padding-top: 0.2rem; }
+    .rb-cmd { padding-top: 0.18rem; padding-bottom: 0.18rem; }
+    .rb-group { padding-bottom: 0.15rem; }
+    .rb-group-label { margin-top: 0.15rem; }
+  }
+
   @media (max-width: 767px) {
     /*
        Nine slots that share the width, whatever the width is.
@@ -1198,6 +1162,8 @@
        along a row is least sensitive to.
     */
     .rb-row-phone {
+      /* Nine equal slots, as PRO's bar (`App.svelte`); the 3 px are the document trio's rule and margin. */
+      --slot: calc((100% - 3px) / 9);
       display: flex;
       align-items: stretch;
       gap: 0;
@@ -1215,8 +1181,10 @@
        content — without it the icons hold the row at its natural width and the
        whole arrangement silently goes back to scrolling.
     */
+    .rb-row-phone > :global(.ppb), .rb-row-phone > :global(.pvb) { flex: 0 0 var(--slot); }
+    .rb-row-phone > :global(.pvb) { margin-left: auto; }
     .rb-row-phone .rb-cmd {
-      flex: 1 1 0;
+      flex: 0 0 var(--slot);
       min-width: 0;
       min-height: 44px;
       padding: 0;
@@ -1230,7 +1198,7 @@
        so it stays in step if the row ever gains or loses a control.
     */
     .rb-row-phone .rb-quick {
-      flex: 3 1 0;
+      flex: 0 0 calc(var(--slot) * 3);
       min-width: 0;
       display: flex;
       margin: 0 2px 0 0;

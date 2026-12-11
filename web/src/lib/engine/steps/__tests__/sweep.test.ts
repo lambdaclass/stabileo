@@ -10,6 +10,7 @@
  * drawn backwards next to a fixed end, a truss with an odd number of panels.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
+import { yieldToEventLoop } from '../../../../__tests__/worker-yield';
 import katex from 'katex';
 import { MemberLoadIntervalError } from '../../member-span-loads';
 import { narrowTex, NARROW_LEVELS } from '../narrow-tex';
@@ -517,6 +518,7 @@ describe('every explained method, everywhere it applies', () => {
     const failures: string[] = [];
     for (const name of fixtureNames2D()) {
       if (INTENTIONALLY_UNSOLVABLE.has(name)) continue;
+      await yieldToEventLoop();
       modelStore.clear();
       await modelStore.loadExample(name);
       runAll(name, tally, failures);
@@ -531,9 +533,9 @@ describe('every explained method, everywhere it applies', () => {
     ['continuous beams', 1, 120, continuousBeam], ['frames', 1, 40, frame], ['frames', 41, 80, frame], ['trusses', 1, 60, truss],
   ];
   for (const [family, first, last, build] of families) {
-    it(`on generated ${family} ${first} to ${last}`, () => {
+    it(`on generated ${family} ${first} to ${last}`, async () => {
       const failures: string[] = [];
-      for (let seed = first; seed <= last; seed++) { build(seed); runAll(`${family}#${seed}`, generated, failures); }
+      for (let seed = first; seed <= last; seed++) { await yieldToEventLoop(); build(seed); runAll(`${family}#${seed}`, generated, failures); }
       expect(failures.slice(0, 40)).toEqual([]);
     }, 600_000);
   }
@@ -556,4 +558,59 @@ it('known wrong result: #2223 — beam 22 influence zones refuse visibly without
   expect(contents.compare).toEqual([]);
   expect(contents.numbers).toEqual([]);
   expect(problems(method, doc, {})).toEqual([]);
+});
+
+it('known wrong result: #1927 — each course example leaves its matrix comparison on the final step', async () => {
+  const references: Record<string, [string, string[]]> = {
+    "threeMoments": ["steps.m.threeMoments.compareCaption", ["M_{A}", "R_{D}"]],
+    "crossBeams": ["steps.m.crossBeams.compareCaption", ["\\hat M_{AB}", "R_{D}"]],
+    "displacement": ["steps.frames.compare.caption", ["M_{AB}", "u_{x,B}"]],
+    "crossNoSway": ["steps.frames.compare.caption", ["M_{AB}", "M_{D}"]],
+    "crossSway": ["steps.frames.compare.caption", ["M_{AB}", "u_{x,B}"]],
+    "slopeDeflection": ["steps.frames.compare.caption", ["M_{AB}", "u_{x,B}"]],
+    "joints": ["steps.trusses.compareCaption", ["N_{\\mathrm{AB}}", "R_{\\mathrm{E}z}"]],
+    "sections": ["steps.trusses.compareCaption", ["N_{\\mathrm{FC}}", "R_{\\mathrm{E}z}"]],
+    "compatibility": ["steps.trusses.compareCaption", ["u_{x,\\mathrm{B}}", "R_{\\mathrm{E}z}"]],
+    "doubleIntegration": ["steps.common.compareExact", ["v_{A}", "R_{B}"]],
+    "momentArea": ["steps.common.compareExact", ["v_{A}", "R_{B}"]],
+    "virtualWork": ["steps.common.compareExact", ["\\delta_{B}"]],
+    "castigliano": ["steps.common.compareExact", ["X_{3} = R_{x,A}", "M_{CD}"]],
+    "cuts": ["steps.common.compare", ["N_{\\mathrm{AB}}(0)", "M_{\\mathrm{DC}}(4)"]],
+    "influenceLine": ["steps.common.compareExact", ["M_{max}", "M_{min}"]],
+    "so-pdelta-phi": ["course.second-order.doc.compare.caption.phi", ["u_{B}", "M_{CD}"]],
+    "so-pdelta-kg": ["course.second-order.doc.compare.caption.same", ["u_{B}", "M_{CD}"]],
+    "so-buckling-phi": ["course.second-order.doc.bk.compare.phi", ["\\lambda_1", "\\lambda_3"]],
+    "so-buckling-kg": ["course.second-order.doc.bk.compare.consistent", ["\\lambda_1", "\\lambda_3"]],
+    "plasticKinematic": ["course.plastic.doc.compareNote", ["\\lambda_c"]],
+    "plasticStatic": ["course.plastic.doc.compareNote", ["\\lambda_c"]],
+    "sdof": ["course.dynamics.sdof.engine.diff", ["\\omega", "u(3.55\\ \\text{s})"]],
+    "mdofModal": ["course.dynamics.mdof.eig.engineCheckCaption", ["f_{1}", "f_{6}"]],
+    "massDiscretization": ["course.dynamics.mdof.eig.engineCheckCaption", ["f_{1}", "f_{2}"]],
+  };
+  const built = allMethods().filter(m => !m.wizard && m.build);
+  expect(Object.keys(references).filter(id => !built.some(m => m.id === id))).toEqual([]);
+  for (const method of built) {
+    await modelStore.loadExample(method.example);
+    const ctx = context()!;
+    const doc = method.build!(ctx);
+    const cmp = doc.steps.at(-1)?.blocks.filter(block => block.kind === 'compare').at(-1);
+    const [caption, rows] = references[method.id]!;
+    expect(cmp?.caption?.key, method.id).toBe(caption);
+    expect(cmp?.rows.map(r => r.label), method.id).toEqual(expect.arrayContaining(rows));
+    expect(cmp?.rows.every(r => Number.isFinite(r.matrix)), method.id).toBe(true);
+  }
+});
+
+it('known wrong result: #1927 — an unavailable plastic solver reports initialization for both teaching methods', async () => {
+  const engine = await import('../../wasm-solver');
+  const { vi } = await import('vitest');
+  const unavailable = vi.spyOn(engine, 'plasticLimit2D').mockImplementation(() => { throw new engine.PlasticSolverUnavailable(); });
+  try {
+    for (const id of ['plasticStatic', 'plasticKinematic']) {
+      const method = allMethods().find(m => m.id === id);
+      expect(method, id).toBeDefined();
+      await modelStore.loadExample(method!.example);
+      expect(method!.applies(context()!)).toEqual({ ok: false, reason: { key: 'pro.wasmNotReady' } });
+    }
+  } finally { unavailable.mockRestore(); }
 });

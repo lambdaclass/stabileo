@@ -78,7 +78,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Une fois le modèle calculé, chaque poteau reprend une réaction verticale de 90 kN et l'équilibre global est exactement vérifié : ΣRz = 180 kN = q·L. Le moment déterminant de la poutre est Mu = 80,8 kN·m à mi-portée. La vérification en flexion selon CIRSOC 201 de la poutre de 25×40 avec 3Ø16 donne une capacité φMn = 73,3 kN·m : la poutre n'est donc pas conforme."
+      "t": "Une fois le modèle calculé, chaque poteau reprend une réaction verticale de 90 kN et l’équilibre des forces verticales est exactement vérifié : ΣRz = 180 kN = q·L. Le moment déterminant de la poutre est Mu = 80,8 kN·m à mi-portée. La vérification en flexion selon CIRSOC 201 de la poutre de 25×40 avec 3Ø16 donne une capacité φMn = 73,3 kN·m : la poutre n'est donc pas conforme."
     },
     {"k": "img", "base": "blog/determinism-portal", "w": 1600, "h": 1000, "alt": "Stabileo Basic avec un portique en béton armé de 6 m de portée et 4 m de haut, encastré en pied, résolu sous 30 kN/m sur la poutre. Le diagramme des moments fléchissants indique 80,8 kN·m à mi-travée, −54,2 kN·m aux extrémités de la poutre et 27,0 kN·m en pied de poteau.", "caption": "Le portique de cette section dans Stabileo (H-21, poteaux 30×30, poutre 25×40) : le solveur donne le moment de 80,8 kN·m à mi-travée cité plus haut."},
     {
@@ -136,7 +136,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Une modification architecturale supprime un poteau intérieur du rez-de-chaussée. L'action d'édition le supprime avec une validation de l'intégrité structurelle, et le modèle est recalculé ; l'équilibre global est vérifié avant et après (ΣRz = 1500 kN). Les poutres qui s'appuyaient sur ce poteau franchissent désormais 10 m et, avec les poutres alignées au-dessus d'elles, reprennent l'appui perdu. Six poutres dépassent S/R = 1."
+      "t": "Une modification architecturale supprime un poteau intérieur du rez-de-chaussée. L'action d'édition le supprime avec une validation de l'intégrité structurelle, et le modèle est recalculé ; l’équilibre des forces verticales est vérifié avant et après (ΣRz = 1500 kN). Les poutres qui s'appuyaient sur ce poteau franchissent désormais 10 m et, avec les poutres alignées au-dessus d'elles, reprennent l'appui perdu. Six poutres dépassent S/R = 1."
     },
     {
       "k": "table",
@@ -219,7 +219,7 @@ const body: PostBody = {
         "Équilibre global : ΣR = P, quels que soient la géométrie, les matériaux ou les appuis.",
         "Symétrie de la matrice de rigidité : K = Kᵀ par construction.",
         "Caractère défini positif de K pour toute structure sans mécanisme.",
-        "Invariance par transformation de corps rigide : translater ou faire tourner un modèle ne modifie pas les efforts internes."
+        "Si la géométrie, les axes de section, les charges et les directions d’appui tournent ensemble, les forces et moments coïncident dans les axes locaux correspondants. Une translation rigide les conserve aussi."
       ]
     },
     {

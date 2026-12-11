@@ -7,16 +7,16 @@
 engine/src/certify/reassembly/mod.rs: if e.starts_with("out of scope") || e.starts_with("unsupported") {
 engine/src/certify/reassembly/mod.rs: } else if e.starts_with("a load acts on") {
 engine/src/certify/reassembly/mod.rs: Err(reason) if reason.starts_with("a load acts on") => return EndToEnd::Failed { reason },
-web/src/lib/engine/plastic-collapse.ts: if (/mechanism|singular|instab/i.test(msg)) { if (closeUnloading()) continue; isMechanism = true; break; }
+web/src/lib/engine/plastic-collapse.ts: return /mechanism|singular|instab/i.test(error instanceof Error ? error.message : String(error));
 web/src/lib/listings/listing.ts: if (c.failingOnly && r[statusKey] !== undefined && !/fail|no verifica|não verifica/i.test(String(r[statusKey]))) return false;
 
 ## Classifies nightly or metamorphic findings by message text: a wording change files a refusal under another kind. The classifier is to key on codes.
 engine/src/metamorphic/compare.rs: if d.labels[k].starts_with("refusal:") { rep.refusals += 1 } else { rep.values += 1 }
-.github/scripts/nightly-findings.cjs: .replace(/^.*?original solved but transformed model failed:\s*/i, '')
-.github/scripts/nightly-findings.cjs: .replace(/failed to solve case\s+['"][^'"]+['"]:\s*/gi, '');
-.github/scripts/nightly-findings.cjs: const refusal = check === 'metamorphic' && /original solved but transformed model failed:/i.test(raw);
-.github/scripts/nightly-findings.cjs: const input = check === 'metamorphic' && !/^original solved but transformed model failed:/i.test(raw) ? String(raw).replace(/^[^:]+:\s*/, '') : raw;
-.github/scripts/nightly-findings.cjs: Array.isArray(d?.why) ? d.why.filter(message => !/^(?:(?:opensees|reference) kappa=\S+|code_aster solves it \(NPREC=\d+ singularity check passed\))$/.test(message)) :
+.github/scripts/nightly-defects.cjs: .replace(/^.*?original solved but transformed model failed:\s*/i, '')
+.github/scripts/nightly-defects.cjs: .replace(/failed to solve case\s+['"][^'"]+['"]:\s*/gi, '');
+.github/scripts/nightly-defects.cjs: const refusal = check === 'metamorphic' && /original solved but transformed model failed:/i.test(raw);
+.github/scripts/nightly-defects.cjs: const input = check === 'metamorphic' && !/^original solved but transformed model failed:/i.test(raw) ? String(raw).replace(/^[^:]+:\s*/, '') : raw;
+.github/scripts/nightly-defects.cjs: Array.isArray(d?.why) ? d.why.filter(message => !/^(?:(?:opensees|reference) kappa=\S+|code_aster solves it \(NPREC=\d+ singularity check passed\))$/.test(message)) :
 
 ## Picks the reinforcement the design search enlarges, or the clause shown, from an engine check category label: a wording change makes the search or the clause miss; the verdict still comes from the checks.
 web/src/lib/engine/design/candidate-enumerate-beam.ts: if (cat.startsWith('Bottom Span') || cat.startsWith('Min steel')) want.add('span');
@@ -63,8 +63,13 @@ web/src/lib/engine/known-issue-message.ts: const modes = [...d.message.matchAll(
 web/src/lib/engine/live-calc.ts: return lc.includes('mecanismo') || lc.includes('hipostática') || lc.includes('singular') || lc.includes('inestable')
 web/src/lib/engine/live-calc.ts: || lc.includes('mechanism') || lc.includes('hypostatic') || lc.includes('unstable');
 web/src/lib/engine/verification-service.ts: if (steps[steps.length - 1]?.startsWith('=== Resultado global')) steps[steps.length - 1] = steelResultLine(overallStatus);
-web/src/lib/i18n/engine-text.ts: for (const [en, key] of ENGINE_SENTENCES) if (out.includes(en)) out = out.split(en).join(tAt(key, i18n.locale));
+web/src/lib/i18n/engine-text.ts: const axialJoint = AXIAL_JOINT_REASON.exec(original);
+web/src/lib/i18n/engine-text.ts: const frameSwing = FRAME_SWING_REASON.exec(original);
+web/src/lib/i18n/engine-text.ts: const constraintRank = CONSTRAINT_RANK_REASON.exec(original);
+web/src/lib/i18n/engine-text.ts: if ((key === REDUCED_STIFFNESS_RANK && translatedRank) || !out.includes(en)) continue;
 web/src/lib/i18n/engine-text.ts: out = out.replace(/Non-finite number \((NaN|Infinity|-Infinity)\) at (\S+)/g, (_, value: string, path: string) =>
+web/src/lib/i18n/engine-text.ts: out = out.replace(UNKNOWN_FIELD, (_, prefix: string | undefined, path: string, allowed: string | undefined, empty: string | undefined, line: string | undefined, column: string | undefined) => {
+web/src/lib/i18n/engine-text.ts: out = out.replace(INVALID_FIELD, (_, prefix: string | undefined, path: string, line: string | undefined, column: string | undefined) =>
 web/src/lib/i18n/engine-text.ts: const known = SELF_CHECK_REASONS.find(([pattern]) => pattern.test(reason));
 
 ## Matches an i18n key, a code prefix, an enum value or the JSON payload of a structured refusal carried in a message-named field, or a prefix shared through one constant with its producer: not prose.
@@ -82,7 +87,7 @@ web/src/components/tools/ModelTool.svelte: {#if outcome?.status === 'ok' && outc
 web/src/components/tools/ModelTool.svelte: {#if outcome.notes.includes('elasticShear')}<p class="fine" data-testid="elastic-shear-note">{te('note.elasticShear')}</p>{/if}
 web/src/lib/cad/diagnostics.ts: .filter((w) => w.message.startsWith('beamEndsFloating:'))
 web/src/lib/cad/parse.ts: if (doc.warnings.includes('parseError')) return 'parseError';
-web/src/lib/engine/codes/argentina/cirsoc301.ts: if (legacy && r.notEvaluatedMessage?.key.startsWith('c301.refuse.end')) {
+web/src/lib/engine/codes/argentina/cirsoc301.ts: if (legacy && /^(c301|a360)\.refuse\.end/.test(r.notEvaluatedMessage?.key ?? '')) {
 web/src/lib/engine/containment-error.ts: const data = JSON.parse(text.slice(text.indexOf('{')));
 web/src/lib/engine/design/candidate-search.ts: if (truncated && !limiting.includes('searchBudget')) limiting.push('searchBudget');
 web/src/lib/engine/design/candidate-search.ts: limiting: limiting.includes(bound) ? limiting : [bound, ...limiting.filter((l) => l !== 'searchBudget')],
@@ -129,21 +134,28 @@ web/scripts/translation-gate.ts: return /<meta\s+name="robots"\s+content="noinde
 engine/src/certify/finite.rs: .filter(|(p, x)| !(*x == f64::INFINITY && DOCUMENTED_INFINITE.iter().any(|f| p.ends_with(&format!(".{f}")))))
 engine/src/postprocess/cirsoc301_check.rs: let long = cond.ends_with("Long");
 engine/src/postprocess/cirsoc301_check.rs: let a_case = cond.starts_with("e5a");
+engine/src/postprocess/cirsoc301_check.rs: if let Some(rest) = k.strip_prefix("c301.") {
+engine/src/postprocess/cirsoc301_check.rs: if let Some(rest) = m.key.strip_prefix("c301.") {
 engine/src/postprocess/combinations.rs: first.strip_prefix("$.").unwrap_or(first)
 engine/src/result_sites/mod.rs: if DIAGNOSTIC_KEYS.contains(&key) { mode |= COLLECT }
+engine/src/bin/stabileo_ida.rs: if lower.ends_with(".lock") {
+engine/src/bin/stabileo_ida.rs: if fname.starts_with(".stabileo-idprobe-") || (fname.starts_with('.') && fname.contains(".tmp.")) {
+engine/src/bin/stabileo_ida.rs: if fname.starts_with(".stabileo-idprobe-") || (fname.starts_with('.') && fname.contains(".tmp.")) {
+engine/src/bin/stabileo_ida.rs: if !allow_v4_companion && lower.contains(".v4pair-") {
+engine/src/bin/stabileo_ida.rs: .strip_suffix("st")
 web/src/components/research/andreassen2011/TopoptPage.svelte: if (!/^[a-f0-9]{64}$/.test(manifest.build_id)) throw Error(s.failed);
 web/src/components/research/pastrana2026/FormPage.svelte: <p>{s.formPositionError}: <Sci value={Math.max(...validation.checks.filter(c => c.metric.startsWith('jax_fdm positions')).map(c => c.observed))} /> m;
 web/src/components/research/pastrana2026/FormPage.svelte: {s.formForceError}: <Sci value={Math.max(...validation.checks.filter(c => c.metric.startsWith('jax_fdm tension')).map(c => c.observed))} /> kN.</p>
+web/src/components/research/vella2024/SnapChecks.svelte: const page = (source: string) => source.replace(/^arXiv:2312\.13908v2 /, '').replace(/, read off the figure.*$/, '');
 web/src/lib/cad/draft.ts: if (/replicated across all/i.test(line)) return true;
 web/src/lib/engine/model-sanity.ts: if (typeof v === 'number' && /node/i.test(key)) out.push(v);
-web/src/lib/excel-import/parse.ts: const wantsNode = type.startsWith('nodal');
 web/src/lib/export/containment.ts: return [...html.matchAll(WARNING_SECTION)].flatMap(([section]) => [...section.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map(m => unescape(m[1]!)));
 web/src/lib/export/containment.ts: const body = /<body\b[^>]*>/i.exec(html);
 web/src/lib/export/provenance-attach.ts: const i = html.lastIndexOf('</body>');
 web/src/lib/export/report-docx.ts: CLASS_TONE.find(([re]) => re.test(cls))?.[1] ?? (/border:\s*2px solid/i.test(style) ? 'warn' : undefined);
 web/src/lib/export/report-docx.ts: const tex = /<annotation encoding="application\/x-tex">([\s\S]*?)<\/annotation>/.exec(markup)?.[1];
 web/src/lib/export/report-formats.ts: .replace(/<span class="katex-mathml">[\s\S]*?<\/math><\/span>/gi, '')
-web/scripts/check-research-route-size.mjs: return code.replaceAll("new URL('../wasm/dedaliano_engine_bg.wasm', import.meta.url)", "new URL('data:application/wasm;base64,AGFzbQEAAAA=')");
+web/scripts/build-route-artifact.mjs: return code.replaceAll("new URL('../wasm/dedaliano_engine_bg.wasm', import.meta.url)", "new URL('data:application/wasm;base64,AGFzbQEAAAA=')");
 web/scripts/gen-result-sites.mjs: for (const file of program.getSourceFiles().filter(f => sources.includes(f.fileName))) visit(file)
 web/scripts/prerender.ts: if (!/<script type="module"[^>]*src=/.test(head)) {
 web/scripts/research-cargo-notices.mjs: if (pkg.license.includes('Unicode-3.0')) needed.push(/^LICENSE-UNICODE$/i);
@@ -156,14 +168,10 @@ scripts/verification-metrics.py: return analysis == "static" and "linear static"
 .github/scripts/cadence-reports.cjs: if (!['success', 'failure'].includes(j.conclusion)) continue;
 .github/scripts/nightly-findings.cjs: if (!dry) for (const name of new Set(['safety', 'nightly-finding', ...[...findings.values()].map(g => g.cause.kind).filter(k => ['invariance-refusal', 'wrong-result-candidate'].includes(k))])) {
 .github/scripts/nightly-findings.cjs: const labels = ['safety', 'nightly-finding', ...(['invariance-refusal', 'wrong-result-candidate'].includes(cause.kind) ? [cause.kind] : [])];
-.github/scripts/nightly-findings.cjs: const exactIssue = marker => issues.find(i => !i.pull_request && i.body?.includes(marker));
-.github/scripts/nightly-findings.cjs: issues.find(i => !i.pull_request && !claimedIssues.has(i.number) && !i.body?.includes(ADOPTED) && legacyMarkers.some(m => i.body?.includes(m)));
-.github/scripts/nightly-findings.cjs: if (!existing.body.includes(occurrence) && !comments.some(c => c.body?.includes(occurrence))) {
 .github/scripts/verification-alert.cjs: `${HELD}: ${body.replace(/^Green again: /, '').replace(/ Closing\.$/, '')} The failures above may be real findings that ` +
 
 ## Redacts the user's own API key from a provider error before it is shown: nothing is decided from the wording.
 web/src/lib/ai/providers/types.ts: if (apiKey && err.message.includes(apiKey.slice(0, 12))) return new AiProviderError(err.kind, err.status);
-.github/scripts/nightly-findings.cjs: if (!existing.body.includes(marker)) {
 
 ## Parses Rust declarations, attributes and bindings for benchmark assertion coverage; every matched value is Rust source, not an engine message.
 scripts/benchmark-gate.py: if re.search(r'\bfn\s+$', text[:match.start()]):
@@ -184,3 +192,18 @@ web/src/lib/api/error-text.ts: if (message === 'is too large') return t('account
 
 ## The issue tag is declared test metadata shared by web skips and Rust ignores.
 scripts/check-agent-mistakes.mjs: return annotation?.match(issueTag)?.[1];
+web/src/lib/i18n/engine-text.ts: out = out.replace(CONFLICTING_CONSTRAINTS, (_whole, dof: string, node: string, n: string) => fill('svc.engine.conflictingConstraints', { dof, node, n }, translate));
+web/src/lib/sheets/layers.ts: const arm = /^ST-ARM-(.+)-Ø(\d+)$/.exec(name);
+web/src/lib/sheets/layers.ts: const arm = /^ST-ARM-(.+)-Ø(\d+)$/.exec(name);
+
+## Decodes historical nightly artifact categories from libFuzzer filenames, which are the producer's structured tags.
+.github/scripts/nightly-defects.cjs: const artifact = fuzz ? FUZZ_ARTIFACT.exec(String(input).trim()) : null;
+.github/scripts/nightly-defects.cjs: return check === 'fuzz' && code === 'unspecified' && message === 'crash-#';
+scripts/replay-findings.py: if artifact.startswith("slow-unit-") or "slow-unit-" in details:
+scripts/replay-findings.py: artifact.startswith("oom-") and "tmin" not in reduction
+
+## Reads issue report fields and machine markers for the nightly finding lifecycle.
+.github/scripts/nightly-defects.cjs: const titleParts = /^Nightly finding: ([^/]+)\/([^:]+): (.+?)(?: \[[0-9a-f]{12}\])?$/u.exec(title);
+.github/scripts/nightly-defects.cjs: const model = body.match(/^Save as model\.json:\s+```json\n([\s\S]+?)\n```$/m)?.[1];
+.github/scripts/nightly-defects.cjs: const root = body.match(/^Root cause: (.*)$/m)?.[1];
+scripts/replay-findings.py: path = ARTIFACT_PATH_RE.fullmatch(record["path"])

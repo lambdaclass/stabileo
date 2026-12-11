@@ -22,7 +22,6 @@
 
 import { computeEnvelope3D } from './wasm-solver';
 import { envelopeShellStresses } from './shell-combos';
-import { reexpandVariableResults, collapseVariableEnvelope } from './variable-members';
 import { t } from '../i18n';
 import type { AnalysisResults3D, FullEnvelope3D, ShellEnvelopeSource } from './types-3d';
 
@@ -133,6 +132,15 @@ export function envelopeMembers(
   ];
 }
 
+const selections = new WeakMap<FullEnvelope3D, Pick<NamedEnvelope, 'comboIds' | 'caseIds'>>();
+export function envelopeSelection(env: FullEnvelope3D) { return selections.get(env); }
+
+export function completeEnvelopeSelection(available: { cases: ReadonlyMap<number, AnalysisResults3D>; combos: ReadonlyMap<number, AnalysisResults3D> }, env: Pick<NamedEnvelope, 'comboIds' | 'caseIds'>): boolean {
+  const cases = env.caseIds ?? [];
+  const eligible = (set: ReadonlyMap<number, AnalysisResults3D>, id: number) => set.has(id) && !isMagnitudeResult(set.get(id));
+  return env.comboIds.length + cases.length > 0 && env.comboIds.every(id => eligible(available.combos, id)) && cases.every(id => eligible(available.cases, id));
+}
+
 /**
  * The envelope of a set of combinations (and, with `perCase`, load cases), or null when none of them
  * solved. An SRSS or ABS combination named among them is left out (`isMagnitudeCombination`).
@@ -148,19 +156,18 @@ export function envelopeOver(
   const sets = candidates.flatMap((s) => (s.results && !isMagnitudeResult(s.results) ? [{ source: s.source, results: s.results }] : []));
   const results = sets.map((s) => s.results);
   if (results.length === 0) return null;
-  // Members of variable section piece by piece, as the solve took its own envelope
-  // (`variable-members.ts`): the engine's envelope of the members alone drops their pieces.
-  const expanded = results.map(reexpandVariableResults);
-  const exp = expanded.find((x) => x.exp)?.exp;
-  const raw = computeEnvelope3D(expanded.map((x) => x.results));
-  if (!raw) return null;
-  const envelope = collapseVariableEnvelope(raw, exp);
+  const envelope = computeEnvelope3D(results);
+  if (!envelope) return null;
   // The engine's envelope drops shell stresses; they are recombined from the combinations'.
   if (envelope.maxAbsResults3D && results.some((r) => (r.plateStresses?.length ?? 0) > 0 || (r.quadStresses?.length ?? 0) > 0)) {
     const env = envelopeShellStresses(sets);
     envelope.maxAbsResults3D.plateStresses = env.plateStresses;
     envelope.maxAbsResults3D.quadStresses = env.quadStresses;
   }
+  selections.set(envelope, {
+    comboIds: sets.filter(s => s.source.kind === 'combination').map(s => s.source.id),
+    caseIds: sets.filter(s => s.source.kind === 'case').map(s => s.source.id),
+  });
   return envelope;
 }
 

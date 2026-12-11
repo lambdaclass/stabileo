@@ -17,7 +17,7 @@ import type { OtherCode } from '../types';
 const IPE300 = { name: 'IPE 300', profileFamily: 'IPE', a: 53.8e-4, iy: 8356e-8, iz: 603.8e-8, h: 0.3, b: 0.15, tw: 0.0071, tf: 0.0107, j: 20.1e-8, shape: 'I' as const };
 const E = 200_000, FY = 235, L = 4, P = 300;
 
-function column(section: object = IPE300, fy = FY) {
+function column(section: object = IPE300, fy = FY, pull = false, tensionConnection?: object) {
   modelStore.clear();
   const mat = modelStore.addMaterial({ name: 'S', e: E, nu: 0.3, rho: 78.5, fy, fu: 1.5 * fy } as never);
   const sec = modelStore.addSection(section as never);
@@ -31,7 +31,8 @@ function column(section: object = IPE300, fy = FY) {
   for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
   for (const c of [...modelStore.model.loadCases]) modelStore.removeLoadCase(c.id);
   const dead = modelStore.addLoadCase('D', 'D');
-  modelStore.addNodalLoad3D(b, 0, 0, -P, 0, 0, 0, dead);
+  modelStore.addNodalLoad3D(b, 0, 0, pull ? P : -P, 0, 0, 0, dead);
+  if (tensionConnection) modelStore.updateElement(el, { tensionConnection } as never);
   modelStore.addCombination('1.0D', [{ caseId: dead, factor: 1 }]);
   const r = modelStore.solveCombinations3D(false, false, true);
   if (!r || typeof r === 'string') throw new Error(String(r));
@@ -208,17 +209,24 @@ describe('steel members under other codes', () => {
 });
 
 describe('shear across the web', () => {
-  // RHS 200×100×6: webs 2·h·t = 2400 mm², side walls 2·b·t = 1200 mm².
+  // RHS 200×100×6. AISC G4 with B4.1b(d): webs 2·(h − 3t)·t = 2·182·6 = 2184 mm², side walls 2·82·6 = 984 mm².
+  // EN 1993-1-1 6.2.6(3)(f): A·h/(b + h) and A·b/(b + h), in the ratio h/b = 2.
   const RHS = { name: 'RHS 200x100x6', shape: 'RHS', a: 34.6e-4, iy: 1783e-8, iz: 601e-8, h: 0.2, b: 0.1, t: 0.006, j: 1519e-8 };
   const demand = (vy: number, vz: number) => ({ forces: { n: 0, my: 0, mz: 0, vy, vz } }) as never;
 
   it('sends a shear along b against the side walls, not the webs', () => {
     const ctx = { elementId: 1, section: RHS } as never;
-    // Across: 300 kN on 1200 mm² is the same utilisation as 600 kN on the 2400 mm² the checker reads.
-    expect((AISC360.forces!(ctx, demand(300, 0), {}) as { vStrong: number }).vStrong).toBeCloseTo(600e3, 3);
+    // Across: 300 kN on the side walls is the same utilisation as 300·182/82 kN on the webs (AISC), 300·2 (EN).
+    expect((AISC360.forces!(ctx, demand(300, 0), {}) as { vStrong: number }).vStrong).toBeCloseTo(300e3 * 182 / 82, 3);
     expect((EC3.forces!(ctx, demand(300, 0), {}) as { vEd: number }).vEd).toBeCloseTo(600e3, 3);
     // Along the webs it is unchanged.
     expect((AISC360.forces!(ctx, demand(0, 300), {}) as { vStrong: number }).vStrong).toBeCloseTo(300e3, 3);
+  });
+
+  it('takes the webs\' flat depth h − 3t for the AISC shear area of a tube (G4, B4.1b(d))', () => {
+    const p = steelProps(RHS as never) as { Aw: number; AwWeak: number };
+    expect(p.Aw).toBeCloseTo(2 * (0.2 - 0.018) * 0.006, 12);
+    expect(p.AwWeak).toBeCloseTo(2 * (0.1 - 0.018) * 0.006, 12);
   });
 
   it('gives an I its flanges for the shear across the web', () => {
@@ -279,4 +287,24 @@ describe('a shear check with no shear area', () => {
     expect(r!.shearRatio as number).toBeCloseTo(V / vpl, 9);
     expect(r!.unevaluated).toEqual([]);
   });
+});
+
+describe('tension rupture on the net section (AISC D2(b), EN 1993-1-1 6.2.3(2)(b))', () => {
+  const flanges = { kind: 'bolted', connected: 'flanges', diameterMm: 20, holeKind: 'standard', boltsPerLine: 3, lines: 2, pitchMm: 70 };
+  for (const code of [AISC360, EC3] as OtherCode[]) {
+    it(`${code.id}: a hanger with no end connection is not evaluated in tension`, () => {
+      const row = runOtherCode(code, column(IPE300, FY, true)).rows[0]!;
+      expect(row.status).toBe('checked');
+      if (row.status !== 'checked') return;
+      expect(row.reading.unevaluated.some((u) => /^Tension (D2\(b\)|6\.2\.3\(2\)\(b\))/.test(u))).toBe(true);
+      expect(row.reading.pass).toBe(false);
+    });
+    it(`${code.id}: with its bolted ends described, rupture reads the net section`, () => {
+      const row = runOtherCode(code, column(IPE300, FY, true, { i: flanges, j: flanges })).rows[0]!;
+      expect(row.status).toBe('checked');
+      if (row.status !== 'checked') return;
+      expect(row.reading.unevaluated).toEqual([]);
+      expect(row.reading.ratio).toBeGreaterThan(0);
+    });
+  }
 });

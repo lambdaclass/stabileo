@@ -96,6 +96,60 @@ describe('advanced analyses, and which of them the report claims', () => {
     expect(html).not.toMatch(/<h2>[^<]*Advanced/);
   });
 
+  it('says which loads P-Δ and buckling ran on, and prints pushover and the harmonic sweep', () => {
+    const html = generateReportHtml(data({
+      advancedResults: {
+        pdelta: { converged: true, iterations: 3, b2Factor: 1.12, loads: '1.2D+1.6L', imperfection: 0.005 },
+        buckling: { factors: [4.2], loads: 'D' },
+        pushover: { loads: 'Uniform', collapseFactor: 2.345, hinges: 7, mechanism: true },
+        harmonic: { node: 12, direction: 'X', damping: 0.05, peakAmplitude: 0.0123, peakFrequency: 3.21 },
+      },
+      config: cfg(),
+    }));
+    expect(html).toContain('1.2D+1.6L');
+    expect(html).toContain('0.0050');
+    expect(html).toMatch(/Loads: D</);
+    expect(html).toContain('2.345');
+    expect(html).toMatch(/<h3>Pushover<\/h3>/);
+    expect(html).toContain('3.210 Hz');
+    expect(html).toContain('12 (X)');
+  });
+
+  it('prints a small harmonic peak in millimetres with its digits, under the peak sampled frequency', () => {
+    const html = generateReportHtml(data({
+      advancedResults: { harmonic: { node: 3, direction: 'Y', damping: 0.02, peakAmplitude: 0.0000412, peakFrequency: 50 } },
+      config: cfg(),
+    }));
+    expect(html).toContain('0.0412 mm');
+    expect(html).not.toMatch(/0\.0000 m/);
+    expect(html).toContain('Peak sampled frequency');
+    expect(html).not.toContain('f_res');
+  });
+
+  it('records the notional-load direction of P-Δ and the lateral direction of a generated pushover pattern', () => {
+    const run = (dir: 'X' | 'Y') => generateReportHtml(data({
+      advancedResults: {
+        pdelta: { converged: true, iterations: 3, b2Factor: 1.1, loads: 'D', imperfection: 0.005, imperfectionDirection: dir },
+        pushover: { loads: 'Uniform', direction: dir, collapseFactor: 2, hinges: 3, mechanism: true },
+      },
+      config: cfg(),
+    }));
+    const x = run('X'), y = run('Y');
+    expect(x).not.toBe(y);
+    expect(x).toMatch(/0\.0050 \(X\)/);
+    expect(y).toMatch(/0\.0050 \(Y\)/);
+    expect(y).toMatch(/<td>Direction<\/td><td>Y<\/td>/);
+  });
+
+  it('leaves pushover and the harmonic sweep out when deselected', () => {
+    const html = generateReportHtml(data({
+      advancedResults: { pushover: { loads: 'D', hinges: 1, mechanism: false }, harmonic: { node: 1, direction: 'X', damping: 0.05 } },
+      config: cfg({ advancedPicked: { pushover: false, harmonic: false } }),
+    }));
+    expect(html).not.toMatch(/<h3>Pushover/);
+    expect(html).not.toMatch(/<h2>[^<]*Advanced/);
+  });
+
   it('says nothing about an analysis that never ran', () => {
     const html = generateReportHtml(data({ config: cfg() }));
     expect(html).not.toMatch(/<h2>[^<]*Advanced/);

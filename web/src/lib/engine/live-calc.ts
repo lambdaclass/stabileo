@@ -1,5 +1,7 @@
+import { unifiedPlates } from '../features';
+import { hasSettlement, SETTLEMENT_CASE_ID } from './settlement-case';
 import { errorText } from '../utils/error-text';
-import { knownIssueRefusal } from './known-issues';
+import { failureMayBeMechanism, knownIssueRefusal, knownIssueResultDisposition } from './known-issues';
 /**
  * live-calc.ts — Extracted live-calculation logic from App.svelte.
  *
@@ -14,10 +16,13 @@ import { knownIssueRefusal } from './known-issues';
  */
 
 import { noteSolve } from '../telemetry/instrument.svelte';
-import { meshDeferredSlabs, representFootprints } from '../model/building/deferred-slabs';
-import { platesNeedingMesh, preparePlatesForAnalysis } from '../store/physical-plates';
+import { platePreparationError, prepareDeferredSolveSlabs } from '../store/solve-slabs';
+import { ensurePhysicalModel } from '../store/plates-from-shells';
+import { physicalPlates, platesNeedingMesh, preparePlatesForAnalysis, preparePlatesForAnalysisAsync } from '../store/physical-plates';
 import { noteBaseSolveInput } from '../store/result-provenance';
-import { floorLoadBlockMessage, syncDefinedLoadsForAnalysis } from '../store/defined-loads';
+import { syncDefinedLoadsForAnalysis } from '../store/defined-loads';
+import { analysisBlockMessage } from '../store/analysis-blocks';
+import { syncSubgradeSprings } from '../model/building/subgrade';
 import { spectralOrSay } from '../actions/solve';
 import { nodesOnMembers } from './nodes-on-members';
 import { localizeEngineText } from '../i18n/engine-text';
@@ -32,11 +37,16 @@ import { initSolver, isWasmReady, combineResults3D } from './wasm-solver';
 import { computeGoverning2D, computeGoverning3D } from './governing-case';
 import { hasNonlinearBehaviour } from './member-behaviour';
 import { allLoadsResult3D } from './shell-combos';
-import { markAllLoads } from './solver-service';
+import { certifiableInputOf, hasLoadCarrying3D, markAllLoads } from './solver-service';
 import { singleSolveFactors } from './case-effects';
-import { reportSolverDiagnostics, reportModelDiagnostics } from './solve-diagnostics';
+import { reportManualSolveDiagnostics, reportModelDiagnostics } from './solve-diagnostics';
 import { solveForEdu } from '../../components/edu/edu-solver';
 import { hasInvalid2DDisplacements, hasInvalid3DDisplacements } from '../geometry/coordinate-system';
+import { solveProgress, type SolvePhase } from '../store/solve-progress.svelte';
+import { reviewCount } from '../pro/diagnostics-list';
+import { onCaseSolved } from './solver-pool';
+import { captureSolveSteps, onSolveStep } from './solve-steps';
+import { trackLiveSolve } from './live-calc-state';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
@@ -111,13 +121,20 @@ export function lastSolveFailure(): string | null {
  * @param axisConvention3D  Current 3D axis convention string
  * @param prevDiagram  Diagram type the user was viewing before clear() — restored after solve
  */
-export async function runLiveCalc(analysisMode: string, axisConvention3D: string, prevDiagram?: string): Promise<void> {
+export function runLiveCalc(analysisMode: string, axisConvention3D: string, prevDiagram?: string): Promise<void> {
+  return trackLiveSolve(() => liveCalc(analysisMode, axisConvention3D, prevDiagram));
+}
+
+async function liveCalc(analysisMode: string, axisConvention3D: string, prevDiagram?: string): Promise<void> {
+  if (manualSolves > 0) { deferredLive = [analysisMode, axisConvention3D, prevDiagram]; return; }
   // Skip if model is incomplete (e.g., mid-example-load after clear but before fixture applied)
-  if (modelStore.nodes.size < 2 || modelStore.elements.size < 1) return;
+  const hasElements = is3DWorkspace(analysisMode) ? hasLoadCarrying3D(modelStore.model) : modelStore.elements.size > 0;
+  if (modelStore.nodes.size < 2 || !hasElements) { resultsStore.releaseScreen(); return; }
   // Floor loads kept as definitions, current before the guard is taken: the edit that started this
   // solve may not have been rewritten yet (`store/defined-loads.ts`).
   if (is3DWorkspace(analysisMode)) {
-    const blocked = floorLoadBlockMessage();
+    if (unifiedPlates()) ensurePhysicalModel();
+    const blocked = analysisBlockMessage();
     if (blocked) {
       nextSolveGuard();
       resultsStore.clear3D();
@@ -125,6 +142,7 @@ export async function runLiveCalc(analysisMode: string, axisConvention3D: string
       return;
     }
     syncDefinedLoadsForAnalysis();
+    syncSubgradeSprings();
   }
   const isStale = nextSolveGuard();
   try {
@@ -135,6 +153,7 @@ export async function runLiveCalc(analysisMode: string, axisConvention3D: string
     }
     if (isStale()) return;
     const is3DMode = is3DWorkspace(analysisMode);
+    if (!(is3DMode ? resultsStore.results3D : resultsStore.results)) resultsStore.releaseScreen();
     // What was on screen before the edit cleared it: diagram, case, combination.
     // Only onto results: a solve that published none (WASM not ready, an error,
     // NaN displacements) leaves the view waiting for the next one.
@@ -162,6 +181,14 @@ export async function runLiveCalc(analysisMode: string, axisConvention3D: string
   }
 }
 
+async function publishCasesOnly3D(leftHand: boolean, isPro: boolean, isStale: () => boolean): Promise<string | null> {
+  const cases = await modelStore.solveCasesOnly3D(uiStore.includeSelfWeight, leftHand, isPro, isPro ? spectralOrSay() : undefined, { isCancelled: isStale });
+  if (isStale()) return t('results.editedDuringSolve');
+  if (typeof cases === 'string') return cases;
+  resultsStore.setCombinationResults3D(cases.perCase, new Map(), null, [], cases.refusals);
+  return [...cases.refusals.values()].join('\n') || null;
+}
+
 async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promise<void> {
   if (!isWasmReady()) {
     initSolver().catch((err) => {
@@ -173,25 +200,21 @@ async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promi
   const isPro = uiStore.analysisMode === 'pro';
   // A plate with no mesh, or one out of date, is not in the model the solve reads: results now would
   // leave it out. Live calc does not mesh behind an edit; the manual analysis does.
-  const unmeshed = platesNeedingMesh();
+  const unmeshed = platesNeedingMesh({ coarse: false });
   if (unmeshed.length > 0) {
     uiStore.liveCalcError = tp('plates.liveNeedsMesh', { n: unmeshed.length });
     return;
   }
   const r = await modelStore.solve3DAsync(uiStore.includeSelfWeight, axisConvention === 'leftHand', isPro, { isCancelled: isStale });
   if (isStale()) return;
-  if (typeof r === 'string') {
-    uiStore.liveCalcError = r;
-    return;
+  const baseError = typeof r === 'string' ? r : !r ? t('results.emptyModelError')
+    : hasInvalid3DDisplacements(r.displacements) ? t('results.numericError3d') : null;
+  if (baseError) {
+    resultsStore.clear3D();
+    uiStore.liveCalcError = baseError;
+  } else if (r && typeof r !== 'string') {
+    resultsStore.setResults3D(r, true);
   }
-  if (!r) return;
-
-  if (hasInvalid3DDisplacements(r.displacements as Array<{ ux: number; uy: number; uz: number }>)) {
-    uiStore.liveCalcError = t('results.numericError3d');
-    return;
-  }
-
-  resultsStore.setResults3D(r, true);
 
   /*
    * The combinations, when what was on screen was one of them (or a case, or
@@ -199,8 +222,16 @@ async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promi
    * large, but re-solving a combination's view to the unit-factor loads would
    * show a different state under the same controls.
    */
+  if (!modelStore.model.combinations.length) {
+    if (uiStore.showLoadCasePicker && modelStore.loadCases.length) {
+      const error = await publishCasesOnly3D(axisConvention === 'leftHand', isPro, isStale);
+      if (!isStale() && error) uiStore.liveCalcError = [baseError, error].filter(Boolean).join('\n');
+    }
+    return;
+  }
+  if (baseError) return;
   const v = resultsStore.pendingView;
-  if (v && modelStore.model.combinations.length > 0 && (v.view !== 'single' || v.caseId !== null)) {
+  if (v && (v.view !== 'single' || v.caseId !== null)) {
     const combo = hasNonlinearBehaviour(modelStore.model)
       ? await modelStore.solveCombinations3DParallel(uiStore.includeSelfWeight, axisConvention === 'leftHand', isPro, undefined, { isCancelled: isStale })
       : modelStore.solveCombinations3D(uiStore.includeSelfWeight, axisConvention === 'leftHand', isPro);
@@ -237,8 +268,8 @@ async function liveCalc2D(isStale: () => boolean): Promise<void> {
 
   // Auto-solve combinations if defined (sync single WASM call — the model
   // cannot drift while it runs, so no extra stale check is needed here)
-  if (modelStore.model.combinations.length > 0) {
-    const combo = modelStore.solveCombinations(uiStore.includeSelfWeight, uiStore.drawPlane2D);
+  if (modelStore.model.combinations.length || (uiStore.showLoadCasePicker && modelStore.loadCases.length)) {
+    const combo = modelStore.solveLoadSets2D(uiStore.includeSelfWeight, uiStore.drawPlane2D);
     if (typeof combo === 'string' || !combo) {
       uiStore.liveCalcError = errorText(combo, t('results.emptyModelError'));
       return;
@@ -266,41 +297,97 @@ async function liveCalc2D(isStale: () => boolean): Promise<void> {
  * model nobody touched, or publish the live calc's single solve in its place.
  */
 let cancelPendingLiveCalc: (() => void) | null = null;
+let manualSolves = 0;
+let latestRun = 0;
+let deferredLive: [string, string, string | undefined] | null = null;
+let solvedInput: string | null = null;
 
 export function registerLiveCalcCanceller(cancel: (() => void) | null): void {
   cancelPendingLiveCalc = cancel;
 }
 
+let solveDone: ((ok: boolean) => void) | null = null;
+
+/** Told when a solve asked for (not a live recalculation) ends, whether it solved; null stops it. */
+export function onGlobalSolveDone(listener: ((ok: boolean) => void) | null): void { solveDone = listener; }
+
 export async function runGlobalSolve(options: { directBase?: boolean } = {}): Promise<GlobalSolveOutcome> {
+  manualSolves++;
+  const run = ++latestRun;
+  const latest = () => run === latestRun;
+  const showProgress = __PUBLIC_FEATURES__.proPlatesUnified;
+  const step: ProgressStep = (phase, done = 0, total = 0) => {
+    if (showProgress && latest()) solveProgress.step(phase, done, total);
+  };
+  solvedInput = null;
+  if (showProgress) {
+    solveProgress.begin();
+    onCaseSolved((done, total) => step('cases', done, total));
+    onSolveStep(step);
+  }
+  let outcome: GlobalSolveOutcome | undefined;
+  try {
+    outcome = await globalSolve(options, { latest, step });
+    return outcome;
+  } catch (e) {
+    outcome = { ok: false, error: e instanceof Error ? e.message : String(e) };
+    throw e;
+  } finally {
+    manualSolves--;
+    if (latest()) solveDone?.(!!outcome?.ok);
+    if (showProgress && latest()) {
+      onCaseSolved(null);
+      onSolveStep(null);
+      const warnings = !outcome?.ok ? 0 : uiStore.analysisMode === 'pro' ? reviewCount(uiStore.is3DWorkspace).total : uiStore.is3DWorkspace
+        ? resultsStore.diagnostics3D.length + resultsStore.solverDiagnostics3D.length + resultsStore.structuredDiagnostics3D.length
+        : resultsStore.diagnostics.length + resultsStore.solverDiagnostics.length + resultsStore.structuredDiagnostics.length;
+      const error = outcome && !outcome.ok ? outcome.error : '';
+      solveProgress.finish(outcome?.ok ? { ok: true, warnings } : { ok: false, error, warnings });
+      if (error) uiStore.dismissToastsSaying(error);
+    }
+    const held = deferredLive;
+    if (manualSolves === 0 && held) {
+      deferredLive = null;
+      if (solveInputKey() !== solvedInput) void runLiveCalc(...held);
+    }
+  }
+}
+
+type ProgressStep = (phase: Exclude<SolvePhase, 'done' | 'failed'>, done?: number, total?: number) => void;
+
+function refuseSpatialMesh(error: string): GlobalSolveOutcome {
+  nextSolveGuard();
+  resultsStore.clear3D();
+  uiStore.toast(error, 'error');
+  return { ok: false, error };
+}
+
+async function globalSolve(options: { directBase?: boolean }, run: { latest: () => boolean; step: ProgressStep }): Promise<GlobalSolveOutcome> {
   const startedAt = performance.now();
   cancelPendingLiveCalc?.();
   // A solve that was asked for the combinations and did not get them must not end the stale state
   // (`store/recheck.svelte.ts`): its single-solve publish stamps the project, so the stamp before it
   // is put back below. Every entry point, not only the re-check's re-run.
   const stampBefore = recheckStore.capture();
-  // Slabs placed to be meshed at the analysis get their mesh first, so what follows (the floor
-  // loads, the solve, the results, the slab design) reads the mesh (`deferred-slabs.ts`).
   if (uiStore.is3DWorkspace) {
-    // A slab meshed before its columns' sections were represented is meshed again with them
-    // (`column-footprints.ts`): held at one node, its load split is the mesh's, not the building's.
-    const f = representFootprints();
-    if (f.slabs > 0) uiStore.toast(tp('building.slabs.footprintsAtSolve', { n: f.slabs }), 'info');
-    const m = meshDeferredSlabs();
-    if (m.slabs > 0) uiStore.toast(tp('building.slabs.meshedAtSolve', { n: m.slabs, shells: m.shells }), 'info');
+    const deferredError = prepareDeferredSolveSlabs(uiStore.analysisMode, message => uiStore.toast(message, 'info'));
+    if (deferredError) return refuseSpatialMesh(deferredError);
     // Physical plates with no mesh or an out-of-date one (`store/physical-plates.ts`): meshed here,
     // once for the whole solve and before its inputs are taken, or the solve stops and says which.
-    const p = preparePlatesForAnalysis();
-    if (!p.ok) {
-      const error = tp(p.reason === 'needsMesh' ? 'plates.analysisNeedsMesh' : p.reason === 'localLoads' ? 'plates.analysisLocalLoads' : 'plates.analysisMeshRefused', { names: p.plates.join(', ') });
-      uiStore.toast(error, 'error');
-      return { ok: false, error };
+    if (unifiedPlates()) run.step('mesh');
+    const p = unifiedPlates() ? await preparePlatesForAnalysisAsync(ensurePhysicalModel) : preparePlatesForAnalysis();
+    if (!run.latest()) return { ok: false, error: t('results.editedDuringSolve') };
+    if (!p.ok) return refuseSpatialMesh(platePreparationError(p));
+    if (p.stale?.length) uiStore.toast(tp('plates.analysisStale', { names: p.stale.join(', ') }), 'info', undefined, true);
+    if (p.meshed > 0) {
+      const kept = physicalPlates().length - p.meshed;
+      uiStore.toast(tp(kept > 0 ? 'plates.meshedAtAnalysisKept' : 'plates.meshedAtAnalysis', { n: p.meshed, cells: p.cells, kept }), 'info');
     }
-    if (p.meshed > 0) uiStore.toast(tp('plates.meshedAtAnalysis', { n: p.meshed, cells: p.cells }), 'info');
   }
   // Floor loads kept as definitions are rewritten first when the model moved under them, so the
   // guard below starts from the model that is solved (`store/defined-loads.ts`).
   if (uiStore.is3DWorkspace) {
-    const error = floorLoadBlockMessage();
+    const error = analysisBlockMessage();
     if (error) {
       nextSolveGuard();
       resultsStore.clear3D();
@@ -308,10 +395,13 @@ export async function runGlobalSolve(options: { directBase?: boolean } = {}): Pr
       return { ok: false, error };
     }
     syncDefinedLoadsForAnalysis();
+    syncSubgradeSprings();
   }
   // Supersede any in-flight solve (live calc or an earlier manual solve).
+  cancelPendingLiveCalc?.();
   const isStale = nextSolveGuard();
   const input = solveInputKey();
+  solvedInput = input;
 
   // Pre-solve model hygiene, for the modes that had none. The PRO exclusion
   // is inside `reportModelDiagnostics` itself, so this call site — like the
@@ -324,7 +414,7 @@ export async function runGlobalSolve(options: { directBase?: boolean } = {}): Pr
   let outcome: GlobalSolveOutcome;
   if (uiStore.is3DWorkspace) {
     await ensureWasmReady('runGlobalSolve');
-    outcome = await globalSolve3D(isStale, options.directBase ?? false);
+    outcome = await globalSolve3D(isStale, options.directBase ?? false, run.step);
   } else if (uiStore.analysisMode === 'edu') {
     // Education owns its own solve lifecycle (results are withheld until the
     // student answers), so dispatch to it explicitly.
@@ -342,6 +432,7 @@ export async function runGlobalSolve(options: { directBase?: boolean } = {}): Pr
   }
   if (!isStale()) {
     lastFailure = outcome.ok ? null : { input, error: outcome.error };
+    if (!outcome.ok) resultsStore.releaseScreen();
     resultsStore.restoreView(uiStore.is3DWorkspace);
   }
   if (!isStale() && (!outcome.ok || outcome.combinationsLeftOut !== null)) recheckStore.restoreStamp(stampBefore);
@@ -363,18 +454,13 @@ async function ensureWasmReady(context: string): Promise<void> {
   }
 }
 
-/** Show solver diagnostic warnings/errors as toasts (max 2 to avoid spam).
- *  Lives in `solve-diagnostics.ts` so Education shares the same reporting. */
-const showSolverWarningToasts = reportSolverDiagnostics;
-
 /**
- * The action a failed solve's message offers. When members pass nodes they are not cut at,
- * which is how a first model usually falls apart, the fix is one command away and the message
- * offers it; otherwise a mechanism message offers the kinematic panel.
+ * The action a failed solve's message offers when the model is a mechanism: cutting the members
+ * at the nodes they pass, which is how a first model usually falls apart, else the kinematic panel.
  */
 function solveErrorAction(msg: string): string | undefined {
-  if (nodesOnMembers(modelStore.nodes, modelStore.elements.values()).length > 0) return 'split-at-nodes';
-  return isMechanismError(msg) ? 'kinematic' : undefined;
+  if (!isMechanismError(msg)) return undefined;
+  return nodesOnMembers(modelStore.nodes, modelStore.elements.values()).length > 0 ? 'split-at-nodes' : 'kinematic';
 }
 
 /** Detect if an error message is mechanism/hipostatic-related */
@@ -384,7 +470,7 @@ function isMechanismError(msg: string): boolean {
     || lc.includes('mechanism') || lc.includes('hypostatic') || lc.includes('unstable');
 }
 
-async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promise<GlobalSolveOutcome> {
+async function globalSolve3D(isStale: () => boolean, directBase: boolean, step: ProgressStep): Promise<GlobalSolveOutcome> {
   const isPro = uiStore.analysisMode === 'pro';
   const leftHand = uiStore.axisConvention3D === 'leftHand';
   // Basic with load cases off shows no combinations: none are solved.
@@ -394,13 +480,15 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
   const stale: GlobalSolveOutcome = { ok: false, error: t('results.editedDuringSolve') };
   const failed = (error: string): GlobalSolveOutcome => ({ ok: false, error });
 
-  const runSingleSolve = async (announceSuccess = true): Promise<GlobalSolveOutcome> => {
+  let successMessage: string | undefined;
+  const runSingleSolve = async (): Promise<GlobalSolveOutcome> => {
+    step('single');
     const r = await modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale });
     if (isStale()) return stale;
     if (typeof r === 'string') {
       uiStore.toast(knownIssueRefusal(r) ?? localizeEngineText(r), 'error', solveErrorAction(r));
       // Name the mechanism, when that is what stopped it (`store/instability.svelte.ts`).
-      if (isPro) instability.explain(uiStore.includeSelfWeight, leftHand);
+      if (isPro) { if (failureMayBeMechanism(r)) instability.explain(uiStore.includeSelfWeight, leftHand); else instability.clear(); }
       return failed(knownIssueRefusal(r) ?? localizeEngineText(r));
     }
     if (!r) {
@@ -414,11 +502,8 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
     }
     resultsStore.setResults3D(r);
     const timeStr = formatSolveTiming(r.timings);
-    if (announceSuccess) uiStore.toast(
-      `${t('results.analysis3dSuccess')}${timeStr} — ${r.elementForces.length} ${t('results.bars')}, ${r.reactions.length} ${t('results.reactions')}`,
-      'success',
-    );
-    showSolverWarningToasts(r.solverDiagnostics);
+    successMessage = `${t('results.analysis3dSuccess')}${timeStr} — ${r.elementForces.length} ${t('results.bars')}, ${r.reactions.length} ${t('results.reactions')}`;
+    reportManualSolveDiagnostics(r.solverDiagnostics);
     return { ok: true, combinationsLeftOut: null };
   };
 
@@ -431,6 +516,13 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
     // edit already cleared. Discard silently instead (no fallback re-solve, no
     // toast): the next live-calc pass / manual solve will pick up the new model.
     const solveEpoch = modelStore.modelVersion;
+    const solveStep = captureSolveSteps?.();
+    step('cases', 0, modelStore.model.loadCases.length);
+    // A nonlinear base solve keeps its own worker session, so only a linear one runs beside the cases.
+    const baseBeside = directBase && !hasNonlinearBehaviour(modelStore.model)
+      ? modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale })
+      : null;
+    baseBeside?.catch(() => {});
     const comboResult = await modelStore.solveCombinations3DParallel(uiStore.includeSelfWeight, leftHand, isPro, isPro ? spectralOrSay() : undefined, { isCancelled: isStale });
     if (isStale()) return stale;
     if (typeof comboResult === 'string') return comboResult;
@@ -450,11 +542,15 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
       // The rows a solve reads are PRO's; elsewhere the older switch (`analysisFor`).
       legacySelfWeight: uiStore.includeSelfWeight && !(isPro && modelStore.model.analysis?.selfWeight),
     });
-    const caseIds = [...comboResult.perCase.keys()];
-    const factors = caseIds.map((caseId) => ({ caseId, factor: listedFactors?.get(caseId) ?? 1 })).filter((f) => f.factor !== 0);
+    const factors = [...(listedFactors ?? [])].filter(([, factor]) => factor !== 0).map(([caseId, factor]) => ({ caseId, factor }));
+    if (hasSettlement(modelStore.supports.values())) factors.push({ caseId: SETTLEMENT_CASE_ID, factor: 1 });
     let firstCaseResult;
-    if (listedFactors === null || factors.length === 0) {
-      const single = await modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale });
+    const direct = listedFactors === null || factors.length === 0 || factors.some(({ caseId }) => {
+      const result = comboResult.perCase.get(caseId);
+      return !result || knownIssueResultDisposition(result).refused;
+    });
+    if (direct) {
+      const single = await (baseBeside ?? modelStore.solve3DAsync(uiStore.includeSelfWeight, leftHand, isPro, { isCancelled: isStale }));
       if (isStale() || modelStore.modelVersion !== solveEpoch) return stale;
       if (typeof single === 'string') return single;
       firstCaseResult = single;
@@ -466,6 +562,8 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
       if (firstCaseResult) markAllLoads(firstCaseResult, comboResult.perCase, factors);
     }
     if (!firstCaseResult) return t('results.emptyModelError');
+    if (solveStep) await solveStep('publish');
+    if (isStale() || modelStore.modelVersion !== solveEpoch) return stale;
     // The same check the single solve makes, on everything this path would publish: the base and
     // every case and combination. A NaN here goes back as the combinations' failure, and the
     // single-solve fallback refuses a NaN base by itself.
@@ -478,8 +576,8 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
     // A case, or the sum of the cases, has no engine input of its own: the provenance names the
     // direct single solve's (store/result-provenance.ts), so reports carry engine hashes and the
     // CLI reproduce has an input to run.
-    noteBaseSolveInput(modelStore.singleSolveInput3D(uiStore.includeSelfWeight, leftHand, isPro),
-      listedFactors === null || factors.length === 0 ? 'direct' : 'case-superposition');
+    noteBaseSolveInput((direct ? certifiableInputOf(firstCaseResult) : null) ?? modelStore.singleSolveInput3D(uiStore.includeSelfWeight, leftHand, isPro),
+      direct ? 'direct' : 'case-superposition');
     publishCombinations3D(comboResult);
 
     const elapsed = performance.now() - t0;
@@ -490,7 +588,7 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
       `${t('results.analysis3dSuccess')} (${timeStr}) — ${nBars} ${t('results.bars')}, ${nReac} ${t('results.reactions')} + ${comboResult.perCombo.size} ${t('results.combinations')}`,
       'success',
     );
-    showSolverWarningToasts(firstCaseResult.solverDiagnostics);
+    reportManualSolveDiagnostics(firstCaseResult.solverDiagnostics);
     return { ok: true, combinationsLeftOut: null };
   };
 
@@ -507,13 +605,25 @@ async function globalSolve3D(isStale: () => boolean, directBase: boolean): Promi
     resultsStore.clear3D();
     // Preserve the independent single-load solve, but the requested combination
     // analysis failed. Neither its outcome nor its toast may claim success.
-    await runSingleSolve(false);
+    await runSingleSolve();
     if (isStale()) return stale;
     uiStore.toast(error, 'error');
     return { ok: false, error };
   }
 
-  return runSingleSolve();
+  const single = await runSingleSolve();
+  if (isStale()) return stale;
+  if (!single.ok) resultsStore.clear3D();
+  if (uiStore.showLoadCasePicker && modelStore.loadCases.length) {
+    const error = await publishCasesOnly3D(leftHand, isPro, isStale);
+    if (isStale()) return stale;
+    if (error) {
+      uiStore.toast(error, 'error');
+      return failed(single.ok ? error : single.error + '\n' + error);
+    }
+  }
+  if (successMessage) uiStore.toast(successMessage, 'success');
+  return single;
 }
 
 async function globalSolve2D(isStale: () => boolean): Promise<GlobalSolveOutcome> {
@@ -545,8 +655,8 @@ async function globalSolve2D(isStale: () => boolean): Promise<GlobalSolveOutcome
   // Auto-solve combinations if defined
   let comboText = '';
   let combinationsLeftOut: string | null = null;
-  if (modelStore.model.combinations.length > 0) {
-    const comboResult = modelStore.solveCombinations(uiStore.includeSelfWeight, uiStore.drawPlane2D);
+  if (modelStore.model.combinations.length || (uiStore.showLoadCasePicker && modelStore.loadCases.length)) {
+    const comboResult = modelStore.solveLoadSets2D(uiStore.includeSelfWeight, uiStore.drawPlane2D);
     if (typeof comboResult === 'string') combinationsLeftOut = knownIssueRefusal(comboResult) ?? localizeEngineText(comboResult);
     else if (!comboResult) combinationsLeftOut = t('results.emptyModelError');
     else {
@@ -569,6 +679,6 @@ async function globalSolve2D(isStale: () => boolean): Promise<GlobalSolveOutcome
   );
 
   // Show solver warnings/errors as separate toasts
-  showSolverWarningToasts(r.solverDiagnostics);
+  reportManualSolveDiagnostics(r.solverDiagnostics);
   return { ok: true, combinationsLeftOut };
 }

@@ -1,3 +1,6 @@
+import { criticalDiagramStations3D, evaluateDiagramAt } from './diagrams-3d';
+import { extractForcesAtStation } from './station-forces';
+import type { DiagramStation } from './member-diagram';
 import { ConcurrentDemand } from './concurrent-demand';
 import { CompleteDemandSet, IncompleteConcurrentDemandError, requireDemandInventories, demandCoverage, memberDemandScope, type DemandCoverage } from './complete-demand-set';
 import { completeResultDemands } from './result-demand-gate';
@@ -27,7 +30,7 @@ import { catalogueGradeFamily } from './steel/grade-family';
 import type { AnalysisResults3D, BeamStationInput3D, GroupedBeamStationResult3D, MemberStationGroup3D } from './types-3d';
 import { decodeStationBuffer } from './station-buffer';
 import { steelSectionConstants } from './steel/section-constants';
-import type { LoadCombination } from '../store/model.svelte';
+import type { LoadCombination, SteelSlendernessData } from '../store/model.svelte';
 import { EngineUnavailableError } from './engine-unavailable';
 import {
   extractGoverningDemands,
@@ -40,15 +43,16 @@ import { autoVerifyFromResults, type AutoVerifyModelData, type AutoVerifyOptions
 import type { ElementVerification } from './codes/argentina/cirsoc201';
 import {
   checkSteelInteraction, steelShapeOf, verifyFlangeCases, withUndeclaredData, worseSteelVerification, steelParamsForDemand,
-  type SteelVerification, type SteelDesignParams, type SteelInteractionResult, type TensionConnection,
+  type SteelVerification, type SteelDesignParams, type SteelSpec, type SteelInteractionResult, type TensionConnection,
 } from './codes/argentina/cirsoc301';
 import { steelNotEvaluated, steelRatio, steelResultLine, steelVerdict, worseSteel } from './codes/argentina/cirsoc301-verdict';
 import { angleSection, type AngleCompressionInput } from './steel/angle-section';
 import { engineGateSteelCases, type SteelEngineRecheck } from './codes/argentina/cirsoc301-engine-gate';
-import { flangeUnbracedLength, type SteelBracing } from './steel/unbraced-length';
+import { elementFlanges, flangeSegmentsAt, flangesStated, type MemberFlanges, type SteelBracing } from './steel/flange-bracing';
 import { steelCheckerFor } from './steel/member-checkers';
-import { cirsoc301InputsAvailable, momentGradient, type StationMoment } from './steel/moment-gradient';
+import { cirsoc301InputsAvailable, momentGradient, momentGradientStations, type MomentReader, type StationMoment } from './steel/moment-gradient';
 import { memberNetArea, memberEndsFor, type MemberEnd, type TensionSectionInput } from './steel/tension-connection';
+import { withTypicalAngle, withTypicalEnds } from './steel/typical-ends';
 import type { GoverningPerElement3D } from './governing-case';
 import type { MemberDesignResult, DesignCheckSummary } from './design-check-results';
 import { isDesigned, isDesignedMember, maskAxialDemand } from './design/behaviour-demands';
@@ -110,18 +114,6 @@ function computeStationDemandsWasm(
 ): StationDemandData {
   const numStations = 11;
   const requestedStationTs = Array.from({ length: numStations }, (_, i) => i / (numStations - 1));
-  const loading = new Map([...perCombo3D].map(([id, r]) => [id, new Map(r.elementForces.map(ef => [ef.elementId, ConcurrentDemand.loadingOf(ef)]))]));
-  const withLoading = (esr: ElementStationResult): ElementStationResult => {
-    const byCombo = new Map<number, ElementStationResult['comboResults'][number]>();
-    for (const c of esr.comboResults) if (!byCombo.has(c.comboId)) byCombo.set(c.comboId, c);
-    return { ...esr, stationTs: [...new Set([...requestedStationTs, ...esr.stationTs])],
-      expectedCombinationIds: Object.freeze(combinations.map(c => c.id)), comboResults: combinations.map(({ id: comboId, name }) => {
-      const c = byCombo.get(comboId);
-      const transverseLoading = loading.get(comboId)?.get(esr.elementId);
-      return { comboId, comboName: c?.comboName ?? name ?? `Combo ${comboId}`,
-        stations: transverseLoading ? c?.stations ?? [] : [], transverseLoading };
-    }) };
-  };
   // Build member list from model
   const members: Array<{ elementId: number; sectionId: number; materialId: number; length: number }> = [];
   for (const [id, elem] of model.elements) {
@@ -135,9 +127,45 @@ function computeStationDemandsWasm(
     members.push({ elementId: id, sectionId: elem.sectionId, materialId: elem.materialId, length: L });
   }
 
+  if (members.length === 0) return { demands: new Map(), stations: new Map() };
+
+  const forcesByCombo = new Map([...perCombo3D].map(([id, r]) => [id, new Map(r.elementForces.map(ef => [ef.elementId, ef]))]));
+  const expectedCombinationIds = Object.freeze(combinations.map(c => c.id));
+  const gridMembers = members.map(({ elementId }) => ({ elementId, stationTs: requestedStationTs }));
   const complete = (data: StationDemandData): StationDemandData => {
+    const grid: { elementId: number; comboId: number; stationT: number }[] = [];
+    const indexed = [...data.stations.values()].map(row => {
+      const byCombo = new Map<number, ElementStationResult['comboResults'][number]>();
+      for (const c of row.comboResults) {
+        const { comboId, stations } = c;
+        if (!byCombo.has(comboId)) byCombo.set(comboId, c);
+        for (const { t } of stations) grid.push({ elementId: row.elementId, comboId, stationT: t });
+      }
+      return { row, byCombo };
+    });
+    CompleteDemandSet.require({
+      combinations: combinations.map(({ id: comboId, name: comboName }) => ({ comboId, comboName, members: gridMembers })),
+    }, grid);
+
+    for (const { row, byCombo } of indexed) {
+      const element = model.elements.get(row.elementId);
+      const material = element && model.materials?.get(element.materialId);
+      const purpose = materialFamilyOf(material, catalogueGradeFamily).family === 'concrete'
+        ? 'concrete-design' : 'diagram';
+      const comboResults = combinations.map(({ id: comboId, name }) => {
+        const c = byCombo.get(comboId);
+        const ef = forcesByCombo.get(comboId)?.get(row.elementId);
+        const transverseLoading = ef && ConcurrentDemand.loadingOf(ef);
+        const stations = ef && c ? stationsWithExtrema(ef, c.stations, purpose) : [];
+        return { comboId, comboName: c?.comboName ?? name ?? `Combo ${comboId}`, stations, transverseLoading,
+          ...(purpose === 'diagram' && ef ? { diagramForces: ef } : {}) };
+      });
+      const stationTs = [...new Set([...requestedStationTs, ...row.stationTs])];
+      data.stations.set(row.elementId, { ...row, stationTs, expectedCombinationIds, comboResults });
+    }
+
     const inventory = ConcurrentDemand.inventoryForStations(members.map(member => data.stations.get(member.elementId) ?? {
-      elementId: member.elementId, length: member.length, expectedCombinationIds: combinations.map(c => c.id),
+      elementId: member.elementId, length: member.length, expectedCombinationIds,
       stationTs: requestedStationTs, comboResults: [],
     }));
     const checked = CompleteDemandSet.require(inventory.scope, [...data.stations.values()].flatMap(esr => esr.comboResults.flatMap(c =>
@@ -162,11 +190,7 @@ function computeStationDemandsWasm(
     if (buffer) {
       const stations = new Map<number, ElementStationResult>();
       const demands = new Map<number, ElementDesignDemands>();
-      for (const decoded of decodeStationBuffer(buffer, comboNameMap)) {
-        const esr = withLoading(decoded);
-        stations.set(esr.elementId, esr);
-
-      }
+      for (const row of decodeStationBuffer(buffer, comboNameMap)) stations.set(row.elementId, row);
       return complete({ demands, stations });
     }
   }
@@ -187,12 +211,22 @@ function computeStationDemandsWasm(
   const stationMap = new Map<number, ElementStationResult>();
 
   for (const member of grouped.members) {
-    const esr = withLoading(wasmMemberToStationResult(member, comboNameMap));
-    stationMap.set(member.memberId, esr);
-
+    stationMap.set(member.memberId, wasmMemberToStationResult(member, comboNameMap));
   }
 
   return complete({ demands, stations: stationMap });
+}
+
+function stationsWithExtrema(
+  ef: AnalysisResults3D['elementForces'][number],
+  grid: StationForces[],
+  purpose: Parameters<typeof criticalDiagramStations3D>[1],
+): StationForces[] {
+  const at = (cut: DiagramStation) => ({ ...extractForcesAtStation(ef, cut), x: cut.t * ef.length });
+  const represented = new Set(grid.map(s => s.t));
+  const cuts = criticalDiagramStations3D(ef, purpose).filter(cut => cut.right || !represented.has(cut.t));
+  const base = ef.pieces?.length || ef.combined ? grid.map(({ t }) => at({ t })) : grid;
+  return [...base, ...cuts.map(at)].sort((a, b) => a.t - b.t);
 }
 
 /** Adapt one WASM MemberStationGroup3D → app-side ElementStationResult. */
@@ -382,6 +416,11 @@ type SteelMaterialData = { fy?: number; e?: number; fu?: number };
  * Pure and exported so a surface can ask the same question the verification path asks, rather
  * than inferring it from an absent result.
  */
+/** A tube's wall, which stands for its webs and its flanges: the catalogue stores the one thickness `t`. */
+export function tubeWall(section: { shape?: string; t?: number }): number | undefined {
+  return (section.shape === 'RHS' || section.shape === 'CHS') && section.t !== undefined && section.t > 0 ? section.t : undefined;
+}
+
 export function missingSteelInputs(
   section: SteelSectionData,
   material: SteelMaterialData,
@@ -398,8 +437,9 @@ export function missingSteelInputs(
   } else if (ang.kind === 'refused' && ang.reason === 'thickness') {
     gaps.push('flangeThickness');
   } else if (ang.kind === 'none') {
-    if (section.tw == null || section.tw <= 0) gaps.push('webThickness');
-    if (section.tf == null || section.tf <= 0) gaps.push('flangeThickness');
+    const wall = tubeWall(section);
+    if ((section.tw ?? wall) == null || (section.tw ?? wall)! <= 0) gaps.push('webThickness');
+    if ((section.tf ?? wall) == null || (section.tf ?? wall)! <= 0) gaps.push('flangeThickness');
   }
   if (section.iy == null || section.iy <= 0) gaps.push('strongAxisInertia');
   // The weak axis and the area are what every limit state starts from; a section without them is
@@ -451,10 +491,22 @@ export function amplifiedByCompression(results: Iterable<{ structuredDiagnostics
 }
 
 /** H.1 takes Mr as second-order (C.1), so a check on first-order moments the engine flagged is held, never passed. A failure stays one. */
-function heldOnFirstOrder(v: SteelVerification, amplified: boolean): SteelVerification {
+export function heldOnFirstOrder(v: SteelVerification, amplified: boolean): SteelVerification {
   if (!amplified || v.overallStatus === 'fail') return v;
   const hold = { check: 'interaction' as const, clause: 'C.1', key: 'c301.refuse.firstOrderMoments', upperBound: false };
   return { ...v, overallStatus: 'held', notEvaluated: [...(v.notEvaluated ?? []), hold] };
+}
+
+/** Every steel member the checker can read has a complete set of demands, or this throws. */
+export function gateSteelDemands(results3D: AnalysisResults3D, model: AutoVerifyModelData, stationDemands?: Map<number, ElementDesignDemands>): void {
+  const ids = [...model.elements].filter(([, elem]) => {
+    const material = model.materials.get(elem.materialId), section = model.sections.get(elem.sectionId);
+    return material && section && material.fy && material.fy > 80
+      && materialFamilyOf(material as never, catalogueGradeFamily).family === 'steel'
+      && !(elem as { composite?: unknown }).composite && isDesigned((elem as { behaviour?: string }).behaviour)
+      && steelCheckerFor(section as never).implemented;
+  }).map(([id]) => id);
+  completeResultDemands(results3D, ids, stationDemands, undefined, ids);
 }
 
 export function runSteelVerification(
@@ -475,21 +527,18 @@ export function runSteelVerification(
    * The length the checker uses per member, and the unbraced length for lateral-torsional
    * buckling (`engine/steel/unbraced-length.ts`). Absent: both are the element's own length.
    */
-  lengths?: ReadonlyMap<number, { L: number; Lb: number; chain?: readonly number[] }>,
+  lengths?: ReadonlyMap<number, { L: number; Lb: number; chain?: readonly number[]; freeEnd?: boolean; flanges?: MemberFlanges }>,
   amplified = false,
+  spec?: SteelSpec,
+  /** Check only these members, the whole model still read for their chains and ends; the caller has gated the demands (`gateSteelDemands`). */
+  only?: ReadonlySet<number>,
 ): SteelVerification[] {
   const verifs: SteelVerification[] = [];
   amplified ||= amplifiedByCompression([results3D]);
 
-  const ids = [...model.elements].filter(([, elem]) => {
-    const material = model.materials.get(elem.materialId), section = model.sections.get(elem.sectionId);
-    return material && section && material.fy && material.fy > 80
-      && materialFamilyOf(material as never, catalogueGradeFamily).family === 'steel'
-      && !(elem as { composite?: unknown }).composite && isDesigned((elem as { behaviour?: string }).behaviour)
-      && steelCheckerFor(section as never).implemented;
-  }).map(([id]) => id);
-  completeResultDemands(results3D, ids, stationDemands, undefined, ids);
+  if (!only) gateSteelDemands(results3D, model, stationDemands);
   for (const ef of results3D.elementForces) {
+    if (only && !only.has(ef.elementId)) continue;
     const elem = model.elements.get(ef.elementId);
     if (!elem) continue;
     const section = model.sections.get(elem.sectionId);
@@ -522,7 +571,7 @@ export function runSteelVerification(
     const len = lengths?.get(ef.elementId);
     const segment = steelSegmentDiagram(ef.elementId, len, stationDiagrams, model);
     const v = checkSteelMember(ef.elementId, demand, section as SteelSectionData, material as SteelMaterialData,
-      steelMemberLengths(elem as never, len ?? { L, Lb: L }, memberEndsFor(ef.elementId, model as never, len?.chain)), segment);
+      steelMemberLengths(withTypicalAngle(elem as never, model as never, len?.L ?? L), len ?? { L, Lb: L }, withTypicalEnds(ef.elementId, memberEndsFor(ef.elementId, model as never, len?.chain), model as never)), segment, spec ? { spec } : {});
     if (v) verifs.push(heldOnFirstOrder(v, amplified));
   }
 
@@ -553,6 +602,7 @@ export interface SteelMemberDemand {
   /** Strong-axis |M| envelope per station, for F.1.1. Empty: Cb = 1. */
   diagram: StationMoment[];
   diagrams?: ReadonlyMap<number, StationMoment[]>;
+  momentReaders?: ReadonlyMap<number, MomentReader>;
   diagramLength?: number;
   /**
    * The forces that act TOGETHER, one per combination and station: the interaction (H.1) is
@@ -611,11 +661,15 @@ export function steelDemandOf(
     list.push({ t: d.stationT, m: d.forces.my });
     diagrams.set(d.comboId, list);
   }
+  const momentReaders = new Map<number, MomentReader>();
+  for (const { comboId, diagramForces } of stations?.comboResults ?? []) {
+    if (diagramForces) momentReaders.set(comboId, (t, right) => evaluateDiagramAt(diagramForces, 'momentY', t, right));
+  }
   const byAxis = sd
     ? { VuStrong: sd.demands.find((d) => d.category === 'Vz')?.absValue ?? 0, VuWeak: sd.demands.find((d) => d.category === 'Vy')?.absValue ?? 0,
       MuStrongPos: sd.demands.find((d) => d.category === 'My+')?.absValue ?? 0, MuStrongNeg: sd.demands.find((d) => d.category === 'My-')?.absValue ?? 0 }
     : { VuStrong: Math.max(Math.abs(ef.vzStart), Math.abs(ef.vzEnd)), VuWeak: Math.max(Math.abs(ef.vyStart), Math.abs(ef.vyEnd)) };
-  return { memberId: ef.elementId, Nc, Nt, MuStrong, MuWeak, Vu, ...byAxis, diagram, diagrams, diagramLength: stations?.length ?? ef.length, concurrent, ...(tuples ? { tuples } : {}), ...(governing ? { governing } : {}) };
+  return { memberId: ef.elementId, Nc, Nt, MuStrong, MuWeak, Vu, ...byAxis, diagram, diagrams, momentReaders, diagramLength: stations?.length ?? ef.length, concurrent, ...(tuples ? { tuples } : {}), ...(governing ? { governing } : {}) };
 }
 
 function stationMomentEnvelope(stations: ElementStationResult): StationMoment[] {
@@ -661,6 +715,7 @@ function stationMomentEnvelope(stations: ElementStationResult): StationMoment[] 
  */
 export interface SteelSegmentDiagram {
   byCombo?: ReadonlyMap<number, StationMoment[]>;
+  momentReaders?: ReadonlyMap<number, MomentReader>;
   stations: StationMoment[];
   tStart: number;
   tEnd: number;
@@ -704,6 +759,7 @@ export function steelSegmentDiagram(
   const stations: StationMoment[] = [];
   const byCombo = new Map<number, StationMoment[]>();
   const counts = new Map<number, number>();
+  const pieceReaders = new Map<number, { end: number; read: MomentReader }[]>();
   let prefix = 0;
   let selfStart = 0;
   let selfLen = 0;
@@ -729,6 +785,18 @@ export function steelSegmentDiagram(
       list.push(...c.stations.map(s => ({ t: (prefix + (reversed ? 1 - s.t : s.t) * e.L) / total, m: reversed ? -s.my : s.my })));
       byCombo.set(c.comboId, list);
       counts.set(c.comboId, (counts.get(c.comboId) ?? 0) + 1);
+      const forces = c.diagramForces;
+      if (forces) {
+        const offset = prefix;
+        const start = offset / total, end = (offset + e.L) / total;
+        const pieces = pieceReaders.get(c.comboId) ?? [];
+        pieces.push({ end, read(t, right) {
+          const u = t === start ? 0 : t === end ? 1 : (t * total - offset) / e.L;
+          const m = evaluateDiagramAt(forces, 'momentY', reversed ? 1 - u : u, reversed !== right);
+          return reversed ? -m : m;
+        } });
+        pieceReaders.set(c.comboId, pieces);
+      }
     }
     if (e.id === elementId) { selfStart = prefix; selfLen = e.L; }
     prefix += e.L;
@@ -737,7 +805,15 @@ export function steelSegmentDiagram(
   const extent = { length: total, center: (selfStart + selfLen / 2) / total };
   const window = steelMomentWindow(lengths.Lb, extent) ?? { tStart: 0, tEnd: 1 };
   for (const [id, count] of counts) if (count !== elems.length) byCombo.delete(id);
-  return { stations, ...window, byCombo, extent };
+  const momentReaders = new Map<number, MomentReader>();
+  for (const [id, pieces] of pieceReaders) {
+    if (pieces.length !== elems.length) {
+      byCombo.delete(id);
+      continue;
+    }
+    momentReaders.set(id, (t, right) => (pieces.find(p => right ? t < p.end : t <= p.end) ?? pieces.at(-1)!).read(t, right));
+  }
+  return { stations, ...window, byCombo, momentReaders, extent };
 }
 
 /** The largest utilisation of a steel verification, over every limit state it ran. */
@@ -830,21 +906,22 @@ export function checkVariableSteelMember(
  * the profile search read the same member.
  */
 export function steelMemberLengths(
-  e: { kStrong?: number; kWeak?: number; bracing?: SteelBracing; angleCompression?: AngleCompressionInput; steelLoadHeight?: 'web' | 'topFlange' },
-  base: { L: number; Lb: number; freeEnd?: boolean },
+  e: { kStrong?: number; kWeak?: number; bracing?: SteelBracing; angleCompression?: AngleCompressionInput; steelLoadHeight?: 'web' | 'topFlange'; steelSlenderness?: SteelSlendernessData },
+  base: { L: number; Lb: number; freeEnd?: boolean; flanges?: MemberFlanges },
   tensionEnds?: readonly MemberEnd[],
 ) {
   const br = e.bracing;
+  const { flanges: run, ...lengths } = base;
+  const flanges = run ?? elementFlanges(base.L, base.Lb, br);
   return {
-    ...base,
-    bracing: br,
+    ...lengths,
+    ...(flangesStated(flanges) ? { flanges, Lb: flanges.top.Lb, LbNeg: flanges.bottom.Lb } : {}),
     ...(e.kStrong !== undefined ? { Kx: e.kStrong } : {}), ...(e.kWeak !== undefined ? { Ky: e.kWeak } : {}),
-    ...(br?.top?.length ? { Lb: flangeUnbracedLength(base.L, br.top) } : {}),
-    ...(br?.bottom?.length ? { LbNeg: flangeUnbracedLength(base.L, br.bottom) } : br?.top?.length ? { LbNeg: base.L } : {}),
     ...(br?.Lx ? { Lx: br.Lx } : {}), ...(br?.Ly ? { Ly: br.Ly } : {}),
     ...(tensionEnds ? { tensionEnds } : {}),
     ...(e.angleCompression ? { angle: e.angleCompression } : {}),
     ...(e.steelLoadHeight ? { loadPosition: e.steelLoadHeight } : {}),
+    ...(e.steelSlenderness ? { slenderness: e.steelSlenderness } : {}),
   };
 }
 
@@ -871,9 +948,12 @@ export function checkSteelMember(
     angle?: AngleCompressionInput;
     /** Lb of the bottom flange (negative moments), and the per-axis buckling lengths, m. */
     LbNeg?: number; Lx?: number; Ly?: number;
-    bracing?: SteelBracing;
+    /** Each flange's holds along the member, when it states any: a Lb and a Cb window per stretch. */
+    flanges?: MemberFlanges;
     /** Where the transverse load acts (F.2.2), as the member declares it (`Element.steelLoadHeight`). */
     loadPosition?: 'web' | 'topFlange';
+    /** D.1 and E.2 data the member declares (`Element.steelSlenderness`). */
+    slenderness?: SteelSlendernessData;
   },
   /**
    * The moment diagram over the unbraced SEGMENT (`steelSegmentDiagram`), when the member is a
@@ -885,7 +965,7 @@ export function checkSteelMember(
    * `screen: true` — a search screening candidates: no calculation trace and no gate. Its pass is
    * provisional (`engineRecheck.screened`); the search must confirm what it picks without it.
    */
-  opts: { screen?: boolean } = {},
+  opts: { screen?: boolean; spec?: SteelSpec } = {},
 ): (SteelVerification & { engineRecheck: SteelEngineRecheck }) | null {
   const concurrent = steelConcurrentDemands(demand, elementId);
   requireDemandInventories(concurrent, elementId);
@@ -953,15 +1033,14 @@ function checkCompleteSteelMember(
   const paramsAt = (p: SteelDesignParams, d: ConcurrentDemand): SteelDesignParams => {
     const { Cb: _old, ...rest } = p;
     void _old;
-    const own = steelParamsForDemand(rest, d.section('My'));
-    if (!Number.isFinite(d.stationX)) return own;
+    const signed = steelParamsForDemand(rest, d.section('My'));
+    if (!Number.isFinite(d.stationX)) return signed;
     const diagramLength = segment?.extent?.length ?? demand.diagramLength ?? L;
-    const points = d.my < 0 ? lengths.bracing?.bottom : lengths.bracing?.top;
-    const windows = !segment && points?.length ? (() => {
-      const xs = [0, ...points.filter(x => x > 0 && x < diagramLength), diagramLength].sort((a, b) => a - b);
-      return xs.slice(1).flatMap((end, i) => d.stationX >= xs[i]! && d.stationX <= end
-        ? [{ tStart: xs[i]! / diagramLength, tEnd: end / diagramLength }] : []);
-    })() : (() => {
+    const flange = lengths.flanges?.[d.my < 0 ? 'bottom' : 'top'];
+    const local = !!flange && flange.source !== 'deduced';
+    const stretches = local ? flangeSegmentsAt(flange, d.stationT) : [];
+    const own = stretches.length ? { ...signed, Lb: Math.max(...stretches.map(s => s.Lb)) } : signed;
+    const windows = local ? (stretches.length && stretches.every(s => s.window && s.Lb > 0) ? stretches.map(s => s.window!) : []) : (() => {
       const window = segment?.extent ? steelMomentWindow(own.Lb, segment.extent)
         : segment ? own.Lb === diagramLength && segment.tStart === 0 && segment.tEnd === 1
           ? { tStart: 0, tEnd: 1 } : undefined
@@ -970,9 +1049,16 @@ function checkCompleteSteelMember(
     })();
     const key = `${d.comboId}|${own.Lb}|${windows.map(w => `${w.tStart}:${w.tEnd}`).join(',')}`;
     if (!cb.has(key)) {
-      const stations = segment ? segment.byCombo?.get(d.comboId) ?? [] : demand.diagrams?.get(d.comboId) ?? [];
-      const factors = windows.map(window => cirsoc301InputsAvailable() ? momentGradient({ stations, ...window,
-        shape: section.shape, cantileverFreeEnd: lengths.freeEnd === true }) : undefined);
+      const chain = segment && !local ? segment : undefined;
+      const stations = chain ? chain.byCombo?.get(d.comboId) ?? [] : demand.diagrams?.get(d.comboId) ?? [];
+      const read = (chain ? chain.momentReaders : demand.momentReaders)?.get(d.comboId);
+      const factors = windows.map(window => {
+        if (!cirsoc301InputsAvailable()) return undefined;
+        const cantileverFreeEnd = lengths.freeEnd === true;
+        const ordinates = read && !cantileverFreeEnd
+          ? momentGradientStations(stations, read, window.tStart, window.tEnd) : stations;
+        return momentGradient({ stations: ordinates, ...window, shape: section.shape, cantileverFreeEnd });
+      });
       cb.set(key, factors.length && factors.every(g => g?.basis === 'computed') ? Math.min(...factors.map(g => g!.cb)) : undefined);
     }
     const factor = cb.get(key);
@@ -980,6 +1066,7 @@ function checkCompleteSteelMember(
   };
 
   const sdp: SteelDesignParams = {
+    ...(opts.spec ? { spec: opts.spec } : {}),
     Fy: material.fy!,
     Fu: (material as SteelMaterialData).fu!,
     E: (material as SteelMaterialData).e!,
@@ -1005,8 +1092,8 @@ function checkCompleteSteelMember(
     Iy: (section as SteelSectionData).iz!,   // checker's WEAK    <- app's weak
     h: section.h!,
     b: section.b!,
-    tw: (section as SteelSectionData).tw!,
-    tf: (section as SteelSectionData).tf!,
+    tw: (section as SteelSectionData).tw ?? tubeWall(section as SteelSectionData)!,
+    tf: (section as SteelSectionData).tf ?? tubeWall(section as SteelSectionData)!,
     /*
      * `L` and `Lb` come from the caller (`engine/steel/unbraced-length.ts`): a member split into
      * elements at nodes where nothing else attaches is ONE unbraced length, because such a node
@@ -1055,6 +1142,9 @@ function checkCompleteSteelMember(
     ...(lengths.LbNeg !== undefined ? { LbNeg: lengths.LbNeg } : {}),
     ...(lengths.Lx !== undefined ? { Lx: lengths.Lx } : {}), ...(lengths.Ly !== undefined ? { Ly: lengths.Ly } : {}),
     ...(lengths.loadPosition ? { loadPosition: lengths.loadPosition } : {}),
+    ...(lengths.slenderness?.dynamicActions !== undefined ? { dynamicActions: lengths.slenderness.dynamicActions } : {}),
+    ...(lengths.slenderness?.sizedByTension ? { sizedByTension: true } : {}),
+    ...(lengths.slenderness?.pretensioned ? { pretensioned: true } : {}),
   };
   // Angles: one thickness, the legs, and the member's E.5/E.6 data. An arrangement the checker
   // does not cover goes in under its own name, which the engine refuses by name.
@@ -1086,14 +1176,14 @@ function checkCompleteSteelMember(
     const baseIndex = runs.indexOf(runs.reduce(worseSteelVerification));
     const location = (k: number) => ({ comboId: concurrent[k]!.comboId, comboName: concurrent[k]!.comboName, t: concurrent[k]!.stationT });
     const governingCombos: NonNullable<SteelVerification['governingCombos']> = {};
-    const keys = ['tension', 'compression', 'flexureZ', 'flexureY', 'shear', 'shearWeak'] as const;
+    const keys = ['tension', 'compression', 'flexureZ', 'flexureY', 'shear', 'shearWeak', 'slenderness'] as const;
     type CheckKey = typeof keys[number];
     const indices = new Map<CheckKey, number>();
-    const labels = { tension: 'tension', compression: 'compression', flexureZ: 'flexure', flexureY: 'flexureY', shear: 'shear', shearWeak: 'shearWeak' } as const;
+    const labels = { tension: 'tension', compression: 'compression', flexureZ: 'flexure', flexureY: 'flexureY', shear: 'shear', shearWeak: 'shearWeak', slenderness: 'slenderness' } as const;
     for (const key of keys) {
       let found: SteelVerification[CheckKey] | undefined;
       let index = 0;
-      const magnitude = (x: NonNullable<SteelVerification[CheckKey]>) => 'Pu' in x ? x.Pu : 'Mu' in x ? x.Mu : x.Vu;
+      const magnitude = (x: NonNullable<SteelVerification[CheckKey]>) => 'Pu' in x ? x.Pu : 'Mu' in x ? x.Mu : 'KLr' in x ? x.KLr : x.Vu;
       const rank = (x: { status: string }) => x.status === 'fail' ? 3 : x.status === 'held' ? 2 : x.status === 'warn' ? 1 : 0;
       for (const [k, r] of runs.entries()) {
         const x = r[key];
@@ -1111,8 +1201,13 @@ function checkCompleteSteelMember(
         governingCombos[labels[key]] = location(index);
       }
     }
+    // An interaction H.1 could not evaluate (Infinity) governs over a pass, never over a failure.
+    const interactionRank = (r: number) => (!Number.isFinite(r) ? 2 : r > 1 ? 3 : 0);
     let interactionIndex = 0;
-    for (let i = 1; i < checked.length; i++) if (checked[i]!.interactionRatio > checked[interactionIndex]!.interactionRatio) interactionIndex = i;
+    for (let i = 1; i < checked.length; i++) {
+      const a = checked[i]!.interactionRatio, b = checked[interactionIndex]!.interactionRatio;
+      if (interactionRank(a) > interactionRank(b) || (interactionRank(a) === interactionRank(b) && a > b)) interactionIndex = i;
+    }
     const selected = [...new Set([baseIndex, ...indices.values(), interactionIndex])]
       .filter(i => runs[i]!.engine.available);
     const traced = opts.screen ? [] : verifyFlangeCases(selected.map(i => inputs[i]!), { trace: true });
@@ -1125,7 +1220,7 @@ function checkCompleteSteelMember(
     const base = runAt(baseIndex);
     const shear = pick('shear');
     const combined = { ...base, tension: pick('tension'), compression: pick('compression'), flexureZ: pick('flexureZ'),
-      flexureY: pick('flexureY'), shear, shearWeak: pick('shearWeak'), governingCombos,
+      flexureY: pick('flexureY'), shear, shearWeak: pick('shearWeak'), slenderness: pick('slenderness'), governingCombos,
       Muz: demand.MuStrong, Muy: demand.MuWeak, Vu: shear.Vu };
     return withConcurrentInteraction(combined, concurrent, d => paramsAt(p, d), interactionIndex,
       detailed.get(interactionIndex)?.interaction);

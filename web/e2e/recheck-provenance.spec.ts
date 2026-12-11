@@ -10,6 +10,7 @@
  */
 import { BUILD_OFFERED_LOCALES } from './build-locales';
 import { test, expect, loadModel, solveModel, bootPro } from './fixtures';
+import type { Release } from '../src/lib/store/model.svelte';
 import type { Locator, Page } from '@playwright/test';
 
 // Vite names the lazy chunk after applicability.ts; full-registry.ts is its static dependency.
@@ -23,7 +24,7 @@ const CONCRETE = { id: 2, name: 'H-25', e: 30000, nu: 0.2, rho: 25, fy: 25 };
 
 /** A `.ded` as a build before solve stamps wrote it: no `snapshot.solvedWith`. */
 function oldProject(materialId: 1 | 2, type: 'truss' | 'frame') {
-  const rel = { tx: false, ry: false, rz: false, my: false, mz: false, t: false };
+  const rel = { my: false, mz: false, t: false } satisfies Release;
   return {
     version: '2.0',
     name: materialId === 1 ? 'Old steel truss' : 'Old concrete frame',
@@ -495,12 +496,17 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 810, height: 390 }
       if (viewport.height === 390) expect(overflow).toBeGreaterThan(0);
       if (overflow > 0) {
         await notice.hover();
-        await page.mouse.wheel(0, -overflow - 1);
-        await expect.poll(() => notice.evaluate(el => el.scrollTop)).toBe(0);
-        await page.mouse.wheel(0, overflow + 1);
-        // scrollHeight/clientHeight are integers; scrollTop can be fractional.
-        await expect.poll(() => notice.evaluate(el =>
-          Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop))).toBeLessThanOrEqual(1);
+        // A wheel sent while the previous one still animates is pulled back by it.
+        await expect(async () => {
+          await page.mouse.wheel(0, -overflow - 1);
+          expect(await notice.evaluate(el => el.scrollTop)).toBe(0);
+        }).toPass();
+        await expect(async () => {
+          await page.mouse.wheel(0, overflow + 1);
+          // scrollHeight/clientHeight are integers; scrollTop can be fractional.
+          expect(await notice.evaluate(el =>
+            Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop))).toBeLessThanOrEqual(1);
+        }).toPass();
       }
 
       // Use wheel input inside the notice for each target: scrollIntoViewIfNeeded

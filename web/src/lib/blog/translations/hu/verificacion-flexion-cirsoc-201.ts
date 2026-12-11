@@ -1,5 +1,5 @@
 import type { PostBody } from '../../types';
-import { flexureExampleRows, flexureExampleSteps } from '../../flexure-example';
+import { minimumSteelExampleDepthMm, minimumSteelExampleRows, flexureExampleRows, flexureExampleSteps } from '../../flexure-example';
 
 const body: PostBody = {
   "title": "Hajlítási ellenőrzés a CIRSOC 201 szerint, lépésről lépésre",
@@ -27,7 +27,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "A 9.6.1.2. cikk minimális hajlítási vasalást ír elő, amely a 0,25·√f'c/fy·bw·d és az 1,4/fy·bw·d közül a nagyobb. Általában olyan alsó határnak tekintik, amelyet szinte sosem érünk el. Lakóépületek gerendáinál folyton elérjük."
+      "t": "A 9.6.1.2. cikk minimális hajlítási vasalást ír elő, amely a 0,25·√f'c/fy·bw·d és az 1,4/fy·bw·d közül a nagyobb. Általában olyan alsó határnak tekintik, amelyet szinte sosem érünk el. Lakóépületek gerendáinál folyton elérjük. Mindkét szilárdság MPa-ban értendő. As,min területegysége megegyezik bw·d területegységével."
     },
     {
       "k": "table",
@@ -38,36 +38,11 @@ const body: PostBody = {
         "As,min [cm²]",
         "Mértékadó"
       ],
-      "rows": [
-        [
-          "15",
-          "1,12",
-          "2,39",
-          "a minimum"
-        ],
-        [
-          "30",
-          "2,28",
-          "2,39",
-          "a minimum"
-        ],
-        [
-          "60",
-          "4,73",
-          "2,39",
-          "teherbírás"
-        ],
-        [
-          "90",
-          "7,38",
-          "2,39",
-          "teherbírás"
-        ]
-      ]
+      "rows": minimumSteelExampleRows("a minimum", "teherbírás", ",")
     },
     {
       "k": "p",
-      "t": "A váltópont Mu = 31,5 kN·m-nél van. E nyomaték alatt a teherbírásra méretezés semmit sem ér el: a keresztmetszet így is, úgy is 2,39 cm²-t kap. Érdemes tudni, hogy egy gerenda a váltópont melyik oldalán áll, mielőtt a vasalásáról vitatkozunk. A fenti előzetes méretezési táblázat d = 35,9 cm értéket feltételez; a kiválasztott vasalás tényleges d értékével az ellenőrzést meg kell ismételni."
+      "t": `A váltópont Mu = 31,1 kN·m-nél van. Ez a példa a §9.6.1.2 szerinti minimumot használja. A §9.6.1.3 kivétele csak akkor alkalmazható, ha minden keresztmetszetben rendelkezésre áll az ott számítás szerint szükséges vasalás legalább 4/3-a. Érdemes tudni, hogy egy gerenda a váltópont melyik oldalán áll, mielőtt a vasalásáról vitatkozunk. A fenti előzetes méretezési táblázat d = ${(minimumSteelExampleDepthMm / 10).toLocaleString('hu-HU')} cm értéket feltételez; a kiválasztott vasalás tényleges d értékével az ellenőrzést meg kell ismételni.`
     },
     {
       "k": "h",
@@ -182,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=design",
-      "label": "A gerenda a Stabileóban, a PRO méretezési munkafolyamatában. Ha a méretezés ki van kapcsolva, nyomja meg az értesítésben a „Méretezés bekapcsolása erre a látogatásra” gombot. Három gomb, ebben a sorrendben: „Igénybevételek számítása”, „Szükséges acél számítása” és „Méretfelvétel…”. Csak a harmadik választja ki a vasakat, és amíg nincs vasalás, nincs mit ellenőrizni: a táblázat „nincs vasalás” értéket mutat. Az 5 m-es fesztáv két elemként van modellezve; mindkettő megfelel, D/C = 0,91 értékkel. A mezőbeli pozitív hajlítás (My+) a mértékadó. Változtassa meg a terhet, és futtassa újra. A szabvány szerinti méretezés a PRO-ban még fejlesztés alatt áll; a betonmodul az a rész, amely implementált és tesztelt."
+      "label": "A gerenda a Stabileóban, a PRO méretezési munkafolyamatában. Ha a méretezés ki van kapcsolva, nyomja meg az értesítésben a „Méretezés bekapcsolása erre a látogatásra” gombot. Három gomb, ebben a sorrendben: „Igénybevételek számítása”, „Szükséges acél számítása” és „Méretfelvétel…”. Csak a harmadik választja ki a vasakat, és amíg nincs vasalás, nincs mit ellenőrizni: a táblázat „nincs vasalás” értéket mutat. Az 5 m-es fesztáv két elemként van modellezve. Az alapértelmezett 30 mm-es betonfedéssel a méretfelvétel két sorban 5 Ø16-ot választ, és mindkét elem megfelel, D/C = 0,94 értékkel. A mezőbeli legnagyobb vasmennyiség (Max steel (span)) a mértékadó: a keresztmetszetnek húzás által vezéreltnek kell maradnia, εt ≥ 5,1‰ mellett. Változtassa meg a terhet, és futtassa újra. A szabvány szerinti méretezés a PRO-ban még fejlesztés alatt áll; a betonmodul az a rész, amely implementált és tesztelt."
     },
     {
       "k": "h",

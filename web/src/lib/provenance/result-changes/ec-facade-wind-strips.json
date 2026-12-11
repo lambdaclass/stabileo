@@ -1,0 +1,39 @@
+{
+  "id": "ec-facade-wind-strips",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "ecFacadeWind"
+    ]
+  },
+  "title": {
+    "en": "Eurocode façade wind forces by level",
+    "es": "Fuerzas de viento en fachada por nivel según Eurocódigo",
+    "de": "Windkräfte je Geschoss nach Eurocode",
+    "pt": "Forças do vento na fachada por piso segundo o Eurocódigo",
+    "fr": "Efforts de vent en façade par niveau selon l’Eurocode",
+    "tr": "Eurocode’a göre kat bazında cephe rüzgâr kuvvetleri",
+    "hu": "Szintenkénti homlokzati szélteher az Eurocode szerint",
+    "it": "Forze del vento sulla facciata per livello secondo l’Eurocodice",
+    "zh": "欧洲规范各层立面风力"
+  },
+  "explanation": {
+    "en": "Regenerate the wind cases to include the base tributary area and the reference height of each windward strip.",
+    "es": "Regenerá los casos de viento para incluir el área tributaria de la base y la altura de referencia de cada franja a barlovento.",
+    "de": "Windlastfälle für die Einflussfläche am Fuß und die Bezugshöhe jedes luvseitigen Streifens neu erzeugen.",
+    "pt": "Gere novamente os casos de vento com a área de influência da base e a altura de referência de cada faixa de barlavento.",
+    "fr": "Régénérez les cas de vent pour inclure la surface tributaire à la base et la hauteur de référence de chaque bande au vent.",
+    "tr": "Tabanın yük alanını ve rüzgâr alan her şeridin referans yüksekliğini içerecek şekilde rüzgâr yük durumlarını yeniden oluşturun.",
+    "hu": "Generálja újra a széltehereseteket az alaphoz tartozó felülettel és az egyes szél felőli sávok referencia-magasságával.",
+    "it": "Rigenerare i casi di vento per includere l’area di influenza alla base e l’altezza di riferimento di ciascuna fascia sopravento.",
+    "zh": "请重新生成风荷载工况，计入底部受荷面积及各迎风条带的参考高度。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-ec-facade-wind-strips.md",
+    "heading": "Eurocode façade wind forces by level"
+  }
+}

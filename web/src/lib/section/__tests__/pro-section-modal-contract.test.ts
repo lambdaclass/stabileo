@@ -361,7 +361,7 @@ describe('the build division keeps what is being built', () => {
   const browse = MODAL.slice(MODAL.indexOf('<div class="browse">'), MODAL.indexOf('{#if division === \'standard\'}\n        <aside'));
 
   it('mounts the build editors outside the division switch, hidden while the catalogue shows', () => {
-    const standardSwitch = browse.match(/\{#if division === 'standard' && browseMode === 'table'\}[\s\S]*?\{\/if\}/)?.[0] ?? '';
+    const standardSwitch = browse.match(/\{#if division === 'standard'\}[\s\S]*?\{\/if\}/)?.[0] ?? '';
     expect(standardSwitch).not.toBe('');
     expect(standardSwitch).not.toContain('DrawnSectionEditor');
     expect(standardSwitch).not.toContain('BuiltSectionPanel');

@@ -169,6 +169,13 @@ function urlPath(dist: string, file: string): string {
   return `/${relative(dist, file).split(sep).slice(0, -1).join('/')}/`;
 }
 
+/** Whether the page's robots meta says `noindex`. */
+function isNoindex(markup: string): boolean {
+  return [...markup.matchAll(/<meta\b[^>]*>/gi)]
+    .map(([tag]) => attributes(tag))
+    .some((a) => a.name?.toLowerCase() === 'robots' && /\bnoindex\b/i.test(a.content ?? ''));
+}
+
 function hreflangs(markup: string): string[] {
   return [...markup.matchAll(/<(?:xhtml:)?link\b[^>]*>/g)]
     .map(([tag]) => attributes(tag))
@@ -214,8 +221,12 @@ export function checkTranslations(distDir: string, origin = 'https://stabileo.co
   }
   const unbuilt = [...entries.keys()].filter((p) => !built.has(p));
   if (unbuilt.length) failures.push({ page: '/sitemap.xml', locale: '-', rule: 'sitemap lists pages that were not built', offending: unbuilt });
-  const unlisted = [...built.keys()].filter((p) => !entries.has(p));
+  // A page that asks not to be indexed (an ad's landing page) is built but never listed.
+  const noindex = new Set([...built].filter(([, file]) => isNoindex(readFileSync(file, 'utf8'))).map(([path]) => path));
+  const unlisted = [...built.keys()].filter((p) => !entries.has(p) && !noindex.has(p));
   if (unlisted.length) failures.push({ page: '/sitemap.xml', locale: '-', rule: 'built pages missing from the sitemap', offending: unlisted });
+  const listedNoindex = [...entries.keys()].filter((p) => noindex.has(p));
+  if (listedNoindex.length) failures.push({ page: '/sitemap.xml', locale: '-', rule: 'sitemap lists pages that ask not to be indexed', offending: listedNoindex });
 
   for (const [path, file] of built) {
     const locale = localeOf(path);

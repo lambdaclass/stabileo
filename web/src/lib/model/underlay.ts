@@ -152,9 +152,21 @@ export function laidPoint(u: Pick<Underlay, 'dx' | 'dy' | 'rotationDeg'>, x: num
   return [x * c - y * s + u.dx, x * s + y * c + u.dy];
 }
 
+type Extent = { minX: number; minY: number; maxX: number; maxY: number };
+/** A drawing's segments are replaced, never edited in place, and read through the model's proxies: tens of thousands of reads per extent. */
+const extents = new WeakMap<readonly number[], { n: number; e: Extent }>();
+
 /** The extent of a drawing in its own coordinates. */
-export function underlayExtent(segments: number[]): { minX: number; minY: number; maxX: number; maxY: number } | null {
+export function underlayExtent(segments: number[]): Extent | null {
   if (segments.length < 4) return null;
+  const known = extents.get(segments);
+  if (known && known.n === segments.length) return { ...known.e };
+  const e = scanExtent(segments);
+  extents.set(segments, { n: segments.length, e });
+  return { ...e };
+}
+
+function scanExtent(segments: readonly number[]): Extent {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (let i = 0; i < segments.length; i += 2) {
     const x = segments[i]!, y = segments[i + 1]!;
@@ -166,3 +178,18 @@ export function underlayExtent(segments: number[]): { minX: number; minY: number
 
 // Capturing a point on a drawing: `model/osnap.ts`, with the snaps the person chose.
 
+
+/** Where the shown drawings lie in the model, or null with none. */
+export function laidExtent(list: readonly Underlay[]): { x0: number; x1: number; y0: number; y1: number } | null {
+  let b: { x0: number; x1: number; y0: number; y1: number } | null = null;
+  for (const u of list) {
+    if (!u.visible) continue;
+    const e = underlayExtent(u.segments);
+    if (!e) continue;
+    for (const [x, y] of [[e.minX, e.minY], [e.maxX, e.minY], [e.maxX, e.maxY], [e.minX, e.maxY]] as const) {
+      const [px, py] = laidPoint(u, x, y);
+      b = b ? { x0: Math.min(b.x0, px), x1: Math.max(b.x1, px), y0: Math.min(b.y0, py), y1: Math.max(b.y1, py) } : { x0: px, x1: px, y0: py, y1: py };
+    }
+  }
+  return b;
+}

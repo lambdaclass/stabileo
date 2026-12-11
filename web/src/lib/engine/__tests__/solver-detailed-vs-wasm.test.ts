@@ -47,6 +47,14 @@ const nodal = (nodeId: number, fx: number, fz: number, my: number): SolverLoad =
   ({ type: 'nodal', data: { nodeId, fx, fz, my } });
 
 const CASES: Record<string, SolverInput> = {
+  'vertical guide and roller, horizontal beam under tip load': model({
+    nodes: [[1, 0, 0], [2, 3, 0]], elements: [[1, 1, 2, 'frame']],
+    supports: [[1, 'guidedZ'], [2, 'rollerX']], loads: [nodal(1, 0, -2, 0)],
+  }),
+  'horizontal guide and roller, vertical beam under tip load': model({
+    nodes: [[1, 0, 0], [2, 0, 3]], elements: [[1, 1, 2, 'frame']],
+    supports: [[1, 'guidedX'], [2, 'rollerZ']], loads: [nodal(1, 2, 0, 0)],
+  }),
   'cantilever, vertical tip load': model({
     nodes: [[1, 0, 0], [2, 4, 0]], elements: [[1, 1, 2, 'frame']],
     supports: [[1, 'fixed']], loads: [nodal(2, 0, -10, 0)],

@@ -17,8 +17,9 @@ import { staticsRows } from './statics-rows';
 import { unstableCombinations } from './active-results';
 import { elementStationDeflections } from './service-deflection';
 import { downloadBlob } from './file';
-import { i18n, t } from '../i18n';
+import { i18n, t, tp } from '../i18n';
 import { buildSolverInput3D } from '../engine/solver-service';
+import { PlateAnalysisError } from '../engine/plate-analysis-refusal';
 import { sectionStressModel } from '../engine/member-stresses';
 import { toCsv } from '../engine/result-tables';
 import type { StationSpec } from '../engine/station-forces';
@@ -31,6 +32,9 @@ import { csvCell } from '../engine/result-query';
 import { specificationRows } from '../pro/specification-list';
 import { APP_VERSION, BUILD_COMMIT } from '../build-info';
 import { designSheets, physicalForceRows } from './design-exchange';
+import { prestressOutputs } from './prestressed.svelte';
+import { bridgeRebarNow, rebarSheets } from './bridge-rebar.svelte';
+import { prestressSheets } from '../prestressed/outputs';
 import { detailingStore } from './detailing.svelte';
 import { currentResultProvenance, provenanceLabels, captureProvenanceToken, provenanceForExport, assertExportCurrent, ExportChangedError, type ProvenanceToken } from './result-provenance';
 import type { ResultProvenance } from '../provenance/result-provenance';
@@ -103,15 +107,23 @@ export function currentWorkbookSheets(stations: StationSpec, opts: WorkbookOptio
 }
 
 export function currentWorkbookParts(stations: StationSpec, opts: WorkbookOptions = {}, record?: ResultProvenance): WorkbookPart[] {
-  if (opts.results !== false || opts.design !== false) {
+  const modelOnly = opts.results === false && opts.design === false;
+  if (!modelOnly) {
     const disposition = uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues;
     if (disposition.refused) throw new ContainmentExportError(disposition.messages.join('\n'));
   }
   const model = workbookModel();
+  let solved: ProjectWorkbookInput['solved'] = null;
+  try {
+    if (!modelOnly || opts.model !== false) solved = buildSolverInput3D(model, false, false);
+  } catch (error) {
+    if (!(error instanceof PlateAnalysisError)) throw error;
+    if (!modelOnly) throw new ContainmentExportError(error.message);
+  }
   const exported = new Date().toISOString();
   const input: ProjectWorkbookInput = {
     model,
-    solved: buildSolverInput3D(model, false, false, { expandMemberOffsets: false }),
+    solved,
     projectName: modelStore.model.name,
     projectInfo: modelStore.projectInfo,
     meta: { exported, commit: `${APP_VERSION} (${BUILD_COMMIT})`, provenance: provenanceTextLines(record ?? currentResultProvenance(), provenanceLabels()) },
@@ -140,11 +152,14 @@ export function currentWorkbookParts(stations: StationSpec, opts: WorkbookOption
       // of each physical member along it.
       ...(opts.design === false ? [] : stampOutdatedDesign(designSheets(t, i18n.locale), exported)),
       ...(opts.results === false || !resultsStore.results3D ? [] : [{ name: 'Physical member forces', rows: physicalForceRows() }]),
+      // Prestressed girders and the bridge: their checks along the span, losses, bearings and live load.
+      ...(opts.results === false ? [] : prestressSheets(prestressOutputs(), (k, p) => (p ? tp(k, p) : t(k)))),
+      ...(opts.results === false ? [] : (() => { const r = bridgeRebarNow(); return r ? rebarSheets(r.rb, r.schedule, r.ranks) : []; })()),
       ...(opts.extra ?? []),
     ],
   };
   const parts = projectWorkbookParts(input);
-  if (opts.results !== false || opts.design !== false) {
+  if (!modelOnly) {
     const disposition = uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues;
     const index = parts.findIndex(p => p.name === 'Warnings');
     const warnings = index < 0 ? undefined : materialize(parts[index]!);

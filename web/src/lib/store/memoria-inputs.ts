@@ -32,6 +32,7 @@ import { corbelChecks, couplingChecks, openingChecks } from './special-elements'
 import { infillChecks, masonryWallChecks } from './masonry-infill';
 import { dowelChecks, hssJointChecks } from './special-connections';
 import { deflectionChecks } from './serviceability';
+import { caseSumRefusalText } from './case-sum';
 import { concreteCheckRows, steelCheckRows } from '../engine/design/check-rows';
 import { currentFloorReadings, currentFootingReadings } from './floor-readings';
 import { jointShearCheckRows, seismicJointCheckRows, seismicMemberCheckRows } from '../engine/design/check-rows-families';
@@ -49,6 +50,8 @@ import { quantitiesBy } from '../report/memoria/quantities';
 import { levelNamer, measure } from './takeoff';
 import type { MemoriaElement, MemoriaInput, ScopeEntry } from '../report/memoria/types';
 import { lateralAnchorageRow, lateralReadingKey } from '../engine/design/lateral-anchorage-row';
+import { sheetDocuments } from './rc-sheets-documents';
+import { staleSteelSheet, steelSheetDocuments } from '../steel-sheets/documents';
 
 const TOL = 0.05;
 type Tr = (key: string, params?: Record<string, string | number>) => string;
@@ -74,7 +77,16 @@ function scopeOf(matrix: CapabilityMatrix, code: string, tr: Tr): ScopeEntry[] {
  */
 export function deflectionCheckRows(): Map<number, CheckRow> {
   const out = new Map<number, CheckRow>();
-  for (const [id, r] of deflectionChecks().rows) {
+  const run = deflectionChecks();
+  for (const [id, refusal] of run.unverified) {
+    const e = modelStore.model.elements.get(id), steel = e ? isSteel(e.materialId) : false;
+    out.set(id, {
+      code: steel ? 'cirsoc-301' : 'cirsoc-201', edition: steel ? '2018' : '2025', clause: steel ? 'L.1' : '24.2.2',
+      title: 'Deflection', titleKey: 'check.deflection', inputs: [], ratio: null, status: 'notVerified',
+      derivation: [caseSumRefusalText(refusal)],
+    });
+  }
+  for (const [id, r] of run.rows) {
     const d = r.check;
     if (!d) continue;
     const e = modelStore.model.elements.get(id), steel = e ? isSteel(e.materialId) : false;
@@ -218,7 +230,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
    * satisfying anything (the IFC and the workbook read this row too). The row is the model's own
    * idealisation, not a code check: it cites no clause and has no limit, only the share measured.
    */
-  const jointRows = new Map<number, CheckRow[]>();
+  const memberCheckRows = new Map<number, CheckRow[]>();
   const jointRow = (reasonKey: string, p: Record<string, number>): CheckRow => ({
     code: 'slab-column-joint', title: tr('check.slabColumnJoint'), titleKey: 'check.slabColumnJoint',
     formula: 'P,directo / P,losa',
@@ -230,11 +242,10 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
   for (const [id, c] of verificationStore.contexts) {
     const v = c.slabColumnJoint;
     if (v?.verdict !== 'pointJoint' || !v.reasonKey) continue;
-    jointRows.set(id, [jointRow(v.reasonKey, v.params ?? {})]);
+    memberCheckRows.set(id, [jointRow(v.reasonKey, v.params ?? {})]);
     const e = m.elements.get(id);
     if (c.elementType === 'beam' && e) for (const n of [c.span?.start ?? e.nodeI, c.span?.end ?? e.nodeJ]) if (!jointAtNode.has(n)) jointAtNode.set(n, { reasonKey: v.reasonKey, params: v.params ?? {} });
   }
-  for (const [id, rows] of jointRows) anchorageRows.set(id, [...(anchorageRows.get(id) ?? []), ...rows]);
   for (const [id] of verificationStore.contexts) {
     const p = verificationStore.providedFor(id);
     if (!p || !p.hasProvided) continue;
@@ -282,11 +293,19 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
       location: o.limiting.map((l) => { const k = `check.rc.${l}`; const t = tr(k); return t === k ? l : t; }).join(', '),
       derivation: o.reasons.map((r) => tr(r.key, r.params)),
     };
-    elements.push({ id: `e${id}`, family: c.elementType, name: elName(id, c.elementType), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: [...memberData(id), ...lateralDatum(id)], rows: [row, ...(jointRows.get(id) ?? [])], notes: [] });
+    elements.push({ id: `e${id}`, family: c.elementType, name: elName(id, c.elementType), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: [...memberData(id), ...lateralDatum(id)], rows: [row], notes: [] });
   }
-  for (const v of verificationStore.steel) {
-    const id = (v as { elementId: number }).elementId;
-    elements.push({ id: `s${id}`, family: 'steel', name: elName(id, vertical(m.elements.get(id) ?? { nodeI: 0, nodeJ: 0 }) ? 'column' : 'beam'), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: steelCheckRows(v), notes: [] });
+  const sheets = __PUBLIC_FEATURES__.proRcSheets ? sheetDocuments?.report(tr, n2) : null;
+  if (sheets) elements.push(...sheets.elements);
+  const steelSheet = steelSheetDocuments(locale);
+  const stale = steelSheet ? null : staleSteelSheet(locale);
+  const verified = new Map(verificationStore.steel.map((v) => [(v as { elementId: number }).elementId, v]));
+  for (const id of [...new Set([...verified.keys(), ...(steelSheet?.keys() ?? []), ...(stale?.ids ?? [])])].sort((a, b) => a - b)) {
+    const v = verified.get(id);
+    const own = steelSheet?.get(id);
+    const staleNote = stale?.ids.has(id) ? [stale.note] : [];
+    if (!own && !v && !staleNote.length) continue;
+    elements.push({ id: `s${id}`, family: 'steel', name: elName(id, vertical(m.elements.get(id) ?? { nodeI: 0, nodeJ: 0 }) ? 'column' : 'beam'), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: own?.rows ?? (v ? steelCheckRows(v) : []), notes: own?.notes ?? staleNote });
   }
   const punchingBy = new Map<string, CheckRow[]>();
   for (const a of detailingStore.assemblies) for (const r of a.families ?? []) {
@@ -400,12 +419,18 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
 
   // Deflection, on the member's own entry or on one of its own.
   for (const [id, row] of deflectionCheckRows()) {
-    const el = elements.find((x) => x.id === `e${id}` || x.id === `s${id}`);
-    if (el) el.rows.push(row);
+    const rows = memberCheckRows.get(id);
+    if (rows) rows.push(row);
+    else memberCheckRows.set(id, [row]);
+  }
+  const entriesById = new Map(elements.map(entry => [entry.id, entry]));
+  for (const [id, rows] of memberCheckRows) {
+    const el = entriesById.get(`e${id}`) ?? entriesById.get(`s${id}`);
+    if (el) el.rows.push(...rows);
     else {
       const e = m.elements.get(id);
       const steel = e ? isSteel(e.materialId) : false, kind = e && vertical(e) ? 'column' : 'beam';
-      elements.push({ id: `${steel ? 's' : 'e'}${id}`, family: steel ? 'steel' : kind, name: elName(id, kind), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: [row], notes: [] });
+      elements.push({ id: `${steel ? 's' : 'e'}${id}`, family: steel ? 'steel' : kind, name: elName(id, kind), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows, notes: [] });
     }
   }
 
@@ -490,6 +515,10 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
   const { items, steelMembers, marks, parts } = measure();
   const q = quantitiesBy(items, [...lv.order, '—']);
   const rebar = reinforcementTakeoff(marks);
+  let rebarQuantities = (rebar?.byDiameter ?? []).map((r) => ({ diameter: r.diameterMm, length: r.lengthM, mass: r.massKg }));
+  if (__PUBLIC_FEATURES__.proRcSheets && sheets && !rebarQuantities.length) {
+    rebarQuantities = sheets.quantities();
+  }
   const st = steelTakeoff({ members: steelMembers });
   const plates = parts.filter((p) => p.kind === 'plate' || p.kind === 'stiffener');
   const connections = [
@@ -536,7 +565,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     quantities: {
       byLevel: q.byLevel,
       byType: q.byType.filter((r) => r.kind !== 'rebar').map(({ kind, concrete, formwork, steel, count }) => ({ kind, concrete, formwork, steel, count })),
-      rebar: (rebar?.byDiameter ?? []).map((r) => ({ diameter: r.diameterMm, length: r.lengthM, mass: r.massKg })),
+      rebar: rebarQuantities,
       steel: st.rows.map((r) => ({ profile: r.profile, count: r.members, length: r.length, mass: r.kg })),
       connections,
     },

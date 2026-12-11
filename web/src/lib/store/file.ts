@@ -1,3 +1,6 @@
+import { unifiedPlates } from '../features';
+import { turnSlabShellsUp } from '../model/shell-facing';
+import { ModelInputError, requireStoredProjectInput } from '../engine/model-input-numbers';
 import { resultComponents } from '../axes/result-components';
 import { exportMessages, warningImage, warningCanvas } from '../export/containment';
 // File operations: save/load projects, export results, autosave
@@ -6,11 +9,12 @@ import { noteDesignHeldIfOff } from './design-presence';
 import { adoptLoadCases } from './load-cases-mode';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
+import { withSavedCovers } from '../model/stored-design-data';
 import { historyStore } from './history.svelte';
 import { uiStore } from './ui.svelte';
 import { is3DWorkspace } from '../utils/workspace';
 import type { ModelSnapshot } from './history.svelte';
-import { NO_RELEASE, type Release } from './model.svelte';
+import { canonicalizeModelAliases, ModelAliasConflict } from '../model/canonical-aliases';
 import { exportToExcel } from '../export/excel';
 import { tabManager } from './tabs.svelte';
 import { accountGate } from './account-gate.svelte';
@@ -18,7 +22,8 @@ import { saveFile } from '../export/save-file';
 import { milestone } from '../tracking/activity.svelte';
 import type { TabState } from './tabs.svelte';
 import { resetSwitchBackup } from './switch-2d';
-import { t } from '../i18n';
+import { baseWithWeight, storedViewTab, viewBase, viewEdited } from './view-base.svelte';
+import { t, tp } from '../i18n';
 import { plainDeepCopy, findUncloneablePath } from '../utils/plain-deep-copy';
 import {
   LEGACY_AUTOSAVE_KEY,
@@ -26,6 +31,7 @@ import {
   type AutosaveFingerprint, type AutosavePolicy, type AutosaveReadResult, type AutosaveWriteResult,
 } from './autosave-db';
 import { noteDetailingKnown, onDetailingWrite, pruneDetailing, readDetailing, splitDetailing, stageDetailing, storeDetailing, type HeavyDetailing, type StagedDetailing } from './workspace-detailing';
+import { compactDesignRefusals, expandDesignRefusals, hasCompactRefusals } from './ded-design-refusals';
 import { workspaceSaveStatus } from './workspace-save-status.svelte';
 import {
   type ViewportPresentation3D,
@@ -48,6 +54,8 @@ import { axesStatement } from '../axes/statement';
  * Unknown versions are rejected.
  */
 export const DEDAL_FILE_VERSION = '2.0' as const;
+const COMPACT_REFUSALS_FILE_VERSION = '2.1' as const;
+const newestProjectVersion = () => unifiedPlates() ? COMPACT_REFUSALS_FILE_VERSION : DEDAL_FILE_VERSION;
 const KNOWN_VERSIONS = new Set(['1.0', '2.0']);
 /** The session envelope (`DedalSessionFile`): every release so far has written 1.0. */
 export const SESSION_FILE_VERSION = '1.0' as const;
@@ -60,7 +68,7 @@ export const SESSION_FILE_VERSION = '1.0' as const;
  * opens it. Never read partially: fields this build does not know would be dropped in silence,
  * and saving it back would overwrite the newer file with less than it had (#718).
  */
-export function isNewerFileVersion(version: unknown, newest: string = DEDAL_FILE_VERSION): boolean {
+export function isNewerFileVersion(version: unknown, newest: string = newestProjectVersion()): boolean {
   if (typeof version !== 'string' || !/^\d+(\.\d+)*$/.test(version)) return false;
   const a = version.split('.').map(Number);
   const b = newest.split('.').map(Number);
@@ -101,21 +109,9 @@ export interface DedalFile {
   selfWeightCaseId?: number | null;
 }
 
-/** Migrate a snapshot in place: converts legacy hingeStart/hingeEnd → releaseI.mz/releaseJ.mz. */
 export function migrateSnapshotV1ToV2(snapshot: Record<string, unknown>): void {
-  const elements = snapshot.elements;
-  if (!Array.isArray(elements)) return;
-  for (const entry of elements as Array<[number, Record<string, unknown>]>) {
-    const elem = entry[1];
-    if (!elem) continue;
-    const releaseI: Release = elem.releaseI as Release | undefined ?? { ...NO_RELEASE };
-    const releaseJ: Release = elem.releaseJ as Release | undefined ?? { ...NO_RELEASE };
-    if (elem.hingeStart === true) releaseI.mz = true;
-    if (elem.hingeEnd === true) releaseJ.mz = true;
-    elem.releaseI = releaseI;
-    elem.releaseJ = releaseJ;
-    delete elem.hingeStart;
-    delete elem.hingeEnd;
+  if (Array.isArray(snapshot.elements)) {
+    snapshot.elements = canonicalizeModelAliases({ elements: snapshot.elements }).elements;
   }
 }
 
@@ -266,6 +262,18 @@ export function buildProjectFile(): DedalFile {
     selfWeightCaseId: statedSelfWeightCaseId(),
   });
   file.snapshot.detailing = snapshot.detailing;
+  const base = viewBase.current;
+  if (base && !viewEdited()) {
+    const kept = baseWithWeight(base, { includeSelfWeight: uiStore.includeSelfWeight, selfWeightCaseId: uiStore.selfWeightCaseId });
+    Object.assign(file, plainDeepCopy({
+      snapshot: { ...kept.snapshot, detailing: undefined },
+      appMode: base.mode === 'pro' ? 'pro' : 'basico',
+      analysisMode: base.mode,
+      includeSelfWeight: kept.includeSelfWeight,
+      selfWeightCaseId: kept.selfWeightCaseId,
+    }));
+    file.snapshot.detailing = base.snapshot.detailing;
+  }
   return file;
 }
 
@@ -279,37 +287,18 @@ export function statedSelfWeightCaseId(): number | null {
   return chosen !== null && modelStore.model.loadCases.some((c) => c.id === chosen) ? chosen : null;
 }
 
-/**
- * The project as a `.ded`, serialised COMPACT.
- *
- * ── What the indentation was costing ───────────────────────────────
- *
- * Measured on `pro-edificio-7p` after the whole chain — 203 members solved, designed, detailed,
- * floors designed, about 21 000 bars in the coordinated document:
- *
- *     JSON.stringify(payload, null, 2)   110 341 310 bytes    202 ms
- *     JSON.stringify(payload)             47 783 950 bytes     56 ms
- *
- * Sixty-two megabytes of a hundred-and-ten were spaces and newlines. A detailing document is
- * mostly deeply-nested arrays of numbers, and at that depth `null, 2` spends about twenty bytes
- * of indentation on every six-byte coordinate.
- *
- * ── Why this is safe ───────────────────────────────────────────────
- *
- * Whitespace is not part of the format. `deserializeProject` and `loadFile` both go through
- * `JSON.parse`, which does not care, and every `.ded` ever written — including the committed
- * `rc-footing-cad-poc.ded.json`, which stays pretty-printed on disk — still opens. The change is
- * one-directional and needs no migration: new files are smaller, old files are unaffected.
- *
- * One consequence worth knowing rather than discovering: regenerating that committed fixture
- * (`WRITE_FIXTURE=1`) now writes it on one line, because it is deliberately produced by this
- * same production writer.
- *
- * `saveSession` keeps its indentation. A session is a handful of tab records and is read by
- * people far more often than it is large.
- */
 export function serializeProject(): string {
-  return JSON.stringify(buildProjectFile());
+  const file = buildProjectFile();
+  if (!unifiedPlates()) return JSON.stringify(file);
+  const detailing = file.snapshot.detailing;
+  const refusals = detailing?.designRefusals;
+  const compact = refusals && compactDesignRefusals(refusals);
+  if (!compact) return JSON.stringify(file);
+  return JSON.stringify({
+    ...file,
+    version: COMPACT_REFUSALS_FILE_VERSION,
+    snapshot: { ...file.snapshot, detailing: { ...detailing, designRefusals: compact } },
+  });
 }
 
 /**
@@ -317,27 +306,44 @@ export function serializeProject(): string {
  * v1.0 snapshots into the typed-release shape, restores the model, and returns
  * `true` on success. Unknown/invalid payloads return `false` without mutating state.
  */
-export function deserializeProject(text: string): boolean {
+function deserializeProjectWithNotice(text: string): boolean {
+  try {
+    return deserializeProject(text);
+  } catch (error) {
+    if (!(error instanceof ModelAliasConflict || error instanceof ModelInputError)) throw error;
+    uiStore.toast(error.message, 'error');
+    return false;
+  }
+}
+
+export { deserializeProjectWithNotice as deserializeProject, deserializeProject as deserializeProjectOrThrow };
+
+function deserializeProject(text: string): boolean {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
     return false;
   }
+  return openProjectData(parsed);
+}
+
+function openProjectData(parsed: unknown): boolean {
   if (!parsed || typeof parsed !== 'object') return false;
   const d = parsed as Record<string, unknown>;
-  if (typeof d.version !== 'string' || !KNOWN_VERSIONS.has(d.version)) return false;
+  const compact = unifiedPlates() && d.version === COMPACT_REFUSALS_FILE_VERSION;
+  if (!compact && (typeof d.version !== 'string' || !KNOWN_VERSIONS.has(d.version))) return false;
   const snapshot = d.snapshot as Record<string, unknown> | undefined;
   if (!snapshot) return false;
-  if (d.version === '1.0') migrateSnapshotV1ToV2(snapshot);
-  if (!isValidDedalFile({ ...d, version: DEDAL_FILE_VERSION })) return false;
-
-  const data = d as unknown as DedalFile;
-  adoptStoredProject(data.snapshot, data.name);
-  // appMode is derived from analysisMode (getter-only) — assigning it throws
-  // in strict mode, which broke opening any .ded that carried appMode.
-  // Restoring analysisMode below already yields the right appMode.
-  if (data.analysisMode) uiStore.analysisMode = data.analysisMode;
+  if (compact) {
+    const detailing = snapshot.detailing as Record<string, unknown> | undefined;
+    const refusals = expandDesignRefusals(detailing?.designRefusals);
+    if (!detailing || !refusals) return false;
+    detailing.designRefusals = refusals;
+  }
+  const data = { ...d, version: DEDAL_FILE_VERSION };
+  if (!isValidDedalFile(data)) return false;
+  adoptStoredProject(data.snapshot, data.name, data.analysisMode);
   if (data.axisConvention3D) uiStore.axisConvention3D = data.axisConvention3D;
   if (data.viewportPresentation3D) uiStore.viewportPresentation3D = data.viewportPresentation3D;
   // `!== undefined`, not truthiness: `false` is the value that most needs restoring, and a
@@ -346,7 +352,6 @@ export function deserializeProject(text: string): boolean {
   uiStore.selfWeightCaseId = data.selfWeightCaseId ?? null;
   noteBasicSelfWeightRuleIfNeeded(data.selfWeightCaseId !== undefined, uiStore.analysisMode);
   viewVisibility.showAll();
-  validateAxisSafety(data);
   resultsStore.clear(); // stale results dropped — the model must be re-solved
   resultsStore.forgetView();
   onProjectOpened(data.snapshot, uiStore.analysisMode);
@@ -360,10 +365,10 @@ export function deserializeProject(text: string): boolean {
  * autosave restore used to do only the `restore()`, so the hand-edit record was the session's
  * empty one: «Size…» then replaced bars edited by hand, and the next autosave wrote it empty.
  */
-export function adoptStoredProject(snapshot: ModelSnapshot, name: string): void {
+export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMode?: ModelSnapshot['analysisMode']): ModelSnapshot['analysisMode'] {
+  const snapshot = { ...storedProjectSnapshot(raw, analysisMode), detailing: plainDeepCopy(raw.detailing) };
   forgetSessionDemandRevisions(snapshot);
-  historyStore.pushState();
-  modelStore.restore(snapshot);
+  modelStore.restore(snapshot, () => historyStore.pushState());
   modelStore.announceNewProject();
   // Adopted separately from `restore()`, which is also the undo path — see project-provenance.ts.
   // A file written before these fields existed hydrates to "we do not know", not to "none".
@@ -374,6 +379,19 @@ export function adoptStoredProject(snapshot: ModelSnapshot, name: string): void 
   // simplified-2D round trip belongs to the model that was just replaced, and
   // restoring it from here on would wipe THIS one. (See switch-2d.ts.)
   resetSwitchBackup();
+  if (snapshot.analysisMode) uiStore.analysisMode = snapshot.analysisMode;
+  return snapshot.analysisMode;
+}
+
+export function storedProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
+  turnSlabShellsUp(snapshot as never);
+  return withSavedCovers({ ...snapshot, analysisMode: mode ?? snapshot.analysisMode });
+}
+
+function acceptStoredProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
+  const stored = storedProjectSnapshot(snapshot, mode);
+  requireStoredProjectInput(stored);
+  return canonicalizeModelAliases(stored);
 }
 
 /**
@@ -396,9 +414,10 @@ export function onProjectOpened(snap: ModelSnapshot | undefined, analysisMode: s
     recheckStore.openProject({
       ...current,
       includeSelfWeight: usesSelfWeightToggle && uiStore.includeSelfWeight,
+      drawPlane2D: snap.drawPlane2D,
       solvedWith: snap.solvedWith,
       pendingRecheckNotice: snap.pendingRecheckNotice,
-    } as never, analysisMode);
+    } as never, analysisMode, snap.loads);
   }
   // Design kept in the project while it is off in PRO's settings: offered, not switched on.
   noteDesignHeldIfOff(analysisMode);
@@ -498,6 +517,7 @@ function sessionTabsCopy(): TabState[] {
 const HISTORY_KEYS = new Set(['undoStack', 'redoStack', 'undoKinds', 'redoKinds']);
 
 function workspaceTab(tab: TabState, staged: StagedDetailing[]): TabState {
+  tab = storedViewTab(tab);
   const out: Record<string, unknown> = { undoStack: [], redoStack: [], undoKinds: [], redoKinds: [] };
   for (const [k, v] of Object.entries(tab)) if (!HISTORY_KEYS.has(k) && k !== 'detailingRef') out[k] = v;
   const { light, heavy } = splitDetailing(tab.modelSnapshot.detailing);
@@ -520,6 +540,7 @@ export interface DroppedSessionTab {
   index: number;
   /** The tab's own name, or null when the record did not carry a usable one. */
   name: string | null;
+  reason?: string;
 }
 
 export interface SessionTabsVerdict {
@@ -527,6 +548,7 @@ export interface SessionTabsVerdict {
   tabs: TabState[];
   /** The tabs that did not, so the caller can say which. */
   dropped: DroppedSessionTab[];
+  discardedHistory: DroppedSessionTab[];
 }
 
 /**
@@ -543,43 +565,61 @@ export interface SessionTabsVerdict {
  * over the stored one. The refused tabs are returned by name so the caller tells the user.
  */
 export function acceptSessionTabs(rawTabs: unknown): SessionTabsVerdict {
-  const verdict: SessionTabsVerdict = { tabs: [], dropped: [] };
+  const verdict: SessionTabsVerdict = { tabs: [], dropped: [], discardedHistory: [] };
   if (!Array.isArray(rawTabs)) return verdict;
   rawTabs.forEach((raw, index) => {
-    const tab = acceptSessionTab(raw);
-    if (tab) {
-      verdict.tabs.push(tab);
-    } else {
-      const name = (raw as { name?: unknown } | null)?.name;
-      verdict.dropped.push({ index, name: typeof name === 'string' && name.trim() !== '' ? name : null });
+    const name = (raw as { name?: unknown } | null)?.name;
+    const tabName = typeof name === 'string' && name.trim() !== '' ? name : null;
+    try {
+      const accepted = acceptSessionTab(raw);
+      if (accepted) {
+        verdict.tabs.push(accepted.tab);
+        if (accepted.discardedHistory) {
+          verdict.discardedHistory.push({ index, name: tabName, ...accepted.discardedHistory });
+        }
+      } else {
+        verdict.dropped.push({ index, name: tabName });
+      }
+    } catch (error) {
+      if (!(error instanceof ModelAliasConflict || error instanceof ModelInputError)) throw error;
+      verdict.dropped.push({ index, name: tabName, reason: error.message });
     }
   });
   return verdict;
 }
 
-function acceptSessionTab(raw: unknown): TabState | null {
+function acceptSessionTab(raw: unknown): { tab: TabState; discardedHistory?: { reason?: string } } | null {
   try {
     if (!raw || typeof raw !== 'object') return null;
-    const tab = raw as TabState;
+    const tab = { ...raw } as TabState;
     if (typeof tab.id !== 'string' || typeof tab.name !== 'string') return null;
     if (!SESSION_TAB_MODES.has(tab.analysisMode)) return null;
     const asFile = (snapshot: unknown) => ({ version: DEDAL_FILE_VERSION, name: tab.name, snapshot });
     if (!isValidDedalFile(asFile(tab.modelSnapshot))) return null;
-    const stacksOk = [tab.undoStack, tab.redoStack].every(
-      (stack) => Array.isArray(stack) && stack.every((snap) => isValidDedalFile(asFile(snap))),
-    );
-    if (!stacksOk) {
+    tab.modelSnapshot = acceptStoredProjectSnapshot(tab.modelSnapshot, tab.analysisMode);
+    const normalizeHistory = (stack: ModelSnapshot[]) => {
+      if (!Array.isArray(stack) || !stack.every(snap => isValidDedalFile(asFile(snap)))) {
+        throw new Error(t('file.invalidFormat'));
+      }
+      return stack.map(snap => acceptStoredProjectSnapshot(snap, snap.analysisMode ?? tab.analysisMode));
+    };
+    let discardedHistory: { reason?: string } | undefined;
+    try {
+      tab.undoStack = normalizeHistory(tab.undoStack);
+      tab.redoStack = normalizeHistory(tab.redoStack);
+    } catch (error) {
       tab.undoStack = [];
       tab.redoStack = [];
       tab.undoKinds = [];
       tab.redoKinds = [];
+      discardedHistory = error instanceof ModelAliasConflict || error instanceof ModelInputError ? { reason: error.message } : {};
     }
     for (const snap of [tab.modelSnapshot, ...tab.undoStack, ...tab.redoStack]) {
       forgetSessionDemandRevisions(snap);
     }
-    return tab;
-  } catch {
-    // A record shaped badly enough to throw inside the gate is refused like any other.
+    return { tab, discardedHistory };
+  } catch (error) {
+    if (error instanceof ModelAliasConflict || error instanceof ModelInputError) throw error;
     return null;
   }
 }
@@ -587,8 +627,12 @@ function acceptSessionTab(raw: unknown): TabState | null {
 /** "«A», «B»" for the toast; a tab without a name is called by its position. */
 function droppedTabNames(dropped: DroppedSessionTab[]): string {
   return dropped
-    .map((d) => `«${d.name ?? t('file.sessionTabUnnamed').replace('{n}', String(d.index + 1))}»`)
+    .map((d) => `«${d.name ?? t('file.sessionTabUnnamed').replace('{n}', String(d.index + 1))}»${d.reason ? ` (${d.reason})` : ''}`)
     .join(', ');
+}
+
+function sessionHistoryDiscarded(discarded: DroppedSessionTab[]): string {
+  return tp('file.sessionHistoryDiscarded', { names: droppedTabNames(discarded) });
 }
 
 function validateDedalFile(data: unknown): data is DedalFile {
@@ -606,6 +650,9 @@ function validateDedalFile(data: unknown): data is DedalFile {
   if (!Array.isArray(s.sections)) return false;
   if (!Array.isArray(s.supports)) return false;
   if (!Array.isArray(s.loads)) return false;
+
+  const detailing = s.detailing as { designRefusals?: unknown } | undefined;
+  if (hasCompactRefusals(detailing?.designRefusals)) return false;
 
   const nextId = s.nextId as Record<string, unknown> | undefined;
   if (!nextId || typeof nextId.node !== 'number') return false;
@@ -642,34 +689,6 @@ function validateDedalFile(data: unknown): data is DedalFile {
   return true;
 }
 
-/**
- * Axis safety validation for loaded files.
- * Checks that 2D snapshots don't contain mixed z coordinates that would indicate
- * a 3D model was saved with the wrong analysisMode.
- */
-function validateAxisSafety(data: DedalFile): void {
-  const mode = data.analysisMode ?? '2d';
-  if (is3DWorkspace(mode)) return; // 3D/PRO files can have any coordinates
-
-  const nodes = data.snapshot.nodes as Array<[number, { x: number; y: number; z?: number }]>;
-  if (nodes.length === 0) return;
-
-  let hasNonZeroZ = false;
-  for (const [, node] of nodes) {
-    if (node.z !== undefined && node.z !== 0) {
-      hasNonZeroZ = true;
-      break;
-    }
-  }
-
-  // If a 2D file has non-zero z coordinates, upgrade it to 3D mode
-  // to prevent the model from being silently flattened
-  if (hasNonZeroZ) {
-    uiStore.analysisMode = '3d';
-    console.warn('[Dedaliano] File loaded as 2D but contains non-zero Z coordinates — upgraded to 3D mode');
-  }
-}
-
 // ─── Save / Load ────────────────────────────────────────────────
 
 export function saveProject(): void {
@@ -682,9 +701,9 @@ export async function loadProject(file: File): Promise<void> {
   let data: unknown;
   try { data = JSON.parse(text); } catch { throw new Error(t('file.invalidFormat')); }
   const version = (data as { version?: unknown } | null)?.version;
-  const newest = isSessionFile(data) ? SESSION_FILE_VERSION : DEDAL_FILE_VERSION;
+  const newest = isSessionFile(data) ? SESSION_FILE_VERSION : newestProjectVersion();
   if (isNewerFileVersion(version, newest)) throw newerVersionError(String(version), newest);
-  if (!deserializeProject(text)) throw new Error(t('file.invalidFormat'));
+  if (!openProjectData(data)) throw new Error(t('file.invalidFormat'));
   // Members lying over each other: ask about each, as drawing one would.
   askAboutOverlapsInModel();
 }
@@ -720,17 +739,20 @@ export async function loadFile(file: File): Promise<{ type: 'tab' | 'session'; c
     // The tabs that pass are opened and the others named, rather than refusing the file over
     // one of them. Nothing is lost either way, since the file stays on disk as it was; but
     // refusing it kept every good tab out of reach, and the toast says what did not open.
-    const { tabs, dropped } = acceptSessionTabs(data.tabs);
-    if (tabs.length === 0) throw new Error(t('file.invalidFormat'));
+    const { tabs, dropped, discardedHistory } = acceptSessionTabs(data.tabs);
+    if (tabs.length === 0) throw new Error(dropped.find(d => d.reason)?.reason ?? t('file.invalidFormat'));
     const activeTabId = typeof data.activeTabId === 'string' ? data.activeTabId : '';
     tabManager.restoreSession(tabs, activeTabId);
     if (dropped.length > 0) {
       uiStore.toast(t('file.sessionTabsDropped').replace('{names}', droppedTabNames(dropped)), 'error');
     }
+    if (discardedHistory.length > 0) {
+      uiStore.toast(sessionHistoryDiscarded(discardedHistory), 'error');
+    }
     return { type: 'session', count: tabs.length };
   } else if (isNewerFileVersion(version)) {
-    throw newerVersionError(String(version), DEDAL_FILE_VERSION);
-  } else if (deserializeProject(text)) {
+    throw newerVersionError(String(version), newestProjectVersion());
+  } else if (openProjectData(data)) {
     askAboutOverlapsInModel();
     return { type: 'tab', count: 1 };
   } else {
@@ -878,6 +900,8 @@ import type { ResultProvenance } from '../provenance/result-provenance';
 import { provenanceTextLines } from '../provenance/result-provenance';
 import { askAboutOverlapsInModel } from '../model/edit/connection-questions';
 import { viewVisibility } from './view-state.svelte';
+import { examLock } from './exam-lock.svelte';
+import { meshProgress, whenMeshEnds } from './mesh-progress.svelte';
 
 // ─── Export Excel ────────────────────────────────────────────────
 
@@ -920,20 +944,22 @@ const WORKSPACE_KEY = 'stabileo-workspace';
  * referential-integrity checks are the project's, not the storage layer's, and a payload that
  * would be rejected as a file has no business being restored as an autosave.
  */
-export function acceptAutosavePayload(raw: unknown): DedalFile | null {
+export function acceptAutosavePayload(raw: unknown, onRefusal?: (reason: string) => void): DedalFile | null {
   if (!raw || typeof raw !== 'object') return null;
-  // Copied before migrating: `migrateSnapshotV1ToV2` rewrites in place, and mutating a record
-  // that is still sitting in IndexedDB would make a read a write.
   const data = plainDeepCopy(raw) as Record<string, unknown>;
   if (typeof data.version !== 'string' || !KNOWN_VERSIONS.has(data.version)) return null;
-  if (data.version === '1.0' && data.snapshot) {
-    migrateSnapshotV1ToV2(data.snapshot as Record<string, unknown>);
-    data.version = DEDAL_FILE_VERSION;
-  }
   if (!isValidDedalFile(data)) return null;
-  // An autosave is read back by a later page load — a different session (see the helper).
+  try {
+    data.snapshot = acceptStoredProjectSnapshot(data.snapshot, data.analysisMode);
+    data.analysisMode = data.snapshot.analysisMode;
+  } catch (error) {
+    if (!(error instanceof ModelAliasConflict || error instanceof ModelInputError)) throw error;
+    onRefusal?.(error.message);
+    return null;
+  }
+  data.version = DEDAL_FILE_VERSION;
   forgetSessionDemandRevisions(data.snapshot);
-  return data as unknown as DedalFile;
+  return data;
 }
 
 /**
@@ -1088,9 +1114,9 @@ export async function loadAutosave(): Promise<AutosaveReadResult<DedalFile>> {
   }
   if (result.rejected.length > 0) {
     console.warn('[stabileo] autosave revisions refused on read:', result.rejected);
-    noticeOnce('rejected', result.value
-      ? t('file.autosaveOlderRestored')
-      : t('file.autosaveCorrupt'));
+    const status = result.value ? t('file.autosaveOlderRestored') : t('file.autosaveCorrupt');
+    const refusal = result.rejected.find(r => r.why === 'invalid' && r.reason);
+    noticeOnce('rejected', refusal?.why === 'invalid' ? `${status} ${refusal.reason}` : status);
   }
   if (result.backend === 'localstorage') {
     noticeOnce('degraded', t('file.autosaveDegraded'), 'info');
@@ -1118,7 +1144,7 @@ export interface WorkspaceBackup {
   /** When the copy was taken (ISO 8601). */
   savedAt: string;
   /** `tabs-dropped`: some or all tabs were refused; `unreadable`: the text is not a session; `save-failed`: a newer save could not replace it. */
-  reason: 'tabs-dropped' | 'unreadable' | 'save-failed';
+  reason: 'tabs-dropped' | 'history-dropped' | 'unreadable' | 'save-failed';
   /** Names of the refused tabs (empty for `unreadable` and `save-failed`). */
   dropped: string[];
   /** The stored workspace text, exactly as it was found. */
@@ -1184,18 +1210,23 @@ function backupStoredWorkspace(raw: string, reason: WorkspaceBackup['reason'], d
  * The stored workspace could not be restored whole: keep a copy, and say so either way.
  * Called before App's first save, which is the first moment it could be overwritten.
  */
-function protectStoredWorkspace(raw: string, reason: WorkspaceBackup['reason'], dropped: DroppedSessionTab[]): void {
-  const names = dropped.map((d) => d.name ?? t('file.sessionTabUnnamed').replace('{n}', String(d.index + 1)));
+function protectStoredWorkspace(
+  raw: string, reason: WorkspaceBackup['reason'], dropped: DroppedSessionTab[], discardedHistory: DroppedSessionTab[] = [],
+): void {
+  const names = [...dropped, ...discardedHistory].map(
+    d => d.name ?? tp('file.sessionTabUnnamed', { n: String(d.index + 1) }),
+  );
   const kept = backupStoredWorkspace(raw, reason, names);
   if (!kept) workspaceOverwriteHeld = true;
-  const head = reason === 'unreadable'
-    ? t('file.workspaceUnreadable')
-    : t('file.workspaceTabsDropped').replace('{names}', droppedTabNames(dropped));
-  const tail = kept ? t('file.workspaceBackupKept') : t('file.workspaceBackupFailed');
-  uiStore.toast(`${head} ${tail}`, 'error');
+  const notices: string[] = [];
+  if (reason === 'unreadable') notices.push(t('file.workspaceUnreadable'));
+  if (dropped.length > 0) notices.push(tp('file.workspaceTabsDropped', { names: droppedTabNames(dropped) }));
+  if (discardedHistory.length > 0) notices.push(sessionHistoryDiscarded(discardedHistory));
+  notices.push(kept ? t('file.workspaceBackupKept') : t('file.workspaceBackupFailed'));
+  uiStore.toast(notices.join(' '), 'error');
 }
 
-let workspaceRestorePending = false;
+let workspaceRestorePending = 0;
 const unreadDetailing = new Map<string, { ref: string; key: string }>();
 onDetailingWrite(() => unreadDetailing.delete(tabManager.activeTabId ?? ''));
 
@@ -1250,7 +1281,7 @@ function withdrawWorkspace(): void {
  * workspace. True when the save was written or is under way; `saveWorkspaceSettled` waits for it.
  */
 export function saveWorkspaceToLocalStorage(): boolean {
-  if (workspaceOverwriteHeld || workspaceRestorePending) return false;
+  if (workspaceOverwriteHeld || workspaceRestorePending || examLock.holdsWorkspace) return false;
   const gen = ++saveGen;
   const staged: StagedDetailing[] = [];
   let text: string;
@@ -1308,6 +1339,19 @@ function storedWorkspaceRefs(): string[] {
   return [...refsIn(storedWorkspaceText()), ...readWorkspaceBackups().flatMap((b) => refsIn(b.raw))];
 }
 
+let workspaceAfterMesh = false;
+
+/** The timer's workspace save: during a plate-mesh run it waits for the run to end, then saves once. */
+export function requestWorkspaceSave(): void {
+  if (__PUBLIC_FEATURES__.proPlatesUnified && meshProgress.now) {
+    if (workspaceAfterMesh) return;
+    workspaceAfterMesh = true;
+    whenMeshEnds(() => { workspaceAfterMesh = false; saveWorkspaceToLocalStorage(); });
+    return;
+  }
+  saveWorkspaceToLocalStorage();
+}
+
 /** For a caller about to reload the page. */
 export async function saveWorkspaceSettled(): Promise<boolean> {
   if (!saveWorkspaceToLocalStorage()) return false;
@@ -1333,11 +1377,12 @@ export function workspaceNeedsDetailing(session: DedalSessionFile): boolean {
  * empty start-up tab is not written over the stored one. Bars the store could not read keep their
  * ref only while the tab's detailing stays the one restored.
  */
-export async function restoreWorkspaceDetailing(session: DedalSessionFile, replace: (session: DedalSessionFile) => void): Promise<void> {
+export async function restoreWorkspaceDetailing(session: DedalSessionFile, replace: (session: DedalSessionFile) => void, isCurrent = () => true): Promise<void> {
   const wanted = session.tabs.filter((tab) => typeof tab.detailingRef === 'string');
-  workspaceRestorePending = true;
+  workspaceRestorePending++;
   try {
     const records = wanted.length > 0 ? await readDetailing(wanted.map((tab) => tab.detailingRef!)) : new Map<string, HeavyDetailing>();
+    if (!isCurrent()) return;
     const lost: DroppedSessionTab[] = [];
     const unread = new Map<TabState, string>();
     const known: [TabState, string, HeavyDetailing][] = [];
@@ -1372,7 +1417,7 @@ export async function restoreWorkspaceDetailing(session: DedalSessionFile, repla
       uiStore.toast(message.replace('{names}', droppedTabNames(lost)), 'error', undefined, true);
     }
   } finally {
-    workspaceRestorePending = false;
+    workspaceRestorePending--;
   }
 }
 
@@ -1399,9 +1444,9 @@ export function loadWorkspaceFromLocalStorage(): DedalSessionFile | null {
   if (data.tabs.length === 0) return null;
   // localStorage is shared by everything served from this origin and survives the session
   // that wrote it: read back through the same gate as a session file.
-  const { tabs, dropped } = acceptSessionTabs(data.tabs);
-  if (dropped.length > 0) {
-    protectStoredWorkspace(raw, 'tabs-dropped', dropped);
+  const { tabs, dropped, discardedHistory } = acceptSessionTabs(data.tabs);
+  if (dropped.length > 0 || discardedHistory.length > 0) {
+    protectStoredWorkspace(raw, dropped.length > 0 ? 'tabs-dropped' : 'history-dropped', dropped, discardedHistory);
   }
   if (tabs.length === 0) return null;
   // The active tab may be one of the refused; then the first survivor, as `restoreSession` does.

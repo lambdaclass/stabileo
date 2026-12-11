@@ -7,8 +7,8 @@ import { manualSteelDemand } from '../../__tests__/helpers/manual-interactions';
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { memberLengths } from '../unbraced-length';
 import { familyByWeight, lightestPassing, verdictFor } from '../profile-optimise';
-import { steelGoverningRatio, type SteelMemberDemand } from '../../verification-service';
-import { profileToSectionFull, PROFILE_FAMILIES } from '../../../data/steel-profiles';
+import { steelGoverningRatio, steelMemberLengths, type SteelMemberDemand } from '../../verification-service';
+import { familyToShape, profileToSectionFull, PROFILE_FAMILIES, type ProfileFamily } from '../../../data/steel-profiles';
 import { modelStore } from '../../../store/model.svelte';
 import { resultsStore } from '../../../store/results.svelte';
 import { historyStore } from '../../../store/history.svelte';
@@ -48,19 +48,21 @@ describe('unbraced length', () => {
 
 describe('tension is not checked as compression', () => {
   it('a slender brace that only pulls passes in tension, and would fail if it were pushed', () => {
-    // The smallest IPE, 6 m long: slender enough that its buckling capacity is a fraction of its
-    // tensile one.
+    // The smallest IPE, 3 m long: L/ry = 285 stays within D.1's 300, while its buckling capacity
+    // is a fraction of its tensile one.
     const sec = profileToSectionFull(PROFILE_FAMILIES.IPE[0]!);
     // Welded through every element, no holes (D.3(1)): the rupture check needs the connection.
-    const welded = { L: 6, Lb: 6, tensionConnection: { allElementsConnected: true } };
+    const welded = { L: 3, Lb: 3, tensionConnection: { allElementsConnected: true } };
     const pull = checkDeclaredSteelMember(1, manualSteelDemand({ ...noDemand, Nt: 20 }), sec, steel, welded)!;
     const push = checkDeclaredSteelMember(1, manualSteelDemand({ ...noDemand, Nc: 20 }), sec, steel, welded)!;
     expect(pull.tension).toBeDefined();
     expect(pull.compression).toBeUndefined();
     expect(steelGoverningRatio(pull)).toBeLessThan(1);
+    expect(pull.slenderness).toMatchObject({ clauseRef: 'D.1', limit: 300 });
+    expect(push.slenderness).toMatchObject({ clauseRef: 'E.2', status: 'fail' });
     expect(steelGoverningRatio(push)).toBeGreaterThan(steelGoverningRatio(pull));
     // Without the connection the tension check is refused (D.2(b) cannot be evaluated).
-    const blind = checkDeclaredSteelMember(1, manualSteelDemand({ ...noDemand, Nt: 20 }), sec, steel, { L: 6, Lb: 6 })!;
+    const blind = checkDeclaredSteelMember(1, manualSteelDemand({ ...noDemand, Nt: 20 }), sec, steel, { L: 3, Lb: 3 })!;
     expect(blind.tension?.notEvaluated).toBeTruthy();
     // held, not failed: a refused check is never a pass and proves no failure (`cirsoc301-verdict.ts`).
     expect(blind.overallStatus).toBe('held');
@@ -231,16 +233,17 @@ describe('a stated Lb is part of the model', () => {
   });
 });
 
-import { candidates, deflectionRatio, I_FAMILIES } from '../profile-optimise';
+import { candidates, deflectionRatio, I_FAMILIES, optimiseFamilies } from '../profile-optimise';
 
 describe('the search, widened and bounded', () => {
   const beam = (M: number, Lb: number) => [{ elementId: 1, demand: manualSteelDemand({ ...noDemand, MuStrong: M, Vu: M / 2 }), lengths: { L: Lb, Lb } }];
 
   it('across families it is never heavier than within one, and stays within the depth limits', () => {
+    const across: ProfileFamily[] = ['IPE', 'IPN', 'HEA', 'HEB', 'HEM', 'UKB', 'UKC', 'W', 'HP', 'M'];
     const own = lightestPassing('IPE', beam(60, 3), steel).chosen!;
-    const wide = lightestPassing('IPE', beam(60, 3), steel, { families: I_FAMILIES }).chosen!;
+    const wide = lightestPassing('IPE', beam(60, 3), steel, { families: across }).chosen!;
     expect(wide.profile.weight).toBeLessThanOrEqual(own.profile.weight);
-    const shallow = lightestPassing('IPE', beam(60, 3), steel, { families: I_FAMILIES, hMaxMm: 250 }).chosen!;
+    const shallow = lightestPassing('IPE', beam(60, 3), steel, { families: across, hMaxMm: 250 }).chosen!;
     expect(shallow.profile.h).toBeLessThanOrEqual(250);
     expect(candidates({ families: ['HEB'], hMinMm: 300, bMaxMm: 300 }, 'IPE').every((p) => p.family === 'HEB' && p.h >= 300 && p.b <= 300)).toBe(true);
   });
@@ -348,5 +351,36 @@ describe('pruning by the plastic bound', () => {
       }
     }
     expect(mayPass(familyByWeight('IPE')[0]!, beam(150, 2), steel)).toBe(false);
+  });
+});
+
+describe('the families the optimiser offers', () => {
+  it('stays within the design codes of the families a model uses', () => {
+    const european = optimiseFamilies(['IPE', 'HEB']);
+    expect(european).toEqual(expect.arrayContaining(['IPE', 'HEA', 'HEB', 'HEM', 'HL', 'UKB']));
+    expect(european).not.toContain('ISMB');
+    expect(european).not.toContain('AUUB');
+    expect(optimiseFamilies(['ISMB'])).toEqual(I_FAMILIES.filter((f) => ['ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP'].includes(f)));
+    expect(optimiseFamilies([])).toEqual([]);
+  });
+
+  it('offers only doubly symmetric I and H families', () => {
+    for (const f of I_FAMILIES) expect(['I', 'H'], f).toContain(familyToShape(f));
+    expect(I_FAMILIES).toContain('JISH');
+    expect(I_FAMILIES).not.toContain('UPE');
+  });
+});
+
+describe('the member declares what D.1 and E.2 need', () => {
+  it('a brace sized by tension is spared the compression limit, and dynamic actions lower the tension one', () => {
+    const sec = profileToSectionFull(PROFILE_FAMILIES.IPE[0]!);
+    const base = { L: 3, Lb: 3 };
+    const plain = checkDeclaredSteelMember(1, manualSteelDemand({ ...noDemand, Nc: 1 }), sec, steel, steelMemberLengths({}, base))!;
+    expect(plain.slenderness).toMatchObject({ clauseRef: 'E.2', status: 'fail' });
+    const sized = checkDeclaredSteelMember(1, manualSteelDemand({ ...noDemand, Nc: 1 }), sec, steel, steelMemberLengths({ steelSlenderness: { sizedByTension: true } }, base))!;
+    expect(sized.slenderness).toBeUndefined();
+    const lengths = { ...steelMemberLengths({ steelSlenderness: { dynamicActions: true } }, base), tensionConnection: { allElementsConnected: true } };
+    const pulled = checkDeclaredSteelMember(1, manualSteelDemand({ ...noDemand, Nt: 1 }), sec, steel, lengths)!;
+    expect(pulled.slenderness).toMatchObject({ clauseRef: 'D.1', limit: 250, status: 'fail' });
   });
 });

@@ -17,11 +17,15 @@ export function loadPublicPage(path: string): Promise<Page | null> {
       : route.kind === 'tools'
         ? import('../components/tools/load-page').then(m => m.loadToolsPage(key))
         : __PUBLIC_FEATURES__.diagramGame && route.kind === 'game'
-          ? import('../components/diagram-game/load-page').then(m => m.loadDiagramGamePage())
+          ? import('../components/games/load-page').then(m => m.loadGamesPage(key))
         : route.kind === 'blog'
           ? import('../components/blog/BlogPage.svelte').then(m => m.default)
         : route.kind === 'paper'
           ? import('../components/paper/PaperPage.svelte').then(m => m.default)
+        : route.kind === 'prices'
+          ? import('../components/landing/PricesPage.svelte').then(m => m.default as unknown as Page)
+        : __PUBLIC_FEATURES__.accounts && route.kind === 'map'
+          ? import('../components/landing/community/MapPage.svelte').then(m => m.default as unknown as Page)
         : __PUBLIC_FEATURES__.accounts && route.kind === 'register'
           ? import('../components/register/RegisterPage.svelte').then(m => m.default as unknown as Page)
         : route.kind === 'landing'
@@ -32,7 +36,7 @@ export function loadPublicPage(path: string): Promise<Page | null> {
   return pending.get(key)!;
 }
 
-function saveData() {
+export function saveData() {
   return typeof navigator !== 'undefined' && (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 }
 export function prefetchPublicPage(path: string) {
@@ -66,10 +70,19 @@ export function idlePrefetchPublicPages() {
  * copy, which stays on screen (and #app hidden, index.html) until the route's page has rendered.
  */
 export function resetPublicScroll(hash = '') {
+  retirePrerender()(hash);
+}
+
+/** Removes the prerendered copy now; the returned function restores its scroll and focus once the page has rendered. */
+export function retirePrerender() {
   const prerender = document.getElementById('prerender');
   const readTop = prerender?.querySelector<HTMLElement>('.landing')?.scrollTop ?? 0;
   const focused = prerender?.contains(document.activeElement) ? document.activeElement?.id : '';
   prerender?.remove();
+  return (hash = '') => restorePublicScroll(hash, readTop, focused);
+}
+
+function restorePublicScroll(hash: string, readTop: number, focused: string | undefined) {
   const root = document.querySelector<HTMLElement>('.landing');
   root?.scrollTo({ top: hash ? 0 : readTop, left: 0, behavior: 'instant' });
   if (focused) document.getElementById(focused)?.focus({ preventScroll: true });

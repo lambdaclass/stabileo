@@ -2,7 +2,7 @@ import type { PostBody } from '../../types';
 
 const body: PostBody = {
   "title": "Stäbe oder finite Elemente? Zwei Modelle, nicht zwei Methoden",
-  "excerpt": "Für einen prismatischen Stab ist das Weggrößenverfahren der exakte Sonderfall der Finite-Elemente-Methode. Was sich ändert, ist das Modell, und bei einem wandartigen Träger liefert das Stabmodell eine um 19 bis 34 % zu kleine Durchbiegung.",
+  "excerpt": "Für einen linear-elastischen prismatischen Euler–Bernoulli-Balken mit konsistenten Knotenlasten sind die Knotenverschiebungen exakt. Bei den beiden dargestellten Balken mit L/h = 3 und L/h = 2 liegt die Durchbiegung des Stabmodells um 19 % bzw. 34 % unter der des Schalenmodells.",
   "blocks": [
     {
       "k": "p",

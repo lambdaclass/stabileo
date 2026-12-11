@@ -38,9 +38,9 @@ export function buildOutcomeSummaries(): Map<number, DesignOutcomeSummary> {
      */
     const verdict = verificationStore.memberVerdict(id);
     const failingHolds = verdict.holds.filter((h) => h.kind === 'deflection' || h.kind === 'detailing').map((h) => h.kind);
-    const deflection = !!v && verificationStore.serviceabilityFails(id);
+    const deflection = !!v && verificationStore.serviceabilityFails(id) && !verdict.holds.some((h) => h.kind === 'deflectionUnverified');
     const localPass = !!v && (v.overallStatus === 'ok' || v.overallStatus === 'warn');
-    const held = verdict.holds.filter((h) => h.kind === 'analysis' || h.kind === 'seismic').map((h) => h.kind);
+    const held = verdict.holds.filter((h) => h.kind === 'analysis' || h.kind === 'seismic' || h.kind === 'deflectionUnverified').map((h) => h.kind);
     m.set(id, {
       outcome: o?.outcome,
       ...(held.length ? { held } : {}),

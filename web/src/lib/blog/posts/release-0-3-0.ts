@@ -15,6 +15,7 @@ export const release030: Post = {
   slug: 'stabileo-0-3-0',
   date: '2026-10-21',
   order: 10,
+  cover: { shot: 'blog/covers/stabileo-0-3-0' },
   authors: ['Federico Carrone'],
   tagKeys: ['blog.tag.safety', 'blog.tag.verification', 'blog.tag.solver'],
   i18n: {
@@ -24,6 +25,7 @@ export const release030: Post = {
         'Qué cambió desde la 0.2.0: dieciséis errores que podían dar un resultado equivocado, corregidos y publicados como avisos; certificados que verifican el resultado contra el modelo; y los mismos números en cada cálculo.',
       blocks: [
         { k: 'p', t: 'La versión 0.3.0 salió el 21 de octubre de 2026. Desde la 0.2.0 seguimos verificando el solver de varias maneras independientes y encontramos dieciséis errores más que podían dar un resultado equivocado. Están corregidos, y cada uno tiene un aviso de seguridad publicado que dice qué estaba mal, a quién afecta y qué revisar.' },
+        { k: 'img', base: 'blog/covers/stabileo-0-3-0', w: 1600, h: 1000, alt: 'Un arco articulado en el espacio resuelto en Stabileo, con el diagrama de esfuerzos axiles a lo largo del arco.', caption: 'Un arco fuera del plano X–Z, uno de los casos que corrige la 0.3.0.' },
         { k: 'note', t: 'stabileo.com publica cada cambio en cuanto se integra, así que estas correcciones están en línea desde el 19, 20 o 21 de octubre. La aplicación avisa una vez que los resultados pueden haber cambiado, y los proyectos guardados antes de un cambio que los afecta piden revisión al abrirlos.' },
 
         { k: 'h', t: 'Volvé a resolver tus proyectos' },
@@ -41,7 +43,7 @@ export const release030: Post = {
             ['SA-2026-013', 'Ménsula de láminas curvas: momento en el empotramiento (kN·m/m)', '35,0', '0'],
           ],
         },
-        { k: 'p', t: 'Los demás avisos cubren el espectro de respuesta con CQC, los modelos planos resueltos en 3D con momentos nodales, los apoyos cambiados de resorte a rígido, los arcos fuera del plano X–Z, las curvas de suelo p-y, t-z y q-z, el sólido-lámina en placas delgadas y, para quienes usan el motor o su API directamente, el análisis no lineal de material, los elementos MITC9 curvos y las cargas de temperatura en barras.' },
+        { k: 'p', t: 'Los demás avisos cubren el espectro de respuesta con CQC, los modelos planos resueltos en 3D con momentos nodales, los apoyos cambiados de resorte a rígido, los arcos fuera del plano X–Z, las curvas de suelo p-y, t-z y q-z, el sólido-lámina en placas delgadas y, para quienes usan el motor o su API directamente, el análisis no lineal de material, los elementos MITC9 curvos y las cargas de temperatura en barras. Revisá también los modelos con cargas térmicas en barras calculados en el navegador antes del 2026-10-07.' },
 
         { k: 'h', t: 'Avisa en lugar de equivocarse en silencio' },
         {
@@ -58,7 +60,7 @@ export const release030: Post = {
           k: 'ul',
           items: [
             'Certificados de extremo a extremo para pórticos y reticulados: un verificador independiente reconstruye la rigidez y las cargas a partir del modelo y certifica los desplazamientos contra el modelo, no sólo contra las matrices que armó el motor. Ya encontró tres casos en que motor y modelo no coincidían.',
-            'El mismo modelo da siempre los mismos números, bit a bit, y cada memoria, planilla y CSV registra con qué versión y qué datos se obtuvo.',
+            'Los cálculos repetidos con la misma compilación del solutor y el mismo entorno de ejecución son reproducibles bit a bit. Cada informe, planilla y CSV registra la versión y los datos usados.',
             'El dimensionado de hormigón CIRSOC 201 sale de una sola implementación en el motor.',
             'Estimaciones del error de malla para placas y láminas, presentadas como estimaciones, nunca como certificadas.',
           ],
@@ -74,6 +76,7 @@ export const release030: Post = {
         'What changed since 0.2.0: sixteen defects that could give a wrong result, fixed and published as advisories; certificates that check the result against the model; and the same numbers on every solve.',
       blocks: [
         { k: 'p', t: 'Version 0.3.0 came out on 21 October 2026. Since 0.2.0 we kept checking the solver in several independent ways and found sixteen more defects that could give a wrong result. They are fixed, and each one has a published safety advisory saying what was wrong, who is affected and what to re-check.' },
+        { k: 'img', base: 'blog/covers/stabileo-0-3-0', w: 1600, h: 1000, alt: 'A hinged arch in space solved in Stabileo, with the axial force diagram along the arch.', caption: 'An arch outside the X–Z plane, one of the cases 0.3.0 fixes.' },
         { k: 'note', t: 'stabileo.com publishes every change as soon as it is merged, so these fixes have been live since 19, 20 or 21 October. The app says once that results may have changed, and projects saved before a change that concerns them ask for a re-check when opened.' },
 
         { k: 'h', t: 'Re-run your projects' },
@@ -91,7 +94,7 @@ export const release030: Post = {
             ['SA-2026-013', 'Cantilever of curved shells: moment at the root (kN·m/m)', '35.0', '0'],
           ],
         },
-        { k: 'p', t: 'The other advisories cover the response spectrum with CQC, plane models solved in 3D with nodal moments, supports changed from spring to rigid, arches outside the X–Z plane, the p-y, t-z and q-z soil curves, the solid shell in thin plates and, for those who use the engine or its API directly, material-nonlinear analysis, curved MITC9 elements and temperature loads on members.' },
+        { k: 'p', t: 'The other advisories cover the response spectrum with CQC, plane models solved in 3D with nodal moments, supports changed from spring to rigid, arches outside the X–Z plane, the p-y, t-z and q-z soil curves, the solid shell in thin plates and, for those who use the engine or its API directly, material-nonlinear analysis, curved MITC9 elements and temperature loads on members. Browser models with member temperature loads solved before 2026-10-07 also require a recheck.' },
 
         { k: 'h', t: 'Warned instead of silently wrong' },
         {
@@ -108,7 +111,7 @@ export const release030: Post = {
           k: 'ul',
           items: [
             'End-to-end certificates for frames and trusses: an independent checker rebuilds the stiffness and the loads from the model and certifies the displacements against the model, not only against the matrices the engine assembled. It already found three cases where engine and model disagreed.',
-            'The same model always gives the same numbers, bit for bit, and every report, workbook and CSV records which version and which data produced it.',
+            'Repeated solves with the same solver build and execution environment are bit-for-bit reproducible. Each report, workbook and CSV records the version and input data.',
             'CIRSOC 201 concrete design comes from one implementation in the engine.',
             'Mesh error estimates for plates and shells, shown as estimates, never as certified.',
           ],
@@ -124,6 +127,7 @@ export const release030: Post = {
         'O que mudou desde a 0.2.0: dezesseis erros que podiam dar um resultado errado, corrigidos e publicados como avisos; certificados que verificam o resultado contra o modelo; e os mesmos números em cada cálculo.',
       blocks: [
         { k: 'p', t: 'A versão 0.3.0 saiu em 21 de outubro de 2026. Desde a 0.2.0 continuamos verificando o solver de várias maneiras independentes e encontramos mais dezesseis erros que podiam dar um resultado errado. Estão corrigidos, e cada um tem um aviso de segurança publicado que diz o que estava errado, a quem afeta e o que revisar.' },
+        { k: 'img', base: 'blog/covers/stabileo-0-3-0', w: 1600, h: 1000, alt: 'Um arco articulado no espaço resolvido no Stabileo, com o diagrama de esforço normal ao longo do arco.', caption: 'Um arco fora do plano X–Z, um dos casos que a 0.3.0 corrige.' },
         { k: 'note', t: 'stabileo.com publica cada mudança assim que é integrada, então estas correções estão no ar desde 19, 20 ou 21 de outubro. O aplicativo avisa uma vez que os resultados podem ter mudado, e os projetos salvos antes de uma mudança que os afeta pedem revisão ao serem abertos.' },
 
         { k: 'h', t: 'Resolva seus projetos de novo' },
@@ -141,7 +145,7 @@ export const release030: Post = {
             ['SA-2026-013', 'Balanço de cascas curvas: momento no engaste (kN·m/m)', '35,0', '0'],
           ],
         },
-        { k: 'p', t: 'Os demais avisos cobrem o espectro de resposta com CQC, modelos planos resolvidos em 3D com momentos nodais, apoios trocados de mola para rígido, arcos fora do plano X–Z, as curvas de solo p-y, t-z e q-z, o sólido-casca em placas finas e, para quem usa o motor ou sua API diretamente, a análise não linear de material, os elementos MITC9 curvos e as cargas de temperatura em barras.' },
+        { k: 'p', t: 'Os demais avisos cobrem o espectro de resposta com CQC, modelos planos resolvidos em 3D com momentos nodais, apoios trocados de mola para rígido, arcos fora do plano X–Z, as curvas de solo p-y, t-z e q-z, o sólido-casca em placas finas e, para quem usa o motor ou sua API diretamente, a análise não linear de material, os elementos MITC9 curvos e as cargas de temperatura em barras. Confira também modelos com cargas térmicas em barras calculados no navegador antes de 2026-10-07.' },
 
         { k: 'h', t: 'Avisa em vez de errar em silêncio' },
         {
@@ -158,7 +162,7 @@ export const release030: Post = {
           k: 'ul',
           items: [
             'Certificados de ponta a ponta para pórticos e treliças: um verificador independente reconstrói a rigidez e as cargas a partir do modelo e certifica os deslocamentos contra o modelo, não só contra as matrizes que o motor montou. Já encontrou três casos em que motor e modelo não coincidiam.',
-            'O mesmo modelo dá sempre os mesmos números, bit a bit, e cada memória, planilha e CSV registra com que versão e quais dados foi obtido.',
+            'Cálculos repetidos com a mesma compilação do solver e no mesmo ambiente de execução são reproduzíveis bit a bit. Cada relatório, planilha e CSV registra a versão e os dados usados.',
             'O dimensionamento de concreto CIRSOC 201 sai de uma só implementação no motor.',
             'Estimativas do erro de malha para placas e cascas, apresentadas como estimativas, nunca como certificadas.',
           ],

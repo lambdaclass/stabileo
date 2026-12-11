@@ -11,10 +11,9 @@ async function openResearchPage(page: Page, path: string) {
   return root;
 }
 
-const layouts: Record<string, 'wide' | 'standalone' | undefined> = {
+const layouts: Record<string, 'wide' | undefined> = {
   'andreassen-2011': 'wide',
   'zmyslony-2026': 'wide',
-  'navier-plate': 'standalone',
 };
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
@@ -25,26 +24,21 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const root = await openResearchPage(page, e.path);
       const app = root.locator('.rs-shell-app');
-      if (layout === 'standalone') {
-        await expect(app).toHaveCount(0);
-        await expect(page.getByTestId('navier-results')).toBeVisible();
+      const shell = root.locator(layout === 'wide' ? '.rs-shell-grid.rs-wide' : '.rs-shell-wrap.rs-split');
+      await expect(shell.locator('.rs-shell-app')).toBeVisible();
+      const head = (await root.locator('.rs-shell-head').boundingBox())!;
+      const pane = (await app.boundingBox())!;
+      const article = (await root.locator('.rs-shell-article').boundingBox())!;
+      if (layout === 'wide') {
+        expect(pane.y).toBeGreaterThanOrEqual(head.y + head.height);
+        expect(article.y).toBeGreaterThanOrEqual(pane.y + pane.height);
+        expect(pane.x).toBe(article.x);
       } else {
-        const shell = root.locator(layout === 'wide' ? '.rs-shell-grid.rs-wide' : '.rs-shell-wrap.rs-split');
-        await expect(shell.locator('.rs-shell-app')).toBeVisible();
-        const head = (await root.locator('.rs-shell-head').boundingBox())!;
-        const pane = (await app.boundingBox())!;
-        const article = (await root.locator('.rs-shell-article').boundingBox())!;
-        if (layout === 'wide') {
-          expect(pane.y).toBeGreaterThanOrEqual(head.y + head.height);
-          expect(article.y).toBeGreaterThanOrEqual(pane.y + pane.height);
-          expect(pane.x).toBe(article.x);
-        } else {
-          expect(Math.abs(pane.y - head.y)).toBeLessThan(2);
-          expect(pane.x).toBeGreaterThan(head.x + head.width);
-          expect(pane.x).toBeGreaterThan(article.x + article.width);
-          expect(article.y).toBeGreaterThanOrEqual(head.y + head.height);
-          expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        }
+        expect(Math.abs(pane.y - head.y)).toBeLessThan(2);
+        expect(pane.x).toBeGreaterThan(head.x + head.width);
+        expect(pane.x).toBeGreaterThan(article.x + article.width);
+        expect(article.y).toBeGreaterThanOrEqual(head.y + head.height);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
     });
   }
@@ -69,7 +63,7 @@ test('@smoke research shell: the split grid holds only the head, article and app
         semantics: [...grid.attributes].map(a => a.name).filter(n => n === 'role' || n.startsWith('aria-')),
       };
     });
-    expect(shape, e.path).toEqual({ wrap: ['header.rs-shell-head', 'div.rs-shell-grid'], grid: ['article.rs-shell-article', 'aside.rs-shell-app'], display: 'contents', semantics: [] });
+    expect(shape, e.path).toEqual({ wrap: ['header.rs-shell-head', 'div.rs-shell-grid'], grid: ['aside.rs-shell-app', 'article.rs-shell-article'], display: 'contents', semantics: [] });
     checked++;
   }
   expect(checked).toBeGreaterThan(0);
@@ -110,4 +104,28 @@ test('@smoke #2311 layout measurements wait for the live Grossman shell', async 
   }
   await expect(page.locator('#prerender')).toHaveCount(0);
   expect(await pane.boundingBox()).not.toBeNull();
+});
+
+test('@smoke a pane taller than the window follows the page scroll to its last control and back to the model', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const root = await openResearchPage(page, '/research/stability/ferrari-sigmund-2025');
+  const pane = root.locator('.rs-shell-wrap.rs-split .rs-shell-app');
+  await expect(pane.locator('.rs-viewer-host .sfv')).toBeVisible();
+  const state = () => pane.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const scroller = el.closest('.landing')!;
+    const window = scroller.getBoundingClientRect();
+    return { top: box.top - window.top, bottom: box.bottom - window.top, height: box.height, view: scroller.clientHeight, inner: el.scrollHeight - el.clientHeight };
+  });
+  const scrollTo = (y: number) => page.evaluate((y) => document.querySelector('.landing')!.scrollTo(0, y), y);
+  const start = await state();
+  expect(start.height).toBeGreaterThan(start.view);
+  expect(start.inner).toBe(0);
+  for (const y of [200, 600, 1200]) await scrollTo(y);
+  await expect.poll(async () => { const s = await state(); return s.bottom <= s.view && s.bottom > s.view - 40; }).toBe(true);
+  await scrollTo(900);
+  await scrollTo(300);
+  await expect.poll(async () => (await state()).top).toBeGreaterThanOrEqual(0);
+  await expect(pane.locator('.rs-viewer-host .sfv')).toBeInViewport();
 });

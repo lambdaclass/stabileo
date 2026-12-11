@@ -17,5 +17,12 @@ defmodule StabileoMarketing.AdminRouter do
 
     get("/settings", SettingsController, :show)
     get("/acquisition", AcquisitionController, :show)
+    get("/lifecycle", LifecycleController, :show)
+
+    get("/spend", SpendController, :index)
+    post("/spend", SpendController, :create)
+    post("/spend/import", SpendController, :import)
+    post("/spend/sync", SpendController, :sync)
+    delete("/spend/:id", SpendController, :delete)
   end
 end

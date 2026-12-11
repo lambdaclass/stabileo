@@ -20,7 +20,7 @@
  * values), which is not in the DOM.
  */
 import { BUILD_PUBLIC_LOCALES, BUILD_OFFERED_LOCALES } from './build-locales';
-import { test, expect, bootPro, loadModel, alSection, PRO_URL } from './fixtures';
+import { test, expect, bootPro, loadModel, alSection, PRO_URL, resultCmd } from './fixtures';
 import type { Page } from '@playwright/test';
 import es from '../src/lib/i18n/locales/es';
 import en from '../src/lib/i18n/locales/en';
@@ -33,7 +33,15 @@ import fullDe from '../src/lib/i18n/locales/full/de';
 import fullFr from '../src/lib/i18n/locales/full/fr';
 import fullTr from '../src/lib/i18n/locales/full/tr';
 import fullHu from '../src/lib/i18n/locales/full/hu';
+import fullIt from '../src/lib/i18n/locales/full/it';
 import fullZh from '../src/lib/i18n/locales/full/zh';
+import fullNl from '../src/lib/i18n/locales/full/nl';
+import fullRu from '../src/lib/i18n/locales/full/ru';
+import fullId from '../src/lib/i18n/locales/full/id';
+import fullJa from '../src/lib/i18n/locales/full/ja';
+import fullVi from '../src/lib/i18n/locales/full/vi';
+import fullKo from '../src/lib/i18n/locales/full/ko';
+import fullPl from '../src/lib/i18n/locales/full/pl';
 import { rawKeyIndex, findRawKeys } from '../src/lib/i18n/raw-keys';
 import { type Locale } from '../src/lib/i18n/offered';
 
@@ -50,13 +58,13 @@ const LOCALES = BUILD_OFFERED_LOCALES;
  * A fresh project's name, in each language, from the dictionaries: «New structure», «Nueva
  * estructura», «Nova estrutura». The tab shows it in its name field, where the key once stood.
  */
-const DICTS: Record<Locale, Record<string, string>> = { es, en, pt, de: fullDe, fr: fullFr, tr: fullTr, hu: fullHu, zh: fullZh } as never;
+const DICTS: Record<Locale, Record<string, string>> = { es, en, pt, de: fullDe, fr: fullFr, tr: fullTr, hu: fullHu, it: fullIt, zh: fullZh, nl: fullNl, ru: fullRu, id: fullId, ja: fullJa, vi: fullVi, ko: fullKo, pl: fullPl } as never;
 const NEW_STRUCTURE = (locale: Locale): string => DICTS[locale]['tabBar.newStructure'];
 
 /** The project tab names a fresh project in the reader's language. */
 async function expectNewProjectName(page: Page, locale: Locale): Promise<void> {
   expect(NEW_STRUCTURE(locale), `the ${locale} dictionary names a new structure`).toBeTruthy();
-  await expect(page.locator('input.tab-name').first()).toHaveValue(NEW_STRUCTURE(locale));
+  await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(NEW_STRUCTURE(locale));
 }
 
 /** Everything a person is shown, with where: visible text, tooltips, labels, the window title. */
@@ -76,8 +84,7 @@ function shown(page: Page): Promise<Array<{ where: string; text: string }>> {
       }
     }
     // The live value of every visible text-entry control: `innerText` does not include it, and
-    // the project's name is one (the tab's `<input>`, `TabBar.svelte`), the very place the
-    // desktop app showed `tabBar.newStructure`.
+    // the tab switcher's rename field holds the project's name.
     for (const el of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
       'input:not([type]), input[type="text"], input[type="search"], input[type="number"], textarea',
     )) {
@@ -105,7 +112,7 @@ async function expectNoRawKeys(page: Page, screen: string): Promise<void> {
 async function bootBasic(page: Page, locale: string): Promise<void> {
   await page.addInitScript((loc) => {
     try {
-      localStorage.clear();
+      localStorage.clear(); localStorage.setItem('stabileo-start-card', 'off'); localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
       localStorage.setItem('stabileo-lang', loc);
       localStorage.setItem('stabileo-lang-manual', '1');
     } catch { /* private mode */ }
@@ -119,7 +126,7 @@ async function bootBasic(page: Page, locale: string): Promise<void> {
 async function bootProDesignOff(page: Page, locale: string): Promise<void> {
   await page.addInitScript((loc) => {
     try {
-      localStorage.clear();
+      localStorage.clear(); localStorage.setItem('stabileo-start-card', 'off'); localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
       localStorage.setItem('stabileo-lang', loc);
       localStorage.setItem('stabileo-lang-manual', '1');
     } catch { /* private mode */ }
@@ -166,7 +173,7 @@ for (const locale of LOCALES) {
 
       // A dialog: switching a 3D model to 2D.
       await loadModel(page, '3d-portal-frame');
-      await page.getByTestId('rb-cmd-dim').click();
+      await page.getByTestId('ws-plane').click();
       await expect(page.locator('.s2d')).toBeVisible();
       await expectNoRawKeys(page, `the switch-to-2D dialog (${locale})`);
       await page.getByTestId('s2d-cancel').click();
@@ -187,8 +194,8 @@ for (const locale of LOCALES) {
       await page.getByTestId('pr-stage-analyse').click();
       await page.getByTestId('pr-cmd-solve').click();
       await solved(page, before);
-      await expect(page.getByTestId('pr-cmd-axial')).toBeEnabled();
-      await page.getByTestId('pr-cmd-axial').click();
+      await expect(page.getByTestId('pr-more-diagrams')).toBeEnabled();
+      await (await resultCmd(page, 'axial')).click();
       await expectNoRawKeys(page, `PRO results (${locale})`);
 
       await page.getByTestId('pr-stage-model').click();
@@ -229,23 +236,12 @@ test('@smoke the check finds a raw key in the title, a tooltip and the visible t
     b.dataset.testid = 'planted-raw-key';
     document.body.prepend(b);
   });
-  // The tab's own name field, as the desktop app showed it: only its live value is the key; the
-  // text and the tooltips around it stay clean.
-  await page.evaluate(() => {
-    const input = document.querySelector<HTMLInputElement>('input.tab-name');
-    if (!input) throw new Error('the project tab has no name field');
-    input.value = 'tabBar.newStructure';
-  });
   const hits = (await shown(page)).flatMap(({ where, text }) => findRawKeys(text, INDEX).map((h) => `${h.text} @ ${where}`));
   expect(hits).toEqual(expect.arrayContaining([
     'tabBar.newStructure @ document.title',
     'design.banner.rerunCodeCheck @ visible text',
     'ribbon.settings @ <button data-testid="planted-raw-key"> title',
   ]));
-  // The tab's value is found as the field's value, and not through the visible text or a title.
-  const fromField = hits.filter((h) => h.startsWith('tabBar.newStructure @ <input'));
-  expect(fromField).toHaveLength(1);
-  expect(fromField[0]).toMatch(/class="tab-name[^"]*"> value$/);
 });
 
 test('@smoke the check reads the live value of a text field, and nothing else needs to show the key', async ({ page }) => {

@@ -25,7 +25,9 @@ defmodule StabileoMarketing.ConfigsTest do
              meta_pixel_id: "123456789",
              gtm_container_id: nil,
              meta_capi_access_token: true,
-             meta_capi_test_event_code: nil
+             meta_capi_test_event_code: nil,
+             meta_ads_account_id: nil,
+             meta_ads_access_token: false
            }
 
     refute Jason.encode!(view) =~ "EAAB"

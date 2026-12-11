@@ -49,7 +49,8 @@ test.describe('@slow memoria', () => {
 
   test('the steel shed: its members within the limit, never satisfying', async ({ pro: page }) => {
     await page.getByTestId('pr-project').click();
-    await page.getByTestId('pp-examples').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
     await page.getByTestId('pp-gallery').locator('[data-example="pro-simple-shed"] .pp-ex').click();
     await withCrashGuard(page, expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBeGreaterThan(0));
     await solveModel(page);
@@ -59,10 +60,8 @@ test.describe('@slow memoria', () => {
     await page.getByTestId('desk-run').click();
     await expect(page.getByTestId('desk-report')).toBeVisible({ timeout: 120_000 });
     await leaveDesign(page);
-    await designPlace(page, 'steel');
-    const stage = page.getByTestId('steel-stage-documents');
-    if (await stage.getAttribute('open') === null) await stage.locator('> summary').click();
-    await stage.getByTestId('memoria-open').click();
+    await designPlace(page, 'documents');
+    await page.getByTestId('memoria-open').first().click();
     const doc = page.frameLocator('[data-testid="memoria-preview"]');
     await expect(doc.locator('body')).toContainText(/Steel members|Barras de acero/);
     await expect(doc.locator('body')).toContainText(/Within the limit|Dentro del límite|Exceeds|Excede/);

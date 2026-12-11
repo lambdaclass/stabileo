@@ -103,6 +103,7 @@ export interface FamilyRunResult {
   refused: number;
   /** Members verified but carrying no bar geometry. */
   notModelled: number;
+  awaitingDetailing?: number;
   /** The command's own failure reason, when `state` is `failed`. */
   errorKey?: string;
   errorParams?: Record<string, string | number>;

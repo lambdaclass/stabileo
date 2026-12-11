@@ -5,6 +5,8 @@ import { hasShellOffset } from '../shell-offsets';
 import { hasMemberOffset } from '../member-offsets';
 import { pressureQuadrature } from './wind-pressure-field';
 import { createSectionWeight } from '../../section/weight';
+import type { MemberOffset, ShellOffset } from '../../model/element-3d-metadata';
+import { SupportMappingError, supportDofs3D } from '../support-dofs-3d';
 
 export type MassNode = { id: number; x: number; y: number; z: number };
 type LineGeometry = { elementId: number; nodeI: MassNode; nodeJ: MassNode; length: number; a: number; b: number };
@@ -14,11 +16,11 @@ type MassAtNode = LineWeight & { kind: 'nodal'; node: MassNode };
 export type MassShell = { kind: 'shell'; quadId: number; on?: 'plate'; nodes: MassNode[]; density: number };
 export type SeismicMass = MassMember | MassAtNode | MassShell;
 export type SeismicLevel = LevelMass & { mass: SeismicMass[]; planWidth: { x: number; y: number }; snowWeightKN: number; unresolvedWeight: boolean; refusals: Set<MassRefusal> };
-type DatumRefusal = 'seismicBase' | 'seismicSteppedBase' | 'seismicDisconnected' | 'seismicBelowDatum';
+type SeismicGeometryRefusal = 'seismicBase' | 'seismicSteppedBase' | 'seismicDisconnected' | 'seismicBelowDatum' | 'seismicAmbiguousStory' | 'seismicStoryPrecision';
 export type SeismicModel =
   | { levels: SeismicLevel[]; datum: { elevation: number } }
-  | { levels: []; datum: { refusal: DatumRefusal } };
-export type MassRefusal = 'member' | 'shell' | 'panel' | 'eccentric' | 'snow' | 'torsion' | 'weight' | 'storyNode';
+  | { levels: []; datum: { refusal: SeismicGeometryRefusal } };
+export type MassRefusal = 'member' | 'shell' | 'panel' | 'eccentric' | 'snow' | 'torsion' | 'weight' | 'storyNode' | 'slopedMember';
 
 const interpolate = (a: number, b: number, t: number) => a + (b - a) * t;
 type MassSample = (weight: number, x: number, y: number) => void;
@@ -57,6 +59,13 @@ export function massSamples(mass: SeismicMass, sample: MassSample) {
 }
 
 type StructuralSegment = [MassNode, MassNode];
+type SeismicSurface = { id: number; nodes: readonly number[]; materialId?: number; thickness?: number; curved?: boolean; offset?: ShellOffset };
+type SeismicMember = { id: number; nodeI: number; nodeJ: number; type?: string; offset?: MemberOffset };
+type SeismicGeometry = Pick<LoadModelData, 'nodes' | 'supports' | 'constraints'> & {
+  elements: ReadonlyMap<number, SeismicMember>;
+  quads?: ReadonlyMap<number, SeismicSurface>;
+  plates?: ReadonlyMap<number, SeismicSurface>;
+};
 
 function setStructuralPlanWidths(levels: SeismicLevel[], segments: StructuralSegment[]) {
   const bounds = new Map(levels.map(l => [l.elevation, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }]));
@@ -94,8 +103,8 @@ type SupportedSeismicComponent = {
 };
 
 function supportedSeismicComponent(
-  model: LoadModelData, nodes: ReadonlyMap<number, MassNode>, segments: StructuralSegment[],
-): SupportedSeismicComponent | { refusal: DatumRefusal } {
+  model: SeismicGeometry, nodes: ReadonlyMap<number, MassNode>, segments: StructuralSegment[],
+): SupportedSeismicComponent | { refusal: SeismicGeometryRefusal } {
   const first = segments[0]?.[0];
   if (!first) return { refusal: 'seismicBase' };
 
@@ -120,11 +129,15 @@ function supportedSeismicComponent(
     if (constraint.type !== 'diaphragm') continue;
     const { masterNode, slaveNodes } = constraint;
     if (!hasPosition(masterNode)) continue;
+    const plane = constraint.plane?.toUpperCase() || 'XY';
+    const elevation = nodes.get(masterNode)!.z;
     for (const slave of slaveNodes) {
       if (slave === masterNode || !hasPosition(slave)) continue;
       connect(masterNode, slave);
-      storyNodes.add(masterNode);
-      storyNodes.add(slave);
+      if (plane === 'XY' && nodes.get(slave)!.z === elevation) {
+        storyNodes.add(masterNode);
+        storyNodes.add(slave);
+      }
     }
   }
 
@@ -151,10 +164,30 @@ function supportedSeismicComponent(
   return { elevation, nodes: reached, storyNodes, segments };
 }
 
-export function buildSeismicModel(
-  model: LoadModelData, layout: GravityLayout, area: AreaLoadsResult, width: number, liveFactor: number,
-  snow: { distributed: PlannedDistributed[]; nodal: PlannedNodal[]; index: number; factor: number; panels: boolean } | undefined,
-): SeismicModel {
+function lineJoint(a: MassNode, p: MassNode, b: MassNode): 'straight' | 'corner' | 'unresolved' {
+  const chord = [b.x - a.x, b.y - a.y, b.z - a.z];
+  const leg = [p.x - a.x, p.y - a.y, p.z - a.z];
+  const other = [b.x - p.x, b.y - p.y, b.z - p.z];
+  const lengthA = Math.hypot(...leg), lengthB = Math.hypot(...other);
+  const u = leg.map(value => value / lengthA), v = other.map(value => value / lengthB);
+  const cross = Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!);
+  if (cross <= 64 * Number.EPSILON && u.reduce((sum, value, i) => sum + value * v[i]!, 0) > 0) return 'straight';
+
+  const axis = chord.reduce((best, value, i) => Math.abs(value) > Math.abs(chord[best]!) ? i : best, 0);
+  const t = leg[axis]! / chord[axis]!;
+  if (!(0 < t && t < 1)) return 'corner';
+
+  const residual = leg.map((value, i) => i === axis ? 0 : value - t * chord[i]!);
+  const rounding = (['x', 'y', 'z'] as const).map(dir =>
+    (Number.EPSILON / 2) * (Math.abs(p[dir]) + (1 - t) * Math.abs(a[dir]) + t * Math.abs(b[dir])),
+  );
+  const bounds = chord.map((value, i) => i === axis ? 0 : rounding[i]! + Math.abs(value / chord[axis]!) * rounding[axis]!);
+  if (residual.some((value, i) => Math.abs(value) > bounds[i]!)) return 'corner';
+  const localPrecision = Math.sqrt(Number.EPSILON) * Math.min(lengthA, lengthB);
+  return Math.hypot(...bounds) <= localPrecision ? 'straight' : 'unresolved';
+}
+
+function seismicTopology(model: SeismicGeometry) {
   const nodes = new Map([...model.nodes].map(([id, n]) => [id, { ...n, z: n.z ?? 0 }]));
   const geometry = new Map<number, LineGeometry>();
   const neighbours = new Map<number, Array<{ node: MassNode; elementId: number }>>();
@@ -183,40 +216,184 @@ export function buildSeismicModel(
     for (const [k, corner] of corners.entries()) segments.push([corner, corners[(k + 1) % corners.length]!]);
   }
   const component = supportedSeismicComponent(model, nodes, segments);
-  if ('refusal' in component) return { levels: [], datum: component };
+  if ('refusal' in component) return { refusal: component.refusal };
 
-  const isCollinearSubdivision = (p: MassNode) => {
-    const adjacent = neighbours.get(p.id);
-    if (adjacent?.length !== 2) return false;
-    const a = adjacent[0]!.node, b = adjacent[1]!.node;
-    const u = [a.x - p.x, a.y - p.y, a.z - p.z], v = [b.x - p.x, b.y - p.y, b.z - p.z];
-    const scale = Math.hypot(...u) * Math.hypot(...v);
-    return u.reduce((s, x, i) => s + x * v[i]!, 0) < 0 &&
-      Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) <= 64 * Number.EPSILON * scale;
-  };
-  const subdivisions = new Set([...nodes.values()].filter(isCollinearSubdivision).map(n => n.id));
-  const storyNodes = new Set([...nodes.values()].filter(n => component.nodes.has(n.id) &&
-    (surfaceNodes.has(n.id) || component.storyNodes.has(n.id) || (neighbours.has(n.id) && !subdivisions.has(n.id))))
-    .map(n => n.id));
-  const attachments = new Map<number, Map<number, MassNode>>();
-  for (const [id, line] of geometry) {
-    if (line.nodeI.z === line.nodeJ.z || attachments.has(id)) continue;
-    const atStory = new Map<number, MassNode>();
-    const pending = [line];
-    while (pending.length) {
-      const member = pending.pop()!;
-      if (attachments.has(member.elementId)) continue;
-      attachments.set(member.elementId, atStory);
-      for (const node of [member.nodeI, member.nodeJ]) {
-        if (storyNodes.has(node.id)) atStory.set(node.z, node);
-        if (!subdivisions.has(node.id)) continue;
-        for (const { elementId } of neighbours.get(node.id)!) {
-          const adjacent = geometry.get(elementId)!;
-          if (!attachments.has(elementId) && adjacent.nodeI.z !== adjacent.nodeJ.z) pending.push(adjacent);
+  const evidenced = new Set(component.storyNodes);
+  for (const { corners } of surfaces) {
+    if (!corners?.every(n => n.z === corners[0]!.z)) continue;
+    for (const node of corners) evidenced.add(node.id);
+  }
+  const horizontalJoints = new Set<number>();
+  for (const [a, b] of segments) {
+    if (a.z !== b.z) continue;
+    horizontalJoints.add(a.id);
+    horizontalJoints.add(b.id);
+  }
+  const continuations = new Map<number, Map<number, number>>();
+  const crossings = new Set<number>();
+  const ambiguous = new Set<number>();
+  const ridgeCandidates = new Set<number>();
+  const storyNodes = new Set(evidenced);
+  for (const [id, adjacent] of neighbours) {
+    if (evidenced.has(id)) continue;
+    const node = nodes.get(id)!;
+    const connected = adjacent.map(edge => edge.node);
+    const below = connected.filter(n => n.z < node.z);
+    const descendingSlopes = below.filter(n => n.x !== node.x || n.y !== node.y);
+    const ridge = node.z > component.elevation && descendingSlopes.length >= 2;
+    if (!ridge && horizontalJoints.has(id)) {
+      evidenced.add(id);
+      storyNodes.add(id);
+      continue;
+    }
+    if (adjacent.length === 2 || adjacent.length === 4) {
+      const pairs = new Map<number, number[]>();
+      for (const [i, from] of adjacent.entries()) for (const to of adjacent.slice(i + 1)) {
+        const joint = lineJoint(from.node, node, to.node);
+        if (joint === 'unresolved') return { refusal: 'seismicStoryPrecision' as const };
+        if (joint === 'straight') {
+          pairs.set(from.elementId, [...(pairs.get(from.elementId) ?? []), to.elementId]);
+          pairs.set(to.elementId, [...(pairs.get(to.elementId) ?? []), from.elementId]);
         }
       }
+      if (pairs.size === adjacent.length && [...pairs.values()].every(matches => matches.length === 1)) {
+        continuations.set(id, new Map([...pairs].map(([from, [to]]) => [from, to!])));
+        if (adjacent.length === 4) crossings.add(id);
+        continue;
+      }
+    }
+    if (ridge || (node.z > component.elevation && below.length && connected.some(n => n.z > node.z))) {
+      ambiguous.add(id);
+      if (ridge && adjacent.length === 2 && descendingSlopes.length === 2) ridgeCandidates.add(id);
+      continue;
+    }
+    storyNodes.add(id);
+  }
+
+  const supported = new Set<number>();
+  for (const [id, support] of model.supports ?? []) {
+    if (!support.type || support.isInclined || support.uplift || support.curves) continue;
+    try {
+      const { rx, ry, rz } = supportDofs3D({ ...support, id, type: support.type });
+      if (rx && ry && rz) supported.add(support.nodeId);
+    } catch (error) {
+      if (!(error instanceof SupportMappingError)) throw error;
     }
   }
+  const highest = [...component.nodes].reduce((z, id) => Math.max(z, nodes.get(id)!.z), component.elevation);
+  type Edge = { node: MassNode; elementId: number };
+  const frameMember = ({ type, offset }: SeismicMember) => (type === undefined || type === 'frame') && !hasMemberOffset({ offset });
+  const verticalSupport = (eave: MassNode, edge: Edge): boolean => {
+    for (;;) {
+      const { node, elementId } = edge;
+      const member = model.elements.get(elementId)!;
+      if (node.x !== eave.x || node.y !== eave.y || !frameMember(member)) return false;
+      if (node.z === component.elevation) return supported.has(node.id);
+      if (node.z < component.elevation || crossings.has(node.id)) return false;
+      const nextId = continuations.get(node.id)?.get(elementId);
+      const next = neighbours.get(node.id)?.find(other => other.elementId === nextId);
+      if (!next || next.node.z >= node.z) return false;
+      edge = next;
+    }
+  };
+  const rafter = (edge: Edge) => {
+    const members: number[] = [];
+    for (;;) {
+      const { elementId, node } = edge;
+      const el = model.elements.get(elementId)!;
+      if (!frameMember(el)) return undefined;
+      members.push(elementId);
+      const nextId = continuations.get(node.id)?.get(elementId);
+      if (nextId === undefined) {
+        const columns = neighbours.get(node.id)!.filter(other =>
+          other.elementId !== elementId && other.node.z < node.z && verticalSupport(node, other));
+        return columns.length === 1 ? { eave: node, members } : undefined;
+      }
+      const next = neighbours.get(node.id)!.find(other => other.elementId === nextId)!;
+      if (crossings.has(node.id) || next.node.z >= node.z) return undefined;
+      edge = next;
+    }
+  };
+
+  const gableMembers = new Set<number>();
+  const planPoint = (node: MassNode) => ({ ...node, z: 0 });
+  for (const id of ridgeCandidates) {
+    const ridge = nodes.get(id)!;
+    if (ridge.z !== highest || surfaceNodes.has(id)) continue;
+    const [first, second] = neighbours.get(id)!.map(rafter);
+    if (!first || !second || first.eave.id === second.eave.id || first.eave.z !== second.eave.z) continue;
+    if (lineJoint(planPoint(first.eave), planPoint(ridge), planPoint(second.eave)) !== 'straight') continue;
+    ambiguous.delete(id);
+    for (const { eave, members } of [first, second]) {
+      ambiguous.delete(eave.id);
+      evidenced.add(eave.id);
+      storyNodes.add(eave.id);
+      for (const member of members) gableMembers.add(member);
+    }
+  }
+  if (ambiguous.size) return { refusal: 'seismicAmbiguousStory' as const };
+
+  for (const id of surfaceNodes) if (component.nodes.has(id)) storyNodes.add(id);
+
+  type Run = { atStory: Map<number, MassNode>; loading: 'story' | 'member' | 'unresolvedSlope' };
+  const runs = new Map<number, Run>();
+  let connectedBraceCrossing = false, crossedColumn = false;
+  for (const [id, line] of geometry) {
+    if (line.nodeI.z === line.nodeJ.z || runs.has(id)) continue;
+    const run: Run = { atStory: new Map(), loading: 'story' };
+    const pending = [line];
+    let low = line.nodeI, high = line.nodeI;
+    let crossesBrace = false;
+    while (pending.length) {
+      const member = pending.pop()!;
+      if (runs.has(member.elementId)) continue;
+      runs.set(member.elementId, run);
+      for (const node of [member.nodeI, member.nodeJ]) {
+        if (node.z < low.z) low = node;
+        if (node.z > high.z) high = node;
+        if (storyNodes.has(node.id)) {
+          run.atStory.set(node.z, node);
+          continue;
+        }
+        const nextId = continuations.get(node.id)?.get(member.elementId);
+        if (nextId === undefined) continue;
+        crossesBrace ||= crossings.has(node.id);
+        const adjacent = geometry.get(nextId)!;
+        if (!runs.has(nextId) && adjacent.nodeI.z !== adjacent.nodeJ.z) pending.push(adjacent);
+      }
+    }
+    if (low.x === high.x && low.y === high.y) {
+      crossedColumn ||= crossesBrace;
+      continue;
+    }
+    if (gableMembers.has(id)) run.loading = 'member';
+    else if (crossesBrace || low.z > component.elevation) {
+      run.loading = evidenced.has(low.id) && evidenced.has(high.id) ? 'member' : 'unresolvedSlope';
+      connectedBraceCrossing ||= crossesBrace && run.loading === 'member';
+    }
+  }
+  return {
+    nodes, geometry, surfaces, component, storyNodes, runs,
+    connectedBraceCrossing, crossedColumn, supportedGable: gableMembers.size > 0,
+  };
+}
+
+export function seismicRegenerationGeometry(model: SeismicGeometry) {
+  const topology = seismicTopology(model);
+  return {
+    connectedBraceCrossing: topology.connectedBraceCrossing === true,
+    crossedColumn: topology.crossedColumn === true,
+    supportedGable: topology.supportedGable === true,
+  };
+}
+
+export function buildSeismicModel(
+  model: LoadModelData, layout: GravityLayout, area: AreaLoadsResult, width: number, liveFactor: number,
+  snow: { distributed: PlannedDistributed[]; nodal: PlannedNodal[]; index: number; factor: number; panels: boolean } | undefined,
+): SeismicModel {
+  const topology = seismicTopology(model);
+  if (topology.refusal) return { levels: [], datum: { refusal: topology.refusal } };
+  const { nodes, geometry, surfaces, component, storyNodes, runs } = topology;
   const byElevation = new Map<number, SeismicLevel>();
   const level = (elevation: number) => {
     if (!byElevation.has(elevation)) byElevation.set(elevation, {
@@ -226,8 +403,8 @@ export function buildSeismicModel(
     return byElevation.get(elevation)!;
   };
   let levels: SeismicLevel[];
-  const nearest = (z: number) => levels.reduce<SeismicLevel | undefined>((best, l) =>
-    !best || Math.abs(l.elevation - z) < Math.abs(best.elevation - z) ? l : best, undefined);
+  const nearest = (z: number, offset = 0) => levels.reduce<SeismicLevel | undefined>((best, l) =>
+    !best || Math.abs((l.elevation - z) - offset) < Math.abs((best.elevation - z) - offset) ? l : best, undefined);
   const deny = (l: SeismicLevel, reason: MassRefusal, unresolvedWeight = true) => {
     l.refusals.add(reason);
     if (unresolvedWeight) l.unresolvedWeight = true;
@@ -290,21 +467,29 @@ export function buildSeismicModel(
         record(level(nodeI.z), source, { ...g, kind: 'member', wi, wj, width: strip }, (g.b - g.a) * (wi + wj) / 2);
         return;
       }
-      const atStory = attachments.get(g.elementId)!;
+      const run = runs.get(g.elementId)!;
       const add = (level: SeismicLevel, a: number, b: number, wi: number, wj: number) => {
-        const node = atStory.get(level.elevation);
         const weight = (b - a) * (wi + wj) / 2;
+        if (run.loading === 'unresolvedSlope' && level.elevation > component.elevation && factorOf(source) > 0 && weight > 0) {
+          deny(level, 'slopedMember');
+          return;
+        }
+        if (run.loading === 'member') {
+          record(level, source, { ...g, kind: 'member', a, b, wi, wj, width: strip }, weight);
+          return;
+        }
+        const node = run.atStory.get(level.elevation);
         if (!node && level.elevation > component.elevation && factorOf(source) > 0 && weight > 0) deny(level, 'storyNode', false);
         record(level, source, node ? { ...g, kind: 'nodal', node, a, b, wi, wj, width: strip } : null, weight);
       };
       const dz = nodeJ.z - nodeI.z;
       const cuts = [g.a, g.b, ...levels.slice(1).map((l, i) =>
-        ((l.elevation + levels[i]!.elevation) / 2 - nodeI.z) * length / dz,
+        ((l.elevation - nodeI.z) + (levels[i]!.elevation - nodeI.z)) / 2 * length / dz,
       ).filter(s => s > g.a && s < g.b)].sort((a, b) => a - b);
       const w = (s: number) => interpolate(wi, wj, (s - g.a) / (g.b - g.a));
       for (let k = 1; k < cuts.length; k++) {
         const a = cuts[k - 1]!, b = cuts[k]!;
-        const l = nearest(nodeI.z + dz * (a + b) / (2 * length));
+        const l = nearest(nodeI.z, dz * (a + b) / (2 * length));
         if (l) add(l, a, b, w(a), w(b));
       }
     });

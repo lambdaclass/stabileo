@@ -1,4 +1,4 @@
-use crate::solver::support::{support_dofs_2d, support_dofs_3d};
+use crate::solver::support::{plain_rigid_dofs_2d, plain_rigid_dofs_3d, support_dofs_2d, support_dofs_3d};
 use crate::types::units::{ElasticInput2D, ElasticProperties2D};
 use std::borrow::Cow;
 use crate::types::*;
@@ -6,6 +6,7 @@ use crate::linalg::*;
 use crate::element;
 use std::rc::Rc;
 use super::dof::DofNumbering;
+use super::elastic_cholesky::{DenseCholesky, SparseCholesky};
 use super::assembly::*;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -418,6 +419,31 @@ pub fn solve_2d(input: &SolverInput) -> Result<AnalysisResults, String> {
     Ok(r)
 }
 
+pub(super) struct PlasticIncrement2D {
+    pub element_forces: Vec<ElementForces>,
+    pub displacements: Vec<Displacement>,
+    pub reactions: Vec<Reaction>,
+    pub constraint_forces: Vec<ConstraintForce>,
+}
+
+impl From<AnalysisResults> for PlasticIncrement2D {
+    fn from(result: AnalysisResults) -> Self {
+        Self {
+            element_forces: result.element_forces,
+            displacements: result.displacements,
+            reactions: result.reactions,
+            constraint_forces: result.constraint_forces,
+        }
+    }
+}
+
+pub(super) fn plastic_increment_2d(input: &SolverInput) -> Result<PlasticIncrement2D, String> {
+    if !input.constraints.is_empty() {
+        return solve_2d(input).map(Into::into);
+    }
+    prepare_static_2d(input)?.plastic_increment(&input.loads)
+}
+
 /// Typed direct API. Frame properties stay typed from serde to stiffness/recovery.
 pub fn solve_2d_typed(input: &ElasticInput2D) -> Result<AnalysisResults, String> {
     let legacy = input.legacy_view();
@@ -451,9 +477,41 @@ fn solve_2d_inner(input: &SolverInput) -> Result<AnalysisResults, String> {
 /// matrix and reused across right-hand sides.
 enum FactorizedKff {
     /// Dense in-place Cholesky factor L (lower triangle) of K_ff.
-    DenseCholesky(Vec<f64>),
+    DenseCholesky(DenseCholesky),
     /// Sparse Cholesky factorization of K_ff.
-    SparseCholesky(NumericCholesky),
+    SparseCholesky(SparseCholesky),
+}
+
+struct PrescribedMotion(Vec<f64>);
+
+impl PrescribedMotion {
+    fn action_if_nonzero(&self, rows: usize, multiply: impl FnOnce() -> Vec<f64>) -> Vec<f64> {
+        if self.0.iter().all(|&value| value == 0.0) {
+            vec![0.0; rows]
+        } else {
+            multiply()
+        }
+    }
+
+    fn dense_action(&self, stiffness: &[f64], rows: usize) -> Vec<f64> {
+        mat_vec_rect(stiffness, &self.0, rows, self.0.len())
+    }
+
+    fn fully_restrained_action(&self, stiffness: &[f64]) -> Vec<f64> {
+        let n = self.0.len();
+        self.action_if_nonzero(n, || self.dense_action(stiffness, n))
+    }
+
+    fn sparse_free_action(&self, stiffness: &CscMatrix, nf: usize) -> Vec<f64> {
+        self.action_if_nonzero(nf, || stiffness.sparse_cross_block_matvec(&self.0, nf))
+    }
+
+    fn complete(&self, free: &[f64]) -> Vec<f64> {
+        let mut displacement = Vec::with_capacity(free.len() + self.0.len());
+        displacement.extend_from_slice(free);
+        displacement.extend_from_slice(&self.0);
+        displacement
+    }
 }
 
 /// 2D static analysis prepared for multiple right-hand sides: DOF numbering,
@@ -467,10 +525,9 @@ pub struct PreparedStatic2D<'a> {
     properties: ElasticProperties2D,
     input: Cow<'a, SolverInput>,
     dof_num: DofNumbering,
-    n: usize,
     nf: usize,
     nr: usize,
-    u_r: Vec<f64>,
+    u_r: PrescribedMotion,
     pre_solve_diags: Vec<StructuredDiagnostic>,
     stability: super::stability::Stability,
     inclined_transforms_2d: Vec<InclinedTransformData2D>,
@@ -480,7 +537,6 @@ pub struct PreparedStatic2D<'a> {
 enum PreparedPath2D {
     /// All DOFs restrained: no system to solve; reactions = K·u_r − F.
     FullyRestrained {
-        /// K · u_full (u_full = u_r); zero vector when u_r ≈ 0.
         ku_full: Vec<f64>,
     },
     Solve(Box<PreparedSolve2D>),
@@ -504,7 +560,7 @@ struct PreparedSolve2D {
 struct PreparedSparse2D {
     k_ff: CscMatrix,
     k_full: CscMatrix,
-    num: NumericCholesky,
+    num: SparseCholesky,
     kfr_ur: Vec<f64>,
 }
 
@@ -514,16 +570,24 @@ struct PreparedPcg2D {
     kfr_ur: Vec<f64>,
     opts: ResolvedSolverOptions,
     solver_diags_base: Vec<SolverDiagnostic>,
-    direct: std::cell::OnceCell<Option<NumericCholesky>>,
+    direct: std::cell::OnceCell<Result<SparseCholesky, String>>,
 }
 
 
 
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static PLANE_PREPARATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static PLANE_SECOND_ORDER_REPORTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Prepare a 2D structure for one or more static solves: numbering, assembly,
 /// and factorization of the free-free stiffness block happen exactly once here.
 /// This is exactly the load-independent part of `solve_2d`.
 pub fn prepare_static_2d(input: &SolverInput) -> Result<PreparedStatic2D<'_>, String> {
+    #[cfg(test)]
+    PLANE_PREPARATIONS.with(|count| count.set(count.get() + 1));
     prepare_static_2d_impl(input, false, ElasticProperties2D::from_legacy(input))
 }
 
@@ -627,24 +691,12 @@ fn prepare_static_2d_impl(input: &SolverInput, force_dense: bool, properties: El
 
     // Build prescribed displacement vector u_r for restrained DOFs
     let nr = n - nf;
-    let u_r = prescribed_displacements_2d(input, &dof_num);
+    let u_r = PrescribedMotion(prescribed_displacements_2d(input, &dof_num));
 
     // Fully restrained: all DOFs are restrained, no solve needed.
     if nf == 0 {
         let stiff = assemble_stiffness_2d_typed(input, &dof_num, &properties);
-        let u_full = u_r.clone();
-        // K · u_full via dense matvec (needed for reactions: R = K·u_r − F)
-        let ku_full = if u_r.iter().any(|v| v.abs() > 1e-15) {
-            let mut ku = vec![0.0; n];
-            for i in 0..n {
-                for j in 0..n {
-                    ku[i] += stiff.k[i * n + j] * u_full[j];
-                }
-            }
-            ku
-        } else {
-            vec![0.0; n]
-        };
+        let ku_full = u_r.fully_restrained_action(&stiff.k);
 
         return Ok(PreparedStatic2D {
             rotation_demand: crate::known_issues::RotationDemand2D::new(input),
@@ -652,7 +704,6 @@ fn prepare_static_2d_impl(input: &SolverInput, force_dense: bool, properties: El
             properties,
             input: Cow::Borrowed(input),
             dof_num,
-            n,
             nf,
             nr,
             u_r,
@@ -666,18 +717,14 @@ fn prepare_static_2d_impl(input: &SolverInput, force_dense: bool, properties: El
     // ── Triplet sparse path: large models (nf >= 64) ──
     if !force_dense && nf >= SPARSE_THRESHOLD {
         let stiff = super::assembly::without_artificial_stiffness(|| super::sparse_assembly::assemble_stiffness_sparse_2d_typed(input, &dof_num, &properties));
-        let (k_ff, stability) = super::stability::prepare_free_stiffness(&stiff.k_ff, &dof_num, true, None, &super::stability::coupling_2d(input, &dof_num), &super::stability::ReleasedRotations::default())?;
+        let rank_numbering = super::stability::RankNumbering::new(&dof_num, stiff.support_magnitude.as_ref());
+        let (k_ff, stability) = super::stability::prepare_free_stiffness(&stiff.k_ff, &rank_numbering, true, None, &super::stability::elastic_kinematics_2d(input, &dof_num), &super::stability::ReleasedRotations::default())?;
 
         let mut pcg_diags_base: Vec<SolverDiagnostic> = Vec::new();
         let solver_opts = resolve_solver_options(&input.solver_options, nf, &mut pcg_diags_base);
         let use_pcg = solver_opts.method == SolverMethod::Pcg
             || (solver_opts.method == SolverMethod::Auto && nf >= ITERATIVE_THRESHOLD);
-        let has_prescribed = u_r.iter().any(|v| v.abs() > 1e-15);
-        let kfr_ur = if has_prescribed {
-            stiff.k_full.sparse_cross_block_matvec(&u_r, nf)
-        } else {
-            vec![0.0; nf]
-        };
+        let kfr_ur = u_r.sparse_free_action(&stiff.k_full, nf);
         if use_pcg {
             return Ok(PreparedStatic2D {
                 rotation_demand: crate::known_issues::RotationDemand2D::new(input),
@@ -685,7 +732,6 @@ fn prepare_static_2d_impl(input: &SolverInput, force_dense: bool, properties: El
                 properties,
                 input: Cow::Borrowed(input),
                 dof_num,
-                n,
                 nf,
                 nr,
                 u_r,
@@ -704,14 +750,13 @@ fn prepare_static_2d_impl(input: &SolverInput, force_dense: bool, properties: El
         }
 
         let sym = std::rc::Rc::new(symbolic_cholesky(&k_ff));
-        let num = numeric_cholesky(&sym, &k_ff).ok_or_else(not_positive_definite)?;
+        let num = SparseCholesky::sparse(&k_ff, &sym, &stability)?;
         return Ok(PreparedStatic2D {
             rotation_demand: crate::known_issues::RotationDemand2D::new(input),
             known_model: crate::known_issues::for_2d_loads(input, &[], crate::known_issues::Analysis::Linear),
             properties,
             input: Cow::Borrowed(input),
             dof_num,
-            n,
             nf,
             nr,
             u_r,
@@ -733,22 +778,21 @@ fn prepare_static_2d_impl(input: &SolverInput, force_dense: bool, properties: El
     let rest_idx: Vec<usize> = (nf..n).collect();
     let mut k_ff = extract_submatrix(&stiff.k, n, &free_idx, &free_idx);
     let k_fr = extract_submatrix(&stiff.k, n, &free_idx, &rest_idx);
-    let k_fr_ur = mat_vec_rect(&k_fr, &u_r, nf, nr);
+    let k_fr_ur = u_r.dense_action(&k_fr, nf);
     let k_rf = extract_submatrix(&stiff.k, n, &rest_idx, &free_idx);
     let k_rr = extract_submatrix(&stiff.k, n, &rest_idx, &rest_idx);
-    let k_rr_ur = mat_vec_rect(&k_rr, &u_r, nr, nr);
+    let k_rr_ur = u_r.dense_action(&k_rr, nr);
 
-    let (pinned, stability) = super::stability::prepare_free_stiffness(&CscMatrix::from_dense_symmetric_exact(&k_ff, nf), &dof_num, true, None, &super::stability::coupling_2d(input, &dof_num), &super::stability::ReleasedRotations::default())?;
+    let rank_numbering = super::stability::RankNumbering::new(&dof_num, stiff.support_magnitude.as_ref());
+    let (pinned, stability) = super::stability::prepare_free_stiffness(&CscMatrix::from_dense_symmetric_exact(&k_ff, nf), &rank_numbering, true, None, &super::stability::elastic_kinematics_2d(input, &dof_num), &super::stability::ReleasedRotations::default())?;
     k_ff = pinned.to_dense_symmetric();
 
     let (factor, used_sparse) = if nf >= SPARSE_THRESHOLD {
         let k_ff_sparse = CscMatrix::from_dense_symmetric(&k_ff, nf);
         let sym = Rc::new(symbolic_cholesky(&k_ff_sparse));
-        (FactorizedKff::SparseCholesky(numeric_cholesky(&sym, &k_ff_sparse).ok_or_else(not_positive_definite)?), true)
+        (FactorizedKff::SparseCholesky(SparseCholesky::sparse(&k_ff_sparse, &sym, &stability)?), true)
     } else {
-        let mut k_work = k_ff.clone();
-        if !cholesky_decompose(&mut k_work, nf) { return Err(not_positive_definite()); }
-        (FactorizedKff::DenseCholesky(k_work), false)
+        (FactorizedKff::DenseCholesky(DenseCholesky::dense(&k_ff, nf, &stability)?), false)
     };
 
     Ok(PreparedStatic2D {
@@ -757,7 +801,6 @@ fn prepare_static_2d_impl(input: &SolverInput, force_dense: bool, properties: El
         properties,
         input: Cow::Borrowed(input),
         dof_num,
-        n,
         nf,
         nr,
         u_r,
@@ -791,7 +834,6 @@ impl PreparedStatic2D<'_> {
             properties: self.properties,
             input: Cow::Owned(self.input.into_owned()),
             dof_num: self.dof_num,
-            n: self.n,
             nf: self.nf,
             nr: self.nr,
             u_r: self.u_r,
@@ -806,6 +848,21 @@ impl PreparedStatic2D<'_> {
     /// load vector (prescribed-displacement coupling included), reuses the
     /// stored factorization, then runs the same postprocessing as `solve_2d`.
     pub fn solve_loads(&self, loads: &[SolverLoad]) -> Result<AnalysisResults, String> {
+        self.solve_checked_loads(loads, |r| {
+            #[cfg(test)]
+            PLANE_SECOND_ORDER_REPORTS.with(|count| count.set(count.get() + 1));
+            let (second, ratio, physical) = crate::known_issues::second_order_2d_with_bound(&self.input, loads, r);
+            r.result_summary.get_or_insert_with(Default::default).second_order_physical_bound = physical;
+            crate::known_issues::attach(&mut r.structured_diagnostics, second);
+            r.result_summary.get_or_insert_with(Default::default).second_order_ratio = Some(ratio);
+        })
+    }
+
+    pub(super) fn plastic_increment(&self, loads: &[SolverLoad]) -> Result<PlasticIncrement2D, String> {
+        self.solve_checked_loads(loads, |_| {}).map(Into::into)
+    }
+
+    fn solve_checked_loads(&self, loads: &[SolverLoad], report: impl FnOnce(&mut AnalysisResults)) -> Result<AnalysisResults, String> {
         let mut r = self.solve_loads_by_path(loads)?;
         if self.rotation_demand.demanded(loads) {
             crate::known_issues::attach(&mut r.structured_diagnostics, vec![crate::known_issues::diagnostic("CERT-MECHANISM")]);
@@ -817,9 +874,7 @@ impl PreparedStatic2D<'_> {
         let summary = r.result_summary.get_or_insert_with(Default::default);
         summary.member_chords = Some(chords);
         summary.member_spans = Some(spans);
-        let (second, ratio) = crate::known_issues::second_order_2d(&self.input, loads, &r);
-        crate::known_issues::attach(&mut r.structured_diagnostics, second);
-        r.result_summary.get_or_insert_with(Default::default).second_order_ratio = Some(ratio);
+        report(&mut r);
         crate::known_issues::refuse(&r.structured_diagnostics)?;
         let residual = self.check_returned_displacements(loads, &r).map_err(|error| {
             if r.structured_diagnostics.iter().any(|d| d.code == DiagnosticCode::ExcessiveDisplacement) {
@@ -874,7 +929,7 @@ impl PreparedStatic2D<'_> {
 
         let input = &*self.input;
         let dof_num = &self.dof_num;
-        let (n, nf, nr) = (self.n, self.nf, self.nr);
+        let (nf, nr) = (self.nf, self.nr);
         let f = assemble_load_vector_2d(input, loads, dof_num, &self.inclined_transforms_2d);
         let load_rounding = if self.stability.free_rotations().next().is_some() {
             super::load_work::assembly_rounding_2d(input,loads,dof_num,&self.inclined_transforms_2d)
@@ -885,7 +940,7 @@ impl PreparedStatic2D<'_> {
 
         match &self.path {
             PreparedPath2D::FullyRestrained { ku_full } => {
-                let mut u_full = self.u_r.clone(); // nf==0, restrained DOFs start at index 0
+                let mut u_full = self.u_r.complete(&[]);
 
                 // Reactions = K · u_r − F  (all DOFs are restrained, so K_rr = K, F_r = F)
                 let f_r: Vec<f64> = f.clone();
@@ -944,27 +999,14 @@ impl PreparedStatic2D<'_> {
                 }
 
                 // Solve Kff · u_f = Ff_modified with the precomputed factorization
-                let u_f = match factor {
-                    FactorizedKff::SparseCholesky(num) => sparse_cholesky_solve(num, &f_f),
-                    FactorizedKff::DenseCholesky(l) => {
-                        let y = forward_solve(l, &f_f, nf);
-                        back_solve(l, &y, nf)
-                    }
+                let solve = |rhs: &[f64]| match factor {
+                    FactorizedKff::SparseCholesky(factor) => factor.solve(rhs),
+                    FactorizedKff::DenseCholesky(factor) => factor.solve(rhs),
                 };
-
-                let u_f = conditional_dense_refinement(&self.stability, k_ff, &f_f, u_f, |rhs| match factor {
-                    FactorizedKff::SparseCholesky(num) => sparse_cholesky_solve(num, rhs),
-                    FactorizedKff::DenseCholesky(l) => back_solve(l, &forward_solve(l, rhs, nf), nf),
-                })?;
+                let u_f = ConditionalRefinement::planar().dense(&self.stability, k_ff, &f_f, solve(&f_f), solve)?;
 
                 // Build full displacement vector
-                let mut u_full = vec![0.0; n];
-                for i in 0..nf {
-                    u_full[i] = u_f[i];
-                }
-                for i in 0..nr {
-                    u_full[nf + i] = self.u_r[i];
-                }
+                let mut u_full = self.u_r.complete(&u_f);
 
                 // NaN/Inf guard: numerical blow-up means singular matrix
                 let has_nan_inf = u_f.iter().any(|v| v.is_nan() || v.is_infinite());
@@ -1101,8 +1143,8 @@ impl PreparedStatic2D<'_> {
                 }
 
                 // Triangular solve with the precomputed sparse Cholesky factor
-                let u = sparse_cholesky_solve(&p.num, &f_f);
-                let u = conditional_sparse_refinement(&self.stability, &p.k_ff, &f_f, u, |rhs| sparse_cholesky_solve(&p.num, rhs))?;
+                let u = p.num.solve(&f_f);
+                let u = ConditionalRefinement::planar().sparse(&self.stability, &p.k_ff, &f_f, u, |rhs| p.num.solve(rhs))?;
 
 
                 // Verify solution quality via residual check
@@ -1132,9 +1174,7 @@ impl PreparedStatic2D<'_> {
                 self.stability.check_pins_with_rounding(&u_f, &f[..nf], &p.kfr_ur, &load_rounding)?;
 
                 // Build full displacement vector
-                let mut u_full = vec![0.0; n];
-                u_full[..nf].copy_from_slice(&u_f[..nf]);
-                u_full[nf..(nr + nf)].copy_from_slice(&self.u_r[..nr]);
+                let mut u_full = self.u_r.complete(&u_f);
 
                 // Reactions via full-K sym_mat_vec: R[i] = (K·u)[i] − F[i] for restrained DOFs
                 let ku = p.k_full.sym_mat_vec(&u_full);
@@ -1254,9 +1294,13 @@ impl PreparedStatic2D<'_> {
                 // per prepared structure, and reuse this factor for fallback.
                 let direct = p.direct.get_or_init(|| {
                     let sym = Rc::new(symbolic_cholesky(&p.k_ff));
-                    numeric_cholesky(&sym, &p.k_ff)
-                }).as_ref().ok_or_else(not_positive_definite)?;
-                let pcg = try_pcg_solve(&p.k_ff, &f_f, &p.opts, &mut solver_diags);
+                    SparseCholesky::sparse(&p.k_ff, &sym, &self.stability)
+                }).as_ref().map_err(Clone::clone)?;
+                let pcg = if self.stability.needs_accuracy_check() {
+                    None
+                } else {
+                    try_pcg_solve(&p.k_ff, &f_f, &p.opts, &mut solver_diags)
+                };
 
                 let (u_f, pcg_meta): (Vec<f64>, Option<(usize, &'static str)>) = match pcg {
                     Some(outcome) => {
@@ -1276,11 +1320,11 @@ impl PreparedStatic2D<'_> {
                             message: format!("Sparse Cholesky solver ({} free DOFs)", nf),
                             severity: "info".into(),
                         });
-                        (sparse_cholesky_solve(direct, &f_f), None)
+                        (direct.solve(&f_f), None)
                     }
                 };
 
-                let u_f = conditional_sparse_refinement(&self.stability, &p.k_ff, &f_f, u_f, |rhs| sparse_cholesky_solve(direct, rhs))?;
+                let u_f = ConditionalRefinement::planar().sparse(&self.stability, &p.k_ff, &f_f, u_f, |rhs| direct.solve(rhs))?;
 
                 let has_nan_inf = u_f.iter().any(|v| v.is_nan() || v.is_infinite());
                 if has_nan_inf {
@@ -1289,9 +1333,7 @@ impl PreparedStatic2D<'_> {
                 self.stability.check_pins_with_rounding(&u_f, &f[..nf], &p.kfr_ur, &load_rounding)?;
 
                 // Build full displacement vector
-                let mut u_full = vec![0.0; n];
-                u_full[..nf].copy_from_slice(&u_f[..nf]);
-                u_full[nf..(nr + nf)].copy_from_slice(&self.u_r[..nr]);
+                let mut u_full = self.u_r.complete(&u_f);
 
                 // Reactions via full-K sym_mat_vec: R[i] = (K·u)[i] − F[i] for restrained DOFs
                 let ku = p.k_full.sym_mat_vec(&u_full);
@@ -1431,15 +1473,48 @@ impl PreparedStatic2D<'_> {
     }
 }
 
-pub(super) fn conditional_refinement(
+const STATIC_REFINEMENT_RELATIVE_PRECISION: f64 = 8.0 * f64::EPSILON;
+
+fn energy_infinity_norm(values: &[f64], diagonal: &[f64]) -> f64 {
+    values.iter().zip(diagonal).map(|(v, d)| v.abs() * d.abs().sqrt()).fold(0.0, f64::max)
+}
+
+pub(super) fn energy_correction_ratio(u: &[f64], correction: &[f64], diagonal: &[f64]) -> f64 {
+    let error = energy_infinity_norm(correction, diagonal);
+    let scale = energy_infinity_norm(u, diagonal);
+    if !error.is_finite() || !scale.is_finite() {
+        f64::NAN
+    } else if error == 0.0 && scale == 0.0 {
+        0.0
+    } else {
+        error / scale
+    }
+}
+
+fn recover_conditional_response(
+    stability: &super::stability::Stability, diagonal: &[f64], u: Vec<f64>,
+    solve: impl Fn(&[f64]) -> Vec<f64>, residual: impl Fn(&[f64]) -> Vec<f64>,
+) -> Result<Vec<f64>, String> {
+    let (u, resolved) = super::equilibrium::refine_solution(
+        u,
+        |u| Ok(solve(&residual(u))),
+        |u, correction| {
+            let error = energy_infinity_norm(correction, diagonal);
+            let scale = energy_infinity_norm(u, diagonal);
+            Ok(error.is_finite() && scale.is_finite() && error <= STATIC_REFINEMENT_RELATIVE_PRECISION * scale)
+        },
+    )?;
+    if !resolved { return Err(stability.conditioning_refusal()); }
+    conditional_refinement(stability, diagonal, u, solve, residual)
+}
+
+fn conditional_refinement(
     stability: &super::stability::Stability, diagonal: &[f64], mut u: Vec<f64>,
     solve: impl Fn(&[f64]) -> Vec<f64>, residual: impl Fn(&[f64]) -> Vec<f64>,
 ) -> Result<Vec<f64>, String> {
     if !stability.needs_accuracy_check() { return Ok(u); }
     let correction = solve(&residual(&u));
-    let norm = |values: &[f64]| values.iter().zip(diagonal).map(|(v, d)| v.abs() * d.abs().sqrt()).fold(0.0f64, f64::max);
-    let (error, scale) = (norm(&correction), norm(&u));
-    let estimate = if error == 0.0 && scale == 0.0 { 0.0 } else { error / scale };
+    let estimate = energy_correction_ratio(&u, &correction, diagonal);
     if u.iter().chain(&correction).any(|v| !v.is_finite()) || !estimate.is_finite() || estimate > super::stability::CONDITIONAL_ACCURACY {
         return Err(stability.conditioning_refusal());
     }
@@ -1448,22 +1523,49 @@ pub(super) fn conditional_refinement(
     Ok(u)
 }
 
-pub(super) fn conditional_dense_refinement(
-    stability: &super::stability::Stability, k: &[f64], f: &[f64], u: Vec<f64>,
-    solve: impl Fn(&[f64]) -> Vec<f64>,
-) -> Result<Vec<f64>, String> {
-    let n = f.len();
-    if !stability.needs_accuracy_check() { return Ok(u); }
-    conditional_refinement(stability, &(0..n).map(|i| k[i*n+i]).collect::<Vec<_>>(), u, solve,
-        |u| super::equilibrium::dense_residual(k, f, u))
+pub(super) struct ConditionalRefinement<'a> {
+    pub physical_frame: Option<&'a super::conditioning_accuracy::PhysicalFrameSystem<'a>>,
+    pub inactive: &'a [usize],
 }
 
-pub(super) fn conditional_sparse_refinement(
-    stability: &super::stability::Stability, k: &CscMatrix, f: &[f64], u: Vec<f64>,
-    solve: impl Fn(&[f64]) -> Vec<f64>,
-) -> Result<Vec<f64>, String> {
-    if !stability.needs_accuracy_check() { return Ok(u); }
-    conditional_refinement(stability, &k.diagonal(), u, solve, |u| compensated_sparse_residual(k, f, u))
+impl<'a> ConditionalRefinement<'a> {
+    pub(super) fn planar() -> Self {
+        Self { physical_frame: None, inactive: &[] }
+    }
+
+    pub(super) fn spatial(physical_frame: &'a super::conditioning_accuracy::PhysicalFrameSystem<'a>) -> Self {
+        Self { physical_frame: Some(physical_frame), inactive: &[] }
+    }
+
+    fn finish(
+        &self, stability: &super::stability::Stability, diagonal: &[f64], u: Vec<f64>,
+        solve: impl Fn(&[f64]) -> Vec<f64>, residual: impl Fn(&[f64]) -> Vec<f64>,
+    ) -> Result<Vec<f64>, String> {
+        let u = recover_conditional_response(stability, diagonal, u, &solve, residual)?;
+        if let Some(frame) = self.physical_frame {
+            frame.refine(stability, diagonal, u, solve, self.inactive)
+        } else {
+            Ok(u)
+        }
+    }
+
+    pub(super) fn dense(
+        &self, stability: &super::stability::Stability, k: &[f64], f: &[f64], u: Vec<f64>,
+        solve: impl Fn(&[f64]) -> Vec<f64>,
+    ) -> Result<Vec<f64>, String> {
+        if !stability.needs_accuracy_check() { return Ok(u); }
+        let n = f.len();
+        let diagonal: Vec<_> = (0..n).map(|i| k[i*n+i]).collect();
+        self.finish(stability, &diagonal, u, solve, |u| super::equilibrium::dense_residual(k, f, u))
+    }
+
+    pub(super) fn sparse(
+        &self, stability: &super::stability::Stability, k: &CscMatrix, f: &[f64], u: Vec<f64>,
+        solve: impl Fn(&[f64]) -> Vec<f64>,
+    ) -> Result<Vec<f64>, String> {
+        if !stability.needs_accuracy_check() { return Ok(u); }
+        self.finish(stability, &k.diagonal(), u, solve, |u| compensated_sparse_residual(k, f, u))
+    }
 }
 
 fn compensated_sparse_residual(k: &CscMatrix, f: &[f64], u: &[f64]) -> Vec<f64> {
@@ -1481,7 +1583,7 @@ fn refined_static_solve(
         |u, correction| {
             let error = correction.iter().map(|v| v.abs()).fold(0.0f64, f64::max);
             let scale = u.iter().map(|v| v.abs()).fold(1.0f64, f64::max);
-            Ok(error <= 8.0 * f64::EPSILON * scale)
+            Ok(error <= STATIC_REFINEMENT_RELATIVE_PRECISION * scale)
         },
     )?;
     if resolved {
@@ -1490,8 +1592,8 @@ fn refined_static_solve(
     Err("the structure is a mechanism or so close to one that its displacement accuracy cannot be resolved: compensated residual refinement of the static solve did not converge; add supports or members, or reduce extreme stiffness contrasts".into())
 }
 
-pub(super) fn refined_sparse_solve(k: &CscMatrix, factor: &NumericCholesky, f: &[f64]) -> Result<Vec<f64>, String> {
-    refined_static_solve(f, |rhs| sparse_cholesky_solve(factor, rhs), |u| compensated_sparse_residual(k, f, u))
+pub(super) fn refined_sparse_solve(k: &CscMatrix, factor: &SparseCholesky, f: &[f64]) -> Result<Vec<f64>, String> {
+    refined_static_solve(f, |rhs| factor.solve(rhs), |u| compensated_sparse_residual(k, f, u))
 }
 
 /// Reject a solved displacement vector that is not finite.
@@ -1556,12 +1658,11 @@ pub struct PreparedStatic3D {
     /// Curved-beam-expanded input (loads field unused by `solve_loads`).
     input: SolverInput3D,
     dof_num: DofNumbering,
-    n: usize,
     nf: usize,
     nr: usize,
     n_elements: usize,
     n_nodes: usize,
-    u_r: Vec<f64>,
+    u_r: PrescribedMotion,
     pre_solve_diags: Vec<StructuredDiagnostic>,
     stability: super::stability::Stability,
     path: PreparedPath3D,
@@ -1578,7 +1679,6 @@ enum PreparedPath3D {
 }
 
 struct FullyRestrained3D {
-    /// K · u_full (u_full = u_r); zero vector when u_r ≈ 0.
     ku_full: Vec<f64>,
     diagnostics: Vec<AssemblyDiagnostic>,
     inclined_transforms: Vec<InclinedTransformData>,
@@ -1590,7 +1690,7 @@ struct DensePrepared3D {
     k_rf: Vec<f64>,
     k_fr_ur: Vec<f64>,
     k_rr_ur: Vec<f64>,
-    factor: Vec<f64>,
+    factor: DenseCholesky,
     diagnostics: Vec<AssemblyDiagnostic>,
     inclined_transforms: Vec<InclinedTransformData>,
 }
@@ -1598,7 +1698,7 @@ struct DensePrepared3D {
 struct SparsePrepared3D {
     k_ff: CscMatrix,
     k_full: CscMatrix,
-    num: NumericCholesky,
+    num: SparseCholesky,
     /// nf — K_fr · u_r from the sparse full-K (zeros when no prescribed DOFs).
     kfr_ur: Vec<f64>,
     nnz_kff: usize,
@@ -1639,8 +1739,7 @@ struct PcgPrepared3D {
 }
 
 struct PcgDirectFallback3D {
-    /// None when K_ff is not positive definite: the solve is refused.
-    num: Option<NumericCholesky>,
+    num: Result<SparseCholesky, String>,
     nnz_l: usize,
     symbolic_us: u64,
     numeric_us: u64,
@@ -1753,31 +1852,17 @@ fn prepare_static_3d_for_analysis(input: &SolverInput3D, analysis: crate::known_
     let nr = n - nf;
 
     // Build prescribed displacement vector u_r for restrained DOFs
-    let u_r = prescribed_displacements_3d(&input, &dof_num);
+    let u_r = PrescribedMotion(prescribed_displacements_3d(&input, &dof_num));
 
     // Fully restrained: all DOFs are restrained, no solve needed.
     if nf == 0 {
         let stiff = assemble_stiffness_3d(&input, &dof_num);
-        let u_full = u_r.clone();
-
-        // K · u_full via dense matvec (needed for reactions: R = K·u_r − F)
-        let ku_full = if u_r.iter().any(|v| v.abs() > 1e-15) {
-            let mut ku = vec![0.0; n];
-            for i in 0..n {
-                for j in 0..n {
-                    ku[i] += stiff.k[i * n + j] * u_full[j];
-                }
-            }
-            ku
-        } else {
-            vec![0.0; n]
-        };
+        let ku_full = u_r.fully_restrained_action(&stiff.k);
 
         return Ok(PreparedStatic3D {
             membrane_guard: crate::known_issues::MembraneBendingGuard::for_analysis(&input, analysis),
             input,
             dof_num,
-            n,
             nf,
             nr,
             n_elements,
@@ -1801,7 +1886,8 @@ fn prepare_static_3d_for_analysis(input: &SolverInput3D, analysis: crate::known_
         let mut solver_diags_base: Vec<SolverDiagnostic> = Vec::new();
 
         let t0 = now_micros();
-        let (k_ff, stability) = super::stability::prepare_free_stiffness(&stiff.k_ff, &dof_num, false, None, &super::stability::coupling_3d(&input, &dof_num), &super::stability::released_rotations_3d(&input, &dof_num))?;
+        let rank_numbering = super::stability::RankNumbering::new(&dof_num, stiff.support_magnitude.as_ref());
+        let (k_ff, stability) = super::stability::prepare_free_stiffness(&stiff.k_ff, &rank_numbering, false, None, &super::stability::elastic_kinematics_3d(&input, &dof_num), &super::stability::released_rotations_3d(&input, &dof_num))?;
         stiff.k_ff = k_ff;
         let conditioning = super::conditioning::check_sparse_conditioning(&stiff.k_ff);
         pre_solve_diags.extend(conditioning.structured_diagnostics());
@@ -1811,19 +1897,13 @@ fn prepare_static_3d_for_analysis(input: &SolverInput3D, analysis: crate::known_
         let solver_opts = resolve_solver_options(&input.solver_options, nf, &mut solver_diags_base);
         let use_pcg = solver_opts.method == SolverMethod::Pcg
             || (solver_opts.method == SolverMethod::Auto && nf >= ITERATIVE_THRESHOLD);
-        let has_prescribed = u_r.iter().any(|v| v.abs() > 1e-15);
-        let kfr_ur = if has_prescribed {
-            stiff.k_full.as_ref().unwrap().sparse_cross_block_matvec(&u_r, nf)
-        } else {
-            vec![0.0; nf]
-        };
+        let kfr_ur = u_r.sparse_free_action(stiff.k_full.as_ref().unwrap(), nf);
         let nnz_kff = stiff.k_ff.col_ptr[nf];
         if use_pcg {
             return Ok(PreparedStatic3D {
                 membrane_guard: crate::known_issues::MembraneBendingGuard::for_analysis(&input, analysis),
                 input,
                 dof_num,
-                n,
                 nf,
                 nr,
                 n_elements,
@@ -1853,14 +1933,13 @@ fn prepare_static_3d_for_analysis(input: &SolverInput3D, analysis: crate::known_
         let nnz_l = sym.l_nnz;
 
         let t0 = now_micros();
-        let num = numeric_cholesky(&sym, &stiff.k_ff).ok_or_else(not_positive_definite)?;
+        let num = SparseCholesky::sparse(&stiff.k_ff, &sym, &stability)?;
         let numeric_us = now_micros().saturating_sub(t0);
 
         Ok(PreparedStatic3D {
             membrane_guard: crate::known_issues::MembraneBendingGuard::for_analysis(&input, analysis),
             input,
             dof_num,
-            n,
             nf,
             nr,
             n_elements,
@@ -1891,25 +1970,24 @@ fn prepare_static_3d_for_analysis(input: &SolverInput3D, analysis: crate::known_
         let free_idx: Vec<usize> = (0..nf).collect();
         let rest_idx: Vec<usize> = (nf..n).collect();
         let mut k_ff = extract_submatrix(&stiff.k, n, &free_idx, &free_idx);
-        let (pinned, stability) = super::stability::prepare_free_stiffness(&CscMatrix::from_dense_symmetric_exact(&k_ff, nf), &dof_num, false, None, &super::stability::coupling_3d(&input, &dof_num), &super::stability::released_rotations_3d(&input, &dof_num))?;
+        let rank_numbering = super::stability::RankNumbering::new(&dof_num, stiff.support_magnitude.as_ref());
+        let (pinned, stability) = super::stability::prepare_free_stiffness(&CscMatrix::from_dense_symmetric_exact(&k_ff, nf), &rank_numbering, false, None, &super::stability::elastic_kinematics_3d(&input, &dof_num), &super::stability::released_rotations_3d(&input, &dof_num))?;
         k_ff = pinned.to_dense_symmetric();
         let conditioning = super::conditioning::check_conditioning(&k_ff, nf);
         pre_solve_diags.extend(conditioning.structured_diagnostics());
 
         let k_fr = extract_submatrix(&stiff.k, n, &free_idx, &rest_idx);
-        let k_fr_ur = mat_vec_rect(&k_fr, &u_r, nf, nr);
+        let k_fr_ur = u_r.dense_action(&k_fr, nf);
         let k_rf = extract_submatrix(&stiff.k, n, &rest_idx, &free_idx);
         let k_rr = extract_submatrix(&stiff.k, n, &rest_idx, &rest_idx);
-        let k_rr_ur = mat_vec_rect(&k_rr, &u_r, nr, nr);
+        let k_rr_ur = u_r.dense_action(&k_rr, nr);
 
-        let mut factor = k_ff.clone();
-        if !cholesky_decompose(&mut factor, nf) { return Err(not_positive_definite()); }
+        let factor = DenseCholesky::dense(&k_ff, nf, &stability)?;
 
         Ok(PreparedStatic3D {
             membrane_guard: crate::known_issues::MembraneBendingGuard::for_analysis(&input, analysis),
             input,
             dof_num,
-            n,
             nf,
             nr,
             n_elements,
@@ -1932,6 +2010,19 @@ fn prepare_static_3d_for_analysis(input: &SolverInput3D, analysis: crate::known_
 }
 
 impl PreparedStatic3D {
+    fn physical_frame_system<'a>(
+        &'a self, inclined: &'a [InclinedTransformData], applied: &'a [f64],
+    ) -> super::conditioning_accuracy::PhysicalFrameSystem<'a> {
+        super::conditioning_accuracy::PhysicalFrameSystem {
+            input: &self.input,
+            dof: &self.dof_num,
+            inclined,
+            constraints: None,
+            prescribed: &self.u_r.0,
+            applied,
+        }
+    }
+
     /// Solve the prepared 3D structure for one load set. Rebuilds only the
     /// load vector (prescribed-displacement coupling included), reuses the
     /// stored factorization, then runs the same postprocessing as `solve_3d`.
@@ -2004,6 +2095,31 @@ impl PreparedStatic3D {
         }
     }
 
+    /// The full displacement vector under `loads` from the prepared direct factor, with none of
+    /// `solve_loads`' result checks: for many right-hand sides on a structure `solve_loads` has
+    /// already accepted. `None` on the dense and fully restrained paths.
+    pub fn displacements_for(&self, loads: &[SolverLoad3D]) -> Result<Option<Vec<f64>>, String> {
+        let (k_ff, num, kfr_ur, its) = match &self.path {
+            PreparedPath3D::Sparse(p) => (&p.k_ff, &p.num, &p.kfr_ur, &p.inclined_transforms),
+            PreparedPath3D::Pcg(p) => {
+                let direct = p.direct.get_or_init(|| self.pcg_direct_fallback_3d(p));
+                (&p.k_ff, direct.num.as_ref().map_err(Clone::clone)?, &p.kfr_ur, &p.inclined_transforms)
+            }
+            _ => return Ok(None),
+        };
+        let f = super::sparse_assembly::assemble_load_vector_sparse_3d(&self.input, loads, &self.dof_num, its);
+        let f_f: Vec<f64> = f[..self.nf].iter().zip(kfr_ur).map(|(f, k)| f - k).collect();
+        let u = refined_sparse_solve(k_ff, num, &f_f)?;
+        assert_finite_3d(&u)?;
+        let mut u_full = self.u_r.complete(&u);
+        for it in its { reverse_inclined_transform(&mut u_full, &it.dofs, &it.r); }
+        Ok(Some(u_full))
+    }
+
+    pub fn expanded_input(&self) -> &SolverInput3D { &self.input }
+
+    pub fn dof_numbering(&self) -> &DofNumbering { &self.dof_num }
+
     fn inclined_transforms(&self) -> &[InclinedTransformData] {
         match &self.path {
             PreparedPath3D::FullyRestrained(p) => &p.inclined_transforms,
@@ -2030,7 +2146,7 @@ impl PreparedStatic3D {
         let nf = self.nf;
         let nr = self.nr;
         let f = assemble_load_vector_3d_dense(input, loads, dof_num, &p.inclined_transforms);
-        let u_full = self.u_r.clone();
+        let u_full = self.u_r.complete(&[]);
 
         // Reactions = K · u_r − F  (all DOFs restrained)
         let f_r: Vec<f64> = f.clone();
@@ -2088,7 +2204,7 @@ impl PreparedStatic3D {
     ) -> Result<AnalysisResults3D, String> {
         let input = &self.input;
         let dof_num = &self.dof_num;
-        let (n, nf, nr) = (self.n, self.nf, self.nr);
+        let (nf, nr) = (self.nf, self.nr);
 
         let f = assemble_load_vector_3d_dense(input, loads, dof_num, &p.inclined_transforms);
         let load_rounding = if self.stability.free_rotations().next().is_some() { super::load_work::assembly_rounding_3d(input,loads,dof_num,&p.inclined_transforms) } else { Vec::new() };
@@ -2097,9 +2213,11 @@ impl PreparedStatic3D {
         let mut f_f: Vec<f64> = f[..nf].to_vec();
         for i in 0..nf { f_f[i] -= p.k_fr_ur[i]; }
 
-        let u_f = back_solve(&p.factor, &forward_solve(&p.factor, &f_f, nf), nf);
-        let u_f = conditional_dense_refinement(&self.stability, &p.k_ff, &f_f, u_f,
-            |rhs| back_solve(&p.factor, &forward_solve(&p.factor, rhs, nf), nf))?;
+        let u_f = p.factor.solve(&f_f);
+        let physical = self.physical_frame_system(&p.inclined_transforms, &f);
+        let u_f = ConditionalRefinement::spatial(&physical).dense(
+            &self.stability, &p.k_ff, &f_f, u_f, |rhs| p.factor.solve(rhs),
+        )?;
 
         // NaN/Inf guard: numerical blow-up means singular matrix.
         // Matches the 2D paths. A factorization can report success and still yield
@@ -2133,9 +2251,7 @@ impl PreparedStatic3D {
             res2.sqrt() / f2.sqrt().max(1e-30)
         };
 
-        let mut u_full = vec![0.0; n];
-        for i in 0..nf { u_full[i] = u_f[i]; }
-        for i in 0..nr { u_full[nf + i] = self.u_r[i]; }
+        let mut u_full = self.u_r.complete(&u_f);
 
         // Compute reactions: R = K_rf · u_f + K_rr · u_r − F_r
         let f_r: Vec<f64> = f[nf..].to_vec();
@@ -2266,7 +2382,7 @@ impl PreparedStatic3D {
         let t_total = now_micros();
         let input = &self.input;
         let dof_num = &self.dof_num;
-        let (n, nf, nr) = (self.n, self.nf, self.nr);
+        let (nf, nr) = (self.nf, self.nr);
 
         // Rebuild only the load vector for this case
         let f = super::sparse_assembly::assemble_load_vector_sparse_3d(input, loads, dof_num, &p.inclined_transforms);
@@ -2323,14 +2439,15 @@ impl PreparedStatic3D {
 
         // NaN/Inf guard — see `solve_loads_dense`. Placed after the branch so it covers
         // both the sparse Cholesky result and the dense LU fallback.
-        let u_f = conditional_sparse_refinement(&self.stability, &p.k_ff, &f_f, u_f, |rhs| sparse_cholesky_solve(&p.num, rhs))?;
+        let physical = self.physical_frame_system(&p.inclined_transforms, &f);
+        let u_f = ConditionalRefinement::spatial(&physical).sparse(
+            &self.stability, &p.k_ff, &f_f, u_f, |rhs| p.num.solve(rhs),
+        )?;
         assert_finite_3d(&u_f)?;
         self.stability.check_pins_with_rounding(&u_f, &f[..nf], &p.kfr_ur, &load_rounding)?;
 
         // Build full displacement vector
-        let mut u_full = vec![0.0; n];
-        u_full[..nf].copy_from_slice(&u_f);
-        for i in 0..nr { u_full[nf + i] = self.u_r[i]; }
+        let mut u_full = self.u_r.complete(&u_f);
 
         // Reactions via full-K sym_mat_vec: R[i] = (K·u)[i] − F[i] for restrained DOFs
         let t0 = now_micros();
@@ -2496,14 +2613,14 @@ impl PreparedStatic3D {
         Ok(results)
     }
 
-    fn pcg_direct_fallback_3d(p: &PcgPrepared3D) -> PcgDirectFallback3D {
+    fn pcg_direct_fallback_3d(&self, p: &PcgPrepared3D) -> PcgDirectFallback3D {
         let t0 = now_micros();
         let sym = Rc::new(symbolic_cholesky(&p.k_ff));
         let symbolic_us = now_micros().saturating_sub(t0);
         let nnz_l = sym.l_nnz;
 
         let t0 = now_micros();
-        let num = numeric_cholesky(&sym, &p.k_ff);
+        let num = SparseCholesky::sparse(&p.k_ff, &sym, &self.stability);
         let numeric_us = now_micros().saturating_sub(t0);
 
         PcgDirectFallback3D {
@@ -2523,12 +2640,12 @@ impl PreparedStatic3D {
         // Cache the load-independent check/fallback outside the per-case
         // timer. Its symbolic/numeric timings are accounted for below, just
         // as on the direct prepared path (without counting them twice).
-        let direct = p.direct.get_or_init(|| Self::pcg_direct_fallback_3d(p));
-        let num = direct.num.as_ref().ok_or_else(not_positive_definite)?;
+        let direct = p.direct.get_or_init(|| self.pcg_direct_fallback_3d(p));
+        let num = direct.num.as_ref().map_err(Clone::clone)?;
         let t_total = now_micros();
         let input = &self.input;
         let dof_num = &self.dof_num;
-        let (n, nf, nr) = (self.n, self.nf, self.nr);
+        let (nf, nr) = (self.nf, self.nr);
 
         // Rebuild only the load vector for this case
         let f = super::sparse_assembly::assemble_load_vector_sparse_3d(input, loads, dof_num, &p.inclined_transforms);
@@ -2544,7 +2661,11 @@ impl PreparedStatic3D {
         // Iterative solve with verified convergence; the preconditioner chain
         // degrades on the TRUE relative residual (≤ 1e-6).
         let t0 = now_micros();
-        let pcg = try_pcg_solve(&p.k_ff, &f_f, &p.opts, &mut solver_diags);
+        let pcg = if self.stability.needs_accuracy_check() {
+            None
+        } else {
+            try_pcg_solve(&p.k_ff, &f_f, &p.opts, &mut solver_diags)
+        };
         let pcg_us = now_micros().saturating_sub(t0);
 
         let mut used_residual_fallback = false;
@@ -2632,14 +2753,15 @@ impl PreparedStatic3D {
             };
         // NaN/Inf guard — see `solve_loads_dense`. Covers the PCG result and
         // both direct fallbacks.
-        let u_f = conditional_sparse_refinement(&self.stability, &p.k_ff, &f_f, u_f, |rhs| sparse_cholesky_solve(num, rhs))?;
+        let physical = self.physical_frame_system(&p.inclined_transforms, &f);
+        let u_f = ConditionalRefinement::spatial(&physical).sparse(
+            &self.stability, &p.k_ff, &f_f, u_f, |rhs| num.solve(rhs),
+        )?;
         assert_finite_3d(&u_f)?;
         self.stability.check_pins_with_rounding(&u_f, &f[..nf], &p.kfr_ur, &load_rounding)?;
 
         // Build full displacement vector
-        let mut u_full = vec![0.0; n];
-        u_full[..nf].copy_from_slice(&u_f);
-        for i in 0..nr { u_full[nf + i] = self.u_r[i]; }
+        let mut u_full = self.u_r.complete(&u_f);
 
         // Reactions via full-K sym_mat_vec: R[i] = (K·u)[i] − F[i] for restrained DOFs
         let t0 = now_micros();
@@ -3192,28 +3314,6 @@ const SUPPORT_TYPES_2D: [&str; 11] = [
     "fixed", "pinned", "rollerX", "rollerY", "rollerZ", "guidedX", "guidedY", "guidedZ", "inclinedRoller", "spring", "free",
 ];
 
-fn zero_or_none(v: Option<f64>) -> bool {
-    v.is_none_or(|x| x == 0.0)
-}
-
-/// A 2D support that only restrains DOFs rigidly (no spring, settlement or angle).
-fn plain_rigid_2d(s: &SolverSupport) -> bool {
-    matches!(
-        s.support_type.as_str(),
-        "fixed" | "pinned" | "rollerX" | "rollerY" | "rollerZ" | "guidedX" | "guidedY" | "guidedZ"
-    ) && [support_dofs_2d(s)[0].spring, support_dofs_2d(s)[1].spring, support_dofs_2d(s)[2].spring, s.dx, s.dz, s.dry, s.angle].into_iter().all(zero_or_none)
-}
-
-/// A 3D support that only restrains DOFs rigidly (no spring, settlement or
-/// inclined direction).
-fn plain_rigid_3d(s: &SolverSupport3D) -> bool {
-    !s.is_inclined.unwrap_or(false)
-        && [s.normal_x, s.normal_y, s.normal_z].iter().all(Option::is_none)
-        && [support_dofs_3d(s)[0].spring, support_dofs_3d(s)[1].spring, support_dofs_3d(s)[2].spring, support_dofs_3d(s)[3].spring, support_dofs_3d(s)[4].spring, support_dofs_3d(s)[5].spring, support_dofs_3d(s)[6].spring, s.dx, s.dy, s.dz, s.drx, s.dry, s.drz]
-            .into_iter()
-            .all(zero_or_none)
-}
-
 /// A prescribed value that is not zero (an absent or zero field imposes nothing).
 fn imposed(v: Option<f64>) -> Option<f64> {
     v.filter(|x| x.abs() > 1e-15)
@@ -3362,7 +3462,7 @@ pub(crate) fn validate_input_2d_for_analysis(input: &SolverInput, analysis: crat
             ));
         }
     }
-    reject_ambiguous_shared_supports(input.supports.iter().map(|(k, s)| (s.node_id, k.as_str(), plain_rigid_2d(s))))?;
+    reject_ambiguous_shared_supports(input.supports.iter().map(|(k, s)| (s.node_id, k.as_str(), plain_rigid_dofs_2d(s).is_some())))?;
     super::support::validate_supports_2d(input)?;
     reject_unimposed_settlements_2d(input)?;
     // In 2D the model plane is the only diaphragm plane: the model lies in
@@ -3645,7 +3745,7 @@ pub(crate) fn refuse_moments_without_rotation_2d(input: &SolverInput, loads: &[S
             // (found by the metamorphic energy check, testing/docs/METAMORPHIC.md).
             Constraint::RigidLink(r) => {
                 carried.insert(r.master_node);
-                if r.dofs.contains(&2) { carried.insert(r.slave_node); }
+                if r.effective_dofs(3).contains(&2) { carried.insert(r.slave_node); }
             }
             Constraint::Diaphragm(d) => { carried.insert(d.master_node); carried.extend(&d.slave_nodes); }
             Constraint::LinearMPC(m) => carried.extend(m.terms.iter().filter(|t| t.dof == 2).map(|t| t.node_id)),
@@ -3734,7 +3834,7 @@ pub(crate) fn validate_input_3d_for_analysis(input: &SolverInput3D, analysis: cr
             return Err(format!("Support on node {}: numeric fields must be finite", sup.node_id));
         }
     }
-    reject_ambiguous_shared_supports(input.supports.iter().map(|(k, s)| (s.node_id, k.as_str(), plain_rigid_3d(s))))?;
+    reject_ambiguous_shared_supports(input.supports.iter().map(|(k, s)| (s.node_id, k.as_str(), plain_rigid_dofs_3d(s).is_some())))?;
     reject_unknown_options(&input.solver_options, &input.constraints, &["XY", "XZ", "YZ"], true)?;
     // An inclined support needs its direction: without a non-zero normal it
     // used to solve silently as an ordinary support with its flags.
@@ -3766,9 +3866,6 @@ pub(crate) fn validate_input_3d_for_analysis(input: &SolverInput3D, analysis: cr
         };
         if !finite {
             return Err("Load contains non-finite (NaN/Inf) values".to_string());
-        }
-        if let SolverLoad3D::Thermal(l) = load {
-            crate::types::check_frame_thermal_inputs(l.element_id, l.alpha, &[("depthY", l.depth_y), ("depthZ", l.depth_z)])?;
         }
     }
     for e in crate::ordered::values(&input.elements) {
@@ -4023,8 +4120,15 @@ pub(crate) fn validate_loads_3d(input: &SolverInput3D, loads: &[SolverLoad3D]) -
 
     // As `validate_loads_2d`: prepared solves check the thermal properties here (#407).
     for load in loads {
-        if let SolverLoad3D::Thermal(l) = load {
-            crate::types::check_frame_thermal_inputs(l.element_id, l.alpha, &[("depthY", l.depth_y), ("depthZ", l.depth_z)])?;
+        match load {
+            SolverLoad3D::Thermal(l) => {
+                crate::types::check_frame_thermal_inputs(l.element_id, l.alpha, &[("depthY", l.depth_y), ("depthZ", l.depth_z)])?;
+            }
+            SolverLoad3D::PlateThermal(l) | SolverLoad3D::QuadThermal(l)
+            | SolverLoad3D::Quad9Thermal(l) | SolverLoad3D::CurvedShellThermal(l) => {
+                crate::types::check_thermal_coefficient(l.element_id, l.alpha)?;
+            }
+            _ => {}
         }
     }
     let element_map: std::collections::HashMap<_, _> = crate::ordered::values(&input.elements).map(|e| (e.id,e)).collect();
@@ -4287,7 +4391,7 @@ fn refuse_loaded_free_rotation_3d(stability: &super::stability::Stability, dof: 
     Err(moment_lost_3d(node, &format!("a loaded released rotation or unstiffened rotational/warping direction is present; free directions [{}] have no resolvable stiffness", directions.join("; "))))
 }
 
-fn moment_lost_3d(node: usize, why: &str) -> String {
+pub(super) fn moment_lost_3d(node: usize, why: &str) -> String {
     format!(
         "Nodal moment at node {node} is not supported: {why}, so the moment would not reach the structure. \
          Apply it as a force couple, or connect the node to a frame or shell"
@@ -5508,14 +5612,17 @@ mod conditional_accuracy_tests {
         stability.anisotropy = 1e5;
         for factor in [1.0 - 1e-4, 1.0 + 1e-4] {
             let rhs = [1.0 + super::super::stability::CONDITIONAL_ACCURACY * factor];
-            let dense = conditional_dense_refinement(&stability, &[1.0], &rhs, vec![1.0], |r| r.to_vec());
+            let dense = conditional_refinement(&stability, &[1.0], vec![1.0], |r| r.to_vec(),
+                |u| super::super::equilibrium::dense_residual(&[1.0], &rhs, u));
             assert_eq!(dense.is_ok(), factor < 1.0);
             if let Ok(u) = dense { assert_eq!(u, rhs); }
-            let sparse = conditional_sparse_refinement(&stability, &CscMatrix::from_dense_symmetric(&[1.0], 1), &rhs, vec![1.0], |r| r.to_vec());
+            let k = CscMatrix::from_dense_symmetric(&[1.0], 1);
+            let sparse = conditional_refinement(&stability, &k.diagonal(), vec![1.0], |r| r.to_vec(),
+                |u| compensated_sparse_residual(&k, &rhs, u));
             assert_eq!(sparse.is_ok(), factor < 1.0);
         }
-        assert_eq!(conditional_dense_refinement(&stability, &[1.0], &[0.0], vec![0.0], |r| r.to_vec()).unwrap(), [0.0]);
-        assert!(conditional_dense_refinement(&stability, &[1.0], &[f64::NAN], vec![1.0], |r| r.to_vec()).is_err());
+        assert_eq!(ConditionalRefinement::planar().dense(&stability, &[1.0], &[0.0], vec![0.0], |r| r.to_vec()).unwrap(), [0.0]);
+        assert!(ConditionalRefinement::planar().dense(&stability, &[1.0], &[f64::NAN], vec![1.0], |r| r.to_vec()).is_err());
     }
 }
 
@@ -5589,7 +5696,7 @@ fn checked_initial_released_loads_3d(input: &SolverInput3D) -> Result<ReleasedLo
     let assembled = super::assembly::without_artificial_stiffness(|| super::assembly::assemble_stiffness_sparse_3d(input,&dof,false));
     let constraints = super::constraints::FreeConstraintSystem::build_3d(input,&dof)?;
     let releases = super::stability::released_rotations_3d(input,&dof);
-    let (_,mut stability) = super::stability::analyze_free_stiffness(&assembled.k_ff,&dof,false,constraints.as_ref(),&super::stability::coupling_3d(input,&dof),&releases);
+    let (_,mut stability) = super::stability::analyze_free_stiffness(&assembled.k_ff,&dof,false,constraints.as_ref(),&super::stability::elastic_kinematics_3d(input,&dof),&releases, assembled.support_magnitude.as_ref());
     let projected_releases = constraints.as_ref().map(|c| releases.project(&c.c_ff));
     let releases = projected_releases.as_ref().unwrap_or(&releases);
     let mut certificate=ReleasedLoadCertificate3D::default();
@@ -5630,7 +5737,7 @@ mod released_orphan_2074_tests {
         v["elements"] = json!({"1":e});
         v["supports"] = json!({"1":{"nodeId":1,"rx":true,"ry":true,"rz":true,"rrx":false,"rry":false,"rrz":false},"2":{"nodeId":2,"rx":true,"ry":true,"rz":true,"rrx":true,"rry":true,"rrz":true}});
         v["loads"] = json!([{"type":"nodal","data":{"nodeId":1,"fx":0.0,"fy":0.0,"fz":0.0,"mx":0.0,"my":1.0,"mz":0.0}}]);
-        serde_json::from_value(v.clone()).unwrap()
+        crate::common::nightly_solver(v.clone()).unwrap()
     }
 
     #[test]

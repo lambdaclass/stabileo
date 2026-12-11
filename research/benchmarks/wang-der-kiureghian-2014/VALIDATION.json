@@ -1,0 +1,77 @@
+{
+  "checks": [
+    {
+      "metric": "relative difference",
+      "name": "flexible beam: reciprocity of the production flexibility matrix",
+      "observed": 1.1662822175751947e-15,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam: ω1 of all 38 modes against the four of the 1992 case",
+      "observed": 4.258696942205018e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam: ω2 of all 38 modes against the four of the 1992 case",
+      "observed": 1.5142122223873698e-12,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam: ω3 of all 38 modes against the four of the 1992 case",
+      "observed": 1.4017058355517774e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "flexible beam: ω4 of all 38 modes against the four of the 1992 case",
+      "observed": 8.337178060227414e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam: reciprocity of the production flexibility matrix",
+      "observed": 9.480724857226222e-16,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam: ω1 of all 38 modes against the four of the 1992 case",
+      "observed": 4.3567720995565915e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam: ω2 of all 38 modes against the four of the 1992 case",
+      "observed": 1.6963244247381355e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam: ω3 of all 38 modes against the four of the 1992 case",
+      "observed": 1.2076298461008945e-13,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "metric": "relative difference",
+      "name": "stiff beam: ω4 of all 38 modes against the four of the 1992 case",
+      "observed": 7.47479192215333e-14,
+      "passed": true,
+      "tolerance": 1e-8
+    }
+  ],
+  "command": "cargo test --locked --manifest-path engine/Cargo.toml --test solver wang_der_kiureghian_2014 -- --nocapture",
+  "reviews": [],
+  "stage": "first-version"
+}

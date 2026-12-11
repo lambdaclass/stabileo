@@ -30,20 +30,23 @@
  *
  * Pure of stores: the model and its combinations come in, results go out.
  */
+import { pointGlobal } from './member-point-loads';
+import { modelInputRefusal } from './model-input-numbers';
+import { plateAnalysisRefusal } from './plate-analysis-refusal';
 import type { ModelData } from './solver-service';
 import { requireCableAnalysis } from './analysis-validity';
 import { materialFamilyOf } from './steel/material-family';
 import { catalogueGradeFamily } from './steel/grade-family';
-import { buildSolverInput3D, caseSolverLoads3D, comboSolverLoads3D, imposedRefusal, loadRefusal, resolveCombinationFactors, orphanLoadRefusal } from './solver-service';
-import { solvableModel } from './member-behaviour';
+import { prepareSolverInput3D, caseSolverLoads3D, comboSolverLoads3D, imposedRefusal, loadRefusal, resolveCombinationFactors, orphanLoadRefusal } from './solver-service';
 import { casesWithDisplacements, imposedOf } from './case-displacements';
 import { collapseVariableResults, variableExpansionFor } from './variable-members';
 import type { LoadCase, LoadCombination } from '../store/model.svelte';
 import type { SolverInput3D, SolverLoad3D, AnalysisResults3D, SolverNode3D } from './types-3d';
 import { computeLocalAxes3D } from './local-axes-3d';
-import { input3DToWireObject, solvePDelta3D, torsionGapRefusal } from './wasm-solver';
+import { input3DToWireObject, solvePDelta3D, sumCombinationFactors, torsionGapRefusal } from './wasm-solver';
 import { amplification } from './pdelta-amplification';
-import { caseOrder, withCaseEffects } from './case-effects';
+import { caseOrder, includedCases, withCaseEffects } from './case-effects';
+import { combinationCaseIds } from './combination-methods';
 import { isCompositeCase } from './loads/combination-cases';
 export { amplification } from './pdelta-amplification';
 
@@ -117,11 +120,11 @@ export function workerPDelta(pdelta3DInWorker: (wire: unknown, maxIter: number, 
  * Member loads are given to their end nodes by statics, as a simply supported span would, which
  * is what "the gravity load at that level" means for a load applied between floors.
  */
-export function nodeGravity(input: SolverInput3D, loads: SolverLoad3D[], leftHand = false): { gravity: Map<number, number>; lateral: { x: number; y: number } } {
+export function nodeGravity(input: SolverInput3D, loads: SolverLoad3D[], displayLeftHand = false): { gravity: Map<number, number>; lateral: { x: number; y: number } } {
   const gravity = new Map<number, number>();
   const add = (id: number, g: number) => gravity.set(id, (gravity.get(id) ?? 0) + g);
   let hx = 0, hy = 0;
-  const axesOf = (elementId: number) => {
+  const axesOf = (elementId: number, leftHand: boolean | undefined) => {
     const e = input.elements.get(elementId);
     if (!e) return null;
     const a = input.nodes.get(e.nodeI), b = input.nodes.get(e.nodeJ);
@@ -134,7 +137,7 @@ export function nodeGravity(input: SolverInput3D, loads: SolverLoad3D[], leftHan
       add(l.data.nodeId, -l.data.fz);
       hx += l.data.fx; hy += l.data.fy;
     } else if (l.type === 'distributed') {
-      const m = axesOf(l.data.elementId);
+      const m = axesOf(l.data.elementId, displayLeftHand);
       if (!m) continue;
       const { ex, ey, ez, L } = m.axes;
       const a = l.data.a ?? 0, b = l.data.b ?? L, span = b - a;
@@ -151,13 +154,13 @@ export function nodeGravity(input: SolverInput3D, loads: SolverLoad3D[], leftHan
       add(m.e.nodeJ, -tz * (xc / L));
       hx += total(0); hy += total(1);
     } else if (l.type === 'pointOnElement') {
-      const m = axesOf(l.data.elementId);
+      const m = axesOf(l.data.elementId, input.leftHand);
       if (!m) continue;
-      const { ey, ez, L } = m.axes;
-      const g = (i: 0 | 1 | 2) => l.data.py * ey[i]! + l.data.pz * ez[i]!;
-      add(m.e.nodeI, -g(2) * (1 - l.data.a / L));
-      add(m.e.nodeJ, -g(2) * (l.data.a / L));
-      hx += g(0); hy += g(1);
+      const { F: [fx, fy, fz] } = pointGlobal(l.data, m.axes);
+      const shareJ = l.data.a / m.axes.L;
+      add(m.e.nodeI, -fz * (1 - shareJ));
+      add(m.e.nodeJ, -fz * shareJ);
+      hx += fx; hy += fy;
     }
   }
   return { gravity, lateral: { x: hx, y: hy } };
@@ -234,34 +237,69 @@ export async function runDirectAnalysis(
   combinations: LoadCombination[],
   opts: { includeSelfWeight: boolean; leftHand?: boolean; settings?: DirectAnalysisSettings; run?: PDeltaRunner },
 ): Promise<DirectAnalysisResult | string> {
+  const plateRefusal = plateAnalysisRefusal(model);
+  if (plateRefusal) return plateRefusal;
   const resolved = resolveCombinationFactors(combinations);
   if (typeof resolved === 'string') return resolved;
-  // Each case with what it takes in, its notional loads and its reduction (`case-effects.ts`).
-  model = withCaseEffects(model, loadCases, { includeSelfWeight: opts.includeSelfWeight, leftHand: opts.leftHand ?? false });
   const settings = { ...(opts.settings ?? DEFAULT_DIRECT_SETTINGS) };
   const run = opts.run ?? mainThreadPDelta;
   const leftHand = opts.leftHand ?? false;
   const maxIter = settings.maxIter ?? 30, tol = settings.tol ?? 1e-5;
+  // The notional cases: a combination that takes one has its C2.2b loads already. A composite case
+  // is no load type, whatever it is typed: it is read through what it takes in.
+  const notionalCases = new Set(loadCases.filter((c) => c.notional || (!isCompositeCase(c) && (c.type ?? '').toUpperCase() === 'N')).map((c) => c.id));
+  /*
+   * How much of each notional case a combination takes, through the composite cases too: a
+   * composite that takes a notional case in, at any depth, carries its loads times the product of
+   * the factors on the way (`case-effects.ts`). Read by the factor's own case only, a composite of
+   * D and N had its notional load read as the combination's lateral load and, past 1.7, the
+   * analysis added its own 0.002 on top. A case in a loop takes nothing in, as `withCaseEffects`
+   * solves it.
+   */
+  const byId = new Map(loadCases.map(c => [c.id, c]));
+  const { looped } = caseOrder(loadCases);
+  const notionalIn = (id: number, k: number, out: LoadCombination['factors'], seen: ReadonlySet<number>) => {
+    if (k === 0 || seen.has(id)) return;
+    if (notionalCases.has(id)) { out.push({ caseId: id, factor: k }); return; }
+    const c = byId.get(id);
+    if (!c || looped.has(id)) return;
+    for (const inc of includedCases(c, byId)) notionalIn(inc.caseId, k * inc.factor, out, new Set([...seen, id]));
+  };
+
+  const caseIds = combinationCaseIds(resolved);
   /*
    * The structure the linear solve solves: its members cut where a moment or an axial force sits
    * inside a span (`variable-members.ts`), so the base is built from the same expanded model as the
    * loads, and the results read back as one member each. Its refusals are the linear solve's.
    */
-  const refused = orphanLoadRefusal(model) ?? imposedRefusal(model);
-  if (refused) return refused;
-  const solvable = solvableModel(model);
-  const expansion = variableExpansionFor(model);
+  let prepared: ReturnType<typeof prepareSolverInput3D>;
   let base: SolverInput3D | null;
   let caseLoads: Map<number, SolverLoad3D[]>;
+  const notionalByCombo = new Map<LoadCombination, LoadCombination['factors']>();
   try {
-    base = buildSolverInput3D({ ...solvable, loads: [] }, false, leftHand);
-    caseLoads = caseSolverLoads3D(solvable, loadCases, opts.includeSelfWeight, leftHand);
+    for (const combo of resolved) {
+      const terms: LoadCombination['factors'] = [];
+      for (const f of combo.factors) notionalIn(f.caseId, f.factor, terms, new Set());
+      const factors = sumCombinationFactors(terms).filter(({ factor }) => factor !== 0);
+      for (const { caseId } of factors) caseIds.add(caseId);
+      notionalByCombo.set(combo, factors);
+    }
+    const orphan = modelInputRefusal(model) ?? orphanLoadRefusal(model);
+    if (orphan) return orphan;
+    model = withCaseEffects(model, loadCases, { includeSelfWeight: opts.includeSelfWeight, leftHand }, caseIds);
+    const imposed = imposedRefusal(model);
+    if (imposed) return imposed;
+    prepared = prepareSolverInput3D(model, leftHand);
+    base = prepared.build([]);
+    if (!base) return 'empty';
+    caseLoads = caseSolverLoads3D(prepared.model, loadCases.filter(c => caseIds.has(c.id)), opts.includeSelfWeight, leftHand, base);
   } catch (err) {
     const said = loadRefusal(err);
     if (said) return said;
     throw err;
   }
-  if (!base) return 'empty';
+  const solvable = prepared.model;
+  const expansion = variableExpansionFor(model);
   requireCableAnalysis(base.elements.values());
   // A case's imposed displacements go on the supports, times the case's factor in each combination
   // (`case-displacements.ts`), as P-Delta per combination puts them.
@@ -283,37 +321,14 @@ export async function runDirectAnalysis(
   const perCombo = new Map<number, AnalysisResults3D>();
   const info = new Map<number, DirectComboInfo>();
   const extra = settings.tauB === 'unity' ? 0.001 : 0;
-  // The notional cases: a combination that takes one has its C2.2b loads already. A composite case
-  // is no load type, whatever it is typed: it is read through what it takes in.
-  const notionalCases = new Set(loadCases.filter((c) => c.notional || (!isCompositeCase(c) && (c.type ?? '').toUpperCase() === 'N')).map((c) => c.id));
-  /*
-   * How much of each notional case a combination takes, through the composite cases too: a
-   * composite that takes a notional case in, at any depth, carries its loads times the product of
-   * the factors on the way (`case-effects.ts`). Read by the factor's own case only, a composite of
-   * D and N had its notional load read as the combination's lateral load and, past 1.7, the
-   * analysis added its own 0.002 on top. A case in a loop takes nothing in, as `withCaseEffects`
-   * solves it.
-   */
-  const caseById = new Map(loadCases.map((c) => [c.id, c]));
-  const { looped } = caseOrder(loadCases);
-  const notionalIn = (id: number, k: number, out: Map<number, number>, seen: ReadonlySet<number>) => {
-    if (k === 0 || seen.has(id)) return;
-    if (notionalCases.has(id)) { out.set(id, (out.get(id) ?? 0) + k); return; }
-    const c = caseById.get(id);
-    if (!c || looped.has(id)) return;
-    for (const inc of c.includes ?? []) notionalIn(inc.caseId, k * inc.factor, out, new Set([...seen, id]));
-  };
-
   await Promise.all(resolved.map(async (combo) => {
     const loads = comboSolverLoads3D(combo, caseLoads);
     const factorOf = (c: number) => combo.factors.find((f) => f.caseId === c)?.factor ?? 0;
     const imposedHere = [...imposedCases].some((c) => factorOf(c) !== 0);
     if (loads.length === 0 && !imposedHere) return;
-    const on = imposedHere ? buildSolverInput3D({ ...solvable, loads: imposedOf(solvable.loads, factorOf) }, false, leftHand) : base;
+    const on = imposedHere ? prepared.build(imposedOf(solvable.loads, factorOf)) : base;
     if (!on) return;
-    const share = new Map<number, number>();
-    for (const f of combo.factors) notionalIn(f.caseId, f.factor, share, new Set());
-    const notionalFactors = [...share].filter(([, k]) => Math.abs(k) > 1e-12).map(([caseId, factor]) => ({ caseId, factor }));
+    const notionalFactors = notionalByCombo.get(combo)!;
     const takesNotional = notionalFactors.length > 0;
     // The notional part, and the rest: the combination's loads less the notional cases' share,
     // which a composite case carries mixed in with its gravity.

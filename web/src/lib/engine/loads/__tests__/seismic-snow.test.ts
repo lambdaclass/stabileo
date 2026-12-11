@@ -15,7 +15,7 @@ import { bindRole, defaultRegulations, type ProjectRegulations } from '../../../
 function shed(): LoadModelData {
   const nodes = new Map([
     [1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 16, y: 0, z: 0 }],
-    [3, { id: 3, x: 0, y: 0, z: 5 }], [4, { id: 4, x: 16, y: 0, z: 5 }], [5, { id: 5, x: 8, y: 0, z: 7 }],
+    [3, { id: 3, x: 0, y: 0, z: 5 }], [4, { id: 4, x: 16, y: 0, z: 5 }], [5, { id: 5, x: 8, y: 0, z: 7 }], [6, { id: 6, x: 8, y: 1, z: 7 }],
   ]);
   const elements = new Map([
     [1, { id: 1, nodeI: 1, nodeJ: 3, sectionId: 1, materialId: 1 }],
@@ -26,6 +26,10 @@ function shed(): LoadModelData {
   return {
     nodes, elements, supports: new Map([[1, { nodeId: 1 }], [2, { nodeId: 2 }]]), sections: new Map([[1, { id: 1, a: 0.005 }]]), materials: new Map([[1, { id: 1, rho: 78.5 }]]),
     loadCases: [{ id: 1, type: 'D', name: 'D' }],
+    constraints: [
+      { type: 'diaphragm', masterNode: 3, slaveNodes: [4], plane: 'XY' },
+      { type: 'diaphragm', masterNode: 5, slaveNodes: [6], plane: 'XY' },
+    ],
   };
 }
 const snow = { pg: 1.5, terrain: 'C' as const, exposure: 'partial' as const, thermal: 'normal' as const, category: 'II' as const, roofKind: 'gable' as const, slippery: false };
@@ -63,9 +67,21 @@ describe('INPRES-CIRSOC 103 [3.15]: the roof snow weighs in the seismic mass', (
     expect(shedding.factors.seismicWeight!.value - noSnow.factors.seismicWeight!.value).toBeCloseTo(0.2 * ps * 5 * 16, 6);
   });
 
+  it.each([false, true])('known wrong result: #2670 integrate global snow along the member and projected snow in plan (reverse %s)', reverse => {
+    const model = shed();
+    model.nodes.set(3, { id: 3, x: 0, y: 0, z: 1 });
+    model.nodes.set(5, { id: 5, x: 4, y: 0, z: 4 });
+    model.elements.set(3, { ...model.elements.get(3)!, nodeI: reverse ? 5 : 3, nodeJ: reverse ? 3 : 5 });
+    const load = { elementId: 3, caseType: 'S' as const, caseIndex: 0, q: -1 };
+    for (const [frame, length] of [['global', 5], ['projected', 4], ['local', 4]] as const) {
+      expect(snowWeightByLevel(model, [{ ...load, frame }], [], 0, [3])).toEqual([length]);
+      expect(snowWeightByLevel(model, [{ ...load, frame, a: 1, b: 3, q: 0, qJ: -5 }], [], 0, [3])).toEqual([length]);
+      expect(snowWeightByLevel(model, [{ ...load, frame }], [], 1, [3])).toEqual([0]);
+    }
+  });
+
   it('measures a case by its vertical resultant on the level nearest each member', () => {
     const m = shed();
-    // −2 kN/m along a rafter 8 m in plan, 8,246 m long: 16 kN vertical whatever the frame.
     const w = snowWeightByLevel(m, [{ elementId: 3, caseType: 'S', caseIndex: 0, q: -2 }], [{ nodeId: 5, caseType: 'S', caseIndex: 0, fx: 0, fy: 0, fz: -1 }], 0, [0, 5, 7]);
     expect(w[0]).toBe(0);
     expect(w[1]! + w[2]!).toBeCloseTo(-(-2) * Math.hypot(8, 2) * (8 / Math.hypot(8, 2)) + 1, 9);

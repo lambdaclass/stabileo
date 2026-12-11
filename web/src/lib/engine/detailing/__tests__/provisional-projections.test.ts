@@ -23,7 +23,7 @@
 
 import { noteText } from '../drawings';
 import { describe, it, expect, beforeAll } from 'vitest';
-import { workspaceScene, ROLLED_BEAMS } from './helpers/workspace-scene';
+import { expectEveryFrameMemberAccounted, workspaceScene, RELEASED_CORE, ROLLED_BEAMS } from './helpers/workspace-scene';
 import { modelStore } from '../../../store/model.svelte';
 import { verificationStore } from '../../../store/verification.svelte';
 import { detailingStore } from '../../../store/detailing.svelte';
@@ -50,14 +50,14 @@ const NOT_FOR_CONSTRUCTION = /NO APTO PARA EMISI/i;
  * A ceiling rather than no ceiling: 30 s is still an order of magnitude below anything that
  * would indicate a real regression, so a genuine slowdown is still caught.
  */
-describe('a provisional proposal, across every projection', { timeout: 30_000 }, () => {
+describe('a provisional proposal, across every projection, on the released core', { timeout: 30_000 }, () => {
   let scene: SceneModel;
   let doc: DocumentModel;
   let provisional: number[];
 
   beforeAll(async () => {
     // Five beams turned about their axis, so they bend about both (see `ROLLED_BEAMS`).
-    const w = await workspaceScene('pro-edificio-7p', ROLLED_BEAMS);
+    const w = await workspaceScene('pro-edificio-7p', { ...ROLLED_BEAMS, ...RELEASED_CORE });
     scene = w.scene;
     doc = w.doc;
     provisional = scene.provisionalMembers;
@@ -92,14 +92,15 @@ describe('a provisional proposal, across every projection', { timeout: 30_000 },
       expect(scene.solids.some((s) => s.elementIds.includes(id)),
         `member ${id} has concrete in the scene`).toBe(true);
     }
-    // And no beam is left bare but the ones the design refuses since it reads the column cages
-    // (41: no layout of their bars passes the columns' bars, or anchors where one does). None of
-    // them is a proposal: refused with a reason, no steel invented. Before: none bare.
-    expect(scene.unreinforcedMembers, 'and no beam is left bare but the refused').toHaveLength(41);
-    for (const id of scene.unreinforcedMembers) {
+    expect(scene.unreinforcedMembers, 'and no beam is left bare but the refused').toHaveLength(106);
+    const refused = scene.unreinforcedMembers.map(id => {
       expect(provisional, `member ${id}`).not.toContain(id);
-      expect(verificationStore.outcomeFor(id)?.limiting.some((l) => l === 'congestion' || l === 'anchorage'), `member ${id}`).toBe(true);
-    }
+      const outcome = verificationStore.outcomeFor(id)!;
+      expect(outcome.reasons.length, `member ${id}`).toBeGreaterThan(0);
+      expect(outcome.certificate, `member ${id}`).toBeUndefined();
+      return outcome;
+    });
+    expect(refused.filter(o => o.limiting.some(l => l === 'congestion' || l === 'anchorage'))).toHaveLength(104);
   });
 
   it('gives the workspace a state that is neither modelled nor a refusal', () => {
@@ -213,5 +214,17 @@ describe('a provisional proposal, across every projection', { timeout: 30_000 },
     const run = detailingStore.lastRun;
     expect(run, 'the detailing run is available').toBeTruthy();
     expect(run!.provisionalMembers).toEqual(provisional);
+  });
+});
+
+describe('a provisional proposal with the core founded', { timeout: 30_000 }, () => {
+  let founded: Awaited<ReturnType<typeof workspaceScene>>;
+  beforeAll(async () => {
+    founded = await workspaceScene('pro-edificio-7p', ROLLED_BEAMS);
+  }, 900_000);
+
+  it('names only turned beams and accounts for every frame member', ({ task }) => {
+    expect(task.timeout).toBeLessThanOrEqual(30_000);
+    expectEveryFrameMemberAccounted(founded, ROLLED_BEAMS.rollBeams.ids);
   });
 });

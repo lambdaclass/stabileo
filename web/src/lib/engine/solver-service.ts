@@ -1,20 +1,30 @@
-import { shouldEmbedFlat2DModelIn3D } from './model-embedding';
+import { sumCombinationFactors } from './wasm-solver';
+import { planeLettersShown, relabelAxes } from '../axes/user-names';
+import { accountingCaseSources, accountingMemberPieces, accountingProjection, accountingSource, copyAccountingLoad, scenarioSurfaceIntentOf, type AccountingCaseSources, type ScenarioSurfaceIntent } from './accounting-source';
+import { EngineCheckError, EngineUnavailableError } from './engine-unavailable';
+import { assembledMagnitudes3D, LoadVector, scaleAssembledMagnitudes3D, zero, type MemberLinePieces, type Wrench } from './accounting-math';
+import { accountCombination, accountLoads2D, accountSource3D, accountWeight2D, hasGeneratedSource, weightSource3D, type CheckedSource3D, loadAccounting3D, loadCaseBatches, verifyFactoredSurfaceNode, verifyScenarioSurfaceLoads } from './load-accounting';
+import { accountPlateGeometry, accountingOffsetLayout, useOriginalAccountingGeometry, SolveAccountingError } from './plate-accounting';
+import { mapModelNodeToSolver3D, shouldEmbedFlat2DModelIn3D } from './model-embedding';
 export { shouldEmbedFlat2DModelIn3D } from './model-embedding';
 import { MemberLoadIntervalError, validateMemberLoadInterval } from './member-span-loads';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
 import { knownIssueRefusal } from './known-issues';
-import { isContainmentRefusal } from './containment-error';
+import { recordEnvelopeSources, transferEnvelopeSources } from './envelope-sources';
+import { isContainmentRefusal, refusedWithCode } from './containment-error';
 // Solver service — pure functions extracted from model.svelte.ts
 // Each function takes a ModelData parameter instead of accessing reactive store state.
 
+import { PlateAnalysisError, plateAnalysisRefusal } from './plate-analysis-refusal';
 import { withCaseEffects } from './case-effects';
+import { preserveSettlementDependency, recordSettlementDependency } from './combination-sources';
 import { casesToSolve, finishBundle, magnitudeRefusal, spectralRefusal } from './combination-methods';
 import { isMagnitudeCombination } from './result-scopes';
 import { collapseVariableResults, collapseVariableEnvelope, variableExpansionFor, isVariableMember } from './variable-members';
 import { nodesOnMembers } from './nodes-on-members';
 import { localizeEngineText } from '../i18n/engine-text';
 import { errorText } from '../utils/error-text';
-import { createSectionWeight } from '../section/weight';
+import { InvalidMaterialDensity } from '../section/weight';
 import { expandSemiRigid3D, SemiRigidError } from './expand-semi-rigid-3d';
 import { solvableModel, applyStiffnessModifiers, hasNonlinearBehaviour, solveNonlinear3D, solveNonlinear3DAsync, withZeroRows } from './member-behaviour';
 import { amplification } from './pdelta-amplification';
@@ -22,15 +32,19 @@ import { repeatedSolve3D } from './repeated-solve-3d';
 import { sectionShearAreas } from '../section/shear-areas';
 import { transverseSign } from './transverse-sign-2d';
 import { SupportMappingError, supportDofs3D } from './support-dofs-3d';
-import { isPlaneRoller, planeMemberAngle, resolvePlaneSupportSettlement } from '../model/support-types';
-import { solve as solveStructure, solve3D as solve3DEngine, setAdvancedGuards, assertFiniteWire, netCombinationFactors, combineResults, combineResults3D, combineResultsBatch3D, combineResultsEnvelope3D, computeEnvelope, computeEnvelope3D, solveMultiCase2D, solveMultiCase3D, input2DToWireObject, input3DToWireObject, solvePDelta3D } from './wasm-solver';
+import { isPlaneRoller, isPlaneSupportType, planeMemberAngle, planeSupportUsesAngle, resolvePlaneSupportSettlement } from '../model/support-types';
+import { solve as solveStructure, solve3D as solve3DEngine, setAdvancedGuards, assertFiniteWire, finiteObjectWire, finiteWireJson, netCombinationFactors, combineResults, combineResults3D, combineResultsBatch3D, combineResultsEnvelope3D, computeEnvelope, computeEnvelope3D, solveMultiCase2D, solveMultiCase3D, input2DToWireObject, input3DToWireObject, solvePDelta3D, solvePDelta3DAsync } from './wasm-solver';
 import { solverProperties } from '../section/state';
 import type { SolverInput, SolverSupport, FullEnvelope, AnalysisResults } from './types';
 import { stabiliseOrphanRotations3D, unheldNodalMoment3D, exactOrphanRotations3D } from './orphan-rotations-3d';
 import { unheldNodalMoment2D } from './orphan-rotations-2d';
 import { computeLocalAxes3D, memberRoll } from './local-axes-3d';
-import { distributedGlobalEnds, globalDistributedToSolver, transverseToNodes, memberFrame3D, takesNoBending as memberTakesNoBending, type MemberRef } from './member-loads';
-import { selfWeightFor, selfWeightScope, selfWeightSolverLoads } from './self-weight';
+import { distributedGlobalEnds, distributedSolverRow3D, globalDistributedToSolver, transverseToNodes, memberRef3D, takesNoBending as memberTakesNoBending } from './member-loads';
+import { PLANAR_LINE_COMPONENT_CUTOFF, localDistributedToSolver } from './member-loads';
+export { memberRef3D } from './member-loads';
+import { InvalidSelfWeightScope, selfWeightFor, selfWeightMemberProjection, selfWeightScope, selfWeightSolverLoads, snapshotSelfWeightProjection, type SelfWeightMemberProjection } from './self-weight';
+import { memberSelfWeightSources, selfWeightSources, type RecordSelfWeight, planarSelfWeightComponents } from './self-weight';
+import { withPlanarLoads } from './planar-result-loads';
 import type { SelfWeightLoad } from './analysis-settings';
 import type { SolverInput3D, SolverSection3D, SolverLoad3D, AnalysisResults3D, FullEnvelope3D, Constraint3D, NonlinearReport } from './types-3d';
 import { analyzeKinematics, type KinematicResult } from './kinematic-2d';
@@ -47,23 +61,25 @@ import { expandShellOffsets, modelHasShellOffsets } from './shell-offsets';
 import { enrichComboShellStresses, envelopeShellStresses } from './shell-combos';
 import { axialShares, combineShares, giveBackAxialShares } from './axial-shares';
 import { addSettlementCase, addSettlementCase2D, hasSettlement, withoutSettlement, SETTLEMENT_CASE_ID } from './settlement-case';
-import { memberAlphaOf, thermalAlphaOf, ENGINE_ALPHA } from './thermal-alpha';
-import { pointToSolver, pointToEnds, PointLoadNeedsCut, planePointLoad3D, pointWithCoupleToEnds } from './member-point-loads';
+import { thermalAlphaOf as resolveThermalAlpha, ENGINE_ALPHA } from './thermal-alpha';
+import { isVehicleAxle, vehiclePositionCaseIds } from './vehicles';
+import { localPointForce, memberPointForceRow3D, pointGlobal, pointToSolver, pointToEnds, PointLoadNeedsCut, planePointLoad3D, pointWithCoupleToEnds, planarMoment3D, planarPointOrigin, requirePlanarNodalMoment, requirePlanarPointMoment, PlanarLoadMomentError, type PlanePointLoadLike } from './member-point-loads';
+import { ModelInputError, modelInputRefusal, requireCombinationInput, requireLoadInput, requireModelInput } from './model-input-numbers';
+import { planarPointMomentWithoutProjection, planarPointProjectionTooShort } from './planar-point-load';
+import { planarLoadDirection } from './planar-load-direction';
 import { prestressToSolver } from './prestress';
 import { hasCaseDisplacements, imposedOf, imposedUnsupported, supportsWithImposed, casesWithDisplacements } from './case-displacements';
-import { constraintsTo2D } from './constraint-2d-remap';
-import { initPool, isPoolReady, solveParallel, solve2DInWorker, solve3DInWorker, PoolUnavailableError, nonlinearSessionInWorker, checkSolveCancelled, type NonlinearSolveOptions } from './solver-pool';
+import { constraintsTo2D, planeConstraintRefusal } from './constraint-2d-remap';
+import { initPool, isPoolReady, solveParallel, solve2DInWorker, solve3DInWorker, pdelta3DInWorker, PoolUnavailableError, nonlinearSessionInWorker, checkSolveCancelled, type NonlinearSolveOptions } from './solver-pool';
+import { captureSolveSteps } from './solve-steps';
 import { i18n, t, tp } from '../i18n';
 // Counts app-side structural-solve dispatches so browser tests can assert that a
 // reinforcement-only edit triggers none. Not part of the solver.
 import { noteStructuralSolve } from '../utils/solve-counter';
-import {
-  get2DDisplayNodalLoadMoment,
-  get2DDisplayNodalLoadVertical,
-  projectNodeToScene,
-} from '../geometry/coordinate-system';
+import { get2DDisplayNodalLoadVertical } from '../geometry/coordinate-system';
+import { hasInvalid3DDisplacements } from '../geometry/coordinate-system';
 
-import { loadMemberId, loadNodeId } from '../store/model.svelte';
+import { LOAD_TARGET, loadMemberId, loadNodeId } from '../store/model.svelte';
 import type {
   Node, Element, Support, Load, Material, Section,
   LoadCase, LoadCombination,
@@ -75,9 +91,13 @@ import type {
  * The α a member's thermal load is sent with: its material's (`thermal-alpha.ts`), or undefined
  * when the app does not know it (the engine then keeps 12·10⁻⁶ and says so).
  */
+function thermalAlphaOf(material: Material | undefined): number | undefined {
+  return resolveThermalAlpha(material, () => new ModelInputError(t('materials.workbookAlphaInvalid')));
+}
+
 function thermalAlphaOfElement(model: { elements: Map<number, { materialId: number }>; materials: Map<number, Material> }, elementId: number): number | undefined {
   const e = model.elements.get(elementId);
-  return memberAlphaOf(e ? model.materials.get(e.materialId) : undefined);
+  return thermalAlphaOf(e ? model.materials.get(e.materialId) : undefined);
 }
 
 /**
@@ -107,20 +127,26 @@ function thermalDepths(model: ModelData, elementId: number, embedded: boolean | 
 // ─── ModelData interface ──────────────────────────────────────────
 
 export interface ModelData {
+  [accountingSource]?: ModelData;
+  [accountingMemberPieces]?: MemberLinePieces;
+  [selfWeightMemberProjection]?: SelfWeightMemberProjection;
+  [accountingProjection]?: { plane: 'xz' | 'yz'; source: ModelData };
+  [accountingCaseSources]?: AccountingCaseSources;
   nodes: Map<number, Node>;
   elements: Map<number, Element>;
   supports: Map<number, Support>;
-  loads: Load[];
+  loads: readonly Load[];
+  loadCases?: readonly LoadCase[];
   materials: Map<number, Material>;
   sections: Map<number, Section>;
   plates?: Map<number, { id: number; nodes: [number, number, number]; materialId: number; thickness: number }>;
   quads?: Map<number, { id: number; nodes: [number, number, number, number]; materialId: number; thickness: number; curved?: boolean }>;
-  constraints?: Constraint3D[];
+  constraints?: readonly Constraint3D[];
   connectors?: Map<number, import('./types-3d').ConnectorElement>;
   /** The project's analysis rules (`analysis-settings.ts`). Absent: the older ones. */
   analysis?: import('./analysis-settings').AnalysisSettings;
   /** Named groups, for a self-weight load that covers a group. */
-  groups?: Map<number, { id: number; members: { elements?: number[]; plates?: number[]; quads?: number[] } }>;
+  groups?: Map<number, { id: number; name?: string; kind?: string; members: { nodes?: number[]; elements?: number[]; plates?: number[]; quads?: number[] }; data?: Record<string, unknown> }>;
 }
 
 function snapshotMap<T>(map: ReadonlyMap<number, T>): Map<number, T> {
@@ -128,15 +154,36 @@ function snapshotMap<T>(map: ReadonlyMap<number, T>): Map<number, T> {
 }
 
 function snapshotNonlinearModel(model: ModelData): ModelData {
-  return Object.fromEntries(Object.entries(model).map(([key, value]) => [key,
-    value instanceof Map ? snapshotMap(value) : plainDeepCopy(value),
+  const snapshot = Object.fromEntries(Object.entries(model).map(([key, value]) => [key,
+    key === 'loads' ? model.loads.map(copyAccountingLoad) : value instanceof Map ? snapshotMap(value) : plainDeepCopy(value),
   ])) as unknown as ModelData;
+  const cases = model[accountingCaseSources];
+  if (cases) snapshot[accountingCaseSources] = {
+    authored: new Map([...cases.authored].map(([id, loads]) => [id, loads.map(copyAccountingLoad)])),
+    generated: new Map([...cases.generated].map(([id, loads]) => [id, loads.map(copyAccountingLoad)])),
+    cases: snapshotMap(cases.cases),
+    targets: new Set(cases.targets),
+    single: cases.single,
+  };
+  const source = model[accountingSource];
+  if (source) snapshot[accountingSource] = snapshotNonlinearModel(source);
+  const pieces = model[accountingMemberPieces];
+  if (pieces) snapshot[accountingMemberPieces] = snapshotMap(pieces);
+  const projection = model[selfWeightMemberProjection];
+  if (projection) snapshot[selfWeightMemberProjection] = snapshotSelfWeightProjection(projection);
+  return snapshot;
 }
 
 function missingCombinationCaseRefusal(
   caseIds: Iterable<number>,
   combinations: readonly LoadCombination[],
 ): string | null {
+  try {
+    requireCombinationInput(combinations);
+  } catch (error) {
+    if (error instanceof ModelInputError) return error.message;
+    throw error;
+  }
   const available = new Set(caseIds);
   for (const { factors } of combinations) {
     const missing = factors.find(({ caseId, factor }) => factor !== 0 && !available.has(caseId));
@@ -147,6 +194,7 @@ function missingCombinationCaseRefusal(
 
 export function resolveCombinationFactors(combinations: LoadCombination[]): LoadCombination[] | string {
   try {
+    requireCombinationInput(combinations);
     return combinations.map(combo => {
       const factors = netCombinationFactors(combo.factors);
       return factors === combo.factors ? combo : { ...combo, factors };
@@ -156,13 +204,11 @@ export function resolveCombinationFactors(combinations: LoadCombination[]): Load
   }
 }
 
-function mapModelNodeToSolver3D(node: Node, project2DToXZ: boolean): { id: number; x: number; y: number; z: number } {
-  const pos = projectNodeToScene(node, project2DToXZ);
-  return { id: node.id, x: pos.x, y: pos.y, z: pos.z };
-}
-
-function is2DSupportType(type: Support['type']): boolean {
-  return type === 'fixed' || type === 'pinned' || type === 'rollerX' || type === 'rollerY' || type === 'rollerZ' || type === 'spring';
+function namedCombinationFactors(factors: LoadCombination['factors'], caseNames: ReadonlyMap<number, string>): Record<string, number> {
+  return Object.fromEntries(netCombinationFactors(factors).flatMap(({ caseId, factor }) => {
+    const name = caseNames.get(caseId);
+    return name === undefined ? [] : [[name, factor] as const];
+  }));
 }
 
 // ─── Internal helpers ─────────────────────────────────────────────
@@ -204,6 +250,7 @@ export function spaceBendingInertias(
 function buildSolverSupports2D(model: ModelData): Map<number, any> {
   return new Map(Array.from(model.supports.entries()).map(([id, s]) => {
     const isRoller = isPlaneRoller(s.type);
+    const angle = planeSupportUsesAngle(s.type) ? s.angle ?? 0 : 0;
     const { dz: supportDz, dry: supportDry } = resolvePlaneSupportSettlement(s);
     if (isRoller) {
       const baseAngleDeg = s.type === 'rollerX' ? 0 : 90;
@@ -212,7 +259,7 @@ function buildSolverSupports2D(model: ModelData): Map<number, any> {
         const elemAngle = planeMemberAngle(s.nodeId, model.nodes, model.elements.values());
         effectiveAngleDeg = (elemAngle * 180 / Math.PI) + baseAngleDeg;
       }
-      effectiveAngleDeg += (s.angle ?? 0);
+      effectiveAngleDeg += angle;
       effectiveAngleDeg = ((effectiveAngleDeg % 360) + 360) % 360;
       const isAxisAligned =
         Math.abs(effectiveAngleDeg % 360) < 0.01 ||
@@ -234,14 +281,14 @@ function buildSolverSupports2D(model: ModelData): Map<number, any> {
         return [id, { id: s.id, nodeId: s.nodeId, type: 'inclinedRoller' as any, angle: angleRad, kx: s.kx, ky: s.ky, kz: s.kz, dx: solverDx, dz: solverDz, dry: supportDry }];
       }
     }
-    if (s.type === 'spring' && (s.angle !== undefined && s.angle !== 0 || s.isGlobal === false)) {
+    if (s.type === 'spring' && (angle !== 0 || s.isGlobal === false)) {
       const baseAngleDeg = 0;
       let effectiveAngleDeg = baseAngleDeg;
       if (s.isGlobal === false) {
         const elemAngle = planeMemberAngle(s.nodeId, model.nodes, model.elements.values());
         effectiveAngleDeg = elemAngle * 180 / Math.PI;
       }
-      effectiveAngleDeg += (s.angle ?? 0);
+      effectiveAngleDeg += angle;
       const angleRad = effectiveAngleDeg * Math.PI / 180;
       return [id, { id: s.id, nodeId: s.nodeId, type: 'spring' as any, kx: s.kx, ky: s.ky, kz: s.kz, dx: s.dx, dz: supportDz, dry: supportDry, angle: angleRad }];
     }
@@ -256,7 +303,88 @@ function buildSolverSupports2D(model: ModelData): Map<number, any> {
  *  identical per-case loads on the wire. */
 class PlaneSelfWeightError extends Error {}
 
-function buildSolverLoads2D(model: ModelData, loads: Load[], weights: readonly SelfWeightLoad[]): SolverInput['loads'] {
+function buildSolverLoads2D(
+  model: ModelData, input: SolverInput, loads: readonly Load[], weights: readonly SelfWeightLoad[], caseIds?: readonly number[],
+): SolverInput['loads'] {
+  requireLoadInput(loads);
+  const projection = model[accountingProjection];
+  const originals = loadCaseBatches(projection?.source.loads.filter(load => load.type.endsWith('3d')) ?? []);
+  const batches = loadCaseBatches(loads, caseIds ?? [...originals.keys()]);
+  const { loads: checked, cases, sources, selfWeights } = accountAssembly<SolverInput['loads'][number]>((record, recordWeight) =>
+    convertSolverLoads2D(model, loads, weights, record, recordWeight));
+  for (const [caseId, entered] of batches) {
+    const spatial = originals.get(caseId) ?? [];
+    accountLoads2D(model, input, entered, cases.get(caseId) ?? [], caseId, spatial);
+    const spatialById = new Map(spatial.map(load => [load.data.id, load]));
+    for (const load of entered) {
+      const original = spatialById.get(load.data.id);
+      if (hasGeneratedSource(original ?? load)) {
+        accountLoads2D(model, input, [load], sources.get(load) ?? [], caseId, original ? [original] : [], original ?? load);
+      }
+      spatialById.delete(load.data.id);
+    }
+    for (const load of spatialById.values()) {
+      if (hasGeneratedSource(load)) accountLoads2D(model, input, [], [], caseId, [load], load);
+    }
+  }
+  for (const { source, rows } of selfWeights) accountWeight2D(model, input, source, rows);
+  return checked;
+}
+
+type RecordLoadCase<T> = (caseId: number, loads: readonly T[], source: Load) => void;
+
+function accountAssembly<T extends object>(assemble: (record: RecordLoadCase<T>, recordWeight: RecordSelfWeight<T>) => T[]) {
+  const caseOf = new WeakMap<T, number>();
+  const sourceOf = new WeakMap<T, Load>();
+  const weightOf = new Map<T, Parameters<RecordSelfWeight<T>>[0]>();
+  const weights = new Map<Parameters<RecordSelfWeight<T>>[0], T[]>();
+  const loads = assemble((caseId, batch, source) => {
+    for (const load of batch) {
+      caseOf.set(load, caseId);
+      sourceOf.set(load, source);
+    }
+  }, (source, batch) => {
+    weights.set(source, []);
+    for (const load of batch) weightOf.set(load, source);
+  });
+  const cases = new Map<number, T[]>();
+  const sources = new Map<Load, T[]>();
+  for (const [i, load] of loads.entries()) {
+    const id = caseOf.get(load);
+    const weight = weightOf.get(load);
+    if (weight) {
+      weights.get(weight)!.push(load);
+      continue;
+    }
+    if (id === undefined) throw new SolveAccountingError(tp('svc.accountingUnsupported', { case: '—', kind: 'wire', id: i + 1 }));
+    const batch = cases.get(id);
+    if (batch) batch.push(load);
+    else cases.set(id, [load]);
+    const source = sourceOf.get(load);
+    if (source) {
+      const rows = sources.get(source);
+      if (rows) rows.push(load);
+      else sources.set(source, [load]);
+    }
+  }
+  return { loads, cases, sources, selfWeights: [...weights].map(([source, rows]) => ({ source, rows })) };
+}
+
+function retainedPlanarProjections(globalAxis: boolean, axial: number[], transverse: number[]) {
+  const keepAxial = axial.some(value => Math.abs(value) > PLANAR_LINE_COMPONENT_CUTOFF);
+  const keepTransverse = transverse.some(value => Math.abs(value) > PLANAR_LINE_COMPONENT_CUTOFF);
+  const paired = globalAxis && (keepAxial || keepTransverse);
+  return {
+    axial: keepAxial || (paired && axial.some(value => value !== 0)),
+    transverse: keepTransverse || (paired && transverse.some(value => value !== 0)),
+  };
+}
+
+function convertSolverLoads2D(
+  model: ModelData, loads: readonly Load[], weights: readonly SelfWeightLoad[],
+  record: RecordLoadCase<SolverInput['loads'][number]>,
+  recordWeight: RecordSelfWeight<SolverInput['loads'][number]>,
+): SolverInput['loads'] {
   /*
    * One builder for every 2D path. The linear solve and the combinations had
    * their own, which passed a distributed or point load's value straight to
@@ -285,10 +413,14 @@ function buildSolverLoads2D(model: ModelData, loads: Load[], weights: readonly S
   };
 
   for (const l of loads) {
+    const emit = (...batch: SolverInput['loads']) => {
+      record(l.data.caseId ?? 1, batch, l);
+      for (const load of batch) solverLoads.push(load);
+    };
     if (l.type === 'nodal') {
-      solverLoads.push({
+      emit({
         type: 'nodal' as const,
-        data: { nodeId: l.data.nodeId, fx: l.data.fx, fz: l.data.fz ?? l.data.fy, my: l.data.my ?? l.data.mz },
+        data: { nodeId: l.data.nodeId, fx: l.data.fx, fz: l.data.fz ?? l.data.fy, my: requirePlanarNodalMoment(l.data) },
       });
     } else if (l.type === 'thermal') {
       const d = l.data as ThermalLoad;
@@ -298,23 +430,27 @@ function buildSolverLoads2D(model: ModelData, loads: Load[], weights: readonly S
       const known = thermalAlphaOfElement(model, d.elementId);
       const alpha = known ?? (d.dtUniform || d.dtGradient ? undefined : ENGINE_ALPHA);
       const depth = d.dtGradient ? thermalDepths(model, d.elementId, 'plane').z : undefined;
-      solverLoads.push({
+      emit({
         type: 'thermal' as const,
         data: {
           elementId: d.elementId,
-          dtUniform: d.dtUniform + (d.strain ?? 0) / (alpha ?? ENGINE_ALPHA),
+          dtUniform: d.dtUniform,
           dtGradient: sOf(d.elementId) * d.dtGradient,
           ...(alpha !== undefined ? { alpha } : {}),
           ...(depth !== undefined ? { depth } : {}),
         },
       });
+      if (d.strain) {
+        emit({ type: 'thermal', data: { elementId: d.elementId, dtUniform: d.strain / ENGINE_ALPHA, dtGradient: 0, alpha: ENGINE_ALPHA } });
+      }
     } else if (l.type === 'pointOnElement') {
       const d = l.data as PointLoadOnElement;
+      const pointMy = requirePlanarPointMoment(d);
       const angle = d.angle ?? 0;
       const isGlobal = d.isGlobal ?? false;
 
       if (angle === 0 && !isGlobal) {
-        solverLoads.push({ type: 'pointOnElement' as const, data: { elementId: d.elementId, a: d.a, p: sOf(d.elementId) * d.p, px: d.px, my: d.my ?? d.mz } });
+        emit({ type: 'pointOnElement' as const, data: { elementId: d.elementId, a: d.a, p: sOf(d.elementId) * d.p, px: d.px, my: pointMy } });
       } else {
         const elem = model.elements.get(d.elementId);
         if (!elem) continue;
@@ -325,15 +461,15 @@ function buildSolverLoads2D(model: ModelData, loads: Load[], weights: readonly S
         const L = Math.sqrt(edx * edx + edy * edy);
         if (L < 1e-10) continue;
         const cosTheta = edx / L, sinTheta = edy / L;
-        const angleRad = angle * Math.PI / 180;
+        const { sin, cos } = planarLoadDirection(angle);
 
         let fxGlobal: number, fyGlobal: number;
         if (isGlobal) {
-          fxGlobal = d.p * Math.sin(angleRad);
-          fyGlobal = d.p * Math.cos(angleRad);
+          fxGlobal = d.p * sin;
+          fyGlobal = d.p * cos;
         } else {
-          const fLocalPerp = sOf(d.elementId) * d.p * Math.cos(angleRad);
-          const fLocalAxial = d.p * Math.sin(angleRad);
+          const fLocalPerp = sOf(d.elementId) * d.p * cos;
+          const fLocalAxial = d.p * sin;
           fxGlobal = fLocalAxial * cosTheta + fLocalPerp * (-sinTheta);
           fyGlobal = fLocalAxial * sinTheta + fLocalPerp * cosTheta;
         }
@@ -343,11 +479,11 @@ function buildSolverLoads2D(model: ModelData, loads: Load[], weights: readonly S
 
         // The axial force and the moment given alongside it are local and unaffected by the
         // angle; the load's own axial part joins that axial force, at the load's point.
-        const pointMy = d.my ?? d.mz;
-        const px = (d.px ?? 0) + (Math.abs(pAxial) > 1e-10 ? pAxial : 0);
-        const p = Math.abs(pPerp) > 1e-10 ? pPerp : 0;
+        const keep = retainedPlanarProjections(isGlobal && (sin === 0 || cos === 0), [pAxial], [pPerp]);
+        const px = (d.px ?? 0) + (keep.axial ? pAxial : 0);
+        const p = keep.transverse ? pPerp : 0;
         if (p !== 0 || px !== 0 || (pointMy !== undefined && pointMy !== 0)) {
-          solverLoads.push({ type: 'pointOnElement' as const, data: { elementId: d.elementId, a: d.a, p, ...(px !== 0 ? { px } : {}), ...(pointMy ? { my: pointMy } : {}) } });
+          emit({ type: 'pointOnElement' as const, data: { elementId: d.elementId, a: d.a, p, ...(px !== 0 ? { px } : {}), ...(pointMy ? { my: pointMy } : {}) } });
         }
       }
     } else if (l.type === 'distributed') {
@@ -364,7 +500,7 @@ function buildSolverLoads2D(model: ModelData, loads: Load[], weights: readonly S
 
       if (angle === 0 && !isGlobal) {
         const sd = sOf(d.elementId);
-        solverLoads.push({ type: 'distributed' as const, data: { elementId: d.elementId, qI: sd * d.qI, qJ: sd * d.qJ, a: d.a, b: d.b } });
+        emit({ type: 'distributed' as const, data: { elementId: d.elementId, qI: sd * d.qI, qJ: sd * d.qJ, a: d.a, b: d.b } });
       } else {
         const elem = model.elements.get(d.elementId);
         if (!elem) continue;
@@ -375,68 +511,72 @@ function buildSolverLoads2D(model: ModelData, loads: Load[], weights: readonly S
         const L = Math.sqrt(edx * edx + edy * edy);
         if (L < 1e-10) continue;
         const cosTheta = edx / L, sinTheta = edy / L;
-        const angleRad = angle * Math.PI / 180;
+        const { sin, cos } = planarLoadDirection(angle);
 
         let qIPerpLocal: number, qIAxialLocal: number;
         let qJPerpLocal: number, qJAxialLocal: number;
 
         if (isGlobal) {
-          const fxFactorI = d.qI * Math.sin(angleRad);
-          const fyFactorI = d.qI * Math.cos(angleRad);
-          const fxFactorJ = d.qJ * Math.sin(angleRad);
-          const fyFactorJ = d.qJ * Math.cos(angleRad);
+          const fxFactorI = d.qI * sin;
+          const fyFactorI = d.qI * cos;
+          const fxFactorJ = d.qJ * sin;
+          const fyFactorJ = d.qJ * cos;
           qIPerpLocal = fxFactorI * (-sinTheta) + fyFactorI * cosTheta;
           qIAxialLocal = fxFactorI * cosTheta + fyFactorI * sinTheta;
           qJPerpLocal = fxFactorJ * (-sinTheta) + fyFactorJ * cosTheta;
           qJAxialLocal = fxFactorJ * cosTheta + fyFactorJ * sinTheta;
         } else {
           const sd = sOf(d.elementId);
-          qIPerpLocal = sd * d.qI * Math.cos(angleRad);
-          qIAxialLocal = d.qI * Math.sin(angleRad);
-          qJPerpLocal = sd * d.qJ * Math.cos(angleRad);
-          qJAxialLocal = d.qJ * Math.sin(angleRad);
+          qIPerpLocal = sd * d.qI * cos;
+          qIAxialLocal = d.qI * sin;
+          qJPerpLocal = sd * d.qJ * cos;
+          qJAxialLocal = d.qJ * sin;
         }
 
-        if (Math.abs(qIPerpLocal) > 1e-10 || Math.abs(qJPerpLocal) > 1e-10) {
-          solverLoads.push({ type: 'distributed' as const, data: { elementId: d.elementId, qI: qIPerpLocal, qJ: qJPerpLocal, a: d.a, b: d.b } });
+        const keep = retainedPlanarProjections(isGlobal && (sin === 0 || cos === 0),
+          [qIAxialLocal, qJAxialLocal], [qIPerpLocal, qJPerpLocal]);
+        if (keep.transverse) {
+          emit({ type: 'distributed' as const, data: { elementId: d.elementId, qI: qIPerpLocal, qJ: qJPerpLocal, a: d.a, b: d.b } });
         }
-        if (Math.abs(qIAxialLocal) > 1e-10 || Math.abs(qJAxialLocal) > 1e-10) {
-          solverLoads.push({ type: 'axialDistributed' as const, data: { elementId: d.elementId, qI: qIAxialLocal, qJ: qJAxialLocal, a: d.a, b: d.b } });
+        if (keep.axial) {
+          emit({ type: 'axialDistributed' as const, data: { elementId: d.elementId, qI: qIAxialLocal, qJ: qJAxialLocal, a: d.a, b: d.b } });
         }
       }
     }
   }
 
-  const sectionWeight = createSectionWeight(model.materials);
   for (const weight of weights) {
     if (!Number.isFinite(weight.factor)) throw new PlaneSelfWeightError(t('svc.selfWeightNonFinite'));
-    if (weight.factor === 0) continue;
-    if (weight.direction === 'Y') throw new PlaneSelfWeightError(t('svc.selfWeightOutsidePlane'));
+    if (weight.factor !== 0 && weight.direction === 'Y') throw new PlaneSelfWeightError(t('svc.selfWeightOutsidePlane'));
+  }
+  for (const weight of weights) {
+    if (weight.factor === 0 && weight.elements === undefined) continue;
     const { members } = selfWeightScope(model, weight);
-    for (const elem of model.elements.values()) {
-      if (members && !members.has(elem.id)) continue;
-      const mat = model.materials.get(elem.materialId);
-      const sec = model.sections.get(elem.sectionId);
+    if (weight.factor === 0) continue;
+    for (const source of memberSelfWeightSources(model, weight, members)) {
+      const before = solverLoads.length;
+      const elem = model.elements.get(source.id)!;
       const ni = model.nodes.get(elem.nodeI);
       const nj = model.nodes.get(elem.nodeJ);
-      if (!mat || !sec || !ni || !nj) continue;
-      const dx = nj.x - ni.x, dy = nj.y - ni.y;
-      const L = Math.sqrt(dx * dx + dy * dy);
-      if (L < 1e-10) continue;
-      const sinTheta = dy / L, cosTheta = dx / L;
-      const w = sectionWeight(sec, elem.materialId) * weight.factor;
-      const qPerp = weight.direction === 'X' ? w * -sinTheta : w * cosTheta;
-      if (Math.abs(qPerp) > 1e-10) {
-        solverLoads.push({ type: 'distributed' as const, data: { elementId: elem.id, qI: qPerp, qJ: qPerp } });
+      if (ni && nj) {
+        const projected = planarSelfWeightComponents(source.direction, source.intensity, nj.x - ni.x, nj.y - ni.y);
+        if (projected) {
+          const { axial, transverse } = projected;
+          if (transverse !== 0) solverLoads.push({ type: 'distributed', data: { elementId: elem.id, qI: transverse, qJ: transverse } });
+          if (axial !== 0) solverLoads.push({ type: 'axialDistributed', data: { elementId: elem.id, qI: axial, qJ: axial } });
+        }
       }
-      const qTangent = weight.direction === 'X' ? w * cosTheta : w * sinTheta;
-      if (Math.abs(qTangent) > 1e-10) {
-        solverLoads.push({ type: 'axialDistributed' as const, data: { elementId: elem.id, qI: qTangent, qJ: qTangent } });
-      }
+      recordWeight(source, solverLoads.slice(before));
     }
   }
-
   return solverLoads;
+}
+
+export function shellsRequirePro3D(model: Pick<ModelData, 'plates' | 'quads' | 'loads'>): string | null {
+  if (!model.plates?.size && !model.quads?.size) return null;
+  const message = t('svc.shellsRequirePro3d');
+  const load = model.loads?.find(l => l && LOAD_TARGET[l.type] === 'shell' && Number.isSafeInteger(l.data?.id));
+  return load ? message + ' (' + load.type + ' ' + load.data.id + ')' : message;
 }
 
 /**
@@ -450,6 +590,8 @@ function buildSolverLoads2D(model: ModelData, loads: Load[], weights: readonly S
  * reuses downstream.
  */
 function preflightModel2D(model: ModelData): { error: string | null; connectedNodes: Set<number> } {
+  const shellRefusal = shellsRequirePro3D(model) ?? planeConstraintRefusal(model.constraints);
+  if (shellRefusal) return { error: shellRefusal, connectedNodes: new Set() };
   // Constraints are stored in 3D semantics; the 2D solver speaks [ux, uz, ry].
   // Remap ONCE and use the result for both the connectivity preflight and the
   // wire, so the preflight only credits constraints that actually reach the
@@ -489,7 +631,7 @@ function preflightModel2D(model: ModelData): { error: string | null; connectedNo
       if (L2d < 1e-6) {
         const dz = Math.abs((nj.z ?? 0) - (ni.z ?? 0));
         if (dz > 1e-6) {
-          return { error: t('svc.zeroLength2dButZ').replace('{n}', String(elem.id)).replace('{dz}', dz.toFixed(3)), connectedNodes };
+          return { error: relabelAxes(t('svc.zeroLength2dButZ')).replace('{n}', String(elem.id)).replace('{dz}', dz.toPrecision(4)), connectedNodes };
         }
         return { error: t('svc.zeroLengthElement').replace('{n}', String(elem.id)).replace('{ni}', String(elem.nodeI)).replace('{nj}', String(elem.nodeJ)), connectedNodes };
       }
@@ -547,6 +689,8 @@ function reactionColumns2D(s: SolverSupport, rx: number, rz: number, hasFrames: 
   const a = s.angle ?? 0;
   switch (s.type) {
     case 'fixed': return hasFrames ? [force(1, 0), force(0, 1), [0, 0, 1]] : [force(1, 0), force(0, 1)];
+    case 'guidedX': return hasFrames ? [force(0, 1), [0, 0, 1]] : [force(0, 1)];
+    case 'guidedZ': return hasFrames ? [force(1, 0), [0, 0, 1]] : [force(1, 0)];
     case 'pinned': return [force(1, 0), force(0, 1)];
     case 'rollerX': return [force(0, 1)];
     case 'rollerZ': return [force(1, 0)];
@@ -605,16 +749,7 @@ function structuralChecks2D(input: SolverInput): string | null {
   const hasFrames = elements.some(e => e.type === 'frame');
 
   // Count support DOFs for basic stability check
-  let constrainedDOFs = 0;
-  for (const sup of supports) {
-    if (sup.type === 'fixed') constrainedDOFs += hasFrames ? 3 : 2;
-    else if (sup.type === 'pinned') constrainedDOFs += 2;
-    else if (sup.type === 'spring') {
-      if (sup.kx && sup.kx > 0) constrainedDOFs++;
-      if (sup.ky && sup.ky > 0) constrainedDOFs++;
-      if (hasFrames && sup.kz && sup.kz > 0) constrainedDOFs++;
-    } else constrainedDOFs += 1; // roller
-  }
+  const constrainedDOFs = supports.reduce((sum, support) => sum + reactionColumns2D(support, 0, 0, hasFrames).length, 0);
   if (constrainedDOFs < 3) {
     return t('svc.hypostaticDofs').replace('{n}', String(constrainedDOFs));
   }
@@ -677,8 +812,8 @@ function structuralChecks2D(input: SolverInput): string | null {
   {
     const rollers = supports.filter(s => s.type === 'rollerX' || s.type === 'rollerZ' || s.type === 'inclinedRoller');
     if (supports.length >= 2) {
-      if (supports.every(s => s.type === 'rollerX')) return t('svc.unstableAllRollersX');
-      if (supports.every(s => s.type === 'rollerZ')) return t('svc.unstableAllRollersY');
+      if (supports.every(s => s.type === 'rollerX')) return planeLettersShown(t('svc.unstableAllRollersX'));
+      if (supports.every(s => s.type === 'rollerZ')) return planeLettersShown(t('svc.unstableAllRollersY'));
       const pts = supports.map(s => input.nodes.get(s.nodeId)).filter((n): n is NonNullable<typeof n> => !!n);
       const allCollinear = pts.length < 3 ? false : (() => {
         const x0 = pts[0].x, z0 = pts[0].z;
@@ -866,7 +1001,7 @@ export function advancedRefusal2D(input: SolverInput): string | null {
       return t(key).replace('{n}', String(l.data.elementId));
     }
   }
-  return kinematicRefusal2D(input, `2d:${JSON.stringify(input2DToWireObject(input))}`);
+  return kinematicRefusal2D(input, `2d:${finiteWireJson(input2DToWireObject(input))}`);
 }
 
 /**
@@ -878,7 +1013,9 @@ function prepareSolve2D(
   model: ModelData,
   weights: readonly SelfWeightLoad[],
   onKinematic?: (k: KinematicResult | null) => void,
-): Solve2DPreparation | string | null {
+  caseIds?: readonly number[],
+): Solve2DPreparation | string {
+  noteStructuralSolve();
   if (model.nodes.size < 2 || model.elements.size < 1) {
     return t('svc.needNodesAndElements');
   }
@@ -886,6 +1023,8 @@ function prepareSolve2D(
     return t('svc.needSupport');
   }
 
+  const numberRefusal = modelInputRefusal(model);
+  if (numberRefusal) return numberRefusal;
   const { error: preflightError } = preflightModel2D(model);
   if (preflightError) return preflightError;
 
@@ -916,7 +1055,7 @@ function prepareSolve2D(
 
   // Build solver loads array (shared with the multi-case combo path)
   let input: SolverInput;
-  try { input = { ...frame, loads: buildSolverLoads2D(model, model.loads, weights) }; }
+  try { input = { ...frame, loads: buildSolverLoads2D(model, frame, model.loads, weights, caseIds) }; }
   catch (error) {
     const refusal = loadRefusal(error);
     if (refusal) return refusal;
@@ -933,7 +1072,12 @@ function prepareSolve2D(
   // validation, and the async path calls prepare on every edit even when the
   // solve itself is memoized. The wire key is also reused by the caller as the
   // solve-cache key, so it is computed once.
-  const wireKey = `2d:${JSON.stringify(input2DToWireObject(input))}`;
+  let wireKey: string;
+  try { wireKey = `2d:${finiteWireJson(input2DToWireObject(input))}`; }
+  catch (error) {
+    if (refusedWithCode(error, 'non_finite_result')) return localizeEngineText(errorText(error, String(error)));
+    throw error;
+  }
   const kinematicRefusal = kinematicRefusal2D(input, wireKey, onKinematic);
   if (kinematicRefusal) return kinematicRefusal;
 
@@ -1096,16 +1240,17 @@ function solveWithWeights2D(
   model: ModelData,
   weights: readonly SelfWeightLoad[],
   onKinematic?: (k: KinematicResult | null) => void,
-): AnalysisResults | string | null {
-  const prep = prepareSolve2D(model, weights, onKinematic);
-  if (prep === null || typeof prep === 'string') return prep;
+  caseIds?: readonly number[],
+): AnalysisResults | string {
+  const prep = prepareSolve2D(model, weights, onKinematic, caseIds);
+  if (typeof prep === 'string') return prep;
 
   try {
     const t0 = performance.now();
     const results = solveStructure(prep.input);
     const dt = performance.now() - t0;
     console.log(`Estructura resuelta en ${dt.toFixed(1)} ms — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
-    return certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    return withPlanarLoads(certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input)), { weights });
   } catch (err: any) {
     console.error('Solver error:', err);
     return knownIssueRefusal(err) ?? t('svc.solverError').replace('{n}', localizeEngineText(errorText(err, String(err))));
@@ -1184,10 +1329,11 @@ export async function validateAndSolve2DAsync(
   includeSelfWeight = false,
   onKinematic?: (k: KinematicResult | null) => void,
 ): Promise<AnalysisResults | string | null> {
-  const prep = prepareSolve2D(model, selfWeightFor(model, null, includeSelfWeight), onKinematic);
-  if (prep === null || typeof prep === 'string') return prep;
+  const weights = selfWeightFor(model, null, includeSelfWeight);
+  const prep = prepareSolve2D(model, weights, onKinematic);
+  if (typeof prep === 'string') return prep;
 
-  const cacheKey = prep.wireKey;
+  const cacheKey = `${prep.wireKey}|${JSON.stringify(weights)}`;
   const cached = solveCacheGet(cacheKey);
   if (cached) {
     console.log(`Estructura resuelta (caché) — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
@@ -1198,14 +1344,15 @@ export async function validateAndSolve2DAsync(
     const t0 = performance.now();
     let results: AnalysisResults;
     try {
-      results = await solve2DInWorker(input2DToWireObject(prep.input));
+      results = await solve2DInWorker(finiteObjectWire(input2DToWireObject(prep.input)));
     } catch (e) {
       if (!(e instanceof PoolUnavailableError)) throw e;
       results = solveStructure(prep.input);
     }
     const dt = performance.now() - t0;
     console.log(`Estructura resuelta en ${dt.toFixed(1)} ms — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
-    const finalResults = certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    const certified = certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    const finalResults = withPlanarLoads(certified, { weights });
     solveCacheSet(cacheKey, finalResults);
     return finalResults;
   } catch (err: any) {
@@ -1216,11 +1363,14 @@ export async function validateAndSolve2DAsync(
 
 // ─── 2D: buildSolverInput2D ──────────────────────────────────────
 
-/** Build a SolverInput from model data (no validation). Returns null if model is empty. */
 export function buildSolverInput2D(model: ModelData, includeSelfWeight = false): SolverInput | null {
+  requireModelInput(model);
+  if (shellsRequirePro3D(model)) return null;
   if (model.nodes.size < 2 || model.elements.size < 1 || model.supports.size < 1) return null;
   // The same builder as every 2D path, material α included (buildSolverLoads2D).
-  return { ...solverFrame2D(model), loads: buildSolverLoads2D(model, model.loads, selfWeightFor(model, null, includeSelfWeight)) };
+  const input = solverFrame2D(model);
+  input.loads = buildSolverLoads2D(model, input, model.loads, selfWeightFor(model, null, includeSelfWeight));
+  return input;
 }
 
 // ─── 2D: solveCombinations2D ─────────────────────────────────────
@@ -1236,21 +1386,31 @@ export function solveCombinations2D(
   combinations: LoadCombination[],
   includeSelfWeight = false,
 ): { perCase: Map<number, AnalysisResults>; perCombo: Map<number, AnalysisResults>; envelope: FullEnvelope } | string | null {
-  const refused = missingCombinationCaseRefusal(loadCases.map(({ id }) => id), combinations);
+  const refused = modelInputRefusal(model) ?? missingCombinationCaseRefusal(loadCases.map(({ id }) => id), combinations);
   if (refused) return refused;
   const resolved = resolveCombinationFactors(combinations);
   if (typeof resolved === 'string') return resolved;
   combinations = resolved;
-  if (!hasSettlement(model.supports.values())) return solveCombinations2DCore(model, loadCases, combinations, includeSelfWeight);
-  const solved = solveCombinations2DCore({ ...model, supports: withoutSettlement(model.supports) }, loadCases, combinations, includeSelfWeight);
+  if (combinations.some(isMagnitudeCombination)) return t('svc.planeMagnitudeUnsupported');
+  const settled = hasSettlement(model.supports.values());
+  let solved = solveCombinations2DCore(settled ? { ...model, supports: withoutSettlement(model.supports) } : model, loadCases, combinations, includeSelfWeight);
   if (!solved || typeof solved === 'string') return solved;
-  // Through the same solve as the load cases (validateAndSolve2D): sliding joints expanded,
-  // helper nodes pruned, the model checks run. A bare solve of the input treated a sliding
-  // joint as rigid, so the settlement acted on a different structure than the loads.
-  const settlement = solveWithWeights2D({ ...model, loads: [] }, []);
-  if (!settlement) return t('svc.emptyModel');
-  if (typeof settlement === 'string') return t('svc.errorInCase').replace('{n}', t('svc.settlementCase')).replace('{err}', settlement);
-  return addSettlementCase2D(solved, settlement, combinations) ?? t('svc.envelopeError');
+  if (settled) {
+    const settlement = solveWithWeights2D({ ...model, loads: [] }, [], undefined, []);
+    if (typeof settlement === 'string') return t('svc.errorInCase').replace('{n}', t('svc.settlementCase')).replace('{err}', settlement);
+    solved = addSettlementCase2D(solved, settlement, combinations) ?? t('svc.envelopeError');
+    if (typeof solved === 'string') return solved;
+  }
+  const cases = new Map(loadCases.map(c => [c.id, selfWeightFor(model, c, includeSelfWeight)]));
+  for (const [id, result] of solved.perCase) withPlanarLoads(result, { weights: cases.get(id) ?? [], factors: new Map([[id, 1]]) });
+  for (const combo of combinations) {
+    const result = solved.perCombo.get(combo.id);
+    if (!result) continue;
+    const factors = new Map(sumCombinationFactors(combo.factors).map(f => [f.caseId, f.factor]));
+    const weights = [...factors].flatMap(([id, scale]) => (cases.get(id) ?? []).map(w => ({ ...w, factor: w.factor * scale })));
+    withPlanarLoads(result, { weights, factors });
+  }
+  return solved;
 }
 
 function solveCombinations2DCore(
@@ -1298,7 +1458,7 @@ function solveCombinations2DCore(
   for (const lc of loadCases) {
     const caseLoads = model.loads.filter(l => (l.data.caseId ?? 1) === lc.id);
     try {
-      const loads = buildSolverLoads2D(model, caseLoads, selfWeightFor(model, lc, includeSelfWeight));
+      const loads = buildSolverLoads2D(model, baseInput, caseLoads, selfWeightFor(model, lc, includeSelfWeight), [lc.id]);
       mcLoadCases.push({ name: lc.name, loads });
     } catch (error) {
       const refusal = loadRefusal(error);
@@ -1314,12 +1474,9 @@ function solveCombinations2DCore(
   const mcCombinations: Array<{ name: string; factors: Record<string, number> }> = [];
   const comboNameToId = new Map<string, number>();
 
+  const caseNames = invert(caseNameToId);
   for (const combo of combinations) {
-    const factors: Record<string, number> = {};
-    for (const f of combo.factors) {
-      const lc = loadCases.find(c => c.id === f.caseId);
-      if (lc) factors[lc.name] = (factors[lc.name] ?? 0) + f.factor;
-    }
+    const factors = namedCombinationFactors(combo.factors, caseNames);
     if (Object.keys(factors).length === 0) continue;
     mcCombinations.push({ name: combo.name, factors });
     comboNameToId.set(combo.name, combo.id);
@@ -1354,11 +1511,12 @@ function solveCombinations2DCore(
     certifiableMultiCase(perCase, perCombo, {
       dim: '2d',
       wire: () => ({ solver: input2DToWireObject(baseInput), loadCases: mcLoadCases, combinations: mcCombinations }),
-      caseNames: invert(caseNameToId), comboNames: invert(comboNameToId),
+      caseNames, comboNames: invert(comboNameToId),
     });
 
     console.log(`[solveCombinations2D] WASM multi-case: ${tWasm.toFixed(0)} ms | Cases: ${perCase.size} | Combos: ${perCombo.size}`);
 
+    recordEnvelopeSources(mcResult.envelope, mcResult.combinationResults.map((c: { results: AnalysisResults }) => c.results));
     return { perCase, perCombo, envelope: mcResult.envelope };
   } catch (err: any) {
     if (isContainmentRefusal(err)) return err instanceof Error ? err.message : String(err);
@@ -1370,27 +1528,48 @@ function solveCombinations2DCore(
   }
 }
 
+export function solveCasesOnly2D(model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean) {
+  const refusal = modelInputRefusal(model) ?? preflightModel2D(model).error;
+  if (refusal) return refusal;
+  const settled = hasSettlement(model.supports.values());
+  const forces = settled ? { ...model, supports: withoutSettlement(model.supports) } : model;
+  const perCase = solveIndividualCases2D(forces, loadCases, includeSelfWeight);
+  if (typeof perCase === 'string') return perCase;
+  if (settled) {
+    const settlement = solveWithWeights2D({ ...model, loads: [] }, [], undefined, []);
+    if (typeof settlement === 'string') return settlement;
+    perCase.set(SETTLEMENT_CASE_ID, settlement);
+  }
+  return { perCase, perCombo: new Map<number, AnalysisResults>(), envelope: null };
+}
+
 /** Fallback: solve cases individually (used when the model needs per-case
  *  features — constraints/connectors/sliding joints — or when the multi-case
  *  WASM call fails). */
+function solveIndividualCases2D(model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean) {
+  const perCase = new Map<number, AnalysisResults>();
+
+  for (const lc of loadCases) {
+    const caseModel: ModelData = { ...model, loads: model.loads.filter(l => (l.data.caseId ?? 1) === lc.id) };
+    const result = solveWithWeights2D(caseModel, selfWeightFor(model, lc, includeSelfWeight), undefined, [lc.id]);
+    if (typeof result === 'string') {
+      return t('svc.errorInCase').replace('{n}', lc.name).replace('{err}', localizeEngineText(result));
+    }
+    if (result) perCase.set(lc.id, result);
+    else return tp('svc.errorInCase', { n: lc.name, err: t('pro.noResults') });
+  }
+
+  return perCase;
+}
+
 function solveCombinations2DFallback(
   model: ModelData,
   loadCases: LoadCase[],
   combinations: LoadCombination[],
   includeSelfWeight: boolean,
 ): { perCase: Map<number, AnalysisResults>; perCombo: Map<number, AnalysisResults>; envelope: FullEnvelope } | string | null {
-  const perCase = new Map<number, AnalysisResults>();
-
-  for (const lc of loadCases) {
-    // Filter loads for this case instead of mutating model.loads
-    const caseModel: ModelData = { ...model, loads: model.loads.filter(l => (l.data.caseId ?? 1) === lc.id) };
-    const result = solveWithWeights2D(caseModel, selfWeightFor(model, lc, includeSelfWeight));
-    if (typeof result === 'string') {
-      return t('svc.errorInCase').replace('{n}', lc.name).replace('{err}', localizeEngineText(result));
-    }
-    if (result) perCase.set(lc.id, result);
-  }
-
+  const perCase = solveIndividualCases2D(model, loadCases, includeSelfWeight);
+  if (typeof perCase === 'string') return perCase;
   const missing = missingCombinationCaseRefusal(perCase.keys(), combinations);
   if (missing) return missing;
   if (perCase.size === 0) return t('svc.noLoadsApplied');
@@ -1410,6 +1589,8 @@ function solveCombinations2DFallback(
 }
 
 // ─── 3D: buildSolverInput3D ──────────────────────────────────────
+
+class PlanarPointLoadProjectionError extends Error {}
 
 /** Build a SolverInput3D from model data. Returns null if model is empty. */
 /** Build only the loads array for a 3D solver input (avoids rebuilding all structural Maps per case). */
@@ -1436,30 +1617,6 @@ function solveCombinations2DFallback(
  * load arrows are drawn along the same displayed axis (`scene-sync`).
  */
 /**
- * A member's end nodes and local axes as the 3D solve builds them: nodes mapped as for the
- * input, the member's own local-Y vector, and its roll plus the section's rotation.
- */
-export function memberRef3D(model: ModelData, elementId: number, project2DToXZ = shouldEmbedFlat2DModelIn3D(model)): MemberRef | null {
-  const elem = model.elements.get(elementId);
-  if (!elem) return null;
-  if (!project2DToXZ) {
-    // The flexible segment the engine loads: offsets applied, local Y fixed as the input fixes it.
-    const f = memberFrame3D(model, elem);
-    return f && f.ax.L > 1e-10
-      ? { elementId, nodeI: elem.nodeI, nodeJ: elem.nodeJ, axes: { ex: f.ax.ex, ey: f.ax.ey, ez: f.ax.ez, L: f.ax.L }, points: [f.ni, f.nj], ...(f.armI ? { armI: f.armI, armJ: f.armJ } : {}) }
-      : null;
-  }
-  // A flat 2D model embedded in XZ: node to node, offsets are not expanded there.
-  const ni = model.nodes.get(elem.nodeI), nj = model.nodes.get(elem.nodeJ);
-  if (!ni || !nj) return null;
-  const a = mapModelNodeToSolver3D(ni, project2DToXZ), b = mapModelNodeToSolver3D(nj, project2DToXZ);
-  const rot = model.sections.get(elem.sectionId)?.rotation ?? 0;
-  if (!(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > 1e-10)) return null;
-  const axes = computeLocalAxes3D(a, b, undefined, (elem.rollAngle ?? 0) + rot, false);
-  return { elementId, nodeI: elem.nodeI, nodeJ: elem.nodeJ, axes: { ex: axes.ex, ey: axes.ey, ez: axes.ez, L: axes.L }, points: [[a.x, a.y, a.z], [b.x, b.y, b.z]] };
-}
-
-/**
  * The engine's loads for `loads`, plus self-weight.
  *
  * `selfWeight` is the self-weight loads to add (`self-weight.ts`), or a boolean meaning a
@@ -1467,11 +1624,12 @@ export function memberRef3D(model: ModelData, elementId: number, project2DToXZ =
  * states none. A per-case caller passes the case's own list, so a case never takes another's.
  */
 export function buildSolverLoads3D(
-  model: ModelData, loads: Load[], selfWeight: boolean | SelfWeightLoad[], userLeftHand: boolean,
+  model: ModelData, loads: readonly Load[], selfWeight: boolean | SelfWeightLoad[], userLeftHand: boolean,
   /** A reader of where forces are (a mass source): an interior moment or axial force with no cut is lumped, not refused. */
-  opts: { forcesOnly?: boolean } = {},
+  opts: { forcesOnly?: boolean; record?: RecordLoadCase<SolverLoad3D>; recordWeight?: RecordSelfWeight<SolverLoad3D> } = {},
 ): SolverLoad3D[] {
   const leftHand = false;
+  requireLoadInput(loads);
   const solverLoads: SolverLoad3D[] = [];
   const project2DToXZ = shouldEmbedFlat2DModelIn3D(model);
   const refOf = (id: number) => memberRef3D(model, id, project2DToXZ);
@@ -1480,14 +1638,21 @@ export function buildSolverLoads3D(
   // included: the cuts skip those, so their loads must not need one (`member-loads.ts`).
   const axialMember = (id: number) => memberTakesNoBending(model.elements.get(id));
 
+  const truss = (id: number) => takesNoBending(id) ? refOf(id) : null;
+  const positionCases = vehiclePositionCaseIds(model.loadCases);
   for (const l of loads) {
+    const emitAssembled = (assembled: SolverLoad3D[]) => {
+      opts.record?.(l.data.caseId ?? 1, assembled, l);
+      for (const load of assembled) solverLoads.push(load);
+    };
+    const emit = (...batch: SolverLoad3D[]) => emitAssembled(transverseToNodes(batch, truss));
     if (l.type === 'nodal') {
       const vertical = get2DDisplayNodalLoadVertical(l.data);
-      const moment = get2DDisplayNodalLoadMoment(l.data);
+      const moment = requirePlanarNodalMoment(l.data);
       // Standing in X–Z the plane is a reflection of the drawn X–Y one, (x, y) → (x, 0, y): a
       // counter-clockwise couple as drawn is about −Y there, as the reactions read (embedded My is
       // the plane's with its sign turned). It went in as +Y, the mirror image of the load drawn.
-      solverLoads.push({
+      emit({
         type: 'nodal',
         data: project2DToXZ
           ? { nodeId: l.data.nodeId, fx: l.data.fx, fy: 0, fz: vertical, mx: 0, my: -moment, mz: 0 }
@@ -1495,7 +1660,7 @@ export function buildSolverLoads3D(
       });
     } else if (l.type === 'nodal3d') {
       const d = l.data as NodalLoad3D;
-      solverLoads.push({
+      emit({
         type: 'nodal',
         data: { nodeId: d.nodeId, fx: d.fx, fy: d.fy, fz: d.fz, mx: d.mx, my: d.my, mz: d.mz },
       });
@@ -1525,8 +1690,8 @@ export function buildSolverLoads3D(
       const secRot1 = model.sections.get(elem.sectionId)?.rotation ?? 0;
       const axes = computeLocalAxes3D(niSolver, njSolver, elemLocalY, (elem.rollAngle ?? 0) + secRot1, leftHand);
 
-      const projectLoad = (q: number): { qY: number; qZ: number; qAxial: number } => {
-        if (Math.abs(q) < 1e-15) return { qY: 0, qZ: 0, qAxial: 0 };
+      const projectLoad = (q: number): LoadVector => {
+        if (Math.abs(q) < 1e-15) return LoadVector.from(zero());
         let dirX: number, dirY: number, dirZ: number;
         if (isGlobal) {
           dirX = Math.sin(angleRad);
@@ -1540,10 +1705,7 @@ export function buildSolverLoads3D(
           dirY = project2DToXZ ? 0 : (perpFactor * cosTheta + axialFactor * sinTheta);
           dirZ = project2DToXZ ? (perpFactor * cosTheta + axialFactor * sinTheta) : 0;
         }
-        const projY = dirX * axes.ey[0] + dirY * axes.ey[1] + dirZ * axes.ey[2];
-        const projZ = dirX * axes.ez[0] + dirY * axes.ez[1] + dirZ * axes.ez[2];
-        const projX = dirX * axes.ex[0] + dirY * axes.ex[1] + dirZ * axes.ex[2];
-        return { qY: projY * q, qZ: projZ * q, qAxial: projX * q };
+        return LoadVector.from([dirX, dirY, dirZ]).projectOnto(axes).scale(q);
       };
 
       const projI = projectLoad(d.qI);
@@ -1552,34 +1714,53 @@ export function buildSolverLoads3D(
       // Across the member and along it, one member load: the engine carries the axial part
       // (qX) along the span, so N varies as the load says. As loads at the end nodes it left the
       // member a constant N, the average of its true end values.
-      if ([projI.qY, projJ.qY, projI.qZ, projJ.qZ, projI.qAxial, projJ.qAxial].some((v) => Math.abs(v) > 1e-10)) {
-        solverLoads.push({
-          type: 'distributed',
-          data: { elementId: d.elementId, qXI: projI.qAxial, qXJ: projJ.qAxial, qYI: projI.qY, qYJ: projJ.qY, qZI: projI.qZ, qZJ: projJ.qZ, a: d.a, b: d.b },
-        });
+      if ([...projI.value, ...projJ.value].some(v => Math.abs(v) > 1e-10)) {
+        emit(distributedSolverRow3D(d.elementId, projI, projJ, d.a, d.b));
       }
     } else if (l.type === 'distributed3d') {
       // Local, global or projected, with its axial part: one reading for every consumer.
       const d = l.data as DistributedLoad3D;
       const m = refOf(d.elementId);
       if (!m) continue;
-      validateMemberLoadInterval(d.elementId, d.a ?? 0, d.b ?? m.axes.L, m.axes.L, m.points);
-      const g = distributedGlobalEnds(d, m.axes, userLeftHand);
-      solverLoads.push(...globalDistributedToSolver(m, g.gI, g.gJ, g.a, g.b));
+      const { a = 0, b = m.axes.L } = d;
+      validateMemberLoadInterval(d.elementId, a, b, m.axes.L, m.points);
+      const axialOnly = takesNoBending(d.elementId);
+      if ((d.frame ?? 'local') === 'local') {
+        const y = userLeftHand ? -1 : 1;
+        emitAssembled(localDistributedToSolver(m, [d.qXI ?? 0, y * d.qYI, d.qZI],
+          [d.qXJ ?? 0, y * d.qYJ, d.qZJ], a, b, axialOnly));
+      } else {
+        const { gI, gJ } = distributedGlobalEnds(d, m.axes, userLeftHand);
+        emitAssembled(globalDistributedToSolver(m, gI, gJ, a, b, axialOnly));
+      }
     } else if (l.type === 'pointOnElement') {
       // A plane point load in the space axes (`planePointLoad3D`), then as a space one: its
       // couple, and its interior axial part, at the node the solve cut there.
-      const d = l.data as PointLoadOnElement;
+      const d: PlanePointLoadLike = l.data;
       const elem = model.elements.get(d.elementId);
       const ni = elem && model.nodes.get(elem.nodeI), nj = elem && model.nodes.get(elem.nodeJ);
       const m = refOf(d.elementId);
       if (!elem || !ni || !nj || !m) continue;
-      const niSolver = mapModelNodeToSolver3D(ni, project2DToXZ);
-      const njSolver = mapModelNodeToSolver3D(nj, project2DToXZ);
-      const dPlan = project2DToXZ ? (njSolver.z - niSolver.z) : (njSolver.y - niSolver.y);
-      if (Math.hypot(njSolver.x - niSolver.x, dPlan) < 1e-10) continue;
-      const p3 = planePointLoad3D(d, njSolver.x - niSolver.x, dPlan, project2DToXZ);
-      solverLoads.push(...(axialMember(d.elementId) ? pointWithCoupleToEnds(m, p3, userLeftHand) : pointToSolver(m, p3, userLeftHand, opts.forcesOnly)));
+      const dx = nj.x - ni.x, dPlan = nj.y - ni.y;
+      const origin = d[planarPointOrigin];
+      if (origin?.shortProjection || planarPointProjectionTooShort(dx, dPlan)) {
+        const moment = planarPointMomentWithoutProjection(d, origin?.a ?? d.a);
+        if (moment === null) {
+          requirePlanarPointMoment(d);
+          throw new PlanarPointLoadProjectionError(tp('svc.planarPointLoadNoProjection', {
+            load: origin?.loadId ?? l.data.id, n: origin?.elementId ?? d.elementId,
+          }));
+        }
+        if (moment !== 0) {
+          emit({
+            type: 'nodal',
+            data: { nodeId: origin?.nodeI ?? m.nodeI, fx: 0, fy: 0, fz: 0, ...planarMoment3D(moment, project2DToXZ) },
+          });
+        }
+        continue;
+      }
+      const p3 = planePointLoad3D(d, dx, dPlan, project2DToXZ);
+      emit(...(axialMember(d.elementId) ? pointWithCoupleToEnds(m, p3, userLeftHand) : pointToSolver(m, p3, userLeftHand, opts.forcesOnly)));
     } else if (l.type === 'pointOnElement3d') {
       // Its force and moment, local or global; inside the span an axial part or a moment sits on
       // the node the solve cut there (`member-point-loads.ts`).
@@ -1588,9 +1769,15 @@ export function buildSolverLoads3D(
       if (!m) continue;
       if (axialMember(d.elementId)) {
         if ([d.mx, d.my, d.mz].some((v) => v)) throw new PointLoadNeedsCut(d.elementId);
-        solverLoads.push(...pointToEnds(m, d, userLeftHand));
+        const regularTruss = takesNoBending(d.elementId) && !model.elements.get(d.elementId)?.behaviour;
+        if (!opts.forcesOnly && regularTruss && d.a !== 0 && d.a !== m.axes.L && isVehicleAxle(d, positionCases)) {
+          const force = pointGlobal(d, m.axes, userLeftHand).F;
+          emitAssembled([memberPointForceRow3D(d.elementId, d.a, localPointForce(m.axes, force))]);
+        } else {
+          emit(...pointToEnds(m, d, userLeftHand));
+        }
       } else {
-        solverLoads.push(...pointToSolver(m, d, userLeftHand, opts.forcesOnly));
+        emit(...pointToSolver(m, d, userLeftHand, opts.forcesOnly));
       }
     } else if (l.type === 'prestress3d') {
       // A tendon, as its equivalent loads (`prestress.ts`). A member that takes no bending takes
@@ -1598,16 +1785,16 @@ export function buildSolverLoads3D(
       const d = l.data as PrestressLoad3D;
       const m = refOf(d.elementId);
       if (!m) continue;
-      solverLoads.push(...(axialMember(d.elementId) ? prestressToSolver(m, { ...d, eI: 0, eM: 0, eJ: 0 }) : prestressToSolver(m, d)));
+      emit(...(axialMember(d.elementId) ? prestressToSolver(m, { ...d, eI: 0, eM: 0, eJ: 0 }) : prestressToSolver(m, d)));
     } else if (l.type === 'surface3d') {
-      solverLoads.push(...convertSurfaceLoad(l.data as SurfaceLoad3D, model.quads, model.nodes, model.plates));
+      emit(...convertSurfaceLoad(l.data as SurfaceLoad3D, model.quads, model.nodes, model.plates));
     } else if (l.type === 'thermal') {
       const d = l.data as ThermalLoad;
       // The material's own α and the member's real depths, on a space model and an embedded plane
       // one alike (#407).
       const alpha = thermalAlphaOfElement(model, d.elementId);
       const depth = thermalDepths(model, d.elementId, project2DToXZ);
-      solverLoads.push({
+      emit({
         type: 'thermal' as const,
         data: {
           elementId: d.elementId,
@@ -1638,23 +1825,27 @@ export function buildSolverLoads3D(
       });
       if (d.strain) {
         // An initial strain, ε/α with the α it is sent with: exact, and independent of the material's.
-        solverLoads.push({ type: 'thermal' as const, data: { elementId: d.elementId, dtUniform: d.strain / ENGINE_ALPHA, dtGradientY: 0, dtGradientZ: 0, alpha: ENGINE_ALPHA } });
+        emit({ type: 'thermal' as const, data: { elementId: d.elementId, dtUniform: d.strain / ENGINE_ALPHA, dtGradientY: 0, dtGradientZ: 0, alpha: ENGINE_ALPHA } });
       }
     } else if (l.type === 'thermalQuad3d') {
       const tq = l.data as ThermalLoadQuad3D;
       const quad = tq.on === 'plate' ? model.plates?.get(tq.quadId) : model.quads?.get(tq.quadId);
       const curved = tq.on !== 'plate' && !!model.quads?.get(tq.quadId)?.curved;
-      solverLoads.push(...convertThermalQuadLoad(tq, thermalAlphaOf(quad ? model.materials.get(quad.materialId) : undefined), curved));
+      emit(...convertThermalQuadLoad(tq, thermalAlphaOf(quad ? model.materials.get(quad.materialId) : undefined), curved));
     }
   }
 
   // Self-weight: a member load along the member, and the corners' shares on a shell.
   const selfWeightLoads = Array.isArray(selfWeight) ? selfWeight : selfWeightFor(model, null, selfWeight);
-  if (selfWeightLoads.length) solverLoads.push(...selfWeightSolverLoads(model, selfWeightLoads, refOf, takesNoBending));
+  for (const source of selfWeightSources(model, selfWeightLoads)) {
+    const rows = selfWeightSolverLoads(model, source, refOf, takesNoBending);
+    opts.recordWeight?.(source, rows);
+    solverLoads.push(...rows);
+  }
 
   // A truss takes no bending, and the engine drops a transverse load on one: its end nodes take
   // the simply supported reactions instead.
-  return transverseToNodes(solverLoads, (id) => (takesNoBending(id) ? refOf(id) : null));
+  return solverLoads;
 }
 
 /**
@@ -1759,20 +1950,124 @@ export function withoutSpringsOnRestrained<T extends Record<string, unknown>>(su
   return out as T;
 }
 
-export function buildSolverInput3D(
+function recordedSolverLoads3D(model: ModelData, loads: readonly Load[], weights: boolean | SelfWeightLoad[], leftHand: boolean, forcesOnly = false) {
+  return accountAssembly<SolverLoad3D>((record, recordWeight) =>
+    buildSolverLoads3D(model, loads, weights, leftHand, { record, recordWeight, forcesOnly }));
+}
+
+function verifySelfWeightLoads3D(
+  model: ModelData, input: SolverInput3D,
+  weights: ReturnType<typeof recordedSolverLoads3D>['selfWeights'],
+  checkedSource?: (source: CheckedSource3D) => void,
+) {
+  const embedded = shouldEmbedFlat2DModelIn3D(model);
+  for (const { source, rows } of weights) {
+    const receipt = weightSource3D(model, embedded, source, rows);
+    accountSource3D(model, input, source.caseId, receipt);
+    checkedSource?.(receipt);
+  }
+}
+
+function plateMeasures(model: ModelData, input: SolverInput3D) {
+  return accountPlateGeometry(model[accountingSource] ?? model, input, accountingOffsetLayout(input));
+}
+
+export function notionalSourceLoads3D(
+  model: ModelData, leftHand: boolean, caseId: number, expectedPressures: readonly ScenarioSurfaceIntent[], input: SolverInput3D,
+): SolverLoad3D[] {
+  const { loads, sources, selfWeights } = recordedSolverLoads3D(model, model.loads, model.analysis?.selfWeight ?? [], leftHand);
+  verifySelfWeightLoads3D(model, input, selfWeights);
+  const scenarioSurfaces = model.loads.filter(load => load.type === 'surface3d' && scenarioSurfaceIntentOf(load));
+  verifyScenarioSurfaceLoads(model, caseId, scenarioSurfaces, sources, undefined, expectedPressures);
+  const accounting = loadAccounting3D(model, input, shouldEmbedFlat2DModelIn3D(model), leftHand,
+    plateMeasures(model, input), true);
+  accounting.verifySlabs(caseId, model.loads, sources);
+  accounting.verifyGenerated(caseId, model.loads, sources);
+  return loads;
+}
+
+export function massSourceWireLoads3D(model: ModelData, input: SolverInput3D, loads: Load[], leftHand: boolean, caseId: number): SolverLoad3D[] {
+  const { loads: rows, sources } = recordedSolverLoads3D(model, loads, [], leftHand, true);
+  loadAccounting3D(model, input, shouldEmbedFlat2DModelIn3D(model), leftHand, new Map(), true)
+    .verifyGenerated(caseId, loads, sources, undefined, load => load.type === 'distributed' || load.type === 'distributed3d');
+  return rows;
+}
+
+function checkedSolverLoads3D(
+  model: ModelData, input: SolverInput3D, loads: readonly Load[], weights: boolean | SelfWeightLoad[], leftHand: boolean,
+  plateCases: boolean | readonly number[],
+  accounting = loadAccounting3D(model, input, shouldEmbedFlat2DModelIn3D(model), leftHand,
+    plateMeasures(model, input), plateCases !== false),
+  checkedCase?: (caseId: number, loads: readonly SolverLoad3D[], totals: Wrench) => void,
+  checkedSource?: (source: CheckedSource3D) => void,
+): SolverLoad3D[] {
+  const { loads: checked, cases: assembledByCase, sources, selfWeights } = recordedSolverLoads3D(model, loads, weights, leftHand);
+  const selected = plateCases === true ? [...accounting.cases] : plateCases || [];
+  for (const [caseId, entered] of loadCaseBatches(loads, selected)) {
+    const assembled = assembledByCase.get(caseId) ?? [];
+    const totals = accounting.verify(caseId, entered, assembled, sources, checkedSource);
+    checkedCase?.(caseId, assembled, totals);
+  }
+  verifySelfWeightLoads3D(model, input, selfWeights, checkedSource);
+  return checked;
+}
+
+function assertPlateAnalysisReady(model: ModelData): void {
+  const error = plateAnalysisRefusal(model);
+  if (error) throw new PlateAnalysisError(error);
+}
+
+export function buildSolverInput3D(...args: Parameters<typeof buildValidatedSolverInput3D>): SolverInput3D | null {
+  assertPlateAnalysisReady(args[0]);
+  return buildValidatedSolverInput3D(...args);
+}
+
+export function prepareSolverInput3D(model: ModelData, leftHand: boolean) {
+  assertPlateAnalysisReady(model);
+  requireModelInput(model);
+  const solvable = solvableModel(model);
+  return {
+    model: solvable,
+    build: (loads: readonly Load[]) => buildValidatedSolverInput3D({ ...solvable, loads }, [], leftHand, { plateCases: false }),
+  };
+}
+
+function buildValidatedSolverInput3D(
   model: ModelData,
   /** A boolean for a solve of every load; a case's own self-weight loads for a case. */
   includeSelfWeight: boolean | SelfWeightLoad[] = false,
   userLeftHand = false,
-  opts: { expandMemberOffsets?: boolean } = {},
+  opts: { expandMemberOffsets?: boolean; plateCases?: boolean | readonly number[] } = {},
 ): SolverInput3D | null {
+  return buildStructuralInput3D(model, opts.expandMemberOffsets, (active, input) =>
+    checkedSolverLoads3D(active, input, active.loads, includeSelfWeight, userLeftHand, opts.plateCases ?? true));
+}
+
+export function reviewedStructure3D(model: ModelData, leftHand: boolean): Omit<SolverInput3D, 'loads'> | null {
+  assertPlateAnalysisReady(model);
+  return buildStructuralInput3D(model, true, (active, input) => {
+    const accounting = loadAccounting3D(active, input, shouldEmbedFlat2DModelIn3D(active), leftHand,
+      plateMeasures(active, input), true);
+    for (const [id, loads] of loadCaseBatches(active.loads, [...accounting.cases])) {
+      checkedSolverLoads3D(active, input, loads, [], leftHand, [id], accounting);
+      accounting.releaseIndependentCase(id);
+    }
+    checkedSolverLoads3D(active, input, [], false, leftHand, [], accounting);
+    return [];
+  });
+}
+
+function buildStructuralInput3D(
+  model: ModelData, expandOffsets: boolean | undefined,
+  assemble: (model: ModelData, input: SolverInput3D) => SolverLoad3D[],
+): SolverInput3D | null {
+  requireModelInput(model);
   model = solvableModel(model);
   if (model.nodes.size < 2 || !hasLoadCarrying3D(model) || model.supports.size < 1) return null;
 
   // The displacements its loads impose, on the supports that restrain them (`case-displacements.ts`).
   if (hasCaseDisplacements(model.loads)) model = { ...model, supports: supportsWithImposed(model.supports, imposedOf(model.loads)) };
   const project2DToXZ = shouldEmbedFlat2DModelIn3D(model);
-  const solverLoads = buildSolverLoads3D(model, model.loads, includeSelfWeight, userLeftHand);
 
   const input: SolverInput3D = {
     nodes: new Map(Array.from(model.nodes.entries()).map(([id, n]) => [id, mapModelNodeToSolver3D(n, project2DToXZ)])),
@@ -1858,7 +2153,7 @@ export function buildSolverInput3D(
       const supMap = new Map(Array.from(model.supports.entries()).map(([_id, s]) => {
         const dofs = supportDofs3D(s, project2DToXZ);
         const { dz: supportDz, dry: supportDry } = resolvePlaneSupportSettlement(s);
-        const embedded2D = project2DToXZ && !s.dofRestraints && is2DSupportType(s.type);
+        const embedded2D = project2DToXZ && !s.dofRestraints && isPlaneSupportType(s.type);
         // A plane support's prescribed rotation is the plane's θ, counter-clockwise as drawn; standing
         // in X–Z that is a rotation about −Y (θy = −θ, docs/solver/assembly-constraints.md §2.3), as
         // for a nodal couple in `buildSolverLoads3D`. It went in unchanged: the support turned the
@@ -1871,7 +2166,7 @@ export function buildSolverInput3D(
          * spring about z: every space support lost its vertical spring, and
          * a raft on soil springs floated (7·10¹⁰ m, mat-foundation).
          */
-        const plane = !s.dofRestraints && is2DSupportType(s.type);
+        const plane = !s.dofRestraints && isPlaneSupportType(s.type);
         return [s.nodeId, withoutSpringsOnRestrained({
           nodeId: s.nodeId,
           ...dofs,
@@ -1907,7 +2202,7 @@ export function buildSolverInput3D(
       }
       return supMap;
     })(),
-    loads: solverLoads,
+    loads: [],
     plates: model.plates ? new Map(Array.from(model.plates.entries()).map(([id, p]) => [id, { id: p.id, nodes: p.nodes, materialId: p.materialId, thickness: p.thickness }])) : new Map(),
     // Flat MITC4 quads vs. degenerated-continuum curved shells (split by the
     // `curved` flag; both keyed by their own id, stresses return in quadStresses).
@@ -1931,7 +2226,8 @@ export function buildSolverInput3D(
   // Stiffness modifiers, through solve-only sections, before offsets split any member.
   applyStiffnessModifiers(input, model);
 
-  if (opts.expandMemberOffsets !== false) {
+  if (expandOffsets === false || project2DToXZ) useOriginalAccountingGeometry(input);
+  if (expandOffsets !== false) {
     // Member/shell offsets are a genuine-3D concept (an offset of a flat-2D
     // embed is ill-defined), so they expand only on the non-embedded path.
     if (!project2DToXZ) {
@@ -1969,6 +2265,7 @@ export function buildSolverInput3D(
    * member end releases its moments — get the vanishing spring the plane
    * solver already gives them. See `orphan-rotations-3d.ts`.
    */
+  input.loads = assemble(model, input);
   stabiliseOrphanRotations3D(input);
 
   return input;
@@ -1979,9 +2276,9 @@ export function buildSolverInput3D(
  * back as the solve's error message, as every other refusal does, rather than as an exception
  * thrown past the solve's own error handling.
  */
-function buildSolveInput3D(...args: Parameters<typeof buildSolverInput3D>): SolverInput3D | string | null {
+function buildSolveInput3D(...args: Parameters<typeof buildValidatedSolverInput3D>): SolverInput3D | string | null {
   try {
-    return buildSolverInput3D(...args);
+    return buildValidatedSolverInput3D(...args);
   } catch (err) {
     if (err instanceof SupportMappingError) return localizeEngineText(err.message);
     const said = loadRefusal(err);
@@ -1993,8 +2290,10 @@ function buildSolveInput3D(...args: Parameters<typeof buildSolverInput3D>): Solv
 
 /** A load the solve cannot place, said by name: a moment on a member that takes no bending. */
 export function loadRefusal(err: unknown): string | null {
-  if (err instanceof MemberLoadIntervalError) return err.message;
-  if (err instanceof PlaneSelfWeightError) return err.message;
+  if (err instanceof EngineCheckError) return localizeEngineText(err.engineMessage);
+  if (err instanceof EngineUnavailableError) return t('engine.unavailable');
+  if (err instanceof MemberLoadIntervalError || err instanceof SolveAccountingError || err instanceof ModelInputError || err instanceof InvalidMaterialDensity) return err.message;
+  if (err instanceof PlaneSelfWeightError || err instanceof PlanarPointLoadProjectionError || err instanceof PlanarLoadMomentError || err instanceof InvalidSelfWeightScope) return err.message;
   return err instanceof PointLoadNeedsCut ? tp('svc.pointMomentOnTruss', { n: err.elementId }) : null;
 }
 
@@ -2029,13 +2328,13 @@ export function imposedRefusal(model: ModelData): string | null {
  * Validation + wire-input construction for a 3D solve (shared by the sync and
  * async solve paths). Returns the solver input, or an error string, or null.
  */
-function prepareSolve3D(model: ModelData, includeSelfWeight = false, leftHand = false, countSolve = true): SolverInput3D | string | null {
+function prepareSolve3D(model: ModelData, includeSelfWeight: boolean | SelfWeightLoad[] = false, leftHand = false, countSolve = true, plateCases?: readonly number[]): SolverInput3D | string | null {
   // Counts app-side structural-solve dispatches (the sync and worker paths both
   // route through here exactly once) so browser tests can assert that a
   // reinforcement-only edit triggers none. Not part of the solver.
   if (countSolve) noteStructuralSolve();
-  const orphan = orphanLoadRefusal(model);
-  if (orphan) return orphan;
+  const refusal = plateAnalysisRefusal(model) ?? modelInputRefusal(model) ?? orphanLoadRefusal(model);
+  if (refusal) return refusal;
   // Checked on what the engine will see: inactive members and the nodes nothing holds are out.
   // A variable member is its pieces there; a refusal names the member and the model's nodes.
   const pieces = variableExpansionFor(model);
@@ -2131,7 +2430,7 @@ function prepareSolve3D(model: ModelData, includeSelfWeight = false, leftHand = 
   const disconnected = connectivityRefusal([], connectedNodes, adj, () => nodesOnMembersHint(model), pieces?.innerNodes);
   if (disconnected) return disconnected;
 
-  const input = buildSolveInput3D(model, includeSelfWeight, leftHand);
+  const input = buildSolveInput3D(model, includeSelfWeight, leftHand, { plateCases });
   if (!input) return t('svc.emptyModel');
   if (typeof input === 'string') return input;
   return unheldMomentRefusal3D(input) ?? jRefusal3D(input) ?? input;
@@ -2240,7 +2539,7 @@ export function nodesOnMembersHint(model: { nodes: ReadonlyMap<number, { x: numb
  */
 let lastGateSolve: { key: string; outcome: { results: AnalysisResults3D } | { error: string } } | null = null;
 function guardSolve3D(input: SolverInput3D): { results: AnalysisResults3D } | { error: string } {
-  const key = JSON.stringify(input3DToWireObject(input));
+  const key = finiteWireJson(input3DToWireObject(input));
   if (lastGateSolve?.key === key) return lastGateSolve.outcome;
   let outcome: { results: AnalysisResults3D } | { error: string };
   try { outcome = { results: solve3DEngine(input) }; } catch (err: any) { outcome = { error: err?.message ?? String(err) }; }
@@ -2344,10 +2643,10 @@ export function validateAndSolve3D(model: ModelData, includeSelfWeight = false, 
  * main-thread solver when Workers are unavailable. Same result shape and
  * string-error semantics as validateAndSolve3D.
  */
-export async function validateAndSolve3DAsync(model: ModelData, includeSelfWeight = false, leftHand = false, options: NonlinearSolveOptions = {}): Promise<AnalysisResults3D | string | null> {
+export async function validateAndSolve3DAsync(model: ModelData, includeSelfWeight: boolean | SelfWeightLoad[] = false, leftHand = false, options: NonlinearSolveOptions = {}, plateCases?: readonly number[]): Promise<AnalysisResults3D | string | null> {
   checkSolveCancelled(options);
   if (hasNonlinearBehaviour(model)) model = snapshotNonlinearModel(model);
-  const input = prepareSolve3D(model, includeSelfWeight, leftHand);
+  const input = prepareSolve3D(model, includeSelfWeight, leftHand, true, plateCases);
   if (input === null || typeof input === 'string') return input;
 
   if (hasNonlinearBehaviour(model)) {
@@ -2370,20 +2669,20 @@ export async function validateAndSolve3DAsync(model: ModelData, includeSelfWeigh
     }
   }
 
-  const wire = input3DToWireObject(input);
-  const cacheKey = `3d:${JSON.stringify(wire)}`;
-  const cached = solveCacheGet(cacheKey);
-  if (cached) {
-    console.log(`Estructura 3D resuelta (caché) — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
-    return cached as AnalysisResults3D;
-  }
-
   try {
+    const wire = input3DToWireObject(input);
+    const cacheKey = `3d:${finiteWireJson(wire)}`;
+    const cached = solveCacheGet(cacheKey);
+    if (cached) {
+      console.log(`Estructura 3D resuelta (caché) — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
+      return cached as AnalysisResults3D;
+    }
+
     const t0 = performance.now();
     let results: AnalysisResults3D;
     try {
       // The worker finishes the result as the main thread does (`solve-finish.ts`).
-      results = await solve3DInWorker(wire);
+      results = await solve3DInWorker(finiteObjectWire(wire));
     } catch (e) {
       if (!(e instanceof PoolUnavailableError)) throw e;
       results = solve3DEngine(input);
@@ -2397,7 +2696,7 @@ export async function validateAndSolve3DAsync(model: ModelData, includeSelfWeigh
     return finalResults;
   } catch (err: any) {
     console.error('Solver 3D error:', err);
-    return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', err?.message ?? String(err));
+    return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
   }
 }
 
@@ -2408,10 +2707,17 @@ function pruneComboBundle3D(
 ): typeof bundle {
   if (!modelHasMemberOffsets(model.elements.values()) && !modelHasShellOffsets(model.plates, model.quads) && !modelHasJoints3D(model.elements.values())) return bundle;
   const ids = new Set(model.nodes.keys());
-  for (const [k, r] of bundle.perCase) bundle.perCase.set(k, pruneHelperNodeResults(r, ids));
-  for (const [k, r] of bundle.perCombo) bundle.perCombo.set(k, pruneHelperNodeResults(r, ids));
+  const published = new Map<object, object>();
+  for (const results of [bundle.perCase, bundle.perCombo]) {
+    for (const [key, raw] of results) {
+      const result = preserveSettlementDependency(raw, pruneHelperNodeResults(raw, ids));
+      published.set(raw, result);
+      results.set(key, result);
+    }
+  }
   if (bundle.envelope?.maxAbsResults3D) {
     bundle.envelope.maxAbsResults3D = pruneHelperNodeResults(bundle.envelope.maxAbsResults3D, ids);
+    transferEnvelopeSources(bundle.envelope, bundle.envelope, published);
   }
   return bundle;
 }
@@ -2426,7 +2732,7 @@ type Bundle3D = { perCase: Map<number, AnalysisResults3D>; perCombo: Map<number,
  * the structure without prescribed displacements.
  */
 function withSettlementCase(solved: Bundle3D, model: ModelData, combinations: LoadCombination[], leftHand: boolean): Bundle3D | string {
-  const input = buildSolveInput3D({ ...model, loads: [] }, [], leftHand);
+  const input = buildSolveInput3D({ ...model, loads: [] }, [], leftHand, { plateCases: false });
   if (!input) return t('svc.emptyModel');
   if (typeof input === 'string') return input;
   let settlement: AnalysisResults3D | string;
@@ -2460,8 +2766,15 @@ function withDeclaredInactiveBundle<B extends { perCase: Map<number, AnalysisRes
   if (!b || typeof b === 'string') return b;
   // Variable members back to one member each, the envelope with them (`variable-members.ts`).
   const exp = variableExpansionFor(model);
-  const map = (m: Map<number, AnalysisResults3D>) => new Map([...m].map(([k, r]) => [k, withDeclaredInactive(collapseVariableResults(r, exp), model)]));
-  return { ...b, perCase: map(b.perCase), perCombo: map(b.perCombo), ...(exp && b.envelope ? { envelope: collapseVariableEnvelope(b.envelope, exp) } : {}) };
+  const published = new Map<object, object>();
+  const map = (results: Map<number, AnalysisResults3D>) => new Map([...results].map(([id, raw]) => {
+    const result = preserveSettlementDependency(raw, withDeclaredInactive(collapseVariableResults(raw, exp), model));
+    published.set(raw, result);
+    return [id, result] as const;
+  }));
+  const perCase = map(b.perCase), perCombo = map(b.perCombo);
+  const envelope = b.envelope && transferEnvelopeSources(b.envelope, collapseVariableEnvelope(b.envelope, exp), published);
+  return { ...b, perCase, perCombo, ...(envelope ? { envelope } : {}) };
 }
 
 /**
@@ -2487,6 +2800,56 @@ function magnitudeRefusal3D(model: ModelData, combinations: LoadCombination[], l
  */
 const magnitudeOptions = (model: ModelData) => ({ firstOrder: model.analysis?.perCombination === 'pdelta', plates: model.plates });
 
+function combinationPreflight3D(model: ModelData, loadCases: readonly LoadCase[], combinations: LoadCombination[]) {
+  return plateAnalysisRefusal(model) ?? modelInputRefusal(model) ?? missingCombinationCaseRefusal(loadCases.map(({ id }) => id), combinations)
+    ?? orphanLoadRefusal(model) ?? imposedRefusal(model);
+}
+
+function resolveCombinationModel3D(
+  model: ModelData, loadCases: LoadCase[], combinations: LoadCombination[],
+  includeSelfWeight: boolean, leftHand: boolean,
+) {
+  const resolved = resolveCombinationFactors(combinations);
+  if (typeof resolved === 'string') return resolved;
+  const solving = casesToSolve(loadCases, resolved);
+  const caseIds = new Set(solving.map(c => c.id));
+  model = withCaseEffects(model, loadCases, { includeSelfWeight, leftHand }, caseIds);
+  return magnitudeRefusal3D(model, resolved, loadCases) ?? { model, solving, resolved };
+}
+
+export async function solveCasesOnly3D(model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean, leftHand: boolean,
+  spectral: ReadonlyMap<number, AnalysisResults3D> | undefined, options: NonlinearSolveOptions) {
+  const refusal = combinationPreflight3D({ ...model, loads: [] }, loadCases, []);
+  if (refusal) return refusal;
+  const prepared = resolveCombinationModel3D(model, loadCases, [], includeSelfWeight, leftHand);
+  if (typeof prepared === 'string') return prepared;
+  const settled = hasSettlement(prepared.model.supports.values());
+  const supports = settled ? withoutSettlement(prepared.model.supports) : prepared.model.supports;
+  const perCase = new Map<number, AnalysisResults3D>();
+  const refusals = new Map<number, string>();
+  function collect(id: number, name: string, result: AnalysisResults3D | string | null | undefined, missing: string) {
+    if (result && typeof result !== 'string' && !hasInvalid3DDisplacements(result.displacements)) {
+      perCase.set(id, result);
+      return;
+    }
+    const err = typeof result === 'string' ? result : result ? t('results.numericError3d') : missing;
+    refusals.set(id, tp('svc.errorInCase3d', { n: name, err }));
+  }
+  const loads = loadCaseBatches(prepared.model.loads);
+  for (const lc of prepared.solving) {
+    checkSolveCancelled(options);
+    const result = lc.spectral ? spectral?.get(lc.id) : await validateAndSolve3DAsync(
+      { ...prepared.model, supports, loads: loads.get(lc.id) ?? [] }, selfWeightFor(prepared.model, lc, includeSelfWeight), leftHand, options, [lc.id],
+    );
+    collect(lc.id, lc.name, result, t(lc.spectral ? 'pro.noResults' : 'svc.emptyModel'));
+  }
+  if (settled) {
+    const settlement = await validateAndSolve3DAsync({ ...prepared.model, loads: [] }, [], leftHand, options, []);
+    collect(SETTLEMENT_CASE_ID, t('svc.settlementCase'), settlement, t('svc.emptyModel'));
+  }
+  return { perCase, refusals };
+}
+
 export function solveCombinations3D(
   model: ModelData,
   loadCases: LoadCase[],
@@ -2496,20 +2859,17 @@ export function solveCombinations3D(
   /** The spectral cases' results (`store/spectral-cases.ts`), by case id. */
   spectral?: Map<number, AnalysisResults3D>,
 ): Bundle3D | string | null {
-  const refused = missingCombinationCaseRefusal(loadCases.map(({ id }) => id), combinations)
-    ?? orphanLoadRefusal(model) ?? imposedRefusal(model);
+  const refused = combinationPreflight3D(model, loadCases, combinations);
   if (refused) return refused;
-  // Each case with its composition, notional loads and reduction written out (`case-effects.ts`);
-  // only the cases listed or taken by a combination solved (`combination-methods.ts`).
-  model = withCaseEffects(model, loadCases, { includeSelfWeight, leftHand });
-  const solving = casesToSolve(loadCases, combinations);
-  const magnitude = magnitudeRefusal3D(model, combinations, loadCases);
-  if (magnitude) return magnitude;
-  const resolved = resolveCombinationFactors(combinations);
-  if (typeof resolved === 'string') return resolved;
   try {
+    const prepared = resolveCombinationModel3D(model, loadCases, combinations, includeSelfWeight, leftHand);
+    if (typeof prepared === 'string') return prepared;
+    const { solving, resolved } = prepared;
+    model = prepared.model;
     const plan = combinationsPlan3D(solvableModel(model), solving, resolved, includeSelfWeight, leftHand);
-    const solved = 'done' in plan ? plan.done : plan.finish(solveCombinations3DCore(plan.forces, solving, resolved, includeSelfWeight, leftHand));
+    const solved = 'done' in plan ? plan.done
+      : 'pdelta' in plan ? runPDeltaCombinationSteps(plan.pdelta)
+      : plan.finish(solveCombinations3DCore(plan.forces, solving, resolved, includeSelfWeight, leftHand));
     return finishBundle(withDeclaredInactiveBundle(solved, model), loadCases, resolved, magnitudeOptions(model), spectral);
   } catch (err) {
     if (err instanceof SupportMappingError) return localizeEngineText(err.message);
@@ -2525,11 +2885,6 @@ export function solveCombinations3D(
  * workers' (`solveCombinations3DParallel`), which PRO's Solve takes. They differ in the core only,
  * so a rule one honours the other cannot skip; the workers' entry once skipped P-Delta per
  * combination, and then the cases' imposed displacements.
- *
- * A model that is not linear, or P-Delta per combination, is solved here (`done`). Otherwise the
- * core solves `forces`, the model without its settlement and without the cases' imposed
- * displacements, and `finish` adds the settlement once and each case's displacements to its case
- * (`case-displacements.ts`).
  */
 function combinationsPlan3D(
   model: ModelData,
@@ -2537,10 +2892,11 @@ function combinationsPlan3D(
   combinations: LoadCombination[],
   includeSelfWeight: boolean,
   leftHand: boolean,
-): { done: Bundle3D | string | null } | { forces: ModelData; finish: (solved: Bundle3D | string | null) => Bundle3D | string | null } {
+): { done: Bundle3D | string | null } | { pdelta: ReturnType<typeof pdeltaCombinationSteps> }
+  | { forces: ModelData; finish: (solved: Bundle3D | string | null) => Bundle3D | string | null } {
   if (hasNonlinearBehaviour(model)) return { done: solveCombinations3DNonlinear(model, loadCases, combinations, includeSelfWeight, leftHand) };
   if (model.analysis?.perCombination === 'pdelta') {
-    return { done: solveCombinations3DPDelta(model, loadCases, combinations, includeSelfWeight, leftHand) };
+    return { pdelta: pdeltaCombinationSteps(model, loadCases, combinations, includeSelfWeight, leftHand) };
   }
   const imposed = casesWithDisplacements(model.loads);
   const loaded = imposed.size ? { ...model, loads: model.loads.filter((l) => l.type !== 'displacement3d') } : model;
@@ -2570,7 +2926,7 @@ function withCaseDisplacements(solved: Bundle3D, model: ModelData, combinations:
   const perCase = new Map(solved.perCase);
   for (const c of casesWithDisplacements(model.loads)) {
     const own = model.loads.filter((l) => l.type === 'displacement3d' && (l.data.caseId ?? 1) === c);
-    const input = buildSolveInput3D({ ...free, loads: own }, [], leftHand);
+    const input = buildSolveInput3D({ ...free, loads: own }, [], leftHand, { plateCases: false });
     if (!input) return t('svc.emptyModel');
     if (typeof input === 'string') return input;
     let r: AnalysisResults3D | string;
@@ -2594,26 +2950,35 @@ function withCaseDisplacements(solved: Bundle3D, model: ModelData, combinations:
   return { ...solved, perCase, perCombo, envelope };
 }
 
+function linearCombinationLoads3D(
+  model: ModelData, loadCases: LoadCase[], combinations: LoadCombination[], includeSelfWeight: boolean, leftHand: boolean,
+) {
+  if (model.nodes.size < 2 || !hasLoadCarrying3D(model)) return t('svc.needNodesAndElements');
+  if (model.supports.size < 1) return t('svc.needSupport');
+  if (combinations.length === 0) return t('svc.needCombination');
+
+  const baseInput = buildSolveInput3D({ ...model, loads: [] }, [], leftHand, { plateCases: false });
+  if (!baseInput) return t('svc.emptyModel');
+  if (typeof baseInput === 'string') return baseInput;
+  const unheld = unheldMomentRefusal3D({ ...baseInput, loads: buildSolverLoads3D(model, model.loads, false, leftHand) });
+  if (unheld) return unheld;
+
+  const caseLoads = assembleCaseLoads3D(model, loadCases, includeSelfWeight, leftHand, baseInput, false);
+  return caseLoads.size ? { baseInput, caseLoads } : t('svc.noLoadsApplied');
+}
+
 function solveCombinations3DCore(
   model: ModelData,
   loadCases: LoadCase[],
   combinations: LoadCombination[],
   includeSelfWeight = false,
   leftHand = false,
+  prepared = linearCombinationLoads3D(model, loadCases, combinations, includeSelfWeight, leftHand),
 ): { perCase: Map<number, AnalysisResults3D>; perCombo: Map<number, AnalysisResults3D>; envelope: FullEnvelope3D } | string | null {
   noteStructuralSolve();
-  if (model.nodes.size < 2 || !hasLoadCarrying3D(model)) return t('svc.needNodesAndElements');
-  if (model.supports.size < 1) return t('svc.needSupport');
-  if (combinations.length === 0) return t('svc.needCombination');
-
+  if (typeof prepared === 'string') return prepared;
+  const { baseInput, caseLoads } = prepared;
   const hasShells = (model.quads?.size ?? 0) > 0 || (model.plates?.size ?? 0) > 0;
-
-  // Build base solver input once (structural data without loads)
-  const baseInput = buildSolveInput3D({ ...model, loads: [] }, [], leftHand);
-  if (!baseInput) return t('svc.emptyModel');
-  if (typeof baseInput === 'string') return baseInput;
-  const unheld = unheldMomentRefusal3D({ ...baseInput, loads: buildSolverLoads3D(model, model.loads, false, leftHand) });
-  if (unheld) return unheld;
 
   // Build per-case load arrays — reuse baseInput structure, only build loads per case
   const mcLoadCases: Array<{ name: string; loads: SolverLoad3D[] }> = [];
@@ -2625,25 +2990,18 @@ function solveCombinations3DCore(
    * to one case at a time without a word. Each goes to the engine under its id.
    */
   const caseKey = (id: number) => `case#${id}`;
-  for (const lc of loadCases) {
-    const caseLoads = model.loads.filter(l => (l.data.caseId ?? 1) === lc.id);
-    const loads = buildSolverLoads3D(model, caseLoads, selfWeightFor(model, lc, includeSelfWeight), leftHand);
-    mcLoadCases.push({ name: caseKey(lc.id), loads });
-    caseNameToId.set(caseKey(lc.id), lc.id);
+  for (const [caseId, loads] of caseLoads) {
+    mcLoadCases.push({ name: caseKey(caseId), loads });
+    caseNameToId.set(caseKey(caseId), caseId);
   }
-
-  if (mcLoadCases.length === 0) return t('svc.noLoadsApplied');
 
   // Build combination definitions (name-based factors for WASM multi-case)
   const mcCombinations: Array<{ name: string; factors: Record<string, number> }> = [];
   const comboNameToId = new Map<string, number>();
 
+  const caseNames = invert(caseNameToId);
   for (const combo of combinations) {
-    const factors: Record<string, number> = {};
-    for (const f of combo.factors) {
-      const lc = loadCases.find(c => c.id === f.caseId);
-      if (lc) factors[caseKey(lc.id)] = (factors[caseKey(lc.id)] ?? 0) + f.factor;
-    }
+    const factors = namedCombinationFactors(combo.factors, caseNames);
     mcCombinations.push({ name: `combo#${combo.id}`, factors });
     comboNameToId.set(`combo#${combo.id}`, combo.id);
   }
@@ -2681,7 +3039,7 @@ function solveCombinations3DCore(
     certifiableMultiCase(perCase, perCombo, {
       dim: '3d',
       wire: () => ({ solver: input3DToWireObject(baseInput), loadCases: mcLoadCases, combinations: mcCombinations }),
-      caseNames: invert(caseNameToId), comboNames: invert(comboNameToId),
+      caseNames, comboNames: invert(comboNameToId),
     });
 
     // The axial part of member loads, given back to the members (`axial-shares.ts`): to each
@@ -2708,7 +3066,9 @@ function solveCombinations3DCore(
 
     console.log(`[solveCombinations3D] WASM: ${tWasm.toFixed(0)} ms | Shell enrichment: ${tShell.toFixed(0)} ms | Cases: ${perCase.size} | Combos: ${perCombo.size}`);
 
-    return pruneComboBundle3D({ perCase, perCombo, envelope: mcResult.envelope }, model);
+    const bundle = pruneComboBundle3D({ perCase, perCombo, envelope: mcResult.envelope }, model);
+    if (bundle.perCombo.size === mcResult.combinationResults.length) recordEnvelopeSources(bundle.envelope, [...bundle.perCombo.values()]);
+    return bundle;
   } catch (err: any) {
     if (isContainmentRefusal(err)) return err instanceof Error ? err.message : String(err);
     // Fallback: if multi-case fails, try the old per-case approach
@@ -2730,7 +3090,7 @@ function solveCombinations3DFallback(
 
   for (const lc of loadCases) {
     const caseModel: ModelData = { ...model, loads: model.loads.filter(l => (l.data.caseId ?? 1) === lc.id) };
-    const input = buildSolverInput3D(caseModel, selfWeightFor(model, lc, includeSelfWeight), leftHand);
+    const input = buildValidatedSolverInput3D(caseModel, selfWeightFor(model, lc, includeSelfWeight), leftHand, { plateCases: [lc.id] });
     if (!input) continue;
     try {
       const result = solve3DEngine(input);
@@ -2827,21 +3187,21 @@ function* nonlinearCombinationSteps(
   const method = model.analysis?.combinationMethod ?? 'solveEach';
   const settled = hasSettlement(model.supports.values());
   const free = settled ? { ...model, supports: withoutSettlement(model.supports) } : model;
-  const base = buildSolveInput3D({ ...free, loads: [] }, [], leftHand);
+  const base = buildSolveInput3D({ ...free, loads: [] }, [], leftHand, { plateCases: false });
   if (typeof base === 'string') return base;
-  const baseSettled = settled ? buildSolveInput3D({ ...model, loads: [] }, [], leftHand) : base;
+  const baseSettled = settled ? buildSolveInput3D({ ...model, loads: [] }, [], leftHand, { plateCases: false }) : base;
   if (typeof baseSettled === 'string') return baseSettled;
   if (!base || !baseSettled) return t('svc.emptyModel');
   const unheld = unheldMomentRefusal3D({ ...base, loads: buildSolverLoads3D(model, model.loads, [], leftHand) });
   if (unheld) return unheld;
   const hasShells = (model.quads?.size ?? 0) > 0 || (model.plates?.size ?? 0) > 0;
-  const caseLoads = caseSolverLoads3D(model, loadCases, includeSelfWeight, leftHand);
+  const caseLoads = caseSolverLoads3D(model, loadCases, includeSelfWeight, leftHand, base);
   // A case's imposed displacements go on the supports of the structure it is solved on, times its
   // factor in a combination solved whole (`case-displacements.ts`).
   const imposedCases = casesWithDisplacements(model.loads);
   const withImposed = (on: SolverInput3D, from: ModelData, factorOf: (caseId: number) => number): SolverInput3D | string => {
     if (imposedCases.size === 0) return on;
-    const b = buildSolveInput3D({ ...from, loads: imposedOf(model.loads, factorOf) }, [], leftHand);
+    const b = buildSolveInput3D({ ...from, loads: imposedOf(model.loads, factorOf) }, [], leftHand, { plateCases: false });
     return b ?? t('svc.emptyModel');
   };
   const run = function* (on: SolverInput3D, loads: SolverLoad3D[]): Generator<SolverInput3D, AnalysisResults3D, Awaited<ReturnType<typeof solveNonlinear3DAsync>>> {
@@ -2877,14 +3237,14 @@ function* nonlinearCombinationSteps(
         const imposedHere = [...imposedCases].some((c) => factorOf(c) !== 0);
         const on = withImposed(baseSettled, model, factorOf);
         if (typeof on === 'string') return on;
-        if (loads.length > 0 || settled || imposedHere) perCombo.set(combo.id, yield* run(on, loads));
+        if (loads.length > 0 || settled || imposedHere) perCombo.set(combo.id, recordSettlementDependency(yield* run(on, loads), false));
         continue;
       }
       const factors = settled ? [...combo.factors, { caseId: SETTLEMENT_CASE_ID, factor: 1 }] : combo.factors;
       const summed = combineResults3D(factors, perCase, model.plates ?? new Map());
       if (!summed) continue;
       if (hasShells) postProcessShellStresses(summed, model.nodes, model.quads ?? new Map(), model.plates ?? new Map(), model.materials);
-      perCombo.set(combo.id, { ...summed, nonlinear: superposedReport(model, factors, perCase, summed) });
+      perCombo.set(combo.id, preserveSettlementDependency(summed, { ...summed, nonlinear: superposedReport(model, factors, perCase, summed) }));
     }
     if (perCombo.size === 0) return t('svc.noLoadsApplied');
     const envelope = computeEnvelope3D([...perCombo.values()]);
@@ -2896,6 +3256,43 @@ function* nonlinearCombinationSteps(
   }
 }
 
+const COMBINATION_PDELTA_ITERATIONS = 30;
+const COMBINATION_PDELTA_TOLERANCE = 1e-6;
+
+function runPDeltaCombinationSteps(steps: ReturnType<typeof pdeltaCombinationSteps>): Bundle3D | string | null {
+  let next = steps.next();
+  while (!next.done) {
+    let response;
+    try {
+      response = solvePDelta3D(next.value, COMBINATION_PDELTA_ITERATIONS, COMBINATION_PDELTA_TOLERANCE);
+    } catch (error) {
+      next = steps.throw(error);
+      continue;
+    }
+    next = steps.next(response);
+  }
+  return next.value;
+}
+
+async function runPDeltaCombinationStepsAsync(
+  steps: ReturnType<typeof pdeltaCombinationSteps>, options: NonlinearSolveOptions,
+): Promise<Bundle3D | string | null> {
+  let next = steps.next();
+  while (!next.done) {
+    checkSolveCancelled(options);
+    let response;
+    try {
+      response = await solvePDelta3DAsync(next.value, COMBINATION_PDELTA_ITERATIONS, COMBINATION_PDELTA_TOLERANCE, pdelta3DInWorker);
+    } catch (error) {
+      next = steps.throw(error);
+      continue;
+    }
+    checkSolveCancelled(options);
+    next = steps.next(response);
+  }
+  return next.value;
+}
+
 /**
  * Combinations solved with P-Delta, each on its own factored loads (`analysis.perCombination`).
  *
@@ -2904,16 +3301,16 @@ function* nonlinearCombinationSteps(
  * forces carry the geometric part, (K + Kg)·u, and whether a second-order equilibrium exists
  * is read from the displacements rather than from the engine's flag (`direct-analysis.ts`).
  */
-function solveCombinations3DPDelta(
+function* pdeltaCombinationSteps(
   model: ModelData,
   loadCases: LoadCase[],
   combinations: LoadCombination[],
   includeSelfWeight: boolean,
   leftHand: boolean,
-): Bundle3D | string | null {
+): Generator<SolverInput3D, Bundle3D | string | null, ReturnType<typeof solvePDelta3D>> {
   const settled = hasSettlement(model.supports.values());
   const free = settled ? { ...model, supports: withoutSettlement(model.supports) } : model;
-  const base = buildSolveInput3D({ ...model, loads: [] }, [], leftHand);
+  const base = buildSolveInput3D({ ...model, loads: [] }, [], leftHand, { plateCases: false });
   if (typeof base === 'string') return base;
   if (!base) return t('svc.emptyModel');
   const imposedCases = casesWithDisplacements(model.loads);
@@ -2935,7 +3332,7 @@ function solveCombinations3DPDelta(
     linear = withIt;
   }
   const hasShells = (model.quads?.size ?? 0) > 0 || (model.plates?.size ?? 0) > 0;
-  const caseLoads = caseSolverLoads3D(model, loadCases, includeSelfWeight, leftHand);
+  const caseLoads = caseSolverLoads3D(model, loadCases, includeSelfWeight, leftHand, base);
   const perCombo = new Map<number, AnalysisResults3D>();
   // No second-order equilibrium at its load: like the direct analysis, it publishes no forces. The
   // engine gives up on such a combination with the first-order results, which would otherwise
@@ -2947,19 +3344,18 @@ function solveCombinations3DPDelta(
       const factorOf = (c: number) => combo.factors.find((f) => f.caseId === c)?.factor ?? 0;
       const imposedHere = [...imposedCases].some((c) => factorOf(c) !== 0);
       if (loads.length === 0 && !settled && !imposedHere) continue;
-      const on = imposedHere ? buildSolveInput3D({ ...model, loads: imposedOf(model.loads, factorOf) }, [], leftHand) : base;
+      const on = imposedHere ? buildSolveInput3D({ ...model, loads: imposedOf(model.loads, factorOf) }, [], leftHand, { plateCases: false }) : base;
       if (!on) return t('svc.emptyModel');
       if (typeof on === 'string') return on;
-      const full = { ...on, loads };
-      const r = solvePDelta3D(full, 30, 1e-6);
+      const r = yield { ...on, loads };
       const amp = amplification(r);
       if (!amp.stable) { unstable.push(combo.id); continue; }
       const results: AnalysisResults3D = { ...r.results, secondOrder: { converged: !!r.converged, iterations: r.iterations ?? 0, stable: amp.stable, b2: amp.b2 } };
       if (hasShells) postProcessShellStresses(results, model.nodes, model.quads ?? new Map(), model.plates ?? new Map(), model.materials);
-      perCombo.set(combo.id, results);
+      perCombo.set(combo.id, recordSettlementDependency(results, false));
     }
   } catch (err: any) {
-    return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', err.message);
+    return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
   }
   if (perCombo.size === 0) return unstable.length > 0 ? t('svc.pdeltaNoneStable') : t('svc.noLoadsApplied');
   const envelope = computeEnvelope3D([...perCombo.values()]);
@@ -3003,23 +3399,85 @@ function superposedReport(
   };
 }
 
+const combinationAccounting = new WeakMap<ReadonlyMap<number, SolverLoad3D[]>, {
+  model: ModelData;
+  input: SolverInput3D;
+  entered: Map<number, Wrench>;
+  authored: WeakSet<SolverLoad3D>;
+  sources: Map<number, CheckedSource3D[]>;
+}>();
+
 /** Each case's solver loads, self-weight in the dead-load cases when asked for. */
 export function caseSolverLoads3D(
-  model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean, leftHand: boolean,
+  model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean, leftHand: boolean, input?: SolverInput3D,
+): Map<number, SolverLoad3D[]> {
+  return assembleCaseLoads3D(model, loadCases, includeSelfWeight, leftHand, input, true);
+}
+
+function assembleCaseLoads3D(
+  model: ModelData, loadCases: LoadCase[], includeSelfWeight: boolean, leftHand: boolean, input: SolverInput3D | undefined,
+  retainFactoredSources: boolean,
 ): Map<number, SolverLoad3D[]> {
   // On the members the solver input has: a variable member's loads are its pieces' (idempotent).
+  requireModelInput(model);
   model = solvableModel(model);
   const caseLoads = new Map<number, SolverLoad3D[]>();
+  input ??= buildSolverInput3D({ ...model, loads: [] }, [], leftHand, { plateCases: false }) ?? undefined;
+  if (!input) return caseLoads;
+  const accounting = loadAccounting3D(model, input, shouldEmbedFlat2DModelIn3D(model), leftHand,
+    plateMeasures(model, input), true);
+  const enteredByCase = loadCaseBatches(model.loads);
+  const entered = new Map<number, Wrench>();
+  const authored = new WeakSet<SolverLoad3D>();
+  const sources = new Map<number, CheckedSource3D[]>();
   for (const lc of loadCases) {
-    const loads = model.loads.filter((l) => (l.data.caseId ?? 1) === lc.id);
-    caseLoads.set(lc.id, buildSolverLoads3D(model, loads, selfWeightFor(model, lc, includeSelfWeight), leftHand));
+    const loads = enteredByCase.get(lc.id) ?? [];
+    const verified: CheckedSource3D[] = [];
+    sources.set(lc.id, verified);
+    const rows = checkedSolverLoads3D(model, input, loads, selfWeightFor(model, lc, includeSelfWeight), leftHand, [lc.id], accounting,
+      retainFactoredSources ? (id, assembled, totals) => {
+        entered.set(id, totals);
+        for (const load of assembled) authored.add(load);
+      } : undefined, retainFactoredSources ? source => verified.push(source) : undefined);
+    caseLoads.set(lc.id, rows);
+    if (!retainFactoredSources) {
+      for (const row of rows) assembledMagnitudes3D.delete(row);
+      accounting.releaseIndependentCase(lc.id);
+    }
   }
+  if (retainFactoredSources) combinationAccounting.set(caseLoads, { model, input, entered, authored, sources });
   return caseLoads;
 }
 
 /** A combination's own factored loads, for an analysis that cannot superpose. */
 export function comboSolverLoads3D(combo: LoadCombination, caseLoads: Map<number, SolverLoad3D[]>): SolverLoad3D[] {
-  return netCombinationFactors(combo.factors).flatMap((f) => (caseLoads.get(f.caseId) ?? []).map((l) => scaleSolverLoad(l, f.factor)));
+  const factors = netCombinationFactors(combo.factors);
+  const audit = combinationAccounting.get(caseLoads);
+  const assembled: SolverLoad3D[] = [];
+  const terms: Array<{ factor: number; totals: Wrench }> = [];
+  const loads = factors.flatMap(({ caseId, factor }) => {
+    const totals = audit?.entered.get(caseId);
+    if (totals) terms.push({ factor, totals });
+    const byOriginal = new Map<SolverLoad3D, SolverLoad3D[]>();
+    const scaledRows = (caseLoads.get(caseId) ?? []).map(load => {
+      const scaled = scaleSolverLoad(load, factor);
+      const rows = byOriginal.get(load);
+      if (rows) rows.push(scaled);
+      else byOriginal.set(load, [scaled]);
+      if (audit?.authored.has(load)) {
+        verifyFactoredSurfaceNode(audit.model, combo.id, combo.name, load, scaled, factor);
+        assembled.push(scaled);
+      }
+      return scaled;
+    });
+    if (audit) for (const source of audit.sources.get(caseId) ?? []) {
+      const rows = source.rows.flatMap(row => byOriginal.get(row) ?? []);
+      accountSource3D(audit.model, audit.input, combo.id, source, factor, rows);
+    }
+    return scaledRows;
+  });
+  if (audit) accountCombination(audit.model, audit.input, combo.id, combo.name, assembled, terms);
+  return loads;
 }
 
 /**
@@ -3037,7 +3495,9 @@ export function scaleSolverLoad(l: SolverLoad3D, f: number): SolverLoad3D {
   // The axial share a nodal load carries for its member (`axial-shares.ts`) is a magnitude too.
   const ax = (l.data as { axialOf?: { elementId: number; end: 'i' | 'j'; p: number } }).axialOf;
   if (ax) data.axialOf = { ...ax, p: ax.p * f };
-  return { ...l, data } as unknown as SolverLoad3D;
+  const scaled = { ...l, data } as unknown as SolverLoad3D;
+  scaleAssembledMagnitudes3D(l, scaled, f);
+  return scaled;
 }
 
 // ─── 3D: Parallel solveCombinations3D (Web Workers) ──────────────
@@ -3058,29 +3518,28 @@ export async function solveCombinations3DParallel(
 ): Promise<Bundle3D | string | null> {
   // Share refusals and finishing with the synchronous entry; native solves yield to workers.
   checkSolveCancelled(options);
-  if (hasNonlinearBehaviour(model)) {
+  if (hasNonlinearBehaviour(model) || model.analysis?.perCombination === 'pdelta') {
     model = snapshotNonlinearModel(model);
     loadCases = plainDeepCopy(loadCases);
     combinations = plainDeepCopy(combinations);
     spectral = spectral && snapshotMap(spectral);
   }
-  const refused = missingCombinationCaseRefusal(loadCases.map(({ id }) => id), combinations)
-    ?? orphanLoadRefusal(model) ?? imposedRefusal(model);
+  const refused = combinationPreflight3D(model, loadCases, combinations);
   if (refused) return refused;
-  model = withCaseEffects(model, loadCases, { includeSelfWeight, leftHand });
-  const solving = casesToSolve(loadCases, combinations);
-  const magnitude = magnitudeRefusal3D(model, combinations, loadCases);
-  if (magnitude) return magnitude;
-  const resolved = resolveCombinationFactors(combinations);
-  if (typeof resolved === 'string') return resolved;
   try {
+    const prepared = resolveCombinationModel3D(model, loadCases, combinations, includeSelfWeight, leftHand);
+    if (typeof prepared === 'string') return prepared;
+    const { solving, resolved } = prepared;
+    model = prepared.model;
     const active = solvableModel(model);
     let solved;
     if (hasNonlinearBehaviour(active)) {
       solved = await solveCombinations3DNonlinearAsync([active, solving, resolved, includeSelfWeight, leftHand], options);
     } else {
       const plan = combinationsPlan3D(active, solving, resolved, includeSelfWeight, leftHand);
-      solved = 'done' in plan ? plan.done : plan.finish(await solveCombinations3DParallelCore(plan.forces, solving, resolved, includeSelfWeight, leftHand));
+      solved = 'done' in plan ? plan.done
+        : 'pdelta' in plan ? await runPDeltaCombinationStepsAsync(plan.pdelta, options)
+        : plan.finish(await solveCombinations3DParallelCore(plan.forces, solving, resolved, includeSelfWeight, leftHand));
     }
     checkSolveCancelled(options);
     return finishBundle(withDeclaredInactiveBundle(solved, model), loadCases, resolved, magnitudeOptions(model), spectral);
@@ -3100,18 +3559,11 @@ async function solveCombinations3DParallelCore(
   includeSelfWeight = false,
   leftHand = false,
 ): Promise<Bundle3D | string | null> {
-  if (model.nodes.size < 2 || !hasLoadCarrying3D(model)) return t('svc.needNodesAndElements');
-  if (model.supports.size < 1) return t('svc.needSupport');
-  if (combinations.length === 0) return t('svc.needCombination');
-
+  const prepared = linearCombinationLoads3D(model, loadCases, combinations, includeSelfWeight, leftHand);
+  if (typeof prepared === 'string') return prepared;
+  const { baseInput, caseLoads } = prepared;
+  const solveStep = captureSolveSteps?.();
   const hasShells = (model.quads?.size ?? 0) > 0 || (model.plates?.size ?? 0) > 0;
-
-  // Build base solver input once (structural data without loads)
-  const baseInput = buildSolveInput3D({ ...model, loads: [] }, [], leftHand);
-  if (!baseInput) return t('svc.emptyModel');
-  if (typeof baseInput === 'string') return baseInput;
-  const unheld = unheldMomentRefusal3D({ ...baseInput, loads: buildSolverLoads3D(model, model.loads, false, leftHand) });
-  if (unheld) return unheld;
 
   // Plain-object wire form of the base structure (shared across all cases).
   // Built straight from the Maps — the old JSON.parse(serializeInput3D(...))
@@ -3122,15 +3574,11 @@ async function solveCombinations3DParallelCore(
   // no JSON.stringify per case)
   const caseInputs: Array<{ caseId: number; caseName: string; input: Record<string, any> }> = [];
 
-  for (const lc of loadCases) {
-    const caseLoads = model.loads.filter(l => (l.data.caseId ?? 1) === lc.id);
-    const loads = buildSolverLoads3D(model, caseLoads, selfWeightFor(model, lc, includeSelfWeight), leftHand);
+  for (const [caseId, loads] of caseLoads) {
     // Create full solver input with this case's loads
     const fullInput = { ...baseWire, loads };
-    caseInputs.push({ caseId: lc.id, caseName: lc.name, input: fullInput });
+    caseInputs.push({ caseId, caseName: loadCases.find(c => c.id === caseId)!.name, input: fullInput });
   }
-
-  if (caseInputs.length === 0) return t('svc.noLoadsApplied');
 
   // Try parallel solving via Web Workers
   try {
@@ -3141,22 +3589,24 @@ async function solveCombinations3DParallelCore(
     }
 
     const t0 = performance.now();
-    const caseResults = await solveParallel(
-      caseInputs.map(c => ({ id: c.caseId, input: c.input })),
-    );
+    const workerBase = finiteObjectWire(baseWire);
+    const caseResults = await solveParallel(caseInputs.map(c => ({
+      id: c.caseId,
+      input: { ...workerBase, loads: finiteObjectWire(c.input.loads, 'loads') },
+    })));
     const tSolve = performance.now() - t0;
 
     // Collect results (already plain objects — no JSON.parse) and build per-case map
     const perCase = new Map<number, AnalysisResults3D>();
-    for (const ci of caseInputs) {
+    if (hasShells && solveStep) await solveStep('shells', 0, caseInputs.length);
+    for (const [k, ci] of caseInputs.entries()) {
       const result: AnalysisResults3D | undefined = caseResults.get(ci.caseId);
-      if (!result) continue;
+      if (!result) return t('svc.errorInCase3d').replace('{n}', ci.caseName).replace('{err}', t('pro.noResults'));
       const mech = excitedMechanism3D(result);
       if (mech) return t('svc.errorInCase3d').replace('{n}', loadCases.find((c) => c.id === ci.caseId)?.name ?? String(ci.caseId)).replace('{err}', mech);
-      if (hasShells) {
-        postProcessShellStresses(result, model.nodes, model.quads ?? new Map(), model.plates ?? new Map(), model.materials);
-      }
+      if (hasShells) postProcessShellStresses(result, model.nodes, model.quads ?? new Map(), model.plates ?? new Map(), model.materials);
       perCase.set(ci.caseId, result);
+      if (hasShells && solveStep) await solveStep('shells', k + 1, caseInputs.length);
     }
 
     const missing = missingCombinationCaseRefusal(perCase.keys(), combinations);
@@ -3165,6 +3615,7 @@ async function solveCombinations3DParallelCore(
 
     const t1 = performance.now();
     const perCombo = new Map<number, AnalysisResults3D>();
+    if (solveStep) await solveStep('combine', 0, combinations.length);
     const factors = combinations.map(combo => combo.factors.map(f => ({ caseId: f.caseId, factor: f.factor })));
     const fused = !hasShells && new Set(combinations.map(combo => combo.id)).size === combinations.length
       ? combineResultsEnvelope3D(factors, perCase, model.plates ?? new Map())
@@ -3178,8 +3629,10 @@ async function solveCombinations3DParallelCore(
         }
         perCombo.set(combo.id, combined);
       }
+      if (solveStep) await solveStep('combine', index + 1, combinations.length);
     }
 
+    if (solveStep) await solveStep('envelope');
     const envelope = fused ? fused.envelope : computeEnvelope3D([...perCombo.values()]);
     if (!envelope) return t('svc.envelopeError3d');
     if (hasShells) enrichComboShellStresses(perCase, perCombo, envelope.maxAbsResults3D, combinations, model.plates ?? new Map());
@@ -3188,6 +3641,7 @@ async function solveCombinations3DParallelCore(
      * (the solve is deterministic), combined by the engine's own `combine_results_3d`, as the
      * multi-case solve combines them.
      */
+    const caseNames = new Map([...perCase.keys()].map((id) => [id, `case#${id}`]));
     certifiableMultiCase(perCase, perCombo, {
       dim: '3d',
       wire: () => ({
@@ -3195,20 +3649,21 @@ async function solveCombinations3DParallelCore(
         loadCases: caseInputs.filter((c) => perCase.has(c.caseId)).map((c) => ({ name: `case#${c.caseId}`, loads: c.input.loads })),
         combinations: combinations.filter((c) => perCombo.has(c.id)).map((c) => ({
           name: `combo#${c.id}`,
-          factors: c.factors.filter((x) => perCase.has(x.caseId)).reduce<Record<string, number>>((f, x) => ({ ...f, [`case#${x.caseId}`]: (f[`case#${x.caseId}`] ?? 0) + x.factor }), {}),
+          factors: namedCombinationFactors(c.factors, caseNames),
         })),
       }),
-      caseNames: new Map([...perCase.keys()].map((id) => [id, `case#${id}`])),
+      caseNames,
       comboNames: new Map(combinations.filter((c) => perCombo.has(c.id)).map((c) => [c.id, `combo#${c.id}`])),
     });
 
     const tPost = performance.now() - t1;
     console.log(`[solveCombinations3D parallel] Solve: ${tSolve.toFixed(0)} ms | Combine+envelope: ${tPost.toFixed(0)} ms | Cases: ${perCase.size} | Combos: ${perCombo.size} | Workers: ${Math.min(caseInputs.length, navigator.hardwareConcurrency ?? 4)}`);
 
+    if (solveStep) await solveStep('checks');
     return pruneComboBundle3D({ perCase, perCombo, envelope }, model);
   } catch (err: any) {
     // Fallback to synchronous solving if workers fail
     console.warn('Parallel solve failed, falling back to sequential:', err.message);
-    return solveCombinations3DCore(model, loadCases, combinations, includeSelfWeight, leftHand);
+    return solveCombinations3DCore(model, loadCases, combinations, includeSelfWeight, leftHand, prepared);
   }
 }

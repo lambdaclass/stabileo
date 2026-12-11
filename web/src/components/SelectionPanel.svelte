@@ -23,30 +23,13 @@
   import { viewState, visibleModel } from '../lib/store/view-state.svelte';
   import { selectWalkItem, type WalkKind } from '../lib/actions/selection-walk';
   import { t, tp, inSentence } from '../lib/i18n';
+  import { SELECT_KINDS, selectKindsFor } from '../lib/model/select-kinds';
+  import BuildingSelection from './pro/building/BuildingSelection.svelte';
 
-  /**
-   * Section stress is deliberately absent: it is not a kind of thing to
-   * select, it is an analysis, reached from Advanced where it belongs.
-   */
-  const ALL_MODES = [
-    { id: 'elements', key: 'float.selectElements', hint: 'float.selectElementsHint' },
-    { id: 'nodes', key: 'float.selectNodes', hint: 'float.selectNodesHint' },
-    { id: 'shells', key: 'float.selectShells', hint: 'float.selectShellsHint' },
-    { id: 'supports', key: 'float.selectSupports', hint: 'float.selectSupportsHint' },
-    { id: 'loads', key: 'float.selectLoads', hint: 'float.selectLoadsHint' },
-  ] as const;
-
-  /*
-   * Shells only where shells exist.
-   *
-   * Basic has no plates, so offering "select plates" there is a control for
-   * something the mode cannot contain. Driven by the MODE rather than by
-   * whether the model happens to have one yet: a kind you cannot select until
-   * you have drawn one is a chicken-and-egg, and PRO is where plates live.
-   */
-  const MODES = $derived(
-    uiStore.appMode === 'pro' ? ALL_MODES : ALL_MODES.filter((m) => m.id !== 'shells'),
-  );
+  /* Section stress is not a kind of thing to select but an analysis, reached from Advanced. */
+  const MODES = $derived(selectKindsFor(uiStore.appMode === 'pro'));
+  const ALL_MODES = SELECT_KINDS;
+  const allOn = $derived(uiStore.allKindsOn(MODES.map((m) => m.id)));
 
   const KIND_LABEL = Object.fromEntries(ALL_MODES.map((m) => [m.id, m.key])) as Record<string, string>;
 
@@ -294,20 +277,26 @@
 </script>
 
 <div class="sel-panel">
-  <!--
-    Off by default, and the default is the point: with one kind active a click
-    on a node that carries a support and a load has exactly one meaning. Multi
-    trades that certainty for reach, which is worth it for a drag and confusing
-    as a permanent setting.
-  -->
-  <label class="sel-multi">
-    <input
-      type="checkbox"
-      bind:checked={uiStore.multiKindSelect}
-      data-testid="multi-kind"
-    />
-    <span>{t('selection.multi')}</span>
-  </label>
+  {#if uiStore.analysisMode === 'pro'}<BuildingSelection />{/if}
+  <div class="sel-top">
+    <label class="sel-multi">
+      <input
+        type="checkbox"
+        class="sel-switch"
+        bind:checked={uiStore.multiKindSelect}
+        data-testid="multi-kind"
+      />
+      <span>{t('selection.multiShort')}</span>
+    </label>
+    <button
+      class="sel-all"
+      class:on={allOn}
+      aria-pressed={allOn}
+      title={t('selection.allTip')}
+      onclick={() => uiStore.toggleAllKinds(MODES.map((m) => m.id))}
+      data-testid="select-all-kinds"
+    >{t('selection.all')}</button>
+  </div>
   <p class="sel-intro">{uiStore.multiKindSelect ? t('selection.multiHelp') : t('selection.intro')}</p>
 
   <!--
@@ -334,7 +323,7 @@
         data-testid={`select-mode-${m.id}`}
       >
         <span class="sel-name">
-          {#if uiStore.multiKindSelect}<span class="sel-tick" aria-hidden="true">{on ? '☑' : '☐'}</span>{/if}
+          {#if uiStore.multiKindSelect}<span class="sel-tick" class:on aria-hidden="true"></span>{/if}
           {t(m.key)}
         </span>
         <span class="sel-hint">{t(m.hint)}</span>
@@ -486,17 +475,79 @@
   .sel-byid-note { font-size: 0.68rem; color: var(--st-warn); margin: 0; }
 
 
-  .sel-multi {
+  .sel-top {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     margin-bottom: 8px;
+  }
+
+  .sel-multi {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 0.74rem;
-    color: var(--st-text);
+    color: var(--st-text-2);
     cursor: pointer;
   }
 
-  .sel-tick { color: var(--st-accent); margin-right: 2px; }
+  .sel-switch {
+    appearance: none;
+    flex: none;
+    position: relative;
+    width: 28px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 999px;
+    background: var(--st-surface-3);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .sel-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--st-text-3);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .sel-switch:checked { background: var(--st-selected-bg); border-color: var(--st-accent); }
+  .sel-switch:checked::after { transform: translateX(12px); background: var(--st-accent); }
+  .sel-switch:focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
+  .sel-multi:has(.sel-switch:checked) { color: var(--st-text); }
+
+  .sel-all {
+    flex: none;
+    padding: 3px 12px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: var(--st-radius);
+    background: var(--st-surface-2);
+    color: var(--st-text-2);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sel-all:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .sel-all.on { background: var(--st-selected-bg); border-color: var(--st-accent); color: var(--st-accent); }
+
+  .sel-tick {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    vertical-align: -1px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 2px;
+    background: var(--st-surface);
+  }
+  .sel-tick.on { background: var(--st-accent); border-color: var(--st-accent); box-shadow: inset 0 0 0 2px var(--st-surface-2); }
 
   .sel-intro,
   .sel-note {
@@ -541,5 +592,5 @@
   .sel-scope { display: flex; align-items: center; gap: 4px; margin: 6px 0 0; font-size: 0.72rem; color: var(--st-text-3); }
   .sel-scope-label { margin-right: 4px; }
   .sel-scope button { padding: 2px 8px; background: none; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); color: var(--st-text-2); font: inherit; cursor: pointer; }
-  .sel-scope button.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .sel-scope button.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
 </style>

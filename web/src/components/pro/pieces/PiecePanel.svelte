@@ -32,6 +32,10 @@
     if (!arc) return;
     const r = remakeArc(arc.id, { segments });
     if (!r) return;
+    if (r.error) {
+      message = r.error;
+      return;
+    }
     uiStore.selectElements(r.members);
     message = tp('pieces.remade', { n: r.members.length }) + (r.droppedLoads ? ' ' + tp('pieces.droppedLoads', { n: r.droppedLoads }) : '') + (r.keptNodes ? ' ' + tp('pieces.keptNodes', { n: r.keptNodes }) : '');
   }
@@ -103,7 +107,7 @@
   .pc-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .pc-block { display: flex; flex-direction: column; gap: 4px; }
   .pc-label { font-weight: 600; }
-  input[type='number'], select, .pc :global(input.pc-num) { width: 60px; padding: 2px 5px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
+  input[type='number'], select, .pc :global(input.pc-num) { width: 60px; padding: 2px 5px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
   select { width: auto; }
   .pc-btn { align-self: flex-start; padding: 3px 9px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
   .pc-btn:disabled { opacity: 0.5; cursor: default; }

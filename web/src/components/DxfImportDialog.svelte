@@ -17,14 +17,11 @@
   let fileName = $state('');
 
   $effect(() => {
-    if (!file) {
-      parseResult = null;
-      mappingResult = null;
-      error = null;
-      fileName = '';
-      return;
-    }
-    fileName = file.name;
+    parseResult = null;
+    mappingResult = null;
+    error = null;
+    fileName = file?.name ?? '';
+    if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
@@ -41,6 +38,7 @@
       error = t('dxf.readError');
     };
     reader.readAsText(file);
+    return () => reader.abort();
   });
 
   function remapModel() {
@@ -458,13 +456,12 @@
   }
 
   .btn-primary {
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     color: var(--st-text-on-accent);
-    color: white;
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .btn-primary:disabled {
@@ -480,6 +477,6 @@
 
   .btn-secondary:hover {
     background: var(--st-hair-strong);
-    color: white;
+    color: var(--st-text);
   }
 </style>

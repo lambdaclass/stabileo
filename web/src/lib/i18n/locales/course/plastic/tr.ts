@@ -1,3 +1,4 @@
+import { axialPlasticWork } from './axial-work';
 import type { Translations } from '../../../types';
 
 const words: Translations = {
@@ -80,18 +81,18 @@ const words: Translations = {
   'course.plastic.kin.midLoad': 'yükün ortası',
   'course.plastic.kin.positionTitle': 'Yayılı yük altında mafsalın konumu',
   'course.plastic.kin.positionLead': 'Yayılı yük altında mafsalın nerede oluşacağı önceden bilinmez. Yükün ortasından başlanır, momentler çizilir ve mafsal momentin en büyük olduğu noktaya taşınır; bu, mafsal yerinde kalana kadar sürer.',
-  'course.plastic.kin.positionWhy': 'Bu, dλ/dx = 0 koşuluna eşdeğerdir: aranan noktada kesme kuvveti sıfırdır ve moment Mp değerine eşittir.',
+  'course.plastic.kin.positionWhy': 'Aranan nokta açıklığın düzgün bir iç noktasıysa bu, dλ/dx = 0 koşuluna eşdeğerdir: orada kesme kuvveti sıfırdır ve |M| = Mp olur. Nokta tekil bir yükün üstüne düşerse kesme kuvveti orada sıfır olmadan sıçramayla işaret değiştirir.',
   'course.plastic.kin.checkLead': 'En küçük λ için momentler çizilir: mafsallarda işaretiyle Mp, diğer yerlerde dengenin verdiği değerler. |M| hiçbir yerde Mp değerini aşmıyorsa mekanizma göçme mekanizmasıdır.',
 
   'course.plastic.st.s1': 'Hiperstatiklik ve kritik kesitler',
   'course.plastic.st.s2': 'Denge denklemleri',
-  'course.plastic.st.s3': 'İlk uygun dağılım',
+  'course.plastic.st.s3': "İlk akma yükünün tahmini",
   'course.plastic.st.s4': 'Deneme dağılımları',
   'course.plastic.st.s5': 'Göçme yükü',
   'course.plastic.st.eqLead': 'Kritik kesitlerin {n} momenti arasında {m} bağımsız denge denklemi vardır. Bunlar virtüel iş ile, her temel mekanizma için bir tane olarak yazılır.',
   'course.plastic.st.eqWhy': 'Virtüel iş ilkesi, göçme anında olsun olmasın, dengedeki her dağılım için geçerlidir: bu yüzden bunlar denge denklemleridir ve tüm denemelerde kullanılır.',
   'course.plastic.st.eqCount': '{unknowns} bilinmeyen (momentler ve λ) ve {m} denklem kalır: {free} değerin sabitlenmesi gerekir. Bunlar, bir mekanizmanın oluştuğu kesitlerde Mp kabul edilerek sabitlenir.',
-  'course.plastic.st.elasticLead': 'İlk kesit Mp değerine ulaşana kadar ölçeklenen elastik çözüm dengededir ve hiçbir yerde Mp değerini aşmaz. Statik teoreme göre λ değeri bir alt sınırdır.',
+  'course.plastic.st.elasticLead': "S, örneklenen kesitler kümesidir. Tahmini ilk akma yükü ancak dengedeki moment alanı uçlarda, tüm iç ekstremumlarda ve her süreksizliğin iki yanında Mp sınırını aşmıyorsa alt sınır verir. |M| ≤ Mp.",
   'course.plastic.st.firstYield': 'İlk akma',
   'course.plastic.st.elasticWhy': 'Bu, artımsal hesabın ilk adımıdır. Hiperstatik bir yapıda yük artmaya devam edebilir: her mafsaldan sonra momentler yeniden dağılır ve elastik dağılım artık geçerli olmaz. İzostatik bir yapıda ilk mafsal zaten bir mekanizma oluşturur.',
   'course.plastic.st.trialLead': 'Bir mekanizmanın kesitlerinde uygun işaretle Mp kabul edilir; denge denklemleri λ ve diğer momentleri verir. Sonra |M| ≤ Mp kontrol edilir.',
@@ -105,7 +106,7 @@ const words: Translations = {
   'course.plastic.st.upper': 'Üst sınır',
   'course.plastic.st.boundsCaption': 'Her deneme λc değerini bir alt ve bir üst sınır arasına alır.',
   'course.plastic.st.result': 'İki sınır çakışır: λc = {lambda}.',
-  'course.plastic.st.unfinished': 'Denemeler kendiliğinden kapanmadı; tüm mekanizmalar üzerindeki en küçük değer λc = {lambda} verir.',
+  'course.plastic.st.unfinished': 'Denemeler kapanmadı. İncelenen mekanizmalar bir üst sınır verir: λc ≤ {lambda}.',
 
   'course.plastic.whatIsIt': 'Arkasında ne var?',
   'course.plastic.rotationTitle': 'Bu adıma kadar mafsalda biriken plastik dönme',
@@ -114,16 +115,17 @@ const words: Translations = {
 
   'course.plastic.trace.title': 'Bu adımda ne oluyor',
   'course.plastic.trace.summary': 'Adım {k}: Δλ = {dl} → λ = {lambda}',
-  'course.plastic.trace.help': 'Artımsal yöntem (olaydan olaya). İki mafsal arasında yapı doğrusaldır: λ = 1 için çözülür ve her kesit birim λ başına momentini, m, biriktirir. Bir kesiti Mp değerine götüren artım, |M + Δλ·m| = Mp koşulunu sağlayan en küçük Δλ > 0 değeridir: m, M ile aynı işaretliyse (Mp − |M|)/|m|, zıt işaretliyse (Mp + |M|)/|m|. En küçüğü bir sonraki olayı belirler: oraya Mp değerini koruyan ve serbestçe dönen bir mafsal konur ve yapının bir hiperstatik bilinmeyeni azalır. Bu, yapı bir mekanizma olana kadar tekrarlanır.',
+  'course.plastic.trace.help': "Artımsal yöntem (olaydan olaya). İki mafsal arasında yapı doğrusaldır: λ = 1 için çözülür ve her kesit birim λ başına momentini, m, biriktirir. Bir kesiti Mp değerine götüren artım, |M + Δλ·m| = Mp koşulunu sağlayan en küçük Δλ > 0 değeridir: m, M ile aynı işaretliyse (Mp − |M|)/|m|, zıt işaretliyse (Mp + |M|)/|m|. Örneklenen kesitlerdeki pozitif eğilme artımlarını tüm çubukların eksenel akma artımlarıyla (|N + Δλ·n| = Np) karşılaştırın. En küçük pozitif artım belirleyicidir.",
   'course.plastic.trace.solve': 'Daha önce oluşmuş {n} mafsalı olan mevcut yapı, λ = 1 için yüklerle çözülür: bu, her kesitte birim λ başına m momentini verir.',
   'course.plastic.trace.event': 'Mp değerine ilk ulaşan kesit {member} çubuğunda, x = {x}: m = {m}, biriken M = {M}, Mp = {mp}.',
   'course.plastic.trace.eventAxial': 'Np değerine ilk ulaşan {member} çubuğu: birim λ başına n = {n}, biriken N = {N}, Np = {np}.',
   'course.plastic.trace.min': 'Bu, tüm kesitler arasındaki en küçük Δλ değeridir: diğerleri henüz ulaşmıyor.',
   'course.plastic.trace.update': 'λ = {before} + {dl} = {after}. İç kuvvetler ve yer değiştirmeler bu çözümün Δλ katı eklenerek birikir.',
+  "course.plastic.trace.moved": "{member} çubuğundaki {i} mafsalı x = {from} konumundan |M| değerinin en büyük olduğu x = {to} konumuna kayar. Burada |M| = Mp olur. Düzgün bir tepede kesme sıfırdır, tekil yükte işaret değiştirebilir. Önceki kesit plastik dönmesini korur.",
   'course.plastic.trace.hinge': '{i} numaralı mafsal {member} çubuğuna, x = {x} konumuna konur: orada moment Mp değerinde kalır ve kesit serbestçe döner.',
   'course.plastic.trace.yield': '{member} çubuğu akar ({i} numaralı mafsal): Np değerini korur ve artık rijitlik katmaz.',
-  'course.plastic.trace.collapse': 'Bu mafsalla yapı bir mekanizmadır: λc = {lambda}.',
-  'course.plastic.trace.noMechanism': 'Başka hiçbir kesit Mp değerine ulaşamıyor: yapı bu yükler altında mekanizma oluşturmuyor.',
+  'course.plastic.trace.collapse': "Ayrık yapı bir mekanizma oluşturur. Tahmini göçme yük çarpanı λ ≈ {lambda}.",
+  'course.plastic.trace.noMechanism': "Ayrık modelde bu yükler altında başka eğilme (Mp) veya eksenel akma (Np) olayı bulunamadı.",
   'course.plastic.trace.next': 'Yeni mafsalla yapının bir hiperstatik bilinmeyeni azalır ve sonraki adım yapıyı bu şekilde çözer.',
 
   'course.plastic.curve.title': 'λ–yer değiştirme diyagramı',
@@ -143,10 +145,10 @@ const words: Translations = {
   'course.plastic.mech.show': 'Mekanizmayı çiz',
   'course.plastic.mech.hide': 'Momentlere dön',
   'course.plastic.mech.manyDof': 'Mafsallar {k} serbestlik derecesi bırakıyor; yüklerin en çok iş yaptığı hareket çizilir.',
-  'course.plastic.mech.axialNote': 'Bazı çubuklar eksenel kuvvetle aktı: onların Np·Δ işi de denkleme girer; denklem burada yazılmıyor.',
+  'course.plastic.mech.axialNote': `Bazı çubuklar eksenel kuvvetle aktı: onların ${axialPlasticWork} işi de denkleme girer; denklem burada yazılmıyor.`,
   'course.plastic.mech.vwLead': 'Bu mekanizmayla virtüel iş:',
-  'course.plastic.mech.vwAgree': 'Adım adım hesap λc = {lambda} verdi.',
-  'course.plastic.mech.vwDiffer': 'Uyuşmuyorlar: şekildeki mekanizma adım adım hesabın ulaştığı mekanizma değil. λc değerini kullanmadan önce modeli kontrol edin.',
+  'course.plastic.mech.vwAgree': "Adım adım hesap λ ≈ {lambda} verdi.",
+  'course.plastic.mech.vwDiffer': 'Uyuşmuyorlar: iki kontrol birbiriyle çelişiyor. λc değerini kullanmadan önce mafsal konumlarını ve iç ile dış işi kontrol edin.',
 
   'course.plastic.user.title': 'Bir mekanizma önerin',
   'course.plastic.user.help': 'GH + 1 mafsal, mafsallar bağımsız serbestlikler olduğu sürece tam mekanizmanın sayısıdır: o zaman hiperstatik bilinmeyen kalmaz ve momentler yalnızca dengeden çıkar. Bir mekanizma kısmi (yerel) de olabilir: yapının bir bölümünü hareket ettirirken başka yerde hiperstatik bilinmeyenler kalır, bu yüzden denge tek başına bütün momentleri vermez. Bir mafsal kümesinin tam, kısmi ya da birden fazla serbestlik dereceli olması yalnızca sayıya değil, hangi serbestliklerin bağımsız olduğuna, kaç hiperstatik bilinmeyen kaldığına ve mekanizmanın boyutuna bağlıdır. Virtüel işle her mekanizma bir üst sınır olan bir λ verir (kinematik teorem). Bu λ için momentler hiçbir yerde Mp değerini aşmıyorsa λ aynı zamanda bir alt sınırdır (statik teorem) ve dolayısıyla göçme yüküdür (teklik).',
@@ -174,12 +176,13 @@ const words: Translations = {
   'course.plastic.user.type.overcomplete': 'Fazla mafsallı mekanizma: {n} mafsal, GH + 1 = {need} değerinden fazla.',
   'course.plastic.user.admissible': 'Momentler hiçbir yerde Mp değerini aşmıyor: λ = {lambda} göçme yüküdür (teklik teoremi).',
   'course.plastic.user.exceeds': 'M, {member} çubuğunda x = {x} konumunda Mp değerini aşıyor: |M| = {M} > Mp = {mp}. λ = {lambda} bir üst sınır, λ / maks(|M|/Mp) = {lower} bir alt sınırdır.',
-  'course.plastic.user.compare': 'Adım adım hesap λc = {lambda} verdi (fark %{diff}).',
+  'course.plastic.user.compare': "Adım adım hesap λ ≈ {lambda} verdi (fark %{diff}).",
   'course.plastic.user.showLabel': 'Ne çizilsin',
   'course.plastic.user.showMech': 'Mekanizma',
   'course.plastic.user.showMoments': 'Momentler',
   'course.plastic.closed': 'kapandı',
   'course.plastic.closedTitle': 'Mafsal λ = {lambda} değerinde yükünü bıraktı ve yeniden rijit oldu.',
+  "course.plastic.limitOnly": "Adım adım analiz λ = {history} değerinde biter. Limit analizi göçme yük katsayısını λc = {lambda} olarak verir. İzlenen mafsal konumları yaklaşıktır.",
   'course.plastic.unresolved': 'Analiz, sahte bir mekanizmadan ayıramadığı bir mekanizmada durdu (yükünü bırakacak mafsallar): bu λ durduğu yerdir, doğrulanmış bir göçme yükü değildir.',
 };
 

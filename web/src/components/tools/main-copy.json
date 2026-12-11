@@ -29,9 +29,49 @@
     "tools.lead": "Kirişler, kolonlar, çerçeveler, kafes sistemler, tesir çizgileri ve doğal frekanslar; üretimdeki Stabileo motoruyla çözülür ve klasik formüllerle karşılaştırılır.",
     "tools.indexAssumptions": "Doğrusal elastik, küçük yer değiştirmeler, prizmatik Euler–Bernoulli elemanları; kafes çubukları yalnız eksenel kuvvet taşır. SI birimleri. Öz ağırlık hariçtir. Her araç kendi varsayımlarını, işaret kuralını ve klasik referansını belirtir. Yönetmelik tasarım kontrolü değildir."
   },
+  "it": {
+    "tools.index": "Calcolatori di ingegneria gratuiti",
+    "tools.lead": "Travi, pilastri, telai, travature reticolari, linee d’influenza e frequenze proprie, risolti con il motore di produzione di Stabileo e confrontati con le formule classiche.",
+    "tools.indexAssumptions": "Elastico lineare, piccoli spostamenti, aste prismatiche di Eulero–Bernoulli; le aste reticolari portano solo sforzo normale. Unità SI. Peso proprio escluso. Ogni strumento dichiara le proprie ipotesi, la convenzione dei segni e il riferimento classico. Non è una verifica di progetto secondo norma."
+  },
+  "ru": {
+    "tools.index": "Бесплатные инженерные калькуляторы",
+    "tools.lead": "Балки, колонны, рамы, фермы, линии влияния и собственные частоты, рассчитанные производственным ядром Stabileo и сопоставленные с классическими формулами.",
+    "tools.indexAssumptions": "Линейно-упругий расчёт, малые перемещения, призматические стержни Эйлера–Бернулли; стержни ферм воспринимают только продольную силу. Единицы СИ. Собственный вес не учитывается. Каждый инструмент указывает свои допущения, правило знаков и классический эталон. Не проверка по нормам."
+  },
+  "id": {
+    "tools.index": "Kalkulator rekayasa gratis",
+    "tools.lead": "Balok, kolom, portal, rangka batang, garis pengaruh, dan frekuensi alami, diselesaikan dengan mesin produksi Stabileo dan dibandingkan dengan rumus klasik.",
+    "tools.indexAssumptions": "Elastis linier, perpindahan kecil, batang Euler–Bernoulli prismatik; batang rangka batang hanya memikul gaya aksial. Satuan SI. Berat sendiri tidak diperhitungkan. Setiap alat menyatakan asumsi, konvensi tanda, dan referensi klasiknya sendiri. Bukan pemeriksaan desain menurut peraturan."
+  },
+  "ja": {
+    "tools.index": "無料の工学計算ツール",
+    "tools.lead": "梁、柱、骨組、トラス、影響線、固有振動数を、実運用の Stabileo エンジンで解析し、古典的な式と比較します。",
+    "tools.indexAssumptions": "線形弾性、微小変位、断面一様の Euler–Bernoulli 部材で、トラスの棒は軸力のみを負担します。SI 単位。自重は除きます。各ツールに、固有の仮定、符号規約、古典的な参照を示しています。基準に基づく設計の検定ではありません。"
+  },
+  "vi": {
+    "tools.index": "Máy tính kỹ thuật miễn phí",
+    "tools.lead": "Dầm, cột, khung, giàn, đường ảnh hưởng và tần số riêng, được giải bằng bộ giải Stabileo dùng trong sản xuất và so sánh với các công thức cổ điển.",
+    "tools.indexAssumptions": "Đàn hồi tuyến tính, chuyển vị nhỏ, thanh Euler–Bernoulli lăng trụ; thanh giàn chỉ chịu lực dọc. Đơn vị SI. Không tính trọng lượng bản thân. Mỗi công cụ nêu giả thiết, quy ước dấu và tham chiếu cổ điển của riêng nó. Không phải kiểm tra thiết kế theo tiêu chuẩn."
+  },
+  "ko": {
+    "tools.index": "무료 엔지니어링 계산기",
+    "tools.lead": "보, 기둥, 골조, 트러스, 영향선, 고유진동수를 실무용 Stabileo 엔진으로 해석하고 고전 공식과 비교합니다.",
+    "tools.indexAssumptions": "선형 탄성, 미소 변위, 균일 단면 Euler–Bernoulli 부재이며, 트러스 부재는 축력만 부담합니다. SI 단위. 자중은 제외합니다. 각 도구는 자체 가정, 부호 규약, 고전 참조값을 명시합니다. 설계기준에 따른 설계 검토가 아닙니다."
+  },
+  "pl": {
+    "tools.index": "Darmowe kalkulatory inżynierskie",
+    "tools.lead": "Belki, słupy, ramy, kratownice, linie wpływu i częstotliwości drgań własnych, obliczane produkcyjnym silnikiem Stabileo i porównywane ze wzorami klasycznymi.",
+    "tools.indexAssumptions": "Model liniowo-sprężysty, małe przemieszczenia, pryzmatyczne pręty Eulera–Bernoulliego; pręty kratownic przenoszą wyłącznie siłę podłużną. Jednostki SI. Ciężar własny pominięty. Każde narzędzie podaje własne założenia, konwencję znaków i odniesienie klasyczne. To nie jest sprawdzenie normowe."
+  },
   "zh": {
     "tools.index": "免费工程计算器",
     "tools.lead": "梁、柱、框架、桁架、影响线和自振频率，由 Stabileo 生产版计算引擎求解，并与经典公式对比。",
     "tools.indexAssumptions": "线弹性、小位移、等截面 Euler–Bernoulli 杆件；桁架杆只承受轴力。采用国际单位制（SI）。不计自重。每个工具都会说明各自的假定、符号约定和经典参考解。不是规范设计验算。"
+  },
+  "nl": {
+    "tools.index": "Gratis rekentools voor constructeurs",
+    "tools.lead": "Liggers, kolommen, raamwerken, vakwerken, invloedslijnen en eigenfrequenties, berekend met de productie-engine van Stabileo en vergeleken met klassieke formules.",
+    "tools.indexAssumptions": "Lineair elastisch, kleine verplaatsingen, prismatische Euler–Bernoulli-staven; vakwerkstaven nemen alleen normaalkracht op. SI-eenheden. Eigen gewicht uitgesloten. Elke tool vermeldt zijn eigen aannamen, tekenafspraak en klassieke referentie. Geen normtoetsing."
   }
 }

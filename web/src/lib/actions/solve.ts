@@ -17,7 +17,7 @@
 import { uiStore, resultsStore, modelStore } from '../store';
 import { t } from '../i18n';
 import { hasInvalid2DDisplacements } from '../geometry/coordinate-system';
-import { reportModelDiagnostics } from '../engine/solve-diagnostics';
+import { reportModelDiagnostics, toolbarSolveNotice } from '../engine/solve-diagnostics';
 import { runGlobalSolve, lastSolveFailure } from '../engine/live-calc';
 import { requestAutosave } from '../store/autosave-service';
 import { spectralCaseResults } from '../store/spectral-cases';
@@ -126,27 +126,24 @@ function runSolve2D(): SolveOutcome {
     // Auto-solve combinations if they exist
     let comboText = '';
     // Basic with load cases off shows no combinations: none are solved.
-    if (modelStore.model.combinations.length > 0 && uiStore.showLoadCasePicker) {
-      const comboResult = modelStore.solveCombinations(uiStore.includeSelfWeight, uiStore.drawPlane2D);
-      if (typeof comboResult === 'string' || !comboResult) {
-        const error = errorText(comboResult, t('results.emptyModelError'));
-        uiStore.toast(error, 'error');
-        return { ok: false, error };
+    try {
+      if (uiStore.showLoadCasePicker && modelStore.loadCases.length > 0) {
+        const comboResult = modelStore.solveLoadSets2D(uiStore.includeSelfWeight, uiStore.drawPlane2D);
+        if (typeof comboResult === 'string' || !comboResult) {
+          const error = errorText(comboResult, t('results.emptyModelError'));
+          uiStore.toast(error, 'error');
+          return { ok: false, error };
+        }
+        if (comboResult && typeof comboResult !== 'string') {
+          resultsStore.setCombinationResults(comboResult.perCase, comboResult.perCombo, comboResult.envelope);
+          if (comboResult.perCombo.size) comboText = t('toast.plusCombinations').replace('{n}', String(comboResult.perCombo.size));
+        }
       }
-      if (comboResult && typeof comboResult !== 'string') {
-        resultsStore.setCombinationResults(comboResult.perCase, comboResult.perCombo, comboResult.envelope);
-        comboText = t('toast.plusCombinations').replace('{n}', String(comboResult.perCombo.size));
-      }
+    } finally {
+      resultsStore.restoreView(false);
     }
-    // Show diagnostics warnings if present
-    const diagWarnings = [
-      ...(results.diagnostics ?? []).filter(d => d.metric === 'negative_jacobian').map(d => d.message),
-      ...(results.solverDiagnostics ?? []).filter(d => d.severity === 'warning').map(d => d.message),
-    ];
-    if (diagWarnings.length > 0) {
-      uiStore.toast(diagWarnings.join(' | '), 'info');
-    }
-    uiStore.toast(`${t('results.calcSuccess')}${classText} — ${results.elementForces.length} ${t('results.bars')}, ${results.reactions.length} ${t('results.reactions')}${comboText}`, 'success');
+    const noticeText = toolbarSolveNotice(results, uiStore.analysisMode === 'pro');
+    uiStore.toast(`${t('results.calcSuccess')}${classText} — ${results.elementForces.length} ${t('results.bars')}, ${results.reactions.length} ${t('results.reactions')}${comboText}${noticeText}`, 'success');
     // A solve is the expensive operation autosave exists for; only live-calc asked for one.
     void requestAutosave('solve');
     return { ok: true };

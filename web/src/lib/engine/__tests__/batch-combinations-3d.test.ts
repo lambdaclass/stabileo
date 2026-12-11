@@ -1,3 +1,4 @@
+import { resultsStore } from '../../store';
 import { factorsWithExactCancellation, factorsWithUnitResidual } from './combination-factor-fixture';
 import { beforeAll, expect, it } from 'vitest';
 import { initSolver, solve3D, netCombinationFactors, combineResults, combineResults3D, combineResultsBatch3D, combineResultsEnvelope3D, computeEnvelope3D } from '../wasm-solver';
@@ -22,6 +23,22 @@ function cases(axial = 3): Map<number, AnalysisResults3D> {
     { type: 'nodal', data: { nodeId: 2, fx: id * axial, fy: 0, fz: -10 * id, mx: 0, my: 0, mz: 0 } },
   ] })]));
 }
+
+it('displays an independently computed fused envelope when a separate combination refuses', () => {
+  const perCase = cases();
+  const fused = combineResultsEnvelope3D([[{ caseId: 2, factor: 1 }]], perCase, new Map());
+  expect(perCase.get(2)!.reactions[0].fz).toBeCloseTo(20, 10);
+  const refused = { ...combineResults3D([{ caseId: 2, factor: 1 }], perCase, new Map())!, structuredDiagnostics: [{ code: 'known_issue', severity: 'error', phase: 'BU-BOUND', value: 741, message: 'ENGINE' }] };
+  resultsStore.clear3D();
+  try {
+    resultsStore.setCombinationResults3D(perCase, new Map([[2, refused]]) as never, fused.envelope);
+    resultsStore.activeView = 'envelope';
+    expect(resultsStore.activeView).toBe('envelope');
+    expect(resultsStore.results3D?.reactions[0].fz).toBeCloseTo(20, 10);
+  } finally {
+    resultsStore.clear3D();
+  }
+});
 
 it('matches individual combinations and their envelope exactly', () => {
   const perCase = cases();
@@ -123,11 +140,23 @@ it('screens repeated factors once through all 3D combination routes (#2283)', ()
   }
 });
 
-it('screens repeated factors once through both 2D combination routes (#2283)', () => {
+const liftedPortalInput = () => {
+  const model = JSON.parse(portalInput('2d'));
+  model.loads.push({ type: 'nodal', data: { nodeId: 2, fx: 0, fy: 200, mz: 0 } });
+  return JSON.stringify(model);
+};
+const carriesTension = (result: { elementForces: Array<{ nStart: number; nEnd: number }> }) =>
+  result.elementForces.some(f => f.nStart > 0 || f.nEnd > 0);
+
+it.each([
+  ['a compressed portal', () => portalInput('2d'), false],
+  ['a portal whose left column is lifted into tension', liftedPortalInput, true],
+] as const)('screens repeated factors once through both 2D combination routes for %s (#2283)', (_name, input2d, tension) => {
   const ratio = screenedRatio(cases(-3).get(1)!)!;
   expect(ratio).toBeGreaterThan(0);
-  const input = portalInput('2d');
+  const input = input2d();
   for (const result of [solve_2d(JSON.parse(input)), JSON.parse(solve_pdelta_2d(input, 20, 1e-9)).results]) {
+    expect(carriesTension(result)).toBe(tension);
     result.resultSummary = { ...result.resultSummary, secondOrderRatio: ratio };
     const perCase = new Map([[1, result]]);
     const combine = (weights: number[]) => combine_results_2d({
@@ -142,6 +171,10 @@ it('screens repeated factors once through both 2D combination routes (#2283)', (
       expect(raw.structuredDiagnostics).toStrictEqual(expected.structuredDiagnostics);
       expect(JSON.stringify(admitted)).toBe(JSON.stringify(raw));
     }
+    const reversed = combine([0.5, -1.5]);
+    expect(screenedRatio(reversed)).toBe(ratio);
+    expect((reversed.structuredDiagnostics ?? []).some((d: { phase?: string }) => d.phase === 'LIN-SECOND-ORDER-UNBOUNDED')).toBe(tension);
+    expect(JSON.stringify(combineResults(splitFactors([0.5, -1.5]), perCase))).toBe(JSON.stringify(reversed));
   }
 });
 
@@ -528,4 +561,42 @@ it('#2292 case-factor resolution preserves exact signed residuals and rounds onc
     expect.soft(resolver([...splitFactors(factorsWithExactCancellation), { caseId: 2, factor: 1 }]))
       .toStrictEqual([{ caseId: 2, factor: 1 }, { caseId: 1, factor: 0 }]);
   }
+});
+
+it.each([
+  ['planar linear', 'ex-portal-frame-input.json', compute_envelope_2d, solve_2d, 'vStart', 'moment', 1],
+  ['planar P-Delta', 'ex-portal-frame-input.json', compute_envelope_2d,
+    (model: object) => JSON.parse(solve_pdelta_2d(JSON.stringify(model), 20, 1e-9)).results, 'vStart', 'moment', 1],
+  ['spatial linear', 'ex-3d-portal-frame-input.json', compute_envelope_3d, solve_3d, 'vzStart', 'momentY', -1],
+  ['spatial P-Delta', 'ex-3d-portal-frame-input.json', compute_envelope_3d,
+    (model: object) => JSON.parse(solve_pdelta_3d(JSON.stringify(model), 20, 1e-9)).results, 'vzStart', 'momentY', -1],
+] as const)('known wrong result: #1350 — %s WASM envelope locates overflow in a later case', (_name, fixture, envelope, solve, component, kind, sign) => {
+  const model = JSON.parse(readFileSync(new URL(`../../../../../engine/tests/fixtures/${fixture}`, import.meta.url), 'utf8'));
+  const result = solve(model);
+  const force = result.elementForces[0];
+  const changed = (slope: number) => ({
+    ...result,
+    elementForces: [{ ...force, [component]: slope }, ...result.elementForces.slice(1)],
+  });
+  const finite = changed(sign * (Number.MAX_VALUE / force.length / 2));
+  expect(envelope([result, finite])).toBeTruthy();
+  expect(() => envelope([result, changed(sign * Number.MAX_VALUE)]))
+    .toThrow(new RegExp(`${kind} of element ${force.elementId}.*result 1`));
+});
+
+it('known wrong result: #2491 a fused envelope from a previous case batch is unavailable', () => {
+  const first = cases(3), second = cases(9);
+  const definitions = [[{ caseId: 1, factor: 1 }]];
+  const a = combineResultsEnvelope3D(definitions, first, new Map());
+  const b = combineResultsEnvelope3D(definitions, second, new Map());
+  try {
+    resultsStore.setCombinationResults3D(second, new Map([[1, b.combinations[0]!]]), a.envelope);
+    expect(resultsStore.envelope3D).toBeNull();
+    resultsStore.setCombinationResults3D(first, new Map([[1, a.combinations[0]!]]), a.envelope);
+    expect(resultsStore.envelope3D?.maxAbsResults3D.reactions[0].fx).toBeCloseTo(-3, 10);
+    resultsStore.setCombinationResults3D(second, new Map([[1, b.combinations[0]!]]), a.envelope);
+    expect(resultsStore.envelope3D).toBeNull();
+    resultsStore.setCombinationResults3D(second, new Map([[1, b.combinations[0]!]]), b.envelope);
+    expect(resultsStore.envelope3D?.maxAbsResults3D.reactions[0].fx).toBeCloseTo(-9, 10);
+  } finally { resultsStore.clear3D(); }
 });

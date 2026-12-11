@@ -68,7 +68,7 @@ describe('concurrent design demands #1316', () => {
     const v = run(esr);
     const c = v.column!;
     const capacity = handMomentAtAxial(210.8416155, c.barCount, c.barDia, '2025');
-    const expected = 1 / Number((capacity / 88.8908859).toFixed(3));
+    const expected = 88.8908859 / capacity;
     expect(c.ratio).toBeCloseTo(expected, 10);
     expect(c.Nu).toBe(210.8416155);
     expect(c.Mu).toBe(88.8908859);
@@ -119,7 +119,7 @@ describe('concurrent design demands #1316', () => {
       expect(face.kind).toBe('secondary-face');
       const expectedTorsion = own.map(s => checkTorsion(params, extractGoverningDemands(stations([[s]])).concurrent![0]!.section(v.flexureAxis!), '2025', face).ratio);
       if (beam) {
-        const refusal = 'diag.rcTorsionDepth';
+        const refusal = 'diag.rcTorsionSecondaryFace';
         const failure = { code: 'VERIF_FAIL_TORSION', severity: 'error', message: refusal };
         expect(v.flexure.barDia).toBeGreaterThan(16);
         expect(v.torsion).toMatchObject({ Tu: a.torsion, neglect: false, phiTn: 0, ratio: Infinity, status: 'fail', refusal });
@@ -183,7 +183,7 @@ it('#1316 — explicit wall verification projects only the concurrent N–M pack
     Mu: 88.8908859, Nu: 257.36, Vu: 10, demand: d.concurrent?.find(c => c.comboId === 2)?.section('My') } as any);
   const c = v.column!;
   const capacity = handMomentAtAxial(210.8416155, c.barCount, c.barDia, '2025');
-  expect(c.ratio).toBeCloseTo(1 / Number((capacity / 88.8908859).toFixed(3)), 10);
+  expect(c.ratio).toBeCloseTo(88.8908859 / capacity, 10);
   expect(c.Nu).toBe(210.8416155);
   expect(v.elementType).toBe('wall');
 });

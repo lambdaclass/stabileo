@@ -19,6 +19,8 @@ defmodule StabileoAuth do
       usage_telemetry_enabled: Features.usage_telemetry_enabled?(),
       cloud_projects_enabled: Features.cloud_projects_enabled?(),
       save_requires_account: Features.save_requires_account?(),
+      assignments_enabled: Features.assignments_enabled?(),
+      editor_requires_account: Features.editor_requires_account?(),
       google_login: StabileoAuth.GoogleOAuth.app_configured?()
     }
   end
@@ -62,7 +64,8 @@ defmodule StabileoAuth do
   @doc false
   def session_payload(%Account{} = account, %Session{} = session, app) do
     with {:ok, access_token} <- Tokens.generate_access_token(account, session, app),
-         {:ok, refresh_token} <- Tokens.generate_refresh_token(session, app) do
+         {:ok, refresh_token} <- Tokens.generate_refresh_token(session, app),
+         :ok <- Accounts.touch_activity(account.id, session.ip_address) do
       {:ok,
        %{
          access_token: access_token,

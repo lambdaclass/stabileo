@@ -12,9 +12,11 @@
  * The checker's axis naming is the opposite of the app's: `Iz` is the STRONG axis, `Iy` the weak.
  */
 
+import { teAt } from '../../../../i18n/engine-text';
+import { ensureLocale } from '../../../../i18n';
 import { describe, it, expect } from 'vitest';
 import {
-  checkSteelCompression, checkSteelFlexure, checkSteelShear, type SteelDesignParams,
+  checkSteelCompression, checkSteelFlexure, checkSteelShear, checkSteelTension, type SteelDesignParams,
 } from '../cirsoc301';
 
 /** |actual − printed| / printed within `rel`, with a message that says by how much. */
@@ -124,6 +126,27 @@ describe('INTI CIRSOC 301-2018, Ejemplo 14 — beams in flexure and shear (Ej. 1
     L: 5, Lb: 0,
     ...p,
   });
+
+  it('known wrong result: #2595 — the rendered rupture calculation converts MPa times mm² to kN', async () => {
+    await ensureLocale('tr');
+    const result = checkSteelTension(ipn180({ Fu: 400, tensionConnection: { An: 1000e-6, U: 1 } }), 100);
+    const line = result.messages.find(step => step.key === 'c301.d.rupture');
+    if (!line) throw new Error('Missing rupture calculation');
+    expect(result.phiPn).toBeCloseTo(0.75 * 400 * 1000 / 1000, 12);
+    expect(teAt(line, 'tr')).toContain('400·1.000·10⁻³ = 400 kN;');
+  });
+
+  it.each([[5, 1.14, 'Elastic'], [2.5, 1.298, 'Inelastic']] as const)(
+    'known wrong result: #2595 — at Lb = %s the Turkish buckling trace reports the reduced moment', async (Lb, Cb, branch) => {
+      await ensureLocale('tr');
+      const result = checkSteelFlexure(ipn180({ Lb, Cb, Cw: 5924e-12, loadPosition: 'topFlange' }), 37.5, 'strong');
+      const line = result.messages.find(step => step.key === 'c301.f.ltb' + branch);
+      if (!line) throw new Error('Missing buckling calculation');
+      expect(result.Mn).toBeLessThan(result.Mp);
+      const printed = teAt(line, 'tr').match(/Mn = min\(.+, Mp\) = ([\d.,]+) kN·m/);
+      expect(printed?.[1]).toBe(new Intl.NumberFormat('tr', { maximumFractionDigits: 2 }).format(result.Mn));
+    },
+  );
 
   /**
    * Case I-A (continuously braced): compact flange (λf = 3,94 < 11,09) and web (20,6 < 109,6);
@@ -331,7 +354,42 @@ describe('CIRSOC 301-2018 §E.4 — torsional and flexural-torsional buckling (c
     const ry = Math.sqrt(Iy / A), FeF = Math.PI ** 2 * 200_000 / (3 / ry) ** 2;
     const FcrF = 0.658 ** (235 / FeF) * 235;
     published(r.Fcr, Math.min(FcrT, FcrF), 1e-9);
+    const shorterFlexural = { ...p, Lx: p.L / 2, Ly: p.L / 3 };
+    const torsionalStep = (params: SteelDesignParams) => {
+      const result = checkSteelCompression(params, 300);
+      const message = result.messages.find(step => step.key === 'c301.e.e4Torsional');
+      if (!message) throw new Error('Missing E.4.4 stress');
+      return message.params?.Fe;
+    };
+    expect(torsionalStep(shorterFlexural)).toEqual(torsionalStep({ ...shorterFlexural, Lz: p.L }));
+    expect(torsionalStep(shorterFlexural)).not.toEqual(torsionalStep({ ...shorterFlexural, Lz: shorterFlexural.Lx }));
     const refused = checkSteelCompression({ ...p, J: undefined, Cw: undefined }, 300);
     expect(refused.notEvaluated).toBeTruthy();
   });
+});
+
+describe('reported steel geometry', () => {
+  const member = base({ A: 53.8e-4, Iz: 8356e-8, Iy: 603.8e-8, h: 0.3, b: 0.15, tw: 0.0071, tf: 0.0107,
+    L: 6, Lx: 3, Ly: 2, Lb: 6, J: 20.1e-8, Cw: 125900e-12 });
+
+  it.each([62.5, 250, 500])('known wrong result: #2613 — publishes the connection length %s used in D.3.2', async length => {
+    const result = checkSteelTension({ ...member, tensionConnection: { xBar: 0.025, length: length / 1000 } }, 10);
+    const step = result.messages.find(message => message.key === 'c301.d.uShearLag');
+    const raw = 1 - 25 / length;
+    expect(step?.params).toMatchObject({ L: length, xBar: 25, raw, U: Math.min(0.9, raw) });
+    await ensureLocale('en');
+    if (!step) throw new Error('Missing shear-lag trace');
+    const trace = teAt(step, 'en');
+    expect(trace).toContain(`1 − 25/${length} ≈ ${raw}`);
+    expect(trace).toContain(`= ${Math.min(raw, 0.9)}  (D.3.2)`);
+  });
+
+  it.each([[undefined, 'Lz = L', 6], [4, 'Lz', 4]] as const)(
+    'known wrong result: #2613 — shows the source and value of torsional length with Lz %s', (Lz, source, value) => {
+      const result = checkSteelCompression({ ...member, Lz, Kz: 1.25 }, 300);
+      const step = result.messages.find(message => message.key === 'c301.e.torsionalLength');
+      expect(step?.params).toMatchObject({ source, Lz: value, kz: 1.25 });
+      expect(result.steps).toContain(`  Longitud torsional: ${source} = ${value} m, kz = 1.25`);
+    },
+  );
 });

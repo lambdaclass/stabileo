@@ -1,7 +1,7 @@
 <script lang="ts">
   import '../../styles/viewer-chrome.css';
   import { uiStore, resultsStore, modelStore } from '../../lib/store';
-  import { activeQuantity, activeRepresentation, representationsFor, showQuantityAs, activeMapMeasure, showStressMap, hasLiveColourScale, type MapMeasure } from '../../lib/store/result-view';
+  import { activeQuantity, activeRepresentation, representationsFor, showQuantityAs, activeMapMeasure, showStressMap, type MapMeasure } from '../../lib/store/result-view';
   import { showDiagram } from '../../lib/store/view-mode';
   import ResultsTable from '../tables/ResultsTable.svelte';
   import ResultChecks from '../ResultChecks.svelte';
@@ -352,17 +352,10 @@
               : t('results.repColourMapHelp')}
           </p>
         {/if}
-      <!--
-        The scale is only worth a switch when there is one on screen, so the
-        control appears with it rather than sitting greyed out the rest of the
-        time.
-      -->
-      {#if hasLiveColourScale()}
-        <label class="checkbox-item">
-          <input type="checkbox" bind:checked={uiStore.showColourScale} />
-          {t('results.showScale')}
-        </label>
-      {/if}
+      <label class="checkbox-item">
+        <input type="checkbox" bind:checked={uiStore.showResultLegend} data-testid="results-show-legend" />
+        {t('results.showScale')}
+      </label>
       <!--
         Shown whenever a RESULT is on screen, whatever way it is drawn.
         
@@ -396,7 +389,7 @@
         && activeRepresentation() === 'diagram'}
       <!-- Basic: only with load cases and combinations on, and on a desktop in the options bar
            under the ribbon instead (ToolOptionsBar); a phone has no such bar. -->
-      {#if resultsStore.hasCombinations && (showsPrimary || showsSecondary)
+      {#if resultsStore.hasDisplayChoices && (showsPrimary || showsSecondary)
         && (activeQuantity() !== null || resultsStore.diagramType === 'deformed')
         && (uiStore.appMode !== 'basico' || (uiStore.loadCasesEnabled && uiStore.isMobile))}
         <!-- Open in the panel: no accordions there. -->
@@ -614,10 +607,10 @@
   .solve-btn {
     width: 100%;
     padding: 0.5rem 0.5rem;
-    background: var(--st-accent);
+    background: var(--st-accent-fill);
     border: 1px solid var(--st-danger);
     border-radius: 4px;
-    color: white;
+    color: var(--st-text-on-accent);
     cursor: pointer;
     font-size: 0.8rem;
     font-weight: 600;
@@ -626,7 +619,7 @@
   }
 
   .solve-btn:hover:not(:disabled) {
-    background: var(--st-danger);
+    background: var(--st-accent-fill-hover);
   }
 
   .solve-btn:disabled {
@@ -640,10 +633,10 @@
 
   @keyframes gentle-pulse {
     0%, 100% {
-      box-shadow: 0 0 0 0 rgba(233, 69, 96, 0);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--st-accent) 0%, transparent);
     }
     50% {
-      box-shadow: 0 0 8px 2px rgba(233, 69, 96, 0.4);
+      box-shadow: 0 0 8px 2px color-mix(in srgb, var(--st-accent) 40%, transparent);
     }
   }
 

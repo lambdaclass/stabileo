@@ -1,7 +1,7 @@
 import type { Translations } from '../../../types';
 
 const words: Translations = {
-  'course.statics.gh.what': 'Hiperstatiklik derecesi GH, kaç kuvvetin fazla olduğunu sayar: mesnet ve çubuk bilinmeyenlerinin sayısından kurulabilecek denge denklemlerinin sayısı çıkarılır. GH = 0 ve yapı kinematik olarak stabil ise statik yeterlidir; GH > 0 ise GH adet süreklilik (uygunluk) denklemi gerekir. Sayım tek başına stabiliteyi kanıtlamaz.',
+  'course.statics.gh.what': 'Hiperstatiklik derecesi GH, kaç kuvvetin fazla olduğunu sayar: mesnet ve çubuk bilinmeyenlerinin sayısından kurulabilecek denge denklemlerinin sayısı çıkarılır. Yapı kinematik olarak stabil ise GH = 0 olduğunda statik yeterlidir, GH > 0 olduğunda GH adet süreklilik (uygunluk) denklemi gerekir. Sayım tek başına stabiliteyi kanıtlamaz.',
   'course.statics.gh.legend.frame': 'm = {m} çubuk, r = {r} mesnet tepkisi (bir yay bir tepki sayılır), her birinde üç denklem (ΣFx, ΣFz, ΣM) bulunan n = {n} düğüm ve iç mafsalların serbest bıraktığı c = {c} koşul.',
   'course.statics.gh.legend.truss': 'm = {mb} çubuk, r = {r} mesnet tepkisi ve n = {nb} düğüm. Kafes kirişte her düğüm iki denklem verir (ΣFx, ΣFz), çünkü bütün kuvvetler düğümden geçer.',
   'course.statics.gh.legend.mixed': 'm = {m} çerçeve çubuğu ve m_b = {mb} pandül çubuk (pandül çubuğun tek bilinmeyeni eksenel kuvvetidir), r = {r} mesnet tepkisi, üç denklemli n = {n} düğüm, yalnızca pandül çubukların ulaştığı iki denklemli n_b = {nb} düğüm ve c = {c} mafsal koşulu.',
@@ -15,7 +15,7 @@ const words: Translations = {
   'course.statics.gh.verdict.iso': 'Sayım GH = 0 verir: denge denklemi kadar bilinmeyen vardır. Yapı kinematik olarak stabil ise izostatiktir ve denge bütün tepkileri ve iç kuvvetleri verir; üç paralel kayıcı mesnet gibi mesnetler GH = 0 verir ama yine de bir mekanizmadır.',
   'course.statics.gh.verdict.hyper': 'Yapı {g}. dereceden hiperstatiktir: bilinmeyen sayısı denge denklemi sayısından {g} fazladır.',
   'course.statics.gh.verdict.hypo': 'Yapı labildir (GH = {g}): bağları eksik olduğu için bir mekanizmadır.',
-  'course.statics.gh.redundants': 'Kuvvet yönteminde GH = {g}, X_i hiperstatik bilinmeyenlerinin sayısıdır: izostatik bir esas sistem elde etmek için tam olarak {g} bağ veya iç kuvvet serbest bırakılır.',
+  'course.statics.gh.redundants': "Kuvvet yönteminde GH = {g}, X_i hiperstatik bilinmeyenlerinin sayısıdır: izostatik bir esas sistem elde etmek için tam olarak {g} bağımsız skaler tepki veya iç kuvvet bileşeni serbest bırakılır.",
   'course.statics.gh.necessary': 'Bu sayım gerekli bir koşuldur ama yeterli değildir: GH ≥ 0 olan bir yapı, bağları kötü yerleştirilmişse yine bir mekanizma olabilir (birbirine paralel üç kayıcı mesnet, aynı doğru üzerinde üç mafsal). Kinematik analiz bunu kontrol eder.',
   'course.statics.gh.dsm': 'Rijitlik yöntemi derece ne olursa olsun aynı şekilde çalışır: bilinmeyenleri düğüm yer değiştirmeleridir.',
   'course.statics.err.count': 'Serbest bıraktıklarınız {chosen} bilinmeyen ediyor ve GH = {gh}: esas sistem için tam olarak {gh} gerekir. Daha azıyla yapı hiperstatik kalır; daha fazlasıyla mekanizma olur.',
@@ -28,7 +28,7 @@ const words: Translations = {
   'course.statics.err.hypostatic': 'Yapı labil: seçilebilecek izostatik bir esas sistemi yok.',
   'course.statics.err.noRedundants': 'Kararlı bir esas sistem bırakan bir serbest bırakma takımı bulunamadı.',
   'course.statics.err.tooHyperstatic': 'GH = {gh}, bu adım adım çözümün en fazla {max} bilinmeyenlik sınırını aşıyor.',
-  'course.statics.red.hinge': 'Eklenen mafsaldaki moment: {n} düğümü, {m} çubuğunun ucu',
+  'course.statics.red.hinge': '{n} noktasında {m} çubuğunun uç momenti, serbestliğin iki yüzüne +X ve −X momentleri uygulanarak geri yüklenir',
   'course.statics.castiglianoChosen': 'Kuvvet yönteminde seçtiğiniz esas sistem kullanılır.',
 
   // Kuvvet yöntemi
@@ -65,14 +65,14 @@ const words: Translations = {
   'course.statics.fm.terms.bielaRedundant': 'Kesilen pandül çubuk bilinmeyendir: Xᵢ = 1, kesimin iki yüzüne etkiyen zıt yönlü bir çift birim kuvvettir. Esas sistemi hareket ettirmenin yanında pandül çubuğun kendisini de uzatır ve bu 1·1·L/EA uzaması δᵢᵢ terimine girer.',
   'course.statics.fm.terms.springs': 'Yaylar: rᵢ·rⱼ/k',
   'course.statics.fm.terms.springsWhy': 'Bir yay R/k kadar şekil değiştirir, bu yüzden rᵢ·rⱼ/k katkısı yapar: r her durumdaki yay kuvveti, k ise yayın rijitliğidir (dönme yayında k_θ ve moment).',
-  'course.statics.fm.terms.springRedundant': 'Serbest bırakılan yay bilinmeyendir: X onun kuvvetidir. Mesnet −X/k kadar hareket eder; bu yüzden δᵢᵢ terimine yayın esnekliği 1/k eklenir.',
+  'course.statics.fm.terms.springRedundant': 'Öteleme yayında X kuvvet, −X/k yer değiştirmedir. Dönme yayında X moment, −X/kθ dönmedir. İlgili esneklik δᵢᵢ terimine eklenir.',
   'course.statics.fm.s5.axialOff': 'Eksenel şekil değiştirme yok: çerçeve çubukları yalnızca eğilme katkısı yapar. Pandül çubuklar eksenel terimlerini korur.',
   'course.statics.fm.s5.axialKept': '{list} yalnızca eksenel çalışır: satırı ve sütunu eksenel terimi korur, çünkü bu terim olmadan denklemi bir şey söylemez.',
   'course.statics.fm.s5.axialAll': 'Eksenel terimi yalnızca bazı satırlarda tutmak burada yetmez: karışık matris pozitif tanımlı olmaz, yani bir esneklik matrisi olmaz. Tüm katsayılar eksenel terimi korur.',
   'course.statics.fm.s9.axialOff': 'Eksenel şekil değiştirme olmadan yapı, bunu hesaba katan rijitlik yöntemindekinden daha rijittir. En büyük fark {d}, en büyük kuvvete oranı {pct}: dışarıda bıraktığınız eksenel terimin katkısı budur.',
   'course.statics.fm.s9.axialUnverified': 'Rijitlik yöntemiyle en büyük fark {d}, en büyük kuvvetin {pct}\'i. Dışarıda bıraktığınız eksenel terimden gelebilir, ancak aynı varsayımla bir referans çözüm bunu doğrulayamadığından sonuç doğrulanmamıştır.',
-  'course.statics.fm.s9.rigidOk': 'Eksenel olarak rijit çubuklarla çözülen rijitlik yöntemiyle, yani seçtiğiniz aynı varsayımla uyuşuyor.',
-  'course.statics.fm.s9.rigidBad': 'Eksenel olarak rijit çubuklarla çözülen rijitlik yöntemiyle, yani seçtiğiniz aynı varsayımla uyuşmuyor: çözüm doğrulanmadı.',
+  'course.statics.fm.s9.rigidOk': "Eksenel olarak rijit çerçeve çubuklarıyla çözülen rijitlik yöntemiyle, yani seçtiğiniz aynı varsayımla uyuşuyor.",
+  'course.statics.fm.s9.rigidBad': "Eksenel olarak rijit çerçeve çubuklarıyla çözülen rijitlik yöntemiyle, yani seçtiğiniz aynı varsayımla uyuşmuyor: çözüm doğrulanmadı.",
 
   // Virtüel iş
   'course.statics.vw.choose': 'Belgenin üstünde, Ne hesaplanacak bölümünde büyüklüğü (yer değiştirme, dönme, göreli yer değiştirme veya göreli dönme), düğümü veya düğümleri ve doğrultuyu seçersiniz. Adım adım çözümü açmadan önce modelde bir düğüm de seçebilirsiniz.',
@@ -86,8 +86,8 @@ const words: Translations = {
   'course.statics.vw.target.relDispZ': '{n} ile {m} arasındaki düşey göreli yer değiştirme: {m} düğümününki eksi {n} düğümününki, aşağı doğru pozitif.',
   'course.statics.vw.target.relDispAngle': '{n} ile {m} arasında, yataydan {a}° açılı doğrultudaki göreli yer değiştirme: {m} düğümününki eksi {n} düğümününki.',
   'course.statics.vw.target.relRot': '{n} ile {m} arasındaki göreli dönme: {m} düğümünün dönmesi eksi {n} düğümününki, saat yönünün tersi pozitif.',
-  'course.statics.vw.why.disp': 'Birim kuvvet yalnızca uygulandığı noktanın kendi doğrultusundaki yer değiştirmesi üzerinde iş yapar: dış virtüel işin 1·δ olmasının nedeni budur.',
-  'course.statics.vw.why.rot': 'Birim moment, uygulandığı düğümün dönmesi üzerinde iş yapar: dış virtüel iş 1·θ olur. Bu yüzden bir dönme için virtüel yük bir momenttir.',
+  'course.statics.vw.why.disp': '1·δ birim yükün katkısıdır. Dayatılan c yer değiştirmesindeki sanal r tepkisi ayrıca r·c dış işini yapar; sağ tarafa geçirildiğinde bu yüzden −r·c olarak görünür.',
+  'course.statics.vw.why.rot': '1·θ birim yükün katkısıdır. Dayatılan c yer değiştirmesindeki sanal r tepkisi ayrıca r·c dış işini yapar; sağ tarafa geçirildiğinde bu yüzden −r·c olarak görünür.',
   'course.statics.vw.why.relDisp': 'Biri {n}, diğeri {m} noktasında olan eşit ve zıt iki birim kuvvet, yer değiştirmelerinin farkı üzerinde iş yapar: 1·δ_{m} − 1·δ_{n} = 1·Δδ. İki düğümü birleştiren doğru boyunca etkirlerse bileşkeleri ve momentleri sıfırdır; başka her doğrultuda bileşke yine sıfırdır ama bir kuvvet çifti oluştururlar; tepkiler yine de yapının dengesinden çıkar ve sıfır olmak zorunda değildir.',
   'course.statics.vw.why.relRot': 'Biri {n}, diğeri {m} noktasında olan zıt iki birim moment, dönmelerin farkı üzerinde iş yapar: 1·θ_{m} − 1·θ_{n} = 1·Δθ.',
   'course.statics.vw.extrasWhy': 'Yaylar, mesnet çökmeleri ve sıcaklık da iş eşitliğine girer. Bir yay R/k kadar şekil değiştirir, bu yüzden r·R/k kadar iş alır. c kadar çöken bir mesnet, virtüel tepkisine iş yaptırır ve bu iş çıkarılır: −r·c. Sıcaklık serbest bir α·ΔT birim şekil değiştirmesi ve α·Δt/h eğriliği oluşturur; virtüel n ve m kuvvetleri bunlar üzerinde iş yapar.',

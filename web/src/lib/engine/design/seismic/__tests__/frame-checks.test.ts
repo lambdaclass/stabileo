@@ -13,6 +13,7 @@
 import { describe, it, expect } from 'vitest';
 import { beamSteel, seismicFrameChecks, type FrameMember } from '../frame-checks';
 import { probableMoment } from '../capacity';
+import { seismicJointCheckRows } from '../../check-rows-families';
 import { defaultSeismicDesign } from '../../../../model/seismic-design';
 
 const nodes = new Map([[1, { x: 0, y: 0, z: 0 }], [2, { x: 0, y: 0, z: 3 }], [3, { x: 6, y: 0, z: 0 }], [4, { x: 6, y: 0, z: 3 }]]);
@@ -49,6 +50,7 @@ describe('a seismic portal by hand', () => {
 
   it('checks each column-top joint with the beam yielding at λo·fy', () => {
     const j = r.joints.find((x) => x.nodeId === 2 && x.direction === 'X')!;
+    if (j.missingColumns) throw new Error('Expected an assessed joint');
     expect(j.shear.T).toBeCloseTo(494.6, 0);
     const mpr = Math.max(b.beam!.mprNeg[0], b.beam!.mprPos[0]);
     expect(j.shear.vj).toBeCloseTo(494.6 - mpr / 3, 0);
@@ -75,8 +77,7 @@ describe('a seismic portal by hand', () => {
   });
 });
 
-const issue2216 = process.env.RUN_KNOWN_WRONG === '2216' ? it : it.skip;
-issue2216('known wrong result: #2216 missing primary reinforcement cannot pass a seismic member check', () => {
+it('known wrong result: #2216 missing primary reinforcement cannot pass a seismic member check', () => {
   const primaryColumn = column(1, 1, 2);
   const missingReinforcement = [
     { ...beam, r: undefined },
@@ -89,8 +90,7 @@ issue2216('known wrong result: #2216 missing primary reinforcement cannot pass a
   }
 });
 
-const issue2217 = process.env.RUN_KNOWN_WRONG === '2217' ? it : it.skip;
-issue2217('known wrong result: #2217 layered bars and grouped bars require the same hoop spacing', () => {
+it('#2217 layered bars and grouped bars require the same hoop spacing', () => {
   const largest = { count: 4, diameter: 25 };
   const smallest = { count: 4, diameter: 10 };
   const common = { stirrupsSupport: { diameter: 8, legs: 2, spacing: 0.1 }, regionT: 0.25 };
@@ -104,4 +104,72 @@ issue2217('known wrong result: #2217 layered bars and grouped bars require the s
   const sixSmallestRestrainedBarDiameters = 6 * smallest.diameter / 1000;
   expect(assess(grouped)).toMatchObject({ spacing: sixSmallestRestrainedBarDiameters, spacingOk: false });
   expect(assess(layered)).toMatchObject({ spacing: sixSmallestRestrainedBarDiameters, spacingOk: false });
+});
+
+
+it('#2217 every regional layer or group participates in the smallest-bar limit', () => {
+  const large = { count: 4, diameter: 25, row: 0 };
+  const small = { count: 2, diameter: 10, row: 1 };
+  const mirror = { count: 8, diameter: 8 };
+  const layers = { topStartLayers: [large], topEndLayers: [large], bottomSpanLayers: [large] };
+  expect(beamSteel({ top: mirror, bottom: mirror, regions: layers }).minDia).toBe(25);
+  for (const face of ['topStartLayers', 'topEndLayers', 'bottomSpanLayers'] as const) {
+    const withSmall = { ...layers, [face]: [large, small] };
+    expect(beamSteel({ top: mirror, bottom: mirror, regions: withSmall }).minDia).toBe(10);
+  }
+  expect(beamSteel({ regions: { ...layers, topEndGroups: [{ layers: [large, small] }] } }).minDia).toBe(10);
+});
+
+it.each(['below', 'boundary', 'above', 'strong', 'unrecorded'] as const)('known wrong result: #1928 seismic column confinement retains only assessed results for %s', state => {
+  const primary = column(1, 1, 2);
+  const bound = 0.3 * primary.b * primary.h * primary.fc * 1000;
+  if (state === 'strong') primary.fc = 71;
+  primary.axial = state === 'unrecorded' ? undefined : { min: 0, max: bound + (state === 'above' ? 1 : state === 'below' ? -1 : 0) };
+  const report = seismicFrameChecks({ nodes, members: [primary, column(2, 3, 4), beam], settings: defaultSeismicDesign() });
+  const checked = report.members.find(member => member.id === primary.id)!;
+  if (state === 'below' || state === 'boundary') {
+    expect(checked.confinement?.ashOk).toBe(true);
+    expect(checked.issues).not.toContain('seisDes.issue.confinementUnassessed');
+  } else {
+    expect(checked.confinement).toBeUndefined();
+    expect(checked.ok).toBe(false);
+    expect(checked.issues).toContain('seisDes.issue.confinementUnassessed');
+  }
+});
+
+
+it.each(['primary', 'secondary'] as const)('known wrong result: #2216 a %s column without a section records its assessment status', role => {
+  const member = { ...column(1, 1, 2), role, section: undefined };
+  const checked = seismicFrameChecks({ nodes, members: [member], settings: defaultSeismicDesign() }).members[0]!;
+  expect(checked.ok).toBe(role === 'secondary');
+  expect(checked.issues).toEqual(role === 'secondary' ? [] : ['seisDes.issue.reinforcementUnassessed']);
+  expect(checked.confinement).toBeUndefined();
+});
+
+describe('known wrong result: #2670 connected primary columns have an explicit joint disposition', () => {
+  it.each([undefined, { min: NaN, max: 3 }, { min: 4, max: 3 }])('identifies the column with missing axial evidence %j', axial => {
+    const missing = { ...column(7, 2, 5), axial };
+    const report = seismicFrameChecks({
+      nodes: new Map([...nodes, [5, { x: 0, y: 0, z: 6 }]]),
+      members: [column(1, 1, 2), missing, column(2, 3, 4), beam], settings: defaultSeismicDesign(),
+    });
+    const joint = report.joints.find(j => j.nodeId === 2 && j.direction === 'X');
+    expect(joint).toMatchObject({ ok: false, columns: [1, 7], beams: [3], missingColumns: [7] });
+    expect(joint).not.toHaveProperty('strongColumn');
+    expect(joint).not.toHaveProperty('shear');
+    const rows = seismicJointCheckRows(joint!);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: 'unsupported', location: 'N2 X', ratio: null });
+    expect(rows[0]?.inputs).toContainEqual(expect.objectContaining({ value: '#7' }));
+    expect(report.joints.find(j => j.nodeId === 4)).toHaveProperty('shear');
+  });
+  it('can assess a zero axial interval and ignores an unassessed secondary column', () => {
+    const secondary = { ...column(7, 2, 5), role: 'secondary' as const, axial: undefined };
+    const report = seismicFrameChecks({
+      nodes: new Map([...nodes, [5, { x: 0, y: 0, z: 6 }]]),
+      members: [{ ...column(1, 1, 2), axial: { min: 0, max: 0 } }, secondary, beam],
+      settings: defaultSeismicDesign(),
+    });
+    expect(report.joints.find(j => j.nodeId === 2)).toMatchObject({ columns: [1], shear: expect.any(Object) });
+  });
 });

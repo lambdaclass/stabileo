@@ -1,11 +1,18 @@
+import { displayedLoads2D } from './displayed-loads-2d';
+import type { Load } from './model.svelte';
+import { sumCombinationFactors } from '../engine/wasm-solver';
+import { completeEnvelopeSelection, envelopeOver, envelopeSelection, isMagnitudeCombination, type NamedEnvelope } from '../engine/result-scopes';
 import { uiStore } from './ui.svelte';
 import { timeHistoryView } from './time-history-view.svelte';
 // Results store
 
+import { SETTLEMENT_CASE_ID } from '../engine/settlement-case';
+import { mayUseSettlementCase, preserveSettlementDependency } from '../engine/combination-sources';
+import { envelopeCases, envelopeSources } from '../engine/envelope-sources';
 import { carryCertifyJob } from '../engine/certify-tags';
-import type { AnalysisResults, InfluenceLineResult, Section, Material } from './model.svelte';
+import { modelStore, type AnalysisResults, type InfluenceLineResult, type Section, type Material } from './model.svelte';
 import type { ElementForces, FullEnvelope, ConstraintForce, SolverDiagnostic, SolveTimings } from '../engine/types';
-import { freezeResult, knownIssueResultDisposition } from '../engine/known-issues';
+import { freezeResult, knownIssueDiagnosticsIn, knownIssueResultDisposition } from '../engine/known-issues';
 import { modelFindings } from '../engine/model-findings';
 import type { AnalysisResults3D, Displacement3D, Reaction3D, ElementForces3D, FullEnvelope3D } from '../engine/types-3d';
 import type { GoverningPerElement, GoverningPerElement3D } from '../engine/governing-case';
@@ -18,6 +25,7 @@ import { t } from '../i18n';
 // reinforcement-only edit triggers none. Covers the worker/parallel solve paths too.
 import { noteStructuralSolve } from '../utils/solve-counter';
 import { resultsToDrawnAxes, envelopeToDrawnAxes, type SignOf } from '../engine/transverse-sign-2d';
+import { createScreenHold, type ScreenModel } from './screen-hold.svelte';
 
 export type DiagramType = 'none' | 'moment' | 'shear' | 'axial' | 'deformed' | 'colorMap' | 'axialColor' | 'verification' | 'influenceLine' | 'modeShape' | 'bucklingMode' | 'plasticHinges' | 'despiece'
   // 3D-specific diagram types
@@ -86,6 +94,8 @@ const FUNCTION_DIAGRAMS: readonly DiagramType[] = ['modeShape', 'bucklingMode', 
 const STATIC_DIAGRAMS_2D: readonly DiagramType[] = ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
 const STATIC_DIAGRAMS_3D: readonly DiagramType[] = ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap'];
 
+type EnvelopeSelection = Pick<NamedEnvelope, 'name' | 'comboIds' | 'caseIds'> & { id?: number };
+
 /**
  * The view an advanced function replaced when it opened.
  *
@@ -126,6 +136,7 @@ function createResultsStore() {
   let diagramType = $state<DiagramType>('none');
   /** Remembers last user-visible diagram so live-calc can restore it after clear() */
   let _lastDiagramType: DiagramType = 'none';
+  let diagramHiddenBySwitch: DiagramType | null = null;
   /*
    * What was on screen when the results were last cleared — the diagram and
    * the case, combination or envelope it was drawn for — so that a re-solve
@@ -142,7 +153,7 @@ function createResultsStore() {
    */
   let _signOf: SignOf = () => 1;
   const drawn = (r: AnalysisResults): AnalysisResults => resultsToDrawnAxes(r, _signOf);
-  let _viewBeforeClear: { diagram: DiagramType; view: ResultsView; caseId: number | null; comboId: number | null } | null = null;
+  let _viewBeforeClear: { diagram: DiagramType; view: ResultsView; caseId: number | null; comboId: number | null; reactions: boolean; named?: { name: string; definition?: EnvelopeSelection } } | null = null;
   /** What an open advanced function replaced; see `HeldView`. Null when none is open. */
   let _held: HeldView | null = null;
   let deformedScale = $state<number>(1); // Scale factor for deformed shape (applied directly to displacements)
@@ -275,16 +286,128 @@ function createResultsStore() {
   let unstableCombinations3D = $state<number[]>([]);
   let envelope3D = $state.raw<FullEnvelope3D | null>(null);
   const anyRefused = (...maps: ReadonlyMap<number, unknown>[]) => maps.some(m => [...m.values()].some(r => knownIssueResultDisposition(r).refused));
+  const caseRefusals = new WeakMap<object, ReadonlyMap<number, string>>();
+  const casesRefused = (cases: ReadonlyMap<number, unknown>) => !!caseRefusals.get(cases)?.size || anyRefused(cases);
+  const caseRefused = (cases: ReadonlyMap<number, unknown>, id: number) => !!caseRefusals.get(cases)?.has(id) || knownIssueResultDisposition(cases.get(id)).refused;
+  const selectableCase = <T,>(cases: ReadonlyMap<number, T>, id: number): T | null => caseRefused(cases, id) ? null : cases.get(id) ?? null;
+  function selectableCombo<T extends object>(cases: Map<number, T>, combos: Map<number, T>, id: number, definitions = modelStore.combinations): T | null {
+    const result = combos.get(id);
+    if (!result || knownIssueResultDisposition(result).refused) return null;
+    if (!casesRefused(cases)) return result;
+    const definition = definitions.find(combo => combo.id === id);
+    if (!definition?.factors.length) return null;
+    const terms = definition.method && definition.method !== 'linear' ? definition.factors : sumCombinationFactors(definition.factors);
+    const sources = terms.filter(f => f.factor !== 0);
+    if (mayUseSettlementCase(result) && caseRefused(cases, SETTLEMENT_CASE_ID)) return null;
+    return sources.some(f => caseRefused(cases, f.caseId)) ? null : result;
+  }
+
+  const envelopeChecks = new WeakMap<object, { cases: object; envelope: object; sources: readonly object[]; comboIds?: readonly number[]; valid: () => boolean }>();
+  function publishedEnvelopeCheck(envelope: object | null, cases: object, combos: object) {
+    const check = envelopeChecks.get(combos);
+    return check?.cases === cases && check.envelope === envelope ? check : undefined;
+  }
+
+  const attachedSources = new WeakMap<object, { cases: Map<number, object>; combos: Map<number, object> }>();
+  const sourceIds = new WeakMap<object, ReadonlyMap<object, number[]>>();
+  function envelopeCheck<T extends object>(envelope: object | null, cases: Map<number, T>, combos: Map<number, T>, standalone = false) {
+    const sources = envelopeSources(envelope);
+    if (!envelope || !sources?.length) return;
+    const used = new Set(sources);
+    const ids = (map: Map<number, T>) => new Set([
+      ...[...map].filter(([, value]) => used.has(value)).map(([id]) => id),
+      ...sources.flatMap(source => sourceIds.get(map)?.get(source) ?? []),
+    ]);
+    const caseIds = [...ids(cases)], comboIds = [...ids(combos)];
+    const attached = attachedSources.get(envelope);
+    const sameSources = <R extends object>(previous: ReadonlyMap<number, object>, current: Map<number, R>) =>
+      [...previous].every(([id, source]) => current.get(id) === source || sourceIds.get(current)?.get(source)?.includes(id));
+    const inputs = envelopeCases(envelope);
+    const matches = new Set<object>([...cases.values(), ...combos.values()]);
+    for (const map of [cases, combos]) for (const source of sourceIds.get(map)?.keys() ?? []) matches.add(source);
+    const independent = !caseIds.length && !comboIds.length && (standalone || !!inputs || (!cases.size && !combos.size));
+    const currentBatch = (independent || sources.every(source => matches.has(source))) && (!inputs || sameSources(inputs, cases))
+      && (!attached || (sameSources(attached.cases, cases) && sameSources(attached.combos, combos)));
+    if (currentBatch && !attached && (caseIds.length || comboIds.length)) attachedSources.set(envelope, {
+      cases: new Map(caseIds.map(id => [id, cases.get(id)!])), combos: new Map(comboIds.map(id => [id, combos.get(id)!])),
+    });
+    const definitions = modelStore.combinations.filter(c => comboIds.includes(c.id)).map(c => ({
+      ...c, factors: c.factors.map(f => ({ ...f })),
+    }));
+    const valid = (publishedCases: Map<number, T>, publishedCombos: Map<number, T>) =>
+      currentBatch && (!inputs || [...inputs.values()].every(source => !knownIssueResultDisposition(source).refused)) && sources.every(source => !knownIssueResultDisposition(source).refused) &&
+      caseIds.every(id => publishedCases.has(id) && !caseRefused(publishedCases, id)) &&
+      comboIds.every(id => selectableCombo(publishedCases, publishedCombos, id, definitions) !== null) &&
+      (!independent || !!inputs || !(casesRefused(publishedCases) || anyRefused(publishedCombos)));
+    const identified = currentBatch && !independent;
+    return { sources, valid, comboIds: identified ? comboIds : undefined, caseIds: identified ? caseIds : undefined };
+  }
+
+  function initialCombination<T extends object>(single: T | null, cases: Map<number, T>, combos: Map<number, T>, envelopeResult: T | undefined, envelopeAvailable: boolean): T | null {
+    activeComboId = [...combos.keys()].find(id => selectableCombo(cases, combos, id) !== null) ?? null;
+    activeCaseId = null;
+    activeView = 'single';
+    if (single && !knownIssueResultDisposition(single).refused) return single;
+    for (const id of cases.keys()) {
+      const result = selectableCase(cases, id);
+      if (!result) continue;
+      activeCaseId = id;
+      return result;
+    }
+    if (activeComboId !== null) {
+      activeView = 'combo';
+      return combos.get(activeComboId)!;
+    }
+    if (!envelopeResult || !envelopeAvailable) return null;
+    activeView = 'envelope';
+    return envelopeResult;
+  }
+  function displaySets<T extends object>(cases: Map<number, T>, combos: Map<number, T>) {
+    if (!casesRefused(cases) && !anyRefused(combos)) return { cases, combos };
+    return {
+      cases: new Map([...cases].filter(([id]) => !caseRefused(cases, id))),
+      combos: new Map([...combos].filter(([id]) => selectableCombo(cases, combos, id))),
+    };
+  }
   const noResults = () => freezeResult(new Map<number, never>());
   const combosRefused2D = () => anyRefused(perCase, perCombo);
-  const combosRefused3D = () => anyRefused(perCase3D, perCombo3D);
-  const comboRefused2D = () => combosRefused2D() || knownIssueResultDisposition(envelope?.maxAbsResults).refused;
-  const comboRefused3D = () => combosRefused3D() || knownIssueResultDisposition(envelope3D?.maxAbsResults3D).refused;
-  const viewedRefused3D = () => knownIssueResultDisposition(liveViewedEnvelope3D()?.maxAbsResults3D).refused;
-  const liveViewedEnvelope3D = () => viewedEnvelope3D && envelope3D && viewedEnvelope3D.over === envelope3D ? viewedEnvelope3D.env : null;
+  const combosRefused3D = () => casesRefused(perCase3D) || anyRefused(perCombo3D);
+  const baseCheck2D = () => publishedEnvelopeCheck(envelope, perCase, perCombo);
+  const baseCheck3D = () => publishedEnvelopeCheck(envelope3D, perCase3D, perCombo3D);
+  function envelopeRefused(result: unknown, sourcesValid: boolean | undefined, bundleRefused: () => boolean) {
+    return knownIssueResultDisposition(result).refused || (sourcesValid === undefined ? bundleRefused() : !sourcesValid);
+  }
+  const planeCombos = () => {
+    const unsupported = modelStore.combinations.filter(isMagnitudeCombination);
+    return unsupported.some(c => perCombo.has(c.id))
+      ? new Map([...perCombo].filter(([id]) => !unsupported.some(c => c.id === id))) : perCombo;
+  };
+  function comboRefused2D() {
+    const check = baseCheck2D();
+    const ids = check?.comboIds;
+    const unsupported = modelStore.combinations.some(c => isMagnitudeCombination(c) && (ids ? ids.includes(c.id) : perCombo.has(c.id)));
+    return unsupported || envelopeRefused(envelope?.maxAbsResults, check?.valid(), combosRefused2D);
+  }
+  const comboRefused3D = () => envelopeRefused(envelope3D?.maxAbsResults3D, baseCheck3D()?.valid(), combosRefused3D);
+  function screenEnvelope3D(): FullEnvelope3D | null {
+    const named = liveViewedEnvelope3D();
+    if (named) {
+      if (!named.env) return null;
+      const valid = named.check?.valid(perCase3D, perCombo3D);
+      if (!envelopeRefused(named.env.maxAbsResults3D, valid, combosRefused3D)) return named.env;
+      return null;
+    }
+    return comboRefused3D() ? null : envelope3D;
+  }
+  const liveViewedEnvelope3D = () => viewedEnvelope3D && viewedEnvelope3D.over === perCombo3D && viewedEnvelope3D.base === envelope3D ? viewedEnvelope3D : null;
+  const knownIssueSources2D = () => [singleResults, results, [...perCase.values()], [...perCombo.values()], envelope?.maxAbsResults, baseCheck2D()?.sources, overlayResults, pdeltaResult, modalResult, bucklingResult, plasticResult, spectralResult, movingLoadEnvelope, influenceLine];
+  const knownIssueSources3D = () => {
+    const named = activeView === 'envelope' ? liveViewedEnvelope3D() : null;
+    return [singleResults3D, results3D, [...perCase3D.values()], [...perCombo3D.values()], envelope3D?.maxAbsResults3D, baseCheck3D()?.sources, named?.env?.maxAbsResults3D, named?.check?.sources, overlayResults3D, pdeltaResult3D, modalResult3D, bucklingResult3D, spectralResult3D, timeHistoryView.storedDiagnostics];
+  };
   /** A named envelope on screen in place of the active one, valid only over the solve it was
    *  built from (`over`): any republish or clear makes it lapse without being reset. */
-  let viewedEnvelope3D = $state.raw<{ env: FullEnvelope3D; name: string; over: FullEnvelope3D } | null>(null);
+  let viewedEnvelope3D = $state.raw<{ env: FullEnvelope3D | null; name: string; key: string; definition?: EnvelopeSelection; over: typeof perCombo3D; base: FullEnvelope3D | null; check: ReturnType<typeof envelopeCheck<AnalysisResults3D>> } | null>(null);
 
   // Governing-case provenance (which combo governs each element per force component)
   let governing2D = $state<Map<number, GoverningPerElement>>(new Map());
@@ -353,16 +476,14 @@ function createResultsStore() {
 
   /** The static results the current view selects, from what the store holds. */
   const staticResults2D = (): AnalysisResults | null => {
-    if (activeView === 'envelope' && envelope) return comboRefused2D() ? null : envelope.maxAbsResults;
-    if (activeView === 'combo' && activeComboId !== null && perCombo.has(activeComboId)) return combosRefused2D() ? null : perCombo.get(activeComboId)!;
-    if (activeCaseId !== null && perCase.has(activeCaseId)) return perCase.get(activeCaseId)!;
-    return singleResults;
+    if (activeView === 'envelope') return comboRefused2D() ? null : envelope?.maxAbsResults ?? null;
+    if (activeView === 'combo') return activeComboId === null ? null : selectableCombo(perCase, planeCombos(), activeComboId);
+    return activeCaseId === null ? singleResults : selectableCase(perCase, activeCaseId);
   };
   const staticResults3D = (): AnalysisResults3D | null => {
-    if (activeView === 'envelope' && envelope3D) return comboRefused3D() ? null : envelope3D.maxAbsResults3D;
-    if (activeView === 'combo' && activeComboId !== null && perCombo3D.has(activeComboId)) return combosRefused3D() ? null : perCombo3D.get(activeComboId)!;
-    if (activeCaseId !== null && perCase3D.has(activeCaseId)) return perCase3D.get(activeCaseId)!;
-    return singleResults3D;
+    if (activeView === 'envelope') return screenEnvelope3D()?.maxAbsResults3D ?? null;
+    if (activeView === 'combo') return activeComboId === null ? null : selectableCombo(perCase3D, perCombo3D, activeComboId);
+    return activeCaseId === null ? singleResults3D : selectableCase(perCase3D, activeCaseId);
   };
 
   /** Whether `d` has something to draw in the given dimension, with the store as it is. */
@@ -424,7 +545,74 @@ function createResultsStore() {
   const staticUnder2D = (): void => { results = _held ? _held.results : staticResults2D(); };
   const staticUnder3D = (): void => { results3D = _held ? _held.results3D : staticResults3D(); };
 
-  return {
+  function shownDiagram(space: boolean): DiagramType {
+    if (!space && activeView === 'envelope' && !advancedOpen() && envelope && comboRefused2D()) return 'none';
+    const refused = space ? api.knownIssues3D.refused : api.knownIssues.refused;
+    if (!refused) return diagramType;
+    return independentSelection(space) ? diagramType : 'none';
+  }
+  function independentSelection(space: boolean): boolean {
+    if (advancedOpen()) return false;
+    const comparison = space ? [overlayResults3D, timeHistoryView.storedDiagnostics] : overlayResults;
+    if (knownIssueResultDisposition(comparison).refused) return false;
+    const result = space ? api.results3D : api.results;
+    return !!result && result === (space ? staticResults3D() : staticResults2D());
+  }
+  function screenSpace(): boolean {
+    const space = api.results3D !== null;
+    return space === (api.results !== null) ? uiStore.is3DWorkspace : space;
+  }
+
+  function screenValidity(): () => boolean {
+    if (activeView !== 'envelope') return () => true;
+    if (screenSpace()) {
+      const named = liveViewedEnvelope3D();
+      const cases = perCase3D, combos = perCombo3D;
+      if (named?.check) {
+        const check = named.check;
+        return () => check.valid(cases, combos);
+      }
+      const base = baseCheck3D();
+      if (!named && base) return base.valid;
+      const sources = [...cases.values(), ...combos.values()];
+      return () => !knownIssueResultDisposition(sources).refused;
+    }
+    const base = baseCheck2D();
+    if (base) return base.valid;
+    const sources = [...perCase.values(), ...perCombo.values()];
+    return () => !knownIssueResultDisposition(sources).refused;
+  }
+
+  const screen = createScreenHold({
+    get results() { return api.results; },
+    get results3D() { return api.results3D; },
+    get diagram(): DiagramType { return shownDiagram(screenSpace()); },
+    get secondOrder() {
+      return uiStore.is3DWorkspace ? !!results3D && results3D === pdeltaResult3D?.results : !!results && results === pdeltaResult?.results;
+    },
+    get scopedPlaneDiagram() { return !advancedOpen() && (activeView !== 'single' || activeCaseId !== null); },
+    get reactionLoads2D(): readonly Load[] { return api.results ? displayedLoads2D(api.results) : []; },
+    get envelopeActive() { return api.isEnvelopeActive || movingLoadShowEnvelope; },
+    get envelope2D() { return api.isEnvelopeActive ? api.fullEnvelope : movingLoadShowEnvelope ? api.movingLoadEnvelope?.fullEnvelope ?? null : null; },
+    get envelope3D() { return api.fullEnvelope3D; },
+    get showReactions() { return showReactions; },
+  }, (d) => STATIC_DIAGRAMS_2D.includes(d) || STATIC_DIAGRAMS_3D.includes(d), screenValidity);
+
+  function namedSelection() {
+    const named = liveViewedEnvelope3D();
+    return named ? { name: named.name, definition: named.definition } : undefined;
+  }
+
+  function updatePendingScope() {
+    if (!_viewBeforeClear) return;
+    _viewBeforeClear = {
+      ..._viewBeforeClear, view: activeView, caseId: activeCaseId, comboId: activeComboId,
+      named: activeView === 'envelope' ? namedSelection() : undefined,
+    };
+    screen.release();
+  }
+
+  const api = {
     /** Wired in store/index.ts. Fired on every fresh-solve results publish
      *  (setResults3D / setCombinationResults3D) so verificationStore can advance
      *  its solve-generation counter — including a plain re-solve with no
@@ -443,7 +631,11 @@ function createResultsStore() {
      *  editing/reading exclusion, not just the ones that call showDiagram(). */
     _setOnDiagramShown(fn: () => void) { _onDiagramShown = fn; },
 
-    get results() { return knownIssueResultDisposition(results).refused ? null : results; },
+    get results() {
+      if (activeView === 'envelope' && !advancedOpen()) return staticResults2D();
+      if (activeView === 'combo' && !advancedOpen()) return staticResults2D();
+      return knownIssueResultDisposition(results).refused ? null : results;
+    },
     /** True when ANY result of any kind is present. Used by the mutation hook
      *  to decide whether an edit must clear stale results. Covers 2D + 3D base,
      *  per-case/per-combo/envelope, every advanced result (2D + 3D), and the
@@ -475,7 +667,8 @@ function createResultsStore() {
         movingLoadRunning
       );
     },
-    get diagramType() { return (uiStore.is3DWorkspace ? this.knownIssues3D.refused : this.knownIssues.refused) ? 'none' as const : diagramType; },
+    get diagramType() { return shownDiagram(uiStore.is3DWorkspace); },
+    get independentSelection(): boolean { return independentSelection(uiStore.is3DWorkspace); },
     /**
      * Putting a diagram on screen is a MODE change, so it carries the rule
      * with it — like `uiStore.currentTool`, the dependency is inverted through
@@ -486,13 +679,14 @@ function createResultsStore() {
      * fresh-solve publishes, which already reset the workspace around them.
      */
     set diagramType(v: DiagramType) {
+      diagramHiddenBySwitch = null;
       diagramType = v;
+      if (_viewBeforeClear) _viewBeforeClear = { ..._viewBeforeClear, diagram: v };
       if (v !== 'none') {
         _lastDiagramType = v;
-        // Picked while a re-solve is pending: that is the view to come back to.
-        if (_viewBeforeClear) _viewBeforeClear = { ..._viewBeforeClear, diagram: v };
         _onDiagramShown?.();
       }
+      screen.pick(v);
     },
     get deformedScale() { return deformedScale; },
     set deformedScale(v: number) { deformedScale = v; },
@@ -526,55 +720,46 @@ function createResultsStore() {
     set animSpeed(v: number) { animSpeed = Math.max(0.25, Math.min(3, v)); },
 
     // Combination state
+    get hasDisplayChoices(): boolean {
+      const sets = uiStore.is3DWorkspace ? this.displaySets3D : this.displaySets2D;
+      return !!(sets.cases.size || sets.combos.size || (uiStore.is3DWorkspace ? this.fullEnvelope3D : this.fullEnvelope));
+    },
+    get displaySets2D() { return displaySets(perCase, planeCombos()); },
+    get displaySets3D() { return displaySets(perCase3D, perCombo3D); },
     get perCase(): Map<number, AnalysisResults> { return anyRefused(perCase) ? noResults() : perCase; },
-    get perCombo(): Map<number, AnalysisResults> { return combosRefused2D() ? noResults() : perCombo; },
+    get perCombo(): Map<number, AnalysisResults> { return combosRefused2D() ? noResults() : planeCombos(); },
     get envelope() { return comboRefused2D() ? null : envelope; },
+    get hasMultipleSolvedCases() { return (uiStore.is3DWorkspace ? perCase3D : perCase).size > 1; },
     get activeView() { return activeView; },
     set activeView(v: ResultsView) {
       activeView = v;
-      // Update displayed 2D results based on view
-      if (v === 'envelope' && envelope) {
-        results = comboRefused2D() ? null : envelope.maxAbsResults;
-      } else if (v === 'combo' && activeComboId !== null) {
-        results = combosRefused2D() ? null : perCombo.get(activeComboId) ?? null;
-      } else if (v === 'single') {
-        if (activeCaseId !== null && perCase.size > 0) {
-          results = perCase.get(activeCaseId) ?? singleResults;
-        } else if (singleResults) {
-          results = singleResults;
-        }
-      }
-      // Also update 3D results if 3D combos exist
-      if (perCombo3D.size > 0) {
-        this._update3DView(v);
-      }
+      updatePendingScope();
+      results = staticResults2D();
+      results3D = staticResults3D();
     },
     get activeComboId() { return activeComboId; },
     set activeComboId(v: number | null) {
       activeComboId = v;
-      if (activeView === 'combo' && v !== null) {
-        results = combosRefused2D() ? null : perCombo.get(v) ?? null;
-        if (perCombo3D.size > 0) {
-          results3D = combosRefused3D() ? null : perCombo3D.get(v) ?? null;
-        }
+      updatePendingScope();
+      if (activeView === 'combo') {
+        results = staticResults2D();
+        results3D = staticResults3D();
       }
     },
     get activeCaseId() { return activeCaseId; },
     set activeCaseId(v: number | null) {
       activeCaseId = v;
-      if (v !== null && perCase.size > 0) {
-        activeView = 'single';
-        results = perCase.get(v) ?? null;
-      }
-      if (v !== null && perCase3D.size > 0) {
-        activeView = 'single';
-        results3D = perCase3D.get(v) ?? singleResults3D;
+      if (v !== null) activeView = 'single';
+      updatePendingScope();
+      if (activeView === 'single' && !advancedOpen()) {
+        results = staticResults2D();
+        results3D = staticResults3D();
       }
     },
     get singleResults() { return knownIssueResultDisposition(singleResults).refused ? null : singleResults; },
     get singleResults3D() { return knownIssueResultDisposition(singleResults3D).refused ? null : singleResults3D; },
     get hasCombinations() { return (perCombo.size > 0 && !combosRefused2D()) || (perCombo3D.size > 0 && !combosRefused3D()); },
-    get isEnvelopeActive() { return activeView === 'envelope' && (envelope !== null || envelope3D !== null); },
+    get isEnvelopeActive() { return activeView === 'envelope' && (envelope !== null || envelope3D !== null || !!liveViewedEnvelope3D()?.env); },
     get fullEnvelope() { return this.envelope; },
 
     get combinationsDirty() { return combinationsDirty; },
@@ -629,6 +814,7 @@ function createResultsStore() {
       };
       hold();
       this.clearAdvanced();
+      screen.published([...env.positions.map(p => p.results), env.fullEnvelope?.maxAbsResults]);
       movingLoadEnvelope = env;
       activeMovingLoadPosition = 0;
       activeView = 'single';        // Reset view to avoid combo state interference
@@ -746,7 +932,9 @@ function createResultsStore() {
       if (!drawable(diagramType, to3D)) {
         const valid = to3D ? STATIC_DIAGRAMS_3D : STATIC_DIAGRAMS_2D;
         const back = h && valid.includes(h.diagram) ? h.diagram : 'deformed';
+        const previous = h?.diagram ?? diagramType;
         diagramType = (to3D ? results3D : results) === null ? 'none' : back;
+        diagramHiddenBySwitch = diagramType === 'none' ? previous : null;
       }
       if (_viewBeforeClear && FUNCTION_DIAGRAMS.includes(_viewBeforeClear.diagram)) {
         _viewBeforeClear = { ..._viewBeforeClear, diagram: h?.diagram ?? _lastDiagramType };
@@ -917,7 +1105,10 @@ function createResultsStore() {
     },
 
     get showReactions() { return showReactions; },
-    set showReactions(v: boolean) { showReactions = v; },
+    set showReactions(v: boolean) {
+      showReactions = v;
+      if (_viewBeforeClear) _viewBeforeClear = { ..._viewBeforeClear, reactions: v };
+    },
 
     get showConstraintForces() { return showConstraintForces; },
     set showConstraintForces(v: boolean) { showConstraintForces = v; },
@@ -961,11 +1152,13 @@ function createResultsStore() {
     },
 
     setResults(r: AnalysisResults, preserveDiagram = false) {
+      diagramHiddenBySwitch = null;
       _onStaticPublish?.(r, '2d');
       r = drawn(r);
+      screen.published([r]);
       results = r;
       singleResults = r; // Save base solve for "Cargas simples" option
-      deformedScale = 1; // reset to default on fresh solve
+      if (!preserveDiagram) deformedScale = 1;
       // Preserve current diagram type during live-calc re-solves
       const validDiagrams: DiagramType[] = ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
       if (preserveDiagram) {
@@ -996,41 +1189,19 @@ function createResultsStore() {
       rebase2D();
     },
 
-    setCombinationResults(pc: Map<number, AnalysisResults>, pco: Map<number, AnalysisResults>, env: FullEnvelope) {
+    setCombinationResults(pc: Map<number, AnalysisResults>, pco: Map<number, AnalysisResults>, env: FullEnvelope | null) {
+      const check = envelopeCheck(env, pc, pco);
       _onComboPublish?.(pc, pco, '2d');
       pc = new Map([...pc].map(([k, v]) => [k, drawn(v)]));
-      pco = new Map([...pco].map(([k, v]) => [k, drawn(v)]));
-      env = envelopeToDrawnAxes(env, _signOf);
+      pco = new Map([...pco].map(([k, v]) => [k, preserveSettlementDependency(v, drawn(v))]));
+      if (env) env = envelopeToDrawnAxes(env, _signOf);
+      if (env && check) envelopeChecks.set(pco, { cases: pc, envelope: env, sources: check.sources, comboIds: check.comboIds, valid: () => check.valid(pc, pco) });
+      else envelopeChecks.delete(pco);
+      screen.published([...pc.values(), ...pco.values(), env?.maxAbsResults]);
       perCase = pc;
       perCombo = pco;
       envelope = env;
-      activeCaseId = null; // reset individual case selection
-      /*
-       * Default to "Cargas simples" — all loads at unit factor.
-       *
-       * The fallback used to be the ENVELOPE, which is the wrong thing to land
-       * on: an envelope is a summary of every case at once, so no single
-       * diagram it shows corresponds to a state the structure is ever in. It
-       * is what you check against at the end, not what you open on.
-       *
-       * With no base solve available the first individual CASE is the honest
-       * default — a real load state, and one whose diagram means something.
-       */
-      if (singleResults) {
-        results = singleResults;
-        activeView = 'single';
-      } else {
-        const firstCase = pc.keys().next().value;
-        if (firstCase !== undefined) {
-          results = pc.get(firstCase)!;
-          activeCaseId = firstCase;
-          activeView = 'single';
-        } else {
-          results = env.maxAbsResults;
-          activeView = 'envelope';
-        }
-      }
-      activeComboId = pco.keys().next().value ?? null;
+      results = initialCombination(singleResults, pc, planeCombos(), env?.maxAbsResults, !comboRefused2D());
       // Preserve current diagram type if it's a results-based view
       const resultsDiagrams: DiagramType[] = ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
       if (!resultsDiagrams.includes(diagramType)) {
@@ -1040,16 +1211,20 @@ function createResultsStore() {
       rebase2D();
     },
 
-    clear() {
-      if (results || results3D) {
+    clear(opts: { keepScreen?: boolean } = {}) {
+      if (opts.keepScreen) screen.keep(); else screen.release();
+      if (results || results3D || singleResults || singleResults3D || perCase.size || perCase3D.size || perCombo.size || perCombo3D.size || (activeView === 'envelope' && liveViewedEnvelope3D())) {
         // With a function open, the view to come back to is the one it replaced, not the function's own.
         const shown = FUNCTION_DIAGRAMS.includes(diagramType) && _held ? _held.diagram : diagramType;
         _viewBeforeClear = {
-          diagram: shown !== 'none' ? shown : _lastDiagramType,
+          diagram: shown === 'none' ? diagramHiddenBySwitch ?? shown : shown,
           view: _held?.activeView ?? activeView, caseId: _held ? _held.activeCaseId : activeCaseId,
           comboId: _held ? _held.activeComboId : activeComboId,
+          named: namedSelection(),
+          reactions: _held ? _held.showReactions : showReactions,
         };
       }
+      diagramHiddenBySwitch = null;
       // The held view described the results this clear throws away.
       _held = null;
       _onStaticPublish?.(null, '2d');
@@ -1121,7 +1296,7 @@ function createResultsStore() {
      * taken from the old one's results does not describe the new one — its
      * case or combination ids name something else there.
      */
-    forgetView() { _viewBeforeClear = null; },
+    forgetView() { _viewBeforeClear = null; diagramHiddenBySwitch = null; screen.release(); },
 
     /**
      * After a re-solve: show again what was on screen before the edit cleared
@@ -1133,36 +1308,50 @@ function createResultsStore() {
       _viewBeforeClear = null;
       if (!v) return;
       const valid: DiagramType[] = is3D
-        ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap']
-        : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
-      if (valid.includes(v.diagram)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
-      const cases = is3D ? perCase3D : perCase;
-      const combos = is3D ? perCombo3D : perCombo;
-      if (v.view === 'envelope' && (is3D ? envelope3D : envelope)) {
+        ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap', 'despiece']
+        : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor', 'despiece'];
+      if (v.diagram === 'none') diagramType = 'none';
+      else if (valid.includes(v.diagram)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
+      if (v.view === 'envelope' && is3D && v.named) {
+        const available = this.displaySets3D;
+        const definition = v.named.definition;
+        const selected = definition && completeEnvelopeSelection(available, definition)
+          ? envelopeOver(available.combos, definition.comboIds, available.cases, definition.caseIds) : null;
+        this.viewEnvelope3D(selected, v.named.name, definition);
         this.activeView = 'envelope';
-      } else if (v.view === 'combo' && v.comboId !== null && combos.has(v.comboId)) {
+      } else if (v.view === 'envelope') {
+        if (is3D ? this.fullEnvelope3D : this.envelope) this.activeView = 'envelope';
+      } else if (v.view === 'combo' && v.comboId !== null) {
         activeComboId = v.comboId;
         this.activeView = 'combo';
-      } else if (v.caseId !== null && cases.has(v.caseId)) {
+      } else if (v.view === 'single') {
+        this.activeView = 'single';
         this.activeCaseId = v.caseId;
       }
+      showReactions = v.reactions;
     },
 
     // ─── 3D Results ─────────────────────────────────────────────
 
-    get results3D() { return knownIssueResultDisposition(results3D).refused ? null : results3D; },
+    get results3D() {
+      if (activeView === 'envelope' && !advancedOpen()) return staticResults3D();
+      if (results3D && activeView === 'combo' && !advancedOpen() && combosRefused3D() && results3D !== staticResults3D()) return null;
+      return knownIssueResultDisposition(results3D).refused ? null : results3D;
+    },
 
     setResults3D(r: AnalysisResults3D, preserveDiagram = false) {
+      diagramHiddenBySwitch = null;
       _onStaticPublish?.(r, '3d');
       if (_normalise3D) r = _normalise3D(r);
       r = freezeResult(r);
+      screen.published([r]);
       noteStructuralSolve();
       _onResultsPublish?.();
       results3D = r;
       singleResults3D = r;
       showReactions = false;
       showConstraintForces = false;
-      deformedScale = 1; // reset to default on fresh solve
+      if (!preserveDiagram) deformedScale = 1;
       // Preserve current diagram type during live-calc re-solves
       const valid3DDiagrams: DiagramType[] = ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap'];
       if (preserveDiagram) {
@@ -1193,6 +1382,7 @@ function createResultsStore() {
     },
 
     clear3D() {
+      screen.release();
       _onStaticPublish?.(null, '3d');
       _held = null;
       results3D = null;
@@ -1219,9 +1409,12 @@ function createResultsStore() {
     // 3D combination state
     /** Diagnostics remain available when refused numerical case results are withheld. */
     caseDisposition3D(ids: readonly number[]) {
-      return knownIssueResultDisposition(ids.map(id => perCase3D.get(id)));
+      const disposition = knownIssueResultDisposition(ids.map(id => perCase3D.get(id)));
+      const refused = caseRefusals.get(perCase3D);
+      const messages = ids.flatMap(id => refused?.has(id) ? [refused.get(id)!] : []);
+      return messages.length ? { refused: true, messages: [...disposition.messages, ...messages] } : disposition;
     },
-    get perCase3D(): Map<number, AnalysisResults3D> { return anyRefused(perCase3D) ? noResults() : perCase3D; },
+    get perCase3D(): Map<number, AnalysisResults3D> { return casesRefused(perCase3D) ? noResults() : perCase3D; },
     get perCombo3D(): Map<number, AnalysisResults3D> { return combosRefused3D() ? noResults() : perCombo3D; },
     get unstableCombinations3D(): readonly number[] { return unstableCombinations3D; },
     get envelope3D() { return comboRefused3D() ? null : envelope3D; },
@@ -1229,16 +1422,30 @@ function createResultsStore() {
     /** The envelope on SCREEN: a named one when shown, else the active one. Design reads
      *  `envelope3D`, which is always the active list's. */
     get fullEnvelope3D() {
-      if (comboRefused3D() || viewedRefused3D()) return null;
-      return viewedEnvelope3D && envelope3D && viewedEnvelope3D.over === envelope3D ? viewedEnvelope3D.env : envelope3D;
+      return screenEnvelope3D();
     },
     get viewedEnvelopeName(): string | null {
-      return viewedEnvelope3D && envelope3D && viewedEnvelope3D.over === envelope3D ? viewedEnvelope3D.name : null;
+      return liveViewedEnvelope3D()?.name ?? null;
     },
     /** Show a named envelope (built over the current solve) in place of the active one, or go back (`null`). */
-    viewEnvelope3D(env: FullEnvelope3D | null, name = '') {
-      viewedEnvelope3D = env && envelope3D ? { env: freezeResult(env), name, over: envelope3D } : null;
-      if (activeView === 'envelope') this._update3DView('envelope');
+    get viewedEnvelopeKey(): string | null {
+      return liveViewedEnvelope3D()?.key ?? null;
+    },
+    viewEnvelope3D(env: FullEnvelope3D | null, name = '', definition?: Omit<EnvelopeSelection, 'name'>) {
+      if (env && definition && !completeEnvelopeSelection(this.displaySets3D, definition)) env = null;
+      if (env && envelope3D) screen.derivedFrom(env.maxAbsResults3D, envelope3D.maxAbsResults3D);
+      const check = envelopeCheck(env, perCase3D, perCombo3D, !definition);
+      const inferred = check?.caseIds && check.comboIds && check.caseIds.length + check.comboIds.length === new Set(check.sources).size
+        ? { comboIds: check.comboIds, caseIds: check.caseIds } : undefined;
+      const selection: Omit<EnvelopeSelection, 'name'> | undefined = definition ?? (env
+        ? envelopeSelection(env) ?? inferred ?? { comboIds: [] } : undefined);
+      const key = JSON.stringify([name, selection?.id, selection?.comboIds, selection?.caseIds ?? []]);
+      viewedEnvelope3D = name || definition || env ? {
+        env: env && freezeResult(env), name, key, over: perCombo3D, base: envelope3D,
+        definition: selection && { name, id: selection.id, comboIds: [...selection.comboIds], caseIds: [...(selection.caseIds ?? [])] },
+        check,
+      } : null;
+      if (activeView === 'envelope') results3D = staticResults3D();
     },
 
     // Governing-case provenance
@@ -1247,41 +1454,40 @@ function createResultsStore() {
     setGoverning2D(g: Map<number, GoverningPerElement>) { governing2D = g; },
     setGoverning3D(g: Map<number, GoverningPerElement3D>) { governing3D = g; },
 
-    setCombinationResults3D(pc: Map<number, AnalysisResults3D>, pco: Map<number, AnalysisResults3D>, env: FullEnvelope3D, unstable: readonly number[] = []) {
+    setCombinationResults3D(pc: Map<number, AnalysisResults3D>, pco: Map<number, AnalysisResults3D>, env: FullEnvelope3D | null, unstable: readonly number[] = [], refusals?: ReadonlyMap<number, string>) {
+      const check = envelopeCheck(env, pc, pco);
       _onComboPublish?.(pc, pco, '3d');
       if (_normalise3D) {
         const n = _normalise3D;
-        pc = new Map([...pc].map(([k, r]) => [k, n(r)]));
-        pco = new Map([...pco].map(([k, r]) => [k, n(r)]));
+        const normalize = (input: Map<number, AnalysisResults3D>) => {
+          const originalIds = new Map<object, number[]>();
+          const published = new Map<number, AnalysisResults3D>();
+          for (const [id, source] of input) {
+            const result = preserveSettlementDependency(source, n(source));
+            if (source !== result) originalIds.set(source, [...(originalIds.get(source) ?? []), id]);
+            published.set(id, result);
+          }
+          sourceIds.set(published, originalIds);
+          return published;
+        };
+        pc = normalize(pc);
+        pco = normalize(pco);
         if (_normaliseEnvelope3D && env) env = _normaliseEnvelope3D(env);
       }
+      if (env && check) envelopeChecks.set(pco, { cases: pc, envelope: env, sources: check.sources, valid: () => check.valid(pc, pco) });
+      else envelopeChecks.delete(pco);
+      screen.published([...pc.values(), ...pco.values(), env?.maxAbsResults3D]);
       for (const r of [...pc.values(), ...pco.values(), env?.maxAbsResults3D, env, pc, pco]) freezeResult(r);
       noteStructuralSolve();
       _onResultsPublish?.();
+      if (refusals?.size) caseRefusals.set(pc, new Map(refusals));
       perCase3D = pc;
       perCombo3D = pco;
       unstableCombinations3D = [...unstable];
       envelope3D = env;
       showReactions = false;
       showConstraintForces = false;
-      activeCaseId = null;
-      activeComboId = pco.keys().next().value ?? null;
-      // Default: show the simple (all loads combined) view so the user sees
-      // the full structural response. They can switch to combo/envelope later.
-      if (singleResults3D) {
-        results3D = singleResults3D;
-        activeView = 'single';
-      } else if (activeComboId !== null && pco.has(activeComboId)) {
-        // TODO: deliberate divergence from the 2D path (setCombinationResults),
-        // which lands on the first individual CASE when no base solve exists —
-        // a combination is a factored mix, not a state the structure is ever
-        // in. Reconcile the two, most likely by porting the 2D fallback here.
-        results3D = pco.get(activeComboId)!;
-        activeView = 'combo';
-      } else {
-        results3D = env.maxAbsResults3D;
-        activeView = 'envelope';
-      }
+      results3D = initialCombination(singleResults3D, pc, pco, env?.maxAbsResults3D, !comboRefused3D());
       const valid3DDiagrams: DiagramType[] = ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap', 'none'];
       if (!valid3DDiagrams.includes(diagramType)) {
         // My: the bending of a beam under gravity (local z is up), as the "3" key and the 2D M.
@@ -1289,21 +1495,6 @@ function createResultsStore() {
       }
       combinationsDirty = false;
       rebase3D();
-    },
-
-    /** Switch 3D results based on activeView change (called from activeView setter) */
-    _update3DView(v: ResultsView) {
-      if (v === 'envelope' && envelope3D) {
-        results3D = comboRefused3D() || viewedRefused3D() ? null : (this.fullEnvelope3D ?? envelope3D).maxAbsResults3D;
-      } else if (v === 'combo' && activeComboId !== null && perCombo3D.size > 0) {
-        results3D = combosRefused3D() ? null : perCombo3D.get(activeComboId) ?? null;
-      } else if (v === 'single') {
-        if (activeCaseId !== null && perCase3D.size > 0) {
-          results3D = perCase3D.get(activeCaseId) ?? singleResults3D;
-        } else if (singleResults3D) {
-          results3D = singleResults3D;
-        }
-      }
     },
 
     getDisplacement3D(nodeId: number): Displacement3D | undefined {
@@ -1316,6 +1507,11 @@ function createResultsStore() {
 
     getElementForces3D(elementId: number): ElementForces3D | undefined {
       return this.results3D?.elementForces.find(f => f.elementId === elementId);
+    },
+
+    /** The member's forces in one load state, or undefined while an envelope is shown: its end forces mix states. */
+    loadStateForces3D(elementId: number): ElementForces3D | undefined {
+      return api.isEnvelopeActive ? undefined : this.getElementForces3D(elementId);
     },
 
     get maxDisplacement3D(): number {
@@ -1376,6 +1572,11 @@ function createResultsStore() {
       return this.results?.elementForces.find(f => f.elementId === elementId);
     },
 
+    /** The member's forces in one load state, or undefined while an envelope is shown: its end forces mix states. */
+    loadStateForces(elementId: number): ElementForces | undefined {
+      return api.isEnvelopeActive || movingLoadShowEnvelope ? undefined : this.getElementForces(elementId);
+    },
+
     get maxMoment(): number {
       const r = this.results;
       if (!r) return 0;
@@ -1406,12 +1607,10 @@ function createResultsStore() {
       return [...findingsOf(singleResults3D ?? perCase3D.values().next().value ?? results3D), ...findingsOf(modalResult3D), ...findingsOf(bucklingResult3D), ...findingsOf(spectralResult3D)];
     },
 
-    get knownIssues() {
-      return knownIssueResultDisposition([singleResults, results, [...perCase.values()], [...perCombo.values()], envelope?.maxAbsResults, overlayResults, pdeltaResult, modalResult, bucklingResult, plasticResult, spectralResult, movingLoadEnvelope, influenceLine]);
-    },
-    get knownIssues3D() {
-      return knownIssueResultDisposition([singleResults3D, results3D, [...perCase3D.values()], [...perCombo3D.values()], envelope3D?.maxAbsResults3D, liveViewedEnvelope3D()?.maxAbsResults3D, overlayResults3D, pdeltaResult3D, modalResult3D, bucklingResult3D, spectralResult3D, timeHistoryView.storedDiagnostics]);
-    },
+    get knownIssues() { return knownIssueResultDisposition(knownIssueSources2D()); },
+    get knownIssues3D() { return knownIssueResultDisposition(knownIssueSources3D()); },
+    get knownIssueDiagnostics() { return knownIssueDiagnosticsIn(knownIssueSources2D()); },
+    get knownIssueDiagnostics3D() { return knownIssueDiagnosticsIn(knownIssueSources3D()); },
 
     get maxDisplacement(): number {
       const r = this.results;
@@ -1420,7 +1619,28 @@ function createResultsStore() {
         Math.sqrt(d.ux ** 2 + get2DDisplayDisplacementVertical(d) ** 2)
       ));
     },
+
+    /**
+     * What the viewports draw: the published results, or, while a live re-solve is pending after
+     * `clear({ keepScreen: true })`, the picture that clear took down. For drawing only: every
+     * other getter stays cleared, so nothing that reports, exports or grades can read it.
+     */
+    get screen() { return screen.view; },
+    /** What a click or hover may read: the drawn diagram over the drawn results, or null while the screen holds a picture the store no longer has. */
+    get queryable2D(): { diagram: DiagramType; results: AnalysisResults } | null {
+      const s = screen.view;
+      return !s.held && api.results && s.results === api.results ? { diagram: s.diagram, results: api.results } : null;
+    },
+    get queryable3D(): { diagram: DiagramType; results: AnalysisResults3D } | null {
+      const s = screen.view;
+      return !s.held && api.results3D && s.results3D === api.results3D ? { diagram: s.diagram, results: api.results3D } : null;
+    },
+    /** Drop the held picture: the re-solve it waited for failed or will not come. */
+    releaseScreen() { screen.release(); },
+    screenModelFor(result: object): ScreenModel | undefined { return screen.modelFor(result); },
+    _setScreenModel(reader: () => ScreenModel) { screen.setModelReader(reader); },
   };
+  return api;
 }
 
 export const resultsStore = createResultsStore();

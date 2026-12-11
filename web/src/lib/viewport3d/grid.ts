@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ink, ink3 } from '../theme/ink';
 import { AXIS_COLORS } from '../three/selection-helpers';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
@@ -109,12 +110,11 @@ const MAJOR = 0x3d4b57;
 /** A GridHelper with one colour throughout: its centre is the patch's, which is not the origin. */
 function gridLines(extent: number, divisions: number, color: number, opacity: number): THREE.GridHelper {
   const g = new THREE.GridHelper(extent, divisions, color, color);
-  if (opacity < 1) {
-    const m = g.material as THREE.LineBasicMaterial;
-    m.transparent = true;
-    m.opacity = opacity;
-    m.depthWrite = false;
-  }
+  const m = g.material as THREE.LineBasicMaterial;
+  m.transparent = true;
+  m.opacity = opacity;
+  /* A background drawing lies in the grid's own plane: a grid line that wrote depth would hide it where the two coincide. */
+  m.depthWrite = false;
   return g;
 }
 
@@ -150,10 +150,10 @@ export function updateGrid(
   const { spacing, major, divisions, extent, cu, cv, fade } = gridLayout(gridSize3D, gridExtent, view);
 
   const grid = new THREE.Group();
-  grid.add(gridLines(extent, divisions, FINE, fade));
+  grid.add(gridLines(extent, divisions, ink3(FINE), fade));
   if (major) {
     /* Drawn after the fine lines, so where the two coincide the emphasised one shows. */
-    const m = gridLines(extent, Math.round(extent / major), MAJOR, 1);
+    const m = gridLines(extent, Math.round(extent / major), ink3(MAJOR), 1);
     m.renderOrder = 1;
     grid.add(m);
   }
@@ -223,7 +223,7 @@ export function addAxisLabels(scene: THREE.Scene): THREE.Sprite[] {
     canvas.width = 64;
     canvas.height = 64;
     const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = color;
+    ctx.fillStyle = ink(color);
     ctx.font = text.length > 1 ? 'bold 36px sans-serif' : 'bold 48px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

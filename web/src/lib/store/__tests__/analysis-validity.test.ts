@@ -20,13 +20,14 @@
  * building's own beams, so passing a mesh for sending less than 1 % straight was no evidence of
  * the load path.
  */
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { setImmediate } from 'node:timers';
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { historyStore, modelStore, resultsStore } from '..';
 import { verificationStore } from '../verification.svelte';
 import { designRunStore } from '../design-run.svelte';
 import { detailingStore } from '../detailing.svelte';
+import { assertOutcomeInvariants } from '../../engine/design/outcome';
 import { deskMembers } from '../design-desk';
 import { memoriaInput } from '../memoria-inputs';
 import { designSheets } from '../design-exchange';
@@ -38,7 +39,8 @@ import { slabColumnJoints, floorPaths, type JointMember } from '../../engine/des
 import { solveCombinations3D, validateAndSolve3D } from '../../engine/solver-service';
 import * as wasmSolver from '../../engine/wasm-solver';
 import qa8 from '../../templates/fixtures/rc-design-qa-8.json';
-import { building, designAndDocument } from './span-fixture';
+import { WHOLE_FRAME_RUN_MS, detailFrame } from './detail-exterior-frame';
+import { beamOnAxis1AtN1, building, designAndDocument, designAndDocumentWithStageYields, physicalBeams } from './span-fixture';
 import '../../engine/design/adapters/cirsoc201-adapter';
 import '../../engine/design/adapters/unsupported-adapter';
 
@@ -109,6 +111,35 @@ describe('the indicator: how the slab is joined to the columns, and the share th
   });
 });
 
+it.each([6, null])('exports the slab-column verdict before reinforcement design for mesh %s', (mesh) => {
+  building(mesh);
+  expect(designRunStore.computeDemands().ok).toBe(true);
+  const ids = [...modelStore.elements.keys()];
+  expect(ids).toHaveLength(26);
+  expect(ids.every(id => !verificationStore.outcomeFor(id))).toBe(true);
+  const expected = mesh === null ? [] : ids.map(id => `e${id}`).sort();
+  const report = memoriaInput(tr, 'es');
+  const members = report.elements.filter(e => e.family === 'beam' || e.family === 'column');
+  const reported = members.flatMap(e => e.rows
+    .filter(row => row.titleKey === 'check.slabColumnJoint' && row.status === 'unsupported')
+    .map(() => e.id)).sort();
+  expect.soft(reported).toEqual(expected);
+  expect(members.some(e => e.rows.some(row => row.titleKey === 'check.deflection'))).toBe(true);
+  const [elements, checks] = designSheets(tr, 'es');
+  const rows = checks!.rows.filter(row => (row[1] === 'beam' || row[1] === 'column') && row[2] === 'check.slabColumnJoint');
+  expect.soft(rows.map(row => [members.find(e => e.name === row[0])?.id, row[10]]).sort()).toEqual(expected.map(id => [id, 'unsupported']));
+  if (mesh !== null) {
+    const states = elements!.rows.filter(row => row[1] === 'beam' || row[1] === 'column').map(row => row[6]);
+    expect.soft(states).toEqual(ids.map(() => 'memo.state.open'));
+  }
+  const physical = projectIfcInput(tr, 'es', 'p').members;
+  expect(physical).toHaveLength(ids.length);
+  for (const member of physical) {
+    if (mesh === null) expect(member.props).not.toHaveProperty('SlabColumnJoint');
+    else expect(member.props?.SlabColumnJoint).toMatch(/^one node, load split between beams and columns not established: /);
+  }
+});
+
 /** What every reader says of the run in the stores. */
 interface Readings {
   verdict: string;
@@ -132,12 +163,16 @@ interface Readings {
   floors: string;
 }
 
-function read(doc: DocumentModel): Readings {
+async function read(doc: DocumentModel): Promise<Readings> {
   const v = currentSlabColumnJoint();
   const jointIssues = (doc.openIssues ?? []).filter((i) => i.key.startsWith('slabColumnJoint.'));
+  await yieldToEventLoop();
   const desk = deskMembers().filter((m) => verificationStore.contextFor(m.id));
+  await yieldToEventLoop();
   const mem = memoriaInput(tr, 'es');
+  await yieldToEventLoop();
   const [elements] = designSheets(tr, 'es');
+  await yieldToEventLoop();
   const ifc = projectIfcInput(tr, 'es', 'p').members;
   const unflagged = doc.certificates.map((c) => ({ ...c, loadSplit: undefined }));
   return {
@@ -181,14 +216,14 @@ describe('the span building on 40 × 40 columns: a point joint on every mesh, an
       delivered = false;
       setImmediate(() => { delivered = true; });
       building(m, { columnSide: 0.4 });
-      r.set(m, read(designAndDocument()));
+      r.set(m, await read(await designAndDocumentWithStageYields()));
       paths.set(m, currentFloorPaths());
       if (m !== 6) continue;
       // The same run with the verdict left out of the contexts, detailed and documented again:
       // what every reader said before the indicator existed.
       for (const c of verificationStore.contexts.values()) delete (c as { slabColumnJoint?: unknown }).slabColumnJoint;
       detailingStore.generate({});
-      before = read(detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' })!);
+      before = await read(detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' })!);
     }
     resultsStore.clear();
     await yieldToEventLoop();
@@ -276,19 +311,91 @@ describe('the span building on 40 × 40 columns: a point joint on every mesh, an
   }, 600_000);
 });
 
+function detailSlabColumnJoint() {
+  const beam = modelStore.elements.get(beamOnAxis1AtN1().elements[0]!)!;
+  const column = [...modelStore.elements.values()].find(member => {
+    const a = modelStore.nodes.get(member.nodeI)!;
+    const b = modelStore.nodes.get(member.nodeJ)!;
+    return a.x === b.x && a.y === b.y && [member.nodeI, member.nodeJ].some(id => id === beam.nodeI || id === beam.nodeJ);
+  });
+  expect(column, 'column at the beam joint').toBeDefined();
+  detailFrame(new Set([beam.id, column!.id]));
+}
+
 describe('the span building with each column\'s section tied to the slab (0,2 m): represented, nothing held for the joint', () => {
   it('no point joint, no notice, no memoria row, no IFC property, no open issue; the document is not held by it', async () => {
     building(0.2, { columnSide: 0.4, footprint: true });
     await yieldToEventLoop();
-    const doc = designAndDocument();
-    const x = read(doc);
+    detailSlabColumnJoint();
+    const contexts = verificationStore.contexts;
+    expect(new Set(contexts.keys())).toEqual(new Set(modelStore.elements.keys()));
+    const beamPieces = new Set<number>();
+    const columns = new Set<number>();
+    for (const [id, context] of contexts) {
+      expect(context.slabColumnJoint?.verdict, `joint evidence for element ${id}`).toBe('sectionRepresented');
+      if (context.elementType === 'column') columns.add(id);
+      else beamPieces.add(id);
+    }
+    const beamLines = physicalBeams();
+    expect(beamLines).toHaveLength(10);
+    expect(beamPieces).toEqual(new Set(beamLines.flatMap(beam => beam.elements)));
+    expect(columns.size).toBe(12);
+    const tied = new Set((modelStore.model.constraints ?? []).filter(c => c.type === 'rigidLink').map(c => c.masterNode));
+    for (const id of columns) {
+      const e = modelStore.elements.get(id)!;
+      const top = [modelStore.nodes.get(e.nodeI)!, modelStore.nodes.get(e.nodeJ)!].sort((a, b) => (b.z ?? 0) - (a.z ?? 0))[0]!;
+      expect(tied.has(top.id), `column footprint at node ${top.id}`).toBe(true);
+    }
+    await yieldToEventLoop();
+    const doc = detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' });
+    expect(doc, 'document built').toBeTruthy();
+    expect(doc!.certificates.length).toBeGreaterThan(0);
+    const x = await read(doc!);
     if (PRINT) console.log(`TIED: ${JSON.stringify(x)}`);
     expect(x.verdict).toBe('sectionRepresented');
     expect([x.pointJoints.length, x.desk.d124, x.memoria, x.ifc.joint, x.certificates, x.openIssues]).toEqual([0, 0, 0, 0, 0, 0]);
     expect(x.summaryKey).not.toBe('detailing.document.slabColumnPointJoint');
     expect(x.readiness).toBe(x.readinessWithout);
+    expect(doc!.slabColumnJoint).toEqual({ verdict: 'sectionRepresented', pointJoints: [] });
+    const documentedSteel = new Set(doc!.certificates.map(c => c.elementId));
+    const undetailed = [...columns].find(id => !documentedSteel.has(id));
+    expect(undetailed, 'a column outside the reinforcement selection').toBeDefined();
+    const remote = undetailed!;
+    const orientationIssues = verificationStore.orientationIssues;
+    const withIssue = new Map(contexts);
+    withIssue.set(remote, { ...contexts.get(remote)!, slabColumnJoint: { verdict: 'pointJoint', reasonKey: 'slabColumnJoint.point' } });
+    try {
+      verificationStore.setDemandData(withIssue, orientationIssues);
+      const held = detailingStore.buildDocument({ author: 'test', at: '2026-10-11T00:00:00Z' });
+      expect(held?.slabColumnJoint?.verdict).toBe('pointJoint');
+      expect(held?.slabColumnJoint?.pointJoints.map(j => j.elementId)).toEqual([remote]);
+      expect(held?.openIssues?.filter(issue => issue.key === 'slabColumnJoint.point').flatMap(issue => issue.elementIds)).toEqual([remote]);
+    } finally {
+      verificationStore.setDemandData(new Map(contexts), orientationIssues);
+    }
   }, 300_000);
 });
+
+it.each([
+  ['synchronous', designAndDocument],
+  ['worker turn', designAndDocumentWithStageYields],
+  ['selected slab-column joint', detailSlabColumnJoint],
+] as const)(
+  'known wrong result: #1927 — %s exposes the frame refusal before reading the document',
+  async (_entry, build) => {
+    building(6, { columnSide: 0.4 });
+    const document = vi.spyOn(detailingStore, 'buildDocument');
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now += WHOLE_FRAME_RUN_MS + 1);
+    try {
+      await expect(async () => build()).rejects.toThrow(/design.cmd.truncated/);
+      expect(document).not.toHaveBeenCalled();
+    } finally {
+      clock.mockRestore();
+      document.mockRestore();
+    }
+  },
+);
 
 describe('qa-8: no slab, the indicator does not apply and nothing changes', () => {
   it('not applicable on every member, and the document reads what it read', async () => {
@@ -305,8 +412,8 @@ describe('qa-8: no slab, the indicator does not apply and nothing changes', () =
     await yieldToEventLoop();
     resultsStore.setResults3D(validateAndSolve3D(modelStore.model as never, true, false) as never);
     resultsStore.setCombinationResults3D(combo.perCase, combo.perCombo, combo.envelope);
-    const doc = designAndDocument();
-    const x = read(doc);
+    const doc = await designAndDocumentWithStageYields();
+    const x = await read(doc);
     if (PRINT) console.log(`QA-8: ${JSON.stringify(x)}`);
     expect([...verificationStore.contexts.values()].map((c) => c.slabColumnJoint?.verdict)).toEqual(Array(8).fill('notApplicable'));
     expect(x.verdict).toBe('notApplicable');
@@ -315,3 +422,37 @@ describe('qa-8: no slab, the indicator does not apply and nothing changes', () =
     expect(doc.slabColumnJoint?.verdict).toBe('notApplicable');
   });
 });
+
+it('checks the complete tied building document against every designed physical member', async () => {
+  building(0.2, { columnSide: 0.4, footprint: true });
+  const doc = await designAndDocumentWithStageYields();
+  const exported = await read(doc);
+  expect([exported.desk.d124, exported.memoria, exported.ifc.joint, exported.openIssues]).toEqual([0, 0, 0, 0]);
+  expect(exported.certificates).toBe(0);
+  expect(exported.summaryKey).not.toBe('detailing.document.slabColumnPointJoint');
+  expect(exported.readiness).toBe(exported.readinessWithout);
+  const reached = new Set(modelStore.elements.keys());
+  expect([...reached].filter(id => !verificationStore.outcomeFor(id))).toEqual([]);
+  for (const id of [1, 2, 308, 309]) {
+    const outcome = verificationStore.outcomeFor(id)!;
+    expect(outcome.outcome, String(id)).toBe('VERIFIED');
+    assertOutcomeInvariants(outcome);
+    expect(doc.certificates.some(c => c.elementId === id), String(id)).toBe(true);
+  }
+  expect(doc?.slabColumnJoint).toEqual({ verdict: 'sectionRepresented', pointJoints: [] });
+  const detailed = new Set(doc!.certificates.map(c => c.elementId));
+  for (const id of reached) {
+    const outcome = verificationStore.outcomeFor(id);
+    if (outcome?.accepted) expect(detailed.has(id), String(id)).toBe(true);
+  }
+  for (const cert of doc!.certificates) {
+    expect(reached.has(cert.elementId)).toBe(true);
+    expect(cert.certifiedHash).toBe(verificationStore.certifiedHashFor(cert.elementId));
+    if (verificationStore.outcomeFor(cert.elementId)?.outcome === 'VERIFIED') {
+      expect(typeof cert.certifiedHash, String(cert.elementId)).toBe('string');
+      expect(cert.certifiedHash!.length, String(cert.elementId)).toBeGreaterThan(0);
+    }
+    expect(cert.provisional).toBe(verificationStore.outcomeFor(cert.elementId)?.outcome === 'PROVISIONAL_BIAXIAL');
+    expect(cert.loadSplit).toBeUndefined();
+  }
+}, 600_000);

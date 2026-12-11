@@ -89,13 +89,15 @@ export type DisplayStatus =
  *   detailing  — the detailing left a condition open on it: an anchorage, a bar outside the
  *                section, a clash or a lap it could not resolve or check (`detailing.*`);
  *   deflection — its deflection exceeds the limit (Tabla 24.2.2);
+ *   deflectionUnverified — its deflection could not be computed: a loaded case without a result, a sum refused;
  *   refused    — the design refused it (SEARCH_EXHAUSTED, SECTION_INADEQUATE, UNSUPPORTED, …);
  *   seismic    — its chapter-18 checks run only as a substitute, which does not verify them;
  *   enginePending — a provision the engine's checker does not apply yet, which the member needs:
  *                a shallow beam (h ≤ 250 mm) with Vu > φVc and Av < Av,min, which CIRSOC 201-2025
  *                §9.6.3.1 does not exempt and the engine does (`ProvidedRebarResult.shallowMinShear`).
  */
-export type MemberHoldKind = 'analysis' | 'detailing' | 'deflection' | 'refused' | 'seismic' | 'enginePending';
+export type MemberHoldKind = 'analysis' | 'detailing' | 'deflection' | 'deflectionUnverified' | 'refused' | 'seismic' | 'enginePending';
+export type DeflectionHold = { kind: 'fail' } | { kind: 'unverified'; reason: string };
 export interface MemberHold { kind: MemberHoldKind; key: string; params?: Record<string, string | number> }
 
 /**
@@ -165,6 +167,12 @@ export interface ProvidedSummaryCounts {
 }
 
 function createVerificationStore() {
+  const deflectionHolds = (elementId: number): MemberHold[] => {
+    const d = serviceabilityProvider?.(elementId);
+    if (d?.kind === 'fail') return [{ kind: 'deflection', key: 'verdict.hold.deflection' }];
+    if (d?.kind === 'unverified') return [{ kind: 'deflectionUnverified', key: 'verdict.hold.deflectionUnverified', params: { reason: d.reason } }];
+    return [];
+  };
   // ── Legacy CIRSOC-specific results (memos, interaction diagrams, required steel) ──
   let concreteVerifs = $state<ElementVerification[]>([]);
   let steelVerifs = $state<SteelVerification[]>([]);
@@ -224,7 +232,7 @@ function createVerificationStore() {
   let detailingIssueProvider: ((elementId: number) => readonly string[]) | null = null;
   /** Whether the member's seismic checks ran only as a substitute (wired in index.ts). */
   let seismicSubstituteProvider: ((elementId: number) => boolean) | null = null;
-  let serviceabilityProvider: ((elementId: number) => boolean) | null = null;
+  let serviceabilityProvider: ((elementId: number) => DeflectionHold | null) | null = null;
   /** A refusal kept with the project (`design-refusals.ts`), for a member this session has not designed. */
   let refusalProvider: ((elementId: number) => MemberDesignOutcome | undefined) | null = null;
 
@@ -356,7 +364,12 @@ function createVerificationStore() {
     reinforcement?: ProvidedReinforcement,
   ): 'ok' | 'warn' | 'fail' {
     const ctx = withSavedColumns(contexts.get(elementId));
-    const reinf = reinforcement ?? reinforcementProvider?.(elementId);
+    let reinf = reinforcement;
+    if (!reinf?.[drawnBeamReinforcement]) {
+      const saved = reinforcementProvider?.(elementId);
+      const drawing = saved?.[drawnBeamReinforcement];
+      reinf = reinf && drawing ? { ...reinf, [drawnBeamReinforcement]: drawing } : reinf ?? saved;
+    }
     if (!ctx || !reinf) return 'fail';
     // Same source as every other design decision: the project's `concrete` role.
     const codeId = regulationsStore.concreteDesignCode();
@@ -463,13 +476,12 @@ function createVerificationStore() {
     _setRefusalProvider(fn: (elementId: number) => MemberDesignOutcome | undefined) {
       refusalProvider = fn;
     },
-    /** Wired in store/index.ts: whether the member's deflection check fails (`serviceability.ts`). */
-    _setServiceabilityProvider(fn: (elementId: number) => boolean) {
+    _setServiceabilityProvider(fn: (elementId: number) => DeflectionHold | null) {
       serviceabilityProvider = fn;
     },
-    /** Whether the member's deflection check (CIRSOC 201 Tabla 24.2.2, CIRSOC 301 L) fails. */
+    /** Whether the member's deflection check (CIRSOC 201 Tabla 24.2.2, CIRSOC 301 L) fails or is not verified. */
     serviceabilityFails(elementId: number): boolean {
-      return serviceabilityProvider?.(elementId) ?? false;
+      return !!serviceabilityProvider?.(elementId);
     },
 
     /**
@@ -713,7 +725,7 @@ function createVerificationStore() {
       if (v?.verdict === 'pointJoint') holds.push({ kind: 'analysis', key: 'verdict.hold.analysis', params: { ...(v.params ?? {}) } });
       const open = detailingIssueProvider?.(elementId) ?? [];
       if (open.length) holds.push({ kind: 'detailing', key: 'verdict.hold.detailing', params: { n: open.length, keys: [...new Set(open)].join(', ') } });
-      if (contexts.has(elementId) && serviceabilityProvider?.(elementId)) holds.push({ kind: 'deflection', key: 'verdict.hold.deflection' });
+      if (contexts.has(elementId)) holds.push(...deflectionHolds(elementId));
       const o = this.outcomeFor(elementId)?.outcome;
       if (o && o !== 'VERIFIED' && o !== 'PROVISIONAL_BIAXIAL') holds.push({ kind: 'refused', key: 'verdict.hold.refused', params: { outcome: o } });
       if (seismicSubstituteProvider?.(elementId)) holds.push({ kind: 'seismic', key: 'verdict.hold.seismic' });
@@ -740,7 +752,7 @@ function createVerificationStore() {
     memberVerdict(elementId: number): MemberVerdict {
       const local = this.localStatus(elementId);
       const sv = steelMap.get(elementId);
-      const holds = sv ? steelHolds(sv) : this.memberHolds(elementId);
+      const holds = sv ? [...steelHolds(sv), ...deflectionHolds(elementId)] : this.memberHolds(elementId);
       const ctx = contexts.get(elementId);
       const assumptions: MemberAssumption[] = ctx?.elementType === 'beam' && ctx.lateral?.role === 'undeclared'
         ? [{ key: 'verdict.assume.lateral' }] : [];

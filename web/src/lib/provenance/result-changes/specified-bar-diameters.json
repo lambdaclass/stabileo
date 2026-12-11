@@ -1,0 +1,51 @@
+{
+  "id": "specified-bar-diameters",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "specifiedBarDiameters"
+    ]
+  },
+  "title": {
+    "en": "Specified bar diameters",
+    "es": "Diámetros de barra declarados",
+    "pt": "Diâmetros de barra especificados",
+    "de": "Vorgegebene Stabdurchmesser",
+    "fr": "Diamètres de barre spécifiés",
+    "tr": "Belirtilen donatı çapları",
+    "zh": "指定钢筋直径",
+    "hu": "Megadott betonacél-átmérők",
+    "ar": "أقطار التسليح المحددة",
+    "hi": "निर्दिष्ट सरिया व्यास",
+    "id": "Diameter tulangan yang ditetapkan",
+    "it": "Diametri delle barre specificati",
+    "ja": "指定した鉄筋径",
+    "ko": "지정 철근 지름",
+    "ru": "Заданные диаметры арматуры"
+  },
+  "explanation": {
+    "en": "Reopen the original project or office template and verify the stored stirrup and wall bar diameters before repeating the design.",
+    "es": "Volvé a abrir el proyecto o la plantilla original y verificá los diámetros de estribos y barras de muro antes de redimensionar.",
+    "pt": "Reabra o projeto ou modelo original e verifique os diâmetros dos estribos e das barras de parede antes de recalcular.",
+    "de": "Originalprojekt oder Bürovorlage erneut öffnen und die Durchmesser der Bügel und Wandstäbe vor der Neubemessung prüfen.",
+    "fr": "Rouvrez le projet ou le modèle initial et vérifiez les diamètres des cadres et des barres de voile avant le redimensionnement.",
+    "tr": "Özgün projeyi veya şablonu yeniden açıp tasarımdan önce etriye ve perde donatısı çaplarını doğrulayın.",
+    "zh": "重新打开原项目或事务所模板，在重新设计前核对箍筋和墙筋直径。",
+    "hu": "Nyissa meg az eredeti tervet vagy irodai sablont, és újraméretezés előtt ellenőrizze a kengyelek és falvasak átmérőit.",
+    "ar": "أعد فتح المشروع أو القالب الأصلي وتحقق من أقطار الكانات وتسليح الجدار قبل إعادة التصميم.",
+    "hi": "मूल परियोजना या टेम्पलेट फिर खोलें और दोबारा डिज़ाइन करने से पहले रकाब और दीवार के सरियों के व्यास जाँचें।",
+    "id": "Buka kembali proyek atau templat asli dan periksa diameter sengkang dan tulangan dinding sebelum mendesain ulang.",
+    "it": "Riaprire il progetto o il modello originale e verificare i diametri delle staffe e delle barre di parete prima di ripetere il dimensionamento.",
+    "ja": "元のプロジェクトまたは事務所テンプレートを開き、再設計前に帯筋と壁筋の径を確認してください。",
+    "ko": "원래 프로젝트나 사무소 템플릿을 다시 열고 재설계 전에 띠철근과 벽체 철근의 지름을 확인하세요.",
+    "ru": "Откройте исходный проект или шаблон и перед повторным расчётом проверьте диаметры хомутов и арматуры стен."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-specified-bar-diameters.md",
+    "heading": "Specified stirrup and wall bar diameters"
+  }
+}

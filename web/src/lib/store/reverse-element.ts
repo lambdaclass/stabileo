@@ -23,14 +23,14 @@
  * Checked by solving before and after: same reactions, same displacements.
  */
 import type { Element, Load } from './model.svelte';
-import { reversePointLoad, carryThermal, carryPrestress } from '../model/loads/member-load-carry';
+import { reverseDistributedLoad, reversePointLoad, carryThermal, carryPrestress } from '../model/loads/member-load-carry';
 import { hasExplicitLocalY } from '../model/element-3d-metadata';
 
 interface ReversibleModel {
   nodes: Map<number, { x: number; y: number; z?: number }>;
   elements: Map<number, Element>;
   sections: Map<number, { rotation?: number }>;
-  loads: Load[];
+  loads: readonly Load[];
 }
 
 export function reverseElementInModel(model: ReversibleModel, id: number, is3D = false): boolean {
@@ -63,6 +63,10 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
   if (el.tensionConnection) {
     const tc = el.tensionConnection;
     next.tensionConnection = { ...(tc.j ? { i: tc.j } : {}), ...(tc.i ? { j: tc.i } : {}) };
+  }
+  if (el.bracing) {
+    const turn = (h: typeof el.bracing.top) => (Array.isArray(h) ? h.map((x) => Math.round((L - x) * 1e9) / 1e9).sort((a, b) => a - b) : h);
+    next.bracing = { ...el.bracing, ...(el.bracing.top !== undefined ? { top: turn(el.bracing.top) } : {}), ...(el.bracing.bottom !== undefined ? { bottom: turn(el.bracing.bottom) } : {}) };
   }
   // The solver rotates by rollAngle + section.rotation. Compensate on this
   // member so reversing it does not rotate every member sharing the section.
@@ -112,15 +116,8 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
           data: { ...p, a: L - p.a, ...(angle !== undefined ? { angle } : {}), ...(p.px !== undefined ? { px: -p.px } : {}) },
         };
       }
-      case 'distributed3d': {
-        const q = l.data;
-        const sy = explicitY ? 1 : -1, sz = explicitY ? -1 : 1;
-        const { a: _a, b: _b, ...rest } = q;
-        return {
-          type: 'distributed3d',
-          data: { ...rest, qYI: sy * q.qYJ, qYJ: sy * q.qYI, qZI: sz * q.qZJ, qZJ: sz * q.qZI, ...span(q.a, q.b) },
-        };
-      }
+      case 'distributed3d':
+        return { type: 'distributed3d', data: reverseDistributedLoad(l.data, L, explicitY ? { sy: 1, sz: -1 } : { sy: -1, sz: 1 }) };
       case 'pointOnElement3d': {
         const sy = explicitY ? 1 : -1, sz = explicitY ? -1 : 1;
         return { type: 'pointOnElement3d', data: reversePointLoad(l.data, L, { sy, sz }) };

@@ -5,12 +5,11 @@ export const es: Strings = {
   title: archCard.es.title,
   lead: archCard.es.hook,
   referenceLabel: 'Frente a soluciones publicadas y una implementación independiente',
-  publishedWhy: 'No se leyó el artículo de Heyman; la tabla compara con las soluciones publicadas que tabulan Rizzi et al. (2010).',
 
   ideaHeading: 'La mampostería como material plástico',
   idea: 'La teoría plástica de la mampostería de Heyman se apoya en tres hipótesis: la piedra no resiste tracción, nunca se aplasta y los bloques nunca deslizan entre sí. Con ellas, un arco es seguro si se puede trazar dentro de la mampostería una línea de presiones en equilibrio con las cargas. Donde la línea toca una cara, la junta puede abrirse y funciona como rótula; con suficientes rótulas el arco se vuelve un mecanismo y colapsa. La resistencia casi no importa: la estabilidad es una cuestión de geometría.',
   modelHeading: 'El arco como programa lineal',
-  model: 'Nuestro arco es una circunferencia cortada en N dovelas rígidas por juntas radiales. En cada junta las incógnitas son la fuerza que la parte izquierda ejerce sobre la derecha y su momento respecto del centro de la junta. Cada dovela da tres ecuaciones de equilibrio con su peso y, si la hay, la carga puntual λP. Cada junta tiene que estar comprimida, n ≥ 0, y la resultante tiene que cruzarla dentro de la piedra, |M| ≤ n·t/2. El equilibrio fija todas las fuerzas en las juntas una vez elegidas las fuerzas y el momento en el arranque izquierdo, así que cada problema es un programa lineal con cuatro incógnitas y tres desigualdades por junta.',
+  model: 'Nuestro arco es un arco de circunferencia cortado en N dovelas rígidas por juntas radiales. En cada junta las incógnitas son la fuerza que la parte izquierda ejerce sobre la derecha y su momento respecto del centro de la junta. Cada dovela da tres ecuaciones de equilibrio con su peso y, si la hay, la carga puntual λP. Cada junta tiene que estar comprimida, n ≥ 0, y la resultante tiene que cruzarla dentro de la piedra, |M| ≤ n·t/2. El equilibrio fija todas las fuerzas en las juntas una vez elegidas las fuerzas y el momento en el arranque izquierdo, así que cada problema es un programa lineal con cuatro incógnitas y tres desigualdades por junta.',
   weights: 'Se comparan dos formas de ubicar el peso. Con los pesos reales, cada dovela pesa lo que pesa su sector de corona y actúa en su baricentro: es la solución de Milankovitch. Con el peso repartido uniformemente sobre el eje, como en la fórmula cerrada de Heyman y en la solución CCR, la parte exterior de cada bloque pesa menos de lo que debería.',
   methodHeading: 'Cómo lo reproducimos',
   method: 'El espesor mínimo bajo peso propio se busca por bisección sobre t/r. En cada paso el programa lineal encuentra el estado que menos viola las condiciones de las juntas; el espesor se acepta cuando esa violación no es positiva. La carga de colapso de una carga puntual es el mayor λ que admite el programa lineal. Como control cinemático se enumeran todos los mecanismos de cuatro rótulas en caras alternadas; el menor multiplicador entre ellos es una cota superior y coincide con el valor estático. El solver es código Rust propio, compilado a WebAssembly para esta página.',
@@ -25,7 +24,7 @@ export const es: Strings = {
   tryDeep: 'Probá α = 145°',
 
   checksHeading: 'Comparación con soluciones publicadas',
-  tableIntro: 'Rizzi, Cocchetti, Colasante y Rusconi (2010) dan en su tabla 1 (p. 469) el espesor mínimo t/r, el ángulo β de la rótula del riñón medido desde la clave y el empuje h = H/(w r), con w = γ t d, para cuatro ángulos de apertura. Nuestras corridas usan 2·round(800·α/90) dovelas; β es el vértice de la parábola que pasa por las excentricidades alrededor de la rótula del riñón. ✓ indica coincidencia dentro de 10⁻⁴ relativo en t/r y h, y de 0,01° en β.',
+  tableIntro: 'Rizzi, Cocchetti, Colasante y Rusconi (2010) dan en su tabla 1 (p. 469) el espesor mínimo t/r, el ángulo β de la rótula del riñón medido desde la clave y el empuje h = H/(w r), con w = γ t d, para cuatro semiángulos de apertura α. Nuestras corridas usan 2·round(800·α/90) dovelas; β es el vértice de la parábola que pasa por las excentricidades alrededor de la rótula del riñón. ✓ indica coincidencia dentro de 10⁻⁴ relativo en t/r y h, y de 0,01° en β.',
   table: { quantity: 'Magnitud', published: 'Publicado', ours: 'Stabileo', difference: 'Diferencia' },
   milankovitch: 'α = {a}°, pesos reales frente a Milankovitch',
   ccr: 'α = {a}°, peso sobre el eje frente a CCR',

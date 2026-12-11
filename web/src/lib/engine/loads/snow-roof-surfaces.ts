@@ -1,4 +1,5 @@
-import { physicalRoofRuns, snowCoordinate, sameSnowPoint, collinearSnowMembers, connectedSnowMembers } from './physical-roof-geometry';
+import { EngineMessageError, msg } from '../../codes/message';
+import { physicalRoofRuns, snowCoordinate, samePhysicalPoint, collinearSnowMembers, connectedSnowMembers } from './physical-roof-geometry';
 export { snowCoordinate } from './physical-roof-geometry';
 import { roofMembers, type WindModel } from './wind-cases';
 import { beamLike, type GravityLayout } from './plan-gravity';
@@ -14,8 +15,8 @@ export function onSnowRoof(layout: GravityLayout, piece: { elementId: number; ro
   return only.has(piece.elementId) && (piece.roof || !layout.roof.has(piece.elementId));
 }
 
-export class SnowRoofPlaneRefusal extends Error {
-  constructor() { super('snow.refused.roofPlane'); }
+export class SnowRoofPlaneRefusal extends EngineMessageError {
+  constructor() { super(msg('snow.refused.roofPlane')); }
 }
 export function boundedSnowIntensity(qI: number, centre: number, qJ: number, referenceScale = 0) {
   const scale = Math.max(referenceScale, Math.abs(qI), Math.abs(qJ), Math.abs(centre));
@@ -227,7 +228,8 @@ export interface RoofGeometry {
 
 export function roofSurfaceModel(model: WindModel, only?: ReadonlySet<number>) {
   const exposed = roofMembers(model);
-  const targetIds = new Set((only ? roofMembers(model, only) : exposed).map(m => m.id));
+  const carriers = only ? roofMembers(model, only) : exposed;
+  const targetIds = new Set(carriers.map(m => m.id));
   const roofIds = new Set([...exposed.map(m => m.id), ...targetIds]);
   const roof = [...model.elements.values()].filter(e => (e as { type?: string }).type !== 'truss' && beamLike(model, e).ok).flatMap(e => {
     const a = model.nodes.get(e.nodeI)!, b = model.nodes.get(e.nodeJ)!;
@@ -240,7 +242,7 @@ export function roofSurfaceModel(model: WindModel, only?: ReadonlySet<number>) {
   const parent = roof.map((_, k) => k);
   const root = (k: number): number => parent[k] === k ? k : (parent[k] = root(parent[k]!));
   for (let a = 0; a < roof.length; a++) for (let b = a + 1; b < roof.length; b++) {
-    if ([roof[a]!.a, roof[a]!.b].some(p => [roof[b]!.a, roof[b]!.b].some(q => sameSnowPoint(p, q)))) parent[root(a)] = root(b);
+    if ([roof[a]!.a, roof[a]!.b].some(p => [roof[b]!.a, roof[b]!.b].some(q => samePhysicalPoint(p, q)))) parent[root(a)] = root(b);
   }
   const component = new Map(roof.map((m, k) => [m.id, root(k)]));
   const sloped = roof.filter(m => Math.abs(m.dz) > 1e-8 * m.lh);
@@ -559,7 +561,7 @@ export function roofSurfaceModel(model: WindModel, only?: ReadonlySet<number>) {
     }
     return true;
   };
-  const profilePoints = runs.flatMap(r => [r.a, r.b]).filter((p, k, all) => !all.slice(0, k).some(q => sameSnowPoint(p, q)));
+  const profilePoints = runs.flatMap(r => [r.a, r.b]).filter((p, k, all) => !all.slice(0, k).some(q => samePhysicalPoint(p, q)));
   const runAtMember = new Map(runs.flatMap(r => [...r.members].map(id => [id, r] as const)));
   const allocationRunAtMember = new Map(physicalRoofRuns(roof).flatMap(r => [...r.members].map(id => [id, r] as const)));
   const geometry = (() : RoofGeometry | null => {
@@ -617,7 +619,7 @@ export function roofSurfaceModel(model: WindModel, only?: ReadonlySet<number>) {
     };
     return { at: field, boundaries, memberLoads };
   };
-  return { approximation, geometry, roofPoint, profilePoints, pressureProfile, memberValues, planes, targetPlanes, orientations, edgeRanges, edgeHeights, atMember, transverse, memberPlanes, sourceWidth, pieceLoads, roof: roof.filter(m => roofIds.has(m.id)), targets, runs, panel, resolves };
+  return { carriers, approximation, geometry, roofPoint, profilePoints, pressureProfile, memberValues, planes, targetPlanes, orientations, edgeRanges, edgeHeights, atMember, transverse, memberPlanes, sourceWidth, pieceLoads, roof: roof.filter(m => roofIds.has(m.id)), targets, runs, panel, resolves };
 }
 
 export function snowRoofSurfaces(model: WindModel, layout?: GravityLayout, surfaces = roofSurfaceModel(model)) {

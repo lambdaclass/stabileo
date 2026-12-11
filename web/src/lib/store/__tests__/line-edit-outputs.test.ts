@@ -78,14 +78,14 @@ describe('an edit in the frame editor reaches every output', () => {
   it('the sheet, the schedule and the 3-D view show the edited bars, and a regeneration keeps them', () => {
     designedFrame();
     const line = modelBeamLines()[0]!;
-    const open = openLine(line.members[0]!)!;
-    const bottom = open.model.bars.find((b) => b.face === 'bottom' && b.from < 0.5 && b.to > 4)!;
-    // In the frame editor: the bottom bar cut at 2,5 m with a 1,2 m lap, then the right bar's
-    // start pulled back to 1,8 m (a 1,4 m lap), and saved.
-    let next = cutBar(open.model, bottom.id, 2.5, 1.2);
-    const right = next.bars.find((b) => b.face === 'bottom' && Math.abs(b.from - 1.9) < 1e-9)!;
-    next = updateBar(next, right.id, { from: 1.8 });
-    const left = next.bars.find((b) => b.face === 'bottom' && Math.abs(b.to - 3.1) < 1e-9)!;
+    const open = openLine(line.members[1]!)!;
+    const bottom = open.model.bars.find((b) => b.face === 'bottom' && b.from < 5.5 && b.to > 8.5)!;
+    // In the frame editor: the second span's bottom bar cut at 7,0 m with a 1,2 m lap, then the
+    // right bar's start pulled back to 6,3 m (a 1,3 m lap), and saved.
+    let next = cutBar(open.model, bottom.id, 7.0, 1.2);
+    const right = next.bars.find((b) => b.face === 'bottom' && Math.abs(b.from - 6.4) < 1e-9)!;
+    next = updateBar(next, right.id, { from: 6.3 });
+    const left = next.bars.find((b) => b.face === 'bottom' && Math.abs(b.to - 7.6) < 1e-9)!;
     saveLine(line, next);
     detailingStore.generate();
     expect(detailingStore.lastError).toBeNull();
@@ -99,10 +99,10 @@ describe('an edit in the frame editor reaches every output', () => {
       expect(markCut).toBeCloseTo(cut, 3);
       expect(seen).toBe(true);
     }
-    // Where the edit put them: the right bar starts at 1,8 m, the left one ends at 3,1 m.
+    // Where the edit put them: the right bar starts at 6,3 m, the left one ends at 7,6 m.
     const xs = (id: string) => detailingStore.assemblies.flatMap((a) => a.bars).find((b) => b.id === id)!.segments.flatMap((s) => [s.start.x, s.end.x]);
-    expect(Math.min(...xs(R[0]![0]))).toBeCloseTo(1.8, 3);
-    expect(Math.max(...xs(L[0]![0]))).toBeCloseTo(3.1, 3);
+    expect(Math.min(...xs(R[0]![0]))).toBeCloseTo(6.3, 3);
+    expect(Math.max(...xs(L[0]![0]))).toBeCloseTo(7.6, 3);
 
     // A regeneration lays the same bars with the same marks and lengths.
     detailingStore.generate();
@@ -111,7 +111,7 @@ describe('an edit in the frame editor reaches every output', () => {
     expect(outputsOf(again, right.id)).toEqual(R);
   });
 
-  it('cross-sections placed on the line are drawn as sections on the beam sheets, and nowhere else', () => {
+  it('draws a placed cross-section only for the beam that passes drawing verification', () => {
     designedFrame();
     const line = modelBeamLines()[0]!;
     const open = openLine(line.members[0]!)!;
@@ -123,12 +123,15 @@ describe('an edit in the frame editor reaches every output', () => {
     expect(doc.sectionCuts?.map((c) => +c.at.x.toFixed(3))).toEqual([1, 7]);
     const set = renderDrawings(doc, { locale: 'es', projectName: 'QA', members: sheetMembers() });
     const names = set.sheets.map((s) => s.name);
-    expect(names.filter((n) => /-section-A$/.test(n))).toHaveLength(1);
+    expect(names.filter((n) => /-section-A$/.test(n))).toHaveLength(0);
     expect(names.filter((n) => /-section-B$/.test(n))).toHaveLength(1);
+    expect(verificationStore.providedFor(line.members[0]!)?.checks).toContainEqual(expect.objectContaining({
+      description: 'diag.rcDrawnBarExtent', status: 'fail', ratio: Infinity,
+    }));
     // The assemblies with no placed cut keep their one section.
     expect(names.some((n) => /-section$/.test(n))).toBe(true);
-    const a = set.sheets.find((s) => /-section-A$/.test(s.name))!;
-    expect(a.caption).toMatch(/corte A/);
+    const b = set.sheets.find((s) => /-section-B$/.test(s.name))!;
+    expect(b.caption).toMatch(/corte B/);
   });
 
   it('a web opening placed on a beam: no stirrup crosses it, and what its design asks is said', () => {

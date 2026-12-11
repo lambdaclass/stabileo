@@ -299,7 +299,7 @@ too.
 
 **Arc-length (spherical, Crisfield vol. 1 ch. 9).** Let $W$ be the physical displacement
 scaling from `EquilibriumMetric` and $s_0=\lVert\delta\hat u_0\rVert_W$ the norm of the initial
-predictor. The constraint is
+free predictor. If that response is zero, the prescribed-support norm is the fallback. The constraint is
 $\lVert\Delta u\rVert_W^2/s_0^2 + \Delta\lambda^2 = \Delta s^2$. Both terms and all three
 step-length inputs use this dimensionless metric, so the same input follows the same physical path
 when lengths and forces are rescaled. The result exposes $s_0$ as `displacementScale`.
@@ -318,8 +318,9 @@ when lengths and forces are rescaled. The result exposes $s_0$ as `displacementS
   $\Delta\lambda\,\delta\lambda$ term. If $b^2 < 4ac$, the trial is rejected and its step is
   retried with a smaller $\Delta s$ instead of accepting a point that violates the constraint.
 - **Step control.** $\Delta s$ doubles if the step needed $\le$ target/2 iterations and halves if
-  it needed $>$ 2·target. A failed step restores the last converged state and halves $\Delta s$,
-  down to `min_ds`.
+  it needed $>$ 2·target. A point is accepted only when its equilibrium residual and the relative
+  radius error are both within tolerance and its direction stays forward. A failed step restores
+  the last converged state and halves $\Delta s$, down to `min_ds`.
 
 The `control_displacement` reported for each step is `u_full[0]`, the first free DOF, which is not
 a chosen control DOF.

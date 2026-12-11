@@ -1,10 +1,11 @@
 use crate::types::*;
-use crate::postprocess::diagrams::{compute_diagram_value_at_sorted, diagram_peak_stations_2d, sorted_point_loads};
-use crate::postprocess::diagrams_3d::evaluate_diagram_3d_at;
+use super::diagram_extrema::{distributed_actions, sort_cuts, uniform_cuts, Cut};
+use super::diagrams::{diagram_critical_cuts_2d, try_evaluate_diagram_cut_2d, sorted_point_loads};
+use super::diagrams_3d::{diagram_critical_cuts_3d, try_evaluate_diagram_cut_3d};
 use num_rational::BigRational;
 use num_traits::{ToPrimitive, Zero};
 use serde::{Deserialize, Serialize};
-use std::{borrow::Cow, collections::{HashMap, HashSet}};
+use std::{borrow::Cow, collections::{HashMap, HashSet}, hash::Hash};
 
 // ==================== Input Types ====================
 
@@ -256,10 +257,49 @@ fn check_result_fields<'a, D: Serialize + 'a, R: Serialize + 'a, E: Serialize + 
     Ok(())
 }
 
-fn envelope_station_overflow(kind: &str, element_id: usize, t: f64, r_idx: usize, val: f64) -> String {
-    format!(
-        "Cannot compute the envelope: {kind} of element {element_id} at t = {t} in result {r_idx} evaluates to {val}, beyond the range of f64"
-    )
+fn member_envelope<C>(
+    kind: &str,
+    element_id: usize,
+    cases: &[C],
+    critical_cuts: impl Fn(&C) -> Result<Vec<Cut>, String>,
+    evaluate: impl Fn(&C, Cut) -> Result<f64, String>,
+) -> Result<(ElementEnvelopeDiagram, f64), String> {
+    let context = || format!("Cannot compute the envelope: {kind} of element {element_id}");
+    let mut stations: Vec<_> = uniform_cuts(N_POINTS).collect();
+    for (result, case) in cases.iter().enumerate() {
+        stations.extend(critical_cuts(case).map_err(|error| format!("{} in result {result}: {error}", context()))?);
+    }
+    sort_cuts(&mut stations).map_err(|error| format!("{}: {error}", context()))?;
+
+    let mut t_positions = Vec::with_capacity(stations.len());
+    let mut pos_values = Vec::with_capacity(stations.len());
+    let mut neg_values = Vec::with_capacity(stations.len());
+    let mut global_max = 0.0_f64;
+    for cuts in stations.chunk_by(|a, b| a.t == b.t && a.right == b.right) {
+        let t = cuts[0].t;
+        let mut max_pos = 0.0_f64;
+        let mut max_neg = 0.0_f64;
+        for &cut in cuts {
+            for (result, case) in cases.iter().enumerate() {
+                let location = || format!("{} at t = {t} in result {result}", context());
+                let val = evaluate(case, cut).map_err(|error| format!("{}: {error}", location()))?;
+                if !val.is_finite() {
+                    return Err(format!("{} evaluates to {val}, beyond the range of f64", location()));
+                }
+                if val > max_pos {
+                    max_pos = val;
+                }
+                if val < max_neg {
+                    max_neg = val;
+                }
+            }
+        }
+        t_positions.push(t);
+        pos_values.push(max_pos);
+        neg_values.push(max_neg);
+        global_max = global_max.max(max_pos).max(-max_neg);
+    }
+    Ok((ElementEnvelopeDiagram { element_id, t_positions, pos_values, neg_values }, global_max))
 }
 
 /// Map each id to its slot index. Later duplicates keep the first slot, which
@@ -274,12 +314,82 @@ fn index_by_id(ids: impl Iterator<Item = usize>) -> std::collections::HashMap<us
 
 // ==================== 2D Combination ====================
 
+enum FactorSum {
+    Single(f64),
+    Exact(BigRational),
+    NonFinite,
+}
+
+impl FactorSum {
+    fn add(&mut self, factor: f64) {
+        match self {
+            Self::Single(first) => {
+                *self = BigRational::from_float(*first)
+                    .zip(BigRational::from_float(factor))
+                    .map_or(Self::NonFinite, |(a, b)| Self::Exact(a + b));
+            }
+            Self::Exact(sum) => match BigRational::from_float(factor) {
+                Some(factor) => *sum += factor,
+                None => *self = Self::NonFinite,
+            },
+            Self::NonFinite => {}
+        }
+    }
+}
+
+pub(crate) struct CaseFactorSums<Id>(Vec<(Id, f64)>);
+
+impl<Id> CaseFactorSums<Id> {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &(Id, f64)> {
+        self.0.iter()
+    }
+}
+
+impl<Id: Copy + Eq + Hash> CaseFactorSums<Id> {
+    pub(crate) fn new(factors: &[(Id, f64)]) -> Self {
+        let mut slots = HashMap::new();
+        let mut totals: Vec<(Id, FactorSum)> = Vec::new();
+        for &(id, factor) in factors {
+            if factor == 0.0 {
+                continue;
+            }
+            let slot = *slots.entry(id).or_insert(totals.len());
+            if slot == totals.len() {
+                totals.push((id, FactorSum::Single(factor)));
+            } else {
+                totals[slot].1.add(factor);
+            }
+        }
+        let nonzero = totals
+            .into_iter()
+            .filter_map(|(id, total)| {
+                let factor = match total {
+                    FactorSum::Single(factor) => factor,
+                    FactorSum::Exact(sum) if sum.is_zero() => return None,
+                    FactorSum::Exact(sum) => sum.to_f64().unwrap_or(f64::NAN),
+                    FactorSum::NonFinite => factors
+                        .iter()
+                        .filter(|(other, _)| *other == id)
+                        .map(|(_, factor)| factor)
+                        .sum(),
+                };
+                Some((id, factor))
+            })
+            .collect();
+        Self(nonzero)
+    }
+}
+
 struct ResolvedFactors {
     terms: Vec<(f64, usize)>,
 }
 
 impl ResolvedFactors {
     fn new<T>(factors: &[CombinationFactor], cases: &[(usize, &T)]) -> Result<Self, String> {
+        Self::resolve(factors, cases, false)
+    }
+
+    fn resolve<T>(factors: &[CombinationFactor], cases: &[(usize, &T)], allow_cancellation: bool) -> Result<Self, String> {
         let mut slots = HashMap::with_capacity(cases.len());
         for (slot, &(id, _)) in cases.iter().enumerate() {
             if slots.insert(id, slot).is_some() {
@@ -287,44 +397,39 @@ impl ResolvedFactors {
             }
         }
 
-        let mut ordered_slots = Vec::with_capacity(cases.len());
-        let mut totals = vec![None; cases.len()];
+        let mut weighted_slots = Vec::new();
         for &CombinationFactor { case_id, factor } in factors {
-            let Some(&slot) = slots.get(&case_id) else {
-                if factor == 0.0 {
-                    continue;
-                }
-                return Err(format!("Cannot combine results: missing result for load case {case_id}"));
-            };
             if factor == 0.0 {
                 continue;
             }
-            let total = totals[slot].get_or_insert_with(|| {
-                ordered_slots.push(slot);
-                Some(BigRational::zero())
-            });
-            let Some(sum) = total else { continue };
-            if let Some(value) = BigRational::from_float(factor) {
-                *sum += value;
-            } else {
-                *total = None;
-            }
-        }
-
-        let has_nonzero_factors = !ordered_slots.is_empty();
-        let terms: Vec<_> = ordered_slots.into_iter().filter_map(|slot| {
-            let factor = match totals[slot].take().unwrap() {
-                Some(sum) if sum.is_zero() => return None,
-                Some(sum) => sum.to_f64().unwrap_or(f64::NAN),
-                None => factors.iter().filter(|f| f.case_id == cases[slot].0).map(|f| f.factor).sum(),
+            let Some(&slot) = slots.get(&case_id) else {
+                return Err(format!("Cannot combine results: missing result for load case {case_id}"));
             };
-            Some((factor, slot))
-        }).collect();
-
-        if terms.is_empty() && has_nonzero_factors {
+            weighted_slots.push((slot, factor));
+        }
+        let terms: Vec<_> = CaseFactorSums::new(&weighted_slots).0.into_iter()
+            .map(|(slot, factor)| (factor, slot))
+            .collect();
+        if !allow_cancellation && terms.is_empty() && !weighted_slots.is_empty() {
             return Err("Repeated load case factors cancel to zero in this combination.".into());
         }
         Ok(Self { terms })
+    }
+
+    fn reverses_tension<T>(&self, cases: &[(usize, &T)], tension: impl Fn(&T) -> bool) -> bool {
+        self.contributions(cases).any(|(factor, _, result)| factor < 0.0 && tension(result))
+    }
+
+    fn second_order_screen(&self, carried: &[StructuredDiagnostic], ratio: Option<f64>, reversed: bool) -> Vec<StructuredDiagnostic> {
+        let identity = matches!(self.terms.as_slice(), [(1.0, _)]);
+        if identity && ratio.is_some() && carried.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER")) {
+            return carried.to_vec();
+        }
+        let mut findings = crate::known_issues::combined_second_order(carried.iter(), reversed, ratio);
+        if identity {
+            crate::known_issues::attach(&mut findings, carried.iter().filter(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-NEAR")).cloned().collect());
+        }
+        findings
     }
 
     fn contributions<'a, T>(&'a self, cases: &'a [(usize, &'a T)]) -> impl Iterator<Item = (f64, usize, &'a T)> + 'a {
@@ -349,10 +454,10 @@ impl ResolvedFactors {
     }
 }
 
-pub(crate) fn net_combination_factors(factors: &[CombinationFactor]) -> Result<Vec<CombinationFactor>, String> {
+pub(crate) fn net_combination_factors(factors: &[CombinationFactor], allow_cancellation: bool) -> Result<Vec<CombinationFactor>, String> {
     let mut seen = HashSet::with_capacity(factors.len());
     let cases: Vec<_> = factors.iter().map(|f| f.case_id).filter(|&id| seen.insert(id)).map(|id| (id, &())).collect();
-    let resolved = ResolvedFactors::new(factors, &cases)?;
+    let resolved = ResolvedFactors::resolve(factors, &cases, allow_cancellation)?;
     resolved.require_finite(&cases)?;
 
     seen.clear();
@@ -366,6 +471,14 @@ pub(crate) fn net_combination_factors(factors: &[CombinationFactor]) -> Result<V
 /// axial span load can leave both end forces at zero or in tension.
 fn axial_2d(f: &ElementForces) -> bool {
     f.n_start != 0.0 || f.n_end != 0.0 || f.distributed_loads_x.iter().any(|q| q.q_i != 0.0 || q.q_j != 0.0) || f.point_loads.iter().any(|p| p.px.is_some_and(|px| px != 0.0))
+}
+
+fn tension_2d(r: &AnalysisResults) -> bool {
+    r.element_forces.iter().any(|f| f.n_start > 0.0 || f.n_end > 0.0 || f.distributed_loads_x.iter().any(|q| q.q_i != 0.0 || q.q_j != 0.0) || f.point_loads.iter().any(|p| p.px.is_some_and(|px| px != 0.0)))
+}
+
+fn tension_3d(r: &AnalysisResults3D) -> bool {
+    r.element_forces.iter().any(|f| f.n_start > 0.0 || f.n_end > 0.0 || f.distributed_loads_x.iter().any(|q| q.q_i != 0.0 || q.q_j != 0.0))
 }
 
 fn axial_3d(f: &ElementForces3D) -> bool {
@@ -396,8 +509,7 @@ pub fn combine_results_refs(factors: &[CombinationFactor], cases: &[(usize, &Ana
                 .filter(|(id, _)| factors.iter().any(|f| f.case_id == *id && f.factor != 0.0))
                 .find_map(|(_, r)| crate::boundary::find_non_finite(*r).ok().flatten())?;
             let mut structured_diagnostics = vec![non_finite.diagnostic()];
-            let factors = &resolved.case_factors(cases);
-            let (_, screen) = combined_screen_2d(factors, cases, &[]);
+            let (_, _, screen) = combined_screen_2d(&resolved, cases, &[]);
             crate::known_issues::attach(&mut structured_diagnostics, screen);
             Some(AnalysisResults {
                 displacements: vec![], reactions: vec![], element_forces: vec![], constraint_forces: vec![],
@@ -408,10 +520,21 @@ pub fn combine_results_refs(factors: &[CombinationFactor], cases: &[(usize, &Ana
     }
 }
 
-fn combined_screen_2d(factors: &[CombinationFactor], cases: &[(usize, &AnalysisResults)], carried: &[StructuredDiagnostic]) -> (Option<f64>, Vec<StructuredDiagnostic>) {
-    let ratio = crate::known_issues::combined_ratio(cases.iter().map(|(id, r)| (factors.iter().filter(|f| f.case_id == *id).map(|f| f.factor.abs()).sum(), r.result_summary.as_ref(), r.element_forces.iter().any(axial_2d))));
-    let diagnostics = crate::known_issues::combined_second_order(carried.iter(), factors.iter().any(|f| f.factor < 0.0 && cases.iter().any(|(id, _)| *id == f.case_id)), ratio);
-    (ratio, diagnostics)
+fn combined_screen_2d(resolved: &ResolvedFactors, cases: &[(usize, &AnalysisResults)], carried: &[StructuredDiagnostic]) -> (Option<f64>, Option<f64>, Vec<StructuredDiagnostic>) {
+    let ratio = crate::known_issues::combined_ratio(cases.iter().enumerate().map(|(slot, (_, r))| {
+        let factor = resolved.terms.iter().find(|&&(_, s)| s == slot).map_or(0.0, |&(factor, _)| factor);
+        (factor.abs(), r.result_summary.as_ref(), r.element_forces.iter().any(axial_2d))
+    }));
+    let physical = resolved.contributions(cases).try_fold(0.0, |total, (factor, _, r)| {
+        if factor < 0.0 { return None; }
+        let summary = r.result_summary.as_ref()?;
+        let upper = crate::known_issues::physical_screen_bound(&r.structured_diagnostics, summary.second_order_physical_bound, summary.second_order_ratio)?;
+        Some(total + factor * upper)
+    });
+    let extra_bound = physical.filter(|&upper| ratio.is_some_and(|reported| upper > reported));
+    let mut diagnostics = resolved.second_order_screen(carried, ratio, resolved.reverses_tension(cases, |r: &AnalysisResults| tension_2d(r)));
+    if extra_bound.is_some() { crate::known_issues::check_physical_band(&mut diagnostics, extra_bound); }
+    (ratio, extra_bound, diagnostics)
 }
 
 pub(crate) fn combine_results_refs_checked(factors: &[CombinationFactor], cases: &[(usize, &AnalysisResults)]) -> Result<Option<AnalysisResults>, String> {
@@ -478,7 +601,7 @@ pub(crate) fn combine_results_refs_checked(factors: &[CombinationFactor], cases:
             out.m_end += f * ef.m_end;
             out.q_i += f * ef.q_i;
             out.q_j += f * ef.q_j;
-            for dl in &ef.distributed_loads {
+            for dl in distributed_actions(ef.length, &ef.distributed_loads, ef.q_i, ef.q_j) {
                 out.distributed_loads.push(DistributedLoadInfo {
                     q_i: dl.q_i * f, q_j: dl.q_j * f, a: dl.a, b: dl.b,
                 });
@@ -512,10 +635,9 @@ pub(crate) fn combine_results_refs_checked(factors: &[CombinationFactor], cases:
         second_order.extend(second);
         crate::known_issues::attach(&mut structured_diagnostics, others);
     }
-    let factors = &resolved.case_factors(cases);
-    let (ratio, screen) = combined_screen_2d(factors, cases, &second_order);
+    let (ratio, upper, screen) = combined_screen_2d(&resolved, cases, &second_order);
     crate::known_issues::attach(&mut structured_diagnostics, screen);
-    let mut combined = AnalysisResults { displacements, reactions, element_forces, constraint_forces: vec![], diagnostics: vec![], solver_diagnostics: vec![], structured_diagnostics, equilibrium: None, result_summary: Some(ResultSummary { second_order_ratio: ratio, ..Default::default() }), solver_run_meta: None };
+    let mut combined = AnalysisResults { displacements, reactions, element_forces, constraint_forces: vec![], diagnostics: vec![], solver_diagnostics: vec![], structured_diagnostics, equilibrium: None, result_summary: Some(ResultSummary { second_order_ratio: ratio, second_order_physical_bound: upper, ..Default::default() }), solver_run_meta: None };
     check_result_fields("Cannot combine results", std::iter::once((0, EnvelopedFields {
         displacements: &combined.displacements, reactions: &combined.reactions, element_forces: &combined.element_forces,
     })))?;
@@ -608,45 +730,18 @@ pub fn compute_envelope(results: &[AnalysisResults]) -> Result<FullEnvelope, Str
         let mut elements = Vec::new();
         let mut global_max = 0.0f64;
 
-        for (e_idx, _ef) in first.element_forces.iter().enumerate() {
-            let elem_id = first.element_forces[e_idx].element_id;
-            let mut t_positions = Vec::new();
-            let mut pos_values = Vec::new();
-            let mut neg_values = Vec::new();
-
-            // Sort point loads once per element-force record (invariant across
-            // stations) instead of on every diagram evaluation.
-            let sorted_pls: Vec<_> = results.iter()
-                .map(|res| sorted_point_loads(&res.element_forces[e_idx]))
-                .collect();
-
-            let mut stations: Vec<f64> = (0..N_POINTS).map(|j| j as f64 / (N_POINTS - 1) as f64).collect();
-            for (res, spl) in results.iter().zip(&sorted_pls) {
-                stations.extend(diagram_peak_stations_2d(&res.element_forces[e_idx], kind, spl));
-            }
-            stations.sort_by(|a, b| a.total_cmp(b));
-            stations.dedup_by(|b, a| (*b - *a).abs() <= 1e-12);
-
-            for t in stations {
-                t_positions.push(t);
-                let mut max_pos = 0.0f64;
-                let mut max_neg = 0.0f64;
-
-                for (r_idx, res) in results.iter().enumerate() {
-                    let val = compute_diagram_value_at_sorted(kind, t, &res.element_forces[e_idx], &sorted_pls[r_idx]);
-                    if !val.is_finite() {
-                        return Err(envelope_station_overflow(kind, elem_id, t, r_idx, val));
-                    }
-                    if val > max_pos { max_pos = val; }
-                    if val < max_neg { max_neg = val; }
-                }
-
-                pos_values.push(max_pos);
-                neg_values.push(max_neg);
-                global_max = global_max.max(max_pos.abs()).max(max_neg.abs());
-            }
-
-            elements.push(ElementEnvelopeDiagram { element_id: elem_id, t_positions, pos_values, neg_values });
+        for (e_idx, ef) in first.element_forces.iter().enumerate() {
+            let cases: Vec<_> = results.iter().map(|res| {
+                let forces = &res.element_forces[e_idx];
+                (forces, sorted_point_loads(forces))
+            }).collect();
+            let (element, peak) = member_envelope(
+                kind, ef.element_id, &cases,
+                |(forces, points)| diagram_critical_cuts_2d(forces, kind, points),
+                |(forces, points), cut| try_evaluate_diagram_cut_2d(kind, cut, forces, points),
+            )?;
+            elements.push(element);
+            global_max = global_max.max(peak);
         }
 
         Ok(EnvelopeDiagramData { kind: kind.to_string(), elements, global_max })
@@ -894,13 +989,13 @@ fn combine_resolved_results_3d(
             out.q_yj += f * ef.q_yj;
             out.q_zi += f * ef.q_zi;
             out.q_zj += f * ef.q_zj;
-            for dl in &ef.distributed_loads_y {
+            for dl in distributed_actions(ef.length, &ef.distributed_loads_y, ef.q_yi, ef.q_yj) {
                 out.distributed_loads_y.push(DistributedLoadInfo { q_i: dl.q_i * f, q_j: dl.q_j * f, a: dl.a, b: dl.b });
             }
             for dl in &ef.distributed_loads_x {
                 out.distributed_loads_x.push(DistributedLoadInfo { q_i: dl.q_i * f, q_j: dl.q_j * f, a: dl.a, b: dl.b });
             }
-            for dl in &ef.distributed_loads_z {
+            for dl in distributed_actions(ef.length, &ef.distributed_loads_z, ef.q_zi, ef.q_zj) {
                 out.distributed_loads_z.push(DistributedLoadInfo { q_i: dl.q_i * f, q_j: dl.q_j * f, a: dl.a, b: dl.b });
             }
             for pl in &ef.point_loads_x {
@@ -926,7 +1021,7 @@ fn combine_resolved_results_3d(
         crate::known_issues::attach(&mut structured_diagnostics, others);
     }
     let ratio = crate::known_issues::combined_ratio(resolved.contributions(cases).map(|(factor, _, r)| (factor, r.result_summary.as_ref(), r.element_forces.iter().any(axial_3d))));
-    crate::known_issues::attach(&mut structured_diagnostics, crate::known_issues::combined_second_order(second_order.iter(), resolved.terms.iter().any(|&(factor, _)| factor < 0.0), ratio));
+    crate::known_issues::attach(&mut structured_diagnostics, resolved.second_order_screen(&second_order, ratio, resolved.reverses_tension(cases, |r: &AnalysisResults3D| tension_3d(r))));
     let terms: Vec<_> = resolved.contributions(cases).collect();
     let shells = combine_shells(&terms, terms.first().map_or((template.0, tr), |&(_, id, r)| (id, r)), plate_thickness)?;
     let mut combined = AnalysisResults3D { displacements, reactions, element_forces, plate_stresses: shells.plates, quad_stresses: shells.quads, quad_nodal_stresses: shells.nodal, constraint_forces: vec![], diagnostics: vec![], solver_diagnostics: vec![], structured_diagnostics, equilibrium: None, timings: None, result_summary: Some(ResultSummary { second_order_ratio: ratio, ..Default::default() }), solver_run_meta: None };
@@ -1026,42 +1121,15 @@ pub(crate) fn compute_envelope_3d_checked(results: &[AnalysisResults3D]) -> Resu
         let mut elements = Vec::new();
         let mut global_max = 0.0f64;
 
-        for (e_idx, _) in first.element_forces.iter().enumerate() {
-            let elem_id = first.element_forces[e_idx].element_id;
-            let mut t_positions = Vec::with_capacity(N_POINTS);
-            let mut pos_values = Vec::with_capacity(N_POINTS);
-            let mut neg_values = Vec::with_capacity(N_POINTS);
-
-            // Collect the force records for this element once instead of
-            // re-indexing and bounds-checking every result at every station —
-            // the 2D path already hoists its per-element work this way.
-            let element_cases: Vec<(usize, &ElementForces3D)> = results
-                .iter()
-                .enumerate()
-                .map(|(r_idx, res)| (r_idx, &res.element_forces[e_idx]))
-                .collect();
-
-            for j in 0..N_POINTS {
-                let t = j as f64 / (N_POINTS - 1) as f64;
-                t_positions.push(t);
-                let mut max_pos = 0.0f64;
-                let mut max_neg = 0.0f64;
-
-                for &(r_idx, ef) in &element_cases {
-                    let val = evaluate_diagram_3d_at(ef, kind, t);
-                    if !val.is_finite() {
-                        return Err(envelope_station_overflow(kind, elem_id, t, r_idx, val));
-                    }
-                    if val > max_pos { max_pos = val; }
-                    if val < max_neg { max_neg = val; }
-                }
-
-                pos_values.push(max_pos);
-                neg_values.push(max_neg);
-                global_max = global_max.max(max_pos.abs()).max(max_neg.abs());
-            }
-
-            elements.push(ElementEnvelopeDiagram { element_id: elem_id, t_positions, pos_values, neg_values });
+        for (e_idx, ef) in first.element_forces.iter().enumerate() {
+            let cases: Vec<_> = results.iter().map(|res| &res.element_forces[e_idx]).collect();
+            let (element, peak) = member_envelope(
+                kind, ef.element_id, &cases,
+                |forces| diagram_critical_cuts_3d(forces, kind),
+                |forces, cut| try_evaluate_diagram_cut_3d(forces, kind, cut),
+            )?;
+            elements.push(element);
+            global_max = global_max.max(peak);
         }
 
         Ok(EnvelopeDiagramData { kind: kind.to_string(), elements, global_max })

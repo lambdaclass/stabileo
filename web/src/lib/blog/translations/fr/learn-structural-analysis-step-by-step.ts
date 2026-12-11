@@ -1,3 +1,4 @@
+import { courseMethodCounts } from '../../posts/course-method-counts';
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
@@ -23,7 +24,7 @@ const body: PostBody = {
     { k: 'note', t: 'Les méthodes expliquées travaillent sur des modèles plans. Dans l’espace de travail 3D, seuls les deux assistants s’ouvrent, rigidités et flexibilités ; « Ouvrir un exemple » sur toute autre méthode repasse d’abord en plan.' },
 
     { k: 'h', t: 'Statique, méthode des forces et méthode des déplacements' },
-    { k: 'p', t: 'C’est l’unité la plus grande : poutres continues avec l’équation des trois moments et la méthode de Cross, portiques avec la méthode des rotations, Cross à nœuds fixes et déplaçables et la méthode des déplacements, treillis par les nœuds, par les coupes (Ritter) et avec la matrice de compatibilité, et déformations par double intégration, aires des moments, travaux virtuels et Castigliano. Le degré d’hyperstaticité se compte partout de la même façon (GH = 3·m + r − 3·n − c pour un portique plan, GH = m + r − 2·n pour un treillis), avec les articulations internes écrites et séparé en partie externe et interne.' },
+    { k: 'p', t: 'C’est l’unité la plus grande : poutres continues avec l’équation des trois moments et la méthode de Cross, portiques avec la méthode des rotations, Cross à nœuds fixes et déplaçables et la méthode des déplacements, treillis par les nœuds, par les coupes (Ritter) et avec la matrice de compatibilité, et déformations par double intégration, aires des moments, travaux virtuels et Castigliano. Le degré d’hyperstaticité se compte partout de la même façon (GH = 3·m + r − 3·n − c pour un portique plan, GH = m + r − 2·n pour un treillis), en tenant compte des articulations internes et en distinguant les degrés d’hyperstaticité externe et interne.' },
     { k: 'p', t: 'Dans la méthode des forces, c’est vous qui choisissez la structure isostatique de référence : vous libérez des appuis ou des extrémités de barre jusqu’à avoir autant d’inconnues que le degré, et si votre choix laisse un mécanisme, l’application explique pourquoi au lieu de résoudre. Elle parcourt ensuite les neuf étapes, avec ou sans rigidité axiale, barres et ressorts écrits terme à terme. Les travaux virtuels calculent déplacements, rotations et mouvements relatifs, aussi avec ressorts, tassements et température. Pour l’essayer : Exemples → Portique simple, Avancé → Pas à pas expliqué → Méthode des forces → Ouvrir.' },
     { k: 'img', base: 'blog/course-force-method', w: 1600, h: 1000, alt: 'L’assistant de la méthode des forces sur l’exemple Portique simple, à l’étape de la structure de référence : les trois réactions de l’appui de droite sont libérées et l’application affiche les trois inconnues hyperstatiques choisies.', caption: 'Méthode des forces : vous choisissez la structure de référence, et l’application vous dit si le choix convient.' },
 
@@ -48,16 +49,16 @@ const body: PostBody = {
       caption: 'Les méthodes de « Pas à pas expliqué », par groupe, dans l’ordre du catalogue.',
       head: ['Groupe', 'Nombre', 'Méthodes'],
       rows: [
-        ['Méthode des rigidités', '1', 'Matricielle, en assistant'],
-        ['Méthode des flexibilités', '1', 'Méthode des forces, en assistant'],
-        ['Poutres continues', '2', 'Trois moments (Clapeyron) ; Cross'],
-        ['Portiques', '4', 'Inconnues cinématiques ; Cross à nœuds fixes et déplaçables ; méthode des rotations'],
-        ['Treillis', '3', 'Nœuds ; coupes (Ritter) ; matrice de compatibilité'],
-        ['Déformations et énergie', '5', 'Double intégration ; aires des moments ; travaux virtuels ; Castigliano ; efforts internes par coupures'],
-        ['Lignes d’influence', '1', 'Ligne d’influence'],
-        ['Second ordre et flambement', '2', 'Second ordre avec fonctions φ et avec matrice géométrique ; flambement par comptage des modes et par valeurs propres'],
-        ['Calcul plastique', '2', 'Méthode cinématique ; méthode statique (retenues jusqu’à #758)'],
-        ['Dynamique des structures', '3', 'Un degré de liberté ; plusieurs degrés par décomposition modale ; masse répartie'],
+        ['Méthode des rigidités', courseMethodCounts.stiffness, 'Matricielle, en assistant'],
+        ['Méthode des flexibilités', courseMethodCounts.flexibility, 'Méthode des forces, en assistant'],
+        ['Poutres continues', courseMethodCounts.continuous, 'Trois moments (Clapeyron) ; Cross'],
+        ['Portiques', courseMethodCounts.frames, 'Inconnues cinématiques ; Cross à nœuds fixes et déplaçables ; méthode des rotations'],
+        ['Treillis', courseMethodCounts.trusses, 'Nœuds ; coupes (Ritter) ; matrice de compatibilité'],
+        ['Déformations et énergie', courseMethodCounts.deformation, 'Double intégration ; aires des moments ; travaux virtuels ; Castigliano ; efforts internes par coupures'],
+        ['Lignes d’influence', courseMethodCounts.influence, 'Ligne d’influence'],
+        ['Second ordre et flambement', courseMethodCounts.secondOrder, 'Second ordre avec fonctions φ et avec matrice géométrique ; flambement par comptage des modes et par valeurs propres'],
+        ['Calcul plastique', courseMethodCounts.plastic, 'Méthode cinématique ; méthode statique (retenues jusqu’à #758)'],
+        ['Dynamique des structures', courseMethodCounts.dynamics, 'Un degré de liberté ; plusieurs degrés par décomposition modale ; masse répartie'],
       ],
     },
     { k: 'p', t: 'Si vous enseignez les structures, vous pouvez l’utiliser en cours tel quel : un modèle se partage par lien et chaque étudiant l’ouvre dans son navigateur, dans sa langue. Si une étape n’est pas claire ou si un nombre ne correspond pas à votre calcul à la main, écrivez-nous : c’est exactement ce que nous avons besoin de savoir.' },

@@ -20,3 +20,8 @@ it('marks distance readouts as carrying each series its own x, since their neare
   expect(readout?.rows.map(r => r.p)).toEqual([[1, 1], [0.4, 0.9]]);
   expect(chartReadout([a, b], 1)?.ownX).toBe(false);
 });
+it('never reads a gap: a non-finite point that breaks a line is skipped for the nearest finite one', () => {
+  const gapped = { name: 'g', color: '', points: [[149.5, 900], [150, NaN], [150.5, 880]] as [number, number][] };
+  expect(chartReadout([gapped], 150.1)?.rows.map(r => r.p)).toEqual([[150.5, 880]]);
+  expect(chartReadout([gapped], 150, (p) => Math.abs(p[0] - 150) + Math.abs(p[1] - 890) / 1e6)?.rows.every(r => Number.isFinite(r.p![1]))).toBe(true);
+});

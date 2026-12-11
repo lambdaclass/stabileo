@@ -27,7 +27,7 @@ export function planeFragmentToSpace(frag: Fragment): Fragment {
     nodes: [...model.nodes.values()].map((n) => ({ id: n.id, x: n.x, y: n.y, z: n.z ?? 0 })),
     elements: [...model.elements.values()],
     supports: [...model.supports.values()],
-    loads: model.loads,
+    loads: [...model.loads],
   };
 }
 

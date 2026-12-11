@@ -13,19 +13,23 @@ import { initSolver } from '../../engine/wasm-solver';
 import es from '../../i18n/locales/es';
 import en from '../../i18n/locales/en';
 import pt from '../../i18n/locales/pt';
-import { PRO_EXAMPLES, PRO_EXAMPLE_GROUP_ORDER, proExampleGroups, isHeavyExample } from '../pro-examples';
+import { PRO_EXAMPLES, SHOWN_PRO_EXAMPLES, PRO_EXAMPLE_GROUP_ORDER, proExampleGroups, isHeavyExample } from '../pro-examples';
+import { unifiedPlates } from '../../features';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { uiStore.analysisMode = 'pro'; });
 afterEach(() => { uiStore.analysisMode = '3d'; });
 
 describe('the catalogue', () => {
-  it('has every group populated, in order, and each group from small to large', () => {
+  it('shows the groups that hold a shown card, in order, and each group from small to large unless it is curated', () => {
     const groups = proExampleGroups((k) => k);
-    expect(groups.map((g) => g.group)).toEqual([...PRO_EXAMPLE_GROUP_ORDER]);
+    expect(groups.map((g) => g.group)).toEqual(PRO_EXAMPLE_GROUP_ORDER.filter((g) => SHOWN_PRO_EXAMPLES.some((e) => e.group === g)));
+    expect(groups.flatMap((g) => g.examples).every((e) => !e.hidden)).toBe(true);
     for (const g of groups) {
-      const sizes = g.examples.map((e) => e.stats.nodes);
-      expect(sizes, g.group).toEqual([...sizes].sort((a, b) => a - b));
+      const shown = g.examples.map((e) => e.id);
+      expect(shown, g.group).toEqual(unifiedPlates()
+        ? SHOWN_PRO_EXAMPLES.filter((e) => e.group === g.group).map((e) => e.id)
+        : [...g.examples].sort((a, b) => a.stats.nodes - b.stats.nodes).map((e) => e.id));
     }
   });
 
@@ -57,7 +61,8 @@ describe.each(PRO_EXAMPLES.map((e) => [e.id, e] as const))('%s', (_id, ex) => {
 
     // No case without a load, except the one that takes the self-weight.
     const rule = modelStore.analysis?.selfWeight ?? [];
-    const loaded = new Set([...modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? 1), ...rule.map((r) => r.caseId)]);
+    const defined = [...modelStore.model.groups.values()].filter((g) => g.kind === 'floorLoad' || g.kind === 'curveLoad').map((g) => (g.data as { caseId?: number } | undefined)?.caseId);
+    const loaded = new Set([...modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? 1), ...defined, ...rule.map((r) => r.caseId)]);
     for (const c of modelStore.model.loadCases) expect(loaded.has(c.id), `case ${c.name}`).toBe(true);
     // Combinations over existing cases only, and at least one to solve.
     const cases = new Set(modelStore.model.loadCases.map((c) => c.id));

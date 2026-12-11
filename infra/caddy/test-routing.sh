@@ -27,10 +27,12 @@ if [ -n "$dist" ]; then
 	post="${post%index.html}"
 	asset=$(cd "$app" && find assets -name '*.js' -print -quit)
 	root_marker='id="prerender"'
+	editor_marker='id="editor-chunks"'
 	nf_en='<html lang="en">'
 	nf_es='<html lang="es">'
 else
 	page index.html 'ROOT-SHELL'
+	page app.html 'EDITOR-SHELL'
 	page en/index.html '<html lang="en">EN-LANDING</html>'
 	page en/research/benchmarks/navier-plate/index.html 'PAPER'
 	page en/blog/a-post/index.html 'POST'
@@ -43,6 +45,7 @@ else
 	post=/blog/a-post/
 	asset=assets/index-abc123.js
 	root_marker=ROOT-SHELL
+	editor_marker=EDITOR-SHELL
 	nf_en=NOT-FOUND-EN
 	nf_es=NOT-FOUND-ES
 fi
@@ -102,10 +105,10 @@ a /en/ 200 '<html lang="en"'
 a /en 301 "Location: /en/"
 a "$paper" 200
 a "${paper%/}" 301 "Location: $paper"
-a /app/basic 200 "$root_marker"
-a /app/pro/ 200 "$root_marker"
-a /app 200 "$root_marker"
-a /demo 200 "$root_marker"
+a /app/basic 200 "$editor_marker"
+a /app/pro/ 200 "$editor_marker"
+a /app 200 "$editor_marker"
+a /demo 200 "$editor_marker"
 a "$post" 200 "$root_marker"
 a "${post%/}" 200 "$root_marker"
 a "/$asset" 200 "immutable"

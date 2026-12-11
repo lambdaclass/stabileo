@@ -14,13 +14,13 @@ const NOMINAL = 0.6;
 
 type NodeLike = { x: number; y: number; z?: number };
 
-export function buildFootings(footings: Iterable<Footing>, nodes: ReadonlyMap<number, NodeLike>): THREE.Group | null {
+export function buildFootings(footings: Iterable<Footing>, nodes: ReadonlyMap<number, NodeLike>, color = COLOR): THREE.Group | null {
   const list = [...footings];
   if (list.length === 0) return null;
   const group = new THREE.Group();
   group.name = 'footings';
   group.userData.noPick = true;
-  const solid = new THREE.MeshStandardMaterial({ color: COLOR, transparent: true, opacity: 0.55, roughness: 0.9, depthWrite: false });
+  const solid = new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.55, roughness: 0.9, depthWrite: false });
   const pileMat = new THREE.MeshStandardMaterial({ color: PILE, transparent: true, opacity: 0.55, roughness: 0.9, depthWrite: false });
   for (const f of list) {
     const n = nodes.get(f.nodeId);
@@ -67,9 +67,9 @@ export function buildFootings(footings: Iterable<Footing>, nodes: ReadonlyMap<nu
 }
 
 /** Replace `prev` in `scene` with the footings as they stand now. */
-export function syncFootings(scene: THREE.Scene, prev: THREE.Group | null, footings: Iterable<Footing>, nodes: ReadonlyMap<number, NodeLike>): THREE.Group | null {
+export function syncFootings(scene: THREE.Scene, prev: THREE.Group | null, footings: Iterable<Footing>, nodes: ReadonlyMap<number, NodeLike>, color?: number): THREE.Group | null {
   if (prev) { scene.remove(prev); disposeObject(prev); }
-  const next = buildFootings(footings, nodes);
+  const next = buildFootings(footings, nodes, color);
   if (next) scene.add(next);
   return next;
 }

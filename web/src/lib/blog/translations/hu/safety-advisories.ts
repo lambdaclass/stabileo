@@ -1,4 +1,5 @@
 import type { PostBody } from '../../types';
+import { nextReleaseAdvisoryBlocks } from '../../next-release-advisories';
 
 const body: PostBody = {
   "title": "Biztonsági figyelmeztetések: mely eredmények változtak és mi a teendő",
@@ -14,7 +15,7 @@ const body: PostBody = {
     },
     {
       "k": "note",
-      "t": "Állapot 2026. november 12-én: az SA-2026-001–020 a 0.3.0-s, az SA-2026-021–024 a 0.4.0-s, az SA-2026-025–047 pedig a 0.5.0-s verzióban javult (az SA-2026-040 kezelve van: az ellenőrzés hiányosként van jelölve), kivéve az SA-2026-044-et: a 2D képlékeny tönkremenetel számítását a program a #758 lezárásáig elutasítja. Az SA-2026-048 a 0.5.0-s verzió után javult, és 2026. november 8. óta él a stabileo.com-on. Az SA-2026-049, az SA-2026-050, az SA-2026-051, az SA-2026-052 és az SA-2026-053 a 0.5.0-s verzió után javult, és 2026. november 9. óta él a stabileo.com-on. A közzétételük annak része, ahogyan az eredményeket ellenőrizzük, nem annak jele, hogy még nyitottak. Egy figyelmeztetés akkor számít javítottnak, amikor a javítás élesben fut a stabileo.com-on, nem akkor, amikor a módosítás elkészült. Amíg egy figyelmeztetés nyitott, alkalmazza a benne leírt kerülőmegoldást, és aláírás előtt ellenőrizze kézzel az érintett eredményt. SA-2026-054 – Tervezet: a javítás még nincs beolvasztva és élesítve. SA-2026-055 – Tervezet: a javítás még nincs beolvasztva és élesítve. SA-2026-056 – Tervezet: megoldatlan; javítás még nincs beolvasztva és élesítve. SA-2026-057 – Tervezet: a javítás még nincs beolvasztva és élesítve. SA-2026-059 – Javítva a #1921-es PR-ben, kiadásra vár. SA-2026-060 – Tervezet: a helyi javítás felülvizsgálatra és kiadásra vár. SA-2026-062 – Tervezet: a helyi javítás felülvizsgálatra és kiadásra vár."
+      "t": "Állapot 2026. november 12-én: az SA-2026-001–004 a 0.2.0-s, az SA-2026-005–020 a 0.3.0-s, az SA-2026-021–024 a 0.4.0-s, az SA-2026-025–047 pedig a 0.5.0-s verzióban javult, két kivétellel (az SA-2026-040 kezelve van: az ellenőrzés hiányosként van jelölve), kivéve az SA-2026-044-et: a 2D képlékeny tönkremenetel számítását a program a #758 lezárásáig elutasítja. Az SA-2026-048 a 0.5.0-s verzió után javult, és 2026. november 8. óta él a stabileo.com-on. Az SA-2026-049, az SA-2026-050, az SA-2026-051, az SA-2026-052 és az SA-2026-053 a 0.5.0-s verzió után javult, és 2026. november 9. óta él a stabileo.com-on. A közzétételük annak része, ahogyan az eredményeket ellenőrizzük, nem annak jele, hogy még nyitottak. Egy figyelmeztetés akkor számít javítottnak, amikor a javítás élesben fut a stabileo.com-on, nem akkor, amikor a módosítás elkészült. Amíg egy figyelmeztetés nyitott, alkalmazza a benne leírt kerülőmegoldást, és aláírás előtt ellenőrizze kézzel az érintett eredményt. SA-2026-054 – Tervezet: a javítás még nincs beolvasztva és élesítve. SA-2026-055 – Tervezet: a javítás még nincs beolvasztva és élesítve. SA-2026-056 – Tervezet: megoldatlan; javítás még nincs beolvasztva és élesítve. SA-2026-057 – Tervezet: a javítás még nincs beolvasztva és élesítve. SA-2026-059 – Javítva a #1921-es PR-ben, kiadásra vár. SA-2026-060 – Tervezet: a helyi javítás felülvizsgálatra és kiadásra vár. SA-2026-062 – Tervezet: a helyi javítás felülvizsgálatra és kiadásra vár."
     },
     {
       "k": "note",
@@ -227,13 +228,38 @@ const body: PostBody = {
     {"k": "note", "t": "SA-2026-091 — Az érintett ellenőrzéseket a #2338 letiltja, kiadásra vár."},
     {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-091-rc-torsion-shear-verification.md", "label": "SA-2026-091", "t": "Érintett modellek és szükséges teendők."},
     {"k": "note", "t": "SA-2026-092 — Az együttes esetet a #2372 letiltja, a metszeteket a #2382 javítja, kiadásra vár."},
-    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-092-section-stress-shear.md", "label": "SA-2026-092", "t": "A vékony falú cső példájában a vizsgált szál helye a rúd helyi tengelyei szerint y = 0,0995 m, z = 0. A korábbi számítás szerint az eredő nyírófeszültség 4,5697 MPa, a von Mises-feszültség 7,9149 MPa volt, és az ellenőrzés a csavarónyomaték mindkét előjelénél megfelelést jelzett. Ha az összetevők erősítik egymást, a nyírófeszültségek előjeles összege 6,4625 MPa. A hozzá tartozó 11,1934 MPa-os von Mises-feszültség meghaladja a 9 MPa-os folyáshatárt. Ha az összetevők kioltják egymást, a von Mises-feszültség közel nulla, és az ellenőrzés megfelelést mutat."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-092-section-stress-shear.md", "label": "SA-2026-092", "t": "A vékony falú cső példájában a vizsgált szál helye a rúd helyi tengelyei szerint y = 0,0995 m, z = 0. A korábbi számítás szerint az eredő nyírófeszültség 4,5697 MPa, a von Mises-feszültség 7,9149 MPa volt, és az ellenőrzés a csavarónyomaték mindkét előjelénél megfelelést jelzett. Független számítás — Ha az összetevők erősítik egymást, a nyírófeszültségek előjeles összege 6,4625 MPa. A hozzá tartozó 11,1934 MPa-os von Mises-feszültség meghaladja a 9 MPa-os folyáshatárt. Ha az összetevők kioltják egymást, a von Mises-feszültség közel nulla, és az ellenőrzés megfelelést mutat."},
     {"k": "note", "t": "SA-2026-093 — Javítva a #2381 módosításban, kiadásra vár."},
     {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-093-plane-moving-load-axial-force.md", "label": "SA-2026-093", "t": "Érintett modellek és szükséges teendők."},
     {"k": "note", "t": "SA-2026-094 — Javítva a #2364 módosításban, kiadásra vár."},
     {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-094-plane-free-body-end-moments.md", "label": "SA-2026-094", "t": "Érintett modellek és szükséges teendők."},
     {"k": "note", "t": "SA-2026-095 — Javítva a #2364 módosításban, kiadásra vár."},
     {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-095-plane-signed-scoped-self-weight.md", "label": "SA-2026-095", "t": "Érintett modellek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-096 — Javítva a 0.6.3 verzióban."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-096-static-seismic-stories-and-rafters.md", "label": "SA-2026-096", "t": "Érintett modellek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-097 — Javítva a 0.6.3 verzióban."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-097-workbook-inputs-and-plane-springs.md", "label": "SA-2026-097", "t": "Érintett modellek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-098 — Javítva a 0.6.3 verzióban."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-098-rc-drawn-reinforcement-verification.md", "label": "SA-2026-098", "t": "Érintett modellek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-099 — Letiltással kezelve a 0.6.3 verzióban."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-099-gravity-and-roof-step-loads.md", "label": "SA-2026-099", "t": "Érintett modellek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-100 — Következő kiadás (0.6.4)."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-100-result-display-signs.md", "label": "SA-2026-100", "t": "Érintett bemenetek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-101 — Következő kiadás (0.6.4)."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-101-plate-analysis-conformity.md", "label": "SA-2026-101", "t": "Érintett bemenetek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-102 — Következő kiadás (0.6.4)."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-102-diagram-extrema-and-span-demands.md", "label": "SA-2026-102", "t": "Érintett bemenetek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-103 — Következő kiadás (0.6.4)."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-103-rc-torsion-evidence.md", "label": "SA-2026-103", "t": "Érintett bemenetek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-104 — Következő kiadás (0.6.4)."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-104-member-load-reversal-and-planar-couples.md", "label": "SA-2026-104", "t": "Érintett bemenetek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-105 — A 0.6.3 utáni következő kiadás."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-105-restored-planar-moment-edits.md", "label": "SA-2026-105", "t": "Érintett bemenetek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-106 — A 0.6.3 utáni következő kiadás (korlátozás)."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-106-complementary-plate-remesh-arc.md", "label": "SA-2026-106", "t": "Érintett bemenetek és szükséges teendők."},
+    {"k": "note", "t": "SA-2026-107 — A 0.6.3 utáni következő kiadás (korlátozás)."},
+    {"k": "ext", "href": "https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-107-plate-remesh-shell-edits.md", "label": "SA-2026-107", "t": "Érintett bemenetek és szükséges teendők."},
+    ...nextReleaseAdvisoryBlocks('A 0.6.4 utáni következő kiadás.', 'Érintett bemenetek és szükséges teendők.'),
     {
       "k": "img",
       "base": "blog/recheck-stale",
@@ -480,7 +506,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-038",
-          "3D kihajlás: azoknál a rudaknál, amelyekben a tengelyirányú terhek miatt a nyomóerő a rúd mentén nő, a tényező túl nagy lett (egy rúdnál +43 %), a csak a végei között nyomott rudat pedig elutasította",
+          "3D kihajlás: azoknál a rudaknál, amelyekben a nyomóerő a kihajlási alak legnagyobb keresztirányú meredekségű szakaszán összpontosul, a tényező túl nagy lett (egy rúdnál +43 %), a csak a végei között nyomott rudat pedig elutasította",
           "Magas",
           "Javítva: 0.5.0"
         ],
@@ -504,7 +530,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-042",
-          "2D kihajlás: azoknál a rudaknál, amelyekben a tengelyirányú terhek miatt a nyomóerő a rúd mentén nő, a tényező túl nagy lett (egy rúdnál +43 % és +68 % között)",
+          "Az egyrudas 2D-s konzol tényezője 43 %-kal nagyobb volt, ha a nyomás a csúcson volt a legnagyobb, és 37 %-kal kisebb, ha a támasznál. Ha a nyomóerő ott összpontosul, ahol a kihajlási alak keresztirányú meredeksége |w′| a legnagyobb, az átlagerővel számított tényező a biztonság kárára tévedhet.",
           "Magas",
           "Javítva: 0.5.0"
         ],
@@ -636,7 +662,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-064",
-          "Az acél Cb tényezője származhatott másik teherkombinációból vagy egy rövid, ismeretlen helyű megtámasztatlan szakaszból (#1316, #2088). Futtassa újra a CIRSOC 301 szerinti acélellenőrzéseket, és vizsgálja felül a hajlítási teherbírást, az interakciós kihasználtságot és a mértékadó teherkombinációkat.",
+          "Az acélellenőrzés Cb tényezője más kombinációból vagy nem lokalizált, rövid, oldalirányban meg nem támasztott szakaszból származhatott (#1316, #2088). Futtassa újra a CIRSOC 301 acélellenőrzéseket, és vizsgálja felül a hajlítási teherbírást, az interakciós kihasználtságot és a mértékadó kombinációkat. Ismeretlen megtámasztási helyeknél az ellenőrzés középre helyezte a szakaszt, így kihagyhatta a tényleges megtámasztatlan szakaszt. Amíg a megtámasztások helye és az adott kombinációhoz tartozó szakasz nyomatéki ábrája nem ismert, használjon Cb = 1 értéket.",
           "Magas",
           "Javítva a 0.6.1-es verzióban"
         ],
@@ -728,7 +754,7 @@ const body: PostBody = {
         ["SA-2026-080", "A külpontos rúdterhet igénylő zónák nem használhatók. Számítás előtt ellenőrizze a födémteher meghatározását. A teljes mezőt lefedő zóna a mező szokásos támaszreakcióit adja. (#2201)", "Magas", "Javítva a 0.6.2 verzióban"],
         [
           "SA-2026-082",
-          "A kísérő kombinációk figyelmeztetés nélkül a lejtéssel csökkentett havat használták a lapos tető rúdterhe helyett. A régi földrengési előírások a fizikai havat és a lapos tető havát is összekeverhetik. Generálja újra a hóterheket és a kombinációkat, majd futtassa újra az analíziseket és ellenőrzéseket. (#2211).",
+          "A kísérő kombinációk figyelmeztetés nélkül a lejtéssel csökkentett havat használták a lapos tető rúdterhe helyett. A régi földrengési előírások a fizikai havat és a lapos tető havát is összekeverhetik. Generálja újra a hóterheket. A kombinációk előtt javítsa a hó részarányát a szeizmikus súlyban, és generálja újra az érintett földrengési tehereseteket. Generálja újra a kombinációkat, majd ismételje meg a számításokat és az ellenőrzéseket. (#2211).",
           "Magas",
           "Javítva a 0.6.2 verzióban"
         ],
@@ -740,7 +766,7 @@ const body: PostBody = {
         ],
         ["SA-2026-084", "A végterhelt sarokvarrat felosztása megszüntethette a hatásos hossz csökkentését (#2243). Ellenőrizze újra az érintett varratcsoportokat.", "—", "Javítva a 0.6.2 verzióban"],
         ["SA-2026-085", "Rövid sarokvarratnál túl nagy hatásos szármérettel számolhatott az ellenőrzés (#2244). Ellenőrizze újra az érintett varratcsoportokat.", "—", "Javítva a 0.6.2 verzióban"],
-        ["SA-2026-086", "A generált statikus földrengésterhek hibás szintenkénti erőket és rúdigénybevételeket eredményezhettek. Generálja újra az érintett terheket, és ismételje meg az elemzést és a méretezést.", "Magas", "Javítva a #2316 módosításban, kiadásra vár"],
+        ["SA-2026-086", "A generált statikus földrengésterhek hibás szintenkénti erőket és rúdigénybevételeket eredményezhettek. Generálja újra az érintett terheket, és ismételje meg az elemzést és a méretezést. A terheket a #2316 javítást tartalmazó változattal generálja újra. Érintett verzióban a rúderők használata előtt függetlenül ellenőrizze a szinterőket, támadási magasságukat és a felborító nyomatékokat.", "Magas", "Javítva a #2316 módosításban, kiadásra vár"],
         ["SA-2026-087", "A modális földrengésterhek előállítása hibás rúdigénybevételeket eredményezhetett. Ha alkalmazható, generálja újra a terheket a statikus módszerrel, vagy várja meg a #2319 megoldását.", "Magas", "A terhek előállítását a #2316 módosítás letiltja, kiadásra vár"],
         ["SA-2026-088", "Az ABS és SRSS rúddiagramok tartalmazzák a kombinált függvény teherhatárok közötti szélsőértékeit. Ismételje meg a kombinációkat, diagramokat és kapcsolódó ellenőrzéseket (#2273).", "—", "Javítva a 0.6.2 verzióban"],
         [
@@ -754,7 +780,44 @@ const body: PostBody = {
         ["SA-2026-092", "A részletes keresztmetszeti feszültségszámítás alábecsülhette az eredő nyírófeszültséget és a von Mises-feszültséget, és megfelelést jelezhetett. Számítsa újra az érintett feszültségeket, és vizsgálja felül az ábrákat, ellenőrzéseket és jelentéseket.", "Magas", "Az együttes esetet a #2372 letiltja, a metszeteket a #2382 javítja, kiadásra vár"],
         ["SA-2026-093", "A síkbeli mozgó terhek elsimíthatták a normálerő ugrásait a koncentrált tengelyterheknél. Számítsa újra az érintett burkolókat és normálerő-hatásábrákat, és vizsgálja felül az azokon alapuló jelentéseket.", "Magas", "Javítva a #2381 módosításban, kiadásra vár"],
         ["SA-2026-094", "A 2D szabadtestábra vizsgálója hibás előjellel jeleníthette meg a globális rúdvégi nyomatékokat. A számítási eredményeket ez nem érintette. Vizsgálja meg ismét a rudakat, majd készítse el újra és ellenőrizze az érintett jelentéseket.", "Közepes", "Javítva a #2364 módosításban, kiadásra vár"],
-        ["SA-2026-095", "Az előjeles vagy meghatározott rudakra korlátozott önsúlyszabályokat tartalmazó mentett 2D projektek figyelmeztetés nélkül hibás támaszreakciókat adhattak. Az érintett projektek megnyitásakor értesítés kéri az újraszámítást. Számítsa újra az eredményeket, majd készítse el újra és ellenőrizze az érintett jelentéseket.", "Magas", "Javítva a #2364 módosításban, kiadásra vár"]
+        ["SA-2026-095", "Az előjeles vagy meghatározott rudakra korlátozott önsúlyszabályokat tartalmazó mentett 2D projektek figyelmeztetés nélkül hibás támaszreakciókat adhattak. Az érintett projektek megnyitásakor értesítés kéri az újraszámítást. Számítsa újra az eredményeket, majd készítse el újra és ellenőrizze az érintett jelentéseket.", "Magas", "Javítva a #2364 módosításban, kiadásra vár"],
+        ["SA-2026-096", "A statikus földrengésteher előállítása merevítési vagy hálócsomópontokat emeletnek vehetett, és a tetőrudak tehetetlenségi terhét a rúdvégekre helyezhette. Ellenőrizze a födémszinteket és a tetőrudak terhelését. Az elemzés és a méretezési ellenőrzések megismétlése előtt hozza létre újra a tehereseteket.", "Magas", "Javítva a 0.6.3 verzióban"],
+        ["SA-2026-097", "A munkafüzet importálásakor modelladatok maradhattak ki, a 2D export pedig egy forgási rugót eltolódási rugóként jelölhetett. Hasonlítsa össze az importált modellt az eredeti munkafüzettel, majd javítsa és importálja újra. Ellenőrizze a támaszokat és a terheket, majd ismételje meg az érintett számításokat és exportokat.", "Magas", "Javítva a 0.6.3 verzióban"],
+        ["SA-2026-098", "A vasbeton-ellenőrzés túl nagy kengyeltávolságot fogadhatott el, vagy a vizsgált szelvényben hiányzó vasalást vehetett figyelembe. Az oszloprajzokon hibás rúdátmérők jelenhettek meg. Ellenőrizze újból a megadott vasalást az egyidejű igénybevételekkel, majd vizsgálja át az érintett rajzokat, vasalási kimutatásokat és jelentéseket. Ellenőrizze minden alkalmazható aktív kombináció egyidejű igénybevételeit, majd válassza ki a mértékadó kombinációt.", "Magas", "Javítva a 0.6.3 verzióban"],
+        ["SA-2026-099", "A gravitációs terhek előállítása kétszer terhelhetett egy héj- és gerendamezőt, vagy elforgatás, illetve felosztás után megváltoztathatta a terhelt rudak kijelölését. A tetőlépcsőnél felhalmozódó hó terhének átadása erőt és nyomatékot veszíthetett. Hozza létre újra a terheket, és letiltás esetén használjon függetlenül ellenőrzött tehereseteket.", "Magas", "Letiltással kezelve a 0.6.3 verzióban"],
+        ["SA-2026-100", "A támasznyomatékok, a szabadtestábrák és a pontterhek listái hibás előjelet vagy tengelyt mutathattak. Ellenőrizze az értékeket az egyensúly és a terhek iránya alapján. Vizsgálja meg újra az érintett eredményeket, és készítse el újra a jelentéseket.", "Közepes", "Következő kiadás (0.6.4)"],
+        ["SA-2026-101", "A PRO kihagyott lemezekkel, hiányos adatokból készült hálókkal vagy csatlakozás nélküli fal–födém kapcsolatokkal is számolhatott. Hasonlítsa össze a hálót a tervezett geometriával, javítsa az érintett lemezeket és csatlakozásokat, majd ismételje meg a számítást és a méretezési ellenőrzéseket.", "Magas", "Következő kiadás (0.6.4)"],
+        ["SA-2026-102", "Az ábrák hibás csúcsértékeket vagy igénybevételeket adhattak koncentrált hatások közelében, a megfordított rúdszakaszok pedig felcserélhették a vasbeton ellenőrzött oldalait. Ellenőrizze a mértékadó igénybevételeket, a vasalás oldalát és az acélszerkezetek nyomatékgradiensének adatait. Ismételje meg az érintett számításokat és ellenőrzéseket.", "Magas", "Következő kiadás (0.6.4)"],
+        ["SA-2026-103", "A vasbeton csavarási és nyírási ellenőrzései elégtelen keresztirányú vasalást fogadhattak el, vagy nem igazolt kerületi, illetve húzott betonacélt vehettek figyelembe. Ismételje meg az ellenőrzéseket a tényleges vasalással és az egyidejű igénybevételekkel, majd vizsgálja felül a jelentéseket. Ellenőrizze minden alkalmazható aktív kombináció egyidejű igénybevételeit, majd válassza ki a mértékadó kombinációt.", "Magas", "Következő kiadás (0.6.4)"],
+        ["SA-2026-104", "A rudak megfordítása módosíthatta a megoszló terhek irányát, és a számítás kihagyhatta a régi síkbeli koncentrált nyomatékokat. Ellenőrizze a mentett teherirányokat, végértékeket és nyomatékmezőket. Javítsa a terheket, és ismételje meg az érintett számításokat és méretezési ellenőrzéseket.", "Magas", "Következő kiadás (0.6.4)"],
+        ["SA-2026-105", "A visszaállított síkbeli koncentrált nyomaték nullázása után a korábbi nyomaték továbbra is hathatott. Ellenőrizze és adja meg újra a kívánt nyomatékokat, majd ismételje meg az érintett számításokat és méretezési ellenőrzéseket.", "Magas", "A 0.6.3 utáni következő kiadás"],
+        ["SA-2026-106", "Az újrahálózás a görbe lemezperem kiegészítő ívét követhette. Hasonlítsa össze a hálót a megadott ívvel, készítse el újra az érintett hálókat, majd ismételje meg a számítást és a méretezési ellenőrzéseket.", "Magas", "A 0.6.3 utáni következő kiadás (korlátozás)"],
+        ["SA-2026-107", "Az újrahálózás törölhette a héjelemek eltolásának és görbületének módosításait. Ellenőrizze és állítsa vissza a kívánt héjelem-tulajdonságokat a számítás és a méretezési ellenőrzések megismétlése előtt.", "Magas", "A 0.6.3 utáni következő kiadás (korlátozás)"],
+        ["SA-2026-108", "Az XZ vagy YZ síkra vetítés figyelmeztetés nélkül elhagyhatta a csomóponti erő számítási síkra merőleges komponensét. Ellenőrizze a csomóponti erőket minden teheresetben, és ismételje meg az érintett számításokat és méretezési ellenőrzéseket a térbeli modellen.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-109", "A síkbeli DXF ismeretlen támaszfeliratai figyelmeztetés nélkül csuklós támaszként kerülhettek a modellbe. Hasonlítsa össze az importált támaszokat az eredeti rajzzal, javítsa az eltéréseket, és ismételje meg az érintett számításokat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-110", "A webes számítás figyelmeztetés nélkül kihagyhatott egy nem véges merevségű rugót vagy egy teheresetet a teherkombinációból. Ellenőrizze a rugómerevségeket, a teheresetek nevét és a nettó tényezőket, majd számítsa újra az érintett eseteket és kombinációkat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-111", "A gravitációs terhek panelenkénti automatikus előállítása kétszer vehette figyelembe ugyanazt a födémterhet. Ellenőrizze az átfedő héjelemeket és a hozzájuk kapcsolt gerendamezőket, generálja újra az érintett mentett gravitációs teherterveket, majd ismételje meg az érintett számításokat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-112", "A Basic 3D számítás figyelmeztetés nélkül kihagyhatta az összes héjelemet. Számítsa újra az érintett tehereseteket és teherkombinációkat a PRO 3D-ben a teljes héjelemhálóval, majd ismételje meg az ezekre épülő méretezési ellenőrzéseket.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-113", "A natív Rust API olyan teheresethez is tanúsíthatta a megadott lineáris eredményeket, amelyet a megoldó elutasított. Ismételje meg az érintett számításokat és a tanúsítást, beleértve a kapcsolódó teherkombinációkat és burkolókat is.", "Közepes", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-114", "A mentett kombinációs szabályok figyelmeztetés nélkül a rossz tehercsoporthoz rendelhettek tényezőket. Állítsa vissza a kívánt csoportokat, generálja újra az érintett kombinációkat és összetett tehereseteket, majd számítsa újra a hozzájuk tartozó eredményeket és burkolókat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-115", "A gravitációs terhek panelenkénti előállítása több teherhordó elemen keresztül is megterhelhette ugyanazt a födémterületet. Generálja újra az érintett teherterveket, oldja fel a terhelési vagy geometriai ütközéseket, és ismételje meg az érintett számításokat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-116", "A nemlineáris megoldók hibás ívhossz menti pályát fogadhattak el, vagy kihagyhatták a ferde görgős támasz érintőirányú erejét. Ismételje meg az érintett síkbeli nemlineáris és térbeli korotációs számításokat, az eltolt nyírási középpontú íves rudak számításait is.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-117", "A héjelem negatív vagy null értékként tárolt sűrűsége megfordíthatta vagy kihagyhatta az önsúlyt. Állítsa vissza a tervezett sűrűségeket, és számítsa újra az érintett statikus tehereseteket, kombinációkat és ellenőrzéseket.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-118", "Érvénytelen célcsoport esetén kimaradhatott a csoport önsúlya. Javítsa a csoport hozzárendelését, és számítsa újra az érintett tehereseteket, kombinációkat és burkolókat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-119", "A hiányzó anyagsűrűség hibás sajátfrekvenciát eredményezhetett. Állítsa vissza a sűrűséget, építse fel újra a tömegforrást, és ismételje meg az érintett dinamikai számításokat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-120", "Az automatikus tehergenerálás megkettőzhette a gravitációs terheket, az automatikus fesztávhatárt meghaladó mezőkre vihette át őket, vagy hibásan sorolhatta be a tető- és födémterületeket. Generálja újra az érintett gravitációs, hó- és szélterheket, ellenőrizze őket, és ismételje meg a kapcsolódó számításokat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-121", "A síkbeli nemlineáris számítás hibás eredményeket adhatott a rudak terheire. Ismételje meg az érintett számításokat, beleértve a folytatás kezdeti állapotát meghatározó számításokat is, és ellenőrizze az elmozdulásokat, a támaszreakciókat és a rúdvég-igénybevételeket.", "Közepes", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-122", "A létrehozott teherkombinációkból kimaradhattak kötelező alternatívák vagy kézzel megadott tetőhasznos terhek. A kombinációk hibás hóteheralapot vagy elavult széltehereseteket is tartalmazhattak. Ellenőrizze a terheket, a szabálytényezőket és a burkolókhoz rendelt kombinációkat. Távolítsa el a modellből a bizonyítottan elavult üres tehereseteket, azokat is, amelyek már a 0.6.4-es verzióban üresek voltak. Hozza létre újra a kombinációkat, és az érintett számítások megismétlése előtt ellenőrizze, hogy a kombinációk nem tartalmazzák ezeket a tehereset-azonosítókat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-123", "Az automatikus gravitációsteher-generálás megtarthatta a terheket elégtelen szabad magasságú födémmezők alatt, vagy bizonytalan takarás mellett is terheket rendelhetett hozzá. Generálja újra az érintett gravitációs, tetőszél- és hóterheket, ellenőrizze a hozzárendelést, és ismételje meg a kapcsolódó számításokat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-124", "A kijelölt elemek önsúlyának számításakor kimaradhattak a hiányzó elemek, vagy egy kijelölt rúd súlya csak egyetlen szakaszra kerülhetett. Javítsa a kijelölést, ellenőrizze a figyelembe vett önsúlyt, és ismételje meg az érintett számításokat, valamint a síkbeli dinamika tananyagában felosztott rudakkal végzett válaszszámításokat.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-125", "A natív és a WASM kinematikai jelentések kétszer számolhattak egy közös merev megtámasztást. Ellenőrizze újra a statikai határozatlansági fokot, a besorolást és a diagnózist, majd frissítse az érintett jelentéseket.", "Közepes", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-126", "Az ismételt tagok miatt kimaradhattak mértékadó teherelrendezések, vagy hóteher nélküli változat jöhetett létre. Ellenőrizze a szabályokat, hozza létre újra az érintett kombinációkat és összetett tehereseteket, majd ismételje meg a számításokat, a burkolóképzést és a méretezési ellenőrzéseket.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-127", "Hiányos hálókapcsolat esetén előfordulhatott, hogy a födém nem adott át terhet a falnak. Hálózza újra mindkét felületet úgy, hogy a tervezett csatlakozás teljes hosszában közös hálóélek legyenek, ellenőrizze a teherátadást, majd ismételje meg az érintett térbeli számításokat, burkolóképzést és méretezési ellenőrzéseket.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-128", "Az átalakítás során kimaradhattak az előjelet váltó tengelyirányú megoszló terhek síkbeli rudaknál vagy térbeli rácsostartórudaknál. Ellenőrizze a megoszló terheket és az egyenértékű rúdvégi erőket, majd ismételje meg az érintett számításokat, burkolóképzést és méretezési ellenőrzéseket.", "Közepes", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-129", "A mozgóteher-burkolók hibás nyíró- vagy normálerőt adhattak, és a mentett járműpozíció-teheresetekben kimaradhattak a normálerő ugrásai a térbeli rácsos szerkezetekben. Az egy helyre eső tengelyterhelés és állandó pontteher egyetlen, együttes nyíróerőugrást okoz. A két teher közötti nyíróerőnek egyoldali határértékei vannak, amikor a tengely megközelíti vagy éppen elhagyja a pontterhet. Ellenőrizze mindkét határértéket a pontteher előtt és után közvetlenül elhelyezkedő tengellyel. Számítsa újra az érintett burkolókat, hozza létre újra a mentett tehereseteket, majd ismételje meg az ezekre épülő számításokat és méretezési ellenőrzéseket.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-130", "A síkbeli rugalmas számítás figyelmeztetés nélkül minden elmozdulásra nullát adhatott egy mechanizmusnál. Ellenőrizze a hajlítási csuklókat és a megtámasztásokat, szüntesse meg a nem szándékolt mechanizmusokat, majd ismételje meg az érintett számításokat és méretezési ellenőrzéseket.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-131", "A számítás figyelmeztetés nélkül kihagyhatta vagy tévesen értelmezhette a szerkezeti adatmezőket, a kényszereket, a kombinációs módszereket, a talajmozgást vagy az építési ütemek terheit. Javítsa a bemeneti adatokat, majd ismételje meg az érintett számításokat, kombinációkat és méretezési ellenőrzéseket.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-132", "A mentett rajzsík nélkül újranyitott Basic-projekteknél a számítás hibás síkban történhetett. Ellenőrizze a tervezett síkot, a teherirányokat és a megtámasztásokat, majd ismételje meg az érintett számításokat, kombinációkat és méretezési ellenőrzéseket.", "Magas", "A 0.6.4 utáni következő kiadás"]
       ]
     },
     {
@@ -1017,7 +1080,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "A talajgörbék nem követték a hivatkozott forrásokat. A puha agyagnál hiányzott Matlock J tagja (a határellenállás a felszín közelében harmadával-felével kisebb); a homok mindig a ciklikus A = 0,9 tényezőt és lépcsős k-táblázatot használt; a merev agyag y50-nél ugrott a fél ellenállásról a teljesre, azon túl pedig 70 %-ra esett. A t-z és q-z görbékből (csak motor és WASM) hiányzott a cölöpköpeny kerülete és a csúcs területe. A PRO → Haladó → Talaj–szerkezet kölcsönhatás funkciót érinti. A panel most bekéri a J-t és a homok terhelési módját, a motor pedig elutasítja a hiányzó bemenetű görbét ahelyett, hogy feltételezne valamit. Mi a teendő: futtassa újra ezeket a modelleket, és ellenőrizze újra a cölöpök elmozdulásait és nyomatékait."
+      "t": "A talajgörbék nem követték a hivatkozott forrásokat. A puha agyagnál hiányzott Matlock J tagja (a határellenállás a felszín közelében harmadával-felével kisebb); a homok mindig a ciklikus A = 0,9 tényezőt és lépcsős k-táblázatot használt; a merev agyag y50-nél ugrott a fél ellenállásról a teljesre, azon túl pedig 70 %-ra esett. A t-z és q-z görbékből (csak motor és WASM) hiányzott a cölöpköpeny kerülete és a csúcs területe. A PRO → Haladó → Talaj–szerkezet kölcsönhatás funkciót érinti. A panel most bekéri a J-t és a homok terhelési módját, a motor pedig elutasítja a hiányzó bemenetű görbét ahelyett, hogy feltételezne valamit. Mi a teendő: futtassa újra ezeket a modelleket, és ellenőrizze újra a cölöpök elmozdulásait és nyomatékait. A t-z és q-z esetekben ellenőrizze a tengelyirányú süllyedést, a palást- és a csúcsellenállást is."
     },
     {
       "k": "ext",
@@ -1059,7 +1122,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Egy ív egyenes szakaszai az egyenes rúd alapértelmezett helyi tengelyeit kapták, amelyek a függőlegestől 2,56°-on belüli rúdnál a globális X tengelyt veszik referenciának. Az X–Z síkon kívüli ívnél ez a vállaknál lévő, közel függőleges szakaszok keresztmetszetét 90°-kal elforgatta: ott Iy és Iz felcserélődött. Egy 40 szakaszos, Y–Z síkú félkörívnél a tetőpont lehajlása 15 %-kal kisebbre jött ki. A motor görbe rúdjait és a Rudak lap (PRO) ív eszközével rajzolt íveket érinti, ha egy szakasz közel függőleges; az alaprajzi görbéket nem. A korábban mentett ívek a projekt megnyitásakor megkapják a javított tengelyeket."
+      "t": "Egy ív egyenes szakaszai az egyenes rúd alapértelmezett helyi tengelyeit kapták, amelyek a függőlegestől 2,56°-on belüli rúdnál a globális X tengelyt veszik referenciának. Az Y–Z síkú ív példájában ez a vállaknál lévő, közel függőleges szakaszok keresztmetszetét 90°-kal elforgatta: ott Iy és Iz felcserélődött. Egy 40 szakaszos, Y–Z síkú félkörívnél a tetőpont lehajlása 15 %-kal kisebbre jött ki. A motor görbe rúdjait és a Rudak lap (PRO) ív eszközével rajzolt íveket érinti, ha egy szakasz közel függőleges; az alaprajzi görbéket nem. A korábban mentett ívek a projekt megnyitásakor megkapják a javított tengelyeket."
     },
     {
       "k": "ext",
@@ -1073,12 +1136,12 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "A kötélszámítás az Ernst-modulust, vagyis a saját súlya alatt belógó kötél húrtörvényének érintőjét úgy használta, mintha az egyenes húrtól mért szelő lenne. A belógás húrhosszt köt le, így egy adott megnyúláshoz a kötélnek nagyobb húzóerő kell, mint EA·ε, nem kisebb. Ahol a kötélerőt egyedül az egyensúly határozza meg, a húzóerő helyes volt; ahol a kötél más rudakkal osztozik a terhen (kipányvázott árboc, keretet merevítő kötél), a kötél túl kis húzóerőt kapott, a mellette lévő rudak pedig túl nagyot: a tesztárbocban 5,18 kN helyett 4,34 kN-t, kisebb terheknél pedig az iteráció nem konvergált. Az alkalmazásban azokat a 3D modelleket érinti, amelyekben „kötél” viselkedésű rudak vannak, és az anyaguknak van sűrűsége."
+      "t": "A kötélszámítás az Ernst-modulust, vagyis a saját súlya alatt belógó kötél húrtörvényének érintőjét úgy használta, mintha az egyenes húrtól mért szelő lenne. A belógás húrhosszt köt le, így egy adott megnyúláshoz a kötélnek nagyobb húzóerő kell, mint EA·ε, nem kisebb. Ahol a kötélerőt egyedül az egyensúly határozza meg, a húzóerő helyes volt; ahol a kötél más rudakkal osztozik a terhen (kipányvázott árboc, keretet merevítő kötél), a kötél túl kis húzóerőt kapott, a mellette lévő rudak pedig túl nagyot: a tesztárbocban 5,18 kN helyett 4,34 kN-t, kisebb terheknél pedig az iteráció nem konvergált. Az alkalmazásban azokat a 3D modelleket érinti, amelyekben „kötél” viselkedésű rudak vannak, és az anyaguknak van sűrűsége. Itt ε = (Lch − L₀)/L₀ a végpontok közötti Lch húrhossz és a feszültségmentes L₀ hossz alapján. Az anyag nyúlását a kábel mentén mérjük."
     },
     {
       "k": "ul",
       "items": [
-        "Hogyan derül ki: a modellben „kötél” viselkedésű rudak vannak, az anyaguknak van sűrűsége, és nem a kötél az egyetlen teherút.",
+        "Hogyan derül ki: a modellben „kötél” viselkedésű rudak vannak, az anyaguknak van sűrűsége. A kötél és a megtámasztott csomópontok elmozdulását egyetlen teherút esetén is ellenőrizze.",
         "Mi a teendő: Független számítással ellenőrizze a mértékadó kötél- és lehorgonyzási erőket a kötél önsúlyának figyelembevételével. Futtassa újra a számítást egy javított verzióval.",
         "Állapot: javítva a 0.3.0-s verzióban. A kötélszámítás most magát a húrtörvényt oldja meg Newton-iterációval."
       ]
@@ -1150,7 +1213,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Hogyan derül ki, hogy érintett-e: a 3D kihajlási tényezőt vagy a 3D P-Delta-analízist kis csavarási merevségű, nyitott, vékonyfalú szelvényekből álló szerkezetekre használta: kereszt szelvények, egyes vagy kettős szögacélok, T-szelvények, U-szelvények. A kétszeresen szimmetrikus I-szelvényeket, amelyeknél a hajlítási kihajlás a mértékadó, nem érinti. Azokat a méretezési ellenőrzéseket sem érinti, amelyek maguk számítják a csavarási kihajlást (CIRSOC 301 E.4, a 0.2.0 óta).",
+        "Hogyan derül ki, hogy érintett-e: a 3D kihajlási tényezőt vagy a 3D P-Delta-analízist kis csavarási merevségű, nyitott, vékonyfalú szelvényekből álló szerkezetekre használta: kereszt szelvények, egyes vagy kettős szögacélok, T-szelvények, U-szelvények. A kétszeresen szimmetrikus I-szelvényeket, amelyeknél a hajlítási kihajlás a mértékadó, nem érinti. A függetlenül számított csavarási kihajlási ellenállás (CIRSOC 301 E.4) érvényes marad. Ismételje meg az érintett 3D P-Delta számításokat és a rúderőiket felhasználó ellenőrzéseket.",
         "Mi a teendő: számítsa újra az érintett modelleket a stabileo.com-on, és vesse össze a már felhasznált eredményekkel. A figyelmeztetésben a javítás előtt megadott kerülőmegoldás már nem érvényes.",
         "Állapot: javítva a stabileo.com-on 2026. október 21-én."
       ]

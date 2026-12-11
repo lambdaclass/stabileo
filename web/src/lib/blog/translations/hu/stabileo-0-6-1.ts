@@ -28,7 +28,7 @@ const body: PostBody = {
         [
           "SA-2026-064",
           "Magas",
-          "Az acélszerkezeti Cb érték másik kombinációból vagy ismert megtámasztási helyek nélküli rövid, oldalirányban meg nem támasztott szakaszból származhatott (#1316, #2088). Ismételje meg a CIRSOC 301 acélellenőrzéseket, és vizsgálja felül a hajlítási teherbírást, az interakció kihasználtságát és a mértékadó kombinációkat."
+          "Az acélellenőrzés Cb tényezője más kombinációból vagy nem lokalizált, rövid, oldalirányban meg nem támasztott szakaszból származhatott (#1316, #2088). Futtassa újra a CIRSOC 301 acélellenőrzéseket, és vizsgálja felül a hajlítási teherbírást, az interakciós kihasználtságot és a mértékadó kombinációkat. Ismeretlen megtámasztási helyeknél az ellenőrzés középre helyezte a szakaszt, így kihagyhatta a tényleges megtámasztatlan szakaszt. Amíg a megtámasztások helye és az adott kombinációhoz tartozó szakasz nyomatéki ábrája nem ismert, használjon Cb = 1 értéket."
         ],
         [
           "SA-2026-065",
@@ -124,7 +124,7 @@ const body: PostBody = {
         ],
         [
           "80",
-          "A rúdellenőrzésekhez teljes keresztmetszeti állomásadatok szükségesek"
+          "A 0.6.1 hiányzó egyidejű keresztmetszeti igénybevételeket is elfogadhat. Az érintett ellenőrzéseket a 0.6.2 vagy újabb verzióban ismételje meg (SA-2026-071)."
         ],
         [
           "80",
@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Eredmény-felülvizsgálati párbeszédablak a Stabileo Basic felületén, amely egy korábban mentett projektet érintő változásokat sorol fel.",
-      "caption": "Az eredmények megváltozhatnak: számítsa újra az érintett projekteket"
+      "alt": "Acélcsarnok a Stabileo PRO galériájából, a tetőterhekkel a rudakon.",
+      "caption": "Csarnok tetőterhekkel. A 0.6.1 javítja a generált hóterhet: a szintkülönbségnél való felhalmozódást (SA-2026-065) és az alaprajzi elforgatás hatását (SA-2026-067). Az újraszámítás előtt generálja újra a terheket."
     },
     {
       "k": "h",
@@ -192,7 +192,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "A beton- és acélellenőrzések megőrzik az azonos kombinációhoz és keresztmetszeti állomáshoz tartozó igénybevételeket. A hiányos kombináció- vagy állomásadatokat a program most elutasítja, ahelyett hogy egy végpont eredményét használná fel. A szükséges és a meglévő vasalás állapota elkülönül, és a hiányzó hosszirányú csavarási vasalás megadását a program kifejezetten jelzi."
+      "t": "A beton- és acélellenőrzések megőrzik az azonos kombinációhoz és keresztmetszeti állomáshoz tartozó igénybevételeket. Az érintett ellenőrzéseket futtassa újra a 0.6.2 vagy újabb változattal, mert a 0.6.1 elfogadhatta az egyidejű metszeterők hiányát (SA-2026-071). A szükséges és a meglévő vasalás állapota elkülönül, és a hiányzó hosszirányú csavarási vasalás megadását a program kifejezetten jelzi."
     },
     {
       "k": "h",

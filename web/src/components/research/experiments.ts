@@ -1,3 +1,5 @@
+import { snapCard } from './vella2024/card';
+
 /**
  * The experiments that run on this site, and the ones being built. The gallery and the
  * experiment pages read this; papers.json (the catalogue) is joined to it by `paperId`.
@@ -23,8 +25,8 @@ export const EXPERIMENTS: Experiment[] = [
   {
     paperId: 'ferrari-2025',
     path: '/research/stability/ferrari-sigmund-2025',
-    name: 'Roorda frame: reproduction in progress',
-    hook: 'Production buckling and an imperfect nonlinear path. The Koiter coefficient comparison is unfinished.',
+    name: 'Roorda frame: critical load and post-buckling slope',
+    hook: 'Production buckling and the slope of the post-buckling path against the paper; the curvature does not agree.',
     thumbnail: 'research-thumbs/ferrari-sigmund-2025.svg',
     thumbnailAlt: 'Geometry schematic: two perpendicular one-metre members of the Roorda frame, pinned at their outer ends',
     thumbnailQuery: '',
@@ -53,7 +55,7 @@ export const EXPERIMENTS: Experiment[] = [
   {
     paperId: 'mattiasson-elastica', path: '/research/benchmarks/mattiasson-elastica',
     name: 'Mattiasson: cantilever elastica',
-    hook: 'Trace the production corotational load path and inspect provisional reference comparisons, including failures.',
+    hook: 'A cantilever curls under a tip force; the production corotational solver against elliptic integrals and Mattiasson’s table.',
     thumbnail: 'research-thumbs/mattiasson-elastica.svg', thumbnailAlt: 'Geometry schematic of a cantilever under a tip load', thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/engine/tests/benchmarks',
   },
@@ -111,7 +113,7 @@ export const EXPERIMENTS: Experiment[] = [
     name: 'Auxetic spring networks',
     hook: 'Shake the nodes of a triangular lattice of springs until it widens when pulled: a truss network solved in your browser, against the paper’s published numbers.',
     thumbnail: 'research-thumbs/grossman-2026.webp',
-    thumbnailAlt: 'The auxetic spring network (eta = 0.5) from our run, bars coloured by axial force on the deformed strip',
+    thumbnailAlt: 'The auxetic spring network (η = 0.5) from our run, bars colored by axial force on the deformed strip',
     thumbnailQuery: 'eta=0.5&thumb',
     editor: true,
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/metamaterials/grossman-2026',
@@ -120,7 +122,7 @@ export const EXPERIMENTS: Experiment[] = [
     paperId: 'zmyslony-2026',
     path: '/research/mechanics/biggins-2026',
     name: 'Snapping arches by curvature patterning',
-    hook: 'Production buckling modes and a shallow-arch equilibrium jump, checked against published thresholds.',
+    hook: 'Production buckling modes and a shallow-arch equilibrium jump, checked against the paper’s values and the authors’ software.',
     thumbnail: 'research-thumbs/biggins-2026.webp',
     thumbnailAlt: 'Arch equilibrium',
     thumbnailQuery: '',
@@ -147,6 +149,16 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/mechanics/heyman-1966',
   },
   {
+    paperId: 'wang-2024',
+    path: '/research/mechanics/vella-2024',
+    name: snapCard.en.title,
+    hook: snapCard.en.hook,
+    thumbnail: 'research-thumbs/vella-2024.svg',
+    thumbnailAlt: 'Shapes of the strip from our run: the inverted arch, the lopsided jump and the post-snap shape',
+    thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/mechanics/vella-2024',
+  },
+  {
     paperId: 'gay-neto-2014',
     path: '/research/mechanics/gay-neto-2014',
     name: 'A riser lifted off the seabed',
@@ -161,6 +173,150 @@ export const EXPERIMENTS: Experiment[] = [
     name: 'SRSS vs CQC', hook: 'Closely spaced building modes.',
     thumbnail: 'research-thumbs/cqc-1981.webp', thumbnailAlt: 'Base shear from our SRSS and CQC runs', thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/cqc-1981',
+  },
+  {
+    paperId: 'timoshenko-1921', path: '/research/benchmarks/timoshenko-1921',
+    name: 'Timoshenko beams in vibration', hook: 'Shear and rotary inertia lower the frequencies of a deep beam.',
+    thumbnail: 'research-thumbs/timoshenko-1921.svg', thumbnailAlt: 'Third mode shape of the simply supported beam from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/timoshenko-1921',
+  },
+  {
+    paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
+    name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
+    thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/turner-1956',
+  },
+  {
+    paperId: 'hrennikoff-1941', path: '/research/benchmarks/hrennikoff-1941',
+    name: 'A plate made of bars', hook: "Hrennikoff's framework converges on a cantilever.",
+    thumbnail: 'research-thumbs/hrennikoff-1941.svg', thumbnailAlt: 'Hrennikoff framework of the cantilever coloured by axial force from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/hrennikoff-1941',
+  },
+  {
+    paperId: 'maxwell-1864', path: '/research/benchmarks/maxwell-1864',
+    name: 'Counting bars and joints', hook: "Maxwell's count, the rank of the equilibrium matrix and Stabileo's solver agree on which frames are stiff.",
+    thumbnail: 'research-thumbs/maxwell-1864.svg', thumbnailAlt: 'Howe truss coloured by bar force from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/maxwell-1864',
+  },
+  {
+    paperId: 'calladine-1978', path: '/research/benchmarks/calladine-1978',
+    name: "Tensegrity and Maxwell's rule", hook: "Fuller's prism passes Maxwell's count, yet at one twist it can move, and its prestress stiffens it.",
+    thumbnail: 'research-thumbs/calladine-1978.svg', thumbnailAlt: 'Tensegrity prism coloured by its state of self-stress from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/calladine-1978',
+  },
+  {
+    paperId: 'courant-1943', path: '/research/benchmarks/courant-1943',
+    name: 'Triangles for a twisted bar', hook: "Courant's piecewise-linear Ritz method, as Stabileo applies it to every section, closes in on J from below.",
+    thumbnail: 'research-thumbs/courant-1943.svg', thumbnailAlt: 'Rectangular section meshed by Stabileo and coloured by the shear stress of torsion', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/courant-1943',
+  },
+  {
+    paperId: 'batoz-1980', path: '/research/benchmarks/batoz-1980',
+    name: 'The discrete Kirchhoff triangle', hook: "Stabileo's plate element, the DKT triangle, against Navier, Timoshenko and the patch test.",
+    thumbnail: 'research-thumbs/batoz-1980.svg', thumbnailAlt: 'Square plate of DKT triangles coloured by deflection from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/batoz-1980',
+  },
+  {
+    paperId: 'bathe-dvorkin-1985', path: '/research/benchmarks/bathe-dvorkin-1985',
+    name: 'A plate that does not lock', hook: "Stabileo's four-node plate, MITC4, from thick to very thin and on distorted meshes.",
+    thumbnail: 'research-thumbs/bathe-dvorkin-1985.svg', thumbnailAlt: 'Square plate of MITC4 quadrilaterals coloured by deflection from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bathe-dvorkin-1985',
+  },
+  {
+    paperId: 'bucalem-1993', path: '/research/benchmarks/bucalem-1993',
+    name: 'The nine-node shell', hook: "Stabileo's nine-node shell beside the four-node one on the same nodes: a plate, a roof and a pinched cylinder.",
+    thumbnail: 'research-thumbs/bucalem-1993.svg', thumbnailAlt: 'Scordelis-Lo roof of nine-node shells, deformed and coloured by displacement', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bucalem-1993',
+  },
+  {
+    paperId: 'bathe-dvorkin-1986', path: '/research/benchmarks/bathe-dvorkin-1986',
+    name: 'A shell that follows the curve', hook: "Stabileo's curved shell on MacNeal and Harder's roof, cylinder and hemisphere, beside the flat element.",
+    thumbnail: 'research-thumbs/bathe-dvorkin-1986.svg', thumbnailAlt: 'Pinched hemisphere of curved shells, deformed and coloured by displacement', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bathe-dvorkin-1986',
+  },
+  {
+    paperId: 'chapelle-1998', path: '/research/benchmarks/chapelle-1998',
+    name: 'Does the shell bend or stretch?', hook: "Chapelle and Bathe's cylinder: free ends bend as t^-3, clamped ends stretch as t^-1, on Stabileo's shells.",
+    thumbnail: 'research-thumbs/chapelle-1998.svg', thumbnailAlt: 'Octant of the cylinder of Chapelle and Bathe, deformed and coloured by scaled displacement', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/chapelle-1998',
+  },
+  {
+    paperId: 'bathe-2000', path: '/research/benchmarks/bathe-2000',
+    name: 'Does the error stay put as the shell thins?', hook: "The clamped hyperboloid on Stabileo's three shell elements, from a hundred to ten thousand times thinner than long.",
+    thumbnail: 'research-thumbs/bathe-2000.svg', thumbnailAlt: 'The clamped hyperboloid coloured by the cos 2θ pressure', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/bathe-2000',
+  },
+  {
+    paperId: 'zienkiewicz-zhu-1987', path: '/research/benchmarks/zienkiewicz-zhu-1987',
+    name: 'How wrong is the mesh?', hook: "Stabileo's own mesh-error estimate against the true error, on a beam and on an L-shaped plate with an infinite corner stress.",
+    thumbnail: 'research-thumbs/zienkiewicz-zhu-1987.svg', thumbnailAlt: 'L-shaped plate meshed toward its re-entrant corner, shaded by the corner stress', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/zienkiewicz-zhu-1987',
+  },
+  {
+    paperId: 'kane-2014', path: '/research/benchmarks/kane-2014',
+    name: 'Which edge is floppy?', hook: 'A Maxwell lattice whose loose modes gather on one edge or the other, as a bulk invariant dictates.',
+    thumbnail: 'research-thumbs/kane-2014.svg', thumbnailAlt: 'Polarized kagome lattice, its floppy modes gathered on the top edge', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/kane-2014',
+  },
+  {
+    paperId: 'zheng-2014', path: '/research/benchmarks/zheng-2014',
+    name: 'Why the octet truss is stiff', hook: 'Two lattices of the same density, one hundreds of times stiffer: struts that stretch against struts that bend.',
+    thumbnail: 'research-thumbs/zheng-2014.svg', thumbnailAlt: 'Block of octet-truss cells, struts that carry the vertical load in red', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/zheng-2014',
+  },
+  {
+    paperId: 'schek-1974', path: '/research/benchmarks/schek-1974',
+    name: "A cable net's shape in one solve", hook: "Fix every cable's force-to-length ratio and the form of a net follows from one linear solve.",
+    thumbnail: 'research-thumbs/schek-1974.svg', thumbnailAlt: 'Cable net found by force densities, its edge cables bowing between the corners', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/schek-1974',
+  },
+  {
+    paperId: 'der-kiureghian-1981', path: '/research/benchmarks/der-kiureghian-1981',
+    name: 'Close modes, measured by random vibration', hook: 'A torsionally coupled five-storey building: the mean peak, CQC and SRSS against the paper’s Table I.',
+    thumbnail: 'research-thumbs/der-kiureghian-1981.svg', thumbnailAlt: 'CQC envelope of X displacement on the five-storey building from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/der-kiureghian-1981',
+  },
+  {
+    paperId: 'der-kiureghian-neuenhofer-1992', path: '/research/benchmarks/der-kiureghian-neuenhofer-1992',
+    name: "A bridge shaken at three supports", hook: "The multi-support response spectrum method on the paper’s two-span beam: wave passage and loss of coherence, against Tables II–IX.",
+    thumbnail: 'research-thumbs/der-kiureghian-neuenhofer-1992.svg', thumbnailAlt: "Two-span beam with the first mode shape from our production run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/der-kiureghian-neuenhofer-1992',
+  },
+  {
+    paperId: 'menun-der-kiureghian-1998', path: '/research/benchmarks/menun-der-kiureghian-1998',
+    name: "From which side does the earthquake come?", hook: "The CQC3 rule on a curved bridge: the response for every orientation of the ground motion, the critical angle and the 30% and 40% rules it replaces.",
+    thumbnail: 'research-thumbs/menun-der-kiureghian-1998.svg', thumbnailAlt: "Plan of the curved bridge with its first mode from our production run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/menun-der-kiureghian-1998',
+  },
+  {
+    paperId: 'menun-der-kiureghian-2000', path: '/research/benchmarks/menun-der-kiureghian-2000',
+    name: "An ellipse instead of a box", hook: "Elliptical envelopes of seismic response vectors on the bridge’s column moments.",
+    thumbnail: 'research-thumbs/menun-der-kiureghian-2000.svg', thumbnailAlt: "Ellipse and rectangle of the column-base moments from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/menun-der-kiureghian-2000',
+  },
+  {
+    paperId: 'pozzi-der-kiureghian-2015', path: '/research/benchmarks/pozzi-der-kiureghian-2015',
+    name: "Floor acceleration and the modes you left out", hook: "CQC for peak floor acceleration with the rigid contribution of truncated modes, on the paper’s T₁ = 1 s cantilever.",
+    thumbnail: 'research-thumbs/pozzi-der-kiureghian-2015.svg', thumbnailAlt: "Peak floor acceleration profile of the cantilever from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/pozzi-der-kiureghian-2015',
+  },
+  {
+    paperId: 'igusa-der-kiureghian-1985', path: '/research/benchmarks/igusa-der-kiureghian-1985',
+    name: "Heavy equipment changes its own floor spectrum", hook: "Floor response spectra with oscillator–structure interaction on the paper’s nuclear plant model.",
+    thumbnail: 'research-thumbs/igusa-der-kiureghian-1985.svg', thumbnailAlt: "Floor response spectra for four oscillator masses from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/igusa-der-kiureghian-1985',
+  },
+  {
+    paperId: 'wang-der-kiureghian-2014', path: '/research/benchmarks/wang-der-kiureghian-2014',
+    name: "Ritz vectors that know where the load is", hook: "Load-dependent Ritz vectors in multi-support response spectrum analysis: fewer vectors than modes for the same accuracy.",
+    thumbnail: 'research-thumbs/wang-der-kiureghian-2014.svg', thumbnailAlt: "Shear error against the number of vectors, Ritz vectors against modes, from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/wang-der-kiureghian-2014',
+  },
+  {
+    paperId: 'smeby-der-kiureghian-1985', path: '/research/benchmarks/smeby-der-kiureghian-1985',
+    name: "Which way the earthquake comes from", hook: "Modal combination for two horizontal components along unknown principal axes: the critical angle, a random direction and a random epicentre along a fault.",
+    thumbnail: 'research-thumbs/smeby-der-kiureghian-1985.svg', thumbnailAlt: "Column moment against the orientation of the ground motion for four intensity ratios, from our run", thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/smeby-der-kiureghian-1985',
   },
 
   {

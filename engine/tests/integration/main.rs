@@ -21,6 +21,7 @@ mod isolated_footing;
 mod loads_cirsoc;
 mod harmonic;
 mod influence_3d;
+mod influence_matrix;
 mod buckling_round_off;
 mod buckling_round_off_3d_1548;
 mod invariance_gate_1513;
@@ -57,6 +58,7 @@ mod staged_round7;
 mod prescribed_master_2008;
 
 mod time_history_2009;
+mod issue_2510;
 
 mod narrow_span_2222;
 mod weld_runs;
