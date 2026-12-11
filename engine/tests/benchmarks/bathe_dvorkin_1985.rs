@@ -33,8 +33,9 @@ pub fn series(case: &Value, t: f64) -> (f64, f64) {
     (kirchhoff, mindlin)
 }
 
-/// n x n MITC4 plate; `hard` restrains the rotation about each edge, `clamped` both rotations.
-/// `distortion` moves every interior node by a fixed pattern of +-distortion * h.
+/// n x n MITC4 plate; `hard` holds the slope along each edge (the rotation about its normal), `clamped` both rotations.
+/// `distortion` moves every interior node but the centre, where the deflection is read, by a fixed
+/// pattern of +-distortion * h.
 pub fn plate(case: &Value, n: usize, t: f64, support: &str, distortion: f64) -> (SolverInput3D, usize) {
     let (a, e, nu, q) = plate_params(case);
     let h = a / n as f64;
@@ -43,8 +44,8 @@ pub fn plate(case: &Value, n: usize, t: f64, support: &str, distortion: f64) -> 
     for j in 0..=n {
         for i in 0..=n {
             let k = id(i, j);
-            let interior = i > 0 && i < n && j > 0 && j < n;
-            let (dx, dy) = if interior { (distortion * h * if (i + j) % 2 == 0 { 1.0 } else { -1.0 }, distortion * h * if i % 2 == 0 { 1.0 } else { -1.0 }) } else { (0.0, 0.0) };
+            let moved = i > 0 && i < n && j > 0 && j < n && (i, j) != (n / 2, n / 2);
+            let (dx, dy) = if moved { (distortion * h * if (i + j) % 2 == 0 { 1.0 } else { -1.0 }, distortion * h * if i % 2 == 0 { 1.0 } else { -1.0 }) } else { (0.0, 0.0) };
             nodes.insert(k.to_string(), json!({"id": k, "x": h * i as f64 + dx, "y": h * j as f64 + dy, "z": 0.0}));
             let (x_edge, y_edge) = (i == 0 || i == n, j == 0 || j == n);
             if x_edge || y_edge {

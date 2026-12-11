@@ -16,7 +16,7 @@ export const hu: Strings = {
   observed: "Mért",
   tolerance: "Tűrés",
   checkNames: {
-    "count": "Elcsavarások (150°, 140°, 160°), amelyek s és m értéke vagy a 3j − b − 6 = m − s nem egyezik a számlálással",
+    "count": "Elcsavarások (150°, 140°, 160°), amelyek s és m értéke nem egyezik a számlálással",
     "engine-kinematics": "Elcsavarások, amelyeknél a számítómag kinematikai elemzése más számú mechanizmust talál",
     "solver": "Elcsavarások, amelyeket a megoldó mechanizmussal megold vagy mechanizmus nélkül elutasít",
     "self-stress": "A nulltérből kapott sajátfeszültség kontra zárt alak",

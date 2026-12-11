@@ -16,11 +16,11 @@ export const ko: Strings = {
   observed: "측정값",
   tolerance: "허용 오차",
   checkNames: {
-    "count": "s와 m, 또는 dof − b = m − s가 계수와 맞지 않는 트러스",
+    "count": "s와 m이 계수와 맞지 않는 트러스",
     "solver": "기구가 있는데 해석기가 풀거나, 없는데 거부하는 트러스",
-    "determinate-ea": "Pratt 트러스: 한 부재의 EA를 10배 했을 때 부재력 변화",
+    "determinate-ea": "Howe 트러스: 한 부재의 EA를 10배 했을 때 부재력 변화",
     "indeterminate-ea": "두 대각선 정사각형: 0.01을 같은 변화로 나눈 값(변화가 커야 함)",
-    "maxwell-mohr": "Pratt 트러스: 하중 절점 변위와 Σ N n L / EA",
+    "maxwell-mohr": "Howe 트러스: 하중 절점 변위와 Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "한계",
   limitsText: "논문을 구할 수 없었으며 트러스는 우리가 만든 것입니다. 엔진은 기구를 거부하므로 페이지가 직접 계산한 적합 행렬의 영공간에서 기구를 그립니다.",
@@ -31,7 +31,7 @@ export const ko: Strings = {
     "braced": "대각선 하나",
     "crossed": "대각선 둘",
     "collinear": "일직선 부재",
-    "pratt": "Pratt 트러스",
+    "pratt": "Howe 트러스",
   } as Record<string, string>,
   verdicts: {
     "determinate": "정정: 해석기가 부재력을 줍니다.",

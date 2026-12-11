@@ -381,12 +381,6 @@ export function plateMeshSummary(): { total: number; pending: number[]; ids: num
   return { total: ids.length, pending: platesNeedingMesh(), ids };
 }
 
-let coarseMemo: { version: number; groups: unknown; loads: unknown; map: Map<number, boolean> } | null = null;
-/**
- * Shells that came with the model and are coarser than the plate's mesh size, such as one shell
- * for a whole bay: no mesher's mesh, and what "mesh before analysis" meshes. A fine mesh that came
- * with the model is kept, and so are shells carrying loads put on them by hand, which a new mesh would drop.
- */
 /** Whether a support or a nodal load sits on a node inside the plate's own mesh, which a new mesh would leave behind. */
 function pinnedInsideMesh(e: PlateEntry): boolean {
   const inside = new Set(plateLoops(e.group).owned);
@@ -396,10 +390,16 @@ function pinnedInsideMesh(e: PlateEntry): boolean {
   return false;
 }
 
+let coarseMemo: { version: number; groups: unknown; loads: unknown; supports: unknown; map: Map<number, boolean> } | null = null;
+/**
+ * Shells that came with the model and are coarser than the plate's mesh size, such as one shell
+ * for a whole bay: no mesher's mesh, and what "mesh before analysis" meshes. A fine mesh that came
+ * with the model is kept, and so are shells carrying loads put on them by hand, which a new mesh would drop.
+ */
 export function coarseAsModelled(e: PlateEntry): boolean {
   if (!unifiedPlates() || !e.surface.meshed?.original) return false;
-  if (!coarseMemo || coarseMemo.version !== modelStore.modelVersion || coarseMemo.groups !== modelStore.model.groups || coarseMemo.loads !== modelStore.loads) {
-    coarseMemo = { version: modelStore.modelVersion, groups: modelStore.model.groups, loads: modelStore.loads, map: new Map() };
+  if (!coarseMemo || coarseMemo.version !== modelStore.modelVersion || coarseMemo.groups !== modelStore.model.groups || coarseMemo.loads !== modelStore.loads || coarseMemo.supports !== modelStore.supports) {
+    coarseMemo = { version: modelStore.modelVersion, groups: modelStore.model.groups, loads: modelStore.loads, supports: modelStore.supports, map: new Map() };
   }
   const hit = coarseMemo.map.get(e.id);
   if (hit !== undefined) return hit;

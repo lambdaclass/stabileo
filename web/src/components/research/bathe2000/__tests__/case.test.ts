@@ -41,9 +41,21 @@ describe('Bathe 2000 case', () => {
       const r = Math.sqrt(1 + y * y);
       const dS = Math.sqrt(1 + y * y / (1 + y * y)) * r * (1 / steps) * (Math.PI / 2 / steps);
       const [, nrm] = surfacePoint(y, th);
-      fx -= Math.cos(2 * th) * nrm[0] * dS;
+      fx += Math.cos(2 * th) * nrm[0] * dS;
     }
     const sum = m.l.reduce((s, l) => s + l.data.fx, 0);
     expect(Math.abs(sum - fx) / Math.abs(fx)).toBeLessThan(2e-2);
+  });
+
+  it('loads the plate opened in PRO the way the page loads it: the same probe displacement, same sign', async () => {
+    const engine = await import('../../../../lib/engine/wasm-solver');
+    await engine.initSolver();
+    const wasm = await import('../../../../lib/wasm/dedaliano_engine.js');
+    const [t, n] = [0.01, 16];
+    const probeUx = (o: ReturnType<typeof octant>) => (wasm.solve_3d(o.wire) as { displacements: { nodeId: number; ux: number }[] }).displacements.find((x) => x.nodeId === o.probe)!.ux;
+    const page = probeUx(octant('mitc4', n, t));
+    const exported = octant('mitc4', n, t);
+    exported.wire.loads = editorModel(n, t, 'Hyperboloid', 'Pressure').l.map((l) => ({ type: 'nodal', data: { nodeId: l.data.nodeId, fx: l.data.fx, fy: l.data.fy, fz: l.data.fz, mx: 0, my: 0, mz: 0 } }));
+    expect(Math.abs(probeUx(exported) / page - 1)).toBeLessThan(1e-2);
   });
 });

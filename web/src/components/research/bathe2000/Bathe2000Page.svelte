@@ -32,8 +32,8 @@
   const shown = $derived(runs.find((r) => r.t === thickness && r.n === shownN) ?? null);
   const xy = $derived(shell.xyz.flatMap((p) => project(p)));
   const values = $derived(shown ? shell.xyz.map((p, k) => {
-    const r = Math.hypot(p[0], p[2]);
-    return ((shown.u[3 * k] * p[0] + shown.u[3 * k + 2] * p[2]) / r) * thickness;
+    const g = Math.hypot(p[0], p[1], p[2]);
+    return ((shown.u[3 * k] * p[0] - shown.u[3 * k + 1] * p[1] + shown.u[3 * k + 2] * p[2]) / g) * thickness;
   }) : null);
   const peak = $derived(values ? Math.max(...values.map(Math.abs), 1e-30) : 1);
   const errorOf = (r: Solved) => Math.abs(r.scaled - reference(r.t)) / reference(r.t);

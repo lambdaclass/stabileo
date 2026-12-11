@@ -16,11 +16,11 @@ export const zh: Strings = {
   observed: "实测",
   tolerance: "容差",
   checkNames: {
-    "count": "s、m 或 dof − b = m − s 与计数不符的桁架数",
+    "count": "s、m 与计数不符的桁架数",
     "solver": "求解器在有机构时求解、或在无机构时拒绝的桁架数",
-    "determinate-ea": "Pratt 桁架：一根杆的 EA 乘以 10 时杆件内力的变化",
+    "determinate-ea": "Howe 桁架：一根杆的 EA 乘以 10 时杆件内力的变化",
     "indeterminate-ea": "两条对角线的正方形：0.01 除以同一变化，该变化必须很大",
-    "maxwell-mohr": "Pratt 桁架：受荷节点位移与 Σ N n L / EA 之比较",
+    "maxwell-mohr": "Howe 桁架：受荷节点位移与 Σ N n L / EA 之比较",
   } as Record<string, string>,
   limitsTitle: "局限",
   limitsText: "我们未能获得该论文；桁架是我们自己设计的。引擎会拒绝机构，因此页面根据自己计算的协调矩阵零空间来绘制机构。",
@@ -31,7 +31,7 @@ export const zh: Strings = {
     "braced": "一条对角线",
     "crossed": "两条对角线",
     "collinear": "共线杆",
-    "pratt": "Pratt 桁架",
+    "pratt": "Howe 桁架",
   } as Record<string, string>,
   verdicts: {
     "determinate": "静定：求解器给出杆件内力。",
