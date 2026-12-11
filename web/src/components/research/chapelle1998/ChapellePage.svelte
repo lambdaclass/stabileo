@@ -58,7 +58,11 @@
     failed = false;
     try {
       const out: Solved[] = [];
-      for (const h of THICKNESSES) out.push(await solve(family, n, h, clamped));
+      const [f, m, c] = [family, n, clamped];
+      for (const h of THICKNESSES) {
+        if (id !== run) return;
+        out.push(await solve(f, m, h, c));
+      }
       if (id !== run) return;
       runs = out;
     } catch {
