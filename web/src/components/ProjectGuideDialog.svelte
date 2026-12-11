@@ -198,7 +198,7 @@
 </dialog>
 
 <style>
-  .guide-dialog { width: min(1080px, calc(100% - 28px)); max-width: 1080px; height: min(820px, calc(100% - 28px)); max-height: 820px; padding: 0; border: 1px solid var(--st-hair-strong); border-radius: 12px; background: var(--st-surface); color: var(--st-text); overflow: hidden; box-shadow: 0 30px 90px rgba(0,0,0,.45); }
+  .guide-dialog { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); margin: 0; width: min(1080px, calc(100% - 28px)); max-width: 1080px; height: min(820px, calc(100% - 28px)); max-height: 820px; padding: 0; border: 1px solid var(--st-hair-strong); border-radius: 12px; background: var(--st-surface); color: var(--st-text); overflow: hidden; box-shadow: 0 30px 90px rgba(0,0,0,.45); }
   .guide-dialog::backdrop { background: rgba(7,15,24,.72); backdrop-filter: blur(5px); }
   .guide-header { display: flex; justify-content: space-between; align-items: flex-start; height: 102px; padding: 20px 25px 16px; border-bottom: 1px solid var(--st-hair); background: var(--st-surface-2); }
   .guide-header h2 { margin: 2px 0 3px; font: 600 1.45rem var(--st-display); letter-spacing: -.03em; }
@@ -255,7 +255,7 @@
   .guide-original { margin-top: 20px; color: var(--st-text-3); font-size: .74rem; }
   .guide-original pre { max-height: 220px; overflow: auto; white-space: pre-wrap; color: var(--st-text-2); }
   @media (max-width: 760px) {
-    .guide-dialog { width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; }
+    .guide-dialog { inset: 0; transform: none; width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; }
     .guide-header { height: 90px; padding: 16px 18px; }
     .guide-layout { grid-template-columns: 1fr; height: calc(100% - 90px); }
     .guide-steps { flex-direction: row; overflow-x: auto; padding: 7px; border-right: 0; border-bottom: 1px solid var(--st-hair); }

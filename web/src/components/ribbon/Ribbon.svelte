@@ -736,6 +736,7 @@
   {@const on = !c.enabled || c.enabled()}
   <button
     class="rb-cmd"
+    class:rb-guide={c.id === 'guide'}
     class:active={isActive(c)}
     class:go={c.id === 'solve'}
     class:labelled
@@ -1388,5 +1389,15 @@
       .rb-pop-row .rb-cmd.labelled .rb-label-short { display: block; }
     }
   }
+  .rb-cmd.rb-guide {
+    margin: 2px 5px;
+    padding-inline: 12px;
+    border-radius: 6px;
+    background: var(--st-accent);
+    color: var(--st-accent-contrast);
+    box-shadow: 0 0 0 1px var(--st-accent), 0 4px 14px color-mix(in srgb, var(--st-accent) 22%, transparent);
+    font-weight: 700;
+  }
+  .rb-cmd.rb-guide:hover { filter: brightness(1.08); }
 
 </style>

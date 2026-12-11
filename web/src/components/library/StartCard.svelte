@@ -127,6 +127,8 @@
   .start-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .start-link { background: none; border: none; padding: 0; color: var(--st-accent); font: inherit; font-size: 0.76rem; cursor: pointer; }
   .start-link:hover { text-decoration: underline; }
+  .start-link[data-testid=start-guide] { padding: 4px 10px; border: 1px solid var(--st-accent); border-radius: 5px; background: var(--st-accent); color: var(--st-accent-contrast); font-weight: 600; }
+  .start-link[data-testid=start-guide]:hover { filter: brightness(1.08); text-decoration: none; }
   .start-spacer { flex: 1; }
   .start-off { background: none; border: none; padding: 0; color: var(--st-text-3); font: inherit; font-size: 0.7rem; cursor: pointer; }
   .start-off:hover { color: var(--st-text-2); text-decoration: underline; }
