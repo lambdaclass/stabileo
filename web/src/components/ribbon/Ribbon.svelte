@@ -238,7 +238,7 @@
          */
         { id: 'move', icon: 'move', labelKey: 'move.title', panel: 'move' },
         { id: 'select', icon: 'select', labelKey: 'ribbon.selection', panel: 'selection' },
-        { id: 'guide', icon: 'examples', label: 'Guía', action: () => (guideOpen = true) },
+        { id: 'guide', icon: 'robot', label: 'GuIA', action: () => (guideOpen = true) },
       ],
     },
     /*
@@ -1392,12 +1392,13 @@
   .rb-cmd.rb-guide {
     margin: 2px 5px;
     padding-inline: 12px;
+    border: 1px solid color-mix(in srgb, var(--st-accent) 42%, var(--st-hair-strong));
     border-radius: 6px;
-    background: var(--st-accent);
-    color: var(--st-accent-contrast);
-    box-shadow: 0 0 0 1px var(--st-accent), 0 4px 14px color-mix(in srgb, var(--st-accent) 22%, transparent);
+    background: color-mix(in srgb, var(--st-accent) 14%, var(--st-surface-2));
+    color: var(--st-accent);
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--st-accent) 10%, transparent);
     font-weight: 700;
   }
-  .rb-cmd.rb-guide:hover { filter: brightness(1.08); }
+  .rb-cmd.rb-guide:hover { background: color-mix(in srgb, var(--st-accent) 22%, var(--st-surface-2)); }
 
 </style>

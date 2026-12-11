@@ -2,7 +2,7 @@ import { i18n } from '../i18n';
 
 const en = {
   title: 'Project guide', subtitle: 'From commission brief to calculation and delivery',
-  start: 'Guided project', brief: 'Commission brief', briefHint: 'Paste the client’s commission. Include use, location, geometry, materials, loads and applicable code when available.',
+  start: 'GuIA', brief: 'Commission brief', briefHint: 'Paste the client’s commission. Include use, location, geometry, materials, loads and applicable code when available.',
   briefPlaceholder: 'Example: I need a two-storey office building in Madrid, with two 6 m bays, 3.5 m storey height, steel frames, 5 kN/m permanent load and 3 kN/m live load…',
   analyze: 'Analyze brief with AI', manual: 'Complete manually', analyzing: 'Analyzing commission…',
   aiRequired: 'Configure an AI key to analyze the brief, or continue manually.',
@@ -31,7 +31,7 @@ const en = {
 
 const es: Record<keyof typeof en, string> = {
   title: 'Guía de proyecto', subtitle: 'De la ficha de encargo al cálculo y la entrega',
-  start: 'Proyecto guiado', brief: 'Ficha de encargo', briefHint: 'Pega el encargo del cliente. Incluye uso, ubicación, geometría, materiales, cargas y normativa cuando los tengas.',
+  start: 'GuIA', brief: 'Ficha de encargo', briefHint: 'Pega el encargo del cliente. Incluye uso, ubicación, geometría, materiales, cargas y normativa cuando los tengas.',
   briefPlaceholder: 'Ejemplo: Edificio de oficinas de dos plantas en Madrid, dos vanos de 6 m, altura de planta 3,5 m, pórticos de acero, carga permanente 5 kN/m y variable 3 kN/m…',
   analyze: 'Analizar ficha con IA', manual: 'Completar manualmente', analyzing: 'Analizando encargo…',
   aiRequired: 'Configura una clave de IA para analizar la ficha o continúa manualmente.',
