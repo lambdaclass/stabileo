@@ -11,7 +11,7 @@
   import { createFrameCoalescer } from '../../../lib/viewport3d/frame-coalesce';
   import { drawAxisGizmoOn } from '../../../lib/viewport3d/axis-gizmo';
   import { sceneBackground } from '../../../lib/three/selection-helpers';
-  import { buildJointPreview, buildJointResult, disposeJointGroup, focusJointGroup, type JointResultView } from '../../../lib/three/joint-fe-meshes';
+  import { buildJointPreview, buildJointResult, disposeJointGroup, fieldMap, focusJointGroup, type JointResultView } from '../../../lib/three/joint-fe-meshes';
   import { showCutFacing } from '../../../lib/three/joint-fe-block';
   import type { FeCaseResult, FeJointGeometry, FeJointInput } from '../../../lib/connection/fe/types';
   import { buildJointLoads, declutterLabels, jointSize } from '../../../lib/three/joint-fe-loads';
@@ -266,7 +266,7 @@
     </div>
   {/if}
   {#if result}
-    <ContourLegend title={legendTitle} unit={legendUnit} min={view.range.min} max={view.range.max} />
+    <ContourLegend title={legendTitle} unit={legendUnit} min={view.range.min} max={view.range.max} colourMap={fieldMap(view.field)} />
   {/if}
 </div>
 

@@ -14914,6 +14914,7 @@ const ru: Translations = {
   'jointFe.allLoads': "Все нагрузки",
   'jointFe.field': "Показать",
   'jointFe.field.stress': "Эквивалентное напряжение",
+  'jointFe.field.principalStress': "Главное напряжение (растяжение +, сжатие −)",
   'jointFe.field.plasticStrain': "Пластическая деформация",
   'jointFe.field.utilization': "Коэффициент использования",
   'jointFe.field.displacement': "Перемещение",

@@ -14575,6 +14575,7 @@ const fr: Translations = {
   'jointFe.allLoads': 'Toutes les charges',
   'jointFe.field': 'Afficher',
   'jointFe.field.stress': 'Contrainte équivalente',
+  'jointFe.field.principalStress': "Contrainte principale (traction +, compression −)",
   'jointFe.field.plasticStrain': 'Déformation plastique',
   'jointFe.field.utilization': 'Taux de travail',
   'jointFe.field.displacement': 'Déplacement',

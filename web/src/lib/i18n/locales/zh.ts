@@ -14954,6 +14954,7 @@ const zh: Translations = {
   "jointFe.allLoads": "全部荷载",
   "jointFe.field": "显示",
   "jointFe.field.stress": "等效应力",
+  "jointFe.field.principalStress": "主应力（拉 +，压 −）",
   "jointFe.field.plasticStrain": "塑性应变",
   "jointFe.field.utilization": "利用率",
   "jointFe.field.displacement": "位移",

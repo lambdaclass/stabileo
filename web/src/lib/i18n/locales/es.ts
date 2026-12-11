@@ -15390,6 +15390,7 @@ const es: Record<string, string> = {
   'jointFe.allLoads': 'Todas las cargas',
   'jointFe.field': 'Mostrar',
   'jointFe.field.stress': 'Tensión equivalente',
+  'jointFe.field.principalStress': "Tensión principal (tracción +, compresión −)",
   'jointFe.field.plasticStrain': 'Deformación plástica',
   'jointFe.field.utilization': 'Aprovechamiento',
   'jointFe.field.displacement': 'Desplazamiento',

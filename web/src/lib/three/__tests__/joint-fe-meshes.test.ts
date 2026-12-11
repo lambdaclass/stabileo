@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { colourFor } from '../colour-maps';
-import { buildJointPreview, buildJointResult, deformationScale, fieldRange, partRatio, plateField, type JointResultView } from '../joint-fe-meshes';
+import { buildJointPreview, buildJointResult, deformationScale, fieldMap, fieldRange, fieldsOf, partRatio, plateField, type JointResultView } from '../joint-fe-meshes';
 import type { FeAnalysis, FeCaseResult, FeJointGeometry, FePlateResult } from '../../connection/fe/types';
 
 const geometry: FeJointGeometry = {
@@ -252,5 +252,33 @@ describe('bolts, welds and the corners of walls under a result', () => {
     const z = box(meshOf(g, 'm1/web'));
     expect(z.min.z).toBeCloseTo(-0.004, 6);
     expect(z.max.z).toBeCloseTo(0.106, 6);
+  });
+});
+
+describe('the principal stress, with its sign', () => {
+  const bent: FePlateResult = { ...web, principalStress: [[-50e3, 40e3], [-80e3, 90e3], [-10e3, 5e3], [0, 0], [30e3, -120e3], [60e3, 70e3]] };
+  const signed: FeAnalysis = { ...analysis, plates: [bent] };
+  const signedResult: FeCaseResult = { ...result, analysis: signed };
+
+  it('is offered only when the engine gave it, and paints from compression blue to tension vermillion about zero', () => {
+    expect(fieldsOf(analysis)).not.toContain('principalStress');
+    expect(fieldsOf(signed)).toContain('principalStress');
+    expect(fieldMap('principalStress')).toBe('diverging');
+    expect(fieldMap('stress')).toBe('shell');
+  });
+
+  it('runs as far below zero as above it, so zero sits in the middle of the scale', () => {
+    expect(fieldRange(signed, 'principalStress', 0.05)).toEqual({ min: -120, max: 120 });
+  });
+
+  it('paints each face of a plate with its own stress: one pulled, the other pushed where it bends', () => {
+    const range = fieldRange(signed, 'principalStress', 0.05);
+    const g = buildJointResult(geometry, signedResult, view({ field: 'principalStress', range }));
+    const colours = meshOf(g, 'm1/web').geometry.getAttribute('color');
+    const hexAt = (i: number) => new THREE.Color(colours.getX(i), colours.getY(i), colours.getZ(i)).getHex();
+    const count = bent.nodes.length;
+    expect(hexAt(4)).toBe(new THREE.Color(colourFor('diverging', -120, range.min, range.max)).getHex());
+    expect(hexAt(4 + count)).toBe(new THREE.Color(colourFor('diverging', 30, range.min, range.max)).getHex());
+    expect(plateField(bent, 'principalStress', 0.05)[4]).toBeCloseTo(-120, 9);
   });
 });

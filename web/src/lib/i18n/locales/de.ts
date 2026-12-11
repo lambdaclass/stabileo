@@ -14575,6 +14575,7 @@ const de: Translations = {
   'jointFe.allLoads': 'Alle Lasten',
   'jointFe.field': 'Anzeigen',
   'jointFe.field.stress': 'Vergleichsspannung',
+  'jointFe.field.principalStress': "Hauptspannung (Zug +, Druck −)",
   'jointFe.field.plasticStrain': 'Plastische Dehnung',
   'jointFe.field.utilization': 'Ausnutzung',
   'jointFe.field.displacement': 'Verschiebung',

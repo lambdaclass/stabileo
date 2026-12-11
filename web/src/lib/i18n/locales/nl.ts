@@ -14651,6 +14651,7 @@ const nl: Translations = {
   "jointFe.allLoads": "Alle belastingen",
   "jointFe.field": "Tonen",
   "jointFe.field.stress": "Vergelijkingsspanning",
+  "jointFe.field.principalStress": "Hoofdspanning (trek +, druk −)",
   "jointFe.field.plasticStrain": "Plastische rek",
   "jointFe.field.utilization": "Benuttingsgraad",
   "jointFe.field.displacement": "Verplaatsing",
