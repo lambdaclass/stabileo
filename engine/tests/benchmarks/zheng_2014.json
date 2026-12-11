@@ -1,0 +1,6 @@
+{
+  "id": "zheng-2014",
+  "description": "Stretch- against bending-dominated lattices, the distinction Zheng et al.'s octet-truss metamaterials rest on: blocks of octet cells (FCC, 12 struts a node) and of Kelvin cells (truncated octahedra, 4 struts a node), 1 x 1 x 1 cells of side 1, circular struts of radius r, steel E = 200 GPa, compressed between plates through the production 3D solver as frames and as pin-jointed trusses.",
+  "blocks": [2, 3, 4],
+  "radii": [0.005, 0.01, 0.02, 0.04]
+}

@@ -134,7 +134,7 @@
   import { meshHidden, shellContourActive } from '../lib/viewport3d/shell-members';
   import { buildTimelapse, FORMAT_SIZE } from '../lib/store/build-timelapse.svelte';
   import { createTimelapseView } from '../lib/viewport3d/build-timelapse-view';
-  import { createTimelapseCompositor } from '../lib/viewport3d/timelapse-compositor';
+  import { createTimelapseCompositor, titleBand } from '../lib/viewport3d/timelapse-compositor';
   import { setLineResolution } from '../lib/three/create-element-mesh';
   import BuildTimelapsePanel from './BuildTimelapsePanel.svelte';
   import { drawFreeBody, freeBodyFocus } from '../lib/canvas/free-body';
@@ -911,7 +911,7 @@
         const key = `${modelStore.modelVersion}|${uiStore.analysisMode}|${uiStore.viewportPresentation3D}`;
         if (key !== timelapseProjectKey) { timelapseProjectKey = key; timelapseProject = shouldProject2DModel(); }
         timelapseInfo = timelapseView.frame({
-          scene, elementGroups, shellGroups: sceneCtx.shellGroups, supportGizmos,
+          scene, elementGroups, shellGroups: sceneCtx.shellGroups, supportGizmos, shellsParent,
           keep: new Set<THREE.Object3D>([elementsParent, shellsParent, supportsParent]),
           background: new Set<THREE.Object3D>([gridGroup, structuralGridGroup].filter((o): o is THREE.Object3D => !!o)),
           project2D: timelapseProject,
@@ -1774,6 +1774,7 @@
    * Iso view, framed for the timelapse's picture: the structure's bounding sphere fits the
    * narrower of the two angles, so a tall 9:16 frame takes the model whole and a wide one is not
    * left with the margin the fit keeps for labels and loads, which the timelapse does not draw.
+   * It sits below the title's band, so the names of the top levels do not run under the title.
    */
   function frameTimelapse(): void {
     setView('iso');
@@ -1792,9 +1793,14 @@
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * (timelapseAspect ?? perspCamera.aspect));
     // A sphere is generous upright (models are lower than they are long), so a wide frame can
     // come in closer; a tall frame is limited across, where a long model is as wide as its sphere.
-    const dist = (Math.max(sphere.radius, 0.5) / Math.sin(Math.min(vfov, hfov) / 2)) * (hfov < vfov ? 1.02 : 0.88);
-    controls.target.copy(sphere.center);
-    camera.position.copy(sphere.center).addScaledVector(dir, dist);
+    const { w, h } = timelapseSize();
+    const band = buildTimelapse.texts && h > 0 ? Math.min(0.3, titleBand(w, h) / h) : 0;
+    const dist = (Math.max(sphere.radius, 0.5) / Math.sin(Math.min(vfov, hfov) / 2)) * (hfov < vfov ? 1.02 : 0.88) / (1 - band);
+    const up = camera.up.clone().addScaledVector(dir, -camera.up.dot(dir));
+    const halfH = camera === orthoCamera ? Math.max(1, dist * 0.5) : dist * Math.tan(vfov / 2);
+    const lift = up.lengthSq() > 1e-12 ? up.normalize().multiplyScalar(band * halfH) : up.set(0, 0, 0);
+    controls.target.copy(sphere.center).add(lift);
+    camera.position.copy(sphere.center).addScaledVector(dir, dist).add(lift);
     if (camera === orthoCamera) syncOrthoFrustum();
     controls.update();
   }
@@ -1846,9 +1852,9 @@
     });
     invalidate();
   });
-  // A new format changes the picture's shape: render at its size and frame the model again.
+  // A new format changes the picture's shape, and the texts the band left clear: frame the model again.
   $effect(() => {
-    buildTimelapse.format;
+    buildTimelapse.format; buildTimelapse.texts;
     untrack(() => {
       if (!buildTimelapse.active || renderModeBeforeTimelapse === null) return;
       applyTimelapseSize();

@@ -1,0 +1,7 @@
+{
+  "what": "For each deformed kagome lattice of engine/tests/benchmarks/kane_2014.json: the cell's site positions from Kane and Lubensky's parameterization d1 = a1/2 + s2, d2 = a2/2 - s1, d3 = a3/2 with s_p = x_p (a_{p-1} - a_{p+1}) + y_p a_p, y_p = z/3 + x_{p-1} - x_{p+1}; the topological polarization R_T = sum a_p sgn(x_p)/2 in the basis (a1, a1 + a2); and the shift of the bottom edge's zero-mode count it predicts for a strip along a1. Written by ../reference.py. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "polarization.json": "d15979999a81012118289f058c59b7de548ad8c660f6c3ed3c1bb97e44e28a69"
+  }
+}

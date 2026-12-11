@@ -5,6 +5,7 @@
 import { canonicalizeModelAliases, ModelAliasConflict, NO_RELEASE } from '../model/canonical-aliases';
 import { withSavedCovers } from '../model/stored-design-data';
 import { adoptLoadCases } from '../store/load-cases-mode';
+import { fitRequest } from '../store/fit-request.svelte';
 import { defaultCodeSettings } from '../codes/project-code-settings';
 import { emptyDetailingStore } from '../engine/detailing/assembly';
 import { emptyGeotechnical } from '../model/geotechnical';
@@ -934,6 +935,13 @@ function restoreMeta(snapshot: ModelSnapshot): void {
 
 // ─── Load from URL / link ─────────────────────────────────────────────────
 
+/** A link that carries a camera stands where it stood; one without frames the model it opened. */
+function placeCamera(snapshot: ModelSnapshot): void {
+  const meta = (snapshot as { _shareMeta?: ShareMeta })._shareMeta;
+  if (meta?.cameraPosition3D) queueMicrotask(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d')));
+  else fitRequest.afterLoad();
+}
+
 /**
  * Try to load a model from the current URL hash.
  * Returns 'data' | 'embed' | null depending on what was found.
@@ -995,10 +1003,7 @@ export function loadFromURLHash(): 'data' | 'embed' | null {
   // silently here. (New models carry the tag below, so this never false-fires.)
   onProjectOpened(snapshot, loadedMode);
 
-  // Notify 3D viewport to restore camera from uiStore
-  queueMicrotask(() => {
-    window.dispatchEvent(new Event('stabileo-restore-camera-3d'));
-  });
+  placeCamera(snapshot);
 
   // Clean hash from URL without triggering navigation
   history.replaceState(null, '', location.pathname + location.search);
@@ -1066,10 +1071,7 @@ export function loadFromShareLink(url: string): boolean {
   // silently here. (New models carry the tag below, so this never false-fires.)
   onProjectOpened(snapshot, loadedMode);
 
-  // Notify 3D viewport to restore camera from uiStore
-  queueMicrotask(() => {
-    window.dispatchEvent(new Event('stabileo-restore-camera-3d'));
-  });
+  placeCamera(snapshot);
 
   return true;
 }

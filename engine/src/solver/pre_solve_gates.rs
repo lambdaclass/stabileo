@@ -1100,21 +1100,21 @@ pub fn check_suspicious_local_axes_3d(input: &SolverInput3D) -> Vec<StructuredDi
                 );
             }
         } else {
-            let dot_y = ex[1].abs();
-            if dot_y > 0.995 {
+            let dot_z = ex[2].abs();
+            if dot_z > 0.995 && dot_z < 0.9999 {
                 diags.push(
                     StructuredDiagnostic::global(
                         DiagnosticCode::SuspiciousLocalAxis,
                         Severity::Warning,
                         format!(
                             "Element {} is nearly vertical (|cos|={:.6}) and uses default \
-                             orientation — local y/z axes are near the switching threshold; \
-                             consider specifying an explicit orientation vector",
-                            el.id, dot_y,
+                             orientation — local y/z axes switch at |cos| = 0.999 and a small \
+                             tilt flips them; consider specifying an explicit orientation vector",
+                            el.id, dot_z,
                         ),
                     )
                     .with_element(ElementKind::Frame, el.id)
-                    .with_value(dot_y, 0.995)
+                    .with_value(dot_z, 0.995)
                     .with_phase("pre_solve"),
                 );
             }

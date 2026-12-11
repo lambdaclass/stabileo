@@ -1,7 +1,7 @@
 //! Adversarial tests for the pre-solve local-axis degeneracy gate.
 //!
 //! Exercises `check_suspicious_local_axes_3d` against:
-//!   - vertical elements with default orientation (near switching threshold)
+//!   - near-vertical elements with default orientation (near the 0.999 switch)
 //!   - custom orientation vectors parallel to the element axis
 //!   - zero-length elements
 //!   - normal (non-degenerate) elements
@@ -105,8 +105,8 @@ fn horizontal_x_default_no_warning() {
 }
 
 #[test]
-fn horizontal_z_default_no_warning() {
-    // Horizontal element along Z with default orientation — no issue.
+fn plumb_column_default_no_warning() {
+    // A plumb column takes global X as its reference on every side of the switch.
     let input = single_element_with_orientation(
         (1, 0.0, 0.0, 0.0),
         (2, 0.0, 0.0, 5.0),
@@ -115,7 +115,7 @@ fn horizontal_z_default_no_warning() {
     let diags = check_suspicious_local_axes_3d(&input);
     assert!(
         !has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
-        "Horizontal +Z element should not trigger SuspiciousLocalAxis"
+        "Plumb +Z column should not trigger SuspiciousLocalAxis"
     );
 }
 
@@ -167,9 +167,8 @@ fn custom_orientation_perpendicular_no_warning() {
 // ==================== Near-vertical default → warning ====================
 
 #[test]
-fn vertical_y_default_warning() {
-    // Purely vertical element along +Y with default orientation.
-    // The default rule switches reference to Z, but the element is in the danger zone.
+fn horizontal_y_default_no_warning() {
+    // Global Z is up: a horizontal beam along Y is as ordinary as one along X.
     let input = single_element_with_orientation(
         (1, 0.0, 0.0, 0.0),
         (2, 0.0, 5.0, 0.0),
@@ -177,61 +176,89 @@ fn vertical_y_default_warning() {
     );
     let diags = check_suspicious_local_axes_3d(&input);
     assert!(
-        has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
-        "Purely vertical +Y element with default orientation should trigger warning"
-    );
-    assert_eq!(
-        severity_for_element(&diags, DiagnosticCode::SuspiciousLocalAxis, 1),
-        Some(Severity::Warning),
-        "Vertical default should be Warning, not Error"
+        !has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
+        "Horizontal +Y element with default orientation should not trigger warning"
     );
 }
 
 #[test]
-fn vertical_neg_y_default_warning() {
-    // Purely vertical element along -Y with default orientation.
+fn tilted_column_below_switch_warning() {
+    // |ex·Z| = 5/√25.09 ≈ 0.9982: below the 0.999 switch, so it takes Z as its reference,
+    // and a little more tilt would hand it to X.
     let input = single_element_with_orientation(
-        (1, 0.0, 5.0, 0.0),
+        (1, 0.0, 0.0, 0.0),
+        (2, 0.3, 0.0, 5.0),
+        None, None, None,
+    );
+    let diags = check_suspicious_local_axes_3d(&input);
+    assert!(
+        has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
+        "Column tilted just below the switch should trigger warning"
+    );
+    assert_eq!(
+        severity_for_element(&diags, DiagnosticCode::SuspiciousLocalAxis, 1),
+        Some(Severity::Warning),
+        "Near-switch default should be Warning, not Error"
+    );
+}
+
+#[test]
+fn plumb_column_downward_no_warning() {
+    // A plumb column drawn from top to bottom.
+    let input = single_element_with_orientation(
+        (1, 0.0, 0.0, 5.0),
         (2, 0.0, 0.0, 0.0),
         None, None, None,
     );
     let diags = check_suspicious_local_axes_3d(&input);
     assert!(
-        has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
-        "Purely vertical -Y element with default orientation should trigger warning"
+        !has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
+        "Plumb -Z column should not trigger warning"
     );
 }
 
 #[test]
-fn near_vertical_default_warning() {
-    // Nearly vertical element: tiny X offset, dominant Y.
-    // ex ≈ [0.01, 0.99995, 0] → |ex·Y| ≈ 0.99995 > 0.995
+fn tilted_column_above_switch_warning() {
+    // |ex·Z| = 5/√25.0225 ≈ 0.99955: just above the switch, so it takes X as its reference.
     let input = single_element_with_orientation(
         (1, 0.0, 0.0, 0.0),
-        (2, 0.05, 5.0, 0.0),
+        (2, 0.15, 0.0, 5.0),
         None, None, None,
     );
     let diags = check_suspicious_local_axes_3d(&input);
     assert!(
         has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
-        "Near-vertical element (tiny X offset) with default orientation should trigger warning"
+        "Column tilted just above the switch should trigger warning"
     );
 }
 
 #[test]
-fn slightly_off_vertical_no_warning() {
-    // Element tilted enough that |ex·Y| < 0.995 — safe.
-    // (1, 10, 0) → |ex·Y| = 10/sqrt(101) ≈ 0.995 — just at threshold.
-    // Use (2, 10, 0) → |ex·Y| = 10/sqrt(104) ≈ 0.981 — safe margin.
+fn nearly_plumb_column_no_warning() {
+    // |ex·Z| ≈ 0.99995: far enough past the switch that no small tilt crosses it.
     let input = single_element_with_orientation(
         (1, 0.0, 0.0, 0.0),
-        (2, 2.0, 10.0, 0.0),
+        (2, 0.05, 0.0, 5.0),
         None, None, None,
     );
     let diags = check_suspicious_local_axes_3d(&input);
     assert!(
         !has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
-        "Slightly-off-vertical element (|ex·Y|≈0.98) should not trigger warning"
+        "Nearly plumb column should not trigger warning"
+    );
+}
+
+#[test]
+fn slightly_off_vertical_no_warning() {
+    // (2, 0, 10) → |ex·Z| = 10/sqrt(104) ≈ 0.981 — safe margin below 0.995.
+    let input = single_element_with_orientation(
+        (1, 0.0, 0.0, 0.0),
+        (2, 2.0, 0.0, 10.0),
+        None, None, None,
+    );
+    let diags = check_suspicious_local_axes_3d(&input);
+    assert!(
+        !has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
+        "Slightly-off-vertical element (|ex·Z|≈0.98) should not trigger warning"
     );
 }
 
@@ -371,9 +398,8 @@ fn zero_orientation_vector_error() {
 // ==================== Diagonal elements near the degenerate direction ====================
 
 #[test]
-fn diagonal_mostly_y_default_warning() {
-    // Element mostly along Y with tiny Z component → |ex·Y| > 0.995 → warning.
-    // (0,0,0) → (0, 10, 0.1): ex ≈ [0, 0.99999, 0.01], |ex·Y| ≈ 0.99999
+fn diagonal_mostly_y_default_no_warning() {
+    // A gently sloping beam along Y: |ex·Z| ≈ 0.01, nowhere near vertical.
     let input = single_element_with_orientation(
         (1, 0.0, 0.0, 0.0),
         (2, 0.0, 10.0, 0.1),
@@ -381,8 +407,8 @@ fn diagonal_mostly_y_default_warning() {
     );
     let diags = check_suspicious_local_axes_3d(&input);
     assert!(
-        has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
-        "Mostly-Y diagonal with default orientation should trigger warning"
+        !has_diagnostic(&diags, DiagnosticCode::SuspiciousLocalAxis),
+        "Mostly-Y diagonal with default orientation should not trigger warning"
     );
 }
 
@@ -409,14 +435,14 @@ fn custom_orientation_diagonal_element_parallel() {
 
 #[test]
 fn mixed_elements_only_degenerate_flagged() {
-    // Two elements: one horizontal (clean), one vertical (warning).
+    // Two elements: one horizontal (clean), one tilted near the switch (warning).
     let input = make_3d_input(
-        vec![(1, 0.0, 0.0, 0.0), (2, 5.0, 0.0, 0.0), (3, 0.0, 5.0, 0.0)],
+        vec![(1, 0.0, 0.0, 0.0), (2, 5.0, 0.0, 0.0), (3, 0.3, 0.0, 5.0)],
         vec![(1, 200_000.0, 0.3)],
         vec![(1, 0.01, 1e-4, 1e-4, 5e-5)],
         vec![
             (1, "frame", 1, 2, 1, 1), // horizontal — fine
-            (2, "frame", 1, 3, 1, 1), // vertical — warning
+            (2, "frame", 1, 3, 1, 1), // near the switch — warning
         ],
         vec![],
         vec![],
@@ -428,7 +454,7 @@ fn mixed_elements_only_degenerate_flagged() {
     );
     assert!(
         has_diagnostic_for_element(&diags, DiagnosticCode::SuspiciousLocalAxis, 2),
-        "Vertical element should be flagged"
+        "Near-switch element should be flagged"
     );
 }
 
@@ -456,12 +482,12 @@ fn diagnostic_includes_value_and_threshold() {
 
 #[test]
 fn vertical_element_solves_without_nan() {
-    // A vertical column with default orientation should solve (the transform
-    // code has a fallback), and the gate should emit a warning but NOT block.
+    // A column tilted near the switch should solve, and the gate should emit a
+    // warning but NOT block.
     use dedaliano_engine::solver::linear;
 
     let input = make_3d_input(
-        vec![(1, 0.0, 0.0, 0.0), (2, 0.0, 5.0, 0.0)],
+        vec![(1, 0.0, 0.0, 0.0), (2, 0.3, 0.0, 5.0)],
         vec![(1, 200_000.0, 0.3)],
         vec![(1, 0.01, 1e-4, 1e-4, 5e-5)],
         vec![(1, "frame", 1, 2, 1, 1)],

@@ -59,6 +59,13 @@ function brand(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
   ctx.restore();
 }
 
+const PAD = 56, TITLE_BASE = 40, SUBTITLE_BASE = 82, SUBTITLE_DESCENT = 18;
+
+/** How far down a w×h picture its title and subtitle reach, in pixels: the band the framing leaves clear. */
+export function titleBand(w: number, h: number): number {
+  return (PAD + SUBTITLE_BASE + SUBTITLE_DESCENT) * (Math.min(w, h) / 1080);
+}
+
 export function createTimelapseCompositor() {
   const canvas = document.createElement('canvas');
   canvas.className = 'tl-frame';
@@ -76,7 +83,7 @@ export function createTimelapseCompositor() {
     if (!o.texts) return;
 
     const u = Math.min(w, h) / 1080;
-    const pad = 56 * u;
+    const pad = PAD * u;
     const tall = h > w * 1.2;
     const c = palette(o.style);
     ctx.save();
@@ -92,11 +99,11 @@ export function createTimelapseCompositor() {
       const hx = tall ? w / 2 : pad;
       ctx.fillStyle = c.fg;
       ctx.font = `600 ${Math.round(46 * u)}px ${FONT}`;
-      ctx.fillText(o.title, hx, pad + 40 * u, w - 2 * pad);
+      ctx.fillText(o.title, hx, pad + TITLE_BASE * u, w - 2 * pad);
       if (subtitle) {
         ctx.fillStyle = c.fg2;
         ctx.font = `400 ${Math.round(26 * u)}px ${FONT}`;
-        ctx.fillText(subtitle, hx, pad + 82 * u, w - 2 * pad);
+        ctx.fillText(subtitle, hx, pad + SUBTITLE_BASE * u, w - 2 * pad);
       }
     }
 

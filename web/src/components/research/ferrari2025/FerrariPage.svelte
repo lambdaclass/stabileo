@@ -177,7 +177,6 @@
   input { display: block; width: 100%; min-height: 44px; margin: 0; }
   .notice { border-left: 3px solid var(--rs-plot-ref); padding-left: 0.75rem; }
   @media (max-width: 900px) { .ferrari-page :global(.rs-shell-app) { order: -1; } }
-  @media (min-width: 70rem) { .ferrari-page :global(.rs-shell-app) { overflow: auto; } }
   .ferrari-page :global(svg text) { font-size: 12px; }
   @media (max-height: 500px) and (min-width: 600px) {
     .ferrari-page :global(.rs-shell) { padding-top: calc(var(--lp-nav-h, 3.6rem) + 0.25rem); }

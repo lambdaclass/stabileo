@@ -11,6 +11,22 @@ import { translations as shape } from '../feher2026/strings';
 import { translations as heyman } from '../heyman1966/strings';
 import { translations as snap } from '../vella2024/strings';
 import { translations as cqc } from '../cqc1981/strings';
+import { translations as schek1974 } from '../schek1974/strings';
+import { translations as zheng2014 } from '../zheng2014/strings';
+import { translations as kane2014 } from '../kane2014/strings';
+import { translations as zienkiewiczZhu1987 } from '../zienkiewiczZhu1987/strings';
+import { translations as bathe2000 } from '../bathe2000/strings';
+import { translations as chapelle1998 } from '../chapelle1998/strings';
+import { translations as batheDvorkin1986 } from '../batheDvorkin1986/strings';
+import { translations as bucalem1993 } from '../bucalem1993/strings';
+import { translations as batheDvorkin1985 } from '../batheDvorkin1985/strings';
+import { translations as batoz1980 } from '../batoz1980/strings';
+import { translations as courant1943 } from '../courant1943/strings';
+import { translations as calladine1978 } from '../calladine1978/strings';
+import { translations as maxwell1864 } from '../maxwell1864/strings';
+import { translations as hrennikoff1941 } from '../hrennikoff1941/strings';
+import { translations as turner1956 } from '../turner1956/strings';
+import { translations as timoshenko } from '../timoshenko1921/strings';
 import { translations as dk1981 } from '../derKiureghian1981/strings';
 import { translations as smebyDerKiureghian1985Strings } from '../smebyDerKiureghian1985/strings';
 import { translations as wangDerKiureghian2014Strings } from '../wangDerKiureghian2014/strings';
@@ -88,6 +104,22 @@ const DICTIONARIES: Record<string, object[]> = {
   '/research/mechanics/heyman-1966': [heyman],
   '/research/mechanics/vella-2024': [snap],
   '/research/benchmarks/cqc-1981': [cqc],
+  '/research/benchmarks/schek-1974': [schek1974],
+  '/research/benchmarks/zheng-2014': [zheng2014],
+  '/research/benchmarks/kane-2014': [kane2014],
+  '/research/benchmarks/zienkiewicz-zhu-1987': [zienkiewiczZhu1987],
+  '/research/benchmarks/bathe-2000': [bathe2000],
+  '/research/benchmarks/chapelle-1998': [chapelle1998],
+  '/research/benchmarks/bathe-dvorkin-1986': [batheDvorkin1986],
+  '/research/benchmarks/bucalem-1993': [bucalem1993],
+  '/research/benchmarks/bathe-dvorkin-1985': [batheDvorkin1985],
+  '/research/benchmarks/batoz-1980': [batoz1980],
+  '/research/benchmarks/courant-1943': [courant1943],
+  '/research/benchmarks/calladine-1978': [calladine1978],
+  '/research/benchmarks/maxwell-1864': [maxwell1864],
+  '/research/benchmarks/hrennikoff-1941': [hrennikoff1941],
+  '/research/benchmarks/turner-1956': [turner1956],
+  '/research/benchmarks/timoshenko-1921': [timoshenko],
   '/research/benchmarks/der-kiureghian-1981': [dk1981],
   '/research/benchmarks/smeby-der-kiureghian-1985': [smebyDerKiureghian1985Strings],
   '/research/benchmarks/wang-der-kiureghian-2014': [wangDerKiureghian2014Strings],

@@ -623,12 +623,17 @@ papers:
   - triangular plane-stress elements
   dependencies: []
   complexity: low
-  relevance: The founding paper of the direct stiffness method that Stabileo's engine implements; its
-    truss and plate examples run on Stabileo as it is.
-  status: proposed
+  relevance: A plane-stress cantilever meshed with the constant-strain membrane of the production shell
+    triangle, against the elasticity solution with exact boundary data, and the constant-strain patch test.
+    Not the paper's own examples.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - constant-strain patch test
+  - plane-stress cantilever, four meshes
+  implementation: benchmarks/turner-1956
+  page: web/src/components/research/turner1956/TurnerPage.svelte
   contacts: []
 - id: maxwell-1864
   doi: 10.1080/14786446408643668
@@ -652,12 +657,17 @@ papers:
   - statics of pin-jointed frames
   dependencies: []
   complexity: low
-  relevance: Maxwell's rule for when a pin-jointed frame is stiff; Stabileo's truss solver and its mechanism
-    detection can show the rule and its exceptions live. Crossref has no abstract, so no summary.
-  status: proposed
+  relevance: Six pin-jointed plane frames on the production truss solver, counted through the rank of their
+    equilibrium matrix (states of self-stress and mechanisms), including the collinear exception; the
+    solver refuses exactly the mechanisms, and a Howe truss deflects as the Maxwell-Mohr sum.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - six frames, rank of the equilibrium matrix
+  - Maxwell-Mohr deflection of a Howe truss
+  implementation: benchmarks/maxwell-1864
+  page: web/src/components/research/maxwell1864/MaxwellPage.svelte
   contacts: []
 - id: calladine-1978
   doi: 10.1016/0020-7683(78)90052-5
@@ -683,13 +693,18 @@ papers:
   - self-stress and mechanism counting
   dependencies: []
   complexity: low
-  relevance: Extends Maxwell's rule with states of self-stress and mechanisms; checkable with Stabileo's
-    truss solver (prestressed tensegrity, rank of the equilibrium matrix). Crossref has no abstract, so
-    no summary.
-  status: proposed
+  relevance: Fuller's triangular tensegrity prism on the production 3D truss solver. It meets Maxwell's count
+    yet has one state of self-stress and one mechanism at its 150-degree twist, which the engine's
+    kinematic analysis finds and the production geometric stiffness of the prestress stiffens. Crossref
+    has no abstract, so no summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - tensegrity prism, rank and engine kinematics at three twists
+  - prestress stability with the production geometric stiffness
+  implementation: benchmarks/calladine-1978
+  page: web/src/components/research/calladine1978/CalladinePage.svelte
   contacts: []
 - id: schek-1974
   doi: 10.1016/0045-7825(74)90045-0
@@ -713,12 +728,17 @@ papers:
   - sparse linear solve
   dependencies: []
   complexity: low
-  relevance: The force density method behind queued pastrana-2026; one sparse solve with the engine's
-    Cholesky, and the found form opens in the editor. Crossref has no abstract, so no summary.
-  status: proposed
+  relevance: The force density method as one solve of Stabileo's production 3D solver, with zero-length
+    connectors of stiffness q and every node starting at the origin. It gives the exact hypar, a loaded net
+    converging at order 2 to the membrane, and edge cables that straighten as their force density grows. Crossref has no abstract, so no
+    summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - hypar, loaded membrane and free-edge cable nets by force densities
+  implementation: benchmarks/schek-1974
+  page: web/src/components/research/schek1974/SchekPage.svelte
   contacts: []
 - id: heyman-1966
   doi: 10.1016/0020-7683(66)90018-7
@@ -939,12 +959,16 @@ papers:
   - lattice mechanics
   dependencies: []
   complexity: low
-  relevance: Stretch- versus bending-dominated lattices are a direct truss and frame comparison on Stabileo's
-    solvers (stiffness against relative density).
-  status: proposed
+  relevance: Octet and Kelvin lattice blocks on Stabileo's production 3D solver and kinematics, as frames and
+    as trusses; E ~ rho^1.000 with E/(Es rho) -> 1/9 for the octet, E ~ rho^2.00 for Kelvin, whose
+    stiffness doubles with the struts' second moment while the octet's does not move.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - octet and Kelvin blocks, stiffness against relative density
+  implementation: benchmarks/zheng-2014
+  page: web/src/components/research/zheng2014/ZhengPage.svelte
   contacts: []
 - id: kane-2014
   doi: 10.1038/nphys2835
@@ -971,13 +995,16 @@ papers:
   - zero modes
   dependencies: []
   complexity: medium
-  relevance: Isostatic (Maxwell) lattices with boundary floppy modes; a truss-network experiment on Stabileo's
-    solver, following the Grossman spring-network work. Crossref dates it 2013 (online); the print issue
-    is 2014. Crossref has no abstract, so no summary.
-  status: proposed
+  relevance: The deformed kagome lattice as pin-jointed strips through Stabileo's kinematic analysis and solver;
+    per-edge zero-mode counts at k = pi move by -G.R_T/2pi for all eight sign octants, and the bulk
+    winding numbers reproduce R_T. Crossref dates it 2013 (online); the print issue is 2014.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - deformed kagome strips, zero modes per edge against the topological polarization
+  implementation: benchmarks/kane-2014
+  page: web/src/components/research/kane2014/KanePage.svelte
   contacts: []
 - id: strogatz-2005
   doi: 10.1038/438043a
@@ -1890,12 +1917,17 @@ papers:
   methods: *id005
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's linear frame and truss solvers with bar-framework approximations to
-    elastic structures.
-  status: proposed
+  relevance: Hrennikoff's square framework (sides 3at/4, diagonals 3√2at/8, ν = 1/3) on the production 2D
+    truss solver, exact under uniform strain and converging on a plane-stress cantilever against the
+    elasticity solution with exact boundary data. Not the paper's own examples.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - uniform-strain patch
+  - plane-stress cantilever, four frameworks
+  implementation: benchmarks/hrennikoff-1941
+  page: web/src/components/research/hrennikoff1941/HrennikoffPage.svelte
   contacts: []
 - id: courant-1943
   doi: 10.1090/s0002-9904-1943-07818-4
@@ -1917,11 +1949,16 @@ papers:
   methods: *id006
   dependencies: []
   complexity: low
-  relevance: Provides variational energy checks for Stabileo's linear stiffness and modal eigenvalue calculations.
-  status: proposed
+  relevance: Courant's piecewise-linear Ritz method on Saint-Venant torsion, as Stabileo's production section
+    solver applies it. J stays below the exact series value on every mesh and converges as h squared, on
+    uniform meshes and on the app's own Delaunay meshes. Crossref has no abstract, so no summary.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - torsion of solid rectangles, uniform and Delaunay meshes
+  implementation: benchmarks/courant-1943
+  page: web/src/components/research/courant1943/CourantPage.svelte
   contacts: []
 - id: wilson-1981
   doi: 10.1002/eqe.4290090207
@@ -1975,12 +2012,17 @@ papers:
   methods: *id008
   dependencies: []
   complexity: low
-  relevance: Exercises the mixed-interpolation basis of Stabileo's MITC shells, restricted to supported
-    linear shell analysis.
-  status: proposed
+  relevance: Stabileo's production curved shell is the degenerated continuum element with MITC4 tying. Its
+    rank, and MacNeal and Harder's roof, pinched cylinder and hemisphere are checked beside the flat MITC4;
+    it solves the hemisphere meshes the engine withholds for MITC4 (#798).
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - rank of one curved element
+  - Scordelis-Lo roof, pinched cylinder and hemisphere beside the flat MITC4
+  implementation: benchmarks/bathe-dvorkin-1986
+  page: web/src/components/research/batheDvorkin1986/BatheDvorkin1986Page.svelte
   contacts: []
 - id: timoshenko-1921
   doi: 10.1080/14786442108636264
@@ -1999,14 +2041,23 @@ papers:
   summary_source: null
   code: []
   data: []
-  methods: *id009
+  methods:
+  - modal analysis
+  - shear-deformable frame elements
+  - rotary inertia
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's shear-deformable Timoshenko frame elements and their modal response.
-  status: proposed
+  relevance: A simply supported beam meshed with the production shear-deformable frame elements, with rotary
+    inertia as nodal mass, against the closed-form Timoshenko frequencies; the corrections for shear and
+    rotary inertia are measured separately. Not the paper's own numbers.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - simply supported beam, modes 1 to 5, L/h 4 to 32
+  - shear and rotary-inertia corrections
+  implementation: benchmarks/timoshenko-1921
+  page: web/src/components/research/timoshenko1921/TimoshenkoPage.svelte
   contacts: []
 - id: belytschko-1985
   doi: 10.1016/0045-7825(85)90035-0
@@ -2060,12 +2111,17 @@ papers:
   methods: *id011
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's existing recovery-based energy-norm error estimator and shell mesh-refinement
-    workflow.
-  status: proposed
+  relevance: Stabileo's production zz-spr estimate on four-node shells in plane stress, against the true
+    energy-norm error of the Timoshenko-Goodier cantilever (effectivity 0.9997) and of Williams' L-shaped
+    corner (1.13, on the safe side), with the corner grading chosen from the estimate.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - Timoshenko-Goodier cantilever, effectivity index
+  - L-shaped plate under Williams' corner field, effectivity and grading
+  implementation: benchmarks/zienkiewicz-zhu-1987
+  page: web/src/components/research/zienkiewiczZhu1987/ZienkiewiczZhuPage.svelte
   contacts: []
 - id: sigmund-2001
   doi: 10.1007/s001580050176
@@ -2142,11 +2198,17 @@ papers:
   methods: *id014
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's MITC4 plate bending formulation across thin and thick plates.
-  status: proposed
+  relevance: Stabileo's production four-node plate and shell uses the MITC4 shear tying. One element has only
+    the six rigid-body modes, a distorted patch passes the constant-curvature test, and the square plate
+    meets the Reissner-Mindlin series from t/a 0.1 to 0.0001 without locking, on regular and distorted meshes.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - element rank and patch test
+  - square plate from thick to very thin, regular and distorted meshes
+  implementation: benchmarks/bathe-dvorkin-1985
+  page: web/src/components/research/batheDvorkin1985/BatheDvorkinPage.svelte
   contacts: []
 - id: batoz-1980
   doi: 10.1002/nme.1620151205
@@ -2172,12 +2234,21 @@ papers:
   methods: *id015
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's DKT triangular plate bending elements against formulation examples.
-  status: proposed
+  relevance: Stabileo's production plate is the DKT triangle. Its patch test, simply supported and clamped
+    square plates under pressure and point load in two mesh patterns, and the thin limit without locking
+    are checked against Navier's series and Timoshenko's tables.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - DKT patch test under constant curvature
+  - square plates, simply supported and clamped, two mesh patterns
+  implementation: benchmarks/batoz-1980
+  page: web/src/components/research/batoz1980/BatozPage.svelte
   contacts: []
+  bibliography:
+    authors: [Jean-Louis Batoz, Klaus-Jürgen Bathe, Lee-Wing Ho]
+    source: https://doi.org/10.1002/nme.1620151205
 - id: bucalem-1993
   doi: 10.1002/nme.1620362109
   crossref:
@@ -2200,13 +2271,21 @@ papers:
   methods: *id016
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's MITC9 shell elements on the linear subset of the paper's formulation
-    and tests.
-  status: proposed
+  relevance: Stabileo's production nine-node shell is a flat-facet MITC9. Its rank, the square plate down to
+    t/a = 0.0001 against the Reissner-Mindlin series, and the Scordelis-Lo roof and pinched cylinder
+    are checked, beside MITC4 on the same nodes.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - element rank and square plate from thin to very thin
+  - Scordelis-Lo roof and pinched cylinder beside MITC4
+  implementation: benchmarks/bucalem-1993
+  page: web/src/components/research/bucalem1993/BucalemPage.svelte
   contacts: []
+  bibliography:
+    authors: [Miguel Luiz Bucalem, Klaus-Jürgen Bathe]
+    source: https://doi.org/10.1002/nme.1620362109
 - id: chapelle-1998
   doi: 10.1016/s0045-7949(97)00078-3
   crossref:
@@ -2231,12 +2310,20 @@ papers:
   methods: *id017
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's shell mesh convergence across thicknesses, geometries and boundary conditions.
-  status: proposed
+  relevance: Chapelle and Bathe's cylinder under cos(2 theta) pressure on Stabileo's production curved shell
+    and MITC4. With free ends it bends and its displacement grows as t^-3; with clamped ends it stretches
+    and grows as t^-1, over three decades of thickness and without locking.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - bending- and membrane-dominated cylinder, load-scaling exponents
+  implementation: benchmarks/chapelle-1998
+  page: web/src/components/research/chapelle1998/ChapellePage.svelte
   contacts: []
+  bibliography:
+    authors: [D. Chapelle, Klaus-Jürgen Bathe]
+    source: https://doi.org/10.1016/S0045-7949(97)00078-3
 - id: zupan-2004
   doi: 10.1016/j.finel.2003.10.001
   crossref:
@@ -2291,12 +2378,16 @@ papers:
   methods: *id019
   dependencies: []
   complexity: low
-  relevance: Exercises Stabileo's MITC4 and MITC9 shells against published shell test results and mesh-convergence
-    comparisons.
-  status: proposed
+  relevance: The clamped hyperboloid of the paper on Stabileo's production curved shell, MITC4 and facet
+    MITC9 at t/L = 1/100 to 1/10000. The curved shell converges uniformly at order 2; MITC4 loses some
+    accuracy on coarse meshes at 1/10000; the facet MITC9 does not converge uniformly on this thin shell.
+  status: numerically-validated
+  stage: first-version
   reproduced_published_results: false
-  benchmarks: []
-  implementation: null
+  benchmarks:
+  - clamped hyperboloid, uniform convergence in the thickness
+  implementation: benchmarks/bathe-2000
+  page: web/src/components/research/bathe2000/Bathe2000Page.svelte
   contacts: []
 - id: carrone-2026-first-yield-collapse
   doi: 10.5281/zenodo.24876304

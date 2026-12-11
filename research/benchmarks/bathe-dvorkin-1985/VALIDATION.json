@@ -1,0 +1,154 @@
+{
+  "checks": [
+    {
+      "id": "rank",
+      "metric": "one free element, square and distorted: zero-energy modes besides the six rigid-body motions",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "patch",
+      "metric": "patch test, five distorted quadrilaterals under constant curvature: largest error of an interior node's w or slope over the largest prescribed value",
+      "observed": 1.2170374727470334e-12,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "mindlin",
+      "metric": "hard simply supported plate, t/a from 0.1 to 0.0001, 32 x 32: largest relative difference from the Reissner-Mindlin series",
+      "observed": 0.00031486881534556217,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "id": "order",
+      "metric": "t/a = 0.01 to 0.0001: largest |order - 2| of the centre-deflection error from 16 to 32 divisions",
+      "observed": 0.008881927179521742,
+      "passed": true,
+      "tolerance": 0.1
+    },
+    {
+      "id": "no-locking",
+      "metric": "t/a = 0.001 and 0.0001, coarse 8 x 8 mesh: relative difference from the Kirchhoff solution (a locking element would be stiff by orders of magnitude)",
+      "observed": 0.005152256856129075,
+      "passed": true,
+      "tolerance": 0.015
+    },
+    {
+      "id": "distortion",
+      "metric": "clamped thin plate (t/a = 0.001) with every interior node moved by 0.2 h: relative gap to the regular mesh at 64 x 64",
+      "observed": 0.0016700121159474945,
+      "passed": true,
+      "tolerance": 0.005
+    },
+    {
+      "id": "distortion-order",
+      "metric": "the same gap from 32 to 64 divisions: |order - 2| (the distorted mesh converges to the same plate at the same rate)",
+      "observed": 0.029629841834278414,
+      "passed": true,
+      "tolerance": 0.25
+    },
+    {
+      "id": "clamped",
+      "metric": "clamped thin plate (t/a = 0.001), regular 32 x 32: relative difference from Timoshenko's three-figure coefficient 0.00126",
+      "observed": 0.003511092479270634,
+      "passed": true,
+      "tolerance": 0.005
+    }
+  ],
+  "observations": {
+    "clamped": [
+      {
+        "distorted": 0.0012337665314244477,
+        "divisions": 16,
+        "regular": 0.0012616707543211957
+      },
+      {
+        "distorted": 0.0012561492649527742,
+        "divisions": 32,
+        "regular": 0.001264423976523881
+      },
+      {
+        "distorted": 0.0012630014767983355,
+        "divisions": 64,
+        "regular": 0.0012651142328953284
+      }
+    ],
+    "patch": 1.2170374727470334e-12,
+    "plates": [
+      {
+        "hard": [
+          0.004190195095952999,
+          0.004254522156443492,
+          0.004268352331271994,
+          0.004271725225586717
+        ],
+        "kirchhoff": 0.004062352660675045,
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "mindlin": 0.004272842240759619,
+        "ratio": 0.1
+      },
+      {
+        "hard": [
+          0.0039711961669165385,
+          0.004043552614606176,
+          0.004059324155333671,
+          0.004063180055167722
+        ],
+        "kirchhoff": 0.004062352660675045,
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "mindlin": 0.004064457556475891,
+        "ratio": 0.01
+      },
+      {
+        "hard": [
+          0.003969007377276279,
+          0.004041443330572377,
+          0.004057233877080736,
+          0.004061094594835611
+        ],
+        "kirchhoff": 0.004062352660675045,
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "mindlin": 0.004062373709633054,
+        "ratio": 0.001
+      },
+      {
+        "hard": [
+          0.003968985519681788,
+          0.004041422376327068,
+          0.004057213522681043,
+          0.0040610759198221056
+        ],
+        "kirchhoff": 0.004062352660675045,
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ],
+        "mindlin": 0.004062352871164625,
+        "ratio": 0.0001
+      }
+    ],
+    "zeroModes": {
+      "distorted": 6,
+      "square": 6
+    }
+  }
+}

@@ -54,7 +54,7 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
       for (const node of await page.locator('.experiment p, .experiment .shell-legend, .experiment .status-value, .experiment .status-label, .experiment .sfv-mark').all()) {
         expect(await node.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12);
       }
-      const editor=page.getByRole('link',{name:`${text.open} · ${text.own}`,exact:true});
+      const editor=page.getByRole('link',{name:text.open,exact:true});
       await expect(editor).toHaveAttribute('href',/app\/basic(?:\?e2e=1)?#data=2\./);
       await editor.click();
       await expect(page).toHaveURL(/app\/basic(?:\?e2e=1)?#data=2\./);
@@ -85,7 +85,7 @@ test('Fairclough reruns a Table 1 row at its unit weight @smoke', async ({page})
   await expect(page.getByTestId('unit-weight')).toHaveText('1.85');
   expect(Math.abs(Number((await page.getByTestId('selected-volume').innerText()).replace(/,/g, '')) - row.computed)).toBeLessThan(1e-6);
   await expect(page.getByRole('button',{name:text.author,exact:true})).toBeDisabled();
-  await expect(page.getByRole('link',{name:`${text.open} · ${text.own}`,exact:true})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:text.open,exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:text.restart}).click();
   await expect(page.getByTestId('unit-weight')).toHaveText('1.65');
   await expect(page.getByRole('button',{name:text.author,exact:true})).toBeEnabled();
