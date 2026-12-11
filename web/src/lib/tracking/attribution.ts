@@ -1,7 +1,7 @@
 import { adConsent } from './ad-consent.svelte';
 import { readVisit } from './visit';
 
-export type PixelCookies = Partial<Record<'fbp' | 'fbc' | 'ttp' | 'ttclid' | 'twclid' | 'twpid', string>>;
+export type PixelCookies = Partial<Record<'fbp' | 'fbc' | 'ttp' | 'ttclid' | 'twclid', string>>;
 
 function storedTwclid(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
@@ -25,7 +25,6 @@ export function pixelCookies(doc: Pick<Document, 'cookie'> = document, search = 
     ttp: cookie('_ttp'),
     ttclid: params.get('ttclid') || cookie('ttclid') || visit.ttclid,
     twclid: params.get('twclid') || storedTwclid(cookie('_twclid')) || visit.twclid,
-    twpid: cookie('_twpid'),
   };
   return Object.fromEntries(Object.entries(found).filter(([, value]) => value));
 }

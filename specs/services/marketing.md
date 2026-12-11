@@ -43,7 +43,7 @@ the spend it needs to put a cost on them.
   when set. X's Conversions API (`/12/measurement/conversions/:pixel_id`, authenticated with the
   pixel's `X-Pixel-Token`) takes one conversion per event configured in X Events Manager
   (`X_SIGN_UP_EVENT_ID`, `X_FIRST_SAVE_EVENT_ID`), with the same id as `conversion_id`, the
-  hashed email, the IP, user agent, `twclid` and `_twpid`. Their pixels send the same events
+  hashed email, the IP, user agent and `twclid`. Their pixels send the same events
   with the same ids. Both pixels load with their automatic reports off (TikTok's route changes;
   X's clicks, form fields, data layer and dwell time).
 - Settings are deploy secrets: `META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN` (secret),
@@ -100,7 +100,7 @@ the spend it needs to put a cost on them.
 | `POST` | `/api/v1/admin/marketing/spend/import` | admin | `{csv, channel}` → `{lines}`; 422 with `details.csv`; audited as `ad_spend.import` |
 | `POST` | `/api/v1/admin/marketing/spend/sync` | admin | `{days}` (1 to 400) → 202, queues the Meta sync; 422 when it is not configured |
 
-`/google/register` (accounts) also takes `source` and `attribution` (`{consent, fbp, fbc, ttp, ttclid, twclid, twpid}`); the
+`/google/register` (accounts) also takes `source` and `attribution` (`{consent, fbp, fbc, ttp, ttclid, twclid}`); the
 admin's `/users` rows carry `signup_source` and `milestones`, and `/users?channel=` filters by
 channel (`unknown` for accounts without a source). Auth does not read marketing tables: both go
 through `config :stabileo_auth, :admin_accounts, StabileoMarketing.AdminAccounts`.

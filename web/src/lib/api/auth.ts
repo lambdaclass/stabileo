@@ -55,7 +55,7 @@ export interface GoogleRegisterInput {
   model_research?: boolean;
   locale?: string;
   source?: Record<string, string>;
-  attribution?: { consent?: boolean; fbp?: string; fbc?: string; ttp?: string; ttclid?: string; twclid?: string; twpid?: string };
+  attribution?: { consent?: boolean; fbp?: string; fbc?: string; ttp?: string; ttclid?: string; twclid?: string };
 }
 
 export type ProfileUpdate = Partial<{

@@ -3,7 +3,7 @@ defmodule StabileoMarketing.Workers.XConversionSenderTest do
 
   alias StabileoMarketing.Workers.XConversionSender
 
-  @conversion %{"event_id" => "tw-oka17-ol288", "conversion_id" => "acc-1", "conversion_timestamp" => 1_765_324_800_000}
+  @conversion %{"event_id" => "tw-oka17-ol288", "conversion_id" => "acc-1", "conversion_time" => "2026-12-10T12:34:56.000Z"}
   @settings %{"x_pixel_id" => "oka17", "x_conversions_access_token" => "x-token-0123456789"}
 
   test "posts the conversions to the pixel's endpoint with the token in the header" do

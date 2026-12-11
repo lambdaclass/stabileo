@@ -208,7 +208,6 @@ describe('the identifiers sent with a sign-up', () => {
       ttp: 'TTP1',
       ttclid: 'URL-TT',
       twclid: 'URL-TW',
-      twpid: 'tw.1.2',
     });
     expect(pixelCookies({ cookie: `ttclid=COOKIE-TT; ${twclid}; ${visit}` } as Document, '')).toEqual({ ttclid: 'COOKIE-TT', twclid: 'COOKIE-TW' });
     expect(pixelCookies({ cookie: `_twclid=%7Bbroken; ${visit}` } as Document, '')).toEqual({ ttclid: 'VISIT-TT', twclid: 'VISIT-TW' });

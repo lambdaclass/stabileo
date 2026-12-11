@@ -95,7 +95,7 @@ defmodule StabileoMarketing.SignUpsTest do
     assert {:ok, _payload} =
              sign_up("ads9@gmail.com", %{
                "source" => %{"utm_source" => "x", "utm_medium" => "paid", "twclid" => "26l6412g5p4iyj65a2oic2ayg2", "page" => "/app"},
-               "attribution" => %{"consent" => true, "twclid" => "26l6412g5p4iyj65a2oic2ayg2", "twpid" => "tw.1765324800000.123456789"}
+               "attribution" => %{"consent" => true, "twclid" => "26l6412g5p4iyj65a2oic2ayg2"}
              })
 
     account = Repo.get_by!(Account, email: "ads9@gmail.com")
@@ -107,13 +107,12 @@ defmodule StabileoMarketing.SignUpsTest do
     assert [conversion] = job.args["conversions"]
     assert conversion["event_id"] == "tw-oka17-ol288"
     assert conversion["conversion_id"] == Base.encode16(:crypto.hash(:sha256, account.id), case: :lower)
-    assert is_integer(conversion["conversion_timestamp"]) and conversion["conversion_timestamp"] > 1_700_000_000_000
+    assert {:ok, %DateTime{}, 0} = DateTime.from_iso8601(conversion["conversion_time"])
     assert conversion["event_source_url"] == "http://localhost:4000/app"
 
     assert conversion["identifiers"] == [
              %{
                "twclid" => "26l6412g5p4iyj65a2oic2ayg2",
-               "twpid" => "tw.1765324800000.123456789",
                "hashed_email" => Base.encode16(:crypto.hash(:sha256, "ads9@gmail.com"), case: :lower),
                "ip_address" => "203.0.113.9",
                "user_agent" => "Mozilla/5.0 test"

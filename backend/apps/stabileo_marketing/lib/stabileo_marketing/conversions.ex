@@ -17,8 +17,7 @@ defmodule StabileoMarketing.Conversions do
     "fbc" => {:fbc, ~r/\Afb\.[\w.-]{1,500}\z/},
     "ttp" => {:ttp, ~r/\A[\w.-]{1,200}\z/},
     "ttclid" => {:ttclid, ~r/\A[\w.+\/=~%-]{1,1000}\z/},
-    "twclid" => {:twclid, ~r/\A[\w-]{1,200}\z/},
-    "twpid" => {:twpid, ~r/\Atw\.[\w.-]{1,200}\z/}
+    "twclid" => {:twclid, ~r/\A[\w-]{1,200}\z/}
   }
 
   @names %{sign_up: "CompleteRegistration", first_save: "FirstSave"}
@@ -149,14 +148,13 @@ defmodule StabileoMarketing.Conversions do
       XConversionSender.new(%{
         conversions: [
           compact(%{
-            conversion_timestamp: DateTime.to_unix(conversion.at, :millisecond),
+            conversion_time: conversion.at |> DateTime.truncate(:millisecond) |> DateTime.to_iso8601(),
             event_id: event_id,
             conversion_id: conversion.event_id,
             event_source_url: conversion.url,
             identifiers: [
               compact(%{
                 twclid: conversion.ids[:twclid],
-                twpid: conversion.ids[:twpid],
                 hashed_email: conversion.email,
                 ip_address: conversion.ip,
                 user_agent: conversion.user_agent
