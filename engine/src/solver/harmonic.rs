@@ -1309,7 +1309,7 @@ mod tests {
         let m = k.clone();
         let f = vec![1.0, 0.0, 0.0, 0.0];
         let eigen = lanczos_generalized_eigen(&k, &m, n, 2, 0.0).unwrap();
-        super::self_checks::check_dense_eigen(&k, &m, n, &positive_finite_modes(&eigen, n)).unwrap();
+        crate::solver::self_checks::check_dense_eigen(&k, &m, n, &positive_finite_modes(&eigen, n)).unwrap();
         let dense = solve_harmonic_modal(&k, &m, &f, n, &[0.0, 0.1], 0.05, &[(0, 1.0)]).unwrap();
         assert!(dense.result.structured_diagnostics.iter().any(|d| d.phase.as_deref().is_some_and(|p| p.starts_with("self_check:modal_orthogonality:"))));
         let sparse = solve_harmonic_modal_sparse(

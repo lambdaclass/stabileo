@@ -302,7 +302,7 @@ scaling from `EquilibriumMetric` and $s_0=\lVert\delta\hat u_0\rVert_W$ the norm
 predictor. The constraint is
 $\lVert\Delta u\rVert_W^2/s_0^2 + \Delta\lambda^2 = \Delta s^2$. Both terms and all three
 step-length inputs use this dimensionless metric, so the same input follows the same physical path
-when lengths and forces are rescaled.
+when lengths and forces are rescaled. The result exposes $s_0$ as `displacementScale`.
 
 - **Predictor.** $\delta\hat u = K_T^{-1}F$ and
   $\Delta\lambda = \pm\Delta s/\sqrt{\lVert\delta\hat u\rVert_W^2/s_0^2+1}$.
