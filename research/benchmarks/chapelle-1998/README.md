@@ -39,3 +39,8 @@ scaled displacement t³ w moves by about 1 % over a thousandfold change of thick
 
 We did not have the paper's figures. The paper measures energies in a mathematical norm; the page
 uses the displacement at one point, which scales with the same exponent.
+
+At t = 0.0001 the stiffness matrix is ill-conditioned enough that the displacements agree to about
+seven digits from one machine to another, and the checks built from their differences to about
+three. VALIDATION.json is the research CI's run, which that CI reproduces exactly; on another
+platform the verdicts are the same and the last digits move.
