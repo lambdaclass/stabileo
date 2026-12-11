@@ -411,120 +411,6 @@ jobs:
           python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/cqc-1981/VALIDATION.json'))['checks']; sys.exit(len(c) != 9 or not all(x['passed'] for x in c))"
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/cqc-committed.json" research/benchmarks/cqc-1981/VALIDATION.json
           python3 -I research/tools/compare_evidence.py research/benchmarks/cqc-1981/results/stabileo_results.json "$RUNNER_TEMP/cqc-replay.json"
-      - name: Timoshenko 1921 shared reference matches the closed form
-        run: |
-          python3 -I research/benchmarks/timoshenko-1921/reference.py
-          git diff --exit-code -- research/benchmarks/timoshenko-1921/reference-results
-      - name: Timoshenko 1921 production frame and modal checks match the committed VALIDATION.json
-        run: |
-          cp research/benchmarks/timoshenko-1921/VALIDATION.json "$RUNNER_TEMP/timoshenko-committed.json"
-          jq '.checks = []' "$RUNNER_TEMP/timoshenko-committed.json" > research/benchmarks/timoshenko-1921/VALIDATION.json
-          TIMOSHENKO_VALIDATION_OUT="$PWD/research/benchmarks/timoshenko-1921/VALIDATION.json" TIMOSHENKO_REPLAY_OUTPUT="$RUNNER_TEMP/timoshenko-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver timoshenko_1921 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/timoshenko-1921/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
-          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/timoshenko-committed.json" research/benchmarks/timoshenko-1921/VALIDATION.json
-          python3 -I research/tools/compare_evidence.py research/benchmarks/timoshenko-1921/results/stabileo_results.json "$RUNNER_TEMP/timoshenko-replay.json"
-      - name: Turner 1956 closed form matches the shared case
-        run: |
-          python3 -I research/benchmarks/turner-1956/reference.py
-          git diff --exit-code -- research/benchmarks/turner-1956/reference-results
-      - name: Turner 1956 production constant-strain triangle checks match the committed VALIDATION.json
-        run: |
-          cp research/benchmarks/turner-1956/VALIDATION.json "$RUNNER_TEMP/turner-committed.json"
-          jq '.checks = []' "$RUNNER_TEMP/turner-committed.json" > research/benchmarks/turner-1956/VALIDATION.json
-          TURNER_VALIDATION_OUT="$PWD/research/benchmarks/turner-1956/VALIDATION.json" TURNER_REPLAY_OUTPUT="$RUNNER_TEMP/turner-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver turner_1956 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/turner-1956/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
-          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/turner-committed.json" research/benchmarks/turner-1956/VALIDATION.json
-          python3 -I research/tools/compare_evidence.py research/benchmarks/turner-1956/results/stabileo_results.json "$RUNNER_TEMP/turner-replay.json"
-      - name: Hrennikoff 1941 closed form matches the shared case
-        run: |
-          python3 -I research/benchmarks/hrennikoff-1941/reference.py
-          git diff --exit-code -- research/benchmarks/hrennikoff-1941/reference-results
-      - name: Hrennikoff 1941 production truss framework checks match the committed VALIDATION.json
-        run: |
-          cp research/benchmarks/hrennikoff-1941/VALIDATION.json "$RUNNER_TEMP/hrennikoff-committed.json"
-          jq '.checks = []' "$RUNNER_TEMP/hrennikoff-committed.json" > research/benchmarks/hrennikoff-1941/VALIDATION.json
-          HRENNIKOFF_VALIDATION_OUT="$PWD/research/benchmarks/hrennikoff-1941/VALIDATION.json" HRENNIKOFF_REPLAY_OUTPUT="$RUNNER_TEMP/hrennikoff-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver hrennikoff_1941 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/hrennikoff-1941/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
-          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/hrennikoff-committed.json" research/benchmarks/hrennikoff-1941/VALIDATION.json
-          python3 -I research/tools/compare_evidence.py research/benchmarks/hrennikoff-1941/results/stabileo_results.json "$RUNNER_TEMP/hrennikoff-replay.json"
-      - name: Maxwell 1864 exact ranks match the shared frames
-        run: |
-          python3 -I research/benchmarks/maxwell-1864/reference.py
-          git diff --exit-code research/benchmarks/maxwell-1864/reference-results/counts.json
-      - name: Maxwell 1864 production truss solver checks match the committed VALIDATION.json
-        run: |
-          cp research/benchmarks/maxwell-1864/VALIDATION.json "$RUNNER_TEMP/maxwell-committed.json"
-          jq '.checks = []' "$RUNNER_TEMP/maxwell-committed.json" > research/benchmarks/maxwell-1864/VALIDATION.json
-          MAXWELL_VALIDATION_OUT="$PWD/research/benchmarks/maxwell-1864/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver maxwell_1864 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/maxwell-1864/VALIDATION.json'))['checks']; sys.exit(len(c) != 5 or not all(x['passed'] for x in c))"
-          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/maxwell-committed.json" research/benchmarks/maxwell-1864/VALIDATION.json
-      - name: Calladine 1978 closed-form self-stress matches the shared prism
-        run: |
-          python3 -I research/benchmarks/calladine-1978/reference.py
-          git diff --exit-code research/benchmarks/calladine-1978/reference-results/closed-form.json
-      - name: Calladine 1978 production 3D truss checks match the committed VALIDATION.json
-        run: |
-          cp research/benchmarks/calladine-1978/VALIDATION.json "$RUNNER_TEMP/calladine-committed.json"
-          jq '.checks = []' "$RUNNER_TEMP/calladine-committed.json" > research/benchmarks/calladine-1978/VALIDATION.json
-          CALLADINE_VALIDATION_OUT="$PWD/research/benchmarks/calladine-1978/VALIDATION.json" CALLADINE_REPLAY_OUTPUT="$RUNNER_TEMP/calladine-replay.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver calladine_1978 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/calladine-1978/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
-          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/calladine-committed.json" research/benchmarks/calladine-1978/VALIDATION.json
-          python3 -I research/tools/compare_evidence.py research/benchmarks/calladine-1978/results/stabileo_results.json "$RUNNER_TEMP/calladine-replay.json"
-      - name: Courant 1943 exact series matches the shared case
-        run: |
-          python3 -I research/benchmarks/courant-1943/reference.py
-          git diff --exit-code research/benchmarks/courant-1943/reference-results/closed-form.json
-      - name: Courant 1943 production section torsion checks match the committed VALIDATION.json
-        run: |
-          cp research/benchmarks/courant-1943/VALIDATION.json "$RUNNER_TEMP/courant-committed.json"
-          jq '.checks = []' "$RUNNER_TEMP/courant-committed.json" > research/benchmarks/courant-1943/VALIDATION.json
-          COURANT_VALIDATION_OUT="$PWD/research/benchmarks/courant-1943/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver courant_1943 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/courant-1943/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
-          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/courant-committed.json" research/benchmarks/courant-1943/VALIDATION.json
-      - name: Batoz 1980 Navier series matches the shared plate
-        run: |
-          python3 -I research/benchmarks/batoz-1980/reference.py
-          git diff --exit-code research/benchmarks/batoz-1980/reference-results/closed-form.json
-      - name: Batoz 1980 production DKT plate checks match the committed VALIDATION.json
-        run: |
-          cp research/benchmarks/batoz-1980/VALIDATION.json "$RUNNER_TEMP/batoz-committed.json"
-          jq '.checks = []' "$RUNNER_TEMP/batoz-committed.json" > research/benchmarks/batoz-1980/VALIDATION.json
-          BATOZ_VALIDATION_OUT="$PWD/research/benchmarks/batoz-1980/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver batoz_1980 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/batoz-1980/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
-          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/batoz-committed.json" research/benchmarks/batoz-1980/VALIDATION.json
-      - name: Bathe-Dvorkin 1985 plate series match the shared plate
-        run: |
-          python3 -I research/benchmarks/bathe-dvorkin-1985/reference.py
-          git diff --exit-code research/benchmarks/bathe-dvorkin-1985/reference-results/closed-form.json
-      - name: Bathe-Dvorkin 1985 production MITC4 checks match the committed VALIDATION.json
-        run: |
-          cp research/benchmarks/bathe-dvorkin-1985/VALIDATION.json "$RUNNER_TEMP/bathe-dvorkin-1985-committed.json"
-          jq '.checks = []' "$RUNNER_TEMP/bathe-dvorkin-1985-committed.json" > research/benchmarks/bathe-dvorkin-1985/VALIDATION.json
-          BATHE_DVORKIN_1985_VALIDATION_OUT="$PWD/research/benchmarks/bathe-dvorkin-1985/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver bathe_dvorkin_1985 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bathe-dvorkin-1985/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
-          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bathe-dvorkin-1985-committed.json" research/benchmarks/bathe-dvorkin-1985/VALIDATION.json
-      - name: Bucalem 1993 plate series match the shared case
-        run: |
-          python3 -I research/benchmarks/bucalem-1993/reference.py
-          git diff --exit-code research/benchmarks/bucalem-1993/reference-results/closed-form.json
-      - name: Bucalem 1993 production MITC9 checks match the committed VALIDATION.json
-        run: |
-          cp research/benchmarks/bucalem-1993/VALIDATION.json "$RUNNER_TEMP/bucalem-committed.json"
-          jq '.checks = []' "$RUNNER_TEMP/bucalem-committed.json" > research/benchmarks/bucalem-1993/VALIDATION.json
-          BUCALEM_VALIDATION_OUT="$PWD/research/benchmarks/bucalem-1993/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver bucalem_1993 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bucalem-1993/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
-          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bucalem-committed.json" research/benchmarks/bucalem-1993/VALIDATION.json
-      - name: Bathe-Dvorkin 1986 shell references match the shared case
-        run: |
-          python3 -I research/benchmarks/bathe-dvorkin-1986/reference.py
-          git diff --exit-code research/benchmarks/bathe-dvorkin-1986/reference-results/references.json
-      - name: Bathe-Dvorkin 1986 production curved shell checks match the committed VALIDATION.json
-        run: |
-          cp research/benchmarks/bathe-dvorkin-1986/VALIDATION.json "$RUNNER_TEMP/bathe-dvorkin-1986-committed.json"
-          jq '.checks = []' "$RUNNER_TEMP/bathe-dvorkin-1986-committed.json" > research/benchmarks/bathe-dvorkin-1986/VALIDATION.json
-          BATHE_DVORKIN_1986_VALIDATION_OUT="$PWD/research/benchmarks/bathe-dvorkin-1986/VALIDATION.json" nix develop -c cargo test --locked --manifest-path engine/Cargo.toml --test solver bathe_dvorkin_1986 -- --nocapture
-          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bathe-dvorkin-1986/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
-          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bathe-dvorkin-1986-committed.json" research/benchmarks/bathe-dvorkin-1986/VALIDATION.json
       - name: Newmark 1959 closed form matches the shared case
         run: |
           python3 -I research/benchmarks/newmark-1959/reference.py
@@ -607,6 +493,135 @@ jobs:
           nix develop -c python3 -B research/benchmarks/shell-obstacle-course/wasm/test_native.py "$RUNNER_TEMP/shell-native"
       - name: Test shell measurement, projection and editor handoff
         run: nix develop -c sh -c 'cd web && npx vitest run src/components/research/shell1985'
+
+  classics-benchmarks:
+    if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
+    name: Classic papers on the production engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        continue-on-error: true
+      - name: Prepare Nix shell (infrastructure retries)
+        run: |
+          .github/scripts/retry-infra.sh nix develop --command true
+      - name: Timoshenko 1921 shared reference matches the closed form
+        run: |
+          python3 -I research/benchmarks/timoshenko-1921/reference.py
+          git diff --exit-code -- research/benchmarks/timoshenko-1921/reference-results
+      - name: Timoshenko 1921 production frame and modal checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/timoshenko-1921/VALIDATION.json "$RUNNER_TEMP/timoshenko-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/timoshenko-committed.json" > research/benchmarks/timoshenko-1921/VALIDATION.json
+          TIMOSHENKO_VALIDATION_OUT="$PWD/research/benchmarks/timoshenko-1921/VALIDATION.json" TIMOSHENKO_REPLAY_OUTPUT="$RUNNER_TEMP/timoshenko-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver timoshenko_1921 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/timoshenko-1921/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/timoshenko-committed.json" research/benchmarks/timoshenko-1921/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/timoshenko-1921/results/stabileo_results.json "$RUNNER_TEMP/timoshenko-replay.json"
+      - name: Turner 1956 closed form matches the shared case
+        run: |
+          python3 -I research/benchmarks/turner-1956/reference.py
+          git diff --exit-code -- research/benchmarks/turner-1956/reference-results
+      - name: Turner 1956 production constant-strain triangle checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/turner-1956/VALIDATION.json "$RUNNER_TEMP/turner-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/turner-committed.json" > research/benchmarks/turner-1956/VALIDATION.json
+          TURNER_VALIDATION_OUT="$PWD/research/benchmarks/turner-1956/VALIDATION.json" TURNER_REPLAY_OUTPUT="$RUNNER_TEMP/turner-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver turner_1956 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/turner-1956/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/turner-committed.json" research/benchmarks/turner-1956/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/turner-1956/results/stabileo_results.json "$RUNNER_TEMP/turner-replay.json"
+      - name: Hrennikoff 1941 closed form matches the shared case
+        run: |
+          python3 -I research/benchmarks/hrennikoff-1941/reference.py
+          git diff --exit-code -- research/benchmarks/hrennikoff-1941/reference-results
+      - name: Hrennikoff 1941 production truss framework checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/hrennikoff-1941/VALIDATION.json "$RUNNER_TEMP/hrennikoff-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/hrennikoff-committed.json" > research/benchmarks/hrennikoff-1941/VALIDATION.json
+          HRENNIKOFF_VALIDATION_OUT="$PWD/research/benchmarks/hrennikoff-1941/VALIDATION.json" HRENNIKOFF_REPLAY_OUTPUT="$RUNNER_TEMP/hrennikoff-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver hrennikoff_1941 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/hrennikoff-1941/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/hrennikoff-committed.json" research/benchmarks/hrennikoff-1941/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/hrennikoff-1941/results/stabileo_results.json "$RUNNER_TEMP/hrennikoff-replay.json"
+      - name: Maxwell 1864 exact ranks match the shared frames
+        run: |
+          python3 -I research/benchmarks/maxwell-1864/reference.py
+          git diff --exit-code research/benchmarks/maxwell-1864/reference-results/counts.json
+      - name: Maxwell 1864 production truss solver checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/maxwell-1864/VALIDATION.json "$RUNNER_TEMP/maxwell-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/maxwell-committed.json" > research/benchmarks/maxwell-1864/VALIDATION.json
+          MAXWELL_VALIDATION_OUT="$PWD/research/benchmarks/maxwell-1864/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver maxwell_1864 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/maxwell-1864/VALIDATION.json'))['checks']; sys.exit(len(c) != 5 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/maxwell-committed.json" research/benchmarks/maxwell-1864/VALIDATION.json
+      - name: Calladine 1978 closed-form self-stress matches the shared prism
+        run: |
+          python3 -I research/benchmarks/calladine-1978/reference.py
+          git diff --exit-code research/benchmarks/calladine-1978/reference-results/closed-form.json
+      - name: Calladine 1978 production 3D truss checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/calladine-1978/VALIDATION.json "$RUNNER_TEMP/calladine-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/calladine-committed.json" > research/benchmarks/calladine-1978/VALIDATION.json
+          CALLADINE_VALIDATION_OUT="$PWD/research/benchmarks/calladine-1978/VALIDATION.json" CALLADINE_REPLAY_OUTPUT="$RUNNER_TEMP/calladine-replay.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver calladine_1978 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/calladine-1978/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/calladine-committed.json" research/benchmarks/calladine-1978/VALIDATION.json
+          python3 -I research/tools/compare_evidence.py research/benchmarks/calladine-1978/results/stabileo_results.json "$RUNNER_TEMP/calladine-replay.json"
+      - name: Courant 1943 exact series matches the shared case
+        run: |
+          python3 -I research/benchmarks/courant-1943/reference.py
+          git diff --exit-code research/benchmarks/courant-1943/reference-results/closed-form.json
+      - name: Courant 1943 production section torsion checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/courant-1943/VALIDATION.json "$RUNNER_TEMP/courant-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/courant-committed.json" > research/benchmarks/courant-1943/VALIDATION.json
+          COURANT_VALIDATION_OUT="$PWD/research/benchmarks/courant-1943/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver courant_1943 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/courant-1943/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/courant-committed.json" research/benchmarks/courant-1943/VALIDATION.json
+      - name: Batoz 1980 Navier series matches the shared plate
+        run: |
+          python3 -I research/benchmarks/batoz-1980/reference.py
+          git diff --exit-code research/benchmarks/batoz-1980/reference-results/closed-form.json
+      - name: Batoz 1980 production DKT plate checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/batoz-1980/VALIDATION.json "$RUNNER_TEMP/batoz-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/batoz-committed.json" > research/benchmarks/batoz-1980/VALIDATION.json
+          BATOZ_VALIDATION_OUT="$PWD/research/benchmarks/batoz-1980/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver batoz_1980 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/batoz-1980/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/batoz-committed.json" research/benchmarks/batoz-1980/VALIDATION.json
+      - name: Bathe-Dvorkin 1985 plate series match the shared plate
+        run: |
+          python3 -I research/benchmarks/bathe-dvorkin-1985/reference.py
+          git diff --exit-code research/benchmarks/bathe-dvorkin-1985/reference-results/closed-form.json
+      - name: Bathe-Dvorkin 1985 production MITC4 checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/bathe-dvorkin-1985/VALIDATION.json "$RUNNER_TEMP/bathe-dvorkin-1985-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/bathe-dvorkin-1985-committed.json" > research/benchmarks/bathe-dvorkin-1985/VALIDATION.json
+          BATHE_DVORKIN_1985_VALIDATION_OUT="$PWD/research/benchmarks/bathe-dvorkin-1985/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver bathe_dvorkin_1985 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bathe-dvorkin-1985/VALIDATION.json'))['checks']; sys.exit(len(c) != 8 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bathe-dvorkin-1985-committed.json" research/benchmarks/bathe-dvorkin-1985/VALIDATION.json
+      - name: Bucalem 1993 plate series match the shared case
+        run: |
+          python3 -I research/benchmarks/bucalem-1993/reference.py
+          git diff --exit-code research/benchmarks/bucalem-1993/reference-results/closed-form.json
+      - name: Bucalem 1993 production MITC9 checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/bucalem-1993/VALIDATION.json "$RUNNER_TEMP/bucalem-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/bucalem-committed.json" > research/benchmarks/bucalem-1993/VALIDATION.json
+          BUCALEM_VALIDATION_OUT="$PWD/research/benchmarks/bucalem-1993/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver bucalem_1993 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bucalem-1993/VALIDATION.json'))['checks']; sys.exit(len(c) != 6 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bucalem-committed.json" research/benchmarks/bucalem-1993/VALIDATION.json
+      - name: Bathe-Dvorkin 1986 shell references match the shared case
+        run: |
+          python3 -I research/benchmarks/bathe-dvorkin-1986/reference.py
+          git diff --exit-code research/benchmarks/bathe-dvorkin-1986/reference-results/references.json
+      - name: Bathe-Dvorkin 1986 production curved shell checks match the committed VALIDATION.json
+        run: |
+          cp research/benchmarks/bathe-dvorkin-1986/VALIDATION.json "$RUNNER_TEMP/bathe-dvorkin-1986-committed.json"
+          jq '.checks = []' "$RUNNER_TEMP/bathe-dvorkin-1986-committed.json" > research/benchmarks/bathe-dvorkin-1986/VALIDATION.json
+          BATHE_DVORKIN_1986_VALIDATION_OUT="$PWD/research/benchmarks/bathe-dvorkin-1986/VALIDATION.json" nix develop -c cargo test --release --locked --manifest-path engine/Cargo.toml --test solver bathe_dvorkin_1986 -- --nocapture
+          python3 -I -c "import json, sys; c = json.load(open('research/benchmarks/bathe-dvorkin-1986/VALIDATION.json'))['checks']; sys.exit(len(c) != 7 or not all(x['passed'] for x in c))"
+          python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bathe-dvorkin-1986-committed.json" research/benchmarks/bathe-dvorkin-1986/VALIDATION.json
 
   der-kiureghian:
     if: ${{ !inputs.route_only && (github.workflow != 'Research' || github.event_name == 'schedule') }}
