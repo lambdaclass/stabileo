@@ -483,7 +483,7 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/courant-committed.json" research/benchmarks/courant-1943/VALIDATION.json
       - name: Batoz 1980 Navier series matches the shared plate
         run: |
-          python3 research/benchmarks/batoz-1980/reference.py
+          python3 -I research/benchmarks/batoz-1980/reference.py
           git diff --exit-code research/benchmarks/batoz-1980/reference-results/closed-form.json
       - name: Batoz 1980 production DKT plate checks match the committed VALIDATION.json
         run: |
