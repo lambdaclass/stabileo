@@ -43,68 +43,73 @@ function onScreen(node: Element, set: (seen: boolean) => void): { destroy(): voi
   return { destroy() { watch.disconnect(); set(false); } };
 }
 
-/**
- * How many rows to draw, growing a batch per frame up to `count()`: one budget for a panel of
- * several tables, which take it in order (`slice`).
- */
-export function progressiveLimit(count: () => number, first = FIRST_ROWS, more = MORE_ROWS) {
-  let limit = $state(first);
-  $effect(() => {
-    const total = count();
-    if (limit >= total) return;
-    const id = requestAnimationFrame(() => { limit = Math.min(total, limit + more); });
-    return () => cancelAnimationFrame(id);
-  });
-  return {
-    get limit(): number { return limit; },
-    /** The part of `rows` drawn when `before` rows of the tables above it come first. */
-    slice<T>(rows: readonly T[], before = 0): readonly T[] {
-      const n = Math.max(0, limit - before);
-      return n >= rows.length ? rows : rows.slice(0, n);
-    },
-    /** Draw at least the rows up to `index` (0-based, over every table in order). */
-    reach(index: number): void { if (index >= limit) limit = index + 1; },
-  };
+function scrolled(node: Element): Element | null {
+  for (let at = node.parentElement; at; at = at.parentElement) {
+    if (at.scrollHeight > at.clientHeight && /auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
+  }
+  return null;
 }
 
-export function progressiveRows<T>(source: () => readonly T[], first = FIRST_ROWS, more = MORE_ROWS, onDemandPast = Infinity) {
+/**
+ * The stretch of rows to draw out of `count()`, growing a batch per frame: one budget for a panel
+ * of several tables, which take it in order (`slice`).
+ */
+export function progressiveLimit(count: () => number, first = FIRST_ROWS, more = MORE_ROWS, onDemandPast = Infinity) {
   const unwatched = typeof IntersectionObserver === 'undefined';
   if (unwatched) onDemandPast = Infinity;
   let start = $state(0);
   let limit = $state(first);
   let endSeen = $state(unwatched);
-  const from = () => (start < source().length ? start : 0);
+  const from = () => (start < count() ? start : 0);
   $effect(() => {
-    const next = nextLimit(limit, source().length, more, onDemandPast, endSeen);
+    const next = nextLimit(limit, count(), more, onDemandPast, endSeen);
     if (next === null) return;
     const id = requestAnimationFrame(() => { limit = next; });
     return () => cancelAnimationFrame(id);
   });
   return {
-    /** The rows drawn so far. */
-    get rows(): readonly T[] {
-      const all = source(), at = from();
-      return at === 0 && limit >= all.length ? all : all.slice(at, limit);
-    },
-    /** The index in the source of the first row drawn. */
+    get limit(): number { return limit; },
+    /** The index, over every table in order, of the first row drawn. */
     get offset(): number { return from(); },
     /** Whether rows above the drawn ones are left out. */
     get before(): boolean { return from() > 0; },
     /** Whether rows below the drawn ones are left out. */
-    get after(): boolean { return limit < source().length; },
-    /** Whether every row is drawn. */
-    get complete(): boolean { return from() === 0 && limit >= source().length; },
+    get after(): boolean { return limit < count(); },
     /** An action for the element after the rows. */
     end: (node: Element) => onScreen(node, (seen) => { endSeen = seen; }),
-    /** An action for the element before the rows: coming on screen, it draws a batch above and keeps the row that was first where it was. */
+    /** An action for the element before the rows: coming on screen, it draws a batch above and leaves what was on screen where it was. */
     top: (node: Element) => onScreen(node, (seen) => {
       const at = from();
       if (!seen || at === 0) return;
-      const first = node.nextElementSibling;
+      const box = scrolled(node);
+      const below = box ? box.scrollHeight - box.scrollTop : 0;
       start = Math.max(0, at - more);
-      void tick().then(() => first?.scrollIntoView({ block: 'start' }));
+      void tick().then(() => { if (box) box.scrollTop = box.scrollHeight - below; });
     }),
+    /** The part of `rows` drawn when `before` rows of the tables above it come first. */
+    slice<T>(rows: readonly T[], before = 0): readonly T[] {
+      const a = Math.max(0, from() - before), b = Math.max(0, limit - before);
+      return a === 0 && b >= rows.length ? rows : rows.slice(a, b);
+    },
+    /** Draw the row at `index` (0-based, over every table in order). */
+    reach(index: number): void { [start, limit] = stretchWith(from(), limit, count(), index, more, onDemandPast); },
+  };
+}
+
+export function progressiveRows<T>(source: () => readonly T[], first = FIRST_ROWS, more = MORE_ROWS, onDemandPast = Infinity) {
+  const budget = progressiveLimit(() => source().length, first, more, onDemandPast);
+  return {
+    /** The rows drawn so far. */
+    get rows(): readonly T[] { return budget.slice(source()); },
+    /** The index in the source of the first row drawn. */
+    get offset(): number { return budget.offset; },
+    get before(): boolean { return budget.before; },
+    get after(): boolean { return budget.after; },
+    /** Whether every row is drawn. */
+    get complete(): boolean { return !budget.before && !budget.after; },
+    end: budget.end,
+    top: budget.top,
     /** Draw the row at `index` (0-based). */
-    reach(index: number): void { [start, limit] = stretchWith(from(), limit, source().length, index, more, onDemandPast); },
+    reach(index: number): void { budget.reach(index); },
   };
 }

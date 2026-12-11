@@ -60,6 +60,16 @@ describe('stretchWith', () => {
   });
 });
 
+describe('the PRO loads tables', () => {
+  const tables = readFileSync(join(__dirname, '../../../components/pro/loads/ProLoadTables.svelte'), 'utf8');
+
+  it('share one stretch of rows past 300, with a marker before the first table and after the last', () => {
+    expect(tables).toContain('const budget = progressiveLimit(() => lists.reduce((s, l) => s + l.length, 0), 30, 30, 300);');
+    expect(tables).toMatch(/\{#if budget\.before\}<div use:budget\.top aria-hidden="true" style="height: 1px"><\/div>\{\/if\}\n\s*\{#if nodal\.length\}/);
+    expect(tables.indexOf('{#if budget.after}<div use:budget.end')).toBeGreaterThan(tables.indexOf('budget.slice(thermalQuad, before(7))'));
+  });
+});
+
 describe.each([['nodes', 'ProNodesTab', 'undefined, undefined', 6], ['members', 'ProElementsTab', '30, 40', 8]] as const)('the PRO %s table', (_, file, batch, columns) => {
   const tab = readFileSync(join(__dirname, `../../../components/pro/${file}.svelte`), 'utf8').replaceAll(`colspan="${columns}"`, 'colspan="6"');
 
