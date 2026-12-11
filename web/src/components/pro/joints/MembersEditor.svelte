@@ -11,6 +11,7 @@
   import { directionOf, placedAxes, type JointStudy, type StudyMember } from '../../../lib/joint-study/study';
   import { placedMember } from '../../../lib/joint-study/scratch';
   import { copable, sameRun, type JointCope } from '../../../lib/connection/fe/layout-kit';
+  import { settleChords } from '../../../lib/joint-study/propose';
   import NumberField from './NumberField.svelte';
   import { heldBy } from '../../../lib/joint-study/connections';
   import { makeText } from '../../../lib/joint-study/report/describe';
@@ -28,7 +29,8 @@
   /** The length of the same profile in line with `m` on the other side of the joint, when there is one. */
   const twinOf = (m: StudyMember) => study.members.find((o) => o !== m && sameRun({ ...o, alone: false }, { ...m, alone: false }));
   function continuity(m: StudyMember, twin: StudyMember, on: boolean) {
-    onchange({ members: study.members.map((x) => (x.id === m.id || x.id === twin.id ? { ...x, alone: on ? undefined : true } : x)) });
+    const members = study.members.map((x) => (x.id === m.id || x.id === twin.id ? { ...x, alone: on ? undefined : true } : x));
+    onchange({ members, connections: settleChords(study.connections, members) });
   }
   function profile(m: StudyMember, name: string) {
     const section = profileSection(name);
