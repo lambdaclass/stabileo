@@ -115,6 +115,7 @@ fn timoshenko_frequencies_against_closed_form() {
             let (sx, sz) = m.displacements.iter().fold((0.0, 0.0), |(x, z), d| (x + d.ux * d.ux, z + d.uz * d.uz));
             sz > sx
         }).take(modes).collect();
+        assert_eq!(flexural.len(), modes, "the replay found fewer flexural modes than the page draws");
         let replay = json!({
             "slenderness": 8, "elements": case["elements"],
             "modes": flexural.iter().map(|m| json!({"frequency": m.frequency, "uz": m.displacements.iter().map(|d| d.uz).collect::<Vec<_>>()})).collect::<Vec<_>>(),
