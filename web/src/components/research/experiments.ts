@@ -260,7 +260,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     paperId: 'zheng-2014', path: '/research/benchmarks/zheng-2014',
-    name: 'Why the octet truss is stiff', hook: 'Two lattices of the same density, one six hundred times stiffer: struts that stretch against struts that bend.',
+    name: 'Why the octet truss is stiff', hook: 'Two lattices of the same density, one hundreds of times stiffer: struts that stretch against struts that bend.',
     thumbnail: 'research-thumbs/zheng-2014.svg', thumbnailAlt: 'Block of octet-truss cells, struts that carry the vertical load in red', thumbnailQuery: '',
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/benchmarks/zheng-2014',
   },

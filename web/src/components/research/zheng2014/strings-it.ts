@@ -11,7 +11,7 @@ export const it: Strings = {
   octetTruss: "Octet incernierato",
   kelvinTruss: "Kelvin incernierato",
   findingTitle: "Che cosa è risultato",
-  findingText: "L’octet resta rigido con nodi a cerniera, e i nodi rigidi aggiungono solo lo 0,04 % di rigidezza: le sue aste si allungano. Il suo modulo cresce come ρ̄^1,0009 e E/(Eₛρ̄) tende a 0,1113 al crescere del blocco, contro l’1/9 di Deshpande, Fleck e Ashby. Il reticolo di Kelvin è un meccanismo con le cerniere, il suo modulo cresce come ρ̄^1,998, e raddoppiare il momento d’inerzia delle aste a parità di area ne raddoppia la rigidezza mentre quella dell’octet non si muove: le sue aste si inflettono. A circa lo 0,1 % di densità l’octet è circa seicento volte più rigido.",
+  findingText: "L’octet resta rigido con nodi a cerniera, e i nodi rigidi aggiungono solo lo 0,04 % di rigidezza: le sue aste si allungano. Il suo modulo cresce come ρ̄^1,0009 e E/(Eₛρ̄) tende a 0,1113 al crescere del blocco, contro l’1/9 di Deshpande, Fleck e Ashby. Il reticolo di Kelvin è un meccanismo con le cerniere, il suo modulo cresce come ρ̄^1,998, e raddoppiare il momento d’inerzia delle aste a parità di area ne raddoppia la rigidezza mentre quella dell’octet non si muove: le sue aste si inflettono. A circa lo 0,1 % di densità l’octet è circa 240 volte più rigido.",
   checksTitle: "Verifiche",
   checksText: "Le scrive il test nativo del motore.",
   check: "Verifica",
