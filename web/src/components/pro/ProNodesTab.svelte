@@ -85,6 +85,7 @@
 
   function addEmptyRow() {
     rows = [...rows, { id: null, x: '', y: '', z: '', name: '' }];
+    batches.reach(rows.length - 1);
   }
 
   function commitRow(idx: number) {
@@ -208,7 +209,7 @@
   }
 
   /* Rows drawn in batches (`progressive-rows.svelte.ts`); a node selected in the model is drawn first. */
-  const batches = progressiveRows(() => rows);
+  const batches = progressiveRows(() => rows, undefined, undefined, 300);
   // Listen for node selection from viewport → highlight row
   $effect(() => {
     if (uiStore.selectedNodes.size === 1) {
@@ -297,7 +298,9 @@
         </tr>
       </thead>
       <tbody>
-        {#each batches.rows as row, idx}
+        {#if batches.before}<tr use:batches.top aria-hidden="true"><td colspan="6"></td></tr>{/if}
+        {#each batches.rows as row, at (batches.offset + at)}
+          {@const idx = batches.offset + at}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <tr
             class:selected={selectedRowIdx === idx}
@@ -352,6 +355,7 @@
             </td>
           </tr>
         {/each}
+        {#if batches.after}<tr use:batches.end aria-hidden="true"><td colspan="6"></td></tr>{/if}
         {#if rows.length === 0}
           <tr>
             <td colspan="6" class="pro-empty">{t('pro.emptyNodes')}</td>
