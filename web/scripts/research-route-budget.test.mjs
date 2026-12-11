@@ -76,6 +76,14 @@ test('a route over its absolute ceiling is named; at the ceiling it is not', () 
   assert.deepEqual(overCeilings({ '/en/': 100, '/app/pro': 200 }, { '/en/': 100, '/app/pro': 199 }), [{ route: '/app/pro', bytes: 200, ceiling: 199 }]);
   assert.throws(() => overCeilings({ '/en/': 100 }, {}), /missing or invalid ceiling/);
 });
+test('the ceiling check builds the site with the heap the build itself is given', () => {
+  const heap = /NODE_OPTIONS=(--max-old-space-size=\d+) vite build/.exec(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts['build:only'])[1];
+  const step = /- name: Measure against the ceilings\n([\s\S]*?)\n      - /.exec(readFileSync(new URL('../../.github/workflows/route-size.yml', import.meta.url), 'utf8'))[1];
+  assert.match(step, /check-research-route-size\.mjs --ceiling/);
+  assert.ok(step.includes(`        env:\n          NODE_OPTIONS: ${heap}\n`));
+  const target = /^check\.web\.route-size:\n(.*)$/m.exec(readFileSync(new URL('../../Makefile', import.meta.url), 'utf8'))[1];
+  assert.ok(target.includes(`NODE_OPTIONS=${heap} node scripts/check-research-route-size.mjs --ceiling`));
+});
 test('the shipped ceilings cover every measured route', () => {
   const { routes } = JSON.parse(readFileSync(new URL('./route-size-ceilings.json', import.meta.url), 'utf8'));
   assert.deepEqual(Object.keys(routes).sort(), ['/app/basic', '/app/education', '/app/pro', '/en/', '/en/research/', '/en/tools/', '/en/tools/beam-frame/', '/en/tools/continuous-beam/', '/en/tools/mohr-2d/', '/en/tools/simply-supported-beam/', '/es/', '/pt/']);

@@ -455,7 +455,7 @@ check.web.translations:
 # The landing and /app footprints against their absolute ceilings (web/scripts/route-size-ceilings.json);
 # the weekly Route size workflow runs the same check on main. Needs make web.deps.
 check.web.route-size:
-	$(NIX_RUN) bash -c "cd web && node scripts/check-research-route-size.mjs --ceiling scripts/route-size-ceilings.json"
+	$(NIX_RUN) bash -c "cd web && NODE_OPTIONS=--max-old-space-size=8192 node scripts/check-research-route-size.mjs --ceiling scripts/route-size-ceilings.json"
 
 # The results snapshot gate (#716, testing/docs/PROVENANCE.md): the reference corpus solved
 # through the app's path and compared with web/results-snapshots/. Needs make wasm and web.deps.
