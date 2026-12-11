@@ -83,7 +83,7 @@ test.describe('@smoke Stabileo AI shows the model going up, or loads it whole', 
     expect(await modelCounts(page)).toEqual({ elements, quads });
     await page.getByTestId('ai-apply').click();
     // Apply solves the building, slabs meshed: some 13 s alone in a headless browser, longer beside other workers.
-    await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.getByTestId('ai-apply')).toHaveCount(0, { timeout: 60_000 }); // slow-ok: Apply solves the drafted building with its slabs meshed, about 13 s alone in headless Chromium.
   });
 
   test('not watching: Loading the model while the AI works, then the building at once; the choice is kept', async ({ pro: page }) => {

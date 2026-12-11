@@ -26,7 +26,7 @@ function toolUseStream(name: string, input: unknown): string {
 
 const FOOTBRIDGE = { span_m: 20, width_m: 2.5, interpretation: 'A 20 m steel footbridge, 2.5 m wide.' };
 
-test.describe('@smoke A footbridge from the AI', () => {
+test.describe('@slow A footbridge from the AI', () => {
   test('the draft states its deck and loads, and once applied the review reads its sag and its first vertical frequency', async ({ pro: page }) => {
     await page.route(/^https:\/\/api\.anthropic\.com\/|^http:\/\/(127\.0\.0\.1|localhost):4040\//, async (route) => {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });

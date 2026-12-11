@@ -1,4 +1,5 @@
 import type { Fragment } from '../model/edit/fragment';
+import { is3DWorkspace } from '../utils/workspace';
 
 /** Lines and outlines to draw, enough for the ghost: node positions, members by their ends, shells by their corners. */
 export interface PreviewGeometry {
@@ -159,7 +160,7 @@ export function previewOf(tool: string | undefined, input: unknown): PreviewGeom
   if (!o) return null;
   if (tool === 'create_building') return gridBuilding(o);
   if (tool === 'create_building_on_plan') return planBuilding(o);
-  if (tool === 'create_model' && (o.analysisMode === '3d' || o.analysis_mode === '3d' || list(o.nodes).some((n) => num(obj(n)?.z)))) return freeModel(o);
+  if (tool === 'create_model' && (is3DWorkspace(String(o.analysisMode ?? o.analysis_mode ?? '')) || list(o.nodes).some((n) => num(obj(n)?.z)))) return freeModel(o);
   return null;
 }
 

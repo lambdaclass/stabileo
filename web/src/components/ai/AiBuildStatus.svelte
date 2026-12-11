@@ -64,10 +64,10 @@
     max-width: min(560px, calc(100vw - 32px));
     padding: 10px 14px;
     border-radius: 10px;
-    border: 1px solid var(--st-border, rgba(255, 255, 255, 0.12));
-    background: var(--st-surface-2, rgba(14, 22, 32, 0.94));
-    color: var(--st-text, #e8eef4);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--st-hair-strong);
+    background: var(--st-surface-2);
+    color: var(--st-text);
+    box-shadow: 0 8px 28px color-mix(in srgb, var(--st-bg) 60%, transparent);
     font-size: 13px;
     pointer-events: auto;
   }
@@ -76,27 +76,27 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    border: 2px solid rgba(78, 205, 196, 0.25);
-    border-top-color: #4ecdc4;
+    border: 2px solid color-mix(in srgb, var(--st-info) 25%, transparent);
+    border-top-color: var(--st-info);
     animation: spin 0.8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
   .body { flex: 1; min-width: 0; }
   .title { font-weight: 600; display: flex; gap: 8px; align-items: baseline; }
-  .secs { font-weight: 400; color: var(--st-text-2, #9fb0bf); font-variant-numeric: tabular-nums; }
-  .sub { margin-top: 3px; color: var(--st-text-2, #9fb0bf); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-  .bar { margin-top: 6px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-  .fill { height: 100%; background: #4ecdc4; transition: width 40ms linear; }
+  .secs { font-weight: 400; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
+  .sub { margin-top: 3px; color: var(--st-text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .bar { margin-top: 6px; height: 4px; border-radius: 2px; background: var(--st-hair); overflow: hidden; }
+  .fill { height: 100%; background: var(--st-info); transition: width 40ms linear; }
   .skip {
     flex: none;
     padding: 5px 10px;
     border-radius: 6px;
-    border: 1px solid rgba(78, 205, 196, 0.4);
-    background: rgba(78, 205, 196, 0.12);
-    color: #4ecdc4;
+    border: 1px solid var(--st-hair-strong);
+    background: var(--st-surface-3);
+    color: var(--st-text);
     font-size: 12px;
     cursor: pointer;
   }
-  .skip:hover { background: rgba(78, 205, 196, 0.22); }
+  .skip:hover { background: var(--st-hair-strong); }
   @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 </style>

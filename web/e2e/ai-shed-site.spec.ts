@@ -31,7 +31,7 @@ const SHED = {
   interpretation: 'A 12 m shed in Neuquén, three frames 5 m apart.',
 };
 
-test.describe('@smoke A shed the AI loads where it stands', () => {
+test.describe('@slow A shed the AI loads where it stands', () => {
   test('the draft names the place, its wind and earthquake, and once applied the review says what lateral loads it carries', async ({ pro: page }) => {
     await page.route(/^https:\/\/api\.anthropic\.com\/|^http:\/\/(127\.0\.0\.1|localhost):4040\//, async (route) => {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(route) });
