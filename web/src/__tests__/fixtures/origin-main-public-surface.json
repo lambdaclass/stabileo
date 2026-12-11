@@ -73,6 +73,7 @@
     "/research/benchmarks/schek-1974",
     "/research/benchmarks/shell-obstacle-course",
     "/research/benchmarks/smeby-der-kiureghian-1985",
+    "/research/benchmarks/strogatz-2005",
     "/research/benchmarks/timoshenko-1921",
     "/research/benchmarks/turner-1956",
     "/research/benchmarks/wang-der-kiureghian-2014",
@@ -211,7 +212,8 @@
     "/research/benchmarks/zheng-2014",
     "/research/benchmarks/schek-1974",
     "/research/benchmarks/michell-1904",
-    "/research/benchmarks/gilbert-2003"
+    "/research/benchmarks/gilbert-2003",
+    "/research/benchmarks/strogatz-2005"
   ],
   "researchLocales": {
     "/research": [
@@ -682,6 +684,16 @@
       "zh"
     ],
     "/research/benchmarks/gilbert-2003": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/strogatz-2005": [
       "en",
       "es",
       "pt",
