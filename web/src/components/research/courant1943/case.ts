@@ -42,7 +42,7 @@ export async function solve(aspect: number, levels = LEVELS.map((_, i) => i)): P
   await engine.initSolver();
   const { j: jExact } = exact(aspect);
   return levels.map((level) => {
-    const field = engine.analyzeSectionTorsionField({ geometry: geometry(aspect), maxArea: LEVELS[level] * WIDTH * WIDTH });
+    const field = engine.analyzeSectionTorsionField({ geometry: geometry(aspect), maxArea: LEVELS[level] * aspect * WIDTH * WIDTH });
     if (!Number.isFinite(field.j) || !field.triangles.length) throw new Error('torsion solve failed');
     return { level, triangles: field.triangles.length, j: field.j, error: (jExact - field.j) / jExact, tauMax: field.tauMax, field };
   });

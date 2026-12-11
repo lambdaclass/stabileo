@@ -16,7 +16,7 @@ export const ja: Strings = {
   observed: "実測値",
   tolerance: "許容値",
   checkNames: {
-    "count": "s と m、または 3j − b − 6 = m − s が計数と合わない回転角（150°、140°、160°）",
+    "count": "s と m が計数と合わない回転角（150°、140°、160°）",
     "engine-kinematics": "エンジンの運動学解析が別の数の機構を数える回転角",
     "solver": "機構があるのにソルバーが解く、またはないのに拒否する回転角",
     "self-stress": "零空間から求めた自己つり合い応力と閉形解",

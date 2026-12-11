@@ -20,8 +20,8 @@ test('the app’s own section solver gives J below the exact value on every mesh
   const errors = page.getByTestId('levels').locator('tbody tr td:nth-child(4)');
   await expect(errors).toHaveText(['7.744 %', '1.811 %', '0.702 %', '0.172 %', '0.043 %']);
   await page.locator('.courant').getByRole('radio', { name: '4 : 1' }).click();
-  await expect(errors).toHaveText(['3.820 %', '0.890 %', '0.337 %', '0.084 %', '0.021 %']);
-  await expect(page.getByTestId('tau')).toHaveText('97.55 mm');
+  await expect(errors).toHaveText(['13.127 %', '3.820 %', '1.404 %', '0.337 %', '0.084 %']);
+  await expect(page.getByTestId('tau')).toHaveText('95.48 mm');
   const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Open in Stabileo', exact: true }).click();
   const popup = await popupPromise;

@@ -2,7 +2,7 @@
   "checks": [
     {
       "id": "count",
-      "metric": "twists (150, 140 and 160 degrees) whose s and m from the rank differ from 1, 0 and 0, or break dof - b = m - s",
+      "metric": "twists (150, 140 and 160 degrees) whose s and m from the rank differ from 1, 0 and 0",
       "observed": 0.0,
       "passed": true,
       "tolerance": 0.0

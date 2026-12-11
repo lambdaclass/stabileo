@@ -132,7 +132,7 @@
       <p class="source" aria-live="polite" data-testid="source">{busy ? shared.liveSource : `${shared.liveSource} · ${verdict}`}</p>
       <StabileoViewer plane="plan" editorButton={false} {xy} {cells} cellSize={2} values={values ?? frame.bars.map(() => 0)} displayMode={values ? 'field' : 'geometry'} {displacement} deformScale={1}
         perCell={true} range={{ min: -peak, max: peak }} colourMap="diverging" lineWidth={4}
-        title={showStress && c.selfStress ? t.selfStress : mode ? t.mechanismTitle : t.axial} unit={showStress || mode ? '' : 'kN'}
+        title={showStress && c.selfStress ? t.selfStress : mode ? t.mechanismTitle : t.axial} unit={(showStress && c.selfStress) || mode ? '' : 'kN'}
         {view} height="clamp(12rem, 30dvh, 17rem)" ariaLabel={t.alt} />
       <div class="frames">
         <Segmented label={t.frame} options={FRAMES.map((id) => ({ id, label: t.frames[id] }))} bind:value={frameKey} onchange={() => pick(frameKey as FrameId)} />
