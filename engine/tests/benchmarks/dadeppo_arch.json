@@ -667,7 +667,7 @@
       "constraints": [],
       "connectors": {}
     },
-    "maxSteps": 400,
+    "maxSteps": 800,
     "maxIter": 40,
     "tolerance": 1e-08,
     "initialDs": 0.05,

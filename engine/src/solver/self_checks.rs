@@ -231,6 +231,74 @@ impl ModalChecks {
     }
 }
 
+fn dense_product(a: &[f64], x: &[f64], n: usize) -> Vec<f64> {
+    (0..n).map(|i| a[i * n..(i + 1) * n].iter().zip(x).map(|(a, x)| a * x).sum()).collect()
+}
+
+fn dense_absolute_product(a: &[f64], x: &[f64], n: usize) -> Vec<f64> {
+    (0..n).map(|i| a[i * n..(i + 1) * n].iter().zip(x).map(|(a, x)| a.abs() * x).sum()).collect()
+}
+
+fn sparse_absolute_product(a: &crate::linalg::CscMatrix, x: &[f64]) -> Vec<f64> {
+    let mut y = vec![0.0; a.n];
+    for j in 0..a.n {
+        for p in a.col_ptr[j]..a.col_ptr[j + 1] {
+            let (i, v) = (a.row_idx[p], a.values[p].abs());
+            y[i] += v * x[j];
+            if i != j { y[j] += v * x[i]; }
+        }
+    }
+    y
+}
+
+pub(super) fn check_dense_eigen(
+    k: &[f64],
+    m: &[f64],
+    n: usize,
+    eigen: &crate::linalg::EigenResult,
+) -> Result<Vec<StructuredDiagnostic>, String> {
+    if eigen.vectors.len() != n * eigen.values.len() {
+        return Err("REFUSE: self-check modal_basis: malformed eigenvector matrix".into());
+    }
+    let mut checks = ModalChecks::default();
+    checks.scales = energy_scale(&(0..n).map(|i| k[i * n + i]).collect::<Vec<_>>());
+    checks.stiffness = ProductBound::dense(k, n, &checks.scales);
+    checks.mass = ProductBound::dense(m, n, &checks.scales);
+    let nk = eigen.values.len();
+    for (j, &lambda) in eigen.values.iter().enumerate() {
+        let phi: Vec<f64> = (0..n).map(|i| eigen.vectors[i * nk + j]).collect();
+        let m_phi = dense_product(m, &phi, n);
+        let abs_phi: Vec<f64> = phi.iter().map(|v| v.abs()).collect();
+        let abs_m_phi = dense_absolute_product(m, &abs_phi, n);
+        checks.check(&phi, lambda, &dense_product(k, &phi, n), &m_phi, &abs_m_phi)?;
+    }
+    Ok(checks.diagnostics)
+}
+
+pub(super) fn check_sparse_eigen(
+    k: &crate::linalg::CscMatrix,
+    m: &crate::linalg::CscMatrix,
+    eigen: &crate::linalg::EigenResult,
+) -> Result<Vec<StructuredDiagnostic>, String> {
+    let n = k.n;
+    if m.n != n || eigen.vectors.len() != n * eigen.values.len() {
+        return Err("REFUSE: self-check modal_basis: malformed eigenvector matrix".into());
+    }
+    let mut checks = ModalChecks::default();
+    checks.scales = energy_scale(&k.diagonal());
+    checks.stiffness = ProductBound::sparse(k, &checks.scales);
+    checks.mass = ProductBound::sparse(m, &checks.scales);
+    let nk = eigen.values.len();
+    for (j, &lambda) in eigen.values.iter().enumerate() {
+        let phi: Vec<f64> = (0..n).map(|i| eigen.vectors[i * nk + j]).collect();
+        let m_phi = m.sym_mat_vec(&phi);
+        let abs_phi: Vec<f64> = phi.iter().map(|v| v.abs()).collect();
+        let abs_m_phi = sparse_absolute_product(m, &abs_phi);
+        checks.check(&phi, lambda, &k.sym_mat_vec(&phi), &m_phi, &abs_m_phi)?;
+    }
+    Ok(checks.diagnostics)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -511,6 +579,23 @@ mod tests {
         let mut checks = ModalChecks::default();
         checks.check(&[1.0,0.0], 1.0, &[1e308,0.0], &[1e308,0.0], &[1e308,0.0]).unwrap();
         assert!(checks.check(&[f64::NAN,1.0], 1.0, &[0.0,1.0], &[0.0,1.0], &[0.0,1.0]).is_err());
+    }
+
+    #[test]
+    fn issue_759_consumer_eigen_checks_reject_duplicate_dense_and_sparse_modes() {
+        let identity = [1.0, 0.0, 0.0, 1.0];
+        let valid = crate::linalg::EigenResult { values: vec![1.0, 1.0], vectors: vec![1.0, 0.0, 0.0, 1.0] };
+        let diagnostics = check_dense_eigen(&identity, &identity, 2, &valid).unwrap();
+        assert_eq!(diagnostics.len(), 4);
+        assert!(diagnostics.iter().all(|d| d.severity == Severity::Info));
+        let duplicate = crate::linalg::EigenResult { values: vec![1.0, 1.0], vectors: vec![1.0, 0.5, 0.5, 0.0] };
+        let error = check_dense_eigen(&identity, &identity, 2, &duplicate).unwrap_err();
+        assert!(error.contains("modal_orthogonality"), "{error}");
+
+        let sparse = crate::linalg::CscMatrix::from_triplets(2, &[0, 1], &[0, 1], &[1.0, 1.0]);
+        assert_eq!(check_sparse_eigen(&sparse, &sparse, &valid).unwrap().len(), 4);
+        let error = check_sparse_eigen(&sparse, &sparse, &duplicate).unwrap_err();
+        assert!(error.contains("modal_orthogonality"), "{error}");
     }
 }
 

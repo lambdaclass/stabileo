@@ -47,13 +47,13 @@ fn arc_runs(input: &ArcLengthInput) -> [ArcLengthResult; 2] {
 
 #[test]
 fn accepted_steps_stay_on_the_requested_sphere() {
-    let input = two_bar(2.0, 0.01, 3.0, 2, 20);
+    let input = two_bar(2.0, 0.01, 8.0, 2, 20);
     for result in arc_runs(&input) {
         assert!(!result.steps.is_empty());
         let (mut previous_u, mut previous_load) = (0.0, 0.0);
         for step in &result.steps {
-            let radius =
-                (step.control_displacement - previous_u).hypot(step.load_factor - previous_load);
+            let radius = ((step.control_displacement - previous_u) / result.displacement_scale)
+                .hypot(step.load_factor - previous_load);
             assert!(
                 (radius / input.initial_ds - 1.0).abs() <= input.tolerance,
                 "radius {radius}"
@@ -64,13 +64,13 @@ fn accepted_steps_stay_on_the_requested_sphere() {
         assert!(!result.converged && result.steps.len() == 1);
     }
     let mut retry = input;
-    retry.min_ds *= 0.5;
+    retry.min_ds *= 0.25;
     for result in arc_runs(&retry) {
         assert!(result.converged);
         assert_eq!(result.steps.len(), retry.max_steps);
         let first = &result.steps[0];
         let second = &result.steps[1];
-        let radius = (second.control_displacement - first.control_displacement)
+        let radius = ((second.control_displacement - first.control_displacement) / result.displacement_scale)
             .hypot(second.load_factor - first.load_factor);
         assert!(
             (radius / retry.min_ds - 1.0).abs() <= retry.tolerance,
@@ -81,7 +81,8 @@ fn accepted_steps_stay_on_the_requested_sphere() {
 
 #[test]
 fn path_follows_the_fold_without_retracing() {
-    let mut input = two_bar(1.0, 0.01, 0.25, 9, 20);
+    let mut input = two_bar(1.0, 0.01, 3.0, 15, 20);
+    input.min_ds = 0.1;
     let SolverLoad::Nodal(load) = &mut input.solver.loads[0] else {
         unreachable!()
     };
@@ -96,15 +97,21 @@ fn path_follows_the_fold_without_retracing() {
                 index + 2
             );
         }
-        assert!(result.steps[8].load_factor < result.steps[7].load_factor);
+        let descent = &result.steps[result.steps.len() - 2..];
+        assert!(descent[1].load_factor < descent[0].load_factor);
     }
 }
 
 #[test]
 fn failed_trial_returns_the_exact_accepted_state() {
-    let input = two_bar(0.5, 0.001, 0.25, 5, 3);
+    let mut input = two_bar(1.0, 0.01, 3.0, 14, 20);
+    let SolverLoad::Nodal(load) = &mut input.solver.loads[0] else {
+        unreachable!()
+    };
+    load.fz = -0.1;
     for result in arc_runs(&input) {
         assert!(!result.converged);
+        assert!(!result.steps.is_empty());
         let last = result.steps.last().unwrap();
         assert_eq!(result.final_load_factor, last.load_factor);
         assert_eq!(
@@ -615,7 +622,7 @@ fn review_round_two_displacement_control_recovers_the_scaled_exact_resultant() {
 
 #[test]
 fn review_round_two_public_arc_rejects_a_backwards_corrector() {
-    let mut input = two_bar(0.5, 0.01, 0.375, 1, 30);
+    let mut input = two_bar(2.0, 0.01, 8.0, 1, 20);
     let first = arc_runs(&input);
     input.max_steps = 2;
     for (first, fixed) in first.iter().zip(arc_runs(&input)) {
@@ -627,7 +634,7 @@ fn review_round_two_public_arc_rejects_a_backwards_corrector() {
         assert_eq!(fixed.results.displacements[1].uz, first.steps[0].control_displacement);
     }
 
-    input.min_ds = 0.1875;
+    input.min_ds = 2.0;
     for (first, retried) in first.iter().zip(arc_runs(&input)) {
         assert!(retried.converged);
         assert_eq!(retried.steps.len(), 2);
@@ -637,7 +644,7 @@ fn review_round_two_public_arc_rejects_a_backwards_corrector() {
         let du = b.control_displacement - a.control_displacement;
         let dl = b.load_factor - a.load_factor;
         assert!(a.control_displacement * du + a.load_factor * dl > 0.0);
-        assert!((du.hypot(dl) / input.min_ds - 1.0).abs() <= input.tolerance);
+        assert!(((du / retried.displacement_scale).hypot(dl) / input.min_ds - 1.0).abs() <= input.tolerance);
     }
 }
 

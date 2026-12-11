@@ -683,7 +683,7 @@ fn issue_761_path_correctors_keep_relative_equilibrium_under_rescaling() {
                 .unwrap()
                 .converged
         );
-        let ds = units.force.hypot(axial * units.length) / 10.0;
+        let ds = 0.1 * std::f64::consts::SQRT_2;
         let arc = ArcLengthInput {
             solver: s,
             max_steps: 1,
@@ -697,6 +697,40 @@ fn issue_761_path_correctors_keep_relative_equilibrium_under_rescaling() {
         let r = arc_length::solve_arc_length(&arc).unwrap();
         assert!(r.converged);
         crate::common::assert_close(r.final_load_factor, 0.1, 1e-10, "arc length load factor");
+    }
+}
+
+#[test]
+fn arc_length_path_is_invariant_under_unit_changes() {
+    use dedaliano_engine::solver::arc_length::{self, ArcLengthInput};
+    let input = |solver| ArcLengthInput {
+        solver,
+        max_steps: 8,
+        max_iter: 60,
+        tolerance: 1e-10,
+        initial_ds: 0.1,
+        min_ds: 1e-8,
+        max_ds: 0.2,
+        target_iter: 4,
+    };
+    let expected = arc_length::solve_arc_length(&input(cantilever())).unwrap();
+    assert!(expected.converged && expected.steps.len() > 1);
+    for units in [
+        Units::froude(0.001, 1e-6),
+        Units::froude(1000.0, 1e6),
+    ] {
+        let actual = arc_length::solve_arc_length(&input(scale_2d(&cantilever(), &units))).unwrap();
+        assert!(actual.converged);
+        assert_eq!(actual.steps.len(), expected.steps.len());
+        for (a, e) in actual.steps.iter().zip(&expected.steps) {
+            crate::common::assert_close(a.load_factor, e.load_factor, 1e-8, "arc-length load factor under unit change");
+            assert_eq!(a.displacements.len(), e.displacements.len());
+            for (a, e) in a.displacements.iter().zip(&e.displacements) {
+                crate::common::assert_close(a.ux / units.length, e.ux, 1e-7, "arc-length ux under unit change");
+                crate::common::assert_close(a.uz / units.length, e.uz, 1e-7, "arc-length uz under unit change");
+                crate::common::assert_close(a.ry, e.ry, 1e-7, "arc-length rotation under unit change");
+            }
+        }
     }
 }
 
@@ -889,9 +923,7 @@ fn issue_761_rotated_resolved_arc_length_and_displacement_control_refusal() {
     {
         let solver: SolverInput = serde_json::from_value(case["solver"].clone()).unwrap();
         let expected = case["expectedAxialDisplacement"].as_f64().unwrap();
-        let length = solver.nodes["2"].x.hypot(solver.nodes["2"].z);
-        let force = expected * 1000.0 * solver.materials["1"].e * solver.sections["1"].a / length;
-        let ds = force.hypot(expected) / 10.0;
+        let ds = 0.1 * std::f64::consts::SQRT_2;
         let input = ArcLengthInput {
             solver: solver.clone(),
             max_steps: 1,
@@ -2011,14 +2043,17 @@ mod r2 {
             .iter()
             .map(|basis| {
                 let displacement = d.iter().find(|d| d["nodeId"] == basis["nodeId"]).unwrap();
-                ["ux", "uz", "ry"]
+                let translation = ["ux", "uz"]
                     .iter()
                     .map(|key| basis[*key].as_f64().unwrap() * displacement[*key].as_f64().unwrap())
-                    .sum::<f64>()
-                    .powi(2)
+                    .sum::<f64>();
+                let rotation = l0 / 2.0 * basis["ry"].as_f64().unwrap() * displacement["ry"].as_f64().unwrap();
+                translation.powi(2) + rotation.powi(2)
             })
             .sum::<f64>();
-        let arc_squared = free_norm_squared + factor * factor * get("forceNormSquared");
+        let scale = result["displacementScale"].as_f64().unwrap();
+        assert!(scale > 0.0);
+        let arc_squared = free_norm_squared / (scale * scale) + factor * factor;
         let ds_squared = get("ds").powi(2);
         assert!(ds_squared.is_finite() && ds_squared > 0.0);
         assert!(
@@ -2307,7 +2342,7 @@ mod r3 {
                 )
                 .displacements;
                 calls.push(serde_json::json!({"api":"solve_corotational_2d","input":s,"maxIter":60,"converged":true,"expectedDisplacements":expected}));
-                let ds = factor * 0.1;
+                let ds = 0.1 * std::f64::consts::SQRT_2;
                 calls.push(serde_json::json!({"api":"solve_arc_length","input":arc(s.clone(),ds),"converged":true,"nonzeroTip":true}));
                 let target = expected.iter().find(|d| d.node_id == 2).unwrap().ux;
                 calls.push(serde_json::json!({"api":"solve_displacement_control","input":DisplacementControlInput { solver:s, control_node:2, control_dof:0, target_displacement:target, n_steps:1, max_iter:60, tolerance:1e-10 },"converged":true,"nonzeroTip":true,"expectedControl":target}));
@@ -2525,7 +2560,7 @@ mod r3 {
                     calls.push(serde_json::json!({"api":api,"input":input,"maxIter":60,"converged":true,"settlementResponse":true,"settlementReaction":{"rx":reaction[0],"rz":reaction[1]}}));
                 }
                 let imposed = iso.apply_vec([1e-5, 0.0]);
-                calls.push(serde_json::json!({"api":"solve_arc_length","input":arc(solver.clone(),1e-6),"converged":true,"settlementResponse":true,"settlementControl":{"ux":imposed[0],"uz":imposed[1],"ry":-0.5e-5}}));
+                calls.push(serde_json::json!({"api":"solve_arc_length","input":arc(solver.clone(),2e-9*std::f64::consts::SQRT_2),"converged":true,"settlementResponse":true,"settlementControl":{"ux":imposed[0],"uz":imposed[1],"ry":-0.5e-5}}));
                 let length = base.nodes["2"].x;
                 let response = iso.apply_vec([
                     0.0,
@@ -2534,7 +2569,7 @@ mod r3 {
                 ]);
                 let mut free_tip = solver;
                 free_tip.supports.remove("2");
-                calls.push(serde_json::json!({"api":"solve_arc_length","input":arc(free_tip,1e-6),"converged":true,"settlementResponse":true,"settlementDisplacement":{"ux":response[0],"uz":response[1]}}));
+                calls.push(serde_json::json!({"api":"solve_arc_length","input":arc(free_tip,2e-9*std::f64::consts::SQRT_2),"converged":true,"settlementResponse":true,"settlementDisplacement":{"ux":response[0],"uz":response[1]}}));
             }
             for plane in Plane::ALL {
                 let mut spatial = embed_2d(&base, plane).unwrap();
@@ -2970,7 +3005,7 @@ mod r3 {
             for api in ["solve_2d", "solve_pdelta_2d", "solve_corotational_2d"] {
                 calls.push(serde_json::json!({"api":api,"input":s,"maxIter":60,"converged":true,"expectedDisplacements":expected}));
             }
-            calls.push(serde_json::json!({"api":"solve_arc_length","input":arc(s.clone(),dy*2.0f64.sqrt()),"converged":true,"expectedDisplacements":expected}));
+            calls.push(serde_json::json!({"api":"solve_arc_length","input":arc(s.clone(),std::f64::consts::SQRT_2),"converged":true,"expectedDisplacements":expected}));
             calls.push(serde_json::json!({"api":"solve_nonlinear_material_2d","input":{"solver":s,"materialModels":{},"sectionCapacities":{},"maxIter":30,"tolerance":1e-10,"nIncrements":1},"converged":true,"expectedDisplacements":expected}));
             let constrained = dedaliano_engine::solver::constraints::ConstrainedInput {
                 solver: s.clone(),
@@ -3284,7 +3319,8 @@ mod r5 {
                     calls.push(call);
                 }
                 calls.push(serde_json::json!({"api":"solve_displacement_control","input":DisplacementControlInput {solver:s.clone(),control_node:2,control_dof:0,target_displacement:sign / 100.0,n_steps:1,max_iter:30,tolerance:1e-10},"converged":true,"expectedDisplacements":expected2}));
-                let ds = 0.1;
+                let factor = 0.1 / (1.0f64 + 0.01f64.powi(2)).sqrt();
+                let ds = factor * std::f64::consts::SQRT_2;
                 let arc = ArcLengthInput {
                     solver: s.clone(),
                     max_steps: 1,
@@ -3295,7 +3331,6 @@ mod r5 {
                     max_ds: ds,
                     target_iter: 4,
                 };
-                let factor = ds / (1.0f64 + 0.01f64.powi(2)).sqrt();
                 calls.push(serde_json::json!({"api":"solve_arc_length","input":arc,"converged":true,"expectedDisplacements":[{"nodeId":2,"ux":sign * factor / 100.0,"uz":0.0,"ry":0.0}]}));
             }
         }

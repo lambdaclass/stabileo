@@ -1,8 +1,8 @@
 /// Arc-length (Riks) and displacement control solvers for tracing
 /// nonlinear equilibrium paths including limit points and snap-through.
 ///
-/// Crisfield spherical arc-length:
-///   ||Δu||² + Δλ² × ||f_ref||² = Δs²
+/// Crisfield spherical arc-length with displacement and load-factor terms
+/// normalized by the initial predictor's physical displacement norm.
 ///
 /// Reference: Crisfield, "Non-linear Finite Element Analysis of Solids
 ///            and Structures" Vol. 1, Ch. 9
@@ -16,7 +16,6 @@ use super::assembly::{self, InclinedFrame, InclinedTransformData2D};
 use super::corotational::{add_spring_contributions, assemble_corotational_public, assemble_corotational_triplets_2d};
 use super::constraints::{FreeConstraintSystem, MasterMotion};
 use super::linear::SPARSE_THRESHOLD;
-use super::path_following::vec_norm;
 use super::sparse_tangent::{
     cached_symbolic, tangent_free_sparse, tangent_free_sparse_triplets, SparseSymbolicCache,
 };
@@ -36,13 +35,13 @@ pub struct ArcLengthInput {
     /// Convergence tolerance
     #[serde(default = "default_tol")]
     pub tolerance: f64,
-    /// Initial arc-length increment
+    /// Initial increment in the predictor-normalized arc-length metric
     #[serde(default = "default_initial_ds")]
     pub initial_ds: f64,
-    /// Minimum arc-length
+    /// Minimum increment in the predictor-normalized arc-length metric
     #[serde(default = "default_min_ds")]
     pub min_ds: f64,
-    /// Maximum arc-length
+    /// Maximum increment in the predictor-normalized arc-length metric
     #[serde(default = "default_max_ds")]
     pub max_ds: f64,
     /// Target N-R iterations per step (for adaptive Δs)
@@ -105,6 +104,9 @@ pub struct ArcLengthResult {
     pub final_load_factor: f64,
     pub converged: bool,
     pub total_iterations: usize,
+    /// Initial free-predictor norm, or the prescribed-support norm if that response is zero.
+    #[serde(default)]
+    pub displacement_scale: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rejected_iterations: Option<usize>,
 }

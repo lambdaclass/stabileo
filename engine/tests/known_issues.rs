@@ -636,6 +636,7 @@ fn advanced_3d_and_bundles_keep_conditioning() {
         assert_eq!(ids(&harmonic.structured_diagnostics).contains(&"MD-ORTHOGONALITY".into()), harmonic.method.superposes_modes());
         let guyan = guyan_reduce_3d(&GuyanInput3D { solver: solver.clone(), boundary_nodes: vec![5] }).unwrap();
         let cb = craig_bampton_3d(&CraigBamptonInput3D { solver: solver.clone(), densities: densities.clone(), boundary_nodes: vec![5], n_modes: 2 }).unwrap();
+        assert!(cb.structured_diagnostics.iter().any(|d| d.phase.as_deref().is_some_and(|p| p.starts_with("self_check:modal_orthogonality:"))));
         let th: TimeHistoryInput3D = serde_json::from_value(serde_json::json!({
             "solver": solver, "densities": densities, "timeStep": 0.01, "nSteps": 2
         })).unwrap();

@@ -818,6 +818,17 @@ fn resolve_unbounded_frequencies(
     Ok((result, (a0, a1)))
 }
 
+fn positive_finite_modes(eigen: &EigenResult, n: usize) -> EigenResult {
+    let nk = eigen.values.len();
+    let keep: Vec<usize> = eigen.values.iter().enumerate()
+        .filter_map(|(j, &lambda)| (lambda.is_finite() && lambda > 1e-10).then_some(j))
+        .collect();
+    EigenResult {
+        values: keep.iter().map(|&j| eigen.values[j]).collect(),
+        vectors: (0..n).flat_map(|i| keep.iter().map(move |&j| eigen.vectors[i * nk + j])).collect(),
+    }
+}
+
 /// Modal superposition harmonic solver (dense eigensolve).
 fn solve_harmonic_modal(
     k: &[f64], m: &[f64], f: &[f64], n: usize,
@@ -828,6 +839,7 @@ fn solve_harmonic_modal(
 
     let n_modes = 100.min(n / 2).max(2);
     let eigen = lanczos_generalized_eigen(k, m, n, n_modes, 0.0)?;
+    let modal_diagnostics = super::self_checks::check_dense_eigen(k, m, n, &positive_finite_modes(&eigen, n)).ok()?;
     let dense_times = |a: &[f64], x: &[f64]| -> Vec<f64> {
         (0..n).map(|i| dot(&a[i * n..(i + 1) * n], x)).collect()
     };
@@ -839,6 +851,7 @@ fn solve_harmonic_modal(
         k_spd.then(|| back_solve(&l, &forward_solve(&l, b, n), n))
     };
     let mut sweep = harmonic_modal_from_eigen(&eigen, &m_times, &k_times, &k_solve, f, n, frequencies, damping_ratio, target)?;
+    sweep.result.structured_diagnostics.extend(modal_diagnostics);
     crate::known_issues::attach(&mut sweep.result.structured_diagnostics, crate::known_issues::dense_factor_conditioning(k, n, k_spd.then_some(l.as_slice())).into_iter().collect());
     Some(sweep)
 }
@@ -854,6 +867,7 @@ fn solve_harmonic_modal_sparse(
 
     let n_modes = 100.min(n / 2).max(2);
     let eigen = lanczos_generalized_eigen_sparse(k_csc, m, n_modes, 0.0)?;
+    let modal_diagnostics = super::self_checks::check_sparse_eigen(k_csc, m, &positive_finite_modes(&eigen, n)).ok()?;
     let m_times = |x: &[f64]| m.sym_mat_vec(x);
     let k_times = |x: &[f64]| k_csc.sym_mat_vec(x);
     let sym = std::rc::Rc::new(symbolic_cholesky(k_csc));
@@ -862,6 +876,7 @@ fn solve_harmonic_modal_sparse(
         factor.as_ref().map(|fac| sparse_cholesky_solve(fac, b))
     };
     let mut sweep = harmonic_modal_from_eigen(&eigen, &m_times, &k_times, &k_solve, f, n, frequencies, damping_ratio, target)?;
+    sweep.result.structured_diagnostics.extend(modal_diagnostics);
     crate::known_issues::attach(&mut sweep.result.structured_diagnostics, crate::known_issues::sparse_factor_conditioning(k_csc, factor.as_ref()).into_iter().collect());
     Some(sweep)
 }
@@ -1303,6 +1318,38 @@ mod tests {
         let (r, _) = resolve_unbounded_frequencies(sweep, || (k.clone(), m.clone()), &vec![0.0; n], n, &[(2, 1.0)], None).unwrap();
         assert_eq!(r.direct_frequencies, vec![3.0]);
         assert!(r.response_points.iter().all(|p| p.amplitude == 0.0));
+    }
+
+    #[test]
+    fn basis_checks_skip_nonphysical_modes_without_losing_vector_layout() {
+        let eigen = EigenResult {
+            values: vec![1.0, f64::INFINITY, 0.0, 2.0],
+            vectors: (1..=12).map(|v| v as f64).collect(),
+        };
+        let filtered = positive_finite_modes(&eigen, 3);
+        assert_eq!(filtered.values, vec![1.0, 2.0]);
+        assert_eq!(filtered.vectors, vec![1.0, 4.0, 5.0, 8.0, 9.0, 12.0]);
+    }
+
+    #[test]
+    fn modal_solvers_attach_basis_checks_dense_and_sparse() {
+        let n = 2;
+        let k = vec![1.0, 0.0, 0.0, 4.0];
+        let m = vec![1.0, 0.0, 0.0, 1.0];
+        let f = vec![1.0, 0.0];
+        let eigen = lanczos_generalized_eigen(&k, &m, n, 2, 0.0).unwrap();
+        crate::solver::self_checks::check_dense_eigen(&k, &m, n, &positive_finite_modes(&eigen, n)).unwrap();
+        let dense = solve_harmonic_modal(&k, &m, &f, n, &[0.0, 0.1], 0.05, &[(0, 1.0)]).unwrap();
+        assert!(dense.result.structured_diagnostics.iter().any(|d| d.phase.as_deref().is_some_and(|p| p.starts_with("self_check:modal_orthogonality:"))));
+        let sparse = solve_harmonic_modal_sparse(
+            &CscMatrix::from_dense_symmetric(&k, n),
+            &CscMatrix::from_dense_symmetric(&m, n),
+            &f,
+            &[0.0, 0.1],
+            0.05,
+            &[(0, 1.0)],
+        ).unwrap();
+        assert!(sparse.result.structured_diagnostics.iter().any(|d| d.phase.as_deref().is_some_and(|p| p.starts_with("self_check:modal_orthogonality:"))));
     }
 
     #[test]

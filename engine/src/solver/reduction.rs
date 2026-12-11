@@ -692,6 +692,7 @@ fn craig_bampton_2d_dense(input: &CraigBamptonInput, dof_num: &DofNumbering) -> 
     // Use Lanczos shift-invert (factorizes K_II, not M_II) — works even if M_II is singular
     let eigen = lanczos_generalized_eigen(&k_ii, &m_ii, ni, n_modes, 0.0)
         .ok_or_else(|| crate::linalg::lanczos::eigen_failure_message(ni))?;
+    let modal_diagnostics = super::self_checks::check_dense_eigen(&k_ii, &m_ii, ni, &eigen)?;
 
     // Lanczos returns eigenvalues sorted ascending, already filtered to n_modes
     let n_modes = n_modes.min(eigen.values.len());
@@ -864,7 +865,7 @@ fn craig_bampton_2d_dense(input: &CraigBamptonInput, dof_num: &DofNumbering) -> 
     }
 
     Ok(CraigBamptonResult {
-        structured_diagnostics: crate::known_issues::dense_stiffness_conditioning(&k_ff, ns).or(assembled_conditioning).into_iter().collect(),
+        structured_diagnostics: crate::known_issues::dense_stiffness_conditioning(&k_ff, ns).or(assembled_conditioning).into_iter().chain(modal_diagnostics).collect(),
         k_reduced,
         m_reduced,
         n_reduced: nr,
@@ -940,6 +941,7 @@ fn craig_bampton_2d_sparse(input: &CraigBamptonInput, dof_num: &DofNumbering) ->
     // Sparse Lanczos shift-invert (factorizes K_II, not M_II) — works even if M_II is singular
     let eigen = lanczos_generalized_eigen_sparse(&k_ii, &m_ii, n_modes, 0.0)
         .ok_or_else(|| crate::linalg::lanczos::eigen_failure_message(k_ii.n))?;
+    let modal_diagnostics = super::self_checks::check_sparse_eigen(&k_ii, &m_ii, &eigen)?;
 
     // Lanczos returns eigenvalues sorted ascending, already filtered to n_modes
     let n_modes = n_modes.min(eigen.values.len());
@@ -1067,7 +1069,7 @@ fn craig_bampton_2d_sparse(input: &CraigBamptonInput, dof_num: &DofNumbering) ->
     }
 
     Ok(CraigBamptonResult {
-        structured_diagnostics: crate::known_issues::sparse_stiffness_conditioning(k_sp).or_else(|| crate::known_issues::sparse_conditioning(&stiff.k_ff)).into_iter().collect(),
+        structured_diagnostics: crate::known_issues::sparse_stiffness_conditioning(k_sp).or_else(|| crate::known_issues::sparse_conditioning(&stiff.k_ff)).into_iter().chain(modal_diagnostics).collect(),
         k_reduced,
         m_reduced,
         n_reduced: nr,
@@ -1384,6 +1386,7 @@ fn craig_bampton_3d_contained(input: &CraigBamptonInput3D) -> Result<CraigBampto
     // Sparse Lanczos shift-invert (factorizes K_II, not M_II) — works even if M_II is singular
     let eigen = lanczos_generalized_eigen_sparse(&k_ii, &m_ii, n_modes, 0.0)
         .ok_or_else(|| crate::linalg::lanczos::eigen_failure_message(k_ii.n))?;
+    let modal_diagnostics = super::self_checks::check_sparse_eigen(&k_ii, &m_ii, &eigen)?;
 
     let n_modes = n_modes.min(eigen.values.len());
     let nk = eigen.values.len();
@@ -1498,7 +1501,7 @@ fn craig_bampton_3d_contained(input: &CraigBamptonInput3D) -> Result<CraigBampto
     }
 
     Ok(CraigBamptonResult {
-        structured_diagnostics: crate::known_issues::sparse_stiffness_conditioning(k_sp).or_else(|| crate::known_issues::sparse_conditioning(&sasm.k_ff)).into_iter().collect(),
+        structured_diagnostics: crate::known_issues::sparse_stiffness_conditioning(k_sp).or_else(|| crate::known_issues::sparse_conditioning(&sasm.k_ff)).into_iter().chain(modal_diagnostics).collect(),
         k_reduced,
         m_reduced,
         n_reduced: nr,

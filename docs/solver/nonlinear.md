@@ -60,7 +60,7 @@ Newton for that increment.
 |---|---|---|---|
 | P-Delta | $\lVert u_{k+1}-u_k\rVert_2 / \lVert u_{k+1}\rVert_2 < \text{tol}$ (displacement, free DOFs) | caller | returns last iterate, `converged=false` |
 | Co-rotational 2D/3D | $\lVert C^{\mathsf T}R\rVert_2 / \lVert C^{\mathsf T}\lambda F\rVert_2 < \text{tol}$ (force) | caller | reports **last converged increment**, its load factor and loads |
-| Material nonlinear 2D/3D | $\lVert C^{\mathsf T}R\rVert_2 < \text{tol}\cdot\lVert \lambda F_f\rVert_2$ | $10^{-6}$ | marks `converged=false` and **continues** with the next increment (NL-17) |
+| Material nonlinear 2D/3D | dimensionless equilibrium residual from `EquilibriumMetric` | $10^{-6}$ | stops, restores the last committed increment and reports its scaled loads, states and curve with `converged=false` |
 | Fiber 2D/3D | as co-rotational | $10^{-6}$ | returns the last committed equilibrium; 2D Hognestad runs refine their numerical stopping interval (§8) |
 | Arc-length | $\lVert C^{\mathsf T}R\rVert_2 / (\lvert\lambda\rvert\lVert F\rVert_2) < \text{tol}$ | $10^{-6}$ | halves $\Delta s$, restores the last converged state |
 | Displacement control | force test as arc-length, with $\lVert\lambda F\rVert$ floored at 1, **and** $\lvert u_c - u_c^\ast\rvert \le \text{tol}\cdot\lvert\Delta d\rvert$ | $10^{-6}$ | stops |
@@ -297,27 +297,33 @@ large relative to its node rotation (NL-7).
 Both procedures use the 2D co-rotational element of §3, so the wrap fix of NL-1 applies to them
 too.
 
-**Arc-length (spherical, Crisfield vol. 1 ch. 9).** The constraint is
-$\lVert\Delta u\rVert^2 + \Delta\lambda^2\lVert F\rVert^2 = \Delta s^2$, that is $\psi = 1$ with
-the load term scaled by $\lVert F\rVert^2$. Displacements (m and rad) are mixed with $\lambda F$
-(kN), so the constraint depends on the units (NL-12).
+**Arc-length (spherical, Crisfield vol. 1 ch. 9).** Let $W$ be the physical displacement
+scaling from `EquilibriumMetric` and $s_0=\lVert\delta\hat u_0\rVert_W$ the norm of the initial
+free predictor. If that response is zero, the prescribed-support norm is the fallback. The constraint is
+$\lVert\Delta u\rVert_W^2/s_0^2 + \Delta\lambda^2 = \Delta s^2$. Both terms and all three
+step-length inputs use this dimensionless metric, so the same input follows the same physical path
+when lengths and forces are rescaled. The result exposes $s_0$ as `displacementScale`.
 
-- **Predictor.** $\delta\hat u = K_T^{-1}F$ and $\Delta\lambda = \pm\Delta s/\sqrt{\lVert\delta\hat u\rVert^2+\lVert F\rVert^2}$.
-  The sign is that of $\Delta u_\text{prev}\cdot\delta\hat u + \Delta\lambda_\text{prev}\Delta\lambda\lVert F\rVert^2$.
+- **Predictor.** $\delta\hat u = K_T^{-1}F$ and
+  $\Delta\lambda = \pm\Delta s/\sqrt{\lVert\delta\hat u\rVert_W^2/s_0^2+1}$.
+  The sign follows $\Delta u_\text{prev}\cdot_W\delta\hat u/s_0^2 +
+  \Delta\lambda_\text{prev}\Delta\lambda$.
 - **Corrector.** $\delta u = \delta u_R + \delta\lambda\,\delta u_F$. The quadratic
   $a\,\delta\lambda^2 + b\,\delta\lambda + c = 0$ has
-  $a = \lVert\delta u_F\rVert^2 + \lVert F\rVert^2$,
-  $b = 2[(\Delta u + \delta u_R)\cdot\delta u_F + \Delta\lambda\lVert F\rVert^2]$ and
-  $c = \lVert\Delta u+\delta u_R\rVert^2 + \Delta\lambda^2\lVert F\rVert^2 - \Delta s^2$
+  $a = \lVert\delta u_F\rVert_W^2/s_0^2 + 1$,
+  $b = 2[(\Delta u + \delta u_R)\cdot_W\delta u_F/s_0^2 + \Delta\lambda]$ and
+  $c = \lVert\Delta u+\delta u_R\rVert_W^2/s_0^2 + \Delta\lambda^2 - \Delta s^2$
   (checked against Crisfield (9.21)).
-- **Root choice.** The code takes the root with the larger $\Delta u\cdot\delta u$, which is
-  Crisfield's angle criterion without its $\psi^2\Delta\lambda\,\delta\lambda\lVert F\rVert^2$
-  term. If $b^2 < 4ac$ it takes $-b/2a$, which does not satisfy the constraint.
+- **Root choice.** The code maximizes the angle criterion, including its
+  $\Delta\lambda\,\delta\lambda$ term. If $b^2 < 4ac$, the trial is rejected and its step is
+  retried with a smaller $\Delta s$ instead of accepting a point that violates the constraint.
 - **Step control.** $\Delta s$ doubles if the step needed $\le$ target/2 iterations and halves if
-  it needed $>$ 2·target. A failed step halves $\Delta s$, down to `min_ds`.
+  it needed $>$ 2·target. A point is accepted only when its equilibrium residual and the relative
+  radius error are both within tolerance and its direction stays forward. A failed step restores
+  the last converged state and halves $\Delta s$, down to `min_ds`.
 
 The `control_displacement` reported for each step is `u_full[0]`, the first free DOF, which is not
-a chosen control DOF. Reactions are not reported.
+a chosen control DOF.
 
 **Displacement control.** $\delta\lambda = (u_c^\ast - u_c - \delta u_{R,c})/\delta u_{F,c}$
 (Batoz–Dhatt). Inclined supports are refused.
@@ -517,7 +523,7 @@ Neither is called by any solver. They are library utilities, tested only in
 | P-Delta | moderate sway, $P < P_\text{cr}$, small rotations (one cubic per member: mesh long columns) | large rotations, post-buckling |
 | Co-rotational 2D | arbitrary rigid rotation, small strain; Euler–Bernoulli or Timoshenko local element | dead (non-follower) loads only; member-load reporting under large rotation (NL-14) |
 | Co-rotational 3D | rigid rotations of any size; planar or moderately 3D deformation | warping; follower moments |
-| Arc-length | limit points of 2D co-rotational models | snap-back with the units-mixed constraint when $\lVert F\rVert$ dominates (NL-12) |
+| Arc-length | limit points of 2D co-rotational models | 3D models and fiber constitutive paths |
 | Material nonlinear | bracketing a collapse load (existing validation tests) | displacements, member forces or anything past first yield (NL-4, NL-5) |
 | Plastic event-to-event | first-order collapse load (lower bound), bending-dominated frames | N–M interaction; 3D associated flow |
 | Fiber | distributed plasticity at small displacement | geometric nonlinearity; hinges, shear |
@@ -690,11 +696,15 @@ Neither is called by any solver. They are library utilities, tested only in
   the documented one (§11).
 - *Test.* `nl_residual_stress_survives_the_first_evaluation` (ignored).
 
-**NL-12. Arc-length constraint uses $\psi = 1$ in mixed units. DOCUMENTED-CHOICE.**
+**NL-12. Arc-length constraint used $\psi = 1$ in mixed units. FIXED.**
 
-- *Details.* The root choice drops the load term, the $b^2<4ac$ fallback violates the constraint,
-  `control_displacement` is `u_full[0]`, and no reactions are reported.
-- *Test.* None quantitative (gap, §13).
+- *Fix.* The initial physical predictor normalizes both displacement and load-factor terms. Root
+  selection includes the load-factor angle term, and a negative discriminant rejects the trial.
+  `control_displacement` remains the first free DOF rather than a user-selected DOF.
+- *Tests.* `arc_length_path_is_invariant_under_unit_changes` compares complete paths under length
+  and force rescaling; `issue_761_path_correctors_keep_relative_equilibrium_under_rescaling` and
+  `issue_761_rotated_resolved_arc_length_and_displacement_control_refusal` check the normalized
+  predictor and exported results.
 
 **NL-13. Contact status frozen after `max_flips` still counts as converged. FIXED (#432).**
 
@@ -729,12 +739,14 @@ Neither is called by any solver. They are library utilities, tested only in
   §2.2.
 - *Test.* `nl_pdelta_matches_beam_column_and_buckling`.
 
-**NL-17. Unconverged runs of the material-nonlinear and fiber solvers. OPEN.**
+**NL-17. Unconverged runs of the material-nonlinear and fiber solvers. FIXED.**
 
-- *Material nonlinear.* After an unconverged increment it carries on to the full load. It reports
-  `load_factor` = last converged increment, but displacements and forces from the final,
-  unconverged iterate at full load.
-- *Fiber.* Resolved: a stopped run returns the last committed equilibrium and its load factor. The 2D Hognestad path also refines and reports its numerical stopping interval (§8); it does not certify capacity.
-- *Comparison.* The co-rotational solvers report the last converged state together with its
-  loads.
-- *Evidence.* Code path only.
+- *Material nonlinear.* A failed increment now stops the run and restores the displacements and
+  element states at the last committed increment. Only committed curve points are retained, and
+  reactions, member forces and carried loads use that increment's load factor.
+- *Fiber.* A stopped run returns the last committed equilibrium and its load factor. The 2D
+  Hognestad path also refines and reports its numerical stopping interval (§8); it does not
+  certify capacity.
+- *Comparison.* The co-rotational solvers report the last converged state together with its loads.
+- *Tests.* `material_unconverged_returns_only_the_last_committed_increment` covers 2D and 3D;
+  existing fiber and co-rotational stopped-state tests retain their assertions.
