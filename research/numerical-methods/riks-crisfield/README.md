@@ -29,9 +29,10 @@ production engine numerical change is involved.
 
 ## Upper-limit sampling and accuracy budgets
 
-The von Mises replay uses Δs=12.5, maxSteps=1400. In the spherical constraint
-‖Δu‖²+Δλ²‖f_ref‖²=Δs², ‖f_ref‖=1000 kN, so |Δλ|≤0.0125 (12.5 kN per step).
-This bounds the load grid, not the displacement error at a stationary point. A limit requires
+The von Mises replay uses Δs=12.5, maxSteps=1400. In the normalized spherical constraint
+‖Δu‖²_W/s₀²+Δλ²=Δs², s₀ is the initial free-predictor norm (or the prescribed-support norm
+when that response is zero). The load-factor increment is bounded by Δs, not by 12.5 kN.
+This bounds the load-factor grid, not the displacement error at a stationary point. A limit requires
 adjacent converged frames with a positive load followed by a lower load. A quadratic through
 that frame and its two neighbors estimates the peak; its vertex must lie inside the bracket
 and the quadratic must be concave. Otherwise the measured reversal point is used. Truncated

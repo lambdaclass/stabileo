@@ -9,7 +9,7 @@
   "method": {
     "name": "Crisfield spherical arc-length",
     "productionEntryPoint": "solve_arc_length",
-    "constraint": "||delta_u||^2 + delta_lambda^2 ||f_ref||^2 = delta_s^2"
+    "constraint": "||delta_u||_W^2 / displacement_scale^2 + delta_lambda^2 = delta_s^2; displacement_scale is the initial free-predictor norm, or the prescribed-support norm when that response is zero"
   },
   "referenceDefinition": {
     "kind": "closed-form two-bar axial equilibrium with engineering strain",

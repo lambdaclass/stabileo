@@ -104,7 +104,7 @@ pub struct ArcLengthResult {
     pub final_load_factor: f64,
     pub converged: bool,
     pub total_iterations: usize,
-    /// Initial predictor norm used to normalize the arc-length constraint.
+    /// Initial free-predictor norm, or the prescribed-support norm if that response is zero.
     #[serde(default)]
     pub displacement_scale: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
