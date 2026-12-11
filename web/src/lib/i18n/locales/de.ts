@@ -14575,6 +14575,7 @@ const de: Translations = {
   'jointFe.allLoads': 'Alle Lasten',
   'jointFe.field': 'Anzeigen',
   'jointFe.field.stress': 'Vergleichsspannung',
+  'jointFe.field.principalStress': "Hauptspannung (Zug +, Druck −)",
   'jointFe.field.plasticStrain': 'Plastische Dehnung',
   'jointFe.field.utilization': 'Ausnutzung',
   'jointFe.field.displacement': 'Verschiebung',
@@ -20592,6 +20593,7 @@ const de: Translations = {
   'jointDesign.verdict.budget': "Es waren mehr Runden nötig als erlaubt, und das Ziel ist noch nicht erreicht; die bisherigen Änderungen werden gezeigt.",
   'jointDesign.verdict.unbuildable': "Die Verbindung lässt sich so nicht aufbauen: korrigieren Sie zuerst ihre Anschlüsse.",
   'jointDesign.verdict.stopped': "Abgebrochen. Die bisherigen Änderungen werden gezeigt.",
+  'jointDesign.verdict.unclear': "Der Anschluss hält nicht, und seine Berechnung nennt kein Teil, das eine größere Abmessung retten könnte (er erreicht etwa seine Schnittgrößen nicht). Erst in Ergebnisse prüfen, dann bemessen.",
   'jointDesign.col.connection': "Anschluss",
   'jointDesign.col.what': "Was",
   'jointDesign.col.before': "Vorher",
@@ -20629,6 +20631,14 @@ const de: Translations = {
   'jointDesign.project.running': "Bemessung: {done} von {total} Verbindungen",
   'jointDesign.project.sizes': "Das Projekt behält Schrauben {bolts} und Bleche mit {plates} mm.",
   'jointDesign.project.kept': "{n} Anschlüsse konnten keine vereinheitlichte Größe übernehmen und behalten ihre eigene.",
+  'jointDesign.project.groups': "Die {joints} Anschlüsse bilden {groups} Gruppen typischer Anschlüsse: Jede Gruppe wird einmal unter den Kombinationen aller ihrer Anschlüsse bemessen.",
+  'jointDesign.project.apart': "Halten mit den vereinheitlichten Größen nicht und behalten ihre eigenen: {joints}.",
+  'jointDesign.project.typical': "wie {joint}",
+  'jointDesign.project.stale': "Nach der Bemessung geändert und nicht übernommen: {joints}. Bitte erneut bemessen.",
+  'jointDesign.unmet': "Diese Teile verletzen eine Regel, und der Anschluss lässt sich nicht anders ausbilden: Anschluss oder Lager ändern.",
+  'jointDesign.unmet.stock': "nicht im Lager: keine der gewählten Größen passt",
+  'jointDesign.unmet.fewestBolts': "weniger als die 2 Schrauben, die die Norm verlangt: mehr passen nicht",
+  'jointDesign.project.unmet': "{n} nicht erfüllt",
   'jointDesign.project.apply': "Auf alle nachgewiesenen anwenden",
   'jointDesign.project.note': "Übernehmen schreibt die neuen Größen in jede Verbindung, die mit η ≤ {target} nachgewiesen ist, und berechnet sie erneut; die übrigen bleiben unverändert.",
   'jointDesign.col.joint': "Verbindung",
@@ -20639,6 +20649,7 @@ const de: Translations = {
   'jointDesign.short.budget': "noch nicht nachgewiesen",
   'jointDesign.short.unbuildable': "nicht aufbaubar",
   'jointDesign.short.stopped': "abgebrochen",
+  'jointDesign.short.unclear': "kein Teil zu vergrößern",
 };
 
 export default de;

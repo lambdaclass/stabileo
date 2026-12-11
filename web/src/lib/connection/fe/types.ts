@@ -168,6 +168,8 @@ export interface FePlateGeometry {
 }
 export interface FeBoltGeometry { id: string; head: Vec3; end: Vec3; diameter: number; headDiameter: number; plates: string[]; anchored: boolean }
 export interface FeWeldGeometry { id: string; plate: string; to: string; throat: number; sides: 'one' | 'both'; from: Vec3; until: Vec3 }
+/** A seam welded in full penetration between two parts: the edge of `plate` where it meets `to`. */
+export interface FeButtGeometry { id: string; plate: string; to: string; from: Vec3; until: Vec3 }
 export interface FeEndGeometry { member: string; point: Vec3; axes: Axes; supported: boolean }
 /** A root fillet along a member: its corner line, the faces of the two walls away from it, and its radius. */
 export interface FeFilletGeometry {
@@ -182,6 +184,8 @@ export interface FeJointGeometry {
   plates: FePlateGeometry[];
   bolts: FeBoltGeometry[];
   welds: FeWeldGeometry[];
+  /** The seams welded in full penetration between two parts. */
+  butts?: FeButtGeometry[];
   ends: FeEndGeometry[];
   /** The plates made one piece where they meet: the walls of a member, two lengths of one member, the seams welded in full. */
   joined?: [string, string][];
@@ -199,6 +203,8 @@ export interface FePlateResult {
   bearingZone: boolean[];
   displacement: Vec3[];
   stress: number[];
+  /** The principal stress of larger magnitude on each face, tension positive: behind the plate's normal (u × v), then in front of it. */
+  principalStress?: [number, number][];
   plasticStrain: number[];
   contactPressure: number[];
   maxStress: number;

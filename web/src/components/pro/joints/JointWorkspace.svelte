@@ -18,7 +18,7 @@
   import { connectionParts } from '../../../lib/joint-study/focus';
   import { explainFailure, governingCase, jointBadge, jointRunShare } from '../../../lib/joint-study/run';
   import { partLabel } from '../../../lib/connection/fe/labels';
-  import { carriersOf, fitConnection } from '../../../lib/joint-study/propose';
+  import { carriersOf, fitConnection, settleChords } from '../../../lib/joint-study/propose';
   import { jointFeJson } from '../../../lib/connection/fe/kernel';
   import { JOINT_FE_UNITS, fieldsOf, deformationScale, fieldRange, type JointFeField, type JointResultView } from '../../../lib/three/joint-fe-meshes';
   import type { FeCaseResult, FePlateInput } from '../../../lib/connection/fe/types';
@@ -99,7 +99,7 @@
   const strainLimit = $derived(input?.options?.strainLimit ?? 0.05);
   const view = $derived<JointResultView>({
     field, mesh, strainLimit,
-    range: active ? fieldRange(active.analysis, field, strainLimit) : { min: 0, max: 1 },
+    range: active ? fieldRange(active.analysis, field, strainLimit, fresh?.geometry) : { min: 0, max: 1 },
     deformation: !active || deformation === 'none' ? 0 : deformation === 'true' ? 1 : deformationScale(active.analysis),
   });
   const loads = $derived.by(() => {
@@ -176,6 +176,8 @@
   }
   function join(member: number) {
     if (!study) return;
+    const settled = settleChords(study.connections, study.members);
+    if (settled.some((c) => heldBy(c).includes(member))) { update({ connections: settled }); return; }
     const m = study.members.find((x) => x.id === member);
     const to = carriers.find((c) => c.id !== member) ?? study.members.find((x) => x.id !== member);
     const id = Math.max(0, ...study.connections.map((c) => c.id)) + 1;

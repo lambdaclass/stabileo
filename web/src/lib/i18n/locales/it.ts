@@ -14632,6 +14632,7 @@ const it: Translations = {
   'jointFe.allLoads': "Tutti i carichi",
   'jointFe.field': "Mostra",
   'jointFe.field.stress': "Tensione equivalente",
+  'jointFe.field.principalStress': "Tensione principale (trazione +, compressione −)",
   'jointFe.field.plasticStrain': "Deformazione plastica",
   'jointFe.field.utilization': "Sfruttamento",
   'jointFe.field.displacement': "Spostamento",
@@ -20308,6 +20309,7 @@ const it: Translations = {
   'jointDesign.verdict.budget': "Ha richiesto più giri del consentito e non è ancora entro l’obiettivo; si mostrano le modifiche fatte finora.",
   'jointDesign.verdict.unbuildable': "Il collegamento non si può costruire così com’è: correggi prima le sue connessioni.",
   'jointDesign.verdict.stopped': "Fermato. Si mostrano le modifiche fatte finora.",
+  'jointDesign.verdict.unclear': "Il giunto non verifica e la sua analisi non indica un pezzo che una misura maggiore possa sistemare (forse non raggiunge le sue sollecitazioni). Controllalo in Risultati prima di progettarlo.",
   'jointDesign.col.connection': "Connessione",
   'jointDesign.col.what': "Cosa",
   'jointDesign.col.before': "Prima",
@@ -20345,6 +20347,14 @@ const it: Translations = {
   'jointDesign.project.running': "Progettazione: {done} di {total} collegamenti",
   'jointDesign.project.sizes': "Il progetto tiene bulloni {bolts} e piastre da {plates} mm.",
   'jointDesign.project.kept': "{n} connessioni non hanno potuto prendere una misura unificata e tengono la propria.",
+  'jointDesign.project.groups': "I {joints} giunti formano {groups} gruppi di giunti tipici: ogni gruppo si progetta una volta con le combinazioni di tutti i suoi giunti.",
+  'jointDesign.project.apart': "Non verificano con le misure unificate e mantengono le proprie: {joints}.",
+  'jointDesign.project.typical': "come {joint}",
+  'jointDesign.project.stale': "Modificati dopo il progetto e non applicati: {joints}. Progettali di nuovo.",
+  'jointDesign.unmet': "Questi pezzi non rispettano una regola e il giunto non si può disporre altrimenti: cambia il collegamento o il magazzino.",
+  'jointDesign.unmet.stock': "fuori magazzino: nessuna delle misure scelte ci sta",
+  'jointDesign.unmet.fewestBolts': "meno dei 2 bulloni richiesti dalla norma: non ce ne stanno di più",
+  'jointDesign.project.unmet': "{n} non rispettate",
   'jointDesign.project.apply': "Applica a tutti quelli verificati",
   'jointDesign.project.note': "Applicare scrive le nuove misure in ogni collegamento verificato con η ≤ {target} e lo rianalizza; gli altri restano com’erano.",
   'jointDesign.col.joint': "Collegamento",
@@ -20355,6 +20365,7 @@ const it: Translations = {
   'jointDesign.short.budget': "non ancora verificato",
   'jointDesign.short.unbuildable': "non costruibile",
   'jointDesign.short.stopped': "fermato",
+  'jointDesign.short.unclear': "nessun pezzo da ingrandire",
 };
 
 export default it;

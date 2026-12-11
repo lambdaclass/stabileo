@@ -13981,6 +13981,7 @@ const hu: Translations = {
   "jointFe.allLoads": "Minden teher",
   "jointFe.field": "Megjelenítés",
   "jointFe.field.stress": "Egyenértékű feszültség",
+  "jointFe.field.principalStress": "Főfeszültség (húzás +, nyomás −)",
   "jointFe.field.plasticStrain": "Képlékeny alakváltozás",
   "jointFe.field.utilization": "Kihasználtság",
   "jointFe.field.displacement": "Elmozdulás",
@@ -20308,6 +20309,7 @@ const hu: Translations = {
   "jointDesign.verdict.budget": "Több kör kellett a megengedettnél, és még nincs a célon belül; az eddigi változtatások látszanak.",
   "jointDesign.verdict.unbuildable": "A kapcsolat így nem építhető fel: előbb javítsa a csatlakozásait.",
   "jointDesign.verdict.stopped": "Leállítva. Az eddigi változtatások látszanak.",
+  "jointDesign.verdict.unclear": "A kapcsolat nem felel meg, és a számítása nem nevez meg olyan elemet, amelyet nagyobb mérettel javítani lehetne (talán el sem éri az igénybevételeit). Tervezés előtt nézd meg az Eredményekben.",
   "jointDesign.col.connection": "Csatlakozás",
   "jointDesign.col.what": "Mi",
   "jointDesign.col.before": "Előtte",
@@ -20345,6 +20347,14 @@ const hu: Translations = {
   "jointDesign.project.running": "Tervezés: {done} / {total} kapcsolat",
   "jointDesign.project.sizes": "A projekt a(z) {bolts} csavarokat és a(z) {plates} mm-es lemezeket tartja meg.",
   "jointDesign.project.kept": "{n} csatlakozás nem kaphatott egységes méretet, és megtartja a sajátját.",
+  "jointDesign.project.groups": "A(z) {joints} kapcsolat {groups} tipikus csoportot alkot: minden csoportot egyszer tervezünk, az összes kapcsolata kombinációival.",
+  "jointDesign.project.apart": "Az egységesített méretekkel nem felelnek meg, és megtartják a sajátjukat: {joints}.",
+  "jointDesign.project.typical": "mint {joint}",
+  "jointDesign.project.stale": "A tervezés után módosítva, nem alkalmazva: {joints}. Tervezd újra.",
+  "jointDesign.unmet": "Ezek az elemek megsértenek egy szabályt, és a kapcsolat másképp nem alakítható ki: változtass a kapcsolaton vagy a készleten.",
+  "jointDesign.unmet.stock": "készleten kívül: egyik választott méret sem fér el",
+  "jointDesign.unmet.fewestBolts": "kevesebb, mint a szabvány által kért 2 csavar: több nem fér el",
+  "jointDesign.project.unmet": "{n} nem teljesül",
   "jointDesign.project.apply": "Alkalmazás minden megfelelőre",
   "jointDesign.project.note": "Az alkalmazás beírja az új méreteket minden kapcsolatba, amely η ≤ {target} mellett megfelel, és újraszámítja; a többi változatlan marad.",
   "jointDesign.col.joint": "Kapcsolat",
@@ -20355,6 +20365,7 @@ const hu: Translations = {
   "jointDesign.short.budget": "még nem felel meg",
   "jointDesign.short.unbuildable": "nem építhető fel",
   "jointDesign.short.stopped": "leállítva",
+  "jointDesign.short.unclear": "nincs nagyítható elem",
 };
 
 export default hu;

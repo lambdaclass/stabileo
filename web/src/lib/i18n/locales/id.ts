@@ -19234,6 +19234,7 @@ const id: Translations = {
   'jointFe.allLoads': "Semua beban",
   'jointFe.field': "Tampilkan",
   'jointFe.field.stress': "Tegangan ekuivalen",
+  'jointFe.field.principalStress': "Tegangan utama (tarik +, tekan −)",
   'jointFe.field.plasticStrain': "Regangan plastis",
   'jointFe.field.utilization': "Pemanfaatan",
   'jointFe.field.displacement': "Perpindahan",
@@ -20307,6 +20308,7 @@ const id: Translations = {
   'jointDesign.verdict.budget': "Memerlukan lebih banyak putaran dari yang diizinkan dan belum memenuhi target; perubahan sejauh ini ditampilkan.",
   'jointDesign.verdict.unbuildable': "Sambungan tidak dapat disusun seperti ini: perbaiki dulu koneksinya.",
   'jointDesign.verdict.stopped': "Dihentikan. Perubahan sejauh ini ditampilkan.",
+  'jointDesign.verdict.unclear': "Sambungan tidak memenuhi dan analisisnya tidak menunjuk komponen yang bisa diperbesar (mungkin tidak mencapai gayanya). Periksa di Hasil sebelum mendesainnya.",
   'jointDesign.col.connection': "Koneksi",
   'jointDesign.col.what': "Apa",
   'jointDesign.col.before': "Sebelum",
@@ -20344,6 +20346,14 @@ const id: Translations = {
   'jointDesign.project.running': "Mendesain: {done} dari {total} sambungan",
   'jointDesign.project.sizes': "Proyek mempertahankan baut {bolts} dan pelat {plates} mm.",
   'jointDesign.project.kept': "{n} koneksi tidak dapat memakai ukuran seragam dan mempertahankan ukurannya sendiri.",
+  'jointDesign.project.groups': "{joints} sambungan membentuk {groups} kelompok sambungan tipikal: tiap kelompok didesain sekali dengan kombinasi semua sambungannya.",
+  'jointDesign.project.apart': "Tidak memenuhi dengan ukuran seragam dan mempertahankan ukurannya sendiri: {joints}.",
+  'jointDesign.project.typical': "seperti {joint}",
+  'jointDesign.project.stale': "Diubah setelah desain dan tidak diterapkan: {joints}. Desain ulang.",
+  'jointDesign.unmet': "Komponen berikut melanggar suatu ketentuan dan sambungan tidak bisa disusun dengan cara lain: ubah sambungan atau stoknya.",
+  'jointDesign.unmet.stock': "di luar stok: tidak ada ukuran pilihan yang muat",
+  'jointDesign.unmet.fewestBolts': "kurang dari 2 baut yang diminta peraturan: tidak muat lebih banyak",
+  'jointDesign.project.unmet': "{n} tidak terpenuhi",
   'jointDesign.project.apply': "Terapkan ke semua yang memenuhi",
   'jointDesign.project.note': "Menerapkan menulis ukuran baru ke setiap sambungan yang memenuhi η ≤ {target} dan menganalisisnya ulang; yang lain tetap seperti semula.",
   'jointDesign.col.joint': "Sambungan",
@@ -20354,6 +20364,7 @@ const id: Translations = {
   'jointDesign.short.budget': "belum memenuhi",
   'jointDesign.short.unbuildable': "tidak dapat disusun",
   'jointDesign.short.stopped': "dihentikan",
+  'jointDesign.short.unclear': "tak ada komponen untuk diperbesar",
 };
 
 export default id;

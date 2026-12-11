@@ -137,7 +137,7 @@ export const ANGLES: readonly string[] = (PROFILE_FAMILIES.L ?? []).filter((p) =
 const ANCHOR_COUNTS = [4, 6, 8];
 
 /** The fewest rows a group of bolts may have: two bolts at the least (CIRSOC 301 J.3), and an end plate or a splice lays them in pairs. */
-const fewestRows = (c: Connection, path: LeverPath) => (c.kind === 'endPlate' || (c.kind === 'splice' && path === 'flanges') ? 1 : 2);
+export const fewestRows = (c: Connection, path: LeverPath) => (c.kind === 'endPlate' || (c.kind === 'splice' && path === 'flanges') ? 1 : 2);
 const MOST_ROWS = 10;
 
 const next = (stock: readonly number[], value: number, dir: 1 | -1): number | null => {
@@ -234,6 +234,37 @@ export function leversOfConnection(c: Connection): Lever[] {
   if (c.kind === 'basePlate') out.push({ connection: c.id, path: 'anchors' }, ...(c.ribs ? [{ connection: c.id, path: 'ribs' as const }] : []));
   if (c.kind === 'cleat' || c.kind === 'seat') out.push({ connection: c.id, path: 'angle' });
   return out;
+}
+
+/** `to` with the size `lever` has in `from`, every other size its own. */
+export function copyLever(from: Connection, to: Connection, lever: Lever): Connection {
+  const a = from as unknown as Record<string, unknown>;
+  if (lever.path === 'plateT') return { ...to, plateT: a.plateT } as Connection;
+  if (FASTENINGS.has(lever.path)) { const f = readFastening(from, lever); return f ? writeFastening(to, lever, f) : to; }
+  if (lever.path === 'anchors') return { ...to, anchors: a.anchors, anchorD: a.anchorD } as Connection;
+  return { ...to, [lever.path]: a[lever.path] } as Connection;
+}
+
+/** The bolts of a bolted lever, or null for a lever of anything else. */
+export function boltsOf(c: Connection, lever: Lever): (BoltSpec & { by: 'bolts' }) | null {
+  if (!FASTENINGS.has(lever.path)) return null;
+  const f = readFastening(c, lever);
+  return f?.by === 'bolts' ? f : null;
+}
+
+/** `c` with the bolt group of `lever` made of `bolts`. */
+export const withBolts = (c: Connection, lever: Lever, bolts: BoltSpec & { by: 'bolts' }): Connection => writeFastening(c, lever, bolts);
+
+/** Whether every size of `lever` is one of the stock's: bolts of a diameter and grade in it, a plate, a fillet leg or an anchor of a size in it. */
+export function stocks(c: Connection, lever: Lever, prefs: JointPreferences): boolean {
+  const any = c as unknown as Record<string, unknown>;
+  if (lever.path === 'plateT') return prefs.thicknesses.includes(any.plateT as number);
+  if (lever.path === 'ribs') return c.kind !== 'basePlate' || !c.ribs || prefs.thicknesses.includes(c.ribs.t);
+  if (lever.path === 'anchors') return c.kind !== 'basePlate' || prefs.anchorDiameters.includes(c.anchorD);
+  const f = FASTENINGS.has(lever.path) ? readFastening(c, lever) : WELDS.has(lever.path) ? ({ ...(any[lever.path] as WeldSpec), by: 'weld' } as Fastening) : null;
+  if (!f) return true;
+  if (f.by === 'bolts') return prefs.diameters.includes(f.d) && f.grade === prefs.grade;
+  return f.type !== 'fillet' || prefs.legs.includes(f.leg);
 }
 
 /** The study with connection `c` in place of the one with its id. */

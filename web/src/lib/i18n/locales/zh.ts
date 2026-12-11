@@ -14954,6 +14954,7 @@ const zh: Translations = {
   "jointFe.allLoads": "全部荷载",
   "jointFe.field": "显示",
   "jointFe.field.stress": "等效应力",
+  "jointFe.field.principalStress": "主应力（拉 +，压 −）",
   "jointFe.field.plasticStrain": "塑性应变",
   "jointFe.field.utilization": "利用率",
   "jointFe.field.displacement": "位移",
@@ -20332,6 +20333,7 @@ const zh: Translations = {
   "jointDesign.verdict.budget": "所需轮数超过允许值，仍未满足目标；显示到目前为止的修改。",
   "jointDesign.verdict.unbuildable": "节点按当前状态无法布置：请先修正其连接。",
   "jointDesign.verdict.stopped": "已停止。显示到目前为止的修改。",
+  "jointDesign.verdict.unclear": "节点不满足，且分析未指出可通过加大尺寸解决的构件（可能根本达不到其内力）。设计前请在结果中查看。",
   "jointDesign.col.connection": "连接",
   "jointDesign.col.what": "项目",
   "jointDesign.col.before": "之前",
@@ -20369,6 +20371,14 @@ const zh: Translations = {
   "jointDesign.project.running": "正在设计：{total} 个节点中的第 {done} 个",
   "jointDesign.project.sizes": "项目保留螺栓 {bolts} 和 {plates} mm 的板。",
   "jointDesign.project.kept": "{n} 个连接无法采用统一规格，保留各自的规格。",
+  "jointDesign.project.groups": "{joints} 个节点构成 {groups} 组典型节点：每组按其所有节点的组合设计一次。",
+  "jointDesign.project.apart": "在统一尺寸下不满足，保留各自尺寸：{joints}。",
+  "jointDesign.project.typical": "同 {joint}",
+  "jointDesign.project.stale": "设计后已被编辑，不予应用：{joints}。请重新设计。",
+  "jointDesign.unmet": "以下构件不满足某项规定，且节点无法以其他方式布置：请更改连接或库存。",
+  "jointDesign.unmet.stock": "超出库存：所选尺寸都放不下",
+  "jointDesign.unmet.fewestBolts": "少于规范要求的 2 个螺栓：放不下更多",
+  "jointDesign.project.unmet": "{n} 项未满足",
   "jointDesign.project.apply": "应用于所有满足要求的节点",
   "jointDesign.project.note": "应用会将新规格写入每个满足 η ≤ {target} 的节点并重新分析；其余节点保持不变。",
   "jointDesign.col.joint": "节点",
@@ -20379,6 +20389,7 @@ const zh: Translations = {
   "jointDesign.short.budget": "尚未满足",
   "jointDesign.short.unbuildable": "无法布置",
   "jointDesign.short.stopped": "已停止",
+  "jointDesign.short.unclear": "无可加大的构件",
 };
 
 export default zh;

@@ -145,3 +145,16 @@ describe('weak-axis moment (#532)', () => {
     expect(end(0.9).unresolvedKey).toBe('joint.typ.unresolved.weakAxisMoment');
   });
 });
+
+describe('the rows of an end plate', () => {
+  it('stand at least three diameters apart, a member too shallow for two inner rows taking one in their middle', async () => {
+    const { endPlateLayout } = await import('../end-plate');
+    const pitch = (rows: number[]) => Math.min(...rows.slice(1).map((z, k) => rows[k]! - z));
+    const shallow = endPlateLayout({ d: 100, bf: 100, tf: 5, tw: 5 }, { boltD: 20, rows: 2 });
+    expect(pitch(shallow.rowsZ)).toBeGreaterThanOrEqual(60 - 1e-9);
+    expect(shallow.rowsZ.filter((z) => Math.abs(z) < 50)).toEqual([0]);
+    const deep = endPlateLayout({ d: 300, bf: 150, tf: 10.7, tw: 7.1 }, { boltD: 20, rows: 2 });
+    expect(deep.rowsZ).toHaveLength(4);
+    expect(pitch(deep.rowsZ)).toBeGreaterThanOrEqual(60 - 1e-9);
+  });
+});

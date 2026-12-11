@@ -14914,6 +14914,7 @@ const ru: Translations = {
   'jointFe.allLoads': "Все нагрузки",
   'jointFe.field': "Показать",
   'jointFe.field.stress': "Эквивалентное напряжение",
+  'jointFe.field.principalStress': "Главное напряжение (растяжение +, сжатие −)",
   'jointFe.field.plasticStrain': "Пластическая деформация",
   'jointFe.field.utilization': "Коэффициент использования",
   'jointFe.field.displacement': "Перемещение",
@@ -20309,6 +20310,7 @@ const ru: Translations = {
   'jointDesign.verdict.budget': "Потребовалось больше раундов, чем разрешено, и цель ещё не достигнута; показаны изменения на этот момент.",
   'jointDesign.verdict.unbuildable': "Узел нельзя собрать в таком виде: сначала исправьте его соединения.",
   'jointDesign.verdict.stopped': "Остановлено. Показаны изменения на этот момент.",
+  'jointDesign.verdict.unclear': "Узел не проходит, а расчёт не указывает деталь, которую можно было бы увеличить (возможно, он не доходит до своих усилий). Проверьте его в «Результатах» перед подбором.",
   'jointDesign.col.connection': "Соединение",
   'jointDesign.col.what': "Что",
   'jointDesign.col.before': "Было",
@@ -20346,6 +20348,14 @@ const ru: Translations = {
   'jointDesign.project.running': "Подбор: {done} из {total} узлов",
   'jointDesign.project.sizes': "Проект оставляет болты {bolts} и пластины {plates} мм.",
   'jointDesign.project.kept': "{n} соединений не смогли принять унифицированный размер и сохраняют свой.",
+  'jointDesign.project.groups': "{joints} узлов образуют {groups} групп типовых узлов: каждая группа подбирается один раз по сочетаниям всех её узлов.",
+  'jointDesign.project.apart': "Не проходят с унифицированными размерами и сохраняют свои: {joints}.",
+  'jointDesign.project.typical': "как {joint}",
+  'jointDesign.project.stale': "Изменены после подбора и не применены: {joints}. Подберите их заново.",
+  'jointDesign.unmet': "Эти детали нарушают правило, а узел нельзя скомпоновать иначе: измените соединение или склад.",
+  'jointDesign.unmet.stock': "нет на складе: ни один из выбранных размеров не помещается",
+  'jointDesign.unmet.fewestBolts': "меньше 2 болтов, которых требуют нормы: больше не помещается",
+  'jointDesign.project.unmet': "не выполнено: {n}",
   'jointDesign.project.apply': "Применить ко всем проходящим",
   'jointDesign.project.note': "Применение записывает новые размеры в каждый узел, проходящий с η ≤ {target}, и рассчитывает его заново; остальные остаются как были.",
   'jointDesign.col.joint': "Узел",
@@ -20356,6 +20366,7 @@ const ru: Translations = {
   'jointDesign.short.budget': "ещё не проходит",
   'jointDesign.short.unbuildable': "нельзя собрать",
   'jointDesign.short.stopped': "остановлено",
+  'jointDesign.short.unclear': "нечего увеличивать",
 };
 
 export default ru;

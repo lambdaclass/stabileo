@@ -122,9 +122,32 @@ function gussetsOf(sized: readonly FeJointMember[], carriers: readonly FeJointMe
 }
 
 /**
+ * The chords a truss node's gusset takes as it should once members go on through the joint or stop
+ * there: a member in line with the chord the gusset lies on, which goes on alone and no connection
+ * holds, is taken onto the gusset as the chord it meets end to end, joined as that chord is; one
+ * that goes on through with that chord again is let go, as the chord carries it.
+ */
+export function settleChords(connections: readonly Connection[], members: readonly FeJointMember[]): Connection[] {
+  const held = new Set(connections.flatMap(heldBy));
+  return connections.map((c) => {
+    if (c.kind !== 'trussNode') return c;
+    const carrier = members.find((m) => m.id === c.to);
+    if (!carrier?.section) return c;
+    const run = runOf(members, carrier);
+    const kept = c.members.filter((x) => !run.some((m) => m.id === x.id));
+    const alone = run.length === 1;
+    const chord = alone ? members.find((m) => m.section && m !== carrier && !held.has(m.id) && !light(m) && !through(members, m) && opposite(m, carrier)) : undefined;
+    if (!chord && kept.length === c.members.length) return c;
+    if (chord) held.add(chord.id);
+    return fitConnection({ ...c, members: chord ? [...kept, { id: chord.id, join: c.carrierJoin }] : kept }, members);
+  });
+}
+
+/**
  * A first way to join the members of a node. What carries the rest is found first; members that
  * run over it are seated on it or lapped; bars go onto gussets, each tried with what is already
- * decided; the members left are taken to what carries them by the connection their place asks.
+ * decided; the members left are taken to what carries them by the first connection their place
+ * asks for that can be laid out with them, the one it asks for first when none can.
  */
 export function proposeConnections(members: readonly FeJointMember[], supported: boolean): Connection[] {
   const sized = members.filter((m) => m.section);
@@ -161,6 +184,9 @@ export function proposeConnections(members: readonly FeJointMember[], supported:
     out.push({ ...c, id: next() });
     for (const id of heldBy(c)) done.add(sized.find((m) => m.id === id)!);
   }
+  const settled = settleChords(out, sized);
+  out.splice(0, out.length, ...settled);
+  for (const c of settled) for (const id of heldBy(c)) { const m = sized.find((x) => x.id === id); if (m) done.add(m); }
   const braced = sized.some((m) => m.kind === 'brace');
   for (const m of rest) {
     if (done.has(m)) continue;
@@ -177,8 +203,9 @@ export function proposeConnections(members: readonly FeJointMember[], supported:
     }
     const face = supportFace(to, outOf(m))!;
     const lightEnd = m.pinned || face.web || m.section!.shape === 'channel' || braced;
-    const kind = m.section!.shape === 'angle' || m.section!.shape === 'flat' ? 'gusset' : lightEnd ? 'cleat' : 'endPlate';
-    out.push(defaultConnection(kind, next(), m.id, to.id));
+    const kinds = m.section!.shape === 'angle' || m.section!.shape === 'flat' ? (['gusset', 'lap'] as const) : lightEnd ? (['cleat', 'finPlate', 'endPlate', 'welded'] as const) : (['endPlate', 'finPlate', 'cleat', 'welded'] as const);
+    const tried = kinds.map((kind) => defaultConnection(kind, next(), m.id, to.id));
+    out.push(tried.find((c) => fits(sized, [...out, c])) ?? tried[0]!);
   }
   return out.map((c) => fitConnection(c, sized));
 }

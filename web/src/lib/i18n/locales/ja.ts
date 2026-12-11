@@ -19234,6 +19234,7 @@ const ja: Translations = {
   'jointFe.allLoads': "すべての荷重",
   'jointFe.field': "表示",
   'jointFe.field.stress': "相当応力",
+  'jointFe.field.principalStress': "主応力（引張 +、圧縮 −）",
   'jointFe.field.plasticStrain': "塑性ひずみ",
   'jointFe.field.utilization': "検定比",
   'jointFe.field.displacement': "変位",
@@ -20307,6 +20308,7 @@ const ja: Translations = {
   'jointDesign.verdict.budget': "許容されたラウンド数を超えても目標を満たしていません。ここまでの変更を表示します。",
   'jointDesign.verdict.unbuildable': "このままでは接合部を構成できません。先に接合を修正してください。",
   'jointDesign.verdict.stopped': "停止しました。ここまでの変更を表示します。",
+  'jointDesign.verdict.unclear': "継手は満たさず、解析は大きくすれば直る部材を示していません（荷重に到達していない可能性があります）。設計する前に結果で確認してください。",
   'jointDesign.col.connection': "接合",
   'jointDesign.col.what': "対象",
   'jointDesign.col.before': "変更前",
@@ -20344,6 +20346,14 @@ const ja: Translations = {
   'jointDesign.project.running': "設計中: {total} 個中 {done} 個",
   'jointDesign.project.sizes': "プロジェクトはボルト {bolts} と板厚 {plates} mm を残します。",
   'jointDesign.project.kept': "{n} 個の接合は統一寸法を採用できず、元の寸法を保持します。",
+  'jointDesign.project.groups': "{joints} 個の継手は {groups} 組の代表継手にまとまります。各組はすべての継手の組合せで一度だけ設計します。",
+  'jointDesign.project.apart': "統一サイズでは満たさないため、それぞれのサイズを保持します: {joints}。",
+  'jointDesign.project.typical': "{joint} と同じ",
+  'jointDesign.project.stale': "設計後に編集されたため適用しません: {joints}。もう一度設計してください。",
+  'jointDesign.unmet': "以下の部材は規定を満たさず、継手を別の形に配置できません。接合部または在庫を変更してください。",
+  'jointDesign.unmet.stock': "在庫外: 選んだサイズはどれも収まりません",
+  'jointDesign.unmet.fewestBolts': "基準が求める2本のボルト未満: これ以上収まりません",
+  'jointDesign.project.unmet': "未達 {n}",
   'jointDesign.project.apply': "満たすものすべてに適用",
   'jointDesign.project.note': "適用すると、η ≤ {target} を満たす各接合部に新しい寸法を書き込み、再解析します。その他はそのままです。",
   'jointDesign.col.joint': "接合部",
@@ -20354,6 +20364,7 @@ const ja: Translations = {
   'jointDesign.short.budget': "未適合",
   'jointDesign.short.unbuildable': "構成不可",
   'jointDesign.short.stopped': "停止",
+  'jointDesign.short.unclear': "拡大すべき部材なし",
 };
 
 export default ja;

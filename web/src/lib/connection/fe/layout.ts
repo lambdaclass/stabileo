@@ -7,13 +7,13 @@
 import { heldBy, type Connection } from '../../joint-study/connections';
 import { cutApex, layLap, layTrussNode } from './layout-truss';
 import { forcesIn } from './walls';
-import { END_COVER, MPA, depthOf, dot, draftOf, lowest, neg, outOf, splitClear, sameRun, sub, type FeJointMember, type FeJointSpec } from './layout-kit';
+import { END_COVER, MPA, cross, depthOf, dot, draftOf, lowest, neg, outOf, scale, splitClear, sameRun, sub, unit, type FeJointMember, type FeJointSpec } from './layout-kit';
 import { layBasePlate, layCleat, layEndPlate, layFinPlate, laySplice, layWelded } from './layouts';
 import { slipCritical } from './slip';
 import { layOperations } from '../../joint-study/operations';
 import { layGusset } from './layout-gusset';
 import { laySeat } from './layout-seat';
-import type { FeJointInput, FeSteel } from './types';
+import type { FeBoltInput, FeJointInput, FeSteel } from './types';
 
 export { outOf, type FeJointMember, type FeJointSpec } from './layout-kit';
 
@@ -30,9 +30,10 @@ const WELD_LEG = 6e-3;
 /**
  * The engine's control for joints, going on with the elastic stiffness through an iteration whose
  * tangent is singular: a bolt in its hole holds nothing until it bears, so a joint loaded across
- * starts free along the member it does not load.
+ * starts free along the member it does not load. A first step may close many contacts one after
+ * another before it finds its balance, so a step takes as many iterations as that needs.
  */
-const JOINT_CONTROL = { firstStep: 0.2, maxStep: 0.25, minStep: 2e-3, maxIterations: 20, tolerance: 1e-4, elasticWhenSingular: true };
+const JOINT_CONTROL = { firstStep: 0.2, maxStep: 0.25, minStep: 2e-3, maxIterations: 50, tolerance: 1e-4, elasticWhenSingular: true };
 
 function lay(d: ReturnType<typeof draftOf>, c: Connection): string | null {
   switch (c.kind) {
@@ -46,6 +47,28 @@ function lay(d: ReturnType<typeof draftOf>, c: Connection): string | null {
     case 'lap': return layLap(d, c);
     case 'seat': return laySeat(d, c);
     case 'cleat': return layCleat(d, c);
+  }
+}
+
+/**
+ * Bolts of two connections that go through one hole, as those of two end plates back to back on a
+ * column's web: on one line and close along it. One bolt goes through every plate, the larger. The engine clamps with a
+ * bolt every plate its axis crosses that is stacked face to face with the next.
+ */
+/** How far apart along their axis, in diameters, two bolts on one line still go through one hole: back-to-back plates, not two walls apart. */
+const SHARED_REACH = 4;
+
+function shareBolts(bolts: FeBoltInput[]): void {
+  for (let i = 0; i < bolts.length; i++) {
+    for (let j = bolts.length - 1; j > i; j--) {
+      const a = bolts[i]!, b = bolts[j]!;
+      const ua = unit(a.direction), ub = unit(b.direction);
+      if (Math.hypot(...cross(ua, ub)) > 1e-6) continue;
+      const off = sub(b.position, a.position), lateral = Math.hypot(...sub(off, scale(ua, dot(off, ua))));
+      if (lateral > 0.5 * Math.min(a.diameter, b.diameter) || Math.abs(dot(off, ua)) > SHARED_REACH * Math.max(a.diameter, b.diameter)) continue;
+      if (b.diameter > a.diameter) bolts[i] = b;
+      bolts.splice(j, 1);
+    }
   }
 }
 
@@ -80,6 +103,7 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
     const refused = layOperations(d, d.spec.members, spec.operations);
     if (refused) return { unsupportedKey: refused.refusedKey, operation: refused.operation };
   }
+  shareBolts(d.bolts);
   const laid = (m: FeJointMember) => d.members.some((x) => x.id === `m${m.id}`);
   for (const m of d.carriers) {
     if (laid(m)) continue;
@@ -101,6 +125,10 @@ export function jointFeLayout(spec: FeJointSpec): FeLayout {
 
   const ids = new Map(spec.members.map((m) => [m.id, `m${m.id}`]));
   const used = new Set(d.members.map((m) => m.id));
+  const plates = new Set(d.plates.map((p) => p.id));
+  const exists = (part: string) => plates.has(part) || used.has(part.split('/')[0]!);
+  const named = d.seams.filter((s) => exists(s.part) && exists(s.to));
+  d.seams.splice(0, d.seams.length, ...named);
   const axesBy = new Map(spec.members.map((m) => [m.id, m.axes]));
   const cases = spec.cases.map((c) => ({ id: c.id, forces: [...c.forces].filter(([id]) => used.has(ids.get(id) ?? '')).map(([id, forces]) => {
     const turnedTo = d.turnedAxes.get(id);

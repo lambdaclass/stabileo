@@ -14651,6 +14651,7 @@ const nl: Translations = {
   "jointFe.allLoads": "Alle belastingen",
   "jointFe.field": "Tonen",
   "jointFe.field.stress": "Vergelijkingsspanning",
+  "jointFe.field.principalStress": "Hoofdspanning (trek +, druk −)",
   "jointFe.field.plasticStrain": "Plastische rek",
   "jointFe.field.utilization": "Benuttingsgraad",
   "jointFe.field.displacement": "Verplaatsing",
@@ -20310,6 +20311,7 @@ const nl: Translations = {
   "jointDesign.verdict.budget": "Er waren meer rondes nodig dan toegestaan en het doel is nog niet gehaald; de wijzigingen tot nu toe worden getoond.",
   "jointDesign.verdict.unbuildable": "De verbinding kan zo niet worden opgebouwd: corrigeer eerst haar aansluitingen.",
   "jointDesign.verdict.stopped": "Gestopt. De wijzigingen tot nu toe worden getoond.",
+  "jointDesign.verdict.unclear": "De verbinding voldoet niet en de berekening noemt geen onderdeel dat een grotere maat zou verhelpen (mogelijk bereikt ze haar krachten niet). Bekijk haar in Resultaten voordat je ontwerpt.",
   "jointDesign.col.connection": "Aansluiting",
   "jointDesign.col.what": "Wat",
   "jointDesign.col.before": "Voor",
@@ -20347,6 +20349,14 @@ const nl: Translations = {
   "jointDesign.project.running": "Ontwerpen: {done} van {total} verbindingen",
   "jointDesign.project.sizes": "Het project houdt bouten {bolts} en platen van {plates} mm.",
   "jointDesign.project.kept": "{n} aansluitingen konden geen gemeenschappelijke maat krijgen en houden de hunne.",
+  "jointDesign.project.groups": "De {joints} verbindingen vormen {groups} groepen typische verbindingen: elke groep wordt één keer ontworpen onder de combinaties van al haar verbindingen.",
+  "jointDesign.project.apart": "Voldoen niet met de gekozen maten en houden hun eigen: {joints}.",
+  "jointDesign.project.typical": "zoals {joint}",
+  "jointDesign.project.stale": "Na het ontwerp bewerkt en niet toegepast: {joints}. Ontwerp ze opnieuw.",
+  "jointDesign.unmet": "Deze onderdelen voldoen niet aan een regel en de verbinding kan niet anders worden opgezet: wijzig de verbinding of de voorraad.",
+  "jointDesign.unmet.stock": "buiten voorraad: geen van de gekozen maten past",
+  "jointDesign.unmet.fewestBolts": "minder dan de 2 bouten die de norm vraagt: er passen er niet meer",
+  "jointDesign.project.unmet": "{n} niet voldaan",
   "jointDesign.project.apply": "Toepassen op alle die voldoen",
   "jointDesign.project.note": "Toepassen schrijft de nieuwe maten in elke verbinding die voldoet met η ≤ {target} en berekent haar opnieuw; de andere blijven zoals ze waren.",
   "jointDesign.col.joint": "Verbinding",
@@ -20357,6 +20367,7 @@ const nl: Translations = {
   "jointDesign.short.budget": "voldoet nog niet",
   "jointDesign.short.unbuildable": "niet op te bouwen",
   "jointDesign.short.stopped": "gestopt",
+  "jointDesign.short.unclear": "geen onderdeel om te vergroten",
 };
 
 export default nl;

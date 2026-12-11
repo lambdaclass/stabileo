@@ -14585,6 +14585,7 @@ const tr: Translations = {
   'jointFe.allLoads': 'Tüm yükler',
   'jointFe.field': 'Göster',
   'jointFe.field.stress': 'Eşdeğer gerilme',
+  'jointFe.field.principalStress': "Asal gerilme (çekme +, basınç −)",
   'jointFe.field.plasticStrain': 'Plastik şekil değiştirme',
   'jointFe.field.utilization': 'Kullanım oranı',
   'jointFe.field.displacement': 'Yer değiştirme',
@@ -20593,6 +20594,7 @@ const tr: Translations = {
   'jointDesign.verdict.budget': "İzin verilenden fazla tur sürdü ve henüz hedef içinde değil; buraya kadarki değişiklikler gösteriliyor.",
   'jointDesign.verdict.unbuildable': "Birleşim bu hâliyle kurulamıyor: önce bağlantılarını düzeltin.",
   'jointDesign.verdict.stopped': "Durduruldu. Buraya kadarki değişiklikler gösteriliyor.",
+  'jointDesign.verdict.unclear': "Birleşim sağlamıyor ve analizi daha büyük bir boyutla düzelecek bir parça göstermiyor (iç kuvvetlerine hiç ulaşmıyor olabilir). Tasarlamadan önce Sonuçlar'da inceleyin.",
   'jointDesign.col.connection': "Bağlantı",
   'jointDesign.col.what': "Ne",
   'jointDesign.col.before': "Önce",
@@ -20630,6 +20632,14 @@ const tr: Translations = {
   'jointDesign.project.running': "Tasarlanıyor: {total} birleşimden {done}",
   'jointDesign.project.sizes': "Proje {bolts} bulonları ve {plates} mm levhaları tutar.",
   'jointDesign.project.kept': "{n} bağlantı ortak bir boyutu alamadı ve kendi boyutunu koruyor.",
+  'jointDesign.project.groups': "{joints} birleşim {groups} tipik birleşim grubu oluşturuyor: her grup, tüm birleşimlerinin kombinasyonlarıyla bir kez tasarlanır.",
+  'jointDesign.project.apart': "Birleştirilmiş boyutlarla sağlamıyor ve kendi boyutlarını koruyor: {joints}.",
+  'jointDesign.project.typical': "{joint} gibi",
+  'jointDesign.project.stale': "Tasarımdan sonra düzenlendi ve uygulanmadı: {joints}. Yeniden tasarlayın.",
+  'jointDesign.unmet': "Bu parçalar bir kurala uymuyor ve birleşim başka türlü düzenlenemiyor: birleşimi veya stoku değiştirin.",
+  'jointDesign.unmet.stock': "stok dışı: seçilen boyutların hiçbiri sığmıyor",
+  'jointDesign.unmet.fewestBolts': "yönetmeliğin istediği 2 bulondan az: daha fazlası sığmıyor",
+  'jointDesign.project.unmet': "{n} karşılanmadı",
   'jointDesign.project.apply': "Sağlananların hepsine uygula",
   'jointDesign.project.note': "Uygulamak, yeni boyutları η ≤ {target} ile sağlanan her birleşime yazar ve yeniden analiz eder; diğerleri olduğu gibi kalır.",
   'jointDesign.col.joint': "Birleşim",
@@ -20640,6 +20650,7 @@ const tr: Translations = {
   'jointDesign.short.budget': "henüz sağlanmıyor",
   'jointDesign.short.unbuildable': "kurulamıyor",
   'jointDesign.short.stopped': "durduruldu",
+  'jointDesign.short.unclear': "büyütülecek parça yok",
 };
 
 export default tr;

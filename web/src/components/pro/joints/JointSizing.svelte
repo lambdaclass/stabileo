@@ -48,7 +48,7 @@
     const size = c ? sizeOf(c, lever) : null;
     return c ? `${connectionName(c)} · ${t(`jointDesign.lever.${lever.path}`)}${lever.index !== undefined ? ` ${lever.index + 1}` : ''}${size ? ` ${sizeText(size)}` : ''}` : '';
   };
-  const stale = $derived(!!run && JSON.stringify(run.before.connections) !== JSON.stringify(study.connections));
+  const stale = $derived(!!run && JSON.stringify([run.before.members, run.before.connections, run.before.cases]) !== JSON.stringify([study.members, study.connections, study.cases]));
   const steps = $derived(run ? [...run.rounds.map((r, k) => ({ label: tp('jointDesign.round', { n: k + 1 }), state: 'done' as const, note: r.within ? t('jointDesign.round.within') : `η ${fmt(Math.min(r.utilization, 9.99))}` })), ...(running ? [{ label: tp('jointDesign.round', { n: run.rounds.length + 1 }), state: 'now' as const }] : [])] : []);
 </script>
 
@@ -73,6 +73,16 @@
         {tp(`jointDesign.verdict.${outcome.verdict}`, { target: fmt(prefs.target), rounds: outcome.rounds.length, seconds: fmt(run.seconds, 0) })}
         {#if outcome.verdict === 'ok' && outcome.utilization !== undefined}<span data-testid="joint-sizing-reached">{tp('jointDesign.reached', { utilization: fmt(outcome.utilization) })}</span>{/if}
       </p>
+      {#if outcome.unmet?.length}
+        <div class="js-msg" data-tone="warn" data-testid="joint-sizing-unmet">
+          <p class="js-unmet-head">{t('jointDesign.unmet')}</p>
+          <ul>
+            {#each outcome.unmet as u (`${u.lever.connection}|${u.lever.path}|${u.lever.index ?? ''}|${u.rule}`)}
+              <li data-rule={u.rule}>{lowSize(u.lever.connection, u.lever)} · <span class="js-why">{t(`jointDesign.unmet.${u.rule}`)}</span></li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
       {#if outcome.low?.length}
         <div class="js-low" data-testid="joint-sizing-low">
           <p class="js-dim">{tp('jointDesign.low', { floor: fmt(prefs.floor) })}</p>
@@ -129,7 +139,8 @@
   .js-msg[data-tone='warn'] { border-left-color: var(--st-warn); }
   .js-msg[data-tone='error'] { border-left-color: var(--st-danger); }
   .js-stuck { margin: 0; padding-left: 18px; color: var(--st-text-2); }
-  .js-low ul { margin: 4px 0 0; padding-left: 18px; color: var(--st-text-2); }
+  .js-low ul, .js-msg ul { margin: 4px 0 0; padding-left: 18px; color: var(--st-text-2); }
+  .js-unmet-head { margin: 0; }
   .js-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .js-table th { text-align: left; font-weight: 600; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); padding: 3px 4px; }
   .js-table td { border-bottom: 1px solid var(--st-hair); padding: 3px 4px; vertical-align: top; }

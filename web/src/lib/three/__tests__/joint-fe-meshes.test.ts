@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { colourFor } from '../colour-maps';
-import { buildJointPreview, buildJointResult, deformationScale, fieldRange, partRatio, plateField, type JointResultView } from '../joint-fe-meshes';
+import { buildJointPreview, buildJointResult, deformationScale, fieldMap, fieldRange, fieldsOf, partRatio, plateField, type JointResultView } from '../joint-fe-meshes';
 import type { FeAnalysis, FeCaseResult, FeJointGeometry, FePlateResult } from '../../connection/fe/types';
 
 const geometry: FeJointGeometry = {
@@ -131,6 +131,28 @@ describe('the joint before the analysis', () => {
     expect(weld.min.z).toBeCloseTo(0, 6);
     expect(weld.max.z).toBeCloseTo(0.1, 6);
   });
+
+  it('lays a fillet welded on both sides as a bead on each face of the plate, in the corner with the other', () => {
+    const weld = group.children.find((c) => c.name === 'm1/web>endPlate')!;
+    expect(weld.userData.weld).toBe('fillet');
+    const beads = weld.children.filter((c) => (c as THREE.Mesh).isMesh).map((c) => box(c));
+    expect(beads).toHaveLength(2);
+    const leg = 0.004 * Math.SQRT2;
+    expect(beads.map((b) => b.min.y + b.max.y).sort((a, b) => a - b).map(Math.sign)).toEqual([-1, 1]);
+    for (const b of beads) {
+      expect(b.max.x).toBeCloseTo(0.19, 6);
+      expect(b.max.x - b.min.x).toBeGreaterThan(leg - 1e-9);
+    }
+  });
+
+  it('draws a seam welded in full penetration as its own collar, apart from the fillets', () => {
+    const butted = buildJointPreview({ ...geometry, welds: [], butts: [{ id: 'm1/web>endPlate', plate: 'm1/web', to: 'endPlate', from: [0.2, 0, 0], until: [0.2, 0, 0.1] }] });
+    const weld = butted.children.find((c) => c.name === 'm1/web>endPlate')!;
+    expect(weld.userData.weld).toBe('butt');
+    const extent = box(weld);
+    expect(extent.min.y).toBeLessThan(-0.005);
+    expect(extent.max.y).toBeGreaterThan(0.005);
+  });
 });
 
 describe('the joint under a combination', () => {
@@ -166,6 +188,15 @@ describe('the joint under a combination', () => {
     expect(lines(true)).toBe(7 * 4 + 6 * 2);
   });
 
+  it('draws the plates\' edges where they stood, faint, under a shape drawn larger than it moved, and not under the true one', () => {
+    const outline = (g: THREE.Group) => g.children.find((c) => c.name === 'undeformed');
+    const ghost = outline(buildJointResult(geometry, result, view({ deformation: 50 })))!;
+    expect(ghost.children).toHaveLength(geometry.plates.length);
+    expect(ghost.children.every((c) => (c as THREE.LineSegments).isLineSegments)).toBe(true);
+    expect(((ghost.children[0] as THREE.LineSegments).material as THREE.LineBasicMaterial).opacity).toBeLessThan(0.5);
+    expect(outline(buildJointResult(geometry, result, view({ deformation: 1 })))).toBeUndefined();
+  });
+
   it('paints bolts and welds by their ratio on the utilization field, and marks only the failing ones otherwise', () => {
     const colourOf = (g: THREE.Group, name: string) => {
       const o = g.children.find((c) => c.name === name)!;
@@ -178,5 +209,76 @@ describe('the joint under a combination', () => {
     const idle = buildJointPreview(geometry);
     expect(colourOf(stress, 'b0')).toBe(colourOf(idle, 'b0'));
     expect(colourOf(stress, 'm1/web>endPlate')).not.toBe(colourOf(idle, 'm1/web>endPlate'));
+  });
+});
+
+describe('bolts, welds and the corners of walls under a result', () => {
+  const point = (z: number, stress: number) => ({ position: [0.2, 0, z] as [number, number, number], length: 0.02, force: [0, 0, 0] as [number, number, number], stress: [0, 0, 0] as [number, number, number], equivalentStress: stress, utilization: stress / 300e3, plasticStrain: 0 });
+  const loaded: FeCaseResult = {
+    ...result,
+    analysis: {
+      ...analysis,
+      bolts: [{ id: 'b0', tension: 20, shear: 10, shearForce: [0, 10, 0], yielding: false, plasticElongation: 0, bearing: [] }],
+      welds: [{ id: 'm1/web>endPlate', length: 0.1, utilization: 0.5, maxPlasticStrain: 0, force: [0, 0, 0], points: [point(0.01, 20e3), point(0.05, 120e3), point(0.09, 260e3)] }],
+    },
+  };
+  const stressRange = fieldRange(loaded.analysis, 'stress', 0.05, geometry);
+
+  it('paints a bolt with the stress on its shank, pull and shear together, on the plates\' scale', () => {
+    const area = (Math.PI * 0.016 ** 2) / 4, mpa = Math.hypot(20 / area, Math.sqrt(3) * (10 / area)) / 1e3;
+    const g = buildJointResult(geometry, loaded, view({ range: stressRange }));
+    const bolt = g.children.find((c) => c.name === 'b0')!.children[0] as THREE.Mesh;
+    expect((bolt.material as THREE.MeshLambertMaterial).color.getHex()).toBe(new THREE.Color(colourFor('shell', mpa, stressRange.min, stressRange.max)).getHex());
+  });
+
+  it('paints a weld along its seam with the stress at its points, low where it is low and high where it is high', () => {
+    const g = buildJointResult(geometry, loaded, view({ range: stressRange }));
+    const bead = g.children.find((c) => c.name === 'm1/web>endPlate')!.children.find((c) => (c as THREE.Mesh).isMesh) as THREE.Mesh;
+    expect((bead.material as THREE.MeshLambertMaterial).vertexColors).toBe(true);
+    const pos = bead.geometry.getAttribute('position'), col = bead.geometry.getAttribute('color');
+    const at = (z: number) => { for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getZ(i) - z) < 1e-6) return new THREE.Color(col.getX(i), col.getY(i), col.getZ(i)).getHex(); return -1; };
+    expect(at(0)).toBe(new THREE.Color(colourFor('shell', 20, stressRange.min, stressRange.max)).getHex());
+    expect(at(0.1)).toBe(new THREE.Color(colourFor('shell', 260, stressRange.min, stressRange.max)).getHex());
+  });
+
+  it('takes the welds and the bolts into the scale of the stress', () => {
+    expect(fieldRange(loaded.analysis, 'stress', 0.05, geometry).max).toBeCloseTo(260, 6);
+    expect(fieldRange(analysis, 'stress', 0.05).max).toBeCloseTo(200, 6);
+  });
+
+  it('draws a wall\'s mesh to the outside of the square corner it meets, as before the analysis', () => {
+    const walled: FeJointGeometry = { ...geometry, plates: geometry.plates.map((p) => (p.id === 'm1/web' ? { ...p, reach: [0.004, 0.006] as [number, number] } : p)) };
+    const g = buildJointResult(walled, result, view());
+    const z = box(meshOf(g, 'm1/web'));
+    expect(z.min.z).toBeCloseTo(-0.004, 6);
+    expect(z.max.z).toBeCloseTo(0.106, 6);
+  });
+});
+
+describe('the principal stress, with its sign', () => {
+  const bent: FePlateResult = { ...web, principalStress: [[-50e3, 40e3], [-80e3, 90e3], [-10e3, 5e3], [0, 0], [30e3, -120e3], [60e3, 70e3]] };
+  const signed: FeAnalysis = { ...analysis, plates: [bent] };
+  const signedResult: FeCaseResult = { ...result, analysis: signed };
+
+  it('is offered only when the engine gave it, and paints from compression blue to tension vermillion about zero', () => {
+    expect(fieldsOf(analysis)).not.toContain('principalStress');
+    expect(fieldsOf(signed)).toContain('principalStress');
+    expect(fieldMap('principalStress')).toBe('diverging');
+    expect(fieldMap('stress')).toBe('shell');
+  });
+
+  it('runs as far below zero as above it, so zero sits in the middle of the scale', () => {
+    expect(fieldRange(signed, 'principalStress', 0.05)).toEqual({ min: -120, max: 120 });
+  });
+
+  it('paints each face of a plate with its own stress: one pulled, the other pushed where it bends', () => {
+    const range = fieldRange(signed, 'principalStress', 0.05);
+    const g = buildJointResult(geometry, signedResult, view({ field: 'principalStress', range }));
+    const colours = meshOf(g, 'm1/web').geometry.getAttribute('color');
+    const hexAt = (i: number) => new THREE.Color(colours.getX(i), colours.getY(i), colours.getZ(i)).getHex();
+    const count = bent.nodes.length;
+    expect(hexAt(4)).toBe(new THREE.Color(colourFor('diverging', -120, range.min, range.max)).getHex());
+    expect(hexAt(4 + count)).toBe(new THREE.Color(colourFor('diverging', 30, range.min, range.max)).getHex());
+    expect(plateField(bent, 'principalStress', 0.05)[4]).toBeCloseTo(-120, 9);
   });
 });

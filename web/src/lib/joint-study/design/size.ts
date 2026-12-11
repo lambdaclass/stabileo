@@ -16,7 +16,7 @@ import { buildJoint, LIMIT_UP_TO } from '../build';
 import { isDetailing } from '../../connection/fe/types';
 import type { Connection } from '../connections';
 import type { JointStudy } from '../study';
-import { inStock, leverKey, leversOf, leversOfConnection, stepsOf, withConnection, type Lever } from './levers';
+import { boltsOf, copyLever, fewestRows, inStock, withBolts, leverKey, leversOf, leversOfConnection, stepsOf, stocks, withConnection, type Lever } from './levers';
 import type { JointPreferences } from './preferences';
 
 /** Checks that grow with the load; the others are strains, held through the joint's limit. */
@@ -47,10 +47,17 @@ export interface DesignRound {
   changes: DesignChange[];
 }
 
-export type DesignVerdict = 'ok' | 'limit' | 'unbuildable' | 'stopped' | 'budget';
+/** `unclear`: the joint does not hold and its analysis names no part that a size could mend, as when it does not reach its forces at all. */
+export type DesignVerdict = 'ok' | 'limit' | 'unbuildable' | 'stopped' | 'budget' | 'unclear';
 
 /** A size left below the floor: at the least the stock and the code allow, or holding nothing smaller. */
 export interface DesignFloor { lever: Lever; why: 'least' | 'holds' }
+
+/**
+ * A rule a size breaks that no step of the design can mend, because the joint cannot be laid out
+ * with what would mend it: a size that is not in the stock, or fewer bolts than the code asks.
+ */
+export interface DesignUnmet { lever: Lever; rule: 'stock' | 'fewestBolts' }
 
 export interface DesignOutcome {
   study: JointStudy;
@@ -61,11 +68,20 @@ export interface DesignOutcome {
   /** The joint's utilization as proposed, and the sizes whose parts it leaves used under the floor. */
   utilization?: number;
   low?: DesignFloor[];
+  /** The rules some sizes still break, each with what could not mend it. */
+  unmet?: DesignUnmet[];
 }
 
+/**
+ * A round that only has to tell whether a step holds: its combinations analysed in the order
+ * `first` gives, the most loaded first, and the round may stop at the first that does not `hold`,
+ * giving the ones analysed.
+ */
+export interface QuickRound { first: readonly string[]; holds: (c: FeCaseResult) => boolean }
+
 export interface DesignOptions {
-  /** Analyses the joint and gives one result per combination, or null when it cannot be analysed. */
-  analyse: (study: JointStudy) => Promise<FeCaseResult[] | null>;
+  /** Analyses the joint and gives one result per combination, or null when it cannot be analysed; `quick` may stop it early. */
+  analyse: (study: JointStudy, quick?: QuickRound) => Promise<FeCaseResult[] | null>;
   /** Whether the joint can be laid out as it stands. */
   builds: (study: JointStudy) => boolean;
   maxAnalyses?: number;
@@ -81,6 +97,8 @@ interface Reading {
   wanted: { levers: Lever[]; reason: DesignReason }[];
   /** The largest ratio of each lever's parts, by key. */
   usage: Map<string, number>;
+  /** The combinations from the most loaded to the least. */
+  order: string[];
 }
 
 function read(cases: readonly FeCaseResult[], study: JointStudy, target: number): Reading {
@@ -119,7 +137,8 @@ function read(cases: readonly FeCaseResult[], study: JointStudy, target: number)
     }
     if (!c.passes && !short && !strength.some((k) => k.ratio > 1)) within = false;
   }
-  return { within, utilization, limit, wanted: [...wanted.values()].sort((a, b) => b.reason.ratio - a.reason.ratio), usage };
+  const order = [...cases].sort((a, b) => b.utilization - a.utilization).map((c) => c.id);
+  return { within, utilization, limit, wanted: [...wanted.values()].sort((a, b) => b.reason.ratio - a.reason.ratio), usage, order };
 }
 
 const connectionOf = (study: JointStudy, id: number) => study.connections.find((c) => c.id === id)!;
@@ -155,11 +174,12 @@ export function roundInput(study: JointStudy, target: number): FeJointInput | nu
 
 /** Size `start` within `prefs` by analysis. */
 export async function designJoint(start: JointStudy, prefs: JointPreferences, options: DesignOptions): Promise<DesignOutcome> {
-  const { analyse, builds } = options;
+  const { builds } = options;
   const budget = options.maxAnalyses ?? 16;
-  const stocked = inStock(start, prefs);
-  let study = builds(stocked) ? stocked : start;
-  if (!builds(study)) return { study: start, rounds: [], verdict: 'unbuildable', stuck: [] };
+  if (!builds(start)) return { study: start, rounds: [], verdict: 'unbuildable', stuck: [] };
+  const brought = stocked(start, prefs, builds);
+  let study = brought.study;
+  const analyse = (s: JointStudy, quick?: QuickRound) => options.analyse(s, quick);
   const rounds: DesignRound[] = [];
   const raised = new Set<string>();
   let stuck: DesignReason[] = [];
@@ -202,10 +222,10 @@ export async function designJoint(start: JointStudy, prefs: JointPreferences, op
       if (!moved) stuck.push(reason);
     }
     round(reading, changes, study);
-    if (!changes.length) return { study, rounds, verdict: 'limit', stuck };
+    if (!changes.length) return { study, rounds, verdict: stuck.length ? 'limit' : 'unclear', stuck, unmet: brought.unmet };
     study = next;
   }
-  if (!passing) return { study, rounds, verdict: 'budget', stuck };
+  if (!passing) return { study, rounds, verdict: 'budget', stuck, unmet: brought.unmet };
 
   /*
    * Down: each lever used under the floor steps down the first way it has; a round that fails puts
@@ -233,7 +253,8 @@ export async function designJoint(start: JointStudy, prefs: JointPreferences, op
       lighter = next;
     }
     if (!changes.length) break;
-    const cases = await analyse(lighter);
+    const step = lighter;
+    const cases = await analyse(lighter, { first: passing.reading.order, holds: (c) => read([c], step, prefs.target).within });
     analyses++;
     if (!cases) break;
     const reading = read(cases, lighter, prefs.target);
@@ -249,8 +270,46 @@ export async function designJoint(start: JointStudy, prefs: JointPreferences, op
     else single = true;
   }
   const utilization = passing.reading.utilization;
+  const unmet = unmetOf(passing.study, prefs);
+  const broken = new Set(unmet.map((u) => leverKey(u.lever)));
   const low: DesignFloor[] = leversToLighten(passing.study)
-    .filter((l) => (passing!.reading.usage.get(leverKey(l)) ?? Infinity) < prefs.floor - 1e-9)
+    .filter((l) => !broken.has(leverKey(l)) && (passing!.reading.usage.get(leverKey(l)) ?? Infinity) < prefs.floor - 1e-9)
     .map((lever) => ({ lever, why: waysDown(passing!.study, lever, prefs, builds).length ? 'holds' as const : 'least' as const }));
-  return { study: passing.study, rounds, verdict: 'ok', stuck: [], utilization, low };
+  return { study: passing.study, rounds, verdict: 'ok', stuck: [], utilization, low, unmet };
+}
+
+/**
+ * The study brought into the stock connection by connection: a connection that cannot be laid out
+ * with its sizes from the stock takes them one by one, as far as it can, and a bolt group with
+ * fewer bolts than the code asks is given them where they fit. What cannot be mended is reported.
+ */
+function stocked(start: JointStudy, prefs: JointPreferences, builds: DesignOptions['builds']): { study: JointStudy; unmet: DesignUnmet[] } {
+  const target = inStock(start, prefs);
+  let study = start;
+  for (const c of start.connections) {
+    const whole = withConnection(study, connectionOf(target, c.id));
+    if (builds(whole)) { study = whole; continue; }
+    for (const lever of leversToLighten({ ...start, connections: [c] })) {
+      const one = withConnection(study, copyLever(connectionOf(target, c.id), connectionOf(study, c.id), lever));
+      if (builds(one)) study = one;
+    }
+  }
+  for (const c of study.connections) for (const lever of leversToLighten({ ...study, connections: [c] })) {
+    const now = connectionOf(study, c.id), bolts = boltsOf(now, lever), least = fewestRows(now, lever.path);
+    if (!bolts || bolts.rows >= least) continue;
+    const raised = withConnection(study, withBolts(now, lever, { ...bolts, rows: least }));
+    if (builds(raised)) study = raised;
+  }
+  return { study, unmet: unmetOf(study, prefs) };
+}
+
+/** The rules the sizes of a study break that no size the joint can be laid out with mends. */
+function unmetOf(study: JointStudy, prefs: JointPreferences): DesignUnmet[] {
+  const out: DesignUnmet[] = [];
+  for (const c of study.connections) for (const lever of leversToLighten({ ...study, connections: [c] })) {
+    if (!stocks(c, lever, prefs)) out.push({ lever, rule: 'stock' });
+    const bolts = boltsOf(c, lever);
+    if (bolts && bolts.rows < fewestRows(c, lever.path)) out.push({ lever, rule: 'fewestBolts' });
+  }
+  return out;
 }

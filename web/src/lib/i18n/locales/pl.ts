@@ -19234,6 +19234,7 @@ const pl: Translations = {
   'jointFe.allLoads': "Wszystkie obciążenia",
   'jointFe.field': "Pokaż",
   'jointFe.field.stress': "Naprężenie zastępcze",
+  'jointFe.field.principalStress': "Naprężenie główne (rozciąganie +, ściskanie −)",
   'jointFe.field.plasticStrain': "Odkształcenie plastyczne",
   'jointFe.field.utilization': "Stopień wykorzystania",
   'jointFe.field.displacement': "Przemieszczenie",
@@ -20307,6 +20308,7 @@ const pl: Translations = {
   'jointDesign.verdict.budget': "Potrzeba było więcej rund niż dozwolone i cel nie jest jeszcze osiągnięty; pokazano dotychczasowe zmiany.",
   'jointDesign.verdict.unbuildable': "Węzła nie da się zbudować w tej postaci: najpierw popraw jego połączenia.",
   'jointDesign.verdict.stopped': "Zatrzymano. Pokazano dotychczasowe zmiany.",
+  'jointDesign.verdict.unclear': "Połączenie nie spełnia warunków, a analiza nie wskazuje elementu, który większy rozmiar by naprawił (może nie osiąga swoich sił). Sprawdź je w Wynikach przed projektowaniem.",
   'jointDesign.col.connection': "Połączenie",
   'jointDesign.col.what': "Co",
   'jointDesign.col.before': "Przed",
@@ -20344,6 +20346,14 @@ const pl: Translations = {
   'jointDesign.project.running': "Projektowanie: {done} z {total} węzłów",
   'jointDesign.project.sizes': "Projekt zachowuje śruby {bolts} i blachy {plates} mm.",
   'jointDesign.project.kept': "Połączenia, które nie mogły przyjąć ujednoliconego wymiaru i zachowują własny: {n}.",
+  'jointDesign.project.groups': "{joints} połączeń tworzy {groups} grup połączeń typowych: każdą grupę projektuje się raz dla kombinacji wszystkich jej połączeń.",
+  'jointDesign.project.apart': "Nie spełniają warunków przy ujednoliconych rozmiarach i zachowują własne: {joints}.",
+  'jointDesign.project.typical': "jak {joint}",
+  'jointDesign.project.stale': "Zmienione po projektowaniu i niezastosowane: {joints}. Zaprojektuj je ponownie.",
+  'jointDesign.unmet': "Te elementy nie spełniają wymagania, a połączenia nie da się ułożyć inaczej: zmień połączenie lub magazyn.",
+  'jointDesign.unmet.stock': "spoza magazynu: żaden z wybranych rozmiarów nie pasuje",
+  'jointDesign.unmet.fewestBolts': "mniej niż 2 śruby wymagane przez normę: więcej się nie mieści",
+  'jointDesign.project.unmet': "{n} niespełnionych",
   'jointDesign.project.apply': "Zastosuj do wszystkich spełniających",
   'jointDesign.project.note': "Zastosowanie zapisuje nowe wymiary w każdym węźle spełniającym η ≤ {target} i przelicza go ponownie; pozostałe zostają bez zmian.",
   'jointDesign.col.joint': "Węzeł",
@@ -20354,6 +20364,7 @@ const pl: Translations = {
   'jointDesign.short.budget': "jeszcze nie spełnia",
   'jointDesign.short.unbuildable': "nie da się zbudować",
   'jointDesign.short.stopped': "zatrzymano",
+  'jointDesign.short.unclear': "brak elementu do powiększenia",
 };
 
 export default pl;

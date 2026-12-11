@@ -399,10 +399,14 @@ if (BUILD_FEATURES.proJointFe) {
     await page.getByTestId('joint-panel-more').click();
     await page.getByTestId('joint-group-beamColumn').getByTestId('joint-new-beamColumnWelded').click();
     const desk = page.getByTestId('joint-workspace');
+    const key = desk.getByTestId('joint-fe-weld-key');
+    await expect(key).toContainText('Fillet');
+    await expect(key).toContainText('Full penetration');
     await desk.getByTestId('joint-fe-quality').selectOption('fast');
     await desk.getByTestId('joint-fe-find-limit').uncheck();
     await desk.getByTestId('joint-fe-run').click();
     await expect(desk.getByTestId('joint-fe-verdict')).toBeVisible({ timeout: 240_000 });
+    await expect(key).toHaveCount(0);
 
     const evidence = desk.getByTestId('joint-evidence');
     await expect(evidence.getByTestId('joint-evidence-state')).toHaveAttribute('data-state', 'diagnostic');
