@@ -538,7 +538,7 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/chapelle-committed.json" research/benchmarks/chapelle-1998/VALIDATION.json
       - name: Bathe 2000 problem definition matches the shared case
         run: |
-          python3 research/benchmarks/bathe-2000/reference.py
+          python3 -I research/benchmarks/bathe-2000/reference.py
           git diff --exit-code research/benchmarks/bathe-2000/reference-results/problem.json
       - name: Bathe 2000 production shell checks match the committed VALIDATION.json
         run: |

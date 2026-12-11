@@ -3494,7 +3494,7 @@
           "unit": "1",
           "references": [
             {
-              "source": "Bathe, Iosilevich & Chapelle (2000), Comput. Struct. 75(1), 1-30, DOI 10.1016/S0045-7949(99)00213-X: uniform optimal convergence, order 2 for four-node elements",
+              "source": "Bathe, Iosilevich & Chapelle (2000), Comput. Struct. 75(1), 1-30, DOI 10.1016/S0045-7949(99)00214-X: uniform optimal convergence, order 2 for four-node elements",
               "location": "research/benchmarks/bathe-2000/README.md",
               "value": 2,
               "unit": "1"
