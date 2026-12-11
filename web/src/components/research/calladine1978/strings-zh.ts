@@ -16,7 +16,7 @@ export const zh: Strings = {
   observed: "实测",
   tolerance: "容差",
   checkNames: {
-    "count": "s、m 或 3j − b − 6 = m − s 与计数不符的扭转角（150°、140°、160°）",
+    "count": "s、m 与计数不符的扭转角（150°、140°、160°）",
     "engine-kinematics": "引擎运动学分析计出的机构数不同的扭转角",
     "solver": "求解器在有机构时求解、或在无机构时拒绝的扭转角",
     "self-stress": "由零空间得到的自应力与闭合解比较",

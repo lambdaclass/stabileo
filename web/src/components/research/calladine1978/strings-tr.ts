@@ -16,7 +16,7 @@ export const tr: Strings = {
   observed: "Gözlenen",
   tolerance: "Tolerans",
   checkNames: {
-    "count": "s ve m’si ya da 3j − b − 6 = m − s eşitliği sayımla uyuşmayan açılar (150°, 140°, 160°)",
+    "count": "s ve m’si sayımla uyuşmayan açılar (150°, 140°, 160°)",
     "engine-kinematics": "Motorun kinematik analizinin farklı sayıda mekanizma bulduğu açılar",
     "solver": "Çözücünün mekanizmayla çözdüğü ya da mekanizma olmadan reddettiği açılar",
     "self-stress": "Sıfır uzayından öz gerilme ile kapalı çözüm",

@@ -27,7 +27,7 @@ struts −√(r²(2 + √3) + h²)/r.
 
 | Check | Observed | Tolerance |
 |---|---|---|
-| s and m from the rank at 150°, 140°, 160° (1, 0, 0) and dof − b = m − s | 0 wrong | 0 |
+| s and m from the rank at 150°, 140°, 160° (1, 0, 0) | 0 wrong | 0 |
 | Engine kinematic analysis (`analyze_kinematics_3d`): mechanisms at the same twists | 0 wrong | 0 |
 | Production linear solver refuses exactly the twist with a mechanism | 0 wrong | 0 |
 | Self-stress from the null space against the closed form | 5.3e-15 | 1e-10 |

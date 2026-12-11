@@ -40,7 +40,9 @@ given to three figures.
 
 Under a point load the deflection beneath the load converges more slowly than h², so the order is
 checked on the uniform pressure only. The clamped comparison is as good as the table's third figure:
-the extrapolated coefficient is 0.0012654, against the table's rounded 0.00126.
+the extrapolated coefficient is 0.0012654, against the table's rounded 0.00126. The same h²
+extrapolation is applied under the point load, where it is only approximate: it moves the 32 × 32
+coefficient by at most 0.25 %, the order of the table's third-figure rounding.
 
 ## Limits
 

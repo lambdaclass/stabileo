@@ -15,11 +15,11 @@ export const en = {
   observed: "Observed",
   tolerance: "Tolerance",
   checkNames: {
-    "count": "Frames whose s and m, or dof − b = m − s, disagree with the count",
+    "count": "Frames whose s and m disagree with the count",
     "solver": "Frames the solver solves with a mechanism, or refuses without one",
-    "determinate-ea": "Pratt truss: change of the bar forces when one bar’s EA is multiplied by 10",
+    "determinate-ea": "Howe truss: change of the bar forces when one bar’s EA is multiplied by 10",
     "indeterminate-ea": "Square with both diagonals: 0.01 over the same change, which must be large",
-    "maxwell-mohr": "Pratt truss: loaded-joint deflection against Σ N n L / EA",
+    "maxwell-mohr": "Howe truss: loaded-joint deflection against Σ N n L / EA",
   } as Record<string, string>,
   limitsTitle: "Limits",
   limitsText: "The paper was not available to us; the frames are ours. The engine refuses a mechanism, so the page draws it from the null space of the compatibility matrix it computes itself.",
@@ -30,7 +30,7 @@ export const en = {
     "braced": "One diagonal",
     "crossed": "Both diagonals",
     "collinear": "Collinear bars",
-    "pratt": "Pratt truss",
+    "pratt": "Howe truss",
   } as Record<string, string>,
   verdicts: {
     "determinate": "Statically determinate: the solver gives the bar forces.",
