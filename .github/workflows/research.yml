@@ -516,7 +516,7 @@ jobs:
           python3 -I research/tools/compare_evidence.py "$RUNNER_TEMP/bucalem-committed.json" research/benchmarks/bucalem-1993/VALIDATION.json
       - name: Bathe-Dvorkin 1986 shell references match the shared case
         run: |
-          python3 research/benchmarks/bathe-dvorkin-1986/reference.py
+          python3 -I research/benchmarks/bathe-dvorkin-1986/reference.py
           git diff --exit-code research/benchmarks/bathe-dvorkin-1986/reference-results/references.json
       - name: Bathe-Dvorkin 1986 production curved shell checks match the committed VALIDATION.json
         run: |
