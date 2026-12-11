@@ -102,7 +102,7 @@
   }
 
   function setParams(p: Record<string, number | string | boolean>) {
-    if (typeof p.slenderness === 'number') options.slenderness = p.slenderness;
+    if (typeof p.slenderness === 'number' && Number.isFinite(p.slenderness)) options.slenderness = Math.min(40, Math.max(3, Math.round(p.slenderness)));
     if (typeof p.mode === 'number' && p.mode >= 1 && p.mode <= benchmark.modes) modeKey = String(p.mode - 1);
     if (typeof p.shear === 'boolean') options.shear = p.shear;
     if (typeof p.rotary === 'boolean') options.rotary = p.rotary;
