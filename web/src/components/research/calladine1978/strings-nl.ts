@@ -16,7 +16,7 @@ export const nl: Strings = {
   observed: "Waargenomen",
   tolerance: "Tolerantie",
   checkNames: {
-    "count": "Verdraaiingen (150°, 140°, 160°) waarvan s en m, of 3j − b − 6 = m − s, niet met de telling kloppen",
+    "count": "Verdraaiingen (150°, 140°, 160°) waarvan s en m niet met de telling kloppen",
     "engine-kinematics": "Verdraaiingen waarbij de kinematische analyse van de rekenkern een ander aantal mechanismen telt",
     "solver": "Verdraaiingen die de rekenkern oplost met een mechanisme, of weigert zonder",
     "self-stress": "Eigenspanning uit de nulruimte tegen de gesloten vorm",
