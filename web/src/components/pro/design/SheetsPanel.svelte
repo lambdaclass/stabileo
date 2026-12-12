@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-  import { t, tp, OFFERED_LOCALES } from '../../../lib/i18n';
+  import { t, tp, OFFERED_LOCALES, i18n, ensureLocale } from '../../../lib/i18n';
   import { onMount } from 'svelte';
   import { detailingStore } from '../../../lib/store/detailing.svelte';
   import { SHEET_FORMATS, type SheetFormat } from '../../../lib/sheets/formats';
@@ -46,6 +46,13 @@
   let builtFrom = $state<string | null>(null);
   const outdated = $derived(built && builtFrom !== null && builtFrom !== designFingerprint());
   const st = $derived(sheetSettings());
+  let languageAsked = '';
+  $effect(() => {
+    const language = st.language ?? i18n.locale;
+    if (language === languageAsked) return;
+    languageAsked = language;
+    void ensureLocale(language).then(() => { if (built) sheets = projectSheetSet(doc, projectName); });
+  });
   const kinds = $derived(sheetKinds());
 
   const entries = $derived(sheetEntries());
