@@ -264,7 +264,7 @@ describe('copy', () => {
     expect(AUDIT_STRINGS.en.engineer.items.proof.text).toContain('Lean 4');
     expect(STATS).toMatchObject({ codes: 7, checks: 248, findings: 57, proofs: 61, autoProofs: 46, handProofs: 15, dossiers: 4 });
     expect(STATS.autoProofs + STATS.handProofs).toBe(STATS.proofs);
-    expect(HUB).toMatchObject({ mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1690, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 });
+    expect(HUB).toMatchObject({ mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1723, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 });
     expect(AUDITED_CODES).toHaveLength(HUB.deep);
     expect(AUDITED_CODES).toHaveLength(STATS.codes);
     expect(AUDITED_CODES.reduce((n, c) => n + c.codecheck!.contradictions, 0)).toBe(HUB.findings);
@@ -307,7 +307,7 @@ describe('page', () => {
     expect(body).toContain('data-testid="proof-lab"');
     const strip = body.match(/data-testid="ca-stats"[\s\S]*?<\/dl>/)![0];
     expect(attrs(strip, 'data-stat')).toEqual(['mechanics', 'ai', 'software', 'codes']);
-    for (const value of [(1690).toLocaleString(locale), '1', '298', '61']) expect(strip).toMatch(new RegExp(`<dd[^>]*>${value}</dd>`));
+    for (const value of [(1723).toLocaleString(locale), '1', '298', '61']) expect(strip).toMatch(new RegExp(`<dd[^>]*>${value}</dd>`));
     expect(attrs(body, 'data-code-tab')).toEqual([...CODE_BROWSER_TABS]);
     expect(attrs(body, 'data-top-cliff')).toEqual(TOP_CLIFFS.map((c) => c.id));
     expect(attrs(body, 'data-role-tab')).toEqual([...ROLE_TABS]);
@@ -879,7 +879,7 @@ describe('progress chart', () => {
     }
     for (const lib of LIBRARIES) expect(RELEASES.map((r) => r.date), lib.id).toContain(lib.released);
     for (const s of FINDING_SOURCES) expect(RELEASES.map((r) => r.date), s.id).toContain(s.date);
-    expect(all.map((s) => s.declarations)).toEqual([830, 903, 974, 1152, 1329, 1391, 1690, 1690]);
+    expect(all.map((s) => s.declarations)).toEqual([857, 930, 1001, 1185, 1362, 1424, 1723, 1723]);
     expect(all.map((s) => s.findings)).toEqual([0, 20, 31, 31, 31, 48, 67, 67]);
   });
 
@@ -890,7 +890,7 @@ describe('progress chart', () => {
     expect(attrs(body, 'data-release')).toEqual(RELEASES.map((r) => r.id));
     expect(body.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(attrs(body, 'data-row')).toHaveLength(RELEASES.length);
-    expect(body).toContain(escape(fill(p.tally, { n: (1690).toLocaleString(locale), m: 67, k: 1 })));
+    expect(body).toContain(escape(fill(p.tally, { n: (1723).toLocaleString(locale), m: 67, k: 1 })));
     for (const href of RELEASE_NOTES) expect(hrefs(body)).toContain(href);
     expect(body).not.toContain('CHANGELOG.md<');
     for (const id of RELEASES.map((r) => r.id)) expect(body).toContain(escape(p.releases[id]));
@@ -900,7 +900,7 @@ describe('progress chart', () => {
     const detail = show(ProgressChart, { active: 'v8' }).match(/data-testid="progress-detail"[\s\S]*?<\/p>/)![0];
     expect(detail).toContain('datetime="2026-12-04"');
     expect(detail).toContain(escape(LAB_STRINGS.en.progress.releases.v8));
-    expect(detail).toContain('+62 declarations → 1,391');
+    expect(detail).toContain('+62 declarations → 1,424');
     expect(detail).toContain('+17 check results → 48 · 1 solver bug');
   });
 });
