@@ -1,3 +1,4 @@
+import { centimetres } from './format';
 import { barArea, roundDown } from './bars';
 import type { FootingAnchorage } from './footing-design';
 import type { FootingAdopted, FootingMesh } from './footing-types';
@@ -27,6 +28,13 @@ const evenly = (lo: number, hi: number, s: number): number[] => {
   return Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
 };
 
+const pitched = (lo: number, hi: number, s: number, pitch: number): number[] => {
+  const gap = hi - lo;
+  if (gap < pitch - 1e-9) return [lo];
+  const n = Math.ceil(gap / s - 1e-9);
+  return evenly(lo, hi, gap / n < pitch - 1e-9 ? gap / Math.max(1, Math.floor(gap / pitch + 1e-9)) : s);
+};
+
 /** The bars of a layer laid across its footing: every bar within the cover, at most `spacing` apart, or `outer` apart outside the band. */
 export function meshSpan(dir: 'x' | 'y', a: Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'>, m: FootingMesh, cover: number): MeshSpan {
   if (!(m.dia > 0) || !(m.spacing > 0)) return { positions: [], inBand: 0 };
@@ -36,9 +44,9 @@ export function meshSpan(dir: 'x' | 'y', a: Pick<FootingAdopted, 'B' | 'L' | 'ex
   if (!isBanded(dir, a.B, a.L) || !(m.outer && m.outer > 0)) return { positions: evenly(lo, hi, m.spacing), inBand: 0 };
   const width = Math.min(a.B, a.L), centre = dir === 'x' ? -a.ey : -a.ex;
   const b0 = Math.max(lo, centre - width / 2), b1 = Math.min(hi, centre + width / 2);
-  const band = evenly(b0, b1, m.spacing);
-  const below = b0 - lo > 1e-6 ? evenly(lo, b0, m.outer).slice(0, -1) : [];
-  const above = hi - b1 > 1e-6 ? evenly(b1, hi, m.outer).slice(1) : [];
+  const band = evenly(b0, b1, m.spacing), pitch = barPitch(m.dia);
+  const below = b0 - lo > 1e-6 ? pitched(lo, b0, m.outer, pitch).slice(0, -1) : [];
+  const above = hi - b1 > 1e-6 ? pitched(b1, hi, m.outer, pitch).slice(1) : [];
   return { positions: [...below, ...band, ...above], inBand: band.length, band: { lo: b0, hi: b1 } };
 }
 
@@ -60,10 +68,9 @@ export function meshArea(dir: 'x' | 'y', a: Pick<FootingAdopted, 'B' | 'L' | 'ex
   return { count: s.positions.length, area: s.positions.length * one, band: s.inBand * one };
 }
 
-const cmText = (s: number) => String(Math.round(s * 1000) / 10);
 
 export const meshText = (m: FootingMesh): string => (m.dia > 0
-  ? `Ø${m.dia} c/${cmText(m.spacing)}${m.outer ? ` (${cmText(m.outer)})` : ''}${m.bands?.count ? ` + ${m.bands.at.length}×${m.bands.count}Ø${m.dia}` : ''}`
+  ? `Ø${m.dia} c/${centimetres(m.spacing)}${m.outer ? ` (${centimetres(m.outer)})` : ''}${m.bands?.count ? ` + ${m.bands.at.length}×${m.bands.count}Ø${m.dia}` : ''}`
   : '—');
 
 /**
@@ -104,7 +111,7 @@ export function proposeLayer(dir: 'x' | 'y', a: Pick<FootingAdopted, 'B' | 'L' |
 /**
  * The anchorage of a layer past the face where its moment is largest (§13.2.8.3): straight when
  * the code's ld fits between the face and the bar's end, else with a standard hook when its ldh
- * does. Bars under a code with no anchorage rules do not anchor.
+ * does and its bend and leg stay under the top cover. Bars under a code with no anchorage rules do not anchor.
  */
 export function layerAnchorage(an: FootingAnchorage | undefined, mat: Materials, m: FootingMesh, h: number, cover: number, cantilever: number): { ld: number; available: number; hooked: boolean; ok: boolean } {
   const available = Math.max(0, cantilever - cover);
@@ -113,5 +120,8 @@ export function layerAnchorage(an: FootingAnchorage | undefined, mat: Materials,
   const ld = an.ld(mat, m.dia, h, { cover, spacing: m.spacing });
   if (ld <= available + 1e-9) return { ld, available, hooked: false, ok: true };
   const ldh = an.ldh(mat, m.dia);
-  return { ld: ldh, available, hooked: true, ok: ldh <= available + 1e-9 };
+  return { ld: ldh, available, hooked: true, ok: ldh <= available + 1e-9 && hookFits(an, m.dia, h, cover) };
 }
+
+/** A bottom bar's standard hook, its bend and leg, stays under the top cover of a footing `h` deep. */
+export const hookFits = (an: FootingAnchorage, dia: number, h: number, cover: number): boolean => cover + dia / 2000 + an.hookRise(dia) <= h - cover + 1e-9;

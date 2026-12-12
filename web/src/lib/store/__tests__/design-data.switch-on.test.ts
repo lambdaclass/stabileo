@@ -90,6 +90,23 @@ describe('the project design data', () => {
     expect(migrateDesignData({ wallBarDiaMm: 20, wallDiametersMm: [8, 25, 10] })).toMatchObject({ wallDiametersMm: [8, 10], wallBarDiaMm: 10 });
   });
 
+  it.each([10, 12])('known wrong result: #2670 — reopens an explicit Ø%s stirrup and Ø16 wall bar', stirrupDiaMm => {
+    const snap = modelStore.snapshot();
+    for (const lists of [{}, { stirrupDiametersMm: [8, 10, 12], wallDiametersMm: [8, 12, 16] }]) {
+      modelStore.restore({ ...snap, designData: { version: 1, ...lists, stirrupDiaMm, wallBarDiaMm: 16 } });
+      for (const reopen of [
+        () => modelStore.restore(JSON.parse(JSON.stringify(modelStore.snapshot()))),
+        () => { const template = templateFromProject('Legacy'); modelStore.clear(); applyTemplate(template); },
+      ]) {
+        reopen();
+        expect(verifyOptions().stirrupDia).toBe(stirrupDiaMm);
+        expect(designContextOptions().stirrupDia).toBe(stirrupDiaMm);
+        expect(wallBarDiameterMm()).toBe(16);
+        expect(storedDesignData()).toMatchObject(lists);
+      }
+    }
+  });
+
   it('a new footing takes the footing cover', () => {
     patchDesignData({ covers: { ...defaultDesignData().covers, footing: 0.075 } });
     const n = modelStore.addNode(0, 0, 0);
@@ -165,7 +182,8 @@ describe('covers against CIRSOC 201-2025 Table 20.5.1.3.1', () => {
     expect(minimumCover('wall', 'interior', 40)).toBe(0.045);
     expect(minimumCover('slab', 'exterior', 16)).toBe(0.035);
     expect(minimumCover('column', 'exterior', 20)).toBe(0.04);
-    expect(minimumCover('column', 'ground', 20, { control: false })).toBe(0.045);
+    expect(minimumCover('column', 'exterior', 20, { control: false })).toBe(0.045);
+    expect(minimumCover('column', 'ground', 20, { control: false })).toBe(0.060);
     expect(minimumCover('footing', 'ground', 16)).toBe(0.055);
     expect(minimumCover('footing', 'interior', 16, { control: false })).toBe(0.06);
   });
@@ -204,4 +222,27 @@ describe('covers against CIRSOC 201-2025 Table 20.5.1.3.1', () => {
     expect(concreteFc({ fc: 30, fy: 25 })).toBe(30);
     expect(concreteFc({ fy: 25 })).toBe(25);
   });
+});
+
+it('a foundation face on blinding takes its casting-condition row for every structural member', async () => {
+  const { specifiedCoverMm } = await import('../../codes/cirsoc201/cover');
+  const { modelFeatures } = await import('../../provenance/model-features');
+  for (const kind of ['slab', 'beam', 'column', 'wall', 'footing'] as const) {
+    for (const control of [true, false]) {
+      for (const diameter of [16, 20]) {
+        expect(specifiedCoverMm({ element: kind, exposure: 'ground', dbMm: diameter, control })).toBe(control ? 55 : 60);
+        expect(minimumCover(kind, 'ground', diameter, { control })).toBe(control ? 0.055 : 0.06);
+        if (kind !== 'footing') expect(minimumCover(kind, 'exterior', diameter, { control }))
+          .toBe(((diameter === 16 ? 35 : 40) + (control ? 0 : 5)) / 1000);
+      }
+    }
+    expect(modelFeatures({ designData: { exposure: { [kind]: 'ground' } } }).has('groundFacingMemberCover')).toBe(kind !== 'footing');
+    expect(modelFeatures({ designData: { exposure: { [kind]: 'exterior' } } }).has('groundFacingMemberCover')).toBe(false);
+  }
+});
+
+it('known wrong result: #2670 the result registry accepts every feature emitted for a grounded slab', async () => {
+  const { FEATURE_IDS, modelFeatures } = await import('../../provenance/model-features');
+  const features = modelFeatures({ designData: { exposure: { slab: 'ground' } } });
+  expect([...features].filter(id => !FEATURE_IDS.includes(id))).toEqual([]);
 });

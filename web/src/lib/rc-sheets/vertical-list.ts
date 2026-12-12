@@ -1,6 +1,8 @@
 import type { ColumnRow } from './column-row';
 import type { WallRow } from './wall-row';
 import type { RowStatus } from './types';
+import { missingInput } from './missing-input';
+import { WALL_MESH_CHECK } from './wall-mesh-notice';
 
 export type VerticalRow = ColumnRow | WallRow;
 
@@ -9,6 +11,7 @@ export interface VerticalPier {
   walls: WallRow[]; columns: ColumnRow[];
   ratio: number; ok: boolean; combo: string;
   status: RowStatus;
+  needs: string | null;
 }
 
 export type VerticalItem = { kind: 'row'; row: VerticalRow } | { kind: 'pier'; pier: VerticalPier; rows: VerticalRow[] };
@@ -28,8 +31,18 @@ export function verticalLevels(columns: ReadonlyArray<{ level?: string }>, walls
   return out;
 }
 
+export const meshRefused = (r: { verifications: readonly { label: string; ok: boolean }[] }): boolean => r.verifications.some((v) => v.label === WALL_MESH_CHECK && !v.ok);
+
+function pierNeeds(walls: readonly WallRow[], rows: readonly VerticalRow[], ok: boolean): string | null {
+  if (walls.some(meshRefused)) return 'rcSheets.status.needsMesh';
+  const failing = rows.filter((r) => r.status === 'fail');
+  const needs = failing.map((r) => missingInput(r));
+  return ok && failing.length && needs.every((n) => n === needs[0]) ? needs[0]! : null;
+}
+
 function pierStatus(rows: readonly VerticalRow[], ok: boolean): RowStatus {
   if (!ok || rows.some((r) => r.status === 'fail')) return 'fail';
+  if (!rows.length || rows.some((r) => r.status === 'none')) return 'none';
   return rows.length && rows.every((r) => r.status === 'warn') ? 'warn' : 'ok';
 }
 
@@ -37,12 +50,12 @@ export function verticalPiers(columns: readonly ColumnRow[], walls: readonly Wal
   const piers = new Map<string, VerticalPier>();
   for (const w of walls) {
     if (!w.pier) continue;
-    const p = piers.get(w.pier.key) ?? { key: w.pier.key, name: w.pier.name, level: w.level, walls: [], columns: [], ratio: w.pier.ratio, ok: w.pier.ok, combo: w.pier.combo, status: 'ok' as RowStatus };
+    const p = piers.get(w.pier.key) ?? { key: w.pier.key, name: w.pier.name, level: w.level, walls: [], columns: [], ratio: w.pier.ratio, ok: w.pier.ok, combo: w.pier.combo, status: 'ok' as RowStatus, needs: null };
     p.walls.push(w);
     piers.set(p.key, p);
   }
   for (const c of columns) if (c.pier) piers.get(c.pier.key)?.columns.push(c);
-  return [...piers.values()].map((p) => ({ ...p, walls: byName(p.walls), columns: byName(p.columns), status: pierStatus([...p.walls, ...p.columns], p.ok) }));
+  return [...piers.values()].map((p) => ({ ...p, walls: byName(p.walls), columns: byName(p.columns), status: pierStatus([...p.walls, ...p.columns], p.ok), needs: pierNeeds(p.walls, [...p.walls, ...p.columns], p.ok) }));
 }
 
 export function verticalItems(columns: readonly ColumnRow[], walls: readonly WallRow[], keep: (r: VerticalRow) => boolean = () => true): VerticalItem[] {

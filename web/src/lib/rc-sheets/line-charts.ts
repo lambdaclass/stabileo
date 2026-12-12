@@ -1,10 +1,11 @@
 import { barActsAt, type LineLayout } from './beam-line';
 import { groupsArea } from './bars';
 import { shortStretches } from './line-steel';
+import { ENV_GAP, ENV_M, ENV_S, ENV_V, LEGEND } from './line-chart-layout';
 
 export type ChartKind = 'moment' | 'steel';
 
-export const ENV_M = 96, ENV_V = 88, ENV_GAP = 18, ENV_S = 64, LEGEND = 20;
+export * from './line-chart-layout';
 export const chartHeight = (kind: ChartKind): number => (kind === 'moment' ? ENV_M + ENV_GAP + ENV_V + 30 : LEGEND + 2 * ENV_S + 30);
 
 export const finite = (v: number): number => (Number.isFinite(v) ? v : 0);

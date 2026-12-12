@@ -46,6 +46,12 @@ export function developedLength(s: BarShape): number {
   return legLengths(s).reduce((a, b) => a + b, 0) - saved + lapLength(s);
 }
 
+export function bendsFit(s: BarShape): boolean {
+  const r = (s.mandrel + s.dia / 1000) / 2;
+  const setback = bendAngles(s).map((t) => r * Math.tan(t / 2));
+  return legLengths(s).every((l, i) => l + 1e-9 >= (setback[i - 1] ?? 0) + (setback[i] ?? 0));
+}
+
 export function shapeWeight(s: BarShape, count = 1): number {
   const area = (Math.PI * (s.dia / 1000) ** 2) / 4;
   return count * area * developedLength(s) * STEEL_DENSITY;
@@ -90,6 +96,7 @@ export type BarUse = 'longitudinal' | 'transverse';
 
 /** A code's rules for bending bars: lengths in m, diameters in mm. */
 export interface BendRules {
+  eurocodeBends?: true;
   /** Inside diameter of a bend. */
   mandrel(dia: number, use: BarUse): number;
   /** Inside diameter of the bends of a bent-up bar, where the code or its course sets one apart from a hook's. */
@@ -159,9 +166,9 @@ export function planarLegs(s: BarShape): Array<{ l: number; w: number }> {
   });
 }
 
-/** What makes two bars the same piece to bend: diameter, mandrel, legs to the mm and turns to the degree, whichever end first and whichever face up, and the laps. */
+/** What makes two bars the same piece to bend: diameter, mandrel, legs to the mm and turns to the thousandth of a degree, whichever end first and whichever face up, and the laps. */
 export function shapeKey(s: BarShape): string {
-  const legs = planarLegs(s).map((x) => ({ l: Math.round(x.l * 1000), w: Math.round(x.w) }));
+  const legs = planarLegs(s).map((x) => ({ l: Math.round(x.l * 1000), w: Math.round(x.w * 1000) }));
   const signed = (seq: Array<{ l: number; w: number }>) => {
     const first = seq.find((x) => x.w !== 0)?.w ?? 1;
     return seq.map((x) => `${x.l}@${first < 0 ? -x.w : x.w}`).join(',');

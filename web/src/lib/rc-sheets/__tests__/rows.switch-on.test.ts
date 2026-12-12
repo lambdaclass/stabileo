@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { checkSheetFlexure } from '../../engine/codes/argentina/cirsoc201';
 import { criteriaOf } from '../criteria';
-import { beamRow, type BeamDemand, type SectionEnv } from '../beam-row';
+import { beamRow, type BeamComboForces, type BeamDemand, type SectionEnv } from '../beam-row';
 import { beamLine } from '../beam-line';
 import { columnRow, columnArea, columnSplice, type ColumnDemand } from '../column-row';
 import { columnTieLayout } from '../column-ties';
@@ -16,14 +17,26 @@ const v0001: BeamDemand = {
   start: env(0, 0, 309.248, 21.752), span: env(4.9, 216.265, 0, 21.752), end: env(9.8, 0, 100),
   negAny: { value: 0 }, nNegAny: 0, vu: { value: 162.874 }, nAtV: 21.752, tu: { value: 50.707 }, combos: [],
 };
+const bounding = (d: BeamDemand, combo = 'U'): BeamComboForces => {
+  const at = (e: SectionEnv, x: number) => ({ x, m: e.pos.value >= e.neg.value ? e.pos.value : -e.neg.value, n: e.pos.value >= e.neg.value ? e.nPos : e.nNeg, v: d.vu.value, t: d.tu.value, shear: true });
+  const stations = [at(d.start, 0), at(d.span, d.length / 2), at(d.end, d.length)];
+  return {
+    combo, stations, mStart: stations[0]!.m, mSpan: stations[1]!.m, mEnd: stations[2]!.m,
+    mPos: Math.max(0, ...stations.map((p) => p.m)), mNeg: Math.max(0, ...stations.map((p) => -p.m)),
+    nStart: stations[0]!.n, nSpan: stations[1]!.n, nEnd: stations[2]!.n, v: d.vu.value, nV: d.nAtV, t: d.tu.value,
+  };
+};
+const withBounding = (d: BeamDemand): BeamDemand => ({ ...d, combos: [bounding(d)] });
 const ok = (r: { verifications: Array<{ label: string; ok: boolean }> }, label: string) => r.verifications.find((v) => v.label === label)?.ok;
 
 describe('beam row', () => {
   it('reduces the moment to the tension steel and floors it at 1.4/fy·bw·d', () => {
     const r = beamRow(v0001, beamCtx, undefined, f);
     const mus = r.steps[1]!.steps.find((s) => s.label === 'rcSheets.s.mus')!;
-    expect(Number(mus.value!.split(' ')[0])).toBeCloseTo(216.265 + 21.752 * (0.759 - 0.4), 1);
-    expect(r.req.bottom).toBeCloseTo((1.4 / 420) * 30 * 75.9, 1);
+    const section = checkSheetFlexure({ ...beamCtx.mat, cover: beamCtx.cover, stirrupDia: beamCtx.stirrupDia, b: v0001.b, h: v0001.h }, 216.265, 21.752);
+    const depth = v0001.h - beamCtx.cover - beamCtx.stirrupDia / 1000 - section.barDia / 2000;
+    expect(Number(mus.value!.split(' ')[0])).toBeCloseTo(216.265 + 21.752 * (depth - 0.4), 1);
+    expect(r.req.bottom).toBeCloseTo((1.4 / 420) * 30 * depth * 100, 1);
     expect(r.req.top).toBeGreaterThan(r.req.bottom);
     expect(r.req.topAt).toBe('start');
   });
@@ -52,10 +65,11 @@ describe('beam row', () => {
   });
 
   it('proposes bars that verify every check, and fails bars a person adopts short', () => {
-    const good = beamRow(v0001, beamCtx, undefined, f);
+    const d = withBounding(v0001);
+    const good = beamRow(d, beamCtx, undefined, f);
     expect(good.status).not.toBe('fail');
     expect(good.verifications.every((v) => v.ok)).toBe(true);
-    const short = beamRow(v0001, beamCtx, { ...good.proposed, top: [{ count: 2, dia: 16 }] }, f);
+    const short = beamRow(d, beamCtx, { ...good.proposed, top: [{ count: 2, dia: 16 }] }, f);
     expect(ok(short, 'rcSheets.v.flexNeg.start')).toBe(false);
     expect(short.status).toBe('fail');
   });
@@ -76,13 +90,27 @@ describe('beam row', () => {
     expect(under.status).toBe('fail');
   });
 
+  it('known wrong result: #2670 a strength-governed support cannot waive the minimum on the opposite face', () => {
+    const d: BeamDemand = { ...v0001, start: env(0, 0, 300), span: env(4.9, 25, 0), end: env(9.8, 0, 20), tu: { value: 0 } };
+    const proposal = beamRow(d, beamCtx, undefined, f).proposed;
+    const cage = { ...proposal, bottom: [{ count: 2, dia: 12 }], top: [{ count: 4, dia: 20 }] };
+    const r = beamRow(d, beamCtx, cage, f);
+    expect(r.flexure.find(x => x.section === 'start' && x.sign === 'neg')!.phiMn).toBeGreaterThan(300);
+    expect(ok(r, 'rcSheets.v.minBottom')).toBe(false);
+    expect(r.req.bottom).toBeGreaterThanOrEqual(1.4 / 420 * 30 * 75);
+    const surplus = beamRow(d, beamCtx, { ...cage, top: [{ count: 4, dia: 25 }] }, f);
+    expect(ok(surplus, 'rcSheets.v.minBottom')).toBe(true);
+  });
+
   it('iterates the proposal until it verifies: a wide beam gets finer bars for crack control', () => {
-    const wide: BeamDemand = { ...v0001, b: 0.8, h: 0.5, start: env(0, 0, 150), span: env(4.9, 180, 0), end: env(9.8, 0, 150), tu: { value: 1 } };
+    const wide = withBounding({ ...v0001, b: 0.8, h: 0.5, start: env(0, 0, 150), span: env(4.9, 180, 0), end: env(9.8, 0, 150), tu: { value: 1 } });
     const r = beamRow(wide, beamCtx, undefined, f);
     expect(ok(r, 'rcSheets.v.crack')).toBe(true);
     expect(r.status).not.toBe('fail');
-    const coarse = beamRow(wide, beamCtx, { ...r.proposed, bottom: [{ count: 2, dia: 25 }, { count: 2, dia: 25 }] }, f);
+    const coarse = beamRow(wide, beamCtx, { ...r.proposed, bottom: [{ count: 3, dia: 25 }] }, f);
+    expect(ok(coarse, 'rcSheets.v.flexPos.span')).toBe(true);
     expect(ok(coarse, 'rcSheets.v.crack')).toBe(false);
+    expect(ok(beamRow(wide, beamCtx, { ...r.proposed, bottom: [{ count: 4, dia: 25 }] }, f), 'rcSheets.v.crack')).toBe(true);
   });
 
   it('checks the longitudinal torsion bars for spacing and diameter', () => {
@@ -109,7 +137,7 @@ describe('beam row', () => {
     const combos = [
       { combo: 'A', mStart: -309, mSpan: 216, mEnd: -100, mPos: 216, mNeg: 309, nStart: 0, nSpan: 0, nEnd: 0, v: 160, nV: 0, t: 50 },
       { combo: 'B', mStart: -10, mSpan: 20, mEnd: -10, mPos: 20, mNeg: 10, nStart: 0, nSpan: 0, nEnd: 0, v: 20, nV: 0, t: 1 },
-    ];
+    ].map((k) => ({ ...k, stations: ([[0, k.mStart], [4.9, k.mSpan], [9.8, k.mEnd]] as const).map(([x, m]) => ({ x, m, n: 0, v: k.v, t: k.t, shear: true })) }));
     const r = beamRow({ ...v0001, combos }, beamCtx, undefined, f);
     expect(r.combos.rows).toHaveLength(2);
     expect(r.combos.rows[0]!.ratio).toBeGreaterThan(r.combos.rows[1]!.ratio);
@@ -120,7 +148,8 @@ describe('beam row', () => {
 describe('beam line', () => {
   const L = 6;
   const stations = Array.from({ length: 33 }, (_, i) => { const x = (i / 32) * L; return { x, pos: 260 * (1 - (2 * x / L - 1) ** 2), neg: 0, v: 420 * Math.abs(1 - 2 * x / L) + 175 }; });
-  const d: BeamDemand = { ...v0001, length: L, h: 0.6, start: env(0, 0, 0), span: env(3, 260, 0), end: env(L, 0, 0), vu: { value: 680 }, tu: { value: 0 }, env: stations, line: { group: 1, index: 0, spans: 1, startNode: 1, endNode: 2, lineName: 'V' } };
+  const combo = { combo: 'U', mStart: 0, mSpan: 260, mEnd: 0, mPos: 260, mNeg: 0, nStart: 0, nSpan: 0, nEnd: 0, v: 680, nV: 0, t: 0, stations: stations.map((p) => ({ x: p.x, m: p.pos, n: 0, v: p.v, t: 0, shear: true })) };
+  const d: BeamDemand = { ...v0001, length: L, h: 0.6, start: env(0, 0, 0), span: env(3, 260, 0), end: env(L, 0, 0), vu: { value: 680 }, tu: { value: 0 }, env: stations, combos: [combo], line: { group: 1, index: 0, spans: 1, startNode: 1, endNode: 2, lineName: 'V' } };
   const row = beamRow(d, beamCtx, undefined, f);
   const adopted = { bottom: { count: 3, dia: 20 }, top: { count: 2, dia: 12 }, supportTop: [{ count: 0, dia: 12 }, { count: 0, dia: 12 }], spanBottom: [{ count: 3, dia: 20 }] };
 
@@ -164,6 +193,7 @@ describe('seismic provisions', () => {
   it('a column takes a second row inside its faces: counted in the area and the capacity, drawn, and checked for spacing', async () => {
     const { columnBars, columnArea, columnLabel } = await import('../column-row');
     const { columnSection } = await import('../drawing');
+    const { columnLayout } = await import('../column-layout');
     const col: ColumnDemand = { key: 'column:9:0', name: 'C9', b: 0.3, h: 0.3, length: 3, lu: 2.7, psiTop: 1, psiBot: 1, cases: [{ combo: 'U', pu: 1100, mxTop: 80, mxBot: -64, myTop: 30, myBot: -18, vx: 30, vy: 30 }] };
     const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, tieDia: 8, diameters: [16] };
     const one = { corner: 16, nx: 2, dx: 16, ny: 2, dy: 16, tieDia: 8, tieSpacing: 0.15 };
@@ -173,7 +203,7 @@ describe('seismic provisions', () => {
     expect(columnLabel(two)).toContain('(b, 2)');
     expect(columnSection(col.b, col.h, 0.03, two).bars).toHaveLength(16);
     const inner = columnBars(col, two, ctx as never).slice(12);
-    const outerY = Math.max(...columnBars(col, one, ctx as never).map((b) => b.y));
+    const outerY = Math.max(...columnLayout(col, one, ctx.cover).bars.filter((b) => b.row === 'b').map((b) => b.y));
     expect(Math.max(...inner.map((b) => b.y))).toBeCloseTo(outerY - 0.016 - 0.04, 9);
     const r1 = columnRow(col, ctx, one, f), r2 = columnRow(col, ctx, two, f);
     expect(r2.checks.ratio).toBeLessThan(r1.checks.ratio);
@@ -306,8 +336,8 @@ describe('column row', () => {
     expect(above.verifications.some((v) => v.label === 'rcSheets.v.colSpliceC' || v.label === 'rcSheets.v.colSpliceT')).toBe(true);
   });
 
-  it('laps column bars 0.07·fy·db in compression (§25.5.5.1), and as a class B tension splice otherwise', () => {
-    expect(columnSplice(ctx, 16, false).length).toBeCloseTo(0.07 * 420 * 16 / 1000, 6);
+  it('laps column bars 0.071·fy·db in compression, and as a class B tension splice otherwise', () => {
+    expect(columnSplice(ctx, 16, false).length).toBeCloseTo(0.071 * 420 * 16 / 1000, 6);
     expect(columnSplice(ctx, 16, true).length).toBeGreaterThan(columnSplice(ctx, 16, false).length);
   });
 
@@ -378,12 +408,15 @@ describe('wall row', () => {
 
   it('fails a wall without boundary bars under that moment', () => {
     const r = wallRow(wall, ctx, undefined, f);
-    const bare = wallRow(wall, ctx, { ...r.proposed, boundary: { count: 0, diameter: 16 } }, f);
+    const bare = wallRow(wall, ctx, { ...r.proposed, vertical: { diameter: 12, spacing: 0.225 }, boundary: { count: 0, diameter: 16 } }, f);
+    expect(ok(bare, 'rcSheets.v.wallRhoL')).toBe(true);
     expect(ok(bare, 'rcSheets.v.wallPM')).toBe(false);
+    expect(bare.status).toBe('fail');
   });
 
   it('meshes with the thinnest allowed diameter whose bars stand the criterion\'s spacing apart or more, the thickest where none does', () => {
-    const at = (meshDiameters: number[], wallMeshSpacing?: number) => wallRow(wall, { ...ctx, meshDiameters, ...(wallMeshSpacing ? { criteria: { ...criteriaOf(), wallMeshSpacing } } : {}) }, undefined, f).proposed;
+    const inPlane: WallDemand = { ...wall, combos: wall.combos.map((k) => ({ ...k, muV: 0, muH: 0 })) };
+    const at = (meshDiameters: number[], wallMeshSpacing?: number) => wallRow(inPlane, { ...ctx, meshDiameters, ...(wallMeshSpacing ? { criteria: { ...criteriaOf(), wallMeshSpacing } } : {}) }, undefined, f).proposed;
     const mesh = at([8, 10, 12, 16]);
     expect(Math.min(mesh.vertical.spacing, mesh.horizontal.spacing)).toBeGreaterThanOrEqual(0.15 - 1e-9);
     const thinner = [8, 10, 12, 16].filter((x) => x < mesh.vertical.diameter);

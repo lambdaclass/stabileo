@@ -29,11 +29,23 @@ describe('the room a mat\'s bars have to anchor past its outer columns', () => {
     const flush = groupRoom(cols, { B: 12, L: 6.3 }, 0.05);
     const overhung = groupRoom(cols, { B: 13, L: 6.3 }, 0.05);
     expect(flush).toBeGreaterThan(overhung);
-    expect(overhung).toBeCloseTo(0.5 + 0.3 - 0.05, 6);
+    expect(overhung).toBeCloseTo(0.5 - 0.05, 6);
   });
 
   it('is half the mat, finite, in a direction flush on both sides, where its bars develop from the span\'s middle', () => {
     const cols = [p(-5.85, 0), p(5.85, 0), p(-5.85, 6), p(5.85, 6)].map((c) => ({ ...c, y: c.y - 3 }));
     expect(groupRoom(cols, { B: 12, L: 6.3 }, 0.05)).toBeCloseTo(6.3 / 2 - 0.05, 6);
   });
+});
+
+it('known wrong result: #1928 a pier width must be positive before its band can extend strap selection', () => {
+  const p = { id: 1, x: 0, y: 0 };
+  const others = [{ id: 2, x: 0.002, y: 0.001 }, { id: 3, x: 1, y: 0 }];
+  expect(inwardPartner(p, [-1, 0], others)?.id).toBe(3);
+  expect(inwardPartner(p, [-1, 0], others, 0)?.id).toBe(3);
+  expect(inwardPartner(p, [-1, 0], others, 0.001)?.id).toBe(2);
+  const partner = (y: number) => inwardPartner(p, [-1, 0], [{ id: 2, x: 0.002, y }], 0.001)?.id;
+  expect(partner(0.0019)).toBe(2);
+  expect(partner(0.002)).toBe(2);
+  expect(partner(0.0021)).toBeUndefined();
 });

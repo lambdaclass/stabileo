@@ -40,11 +40,18 @@ export interface ExtraBarsPlan {
   diameters: readonly number[];
   mandrel(dia: number): number;
   ldh(dia: number): number;
+  /** A top bar's hooked anchorage at an edge with this much room past the face, m: ldh and the hook's fit in the slab's depth. */
+  anchorAt(available: number, dia: number): { available: number; needed: number; ok: boolean; hook: boolean };
   lap(dia: number, top: boolean, h: number, spacing: number): number;
 }
 
 /** A point of a corner's square where its bars are added up, and what they must give. */
-export interface CornerSample { layer: PlanLayer; dir: PlanDir; along: number; across: number; where: string; required: number; sMax: number }
+export interface CornerSample { layer: PlanLayer; dir: PlanDir; along: number; across: number; where: string; required: number; sMax: number; noRoom?: true }
+
+export function cornerCheck(packages: readonly SlabPackage[], x: CornerSample): SlabPlanCheck {
+  const check = stripCheck(packages, x.layer, x.dir, x.along, x.across, x.where, x.required, x.sMax);
+  return x.noRoom ? { ...check, provided: 0, ok: false } : check;
+}
 
 /**
  * §8.7.3.1: at each exterior corner of a two-way panel held by edge beams or walls, bars both ways
@@ -73,11 +80,20 @@ export function cornerBars(plan: ExtraBarsPlan, rule: NonNullable<SlabPlanCode['
       for (const layer of rule.faces) for (const d of ['x', 'y'] as const) {
         const a = other(d), e = edges[d], sign = inward[d];
         const sMax = p.row.faces[face(d, 'bottom')].sMax;
-        const along = faceAt[d] + sign * side / 2, across = faceAt[a] + inward[a] * side / 2;
-        samples.push({ layer, dir: d, along, across, where: p.name, required, sMax });
-        const have = stripCheck(plan.packages, layer, d, along, across, p.name, required, sMax);
-        if (have.provided >= required - 1e-6) continue;
-        const bars = have.provided <= 1e-6 ? mesh : proposeMesh(required - have.provided, sMax, plan.diameters);
+        const mine = plan.packages.filter((pk) => pk.dir === d);
+        const alongFrom = corner[d] + sign * Math.max(e.half, plan.cover), alongTo = faceAt[d] + sign * side;
+        if (sign * (alongTo - alongFrom) <= 1e-6 || side <= 1e-6) {
+          samples.push({ layer, dir: d, along: corner[d], across: faceAt[a], where: p.name, required, sMax, noRoom: true });
+          continue;
+        }
+        const alongCuts = squareCuts(alongFrom, alongTo, mine.flatMap((pk) => pk.runs.filter((r) => r.face === layer).flatMap((r) => [r.from, r.to])));
+        const acrossCuts = squareCuts(faceAt[a], faceAt[a] + inward[a] * side, mine.flatMap((pk) => [pk.band.from, pk.band.to]));
+        const least = Math.min(...alongCuts.flatMap((along) => acrossCuts.map((across) => {
+          samples.push({ layer, dir: d, along, across, where: p.name, required, sMax });
+          return stripCheck(plan.packages, layer, d, along, across, p.name, required, sMax).provided;
+        })));
+        if (least >= required - 1e-6) continue;
+        const bars = least <= 1e-6 ? mesh : proposeMesh(required - least, sMax, plan.diameters);
         const start = corner[d] - sign * (e.half - plan.cover), end = faceAt[d] + sign * side;
         const x0 = Math.min(start, end), x1 = Math.max(start, end);
         const yv = layer === 'top' ? y.top(p.h, d, bars.dia, p.row.adopted.topX.dia || bars.dia) : y.bottom(p.row, d, bars.dia);
@@ -88,12 +104,19 @@ export function cornerBars(plan: ExtraBarsPlan, rule: NonNullable<SlabPlanCode['
         plan.add({
           layer, dir: d, kind: 'corner', bars, from: x0, to: x1, band: { from: Math.min(b0, b1), to: Math.max(b0, b1) },
           shape: { pts, mandrel: plan.mandrel(bars.dia), dia: bars.dia }, runs: [{ face: layer, from: x0, to: x1 }], panels: [p.key], reach: [],
-          ...(layer === 'top' ? { anchor: { available, needed: plan.ldh(bars.dia), ok: plan.ldh(bars.dia) <= available + 1e-9 } } : {}),
+          ...(layer === 'top' ? { anchor: plan.anchorAt(available, bars.dia) } : {}),
         });
       }
     }
   }
   return samples;
+}
+
+/** The middles of the pieces the boundaries strictly inside [a, b] cut it into. */
+function squareCuts(a: number, b: number, boundaries: readonly number[]): number[] {
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  const at = [lo, ...[...new Set(boundaries.filter((v) => v > lo + 1e-6 && v < hi - 1e-6))].sort((p, q) => p - q), hi];
+  return at.slice(1).map((v, i) => (at[i]! + v) / 2);
 }
 
 /**
@@ -104,9 +127,10 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
   const y = barHeights(plan.cover);
   const out: PlanIntegrity[] = [];
   const touches = (b: LevelGeometry['beams'][number], k: LevelGeometry['columns'][number]) => {
-    const dx = b.x2 - b.x1, dy = b.y2 - b.y1, l2 = dx * dx + dy * dy;
-    const t = l2 > 0 ? Math.max(0, Math.min(1, ((k.x - b.x1) * dx + (k.y - b.y1) * dy) / l2)) : 0;
-    return Math.hypot(b.x1 + t * dx - k.x, b.y1 + t * dy - k.y) <= Math.max(k.b, k.h) / 2 + b.b / 2 + TOL;
+    const off = (t: number) => Math.hypot(Math.max(0, Math.abs(b.x1 + t * (b.x2 - b.x1) - k.x) - k.b / 2), Math.max(0, Math.abs(b.y1 + t * (b.y2 - b.y1) - k.y) - k.h / 2));
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 80; i++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (off(m1) <= off(m2)) hi = m2; else lo = m1; }
+    return Math.min(off(0), off(1), off((lo + hi) / 2)) <= b.b / 2 + TOL;
   };
   for (const k of geom.columns.filter((q) => q.b > 0 && q.h > 0 && !geom.beams.some((b) => touches(b, q)))) {
     const host = plan.panels.filter((p) => k.x >= p.rect.x0 - TOL && k.x <= p.rect.x1 + TOL && k.y >= p.rect.y0 - TOL && k.y <= p.rect.y1 + TOL);
@@ -116,24 +140,32 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
       const at = (dd: PlanDir) => (dd === 'x' ? k.x : k.y), ext = (dd: PlanDir) => (dd === 'x' ? k.b : k.h);
       const core: [number, number] = [at(d) - ext(d) / 2 + inset, at(d) + ext(d) / 2 - inset];
       const across: [number, number] = [at(a) - ext(a) / 2 + inset, at(a) + ext(a) / 2 - inset];
-      if (core[1] - core[0] < TOL || across[1] - across[0] < TOL) continue;
+      const dia = Math.max(0, ...host.map((p) => p.row.adopted[face(d, 'bottom')].dia)) || 12;
+      if (core[1] - core[0] < TOL || across[1] - across[0] < TOL) {
+        out.push({ x: k.x, y: k.y, dir: d, bars: 0, required, dia });
+        continue;
+      }
       const slab: [number, number] = [Math.min(...host.map((p) => lo(p.rect, d))) + plan.cover, Math.max(...host.map((p) => hi(p.rect, d))) - plan.cover];
       const h = Math.min(...host.map((p) => p.h));
       const bottomRuns = (pk: SlabPackage) => (pk.dir === d && pk.layer === 'bottom' ? pk.runs.filter((r) => r.face === 'bottom') : []);
       const continuous = (v: number, from: number, to: number) => {
-        let reach = from;
-        const runs = plan.packages.filter((pk) => v >= pk.band.from - 1e-9 && v <= pk.band.to + 1e-9).flatMap(bottomRuns).sort((r, q) => r.from - q.from);
-        for (const r of runs) if (r.from <= reach + 1e-6) reach = Math.max(reach, r.to);
+        let reach = from, lapped = 0;
+        const runs = plan.packages.filter((pk) => barPositions(pk).some((u) => Math.abs(u - v) <= 1e-6))
+          .flatMap((pk) => bottomRuns(pk).map((r) => ({ ...r, lap: plan.lap(pk.bars.dia, false, h, pk.bars.spacing) })))
+          .sort((r, q) => r.from - q.from);
+        for (const r of runs) {
+          if (r.to > reach && (r.from <= from + 1e-6 || r.from <= reach - Math.max(lapped, r.lap) + 1e-6)) { reach = r.to; lapped = r.lap; }
+        }
         return reach >= to - 1e-6;
       };
       const through = (pk: SlabPackage) => {
-        if (!bottomRuns(pk).some((r) => r.from <= core[0] + 1e-6 && r.to >= core[1] - 1e-6)) return 0;
+        if (!bottomRuns(pk).some((r) => r.from <= Math.max(core[0], slab[0]) + 1e-6 && r.to >= Math.min(core[1], slab[1]) - 1e-6)) return 0;
         const l = plan.lap(pk.bars.dia, false, h, pk.bars.spacing);
         const from = Math.max(core[0] - l, slab[0]), to = Math.min(core[1] + l, slab[1]);
         return barPositions(pk).filter((v) => v >= across[0] - 1e-9 && v <= across[1] + 1e-9 && continuous(v, from, to)).length;
       };
-      let bars = plan.packages.reduce((t, pk) => t + through(pk), 0);
-      const dia = Math.max(0, ...host.map((p) => p.row.adopted[face(d, 'bottom')].dia)) || 12;
+      const count = () => plan.packages.reduce((t, pk) => t + through(pk), 0);
+      let bars = count();
       if (bars < required) {
         const width = across[1] - across[0];
         const l = plan.lap(dia, false, h, width);
@@ -147,7 +179,7 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
           layer: 'bottom', dir: d, kind: 'integrity', bars: { dia, spacing: width }, from: x0, to: x1, band: { from: across[0], to: across[1] },
           shape: { pts, mandrel: plan.mandrel(dia), dia }, runs: [{ face: 'bottom', from: x0, to: x1 }], panels: host.map((p) => p.key), reach: [],
         }, required);
-        bars += required;
+        bars = count();
       }
       out.push({ x: k.x, y: k.y, dir: d, bars, required, dia });
     }
@@ -156,18 +188,40 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
 }
 
 /** Where across its strip each bar of a package lies, m: as `barsAcross` spaces them, and an integrity pair at the core's two sides. */
-export function barPositions(pk: Pick<SlabPackage, 'kind' | 'band' | 'bars' | 'count'>): number[] {
+export function barPositions(pk: Pick<SlabPackage, 'kind' | 'band' | 'bars' | 'count' | 'stagger'>): number[] {
   if (pk.kind === 'integrity') return pk.count === 1 ? [(pk.band.from + pk.band.to) / 2] : Array.from({ length: pk.count }, (_, i) => pk.band.from + (i * (pk.band.to - pk.band.from)) / Math.max(1, pk.count - 1));
-  const edge = Math.min(0.05, pk.bars.spacing / 2);
+  const edge = Math.min(0.05, pk.bars.spacing / 2) + (pk.stagger ?? 0);
   return Array.from({ length: pk.count }, (_, i) => pk.band.from + edge + i * pk.bars.spacing);
 }
 
-/** The bars of one face and direction lying at a point, added up per metre against what is required there. */
+/** The widest gap between neighbouring bars, m; infinite with fewer than two. */
+export function widestGap(positions: readonly number[]): number {
+  const at = [...new Set(positions.map((v) => Math.round(v * 1e6) / 1e6))].sort((p, q) => p - q);
+  return at.length < 2 ? Infinity : Math.max(...at.slice(1).map((v, i) => v - at[i]!));
+}
+
+/** The gap between the placed bars on either side of `across`, m; at a bar, the wider of its two gaps. */
+function gapAt(positions: readonly number[], across: number): number | undefined {
+  const at = [...new Set(positions.map((v) => Math.round(v * 1e6) / 1e6))].sort((p, q) => p - q), n = at.length;
+  if (n < 2) return undefined;
+  const i = at.findIndex((v) => v >= across - 1e-9);
+  if (i < 0) return at[n - 1]! - at[n - 2]!;
+  if (i === 0) return at[1]! - at[0]!;
+  if (Math.abs(at[i]! - across) <= 1e-9) return Math.max(at[i]! - at[i - 1]!, i + 1 < n ? at[i + 1]! - at[i]! : 0);
+  return at[i]! - at[i - 1]!;
+}
+
+export function governingCheck(checks: readonly SlabPlanCheck[], margin: (c: SlabPlanCheck) => number): SlabPlanCheck | undefined {
+  const failing = checks.filter((c) => !c.ok);
+  return [...(failing.length ? failing : checks)].sort((p, q) => margin(p) - margin(q))[0];
+}
+
+/** The bars of one face and direction lying at a point, added up per metre against what is required there, spaced as they are placed. */
 export function stripCheck(packages: readonly SlabPackage[], layer: PlanLayer, d: PlanDir, at: number, across: number, where: string, required: number, sMax: number): SlabPlanCheck {
   const present = packages.filter((pk) => pk.dir === d && across >= pk.band.from - 1e-9 && across <= pk.band.to + 1e-9
     && pk.runs.some((r) => r.face === layer && at >= r.from - 1e-9 && at <= r.to + 1e-9));
   const provided = present.reduce((t, pk) => t + meshArea(pk.bars), 0);
   const perM = present.reduce((t, pk) => t + 1 / pk.bars.spacing, 0);
-  const spacing = perM > 0 ? 1 / perM : Infinity;
+  const spacing = gapAt(present.flatMap((pk) => barPositions(pk)), across) ?? (perM > 0 ? 1 / perM : Infinity);
   return { layer, dir: d, where, required, provided, spacing, sMax, ok: provided >= required - 1e-6 && spacing <= sMax + 1e-6 };
 }

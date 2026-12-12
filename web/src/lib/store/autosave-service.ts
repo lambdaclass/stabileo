@@ -31,6 +31,8 @@ import { uiStore } from './ui.svelte';
 import { saveAutosave } from './file';
 import type { AutosaveWriteResult } from './autosave-db';
 import { saveStatus } from './save-status.svelte';
+import { examLock } from './exam-lock.svelte';
+import { meshProgress, whenMeshEnds } from './mesh-progress.svelte';
 
 /** What prompted a save. Recorded so "when did this last save?" has a real answer. */
 export type AutosaveReason =
@@ -54,6 +56,7 @@ export interface AutosaveOutcome {
 
 let inFlight: Promise<AutosaveWriteResult | null> | null = null;
 let pendingReason: AutosaveReason | null = null;
+let afterMesh: { reason: AutosaveReason; saved: Promise<AutosaveWriteResult | null> } | null = null;
 let last: AutosaveOutcome | null = null;
 
 /** The most recent write attempt, successful or not. Null before the first one. */
@@ -65,6 +68,7 @@ export function lastAutosaveOutcome(): AutosaveOutcome | null {
 export function resetAutosaveService(): void {
   inFlight = null;
   pendingReason = null;
+  afterMesh = null;
   last = null;
   saveStatus.reset();
 }
@@ -83,10 +87,21 @@ function statesProjectData(): boolean {
 
 export function requestAutosave(reason: AutosaveReason): Promise<AutosaveWriteResult | null> {
   // An embedded or viewed link is someone else's model: it never takes the reader's autosave slot.
-  if (uiStore.embedMode || uiStore.viewerMode) return Promise.resolve(null);
+  if (uiStore.embedMode || uiStore.viewerMode || examLock.holdsWorkspace) return Promise.resolve(null);
   // A project with no nodes yet can still hold work: its grid and levels, its analysis rules, its
   // data. It is saved when it states any of that.
   if (modelStore.nodes.size === 0 && !statesProjectData()) return Promise.resolve(null);
+  if (__PUBLIC_FEATURES__.proPlatesUnified && meshProgress.now) {
+    if (afterMesh) { afterMesh.reason = reason; return afterMesh.saved; }
+    const wait = { reason } as { reason: AutosaveReason; saved: Promise<AutosaveWriteResult | null> };
+    wait.saved = new Promise((resolve, reject) => whenMeshEnds(() => {
+      if (afterMesh !== wait) { resolve(null); return; }
+      afterMesh = null;
+      try { resolve(requestAutosave(wait.reason)); } catch (error) { reject(error); }
+    }));
+    afterMesh = wait;
+    return wait.saved;
+  }
   if (inFlight) {
     // Keep the newest reason: it is the one a reader wants to see attached to the record.
     pendingReason = reason;

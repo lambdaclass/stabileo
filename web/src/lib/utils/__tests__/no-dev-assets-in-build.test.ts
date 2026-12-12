@@ -33,19 +33,15 @@
  */
 
 import { describe, it, expect, afterAll } from 'vitest';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { readdirSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sharedBuild, SHARED_PLAIN_BUILD } from './shared-build';
+import { sharedBuild, SHARED_PLAIN_BUILD, viteBuild } from './shared-build';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = resolve(__dirname, '../../../..');
 const SHARED = sharedBuild(SHARED_PLAIN_BUILD);
 const OUT = SHARED ?? '.dist-devassets';
-
-const execFileAsync = promisify(execFile);
 
 /**
  * Strings that must not reach a shipped PAGE.
@@ -78,11 +74,7 @@ describe('the build carries nothing that is local-only', () => {
     'a production build leaks no local-only string and no local-only file',
     async () => {
       if (!SHARED) {
-        await execFileAsync(
-          'npx',
-          ['vite', 'build', '--outDir', OUT, '--emptyOutDir', '--logLevel', 'error'],
-          { cwd: WEB_ROOT, timeout: 240_000, maxBuffer: 32 * 1024 * 1024 },
-        );
+        await viteBuild(OUT, { timeout: 240_000 });
       }
 
       const files = emitted();

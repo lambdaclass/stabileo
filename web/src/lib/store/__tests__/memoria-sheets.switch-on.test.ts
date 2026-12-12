@@ -80,7 +80,8 @@ describe('the memoria reads the reinforcement sheets', () => {
       expect(e.rows.length).toBeGreaterThan(0);
       expect(e.rows.every((x) => x.code === 'cirsoc-201' && x.edition === '2025')).toBe(true);
       expect(e.rows.filter((x) => x.clause).length).toBeGreaterThan(0);
-      expect(e.data).toContainEqual([en['rcSheets.col.bottom'], groupsLabel(r.adopted.at!.span!.bottom)]);
+      const bottom = (['start', 'span', 'end'] as const).map((station, i) => ['I', en['rcSheets.planFig.kind.span'], 'J'][i] + ': ' + groupsLabel(r.adopted.at?.[station]?.bottom ?? r.adopted.bottom));
+      expect(e.data).toContainEqual([en['rcSheets.col.bottom'], bottom.join(' · ')]);
       expect(e.heldBy).toBeUndefined();
       expect(memoElementState(e)).toBe(r.status === 'fail' ? 'fail' : 'ok');
     }
@@ -145,4 +146,46 @@ describe('the IFC reads the reinforcement sheets', () => {
     const ifc = exportProjectIfc(tr, 'en', 'P');
     expect((ifc.match(/IFCREINFORCINGBAR\(/g) ?? []).length).toBe(input.bars.length);
   });
+});
+
+it.each([[1.2, 'fail'], [1.0000011, 'fail'], [1.000001, 'nearLimit'], [0.5, 'ok'], [Number.POSITIVE_INFINITY, 'fail'], [Number.NaN, 'fail']] as const)('known wrong result: #2670 reports the actual sheet utilization %s as %s', async (ratio, status) => {
+  const { sheetCheckRow } = await import('../../rc-sheets-readers/memoria');
+  const check = { label: 'test', ratio, ok: true };
+  const result = sheetCheckRow(check, 'aci318-19', k => k);
+  expect(result.status).toBe(status);
+  expect(result.ratio).toBe(Number.isFinite(ratio) ? ratio : null);
+  expect(sheetCheckRow({ ...check, ratio: undefined }, 'aci318-19', k => k).status).toBe('ok');
+  expect(sheetCheckRow({ ...check, ratio: 0.5, ok: false }, 'aci318-19', k => k).status).toBe('fail');
+});
+
+it('known wrong result: #2670 reports continuous, supplemental, bent and zoned steel of a beam line', async () => {
+  const { rowBars } = await import('../../rc-sheets-readers/memoria');
+  const line = {
+    spanAdopted: [], adopted: { bottom: { count: 2, dia: 16 }, top: { count: 2, dia: 12 }, supportTop: [{ count: 2, dia: 18 }],
+      spanBottom: [{ count: 3, dia: 20 }], bent: [{ count: 4, dia: 14 }] },
+    zones: [{ span: 0, from: 0, to: 1, stirrups: { legs: 4, dia: 8, spacing: 0.125 } }, { span: 0, from: 1, to: 4, stirrups: { legs: 2, dia: 10, spacing: 0.15 } }],
+  };
+  const text = rowBars(line as never).map(([, v]) => v).join(' ');
+  for (const item of ['2 Ø16', '2 Ø12', '2 Ø18', '3 Ø20', '4 Ø14', '4r Ø8', 'Ø10 c/15']) expect(text).toContain(item);
+});
+
+it('known wrong result: #2670 reports both faces at each adopted beam station and the torsion bars', async () => {
+  const { rowBars } = await import('../../rc-sheets-readers/memoria');
+  const bar = (dia: number) => [{ count: 3, dia }];
+  const a = { bottom: bar(12), top: bar(12), stirrups: { legs: 2, dia: 8, spacing: 0.15 }, torsionLong: { count: 6, dia: 10 },
+    at: { start: { bottom: bar(16), top: bar(20) }, span: { bottom: bar(18), top: bar(14) }, end: { bottom: bar(25), top: bar(22) } } };
+  const text = rowBars({ family: 'beam', adopted: a } as never).map(([, v]) => v).join(' ');
+  for (const dia of [16, 20, 18, 14, 25, 22]) expect(text).toContain('3 Ø' + dia);
+  expect(text).toContain('6 Ø10');
+});
+
+it('known wrong result: #2670 preserves a 125 mm slab thickness and fractional beam dimensions in the calculation report', async () => {
+  const { sheetsMemoriaElements } = await import('../../rc-sheets-readers/memoria');
+  const mesh = { dia: 8, spacing: 0.125 };
+  const base = { key: 's', name: 'S', verifications: [], isAdopted: true };
+  const slab = { ...base, family: 'slab', h: 0.125, lx: 3, ly: 4, adopted: { bottomX: mesh, bottomY: mesh, topX: mesh, topY: mesh } };
+  const beam = { ...base, key: 'b', family: 'beam', b: 0.225, h: 0.375, length: 4, adopted: { top: [], bottom: [], stirrups: { dia: 8, legs: 2, spacing: 0.2 } } };
+  const rows = sheetsMemoriaElements({ slab: [slab], beam: [beam], line: [], column: [], wall: [], punching: [] } as never, 'aci318-19', k => k, v => v.toFixed(2).replace('.', ','));
+  expect(rows.find(r => r.family === 'slab')?.data).toContainEqual(['memo.el.thickness', '12,50 cm']);
+  expect(rows.find(r => r.family === 'beam')?.data).toContainEqual(['memo.el.section', '22,50×37,50 cm']);
 });

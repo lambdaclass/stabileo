@@ -137,7 +137,7 @@
   .band { stroke: var(--st-text-3); stroke-width: 1; stroke-dasharray: 4 3; }
   .bar.top { stroke: var(--st-ok); stroke-dasharray: 5 2; }
   .dot.top { fill: var(--st-ok); }
-  .strap { fill: color-mix(in srgb, #b8692e 14%, transparent); stroke: #b8692e; stroke-width: 1; stroke-dasharray: 3 2; }
+  .strap { fill: color-mix(in srgb, var(--st-rc-found) 14%, transparent); stroke: var(--st-rc-found); stroke-width: 1; stroke-dasharray: 3 2; }
   .pline { stroke: var(--st-danger); stroke-width: 1.6; stroke-dasharray: 8 3 2 3; }
   .lbl { font-size: 10px; fill: var(--st-text); text-anchor: middle; font-family: var(--st-mono); }
   .lbl.small { font-size: 9px; fill: var(--st-text-2); }

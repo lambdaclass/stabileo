@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Where a column's ties go along its storey, as its code places them: zones of one spacing each
  * (the ends, a lap, the middle, the joint above) and the ties themselves, for the elevation.
@@ -13,6 +14,7 @@
  * for none, they are drawn as the design places them. Between the ends a spacing never opens
  * beyond what the row's shear check leaves room for.
  */
+import { columnEndZoneGeometry, minimumColumnTieSpacing } from '../engine/design/column-end-zone';
 import { roundDown } from './bars';
 import { layoutDias } from './column-layout';
 import type { ColumnRow } from './column-row';
@@ -40,14 +42,9 @@ export interface ColumnTieLayout {
   notes: TieNote[];
 }
 
-const END_MIN_SPACING = 0.05;
-const END_SPACING_GRID = 0.025;
-
 /** The end zone of a b × h column of clear height `clear` tied at `spacing`, m: what `columnEndZones` asks, wherever it is drawn or designed. */
-export function columnEndZone(b: number, h: number, clear: number, spacing: number, floor = END_MIN_SPACING): { endLength: number; endSpacing: number } {
-  const endLength = +Math.max(Math.max(b, h), clear / 6, 0.45).toFixed(3);
-  const endSpacing = Math.min(spacing, Math.max(floor, Math.floor((spacing / 2) / END_SPACING_GRID + 1e-9) * END_SPACING_GRID));
-  return { endLength, endSpacing: +endSpacing.toFixed(4) };
+export function columnEndZone(b: number, h: number, clear: number, spacing: number, floor = minimumColumnTieSpacing): { endLength: number; endSpacing: number } {
+  return columnEndZoneGeometry(b, h, clear, spacing, floor, spacing);
 }
 
 const family = (code: SheetCode): 'aci' | 'ec2' | 'ts500' => (code === 'en1992-1-1' || code === 'bs-en1992-1-1' ? 'ec2' : code === 'ts500-2000' ? 'ts500' : 'aci');
@@ -116,30 +113,22 @@ export function columnTieLayout(row: ColumnRow, code: SheetCode, opts: { endZone
     }
     if (jointTop > 0) zones.push({ kind: 'joint', from: clear, to: clear + jointTop, spacing: s, clause: fam === 'aci' ? '§15.7.1' : '7.4.1' });
   }
-  return { clear, jointBottom, jointTop, lap, zones, ties: placeTies(zones, clear + jointTop), dia: a.tieDia, notes };
+  const spans = tieSegments({ clear, jointTop, zones });
+  return { clear, jointBottom, jointTop, lap, zones, ties: placeTies(spans), dia: a.tieDia, notes };
 }
 
-/** The densest spacing of the zones over [y, y + ahead]. */
-function spacingOver(zones: readonly TieZone[], y: number, ahead: number): number {
-  let s = Infinity;
-  for (const z of zones) if (z.from < y + ahead + 1e-9 && z.to > y - 1e-9) s = Math.min(s, z.spacing);
-  return s;
-}
-
-/** Ties from half a spacing above the joint below to half a spacing below the top, never farther apart than any zone they cross asks. */
-function placeTies(zones: readonly TieZone[], top: number): number[] {
-  const out: number[] = [];
-  let y = spacingOver(zones, 0, 0) / 2;
-  while (y < top - 1e-6 && out.length < 2000) {
-    out.push(y);
-    let step = spacingOver(zones, y, 0);
-    step = Math.min(step, spacingOver(zones, y, step));
-    y += step;
+function placeTies(spans: readonly TieZone[]): number[] {
+  const ties: number[] = [];
+  for (const [i, z] of spans.entries()) {
+    const left = Math.min(z.spacing, spans[i - 1]?.spacing ?? z.spacing) / 2;
+    const right = Math.min(z.spacing, spans[i + 1]?.spacing ?? z.spacing) / 2;
+    const length = z.to - z.from;
+    const intervals = Math.max(0, Math.ceil((length - left - right) / z.spacing - 1e-12));
+    if (!Number.isFinite(intervals) || ties.length + intervals + 1 > 2000) throw new RangeError(t('rcSheets.v.columnTieLimit'));
+    const scale = length / (left + intervals * z.spacing + right);
+    for (let j = 0; j <= intervals; j++) ties.push(z.from + (left + j * z.spacing) * scale);
   }
-  const last = out[out.length - 1];
-  const end = top - spacingOver(zones, top, 0) / 2;
-  if (last !== undefined && end - last > 1e-6) out.push(end);
-  return out;
+  return ties;
 }
 
 /** How many ties fall in a zone of chapter 18's confinement, each counted once. */
@@ -152,9 +141,9 @@ export const tiesIn = (layout: ColumnTieLayout, z: TieZone): number => layout.ti
 const PRECEDENCE: Record<TieZoneKind, number> = { lap: 3, end: 2, joint: 1, middle: 0 };
 
 /** The storey cut where any zone starts or ends, each piece under the densest zone over it, the same pieces in a row joined: what the elevation dimensions. */
-export function tieSegments(layout: ColumnTieLayout): TieZone[] {
+export function tieSegments(layout: Pick<ColumnTieLayout, 'clear' | 'jointTop' | 'zones'>): TieZone[] {
   const top = layout.clear + layout.jointTop;
-  const cuts = [...new Set([0, top, ...layout.zones.flatMap((z) => [z.from, z.to])].map((x) => Math.round(Math.min(top, Math.max(0, x)) * 1e4) / 1e4))].sort((p, q) => p - q);
+  const cuts = [...new Set([0, top, ...layout.zones.flatMap((z) => [z.from, z.to])].map((x) => Math.min(top, Math.max(0, x))))].sort((p, q) => p - q);
   const out: TieZone[] = [];
   for (let i = 0; i < cuts.length - 1; i++) {
     const from = cuts[i]!, to = cuts[i + 1]!;
@@ -163,12 +152,9 @@ export function tieSegments(layout: ColumnTieLayout): TieZone[] {
     const over = layout.zones.filter((z) => z.from <= mid && z.to >= mid);
     if (!over.length) continue;
     const pick = over.reduce((p, q) => (q.spacing < p.spacing - 1e-9 || (Math.abs(q.spacing - p.spacing) < 1e-9 && PRECEDENCE[q.kind] > PRECEDENCE[p.kind]) ? q : p));
-    // An end no denser than the middle is middle: dimensioned apart it would read as a densification.
-    const middleSpacing = layout.zones.find((z) => z.kind === 'middle')?.spacing;
-    const kind = pick.kind === 'end' && middleSpacing !== undefined && Math.abs(pick.spacing - middleSpacing) < 1e-9 ? 'middle' : pick.kind;
-    const piece = { ...pick, kind, ...(kind !== pick.kind ? { clause: layout.zones.find((z) => z.kind === 'middle')!.clause } : {}), from, to };
+    const piece: TieZone = { ...pick, from, to, ...(over.some(z => z.confined) ? { confined: true } : {}) };
     const prev = out[out.length - 1];
-    if (prev && prev.kind === piece.kind && Math.abs(prev.spacing - piece.spacing) < 1e-9 && Math.abs(prev.to - from) < 1e-6) prev.to = to;
+    if (prev && prev.kind === piece.kind && prev.confined === piece.confined && prev.clause === piece.clause && Math.abs(prev.spacing - piece.spacing) < 1e-9 && Math.abs(prev.to - from) < 1e-6) prev.to = to;
     else out.push(piece);
   }
   return out;

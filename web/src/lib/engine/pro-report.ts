@@ -1,4 +1,5 @@
 import { modalPresentation } from '../axes/modal-presentation';
+import { prestressReportHtml, type PrestressOutputs } from '../prestressed/outputs';
 import { quantityTransform } from '../axes/quantity-transform';
 import { resultComponents } from '../axes/result-components';
 import { knownIssueResultDisposition, type knownIssueDisposition } from './known-issues';
@@ -16,6 +17,17 @@ import { memberSectionLabel } from '../section/variable';
 import { plainNumber } from '../utils/units';
 import katex from 'katex';
 import katexCss from 'katex/dist/katex.min.css?raw';
+
+const KATEX_FONTS = import.meta.glob('/node_modules/katex/dist/fonts/*.woff2', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+
+/** The report opens in its own window, so its fonts need absolute addresses; they are the site's own copies, never a CDN's. */
+export function reportKatexCss(css = katexCss, fonts: Record<string, string> = KATEX_FONTS, base = typeof location === 'undefined' ? 'https://stabileo.com/' : location.href): string {
+  const byName = new Map(Object.entries(fonts).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.woff2'.length), new URL(url, base).href]));
+  return css.replace(/src:url\(fonts\/([\w-]+)\.woff2\) format\("woff2"\)(?:,url\(fonts\/[^)]+\) format\("[a-z]+"\))*/g, (whole, name: string) => {
+    const url = byName.get(name);
+    return url ? `src:url(${url}) format("woff2")` : whole;
+  });
+}
 import type { Node, Material, Section, Element, Support, Quad } from '../store/model.svelte';
 import type { AnalysisResults3D, ShellEnvelope } from './types-3d';
 import { formatPDeltaFactor } from './pdelta-result';
@@ -74,6 +86,8 @@ export interface ReportConfig {
     statics?: boolean;
     deflections?: boolean;
     figures?: boolean;
+    /** The prestressed girders' and the bridge's part, when the model has them. */
+    prestress?: boolean;
     /** The model data's tables, each printed unless false. */
     parts?: Partial<Record<ReportPart, boolean>>;
   };
@@ -107,6 +121,8 @@ export interface ReportResultFigures {
 }
 
 export interface ReportData {
+  /** The prestressed girders and the bridge (`prestressed/outputs.ts`). */
+  prestress?: PrestressOutputs;
   /** Which build produced the results from which model and settings (`provenance/result-provenance.ts`). */
   resultProvenance?: { record: ProvenanceRecord; labels: ProvenanceLabels };
   /** The job's data, for the cover. */
@@ -137,9 +153,11 @@ export interface ReportData {
   quantities?: ProjectQuantities;
   // Advanced analysis results (modal, spectral, P-Delta, buckling)
   advancedResults?: {
-    pdelta?: { disposition?: ReturnType<typeof knownIssueDisposition>; converged: boolean; iterations: number; b2Factor?: number; isStable?: boolean };
+    pdelta?: { disposition?: ReturnType<typeof knownIssueDisposition>; converged: boolean; iterations: number; b2Factor?: number; isStable?: boolean; loads?: string; imperfection?: number; imperfectionDirection?: 'X' | 'Y' };
     modal?: { disposition?: ReturnType<typeof knownIssueDisposition>; modes: Array<{ frequency: number; period: number; participationX?: number; participationY?: number; participationZ?: number; massRatioX?: number; massRatioY?: number; massRatioZ?: number }>; totalMass?: number; finiteSpectrumDiagnostic?: string; ratiosWithheld?: boolean; structuredDiagnostics?: import('./types').StructuredDiagnostic[] };
-    buckling?: { disposition?: ReturnType<typeof knownIssueDisposition>; factors: number[] };
+    buckling?: { disposition?: ReturnType<typeof knownIssueDisposition>; factors: number[]; loads?: string };
+    pushover?: { disposition?: ReturnType<typeof knownIssueDisposition>; loads: string; direction?: 'X' | 'Y'; collapseFactor?: number; hinges: number; mechanism: boolean };
+    harmonic?: { disposition?: ReturnType<typeof knownIssueDisposition>; node: number; direction: string; damping: number; peakAmplitude?: number; peakFrequency?: number };
     spectral?: { disposition?: ReturnType<typeof knownIssueDisposition>; baseShearX?: number; baseShearY?: number; baseShearZ?: number };
   };
   // Story drift results
@@ -172,6 +190,12 @@ function fmtNum(n: number, dec: number = 2): string {
   if (Math.abs(n) < 1e-10) return '0';
   if (Math.abs(n) < 0.001) return n.toExponential(2);
   return n.toFixed(dec);
+}
+
+export function formatAmplitudeMm(metres: number): string {
+  const mm = metres * 1000;
+  if (mm === 0) return '0';
+  return Math.abs(mm) >= 0.01 && Math.abs(mm) < 1e6 ? String(Number(mm.toPrecision(3))) : mm.toExponential(2);
 }
 
 function escHtml(s: string): string {
@@ -297,7 +321,7 @@ export function generateReportHtml(data: ReportData): string {
 <head>
 <meta charset="UTF-8">
 <title>${escHtml(interp(tr('report.docTitle'), { name: projectName }))}</title>
-<style>${katexCss.replace(/url\(fonts\//g, 'url(https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/fonts/')}</style>
+<style>${reportKatexCss()}</style>
 <style>${REPORT_CSS}</style>
 </head>
 <body>
@@ -355,11 +379,15 @@ export function generateReportHtml(data: ReportData): string {
   const anyAdvanced = !!adv && (
     (!!adv.pdelta && wants('pdelta')) || (!!adv.modal && wants('modal'))
     || (!!adv.buckling && wants('buckling')) || (!!adv.spectral && wants('spectral'))
+    || (!!adv.pushover && wants('pushover')) || (!!adv.harmonic && wants('harmonic'))
   );
+  const loadsRow = (loads?: string) => loads ? `<tr><td>${escHtml(tr('proAnalysis.loads'))}</td><td>${escHtml(loads)}</td></tr>` : '';
 
+  const hasPrestress = !!data.prestress && (data.prestress.members.length > 0 || !!data.prestress.bridge);
   const parts: { anchor: string; label: string; on: boolean }[] = [
     { anchor: 'sec-model-data', label: tr('report.modelData'), on: showSection('modelData') },
     { anchor: 'sec-results', label: tr('report.results'), on: showSection('results') },
+    { anchor: 'sec-prestress', label: tr('report.prestress'), on: showSection('prestress') && hasPrestress },
     { anchor: 'sec-figures', label: tr('report.figures'), on: showSection('figures') && !!cfg?.figures?.length },
     { anchor: 'sec-quantities', label: tr('report.quantities') || 'Quantities', on: showSection('quantities') && !!quantities },
     { anchor: 'sec-advanced', label: tr('report.advancedAnalysis') || 'Advanced Analysis', on: showSection('advancedAnalysis') && anyAdvanced },
@@ -689,6 +717,12 @@ export function generateReportHtml(data: ReportData): string {
 
   } // end showSection('results')
 
+  // ─── Prestressed girders and the bridge ─────────────────
+  if (showSection('prestress') && hasPrestress) {
+    const trp = (k: string, p?: Record<string, string | number>) => (p ? Object.entries(p).reduce((txt, [a, v]) => txt.split(`{${a}}`).join(String(v)), tr(k)) : tr(k));
+    html.push(...prestressReportHtml(data.prestress!, trp, numbered('sec-prestress', tr('report.prestress')), (dataUrl, caption) => figureHtml({ dataUrl, caption })));
+  }
+
   // ─── Figures ────────────────────────────────────────────
   if (showSection('figures') && cfg?.figures?.length) html.push(...figuresSectionHtml(cfg.figures, tr, numbered('sec-figures', tr('report.figures')), figureNo + 1));
 
@@ -708,6 +742,8 @@ export function generateReportHtml(data: ReportData): string {
         html.push(`<p>${escHtml(tr(adv.pdelta.isStable ? 'advanced.stable' : 'advanced.unstable'))}</p>`);
       }
       html.push(`<table><tbody>`);
+      html.push(loadsRow(adv.pdelta.loads));
+      if (adv.pdelta.imperfection != null) html.push(`<tr><td>${escHtml(tr('pro.imperfRatio'))}</td><td class="num">${fmtNum(adv.pdelta.imperfection, 4)}${adv.pdelta.imperfectionDirection ? ` (${escHtml(alongName(adv.pdelta.imperfectionDirection === 'X' ? 0 : 1))})` : ''}</td></tr>`);
       html.push(`<tr><td>${escHtml(tr('report.convergence'))}</td><td class="num">${adv.pdelta.converged ? escHtml(tr('report.yes')) : escHtml(tr('report.no'))}</td></tr>`);
       html.push(`<tr><td>${escHtml(tr('report.iterations'))}</td><td class="num">${adv.pdelta.iterations}</td></tr>`);
       if (adv.pdelta.b2Factor !== undefined) {
@@ -741,6 +777,7 @@ export function generateReportHtml(data: ReportData): string {
 
     if (adv.buckling && wants('buckling') && adv.buckling.factors.length > 0) {
       html.push(`<h3>${escHtml(tr('report.bucklingTitle'))}</h3>`);
+      if (adv.buckling.loads) html.push(`<p>${escHtml(tr('proAnalysis.loads'))}: ${escHtml(adv.buckling.loads)}</p>`);
       html.push(`<table><thead><tr><th>${escHtml(tr('report.mode'))}</th><th>${escHtml(tr('report.criticalFactor'))}</th></tr></thead><tbody>`);
       for (let i = 0; i < adv.buckling.factors.length; i++) {
         html.push(`<tr><td class="num">${i + 1}</td><td class="num">${fmtNum(adv.buckling.factors[i], 3)}</td></tr>`);
@@ -754,6 +791,27 @@ export function generateReportHtml(data: ReportData): string {
       if (adv.spectral.baseShearX != null) html.push(`<tr><td>${escHtml(tr('report.baseShear'))} ${alongName(0)}</td><td class="num">${fmtNum(adv.spectral.baseShearX)} kN</td></tr>`);
       if (adv.spectral.baseShearY != null) html.push(`<tr><td>${escHtml(tr('report.baseShear'))} ${alongName(1)}</td><td class="num">${fmtNum(adv.spectral.baseShearY)} kN</td></tr>`);
       if (adv.spectral.baseShearZ != null) html.push(`<tr><td>${escHtml(tr('report.baseShear'))} ${alongName(2)}</td><td class="num">${fmtNum(adv.spectral.baseShearZ)} kN</td></tr>`);
+      html.push(`</tbody></table>`);
+    }
+
+    if (adv.pushover && wants('pushover')) {
+      html.push(`<h3>${escHtml(tr('proAnalysis.pushover'))}</h3>`);
+      html.push(`<table><tbody>`);
+      html.push(loadsRow(adv.pushover.loads));
+      if (adv.pushover.direction) html.push(`<tr><td>${escHtml(tr('adv.direction'))}</td><td>${escHtml(alongName(adv.pushover.direction === 'X' ? 0 : 1))}</td></tr>`);
+      if (adv.pushover.collapseFactor != null) html.push(`<tr><td>λc</td><td class="num">${fmtNum(adv.pushover.collapseFactor, 3)}</td></tr>`);
+      html.push(`<tr><td>${escHtml(tr('pro.hinges'))}</td><td class="num">${adv.pushover.hinges}</td></tr>`);
+      html.push(`<tr><td>${escHtml(tr('pro.mechanism'))}</td><td class="num">${escHtml(tr(adv.pushover.mechanism ? 'report.yes' : 'report.no'))}</td></tr>`);
+      html.push(`</tbody></table>`);
+    }
+
+    if (adv.harmonic && wants('harmonic')) {
+      html.push(`<h3>${escHtml(tr('proAnalysis.harmonic'))}</h3>`);
+      html.push(`<table><tbody>`);
+      html.push(`<tr><td>${escHtml(tr('pro.responseNode'))}</td><td class="num">${adv.harmonic.node} (${escHtml(adv.harmonic.direction)})</td></tr>`);
+      html.push(`<tr><td>ξ</td><td class="num">${fmtNum(adv.harmonic.damping, 3)}</td></tr>`);
+      if (adv.harmonic.peakFrequency != null) html.push(`<tr><td>${escHtml(tr('proAnalysis.peakSampledFrequency'))}</td><td class="num">${fmtNum(adv.harmonic.peakFrequency, 3)} Hz</td></tr>`);
+      if (adv.harmonic.peakAmplitude != null) html.push(`<tr><td>${escHtml(tr('pro.peakAmplitude'))}</td><td class="num">${formatAmplitudeMm(adv.harmonic.peakAmplitude)} mm</td></tr>`);
       html.push(`</tbody></table>`);
     }
   }

@@ -1,13 +1,14 @@
 <script lang="ts">
   import { saveWorkspaceSettled, saveSession } from '../lib/store/file';
   import { recheckStore } from '../lib/store/recheck.svelte';
-  import { recheckBanner, boardCovered } from '../lib/store/recheck-banner.svelte';
+  import { observeRecheckBoard, showLocalBanner } from '../lib/store/recheck-board-provider';
   import { rerunAnalysisAndDesign, recheckKey } from '../lib/actions/recheck';
   import { changelogUrl, concernsLoadBasis, registryLocale, type ResultChange } from '../lib/provenance/registry';
   import { advisoryName, type Advisory } from '../lib/provenance/advisories';
   import { cycleTabWithin } from '../lib/utils/dialog-focus';
   import { t, tp, i18n } from '../lib/i18n';
 
+  let { hostedOnBoard = false }: { hostedOnBoard?: boolean } = $props();
   const details = $derived(!recheckStore.pending);
   const loadFailed = $derived(recheckStore.loadFailed);
   let recoveryFailed = $state(false);
@@ -20,6 +21,12 @@
   function loadDetails() { return recheckStore.retry(); }
 
   let reviewing = $state(false);
+  let readIt = $state(false);
+  const needsAcknowledgement = $derived(recheckStore.noticeOpen && !readIt);
+  $effect(() => {
+    void recheckStore.assessment;
+    readIt = false;
+  });
   let busy = $state(false);
   let dialog = $state<HTMLDivElement | null>(null);
 
@@ -65,12 +72,13 @@
   }
 
   function acknowledge() {
+    if (!details || needsAcknowledgement) return;
     recheckStore.acknowledge();
     reviewing = false;
   }
 
   async function rerun() {
-    if (busy) return;
+    if (busy || !details || needsAcknowledgement) return;
     busy = true;
     recheckStore.acknowledge();
     reviewing = false;
@@ -81,18 +89,10 @@
       ? [certain.length ? tp('recheck.advisoryBanner', { names: certain.map(advisoryName).join(', ') }) : '', ...openAdvisories.filter((x) => x.analysis || maybe(x)).map((adv) => advisoryText(adv, true))].filter(Boolean).join(' ')
       : tp('recheck.banner', { n: a.changes.length })
     : null);
-  $effect(() => {
-    recheckBanner.text = bannerText;
-    recheckBanner.alert = openAdvisories.length > 0;
-    recheckBanner.canRerun = resolve && !recheckStore.solvedAgain;
-    recheckBanner.busy = busy;
-    recheckBanner.review = () => { reviewing = true; };
-    recheckBanner.rerun = rerun;
-  });
-  $effect(() => () => {
-    recheckBanner.text = null;
-    recheckBanner.alert = false;
-  });
+  observeRecheckBoard?.(() => hostedOnBoard, () => ({
+    text: bannerText, alert: openAdvisories.length > 0, canRerun: resolve && !recheckStore.solvedAgain,
+    busy, review: () => { reviewing = true; }, rerun,
+  }));
 </script>
 
 {#if open && a}
@@ -159,14 +159,20 @@
       <footer class="rc-footer">
         {#if regenerate}<p class="rc-stale" data-testid="recheck-regenerate">{tp('recheck.regenerateLoads', { button: t('autoLoad.autoGenBtn') })}</p>{/if}
         {#if resolve}<p class="rc-stale">{t('recheck.staleWarning')}</p>{/if}
+        {#if recheckStore.noticeOpen}
+          <label class="rc-ack">
+            <input type="checkbox" disabled={!details} bind:checked={readIt} data-testid="recheck-ack" />
+            {t('recheck.ack')}
+          </label>
+        {/if}
         <div class="rc-actions">
           {#if recheckStore.noticeOpen}
-            <button class="rc-btn" disabled={!details} onclick={acknowledge} data-testid="recheck-later">{t('recheck.later')}</button>
+            <button class="rc-btn" disabled={!details || needsAcknowledgement} onclick={acknowledge} data-testid="recheck-later">{t('recheck.later')}</button>
           {:else}
             <button class="rc-btn" onclick={() => (reviewing = false)} data-testid="recheck-close">{t('provenance.reproduce.close')}</button>
           {/if}
           {#if resolve}
-            <button class="rc-btn rc-primary" disabled={!details || busy} onclick={rerun} data-testid="recheck-rerun">{t(recheckKey('recheck.rerun'))}</button>
+            <button class="rc-btn rc-primary" disabled={!details || needsAcknowledgement || busy} onclick={rerun} data-testid="recheck-rerun">{t(recheckKey('recheck.rerun'))}</button>
           {/if}
         </div>
       </footer>
@@ -174,8 +180,8 @@
   </dialog>
 {/if}
 
-{#if bannerText && boardCovered()}
-  <div class="rc-banner" class:rc-banner-advisory={openAdvisories.length > 0} role={openAdvisories.length ? 'alert' : 'status'} data-testid="recheck-stale-banner">
+{#if bannerText && (showLocalBanner?.(hostedOnBoard) ?? true)}
+  <div class="rc-banner" style:z-index={__PUBLIC_FEATURES__.proPlatesUnified ? 920 : null} class:rc-banner-advisory={openAdvisories.length > 0} role={openAdvisories.length ? 'alert' : 'status'} data-testid="recheck-stale-banner">
     <span data-testid={openAdvisories.length ? 'recheck-advisory-banner' : undefined}>{bannerText}</span>
     <button class="rc-banner-btn" onclick={() => (reviewing = true)} data-testid="recheck-banner-details">{t('recheck.bannerDetails')}</button>
     {#if resolve && !recheckStore.solvedAgain}<button class="rc-banner-btn rc-primary" disabled={busy} onclick={rerun} data-testid="recheck-banner-rerun">{t('recheck.bannerRerun')}</button>{/if}
@@ -221,7 +227,7 @@
     box-shadow: 0 8px 32px rgb(0 0 0 / 0.35);
     outline: none;
   }
-  .rc-title, .rc-intro, .rc-stale, .rc-actions { flex-shrink: 0; }
+  .rc-title, .rc-intro, .rc-stale, .rc-ack, .rc-actions { flex-shrink: 0; }
   .rc-title { margin: 0 0 6px; font-size: 0.95rem; font-weight: 600; color: var(--st-text); }
   .rc-recovery > :global(*) { flex-shrink: 0; }
   .rc-intro { margin: 0 0 12px; font-size: 0.75rem; line-height: 1.5; color: var(--st-text-2, var(--st-text)); }
@@ -235,6 +241,8 @@
   .rc-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-size: 0.75rem; color: var(--st-accent, #4a90d9); }
   .rc-stale { margin: 0 0 10px; font-size: 0.75rem; font-weight: 600; color: var(--st-warn, #d9a441); }
   .rc-footer { flex-shrink: 0; }
+  .rc-ack input { flex-shrink: 0; }
+  .rc-ack { min-height: 44px; cursor: pointer; display: flex; gap: 6px; align-items: center; font-size: 0.75rem; color: var(--st-text); margin-bottom: 12px; }
   .rc-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
   .rc-btn, .rc-banner-btn {
     min-height: 44px;
@@ -251,7 +259,7 @@
     cursor: pointer;
   }
   .rc-btn:disabled, .rc-banner-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .rc-primary { background: var(--st-accent, #4a90d9); border-color: var(--st-accent, #4a90d9); color: #fff; }
+  .rc-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rc-advisory { border-color: var(--st-danger, #d9534f); }
   /* Only one of .rc and .rc-list may scroll: a drag on a nested list never reaches the controls below it. */
   @media (max-height: 520px) {
@@ -264,9 +272,9 @@
   .rc-banner {
     position: fixed;
     left: 50%;
-    bottom: 44px;
+    bottom: 92px;
     transform: translateX(-50%);
-    z-index: 920;
+    z-index: 250;
     display: flex;
     gap: 8px;
     align-items: center;
@@ -284,9 +292,9 @@
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
   }
   .rc-banner-btn { padding: 3px 8px; font-size: 0.75rem; }
-  .rc-banner-advisory { border-color: var(--st-danger, #d9534f); }
+  .rc-banner-advisory { z-index: 920; border-color: var(--st-danger, #d9534f); }
   @media (max-width: 600px) {
-    .rc-banner { width: calc(100vw - 24px); }
+    .rc-banner { width: calc(100vw - 24px); bottom: 44px; }
     .rc-banner > span { flex-basis: 100%; }
     .rc-banner-btn { flex: 1; }
   }

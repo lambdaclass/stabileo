@@ -1,4 +1,5 @@
 import './src/__tests__/enable-public-features';
+import './vitest.module-reset.setup';
 // The store starts with the public pages' entries; tests read every key.
 import './src/lib/i18n/full-dictionaries';
 import './src/lib/course/course-dictionaries';
@@ -6,6 +7,9 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { initSolver, solve, hasCanonicalGeometryExport, hasSectionFieldExport } from './src/lib/engine/wasm-solver';
 import type { SolverInput } from './src/lib/engine/types';
+import { backgroundChecks } from './src/lib/store/background-checks';
+
+backgroundChecks.set(false);
 
 /**
  * Test bootstrap: initialise the WASM engine once per worker.

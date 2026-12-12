@@ -12,31 +12,9 @@
  * A steel beam carries its slab on its top flange in either: its top on the slab's soffit.
  * - `axes`: every member on its own axis, none moved.
  */
-import { FIXED_POINT_KINDS, fixedSigns, type FixedPointKind } from '../rc-sheets/fixed-points';
-
-export type LevelReference = 'slabTop' | 'slabAxis' | 'axes';
-export const LEVEL_REFERENCES: readonly LevelReference[] = ['slabTop', 'slabAxis', 'axes'];
-
-export interface Placement {
-  /** Absent: the project never stated one, and the offsets are left as they are. */
-  reference?: LevelReference;
-  /** Each column stack's fixed point by `stackKey`: the point of its section on its axis, every storey. */
-  columns?: Record<string, FixedPointKind>;
-  /** The columns and beams on the floor's edge flush with the slab's edge: a column with no point of its own held by its outer face or corner, a beam with slab on one side moved toward it. */
-  edges?: boolean;
-}
-
-/** The placement a project states, what it names that is known. */
-export function placementOf(v: unknown): { placement?: Placement } {
-  if (!v || typeof v !== 'object') return {};
-  const o = v as Record<string, unknown>;
-  const reference = LEVEL_REFERENCES.includes(o.reference as LevelReference) ? o.reference as LevelReference : undefined;
-  const columns = o.columns && typeof o.columns === 'object'
-    ? Object.fromEntries(Object.entries(o.columns as Record<string, unknown>).filter((e): e is [string, FixedPointKind] => FIXED_POINT_KINDS.includes(e[1] as FixedPointKind)))
-    : {};
-  const out: Placement = { ...(reference ? { reference } : {}), ...(Object.keys(columns).length ? { columns } : {}), ...(o.edges === true ? { edges: true } : {}) };
-  return Object.keys(out).length ? { placement: out } : {};
-}
+import { fixedSigns } from '../rc-sheets/fixed-points';
+import { FIXED_POINT_KINDS, type FixedPointKind, type LevelReference } from './stored-placement';
+export { LEVEL_REFERENCES, placementOf, placementWithLegacy, type LevelReference, type Placement } from './stored-placement';
 
 /**
  * How far a beam's axis stands off its nodes, m (negative: below): `h` its depth, `slab` the
@@ -48,7 +26,7 @@ export function beamDrop(ref: LevelReference, h: number, slab: number, under = f
   if (ref === 'axes') return 0;
   const slabTop = ref === 'slabTop' ? 0 : slab / 2;
   const top = under ? slabTop - slab : slabTop;
-  return Math.min(0, top - h / 2);
+  return top - h / 2;
 }
 
 /** How far a slab's mid-plane stands off its nodes, m. */
@@ -70,6 +48,12 @@ export function columnShift(kind: FixedPointKind, own: { b: number; h: number; r
 /** The fixed point of a section turned `rotDeg` whose outside, in plan, lies toward `out` (each −1, 0 or 1 along global X and Y): its outer face, or its corner where two sides are out. */
 export function outerKind(out: P2, rotDeg: number): FixedPointKind {
   const r = (rotDeg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
-  const sb = Math.round(out[0] * c + out[1] * s), sh = Math.round(-out[0] * s + out[1] * c);
-  return FIXED_POINT_KINDS.find((k) => { const [a, b] = fixedSigns(k); return a === Math.sign(sb) && b === Math.sign(sh); }) ?? 'c';
+  const sign = (v: number) => Math.abs(v) < 8 * Number.EPSILON ? 0 : Math.sign(v);
+  const sb = sign(out[0] * c + out[1] * s), sh = sign(-out[0] * s + out[1] * c);
+  return FIXED_POINT_KINDS.find((k) => { const [a, b] = fixedSigns(k); return a === sb && b === sh; }) ?? 'c';
+}
+
+export function columnEdgeShift(out: P2, section: { b: number; h: number; rotDeg: number }): P2 {
+  const b = turn([section.b / 2, 0], section.rotDeg), h = turn([0, section.h / 2], section.rotDeg);
+  return [-out[0] * (Math.abs(b[0]) + Math.abs(h[0])) || 0, -out[1] * (Math.abs(b[1]) + Math.abs(h[1])) || 0];
 }

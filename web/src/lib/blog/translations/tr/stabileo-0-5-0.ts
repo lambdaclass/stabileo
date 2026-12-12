@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "0.4.0’dan bu yana Stabileo’yu aynı anda birkaç yönden kontrol etmeyi sürdürdük: çözücüyü yayımlanmış çözümler ve diğer programlarla, tasarım kontrollerini çözümlü örneklerle, aynı yapıyı yeniden numaralandırarak, ölçekleyerek ve taşıyarak, ayrıca önceki sürümlerin kaydettiği dosyalarla sınadık. Bu çalışmalar, yanlış ya da güvensiz tarafta kalan sonuçlar verebilen yirmi üç kusur daha ortaya çıkardı. Her biri için neyin yanlış olduğunu, kimlerin etkilendiğini ve nelerin yeniden kontrol edilmesi gerektiğini açıklayan bir güvenlik bildirimi var. Yirmi ikisi düzeltildi; 2D plastik göçme hesabı (SA-2026-044), #758 düzeltilene kadar reddedilmeye devam ediyor."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Stabileo PRO galerisinden betonarme bir depo; duvarlar kabuk olarak modellenmiş, çatı çelik makaslardan.",
+      "caption": "Kabuk duvarlı bir model. 0.5.0’dan önce çözülmüş kabuklu projeler açılırken SA-2026-047 uyarısını belirtir."
+    },
+    {
       "k": "note",
       "t": "stabileo.com her değişikliği birleştirildiği anda yayımlar; bu düzeltmelerin çoğu da birleştirildikleri günden beri yayındadır. Kendilerini ilgilendiren bir değişiklikten önce kaydedilen projeler, açıldıklarında okuyucunun dilinde yeniden kontrol ister. İki düzeltme bunu yapamaz: #1295 öncesinde 3D modelden kesilerek oluşturulan bir 2D model, yanlış olan modelin kendisi olduğu için bildirim göstermeden açılır (SA-2026-035). Kesiti 3D modelden yeniden oluşturun veya modeli 3D olarak çözün. Aynısı #1310 öncesinde Excel ya da IFC’den içe aktarılan dikdörtgen veya boru kesitler için de geçerlidir (SA-2026-039): yeniden içe aktarın."
     },
@@ -65,7 +73,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "2D burkulma hesabı, basınç kuvveti çubuk boyunca artan çubukların katsayısını fazla hesaplıyordu: tek bir çubuk için +43 % ile +68 % arasında",
+          "Tek çubuklu 2B konsolda en büyük basınç uçta iken katsayı 43 % fazla, mesnette iken 37 % eksikti. Basınç, burkulma modunun enine eğimi |w′| en büyük olan bölgede yoğunlaştığında ortalama kuvvet yaklaşımı güvensiz olabilir.",
           "Yüksek"
         ],
         [
@@ -128,7 +136,7 @@ const body: PostBody = {
         "Bir çubuğun belirleyici değeri ve 2D zarf, 21 hesap noktasından en yakınını değil iç kuvvetler diyagramının gerçek tepe noktasını okur: belgelenmiş örneklerde üçgen yük altında 0,23 %, kısa bir kısmi yayılı yük altında 1,05 % artabilir ve hiçbir zaman azalmaz.",
         "Mekanizmalar çözülmek yerine reddedilir: 2D’de rijit bağlantı veya diyafram arkasında, 2D’de bağlayıcı arkasında (#1415) ve daha önce sıfır modu atıp diğer modları tam bir küme olarak döndüren modal analizde; buna eğik mesnetler boyunca kayan bir mekanizma da dahildir.",
         "3D malzeme bakımından doğrusal olmayan analiz, çarpılma sabiti olan ve olmayan çubukları birlikte içeren çerçeveleri ve yalnızca kafes çubuklarının bağlandığı düğümleri, çökmek veya reddetmek yerine çözer; daha önce çözülebilen modeller aynı sayısal değerleri verir.",
-        "Tekrarlı özdeğerler katlılıklarını korur; statik ve modal sonuçlar gösterilmeden önce kendi dengelerini ve ortogonalliklerini kontrol eder.",
+        "Tekrarlı özdeğerler katlılıklarını korur. Statik çözümlerin dengesi ve modların ortogonalliği denetlenir.",
         "Basic’te P-Δ ve kritik yük hesabı her çubuğu elemanlara böler, plastik göçme hesabı boşalan mafsalları kapatır ve eğilme momenti tesir çizgisi, Basic’teki diğer tüm momentler gibi alt lifte çekme oluşturan momenti pozitif alır.",
         "Değerlendirilemeyen bir tasarım kontrolü sağlanmış sayılmak yerine reddedilir; modelde çok daha rijit bir bölüm olduğunda esnek ama gerçek bir düğüm dönmesi artık kilitlenmez.",
         "Doğrusal analiz, bir dönme 0,1 rad’ı aştığında uyarı verir; bu kontrol çubuk açıklığı içinde de yapılır (kayma deformasyonunun çubuk eksenine eklediği eğim ve serbest bırakılmış bir uçta sıcaklık gradyanının oluşturduğu eğrilik dahil, #1569) ve birleşimin kendi deplasmanlarına da uygulanır. Basınç kuvveti momentleri 10 %’dan fazla büyütebilecekse de uyarı verir; bu ikinci uyarı gösterilirken CIRSOC 301 kontrolleri bekletilir. Dönme uyarısında geometrik olarak doğrusal olmayan, büyük dönmeli bir analiz; büyütme uyarısında ise P-Δ veya başka bir ikinci mertebe analizi çalıştırın."

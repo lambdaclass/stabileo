@@ -3,6 +3,7 @@
   "include": [
     "src/vite-env.d.ts",
     "src/lib/engine/__tests__/unit-types.typecheck.ts",
-    "src/lib/engine/__tests__/concurrent-demand.typecheck.ts"
+    "src/lib/engine/__tests__/concurrent-demand.typecheck.ts",
+    "src/lib/store/__tests__/readonly-loads.typecheck.ts"
   ]
 }

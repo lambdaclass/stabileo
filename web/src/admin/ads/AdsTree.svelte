@@ -1,8 +1,9 @@
 <script lang="ts">
   import { SvelteSet } from 'svelte/reactivity';
-  import { t } from '../../lib/i18n';
+  import { t, tp } from '../../lib/i18n';
   import type { AcquisitionSummary, CampaignSummary } from '../../lib/api/marketing-admin';
-  import { channelLabel, count, percent } from './ads-format';
+  import { channelLabel, costEach, costPer, count, money, percent, ratio } from './ads-format';
+  import { costBasis } from './cost-basis.svelte';
 
   let { campaigns }: { campaigns: CampaignSummary[] } = $props();
 
@@ -45,10 +46,15 @@
         <thead>
           <tr>
             <th>{t('admin.ads.col.name')}</th>
+            <th>{t('admin.ads.kpi.clicks')}</th>
+            <th>{t('admin.ads.kpi.ctr')}</th>
+            <th>{t('admin.ads.kpi.cpc')}</th>
             <th>{t('admin.ads.acq.accounts')}</th>
             <th>{t('admin.ads.acq.analyzedRate')}</th>
             <th>{t('admin.ads.acq.savedRate')}</th>
             <th>{t('admin.ads.acq.returnedRate')}</th>
+            <th>{t('admin.ads.cost.spentCol')}</th>
+            <th>{tp('admin.ads.cost.perCol', { what: t(`admin.ads.cost.basis.${costBasis.value}`) })}</th>
           </tr>
         </thead>
         <tbody>
@@ -67,10 +73,15 @@
                   </span>
                 </div>
               </td>
+              <td class="ins-mono" data-testid="ads-clicks">{count(line.row.clicks)}</td>
+              <td class="ins-mono">{percent(ratio(line.row.clicks, line.row.impressions))}</td>
+              <td class="ins-mono" data-testid="ads-cpc">{costEach(line.row.spend, line.row.clicks)}</td>
               <td class="ins-mono strong">{count(line.row.accounts)}</td>
               <td class="ins-mono">{percent(rate(line.row.analyzed, line.row.accounts))}</td>
               <td class="ins-mono">{percent(rate(line.row.saved, line.row.accounts))}</td>
               <td class="ins-mono">{percent(rate(line.row.returned, line.row.return_eligible))}</td>
+              <td class="ins-mono">{money(line.row.spend)}</td>
+              <td class="ins-mono strong" data-testid="ads-cost">{costPer(line.row.spend, line.row[costBasis.value])}</td>
             </tr>
           {/each}
         </tbody>

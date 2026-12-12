@@ -1,0 +1,51 @@
+{
+  "id": "continuous-beam-final-cage",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Final continuous beam cage",
+    "es": "Jaula final de la viga continua",
+    "pt": "Armadura final da viga contínua",
+    "de": "Endgültige Bewehrung des Durchlaufträgers",
+    "fr": "Cage finale de la poutre continue",
+    "tr": "Sürekli kirişin son donatısı",
+    "zh": "连续梁最终配筋",
+    "hu": "A többtámaszú gerenda végleges vasalása",
+    "ar": "التسليح النهائي للكمرة المستمرة",
+    "hi": "सतत बीम का अंतिम सरिया विन्यास",
+    "id": "Tulangan akhir balok menerus",
+    "it": "Armatura finale della trave continua",
+    "ja": "連続梁の最終配筋",
+    "ko": "연속보 최종 배근",
+    "ru": "Окончательное армирование неразрезной балки"
+  },
+  "explanation": {
+    "en": "Rebuild the beam sheets and cutting schedule for the final hoops and bar clearances.",
+    "es": "Regenerá las planillas y la planilla de corte con los estribos definitivos y las separaciones reales.",
+    "pt": "Refaça as folhas e a lista de corte com os estribos finais e os espaçamentos reais.",
+    "de": "Trägerblätter und Schnittliste mit endgültigen Bügeln und lichten Stababständen neu erstellen.",
+    "fr": "Régénérez les feuilles et le bordereau de coupe avec les cadres définitifs et les espacements réels.",
+    "tr": "Nihai etriyeler ve net çubuk aralıkları için kiriş föylerini ve kesim listesini yenileyin.",
+    "zh": "请按最终箍筋和钢筋净距重新生成梁计算表与下料表。",
+    "hu": "Készítse újra a gerendalapokat és a vágási jegyzéket a végleges kengyelekkel és szabad rúdközökkel.",
+    "ar": "أعد إعداد جداول الكمرات والقص للكانات النهائية والمسافات الصافية بين القضبان.",
+    "hi": "अंतिम स्टिरप और सरियों की शुद्ध दूरी के आधार पर बीम पत्रक और कटाई सूची फिर बनाएँ।",
+    "id": "Buat ulang lembar balok dan daftar potong untuk sengkang akhir serta jarak bersih batang.",
+    "it": "Rigenerare schede e distinta di taglio con le staffe definitive e le distanze nette.",
+    "ja": "最終帯筋と鉄筋のあきに合わせて梁計算書と切断表を再作成してください。",
+    "ko": "최종 스터럽과 철근 순간격으로 보 계산서와 절단표를 다시 생성하세요.",
+    "ru": "Сформируйте листы балок и ведомость резки с окончательными хомутами и просветами между стержнями."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-continuous-beam-final-cage.md",
+    "heading": "Final continuous beam cage"
+  }
+}

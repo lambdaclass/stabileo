@@ -49,7 +49,7 @@ import { notFoundPage } from './not-found-page';
 import { buildStarCount, serveStarCount } from './build-stars';
 import { paperStructuredData } from './paper-structured-data';
 import { withResearchCard } from './research-card';
-import { POST_DATE, POST_LASTMOD, publicPaths, writtenIn, buildPublicFeatures } from './public-paths';
+import { POST_DATE, POST_LASTMOD, publicPaths, writtenIn, buildPublicFeatures, UNLISTED_PATHS } from './public-paths';
 import { redirectPage } from './redirect-page';
 import { movedPages } from '../src/lib/legacy-routes';
 import { findTool } from '../src/components/tools/registry';
@@ -215,7 +215,8 @@ async function renderPostCard(browser: Browser, base: string, post: PostHead, ou
 const ROOT_REDIRECT = rootHandoffScript(LOCALES, DEFAULT_LOCALE);
 
 async function newCapturePage(browser: Browser, stars: number | null) {
-  const page = await newPrerenderPage(() => browser.newPage({ reducedMotion: 'reduce' }));
+  // The static HTML is the site's dark default; a light capture would bake the light theme-color into every page.
+  const page = await newPrerenderPage(() => browser.newPage({ reducedMotion: 'reduce', colorScheme: 'dark' }));
   await serveStarCount(page, stars);
   // Read the current route on every navigation: reused pages must not accumulate
   // locale-specific init scripts or inherit the previous route's preferences.
@@ -285,6 +286,13 @@ async function capture(page: Page, base: string, locale: Locale, path: string) {
         if (name.startsWith('data-') && name !== 'data-engine') canvas.removeAttribute(name);
       }
     }
+    // A control's current value is a property, which innerHTML drops: without these the copy shows every slider at its midpoint.
+    for (const input of document.querySelectorAll<HTMLInputElement>('#app input')) {
+      if (input.type === 'checkbox' || input.type === 'radio') input.toggleAttribute('checked', input.checked);
+      else if (input.type !== 'password' && input.type !== 'file') input.setAttribute('value', input.value);
+    }
+    for (const select of document.querySelectorAll<HTMLSelectElement>('#app select')) for (const option of select.options) option.toggleAttribute('selected', option.selected);
+    for (const area of document.querySelectorAll<HTMLTextAreaElement>('#app textarea')) area.textContent = area.value;
     for (const control of document.querySelectorAll('#app form, #app input, #app select, #app textarea')) control.setAttribute('inert', '');
     return { head: document.head.innerHTML, body: document.querySelector('#app')?.innerHTML ?? '' };
   });
@@ -399,7 +407,7 @@ async function main() {
       join(DIST, 'sitemap.xml'),
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
         LOCALES.flatMap((locale) =>
-          paths.filter((path) => writtenIn(path).includes(locale)).map((path) => {
+          paths.filter((path) => writtenIn(path).includes(locale) && !UNLISTED_PATHS.has(path)).map((path) => {
             // Trailing slash, matching the canonical the page declares — see
             // publicHref in src/lib/i18n/public-routes.ts. Without it every
             // entry in this file was a URL that answers 301.

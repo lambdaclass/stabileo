@@ -121,6 +121,6 @@ For a first survey, the identity alone tells which profile a country would exten
    country, who checks every cite against the text and the other sources, and marks as `checked`
    what reaches the weight above;
    a maintainer, who checks the schema, the formula forms and the tests.
-4. CI validates the profile: units, axes, ψ0 ≥ ψ1 ≥ ψ2, γ ≥ 1, a cite on every value, no
-   `toConfirm` in a validated profile.
+4. CI validates the profile: units, axes, ordered ψ factors and, for generated combinations, `gamma.gSup`, `gamma.gInf` and `gamma.q` in [1, 2]. It checks a cite on every value and forbids
+   `toConfirm` in a validated profile. Enumerated combinations carry their own action factors.
 5. A new edition is a new profile that extends the old one. Each correction raises `revision`.

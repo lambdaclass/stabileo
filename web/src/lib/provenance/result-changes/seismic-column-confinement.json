@@ -1,0 +1,49 @@
+{
+  "id": "seismic-column-confinement",
+  "date": "2026-11-28",
+  "prs": [],
+  "area": "design",
+  "when": {
+    "all": [
+      "seismicFrameAssessment"
+    ]
+  },
+  "title": {
+    "en": "Seismic frame reinforcement and column confinement",
+    "es": "Armadura sísmica de pórticos y confinamiento de columnas",
+    "pt": "Armadura sísmica de pórticos e confinamento de pilares",
+    "de": "Erdbebenbewehrung von Rahmen und Stützenumschnürung",
+    "fr": "Armatures sismiques des portiques et confinement des poteaux",
+    "tr": "Çerçeve deprem donatısı ve kolon sargısı",
+    "hu": "Keretek földrengési vasalása és az oszlopok körülzárása",
+    "zh": "框架抗震配筋与柱约束",
+    "ar": "حصر الأعمدة وتسليح الإطارات الزلزالية",
+    "hi": "भूकंपीय फ्रेम में स्तंभ परिरोध",
+    "id": "Pengekangan kolom rangka gempa",
+    "it": "Confinamento dei pilastri nei telai sismici",
+    "ja": "耐震骨組の柱拘束筋",
+    "ko": "내진 골조 기둥 횡구속",
+    "ru": "Обжатие колонн сейсмических рам"
+  },
+  "explanation": {
+    "en": "Check the recorded axial forces and tie layout before detailing this column. The primary member cannot be checked without its section and reinforcement. Review the seismic detailing. Joint checks identify columns without section or axial-force evidence.",
+    "es": "Compruebe los esfuerzos axiales registrados y la disposición de las ataduras antes de detallar la columna. No se puede verificar el miembro primario sin su sección y armadura. Revise el detallado sísmico. Las verificaciones de nudos identifican las columnas sin datos de sección o esfuerzo axial.",
+    "pt": "Verifique os esforços axiais registrados e a disposição dos estribos antes de detalhar o pilar. Não é possível verificar o elemento primário sem sua seção e armadura. Revise o detalhamento sísmico. As verificações de nós identificam os pilares sem dados de seção ou esforço axial.",
+    "de": "Prüfen Sie die erfassten Normalkräfte und die Bügelanordnung vor der Bewehrungsplanung der Stütze. Das primäre Bauteil kann ohne Querschnitt und Bewehrung nicht geprüft werden. Prüfen Sie die Erdbebendetails. Der Knotennachweis nennt Stützen ohne Querschnitts- oder Normalkraftdaten.",
+    "fr": "Vérifiez les efforts axiaux enregistrés et la disposition des cadres avant de détailler le poteau. Le contrôle de l’élément primaire exige sa section et ses armatures. Vérifiez les dispositions parasismiques. Les vérifications des nœuds identifient les poteaux sans données de section ou d’effort normal.",
+    "tr": "Kolonu detaylandırmadan önce kayıtlı eksenel kuvvetleri ve etriye düzenini kontrol edin. Birincil eleman, kesit ve donatı bilgileri olmadan doğrulanamaz. Deprem detaylandırmasını gözden geçirin. Düğüm kontrolleri kesit veya eksenel kuvvet verileri eksik olan kolonları belirtir.",
+    "hu": "Az oszlop vasalásának részletezése előtt ellenőrizze a rögzített normálerőket és a kengyelek elrendezését. Az elsődleges elem ellenőrzéséhez szükséges a szelvény és a vasalás. Ellenőrizze a földrengési részleteket. A csomóponti ellenőrzések megjelölik a hiányzó keresztmetszeti vagy normálerőadatú oszlopokat.",
+    "zh": "绘制柱配筋详图前，请核实记录的轴力和箍筋布置。缺少截面和配筋信息，无法验算主要构件。请复核抗震构造。 节点验算会标明缺少截面或轴力数据的柱。",
+    "ar": "تحقق من القوى المحورية والمقطع والتسليح وتخطيط الكانات قبل التنفيذ. تحدد مراجعة العقد الأعمدة التي تفتقد بيانات المقطع أو القوى.",
+    "hi": "विवरण बनाने से पहले अक्षीय बल, अनुभाग, सरिये और रकाब विन्यास जाँचें। जोड़ की जाँच में अनुपलब्ध अनुभाग या बल वाले स्तंभ बताए जाते हैं।",
+    "id": "Periksa gaya aksial, penampang, tulangan dan susunan sengkang sebelum pendetailan. Pemeriksaan simpul menandai kolom tanpa data penampang atau gaya.",
+    "it": "Verificare sforzi normali, sezioni, armature e staffe prima del dettaglio. Le verifiche dei nodi segnalano i pilastri privi di sezione o di evidenza degli sforzi.",
+    "ja": "詳細図作成前に軸力、断面、鉄筋、帯筋配置を確認してください。接合部照査では断面・軸力データのない柱を示します。",
+    "ko": "상세 작성 전에 축력·단면·철근·띠철근 배치를 확인하세요. 접합부 검토는 단면 또는 축력 근거가 없는 기둥을 표시합니다.",
+    "ru": "До деталировки проверьте продольные силы, сечение, арматуру и хомуты. Проверка узлов отмечает колонны без данных о сечении или усилиях."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-seismic-column-confinement.md",
+    "heading": "Recorded axial demand for seismic column confinement"
+  }
+}

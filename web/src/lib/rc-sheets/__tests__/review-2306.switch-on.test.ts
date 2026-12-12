@@ -31,8 +31,8 @@ describe('the design data panel', () => {
 });
 
 describe('the count of bars in 3D', () => {
-  it('reads in every language of the sheets', async () => {
-    for (const [locale, text] of [['es', '3 barras'], ['en', '3 bars'], ['pt', '3 barras'], ['de', '3 Stäbe'], ['fr', '3 barres']] as const) {
+  it('known wrong result: #2670 reads in every language of the sheets', async () => {
+    for (const [locale, text] of [['es', '3 barras'], ['en', '3 bars'], ['pt', '3 barras'], ['de', '3 Stäbe'], ['fr', '3 barres'], ['tr', '3 çubuk'], ['hu', '3 rúd'], ['zh', '3 根钢筋']] as const) {
       await ensureLocale(locale);
       setLocale(locale);
       expect(tpn('rcSheets.r3d.bars', 3)).toBe(text);

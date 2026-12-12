@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { BeamDemand, SectionEnv } from '../../beam-row';
+import type { BeamComboForces, BeamDemand, SectionEnv } from '../../beam-row';
 import { makeFmt } from '../../format';
+import type { Serviceable } from '../../deflection';
 import { EC2_RECOMMENDED, EC2_UK } from '../../../engine/design/eurocode/ec2-params';
 import { basicAnchorage, designAnchorage, lapLength, matOf, momentCapacity, resultant, shearCapacity, EC2_SET, UK_SET } from '../basis';
 import { linkSpacingLimit, makeBeamRow } from '../beam-row';
@@ -11,11 +12,24 @@ import { ec2Rules, ukRules } from '..';
 const f = makeFmt('.');
 const env = (x: number, pos: number, neg: number): SectionEnv => ({ x, pos: { value: pos, source: { combo: 'U', x } }, neg: { value: neg, source: { combo: 'U', x } }, nPos: 0, nNeg: 0 });
 const ctx = { mat: { fc: 25, fy: 500 }, cover: 0.025, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
-const beam = (o: Partial<BeamDemand> = {}): BeamDemand => ({
-  key: 'beam:1:0', name: 'V1', length: 6, b: 0.3, h: 0.6,
-  start: env(0, 0, 0), span: env(3, 200, 0), end: env(6, 0, 0),
-  negAny: { value: 0 }, nNegAny: 0, vu: { value: 100 }, nAtV: 0, tu: { value: 0 }, combos: [], ...o,
-});
+const bounding = (d: BeamDemand): BeamComboForces => {
+  const at = (e: SectionEnv) => ({ x: e.x, m: e.pos.value >= e.neg.value ? e.pos.value : -e.neg.value, n: 0, v: d.vu.value, t: d.tu.value, shear: true });
+  const stations = [at(d.start), at(d.span), at(d.end)];
+  return {
+    combo: 'U', stations, mStart: stations[0]!.m, mSpan: stations[1]!.m, mEnd: stations[2]!.m,
+    mPos: Math.max(0, ...stations.map((p) => p.m)), mNeg: Math.max(0, ...stations.map((p) => -p.m)),
+    nStart: 0, nSpan: 0, nEnd: 0, v: d.vu.value, nV: 0, t: d.tu.value,
+  };
+};
+const beam = (o: Partial<BeamDemand> = {}): BeamDemand => {
+  const d: BeamDemand & Serviceable = {
+    service: { dead: { k: 0, m: (o.span ?? env(3, 200, 0)).pos.value }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: 'Lr' } },
+    key: 'beam:1:0', name: 'V1', length: 6, b: 0.3, h: 0.6,
+    start: env(0, 0, 0), span: env(3, 200, 0), end: env(6, 0, 0),
+    negAny: { value: 0 }, nNegAny: 0, vu: { value: 100 }, nAtV: 0, tu: { value: 0 }, combos: [], ...o,
+  };
+  return o.combos ? d : { ...d, combos: [bounding(d)] };
+};
 const line = (r: { verifications: Array<{ label: string; ok: boolean }> }, label: string) => r.verifications.find((v) => v.label === label);
 
 // 30 × 60, C25/30, B500, c = 25 mm, links Ø8, Ø16 assumed: d = 600 − 25 − 8 − 8 = 559 mm.
@@ -54,11 +68,13 @@ describe('EC2 beam row', () => {
     const k = 1 + Math.sqrt(200 / 559), rho = 9.425e-4 / (0.3 * D);
     const vrdc = 0.12 * k * (100 * rho * 25) ** (1 / 3) * 0.3 * D * 1000;
     expect(vrdc).toBeCloseTo(77.6, 0);
-    expect(shearCapacity(0.3, D, 9.425e-4, 0, m, EC2_RECOMMENDED).vrdc).toBeCloseTo(vrdc, 1);
+    expect(shearCapacity(0.3, D, 9.425e-4, 0, m, EC2_RECOMMENDED, 0).vrdc).toBeCloseTo(vrdc, 1);
     // VEd = 250 kN: VRd,max(cotθ = 2.5) = 0.3·0.503·0.54·16 667/(2.5 + 0.4) = 468 kN ≥ VEd, so cotθ = 2.5;
-    // Asw/s = 250/(0.9·0.559·434 783·2.5) = 4.572 cm²/m, two legs: 2.286 cm²/m each.
+    // at the proposed 4Ø20 (one layer) in Ø8 links d = 0.557 m: Asw/s = 250/(0.9·0.557·434 783·2.5) = 4.588 cm²/m, two legs: 2.294 cm²/m each.
     const r = makeBeamRow(EC2_SET)(beam({ vu: { value: 250 } }), ctx, undefined, f);
-    expect(r.req.stirrupPerLeg).toBeCloseTo(250 / (0.9 * D * (500 / 1.15) * 1000 * 2.5) * 1e4 / 2, 2);
+    expect(r.adopted.bottom).toEqual([{ count: 4, dia: 20 }]);
+    expect(r.adopted.stirrups.dia).toBe(8);
+    expect(r.req.stirrupPerLeg).toBeCloseTo(250 / (0.9 * 0.557 * (500 / 1.15) * 1000 * 2.5) * 1e4 / 2, 2);
     expect(line(r, 'rcSheets.v.shear')!.ok).toBe(true);
   });
 

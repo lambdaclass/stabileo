@@ -29,7 +29,10 @@ import { caseNameIn, combinationNameIn } from '../axes/case-names';
 import { transformSnapshot } from '../model/code/frame';
 import type { Load } from '../store/model.svelte';
 import { definitionName, type DefinitionModel } from '../model/loads/floor-definitions';
-import { deflectionChecks } from '../store/serviceability';
+import { deflectionChecks, spanCheck } from '../store/serviceability';
+import { memberSpans } from '../store/service-deflection';
+import { caseSumRefusalText } from '../store/case-sum';
+import type { LocaleTranslate } from '../i18n/engine-text';
 import { seismicDrifts } from './seismic-drift';
 import { regulationsStore } from '../store/regulations.svelte';
 import { findBehaviour } from '../codes/cirsoc103/behaviour';
@@ -38,7 +41,6 @@ import { shouldEmbedFlat2DModelIn3D } from './solver-service';
 import { activePerCombo3D } from '../store/active-results';
 import { modelStore, resultsStore, uiStore } from '../store';
 import { pointOnElementFormatter } from './calc-report-loads';
-import { i18n } from '../i18n';
 import type { ReportData, ReportConfig } from './pro-report';
 import { projectQuantities } from './quantities';
 import { staticsRows } from '../store/statics-rows';
@@ -68,7 +70,7 @@ type Translate = (key: string) => string;
  */
 const PLANE_LOADS = new Set(['nodal', 'distributed', 'thermal']);
 
-function loadsIn(axes: AxesChoice): Load[] {
+function loadsIn(axes: AxesChoice): readonly Load[] {
   const loads = modelStore.model.loads;
   if (makeFrame(axes).identity) return loads;
   const snapshotLoads = loads.filter((l) => l.type !== 'pointOnElement');
@@ -261,7 +263,7 @@ export function buildProReportData(opts: {
    */
   advancedResults?: ReportData['advancedResults'];
   screenshot?: string;
-  t: Translate;
+  t: LocaleTranslate;
 }): ReportData | null {
   const { config, advancedResults, screenshot, t } = opts;
   const reportFrame = makeFrame(config.axes ?? DEFAULT_AXES);
@@ -273,8 +275,8 @@ export function buildProReportData(opts: {
 
   const data: ReportData = {
     projectName: modelStore.model.name || 'Estructura',
-    date: new Date().toLocaleDateString(i18n.locale, { year: 'numeric', month: 'long', day: 'numeric' }),
-    locale: i18n.locale,
+    date: new Date().toLocaleDateString(t.locale, { year: 'numeric', month: 'long', day: 'numeric' }),
+    locale: t.locale,
     provenance: modelStore.model.provenance,
     nodes: [...modelStore.nodes.values()],
     elements: [...modelStore.elements.values()],
@@ -316,17 +318,17 @@ export function buildProReportData(opts: {
     messages: [...new Set([...data.containment.messages, ...caseContainment.messages])],
   };
   data.statics = staticsRows();
-  const seen = new Set<string>();
-  data.deflections = [...deflectionChecks().rows.values()].flatMap((c) => {
-    const key = c.deflection.span.join(',');
-    if (seen.has(key)) return [];
-    seen.add(key);
-    return [{
-      span: c.deflection.span.length > 1 ? `${c.deflection.span[0]}–${c.deflection.span[c.deflection.span.length - 1]}` : String(c.deflection.span[0]),
-      L: c.deflection.L, delta: c.check.deltaTotal, limit: ruleLabel(c.rule, !!c.deflection.cantilever),
-      direction: c.rule.direction, ratio: c.check.ratio, status: c.check.status, cantilever: !!c.deflection.cantilever,
-    }];
-  }).sort((a, b) => b.ratio - a.ratio);
+  const deflectionRun = deflectionChecks();
+  const spanName = (span: readonly number[]) => (span.length > 1 ? `${span[0]}–${span[span.length - 1]}` : String(span[0]));
+  const spanChecks = memberSpans([...deflectionRun.unverified.keys(), ...deflectionRun.rows.keys()]).map((span) => ({ span, s: spanCheck(deflectionRun, span) }));
+  data.deflections = [
+    ...spanChecks.flatMap(({ span, s }) => s.kind === 'unverified' ? [{ span: spanName(span), status: 'unverified' as const, reason: caseSumRefusalText(s.refusal, t) }] : []),
+    ...spanChecks.flatMap(({ span, s }) => s.kind === 'check' ? [{
+      span: spanName(span),
+      L: s.row.deflection.L, delta: s.row.check.deltaTotal, limit: ruleLabel(s.row.rule, !!s.row.deflection.cantilever),
+      direction: s.row.rule.direction, ratio: s.row.check.ratio, status: s.row.check.status, cantilever: !!s.row.deflection.cantilever,
+    }] : []).sort((a, b) => b.ratio - a.ratio),
+  ];
   const drift = reportStoryDrifts(reportFrame);
   data.storyDrifts = drift.drifts;
   if (drift.basis) data.storyDriftBasis = drift.basis;

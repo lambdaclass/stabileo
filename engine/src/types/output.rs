@@ -222,10 +222,13 @@ pub enum DiagnosticCode {
     NoFreeDofs,
     NoCompressedElements,
     EigenDecompositionFailed,
+    ModalTranslationMechanism,
+    ModalStiffnessConditioning,
     /// Local mechanism detected (hinged node).
     LocalMechanism,
     /// Singular stiffness matrix.
     SingularMatrix,
+    ReducedStiffnessRank,
     /// Disconnected node — not connected to any element.
     DisconnectedNode,
     /// Near-duplicate nodes — two nodes at nearly the same position.
@@ -317,6 +320,7 @@ pub struct StructuredDiagnostic {
 #[serde(rename_all = "snake_case")]
 pub enum ElementKind {
     Frame,
+    CurvedBeam,
     Plate,
     Quad,
     Quad9,
@@ -390,8 +394,9 @@ impl From<&StructuredDiagnostic> for SolverDiagnostic {
             DiagnosticCode::HighDiagonalRatio | DiagnosticCode::ExtremelyHighDiagonalRatio | DiagnosticCode::NearZeroDiagonal => "conditioning",
             DiagnosticCode::ResidualOk | DiagnosticCode::ResidualHigh | DiagnosticCode::EquilibriumOk | DiagnosticCode::EquilibriumViolation => "residual",
             DiagnosticCode::HighAspectRatio | DiagnosticCode::NegativeJacobian | DiagnosticCode::HighWarping | DiagnosticCode::PoorJacobianRatio | DiagnosticCode::SmallMinAngle => "element_quality",
-            DiagnosticCode::NoFreeDofs | DiagnosticCode::LocalMechanism | DiagnosticCode::SingularMatrix | DiagnosticCode::DisconnectedNode | DiagnosticCode::NearDuplicateNodes | DiagnosticCode::InstabilityRisk | DiagnosticCode::ShellDistortion | DiagnosticCode::SuspiciousLocalAxis | DiagnosticCode::ExcessiveDisplacement | DiagnosticCode::StiffnessNotPositiveDefinite => "model_quality",
-            DiagnosticCode::NoCompressedElements => "model_quality",
+            DiagnosticCode::NoFreeDofs | DiagnosticCode::LocalMechanism | DiagnosticCode::SingularMatrix | DiagnosticCode::ReducedStiffnessRank | DiagnosticCode::DisconnectedNode | DiagnosticCode::NearDuplicateNodes | DiagnosticCode::InstabilityRisk | DiagnosticCode::ShellDistortion | DiagnosticCode::SuspiciousLocalAxis | DiagnosticCode::ExcessiveDisplacement | DiagnosticCode::StiffnessNotPositiveDefinite => "model_quality",
+            DiagnosticCode::NoCompressedElements | DiagnosticCode::ModalTranslationMechanism => "model_quality",
+            DiagnosticCode::ModalStiffnessConditioning => "conditioning",
             DiagnosticCode::EigenDecompositionFailed => "solver_path",
             DiagnosticCode::InvalidSupportAngle | DiagnosticCode::ConflictingSupportSpring | DiagnosticCode::ConflictingConstraints | DiagnosticCode::CircularConstraint | DiagnosticCode::OverConstrainedDof => "constraints",
             DiagnosticCode::KnownIssue => "known_issue",
@@ -472,6 +477,8 @@ pub struct ResultSummary {
     /// compressed, absent when the result was not screened. Combinations sum it by |factor|.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub second_order_ratio: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_order_physical_bound: Option<f64>,
     /// Each two-node member's relative end displacement over its length, in global x, y, z (2D:
     /// x, 0, z), for combinations to judge chords on their own: absent when not recorded.
     #[serde(default, skip_serializing_if = "Option::is_none")]

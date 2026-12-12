@@ -5,6 +5,7 @@
   import { downloadRcSheets, meshWallsForSheets, rcSheetsData, sheetsHavePhysical, wallsToMeshForSheets, type SheetRow } from '../../../lib/store/rc-sheets.svelte';
   import { uiStore } from '../../../lib/store/ui.svelte';
   import { runGlobalSolve } from '../../../lib/engine/live-calc';
+  import { rcSheetsNav } from '../../../lib/store/rc-sheets-nav.svelte';
   import { designSheets, followSheetEdits, sheetSize, sheetsRun, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import RcSheetsProgress from './RcSheetsProgress.svelte';
   import RcCoversNotice from './RcCoversNotice.svelte';
@@ -12,14 +13,21 @@
   import RcLeftOut from './RcLeftOut.svelte';
   import RcExportLog from './RcExportLog.svelte';
   import RcSheetsWorkspace from './RcSheetsWorkspace.svelte';
+  import RcTestingNotice from './RcTestingNotice.svelte';
   import RcRebar3d from './RcRebar3d.svelte';
   import RcCodePicker from './RcCodePicker.svelte';
   import { SHEET_CODES } from '../../../lib/rc-sheets/types';
   import { sheetCode } from '../../../lib/store/rc-sheets.svelte';
   import { rulesFor } from '../../../lib/rc-sheets/codes';
   import { shownFootings } from '../../../lib/rc-sheets/footing-layouts';
+  import { unmeshableWalls } from '../../../lib/rc-sheets/wall-mesh-notice';
+  import { unifiedPlates } from '../../../lib/features';
   import ProDesignDataPanel from '../ProDesignDataPanel.svelte';
   import Icon from '../../ribbon/Icon.svelte';
+  import { familyCountText } from '../../../lib/rc-sheets/family-count';
+  import { bridgeData } from '../../../lib/bridge/apply';
+  import { designCodeName } from '../../../lib/bridge/codes';
+  import { bridgeUi } from '../../../lib/store/bridge.svelte';
 
   let open = $state(false);
   const code = $derived.by(() => { void modelStore.designData; return sheetCode(); });
@@ -34,8 +42,12 @@
   const stat = (list: SheetRow[]) => ({ n: list.length, ok: list.filter((r) => r.status !== 'fail').length, fail: list.filter((r) => r.status === 'fail').length });
 
   function openAt(k: SheetTab) { tab = k; open = true; }
+  $effect(() => { if (rcSheetsNav.pending) openAt(rcSheetsNav.take()!); });
+  const bridge = $derived.by(() => { void modelStore.model.groups; return bridgeData()?.spec ?? null; });
+  function toBridgeRebar() { bridgeUi.step = 'rebar'; uiStore.proActiveTab = 'bridge'; }
   let solving = $state(false);
   const wallsToMesh = $derived.by(() => { void modelStore.modelVersion; void modelStore.model.groups; return wallsToMeshForSheets().length; });
+  const wallsNoMesh = $derived(rows ? unmeshableWalls(rows.wall, unifiedPlates()) : 0);
   async function meshWalls() {
     if (!meshWallsForSheets()) return;
     solving = true;
@@ -46,8 +58,15 @@
 </script>
 
 <div class="rcp" data-testid="rc-sheets-panel">
+  <RcTestingNotice />
   <div class="rcp-code" data-testid="rc-panel-code"><RcCodePicker /></div>
   <p class="rcp-intro" data-testid="rc-code-desc">{tp('rcSheets.desc', { code: SHEET_CODES[code].name })}</p>
+  {#if bridge}
+    <div class="rcp-bridge" data-testid="rc-bridge-notice">
+      <p class="rcp-basis">{tp('rcSheets.bridgeElsewhere', { code: designCodeName(bridge.code) })}</p>
+      <button type="button" class="rcs-btn" onclick={toBridgeRebar} data-testid="rc-to-bridge-rebar">{t('rcSheets.toBridgeRebar')}</button>
+    </div>
+  {/if}
   <RcCoversNotice />
   <RcExportLog compact />
 
@@ -69,6 +88,8 @@
     {#if wallsToMesh > 0}
       <p class="rcp-basis warn">{tpn('rcSheets.wallsToMesh', wallsToMesh)}</p>
       <button type="button" class="rcs-btn" onclick={meshWalls} disabled={solving} data-testid="rc-mesh-walls">{t('rcSheets.meshWalls')}</button>
+    {:else if wallsNoMesh > 0}
+      <p class="rcp-basis warn" data-testid="rc-walls-no-mesh">{tpn('rcSheets.wallsNoMesh', wallsNoMesh)}</p>
     {/if}
     {#if stale}
       <p class="rcp-basis warn" data-testid="rc-stale">{t('rcSheets.stale')}</p>
@@ -84,7 +105,7 @@
         <li>
           <button type="button" onclick={() => openAt(k)} disabled={!s.n} data-testid={`rc-open-${k}`}>
             <span>{t(`rcSheets.tab.${k}`)}</span>
-            <span class="cnt">{s.n ? `${tpn('rcSheets.countMembers', s.n)} · ${tpn('rcSheets.countFailing', s.fail)}` : '—'}</span>
+            <span class="cnt">{familyCountText(s, k === 'footing' && !rows.foundation, { t, tpn })}</span>
           </button>
         </li>
       {/each}
@@ -114,6 +135,7 @@
   .rcp-code strong { color: var(--st-text); }
   .rcp-basis { margin: 0; font-size: 0.72rem; color: var(--st-text-2); }
   .rcp-basis.warn { color: var(--st-warn); }
+  .rcp-bridge { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface-2); }
   .rcp-fams { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
   .rcp-fams button { width: 100%; display: flex; justify-content: space-between; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 5px 8px; font-size: 0.76rem; cursor: pointer; }
   .rcp-fams button:disabled { opacity: 0.55; cursor: default; }

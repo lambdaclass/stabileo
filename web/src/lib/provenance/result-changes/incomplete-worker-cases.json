@@ -1,0 +1,42 @@
+{
+  "id": "incomplete-worker-cases",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "listedStandaloneSpatialCase"
+    ]
+  },
+  "quantities": [
+    "solve.ok"
+  ],
+  "title": {
+    "en": "Missing worker results for listed load cases",
+    "es": "Resultados ausentes en casos de carga solicitados",
+    "pt": "Resultados ausentes em casos de carga solicitados",
+    "de": "Fehlende Ergebnisse für angeforderte Lastfälle",
+    "fr": "Résultats manquants pour des cas de charge demandés",
+    "hu": "Hiányzó eredmények a kért teheresetekhez",
+    "it": "Risultati del worker mancanti per i casi di carico elencati",
+    "zh": "已请求工况的结果缺失",
+    "tr": "İstenen yük durumlarının eksik sonuçları"
+  },
+  "explanation": {
+    "en": "Rerun the 3D analysis and check each listed case. A successful batch could omit a case that no combination referenced.",
+    "es": "Volvé a resolver el modelo 3D y revisá cada caso solicitado. El análisis podía finalizar omitiendo un caso que ninguna combinación utilizaba.",
+    "pt": "Refaça a análise 3D e verifique cada caso solicitado. Um lote concluído podia omitir um caso ausente das combinações.",
+    "de": "Berechnen Sie das räumliche Modell erneut und prüfen Sie jeden angeforderten Lastfall. Ein erfolgreicher Rechenlauf konnte einen in keiner Kombination verwendeten Lastfall auslassen.",
+    "fr": "Relancez l’analyse 3D et vérifiez chaque cas demandé. Un calcul annoncé comme réussi pouvait omettre un cas absent des combinaisons.",
+    "hu": "Futtassa újra a térbeli számítást, és ellenőrizze az összes kért teheresetet. A sikeresnek jelzett számítás kihagyhatott egy kombinációban sem szereplő teheresetet.",
+    "it": "Rieseguire l’analisi 3D e controllare ogni caso elencato. Un batch riuscito poteva omettere un caso che nessuna combinazione referenziava.",
+    "zh": "请重新运行三维分析并检查每个已请求的工况。显示成功的计算可能遗漏未被任何组合引用的工况。",
+    "tr": "Üç boyutlu analizi yeniden çalıştırın ve istenen her yük durumunu kontrol edin. Başarılı görünen bir analiz, hiçbir birleşimde kullanılmayan bir yük durumunu atlayabiliyordu."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-incomplete-worker-cases.md",
+    "heading": "Missing worker results for listed load cases"
+  }
+}

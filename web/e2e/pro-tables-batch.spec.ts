@@ -54,12 +54,12 @@ test.describe('@smoke PRO tables follow the selection, and edit it in a group', 
 });
 
 test.describe('@smoke Specifications: parts in order, and how to start', () => {
-  test('members, joints, surfaces, supports, analysis, and the summary apart', async ({ pro: page }) => {
+  test('members, prestressed girders, joints, surfaces, supports, analysis, and the summary apart', async ({ pro: page }) => {
     await loadModel(page, '3d-portal-frame');
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-specifications').click();
     const order = await page.locator('.spec-nav [data-testid^="spec-section-"]').evaluateAll((n) => n.map((x) => x.getAttribute('data-testid')));
-    expect(order).toEqual(['spec-section-members', 'spec-section-links', 'spec-section-surfaces', 'spec-section-supports', 'spec-section-analysis', 'spec-section-list']);
+    expect(order).toEqual(['spec-section-physical', 'spec-section-members', 'spec-section-prestress', 'spec-section-links', 'spec-section-surfaces', ...(BUILD_FEATURES.proRcSheets ? ['spec-section-placement'] : []), 'spec-section-supports', 'spec-section-analysis', 'spec-section-list']);
     // Nothing selected: what is edited here, and the two ways to choose.
     const empty = page.getByTestId('spec-empty-elements');
     await expect(empty).toContainText(/axial/i);

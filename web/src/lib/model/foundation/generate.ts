@@ -11,17 +11,17 @@
  * Footings go on the foundation undo channel, which keeps the solve. Beams are bars between the
  * footings' nodes and change the model, so placing them is a model undo step.
  */
-import { plateLoops } from '../physical/plate';
+import { wallBase, wallStripAnchors } from './wall-strip';
+import { wallFoundation } from './wall-foundation';
 import { modelStore } from '../../store/model.svelte';
-import { holdPlateSidesAt } from '../../store/physical-plates';
 import type { Footing } from '../footing';
 import type { PhysicalData } from '../physical/types';
 import { levelAt } from '../physical/recognize';
 import { declare, nextName } from '../building/declare';
-import { planHalf } from '../building/build-on-grid';
-import { anchorsOf, inwardPartner, type PropertyLines } from './edges';
+import { inwardFooting } from './support-axes';
 
-export type { PropertyLines };
+export type { PropertyLines } from './support-axes';
+export { anchorsFor } from './sheet-anchors';
 
 const TOL = 1e-3;
 
@@ -47,24 +47,6 @@ export function columnOn(nodeId: number): number | undefined {
     if (dz > 0 && s > 2 && (!best || s > best.s)) best = { id: e.id, s };
   }
   return best?.id;
-}
-
-/** Where each node's footing is held: against the property lines it stands on, inward. */
-export function anchorsFor(nodeIds: number[], lines: PropertyLines): Map<number, [number, number]> {
-  const halfAt = (id: number): [number, number] | null => {
-    for (const e of modelStore.elements.values()) {
-      if (e.nodeI !== id && e.nodeJ !== id) continue;
-      const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ);
-      if (a && b && Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6) { const h = planHalf(e.id); if (h) return h; }
-    }
-    return null;
-  };
-  return anchorsOf(nodeIds.map((id) => {
-    const n = modelStore.nodes.get(id);
-    if (!n) return null;
-    const h = halfAt(id);
-    return { id, x: n.x, y: n.y, ...(h ? { hx: h[0], hy: h[1] } : {}) };
-  }).filter((p): p is { id: number; x: number; y: number; hx?: number; hy?: number } => !!p), lines);
 }
 
 /** Footings under the nodes given, one each, in one undo step. Returns their ids. */
@@ -109,27 +91,22 @@ export function combineFootings(nodeIds: number[], thickness: number): number | 
 export function wallBaseNodes(wallGroupId: number): number[] {
   const g = modelStore.model.groups.get(wallGroupId);
   if (!g) return [];
-  const nodes = new Set<number>();
-  for (const q of g.members.quads ?? []) for (const n of modelStore.quads.get(q)?.nodes ?? []) nodes.add(n);
-  for (const p of g.members.plates ?? []) for (const n of modelStore.plates.get(p)?.nodes ?? []) nodes.add(n);
-  if (!nodes.size) { const l = plateLoops(g); for (const n of [...l.outer, ...l.holes.flat()]) nodes.add(n); }
-  const pts = [...nodes].map((id) => modelStore.nodes.get(id)!).filter(Boolean);
-  if (pts.length === 0) return [];
-  const zMin = Math.min(...pts.map((p) => p.z ?? 0));
-  return pts.filter((p) => Math.abs((p.z ?? 0) - zMin) < TOL).map((p) => p.id);
+  return wallBase(modelStore.model, g, () => wallFoundation?.outline(g) ?? []);
 }
 
 /** A wall stood on the ground: its base nodes fixed where they have no support, and its base held all along with every mesh. A model step. */
 export function supportWallBase(wallGroupId: number): number {
-  const held = new Set([...modelStore.supports.values()].map((s) => s.nodeId));
   const base = wallBaseNodes(wallGroupId);
-  const add = base.filter((n) => !held.has(n));
   if (!base.length) return 0;
+  const existing = new Set([...modelStore.supports.values()].map(s => s.nodeId));
+  if (!wallFoundation && base.every(node => existing.has(node))) return 0;
+  const before = modelStore.supports.size;
   modelStore.batch(() => {
-    for (const n of add) modelStore.addSupport(n, 'fixed3d');
-    holdPlateSidesAt(wallGroupId, modelStore.nodes.get(base[0]!)?.z ?? 0, 'fixed3d');
+    wallFoundation?.hold(wallGroupId, modelStore.nodes.get(base[0]!)!.z ?? 0);
+    const held = new Set([...modelStore.supports.values()].map(s => s.nodeId));
+    for (const n of base) if (!held.has(n)) modelStore.addSupport(n, 'fixed3d');
   });
-  return add.length;
+  return modelStore.supports.size - before;
 }
 
 /** A strip footing under a wall: along its base, carrying every node of it. */
@@ -141,12 +118,13 @@ export function stripUnderWall(wallGroupId: number, thickness: number): number |
   const th = Math.atan2(far.y - a.y, far.x - a.x);
   const along = (p: { x: number; y: number }) => (p.x - a.x) * Math.cos(th) + (p.y - a.y) * Math.sin(th);
   const sorted = [...base].sort((p, q) => along(p) - along(q));
+  const anchors = wallStripAnchors(modelStore.model, wallGroupId, sorted.map(point => point.id));
   let id: number | null = null;
   modelStore.batchFoundation(() => {
     id = modelStore.addFooting(sorted[0]!.id);
     modelStore.updateFooting(id, {
       kind: 'strip', thickness, wallGroupId, rotationDeg: (Math.atan2(sorted.at(-1)!.y - sorted[0]!.y, sorted.at(-1)!.x - sorted[0]!.x) * 180) / Math.PI,
-      supportedNodeIds: sorted.slice(1).map((p) => p.id),
+      supportedNodeIds: anchors.slice(1),
     });
   });
   return id;
@@ -209,7 +187,7 @@ export function proposeStraps(): BeamProposal[] {
     const p = pts.find((q) => q.id === f.id)!;
     for (const dir of [[ax, 0], [0, ay]] as Array<[number, number]>) {
       if (!dir[0] && !dir[1]) continue;
-      const best = inwardPartner(p, dir, pts);
+      const best = inwardFooting(p, dir, pts);
       if (best && !out.some((s) => (s.a === f.nodeId && s.b === best.nodeId) || (s.b === f.nodeId && s.a === best.nodeId))) out.push({ a: f.nodeId, b: best.nodeId, kind: 'strap' });
     }
   }

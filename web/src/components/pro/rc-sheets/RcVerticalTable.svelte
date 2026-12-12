@@ -1,28 +1,33 @@
 <script lang="ts">
   import { storeyLabel } from '../../../lib/rc-sheets/storeys';
   import { t, i18n } from '../../../lib/i18n';
-  import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
+  import { centimetres, decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { columnLabel, crosstiesText, tieLabel } from '../../../lib/rc-sheets/column-row';
   import { governingRatio, type SheetCode } from '../../../lib/rc-sheets/types';
   import type { VerticalItem, VerticalPier, VerticalRow } from '../../../lib/rc-sheets/vertical-list';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
   import { showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
+  import { noArrangement, rowMark, rowNeeds } from '../../../lib/store/rc-sheets-resize';
   import RcRowDetail from './RcRowDetail.svelte';
   import RcPierSection from './RcPierSection.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcSteps from './RcSteps.svelte';
 
-  let { items, rows, code, endZones, slabCover, edited, nothingFits, openKey = $bindable<string | null>(null), onpick, onleave }: {
+  let { items, rows, code, endZones, slabCover, edited, openKey = $bindable<string | null>(null), onpick, onleave }: {
     items: VerticalItem[]; rows: SheetRows; code: SheetCode; endZones: boolean; slabCover: number; edited: ReadonlySet<string>;
-    nothingFits: (r: VerticalRow) => boolean; openKey?: string | null; onpick: () => void; onleave: () => void;
+    openKey?: string | null; onpick: () => void; onleave: () => void;
   } = $props();
 
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
-  const f1 = (v: number) => fmt(v, 1);
   const f2 = (v: number) => fmt(v, 2);
-  const cm = (m: number) => Math.round(m * 100);
+  const cm = (m: number) => centimetres(m, decimalFor(i18n.locale));
   const COLS = 12;
-  const maxOf = (xs: number[]) => Math.max(0, ...xs.map(Math.abs));
+  function envelope(values: (number | undefined)[], signed = false) {
+    if (!values.length || !values.every((v): v is number => v !== undefined && Number.isFinite(v))) return '—';
+    const low = Math.min(...values), high = Math.max(...values);
+    if (!signed) return fmt(Math.max(Math.abs(low), Math.abs(high)), 1);
+    return low === high ? fmt(low, 1) : fmt(low, 1) + ' … ' + fmt(high, 1);
+  }
   const toggle = (key: string) => { openKey = openKey === key ? null : key; onpick(); };
   const typeOf = (r: VerticalRow) => t(r.family === 'wall' ? 'rcSheets.vtype.wall' : r.pier ? 'rcSheets.vtype.pierColumn' : 'rcSheets.vtype.column');
   const pierLines = (p: VerticalPier) => p.walls[0]?.verifications.filter((v) => v.label === 'rcSheets.v.pierPM' || v.label === 'rcSheets.v.forcesMissing') ?? [];
@@ -31,33 +36,34 @@
 </script>
 
 {#snippet rowCells(r: VerticalRow, member: boolean)}
-  <tr class="row st-{r.status}" class:member class:open={openKey === r.key} class:none={nothingFits(r)} onclick={() => toggle(r.key)} data-testid="rc-row" data-key={r.key} data-family={r.family}>
-    <td class="nm">{#if member}<span class="branch" aria-hidden="true">└</span>{/if}{r.name}{#if nothingFits(r)}<span class="tag none" title={t('rcSheets.alt.closest')} data-testid="rc-no-arrangement-tag">✕</span>{:else if !r.isAdopted}<span class="tag" title={t('rcSheets.showingProposal')}>P</span>{:else if edited.has(r.key)}<span class="tag" title={t('rcSheets.editedByHand')} data-testid="rc-edited-tag">✎</span>{/if}</td>
+  {@const mark = rowMark(r, [], edited.has(r.key))}
+  <tr class="row st-{r.status}" class:member class:open={openKey === r.key} class:none={mark?.kind === 'none' || mark?.kind === 'needs'} onclick={() => toggle(r.key)} data-testid="rc-row" data-key={r.key} data-family={r.family}>
+    <td class="nm">{#if member}<span class="branch" aria-hidden="true">└</span>{/if}{r.name}{#if mark?.kind === 'none' || mark?.kind === 'needs'}<span class="tag none" title={t(mark.title)} data-testid={mark.kind === 'none' ? 'rc-no-arrangement-tag' : 'rc-needs-input-tag'}>✕</span>{:else if mark?.kind === 'proposal'}<span class="tag" title={t('rcSheets.showingProposal')}>P</span>{:else if mark?.kind === 'edited'}<span class="tag" title={t('rcSheets.editedByHand')} data-testid="rc-edited-tag">✎</span>{/if}</td>
     <td class="ty">{typeOf(r)}</td>
     <td>{storeyLabel(r.level ?? '', t)}</td>
     {#if r.family === 'column'}
-      {@const cs = r.demand.cases}
+      {@const cs = r.demand.missing?.length ? [] : r.demand.cases}
       <td>{fmt(r.b * 100, 0)}×{fmt(r.h * 100, 0)}</td>
-      <td class="n">{f1(Math.max(0, ...cs.map((c) => c.pu)))}</td>
-      <td class="n" title="Mx · My">{f1(maxOf(cs.flatMap((c) => [c.mxTop, c.mxBot])))} · {f1(maxOf(cs.flatMap((c) => [c.myTop, c.myBot])))}</td>
-      <td class="n" title="Vx · Vy">{f1(maxOf(cs.map((c) => c.vx ?? 0)))} · {f1(maxOf(cs.map((c) => c.vy ?? 0)))}</td>
+      <td class="n">{envelope(cs.flatMap((c) => [c.puMin ?? c.pu, c.pu]), true)}</td>
+      <td class="n" title="Mx · My">{envelope(cs.flatMap((c) => [c.mxTop, c.mxBot]))} · {envelope(cs.flatMap((c) => [c.myTop, c.myBot]))}</td>
+      <td class="n" title="Vx · Vy">{envelope(cs.map((c) => c.vx))} · {envelope(cs.map((c) => c.vy))}</td>
       <td class="n">{r.pier ? '—' : `${f2(r.req.rho * 100)} %`}</td>
       <td>{columnLabel(r.adopted)} <span class="dim">({f2(r.checks.area)})</span></td>
       <td>{tieLabel(r.adopted)} <span class="dim" title={t('rcSheets.col.crossties')} data-testid="rc-col-crossties">⊥ {crosstiesText(r.checks.crossties)}</span></td>
       <td class="n">{fmt(r.pier ? r.verifications.find((v) => v.label === 'rcSheets.v.pierPM')?.ratio ?? governingRatio(r.verifications) : r.checks.ratio, 2)}</td>
     {:else}
-      {@const k = r.demand.combos}
+      {@const k = r.demand.missing?.length ? [] : r.demand.combos}
       {@const a = r.adopted}
       <td>{f2(r.length)} m × {fmt(r.thickness * 100, 0)}</td>
-      <td class="n">{f1(Math.max(0, ...k.map((x) => x.pu)))}</td>
-      <td class="n">{f1(Math.max(0, ...k.map((x) => x.mu)))}</td>
-      <td class="n">{f1(Math.max(0, ...k.map((x) => x.vu)))}</td>
+      <td class="n">{envelope(k.map((x) => x.pu), true)}</td>
+      <td class="n">{envelope(k.map((x) => x.mu))}</td>
+      <td class="n">{envelope(k.map((x) => x.vu))}</td>
       <td class="n">{fmt(r.req.rhoL * 100, 3)} · {fmt(r.req.rhoT * 100, 3)} %</td>
       <td>{a.curtains}× V Ø{a.vertical.diameter} c/{cm(a.vertical.spacing)}{a.boundary && a.boundary.count > 0 ? ` · ${a.boundary.count} Ø${a.boundary.diameter}` : ''}</td>
       <td>H Ø{a.horizontal.diameter} c/{cm(a.horizontal.spacing)}</td>
       <td class="n">{fmt(r.utilization, 2)}</td>
     {/if}
-    <td class="stc" data-testid="rc-row-status">{t(nothingFits(r) ? 'rcSheets.status.noArrangement' : `rcSheets.status.${r.status}`)}</td>
+    <td class="stc" data-testid="rc-row-status">{t(rowNeeds(r) ?? (noArrangement(r) ? 'rcSheets.status.noArrangement' : `rcSheets.status.${r.status}`))}</td>
   </tr>
   {#if openKey === r.key}
     <tr class="detail"><td colspan={COLS}><div class="rcw-detail"><RcRowDetail row={r} {rows} {code} {endZones} {slabCover} {onleave} /></div></td></tr>
@@ -76,14 +82,14 @@
       {:else}
         {@const p = it.pier}
         <tr class="row pier st-{p.status}" class:open={openKey === p.key} onclick={() => toggle(p.key)} data-testid="rc-pier-row" data-key={p.key}>
-          <td class="nm">{p.name}</td>
+          <td class="nm">{p.name}{#if p.needs}<span class="tag none" title={t(p.needs)} data-testid="rc-needs-input-tag">✕</span>{/if}</td>
           <td class="ty">{t('rcSheets.vtype.pier')}</td>
           <td>{storeyLabel(p.level ?? '', t)}</td>
           <td class="dim">{p.columns.map((c) => `${c.name} ${fmt(c.b * 100, 0)}×${fmt(c.h * 100, 0)}`).join(' · ')}</td>
           <td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td>
           <td colspan="2" class="dim">{zones(p)}</td>
           <td class="n">{fmt(p.ratio, 2)}</td>
-          <td class="stc" data-testid="rc-row-status">{t(`rcSheets.status.${p.status}`)}</td>
+          <td class="stc" data-testid="rc-row-status">{t(p.needs ?? `rcSheets.status.${p.status}`)}</td>
         </tr>
         {#if openKey === p.key}
           <tr class="detail">

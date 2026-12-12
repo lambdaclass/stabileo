@@ -25,11 +25,14 @@
  *     (linear) solve, not a modal or P-Δ run alone. An advisory about one analysis (harmonic)
  *     stays up until that analysis is run again.
  */
+import type { DrawPlane } from '../geometry/plane-projection';
 import type { RecheckAssessment } from '../provenance/applicability';
 import type { Advisory } from '../provenance/advisories';
 import { analysesContext, freshStamp, readStamp, stampSolve, unknownStamp, type SolveStamp } from '../provenance/solve-stamp';
+import { unifiedPlates } from '../features';
 import { RESULTS_VERSION } from '../provenance/registry';
-import { loadsGeneratedWith, modelFeatures, UNVERIFIED_SEISMIC_FEATURE, type AnalysisKind, type FeatureSnapshot } from '../provenance/model-features';
+import { recheckFeatures } from '../provenance/recheck-features';
+import { loadsGeneratedWith, requiresCurrentLoadReview, type AnalysisKind, type FeatureSnapshot } from '../provenance/model-features';
 
 /**
  * Independent of the latest solve: retained until the original notice is read, and saved after
@@ -38,6 +41,7 @@ import { loadsGeneratedWith, modelFeatures, UNVERIFIED_SEISMIC_FEATURE, type Ana
 export interface PendingRecheckNotice {
   stamp: SolveStamp;
   features: string[];
+  memberAssignmentEvidence?: true;
 }
 
 const ACK_KEY = 'stabileo-recheck-acknowledged';
@@ -61,7 +65,8 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
   /** The stamp the assessment was made against: a solve replaces `stamp` and ends staleness. */
   let assessedStampId = $state<string | null>(null);
   let currentAssessmentStampId = $state<string | null>(null);
-  let acknowledged = $state.raw<ReadonlySet<string>>(new Set(remember ? readAcknowledged() : []));
+  const persistAcknowledgements = remember && unifiedPlates();
+  let acknowledged = $state.raw<ReadonlySet<string>>(new Set(persistAcknowledgements ? readAcknowledged() : []));
 
   let outstanding = $state.raw<PendingRecheckNotice | undefined>(undefined);
   let pending = $state(false);
@@ -117,21 +122,25 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
       assessedStampId = original.id;
       currentAssessmentStampId = stored.resultsVersion < RESULTS_VERSION ? stored.id : null;
       const loadsVersion = loadsGeneratedWith(snapshot);
-      const currentFeatures = modelFeatures(snapshot, { analysisMode, storedLoads, ...analysesContext(stored) });
+      const currentFeatures = recheckFeatures(snapshot, { analysisMode, storedLoads, ...analysesContext(stored) });
       pending = original.resultsVersion < RESULTS_VERSION || stored.resultsVersion < RESULTS_VERSION ||
-        loadsVersion < RESULTS_VERSION || currentFeatures.has(UNVERIFIED_SEISMIC_FEATURE);
+        loadsVersion < RESULTS_VERSION || [...currentFeatures].some(requiresCurrentLoadReview);
       // Capture before attempting the lazy import. Solves and edits must not replace
       // the version or applicability of the notice the engineer has yet to read.
+      const historical = new Set<string>(Array.isArray(savedNotice?.features) && savedNotice.features.every(f => typeof f === 'string')
+        ? savedNotice.features : recheckFeatures(snapshot, { analysisMode, storedLoads, ...analysesContext(original) }));
+      if (savedNotice && !savedNotice.memberAssignmentEvidence) {
+        if (historical.has('frameMembers') && (historical.has('analysis:plastic') || historical.has('analysis:nonlinear') || original.analyses.some(a => a === 'plastic' || a === 'nonlinear'))) {
+          historical.add('sharedSectionMaterials');
+        }
+        if (historical.has('educationWorkspace') || analysisMode === 'edu') historical.add('educationProfileOrGuide');
+      }
+      const savedFeatures = [...new Set([...historical, ...currentFeatures])]
+        .filter(feature => !requiresCurrentLoadReview(feature) || currentFeatures.has(feature));
       outstanding = pending ? {
+        ...(savedFeatures.includes('frameMembers') || savedFeatures.includes('educationWorkspace') ? { memberAssignmentEvidence: true as const } : {}),
         stamp: original,
-        // Save current applicability before loading, so failed downloads followed by
-        // an automatic solve cannot erase newly relevant warnings on reload.
-        features: [...new Set([
-          ...(Array.isArray(savedNotice?.features) && savedNotice.features.every(f => typeof f === 'string')
-            ? savedNotice.features
-            : modelFeatures(snapshot, { analysisMode, storedLoads, ...analysesContext(original) })),
-          ...currentFeatures,
-        ])].filter(feature => feature !== UNVERIFIED_SEISMIC_FEATURE || currentFeatures.has(feature)),
+        features: savedFeatures,
       } : undefined;
       loadFailed = false;
       assessment = {
@@ -183,8 +192,8 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
     },
 
     /** An analysis of `kind` just published results in this build. */
-    noteSolved(kind: AnalysisKind): void {
-      stamp = stampSolve(kind, stamp);
+    noteSolved(kind: AnalysisKind, drawPlane2D?: DrawPlane): void {
+      stamp = stampSolve(kind, stamp, undefined, drawPlane2D);
     },
 
     /**
@@ -199,14 +208,14 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
     acknowledge(): void {
       if (!pending && assessedStampId) {
         acknowledged = new Set([...acknowledged, ackKey(assessedStampId)]);
-        if (remember) writeAcknowledged(acknowledged);
+        if (persistAcknowledgements) writeAcknowledged(acknowledged);
       }
     },
 
     captureNotice(): PendingRecheckNotice | undefined {
       if (!outstanding) return undefined;
       if (acknowledged.has(ackKey(outstanding.stamp.id)) && !(stale() && stamp?.id !== outstanding.stamp.id)) return undefined;
-      return { stamp: { ...outstanding.stamp, analyses: [...outstanding.stamp.analyses] }, features: [...outstanding.features] };
+      return { ...outstanding, stamp: { ...outstanding.stamp, analyses: [...outstanding.stamp.analyses] }, features: [...outstanding.features] };
     },
 
     /** What a snapshot carries: the stamp, or nothing when the project was never solved. */

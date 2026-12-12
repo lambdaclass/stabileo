@@ -17,6 +17,7 @@ import { changeSheetCode, clearSheets, designSheets, refreshSheetEdits, sheetsRu
 import { setFootingSetup, setFootingSizing, setFoundationSystem } from '../rc-sheets-footings';
 import { patchDesignData } from '../design-data';
 import { solveAndDesign } from '../rc-sheets-solve.svelte';
+import { columnStacks, placementData, setColumnFixedPoint } from '../placement';
 import { setScheduleSettings } from '../rc-sheets-schedule';
 
 beforeAll(async () => { await initSolver(); });
@@ -182,6 +183,66 @@ describe('designing the sheets on asking', () => {
     if (!b || typeof b === 'string') throw new Error(String(b));
     publishCombinations3D(b);
     expect(sheetsStale()).toBe(true);
+  });
+});
+
+describe('the rows when the results are gone', () => {
+  it('an edit of the model made in the sheets, such as a column\'s fixed point, keeps them, out of date', async () => {
+    solvedFrame();
+    await designSheets();
+    const rows = sheetsRun.rows!;
+    const stack = columnStacks()[0]!.key;
+    setColumnFixedPoint(stack, 'px');
+    expect(placementData().columns?.[stack]).toBe('px');
+    expect(resultsStore.results3D).toBeNull();
+    await refreshSheetEdits();
+    expect(sheetsRun.rows).toBe(rows);
+    expect(sheetsStale()).toBe(true);
+  });
+
+  it('another project opened, or the model cleared, lets them go', async () => {
+    solvedFrame();
+    await designSheets();
+    modelStore.clear(); resultsStore.clear();
+    await refreshSheetEdits();
+    expect(sheetsRun.rows).toBeNull();
+    expect(sheetsStale()).toBe(false);
+  });
+
+  it('with the results there, another model\'s rows are let go', async () => {
+    solvedFrame();
+    await designSheets();
+    modelStore.clear(); resultsStore.clear();
+    solvedFrame();
+    expect(resultsStore.results3D).not.toBeNull();
+    await refreshSheetEdits();
+    expect(sheetsRun.rows).toBeNull();
+    expect(sheetsRun.stamp).toBeNull();
+    expect(sheetsStale()).toBe(false);
+  });
+});
+
+describe('the rows of the same project', () => {
+  it('a view restored by undo, which bumps the load epoch, keeps them current', async () => {
+    solvedFrame();
+    await designSheets();
+    const rows = sheetsRun.rows!;
+    const epoch = modelStore.loadEpoch;
+    modelStore.restoreViewsOnly(modelStore.snapshot());
+    expect(modelStore.loadEpoch).toBe(epoch + 1);
+    expect(resultsStore.results3D).not.toBeNull();
+    await refreshSheetEdits();
+    expect(sheetsRun.rows).toBe(rows);
+    expect(sheetsStale()).toBe(false);
+  });
+
+  it('another project announced with results there lets them go', async () => {
+    solvedFrame();
+    await designSheets();
+    modelStore.announceNewProject();
+    expect(resultsStore.results3D).not.toBeNull();
+    await refreshSheetEdits();
+    expect(sheetsRun.rows).toBeNull();
   });
 });
 

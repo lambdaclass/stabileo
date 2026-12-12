@@ -2,14 +2,14 @@ import { fromProject, type ClauseRef, type ProvenancedValue } from '../regulatio
 import { msg, round, type EngineMessage } from '../message';
 import type { LoadCombinationSpec } from '../cirsoc101/combinations';
 import { combinationLabel } from '../cirsoc101/combinations';
-import { snowWeightByLevel, type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
-import { levelLoads } from '../../engine/loads/wind-cases';
+import { type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
+import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
 import { TR_SEISMIC, seismicInputOf, type MassUse, type SoilClass, type TbdyInput } from './inputs';
 import { occupancyUse } from './ts498-loads';
 import { TBDY } from './refs';
 import {
   IMPORTANCE, MASS_PARTICIPATION, SNOW_IN_MASS, baseShear, designClass, designSpectrum, dtsGroup, empiricalPeriod,
-  empiricalPeriodAllowed, equivalentMethodAllowed, findSystem, heightClass, ra, sae, storeyForces, systemRefusal,
+  empiricalPeriodAllowed, equivalentMethodAllowed, findSystem, heightClass, periodCoefficient, ra, sae, storeyForces, systemRefusal,
   type Dts, type Spectrum, type SystemRow,
 } from './tbdy-spectrum';
 
@@ -74,13 +74,8 @@ export function planTbdy(input: LoadPlanInput, levels: LevelMass[], sink: PlanSi
   const roofUse = roofKey ? occupancyUse(roofKey) ?? use : use;
   const nRoof = MASS_PARTICIPATION[roofUse];
   const snowCase = sink.cases.findIndex((c) => c.type === 'S' && !c.pattern);
-  const snow = snowWeightByLevel(input.model, sink.distributed, sink.nodal, snowCase, levels.map((l) => l.elevation));
-  // The levels the plan reports carry this code's mass, not the fallback participation they came with.
-  levels.forEach((l, k) => {
-    const roofLive = roofKey ? Math.min(l.liveRoofKN ?? 0, l.liveTotalKN) : 0;
-    l.liveParticipatingKN = n * (l.liveTotalKN - roofLive) + nRoof * roofLive;
-    l.weightKN = l.selfWeightKN + l.superimposedKN + l.liveParticipatingKN + SNOW_IN_MASS * snow[k]!;
-  });
+  const weigh = familySeismicMass(input, levels, sink, snowCase);
+  const snow = levels.map((_, k) => weigh(k, n, roofKey ? nRoof : n, 0, SNOW_IN_MASS));
   const elevated = levels.map((l) => ({ l, w: l.weightKN }))
     .filter((x) => x.l.elevation > base + 1e-6 && x.w > 0);
   const W = elevated.reduce((s, x) => s + x.w, 0);
@@ -107,7 +102,7 @@ export function planTbdy(input: LoadPlanInput, levels: LevelMass[], sink: PlanSi
 
   sink.refs.push(TBDY('4.7.3.4', 'Denk. 4.27'));
   const periodOf = (s: SystemRow): { t: number; tpa: number; capped: boolean; ct: number } | null => {
-    const ct = ti.ct ?? s.ct;
+    const ct = periodCoefficient(s, ti.ct);
     if (ct === null) { block('loads.tr.seismic.blocked.ct', { system: s.key }); return null; }
     const tpa = empiricalPeriod(ct, hn);
     if (ti.tp! > 0) return { t: Math.min(ti.tp!, 1.4 * tpa), tpa, capped: ti.tp! > 1.4 * tpa, ct };
@@ -169,7 +164,7 @@ export function planTbdy(input: LoadPlanInput, levels: LevelMass[], sink: PlanSi
           const lAcross = extent(x.l.nodeIds, other), lAlong = extent(x.l.nodeIds, axis);
           const mt = s * e * (Math.abs(fm) * lAcross + Math.abs(fc) * lAlong);
           const fx = axis === 'x' ? fm : fc, fy = axis === 'y' ? fm : fc;
-          for (const nd of levelLoads(input.model.nodes, x.l.nodeIds, fx, fy, mt)) {
+          for (const nd of seismicLevelLoads(input.model.nodes, x.l, fx, fy, mt)) {
             sink.nodal.push({ nodeId: nd.nodeId, caseType: 'E', caseIndex: index, fx: nd.fx, fy: nd.fy, fz: 0, ...(nd.mz ? { mz: nd.mz } : {}) });
           }
         });

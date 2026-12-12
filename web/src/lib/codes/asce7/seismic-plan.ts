@@ -1,19 +1,21 @@
 import { derived, type ProvenancedValue } from '../regulation';
 import { combinationLabel, type LoadCombinationSpec } from '../cirsoc101/combinations';
 import { msg, round } from '../message';
-import { levelLoads } from '../../engine/loads/wind-cases';
-import { snowWeightByLevel, type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
+import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
+import { type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
 import { ADAPTER, codeInput, SEISMIC_DEFAULTS, type Asce7SeismicInput } from './inputs';
-import { STORAGE_OCCUPANCIES } from './live-loads';
+import { storageOccupancies } from './live-loads';
 import {
   IMPORTANCE_SEISMIC, PERIOD_PARAMETERS, REF_SEIS, SYSTEMS, designCategory, distributionExponent, responseCoefficient,
   upperLimitCu, verticalDistribution, type SeismicSystem,
 } from './seismic';
+import { systemPermitted } from './seismic-systems';
 import { PSF } from './refs';
 
 export const STORAGE_SHARE = 0.25;
 export const PARTITION_MIN_KNM2 = 10 * PSF;
-export const SNOW_IN_W_LIMIT_KNM2 = 45 * PSF;
+const SNOW_IN_W_LIMIT_PSF = 45;
+export const SNOW_IN_W_LIMIT_KNM2 = SNOW_IN_W_LIMIT_PSF * PSF;
 export const SNOW_IN_W_SHARE = 0.15;
 export const RHO_HIGH_SDC = 1.3;
 export const ACCIDENTAL = 0.05;
@@ -39,7 +41,7 @@ export function planAsce7Seismic(input: LoadPlanInput, levels: LevelMass[], sink
   const key = ci.systemKey ?? SEISMIC_DEFAULTS.systemKey;
   const sys: SeismicSystem | undefined = key === 'custom'
     ? (ci.r! > 0 && ci.cd! > 0 && ci.omega0! > 0 ? { r: ci.r!, cd: ci.cd!, omega0: ci.omega0! } : undefined)
-    : SYSTEMS[key];
+    : Object.hasOwn(SYSTEMS, key) ? SYSTEMS[key] : undefined;
   if (!sys) { blockedKeys.push(msg('loads.asce7.seismic.blocked.noSystem', { system: key })); return none; }
   const period = PERIOD_PARAMETERS[ci.periodKey ?? SEISMIC_DEFAULTS.periodKey] ?? PERIOD_PARAMETERS.other!;
   const rc = ci.riskCategory ?? SEISMIC_DEFAULTS.riskCategory;
@@ -51,7 +53,7 @@ export function planAsce7Seismic(input: LoadPlanInput, levels: LevelMass[], sink
   derivation.push(msg(mce ? 'loads.asce7.seismic.derivation.mce' : 'loads.asce7.seismic.derivation.design', {
     sms: round(ci.sms ?? 0, 3), sm1: round(ci.sm1 ?? 0, 3), sds: round(sds, 3), sd1: round(sd1, 3), site: ci.siteClass ?? SEISMIC_DEFAULTS.siteClass,
   }));
-  derivation.push(msg('loads.asce7.seismic.derivation.category', { rc, ie, sdc, r: sys.r, cd: sys.cd, omega0: sys.omega0, rho }));
+  derivation.push(msg('loads.asce7.seismic.derivation.category', { rc, ie, sdc, systemKey: key, r: sys.r, cd: sys.cd, omega0: sys.omega0, rho }));
 
   const dirs = ci.directions ?? SEISMIC_DEFAULTS.directions;
   if (!dirs.x && !dirs.y) { blockedKeys.push(msg('loads.tr.noDirection')); return none; }
@@ -59,31 +61,33 @@ export function planAsce7Seismic(input: LoadPlanInput, levels: LevelMass[], sink
   const base = levels.length ? Math.min(...levels.map((l) => l.elevation)) : 0;
   const elevated = levels.filter((l) => l.elevation > base + 1e-6);
   // §12.7.2(1): 25 % of the floor live load in storage areas, by the occupancy of each part.
-  const share = STORAGE_OCCUPANCIES.has(input.occupancyKey) ? STORAGE_SHARE : 0;
+  const share = storageOccupancies().has(input.occupancyKey) ? STORAGE_SHARE : 0;
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined;
-  const roofShare = roofKey ? (STORAGE_OCCUPANCIES.has(roofKey) ? STORAGE_SHARE : 0) : share;
+  const roofShare = roofKey ? (storageOccupancies().has(roofKey) ? STORAGE_SHARE : 0) : share;
   const top = Math.max(...elevated.map((l) => l.elevation), base);
+  const hn = top - base;
+  if (!systemPermitted(key, sdc, base, top)) {
+    blockedKeys.push(msg('loads.asce7.seismic.blocked.systemEligibility', {
+      system: msg(`loads.asce7.system.${key}`), sdc, height: hn,
+    }));
+    return none;
+  }
   // §12.7.2(2): partitions in the floor loads, or a partition weight typed here, bring at least the minimum.
   const partition = (input.partitionLive ?? 0) > 0 || (ci.partitionKNm2 ?? 0) > 0 ? Math.max(ci.partitionKNm2 ?? 0, PARTITION_MIN_KNM2) : 0;
   const snowCase = cases.findIndex((c) => c.type === 'S' && c.nameKey === 'snow.case.balanced');
   // §12.7.2(4) compares pf as computed, not as rounded for the case name.
   const flat = sink.snowFlat?.caseIndex === snowCase ? sink.snowFlat : undefined;
   const pf = flat?.pf ?? (snowCase >= 0 ? Number(cases[snowCase]!.nameParams?.pf ?? 0) : 0);
-  const snowByLevel = pf > SNOW_IN_W_LIMIT_KNM2 ? snowWeightByLevel(input.model, sink.distributed, nodal, snowCase, levels.map((l) => l.elevation), (x) => flat?.ratio.get(x) ?? 1) : null;
+  const snowShare = pf > SNOW_IN_W_LIMIT_KNM2 ? SNOW_IN_W_SHARE : 0;
+  const weigh = familySeismicMass(input, levels, sink, snowShare ? snowCase : -1, flat?.distributed, flat?.nodal);
   for (const lv of elevated) {
-    const k = levels.indexOf(lv);
-    const parts = (input.roof && Math.abs(lv.elevation - top) < 1e-6 ? 0 : partition) * lv.planAreaM2;
-    const snow = snowByLevel ? SNOW_IN_W_SHARE * snowByLevel[k]! : 0;
-    // The plan reports these levels: their weight is set to §12.7.2's, not the one the generator weighed them with.
-    const roofLive = roofKey ? Math.min(lv.liveRoofKN ?? 0, lv.liveTotalKN) : 0;
-    lv.liveParticipatingKN = share * (lv.liveTotalKN - roofLive) + roofShare * roofLive;
-    lv.weightKN = lv.selfWeightKN + lv.superimposedKN + lv.liveParticipatingKN + parts + snow;
+    const partitionPressure = input.roof && Math.abs(lv.elevation - top) < 1e-6 ? 0 : partition;
+    weigh(levels.indexOf(lv), share, roofKey ? roofShare : share, partitionPressure, snowShare);
   }
-  derivation.push(msg('loads.asce7.seismic.derivation.weight', { share, partition: round(partition, 3), snow: snowByLevel ? SNOW_IN_W_SHARE : 0 }));
+  derivation.push(msg('loads.asce7.seismic.derivation.weight22', { threshold: SNOW_IN_W_LIMIT_PSF, share, partition: round(partition, 3), snow: snowShare }));
   const W = elevated.reduce((s, l) => s + l.weightKN, 0);
   if (!(W > 0)) { unsupportedKeys.push(msg('loadPlan.unsupported.noSeismicMass')); return none; }
 
-  const hn = top - base;
   const ta = period.ct * Math.pow(hn, period.x);
   const cu = upperLimitCu(sd1);
   const t = ci.computedT !== undefined && ci.computedT > 0 ? Math.min(ci.computedT, cu * ta) : ta;
@@ -134,9 +138,9 @@ function directionalCases(
           const across = extent(lv.nodeIds, axis === 'X' ? 'y' : 'x');
           const along = orthogonal ? extent(lv.nodeIds, axis === 'X' ? 'x' : 'y') : 0;
           const mt = s * F * ACCIDENTAL * (across + 0.3 * along);
-          const main = levelLoads(nodes, lv.nodeIds, axis === 'X' ? F : 0, axis === 'Y' ? F : 0, mt);
+          const main = seismicLevelLoads(nodes, lv, axis === 'X' ? F : 0, axis === 'Y' ? F : 0, mt);
           if (o === 0) return main;
-          const other = levelLoads(nodes, lv.nodeIds, axis === 'Y' ? 0.3 * o * F : 0, axis === 'X' ? 0.3 * o * F : 0, 0);
+          const other = seismicLevelLoads(nodes, lv, axis === 'Y' ? 0.3 * o * F : 0, axis === 'X' ? 0.3 * o * F : 0, 0);
           return main.map((n, i) => ({ nodeId: n.nodeId, fx: n.fx + other[i]!.fx, fy: n.fy + other[i]!.fy, mz: n.mz }));
         });
         if (!orthogonal) {

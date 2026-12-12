@@ -1,31 +1,25 @@
 <script lang="ts">
   import ModalResultsTable from './dynamics/ModalResultsTable.svelte';
-  import { caseNameShown } from '../../lib/axes/case-names';
+  import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
   import { axisName, signedModelName } from '../../lib/axes/display';
   import { axisNamesIn, planNamesIn } from '../../lib/axes/typed-frame';
   import KnownIssueResult from "../KnownIssueResult.svelte";
   import { knownIssueResultDisposition } from '../../lib/engine/known-issues';
   import Hint from './Hint.svelte';
   import { centerlineInput, dynamicInput } from '../../lib/store/dynamic-input';
-  import { previewCodeSpectrum } from '../../lib/store/spectrum-preview';
-  import { userSpectrumPointsInG } from '../../lib/engine/spectral-case';
+  import { previewCodeSpectrum, spectrumFromProject } from '../../lib/store/spectrum-preview';
   import { lateralPatternLoads } from '../../lib/engine/pushover-pattern';
   import { incrementalOutcome, convergedPercent } from '../../lib/engine/incremental-outcome';
-  import ProUserSpectra from './dynamics/ProUserSpectra.svelte';
-  import type { MassSourceReport } from '../../lib/engine/dynamics/mass-source';
-  import MassSourcePanel from './dynamics/MassSourcePanel.svelte';
   import TimeHistoryPanel from './dynamics/TimeHistoryPanel.svelte';
   import ProMovingLoadsPanel from './ProMovingLoadsPanel.svelte';
+  import ProStagedPanel from './ProStagedPanel.svelte';
+  import { formatAmplitudeMm } from '../../lib/engine/pro-report';
   import BucklingCertificate from '../advanced/BucklingCertificate.svelte';
   import PDeltaCertificate from '../advanced/PDeltaCertificate.svelte';
   import FiniteSpectrumWarning from '../advanced/FiniteSpectrumWarning.svelte';
   import ModalCertificate from '../advanced/ModalCertificate.svelte';
-  import SpectralCertificate from '../advanced/SpectralCertificate.svelte';
   import HarmonicCertificate from '../advanced/HarmonicCertificate.svelte';
-  import {
-    densityRecord, spectralModesFrom, HORIZONTAL_DIRECTIONS, modalUntilMass,
-  } from '../../lib/engine/dynamics/requests';
-  import ProDiagnosticsTab from './ProDiagnosticsTab.svelte';
+  import { densityRecord, modalUntilMass } from '../../lib/engine/dynamics/requests';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { recheckStore } from '../../lib/store/recheck.svelte';
   import { t, tp } from '../../lib/i18n';
@@ -34,10 +28,7 @@
   import { modelHasShellOffsets } from '../../lib/engine/shell-offsets';
   import { hasLoadCarrying3D } from '../../lib/engine/solver-service';
   import { plasticInput3D } from '../../lib/engine/plastic-moments';
-  import {
-    withNotionalLoads, notionalLoadsRefusal, creepSteps, concreteMaterials, stagedLoadsByCase, stagedStagesPayload,
-    stagedRefusal, plasticForSolve, pushoverNonSteel,
-  } from '../../lib/engine/advanced-analyses';
+  import { withNotionalLoads, notionalLoadsRefusal, plasticForSolve, pushoverNonSteel } from '../../lib/engine/advanced-analyses';
   import { caseSolverLoads3D } from '../../lib/engine/solver-service';
   import { pushoverFrames } from '../../lib/engine/pushover-curve';
   import PushoverView from './nonlinear/PushoverView.svelte';
@@ -47,42 +38,27 @@
     isSolverReady,
     solveModal3D as wasmModal3D,
     solveBuckling3D as wasmBuckling3D,
-    solveSpectral3D as wasmSpectral3D,
     solvePlastic3D,
     solveCorotational3D,
-    solveWinkler3D,
-    solveSSI3D,
-    solveStaged3D,
-    solveHarmonic3D,
-    solve3D,
+    solveHarmonic3DAsync,
     computeInfluenceLine3D,
-    analyzeSection,
-    buildSectionGeometry,
-    analyzeSectionTorsion,
   } from '../../lib/engine/wasm-solver';
   import { solvePDelta3D as wasmPDelta3D } from '../../lib/engine/wasm-solver';
   import { amplification } from '../../lib/engine/pdelta-amplification';
-  // The SSI and Winkler wrappers return the engine's answer as is; whoever shows it finishes it.
-  import { finishSolve3D } from '../../lib/engine/solve-finish';
   // Every solver below is a WASM export that throws a bare string, which has no
   // `.message`. Reading it with `e.message` reported "Error" for every engine
   // refusal and discarded the sentence the solver wrote.
   import { errorText } from '../../lib/utils/error-text';
   import { eigenRefusalText } from '../../lib/engine/finite-spectrum-warning';
-  import type { DesignSpectrum, SpectralResultsByDirection } from '../../lib/engine/result-types';
-  import {
-    isBlocked, spectrumPoints, spectralOrdinate, RISK_FACTOR,
-    type SeismicZone, type SiteClass, type DestinationGroup,
-  } from '../../lib/codes/cirsoc103/spectrum';
-  import { findBehaviour, R_ELASTIC } from '../../lib/codes/cirsoc103/behaviour';
+  import { isBlocked, spectralOrdinate, type SeismicZone, type SiteClass } from '../../lib/codes/cirsoc103/spectrum';
   import { regulationsStore } from '../../lib/store/regulations.svelte';
   import { isVariableMember } from '../../lib/section/variable';
   import { collapseVariableResults, variableExpansionFor } from '../../lib/engine/variable-members';
   import QuantityInput from './loads/QuantityInput.svelte';
-  import { fmtQ, unitQ } from '../../lib/store/display-units.svelte';
-  import { siteData, stagesForAnalysis } from '../../lib/store/site.svelte';
-  // Wind loads moved to ProAutoLoadsDialog
-  // enforceConstraints3D removed — WASM solvers handle quads/constraints natively
+  import { untrack } from 'svelte';
+  import { proAnalyses, analysisGroup, PRO_ANALYSIS_GROUPS, PRO_ANALYSES, type ProAnalysis } from '../../lib/store/pro-analyses.svelte';
+  import { proNav } from '../../lib/store/pro-nav.svelte';
+  import { loadSourceOptions, loadSourceRefusal, loadSourceNotice, withLoadSource, type LoadSource } from '../../lib/engine/advanced-load-source';
 
   // Expose advanced results to parent via bindable props
   type AdvancedResults3D = NonNullable<import('../../lib/engine/pro-report').ReportData['advancedResults']>;
@@ -125,9 +101,6 @@
     return n.toFixed(2);
   }
 
-  // ─── Shared helpers ────────────────────────────────────────────
-
-
   /*
    * Not here: arc-length, displacement control, cable and model reduction.
    *
@@ -154,12 +127,107 @@
   /** The static input on the centerline, with the options of `centerlineInput` (`store/dynamic-input.ts`). */
   const buildInput = (opts: { uncut?: boolean; caseDisplacements?: boolean } = {}) => centerlineInput(opts);
 
+  type Sourced = 'buckling' | 'secondOrder' | 'pushover';
+  let loadSources = $state<Record<Sourced, LoadSource>>({ buckling: 'all', secondOrder: 'all', pushover: 'all' });
+  const sourceChoices = $derived(loadSourceOptions(modelStore.model.loadCases, modelStore.model.combinations));
+  $effect(() => {
+    for (const a of Object.keys(loadSources) as Sourced[]) {
+      if (!sourceChoices.some((o) => o.value === loadSources[a])) loadSources[a] = 'all';
+    }
+  });
+  const sourceIssue = (a: Sourced) => loadSourceRefusal(modelStore.model as never, loadSources[a]);
+  const sourceNotice = (a: Sourced) => loadSourceNotice(modelStore.model as never, loadSources[a]);
+  function sourceText(o: { kind: 'all' | 'case' | 'combo'; id?: number }): string {
+    if (o.kind === 'all') return t('proAnalysis.loadsAll');
+    if (o.kind === 'case') { const c = modelStore.model.loadCases.find((x) => x.id === o.id); return c ? caseNameShown(c) : ''; }
+    const c = modelStore.model.combinations.find((x) => x.id === o.id);
+    return c ? combinationNameShown(c) : '';
+  }
+  function sourceLabel(a: Sourced): string {
+    const label = sourceText(sourceChoices.find((o) => o.value === loadSources[a]) ?? { kind: 'all' });
+    const notice = sourceNotice(a);
+    return notice ? `${label} (${t(notice)})` : label;
+  }
 
+  function sourcedInput(a: Sourced, opts: { caseDisplacements?: boolean } = { caseDisplacements: true }): any {
+    const source = loadSources[a];
+    const input = buildInput({ caseDisplacements: !!opts.caseDisplacements && source === 'all' });
+    return withLoadSource(modelStore.model as never, input, source, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
+  }
+
+  const modelStamp = () => `${modelStore.loadEpoch}:${modelStore.modelVersion}:${uiStore.includeSelfWeight}:${uiStore.axisConvention3D}`;
+  function settingsKey(a: ProAnalysis): string {
+    switch (a) {
+      case 'buckling': return JSON.stringify([loadSources.buckling, numBucklingModes]);
+      case 'secondOrder': return JSON.stringify([soMethod, loadSources.secondOrder, imperfOn, imperfOn ? imperfRatio : null, imperfOn ? imperfDir : null, soMethod === 'corotational' ? [nlMaxIter, nlTol, nlIncrements] : null]);
+      case 'pushover': return JSON.stringify([pushPattern, pushPattern === 'loads' ? loadSources.pushover : pushDir, nlMaxHinges, pushTargetKind, pushTargetKind === 'none' ? null : pushTarget]);
+      case 'harmonic': return JSON.stringify([harmFMin, harmFMax, harmNPoints, harmDamping, harmDir, harmNodeId]);
+      case 'influenceLines': return JSON.stringify([ilResponse, ilResponse === 'reaction' ? ilNodeId : [ilElementId, ilPosition]]);
+      case 'staged': return proAnalyses.stagedRunKey;
+      default: return '';
+    }
+  }
+  const runStamp = (a: ProAnalysis) => `${modelStamp()}|${settingsKey(a)}`;
+  let stamps = $state<Partial<Record<ProAnalysis, string>>>({});
+  let ranWith = $state<Partial<Record<Sourced, string>>>({});
+  let stagedResult = $state<any | null>(null);
+  function secondOrderSettings(): string {
+    const method = soMethod === 'pdelta' ? 'P-Δ' : t('proAnalysis.largeDisplacements');
+    const imperf = imperfOn ? ` · ${t('pro.imperfectionsTitle')} ${imperfRatio} ${signedModelName(imperfDir === 'X' ? 0 : 1, 1)}` : '';
+    return `${method} · ${sourceLabel('secondOrder')}${imperf}`;
+  }
+  function stamp(a: ProAnalysis) { stamps = { ...stamps, [a]: runStamp(a) }; }
+  $effect(() => {
+    const now = Object.fromEntries(PRO_ANALYSES.map((a) => [a, runStamp(a)]));
+    untrack(() => {
+      for (const [a, at] of Object.entries(stamps) as Array<[ProAnalysis, string]>) if (at !== now[a]) forget(a);
+    });
+  });
+  let epochSeen = modelStore.loadEpoch;
+  $effect(() => {
+    const epoch = modelStore.loadEpoch;
+    untrack(() => {
+      if (epoch === epochSeen) return;
+      epochSeen = epoch;
+      harmNodeId = null;
+      ilElementId = null;
+      ilNodeId = null;
+    });
+  });
+  function forget(a: ProAnalysis) {
+    const { [a]: _gone, ...rest } = stamps;
+    stamps = rest;
+    if (a in ranWith) { const { [a as Sourced]: _ran, ...kept } = ranWith; ranWith = kept; }
+    if (a === 'modal') forgetModal();
+    else if (a === 'buckling') forgetBuckling();
+    else if (a === 'secondOrder') { forgetPDelta(); nlCorot = null; }
+    else if (a === 'pushover') nlResult = null;
+    else if (a === 'harmonic') harmResult = null;
+    else if (a === 'influenceLines') ilResult = null;
+    else if (a === 'staged') stagedResult = null;
+    const key = REPORT_KEY[a];
+    if (key && key in advancedResults) { const { [key]: _report, ...kept } = advancedResults; advancedResults = kept; }
+  }
+  const REPORT_KEY: Partial<Record<ProAnalysis, keyof AdvancedResults3D>> = { pushover: 'pushover', harmonic: 'harmonic' };
 
   const diaphragmCount = $derived(modelStore.constraints.filter((c) => c.type === 'diaphragm').length);
 
-  /** What the last dynamic run took as mass. Shown beside the mass-source table. */
-  let massReport = $state<MassSourceReport | null>(null);
+  const view = $derived(proAnalyses.view);
+  const group = $derived(PRO_ANALYSIS_GROUPS.find((g) => g.id === analysisGroup(view))!);
+  function tabKey(e: KeyboardEvent) {
+    const list: readonly ProAnalysis[] = group.analyses;
+    const i = list.indexOf(view);
+    const next = e.key === 'ArrowRight' ? list[(i + 1) % list.length]
+      : e.key === 'ArrowLeft' ? list[(i - 1 + list.length) % list.length]
+      : e.key === 'Home' ? list[0]
+      : e.key === 'End' ? list[list.length - 1]
+      : null;
+    if (!next) return;
+    e.preventDefault();
+    proAnalyses.view = next;
+    (e.currentTarget as HTMLElement).querySelector<HTMLElement>(`#adv-tab-${next}`)?.focus();
+  }
+  $effect(() => { void view; untrack(() => { solveError = null; }); });
 
   /**
    * The input every dynamic analysis runs on: the model, its mass source, then the diaphragm.
@@ -169,7 +237,7 @@
    */
   function buildDynamicInput(): { input: any; densities: Map<number, number> } {
     const d = dynamicInput();
-    massReport = d.report;
+    proAnalyses.massReport = d.report;
     return { input: d.input, densities: d.densities };
   }
 
@@ -205,11 +273,12 @@
 
   function handlePDelta() {
     forgetPDelta();
+    nlCorot = null;
     solveError = null;
     solving = true;
     pdeltaElapsed = null;
     try {
-      let input = buildInput({ caseDisplacements: true });
+      const input = imperfect(sourcedInput('secondOrder'));
       let res: any;
       const t0 = performance.now();
       res = wasmPDelta3D(input);
@@ -225,7 +294,9 @@
       if (pdeltaRefused === null) resultsStore.setPDeltaResult3D(res);
       // A result of an earlier run is not left on screen as if it were this one's.
       else if (resultsStore.pdeltaResult3D) resultsStore.clearPDelta3D();
-      advancedResults = { ...advancedResults, pdelta: { disposition: containment, converged, iterations: res.iterations, b2Factor: amp.b2, isStable: amp.stable } };
+      advancedResults = { ...advancedResults, pdelta: { disposition: containment, converged, iterations: res.iterations, b2Factor: amp.b2, isStable: amp.stable, loads: sourceLabel('secondOrder'), ...(imperfOn ? { imperfection: imperfRatio, imperfectionDirection: imperfDir } : {}) } };
+      ranWith = { ...ranWith, secondOrder: secondOrderSettings() };
+      stamp('secondOrder');
     } catch (e: any) {
       forgetPDelta();
       solveError = tp('adv.failed', { analysis: t('adv.name.pdelta'), error: errorText(e, t('pro.unknownError')) });
@@ -236,8 +307,9 @@
   // ─── 2. Modal ───────────────────────────────────────────────────
 
   let modalResult = $state<any | null>(null);
-  let modalGroup = $state<HTMLDivElement | undefined>();
-  $effect(() => { if (modalResult) modalGroup?.scrollIntoView({ block: 'start' }); });
+  let modalResults = $state<HTMLDivElement | undefined>();
+  /* A run's modes come into view, centred, so a notice that lands above them does not push them out. */
+  $effect(() => { if (modalResult) modalResults?.scrollIntoView({ block: 'center' }); });
   let numModes = $state(6);
   /** Add modes until 90 % of the mass participates in X and in Y (INPRES-CIRSOC 103 asks for it). */
   let modalAuto = $state(false);
@@ -260,7 +332,6 @@
     modalResult = null;
     modalModelVersion = null;
     modalAutoSummary = null;
-    spectralResult = null;
     const { modal: _modal, spectral: _spectral, ...rest } = advancedResults;
     advancedResults = rest;
     if (resultsStore.modalResult3D) resultsStore.clearModal3D();
@@ -308,6 +379,7 @@
         }));
         advancedResults = { ...advancedResults, modal: { disposition: containment, modes, totalMass: res.totalMass, finiteSpectrumDiagnostic: res.finiteSpectrumDiagnostic, ratiosWithheld: modalConstrained, structuredDiagnostics: res.structuredDiagnostics } };
       }
+      stamp('modal');
     } catch (e: any) {
       forgetModal();
       solveError = tp('adv.failed', { analysis: t('adv.name.modal'), error: eigenRefusalText(errorText(e, t('pro.unknownError')), t) });
@@ -315,86 +387,22 @@
     solving = false;
   }
 
-  // ─── 3. Spectral ───────────────────────────────────────────────
-
-  let spectralResult = $state<any | null>(null);
-  let spectralCombination = $state<'CQC' | 'SRSS'>('CQC');
-  /** 'code', or a user spectrum's id. */
-  let spectralSource = $state<string>('code');
   /*
-   * The spectrum is INPRES-CIRSOC 103 2018's (`codes/cirsoc103/spectrum.ts`), the same one the
-   * seismic load generator uses. It was a table of its own — as, Ca and Cv by zone and a three-way
-   * soil class, none of them the code's, and a descending branch written as a·Cv·Ts/T that made the
-   * curve jump at Ts — which put zone 3 on SD 1,5 times low at 0,2 s and 4,5 times low at 1 s, with
-   * neither R nor γr applied. Zone, site, destination group and system are read from the project's
-   * seismic regulation when it has been configured, and can be changed here for this run.
+   * The regulation's elastic spectrum a generated ground motion is made compatible with
+   * (`codes/cirsoc103/spectrum.ts`), at the project's zone and site unless changed for this run.
    */
-  const seismicSettings = regulationsStore.binding('seismic')?.settings as
-    { zone?: SeismicZone; site?: SiteClass; destinationGroup?: DestinationGroup; systemKey?: string; elastic?: boolean } | undefined;
-  const settingsR = seismicSettings?.elastic ? R_ELASTIC : seismicSettings?.systemKey ? findBehaviour(seismicSettings.systemKey)?.r : undefined;
-  let seismicZone = $state<SeismicZone>(seismicSettings?.zone && seismicSettings.zone > 0 ? seismicSettings.zone : 3);
-  let siteClass = $state<SiteClass>(seismicSettings?.site ?? 'SD');
-  let destinationGroup = $state<DestinationGroup>(seismicSettings?.destinationGroup ?? 'B');
-  /** Response modification factor. 1 = the elastic spectrum, unreduced. */
-  let spectralR = $state<number>(settingsR ?? 1);
-  /** Damping ratio for the modal combination (CQC correlation). The spectrum is the code's. */
-  let spectralXi = $state(0.05);
-  const fromProject = seismicSettings?.zone !== undefined;
+  const seismicSettings = $derived(regulationsStore.binding('seismic')?.settings as { zone?: SeismicZone; site?: SiteClass } | undefined);
+  const projectZone = (s: typeof seismicSettings): SeismicZone => (s?.zone && s.zone > 0 ? s.zone : 3);
+  let seismicZone = $state<SeismicZone>(untrack(() => projectZone(seismicSettings)));
+  let siteClass = $state<SiteClass>(untrack(() => seismicSettings?.site ?? 'SD'));
+  const projectZoneNow = $derived(projectZone(seismicSettings));
+  const projectSiteNow = $derived<SiteClass>(seismicSettings?.site ?? 'SD');
+  $effect(() => {
+    const zone = projectZoneNow, site = projectSiteNow;
+    untrack(() => { seismicZone = zone; siteClass = site; });
+  });
+  const fromProject = $derived(spectrumFromProject(seismicSettings, seismicZone, siteClass));
   const codeSpectrum = $derived(previewCodeSpectrum({ zone: seismicZone, site: siteClass }));
-
-  function handleSpectral() {
-    spectralResult = null;
-    resultsStore.clearSpectral3D();
-    const { spectral: _retired, ...remaining } = advancedResults;
-    advancedResults = remaining;
-    solveError = null;
-    solving = true;
-    try {
-      if (!modalResult) {
-        solveError = t('pro.requiresModal');
-        solving = false;
-        return;
-      }
-      // The modes carry node ids and shapes of the model they were computed on. Combining them
-      // with an edited model would pair shapes with the wrong nodes, silently.
-      if (modalModelVersion !== modelStore.modelVersion) {
-        solveError = t('pro.modalStale');
-        solving = false;
-        return;
-      }
-      if (modalConstrained) {
-        solveError = `${t('pro.spectralTitle')}: ${t('pro.spectralConstrained')}`;
-        solving = false;
-        return;
-      }
-      const { input, densities } = buildDynamicInput();
-      // The code's spectrum, or one of the project's own (`ProUserSpectra.svelte`), taken as written.
-      const user = spectralSource === 'code' ? null : modelStore.model.dynamics?.spectra?.find((s) => s.id === Number(spectralSource)) ?? null;
-      const cs = codeSpectrum;
-      if (!user && isBlocked(cs)) { solveError = `${t('pro.spectralTitle')}: ${te(cs.blocked)}`; solving = false; return; }
-      const spectrum: DesignSpectrum = user
-        ? { name: user.name, points: userSpectrumPointsInG(user), inG: true }
-        : { name: `INPRES-CIRSOC 103 2018 — ${t('autoLoad.zone')} ${(cs as { zone: number }).zone}, ${siteClass}`, points: spectrumPoints(cs as never), inG: true };
-      const importanceFactor = user ? 1 : RISK_FACTOR[destinationGroup];
-      const reductionFactor = user ? 1 : spectralR > 0 ? spectralR : 1;
-      const modes = spectralModesFrom(modalResult);
-      // One run per horizontal direction: the engine combines a single direction at a time.
-      const byDir: SpectralResultsByDirection = {};
-      for (const direction of HORIZONTAL_DIRECTIONS) {
-        const res = wasmSpectral3D({ solver: input, modes, densities, spectrum, direction, rule: spectralCombination, importanceFactor, reductionFactor, xi: spectralXi });
-        if (typeof res === 'string') { solveError = `${t('pro.spectralTitle')}: ${errorText(res, t('pro.unknownError'))}`; solving = false; return; }
-        byDir[direction] = res;
-      }
-      const containment = knownIssueResultDisposition(byDir);
-      if (containment.refused) { solveError = `${t('pro.spectralTitle')}: ${containment.messages.join('\n')}`; solving = false; return; }
-      spectralResult = byDir;
-      advancedResults = { ...advancedResults, spectral: { disposition: containment, baseShearX: byDir.X!.baseShear, baseShearY: byDir.Y!.baseShear } };
-      recheckStore.noteSolved('spectral');
-    } catch (e: any) {
-      solveError = `${t('pro.spectralTitle')}: ${errorText(e, t('pro.unknownError'))}`;
-    }
-    solving = false;
-  }
 
   // ─── 4. Buckling ───────────────────────────────────────────────
 
@@ -414,7 +422,7 @@
     solving = true;
     bucklingElapsed = null;
     try {
-      let input = buildInput();
+      const input = sourcedInput('buckling', { caseDisplacements: false });
       let res: any;
       const t0 = performance.now();
       res = wasmBuckling3D(input, numBucklingModes);
@@ -426,7 +434,9 @@
       bucklingResult = res;
       resultsStore.setBucklingResult3D(res);
       const factors = res.factors ?? res.eigenvalues ?? (res.modes?.map((m: any) => m.loadFactor ?? m.factor ?? m.eigenvalue) ?? []);
-      advancedResults = { ...advancedResults, buckling: { disposition: containment, factors } };
+      advancedResults = { ...advancedResults, buckling: { disposition: containment, factors, loads: sourceLabel('buckling') } };
+      ranWith = { ...ranWith, buckling: sourceLabel('buckling') };
+      stamp('buckling');
     } catch (e: any) {
       forgetBuckling();
       solveError = tp('adv.failed', { analysis: t('adv.name.buckling'), error: eigenRefusalText(errorText(e, t('pro.unknownError')), t) });
@@ -444,47 +454,109 @@
   let harmNodeId = $state<number | null>(null);
   let harmResult = $state<any | null>(null);
 
-  function handleHarmonic() {
-    solveError = null;
+  let harmRunning = $state(false);
+  let harmError = $state<string | null>(null);
+
+  async function handleHarmonic() {
+    harmError = null;
     harmResult = null;
-    solving = true;
+    if (advancedResults.harmonic) { const { harmonic: _gone, ...rest } = advancedResults; advancedResults = rest; }
+    harmRunning = true;
     harmonicElapsed = null;
+    const at = runStamp('harmonic');
+    const direction = harmDir, damping = harmDamping;
     try {
       const dyn = buildDynamicInput();
       const input = dyn.input;
       const densities = densityRecord(dyn.densities);
-      // The engine sweeps an explicit frequency list and reports one node's
-      // response; it has no fMin/fMax/nPoints of its own.
       const span = harmNPoints > 1 ? (harmFMax - harmFMin) / (harmNPoints - 1) : 0;
       const frequencies = Array.from({ length: Math.max(1, harmNPoints) }, (_, i) => harmFMin + i * span);
       const responseNodeId = harmNodeId ?? defaultFreeNode();
       if (responseNodeId == null) throw new Error(t('advanced.emptyModel'));
       const t0 = performance.now();
-      const res = solveHarmonic3D({
+      const res = await solveHarmonic3DAsync({
         solver: input,
         densities,
         frequencies,
-        dampingRatio: harmDamping,
+        dampingRatio: damping,
         responseNodeId,
-        responseDof: harmDir.toLowerCase(),
+        responseDof: direction.toLowerCase(),
       });
-      const elapsed = performance.now() - t0;
-      harmonicElapsed = elapsed;
+      if (at !== runStamp('harmonic')) { harmError = t('proAnalysis.discardedStale'); harmRunning = false; return; }
+      harmonicElapsed = performance.now() - t0;
       harmResult = res;
-      if (!knownIssueResultDisposition(res).refused) recheckStore.noteSolved('harmonic');
+      if (!knownIssueResultDisposition(res).refused) {
+        recheckStore.noteSolved('harmonic');
+        advancedResults = { ...advancedResults, harmonic: { disposition: knownIssueResultDisposition(res), node: responseNodeId, direction, damping, peakAmplitude: res.peakAmplitude, peakFrequency: res.peakFrequency } };
+      }
+      stamp('harmonic');
     } catch (e: any) {
-      solveError = tp('adv.failed', { analysis: t('adv.name.harmonic'), error: errorText(e, t('pro.unknownError')) });
+      harmError = at !== runStamp('harmonic')
+        ? t('proAnalysis.discardedStale')
+        : tp('adv.failed', { analysis: t('adv.name.harmonic'), error: errorText(e, t('pro.unknownError')) });
+    }
+    harmRunning = false;
+  }
+
+  let soMethod = $state<'pdelta' | 'corotational'>('pdelta');
+  let nlMaxIter = $state(50);
+  let nlTol = $state(1e-6);
+  let nlIncrements = $state(10);
+  let nlCorot = $state<any | null>(null);
+  // The incremental solve's outcome: an unconverged one shows how far it got, never displacements.
+  const corotOutcome = $derived(nlCorot && nlCorot.converged != null ? incrementalOutcome(nlCorot) : null);
+  const corotDisplacements = $derived(corotOutcome?.kind === 'converged' ? corotOutcome.displacements : []);
+
+  /**
+   * Geometric imperfections as notional loads, an out-of-plumbness ratio (1/200 in EC3 and AISC) of
+   * each node's whole downward load: nodal loads, member loads lumped to their ends, self-weight.
+   * The engine builds them from nodal loads only, which left a frame loaded along its members
+   * short of its sway force (78 % on the seven-storey building).
+   */
+  let imperfOn = $state(false);
+  let imperfRatio = $state(0.005);
+  let imperfDir = $state<'X' | 'Y'>('X');
+  function imperfect(input: any): any {
+    if (!imperfOn) return input;
+    const refusal = notionalLoadsRefusal(input, imperfRatio, imperfDir);
+    if (refusal) throw new Error(axisNamesIn(t(refusal === 'noGravity' ? 'adv.imperfNoGravity' : 'adv.imperfRestrained')).replace('{dir}', signedModelName(imperfDir === 'X' ? 0 : 1, 1)));
+    return withNotionalLoads(input, imperfRatio, imperfDir).input;
+  }
+
+  function handleSecondOrder() {
+    if (soMethod === 'pdelta') handlePDelta();
+    else handleCorotational();
+  }
+
+  function handleCorotational() {
+    solveError = null;
+    nlCorot = null;
+    forgetPDelta();
+    solving = true;
+    try {
+      const co: any = solveCorotational3D(imperfect(sourcedInput('secondOrder')), nlMaxIter, nlTol, nlIncrements);
+      nlCorot = co?.results ? { ...co, results: asModel(co.results) } : co;
+      ranWith = { ...ranWith, secondOrder: secondOrderSettings() };
+      if (!knownIssueResultDisposition(nlCorot).refused) recheckStore.noteSolved('nonlinear');
+      stamp('secondOrder');
+    } catch (e: any) {
+      const turned = /member (\d+) turn ([\d.]+) rad/.exec(errorText(e, ''));
+      const bent = /chord of member (\d+) and its ends may be up to ([\d.]+) rad/.exec(errorText(e, ''));
+      const stepped = /end of member (\d+) turned more than .* within one load increment/.exec(errorText(e, ''));
+      solveError = turned
+        ? tp('pro.corotMemberTurns', { id: turned[1], turn: turned[2] })
+        : bent
+        ? tp('pro.corotChordTurns', { id: bent[1], turn: bent[2] })
+        : stepped
+        ? tp('pro.corotIncrementTurns', { id: stepped[1] })
+        : tp('adv.failed', { analysis: t('proAnalysis.secondOrder'), error: errorText(e, t('pro.unknownError')) });
     }
     solving = false;
   }
 
-  // ─── 7. Nonlinear ─────────────────────────────────────────────
-
-  let nlType = $state<'pushover' | 'corotational'>('pushover');
   let nlMaxHinges = $state(20);
   // ── What the pushover pushes with, and its target (`engine/pushover-pattern.ts`) ──
-  let pushPattern = $state<'loads' | 'case' | 'uniform' | 'triangular' | 'modal'>('loads');
-  let pushCase = $state<number | null>(null);
+  let pushPattern = $state<'loads' | 'uniform' | 'triangular' | 'modal'>('loads');
   let pushDir = $state<'X' | 'Y'>('X');
   let pushTargetKind = $state<'none' | 'shear' | 'displacement'>('none');
   let pushTarget = $state(0);
@@ -493,10 +565,6 @@
     const lh = uiStore.axisConvention3D === 'leftHand';
     const md = modelStore.model as never;
     if (pushPattern === 'loads') return input.loads;
-    if (pushPattern === 'case') {
-      const lc = modelStore.model.loadCases.find((c) => c.id === pushCase) ?? modelStore.model.loadCases[0];
-      return lc ? caseSolverLoads3D(md, [lc], uiStore.includeSelfWeight, lh).get(lc.id) ?? [] : t('pushover.noCase');
-    }
     // The gravity that weighs each node: the dead-load cases and their self-weight.
     const dead = modelStore.model.loadCases.filter((c) => c.type === 'D');
     const per = caseSolverLoads3D(md, dead, uiStore.includeSelfWeight, lh);
@@ -510,303 +578,65 @@
     }
     return lateralPatternLoads(input, gravity, pushPattern, pushDir, shape, lh) ?? t('pushover.noWeight');
   }
-  let nlMaxIter = $state(50);
-  let nlTol = $state(1e-6);
-  let nlIncrements = $state(10);
   let nlResult = $state<any | null>(null);
   /** Sections whose Mp rests on an assumption (fy absent, or Zp estimated from A and I). */
   let nlAssumed = $state<string[]>([]);
-  /** The model version the nonlinear result describes. */
+  /** The model version the pushover result describes. */
   let nlVersion = $state(0);
-  // Displacements never sit at the top level: the incremental solvers (corotational, fiber) nest
-  // them under `.results`. Pushover gives each step's increment, so the state at collapse is
-  // their sum; the last step's alone is only the last increment.
-  // The incremental solve's outcome: an unconverged one shows how far it got, never displacements.
-  const nlOutcome = $derived(nlResult && nlResult.converged != null ? incrementalOutcome(nlResult) : null);
-  const nlDisplacements = $derived(
-    nlOutcome
-      ? (nlOutcome.kind === 'converged' ? nlOutcome.displacements : [])
-      : (nlResult?.results?.displacements
-        ?? (nlResult?.steps ? pushoverFrames(nlResult).peakDisplacements : []))
-  );
+  // Pushover gives each step's increment, so the state at collapse is their sum; the last step's
+  // alone is only the last increment.
+  const nlDisplacements = $derived(nlResult?.steps ? pushoverFrames(nlResult).peakDisplacements : []);
 
-  function handleNonlinear() {
+  function handlePushover() {
     solveError = null;
+    nlResult = null;
+    if (advancedResults.pushover) { const { pushover: _gone, ...rest } = advancedResults; advancedResults = rest; }
     solving = true;
     try {
-      // The corotational solve takes the model's loads; the pushover a load factor on them.
-      let input = buildInput({ caseDisplacements: nlType !== 'pushover' });
-
-      if (nlType === 'pushover') {
-        /*
-         * A section has no material — its members do — so `sec.materialId` was always undefined,
-         * sent as 0, found nowhere, and every section went in at the default 250 MPa. `b` and `h`
-         * went as 0 when a section had neither, and the engine then computed Mp = 0 and a collapse
-         * factor of 0. And with them present, the engine's Mp is the solid rectangle's b·h²/4:
-         * 3,7 times the real one for an IPN 300. Now the material is the members', absent
-         * dimensions stay absent, and Mp about both axes comes from the section's own geometry
-         * (`plastic-moments.ts`), through the `mpOverrides` the engine already honours.
-         */
-        /*
-         * Hinges form at Mp = fy·Zp, a steel section's plastic moment. A concrete member's `fy`
-         * holds f'c, and f'c·Zp is no plastic moment at all, so a model with concrete members is
-         * refused by name rather than pushed over on numbers that mean nothing.
-         */
-        // Hinges are placed and named by member, and Mp read from the member's section.
-        if (hasPieces()) { solveError = t('advanced.variableUnsupported'); solving = false; return; }
-        const nonSteel = pushoverNonSteel(modelStore.elements.values(), modelStore.materials as never);
-        if (nonSteel.length > 0) {
-          solveError = tp('adv.pushoverNonSteel', { materials: nonSteel.join(', ') });
-          solving = false;
-          return;
-        }
-        // Keyed by the sections the solve uses: a member with stiffness modifiers is solved on a
-        // section of its own, which had no Mp and took it as infinite.
-        const { sections, materials, mpOverrides, assumed } = plasticForSolve(
-          plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements),
-          input, (id) => modelStore.elements.get(id)?.sectionId,
-        );
-        nlAssumed = assumed;
-        const loads = pushLoads(input);
-        if (typeof loads === 'string') { solveError = loads; solving = false; return; }
-        input = { ...input, loads };
-        nlResult = solvePlastic3D({
-          solver: input,
-          sections,
-          materials,
-          maxHinges: nlMaxHinges,
-          mpOverrides,
-        });
-        nlVersion = modelStore.modelVersion;
-      } else {
-        const co: any = solveCorotational3D(input, nlMaxIter, nlTol, nlIncrements);
-        nlResult = co?.results ? { ...co, results: asModel(co.results) } : co;
+      const input = pushPattern === 'loads' ? sourcedInput('pushover', { caseDisplacements: false }) : buildInput();
+      /*
+       * A section has no material — its members do — so `sec.materialId` was always undefined,
+       * sent as 0, found nowhere, and every section went in at the default 250 MPa. `b` and `h`
+       * went as 0 when a section had neither, and the engine then computed Mp = 0 and a collapse
+       * factor of 0. And with them present, the engine's Mp is the solid rectangle's b·h²/4:
+       * 3,7 times the real one for an IPN 300. Now the material is the members', absent
+       * dimensions stay absent, and Mp about both axes comes from the section's own geometry
+       * (`plastic-moments.ts`), through the `mpOverrides` the engine already honours.
+       */
+      /*
+       * Hinges form at Mp = fy·Zp, a steel section's plastic moment. A concrete member's `fy`
+       * holds f'c, and f'c·Zp is no plastic moment at all, so a model with concrete members is
+       * refused by name rather than pushed over on numbers that mean nothing.
+       */
+      // Hinges are placed and named by member, and Mp read from the member's section.
+      if (hasPieces()) { solveError = t('advanced.variableUnsupported'); solving = false; return; }
+      const nonSteel = pushoverNonSteel(modelStore.elements.values(), modelStore.materials as never);
+      if (nonSteel.length > 0) {
+        solveError = tp('adv.pushoverNonSteel', { materials: nonSteel.join(', ') });
+        solving = false;
+        return;
       }
-      if (!knownIssueResultDisposition(nlResult).refused) recheckStore.noteSolved('nonlinear');
-      // The fibre analysis was offered here and never ran: the engine needs fibre sections and
-      // material laws this panel does not build, so it is out of the list until it does.
+      // Keyed by the sections the solve uses: a member with stiffness modifiers is solved on a
+      // section of its own, which had no Mp and took it as infinite.
+      const loads = pushLoads(input);
+      if (typeof loads === 'string') { solveError = loads; solving = false; return; }
+      const { assumed, ...payload } = plasticForSolve(
+        plasticInput3D(modelStore.sections, modelStore.materials, modelStore.elements),
+        { ...input, loads },
+      );
+      nlAssumed = assumed;
+      nlResult = solvePlastic3D({ ...payload, maxHinges: nlMaxHinges });
+      nlVersion = modelStore.modelVersion;
+      ranWith = { ...ranWith, pushover: pushPattern === 'loads' ? sourceLabel('pushover') : `${t(`pushover.pattern.${pushPattern}`)}, ${signedModelName(pushDir === 'X' ? 0 : 1, 1)}` };
+      if (!knownIssueResultDisposition(nlResult).refused) {
+        recheckStore.noteSolved('nonlinear');
+        advancedResults = { ...advancedResults, pushover: { disposition: knownIssueResultDisposition(nlResult), loads: pushPattern === 'loads' ? sourceLabel('pushover') : t(`pushover.pattern.${pushPattern}`), ...(pushPattern === 'loads' ? {} : { direction: pushDir }), collapseFactor: nlResult.collapseFactor, hinges: nlResult.hinges?.length ?? 0, mechanism: !!nlResult.isMechanism } };
+      }
+      stamp('pushover');
     } catch (e: any) {
-      const turned = /member (\d+) turn ([\d.]+) rad/.exec(errorText(e, ''));
-      const bent = /chord of member (\d+) and its ends may be up to ([\d.]+) rad/.exec(errorText(e, ''));
-      const stepped = /end of member (\d+) turned more than .* within one load increment/.exec(errorText(e, ''));
-      solveError = turned
-        ? tp('pro.corotMemberTurns', { id: turned[1], turn: turned[2] })
-        : bent
-        ? tp('pro.corotChordTurns', { id: bent[1], turn: bent[2] })
-        : stepped
-        ? tp('pro.corotIncrementTurns', { id: stepped[1] })
-        : tp('adv.failed', { analysis: t('adv.name.nonlinear'), error: errorText(e, t('pro.unknownError')) });
+      solveError = tp('adv.failed', { analysis: t('proAnalysis.pushover'), error: errorText(e, t('pro.unknownError')) });
     }
     solving = false;
-  }
-
-  // ─── 7d. Imperfections ─────────────────────────────────────
-
-  /**
-   * What the engine actually applies is a notional load derived from an
-   * out-of-plumbness RATIO (1/200 in EC3 and AISC), not a "global/local" mode
-   * with an amplitude — those two fields went across the wire and were never
-   * read, and the analysis failed on the missing `imperfections` block.
-   */
-  let imperfRatio = $state(0.005);
-  let imperfDir = $state<'X' | 'Y'>('X');
-  let imperfResult = $state<any | null>(null);
-
-  function handleImperfections() {
-    solveError = null;
-    solving = true;
-    try {
-      /*
-       * The notional loads are built here from each node's whole downward load: nodal loads,
-       * member loads lumped to their ends, self-weight. The engine builds them from NODAL loads
-       * only, so a frame loaded along its members took a fraction of its sway force or none
-       * (78 % short on the seven-storey building). The input with them is solved as it stands.
-       */
-      const base = buildInput({ caseDisplacements: true });
-      // Loads that would move nothing are refused, not solved and shown as the imperfect structure.
-      const refusal = notionalLoadsRefusal(base, imperfRatio, imperfDir);
-      if (refusal) throw new Error(axisNamesIn(t(refusal === 'noGravity' ? 'adv.imperfNoGravity' : 'adv.imperfRestrained')).replace('{dir}', signedModelName(imperfDir === 'X' ? 0 : 1, 1)));
-      const { input: withN, totalH } = withNotionalLoads(base, imperfRatio, imperfDir);
-      // Shown in this panel only; see `handleStaged` for why it is not published.
-      imperfResult = { ...asModel(solve3D(withN)), notionalTotal: totalH };
-    } catch (e: any) {
-      solveError = tp('adv.failed', { analysis: t('adv.name.imperfections'), error: errorText(e, t('pro.unknownError')) });
-    }
-    solving = false;
-  }
-
-  // ─── 8. Winkler Foundation ─────────────────────────────────────
-
-  let winklerElementId = $state<number | null>(null);
-  // Both directions carried: with kz = 0 the member rested on nothing vertically and the solve
-  // was singular. kN/m per metre of member, about the member's local axes.
-  let winklerKy = $state(10000);
-  let winklerKz = $state(10000);
-  let winklerSprings = $state<{ elementId: number; ky: number; kz: number }[]>([]);
-  let winklerResult = $state<any | null>(null);
-
-  function addWinklerSpring() {
-    if (winklerElementId == null) return;
-    winklerSprings = [...winklerSprings, { elementId: winklerElementId, ky: winklerKy, kz: winklerKz }];
-  }
-
-  function removeWinklerSpring(idx: number) {
-    winklerSprings = winklerSprings.filter((_, i) => i !== idx);
-  }
-
-  let winklerPublished: unknown = null;
-  function handleWinkler() {
-    solveError = null;
-    winklerResult = null;
-    if (winklerPublished && resultsStore.results3D === winklerPublished) resultsStore.clear3D();
-    winklerPublished = null;
-    solving = true;
-    try {
-      const input = buildInput({ caseDisplacements: true });
-      const res = solveWinkler3D({
-        solver: input,
-        foundationSprings: winklerSprings.map(s => ({
-          elementId: s.elementId,
-          ...(s.ky ? { ky: s.ky } : {}),
-          ...(s.kz ? { kz: s.kz } : {}),
-        })),
-      });
-      // The Winkler export returns AnalysisResults3D directly — reading
-      // `res.results` meant the solve never reached the viewport. The engine
-      // solved the nodal loads a truss member's load becomes; finishing gives
-      // the axial part back to the member, as every other solve does.
-      if (res.elementForces) finishSolve3D(res, input);
-      winklerResult = asModel(res);
-      if (res.displacements) { resultsStore.setResults3D(res); winklerPublished = resultsStore.results3D; }
-    } catch (e: any) {
-      solveError = tp('adv.failed', { analysis: t('adv.name.winkler'), error: errorText(e, t('pro.unknownError')) });
-    }
-    solving = false;
-  }
-
-  // ─── 9. SSI ────────────────────────────────────────────────────
-
-  let ssiNodeId = $state<number | null>(null);
-  let ssiDirection = $state<'Y' | 'Z'>('Y');
-  let ssiCurveType = $state<'softClay' | 'sand' | 'stiffClay'>('softClay');
-  let ssiEps50 = $state(0.01);
-  /** Matlock's J (0.25–0.5; 0.5 for soft Gulf of Mexico clays): the engine refuses a curve without it. */
-  let ssiJ = $state(0.5);
-  /** API sand: static or cyclic loading sets the factor A; the engine refuses a curve without it. */
-  let ssiLoading = $state<'static' | 'cyclic'>('static');
-  let ssiSu = $state(50);
-  let ssiGamma = $state(18);
-  let ssiDiameter = $state(0.6);
-  let ssiDepth = $state(5);
-  let ssiPhi = $state(30);
-  let ssiTribLength = $state(1);
-  let ssiMaxIter = $state(50);
-  let ssiTolerance = $state(1e-4);
-  let ssiSprings = $state<any[]>([]);
-  let ssiResult = $state<any | null>(null);
-
-  /**
-   * The p-y curve as the engine tags it. `SoilCurve` is an externally tagged
-   * enum with snake_case fields — "py_soft_clay" with `gamma_eff` and
-   * `eps_50`, not "softClay" with `gamma`, which is why every SSI run stopped
-   * at the deserialiser. Direction is an axis INDEX (0=X, 1=Y, 2=Z), not a
-   * letter.
-   */
-  const AXIS_INDEX: Record<string, number> = { X: 0, Y: 1, Z: 2 };
-
-  function ssiCurvePayload(): Record<string, unknown> {
-    const common = { gamma_eff: ssiGamma, d: ssiDiameter, depth: ssiDepth };
-    if (ssiCurveType === 'sand') return { type: 'py_sand', phi: ssiPhi, loading: ssiLoading, ...common };
-    // The engine's stiff clay is Welch & Reese's, without free water: the
-    // option says so, and the payload states it rather than leaving it assumed.
-    if (ssiCurveType === 'stiffClay') return { type: 'py_stiff_clay', su: ssiSu, eps_50: ssiEps50, j: ssiJ, free_water: false, ...common };
-    return { type: 'py_soft_clay', su: ssiSu, eps_50: ssiEps50, j: ssiJ, ...common };
-  }
-
-  function addSsiSpring() {
-    if (ssiNodeId == null) return;
-    ssiSprings = [...ssiSprings, {
-      nodeId: ssiNodeId,
-      direction: AXIS_INDEX[ssiDirection] ?? 1,
-      curve: ssiCurvePayload(),
-      tributaryLength: ssiTribLength,
-    }];
-  }
-
-  function removeSsiSpring(idx: number) {
-    ssiSprings = ssiSprings.filter((_, i) => i !== idx);
-  }
-
-  let ssiPublished: unknown = null;
-  function handleSSI() {
-    solveError = null;
-    ssiResult = null;
-    if (ssiPublished && resultsStore.results3D === ssiPublished) resultsStore.clear3D();
-    ssiPublished = null;
-    solving = true;
-    try {
-      const input = buildInput({ caseDisplacements: true });
-      const res = solveSSI3D({
-        solver: input,
-        soilSprings: ssiSprings,
-        maxIter: ssiMaxIter,
-        tolerance: ssiTolerance,
-      });
-      // As Winkler: the engine's member forces miss the axial share of a truss
-      // member's load until it is given back.
-      if (res.results) finishSolve3D(res.results, input);
-      ssiResult = res?.results ? { ...res, results: asModel(res.results) } : res;
-      if (res.results) { resultsStore.setResults3D(res.results); ssiPublished = resultsStore.results3D; if (!knownIssueResultDisposition(res).refused) recheckStore.noteSolved('ssi'); }
-    } catch (e: any) {
-      solveError = tp('adv.failed', { analysis: t('adv.name.ssi'), error: localizeEngineText(errorText(e, t('pro.unknownError'))) });
-    }
-    solving = false;
-  }
-
-  // ─── 10. Contact / Gap ─────────────────────────────────────────
-
-  // ─── 11. Staged Construction ───────────────────────────────────
-
-  let stages = $state<{
-    name: string; elementsAdded: number[]; elementsRemoved: number[]; caseIds: number[];
-    platesAdded: number[]; platesRemoved: number[];
-    quadsAdded: number[]; quadsRemoved: number[];
-  }[]>([]);
-  let stagedResult = $state<any | null>(null);
-
-  /** The model's shells, so a stage can name them the way it names members. */
-  const plateIds = $derived([...modelStore.plates.keys()]);
-  const quadIds = $derived([...modelStore.quads.keys()]);
-
-  function addStage() {
-    stages = [...stages, {
-      name: t('pro.stageN').replace('{n}', String(stages.length + 1)),
-      // A stage that adds nothing builds nothing, so the first one starts with
-      // the whole model and later stages are cut back from it by hand.
-      elementsAdded: stages.length === 0 ? [...elementIds] : [],
-      elementsRemoved: [],
-      // A stage names the load CASES it applies. It took indices into the solver's internal list,
-      // empty by default, so a stage applied no load at all. The first one starts with every case.
-      caseIds: stages.length === 0 ? modelStore.model.loadCases.map((c) => c.id) : [],
-      /*
-       * Slabs and walls follow the members: the first stage starts with all of
-       * them, later stages start empty. They used to reach the engine and be
-       * dropped there — `StagedInput3D` had no field for them, and with no
-       * `deny_unknown_fields` serde discarded them silently, so a building
-       * staged with its floors was analysed as the bare frame.
-       */
-      platesAdded: stages.length === 0 ? [...plateIds] : [],
-      quadsAdded: stages.length === 0 ? [...quadIds] : [],
-      // And they leave the same way. A slab struck after it has done its
-      // temporary work is as much a stage as a slab cast, and the engine
-      // takes `platesRemoved`/`quadsRemoved` for exactly that — leaving the
-      // fields unsent would have made half of what it accepts unreachable.
-      platesRemoved: [], quadsRemoved: [],
-    }];
-  }
-
-  function removeStage(idx: number) {
-    stages = stages.filter((_, i) => i !== idx);
   }
 
   /** Analyses whose input names members (stages, an influence path) do not take one cut into pieces. */
@@ -815,93 +645,6 @@
   // Or cut at a concentrated moment or axial force inside its span (`variable-members.ts`), in any
   // case: stages and hinges, which name members and take the loads, lose such a member to its pieces.
   const hasPieces = () => variableExpansionFor(modelStore.model as never) !== undefined;
-
-  function handleStaged() {
-    solveError = null;
-    stagedResult = null;
-    if (hasPieces()) { solveError = t('advanced.variableUnsupported'); return; }
-    solving = true;
-    try {
-      const base = buildInput();
-      const refusal = stagedRefusal(base);
-      if (refusal) { solveError = t(refusal); solving = false; return; }
-      // The loads case by case, so a stage can name cases; the engine takes indices into this list.
-      const md = {
-        nodes: modelStore.nodes, elements: modelStore.elements, supports: modelStore.supports,
-        loads: modelStore.loads, materials: modelStore.materials, sections: modelStore.sections,
-        quads: modelStore.quads, plates: modelStore.plates, constraints: modelStore.constraints,
-        connectors: modelStore.connectors, analysis: modelStore.analysis, groups: modelStore.model.groups,
-      };
-      const cases = caseSolverLoads3D(md as never, modelStore.model.loadCases, uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand');
-      const { loads, indicesOf } = stagedLoadsByCase(cases);
-      const input = { ...base, loads };
-      const supportNodes = [...new Set([...modelStore.supports.values()].map((sp) => sp.nodeId))];
-      const res = solveStaged3D({
-        solver: input,
-        // The model's supports enter with the first stage; the engine keeps only the supports a
-        // stage names, so springs and supports that are not fully fixed were dropped before.
-        stages: stagedStagesPayload(stages, indicesOf, supportNodes),
-      });
-      /*
-       * The panel lists each stage's peak and the finished structure's; nothing is published to
-       * the results store. `setResults3D` replaces the project's results: it cleared every solved
-       * case, combination and envelope, so the report printed this run as the analysis results and
-       * design went stale. And the engine's staged final state is not the linear solve's: its
-       * member forces read axial with the other sign and leave out the member loads' fixed-end
-       * forces (a girder's wL²/12 and wL/2), so they would draw and design wrong. Imperfections and
-       * creep keep their results here too, as they did before: their forces are right, but they
-       * would still wipe the combinations, and the store has no slot of its own for them.
-       */
-      stagedResult = res;
-    } catch (e: any) {
-      solveError = tp('adv.failed', { analysis: t('adv.name.staged'), error: errorText(e, t('pro.unknownError')) });
-    }
-    solving = false;
-  }
-
-  // ─── 12. Creep & Shrinkage ─────────────────────────────────────
-
-  let creepFc = $state(30);
-  let creepRH = $state(60);
-  let creepH0 = $state(200);
-  let creepAge = $state(28);
-  let creepCementClass = $state<'R' | 'N' | 'S'>('N');
-  let creepTimeSteps = $state<{ time: number }[]>([{ time: 365 }]);
-  let creepResult = $state<any | null>(null);
-
-  function addCreepStep() {
-    const lastTime = creepTimeSteps.length > 0 ? creepTimeSteps[creepTimeSteps.length - 1].time : 0;
-    creepTimeSteps = [...creepTimeSteps, { time: lastTime + 365 }];
-  }
-
-  function removeCreepStep(idx: number) {
-    creepTimeSteps = creepTimeSteps.filter((_, i) => i !== idx);
-  }
-
-  function handleCreep() {
-    solveError = null;
-    creepResult = null;
-    solving = true;
-    try {
-      /*
-       * By the effective-modulus method, on the ordinary linear solve (`advanced-analyses.ts`):
-       * the engine computed φ and then solved every step with the original modulus, so creep
-       * never reached a displacement; it gave every material, steel included, the panel's
-       * parameters; and it read f'c as fcm. Only concrete creeps now, each with its own f'c.
-       */
-      const input = buildInput({ caseDisplacements: true });
-      const settingsOf = new Map([...concreteMaterials(modelStore.materials as never)].map(([id, m]) => [id, {
-        fck: (m as { fy?: number }).fy ?? creepFc, rh: creepRH, h0: creepH0, t0: creepAge, cement: creepCementClass,
-      }]));
-      if (settingsOf.size === 0) { solveError = t('adv.creepNoConcrete'); solving = false; return; }
-      const steps = creepSteps(input, settingsOf, creepTimeSteps.map((s) => s.time), solve3D);
-      // Shown in this panel only; see `handleStaged` for why it is not published.
-      creepResult = { steps: steps.map((st: any) => (st.results ? { ...st, results: asModel(st.results) } : st)) };
-    } catch (e: any) {
-      solveError = tp('adv.failed', { analysis: t('adv.name.creep'), error: errorText(e, t('pro.unknownError')) });
-    }
-    solving = false;
-  }
 
   // ─── 14. Influence Lines 3D ──────────────────────────────────
 
@@ -936,191 +679,78 @@
           : { targetElementId: ilElementId ?? undefined, targetPosition: ilPosition }),
         gravityDirection: 'z',
       });
+      stamp('influenceLines');
     } catch (e: any) {
       solveError = tp('adv.failed', { analysis: t('adv.name.influence3d'), error: errorText(e, t('pro.unknownError')) });
     }
     solving = false;
   }
 
-  // ─── 17. Section Analyzer ──────────────────────────────────
-
-  let secShape = $state<'rect' | 'circle' | 'I' | 'L' | 'T' | 'polygon'>('rect');
-  let secB = $state(0.3);     // m
-  let secH = $state(0.5);     // m
-  let secR = $state(0.15);    // m (circle)
-  let secTw = $state(0.01);   // m (web thickness for I/T)
-  let secTf = $state(0.015);  // m (flange thickness for I/T)
-  let secBf = $state(0.2);    // m (flange width for I/T)
-  let secPolyText = $state(''); // "x1,y1; x2,y2; ..."
-  let secResult = $state<any | null>(null);
-
-  /**
-   * The section analyser is a polygon integrator: it takes `polygons`, each a
-   * list of [y, z] vertices, and knows nothing about named shapes. The old
-   * payload sent `{shape:'rect', b, h}` and failed on the missing `polygons`,
-   * so the shape is meshed into its outline here instead.
-   */
-  function sectionOutline(): Array<[number, number]> {
-    const half = (v: number) => v / 2;
-    switch (secShape) {
-      case 'rect':
-        return [[-half(secB), -half(secH)], [half(secB), -half(secH)], [half(secB), half(secH)], [-half(secB), half(secH)]];
-      case 'circle': {
-        const n = 48;
-        return Array.from({ length: n }, (_, i) => {
-          const a = (2 * Math.PI * i) / n;
-          return [secR * Math.cos(a), secR * Math.sin(a)] as [number, number];
-        });
-      }
-      case 'I': {
-        const b = half(secBf), h = half(secH), tw = half(secTw), tf = secTf;
-        return [
-          [-b, -h], [b, -h], [b, -h + tf], [tw, -h + tf],
-          [tw, h - tf], [b, h - tf], [b, h], [-b, h],
-          [-b, h - tf], [-tw, h - tf], [-tw, -h + tf], [-b, -h + tf],
-        ];
-      }
-      case 'T': {
-        const b = half(secBf), h = half(secH), tw = half(secTw), tf = secTf;
-        return [[-tw, -h], [tw, -h], [tw, h - tf], [b, h - tf], [b, h], [-b, h], [-b, h - tf], [-tw, h - tf]];
-      }
-      case 'L': {
-        // Legs measured from the heel, then centred on the bounding box.
-        const b = secB, h = secH, tw = secTw, tf = secTf;
-        const pts: Array<[number, number]> = [[0, 0], [b, 0], [b, tf], [tw, tf], [tw, h], [0, h]];
-        return pts.map(([y, z]) => [y - b / 2, z - h / 2] as [number, number]);
-      }
-      default:
-        return [];
-    }
-  }
-
-  function handleSectionAnalysis() {
-    solveError = null;
-    try {
-      let vertices: Array<[number, number]>;
-      if (secShape === 'polygon') {
-        vertices = secPolyText.split(';').map(p => {
-          const [y, z] = p.trim().split(',').map(Number);
-          return [y, z] as [number, number];
-        }).filter(([y, z]) => !isNaN(y) && !isNaN(z));
-        if (vertices.length < 3) { solveError = t('pro.needPolygonPts'); return; }
-      } else {
-        vertices = sectionOutline();
-      }
-      // The polygon analyser's `j` is Routh's approximation, not a torsion constant: it read 7 %
-      // high on a solid rectangle and more than double on an I. It is never shown.
-      secResult = { ...analyzeSection({ polygons: [{ vertices }] }), j: null };
-      /*
-       * J from the Saint-Venant solve on the section's own mesh, a lower bound that agrees with
-       * the exact series and an independent FE solve (engine/tests/section_fe_reference.rs). If
-       * the solve fails J is left blank: falling back to Routh would print an unconservative J.
-       */
-      try {
-        const g = buildSectionGeometry({ kind: 'custom', outer: vertices, holes: [] } as never).geometry;
-        const j = analyzeSectionTorsion({ geometry: g }).j;
-        if (Number.isFinite(j) && j > 0) secResult = { ...secResult, j };
-      } catch { /* J stays unavailable */ }
-    } catch (e: any) {
-      solveError = tp('adv.failed', { analysis: t('adv.name.section'), error: errorText(e, t('pro.unknownError')) });
-    }
-  }
-
-  /*
-   * Which advanced analysis owns the panel. Null is a real state: the strip
-   * alone, so the fourteen are browsable without any of their forms open. Contact, multi-case and
-   * constrained solves were duplicates of the member behaviours, the combination solve and the
-   * model's constraints, and went when Specifications became the one place for each.
-   */
-  let advView = $state<string | null>(null);
-
-  const ADV_VIEWS = $derived([
-        { id: 'timehistory', label: t('adv.view.timeHistory') },
-        { id: 'harmonic', label: t('pro.harmonicTitle') },
-        { id: 'nolineal', label: t('adv.view.nonlinear') },
-        { id: 'imperfections', label: t('pro.imperfectionsTitle') },
-        { id: 't', label: `${t('pro.winklerFoundation')} · ${t('adv.experimental')}` },
-        { id: 'ssi', label: `${t('pro.ssiTitle')} · ${t('adv.experimental')}` },
-        { id: 't9', label: t('pro.stagedConstruction') },
-        { id: 't10', label: t('pro.creepShrinkage') },
-        { id: 'influenceline3d', label: t('pro.influenceLine3dTitle') },
-        { id: 'moving', label: t('moving.title') },
-        { id: 'sectionanalyzer', label: t('pro.sectionAnalyzerTitle') },
-  ]);
 </script>
 
-<div class="adv-tab">
+{#snippet loadPicker(a: Sourced)}
+  <label class="adv-label">{t('proAnalysis.loads')}:
+    <select class="adv-sel" bind:value={loadSources[a]} data-testid="adv-load-source">
+      <option value="all">{t('proAnalysis.loadsAll')}</option>
+      {#if modelStore.model.combinations.length}
+        <optgroup label={t('pro.combos')}>
+          {#each sourceChoices.filter((o) => o.kind === 'combo') as o (o.value)}<option value={o.value}>{sourceText(o)}</option>{/each}
+        </optgroup>
+      {/if}
+      {#if modelStore.model.loadCases.length}
+        <optgroup label={t('pro.loadCases')}>
+          {#each sourceChoices.filter((o) => o.kind === 'case') as o (o.value)}<option value={o.value}>{sourceText(o)}</option>{/each}
+        </optgroup>
+      {/if}
+    </select>
+  </label>
+  {#if sourceIssue(a)}<p class="adv-refused" role="alert" data-testid="adv-load-source-refused">{t(sourceIssue(a)!)}</p>{/if}
+  {#if sourceNotice(a)}<p class="adv-hint" data-testid="adv-load-source-notice">{t(sourceNotice(a)!)}</p>{/if}
+{/snippet}
+
+{#snippet ranWithLine(a: Sourced)}
+  {#if ranWith[a]}<p class="adv-hint" data-testid="{a}-ran-with">{t('proAnalysis.ranWith')}: {ranWith[a]}</p>{/if}
+{/snippet}
+
+<div class="adv-tab" data-testid="adv-panel" data-analysis={view}>
+  <div class="adv-picker" role="tablist" aria-label={t(group.labelKey)} tabindex="-1" onkeydown={tabKey}>
+    {#each group.analyses as a (a)}
+      <button class="adv-chip" class:on={view === a} role="tab" id="adv-tab-{a}" aria-selected={view === a} aria-controls="adv-tabpanel"
+        tabindex={view === a ? 0 : -1} onclick={() => (proAnalyses.view = a)} data-testid="adv-tab-{a}">{t(`proAnalysis.${a}`)}</button>
+    {/each}
+  </div>
   {#if limits.length > 0}
     <ul class="adv-limits" data-testid="adv-limits">
       {#each limits as k (k)}<li>{t(k)}</li>{/each}
     </ul>
   {/if}
-  <!-- Global options -->
-  <div class="adv-header">
-    <span class="adv-hint" data-testid="adv-diaphragms">{tp('pro.diaphragmsFromModel', { n: diaphragmCount })}</span>
-    {#if !wasmAvailable}
-      <span class="adv-wasm-warn">{t('pro.wasmNotReady')}</span>
-    {/if}
-  </div>
-
-  <!-- What every analysis here loads: the unfactored sum of the cases, which none of them said. -->
-  <p class="adv-hint" data-testid="adv-loads-note">{t('adv.loadsNote')}</p>
+  {#if !wasmAvailable}
+    <span class="adv-wasm-warn">{t('pro.wasmNotReady')}</span>
+  {/if}
 
   {#if solveError}
     <div class="adv-error">{localizeEngineText(solveError)}</div>
   {/if}
 
-  <div class="adv-scroll">
-
-    <!--
-      ── 0. Diagnostics, which used to be a ribbon command ────────────
-      It sat under Inspect, beside Results, as if it were a view of the
-      analysis. It is not: it is a check you ask the MODEL to perform, before
-      an analysis rather than after one, which is what everything else in this
-      panel is. Run it here and the whole set reads as one list of things the
-      model can be asked.
-    -->
-    <div class="adv-group" data-testid="adv-diagnostics">
-      <ProDiagnosticsTab />
-    </div>
-
-
-    <!-- ── 1. P-Delta ── -->
-    <div class="adv-group">
-      <div class="adv-row">
-        <button class="adv-run-btn" onclick={handlePDelta} disabled={!hasModel || solving} data-testid="adv-run-pdelta">P-Delta</button>
-        <span class="adv-desc">{t('pro.pdeltaDesc')}</span>
-      </div>
-      {#each knownIssueResultDisposition(pdeltaResult).messages as message}<div role="alert">{message}</div>{/each}
-      {#if pdeltaResult && !knownIssueResultDisposition(pdeltaResult).refused}
-        <div class="adv-inline" data-testid="pdelta-summary">
-          {pdeltaResult.converged ? t('pro.converged') : t('pro.notConverged')} — {pdeltaResult.iterations} {t('pro.iterationsAbbr')}
-          — {pdeltaResult.stable ? t('advanced.stable') : t('advanced.unstable')}
-          — B2 = {formatPDeltaFactor(pdeltaResult.b2)}
-          {#if pdeltaElapsed != null} — {pdeltaElapsed >= 1000 ? (pdeltaElapsed / 1000).toFixed(2) + ' s' : pdeltaElapsed.toFixed(0) + ' ms'}{/if}
+  <div class="adv-scroll" id="adv-tabpanel" role="tabpanel" aria-labelledby="adv-tab-{view}">
+    {#if view === 'modal'}
+    <div class="adv-group modal-group">
+      <div class="adv-panel">
+        <div class="adv-form">
+          <label class="adv-label">
+            {t('adv.modes')}:
+            <input type="number" class="adv-num" bind:value={numModes} min={1} max={50} />
+          </label>
+          <label class="adv-check"><input type="checkbox" bind:checked={modalAuto} data-testid="modal-auto" /> {t('pro.modalAuto')}</label>
+          <button class="adv-link" onclick={() => proAnalyses.openMassAndSpectra()} title={t('proAnalysis.massFromLoads')} data-testid="adv-open-mass">{t('proAnalysis.massAndSpectra')} →</button>
         </div>
-        {#if pdeltaRefused}<p class="adv-refused" role="alert" data-testid="pdelta-refused">{pdeltaRefused}</p>{:else}<PDeltaCertificate result={resultsStore.pdeltaResult3D} />{/if}
-      {/if}
-    </div>
-
-    <!-- ── Mass source: what the dynamic analyses below weigh ── -->
-    <div class="adv-group">
-      <MassSourcePanel report={massReport} />
-    </div>
-
-    <!-- ── 2. Modal ── -->
-    <div class="adv-group modal-group" bind:this={modalGroup}>
-      <div class="adv-row">
         <button class="adv-run-btn" onclick={handleModal} disabled={!hasModel || solving} data-testid="adv-run-modal">{t('pro.adv.modal')}</button>
-        <label class="adv-label">
-          {t('adv.modes')}:
-          <input type="number" class="adv-num" bind:value={numModes} min={1} max={50} />
-        </label>
-        <label class="adv-check"><input type="checkbox" bind:checked={modalAuto} data-testid="modal-auto" /> {t('pro.modalAuto')}</label>
       </div>
+      {#if diaphragmCount > 0}<p class="adv-hint" data-testid="adv-diaphragms">{tp('pro.diaphragmsFromModel', { n: diaphragmCount })}</p>{/if}
       <Hint text={axisNamesIn(t('adv.help.modal'))} />
-      {#each knownIssueResultDisposition(modalResult).messages as message}<div role="alert">{message}</div>{/each}
+      {#each knownIssueResultDisposition(modalResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if modalResult && !knownIssueResultDisposition(modalResult).refused}
+        <div class="adv-results">
         <ModalCertificate result={resultsStore.modalResult3D ?? modalResult} mode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : null} />
         <FiniteSpectrumWarning result={modalResult} />
         <div class="adv-inline">
@@ -1129,108 +759,104 @@
         </div>
         {#if modalConstrained}<div class="adv-hint" data-testid="modal-constrained">{t('pro.modalConstrained')}</div>{/if}
         {#if modalAutoNote}<div class="adv-hint" data-testid="modal-auto-note">{modalAutoNote}</div>{/if}
+        <div bind:this={modalResults}>
+          <ModalResultsTable modes={modalResult.modes} withheld={modalConstrained}
+            activeMode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : undefined}
+            selectMode={(i) => { resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
+        </div>
         <ProRecordVideo testid="modal-record" />
-        <ModalResultsTable modes={modalResult.modes} withheld={modalConstrained}
-          activeMode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : undefined}
-          selectMode={(i) => { resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
+        </div>
       {/if}
     </div>
-
-    <!-- ── 3. Spectral ── -->
+    {:else if view === 'timeHistory'}
     <div class="adv-group">
-      <ProUserSpectra />
-      <div class="adv-row">
-        <button class="adv-run-btn" onclick={handleSpectral} disabled={!hasModel || solving || !modalResult}>{t('pro.spectralTitle')}</button>
-        <label class="adv-label">
-          <select class="adv-sel" bind:value={spectralCombination}>
-            <option value="CQC">CQC</option>
-            <option value="SRSS">SRSS</option>
-          </select>
-        </label>
-        <label class="adv-label">
-          {t('userSpectrum.source')}:
-          <select class="adv-sel" bind:value={spectralSource} data-testid="spectral-source">
-            <option value="code">INPRES-CIRSOC 103</option>
-            {#each modelStore.model.dynamics?.spectra ?? [] as s (s.id)}<option value={String(s.id)}>{s.name}</option>{/each}
-          </select>
-        </label>
-        <label class="adv-label">
-          {t('autoLoad.zone')}:
+      <div class="adv-panel">
+      <div class="adv-form">
+        <label class="adv-label">{t('autoLoad.zone')}:
           <select class="adv-sel" bind:value={seismicZone} data-testid="spectral-zone">
             <option value={1}>1</option><option value={2}>2</option><option value={3}>3</option><option value={4}>4</option>
           </select>
         </label>
-        <label class="adv-label">
-          {t('spectral.site')}:
+        <label class="adv-label">{t('spectral.site')}:
           <select class="adv-sel" bind:value={siteClass} data-testid="spectral-site">
             {#each ['SA', 'SB', 'SC', 'SD', 'SE', 'SF'] as sc (sc)}<option value={sc}>{sc}</option>{/each}
           </select>
         </label>
-        <label class="adv-label">
-          {t('spectral.group')}:
-          <select class="adv-sel" bind:value={destinationGroup}>
-            {#each ['Ao', 'A', 'B', 'C'] as g (g)}<option value={g}>{g} (γr {RISK_FACTOR[g as DestinationGroup]})</option>{/each}
-          </select>
-        </label>
-        <label class="adv-label" title={t('spectral.rHint')}>
-          R:
-          <input type="number" class="adv-num" min="1" step="0.5" bind:value={spectralR} data-testid="spectral-r" />
-        </label>
-        <label class="adv-label" title={t('spectral.xiHint')}>
-          ξ:
-          <input type="number" class="adv-num" min="0" max="0.3" step="0.01" bind:value={spectralXi} data-testid="spectral-xi" />
-        </label>
       </div>
-      <Hint text={t('adv.help.spectral')} />
       <div class="adv-hint" data-testid="spectral-basis">
         {#if isBlocked(codeSpectrum)}
           {te(codeSpectrum.blocked)}
         {:else}
-          {tp('spectral.basis', { ca: codeSpectrum.ca.toFixed(2), cv: codeSpectrum.cv.toFixed(2), t1: codeSpectrum.t1.toFixed(2), t2: codeSpectrum.t2.toFixed(2), t3: codeSpectrum.t3, gr: RISK_FACTOR[destinationGroup], r: spectralR })}
+          {tp('proAnalysis.thSpectrumBasis', { zone: seismicZone, site: siteClass, ca: codeSpectrum.ca.toFixed(2), cv: codeSpectrum.cv.toFixed(2) })}
           {#if fromProject}· {t('spectral.fromProject')}{/if}
         {/if}
       </div>
-      {#if !modalResult}
-        <div class="adv-hint">{t('pro.requiresModal')}</div>
-      {/if}
-      {#each knownIssueResultDisposition(spectralResult).messages as message}<div role="alert">{message}</div>{/each}
-      {#if spectralResult && !knownIssueResultDisposition(spectralResult).refused}
-        <div class="adv-inline" data-testid="spectral-base-shear">
-          Vb: {axisName(0)}={fmtNum(spectralResult.X?.baseShear ?? 0)}, {axisName(1)}={fmtNum(spectralResult.Y?.baseShear ?? 0)} kN ({spectralCombination})
+      </div>
+      <TimeHistoryPanel {buildDynamicInput} disabled={!hasModel || solving || !wasmAvailable} onError={(m) => (solveError = m)}
+        spectrumSa={isBlocked(codeSpectrum) ? null : (T) => spectralOrdinate(T, codeSpectrum as never)} />
+    </div>
+    {:else if view === 'harmonic'}
+    <div class="adv-group">
+      <div class="adv-panel">
+        <div class="adv-form">
+          <label class="adv-label">{t('proAnalysis.fMin')}: <input type="number" class="adv-num" bind:value={harmFMin} min={0.01} max={100} step={0.1} /></label>
+          <label class="adv-label">{t('proAnalysis.fMax')}: <input type="number" class="adv-num" bind:value={harmFMax} min={0.1} max={500} step={1} /></label>
+          <label class="adv-label">{t('adv.points')}: <input type="number" class="adv-num" bind:value={harmNPoints} min={10} max={2000} step={10} /></label>
+          <label class="adv-label">&#x03BE;: <input type="number" class="adv-num" bind:value={harmDamping} min={0} max={1} step={0.01} /></label>
+          <label class="adv-label">{t('adv.direction')}: <select class="adv-sel" bind:value={harmDir}><option value="X">{axisName(0)}</option><option value="Y">{axisName(1)}</option><option value="Z">{axisName(2)}</option></select></label>
+          <label class="adv-label">{t('pro.responseNode')}:
+            <select class="adv-sel" bind:value={harmNodeId}>
+              <option value={null}>{t('pro.autoTopNode')}</option>
+              {#each nodeIds as nid}<option value={nid}>{nid}</option>{/each}
+            </select>
+          </label>
         </div>
-        <SpectralCertificate result={spectralResult.X} label={axisName(0)} />
-        <SpectralCertificate result={spectralResult.Y} label={axisName(1)} />
-        <div class="adv-table-scroll">
-          <table class="adv-table">
-            <thead><tr><th>{t('adv.mode')}</th><th>T (s)</th><th>Sa (g)</th><th>Vb {axisName(0)} (kN)</th><th>Vb {axisName(1)} (kN)</th></tr></thead>
-            <tbody>
-              {#each (spectralResult.X?.perMode ?? []) as pm, i}
-                <tr>
-                  <td class="col-id">{i + 1}</td>
-                  <td class="col-num">{fmtNum(pm.period ?? 0)}</td>
-                  <td class="col-num">{fmtNum((pm.sa ?? 0) / 9.81)}</td>
-                  <td class="col-num">{fmtNum(Math.abs(pm.modalForce ?? 0))}</td>
-                  <td class="col-num">{fmtNum(Math.abs(spectralResult.Y?.perMode?.[i]?.modalForce ?? 0))}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
+        <button class="adv-run-btn" onclick={handleHarmonic} disabled={!hasModel || harmRunning || !wasmAvailable} data-testid="adv-run-harmonic">{harmRunning ? t('pro.solving') : t('pro.runHarmonic')}</button>
+        {#if harmRunning}<span class="adv-hint" data-testid="harmonic-running">{t('proAnalysis.runningInBackground')}</span>{/if}
+      {#if harmError}<div class="adv-error" data-testid="harmonic-error">{localizeEngineText(harmError)}</div>{/if}
+      </div>
+      <Hint text={t('adv.help.harmonic')} />
+      {#each knownIssueResultDisposition(harmResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
+      {#if harmResult && !knownIssueResultDisposition(harmResult).refused}
+        <div class="adv-inline" data-testid="harmonic-summary">
+          {#if harmResult.peakAmplitude != null}{t('pro.peakAmplitude')}: {formatAmplitudeMm(harmResult.peakAmplitude)} mm{/if}
+          {#if harmResult.peakFrequency != null} — {t('proAnalysis.peakSampledFrequency')}: {fmtNum(harmResult.peakFrequency)} Hz{/if}
+          {#if harmonicElapsed != null} — {harmonicElapsed >= 1000 ? (harmonicElapsed / 1000).toFixed(2) + ' s' : harmonicElapsed.toFixed(0) + ' ms'} (WASM){/if}
         </div>
+        <HarmonicCertificate result={harmResult} />
+        {#if harmResult.responsePoints?.length}
+          <details>
+            <summary class="adv-steps-toggle">{t('pro.frfCurve')}</summary>
+            <div class="adv-frf-table">
+              <table class="adv-table">
+                <thead><tr><th>f (Hz)</th><th>|H| (m/kN)</th></tr></thead>
+                <tbody>
+                  {#each harmResult.responsePoints.filter((_: any, i: number) => i % Math.max(1, Math.floor(harmResult.responsePoints.length / 20)) === 0) as pt}
+                    <tr><td class="col-num">{fmtNum(pt.frequency)}</td><td class="col-num">{pt.amplitude.toExponential(3)}</td></tr>
+                  {/each}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        {/if}
       {/if}
     </div>
-
-    <!-- ── 4. Buckling ── -->
+    {:else if view === 'buckling'}
     <div class="adv-group">
-      <div class="adv-row">
-        <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving}>{t('pro.adv.buckling')}</button>
-        <label class="adv-label">
-          {t('adv.modes')}:
-          <input type="number" class="adv-num" bind:value={numBucklingModes} min={1} max={20} />
-        </label>
+      <div class="adv-panel">
+        <div class="adv-form">
+          <label class="adv-label">
+            {t('adv.modes')}:
+            <input type="number" class="adv-num" bind:value={numBucklingModes} min={1} max={20} />
+          </label>
+          {@render loadPicker('buckling')}
+        </div>
+        <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
       </div>
       <Hint text={t('adv.help.buckling')} />
-      {#each knownIssueResultDisposition(bucklingResult).messages as message}<div role="alert">{message}</div>{/each}
+      {#each knownIssueResultDisposition(bucklingResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if bucklingResult && !knownIssueResultDisposition(bucklingResult).refused}
+        {@render ranWithLine('buckling')}
         {#if bucklingElapsed != null}
           <div class="adv-inline">{bucklingElapsed >= 1000 ? (bucklingElapsed / 1000).toFixed(2) + ' s' : bucklingElapsed.toFixed(0) + ' ms'}{#if wasmAvailable} (WASM){/if}</div>
         {/if}
@@ -1252,439 +878,114 @@
         <BucklingCertificate certificate={bucklingResult.certificate} />
       {/if}
     </div>
-
-    <!-- ── 5. Time History ── -->
-      <!--
-        One analysis at a time, chosen from a strip.
-        ───────────────────────────────────────────
-        Seventeen collapsibles in one column — time history, harmonic,
-        non-linear, arc length, displacement control, imperfections, Winkler,
-        SSI, contact, staged construction, creep, cables, 3D influence lines,
-        model reduction, multi-case, the section analyser and constrained
-        modes. Each carries a form and most carry a results table, so finding
-        one meant scrolling a list of seventeen titles, and opening two put
-        their forms far enough apart that neither could be compared with the
-        other anyway.
-
-        Same treatment as the Results and Loads panels, and the same reasoning
-        as Basic's Advanced: these are not seventeen things to configure at
-        once, they are seventeen answers to "which analysis am I setting up".
-      -->
-      <div class="adv-picker">
-        {#each ADV_VIEWS as v (v.id)}
-          <button
-            class="adv-chip"
-            class:on={advView === v.id}
-            onclick={() => (advView = advView === v.id ? null : v.id)}
-            data-testid="adv-chip-{v.id}"
-          >{v.label}</button>
-        {/each}
-      </div>
-
-      {#if advView === 'moving'}
-        <ProMovingLoadsPanel disabled={!hasModel || !wasmAvailable} />
-      {/if}
-
-      {#if advView === 'timehistory'}
-        <TimeHistoryPanel {buildDynamicInput} disabled={!hasModel || solving || !wasmAvailable} onError={(m) => (solveError = m)}
-          spectrumSa={isBlocked(codeSpectrum) ? null : (T) => spectralOrdinate(T, codeSpectrum as never)} />
-      {/if}
-
-    <!-- ── 6b. Harmonic Response ── -->
-      {#if advView === 'harmonic'}
+    {:else if view === 'secondOrder'}
+    <div class="adv-group">
       <div class="adv-panel">
         <div class="adv-form">
-          <label class="adv-label">f min (Hz): <input type="number" class="adv-num" bind:value={harmFMin} min={0.01} max={100} step={0.1} /></label>
-          <label class="adv-label">f max (Hz): <input type="number" class="adv-num" bind:value={harmFMax} min={0.1} max={500} step={1} /></label>
-          <label class="adv-label">{t('adv.points')}: <input type="number" class="adv-num" bind:value={harmNPoints} min={10} max={2000} step={10} /></label>
-          <label class="adv-label">&#x03BE;: <input type="number" class="adv-num" bind:value={harmDamping} min={0} max={1} step={0.01} /></label>
-          <label class="adv-label">{t('adv.direction')}: <select class="adv-sel" bind:value={harmDir}><option value="X">{axisName(0)}</option><option value="Y">{axisName(1)}</option><option value="Z">{axisName(2)}</option></select></label>
-          <!-- The sweep is read at ONE node: without it the engine has nothing to report. -->
-          <label class="adv-label">{t('pro.responseNode')}:
-            <select class="adv-sel" bind:value={harmNodeId}>
-              <option value={null}>{t('pro.autoTopNode')}</option>
-              {#each nodeIds as nid}<option value={nid}>{nid}</option>{/each}
+          <label class="adv-label">{t('proAnalysis.method')}:
+            <select class="adv-sel" bind:value={soMethod} data-testid="so-method">
+              <option value="pdelta">P-Δ</option>
+              <option value="corotational">{t('proAnalysis.largeDisplacements')}</option>
             </select>
           </label>
-        </div>
-        <button class="adv-run-btn" onclick={handleHarmonic} disabled={!hasModel || solving || !wasmAvailable} data-testid="adv-run-harmonic">{solving ? t('pro.solving') : t('pro.runHarmonic')}</button>
-      </div>
-      <Hint text={t('adv.help.harmonic')} />
-      {#each knownIssueResultDisposition(harmResult).messages as message}<div role="alert">{message}</div>{/each}
-      {#if harmResult && !knownIssueResultDisposition(harmResult).refused}
-        <div class="adv-inline">
-          {#if harmResult.peakAmplitude != null}{t('pro.peakAmplitude')}: {fmtNum(harmResult.peakAmplitude)} m{/if}
-          {#if harmResult.peakFrequency != null} — f_res={fmtNum(harmResult.peakFrequency)} Hz{/if}
-          {#if harmonicElapsed != null} — {harmonicElapsed >= 1000 ? (harmonicElapsed / 1000).toFixed(2) + ' s' : harmonicElapsed.toFixed(0) + ' ms'} (WASM){/if}
-        </div>
-        <HarmonicCertificate result={harmResult} />
-        {#if harmResult.responsePoints?.length}
-          <details>
-            <summary class="adv-steps-toggle">{t('pro.frfCurve')}</summary>
-            <div class="adv-frf-table">
-              <table class="adv-table">
-                <thead><tr><th>f (Hz)</th><th>|H| (m/kN)</th></tr></thead>
-                <tbody>
-                  {#each harmResult.responsePoints.filter((_: any, i: number) => i % Math.max(1, Math.floor(harmResult.responsePoints.length / 20)) === 0) as pt}
-                    <tr><td class="col-num">{fmtNum(pt.frequency)}</td><td class="col-num">{pt.amplitude.toExponential(3)}</td></tr>
-                  {/each}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        {/if}
-      {/if}
-      {/if}
-
-    <!-- ── 7. Nonlinear ── -->
-      {#if advView === 'nolineal'}
-      <div class="adv-panel">
-        <div class="adv-form">
-          <label class="adv-label">{t('adv.type')}: <select class="adv-sel" bind:value={nlType}><option value="pushover">Pushover</option><option value="corotational">{t('adv.nl.corotational')}</option></select></label>
-          {#if nlType === 'pushover'}
-            <label class="adv-label">{t('pro.maxHinges')}: <input type="number" class="adv-num adv-num-wide" bind:value={nlMaxHinges} min={1} max={200} /></label>
-            <label class="adv-label">{t('pushover.pattern')}:
-              <select class="adv-sel" bind:value={pushPattern} data-testid="push-pattern">
-                <option value="loads">{t('pushover.pattern.loads')}</option>
-                <option value="case">{t('pushover.pattern.case')}</option>
-                <option value="uniform">{t('pushover.pattern.uniform')}</option>
-                <option value="triangular">{t('pushover.pattern.triangular')}</option>
-                <option value="modal">{t('pushover.pattern.modal')}</option>
-              </select>
-            </label>
-            {#if pushPattern === 'case'}
-              <select class="adv-sel" bind:value={pushCase}>{#each modelStore.model.loadCases as c (c.id)}<option value={c.id}>{caseNameShown(c)}</option>{/each}</select>
-            {:else if pushPattern !== 'loads'}
-              <select class="adv-sel" bind:value={pushDir} data-testid="push-dir"><option value="X">{signedModelName(0, 1)}</option><option value="Y">{signedModelName(1, 1)}</option></select>
-            {/if}
-            <label class="adv-label">{t('pushover.target')}:
-              <select class="adv-sel" bind:value={pushTargetKind} data-testid="push-target-kind">
-                <option value="none">{t('pushover.target.none')}</option>
-                <option value="shear">{t('pushover.target.shear')}</option>
-                <option value="displacement">{t('pushover.target.displacement')}</option>
-              </select>
-            </label>
-            {#if pushTargetKind !== 'none'}<QuantityInput cls="adv-num adv-num-wide" bind:value={pushTarget} quantity={pushTargetKind === 'shear' ? 'force' : 'displacement'} testid="push-target" />{/if}
-            {#if pushPattern !== 'loads' && pushPattern !== 'case'}<Hint text={t('pushover.patternHint')} />{/if}
-          {:else}
+          {@render loadPicker('secondOrder')}
+          {#if soMethod === 'corotational'}
             <label class="adv-label">{t('adv.maxIter')}: <input type="number" class="adv-num" bind:value={nlMaxIter} min={1} max={500} /></label>
-            <label class="adv-label">Tol: <input type="number" class="adv-num adv-num-wide" bind:value={nlTol} min={1e-12} max={1} step={1e-6} /></label>
-            <label class="adv-label">Incr: <input type="number" class="adv-num" bind:value={nlIncrements} min={1} max={200} /></label>
+            <label class="adv-label">{t('pro.tolerance')}: <input type="number" class="adv-num adv-num-wide" bind:value={nlTol} min={1e-12} max={1} step={1e-6} /></label>
+            <label class="adv-label">{t('adv.increments')}: <input type="number" class="adv-num" bind:value={nlIncrements} min={1} max={200} /></label>
           {/if}
         </div>
-        <button class="adv-run-btn" onclick={handleNonlinear} disabled={!hasModel || solving || !wasmAvailable}>{t('pro.run')}</button>
+        <div class="adv-form">
+          <label class="adv-check"><input type="checkbox" bind:checked={imperfOn} data-testid="so-imperfections" /> {t('pro.imperfectionsTitle')}</label>
+          {#if imperfOn}
+            <label class="adv-label">{t('pro.imperfRatio')}: <input type="number" class="adv-num adv-num-wide" bind:value={imperfRatio} min={0.0001} max={0.1} step={0.0005} /></label>
+            <label class="adv-label">{t('adv.direction')}: <select class="adv-sel" bind:value={imperfDir}><option value="X">{signedModelName(0, 1)}</option><option value="Y">{signedModelName(1, 1)}</option></select></label>
+          {/if}
+        </div>
+        <button class="adv-run-btn" onclick={handleSecondOrder} disabled={!hasModel || solving || !wasmAvailable || !!sourceIssue('secondOrder')} data-testid="adv-run-second-order">{t('pro.run')}</button>
       </div>
-      <Hint text={t('adv.help.nonlinear')} />
-      {#each knownIssueResultDisposition(nlResult).messages as message}<div role="alert">{message}</div>{/each}
+      <Hint text={t(soMethod === 'pdelta' ? 'proAnalysis.pdeltaHelp' : 'proAnalysis.corotHelp')} />
+      <p class="adv-hint" data-testid="so-solve-rule">
+        {t('proAnalysis.secondOrderRule')}
+        <button class="adv-link" onclick={() => proNav.showTab('specifications')} data-testid="so-open-rule">{t('proAnalysis.secondOrderRuleOpen')}</button>
+      </p>
+      {#if pdeltaResult || nlCorot}{@render ranWithLine('secondOrder')}{/if}
+      {#each knownIssueResultDisposition(pdeltaResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
+      {#if pdeltaResult && !knownIssueResultDisposition(pdeltaResult).refused}
+        <div class="adv-inline" data-testid="pdelta-summary">
+          {pdeltaResult.converged ? t('pro.converged') : t('pro.notConverged')} — {pdeltaResult.iterations} {t('pro.iterationsAbbr')}
+          — {pdeltaResult.stable ? t('advanced.stable') : t('advanced.unstable')}
+          — B2 = {formatPDeltaFactor(pdeltaResult.b2)}
+          {#if pdeltaElapsed != null} — {pdeltaElapsed >= 1000 ? (pdeltaElapsed / 1000).toFixed(2) + ' s' : pdeltaElapsed.toFixed(0) + ' ms'}{/if}
+        </div>
+        {#if pdeltaRefused}<p class="adv-refused" role="alert" data-testid="pdelta-refused">{pdeltaRefused}</p>{:else}<PDeltaCertificate result={resultsStore.pdeltaResult3D} />{/if}
+      {/if}
+      {#each knownIssueResultDisposition(nlCorot).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
+      {#if nlCorot && !knownIssueResultDisposition(nlCorot).refused}
+        <div class="adv-inline" data-testid="corot-summary">
+          {#if corotOutcome?.kind === 'converged'}{t('pro.converged')}{/if}
+          {#if nlCorot.steps != null} — {nlCorot.steps.length} {t('pro.steps')}{/if}
+          {#if corotDisplacements.length} — δmax={fmtNum(Math.max(...corotDisplacements.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))))} m{/if}
+        </div>
+        {#if corotOutcome?.kind === 'notConverged'}
+          <p class="adv-refused" role="alert" data-testid="nl-not-converged">{tp('pro.corotNotConverged', { pct: convergedPercent(corotOutcome.loadFactor) })}</p>
+        {/if}
+      {/if}
+    </div>
+    {:else if view === 'pushover'}
+    <div class="adv-group">
+      <div class="adv-panel">
+        <div class="adv-form">
+          <label class="adv-label">{t('pro.maxHinges')}: <input type="number" class="adv-num adv-num-wide" bind:value={nlMaxHinges} min={1} max={200} /></label>
+          <label class="adv-label">{t('pushover.pattern')}:
+            <select class="adv-sel" bind:value={pushPattern} data-testid="push-pattern">
+              <option value="loads">{t('proAnalysis.pushLoads')}</option>
+              <option value="uniform">{t('pushover.pattern.uniform')}</option>
+              <option value="triangular">{t('pushover.pattern.triangular')}</option>
+              <option value="modal">{t('pushover.pattern.modal')}</option>
+            </select>
+          </label>
+          {#if pushPattern === 'loads'}
+            {@render loadPicker('pushover')}
+          {:else}
+            <select class="adv-sel" bind:value={pushDir} data-testid="push-dir"><option value="X">{signedModelName(0, 1)}</option><option value="Y">{signedModelName(1, 1)}</option></select>
+          {/if}
+          <label class="adv-label">{t('pushover.target')}:
+            <select class="adv-sel" bind:value={pushTargetKind} data-testid="push-target-kind">
+              <option value="none">{t('pushover.target.none')}</option>
+              <option value="shear">{t('pushover.target.shear')}</option>
+              <option value="displacement">{t('pushover.target.displacement')}</option>
+            </select>
+          </label>
+          {#if pushTargetKind !== 'none'}<QuantityInput cls="adv-num adv-num-wide" bind:value={pushTarget} quantity={pushTargetKind === 'shear' ? 'force' : 'displacement'} testid="push-target" />{/if}
+          {#if pushPattern !== 'loads'}<Hint text={t('pushover.patternHint')} />{/if}
+        </div>
+        <button class="adv-run-btn" onclick={handlePushover} disabled={!hasModel || solving || !wasmAvailable || (pushPattern === 'loads' && !!sourceIssue('pushover'))} data-testid="adv-run-pushover">{t('pro.run')}</button>
+      </div>
+      <Hint text={t('proAnalysis.pushoverHelp')} />
+      {#each knownIssueResultDisposition(nlResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if nlResult && !knownIssueResultDisposition(nlResult).refused}
-        <!--
-          Each of the three runs returns a different result type, and the panel
-          read fields none of them has (`loadFactor`, `numHinges`), so a
-          successful pushover displayed a blank line. Pushover reports its
-          collapse factor and its hinges; the incremental solvers report the
-          path they walked. `converged` only exists on the incremental
-          results (CorotationalResult3D / FiberNonlinearResult3D) — pushover's
-          PlasticResult3D has no such notion, so the guard hides it there.
-        -->
-        <div class="adv-inline">
+        {@render ranWithLine('pushover')}
+        <div class="adv-inline" data-testid="pushover-summary">
           {#if nlResult.collapseFactor != null}λ_c={fmtNum(nlResult.collapseFactor)}{/if}
           {#if nlResult.hinges != null} — {nlResult.hinges.length} {t('pro.hinges')}{/if}
           {#if nlResult.isMechanism != null} — {nlResult.isMechanism ? t('pro.mechanism') : t('pro.stable')}{/if}
-          {#if nlOutcome?.kind === 'converged'} — {t('pro.converged')}{/if}
           {#if nlResult.steps != null} — {nlResult.steps.length} {t('pro.steps')}{/if}
-          {#if nlType === 'pushover' && nlAssumed.length > 0}<div class="adv-hint" data-testid="pushover-assumed">{tp('pro.pushoverAssumed', { names: nlAssumed.join(', ') })}</div>{/if}
-          {#if nlDisplacements.length}
-            — δmax={fmtNum(Math.max(...nlDisplacements.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))))} m
-          {/if}
+          {#if nlDisplacements.length} — δmax={fmtNum(Math.max(...nlDisplacements.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))))} m{/if}
+          {#if nlAssumed.length > 0}<div class="adv-hint" data-testid="pushover-assumed">{tp('pro.pushoverAssumed', { names: nlAssumed.join(', ') })}</div>{/if}
         </div>
-        {#if nlOutcome?.kind === 'notConverged'}
-          <p class="adv-refused" role="alert" data-testid="nl-not-converged">{tp('pro.corotNotConverged', { pct: convergedPercent(nlOutcome.loadFactor) })}</p>
-        {/if}
-        {#if nlType === 'pushover' && nlResult.steps?.length}
+        {#if nlResult.steps?.length}
           <PushoverView result={nlResult} modelVersion={nlVersion} target={pushTargetKind === 'none' ? null : { kind: pushTargetKind, value: pushTarget }} />
         {/if}
       {/if}
-      {/if}
-
-    <!-- ── 7d. Imperfections ── -->
-      {#if advView === 'imperfections'}
-      <div class="adv-panel">
-        <div class="adv-form">
-          <label class="adv-label">{t('pro.imperfRatio')}: <input type="number" class="adv-num adv-num-wide" bind:value={imperfRatio} min={0.0001} max={0.1} step={0.0005} /></label>
-          <label class="adv-label">{t('adv.direction')}: <select class="adv-sel" bind:value={imperfDir}><option value="X">{signedModelName(0, 1)}</option><option value="Y">{signedModelName(1, 1)}</option></select></label>
-        </div>
-        <button class="adv-run-btn" onclick={handleImperfections} disabled={!hasModel || solving || !wasmAvailable}>{solving ? t('pro.solving') : t('pro.runImperfections')}</button>
-      </div>
-      <Hint text={t('adv.help.imperfections')} />
-      {#each knownIssueResultDisposition(imperfResult).messages as message}<div role="alert">{message}</div>{/each}
-      {#if imperfResult && !knownIssueResultDisposition(imperfResult).refused}
-        <div class="adv-inline">
-          <!-- The engine returns the solved model, not a summary of the
-               imperfection: report the drift it actually produced. -->
-          {#if imperfResult.displacements?.length}
-            δmax={fmtNum(Math.max(...imperfResult.displacements.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))))} m
-            — {imperfResult.displacements.length} {t('pro.nodes')}
-          {/if}
-        </div>
-      {/if}
-      {/if}
-
-    <!-- ─── Divider: special modelling ─── -->
-    <div class="adv-divider">{t('adv.specialModelling')}</div>
-
-    <!-- ── 8. Winkler Foundation ── -->
-      {#if advView === 't'}
-      <div class="adv-panel">
-        <p class="adv-hint" data-testid="adv-experimental">{t('adv.experimentalHint')}</p>
-        <div class="adv-form">
-          <label class="adv-label">{t('pro.element')}:
-            <select class="adv-sel" bind:value={winklerElementId}>
-              <option value={null}>--</option>
-              {#each elementIds as eid}<option value={eid}>{eid}</option>{/each}
-            </select>
-          </label>
-          <label class="adv-label" title={t('adv.winklerAxes')}>ky: <QuantityInput cls="adv-num" bind:value={winklerKy} quantity="areaLoad" min={0} /></label>
-          <label class="adv-label" title={t('adv.winklerAxes')}>kz: <QuantityInput cls="adv-num" bind:value={winklerKz} quantity="areaLoad" min={0} /></label>
-          <span class="adv-hint">{t('adv.winklerAxes')}</span>
-          <button class="adv-btn-sm" onclick={addWinklerSpring} disabled={winklerElementId == null}>+</button>
-        </div>
-        {#if winklerSprings.length > 0}
-          <table class="adv-table">
-            <thead><tr><th>{t('adv.member')}</th><th>ky ({unitQ('areaLoad')})</th><th>kz ({unitQ('areaLoad')})</th><th></th></tr></thead>
-            <tbody>
-              {#each winklerSprings as s, i}
-                <tr>
-                  <td class="col-id">{s.elementId}</td>
-                  <td class="col-num">{fmtQ(s.ky, 'areaLoad')}</td>
-                  <td class="col-num">{fmtQ(s.kz, 'areaLoad')}</td>
-                  <td><button class="adv-rm" onclick={() => removeWinklerSpring(i)}>x</button></td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {/if}
-        <button class="adv-run-btn" onclick={handleWinkler} disabled={!hasModel || solving || !wasmAvailable || winklerSprings.length === 0}>{solving ? t('pro.solving') : t('pro.solveWinkler')}</button>
-      </div>
-      <Hint text={t('adv.help.winkler')} />
-      {#each knownIssueResultDisposition(winklerResult).messages as message}<div role="alert">{message}</div>{/each}
-      {#if winklerResult && !knownIssueResultDisposition(winklerResult).refused}
-        <div class="adv-result-title">{t('pro.resultWinkler')}</div>
-        <!-- Winkler is a linear solve on a modified stiffness: it returns the
-             results themselves, with no iteration count to report. The panel
-             claimed "Convergence: No — Iterations: ?" on every successful run. -->
-        <div class="adv-inline">
-          {#if winklerResult.displacements?.length}
-            <span>{t('pro.maxDisp')}: {fmtNum(Math.max(...winklerResult.displacements.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))))} m</span>
-            — <span>{winklerResult.reactions?.length ?? 0} {t('results.reactions')}</span>
-          {/if}
-        </div>
-      {/if}
-      {/if}
-
-    <!-- ── 9. SSI ── -->
-      {#if advView === 'ssi'}
-      <div class="adv-panel">
-        <p class="adv-hint" data-testid="adv-experimental">{t('adv.experimentalHint')}</p>
-        <div class="adv-form">
-          <label class="adv-label">{t('pro.ssiNode')}:
-            <select class="adv-sel" bind:value={ssiNodeId}>
-              <option value={null}>--</option>
-              {#each nodeIds as nid}<option value={nid}>{nid}</option>{/each}
-            </select>
-          </label>
-          <label class="adv-label">{t('adv.direction')}: <select class="adv-sel" bind:value={ssiDirection}><option value="Y">{axisName(1)}</option><option value="Z">{axisName(2)}</option></select></label>
-          <label class="adv-label">{t('pro.ssiCurve')}:
-            <select class="adv-sel" bind:value={ssiCurveType}>
-              <option value="softClay">{t('pro.softClay')}</option>
-              <option value="stiffClay">{t('pro.stiffClay')}</option>
-              <option value="sand">{t('pro.sand')}</option>
-            </select>
-          </label>
-        </div>
-        {#if ssiCurveType === 'softClay' || ssiCurveType === 'stiffClay'}
-          <div class="adv-form">
-            <label class="adv-label">su: <QuantityInput cls="adv-num" bind:value={ssiSu} quantity="areaLoad" min={0} /></label>
-            <label class="adv-label">&#947;: <QuantityInput cls="adv-num" bind:value={ssiGamma} quantity="density" min={0} /></label>
-            <label class="adv-label">d: <QuantityInput cls="adv-num" bind:value={ssiDiameter} quantity="length" min={0.1} /></label>
-            <label class="adv-label">{t('adv.ssiDepth')}: <QuantityInput cls="adv-num" bind:value={ssiDepth} quantity="length" min={0} /></label>
-            <!-- Matlock/Reese both key the curve on ε50; it has no default in
-                 the engine, so the run needs it. -->
-            <label class="adv-label">&#949;50: <input type="number" class="adv-num" bind:value={ssiEps50} min={0.001} max={0.05} step={0.001} /></label>
-            <label class="adv-label">{t('adv.ssiJ')}: <input type="number" class="adv-num" bind:value={ssiJ} min={0.25} max={0.5} step={0.05} /></label>
-          </div>
-        {:else if ssiCurveType === 'sand'}
-          <div class="adv-form">
-            <label class="adv-label">&#966; (deg): <input type="number" class="adv-num" bind:value={ssiPhi} min={25} max={40} step={1} /></label>
-            <label class="adv-label">{t('adv.ssiLoading')}:
-              <select class="adv-sel" bind:value={ssiLoading}>
-                <option value="static">{t('adv.ssiStatic')}</option>
-                <option value="cyclic">{t('adv.ssiCyclic')}</option>
-              </select>
-            </label>
-            <label class="adv-label">&#947;: <QuantityInput cls="adv-num" bind:value={ssiGamma} quantity="density" min={0} /></label>
-            <label class="adv-label">d: <QuantityInput cls="adv-num" bind:value={ssiDiameter} quantity="length" min={0.1} /></label>
-            <label class="adv-label">{t('adv.ssiDepth')}: <QuantityInput cls="adv-num" bind:value={ssiDepth} quantity="length" min={0} /></label>
-          </div>
-        {/if}
-        <div class="adv-form">
-          <label class="adv-label">{t('adv.ssiTribLength')}: <QuantityInput cls="adv-num" bind:value={ssiTribLength} quantity="length" min={0.1} /></label>
-          <button class="adv-btn-sm" onclick={addSsiSpring} disabled={ssiNodeId == null}>{t('pro.addSpring')}</button>
-        </div>
-        {#if ssiSprings.length > 0}
-          <table class="adv-table">
-            <thead><tr><th>{t('adv.node')}</th><th>{t('adv.direction')}</th><th>{t('adv.curve')}</th><th>L ({unitQ('length')})</th><th></th></tr></thead>
-            <tbody>
-              {#each ssiSprings as s, i}
-                <tr>
-                  <td class="col-id">{s.nodeId}</td>
-                  <td class="col-num">{s.direction}</td>
-                  <td class="col-num">{s.curve.type}</td>
-                  <td class="col-num">{fmtQ(s.tributaryLength, 'length')}</td>
-                  <td><button class="adv-rm" onclick={() => removeSsiSpring(i)}>x</button></td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {/if}
-        <div class="adv-form">
-          <label class="adv-label">{t('pro.maxIter')}: <input type="number" class="adv-num" bind:value={ssiMaxIter} min={1} max={500} /></label>
-          <label class="adv-label">{t('pro.tolerance')}: <input type="number" class="adv-num" bind:value={ssiTolerance} min={1e-8} step={1e-5} /></label>
-        </div>
-        <button class="adv-run-btn" onclick={handleSSI} disabled={!hasModel || solving || !wasmAvailable || ssiSprings.length === 0}>{solving ? t('pro.solving') : t('pro.solveSsi')}</button>
-      </div>
-      <Hint text={t('adv.help.ssi')} />
-      {#each knownIssueResultDisposition(ssiResult).messages as message}<div role="alert">{message}</div>{/each}
-      {#if ssiResult && !knownIssueResultDisposition(ssiResult).refused}
-        <div class="adv-result-title">{t('pro.resultSsi')}</div>
-        <div class="adv-inline">
-          <span>{t('pro.convergence')}: {ssiResult.converged ? t('pro.yes') : t('pro.no')}</span> — <span>{t('pro.iterations')}: {ssiResult.iterations ?? '?'}</span>
-          <!-- `SSIResult3D` has no maxDisplacement of its own; the
-               displacements nest under `.results`. -->
-          {#if ssiResult.results?.displacements?.length} — <span>{t('pro.maxDisp')}: {fmtNum(Math.max(...ssiResult.results.displacements.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))))} m</span>{/if}
-        </div>
-      {/if}
-      {/if}
-
-    <!-- ── 11. Staged Construction ── -->
-      {#if advView === 't9'}
-      <div class="adv-panel">
-        <p class="adv-hint" data-testid="staged-engine-note">{t('adv.stagedNote')}</p>
-        <button class="adv-btn-sm" onclick={addStage}>{t('pro.addStage')}</button>
-        {#if siteData().phases.length}<button class="adv-btn-sm" onclick={() => (stages = stagesForAnalysis())} data-testid="stages-from-phases">{t('site.ui.stagesFromPhases')}</button>{/if}
-        {#each stages as stage, i}
-          <div class="adv-stage-card">
-            <div class="adv-stage-header">
-              <input type="text" class="adv-stage-name" bind:value={stage.name} />
-              <button class="adv-rm" onclick={() => removeStage(i)}>x</button>
-            </div>
-            <div class="adv-form">
-              <label class="adv-label">{t('pro.addElemIds')} <input type="text" class="adv-text" value={stage.elementsAdded.join(',')} oninput={(e) => { stage.elementsAdded = (e.target as HTMLInputElement).value.split(',').map(Number).filter(n => !isNaN(n) && n > 0); stages = [...stages]; }} /></label>
-            </div>
-            <!--
-              Shells get their own rows, and only when the model has them: a
-              field for something that does not exist reads as a feature that
-              is broken. They are listed separately from members because the
-              ids are separate — a plate and a member may share a number.
-            -->
-            {#if plateIds.length}
-              <div class="adv-form">
-                <label class="adv-label">{t('pro.addPlateIds')} <input type="text" class="adv-text" value={stage.platesAdded.join(',')} oninput={(e) => { stage.platesAdded = (e.target as HTMLInputElement).value.split(',').map(Number).filter(n => !isNaN(n) && n > 0); stages = [...stages]; }} /></label>
-              </div>
-            {/if}
-            {#if quadIds.length}
-              <div class="adv-form">
-                <label class="adv-label">{t('pro.addQuadIds')} <input type="text" class="adv-text" value={stage.quadsAdded.join(',')} oninput={(e) => { stage.quadsAdded = (e.target as HTMLInputElement).value.split(',').map(Number).filter(n => !isNaN(n) && n > 0); stages = [...stages]; }} /></label>
-              </div>
-            {/if}
-            {#if plateIds.length}
-              <div class="adv-form">
-                <label class="adv-label">{t('pro.removePlateIds')} <input type="text" class="adv-text" value={stage.platesRemoved.join(',')} oninput={(e) => { stage.platesRemoved = (e.target as HTMLInputElement).value.split(',').map(Number).filter(n => !isNaN(n) && n > 0); stages = [...stages]; }} /></label>
-              </div>
-            {/if}
-            {#if quadIds.length}
-              <div class="adv-form">
-                <label class="adv-label">{t('pro.removeQuadIds')} <input type="text" class="adv-text" value={stage.quadsRemoved.join(',')} oninput={(e) => { stage.quadsRemoved = (e.target as HTMLInputElement).value.split(',').map(Number).filter(n => !isNaN(n) && n > 0); stages = [...stages]; }} /></label>
-              </div>
-            {/if}
-            <div class="adv-form">
-              <label class="adv-label">{t('pro.removeElemIds')} <input type="text" class="adv-text" value={stage.elementsRemoved.join(',')} oninput={(e) => { stage.elementsRemoved = (e.target as HTMLInputElement).value.split(',').map(Number).filter(n => !isNaN(n) && n > 0); stages = [...stages]; }} /></label>
-            </div>
-            <div class="adv-form">
-              <span class="adv-label">{t('adv.stageCases')}:
-                {#each modelStore.model.loadCases as lc (lc.id)}
-                  <label class="adv-check"><input type="checkbox" checked={stage.caseIds.includes(lc.id)}
-                    onchange={(e) => { const on = (e.target as HTMLInputElement).checked; stage.caseIds = on ? [...stage.caseIds, lc.id] : stage.caseIds.filter((c) => c !== lc.id); stages = [...stages]; }} /> {caseNameShown(lc)}</label>
-                {/each}
-              </span>
-            </div>
-          </div>
-        {/each}
-        <button class="adv-run-btn" onclick={handleStaged} disabled={!hasModel || solving || !wasmAvailable || stages.length === 0}>{solving ? t('pro.solving') : t('pro.solveStaged')}</button>
-      </div>
-      <Hint text={t('adv.help.staged')} />
-      {#each knownIssueResultDisposition(stagedResult).messages as message}<div role="alert">{message}</div>{/each}
-      {#if stagedResult && !knownIssueResultDisposition(stagedResult).refused}
-        <div class="adv-result-title">{t('pro.resultStaged')}</div>
-        <div class="adv-inline">
-          {#if stagedResult.stages}
-            <!-- `StageResult3D` is { stageName, stageIndex, results } — it has
-                 no `converged`, so every stage used to render a bare
-                 "solved". The per-stage peaks live under `.results`. -->
-            {#each stagedResult.stages as sr, i}
-              <div>{t('pro.stageN').replace('{n}', String(i + 1))}: {sr.stageName}{#if sr.results?.displacements?.length} — δmax={fmtNum(Math.max(...sr.results.displacements.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))))} m{/if}</div>
-            {/each}
-          {/if}
-          <!-- The finished model's peaks live under `finalResults`; there is
-               no `totalDisplacement`. -->
-          {#if stagedResult.finalResults?.displacements?.length} <span>{t('pro.totalMaxDisp')}: {fmtNum(Math.max(...stagedResult.finalResults.displacements.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))))} m</span>{/if}
-        </div>
-      {/if}
-      {/if}
-
-    <!-- ── 12. Creep & Shrinkage ── -->
-      {#if advView === 't10'}
-      <div class="adv-panel">
-        <div class="adv-form">
-          <label class="adv-label">{t('adv.relativeHumidity')}: <input type="number" class="adv-num" bind:value={creepRH} min={20} max={100} step={5} /></label>
-          <label class="adv-label">h0 (mm): <input type="number" class="adv-num" bind:value={creepH0} min={50} max={2000} step={10} /></label>
-        </div>
-        <div class="adv-form">
-          <label class="adv-label">{t('pro.loadingAge')}: <input type="number" class="adv-num" bind:value={creepAge} min={1} max={10000} /></label>
-          <label class="adv-label">{t('pro.cementClass')}: <select class="adv-sel" bind:value={creepCementClass}><option value="R">{t('pro.cementR')}</option><option value="N">{t('pro.cementN')}</option><option value="S">{t('pro.cementS')}</option></select></label>
-        </div>
-        <div class="adv-sub-title">{t('pro.timeSteps')}</div>
-        {#each creepTimeSteps as step, i}
-          <div class="adv-form">
-            <label class="adv-label">{t('pro.timeDays')}: <input type="number" class="adv-num" bind:value={step.time} min={1} /></label>
-            <button class="adv-rm" onclick={() => removeCreepStep(i)}>x</button>
-          </div>
-        {/each}
-        <button class="adv-btn-sm" onclick={addCreepStep}>{t('pro.addStep')}</button>
-        <button class="adv-run-btn" onclick={handleCreep} disabled={!hasModel || solving || !wasmAvailable || creepTimeSteps.length === 0}>{solving ? t('pro.calculating') : t('pro.calcCreep')}</button>
-      </div>
-      <Hint text={t('adv.help.creep')} />
-      {#each knownIssueResultDisposition(creepResult).messages as message}<div role="alert">{message}</div>{/each}
-      {#if creepResult && !knownIssueResultDisposition(creepResult).refused}
-        <div class="adv-result-title">{t('pro.resultCreep')}</div>
-        <!-- Creep is reported PER STEP; there is no single φ on the result. -->
-        {#if creepResult.steps?.length}
-          {@const last = creepResult.steps[creepResult.steps.length - 1]}
-          <div class="adv-inline">
-            t={fmtNum(last.tDays)} d — {t('pro.creepCoeff')}: {fmtNum(last.creepCoefficient)}
-            — {t('pro.shrinkageStrain')}: {last.shrinkageStrain.toExponential(2)}
-            {#if last.results?.displacements?.length}
-              — {t('pro.finalMaxDisp')}: {fmtNum(Math.max(...last.results.displacements.map((d: any) => Math.hypot(d.ux ?? 0, d.uy ?? 0, d.uz ?? 0))))} m
-            {/if}
-          </div>
-        {/if}
-      {/if}
-      {/if}
-
-    <!-- ─── Divider: Herramientas avanzadas ─── -->
-    <div class="adv-divider">{t('pro.advancedTools')}</div>
-
-    <!-- ── 14. Influence Lines 3D ── -->
-      {#if advView === 'influenceline3d'}
+    </div>
+    {:else if view === 'staged'}
+    <div class="adv-group">
+      <ProStagedPanel bind:result={stagedResult} bind:solving disabled={!hasModel || !wasmAvailable}
+        onError={(m) => (solveError = m)} onRan={() => stamp('staged')} />
+    </div>
+    {:else if view === 'influenceLines'}
+    <div class="adv-group">
       <div class="adv-panel">
         <div class="adv-form">
           <label class="adv-label">{t('pro.response')}:
@@ -1695,8 +996,6 @@
               <option value="reaction">R{axisName(2).toLowerCase()}</option>
             </select>
           </label>
-          <!-- Internal forces are read at a point ON a member; a reaction is
-               read AT a support. Different target, different picker. -->
           {#if ilResponse === 'reaction'}
             <label class="adv-label">{t('pro.nodeLabel')}:
               <select class="adv-sel" bind:value={ilNodeId}>
@@ -1743,455 +1042,159 @@
         </details>
       {/if}
       </KnownIssueResult>
-      {/if}
-
-    <!-- ── 17. Section Analyzer ── -->
-      {#if advView === 'sectionanalyzer'}
-      <div class="adv-panel">
-        <div class="adv-form">
-          <label class="adv-label">{t('pro.shape')}:
-            <select class="adv-sel" bind:value={secShape}>
-              <option value="rect">{t('pro.shapeRect')}</option>
-              <option value="circle">{t('pro.shapeCircle')}</option>
-              <option value="I">I / H</option>
-              <option value="L">L</option>
-              <option value="T">T</option>
-              <option value="polygon">{t('pro.shapePolygon')}</option>
-            </select>
-          </label>
-        </div>
-        {#if secShape === 'rect'}
-          <div class="adv-form">
-            <label class="adv-label">b: <QuantityInput cls="adv-num" bind:value={secB} quantity="sectionDim" min={0.01} /></label>
-            <label class="adv-label">h: <QuantityInput cls="adv-num" bind:value={secH} quantity="sectionDim" min={0.01} /></label>
-          </div>
-        {:else if secShape === 'circle'}
-          <div class="adv-form">
-            <label class="adv-label">r: <QuantityInput cls="adv-num" bind:value={secR} quantity="sectionDim" min={0.01} /></label>
-          </div>
-        {:else if secShape === 'I' || secShape === 'T'}
-          <div class="adv-form">
-            <label class="adv-label">h: <QuantityInput cls="adv-num" bind:value={secH} quantity="sectionDim" min={0.01} /></label>
-            <label class="adv-label">bf: <QuantityInput cls="adv-num" bind:value={secBf} quantity="sectionDim" min={0.01} /></label>
-            <label class="adv-label">tw: <QuantityInput cls="adv-num" bind:value={secTw} quantity="sectionDim" min={0.001} /></label>
-            <label class="adv-label">tf: <QuantityInput cls="adv-num" bind:value={secTf} quantity="sectionDim" min={0.001} /></label>
-          </div>
-        {:else if secShape === 'L'}
-          <div class="adv-form">
-            <label class="adv-label">h: <QuantityInput cls="adv-num" bind:value={secH} quantity="sectionDim" min={0.01} /></label>
-            <label class="adv-label">b: <QuantityInput cls="adv-num" bind:value={secB} quantity="sectionDim" min={0.01} /></label>
-            <label class="adv-label">tw: <QuantityInput cls="adv-num" bind:value={secTw} quantity="sectionDim" min={0.001} /></label>
-            <label class="adv-label">tf: <QuantityInput cls="adv-num" bind:value={secTf} quantity="sectionDim" min={0.001} /></label>
-          </div>
-        {:else if secShape === 'polygon'}
-          <div class="adv-form">
-            <label class="adv-label">{t('pro.polygonVertices')}:</label>
-          </div>
-          <textarea class="adv-textarea" bind:value={secPolyText} rows="2" placeholder="0,0; 0.3,0; 0.3,0.5; 0,0.5"></textarea>
-        {/if}
-        <button class="adv-run-btn" onclick={handleSectionAnalysis} disabled={!wasmAvailable}>{t('pro.analyzeSection')}</button>
-      </div>
-      <Hint text={t('adv.help.section')} />
-      {#each knownIssueResultDisposition(secResult).messages as message}<div role="alert">{message}</div>{/each}
-      {#if secResult && !knownIssueResultDisposition(secResult).refused}
-        <!-- The engine names these a / yc / zc / syTop / szRight, not
-             area / centroidY / wy — so area and the centroid never printed. -->
-        <div class="adv-inline">
-          {#if secResult.a != null}A={fmtQ(secResult.a, 'sectionArea')} {unitQ('sectionArea')}{/if}
-          {#if secResult.iy != null} — Iy={fmtQ(secResult.iy, 'sectionInertia')} {unitQ('sectionInertia')}{/if}
-          {#if secResult.iz != null} — Iz={fmtQ(secResult.iz, 'sectionInertia')} {unitQ('sectionInertia')}{/if}
-        </div>
-        <div class="adv-inline" style="font-size: 0.75rem; opacity:0.8">
-          CG: y={fmtQ(secResult.yc ?? 0, 'sectionDim')} {unitQ('sectionDim')}, z={fmtQ(secResult.zc ?? 0, 'sectionDim')} {unitQ('sectionDim')}
-          {#if secResult.j != null} — J={fmtQ(secResult.j, 'sectionInertia')} {unitQ('sectionInertia')}{/if}
-          {#if secResult.syTop != null} — Wy={fmtQ(secResult.syTop, 'sectionModulus')} {unitQ('sectionModulus')}{/if}
-          {#if secResult.szRight != null} — Wz={fmtQ(secResult.szRight, 'sectionModulus')} {unitQ('sectionModulus')}{/if}
-        </div>
-      {/if}
-      {/if}
-
+    </div>
+    {:else if view === 'movingLoads'}
+    <div class="adv-group">
+      <ProMovingLoadsPanel disabled={!hasModel || !wasmAvailable} />
+    </div>
+    {/if}
   </div>
 </div>
 
 <style>
-  /* ── The analysis picker ───────────────────────────────────────────── */
+  /*
+   * One look for every analysis, and for the panels it embeds (time history, staged construction,
+   * load trains): the analyses as one segmented control, what the analysis computes first, its
+   * parameters on one card with the names aligned on the left, one primary Run at the card's foot,
+   * then the results. The rules reach into the embedded panels on purpose (`:global`, under
+   * `.adv-scroll`), so their own copies of these classes read the same.
+   */
+  .adv-tab { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+  .adv-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .adv-results { display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 6px; }
 
   .adv-picker {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.15rem;
-    padding: 0.35rem 0 0.45rem;
-    border-bottom: 1px solid var(--st-hair);
-    margin-bottom: 0.5rem;
-  }
-
-  .adv-chip {
-    background: none;
-    border: 1px solid var(--st-hair);
-    border-radius: var(--st-radius);
-    color: var(--st-text-2);
-    font-family: var(--st-sans);
-    font-size: 0.75rem;
-    padding: 0.18rem 0.45rem;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.12s, color 0.12s, border-color 0.12s;
-  }
-
-  .adv-chip:hover { background: var(--st-surface-3); color: var(--st-text); }
-  .adv-chip.on { color: var(--st-accent); border-color: var(--st-accent); background: var(--st-selected-bg); }
-
-  .adv-tab {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
+    align-self: flex-start;
+    margin: 10px 12px 8px;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 6px;
     overflow: hidden;
   }
-
-  .adv-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
-    background: var(--st-surface);
-    border-bottom: 1px solid var(--st-surface-3);
-    flex-shrink: 0;
-    flex-wrap: wrap;
-  }
-
-  .adv-scroll {
-    flex: 1;
-    overflow-y: auto;
-    min-height: 0;
-  }
-
-  .adv-error {
+  .adv-chip {
     padding: 6px 12px;
-    font-size: 0.75rem;
-    color: var(--st-danger);
-    background: rgba(229, 72, 42, 0.1);
-    flex-shrink: 0;
-  }
-
-  .adv-wasm-warn {
-    font-size: 0.75rem;
-    color: var(--st-warn);
-  }
-
-  .adv-check {
-    font-size: 0.75rem;
+    border: none;
+    border-right: 1px solid var(--st-hair);
+    background: none;
     color: var(--st-text-2);
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    font-family: var(--st-sans);
+    font-size: 0.76rem;
+    white-space: nowrap;
     cursor: pointer;
+    transition: background 0.12s, color 0.12s;
   }
+  .adv-chip:last-child { border-right: none; }
+  .adv-chip:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .adv-chip.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 -2px 0 var(--st-accent); }
+  .adv-chip:focus { outline: none; }
+  .adv-chip:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: -2px; }
 
-  .adv-check input { cursor: pointer; }
+  .adv-limits {
+    margin: 0 12px 8px;
+    padding: 6px 10px 6px 24px;
+    border-left: 2px solid var(--st-warn);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--st-warn) 8%, transparent);
+    color: var(--st-text-2);
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+  .adv-limits li::marker { color: var(--st-warn); }
+  .adv-wasm-warn { margin: 0 12px 6px; font-size: 0.75rem; color: var(--st-warn); }
+  .adv-error { margin: 0 12px 8px; padding: 6px 10px; border-left: 2px solid var(--st-danger); border-radius: 4px; background: color-mix(in srgb, var(--st-danger) 10%, transparent); color: var(--st-text); font-size: 0.75rem; flex-shrink: 0; }
 
-  /* Groups — each analysis type */
-  .adv-group {
+  .adv-group { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 18px; }
+  /* What the analysis computes reads first, above its parameters. */
+  .adv-group > :global([data-hint]) { order: -1; margin: 0; font-size: 0.75rem; font-style: normal; line-height: 1.5; color: var(--st-text-3); }
+
+  .adv-scroll :global(.adv-panel) {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--st-surface-3);
-  }
-
-  .adv-group-details {
-    border-bottom: 1px solid var(--st-surface-3);
-    padding: 6px 12px;
-  }
-
-  .adv-group-details > summary {
-    list-style: none;
-    cursor: pointer;
-  }
-
-  .adv-group-details > summary::-webkit-details-marker { display: none; }
-
-  .adv-group-details > summary::before {
-    content: '▸ ';
-    font-size: 0.75rem;
-    color: var(--st-text-3);
-  }
-
-  .adv-group-details[open] > summary::before {
-    content: '▾ ';
-  }
-
-  .adv-row {
-    display: flex;
-    align-items: center;
     gap: 10px;
-    flex-wrap: wrap;
+    padding: 12px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair);
+    border-radius: 6px;
   }
-
-  .adv-run-btn {
-    padding: 5px 14px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--st-text);
-    background: linear-gradient(135deg, var(--st-surface-3), var(--st-hair-strong));
-    border: 1px solid var(--st-value);
-    border-radius: 4px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .adv-run-btn:hover { background: linear-gradient(135deg, var(--st-info), var(--st-surface-3)); }
-  .adv-run-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-
-  .adv-btn-sm {
-    padding: 3px 10px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--st-text-2);
-    background: var(--st-surface-3);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    cursor: pointer;
-  }
-
-  .adv-btn-sm:hover { color: var(--st-text); border-color: var(--st-text-2); }
-  .adv-btn-sm:disabled { opacity: 0.35; cursor: not-allowed; }
-
-  .adv-title {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--st-text-2);
-    user-select: none;
-  }
-
-  .adv-desc {
-    font-size: 0.75rem;
-    color: var(--st-text-3);
-    font-style: italic;
-  }
-
-  .adv-hint {
-    font-size: 0.75rem;
-    color: var(--st-text-3);
-    font-style: italic;
-  }
-
-
-  .adv-inline {
-    font-size: 0.75rem;
-    color: var(--st-text-2);
-    padding: 2px 0;
-    font-family: monospace;
-  }
-
-  .adv-divider {
-    padding: 6px 12px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--st-text-3);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    background: var(--st-surface);
-    border-bottom: 1px solid var(--st-surface-3);
-  }
-
-  /* Forms */
-  .adv-form {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+  .adv-scroll :global(.adv-form), .adv-scroll :global(.adv-row) { display: flex; flex-direction: column; align-items: stretch; gap: 7px; }
+  /* A field is its name and its control on one line: the names aligned in one column. */
+  .adv-tab .adv-scroll :global(.adv-label) {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
     align-items: center;
-  }
-
-  .adv-label {
+    column-gap: 10px;
     font-size: 0.75rem;
-    color: var(--st-text-3);
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
-  }
-
-  .adv-num {
-    width: 55px;
-    padding: 3px 5px;
-    font-size: 0.75rem;
-    background: var(--st-surface);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
     color: var(--st-text-2);
     text-align: right;
+    white-space: normal;
   }
-
-  .adv-num-wide { width: 70px; }
-
-  .adv-sel {
-    padding: 3px 5px;
-    font-size: 0.75rem;
-    background: var(--st-surface);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    color: var(--st-text-2);
-    cursor: pointer;
-  }
-
-  .adv-text {
-    width: 120px;
-    padding: 3px 5px;
-    font-size: 0.75rem;
-    background: var(--st-surface);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    color: var(--st-text-2);
-  }
-
-  .adv-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 6px 0;
-  }
-
-  .modal-group .adv-inline, .modal-group .adv-hint, .modal-group .adv-label,
-  .modal-group .adv-check, .modal-group .adv-num, .modal-group .adv-run-btn { font-size: 12px; }
-  .modal-group .adv-run-btn, .modal-group .adv-num, .modal-group .adv-check { min-height: 44px; min-width: 44px; box-sizing: border-box; }
-  .modal-group .adv-check { display: flex; align-items: center; }
-  .modal-group .adv-row { flex-wrap: wrap; }
-  .mode-select { min-width: 44px; min-height: 44px; font-size: 12px; cursor: pointer; color: inherit; background: transparent; border: 1px solid var(--st-hair); border-radius: 3px; }
-
-  .adv-table-scroll {
-    max-width: 100%;
-    overflow-x: auto;
-    max-height: 150px;
-    overflow-y: auto;
-  }
-
-  .adv-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.75rem;
-  }
-
-  .adv-table th {
-    padding: 3px 5px;
-    text-align: left;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--st-text-3);
-    text-transform: uppercase;
-    background: var(--st-surface);
-    border-bottom: 1px solid var(--st-surface-3);
-  }
-
-  .adv-table td {
-    padding: 3px 5px;
-    border-bottom: 1px solid var(--st-surface-2);
-    color: var(--st-text-2);
-  }
-
-  .col-id { color: var(--st-text-3); font-family: monospace; text-align: center; }
-  .col-num { font-family: monospace; text-align: right; font-size: 0.75rem; }
-
-  .adv-rm {
-    padding: 2px 6px;
-    font-size: 0.75rem;
-    color: var(--st-accent);
-    background: transparent;
-    border: 1px solid var(--st-accent);
-    border-radius: 3px;
-    cursor: pointer;
-    line-height: 1;
-  }
-
-  .adv-rm:hover { background: rgba(229, 72, 42, 0.15); }
-
-  .adv-accel-area {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .adv-textarea {
-    width: 100%;
-    padding: 4px 6px;
-    font-size: 0.75rem;
-    font-family: monospace;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    color: var(--st-text-2);
-    resize: vertical;
-    min-height: 32px;
-  }
-
-  .adv-textarea::placeholder { color: var(--st-text-3); }
-
-  .adv-steps-toggle {
-    font-size: 0.75rem;
-    color: var(--st-ok);
-    cursor: pointer;
-  }
-
-  .adv-step-line {
-    font-size: 0.75rem;
-    color: var(--st-text-2);
-    padding: 1px 0;
-  }
-
-  .adv-sub-title {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--st-text-2);
-    margin-top: 4px;
-  }
-
-  .adv-stage-card {
-    background: var(--st-surface);
-    border: 1px solid var(--st-surface-3);
+  .adv-tab .adv-scroll :global(.adv-label > *) { justify-self: start; text-align: left; }
+  .adv-tab .adv-scroll :global(.adv-check) { display: flex; align-items: center; gap: 6px; margin-left: calc(8.5rem + 10px); font-size: 0.75rem; color: var(--st-text-2); cursor: pointer; }
+  .adv-tab .adv-scroll :global(:is(.adv-num, .adv-sel)) {
+    min-height: 28px;
+    padding: 3px 8px;
+    background: var(--st-bg);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    padding: 6px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.76rem;
   }
+  .adv-tab .adv-scroll :global(.adv-num) { width: 90px; text-align: right; }
+  .adv-tab .adv-scroll :global(.adv-num-wide) { width: 110px; }
+  .adv-tab .adv-scroll :global(.adv-sel) { max-width: 100%; cursor: pointer; }
+  .adv-tab .adv-scroll :global(:is(.adv-num, .adv-sel):focus-visible) { outline: 2px solid var(--st-interactive); outline-offset: 0; }
 
-  .adv-stage-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .adv-stage-name {
-    flex: 1;
-    padding: 3px 5px;
-    font-size: 0.75rem;
+  .adv-tab .adv-scroll :global(.adv-run-btn) {
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 14px;
+    border: 1px solid var(--st-accent-fill);
+    border-radius: 5px;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
+    font-family: var(--st-sans);
+    font-size: 0.8rem;
     font-weight: 600;
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid var(--st-surface-3);
-    color: var(--st-text-2);
+    cursor: pointer;
   }
+  .adv-tab .adv-scroll :global(.adv-run-btn:hover:not(:disabled)) { filter: brightness(1.08); }
+  .adv-tab .adv-scroll :global(.adv-run-btn:disabled) { background: var(--st-surface-3); border-color: var(--st-hair-strong); color: var(--st-text-3); cursor: not-allowed; }
+  .adv-tab .adv-scroll :global(.adv-link) { align-self: flex-start; margin: 0; padding: 0; border: none; background: none; color: var(--st-interactive); font: inherit; font-size: 0.75rem; text-decoration: none; cursor: pointer; }
+  .adv-tab .adv-scroll :global(.adv-link:hover) { text-decoration: underline; }
 
-  .adv-stage-name:focus { border-color: var(--st-value); outline: none; }
+  .adv-tab .adv-scroll :global(.adv-hint) { margin: 0; font-size: 0.75rem; font-style: normal; line-height: 1.45; color: var(--st-text-3); }
+  .adv-inline {
+    padding: 7px 10px;
+    border-left: 2px solid var(--st-ok);
+    border-radius: 4px;
+    background: var(--st-surface-2);
+    color: var(--st-text);
+    font-family: var(--st-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+  .adv-alert, .adv-refused { margin: 0; padding: 6px 10px; border-left: 2px solid var(--st-warn); border-radius: 4px; background: color-mix(in srgb, var(--st-warn) 8%, transparent); color: var(--st-text); font-size: 0.75rem; line-height: 1.45; }
 
-  .cum-ok { color: var(--st-ok); }
-  .cum-warn { color: var(--st-warn); }
-  .adv-limits { margin: 0 0 6px; padding: 4px 8px 4px 20px; font-size: 0.75rem; color: var(--st-warn); background: var(--st-surface-2); border-radius: 3px; }
+  .adv-table-scroll { max-width: 100%; max-height: 220px; overflow: auto; border: 1px solid var(--st-hair); border-radius: 4px; }
+  .adv-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  .adv-table th { position: sticky; top: 0; padding: 5px 8px; text-align: left; font-family: var(--st-mono); font-size: 0.75rem; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3); background: var(--st-surface); border-bottom: 1px solid var(--st-hair-strong); }
+  .adv-table td { padding: 4px 8px; border-bottom: 1px solid var(--st-hair); color: var(--st-text-2); }
+  .col-id { color: var(--st-text-3); font-family: var(--st-mono); text-align: center; }
+  .col-num { font-family: var(--st-mono); text-align: right; font-size: 0.75rem; }
+  .adv-steps-toggle { font-size: 0.75rem; color: var(--st-interactive); cursor: pointer; }
   .adv-mode-row { cursor: pointer; }
-  .adv-mode-row:hover td { background: var(--st-surface-2, rgba(255,255,255,0.04)); }
+  .adv-mode-row:hover td { background: var(--st-surface-3); }
   .adv-mode-on td { color: var(--st-accent); }
-  .adv-refused { margin: 4px 0 0; font-size: 0.75rem; color: var(--st-warn); line-height: 1.4; }
+
   @media (max-width: 810px) {
     .adv-tab :global(*) { min-width: 0; font-size: max(12px, 0.75rem); overflow-wrap: anywhere; }
     .adv-tab :global(button), .adv-tab :global(input), .adv-tab :global(select), .adv-tab :global(summary) { min-height: 44px; min-width: 44px; max-width: 100%; box-sizing: border-box; }
-    .adv-tab :global(label), .adv-tab :global(.row) { flex-wrap: wrap; white-space: normal; }
-
+    .adv-tab .adv-scroll :global(.adv-label) { grid-template-columns: minmax(0, 1fr); text-align: left; row-gap: 4px; }
+    .adv-tab .adv-scroll :global(.adv-check) { margin-left: 0; }
     button, input, select, summary, .adv-check { min-height: 44px; min-width: 44px; font-size: max(12px, 0.75rem); }
-    input, select { max-width: 100%; box-sizing: border-box; }
-    .adv-row, .adv-label, .adv-stage-header { flex-wrap: wrap; }
     .adv-label, .adv-run-btn, .adv-chip { white-space: normal; }
-    .adv-tab, .adv-scroll, .adv-group, .adv-stage-name { min-width: 0; }
-    .adv-error, .adv-inline, .adv-desc, .adv-limits { overflow-wrap: anywhere; }
     .adv-mode-row { height: 44px; }
   }
 </style>

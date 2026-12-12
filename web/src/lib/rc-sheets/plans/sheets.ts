@@ -21,9 +21,10 @@ import type { SheetCode } from '../types';
 import type { Fmt } from '../format';
 import { beamPlans } from './beam-elevation';
 import { columnPlans } from './column-elevation';
-import { slabLevelPlans } from './slab-level';
+import { slabLevelPlans, stirredJoints } from './slab-level';
+import type { PunchingRow } from '../punching-row';
 import { wallPlans } from './wall-detail';
-import { footingPlans } from './footing-detail';
+import { footingDrawn, footingPlans } from './footing-detail';
 import { stairPlans } from './stair-detail';
 import { settingOut } from '../fixed-points';
 import type { StairRow } from '../stair-row';
@@ -42,7 +43,22 @@ export interface PlanScales { elevation: number; plan: number }
 export const DEFAULT_PLAN_SCALES: PlanScales = { elevation: 20, plan: 50 };
 
 /** `structure`: each family's level plans, drawn ahead of its elements when families are asked for. */
-export interface PlanRows { line: LineLayout[]; beam: BeamRow[]; column: ColumnRow[]; slab: SlabRow[]; slabPlan: LevelPlan[]; wall: WallRow[]; footing?: FootingRow[]; stair?: StairRow[]; structure?: readonly StructurePlan[]; levels?: readonly string[] }
+export interface PlanRows { line: LineLayout[]; beam: BeamRow[]; column: ColumnRow[]; slab: SlabRow[]; slabPlan: LevelPlan[]; wall: WallRow[]; footing?: FootingRow[]; stair?: StairRow[]; punching?: readonly PunchingRow[]; structure?: readonly StructurePlan[]; levels?: readonly string[];
+  /** Keys of hand-set rows drawn although they do not verify: their drawings carry the Not verified mark. */
+  unverified?: readonly string[];
+  /** Panels drawn without the packages they share with a panel that does not verify. */
+  incomplete?: readonly { key: string; name: string; with: readonly string[] }[] }
+
+export function drawableLevels(rows: PlanRows): Record<PlanFamily, string[]> {
+  const levels = (items: ReadonlyArray<{ level?: string }>) => items.map(r => r.level ?? '');
+  return {
+    beam: levels(rows.line),
+    vertical: levels([...rows.column, ...rows.wall]),
+    slab: levels(rows.slabPlan.filter(p => p.packages.length || stirredJoints(p.level, rows.punching ?? []).length)),
+    footing: levels((rows.footing ?? []).filter(footingDrawn)),
+    stair: levels((rows.stair ?? []).filter(r => !!r.design)),
+  };
+}
 
 /** The families and levels to draw (all levels when `levels` is null), or one element by its row key. */
 export interface PlanSelection { families: readonly PlanFamily[]; levels: readonly string[] | null; element?: string }
@@ -66,15 +82,27 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
   const elementLevel = sel.element ? rows.slab.find((r) => r.key === sel.element)?.level : undefined;
   const want = (f: PlanFamily, key: string, level: string | undefined) => (sel.element ? key === sel.element : sel.families.includes(f) && levelOk(sel, level));
   const maxWidth = formatGeometry(o.format).drawable.x1 - formatGeometry(o.format).drawable.x0;
+  const flagged = new Set(rows.unverified ?? []);
+  const marked = (ds: DrawingInput[], names?: readonly string[]) => ds.map((d) => ({ ...d, title: `${d.title} — ${o.tr('rcSheets.fig.unverified')}${names ? ` (${names.join(', ')})` : ''}` }));
+  const mark = (key: string, ds: DrawingInput[]) => (flagged.has(key) ? marked(ds) : ds);
+  const markItems = (d: DrawingInput, items: readonly { key: string; name: string; level: string; place?: string }[], at: string) => {
+    const failing = [...new Map(items.filter((it) => flagged.has(it.key)).map((it) => [it.key, it])).values()];
+    const keysOf = (name: string, level?: string) => new Set(items.filter((it) => it.name === name && (level === undefined || it.level === level)).map((it) => it.key)).size;
+    const names = failing.map((it) => {
+      const named = it.level !== at || keysOf(it.name) > 1 ? `${it.name} · ${it.level || '—'}` : it.name;
+      return keysOf(it.name, it.level) > 1 && it.place ? `${named} ${it.place}` : named;
+    });
+    return names.length ? marked([d], names)[0]! : d;
+  };
   const structure = (f: PlanFamily) => {
     if (sel.element || !sel.families.includes(f)) return;
-    for (const sp of rows.structure ?? []) if (sp.family === f && sp.items.length && levelOk(sel, sp.level)) drawings.push(structurePlanDrawing(sp, { ...p, group: group(f, sp.level) }));
+    for (const sp of rows.structure ?? []) if (sp.family === f && sp.items.length && levelOk(sel, sp.level)) drawings.push(markItems(structurePlanDrawing(sp, { ...p, group: group(f, sp.level) }), sp.items.map((it) => ({ key: it.key, name: it.name, level: sp.level })), sp.level));
   };
   structure('beam');
   for (const line of rows.line) {
     if (!want('beam', line.key, line.level)) continue;
     const spans = rows.beam.filter((r) => r.demand.line?.group === line.group);
-    drawings.push(...beamPlans(line, spans, { ...e, code: o.code, maxWidth, group: group('beam', line.level) }));
+    drawings.push(...mark(line.key, beamPlans(line, spans, { ...e, code: o.code, maxWidth, group: group('beam', line.level) })));
   }
   structure('vertical');
   if (!sel.element && sel.families.includes('vertical')) {
@@ -84,18 +112,27 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
     const lowest = [...vertical].sort((a, b) => rank(a.level) - rank(b.level))[0];
     if (lowest && levelOk(sel, lowest.level)) {
       const axes = lowest.axes.map((a) => (Math.abs(a.a[0] - a.b[0]) < 1e-9 ? { name: a.name, axis: 'x' as const, at: a.a[0] } : { name: a.name, axis: 'y' as const, at: a.a[1] }));
-      drawings.push(settingOutDrawing(lowest, settingOut(vertical, order, axes), { ...p, group: group('vertical', lowest.level) }));
+      const so = settingOut(vertical, order, axes);
+      const place = new Map(so.flatMap((r) => r.members.map((m) => [m.key, `(${o.fmt(r.x, 3)}; ${o.fmt(r.y, 3)})`] as const)));
+      const placed = (it: { key: string; name: string; level: string }) => ({ ...it, ...(place.has(it.key) ? { place: place.get(it.key)! } : {}) });
+      drawings.push(markItems(settingOutDrawing(lowest, so, { ...p, group: group('vertical', lowest.level) }), [...lowest.items.filter((it) => it.kind === 'column').map((it) => ({ key: it.key, name: it.name, level: lowest.level })), ...so.flatMap((r) => r.members)].map(placed), lowest.level));
     }
   }
-  drawings.push(...alike(rows.column.filter((r) => want('vertical', r.key, r.level)), (row) => columnPlans(row, rows.column, { ...e, code: o.code, endZones: o.endZones, group: group('vertical', row.level) })));
-  drawings.push(...alike(rows.wall.filter((r) => want('vertical', r.key, r.level)), (row) => wallPlans(row, rows.wall, { ...e, code: o.code, group: group('vertical', row.level) })));
-  for (const plan of rows.slabPlan) {
-    const pick = sel.element ? elementLevel !== undefined && plan.level === elementLevel : sel.families.includes('slab') && levelOk(sel, plan.level);
-    if (!pick || !plan.packages.length) continue;
-    drawings.push(...slabLevelPlans(plan, { ...p, code: o.code, slabCover: o.slabCover, group: group('slab', plan.level) }));
+  drawings.push(...alike(rows.column.filter((r) => want('vertical', r.key, r.level)), (row) => mark(row.key, columnPlans(row, rows.column, { ...e, code: o.code, endZones: o.endZones, group: group('vertical', row.level) }))));
+  drawings.push(...alike(rows.wall.filter((r) => want('vertical', r.key, r.level)), (row) => mark(row.key, wallPlans(row, rows.wall, { ...e, code: o.code, group: group('vertical', row.level) }))));
+  for (const level of rows.slabPlan) {
+    const pick = sel.element ? elementLevel !== undefined && level.level === elementLevel : sel.families.includes('slab') && levelOk(sel, level.level);
+    const plan = sel.element ? { ...level, packages: level.packages.filter((p) => p.panels.includes(sel.element!)) } : level;
+    const punching = sel.element ? [] : rows.punching ?? [];
+    if (!pick || !(plan.packages.length || stirredJoints(plan.level, punching).length)) continue;
+    const failing = rows.slab.filter((r) => flagged.has(r.key) && plan.packages.some((pk) => pk.panels.includes(r.key))).map((r) => r.name);
+    const ds = slabLevelPlans(plan, { ...p, code: o.code, slabCover: o.slabCover, group: group('slab', plan.level) }, punching);
+    const short = (rows.incomplete ?? []).filter((r) => plan.panels.some((q) => q.key === r.key) && (!sel.element || r.key === sel.element)).map((r) => o.tr('rcSheets.incomplete', { name: r.name, with: r.with.join(', ') }));
+    const titled = short.length ? ds.map((d) => ({ ...d, title: `${d.title} — ${short.join('; ')}` })) : ds;
+    drawings.push(...(failing.length ? marked(titled, failing) : titled));
   }
-  drawings.push(...alike((rows.footing ?? []).filter((r) => want('footing', r.key, r.level)), (row) => footingPlans(row, { ...e, code: o.code, group: group('footing', row.level) })));
-  drawings.push(...alike((rows.stair ?? []).filter((r) => want('stair', r.key, r.level)), (row) => stairPlans(row, { ...e, code: o.code, group: group('stair', row.level) })));
+  drawings.push(...alike((rows.footing ?? []).filter((r) => want('footing', r.key, r.level)), (row) => mark(row.key, footingPlans(row, { ...e, code: o.code, group: group('footing', row.level) }))));
+  drawings.push(...alike((rows.stair ?? []).filter((r) => want('stair', r.key, r.level)), (row) => mark(row.key, stairPlans(row, { ...e, code: o.code, group: group('stair', row.level) }))));
   return { drawings, levels };
 }
 
@@ -144,7 +181,7 @@ export function planSheets(drawings: readonly DrawingInput[], levels: ReadonlyMa
   const L = (k: string) => tr(`rcSheets.plans.tb.${k}`);
   return buildSheetSet({
     drawings: fitFormats(drawings, format).drawings, settings: { format, prefix: 'E-', start: 0 }, label: (k) => tr(k), dense: true,
-    project: { project: project.name, ...(project.client ? { client: project.client } : {}), designer: project.author, ...(project.checker ? { checker: project.checker } : {}), ...(project.approver ? { approver: project.approver } : {}) },
+    project: { project: project.name, status: tr('rcSheets.testingNotice'), ...(project.client ? { client: project.client } : {}), designer: project.author, ...(project.checker ? { checker: project.checker } : {}), ...(project.approver ? { approver: project.approver } : {}) },
     titleBlock: {
       layout: 'standard',
       lines: [`${L('level')}: {planta}`, `${L('date')}: {fecha}`, `${L('author')}: {profesional} · ${L('licence')}: {matricula}`],

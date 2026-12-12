@@ -51,7 +51,10 @@ if (BUILD_FEATURES.proRcSheets) {
       expect(m, 'the strip count is stated').not.toBeNull();
       return { ok: Number(m![1]), of: Number(m![2]) };
     };
+    const checkIds = async () => ((await fig.getByTestId('rc-plan-checks').getAttribute('data-checks')) ?? '').split('|').filter(Boolean);
     const strips = await stripCount();
+    const stripIds = await checkIds();
+    expect(stripIds).toHaveLength(strips.of);
     expect(strips.of).toBeGreaterThan(4);
     expect(strips.ok).toBe(strips.of);
     await expect(fig.getByTestId('rc-plan-checks')).not.toHaveClass(/\bbad\b/);
@@ -117,8 +120,47 @@ if (BUILD_FEATURES.proRcSheets) {
     await level.selectOption({ label: second });
     await expect(fig.locator('[data-testid="rc-plan-bar"][data-kind="bent"]').first()).toBeVisible();
     await expect(fig.getByTestId('rc-plan-bend')).toContainText('1/8·ln');
+    const acrossTwoSupports = await svg.evaluate(el => {
+      const coordinate = (element: Element, attribute: string) => Number(element.getAttribute(attribute));
+      const panels = [...el.querySelectorAll('rect.panel')].map(r => {
+        const x = coordinate(r, 'x'), y = coordinate(r, 'y');
+        return { x, y, end: x + coordinate(r, 'width'), bottom: y + coordinate(r, 'height') };
+      });
+      const beams = [...el.querySelectorAll('line.support')].filter(b => b.getAttribute('x1') === b.getAttribute('x2'));
+      return [...el.querySelectorAll<SVGPolylineElement>('g[data-kind="bent"][data-dir="x"] .rod')].flatMap(rod => {
+        const left = rod.points.getItem(3), right = rod.points.getItem(4);
+        const panel = panels.find(p => left.y > p.y && left.y < p.bottom && left.x > p.x && right.x < p.end);
+        if (!panel) return [];
+        const widthAt = (x: number) => {
+          const widths = beams.filter(b => Math.abs(coordinate(b, 'x1') - x) <= 4 * Number.EPSILON * Math.max(1, Math.abs(x))
+            && Math.min(coordinate(b, 'y1'), coordinate(b, 'y2')) <= left.y && Math.max(coordinate(b, 'y1'), coordinate(b, 'y2')) >= left.y)
+            .map(b => coordinate(b, 'stroke-width'));
+          return widths.length ? Math.max(...widths) : 0;
+        };
+        const wl = widthAt(panel.x), wr = widthAt(panel.end);
+        if (!wl || !wr) return [];
+        const lo = panel.x + wl / 2, hi = panel.end - wr / 2;
+        return [{ left: (left.x - lo) / (hi - lo), right: (hi - right.x) / (hi - lo) }];
+      });
+    });
+    expect(acrossTwoSupports).toHaveLength(4);
+    for (const bend of acrossTwoSupports) {
+      expect(bend.left).toBeCloseTo(1 / 8, 5);
+      expect(bend.right).toBeCloseTo(1 / 8, 5);
+    }
     await expect(fig.locator('[data-testid="rc-plan-bar"][data-kind="corner"]').first()).toBeVisible();
-    await expect(fig.getByTestId('rc-plan-checks')).toHaveText(/Franjas verificadas con el área que piden los paños: (\d+) de \1$/);
+    await expect(fig.getByTestId('rc-plan-checks')).not.toHaveClass(/\bbad\b/);
+    const bentStrips = await stripCount();
+    await expect(fig.getByTestId('rc-plan-checks')).toHaveText(`Franjas verificadas con el área que piden los paños: ${bentStrips.of} de ${bentStrips.of}`);
+    const bentIds = await checkIds();
+    expect(bentIds).toHaveLength(bentStrips.of);
+    const added = [...bentIds];
+    for (const id of stripIds) {
+      const at = added.indexOf(id);
+      expect(at, `${id} is still checked once the bars are bent`).toBeGreaterThanOrEqual(0);
+      added.splice(at, 1);
+    }
+    for (const id of added) expect(id, 'a check bending adds is a corner sample').toMatch(/^corner:/);
     await expect(fig.getByTestId('rc-plan-short')).toHaveCount(0);
     await fig.screenshot({ path: test.info().outputPath('slab-plan-bent.png') });
   });

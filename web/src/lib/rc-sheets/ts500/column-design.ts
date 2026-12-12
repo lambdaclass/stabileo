@@ -3,7 +3,7 @@ import { columnArea, columnBars, tiesClear, type ColumnCase, type ColumnContext,
 import { ratioOf, type ColumnAdopted } from '../types';
 import { TS500_BENDS, minEccentricity, vcrOf, vmaxOf, type Ts500Mat } from './basis';
 import { utilisation, type RectSection } from './biaxial';
-import { barClearance, columnLayout, heldBars } from '../column-layout';
+import { columnBarsClear, heldBars } from '../column-layout';
 
 export interface AxisResult { k: number; lk: number; lambda: number; lim: number; slender: boolean; m1: number; m2: number; cm: number; nk: number; beta: number; emin: number }
 export interface Tuple { pu: number; mx: number; my: number }
@@ -54,7 +54,7 @@ export function tuplesOf(cs: ColumnCase, x: AxisResult, y: AxisResult): Tuple[] 
       ...inner.flatMap((t) => amplified(t.pu, Math.max(x.m2, Math.abs(t.mx) / Math.max(x.cm, 1e-9)), Math.max(y.m2, Math.abs(t.my) / Math.max(y.cm, 1e-9)))),
     ];
   }
-  return [...raise(cs.puMin ?? cs.pu, cs.mxTop, cs.myTop), ...raise(cs.pu, cs.mxBot, cs.myBot), ...inner.flatMap((t) => raise(t.pu, t.mx, t.my))];
+  return [...raise(cs.puTop ?? cs.puMin ?? cs.pu, cs.mxTop, cs.myTop), ...raise(cs.puBottom ?? cs.pu, cs.mxBot, cs.myBot), ...inner.flatMap((t) => raise(t.pu, t.mx, t.my))];
 }
 
 export function governing(tuples: Tuple[]): Tuple[] {
@@ -77,11 +77,7 @@ export function evenLayout(d: ColumnDemand, c: ColumnContext, dia: number, tie: 
 
 /** max(1.5·Ø; 40 mm) between every pair of bars, the inner rows' included, every bar inside the tie, and the ties laid round them clear of every bar. */
 export function clearOk(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): boolean {
-  const gap = (side: number, n: number, dia: number) => (side - 2 * coverToBar(c, a.tieDia, a.corner) - (n + 1) * dia / 1000) / (n + 1);
-  const min = (dia: number) => Math.max(1.5 * dia / 1000, 0.04);
-  const dx = Math.max(a.corner, a.dx), dy = Math.max(a.corner, a.dy);
-  if (!(gap(d.b, a.nx, dx) >= min(dx) - 1e-4 && gap(d.h, a.ny, dy) >= min(dy) - 1e-4)) return false;
-  return (!a.inner || !(a.inner.nx + a.inner.ny) || barClearance(d, columnLayout(d, a, c.cover, c.aggregate).bars, c.cover, a.tieDia, min).ok) && tiesClear(d, a, c.cover, TS500_BENDS, c.aggregate);
+  return columnBarsClear(d, a, c.cover, c.aggregate, dia => Math.max(1.5 * dia / 1000, 0.04)) && tiesClear(d, a, c.cover, TS500_BENDS, c.aggregate);
 }
 
 export const tieDiaFor = (longDia: number): number => [6, 8, 10, 12].find((x) => x >= longDia / 3 - 1e-9) ?? 12;

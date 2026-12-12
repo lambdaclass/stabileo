@@ -10,25 +10,26 @@ import { roleUsable } from '../roles';
 import type { AnyLoadCode, CodeFamilyId, CombinationCode, LoadCodes } from './load-codes';
 import type { LoadCombinationSpec } from '../cirsoc101/combinations';
 import { CIRSOC_FAMILY } from './cirsoc';
-import { EUROCODE_FAMILY, UK_FAMILY } from '../eurocode/family';
-import { ASCE7_FAMILY } from '../asce7/family';
-import { TURKEY_FAMILY } from '../turkey/family';
+import { deferred } from '../../utils/deferred';
+import { internationalLoadCodes } from './international-load-codes';
 
-const MODULES = new Map<string, AnyLoadCode>();
-for (const m of [...CIRSOC_FAMILY, ...EUROCODE_FAMILY, ...UK_FAMILY, ...ASCE7_FAMILY, ...TURKEY_FAMILY]) MODULES.set(m.adapterId, m);
+const loadModules = deferred(() => new Map<string, AnyLoadCode>(
+  [...CIRSOC_FAMILY, ...internationalLoadCodes()].map(module => [module.adapterId, module] as const),
+));
 
 /**
  * Add a family's modules (an implementation, or a test's). Returns a function that removes them,
  * putting back any module they stood in for.
  */
 export function registerLoadCodes(modules: readonly AnyLoadCode[]): () => void {
-  const before = modules.map((m) => [m, MODULES.get(m.adapterId)] as const);
-  for (const m of modules) MODULES.set(m.adapterId, m);
+  const registry = loadModules();
+  const before = modules.map((m) => [m, registry.get(m.adapterId)] as const);
+  for (const m of modules) registry.set(m.adapterId, m);
   return () => {
     for (const [m, prev] of before) {
-      if (MODULES.get(m.adapterId) !== m) continue;
-      if (prev) MODULES.set(m.adapterId, prev);
-      else MODULES.delete(m.adapterId);
+      if (registry.get(m.adapterId) !== m) continue;
+      if (prev) registry.set(m.adapterId, prev);
+      else registry.delete(m.adapterId);
     }
   };
 }
@@ -51,12 +52,12 @@ export function withOrigin(c: LoadCombinationSpec, basis: CombinationCode, proje
 
 /** The module for an adapter, if one is registered. */
 export function loadCodeFor(adapterId: string | null | undefined): AnyLoadCode | undefined {
-  return adapterId ? MODULES.get(adapterId) : undefined;
+  return adapterId ? loadModules().get(adapterId) : undefined;
 }
 
 /** Whether an adapter of a load role has a module to generate with. */
 export function hasLoadModule(adapterId: string): boolean {
-  return MODULES.has(adapterId);
+  return loadModules().has(adapterId);
 }
 
 /** The load roles a plan resolves modules for. */
@@ -71,7 +72,7 @@ export function resolveLoadCodes(reg: ProjectRegulations): { codes: LoadCodes } 
   const pick = <R extends (typeof PLAN_ROLES)[number]>(role: R) => {
     const b = reg[role];
     if (!b?.adapterId || !roleUsable(reg, role)) return undefined;
-    const m = MODULES.get(b.adapterId);
+    const m = loadModules().get(b.adapterId);
     if (!m || m.role !== role) { missing.push(role); return undefined; }
     return m;
   };

@@ -15,3 +15,13 @@ import Certify.ComboCheck
 import Certify.ComboSound
 import Certify.BundleParse
 import Certify.EndToEnd
+import Certify.PDelta
+import Certify.PDeltaCheck
+import Certify.PDeltaSound
+import Certify.Dynamics
+import Certify.Harmonic
+import Certify.Spectral
+import Certify.Constrained
+import Certify.Inclined
+import Certify.Diagrams
+import Certify.Design

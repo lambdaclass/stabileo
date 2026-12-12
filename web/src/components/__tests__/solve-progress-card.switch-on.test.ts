@@ -4,6 +4,7 @@ import SolveProgressCard from '../SolveProgressCard.svelte';
 import { solveProgress } from '../../lib/store/solve-progress.svelte';
 import { setMeshProgress, endMeshProgress } from '../../lib/store/mesh-progress.svelte';
 import { fullScreenWorkspace } from '../../lib/store/fullscreen-workspace.svelte';
+import { uiStore } from '../../lib/store';
 import { setLocale } from '../../lib/i18n';
 
 const text = (html: string) => html.replace(/<!--[^>]*-->/g, '').replace(/<[^>]+>/g, '');
@@ -36,7 +37,7 @@ describe('the solve card', () => {
     expect(text(meshing)).toContain('Meshing: 54 of 63 plates');
   });
 
-  it('shrinks to one line while a full-screen workspace is open, and can still be closed', () => {
+  it('keeps its warning accessible inside and outside a full-screen workspace', () => {
     const leave = fullScreenWorkspace.enter();
     try {
       solveProgress.begin(0);
@@ -44,11 +45,35 @@ describe('the solve card', () => {
       const html = render(SolveProgressCard).body;
       expect(html).toContain('data-compact="true"');
       expect(html).toContain('data-testid="solve-progress-done"');
-      expect(html).not.toContain('data-testid="solve-progress-warnings"');
+      expect(html).toContain('data-testid="solve-progress-warnings"');
     } finally {
       leave();
     }
     expect(fullScreenWorkspace.open).toBe(false);
     expect(render(SolveProgressCard).body).toContain('data-testid="solve-progress-warnings"');
   });
+});
+
+it.each([
+  { ok: true as const, warnings: 0 },
+  { ok: true as const, warnings: 12 },
+  { ok: false as const, warnings: 0, error: 'Refused example' },
+])('full-screen outcome $ok with $warnings warnings', outcome => {
+  const previous = uiStore.analysisMode;
+  const leave = fullScreenWorkspace.enter();
+  try {
+    uiStore.analysisMode = 'pro';
+    solveProgress.begin();
+    solveProgress.finish(outcome);
+    const html = render(SolveProgressCard).body;
+    expect(html.includes('data-testid="solve-progress-warnings"')).toBe(outcome.warnings > 0);
+    expect(html.includes('data-testid="solve-progress-diagnostics"')).toBe(!outcome.ok || outcome.warnings > 0);
+    if (!outcome.ok) expect(text(html)).toContain(outcome.error);
+    if (outcome.warnings) expect(text(html)).toContain(String(outcome.warnings));
+    expect(html).toContain('data-testid="solve-progress-done"');
+  } finally {
+    leave();
+    uiStore.analysisMode = previous;
+    solveProgress.dismiss();
+  }
 });

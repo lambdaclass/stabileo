@@ -8,7 +8,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { columnRow, columnSplice, tensionLap, type ColumnDemand, type ColumnRow } from '../column-row';
-import { CRANK_SLOPE, inwardOf, lapOffset } from '../column-stack';
+import { CRANK_SLOPE, inwardOf, lapOffset, stackOver } from '../column-stack';
 import { columnBarPieces, columnStorey, lapStart, storeyBars, storeyRun } from '../column-run';
 import { compressionLapMm } from '../../codes/cirsoc201/anchorage';
 import { footingDemands, type FootingDemandInput } from '../footing-demands';
@@ -29,14 +29,12 @@ const storey = (k: number, b: number, pu: number, m: number): ColumnDemand => ({
 });
 
 describe('the lap of a column\'s bars', () => {
-  it('in compression is §25.5.5.1\'s from 20 MPa, a third longer below', () => {
-    expect(compressionLapMm(420, 16)).toBeCloseTo(0.07 * 420 * 16, 9);
-    expect(compressionLapMm(420, 16, 20)).toBeCloseTo(0.07 * 420 * 16, 9);
-    expect(compressionLapMm(420, 16, 17)).toBeCloseTo((4 / 3) * 0.07 * 420 * 16, 9);
+  it('in compression is §25.5.5.1\'s, a third longer under 21 MPa', () => {
+    expect(compressionLapMm(420, 16)).toBeCloseTo(0.071 * 420 * 16, 9);
+    expect(compressionLapMm(420, 16, 20)).toBeCloseTo((4 / 3) * 0.071 * 420 * 16, 9);
     expect(compressionLapMm(420, 8)).toBe(300);
-    expect(columnSplice(ctx, 16, false)).toEqual({ length: expect.closeTo(0.4704, 9), tension: false });
-    expect(columnSplice({ ...ctx, mat: { fc: 20, fy: 420 } }, 16, false).length).toBeCloseTo(0.4704, 9);
-    expect(columnSplice({ ...ctx, mat: { fc: 17, fy: 420 } }, 16, false).length).toBeCloseTo(0.6272, 9);
+    expect(columnSplice(ctx, 16, false)).toEqual({ length: expect.closeTo(0.47712, 9), tension: false });
+    expect(columnSplice({ ...ctx, mat: { fc: 20, fy: 420 } }, 16, false).length).toBeCloseTo(0.63616, 9);
   });
 
   it('in tension is a class B lap, never shorter than the compression lap the other combinations ask', () => {
@@ -155,5 +153,89 @@ describe('a footing\'s dowels', () => {
     expect(piece.count).toBe(8);
     expect(developedLength(piece.shape)).toBeCloseTo(developedLength(dw.shape), 9);
     expect(developedLength(piece.shape)).toBeGreaterThan(r.h - dw.z + 0.48);
+  });
+});
+
+describe('known wrong result: #2670 stock laps and separate column dowels', () => {
+  const bars = { corner: 16, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 8, tieSpacing: 0.15 };
+  it.each(['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('%s provides lap steel when a single storey exceeds stock length', code => {
+    const rules = rulesFor(code), o = { code, slabCover: 0.025 };
+    for (const L of [3, 13]) {
+      const d = { ...storey(0, 0.4, 1500, 5), length: L };
+      const r = rules.columnRow(d, ctx, bars, f);
+      const compared = rules.columnRow(d, ctx, bars, f, { fromBelow: true });
+      const run = storeyRun(r, columnStorey([r], r), code);
+      const pcs = columnBarPieces(run, 16, 0, rules.bends);
+      const lengths = pcs.flatMap(p => Array.from({ length: p.count }, () => Math.max(...p.shape.pts.map(v => v[0]))));
+      const n = L === 3 ? 1 : 2;
+      expect(lengths).toHaveLength(n);
+      const overlap = lengths.reduce((sum, v) => sum + v, 0) - (run.top - run.from);
+      const lap = compared.lap!.length;
+      if (code === 'cirsoc201-2025' || code === 'aci318-19') expect(lap).toBeCloseTo(0.47712, 8);
+      expect(overlap).toBeCloseTo((n - 1) * lap, 8);
+      const schedule = scheduleElements({ line: [], column: [r], slab: [], wall: [] }, o)[0]!;
+      expect(schedule.pieces.filter(p => p.kind === 'column').reduce((sum, p) => sum + p.count, 0)).toBe(8 * n);
+    }
+  });
+
+  it('anchors the separate dowel below the lower joint and reaches the full upper seismic lap in the schedule and model', async () => {
+    const code = 'cirsoc201-2025', o = { code, slabCover: 0.025 } as const;
+    const low = columnRow(storey(0, 0.45, 1500, 5), ctx, bars, f);
+    const upper = columnRow(storey(1, 0.25, 800, 5), ctx, bars, f, { fromBelow: true, belowDia: 16, offset: 0.1 });
+    const r = { ...upper, confinement: { lo: 0.5, so: 0.1 }, lap: { length: 0.6 } };
+    const rows = [low, r], lapTop = lapStart(r, code) + 0.6;
+    expect(lapStart(r, code)).toBeGreaterThan(0.6);
+    const { WORLD } = await import('../rebar-3d-geometry');
+    const { columnBars3d } = await import('../rebar-3d-columns');
+    const placed = columnBars3d(rows, r, WORLD, o, rulesFor(code).bends).filter(b => b.kind === 'dowel');
+    expect(placed).toHaveLength(8);
+    for (const bar of placed) {
+      expect(bar.segments[0]![0]![2]).toBeLessThanOrEqual(-0.47712);
+      expect(bar.segments.at(-1)!.at(-1)![2]).toBeCloseTo(lapTop, 8);
+    }
+    const pieces = scheduleElements({ line: [], column: rows, slab: [], wall: [] }, o).find(e => e.key === r.key)!.pieces.filter(p => p.kind === 'dowel');
+    expect(pieces.reduce((sum, p) => sum + p.count, 0)).toBe(8);
+    for (const p of pieces) expect(p.shape.pts.at(-1)![0]).toBeCloseTo(placed[0]!.segments.at(-1)!.at(-1)![2] - placed[0]!.segments[0]![0]![2], 8);
+  });
+});
+
+describe('known wrong result: #2670 offset column cages', () => {
+  const bars = { corner: 20, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 8, tieSpacing: 0.15 };
+  const lower = columnRow(storey(0, 0.4, 900, 5), ctx, bars, f);
+  it.each([-1, 1])('compares both faces of a fixed-face step of sign %i', sign => {
+    for (const mm of [74, 75, 76, 100]) {
+      const step = sign * mm / 1000;
+      const d = { ...storey(1, 0.4 + step, 900, 5), h: 0.4, shift: [step / 2, 0] as [number, number] };
+      const place = stackOver(lower, d);
+      const upper = columnRow(d, ctx, bars, f, place);
+      expect(place.offset).toBeCloseTo(Math.abs(step), 10);
+      expect(upper.verifications.some(v => v.label === (mm >= 75 ? 'rcSheets.v.colOffset' : 'rcSheets.v.colCrank'))).toBe(true);
+      expect(columnStorey([lower, upper], lower).hooked).toBe(mm >= 75);
+      expect(columnStorey([lower, upper], upper).dowels).toBe(mm >= 75);
+    }
+  });
+  it.each([-1, 1])('finishes each crank beside its upper bar with changed cover and signed width change %i', sign => {
+    const upper = columnRow({ ...storey(1, 0.4 + sign * 0.04, 900, 5), h: 0.4, shift: [sign * 0.02, 0] }, { ...ctx, cover: 0.036 }, bars, f, { fromBelow: true });
+    const rows = [lower, upper], s = columnStorey(rows, lower), run = storeyRun(lower, s, 'cirsoc201-2025');
+    const placed = storeyBars(lower, s);
+    expect(placed.map(p => p.bar.dia).sort((a, b) => a - b)).toEqual([16, 16, 16, 16, 20, 20, 20, 20]);
+    for (const {bar, e, toward} of placed) {
+      const dx = Math.sign(bar.x), dy = Math.sign(bar.y), inward = inwardOf(bar, lower);
+      const side = bar.row === 'b' ? upper.b : upper.h;
+      const held = (side - 2 * (0.036 + 0.008 + 0.010)) / 2 - 0.016 > 15 * 0.008;
+      const inset = bar.row === 'corner' ? (0.032 - 0.020) * (1 - Math.SQRT1_2) / 2 : held ? (0.032 - 0.016) / 2 : 0;
+      const edge = 0.036 + 0.008 + bar.dia / 2000 + inset;
+      const x = dx * (upper.b / 2 - edge) + sign * 0.02 + inward[0] * bar.dia / 1000;
+      const y = dy * (upper.h / 2 - edge) + inward[1] * bar.dia / 1000;
+      expect(bar.x + e * toward[0]).toBeCloseTo(x, 10);
+      expect(bar.y + e * toward[1]).toBeCloseTo(y, 10);
+      const pts = columnBarPieces(run, bar.dia, e, R)[0]!.shape.pts;
+      expect(pts[2]![0] - pts[1]![0]).toBeCloseTo(6 * Math.hypot(x - bar.x, y - bar.y), 10);
+    }
+  });
+  it('terminates and dowels cages with different numbers of partners', () => {
+    const upper = columnRow(storey(1, 0.4, 900, 5), ctx, { ...bars, nx: 2 }, f, stackOver(lower, lower.demand));
+    expect(columnStorey([lower, upper], lower).hooked).toBe(true);
+    expect(columnStorey([lower, upper], upper).dowels).toBe(true);
   });
 });

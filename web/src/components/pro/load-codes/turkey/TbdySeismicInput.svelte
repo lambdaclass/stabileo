@@ -3,7 +3,7 @@
   import type { CodeInputProps } from '../registry';
   import Hint from '../../Hint.svelte';
   import { DEFAULT_TBDY, type MassUse, type SoilClass, type TbdyInput } from '../../../../lib/codes/turkey/inputs';
-  import { designClass, designSpectrum, IMPORTANCE, SYSTEMS } from '../../../../lib/codes/turkey/tbdy-spectrum';
+  import { designClass, designSpectrum, findSystem, MAX_WALL_CT, IMPORTANCE, SYSTEMS } from '../../../../lib/codes/turkey/tbdy-spectrum';
 
   let { value, onchange }: CodeInputProps<TbdyInput> = $props();
 
@@ -14,6 +14,7 @@
     const n = Number(s);
     return s === '' || !Number.isFinite(n) ? undefined : n;
   };
+  const wallCt = $derived([v.system, v.systemY ?? v.system].some(key => findSystem(key)?.ct === null));
   const dirs = $derived(v.directions ?? { x: true, y: true });
   const SOILS: SoilClass[] = ['ZA', 'ZB', 'ZC', 'ZD', 'ZE', 'ZF'];
   const USES: MassUse[] = ['residential', 'assembly', 'storage'];
@@ -61,8 +62,10 @@
       </select></label>
     <label class="al-field"><span class="al-label">{t('loads.tr.seismic.tp')}</span>
       <input type="number" min="0" step="0.01" value={v.tp ?? ''} oninput={(e) => set({ tp: num(e) })} data-testid="tr-tp" /></label>
-    <label class="al-field"><span class="al-label">C<sub>t</sub></span>
-      <input type="number" min="0" step="0.005" value={v.ct ?? ''} placeholder={t('loads.tr.seismic.fromSystem')} oninput={(e) => set({ ct: num(e) })} data-testid="tr-ct" /></label>
+    {#if wallCt}
+      <label class="al-field"><span class="al-label">C<sub>t</sub></span>
+        <input type="number" min="0" max={MAX_WALL_CT} step="any" value={v.ct ?? ''} placeholder={t('loads.tr.seismic.fromSystem')} oninput={(e) => set({ ct: num(e) })} data-testid="tr-ct" /></label>
+    {/if}
     <label class="al-field"><span class="al-label">η<sub>bi</sub></span>
       <input type="number" min="1" step="0.05" value={v.etaBi ?? ''} oninput={(e) => set({ etaBi: num(e) })} data-testid="tr-eta" /></label>
     <label class="al-field"><span class="al-label">{t('loads.tr.seismic.massUse')}</span>

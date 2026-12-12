@@ -30,6 +30,8 @@ export interface Level {
   splice?: boolean;
   /** The colour it is shown with in the levels' lists, as a CSS colour. */
   color?: string;
+  /** The foundation level, under the lowest storey: the columns drawn from it stand on the footings. */
+  foundation?: boolean;
 }
 
 export interface StructuralGrid {
@@ -64,6 +66,8 @@ export function axisName(naming: AxisNaming, start: string, i: number): string {
 
 let seq = 0;
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(seq++).toString(36)}`;
+/** A fresh id for a level added by hand. */
+export const newLevelId = (): string => newId('lv');
 
 /** Axes at `origin`, origin + b1, origin + b1 + b2, … */
 export function axesFromBays(bays: number[], axis: 'x' | 'y', origin: number, naming: AxisNaming, start: string): GridAxis[] {

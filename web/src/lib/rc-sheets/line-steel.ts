@@ -52,7 +52,16 @@ export function requiredAreas(qs: readonly SteelQuery[], capacity: (asks: Readon
   return out;
 }
 
-export const withMinimum = (strength: number, min: number): number => (strength > 1e-9 ? Math.max(strength, Math.min(min, (4 / 3) * strength)) : 0);
+export type MinimumRoute = 'ordinary' | 'surplus';
+
+export function memberMinimumRoute(checks: readonly boolean[]): MinimumRoute {
+  return checks.length && checks.every(Boolean) ? 'surplus' : 'ordinary';
+}
+
+export function withMinimum(strength: number, minimum: number, route: MinimumRoute): number {
+  if (!(strength > 0)) return 0;
+  return route === 'surplus' ? (4 / 3) * strength : Math.max(strength, minimum);
+}
 
 export function shortStretches(steel: readonly SteelStation[], face: 'top' | 'bottom', key: 'strength' | 'withMin' = 'withMin', tol = 1e-3): Array<[number, number]> {
   const out: Array<[number, number]> = [];

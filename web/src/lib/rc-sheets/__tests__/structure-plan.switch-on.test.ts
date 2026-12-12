@@ -72,10 +72,10 @@ describe('the beams of a level in plan', () => {
     expect(plan.bounds.x0).toBeCloseTo(-1, 9);
   });
 
-  it('draws nothing of another level, and lays the first level\'s slabs under a level with none', () => {
+  it('draws nothing of another level, including slab footprints from a level below', () => {
     const other = structurePlan('beam', 'N2', rows(), model());
     expect(other.items).toEqual([]);
-    expect(other.slabs).toEqual([{ x0: 0, x1: 9, y0: 0, y1: 5 }]);
+    expect(other.slabs).toEqual([]);
   });
 });
 
@@ -97,7 +97,13 @@ describe('the columns of a level in plan', () => {
     expect(c.bars).toBe(columnBarsShort(r));
     const counts = [...c.bars.matchAll(/(\d+)Ø\d+(?= [·+])/g)].reduce((n, m) => n + Number(m[1]), 0);
     expect(counts).toBe(c.rebars.length);
-    expect(c.bars.endsWith(` · Ø${r.adopted.tieDia} c/${Math.round(r.adopted.tieSpacing * 100)}`)).toBe(true);
+    expect(c.bars.endsWith(` · Ø${r.adopted.tieDia} c/${Math.round(r.adopted.tieSpacing * 1e4) / 100}`)).toBe(true);
+  });
+
+  it('known wrong result: #2670 adopts the tie spacing of the least dimension as the decimal 0.30 m', () => {
+    const r = rows().column[0]!;
+    expect([r.adopted.corner, r.adopted.tieDia]).toEqual([20, 8]);
+    expect(r.adopted.tieSpacing).toBe(0.3);
   });
 
   it('stands unturned when nothing turns it, and says which rows the model gives no place', () => {
@@ -117,7 +123,9 @@ describe('the walls of a level in plan', () => {
     if (w.kind !== 'wall') throw new Error('not a wall');
     expect([...w.a, ...w.b]).toEqual([0, 6, 4, 6]);
     expect(Math.max(...w.outline.map((p) => p[1])) - Math.min(...w.outline.map((p) => p[1]))).toBeCloseTo(0.2, 9);
-    expect(w.bars).toMatch(/^V Ø\d+ c\/\d+ · H Ø\d+ c\/\d+ \(\d×\)/);
+    const a = rows().wall[0]!.adopted;
+    const edge = a.boundary?.count ? ' + ' + a.boundary.count + 'Ø' + a.boundary.diameter : '';
+    expect(w.bars).toBe(`V Ø${a.vertical.diameter} c/${Math.round(a.vertical.spacing * 1e4) / 100} · H Ø${a.horizontal.diameter} c/${Math.round(a.horizontal.spacing * 1e4) / 100} (${a.curtains}×)${edge}`);
   });
 });
 
@@ -176,4 +184,20 @@ describe('the labels of a plan', () => {
     const one = planDrawings({ line: [line], beam: spans, column: [], slab: [], slabPlan: [], wall: [], structure: [plan] }, { families: [], levels: null, element: line.key }, { format: 'A3', scales: { elevation: 20, plan: 50 }, code: 'cirsoc201-2025', endZones: false, slabCover: 0.02, fmt, tr });
     expect(one.drawings.some((x) => x.key.startsWith('structplan:'))).toBe(false);
   });
+});
+
+it.each(['beam', 'column', 'wall', 'vertical'] as const)('known wrong result: #2670 shows only the selected floor slab in a %s plan', family => {
+  const data = rows();
+  expect(structurePlan(family, 'N2', data, model()).slabs).toEqual([]);
+  const rect = { x0: 2, x1: 5, y0: 1, y1: 3 };
+  const level = data.slabPlan[0]!;
+  const setback = { ...level, level: 'N2', panels: [{ ...level.panels[0]!, rect }] };
+  expect(structurePlan(family, 'N2', { ...data, slabPlan: [...data.slabPlan, setback] }, model()).slabs).toEqual([rect]);
+});
+
+it.each([0.125, 0.1255])('known wrong result: #2670 prints the adopted tie spacing on the structure plan at %s m', spacing => {
+  const data = rows(), c = data.column[0]!;
+  const selected = { ...c, adopted: { ...c.adopted, tieSpacing: spacing } };
+  const plan = structurePlan('column', 'N1', { ...data, column: [selected] }, model());
+  expect((plan.items[0] as PlanColumnItem).bars).toContain(spacing === 0.125 ? 'c/12.5' : 'c/12.55');
 });

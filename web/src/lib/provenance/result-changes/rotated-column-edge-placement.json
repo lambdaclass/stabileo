@@ -1,0 +1,51 @@
+{
+  "id": "rotated-column-edge-placement",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Rotated columns at floor edges",
+    "es": "Columnas giradas en bordes de losa",
+    "pt": "Pilares girados nas bordas de lajes",
+    "de": "Gedrehte Stützen am Deckenrand",
+    "fr": "Poteaux tournés en rive de dalle",
+    "tr": "Döşeme kenarındaki dönük kolonlar",
+    "zh": "楼板边缘的旋转柱",
+    "hu": "Elforgatott oszlopok a födém szélén",
+    "ar": "الأعمدة المدورة عند حواف البلاطات",
+    "hi": "स्लैब किनारों पर घुमाए गए स्तंभ",
+    "id": "Kolom berotasi di tepi pelat",
+    "it": "Pilastri ruotati ai bordi del solaio",
+    "ja": "床版端の回転した柱",
+    "ko": "슬래브 가장자리의 회전 기둥",
+    "ru": "Повёрнутые колонны по краям перекрытия"
+  },
+  "explanation": {
+    "en": "Reapply automatic floor-edge placement and verify both faces of each rotated column before analysis.",
+    "es": "Vuelva a aplicar la colocación automática en bordes y verifique las caras de cada columna girada antes del análisis.",
+    "pt": "Reaplique o posicionamento automático nas bordas e confira as faces dos pilares girados antes da análise.",
+    "de": "Automatische Randanordnung erneut anwenden und die Seiten der gedrehten Stützen vor der Analyse prüfen.",
+    "fr": "Réappliquez le placement automatique en rive et vérifiez les faces de chaque poteau tourné avant le calcul.",
+    "tr": "Otomatik kenar yerleşimini yeniden uygulayın ve analizden önce dönük kolonların yüzlerini kontrol edin.",
+    "zh": "重新应用楼板边缘自动定位，并在分析前检查旋转柱的两个边界面。",
+    "hu": "Alkalmazza újra az automatikus peremelhelyezést, és számítás előtt ellenőrizze a forgatott oszlopok oldalait.",
+    "ar": "أعد تطبيق المحاذاة التلقائية للحافة وتحقق من وجهي كل عمود مدور قبل التحليل.",
+    "hi": "किनारे पर स्वचालित स्थान निर्धारण फिर से लागू करें और विश्लेषण से पहले हर घुमाए गए स्तंभ के फलक जाँचें।",
+    "id": "Terapkan kembali penempatan otomatis di tepi dan periksa sisi kolom yang berotasi sebelum analisis.",
+    "it": "Riapplicare il posizionamento automatico in bordo e verificare le facce dei pilastri ruotati prima del calcolo.",
+    "ja": "床版端の自動配置を再適用し、解析前に回転した柱の各面を確認してください。",
+    "ko": "자동 가장자리 배치를 다시 적용하고 해석 전 회전된 기둥의 면을 확인하세요.",
+    "ru": "Повторно примените автоматическую привязку к краю и перед расчётом проверьте грани повёрнутых колонн."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-rotated-column-edge-placement.md",
+    "heading": "Rotated columns at floor edges"
+  }
+}

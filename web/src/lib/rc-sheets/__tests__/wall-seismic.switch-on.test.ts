@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { initSolver } from '../../engine/wasm-solver';
 import { wallRow, type WallDemand } from '../wall-row';
+import { rulesFor } from '../codes';
+import { wallDetail } from '../wall-detail';
 import { wallSeismic } from '../wall-seismic';
 import { makeFmt } from '../format';
 
@@ -65,4 +67,16 @@ describe('a wall past 0.2·f\'c with no neutral axis', () => {
     expect(v.ok).toBe(false);
     expect(v.capacity).toBe('c —');
   });
+});
+
+it.each([undefined, seismic])('known wrong result: #2670 refuses unavailable ACI ties in the adopted wall row and its drawing, seismic %o', design => {
+  const demand = wall({ pu: 300, mu: 200, vu: 50 });
+  const adopted = { vertical: { diameter: 10, spacing: 0.15 }, horizontal: { diameter: 10, spacing: 0.2 }, curtains: 2 as const, boundary: { count: 8, diameter: 16 } };
+  const row = (code: 'aci318-19' | 'cirsoc201-2025', tieDiameters: number[]) => rulesFor(code).wallRow(demand, { ...ctx, seismic: design, tieDiameters }, adopted, f);
+  const refused = row('aci318-19', [6]);
+  expect(refused.status).toBe('fail');
+  expect(refused.verifications.find(v => v.label === 'rcSheets.v.tieList')?.ok).toBe(false);
+  expect(() => wallDetail(refused, 'aci318-19')).toThrow();
+  expect(wallDetail(row('aci318-19', [6, 10]), 'aci318-19').boundary?.ties?.dia).toBe(10);
+  expect(wallDetail(row('cirsoc201-2025', [6]), 'cirsoc201-2025').boundary?.ties?.dia).toBe(6);
 });

@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { placeFrame, placeSlabs } from '../../model/building/build-on-grid';
+import { stagedCasesRefusal } from '../../engine/advanced-analyses';
 import { generatePhases, phaseScopes, showUpTo, siteData, siteSafetyItems, stagesForAnalysis } from '../site.svelte';
 import { viewVisibility } from '../view-state.svelte';
 import { saveBase, workItems } from '../budget';
@@ -51,6 +52,16 @@ describe('works by phases', () => {
     expect(parts).toBeCloseTo(whole, 6);
 
     expect(stagesForAnalysis()).toHaveLength(4);
+    const spectral = modelStore.addLoadCase('E', 'E');
+    modelStore.updateLoadCaseFields(spectral, { spectral: { source: { kind: 'code' }, factors: { x: 1, y: 0, z: 0 }, rule: 'srss', xi: 0.05, scale: 1 } as never });
+    const settlement = modelStore.addLoadCase('Settlement', 'L');
+    modelStore.addLoadEntry({ type: 'displacement3d', data: { id: 0, nodeId: column.nodeI, dz: -0.01, caseId: settlement } } as never);
+    const firstCases = stagesForAnalysis()[0]!.caseIds;
+    expect(firstCases, 'a spectral case with no loads is not staged by default').not.toContain(spectral);
+    expect(firstCases, 'a prescribed settlement is, so its refusal shows instead of its loads going missing').toContain(settlement);
+    expect(firstCases).toEqual(modelStore.model.loadCases.filter((c) => c.id !== spectral).map((c) => c.id));
+    expect(stagedCasesRefusal(modelStore.model, stagesForAnalysis())).toBe('adv.stagedImposedCase');
+    expect(firstCases.length).toBeGreaterThan(0);
     const sheets = workDrawings(null, new Set(['phases']), planContext('en', 'A1')).get('phases')!;
     expect(sheets[0]!.key).toBe('phases-schedule');
     expect(sheets.filter((d) => d.key.startsWith('phase-'))).toHaveLength(4);

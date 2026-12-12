@@ -31,9 +31,18 @@ describe('a footing some combination pulls up', () => {
 
 describe('a group\'s dowels', () => {
   it('count each dowel under its own bar where a pier mixes diameters', () => {
-    const bars = { count: 10, dia: 16, tension: false, area: 4 * barArea(16) + 6 * barArea(12), at: [] as never[] };
-    bars.at = Array.from({ length: 10 }, () => ({})) as never;
-    expect(dowelArea(bars as never, { count: 10, dia: 16 })).toBeCloseTo(4 * barArea(16) + 6 * barArea(12), 9);
-    expect(dowelArea(bars as never, { count: 10, dia: 16 })).toBeLessThan(10 * barArea(16));
+    const at = [16, 16, 16, 16, 12, 12, 12, 12, 12, 12].map((dia, i) => ({ x: i * 0.1, y: 0, n: [0, 1] as [number, number], dia, lap: 0.6 }));
+    const bars = { count: 10, dia: 16, tension: false, at };
+    expect(dowelArea(bars, { count: 10, dia: 16 })).toBeCloseTo(4 * barArea(16) + 6 * barArea(12), 9);
+    expect(dowelArea(bars, { count: 10, dia: 16 })).toBeLessThan(10 * barArea(16));
   });
+});
+
+it('known wrong result: #2670 the footing credits the diameters it actually places, including a partial or extended pier group', () => {
+  const at = [16, 16, 16, 16, 12, 12, 12, 12, 12, 12].map((dia, i) => ({ dia, x: i * 0.1, y: 0, n: [0, 1] as [number, number], lap: 0.6 }));
+  const bars = { count: 10, dia: 16, tension: true, at };
+  for (const [count, dia, expectedArea] of [[10, 16, 4 * 2.011 + 6 * 1.131], [6, 16, 4 * 2.011 + 2 * 1.131], [12, 16, 6 * 2.011 + 6 * 1.131], [10, 20, 10 * 3.142]] as const) {
+    expect(dowelArea(bars, { count, dia })).toBeCloseTo(expectedArea, 9);
+    expect(dowelArea({ ...bars, area: 100 }, { count, dia })).toBeCloseTo(expectedArea, 9);
+  }
 });

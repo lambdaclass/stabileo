@@ -6,8 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { columnRow, type ColumnDemand } from '../column-row';
-import { CRANK_SLOPE } from '../column-stack';
-import { dowelFoot, dowelGroups, dowelPlaces, dowelShape, dowelsText, type DowelRow } from '../footing-dowels';
+import { dowelFoot, dowelGroups, dowelPlaces, dowelsCovered, dowelShape, dowelsText, type DowelRow } from '../footing-dowels';
 import { firstLevel, wallDetail, wallInward, wallLevels } from '../wall-detail';
 import { verticalLap, verticalLaps, wallInTension, wallRow, type WallDemand } from '../wall-row';
 import { tensionLap } from '../column-row';
@@ -49,19 +48,21 @@ describe('a column footing\'s dowels', () => {
     const s = dowelShape(r, places[0]!, R);
     const [, , bend, crank, top] = s.shape.pts;
     expect(-crank![0]).toBeCloseTo(0.016, 9);
-    expect((crank![1] - bend![1]) * CRANK_SLOPE).toBeCloseTo(0.016, 9);
+    expect(crank![1] - bend![1]).toBeCloseTo(0.096, 9);
     expect(top![1] - crank![1]).toBeCloseTo(0.48, 9);
     expect(s.z + crank![1]).toBeCloseTo(0.5, 9);
   });
 
   it('turn their feet in at a property line, where out of the column would leave the concrete, and keep them inside', () => {
-    const r = footing({ B: 1.2, ex: -0.4 }), places = dowelPlaces(r, R, { first: col });
+    expect(dowelsCovered(dowelPlaces(footing({ B: 1.2, ex: -0.4 }), R, { first: col }))).toBe(false);
+    const r = footing({ B: 1.2, ex: -0.38 }), places = dowelPlaces(r, R, { first: col });
+    expect(dowelsCovered(places)).toBe(true);
     const hx = 1.2 / 2 - 0.05;
     expect(places.filter((p) => p.inward).length).toBeGreaterThan(0);
     expect(places.filter((p) => !p.inward).length).toBeGreaterThan(0);
     for (const p of places) {
       const sgn = p.inward ? -1 : 1, foot = dowelFoot(p.dia, R);
-      expect(Math.abs(p.x + sgn * p.out[0] * foot)).toBeLessThanOrEqual(hx + 1e-9);
+      expect(Math.abs(p.x + sgn * p.out[0] * foot) + p.dia / 2000).toBeLessThanOrEqual(hx + 1e-9);
       if (p.inward) expect(dowelShape(r, p, R).shape.pts[0]![0]).toBeCloseTo(-foot, 9);
     }
     const groups = dowelGroups(r, places, R);
@@ -120,7 +121,7 @@ describe('a wall\'s verticals', () => {
     const top = pieces.at(-1)!.shape.pts;
     expect(top.at(-1)![0] - top.at(-2)![0]).toBeCloseTo(lap, 9);
     expect(top.at(-2)![0]).toBeCloseTo(3, 9);
-    expect((top.at(-2)![0] - top.at(-3)![0]) * CRANK_SLOPE).toBeCloseTo(crank, 9);
+    expect(top.at(-2)![0] - top.at(-3)![0]).toBeCloseTo(6 * crank, 9);
     expect(wallVerticalPieces(up, undefined, dia, false, 10, R).crank).toBe(0);
     expect(wallInward({ x: 0.5, y: 0.05 }, low)).toEqual([0, 1]);
     expect(wallInward({ x: 0.5, y: 0.1 }, low)).toEqual([1, 0]);
@@ -134,4 +135,24 @@ describe('a wall\'s verticals', () => {
     expect(wallLevels(3, 0.2)).toEqual(wallLevels(3, 0.2, Infinity, 0.1));
     expect(wallDetail(row, 'cirsoc201-2025').notes.map((n) => n.key)).toContain('rcSheets.wallFig.n.dowels');
   });
+});
+
+it.each([[1, 0], [-1, 0], [0, 1], [0, -1]])('known wrong result: #2670 footing dowel keeps its full radius within cover along (%i,%i)', (nx, ny) => {
+  for (const [clear, turns] of [[0.0081, false], [0.008, false], [0.0079, true]] as const) {
+    const position = 1 - 0.05 - dowelFoot(16, R) - clear;
+    const at = [{ x: nx * position, y: ny * position, dia: 16, n: [-nx, -ny] as [number, number], lap: 0.48 }];
+    const r = footing({ count: 1, bars: { count: 1, dia: 16, tension: false, at } });
+    const [p] = dowelPlaces(r, R);
+    expect(p!.inward).toBe(turns);
+    const tip = dowelShape(r, p!, R).shape.pts[0]![0];
+    expect(Math.max(Math.abs(p!.x + nx * tip), Math.abs(p!.y + ny * tip)) + 0.008 + 0.05).toBeLessThanOrEqual(1 + 1e-9);
+  }
+});
+
+it('known wrong result: #2670 refuses a dowel foot too long in either direction', () => {
+  const at = [{ x: 0, y: 0, dia: 16, n: [-1, 0] as [number, number], lap: 0.48 }];
+  const r = footing({ B: 0.2, count: 1, bars: { count: 1, dia: 16, tension: false, at } });
+  const [p] = dowelPlaces(r, R);
+  expect(p!.covered).toBe(false);
+  expect(dowelsCovered([p!])).toBe(false);
 });

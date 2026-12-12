@@ -2,7 +2,7 @@
   import { i18n, t, tp, tpn } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { meshArea, meshLabel } from '../../../lib/rc-sheets/bars';
-  import { planDrawing, type LevelPlan, type PlanBarDrawing } from '../../../lib/rc-sheets/slab-plan';
+  import { planDrawing, sufficientReach, type LevelPlan, type PlanBarDrawing } from '../../../lib/rc-sheets/slab-plan';
   import { legLabelBox, placePlanLabels } from '../../../lib/rc-sheets/slab-plan-labels';
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
 
@@ -26,6 +26,9 @@
   const fold = $derived(Math.max(1, LEG_PX / (0.7 * hMax * k)));
   const bars = $derived(planDrawing(plan, show, fmt, fold));
   const cm = (m: number) => fmt(m * 100, 0);
+  const minimumMm = (m: number) => Math.ceil(m * 1000);
+  const requiredCm = (m: number) => fmt(minimumMm(m) / 10, 1);
+  const availableCm = (m: number) => fmt(Math.floor(m * 1000) / 10, 1);
   const pts = (p: Array<[number, number]>) => p.map(([x, y]) => `${sx(x)},${sy(y)}`).join(' ');
   const arrow = (tip: [number, number], from: [number, number]) => {
     const [ax, ay] = [sx(tip[0]), sy(tip[1])], [bx, by] = [sx(from[0]), sy(from[1])];
@@ -34,7 +37,7 @@
   };
   const short = $derived(plan.checks.filter((c) => !c.ok));
   const anchorsShort = $derived(plan.packages.filter((pk) => pk.anchor && !pk.anchor.ok));
-  const reachShort = $derived(plan.packages.filter((pk) => pk.reach.some((r) => r.length < r.needed - 1e-6)));
+  const reachShort = $derived(plan.packages.flatMap(pk => pk.reach.flatMap((r, end) => sufficientReach(r) ? [] : [{ pk, r, end }])));
   const has = (which: 'base' | 'bottom' | 'top') => plan.packages.some((pk) => (which === 'base' ? pk.base : pk.layer === which && !pk.base));
   const labelOf = (b: PlanBarDrawing) => `${b.mark} · ${b.label}`;
   const textSize = $derived({ char: CHAR_PX / k, height: LABEL_PX / k, gap: GAP_PX / k, legChar: LEG_CHAR_PX / k, legHeight: LEG_FONT_PX / k });
@@ -91,15 +94,20 @@
   <p class="note">{t('rcSheets.planFig.folded')}</p>
   <p class="note">{tp('rcSheets.planFig.rules', { interior: fmt(plan.rules.reach.interior, 2), end: fmt(plan.rules.reach.end, 2), clause: plan.rules.clause.topReach })}</p>
   {#each plan.cantilevers as c (c.panel + c.dir)}<p class="note" data-testid="rc-plan-cantilever">{tp('rcSheets.planFig.cantilever', { panel: c.panel, length: fmt(c.length, 2) })}</p>{/each}
-  <p class="note" class:bad={short.length > 0} data-testid="rc-plan-checks">{tpn('rcSheets.planFig.checks', plan.checks.length, { ok: plan.checks.length - short.length })}</p>
+  <p class="note" class:bad={short.length > 0} data-testid="rc-plan-checks" data-checks={plan.checks.map((c) => `${c.kind ?? "strip"}:${c.layer}${c.dir}:${c.where}`).join("|")}>{tpn('rcSheets.planFig.checks', plan.checks.length, { ok: plan.checks.length - short.length })}</p>
   {#if plan.bent}<p class="note" data-testid="rc-plan-bend">{tp('rcSheets.planFig.bendAt', { oneWay: fraction(plan.rules.bendAt.oneWay), twoWay: fraction(plan.rules.bendAt.twoWay), clause: localizeCriterion(plan.rules.clause.bendAt, t) })}</p>{/if}
   {#if plan.rules.corners && corners.length}<p class="note" data-testid="rc-plan-corners">{tp('rcSheets.planFig.corners', { side: fraction(plan.rules.corners.side), n: corners.length / (2 * plan.rules.corners.faces.length), clause: plan.rules.clause.corners ?? '' })}</p>{/if}
   {#if plan.rules.integrity && integrity.length}<p class="note" data-testid="rc-plan-integrity">{tp('rcSheets.planFig.integrity', { n: plan.rules.integrity.bars, columns: integrity.length / 2, clause: plan.rules.clause.integrity ?? '' })}</p>{/if}
   {#each short as c, i (i)}<p class="note bad" data-testid="rc-plan-short">{c.kind === 'integrity'
     ? tp('rcSheets.planFig.integrityShort', { where: c.where, dir: c.dir.toUpperCase(), provided: c.provided, required: c.required })
     : tp(c.kind === 'corner' ? 'rcSheets.planFig.cornerShort' : 'rcSheets.planFig.short', { where: c.where, face: t(`rcSheets.face.${c.layer}${c.dir.toUpperCase()}`), provided: fmt(c.provided), required: fmt(c.required) })}</p>{/each}
-  {#each reachShort as pk (pk.id)}{@const r = pk.reach.find((x) => x.length < x.needed - 1e-6)!}<p class="note bad" data-testid="rc-plan-short">{tp('rcSheets.planFig.reachShort', { mark: pk.mark, length: cm(r.length), needed: cm(r.needed) })}</p>{/each}
-  {#each anchorsShort as pk (pk.id)}<p class="note warn">{tp('rcSheets.planFig.anchorShort', { mark: pk.mark, needed: cm(pk.anchor!.needed), available: cm(pk.anchor!.available) })}</p>{/each}
+  {#each reachShort as { pk, r, end } (pk.id + ':' + end)}
+    <p class="note bad" data-testid="rc-plan-short">{tp('rcSheets.planFig.reachShort', {
+      mark: pk.mark, station: '#' + (end + 1) + ', ' + pk.dir.toUpperCase() + ' = ' + fmt(r.at, 3) + ' m',
+      length: availableCm(r.length), needed: requiredCm(r.needed),
+    })}</p>
+  {/each}
+  {#each anchorsShort as pk (pk.id)}{#if pk.anchor!.needed > pk.anchor!.available + 1e-9}<p class="note warn">{tp('rcSheets.planFig.anchorShort', { mark: pk.mark, needed: requiredCm(pk.anchor!.needed), available: availableCm(pk.anchor!.available) })}</p>{/if}{#if !pk.anchor!.hook}<p class="note warn" data-testid="rc-plan-hook-unchecked">{tp('rcSheets.planFig.hookUnchecked', { mark: pk.mark })}</p>{/if}{/each}
   <details>
     <summary>{t('rcSheets.planFig.schedule')} ({plan.packages.length})</summary>
     <table class="sched" data-testid="rc-plan-schedule">
@@ -111,8 +119,8 @@
       </tbody>
     </table>
     <table class="sched">
-      <thead><tr><th>Ø</th><th class="n">ld</th><th class="n">{t('rcSheets.planFig.ldTop')}</th><th class="n">{t('rcSheets.planFig.ldh')}</th><th class="n">{t('rcSheets.elev.lap')}</th></tr></thead>
-      <tbody>{#each plan.anchorage as a (a.dia)}<tr><td>{a.dia}</td><td class="n">{cm(a.ld)}</td><td class="n">{cm(a.ldTop)}</td><td class="n">{cm(a.ldh)}</td><td class="n">{cm(a.lap)}</td></tr>{/each}</tbody>
+      <thead><tr><th>Ø</th><th class="n">ld (mm)</th><th class="n">{t('rcSheets.planFig.ldTop')} (mm)</th><th class="n">{t('rcSheets.planFig.ldh')} (mm)</th><th class="n">{t('rcSheets.elev.lap')} (mm)</th></tr></thead>
+      <tbody>{#each plan.anchorage as a (a.dia)}<tr><td>{a.dia}</td><td class="n">{minimumMm(a.ld)}</td><td class="n">{minimumMm(a.ldTop)}</td><td class="n">{minimumMm(a.ldh)}</td><td class="n">{minimumMm(a.lap)}</td></tr>{/each}</tbody>
     </table>
   </details>
 </figure>
@@ -136,10 +144,10 @@
   .rsp-fit { width: 100%; overflow-x: auto; }
   .leg { font-size: 8px; fill: var(--c); font-family: var(--st-mono); }
   .lbl { font-size: 9px; fill: var(--c); text-anchor: middle; font-family: var(--st-mono); font-weight: 600; }
-  .bottom-x { --c: #2a9d8f; }
-  .bottom-y { --c: #3d6fd6; }
-  .top-x { --c: #d08a1e; }
-  .top-y { --c: #c64a6a; }
+  .bottom-x { --c: var(--st-rc-plan-bx); }
+  .bottom-y { --c: var(--st-rc-plan-by); }
+  .top-x { --c: var(--st-rc-plan-tx); }
+  .top-y { --c: var(--st-rc-plan-ty); }
   .k-bent .rod { stroke-width: 2.2; }
   .k-corner .rod { stroke-dasharray: 6 2; }
   .k-integrity .rod { stroke-width: 2.6; }

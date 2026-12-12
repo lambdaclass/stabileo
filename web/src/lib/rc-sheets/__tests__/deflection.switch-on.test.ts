@@ -1,6 +1,6 @@
 /** Deflections of the sheets' beams and slabs: the depth that spares the calculation, and the cracked, long-term deflection against each code's limit. */
 import { describe, it, expect } from 'vitest';
-import { aciDeflection, cantileverRoot, chordDeflectionEI, ec2Deflection, slabEdges, slabSpanInput, ts500Deflection, type DeflectionInput, type ServiceSpan } from '../deflection';
+import { aciDeflection, cantileverRoot, chordCurve, chordDeflectionEI, governingChordStations, ec2Deflection, slabEdges, slabSpanInput, ts500Deflection, type DeflectionInput, type ServiceSpan } from '../deflection';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { beamRow, type BeamDemand, type SectionEnv } from '../beam-row';
 import { slabRow, type SlabDemand } from '../slab-row';
@@ -205,7 +205,8 @@ describe('the rows', () => {
   const beam = (service: ServiceSpan | undefined): BeamDemand => ({
     key: 'beam:1:0', name: 'V1', length: 7, b: 0.25, h: 0.5,
     start: env(0, 0, 0), span: env(3.5, 160, 0), end: env(7, 0, 0),
-    negAny: { value: 0 }, nNegAny: 0, vu: { value: 90 }, nAtV: 0, tu: { value: 0 }, combos: [],
+    negAny: { value: 0 }, nNegAny: 0, vu: { value: 90 }, nAtV: 0, tu: { value: 0 },
+    combos: [{ combo: 'U', mStart: 0, mSpan: 160, mEnd: 0, mPos: 160, xPos: 3.5, mNeg: 0, nStart: 0, nSpan: 0, nEnd: 0, v: 90, nV: 0, t: 0 }],
     ...(service ? { service } : {}),
   } as BeamDemand);
   const heavy = svc({ k: 400, m: 95 }, { k: 200, m: 40 });
@@ -257,4 +258,150 @@ describe('the design data', () => {
     expect(readDeflectionSettings({ supports: 'brick', months: 7, sustained: 2 })).toBeUndefined();
     expect(migrateDesignOptions({ torsion: 'compatibility', deflection: { supports: 'none' } }, undefined)).toEqual({ torsion: 'compatibility', deflection: { supports: 'none' } });
   });
+});
+
+it('known wrong result: #2670 — the triangular point-load moment diagram gives PL³/48 at midspan', () => {
+  const L = 6, P = 12;
+  const EI = chordDeflectionEI([0,L/2,L], [0,P*L/4,0], L);
+  expect(EI[1]).toBeCloseTo(P * L**3 / 48, 10);
+  expect(EI[0]).toBe(0);
+  expect(EI[2]).toBe(0);
+  for (const root of ['start','end'] as const) {
+    const moments = root === 'start' ? [-P*L,0] : [0,-P*L];
+    expect(chordDeflectionEI([0,L], moments, L, root)[root === 'start' ? 1 : 0]).toBeCloseTo(P * L**3 / 3, 10);
+  }
+});
+
+it('evaluates the governing deflection between stations under an eccentric point load', () => {
+  const L = 6, a = 2, P = 12;
+  const curve = chordCurve([0,a,L], [0,P*a*(L-a)/L,0], L);
+  const peak = governingChordStations([curve]);
+  const distanceFromRight = Math.sqrt((L*L - a*a) / 3);
+  expect(peak.displacement).toBeCloseTo(L - distanceFromRight, 11);
+  expect(curve.at(peak.displacement).k).toBeCloseTo(P*a*distanceFromRight*(L*L-a*a-distanceFromRight**2)/(6*L), 10);
+  expect(peak.moment).toBe(a);
+});
+
+it.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['TS500', ts500Deflection(MECH)], ['EC2', ec2Deflection(MECH)]] as const)('known wrong result: #2670 %s checks upward service deflections at their full magnitude', (_, code) => {
+  for (const supports of ['none', 'fragile'] as const) {
+    const input = (sign: number, k: number) => beamInput({ service: svc({ k: sign * 0.2 * k, m: 0 }, { k: -sign * k, m: 0 }), settings: { supports, sustained: 1, always: true } });
+    const up = code.check(input(1, 10000), f), down = code.check(input(-1, 10000), f);
+    expect(up.line.ratio).toBeCloseTo(down.line.ratio!, 10);
+    expect(up.ok).toBe(false);
+    expect(code.check(input(1, 10), f).ok).toBe(true);
+  }
+});
+
+it('known wrong result: #2670 selects the upward peak of a simply supported beam', () => {
+  const curve = chordCurve([0, 3, 6], [0, -90, 0], 6);
+  expect(governingChordStations([curve])).toEqual({ displacement: 3, moment: 3 });
+  expect(curve.at(3).k).toBeCloseTo(-90 * 6 ** 2 / 12, 9);
+});
+
+it.each([[ACI, 0.125], [CIRSOC, 0.12]] as const)('known wrong result: #2670 bumps the governing slab table floor at a discontinuous edge (%o)', (code, floor) => {
+  const slab = (h: number, bareEdges: number) => beamInput({ member: 'slab', settings: {}, service: undefined, section: { ...beamInput().section, h }, twoWay: { lnLong: 3, lnShort: 2.7, alphaFm: 1, exterior: true, edgeBeams: false, bareEdges, flat: false, continuousShare: 0 } });
+  expect(code.check(slab(floor, 0), f).ok).toBe(true);
+  expect(code.check(slab(floor * 1.1 - 0.0001, 1), f).ok).toBe(false);
+  expect(code.check(slab(floor * 1.1, 1), f).ok).toBe(true);
+});
+
+it.each(['x', 'y'] as const)('known wrong result: #2670 the two supported edges determine the one-way %s span', dir => {
+  const free = { continuous: false, kind: 'free' as const, alpha: 0, half: 0 };
+  const held = { continuous: false, kind: 'beam' as const, alpha: 1, half: 0.1 };
+  const ed = { x0: free, x1: free, y0: free, y1: free, [dir + '0']: held, [dir + '1']: { ...held, continuous: true } };
+  expect(slabSpanInput({ lx: dir === 'x' ? 6 : 4, ly: dir === 'x' ? 4 : 6, oneWay: true }, ed)).toMatchObject({ L: 6, ends: 'oneEnd' });
+  const span = slabSpanInput({ lx: 4, ly: 6, oneWay: false }, undefined);
+  expect(span.L).toBe(6);
+  for (const code of [ACI, CIRSOC, ec2Deflection(MECH), ts500Deflection(MECH)]) {
+    expect(code.check(beamInput({ ...span, member: 'slab', service: undefined, settings: {} }), f).ok).toBe(false);
+  }
+});
+
+describe('known wrong result: #2670 actual supported length of a slab edge', () => {
+  const rect = { x0: 0, x1: 4, y0: 0, y1: 4 };
+  const beam = { x1: 0, x2: 4, y1: 0, y2: 0, kind: 'beam' as const, b: 0.4, h: 0.2 };
+  const wall = { ...beam, x2: 1, kind: 'wall' as const, b: 0.2 };
+  it('credits the wall on its own metre and the beam on the other three', () => {
+    for (const beams of [[beam, wall], [wall, beam]]) {
+      const edge = slabEdges(rect, 0.2, [], { beams, columns: [] }).y0;
+      expect(edge.kind).toBe('beam');
+      expect(edge.alpha).toBeCloseTo((10 + 3 * 0.4 / 2) / 4, 10);
+    }
+  });
+
+  it('uses the union for both beam coverage and continuity at the half-edge boundary', () => {
+    for (const [length, held] of [[1.99, false], [2, true], [2.01, true]] as const) {
+      const member = { ...beam, x2: length }, neighbour = { x0: 0, x1: length, y0: -4, y1: 0 };
+      const edge = slabEdges(rect, 0.2, [neighbour, neighbour], { beams: [member, member], columns: [] }).y0;
+      expect(edge.continuous).toBe(held);
+      expect(edge.kind).toBe(held ? 'beam' : 'free');
+    }
+  });
+});
+
+it.each(['aci', 'cirsoc'] as const)('known wrong result: #2670 %s distinguishes an explicitly identified flat roof from a floor', code => {
+  for (const member of ['beam', 'slab'] as const) for (const flatRoof of [true, false]) {
+    const result = aciDeflection(MECH, code).check(beamInput({ member, flatRoof, settings: { supports: 'none', always: true } }), f);
+    expect(result.line.capacity).toContain(flatRoof ? 'ℓ/180' : 'ℓ/360');
+    expect(result.group.steps.find(step => step.label === 'rcSheets.s.defl.reading.none')?.formula).toContain(flatRoof ? 'ℓ/180' : 'ℓ/360');
+  }
+});
+
+it('known wrong result: #2670 checks EC2 required compression steel on the high-ratio branch and names the applied equation', () => {
+  const run = (tension: number, compression: number) => {
+    const section = { b: 0.3, h: 0.6, d: 0.5, dPrime: 0.04, As: tension, AsReq: tension, AsPrime: 0.001, AsPrimeReq: compression };
+    return ec2Deflection(MECH).check(beamInput({ section, fy: 500, ends: 'simple', settings: {}, service: undefined }), f);
+  };
+  const high = run(0.0015, 0.0003);
+  const limit = 11 + 1.5 * 5 * 0.005 / (0.01 - 0.002) + 5 / 12 * Math.sqrt(0.002 / 0.005);
+  expect(high.line.ratio).toBeCloseTo((6 / 0.5) / limit, 10);
+  expect(high.group.steps[0]!.formula).toContain('7.16b');
+  expect(run(0.00075, 0.0003).group.steps[0]!.formula).toContain('7.16a');
+  expect(run(0.0015, 0.0015).ok).toBe(false);
+});
+
+it.each([['ACI', ACI], ['CIRSOC', CIRSOC], ['EC2', ec2Deflection(MECH)], ['TS500', ts500Deflection(MECH)]] as const)('known wrong result: #2670 %s uses the flanged neutral axis for each bending direction', (code, rules) => {
+  for (const sign of [-1, 1]) for (const steel of [0.0008, 0.005]) {
+    const section = { b: 0.3, h: 0.6, d: 0.55, dPrime: 0.05, As: steel, AsPrime: steel, AsReq: steel, flange: { bf: 0.9, hf: 0.12 } };
+    const input = beamInput({ section, settings: { always: true, supports: 'none', creep: 0 }, service: svc({ k: sign * 500, m: sign * 300 }, zero) });
+    const result = rules.check(input, f);
+    const E = code === 'EC2' ? 22000 * (33 / 10) ** 0.3 : code === 'TS500' ? 3250 * 5 + 14000 : 4700 * 5;
+    const fr = code === 'EC2' ? 0.3 * 25 ** (2 / 3) : code === 'TS500' ? 0.35 * 5 : 0.62 * 5;
+    const yc = (0.3 * 0.6 * 0.3 + 0.6 * 0.12 * 0.06) / (0.3 * 0.6 + 0.6 * 0.12);
+    const Ig = 0.3 * 0.6 ** 3 / 12 + 0.3 * 0.6 * (0.3 - yc) ** 2 + 0.6 * 0.12 ** 3 / 12 + 0.6 * 0.12 * (0.06 - yc) ** 2;
+    const Mcr = fr * 1000 * Ig / (sign > 0 ? 0.6 - yc : yc);
+    expect(result.group.steps.find(s => s.label.endsWith('.mcr'))?.value).toContain(f(Mcr, 1) + ' kN·m');
+    const cells = 12000, dy = 0.6 / cells, n = 200000 / E;
+    let area = 2 * n * steel, first = n * steel * 0.6, second = n * steel * (0.05 ** 2 + 0.55 ** 2);
+    let kd = 0;
+    for (let i = 0; i < cells; i++) {
+      const y = (i + 0.5) * dy, width = (sign > 0 ? y < 0.12 : y > 0.48) ? 0.9 : 0.3;
+      if (i === 1000 || i === 11000) { const barY = i * dy; area -= steel; first -= steel * barY; second -= steel * barY ** 2; }
+      const da = width * dy;
+      area += da; first += da * y; second += da * (y ** 2 + dy ** 2 / 12);
+      kd = first / area;
+      if ((i + 1) * dy >= kd) break;
+    }
+    const Icr = second - area * kd ** 2;
+    expect(result.group.steps.find(s => s.label.endsWith('.icr'))?.value).toContain(f(Icr * 1e8, 0));
+  }
+});
+
+it.each([ACI, CIRSOC, ec2Deflection(MECH), ts500Deflection(MECH)])('known wrong result: #2670 withholds an ambiguous roof load sum for a beam and slab', rules => {
+  for (const member of ['beam', 'slab'] as const) {
+    const base = beamInput({ member, settings: { always: true } });
+    const service = svc({ k: 10, m: 2 }, zero, { k: 5, m: 1 });
+    expect(rules.check({ ...base, service }, f).computed).toBe(false);
+    expect(rules.check({ ...base, service }, f).ok).toBe(false);
+    expect(rules.check(base, f).computed).toBe(true);
+  }
+});
+
+it.each([ACI, CIRSOC, ec2Deflection(MECH), ts500Deflection(MECH)])('known wrong result: #2670 prints the actual tension steel and depth under reversed flange bending', rules => {
+  const input = beamInput({ section: {...beamInput().section, As: 0.0012, AsPrime: 0.0004, dPrime: 0.08, flange: {bf: 0.9, hf: 0.12}},
+    service: svc({k: -200, m: -120}, zero), settings: {always: true} });
+  const step = rules.check(input, f).group.steps.find(s => s.label.endsWith('.icr'))!;
+  expect(step.formula).toContain('As = 4.00 cm²');
+  expect(step.formula).toContain("A's = 12.00 cm²");
+  expect(step.formula).toContain('d = 52.0 cm');
 });

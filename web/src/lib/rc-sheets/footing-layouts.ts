@@ -39,5 +39,5 @@ export function layoutSummary(rows: readonly FootingRow[], code: SheetCode | str
   const steel = scheduleOf(scheduleElements({ line: [], column: [], slab: [], wall: [], footing: [...live] }, { code: code as SheetCode, slabCover: 0.02 }), { code: code as SheetCode, scope: 'element' }).total.kg;
   const count = { footing: live.filter((r) => !r.group && !r.cap).length, cap: live.filter((r) => r.cap).length, strip: live.filter((r) => r.group?.kind === 'strip').length, mat: live.filter((r) => r.group?.kind === 'mat').length };
   const needs = rows.flatMap((r) => (r.sizing.needs !== undefined ? [r.sizing.needs] : []));
-  return { share: footingCover(live)?.share ?? null, concrete, steel, count, failing: rows.filter((r) => r.status === 'fail').length, needs: needs.length ? Math.max(...needs) : null, kinds: [...new Set(live.map(kindOf))] };
+  return { share: footingCover(live)?.share ?? null, concrete, steel, count, failing: rows.filter((r) => r.status === 'fail' || r.verifications.some((v) => !v.ok)).length, needs: needs.length ? Math.max(...needs) : null, kinds: [...new Set(live.map(kindOf))] };
 }

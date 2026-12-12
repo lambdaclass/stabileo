@@ -9,9 +9,8 @@
   import PairingNote from './PairingNote.svelte';
   import MaterialPresetSelector from '../MaterialPresetSelector.svelte';
   import type { SteelProfile } from '../../lib/data/steel-profiles';
-  import { commercialDefaultFor, materialFromGrade, findMaterialWithGrade } from '../../lib/data/commercial-default';
+  import { assignMemberProfile } from '../../lib/material/assign-member-profile';
   import type { GradeRegion } from '../../lib/data/structural-grades';
-  import { profileToSectionFull } from '../../lib/data/steel-profiles';
   import type { MaterialPreset } from '../../lib/data/material-presets';
   import type { SectionProperties } from '../../lib/data/section-shapes';
 
@@ -29,54 +28,10 @@
 
   function handleSCProfileSelect(profile: SteelProfile, region?: GradeRegion | null) {
     if (sectionChangerTargetElemId === null) return;
-    const elemId = sectionChangerTargetElemId;
-    const full = profileToSectionFull(profile);
-    const secId = modelStore.addSection({
-      name: profile.name,
-      profileFamily: profile.family,
-      a: full.a,
-      iz: full.iz,
-      iy: full.iy,
-      // The tabulated torsion constant travels too — dropping it left a stale
-      // j behind when a profile replaced another in place.
-      j: full.j,
-      b: full.b,
-      h: full.h,
-      shape: full.shape,
-      tw: full.tw,
-      tf: full.tf,
-      t: full.t,
-    });
-    // One undo step: the section change and the material that comes with it
-    // are one action, and reversing it must be one press.
-    modelStore.batch(() => {
-      modelStore.updateElementSection(elemId, secId);
-      applyCommercialGrade(elemId, profile.family, region);
-    });
+    assignMemberProfile(sectionChangerTargetElemId, profile, region);
     resultsStore.clear();
     showSectionChanger = false;
     sectionChangerTargetElemId = null;
-  }
-
-  /**
-   * Give the member the steel its profile is actually rolled in.
-   *
-   * Only when nobody has chosen one on purpose — see `commercial-default.ts`
-   * for why that is the rule. Reuses an existing material carrying the grade if
-   * the model has one, so a frame of twenty IPN members ends up with one F-24
-   * rather than twenty, and never edits a material in place, since materials
-   * are shared and editing one would change every member made of it.
-   */
-  function applyCommercialGrade(elemId: number, family: string | undefined, region?: GradeRegion | null) {
-    const elem = modelStore.elements.get(elemId);
-    if (!elem) return;
-    const current = modelStore.materials.get(elem.materialId);
-    const grade = commercialDefaultFor(family, current, region);
-    if (!grade) return;
-
-    const existing = findMaterialWithGrade(modelStore.materials.values(), grade.id);
-    const matId = existing ? existing.id : modelStore.addMaterial(materialFromGrade(grade));
-    modelStore.updateElementMaterial(elemId, matId);
   }
 
   function handleSCShapeSelect(name: string, props: SectionProperties) {
@@ -291,6 +246,7 @@
           {@const fb3 = certificateStore.forceBound<ForceBound3D>(true, elemId)}
           {#if forces3D}
             <h4>{t('prop.internalForces3d')}</h4>
+            {#if !resultsStore.loadStateForces3D(elemId)}<p class="env-note" data-testid="prop-envelope-end-forces">{t('prop.envelopeEndForces')}</p>{/if}
             <div class="property-row">
               <span>N_i:</span>
               <span>{dv(forces3D.nStart, 'force').toFixed(2)} {ul('force')}{@render pm(fb3?.n, 'force')}</span>
@@ -344,8 +300,10 @@
         {:else}
           {@const forces = resultsStore.getElementForces(elemId)}
           {@const fb2 = certificateStore.forceBound<ForceBound2D>(false, elemId)}
+          {@const stateForces = resultsStore.loadStateForces(elemId)}
           {#if forces}
             <h4>{t('prop.internalForces')}</h4>
+            {#if !stateForces}<p class="env-note" data-testid="prop-envelope-end-forces">{t('prop.envelopeEndForces')}</p>{/if}
             <div class="property-row">
               <span>M_i:</span>
               <span>{dv(-forces.mStart, 'moment').toFixed(2)} {ul('moment')}{@render pm(fb2?.m, 'moment')}</span>
@@ -371,8 +329,11 @@
               <span>{dv(forces.nEnd, 'force').toFixed(2)} {ul('force')}{@render pm(fb2?.n, 'force')}</span>
             </div>
 
-            {#if sec && mat}
-              {@const stress = computeElementStress(forces, sec, mat)}
+            {#if sec && mat && !stateForces}
+              <h4>{t('prop.stresses')}</h4>
+              <p class="env-note" data-testid="prop-envelope-no-stress">{t('stress.envelopeNoState')}</p>
+            {:else if sec && mat && stateForces}
+              {@const stress = computeElementStress(stateForces, sec, mat)}
               <h4>{t('prop.stresses')}</h4>
               <div class="property-row">
                 <span>σ_max:</span>
@@ -430,13 +391,13 @@
   .panel-section h3 {
     font-size: 0.75rem;
     text-transform: uppercase;
-    color: #888;
+    color: var(--st-text-2);
     letter-spacing: 0.05em;
   }
 
   h4 {
     font-size: 0.7rem;
-    color: #aaa;
+    color: var(--st-text-2);
     margin-top: 0.5rem;
   }
 
@@ -449,10 +410,10 @@
 
   select {
     padding: 0.5rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    color: #eee;
+    color: var(--st-text);
     font-size: 0.875rem;
   }
 
@@ -471,10 +432,10 @@
 
   .icon-btn {
     padding: 0.15rem 0.35rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
-    color: #aaa;
+    color: var(--st-text-2);
     cursor: pointer;
     font-size: 0.75rem;
     line-height: 1;
@@ -487,7 +448,7 @@
   }
 
   .profile-icon-btn {
-    color: #4ecdc4;
+    color: var(--st-value);
   }
 
   .profile-icon-btn:hover {
@@ -506,10 +467,10 @@
     gap: 0.25rem;
     padding: 0.2rem 0.5rem;
     font-size: 0.72rem;
-    background: #0f3460;
-    border: 1px solid #1a4a7a;
+    background: var(--st-surface-3);
+    border: 1px solid var(--st-hair-strong);
     border-radius: 4px;
-    color: #888;
+    color: var(--st-text-2);
     cursor: pointer;
     transition: all 0.15s;
   }
@@ -519,14 +480,14 @@
   }
 
   .hinge-btn.active {
-    background: #e94560;
+    background: var(--st-accent-fill);
     border-color: #ff6b6b;
-    color: white;
+    color: var(--st-text-on-accent);
   }
 
   .hinge-btn.active:hover {
     background: #c73050;
-    border-color: #e94560;
+    border-color: var(--st-accent);
   }
 
   .hinge-btn:hover {
@@ -544,12 +505,12 @@
   }
 
   .btn-danger {
-    background: #e94560;
-    color: white;
+    background: var(--st-danger-fill);
+    color: var(--st-text-on-accent);
   }
 
   .btn-danger:hover {
-    background: #ff6b6b;
+    background: var(--st-danger-fill-hover);
   }
 
   .ratio-ok {
@@ -558,7 +519,8 @@
   }
 
   .ratio-warn {
-    color: #ff5252;
+    color: var(--st-danger);
     font-weight: 600;
   }
+  .env-note { margin: 2px 0 4px; font-size: 0.7rem; line-height: 1.4; color: var(--st-text-2); }
 </style>

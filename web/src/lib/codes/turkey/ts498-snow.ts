@@ -2,6 +2,7 @@ import { msg, round } from '../message';
 import type { LoadPlanInput, PlanSink } from '../../engine/loads/load-plan';
 import type { GravityLayout } from '../../engine/loads/plan-gravity';
 import { roofMembers } from '../../engine/loads/wind-cases';
+import { onSnowRoof } from '../../engine/loads/snow-roof-surfaces';
 import { snowSlopes } from '../../engine/loads/snow-loads';
 import { snowInputOf, type SnowZone } from './inputs';
 import { TS498 } from './refs';
@@ -47,29 +48,28 @@ export function planTs498Snow(input: LoadPlanInput, sink: PlanSink, layout?: Gra
   // Çizelge 3 by the slope of each surface (`snowSlopes`): a panel the slope of the roof over it.
   const slopes = si.roofSlopeDeg === undefined ? snowSlopes(input.model, layout) : null;
   const slopeOf = (id: number, panel?: number) => si.roofSlopeDeg ?? slopes!.of(id, panel);
-  const pk = (id: number, panel?: number) => pk0 * slopeFactor(slopeOf(id, panel), si.slidingPrevented);
   const seen = new Map<number, number>();
-  const note = (a0: number) => { const a = round(a0, 1); if (!seen.has(a)) seen.set(a, slopeFactor(a, si.slidingPrevented)); };
-  for (const id of ids) note(slopeOf(id));
-  if (layout) for (const pc of layout.pieces) if (pc.roof) note(slopeOf(pc.elementId, pc.panel));
-  for (const [a, m] of [...seen].sort((x, y) => x[0] - y[0])) sink.derivation.push(msg('loads.tr.snow.derivation.pk', { alpha: a, m: round(m, 3), pk: round(pk0 * m, 3) }));
-
+  const pk = (id: number, panel?: number) => {
+    const slope = slopeOf(id, panel);
+    const m = slopeFactor(slope, si.slidingPrevented);
+    seen.set(slope, m);
+    return pk0 * m;
+  };
   const index = sink.cases.length;
   const before = sink.distributed.length + sink.nodal.length;
-  const pkFlat = round(pk0 * slopeFactor(si.roofSlopeDeg ?? 0, si.slidingPrevented), 3);
-  sink.cases.push({ existingId: null, type: 'S', nameKey: 'loads.tr.snow.case', nameParams: { pk: pkFlat } });
   if (layout) {
     for (const pc of layout.pieces) {
-      if (chosen ? !(ids.has(pc.elementId) && (pc.roof || !layout.roof.has(pc.elementId))) : !pc.roof) continue;
+      if (!onSnowRoof(layout, pc, chosen && ids)) continue;
       const p = pk(pc.elementId, pc.panel);
       sink.distributed.push({ elementId: pc.elementId, caseType: 'S', caseIndex: index, q: -p * pc.wI, qJ: -p * pc.wJ, ...(pc.a !== undefined ? { a: pc.a, b: pc.b } : {}), frame: 'projected' });
     }
     for (const pt of layout.points) {
-      if (chosen ? !ids.has(pt.elementId) : !pt.roof) continue;
+      if (!onSnowRoof(layout, pt, chosen && ids)) continue;
       sink.nodal.push({ nodeId: pt.nodeId, caseType: 'S', caseIndex: index, fx: 0, fy: 0, fz: -pk(pt.elementId, pt.panel) * pt.w, carrier: pt.elementId });
     }
     for (const w of layout.widthMembers) {
       if (!(chosen ? ids.has(w.elementId) : layout.roof.has(w.elementId))) continue;
+      if (w.spans?.length === 0) continue;
       const p = pk(w.elementId);
       if (!w.spans) { sink.distributed.push({ elementId: w.elementId, caseType: 'S', caseIndex: index, q: -p * input.tributaryWidth, frame: 'projected' }); continue; }
       for (const s of w.spans) sink.distributed.push({ elementId: w.elementId, caseType: 'S', caseIndex: index, q: -p * s.width, a: s.t0 * w.length, b: s.t1 * w.length, frame: 'projected' });
@@ -78,7 +78,14 @@ export function planTs498Snow(input: LoadPlanInput, sink: PlanSink, layout?: Gra
   } else {
     for (const id of ids) sink.distributed.push({ elementId: id, caseType: 'S', caseIndex: index, q: -pk(id) * input.tributaryWidth, frame: 'projected' });
   }
-  if (sink.distributed.length + sink.nodal.length === before) { sink.cases.pop(); return false; }
+  if (sink.distributed.length + sink.nodal.length === before) return false;
+  for (const [alpha, m] of [...seen].sort((a, b) => a[0] - b[0])) {
+    sink.derivation.push(msg('loads.tr.snow.derivation.pk', { alpha: round(alpha, 1), m: round(m, 3), pk: round(pk0 * m, 3) }));
+  }
+  const pressures = new Set([...seen.values()].map(m => pk0 * m));
+  const uniform = pressures.size === 1 ? pressures.values().next().value : undefined;
+  sink.cases.push({ existingId: null, type: 'S', nameKey: uniform === undefined ? 'loads.tr.snow.caseVariable' : 'loads.tr.snow.case',
+    ...(uniform === undefined ? {} : { nameParams: { pk: round(uniform, 3) } }) });
   sink.unsupportedKeys.push(msg('loads.tr.snow.note.uniformOnly'));
   return true;
 }

@@ -43,7 +43,7 @@ describe('a project that kept the program\'s old 25 mm covers', () => {
   it('says it plainly in Spanish: the value, its origin, cover + stirrup against the table, what follows, what the button changes and that it undoes', () => {
     const n = coversNotice(list, ES);
     expect(n.items[0]).toBe('Vigas: 25 mm (valor por defecto anterior del programa). La tabla pide recubrimiento + estribo ≥ máx(35; db + 5) mm; con estribo Ø8 y barras de hasta Ø25 quedan 25 + 8 = 33 mm, menos que 35 mm. Mínimo: 27 mm.');
-    expect(n.items[2]).toBe('Zapatas: 25 mm (valor por defecto anterior del programa). Hormigonadas contra el suelo, la tabla pide al menos 55 mm.');
+    expect(n.items[2]).toBe('Zapatas: 25 mm (valor por defecto anterior del programa). Base sobre hormigón de limpieza: el recubrimiento libre requerido es de 55 mm, sin contar la capa de limpieza.');
     expect(n.consequence).toBe('Hasta corregirlos, todas las filas que verifican esos recubrimientos dan «No verifica».');
     expect(n.change).toBe('El botón pasa vigas y columnas de 25 a 30 mm y zapatas de 25 a 55 mm en los datos de diseño del proyecto, y vuelve a dimensionar.');
     expect(n.undo).toBe('Se deshace en un solo paso con Deshacer.');
@@ -78,4 +78,30 @@ describe('covers the person stored', () => {
     expect(n.items[0]).toBe('Losas: 15 mm (guardado en el proyecto). La tabla pide recubrimiento ≥ máx(25; db + 5) mm; con barras de hasta Ø16, al menos 25 mm.');
     expect(n.items[1]).toBe('Tabiques: 25 mm (guardado en el proyecto). A la intemperie o en contacto con el suelo, la tabla pide al menos 35 mm.');
   });
+});
+
+it('the slab shortfall identifies the base on blinding and accepts a cover at its minimum', () => {
+  for (const control of [true, false]) {
+    const min = control ? 55 : 60;
+    const project = withCovers({ slab: (min - 1) / 1000 });
+    if (!control) project.executionControl = false;
+    project.exposure = { ...project.exposure, slab: 'ground' };
+    const list = coverShortfalls(project, { covers: project.covers }, mainBarCoverMm);
+    expect(list.find(s => s.kind === 'slab')).toMatchObject({ minimum: min, rule: { kind: 'ground' } });
+    expect(coversNotice(list, EN).items.join(' ')).toMatch(/blinding/);
+    project.covers.slab = min / 1000;
+    expect(coverShortfalls(project, { covers: project.covers }, mainBarCoverMm).some(s => s.kind === 'slab')).toBe(false);
+  }
+});
+
+it('known wrong result: #2670 preserves distinct fractional millimetres in the notice and its correction', () => {
+  const d = withCovers({ beam: 0.0266, column: 0.0267 });
+  const list = coverShortfalls(d, { covers: d.covers }, mainBarCoverMm).filter(s => s.kind === 'beam' || s.kind === 'column');
+  expect(list.map(s => s.cover)).toEqual([26.6, 26.7]);
+  const english = coversNotice(list, EN);
+  expect(english.change).toContain('26.6');
+  expect(english.change).toContain('26.7');
+  const spanish = coversNotice(list, ES);
+  expect(spanish.change).toContain('26,6');
+  expect(spanish.change).toContain('26,7');
 });

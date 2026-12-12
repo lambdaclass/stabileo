@@ -5,26 +5,19 @@
  *
  * Pure: no store.
  */
-import type { LoadPlanInput } from '../../lib/engine/loads/load-plan';
+import { totalDeadPressure, type LoadPlanInput } from '../../lib/engine/loads/load-plan';
 import type { LoadCombinationSpec } from '../../lib/codes/cirsoc101/combinations';
 import type { ProjectRegulations, RegulationRole } from '../../lib/codes/roles';
 import type { WindDynamics } from '../../lib/engine/loads/wind-dynamics';
-import { deadComponentLoad, findDeadEntry } from '../../lib/codes/cirsoc101/dead-loads';
+import { deadComponent } from './dead-row';
+export { deadComponent } from './dead-row';
 import { snowPg } from '../../lib/engine/loads/snow-config';
 import type { AutoLoadsMemory } from './auto-loads-memory';
 import type { DeadRow, WindStructureConfig } from './auto-loads-sections';
 
-/** One dead row's component, kN/m². */
-export function deadComponent(row: DeadRow): { labelKey: string; q: number } {
-  if (row.entryKey === null) return { labelKey: 'loads.dead.custom', q: row.q };
-  const entry = findDeadEntry(row.entryKey);
-  if (!entry) return { labelKey: 'loads.dead.custom', q: 0 };
-  return { labelKey: entry.labelKey, q: deadComponentLoad(entry, { thicknessM: row.thickness, onBattens: row.onBattens }).qKNm2 };
-}
-
 /** The weight of the build-up rows marked as partitions, kN/m² of floor. */
 export function knownPartitionLoad(rows: readonly DeadRow[]): number {
-  return rows.reduce((sum, row) => sum + (row.isPartition ? deadComponent(row).q : 0), 0);
+  return rows.reduce((sum, row) => sum + (row.isPartition ? deadComponent(row).q ?? 0 : 0), 0);
 }
 
 /** What the wind acts on, as the plan reads it. */
@@ -60,26 +53,27 @@ export interface PlanContext {
 
 export function planInputOf(m: AutoLoadsMemory, ctx: PlanContext): LoadPlanInput {
   const dead = m.deadRows.map(deadComponent);
-  const totalDead = dead.reduce((s, c) => s + c.q, 0);
+  const totalDead = totalDeadPressure(dead);
   const { special, roofCfg, snowCfg, windDirs } = m;
+  const roofDead = roofCfg.dead ?? totalDead;
   return {
     regulations: ctx.roles,
-    codeInputs: ctx.codeInputs ?? {},
+    ...(__PUBLIC_FEATURES__.proPlatesUnified && ctx.codeInputs ? { codeInputs: ctx.codeInputs } : {}),
     model: ctx.model,
     dead,
     occupancyKey: m.selectedOccupancy,
     partitionLive: m.partitionLive.on ? m.partitionLive.q : 0,
     partitionKnown: knownPartitionLoad(m.deadRows),
     tributaryWidth: m.tributaryWidth,
-    gravity: { mode: m.gravityMode, slab: m.gravitySlab, spanAxis: m.gravitySpan, loadEveryPanel: m.gravityLoadEveryPanel },
+    gravity: { mode: m.gravityMode, slab: m.gravitySlab, ...(m.slabSpanM !== undefined ? { slabSpanM: m.slabSpanM } : {}), spanAxis: m.gravitySpan, loadEveryPanel: m.gravityLoadEveryPanel },
     patterns: m.livePatterns,
     thermal: special.thermal.on ? { dtUniform: special.thermal.dt, dtGradient: special.thermal.grad } : undefined,
     soil: special.soil.on ? { gradeZ: special.soil.gradeZ, gamma: special.soil.gamma, k: special.soil.k, surcharge: special.soil.surcharge, permanent: special.soil.permanent,
       ...(special.soil.sideOn ? { side: { x: special.soil.sideX, y: special.soil.sideY } } : {}) } : undefined,
     fluid: special.fluid.on ? { levelZ: special.fluid.levelZ, gamma: special.fluid.gamma,
       ...(special.fluid.insideOn ? { inside: { x: special.fluid.insideX, y: special.fluid.insideY } } : {}) } : undefined,
-    roof: roofCfg.enabled ? {
-      use: roofCfg.use, dead: roofCfg.dead ?? totalDead, deadFromFloors: roofCfg.dead === null,
+    roof: roofCfg.enabled && roofDead !== null ? {
+      use: roofCfg.use, dead: roofDead, deadFromFloors: roofCfg.dead === null,
       // Absent unless chosen: the plan weighs the roof's structure with its cladding (§4.8.1,
       // `roofWeightOf`); the dead load alone took a concrete roof with light finishes for light.
       ...(roofCfg.weight ? { weight: roofCfg.weight } : {}),
@@ -146,7 +140,7 @@ export function roleSettingsOf(m: AutoLoadsMemory): Array<[RegulationRole, Recor
       occupancyKey: m.selectedOccupancy,
       dead: m.deadRows.map(deadComponent),
       tributaryWidth: m.tributaryWidth, applyLiveReduction: m.applyLiveReduction, reductionElementKind: m.reductionElementKind, floorsSupported: m.floorsSupported,
-      dialog: copy({ deadRows: m.deadRows, partitionLive: m.partitionLive, gravityMode: m.gravityMode, gravitySlab: m.gravitySlab, gravitySpan: m.gravitySpan, gravityLoadEveryPanel: m.gravityLoadEveryPanel, roofCfg: m.roofCfg, livePatterns: m.livePatterns, special: m.special }),
+      dialog: copy({ enabledRoles: { wind: m.enableWind, snow: m.snowCfg.enabled, seismic: m.enableSeismic }, deadRows: m.deadRows, partitionLive: m.partitionLive, gravityMode: m.gravityMode, gravitySlab: m.gravitySlab, ...(m.slabSpanM !== undefined ? { slabSpanM: m.slabSpanM } : {}), gravitySpan: m.gravitySpan, gravityLoadEveryPanel: m.gravityLoadEveryPanel, roofCfg: m.roofCfg, livePatterns: m.livePatterns, special: m.special }),
     }],
     ...(m.enableWind ? [['wind', {
       basicSpeed: m.windV, exposure: m.windExposure, enclosure: m.windEnclosure,

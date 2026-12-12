@@ -10,8 +10,9 @@ import { ConcurrentDemand } from '../../concurrent-demand';
  * be safe, and wrong.
  */
 import { computeStationDemands } from '../../verification-service';
-import { memberLengths } from '../../steel/unbraced-length';
+import { steelLengths, steelRuns } from '../../steel/flange-bracing';
 import { memberEndsFor } from '../../steel/tension-connection';
+import { withTypicalEnds } from '../../steel/typical-ends';
 import type { AnalysisResults3D } from '../../types-3d';
 import type { LoadCombination, Element, Section, Material, Node, Support } from '../../../store/model.svelte';
 import { classifyElement } from '../../codes/argentina/cirsoc201';
@@ -53,18 +54,19 @@ export function memberContexts(
   const want = ids ? new Set(ids) : null;
   const scoped = want ? { ...model, elements: new Map([...model.elements].filter(([id]) => want.has(id))) } : model;
   const { demands } = computeStationDemands(perCombo, combinations, scoped as never);
-  const lengths = memberLengths(model as never);
+  const lengths = steelLengths(model as never);
+  const runs = steelRuns(model as never);
   const out: MemberContext[] = [];
-  for (const [id, e] of model.elements) {
-    if (want && !want.has(id)) continue;
+  const built = new Map<number, MemberContext | null>();
+  const make = (id: number, raw: (Parameters<typeof maskDemands>[0] & { expectedCombinationIds?: readonly number[]; stationTs?: readonly number[] }) | undefined, report: boolean): MemberContext | null => {
+    const e = model.elements.get(id)!;
     const section = model.sections.get(e.sectionId), material = model.materials.get(e.materialId);
     const behaviour = (e as { behaviour?: string }).behaviour;
-    const raw = demands.get(id);
     const reasonKey = !section || !material ? 'otherCodes.skip.noProperties'
       : !isDesignedMember(e as never, model.sections as never) ? 'otherCodes.skip.notDesigned'
       : !raw ? 'otherCodes.skip.noDemand' : null;
-    if (reasonKey) { opts.omitted?.push({ elementId: id, reasonKey }); continue; }
-    if (!section || !material || !raw) continue;
+    if (reasonKey) { if (report) opts.omitted?.push({ elementId: id, reasonKey }); return null; }
+    if (!section || !material || !raw) return null;
     // Design follows the member's behaviour, as the CIRSOC check does.
     const d = maskDemands(raw, behaviour);
     // The axial force the behaviour excludes, as `maskDemands` reads it, left out of the tuples too.
@@ -74,9 +76,13 @@ export function memberContexts(
     const kind = a && b
       ? classifyElement(a.x, a.y, a.z ?? 0, b.x, b.y, b.z ?? 0, section.b, section.h)
       : 'beam';
-    out.push({
+    const run = runs.get(id);
+    return {
       elementId: id, element: e, section, material, kind,
-      L: len?.L ?? d.length, Lb: len?.Lb ?? d.length,
+      L: len?.L ?? d.length, Lb: len ? Math.max(len.flanges.top.Lb, len.flanges.bottom.Lb) : d.length,
+      ...(len ? { flanges: len.flanges } : {}),
+      ...(run && run.ids.length > 1 ? { run: { ...run, chains: run.ids.map((r) => lengths.get(r)?.chain ?? [r]), member: sibling } } : {}),
+      ...(e.bracing?.Lx ? { Lx: e.bracing.Lx } : {}), ...(e.bracing?.Ly ? { Ly: e.bracing.Ly } : {}),
       ...(opts.unitK ? { kStrong: 1, kWeak: 1 } : {
         ...(e.kStrong !== undefined ? { kStrong: e.kStrong } : {}),
         ...(e.kWeak !== undefined ? { kWeak: e.kWeak } : {}),
@@ -84,9 +90,30 @@ export function memberContexts(
       demands: d.demands,
       tuples,
       expectedCombinationIds: raw.expectedCombinationIds, stationTs: raw.stationTs,
-      tensionEnds: memberEndsFor(id, model as never, len?.chain),
+      tensionEnds: withTypicalEnds(id, memberEndsFor(id, model as never, len?.chain), model as never),
       ...(opts.designData ? { cover: kind === 'beam' ? opts.designData.cover.beam : opts.designData.cover.column, rebarFy: opts.designData.rebarFy } : {}),
-    });
+    };
+  };
+  /**
+   * Another element of a member's run, built on first use: the run's members need not all be in
+   * `ids`. The first one asked for builds every member of the runs of `ids` not built yet, with
+   * one station-demand pass, which per element was most of a sheet's time on a tower of angles.
+   */
+  function sibling(id: number): MemberContext | null {
+    if (!built.has(id)) {
+      const missing = new Set<number>([id]);
+      for (const w of want ?? []) for (const r of runs.get(w)?.ids ?? []) if (!built.has(r)) missing.add(r);
+      const elements = new Map([...missing].map((m) => [m, model.elements.get(m)]).filter((x): x is [number, NonNullable<typeof x[1]>] => !!x[1]));
+      const extra = computeStationDemands(perCombo, combinations, { ...model, elements } as never).demands;
+      for (const m of missing) built.set(m, model.elements.has(m) ? make(m, demands.get(m) ?? extra.get(m), false) : null);
+    }
+    return built.get(id)!;
+  }
+  for (const id of model.elements.keys()) {
+    if (want && !want.has(id)) continue;
+    const ctx = make(id, demands.get(id), true);
+    built.set(id, ctx);
+    if (ctx) out.push(ctx);
   }
   return out;
 }

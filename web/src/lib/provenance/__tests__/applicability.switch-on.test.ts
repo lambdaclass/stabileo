@@ -1052,8 +1052,13 @@ describe('physical reaction recovery boundary', () => {
 
 it('known wrong result: #1952: merged path registry covers every changed frozen value without authorizing static output', () => {
   const entries = [mergedPathChange, reactionRecoveryChange];
+  const fixtures = new Map([
+    ['web/results-frozen/solve_arc_length-0015ab84c3baa36f.json', frozenArchA],
+    ['web/results-frozen/solve_arc_length-022317310499426d.json', frozenArchB],
+  ]);
   for (const artifact of mergedValueAudit.artifacts.filter(a => a.file.startsWith('web/results-frozen/'))) {
-    const fixture = artifact.file.includes('0015ab84c3baa36f') ? frozenArchA : frozenArchB;
+    const fixture = fixtures.get(artifact.file);
+    if (!fixture) throw Error(artifact.file);
     expect(artifact.changes.length).toBeGreaterThan(0);
     for (const { path } of artifact.changes) {
       const field = path.replace(/^\$\./, '');
@@ -1184,4 +1189,11 @@ it.each(['production', 'test'] as const)('#2364 uses stable self-weight and sett
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it('known wrong result: #2670 — checks both frozen arc-length audit artifacts', () => {
+  expect(mergedValueAudit.artifacts.filter(a => a.file.startsWith('web/results-frozen/')).map(a => a.file).sort()).toEqual([
+    'web/results-frozen/solve_arc_length-0015ab84c3baa36f.json',
+    'web/results-frozen/solve_arc_length-022317310499426d.json',
+  ]);
 });

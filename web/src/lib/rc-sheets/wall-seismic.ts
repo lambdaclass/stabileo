@@ -10,7 +10,7 @@
  * hx is held to min(350 mm; 2·t/3).
  */
 import { shearSqrtFc } from '../engine/codes/argentina/cirsoc201-basis';
-import { barArea } from './bars';
+import { barArea, roundDown } from './bars';
 import { tieDiaFor } from './column-row';
 import type { Fmt } from './format';
 import { allowedTie, check, tieDiametersOf, tieFloorOf, type CheckLine, type Step, type TransverseList, type WallAdopted } from './types';
@@ -37,29 +37,32 @@ export interface WallSeismic {
 }
 
 const so = (hx: number) => Math.min(0.15, Math.max(0.1, (100 + (350 - hx * 1000) / 3) / 1000));
-const floorTo = (x: number, step: number) => Math.round(Math.max(step, Math.floor(x / step + 1e-9) * step) * 1e6) / 1e6;
+
+/** hw/lw of §18.10.2.2, hw the height of the whole wall over all its storeys. */
+export const wallAspect = (d: { length: number; height: number }, ctx: { wallHeight?: number }): number => (ctx.wallHeight ?? d.height) / d.length;
 
 export function wallSeismic(
   d: { length: number; height: number; thickness: number; combos: readonly WallComboForces[] },
-  ctx: { mat: { fc: number; fy: number }; cover: number; /** The storey below has special boundary elements, which go on up while σ ≥ 0.15·f'c (§18.10.6.3). */ belowSpecial?: boolean } & TransverseList,
-  a: WallAdopted, cs: ReadonlyArray<number | undefined>, fmt: Fmt,
+  ctx: { mat: { fc: number; fy: number }; cover: number; /** The storey below has special boundary elements, which go on up while σ ≥ 0.15·f'c (§18.10.6.3). */ belowSpecial?: boolean; wallHeight?: number } & TransverseList,
+  a: WallAdopted, cs: ReadonlyArray<number | undefined>, fmt: Fmt, minimumTie = tieDiaFor,
 ): WallSeismic {
   const L = d.length, t = d.thickness, fc = ctx.mat.fc, fy = ctx.mat.fy;
   const acv = L * t, root = shearSqrtFc(fc);
   const vu = Math.max(0, ...d.combos.map((k) => k.vu));
-  const twoCurtains = vu > 0.17 * root * acv * 1000 || d.height / L >= 2;
+  const twoCurtains = vu > 0.17 * root * acv * 1000 || wallAspect(d, ctx) >= 2;
   const lowShear = vu <= 0.083 * root * acv * 1000;
   const rhoOf = (m: { diameter: number; spacing: number }) => (m.spacing > 0 ? a.curtains * barArea(m.diameter) * 1e-4 / (m.spacing * t) : 0);
   const rhoL = rhoOf(a.vertical), rhoT = rhoOf(a.horizontal);
   const ig = t * L ** 3 / 12;
-  const sigmas = d.combos.map((k) => (Math.max(0, k.pu) / acv + Math.abs(k.mu) * (L / 2) / ig) / 1000);
+  const sigmas = d.combos.map((k) => (k.pu / acv + Math.abs(k.mu) * (L / 2) / ig) / 1000);
   const sigma = Math.max(0, ...sigmas);
   const carried = !!ctx.belowSpecial && sigma < 0.2 * fc - 1e-9 && sigma >= 0.15 * fc - 1e-9;
   const special = sigma >= 0.2 * fc - 1e-9 || carried;
-  const c = Math.max(0, ...cs.filter((x): x is number => x !== undefined && Number.isFinite(x)));
+  const c = Math.max(0, ...cs.filter((x): x is number => x !== undefined && !Number.isNaN(x)));
   const noAxis = special && !(c > 1e-9);
 
   const ends = a.boundary && a.boundary.count > 0 ? a.boundary.diameter : a.vertical.diameter;
+  const requiredTie = minimumTie(Math.max(ends, a.vertical.diameter));
   const dbMin = Math.min(a.vertical.diameter, ends);
   const hx = Math.min(0.35, (2 * t) / 3);
   const bc = Math.max(0.05, t - 2 * ctx.cover);
@@ -78,15 +81,16 @@ export function wallSeismic(
   };
 
   if (special) {
-    boundaryLength = Math.min(L / 2, Math.max(c - 0.1 * L, c / 2, 0));
-    const sMax = floorTo(Math.min(t / 3, (6 * dbMin) / 1000, so(hx)), 0.025);
+    const extent = Math.max(c - 0.1 * L, c / 2, 0), capped = extent > L / 2 + 1e-9;
+    boundaryLength = Math.min(L / 2, extent);
+    const sMax = roundDown(Math.min(t / 3, (6 * dbMin) / 1000, so(hx)), 0.025);
     floorCheck([['t/3', t / 3], ['6·db', (6 * dbMin) / 1000], ['so', so(hx)]], '6·db', '§18.10.6.4(e)');
     const core = Math.max(0.05, boundaryLength - ctx.cover);
     const legsAcross = Math.max(2, Math.ceil(core / hx) + 1), legsAlong = 2;
     const ag = Math.max(boundaryLength, 0.05) * t, ach = core * bc;
     const k = Math.max(0.3 * Math.max(0, ag / ach - 1) * fc / fy, 0.09 * fc / fy);
     const fits = (dia: number) => legsAcross * barArea(dia) * 1e-4 >= k * sMax * core - 1e-12 && legsAlong * barArea(dia) * 1e-4 >= k * sMax * bc - 1e-12;
-    const pool = tieDiametersOf(ctx).filter((x) => x >= tieDiaFor(ends));
+    const pool = tieDiametersOf(ctx).filter((x) => x >= requiredTie);
     const dia = pool.find(fits);
     hoops = { dia: dia ?? pool.at(-1) ?? tieDiametersOf(ctx).at(-1)!, spacing: sMax, legsAcross, legsAlong, clause: '§18.10.6.4' };
     checks.push(
@@ -97,7 +101,9 @@ export function wallSeismic(
       carried
         ? { label: 'rcSheets.s.wallSigmaCarried', formula: 'σ = Pu/Ag + Mu·(lw/2)/Ig ≥ 0.15·f\'c (§18.10.6.3)', value: `${fmt(sigma)} MPa` }
         : { label: 'rcSheets.s.wallSigma', formula: 'σ = Pu/Ag + Mu·(lw/2)/Ig ≥ 0.2·f\'c (§18.10.6.3)', value: `${fmt(sigma)} MPa` },
-      { label: 'rcSheets.s.wallBoundaryLength', formula: 'max(c − 0.1·lw; c/2) (§18.10.6.4(a))', value: `${fmt(boundaryLength * 100, 0)} cm` },
+      capped
+        ? { label: 'rcSheets.s.wallBoundaryLength', formula: 'min(max(c − 0.1·lw; c/2); lw/2) (§18.10.6.4(a))', value: `${fmt(extent * 100, 0)} cm > lw/2 → ${fmt(boundaryLength * 100, 0)} cm` }
+        : { label: 'rcSheets.s.wallBoundaryLength', formula: 'max(c − 0.1·lw; c/2) (§18.10.6.4(a))', value: `${fmt(boundaryLength * 100, 0)} cm` },
       { label: 'rcSheets.s.wallBoundaryHoops', formula: 's ≤ min(t/3; 6·db; so), so = 100 + (350 − hx)/3 mm (§18.10.6.4(e))', value: `Ø${hoops.dia} c/${fmt(sMax * 100, 1)}` },
     );
   } else {
@@ -110,9 +116,10 @@ export function wallSeismic(
     const rho = ((ext ? ext.count * barArea(ext.diameter) : 0) + a.curtains * along * barArea(a.vertical.diameter)) * 1e-4 / (zone * t);
     if (rho > 2.8 / fy) {
       boundaryLength = zone;
-      hoops = { dia: allowedTie(ctx, tieDiaFor(ends)) ?? tieDiametersOf(ctx).at(-1)!, spacing: floorTo(Math.min(0.2, (8 * dbMin) / 1000), 0.025), legsAcross: 2, legsAlong: 2, clause: '§18.10.6.5(a)' };
+      const selected = allowedTie(ctx, requiredTie);
+      hoops = { dia: selected ?? tieDiametersOf(ctx).at(-1)!, spacing: roundDown(Math.min(0.2, (8 * dbMin) / 1000), 0.025), legsAcross: 2, legsAlong: 2, clause: '§18.10.6.5(a)' };
       floorCheck([['200 mm', 0.2], ['8·db', (8 * dbMin) / 1000]], '8·db', '§18.10.6.5(a)');
-      checks.push(check('rcSheets.v.wallEdgeTies', true, { clause: '§18.10.6.5(a)', demand: `ρ = ${fmt(rho * 100, 2)} % > 2.8/fy = ${fmt(280 / fy, 2)} %`, capacity: `Ø${hoops.dia} c/${fmt(hoops.spacing * 100, 1)}` }));
+      checks.push(check('rcSheets.v.wallEdgeTies', selected !== null, { clause: '§18.10.6.5(a)', demand: `ρ = ${fmt(rho * 100, 2)} % > 2.8/fy = ${fmt(280 / fy, 2)} %`, capacity: `Ø${hoops.dia} c/${fmt(hoops.spacing * 100, 1)}` }));
     }
     steps.push({ label: 'rcSheets.s.wallSigma', formula: 'σ = Pu/Ag + Mu·(lw/2)/Ig < 0.2·f\'c (§18.10.6.3)', value: `${fmt(sigma)} MPa` });
   }

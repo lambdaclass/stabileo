@@ -39,7 +39,7 @@ interface ModelData {
   plates?: Map<number, Plate>;
   quads?: Map<number, Quad>;
   connectors?: Map<number, ConnectorElement>;
-  constraints?: Constraint3D[];
+  constraints?: readonly Constraint3D[];
   /** Load combinations, for the checks on what they add up. Absent: not checked. */
   combinations?: ReadonlyArray<{ id: number; name: string; factors: ReadonlyArray<{ caseId: number; factor: number }> }>;
   /** Whether the project's self-weight enters some case (it counts as permanent load). */

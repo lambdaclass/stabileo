@@ -10,10 +10,11 @@
   const GROUNDS: GroundType[] = ['A', 'B', 'C', 'D', 'E'];
   const CLASSES: ImportanceClass[] = ['I', 'II', 'III', 'IV'];
   const SYSTEMS: PeriodSystem[] = ['steelMrf', 'concreteMrf', 'other'];
+  const importanceFactor = $derived(v.gammaI ?? GAMMA_I[v.importance!]);
   const plateau = $derived.by(() => {
     if (!(v.agR! > 0) || !v.groundType || !(v.q! >= 1)) return null;
     const p = SPECTRUM[v.spectrumType!][v.groundType];
-    const ag = (v.gammaI ?? GAMMA_I[v.importance!]) * v.agR!;
+    const ag = importanceFactor * v.agR!;
     return designSpectrum(p.TC, ag, p, v.q!);
   });
 
@@ -49,7 +50,7 @@
       </select></label>
     <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.importance')}</span>
       <select value={v.importance} onchange={(e) => set('importance', e.currentTarget.value as ImportanceClass)}>
-        {#each CLASSES as c (c)}<option value={c}>{c} · γI = {GAMMA_I[c]}</option>{/each}
+        {#each CLASSES as c (c)}<option value={c}>{c} · γI = {v.gammaI ?? GAMMA_I[c]}{v.gammaI !== undefined ? ' (' + t('pro.overrideTitle') + ')' : ''}</option>{/each}
       </select></label>
   </div>
   <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.periodSystem')}</span>

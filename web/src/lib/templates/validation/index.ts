@@ -30,6 +30,11 @@ export const VALIDATION_MODELS = {
 
 export type ValidationModelId = keyof typeof VALIDATION_MODELS;
 
+/** Whether a name is one of the validation models, as a `/app/pro?example=<id>` link names it. */
+export function isValidationModelId(name: string): name is ValidationModelId {
+  return Object.hasOwn(VALIDATION_MODELS, name);
+}
+
 /** The model code of one validation model. */
 export async function validationModelCode(id: ValidationModelId): Promise<string> {
   return (await VALIDATION_MODELS[id]()).default;

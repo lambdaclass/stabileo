@@ -22,6 +22,8 @@ describe('a beam that only hogs', () => {
       supportHalf: { start: 0.2, end: 0.2 }, ends: { start: { ...column, corner: true }, end: column },
     };
     const r = beamRow(d, ctx as never, { ...beamRow(d, ctx as never, undefined, fmt).adopted, bottom: [{ count: 2, dia: 12 }] }, fmt);
+    const sparse = beamRow(d, ctx, { ...r.adopted, top: [{ count: 2, dia: 16 }], bottom: [{ count: 2, dia: 12 }] }, fmt);
+    expect(sparse.verifications.find(v => v.label === 'rcSheets.v.crack')?.ok).toBe(false);
     expect(r.verifications.find((v) => v.label === 'rcSheets.v.crack')?.ok).toBe(true);
   });
 });

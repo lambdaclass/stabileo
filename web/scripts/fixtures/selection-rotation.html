@@ -1,0 +1,43 @@
+<!doctype html>
+<html><body>
+<div id="menu"></div>
+<pre id="checks"></pre>
+<script type="module">
+  import { mount, tick } from 'svelte';
+  import '/src/lib/i18n/full-dictionaries.ts';
+  import ContextMenu from '/src/components/ContextMenu.svelte';
+  import { modelStore, uiStore } from '/src/lib/store/index.ts';
+  import { ensureLocale, setLocale } from '/src/lib/i18n/index.ts';
+
+  mount(ContextMenu, { target: document.querySelector('#menu') });
+  const turns = [];
+  for (const locale of ['en', 'zh', 'it', 'nl']) {
+    await ensureLocale(locale);
+    await setLocale(locale);
+    for (const mode of ['2d', '3d', 'pro', 'edu']) {
+      uiStore.analysisMode = mode;
+      for (const hand of ['leftHand', 'rightHand']) {
+        uiStore.axisConvention3D = hand;
+        for (const arrow of ['↻', '↺']) {
+          modelStore.clear();
+          const left = modelStore.addNode(3, 2, mode === '3d' || mode === 'pro' ? 1 : 0);
+          const right = modelStore.addNode(5, 2, mode === '3d' || mode === 'pro' ? 2 : 0);
+          const top = modelStore.addNode(2, 3, mode === '3d' || mode === 'pro' ? 3 : 0);
+          const bottom = modelStore.addNode(6, 1, mode === '3d' || mode === 'pro' ? 4 : 0);
+          uiStore.setSelection(new Set([left, right, top, bottom]), new Set());
+          uiStore.contextMenu = { x: 0, y: 0 };
+          await tick();
+          const button = [...document.querySelectorAll('.ctx-item')].find(item => item.textContent.includes(arrow));
+          button.click();
+          const coords = id => {
+            const { x, y, z } = modelStore.nodes.get(id);
+            return { x, y, z };
+          };
+          turns.push({ locale, mode, hand, arrow, left: coords(left), right: coords(right), top: coords(top), bottom: coords(bottom) });
+        }
+      }
+    }
+  }
+  document.querySelector('#checks').textContent = JSON.stringify(turns);
+</script>
+</body></html>

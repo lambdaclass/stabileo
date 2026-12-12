@@ -16,7 +16,9 @@ it('#2207 concentrated cross-references cannot be lost behind a numeric uniform 
         sections: new Map([[1, { id: 1, a: 0.01 }]]), materials: new Map([[1, { id: 1, rho: 0 }]]), loadCases: [] },
     };
     const p = buildLoadPlan(input);
-    expect.soft(p.outcome, occupancyKey).toBe('BLOCKED');
-    expect.soft(p.blockedKeys.some(m => m.key === 'loadPlan.blocked.concentratedRule'), occupancyKey).toBe(true);
+    const stair = key.startsWith('escalera_');
+    expect.soft(p.outcome, occupancyKey).toBe(stair && !roof ? 'READY' : 'BLOCKED');
+    expect.soft(p.blockedKeys.some(m => m.key === 'loadPlan.blocked.concentratedRule'), occupancyKey).toBe(!stair);
+    expect.soft(p.assumptions.some(m => m.key === 'loadPlan.note.stairTreadCheck'), occupancyKey).toBe(stair);
   }
 });

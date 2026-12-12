@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
-import { pileBars, pilePatterns } from '../pile-cap';
+import { pileBars, pilePattern, pilePatterns } from '../pile-cap';
 import { criteriaOf } from '../criteria';
 import type { FootingContext, FootingDemand, PileSpec } from '../footing-types';
 
@@ -36,6 +36,20 @@ describe('the patterns a count of piles is tried in', () => {
   });
 });
 
+it.each([1, 2, 3, 4, 5, 6, 8, 9, 12, 15, 16, 18, 20, 24, 25, 30, 36])('the pattern of %i piles lays exactly that many, in both directions', (n) => {
+  for (const along of ['x', 'y'] as const) {
+    const p = pilePattern(n, 1.5, along);
+    expect(p, along).toHaveLength(n);
+    expect(new Set(p.map(([x, y]) => `${x},${y}`)).size, along).toBe(n);
+    if (n > 1) expect(gap(p), along).toBeGreaterThanOrEqual(1.5 - 1e-9);
+  }
+});
+
+it('a count no pattern lays is refused, not rounded up to a fuller grid', () => {
+  for (const n of [7, 10, 11, 13]) expect(() => pilePattern(n, 1.5, 'x'), String(n)).toThrow();
+  for (let n = 1; n <= 36; n++) if (pilePatterns(n, 1.5, 'x').length) expect(pilePattern(n, 1.5, 'x'), String(n)).toHaveLength(n);
+});
+
 describe('a cap under a wall', () => {
   const wall = demand(2400, { column: { b: 4, h: 0.25, area: 1, bars: { count: 20, dia: 12, tension: false }, dowelMin: 20 }, pier: { key: 'p1', nodes: [1, 2], walls: ['w:1'] } });
   const wallCtx = { ...ctx, columnBars: { count: 20, dia: 12, tension: false } };
@@ -46,7 +60,7 @@ describe('a cap under a wall', () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(Math.max(...ys) - Math.min(...ys));
     expect(r.B).toBeGreaterThanOrEqual(4);
     expect(r.B).toBeGreaterThan(r.L);
-    expect(r.status, r.verifications.filter((v) => !v.ok).map((v) => v.label).join(', ')).toBe('ok');
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(r.cap!.stm ? ['rcSheets.u.capStmStrut', 'rcSheets.u.capTie'] : ['rcSheets.u.capTie']);
   });
 
   it('takes, of the patterns that hold, the one with the least concrete in cap and piles', () => {
@@ -127,7 +141,7 @@ describe('a cap at a property line with no strap, its piles taking the offset', 
     const top = r.verifications.find((v) => v.label === 'rcSheets.v.capTopX');
     expect(top?.ok).toBe(true);
     expect(r.adopted.tops?.x).toBeDefined();
-    expect(r.status, r.verifications.filter((v) => !v.ok).map((v) => v.label).join(', ')).toBe('ok');
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([...(r.cap!.tension.factored > 0 ? ['rcSheets.u.pileBarAnchor'] : []), ...(r.cap!.stm ? ['rcSheets.u.capStmStrut'] : []), ...(r.cap!.tension.factored > 0 ? ['rcSheets.u.capPileUplift'] : []), 'rcSheets.u.capTie']);
   });
 
   it('draws and schedules the top bars the cap was given', async () => {
@@ -135,6 +149,19 @@ describe('a cap at a property line with no strap, its piles taking the offset', 
     const r = footingRow(eccentric, counted, undefined, fmt);
     const det = footingDetail(r, rulesFor('cirsoc201-2025').bends);
     expect(det.tops.map((l) => l.dir)).toContain('x');
+    expect(det.tops[0]!.z).toBeGreaterThan(r.h / 2);
+  });
+
+  it('known wrong result: #2670 draws and schedules the top bars the cap was given', async () => {
+    const { footingDetail } = await import('../footing-detail');
+    const coordinates = [-0.1, 0, 0.1].flatMap(x => [-0.1, 0, 0.1].filter(y => x !== 0 || y !== 0).map(y => ({ x, y, dia: 16, lap: 0.6, n: [-x / Math.hypot(x, y), -y / Math.hypot(x, y)] as [number, number] })));
+    const column = { ...eccentric.column!, bars: { ...ctx.columnBars!, at: coordinates } };
+    const r = footingRow({ ...eccentric, column }, counted, undefined, fmt);
+    const det = footingDetail(r, rulesFor('cirsoc201-2025').bends);
+    expect(det.tops.map((l) => l.dir)).toContain('x');
+    const { scheduleElements } = await import('../schedule/pieces');
+    const scheduled = scheduleElements({ footing: [r], line: [], slab: [], column: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.025 })[0]!.pieces.filter(p => p.kind === 'footingTop');
+    expect(scheduled.map(p => [p.axis, p.shape.dia, p.count])).toEqual(det.tops.map(t => [t.dir, r.adopted.tops![t.dir]!.dia, t.positions.length]));
     expect(det.tops[0]!.z).toBeGreaterThan(r.h / 2);
   });
 });

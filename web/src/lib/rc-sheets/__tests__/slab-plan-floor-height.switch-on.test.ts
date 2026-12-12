@@ -13,6 +13,11 @@ describe('a level\'s slab plan', () => {
     expect(atFloorHeight(rows as never[]).map((r: { key: string }) => r.key)).toEqual(['a', 'b']);
   });
 
+  it('known wrong result: #2670 holds the panels at the height most of its area is at', () => {
+    const rows = [panel('landing-a', 0, 1, 3), panel('landing-b', 1, 2, 3), panel('floor', 2, 8, 4.4)];
+    expect(atFloorHeight(rows as never[]).map((r: { key: string }) => r.key)).toEqual(['floor']);
+  });
+
   it('keeps every panel of a level at one height', () => {
     const rows = [panel('a', 0, 4, 3), panel('b', 4, 8, 3)];
     expect(atFloorHeight(rows as never[])).toHaveLength(2);

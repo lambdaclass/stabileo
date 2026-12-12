@@ -8,6 +8,8 @@
    * Each says the clause it applies under the code the sheets design to, and why it does not apply
    * where it does not.
    */
+  import { sheetAssumptionDefaults } from '../../../lib/model/sheet-design-assumptions';
+  import { physicalGroups } from '../../../lib/store/physical';
   import Hint from '../Hint.svelte';
   import { t, tp, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
@@ -24,13 +26,13 @@
   import SeismicEditor from '../desk/seismic/SeismicEditor.svelte';
   import PropertyLinesPicker from './PropertyLinesPicker.svelte';
   import ProDeflectionLimits from '../ProDeflectionLimits.svelte';
-  import { setBeamsLateral } from '../../../lib/store/lateral-system';
+  import BeamsLateralSelect from './BeamsLateralSelect.svelte';
   import StabileoCriteria from './StabileoCriteria.svelte';
   import FlangeBeamsPicker from './FlangeBeamsPicker.svelte';
   import { PROPERTY_SIDES } from '../../../lib/model/foundation/edges';
 
   const code = $derived.by(() => { void modelStore.designData; return sheetCode(); });
-  const d = $derived.by(() => { void modelStore.designData; return designData(); });
+  const d = $derived.by(() => { void modelStore.designData; return { ...sheetAssumptionDefaults, ...designData() }; });
   const o = $derived.by(() => { void modelStore.designData; return rcSheetsData(); });
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const rule = (k: DesignOptionKey) => ((r) => ({ ...r, clause: localizeCriterion(r.clause, t) }))(optionRule(k, code));
@@ -94,11 +96,7 @@
   <div class="do-opt" data-testid="design-data-lateral">
     <span class="do-inline do-label">{t('lateral.title')}</span>
     <label class="do-inline">{t('lateral.beams')}
-      <select value={d.lateralSystem?.beams ?? ''} onchange={(e) => { const v = e.currentTarget.value; setBeamsLateral(v === 'lateral' || v === 'gravity' ? v : null); }} data-testid="design-data-lateral-beams">
-        <option value="">{t('lateral.option.undeclared')}</option>
-        <option value="lateral">{t('lateral.option.lateral')}</option>
-        <option value="gravity">{t('lateral.option.gravity')}</option>
-      </select>
+      <BeamsLateralSelect value={d.lateralSystem?.beams ?? ''} />
     </label>
     <Hint text={t('lateral.projectHint')} />
   </div>
@@ -147,6 +145,15 @@
     </label>
     <span class="do-cl">{rule('deflection').clause}</span>
   </div>
+  {#if (code === 'aci318-19' || code === 'cirsoc201-2025') && defl.supports === 'none'}
+    <label class="do-inline">{t('rcSheets.defl.flatRoofGroups')}
+      <select multiple onchange={e => setDeflectionSettings({ flatRoofGroups: [...e.currentTarget.selectedOptions].map(o => Number(o.value)) })}>
+        {#each physicalGroups().filter(g => g.physical.kind === 'beam' || g.physical.kind === 'slab') as group (group.id)}
+          <option value={group.id} selected={defl.flatRoofGroups?.includes(group.id)}>{group.name}</option>
+        {/each}
+      </select>
+    </label>
+  {/if}
   <div class="do-opt" class:off={!!rule('months').off}>
     <label class="do-inline">{t('designData.deflectionMonths')}
       <select value={String(defl.months ?? DEFAULT_MONTHS)} disabled={!!rule('months').off} onchange={(e) => setDeflectionSettings({ months: Number(e.currentTarget.value) as LoadMonths })} data-testid="dd-defl-months">
@@ -178,7 +185,7 @@
 </details>
 
 <details class="pk-card do" data-testid="design-options-foundations">
-  <summary><span class="do-h">{t('designData.foundations')}</span> <span class="do-sum" data-testid="design-options-foundations-summary">{tp('designData.presumedBearingSummary', { v: fmt(d.presumedBearingKPa, 0) })}{#if d.propertyLines} · {t('fdn.propertyLines')} {PROPERTY_SIDES.filter((k) => d.propertyLines?.[k]).map((k) => ({ minX: '−X', maxX: '+X', minY: '−Y', maxY: '+Y' })[k]).join(' ')}{/if}</span></summary>
+  <summary><span class="do-h">{t('designData.foundations')}</span> <span class="do-sum" data-testid="design-options-foundations-summary">{tp('designData.presumedBearingSummary', { v: fmt(d.presumedBearingKPa, 0) })}{#if __PUBLIC_FEATURES__.proRcSheets && d.propertyLines} · {t('fdn.propertyLines')} {PROPERTY_SIDES.filter((k) => d.propertyLines?.[k]).map((k) => ({ minX: '−X', maxX: '+X', minY: '−Y', maxY: '+Y' })[k]).join(' ')}{/if}</span></summary>
   <div class="do-opt">
     <label class="do-inline">{t('designData.presumedBearing')}
       <input type="number" min={PRESUMED_BEARING_RANGE.min} max={PRESUMED_BEARING_RANGE.max} step="10" value={d.presumedBearingKPa} onchange={(e) => { const v = Number(e.currentTarget.value); if (v >= PRESUMED_BEARING_RANGE.min && v <= PRESUMED_BEARING_RANGE.max) patchDesignData({ presumedBearingKPa: v }); else e.currentTarget.value = String(d.presumedBearingKPa); }} data-testid="design-data-presumed-bearing" /> {'kPa'}
@@ -192,8 +199,10 @@
     <Hint text={t('designData.foundingElevationHint')} />
   </div>
   <div class="do-opt">
+    {#if __PUBLIC_FEATURES__.proRcSheets}
     <span class="do-inline">{t('fdn.propertyLines')} <PropertyLinesPicker testid="design-data-property-line" /></span>
     <Hint text={t('designData.propertyLinesHint')} />
+    {/if}
   </div>
 </details>
 
@@ -243,5 +252,5 @@
   .do-advice.warn { color: var(--st-warn); }
   .do-label { font-weight: 600; color: var(--st-text); }
   .do-rules { margin: 2px 0 0; padding-left: 2.2em; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-2); }
-  .do-explain { margin: -2px 0 4px 22px; font-size: 0.68rem; color: var(--st-text-3); line-height: 1.35; }
+  .do-explain { margin: -2px 0 4px 22px; font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
 </style>

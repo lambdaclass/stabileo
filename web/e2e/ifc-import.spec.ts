@@ -27,6 +27,6 @@ test.describe('@smoke IFC import', () => {
     await expect(page.getByTestId('physical-filter-slab')).toContainText('1');
     await expect(page.getByTestId('physical-filter-wall')).toHaveCount(0);
     await page.getByTestId('pr-cmd-grid').click();
-    await expect(page.getByTestId('grid-level-P1')).toBeVisible();
+    await expect(page.getByTestId('storey-row-P1')).toBeVisible();
   });
 });

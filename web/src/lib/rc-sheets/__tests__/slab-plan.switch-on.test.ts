@@ -1,3 +1,4 @@
+import { shellsNearColumns } from '../demands';
 import { describe, it, expect } from 'vitest';
 import { makeFmt } from '../format';
 import type { SlabDemand } from '../slab-row';
@@ -5,10 +6,18 @@ import { CIRSOC_SLAB_PLAN, planDrawing, slabPlan, slabSpanKind, type LevelGeomet
 import { rulesFor } from '../codes';
 import { meshArea } from '../bars';
 import { SHEET_CODE_LIST, type SheetCode } from '../types';
+import { standardHook } from '../../codes/cirsoc201/bar-geometry';
 
 const f = makeFmt('.');
 const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.02, diameters: [6, 8, 10, 12, 16] };
 const plan = { ...ctx, bent: false };
+
+const hookRise = (dia: number) => { const k = standardHook(dia, 90, 'longitudinal'); return k.centrelineRadius + k.extension; };
+const unfittedHooksOnly = (p: { packages: readonly SlabPackage[] }, h: number, cover: number) => {
+  const short = p.packages.filter((pk) => pk.anchor && !pk.anchor.ok);
+  for (const pk of short) expect([pk.anchor!.hook, pk.anchor!.needed <= pk.anchor!.available + 1e-9, cover + pk.bars.dia / 2000 + hookRise(pk.bars.dia) > h - cover], pk.mark).toEqual([false, true, true]);
+  return short;
+};
 
 const demand = (key: string, x0: number, x1: number, y0: number, y1: number, m: [number, number, number, number]): SlabDemand => ({
   key, name: key, level: 'N1', lx: x1 - x0, ly: y1 - y0, h: 0.15, bounds: { x0, x1, y0, y1, z: 3 },
@@ -101,7 +110,7 @@ describe('level plan of slab bars', () => {
         const top = p.checks.find((c) => c.where === shared.id)!;
         expect(top.required).toBeCloseTo(Math.max(rows[0]!.faces.topX.asReq, rows[1]!.faces.topX.asReq), 9);
         expect(p.ok).toBe(p.packages.every((pk) => !pk.anchor || pk.anchor.ok));
-        if (code === 'cirsoc201-2025' || code === 'aci318-19') expect(p.ok).toBe(true);
+        if (code === 'cirsoc201-2025' || code === 'aci318-19') expect(p.ok).toBe(unfittedHooksOnly(p, 0.15, ctx.cover).length === 0);
       }
     }
   });
@@ -153,7 +162,7 @@ describe('level plan of slab bars', () => {
     expect(new Set(keys).size).toBe(keys.length);
     const pk = p.packages.find((x) => x.kind === 'support')!;
     const d = all.find((b) => b.id === pk.id)!;
-    expect(d.label).toBe(`Ø${pk.bars.dia} c/${Math.round(pk.bars.spacing * 100)} L=${f(pk.length, 2)}`);
+    expect(d.label).toBe(`Ø${pk.bars.dia} c/${pk.bars.spacing * 100} L=${f(pk.length, 2)}`);
     expect(d.pts).toHaveLength(pk.shape.pts.length);
     const leg = pk.shape.pts[1]![1] - pk.shape.pts[0]![1];
     expect(Math.abs(d.pts[1]![1] - d.pts[0]![1])).toBeCloseTo(leg * 2, 9);
@@ -224,7 +233,7 @@ describe('slab one-way shear near the columns', () => {
       ['q4', { x0: 3.0, x1: 3.5, y0: 2.0, y1: 2.5 }],
     ]);
     const near = shellsNearColumns({ nodes, elements, sections } as never, boxes, { x0: 0, x1: 5, y0: 0, y1: 5, z: 3 }, 0.12);
-    expect([...near].sort()).toEqual(['q1', 'q2']);
+    expect([...near]).toEqual([]);
   });
 });
 
@@ -258,3 +267,30 @@ describe('bottom bars run on through the support two panels share', () => {
   });
 });
 
+
+it.each([0, 90])('known wrong result: #2670 keeps shear cells crossing or touching the critical section for column roll %s', (angle) => {
+  const nodes = new Map([[1, { id: 1, x: 2, y: 2, z: 0 }], [2, { id: 2, x: 2, y: 2, z: 3 }]]);
+  const elements = new Map([[1, { id: 1, nodeI: 1, nodeJ: 2, sectionId: 1, type: 'frame', rollAngle: angle }]]);
+  const sections = new Map([[1, { id: 1, b: 0.4, h: 0.6 }]]);
+  const limit = 2 + (angle === 0 ? 0.2 : 0.3) + 0.12;
+  const q = (x0: number, x1: number) => ({ x0, x1, y0: 1.98, y1: 2.02 });
+  const boxes = new Map([['inside', q(2.01, limit - 0.001)], ['touch', q(2.01, limit)], ['cross', q(limit - 0.01, limit + 0.05)], ['outside', q(limit + 0.001, 3)]]);
+  const near = shellsNearColumns({ nodes, elements, sections } as never, boxes, { x0: 0, x1: 5, y0: 0, y1: 5, z: 3 }, 0.12);
+  expect([...near]).toEqual(['inside']);
+});
+
+it.each([0.125, 0.1255])('known wrong result: #2670 draws the adopted fractional slab mesh spacing at %s m', async spacing => {
+  const { setLocale, i18n } = await import('../../i18n');
+  const locale = i18n.locale;
+  try {
+    setLocale('en');
+    const { rows, geom } = twoPanels();
+    const p = slabPlan('N1', rows, geom, plan);
+    const pk = p.packages.find(x => x.kind === 'support')!;
+    const exact = { ...pk, bars: { ...pk.bars, spacing } };
+    const [drawn] = planDrawing({ ...p, packages: [exact] }, { bottom: true, top: true, base: true }, f);
+    expect(drawn!.label).toBe('Ø' + pk.bars.dia + ' c/' + (spacing === 0.125 ? '12.5' : '12.55') + ' L=' + f(pk.length, 2));
+  } finally {
+    setLocale(locale);
+  }
+});

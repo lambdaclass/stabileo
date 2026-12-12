@@ -1,14 +1,6 @@
 <script lang="ts">
   import Hint from './Hint.svelte';
-  /**
-   * Foundations placed as the other elements are: a kind of footing chosen from its drawing and
-   * put under the supports (centred, or held at the sides named property lines), two or more
-   * columns on one combined footing, a wall on its strip, piles under a cap with the soil's strata
-   * for their capacity; the sizes worked out from the solved reactions; tie and strap beams
-   * proposed by distance and visibility angle and shown on the plan before they are placed.
-   * Each footing is then edited in the foundations editor below, the same one design uses.
-   */
-  import { modelStore, uiStore } from '../../lib/store';
+  import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { physicalGroups } from '../../lib/store/physical';
   import {
@@ -16,15 +8,51 @@
     type BeamProposal, type PropertyLines,
   } from '../../lib/model/foundation/generate';
   import { presizeModelFootings, type PresizeOutcome } from '../../lib/store/foundation-tools';
-  import { designData } from '../../lib/store/design-data';
-  import PropertyLinesPicker from './design/PropertyLinesPicker.svelte';
+  import * as SheetLines from './design/PropertyLinesPicker.svelte';
   import FootingKindPicker from './building/FootingKindPicker.svelte';
   import SoilStrataCard from './building/SoilStrataCard.svelte';
   import FoundationsPanel from './design/FoundationsPanel.svelte';
+  import RcFootingLayouts from './rc-sheets/RcFootingLayouts.svelte';
+  import RcPropertyLines from './rc-sheets/RcPropertyLines.svelte';
+  import RcSheetsProgress from './rc-sheets/RcSheetsProgress.svelte';
+  import { FOOTING_SIZINGS } from '../../lib/rc-sheets/footing-types';
+  import { shownFootings } from '../../lib/rc-sheets/footing-layouts';
+  import { footingSizing, foundationSystem, setFootingSizing, setFoundationSystem, writeFoundationToModel } from '../../lib/store/rc-sheets-footings';
+  import { rcSheetsData, sheetsHavePhysical } from '../../lib/store/rc-sheets.svelte';
+  import { designSheets, followSheetEdits, sheetsRun, sheetsStale } from '../../lib/store/rc-sheets-view.svelte';
+  import { sheetsSolve, solveAndDesign } from '../../lib/store/rc-sheets-solve.svelte';
+  import { footingPreview } from '../../lib/store/rc-sheets-footing-preview.svelte';
+  import { openRcSheetsAt } from '../../lib/store/rc-sheets-nav.svelte';
+
+  const fromSheets = __PUBLIC_FEATURES__.proRcSheets;
+  if (fromSheets) followSheetEdits();
+  const solved = $derived(!!resultsStore.results3D);
+  const hasPhysical = $derived.by(() => { void modelStore.model.groups; return sheetsHavePhysical(); });
+  const rows = $derived(solved && hasPhysical ? sheetsRun.rows : null);
+  const stale = $derived(sheetsStale());
+  const busy = $derived(!!sheetsRun.progress || sheetsSolve.busy);
+  const sizing = $derived.by(() => { void modelStore.designData; return footingSizing(rcSheetsData()); });
+  // The adopted layout as saved, which the next design reads: the rows say it only once designed again.
+  const adopted = $derived.by(() => { void modelStore.designData; void modelStore.model.footings; return foundationSystem(rcSheetsData()); });
+  const shown = $derived(rows ? shownFootings(rows, footingPreview.system) : []);
+  const failing = $derived(shown.filter((r) => r.status === 'fail').length);
+  let written = $state<ReturnType<typeof writeFoundationToModel> | null>(null);
+
+  async function design() {
+    written = null;
+    if (!solved) await solveAndDesign();
+    else await designSheets();
+  }
+  function toModel() {
+    if (!rows) return;
+    const list = shown;
+    if (!rows.foundation) setFoundationSystem(footingPreview.system);
+    written = writeFoundationToModel(list);
+  }
 
   let kind = $state<'isolated' | 'combined' | 'strip' | 'pileCap'>('isolated');
   let thickness = $state(0.5);
-  const lines = $derived.by((): PropertyLines => { void modelStore.designData; return designData().propertyLines ?? {}; });
+  let lines = $state<PropertyLines>({});
   let onlySelected = $state(false);
   let pileDiameter = $state(0.5), pileLength = $state(12);
   let wallId = $state<number | null>(null);
@@ -48,7 +76,7 @@
     } else {
       const ids = placeFootings(targets, {
         kind, thickness, // The property lines are the sides of the building: read off every support.
-        anchors: anchorsFor(supports.all, lines),
+        anchors: anchorsFor(supports.all, __PUBLIC_FEATURES__.proRcSheets ? SheetLines.savedLines() : lines),
         ...(kind === 'pileCap' ? { piles: { count: 2, diameter: pileDiameter, length: pileLength, spacing: 3 * pileDiameter } } : {}),
       });
       status = tp('fdn.placed', { n: ids.length });
@@ -110,8 +138,58 @@
 </script>
 
 <div class="pk fd" data-testid="foundation-model-panel">
+  {#if fromSheets}
+    <section class="pk-card" data-testid="foundation-sheet">
+      <h4 class="pk-heading">{t('fdn.sheet.title')}</h4>
+      <Hint text={t('fdn.sheet.hint')} />
+      <RcFootingLayouts layouts={rows?.footingLayouts ?? []} {adopted} bind:preview={footingPreview.system}>
+        {#snippet sizingField()}
+          <select id="rfl-sizing" value={sizing} onchange={(e) => setFootingSizing((e.currentTarget as HTMLSelectElement).value as typeof sizing)} data-testid="foundation-sheet-sizing">
+            {#each FOOTING_SIZINGS as m (m)}<option value={m}>{t(`rcSheets.footSizing.${m}`)}</option>{/each}
+          </select>
+        {/snippet}
+        {#snippet lines()}<RcPropertyLines rows={shown} />{/snippet}
+      </RcFootingLayouts>
+      {#if !hasPhysical}
+        <p class="pk-hint">{t('rcSheets.noPhysical')}</p>
+      {:else if sheetsRun.progress}
+        <RcSheetsProgress progress={sheetsRun.progress} />
+      {/if}
+      <div class="fd-actions">
+        {#if !rows}
+          <button class="pk-btn pk-btn-primary" disabled={busy || !hasPhysical} onclick={design} data-testid="foundation-sheet-propose">{t('fdn.sheet.propose')}</button>
+        {:else if !stale && shown.length}
+          <button class="pk-btn pk-btn-primary" disabled={busy} onclick={toModel} data-testid="foundation-sheet-to-model">{tp('fdn.sheet.toModel', { n: shown.length })}</button>
+        {/if}
+      </div>
+      {#if written}
+        <p class="pk-hint fd-status" role="status" data-testid="foundation-sheet-written">
+          {tp('fdn.sheet.written', { n: written.written })}{#if written.caps} {tp('fdn.sheet.caps', { n: written.caps })}{/if}{#if written.unsized} {tp('fdn.sheet.unsized', { n: written.unsized })}{/if}
+        </p>
+      {/if}
+    </section>
+
+    <section class="pk-card" data-testid="foundation-rebar">
+      <h4 class="pk-heading">{t('fdn.rebar.title')}</h4>
+      <p class="pk-hint" data-testid="foundation-rebar-state">
+        {#if !rows}{t('fdn.rebar.none')}{:else if stale}{t('fdn.rebar.stale')}{:else}{tp('fdn.rebar.summary', { n: shown.length, fail: failing })}{/if}
+      </p>
+      <div class="fd-actions">
+        <button class="pk-btn" class:pk-btn-primary={!!rows && stale} disabled={busy || !hasPhysical || (!!rows && !stale)} onclick={design} data-testid="foundation-rebar-design">{t('fdn.rebar.design')}</button>
+        <button class="pk-btn" disabled={!rows || !shown.length} onclick={() => openRcSheetsAt('footing')} data-testid="foundation-rebar-open">{t('fdn.rebar.open')} →</button>
+      </div>
+    </section>
+
+    <details class="pk-card fd-editor" open={footingCount > 0 && !!written}>
+      <summary>{tp('fdn.editor', { n: footingCount })}</summary>
+      <FoundationsPanel />
+    </details>
+  {/if}
+
+  <details class="pk-card fd-manual" open={!fromSheets} data-testid="foundation-manual">
+    <summary>{t('fdn.manual.title')}</summary>
   <section class="pk-card">
-    <h4 class="pk-heading">{t('fdn.title')}</h4>
+    <h4 class="pk-heading">{t('fdn.manual.place')}</h4>
     <Hint text={t('fdn.explain')} />
     <FootingKindPicker bind:value={kind} />
     <div class="fd-row">
@@ -124,7 +202,13 @@
     {#if kind === 'isolated' || kind === 'pileCap'}
       <div class="fd-row" role="group" aria-label={t('fdn.propertyLines')}>
         <span class="fd-label">{t('fdn.propertyLines')}</span>
-        <PropertyLinesPicker testid="foundation-line" />
+        {#if __PUBLIC_FEATURES__.proRcSheets}
+          <SheetLines.default testid="foundation-line" />
+        {:else}
+        {#each [['minX', '−X'], ['maxX', '+X'], ['minY', '−Y'], ['maxY', '+Y']] as const as [k, label]}
+          <label><input type="checkbox" checked={!!lines[k]} onchange={() => (lines = { ...lines, [k]: !lines[k] })} data-testid="foundation-line-{k}" /> {label}</label>
+        {/each}
+        {/if}
       </div>
       <label class="fd-row"><input type="checkbox" bind:checked={onlySelected} /> {tp('fdn.onlySelected', { n: selectedSupported.length })}</label>
       <button class="pk-btn pk-btn-primary" disabled={targets.length === 0} onclick={place} data-testid="foundation-place">{tp('fdn.placeUnder', { n: targets.length })}</button>
@@ -193,11 +277,14 @@
   {/if}
 
   <SoilStrataCard />
-
-  <details class="pk-card fd-editor">
-    <summary>{tp('fdn.editor', { n: footingCount })}</summary>
-    <FoundationsPanel />
   </details>
+
+  {#if !fromSheets}
+    <details class="pk-card fd-editor">
+      <summary>{tp('fdn.editor', { n: footingCount })}</summary>
+      <FoundationsPanel />
+    </details>
+  {/if}
 </div>
 
 <style>
@@ -219,5 +306,8 @@
   .fd-beam { stroke: var(--st-text-2); }
   .fd-new { stroke: var(--st-accent); }
   .fd-new.fd-strap { stroke: var(--st-warn); }
-  .fd-editor summary { cursor: pointer; font-size: 0.74rem; font-weight: 500; }
+  .fd-editor summary, .fd-manual > summary { cursor: pointer; font-size: 0.78rem; font-weight: 500; }
+  .fd-manual[open] > summary { margin-bottom: 8px; }
+  .fd-manual > :global(.pk-card) { margin: 0 0 8px; }
+  .fd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 </style>

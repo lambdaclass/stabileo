@@ -87,8 +87,11 @@ describe('the drawings as PDF', () => {
 
   it('at A1 and A0 when chosen', () => {
     for (const [f, w, h] of [['A1', 841, 594], ['A0', 1189, 841]] as const) {
-      const [pdf] = planFiles(sheetsOf(f, ['beam', 'slab']), { dxf: false, pdf: true }, 'x', 'x');
-      for (const [bw, bh] of mediaBox(latin1(pdf!.data))) { expect(bw).toBeCloseTo(pt(w), 2); expect(bh).toBeCloseTo(pt(h), 2); }
+      const sheets = sheetsOf(f, ['beam', 'slab']), [pdf] = planFiles(sheets, { dxf: false, pdf: true }, 'x', 'x');
+      const boxes = mediaBox(latin1(pdf!.data));
+      expect(sheets.length).toBeGreaterThan(0);
+      expect(boxes.length).toBe(sheets.length);
+      for (const [bw, bh] of boxes) { expect(bw).toBeCloseTo(pt(w), 2); expect(bh).toBeCloseTo(pt(h), 2); }
     }
   });
 });

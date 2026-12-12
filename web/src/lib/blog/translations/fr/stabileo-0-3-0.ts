@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "La version 0.3.0 est sortie le 21 octobre 2026. Depuis la 0.2.0, nous avons continué à vérifier le solveur par plusieurs voies indépendantes et trouvé seize autres défauts pouvant donner un résultat erroné. Ils sont corrigés, et chacun fait l'objet d'un avis de sécurité publié qui indique ce qui n'allait pas, qui est concerné et ce qu'il faut revérifier."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-3-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Un arc articulé dans l’espace calculé dans Stabileo, avec le diagramme d’effort normal le long de l’arc.",
+      "caption": "Un arc hors du plan X–Z, l’un des cas que corrige la 0.3.0."
+    },
+    {
       "k": "note",
       "t": "stabileo.com publie chaque modification dès qu'elle est intégrée : ces corrections sont donc en ligne depuis le 19, le 20 ou le 21 octobre. L'application signale une fois que les résultats ont pu changer, et les projets enregistrés avant une modification qui les concerne demandent une revérification à l'ouverture."
     },
@@ -65,7 +73,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Les autres avis portent sur le spectre de réponse avec CQC, les modèles plans calculés en 3D avec des moments nodaux, les appuis passés de ressort à rigide, les arcs hors du plan X–Z, les courbes de sol p-y, t-z et q-z, la coque volumique dans les plaques minces et, pour ceux qui utilisent directement le moteur ou son API, l'analyse non linéaire matérielle, les éléments courbes MITC9 et les charges de température sur les barres."
+      "t": "Les autres avis portent sur le spectre de réponse avec CQC, les modèles plans calculés en 3D avec des moments nodaux, les appuis passés de ressort à rigide, les arcs hors du plan X–Z, les courbes de sol p-y, t-z et q-z, la coque volumique dans les plaques minces et, pour ceux qui utilisent directement le moteur ou son API, l'analyse non linéaire matérielle, les éléments courbes MITC9 et les charges de température sur les barres. Revérifier aussi les modèles avec charges thermiques sur barres calculés dans le navigateur avant le 2026-10-07."
     },
     {
       "k": "h",
@@ -87,7 +95,7 @@ const body: PostBody = {
       "k": "ul",
       "items": [
         "Certificats de bout en bout pour les portiques et les treillis : un vérificateur indépendant reconstruit la rigidité et les charges à partir du modèle et certifie les déplacements par rapport au modèle, et pas seulement par rapport aux matrices assemblées par le moteur. Il a déjà trouvé trois cas où le moteur et le modèle ne concordaient pas.",
-        "Le même modèle donne toujours les mêmes chiffres, au bit près, et chaque rapport, classeur et CSV enregistre la version et les données qui l'ont produit.",
+        "Des calculs répétés avec le même exécutable du solveur dans le même environnement sont reproductibles bit à bit. Rapport, classeur et CSV consignent la version et les données utilisées.",
         "Le dimensionnement du béton selon CIRSOC 201 provient d'une implémentation unique dans le moteur.",
         "Estimations de l'erreur de maillage pour les plaques et les coques, présentées comme des estimations, jamais comme certifiées."
       ]

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findPost } from '..';
 
-const locales = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'zh'] as const;
+const locales = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'] as const;
 const repo = 'https://github.com/lambdaclass/stabileo/blob/main';
 const route = '/blog/stabileo-0-6-1';
 
@@ -59,7 +59,7 @@ describe('0.6.1 release article', () => {
     expect(body!.title).toBe(notes(locale).split('\n')[0].slice(2));
     const action = plain(sections[1].trim().split('\n\n')[1]);
     // Chinese ends a sentence with 。 and no space.
-    expect(body!.excerpt).toBe(action.split(/(?<=\.) |(?<=。)/).slice(0, 2).join(locale === 'zh' ? '' : ' '));
+    expect(body!.excerpt).toBe(action.split(/(?<=\.) |(?<=。)/).slice(0, 2).join((locale === 'zh' || locale === 'ja') ? '' : ' '));
     expect(body!.blocks[0]).toEqual({ k: 'p', t: plain(sections[1].trim().split('\n\n')[1]) });
     expect(body!.blocks[1]).toEqual({ k: 'note', t: plain(sections[2].trim().split('\n\n')[1]) });
     const expected = rows(sections[2]);
@@ -98,4 +98,31 @@ describe('0.6.1 release article', () => {
     expect(JSON.stringify(body)).not.toMatch(/\bCI\b|continuous integration/);
     expect(JSON.stringify(body)).not.toMatch(/\binfra(?:structure)?\b|\breview counts?\b|\bpull requests?\b|\bworkflow\b|\bbenchmark\b|\bcache\b|\bmigration\b/i);
   });
+});
+
+const readerInstruction = /\*\* [Vv]erifica in modo indipendente le sollecitazioni dinamiche prima di usarle\. Estendi la verifica a ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati/;
+
+it.each([0, 1, 2, 3, 4])('known wrong result: #2595 — Italian 0.6.%i requires independent verification before use', patch => {
+  const text = readFileSync(new URL(`../../../../../docs/releases/v0.6.${patch}.it.md`, import.meta.url), 'utf8');
+  const limitation = text.split('\n').find(line => line.startsWith('- **') && line.includes('SA-2026-056'));
+  expect(limitation).toMatch(/spostamenti, sollecitazioni delle aste e reazioni degli appoggi/i);
+  expect(limitation).toMatch(readerInstruction);
+});
+
+it('known wrong result: #2595 — Stabileo performing the independent check is not a reader instruction', () => {
+  const line = '**SA-2026-056:** verifica in modo indipendente le sollecitazioni dinamiche prima di usarle. Estendi la verifica a ogni risposta dinamica utilizzata nei modelli misti telaio–guscio vincolati interessati';
+  expect(line).toMatch(readerInstruction);
+  expect(line.replace('verifica in modo', 'Stabileo verifica in modo')).not.toMatch(readerInstruction);
+});
+
+
+it('rejects a reader instruction limited to the dynamic forces', () => {
+  const line = '** Verifica in modo indipendente le sollecitazioni dinamiche prima di usarle.';
+  expect(line).not.toMatch(readerInstruction);
+});
+
+it.each(locales)('known wrong result: #2613 — %s directs seismic regeneration to a corrected build', locale => {
+  const post = findPost('safety-advisories')!.i18n[locale]!;
+  const row = post.blocks.flatMap(block => block.k === 'table' ? block.rows : []).find(row => row[0] === 'SA-2026-086')!;
+  expect(row[1]).toContain('#2316');
 });

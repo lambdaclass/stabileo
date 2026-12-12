@@ -61,7 +61,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Oluşturduğunuz modeller ve projeler size aittir. Bunları buluta kaydederseniz, hesabınızdan açabilmeniz için saklarız ve istediğiniz zaman silebilirsiniz. Bu Koşulları kabul ederek kaydettiğiniz projeleri anonimleştirilmiş olarak Stabileo'yu geliştirmek için kullanmamızı kabul edersiniz. Bu açık gelir; istemezseniz istediğiniz zaman profilinizde Gizlilik bölümünden kapatırsınız. Bir proje gizliyse veya bir müşteriye aitse, kaydetmeden önce kapatmak sizin sorumluluğunuzdadır. Bu, şirkete özel modülleri hiçbir zaman kapsamaz."
+      "t": "Oluşturduğunuz modeller ve projeler size aittir. Bunları buluta kaydederseniz, hesabınızdan açabilmeniz için saklarız ve istediğiniz zaman silebilirsiniz. Kaydettiğiniz projeleri anonimleştirilmiş olarak Stabileo'yu geliştirmek için yalnızca siz açarsanız kullanırız: varsayılan olarak kapalıdır; hesap oluştururken veya istediğiniz zaman profilinizde Gizlilik bölümünden açarsınız ve oradan yeniden kapatabilirsiniz. Bir proje gizliyse veya bir müşteriye aitse, kaydetmeden önce kapalı tutmak sizin sorumluluğunuzdadır. Bu, şirkete özel modülleri hiçbir zaman kapsamaz."
     },
     {
       "k": "h",

@@ -5,11 +5,12 @@
  * placement owns is written: without `edges` a beam keeps its offset across, and a stack with no
  * fixed point of its own (and none from `edges`) keeps its own.
  */
+import { reinforcementSheets } from '../features';
 import { modelStore } from './model.svelte';
 import { designData, patchDesignData, storedDesignData } from './design-data';
 import { physicalPlates, setPlateOffset } from './physical-plates';
 import { plateLoops } from '../model/physical/plate';
-import { beamDrop, columnShift, outerKind, slabDrop, type LevelReference, type Placement } from '../model/placement';
+import { beamDrop, columnEdgeShift, columnShift, outerKind, slabDrop, type LevelReference, type Placement } from '../model/placement';
 import { stackKey, type FixedPointKind } from '../rc-sheets/fixed-points';
 import { memberRoll } from '../engine/local-axes-3d';
 import { materialFamilyOf } from '../model/material-family';
@@ -19,19 +20,31 @@ import type { MemberOffset } from '../model/element-3d-metadata';
 const TOL = 1e-6;
 type P3 = { x: number; y: number; z: number };
 
-export const placementData = (): Placement => { void modelStore.designData; return designData().placement ?? {}; };
+export function placementData(): Placement {
+  if (!reinforcementSheets()) return {};
+  void modelStore.designData;
+  return designData().placement ?? {};
+}
 
 /** The fixed point a column stack stands by: its own, else its outer face or corner where the edges are flush, else the centre. */
 export const columnFixedPoint = (stack: string): FixedPointKind => columnFixedPoints().get(stack) ?? 'c';
 
 /** Every stack's fixed point at once, the floor's edge read a single time. */
 export function columnFixedPoints(): Map<string, FixedPointKind> {
-  const p = placementData(), auto = p.edges ? edgeKinds() : new Map<string, FixedPointKind>();
-  return new Map(columnStacks().map((s) => [s.key, p.columns?.[s.key] ?? auto.get(s.key) ?? 'c']));
+  const p = placementData(), edges = p.edges ? edgeDirections() : undefined;
+  return new Map(columnStacks().map(stack => {
+    const edge = edges?.get(stack.key);
+    const base = modelStore.elements.get(stack.storeys[0]!)!;
+    return [stack.key, p.columns?.[stack.key] ?? (edge ? outerKind(edge, memberRoll(base, modelStore.sections as never)) : 'c')];
+  }));
 }
 
 /** Whether a stack's fixed point is its own or read from the edge. */
 export const columnPointIsOwn = (stack: string): boolean => placementData().columns?.[stack] !== undefined;
+
+function editPlacement(change: () => void): void {
+  if (reinforcementSheets()) modelStore.batch(change);
+}
 
 function savePlacement(next: Placement): void {
   const columns = next.columns && Object.keys(next.columns).length ? next.columns : undefined;
@@ -44,12 +57,12 @@ function savePlacement(next: Placement): void {
 
 /** State the level reference and move the beams and slabs to it; one undo step. */
 export function setLevelReference(reference: LevelReference): void {
-  modelStore.batch(() => { savePlacement({ ...placementData(), reference }); applyPlacement(); });
+  editPlacement(() => { savePlacement({ ...placementData(), reference }); applyPlacement(); });
 }
 
 /** Flush, or not, the columns and beams on the floor's edge with the slab's edge; one undo step. */
 export function setEdgesFlush(on: boolean): void {
-  modelStore.batch(() => {
+  editPlacement(() => {
     if (!on && placementData().edges) backOnAxes();
     savePlacement({ ...placementData(), edges: on });
     applyPlacement();
@@ -66,14 +79,14 @@ function backOnAxes(): void {
     if (d && atShift(vecOf(e.offset, 'i'), d) && atShift(vecOf(e.offset, 'j'), d)) writeOffset(e.id, flat(vecOf(e.offset, 'i')), flat(vecOf(e.offset, 'j')));
   }
   for (const w of edgeWalls(slabs)) if (w.offset && (w.shift[0] || w.shift[1]) && atShift(w.offset, w.shift)) setPlateOffset(w.id, w.offset.z ? { frame: 'global', x: 0, y: 0, z: w.offset.z } : undefined);
-  const auto = edgeKinds(slabs);
+  const auto = edgeDirections(slabs);
   for (const stack of columnStacks()) {
-    const kind = auto.get(stack.key);
-    if (p.columns?.[stack.key] || !kind) continue;
+    const edge = auto.get(stack.key);
+    if (p.columns?.[stack.key] || !edge) continue;
     for (const id of stack.storeys) {
       const e = modelStore.elements.get(id)!, s = sectionOf(e);
       if (e.offset?.frame !== 'global' || !s?.b || !s.h) continue;
-      const d = columnShift(kind, { b: s.b, h: s.h, rotDeg: memberRoll(e, modelStore.sections as never) });
+      const d = columnEdgeShift(edge, { b: s.b, h: s.h, rotDeg: memberRoll(e, modelStore.sections as never) });
       if (atShift(vecOf(e.offset, 'i'), d) && atShift(vecOf(e.offset, 'j'), d)) writeOffset(id, flat(vecOf(e.offset, 'i')), flat(vecOf(e.offset, 'j')));
     }
   }
@@ -95,7 +108,7 @@ function dropOwnPoints(stacks: readonly string[]): void {
 
 /** State the fixed point of one stack, or of every stack when `stack` is null, and move its storeys to it; `kind` null leaves the stack to its edge again. One undo step. */
 export function setColumnFixedPoint(stack: string | null, kind: FixedPointKind | null): void {
-  modelStore.batch(() => {
+  editPlacement(() => {
     const p = placementData();
     const columns = stack === null
       ? (kind === null ? {} : Object.fromEntries(columnStacks().map((s) => [s.key, kind])))
@@ -153,12 +166,11 @@ const covers = (s: ReturnType<typeof levelSlabs>[number], p: P3) => inside(p, s.
 const vecOf = (o: MemberOffset | undefined, end: 'i' | 'j') => (o?.frame === 'global' ? o[end] : undefined) ?? { x: 0, y: 0, z: 0 };
 const same = (p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number }) => Math.abs(p.x - q.x) < 1e-9 && Math.abs(p.y - q.y) < 1e-9 && Math.abs(p.z - q.z) < 1e-9;
 
-function writeOffset(id: number, i: P3, j: P3): boolean {
+function writeOffset(id: number, i: P3, j: P3, setOffset = modelStore.setElementOffset): void {
   const e = modelStore.elements.get(id)!;
-  if (same(vecOf(e.offset, 'i'), i) && same(vecOf(e.offset, 'j'), j)) return false;
+  if (same(vecOf(e.offset, 'i'), i) && same(vecOf(e.offset, 'j'), j)) return;
   const zero = (v: P3) => same(v, { x: 0, y: 0, z: 0 });
-  modelStore.setElementOffset(id, zero(i) && zero(j) ? null : { frame: 'global', ...(zero(i) ? {} : { i }), ...(zero(j) ? {} : { j }) });
-  return true;
+  setOffset(id, zero(i) && zero(j) ? null : { frame: 'global', ...(zero(i) ? {} : { i }), ...(zero(j) ? {} : { j }) });
 }
 
 const turned = (e: { sectionId: number; rollAngle?: number }) => Math.abs(((memberRoll(e as never, modelStore.sections as never) % 180) + 180) % 180 - 90) < 45;
@@ -185,11 +197,10 @@ function edgeShift(e: { nodeI: number; nodeJ: number; sectionId: number; rollAng
 }
 
 /** Each stack's outer face or corner, from where its floors have no slab beside it; none for a stack inside the floor or with no slab at its nodes. */
-function edgeKinds(slabs = levelSlabs()): Map<string, FixedPointKind> {
-  const out = new Map<string, FixedPointKind>();
+function edgeDirections(slabs = levelSlabs()): Map<string, [number, number]> {
+  const out = new Map<string, [number, number]>();
   const probe = 0.1;
   for (const stack of columnStacks()) {
-    const base = modelStore.elements.get(stack.storeys[0]!)!;
     for (const id of stack.storeys) {
       const e = modelStore.elements.get(id)!, a = at(e.nodeI), b = at(e.nodeJ);
       if (!a || !b) continue;
@@ -197,7 +208,7 @@ function edgeKinds(slabs = levelSlabs()): Map<string, FixedPointKind> {
       if (!slabAt(slabs, top)) continue;
       const has = (dx: number, dy: number) => slabAt(slabs, { x: top.x + dx * probe, y: top.y + dy * probe, z: top.z });
       const ox = !has(-1, 0) && has(1, 0) ? -1 : !has(1, 0) && has(-1, 0) ? 1 : 0, oy = !has(0, -1) && has(0, 1) ? -1 : !has(0, 1) && has(0, -1) ? 1 : 0;
-      if (ox || oy) out.set(stack.key, outerKind([ox, oy], memberRoll(base, modelStore.sections as never)));
+      if (ox || oy) out.set(stack.key, [ox, oy]);
       break;
     }
   }
@@ -235,45 +246,47 @@ function edgeWalls(slabs: ReturnType<typeof levelSlabs>): Array<{ id: number; sh
  */
 export function applyPlacement(): number {
   const p = placementData();
-  let moved = 0;
-  modelStore.batch(() => {
-    const slabs = levelSlabs();
-    if (p.reference) for (const s of slabs) {
-      const z = slabDrop(p.reference, s.t), cur = s.offset ?? { x: 0, y: 0, z: 0 };
-      if (Math.abs(cur.z - z) < 1e-9) continue;
-      const next = { frame: 'global' as const, x: cur.x, y: cur.y, z };
-      setPlateOffset(s.id, next.x || next.y || next.z ? next : undefined);
-      moved++;
+  if (!p.reference && !p.edges && !p.columns) return 0;
+  const changes: Array<() => void> = [];
+  const queueOffset = (id: number, offset: MemberOffset | null) => {
+    changes.push(() => modelStore.setElementOffset(id, offset));
+  };
+  const slabs = levelSlabs();
+  if (p.reference) for (const s of slabs) {
+    const z = slabDrop(p.reference, s.t), cur = s.offset ?? { x: 0, y: 0, z: 0 };
+    if (Math.abs(cur.z - z) < 1e-9) continue;
+    const next = { frame: 'global' as const, x: cur.x, y: cur.y, z };
+    changes.push(() => setPlateOffset(s.id, next.x || next.y || next.z ? next : undefined));
+  }
+  if (p.reference || p.edges) for (const e of [...modelStore.elements.values()]) {
+    if (e.type === 'truss' || (e.offset && e.offset.frame !== 'global')) continue;
+    const a = at(e.nodeI), b = at(e.nodeJ), sec = sectionOf(e), h = sec && deep(e, sec);
+    if (!a || !b || !sec || !h || Math.abs(a.z - b.z) > TOL || Math.hypot(b.x - a.x, b.y - a.y) < TOL) continue;
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: a.z };
+    const t = Math.max(0, ...slabs.filter((s) => Math.abs(s.z - a.z) < TOL && covers(s, mid)).map((s) => s.t));
+    const ci = vecOf(e.offset, 'i'), cj = vecOf(e.offset, 'j');
+    const z = p.reference ? Math.round(beamDrop(p.reference, h, t, isSteel(e.materialId)) * 1e9) / 1e9 + 0 : null;
+    const d = p.edges ? edgeShift(e, slabs) : null;
+    const end = (c: P3): P3 => ({ x: d ? d[0] : c.x, y: d ? d[1] : c.y, z: z ?? c.z });
+    writeOffset(e.id, end(ci), end(cj), queueOffset);
+  }
+  if (p.edges) for (const w of edgeWalls(slabs)) {
+    const cur = w.offset ?? { x: 0, y: 0, z: 0 }, [x, y] = w.shift;
+    if ((!x && !y) || (Math.abs(cur.x - x) < 1e-9 && Math.abs(cur.y - y) < 1e-9)) continue;
+    changes.push(() => setPlateOffset(w.id, x || y || cur.z ? { frame: 'global', x, y, z: cur.z } : undefined));
+  }
+  const auto = p.edges ? edgeDirections(slabs) : undefined;
+  for (const stack of columnStacks()) {
+    const kind = p.columns?.[stack.key], edge = auto?.get(stack.key);
+    if (!kind && !edge) continue;
+    for (const id of stack.storeys) {
+      const e = modelStore.elements.get(id)!, s = sectionOf(e);
+      if (!s?.b || !s.h || (e.offset && e.offset.frame !== 'global')) continue;
+      const section = { b: s.b, h: s.h, rotDeg: memberRoll(e, modelStore.sections as never) };
+      const [x, y] = kind ? columnShift(kind, section) : columnEdgeShift(edge!, section);
+      writeOffset(id, { ...vecOf(e.offset, 'i'), x, y }, { ...vecOf(e.offset, 'j'), x, y }, queueOffset);
     }
-    if (p.reference || p.edges) for (const e of [...modelStore.elements.values()]) {
-      if (e.type === 'truss' || (e.offset && e.offset.frame !== 'global')) continue;
-      const a = at(e.nodeI), b = at(e.nodeJ), sec = sectionOf(e), h = sec && deep(e, sec);
-      if (!a || !b || !sec || !h || Math.abs(a.z - b.z) > TOL || Math.hypot(b.x - a.x, b.y - a.y) < TOL) continue;
-      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: a.z };
-      const t = Math.max(0, ...slabs.filter((s) => Math.abs(s.z - a.z) < TOL && covers(s, mid)).map((s) => s.t));
-      const ci = vecOf(e.offset, 'i'), cj = vecOf(e.offset, 'j');
-      const z = p.reference ? Math.round(beamDrop(p.reference, h, t, isSteel(e.materialId)) * 1e9) / 1e9 + 0 : null;
-      const d = p.edges ? edgeShift(e, slabs) : null;
-      const end = (c: P3): P3 => ({ x: d ? d[0] : c.x, y: d ? d[1] : c.y, z: z ?? c.z });
-      if (writeOffset(e.id, end(ci), end(cj))) moved++;
-    }
-    if (p.edges) for (const w of edgeWalls(slabs)) {
-      const cur = w.offset ?? { x: 0, y: 0, z: 0 }, [x, y] = w.shift;
-      if ((!x && !y) || (Math.abs(cur.x - x) < 1e-9 && Math.abs(cur.y - y) < 1e-9)) continue;
-      setPlateOffset(w.id, x || y || cur.z ? { frame: 'global', x, y, z: cur.z } : undefined);
-      moved++;
-    }
-    const auto = p.edges ? edgeKinds(slabs) : new Map<string, FixedPointKind>();
-    for (const stack of columnStacks()) {
-      const kind = p.columns?.[stack.key] ?? auto.get(stack.key);
-      if (!kind) continue;
-      for (const id of stack.storeys) {
-        const e = modelStore.elements.get(id)!, s = sectionOf(e);
-        if (!s?.b || !s.h || (e.offset && e.offset.frame !== 'global')) continue;
-        const [x, y] = columnShift(kind, { b: s.b, h: s.h, rotDeg: memberRoll(e, modelStore.sections as never) });
-        if (writeOffset(id, { ...vecOf(e.offset, 'i'), x, y }, { ...vecOf(e.offset, 'j'), x, y })) moved++;
-      }
-    }
-  });
-  return moved;
+  }
+  if (changes.length) modelStore.batch(() => { for (const change of changes) change(); });
+  return changes.length;
 }

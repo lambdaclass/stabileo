@@ -1,3 +1,4 @@
+import { formatSubstitutionOperand } from '../../../codes/cirsoc301/resistance-traces';
 import type { ConcurrentSectionDemand } from '../../concurrent-demand';
 /**
  * Verificacion de elementos de acero segun CIRSOC 301-2018 — the app's boundary to the engine.
@@ -104,7 +105,11 @@ export type SteelLoadHeight =
 // Types & Interfaces
 // ---------------------------------------------------------------------------
 
+/** The specification the member checker applies (`cirsoc301_check.rs` `Spec`). Absent: CIRSOC 301-2018. */
+export type SteelSpec = 'cirsoc301-2018' | 'aisc360-22';
+
 export interface SteelDesignParams {
+  spec?: SteelSpec;
   Fy: number;    // tension de fluencia (MPa)
   Fu: number;    // tension de rotura (MPa)
   E: number;     // modulo de elasticidad (MPa)
@@ -350,7 +355,8 @@ export interface SteelSlendernessResult {
 }
 
 export interface SteelInteractionResult {
-  equation: 'H1-1a' | 'H1-1b';
+  /** H1-1a/b, or H2 for a single angle (principal axes). */
+  equation: 'H1-1a' | 'H1-1b' | 'H2';
   value: number;   // <= 1.0 verifica
   ratio: number;
   status: SteelStatus;
@@ -471,7 +477,7 @@ export function renderEs(m: EngineMessage): string {
     const v = m.params![name];
     if (v === undefined || v === null) return whole;
     if (typeof v === 'object') return renderEs(v as EngineMessage);
-    return typeof v === 'number' ? fmtNum(v) : String(v);
+    return typeof v === 'number' ? (formatSubstitutionOperand(m.key, name, v) ?? fmtNum(v)) : String(v);
   });
 }
 
@@ -554,7 +560,8 @@ function common(c: EngineCheck): Common {
     ratio: c.ratio,
     // The engine decides pass or fail; a pass near the limit reads `warn` as on every surface. A
     // check it refused under load is held: no capacity was computed, so nothing passes or fails.
-    status: ne && c.demand > 0 ? 'held' : c.pass ? (utilizationStatus(c.ratio) === 'warn' ? 'warn' : 'ok') : 'fail',
+    // H.1 refused reports no demand of its own, so a refusal that did not pass is the load.
+    status: ne && (c.demand > 0 || !c.pass) ? 'held' : c.pass ? (utilizationStatus(c.ratio) === 'warn' ? 'warn' : 'ok') : 'fail',
     steps: messages.map(renderEs),
     messages,
     clauseRef: c.clause,
@@ -590,7 +597,7 @@ function tensionOf(c: EngineCheck, p?: SteelDesignParams): SteelTensionResult {
   const r: SteelTensionResult = { Pu: c.demand, phiPn: c.capacity, ...common(c) };
   // The model's end-connection refusal keeps its Spanish sentence in the log (the UI reads the message).
   const legacy = p?.tensionConnection?.refused;
-  if (legacy && r.notEvaluatedMessage?.key.startsWith('c301.refuse.end')) {
+  if (legacy && /^(c301|a360)\.refuse\.end/.test(r.notEvaluatedMessage?.key ?? '')) {
     r.notEvaluated = legacy;
     r.steps = r.steps.map((x) => (x.includes(renderEs(r.notEvaluatedMessage!)) ? `  NO EVALUADO — ${legacy}` : x));
   }
@@ -666,7 +673,7 @@ function slendernessOf(c: EngineCheck): SteelSlendernessResult {
 }
 
 function interactionOf(c: EngineCheck): SteelInteractionResult {
-  const equation = c.clause === 'H.1.1a' ? 'H1-1a' : 'H1-1b';
+  const equation = c.clause === 'H.2' || c.clause === 'H2' ? 'H2' : c.clause === 'H.1.1a' || c.clause === 'H1-1a' ? 'H1-1a' : 'H1-1b';
   return { equation, value: c.ratio, ...common(c) };
 }
 

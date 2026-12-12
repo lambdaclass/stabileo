@@ -2,13 +2,17 @@
   "revision": "013485aa2629a05672403919060cc1397f510fd1",
   "routes": [
     "/",
+    "/autoresearch",
     "/blog",
     "/blog/bars-or-finite-elements",
+    "/blog/building-codes-worldwide",
     "/blog/conceptual-side-advanced-tools",
     "/blog/end-to-end-certificates",
+    "/blog/how-do-you-say-it-in-your-country",
     "/blog/how-stabileo-checks-its-results",
     "/blog/jaie-2026-talk",
     "/blog/learn-structural-analysis-step-by-step",
+    "/blog/nineteen-papers-verified-structural-engineering",
     "/blog/research-tools-and-checking-our-tests",
     "/blog/safety-advisories",
     "/blog/same-model-same-numbers",
@@ -16,13 +20,16 @@
     "/blog/stabileo-0-5-0",
     "/blog/stabileo-0-6-0",
     "/blog/stabileo-0-6-1",
+    "/blog/stabileo-ai-from-dxf",
     "/blog/the-determinism-boundary",
+    "/blog/tiic-2026-companies",
     "/blog/tiic-2026-second-place",
     "/blog/torsion-bredt-saint-venant",
     "/blog/verificacion-flexion-cirsoc-201",
     "/blog/when-results-change",
     "/changelog",
     "/cirsoc",
+    "/coverage",
     "/etabs-alternative",
     "/examples",
     "/examples/beam-frame",
@@ -32,29 +39,79 @@
     "/examples/slab-on-columns",
     "/examples/tower",
     "/paper",
+    "/prices",
     "/reliability",
     "/research",
+    "/research/benchmarks/bathe-2000",
+    "/research/benchmarks/bathe-dvorkin-1985",
+    "/research/benchmarks/bathe-dvorkin-1986",
+    "/research/benchmarks/batoz-1980",
+    "/research/benchmarks/bucalem-1993",
+    "/research/benchmarks/calladine-1978",
+    "/research/benchmarks/chapelle-1998",
+    "/research/benchmarks/courant-1943",
     "/research/benchmarks/cqc-1981",
     "/research/benchmarks/dadeppo-arch-1975",
+    "/research/benchmarks/der-kiureghian-1981",
+    "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/gilbert-2003",
+    "/research/benchmarks/hrennikoff-1941",
+    "/research/benchmarks/igusa-der-kiureghian-1985",
+    "/research/benchmarks/kane-2014",
     "/research/benchmarks/lee-frame-1968",
     "/research/benchmarks/macneal-harder-1985",
     "/research/benchmarks/mattiasson-elastica",
+    "/research/benchmarks/maxwell-1864",
+    "/research/benchmarks/menun-der-kiureghian-1998",
+    "/research/benchmarks/menun-der-kiureghian-2000",
+    "/research/benchmarks/menun-der-kiureghian-2000b",
+    "/research/benchmarks/michell-1904",
     "/research/benchmarks/navier-plate",
     "/research/benchmarks/newmark-1959",
     "/research/benchmarks/plastic-collapse",
+    "/research/benchmarks/pozzi-der-kiureghian-2015",
     "/research/benchmarks/riks-crisfield",
+    "/research/benchmarks/schek-1974",
     "/research/benchmarks/shell-obstacle-course",
+    "/research/benchmarks/smeby-der-kiureghian-1985",
+    "/research/benchmarks/strogatz-2005",
+    "/research/benchmarks/timoshenko-1921",
+    "/research/benchmarks/turner-1956",
+    "/research/benchmarks/wang-der-kiureghian-2014",
+    "/research/benchmarks/zheng-2014",
+    "/research/benchmarks/zienkiewicz-zhu-1987",
     "/research/form-finding/pastrana-2026",
     "/research/fracture/shauer-2025",
     "/research/mechanics/biggins-2026",
     "/research/mechanics/gay-neto-2014",
     "/research/mechanics/heyman-1966",
+    "/research/mechanics/vella-2024",
     "/research/metamaterials/grossman-2026",
     "/research/optimisation/fairclough-2026",
     "/research/optimization/andreassen-2011",
+    "/research/papers/biaxial-torsion",
+    "/research/papers/certified-truss-optimization",
+    "/research/papers/first-yield-collapse",
+    "/research/papers/fragility-envelopes",
+    "/research/papers/friction-pendulum",
+    "/research/papers/frictional-limit-analysis",
+    "/research/papers/geomechanics-limit-analysis",
+    "/research/papers/inelastic-pounding",
+    "/research/papers/legendre-shear-envelopes",
+    "/research/papers/no-preview-isolation",
+    "/research/papers/prager-synge-3d",
+    "/research/papers/rare-gap-buckling",
+    "/research/papers/rigid-plastic-commutation",
+    "/research/papers/rocking-overturning",
+    "/research/papers/seismic-separation",
+    "/research/papers/singular-stiffness-limits",
+    "/research/papers/spectral-load-capacity",
+    "/research/papers/tensegrity-cables",
+    "/research/papers/worst-case-seismic-energy",
     "/research/stability/feher-sipos-varkonyi-2026",
     "/research/stability/ferrari-sigmund-2025",
     "/sap2000-alternative",
+    "/staad-pro-alternative",
     "/tools",
     "/tools/beam-natural-frequency",
     "/tools/cantilever-beam",
@@ -90,8 +147,15 @@
       "key": "landing.navResearch"
     },
     {
-      "kind": "section",
+      "kind": "page",
+      "id": "autoresearch",
+      "to": "/autoresearch",
+      "key": "landing.navAutoresearch"
+    },
+    {
+      "kind": "page",
       "id": "pricing",
+      "to": "/prices",
       "key": "landing.navPricing"
     },
     {
@@ -120,15 +184,45 @@
     "/research/mechanics/biggins-2026",
     "/research/stability/feher-sipos-varkonyi-2026",
     "/research/mechanics/heyman-1966",
+    "/research/mechanics/vella-2024",
     "/research/mechanics/gay-neto-2014",
     "/research/benchmarks/cqc-1981",
-    "/research/benchmarks/riks-crisfield"
+    "/research/benchmarks/riks-crisfield",
+    "/research/benchmarks/der-kiureghian-1981",
+    "/research/benchmarks/der-kiureghian-neuenhofer-1992",
+    "/research/benchmarks/menun-der-kiureghian-1998",
+    "/research/benchmarks/menun-der-kiureghian-2000",
+    "/research/benchmarks/pozzi-der-kiureghian-2015",
+    "/research/benchmarks/igusa-der-kiureghian-1985",
+    "/research/benchmarks/wang-der-kiureghian-2014",
+    "/research/benchmarks/smeby-der-kiureghian-1985",
+    "/research/benchmarks/timoshenko-1921",
+    "/research/benchmarks/turner-1956",
+    "/research/benchmarks/hrennikoff-1941",
+    "/research/benchmarks/maxwell-1864",
+    "/research/benchmarks/calladine-1978",
+    "/research/benchmarks/courant-1943",
+    "/research/benchmarks/batoz-1980",
+    "/research/benchmarks/bathe-dvorkin-1985",
+    "/research/benchmarks/bucalem-1993",
+    "/research/benchmarks/bathe-dvorkin-1986",
+    "/research/benchmarks/chapelle-1998",
+    "/research/benchmarks/bathe-2000",
+    "/research/benchmarks/zienkiewicz-zhu-1987",
+    "/research/benchmarks/kane-2014",
+    "/research/benchmarks/zheng-2014",
+    "/research/benchmarks/schek-1974",
+    "/research/benchmarks/michell-1904",
+    "/research/benchmarks/gilbert-2003",
+    "/research/benchmarks/strogatz-2005",
+    "/research/benchmarks/menun-der-kiureghian-2000b"
   ],
   "researchLocales": {
     "/research": [
       "en",
       "es",
       "pt",
+      "it",
       "zh"
     ],
     "/research/optimization/andreassen-2011": [
@@ -138,6 +232,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/mechanics/biggins-2026": [
@@ -147,6 +242,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/mechanics/heyman-1966": [
@@ -156,6 +252,17 @@
       "de",
       "fr",
       "tr",
+      "it",
+      "zh"
+    ],
+    "/research/mechanics/vella-2024": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
       "zh"
     ],
     "/research/mechanics/gay-neto-2014": [
@@ -165,6 +272,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/cqc-1981": [
@@ -174,6 +282,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/dadeppo-arch-1975": [
@@ -183,6 +292,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/optimisation/fairclough-2026": [
@@ -192,18 +302,27 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/stability/feher-sipos-varkonyi-2026": [
       "en",
       "es",
       "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
       "zh"
     ],
     "/research/stability/ferrari-sigmund-2025": [
       "en",
       "es",
       "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
       "zh"
     ],
     "/research/metamaterials/grossman-2026": [
@@ -213,6 +332,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/lee-frame-1968": [
@@ -222,6 +342,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/macneal-harder-1985": [
@@ -231,6 +352,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/mattiasson-elastica": [
@@ -240,6 +362,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/navier-plate": [
@@ -249,18 +372,27 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/newmark-1959": [
       "en",
       "es",
       "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
       "zh"
     ],
     "/research/form-finding/pastrana-2026": [
       "en",
       "es",
       "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/plastic-collapse": [
@@ -270,6 +402,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/riks-crisfield": [
@@ -279,6 +412,7 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/fracture/shauer-2025": [
@@ -288,10 +422,298 @@
       "de",
       "fr",
       "tr",
+      "it",
       "zh"
     ],
     "/research/benchmarks/shell-obstacle-course": [
-      "en"
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/der-kiureghian-1981": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/der-kiureghian-neuenhofer-1992": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/menun-der-kiureghian-1998": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/menun-der-kiureghian-2000": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/pozzi-der-kiureghian-2015": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/igusa-der-kiureghian-1985": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/wang-der-kiureghian-2014": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/smeby-der-kiureghian-1985": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/timoshenko-1921": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/turner-1956": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/hrennikoff-1941": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/maxwell-1864": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/calladine-1978": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/courant-1943": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/batoz-1980": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/bathe-dvorkin-1985": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/bucalem-1993": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/bathe-dvorkin-1986": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/chapelle-1998": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/bathe-2000": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/zienkiewicz-zhu-1987": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/kane-2014": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/zheng-2014": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/schek-1974": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/michell-1904": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/gilbert-2003": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/strogatz-2005": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
+    ],
+    "/research/benchmarks/menun-der-kiureghian-2000b": [
+      "en",
+      "es",
+      "pt",
+      "de",
+      "fr",
+      "tr",
+      "it",
+      "zh"
     ]
   }
 }

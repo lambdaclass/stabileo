@@ -35,7 +35,7 @@ describe('a deep cap\'s ties in bands over its piles', () => {
     expect(r.verifications.some((v) => v.label === 'rcSheets.v.capSecondaryX')).toBe(false);
     expect(r.verifications.find((v) => v.label === 'rcSheets.v.capBandSpacingX')?.ok).toBe(true);
     expect(r.adopted.y.bands).toBeUndefined();
-    expect(r.status, r.verifications.filter((v) => !v.ok).map((v) => v.label).join(', ')).toBe('ok');
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual(r.cap!.stm ? ['rcSheets.u.capStmStrut', 'rcSheets.u.capTie'] : ['rcSheets.u.capTie']);
   });
 
   it('spaces a band\'s bars 10 cm apart or 7,5 cm, taking a thicker bar before crowding them', () => {

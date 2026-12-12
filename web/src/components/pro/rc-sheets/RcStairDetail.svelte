@@ -3,6 +3,7 @@
   import { t } from '../../../lib/i18n';
   import { setAdopted } from '../../../lib/store/rc-sheets.svelte';
   import type { StairAdopted, StairRow } from '../../../lib/rc-sheets/stair-row';
+  import { commitNumber } from './number-edit';
   import RcStairSvg from './RcStairSvg.svelte';
 
   let { row }: { row: StairRow } = $props();
@@ -12,12 +13,12 @@
     const a = copy(), cur = a[k] ?? row.proposed[k] ?? { dia: 8, spacing: 0.2 };
     setAdopted(row.key, { ...a, [k]: { ...cur, ...p } });
   };
-  const num = (e: Event) => Number((e.currentTarget as HTMLInputElement | HTMLSelectElement).value);
+  const spacingCm = (m: number) => Math.round(m * 1000) / 10;
   const parts = $derived((['main', 'top', 'dist'] as const).filter((k) => !!row.adopted[k]));
 </script>
 
-{#if row.unsupported}
-  <p class="note" data-testid="rc-stair-unsupported">{t('rcSheets.stair.unsupported')}</p>
+{#if !row.design}
+  <p class="note" data-testid="rc-stair-withheld">{row.verifications.map((v) => t(v.label)).join(' · ')}</p>
 {:else}
   {#if row.demand.presumed.length}
     <p class="note" data-testid="rc-stair-presumed">{t('rcSheets.stair.presumedTitle')}: {row.demand.presumed.map((k) => t(k)).join(' · ')}</p>
@@ -27,9 +28,9 @@
       {@const b = row.adopted[k]!}
       <label data-testid="rc-stair-edit-{k}">
         <span>{t(`rcSheets.stair.bars.${k}`)}</span>
-        <select value={b.dia} onchange={(e) => set(k, { dia: num(e) })}>{#each DIAS as d (d)}<option value={d}>Ø{d}</option>{/each}</select>
+        <select value={b.dia} onchange={(e) => set(k, { dia: Number(e.currentTarget.value) })}>{#each DIAS as d (d)}<option value={d}>Ø{d}</option>{/each}</select>
         <span>c/</span>
-        <input type="number" min="7.5" max="45" step="2.5" value={Math.round(b.spacing * 1000) / 10} onchange={(e) => set(k, { spacing: Math.min(0.45, Math.max(0.075, num(e) / 100)) })} />
+        <input type="number" min="7.5" max="45" step="2.5" value={spacingCm(b.spacing)} onchange={(e) => commitNumber(e.currentTarget, spacingCm(b.spacing), value => set(k, { spacing: value / 100 }))} />
         <span>cm</span>
       </label>
     {/each}

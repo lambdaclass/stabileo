@@ -49,11 +49,65 @@ if (BUILD_FEATURES.proRcSheets && BUILD_FEATURES.proPlatesUnified) {
     expect(await ws.getByTestId('rc-order-level').count()).toBeGreaterThanOrEqual(1);
     await expect(ws.getByTestId('rc-order-families')).toContainText(/Escaleras|Stairs/);
 
+    const solves = () => page.evaluate(() => window.__stabileo.solveCount());
+    const drawn = () => page.evaluate(() => window.__stabileo.hasDrawnResults());
+    await ws.getByTestId('rc-close').click();
+    await page.getByTestId('rc-dd-edit').click();
+    const beamCover = page.getByTestId('design-data-cover-beam');
+    await beamCover.fill('40');
+    await beamCover.dispatchEvent('change');
+    await expect(beamCover).toHaveValue('40');
+    await page.getByTestId('rc-dd-edit').click();
+    await page.getByTestId('rc-open-stair').click();
+    await expect(ws.getByTestId('rc-stale')).toBeVisible();
+    expect(await drawn()).toBe(true);
+    const withResults = await solves();
+    await ws.getByTestId('rc-redesign').click();
+    await expect(ws.getByTestId('rc-stale')).toHaveCount(0, { timeout: 30_000 });
+    expect(await solves()).toBe(withResults);
+
     await ws.getByTestId('rc-tab-vertical').click();
-    await ws.getByTestId('rc-row').first().click();
+    const column = ws.getByTestId('rc-row').first();
+    const key = await column.getAttribute('data-key');
+    expect(key).toMatch(/^column:\d+:\d+$/);
+    const groupId = Number(key!.split(':')[1]);
+    const stack = await page.evaluate(id => {
+      const snap = JSON.parse(window.__stabileo.serializeProject()).snapshot as {
+        groups: [number, { members: { elements: number[] } }][];
+        elements: [number, { nodeI: number; nodeJ: number }][];
+        nodes: [number, { x: number; y: number }][];
+      };
+      const group = new Map(snap.groups).get(id)!, nodes = new Map(snap.nodes), elements = new Map(snap.elements);
+      return [...new Set(group.members.elements.flatMap(e => {
+        const member = elements.get(e)!;
+        return [member.nodeI, member.nodeJ].map(n => {
+          const p = nodes.get(n)!;
+          return `${Math.round(p.x * 100)},${Math.round(p.y * 100)}`;
+        });
+      }))];
+    }, groupId);
+    expect(stack).toHaveLength(1);
+    await column.click();
     const fixed = ws.getByTestId('rc-fixed-point-select');
     await expect(fixed).toHaveValue('c');
+    const centered = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()));
     await fixed.selectOption('px');
     await expect(fixed).toHaveValue('px');
+    await expect(ws.getByTestId('rc-stale')).toBeVisible();
+    await expect(ws.getByTestId('rc-redesign')).toBeEnabled();
+    expect(await drawn()).toBe(false);
+    const withoutResults = await solves();
+    await ws.getByTestId('rc-redesign').click();
+    await expect(ws.getByTestId('rc-stale')).toHaveCount(0, { timeout: 30_000 });
+    expect(await drawn()).toBe(true);
+    expect(await solves()).toBeGreaterThan(withoutResults);
+    await expect(fixed).toHaveValue('px');
+    const saved = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()));
+    expect(saved.snapshot.designData?.placement?.columns?.[stack[0]!]).toBe('px');
+    const stored = () => page.evaluate(k => JSON.parse(window.__stabileo.serializeProject()).snapshot.designData?.placement?.columns?.[k], stack[0]!);
+    expect(await page.evaluate(file => window.__stabileoActions.loadProject(file), centered)).toBe(true);
+    await expect.poll(stored).not.toBe('px');
+    expect(await page.evaluate(file => window.__stabileoActions.loadProject(file), saved)).toBe(true);
+    await expect.poll(stored).toBe('px');
   });
 }

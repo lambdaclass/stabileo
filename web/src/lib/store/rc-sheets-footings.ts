@@ -1,3 +1,4 @@
+import { PRESUMED_BEARING_RANGE, PRESUMED_PILE_RANGE, within } from '../model/sheet-design-assumptions';
 import { modelStore } from './model.svelte';
 import { criteriaOf } from '../rc-sheets/criteria';
 import { resultsStore } from './results.svelte';
@@ -8,8 +9,12 @@ import { pileCapacity } from '../model/foundation/piles';
 import { findProfile } from '../model/geotechnical';
 import { columnOn } from '../model/foundation/generate';
 import { planHalf } from '../model/building/build-on-grid';
+import { PHYSICAL_GROUP_KIND } from '../model/physical/types';
+import { plateLoops, plateSurfaceOf } from '../model/physical/plate';
 import { SETTLEMENT_CASE_ID } from '../engine/settlement-case';
 import { footingDemands, type FootingPier } from '../rc-sheets/footing-demands';
+import { tiePulls, withPulls } from '../rc-sheets/footing-ties';
+import { strapDependencyOrder } from '../engine/foundation/strap-footing';
 import { withEdges } from '../rc-sheets/footing-edges';
 import { leverOf } from '../rc-sheets/footing-design';
 import { designStrap, strapDemand, type StrapLoad } from '../rc-sheets/footing-strap';
@@ -36,10 +41,13 @@ const fcOfMaterial = (id: number | null | undefined): number | undefined =>
   id === null || id === undefined ? undefined : concreteFc(modelStore.materials.get(id) as never);
 
 /** The soil a footing stands on: its profile's allowable pressure, else the design data's presumed one. */
-export function soilOf(profileId: number | null): FootingSoil {
+export function soilOf(profileId: number | null): FootingSoil | null {
   const geo = modelStore.model.geotechnical;
   const p = findProfile(geo, profileId ?? geo?.defaultProfileId ?? null);
-  if (!p || p.bearing.kind !== 'allowablePressure' || !(p.bearing.allowableBearingKPa > 0)) return { name: '', allowable: designData().presumedBearingKPa, presumed: true };
+  if (!p || p.bearing.kind !== 'allowablePressure' || !(p.bearing.allowableBearingKPa > 0)) {
+    const allowable = designData().presumedBearingKPa ?? PRESUMED_BEARING_RANGE.default;
+    return within(allowable, PRESUMED_BEARING_RANGE) ? { name: '', allowable, presumed: true } : null;
+  }
   return {
     name: p.name, allowable: p.bearing.allowableBearingKPa,
     ...(p.bearing.edgeFactor ? { edgeFactor: p.bearing.edgeFactor } : {}),
@@ -59,10 +67,13 @@ export function pileSpecs(): PileSpec[] {
   const efficiency = criteriaOf(dd.designOptions?.criteria).footingPileEfficiency;
   const layers = p.layers?.length ? pileLayerStrata(p.layers) : null;
   return [{ diameter: p.diameter, capacity: p.capacity }, ...(p.more ?? [])].map(({ diameter, capacity }): PileSpec => {
+    const invalid: PileSpec = { diameter, length: p.length, capacity: 0, source: 'presumed', efficiency, invalid: true };
+    if (!within(diameter, PRESUMED_PILE_RANGE.diameter) || !within(p.length, PRESUMED_PILE_RANGE.length)) return invalid;
     const cap = prof?.strata?.length ? pileCapacity(prof.strata, diameter, p.length) : null;
     if (cap && cap.total > 0 && !cap.beyondStrata) return { diameter, length: p.length, capacity: cap.total, source: 'strata', efficiency };
     const own = layers ? pileCapacity(layers, diameter, p.length) : null;
     if (layers && own && own.total > 0) return { diameter, length: p.length, capacity: own.total, source: 'layers', efficiency, strata: layers };
+    if (p.layers?.length || !within(capacity, PRESUMED_PILE_RANGE.capacity)) return invalid;
     return { diameter, length: p.length, capacity, source: 'presumed', efficiency };
   });
 }
@@ -80,18 +91,31 @@ function pickPiled<T extends { d: FootingDemand; f: { row: FootingRow } }>(made:
 }
 
 /** Up the column from its foot to the first node a beam or a slab frames into, m. */
-function storeyAbove(nodeId: number, first: number, atNode: (node: number) => readonly number[]): number | undefined {
+function storeyAbove(nodeId: number, first: number, atNode: (node: number) => readonly number[], shellAt: (node: number) => boolean): number | undefined {
   const z0 = modelStore.nodes.get(nodeId)?.z ?? 0;
   let at = nodeId, el: number | undefined = first;
   for (let k = 0; k < 50 && el !== undefined; k++) {
     const e = modelStore.elements.get(el);
     if (!e) return undefined;
     const top = e.nodeI === at ? e.nodeJ : e.nodeI;
-    const framed = atNode(top).some((id) => id !== el && columnOn(top) !== id);
+    const framed = shellAt(top) || atNode(top).some((id) => id !== el && columnOn(top) !== id);
     if (framed) return (modelStore.nodes.get(top)?.z ?? z0) - z0;
     at = top; el = columnOn(top);
   }
   return undefined;
+}
+
+function shellsAtNodes(): (node: number) => boolean {
+  let at: Set<number> | undefined;
+  return (node) => {
+    if (!at) {
+      at = new Set();
+      for (const q of modelStore.quads.values()) for (const n of q.nodes) at.add(n);
+      for (const p of modelStore.plates.values()) for (const n of p.nodes) at.add(n);
+      for (const g of modelStore.model.groups.values()) if (g.kind === PHYSICAL_GROUP_KIND && plateSurfaceOf(g)) for (const loop of [plateLoops(g).outer, ...plateLoops(g).holes]) for (const n of loop) at.add(n);
+    }
+    return at.has(node);
+  };
 }
 
 /** The elements framing into each node, built on first asking. */
@@ -106,12 +130,12 @@ function elementsAtNodes(): (node: number) => readonly number[] {
   };
 }
 
-function columnAt(nodeId: number, atNode: (node: number) => readonly number[]) {
+function columnAt(nodeId: number, atNode: (node: number) => readonly number[], shellAt: (node: number) => boolean) {
   const id = columnOn(nodeId);
   const half = id === undefined ? null : planHalf(id);
   if (id === undefined || !half) return null;
   const g = physicalGroups().find((x) => x.physical.kind === 'column' && (x.members.elements ?? []).includes(id));
-  const storey = storeyAbove(nodeId, id, atNode);
+  const storey = storeyAbove(nodeId, id, atNode, shellAt);
   return { b: 2 * half[0], h: 2 * half[1], name: g?.name ?? `E${id}`, ...(g ? { rowKey: `column:${g.id}:0` } : {}), ...(storey && storey > 0 ? { storey } : {}) };
 }
 
@@ -134,14 +158,14 @@ function strapMembers(): Array<{ group: number; key: string; a: number; b: numbe
 
 /** The footings the sheets design, read from the model's supports and footings and the results the other families read. */
 export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: number) => string, piers?: readonly FootingPier[]): FootingDemand[] {
-  const atNode = elementsAtNodes();
+  const atNode = elementsAtNodes(), shellAt = shellsAtNodes();
   const types = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type ?? 'D']));
   const cases = [...resultsStore.perCase3D].filter(([id]) => id !== SETTLEMENT_CASE_ID).map(([id, result]) => ({ type: types.get(id) ?? 'D', result }));
   const demands = footingDemands({
     supportNodes: [...modelStore.supports.values()].map((s) => s.nodeId),
     nodes: modelStore.nodes as never,
     footings: [...modelStore.model.footings.values()],
-    columnAt: (n: number) => columnAt(n, atNode), soilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
+    columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
   });
   return withEdges(demands, { lines: designData().propertyLines ?? {}, setup: rcSheetsData().footingSetup ?? {}, straps: strapMembers() });
 }
@@ -208,7 +232,7 @@ export function footingContext(d: FootingDemand, sizing: FootingSizing, columns:
   const second = o ? { ...((b) => (b ? { columnBars: b } : {}))(columnBarsOf(o, columns)), columnFc: columnFcOf(o) } : undefined;
   const members = d.group ? Object.fromEntries(d.group.members.map((m) => [m.key, { ...((b) => (b ? { columnBars: b } : {}))(columnBarsOf(m, columns)), columnFc: columnFcOf(m) }])) : undefined;
   return {
-    fc: fcOfMaterial(f?.concreteMaterialId) ?? colFc, fy: dd.rebarFy, cover: d.footing?.cover ?? dd.covers.footing, sizing, criteria: criteriaOf(dd.designOptions?.criteria),
+    fc: fcOfMaterial(f?.concreteMaterialId) ?? colFc, fy: dd.rebarFy, cover: d.footing?.cover ?? dd.covers.footing, aggregate: dd.maxAggregateMm, sizing, criteria: criteriaOf(dd.designOptions?.criteria),
     diameters: footingDiameters(dd.longDiametersMm), preferred: { x: prefs.bottomMatDiameterXmm, y: prefs.bottomMatDiameterYmm }, columnFc: colFc,
     ...(bars ? { columnBars: bars } : {}), ...(second ? { second } : {}), ...(members ? { members } : {}),
   };
@@ -233,12 +257,13 @@ function collapseModelGroups(demands: readonly FootingDemand[]): FootingDemand[]
 /** The demands with the combined footings adopted before: each carrying its second column, whose own footing is then gone. */
 export function withAdoptedCombined(demands: readonly FootingDemand[], adopted: Readonly<Record<string, Adopted>>): FootingDemand[] {
   const carried = new Map<string, FootingDemand>();
+  const gone = new Set<string>();
   for (const d of demands) {
     const w = (adopted[d.key] as FootingAdopted | undefined)?.with;
     const o = w ? demands.find((x) => x.key === w && x.key !== d.key) : undefined;
-    if (o && !d.carried && !carried.has(o.key) && !carried.has(d.key)) carried.set(d.key, o);
+    const taken = (k: string) => carried.has(k) || gone.has(k);
+    if (o && !d.carried && !o.carried && !taken(o.key) && !taken(d.key)) { carried.set(d.key, o); gone.add(o.key); }
   }
-  const gone = new Set([...carried.values()].map((x) => x.key));
   return demands.filter((d) => !gone.has(d.key)).map((d) => (carried.has(d.key) ? { ...d, carried: carried.get(d.key)! } : d));
 }
 
@@ -272,9 +297,22 @@ export const solutionsOf = (setup: Readonly<Record<string, FootingSetup>> | unde
 export interface FoundationStep { footing: number; footings: number; levelling: boolean; grouping?: true }
 
 export function* foundationRowsSteps(feet: readonly FootingDemand[], o: FoundationInput): Generator<FoundationStep, FootingRow[]> {
-  const rows = yield* layoutSteps(feet, o);
+  const redesign = (d: FootingDemand) => {
+    const f = footingRowOf(d, o.rules, o.adopted, o.sizing, o.columns, o.fmt);
+    o.redo(d.key, f.redo);
+    return f.row;
+  };
+  const balance = (rows: FootingRow[]) => {
+    const pulls = tiePulls(rows, (q, H, from) => q.column?.storey ?? Math.max(0, H - leverOf(from.demand, from.adopted.h)), feet);
+    const tied = pulls.size ? rows.map(r => {
+      const p = pulls.get(r.key);
+      return p ? redesign(withPulls(r.demand, p)) : r;
+    }) : rows;
+    return balanceStrapPartners(tied, redesign);
+  };
+  const rows = balance(yield* layoutSteps(feet, o));
   if (o.system !== 'auto' || !rows.some((r) => r.sizing.needs !== undefined)) return rows;
-  const piled = yield* layoutSteps(feet, { ...o, system: 'piles' });
+  const piled = balance(yield* layoutSteps(feet, { ...o, system: 'piles' }));
   return piled.map((r) => ({ ...r, verifications: [check('rcSheets.foundation.pilesChosen', true), ...r.verifications] }));
 }
 
@@ -383,6 +421,20 @@ export function writeFootingToModel(row: FootingRow): number {
   return id!;
 }
 
+/**
+ * Every footing of a layout written to the model in one undo step. The sheets then size from the
+ * model's footings ('full' becomes 'minimum'), so what is edited there afterwards is what they design.
+ */
+export function writeFoundationToModel(rows: readonly FootingRow[]): { written: number; caps: number; unsized: number } {
+  const caps = rows.filter((r) => !writableFooting(r)).length;
+  const ready = rows.filter((r) => writableFooting(r) && r.B > 0 && !r.uncovered);
+  if (ready.length) {
+    modelStore.batchFoundation(() => { for (const r of ready) writeFootingToModel(r); });
+    if (footingSizing(rcSheetsData()) === 'full') setFootingSizing('minimum');
+  }
+  return { written: ready.length, caps, unsized: rows.length - caps - ready.length };
+}
+
 /** What makes the footing rows out of date besides the results: the model's footings and soils and the mesh preferences. */
 export const foundationStamp = (): string =>
   JSON.stringify([[...modelStore.model.footings.values()].map(({ revision: _r, ...f }) => f), modelStore.model.geotechnical ?? null, modelStore.footingMatPreferences()]);
@@ -399,6 +451,55 @@ function strapHolders(row: FootingRow): Array<{ row: FootingRow; s: StrapResult 
     return m ? [{ row: { ...row, key: m.key, name: m.name, demand: m } as FootingRow, s }] : [];
   });
   return [...own, ...grouped];
+}
+
+function balanceStrapPartners(rows: FootingRow[], redesign: (d: FootingDemand) => FootingRow): FootingRow[] {
+  if (!rows.some(r => strapHolders(r).length)) return rows;
+  const membersOf = (d: FootingDemand) => d.group?.members ?? (d.carried ? [d, d.carried] : [d]);
+  const parents = new Map(rows.flatMap(r => membersOf(r.demand).map(d => [d.key, r.key] as const)));
+  const original = new Map(rows.map(r => [r.key, r]));
+  const result = new Map(original);
+  const links = new Map(rows.map(r => [r.key, membersOf(r.demand).flatMap(d => d.edge?.balance === 'strap'
+    ? d.edge.partners.flatMap(p => parents.get(p.key) ?? []) : [])]));
+  const order = strapDependencyOrder(links);
+  const refused = new Set(order.blocked);
+  const incoming = new Map<string, StrapResult[]>();
+  const adjust = (d: FootingDemand): FootingDemand => {
+    const straps = incoming.get(d.key);
+    if (!straps) return d;
+    const relief = (force: (s: StrapResult) => number) => straps.reduce((sum, s) => sum + force(s), 0);
+    return { ...d,
+      service: d.service && { ...d.service, N: d.service.N - relief(s => s.pull!) },
+      combos: d.combos.map(c => ({ ...c, N: c.N - relief(s => s.byCombo![c.combo]!) })),
+    };
+  };
+  for (const key of order.ordered) {
+    let r = original.get(key)!;
+    const d = r.demand;
+    const members = membersOf(d);
+    if (members.some(m => incoming.get(m.key)?.some(s => s.pull === undefined || !s.byCombo
+      || m.combos.some(c => s.byCombo![c.combo] === undefined)))) refused.add(key);
+    if (refused.has(key)) {
+      for (const next of links.get(key)!) refused.add(next);
+      continue;
+    }
+    if (members.some(m => incoming.has(m.key))) {
+      const updated = d.group ? { ...d, ...groupDemand({ ...d.group, members: members.map(adjust) }) }
+        : { ...adjust(d), ...(d.carried ? { carried: adjust(d.carried) } : {}) };
+      r = redesign(updated);
+      result.set(key, r);
+    }
+    for (const { s } of strapHolders(r)) {
+      if (!parents.has(s.partnerKey)) { refused.add(key); continue; }
+      const list = incoming.get(s.partnerKey) ?? [];
+      list.push(s);
+      incoming.set(s.partnerKey, list);
+    }
+  }
+  return rows.map(row => {
+    const r = result.get(row.key)!;
+    return refused.has(row.key) ? { ...r, status: 'fail', verifications: [check('footing.run.strapGeometry', false), ...r.verifications] } : r;
+  });
 }
 
 export interface StrapDesign { beam: BeamRow; line: LineLayout; b: number; h: number; group?: number; lineFrom: string; redo: (b: number, h: number, fc?: number) => { beam: BeamRow; line: LineLayout } }
@@ -434,7 +535,7 @@ export function designFootingStraps(rows: readonly FootingRow[], o: {
     const loads: StrapLoad[] = list.map(({ row, s }) => {
       const anchor = row.demand.edge!.anchor;
       const a = s.axis === 'x' ? anchor[0] : anchor[1];
-      return { demand: row.demand, lever: leverOf(row.demand, row.adopted.h), along: s.e, u: (a > 0 ? -1 : 1) as 1 | -1, axis: s.axis, L: s.L, reversed: !isOrigin(row) };
+      return { demand: row.demand, byCombo: s.byCombo, lever: leverOf(row.demand, row.adopted.h), along: s.e, u: (a > 0 ? -1 : 1) as 1 | -1, axis: s.axis, L: s.L, reversed: !isOrigin(row) };
     });
     const own = first.row.adopted.straps?.[first.s.axis];
     const section = base ? { b: base.b, h: base.h } : own ?? { b: first.s.b, h: first.s.h };

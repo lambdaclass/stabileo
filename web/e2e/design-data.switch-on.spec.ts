@@ -53,6 +53,9 @@ if (BUILD_FEATURES.proPlatesUnified) {
     });
   });
 
+}
+
+if (BUILD_FEATURES.proPlatesUnified && BUILD_FEATURES.proRcSheets) {
   test.describe('@smoke design data with design off', () => {
     test('the sheets and the building edit the covers, the steel and the seismic data the sheets read', async ({ pro: page }) => {
       await page.getByTestId('pro-settings').click();
@@ -89,6 +92,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
       await page.getByTestId('pr-stage-model').click();
       await ribbonCmd(page, 'building');
+      await page.getByTestId('building-tab-site').click();
       await page.getByTestId('building-rebar-grade').selectOption('ADN 500');
       await page.getByTestId('building-general-more').locator('> summary').click();
       await expect(page.getByTestId('building-general-more').getByTestId('design-data-fy')).toHaveValue('500');

@@ -6,7 +6,8 @@
 import { describe, it, expect } from 'vitest';
 import { barTrace, hookLegOf, lineSections, lineSupports, setOut, stirrupPositions } from '../line-geometry';
 import { stirrupsOver } from '../schedule/pieces';
-import { fmt, twoSpanLine } from '../plans/__tests__/fixtures';
+import { beamLine } from '../beam-line';
+import { bctx, fmt, twoSpanLine } from '../plans/__tests__/fixtures';
 
 describe('beam line geometry', () => {
   const { line, rows } = twoSpanLine();
@@ -38,6 +39,19 @@ describe('beam line geometry', () => {
       expect(so.d[0] + so.d[1]).toBeCloseTo(sup.to - sup.from, 9);
     }
     expect(setOut(line, line.bars.find((b) => b.kind === 'continuous')!)).toBeNull();
+  });
+
+  it('known wrong result: #2670 sets the support extra and both span extras out from their own axes', () => {
+    const none = { count: 0, dia: 16 }, extra = { count: 2, dia: 16 };
+    const detail = beamLine(rows, bctx, { bottom: extra, top: extra, supportTop: [none, extra, none], spanBottom: [extra, extra] }, fmt);
+    const support = detail.bars.filter(b => b.kind === 'support'), spans = detail.bars.filter(b => b.kind === 'span');
+    expect(support).toHaveLength(1);
+    expect(spans).toHaveLength(2);
+    expect(setOut(detail, support[0]!)).toEqual({ axes: [5, 5], d: [5 - support[0]!.from, support[0]!.to - 5] });
+    for (const [i, bar] of spans.entries()) {
+      const axes = i === 0 ? [0, 5] as const : [5, 9] as const;
+      expect(setOut(detail, bar)).toEqual({ axes, d: [bar.from - axes[0], axes[1] - bar.to] });
+    }
   });
 
   it('numbers each distinct section once with every place it is cut', () => {

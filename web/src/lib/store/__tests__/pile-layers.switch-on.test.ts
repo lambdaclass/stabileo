@@ -23,11 +23,11 @@ describe('a pile read from the ground by depth', () => {
     expect(pileSpec().capacity).toBeCloseTo(40 * Math.PI * 0.6 * 10 + 1500 * Math.PI * 0.36 / 4, 6);
   });
 
-  it('keeps layers that stop short of the tip, for the cap to say its piles go past them, and drops a layer out of range', () => {
+  it('keeps layers that stop short of the tip, for the cap to say its piles go past them, and preserves an out-of-range layer for refusal', () => {
     patchDesignData({ presumedPile: { diameter: 0.5, length: 12, capacity: 700, layers: [{ to: 6, shaft: 20, tip: 800 }] } });
     expect(pileSpec()).toMatchObject({ source: 'layers', capacity: Math.PI * 0.5 * 20 * 6 });
     expect(pileSpec().strata).toHaveLength(1);
-    expect(presumedPileOf({ diameter: 0.5, length: 12, capacity: 600, layers: [{ to: 5, shaft: -1, tip: 10 }, { to: 8, shaft: 10, tip: 10 }] }).layers).toEqual([{ to: 8, shaft: 10, tip: 10 }]);
+    expect(presumedPileOf({ diameter: 0.5, length: 12, capacity: 600, layers: [{ to: 5, shaft: -1, tip: 10 }, { to: 8, shaft: 10, tip: 10 }] }).layers).toEqual([{ to: 5, shaft: -1, tip: 10 }, { to: 8, shaft: 10, tip: 10 }]);
   });
 });
 
@@ -60,4 +60,20 @@ describe('the available piles', () => {
     expect(html).toContain('Available piles');
     expect(html).not.toContain('Presumed pile');
   });
+});
+
+it.each([
+  [{ to: 6, tip: 100 }, { to: 12, shaft: 60, tip: 2000 }],
+  [{ to: 12, shaft: 60, tip: 2000 }, { to: 6, shaft: 10, tip: 100 }],
+  [{ to: 6, shaft: 10, tip: 100 }, { to: 6, shaft: 60, tip: 2000 }],
+])('known wrong result: #2670 withholds capacity for the entire incomplete or unordered layer sequence %j', (...layers) => {
+  const pile = presumedPileOf({ diameter: 0.5, length: 12, capacity: 600, layers: layers as NonNullable<Parameters<typeof presumedPileOf>[0]>['layers'] });
+  patchDesignData({ presumedPile: JSON.parse(JSON.stringify(pile)) });
+  expect(pileSpec()).toMatchObject({ capacity: 0, invalid: true });
+  expect(presumedPileOf(pile).layers?.map(l => l.to)).toEqual(layers.map(l => l.to));
+});
+
+it.each([[99.99, false], [100, true], [10000, true], [10000.01, false]])('known wrong result: #2670 validates a stated pile allowance %s', (capacity, valid) => {
+  patchDesignData({ presumedPile: { diameter: 0.5, length: 12, capacity: Number(capacity) } });
+  expect(pileSpec().capacity).toBe(valid ? capacity : 0);
 });

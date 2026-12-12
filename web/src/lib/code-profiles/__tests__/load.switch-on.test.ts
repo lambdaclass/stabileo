@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { indexProfiles, mergeInto, ProfileError, resolveProfile } from '../load';
 import { toConfirmPaths, validateProfile } from '../validate';
@@ -201,5 +202,106 @@ describe('status', () => {
 describe('the formula catalog', () => {
   it('EN 1992 VRd,c: both stress branches inside max, plus k1·σcp, times bw·d (6.2.2(1), eq. 6.2a and 6.2b)', () => {
     expect(FORMULAS['shear.variableStrut']!.expression).toMatch(/^VRd,c = \[max\(\(crdc\/γc\)·k·\(100·ρl·fck\)\^\(1\/3\); vmin·k\^1\.5·fck\^0\.5\) \+ k1·σcp\]·bw·d;/);
+  });
+});
+
+describe('known wrong result: #2670 units of declared and inherited profile values', () => {
+  it('converts both limits and the default of a wind input together with its unit', () => {
+    const input = { key: 'speed', label: { en: 'Speed' }, cite: { clause: 'W' }, kind: 'number', unit: 'mph', min: 50, default: 100, max: 125 };
+    const doc = loads({ wind: { inputs: [input] } });
+    const resolved = resolveProfile('xs-loads', indexProfiles([doc])) as LoadsProfile;
+    expect(resolved.wind!.inputs[0]).toMatchObject({ unit: 'm/s', min: 22.352, default: 44.704, max: 55.88 });
+    expect(input.default).toBe(100);
+  });
+
+  it('requires new occupancy readings when an annex changes their units', () => {
+    const parent = loads();
+    const child = { meta: meta('child', { extends: 'xs-loads' }), imposed: { occupancies: { units: { q: 'psf' } } } };
+    const resolve = (doc: unknown) => resolveProfile('child', indexProfiles([parent, doc])) as LoadsProfile;
+    expect(() => resolve(child)).toThrow(ProfileError);
+    const rows = [{ key: 'office', kind: 'office', q: 100, Q: 3 }];
+    const revised = resolve({ ...child, imposed: { occupancies: { ...child.imposed.occupancies, rows } } });
+    expect(revised.imposed.occupancies.rows[0]).toMatchObject({ q: 100 * PSF, Q: 3 });
+  });
+
+  it('preserves measurement units in scalar and keyed-table annex patches', () => {
+    const parent = loads({ wind: { speed: { unit: 'mph', v: 100, cite: { clause: 'W' } },
+      limits: { unit: 'mph', columns: ['limit'], rows: { A: [100], B: [50] }, cite: { clause: 'W' } } } });
+    const resolve = (wind: Doc) => resolveProfile('child', indexProfiles([parent, { meta: meta('child', { extends: 'xs-loads' }), wind }])) as LoadsProfile & { wind: Doc };
+    expect(() => resolve({ speed: { unit: 'm/s' } })).toThrow(ProfileError);
+    expect(() => resolve({ limits: { unit: 'm/s', rows: { A: [20] } } })).toThrow(ProfileError);
+    expect(resolve({ limits: { unit: 'm/s', rows: { A: [20], B: [30] } } }).wind.limits.rows).toEqual({ A: [20], B: [30] });
+  });
+});
+
+describe('known wrong result: #2670 profile validation precedes consumption', () => {
+  it.each([null, 1, {}, 'source'])('reports a malformed source list entry through the loader (%j)', entry => {
+    const doc = loads({ meta: meta('xs-loads', { sources: [entry] }) });
+    expect(failure(() => resolveProfile('xs-loads', indexProfiles([doc]))).issues.map(i => i.path)).toContain('meta.sources.0');
+  });
+
+  it.each([
+    ['resistance.gammaC', 'lbf'], ['resistance.alphaCC', 'm/s'], ['beams.maxRatio', 'kN'],
+    ['beams.linkMaxSpacing', 'mm'], ['columns.rhoMax', 'MPa'], ['columns.minBarDia', 'kN'],
+    ['materials.steel.es', '-'],
+  ])('rejects incompatible units at %s before exposing normalized constants', (path, unit) => {
+    const parent: Doc = copy(en1992);
+    const [group, key, leaf] = path.split('.') as [string, string, string?];
+    const target = leaf ? parent[group][key][leaf] : parent[group][key];
+    target.unit = unit;
+    expect(issuesOf(parent)).toContain(path + '.unit');
+    expect(failure(() => resolveProfile(parent.meta.id, indexProfiles([parent]))).issues.map(i => i.path)).toContain(path + '.unit');
+  });
+
+  it('expresses equivalent dimensional inputs in the units used by the RC reader', () => {
+    const parent: Doc = copy(en1992);
+    parent.materials.steel.es = { ...parent.materials.steel.es, v: 200e6, unit: 'kN/m2' };
+    parent.columns.minBarDia = { ...parent.columns.minBarDia, v: 0.016, unit: 'm' };
+    parent.resistance.gammaC.unit = '-';
+    const rc = resolveProfile(parent.meta.id, indexProfiles([parent])) as RcProfile;
+    expect(rc.materials.steel.es).toMatchObject({ v: 200000, unit: 'MPa' });
+    expect(rc.columns.minBarDia).toMatchObject({ v: 16, unit: 'mm' });
+    expect(rc.resistance).toMatchObject({ gammaC: { v: 1.5, unit: '-' } });
+  });
+
+  it('checks dimensions of load factors and physical wind density in inherited profiles', () => {
+    const parent = loads();
+    const child = { meta: meta('annex', { extends: 'xs-loads' }), wind: { density: { v: 1.25, unit: 'm', cite: { clause: 'W' } } } };
+    const error = failure(() => resolveProfile('annex', indexProfiles([parent, child])));
+    expect(error.issues.map(i => i.path)).toContain('wind.density.unit');
+  });
+
+  it('reports a malformed axis through validation and resolution', () => {
+    const doc: Doc = copy(en1992);
+    doc.beams.xuLimit.axes = [null];
+    expect(issuesOf(doc)).toContain('beams.xuLimit.axes.0');
+    expect(failure(() => resolveProfile(doc.meta.id, indexProfiles([doc]))).issues.map(i => i.path)).toContain('beams.xuLimit.axes.0');
+  });
+
+  it('requires a supported combination form', () => {
+    const doc = loads({ combinations: { form: 'genrated' } });
+    expect(failure(() => resolveProfile('xs-loads', indexProfiles([doc]))).issues.map(i => i.path)).toContain('combinations.form');
+  });
+
+  it.each([{}, { B: [0.7, 0.5, 0.3] }])('requires the psi rows used by the profile occupancies (%j)', rows => {
+    const doc: Doc = copy(loadsProfile('en-1990-1991'));
+    doc.combinations.psi.rows = rows;
+    expect(failure(() => resolveProfile(doc.meta.id, indexProfiles([doc]))).issues.map(i => i.path)).toContain('combinations.psi.rows.A');
+  });
+});
+
+describe('known wrong result: #2670 code profile survey boundaries', () => {
+  it('states where the ASCE companion factors apply', () => {
+    const guide = readFileSync(new URL('../../../../../docs/code-profiles/TEMPLATE.md', import.meta.url), 'utf8');
+    const row = guide.split('\n').find(line => line.startsWith('| Exceptions'))!;
+    for (const term of ['3a', '4a', '6', '100 psf', 'garages', 'public assembly']) expect.soft(row).toContain(term);
+    expect(guide).toContain('0.3 S');
+  });
+
+  it('qualifies the reduction, concrete block, strain and steel ratio examples', () => {
+    const guide = readFileSync(new URL('../../../../../docs/code-profiles/TEMPLATE.md', import.meta.url), 'utf8');
+    for (const term of ['αA ≤ 1', 'αA ≥ 0.6', 'C50/60', '(90 − fck)/100', '(fck − 50)/400', '(fck − 50)/200', 'εty + 0.003', 'NEd/(fyd·Ac)']) {
+      expect.soft(guide).toContain(term);
+    }
   });
 });

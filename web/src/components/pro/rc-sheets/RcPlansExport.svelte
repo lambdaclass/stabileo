@@ -3,12 +3,12 @@
   import { t, tp, tpn } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
-  import { defaultPlanAuthor, exportRcPlans } from '../../../lib/store/rc-plans-export';
+  import { defaultPlanAuthor, exportRcPlans, incompletePlans, refusedPlans } from '../../../lib/store/rc-plans-export';
   import { sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import RcExportLog from './RcExportLog.svelte';
   import { shownFootings } from '../../../lib/rc-sheets/footing-layouts';
   import { footingPreview } from '../../../lib/store/rc-sheets-footing-preview.svelte';
-  import { DEFAULT_PLAN_SCALES, PLAN_FAMILIES, PLAN_FORMATS, type PlanFamily, type PlanFormat } from '../../../lib/rc-sheets/plans/sheets';
+  import { DEFAULT_PLAN_SCALES, drawableLevels, PLAN_FAMILIES, PLAN_FORMATS, type PlanFamily, type PlanFormat } from '../../../lib/rc-sheets/plans/sheets';
 
   let { rows: all, current = null, onclose }: { rows: SheetRows; current?: { key: string; name: string } | null; onclose: () => void } = $props();
   /** The footings drawn are the ones shown: the adopted layout's, else the one being looked at, said so beside the family. */
@@ -16,8 +16,9 @@
   const previewed = $derived(all.foundation ? null : footingPreview.system);
 
   const SCALES = [10, 20, 25, 50, 75, 100, 200];
-  const allLevels = $derived([...new Set([...rows.line, ...rows.column, ...rows.wall, ...rows.footing].map((r) => r.level ?? '').concat(rows.slabPlan.map((p) => p.level)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
-  const has = (f: PlanFamily) => (f === 'beam' ? rows.line.length : f === 'vertical' ? rows.column.length + rows.wall.length : f === 'slab' ? rows.slabPlan.some((p) => p.packages.length) ? 1 : 0 : f === 'stair' ? rows.stair.filter((r) => !r.unsupported).length : rows.footing.filter((r) => !r.uncovered && r.B > 0).length) > 0;
+  const byFamily = $derived(drawableLevels(rows));
+  const allLevels = $derived([...new Set(Object.values(byFamily).flat())].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+  const has = (f: PlanFamily) => byFamily[f].length > 0;
 
   let scope = $state<'current' | 'families'>(current ? 'current' : 'families');
   let families = $state<Record<PlanFamily, boolean>>({ beam: true, vertical: true, slab: true, footing: true, stair: true });
@@ -35,10 +36,13 @@
   const stale = $derived(sheetsStale());
   const ready = $derived(!stale && (dxf || pdf) && (scope === 'current' ? !!current : PLAN_FAMILIES.some((f) => families[f] && has(f)) && allLevels.some(levelOn)));
 
+  const selection = $derived(scope === 'current' && current
+    ? { families: [], levels: null, element: current.key }
+    : { families: PLAN_FAMILIES.filter((f) => families[f] && has(f)), levels: allLevels.filter(levelOn) });
+  const refused = $derived(refusedPlans(rows, selection));
+  const incomplete = $derived(incompletePlans(rows, selection));
+
   function download() {
-    const selection = scope === 'current' && current
-      ? { families: [], levels: null, element: current.key }
-      : { families: PLAN_FAMILIES.filter((f) => families[f] && has(f)), levels: allLevels.filter(levelOn) };
     const n = exportRcPlans(rows, { selection, format, scales: { elevation, plan }, dxf, pdf, author, licence }, tp);
     if (!n) { nothing = true; return; }
     uiStore.toast(tpn('rcSheets.plans.done', n), 'success');
@@ -88,6 +92,8 @@
     <p class="rcp-note">{t('rcSheets.plans.note')}</p>
     {#if stale}<p class="rcp-note bad" role="alert" data-testid="rc-plans-stale">{t('rcSheets.plans.stale')}</p>{/if}
     <RcExportLog />
+    {#if refused.length}<p class="rcp-note bad" role="alert" data-testid="rc-plans-refused">{tp('rcSheets.plans.refused', { names: refused.join(', ') })}</p>{/if}
+    {#each incomplete as r (r.name)}<p class="rcp-note bad" role="alert" data-testid="rc-plans-incomplete">{tp('rcSheets.incomplete', r)}</p>{/each}
     {#if nothing}<p class="rcp-note bad" data-testid="rc-plans-none">{t('rcSheets.plans.none')}</p>{/if}
     <div class="rcp-actions">
       <button type="button" class="rcs-btn" onclick={onclose}>{t('rcSheets.plans.cancel')}</button>

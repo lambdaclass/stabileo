@@ -9,6 +9,7 @@ import {
   abortError,
   kindForStatus,
   shortDetail,
+  type LlmMessage,
   type LlmProvider,
   type LlmRequest,
   type LlmResponse,
@@ -16,10 +17,21 @@ import {
 
 export const OPENAI_MODEL = 'gpt-6-astra';
 
+function openaiMessage(m: LlmMessage): ChatCompletionMessageParam {
+  if (m.role === 'assistant' || !m.images?.length) return { role: m.role, content: m.content } as ChatCompletionMessageParam;
+  return {
+    role: 'user',
+    content: [
+      { type: 'text', text: m.content },
+      ...m.images.map((img) => ({ type: 'image_url' as const, image_url: { url: `data:${img.mediaType};base64,${img.data}` } })),
+    ],
+  };
+}
+
 export function openaiParams(req: LlmRequest): ChatCompletionCreateParamsNonStreaming {
   const messages: ChatCompletionMessageParam[] = [
     { role: 'system', content: req.system },
-    ...req.messages.map((m) => ({ role: m.role, content: m.content }) as ChatCompletionMessageParam),
+    ...req.messages.map(openaiMessage),
   ];
   const params: ChatCompletionCreateParamsNonStreaming = {
     model: OPENAI_MODEL,

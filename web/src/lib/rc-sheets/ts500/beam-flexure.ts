@@ -46,7 +46,7 @@ export function flexChecks(c: BeamContext, t: Ts500Mat, d: BeamDemand, a: BeamAd
     const ductile = !loaded || (rhoNet <= rhoLimit + 1e-9 && rho <= 0.02 + 1e-9);
     return {
       ...i, phiMn, epsT: st?.epsT ?? 0, epsTMin: limitStrain({ ...bs.strip, layers: [] }, t, bs.d), d: bs.d, ductile,
-      ok: !loaded || (phiMn >= i.mu - 1e-6 && ductile), rho, rhoNet, rhoLimit, asb,
+      ok: !(loaded || Math.abs(i.nc) > 1e-6) || (!!st && phiMn >= i.mu - 1e-6 && ductile), rho, rhoNet, rhoLimit, asb,
     };
   });
 }

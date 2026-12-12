@@ -23,7 +23,7 @@ import { designSpectrum as ecSpectrum, SPECTRUM, storeyForces as ecStoreyForces 
 import { responseCoefficient } from '../asce7/seismic';
 import { roofSnow7 } from '../asce7/snow';
 import { PSF } from '../asce7/refs';
-import { baseShear, ra, sae } from '../turkey/tbdy-spectrum';
+import { baseShear, designSpectrum, ra, sae } from '../turkey/tbdy-spectrum';
 
 describe('CIRSOC 102, the INTI-CIRSOC guide', () => {
   it('Ejemplo 1: qh = 0.613·Kz·Kzt·Kd·V² = 1525 N/m² at h = 5 m in exposure C', () => {
@@ -54,7 +54,9 @@ describe('EN 1998-1, JRC EUR 25204', () => {
     it(`${dir}: T = ${T} s, Fb = ${Fb} kN and its storey forces`, () => {
       const sd = ecSpectrum(T, ag, SPECTRUM[1].B, 3);
       expect(sd * m * lambda / Fb).toBeCloseTo(1, 2);
-      ecStoreyForces(Fb, levels).forEach((f, k) => expect(f / forces[k]!).toBeCloseTo(1, 1));
+      const computed = ecStoreyForces(Fb, levels);
+      expect(computed).toHaveLength(forces.length);
+      computed.forEach((f, k) => expect(f / forces[k]!).toBeCloseTo(1, 1));
     });
   }
 });
@@ -77,7 +79,7 @@ describe('ASCE 7-22 flat roof snow, NFBA Frame Builder', () => {
 });
 
 describe('TBDY 2018, the Toros University example', () => {
-  const s = { ss: 0, s1: 0, fs: 1, f1: 1, sds: 0.683, sd1: 0.197, ta: 0.2 * 0.197 / 0.683, tb: 0.197 / 0.683, tl: 6 };
+  const s = designSpectrum('ZB', 0.683 / 0.9, 0.197 / 0.8);
   it('TA = 0.058 s, TB = 0.288 s; at T = 0.47979 s Sae = 0.411 g, Ra = 8 and SaR = 0.051 g', () => {
     expect(s.ta).toBeCloseTo(0.058, 3);
     expect(s.tb).toBeCloseTo(0.288, 3);
@@ -90,6 +92,8 @@ describe('TBDY 2018, the Toros University example', () => {
     const r = baseShear(w, sae(0.47979, s) / 8, 1, 0.683);
     expect(r.vt).toBeCloseTo(44.6, 1);
     expect(r.minimumGoverns).toBe(false);
-    expect(0.04 * w * 0.683).toBeCloseTo(23.74, 1);
+    const atMinimum = baseShear(w, 0.01, 1, s.sds);
+    expect(atMinimum.minimumGoverns).toBe(true);
+    expect(atMinimum.vt).toBeCloseTo(23.74, 1);
   });
 });

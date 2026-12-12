@@ -1,3 +1,5 @@
+import { DEFAULT_MIN_TIE_SPACING } from '../model/sheet-design-assumptions';
+import { inRange } from '../model/reinforcement-bars';
 import type { WallReinforcement } from '../design-contract/reinforcement';
 
 export type SheetFamily = 'beam' | 'column' | 'slab' | 'wall' | 'punching' | 'footing' | 'stair';
@@ -21,24 +23,18 @@ export const SHEET_CODES: Record<SheetCode, { name: string; country: string }> =
 
 export type RowStatus = 'ok' | 'warn' | 'fail' | 'none';
 
-/** The slabs' meshes when the project states none, mm, and the ranges of the project's lists each family takes its bars from. */
-export const SLAB_MESH_DIAMETERS: readonly number[] = [8, 10, 12, 16];
-export const SLAB_BAR_RANGE = { min: 6, max: 16 } as const;
-export const BEAM_BAR_RANGE = { min: 10, max: 25 } as const;
-export const COLUMN_BAR_RANGE = { min: 12, max: 32 } as const;
-export const TIE_BAR_RANGE = { min: 6, max: 16 } as const;
-export const WALL_BAR_RANGE = { min: 8, max: 20 } as const;
-export const FOOTING_BAR_RANGE = { min: 10, max: 25 } as const;
-export const inRange = (dia: number, r: { min: number; max: number }): boolean => dia >= r.min && dia <= r.max;
+export const verifies = (s: RowStatus): boolean => s === 'ok' || s === 'warn';
+
+export { SLAB_MESH_DIAMETERS, SLAB_BAR_RANGE, BEAM_BAR_RANGE, COLUMN_BAR_RANGE, TIE_BAR_RANGE, WALL_BAR_RANGE, FOOTING_BAR_RANGE, inRange } from '../model/reinforcement-bars';
 
 /** The stirrups, hoops and ties a context may use when it states none, mm. */
 export const DEFAULT_TIE_DIAMETERS: readonly number[] = [6, 8, 10, 12];
 /** The closest stirrups, hoops and ties are proposed, m, when the project states none: room for the concrete to pass. */
-export const DEFAULT_MIN_TIE_SPACING = 0.075;
+export { DEFAULT_MIN_TIE_SPACING } from '../model/sheet-design-assumptions';
 /** The nominal size of the largest aggregate, mm, when the project states none: the usual 19 mm (3/4"). */
-export const DEFAULT_AGGREGATE_MM = 19;
+export { DEFAULT_AGGREGATE_MM } from '../model/sheet-design-assumptions';
 /** The largest aggregate a project may state, mm. */
-export const AGGREGATE_RANGE = { min: 6, max: 50 } as const;
+export { AGGREGATE_RANGE } from '../model/sheet-design-assumptions';
 
 export interface TransverseList {
   /** The diameters the project allows for stirrups, hoops and ties, mm. */
@@ -51,6 +47,10 @@ export const tieDiametersOf = (c: TransverseList): number[] =>
   [...(c.tieDiameters?.length ? c.tieDiameters : DEFAULT_TIE_DIAMETERS)].sort((p, q) => p - q);
 
 export const tieFloorOf = (c: TransverseList): number => c.minTieSpacing ?? DEFAULT_MIN_TIE_SPACING;
+
+export function tieSpacingWithin(spacing: number, minimum: number, maximum: number): boolean {
+  return spacing >= minimum - 1e-6 && spacing <= maximum + 1e-6;
+}
 
 /** The smallest allowed transverse diameter of at least `least` mm; null when the list holds none. */
 export const allowedTie = (c: TransverseList, least: number): number | null => tieDiametersOf(c).find((x) => x >= least - 1e-9) ?? null;
@@ -76,10 +76,13 @@ export interface BeamAdopted {
   torsionLong?: BarGroup;
   /** The bars present at each section when they change along the span (a continuous beam's cut bars). */
   at?: Partial<Record<'start' | 'span' | 'end', { top: BarGroup[]; bottom: BarGroup[] }>>;
+  /** The bars working at each combination station between those sections, x along the span in m, each counted by the share of its strength developed there. */
+  stations?: Array<{ x: number; top: BarGroup[]; bottom: BarGroup[] }>;
 }
 
 /** Four corner bars, `nx` more on each face along b and `ny` on each face along h. */
 export interface ColumnAdopted {
+  eurocodeBends?: true;
   corner: number;
   nx: number; dx: number;
   ny: number; dy: number;
@@ -189,23 +192,35 @@ export const check = (label: string, ok: boolean, o: Omit<CheckLine, 'label' | '
 export const ratioOf = (demand: number, capacity: number): number =>
   capacity > 1e-9 ? Math.abs(demand) / capacity : Math.abs(demand) > 1e-9 ? Number.POSITIVE_INFINITY : 0;
 
+/** The largest of a row's demand-to-capacity ratios, keeping an overload against no capacity and reading an unknown ratio as one. */
+export const governingOf = (ratios: readonly number[]): number =>
+  Math.max(0, ...ratios.map((r) => (Number.isNaN(r) ? Number.POSITIVE_INFINITY : r)));
+
 /** Below this governing demand-to-capacity ratio a member that verifies reads as generous. */
 export const GENEROUS_BELOW = 0.5;
 
 /** The highest demand-to-capacity ratio among the checks that give one. */
-export const governingRatio = (checks: readonly CheckLine[]): number =>
-  Math.max(0, ...checks.map((c) => c.ratio ?? 0).filter((r) => Number.isFinite(r)));
+export const governingRatio = (checks: readonly CheckLine[]): number => governingOf(checks.map((c) => c.ratio ?? 0));
 
 export const isGenerous = (checks: readonly CheckLine[]): boolean =>
   checks.some((c) => c.ratio !== undefined) && checks.every((c) => c.ok) && governingRatio(checks) < GENEROUS_BELOW;
 
-/** A row whose demand lacks the forces of some combinations fails with them named: what was read from the rest is no verdict. */
-export function withMissingForces<R extends { verifications: CheckLine[]; status: RowStatus }>(row: R, missing: readonly string[] | undefined): R {
-  if (!missing?.length) return row;
+export function missingForceCheck(missing: readonly string[] | undefined, count: number, oblique?: readonly string[]): CheckLine | null {
+  if (oblique?.length) return check('rcSheets.v.obliqueRoll', false, { demand: [...new Set(oblique)].join(', ') });
+  if (missing?.length) return check('rcSheets.v.forcesMissing', false, { demand: [...new Set(missing)].join(', ') });
+  return count ? null : check('rcSheets.v.noForceCombos', false);
+}
+
+export const flangeUnknownCheck = (d: { flangeUnknown?: true }): CheckLine[] => (d.flangeUnknown ? [check('rcSheets.u.flange', false)] : []);
+
+/** A row whose demand lacks the forces of some combinations, or read none at all, fails with the reason named: what was read from the rest is no verdict. */
+export function withMissingForces<R extends { verifications: CheckLine[]; status: RowStatus }>(row: R, missing: readonly string[] | undefined, read: number, oblique?: readonly string[]): R {
+  const reason = missingForceCheck(missing, read, oblique);
+  if (!reason || row.verifications.some(v => v.label === reason.label && v.demand === reason.demand)) return row;
   const checks = (row as { checks?: { ok: boolean } }).checks;
   return {
     ...row,
-    verifications: [check('rcSheets.v.forcesMissing', false, { demand: [...new Set(missing)].join(', ') }), ...row.verifications],
+    verifications: [reason, ...row.verifications],
     status: 'fail',
     ...(checks ? { checks: { ...checks, ok: false } } : {}),
   };

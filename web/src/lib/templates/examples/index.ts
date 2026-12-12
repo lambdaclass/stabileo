@@ -11,12 +11,10 @@ import { uiStore } from '../../store/ui.svelte';
 import { codeToModel } from '../../model/code/format';
 import { mergeCode } from '../../model/code/apply';
 
-export const CODE_EXAMPLES = {
-  'pro-rc-house': () => import('./pro-rc-house.stabileo.txt?raw'),
-  'pro-rc-four-storey': () => import('./pro-rc-four-storey.stabileo.txt?raw'),
-  'pro-rc-steel-columns': () => import('./pro-rc-steel-columns.stabileo.txt?raw'),
-  'pro-rc-lift-core': () => import('./pro-rc-lift-core.stabileo.txt?raw'),
-  'pro-rc-party-wall': () => import('./pro-rc-party-wall.stabileo.txt?raw'),
+import { GENERATED_BUILDING_FILES } from './building-files';
+export { GENERATED_BUILDING_FILES };
+
+export const PUBLISHED_CODE_FILES = {
   'pro-plane-frame-seismic': () => import('./pro-plane-frame-seismic.stabileo.txt?raw'),
   'pro-rc-frame-area-loads': () => import('./pro-rc-frame-area-loads.stabileo.txt?raw'),
   'pro-steel-building-slabs': () => import('./pro-steel-building-slabs.stabileo.txt?raw'),
@@ -26,20 +24,45 @@ export const CODE_EXAMPLES = {
   'pro-guyed-tower': () => import('./pro-guyed-tower.stabileo.txt?raw'),
 } as const;
 
+export const CODE_EXAMPLES = { ...PUBLISHED_CODE_FILES, ...GENERATED_BUILDING_FILES };
+
 export type CodeExampleId = keyof typeof CODE_EXAMPLES;
 
+function offeredCodeFile(id: CodeExampleId) {
+  const file = CODE_EXAMPLES[id];
+  if (!file) throw new RangeError(id);
+  return file;
+}
+
 export async function codeExampleText(id: CodeExampleId): Promise<string> {
-  return (await CODE_EXAMPLES[id]()).default;
+  return (await offeredCodeFile(id)()).default;
 }
 
 /** Replace the open model with a model-code example, as one undo step. */
-export async function loadCodeExample(id: CodeExampleId): Promise<void> {
-  const parsed = codeToModel(await codeExampleText(id));
-  if (!parsed.snapshot) {
+export async function loadCodeExample(id: CodeExampleId, codeFile = offeredCodeFile(id)): Promise<boolean> {
+  return loadCodeFile(id, codeFile);
+}
+
+export async function loadCodeFile(id: string, codeFile: () => Promise<{ default: string }>): Promise<boolean> {
+  const epoch = modelStore.loadEpoch;
+  const install = await stageCodeFile(id, codeFile);
+  if (modelStore.loadEpoch !== epoch) return false;
+  install();
+  return true;
+}
+
+export async function stageCodeFile(id: string, codeFile: () => Promise<{ default: string }>): Promise<() => void> {
+  const parsed = codeToModel((await codeFile()).default);
+  const code = parsed.snapshot;
+  if (!code) {
     throw new Error(`${id}: ${parsed.errors.map((e) => `line ${e.line}: ${e.message}`).join('; ')}`);
   }
+  return () => installCode(code);
+}
+
+function installCode(code: NonNullable<ReturnType<typeof codeToModel>['snapshot']>): void {
   modelStore.clear();
-  const { snapshot } = mergeCode(modelStore.snapshot(), parsed.snapshot);
+  const { snapshot } = mergeCode(modelStore.snapshot(), code);
   modelStore.batch(() => modelStore.restore(snapshot));
   modelStore.refreshCanonicalSections();
   uiStore.useNative3DPresentation();

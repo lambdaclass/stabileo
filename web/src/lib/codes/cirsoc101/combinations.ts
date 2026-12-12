@@ -70,6 +70,7 @@ export interface CombinationTerm {
 }
 
 export interface LoadCombinationSpec {
+  requiredSeismicSenses?: 'both';
   /** 1..7 as printed, with a suffix when one printed combination expands to several. */
   id: string;
   /** Which of the seven printed combinations this came from. Absent for a project's own rule. */

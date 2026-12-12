@@ -1,24 +1,29 @@
+import { typicalValue } from '../engine/steel/typical-ends';
+import type { WeldLayout } from '../engine/steel/tension-connection';
+import type { OccupancyBasis } from '../provenance/occupancy-selection';
 /**
  * The project's design data: what used to be fixed in the code and is now the project's to
  * state, in one place. The reinforcing steel and its yield strength, the stirrup diameter the
  * depth arithmetic assumes, the clear cover by kind of element, the bar diameters the design may
  * choose from, and the diameter of a wall's bars.
  *
- * The default covers are CIRSOC 201-2025 Table 20.5.1.3.1's under execution control for the
- * default bars, rounded up to 5 mm; a project that stored its own keeps them. The exposure of each kind of element is recorded with its cover, and the minimum cover of
- * CIRSOC 201-2025 Table 20.5.1.3.1 is known for it: a cover under it is said, and a click sets
- * every cover to it.
+ * Where the reinforcement sheets or the unified plates are built in, the default covers are
+ * CIRSOC 201-2025 Table 20.5.1.3.1's under execution control for the default bars, rounded up to
+ * 5 mm, and that table gives each kind's minimum; in a build with neither, every default cover is
+ * 25 mm and the minimum is the earlier fixed table below. A project that stored its own covers keeps them; one
+ * that stored none reads the defaults of the build that opens it.
  */
-import { AGGREGATE_RANGE, BEAM_BAR_RANGE, COLUMN_BAR_RANGE, DEFAULT_AGGREGATE_MM, DEFAULT_MIN_TIE_SPACING, SHEET_CODE_LIST, SLAB_BAR_RANGE, SLAB_MESH_DIAMETERS, WALL_BAR_RANGE, inRange, type SheetCode } from '../rc-sheets/types';
+import { BEAM_BAR_RANGE, COLUMN_BAR_RANGE, SLAB_BAR_RANGE, SLAB_MESH_DIAMETERS, WALL_BAR_RANGE, inRange, slabMeshBars, type SlabFace } from './reinforcement-bars';
+import { reinforcementSheets, unifiedPlates } from '../features';
+import type { ArchivedSheetAssumptions } from './stored-design-data';
+import type { PresumedPile } from './sheet-design-assumptions';
 import { migrateSeismicDesign } from './seismic-design';
-import { migrateDesignOptions } from '../rc-sheets/design-options';
+import { readSheetOptions, readSheetRecord, readSheetAssumptions } from './sheet-option-reader';
 import { migrateLateralSystem } from './lateral-system';
 import { REBAR_DB } from '../engine/codes/argentina/cirsoc201';
 import { specifiedCoverMm } from '../codes/cirsoc201/cover';
-import { PROPERTY_SIDES, type PropertyLines } from './foundation/edges';
-import { footingSetupOf } from '../rc-sheets/footing-types';
-import { fixedPointsOf } from '../rc-sheets/fixed-points';
-import { placementOf } from './placement';
+import { PROPERTY_SIDES, type PropertyLines } from './foundation/support-axes';
+import { placementWithLegacy } from './stored-placement';
 
 export type DesignKind = 'beam' | 'column' | 'slab' | 'wall' | 'footing';
 export const DESIGN_KINDS: readonly DesignKind[] = ['beam', 'column', 'slab', 'wall', 'footing'];
@@ -30,7 +35,7 @@ export const DESIGN_KINDS: readonly DesignKind[] = ['beam', 'column', 'slab', 'w
  */
 export type Exposure = 'interior' | 'exterior' | 'ground';
 
-export interface LoadBasis {
+export interface LoadBasis extends Pick<OccupancyBasis, 'occupancySelection'> {
   /** ISO time the plan was applied. */
   at: string;
   resultsVersion?: number;
@@ -48,7 +53,6 @@ export interface ProjectDesignData {
   /** Reinforcing steel: its name and its specified yield strength, MPa. */
   rebarGrade: string;
   rebarFy: number;
-  /** The stirrup or tie a design starts from, mm: read from `stirrupDiametersMm` (`preferredBar`), never stated. */
   stirrupDiaMm: number;
   /** Clear cover to the outermost bar, m, by kind of element. */
   covers: Record<DesignKind, number>;
@@ -59,17 +63,16 @@ export interface ProjectDesignData {
   longDiametersMm: number[];
   stirrupDiametersMm: number[];
   /** The diameters a slab's meshes may choose from, mm, within `SLAB_BAR_RANGE`. */
-  slabDiametersMm: number[];
+  slabDiametersMm?: number[];
   /** The closest spacing stirrups, hoops and ties are proposed at, mm: room for the concrete to pass between them. */
-  minTieSpacingMm: number;
+  minTieSpacingMm?: number;
   /** The nominal size of the largest aggregate, mm: the 4/3·dagg of the clear spacing between bars (§25.2.1, §25.2.3; dg in EN 1992 8.2(2)). */
-  maxAggregateMm: number;
+  maxAggregateMm?: number;
   /** The diameters a wall's meshes may choose from, mm, within `WALL_BAR_RANGE`. */
-  wallDiametersMm: number[];
-  /** The wall bar a design without the list reads, mm: from `wallDiametersMm` (`preferredBar`), never stated. */
+  wallDiametersMm?: number[];
   wallBarDiaMm: number;
   /** The allowable bearing pressure footings are presized for where the model states no soil, kPa: a presumption to confirm with the soil study. */
-  presumedBearingKPa: number;
+  presumedBearingKPa?: number;
   /** The piles a pile foundation is designed with: their diameter and length, m, and, where the soil profile states no strata, the allowable load of one, kN: a presumption to confirm with the soil study. Absent: the defaults. */
   presumedPile?: PresumedPile;
   /** The sides of the building that are property lines: the footings there are held at the line, and the foundation tools read the same. Absent: none. */
@@ -99,6 +102,8 @@ export interface ProjectDesignData {
   fire?: import('./special-elements').FireSettings;
   /** Corbels, coupling beams, beam openings, masonry walls, infills and connections (`store/special-elements.ts`). */
   specialElements?: import('./special-elements').SpecialElementsData;
+  /** The code the steel verification sheets check to, and how their cut list buys (`store/steel-sheets.svelte.ts`). */
+  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number; round?: number }; criteria?: { target?: number; maxDepth?: number; builtUp?: boolean; gapMm?: number }; unify?: Partial<import('../steel-sheets/unify').UnifyCriteria> } & import('../engine/steel/typical-ends').SteelTypicals;
   /** The foreign codes the project also designs to, by material (`store/foreign-design.ts`). */
   foreignCodes?: import('./foreign-codes').ForeignCodes;
   /** The price bases, the one in use and the summary shares of the budget (`store/budget.ts`). */
@@ -122,6 +127,8 @@ export interface ProjectDesignData {
   frameToleranceMm?: number;
   /** Cover a person set for one member, m, by element id: it replaces its kind's (`covers`). */
   coverByElement?: Record<string, number>;
+  /** The material the Building mode draws each kind of element in, by material id. Absent: the model's first that fits. */
+  buildingMaterials?: Partial<Record<BuildingMaterialKind, number>>;
   /** The listings' columns and filters, and the waste added to the quantities (`store/listings.ts`). */
   listings?: { configs?: Record<string, { columns?: string[]; text?: string; failingOnly?: boolean }>; wastePct?: number };
   sheets?: {
@@ -149,38 +156,17 @@ export interface ProjectDesignData {
   /** Where the members stand on their lines: the beams' and slabs' level reference and each column stack's fixed point (`placement.ts`). */
   placement?: import('./placement').Placement;
   /** A predetermined slab base mat, deducted before bands are added (absent: the minimum). */
-  slabBase?: Partial<Record<'topX' | 'topY' | 'bottomX' | 'bottomY', { diameter: number; spacing: number }>>;
+  slabBase?: Partial<Record<SlabFace, { diameter: number; spacing: number }>>;
 }
 
 /**
  * The design data as the project stores it: only what someone stated. What it leaves out is read
  * from the defaults in force (`migrateDesignData`), so a default that later changes is not frozen.
  */
-export type StoredDesignData = { version: 1 } & Partial<Omit<ProjectDesignData, 'version' | 'covers' | 'exposure'>>
-  & { covers?: Partial<Record<DesignKind, number>>; exposure?: Partial<Record<DesignKind, Exposure>> };
+export type StoredDesignData = { version: 1 } & ArchivedSheetAssumptions & Partial<Omit<ProjectDesignData, keyof ArchivedSheetAssumptions | 'version' | 'covers' | 'exposure' | 'designOptions'>>
+  & { designOptions?: Record<string, unknown>; covers?: Partial<Record<DesignKind, number>>; exposure?: Partial<Record<DesignKind, Exposure>> };
 
-const STATED_BY_DEFAULT = ['rebarGrade', 'rebarFy', 'longDiametersMm', 'stirrupDiametersMm', 'slabDiametersMm', 'wallDiametersMm', 'minTieSpacingMm', 'maxAggregateMm', 'presumedBearingKPa'] as const;
-/** Read from the lists, never stored. */
-export const DERIVED_DESIGN_KEYS = ['stirrupDiaMm', 'wallBarDiaMm'] as const;
-
-/** Read any stored shape keeping only what it states: the defaults stay out, to be read when the data is. */
-export function migrateStoredDesignData(raw: unknown): StoredDesignData | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const e = raw as Record<string, unknown>;
-  const full = migrateDesignData(raw);
-  const out: Record<string, unknown> = { version: 1 };
-  for (const [k, v] of Object.entries(full)) {
-    if (k === 'version' || k === 'covers' || k === 'exposure' || (DERIVED_DESIGN_KEYS as readonly string[]).includes(k)) continue;
-    if ((STATED_BY_DEFAULT as readonly string[]).includes(k) && !(k in e)) continue;
-    out[k] = v;
-  }
-  for (const k of ['covers', 'exposure'] as const) {
-    const own = e[k] && typeof e[k] === 'object' ? e[k] as Record<string, unknown> : {};
-    const kinds = DESIGN_KINDS.filter((kind) => kind in own && full[k][kind] === own[kind]);
-    if (kinds.length) out[k] = Object.fromEntries(kinds.map((kind) => [kind, full[k][kind]]));
-  }
-  return out as StoredDesignData;
-}
+export { migrateStoredDesignData } from './stored-design-data';
 
 const propertyLinesOf = (v: unknown): PropertyLines | undefined => {
   if (!v || typeof v !== 'object') return undefined;
@@ -188,51 +174,8 @@ const propertyLinesOf = (v: unknown): PropertyLines | undefined => {
   return on.length ? Object.fromEntries(on.map((k) => [k, true])) : undefined;
 };
 
-/** The floor of the stirrups' spacing the project may state, mm. */
-export const MIN_TIE_SPACING_RANGE = { min: 25, max: 150 } as const;
-
-/** The founding elevation the project may state, m. */
-export const FOUNDING_RANGE = { min: -30, max: 30 } as const;
-
-/** The presumed allowable bearing pressure the project may state, kPa, and its default (1,5 kg/cm²). */
-export const PRESUMED_BEARING_RANGE = { min: 50, max: 1000, default: 150 } as const;
-
-/** A pile as the project presumes it: diameter and length, m, and allowable load, kN. */
-/** A layer of ground down to `to`, m below the ground at the column's foot, as a soil study gives its depths: the allowable shaft friction on the pile's skin there and the allowable tip pressure under a pile ending in it, kPa, as the soil study gives them. */
-export interface PileLayer { to: number; shaft: number; tip: number }
-export interface PresumedPile {
-  diameter: number; length: number; capacity: number;
-  /** More piles the design may use, each its diameter and, where no ground is stated, its allowable load: every cap tries them all and keeps the one that verifies with the least concrete. */
-  more?: Array<{ diameter: number; capacity: number }>;
-  /** The ground by depth, top down: where stated, the pile's allowable load is read from it, tip on its section and friction on its skin, and `capacity` is not used. */
-  layers?: PileLayer[];
-}
-
-/** The presumed pile's ranges and defaults: a bored pile of 50 cm, 12 m long, 600 kN allowable. */
-export const PRESUMED_PILE_RANGE = { diameter: { min: 0.3, max: 1.5, default: 0.5 }, length: { min: 3, max: 50, default: 12 }, capacity: { min: 100, max: 10000, default: 600 } } as const;
-
-/** How many piles besides the first the design tries. */
-export const MORE_PILES_MAX = 5;
-
-/** The presumed pile with the defaults where it states none. */
-export const presumedPileOf = (p: Partial<PresumedPile> | undefined): PresumedPile => {
-  const pick = (k: 'diameter' | 'length' | 'capacity') => { const v = p?.[k], r = PRESUMED_PILE_RANGE[k]; return typeof v === 'number' && Number.isFinite(v) && v >= r.min && v <= r.max ? v : r.default; };
-  const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-  const layers = Array.isArray(p?.layers)
-    ? p!.layers.filter((l): l is PileLayer => !!l && num(l.to, 0.1, 200) && num(l.shaft, 0, 2000) && num(l.tip, 0, 50000)).sort((a, b) => a.to - b.to)
-    : [];
-  const R = PRESUMED_PILE_RANGE, diameter = pick('diameter');
-  const more = Array.isArray(p?.more)
-    ? p!.more.filter((x) => !!x && num(x.diameter, R.diameter.min, R.diameter.max) && num(x.capacity, R.capacity.min, R.capacity.max))
-      .filter((x, i, all) => Math.abs(x.diameter - diameter) > 1e-9 && all.findIndex((y) => Math.abs(y.diameter - x.diameter) < 1e-9) === i).slice(0, MORE_PILES_MAX)
-      .map((x) => ({ diameter: x.diameter, capacity: x.capacity }))
-    : [];
-  return { diameter, length: pick('length'), capacity: pick('capacity'), ...(more.length ? { more } : {}), ...(layers.length ? { layers } : {}) };
-};
-
-/** The layers as strata top down, each as thick as the step to its bottom. */
-export const pileLayerStrata = (layers: readonly PileLayer[]): Array<{ name: string; thickness: number; shaftFrictionKPa: number; tipResistanceKPa: number }> =>
-  layers.map((l, i) => ({ name: `${i + 1}`, thickness: l.to - (i ? layers[i - 1]!.to : 0), shaftFrictionKPa: l.shaft, tipResistanceKPa: l.tip }));
+export { FOUNDING_RANGE, MIN_TIE_SPACING_RANGE, MORE_PILES_MAX, PRESUMED_BEARING_RANGE, PRESUMED_PILE_RANGE, pileLayerStrata, presumedPileOf } from './sheet-design-assumptions';
+export type { PileLayer, PresumedPile } from './sheet-design-assumptions';
 
 /** Every diameter the bar table knows, mm. */
 export const BAR_DIAMETERS_MM: readonly number[] = REBAR_DB.map((r) => r.diameter);
@@ -241,22 +184,46 @@ export const BAR_DIAMETERS_MM: readonly number[] = REBAR_DB.map((r) => r.diamete
 export const preferredBar = (list: readonly number[], usual: number): number =>
   list.includes(usual) ? usual : [...list].sort((p, q) => p - q).find((x) => x > usual) ?? Math.max(...list);
 
+export const tableCovers = (): boolean => unifiedPlates() || reinforcementSheets();
+
+export function usesMeshBarLists(): boolean {
+  return unifiedPlates() || readSheetOptions !== undefined;
+}
+
+function knownBarList(list: unknown, fallback: number[], range?: { min: number; max: number }): number[] {
+  if (!Array.isArray(list)) return fallback;
+  const valid = list.filter((value): value is number => BAR_DIAMETERS_MM.includes(value) && (!range || inRange(value, range)));
+  return valid.length ? [...new Set(valid)].sort((a, b) => a - b) : fallback;
+}
+
+function meshBarLists(source: Record<string, unknown> = {}) {
+  if (!usesMeshBarLists()) return undefined;
+  return {
+    slab: knownBarList(source.slabDiametersMm, [...SLAB_MESH_DIAMETERS], SLAB_BAR_RANGE),
+    wall: knownBarList(source.wallDiametersMm, BAR_DIAMETERS_MM.filter(d => inRange(d, WALL_BAR_RANGE) && d <= 16), WALL_BAR_RANGE),
+  };
+}
+
+export const LEGACY_DEFAULT_COVERS: Readonly<Record<DesignKind, number>> = { beam: 0.025, column: 0.025, slab: 0.025, wall: 0.025, footing: 0.025 };
+export const TABLE_DEFAULT_COVERS: Readonly<Record<DesignKind, number>> = { beam: 0.03, column: 0.03, slab: 0.025, wall: 0.025, footing: 0.055 };
+
 export function defaultDesignData(): ProjectDesignData {
-  const stirrups = BAR_DIAMETERS_MM.filter((d) => d <= 12), walls = BAR_DIAMETERS_MM.filter((d) => inRange(d, WALL_BAR_RANGE) && d <= 16);
+  const assumptions = readSheetAssumptions?.();
+  const meshBars = meshBarLists();
+  const stirrups = BAR_DIAMETERS_MM.filter(d => d <= 12);
   return {
     version: 1,
     rebarGrade: 'ADN 420', rebarFy: 420,
     stirrupDiaMm: preferredBar(stirrups, 8),
-    covers: { beam: 0.03, column: 0.03, slab: 0.025, wall: 0.025, footing: 0.055 },
+    covers: { ...(tableCovers() ? TABLE_DEFAULT_COVERS : LEGACY_DEFAULT_COVERS) },
     exposure: { beam: 'interior', column: 'interior', slab: 'interior', wall: 'interior', footing: 'ground' },
     longDiametersMm: BAR_DIAMETERS_MM.filter((d) => d >= 10),
     stirrupDiametersMm: stirrups,
-    slabDiametersMm: [...SLAB_MESH_DIAMETERS],
-    minTieSpacingMm: DEFAULT_MIN_TIE_SPACING * 1000,
-    maxAggregateMm: DEFAULT_AGGREGATE_MM,
-    wallDiametersMm: walls,
-    wallBarDiaMm: preferredBar(walls, 12),
-    presumedBearingKPa: PRESUMED_BEARING_RANGE.default,
+    ...(meshBars && { slabDiametersMm: meshBars.slab }),
+    ...assumptions?.detailing,
+    ...(meshBars && { wallDiametersMm: meshBars.wall }),
+    wallBarDiaMm: 12,
+    ...assumptions?.foundation,
   };
 }
 
@@ -266,6 +233,12 @@ export function defaultDesignData(): ProjectDesignData {
  * and, for beams and columns, the stirrup it is measured to; under execution control unless said.
  */
 export function minimumCover(kind: DesignKind, exposure: Exposure, largestBarMm: number, o: { stirrupMm?: number; control?: boolean } = {}): number {
+  if (!tableCovers()) {
+    if (exposure === 'ground' || kind === 'footing') return 0.075;
+    if (exposure === 'exterior') return largestBarMm >= 19 ? 0.05 : 0.04;
+    if (kind === 'slab' || kind === 'wall') return largestBarMm >= 43 ? 0.04 : 0.02;
+    return 0.04;
+  }
   return specifiedCoverMm({ element: kind, exposure, dbMm: largestBarMm, ...o }) / 1000;
 }
 
@@ -273,85 +246,82 @@ export function minimumCover(kind: DesignKind, exposure: Exposure, largestBarMm:
 export const minimumCoverFor = (d: ProjectDesignData, kind: DesignKind): number =>
   minimumCover(kind, d.exposure[kind], largestBar(d, kind), { stirrupMm: d.stirrupDiaMm, control: d.executionControl !== false });
 
+export const tableCoverFor = (d: ProjectDesignData, kind: DesignKind): number =>
+  specifiedCoverMm({ element: kind, exposure: d.exposure[kind], dbMm: sheetLargestBar(d, kind), stirrupMm: d.stirrupDiaMm, control: d.executionControl !== false }) / 1000;
+
+type CoverMinimum = (d: ProjectDesignData, kind: DesignKind) => number;
+
 /** The largest bar a kind of element takes under these data, mm: from the bars its rows choose among, not another family's. */
 export function largestBar(d: ProjectDesignData, kind: DesignKind): number {
-  if (kind === 'wall') return Math.max(...d.wallDiametersMm);
-  if (kind === 'slab') return Math.max(...d.slabDiametersMm);
+  if (unifiedPlates() || kind === 'slab') return sheetLargestBar(d, kind);
+  return kind === 'wall' ? d.wallBarDiaMm : Math.max(0, ...d.longDiametersMm);
+}
+
+export function sheetLargestBar(d: ProjectDesignData, kind: DesignKind): number {
+  if (kind === 'wall') return Math.max(...(d.wallDiametersMm ?? [d.wallBarDiaMm]));
+  if (kind === 'slab') return Math.max(0, ...slabMeshBars(d));
   const range = kind === 'beam' ? BEAM_BAR_RANGE : kind === 'column' ? COLUMN_BAR_RANGE : null;
   const own = range ? d.longDiametersMm.filter((x) => inRange(x, range)) : d.longDiametersMm;
   return Math.max(0, ...(own.length ? own : d.longDiametersMm));
 }
 
 /** The kinds whose stated cover is under the table's minimum for their exposure. */
-export function coversUnderMinimum(d: ProjectDesignData): Array<{ kind: DesignKind; cover: number; minimum: number }> {
-  return DESIGN_KINDS.map((kind) => ({ kind, cover: d.covers[kind], minimum: minimumCoverFor(d, kind) }))
+export function coversUnderMinimum(d: ProjectDesignData, minimumOf: CoverMinimum = minimumCoverFor): Array<{ kind: DesignKind; cover: number; minimum: number }> {
+  return DESIGN_KINDS.map((kind) => ({ kind, cover: d.covers[kind], minimum: minimumOf(d, kind) }))
     .filter((x) => x.cover < x.minimum - 1e-9);
 }
 
 /** Every cover set to the table's minimum for its exposure, rounded up to 5 mm: the CIRSOC preset. */
-export function withCirsocCovers(d: ProjectDesignData): ProjectDesignData {
+export function withCirsocCovers(d: ProjectDesignData, minimumOf: CoverMinimum = minimumCoverFor): ProjectDesignData {
   const covers = { ...d.covers };
-  for (const k of DESIGN_KINDS) covers[k] = Math.ceil(minimumCoverFor(d, k) * 200 - 1e-9) / 200;
+  for (const k of DESIGN_KINDS) covers[k] = Math.ceil(minimumOf(d, k) * 200 - 1e-9) / 200;
   return { ...d, covers };
 }
 
 /** Read any stored shape, including none; what it does not state is the default. */
-const SCOPES = ['element', 'level', 'project'] as const;
-function scheduleOf(x: unknown): { schedule?: { waste?: number; scope?: (typeof SCOPES)[number] } } {
-  if (!x || typeof x !== 'object') return {};
-  const { waste, scope } = x as { waste?: unknown; scope?: unknown };
-  const out: { waste?: number; scope?: (typeof SCOPES)[number] } = {};
-  if (typeof waste === 'number' && Number.isFinite(waste) && waste >= 0 && waste <= 0.5) out.waste = waste;
-  if (SCOPES.includes(scope as never)) out.scope = scope as (typeof SCOPES)[number];
-  return Object.keys(out).length ? { schedule: out } : {};
-}
-
-const bentLinesOf = (v: unknown): { bentLines?: Record<string, boolean> } => {
-  if (!v || typeof v !== 'object') return {};
-  const kept = Object.entries(v as Record<string, unknown>).filter((x): x is [string, boolean] => typeof x[1] === 'boolean');
-  return kept.length ? { bentLines: Object.fromEntries(kept) } : {};
-};
-
 export function migrateDesignData(raw: unknown): ProjectDesignData {
   const def = defaultDesignData();
   if (!raw || typeof raw !== 'object') return def;
   const e = raw as Record<string, unknown>;
   const pos = (v: unknown, fb: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : fb);
-  const known = (list: unknown, fb: number[]) => {
-    const l = Array.isArray(list) ? [...new Set(list.filter((x): x is number => BAR_DIAMETERS_MM.includes(x as number)))].sort((a, b) => a - b) : [];
-    return l.length ? l : fb;
-  };
   const byKind = <T>(v: unknown, fb: Record<DesignKind, T>, ok: (x: unknown) => x is T): Record<DesignKind, T> => {
     const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
     return Object.fromEntries(DESIGN_KINDS.map((k) => [k, ok(o[k]) ? o[k] : fb[k]])) as Record<DesignKind, T>;
   };
-  const stirrups = known(e.stirrupDiametersMm, def.stirrupDiametersMm);
-  const walls = known(Array.isArray(e.wallDiametersMm) ? e.wallDiametersMm.filter((x) => inRange(x as number, WALL_BAR_RANGE)) : undefined, def.wallDiametersMm);
+  const assumptions = readSheetAssumptions?.(e);
+  const legacyStirrup = unifiedPlates() && !Array.isArray(e.stirrupDiametersMm) && typeof e.stirrupDiaMm === 'number' && BAR_DIAMETERS_MM.includes(e.stirrupDiaMm);
+  const stirrups = knownBarList(legacyStirrup ? [...def.stirrupDiametersMm, e.stirrupDiaMm] : e.stirrupDiametersMm, def.stirrupDiametersMm);
+  const meshBars = meshBarLists(e);
+  if (unifiedPlates() && meshBars && !Array.isArray(e.wallDiametersMm) && typeof e.wallBarDiaMm === 'number' && BAR_DIAMETERS_MM.includes(e.wallBarDiaMm) && inRange(e.wallBarDiaMm, WALL_BAR_RANGE)) {
+    meshBars.wall = knownBarList([...meshBars.wall, e.wallBarDiaMm], meshBars.wall);
+  }
+  const selectedBar = (stored: unknown, allowed: number[] | undefined, fallback: number) => {
+    if (unifiedPlates() && allowed) return typeof stored === 'number' && allowed.includes(stored) ? stored : preferredBar(allowed, fallback);
+    return typeof stored === 'number' && BAR_DIAMETERS_MM.includes(stored) ? stored : fallback;
+  };
   return {
     version: 1,
     rebarGrade: typeof e.rebarGrade === 'string' && e.rebarGrade ? e.rebarGrade : def.rebarGrade,
     rebarFy: pos(e.rebarFy, def.rebarFy),
-    stirrupDiaMm: preferredBar(stirrups, 8),
+    stirrupDiaMm: selectedBar(e.stirrupDiaMm, stirrups, def.stirrupDiaMm),
     covers: byKind(e.covers, def.covers, (x): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0),
     exposure: byKind(e.exposure, def.exposure, (x): x is Exposure => x === 'interior' || x === 'exterior' || x === 'ground'),
-    longDiametersMm: known(e.longDiametersMm, def.longDiametersMm),
+    longDiametersMm: knownBarList(e.longDiametersMm, def.longDiametersMm),
     stirrupDiametersMm: stirrups,
-    slabDiametersMm: known(Array.isArray(e.slabDiametersMm) ? e.slabDiametersMm.filter((x) => inRange(x as number, SLAB_BAR_RANGE)) : undefined, def.slabDiametersMm),
-    minTieSpacingMm: typeof e.minTieSpacingMm === 'number' && Number.isFinite(e.minTieSpacingMm) && e.minTieSpacingMm >= MIN_TIE_SPACING_RANGE.min && e.minTieSpacingMm <= MIN_TIE_SPACING_RANGE.max ? e.minTieSpacingMm : def.minTieSpacingMm,
-    maxAggregateMm: typeof e.maxAggregateMm === 'number' && Number.isFinite(e.maxAggregateMm) && e.maxAggregateMm >= AGGREGATE_RANGE.min && e.maxAggregateMm <= AGGREGATE_RANGE.max ? e.maxAggregateMm : def.maxAggregateMm,
-    wallDiametersMm: walls,
-    wallBarDiaMm: preferredBar(walls, 12),
-    presumedBearingKPa: typeof e.presumedBearingKPa === 'number' && Number.isFinite(e.presumedBearingKPa) && e.presumedBearingKPa >= PRESUMED_BEARING_RANGE.min && e.presumedBearingKPa <= PRESUMED_BEARING_RANGE.max ? e.presumedBearingKPa : def.presumedBearingKPa,
-    ...(e.presumedPile && typeof e.presumedPile === 'object' ? { presumedPile: presumedPileOf(e.presumedPile as Partial<PresumedPile>) } : {}),
+    ...(meshBars && { slabDiametersMm: meshBars.slab }),
+    ...assumptions?.detailing,
+    ...(meshBars && { wallDiametersMm: meshBars.wall }),
+    wallBarDiaMm: selectedBar(e.wallBarDiaMm, meshBars?.wall, def.wallBarDiaMm),
+    ...assumptions?.foundation,
     ...((l) => (l ? { propertyLines: l } : {}))(propertyLinesOf(e.propertyLines)),
-    ...(typeof e.foundingElevation === 'number' && Number.isFinite(e.foundingElevation) && e.foundingElevation >= FOUNDING_RANGE.min && e.foundingElevation <= FOUNDING_RANGE.max ? { foundingElevation: e.foundingElevation } : {}),
+    ...assumptions?.elevation,
     ...(e.columnEndZones === true ? { columnEndZones: true } : {}),
-    ...((o) => (o ? { designOptions: o } : {}))(migrateDesignOptions(e.designOptions, e.rcSheets)),
+    ...((o) => (o ? { designOptions: o } : {}))(readSheetOptions?.(e.designOptions, e.rcSheets)),
     ...(e.executionControl === false ? { executionControl: false as const } : {}),
     ...(Array.isArray(e.joistTypes) ? { joistTypes: (e.joistTypes as Array<{ id?: unknown; name?: unknown }>).filter((t) => typeof t?.id === 'string' && typeof t?.name === 'string') as never } : {}),
     ...(e.slabBase && typeof e.slabBase === 'object' ? { slabBase: e.slabBase as ProjectDesignData['slabBase'] } : {}),
     ...placementWithLegacy(e.placement, (e.rcSheets as { fixedPoints?: unknown } | undefined)?.fixedPoints),
-    ...(e.rcSheets && typeof e.rcSheets === 'object' && typeof (e.rcSheets as { adopted?: unknown }).adopted === 'object' ? { rcSheets: { version: 1 as const, ...(SHEET_CODE_LIST.includes((e.rcSheets as { code?: unknown }).code as never) ? { code: (e.rcSheets as { code: SheetCode }).code } : {}), ...bentLinesOf((e.rcSheets as { bentLines?: unknown }).bentLines), ...(['full', 'minimum', 'reinforce'].includes((e.rcSheets as { footingSizing?: unknown }).footingSizing as string) ? { footingSizing: (e.rcSheets as { footingSizing: 'full' | 'minimum' | 'reinforce' }).footingSizing } : {}), ...(['auto', 'footings', 'strips', 'mat', 'piles'].includes((e.rcSheets as { foundationSystem?: unknown }).foundationSystem as string) ? { foundationSystem: (e.rcSheets as { foundationSystem: 'auto' | 'footings' | 'strips' | 'mat' | 'piles' }).foundationSystem } : {}), ...scheduleOf((e.rcSheets as { schedule?: unknown }).schedule), ...footingSetupOf((e.rcSheets as { footingSetup?: unknown }).footingSetup), ...fixedPointsOf((e.rcSheets as { fixedPoints?: unknown }).fixedPoints), ...(Array.isArray((e.rcSheets as { edited?: unknown }).edited) ? { edited: ((e.rcSheets as { edited: unknown[] }).edited).filter((k): k is string => typeof k === 'string') } : {}), ...(SHEET_CODE_LIST.includes((e.rcSheets as { adoptedCode?: unknown }).adoptedCode as never) ? { adoptedCode: (e.rcSheets as { adoptedCode: SheetCode }).adoptedCode } : {}), ...((e.rcSheets as { adoptedSeismic?: unknown }).adoptedSeismic === true ? { adoptedSeismic: true as const } : {}), ...((x) => (typeof x === 'number' && Number.isInteger(x) && x > 0 ? { adoptedLogic: x } : {}))((e.rcSheets as { adoptedLogic?: unknown }).adoptedLogic), ...((x) => (typeof x === 'string' && x ? { adoptedBasis: x } : {}))((e.rcSheets as { adoptedBasis?: unknown }).adoptedBasis), ...((x) => (typeof x === 'string' && x ? { adoptedFoundationBasis: x } : {}))((e.rcSheets as { adoptedFoundationBasis?: unknown }).adoptedFoundationBasis), ...((e.rcSheets as { foundationSystem?: unknown }).foundationSystem === null ? { foundationSystem: null } : {}), adopted: { ...((e.rcSheets as { adopted: Record<string, never> }).adopted) } } } : {}),
+    ...readSheetRecord?.(e.rcSheets),
     // The seismic roles fixed by hand are the lateral-system declaration under its older name:
     // they move there (`migrateLateralSystem`), and the seismic settings keep none of their own.
     ...(e.seismic && typeof e.seismic === 'object' ? { seismic: { ...migrateSeismicDesign(e.seismic), roles: {} } } : {}),
@@ -365,6 +335,7 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
     ...(e.fire && typeof e.fire === 'object' ? { fire: e.fire as ProjectDesignData['fire'] } : {}),
     ...(e.specialElements && typeof e.specialElements === 'object' ? { specialElements: e.specialElements as ProjectDesignData['specialElements'] } : {}),
     ...(e.foreignCodes && typeof e.foreignCodes === 'object' ? { foreignCodes: e.foreignCodes as ProjectDesignData['foreignCodes'] } : {}),
+    ...steelSheetsOf(e.steelSheets),
     ...(e.site && typeof e.site === 'object' && Array.isArray((e.site as { phases?: unknown }).phases) ? { site: e.site as ProjectDesignData['site'] } : {}),
     ...(e.architecture && typeof e.architecture === 'object' && Array.isArray((e.architecture as { walls?: unknown }).walls) ? { architecture: e.architecture as ProjectDesignData['architecture'] } : {}),
     ...(e.federation && typeof e.federation === 'object' && Array.isArray((e.federation as { links?: unknown }).links) ? { federation: e.federation as ProjectDesignData['federation'] } : {}),
@@ -377,8 +348,16 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
       e.coverByElement && typeof e.coverByElement === 'object' && !Array.isArray(e.coverByElement)
         ? Object.fromEntries(Object.entries(e.coverByElement as Record<string, unknown>).filter((x): x is [string, number] => typeof x[1] === 'number' && Number.isFinite(x[1]) && x[1] >= 0 && x[1] < 0.2))
         : {}),
+    ...((m) => (Object.keys(m).length ? { buildingMaterials: m } : {}))(
+      e.buildingMaterials && typeof e.buildingMaterials === 'object' && !Array.isArray(e.buildingMaterials)
+        ? Object.fromEntries(Object.entries(e.buildingMaterials as Record<string, unknown>).filter((x): x is [string, number] => (BUILDING_MATERIAL_KINDS as readonly string[]).includes(x[0]) && Number.isInteger(x[1])))
+        : {}),
   };
 }
+
+/** What the Building mode states a material for: the concrete of each kind of element, and the structural steel and timber. */
+export const BUILDING_MATERIAL_KINDS = ['column', 'wall', 'beam', 'slab', 'foundation', 'steel', 'timber'] as const;
+export type BuildingMaterialKind = (typeof BUILDING_MATERIAL_KINDS)[number];
 
 /** The steel grades offered, with their yield strength, MPa. */
 export const REBAR_GRADES: ReadonlyArray<{ name: string; fy: number }> = [
@@ -390,11 +369,63 @@ export function concreteFc(m: { fc?: number; fy?: number } | undefined): number 
   return m?.fc ?? m?.fy;
 }
 
-/** The placement a project states, the column fixed points it kept with the sheets read in where it states none of its own. */
-function placementWithLegacy(placement: unknown, sheetsFixed: unknown): { placement?: import('./placement').Placement } {
-  const own = placementOf(placement).placement, legacy = fixedPointsOf(sheetsFixed).fixedPoints;
-  const columns = own?.columns ?? legacy;
-  const out = { ...own, ...(columns ? { columns } : {}) };
-  return Object.keys(out).length ? { placement: out } : {};
+function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
+  const r = (raw ?? {}) as { code?: unknown; cut?: { waste?: unknown; stock?: unknown; round?: unknown }; criteria?: { target?: unknown; maxDepth?: unknown; builtUp?: unknown; gapMm?: unknown }; unify?: Record<string, unknown>; connections?: Record<string, unknown>; angles?: Record<string, unknown> };
+  const code = typeof r.code === 'string' && ['cirsoc301-2018', 'aisc360-22', 'en1993-1-1'].includes(r.code) ? r.code as NonNullable<ProjectDesignData['steelSheets']>['code'] : undefined;
+  const waste = typeof r.cut?.waste === 'number' && r.cut.waste >= 0 && r.cut.waste <= 0.5 ? r.cut.waste : undefined;
+  const stock = typeof r.cut?.stock === 'number' && r.cut.stock > 0 && r.cut.stock <= 24 ? r.cut.stock : undefined;
+  const round = typeof r.cut?.round === 'number' && r.cut.round >= 0 && r.cut.round <= 5000 ? r.cut.round : undefined;
+  const cut = { ...(waste !== undefined ? { waste } : {}), ...(stock !== undefined ? { stock } : {}), ...(round !== undefined ? { round } : {}) };
+  const target = typeof r.criteria?.target === 'number' && r.criteria.target >= 0.5 && r.criteria.target <= 1 ? r.criteria.target : undefined;
+  const maxDepth = typeof r.criteria?.maxDepth === 'number' && r.criteria.maxDepth > 0 ? r.criteria.maxDepth : undefined;
+  const gapMm = typeof r.criteria?.gapMm === 'number' && r.criteria.gapMm >= 0 && r.criteria.gapMm <= 50 ? r.criteria.gapMm : undefined;
+  const criteria = { ...(target !== undefined ? { target } : {}), ...(maxDepth !== undefined ? { maxDepth } : {}), ...(typeof r.criteria?.builtUp === 'boolean' ? { builtUp: r.criteria.builtUp } : {}), ...(gapMm !== undefined ? { gapMm } : {}) };
+  const u = r.unify ?? {};
+  const unify = {
+    ...(typeof u.maxPerSet === 'number' && Number.isInteger(u.maxPerSet) && u.maxPerSet >= 1 && u.maxPerSet <= 6 ? { maxPerSet: u.maxPerSet } : {}),
+    ...(typeof u.extra === 'number' && u.extra >= 0 && u.extra <= 1 ? { extra: u.extra } : {}),
+    ...(['byLevel', 'chordsTogether', 'webTogether'] as const).reduce((o, k) => (typeof u[k] === 'boolean' ? { ...o, [k]: u[k] } : o), {}),
+  };
+  const connections = typicalConnectionsOf(r.connections);
+  const angles = typicalAnglesOf(r.angles);
+  const out = {
+    ...(code ? { code } : {}), ...(Object.keys(cut).length ? { cut } : {}), ...(Object.keys(criteria).length ? { criteria } : {}), ...(Object.keys(unify).length ? { unify } : {}),
+    ...(connections ? { connections } : {}), ...(angles ? { angles } : {}),
+  };
+  return Object.keys(out).length ? { steelSheets: out } : {};
 }
 
+const posInt = (v: unknown, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max ? v : undefined);
+
+function typicalConnectionsOf(raw: unknown): import('../engine/steel/typical-ends').TypicalConnections | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: import('../engine/steel/typical-ends').TypicalConnections = {};
+  for (const role of ['column', 'beam', 'brace'] as const) {
+    const c = (raw as Record<string, unknown>)[role] as Record<string, unknown> | undefined;
+    if (!c || typeof c !== 'object') continue;
+    const connected = c.connected === 'all' ? 'all' : 'auto';
+    if (c.kind === 'welded' && ['longitudinal', 'transverse', 'longitudinalAndTransverse'].includes(String(c.weld))) {
+      const lengthMm = typicalValue('lengthMm', c.lengthMm);
+      out[role] = { kind: 'welded', connected, weld: c.weld as WeldLayout, ...(lengthMm ? { lengthMm } : {}) };
+    } else if (c.kind === 'bolted' && (c.holeKind === 'standard' || c.holeKind === 'oversize')) {
+      const d = typicalValue('diameterMm', c.diameterMm), n = typicalValue('boltsPerLine', c.boltsPerLine), lines = typicalValue('lines', c.lines), pitch = typicalValue('pitchMm', c.pitchMm);
+      out[role] = { kind: 'bolted', connected, holeKind: c.holeKind as 'standard' | 'oversize', ...(d ? { diameterMm: d } : {}), ...(n ? { boltsPerLine: n } : {}), ...(lines ? { lines } : {}), ...(pitch ? { pitchMm: pitch } : {}) };
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function typicalAnglesOf(raw: unknown): import('../engine/steel/typical-ends').TypicalAngles | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const a = raw as Record<string, unknown>;
+  const endCondition = ['concentric', 'e5aLong', 'e5aShort', 'e5bLong', 'e5bShort'].includes(String(a.endCondition)) ? String(a.endCondition) : undefined;
+  const connectors = posInt(a.connectors, 20);
+  const connector = a.connector === 'welded' || a.connector === 'snugBolts' ? (a.connector as 'welded' | 'snugBolts') : undefined;
+  const out = { ...(endCondition ? { endCondition } : {}), ...(connectors ? { connectors } : {}), ...(connector ? { connector } : {}) };
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** A member's cover, m: the largest of its elements' covers, each the one a person set for it, else its kind's. */
+export function memberCover(dd: Pick<ProjectDesignData, 'covers' | 'coverByElement'>, kind: DesignKind, elements: readonly number[]): number {
+  return elements.length ? Math.max(...elements.map((id) => dd.coverByElement?.[String(id)] ?? dd.covers[kind])) : dd.covers[kind];
+}

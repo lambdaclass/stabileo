@@ -26,9 +26,10 @@
   const ended = $derived(!!p && (p.phase === 'done' || p.phase === 'failed'));
   const canDiagnose = $derived(uiStore.analysisMode === 'pro');
   const compact = $derived(fullScreenWorkspace.open);
+  const compactLine = $derived(compact && !(p?.phase === 'failed' || (ended && p && p.warnings > 0)));
   const mesh = $derived(meshProgress.now);
   const meshShare = $derived(mesh && mesh.total > 0 ? (mesh.phase === 'planning' ? 0 : 0.5) + 0.5 * Math.min(1, mesh.done / mesh.total) : 0);
-  function diagnose() { uiStore.proActiveTab = 'diagnostics'; solveProgress.dismiss(); }
+  function diagnose() { fullScreenWorkspace.closeAll(); uiStore.proActiveTab = 'diagnostics'; solveProgress.dismiss(); }
 </script>
 
 {#if p}
@@ -36,11 +37,11 @@
     <div class="spc-head">
       <strong>{t(`solveProgress.phase.${p.phase}`)}</strong>
       <span class="spc-time" aria-hidden="true" data-testid="solve-progress-elapsed">{secs(elapsed)} s</span>
-      {#if compact && ended}
+      {#if compactLine && ended}
         <button type="button" class="spc-btn spc-primary" onclick={() => solveProgress.dismiss()} data-testid="solve-progress-done">{t('solveProgress.done')}</button>
       {/if}
     </div>
-    {#if compact}
+    {#if compactLine}
       {#if !ended}<progress class:spc-busy={p.total === 0} max={p.total || undefined} value={p.total ? p.done : undefined} aria-label={t(`solveProgress.phase.${p.phase}`)}></progress>{/if}
     {:else if !ended}
       {#if p.phase === 'mesh' && mesh}
@@ -69,6 +70,10 @@
 {/if}
 
 <style>
+  /* A finished solve's card stays for its notices; over a desktop dialog it must not take the dialog's clicks. A phone's panels are modal sheets the card stands above. */
+  @media (min-width: 641px) {
+    :global(body:has([aria-modal="true"]) [data-testid="solve-progress"][data-phase="done"]) { pointer-events: none; }
+  }
   .spc { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; min-width: 260px; max-width: 360px; padding: 0.6rem 1rem; border-radius: 6px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-accent); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); font-size: 0.8rem; color: var(--st-text); }
   .spc.ok { border-left-color: var(--st-ok); }
   .spc.compact { min-width: 0; padding: 0.35rem 0.7rem; gap: 3px; }
@@ -85,5 +90,5 @@
   progress::-moz-progress-bar { background: var(--st-accent); border-radius: 3px; }
   .spc-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; }
   .spc-btn { font-size: 0.74rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
-  .spc-primary { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-text-on-accent, #fff); }
+  .spc-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
 </style>

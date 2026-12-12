@@ -137,6 +137,13 @@ export function equivalentMethodAllowed(dts: Dts, bys: number, regular: boolean)
 
 export const empiricalPeriodAllowed = (dts: Dts, bys: number) => dtsGroup(dts) !== 1 || bys >= 6;
 
+export const MAX_WALL_CT = 0.07;
+
+export function periodCoefficient(system: SystemRow, wallCt: number | undefined): number | null {
+  if (system.ct !== null) return system.ct;
+  return typeof wallCt === 'number' && wallCt > 0 && wallCt <= MAX_WALL_CT ? wallCt : null;
+}
+
 export const empiricalPeriod = (ct: number, hn: number) => ct * hn ** 0.75;
 
 export const MASS_PARTICIPATION: Readonly<Record<'storage' | 'assembly' | 'residential', number>> = { storage: 0.8, assembly: 0.6, residential: 0.3 };

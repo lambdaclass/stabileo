@@ -14,7 +14,6 @@ const fmt = (o: Record<string, unknown>) => Object.entries(o)
 export type Vec = { x: number; y: number; z: number };
 
 export class Model {
-  private out: string[] = [];
   private nodeAt = new Map<string, number>();
   nodes = new Map<number, Vec>();
   members = new Map<number, { i: number; j: number; type: 'frame' | 'truss'; sec: number; rollAngle?: number }>();
@@ -84,13 +83,23 @@ export class Model {
 
   /** A member cut at every node already on its line, so it shares them (a mesh edge, a bracket). */
   line(a: Vec, b: Vec, sec: number, mat: number, pieces: number, extra: Record<string, unknown> = {}, type: 'frame' | 'truss' = 'frame'): number[] {
-    const ids: number[] = [];
-    let prev = this.node(a.x, a.y, a.z);
+    const delta = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+    const axes = ['x', 'y', 'z'] as const;
+    const axis = axes.reduce((best, key) => Math.abs(delta[key]) > Math.abs(delta[best]) ? key : best);
+    const stations = new Map<number, number>([[this.node(a.x, a.y, a.z), 0]]);
+    if (!delta[axis] || pieces <= 0) return [];
+    for (const [id, p] of this.nodes) {
+      const t = (p[axis] - a[axis]) / delta[axis];
+      if (t > 0 && t < 1 && axes.every(key => p[key] === r(a[key] + t * delta[key]))) stations.set(id, t);
+    }
     for (let k = 1; k <= pieces; k++) {
       const t = k / pieces;
-      const next = this.node(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
-      ids.push(this.member(prev, next, sec, mat, extra, type));
-      prev = next;
+      stations.set(this.node(a.x + delta.x * t, a.y + delta.y * t, a.z + delta.z * t), t);
+    }
+    const ordered = [...stations].sort((left, right) => left[1] - right[1]);
+    const ids: number[] = [];
+    for (let i = 1; i < ordered.length; i++) {
+      ids.push(this.member(ordered[i - 1]![0], ordered[i]![0], sec, mat, extra, type));
     }
     return ids;
   }

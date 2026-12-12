@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
 import { beamLine } from '../beam-line';
-import { requiredAreas, shortStretches, withMinimum } from '../line-steel';
+import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum } from '../line-steel';
 import { barArea, faceLayout, groupsArea } from '../bars';
 import { makeFmt } from '../format';
 
@@ -9,7 +9,7 @@ const fmt = makeFmt('.');
 const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.025, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
 const sec = (x: number, pos: number, neg: number): SectionEnv => ({ x, pos: { value: pos, source: { combo: 'U', x } }, neg: { value: neg, source: { combo: 'U', x } }, nPos: 0, nNeg: 0 });
 
-function simpleBeam(w = 30, L = 5, b = 0.25, h = 0.5) {
+function beamDemand(w = 30, L = 5, b = 0.25, h = 0.5) {
   const end: BeamEnd = { kind: 'support', half: 0.1 };
   const env = Array.from({ length: 21 }, (_, i) => {
     const x = (i * L) / 20;
@@ -18,11 +18,19 @@ function simpleBeam(w = 30, L = 5, b = 0.25, h = 0.5) {
   const d: BeamDemand = {
     key: 'beam:1:0', name: 'V1', length: L, b, h,
     start: sec(0, 0, 0), span: sec(L / 2, (w * L * L) / 8, 0), end: sec(L, 0, 0),
-    negAny: { value: 0 }, nNegAny: 0, vu: { value: (w * L) / 2 }, nAtV: 0, tu: { value: 0 }, combos: [], env,
+    negAny: { value: 0 }, nNegAny: 0, vu: { value: (w * L) / 2 }, nAtV: 0, tu: { value: 0 }, env,
+    combos: [{
+      combo: 'U', mStart: 0, mSpan: (w * L * L) / 8, mEnd: 0, mPos: (w * L * L) / 8, mNeg: 0, xPos: L / 2, nStart: 0, nSpan: 0, nEnd: 0, v: (w * L) / 2, nV: 0, t: 0,
+      stations: env.map((e) => ({ x: e.x, m: e.pos, n: 0, v: w * (L / 2 - e.x), t: 0, shear: true })),
+    }],
     supportHalf: { start: 0.1, end: 0.1 }, ends: { start: end, end },
     line: { group: 1, index: 0, spans: 1, startNode: 1, endNode: 2, lineName: 'V1' },
   };
-  return beamLine([beamRow(d, ctx, undefined, fmt)], ctx, undefined, fmt);
+  return d;
+}
+
+function simpleBeam() {
+  return beamLine([beamRow(beamDemand(), ctx, undefined, fmt)], ctx, undefined, fmt);
 }
 
 describe('the steel area along a line', () => {
@@ -44,11 +52,39 @@ describe('the steel area along a line', () => {
     expect(mid.top.withMin).toBe(0);
   });
 
-  it('takes the minimum ratio over the strength where it is less, up to 4/3 of it', () => {
-    expect(withMinimum(2, 3)).toBeCloseTo(8 / 3, 9);
-    expect(withMinimum(2, 2.4)).toBeCloseTo(2.4, 9);
-    expect(withMinimum(4, 3)).toBe(4);
-    expect(withMinimum(0, 3)).toBe(0);
+  it('uses one ordinary or surplus requirement for every tension section', () => {
+    expect(withMinimum(2, 3, memberMinimumRoute([true, true]))).toBeCloseTo(8 / 3, 9);
+    expect(withMinimum(2, 2.4, memberMinimumRoute([true, false]))).toBeCloseTo(2.4, 9);
+    expect(withMinimum(4, 3, memberMinimumRoute([false, true]))).toBe(4);
+    expect(withMinimum(0, 3, memberMinimumRoute([]))).toBe(0);
+  });
+
+  it('known wrong result: #2670 every tension station retains the beam minimum if one lacks the one-third surplus', () => {
+    const line = simpleBeam();
+    const stations = line.steel!.filter(s => s.bottom.strength > 0);
+    expect(stations.some(s => s.bottom.provided < (4 / 3) * s.bottom.strength)).toBe(true);
+    const station = stations.reduce((a, b) => a.bottom.strength < b.bottom.strength ? a : b), low = station.bottom;
+    const active = line.bars.filter(b => b.face === 'bottom' && b.from <= station.x && b.to >= station.x);
+    expect(active).toHaveLength(1);
+    const ordinary = (1.4 / ctx.mat.fy) * 25 * (50 - 2.5 - 0.8 - active[0]!.bars.dia / 20);
+    expect(low.strength).toBeLessThan(ordinary * 0.75);
+    expect(low.withMin).toBeCloseTo(ordinary, 6);
+  });
+
+  it('carries the ordinary requirement into a lightly loaded neighbouring span', () => {
+    const demands = [beamDemand(), beamDemand(1)];
+    const rows = demands.map((d, index) => beamRow({
+      ...d, key: `beam:1:${index}`, line: { ...d.line!, index, spans: 2, startNode: index + 1, endNode: index + 2 },
+    }, ctx, undefined, fmt));
+    const line = beamLine(rows, ctx, undefined, fmt);
+    const first = line.steel!.filter(s => s.x < 5);
+    expect(first.some(s => s.bottom.provided < (4 / 3) * s.bottom.strength)).toBe(true);
+    const mid = line.steel!.find(s => s.x === 7.5)!;
+    const active = line.bars.filter(b => b.face === 'bottom' && b.from <= mid.x && b.to >= mid.x);
+    const d = 0.5 - faceLayout(active.map(b => b.bars), 0.25, 0.025, 8).centroidFromFace;
+    const ordinary = 1.4 / ctx.mat.fy * 25 * (100 * d);
+    expect(mid.bottom.strength * (4 / 3)).toBeLessThan(ordinary);
+    expect(mid.bottom.withMin).toBeCloseTo(ordinary, 6);
   });
 
   it('a verified line is asked nowhere more than it has, and the supports of a simple beam nothing', () => {

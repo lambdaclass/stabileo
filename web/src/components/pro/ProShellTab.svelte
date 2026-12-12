@@ -1,20 +1,25 @@
 <script lang="ts">
   import { modelStore, uiStore } from '../../lib/store';
+  import { disconnectedShellCount } from '../../lib/store/plate-diagnostics';
+  import ProMesher from './ProMesher.svelte';
+  import ProSurfaces from './ProSurfaces.svelte';
   import DataTable from '../DataTable.svelte';
   import { t, tp, capitalized } from '../../lib/i18n';
   import { selectShellFamily } from '../../lib/engine/shell-family-selector';
   import type { ShellRecommendation } from '../../lib/engine/types-3d';
   import type { Vec3 } from '../../lib/engine/shell-family-selector';
-  import { drawState, addShellOnCorners, CURVED_QUAD_TOL } from '../../lib/store/draw-state.svelte';
+  import { drawState, addShellOnCorners, CURVED_QUAD_TOL, quadOutOfPlane } from '../../lib/store/draw-state.svelte';
   import { createCircularPlate, createPlate, physicalPlates, plateOfShell } from '../../lib/store/physical-plates';
   import { platesFromShells } from '../../lib/store/plates-from-shells';
   import PlatePanel from './plates/PlatePanel.svelte';
   import PlateBrowser from './plates/PlateBrowser.svelte';
+  import PlateList from './plates/PlateList.svelte';
   import WriteInPanelButton from './WriteInPanelButton.svelte';
+  import IdsToggle from '../IdsToggle.svelte';
   import WriteCard from './WriteCard.svelte';
   import Icon from '../ribbon/Icon.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
-  import { fromDisplay } from '../../lib/utils/units';
+  import { displayLengthPoint, originPoint, readLengthPoint } from '../../lib/model/edit/length-point';
 
   /* The two creators' state is gone with them — see the note on `newNodeIds`.
      Three corners make a triangle and four make a quad, so one set serves. */
@@ -35,6 +40,7 @@
   );
   const plateCount = $derived(plates.length);
   const quadCount = $derived(quads.length);
+  const disconnected = $derived(__PUBLIC_FEATURES__.proPlatesUnified ? 0 : disconnectedShellCount());
 
   /** The panel lists what a click in the model picks: whole plates, or their mesh's elements. */
   function toScope(scope: 'plate' | 'element') {
@@ -50,6 +56,11 @@
       uiStore.selectPlates([]);
       uiStore.setSelection(new Set(), new Set(), false, keys);
     }
+  }
+  function selectOwner(id: number) {
+    if (__PUBLIC_FEATURES__.proPlatesUnified) uiStore.selectMode = 'shells';
+    uiStore.shellPickScope = 'plate';
+    uiStore.selectPlates([id]);
   }
   const physicalCount = $derived.by(() => { void modelStore.model.groups; return physicalPlates().length; });
 
@@ -107,21 +118,10 @@
    * nothing says so, and whether four points are coplanar is arithmetic
    * rather than a matter of opinion.
    */
-  const newOutOfPlane = $derived.by(() => {
-    if (newCount !== 4 || !newPts) return null;
-    const [a, b, c, d] = newPts;
-    const u = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
-    const v = { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z };
-    const n = {
-      x: u.y * v.z - u.z * v.y,
-      y: u.z * v.x - u.x * v.z,
-      z: u.x * v.y - u.y * v.x,
-    };
-    const len = Math.hypot(n.x, n.y, n.z);
-    if (len < 1e-12) return null;
-    const w = { x: d.x - a.x, y: d.y - a.y, z: d.z - a.z };
-    return Math.abs((w.x * n.x + w.y * n.y + w.z * n.z) / len);
-  });
+  let showMeshGen = $state(false);
+  let showShellInfo = $state(true);
+  let newCurved = $state(false);
+  const newOutOfPlane = $derived(quadOutOfPlane(newGiven.map(Number)));
 
   /*
    * Derived, not recomputed by hand on `oninput`.
@@ -161,19 +161,14 @@
   });
 
   let circle = $state(false);
-  let circleCenter = $state('0; 0; 0'), circleRadius = $state(3);
-  let circleHole = $state(false), holeCenter = $state('0; 0; 0'), holeRadius = $state(0.5);
-  /** A point typed as "x; y; z" in the display units, decimal comma or point, in SI. */
-  const point = (s: string): [number, number, number] | null => {
-    const v = s.split(/[;\s]+/).filter(Boolean).map((x) => Number(x.replace(',', '.')));
-    return v.length === 3 && v.every(Number.isFinite) ? (v.map((x) => fromDisplay(x, 'length', uiStore.unitSystem)) as [number, number, number]) : null;
-  };
+  let circleCenter = $state(originPoint), circleRadius = $state(3);
+  let circleHole = $state(false), holeCenter = $state(originPoint), holeRadius = $state(0.5);
   function cornersAs(v: 3 | 4 | 'outline') { circle = false; drawState.plateCorners = v; }
 
   function addShell() {
     newError = null;
-    if (circle) {
-      const c = point(circleCenter), h = point(holeCenter);
+    if (__PUBLIC_FEATURES__.proPlatesUnified && circle) {
+      const c = circleCenter.position, h = holeCenter.position;
       const r = c && (!circleHole || h) ? createCircularPlate({ center: c, radius: circleRadius, ...(circleHole ? { hole: { center: h!, radius: holeRadius } } : {}), materialId: drawState.plateMaterialId, thickness: drawState.plateThickness }) : null;
       if (!r || 'problem' in r) { newError = t('plates.circle.invalid'); return; }
       uiStore.selectMode = 'shells';
@@ -193,14 +188,17 @@
     }
     const ids = newGiven.map((v) => Number(v));
     if (ids.length < cornerBoxes) { newError = t('pro.shellNeedNodes'); return; }
-    const r = addShellOnCorners(ids, drawState.plateMaterialId, drawState.plateThickness);
+    const r = addShellOnCorners(ids, drawState.plateMaterialId, drawState.plateThickness, __PUBLIC_FEATURES__.proPlatesUnified ? undefined : newCurved);
     if ('error' in r) { newError = t(r.error); return; }
     // The plate it is made into belongs to the same undo step as the shell.
     let plate: number | undefined;
-    modelStore.amendLastStep(() => { [plate] = platesFromShells([r.key]); });
+    if (__PUBLIC_FEATURES__.proPlatesUnified) {
+      modelStore.amendLastStep(() => { [plate] = platesFromShells([r.key]); });
+    }
     if (plate !== undefined) { uiStore.selectMode = 'shells'; uiStore.selectPlates([plate]); } else uiStore.selectShell(r.key, false);
     /* The recommendation follows the corners, so clearing them clears it. */
     newNodeIds = ['', '', '', ''];
+    newCurved = false;
   }
 
 
@@ -220,8 +218,13 @@
     boxes hold.
   -->
   <div class="pro-shells-header">
-    <span class="pro-shells-count" data-testid="plates-count">{tp('plates.header', { plates: physicalCount, elements: quadCount + plateCount })}</span>
+    {#if __PUBLIC_FEATURES__.proPlatesUnified}
+      <span class="pro-shells-count" data-testid="plates-count">{tp('plates.header', { plates: physicalCount, elements: quadCount + plateCount })}</span>
+    {:else}
+      <span class="pro-shells-count">{tp('pro.nPlatesQuads', { plates: plateCount, quads: quadCount })}</span>
+    {/if}
     <span class="pro-shells-actions">
+    <IdsToggle kind="shells" look="panel" />
     <button
       class="dim-like"
       class:on={drawing}
@@ -237,6 +240,9 @@
   </div>
 
   <div class="pro-shells-scroll">
+    {#if disconnected > 0}
+      <div class="shell-warn">⚠ {tp('pro.shellWarnDisconnected', { n: disconnected })}</div>
+    {/if}
     {#if drawState.writing === 'plate'}
       <WriteCard
         title={capitalized(tp('pro.writeWhat', { what: t('pro.onePlate') }))}
@@ -250,33 +256,35 @@
           <button type="button" class:on={!circle && drawState.plateCorners === 'outline'} aria-pressed={!circle && drawState.plateCorners === 'outline'} onclick={() => cornersAs('outline')} title={t('drawBar.outlineHint')} data-testid="write-corners-outline">{t('drawBar.outline')}</button>
           <button type="button" class:on={!circle && drawState.plateCorners === 3} aria-pressed={!circle && drawState.plateCorners === 3} onclick={() => cornersAs(3)} data-testid="write-corners-3">{t('drawBar.triangle')}</button>
           <button type="button" class:on={!circle && drawState.plateCorners === 4} aria-pressed={!circle && drawState.plateCorners === 4} onclick={() => cornersAs(4)} data-testid="write-corners-4">{t('drawBar.quad')}</button>
-          <button type="button" class:on={circle} aria-pressed={circle} onclick={() => (circle = true)} data-testid="write-corners-circle">{t('drawBar.circle')}</button>
+          {#if __PUBLIC_FEATURES__.proPlatesUnified}<button type="button" class:on={circle} aria-pressed={circle} onclick={() => (circle = true)} data-testid="write-corners-circle">{t('drawBar.circle')}</button>{/if}
         </div>
-        {#if circle}
-          <label>{t('plates.circle.center')} <input type="text" class="node-input outline-input" placeholder="x; y; z" bind:value={circleCenter} data-testid="plate-circle-center" /></label>
+        {#if __PUBLIC_FEATURES__.proPlatesUnified && circle}
+          <label>{t('plates.circle.center')} <input type="text" class="node-input outline-input" placeholder="x; y; z" value={displayLengthPoint(circleCenter, uiStore.unitSystem)} oninput={e => circleCenter = readLengthPoint(e.currentTarget.value, uiStore.unitSystem, true)} data-testid="plate-circle-center" /></label>
           <label>{t('plates.circle.radius')} <QuantityInput min={0.01} bind:value={circleRadius} quantity="length" cls="node-input" testid="plate-circle-radius" /></label>
           <label><input type="checkbox" bind:checked={circleHole} data-testid="plate-circle-hole" /> {t('plates.circle.hole')}</label>
           {#if circleHole}
-            <label>{t('plates.circle.holeCenter')} <input type="text" class="node-input outline-input" placeholder="x; y; z" bind:value={holeCenter} data-testid="plate-circle-hole-center" /></label>
+            <label>{t('plates.circle.holeCenter')} <input type="text" class="node-input outline-input" placeholder="x; y; z" value={displayLengthPoint(holeCenter, uiStore.unitSystem)} oninput={e => holeCenter = readLengthPoint(e.currentTarget.value, uiStore.unitSystem, true)} data-testid="plate-circle-hole-center" /></label>
             <label>{t('plates.circle.holeRadius')} <QuantityInput min={0.01} bind:value={holeRadius} quantity="length" cls="node-input" testid="plate-circle-hole-radius" /></label>
           {/if}
-        {:else if drawState.plateCorners === 'outline'}
-          <label>{t('plates.outlineNodes')}
-            <input type="text" class="node-input outline-input" placeholder="1, 2, 3, 4" bind:value={outlineText} data-testid="plate-outline-nodes" />
-          </label>
         {:else}
-        <span class="node-row">
-          {#each Array.from({ length: cornerBoxes }, (_, i) => i) as i (i)}
-            <input
-              type="text" inputmode="numeric"
-              class="node-input"
-              placeholder={`N${i + 1}`}
-              value={newNodeIds[i]}
-              oninput={(e) => { newNodeIds[i] = e.currentTarget.value; }}
-              data-testid="shell-node-{i}"
-            />
-          {/each}
-        </span>
+          {#if drawState.plateCorners === 'outline'}
+            <label>{t('plates.outlineNodes')}
+              <input type="text" class="node-input outline-input" placeholder="1, 2, 3, 4" bind:value={outlineText} data-testid="plate-outline-nodes" />
+            </label>
+          {:else}
+            <span class="node-row">
+            {#each Array.from({ length: cornerBoxes }, (_, i) => i) as i (i)}
+              <input
+                type="text" inputmode="numeric"
+                class="node-input"
+                placeholder={`N${i + 1}`}
+                value={newNodeIds[i]}
+                oninput={(e) => { newNodeIds[i] = e.currentTarget.value; }}
+                data-testid="shell-node-{i}"
+              />
+            {/each}
+            </span>
+          {/if}
         {/if}
         <label>{t('pro.thMaterial')}
           <select value={drawState.plateMaterialId} onchange={(e) => (drawState.plateMaterialId = Number(e.currentTarget.value))} class="mat-select">
@@ -292,8 +300,21 @@
                  onchange={(v) => { if (v > 0) drawState.plateThickness = v; }} testid="shell-thickness" />
         </label>
 
-        {#if newCount === 4 && newOutOfPlane != null && newOutOfPlane > CURVED_QUAD_TOL}
-          <p class="mesh-hint" data-testid="quad-curved-hint">{tp('pro.curvedShellAuto', { mm: (newOutOfPlane * 1000).toFixed(1) })}</p>
+        {#if __PUBLIC_FEATURES__.proPlatesUnified}
+          {#if newCount === 4 && newOutOfPlane != null && newOutOfPlane > CURVED_QUAD_TOL}
+            <p class="mesh-hint" data-testid="quad-curved-hint">{tp('pro.curvedShellAuto', { mm: (newOutOfPlane * 1000).toFixed(1) })}</p>
+          {/if}
+        {:else if newCount === 4}
+          <label class="curved-check">
+            <input type="checkbox" bind:checked={newCurved} data-testid="quad-curved" />
+            <span>{t('pro.curvedShell')}</span>
+          </label>
+          {#if newOutOfPlane != null && newOutOfPlane > 1e-6 && !newCurved}
+            <div class="recommendation warn" data-testid="quad-curved-hint">
+              <span class="rec-icon">⚠</span>
+              <span class="rec-text">{tp('pro.curvedShellHint', { mm: (newOutOfPlane * 1000).toFixed(1) })}</span>
+            </div>
+          {/if}
         {/if}
 
         {#if newRecommendation}
@@ -308,28 +329,72 @@
       </WriteCard>
     {/if}
 
-    <div class="pro-shells-scope" role="radiogroup" aria-label={t('plates.pickScope')} data-testid="plates-scope">
+    {#if __PUBLIC_FEATURES__.proPlatesUnified}
+      <div class="pro-shells-scope" role="radiogroup" aria-label={t('plates.pickScope')} data-testid="plates-scope">
       <button role="radio" aria-checked={uiStore.shellPickScope === 'plate'} class:on={uiStore.shellPickScope === 'plate'} onclick={() => toScope('plate')} data-testid="plates-scope-plate">{tp('plates.scopePlates', { n: physicalCount })}</button>
       <button role="radio" aria-checked={uiStore.shellPickScope === 'element'} class:on={uiStore.shellPickScope === 'element'} onclick={() => toScope('element')} data-testid="plates-scope-element">{tp('plates.scopeElements', { n: quadCount + plateCount })}</button>
-    </div>
+      </div>
+    {:else}
+      <PlatePanel />
+      {#if uiStore.selectedPlates.size === 0 && uiStore.selectedShells.size > 0}
+        {@const owner = plateOfShell([...uiStore.selectedShells][0]!)}
+        {#if owner !== null}
+          <button class="pro-btn" onclick={() => selectOwner(owner)} data-testid="shell-select-owner">{tp('plates.selectOwner', { name: modelStore.model.groups.get(owner)?.name ?? '' })}</button>
+        {/if}
+      {/if}
+      <PlateList />
+      {#if uiStore.selectedShells.size === 1}
+        <button class="pro-btn shell-open-spec" onclick={() => { uiStore.specSection = 'surfaces'; uiStore.proActiveTab = 'specifications'; }} data-testid="shell-open-spec">
+          {tp('spec.surfaces.open', { n: uiStore.selectedShells.size })}
+        </button>
+      {/if}
+      <div class="section">
+        <button class="section-toggle" onclick={() => showMeshGen = !showMeshGen}>
+          <span class="toggle-arrow">{showMeshGen ? '\u25BE' : '\u25B8'}</span>
+          {t('pro.meshGenerator')}
+        </button>
+        {#if showMeshGen}
+          <div class="section-body">
+            <ProMesher />
+            <div class="mesh-hint" style="margin-top: 8px; font-weight: 600;">{t('surface.title')}</div>
+            <ProSurfaces />
+            <div class="shell-info">
+              <button class="shell-info-toggle" onclick={() => showShellInfo = !showShellInfo}>
+                <span>{showShellInfo ? '▾' : '▸'}</span> {t('pro.shellInfoTitle')}
+              </button>
+              {#if showShellInfo}
+                <div class="shell-info-body">
+                  <p>{t('pro.shellInfoTransfer')}</p>
+                  <p>{t('pro.shellInfoMesh')}</p>
+                  <p>{t('pro.shellInfoSplit')}</p>
+                  <p>{t('pro.shellInfoSlab')}</p>
+                </div>
+              {/if}
+            </div>
+          </div>
+        {/if}
+      </div>
+    {/if}
 
-    {#if uiStore.shellPickScope === 'plate'}
+    {#if __PUBLIC_FEATURES__.proPlatesUnified && uiStore.shellPickScope === 'plate'}
       <PlateBrowser />
       <PlatePanel />
     {:else}
-      <p class="mesh-hint pro-shells-note">{t('plates.elementsNote')}</p>
-      {#if uiStore.selectedShells.size > 0}
-        {@const owner = plateOfShell([...uiStore.selectedShells][0]!)}
-        <div class="pro-shells-actions-row">
-          {#if owner !== null}
-            <button class="pk-btn" onclick={() => toScope('plate')} data-testid="shell-select-owner">{tp('plates.selectOwner', { name: modelStore.model.groups.get(owner)?.name ?? '' })}</button>
-          {/if}
-          {#if uiStore.selectedShells.size === 1}
-            <button class="pk-btn" onclick={() => { uiStore.specSection = 'surfaces'; uiStore.proActiveTab = 'specifications'; }} data-testid="shell-open-spec">{t('plates.openSpecElement')}</button>
-          {/if}
-        </div>
+      {#if __PUBLIC_FEATURES__.proPlatesUnified}
+        <p class="mesh-hint pro-shells-note">{t('plates.elementsNote')}</p>
+        {#if uiStore.selectedShells.size > 0}
+          {@const owner = plateOfShell([...uiStore.selectedShells][0]!)}
+          <div class="pro-shells-actions-row">
+            {#if owner !== null}
+              <button class="pk-btn" onclick={() => selectOwner(owner)} data-testid="shell-select-owner">{tp('plates.selectOwner', { name: modelStore.model.groups.get(owner)?.name ?? '' })}</button>
+            {/if}
+            {#if uiStore.selectedShells.size === 1}
+              <button class="pk-btn" onclick={() => { uiStore.specSection = 'surfaces'; uiStore.proActiveTab = 'specifications'; }} data-testid="shell-open-spec">{t('plates.openSpecElement')}</button>
+            {/if}
+          </div>
+        {/if}
       {/if}
-      <div class="shell-table"><DataTable pinned="plates" /></div>
+      <div class="shell-table" class:section={!__PUBLIC_FEATURES__.proPlatesUnified}><DataTable pinned="plates" /></div>
     {/if}
   </div>
 </div>
@@ -338,7 +403,7 @@
   .corner-seg { display: inline-flex; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .corner-seg button { padding: 2px 8px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .corner-seg button + button { border-left: 1px solid var(--st-hair-strong); }
-  .corner-seg button.on { background: var(--st-accent); color: #fff; }
+  .corner-seg button.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .node-row { display: inline-flex; gap: 4px; }
   .pro-shells {
     display: flex;
@@ -363,7 +428,7 @@
     font: inherit; font-size: 0.7rem; white-space: nowrap; cursor: pointer;
   }
   .dim-like:hover { color: var(--st-text); border-color: var(--st-accent); }
-  .dim-like.on { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .dim-like.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .dim-like:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
 
   .pro-shells-actions { display: inline-flex; gap: 6px; }
@@ -524,8 +589,8 @@
     align-items: flex-start;
     gap: 6px;
     padding: 6px 8px;
-    background: rgba(127, 212, 204, 0.06);
-    border: 1px solid rgba(127, 212, 204, 0.15);
+    background: color-mix(in srgb, var(--st-value) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st-value) 15%, transparent);
     border-radius: 4px;
     font-size: 0.68rem;
     line-height: 1.45;
@@ -556,5 +621,24 @@
 
   .rec-warning::before {
     content: '\26A0 ';
+  }
+  .curved-check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .curved-check input { cursor: pointer; }
+  .shell-info {
+    margin: 6px 8px 10px;
+    border: 1px solid var(--st-surface-3);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--st-surface-3) 60%, transparent);
+  }
+  .shell-info-toggle {
+    width: 100%; text-align: left; background: none; border:  1px solid var(--st-hair); cursor: pointer;
+    color: var(--st-text-2); font-size: 0.72rem; font-weight: 600; padding: 7px 9px;
+  }
+  .shell-info-body { padding: 0 10px 8px; }
+  .shell-info-body p { margin: 4px 0; font-size: 0.68rem; line-height: 1.4; color: var(--st-text-2); }
+  .shell-warn {
+    margin: 0 8px 8px; padding: 6px 9px; border-radius: 4px;
+    background: rgba(120, 80, 0, 0.25); border: 1px solid var(--st-warn);
+    color: var(--st-warn); font-size: 0.68rem; line-height: 1.35;
   }
 </style>

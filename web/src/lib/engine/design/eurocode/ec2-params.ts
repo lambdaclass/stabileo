@@ -6,8 +6,7 @@
  * the values the code recommends (`EC2_RECOMMENDED`, rows coded `en-1992-1-1`) and those of the UK
  * National Annex to BS EN 1992-1-1 (`EC2_UK`, rows coded `bs-en-1992-1-1`). Units: MPa, m.
  */
-import { ec2ParamsOf } from '../../../code-profiles/adapters/ec2';
-import { rcProfile } from '../../../code-profiles/registry';
+export { EC2_RECOMMENDED, EC2_UK } from './ec2-parameter-sets';
 
 export interface Ec2Params {
   /** Row code: `en-1992-1-1` or `bs-en-1992-1-1`. */
@@ -30,6 +29,7 @@ export interface Ec2Params {
   shearFckMax: number;
   /** Largest neutral axis depth over d without moment redistribution, for fck ≤ 50 and above (5.5(4), δ = 1). */
   xuLimitLow: number; xuLimitHigh: number;
+  highStrengthDuctilityNumerator?: number;
   /** Minimum tension steel, 9.2.1.1(1): max(minFctm·fctm/fyk; minAbs)·bt·d. Maximum, 9.2.1.1(3): maxRatio·Ac. */
   beamMinFctm: number; beamMinAbs: number; beamMaxRatio: number;
   /** Minimum links ratio coefficient, ρw,min = coeff·√fck/fyk (9.2.2(5)); largest link spacing over d (9.2.2(6)). */
@@ -42,9 +42,6 @@ export interface Ec2Params {
   es: number;
 }
 
-export const EC2_RECOMMENDED: Ec2Params = ec2ParamsOf(rcProfile('en-1992-1-1'));
-export const EC2_UK: Ec2Params = ec2ParamsOf(rcProfile('bs-en-1992-1-1'));
-
 export interface Ec2Material {
   fcd: number; fctm: number; fcm: number; ecm: number;
   /** The fck and fcd shear strengths are computed with: fck capped at the set's `shearFckMax`. */
@@ -52,6 +49,21 @@ export interface Ec2Material {
   fyd: number; eyd: number;
   /** Rectangular block (3.1.7(3)): depth factor λ, strength factor η; ultimate strain εcu3 and εc3. */
   lambda: number; eta: number; ecu3: number; ec3: number;
+}
+
+const ultimateConcreteStrain = (fck: number) =>
+  fck <= 50 ? 0.0035 : (2.6 + 35 * ((90 - fck) / 100) ** 4) / 1000;
+
+const releasedHighStrengthNumerators: Readonly<Partial<Record<string, number>>> = {
+  'en-1992-1-1': (1 - 0.54) / 1.25,
+  'bs-en-1992-1-1': 1 - 0.4,
+};
+
+export function ec2NeutralAxisLimit(fck: number, params: Ec2Params): number {
+  if (fck <= 50) return params.xuLimitLow;
+  const numerator = params.highStrengthDuctilityNumerator ?? releasedHighStrengthNumerators[params.code];
+  if (numerator === undefined) return params.xuLimitHigh;
+  return numerator / (0.6 + 0.0014 / ultimateConcreteStrain(fck));
 }
 
 /** Material values of EN 1992-1-1 Table 3.1 and 3.1.7(3), with the set's partial factors. MPa. */
@@ -62,7 +74,7 @@ export function ec2Material(fck: number, fyk: number, p: Ec2Params): Ec2Material
   const high = fck > 50;
   const lambda = high ? 0.8 - (fck - 50) / 400 : 0.8;
   const eta = high ? 1 - (fck - 50) / 200 : 1;
-  const ecu3 = high ? (2.6 + 35 * ((90 - fck) / 100) ** 4) / 1000 : 0.0035;
+  const ecu3 = ultimateConcreteStrain(fck);
   const ec3 = high ? (1.75 + 0.55 * ((fck - 50) / 40)) / 1000 : 0.00175;
   const fyd = fyk / p.gammaS;
   const fckShear = Math.min(fck, p.shearFckMax);

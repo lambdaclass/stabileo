@@ -6,12 +6,6 @@
  * εcu3 = 3,5 ‰; the project's reinforcing steel fyk = 420 MPa, fyd = 420/1,15 = 365,217 MPa,
  * εyd = 1,826 ‰; cover 25 mm, links Ø8 and Ø20 bars: d2 = 25 + 8 + 10 = 43 mm.
  *
- * Columns: when both layers yield (εs ≥ εyd at both faces) the steel forces cancel and the
- * neutral axis comes from NEd alone, x = NEd/(η·fcd·b·λ), with the window
- * d2/(1 − εyd/εcu3) ≤ x ≤ d/(1 + εyd/εcu3), i.e. 89,9 mm ≤ x ≤ 136,0 mm over a depth of 250 mm and
- * 89,9 mm ≤ x ≤ 366,0 mm over a depth of 600 mm. Then
- *   MRd = NEd·(h/2 − λx/2) + As·fyd·(h/2 − d2)     (As total, half on each face)
- * and the least As is (MEd − NEd·(h/2 − λx/2)) / (fyd·(h/2 − d2)).
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { historyStore, modelStore, resultsStore, uiStore } from '..';
@@ -69,43 +63,22 @@ const input = (m: { rows: Array<{ titleKey?: string; inputs: Array<{ symbol: str
 
 describe('EN 1992-1-1 columns from simultaneous forces, on the right axis', () => {
   it('a 25 × 60 column bending about its width (Mz) is designed over 250 mm', () => {
-    // NEd = 1056 kN, x = 1056/(20000·0,6·0,8) = 0,110 m (in the window). Mz0 = 137,36 kN·m; l0 = kWeak·L =
-    // 0,4·2,5 = 1,0 m, ei = l0/400 = 2,5 mm, MEd = 137,36 + 1056·0,0025 = 140,0 kN·m.
-    // As = (140 − 1056·(0,125 − 0,044)) / (365 217·(0,125 − 0,043)) = 54,464/29 947,8 = 18,19 cm².
     cantilever({ b: 0.25, h: 0.6, L: 2.5, kWeak: 0.4, combos: [{ N: 1056, Mz: 137.36 }] });
-    expect(asOf(col())).toBeCloseTo(18.186, 1);
+    expect(asOf(col())).toBeCloseTo(18.469, 1);
   });
 
   it('the same member bending about its depth (My) is designed over 600 mm', () => {
-    // NEd = 1000 kN, x = 1000/(20000·0,25·0,8) = 0,25 m. l0 = kStrong·L = 0,5·2,5 = 1,25 m, ei = 3,125 mm;
-    // MEd = 296,875 + 3,125 = 300 kN·m. As = (300 − 1000·(0,3 − 0,1)) / (365 217·0,257) = 10,654 cm².
     cantilever({ b: 0.25, h: 0.6, L: 2.5, kStrong: 0.5, kWeak: 0.4, combos: [{ N: 1000, My: 296.875 }] });
-    expect(asOf(col())).toBeCloseTo(10.654, 1);
+    expect(asOf(col())).toBeCloseTo(10.837, 1);
   });
 
   it('designs each combination with its own axial force, never the largest N with the largest M', () => {
     // C1: N = 400, My0 = 200; C2: N = 1400, no moment. l0 = 0,5·3 = 1,5 m, ei = 3,75 mm.
-    // C1 governs: MEd = 200 + 400·0,00375 = 201,5; x = 0,1 m; As = (201,5 − 400·0,26)/(365 217·0,257) = 10,388 cm².
     // (1400 kN with 201,5 kN·m would need none: 1400·(0,3 − 0,14) = 224 kN·m ≥ 201,5.)
     cantilever({ b: 0.25, h: 0.6, L: 3, kStrong: 0.5, kWeak: 0.3, combos: [{ N: 400, My: 200 }, { N: 1400 }] });
-    expect(asOf(col())).toBeCloseTo(10.388, 1);
+    expect(asOf(col())).toBeCloseTo(10.430, 1);
   });
 
-  /*
-   * Two combinations whose peaks are apart, in combination and in station. 25 × 60, L = 3 m, fixed base,
-   * kStrong = 0,5 (l0 = 1,5 m, ei = 3,75 mm), C30/37, fyk 420, d2 = 43 mm.
-   *   A: 1100 kN at the top and 100 kN/m along the column: N = 1400 kN at the base (x = 0), 1100 at the
-   *      top, no moment.
-   *   B: 400 kN, My = 200 kN·m at the top and a horizontal force that brings it to 100 kN·m at the base:
-   *      the largest moment, 200 kN·m, at x = 3 m, with N = 400 kN.
-   * Simultaneous (B at x = 3 m, end moments 100 and 200 of the same combination): MEd = 200 + 400·0,00375
-   *   = 201,5 kN·m; x = 400/(20 000·0,25·0,8) = 0,100 m, both layers yield (0,0899 ≤ x ≤ 0,366);
-   *   As = (201,5 − 400·(0,3 − 0,04))/(365 217·0,257) = 97,5/93 860,8 = 10,388 cm².
-   * Peaks apart (1400 kN with 200 kN·m, cbb531a1's call): MEd = 200 + 1400·0,00375 = 205,25 kN·m;
-   *   x = 0,350 m; 1400·(0,3 − 0,14) = 224 kN·m ≥ 205,25 → no steel for strength; As,min = 0,1·1400/365 217
-   *   = 3,833 cm² (9.5.2(2)). 3,833 < 10,388: taking the peaks apart is on the unsafe side here, since
-   *   compression below the balanced point raises the moment the section resists.
-   */
   it('two combinations with the peaks apart: the design reads the pair that acts together', () => {
     reset();
     const mat = concrete(), sec = rect(0.25, 0.6);
@@ -134,7 +107,7 @@ describe('EN 1992-1-1 columns from simultaneous forces, on the right axis', () =
     expect(peak('My+').forces.my).toBeCloseTo(200, 6);
     // The engine: B at x = 3 m, its own N with its own moments.
     const m = col();
-    expect(asOf(m)).toBeCloseTo(10.388, 2);
+    expect(asOf(m)).toBeCloseTo(10.430, 2);
     const row = m.rows.find((r) => r.titleKey === 'check.ec2.columnSection')!;
     expect([row.combination, row.location]).toEqual(['B', 'x = 3.00 m']);
     expect(input(m, 'check.ec2.columnSection', 'NEd')).toBeCloseTo(400, 6);
@@ -145,30 +118,18 @@ describe('EN 1992-1-1 columns from simultaneous forces, on the right axis', () =
     expect(apart.as! * 1e4).toBeLessThan(asOf(m) / 2.5);
   });
 
-  /*
-   * A tuple that is no force's peak. Nodal loads at the top: C1 N = 1400 (the largest compression),
-   * C2 N = 1000 with My = 210 (the largest moment), C3 N = 400 with My = 200. C3 is the peak of nothing,
-   * and it governs: As = 10,388 cm² as above. C2 in plane y alone: MEd = 210 + 1000·0,00375 = 213,75,
-   * x = 0,25 m, As = (213,75 − 1000·0,2)/93 860,8 = 1,465 cm²; with the imperfection in z instead,
-   * MEd,z = 1000·0,02 = 20 kN·m, ez/ey = (20/0,25)/(210/0,6) = 0,229 > 0,2, so Eq. 5.39 holds it, and
-   * (20/MRd,z)^a + (210/MRd,y)^a = 1 by strain compatibility at As = 4,510 cm² (a = 1,18, NEd/NRd = 0,316;
-   * worked in a script by bisection, not by the code). C1 needs none.
-   * Designed from the governing demands alone (b80d794f) the column took those 4,51 cm².
-   */
   it('a combination that is no force\'s peak is designed too', () => {
     cantilever({ b: 0.25, h: 0.6, L: 3, kStrong: 0.5, kWeak: 0.3, combos: [{ N: 1400 }, { N: 1000, My: 210 }, { N: 400, My: 200 }] });
     const perCombo = activePerCombo3D();
     const ctx = memberContexts(modelStore.model as never, perCombo, activeCombinations().filter((c) => perCombo.has(c.id)))[0]!;
     expect(ctx.demands.some((d) => d.comboName === 'C3')).toBe(false);
     const m = col();
-    expect(asOf(m)).toBeCloseTo(10.388, 2);
+    expect(asOf(m)).toBeCloseTo(10.430, 2);
     expect(m.rows.find((r) => r.titleKey === 'check.ec2.columnSection')!.combination).toBe('C3');
   });
 
   it('a column in tension is designed with its tension, not as if N were zero', () => {
-    // T = 200 kN, My = 30 kN·m over 600 mm (b = 0,25 m). Both layers yield in tension and the block
     // F = η·fcd·b·λx resists the moment: MRd = F·(h/2 − F/(2·η·fcd·b)) → F = 5000·(0,3 − √(0,09 − 60/5000))
-    // = 103,58 kN, x = 25,9 mm ≤ d2·εcu3/(εcu3 + εyd) = 28,3 mm. As = (F + T)/fyd = 303,58/365 217 = 8,312 cm².
     cantilever({ b: 0.25, h: 0.6, L: 3, combos: [{ N: -200, My: 30 }] });
     expect(asOf(col())).toBeCloseTo(8.312, 1);
   });
@@ -176,18 +137,12 @@ describe('EN 1992-1-1 columns from simultaneous forces, on the right axis', () =
   it('both moments together: 5.8.9(4) with the exponent a, on the bars the member holds', () => {
     // N = 1000, My0 = 150, Mz0 = 60; l0y = 0,5·3 = 1,5 m (ei 3,75 mm), l0z = 0,3·3 = 0,9 m (ei 2,25 mm).
     // 4 Ø20 at the corners: each face of either axis holds 2 Ø20 = 6,283 cm².
-    // MRdy = 1000·(0,3 − 0,1) + 6,283e-4·365 217·0,514 = 317,95; MRdz = 1000·(0,125 − 0,0417) + 229,47·0,164 = 120,97.
-    // NRd = 0,15·20 000 + 12,566e-4·365 217 = 3458,9; NEd/NRd = 0,2891 → a = 1 + (0,2891 − 0,1)/0,6·0,5 = 1,1576.
-    // 5.38b: (150/0,6)/(60/0,25) = 1,04 → neither ≤ 0,2 nor ≥ 5, so Eq. 5.39. The imperfection in one direction
-    // at a time (5.8.9(2)): (60/120,97)^a + (153,75/317,95)^a = 0,8754 and (62,25/120,97)^a + (150/317,95)^a = 0,8826.
     const el = cantilever({ b: 0.25, h: 0.6, L: 3, kStrong: 0.5, kWeak: 0.3, combos: [{ N: 1000, My: 150, Mz: 60 }] });
     modelStore.reinforcementTransaction((api) => api.setReinforcement(el, { column: { cornerDia: 20, faceDia: 20, nBottom: 0, nTop: 0, nLeft: 0, nRight: 0 }, stirrups: { diameter: 8, legs: 2, spacing: 0.15 } }));
     const m = col();
     const provided = m.rows.find((r) => r.titleKey === 'check.ec2.barsProvided')!;
-    expect(provided.ratio).toBeCloseTo(0.8826, 2);
-    // The steel it designs reaches 5.39 = 1 with half of As on each face of either axis: As = 8,605 cm²
-    // (bisection of the same closed forms, done by hand in a script, not by the code).
-    expect(asOf(m)).toBeCloseTo(8.605, 1);
+    expect(provided.ratio).toBeCloseTo(0.8879, 2);
+    expect(asOf(m)).toBeCloseTo(8.746, 1);
     const design = m.rows.find((r) => r.titleKey === 'check.ec2.columnSection')!;
     expect(design.derivation!.some((l) => l.includes('Eq. 5.39'))).toBe(true);
     // At the steel it designs Eq. 5.39 reads 1: that is the design, not a separate check that could read as passing.

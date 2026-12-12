@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "Depuis la 0.4.0, nous avons continué à vérifier Stabileo de plusieurs façons à la fois : le solveur face à des solutions publiées et à d’autres logiciels, les vérifications de dimensionnement face à des exemples résolus, la même structure renumérotée, mise à l’échelle et déplacée, et les fichiers enregistrés par les versions précédentes. Nous avons ainsi trouvé vingt-trois autres défauts pouvant donner un résultat erroné ou non conservatif. Chacun fait l’objet d’un avis qui précise ce qui était faux, qui est concerné et ce qu’il faut revérifier. Vingt-deux sont corrigés ; le calcul de ruine plastique 2D (SA-2026-044) reste refusé tant que #758 n’est pas corrigé."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Un entrepôt en béton de la galerie PRO de Stabileo, aux murs modélisés en coques et à la toiture en fermes d’acier.",
+      "caption": "Un modèle aux murs en coques. Les projets avec coques calculés avant la 0.5.0 citent l’avis SA-2026-047 à l’ouverture."
+    },
+    {
       "k": "note",
       "t": "stabileo.com publie chaque modification dès son intégration : la plupart de ces corrections sont donc déjà en ligne, chacune depuis le jour de son intégration. Les projets enregistrés avant une modification qui les concerne demandent une revérification à l’ouverture, dans la langue du lecteur. Deux corrections ne peuvent pas le faire : un modèle 2D découpé dans un modèle 3D avant #1295 s’ouvre sans notification, car c’est le modèle qui était faux (SA-2026-035). Refaites la coupe depuis le modèle 3D, ou calculez-le en 3D. Il en va de même pour une section rectangulaire ou tubulaire importée depuis Excel ou IFC avant #1310 (SA-2026-039) : importez-la de nouveau."
     },
@@ -65,7 +73,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "Le flambement 2D surestimait le facteur des barres dont la compression augmente le long de la barre : de +43 % à +68 % pour une barre",
+          "Avec une barre, le facteur de la console 2D était surestimé de 43 % pour une compression maximale en bout et sous-estimé de 37 % pour une compression maximale à l’appui. Une compression concentrée là où la pente transversale du mode de flambement |w′| est maximale peut rendre la valeur fondée sur l’effort moyen non sécuritaire.",
           "Élevée"
         ],
         [
@@ -128,7 +136,7 @@ const body: PostBody = {
         "La valeur déterminante d’une barre et l’enveloppe 2D lisent l’extrême réel du diagramme des efforts internes, et non le point le plus proche parmi 21 stations : elles peuvent augmenter, de 0,23 % sous une charge triangulaire et de 1,05 % sous une courte charge partielle dans les cas documentés, et ne diminuent jamais.",
         "Les mécanismes sont refusés au lieu d’être calculés : derrière une liaison rigide ou un diaphragme en 2D, derrière un connecteur en 2D (#1415), et en analyse modale, qui supprimait auparavant le mode nul et présentait les autres comme un ensemble complet, y compris pour un mécanisme glissant sur des appuis inclinés.",
         "L’analyse 3D non linéaire en matériau calcule des ossatures mêlant des barres avec et sans constante de gauchissement, ainsi que des nœuds reliés uniquement à des barres de treillis, au lieu de planter ou de les refuser ; les modèles déjà calculables donnent les mêmes valeurs.",
-        "Les valeurs propres multiples conservent leur multiplicité, et les résultats statiques et modaux vérifient leur propre équilibre et leur orthogonalité avant d’être affichés.",
+        "Les valeurs propres multiples conservent leur multiplicité. Le contrôle porte sur l’équilibre des solutions statiques et l’orthogonalité des modes.",
         "Dans Basic, P-Δ et la charge critique subdivisent chaque barre en éléments, le calcul de ruine plastique referme les rotules qui se déchargent, et la ligne d’influence du moment fléchissant prend comme positif le moment qui tend la fibre inférieure, comme tous les autres moments dans Basic.",
         "Une vérification de dimensionnement impossible à évaluer est refusée au lieu d’être déclarée satisfaite, et une rotation nodale souple mais réelle n’est plus bloquée lorsque le modèle possède une partie beaucoup plus rigide.",
         "L’analyse linéaire avertit lorsqu’une rotation dépasse 0,1 rad, y compris à l’intérieur d’une barre (en tenant compte de la pente ajoutée à son axe par la déformation de cisaillement et de la courbure due à un gradient thermique à une extrémité libérée, #1569), ainsi que sur les déplacements propres à une combinaison, et lorsque la compression peut amplifier ses moments de plus de 10 % ; tant que ce second avertissement est affiché, les vérifications CIRSOC 301 sont suspendues. En cas d’avertissement de rotation, lancez une analyse géométriquement non linéaire à grandes rotations ; en cas d’avertissement d’amplification, une analyse P-Δ ou une autre analyse du second ordre."

@@ -7,6 +7,8 @@ import { describe, it, expect } from 'vitest';
 import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../../../engine/loads/load-plan';
 import { bindRole, defaultRegulations, unsetBinding, type ProjectRegulations } from '../../roles';
 import { FAMILY_STACKS } from '../../families/stacks';
+import type { TbdyPlanDetail } from '../tbdy-seismic';
+import { expandPlannedCombinations } from '../../../engine/loads/load-plan-delta';
 import { storeyWind, C_GENERAL } from '../ts498-wind';
 
 function frame(): LoadModelData {
@@ -116,6 +118,36 @@ describe('the Turkish stack, end to end', () => {
 });
 
 describe('TBDY 2018: what the code requires is always applied, and the summary is the main axis\'s', () => {
+  function withCoefficient(ct: number | undefined, system: string, systemY = system) {
+    const i = input();
+    return buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ...i.codeInputs!.tbdy2018 as object, ct, system, systemY } } });
+  }
+
+  it('a saved coefficient cannot override either prescribed frame period', () => {
+    const p = withCoefficient(0.2, 'A11', 'A14');
+    const reference = withCoefficient(undefined, 'A11', 'A14');
+    expect(p.outcome).toBe('READY');
+    const axes = (p.seismic as TbdyPlanDetail).tbdy.byAxis;
+    expect(axes.x!.tpa).toBeCloseTo(0.1 * 12 ** 0.75, 9);
+    expect(axes.y!.tpa).toBeCloseTo(0.07 * 12 ** 0.75, 9);
+    expect(p.nodal).toEqual(reference.nodal);
+  });
+
+  it.each([undefined, NaN, Infinity, -0.01, 0, 0.07000000001])('refuses wall Ct %s outside Eq. 4.28a', ct => {
+    const p = withCoefficient(ct, 'A11', 'A12');
+    expect(p.outcome).toBe('BLOCKED');
+    expect(p.blockedKeys).toContainEqual({ key: 'loads.tr.seismic.blocked.ct', params: { system: 'A12' } });
+    expect(p.cases.filter(c => c.type === 'E')).toEqual([]);
+  });
+
+  it.each([0.04, 0.07])('uses the permitted Ct %s only on the wall axis', ct => {
+    const p = withCoefficient(ct, 'A11', 'A12');
+    expect(p.outcome).toBe('READY');
+    const axes = (p.seismic as TbdyPlanDetail).tbdy.byAxis;
+    expect(axes.x!.tpa).toBeCloseTo(0.1 * 12 ** 0.75, 9);
+    expect(axes.y!.tpa).toBeCloseTo(ct * 12 ** 0.75, 9);
+  });
+
   it('a project saved with the 100/30 combination or the ±5 % eccentricity turned off still gets both (4.4.2.1, 4.5.10.2)', () => {
     const i = input();
     const p = buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ...i.codeInputs!.tbdy2018 as object, orthogonal: false, eccentricity: false } } });
@@ -164,4 +196,63 @@ describe('TBDY 2018: what the generator assumes is said, and what the code forbi
     const stated = withTbdy({ regular: true, massUse: 'residential' });
     expect(stated.assumptions.some((a) => a.key.startsWith('loads.tr.seismic.assumption.'))).toBe(false);
   });
+});
+
+describe('TBDY 2018 Eq. 4.9 horizontal forces and accidental moments after combination expansion', () => {
+  it.each([{ x: true, y: true }, { x: true, y: false }, { x: false, y: true }])('known wrong result: #2670 covers both leading senses for $x, $y with the optional reversal off', directions => {
+    const i = input();
+    const p = buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ...i.codeInputs!.tbdy2018 as object, directions, orthogonal: false, eccentricity: false } } });
+    expect(p.outcome).toBe('READY');
+    const vt = p.factors.baseShear!.value;
+    expect(vt).toBeGreaterThan(0);
+    const expected = new Set<string>();
+    for (const axis of ['x', 'y'] as const) {
+      if (!directions[axis]) continue;
+      for (const main of [1, -1]) for (const cross of [0.3, -0.3]) for (const ecc of [-1, 1]) {
+        expected.add([axis === 'x' ? main : cross, axis === 'y' ? main : cross, ecc].join('/'));
+      }
+    }
+    for (const both of [false, true]) {
+      const expanded = expandPlannedCombinations(p, { bothSenses: { E: both } });
+      for (const equation of ['TBDY-4.11-Ez', 'TBDY-4.12-Ez']) {
+        const actual = new Set<string>();
+        const combinations = expanded.filter(c => c.specId === equation);
+        for (const c of combinations) {
+          const term = c.factors.filter(f => p.cases[f.caseId - 1]!.type === 'E');
+          expect(term).toHaveLength(1);
+          const { caseId, factor } = term[0]!;
+          const nodes = p.nodal.filter(n => n.caseIndex === caseId - 1);
+          const fx = factor * sum(nodes.map(n => n.fx)), fy = factor * sum(nodes.map(n => n.fy));
+          const mz = factor * sum(nodes.map(n => {
+            const pt = i.model.nodes.get(n.nodeId)!;
+            return (pt.x - 3) * n.fy - (pt.y - 2.5) * n.fx + (n.mz ?? 0);
+          }));
+          expect(Math.abs(mz)).toBeCloseTo(0.05 * (5 * Math.abs(fx) + 6 * Math.abs(fy)), 8);
+          const ratios = [fx, fy].map(v => {
+            const ratio = Math.round(10 * v / vt) / 10;
+            expect(v).toBeCloseTo(ratio * vt, 8);
+            return ratio;
+          });
+          actual.add([...ratios, Math.sign(mz)].join('/'));
+        }
+        expect(actual).toEqual(expected);
+        expect(combinations).toHaveLength(expected.size);
+      }
+    }
+  });
+});
+
+it('identifies stored Turkish seismic combinations lacking their matching reverse with ordinary and composite cases', async () => {
+  const { modelFeatures } = await import('../../../provenance/model-features');
+  const origin = { code: 'ts500-2000-basis', rule: 'TBDY-4.12-Ez' };
+  for (const wrapped of [false, true]) {
+    for (const signs of [[1], [-1], [1, -1]]) {
+      const loadCases = [{ id: 1, type: 'D' }, { id: 2, type: 'E' }];
+      const records = signs.map((factor, k) => ({ id: 10 + k, type: '', generated: true, includes: [{ caseId: 1, factor: 0.66 }, { caseId: 2, factor }] }));
+      const combinations = records.map(c => ({ origin, factors: wrapped ? [{ caseId: c.id, factor: 1 }] : c.includes }));
+      const snapshot = { loadCases: wrapped ? [...loadCases, ...records] : loadCases, combinations };
+      expect(modelFeatures(snapshot).has('unpairedTurkishEarthquake')).toBe(signs.length === 1);
+      expect(modelFeatures({ ...snapshot, combinations: combinations.map(c => ({ ...c, origin: { ...origin, code: 'project' } })) }).has('unpairedTurkishEarthquake')).toBe(false);
+    }
+  }
 });

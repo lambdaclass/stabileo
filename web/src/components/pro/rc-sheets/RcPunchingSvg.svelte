@@ -5,7 +5,7 @@
    * and the lines of stirrups when the concrete alone does not carry the shear.
    */
   import { t, tp, i18n, tpn } from '../../../lib/i18n';
-  import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
+  import { centimetres, decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import type { PunchingFigure } from '../../../lib/rc-sheets/punching-row';
   import { ringPath } from '../../../lib/rc-sheets/view-helpers';
   import { freeSides } from '../../../lib/rc-sheets/punching-bars';
@@ -31,11 +31,11 @@
 
   const ring = (off: number, rounded: boolean): string => ringPath({ bx, by, off, rounded, free, X, Y, k });
   const lines = $derived(fig.reinforcement ? Array.from({ length: fig.reinforcement.lines }, (_, i) => fig.reinforcement!.spacing / 2 + i * fig.reinforcement!.spacing) : []);
-  const cm = (m: number) => fmt(m * 100, 0);
+  const cm = (m: number) => centimetres(m, decimalFor(i18n.locale));
   const offLabel = $derived(fig.rounded ? `2d = ${cm(fig.offset)} cm` : `d/2 = ${cm(fig.offset)} cm`);
   const ties = (n: number, half: number) => Array.from({ length: n }, (_, i) => (n === 1 ? 0 : -half / 2 + (i * half) / (n - 1)));
-  const integrityX = $derived(fig.integrity ? ties(fig.integrity.bars, by) : []);
-  const integrityY = $derived(fig.integrity ? ties(fig.integrity.bars, bx) : []);
+  const integrityX = $derived(fig.integrity ? ties(fig.integrity.x, by) : []);
+  const integrityY = $derived(fig.integrity ? ties(fig.integrity.y, bx) : []);
   const edges = $derived([...free].map((s) => s === 'px' ? { x1: X(bx), y1: Y(box.y0), x2: X(bx), y2: Y(box.y1) } : s === 'nx' ? { x1: X(-bx), y1: Y(box.y0), x2: X(-bx), y2: Y(box.y1) } : s === 'py' ? { x1: X(box.x0), y1: Y(by), x2: X(box.x1), y2: Y(by) } : { x1: X(box.x0), y1: Y(-by), x2: X(box.x1), y2: Y(-by) }));
 </script>
 
@@ -58,7 +58,7 @@
   <ul class="rpu-notes">
     <li>{tp('rcSheets.punchFig.perimeter', { bo: fmt(fig.bo), d: cm(fig.d) })} — {fig.clause}</li>
     <li>{t(`rcSheets.punchFig.pos.${fig.position}`)}</li>
-    {#if fig.integrity}<li>{tp('rcSheets.punchFig.integrity', { n: fig.integrity.bars, dia: fig.integrity.dia })} — §8.7.4.2.2</li>{/if}
+    {#if fig.integrity}<li>{tp('rcSheets.punchFig.integrity', { n: fig.integrity.x === fig.integrity.y ? fig.integrity.x : `${fig.integrity.x} (X) · ${fig.integrity.y} (Y)`, dia: fig.integrity.dia })} — §8.7.4.2.2</li>{/if}
     {#if fig.reinforcement}
       <li class="warn">{tpn('rcSheets.punchFig.stirrups', fig.reinforcement.lines, { dia: fig.reinforcement.legDiameter, s: cm(fig.reinforcement.spacing), legs: fig.reinforcement.legs, ext: cm(fig.reinforcement.extent) })} — {fig.reinforcement.clause}</li>
       {#if fig.reinforcement.overCeiling}<li class="bad">{t('rcSheets.punchFig.overCeiling')}</li>{/if}
@@ -71,10 +71,10 @@
   figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
   .slab { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: none; }
   .edge { stroke: var(--st-text-2); stroke-width: 2; }
-  .col { fill: rgba(128, 128, 128, 0.45); stroke: var(--st-text-2); stroke-width: 1; }
+  .col { fill: color-mix(in srgb, var(--st-section-grey) 45%, transparent); stroke: var(--st-text-2); stroke-width: 1; }
   .perim { fill: none; stroke: var(--st-accent, #4ecdc4); stroke-width: 1.8; stroke-dasharray: 6 3; }
-  .studs { fill: none; stroke: #e0a03c; stroke-width: 1.2; }
-  .integ { stroke: #2a9d8f; stroke-width: 1.6; }
+  .studs { fill: none; stroke: var(--st-rc-c3); stroke-width: 1.2; }
+  .integ { stroke: var(--st-rc-integ); stroke-width: 1.6; }
   .dim { stroke: var(--st-text-3); stroke-width: 1; }
   .lbl { font-size: 10px; fill: var(--st-text); text-anchor: middle; font-family: var(--st-mono); }
   .lbl.small { font-size: 9px; fill: var(--st-text-2); }

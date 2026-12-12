@@ -9,7 +9,7 @@
    */
   import { untrack } from 'svelte';
   import { t, tp } from '../../../lib/i18n';
-  import { parseCadDxf, unsupportedFileKind, suggestUnitFromExtent, cadImportProblem } from '../../../lib/cad/parse';
+  import { parseCadDxf, unsupportedFileKind, suggestUnitFromExtent, coreBBox, typicalEntitySize, cadImportProblem } from '../../../lib/cad/parse';
   import type { CadDocument, CadUnit } from '../../../lib/cad/types';
   import { CAD_UNIT_SCALE } from '../../../lib/cad/types';
   import { cadSegments } from '../../../lib/model/underlay';
@@ -17,7 +17,7 @@
   import { addUnderlays, underlayFromDrawing } from '../../../lib/store/underlays';
   import type { Level } from '../../../lib/model/grid';
 
-  let { levels, onlaid }: { levels: Level[]; onlaid: (note: string) => void } = $props();
+  let { levels, level = null, onlaid }: { levels: Level[]; level?: string | null; onlaid: (note: string) => void } = $props();
 
   let doc = $state<CadDocument | null>(null);
   let fileName = $state('');
@@ -37,7 +37,7 @@
     if (problem) { error = t(problem === 'emptyFile' ? 'cad.emptyFile' : 'cad.parseError'); return; }
     doc = d;
     unit = d.suggestedUnit ?? 'm';
-    const sug = suggestUnitFromExtent(d.bbox, unit);
+    const sug = suggestUnitFromExtent(coreBBox(d), unit, typicalEntitySize(d));
     if (sug) unit = sug.suggested;
     chosen = d.layers.filter((l) => !l.hidden && l.total > 0).map((l) => l.name);
   }
@@ -54,7 +54,7 @@
         region: r, use: k === 0 || r.count >= Math.max(5, (regs[0]?.count ?? 0) * 0.2),
         name: '',
         // One plan keeps the drawing's own coordinates; several are laid by their lower-left corners.
-        levelId: levels[Math.min(k, levels.length - 1)]?.id ?? '', ref: regs.length > 1 ? { ...r.ref } : { x: 0, y: 0 }, target: { x: 0, y: 0 },
+        levelId: (() => { const from = Math.max(0, levels.findIndex((l) => l.id === level)); return levels[Math.min(from + k, levels.length - 1)]?.id ?? ''; })(), ref: regs.length > 1 ? { ...r.ref } : { x: 0, y: 0 }, target: { x: 0, y: 0 },
       };
     });
     active = 0;
@@ -182,7 +182,7 @@
   .ul-layers { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.66rem; max-height: 9rem; overflow: auto; }
   .ul-layers .off { opacity: 0.6; }
   .ul-n { color: var(--st-text-3); }
-  .ul-preview { width: 100%; max-width: 320px; background: var(--st-ink); border: 1px solid var(--st-hair); border-radius: var(--st-radius); cursor: crosshair; }
+  .ul-preview { width: 100%; max-width: 320px; background: var(--st-bg); border: 1px solid var(--st-hair); border-radius: var(--st-radius); cursor: crosshair; }
   .ul-preview path { fill: none; stroke: #9a8f7a; stroke-width: 0.5; }
   .ul-preview rect { fill: none; stroke: var(--st-text-3); stroke-dasharray: 3 2; }
   .ul-preview rect.on { stroke: var(--st-accent); stroke-dasharray: none; }

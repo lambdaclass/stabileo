@@ -12,7 +12,7 @@ import { punchingRow } from '../punching-row';
 import { footingRowFor, type FootingRowFn } from '../footing-row';
 import { ACI_ONE_WAY, CIRSOC_ONE_WAY, type FootingAnchorage } from '../footing-design';
 import { ACI_SLAB_PLAN, CIRSOC_SLAB_PLAN, type SlabPlanCode } from '../slab-plan';
-import { bentBarMandrel } from '../../codes/cirsoc201/bar-geometry';
+import { bentBarMandrel, standardHook } from '../../codes/cirsoc201/bar-geometry';
 import { compressionLapMm, deriveCompressionDevelopment, deriveHookedDevelopment } from '../../codes/cirsoc201/anchorage';
 import { mainBarCoverMm } from '../../codes/cirsoc201/cover';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
@@ -54,13 +54,14 @@ export const CIRSOC_BENDS: BendRules = { ...ACI_BENDS, bentMandrel: bentBarMandr
 export const CIRSOC_FOOTING_ANCHORAGE: FootingAnchorage = {
   ld: (mat, dia, h, layout) => cirsocSlabDevelopment(mat, dia, false, h, layout).ldM,
   ldh: (mat, dia) => deriveHookedDevelopment({ diameterMm: dia, fy: mat.fy, fc: mat.fc, edition: '2025' }).ldhM,
+  hookRise: (dia) => { const k = standardHook(dia, 90, 'longitudinal'); return k.centrelineRadius + k.extension; },
   ldc: (mat, dia) => deriveCompressionDevelopment({ diameterMm: dia, fy: mat.fy, fc: mat.fc, edition: '2025' }).ldcM,
   lap: (mat, dia, tension) => Math.max(tension ? tensionLap(mat, dia) : 0, compressionLapMm(mat.fy, dia, mat.fc) / 1000),
   clause: { straight: '§25.4.2', hooked: '§25.4.3', compression: '§25.4.9' },
 };
 
-const aciRules: SheetRules = { beamRow, beamLine, columnRow: columnRowFor(ACI_COLUMN), slabRow: slabRowFor(ACI_SLAB_ROW), wallRow, punchingRow, footingRow: footingRowFor({ ...ACI_ONE_WAY, anchorage: CIRSOC_FOOTING_ANCHORAGE }), slabPlan: ACI_SLAB_PLAN, seismic: true, bends: ACI_BENDS, piers: true };
-const cirsocRules: SheetRules = { ...aciRules, beamRow: (d, c, a, fmt) => beamRow(d, { ...c, course: true }, a, fmt), beamLine: (rows, c, a, fmt) => beamLine(rows, { ...c, course: true }, a, fmt, CIRSOC_2025_LINE), columnRow: columnRowFor(CIRSOC_COLUMN), slabRow: slabRowFor(CIRSOC_SLAB_ROW), footingRow: footingRowFor({ ...CIRSOC_ONE_WAY, anchorage: CIRSOC_FOOTING_ANCHORAGE }), slabPlan: CIRSOC_SLAB_PLAN, bends: CIRSOC_BENDS, coverTable: { mainBarMm: mainBarCoverMm }, swayFloor: true };
+const aciRules: SheetRules = { beamRow, beamLine, columnRow: columnRowFor(ACI_COLUMN), slabRow: slabRowFor(ACI_SLAB_ROW), wallRow: (d, c, a, fmt) => wallRow(d, c, a, fmt, 'aci318-19'), punchingRow, footingRow: footingRowFor({ ...ACI_ONE_WAY, anchorage: CIRSOC_FOOTING_ANCHORAGE }), slabPlan: ACI_SLAB_PLAN, seismic: true, bends: ACI_BENDS, piers: true };
+const cirsocRules: SheetRules = { ...aciRules, wallRow, beamRow: (d, c, a, fmt) => beamRow(d, { ...c, course: true }, a, fmt), beamLine: (rows, c, a, fmt) => beamLine(rows, { ...c, course: true }, a, fmt, CIRSOC_2025_LINE), columnRow: columnRowFor(CIRSOC_COLUMN), slabRow: slabRowFor(CIRSOC_SLAB_ROW), footingRow: footingRowFor({ ...CIRSOC_ONE_WAY, anchorage: CIRSOC_FOOTING_ANCHORAGE }), slabPlan: CIRSOC_SLAB_PLAN, bends: CIRSOC_BENDS, coverTable: { mainBarMm: mainBarCoverMm }, swayFloor: true };
 
 /** The cracked section and Bischoff's effective inertia, which every code's deflection reads through here. */
 const MECHANICS: DeflectionMechanics = { crackedInertia, effectiveInertia };

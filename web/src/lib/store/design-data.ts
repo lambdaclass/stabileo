@@ -5,7 +5,7 @@
  */
 import { modelStore } from './model.svelte';
 import { verificationStore } from './verification.svelte';
-import { DERIVED_DESIGN_KEYS, defaultDesignData, migrateDesignData, type DesignKind, type ProjectDesignData, type StoredDesignData } from '../model/design-data';
+import { defaultDesignData, migrateDesignData, type DesignKind, type ProjectDesignData, type StoredDesignData } from '../model/design-data';
 import { bump, emptyRevisions } from '../codes/revisions';
 
 /** The design data in force: the project's, or the defaults where it states none. */
@@ -23,9 +23,7 @@ export function setDesignData(next: StoredDesignData | null): void {
 }
 
 export function patchDesignData(patch: Partial<StoredDesignData>): void {
-  const next: Record<string, unknown> = { ...storedDesignData(), ...patch };
-  for (const k of DERIVED_DESIGN_KEYS) delete next[k];
-  setDesignData(next as StoredDesignData);
+  setDesignData({ ...storedDesignData(), ...patch });
 }
 
 /**
@@ -33,7 +31,7 @@ export function patchDesignData(patch: Partial<StoredDesignData>): void {
  * stairs, the post-tensioning, the fire settings, the particular elements). Undone like any other
  * change, but the design the rest of the project holds stays: no cover, steel or code moved.
  */
-export function patchOwnDesignData(patch: Partial<Pick<ProjectDesignData, 'specialFloors' | 'stairs' | 'postTension' | 'fire' | 'specialElements' | 'foreignCodes' | 'budget' | 'federation' | 'architecture' | 'site' | 'frameToleranceMm' | 'rcSheets'>>): void {
+export function patchOwnDesignData(patch: Partial<Pick<ProjectDesignData, 'specialFloors' | 'stairs' | 'postTension' | 'fire' | 'specialElements' | 'foreignCodes' | 'budget' | 'federation' | 'architecture' | 'site' | 'steelSheets' | 'frameToleranceMm' | 'rcSheets'>>): void {
   modelStore.setDesignData({ ...storedDesignData(), ...patch });
 }
 

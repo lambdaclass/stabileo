@@ -13,6 +13,7 @@ use common::*;
 use dedaliano_engine::certify::bundle::{export_linear_bundle_3d, from_dyadic, to_dyadic, LinearBundle};
 use dedaliano_engine::certify::combination_bundle::{export_combination_bundle_2d, export_combination_bundle_3d, CombinationBundle};
 use dedaliano_engine::certify::exact::{qr, Q};
+use dedaliano_engine::certify::pdelta_bundle::{export_pdelta_bundle_2d, export_pdelta_bundle_3d, PDeltaBundle};
 use dedaliano_engine::certify::plastic_bundle::{export_plastic_bundle_2d, export_plastic_bundle_3d, parse_q, qs, PlasticBundle};
 use dedaliano_engine::certify::provenance::{canonical_json, sha256_hex, Provenance};
 use dedaliano_engine::solver::load_cases::{CombinationDef, LoadCase, LoadCase3D, MultiCaseInput, MultiCaseInput3D};
@@ -416,6 +417,114 @@ fn export_combination_bundles() {
 
     let input = multi_case_3d();
     export_combo(&dir, "combo-3d-building", &input, export_combination_bundle_3d(&input).unwrap());
+}
+
+// ───────────────────────────── P-Delta (second-order) ─────────────────────────────
+
+fn write_pdelta(dir: &Path, name: &str, b: &PDeltaBundle) {
+    std::fs::write(dir.join(format!("{name}.json")), b.to_json()).unwrap();
+}
+
+fn write_tampered_pdelta(dir: &Path, name: &str, b: &PDeltaBundle) {
+    let radius = from_dyadic(b.radius).unwrap();
+    let beta = from_dyadic(b.beta).unwrap();
+    let mu = from_dyadic(b.mu).unwrap();
+
+    // 1. Radius shrunk 1024×: fails Kantorovich ball condition η μ + β r² ≤ μ r.
+    let mut t = b.clone();
+    t.radius = to_dyadic(radius / 1024.0).unwrap();
+    write_pdelta(dir, &format!("{name}.tampered-radius"), &t);
+
+    // 2. Candidate ũ shifted by 100·r on largest free DOF: fails Newton-step residual.
+    let mut t = b.clone();
+    let u_free: Vec<f64> = b.u[..b.n_free].iter().map(|&d| from_dyadic(d).unwrap()).collect();
+    let k = (0..u_free.len()).max_by(|&i, &j| u_free[i].abs().total_cmp(&u_free[j].abs())).unwrap();
+    let shift = (100.0 * radius).max(1e-6);
+    t.u[k] = to_dyadic(u_free[k] + shift).unwrap();
+    write_pdelta(dir, &format!("{name}.tampered-u"), &t);
+
+    // 3. μ inflated 4×: fails sym(J) Gram/Gershgorin coercivity.
+    let mut t = b.clone();
+    t.mu = to_dyadic(4.0 * mu).unwrap();
+    write_pdelta(dir, &format!("{name}.tampered-mu"), &t);
+
+    // 4. β shrunk 1024×: fails nodal quadratic weight sum bound.
+    if beta > 0.0 {
+        let mut t = b.clone();
+        t.beta = to_dyadic(beta / 1024.0).unwrap();
+        write_pdelta(dir, &format!("{name}.tampered-beta"), &t);
+    }
+
+    // 5. Stability margin inflated above μ_A: fails margin + β r ≤ μ_A.
+    if let Some(st) = &b.stability {
+        let mut t = b.clone();
+        let mu_a = from_dyadic(st.mu_a).unwrap();
+        t.stability.as_mut().unwrap().margin = to_dyadic(2.0 * mu_a).unwrap();
+        write_pdelta(dir, &format!("{name}.tampered-margin"), &t);
+    }
+}
+
+fn export_pdelta<T: Serialize>(dir: &Path, name: &str, input: &T, b: PDeltaBundle, with_wronghash: bool) {
+    let json = b.to_json();
+    let mut back = PDeltaBundle::from_json(&json).unwrap();
+    back.info = b.info.clone();
+    assert_eq!(back, b, "{name}: JSON round trip");
+    assert!(b.stability.is_some(), "{name}: expected certified stability margin");
+    eprintln!(
+        "{name}: nFree={}/{} terms={} μ={:.3e} β={:.3e} r={:.3e} rel={:.2e} margin={:?} {} bytes",
+        b.n_free,
+        b.n_total,
+        b.terms.len(),
+        b.info.mu,
+        b.info.beta,
+        b.info.radius,
+        b.info.rel_bound,
+        b.info.stability_margin,
+        json.len()
+    );
+    std::fs::write(dir.join(format!("{name}.json")), json).unwrap();
+    let prov = b.provenance.as_ref().expect("provenance");
+    write_input(dir, name, input, prov);
+    write_tampered_pdelta(dir, name, &b);
+    if with_wronghash {
+        let mut w = b.clone();
+        w.provenance = Some(wrong_hash(prov));
+        write_pdelta(dir, &format!("{name}.wronghash"), &w);
+    }
+}
+
+/// 2D sway portal frame with gravity + lateral loads for nonlinear P-Delta bundle export.
+fn pdelta_portal_2d() -> SolverInput {
+    let nodes = vec![(1, 0.0, 0.0), (2, 0.0, 4.0), (3, 6.0, 4.0), (4, 6.0, 0.0)];
+    let elems = vec![
+        (1, "frame", 1, 2, 1, 1, false, false),
+        (2, "frame", 2, 3, 1, 1, false, false),
+        (3, "frame", 3, 4, 1, 1, false, false),
+    ];
+    let loads = vec![
+        SolverLoad::Nodal(SolverNodalLoad { node_id: 2, fx: 25.0, fz: -400.0, my: 0.0 }),
+        SolverLoad::Nodal(SolverNodalLoad { node_id: 3, fx: 0.0, fz: -400.0, my: 0.0 }),
+    ];
+    make_input(
+        nodes,
+        vec![(1, E, 0.3)],
+        vec![(1, 0.01, 1.0e-4)],
+        elems,
+        vec![(1, 1, "fixed"), (2, 4, "fixed")],
+        loads,
+    )
+}
+
+#[test]
+fn export_pdelta_bundles() {
+    let dir = out_dir();
+    let input_2d = pdelta_portal_2d();
+    let b2 = export_pdelta_bundle_2d(&input_2d, 50, 1e-12).unwrap_or_else(|e| panic!("pdelta-2d-portal: {e}"));
+    export_pdelta(&dir, "pdelta-2d-portal", &input_2d, b2, true);
+
+    let input_3d = load("ex-3d-portal-frame");
+    let b3 = export_pdelta_bundle_3d(&input_3d, 50, 1e-12).unwrap_or_else(|e| panic!("pdelta-3d-portal: {e}"));
+    export_pdelta(&dir, "pdelta-3d-portal", &input_3d, b3, false);
 }
 
 

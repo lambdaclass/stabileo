@@ -6,7 +6,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { rulesFor } from '../codes';
-import { strapAt } from '../footing-strap';
+import { foundationRowsSteps } from '../../store/rc-sheets-footings';
+import { stripStrapPull } from '../footing-group-straps';
+import { strapAt, strapDemand } from '../footing-strap';
 import { strapForces } from '../../engine/foundation/strap-footing';
 import { makeFmt } from '../format';
 import type { FootingContext, FootingDemand, FootingEdge } from '../footing-types';
@@ -29,11 +31,11 @@ function demand(edge: FootingEdge, over: Partial<FootingDemand> = {}): FootingDe
 }
 
 describe('the statics of a strap beam', () => {
-  it('V = (P1·e + |w|)/(L − e), the relief (P1·e − |w|)/(L − e) and M = P1·e + |w|', () => {
+  it('reduces the eccentric moment by the signed column shift', () => {
     const s = strapForces(600, [0.65], [30], [5]);
-    expect(s.force[0]).toBeCloseTo((600 * 0.65 + 30) / 4.35, 9);
+    expect(s.force[0]).toBeCloseTo((600 * 0.65 - 30) / 4.35, 9);
     expect(s.relief[0]).toBeCloseTo((600 * 0.65 - 30) / 4.35, 9);
-    expect(s.moment[0]).toBeCloseTo(600 * 0.65 + 30, 9);
+    expect(s.moment[0]).toBeCloseTo(600 * 0.65 - 30, 9);
   });
 
   it('hogs the beam to P1·e over the footing and back to nothing at the partner', () => {
@@ -41,7 +43,7 @@ describe('the statics of a strap beam', () => {
     expect(strapAt(840, 0, 0.65, 5, 0.65).m).toBeCloseTo(-840 * 0.65, 9);
     expect(strapAt(840, 0, 0.65, 5, 5).m).toBeCloseTo(0, 9);
     expect(strapAt(840, 0, 0.65, 5, 2.825).m).toBeCloseTo(-(840 * 0.65 / 4.35) * (5 - 2.825), 9);
-    expect(strapAt(840, 20, 0.65, 5, 3).v).toBeCloseTo((840 * 0.65 + 20) / 4.35, 9);
+    expect(strapAt(840, 20, 0.65, 5, 3).v).toBeCloseTo((840 * 0.65 - 20) / 4.35, 9);
   });
 });
 
@@ -81,14 +83,18 @@ describe('a footing at a property line with a strap beam', () => {
 
 describe('a corner footing', () => {
   it('with two straps: square, centred under P + Vx + Vy, both ways reinforced', () => {
-    const r = footingRow(demand({ anchor: [-1, -1], source: 'lines', balance: 'strap', partners: [partner('x', 5), { ...partner('y', 4), key: 'footing:n3', name: 'C3' }] }), ctx, undefined, fmt);
+    const corner = demand({ anchor: [-1, -1], source: 'lines', balance: 'strap', partners: [partner('x', 5), { ...partner('y', 4), key: 'footing:n3', name: 'C3' }] });
+    const inadequate = footingRow(corner, ctx, undefined, fmt);
+    expect(inadequate.status).toBe('fail');
+    const r = footingRow({ ...corner, soil: { ...corner.soil!, allowable: 300 } }, ctx, undefined, fmt);
     expect(r.B).toBeCloseTo(r.L, 6);
     expect(r.ex).toBeCloseTo(r.B / 2 - 0.15, 6);
     expect(r.ey).toBeCloseTo(r.L / 2 - 0.15, 6);
     const [sx, sy] = r.edge!.straps;
-    expect(sx!.V).toBeCloseTo(840 * r.ex / (5 - r.ex), 6);
-    expect(sy!.V).toBeCloseTo(840 * r.ey / (4 - r.ey), 6);
-    const R1 = 600 + 600 * r.ex / (5 - r.ex) + 600 * r.ey / (4 - r.ey);
+    const share = 1 - r.ex / 5 - r.ey / 4;
+    expect(sx!.V).toBeCloseTo(840 / share * r.ex / 5, 6);
+    expect(sy!.V).toBeCloseTo(840 / share * r.ey / 4, 6);
+    const R1 = 600 / share;
     expect(r.bearing!.qMean).toBeCloseTo((R1 + 25 * r.h * r.B * r.L) / (r.B * r.L), 6);
     expect(r.bearing!.qMax).toBeCloseTo(r.bearing!.qMean, 6);
     expect(r.x!.carried).toBeUndefined();
@@ -206,4 +212,73 @@ describe('the footing a strap runs to (GA §12)', () => {
     expect(v.ok).toBe(false);
     expect(v.capacity).toBe('—');
   });
+});
+
+it.each([25, -25, 50, 75, 0])('known wrong result: #2670 the footing and its partner share one signed transfer for w=%s', w => {
+  const P = 100, L = 5.5, e = 0.5;
+  const { force, relief } = strapForces(P, [e], [w], [L]);
+  expect(force[0]).toBe(relief[0]);
+  expect((P + force[0]!) * e - relief[0]! * L).toBeCloseTo(w, 10);
+  expect(strapAt(P, w, e, L, 0).m).toBeCloseTo(w, 10);
+  expect(strapAt(P, w, e, L, e).m).toBeCloseTo(w - P * e, 10);
+  expect(strapAt(P, w, e, L, L).m).toBe(0);
+});
+
+it('known wrong result: #2670 two straps act through the same bearing resultant', () => {
+  const P = 100, e = [0.5, 0.25], L = [5.5, 4.25], w = [25, -10];
+  const transfers = strapForces(P, e, w, L);
+  const R = P + transfers.force.reduce((sum, force) => sum + force, 0);
+  for (const [i, arm] of L.entries()) expect(R * e[i]! - transfers.relief[i]! * arm).toBeCloseTo(w[i]!, 10);
+});
+
+it.each([false, true])('known wrong result: #2670 the foundation design applies the opposite transfer to the partner in either row order (%s)', reversed => {
+  const edge = demand({ anchor: [-1, 0], source: 'lines', balance: 'strap', partners: [partner('x', 5)] });
+  const interior: FootingDemand = { ...edge, key: 'footing:n2', name: 'C2', nodeId: 2, at: { x: 5, y: 0, z: 0 }, edge: undefined };
+  const rows = foundationRowsSteps(reversed ? [interior, edge] : [edge, interior], {
+    rules: rulesFor('cirsoc201-2025'), adopted: {}, sizing: 'full', columns: [], fmt, redo() {},
+    system: 'footings', solutions: {}, matShare: 1, founding: -1,
+  });
+  let next = rows.next();
+  while (!next.done) next = rows.next();
+  const holder = next.value.find(r => r.key === edge.key)!;
+  const receiving = next.value.find(r => r.key === interior.key)!;
+  const s = holder.edge!.straps[0]!;
+  expect(s.pull).toBeGreaterThan(0);
+  expect(receiving.demand.service!.N + s.R1).toBeCloseTo(edge.service!.N + interior.service!.N, 9);
+  expect(receiving.demand.combos[0]!.N).toBeCloseTo(interior.combos[0]!.N - s.V, 9);
+});
+
+it.each([-1, 1] as const)('known wrong result: #2670 the strip uses the moment toward its partner on side %s', side => {
+  const column = demand({ anchor: [side, 0], source: 'lines', balance: 'strap', partners: [partner('x', 5.5)] });
+  const p = { demand: column, x: side * 0.5, y: 0 };
+  const action = { ...column.combos[0]!, N: 100, My: -side * 25 };
+  const s = stripStrapPull(p, action, 'x', 0)!;
+  expect(s.V).toBeCloseTo(5, 10);
+  expect(s.relief).toBe(s.V);
+  expect(s.M).toBeCloseTo(25, 10);
+});
+
+it.each([0.59, 0.60, 0.61])('known wrong result: #2670 a grouped strip requires the same minimum arm at length %s', L => {
+  const column = demand({ anchor: [-1, 0], source: 'lines', balance: 'strap', partners: [partner('x', L)] });
+  const solve = () => stripStrapPull({ demand: column, x: -0.5, y: 0 }, column.combos[0]!, 'x', 0);
+  if (L > 0.60) expect(solve()!.V).toBeCloseTo(840 * 0.5 / (L - 0.5), 9);
+  else expect(solve).toThrow('footing.run.strapGeometry');
+});
+
+it.each([0.49, 0.5, 0.51])('known wrong result: #2670 two straps need a positive bearing share at offset %s', e => {
+  const solve = () => strapForces(100, [e, e], [0, 0], [1, 1]);
+  if (e < 0.5) expect(solve().force[0]).toBeCloseTo(100 / (1 - 2 * e) * e, 9);
+  else expect(solve).toThrow('footing.run.strapGeometry');
+});
+
+it.each([false, true])('known wrong result: #2670 reversed transfer designs the sagging face with beam order %s', reversed => {
+  const d = demand({ anchor: [-1, 0], source: 'lines', balance: 'strap', partners: [partner('x', 5.5)] });
+  const action = { ...d.combos[0]!, N: 100, My: 100 };
+  const beam = strapDemand({ key: 's', name: 's', L: 5.5, b: 0.3, h: 0.5, halves: [0, 0],
+    loads: [{ demand: { ...d, combos: [action] }, lever: 0, along: 0.5, u: 1, axis: 'x', L: 5.5, reversed }] });
+  expect(beam.combos[0]!.mPos).toBeCloseTo(100, 9);
+  expect(beam.combos[0]!.mNeg).toBe(0);
+  expect(beam.vu.value).toBeCloseTo(10, 9);
+  const column = beam.env!.find(row => row.x === (reversed ? 5.5 : 0))!;
+  expect(column.pos).toBeCloseTo(100, 9);
 });

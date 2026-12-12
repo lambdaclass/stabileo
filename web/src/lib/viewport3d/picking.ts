@@ -2,6 +2,7 @@
 import { shellOfMemberHit } from './shell-members';
 import * as THREE from 'three';
 import { findUserData } from '../three/selection-helpers';
+import { underPlanFloor } from './plan-cut';
 import { planeNormal, type WorkingPlane3D } from '../geometry/coordinate-system';
 
 // ─── 2D segment intersection (Crossing select) ──────────────────
@@ -81,6 +82,11 @@ export function getGroundIntersection(
  * For the batched types we dereference hit.instanceId via indexToId.
  */
 export function resolveHitUserData(hit: THREE.Intersection): { type: string; id: number } | null {
+  const r = resolveHit(hit);
+  return underPlanFloor(r) ? null : r;
+}
+
+function resolveHit(hit: THREE.Intersection): { type: string; id: number } | null {
   const ud = findUserData(hit.object);
   if (ud?.type === 'nodeBatch') {
     if (hit.instanceId === undefined) return null;
@@ -166,4 +172,10 @@ export function worldPerPixel(camera: THREE.Camera, point: THREE.Vector3, height
   const c = camera as THREE.PerspectiveCamera;
   const d = c.position.distanceTo(point);
   return (2 * d * Math.tan((c.fov * Math.PI) / 360)) / Math.max(heightPx, 1);
+}
+
+/** Whether `o` and every parent of it are drawn: a ray meets hidden objects as well. */
+export function shownInScene(o: THREE.Object3D | null): boolean {
+  for (let x = o; x; x = x.parent) if (!x.visible) return false;
+  return true;
 }

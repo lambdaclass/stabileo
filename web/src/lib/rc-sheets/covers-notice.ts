@@ -2,7 +2,9 @@
  * What the sheets say about covers under CIRSOC 201-2025 Table 20.5.1.3.1: where each value comes
  * from, the table's arithmetic for it, and what the one action changes, in words.
  */
-import { DESIGN_KINDS, largestBar, minimumCoverFor, withCirsocCovers, type DesignKind, type ProjectDesignData, type StoredDesignData } from '../model/design-data';
+import { scaleMetres } from './format';
+import { foundationBaseCover } from '../codes/cirsoc201/cover';
+import { DESIGN_KINDS, coversUnderMinimum, sheetLargestBar, tableCoverFor, withCirsocCovers, type DesignKind, type ProjectDesignData, type StoredDesignData } from '../model/design-data';
 
 /** The covers the program stored in every project before it kept only what someone stated, m. */
 export const OLD_DEFAULT_COVER = 0.025;
@@ -29,21 +31,20 @@ export function coverOrigin(stored: Pick<StoredDesignData, 'covers'>, kind: Desi
 type MainBarMm = (dbMm: number, control: boolean) => number;
 
 function ruleOf(d: ProjectDesignData, kind: DesignKind, mainBarMm: MainBarMm): CoverRule {
-  const control = d.executionControl !== false, add = control ? 0 : 5, dbAdd = control ? 5 : 10, db = largestBar(d, kind);
-  if (kind === 'footing') return { kind: 'ground' };
+  const control = d.executionControl !== false, add = control ? 0 : 5, dbAdd = control ? 5 : 10, db = sheetLargestBar(d, kind);
+  if (foundationBaseCover(kind, d.exposure[kind])) return { kind: 'ground' };
   if (d.exposure[kind] !== 'interior') return { kind: 'exposed' };
   if (kind === 'slab' || kind === 'wall') return { kind: 'mesh', db, base: 25 + add, dbAdd };
   const need = mainBarMm(db, control);
   return need - d.stirrupDiaMm >= 25 + add ? { kind: 'main', stirrup: d.stirrupDiaMm, db, base: control ? 35 : 40, dbAdd, need } : { kind: 'stirrup' };
 }
 
-const mm = (m: number) => Math.round(m * 1000);
+const mm = (m: number) => scaleMetres(m, 3);
 
 /** The kinds under the table, with where their cover comes from and why the table asks more. */
 export function coverShortfalls(d: ProjectDesignData, stored: Pick<StoredDesignData, 'covers'>, mainBarMm: MainBarMm): CoverShortfall[] {
-  const table = withCirsocCovers(d).covers;
-  return DESIGN_KINDS.map((kind) => ({ kind, cover: d.covers[kind], minimum: minimumCoverFor(d, kind) }))
-    .filter((x) => x.cover < x.minimum - 1e-9)
+  const table = withCirsocCovers(d, tableCoverFor).covers;
+  return coversUnderMinimum(d, tableCoverFor)
     .map((x) => ({ kind: x.kind, cover: mm(x.cover), minimum: mm(x.minimum), target: mm(table[x.kind]), origin: coverOrigin(stored, x.kind), rule: ruleOf(d, x.kind, mainBarMm) }));
 }
 
@@ -56,13 +57,15 @@ export interface CoverWords {
   locale: string;
 }
 
+const dimension = (w: CoverWords, value: number) => new Intl.NumberFormat(w.locale, { useGrouping: false, maximumSignificantDigits: 21 }).format(value);
+
 const kindName = (w: CoverWords, k: DesignKind) => w.t(`designData.kind.${k}`);
 
 /** One kind's line: its value and origin, and the table's arithmetic against it. */
 export function shortfallText(s: CoverShortfall, w: CoverWords): string {
-  const base = { kind: kindName(w, s.kind), cover: s.cover, min: s.minimum, origin: w.t(`rcSheets.coversNotice.origin.${s.origin}`) };
+  const base = { kind: kindName(w, s.kind), cover: dimension(w, s.cover), min: dimension(w, s.minimum), origin: w.t(`rcSheets.coversNotice.origin.${s.origin}`) };
   const r = s.rule;
-  if (r.kind === 'main') return w.tp('rcSheets.coversNotice.main', { ...base, base: r.base, dbAdd: r.dbAdd, db: r.db, stirrup: r.stirrup, have: s.cover + r.stirrup, need: r.need });
+  if (r.kind === 'main') return w.tp('rcSheets.coversNotice.main', { ...base, base: r.base, dbAdd: r.dbAdd, db: r.db, stirrup: r.stirrup, have: dimension(w, s.cover + r.stirrup), need: r.need });
   if (r.kind === 'mesh') return w.tp('rcSheets.coversNotice.mesh', { ...base, base: r.base, dbAdd: r.dbAdd, db: r.db });
   return w.tp(`rcSheets.coversNotice.${r.kind}`, base);
 }
@@ -86,7 +89,7 @@ export function coversNotice(list: readonly CoverShortfall[], w: CoverWords): { 
   return {
     items: list.map((s) => shortfallText(s, w)),
     consequence: w.tpn('rcSheets.coversNotice.consequence', list.length),
-    change: w.tp('rcSheets.coversNotice.change', { changes: new Intl.ListFormat(w.locale, { type: 'conjunction' }).format(changes.map((c) => w.tp('rcSheets.coversNotice.changeItem', { kinds: kindsList(w, c.kinds), from: c.from, to: c.to }))) }),
+    change: w.tp('rcSheets.coversNotice.change', { changes: new Intl.ListFormat(w.locale, { type: 'conjunction' }).format(changes.map((c) => w.tp('rcSheets.coversNotice.changeItem', { kinds: kindsList(w, c.kinds), from: dimension(w, c.from), to: dimension(w, c.to) }))) }),
     undo: w.t('rcSheets.coversNotice.undo'),
     button: coversButton(list, w),
   };
@@ -96,11 +99,11 @@ export function coversNotice(list: readonly CoverShortfall[], w: CoverWords): { 
 export function coversButton(list: readonly CoverShortfall[], w: CoverWords): string {
   const by = new Map<number, DesignKind[]>();
   for (const s of list) by.set(s.target, [...(by.get(s.target) ?? []), s.kind]);
-  const targets = [...by].map(([to, kinds]) => w.tp('rcSheets.coversNotice.buttonItem', { to, kinds: kindsList(w, kinds) })).join(', ');
+  const targets = [...by].map(([to, kinds]) => w.tp('rcSheets.coversNotice.buttonItem', { to: dimension(w, to), kinds: kindsList(w, kinds) })).join(', ');
   return w.tp('rcSheets.coversNotice.button', { targets });
 }
 
 /** The line under a row's failing main-bar cover: its kind's value, origin and the table's minimum. */
 export function coverCheckText(s: CoverShortfall, w: CoverWords): string {
-  return w.tp('rcSheets.coversNotice.check', { kind: w.inSentence(kindName(w, s.kind)), cover: s.cover, origin: w.t(`rcSheets.coversNotice.origin.${s.origin}`), min: s.minimum, to: s.target });
+  return w.tp('rcSheets.coversNotice.check', { kind: w.inSentence(kindName(w, s.kind)), cover: dimension(w, s.cover), origin: w.t(`rcSheets.coversNotice.origin.${s.origin}`), min: dimension(w, s.minimum), to: dimension(w, s.target) });
 }

@@ -13,7 +13,7 @@
   const line = (x: LeftOut) => x.reason === 'notPhysical'
     ? tpn(`rcSheets.leftOut.notPhysical.${x.kind === 'shell' ? 'shells' : 'bars'}`, x.members)
     : x.reason === 'torsion'
-      ? tp('rcSheets.leftOut.torsion', { name: x.name ?? '', level: x.level ?? '—', tu: fmt(x.tu ?? 0, 1), limit: fmt(x.limit ?? 0, 1) })
+      ? tp(x.limit === undefined ? 'rcSheets.leftOut.torsionUnchecked' : 'rcSheets.leftOut.torsion', { name: x.name ?? '', level: x.level ?? '—', tu: fmt(x.tu ?? 0, 1), limit: fmt(x.limit ?? 0, 1) })
       : x.reason === 'fcAssumed'
         ? tp('rcSheets.leftOut.fcAssumed', { name: x.name ?? '', level: x.level ?? '—', fc: fmt(x.fc ?? 0, 0) })
         : tp(`rcSheets.leftOut.${x.reason}`, { name: x.name ?? '', level: x.level ?? '—', kind: t(`rcSheets.leftOut.kindName.${['beam', 'column', 'brace', 'slab', 'wall'].includes(x.kind ?? '') ? x.kind : 'other'}`) });

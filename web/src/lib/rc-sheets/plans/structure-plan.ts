@@ -40,7 +40,8 @@ export function structurePlanPrimitives(plan: StructurePlan, c: PlanCtx): Primit
     }
   }
   const name = (n: string) => (plan.level ? n.replace(` · ${plan.level}`, '') : n);
-  const text = (it: PlanItem) => (it.kind === 'wall' ? `${name(it.name)} · e=${cm(c.fmt, it.thickness)}` : `${name(it.name)} · ${it.bars}`);
+  const own = (it: PlanItem) => (it.kind === 'wall' ? `${name(it.name)} · e=${cm(c.fmt, it.thickness)}` : it.bars ? `${name(it.name)} · ${it.bars}` : name(it.name));
+  const text = (it: PlanItem) => (it.notVerified ? `${own(it)} · ${c.tr('rcSheets.fig.unverified')}` : own(it));
   const h = (TEXT_MM * s) / K, r = (BUBBLE_MM * s) / K;
   const places = placeStructureLabels(plan.items, text, { char: 0.6 * h, height: h, gap: (1.2 * s) / K }, {
     lines: plan.axes.map((a) => [a.a, a.b] as [Pt, Pt]),

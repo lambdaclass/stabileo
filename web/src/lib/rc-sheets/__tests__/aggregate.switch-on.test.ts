@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { defaultDesignData, migrateDesignData, migrateStoredDesignData } from '../../model/design-data';
-import { minClearSpacing, setBeamAggregate } from '../bars';
+import { beamFaceWithBars, minClearSpacing, setBeamAggregate } from '../bars';
 import { columnLayout, rowClear } from '../column-layout';
 import { columnRow, type ColumnDemand } from '../column-row';
 import { minClear } from '../ec2/basis';
@@ -51,7 +51,38 @@ describe('the largest aggregate of the design data', () => {
     expect(minClear(16, 32)).toBeCloseTo(0.037, 12);
     const ec2 = rulesFor('en1992-1-1').columnRow;
     const dense = { ...a, nx: 6, ny: 6 };
-    expect(ok(ec2(col, { ...ctx, aggregate: 16 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(true);
+    const cage = { ...col, b: 0.455, h: 0.455 };
+    const hookClearance = (side: number) => {
+      const corner = side / 2 - 0.046 - 0.008 * (1 - Math.SQRT1_2);
+      const heldX = -corner + 2 * corner / 7, heldY = side / 2 - 0.054;
+      return Math.abs(heldX + heldY - Math.SQRT2 * 0.020) / Math.SQRT2 - 0.012;
+    };
+    expect(hookClearance(0.4)).toBeLessThan(-0.005);
+    expect(ok(ec2(col, { ...ctx, aggregate: 16 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(false);
+    expect(hookClearance(0.455)).toBeGreaterThan(0);
+    expect(ok(ec2(cage, { ...ctx, aggregate: 16 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(true);
+    expect(ok(ec2(cage, { ...ctx, aggregate: 32 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(false);
     expect(ok(ec2(col, { ...ctx, aggregate: 32 }, dense, fmt), 'rcSheets.v.colSpacing')).toBe(false);
   });
+});
+
+it('known wrong result: #2670 all five beam bars and four aggregate gaps must fit one layer', () => {
+  const select = (inner: number) => beamFaceWithBars(15, 5, inner + 0.05 + 0.016, 0.025, 8, [20]);
+  setBeamAggregate(16);
+  expect(select(0.234)).toEqual([{ count: 5, dia: 20 }]);
+  setBeamAggregate(32);
+  expect(select(0.234)).toBeNull();
+  const exact = 5 * 0.02 + 4 * (4 / 3) * 0.032;
+  expect(select(exact - 0.001)).toBeNull();
+  expect(select(exact)).toEqual([{ count: 5, dia: 20 }]);
+});
+
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 %s reports the measured spacing of an adopted but unloaded column', code => {
+  const a = { corner: 20, nx: 0, dx: 20, ny: 0, dy: 20, tieDia: 10, tieSpacing: 0.15 };
+  const ctx = {mat: {fc: 25, fy: 420}, cover: 0.03, tieDia: 10, diameters: [20]};
+  const row = rulesFor(code).columnRow(col, ctx, a, fmt);
+  expect(row.verifications.find(v => v.label.endsWith('colSpacing'))?.ok).toBe(true);
+  expect(row.status).toBe('fail');
+  const empty = rulesFor(code).columnRow(col, ctx, undefined, fmt);
+  expect(empty.verifications.some(v => v.label.endsWith('colSpacing'))).toBe(false);
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { wideBeamShear } from '../demands';
+import type { AnalysisResults3D } from '../../engine/types-3d';
+import { columnDemands, wallDemands, wideBeamShear } from '../demands';
 
 describe('a slab on posts in one-way shear', () => {
   it('averages the shear across a cut by the width each element covers, not by how many there are', () => {
@@ -52,4 +53,43 @@ describe('a beam over a wall', () => {
     const along = { ...input([1, 2]), shells: { nodes, quads: new Map([quad(1, [4, 7, 2, 1]), quad(2, [7, 5, 3, 2])]) } };
     expect(beamDemands(along as never).map((d) => d.length)).toEqual([8]);
   });
+});
+
+describe('wall sheet cut at the base', () => {
+  it.each([4, 2, 3])('integrates a three-metre base with a %s m head', (head) => {
+    const points = [[0, 0], [3, 0], [head, 3], [0, 3]];
+    const nodes = new Map(points.map(([x, z], i) => [i + 1, { id: i + 1, x: x!, y: 0, z: z! }]));
+    for (const cells of [[[1, 2, 3, 4]], [[1, 2, 3], [3, 4, 1]]]) {
+      const shells = cells.map((ns, i) => ({ id: i + 20, nodes: ns, thickness: 0.2 }));
+      const triangles = cells.length === 2;
+      const map = new Map(shells.map(s => [s.id, s]));
+      const ids = shells.map(s => s.id);
+      const stresses = shells.map(s => ({ elementId: s.id, sigmaXx: -1000, sigmaYy: -1000, tauXy: 0, mx: 0, my: 0, mxy: 0 }));
+      const result = { [triangles ? 'plateStresses' : 'quadStresses']: stresses } as unknown as AnalysisResults3D;
+      const [wall] = wallDemands({
+        nodes, elements: new Map(), sections: new Map(), supportNodes: new Set([1, 2]),
+        shells: { nodes, [triangles ? 'plates' : 'quads']: map }, sets: [{ name: 'U', result }],
+        groups: [{ id: 1, name: 'W', kind: 'wall', elements: [], plates: triangles ? ids : [], quads: triangles ? [] : ids }],
+      });
+      expect(wall?.combos[0]?.pu).toBeCloseTo(600, 9);
+      expect(wall?.combos[0]?.mu).toBeCloseTo(0, 9);
+      expect(wall?.combos[0]?.global?.my).toBeCloseTo(-900, 9);
+      expect(wall?.length).toBe(3);
+      expect(wall?.baseElements).toBe(1);
+    }
+  });
+});
+
+it('known wrong result: #2670 the seismic axial range includes a loaded middle column segment', () => {
+  const nodes = new Map([0, 1, 2, 3].map(id => [id, { id, x: 0, y: 0, z: id }]));
+  const elements = new Map([1, 2, 3].map(id => [id, { id, nodeI: id - 1, nodeJ: id, sectionId: 1 }]));
+  const elementForces = [30, 100, 50].map((p, i) => ({
+    elementId: i + 1, length: 1, nStart: -p, nEnd: -p,
+    vyStart: 0, vyEnd: 0, vzStart: 0, vzEnd: 0, mxStart: 0, mxEnd: 0,
+    myStart: 0, myEnd: 0, mzStart: 0, mzEnd: 0,
+  }));
+  const [row] = columnDemands({ nodes, elements, sections: new Map([[1, { id: 1, b: 0.5, h: 0.5 }]]),
+    supportNodes: new Set([0]), shells: { nodes }, groups: [{ id: 1, name: 'C1', kind: 'column', elements: [1, 2, 3], quads: [], plates: [] }],
+    sets: [{ name: 'E1', result: { elementForces } as AnalysisResults3D }] });
+  expect(row?.cases[0]).toMatchObject({ puMin: 30, pu: 50, axialRange: { min: 30, max: 100 } });
 });

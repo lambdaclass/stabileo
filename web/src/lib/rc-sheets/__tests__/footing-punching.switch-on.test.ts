@@ -69,9 +69,10 @@ describe('punching in a footing, by hand', () => {
     expect(designPunchingFix(centred(1000), s, true)).toBeUndefined();
   });
 
-  it('a corner column at two edges: two sides at d/2, stirrup lines only inside the plan', () => {
+  it('known wrong result: #2670 a corner column at two edges: two sides at d/2, stirrup lines only inside the plan', () => {
     const plan = { B: 6, L: 6, xc: 2.8, yc: 2.8, b: 0.4, h: 0.4 };
     const lines = cageLegs(plan, 0.5, 0.05, { dia: 12, spacing: 0.25, first: 0.125, lines: 2, legs: 8 });
+    expect(lines.map(l => l.length)).toEqual([8, 8]);
     for (const l of lines) for (const p of l) { expect(Math.abs(p.x)).toBeLessThanOrEqual(3 - 0.1 + 1e-9); expect(Math.abs(p.y)).toBeLessThanOrEqual(3 - 0.1 + 1e-9); }
     for (const p of lines[0]!) expect(p.x < 2.6 - 0.1 || p.y < 2.6 - 0.1).toBe(true);
   });

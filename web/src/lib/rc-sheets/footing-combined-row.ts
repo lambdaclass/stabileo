@@ -1,13 +1,12 @@
 import type { Fmt } from './format';
-import { foundingOf, MIN_D, pedestalOf, pedestalSectionOf, spacingClause, type FootingRowCode } from './footing-design';
+import { foundingOf, MIN_D, pedestalOf, rowDowels, pedestalSectionOf, spacingClause, type FootingRowCode } from './footing-design';
 import { meshText } from './footing-mesh';
+import { punchSectionLine } from './footing-punching-row';
 import { soilChecks, upliftChecks } from './footing-needs';
 import { analyseCombined, proposeCombined, type CombinedAnalysis } from './footing-combined';
-import { check, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
+import { check, governingOf, ratioOf, type CheckLine, type RowStatus, type Step, type StepGroup } from './types';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingRow } from './footing-types';
 
-type DowelReading = { count: number; dia: number; ldc: number; ldh: number; available: number; lap: number; tension: boolean; above: number; offset: number } | null | undefined;
-const rowDowels = (d: DowelReading) => (d ? { count: d.count, dia: d.dia, ldc: Math.max(d.ldc, d.ldh), available: d.available, lap: d.lap, tension: d.tension, above: d.above, offset: d.offset } : null);
 
 function verifications(d: FootingDemand, r: CombinedAnalysis, a: FootingAdopted, code: FootingRowCode, fmt: Fmt, needs?: number): CheckLine[] {
   const out: CheckLine[] = [];
@@ -29,8 +28,11 @@ function verifications(d: FootingDemand, r: CombinedAnalysis, a: FootingAdopted,
     out.push(check(`rcSheets.v.footSpacing${k.dir.toUpperCase()}`, m.spacing <= r.sMax + 1e-9, { clause: spacingClause(r.sMax, a.h), demand: cm(m.spacing), capacity: `≤ ${cm(r.sMax)}` }));
     out.push(check(`rcSheets.v.footAnchor${k.dir.toUpperCase()}`, k.anchorage.ok, { clause: `§13.2.8, ${k.anchorage.hooked ? code.anchorage?.clause.hooked ?? '' : code.anchorage?.clause.straight ?? ''}`, demand: `${k.anchorage.hooked ? 'ldh' : 'ld'} ${cm(k.anchorage.ld)}`, capacity: cm(k.anchorage.available) }));
   }
+  if (a.top) out.push(check('rcSheets.v.footSpacingTop', a.top.spacing <= r.sMax + 1e-9, { clause: spacingClause(r.sMax, a.h), demand: cm(a.top.spacing), capacity: `≤ ${cm(r.sMax)}` }));
   out.push(check(`rcSheets.v.footShear${X}`, L.vu <= L.phiVc + 1e-6, { clause: `§13.2.7.2, ${code.oneWayClause}`, demand: kn(L.vu), capacity: kn(L.phiVc), ratio: ratioOf(L.vu, L.phiVc) }));
+  if (d.carriedHeld) out.push(check('rcSheets.u.footCarriedLine', false, { demand: d.carried?.name ?? '', capacity: '—' }));
   out.push(...upliftChecks(r.uplift, fmt));
+  r.punching.forEach((p, i) => out.push(...punchSectionLine(p, r.cols[i]!.demand.name)));
   r.punching.forEach((p, i) => out.push(check('rcSheets.v.footPunching', p.utilization <= 1 + 1e-6, { clause: `§22.6, §13.2.6.2(b) · ${r.cols[i]!.demand.name}`, demand: `${fmt(p.vu, 3)} MPa`, capacity: `${fmt(p.phiVc, 3)} MPa`, ratio: p.utilization })));
   const dMin = Math.min(r.layers.dx, r.layers.dy);
   out.push(check('rcSheets.v.footMinD', dMin >= MIN_D - 1e-9, { clause: '§13.3.1.2', demand: cm(dMin), capacity: `≥ ${cm(MIN_D)}` }));
@@ -75,6 +77,11 @@ function steps(d: FootingDemand, r: CombinedAnalysis, a: FootingAdopted, code: F
   ];
 }
 
+function punchingSummary(all: CombinedAnalysis['punching']): FootingRow['punching'] {
+  const p = all.reduce<CombinedAnalysis['punching'][number] | null>((w, x) => (!w || !(x.utilization <= w.utilization) ? x : w), null);
+  return p ? { vu: p.vu, phiVc: p.phiVc, utilization: p.utilization, bo: p.bo, position: p.position as 'interior' } : null;
+}
+
 /** A combined footing's row: its two columns on one base, the line between them read as a beam and the bands under each across it. */
 export function combinedRow(d: FootingDemand, c: FootingContext, adopted: FootingAdopted | undefined, fmt: Fmt, code: FootingRowCode): FootingRow | null {
   const m = d.footing && d.footing.B > 0 ? d.footing : undefined;
@@ -87,7 +94,7 @@ export function combinedRow(d: FootingDemand, c: FootingContext, adopted: Footin
   const r = analyseCombined(d, c, a, code);
   const v = verifications(d, r, a, code, fmt, adopted ? undefined : prop?.needs);
   const status: RowStatus = v.every((l) => l.ok) ? 'ok' : 'fail';
-  const ratios = [r.along.mu / Math.max(r.along.phiMn, 1e-9), r.top.mu / Math.max(r.top.phiMn, 1e-9), ratioOf(r.along.vu, r.along.phiVc), ...r.bands.map((k) => ratioOf(k.mu, k.phiMn)), ...r.punching.map((p) => p.utilization), r.bearing?.use ?? 0];
+  const ratios = [r.along.mu / Math.max(r.along.phiMn, 1e-9), r.top.mu / Math.max(r.top.phiMn, 1e-9), ratioOf(r.along.vu, r.along.phiVc), ...r.bands.flatMap((k) => [ratioOf(k.mu, k.phiMn), ratioOf(k.vu, k.phiVc)]), ...r.punching.map((p) => p.utilization), r.bearing?.use ?? 0];
   const x = r.along.dir === 'x' ? r.along : r.across, y = r.along.dir === 'y' ? r.along : r.across;
   const name = `${d.name} + ${d.carried!.name}`;
   return {
@@ -96,10 +103,10 @@ export function combinedRow(d: FootingDemand, c: FootingContext, adopted: Footin
     sizing: { mode: c.sizing, reached: prop?.reached ?? false, from: prop ? 'loads' : 'model', ...(prop?.needs !== undefined && !adopted ? { needs: prop.needs } : {}) },
     bearing: r.bearing ? { qMax: r.bearing.qMax, qMin: r.bearing.qMin, qMean: r.bearing.qMean, contact: r.bearing.contact, allowable: r.bearing.allowable, edgeFactor: r.bearing.edgeFactor, weight: r.bearing.weight, ex: r.bearing.ex, ey: r.bearing.ey, overturns: r.bearing.overturns, ok: r.bearing.ok, utilization: r.bearing.use } : null,
     layers: r.layers, x, y,
-    punching: r.punching[0] ? { vu: r.punching[0].vu, phiVc: r.punching[0].phiVc, utilization: Math.max(...r.punching.map((p) => p.utilization)), bo: r.punching[0].bo, position: r.punching[0].position as 'interior' } : null,
+    punching: punchingSummary(r.punching),
     dowels: rowDowels(r.dowels[0]),
     secondDowels: rowDowels(r.dowels[1]),
-    utilization: Math.max(0, ...ratios.filter(Number.isFinite)), verifications: v,
+    utilization: governingOf(ratios), verifications: v,
     combos: { headers: ['N', 'Mx', 'My', 'qu,max'], rows: r.combos.map((k) => ({ combo: k.combo, values: [fmt(k.N, 1), fmt(k.mx, 1), fmt(k.my, 1), fmt(k.qMax, 0)], ratio: k.ratio, ok: k.ratio <= 1 + 1e-6 })) },
     status, generous: false,
     steps: steps(d, r, a, code, fmt, prop ? prop.reached : null),

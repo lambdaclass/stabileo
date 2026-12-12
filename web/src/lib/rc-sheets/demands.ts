@@ -1,16 +1,18 @@
+import { computeDiagram3D } from '../engine/diagrams-3d';
 import { buildCriticalStations, extractForcesAtStation, type StationForces } from '../engine/station-forces';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel } from '../engine/shell-results';
 import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
 import type { SlabBeside } from '../engine/design/beam-flange';
-import { wallBaseResultants } from './wall-design';
+import { wallBaseEdges, wallBaseResultants } from './wall-design';
+import { joinedIntervals, lintelCut, lintelOf, openingBoxes, pierCuts, pierHeight } from './wall-openings';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
 import type { BeamComboForces, BeamDemand, BeamEnd, SectionEnv, SupportPost } from './beam-row';
 import type { ColumnCase, ColumnDemand, ColumnSway } from './column-row';
-import type { StoreyStability } from '../engine/design/sway';
+import type { StoreyStability, StoreyCaseStability } from '../engine/design/sway';
 import type { SlabComboForces, SlabDemand, SlabFace } from './slab-row';
-import type { WallComboForces, WallDemand } from './wall-row';
+import type { LintelCombo, WallComboForces, WallDemand } from './wall-row';
 import type { PunchingDemand } from './punching-row';
 import type { SlabJointForce } from './slab-punching';
 import type { Signed } from './types';
@@ -21,13 +23,23 @@ import { memberReferenceLine } from '../engine/member-offsets';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 
 type Pt = { id: number; x: number; y: number; z?: number };
-type El = { id: number; nodeI: number; nodeJ: number; sectionId: number; type?: string; rollAngle?: number; offset?: import('../model/element-3d-metadata').MemberOffset };
+export type El = { id: number; nodeI: number; nodeJ: number; sectionId: number; type?: string; rollAngle?: number; offset?: import('../model/element-3d-metadata').MemberOffset; slabRib?: number };
+
+export interface SheetStoreyStability extends StoreyStability {
+  byCombo: Map<string, StoreyCaseStability>;
+}
 
 export interface DemandGroup {
   id: number; name: string; kind: string;
   /** A slab whose sloped shells the stairs design, never the slab panels: declared a stair, or recognized rather than declared a slab. */
   stair?: boolean;
   level?: string;
+  /** The physical element's typology (`TYPOLOGIES`), which says how it is built. */
+  typology?: string;
+  /** A slab's openings in plan, each its outline, m. */
+  holes?: ReadonlyArray<ReadonlyArray<{ x: number; y: number }>>;
+  /** A wall storey's doors and windows, along it from its start and up from its base, m. */
+  openings?: ReadonlyArray<{ offset: number; width: number; sill: number; height: number }>;
   elements: number[]; quads: number[]; plates: number[];
 }
 
@@ -62,11 +74,11 @@ export interface DemandInput {
   /** Moments at the support faces and shear and torsion at d from them, instead of at the axes. */
   faces?: boolean;
   /** A column element's storey as read for sway. */
-  storeyOf?: (elementId: number) => StoreyStability | undefined;
+  storeyOf?: (elementId: number) => SheetStoreyStability | undefined;
   /** Half the support's extent along the beam at an element's end, m. */
   faceOffset?: (elementId: number, end: 'i' | 'j') => number;
   /** The slab beside a beam element as flange sides, none where it has no slab; given only when beams are designed with the slab as a compression flange (Table 6.3.2.1), and undefined for a beam left out of it. */
-  flangeSides?: (elementId: number) => readonly FlangeSide[] | undefined;
+  flangeSides?: (elementId: number) => readonly FlangeSide[] | 'unknown' | undefined;
   /** On how many sides a beam element has slab. */
   slabSides?: (elementId: number) => number;
   /** The slabs beside a beam element, for its drawing (`beamSlabsBeside`). */
@@ -86,19 +98,20 @@ function direction(m: DemandInput, e: El): [number, number, number] {
   const l = Math.hypot(...v) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 }
+const FRAMED_SQUARE = 1e-3;
 const isVertical = (m: DemandInput, e: El) => Math.abs(direction(m, e)[2]) > VERTICAL;
-const lengthOf = (m: DemandInput, e: El) => {
+export const lengthOf = (m: DemandInput, e: El) => {
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
   return a && b ? Math.hypot(b.x - a.x, b.y - a.y, zOf(b) - zOf(a)) : 0;
 };
 
-function incidence(m: DemandInput): Map<number, El[]> {
+export function incidence(m: DemandInput): Map<number, El[]> {
   const out = new Map<number, El[]>();
   for (const e of m.elements.values()) for (const n of [e.nodeI, e.nodeJ]) { const l = out.get(n); if (l) l.push(e); else out.set(n, [e]); }
   return out;
 }
 
-function chain(m: DemandInput, ids: readonly number[]): Array<{ e: El; forward: boolean }> | null {
+export function chain(m: DemandInput, ids: readonly number[]): Array<{ e: El; forward: boolean }> | null {
   const els = ids.map((id) => m.elements.get(id)).filter((e): e is El => !!e);
   if (!els.length) return null;
   const deg = new Map<number, number>();
@@ -167,14 +180,24 @@ export function designStations(ef: ElementForces3D): number[] {
   }
 }
 
-function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet): Station[] {
+type Reading = (m: DemandInput, e: El, f: StationForces) => StationForces;
+
+export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading = unrolled): Station[] {
   const by = forcesOf(set);
   const out: Station[] = [];
   let offset = 0;
   for (const { e, forward } of run) {
     const L = lengthOf(m, e);
     const ef: ElementForces3D | undefined = by.get(e.id);
-    if (ef) for (const t of designStations(ef)) out.push({ x: offset + (forward ? t : 1 - t) * L, s: unrolled(m, e, extractForcesAtStation(ef, t)) });
+    if (ef) for (const t of designStations(ef)) {
+      const x = offset + (forward ? t : 1 - t) * L;
+      const left = read(m, e, extractForcesAtStation(ef, t));
+      out.push({ x, s: left });
+      if (t < 1) {
+        const right = read(m, e, extractForcesAtStation(ef, { t, right: true }));
+        if (right.n !== left.n || right.my !== left.my || right.mz !== left.mz || right.vz !== left.vz || right.vy !== left.vy || right.torsion !== left.torsion) out.push({ x, s: right });
+      }
+    }
     offset += L;
   }
   return out;
@@ -192,7 +215,24 @@ function pointLoadsAlong(m: DemandInput, run: ReadonlyArray<{ e: El; forward: bo
     }
     offset += L;
   }
+  offset = 0;
+  run.slice(0, -1).forEach((left, i) => {
+    offset += lengthOf(m, left.e);
+    const right = run[i + 1]!;
+    if (m.sets.some((set) => shearJumps(forcesOf(set), left, right))) out.push(offset);
+  });
   return out;
+}
+
+function shearJumps(by: Map<number, ElementForces3D>, left: { e: El; forward: boolean }, right: { e: El; forward: boolean }): boolean {
+  const a = by.get(left.e.id), b = by.get(right.e.id);
+  if (!a || !b) return false;
+  const fa = extractForcesAtStation(a, left.forward ? 1 : 0), fb = extractForcesAtStation(b, right.forward ? 0 : 1);
+  const sa = left.forward ? 1 : -1, sb = right.forward ? 1 : -1;
+  return (['vy', 'vz'] as const).some((k) => {
+    const va = sa * fa[k], vb = sb * fb[k];
+    return Math.abs(va - vb) > 1e-6 * Math.max(1, Math.abs(va), Math.abs(vb));
+  });
 }
 
 /** The least width and depth among a run's pieces: a piece of smaller section is checked with no more than it has. Null where one has no rectangle. */
@@ -204,13 +244,41 @@ function smallestSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: nu
 
 /** A member's forces in the frame of its roll turned back by half a turn when it is past a quarter: rolled 180° its local y and z point the other way, and its sagging would read as hogging. */
 function unrolled(m: DemandInput, e: El, f: StationForces): StationForces {
-  const r = ((((e.rollAngle ?? 0) + (m.sections.get(e.sectionId)?.rotation ?? 0)) % 360) + 360) % 360;
+  const r = (((memberRoll(e, m.sections) % 360) + 360) % 360);
   return r >= 135 && r < 315 ? { ...f, vy: -f.vy, vz: -f.vz, my: -f.my, mz: -f.mz } : f;
 }
 
-const upright = (e: El) => { const r = ((((e.rollAngle ?? 0) % 180) + 180) % 180); return r < 5 || r > 175; };
+const halfTurn = (m: DemandInput, e: El) => (((memberRoll(e, m.sections) % 180) + 180) % 180);
+const quarterOf = (m: DemandInput, e: El): 'upright' | 'turned' | null => {
+  const r = halfTurn(m, e);
+  return r < 5 || r > 175 ? 'upright' : Math.abs(r - 90) < 5 ? 'turned' : null;
+};
 
-function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number): StationForces | undefined {
+export function bending(m: DemandInput, e: El, f: StationForces): StationForces {
+  const g = unrolled(m, e, f);
+  return quarterOf(m, e) === 'turned' ? { ...g, my: g.mz, mz: g.my, vz: g.vy, vy: g.vz } : g;
+}
+
+function bendingSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: number; h: number } | null {
+  const secs = run.map(({ e }) => {
+    const s = m.sections.get(e.sectionId);
+    if (!s?.b || !s?.h) return null;
+    return quarterOf(m, e) === 'turned' ? { b: s.h, h: s.b } : { b: s.b, h: s.h };
+  });
+  if (!secs.every((x) => x)) return null;
+  return { b: Math.min(...secs.map((x) => x!.b)), h: Math.min(...secs.map((x) => x!.h)) };
+}
+
+function spanStations(L: number, extra: readonly number[]): number[] {
+  const byKey = new Map<number, number>();
+  for (const x of [...extra, ...Array.from({ length: 33 }, (_, i) => (i / 32) * L)]) {
+    const at = Math.min(L, Math.max(0, x)), key = Math.round(at * 1e4);
+    if (!byKey.has(key)) byKey.set(key, at);
+  }
+  return [...byKey.values()].sort((p, q) => p - q);
+}
+
+function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number, read: Reading = unrolled): StationForces | undefined {
   const by = forcesOf(set);
   let offset = 0;
   for (const { e, forward } of run) {
@@ -219,7 +287,7 @@ function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: 
       const ef = by.get(e.id);
       if (!ef || L <= 0) return undefined;
       const local = Math.min(1, Math.max(0, (x - offset) / L));
-      const f = unrolled(m, e, extractForcesAtStation(ef, forward ? local : 1 - local));
+      const f = read(m, e, extractForcesAtStation(ef, forward ? local : 1 - local));
       // Along the line read backwards a member's shear changes sign; its bending moment does not.
       return forward ? f : { ...f, vy: -f.vy, vz: -f.vz };
     }
@@ -230,9 +298,13 @@ function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: 
 
 const emptySection = (x: number): SectionEnv => ({ x, pos: { value: 0 }, neg: { value: 0 }, nPos: 0, nNeg: 0 });
 
+const axialAtZero = (value: number, m: number, n: number, kept: number, sign: 1 | -1) => !(value > 0) && Math.abs(m) <= 1e-9 && sign * n > Math.max(0, sign * kept);
+
 function take(env: SectionEnv, m: number, n: number, combo: string): void {
   if (m > env.pos.value) { env.pos = { value: m, source: { combo, x: env.x } }; env.nPos = n; }
+  else if (axialAtZero(env.pos.value, m, n, env.nPos, -1)) env.nPos = n;
   if (-m > env.neg.value) { env.neg = { value: -m, source: { combo, x: env.x } }; env.nNeg = n; }
+  else if (axialAtZero(env.neg.value, m, n, env.nNeg, 1)) env.nNeg = n;
 }
 
 /** A span modelled with a T section: its web, and the flange its section draws. */
@@ -242,11 +314,11 @@ function teeOf(m: DemandInput, span: ReadonlyArray<{ e: El }>): { bw: number; bf
   return { bw: Math.min(...secs.map((x) => x!.tw!)), bf: Math.min(...secs.map((x) => x!.b!)), hf: Math.min(...secs.map((x) => x!.tf!)) };
 }
 
-/** Whether a span carries a concentrated load: a beam framing in or a post standing on one of its inner nodes. */
+/** Whether a span carries a concentrated load: a beam framing in or a post standing on one of its inner nodes; a slab's ribs bring the slab's load, spread along it. */
 function carriesPoint(inc: Map<number, El[]>, span: ReadonlyArray<{ e: El; forward: boolean }>): boolean {
   const mine = new Set(span.map(({ e }) => e.id));
   const inner = span.slice(1).map(({ e, forward }) => (forward ? e.nodeI : e.nodeJ));
-  return inner.some((n) => (inc.get(n) ?? []).some((o) => !mine.has(o.id)));
+  return inner.some((n) => (inc.get(n) ?? []).some((o) => !mine.has(o.id) && o.slabRib === undefined));
 }
 
 /**
@@ -254,17 +326,21 @@ function carriesPoint(inc: Map<number, El[]>, span: ReadonlyArray<{ e: El; forwa
  * beside it, or from its own T section's flange cut to that width; reduced 40 % where the span
  * carries a concentrated load (FIUBA §8.10, p. 52).
  */
-function flangeOf(m: DemandInput, inc: Map<number, El[]>, span: Array<{ e: El; forward: boolean }>, bw: number, ln: number, tee: { bf: number; hf: number } | null): BeamDemand['flange'] | null {
+function flangeOf(m: DemandInput, inc: Map<number, El[]>, span: Array<{ e: El; forward: boolean }>, bw: number, ln: number, tee: { bf: number; hf: number } | null): BeamDemand['flange'] | 'unknown' | null {
   const asked = span.map(({ e }) => m.flangeSides?.(e.id)).filter((x) => x !== undefined);
   if (!asked.length) return null;
-  const sides = asked.find((x) => x.length);
-  const slab = sides ? effectiveFlange(bw, ln, [...sides]) : null;
-  const own = tee ? effectiveFlange(bw, ln, [{ hf: tee.hf, clear: Infinity }, { hf: tee.hf, clear: Infinity }]) : null;
-  const f = tee && own ? { bf: Math.min(tee.bf, own.bf), hf: tee.hf, kind: 'T' as const } : slab;
+  if (!tee && asked.includes('unknown')) return 'unknown';
+  const known = asked.filter((x): x is readonly FlangeSide[] => x !== 'unknown');
+  const each = known.length === asked.length && known.every((x) => x.length) ? known.map((x) => ({ sides: [...x], width: effectiveFlange(bw, ln, [...x]) })) : [];
+  const narrow = each.length && each.every((x) => x.width) ? each.reduce((w, x) => (x.width!.bf < w.width!.bf ? x : w)) : null;
+  const slab = narrow ? { ...narrow.width!, hf: Math.min(...each.map((x) => x.width!.hf)), sides: narrow.sides } : null;
+  const ownSides = tee ? [{ hf: tee.hf, clear: Infinity }, { hf: tee.hf, clear: Infinity }] : [];
+  const own = tee ? effectiveFlange(bw, ln, ownSides) : null;
+  const f = tee && own ? { bf: Math.min(tee.bf, own.bf), hf: tee.hf, kind: 'T' as const, sides: ownSides } : slab;
   if (!f || f.bf <= bw + 1e-6) return null;
   const point = carriesPoint(inc, span);
   const bf = point ? Math.max(bw, bw + 0.6 * (f.bf - bw)) : f.bf;
-  return { bf: Math.round(bf * 1e6) / 1e6, hf: f.hf, kind: f.kind, ...(point ? { reduced: true as const } : {}), ...(tee ? { own: true as const, ...(slab ? { twice: true as const } : {}) } : {}) };
+  return { bf: Math.round(bf * 1e6) / 1e6, hf: f.hf, kind: f.kind, sides: f.sides, ...(point ? { reduced: true as const } : {}), ...(tee ? { own: true as const, ...(slab ? { twice: true as const } : {}) } : {}) };
 }
 
 /** The nodes of vertical shells (walls), each with the walls through it: thickness, m, and horizontal direction in plan. */
@@ -334,19 +410,21 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
     });
     spans.forEach((span, k) => {
       const first = span[0]!.e;
-      const sec = smallestSection(m, span);
+      const sec = bendingSection(m, span);
       if (!sec) return;
-      const turned = !upright(first) && Math.abs((((first.rollAngle ?? 0) % 180) + 180) % 180 - 90) < 5;
+      const quarters = span.map(({ e }) => quarterOf(m, e));
+      const turned = quarters.includes('turned');
+      const oblique = span.filter((_, i) => quarters[i] === null).map(({ e }) => `e${e.id}`);
       const tee = turned ? null : teeOf(m, span);
-      const flex: 'my' | 'mz' = turned ? 'mz' : 'my';
-      const shear: 'vz' | 'vy' = turned ? 'vy' : 'vz';
+      const flex = 'my' as const, shear = 'vz' as const;
       const L = span.reduce((s, r) => s + lengthOf(m, r.e), 0);
-      const stations = m.sets.map((set) => runStations(m, span, set));
-      const faceI = m.faces && m.faceOffset ? Math.min(L / 3, m.faceOffset(first.id, span[0]!.forward ? 'i' : 'j')) : 0;
+      const stations = m.sets.map((set) => runStations(m, span, set, bending));
       const lastEl = span[span.length - 1]!;
-      const faceJ = m.faces && m.faceOffset ? Math.min(L / 3, m.faceOffset(lastEl.e.id, lastEl.forward ? 'j' : 'i')) : 0;
+      const clearI = m.faceOffset ? Math.min(L / 3, m.faceOffset(first.id, span[0]!.forward ? 'i' : 'j')) : 0;
+      const clearJ = m.faceOffset ? Math.min(L / 3, m.faceOffset(lastEl.e.id, lastEl.forward ? 'j' : 'i')) : 0;
+      const faceI = m.faces ? clearI : 0, faceJ = m.faces ? clearJ : 0;
       const x0 = faceI, x1 = L - faceJ;
-      const dv = 0.9 * (turned ? sec.b : sec.h);
+      const dv = 0.9 * sec.h;
       const startNode = span[0]!.forward ? first.nodeI : first.nodeJ, endNode = lastEl.forward ? lastEl.e.nodeJ : lastEl.e.nodeI;
       const endS = endOf(m, inc, mine, startNode, m.faceOffset?.(first.id, span[0]!.forward ? 'i' : 'j') ?? 0, wallAcross(m, walls, startNode, first));
       const endE = endOf(m, inc, mine, endNode, m.faceOffset?.(lastEl.e.id, lastEl.forward ? 'j' : 'i') ?? 0, wallAcross(m, walls, endNode, lastEl.e));
@@ -359,18 +437,18 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
       const start = emptySection(x0), mid = emptySection(xStar), end = emptySection(x1);
       let negAny: Signed = { value: 0 }, nNegAny = 0, vu: Signed = { value: 0 }, nV = 0, tu: Signed = { value: 0 };
       const combos: BeamComboForces[] = [];
-      const xs = [...new Set([...Array.from({ length: 33 }, (_, i) => (i / 32) * L), x0, x1, xStar].map((x) => Math.round(x * 1e4) / 1e4))].sort((p, q) => p - q);
+      const xs = spanStations(L, [x0, x1, xStar]);
       const env = xs.map((x) => ({ x, pos: 0, neg: 0, v: 0, vPos: 0, vNeg: 0, t: 0, nPos: 0, nNeg: 0, nV: 0 }));
       const missing: string[] = [];
       m.sets.forEach((set, i) => {
         const list = stations[i]!;
         const by = forcesOf(set);
         if (!list.length || span.some(({ e }) => !by.has(e.id))) { missing.push(set.name); return; }
-        const at = (x: number) => forcesAt(m, span, set, x)!;
+        const at = (x: number) => forcesAt(m, span, set, x, bending)!;
         xs.forEach((x, k) => {
           const f = at(x), e = env[k]!;
-          if (f[flex] > e.pos) { e.pos = f[flex]; e.nPos = -f.n; }
-          if (-f[flex] > e.neg) { e.neg = -f[flex]; e.nNeg = -f.n; }
+          if (f[flex] > e.pos || axialAtZero(e.pos, f[flex], -f.n, e.nPos, -1)) { e.pos = Math.max(0, f[flex]); e.nPos = -f.n; }
+          if (-f[flex] > e.neg || axialAtZero(e.neg, f[flex], -f.n, e.nNeg, 1)) { e.neg = Math.max(0, -f[flex]); e.nNeg = -f.n; }
           if (Math.abs(f[shear]) > e.v) { e.v = Math.abs(f[shear]); e.nV = -f.n; }
           e.vPos = Math.max(e.vPos, f[shear]); e.vNeg = Math.max(e.vNeg, -f[shear]); e.t = Math.max(e.t, Math.abs(f.torsion));
         });
@@ -391,11 +469,14 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
           t = Math.max(t, Math.abs(s.torsion));
           if (Math.abs(s.torsion) > tu.value) tu = { value: Math.abs(s.torsion), source: { combo: set.name, x } };
         }
-        combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
+        const actions = [...list, ...extra, { x: x0, s: s0 }, { x: xStar, s: sm }, { x: x1, s: s1 }]
+          .filter(p => p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9)
+          .map(({ x, s }) => ({ x, m: s[flex], n: -s.n, v: Math.abs(s[shear]), t: Math.abs(s.torsion), shear: x >= v0 - 1e-9 && x <= v1 + 1e-9 }));
+        combos.push({ combo: set.name, stations: actions, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
       });
       out.push({
-        key: `beam:${g.id}:${k}`, name: spans.length > 1 ? `${g.name}-${k + 1}` : g.name, level: g.level,
-        length: L, b: turned ? sec.h : tee ? tee.bw : sec.b, h: turned ? sec.b : sec.h,
+        memberKeys: span.map(({ e }) => `e${e.id}`), key: `beam:${g.id}:${k}`, name: spans.length > 1 ? `${g.name}-${k + 1}` : g.name, level: g.level,
+        length: L, b: tee ? tee.bw : sec.b, h: sec.h,
         start, span: mid, end, negAny, nNegAny, vu, nAtV: nV, tu, combos,
         faces: m.faces ? { start: faceI, end: faceJ, shearAt: dv } : undefined,
         ...(m.faceOffset ? { supportHalf: { start: m.faceOffset(first.id, span[0]!.forward ? 'i' : 'j'), end: m.faceOffset(lastEl.e.id, lastEl.forward ? 'j' : 'i') } } : {}),
@@ -404,9 +485,10 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         ...((ps, pe) => (ps || pe ? { posts: { ...(ps ? { start: ps } : {}), ...(pe ? { end: pe } : {}) } } : {}))(postAt(m, inc, mine, startNode, named), postAt(m, inc, mine, endNode, named)),
         ...(m.slabSides ? { perimeter: span.some(({ e }) => m.slabSides!(e.id) < 2) } : {}),
         env,
-        ...((fl) => (fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, x1 - x0, tee) : null),
+        ...((fl) => (fl === 'unknown' ? { flangeUnknown: true as const } : fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, L - clearI - clearJ, tee) : null),
         ...((sl) => (sl ? { slabs: sl } : {}))(slabsAlong(m, span)),
         ...(missing.length ? { missing } : {}),
+        ...(oblique.length ? { oblique } : {}),
       });
     });
   }
@@ -478,7 +560,7 @@ function axesOf(m: DemandInput, e: El): { ex: V3; ey: V3; ez: V3 } | null {
   if (own) return own;
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
   if (!a || !b) return null;
-  try { return computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: zOf(a) }, { id: b.id, x: b.x, y: b.y, z: zOf(b) }, undefined, e.rollAngle); } catch { return null; }
+  try { return computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: zOf(a) }, { id: b.id, x: b.x, y: b.y, z: zOf(b) }, undefined, memberRoll(e, m.sections)); } catch { return null; }
 }
 
 /**
@@ -490,6 +572,14 @@ function cutOf(f: StationForces, ax: { ex: V3; ey: V3; ez: V3 }, s: 1 | -1): Cut
   const F = [0, 1, 2].map((k) => s * (-f.n * ax.ex[k]! + f.vy * ax.ey[k]! + f.vz * ax.ez[k]!));
   const H = [0, 1].map((k) => s * (f.torsion * ax.ex[k]! + f.my * ax.ey[k]! + f.mz * ax.ez[k]!));
   return { n: F[2]!, mx: H[0]!, my: H[1]!, vx: F[0]!, vy: F[1]! };
+}
+
+type MomentPair = Pick<StationForces, 'n' | 'my' | 'mz'>;
+const covers = (a: MomentPair, x: MomentPair) => Math.abs(a.my) >= Math.abs(x.my) - 1e-6 && Math.abs(a.mz) >= Math.abs(x.mz) - 1e-6;
+
+export function uncoveredPairs<T extends MomentPair>(ends: readonly MomentPair[], stations: readonly T[]): T[] {
+  const open = stations.filter((x) => !ends.some((e) => covers(e, x)));
+  return open.filter((x, i) => !open.some((o, j) => j !== i && covers(o, x) && (!covers(x, o) || j < i)));
 }
 
 export function columnDemands(m: DemandInput): ColumnDemand[] {
@@ -540,12 +630,14 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
         let vx = 0, vy = 0, tu = 0;
         const stations = runStations(m, st, set);
         for (const { s } of stations) { vx = Math.max(vx, Math.abs(s.vz)); vy = Math.max(vy, Math.abs(s.vy)); tu = Math.max(tu, Math.abs(s.torsion)); }
-        const ends = { mx: Math.max(Math.abs(t.my), Math.abs(b.my)), my: Math.max(Math.abs(t.mz), Math.abs(b.mz)) };
-        const peak = (k: 'my' | 'mz') => stations.reduce<Station | undefined>((w, x) => (!w || Math.abs(x.s[k]) > Math.abs(w.s[k]) ? x : w), undefined);
-        const inner = [peak('my'), peak('mz')].filter((x): x is Station => !!x && (Math.abs(x.s.my) > ends.mx + 1e-6 || Math.abs(x.s.mz) > ends.my + 1e-6))
-          .map((x) => ({ pu: -x.s.n, mx: x.s.my, my: x.s.mz }));
+        const inner = uncoveredPairs([b, t], stations.map(({ s }) => s)).map((s) => ({ pu: -s.n, mx: s.my, my: s.mz }));
+        const axialDiagrams = st.map(({ e }) => computeDiagram3D(by.get(e.id)!, 'axial'));
+        const axialRange = {
+          min: Math.min(...axialDiagrams.map(d => -d.maxValue)),
+          max: Math.max(...axialDiagrams.map(d => d.extrema === 'bounded' ? Math.abs(d.maxAbsValue) : -d.minValue)),
+        };
         cases.push({
-          combo: set.name, pu: Math.max(-b.n, -t.n), puMin: Math.min(-b.n, -t.n),
+          combo: set.name, puTop: -t.n, puBottom: -b.n, pu: Math.max(-b.n, -t.n), puMin: Math.min(-b.n, -t.n), axialRange,
           ...(deadPu.length && set.deadFactors?.length === deadPu.length ? { puD: Math.max(0, deadPu.reduce((sum, p, i) => sum + set.deadFactors![i]! * p, 0)) } : {}),
           mxTop: t.my, mxBot: b.my, myTop: t.mz, myBot: b.mz, vx, vy, tu,
           ...(axes ? { base: cutOf(b, axes, bottom.forward ? 1 : -1) } : {}),
@@ -559,7 +651,7 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
         byCombo: Object.fromEntries([...storey.byCombo].map(([name, r]) => [name, { Q: r.Q, sumPu: r.sumPu, sumPc: r.sumPc }])),
       } : undefined;
       out.push({
-        key: `column:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(m.nodes.get(nBot))) : g.level,
+        memberKeys: st.map(({ e }) => `e${e.id}`), key: `column:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(m.nodes.get(nBot))) : g.level,
         b: sec.b, h: sec.h, length: L, lu, psiTop, psiBot, cases, nodes: { bottom: nBot, top: nTop }, joints: { bottom: jb.depth, top: jt.depth, bottomRise: jb.rise, topRise: jt.rise }, ...((sh) => (sh ? { shift: sh } : {}))(columnShiftOf(m, bottom.e, nBot)),
         ...(axes && pBot ? { plan: { x: pBot.x, y: pBot.y, z: zOf(pBot), ey: [axes.ey[0], axes.ey[1]] as [number, number], ez: [axes.ez[0], axes.ez[1]] as [number, number] } } : {}),
         ...(sway ? { sway } : {}),
@@ -622,18 +714,28 @@ export function wideBeamShear(rows: ReadonlyArray<{ key: string; q: readonly num
  * punching or to the beam–column joint, not to one-way shear. Footprints b along X, h along Y.
  */
 export function shellsNearColumns(m: Pick<DemandInput, 'elements' | 'nodes' | 'sections'>, boxes: ReadonlyMap<string, { x0: number; x1: number; y0: number; y1: number }>, ext: { x0: number; x1: number; y0: number; y1: number; z: number }, d: number): Set<string> {
-  const feet: Array<{ x0: number; x1: number; y0: number; y1: number }> = [];
+  const feet = [];
   for (const e of m.elements.values()) {
-    if (!isVertical(m as DemandInput, e)) continue;
-    const sec = m.sections.get(e.sectionId), b = sec?.b ?? 0.3, h = sec?.h ?? 0.3;
-    for (const n of [e.nodeI, e.nodeJ]) {
-      const p = m.nodes.get(n);
-      if (!p || Math.abs(zOf(p) - ext.z) > 0.05 || p.x < ext.x0 - b || p.x > ext.x1 + b || p.y < ext.y0 - h || p.y > ext.y1 + h) continue;
-      feet.push({ x0: p.x - b / 2 - d, x1: p.x + b / 2 + d, y0: p.y - h / 2 - d, y1: p.y + h / 2 + d });
+    const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ), sec = m.sections.get(e.sectionId);
+    if (!a || !b || !sec?.b || !sec.h || (sec.shape && sec.shape !== 'rect')) continue;
+    const line = memberReferenceLine(e, a, b, m.sections);
+    if (Math.hypot(line.i.x - line.j.x, line.i.y - line.j.y) > 1e-9 || Math.abs(line.i.z - line.j.z) < 1e-9) continue;
+    const angle = memberRoll(e, m.sections) * Math.PI / 180;
+    for (const p of [line.i, line.j]) {
+      if (Math.abs(p.z - ext.z) <= 0.05) feet.push({ p, c: Math.cos(angle), s: Math.sin(angle), x: sec.b / 2 + d, y: sec.h / 2 + d });
     }
   }
   const out = new Set<string>();
-  for (const [k, q] of boxes) if (feet.some((f) => q.x0 < f.x1 - 1e-9 && q.x1 > f.x0 + 1e-9 && q.y0 < f.y1 - 1e-9 && q.y1 > f.y0 + 1e-9)) out.add(k);
+  for (const [key, box] of boxes) {
+    const x = (box.x0 + box.x1) / 2, y = (box.y0 + box.y1) / 2;
+    const hx = (box.x1 - box.x0) / 2, hy = (box.y1 - box.y0) / 2;
+    if (feet.some(f => {
+      const dx = x - f.p.x, dy = y - f.p.y;
+      const maxX = Math.abs(dx * f.c + dy * f.s) + hx * Math.abs(f.c) + hy * Math.abs(f.s);
+      const maxY = Math.abs(dy * f.c - dx * f.s) + hx * Math.abs(f.s) + hy * Math.abs(f.c);
+      return maxX < f.x - 1e-9 && maxY < f.y - 1e-9;
+    })) out.add(key);
+  }
   return out;
 }
 
@@ -699,6 +801,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
     if (!horizontal && (g.kind !== 'slab' || g.stair)) continue;
     const h = thickness(g);
     if (!h) continue;
+    const ribbed = g.typology === 'joist' || g.typology === 'waffle';
     const posts = slabPosts(m, keys, h);
     const boxOf = new Map([...keys].map((k) => {
       const pts = (k[0] === 'q' ? quadNodes(Number(k.slice(1))) : plateNodes(Number(k.slice(1)))).map((n) => m.nodes.get(n)).filter((p): p is Pt => !!p);
@@ -718,6 +821,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
     const combos: SlabComboForces[] = [];
     const missing: string[] = [];
     const field = new Map<string, NonNullable<SlabDemand['topField']>[number]>();
+    const moments: Record<string, readonly [number, number, number]> = {};
     for (const set of m.sets) {
       const c: SlabComboForces = { combo: set.name, bottomX: 0, bottomY: 0, topX: 0, topY: 0, qx: 0, qy: 0 };
       const shears: Array<{ key: string; q: readonly number[] }> = [];
@@ -729,6 +833,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
         read.add(key);
         const k = flipOf.get(key) ?? 1;
         const mo = row.global.moment;
+        if (m.sets.length === 1) moments[key] = [k * mo.xx, k * mo.yy, k * mo.xy];
         const wa = woodArmer(k * mo.xx, k * mo.yy, k * mo.xy);
         for (const f of SLAB_FACE_KEYS) c[f] = Math.max(c[f], wa[f]);
         if (wa.topX > 1e-6 || wa.topY > 1e-6) tops.push({ key, topX: wa.topX, topY: wa.topY });
@@ -741,7 +846,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
         c.qx = wide?.qx ?? (shears.length ? along('x', 0) : c.qx);
         c.qy = wide?.qy ?? (shears.length ? along('y', 1) : c.qy);
       }
-      if (read.size < keys.size) { missing.push(set.name); continue; }
+      if (read.size < keys.size || (!shears.length && !ribbed)) { missing.push(set.name); continue; }
       for (const f of SLAB_FACE_KEYS) if (c[f] > best[f].value) best[f] = { value: c[f], source: { combo: set.name } };
       for (const t of tops) {
         const ct = centre.get(t.key);
@@ -756,9 +861,11 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
     const bounds = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), z: pts.reduce((a, p) => a + zOf(p), 0) / pts.length };
     const moved = g.quads.map((id) => (m.shells.quads?.get(id) as { offset?: import('../model/element-3d-metadata').ShellOffset } | undefined)?.offset).find((o) => o?.frame === 'global' && o.z);
     out.push({
-      key: `slab:${g.id}`, name: g.name, level: g.level, ...(moved ? { mid: moved.z } : {}),
+      memberKeys: [...flipOf.keys()], key: `slab:${g.id}`, name: g.name, level: g.level, ...(moved ? { mid: moved.z } : {}),
       lx: bounds.x1 - bounds.x0, ly: bounds.y1 - bounds.y0, bounds, h, m: best, q, combos,
       ...(field.size ? { topField: [...field.values()] } : {}),
+      ...(g.holes?.length ? { openings: g.holes.map((hl) => hl.map((p) => ({ x: p.x, y: p.y }))) } : {}),
+      ...(m.sets.length === 1 && !missing.length ? { moments } : {}),
       ...(missing.length ? { missing } : {}),
     });
   }
@@ -852,71 +959,167 @@ export function wallDemands(m: DemandInput): WallDemand[] {
     for (let k = 0; k < cuts.length - 1; k++) {
       const lo = cuts[k]!, hi = cuts[k + 1]!;
       const inside = geo.filter((x) => { const zc = x.pts.reduce((s, p) => s + zOf(p), 0) / x.pts.length; return zc > lo && zc < hi; });
-      const base = inside.filter((x) => Math.abs(Math.min(...x.pts.map(zOf)) - lo) < 1e-3);
+      const base = inside.flatMap(piece => {
+        const edges = wallBaseEdges(piece.pts, lo, 1e-3, uOf);
+        return edges.length ? [{ ...piece, edges }] : [];
+      });
       if (!base.length) continue;
-      const us = base.flatMap((x) => x.pts.map(uOf));
-      const length = Math.max(...us) - Math.min(...us);
-      const centre = (Math.max(...us) + Math.min(...us)) / 2;
       const thickness = Math.min(...inside.map((x) => x.t).filter((t) => t > 0));
-      if (!(length > 0) || !(thickness > 0)) continue;
-      const keys = new Set(inside.map((x) => x.key));
-      const baseNodes = [...new Set(base.flatMap((x) => nodesOf(x.kind, x.id)))].filter((nd) => Math.abs(zOf(m.nodes.get(nd)) - lo) < 1e-3);
-      const held = baseNodes.filter((nd) => m.supportNodes.has(nd) || framed.has(nd) || (shellsAt.get(nd) ?? []).some((x) => x.minZ < lo - 1e-3 || (!own.has(x.key) && x.flat)));
-      const baseBy = new Map(base.map((x) => [x.key, x]));
-      const combos: WallComboForces[] = [];
-      const missing: string[] = [];
-      for (const set of m.sets) {
-        let muV = 0, muH = 0;
-        const g: CutForces = { n: 0, mx: 0, my: 0, vx: 0, vy: 0 };
-        const strips: Parameters<typeof wallBaseResultants>[0][number][] = [];
-        const read = new Set<string>();
-        for (const row of shellRowsIn(set, m.shells, keys)) {
-          const key = `${row.kind === 'quad' ? 'q' : 'p'}${row.id}`;
-          if (!keys.has(key) || !row.global) continue;
-          read.add(key);
-          muV = Math.max(muV, Math.abs(tensorAlong(row.global.moment, v, v)));
-          muH = Math.max(muH, Math.abs(tensorAlong(row.global.moment, u, u)));
-          const b = baseBy.get(key);
-          if (!b) continue;
-          const bu = b.pts.map(uOf);
-          const width = Math.max(...bu) - Math.min(...bu);
-          const dz = b.pts.reduce((s, p) => s + zOf(p), 0) / b.pts.length - lo;
-          strips.push({ u: bu.reduce((s, x) => s + x, 0) / bu.length, width, thickness: row.thickness, sigma: tensorAlong(row.global.stress, v, v), tau: tensorAlong(row.global.stress, u, v), dz });
-          const A = row.thickness * width, x = b.pts.reduce((s, p) => s + p.x, 0) / b.pts.length, y = b.pts.reduce((s, p) => s + p.y, 0) / b.pts.length;
-          const f = -tensorAlong(row.global.stress, v, v) * A;
-          const vx = -tensorAlong(row.global.stress, [1, 0, 0], v) * A, vy = -tensorAlong(row.global.stress, [0, 1, 0], v) * A;
-          g.n += f; g.mx += f * y - vy * dz; g.my += -f * x + vx * dz;
-          g.vx += vx; g.vy += vy;
+      if (!(thickness > 0)) continue;
+      const allPts = inside.flatMap((x) => x.pts);
+      const first = allPts.reduce((a, p) => (p.x < a.x - 1e-6 || (Math.abs(p.x - a.x) <= 1e-6 && p.y < a.y) ? p : a));
+      const far = allPts.reduce((a, p) => (Math.abs(uOf(p) - uOf(first)) > Math.abs(uOf(a) - uOf(first)) ? p : a));
+      const sign = uOf(far) >= uOf(first) ? 1 : -1;
+      const along = (p: Pt) => sign * (uOf(p) - uOf(first));
+      const centroid = (x: { pts: Pt[] }) => ({ s: x.pts.reduce((t, p) => t + along(p), 0) / x.pts.length, z: x.pts.reduce((t, p) => t + zOf(p), 0) / x.pts.length - lo });
+      /** The shells above a cut at `zc` (from the base) with their edges on it, and the stretches of wall those edges make. */
+      const cutAt = (zc: number) => {
+        const pieces = inside.filter((x) => centroid(x).z > zc).flatMap((piece) => {
+          const edges = wallBaseEdges(piece.pts, lo + zc, 1e-3, uOf);
+          return edges.length ? [{ ...piece, edges }] : [];
+        });
+        const stretches = joinedIntervals(pieces.flatMap((pc) => pc.edges.map((e) => [along(e.start), along(e.end)] as const)));
+        return { pieces, stretches };
+      };
+      const atBase = cutAt(0);
+      const geometric = atBase.stretches.slice(1).map((st, i) => {
+        const u0 = atBase.stretches[i]![1], u1 = st[0];
+        const over = inside.filter((x) => { const c = centroid(x); return c.s > u0 && c.s < u1; });
+        const head = over.length ? Math.min(...over.map((x) => Math.min(...x.pts.map((p) => zOf(p))) - lo)) : hi - lo;
+        return { u0, u1, z0: 0, z1: head };
+      });
+      const boxes = g.openings?.length ? openingBoxes(g.openings) : geometric;
+      /** P, M and V at a cut through some of its stretches, by combination; the shells' forces read for each set. */
+      const readCut = (pieces: typeof atBase.pieces, centre: number, zc: number, keys: ReadonlySet<string>) => {
+        const by = new Map(pieces.map((x) => [x.key, x]));
+        const combos: WallComboForces[] = [];
+        const missing: string[] = [];
+        for (const set of m.sets) {
+          let muV = 0, muH = 0;
+          const gl: CutForces = { n: 0, mx: 0, my: 0, vx: 0, vy: 0 };
+          const strips: Parameters<typeof wallBaseResultants>[0][number][] = [];
+          const read = new Set<string>();
+          for (const row of shellRowsIn(set, m.shells, keys)) {
+            const key = `${row.kind === 'quad' ? 'q' : 'p'}${row.id}`;
+            if (!keys.has(key) || !row.global) continue;
+            read.add(key);
+            muV = Math.max(muV, Math.abs(tensorAlong(row.global.moment, v, v)));
+            muH = Math.max(muH, Math.abs(tensorAlong(row.global.moment, u, u)));
+            const b = by.get(key);
+            if (!b) continue;
+            const dz = b.pts.reduce((t, pt) => t + zOf(pt), 0) / b.pts.length - (lo + zc);
+            const sigma = tensorAlong(row.global.stress, v, v);
+            const tau = tensorAlong(row.global.stress, u, v);
+            const plate = plateTraction(row.global, b.axes!.ez, v);
+            for (const { width, start, end, x, y } of b.edges) {
+              strips.push({ u: (along(start) + along(end)) / 2, width, thickness: row.thickness, sigma, tau, dz });
+              const area = row.thickness * width;
+              const f = -sigma * area;
+              const vx = -tensorAlong(row.global.stress, [1, 0, 0], v) * area + plate.force[0] * width;
+              const vy = -tensorAlong(row.global.stress, [0, 1, 0], v) * area + plate.force[1] * width;
+              gl.n += f;
+              gl.mx += f * y - vy * dz + plate.couple[0] * width;
+              gl.my += -f * x + vx * dz + plate.couple[1] * width;
+              gl.vx += vx;
+              gl.vy += vy;
+            }
+          }
+          if (read.size < keys.size) { missing.push(set.name); continue; }
+          const { pu, mu, vu } = wallBaseResultants(strips, centre);
+          combos.push({ combo: set.name, pu, mu: Math.abs(mu), vu: Math.abs(vu), muV, muH, global: gl });
         }
-        if (read.size < keys.size) { missing.push(set.name); continue; }
-        const { pu, mu, vu } = wallBaseResultants(strips, centre);
-        combos.push({ combo: set.name, pu, mu: Math.abs(mu), vu: Math.abs(vu), muV, muH, global: g });
+        return { combos, missing };
+      };
+      const planOf = (s0: number, s1: number) => {
+        const at = (s: number) => ({ x: first.x + sign * u[0] * s, y: first.y + sign * u[1] * s });
+        const a = at(s0), b = at(s1);
+        return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+      };
+      const heldOf = (nodes: number[]) => nodes.filter((nd) => m.supportNodes.has(nd) || framed.has(nd) || (shellsAt.get(nd) ?? []).some((x) => x.minZ < lo - 1e-3 || (!own.has(x.key) && x.flat)));
+      const storeyKey = `wall:${g.id}:${k}`;
+      const level = m.levelAt ? m.levelAt(lo) : g.level;
+      const lintels = boxes.flatMap((box, i) => {
+        const l = lintelOf(box, boxes, hi - lo);
+        if (!l) return [];
+        const mid = (l.z0 + l.z1) / 2;
+        const over = inside.filter((x) => { const c = centroid(x); return c.s > box.u0 + 1e-3 && c.s < box.u1 - 1e-3 && c.z > l.z0 && c.z < l.z1; });
+        const keys = new Set(over.map((x) => x.key));
+        const edgesAt = (s: number) => over.filter((x) => s <= box.u0 + 1e-3 || centroid(x).s < s).flatMap((x) => x.pts.flatMap((p, j) => {
+          const q = x.pts[(j + 1) % x.pts.length]!;
+          return Math.abs(along(p) - s) < 1e-3 && Math.abs(along(q) - s) < 1e-3 && Math.abs(zOf(p) - zOf(q)) > 1e-6 ? [{ key: x.key, z: (zOf(p) + zOf(q)) / 2 - lo, height: Math.abs(zOf(q) - zOf(p)) }] : [];
+        }));
+        const ends = [edgesAt(box.u0), edgesAt(box.u1)];
+        const inner = [...new Set(over.flatMap((x) => x.pts.map((p) => Math.round(along(p) * 1000) / 1000)))].filter((sv) => sv > box.u0 + 1e-3 && sv < box.u1 - 1e-3);
+        const midS = inner.length ? inner.reduce((a, sv) => (Math.abs(sv - (box.u0 + box.u1) / 2) < Math.abs(a - (box.u0 + box.u1) / 2) ? sv : a)) : null;
+        const middle = midS === null ? [] : edgesAt(midS);
+        const combos: LintelCombo[] = [];
+        for (const set of m.sets) {
+          const rows = new Map(shellRowsIn(set, m.shells, keys).filter((r) => r.global).map((r) => [`${r.kind === 'quad' ? 'q' : 'p'}${r.id}`, r]));
+          if (rows.size < keys.size) continue;
+          const [a, b, c] = [...ends, middle].map((list) => lintelCut(list.map((e) => { const r = rows.get(e.key)!; return { z: e.z, height: e.height, thickness: r.thickness, sigma: tensorAlong(r.global!.stress, u, u), tau: tensorAlong(r.global!.stress, u, v) }; }), mid));
+          combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), vStart: a!.v, mStart: a!.m, nStart: a!.n, vEnd: b!.v, mEnd: b!.m, nEnd: b!.n, ...(middle.length ? { mSpan: c!.m, nSpan: c!.n, xSpan: midS! - box.u0 } : {}) });
+        }
+        return combos.length && ends.every((e) => e.length) ? [{ key: `${storeyKey}:l${i}`, name: `${g.name}-D${i + 1}`, box, span: l.span, depth: l.depth, thickness, memberKeys: [...keys], combos }] : [];
+      });
+      const lintelKeys = new Set(lintels.flatMap((l) => l.memberKeys));
+      const pierDemands = (zc: number, cut: ReturnType<typeof cutAt>, n: number): WallDemand[] => cut.stretches.map(([s0, s1], j) => {
+        const pieces = cut.pieces.map((pc) => ({ ...pc, edges: pc.edges.filter((e) => { const sm = (along(e.start) + along(e.end)) / 2; return sm > s0 - 1e-6 && sm < s1 + 1e-6; }) })).filter((pc) => pc.edges.length);
+        const h = pierHeight(boxes, zc, hi - lo, [s0, s1]);
+        // A pier at the base answers for the whole wall over its stretch but the lintels; one at a sill only for its own height.
+        const keys = new Set(inside.filter((x) => { const c = centroid(x); return c.s > s0 - 1e-6 && c.s < s1 + 1e-6 && c.z > zc && (zc === 0 || c.z < zc + h) && !lintelKeys.has(x.key); }).map((x) => x.key));
+        const nodes = [...new Set(pieces.flatMap((pc) => pc.edges.flatMap((e) => [e.start.id, e.end.id])))];
+        const read = readCut(pieces, (s0 + s1) / 2, zc, keys);
+        return {
+          memberKeys: [...keys], key: `${storeyKey}:p${n}-${j}`, name: `${g.name}-P${n === 0 ? j + 1 : `${n}.${j + 1}`}`, level,
+          length: s1 - s0, height: h, unsupported: hi - lo, thickness, baseElements: pieces.reduce((t, pc) => t + pc.edges.length, 0), plan: planOf(s0, s1), z: lo + zc,
+          base: { nodes: nodes.length, held: heldOf(nodes).length, unheld: nodes.filter((nd) => !heldOf([nd]).length) }, baseNodes: nodes, combos: read.combos,
+          segment: { of: storeyKey, cut: zc, index: j }, ...(read.missing.length ? { missing: read.missing } : {}),
+        };
+      });
+      const length = atBase.stretches.length ? atBase.stretches[atBase.stretches.length - 1]![1] - atBase.stretches[0]![0] : 0;
+      if (!(length > 0)) continue;
+      if (atBase.stretches.length > 1) {
+        const piers = pierDemands(0, atBase, 0);
+        if (piers[0]) Object.assign(piers[0], { openings: boxes, storey: { length, height: hi - lo }, ...(lintels.length ? { lintels } : {}) });
+        out.push(...piers);
+      } else {
+        const keys = new Set(inside.map((x) => x.key));
+        const baseNodes = [...new Set(atBase.pieces.flatMap((pc) => pc.edges.flatMap((e) => [e.start.id, e.end.id])))];
+        const held = heldOf(baseNodes);
+        const read = readCut(atBase.pieces, (atBase.stretches[0]![0] + atBase.stretches[0]![1]) / 2, 0, keys);
+        out.push({
+          memberKeys: [...keys], key: storeyKey, name: g.name, level,
+          length, height: hi - lo, thickness, baseElements: atBase.pieces.length, plan: planOf(atBase.stretches[0]![0], atBase.stretches[0]![1]), z: lo, base: { nodes: baseNodes.length, held: held.length, unheld: baseNodes.filter((nd) => !held.includes(nd)) }, baseNodes, combos: read.combos,
+          ...(boxes.length ? { openings: boxes, storey: { length, height: hi - lo } } : {}), ...(lintels.length ? { lintels } : {}),
+          ...(read.missing.length ? { missing: read.missing } : {}),
+        });
       }
-      out.push({
-        key: `wall:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(lo) : g.level,
-        length, height: hi - lo, thickness, baseElements: base.length, plan: basePlan(base.flatMap((x) => x.pts), uOf), z: lo, base: { nodes: baseNodes.length, held: held.length, unheld: baseNodes.filter((nd) => !held.includes(nd)) }, baseNodes, combos,
-        ...(missing.length ? { missing } : {}),
+      pierCuts(boxes, hi - lo).slice(1).forEach((zc, n) => {
+        const cut = cutAt(zc);
+        if (cut.stretches.length > 1) out.push(...pierDemands(zc, cut, n + 1));
       });
     }
   }
   return out;
 }
 
-function basePlan(pts: readonly Pt[], uOf: (p: Pt) => number): { x1: number; y1: number; x2: number; y2: number } {
-  const a = pts.reduce((p, q) => (uOf(q) < uOf(p) ? q : p)), b = pts.reduce((p, q) => (uOf(q) > uOf(p) ? q : p));
-  return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+function plateTraction(global: NonNullable<ShellCentreRow['global']>, normal: V3, v: V3): { force: V3; couple: V3 } {
+  const q = global.shear ? -(global.shear[0] * v[0] + global.shear[1] * v[1] + global.shear[2] * v[2]) : 0;
+  const mv: V3 = [tensorAlong(global.moment, [1, 0, 0], v), tensorAlong(global.moment, [0, 1, 0], v), tensorAlong(global.moment, [0, 0, 1], v)];
+  return {
+    force: [q * normal[0], q * normal[1], q * normal[2]],
+    couple: [normal[1] * mv[2] - normal[2] * mv[1], normal[2] * mv[0] - normal[0] * mv[2], normal[0] * mv[1] - normal[1] * mv[0]],
+  };
 }
+
 
 type PunchingShell = { kind: 'quad' | 'plate'; id: number };
 type SheetPunchingDemand = PunchingDemand & { slab: readonly PunchingShell[] };
 
-/** Beams reach the joint along both plan axes: they, not the slab around the column, take its load. */
-function framedBothWays(m: DemandInput, at: readonly El[], node: number): boolean {
-  const dirs = at.filter((o) => !isVertical(m, o)).map((o) => {
-    const a = m.nodes.get(o.nodeI === node ? o.nodeI : o.nodeJ)!, b = m.nodes.get(o.nodeI === node ? o.nodeJ : o.nodeI)!;
-    return Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? 'x' : 'y';
-  });
-  return dirs.includes('x') && dirs.includes('y');
+/** Level frame beams reach the joint along two perpendicular directions: they, not the slab around the column, take its load. */
+function framedBothWays(m: DemandInput, at: readonly El[]): boolean {
+  const plan = at.filter((o) => o.type !== 'truss').map((o) => direction(m, o)).filter((v) => Math.abs(v[2]) <= FRAMED_SQUARE && Math.hypot(v[0], v[1]) > 0);
+  return plan.some((u, i) => plan.slice(i + 1).some((v) => Math.abs(u[0] * v[0] + u[1] * v[1]) <= FRAMED_SQUARE * Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1])));
 }
 
 /** The column standing on the joint, whatever group it was drawn in. */
@@ -924,6 +1127,20 @@ function columnAbove(m: DemandInput, at: readonly El[], node: number, below: El)
   const z = zOf(m.nodes.get(node));
   const e = at.find((o) => o !== below && isVertical(m, o) && zOf(m.nodes.get(o.nodeI === node ? o.nodeJ : o.nodeI)) > z + 1e-6);
   return e ? { e, forward: e.nodeI === node } : undefined;
+}
+
+function slabTransfer(m: DemandInput, below: { e: El; forward: boolean }, above: { e: El; forward: boolean } | undefined) {
+  const axB = axesOf(m, below.e), axA = above ? axesOf(m, above.e) : null;
+  if (!axB || (above && !axA)) return null;
+  const sB = below.forward ? 1 : -1, sA = above?.forward === false ? -1 : 1;
+  const world = (f: StationForces | undefined, ax: { ex: V3; ey: V3; ez: V3 }, s: number): V3 =>
+    f ? [0, 1, 2].map((k) => s * (f.torsion * ax.ex[k]! + f.my * ax.ey[k]! + f.mz * ax.ez[k]!)) as V3 : [0, 0, 0];
+  return (b: StationForces | undefined, a: StationForces | undefined): Pick<SlabJointForce, 'unbalancedMomentX' | 'unbalancedMomentY'> => {
+    const hb = world(b, axB, sB), ha = a && axA ? world(a, axA, sA) : [0, 0, 0];
+    const d = [0, 1, 2].map((k) => hb[k]! - ha[k]!);
+    const on = (u: V3) => sB * (d[0]! * u[0] + d[1]! * u[1] + d[2]! * u[2]);
+    return { unbalancedMomentX: on(axB.ey), unbalancedMomentY: on(axB.ez) };
+  };
 }
 
 export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
@@ -968,11 +1185,12 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
       const node = r.forward ? r.e.nodeJ : r.e.nodeI;
       const shells = shellsAt.get(node);
       if (!shells?.length) return;
-      if (framedBothWays(m, inc.get(node) ?? [], node)) return;
+      if (framedBothWays(m, inc.get(node) ?? [])) return;
       const above = run[i + 1] ?? columnAbove(m, inc.get(node) ?? [], node, r.e);
       const sec = m.sections.get(r.e.sectionId);
       const p = m.nodes.get(node)!;
-      const forces: SlabJointForce[] = m.sets.map((set, k) => {
+      const transfer = slabTransfer(m, r, above);
+      const forces: SlabJointForce[] = !transfer ? [] : m.sets.map((set, k) => {
         const by = forcesOf(set);
         const fb = by.get(r.e.id), fa = above ? by.get(above.e.id) : undefined;
         const b = fb ? extractForcesAtStation(fb, r.forward ? 1 : 0) : undefined;
@@ -980,7 +1198,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
         return {
           combinationId: k, combinationName: set.name,
           axialBelow: b ? -b.n : null, axialAbove: a ? -a.n : above ? null : 0, directlyDelivered: 0,
-          unbalancedMomentX: (b?.my ?? 0) - (a?.my ?? 0), unbalancedMomentY: (b?.mz ?? 0) - (a?.mz ?? 0),
+          ...transfer(b, a),
         };
       });
       out.push({

@@ -4,6 +4,7 @@
  * solve is redone), the storeys' stiffness and the soft ones amplified in the design forces, and
  * the capacity-design checks of the last pass with the hoops and ties they ask for.
  */
+import { gravityEndShears, seismicGravityFactors } from '../engine/design/seismic/gravity-shear';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { verificationStore } from './verification.svelte';
@@ -166,10 +167,27 @@ export function applySoftStoreys(contexts: ReadonlyMap<number, MemberContext>): 
   return n;
 }
 
+function columnSeismicForces(stations: MemberContext['stations'], combos: ReadonlySet<number>): Pick<FrameMember, 'axial' | 'vu'> {
+  const observed = new Set<number>();
+  let min = Infinity, max = -Infinity, vu = 0;
+  for (const c of stations?.comboResults ?? []) {
+    if (!combos.has(c.comboId) || !c.stations.length) continue;
+    observed.add(c.comboId);
+    for (const station of c.stations) {
+      min = Math.min(min, -station.n);
+      max = Math.max(max, -station.n);
+      vu = Math.max(vu, Math.hypot(station.vy, station.vz));
+    }
+  }
+  if (observed.size !== combos.size || !Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(vu)) return {};
+  return { axial: { min, max }, vu };
+}
+
 /** The frame as the checks read it, from the design contexts and the bars in the model. */
 function frameInput(): FrameMember[] {
   const { roles } = seismicRoleReadings(), combos = seismicComboIds();
   const cases = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type]));
+  const gravity = seismicGravityFactors(modelStore.model.loadCases, modelStore.model.combinations);
   const out: FrameMember[] = [];
   const drawnStirrups = savedLinePieces().pieces;
   const quads = [...modelStore.quads.values()] as Array<{ nodes: number[]; thickness: number }>;
@@ -194,16 +212,7 @@ function frameInput(): FrameMember[] {
       stirrupDia: ctx.material.stirrupDia, r,
     };
     if (ctx.elementType === 'beam') {
-      // Gravity shear at the ends, 1,2D + L, from the cases.
-      const vg: [number, number] = [0, 0];
-      for (const [cid, res] of resultsStore.perCase3D) {
-        const t = cases.get(cid), k = t === 'D' ? 1.2 : t === 'L' ? 1.0 : 0;
-        const fi = k ? res.elementForces?.find((x) => x.elementId === ends.i) : undefined;
-        const fj = k ? res.elementForces?.find((x) => x.elementId === ends.j) : undefined;
-        if (!fi || !fj) continue;
-        const at = (f: typeof fi, end: boolean) => (ctx.axes.shear === 'Vy' ? (end ? f.vyEnd : f.vyStart) : (end ? f.vzEnd : f.vzStart));
-        vg[0] += k * at(fi, ends.iAtJ); vg[1] += k * at(fj, !ends.jAtI);
-      }
+      const vg = gravityEndShears(resultsStore.perCase3D, (cid) => cases.get(cid), ends, ctx.axes.shear === 'Vy' ? 'Vy' : 'Vz', gravity);
       // The slab beside the beam: the shells sharing both nodes of its (first) element, each side a flange.
       const first = modelStore.model.elements.get(ends.i) ?? e;
       const sides = quads.filter((q) => q.nodes.includes(first.nodeI) && q.nodes.includes(first.nodeJ));
@@ -214,13 +223,8 @@ function frameInput(): FrameMember[] {
       const slab = sides.length * Math.min(8 * hf, ln / 8) * perM;
       out.push({ ...base, criticalSections: ctx.criticalSections, drawnStirrups: drawnStirrups.get(e.id)?.stirrups, faceHalf: [ctx.criticalSections?.start.halfDepth ?? 0, ctx.criticalSections?.end.halfDepth ?? 0], vg: [Math.abs(vg[0]), Math.abs(vg[1])], slabTop: [slab, slab] });
     } else {
-      const ps: number[] = [], vs: number[] = [];
-      for (const c of ctx.stations?.comboResults ?? []) {
-        if (combos.size && !combos.has(c.comboId)) continue;
-        for (const s of c.stations) { ps.push(-s.n); vs.push(Math.hypot(s.vy, s.vz)); }
-      }
       const sec = columnSectionOf(ctx, r);
-      out.push({ ...base, b: ctx.section.b, h: ctx.section.h, ...(sec ? { section: sec } : {}), axial: { min: ps.length ? Math.min(...ps) : 0, max: ps.length ? Math.max(...ps) : 0 }, vu: vs.length ? Math.max(...vs) : 0 });
+      out.push({ ...base, b: ctx.section.b, h: ctx.section.h, ...(sec ? { section: sec } : {}), ...columnSeismicForces(ctx.stations, combos) });
     }
   }
   return out;

@@ -10,10 +10,11 @@ import { ensurePhysicalModel } from '../plates-from-shells';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
-import { buildSheetRows, redesignerOf, setDeflectionSettings } from '../rc-sheets.svelte';
+import { buildSheetRows, redesignerOf, setDeflectionSettings, setSheetCode } from '../rc-sheets.svelte';
 import { resizeHints } from '../rc-sheets-resize';
 import { designData } from '../design-data';
 import type { Serviceable } from '../../rc-sheets/deflection';
+import { localizeCriterion } from '../../rc-sheets/criteria';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
@@ -69,4 +70,33 @@ describe('deflections in the sheets', () => {
     expect(strict.to).toBeGreaterThanOrEqual(loose.to);
     setDeflectionSettings({ supports: undefined });
   }, 300000);
+});
+
+it('known wrong result: #2670 retains alternative roof actions and the sustained snow factor from solved service combinations', async () => {
+  modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
+  await modelStore.loadExample('rc-beam-flexure');
+  ensurePhysicalModel(); syncDefinedLoadsForAnalysis(); recognizePhysicalElements();
+  const D = modelStore.loadCases.find(c => c.type === 'D')!.id, L = modelStore.loadCases.find(c => c.type === 'L')!.id;
+  const S = modelStore.addLoadCase('Snow', 'S'), R = modelStore.addLoadCase('Rain', 'R');
+  for (const id of modelStore.elements.keys()) {
+    modelStore.addDistributedLoad3D(id, 0, 0, -12, -12, undefined, undefined, S);
+    modelStore.addDistributedLoad3D(id, 0, 0, -7, -7, undefined, undefined, R);
+  }
+  const add = (rule: string, name: string, caseId: number, factor: number) => modelStore.addCombination(name, [{caseId: D, factor: 1}, {caseId: L, factor: 0.3}, {caseId, factor}], { code: 'en1990', family: 'eurocode', edition: '2002', rule, purpose: 'service' });
+  add('6.14b-snow-1', 'Characteristic snow', S, 1);
+  add('6.14b-rain-1', 'Characteristic rain', R, 1);
+  add('6.16b-1', 'Quasi-permanent snow', S, 0.4);
+  resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+  publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
+  setSheetCode('en1992-1-1');
+  setDeflectionSettings({always: true});
+  const row = buildSheetRows().beam[0]!;
+  const sv = (row.demand as typeof row.demand & Serviceable).service;
+  const cases = sv?.alternatives ?? [];
+  for (const [name, w] of [['Characteristic snow', 12], ['Characteristic rain', 7]] as const) {
+    const variant = cases.find(c => c.names.roof === name);
+    expect(variant?.states?.total.m).toBeCloseTo((14 + 0.3 * 8 + w) * 25 / 8, 1);
+    expect(variant?.states?.sustained.m).toBeCloseTo((14 + 0.3 * 8 + 0.4 * 12) * 25 / 8, 1);
+  }
+  expect(row.steps.find(g => g.title.endsWith('.deflection'))?.steps.some(step => localizeCriterion(step.formula, (k) => k).includes('S = Quasi-permanent snow;'))).toBe(true);
 });

@@ -8,9 +8,13 @@
 {#if adConsent.asking}
   <div class="ac" role="region" aria-label={t('adConsent.label')} data-testid="ad-consent">
     <p>{t('adConsent.text')} <a href={legalHref(PRIVACY_PATH, publicI18n.locale)} target="_blank" rel="noopener noreferrer">{t('adConsent.privacy')}</a></p>
+    <details data-testid="ad-consent-details">
+      <summary>{t('adConsent.more')}</summary>
+      <p>{t('adConsent.details')}</p>
+    </details>
     <div class="actions">
       <button class="btn" onclick={() => adConsent.decide('denied')} data-testid="ad-consent-decline">{t('adConsent.decline')}</button>
-      <button class="btn primary" onclick={() => adConsent.decide('granted')} data-testid="ad-consent-accept">{t('adConsent.accept')}</button>
+      <button class="btn" onclick={() => adConsent.decide('granted')} data-testid="ad-consent-accept">{t('adConsent.accept')}</button>
     </div>
   </div>
 {/if}
@@ -48,5 +52,7 @@
     cursor: pointer;
   }
   .btn:hover { background: var(--st-surface-3, #262b35); }
-  .btn.primary { background: var(--st-accent, #3b82f6); border-color: transparent; color: #fff; }
+  details { margin: 0; }
+  summary { cursor: pointer; color: var(--st-interactive, var(--st-accent, #6ea8ff)); }
+  details p { margin-top: 0.35rem; }
 </style>

@@ -1,0 +1,905 @@
+% SIAM Journal on Applied Mathematics (SIAP) submission manuscript.
+% Compiled and verified locally against siamart220329.cls on TeX Live 2025;
+% if uploading with a newer SIAM class (e.g., siamart251216), update
+% \documentclass below and re-verify cross-references and layout.
+\documentclass[review,onefignum,onetabnum]{siamart220329}
+
+\input{shared}
+
+\headers{Rare-Gap Buckling in Intermittently Supported Members}{F. Carrone, B. Chesta, and D. Kingston}
+
+\ifpdf
+\hypersetup{
+  pdftitle={Rare-Gap Buckling in Intermittently Supported Members},
+  pdfauthor={Federico Carrone, Bautista Chesta, and Diego Kingston}
+}
+\fi
+
+% Cross-references to Supplementary Materials (TeX Live 2025 xr-hyper [nocite])
+\externaldocument[][nocite]{supplement}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+For a clamped Euler--Bernoulli beam of bending rigidity $B$ supported on $N + 1$ bilateral Winkler pads of uniform length $a$ and stiffness $k$, separated by $N$ independent $\Exp(\lambda)$ unsupported bays $G_1, \dots, G_N$, we define the compliance-adjusted effective bay length $L_i := G_i + B(C_i^- + C_i^+)$, where $C_i^{\pm}$ are the zero-load rotational end compliances of the flanking semi-infinite half-members. Combining $4 \times 4$ symplectic transfer matrices, a gap-uniform Thompson-metric contraction for the $2 \times 2$ matrix Riccati recursion, midpoint-cut variational bracketing, and loaded-tail Loewner rescaling, we prove the global spectral reduction $2\pi\sqrt{B / P_N} = \max_{1 \le i \le N} L_i + O_{\PP}((\log\log N)^2 / (\log N)^2)$. Marked Poisson point process convergence yields two principal consequences: (i) $2\pi\lambda\sqrt{B / P_N} - \log N$ converges to the compliance-shifted Gumbel law $\exp(-e^{-x} M_C(\lambda)^2)$, with $M_C(\lambda) = \E[e^{\lambda B C_1^{\pm}}] > 1$; and (ii) for any first buckling eigenfunction normalized by $\int_{\Omega_N} \abs{u_N'}^2 \diff x = 1$, the slope mass on $i_N^* = \argmax_i L_i$ converges to $1$ in probability, whereas the physically longest bay $j_N^* = \argmax_i G_i$ fails to host the first mode---losing asymptotically all slope mass on disagreement---with explicit probability $p_{\mathrm{misid}} \in (0, 1)$, bounded by $O(e^{-2\beta a})$ as $a \to \infty$. We also prove asymptotic equivalence of the finite-member clamped predictor $i_{N,\mathrm{fin}}^*$, and test the reduction via symbolic checks, asymmetric single-bay root-finding, and $C^1$ Hermite finite-element studies.
+\end{abstract}
+
+\begin{keywords}
+Euler--Bernoulli buckling, intermittent Winkler foundation, matrix Riccati contraction, Thompson metric, Lifshitz tails, extreme-value theory, Gumbel distribution, mode localization
+\end{keywords}
+
+\begin{MSCcodes}
+74G60, 74K10, 60G70, 34L40, 47B80
+\end{MSCcodes}
+
+% ============================================================================
+\section{Introduction and Main Results}
+\label{sec:intro}
+
+\subsection{Physical Motivation and Three Central Quantities}
+\label{subsec:motivation}
+
+Long slender infrastructure rarely enjoys uniform lateral support over its full span. As motivating physical examples, buried and subsea pipelines under thermal or axial compression cross random soil washouts and seabed scours; continuously welded railway tracks carry longitudinal compressive force across irregular pockets of degraded ballast or missing ties; and long braced columns, guide rails, or conduit risers lose intermittent lateral restraints at random intervals. In a linear bilateral Winkler model on an infinite line---or on a finite hinged or periodic span admitting the minimizing wavenumber $q = \sqrt{2}\beta$ of the dispersion relation $P(q) = B q^2 + k / q^2$---a beam of bending rigidity $B$ and foundation modulus $k$ buckles periodically at $P_{\mathrm{Winkler}} = 2\sqrt{B k}$ \cite{Hetenyi1946,TimoshenkoGere1961,BazantCedolin1991}. When support is broken into discrete pads separated by random unsupported bays, rare long bays govern linear buckling at loads scaling as $O(G^{-2})$, well below $P_{\mathrm{Winkler}}$ once the system is large.
+
+A natural first approximation is to replace the structure by its single longest unsupported bay $j_N^* := \argmax_{1 \le i \le N} G_i$ with clamped ends. For i.i.d.\ $\Exp(\lambda)$ gaps, the raw maximum $G_{(1)} := \max_{1 \le i \le N} G_i = \lambda^{-1}\log N + O_{\PP}(1)$ indeed captures the \emph{leading-order} critical load $P_N = (4\pi^2 B \lambda^2)/(\log N)^2\,(1 + o_{\PP}(1))$ in probability. Yet examining the problem at the natural $O(1)$ extreme-value fluctuation scale reveals that this naive longest-bay rule fails on three central quantities:
+\begin{enumerate}
+  \item \emph{The global critical buckling load $P_N$:} The centered effective length $2\pi\lambda\sqrt{B / P_N} - \log N$ does not converge to the standard Gumbel law $\exp(-e^{-x})$ of $\lambda G_{(1)} - \log N$; instead, it shifts by $+2\log M_C(\lambda)$ to $\exp(-e^{-x} M_C(\lambda)^2)$, where $M_C(\lambda) := \E[e^{\lambda B C^{\pm}}] > 1$ is the moment-generating function of the random zero-load rotational end compliance $C^{\pm}$ of an intermittently supported half-member.
+  \item \emph{Slope-mass concentration on the winning bay:} Letting $L_i := G_i + B(C_i^- + C_i^+)$ denote the compliance-adjusted effective length of bay $i$ and $i_N^* := \argmax_{1 \le i \le N} L_i$, the global first linear buckling mode's normalized slope mass $\int_{I_{i_N^*}} \abs{u_N'(x)}^2 \diff x$ (with $\int_{\Omega_N} \abs{u_N'}^2 \diff x = 1$) converges to $1$ in probability.
+  \item \emph{Site misidentification probability $p_{\mathrm{misid}}$ for the first linear buckling mode:} Because $C_i^-$ and $C_i^+$ fluctuate randomly on the $O(1)$ scale of extreme exponential spacings, a shorter bay flanked by softer neighbors overtakes the longest bay $j_N^*$ as the site of the first linear buckling mode with a strictly positive asymptotic probability $p_{\mathrm{misid}} := \lim_{N \to \infty} \PP(i_N^* \neq j_N^*) \in (0, 1)$, leaving the physically longest bay with asymptotically vanishing slope mass on disagreement.
+\end{enumerate}
+
+The underlying mechanical balance is straightforward. Consider an unsupported bay $I_i$ of large length $G_i$ flanked by two semi-infinite intermittently supported outward half-members $S_i^-$ and $S_i^+$. Throughout, we work with the quadratic energy form $\cE(u) := \int (B \abs{u''}^2 + k \ind_S \abs{u}^2) \diff x$ (twice the physical stored elastic energy $\frac{1}{2}\cE(u)$) and the slope mass $\cB(u) := \int \abs{u'}^2 \diff x$. Each outward half-member acts at its bay endpoint as a $2 \times 2$ linear elastic support with symmetric positive-definite (SPD) zero-load stiffness matrix $\bm{K}(S_i^{\pm})$ and compliance inverse $\bm{C}(S_i^{\pm}) = \bm{K}(S_i^{\pm})^{-1}$ mapping end shear and moment $\bm{f}_0 = (F_0, M_0)^{\T}$ to end deflection and rotation $\bm{q}_0 = (w_0, \theta_0)^{\T}$. For any prescribed endpoint slope $\theta$ with unconstrained end deflection $w_0$, minimizing the outward quadratic energy form $\bm{q}_0^{\T} \bm{K}(S_i^{\pm}) \bm{q}_0$ over $w_0$ gives the Schur complement $\theta^2 / C_{\theta M}(S_i^{\pm})$, where $C_{\theta M}(S_i^{\pm}) = (\bm{C}(S_i^{\pm}))_{22}$ is the scalar zero-load, zero-shear rotational compliance. Under unit slope-mass normalization $\int_{I_i} \abs{u'(x)}^2 \diff x = 1$, a bulk-scale end slope $\theta \sim G_i^{-1/2}$ therefore incurs an outward penalty $\theta^2 / C_{\theta M}^{\pm} = \Theta(G_i^{-1}) \gg (4\pi^2 B)/G_i^2$. Energy comparison immediately forces $\theta^2 / C_{\theta M}^{\pm} \lesssim O(G_i^{-2})$, i.e., $\theta = O(G_i^{-1})$, suppressing the end slope relative to the interior scale and enforcing clamped kinematics to leading order. The sharper static single-bay eigenfunction scaling $\theta = O(G_i^{-3/2})$---accompanied by end moments $B u'' = O(G_i^{-3/2})$ and constant effective shear $V = O(G_i^{-9/2})$---follows directly from the boundary conditions \eqref{eq:single_bay_bc} in Section~\ref{subsec:single_bay_proof}, and produces the $O(1)$ effective-length extension $B(C_i^- + C_i^+)$.
+
+\subsection{Mathematical Formulation}
+\label{subsec:formulation}
+
+Fix bending rigidity $B > 0$, bilateral Winkler stiffness $k > 0$, deterministic support pad length $a > 0$, and exponential gap rate $\lambda > 0$. Define the characteristic Winkler wavenumber, Winkler length, and dimensionless pad length
+\begin{equation*}
+  \beta := \left(\frac{k}{4B}\right)^{1/4} > 0, \qquad \ell_W := \beta^{-1}, \qquad \alpha := \beta a > 0, \qquad k = 4 B \beta^4.
+\end{equation*}
+Let $\{G_j\}_{j \in \Z}$ be a doubly infinite sequence of i.i.d.\ $\Exp(\lambda)$ random variables on a complete probability space $(\Omega, \cF, \PP)$, with $\PP(G_j > t) = e^{-\lambda t}$ for $t \ge 0$. For each integer $N \ge 1$, the $N$-bay member occupies $\Omega_N := [0, L_{\mathrm{tot}, N}]$ of total length $L_{\mathrm{tot}, N} := (N + 1)a + \sum_{i=1}^N G_i$, partitioned alternately into $N + 1$ closed supported pads $J_0, \dots, J_N$ of equal length $a$ and $N$ open unsupported bays $I_1, \dots, I_N$ of lengths $G_1, \dots, G_N$:
+\begin{equation*}
+  J_m := [x_m, x_m + a] \quad (0 \le m \le N), \qquad I_i := (x_{i-1} + a, x_i) \quad (1 \le i \le N),
+\end{equation*}
+where $x_0 := 0$ and $x_m := m a + \sum_{r=1}^m G_r$. Set $S_N := \bigcup_{m=0}^N J_m \subset \Omega_N$. For any measurable $S \subset D = [c, d]$ and $u \in H^2(D)$, define the elastic energy form (twice the physical stored bending-plus-foundation energy) and slope mass
+\begin{equation*}
+  \cE_{D, S}(u) := \int_D \bigl(B \abs{u''(x)}^2 + k \ind_S(x) \abs{u(x)}^2\bigr) \diff x, \qquad \cB_D(u) := \int_D \abs{u'(x)}^2 \diff x.
+\end{equation*}
+The first Euler buckling load of the clamped $N$-bay member is
+\begin{equation}
+  \label{eq:PN}
+  P_N := \inf_{0 \neq u \in H_0^2(\Omega_N)} \frac{\cE_{\Omega_N, S_N}(u)}{\cB_{\Omega_N}(u)}.
+\end{equation}
+As established in Lemma~\ref{sm:lem:spectral} (Section~\ref{sm:sec:lemmas} of the Supplementary Materials), for every realization $(G_1, \dots, G_N) \in (0, \infty)^N$, the associated compact self-adjoint slope operator $\cK_N$ on $(H_0^2(\Omega_N), \inner{\cdot}{\cdot}_{\cE})$ has nonzero spectrum consisting of positive eigenvalues $\mu_1 \ge \mu_2 \ge \cdots \downarrow 0$ (with $0$ as an accumulation point), yielding a discrete buckling spectrum $0 < P_N = P_{N,1} \le P_{N,2} \le \cdots \to +\infty$. The infimum $P_N$ is attained by an eigenfunction $u_N \in H_0^2(\Omega_N) \cap H^4(\Omega_N) \subset C^3(\Omega_N)$ solving
+\begin{equation}
+  \label{eq:euler_ode}
+  B u_N''''(x) + P_N u_N''(x) + k \ind_{S_N}(x) u_N(x) = 0 \qquad \text{a.e.\ on } \Omega_N,
+\end{equation}
+with $u_N, u_N', u_N'', u_N'''$ continuous across every support--gap interface. Analogously, on any subinterval $D = [c, d] \subset \Omega_N$ containing a supported segment of positive length, the free-boundary buckling load
+\begin{equation}
+  \label{eq:Pfree}
+  P_{\mathrm{free}}(D) := \inf_{u \in H^2(D),\, u' \neq 0} \frac{\cE_{D, S_N \cap D}(u)}{\cB_D(u)}
+\end{equation}
+is strictly positive and attained in $H^4(D) \subset C^3(D)$ with natural boundary conditions $u'' = 0$ and $B u''' + P_{\mathrm{free}}(D) u' = 0$ at $x \in \{c, d\}$.
+
+Using the bilateral extension $\{G_j\}_{j \in \Z}$, attach to each bay $i \in \Z$ two semi-infinite outward half-members parameterized by distance $y \in [0, \infty)$ away from the bay endpoints:
+\begin{itemize}
+  \item the right outward half-member sees $\bm{g}_i^+ := (G_{i+1}, G_{i+2}, \dots)$ with support set $S_i^+ := \bigcup_{m=0}^{\infty} [y_{m, i}^+, y_{m, i}^+ + a]$, where $y_{0, i}^+ := 0$ and $y_{m, i}^+ := m a + \sum_{r=1}^m G_{i+r}$;
+  \item the left outward half-member (reflected via $y = x_{i-1} + a - x \ge 0$) sees $\bm{g}_i^- := (G_{i-1}, G_{i-2}, \dots)$ with support set $S_i^- := \bigcup_{m=0}^{\infty} [y_{m, i}^-, y_{m, i}^- + a]$, where $y_{0, i}^- := 0$ and $y_{m, i}^- := m a + \sum_{r=1}^m G_{i-r}$.
+\end{itemize}
+
+For any deterministic gap sequence $\bm{g} = (g_1, g_2, \dots) \in [0, \infty)^{\N}$ with support set $S = S(\bm{g}) \supset [0, a]$, define
+\begin{equation*}
+  \cH_S := \left\{ v \in H_{\mathrm{loc}}^2([0, \infty)) : \cE_S(v) := \int_0^{\infty} \bigl(B \abs{v''(y)}^2 + k \ind_S(y) \abs{v(y)}^2\bigr) \diff y < \infty \right\}.
+\end{equation*}
+Writing $C_i^{\pm} := C_{\theta M}(S_i^{\pm}) > 0$ for the zero-load rotational compliance defined in Theorem~\ref{thm:compliance}, we set the stationary \emph{compliance-adjusted effective bay length}
+\begin{equation}
+  \label{eq:Li}
+  L_i := G_i + B(C_i^- + C_i^+), \qquad i \in \Z.
+\end{equation}
+
+\subsection{Summary of Main Results}
+\label{subsec:main_results}
+
+\begin{theorem}[Half-Member Compliance, Uniform Bounds, and Exponential Memory Decay]
+\label{thm:compliance}
+Let $B, k, a > 0$, $\beta = (k / (4B))^{1/4}$, and $\alpha = \beta a$.
+\begin{enumerate}
+  \item \emph{(Existence, uniqueness, and SPD compliance matrix)} For every deterministic gap sequence $\bm{g} \in [0, \infty)^{\N}$, the problem $\cQ_S(\bm{q}_0) := \inf \{ \cE_S(v) : v \in \cH_S,\, (v(0), v'(0))^{\T} = \bm{q}_0 \}$ attains its unique minimum on $\cH_S$ and defines an SPD stiffness matrix $\bm{K}(S) \in \Spp$ via $\cQ_S(\bm{q}_0) = \bm{q}_0^{\T} \bm{K}(S) \bm{q}_0$. Its inverse
+  \begin{equation*}
+    \bm{C}(S) = \bm{K}(S)^{-1} =
+    \begin{pmatrix}
+      C_{w V}(S) & C_{w M}(S) \\
+      C_{\theta V}(S) & C_{\theta M}(S)
+    \end{pmatrix} \in \Spp
+  \end{equation*}
+  maps generalized inward end force $\bm{f}_0 = (B v'''(0), -B v''(0))^{\T}$ to end trace $\bm{q}_0 = (v(0), v'(0))^{\T}$. In particular, $\min_{v \in \cH_S} (\frac{1}{2}\cE_S(v) - v'(0))$ has a unique minimizer $v^*$ satisfying $(v^*)'(0) = C_{\theta M}(S)$.
+  \item \emph{(Closed-form uniform bounds and non-degeneracy)} In the Loewner partial order on $\Spp$, every gap sequence $\bm{g} \in [0, \infty)^{\N}$ satisfies
+  \begin{equation}
+    \label{eq:loewner_bounds}
+    \bm{C}_{\infty} \preceq \bm{C}(S) \preceq \bm{C}_{\mathrm{free}}(a), \qquad \bm{K}_{\mathrm{free}}(a) \preceq \bm{K}(S) \preceq \bm{K}_{\infty},
+  \end{equation}
+  where $\bm{C}_{\infty}$ and $\bm{C}_{\mathrm{free}}(a)$ are given explicitly in Section~\ref{subsec:extremal}. Consequently, deterministically for every realization,
+  \begin{equation}
+    \label{eq:scalar_bounds}
+    \begin{aligned}
+      0 < C_{\min}(B, k) &:= \frac{1}{B\beta} = \left(\frac{4}{B^3 k}\right)^{1/4} \le C_{\theta M}(S) \\
+      &\le \frac{\sinh(2\alpha) + \sin(2\alpha)}{2 B\beta (\sinh^2 \alpha - \sin^2 \alpha)} =: C_{\max}(B, k, a) < \infty.
+    \end{aligned}
+  \end{equation}
+  Under i.i.d.\ $\Exp(\lambda)$ gaps, the moment-generating function $M_C(\lambda) := \E[e^{\lambda B C_i^{\pm}}]$ satisfies $e^{\lambda B C_{\min}} < M_C(\lambda) < e^{\lambda B C_{\max}} < \infty$; $(G_i, C_i^-, C_i^+)$ are mutually independent so $\E[e^{\lambda B(C_i^- + C_i^+)}] = M_C(\lambda)^2$; and the bounds \eqref{eq:scalar_bounds} are attained essentially ($\essinf C_i^{\pm} = C_{\min}$, $\esssup C_i^{\pm} = C_{\max}$), yielding $\Var(C_i^{\pm}) > 0$.
+  \item \emph{(Gap-uniform exponential memory decay)} Define
+  \begin{align*}
+    R(\alpha) &:= \frac{\cosh^2 \alpha + \cos^2 \alpha}{\sinh^2 \alpha - \sin^2 \alpha} = 1 + \frac{2}{\sinh^2 \alpha - \sin^2 \alpha} > 1, \\
+    \rho(\alpha) &:= \frac{\log\bigl(R(\alpha) - 1 + R(\alpha)^{-1}\bigr)}{\log R(\alpha)} \in (0, 1),
+  \end{align*}
+  and $\eta(\alpha) := -\log \rho(\alpha) > 0$. For every $K \ge 1$ and every $\bm{g} \in [0, \infty)^{\N}$, let $\bm{C}_K^{\mathrm{clamp}}$ and $\bm{C}_K^{\mathrm{free}}$ denote the compliance matrices obtained by truncating $[0, \infty)$ either at the right endpoint $X_K = y_{K-1} + a$ of the $K$-th support pad or at the midpoint $X_K^{\mathrm{mid}} = y_K + a/2$ of the $(K+1)$-st support pad with clamped or free boundary conditions. Then in the Thompson metric $d_T(\bm{X}, \bm{Y}) := \norm{\log(\bm{X}^{-1/2} \bm{Y} \bm{X}^{-1/2})}_{\mathrm{op}}$,
+  \begin{equation}
+    \label{eq:thompson_trunc}
+    \bm{C}_K^{\mathrm{clamp}} \preceq \bm{C}(S) \preceq \bm{C}_K^{\mathrm{free}}, \qquad d_T(\bm{C}_K^{\mathrm{clamp}}, \bm{C}_K^{\mathrm{free}}) \le (\log R(\alpha))\,\rho(\alpha)^{K-1},
+  \end{equation}
+  and with $C_1(B, k, a) := \rho(\alpha)^{-1}(R(\alpha) - 1) C_{\max}(B, k, a)$, uniformly over all $\bm{g} \in [0, \infty)^{\N}$ and every $K \ge 1$,
+  \begin{equation}
+    \label{eq:scalar_trunc}
+    0 \le C_{\theta M, K}^{\mathrm{free}} - C_{\theta M}(S) \le C_1 e^{-\eta(\alpha) K}, \qquad 0 \le C_{\theta M}(S) - C_{\theta M, K}^{\mathrm{clamp}} \le C_1 e^{-\eta(\alpha) K}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Single-Bay Asymmetric Asymptotics and Global Spectral Bracketing]
+\label{thm:bracketing}
+\begin{enumerate}
+  \item \emph{(Uniform single-bay asymmetric expansion)} Let $\cK_{\mathrm{comp}} := \{ \bm{C} \in \Spp : \frac{1}{2}\bm{C}_{\infty} \preceq \bm{C} \preceq 2\bm{C}_{\mathrm{free}}(a) \}$. For any $G > 0$ and $\bm{C}^{\pm} \in \cK_{\mathrm{comp}}$ with $\bm{K}^{\pm} := (\bm{C}^{\pm})^{-1}$, define the single-bay buckling load
+  \begin{equation}
+    \label{eq:Pbay}
+    \begin{aligned}
+      &P_{\mathrm{bay}}(G; \bm{C}^-, \bm{C}^+) \\
+      &\quad := \inf_{\substack{u \in H^2(0, G) \\ u' \neq 0}} \frac{B \int_0^G \abs{u''(x)}^2 \diff x + \bm{q}_L(u)^{\T} \bm{K}^- \bm{q}_L(u) + \bm{q}_R(u)^{\T} \bm{K}^+ \bm{q}_R(u)}{\int_0^G \abs{u'(x)}^2 \diff x},
+    \end{aligned}
+  \end{equation}
+  where $\bm{q}_L(u) := (u(0), -u'(0))^{\T}$ and $\bm{q}_R(u) := (u(G), u'(G))^{\T}$. Write $r := B C_{\theta M}^-$, $d := B C_{\theta M}^+$, $\gamma_- := B C_{w M}^-$, $\gamma_+ := B C_{w M}^+$, $S := r + d$, and $E := \gamma_- - \gamma_+ + (r^2 - d^2)/2$. There exist constants $G_0, M_0, M_1 > 0$ depending only on $(B, k, a)$ such that uniformly over all $G \ge G_0$ and all $\bm{C}^-, \bm{C}^+ \in \cK_{\mathrm{comp}}$,
+  \begin{equation}
+    \label{eq:single_bay_exp}
+    2\pi\sqrt{\frac{B}{P_{\mathrm{bay}}(G; \bm{C}^-, \bm{C}^+)}} = G + S + 0 \cdot G^{-1} + s_2 G^{-2} + s_3 G^{-3} + R_4(G; \bm{C}^-, \bm{C}^+),
+  \end{equation}
+  with $\abs{R_4} \le M_1 G^{-4}$ (hence $\abs{2\pi\sqrt{B / P_{\mathrm{bay}}} - (G + S)} \le M_0 G^{-2}$) and coefficients
+  \begin{equation}
+    \label{eq:s2_s3}
+    \begin{aligned}
+      s_2 &= -\frac{4\pi^2}{3}(r^3 + d^3), \\
+      s_3 &= -2 S s_2 + 4\pi^2 E^2 = \frac{8\pi^2}{3}(r + d)(r^3 + d^3) + 4\pi^2\left(\gamma_- - \gamma_+ + \frac{r^2 - d^2}{2}\right)^2 > 0.
+    \end{aligned}
+  \end{equation}
+  \item \emph{(Global midpoint-cut spectral bracketing)} For the full $N$-bay clamped member \eqref{eq:PN} with i.i.d.\ $\Exp(\lambda)$ gaps (including axial compression $P_N$ across all of $\Omega_N$), there exist events $\cG_N$ with $\PP(\cG_N) = 1 - O((\log\log N)/(\log N)^2) \to 1$ and constants $C_{\mathrm{brk}}, C_{\mathrm{brk}}' > 0$ depending only on $(B, k, a, \lambda)$ such that for every sufficiently large $N$, on $\cG_N$,
+  \begin{equation}
+    \label{eq:global_bracket}
+    \max_{1 \le i \le N} L_i - \frac{C_{\mathrm{brk}}}{(\log N)^2} \le 2\pi\sqrt{\frac{B}{P_N}} \le \max_{1 \le i \le N} L_i + C_{\mathrm{brk}} \frac{(\log\log N)^2}{(\log N)^2},
+  \end{equation}
+  and consequently
+  \begin{equation}
+    \label{eq:PN_error}
+    \abs[\Big]{P_N - \frac{4\pi^2 B}{\bigl(\max_{1 \le i \le N} L_i\bigr)^2}} \le C_{\mathrm{brk}}' \frac{(\log\log N)^2}{(\log N)^5} = o\bigl((\log N)^{-4}\bigr).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Compliance-Shifted Gumbel Law and Winning-Bay Mode Localization]
+\label{thm:gumbel}
+Let $M_C(\lambda) := \E[e^{\lambda B C_i^{\pm}}] \in (1, \infty)$ and $i_N^* := \argmax_{1 \le i \le N} L_i$ (unique a.s.\ by Lemma~\ref{lem:unique}).
+\begin{enumerate}
+  \item \emph{(Effective-length asymptotic)}
+  \begin{equation}
+    \label{eq:eff_len_asymp}
+    2\pi\sqrt{\frac{B}{P_N}} = \max_{1 \le i \le N} L_i + O_{\PP}\!\left(\frac{(\log\log N)^2}{(\log N)^2}\right) = \max_{1 \le i \le N} L_i + o_{\PP}(1).
+  \end{equation}
+  \item \emph{(Compliance-shifted Gumbel limit law)} For every $x \in \R$,
+  \begin{equation}
+    \label{eq:gumbel_law}
+    \lim_{N \to \infty} \PP\left(2\pi\lambda\sqrt{\frac{B}{P_N}} - \log N \le x\right) = \exp\bigl(-e^{-x} M_C(\lambda)^2\bigr).
+  \end{equation}
+  \item \emph{(Winning-bay slope-mass concentration)} For any measurable first buckling eigenfunction $u_N \in H_0^2(\Omega_N)$ normalized by $\int_{\Omega_N} \abs{u_N'(x)}^2 \diff x = 1$ (rescaling each realization to $[0,1]$, the first eigenspace admits a measurable selection, and the estimate below holds simultaneously for all normalized first modes on the good event $\tilde{\cG}_N$),
+  \begin{equation}
+    \label{eq:slope_mass}
+    \int_{I_{i_N^*}} \abs{u_N'(x)}^2 \diff x = 1 - O_{\PP}\!\left(\frac{(\log\log N)^3}{(\log N)^2}\right) \xrightarrow{\;\PP\;} 1 \qquad (N \to \infty).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Asymptotic Misidentification Rate of the Naive Longest-Bay Rule]
+\label{cor:misid}
+Let $j_N^* := \argmax_{1 \le i \le N} G_i$ denote the longest unsupported bay (unique a.s.), let $T := \lambda B(C^- + C^+)$ have law $\mu_T$ (the two-fold convolution of the law of $\lambda B C_1^{\pm}$), and let $T^* \sim \mu_T$ be independent of $T$. Then for all $(B, k, a, \lambda) \in (0, \infty)^4$, the expectation formula holds:
+\begin{equation}
+  \label{eq:pmisid}
+  \begin{aligned}
+    p_{\mathrm{misid}} &:= \lim_{N \to \infty} \PP(i_N^* \neq j_N^*) = 1 - \E_{T^*}\!\left[\frac{1}{1 + \E_T[(e^{T - T^*} - 1)_+]}\right] \\
+    &= \E_{T^*}\!\left[\frac{\E_T[(e^{T - T^*} - 1)_+]}{1 + \E_T[(e^{T - T^*} - 1)_+]}\right] \in (0, 1).
+  \end{aligned}
+\end{equation}
+Furthermore, for every $\epsilon \in (0, 1/2)$ and any measurable first buckling eigenfunction $u_N \in H_0^2(\Omega_N)$ normalized as in Theorem~\ref{thm:gumbel}(3) ($\int_{\Omega_N} \abs{u_N'(x)}^2 \diff x = 1$), $u_N$ exhibits a slope-mass dichotomy on the longest bay $j_N^*$:
+\begin{equation}
+  \label{eq:dichotomy}
+  \begin{aligned}
+    \lim_{N \to \infty} \PP\!\left(\int_{I_{j_N^*}} \abs{u_N'(x)}^2 \diff x < \epsilon\right) &= p_{\mathrm{misid}} > 0, \\
+    \lim_{N \to \infty} \PP\!\left(\int_{I_{j_N^*}} \abs{u_N'(x)}^2 \diff x > 1 - \epsilon\right) &= 1 - p_{\mathrm{misid}}.
+  \end{aligned}
+\end{equation}
+\end{corollary}
+
+\begin{proposition}[Exponential Decay of Misidentification in the Long-Pad Limit]
+\label{prop:long_pad}
+For every $(B, k, a, \lambda) \in (0, \infty)^4$, the misidentification probability \eqref{eq:pmisid} satisfies the deterministic upper bound
+\begin{equation}
+  \label{eq:pmisid_bound}
+  p_{\mathrm{misid}} \le 1 - \exp\bigl(-2\lambda B(C_{\max}(B, k, a) - C_{\min}(B, k))\bigr).
+\end{equation}
+In particular, for fixed $(B, k, \lambda)$, as the support pad length $a \to \infty$ we have $p_{\mathrm{misid}} = O(e^{-2\beta a}) \to 0$, whereas the dimensionless Gumbel shift $2\log M_C(\lambda)$ converges to the strictly positive continuous-Winkler limit $2\lambda B C_{\min}(B, k) = 2\lambda / \beta > 0$.
+\end{proposition}
+
+\begin{proposition}[Asymptotic Equivalence of the Finite-Member Clamped Predictor]
+\label{prop:finite_pred}
+For the finite $N$-bay clamped member $\Omega_N$, let $C_{i, N}^{-, \mathrm{fin}}$ and $C_{i, N}^{+, \mathrm{fin}}$ denote the zero-load outward rotational compliances obtained by forward--backward $2 \times 2$ Riccati sweeps initialized at the clamped stiffness $\bm{K}_{\mathrm{clamped}}(a)$ on the physical end pads $J_0$ and $J_N$, and define the finite-member effective lengths and predictor
+\begin{equation}
+  \label{eq:Lfin}
+  L_{i, N}^{\mathrm{fin}} := G_i + B\bigl(C_{i, N}^{-, \mathrm{fin}} + C_{i, N}^{+, \mathrm{fin}}\bigr), \quad L_{\max, N}^{\mathrm{fin}} := \max_{1 \le i \le N} L_{i, N}^{\mathrm{fin}}, \quad i_{N, \mathrm{fin}}^* := \argmax_{1 \le i \le N} L_{i, N}^{\mathrm{fin}}.
+\end{equation}
+Then $L_{i, N}^{\mathrm{fin}} \le L_i$ for every $1 \le i \le N$ (near a physical end pad, $C_{i, N}^{\pm, \mathrm{fin}}$ can lie below $C_{\min}$, down to $C_{\max} / R(\alpha)$), and as $N \to \infty$,
+\begin{equation}
+  \label{eq:fin_equiv}
+  0 \le \max_{1 \le i \le N} L_i - L_{\max, N}^{\mathrm{fin}} = O_{\PP}\bigl((\log N)^{-3}\bigr), \qquad \PP(i_{N, \mathrm{fin}}^* = i_N^*) \to 1.
+\end{equation}
+Consequently, Theorems~\ref{thm:bracketing}--\ref{thm:gumbel} and Corollary~\ref{cor:misid} remain valid with $L_{i, N}^{\mathrm{fin}}$ and $i_{N, \mathrm{fin}}^*$ in place of $L_i$ and $i_N^*$.
+\end{proposition}
+
+\subsection{Relation to Prior Literature}
+\label{subsec:literature}
+
+Our analysis connects four bodies of work in structural mechanics, random spectral theory, and extreme-value probability.
+
+In structural stability, classical continuous-foundation theory gives the dispersion relation $P(q) = B q^2 + k / q^2$, whose minimum $P_{\mathrm{Winkler}} = 2\sqrt{B k}$ at $q = \sqrt{2}\beta$ is attained on an infinite line or on a finite hinged or periodic span admitting that minimizing wavenumber \cite{Hetenyi1946,TimoshenkoGere1961,BazantCedolin1991}. Two-parameter Pasternak foundations incorporating a shear-layer term $s \int \abs{u'}^2 \diff x$ (shifting $P$ uniformly by $s$ if continuous, or modifying the tail operator if confined to the pads) require a separate model. Stochastic buckling studies have largely treated small random geometric imperfections on nonlinear elastic foundations \cite{Amazigo1971}, random vibrations and stochastic dynamic stability \cite{Bolotin1984}, or probabilistic reliability under fluctuating loads and moduli around a continuous reference support \cite{Elishakoff1999}. Deterministic localized buckling on homogeneous foundations arises from nonlinear softening or localized defects via homoclinic bifurcation and spatial snaking \cite{TvergaardNeedleman1980,HuntWadee1991} (see \cite{ChampneysHuntThompson1997} for an overview). Disorder-induced mode confinement in weakly coupled periodic assemblies has also been studied in structural dynamics \cite{Hodges1982,PierreDowell1987,Bendiksen2000}, primarily through modal perturbation and Lyapunov exponents for vibratory modes rather than extreme-value first-buckling laws driven by rare unsupported bays.
+
+In mathematical physics, rare-void spectral asymptotics originate with Lifshitz \cite{Lifshitz1964}, who studied the integrated density of states (IDS) near spectral edges rather than finite-volume extreme-value fluctuations of the lowest eigenvalue, and were developed systematically for second-order random Schr\"odinger operators $-\Delta + V_\omega$ in \cite{PasturFigotin1992,Sznitman1998,Kirsch2008}. For finite-volume low-lying states in one dimension, a classic benchmark is Grenkova, Molchanov, and Sudarev \cite{GrenkovaMolchanovSudarev1983} (p.~101), who studied the random second-order Sturm--Liouville operator $H y = -\frac{\mathrm{d}}{\mathrm{d} t}(a(t, \omega) y') + q(t, \omega) y$ on $[0, \cL]$ as $\cL \to \infty$ for stationary random coefficients $a(t, \omega) > 0$ (uniformly bounded away from zero) and $q(t, \omega)$ under the mixing and ergodic hypotheses of \cite{GrenkovaMolchanovSudarev1983}, determining the joint limit probability distribution of the first $K$ eigenvalues $\lambda_1(\cL) < \cdots < \lambda_K(\cL)$ (for fixed $K$) and contrasting level repulsion in the pure-divergence case ($q \equiv 0$, random $a$) with its absence in the pure-potential case ($a \equiv 1$, random $q$). At a distinct level, Klopp \cite{Klopp2011} established decorrelation estimates for eigenlevels of the discrete Anderson model in the localized regime. As an elementary second-order benchmark analogy (separate from \cite{GrenkovaMolchanovSudarev1983}), note that even a single Sturm--Liouville interval $(0, G)$ with fixed nonnegative (repulsive) Robin extrapolation lengths $h_{\pm} \ge 0$ obeys $(1 - h_- h_+ q^2)\sin(q G) + (h_- + h_+) q \cos(q G) = 0$ on its first positive branch (attractive Robin conditions can introduce negative eigenvalues), which already yields an $O(1)$ effective-length shift $\pi / q = G + h_- + h_+ + O(G^{-2})$.
+
+Against this background, the present paper does not establish joint limit laws for the second and higher buckling loads; instead, it proves a marked-point-process limit for the random scores $L_i$ and a quantitative spectral reduction \eqref{eq:global_bracket} for the \emph{first buckling load} $P_N$ and its normalized eigenfunction in the fourth-order generalized pencil $B u'''' + P u'' + k \ind_{S_N} u = 0$. Three beam-specific mechanisms warrant the analysis: (i) each bay end carries a coupled $2 \times 2$ displacement--rotation support governed by a matrix Riccati recursion, whose gap-uniform Thompson-metric contraction \cite{Thompson1963} is yielded explicitly by $\bm{K}_{\mathrm{clamped}}(a) = R(\alpha)\bm{K}_{\mathrm{free}}(a)$ (any finite Loewner bound $\bm{A} \preceq R \bm{A}_0$ suffices for contraction, while equality produces the closed constant $R(\alpha)$); (ii) the spectral parameter $P$ enters as a global destabilizing differential operator $P u''$ penetrating every random outward tail rather than a scalar shift $E u$---since a semi-infinite random environment with arbitrarily long gaps can itself buckle at arbitrarily small positive load, semi-infinite half-members enter only at \emph{zero} load, while global axial compression is controlled on finite isolated tails possessing a positive local spectral floor via loaded-tail Loewner rescaling at order $O((\log\log N)^2 / (\log N)^2)$ (a two-sided $o_{\PP}(1)$ effective-length reduction already yields the Gumbel law \eqref{eq:gumbel_law}, whereas winning-bay localization \eqref{eq:slope_mass} follows from combining the free-cut lower bounds on every competing piece, the clamped-block upper bound on the winning bay, the marked-process $\Exp(1)$ spacing limit \eqref{eq:shifted_max} separating the top two scores, and the separate loaded-tail spectral floor on the winning tails); and (iii) scalar elimination of the $4 \times 4$ single-bay characteristic determinant shows that $s_1 \equiv 0$ identically, the cross-compliance $C_{w M}^{\pm}$ can enter at first possible order $O(G^{-3})$ (via $4\pi^2 E^2$, which may vanish on symmetric pairs), and the lateral compliance $C_{w V}^{\pm}$ can enter only at first possible order $O(G^{-6})$, so that \emph{only} the zero-load, zero-shear rotational compliance $C_{\theta M}^{\pm}$ shifts the $O(1)$ Gumbel scale. (The higher single-bay coefficients $s_2, s_3$ support the static-tail reduction; the global bracket \eqref{eq:global_bracket} does not transfer them to the globally loaded beam because global axial tail softening is controlled at order $O((\log\log N)^2 / (\log N)^2)$.)
+
+Finally, our probabilistic analysis builds on stationary extreme-value mixing \cite{LeadbetterLindgrenRootzen1983}, point-process weak convergence \cite{Resnick1987}, and extremal concurrence theory \cite{DombryRibatetStoev2018}. In the framework of \cite{DombryRibatetStoev2018}, the expectation formula \eqref{eq:pmisid} specializes marked-Poisson extremal non-concurrence to the raw-gap maximum $\max_i G_i$ and the compliance-shifted maximum $\max_i (G_i + B(C_i^- + C_i^+))$, earned here by identifying the limiting rotational-compliance mark law and proving the beam reduction \eqref{eq:global_bracket}.
+
+The remainder of the paper is organized as follows. Table~\ref{tab:roadmap} summarizes the main theoretical results and maps each statement to its symbolic, numerical, and Lean~4 verification layers. Sections~\ref{sec:compliance}--\ref{sec:evt} prove Theorems~\ref{thm:compliance}--\ref{thm:gumbel}, Corollary~\ref{cor:misid}, and Propositions~\ref{prop:long_pad}--\ref{prop:finite_pred}. Section~\ref{sec:numerics} presents the symbolic checks, asymmetric single-bay root-finding, and $C^1$ Hermite finite-element studies across two parameter regimes, including a controlled pairwise ablation of axial tail loading and an $N = 1000$ localization showcase. Section~\ref{sec:discussion} discusses model-based engineering implications and open directions. The Supplementary Materials contain the five elementary lemmas (Section~\ref{sm:sec:lemmas}), deferred technical proofs (Section~\ref{sm:sec:extra_proofs}), detailed symbolic/numerical protocols and extended audits (Section~\ref{sm:sec:symbolic}), and the Lean~4 algebraic inventory and reproducibility record (Section~\ref{sm:sec:lean}).
+
+\begin{table}[tbp]
+\centering
+\caption{Summary of main results and verification map linking Section~\ref{sec:intro} to \texttt{code/verify\us rare\us gap.py}, \texttt{code/verified\us rare\us gap\us data.json} (version~\texttt{2.0}), and the algebraic Lean~4 core in \texttt{RareGapBuckling/} (Tables~\ref{sm:tab:symbolic} and~\ref{sm:tab:lean} of the Supplementary Materials).}
+\label{tab:roadmap}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.35\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}@{}}
+\toprule
+Result & Key Hypotheses & Principal Conclusion & Verification Layer \\
+\midrule
+Thm.~\ref{thm:compliance} (Sec.~\ref{sec:compliance}) &
+$B,k,a>0$; any $\bm{g} \in [0,\infty)^{\N}$ (i.i.d.\ $\Exp(\lambda)$ for MGF) &
+SPD $\bm{C}(S) \in [\bm{C}_\infty, \bm{C}_{\mathrm{free}}(a)]$; $C_{\theta M} \in [C_{\min}, C_{\max}]$; Thompson contraction $d_T \le (\log R)\rho^{K-1}$ &
+SymPy groups 1--13; 5-seq.\ test; Lean~4 algebraic core: \texttt{Symplectic\allowbreak Transfer} (20), \texttt{Pad\allowbreak Contraction} (17) \\
+\addlinespace[2pt]
+Thm.~\ref{thm:bracketing}(1) (Sec.~\ref{subsec:single_bay_proof}) &
+$G \ge G_0$; $\bm{C}^{\pm} \in \cK_{\mathrm{comp}}$ &
+Uniform single-bay expansion: $s_0 = S$, $s_1 \equiv 0$, explicit $s_2$, $s_3 > 0$, $\abs{R_4} \le M_1 G^{-4}$ &
+SymPy groups 15--18 \& 14 (Hermite SOS); root-finding + inertia check (Fig.~\ref{fig:asymptotics}(a), Table~\ref{sm:tab:single_bay}); Lean~4 \texttt{SingleBay\allowbreak Asymptotics} (9) \\
+\addlinespace[2pt]
+Thm.~\ref{thm:bracketing}(2) (Sec.~\ref{subsec:global_bracket_proof}) &
+Clamped $N$-bay member \eqref{eq:PN}; i.i.d.\ $\Exp(\lambda)$ gaps &
+On $\cG_N$ ($\PP \to 1$), two-sided bracket \eqref{eq:global_bracket} within $O((\log\log N)^2/(\log N)^2)$ &
+SymPy group 14 (Hermite SOS); FEM midpoint brackets (Tables~\ref{tab:soft_bracket}, \ref{tab:strong_bracket}; Fig.~\ref{fig:asymptotics}(b)); pairwise ablation (Table~\ref{sm:tab:ablation}) \\
+\addlinespace[2pt]
+Thm.~\ref{thm:gumbel} (Sec.~\ref{sec:evt}) &
+i.i.d.\ $\Exp(\lambda)$; $M_C(\lambda) = \E[e^{\lambda B C_1^\pm}]$ &
+Shifted Gumbel law $\exp(-e^{-x} M_C(\lambda)^2)$; winning-bay slope mass $\to 1$ in $\PP$ &
+FEM Monte Carlo (Table~\ref{tab:soft_mc}; Fig.~\ref{fig:gumbel}); Trial~253 mode (Fig.~\ref{fig:localization}(a)) \\
+\addlinespace[2pt]
+Cor.~\ref{cor:misid} (Sec.~\ref{subsec:evt_proofs}) &
+$(B,k,a,\lambda) \in (0,\infty)^4$; non-degenerate $T$ &
+Explicit $p_{\mathrm{misid}} \in (0,1)$ \eqref{eq:pmisid}; slope-mass dichotomy \eqref{eq:dichotomy} on $j_N^*$ &
+$2\times 10^5$ plug-in, $N=10^4$ depth-$25$ MC, FEM MC (Table~\ref{tab:soft_mc}; Fig.~\ref{fig:localization}(b)) \\
+\addlinespace[2pt]
+Prop.~\ref{prop:long_pad} (Sec.~\ref{subsec:evt_proofs}) &
+Fixed $(B,k,\lambda)$; $a > 0$, $a \to \infty$ &
+$p_{\mathrm{misid}} \le 1 - e^{-2\lambda B(C_{\max}-C_{\min})} = O(e^{-2\beta a})$; shift $\to 2\lambda/\beta$ &
+$\alpha$-sweep curve (Fig.~\ref{fig:localization}(b)); Lean~4 algebraic core: \texttt{Misidentification\allowbreak Bounds} (6) \\
+\addlinespace[2pt]
+Prop.~\ref{prop:finite_pred} (Sec.~\ref{subsec:evt_proofs}) &
+Finite clamped $\Omega_N$; forward--backward Riccati sweeps &
+$0 \le \max_i L_i - L_{\max, N}^{\mathrm{fin}} = O_{\PP}((\log N)^{-3})$; $\PP(i_{N,\mathrm{fin}}^* = i_N^*) \to 1$ &
+Proved analytically (Sec.~\ref{subsec:evt_proofs}); Tables~\ref{tab:soft_bracket}--\ref{tab:strong_bracket} \&~\ref{sm:tab:mesh}--\ref{sm:tab:microgap} test finite predictor vs.\ FEM and discretization/\allowbreak regularization sensitivity \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Half-Member Compliance, Uniform Bounds, and Thompson-Metric Contraction}
+\label{sec:compliance}
+
+We prove Theorem~\ref{thm:compliance} by combining Hilbert-space variational characterization (Lemma~\ref{sm:lem:halfmember} in Section~\ref{sm:sec:lemmas} of the Supplementary Materials) with $4 \times 4$ symplectic transfer matrices, closed-form extremal support matrices, and a gap-uniform contraction in the Thompson metric \cite{Thompson1963}. Figure~\ref{fig:geometry} shows the member geometry alongside the compliance envelope and contraction factor $\rho(\alpha)$.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_geometry_and_contraction.pdf}
+  \caption{\emph{(a)} Clamped Euler--Bernoulli member under axial load $P$ supported on discrete Winkler pads $J_m$ of uniform length $a$ separated by random unsupported bays $G_i$, illustrating a localized mode $u_N(x)$ inside a rare washout bay $I_i$ and its two outward half-members $S_i^{\pm}$ with $2 \times 2$ compliance matrices $\bm{C}_i^{\pm} = \bm{K}(S_i^{\pm})^{-1}$. \emph{(b)} Dimensionless rotational compliance envelope $[B\beta C_{\min}, B\beta C_{\max}(\alpha)]$ (left log axis) and Thompson-metric contraction factor $\rho(\alpha)$ (right axis) as functions of $\alpha = \beta a$, highlighting the soft-pad ($\alpha = 0.6$) and strong-pad ($\alpha = 1.5$) benchmark regimes.}
+  \label{fig:geometry}
+\end{figure}
+
+\subsection{Symplectic Transfer Matrices and \texorpdfstring{$2 \times 2$}{2x2} Riccati Recursions}
+\label{subsec:riccati}
+
+\begin{lemma}[Symplectic Transfer Matrices and $2 \times 2$ Riccati Recursions]
+\label{lem:riccati}
+Let $\bm{z}(y) := (\bm{q}(y), \bm{f}(y))^{\T} = (v(y), v'(y), B v'''(y), -B v''(y))^{\T}$ be the state vector of a solution to $B v'''' + k \ind_S v = 0$, and let $\bm{J}_4 := \bigl(\begin{smallmatrix} \bm{0} & \bm{I}_2 \\ -\bm{I}_2 & \bm{0} \end{smallmatrix}\bigr)$.
+\begin{enumerate}
+  \item \emph{(Gap transfer and affine compliance map)} Across an unsupported gap $[0, g]$ ($g \ge 0$), the right-to-left transfer matrix $\bm{z}(0) = \bm{T}_{\mathrm{gap}}(g)\bm{z}(g)$ is
+  \begin{equation}
+    \label{eq:Tgap}
+    \bm{T}_{\mathrm{gap}}(g) =
+    \begin{pmatrix}
+      \bm{S}_g^{\T} & \bm{D}_g \bm{S}_g^{-1} \\
+      \bm{0} & \bm{S}_g^{-1}
+    \end{pmatrix},\;\;
+    \bm{S}_g :=
+    \begin{pmatrix}
+      1 & 0 \\
+      -g & 1
+    \end{pmatrix},\;\;
+    \bm{D}_g := \frac{1}{B}
+    \begin{pmatrix}
+      g^3/3 & -g^2/2 \\
+      -g^2/2 & g
+    \end{pmatrix} \succeq \bm{0},
+  \end{equation}
+  which is symplectic ($\bm{T}_{\mathrm{gap}}(g)^{\T} \bm{J}_4 \bm{T}_{\mathrm{gap}}(g) = \bm{J}_4$). Attaching any SPD compliance $\bm{C}_R \succ \bm{0}$ ($\bm{q}(g) = \bm{C}_R \bm{f}(g)$) at $y = g$ yields at $y = 0$:
+  \begin{equation}
+    \label{eq:Psi_Phi}
+    \Psi_g(\bm{C}_R) := \bm{S}_g^{\T} \bm{C}_R \bm{S}_g + \bm{D}_g \succ \bm{0}, \qquad \Phi_g(\bm{K}_R) := \bigl(\Psi_g(\bm{K}_R^{-1})\bigr)^{-1}.
+  \end{equation}
+  \item \emph{(Support transfer and Schur-complement stiffness map)} On a supported pad $[0, a]$ ($k = 4 B \beta^4$), the right-to-left propagator $\bm{T}_{\mathrm{supp}}(a)$ is symplectic, and the $4 \times 4$ element stiffness matrix
+  \begin{align*}
+    \bm{K}_{\mathrm{supp}}(a) &=
+    \begin{pmatrix}
+      \bm{A} & \bm{B}_{12} \\
+      \bm{B}_{12}^{\T} & \bm{D}
+    \end{pmatrix} \succ \bm{0}, \\
+    \begin{pmatrix}
+      \bm{q}_0 \\ \bm{q}_a
+    \end{pmatrix}^{\T}
+    \bm{K}_{\mathrm{supp}}(a)
+    \begin{pmatrix}
+      \bm{q}_0 \\ \bm{q}_a
+    \end{pmatrix} &:=
+    \min_{\substack{v \in H^2(0, a) \\ \bm{q}(0) = \bm{q}_0,\; \bm{q}(a) = \bm{q}_a}} \int_0^a \bigl(B \abs{v''}^2 + k \abs{v}^2\bigr) \diff y
+  \end{align*}
+  is SPD. Attaching any $\bm{K}_R \succeq \bm{0}$ at $y = a$ yields at $y = 0$ the Riccati stiffness map
+  \begin{equation}
+    \label{eq:Fa}
+    \begin{aligned}
+      \cF_a(\bm{K}_R) &:= \bm{A} - \bm{B}_{12}(\bm{D} + \bm{K}_R)^{-1} \bm{B}_{12}^{\T} \\
+      &\phantom{:}= \bm{A}_0 + \bm{B}_{12}\bm{D}^{-1}(\bm{D}^{-1} + \bm{K}_R^{-1})^{-1}\bm{D}^{-1}\bm{B}_{12}^{\T},
+    \end{aligned}
+  \end{equation}
+  where $\bm{A}_0 := \cF_a(\bm{0}) = \bm{K}_{\mathrm{free}}(a) \succ \bm{0}$ and $\bm{A} = \cF_a(+\infty) = \bm{K}_{\mathrm{clamped}}(a) \succ \bm{0}$. The first expression holds for all $\bm{K}_R \succeq \bm{0}$; the second holds directly for $\bm{K}_R \succ \bm{0}$ and extends continuously to all $\bm{K}_R \succeq \bm{0}$ via $(\bm{D}^{-1} + \bm{K}_R^{-1})^{-1} := \bm{D} - \bm{D}(\bm{D} + \bm{K}_R)^{-1}\bm{D}$ (equaling $\bm{D}$ in the clamped limit $\bm{K}_R \to +\infty$).
+\end{enumerate}
+\end{lemma}
+
+The proof of Lemma~\ref{lem:riccati} (elementary integration of $v'''' = 0$, Hamiltonian verification $\bm{H}^{\T}\bm{J}_4 + \bm{J}_4\bm{H} = \bm{0}$, and the block Schur complement / resolvent identity for $\bm{K}_{\mathrm{supp}}(a)$) is given in full in Section~\ref{sm:sec:extra_proofs} of the Supplementary Materials. Splitting the half-line energy $\cE_S(v)$ at $y = a + g_1$---minimizing first over $v|_{[a + g_1, \infty)}$ with fixed trace $\bm{q}(a + g_1)$ (yielding $\bm{q}(a + g_1)^{\T}\bm{K}(S^{(1)})\bm{q}(a + g_1)$ for the shifted support set $S^{(1)} = S(g_2, g_3, \dots)$) and then over $[a, a + g_1]$ and $[0, a]$ via Lemma~\ref{lem:riccati}---gives the exact one-step half-line recursion $\bm{K}(S) = \cF_a(\Phi_{g_1}(\bm{K}(S^{(1)})))$ (used in both Lemma~\ref{lem:extremal}(4) and Lemma~\ref{lem:unique}).
+
+\subsection{Extremal Matrices, Proportionality, and Uniform Bounds}
+\label{subsec:extremal}
+
+\begin{lemma}[Extremal Matrices, Proportionality, and Non-Degeneracy]
+\label{lem:extremal}
+Define $D_+(\alpha) := \cosh^2 \alpha + \cos^2 \alpha$, $D_-(\alpha) := \sinh^2 \alpha - \sin^2 \alpha$, and
+\begin{equation*}
+  \bm{M}_0(\alpha) :=
+  \begin{pmatrix}
+    2 B\beta^3(\sinh 2\alpha + \sin 2\alpha) & 2 B\beta^2(\sinh^2 \alpha + \sin^2 \alpha) \\
+    2 B\beta^2(\sinh^2 \alpha + \sin^2 \alpha) & B\beta(\sinh 2\alpha - \sin 2\alpha)
+  \end{pmatrix}.
+\end{equation*}
+Then for every $\alpha > 0$:
+\begin{enumerate}
+  \item $D_-(\alpha) > 0$, $D_+(\alpha) - D_-(\alpha) = 2$, and $\det \bm{M}_0(\alpha) = 4 B^2 \beta^4 D_+(\alpha) D_-(\alpha)$.
+  \item $\bm{K}_{\mathrm{free}}(a) = D_+(\alpha)^{-1}\bm{M}_0(\alpha)$ and $\bm{K}_{\mathrm{clamped}}(a) = D_-(\alpha)^{-1}\bm{M}_0(\alpha) = R(\alpha)\bm{K}_{\mathrm{free}}(a)$ identically.
+  \item The continuous Winkler half-line stiffness and the extremal compliance matrices in \eqref{eq:loewner_bounds} are
+  \begin{align*}
+    \bm{K}_{\infty} &=
+    \begin{pmatrix}
+      4 B\beta^3 & 2 B\beta^2 \\
+      2 B\beta^2 & 2 B\beta
+    \end{pmatrix}, \qquad
+    \bm{C}_{\infty} =
+    \begin{pmatrix}
+      (2 B\beta^3)^{-1} & -(2 B\beta^2)^{-1} \\
+      -(2 B\beta^2)^{-1} & (B\beta)^{-1}
+    \end{pmatrix}, \\
+    \bm{C}_{\mathrm{free}}(a) &= \frac{1}{4 B\beta^3 D_-(\alpha)}
+    \begin{pmatrix}
+      \sinh 2\alpha - \sin 2\alpha & -2\beta(\sinh^2 \alpha + \sin^2 \alpha) \\
+      -2\beta(\sinh^2 \alpha + \sin^2 \alpha) & 2\beta^2(\sinh 2\alpha + \sin 2\alpha)
+    \end{pmatrix},
+  \end{align*}
+  which yield the uniform bounds \eqref{eq:loewner_bounds}--\eqref{eq:scalar_bounds}.
+  \item Under i.i.d.\ $\Exp(\lambda)$ gaps, $\essinf C_i^{\pm} = C_{\min}(B, k)$, $\esssup C_i^{\pm} = C_{\max}(B, k, a)$, and $\Var(C_i^{\pm}) > 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) By Taylor expansion,
+\begin{equation*}
+  D_-(\alpha) = \frac{1}{2}(\cosh 2\alpha + \cos 2\alpha - 2) = \sum_{m=1}^{\infty} \frac{(2\alpha)^{4m}}{(4m)!} > 0
+\end{equation*}
+for all $\alpha > 0$, while $D_+(\alpha) - D_-(\alpha) = (\cosh^2 \alpha - \sinh^2 \alpha) + (\cos^2 \alpha + \sin^2 \alpha) = 2$. Expanding the $2 \times 2$ determinant yields
+\begin{equation*}
+  \det \bm{M}_0(\alpha) = 2 B^2 \beta^4 \bigl[(\sinh^2 2\alpha - \sin^2 2\alpha) - 2(\sinh^2 \alpha + \sin^2 \alpha)^2\bigr] = 4 B^2 \beta^4 D_+(\alpha) D_-(\alpha).
+\end{equation*}
+
+(2)--(3) On $[0, \infty)$ with $S = [0, \infty)$, the unique finite-energy solution of $v'''' + 4\beta^4 v = 0$ with trace $(w_0, \theta_0)^{\T}$ is $v_{\bm{q}_0}^{\infty}(y) = e^{-\beta y}[w_0\cos(\beta y) + (w_0 + \beta^{-1}\theta_0)\sin(\beta y)]$. Evaluating $F_0 = B(v_{\bm{q}_0}^{\infty})'''(0) = 4 B\beta^3 w_0 + 2 B\beta^2 \theta_0$ and $M_0 = -B(v_{\bm{q}_0}^{\infty})''(0) = 2 B\beta^2 w_0 + 2 B\beta \theta_0$ gives $\bm{K}_{\infty}$ and $\bm{C}_{\infty} = \bm{K}_{\infty}^{-1}$, with $C_{\min}(B, k) = (\bm{C}_{\infty})_{22} = (B\beta)^{-1} = (4/(B^3 k))^{1/4}$. On the finite pad $[0, a]$, introducing the reversed dimensionless coordinate $z := \beta(a - y) \in [0, \alpha]$ and solving the free-end and clamped-end boundary problems in the four-function Krylov basis of $\tilde{v}^{(4)} + 4\tilde{v} = 0$ yields $\bm{K}_{\mathrm{free}}(a) = D_+(\alpha)^{-1}\bm{M}_0(\alpha)$ and $\bm{K}_{\mathrm{clamped}}(a) = D_-(\alpha)^{-1}\bm{M}_0(\alpha) = R(\alpha)\bm{K}_{\mathrm{free}}(a)$ identically; the explicit Wronskian and adjugate calculation is given in Section~\ref{sm:sec:extra_proofs} of the Supplementary Materials. Inverting $\bm{K}_{\mathrm{free}}(a)$ via part~(1) gives $\bm{C}_{\mathrm{free}}(a)$ and $C_{\max}(B, k, a) = (\bm{C}_{\mathrm{free}}(a))_{22}$.
+
+For any support set $S$ with $[0, a] \subset S \subset [0, \infty)$ and any $\bm{q}_0 \in \R^2$: restricting any $v \in \cH_S$ with $(v(0), v'(0))^{\T} = \bm{q}_0$ to $[0, a]$ gives $\cE_S(v) \ge \cE_{[0, a]}(v|_{[0, a]}) \ge \bm{q}_0^{\T}\bm{K}_{\mathrm{free}}(a)\bm{q}_0$, so $\bm{K}_{\mathrm{free}}(a) \preceq \bm{K}(S)$. Conversely, because $S \subset [0, \infty)$, the continuous-Winkler minimizer satisfies $\cE_S(v_{\bm{q}_0}^{\infty}) \le \cE_{[0, \infty)}(v_{\bm{q}_0}^{\infty}) = \bm{q}_0^{\T}\bm{K}_{\infty}\bm{q}_0 < \infty$, so $v_{\bm{q}_0}^{\infty} \in \cH_S$ is directly admissible and $\bm{K}(S) \preceq \bm{K}_{\infty}$. Matrix inversion reverses the Loewner order on $\Spp$, giving \eqref{eq:loewner_bounds}, and evaluating $\bm{e}_2^{\T}(\cdot)\bm{e}_2$ gives \eqref{eq:scalar_bounds}.
+
+(4) Essential attainment of both endpoints ($\essinf C_i^{\pm} = C_{\min}$ via coalescing $m$ short gaps and $\esssup C_i^{\pm} = C_{\max}$ via a single large first gap $g_1 > M$) together with strict positivity of $\Var(C_i^{\pm})$ and mutual independence of $(G_i, C_i^-, C_i^+)$ is proved in Section~\ref{sm:sec:extra_proofs} of the Supplementary Materials.
+\end{proof}
+
+\subsection{Gap-Uniform Thompson-Metric Contraction and Proof of Theorem~\ref{thm:compliance}}
+\label{subsec:thompson}
+
+The proportionality identity $\bm{K}_{\mathrm{clamped}}(a) = R(\alpha)\bm{K}_{\mathrm{free}}(a)$ in Lemma~\ref{lem:extremal}(2) directly yields an explicit gap-uniform contraction constant in the Thompson metric \cite{Thompson1963} on $\Spp$ (note that any finite Loewner upper bound $\bm{A} \preceq R \bm{A}_0$ suffices for contraction, while equality gives the explicit constant $R(\alpha)$):
+\begin{equation*}
+  d_T(\bm{X}, \bm{Y}) := \log \max\bigl\{ \lambda_{\max}(\bm{X}^{-1}\bm{Y}),\, \lambda_{\max}(\bm{Y}^{-1}\bm{X}) \bigr\}.
+\end{equation*}
+
+\begin{lemma}[Gap-Uniform Thompson-Metric Contraction and Truncation Convergence]
+\label{lem:thompson}
+\begin{enumerate}
+  \item \emph{(Gap non-expansiveness)} For every $g \ge 0$ and all $\bm{K}_1, \bm{K}_2 \in \Spp$, we have $d_T(\Phi_g(\bm{K}_1), \Phi_g(\bm{K}_2)) \le d_T(\bm{K}_1, \bm{K}_2)$.
+  \item \emph{(Support strict contraction)} For all $\bm{K}_1, \bm{K}_2 \in \Spp$ with $t := d_T(\bm{K}_1, \bm{K}_2) \le \log R(\alpha)$,
+  \begin{equation}
+    \label{eq:thompson_contract}
+    d_T\bigl(\cF_a(\bm{K}_1), \cF_a(\bm{K}_2)\bigr) \le \log\bigl(1 + \theta(\alpha)(e^t - 1)\bigr) \le \rho(\alpha)\,t,
+  \end{equation}
+  where $\theta(\alpha) := 1 - R(\alpha)^{-1} = 2/(\cosh^2 \alpha + \cos^2 \alpha) \in (0, 1)$ and $\rho(\alpha) = \log(R(\alpha) - 1 + R(\alpha)^{-1}) / \log R(\alpha) \in (0, 1)$.
+  \item \emph{(Exponential truncation bounds and infinite-horizon identification)} Bounds \eqref{eq:thompson_trunc}--\eqref{eq:scalar_trunc} hold for every $K \ge 1$ (for both endpoint cuts and midpoint cuts), and $\lim_{K \to \infty} \bm{K}_K^{\mathrm{free}} = \lim_{K \to \infty} \bm{K}_K^{\mathrm{clamp}} = \bm{K}(S)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Recall that $d_T(\bm{X}, \bm{Y}) \le t \Leftrightarrow e^{-t}\bm{Y} \preceq \bm{X} \preceq e^t\bm{Y} \Leftrightarrow d_T(\bm{X}^{-1}, \bm{Y}^{-1}) \le t$. Set $\gamma = e^t \ge 1$ and $\bm{C}_j = \bm{K}_j^{-1}$ ($j = 1, 2$), so $\bm{C}_1 \preceq \gamma \bm{C}_2$. Because $\bm{D}_g \succeq \bm{0}$ and $\gamma \ge 1$,
+\begin{equation*}
+  \Psi_g(\bm{C}_1) = \bm{S}_g^{\T}\bm{C}_1\bm{S}_g + \bm{D}_g \preceq \gamma\bm{S}_g^{\T}\bm{C}_2\bm{S}_g + \gamma\bm{D}_g = \gamma\Psi_g(\bm{C}_2).
+\end{equation*}
+By symmetry between $\bm{C}_1$ and $\bm{C}_2$, $d_T(\Phi_g(\bm{K}_1), \Phi_g(\bm{K}_2)) = d_T(\Psi_g(\bm{C}_1), \Psi_g(\bm{C}_2)) \le t$.
+
+(2) Let $\bm{K}_1 \preceq \gamma \bm{K}_2$ with $\gamma = e^t \ge 1$. Inverting gives $\gamma^{-1}\bm{K}_2^{-1} \preceq \bm{K}_1^{-1}$, and since $\gamma^{-1} \le 1$ and $\bm{D}^{-1} \succ \bm{0}$, we have $\gamma^{-1}(\bm{D}^{-1} + \bm{K}_2^{-1}) \preceq \bm{D}^{-1} + \bm{K}_1^{-1}$. Inverting again gives $(\bm{D}^{-1} + \bm{K}_1^{-1})^{-1} \preceq \gamma(\bm{D}^{-1} + \bm{K}_2^{-1})^{-1}$. Setting $\bm{U}(\bm{K}) := \bm{B}_{12}\bm{D}^{-1}(\bm{D}^{-1} + \bm{K}^{-1})^{-1}\bm{D}^{-1}\bm{B}_{12}^{\T}$, we obtain both $\bm{U}(\bm{K}_1) \preceq \gamma\bm{U}(\bm{K}_2)$ and---from Lemma~\ref{lem:extremal}(2) and $\bm{0} \preceq \bm{K}_2 \preceq +\infty$---
+\begin{equation*}
+  \bm{0} \preceq \bm{U}(\bm{K}_2) \preceq \bm{A} - \bm{A}_0 = (R(\alpha) - 1)\bm{A}_0.
+\end{equation*}
+Define $\mu := 1 + \theta(\alpha)(\gamma - 1) = (1 + \gamma(R(\alpha) - 1))/R(\alpha) \in [1, \gamma]$. Direct algebra yields $(\gamma - \mu)(R(\alpha) - 1) = \mu - 1$. Since $\gamma - \mu \ge 0$,
+\begin{equation*}
+  (\gamma - \mu)\bm{U}(\bm{K}_2) \preceq (\gamma - \mu)(R(\alpha) - 1)\bm{A}_0 = (\mu - 1)\bm{A}_0,
+\end{equation*}
+which rearranges to $\bm{A}_0 + \gamma\bm{U}(\bm{K}_2) \preceq \mu(\bm{A}_0 + \bm{U}(\bm{K}_2)) = \mu\cF_a(\bm{K}_2)$. Combining this with $\cF_a(\bm{K}_1) \preceq \bm{A}_0 + \gamma\bm{U}(\bm{K}_2)$ gives $\cF_a(\bm{K}_1) \preceq \mu\cF_a(\bm{K}_2)$, and by symmetry we obtain $d_T(\cF_a(\bm{K}_1), \cF_a(\bm{K}_2)) \le f(t) := \log(1 + \theta(\alpha)(e^t - 1))$. Because $f(0) = 0$ and $f'(t) = (1 + \frac{1 - \theta}{\theta} e^{-t})^{-1}$ is strictly increasing, $f$ is strictly convex on $[0, \infty)$; thus on $[0, t_0]$ with $t_0 := \log R(\alpha)$,
+\begin{equation*}
+  f(t) \le \frac{f(t_0)}{t_0}\,t = \frac{\log\bigl(1 + (1 - R(\alpha)^{-1})(R(\alpha) - 1)\bigr)}{\log R(\alpha)}\,t = \rho(\alpha)\,t.
+\end{equation*}
+Since $R(\alpha) > 1$, we have $R(\alpha) - 1 + R(\alpha)^{-1} \in (1, R(\alpha))$, hence $\rho(\alpha) \in (0, 1)$ strictly.
+
+(3) For endpoint cuts at $X_K = y_{K-1} + a$, the $K$-th (outermost) pad starts with $\bm{K}_{\mathrm{free}}^{(1)} = \bm{A}_0$ and $\bm{K}_{\mathrm{clamp}}^{(1)} = \bm{A} = R(\alpha)\bm{A}_0$, so $d_T(\bm{K}_{\mathrm{clamp}}^{(1)}, \bm{K}_{\mathrm{free}}^{(1)}) = \log R(\alpha) = t_0$. Pulling back through the remaining $K - 1$ gap--support pairs via parts (1) and (2) gives $d_T(\bm{C}_K^{\mathrm{clamp}}, \bm{C}_K^{\mathrm{free}}) \le (\log R(\alpha))\rho(\alpha)^{K-1}$ for all $K \ge 1$. By variational domain inclusion (restricting $v \in \cH_S$ to $[0, X_K]$ yields $\bm{K}_K^{\mathrm{free}} \preceq \bm{K}(S)$, while zero-extending the clamped minimizer on $[0, X_K]$ to $[0, \infty)$ yields $\bm{K}(S) \preceq \bm{K}_K^{\mathrm{clamp}}$, and midpoint cuts at $X_K^{\mathrm{mid}} = y_K + a/2$ lie strictly between endpoint cuts and $[0, \infty)$):
+\begin{equation}
+  \label{eq:mid_order}
+  \bm{K}_K^{\mathrm{end\text{-}free}} \preceq \bm{K}_K^{\mathrm{mid\text{-}free}} \preceq \bm{K}(S) \preceq \bm{K}_K^{\mathrm{mid\text{-}clamp}} \preceq \bm{K}_K^{\mathrm{end\text{-}clamp}}.
+\end{equation}
+Inverting \eqref{eq:mid_order} establishes \eqref{eq:thompson_trunc} for both endpoint and midpoint cuts, as well as $\lim_{K \to \infty} \bm{K}_K^{\mathrm{free}} = \lim_{K \to \infty} \bm{K}_K^{\mathrm{clamp}} = \bm{K}(S)$. Finally, setting $t_K := (\log R(\alpha))\rho(\alpha)^{K-1}$, we have $\bm{0} \preceq \bm{C}_K^{\mathrm{free}} - \bm{C}_K^{\mathrm{clamp}} \preceq (e^{t_K} - 1)\bm{C}_{\mathrm{free}}(a)$. Convexity of $t \mapsto e^t - 1$ on $[0, \log R(\alpha)]$ gives $e^{t_K} - 1 \le \frac{R(\alpha) - 1}{\log R(\alpha)}\,t_K = (R(\alpha) - 1)\rho(\alpha)^{K-1}$; evaluating the $(2, 2)$ entry proves \eqref{eq:scalar_trunc}. Because each finite endpoint truncation $\bm{C}_K^{\mathrm{end\text{-}free}}$ is a continuous function of the $K - 1$ gaps $(g_1, \dots, g_{K-1})$ (and the midpoint truncation $\bm{C}_K^{\mathrm{mid\text{-}free}}$ is a continuous function of the $K$ gaps $(g_1, \dots, g_K)$) and converges uniformly on $[0, \infty)^{\N}$ to $\bm{C}(S)$, the map $\bm{g} \mapsto \bm{C}(S(\bm{g}))$ is measurable (indeed continuous in the product topology on $[0, \infty)^{\N}$).
+\end{proof}
+
+Combining Lemma~\ref{sm:lem:halfmember} (Supplementary Materials) with Lemmas~\ref{lem:riccati}, \ref{lem:extremal}, and \ref{lem:thompson} completes the proof of Theorem~\ref{thm:compliance}.
+
+% ============================================================================
+\section{Single-Bay Asymptotics and Loaded-Tail Spectral Bracketing}
+\label{sec:bracketing}
+
+To localize single-bay eigenvalues cleanly and exclude multi-bay modes in the proof of Theorem~\ref{thm:bracketing}, we use three elementary deterministic lower bounds proved in Section~\ref{sm:sec:lemmas} of the Supplementary Materials (Lemmas~\ref{sm:lem:winkler}--\ref{sm:lem:cell}):
+\begin{enumerate}
+  \item \emph{(Free-free Winkler segment bound, Lemma~\ref{sm:lem:winkler})} For any $h > 0$,
+  \begin{equation}
+    \label{eq:winkler_free}
+    P_{\mathrm{Winkler}}^{\mathrm{free}}(h) := \inf_{\substack{u \in H^2(0, h) \\ u' \neq 0}} \frac{\int_0^h (B\abs{u''}^2 + k\abs{u}^2)\diff x}{\int_0^h \abs{u'}^2 \diff x} \ge \min\!\left(\frac{k h^2}{24},\; \frac{\pi^2 B}{8 h^2}\right) > 0,
+  \end{equation}
+  and in particular $P_{\mathrm{half}} := P_{\mathrm{Winkler}}^{\mathrm{free}}(a/2) \ge \min(k a^2 / 96,\, \pi^2 B / (2 a^2)) > 0$.
+  \item \emph{(Single-bay Hermite variational lower bound, Lemma~\ref{sm:lem:hermite})} Working in a fixed reference length unit $\ell_0 = 1$ (so both the boundary trace norm $u(0)^2 + u'(0)^2 + u(g)^2 + u'(g)^2$ and the displayed numerical constants in \eqref{eq:hermite_lb} use $\ell_0 = 1$; restoring physical length units rescales those coefficients as well as replacing $u'^2$ by $\ell_0^2 u'^2$), for every $g > 0$ and $\kappa > 0$,
+  \begin{equation}
+    \label{eq:hermite_lb}
+    \begin{aligned}
+      \Lambda(g, \kappa) &:= \inf_{\substack{u \in H^2(0, g) \\ u' \neq 0}} \frac{B \int_0^g \abs{u''}^2 \diff x + \kappa\bigl(u(0)^2 + u'(0)^2 + u(g)^2 + u'(g)^2\bigr)}{\int_0^g \abs{u'}^2 \diff x} \\
+      &\ge \max\!\left(\frac{4\pi^2 B}{g^2 + \frac{2\pi^2 B}{\kappa}\bigl(g + \frac{6}{g}\bigr)},\; \min\!\left(\frac{2B}{g^2},\; \frac{\kappa}{4g}\right)\right).
+    \end{aligned}
+  \end{equation}
+  \item \emph{(Multi-bay midpoint single-cell exclusion, Lemma~\ref{sm:lem:cell})} For a single-bay cell $\cD_g := [-a/2, g + a/2]$ (supported on $[-a/2, 0] \cup [g, g + a/2]$, free at both outer ends) with $\kappa_0 := \lambda_{\min}(\bm{K}_{\mathrm{free}}(a/2)) > 0$, using the convention $\Lambda(0, \kappa) := +\infty$ (at $g = 0$, $P_{\mathrm{cell}}^{\mathrm{free}}(0) = P_{\mathrm{Winkler}}^{\mathrm{free}}(a) \ge P_{\mathrm{half}}$), every $g \ge 0$ satisfies
+  \begin{equation}
+    \label{eq:cell_lb}
+    P_{\mathrm{cell}}^{\mathrm{free}}(g) \ge \min\!\left(\frac{1}{2} P_{\mathrm{half}},\; \Lambda\bigl(g, \kappa_0 / 2\bigr)\right) > 0,
+  \end{equation}
+  every free-cut block $\cD$ with gaps $g_1, \dots, g_m$, $m - 1$ interior supports of length $a$, and outer supports of length $a/2$ or $a$ satisfies
+  \begin{equation}
+    \label{eq:block_lb}
+    P_{\mathrm{free}}(\cD) \ge \min\!\left(P_{\mathrm{half}},\; \min_{1 \le j \le m} P_{\mathrm{cell}}^{\mathrm{free}}(g_j)\right),
+  \end{equation}
+  and there exists $C_{\mathrm{cell}} = C_{\mathrm{cell}}(B, k, a) > 0$ such that for all $g \ge 0$,
+  \begin{equation}
+    \label{eq:cell_len}
+    2\pi\sqrt{\frac{B}{P_{\mathrm{cell}}^{\mathrm{free}}(g)}} \le g + C_{\mathrm{cell}}.
+  \end{equation}
+\end{enumerate}
+
+\subsection{Proof of Theorem~\ref{thm:bracketing}, Part~1: Scalar-Equation Elimination and Asymptotics}
+\label{subsec:single_bay_proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bracketing}, Part~1]
+By Rellich--Kondrachov compactness on $H^2(0, G)$ (as in Lemma~\ref{sm:lem:spectral}, since $\bm{K}^{\pm} \succ \bm{0}$ makes the numerator of \eqref{eq:Pbay} coercive on $H^2(0, G)$), $P_{\mathrm{bay}} > 0$ is attained by a smooth eigenfunction $u \in C^{\infty}([0, G])$ with $u' \neq 0$ solving $u'''' + q^2 u'' = 0$ ($q := \sqrt{P_{\mathrm{bay}}/B} > 0$). Integrating the first variation twice by parts and setting the constant effective shear $V := B(u''' + q^2 u')$ yields the natural compliance boundary conditions
+\begin{equation}
+  \label{eq:single_bay_bc}
+  \begin{pmatrix} u(0) \\ -u'(0) \end{pmatrix} = \bm{C}^- \begin{pmatrix} -V \\ -B u''(0) \end{pmatrix}, \qquad
+  \begin{pmatrix} u(G) \\ u'(G) \end{pmatrix} = \bm{C}^+ \begin{pmatrix} V \\ -B u''(G) \end{pmatrix}.
+\end{equation}
+Conversely, any nontrivial solution of $u'''' + q^2 u'' = 0$ ($q > 0$) satisfying \eqref{eq:single_bay_bc} cannot be constant (if $u \equiv c$, then $V = u'' = 0 \Rightarrow \bm{q}_L = \bm{0} \Rightarrow c = 0$), so $u' \neq 0$ and its Rayleigh quotient is $B q^2$. Substituting $u(x) = b_0 + b_1 x + b_2 \cos(q x) + b_3 \sin(q x)$ (for which $V = B q^2 b_1$) into \eqref{eq:single_bay_bc} gives $\bm{M}_{\mathrm{char}}(q)(b_0, b_1, b_2, b_3)^{\T} = \bm{0}$, so $q_1 := \sqrt{P_{\mathrm{bay}}/B}$ is the smallest positive root of $\det \bm{M}_{\mathrm{char}}(q) = 0$.
+
+We first localize $q_1$ variationally. Testing \eqref{eq:Pbay} with $u(x) = 1 - \cos(2\pi x / G) \in H_0^2(0, G)$ gives $P_{\mathrm{bay}} \le 4\pi^2 B / G^2$, hence $q_1 \le 2\pi / G$. Conversely, every $\bm{C}^{\pm} \in \cK_{\mathrm{comp}}$ satisfies $\bm{K}^{\pm} \succeq \frac{1}{2}\bm{K}_{\mathrm{free}}(a) \succeq \kappa_- \bm{I}_2$ with $\kappa_- := \frac{1}{2}\lambda_{\min}(\bm{K}_{\mathrm{free}}(a)) > 0$. By \eqref{eq:hermite_lb}, $P_{\mathrm{bay}} \ge \Lambda(G, \kappa_-)$, so for all $G \ge G_1 := \max(1,\, 12\kappa_- / (\pi^2 B))$ we have $2\pi / q_1 \le G + \sigma_{\max}$, where $\sigma_{\max} := \max(\pi^2 B / \kappa_- + 1,\, 4 B C_{\max} + 2)$. Thus $q_1 = 2\pi / (G + \sigma^*)$ for some $\sigma^* \in [0, \sigma_{\max}]$.
+
+Write $r = B c_{22}^-$, $d = B c_{22}^+$, $\gamma_- = B c_{12}^-$, $\gamma_+ = B c_{12}^+$, $S = r + d$, $E = \gamma_- - \gamma_+ + (r^2 - d^2)/2$, and $z := 2\pi - q G = q \sigma$, so $\cos(q G) = \cos z$ and $\sin(q G) = -\sin z$. Then
+{\small\setlength{\arraycolsep}{2.5pt}
+\begin{equation*}
+  \bm{M}_{\mathrm{char}}(q) =
+  \begin{pmatrix}
+    1 & B c_{11}^- q^2 & 1 - \gamma_- q^2 & 0 \\
+    0 & \gamma_- q^2 - 1 & -r q^2 & -q \\
+    1 & G - B c_{11}^+ q^2 & (1 - \gamma_+ q^2)\cos z & -(1 - \gamma_+ q^2)\sin z \\
+    0 & 1 - \gamma_+ q^2 & q\sin z - d q^2\cos z & q\cos z + d q^2\sin z
+  \end{pmatrix}.
+\end{equation*}}
+Eliminating $b_0$ via Row~3 minus Row~1 and $b_3 = -q^{-1}[(1 - \gamma_- q^2) b_1 + r q^2 b_2]$ via Row~2 yields the reduced $2 \times 2$ system $(D/q) b_1 + W b_2 = 0$, $H b_1 + q[(1 - r d q^2)\sin z - S q \cos z] b_2 = 0$ and reduces $\det \bm{M}_{\mathrm{char}}(q)$ to the scalar identity (verified symbolically to zero)
+\begin{equation}
+  \label{eq:det_elim}
+  \det \bm{M}_{\mathrm{char}}(q) = -q\Bigl[D\bigl((1 - r d q^2)\sin z - S q \cos z\bigr) - H W\Bigr],
+\end{equation}
+where
+\begin{align*}
+  H &:= 1 - \gamma_+ q^2 - (1 - \gamma_- q^2)(\cos z + d q \sin z), \\
+  W &:= (1 - \gamma_+ q^2)(\cos z + r q \sin z) - (1 - \gamma_- q^2), \\
+  D &:= q G + (1 - \gamma_- q^2)(1 - \gamma_+ q^2)\sin z - B(c_{11}^- + c_{11}^+) q^3 \\
+    &\phantom{:}= 2\pi - q\sigma + (1 - \gamma_- q^2)(1 - \gamma_+ q^2)\sin(q\sigma) - B(c_{11}^- + c_{11}^+) q^3.
+\end{align*}
+Because $\cK_{\mathrm{comp}}^2$ is compact and $\sigma \in [0, \sigma_{\max}]$, there exists $q_0 = q_0(B, k, a) > 0$ such that $D(q\sigma, q) = 2\pi + O(q^3) \ge \pi > 0$ uniformly on $[0, \sigma_{\max}] \times [-q_0, q_0] \times \cK_{\mathrm{comp}}^2$. For $G \ge 2\pi / q_0$, the equation $\det \bm{M}_{\mathrm{char}}(q) = 0$ is equivalent to $\Phi(\sigma, q) = 0$, where
+\begin{equation}
+  \label{eq:Phi_def}
+  \Phi(\sigma, q) := \frac{1}{q}\left[(1 - r d q^2)\sin(q\sigma) - S q \cos(q\sigma) - \frac{H(q\sigma, q) W(q\sigma, q)}{D(q\sigma, q)}\right]
+\end{equation}
+extends real-analytically across $q = 0$. Expanding the three factors uniformly on $[0, \sigma_{\max}] \times \cK_{\mathrm{comp}}^2$ gives:
+\begin{itemize}
+  \item $q^{-1}[(1 - r d q^2)\sin(q\sigma) - S q \cos(q\sigma)] = (\sigma - S) + (\frac{1}{2} S \sigma^2 - \frac{1}{6}\sigma^3 - r d \sigma) q^2 + O(q^4)$;
+  \item $H(q\sigma, q) = (\gamma_- - \gamma_+ + \frac{1}{2}\sigma^2 - d\sigma) q^2 + O(q^4)$ and $W(q\sigma, q) = (\gamma_- - \gamma_+ - \frac{1}{2}\sigma^2 + r\sigma) q^2 + O(q^4)$;
+  \item $D(q\sigma, q) = 2\pi + O(q^3)$, hence $\frac{H W}{q D} = \frac{1}{2\pi}(\gamma_- - \gamma_+ + \frac{1}{2}\sigma^2 - d\sigma)(\gamma_- - \gamma_+ - \frac{1}{2}\sigma^2 + r\sigma) q^3 + O(q^5)$.
+\end{itemize}
+
+In particular, $c_{11}^{\pm}$ ($C_{w V}^{\pm}$) enters $D$ at $O(q^3)$ and can therefore enter $\Phi$ at first possible order $O(q^6)$, dropping out of $s_0, s_1, s_2$, and $s_3$ alike; $c_{12}^{\pm}$ ($C_{w M}^{\pm}$) can enter at first possible order $O(q^3) = O(G^{-3})$ (and vanishes from $s_3$ on symmetric pairs where $E = 0$). Moreover, $\Phi(\sigma, 0) = \sigma - S$, $\partial_\sigma \Phi(\sigma, q) = 1 + O(q^2)$, and $\partial_q \Phi(\sigma, q) = O(q)$ uniformly. Along $q(\sigma) = 2\pi/(G + \sigma)$ (where $\frac{\mathrm{d} q}{\mathrm{d}\sigma} = -q^2/(2\pi) = O(G^{-2})$), we have $\frac{\mathrm{d}}{\mathrm{d}\sigma}\Phi(\sigma, 2\pi/(G + \sigma)) = 1 + O(G^{-2}) \ge \frac{1}{2} > 0$ for all $\sigma \in [0, \sigma_{\max}]$ and $G \ge G_0$, proving that $\sigma^*$ is the unique root in $[0, \sigma_{\max}]$. By the analytic implicit function theorem (uniformly on compact $\cK_{\mathrm{comp}}^2$), the root satisfies $\sigma(q) = S + p_2 q^2 + p_3 q^3 + O(q^4)$. Evaluating at $\sigma = S = r + d$ yields:
+\begin{itemize}
+  \item $\frac{1}{2} S^3 - \frac{1}{6} S^3 - r d S = \frac{1}{3} S(S^2 - 3 r d) = \frac{1}{3}(r^3 + d^3) \Rightarrow p_2 = -\frac{1}{3}(r^3 + d^3)$;
+  \item both $\gamma_- - \gamma_+ + \frac{1}{2} S^2 - d S$ and $\gamma_- - \gamma_+ - \frac{1}{2} S^2 + r S$ coincide identically with $E = \gamma_- - \gamma_+ + (r^2 - d^2)/2$, so $p_3 = E^2/(2\pi)$.
+\end{itemize}
+
+Thus $\sigma(q) = S - \frac{r^3 + d^3}{3} q^2 + \frac{E^2}{2\pi} q^3 + O(q^4)$. Substituting $q_1 = \frac{2\pi}{G + \sigma^*} = \frac{2\pi}{G}(1 - S/G + O(G^{-2}))$ gives $q_1^2 = \frac{4\pi^2}{G^2} - \frac{8\pi^2 S}{G^3} + O(G^{-4})$ and $q_1^3 = \frac{8\pi^3}{G^3} + O(G^{-4})$, establishing \eqref{eq:single_bay_exp}--\eqref{eq:s2_s3} with $\abs{R_4} \le M_1 G^{-4}$. Finally, for the static single-bay eigenfunction normalized by $\int_0^G \abs{u'}^2 \diff x = 1$, the first reduced row gives $b_1 = -q_1 W b_2 / D = O(q_1^3 b_2)$ while the Row~2 elimination gives $b_3 = O(q_1 b_2)$, and slope-mass normalization fixes $\abs{b_2} \asymp G^{1/2}$. Hence $b_3 = O(G^{-1/2})$, $b_1 = O(G^{-5/2})$, $B u''(0), B u''(G) = O(G^{-3/2})$, $V = B q_1^2 b_1 = O(G^{-9/2})$, and $u'(0), u'(G) = O(G^{-3/2})$ via \eqref{eq:single_bay_bc}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:bracketing}, Part~2: Midpoint-Cut Bracketing and Loaded-Tail Rescaling}
+\label{subsec:global_bracket_proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bracketing}, Part~2]
+Fix the truncation depth, top-contender threshold, and tail-gap cap
+\begin{equation*}
+  K_N := \left\lceil \frac{3}{\eta(\alpha)}\log\log N \right\rceil, \qquad \tau_N := \lambda^{-1}(\log N - \log\log N), \qquad M_N := \frac{3}{\lambda}\log\log N,
+\end{equation*}
+and define the top-contender bays $\cT_N := \{1 \le i \le N : G_i \ge \tau_N\}$, so $\PP(i \in \cT_N) = (\log N)/N$ and $e^{-\eta(\alpha) K_N} \le (\log N)^{-3}$. Let $\cG_N := \bigcap_{r=1}^5 \cG_{N, r}$ be the intersection of five events:
+\begin{itemize}
+  \item $\cG_{N, 1} := \{\cT_N \subset \{K_N + 1, \dots, N - K_N\}\}$ (no top contender within $K_N$ bays of the member ends);
+  \item $\cG_{N, 2} := \{\forall i \neq j \in \cT_N,\, \abs{i - j} \ge 2 K_N + 1\}$ (top-contender $K_N$-blocks have disjoint interiors);
+  \item $\cG_{N, 3} := \{\forall i \in \cT_N,\, \forall r \text{ with } 1 \le \abs{r - i} \le K_N,\, G_r \le M_N\}$ (bounded gaps inside every contender's $K_N$-tails);
+  \item $\cG_{N, 4} := \{\max_{1 \le i \le N} G_i \ge \lambda^{-1}(\log N - \frac{1}{2}\log\log N)\}$ and $\cG_{N, 5} := \{\max_{1 \le i \le N} G_i \le 2\lambda^{-1}\log N\}$.
+\end{itemize}
+
+By union bounds and independence of $\{G_i\}$,
+\begin{align*}
+  \PP(\cG_{N, 1}^c) &\le \frac{2 K_N \log N}{N}, \qquad \PP(\cG_{N, 2}^c) \le \frac{2 K_N (\log N)^2}{N}, \\
+  \PP(\cG_{N, 3}^c) &\le N \cdot \frac{\log N}{N} \cdot 2 K_N e^{-\lambda M_N} = \frac{2 K_N}{(\log N)^2},
+\end{align*}
+while $\PP(\cG_{N, 4}^c) = (1 - (\log N)^{1/2}/N)^N \le \exp(-(\log N)^{1/2})$ and $\PP(\cG_{N, 5}^c) \le N^{-1}$. Summing gives $\PP(\cG_N^c) = O((\log\log N)/(\log N)^2) \to 0$. On $\cG_{N, 4} \cap \cG_{N, 5}$ for all large $N$, $\frac{1}{2}\lambda^{-1}\log N \le \max_{1 \le i \le N} L_i \le 3\lambda^{-1}\log N$ and every $i \notin \cT_N$ satisfies $L_i < \tau_N + 2 B C_{\max} < \max_{1 \le j \le N} L_j$, so $i_N^* \in \cT_N$ and $\cT_N \neq \emptyset$.
+
+For each $i \in \cT_N$, let $\cB_i \subset \Omega_N$ be the \emph{$K_N$-block} extending from the midpoint of pad $J_{i - K_N - 1}$ to the midpoint of pad $J_{i + K_N}$ (strictly interior to $\Omega_N$ on $\cG_{N, 1}$), partitioned as $\cB_i = \cT_i^- \cup I_i \cup \cT_i^+$, where each $K_N$-tail $\cT_i^{\pm}$ comprises $K_N$ full pads, $K_N$ gaps of length $\le M_N$, and one outer half-pad of length $a/2$.
+
+\emph{Step 1 (Clamped-cut upper bound on $P_N$).} For any $i \in \cT_N$, zero-extending any $u \in H_0^2(\cB_i)$ to $\Omega_N$ shows $P_N \le P_{\mathrm{clamp}}(\cB_i)$. Dropping $\int_{\cT_i^- \cup \cT_i^+} \abs{u'}^2 \ge 0$ from the denominator and minimizing the numerator over $u|_{\cT_i^{\pm}}$ subject to clamped outer ends and fixed bay-end traces $\bm{q}_L(u), \bm{q}_R(u)$ yields
+\begin{equation}
+  \label{eq:clamp_upper}
+  P_N \le P_{\mathrm{clamp}}(\cB_i) \le P_{\mathrm{bay}}\bigl(G_i; \bm{C}_{i, K_N}^{-, \mathrm{clamp}}, \bm{C}_{i, K_N}^{+, \mathrm{clamp}}\bigr).
+\end{equation}
+By Theorem~\ref{thm:compliance} (\eqref{eq:thompson_trunc} and \eqref{eq:mid_order}), $e^{-t_{K_N}}\bm{C}_{\infty} \preceq \bm{C}_{i, K_N}^{\pm, \mathrm{clamp}} \preceq \bm{C}_{\mathrm{free}}(a)$ with $t_{K_N} \to 0$, so $\bm{C}_{i, K_N}^{\pm, \mathrm{clamp}} \in \cK_{\mathrm{comp}}$ for all large $N$. Applying Part~1 \eqref{eq:single_bay_exp} and \eqref{eq:scalar_trunc} (with $G_i \ge \tau_N = \Omega(\log N)$ and $e^{-\eta(\alpha) K_N} \le (\log N)^{-3}$) yields uniformly over $i \in \cT_N$,
+\begin{equation}
+  \label{eq:clamp_len}
+  2\pi\sqrt{\frac{B}{P_N}} \ge 2\pi\sqrt{\frac{B}{P_{\mathrm{clamp}}(\cB_i)}} \ge G_i + B\bigl(C_{i, K_N}^{-, \mathrm{clamp}} + C_{i, K_N}^{+, \mathrm{clamp}}\bigr) - \frac{M_0}{G_i^2} \ge L_i - \frac{C_{\mathrm{up}}}{(\log N)^2}.
+\end{equation}
+Taking $i = i_N^* \in \cT_N$ proves the left-hand inequality of \eqref{eq:global_bracket}.
+
+\emph{Step 2 (Free-cut lower bound on all of $\Omega_N$ with loaded tails).} On $\cG_N$, insert free cuts at the midpoints of the outer bounding pads $J_{i - K_N - 1}, J_{i + K_N}$ of every top-contender block $\cB_i$ ($i \in \cT_N$) and at the midpoint of every remaining pad outside $\bigcup_{i \in \cT_N} \cB_i$. By $\cG_{N, 1} \cap \cG_{N, 2}$, this partitions $\Omega_N$ without overlap into the blocks $\{\cB_i : i \in \cT_N\}$, disjoint background single-bay cells $\{\cD_{G_r} : r \in \cR_N\}$ (each with $G_r < \tau_N$), and two outer boundary half-pads of length $a/2$ (each with free load $\ge P_{\mathrm{half}}$). By the mediant inequality (as in Lemma~\ref{sm:lem:cell}),
+\begin{equation}
+  \label{eq:free_partition}
+  P_N \ge \min\!\left(\min_{i \in \cT_N} P_{\mathrm{free}}(\cB_i),\; \min_{r \in \cR_N} P_{\mathrm{cell}}^{\mathrm{free}}(G_r),\; P_{\mathrm{half}}\right).
+\end{equation}
+We control each term in \eqref{eq:free_partition}:
+\begin{itemize}
+  \item \emph{Boundary half-pads:} $P_{\mathrm{half}} = \Omega(1) \gg (\log N)^{-2}$.
+  \item \emph{Background cells ($r \in \cR_N$):} By \eqref{eq:cell_len}, $2\pi\sqrt{B / P_{\mathrm{cell}}^{\mathrm{free}}(G_r)} \le G_r + C_{\mathrm{cell}} < \lambda^{-1}(\log N - \log\log N) + C_{\mathrm{cell}}$. Comparing with \eqref{eq:clamp_len} at $i = i_N^*$ (where $L_{i_N^*} \ge \lambda^{-1}(\log N - \frac{1}{2}\log\log N) + 2 B C_{\min}$) shows $P_{\mathrm{cell}}^{\mathrm{free}}(G_r) > P_N$ strictly for all large $N$.
+  \item \emph{Top-contender blocks ($\cB_i$, $i \in \cT_N$):} On $\cG_{N, 3}$, every gap inside $\cT_i^{\pm}$ has length $\le M_N = \frac{3}{\lambda}\log\log N$, so \eqref{eq:block_lb}--\eqref{eq:cell_len} yield
+  \begin{equation*}
+    P_{\mathrm{tail}, i}^{\pm, \mathrm{free}} \ge \min\!\left(P_{\mathrm{half}},\; \frac{4\pi^2 B}{(M_N + C_{\mathrm{cell}})^2}\right) \ge \frac{c_{\mathrm{tail}}}{(\log\log N)^2}
+  \end{equation*}
+  for a constant $c_{\mathrm{tail}} = c_{\mathrm{tail}}(B, k, a, \lambda) > 0$. Let $P_* := P_{\mathrm{free}}(\cB_i)$ be attained by $u \in H^2(\cB_i)$ with $\cB_{\cB_i}(u) = 1$. Since $P_* \le P_{\mathrm{clamp}}(\cB_i) \le 4\pi^2 B / \tau_N^2 = O((\log N)^{-2})$, for all large $N$ the \emph{tail-softening ratio} satisfies
+  \begin{equation}
+    \label{eq:delta_Ni}
+    \delta_{N, i} := \frac{P_*}{\min\bigl(P_{\mathrm{tail}, i}^{-, \mathrm{free}},\, P_{\mathrm{tail}, i}^{+, \mathrm{free}}\bigr)} \le C_{\mathrm{tail}} \frac{(\log\log N)^2}{(\log N)^2} < \frac{1}{2}.
+  \end{equation}
+  Substituting $\int_{\cT_i^{\pm}} \abs{u'}^2 \le (P_{\mathrm{tail}, i}^{\pm, \mathrm{free}})^{-1}\cE_{\cT_i^{\pm}}(u)$ into $0 = \cE_{\cB_i}(u) - P_* \int_{\cB_i} \abs{u'}^2$ yields
+  \begin{equation}
+    \label{eq:loaded_tail_ineq}
+    \begin{aligned}
+      0 &\ge B \int_{I_i} \abs{u''}^2 \diff x - P_* \int_{I_i} \abs{u'}^2 \diff x \\
+      &\quad + (1 - \delta_{N, i})\Bigl(\bm{q}_L(u)^{\T}\bm{K}_{i, K_N}^{-, \mathrm{free}}\bm{q}_L(u) + \bm{q}_R(u)^{\T}\bm{K}_{i, K_N}^{+, \mathrm{free}}\bm{q}_R(u)\Bigr).
+    \end{aligned}
+  \end{equation}
+  Notice that $\int_{I_i} \abs{u'}^2 \diff x > 0$ necessarily: if $u \equiv c$ on $I_i$ with $c \neq 0$, then $\bm{q}_L(u) = (c, 0)^{\T} \neq \bm{0}$ makes the right-hand side of \eqref{eq:loaded_tail_ineq} strictly positive; if $c = 0$, then all slope mass resides in the tails, forcing $P_* = \cE_{\cT_i^-}(u) + \cE_{\cT_i^+}(u) \ge \min(P_{\mathrm{tail}, i}^{-, \mathrm{free}}, P_{\mathrm{tail}, i}^{+, \mathrm{free}}) > 2 P_*$, a contradiction. Dividing \eqref{eq:loaded_tail_ineq} by $\int_{I_i} \abs{u'}^2 \diff x > 0$ shows
+  \begin{equation*}
+    P_{\mathrm{free}}(\cB_i) \ge P_{\mathrm{bay}}\bigl(G_i; \tilde{\bm{C}}_{i, K_N}^{-, \mathrm{free}}, \tilde{\bm{C}}_{i, K_N}^{+, \mathrm{free}}\bigr), \qquad \tilde{\bm{C}}_{i, K_N}^{\pm, \mathrm{free}} := (1 - \delta_{N, i})^{-1}\bm{C}_{i, K_N}^{\pm, \mathrm{free}}.
+  \end{equation*}
+  Because $\delta_{N, i} < \frac{1}{2}$, this loaded-tail Loewner rescaling keeps $\tilde{\bm{C}}_{i, K_N}^{\pm, \mathrm{free}} \in \cK_{\mathrm{comp}}$. Applying Part~1 \eqref{eq:single_bay_exp}, Theorem~\ref{thm:compliance} \eqref{eq:scalar_trunc}, and \eqref{eq:delta_Ni} uniformly over $i \in \cT_N$ yields
+  \begin{equation}
+    \label{eq:free_len}
+    2\pi\sqrt{\frac{B}{P_{\mathrm{free}}(\cB_i)}} \le G_i + \frac{B}{1 - \delta_{N, i}}\bigl(C_{i, K_N}^{-, \mathrm{free}} + C_{i, K_N}^{+, \mathrm{free}}\bigr) + \frac{M_0}{G_i^2} \le L_i + C_{\mathrm{lo}} \frac{(\log\log N)^2}{(\log N)^2}.
+  \end{equation}
+\end{itemize}
+
+Taking the maximum of \eqref{eq:free_len} over $i \in \cT_N$ and substituting into \eqref{eq:free_partition} gives the right-hand inequality of \eqref{eq:global_bracket}. Finally, since $\frac{1}{2}\lambda^{-1}\log N \le L_{\max} := \max_{1 \le i \le N} L_i \le 3\lambda^{-1}\log N$ on $\cG_N$, setting $L_{\mathrm{eff}} := 2\pi\sqrt{B / P_N}$ gives
+\begin{equation*}
+  \abs[\Big]{P_N - \frac{4\pi^2 B}{L_{\max}^2}} = 4\pi^2 B\,\frac{\abs{L_{\mathrm{eff}} + L_{\max}}}{L_{\mathrm{eff}}^2 L_{\max}^2}\,\abs{L_{\mathrm{eff}} - L_{\max}} \le C_{\mathrm{brk}}'\frac{(\log\log N)^2}{(\log N)^5},
+\end{equation*}
+proving \eqref{eq:PN_error} and completing Theorem~\ref{thm:bracketing}.
+\end{proof}
+
+Figure~\ref{fig:asymptotics} illustrates both parts of Theorem~\ref{thm:bracketing}: root-finding verification of the asymmetric single-bay expansion \eqref{eq:single_bay_exp}--\eqref{eq:s2_s3} on one physical compliance pair, and the scaling of discrete FEM midpoint-cut brackets and global load discrepancies across $N \in [50, 1000]$.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_asymptotics_and_brackets.pdf}
+  \caption{\emph{(a)} Convergence of the single-bay asymmetric effective length $L_{\mathrm{eff}} = 2\pi\sqrt{B / P_{\mathrm{bay}}}$ toward Theorem~\ref{thm:bracketing}(1) across $G \in [10, 320]$ for the asymmetric compliance pair $(\bm{C}^-, \bm{C}^+)$ of Section~\ref{subsec:soft}: top, $G^2\Delta_0(G) := G^2(L_{\mathrm{eff}} - G - s_0) \to s_2 = -75.325$ (with $s_1 \equiv 0$); bottom, $G^3\Delta_2(G) := G^3(L_{\mathrm{eff}} - G - s_0 - s_2 G^{-2})$ decreases monotonically from $G = 40$ onward toward $s_3 = 433.554$ (capturing $4\pi^2 E^2$). \emph{(b)} Median two-sided discrete FEM midpoint-cut bracket widths (global $P_{\mathrm{clamp}}^h - P_{\mathrm{free,glob}}^h$ and local $P_{\mathrm{clamp}}^h - P_{\mathrm{free}}^h$, over eligible interior trials) for both $\alpha = 0.6$ and the native-$K_N$ strong-pad regime $\alpha = 1.5$, together with the all-trial soft-pad load discrepancy $\abs{P_N^h - 4\pi^2 B / (L_{\max, N}^{\mathrm{fin}})^2}$ (strong-pad values are reported in Section~\ref{subsec:strong}), plotted on a logarithmic vertical scale against $N \in [50, 1000]$ on a $\log(\log N)$ abscissa (so power laws $(\log N)^{-p}$ appear as straight lines of slope $-p$) with visual reference slopes $(\log N)^{-3}$ and $(\log N)^{-5}$ (not fitted exponents).}
+  \label{fig:asymptotics}
+\end{figure}
+
+% ============================================================================
+\section{Extreme-Value Law, Mode Localization, and Misidentification}
+\label{sec:evt}
+
+\subsection{Almost-Sure Uniqueness and Marked Poisson Point Process Limit}
+\label{subsec:ppp}
+
+\begin{lemma}[Almost-Sure Uniqueness of Maximizers]
+\label{lem:unique}
+For every integer $N \ge 1$, the maximizers $i_N^* := \argmax_{1 \le i \le N} L_i$, $i_{N, \mathrm{fin}}^* := \argmax_{1 \le i \le N} L_{i, N}^{\mathrm{fin}}$, and $j_N^* := \argmax_{1 \le i \le N} G_i$ are almost surely unique.
+\end{lemma}
+
+The proof of Lemma~\ref{lem:unique} (Section~\ref{sm:sec:extra_proofs} of the Supplementary Materials) conditions on $\{G_r : r \neq i\}$ and combines conditional real-analyticity of $g \mapsto C_j^-(g)$ (from the finite composition of rational Riccati updates in Lemma~\ref{lem:riccati}) with uniform boundedness from Theorem~\ref{thm:compliance}(2), the identity theorem, and Fubini's theorem.
+
+\begin{lemma}[Marked Poisson Point Process Convergence, Shifted Maximum, and $\Exp(1)$ Spacing]
+\label{lem:ppp}
+Set $X_{N, i} := \lambda G_i - \log N$ and $T_i := \lambda B(C_i^- + C_i^+) \in [t_{\min}, t_{\max}] := [2\lambda B C_{\min}, 2\lambda B C_{\max}]$.
+\begin{enumerate}
+  \item The unlabeled marked point process $\cN_N := \sum_{i=1}^N \delta_{(X_{N, i}, T_i)}$ converges in distribution (in the vague topology on Radon counting measures on $(-\infty, +\infty] \times [t_{\min}, t_{\max}]$) to a Poisson point process $\cN$ with intensity measure $\Lambda(\mathrm{d} x, \mathrm{d} t) = e^{-x}\diff x \otimes \mathrm{d}\mu_T(t)$.
+  \item For $N \ge 2$, let $L_{(1)} > L_{(2)}$ denote the two largest values of $\{L_1, \dots, L_N\}$. Then
+  \begin{equation}
+    \label{eq:shifted_max}
+    \begin{aligned}
+      \lim_{N \to \infty} \PP\bigl(\lambda L_{(1)} - \log N \le x\bigr) &= \exp\bigl(-e^{-x} M_C(\lambda)^2\bigr) \qquad (\forall x \in \R), \\
+      \lambda(L_{(1)} - L_{(2)}) &\xrightarrow{\;d\;} \Exp(1).
+    \end{aligned}
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Truncating the marks at depth $m$ via Theorem~\ref{thm:compliance} \eqref{eq:scalar_trunc} yields a stationary $(2m)$-dependent marked process whose Laplace functionals converge by a standard big-block/buffer-block decomposition ($b_N = \lfloor \sqrt{N} \rfloor$, buffer $2m$) and \cite{Resnick1987}; the full calculation---along with an alternative direct verification of Leadbetter's mixing conditions $D(u_N)$ and $D'(u_N)$ \cite{LeadbetterLindgrenRootzen1983} (Remark~\ref{sm:rem:leadbetter})---is given in Section~\ref{sm:sec:extra_proofs} of the Supplementary Materials.
+
+(2) On the open witness set $U_c$ of finite simple counting measures on $H_c := [c, +\infty] \times [t_{\min}, t_{\max}]$ having at least two finite atoms in $W_c := \{(x, t) \in (c, +\infty) \times [t_{\min}, t_{\max}] : x + t > c + t_{\max}\}$ and pairwise distinct $x_r$ and $x_r + t_r$, the functionals $\max(x + t)$, $\lambda(L_{(1)} - L_{(2)})$, and $\ind\{i_N^* = j_N^*\}$ depend continuously (or locally constantly) on $\cN_N|_{H_c}$ alone, with $\PP(\cN|_{H_c} \in \partial U_c) = 0$ and $\PP(\cN|_{H_c} \notin U_c) = (1 + \mu_c) e^{-\mu_c} \to 0$ as $c \to -\infty$, where $\mu_c := e^{-(c + t_{\max})} M_C(\lambda)^2$ (details verified in Section~\ref{sm:sec:extra_proofs} of the Supplementary Materials). Applying the Continuous Mapping Theorem as $N \to \infty$ followed by $c \to -\infty$ shows that $(\lambda L_{(1)} - \log N,\, \lambda(L_{(1)} - L_{(2)})) \xrightarrow{d} (Y_{(1)}, Y_{(1)} - Y_{(2)})$ for the pushed-forward 1D Poisson point process $\tilde{\cN} := \sum_{(x, t) \in \cN} \delta_{x + t}$, whose intensity is $\tilde{\Lambda}(\mathrm{d} y) = (\int e^{-(y - t)}\diff\mu_T(t))\diff y = A e^{-y}\diff y$ with $A := M_C(\lambda)^2$. Hence $\PP(Y_{(1)} \le x) = \PP(\tilde{\cN}(x, +\infty) = 0) = \exp(-A e^{-x})$. Conditioned on $Y_{(1)} = y_1$ (with density $A e^{-y_1}\exp(-A e^{-y_1})$), the remaining points form a Poisson process on $(-\infty, y_1)$ with intensity $A e^{-y}\diff y$, so for every $s > 0$, substituting $u = A e^{-y_1}$,
+\begin{align*}
+  \PP(Y_{(1)} - Y_{(2)} > s) &= \int_{-\infty}^{\infty} \exp\!\left(-\int_{y_1 - s}^{y_1} A e^{-y}\diff y\right) A e^{-y_1} e^{-A e^{-y_1}} \diff y_1 \\
+  &= \int_0^{\infty} e^{-u(e^s - 1)} e^{-u} \diff u = e^{-s},
+\end{align*}
+proving \eqref{eq:shifted_max}.
+\end{proof}
+
+\subsection{Proofs of Theorem~\ref{thm:gumbel}, Corollary~\ref{cor:misid}, Proposition~\ref{prop:long_pad}, and Proposition~\ref{prop:finite_pred}}
+\label{subsec:evt_proofs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gumbel}]
+Part~1 \eqref{eq:eff_len_asymp} follows directly from Theorem~\ref{thm:bracketing} \eqref{eq:global_bracket} and $\PP(\cG_N) \to 1$. Part~2 \eqref{eq:gumbel_law} follows immediately from \eqref{eq:shifted_max} and \eqref{eq:eff_len_asymp} by Slutsky's theorem since the limit CDF is continuous.
+
+For Part~3 (Winning-Bay Slope-Mass Concentration), set $s_N := (\log\log N)^{-1}$ and $\tilde{\cG}_N := \cG_N \cap \{L_{(1)} - L_{(2)} \ge s_N\}$; by Theorem~\ref{thm:bracketing} and Lemma~\ref{lem:ppp}(2), $\PP(\tilde{\cG}_N) \to 1$. Work on $\tilde{\cG}_N$ for $N$ large, and decompose $1 = p_{\mathrm{win}} + p_{\mathrm{tails}} + p_{\mathrm{out}}$, where
+\begin{equation*}
+  p_{\mathrm{win}} := \int_{I_{i_N^*}} \abs{u_N'}^2 \diff x, \qquad p_{\mathrm{tails}} := \int_{\cT_{i_N^*}^- \cup \cT_{i_N^*}^+} \abs{u_N'}^2 \diff x, \qquad p_{\mathrm{out}} := \int_{\Omega_N \setminus \cB_{i_N^*}} \abs{u_N'}^2 \diff x.
+\end{equation*}
+\begin{enumerate}
+  \item \emph{Bounding $p_{\mathrm{out}}$:} Consider the free-cut partition of $\Omega_N$ from Section~\ref{subsec:global_bracket_proof}. For every competing top-contender block $\cB_i$ ($i \in \cT_N \setminus \{i_N^*\}$), we have $L_i \le L_{(2)} \le L_{(1)} - s_N$, so \eqref{eq:free_len} and \eqref{eq:global_bracket} yield $2\pi\sqrt{B / P_{\mathrm{free}}(\cB_i)} \le 2\pi\sqrt{B / P_N} - \frac{1}{2} s_N$ for all large $N$. Since $2\pi\sqrt{B / P_N} \le 4\lambda^{-1}\log N$ on $\cG_N$, squaring and inverting gives $P_{\mathrm{free}}(\cB_i) - P_N \ge c_6 s_N / (\log N)^3 = c_6 / ((\log N)^3 \log\log N)$ for a deterministic $c_6 > 0$; background cells and boundary half-pads satisfy an even larger gap $\Omega((\log\log N)/(\log N)^3)$. Summing the free-cut lower bounds over $\cB_{i_N^*}$ and all pieces inside $\Omega_N \setminus \cB_{i_N^*}$ gives
+  \begin{equation*}
+    P_N = \cE_{\Omega_N, S_N}(u_N) \ge P_{\mathrm{free}}(\cB_{i_N^*})(1 - p_{\mathrm{out}}) + \left(P_N + \frac{c_6}{(\log N)^3 \log\log N}\right) p_{\mathrm{out}}.
+  \end{equation*}
+  Rearranging and using \eqref{eq:clamp_len} and \eqref{eq:free_len} yields
+  \begin{align*}
+    \frac{c_6}{(\log N)^3 \log\log N}\,p_{\mathrm{out}} &\le \bigl(P_N - P_{\mathrm{free}}(\cB_{i_N^*})\bigr)(1 - p_{\mathrm{out}}) \\
+    &\le P_{\mathrm{clamp}}(\cB_{i_N^*}) - P_{\mathrm{free}}(\cB_{i_N^*}) = O\!\left(\frac{(\log\log N)^2}{(\log N)^5}\right),
+  \end{align*}
+  whence $p_{\mathrm{out}} = O((\log\log N)^3 / (\log N)^2)$.
+  \item \emph{Bounding $p_{\mathrm{tails}}$:} By Section~\ref{subsec:global_bracket_proof}, both $K_N$-tails of $\cB_{i_N^*}$ satisfy the lower bound $P_{\mathrm{tail}, i_N^*}^{\pm, \mathrm{free}} \ge c_{\mathrm{tail}}(\log\log N)^{-2}$, whereas the total tail energy satisfies $\cE_{\cT_{i_N^*}^-}(u_N) + \cE_{\cT_{i_N^*}^+}(u_N) \le \cE_{\Omega_N, S_N}(u_N) = P_N = O((\log N)^{-2})$. Hence
+  \begin{equation*}
+    p_{\mathrm{tails}} \le \frac{\cE_{\cT_{i_N^*}^-}(u_N) + \cE_{\cT_{i_N^*}^+}(u_N)}{\min\bigl(P_{\mathrm{tail}, i_N^*}^{-, \mathrm{free}},\, P_{\mathrm{tail}, i_N^*}^{+, \mathrm{free}}\bigr)} \le \frac{P_N}{c_{\mathrm{tail}}(\log\log N)^{-2}} = O\!\left(\frac{(\log\log N)^2}{(\log N)^2}\right).
+  \end{equation*}
+\end{enumerate}
+Combining both bounds gives $1 - p_{\mathrm{win}} = p_{\mathrm{out}} + p_{\mathrm{tails}} = O_{\PP}((\log\log N)^3 / (\log N)^2) \to 0$ uniformly across all normalized first eigenfunctions on $\tilde{\cG}_N$, proving \eqref{eq:slope_mass}. (Replacing $s_N = (\log\log N)^{-1}$ with any fixed cutoff $d_\varepsilon > 0$ such that $\PP(L_{(1)} - L_{(2)} \ge d_\varepsilon) \to e^{-\lambda d_\varepsilon} \ge 1 - \varepsilon$ immediately yields the sharper probabilistic leakage rate $1 - p_{\mathrm{win}} = O_{\PP}((\log\log N)^2 / (\log N)^2)$.)
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:misid}, Proposition~\ref{prop:long_pad}, and Proposition~\ref{prop:finite_pred}]
+By the Continuous Mapping Theorem on $U_c$ ($c \to -\infty$) established in Lemma~\ref{lem:ppp}(2) (since $\nu \mapsto \ind\{\argmax_{(x, t) \in \nu} x = \argmax_{(x, t) \in \nu} (x + t)\}$ is locally constant on $U_c$),
+\begin{equation*}
+  \lim_{N \to \infty} \PP(i_N^* = j_N^*) = \PP_{\cN}\!\left(\argmax_{(x, t) \in \cN} x = \argmax_{(x, t) \in \cN} (x + t)\right).
+\end{equation*}
+Let $(X^*, T^*)$ be the a.s.\ unique point of $\cN$ maximizing the first coordinate $x$. Because $\cN$ is an independently marked Poisson point process with ground intensity $e^{-x}\diff x$ and mark law $\mu_T$: (i) $X^*$ has standard Gumbel density $e^{-x_0}\exp(-e^{-x_0})$ independent of $T^* \sim \mu_T$; (ii) conditioned on $(X^*, T^*) = (x_0, t_0)$, the remaining points $\cN \setminus \{(X^*, T^*)\}$ form a Poisson process on $(-\infty, x_0) \times [t_{\min}, t_{\max}]$ with intensity $e^{-x}\diff x \otimes \mathrm{d}\mu_T(t)$. Agreement occurs if and only if no remaining point lies in $D(x_0, t_0) := \{(x, t) : t > t_0,\, x_0 - (t - t_0) < x < x_0\}$, whose intensity is
+\begin{equation*}
+  \Lambda(D(x_0, t_0)) = \int \ind_{\{t > t_0\}} \!\left(\int_{x_0 - (t - t_0)}^{x_0} e^{-x}\diff x\right)\!\diff\mu_T(t) = e^{-x_0}\,\E_T\bigl[(e^{T - t_0} - 1)_+\bigr].
+\end{equation*}
+Setting $g(t_0) := \E_T[(e^{T - t_0} - 1)_+]$, integrating $\exp(-e^{-x_0} g(t_0))$ against the Gumbel density $e^{-x_0}\exp(-e^{-x_0})\diff x_0$ via $u = e^{-x_0}$ gives
+\begin{equation*}
+  \PP(\text{agreement} \mid T^* = t_0) = \int_0^{\infty} \exp\bigl(-u(1 + g(t_0))\bigr)\diff u = \frac{1}{1 + \E_T[(e^{T - t_0} - 1)_+]}.
+\end{equation*}
+Taking expectation over $T^* \sim \mu_T$ and subtracting from $1$ yields \eqref{eq:pmisid}.
+
+Because $T$ is bounded, the denominator is finite and $\ge 1$, so $p_{\mathrm{misid}} < 1$. By Theorem~\ref{thm:compliance}(2), $\Var(C_i^{\pm}) > 0$, so $T$ is non-degenerate; hence there exists $t_1 < \esssup T$ with $\PP(T^* \le t_1) > 0$ and $\PP(T > t_1) > 0$, making $\E_T[(e^{T - T^*} - 1)_+] > 0$ with positive probability and proving $p_{\mathrm{misid}} > 0$. For any first buckling eigenfunction $u_N \in H_0^2(\Omega_N)$ normalized by $\int_{\Omega_N} \abs{u_N'(x)}^2 \diff x = 1$ and any $\epsilon \in (0, 1/2)$, set $E_N := \{\int_{I_{i_N^*}} \abs{u_N'}^2 \diff x > 1 - \epsilon\}$. By Theorem~\ref{thm:gumbel}(3), $\PP(E_N) \to 1$; on $E_N \cap \{i_N^* = j_N^*\}$ we have $\int_{I_{j_N^*}} \abs{u_N'}^2 > 1 - \epsilon$, whereas on $E_N \cap \{i_N^* \neq j_N^*\}$ disjointness of $I_{i_N^*}$ and $I_{j_N^*}$ forces $\int_{I_{j_N^*}} \abs{u_N'}^2 < \epsilon$. Letting $N \to \infty$ gives \eqref{eq:dichotomy}.
+
+For Proposition~\ref{prop:long_pad}, since $T, T^* \in [t_{\min}, t_{\max}] = [2\lambda B C_{\min}, 2\lambda B C_{\max}(a)]$ a.s., we have $T - T^* \le t_{\max} - t_{\min}$ and therefore $(e^{T - T^*} - 1)_+ \le e^{t_{\max} - t_{\min}} - 1$ deterministically. Substituting $1 + \E_T[(e^{T - T^*} - 1)_+] \le e^{t_{\max} - t_{\min}}$ into \eqref{eq:pmisid} yields \eqref{eq:pmisid_bound} immediately. As $a \to \infty$ at fixed $(B, k, \lambda)$, \eqref{eq:scalar_bounds} gives $C_{\max}(B, k, a) - C_{\min}(B, k) = O(e^{-2\beta a})$, hence $p_{\mathrm{misid}} = O(e^{-2\beta a}) \to 0$. Simultaneously, $2\lambda B C_{\min} < 2\log M_C(\lambda) < 2\lambda B C_{\max}(B, k, a) \to 2\lambda B C_{\min} = 2\lambda / \beta > 0$.
+
+For Proposition~\ref{prop:finite_pred}, zero-extending the clamped finite-member outward minimizer on $[0, X_i^{\pm}]$ to $[0, \infty)$ yields $\bm{K}(S_i^{\pm}) \preceq \bm{K}_{i, N}^{\pm, \mathrm{fin}}$, hence $C_{i, N}^{\pm, \mathrm{fin}} \le C_i^{\pm}$ and $L_{i, N}^{\mathrm{fin}} \le L_i$ deterministically for all $1 \le i \le N$ (at a boundary bay $i = 1$ or $N$, the outer pad gives $C_{\theta M}^{\mathrm{clamp}}(a) = C_{\max}/R(\alpha) < C_{\min}$, which in the soft benchmark $\alpha = 0.6$ equals $0.585 < 1$). On the event $\cG_N$ of Section~\ref{subsec:global_bracket_proof}, the stationary maximizer $i_N^* \in \cT_N$ has at least $K_N$ full pads available on both sides, so Theorem~\ref{thm:compliance} \eqref{eq:scalar_trunc} gives $0 \le L_{i_N^*} - L_{i_N^*, N}^{\mathrm{fin}} \le 2 B C_1 e^{-\eta(\alpha) K_N} \le 2 B C_1 (\log N)^{-3}$. Since $L_{i, N}^{\mathrm{fin}} \le L_i$ for every $i$, we obtain $0 \le L_{(1)} - L_{\max, N}^{\mathrm{fin}} \le 2 B C_1 (\log N)^{-3}$ on $\cG_N$, and furthermore $L_{i_N^*, N}^{\mathrm{fin}} > L_{(2)} \ge L_{i, N}^{\mathrm{fin}}$ for all $i \neq i_N^*$ (hence $i_{N, \mathrm{fin}}^* = i_N^*$) whenever $L_{(1)} - L_{(2)} > 2 B C_1 (\log N)^{-3}$. Because $\PP(\cG_N) \to 1$ and $\lambda(L_{(1)} - L_{(2)}) \xrightarrow{d} \Exp(1)$ by \eqref{eq:shifted_max}, this event has probability tending to $1$, proving \eqref{eq:fin_equiv}.
+\end{proof}
+
+% ============================================================================
+\section{Symbolic Checks and Continuous-Domain Finite-Element Studies}
+\label{sec:numerics}
+
+We complement the proofs with \texttt{SymPy} verification of $18$ groups of algebraic identities, single-bay root-finding with condensed-inertia first-root checks over $G \in [10, 320]$, and continuous-domain $C^1$ Hermite cubic finite-element (FEM) experiments in two parameter regimes, generated deterministically by \texttt{code/verify\us rare\us gap.py} and archived in \texttt{code/verified\us rare\us gap\us data.json} (version~\texttt{2.0}; full software stack and deterministic RNG seed map in Section~\ref{sm:sec:lean} of the Supplementary Materials).
+
+\subsection{Symbolic Checks and Lean~4 Verification Summary}
+\label{subsec:symbolic}
+
+Module~1 of \texttt{code/verify\us rare\us gap.py} verifies $18$ individually archived groups of algebraic identities to exact symbolic zero under runtime guards independent of Python~\texttt{-O} optimization, covering the continuous Winkler matrices, finite-pad Krylov adjugates and proportionality $\bm{K}_{\mathrm{clamped}}(a) = R(\alpha)\bm{K}_{\mathrm{free}}(a)$, small/large-$\alpha$ limits of $C_{\max}$, symplecticity of $\bm{T}_{\mathrm{gap}}(g)$ and $\bm{T}_{\mathrm{supp}}(a)$, the Hermite sum-of-squares identities in Lemma~\ref{sm:lem:hermite}, and the scalar elimination \eqref{eq:det_elim} yielding $s_1 \equiv 0$ and $(s_2, s_3)$ in \eqref{eq:s2_s3} (itemized with archive keys in Section~\ref{sm:sec:symbolic}, Table~\ref{sm:tab:symbolic}). Independently, the underlying algebraic and scalar-inequality subclaims used in Lemmas~\ref{lem:riccati}--\ref{lem:thompson}, Theorem~\ref{thm:bracketing}(1), Proposition~\ref{prop:long_pad}, and Lemma~\ref{sm:lem:hermite} are machine-checked without \texttt{sorry} in Lean~4 across $52$ public declarations in \texttt{RareGapBuckling/} (Section~\ref{sm:sec:lean}, Table~\ref{sm:tab:lean}).
+
+\subsection{Discretization Overview and Soft-Pad Regime (\texorpdfstring{$\alpha = 0.6$, $\lambda = 0.4$}{alpha = 0.6, lambda = 0.4})}
+\label{subsec:soft}
+
+\emph{Discrete FEM solver, geometry regularization, and partition protocol.} We discretize \eqref{eq:PN} with conforming $C^1$ Hermite cubic beam elements ($n_{\mathrm{supp}}$ uniform elements per support pad and gap elements of length $\le h_{\mathrm{gap}}$), assembling banded SPD elastic stiffness $K$ and symmetric positive-semidefinite geometric stiffness $G$ (half-bandwidth~$3$). On the globally clamped space, $u' = 0$ implies $u = 0$, so $G$ is positive definite there; by contrast, $G$ is singular on free-cut blocks (having the constant mode in its kernel) and carries a larger kernel in the central-bay-only ablation below. Because $K$ is strictly SPD across all three settings, we always form the banded Cholesky factorization $K = L L^{\T}$, compute the largest eigenvalue $\mu_1 = 1 / P_1^h$ of $L^{-1} G L^{-\T}$ via \texttt{scipy.\allowbreak sparse.\allowbreak linalg.\allowbreak eigsh}, and recover $P_1^h = \mu_1^{-1}$ and the discrete mode $u = L^{-\T} y_1$ without ever factoring $G$ (solver settings and deterministic starting vector in Section~\ref{sm:sec:lean}). By Proposition~\ref{prop:finite_pred}, forward--backward $2 \times 2$ Riccati sweeps yield $(C_{i, N}^{\pm, \mathrm{fin}}, L_{i, N}^{\mathrm{fin}}, L_{\max, N}^{\mathrm{fin}}, i_{N, \mathrm{fin}}^*)$, and we set $Z_N^h := 2\pi\lambda\sqrt{B / P_N^h} - \log N$, $Z_{\mathrm{pred}}^{\mathrm{fin}} := \lambda L_{\max, N}^{\mathrm{fin}} - \log N$, and $F := \argmax_{1 \le i \le N} \int_{I_i} \abs{(u_N^h)'(x)}^2 \diff x$. Gaps below $g_{\mathrm{coal}} := 10^{-4}$ are coalesced to $0$ identically in both predictor and FEM mesh to avoid float64 Cholesky breakdown ($46/3171$ affected draws across five streams: $0/46$ changes in predictor winner $i_{N,\mathrm{fin}}^*$ or longest bay $j_N^*$ with $\max\abs{\Delta L_{\max, N}^{\mathrm{fin}}} = 2.40 \times 10^{-10}$, and $0/43$ changes in FEM winner $F$ with $\max\abs{\Delta P_N^h} = 1.09 \times 10^{-10}$ across all $43$ explicitly meshed FEM retests with $\min_i G_i \ge 10^{-5}$; Table~\ref{sm:tab:microgap}). On a fixed $N = 200$ realization, four halved meshes show observed refinement order $3.95$, with production mesh $(2, 0.6)$ showing a relative load discrepancy of $5.22 \times 10^{-6}$ against $(8, 0.15)$ and $F = i_{200,\mathrm{fin}}^*$ at every level (Table~\ref{sm:tab:mesh}). Two-sided discrete bracketing on midpoint-nodal meshes (Tables~\ref{tab:soft_bracket} and~\ref{tab:strong_bracket}) partitions $\Omega_N$ into disjoint $(2K + 1)$-bay contender blocks, exhaustively evaluated uncovered single-bay cells (LAPACK \texttt{eigvalsh}, with the minimizing uncovered cell cross-checked against banded \texttt{eigsh} within $10^{-11}\max(1, P_{\mathrm{dense}})$), and analytical cantilever lower bounds $\pi^2 B / a^2$ on the outer half-pads, yielding $P_{\mathrm{free,glob}}^h \le P_N^h \le P_{\mathrm{clamp}}^h$ in exact arithmetic (complete protocol in Section~\ref{sm:sec:protocol}).
+
+Our primary soft-pad benchmark sets $B = 1.0$, $k = 4.0$ ($\beta = 1.0$), $a = 0.6$ ($\alpha = 0.6$), and $\lambda = 0.4$ ($\E[G] = 2.5$), giving $C_{\min} = 1.000000$, $C_{\max} = 14.111633$, $R(0.6) = 24.119607$, $\rho(0.6) = 0.987260$, and $\eta(0.6) = 0.012822$.
+
+\emph{Stationary compliance, contraction, and single-bay root-finding.} Sampling $M = 200,000$ independent half-members (paired depths $K = 45$ vs.\ $60$, $\max_m \abs{C_{60}^{(m)} - C_{45}^{(m)}} = 1.11 \times 10^{-14}$) gives $\E[C] = 1.35273$, $\Std[C] = 0.41113$, $M_C(0.4) = 1.744680 \pm 0.000799$ (1~SE), Gumbel shift $2\log M_C(0.4) = 1.11314$, and plug-in $\hat{p}_{\mathrm{misid}}^{\mathrm{plugin}} = 0.12747 \pm 0.00061$ (10-block split-batch 1~SE from $100,000$ paired marks). An independent Monte Carlo simulation at $N = 10,000$ ($5,000$ trials) using the implemented depth-$25$ finite-window score $L_i^{(25)}$ (with continuous-Winkler closure $\bm{K}_{\infty}$ beyond $25$ outward gaps) yields $\hat{\PP}(i_{10000}^{(25),*} \neq j_{10000}^*) = 0.12300 \pm 0.00464$ ($615/5000$ hits; $0.955$ combined SE from plug-in; unlike the paired $K = 45$ vs.\ $60$ half-member check, this experiment evaluates the depth-$25$ finite-window maximizer directly). Across five deterministic test gap sequences, every retained step ratio above $d_T^{(m-1)} > 10^{-13}$ satisfies $d_T^{(m)}/d_T^{(m-1)} \le 0.323231 < \rho(0.6) = 0.9873$ (Section~\ref{sm:sec:symbolic}). On the physical asymmetric Riccati pair $\bm{C}^- = \bigl(\begin{smallmatrix} 0.55992 & -0.51522 \\ -0.51522 & 1.06857 \end{smallmatrix}\bigr)$ and $\bm{C}^+ = \bigl(\begin{smallmatrix} 0.59489 & -0.53172 \\ -0.53172 & 1.65144 \end{smallmatrix}\bigr)$ ($s_0 = 2.720008$, $s_1 = 0$, $s_2 = -75.324917$, $E = -0.776197$, $s_3 = 433.553719$), root-finding on $\det\bm{M}_{\mathrm{char}}(q) = 0$ over $G \in \{10, 20, 40, 80, 160, 320\}$ confirms convergence to both $s_2$ and $s_3$ (Figure~\ref{fig:asymptotics}(a); $6/6$ roots verified as first roots by a float64 condensed-inertia check; Table~\ref{sm:tab:single_bay}).
+
+\emph{Two-sided discrete FEM bracketing.} At $\alpha = 0.6$, the conservative proof depth $K_N^{\mathrm{asymp}} = \lceil (3/\eta(0.6))\log\log N \rceil$ equals $\{320, 358, 391, 428\}$ (exceeding $N/2$) for $N \in \{50, 100, 200, 500\}$, while $K_{1000}^{\mathrm{asymp}} = 453$ leaves only $94$ interior centers. Table~\ref{tab:soft_bracket} tests practical short blocks $K_{\mathrm{blk}} \in \{4, 5\}$ on compatible meshes $(n_{\mathrm{supp}}, h_{\mathrm{gap}}) = (2, 0.5)$, while Section~\ref{subsec:strong} tests the unmodified theoretical depth $K_N$. Across all $238$ eligible interior trials in Table~\ref{tab:soft_bracket}, both discrete bracket inequalities hold at zero tolerance ($238/238$) with strictly positive recorded margins: $\min(P_N^h - P_{\mathrm{free,glob}}^h) = +7.05 \times 10^{-9}$, $\min(P_{\mathrm{clamp}}^h - P_N^h) = +3.93 \times 10^{-9}$, and $\min(P_{\mathrm{clamp}}^h - P_{\mathrm{free}}^h) = +1.03 \times 10^{-8}$ (maximum measured algebraic eigenpair residuals $\le 8.90 \times 10^{-6}$ global, $\le 8.01 \times 10^{-6}$ eligible local clamped, $\le 1.57 \times 10^{-5}$ eligible measured free-cut).
+
+\begin{table}[tbp]
+\centering
+\caption{Exhaustive two-sided discrete FEM midpoint-cut bracketing on compatible meshes $(n_{\mathrm{supp}}, h_{\mathrm{gap}}) = (2, 0.5)$ ($50$ trials per $N$, $\alpha = 0.6$, $\lambda = 0.4$, seed \texttt{202604}). Hold counts ($\ge 0$) and widths use eligible interior trials ($K_{\mathrm{blk}} + 1 \le i_{N,\mathrm{fin}}^* \le N - K_{\mathrm{blk}}$); all $238/238$ eligible trials have strictly positive recorded margins ($\min$ global margin $+3.93 \times 10^{-9}$, $\min$ local margin $+1.03 \times 10^{-8}$). Median predicted-bay slope mass uses all $50$ trials per $N$ (eligible-only medians agree within $0.0063$).}
+\label{tab:soft_bracket}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rccrrrr@{}}
+\toprule
+$N$ & $K_{\mathrm{blk}}$ ($K_N^{\mathrm{asymp}}$) & $0$-tol hold & Med.\ local $(P_c^h - P_f^h)$ & Local $\times (\log N)^4$ & Med.\ global $(P_c^h - P_{\mathrm{f,g}}^h)$ & Med.\ $i_{N,\mathrm{fin}}^*$ mass \\
+\midrule
+50   & 4 (320) & 42/42 & $3.02 \times 10^{-5}$ & $7.06 \times 10^{-3}$ & $8.77 \times 10^{-2}$ & 0.9122 \\
+100  & 4 (358) & 48/48 & $1.73 \times 10^{-5}$ & $7.78 \times 10^{-3}$ & $4.23 \times 10^{-2}$ & 0.9326 \\
+200  & 5 (391) & 49/49 & $8.81 \times 10^{-7}$ & $6.95 \times 10^{-4}$ & $3.48 \times 10^{-2}$ & 0.9634 \\
+500  & 5 (428) & 49/49 & $5.77 \times 10^{-7}$ & $8.61 \times 10^{-4}$ & $2.07 \times 10^{-2}$ & 0.9604 \\
+1000 & 5 (453) & 50/50 & $3.57 \times 10^{-7}$ & $8.13 \times 10^{-4}$ & $2.01 \times 10^{-2}$ & 0.9726 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\emph{Global FEM Monte Carlo and Gumbel shift.} Table~\ref{tab:soft_mc} and Figure~\ref{fig:gumbel}(a) report full global clamped FEM Monte Carlo ensembles at $N = 200$ ($M = 1000$), $N = 500$ ($M = 1000$), and $N = 1000$ ($M = 300$) using mesh $(2, 0.6)$. Within each batch, including the rotational compliance shift $2\log M_C(0.4) = +1.1131$ reduces the Kolmogorov--Smirnov distance by factors of $9.9$, $8.6$, and $6.8$ relative to the naive longest-gap Gumbel CDF (from $\KS_{\mathrm{naive}} \approx 0.43$ down to $\KS_{\mathrm{shifted}} = 0.0430, 0.0499, 0.0636$; sample size decreases at $N = 1000$). Across these batches, median predicted-bay slope-mass fraction increases from $0.9533$ to $0.9787$, while median $\abs{Z_N^h - Z_{\mathrm{pred}}^{\mathrm{fin}}}$ decreases from $0.0432$ to $0.0246$.
+
+\begin{table}[tbp]
+\centering
+\caption{Global clamped FEM Monte Carlo study of the compliance-shifted Gumbel law \eqref{eq:gumbel_law}, finite-size predicted-bay slope-mass fractions (on $i_{N,\mathrm{fin}}^*$), and first-mode site misidentification \eqref{eq:pmisid} in the soft-pad regime ($\alpha = 0.6$, $\lambda = 0.4$, seed \texttt{202605}; limiting shifted Gumbel mean $1.6904$, naive Gumbel mean $0.5772$, limiting std $1.2825$, plug-in $\hat{p}_{\mathrm{misid}}^{\mathrm{plugin}} = 0.1275 \pm 0.0006$ (1~SE)). Uncertainties on $\hat{p}_{\mathrm{mis}}(F)$ are $\pm 1$ binomial SE.}
+\label{tab:soft_mc}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+$N$ & $M$ & $\KS_{\mathrm{sh}}$ & $\KS_{\mathrm{nv}}$ & Mean $Z_N^h$ & Std $Z_N^h$ & Med.\ mass & $F = i_{\mathrm{fin}}^*$ & $\hat{p}_{\mathrm{mis}}(L^{\mathrm{fin}})$ & $\hat{p}_{\mathrm{mis}}(F)$ (1 SE) \\
+\midrule
+200  & 1000 & 0.0430 & 0.4269 & 1.7774 & 1.2814 & 0.9533 & 0.944 & 0.1260 & $0.1740 \pm 0.0120$ \\
+500  & 1000 & 0.0499 & 0.4283 & 1.7574 & 1.2250 & 0.9713 & 0.947 & 0.1190 & $0.1650 \pm 0.0117$ \\
+1000 & 300  & 0.0636 & 0.4320 & 1.7748 & 1.2661 & 0.9787 & 0.933 & 0.1133 & $0.1767 \pm 0.0220$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_gumbel_shift.pdf}
+  \caption{Empirical cumulative distribution functions of the centered effective length $Z_N^h = 2\pi\lambda\sqrt{B / P_N^h} - \log N$ from global $C^1$ Hermite FEM Monte Carlo ensembles (archived in \texttt{code/verified\us rare\us gap\us data.json}) compared with the compliance-shifted Gumbel law $\exp(-e^{-x} M_C(\lambda)^2)$ (solid navy) and the naive longest-gap Gumbel law $\exp(-e^{-x})$ (dashed crimson). \emph{(a)} Soft-pad regime ($\alpha = 0.6$, $\lambda = 0.4$, $N \in \{200, 500, 1000\}$), showing KS reductions by factors of $9.9$, $8.6$, and $6.8$ within each batch. \emph{(b)} Strong-pad native-$K_N$ regime ($\alpha = 1.5$, $\lambda = 0.5$, $N = 500$, $M = 500$), showing a $9.1$-fold KS reduction and $99.2\%$ agreement between $F$ and $i_{N,\mathrm{fin}}^*$.}
+  \label{fig:gumbel}
+\end{figure}
+
+\emph{Controlled pairwise same-block ablation on discordant realizations.} In Table~\ref{tab:soft_mc}, $F$ agrees with $i_{N, \mathrm{fin}}^*$ on $94.4\%$ ($N = 200$) and $94.7\%$ ($N = 500$) of realizations, while $\hat{p}_{\mathrm{misid}}(F) \approx 0.165$--$0.174$ lies modestly above $0.1275$. To probe all $109$ discordant realizations at $N = 200$ ($56$ trials) and $N = 500$ ($53$ trials; the $20$ discrepancies at $N = 1000$ lie outside this ablation), we re-solved each globally on refined mesh $(4, 0.25)$---retaining the exact same bay index $F$ in all $109/109$ trials---and ran a pairwise ablation comparing $i \in \{F, i_{N, \mathrm{fin}}^*\}$ on identical clamped $K = 8$ local blocks at mesh $(4, 0.25)$ with tail geometric stiffness $K_G^{\mathrm{tail}}$ turned OFF ($B_{\mathrm{unloaded}}$) versus ON ($B_{\mathrm{loaded}}$), alongside depth-$25$ static-tail $P_{\mathrm{bay}}$ using continuous-Winkler closure on sides longer than $25$ gaps (all $218/218$ roots confirmed as first roots by condensed inertia; Table~\ref{sm:tab:ablation}). Toggling $K_G^{\mathrm{tail}}$ from OFF to ON switches the pairwise ranking in favor of $F$ in $107/109$ selected discrepancies ($108/109$ loaded recoveries vs.\ $1/109$ unloaded and $1/109$ static $P_{\mathrm{bay}}$, sole pre-existing recovery $N = 500$ Trial~\texttt{173}), and in $83/84$ disjoint interior pairs ($0/109$ adjacent; $84/84$ loaded recoveries vs.\ $1/84$ unloaded, every local mode assigning its largest bay slope mass to its own target bay). Because this test conditions on observed discrepancies and supplies $F$, it probes mechanism rather than all-bay site-selection accuracy; full overlap/boundary classification and analysis of the single nested-window boundary case ($N = 200$ Trial~\texttt{176}) appear in Section~\ref{sm:sec:protocol}. Overall, these switches align with the finite-length axial tail-softening mechanism bounded asymptotically in \eqref{eq:delta_Ni}--\eqref{eq:free_len}.
+
+\emph{Concrete mode-localization showcase ($N = 1000$, Trial~253).} Figure~\ref{fig:localization}(a) displays the high-resolution global FEM first buckling mode ($n_{\mathrm{supp}} = 4$, $h_{\mathrm{gap}} = 0.25$, relative eigenpair residual $1.84 \times 10^{-10}$, $0$ coalesced gaps; $P_N^h = 0.088101$, $L_{\mathrm{eff}}^h = 21.1685$) for Trial~\texttt{253} of the $N = 1000$ soft-pad batch (selection criteria and archive key in Section~\ref{sm:sec:protocol}). Using 0-based indices matching the archive (1-based in parentheses):
+\begin{itemize}
+  \item The longest bay $j^* = 115$ (1-based bay~$116$) has $G_{115} = 18.9049$ flanked by short neighboring gaps $(0.8939, 0.4141)$, compliance sum $C^- + C^+ = 2.1459$, and $L_{115, 1000}^{\mathrm{fin}} = 21.0508$; its high-resolution FEM slope-mass fraction is numerically negligible ($1.41 \times 10^{-25}$).
+  \item The winning bay $i_{1000, \mathrm{fin}}^* = 733$ (1-based bay~$734$) is shorter by $0.3537$ ($G_{733} = 18.5512$), sits between wide neighboring gaps $(2.6601, 2.6646)$ giving $C^- + C^+ = 2.5828$ and $L_{733, 1000}^{\mathrm{fin}} = 21.1340$, and carries $98.46\%$ ($0.98461$) of the global slope mass.
+\end{itemize}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_localization_and_misid.pdf}
+  \caption{\emph{(a)} High-resolution global FEM first linear buckling mode for Trial~\texttt{253} ($N = 1000$, $\alpha = 0.6$, $\lambda = 0.4$, 0-based bay indices matching the archive): starting from unit global slope mass $\int_{\Omega_N} \abs{(u_N^h)'}^2 \diff x = 1$, both $u_N^h(x)$ and $\abs{(u_N^h)'(x)}^2$ are scaled by their respective sampled global peaks so each reaches $1$ on the winning shorter bay $i_{1000, \mathrm{fin}}^* = 733$ (1-based~$734$; top, carrying $98.46\%$ of the global slope mass) and plotted on the identical vertical scale on the longest bay $j^* = 115$ (1-based~$116$; bottom, numerically negligible slope mass); shaded bottom ticks mark discrete support pads. \emph{(b)} Archived plug-in asymptotic misidentification curves $p_{\mathrm{misid}}$ from \eqref{eq:pmisid} versus $\alpha = \beta a$ for $\lambda / \beta \in \{0.4, 0.5\}$ ($M = 10^5$ half-members per grid point, $2 \times 10^5$ at benchmarks; 10-block split-batch SE $< 9.5 \times 10^{-4}$, no error bars drawn), overlaid with the $N = 10^4$ depth-$25$ finite-window Monte Carlo check (performed for $(0.6, 0.4)$) and $N = 500$ global FEM Monte Carlo estimates; the $95\%$ Wald confidence intervals apply only to the three Monte Carlo points.}
+  \label{fig:localization}
+\end{figure}
+
+\subsection{Strong-Pad \texorpdfstring{Native-$K_N$}{Native-KN} Regime (\texorpdfstring{$\alpha = 1.5$, $\lambda = 0.5$}{alpha = 1.5, lambda = 0.5})}
+\label{subsec:strong}
+
+To test discrete two-sided bracketing at the unmodified theoretical truncation depth $K_N = \lceil (3/\eta(\alpha))\log\log N \rceil$, we examine a stronger-support regime with $B = 1.0$, $k = 4.0$, $a = 1.5$ ($\alpha = 1.5$), and $\lambda = 0.5$. Here $C_{\min} = 1.0$, $C_{\max} = 1.435359$, $R(1.5) = 1.565158$, $\rho(1.5) = 0.414540$, and $\eta(1.5) = 0.880586$, so $K_N \in \{6, 7\}$ fits natively inside $N \in \{200, 500, 1000\}$. Paired stationary sampling ($M = 200,000$, $K = 35$ vs.\ $K = 50$) shows zero floating-point discrepancy in those samples ($\max_m \abs{C_{50}^{(m)} - C_{35}^{(m)}} = 0.0$), with $\E[C] = 1.09683$, $\Std[C] = 0.07535$, $M_C(0.5) = 1.731751 \pm 0.000148$ (1~SE), Gumbel shift $2\log M_C(0.5) = 1.09827$, and plug-in $\hat{p}_{\mathrm{misid}}^{\mathrm{plugin}} = 0.03004 \pm 0.00005$ (1~SE; strictly below the Proposition~\ref{prop:long_pad} bound $0.3530$).
+
+As reported in Table~\ref{tab:strong_bracket} and Figures~\ref{fig:asymptotics}(b), \ref{fig:gumbel}(b), and \ref{fig:localization}(b), at $N = 200$ ($K_N = 6$) all $38/38$ eligible interior trials satisfy both discrete bracket inequalities with strictly positive recorded margins ($\min$ lower margin $+1.42 \times 10^{-13}$, $\min$ upper margin $+3.75 \times 10^{-14}$, $\min$ local margin $+4.38 \times 10^{-13}$, median local width $1.04 \times 10^{-11}$). At $N = 500$ and $N = 1000$ ($K_N = 7$), the recorded median local clamped--free differences drop to $1.51 \times 10^{-13}$ and $1.00 \times 10^{-13}$ (maximum measured algebraic eigenpair residuals $\le 2.73 \times 10^{-10}$ global, $\le 1.32 \times 10^{-10}$ eligible local clamped, $\le 5.09 \times 10^{-6}$ eligible measured free-cut): zero-tolerance ($\ge 0$) holds on $37/40$ ($N = 500$) and $35/40$ ($N = 1000$) trials ($110/118$ combined), while the worst negative global margins are $-2.78 \times 10^{-13}$ ($N = 500$) and $-5.44 \times 10^{-13}$ ($N = 1000$) and the worst negative \emph{local} margins $\min(P_{\mathrm{clamp}}^h - P_{\mathrm{free}}^h)$ are $-2.73 \times 10^{-13}$ ($N = 500$) and $-4.99 \times 10^{-13}$ ($N = 1000$), so all $118/118$ eligible trials pass within $10^{-12}$ (far below the $10^{-11}$ programmed check). These sign reversals---including negative local margins---show directly that the underlying $K_N = 7$ local splitting is too small to be resolved reliably in sign or magnitude by this double-precision shift-invert implementation. The all-trial median load discrepancies $\abs{P_N^h - 4\pi^2 B / (L_{\max, N}^{\mathrm{fin}})^2}$ are $1.11 \times 10^{-3}$, $7.83 \times 10^{-4}$, and $4.63 \times 10^{-4}$ (while eligible-trial global free-cut bracket medians are nonmonotone at finite sample size: $2.08 \times 10^{-2}$, $2.67 \times 10^{-2}$, and $3.01 \times 10^{-3}$). In the $N = 500, M = 500$ global FEM Monte Carlo batch, $\KS_{\mathrm{shifted}} = 0.0456$ versus $\KS_{\mathrm{naive}} = 0.4132$ (a $9.1$-fold reduction), $F = i_{500, \mathrm{fin}}^*$ on $99.2\%$ ($496/500$) of realizations, the median predicted-bay slope-mass fraction is $0.9764$, median $\abs{Z_N^h - Z_{\mathrm{pred}}^{\mathrm{fin}}} = 0.0167$, and empirical misidentification rates are $\hat{p}_{\mathrm{misid}}(L^{\mathrm{fin}}) = 0.034$ ($17/500$) and $\hat{p}_{\mathrm{misid}}(F) = 0.040 \pm 0.0088$ (1~SE; $20/500$), close to $\hat{p}_{\mathrm{misid}}^{\mathrm{plugin}} = 0.0300$.
+
+\begin{table}[tbp]
+\centering
+\caption{Exhaustive native-$K_N$ discrete FEM two-sided variational bracketing ($40$ trials per $N$, compatible mesh $(2, 0.5)$, $\alpha = 1.5$, $\lambda = 0.5$, seed \texttt{202607}, deterministic $v_0$). Zero-tolerance ($\ge 0$) hold counts, worst signed global margins $\min(P_N^h - P_{\mathrm{free,glob}}^h,\, P_{\mathrm{clamp}}^h - P_N^h)$, worst signed local margins $\min(P_{\mathrm{clamp}}^h - P_{\mathrm{free}}^h)$, and median bracket widths use eligible interior trials ($38, 40, 40$ out of $40$); all $118/118$ pass within $10^{-12}$. Load discrepancies and predicted-bay slope-mass medians use all $40$ trials per $N$. At $K_N = 7$ ($N = 500, 1000$), sign reversals at $\sim 10^{-13}$ (including negative local margins) show that the tiny local splitting is not resolved reliably by this float64 solve.}
+\label{tab:strong_bracket}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rccrrrrrr@{}}
+\toprule
+$N$ & $K_N$ & $0$-tol & Min glob.\ mgn. & Min loc.\ mgn. & Med.\ local & Med.\ global & Med.\ $\abs{P_N^h - P_{\mathrm{pred}}^{\mathrm{fin}}}$ & Med.\ mass \\
+\midrule
+200  & 6 & 38/38 & $+3.75 \times 10^{-14}$ & $+4.38 \times 10^{-13}$ & $1.04 \times 10^{-11}$ & $2.08 \times 10^{-2}$ & $1.11 \times 10^{-3}$ & 0.9680 \\
+500  & 7 & 37/40 & $-2.78 \times 10^{-13}$ & $-2.73 \times 10^{-13}$ & $1.51 \times 10^{-13}$ & $2.67 \times 10^{-2}$ & $7.83 \times 10^{-4}$ & 0.9754 \\
+1000 & 7 & 35/40 & $-5.44 \times 10^{-13}$ & $-4.99 \times 10^{-13}$ & $1.00 \times 10^{-13}$ & $3.01 \times 10^{-3}$ & $4.63 \times 10^{-4}$ & 0.9813 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ============================================================================
+\section{Model-Based Engineering Implications and Concluding Remarks}
+\label{sec:discussion}
+
+Within the linear bilateral-foundation, exponential-gap model (which provides no nonlinear post-buckling failure criterion or field validation), Theorems~\ref{thm:compliance}--\ref{thm:gumbel}, Corollary~\ref{cor:misid}, and Propositions~\ref{prop:long_pad}--\ref{prop:finite_pred} motivate three concrete observations for linear screening of washout-prone spans in buried or subsea pipelines, continuously welded rails, and intermittently braced columns:
+
+\begin{enumerate}
+  \item \emph{Screen by $\max_i L_{i, N}^{\mathrm{fin}}$ rather than $\max_i G_i$, with an observable window-truncation certificate.} Ranking spans purely by raw unsupported length $j_N^* = \argmax_i G_i$ misidentifies the site of the first linear buckling mode with asymptotic probability $p_{\mathrm{misid}} \in (0, 1)$ (approximately $12.7\%$ in the soft-pad benchmark $\alpha = 0.6$), leaving the longest bay with asymptotically vanishing slope mass on disagreement. Moreover, the limiting Gumbel quantiles of the effective buckling length $2\pi\sqrt{B / P_N}$ shift upward relative to those of the raw longest gap $\max_i G_i$ by the asymptotic \emph{distributional} shift $2\lambda^{-1}\log M_C(\lambda)$, whereas on every stationary realization the pointwise difference satisfies $2 B C_{\min} \le \max_i L_i - \max_i G_i \le 2 B C_{\max}$. By Proposition~\ref{prop:finite_pred}, ranking bays using the practical finite-member predictor $L_{i, N}^{\mathrm{fin}} = G_i + B(C_{i, N}^{-, \mathrm{fin}} + C_{i, N}^{+, \mathrm{fin}})$ requires only an $O(N)$ forward--backward $2 \times 2$ Riccati sweep and identifies the global finite-member maximizer $i_{N, \mathrm{fin}}^*$ directly (and recovers the site of the continuum first linear buckling mode in probability asymptotically under Theorem~\ref{thm:gumbel} and Proposition~\ref{prop:finite_pred}). When only local neighborhoods around a candidate set $\cC \subset \{1, \dots, N\}$ are inspected, Theorem~\ref{thm:compliance}(3) yields an \emph{observable} truncation certificate for the stationary maximizer $i_N^*$ provided either \emph{all} $N$ bays are compared ($\cC = \{1, \dots, N\}$) or every omitted bay $j \notin \cC$ has a known upper bound strictly below the leading candidate's lower bound (for example, $G_j + 2 B C_{\max}$ whenever all raw gap lengths are observed): if $K$ observed pads are available on both sides of every bay in $\cC$, computing all candidates with the same one-sided $K$-pad truncation (all endpoint-free $L_i^{(K, \mathrm{free})}$ or all endpoint-clamped $L_i^{(K, \mathrm{clamp})}$) gives $0 \le L_i^{(K, \mathrm{free})} - L_i \le 2 B C_1 e^{-\eta(\alpha) K}$ and $0 \le L_i - L_i^{(K, \mathrm{clamp})} \le 2 B C_1 e^{-\eta(\alpha) K}$, so an observed top-two spacing exceeding $2 B C_1 e^{-\eta(\alpha) K}$ certifies the winner among $\cC$---and hence the global stationary winner $i_N^*$ whenever omitted bays are ruled out by their upper bounds. Near a physical member end or the edge of a finite observation window where fewer than $K$ outward pads are available, one should either apply the available-depth free/clamped enclosure $[L_i^{(K_i^-, K_i^+, \mathrm{clamp})}, L_i^{(K_i^-, K_i^+, \mathrm{free})}]$ (certifying $i_N^*$ whenever one candidate's lower bound strictly exceeds every competing upper bound across all $N$ bays) or evaluate the exact physical clamped recursion (certifying the finite-member clamped predictor $i_{N, \mathrm{fin}}^*$ once all $N$ bays are included or omitted bays are bounded below the winner); in either case, agreement with the continuum first buckling mode is proved asymptotically in probability as $N \to \infty$ (Theorem~\ref{thm:gumbel}(3) and Proposition~\ref{prop:finite_pred}), whereas agreement with the discrete FEM buckling mode is observed empirically across the tested system sizes and meshes in Section~\ref{sec:numerics} (with no discrete $N \to \infty$ localization theorem established here).
+
+  \item \emph{Distinguish local reinforcement on a fixed span from parametric pad-length design.} On a \emph{fixed} member realization with fixed support--gap geometry and fixed bay-end trace locations, adding foundation support or locally reinforcing pads flanking a candidate washout makes the elastic energy form $\cE_{\Omega_N, S_N}$ nondecreasing and hence leaves $P_N$ nondecreasing while leaving the local end compliances $C_i^{\pm}$ nonincreasing by variational domain inclusion. By contrast, increasing the uniform pad length $a$ across the parametric ensemble alters support--gap interface coordinates. Taking limits in the order $N \to \infty$ at fixed $(B, k, a, \lambda)$ first---yielding $p_{\mathrm{misid}}(a)$ and $2\log M_C(\lambda; a)$---and then $a \to \infty$ at fixed $(B, k, \lambda)$, Proposition~\ref{prop:long_pad} establishes that the compliance spread $C_{\max}(B, k, a) - C_{\min}(B, k)$ vanishes as $O(e^{-2\beta a})$, so $p_{\mathrm{misid}}(a)$ is bounded by $O(e^{-2\beta a}) \to 0$ while the dimensionless Gumbel shift approaches the continuous-Winkler boundary limit $2\lambda/\beta > 0$ (without asserting unproved monotonicity of $p_{\mathrm{misid}}$ at intermediate $a$).
+
+  \item \emph{Open directions.} Natural extensions include random pad lengths or stiffnesses $(a_m, k_m)$---where a uniform lower bound $\inf_m \alpha_m > 0$ controls Thompson-metric contraction, while carrying over the full extreme-value theory additionally requires uniform dimensional compliance bounds, finiteness of exponential mark moments, and stationarity/mixing hypotheses---as well as heavy-tailed or bounded gap laws in the Fr\'echet and Weibull domains of attraction, two-parameter Pasternak shear-layer foundations, and nonlinear post-buckling continuation of the localized first linear buckling mode under unilateral foundation lift-off.
+\end{enumerate}
+
+\bibliographystyle{siamplain}
+\bibliography{refs}
+
+\end{document}

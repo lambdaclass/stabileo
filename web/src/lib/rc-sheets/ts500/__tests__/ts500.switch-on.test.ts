@@ -11,6 +11,7 @@ import type { WallDemand } from '../../wall-row';
 import type { SlabDemand } from '../../slab-row';
 import type { PunchingDemand } from '../../punching-row';
 import { makeFmt } from '../../format';
+import { faceLayout } from '../../bars';
 import { rulesFor } from '../../codes';
 import { alpha1, k1Of, lapOf, lbOf, rhoMinBeam, ts500Mat, vcrOf } from '../basis';
 import { designFlexure } from '../section';
@@ -236,7 +237,9 @@ describe('beam row and line', () => {
     const r = ts500Rules.beamRow(d, beamCtx, undefined, f);
     expect(r.verifications.every((v) => v.ok)).toBe(true);
     expect(r.flexure.find((x) => x.section === 'span' && x.sign === 'pos')!.phiMn).toBeGreaterThanOrEqual(150);
-    expect(r.req.sMax).toBeLessThanOrEqual(0.6);
+    const dEff = 0.5 - faceLayout(r.adopted.bottom, 0.3, beamCtx.cover, r.adopted.stirrups.dia).centroidFromFace;
+    expect(r.req.sMax).toBeCloseTo(Math.min(dEff / 2, 0.6), 9);
+    expect(r.adopted.stirrups.spacing).toBeLessThanOrEqual(dEff / 2 + 1e-9);
     expect(r.req.torsionNeglected).toBe(true);
     const span = r.flexure.find((x) => x.section === 'span' && x.sign === 'pos')!;
     expect(span.epsT).toBeGreaterThan(span.epsTMin);
@@ -254,8 +257,8 @@ describe('beam row and line', () => {
     const row = ts500Rules.beamRow(d, beamCtx, undefined, f);
     const line = ts500Rules.beamLine([row], beamCtx, undefined, f);
     expect(line.utilization).toBeLessThanOrEqual(1 + 1e-6);
-    const a16 = line.anchorage.find((x) => x.dia === 16);
-    if (a16) expect(a16.ld).toBeCloseTo(lbOf(C25, 16), 6);
+    expect(line.anchorage.length).toBeGreaterThan(0);
+    for (const a of line.anchorage) expect(a.ld, `Ø${a.dia}`).toBeCloseTo(lbOf(C25, a.dia), 6);
   });
 });
 

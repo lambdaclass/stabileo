@@ -20,6 +20,7 @@ import { decimalFor, makeFmt } from '../rc-sheets/format';
 import { sheetsProgress } from './rc-sheets-progress.svelte';
 import { foundationStamp } from './rc-sheets-footings';
 import { footingPreview } from './rc-sheets-footing-preview.svelte';
+import { physicalModelNow } from './plates-from-shells';
 
 /** What the rows were designed from: what makes them out of date when it changes. */
 interface Stamp {
@@ -32,11 +33,17 @@ interface Stamp {
   footings: string;
   locale: string;
   foundation: string;
+  /** The project the rows belong to (`projectEpoch`): with no results, only another project's rows are let go. */
+  epoch: number;
 }
 
-export const sheetsRun = $state<{ rows: SheetRows | null; stamp: Stamp | null; readonly progress: SheetProgress | null }>({
-  rows: null, stamp: null, get progress() { return sheetsProgress.now; },
-});
+class SheetRun {
+  rows = $state<SheetRows | null>(null);
+  stamp = $state.raw<Stamp | null>(null);
+  get progress() { return sheetsProgress.now; }
+}
+
+export const sheetsRun = new SheetRun();
 const setProgress = (p: SheetProgress | null) => {
   if (!p) sheetsProgress.startedAt = null;
   else if (!sheetsProgress.now) sheetsProgress.startedAt = performance.now();
@@ -48,13 +55,14 @@ function stampNow(): Stamp {
   const { adopted, bentLines, footingSetup, footingSizing, foundationSystem, edited: _edited, adoptedCode: _adoptedCode, adoptedSeismic: _adoptedSeismic, adoptedLogic: _adoptedLogic, adoptedBasis: _adoptedBasis, adoptedFoundationBasis: _adoptedFoundationBasis, schedule: _schedule, code: _code, fixedPoints: _fixed, ...sheets } = rcSheetsData();
   // The options as the design reads them: an option stated at its default is no change.
   const { rcSheets: _, designOptions, propertyLines, foundingElevation, presumedBearingKPa, presumedPile, ...own } = designData();
-  const rest = { ...own, designOptions: { ...optionsView(designOptions), criteria: criteriaKey(designOptions?.criteria), deflection: designOptions?.deflection ?? null, alternatives: designOptions?.alternatives ?? null } };
+  const rest = { ...own, designOptions: { ...optionsView(designOptions), criteria: criteriaKey(designOptions?.criteria), deflection: designOptions?.deflection ?? null, alternatives: designOptions?.alternatives ?? null, flangeBeams: designOptions?.flangeBeams ?? null } };
   return {
     // The result shown is a view of these, not an input: the combinations', or with none the one set designed.
     results: resultsStore.perCombo3D.size ? resultsStore.perCase3D : activeResultSet3D(), perCombo: resultsStore.perCombo3D, groups: modelStore.model.groups,
     modelVersion: modelStore.modelVersion,
     design: JSON.stringify({ rest, sheets, code: sheetCode() }), adopted: JSON.stringify({ adopted: adopted ?? null, bentLines, footingSetup, footingSizing, propertyLines, foundationSystem, foundingElevation, presumedBearingKPa, presumedPile, shown: foundationSystem ? null : footingPreview.system, compare: footingPreview.compare }),
     footings: JSON.stringify({ footingSetup, footingSizing, propertyLines, foundationSystem, foundingElevation, presumedBearingKPa, presumedPile }), locale: i18n.locale, foundation: foundationStamp(),
+    epoch: modelStore.projectEpoch,
   };
 }
 
@@ -65,6 +73,13 @@ const sameRunInputs = (a: Stamp, b: Stamp) => sameInputs(a, b) && a.modelVersion
 export function sheetsStale(): boolean {
   const s = sheetsRun.stamp;
   return !!s && !!sheetsRun.rows && !sameInputs(s, stampNow());
+}
+
+export function currentSheetRows(rows: SheetRows): boolean {
+  const stamp = sheetsRun.stamp;
+  if (!resultsStore.results3D || sheetsRun.rows !== rows || !stamp) return false;
+  const current = stampNow();
+  return sameInputs(stamp, current) && stamp.adopted === current.adopted;
 }
 
 let runId = 0;
@@ -78,6 +93,7 @@ let runId = 0;
 export async function designSheets(): Promise<void> {
   if (!__PUBLIC_FEATURES__.proRcSheets) return;
   const id = ++runId;
+  physicalModelNow();
   const stamp = stampNow();
   const it = sheetRowsSteps(makeFmt(decimalFor(stamp.locale)));
   setProgress({ phase: 'demands', done: 0, total: 1 });
@@ -121,8 +137,9 @@ export function clearSheets(): void {
 
 /**
  * Keeps the rows on a bar layout adopted in the sheets, or a change of language: each row comes
- * from its cache, nothing is designed again. Drops them when the results are gone. Call it while a
- * component that shows rows is created.
+ * from its cache, nothing is designed again. Drops them when the model they were designed on is
+ * replaced (a project opened, a model cleared), with or without results; an edit of that model
+ * leaves them out of date. Call it while a component that shows rows is created.
  */
 export function followSheetEdits(): void {
   $effect(() => { void refreshSheetEdits(); });
@@ -130,8 +147,8 @@ export function followSheetEdits(): void {
 
 /** The step `followSheetEdits` takes on every change it reads; a change only the footings read is designed in steps, the promise settling when it is. */
 export function refreshSheetEdits(): Promise<void> | void {
-  // No results (a project opened, a model cleared): the rows were another model's.
-  if (!resultsStore.results3D) { if (sheetsRun.rows && !sheetsRun.progress) clearSheets(); return; }
+  if (sheetsRun.rows && !sheetsRun.progress && sheetsRun.stamp?.epoch !== modelStore.projectEpoch) return clearSheets();
+  if (!resultsStore.results3D) return;
   const s = stampNow();
   const was = sheetsRun.stamp;
   if (!was || !sheetsRun.rows || sheetsRun.progress || !sameInputs(was, s)) return;

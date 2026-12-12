@@ -198,7 +198,7 @@ describe('reinforcement sheets from a solved model', () => {
     setRcOption('flange', true);
     const beam = buildSheetRows().beam[0]!;
     expect(beam.demand.flange!.hf).toBeCloseTo(0.15, 6);
-    expect(beam.demand.flange!.bf).toBeCloseTo(0.3 + 5 / 12, 3);
+    expect(beam.demand.flange!.bf).toBeCloseTo(0.3 + (5 - 2 * 0.2) / 12, 3);
     expect(beam.steps[0]!.steps.some((x) => x.label === 'rcSheets.s.flange')).toBe(true);
   });
 
@@ -312,6 +312,18 @@ describe('reinforcement sheets from a solved model', () => {
     const bent = ln.bars.filter((b) => b.kind === 'bent');
     expect(bent.length).toBeGreaterThan(0);
     expect(ln.status).toBe('ok');
+    for (const l of [straight, ln]) for (const x of l.shear.filter((e) => e.checked)) expect(x.v, `x = ${x.x}`).toBeLessThanOrEqual(x.phiVn + 1e-6);
+    const support = ln.zones.filter((z) => z.span === 0)[0]!, middle = ln.zones.filter((z) => z.span === 0).reduce((m, n) => (n.stirrups.spacing > m.stirrups.spacing ? n : m));
+    expect(support.stirrups.spacing).toBeLessThan(middle.stirrups.spacing);
+    const inMiddle = ln.shear.filter((x) => x.x > middle.from + 1e-6 && x.x < middle.to - 1e-6);
+    expect(inMiddle.some((x) => x.checked), 'the middle zone has a checked station').toBe(true);
+    const middleCap = Math.max(...inMiddle.map((x) => x.phiVn));
+    const beforeFace = ln.shear.filter((x) => x.checked && x.x < support.from - 1e-6 && x.v > middleCap + 1e-6);
+    expect(beforeFace.length, 'a checked station between the support centre and its face needs more than the middle zone gives').toBeGreaterThan(0);
+    for (const x of beforeFace) {
+      expect(x.phiVn, `x = ${x.x}`).toBeGreaterThan(middleCap + 1e-6);
+      expect(x.v, `x = ${x.x}`).toBeLessThanOrEqual(x.phiVn + 1e-6);
+    }
     expect(ln.envelope.every((e) => e.pos <= e.phiPos + 1e-6 && e.neg <= e.phiNeg + 1e-6)).toBe(true);
     for (const b of bent) {
       expect(b.runs.map((r) => r.face)).toEqual(['top', 'bottom', 'top']);
@@ -859,7 +871,12 @@ describe('reinforcement sheets from a solved model', () => {
     solve();
     const col = buildSheetRows().column[1]!;
     const redesign = redesignerOf(col.key)!;
-    const heavy = { ...col.demand, cases: col.demand.cases.map((c) => ({ ...c, pu: c.pu * 9, puMin: (c.puMin ?? c.pu) * 9, puD: (c.puD ?? 0) * 9, mxTop: c.mxTop * 9, mxBot: c.mxBot * 9, myTop: c.myTop * 9, myBot: c.myBot * 9 })) };
+    const heavy = { ...col.demand, cases: col.demand.cases.map((c) => ({
+      ...c, pu: c.pu * 9, puMin: (c.puMin ?? c.pu) * 9, puD: (c.puD ?? 0) * 9, mxTop: c.mxTop * 9, mxBot: c.mxBot * 9, myTop: c.myTop * 9, myBot: c.myBot * 9,
+      ...(c.puTop === undefined ? {} : { puTop: c.puTop * 9 }), ...(c.puBottom === undefined ? {} : { puBottom: c.puBottom * 9 }),
+      ...(c.axialRange ? { axialRange: { min: c.axialRange.min * 9, max: c.axialRange.max * 9 } } : {}),
+      ...(c.inner ? { inner: c.inner.map((p) => ({ pu: p.pu * 9, mx: p.mx * 9, my: p.my * 9 })) } : {}),
+    })) };
     const short = redesign({ ...heavy, b: 0.3, h: 0.3 } as never) as typeof col;
     expect(short.status).toBe('fail');
     const [hint] = resizeHints(short);

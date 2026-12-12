@@ -1,18 +1,20 @@
 import type { Fmt } from './format';
-import { analyseFooting, CIRSOC_ONE_WAY, foundingOf, MIN_D, pedestalOf, pedestalSectionOf, proposeFooting, spacingClause, type FootingAnalysis, type FootingRowCode, type PlanCap } from './footing-design';
+import { analyseFooting, CIRSOC_ONE_WAY, foundingOf, MIN_D, pedestalOf, pedestalSectionOf, proposeFooting, rowDowels, spacingClause, type FootingAnalysis, type FootingRowCode, type PlanCap } from './footing-design';
 import { ceilTo } from './footing-mechanics';
 import { soilChecks, strapPullChecks, upliftChecks } from './footing-needs';
 import { meshText } from './footing-mesh';
 import { dowelsText } from './footing-dowels';
 import { footingSteps } from './footing-steps';
-import { check, ratioOf, type CheckLine, type ComboTable, type RowStatus } from './types';
-import type { FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult, TieResult } from './footing-types';
-import { tieBars, TIE, tieLimits, tieWidth } from './footing-tie-bars';
+import { punchSectionLine } from './footing-punching-row';
+import { check, governingOf, ratioOf, withMissingForces, type CheckLine, type ComboTable, type RowStatus } from './types';
+import type { FootingAction, FootingAdopted, FootingContext, FootingDemand, FootingEdgeResult, FootingRow, StrapResult, TieResult } from './footing-types';
+import { tieBars, TIE, tieFrictionNormal, tieLimits, tieWidth } from './footing-tie-bars';
 import { combinedRow } from './footing-combined-row';
 import { groupRow } from './footing-group-row';
 import { capRow } from './pile-cap-row';
 import { CRITERION, critOf, type Criteria } from './criteria';
 import { strapDefault } from './footing-strap';
+import { footingCorners } from './footing-overlaps';
 import { designKey, designMemo } from './design-memo';
 
 export type FootingRowFn = (d: FootingDemand, c: FootingContext, adopted: FootingAdopted | undefined, fmt: Fmt, cap?: PlanCap) => FootingRow;
@@ -27,7 +29,7 @@ export { tieBars, TIE, tieLimits };
 function tieOf(d: FootingDemand, axis: 'x' | 'y', H: number, e: number, t: FootingAnalysis['balanced'][number], c: FootingContext): TieResult {
   const cr = critOf(c), lim = tieLimits(cr);
   const p = d.edge?.partners.find((q) => q.axis === axis);
-  const Ns = d.service ? Math.abs(d.service.N) : 0, Ts = t.service;
+  const Ns = tieFrictionNormal(d.service), Ts = t.service;
   const least = p ? (Ts * p.L) / (TIE.es * lim.stretch * H) * 1e4 : 0;
   const bars = tieBars(t.force, c.fy, c.diameters, least, cr.footingTieMinBars);
   const b = tieWidth(c.cover, bars, cr.footingTieMinWidth);
@@ -48,11 +50,12 @@ export function edgeResult(d: FootingDemand, r: FootingAnalysis, a: FootingAdopt
   bal.axes.forEach((x, i) => {
     const t = r.balanced[i]!;
     if (x.partner) {
-      const P1 = d.service ? Math.abs(d.service.N) : 0;
+      const P1 = d.service?.N ?? 0;
+      const R1 = P1 + r.balanced.reduce((sum, axis) => sum + axis.service, 0);
       const sec = x.partner.beam ? { b: x.partner.beam.b, h: x.partner.beam.h } : a.straps?.[x.axis] ?? defaults(x.axis);
       straps.push({
         axis: x.axis, partner: x.partner.name, partnerKey: x.partner.key, L: x.partner.L, e: x.along, b: sec.b, h: sec.h,
-        M: t.moment, V: t.force, factor: P1 > 0 ? (P1 + t.service) / P1 : 1, relief: t.relief, combo: t.combo, R1: P1 + t.service, P1,
+        M: t.moment, V: t.force, factor: P1 !== 0 ? R1 / P1 : 1, relief: t.relief, combo: t.combo, R1, P1, byCombo: t.byCombo,
         pull: t.service, ...(x.partner.permanent !== undefined ? { partnerPermanent: x.partner.permanent } : {}),
         ...(x.partner.beam ? { group: x.partner.beam.group } : {}),
       });
@@ -63,6 +66,7 @@ export function edgeResult(d: FootingDemand, r: FootingAnalysis, a: FootingAdopt
   return {
     position: bal.position, balance: e.balance, anchor: e.anchor, source: e.source, straps, ties,
     columnMoment: Math.max(free, tied),
+    ...(bal.invalidStrapGeometry ? { invalidStrapGeometry: true } : {}),
     unpartnered: e.balance === 'strap' ? bal.free : [],
   };
 }
@@ -71,6 +75,7 @@ function edgeChecks(ed: FootingEdgeResult, cr: Criteria, fmt: Fmt): CheckLine[] 
   const lim = tieLimits(cr);
   const out: CheckLine[] = [];
   const knm = (v: number) => `${fmt(v, 1)} kN·m`;
+  if (ed.invalidStrapGeometry) out.push(check('footing.run.strapGeometry', false));
   for (const k of ed.unpartnered) out.push(check('rcSheets.v.footStrapNoPartner', true, { demand: k.toUpperCase() }));
   out.push(...strapPullChecks(ed.straps, fmt));
   for (const t of ed.ties) {
@@ -83,7 +88,7 @@ function edgeChecks(ed: FootingEdgeResult, cr: Criteria, fmt: Fmt): CheckLine[] 
       check('rcSheets.v.footTieSlide', t.mu * t.Ns >= lim.slide * t.Ts - 1e-6, { clause: CRITERION, demand: `${fmt(lim.slide, 1)}·Ts = ${fmt(lim.slide * t.Ts, 1)} kN`, capacity: `μ·Ns = ${fmt(t.mu, 2)}·${fmt(t.Ns, 0)} = ${fmt(t.mu * t.Ns, 1)} kN (φ = ${fmt(lim.phi, 0)}°)`, ratio: (lim.slide * t.Ts) / Math.max(t.mu * t.Ns, 1e-9) }),
       t.partner && t.stretch !== null
         ? check('rcSheets.v.footTieStretch', t.stretch <= lim.stretch * t.H + 1e-9, { clause: CRITERION, demand: `ΔL = Ts·L/(Es·As) = ${fmt(t.stretch * 1000, 2)} mm`, capacity: `≤ H/${fmt(cr.footingTieStretch, 0)} = ${fmt(lim.stretch * t.H * 1000, 2)} mm` })
-        : check('rcSheets.v.footTieNoPartner', true, { demand: t.axis.toUpperCase() }),
+        : check('rcSheets.v.footTieNoPartner', false, { demand: t.axis.toUpperCase() }),
     );
   }
   if (ed.columnMoment > 1e-6) out.push(check(ed.balance === 'tie' ? 'rcSheets.v.footColumnTie' : 'rcSheets.v.footColumnMoment', true, { demand: knm(ed.columnMoment) }));
@@ -113,6 +118,7 @@ function verifications(d: FootingDemand, r: FootingAnalysis, a: FootingAdopted, 
     out.push(check(`rcSheets.v.footAnchor${X}`, k.anchorage.ok, { clause: `§13.2.8, ${k.anchorage.hooked ? code.anchorage?.clause.hooked ?? '' : code.anchorage?.clause.straight ?? ''}`, demand: `${k.anchorage.hooked ? 'ldh' : 'ld'} ${cm(k.anchorage.ld)}`, capacity: cm(k.anchorage.available) }));
   }
   out.push(...upliftChecks(r.uplift, fmt));
+  if (r.punching) out.push(...punchSectionLine(r.punching, d.name));
   if (r.punching) out.push(check('rcSheets.v.footPunching', r.punching.utilization <= 1 + 1e-6, { clause: '§22.6, §13.2.6.2(b)', demand: `${fmt(r.punching.vu, 3)} MPa`, capacity: `${fmt(r.punching.phiVc, 3)} MPa`, ratio: r.punching.utilization }));
   const dMin = Math.min(r.layers.dx, r.layers.dy);
   out.push(check('rcSheets.v.footMinD', dMin >= MIN_D - 1e-9, { clause: '§13.3.1.2', demand: cm(dMin), capacity: `≥ ${cm(MIN_D)}` }));
@@ -144,16 +150,78 @@ const emptyRow = (d: FootingDemand, c: FootingContext, line: CheckLine, a?: Foot
   };
 };
 
+/** The factored combinations every column a footing carries read, and those only some of them read. */
+export function footingCombosRead(d: FootingDemand): { read: number; missing: string[] } {
+  const cols = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])];
+  const sets = cols.map((m) => new Set(m.combos.map((k) => k.combo)));
+  const names = [...new Set([...sets.flatMap((x) => [...x]), ...cols.flatMap((m) => m.unread ?? [])])];
+  const missing = names.filter((n) => sets.some((x) => !x.has(n)));
+  return { read: names.length - missing.length, missing };
+}
+
+const acts = (k: FootingAction) => Math.abs(k.N) + Math.abs(k.Mx) + Math.abs(k.My) + Math.abs(k.Vx) + Math.abs(k.Vy) > 1e-9;
+
+/** The combinations every column read whose net axial force does not press the base on the soil while some force acts: the soil pressure, the bending, the shear and the punching are read only from compression, so none of them is verified for these. */
+export function footingTensionCombos(d: FootingDemand): string[] {
+  if (d.piles) return [];
+  const cols = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])];
+  return d.combos.map((k) => k.combo).filter((name) => {
+    const ks = cols.map((m) => m.combos.find((k) => k.combo === name));
+    return ks.every(Boolean) && !(ks.reduce((t, k) => t + k!.N, 0) > 0) && ks.some((k) => acts(k!));
+  });
+}
+
+/** Each combination that presses the footing on the soil while a column of it pulls up, with the columns that do: the dowels' tension, the bearing and the bending under them are not checked. */
+export function footingLiftingColumns(d: FootingDemand): string[] {
+  if (d.piles) return [];
+  const cols = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])];
+  if (cols.length < 2) return [];
+  return d.combos.flatMap(({ combo }) => {
+    const ks = cols.map((m) => m.combos.find((k) => k.combo === combo));
+    if (!ks.every(Boolean) || !(ks.reduce((t, k) => t + k!.N, 0) > 0)) return [];
+    const lifting = cols.filter((_, i) => ks[i]!.N < 0).map((m) => m.name);
+    return lifting.length ? [`${combo} (${lifting.join(', ')})`] : [];
+  });
+}
+
+function withMissingService(row: FootingRow, d: FootingDemand): FootingRow {
+  const unloaded = [d, ...(d.carried ? [d.carried] : []), ...(d.group?.members ?? [])].filter((m) => !m.service).map((m) => m.name);
+  if (!unloaded.length || row.verifications.some((v) => v.label === 'rcSheets.v.footNoService' && !v.ok)) return row;
+  const line = check('rcSheets.v.footNoService', false, { clause: d.piles ? '§13.4.1.1' : '§13.3.1.1', demand: [...new Set(unloaded)].join(', ') });
+  return { ...row, status: 'fail', verifications: [line, ...row.verifications] };
+}
+
 export function footingRowFor(code: FootingRowCode): FootingRowFn {
   const memo = designMemo<FootingRow>();
   const design = designOf(code);
-  return (d, c, adopted, fmt, cap) => ({ ...memo(designKey(fmt, d, c, adopted ?? null, cap ?? null), () => design(d, c, adopted, fmt, cap)) });
+  return (d, c, adopted, fmt, cap) => ({ ...memo(designKey(fmt, d, c, adopted ?? null, cap ?? null), () => {
+    const designed = design(d, c, adopted, fmt, cap);
+    const { read, missing } = footingCombosRead(d);
+    const forced = designed.status === 'none' ? designed : withMissingService(withMissingForces(designed, missing, read), d);
+    const tension = forced.status === 'none' ? [] : footingTensionCombos(d);
+    const lifting = forced.status === 'none' ? [] : footingLiftingColumns(d);
+    const refused = [
+      ...(tension.length ? [check('rcSheets.v.footNoCompression', false, { demand: tension.join(', ') })] : []),
+      ...(lifting.length ? [check('rcSheets.u.footColumnLift', false, { demand: lifting.join(', ') })] : []),
+    ];
+    const row = refused.length ? { ...forced, status: 'fail' as const, verifications: [...forced.verifications, ...refused] } : forced;
+    const limits = d.propertyLimits ?? d.group?.members.find(member => member.propertyLimits)?.propertyLimits ?? d.carried?.propertyLimits;
+    if (!limits || !(row.B > 0 && row.L > 0)) return row;
+    const corners = footingCorners(row);
+    const fits = (['x', 'y'] as const).every(axis => {
+      const range = limits[axis];
+      return !range || corners.every(point => point[axis] >= range[0] - 1e-9 && point[axis] <= range[1] + 1e-9);
+    });
+    return { ...row, status: fits ? row.status : 'fail', verifications: [...row.verifications, check('rcSheets.v.footBetweenLines', fits)] };
+  }) });
 }
 
 function designOf(code: FootingRowCode): FootingRowFn {
   return (d, c, adopted, fmt, cap) => {
     const noBase = () => emptyRow(d, c, check(d.soil ? 'rcSheets.v.footNoService' : 'rcSheets.v.footNoSoil', false, { clause: '§13.3.1.1' }));
     if (d.footing?.outOfScope) return emptyRow(d, c, check(`rcSheets.v.footOut.${d.footing.outOfScope}`, false));
+    if (d.piles?.invalid) return emptyRow(d, c, check('rcSheets.v.pileInput', false));
+    if (!d.piles && !d.soil) return noBase();
     if (d.piles && d.column) return capRow(d, c, adopted, fmt, code) ?? emptyRow(d, c, check('rcSheets.v.footNoService', false, { clause: '§13.4.1.1' }));
     if (d.group) return groupRow(d, c, adopted, fmt, code) ?? noBase();
     if (!d.column) return emptyRow(d, c, check('rcSheets.v.footNoColumn', false));
@@ -175,8 +243,8 @@ function designOf(code: FootingRowCode): FootingRowFn {
       bearing: r.bearing ? { qMax: r.bearing.qMax, qMin: r.bearing.qMin, qMean: r.bearing.qMean, contact: r.bearing.contact, allowable: r.bearing.allowable, edgeFactor: r.bearing.edgeFactor, weight: r.bearing.weight, ex: r.bearing.ex, ey: r.bearing.ey, overturns: r.bearing.overturns, ok: r.bearing.ok, utilization: r.bearing.use } : null,
       layers: r.layers, x: r.x, y: r.y,
       punching: r.punching ? { vu: r.punching.vu, phiVc: r.punching.phiVc, utilization: r.punching.utilization, bo: r.punching.bo, position: r.punching.position } : null,
-      dowels: r.dowels ? { count: r.dowels.count, dia: r.dowels.dia, ldc: Math.max(r.dowels.ldc, r.dowels.ldh), available: r.dowels.available, lap: r.dowels.lap, tension: r.dowels.tension, above: r.dowels.above, offset: r.dowels.offset } : null,
-      utilization: Math.max(0, ...ratios.filter(Number.isFinite)), verifications: v, combos: combosOf(r, fmt), status, generous: false,
+      dowels: rowDowels(r.dowels),
+      utilization: governingOf(ratios), verifications: v, combos: combosOf(r, fmt), status, generous: false,
       steps: footingSteps(d, c, r, a, code, fmt, prop, edge),
       founding: foundingOf(d, a.h), pedestal: pedestalOf(d, a.h), pedestalSection: pedestalSectionOf(d, a.h, c),
       ...(edge ? { edge } : {}),
@@ -190,7 +258,7 @@ const BEARING_ONLY: FootingRowCode = { ...CIRSOC_ONE_WAY, bearingOnly: true };
 /** A code the sheets design no footings to: the soil pressure under the modelled or presized base, and a line that says the rest is not covered. */
 export const uncoveredFootingRow: FootingRowFn = (d, c, adopted, fmt, cap) => {
   const base = footingRowFor(BEARING_ONLY)(d, c, adopted, fmt, cap);
-  const bearing = base.verifications.filter((l) => l.label === 'rcSheets.v.footBearing' || l.label === 'rcSheets.v.footContact' || l.label === 'rcSheets.v.footNoSoil' || l.label === 'rcSheets.v.footNoService');
+  const bearing = base.verifications.filter((l) => l.label === 'rcSheets.v.footBetweenLines' || l.label === 'rcSheets.v.footBearing' || l.label === 'rcSheets.v.footContact' || l.label === 'rcSheets.v.footNoSoil' || l.label === 'rcSheets.v.footNoService');
   const none = { dia: 0, spacing: 0 };
   const strip = (a: FootingAdopted): FootingAdopted => ({ B: a.B, L: a.L, h: a.h, ex: a.ex, ey: a.ey, x: none, y: none, ...(a.straps ? { straps: a.straps } : {}) });
   return {

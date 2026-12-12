@@ -1,20 +1,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { knownIssueDiagnosticsIn, knownIssueMessage } from '../lib/engine/known-issues';
-  import { groupKnownIssues, visibleNotices } from '../lib/store/result-notices';
-  import { t } from '../lib/i18n';
-  import { noticePrefs } from '../lib/store/notice-prefs.svelte';
-  import NoticeRow from './notices/NoticeRow.svelte';
+  import { knownIssueResultDisposition } from '../lib/engine/known-issues';
+  import * as UnifiedKnownIssueNotices from './UnifiedKnownIssueNotices.svelte';
   let { result, children }: { result: unknown; children: Snippet } = $props();
-  const notices = $derived(visibleNotices(groupKnownIssues(knownIssueDiagnosticsIn(result), knownIssueMessage), (k) => noticePrefs.isHidden(k)));
-  const refused = $derived(notices.some((n) => n.level === 'blocking'));
+  const disposition = $derived(__PUBLIC_FEATURES__.proPlatesUnified ? UnifiedKnownIssueNotices.review(result) : knownIssueResultDisposition(result));
 </script>
 
-{#if notices.length}
-  <div role="alert" data-testid="known-issue-result">
-    {#each notices as notice (notice.kind)}
-      <NoticeRow kind={notice.kind} level={notice.level} summary={t(`notices.kind.${notice.kind}`)} details={notice.details} open={notice.level === 'blocking'} />
-    {/each}
-  </div>
+{#if __PUBLIC_FEATURES__.proPlatesUnified}
+  <UnifiedKnownIssueNotices.default {disposition} />
+{:else}
+{#each disposition.messages as message}<div role="alert">{message}</div>{/each}
 {/if}
-{#if !refused}{@render children()}{/if}
+{#if !disposition.refused}{@render children()}{/if}

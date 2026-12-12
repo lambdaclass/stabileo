@@ -41,6 +41,18 @@ function floor() {
 const dz = (id: number) => { const o = modelStore.elements.get(id)!.offset; return o?.i?.z ?? 0; };
 const plateZ = (id: number) => plateEntry(id)!.surface.offset?.z ?? 0;
 
+it('known wrong result: #2365 preparing an unchanged placement preserves the model revision and undo history', () => {
+  floor();
+  for (const reference of [undefined, 'slabTop'] as const) {
+    if (reference) setLevelReference(reference);
+    historyStore.clear();
+    const version = modelStore.modelVersion;
+    expect(applyPlacement()).toBe(0);
+    expect.soft(modelStore.modelVersion).toBe(version);
+    expect.soft(historyStore.canUndo).toBe(false);
+  }
+});
+
 describe('the level reference', () => {
   it('drops the beams and slabs so every top is on the level, or only the beams to the slabs\' top, or nothing', () => {
     const { beams, plate } = floor();
@@ -75,7 +87,7 @@ describe('the level reference', () => {
     modelStore.updateElementSection(beams[1]!, deep);
     expect(applyPlacement()).toBe(1);
     expect(dz(beams[1]!)).toBeCloseTo(-0.35, 9);
-    expect(beamDrop('slabAxis', 0.12, 0.15)).toBe(0);
+    expect(beamDrop('slabAxis', 0.12, 0.15)).toBeCloseTo((0.15 - 0.12) / 2, 12);
   });
 
   it('gives a column the clear height between the floors\' concrete as it stands, and hooks its bars below the top of the floor', () => {
@@ -276,3 +288,40 @@ describe('where a beam\'s slab meets it', () => {
   });
 });
 
+
+it.each([0.10, 0.15, 0.20])('known wrong result: #2670 — places both ends of a %s m beam flush at the slab top', h => {
+  const { beams } = floor();
+  const original = modelStore.sections.get(modelStore.elements.get(beams[0]!)!.sectionId)!;
+  const section = modelStore.addSection({ ...original, name: 'placement fixture', h });
+  modelStore.updateElementSection(beams[0]!, section);
+  setLevelReference('slabAxis');
+  for (const end of ['i', 'j'] as const) {
+    const z = modelStore.elements.get(beams[0]!)!.offset?.[end]?.z ?? 0;
+    expect(z + h / 2).toBeCloseTo(0.15 / 2, 9);
+  }
+  expect(beamDrop('slabAxis', h, 0.15, true) + h / 2).toBeCloseTo(-0.15 / 2, 9);
+});
+
+it.each([20, -20, 0, 90])('known wrong result: #2670 rolled columns meet each property boundary at their extreme corner for roll %s', (angle) => {
+  const { conc } = floor();
+  const section = modelStore.addSection({ name: '300 × 400', a: 0.12, b: 0.3, h: 0.4, iy: 0.3 * 0.4 ** 3 / 12, iz: 0.4 * 0.3 ** 3 / 12, j: 0.001, shape: 'rect' } as never);
+  for (const y of [2, 4]) {
+    const n = [0, 3].map(z => [...modelStore.nodes.values()].find(p => p.x === 5 && p.y === y && (p.z ?? 0) === z)?.id ?? modelStore.addNode(5, y, z));
+    const edge = [...modelStore.elements.values()].find(e => e.nodeI === n[0] && e.nodeJ === n[1])?.id ?? modelStore.addElement(n[0]!, n[1]!, 'frame');
+    modelStore.updateElementSection(edge, section);
+    modelStore.updateElementMaterial(edge, conc);
+    modelStore.updateElement(edge, { rollAngle: angle });
+    setEdgesFlush(true);
+    const rad = angle * Math.PI / 180;
+    const corners = [-0.15, 0.15].flatMap(b => [-0.2, 0.2].map(h => [b * Math.cos(rad) - h * Math.sin(rad), b * Math.sin(rad) + h * Math.cos(rad)]));
+    for (const end of ['i', 'j'] as const) {
+      const offset = modelStore.elements.get(edge)!.offset?.[end];
+      expect(offset).toBeDefined();
+      expect(Math.max(...corners.map(p => p[0]! + offset!.x))).toBeCloseTo(0, 9);
+      if (y === 4) expect(Math.max(...corners.map(p => p[1]! + offset!.y))).toBeCloseTo(0, 9);
+      else expect(offset!.y).toBe(0);
+    }
+    setEdgesFlush(false);
+    expect(modelStore.elements.get(edge)!.offset).toBeUndefined();
+  }
+});

@@ -109,7 +109,7 @@
   .help-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(12, 22, 32, 0.72);
+    background: color-mix(in srgb, var(--st-bg) 72%, transparent);
     backdrop-filter: blur(2px);
   }
 

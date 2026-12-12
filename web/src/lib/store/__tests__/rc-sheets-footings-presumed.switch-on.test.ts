@@ -66,8 +66,40 @@ describe('footings on a model with no soil', () => {
 });
 
 describe('the presumed pressure in the design data', () => {
-  it('keeps a stated value within its range and falls back to the default otherwise', () => {
+  it('defaults an absent value and preserves explicit invalid values for refusal', () => {
     expect(migrateDesignData({ presumedBearingKPa: 250 }).presumedBearingKPa).toBe(250);
-    for (const bad of [0, 20, 5000, -1, Number.NaN, '200', null]) expect(migrateDesignData({ presumedBearingKPa: bad }).presumedBearingKPa).toBe(PRESUMED_BEARING_RANGE.default);
+    expect(migrateDesignData({}).presumedBearingKPa).toBe(PRESUMED_BEARING_RANGE.default);
+    for (const bad of [0, 20, 5000, -1]) expect(migrateDesignData({ presumedBearingKPa: bad }).presumedBearingKPa).toBe(bad);
+    for (const bad of [Number.NaN, '200', null]) expect(migrateDesignData({ presumedBearingKPa: bad }).presumedBearingKPa).toBe(-1);
   });
+});
+
+it('known wrong result: #2670 refuses an explicit bearing allowance outside the supported range before sizing', async () => {
+  await openSolved();
+  for (const allowance of [40, 49.99, 1000.01]) {
+    patchDesignData({ presumedBearingKPa: allowance });
+    expect(designData().presumedBearingKPa).toBe(allowance);
+    const rows = buildSheetRows().footing;
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.verifications).toContainEqual(expect.objectContaining({ label: 'rcSheets.v.footNoSoil', ok: false }));
+      expect(row.bearing).toBeNull();
+    }
+  }
+  for (const allowance of [50, 1000]) {
+    patchDesignData({ presumedBearingKPa: allowance });
+    expect(buildSheetRows().footing[0]!.demand.soil?.allowable).toBe(allowance);
+  }
+});
+
+it('known wrong result: #2670 refuses an explicitly insufficient pile allowance before cap sizing', async () => {
+  await openSolved();
+  setFoundationSystem('piles');
+  patchDesignData({ presumedPile: { diameter: 0.5, length: 12, capacity: 80 } });
+  const rows = buildSheetRows().footing;
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) {
+    expect(row.verifications).toContainEqual(expect.objectContaining({ label: 'rcSheets.v.pileInput', ok: false }));
+    expect(row.proposed.B).toBe(0);
+  }
 });

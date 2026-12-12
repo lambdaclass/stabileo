@@ -1,3 +1,4 @@
+import { requireMaterialCoefficients } from '../engine/model-input-numbers';
 /**
  * Load a JSON fixture into the model store via the ExampleAPI.
  *
@@ -6,12 +7,17 @@
  * consume the same JSON files, eliminating mock divergence.
  */
 
+import { canonicalizeModelAliases } from '../model/canonical-aliases';
 import { generateCombinations } from '../codes/cirsoc101/combinations';
 import { withOrigin } from '../codes/families';
 import { CIRSOC101_BASIS } from '../codes/families/cirsoc';
-import { expandCombinations, presentSymbols } from '../engine/loads/combination-cases';
+import { expandCombinations, modelCombinationCases, presentSymbols, type CombinationCase } from '../engine/loads/combination-cases';
 import { tp } from '../i18n';
+import { ModelInputError, requireLoadCollection, requireLoadInput } from '../engine/model-input-numbers';
+import { fixtureRows, migrateModelConstraints, requireCombinationInput, requireStructureInput } from '../engine/model-input-numbers';
+import { LOAD_TARGET, type Load } from '../store/model.svelte';
 import { remapSupportElement } from '../model/support-types';
+import { selfWeightScope } from '../engine/self-weight';
 
 export interface JSONModel {
   name: string;
@@ -107,6 +113,7 @@ export interface FixtureLoader {
 }
 
 interface FixtureLoadOptions {
+  firstMaterialInstalled?: boolean;
   keepCombinations?: boolean;
 }
 
@@ -116,10 +123,21 @@ interface FixtureLoadOptions {
  * materials → sections → nodes → elements → supports → loads → shells → constraints
  */
 export function loadFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOptions = {}): void {
-  validateFixtureSupportFrames(json);
-  const load = () => replayFixture(json, api, opts);
-  if (api.replay) api.replay(load);
-  else load();
+  prepareFixture(json, opts)(api);
+}
+
+export function prepareFixture(json: JSONModel, opts: FixtureLoadOptions = {}): (api: FixtureLoader) => void {
+  requireLoadCollection(json.loads);
+  requireFixtureStructure(json);
+  const constraints = migrateModelConstraints(json.constraints);
+  json = { ...json, constraints: constraints.map(constraint => ({ ...constraint })) };
+  const canonical = canonicalizeModelAliases(json);
+  validateFixtureReferences(canonical);
+  return (api) => {
+    const load = () => replayFixture(canonical, api, opts);
+    if (api.replay) api.replay(load);
+    else load();
+  };
 }
 
 function fixtureSupportElement(support: JSONModel['supports'][number], elementId: (id: number) => number | undefined): number | undefined {
@@ -130,9 +148,38 @@ function fixtureSupportElement(support: JSONModel['supports'][number], elementId
   return reference;
 }
 
-export function validateFixtureSupportFrames(json: JSONModel): void {
+function requireFixtureStructure(json: JSONModel): void {
+  requireStructureInput({
+    nodes: fixtureRows('nodes', json.nodes), elements: fixtureRows('elements', json.elements),
+    supports: fixtureRows('supports', json.supports), materials: fixtureRows('materials', json.materials),
+    sections: fixtureRows('sections', json.sections), analysis: json.analysis,
+  });
+  requireMaterialCoefficients(fixtureRows('materials', json.materials));
+}
+
+export function validateFixtureReferences(json: JSONModel): void {
+  requireLoadCollection(json.loads);
+  requireFixtureStructure(json);
+  json = canonicalizeModelAliases(json);
+  requireLoadInput(json.loads);
+  requireCombinationInput(json.combinations);
+  migrateModelConstraints(json.constraints);
   const ids = new Set(json.elements.map(e => e.id));
+  const targets = {
+    node: { field: 'nodeId', ids: new Set(json.nodes.map(node => node.id)) },
+    member: { field: 'elementId', ids },
+    shell: { field: 'quadId', ids: new Set(json.quads.map(quad => quad.id)) },
+    plate: { field: 'quadId', ids: new Set(json.plates.map(plate => plate.id)) },
+  };
+  for (const [index, { type, data }] of json.loads.entries()) {
+    const target = LOAD_TARGET[type as Load['type']];
+    const { field, ids } = targets[target === 'shell' && data.on === 'plate' ? 'plate' : target];
+    if (!ids.has(data[field] as number)) {
+      throw new ModelInputError(tp('svc.engine.invalidInputField', { path: `loads[${index}].data.${field}` }));
+    }
+  }
   for (const support of json.supports) fixtureSupportElement(support, id => ids.has(id) ? id : undefined);
+  for (const rule of json.analysis?.selfWeight ?? []) selfWeightScope({ elements: ids }, rule);
 }
 
 function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOptions): void {
@@ -146,26 +193,9 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
   const secMap = new Map<number, number>();
   const quadMap = new Map<number, number>();
 
-  // Materials (skip id=1, it's the default — but update it if fixture overrides)
   for (const mat of json.materials) {
-    if (mat.id === 1) {
-      // Update default material in place via addMaterial trick:
-      // Just map 1→1 and let the store keep its default
-      // But we need the fixture's properties. Use addMaterial for id>1.
-      matMap.set(1, 1);
-      // The default material may have different properties; override by adding a new one
-      // and remapping. But most stores don't support updateMaterial via ExampleAPI.
-      // Since loadFixture is called after clear(), the default mat is Acero A36.
-      // If fixture has a different material at id=1, add it as a new one.
-      const defaultE = 200000;
-      if (mat.e !== defaultE || mat.name !== 'Acero A36') {
-        const newId = api.addMaterial(withoutId(mat));
-        matMap.set(1, newId);
-      }
-    } else {
-      const newId = api.addMaterial(withoutId(mat));
-      matMap.set(mat.id, newId);
-    }
+    const installed = mat.id === 1 && opts.firstMaterialInstalled;
+    matMap.set(mat.id, installed ? mat.id : api.addMaterial(withoutId(mat)));
   }
 
   // Sections (skip id=1 default — update if fixture overrides)
@@ -222,12 +252,13 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
       }
     }
 
-    // Hinges
-    if (e.hingeStart && api.toggleHinge) api.toggleHinge(newId, 'start');
-    if (e.hingeEnd && api.toggleHinge) api.toggleHinge(newId, 'end');
     for (const [end, rel] of [['i', e.releaseI], ['j', e.releaseJ]] as const) {
-      if (!rel || !api.toggleRelease) continue;
-      for (const axis of ['my', 'mz', 't'] as const) if (rel[axis]) api.toggleRelease(newId, end, axis);
+      if (!rel) continue;
+      if (api.toggleRelease) {
+        for (const axis of ['my', 'mz', 't'] as const) if (rel[axis]) api.toggleRelease(newId, end, axis);
+      } else if (rel.mz) {
+        api.toggleHinge?.(newId, end === 'i' ? 'start' : 'end');
+      }
     }
   }
 
@@ -367,7 +398,7 @@ function replayFixture(json: JSONModel, api: FixtureLoader, opts: FixtureLoadOpt
 }
 
 type FixtureCombination = { factors?: ReadonlyArray<{ caseId: number }> };
-type FixtureCase = { id: number; type?: string; name: string };
+type FixtureCase = CombinationCase & { spectral?: unknown; notional?: unknown };
 type CodeCombination = { id: number; name: string; factors: Array<{ caseId: number; factor: number }>; origin?: unknown };
 
 /** CIRSOC 101-2025 §2.3.2's strength combinations over `cases`, as signed. Needs the engine. */
@@ -400,10 +431,10 @@ function keptLoadCases<C extends FixtureCombination>(
  * that is not a number, is refused.
  */
 export function fixtureLoadCases<C extends FixtureCombination>(
-  json: Pick<JSONModel, 'name' | 'loadCases' | 'combinations' | 'loads'>,
+  json: Pick<JSONModel, 'name' | 'loadCases' | 'combinations' | 'loads' | 'analysis'>,
   current: { loadCases: ReadonlyArray<FixtureCase>; combinations: readonly C[] },
 ): { loadCases: ReadonlyArray<FixtureCase>; combinations: ReadonlyArray<C | CodeCombination>; rebuilt: boolean } {
-  const loadCases = json.loadCases.length > 0 ? json.loadCases : current.loadCases;
+  const loadCases: readonly FixtureCase[] = json.loadCases.length > 0 ? json.loadCases : current.loadCases;
   const typeOf = (cases: ReadonlyArray<FixtureCase>) => new Map(cases.map((c) => [c.id, c.type ?? '']));
   const now = typeOf(loadCases), before = typeOf(current.loadCases);
   const loaded = new Set<unknown>(json.loads.map((l) => (l.data?.caseId === undefined ? 1 : l.data.caseId)));
@@ -416,7 +447,7 @@ export function fixtureLoadCases<C extends FixtureCombination>(
     const combined = new Set(current.combinations.flatMap((c) => (c.factors ?? []).filter((f) => (f as { factor?: number }).factor !== 0).map((f) => f.caseId)));
     const everyLoadedCombined = [...loaded].every((id) => combined.has(id as number));
     if (current.combinations.every(fits) && everyLoadedCombined) return { loadCases, combinations: current.combinations, rebuilt: false };
-    const rebuilt = codeCombinations(loadCases);
+    const rebuilt = codeCombinations(modelCombinationCases({ loadCases, loads: json.loads, analysis: json.analysis }));
     const taken = new Set(rebuilt.flatMap((c) => c.factors.filter((f) => f.factor !== 0).map((f) => f.caseId)));
     const left = [...loaded].filter((id) => !taken.has(id as number));
     if (left.length > 0) throw new Error(tp('fixture.err.caseUncombined', { model: json.name, ids: left.join(', ') }));

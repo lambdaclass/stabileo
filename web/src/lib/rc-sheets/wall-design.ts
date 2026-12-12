@@ -32,7 +32,8 @@
 
 import { clause, type ClauseRef, type RegulationEdition } from '../codes/regulation';
 import { sqrtFcCapped } from '../engine/detailing/punching-shear';
-import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
+import { EngineMessageError, msg } from '../codes/message';
+import { PHI_TENSION, shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 
 /** §21.2 — φ for shear and for compression-controlled sections. */
 export const PHI_WALL_SHEAR = 0.75;
@@ -47,6 +48,19 @@ export interface WallReinforcementRatios {
   rhoT: number;
   refs: ClauseRef[];
   note: string;
+}
+
+export function wallBaseEdges<P extends { x: number; y: number; z?: number }>(
+  points: readonly P[], elevation: number, tolerance: number, along: (point: P) => number,
+) {
+  return points.flatMap((start, i) => {
+    const end = points[(i + 1) % points.length]!;
+    if (Math.abs((start.z ?? 0) - elevation) >= tolerance || Math.abs((end.z ?? 0) - elevation) >= tolerance) return [];
+    const a = along(start), b = along(end);
+    const width = Math.abs(b - a);
+    if (width === 0) return [];
+    return [{ start, end, width, u: (a + b) / 2, x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }];
+  });
 }
 
 /** P, M and V at a wall's base from its bottom strips; `sigma` is negative in compression and `pu` comes out positive. A strip read `dz` above the base carries its shear's moment down to it, M = Σ f·e + Σ V·dz. */
@@ -141,6 +155,16 @@ export function minimumWallThickness(
 
 // ─── In-plane shear ──────────────────────────────────────────────
 
+export function wallConcreteShear(pu: number, acv: number, fc: number, lambda = 1): number {
+  const axialStressMPa = Math.min(0, pu) / (1000 * acv);
+  const alpha = 0.17 * Math.max(0, 1 + axialStressMPa / 3.5);
+  return alpha * lambda * sqrtFcCapped(fc) * acv * 1000;
+}
+
+export function wallTensileCapacity(steelArea: number, fy: number): number {
+  return PHI_TENSION * fy * steelArea * 1000;
+}
+
 export interface WallShearResult {
   /** Gross shear area A_cv, m². */
   acv: number;
@@ -174,6 +198,7 @@ export function checkWallInPlaneShear(opts: {
   /** Horizontal reinforcement ratio actually provided. */
   rhoT: number;
   fy: number;
+  pu: number;
   lambda?: number;
   edition: RegulationEdition;
 }): WallShearResult {
@@ -182,7 +207,10 @@ export function checkWallInPlaneShear(opts: {
   const lambda = opts.lambda ?? 1;
 
   // Vc for a wall, the simple lower-bound form: 0,17 λ √f'c A_cv.
-  const vc = 0.17 * lambda * root * acv * 1000;
+  if (opts.pu < 0 && opts.vu !== 0 && opts.edition !== '2025') {
+    throw new EngineMessageError(msg('wall.tensionShearEdition', { edition: opts.edition }));
+  }
+  const vc = wallConcreteShear(opts.pu, acv, opts.fc, lambda);
   const vs = opts.rhoT * shearFy(opts.fy) * acv * 1000;
   // §11.5.4.2: Vn is capped at 0,66·√f'c·Acv. (0,83 was the CIRSOC 201-2005
   // value, reduced in the 2025 edition because Acv grew from h·d to h·ℓw.)
@@ -208,6 +236,7 @@ export function checkWallInPlaneShear(opts: {
     refs: [
       clause('cirsoc-201', opts.edition, '11.5.4', 'esfuerzo de corte en el plano del tabique'),
       clause('cirsoc-201', opts.edition, '11.5.4.2', 'límite superior de Vn'),
+      ...(opts.pu < 0 && opts.edition === '2025' ? [clause('cirsoc-201', opts.edition, '11.5.4.4', 'corte con tracción axial neta')] : []),
     ],
   };
 }
@@ -217,6 +246,7 @@ export function checkWallInPlaneShear(opts: {
 export interface WallAxialFlexureResult {
   /** Design moment capacity at the applied axial load, kN·m, when read by strain compatibility. */
   phiMn?: number;
+  phiPn?: number;
   /** Factored axial force, kN, compression positive. */
   pu: number;
   /** Factored in-plane moment, kN·m. */
@@ -231,58 +261,3 @@ export interface WallAxialFlexureResult {
   refs: ClauseRef[];
 }
 
-/**
- * Axial-flexural interaction, by the simplified sectional approach.
- *
- * The moment capacity uses the standard distributed-steel expression for a rectangular
- * wall: the vertical steel is smeared over the length, and the axial load raises the
- * moment capacity up to the balance point. This is an approximation of the true
- * interaction surface and is stated as one — the maturity record calls it provisional
- * and the promotion path is a benchmark against a full interaction diagram.
- */
-export function checkWallAxialFlexure(opts: {
-  length: number;
-  thickness: number;
-  fc: number;
-  fy: number;
-  /** Vertical reinforcement ratio provided. */
-  rhoL: number;
-  pu: number;
-  mu: number;
-  edition: RegulationEdition;
-}): WallAxialFlexureResult {
-  const ag = opts.length * opts.thickness;
-  const ast = opts.rhoL * ag;
-  // §22.4.2.2 — nominal axial strength at zero eccentricity.
-  const pn0 = (0.85 * opts.fc * (ag - ast) + opts.fy * ast) * 1000;
-
-  // Distributed vertical steel in a rectangular wall:
-  //   Mn ≈ 0,5 Ast fy lw (1 + Pu/(Ast fy)) (1 − c/lw)
-  // with c/lw from the standard approximation. Conservative for low axial load.
-  const astFy = ast * opts.fy * 1000;
-  const omega = astFy > 0 ? opts.pu / astFy : 0;
-  const cOverLw = Math.min(0.6, (omega + opts.rhoL * opts.fy / (0.85 * opts.fc))
-    / (2 * omega + 0.85));
-  const mn = 0.5 * astFy * opts.length * (1 + omega) * (1 - cOverLw);
-
-  const phiMn = PHI_WALL_AXIAL * mn;
-  const phiPn0 = PHI_WALL_AXIAL * pn0;
-
-  // Combined check: axial and moment, on the conservative linear envelope.
-  const util = (phiPn0 > 0 ? opts.pu / phiPn0 : Infinity)
-    + (phiMn > 0 ? opts.mu / phiMn : Infinity);
-
-  return {
-    pu: opts.pu, mu: opts.mu, pn0, mn,
-    utilization: util,
-    ok: util <= 1.0,
-    memo:
-      `Ast = ${(ast * 1e4).toFixed(1)} cm²; Pn0 = ${pn0.toFixed(0)} kN, ` +
-      `Mn ≈ ${mn.toFixed(0)} kN·m. Interacción lineal conservadora: ` +
-      `Pu/φPn0 + Mu/φMn = ${util.toFixed(3)}.`,
-    refs: [
-      clause('cirsoc-201', opts.edition, '11.5.2', 'carga axial y flexión en el plano'),
-      clause('cirsoc-201', opts.edition, '22.4.2', 'resistencia axial máxima'),
-    ],
-  };
-}

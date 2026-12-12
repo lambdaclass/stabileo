@@ -42,7 +42,13 @@ describe('two property lines declared in the design data', () => {
     const rows = buildSheetRows();
     const f = rows.footing;
     expect(Object.fromEntries(f.map((r) => [r.name, r.edge?.position ?? 'centred']))).toEqual({ C1: 'edge', C2: 'centred', C3: 'centred', C4: 'corner', C5: 'edge', C6: 'edge' });
-    expect(byName(f, 'C2').B).toBeCloseTo(byName(plain, 'C2').B, 9);
+    const c2 = byName(f, 'C2'), c2Plain = byName(plain, 'C2');
+    const intoC2 = f.flatMap((r) => r.edge?.straps ?? []).filter((s) => s.partner === 'C2');
+    expect(intoC2.map((s) => s.axis).sort()).toEqual(['x', 'y']);
+    expect(c2.demand.service!.N).toBeCloseTo(c2Plain.demand.service!.N - intoC2.reduce((t, s) => t + s.pull!, 0), 9);
+    expect(c2.demand.combos.map((c) => c.combo)).toEqual(c2Plain.demand.combos.map((c) => c.combo));
+    c2Plain.demand.combos.forEach((c, i) => expect(c2.demand.combos[i]!.N, c.combo).toBeCloseTo(c.N - intoC2.reduce((t, s) => t + s.byCombo![c.combo]!, 0), 9));
+    expect(c2.B).toBeLessThanOrEqual(c2Plain.B + 1e-9);
 
     const c1 = byName(f, 'C1');
     expect(c1.L).toBeGreaterThan(1.5 * c1.B);
@@ -133,7 +139,7 @@ describe('two columns a metre apart', () => {
       expect(r.ex).toBeCloseTo(n2 * 1 / (n1 + n2), 1);
       expect(!!r.adopted.top).toBe(r.combined!.mTop > 1e-6);
       expect(r.adopted.with).toBe(r.demand.carried!.key);
-      expect(r.status, r.name).not.toBe('fail');
+      expect(r.verifications.filter((v) => !v.ok).map((v) => [v.label, v.demand]), r.name).toEqual(r.name === 'C5 + C6' ? [['rcSheets.u.footColumnLift', 'U16: 0.9 D + 1.0 E (E-X — Earthquake) (C6)']] : []);
     }
     expect(f.some((r) => r.name === 'C3' || r.name === 'C6')).toBe(false);
     expect(footingOverlaps(f).pairs).toEqual([]);

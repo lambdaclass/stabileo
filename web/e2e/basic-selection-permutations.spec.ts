@@ -96,15 +96,17 @@ async function armSelect(page: Page) {
  * this file carries no `@smoke` tag and CI's e2e job runs `--grep @smoke`,
  * so it had never run remotely. Assert on the attribute the component
  * documents, not on the one a checkbox would have had.
+ *
+ * Every kind starts armed, and from there a kind pressed narrows to it rather
+ * than toggling off, so the set is built up from a single kind.
  */
 async function armKinds(page: Page, kinds: Kind[]) {
   const multi = page.getByTestId('multi-kind');
 
-  if (kinds.length === 1) {
-    if (await multi.isChecked()) await multi.uncheck();
-    await page.getByTestId(`select-mode-${kinds[0]}`).click();
-  } else {
-    if (!(await multi.isChecked())) await multi.check();
+  if (await multi.isChecked()) await multi.uncheck();
+  await page.getByTestId(`select-mode-${kinds[0]}`).click();
+  if (kinds.length > 1) {
+    await multi.check();
     for (const k of kinds) {
       const item = page.getByTestId(`select-mode-${k}`);
       if ((await item.getAttribute('aria-pressed')) !== 'true') await item.click();

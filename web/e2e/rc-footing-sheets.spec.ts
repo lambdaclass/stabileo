@@ -20,6 +20,37 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('foundations-panel')).toBeVisible();
   }
 
+  test('@smoke the foundations modeler proposes from the sheets, writes the footings and opens their sheet', async ({ pro: page }) => {
+    await loadModel(page, 'rc-design-qa-8');
+    await solveModel(page);
+    await page.getByTestId('pr-stage-model').click();
+    await ribbonCmd(page, 'foundations');
+    const panel = page.getByTestId('foundation-model-panel');
+    // The sheets' own data, preloaded: no soil profile, the presumed allowable pressure.
+    await expect(panel.getByTestId('rc-foundation-qadm')).toHaveValue(/^\d+$/);
+    await expect(panel.getByTestId('foundation-rebar-open')).toBeDisabled();
+
+    await panel.getByTestId('foundation-sheet-propose').click();
+    await expect(panel.getByTestId('foundation-sheet-to-model')).toBeVisible({ timeout: 45_000 });
+    await expect(panel.getByTestId('rc-foundation-layout-auto')).toBeVisible();
+    await expect(panel.getByTestId('foundation-rebar-state')).toContainText(/diseñadas/);
+
+    await panel.getByTestId('foundation-sheet-to-model').click();
+    await expect(panel.getByTestId('foundation-sheet-written')).toContainText(/[1-9]\d* bases en el modelo/);
+    await expect(panel.locator('details.fd-editor > summary')).toContainText(/\([1-9]\d*\)/);
+    await expect(panel.getByTestId('rc-foundation-adopted')).toBeVisible();
+    await expect(panel.getByTestId('foundation-sheet-sizing')).toHaveValue('minimum');
+
+    // The footings changed under the sheets: they are designed again from the model's.
+    await expect(panel.getByTestId('foundation-rebar-state')).toContainText(/diseñadas|cambió/, { timeout: 45_000 });
+    if (await panel.getByTestId('foundation-rebar-design').isEnabled()) await panel.getByTestId('foundation-rebar-design').click();
+    await expect(panel.getByTestId('foundation-rebar-state')).toContainText(/diseñadas/, { timeout: 45_000 });
+    await panel.getByTestId('foundation-rebar-open').click();
+    const ws = page.getByTestId('rc-sheets-workspace');
+    await expect(ws.getByTestId('rc-table-footing')).toBeVisible();
+    await expect(ws.getByTestId('rc-row').first()).toBeVisible();
+  });
+
   test('@smoke the footing sheets size, check and draw a footing under every column base', async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');
     await openFoundations(page);

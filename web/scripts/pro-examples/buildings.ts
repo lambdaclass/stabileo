@@ -109,9 +109,14 @@ class Building {
     }
   }
 
+  private commonStairPlate(name: string, corners: Pt[], mat: number, t: number, level: number, steps?: number): void {
+    this.plate(name, corners, { kind: 'slab', typology: 'solid', liveOccupancy: 'escalera_otros',
+      levelFrom: `lv-${level}`, ...(steps === undefined ? {} : { stair: { steps } }) }, mat, t);
+  }
+
   /** An inclined flight of `steps` risers across `xa`–`xb`, rising from (`y0`, `z0`) to (`y1`, `z1`). */
   flight(name: string, xa: number, xb: number, y0: number, y1: number, z0: number, z1: number, steps: number, t: number, mat: number, k: number): void {
-    this.plate(name, [[xa, y0, z0], [xb, y0, z0], [xb, y1, z1], [xa, y1, z1]], { kind: 'slab', typology: 'solid', levelFrom: `lv-${k}`, stair: { steps } }, mat, t);
+    this.commonStairPlate(name, [[xa, y0, z0], [xb, y0, z0], [xb, y1, z1], [xa, y1, z1]], mat, t, k, steps);
   }
 
   /**
@@ -135,7 +140,7 @@ class Building {
 
   /** A level landing over `box` at height `z`. */
   landing(name: string, box: Box, z: number, t: number, mat: number, k: number): void {
-    this.plate(name, [[box.x0, box.y0, z], [box.x1, box.y0, z], [box.x1, box.y1, z], [box.x0, box.y1, z]], { kind: 'slab', typology: 'solid', levelFrom: `lv-${k}` }, mat, t);
+    this.commonStairPlate(name, [[box.x0, box.y0, z], [box.x1, box.y0, z], [box.x1, box.y1, z], [box.x0, box.y1, z]], mat, t, k);
   }
 
   /** The beams on every axis line of level `k` from one end of the plan to the other, less the stretches `skip` says. */
@@ -174,18 +179,11 @@ const CITY_WIND: GeneratorSettings = {
 const approximate = (system: 'concreteMomentFrame' | 'steelMomentFrame' | 'otherSteelOrConcrete'): GeneratorSettings['windDyn'] =>
   ({ n1Source: 'approximate', system, beta: 0.02, rigidG: 'default' });
 
-/**
- * A lift shaft's walls from the ground to its overrun over the roof, open on its door's side but
- * above the roof, and the slab that closes it. Over the roof its corners are jambs, the walls' own
- * edges given as bars by their properties: the wind of a band is spread over the bars that cross
- * it, and a section by its properties has no plan the slab's mesh would draw again inside the walls.
- */
-function liftShaft(b: Building, shaft: Box, door: 'y0' | 'y1', top: number, t: number, hc: number, col: number, walls: Array<[string, [number, number], [number, number]]>, halves = false): void {
+function liftShaft(b: Building, shaft: Box, door: 'y0' | 'y1', top: number, t: number, hc: number, walls: Array<[string, [number, number], [number, number]]>, halves = false): void {
   const over = top + 1;
   for (const [name, a, c] of walls) { b.wall(name, a, c, 0, top, t, hc, halves); b.wall(name, a, c, top, over, t, hc); }
   const y = door === 'y0' ? shaft.y0 : shaft.y1;
   b.wall('ascensor frente', [shaft.x0, y], [shaft.x1, y], top, over, t, hc);
-  for (const [x, yy] of [[shaft.x0, shaft.y0], [shaft.x1, shaft.y0], [shaft.x1, shaft.y1], [shaft.x0, shaft.y1]] as const) b.column(x, yy, top, over, () => col, hc);
   b.cap('Losa de sobre-recorrido', over, shaft, t, hc);
 }
 
@@ -246,10 +244,9 @@ function liftCore(): string {
   ], { x: axes([0, 5.5, 11, 16.5], '1'), y: axes([0, 5.5, 11], 'A') }, levels, { x: [shaft.x0, shaft.x1], y: [shaft.y0] }, 1.5);
   const hc = b.m.material('Hormigón H-25', H25);
   const col = b.m.rect('Col 40×40', 0.4, 0.4), beam = b.m.rect('Viga 25×50', 0.25, 0.5);
-  const small = b.m.declared('Jamba 15×15', { a: 0.0225, iy: 4.22e-5, iz: 4.22e-5, j: 7.13e-5 });
   // One section up the whole building: a column narrower above puts the faces of both on the walls between, a strip a few centimetres wide in every mesh they reach.
   for (const x of [0, 5.5, 11, 16.5]) for (const y of [0, 5.5, 11]) b.column(x, y, 0, top, () => col, hc);
-  liftShaft(b, shaft, 'y0', top, 0.15, hc, small, [
+  liftShaft(b, shaft, 'y0', top, 0.15, hc, [
     ['caja 1', [shaft.x0, shaft.y0], [shaft.x0, shaft.y1]],
     ['caja 2', [shaft.x0, shaft.y1], [shaft.x1, shaft.y1]],
     ['caja 3', [shaft.x1, shaft.y0], [shaft.x1, shaft.y1]],
@@ -283,10 +280,9 @@ function partyWall(): string {
   const hc = b.m.material('Hormigón H-25', H25);
   // One section for every column: columns of other sizes on one axis put their faces a few centimetres apart, a strip that crosses every mesh of the floor.
   const col = b.m.rect('Col 20×60', 0.2, 0.6), beam = b.m.rect('Viga 20×45', 0.2, 0.45);
-  const small = b.m.declared('Jamba 15×15', { a: 0.0225, iy: 4.22e-5, iz: 4.22e-5, j: 7.13e-5 });
   for (const x of [0, 4.2, 8.4]) for (const y of [0, 4.5, 8.5, 11.7, 16.2, 20.7]) b.column(x, y, 0, top, () => col, hc, { rollAngle: 90 });
   // The landing meets the stairwell's walls at mid storey: they are cut there, so its edges are theirs.
-  liftShaft(b, shaft, 'y0', top, 0.15, hc, small, [
+  liftShaft(b, shaft, 'y0', top, 0.15, hc, [
     ['ascensor 1', [shaft.x0, shaft.y0], [shaft.x0, shaft.y1]],
     ['ascensor 2', [shaft.x0, shaft.y1], [shaft.x1, shaft.y1]],
     ['ascensor 3', [shaft.x1, shaft.y0], [shaft.x1, shaft.y1]],

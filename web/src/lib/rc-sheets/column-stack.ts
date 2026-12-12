@@ -7,7 +7,7 @@
  * §10.7.4.1–10.7.4.2: 75 mm; the FIUBA notes round it to 80 mm, §15.7, and the code in force
  * prevails); and how long a lap between bars of two sizes is.
  */
-import { stackPattern, type ColumnRow, type StackPlace } from './column-row';
+import { stackPattern, type ColumnDemand, type ColumnRow, type StackPlace } from './column-row';
 import type { PlacedBar } from './column-layout';
 import type { Fmt } from './format';
 import { check, type CheckLine } from './types';
@@ -22,6 +22,7 @@ export interface StackStep {
   offset: number;
   /** Separate dowels instead of the bars from below cranked. */
   dowels: boolean;
+  changedPattern?: true;
 }
 
 /** How far a bar from below is cranked in to lap in contact beside the bar it meets, m: the larger bar's diameter, centre to centre. */
@@ -37,31 +38,59 @@ export function inwardOf(bar: Pick<PlacedBar, 'x' | 'y' | 'row'>, d: { b: number
 }
 
 /** The step the storey's faces make over the one below, none where they do not step in. */
-export const stackStep = (offset: number | undefined): StackStep | null =>
-  offset !== undefined && offset > 1e-4 ? { offset, dowels: offset >= CRANK_LIMIT - 1e-6 } : null;
+type Pattern = NonNullable<StackPlace['pattern']>;
+type Section = Pick<ColumnDemand, 'b' | 'h' | 'shift'>;
+
+export function faceMovement(lower: Section, upper: Section) {
+  const [lx, ly] = lower.shift ?? [0, 0], [ux, uy] = upper.shift ?? [0, 0];
+  const b = (lower.b - upper.b) / 2, h = (lower.h - upper.h) / 2;
+  const mm = (m: number) => Math.round(m * 1e6) / 1e6 + 0;
+  return { pb: mm(b + lx - ux), nb: mm(b - lx + ux), ph: mm(h + ly - uy), nh: mm(h - ly + uy) };
+}
+
+function maxFaceMovement(lower: Section, upper: Section) {
+  const s = faceMovement(lower, upper);
+  return Math.max(Math.abs(s.pb), Math.abs(s.nb), Math.abs(s.ph), Math.abs(s.nh));
+}
+
+export function stackStep(offset: number | undefined, lower?: Pattern, upper?: Pattern): StackStep | null {
+  const changed = lower && upper && (lower.nx !== upper.nx || lower.ny !== upper.ny ||
+    lower.inner?.nx !== upper.inner?.nx || lower.inner?.ny !== upper.inner?.ny ||
+    (lower.inner?.rows ?? 1) !== (upper.inner?.rows ?? 1));
+  if (changed) return { offset: offset ?? 0, dowels: true, changedPattern: true };
+  return offset !== undefined && offset > 1e-4 ? { offset, dowels: offset >= CRANK_LIMIT - 1e-6 } : null;
+}
+
+export function jointStep(lower: ColumnRow, upper: ColumnRow) {
+  return stackStep(maxFaceMovement(lower.demand, upper.demand), stackPattern(lower.adopted), stackPattern(upper.adopted));
+}
 
 /** The note a storey whose faces step in carries: the crank or the dowels, with the code's clause and the FIUBA criterion. */
 export function stepCheck(step: StackStep | null, fmt: Fmt, clause: string): CheckLine | null {
   if (!step) return null;
+  if (step.changedPattern) return check('rcSheets.v.colPatternDowels', true, { clause });
   const at = `${fmt(step.offset * 100, 1)} cm`;
   return step.dowels
     ? check('rcSheets.v.colOffset', true, { clause, demand: at, capacity: `≥ ${fmt(CRANK_LIMIT * 100, 1)} cm` })
     : check('rcSheets.v.colCrank', true, { clause, demand: at, capacity: `< ${fmt(CRANK_LIMIT * 100, 1)} cm · 1:${fmt(1 / CRANK_SLOPE, 0)}` });
 }
 
-/**
- * The lap of the bars from below with this storey's: its own lap where the bars below are no
- * larger, else the larger of the larger bar's development and the smaller bar's lap (ACI 318-19
- * §25.5.2.2 in tension, §25.5.5.4 in compression).
- */
-export const mixedLap = (own: number, ownDia: number, belowDia: number | undefined, developLarger: (dia: number) => number): number =>
-  belowDia !== undefined && belowDia > ownDia ? Math.max(own, developLarger(belowDia)) : own;
+export function stockLapBasis(diameters: readonly number[], largest: number, own: (dia: number) => number, tension: (dia: number) => number) {
+  const lowerAnchorage: Record<number, { own: number; tension: number }> = {};
+  for (const dia of new Set([...diameters, largest])) lowerAnchorage[dia] = { own: own(dia), tension: tension(dia) };
+  return { stockLap: own(largest), lowerAnchorage };
+}
+
+export function mixedLap(own: number, below: number | undefined, lap: (dia: number) => number, development: (dia: number) => number): number {
+  if (below === undefined || below === own) return lap(own);
+  return Math.max(lap(Math.min(own, below)), development(Math.max(own, below)));
+}
 
 /** Where a storey sits over the one below: that one's pattern of bars, inner rows included, its largest bar, and how far the faces step in, m. */
-export function stackOver(below: Pick<ColumnRow, 'adopted' | 'b' | 'h'>, d: { b: number; h: number }): StackPlace {
+export function stackOver(below: Pick<ColumnRow, 'adopted' | 'b' | 'h'> & { demand?: Section }, d: Section): StackPlace {
   const a = below.adopted, largest = Math.max(a.corner, a.dx, a.dy, a.inner && a.inner.nx + a.inner.ny > 0 ? a.inner.dia : 0);
   return {
     pattern: stackPattern(a),
-    fromBelow: true, offset: Math.max(below.b - d.b, below.h - d.h) / 2, belowDia: largest,
+    fromBelow: true, offset: maxFaceMovement(below.demand ?? below, d), belowDia: largest,
   };
 }

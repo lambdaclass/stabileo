@@ -1,3 +1,4 @@
+import { plasticWireSections, type plasticInput3D } from './plastic-moments';
 /**
  * What the Advanced panel sends to the engine, built where it can be tested.
  *
@@ -75,7 +76,7 @@ export function lumpedNodalForces(input: SolverInput3D): Map<number, Vec3> {
     } else if (l.type === 'pointOnElement') {
       const g = memberAxes(input, l.data.elementId);
       if (!g) continue;
-      split(g, toGlobal(g, l.data.py, l.data.pz), l.data.a);
+      split(g, toGlobal(g, l.data.py, l.data.pz, l.data.px), l.data.a);
     }
   }
   return out;
@@ -262,29 +263,78 @@ export function stagedRefusal(input: SolverInput3D): string | null {
   return null;
 }
 
+type StagedCase = { id: number; spectral?: unknown };
+type StagedModel = { loadCases: readonly StagedCase[]; loads: readonly { type: string; data: unknown }[] };
+
+const loadCaseId = (l: { data: unknown }) => (l.data as { caseId?: number }).caseId ?? 1;
+const imposedCaseIds = (model: StagedModel) => new Set(model.loads.filter((l) => l.type === 'displacement3d').map(loadCaseId));
+
+export function stagedDefaultCaseIds(model: StagedModel): number[] {
+  const loaded = new Set(model.loads.map(loadCaseId));
+  return model.loadCases.filter((c) => !c.spectral || loaded.has(c.id)).map((c) => c.id);
+}
+
+export function stagedCasesRefusal(model: StagedModel, stages: readonly Pick<PanelStage, 'caseIds'>[]): string | null {
+  const chosen = new Set(stages.flatMap((s) => s.caseIds));
+  if (model.loadCases.some((c) => chosen.has(c.id) && c.spectral)) return 'adv.stagedSpectralCase';
+  const imposed = imposedCaseIds(model);
+  if ([...chosen].some((id) => imposed.has(id))) return 'adv.stagedImposedCase';
+  return null;
+}
+
+export function parseStageIds(text: string, known: ReadonlySet<number>): { ids: number[]; bad: string[] } {
+  const ids: number[] = [];
+  const bad: string[] = [];
+  for (const raw of text.split(',')) {
+    const token = raw.trim();
+    if (token === '') continue;
+    const id = /^\d+$/.test(token) ? Number(token) : NaN;
+    if (known.has(id)) ids.push(id);
+    else bad.push(token);
+  }
+  return { ids, bad };
+}
+
+export const STAGE_ID_FIELDS = ['elementsAdded', 'elementsRemoved', 'platesAdded', 'platesRemoved', 'quadsAdded', 'quadsRemoved'] as const;
+export type StageIdField = (typeof STAGE_ID_FIELDS)[number];
+export type StageDrafts = Record<string, string>;
+
+export function stageFieldBad(stored: readonly number[], draft: string | undefined, known: ReadonlySet<number>): string[] {
+  return draft === undefined ? stored.filter((id) => !known.has(id)).map(String) : parseStageIds(draft, known).bad;
+}
+
+export function stageIdsBad(stages: readonly PanelStage[], drafts: StageDrafts, known: (f: StageIdField) => ReadonlySet<number>): string[] {
+  return stages.flatMap((stage, i) => STAGE_ID_FIELDS.flatMap((f) => stageFieldBad(stage[f], drafts[`${i}:${f}`], known(f))));
+}
+
+export function stagesWithDrafts(stages: readonly PanelStage[], drafts: StageDrafts, known: (f: StageIdField) => ReadonlySet<number>): PanelStage[] {
+  return stages.map((stage, i) => {
+    let resolved = stage;
+    for (const f of STAGE_ID_FIELDS) {
+      const draft = drafts[`${i}:${f}`];
+      if (draft === undefined) continue;
+      const { ids, bad } = parseStageIds(draft, known(f));
+      if (bad.length === 0) resolved = { ...resolved, [f]: ids };
+    }
+    return resolved;
+  });
+}
+
+export function stageDraftsWithout(drafts: StageDrafts, removed: number): StageDrafts {
+  const kept: StageDrafts = {};
+  for (const [key, text] of Object.entries(drafts)) {
+    const [i, f] = key.split(':');
+    const n = Number(i);
+    if (n !== removed) kept[`${n > removed ? n - 1 : n}:${f}`] = text;
+  }
+  return kept;
+}
+
 // ─── Pushover ─────────────────────────────────────────────────────
 
-/**
- * The plastic payload keyed by the sections the solve actually uses. A member with stiffness
- * modifiers is solved on a section of its own (`applyStiffnessModifiers`); its Mp is its model
- * section's, since a cracked inertia does not change a steel member's strength.
- */
-export function plasticForSolve<P extends { sections: Record<string, unknown>; mpOverrides: Record<string, [number, number]> }>(
-  p: P,
-  input: SolverInput3D,
-  modelSectionOf: (elementId: number) => number | undefined,
-): P {
-  const sections = { ...p.sections };
-  const mpOverrides = { ...p.mpOverrides };
-  for (const [id, el] of input.elements) {
-    const own = modelSectionOf(id);
-    if (own === undefined || own === el.sectionId) continue;
-    const from = String(own), to = String(el.sectionId);
-    if (mpOverrides[to] || !mpOverrides[from]) continue;
-    mpOverrides[to] = mpOverrides[from]!;
-    if (sections[from]) sections[to] = sections[from];
-  }
-  return { ...p, sections, mpOverrides };
+export function plasticForSolve(p: ReturnType<typeof plasticInput3D>, input: SolverInput3D) {
+  const { elements, elastic, sections, mpOverrides } = plasticWireSections(input, p.moments, (m): [number, number] => [m.mp, m.mpz]);
+  return { solver: { ...input, elements, sections: elastic }, sections, mpOverrides, materials: p.materials, assumed: p.assumed };
 }
 
 /**

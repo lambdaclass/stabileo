@@ -21,6 +21,8 @@ export interface StockMark<R = string, P = string> {
   pieces?: number;
 }
 
+type Offcut = number | { beforeSpliceM: number };
+
 export interface StockRow<R = string, P = string> {
   mark: string;
   /**
@@ -48,12 +50,12 @@ export interface StockRow<R = string, P = string> {
   totalLengthM: number;
   massKg: number;
   stockBars: number;
-  offcutM: number;
+  offcutM: Offcut;
 }
 
 export interface StockTable<R = string, P = string> {
   rows: Array<StockRow<R, P>>;
-  totals: { quantity: number; totalLengthM: number; massKg: number; stockBars: number; wasteM: number };
+  totals: { quantity: number; totalLengthM: number; massKg: number; stockBars: number; wasteM: Offcut };
   /** Per-diameter subtotals, for ordering. */
   byDiameter: Array<{ diameterMm: number; quantity: number; massKg: number; stockBars: number }>;
   notes: string[];
@@ -83,17 +85,18 @@ export function buildSchedule<R = string, P = string>(
     const perStock = long ? 0 : Math.max(1, Math.floor(stockLength / m.cuttingLength + 1e-9));
     const perMark = Math.max(m.pieces ?? 1, Math.ceil(m.cuttingLength / stockLength - 1e-9));
     const stockBars = long ? m.quantity * perMark : Math.ceil(m.quantity / perStock);
-    const offcut = Math.max(0, stockBars * stockLength - m.quantity * m.cuttingLength);
+    const totalLengthM = m.quantity * m.cuttingLength;
+    const remainder = Math.max(0, stockBars * stockLength - totalLengthM);
     if (long) spliced.push({ mark: m.mark, length: m.cuttingLength, stock: stockLength });
     rows.push({
       mark: m.mark, diameterMm: m.diameterMm, shape: m.shape, quantity: m.quantity,
       role: m.role, purpose: m.purpose,
       ownerElementIds: m.ownerElementIds, zoneIds: m.zoneIds,
       cuttingLengthM: m.cuttingLength,
-      totalLengthM: m.cuttingLength * m.quantity,
+      totalLengthM,
       massKg: m.massKg,
       stockBars,
-      offcutM: offcut,
+      offcutM: long ? { beforeSpliceM: remainder } : remainder,
     });
   }
 
@@ -104,6 +107,7 @@ export function buildSchedule<R = string, P = string>(
     byDia.set(r.diameterMm, g);
   }
 
+  const totalRemainder = rows.reduce((sum, { offcutM }) => sum + (typeof offcutM === 'number' ? offcutM : offcutM.beforeSpliceM), 0);
   return {
     rows,
     totals: {
@@ -111,7 +115,7 @@ export function buildSchedule<R = string, P = string>(
       totalLengthM: rows.reduce((s, r) => s + r.totalLengthM, 0),
       massKg: rows.reduce((s, r) => s + r.massKg, 0),
       stockBars: rows.reduce((s, r) => s + r.stockBars, 0),
-      wasteM: rows.reduce((s, r) => s + r.offcutM, 0),
+      wasteM: spliced.length ? { beforeSpliceM: totalRemainder } : totalRemainder,
     },
     byDiameter: [...byDia.entries()]
       .map(([diameterMm, g]) => ({ diameterMm, ...g }))

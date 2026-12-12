@@ -1,7 +1,10 @@
 // Color constants and helpers for 3D viewport selection/hover/highlight
+import { unifiedPlates } from '../features';
 import * as THREE from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { colourRampHex } from './colour-ramp';
+import { ink, ink3, inkIsLight } from '../theme/ink';
+import { canvasTheme } from '../canvas/theme';
 
 /** Canonical axis palette — shared by the world-origin axes (grid.ts) and the
  *  per-member local-axis triads so the same axis never renders two colors.
@@ -37,6 +40,35 @@ export const COLORS: Record<string, number> = {
   deformed:        0xe5482a,  /* the answer to the question, so it reads as the result */
   background:      0x0c1620,  /* --st-ink */
 };
+
+const DARK_SCENE = { ...COLORS };
+const LIGHT_SCENE: Record<string, number> = {
+  node: 0x3f4d59,
+  nodeHovered: 0x0f1b26,
+  frame: 0x2f3c48,
+  frameWire: 0x3f4d59,
+  truss: 0x4c5b68,
+  elementHovered: 0x0f1b26,
+  support: 0x3f4d59,
+  load: 0xc0392b,
+  moment: 0x9a6b06,
+  reaction: 0x17803f,
+  deformed: 0xd23e1f,
+  background: 0xeef2f5,
+};
+
+const EDITOR_DARK_SCENE: Record<string, number> = { background: 0x2b313b };
+
+export function sceneBackground(light: boolean, surface: 'editor' | 'public'): number {
+  return light ? LIGHT_SCENE.background : surface === 'editor' ? EDITOR_DARK_SCENE.background : DARK_SCENE.background;
+}
+
+/** Recolours the shared palette in place; scenes built afterwards read the new values. */
+export function setSceneTheme(light: boolean, surface: 'editor' | 'public' = 'editor'): void {
+  for (const [k, v] of Object.entries(DARK_SCENE)) COLORS[k] = light ? ink3(v) : v;
+  if (light) Object.assign(COLORS, LIGHT_SCENE);
+  else if (surface === 'editor') Object.assign(COLORS, EDITOR_DARK_SCENE);
+}
 
 /** Give `obj` a private copy of a shared material before it gets recoloured.
  *
@@ -79,6 +111,26 @@ export function setMeshColor(mesh: THREE.Mesh, color: number): void {
     mat.color.setHex(color);
     mat.needsUpdate = true;
   }
+}
+
+/** A selected solid wins the depth test on the faces it shares with its neighbours: a beam's top is a slab's. */
+export function liftSelected(group: THREE.Object3D, on: boolean): void {
+  group.traverse((child) => {
+    if (!(child instanceof THREE.Mesh) || child.userData?.pickingHelper || child.userData?.ghost) return;
+    const was = child.userData.unlifted as { polygonOffset: boolean; factor: number; units: number } | undefined;
+    if (on === !!was) return;
+    if (on) privatiseMaterial(child);
+    const m = child.material;
+    if (!(m instanceof THREE.Material)) return;
+    if (on) {
+      child.userData.unlifted = { polygonOffset: m.polygonOffset, factor: m.polygonOffsetFactor, units: m.polygonOffsetUnits };
+      m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;
+    } else {
+      m.polygonOffset = was!.polygonOffset; m.polygonOffsetFactor = was!.factor; m.polygonOffsetUnits = was!.units;
+      delete child.userData.unlifted;
+    }
+    m.needsUpdate = true;
+  });
 }
 
 /** Set color on all Mesh children of a Group */
@@ -149,6 +201,9 @@ const STRIP_H = 96;
 const STRIP_FONT = 0.72;
 const STRIP_OF_SIZE = 0.65;
 
+/** Height of every screen-sized label (ids, load values), as a fraction of the viewport. */
+export const LABEL_SCREEN = 0.026;
+
 function drawStripCanvas(text: string, color: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   const ctx0 = canvas.getContext('2d')!;
@@ -158,7 +213,7 @@ function drawStripCanvas(text: string, color: string): HTMLCanvasElement {
   canvas.width = Math.max(STRIP_H, Math.ceil(w + STRIP_H * 0.25));
   canvas.height = STRIP_H;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = color;
+  ctx.fillStyle = ink(color);
   ctx.font = `bold ${px}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -194,7 +249,7 @@ function drawLabelCanvas(text: string, color: string, fontSize: number): { canva
   canvas.width = Math.min(size, Math.ceil(w + px * 0.5));
   canvas.height = Math.min(size, Math.ceil(px * 1.4));
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = color;
+  ctx.fillStyle = ink(color);
   ctx.font = `bold ${px}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -230,7 +285,7 @@ const textTextureCache = new Map<string, THREE.CanvasTexture>();
 const labelMaterials = new Map<string, THREE.SpriteMaterial>();
 
 function labelTexture(text: string, color: string, fontSize: number, strip = false): THREE.CanvasTexture {
-  const key = `${text}|${color}|${strip ? 'strip' : fontSize}`;
+  const key = `${inkIsLight() ? 'L|' : ''}${text}|${color}|${strip ? 'strip' : fontSize}`;
   const cached = textTextureCache.get(key);
   if (cached) {
     // Refresh recency (Map iteration is insertion-ordered for eviction).
@@ -292,7 +347,7 @@ export function createTextSpriteCached(
   let mat = labelMaterials.get(key);
   if (!mat) {
     mat = withLabelScale(new THREE.SpriteMaterial({
-      map: texture, depthTest: occluded, depthWrite: false, transparent: true, sizeAttenuation: !screenSized,
+      map: texture, depthTest: occluded, depthWrite: !unifiedPlates(), transparent: true, sizeAttenuation: !screenSized,
     }), screenSized ? [((texture.userData.aspect as number) || 1) * STRIP_OF_SIZE, STRIP_OF_SIZE] : ((texture.userData.shape as [number, number] | undefined) ?? [1, 1]));
     mat.userData.shared = true;
     labelMaterials.set(key, mat);
@@ -386,13 +441,11 @@ export function verificationStateColor(
   return state === 'stale' ? desaturateTowardGray(base) : base;
 }
 
-/**
- * Axial force color: tension (positive) → red, compression (negative) → blue, ~zero → gray
- */
 export function axialForceColor(nAvg: number): number {
-  if (nAvg > 1e-6) return 0xe5482a;   // tension, --st-tension = red
-  if (nAvg < -1e-6) return 0x2c6cb4;  // compression = blue, --st-compression
-  return 0x888888;                      // ~zero = gray
+  const { tension, compression } = canvasTheme();
+  if (nAvg > 1e-6) return new THREE.Color(tension).getHex();
+  if (nAvg < -1e-6) return new THREE.Color(compression).getHex();
+  return 0x888888;
 }
 
 /** Dispose of all geometries and materials in an Object3D tree */

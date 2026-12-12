@@ -108,6 +108,8 @@
     stroke: #c8d0d7;
     stroke-width: 2.4;
   }
+  :global(:root[data-theme='light']) .md-col,
+  :global(:root[data-theme='light']) .md-beam { stroke: #6e7c88; }
   .md-mass {
     fill: var(--lp-accent);
   }

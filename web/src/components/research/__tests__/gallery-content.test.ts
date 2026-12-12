@@ -21,7 +21,7 @@ it('renders citations without empty separators and descriptive leads for every l
       const byline = card.match(/<p class="rs-g-by[^>]*>([\s\S]*?)<\/p>/)![1].replace(/<[^>]*>/g, '');
       expect(byline).not.toMatch(/(?:[,·]\s*[,·]|\.\s+[,·])/);
       const lead = card.match(/<p class="rs-g-hook[^>]*>([\s\S]*?)<\/p>/)![1].replace(/<[^>]*>/g, '');
-      expect(lead.length).toBeGreaterThan(locale === 'zh' ? 12 : 30);
+      expect(lead.length).toBeGreaterThan(((locale === 'zh' || locale === 'ja') || locale === 'ko') ? 12 : 30);
       expect(lead).not.toMatch(/^(First version|Primera versión|Primeira versão).*\d+ (reviews|revisiones|revisões)/);
     }
   }
@@ -29,7 +29,7 @@ it('renders citations without empty separators and descriptive leads for every l
 /** Papers whose second review round (Kimi, Codex, Claude; 2026-10-30) is fixed and recorded. */
 const SECOND_ROUND = new Set(['mattiasson-elastica', 'ferrari-2025', 'shauer-2025', 'grossman-2026', 'fairclough-2026', 'zmyslony-2026', 'pastrana-2026', 'riks-1979', 'horne-1979', 'macneal-harder-1985', 'cqc-1981', 'newmark-1959', 'navier-plate', 'dadeppo-arch-1975', 'lee-frame-1968', 'andreassen-2011']);
 const ROUNDS: Record<string, number> = { 'mattiasson-elastica': 3 };
-const AWAITING_REVIEW = new Set(['gay-neto-2014', 'feher-sipos-varkonyi-2026', 'heyman-1966']);
+const AWAITING_REVIEW = new Set(['menun-der-kiureghian-2000b', 'strogatz-2005', 'gilbert-2003', 'michell-1904', 'schek-1974', 'zheng-2014', 'kane-2014', 'zienkiewicz-zhu-1987', 'bathe-2000', 'chapelle-1998', 'bathe-dvorkin-1986', 'bucalem-1993', 'bathe-dvorkin-1985', 'batoz-1980', 'courant-1943', 'calladine-1978', 'maxwell-1864', 'hrennikoff-1941', 'turner-1956', 'timoshenko-1921', 'der-kiureghian-1981', 'smeby-der-kiureghian-1985', 'wang-der-kiureghian-2014', 'igusa-der-kiureghian-1985', 'pozzi-der-kiureghian-2015', 'menun-der-kiureghian-2000', 'menun-der-kiureghian-1998', 'der-kiureghian-neuenhofer-1992', 'gay-neto-2014', 'feher-sipos-varkonyi-2026', 'heyman-1966', 'wang-2024']);
 const REVIEWED = EXPERIMENTS.filter(e => !AWAITING_REVIEW.has(e.paperId));
 const REVIEW_NOTE = /First version|Primera versión|Primeira versão|Erste Version|Première version|İlk sürüm|review rounds?\b|rondas? de revisión|rodadas? de revisão|Prüfrunden?|cycles? de revue|inceleme turu|Első változat|felülvizsgálati köre?\b/;
 it.each(EXPERIMENTS)('$paperId has authors, publication, year and its completed review rounds', e => {
@@ -54,12 +54,12 @@ it.each(EXPERIMENTS)('$paperId has authors, publication, year and its completed 
 it('omits absent bibliographic fields without dangling separators', () => {
   expect(citation({ crossref: { title: 'Book', authors: [], venue: '', year: 1979 } })).toBe('1979');
 });
-it('translates the gallery scope in all six locales', () => {
+it('translates the gallery scope in every public locale', () => {
   const titles = new Set<string>();
   for (const locale of PUBLIC_LOCALES) {
     setLocale(locale);
     titles.add(rs().researchTitle);
-    expect(rs().galleryLead.length).toBeGreaterThan(locale === 'zh' ? 30 : 80);
+    expect(rs().galleryLead.length).toBeGreaterThan(((locale === 'zh' || locale === 'ja') || locale === 'ko') ? 30 : 80);
     expect(rs().galleryLead).toContain('Stabileo');
   }
   expect(titles.size).toBe(PUBLIC_LOCALES.length);
@@ -91,7 +91,7 @@ it('titles the Riks card in the language its article is written in', async () =>
 
 it('names each thumbnail link by its localized card title and keeps the image decorative', async () => {
   const { cardTitle } = await import('../card-title');
-  for (const locale of PUBLIC_LOCALES.filter(locale => ['en', 'es', 'pt', 'hu', 'zh'].includes(locale))) {
+  for (const locale of PUBLIC_LOCALES.filter(locale => ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'].includes(locale))) {
     setLocale(locale);
     expect(publicI18n.locale).toBe(locale);
     const { body } = render(Gallery);
@@ -106,7 +106,7 @@ it('names each thumbnail link by its localized card title and keeps the image de
 
 it('the bent-strip card shows its own localized lead', async () => {
   const { translations } = await import('../feher2026/strings');
-  for (const locale of PUBLIC_LOCALES.filter(locale => ['en', 'es', 'pt', 'hu', 'zh'].includes(locale))) {
+  for (const locale of PUBLIC_LOCALES.filter(locale => ['en', 'es', 'pt', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'].includes(locale))) {
     setLocale(locale);
     expect(publicI18n.locale).toBe(locale);
     const { body } = render(Gallery);
@@ -132,4 +132,22 @@ it('gives every card its own paper’s lead in every language, never another pap
     const { body } = render(Gallery);
     for (const [, hook] of hooks) expect(body).toContain(hook.replace(/&/g, '&amp;').replace(/</g, '&lt;'));
   }
+});
+
+it('known wrong result: #2613 — the Dutch gallery opens the shell obstacle course in Dutch without an English notice', () => {
+  setLocale('nl');
+  const cards = render(Gallery).body.match(/<li class="rs-g-runcard[^>]*>[\s\S]*?<\/li>/g) ?? [];
+  const shell = cards.filter(card => card.includes('shell-obstacle-course'));
+  expect(shell).toHaveLength(1);
+  expect(shell[0]).not.toContain('in het Engels');
+  expect(cards.filter(card => card.includes('Dit artikel opent in het Engels.'))).toHaveLength(0);
+});
+
+it('the Italian gallery opens the shell obstacle course in Italian without an English notice', () => {
+  setLocale('it');
+  const cards = render(Gallery).body.match(/<li class="rs-g-runcard[^>]*>[\s\S]*?<\/li>/g) ?? [];
+  const shell = cards.filter(card => card.includes('shell-obstacle-course'));
+  expect(shell).toHaveLength(1);
+  expect(shell[0]).not.toContain('Questo articolo si apre in inglese.');
+  expect(shell[0]).not.toContain('in inglese');
 });

@@ -2,11 +2,12 @@
  * Master and similar storeys on a 13-level building with three typical plans: a beam edited on a
  * master reaches its similar storeys and no other, and the edit is undone in one step.
  */
-import { test, expect } from './fixtures';
+import { test, expect, ribbonCmd } from './fixtures';
+import type { Release } from '../src/lib/store/model.svelte';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const rel = { tx: false, ry: false, rz: false, my: false, mz: false, t: false };
+const rel = { my: false, mz: false, t: false } satisfies Release;
 
 function building() {
   const nodes: Array<[number, object]> = [], elements: Array<[number, object]> = [];
@@ -40,18 +41,35 @@ function building() {
   };
 }
 
+/** The scope is chosen beside the storey on the plan, once the storey on it is one of a group. */
+async function openScope(page: import('@playwright/test').Page): Promise<void> {
+  await page.getByTestId('pr-stage-model').click();
+  await ribbonCmd(page, 'building');
+  await page.getByTestId('building-tab-beams').click();
+  await page.getByTestId('building-beams-draw').click();
+  await page.getByTestId('plan-draw-exit').click();
+  await page.getByTestId('plan-view-level').selectOption('L1');
+  await expect(page.getByTestId('building-storey-group')).toBeVisible();
+}
+
 test('@smoke a beam edited on a master storey reaches its similar storeys and no other, undone in one step', async ({ pro: page }) => {
   const { file, beams } = building();
   expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), file)).toBe(true);
 
-  // N4 is made similar to N1 from the levels table: three typical plans of four storeys each.
+  // N4 is made equal to the storey below it, so it repeats N1: three typical plans of four storeys each.
   await page.getByTestId('pr-stage-model').click();
   await page.getByTestId('pr-cmd-grid').click();
-  await page.getByTestId('grid-similar-N4').selectOption('L1');
+  await page.getByTestId('storey-equal-N4').check();
 
+  await openScope(page);
   await page.getByTestId('storey-scope-similar').click();
   await page.evaluate((id) => window.__stabileoActions.selectElements([id]), beams[1]!);
   await expect(page.getByTestId('storey-scope-note')).toContainText(/3/);
+  const side = await page.getByTestId('storey-scope').evaluate((el) => {
+    const box = el.getBoundingClientRect(), view = (el as HTMLElement).offsetParent!.getBoundingClientRect();
+    return { right: view.right - box.right, left: box.left - view.left };
+  });
+  expect(side.right, 'the note sits at the bottom right of the view').toBeLessThan(side.left);
 
   await page.getByTestId('pr-cmd-elements').click();
   await page.getByTestId('batch-section').selectOption('2');
@@ -66,6 +84,7 @@ test('@smoke a beam edited on a master storey reaches its similar storeys and no
 test('@smoke narrowing the scope back to this storey keeps only what was selected there', async ({ pro: page }) => {
   const { file, beams } = building();
   expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), file)).toBe(true);
+  await openScope(page);
   await page.getByTestId('storey-scope-similar').click();
   await page.evaluate((id) => window.__stabileoActions.selectElements([id]), beams[5]!);
   await expect(page.getByTestId('storey-scope-note')).toBeVisible();
@@ -73,19 +92,4 @@ test('@smoke narrowing the scope back to this storey keeps only what was selecte
   await expect.poll(selection).toEqual([5, 6, 7, 8].map((k) => beams[k]!).sort((a, b) => a - b));
   await page.getByTestId('storey-scope-this').click();
   await expect.poll(selection).toEqual([beams[5]!]);
-});
-
-test.describe('@smoke the storey scope on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('fits the screen, with buttons a finger can take', async ({ pro: page }) => {
-    const { file } = building();
-    expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), file)).toBe(true);
-    const bar = page.getByTestId('storey-scope');
-    await expect(bar).toBeVisible();
-    const b = (await bar.boundingBox())!;
-    expect(b.x).toBeGreaterThanOrEqual(0);
-    expect(b.x + b.width).toBeLessThanOrEqual(390);
-    for (const s of ['this', 'similar', 'all']) expect((await page.getByTestId(`storey-scope-${s}`).boundingBox())!.height).toBeGreaterThanOrEqual(32);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  });
 });

@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-  import { modelVec } from '../../lib/axes/display';
+  import { displayLengthPoint, originPoint, readLengthPoint, type LengthPoint } from '../../lib/model/edit/length-point';
   import Hint from './Hint.svelte';
   /**
    * The shell mesher (`model/edit/mesher.ts`): an outline through nodes or a circle, holes as
@@ -20,17 +20,16 @@
   import { generateMesh, type Loop2, type MeshInput, type SideSpec } from '../../lib/model/edit/mesher';
   import { applyMesh, modelPoints } from '../../lib/model/edit/mesh-apply';
   import type { Vec3 } from '../../lib/model/edit/affine';
-  import { fromDisplay, unitLabel } from '../../lib/utils/units';
-  import { parseDecimal } from '../../lib/utils/numeric-input';
+  import { unitLabel } from '../../lib/utils/units';
   import QuantityInput from './loads/QuantityInput.svelte';
 
   type OuterKind = 'polygon' | 'circle';
   let outerKind = $state<OuterKind>('polygon');
   let outlineText = $state('');
-  let circleCenter = $state('0; 0; 0');
+  let circleCenter = $state(originPoint);
   let circleRadius = $state(3);
   let invalidCircleRadius = $state<string | null>(null);
-  let holes = $state<Array<{ kind: 'polygon' | 'circle'; nodes: string; center: string; radius: number; invalidRadius: string | null }>>([]);
+  let holes = $state<Array<{ kind: 'polygon' | 'circle'; nodes: string; center: LengthPoint; radius: number; invalidRadius: string | null }>>([]);
   let size = $state(0.5);
   let element = $state<'quad' | 'tri'>('quad');
   let sides = $state<SideSpec[]>([]);
@@ -41,8 +40,9 @@
 
   function polygon(text: string): { ids: number[]; loop: Loop2 } | null {
     const tokens = text.trim().split(/\s*[,;]\s*|\s+/);
-    if (tokens.length < 3 || tokens.some(token => !/^\d+$/.test(token))) return null;
+    if (tokens.length < 3 || tokens.some(token => !/^[+-]?\d+$/.test(token))) return null;
     const ids = tokens.map(Number);
+    if (new Set(ids).size !== ids.length || ids.some(id => !Number.isSafeInteger(id))) return null;
     const points: Vec3[] = [];
     for (const id of ids) {
       const node = modelStore.nodes.get(id);
@@ -52,12 +52,9 @@
     return { ids, loop: { kind: 'polygon', points } };
   }
 
-  function circle(text: string, radius: number, invalidRadius: string | null): Loop2 | null {
-    const values = text.split(';').map(parseDecimal);
-    if (invalidRadius !== null || !Number.isFinite(radius) || radius <= 0
-      || values.length !== 3 || values.some(value => value === null || !Number.isFinite(value))) return null;
-    const [x, y, z] = values.map(value => fromDisplay(value!, 'length', uiStore.unitSystem));
-    return { kind: 'circle', center: modelVec(x!, y!, z!) as Vec3, radius };
+  function circle(draft: LengthPoint, radius: number, invalidRadius: string | null): Loop2 | null {
+    if (!draft.position || invalidRadius !== null || !Number.isFinite(radius) || radius <= 0) return null;
+    return { kind: 'circle', center: draft.position, radius };
   }
   const lenUnit = $derived(unitLabel('length', uiStore.unitSystem));
 
@@ -86,11 +83,16 @@
   const inputError = $derived(!parsed
     ? (outerKind === 'circle' || outlineText.trim() ? t('mesher.invalidOutline') : null)
     : 'hole' in parsed ? tp('mesher.invalidHole', { n: parsed.hole }) : null);
-  const mesh = $derived(input && size > 0 ? generateMesh({ ...input, fixedPoints: modelPoints() }) : null);
+  const proposal = $derived.by(() => {
+    if (!input || !(size > 0)) return null;
+    const mesh = generateMesh({ ...input, fixedPoints: modelPoints() });
+    return mesh && { input, mesh };
+  });
+  const mesh = $derived(proposal?.mesh ?? null);
 
   function apply() {
-    if (!input || !mesh) return;
-    const r = applyMesh(input, { materialId, thickness, splitBeams }, mesh);
+    if (!proposal) return;
+    const r = applyMesh(proposal.input, { materialId, thickness, splitBeams }, proposal.mesh);
     if (!r) return;
     if (r.occupied) { message = t('mesher.occupied'); return; }
     message = tp('mesher.applied', { quads: r.quads.length, plates: r.plates.length, nodes: r.newNodes, split: r.splitCount });
@@ -137,19 +139,19 @@
     {/if}
   {:else}
     <div class="ms-row">
-      <label>{t('mesher.center')} <input bind:value={circleCenter} placeholder="x; y; z" data-testid="ms-center" /> <span class="ms-unit">{lenUnit}</span></label>
+      <label>{t('mesher.center')} <input value={displayLengthPoint(circleCenter, uiStore.unitSystem)} oninput={e => circleCenter = readLengthPoint(e.currentTarget.value, uiStore.unitSystem)} placeholder="x; y; z" data-testid="ms-center" /> <span class="ms-unit">{lenUnit}</span></label>
       <label>R <QuantityInput min={0.1} bind:value={circleRadius} quantity="length" cls="ms-num" testid="ms-radius" bind:invalidText={invalidCircleRadius} /></label>
     </div>
   {/if}
 
   <div class="ms-row"><span>{t('mesher.holes')}</span>
-    <button class="pro-btn" onclick={() => (holes = [...holes, { kind: 'circle', nodes: '', center: '0; 0; 0', radius: 0.5, invalidRadius: null }])} data-testid="ms-add-hole">+</button>
+    <button class="pro-btn" onclick={() => (holes = [...holes, { kind: 'circle', nodes: '', center: originPoint, radius: 0.5, invalidRadius: null }])} data-testid="ms-add-hole">+</button>
   </div>
   {#each holes as h, i (h)}
     <div class="ms-row ms-hole">
       <select bind:value={h.kind}><option value="circle">{t('mesher.circle')}</option><option value="polygon">{t('mesher.polygon')}</option></select>
       {#if h.kind === 'polygon'}<input class="ms-wide" bind:value={h.nodes} placeholder={t('mesher.outlinePlaceholder')} />
-      {:else}<input bind:value={h.center} placeholder="x; y; z" data-testid="ms-hole-center-{i}" /> <span class="ms-unit">{lenUnit}</span> R <QuantityInput min={0.05} bind:value={h.radius} quantity="length" cls="ms-num" testid="ms-hole-r-{i}" bind:invalidText={h.invalidRadius} />{/if}
+      {:else}<input value={displayLengthPoint(h.center, uiStore.unitSystem)} oninput={e => h.center = readLengthPoint(e.currentTarget.value, uiStore.unitSystem)} placeholder="x; y; z" data-testid="ms-hole-center-{i}" /> <span class="ms-unit">{lenUnit}</span> R <QuantityInput min={0.05} bind:value={h.radius} quantity="length" cls="ms-num" testid="ms-hole-r-{i}" bind:invalidText={h.invalidRadius} />{/if}
       <button class="pro-btn" onclick={() => (holes = holes.filter((_, k) => k !== i))}>×</button>
     </div>
   {/each}

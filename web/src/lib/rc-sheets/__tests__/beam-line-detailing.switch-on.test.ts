@@ -6,9 +6,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
-import { beamLine, CIRSOC_LINE, type LineAdopted } from '../beam-line';
+import { beamLine, CIRSOC_LINE, spliceAt, splicePieces, type LineAdopted } from '../beam-line';
 import { makeFmt } from '../format';
-import { developedLength, lapLength } from '../shape';
+import { developedLength } from '../shape';
 import { bentLegs, extraBarsText, hookBack, hookLegOf, hookTurn, marksAt, setOut, stirrupPositions } from '../line-geometry';
 import { barPolyline } from '../plans/beam-elevation';
 import { bendingSchedule } from '../schedule/schedule';
@@ -17,6 +17,9 @@ import { bvbsLegs, scheduleBvbs, shapeText } from '../schedule/exports';
 import { TS500_LINE } from '../ts500/line';
 import { rulesFor } from '../codes';
 import { twoSpanLine } from '../plans/__tests__/fixtures';
+import { lineBars3d } from '../rebar-3d-lines';
+import { developedLength3d, WORLD } from '../rebar-3d-geometry';
+import { scheduleElements } from '../schedule/pieces';
 
 const fmt = makeFmt('.');
 const env = (x: number, pos: number, neg: number): SectionEnv => ({ x, pos: { value: pos, source: { combo: 'U', x } }, neg: { value: neg, source: { combo: 'U', x } }, nPos: 0, nNeg: 0 });
@@ -223,6 +226,30 @@ describe('a line longer than a stock bar', () => {
   const { line } = lineOf([{ L: 6, h: 0.55 }, { L: 6, h: 0.55 }, { L: 6, h: 0.55 }]);
   const cont = line.bars.filter((b) => b.kind === 'continuous');
 
+  it('draws each lapped bar once in 3D, cut into the pieces the schedule orders, none over 12 m', () => {
+    const R = rulesFor('cirsoc201-2025').bends;
+    const lengths = (xs: number[]) => xs.map((v) => v * 1000).sort((p, q) => p - q);
+    const scheduled = new Map<string, number[]>(), drawn = new Map<string, number[]>();
+    for (const p of scheduleElements({ line: [line], column: [], slab: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.02 })[0]!.pieces) {
+      if (p.kind !== 'continuous') continue;
+      const k = String(p.shape.dia);
+      scheduled.set(k, [...(scheduled.get(k) ?? []), ...Array.from({ length: p.count }, () => developedLength(p.shape))]);
+    }
+    const bars3d = lineBars3d(line, WORLD, R, { element: line.key, rows: [], family: 'beam' }).filter((b) => b.kind === 'continuous');
+    for (const b of bars3d) {
+      const k = String(b.dia);
+      drawn.set(k, [...(drawn.get(k) ?? []), ...b.segments.map((seg) => developedLength3d(seg, b.mandrel, b.dia))]);
+    }
+    for (const c of cont) expect(bars3d.filter((b) => b.mark === c.mark)).toHaveLength(c.bars.count);
+    expect(scheduled.size).toBeGreaterThan(0);
+    for (const [k, xs] of scheduled) {
+      const a = lengths(xs), b = lengths(drawn.get(k) ?? []);
+      expect(b.length).toBe(a.length);
+      a.forEach((v, i) => expect(Math.abs(v - b[i]!)).toBeLessThanOrEqual(1));
+      expect(Math.max(...xs)).toBeLessThanOrEqual(12 + 1e-9);
+    }
+  });
+
   it('laps its continuous bars into pieces no longer than 12 m, the laps in their length and weight', () => {
     for (const b of cont) {
       const at = line.splices.filter((sp) => sp.mark === b.mark);
@@ -239,18 +266,68 @@ describe('a line longer than a stock bar', () => {
     expect(line.verifications.find((v) => v.label === 'rcSheets.v.lineSplices')!.capacity).toContain(cont[0]!.mark);
   });
 
+  it('known wrong result: #2670 stock uses the developed length of two 90-degree bends', () => {
+    const shape = { pts: [[0, 0.25], [0, 0], [11.53, 0], [11.53, 0.25]] as Array<[number, number]>, dia: 20, mandrel: 0.12 };
+    const bare = 12.03 - 4 * 0.07 + Math.PI * 0.07;
+    expect(spliceAt(shape, 0.5, [6])).toEqual([]);
+    expect(splicePieces(shape, 0.5, [])).toEqual([expect.closeTo(bare, 10)]);
+    expect(splicePieces(shape, 0.5, [6])).toEqual([expect.closeTo(6.5 - 0.14 + Math.PI * 0.035, 10), expect.closeTo(6.03 - 0.14 + Math.PI * 0.035, 10)]);
+    expect(spliceAt(shape, 0.5, [6], bare - 0.001)).toEqual([6]);
+  });
+
+  it('known wrong result: #2670 each BF2D record orders the actual cut and its end hook', () => {
+    const s = bendingSchedule({ line: [line], column: [], slab: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.02 });
+    const exported = scheduleBvbs(s, { project: 'P', index: '', grade: 'ADN 420' });
+    const ordered = new Map<string, number>();
+    for (const b of cont) {
+      const splices = line.splices.filter(sp => sp.mark === b.mark);
+      expect(splices).toHaveLength(2 * b.shape.laps!.count);
+      const ends = b.shape.pts;
+      const radius = (b.shape.mandrel + b.bars.dia / 1000) / 2;
+      for (const i of [0, 1]) {
+        const cohort = splices.filter((_, k) => k % 2 === i);
+        const y = ends.find((p, k) => ends[k + 1] && p[0] < ends[k + 1]![0] && p[1] === ends[k + 1]![1])![1];
+        const cuts = Array.from({ length: cohort.length + 1 }, (_, j) => {
+          const lo = cohort[j - 1], hi = cohort[j];
+          return [...(lo ? [[lo.x - lo.length / 2, y]] : []),
+            ...ends.filter(p => (!lo || p[0] > lo.x) && (!hi || p[0] < hi.x)),
+            ...(hi ? [[hi.x + hi.length / 2, y]] : [])];
+        });
+        for (const [j, path] of cuts.entries()) {
+          const raw = path.slice(1).reduce((sum, p, k) => sum + Math.hypot(p[0]! - path[k]![0]!, p[1]! - path[k]![1]!), 0);
+          const length = raw - (path.length - 2) * radius * (2 - Math.PI / 2);
+          const mark = b.mark + '.' + (i + 1) + '.' + (j + 1);
+          const row = s.rows.find(r => r.mark === mark || r.elevation.includes(mark));
+          expect(row, mark).toBeDefined();
+          expect(row!.unitLength).toBeCloseTo(length, 9);
+          const lengths = path.slice(1).map((p, k) => Math.round(1000 * Math.hypot(p[0]! - path[k]![0]!, p[1]! - path[k]![1]!)));
+          const legs = bvbsLegs(row!.shape);
+          expect(legs.map(l => Math.round(l.l)).sort((a, b) => a - b)).toEqual(lengths.sort((a, b) => a - b));
+          expect(legs.map(l => Math.abs(l.w))).toEqual(path.slice(1).map((_, k) => k < path.length - 2 ? 90 : 0));
+          ordered.set(row!.mark, (ordered.get(row!.mark) ?? 0) + cohort[0]!.bars);
+          expect(row!.long).toBe(false);
+          expect(exported).toContain('@p' + row!.mark + '@l' + Math.round(length * 1000) + '@n' + row!.total + '@');
+        }
+      }
+    }
+    for (const [mark, count] of ordered) expect(s.rows.find(row => row.mark === mark)!.total).toBe(count);
+  });
+
   it('schedules the lapped length and orders the stock bars it is cut from, the same in every view, the CSV text and BVBS', () => {
     const s = bendingSchedule({ line: [line], column: [], slab: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.02 });
-    const row = s.rows.find((r) => r.elevation.concat(r.mark).includes(cont[0]!.mark) && r.kind === 'continuous')!;
-    expect(row.unitLength).toBeCloseTo(cont[0]!.length, 9);
-    expect(row.long).toBe(true);
-    expect(shapeText(row.shape)).toContain(` + ${row.shape.laps!.count}×`);
-    const legs = bvbsLegs(row.shape);
-    expect(legs.reduce((a, x) => a + x.l, 0)).toBeGreaterThan(lapLength(row.shape) * 1000 + 12000);
-    expect(scheduleBvbs(s, { project: 'P', index: '', grade: 'ADN 420' })).toContain(`@l${Math.round(row.unitLength * 1000)}@`);
+    const b = cont[0]!;
+    const rows = s.rows.filter(r => [r.mark, ...r.elevation].some(mark => mark.startsWith(b.mark + '.')));
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows.reduce((total, r) => total + r.total * r.unitLength, 0)).toBeCloseTo(b.bars.count * b.length, 9);
+    expect(rows.every(r => !r.long && !shapeText(r.shape).includes(' + '))).toBe(true);
+    for (const row of rows) {
+      expect(bvbsLegs(row.shape)).toHaveLength(row.shape.pts.length - 1);
+      expect(scheduleBvbs(s, { project: 'P', index: '', grade: 'ADN 420' })).toContain(`@l${Math.round(row.unitLength * 1000)}@`);
+    }
     for (const v of SCHEDULE_VIEWS) expect(scheduleView(s, v).total.kg, v).toBeCloseTo(s.total.kg, 9);
-    const d = s.byDiameter.find((x) => x.dia === row.dia)!;
-    expect(d.stockBars).toBeGreaterThanOrEqual(row.total * Math.ceil(row.unitLength / 12));
+    const d = s.byDiameter.find(x => x.dia === b.bars.dia)!;
+    expect(d.stockBars * 12).toBeGreaterThanOrEqual(b.bars.count * b.length);
+    expect(d.stockBars).toBeGreaterThanOrEqual(rows.reduce((n, r) => n + Math.ceil(r.total / Math.floor(12 / r.unitLength + 1e-9)), 0));
   });
 });
 
@@ -375,10 +452,10 @@ describe('the anchorage of the course and CIRSOC 201-2025 on a line', () => {
   });
 
   it('develops a bar by the general expression of §25.4.2.4 with the cover and spacing of its layer', async () => {
-    const { deriveDevelopment, confinementOf } = await import('../../codes/cirsoc201/anchorage');
+    const { deriveSheetDevelopment, confinementOf } = await import('../../codes/cirsoc201/sheet-development');
     const c = bctx, clear = c.cover + c.stirrupDia / 1000;
     const spacing = (0.3 - 2 * clear - 0.016) / 3;
-    const want = deriveDevelopment({ diameterMm: 16, fy: 420, fc: 30, favourableSpacing: false, psiT: 1, edition: '2025', confinement: confinementOf(16, clear * 1000, spacing * 1000) }).ldM;
+    const want = deriveSheetDevelopment({ diameterMm: 16, fy: 420, fc: 30, favourableSpacing: false, psiT: 1, edition: '2025', confinement: confinementOf(16, clear * 1000, spacing * 1000) }).ldM;
     expect(CIRSOC_LINE.development(c, 16, false, 0.5, { count: 4, width: 0.3 })).toBeCloseTo(want, 12);
     expect(CIRSOC_LINE.development(c, 16, false, 0.5, { count: 4, width: 0.3 })).not.toBeCloseTo(CIRSOC_LINE.development(c, 16, false, 0.5), 6);
   });

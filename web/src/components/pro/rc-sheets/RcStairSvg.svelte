@@ -1,6 +1,7 @@
 <script lang="ts">
   /** A stair's section along its run: the landings, steps and waist, every position of its bars with its mark, and the distribution bars as dots. */
   import { t } from '../../../lib/i18n';
+  import { meshLabel } from '../../../lib/rc-sheets/bars';
   import type { StairRow } from '../../../lib/rc-sheets/stair-row';
 
   let { row }: { row: StairRow } = $props();
@@ -15,7 +16,7 @@
   const line = (pts: ReadonlyArray<[number, number]>) => pts.map(([s, z]) => `${X(s).toFixed(1)},${Z(z).toFixed(1)}`).join(' ');
   const along = $derived(row.bars.filter((b) => !b.rows));
   const across = $derived(row.bars.filter((b) => b.rows));
-  const label = (b: StairRow['bars'][number]) => `${b.mark} Ø${b.dia} c/${Math.round(b.spacing * 1000) / 10}`;
+  const label = (b: StairRow['bars'][number]) => `${b.mark} ${meshLabel(b)}`;
   const mid = (pts: ReadonlyArray<[number, number]>) => pts[Math.floor((pts.length - 1) / 2)]!;
 </script>
 
@@ -29,6 +30,10 @@
       <text x={X(m[0]) + 4} y={Z(m[1]) - 4} class="mk">{label(b)}</text>
     {/each}
     {#each across as b (b.mark)}
+      {#if b.rows?.length}
+        {@const station = mid(b.rows)}
+        <text x={X(station[0]) + 4} y={Z(station[1]) + 12} class="mk">{label(b)}</text>
+      {/if}
       {#each b.rows ?? [] as p, i (i)}<circle cx={X(p[0])} cy={Z(p[1])} r="1.8" class="dot" data-testid="rc-stair-dist" />{/each}
     {/each}
   </svg>

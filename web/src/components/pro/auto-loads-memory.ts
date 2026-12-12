@@ -22,7 +22,8 @@ import { defaultSnowConfig, type SnowConfig } from '../../lib/engine/loads/snow-
 import { loadCodeFor } from '../../lib/codes/families';
 import type { ProjectRegulations, RegulationRole } from '../../lib/codes/roles';
 import { PARTITION_LIVE_MINIMUM_KNM2, type ElementKind } from '../../lib/codes/cirsoc101/live-loads';
-import { deadComponentLoad, findDeadEntry } from '../../lib/codes/cirsoc101/dead-loads';
+import { deadComponent } from './dead-row';
+import { LEGACY_PARTITION_DEAD_ROW } from '../../lib/codes/cirsoc101/dead-loads';
 import type { ImposedLoadCode } from '../../lib/codes/families/load-codes';
 import type { Enclosure, Exposure, ServiceRecurrence } from '../../lib/codes/cirsoc102/wind';
 import type { SeismicZone, SiteClass, DestinationGroup, OccupancyProbability } from '../../lib/codes/cirsoc103/spectrum';
@@ -50,6 +51,7 @@ export interface AutoLoadsMemory {
   partitionLive: PartitionLiveSetting;
   gravityMode: GravityMode;
   gravitySlab: 'twoWay' | 'oneWay';
+  slabSpanM?: number;
   gravitySpan: 'x' | 'y';
   /** Load also the panels `plan-gravity.ts` finds are no deck. */
   gravityLoadEveryPanel: boolean;
@@ -92,7 +94,7 @@ export interface AutoLoadsMemory {
 export interface PartitionLiveSetting { on: boolean; q: number }
 
 /** The dead row older projects saved for the §4.3.2 minimum, when it was loaded as dead. */
-export const LEGACY_PARTITION_DEAD_ROW = 'tabiques_minimo_432';
+export { LEGACY_PARTITION_DEAD_ROW } from '../../lib/codes/cirsoc101/dead-loads';
 
 /*
  * The dead load's default is a real build-up rather than an empty list, because an empty one is a
@@ -137,9 +139,8 @@ function familyPartition(m: ImposedLoadCode): PartitionLiveSetting {
 export function typedDeadRows(rows: DeadRow[]): DeadRow[] {
   return rows.map((r) => {
     if (r.entryKey === null) return r;
-    const e = findDeadEntry(r.entryKey);
-    const q = e ? deadComponentLoad(e, { thicknessM: r.thickness, onBattens: r.onBattens }).qKNm2 : 0;
-    return { ...r, entryKey: null, q: Math.round(q * 1e6) / 1e6, isPartition: false };
+    const { q } = deadComponent(r);
+    return q === null ? r : { ...r, entryKey: null, q };
   });
 }
 
@@ -155,13 +156,11 @@ export function autoLoadsDefaults(roles?: Partial<ProjectRegulations>): AutoLoad
   const wind = windCode?.role === 'wind' ? windCode.defaults : null;
   const seismic = seismicCode?.role === 'seismic' ? seismicCode.defaults : null;
   // Another family starts from its own table, no CIRSOC build-up and its own partition rule.
-  const other = otherLoads(roles);
-  const occupancies = other?.occupancies?.() ?? [];
-  return {
+  const defaults: AutoLoadsMemory = {
     genCombos: true, comboSet: 'ultimate', comboSource: 'regulation', bothSenses: true, patternsInCompanions: false,
-    selectedOccupancy: other ? (other.defaultOccupancy ?? occupancies[0]?.key ?? 'vivienda') : 'vivienda',
+    selectedOccupancy: 'vivienda',
     tributaryWidth: 3.0, applyLiveReduction: true, reductionElementKind: 'interiorBeam', floorsSupported: 1,
-    deadRows: other ? [] : defaultDeadRows(), partitionLive: other ? familyPartition(other) : defaultPartitionLive(), gravityMode: 'panels', gravitySlab: 'twoWay', gravitySpan: 'x', gravityLoadEveryPanel: false,
+    deadRows: defaultDeadRows(), partitionLive: defaultPartitionLive(), gravityMode: 'panels', gravitySlab: 'twoWay', gravitySpan: 'x', gravityLoadEveryPanel: false,
     roofCfg: defaultRoofConfig(), livePatterns: 'all', special: defaultSpecialLoads(),
     enableWind: false,
     windV: wind?.basicSpeed ?? 0, windExposure: (wind?.exposure ?? 'C') as Exposure, windEnclosure: (wind?.enclosure ?? 'enclosed') as Enclosure,
@@ -178,6 +177,15 @@ export function autoLoadsDefaults(roles?: Partial<ProjectRegulations>): AutoLoad
     seismicOccupancy: 'reduced', elasticDesign: false,
     seismicMethod: defaultSeismicMethod(), seismicDirectionX: true, seismicDirectionZ: true,
   };
+  if (__PUBLIC_FEATURES__.proPlatesUnified) {
+    const other = otherLoads(roles);
+    if (other) {
+      defaults.selectedOccupancy = other.defaultOccupancy ?? other.occupancies?.()[0]?.key ?? defaults.selectedOccupancy;
+      defaults.deadRows = [];
+      defaults.partitionLive = familyPartition(other);
+    }
+  }
+  return defaults;
 }
 
 /**
@@ -240,6 +248,7 @@ export function autoLoadsMemory(roles: ProjectRegulations, available: { wind: bo
     }
     if (d?.gravityMode) m.gravityMode = d.gravityMode;
     if (d?.gravitySlab) m.gravitySlab = d.gravitySlab;
+    if (typeof d?.slabSpanM === 'number') m.slabSpanM = d.slabSpanM;
     if (d?.gravitySpan) m.gravitySpan = d.gravitySpan;
     if (typeof d?.gravityLoadEveryPanel === 'boolean') m.gravityLoadEveryPanel = d.gravityLoadEveryPanel;
     if (d?.roofCfg) m.roofCfg = d.roofCfg;
@@ -266,7 +275,7 @@ export function autoLoadsMemory(roles: ProjectRegulations, available: { wind: bo
     m.enableWind = available.wind;
   }
   const snow = set('snow');
-  if (otherLoads(regs)) m.deadRows = typedDeadRows(m.deadRows);
+  if (__PUBLIC_FEATURES__.proPlatesUnified && otherLoads(regs)) m.deadRows = typedDeadRows(m.deadRows);
   if (snow && typeof snow.enabled === 'boolean') m.snowCfg = { ...defaultSnowConfig(), ...snow } as SnowConfig;
   const seismic = set('seismic');
   if (seismic && seismic.zone !== undefined) {
@@ -287,5 +296,9 @@ export function autoLoadsMemory(roles: ProjectRegulations, available: { wind: bo
     if (typeof d?.seismicDirectionZ === 'boolean') m.seismicDirectionZ = d.seismicDirectionZ;
     m.enableSeismic = available.seismic;
   }
+  const enabled = loads?.dialog?.enabledRoles;
+  if (enabled?.wind === false) m.enableWind = false;
+  if (enabled?.snow === false) m.snowCfg.enabled = false;
+  if (enabled?.seismic === false) m.enableSeismic = false;
   return m;
 }

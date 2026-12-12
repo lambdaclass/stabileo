@@ -12,7 +12,7 @@
   import StepBlocks from './StepBlocks.svelte';
   import Prose from './Prose.svelte';
   import { tp, t } from '../../lib/i18n';
-  import { isTxt, type Block, type Cell, type Txt } from '../../lib/engine/steps/doc';
+  import { comparisonScales, isTxt, type Block, type Cell, type Txt } from '../../lib/engine/steps/doc';
   import { num, numText } from '../../lib/engine/steps/format';
   import FitMath from './FitMath.svelte';
 
@@ -27,18 +27,8 @@
     return `${name} = ${factor}\\begin{bmatrix} ${body} \\end{bmatrix}`;
   }
 
-  /*
-   * The difference between a method and the matrix solve, as a share of the
-   * largest value of the same unit in the table: a joint that one method
-   * holds still and the other moves by a hundredth of a millimetre is a small
-   * difference, not a 100 % one.
-   */
-  function unitScales(rows: { unit: string; method: number; matrix: number }[]): Map<string, number> {
-    const out = new Map<string, number>();
-    for (const r of rows) out.set(r.unit, Math.max(out.get(r.unit) ?? 0, Math.abs(r.method), Math.abs(r.matrix)));
-    return out;
-  }
   const diffOf = (a: number, b: number, scale: number, short: boolean) => {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return '—';
     const d = a - b;
     if (scale < 1e-9) return '0';
     const rel = Math.abs(d) / scale;
@@ -108,7 +98,7 @@
       <StepBlocks blocks={b.blocks} {detail} {narrow} />
     </section>
   {:else if b.kind === 'compare'}
-    {@const scales = unitScales(b.rows)}
+    {@const scales = comparisonScales(b.rows)}
     <div class="sb-scroll">
       <table class="sb-table sb-compare">
         <thead><tr><th></th><th>{t(narrow ? 'steps.view.compare.methodShort' : 'steps.view.compare.method')}</th><th>{t(narrow ? 'steps.view.compare.matrixShort' : 'steps.view.compare.matrix')}</th><th>{t(narrow ? 'steps.view.compare.diffShort' : 'steps.view.compare.diff')}</th></tr></thead>

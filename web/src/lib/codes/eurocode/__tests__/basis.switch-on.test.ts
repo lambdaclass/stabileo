@@ -30,16 +30,18 @@ describe('EN 1990 recommended values, G + Q (category A) + W + S', () => {
   });
 
   it('6.10b: ξ·1,35 = 1,1475 G with each leading action at 1,5, and γG,inf = 1,0', () => {
-    const { combinations } = strengthCombinations('eurocode', ci(), { categories: new Set(['A']) });
+    const { combinations } = strengthCombinations('eurocode', ci({ E: true, Lr: true }), { categories: new Set(['A']) });
     expect(find(combinations, { D: 1.1475, L: 1.5, S: 0.75, W: 0.9 })).toBeDefined();
     expect(find(combinations, { D: 1.1475, W: 1.5, L: 1.05, S: 0.75 })).toBeDefined();
     expect(find(combinations, { D: 1.1475, S: 1.5, L: 1.05, W: 0.9 })).toBeDefined();
     expect(find(combinations, { D: 1.0, W: 1.5 })).toBeDefined();
+    expect(combinations.some(c => f(c, 'E'))).toBe(true);
     expect(combinations.every((c) => !(f(c, 'W') && f(c, 'E')))).toBe(true);
   });
 
   it('a roof imposed load (H) is never with snow or wind, and ψ0 = 0 leaves it out as companion', () => {
     const { combinations } = strengthCombinations('eurocode', ci({ Lr: true }));
+    expect(combinations.some(c => c.id.startsWith('6.10b-Lr-') && f(c, 'Lr') === 1.5)).toBe(true);
     for (const c of combinations) if (f(c, 'Lr')) expect(f(c, 'S') + f(c, 'W')).toBe(0);
     expect(combinations.filter((c) => f(c, 'Lr')).every((c) => f(c, 'Lr') === 1.5)).toBe(true);
   });
@@ -48,6 +50,21 @@ describe('EN 1990 recommended values, G + Q (category A) + W + S', () => {
     const { combinations } = strengthCombinations('eurocode', ci({ E: true }), { categories: new Set(['A']) });
     const seismic = combinations.filter((c) => f(c, 'E'));
     expect(seismic.map((c) => c.label).sort()).toEqual(['1.0 D + 1.0 E', '1.0 D + 1.0 E + 0.3 L']);
+  });
+
+  it.each(['eurocode', 'uk'] as const)('omits favorable quasi-permanent actions in %s', family => {
+    const input = ci({ W: false });
+    const context = { categories: new Set(['B'] as const), snowAltitudeM: 1001 };
+    const service = serviceCombinations(family, { ...input, notActing: true }, context);
+    expect(find(service, { D: 1 })).toBeDefined();
+    expect(find(service, { D: 1, L: 0.3 })).toBeDefined();
+    if (family === 'eurocode') {
+      expect(find(service, { D: 1, S: 0.2 })).toBeDefined();
+      expect(find(service, { D: 1, S: 0.2, L: 0.3 })).toBeDefined();
+    }
+    const allActing = serviceCombinations(family, { ...input, notActing: false }, context);
+    expect(find(allActing, { D: 1 })).toBeUndefined();
+    expect(find(allActing, { D: 1, L: 0.3, S: 0.2 })).toBeDefined();
   });
 
   it('service: characteristic 6.14b, frequent 6.15b, quasi-permanent 6.16b', () => {

@@ -222,7 +222,7 @@
     if (!sec || !supportsDetailedAnalysis(sec)) return null;
 
     if (is3D) {
-      const ef = resultsStore.getElementForces3D(query.elementId);
+      const ef = resultsStore.loadStateForces3D(query.elementId);
       if (!ef) return null;
       /*
        * No cast. `as never` was here, and it is what let the panel read a
@@ -231,7 +231,7 @@
        */
       return canonicalPanelResult(sec, stationForces3D(ef, query.t));
     }
-    const ef = resultsStore.getElementForces(query.elementId);
+    const ef = resultsStore.loadStateForces(query.elementId);
     if (!ef) return null;
     return canonicalPanelResult(sec, stationForces2D(ef, query.t));
   });
@@ -282,7 +282,7 @@
     const sec = memberSectionAt(modelStore.sections, elem, query?.t ?? 0);
     const mat = modelStore.materials.get(elem.materialId);
     if (!sec || !mat) return null;
-    const ef = resultsStore.getElementForces(query.elementId);
+    const ef = resultsStore.loadStateForces(query.elementId);
     if (!ef) return null;
 
     const resolved = analyzeSectionStress(ef, sec, mat.fy, query.t);
@@ -331,7 +331,7 @@
       const sec = memberSectionAt(modelStore.sections, elem, query?.t ?? 0);
       const mat = modelStore.materials.get(elem.materialId);
       if (!sec || !mat) return null;
-      const ef = resultsStore.getElementForces3D(query.elementId);
+      const ef = resultsStore.loadStateForces3D(query.elementId);
       if (!ef) return null;
 
       const halfH = ef.length > 0 ? (sec.h ?? Math.sqrt(12 * (sec.iy ?? sec.iz) / sec.a)) / 2 : 0.1;
@@ -348,7 +348,7 @@
     const sec = memberSectionAt(modelStore.sections, elem, query?.t ?? 0);
     const mat = modelStore.materials.get(elem.materialId);
     if (!sec || !mat) return null;
-    const ef = resultsStore.getElementForces(query.elementId);
+    const ef = resultsStore.loadStateForces(query.elementId);
     if (!ef) return null;
 
     // Get raw 2D forces at position t
@@ -654,6 +654,9 @@
   // Unified accessors (panel uses these)
   // When isRotated2D, analysis3D is populated (from decomposed forces), analysis2D is null
   const uses3DPath = $derived(is3D || isRotated2D || eccentricActive);
+  const noLoadState = $derived(!!query && (is3D
+    ? resultsStore.getElementForces3D(query.elementId) !== undefined && resultsStore.loadStateForces3D(query.elementId) === undefined
+    : resultsStore.getElementForces(query.elementId) !== undefined && resultsStore.loadStateForces(query.elementId) === undefined));
   const hasAnalysis = $derived(uses3DPath ? analysis3D !== null : analysis2D !== null);
 
   /** Why the stresses are missing, when the engine failed or is not loaded. */
@@ -839,12 +842,12 @@
   const criticalSections = $derived.by(() => {
     if (!query) return [];
     if (is3D && resultsStore.results3D) {
-      const ef = resultsStore.getElementForces3D(query.elementId);
+      const ef = resultsStore.loadStateForces3D(query.elementId);
       if (!ef) return [];
       return suggestCriticalSections3D(ef).map(s => ({ t: s.t, reason: s.reason }));
     }
     if (!is3D && resultsStore.results) {
-      const ef = resultsStore.getElementForces(query.elementId);
+      const ef = resultsStore.loadStateForces(query.elementId);
       if (!ef) return [];
       return suggestCriticalSections(ef);
     }
@@ -866,7 +869,7 @@
     let maxSY = 1e-6, maxSZ = 1e-6, maxTY = 1e-6;
 
     if (is3D) {
-      const ef = resultsStore.getElementForces3D(query.elementId);
+      const ef = resultsStore.loadStateForces3D(query.elementId);
       if (!ef) return null;
       const crits = suggestCriticalSections3D(ef);
       for (const cs of crits) {
@@ -881,7 +884,7 @@
       }
     } else if (isRotated2D) {
       // Rotated 2D: compute biaxial scales at critical sections
-      const ef = resultsStore.getElementForces(query.elementId);
+      const ef = resultsStore.loadStateForces(query.elementId);
       if (!ef) return null;
       const crits = suggestCriticalSections(ef);
       const alpha = (sec.rotation ?? 0) * Math.PI / 180;
@@ -900,7 +903,7 @@
         }
       }
     } else {
-      const ef = resultsStore.getElementForces(query.elementId);
+      const ef = resultsStore.loadStateForces(query.elementId);
       if (!ef) return null;
       const crits = suggestCriticalSections(ef);
       for (const cs of crits) {
@@ -969,7 +972,22 @@
   }
 </script>
 
-{#if query && hasAnalysis}
+{#if noLoadState}
+  <div class="ssp-panel ssp-amorphous-warning" class:docked={docked} data-testid="stress-envelope-no-state"
+    style="{uiStore.isMobile && tourStore.isActive ? `bottom:auto; top:${uiStore.floatingToolsTopOffset}px` : ''}"
+  >
+    {#if !docked}
+      <div class="ssp-header">
+        <span class="ssp-title">{t('stress.panelTitle')}</span>
+        <button class="ssp-close" onclick={close}>&#x2715;</button>
+      </div>
+    {/if}
+    <div class="ssp-amorph-msg">
+      <span class="ssp-amorph-icon">⚠</span>
+      <p>{t('stress.envelopeNoState')}</p>
+    </div>
+  </div>
+{:else if query && hasAnalysis}
   <div class="ssp-panel" class:docked={docked}
     style="{uiStore.isMobile && tourStore.isActive ? `bottom:auto; top:${uiStore.floatingToolsTopOffset}px; max-height:calc(100vh - ${uiStore.floatingToolsTopOffset}px - 45vh - 16px)` : ''}"
   >
@@ -1489,7 +1507,7 @@
     left: 8px;
     z-index: 105;
     width: 280px;
-    background: rgba(19, 33, 45, 0.96);
+    background: color-mix(in srgb, var(--st-surface-2) 96%, transparent);
     border: 1px solid var(--st-hair-strong);
     border-radius: 8px;
     backdrop-filter: blur(8px);
@@ -1503,13 +1521,13 @@
   .ssp-shearcentre {
     display: flex; gap: 8px; align-items: flex-start;
     margin: 0 0 8px; padding: 7px 9px;
-    background: rgba(78, 205, 196, 0.07);
-    border-left: 2px solid #4ecdc4; border-radius: 3px;
+    background: color-mix(in srgb, var(--st-value) 7%, transparent);
+    border-left: 2px solid var(--st-value); border-radius: 3px;
   }
-  .ssp-sc-icon { color: #4ecdc4; font-size: 0.95rem; line-height: 1; }
-  .ssp-sc-head { color: #4ecdc4; font-size: 0.7rem; font-weight: 600; margin-bottom: 2px; }
-  .ssp-sc-body { color: #9fbfbc; font-size: 0.66rem; line-height: 1.4; }
-  .ssp-sc-nums { display: block; margin-top: 3px; font-family: monospace; color: #4ecdc4; }
+  .ssp-sc-icon { color: var(--st-value); font-size: 0.95rem; line-height: 1; }
+  .ssp-sc-head { color: var(--st-value); font-size: 0.7rem; font-weight: 600; margin-bottom: 2px; }
+  .ssp-sc-body { color: color-mix(in srgb, var(--st-value) 40%, var(--st-text-2)); font-size: 0.66rem; line-height: 1.4; }
+  .ssp-sc-nums { display: block; margin-top: 3px; font-family: monospace; color: var(--st-value); }
 
   .ssp-deviation {
     display: flex; gap: 8px; align-items: flex-start;
@@ -1517,10 +1535,10 @@
     background: rgba(217, 164, 65, 0.08);
     border-left: 2px solid #d9a441; border-radius: 3px;
   }
-  .ssp-dev-icon { color: #d9a441; font-size: 0.95rem; line-height: 1; font-weight: 700; }
-  .ssp-dev-head { color: #d9a441; font-size: 0.7rem; font-weight: 600; margin-bottom: 2px; }
-  .ssp-dev-body { color: #b8a97f; font-size: 0.66rem; line-height: 1.4; }
-  .ssp-dev-nums { display: block; margin-top: 3px; font-family: monospace; color: #d9a441; }
+  .ssp-dev-icon { color: var(--st-amber-text); font-size: 0.95rem; line-height: 1; font-weight: 700; }
+  .ssp-dev-head { color: var(--st-amber-text); font-size: 0.7rem; font-weight: 600; margin-bottom: 2px; }
+  .ssp-dev-body { color: color-mix(in srgb, var(--st-amber-text) 40%, var(--st-text-2)); font-size: 0.66rem; line-height: 1.4; }
+  .ssp-dev-nums { display: block; margin-top: 3px; font-family: monospace; color: var(--st-amber-text); }
 
   .ssp-header {
     display: flex;
@@ -1551,8 +1569,8 @@
   }
 
   .ssp-close:hover {
-    background: var(--st-accent);
-    color: white;
+    background: var(--st-accent-fill);
+    color: var(--st-text-on-accent);
   }
 
   .ssp-body {
@@ -1630,7 +1648,7 @@
     gap: 6px;
     margin-bottom: 8px;
     padding: 4px 0;
-    border-bottom: 1px solid rgba(26, 74, 122, 0.4);
+    border-bottom: 1px solid color-mix(in srgb, var(--st-blue) 40%, transparent);
     align-items: center;
     flex-wrap: wrap;
   }
@@ -1672,7 +1690,7 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     cursor: pointer;
-    border-bottom: 1px solid rgba(26, 74, 122, 0.3);
+    border-bottom: 1px solid color-mix(in srgb, var(--st-blue) 30%, transparent);
   }
 
   .ssp-section-toggle:hover {
@@ -1884,13 +1902,13 @@
     width: 13px;
     height: 13px;
     border-radius: 50%;
-    background: rgba(127, 212, 204, 0.12);
+    background: color-mix(in srgb, var(--st-value) 12%, transparent);
     color: var(--st-value);
     font-size: 0.5rem;
     font-weight: 700;
     cursor: help;
     flex-shrink: 0;
-    border: 1px solid rgba(127, 212, 204, 0.25);
+    border: 1px solid color-mix(in srgb, var(--st-value) 25%, transparent);
     opacity: 0.6;
     transition: opacity 0.15s;
     font-style: normal;
@@ -1900,7 +1918,7 @@
 
   .ssp-help:hover {
     opacity: 1;
-    background: rgba(127, 212, 204, 0.25);
+    background: color-mix(in srgb, var(--st-value) 25%, transparent);
   }
 
   .ssp-help-inline {

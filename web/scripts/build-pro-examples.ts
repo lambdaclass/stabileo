@@ -62,12 +62,13 @@ function planeFrameSeismic(): Model {
 function simpleShed(): Model {
   const m = new Model('Galpón simple', [
     'Four portal frames at 6 m: steel columns carrying pitched roof trusses of angles,',
-    'channel purlins, and crossed bracing in the end bays. Wind acts on the walls and the roof.',
+    'channel purlins with sag rods, square-tube eave struts and tension-only crossed bracing in the end bays.',
+    'Wind acts on the walls and the roof.',
   ]);
   const span = 16, eave = 5, rise = 1.6, depth = 1.0, bays = 3, spacing = 6, panels = 8;
   const steel = m.material('Acero F-24', STEEL);
   const col = m.profile('IPE 300'), chord = m.profile('L 76.2x76.2x9.5'), web = m.profile('L 50.8x50.8x7.9');
-  const purlin = m.profile('UPN 120'), brace = m.profile('L 50.8x50.8x7.9');
+  const purlin = m.profile('UPN 120'), strut = m.profile('HF SHS 100x100x5'), brace = m.profile('L 50.8x50.8x7.9');
   const D = m.case('D', 'Cargas permanentes');
   const Lr = m.case('Lr', 'Sobrecarga de cubierta');
   const W = m.case('W', 'Viento X');
@@ -94,10 +95,11 @@ function simpleShed(): Model {
       m.member(up ? m.node(a, y, bottom) : m.node(b, y, bottom), up ? m.node(b, y, top(b)) : m.node(a, y, top(a)), web, steel, {}, 'truss');
     }
   }
-  // Purlins at every top-chord node, loaded per metre by the roof actions over their spacing.
+  // Purlins at every top-chord node, loaded per metre by the roof actions over their spacing, and
+  // held about their weak axis by a sag rod at midspan.
   const xs = range(panels + 1).map((k) => (k * span) / panels);
   for (const x of xs) for (let f = 0; f < bays; f++) {
-    const el = m.member(m.node(x, f * spacing, top(x)), m.node(x, (f + 1) * spacing, top(x)), purlin, steel);
+    const el = m.member(m.node(x, f * spacing, top(x)), m.node(x, (f + 1) * spacing, top(x)), purlin, steel, { bracing: { Ly: spacing / 2 } });
     const trib = (x === 0 || x === span ? 0.5 : 1) * (span / panels) / Math.cos(alpha);
     m.global(el, D, { z: -0.15 * trib });
     m.global(el, Lr, { z: -0.3 * (span / panels) * (x === 0 || x === span ? 0.5 : 1) });
@@ -105,21 +107,23 @@ function simpleShed(): Model {
     const s = x < span / 2 ? -1 : x > span / 2 ? 1 : 0;
     m.global(el, W, { x: s * 0.5 * trib * Math.sin(alpha), z: 0.5 * trib * Math.cos(alpha) });
   }
-  // Crossed bracing in both end bays, on the roof and on both walls.
+  // Crossed bracing in both end bays, on the roof and on both walls: tension-only diagonals bolted
+  // together where they cross, which halves the length their slenderness is read on (K = 0.5).
+  const tie = { behaviour: 'tensionOnly', kStrong: 0.5, kWeak: 0.5 };
   for (const f of [0, bays - 1]) {
     const y0 = f * spacing, y1 = y0 + spacing;
     for (let k = 0; k < panels; k += 2) {
       const a = xs[k]!, b = xs[k + 2]!;
-      m.member(m.node(a, y0, top(a)), m.node(b, y1, top(b)), brace, steel, {}, 'truss');
-      m.member(m.node(b, y0, top(b)), m.node(a, y1, top(a)), brace, steel, {}, 'truss');
+      m.member(m.node(a, y0, top(a)), m.node(b, y1, top(b)), brace, steel, tie, 'truss');
+      m.member(m.node(b, y0, top(b)), m.node(a, y1, top(a)), brace, steel, tie, 'truss');
     }
     for (const x of [0, span]) {
-      m.member(m.node(x, y0, 0), m.node(x, y1, eave), brace, steel, {}, 'truss');
-      m.member(m.node(x, y1, 0), m.node(x, y0, eave), brace, steel, {}, 'truss');
+      m.member(m.node(x, y0, 0), m.node(x, y1, eave), brace, steel, tie, 'truss');
+      m.member(m.node(x, y1, 0), m.node(x, y0, eave), brace, steel, tie, 'truss');
     }
   }
-  // Eave struts join the column heads along the building.
-  for (const x of [0, span]) for (let f = 0; f < bays; f++) m.member(m.node(x, f * spacing, eave), m.node(x, (f + 1) * spacing, eave), purlin, steel);
+  // Eave struts join the column heads along the building and carry the bracing's thrust: square tubes.
+  for (const x of [0, span]) for (let f = 0; f < bays; f++) m.member(m.node(x, f * spacing, eave), m.node(x, (f + 1) * spacing, eave), strut, steel);
   m.setting('analysis', { selfWeight: [GRAVITY(D)] });
   return m;
 }
@@ -318,15 +322,19 @@ const MODELS: Record<string, () => Model> = {
   'pro-guyed-tower': guyedTower,
 };
 
-mkdirSync(OUT, { recursive: true });
-const only = process.argv.slice(2);
+const only = new Set(process.argv.slice(2));
 const texts: Array<[string, () => string]> = [
   ...Object.entries(MODELS).map(([id, build]) => [id, () => build().text()] as [string, () => string]),
   ...Object.entries(BUILDINGS),
 ];
+const available = new Set(texts.map(([id]) => id));
+const unknown = [...only].filter(id => !available.has(id));
+if (unknown.length) throw new Error(`Unknown example IDs: ${unknown.join(', ')}`);
+mkdirSync(OUT, { recursive: true });
 for (const [id, text0] of texts) {
-  if (only.length && !only.includes(id)) continue;
+  if (only.size && !only.has(id)) continue;
   const text = text0();
-  writeFileSync(`${OUT}${id}.stabileo.txt`, text);
+  const fileId = id === 'pro-steel-building-slabs' ? `${id}-generated` : id;
+  writeFileSync(`${OUT}${fileId}.stabileo.txt`, text);
   console.log(id, text.split('\n').length, 'lines');
 }

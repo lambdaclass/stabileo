@@ -122,7 +122,7 @@ export function zeroMoments(line: Pick<LineLayout, 'envelope' | 'spans'>): Array
         const prev = on[i - 1] ? i - 2 : i + 1, va = v[a]!, xa = st[a]!.x, xb = st[b]!.x;
         const vp = prev >= 0 && prev < st.length ? v[prev]! : NaN;
         const slope = Number.isFinite(vp) && vp > va ? (vp - va) / Math.abs(st[prev]!.x - xa) : NaN;
-        const reach = Number.isFinite(slope) ? Math.min(Math.abs(xb - xa), va / slope) : Math.abs(xb - xa) / 2;
+        const reach = Number.isFinite(slope) ? Math.min(Math.abs(xb - xa), va / slope) : Math.abs(xb - xa);
         const x = xa + Math.sign(xb - xa) * reach;
         const axis = Math.abs(x - sp.x0) <= Math.abs(sp.x1 - x) ? sp.x0 : sp.x1;
         if (Math.abs(x - axis) > 0.02) out.push({ axis, x, sign });

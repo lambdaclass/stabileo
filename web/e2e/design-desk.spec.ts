@@ -169,7 +169,8 @@ test.describe('design desk', () => {
      * so the frame's first-order moments may be amplified and no member's check passes on them.
      */
     await expect(rows.filter({ has: page.locator('.dot.st-ok') })).toHaveCount(0);
-    await rows.filter({ hasText: 'UPN160' }).first().click();
+    // The purlins fail E.2 on their own slenderness (kL/r ≈ 212), which no amplification changes, so a failing member is never held.
+    await rows.filter({ hasText: 'Col diag L50' }).filter({ has: page.locator('.dot.st-unavailable') }).first().click();
     await expect(page.getByTestId('desk-status-holds')).toContainText(/C\.1/);
     await expect(page.getByTestId('desk-status-holds')).toContainText(/second-order|segundo orden/);
     const sheet = page.getByTestId('steel-member-sheet');
@@ -178,10 +179,10 @@ test.describe('design desk', () => {
     await expect(sheet.getByTestId('steel-sheet-derivation')).toContainText('φ');
     /*
      * Rows without a ratio are both the held members and the ones never checked. In this example
-     * the sections the check cannot read (D122) are the facade columns' RHS 160×160×6 and the tie
-     * rods. The member is taken by its section, as the purlin above is.
+     * the sections the check cannot read (D122) are the tie rods. The member is taken by its
+     * section, as the diagonal above is.
      */
-    await rows.filter({ hasText: 'RHS 160×160×6' }).filter({ hasText: '—' }).first().click();
+    await rows.filter({ hasText: 'Tirante Ø16' }).filter({ hasText: '—' }).first().click();
     await expect(page.getByTestId('desk-inspector'), 'an incomplete steel section names its notice').toContainText('D122');
   });
 
@@ -220,7 +221,7 @@ test.describe('design desk', () => {
     await expect(fab).toBeVisible();
     // Undeclared: the sheet says both readings were checked.
     await expect(fab.locator('select')).toHaveValue('');
-    await expect(page.getByTestId('steel-sheet-fabrication')).toContainText(/rolled η = \d\.\d\d.*welded η = \d\.\d\d|laminado η = \d\.\d\d.*soldado η = \d\.\d\d/);
+    await expect(page.getByTestId('steel-sheet-fabrication')).toContainText(/rolled η = \d\.\d\d.*welded η = \d\.\d\d|laminado η = \d[.,]\d\d.*soldado η = \d[.,]\d\d/);
     // Declared, the section is edited, solved and checked again: one reading, the declared one.
     await fab.locator('select').selectOption('welded');
     await expect(page.getByTestId('desk-inspector')).toContainText(/steel check were run again|verificación de acero/, { timeout: 60_000 });

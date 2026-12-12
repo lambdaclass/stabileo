@@ -27,18 +27,20 @@
  * is delivered on a microtask, and the pool never comes up.)
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import * as pool from '../solver-pool';
 import { setWorkerFactoryForTests, destroyPool, solveParallel, type WorkerLike } from '../solver-pool';
 
 /** Records each hand-over and how many jobs were already outstanding at that moment. */
 class RecordingWorker implements WorkerLike {
   onmessage: ((e: MessageEvent) => void) | null = null;
   onerror: ((e: unknown) => void) | null = null;
-  static dispatches: Array<{ worker: number; sawInFlight: number }> = [];
+  static dispatches: Array<{ worker: number; sawInFlight: number; sawWarmUps: number; warmUp: boolean }> = [];
   static inFlight = 0;
+  static warmUpsInFlight = 0;
 
   constructor(private readonly index: number) {}
 
-  postMessage(msg: { type: string; id?: number }): void {
+  postMessage(msg: { type: string; id?: number; warmUp?: boolean }): void {
     if (msg.type === 'init') {
       queueMicrotask(() => this.onmessage?.({ data: { type: 'ready' } } as MessageEvent));
       return;
@@ -46,12 +48,16 @@ class RecordingWorker implements WorkerLike {
     RecordingWorker.dispatches.push({
       worker: this.index,
       sawInFlight: RecordingWorker.inFlight,
+      sawWarmUps: RecordingWorker.warmUpsInFlight,
+      warmUp: msg.warmUp === true,
     });
     RecordingWorker.inFlight++;
+    if (msg.warmUp) RecordingWorker.warmUpsInFlight++;
     const id = msg.id!;
     // Answered on a later turn, so a job is genuinely outstanding while the next one is decided.
     setTimeout(() => {
       RecordingWorker.inFlight--;
+      if (msg.warmUp) RecordingWorker.warmUpsInFlight--;
       this.onmessage?.({ data: { type: 'result', id, result: { ok: true } } } as MessageEvent);
     }, 5);
   }
@@ -65,6 +71,7 @@ beforeEach(() => {
   workers = [];
   RecordingWorker.dispatches = [];
   RecordingWorker.inFlight = 0;
+  RecordingWorker.warmUpsInFlight = 0;
   setWorkerFactoryForTests(() => {
     const w = new RecordingWorker(workers.length);
     workers.push(w);
@@ -85,13 +92,15 @@ function peakOverlap(): number {
 }
 
 describe('cold workers are not started together', () => {
-  it('runs the first job on each worker one after another', async () => {
+  it('runs a tiny first job on each worker, one after another, before any case', async () => {
     await solveParallel(CASES);
 
-    expect(RecordingWorker.dispatches).toHaveLength(3);
-    // Every cold job went out with nothing else outstanding. Without the guard all three are
+    const warmUps = RecordingWorker.dispatches.filter((d) => d.warmUp);
+    expect(warmUps).toHaveLength(3);
+    expect(RecordingWorker.dispatches.slice(0, 3).every((d) => d.warmUp), 'the warm-ups go out first').toBe(true);
+    // Every first execution went out with nothing else outstanding. Without the guard all three are
     // handed over in the same tick and the second and third see one and two in flight.
-    expect(peakOverlap()).toBe(0);
+    expect(Math.max(...warmUps.map((d) => d.sawInFlight))).toBe(0);
   });
 
   it('and each of them warms a DIFFERENT worker', async () => {
@@ -103,20 +112,27 @@ describe('cold workers are not started together', () => {
      * so `pending.size` was 0 again and every one of them went to worker 0. The pool never
      * warmed, every later solve kept paying the delay, and none of them ran in parallel.
      */
-    const used = new Set(RecordingWorker.dispatches.map((d) => d.worker));
+    const used = new Set(RecordingWorker.dispatches.filter((d) => d.warmUp).map((d) => d.worker));
     expect(used.size).toBe(3);
+  });
+
+  it('then hands the cases over together, already on the first solve', async () => {
+    await solveParallel(CASES);
+    const cases = RecordingWorker.dispatches.filter((d) => !d.warmUp);
+    expect(cases).toHaveLength(3);
+    expect(Math.max(...cases.map((d) => d.sawInFlight))).toBeGreaterThan(0);
   });
 });
 
 describe('warm workers go back to being dispatched together', () => {
-  it('dispatches the second solve with no separation at all', async () => {
+  it('dispatches the second solve with no warm-up and no separation at all', async () => {
     await solveParallel(CASES);
-    expect(peakOverlap(), 'the first solve should have been serialised').toBe(0);
 
     RecordingWorker.dispatches = [];
     await solveParallel(CASES);
 
     expect(RecordingWorker.dispatches).toHaveLength(3);
+    expect(RecordingWorker.dispatches.some((d) => d.warmUp)).toBe(false);
     // Every worker has executed once, so the trigger is gone and the pool goes back to being a
     // pool: the later jobs go out while the earlier ones are still running.
     expect(peakOverlap()).toBeGreaterThan(0);
@@ -130,4 +146,36 @@ describe('warm workers go back to being dispatched together', () => {
 
     expect(peakOverlap()).toBeGreaterThan(0);
   });
+});
+
+describe('a base solve beside the cases (Calcular)', () => {
+  it('puts no job on a worker before its warm-up, and starts no two warm-ups together', async () => {
+    await Promise.all([pool.solve3DInWorker({ base: true }), solveParallel(CASES.slice(0, 2))]);
+
+    const warmed = new Set<number>();
+    for (const d of RecordingWorker.dispatches) {
+      if (d.warmUp) {
+        expect(d.sawWarmUps, 'a warm-up beside another').toBe(0);
+        warmed.add(d.worker);
+      } else {
+        expect(warmed.has(d.worker), `a job on worker ${d.worker} before its warm-up`).toBe(true);
+      }
+    }
+    expect(RecordingWorker.dispatches.filter((d) => !d.warmUp)).toHaveLength(3);
+  });
+});
+
+it('known wrong result: #1928 an ordinary worker solve does not emit private case-progress events', async () => {
+  const seen: number[] = [];
+  const subscribe = 'onCaseSolved' in pool ? pool.onCaseSolved : undefined;
+  subscribe?.(count => seen.push(count));
+  try {
+    for (let run = 0; run < 2; run++) {
+      const result = await solveParallel(CASES);
+      expect([...result.keys()].sort()).toEqual(CASES.map(c => c.id));
+    }
+    expect(seen).toEqual(__PUBLIC_FEATURES__.proPlatesUnified ? [1, 2, 3, 1, 2, 3] : []);
+  } finally {
+    subscribe?.(null);
+  }
 });

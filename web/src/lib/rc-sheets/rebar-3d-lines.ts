@@ -4,6 +4,7 @@ import { flangeTopAcross } from './flange-bars';
 import { spanIndexAt } from './line-geometry';
 import { hoop, tieAcross, zoneStirrups } from './schedule/pieces';
 import { barOf, laid, type Frame, type Rebar3d } from './rebar-3d-geometry';
+import { cohortOf, lineBarCuts } from './line-cuts';
 import type { BarShape, BendRules } from './shape';
 
 type Base = Pick<Rebar3d, 'element' | 'rows' | 'family' | 'level'>;
@@ -49,7 +50,7 @@ export function lineSlots(l: LineLayout): Map<LineBar, Place[]> {
       return taken.map((q) => ({ s: q.x - b / 2, dv: q.depth - d0 }));
     };
     if (cont && !out.has(cont)) {
-      const x = l.length / 2, slots = layout(x, []);
+      const narrow = l.spans.reduce((p, q) => (q.b < p.b ? q : p)), x = (narrow.x0 + narrow.x1) / 2, slots = layout(x, []);
       out.set(cont, placeIn(slots, slots.slice(0, cont.bars.count), widthAt(x)));
     }
     const flangeOf = (bar: LineBar): number[] | null => {
@@ -84,6 +85,7 @@ function spliceCentres(l: LineLayout, b: LineBar, i: number): number[] {
   const laps = b.shape.laps;
   if (!laps) return [];
   const own = l.splices.filter((s) => s.mark === b.mark);
+  if (own.some(sp => sp.cohort !== undefined)) return own.filter(sp => sp.cohort === (i < Math.ceil(b.bars.count / 2) ? 0 : 1)).map(sp => arcAt(b.shape, sp.x));
   const pairs = own.length === 2 * laps.count;
   const xs = pairs ? own.filter((_, k) => (k % 2 === 0) === (i < Math.ceil(b.bars.count / 2))).map((s) => s.x) : own.map((s) => s.x);
   return xs.map((x) => arcAt(b.shape, x));
@@ -107,10 +109,13 @@ export function lineBars3d(l: LineLayout, f: Frame, R: BendRules, base: Base): R
   const slots = lineSlots(l);
   for (const b of l.bars) {
     const places = slots.get(b) ?? [];
+    const cuts = lineBarCuts(l, b);
     places.forEach((p, i) => {
       const dv = b.kind === 'bent' ? 0 : b.face === 'bottom' ? p.dv : -p.dv;
-      const pts = laid(b.shape, f, (u, v) => [u, p.s, v - hMax / 2 + dv]);
-      out.push(barOf(b.shape, pts, { ...base, kind: b.kind, tone: b.kind, mark: b.mark }, spliceCentres(l, b, i)));
+      const at = (u: number, v: number): [number, number, number] => [u, p.s, v - hMax / 2 + dv];
+      const tag = { ...base, kind: b.kind, tone: b.kind, mark: b.mark };
+      if (!cuts) { out.push(barOf(b.shape, laid(b.shape, f, at), tag, spliceCentres(l, b, i))); return; }
+      out.push({ ...tag, dia: b.shape.dia, mandrel: b.shape.mandrel, segments: cohortOf(cuts, i).shapes.map((s) => laid(s, f, at)) });
     });
   }
   const section = (spanIdx: number, dia: number) => {

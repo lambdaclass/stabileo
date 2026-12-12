@@ -16,11 +16,12 @@ import { concreteOfRow, lineRedesignerOf, redesignerOf, sheetCode, type SheetRow
 import { criteriaOf, type Criteria } from '../rc-sheets/criteria';
 import { concreteClasses, concreteClassOf, DEFAULT_FC_MAX } from '../rc-sheets/concrete-classes';
 import { lineRowStatus } from '../rc-sheets/beam-line';
+import { missingInput } from '../rc-sheets/missing-input';
 import type { BeamRow } from '../rc-sheets/beam-row';
 import type { ColumnRow } from '../rc-sheets/column-row';
 import type { WallRow } from '../rc-sheets/wall-row';
 import type { LineLayout } from '../rc-sheets/beam-line';
-import { inRange, TIE_BAR_RANGE, type CheckLine } from '../rc-sheets/types';
+import { inRange, TIE_BAR_RANGE, verifies, type CheckLine } from '../rc-sheets/types';
 import { BAR_DIAMETERS_MM } from '../model/design-data';
 import type { FootingRow } from '../rc-sheets/footing-types';
 import { onlyOverlaps } from '../rc-sheets/footing-overlaps';
@@ -266,10 +267,37 @@ export function goToRow(row: SheetRow | LineLayout, target: GotoTarget): boolean
   return false;
 }
 
-/** A row whose own proposal does not verify: with its section and concrete the sheets find no arrangement. Bars set by hand are the engineer's, not a proposal. */
-export function noArrangement(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
+export function unverifiedProposal(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
   if ('spanAdopted' in row) return !row.isAdopted && lineRowStatus(row, spans) === 'fail';
   return row.status === 'fail' && (row.family === 'punching' || !row.isAdopted) && !(row.family === 'footing' && onlyOverlaps(row));
+}
+
+export function notVerified(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
+  const status = 'spanAdopted' in row ? lineRowStatus(row, spans) : row.status;
+  return (status === 'fail' || status === 'none') && !('family' in row && row.family === 'footing' && onlyOverlaps(row));
+}
+
+export function notBuilt(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
+  return notVerified(row, spans) && ('spanAdopted' in row ? !row.isAdopted : row.family === 'punching' || !row.isAdopted);
+}
+
+export function noArrangement(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): boolean {
+  return !rowNeeds(row, spans) && unverifiedProposal(row, spans);
+}
+
+export type RowMark = { kind: 'none'; title: string } | { kind: 'needs'; title: string } | { kind: 'proposal' } | { kind: 'edited' } | null;
+
+export function rowMark(row: SheetRow | LineLayout, spans: readonly BeamRow[], edited: boolean): RowMark {
+  const needs = rowNeeds(row, spans);
+  if (needs && unverifiedProposal(row, spans)) return { kind: 'needs', title: needs };
+  if (noArrangement(row, spans)) return { kind: 'none', title: 'rcSheets.alt.closest' };
+  if (!row.isAdopted) return { kind: 'proposal' };
+  return edited ? { kind: 'edited' } : null;
+}
+
+export function rowNeeds(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): string | null {
+  if ('spanAdopted' in row) return missingInput({ status: lineRowStatus(row, spans), verifications: [...row.verifications, ...spans.flatMap((s) => s.verifications)] });
+  return missingInput(row);
 }
 
 /** An alternative a row verifies with: a section (`what` and its dimensions, m) or a stronger concrete (f'c, MPa, and its class's name). */
@@ -372,11 +400,11 @@ export function lineAlternatives(line: LineLayout, spans: readonly BeamRow[], fc
   const out: Alternative[] = [];
   const own = spans.map((s) => ({ s, redo: redesignerOf(s.key) })).filter((x) => x.redo && passes(x.redo(x.s.demand as never)) === false);
   const alone = (o: { b?: number; h?: number; fc?: number; ties?: number[] }) => own.every(({ s, redo }) => passes(redo!({ ...s.demand, ...(o.b ? { b: o.b, h: o.h } : {}) } as never, { fc: o.fc, ties: o.ties })));
-  const to = beamSections(b0, h0).find(([b, h]) => alone({ b, h }) && redesign({ b, h }).status !== 'fail');
+  const to = beamSections(b0, h0).find(([b, h]) => alone({ b, h }) && verifies(redesign({ b, h }).status));
   if (to) out.push({ kind: 'section', what: 'beam', from: [b0, h0], to });
-  const stronger = fc !== undefined ? strongerConcretes(fc).find((k) => alone({ fc: k.fc }) && redesign({ fc: k.fc }).status !== 'fail') : undefined;
+  const stronger = fc !== undefined ? strongerConcretes(fc).find((k) => alone({ fc: k.fc }) && verifies(redesign({ fc: k.fc }).status)) : undefined;
   if (stronger && fc !== undefined) out.push({ kind: 'concrete', from: fc, to: stronger.fc, name: stronger.name });
-  const ties = widerTieLists().find((k) => alone({ ties: k.list }) && redesign({ ties: k.list }).status !== 'fail');
+  const ties = widerTieLists().find((k) => alone({ ties: k.list }) && verifies(redesign({ ties: k.list }).status));
   if (ties) out.unshift(tiesAlternative(ties));
   return out;
 }

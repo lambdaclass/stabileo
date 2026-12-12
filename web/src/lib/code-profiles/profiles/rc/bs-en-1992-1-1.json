@@ -23,13 +23,14 @@
     "alphaCCShear": {"v": 1.0, "cite": {"clause": "NA to 3.1.6(1)P", "source": "NA to BS EN 1992-1-1", "alsoIn": ["NA to BS EN 1992-1-1 (PRO)", "TCC How to design"]}, "status": "transcribed"}
   },
   "beams": {
+    "highStrengthDuctilityNumerator": {"v": 0.6, "unit": "-", "cite": {"clause": "NA to 5.5(4)", "label": "(1 - 0.4); divide by 0.6 + 0.0014/epsilon_cu2 at the concrete grade"}},
     "xuLimit": {
       "unit": "-",
       "status": "transcribed",
-      "cite": {"clause": "NA to 5.5(4)", "source": "NA to BS EN 1992-1-1", "alsoIn": ["NA to BS EN 1992-1-1 (PRO)", "TCC How to design"], "label": "xu/d without redistribution, delta = 1: k1 = k3 = 0.4, k2 = k4 = 0.6 + 0.0014/epsilon_cu2, at the epsilon_cu2 of C90/105 above C50/60"},
-      "interp": "step",
+      "cite": {"clause": "NA to 5.5(4)", "source": "NA to BS EN 1992-1-1", "alsoIn": ["NA to BS EN 1992-1-1 (PRO)", "TCC How to design"], "label": "Rounded reference limits at C50/60 and C90/105; intermediate grades use the strain-dependent numerator."},
+      "interp": "none",
       "axes": [
-        {"name": "fckUpTo", "values": [50, 90]}
+        {"name": "fck", "values": [50, 90]}
       ],
       "values": [0.6, 0.52]
     }

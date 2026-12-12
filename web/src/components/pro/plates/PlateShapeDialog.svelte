@@ -16,6 +16,8 @@
   import QuantityInput from '../loads/QuantityInput.svelte';
   import { modalPortal } from '../../../lib/utils/portal';
   import { meshSizeText } from './plate-state';
+  import { remeshInBackground } from '../../../lib/store/mesh-apply';
+  import { meshProgress } from '../../../lib/store/mesh-progress.svelte';
 
   let { id, onclose, start = 'holes' }: { id: number; onclose: () => void; start?: 'holes' | 'sides' } = $props();
 
@@ -47,7 +49,7 @@
     const sidePaths = sides.map((sd) => {
       const a = at(sd.from), b = at(sd.to), m = sd.mid !== null ? at(sd.mid) : null;
       const line = a && b ? (m ? arc(a, m, b) : [a, b]) : [];
-      const mid = line[Math.floor(line.length / 2)] ?? (a && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as P2 : null);
+      const mid = m ? line[Math.floor(line.length / 2)] : (a && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as P2 : null);
       return { points: str(line), label: mid ? s(mid) : null };
     });
     const centres = figure.cells.map((c) => s([c.reduce((t, i) => t + pts[i]![0], 0) / c.length, c.reduce((t, i) => t + pts[i]![1], 0) / c.length]));
@@ -111,15 +113,15 @@
   function cut() {
     if (!figure) return;
     const n = chosen.size;
-    const p = cutPlateCells(id, figure, chosen);
+    const p = cutPlateCells(id, figure, chosen, remeshInBackground);
     say(p, tp('plates.shape.cut', { n }));
     if (!p) chosen = new Set();
   }
-  function closeHole(k: number) { say(closePlateHole(id, k), t('plates.shape.holeClosed')); }
+  function closeHole(k: number) { say(closePlateHole(id, k, remeshInBackground), t('plates.shape.holeClosed')); }
   function pickSide(k: number) { if (mode !== 'sides') return; side = k; sagitta = sides[k]?.sagitta ?? 0; message = null; }
   function curve(value: number) {
     if (side === null) return;
-    say(setPlateSideSagitta(id, side, value), Math.abs(value) < 1e-9 ? t('plates.shape.straightened') : t('plates.shape.curved'));
+    say(setPlateSideSagitta(id, side, value, remeshInBackground), Math.abs(value) < 1e-9 ? t('plates.shape.straightened') : t('plates.shape.curved'));
     sagitta = sides[side]?.sagitta ?? value;
   }
   const picked = $derived(side !== null ? sides[side] ?? null : null);
@@ -165,13 +167,13 @@
 
     {#if mode === 'holes'}
       <div class="psd-row">
-        <button class="psd-btn primary" disabled={!chosen.size} onclick={cut} data-testid="plate-shape-cut">{tp('plates.shape.cutN', { n: chosen.size })}</button>
+        <button class="psd-btn primary" disabled={!chosen.size || !!meshProgress.now} onclick={cut} data-testid="plate-shape-cut">{tp('plates.shape.cutN', { n: chosen.size })}</button>
         <button class="psd-btn" disabled={!chosen.size} onclick={() => (chosen = new Set())} data-testid="plate-shape-clear">{t('plates.shape.clearPick')}</button>
       </div>
       {#each holes as h, k (k)}
         <div class="psd-row" data-testid="plate-shape-hole-row-{k}">
           <span>{tp('plates.shape.holeN', { n: k + 1, corners: h.length })}</span>
-          <button class="psd-btn" onclick={() => closeHole(k)} data-testid="plate-shape-close-{k}">{t('plates.shape.closeHole')}</button>
+          <button class="psd-btn" disabled={!!meshProgress.now} onclick={() => closeHole(k)} data-testid="plate-shape-close-{k}">{t('plates.shape.closeHole')}</button>
         </div>
       {/each}
     {:else if picked && side !== null}
@@ -184,8 +186,8 @@
           <label>{t('plates.shape.sagitta')}
             <QuantityInput value={sagitta} quantity="length" cls="psd-num" testid="plate-shape-sagitta" onchange={(v) => (sagitta = v)} />
           </label>
-          <button class="psd-btn primary" disabled={Math.abs(sagitta) < 1e-9} onclick={() => curve(sagitta)} data-testid="plate-shape-curve">{t('plates.sideCurve')}</button>
-          <button class="psd-btn" disabled={picked.mid === null} onclick={() => curve(0)} data-testid="plate-shape-straight">{t('plates.sideStraighten')}</button>
+          <button class="psd-btn primary" disabled={Math.abs(sagitta) < 1e-9 || !!meshProgress.now} onclick={() => curve(sagitta)} data-testid="plate-shape-curve">{t('plates.sideCurve')}</button>
+          <button class="psd-btn" disabled={picked.mid === null || !!meshProgress.now} onclick={() => curve(0)} data-testid="plate-shape-straight">{t('plates.sideStraighten')}</button>
         {/if}
       </div>
       {#if !picked.followsMember}<Hint text={tp('plates.shape.sagittaHint', { max: fmtQ(picked.length / 2, 'length'), unit: unitQ('length') })} />{/if}
@@ -207,28 +209,28 @@
   .psd-seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .psd-seg button { padding: 3px 10px; background: none; border: none; color: var(--st-text-2); font: inherit; cursor: pointer; }
   .psd-seg button + button { border-left: 1px solid var(--st-hair-strong); }
-  .psd-seg button.on { background: var(--st-accent); color: #fff; }
+  .psd-seg button.on { background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .psd-note, .psd-dim { margin: 0; color: var(--st-text-3); }
-  .psd-svg { width: 100%; height: auto; background: var(--st-ink); border: 1px solid var(--st-hair); border-radius: var(--st-radius); touch-action: none; user-select: none; }
+  .psd-svg { width: 100%; height: auto; background: var(--st-bg); border: 1px solid var(--st-hair); border-radius: var(--st-radius); touch-action: none; user-select: none; }
   .psd-outline { fill: none; stroke: none; }
-  .psd-cell { fill: rgba(78, 205, 196, 0.1); stroke: rgba(78, 205, 196, 0.55); stroke-width: 0.7; }
+  .psd-cell { fill: color-mix(in srgb, var(--st-value) 10%, transparent); stroke: color-mix(in srgb, var(--st-value) 55%, transparent); stroke-width: 0.7; }
   .psd-svg.holes .psd-cell { cursor: pointer; }
-  .psd-svg.holes .psd-cell:hover { fill: rgba(78, 205, 196, 0.28); }
+  .psd-svg.holes .psd-cell:hover { fill: color-mix(in srgb, var(--st-value) 28%, transparent); }
   .psd-cell.on, .psd-svg.holes .psd-cell.on:hover { fill: var(--st-danger, #e06c6c); fill-opacity: 0.55; stroke: var(--st-danger, #e06c6c); }
   .psd-box { fill: none; stroke: var(--st-text); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
-  .psd-hole { fill: var(--st-ink); stroke: var(--st-warn, #d9a441); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .psd-hole { fill: var(--st-bg); stroke: var(--st-warn, #d9a441); stroke-width: 1.5; stroke-dasharray: 4 3; }
   .psd-side { fill: none; stroke: var(--st-text); stroke-width: 2; }
   .psd-side.curved { stroke: var(--st-warn, #d9a441); }
   .psd-side.sel { stroke: var(--st-accent); stroke-width: 4; }
   .psd-side-hit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; }
   .psd-side-hit:focus-visible { outline: none; stroke: var(--st-focus, #6aa9ff); stroke-opacity: 0.4; }
-  .psd-label { fill: var(--st-text); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--st-ink); stroke-width: 3px; pointer-events: none; }
+  .psd-label { fill: var(--st-text); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--st-bg); stroke-width: 3px; pointer-events: none; }
   .psd-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .psd-row label { display: inline-flex; gap: 5px; align-items: center; }
-  .psd :global(input.psd-num) { width: 72px; padding: 2px 5px; background: var(--st-ink); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-family: var(--st-font-mono, monospace); }
+  .psd :global(input.psd-num) { width: 72px; padding: 2px 5px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font-family: var(--st-font-mono, monospace); }
   .psd-msg { margin: 0; color: var(--st-text); }
   .psd-actions { display: flex; justify-content: flex-end; }
   .psd-btn { padding: 4px 12px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
-  .psd-btn.primary { background: var(--st-accent); border-color: var(--st-accent); color: #fff; }
+  .psd-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .psd-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

@@ -50,6 +50,30 @@ interface PoolWorker {
 }
 
 let pool: PoolWorker[] = [];
+
+let warming: Promise<void> = Promise.resolve();
+
+/** Chained after every warm-up asked before it: two first executions never overlap. */
+function warm(pw: PoolWorker): Promise<void> {
+  if (pw.warmed) return Promise.resolve();
+  warming = warming.then(() => (pw.warmed || !pool.includes(pw) ? undefined : runJob('solve3d', warmUpInput(), pw, { warmUp: true }).then(() => {}, () => {})));
+  return warming;
+}
+
+function warmUpInput(): Record<string, unknown> {
+  const input: SolverInput3D = {
+    nodes: new Map([[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 1, y: 0, z: 0 }]]),
+    materials: new Map([[1, { id: 1, e: 2e8, nu: 0.3 }]]),
+    sections: new Map([[1, { id: 1, a: 0.01, iy: 1e-5, iz: 1e-5, j: 1e-5 }]]),
+    elements: new Map([[1, {
+      id: 1, nodeI: 1, nodeJ: 2, type: 'frame', materialId: 1, sectionId: 1,
+      releaseMyStart: false, releaseMyEnd: false, releaseMzStart: false, releaseMzEnd: false, releaseTStart: false, releaseTEnd: false,
+    }]]),
+    supports: new Map([[1, { nodeId: 1, rx: true, ry: true, rz: true, rrx: true, rry: true, rrz: true }]]),
+    loads: [{ type: 'nodal', data: { nodeId: 2, fx: 0, fy: 0, fz: -1, mx: 0, my: 0, mz: 0 } }],
+  };
+  return input3DToWireObject(input);
+}
 let initPromise: Promise<void> | null = null;
 let nextId = 0;
 
@@ -222,6 +246,22 @@ export function isPoolReady(): boolean {
   return pool.length > 0 && pool.every(w => w.ready);
 }
 
+/**
+ * Where a job goes when none is named: the least busy worker that has executed, so a job never
+ * becomes a cold worker's first execution beside another's (see above); with none warm yet, behind
+ * the one already starting, or the first.
+ */
+function defaultWorker(): PoolWorker {
+  const warm = pool.filter((pw) => pw.warmed);
+  if (warm.length > 0) return warm.reduce((a, b) => (a.pending.size <= b.pending.size ? a : b));
+  return pool.find((pw) => pw.pending.size > 0) ?? pool[0]!;
+}
+
+/** Whether this environment can run the pool at all. */
+export function poolAvailable(): boolean {
+  return workersAvailable();
+}
+
 function workersAvailable(): boolean {
   return workerFactory !== null || (typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined');
 }
@@ -248,8 +288,10 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-function runJob(type: 'solve' | 'solve3d' | 'pdelta3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free', input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
-  const pw = target ?? pool.reduce((a, b) => (a.pending.size <= b.pending.size ? a : b));
+type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob;
+
+function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
+  const pw = target ?? defaultWorker();
   const msgId = nextId++;
   return new Promise((resolve, reject) => {
     pw.pending.set(msgId, { resolve, reject });
@@ -286,7 +328,10 @@ export async function solve2DInWorker(input: any): Promise<any> {
  */
 export async function solve3DInWorker(input: any): Promise<any> {
   await ensurePool();
-  return runJob('solve3d', input);
+  // It may run beside a dispatch of cases (Calcular's base solve), so its worker is warmed first.
+  const target = pool.find((pw) => pw.warmed && pw.pending.size === 0) ?? pool.reduce((a, b) => (a.pending.size <= b.pending.size ? a : b));
+  await warm(target);
+  return runJob('solve3d', input, pool.includes(target) ? target : undefined);
 }
 
 /**
@@ -296,6 +341,12 @@ export async function solve3DInWorker(input: any): Promise<any> {
 export async function pdelta3DInWorker(input: any, maxIter: number, tol: number): Promise<any> {
   await ensurePool();
   return runJob('pdelta3d', input, undefined, { maxIter, tol });
+}
+
+/** @throws PoolUnavailableError when Workers are unavailable. */
+export async function harmonic3DInWorker(json: string): Promise<any> {
+  await ensurePool();
+  return runJob('harmonic3d', json);
 }
 
 /**
@@ -333,7 +384,7 @@ let caseSolved: ((done: number, total: number) => void) | null = null;
 
 /** Told after each load case a parallel solve finishes, with how many are done of how many; null stops it. */
 export function onCaseSolved(listener: ((done: number, total: number) => void) | null): void {
-  caseSolved = listener;
+  if (__PUBLIC_FEATURES__.proPlatesUnified) caseSolved = listener;
 }
 
 export async function solveParallel(
@@ -342,36 +393,12 @@ export async function solveParallel(
   await ensurePool();
 
   const results = new Map<number, any>();
-  const told = caseSolved;
+  const told = __PUBLIC_FEATURES__.proPlatesUnified ? caseSolved : null;
   const settle = (id: number, result: any) => { results.set(id, result); told?.(results.size, cases.length); };
   const queue = [...cases];
 
-  /*
-   * The cold pass: one job at a time, each on a DIFFERENT worker that has not executed yet.
-   *
-   * Both halves are load-bearing. Awaiting is what guarantees no two first executions overlap;
-   * naming the target worker is what makes each pass actually warm a new one. An earlier version
-   * separated the dispatches with a timer and let `runJob` choose, and because a job finished
-   * before the next was released, every one of them went to worker 0 — the pool never warmed, so
-   * every solve for the rest of the session paid the delay and none of them ran in parallel. The
-   * regression test in `solver-pool-cold-start.test.ts` is what caught that.
-   */
-  /*
-   * Only the workers this dispatch can actually reach.
-   *
-   * The pool may be larger than the number of cases — `solve2DInWorker`'s `ensurePool()` sizes it
-   * from `hardwareConcurrency` — and `Promise.all` over N cases never touches more than N of
-   * them. Looking at the whole pool meant a pool of eight with three cases never finished
-   * warming, so every solve for the rest of the session paid the serial pass and none of them
-   * ran in parallel. The regression test caught that too.
-   */
-  const reachable = pool.slice(0, cases.length);
-  while (queue.length > 0) {
-    const target = reachable.find((pw) => !pw.warmed);
-    if (!target) break;
-    const { id, input } = queue.shift()!;
-    settle(id, await runJob('solve3d', input, target));
-  }
+  // Only the workers this dispatch reaches, each by name: left to `runJob`, every warm-up lands on worker 0.
+  for (const target of pool.slice(0, cases.length)) await warm(target);
 
   // Everything left runs the way the pool exists to run it.
   await Promise.all(
@@ -380,6 +407,53 @@ export async function solveParallel(
     ),
   );
   return results;
+}
+
+/** The bridge's jobs (`lib/bridge/analysis.ts`): its staged solves, slices of its influence matrix and groups of its live-load envelopes. */
+export type BridgeJob = 'bridge-cases' | 'bridge-influence' | 'bridge-envelopes';
+
+/** How many jobs the pool runs at once, to split a bridge's work into. */
+export function poolWidth(): number {
+  return pool.length || MAX_WORKERS;
+}
+
+/**
+ * Run independent jobs of one kind across the pool, warming each cold worker on a job of its own
+ * first as `solveParallel` does (`warmPool` does it ahead on a job that costs nothing); `onEach`
+ * hears each one finish, in any order, until one fails.
+ * @throws PoolUnavailableError when Workers are unavailable — caller should run them itself
+ */
+/**
+ * Bring `count` workers out of their cold start one after another on `warm`, a job that costs next
+ * to nothing, so that the jobs after it can all start at once.
+ * @throws PoolUnavailableError when Workers are unavailable
+ */
+export async function warmPool(type: BridgeJob, warm: unknown, count: number): Promise<void> {
+  await ensurePool();
+  for (const pw of pool.slice(0, count)) if (!pw.warmed) await runJob(type, warm, pw);
+}
+
+export async function bridgeJobsInWorkers(type: BridgeJob, inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
+  await ensurePool();
+  const out: unknown[] = new Array(inputs.length);
+  const queue = inputs.map((input, i) => ({ input, i }));
+  const reachable = pool.slice(0, inputs.length);
+  let failed = false;
+  const done = (i: number) => { if (!failed) onEach?.(i); };
+  while (queue.length > 0) {
+    const target = reachable.find((pw) => !pw.warmed);
+    if (!target) break;
+    const { input, i } = queue.shift()!;
+    out[i] = await runJob(type, input, target);
+    done(i);
+  }
+  try {
+    await Promise.all(queue.map(({ input, i }) => runJob(type, input).then((r) => { out[i] = r; done(i); })));
+  } catch (e) {
+    failed = true;
+    throw e;
+  }
+  return out;
 }
 
 export interface NonlinearSolveOptions {
@@ -427,8 +501,19 @@ export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = 
   };
 }
 
+/**
+ * Terminate the workers when none has a job, giving back the memory a large job grew their WASM
+ * heaps to (it never shrinks); the next job starts a new pool. Returns whether it did.
+ */
+export function releaseIdlePool(): boolean {
+  if (pool.length === 0 || pool.some((pw) => pw.pending.size > 0)) return false;
+  destroyPool();
+  return true;
+}
+
 /** Terminate all workers and clean up the pool. */
 export function destroyPool(): void {
+  warming = Promise.resolve();
   for (const pw of pool) {
     pw.worker.terminate();
     for (const p of pw.pending.values()) p.reject(new Error('Worker pool destroyed'));

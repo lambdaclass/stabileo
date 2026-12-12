@@ -1,4 +1,5 @@
-import { EC2_RECOMMENDED, EC2_UK, ec2Material, type Ec2Material, type Ec2Params } from '../../engine/design/eurocode/ec2-params';
+import { mandrel } from './mandrel';
+import { EC2_RECOMMENDED, EC2_UK, ec2Material, ec2NeutralAxisLimit, type Ec2Material, type Ec2Params } from '../../engine/design/eurocode/ec2-params';
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { ec2SheetExtrasOf } from '../../code-profiles/adapters/ec2';
 import { rcProfile } from '../../code-profiles/registry';
@@ -68,7 +69,7 @@ export function momentCapacity(N: number, s: Shape, layers: readonly Layer[], m:
   return { mrd: resultant(x, s, layers, m).m, x };
 }
 
-export const xuLimit = (fck: number, p: Ec2Params) => (fck <= 50 ? p.xuLimitLow : p.xuLimitHigh);
+export const xuLimit = ec2NeutralAxisLimit;
 
 export interface FlexReq { as: number; as2: number; x: number; z: number; ms: number; mlim: number }
 
@@ -94,7 +95,7 @@ export const minSteel = (m: Mat, p: Ec2Params, bt: number, d: number) => Math.ma
 
 export interface ShearCap { vrdc: number; vrds: number; vrdMax: number; cot: number; vrd: number; z: number; nu1: number; k: number; rhoL: number; rhoWMin: number }
 
-export function shearCapacity(bw: number, d: number, asl: number, aswS: number, m: Mat, p: Ec2Params, sigmaCp = 0, cotMax = p.cotThetaMax): ShearCap {
+export function shearCapacity(bw: number, d: number, asl: number, aswS: number, m: Mat, p: Ec2Params, sigmaCp: number, cotMax = p.cotThetaMax): ShearCap {
   const base = ec2Shear({ bw, d, fck: m.fck, fyk: m.fyk, asl, VEd: 0, sigmaCp }, p);
   const z = 0.9 * d, fywd = m.fyd * KPA;
   const vMax = (cot: number) => (bw * z * base.nu1 * m.fcdShear * KPA) / (cot + 1 / cot);
@@ -130,10 +131,11 @@ export const lapLength = (m: Mat, dia: number, good: boolean) => {
 
 export const hookAlpha = (cd: number, dia: number) => (cd > (3 * dia) / 1000 ? 0.7 : 1);
 
-export const mandrel = (dia: number) => (dia <= 16 ? 4 : 7) * dia;
+export { mandrel } from './mandrel';
 
 /** 8.3(2) Table 8.1N for every bar; past a bend 5φ (Figure 8.1); links 5φ ≥ 50 mm past a 135° hook, 10φ ≥ 70 mm past a 90° bend (Figure 8.5). */
 export const EC2_BENDS: BendRules = {
+  eurocodeBends: true,
   mandrel: (dia) => mandrel(dia) / 1000,
   extension: (dia, angle, use) => (use === 'transverse' ? (angle === 135 ? Math.max(5 * dia, 50) : Math.max(10 * dia, 70)) : 5 * dia) / 1000,
   crossTieHooks: [135, 135],

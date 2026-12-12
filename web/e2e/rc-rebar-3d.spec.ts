@@ -1,8 +1,36 @@
 import { BUILD_FEATURES } from './build-features';
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, resultCmd } from './fixtures';
 if (BUILD_FEATURES.proRcSheets) {
 
   test.use({ appLocale: 'es' });
+
+  test('@smoke solo hides a split contour and restores its canvas on exit', async ({ pro: page }) => {
+    await loadModel(page, 'rc-qa-diagnostic-shells');
+    await solveModel(page);
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-view').click();
+    await page.getByTestId('view-split').check();
+    const secondary = page.getByTestId('split-view').locator('canvas');
+    await expect(secondary).toBeVisible();
+    await page.getByTestId('pr-stage-analyse').click();
+    await (await resultCmd(page, 'stress')).click();
+    await page.getByTestId('pro-stress-members').uncheck();
+    const legend = page.locator('.shell-legend');
+    await expect(legend).toBeVisible();
+    await expect(legend).not.toHaveClass(/shell-legend-empty/);
+    await page.getByTestId('pr-cmd-rcSheets').click();
+    await page.getByTestId('rc-design').click();
+    const toggle = page.getByTestId('rc-rebar-3d-toggle');
+    await toggle.click();
+    const solo = page.locator('.viewport3d-wrapper[data-scene-solo]');
+    await expect(solo).toHaveCount(1);
+    await expect(secondary).toHaveCount(0);
+    await toggle.click();
+    await expect(solo).toHaveCount(0);
+    await expect(secondary).toBeVisible();
+    await expect(legend).toBeVisible();
+    await expect(legend).not.toHaveClass(/shell-legend-empty/);
+  });
 
   test('@slow the sheets\' bars in 3D: every element, one row\'s from the workspace, and off again', async ({ pro: page }) => {
     test.setTimeout(240_000);

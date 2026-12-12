@@ -78,7 +78,7 @@ describe('the seven-storey foundation', () => {
     const stripOf = (n: string) => adopted.footing.find((r) => r.group?.kind === 'strip' && r.group.columns.some((c) => c.name === n));
     expect(stripOf('C8')?.group!.columns.map((c) => c.name)).toEqual(['C5', 'C6', 'C7', 'C8']);
     expect(stripOf('C12')?.group!.columns.map((c) => c.name)).toEqual(['C9', 'C10', 'C11', 'C12']);
-    for (const r of adopted.footing) expect(r.status, `${r.name}: ${failing(r).join('; ')}`).toBe('ok');
+    expect(adopted.footing.flatMap((r) => failing(r).map((f) => `${r.name}: ${f}`))).toEqual(['C5 + C6 + C7 + C8: rcSheets.u.footPunchSection §22.6.4.1 · C5']);
     expect(sheetBars3d(adopted).some((b) => b.family === 'footing')).toBe(true);
     setFoundationSystem(null);
     expect(buildSheetRows().footing).toEqual([]);

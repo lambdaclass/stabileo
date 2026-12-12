@@ -2,11 +2,15 @@
   import { resultComponents } from '../../lib/axes/result-components';
   import { axesStore } from '../../lib/axes/axes.svelte';
   const components = $derived(resultComponents(axesStore.frame, uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results));
-    import { resultCaseName } from '../../lib/engine/settlement-case';
+  import { combinationNameShown } from '../../lib/axes/case-names';
+  import { resultCaseName } from '../../lib/engine/settlement-case';
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
-  import { knownIssueMessage, withoutIssueRef } from '../../lib/engine/known-issue-message';
+  import { primaryViewChoice } from '../../lib/store/result-view-choice';
+  import { knownIssueMessage } from '../../lib/engine/known-issue-message';
+  import { withoutIssueRef } from '../../lib/pro/diagnostic-text';
   import NoticeRow from '../notices/NoticeRow.svelte';
+  import KnownIssuesFold from '../notices/KnownIssuesFold.svelte';
   import { shellRef } from '../../lib/engine/model-findings';
   import { toDisplay, unitLabel } from '../../lib/utils/units';
   import {
@@ -68,15 +72,20 @@
   const containment = $derived(uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues);
 
   /** Individual load cases, in the order the solver produced them. */
-  const caseKeys = $derived([...resultsStore.perCase.keys()]);
+  const sets = $derived(uiStore.is3DWorkspace ? resultsStore.displaySets3D : resultsStore.displaySets2D);
+  const caseKeys = $derived([...sets.cases.keys()]);
+  const choice = $derived(primaryViewChoice(uiStore.is3DWorkspace));
 </script>
 
-{#if containment.refused}
-  <div role="alert" class="containment-banner" data-testid="results-withheld">
-    <NoticeRow kind="withheld" level="blocking" summary={t('notices.kind.withheld')} details={containment.messages} open />
-  </div>
+{#if __PUBLIC_FEATURES__.proPlatesUnified}
+  {#if containment.refused}
+    <div role="alert" class="withheld-banner" data-testid="results-withheld">
+      <NoticeRow kind="withheld" level="blocking" summary={t('notices.kind.withheld')} details={containment.messages} open />
+    </div>
+  {/if}
+{:else}
+  <KnownIssuesFold messages={containment.messages} />
 {/if}
-{#if !containment.refused}
 <!--
   Which load state the table describes.
   
@@ -90,7 +99,7 @@
   it is the same control the diagram selector uses for the same question.
 -->
 <!-- Basic with load cases off has no case, combination or envelope to choose. -->
-{#if (resultsStore.hasCombinations || caseKeys.length > 0) && uiStore.showLoadCasePicker}
+{#if resultsStore.hasDisplayChoices && uiStore.showLoadCasePicker}
   <div class="results-case-bar">
     <!--
       No visible label. Every option in the list names itself — "Simple loads",
@@ -101,10 +110,7 @@
     <select
       id="results-case"
       aria-label={t('results.primary')}
-      value={resultsStore.activeView === 'envelope' ? 'envelope'
-           : resultsStore.activeCaseId !== null ? `case_${resultsStore.activeCaseId}`
-           : resultsStore.activeView === 'combo' ? `combo_${resultsStore.activeComboId ?? ''}`
-           : 'single'}
+      value={choice.value}
       onchange={(e) => {
         const v = (e.currentTarget as HTMLSelectElement).value;
         if (v === 'single') { resultsStore.activeCaseId = null; resultsStore.activeView = 'single'; }
@@ -121,15 +127,16 @@
       {#each caseKeys as id}
         <option value={`case_${id}`}>{resultCaseName(id, modelStore.model.loadCases, t('svc.settlementCase'), `${t('results.caseFallback')} `)}</option>
       {/each}
-      {#each modelStore.combinations as combo}
-        <option value={`combo_${combo.id}`}>{combo.name}</option>
+      {#each modelStore.combinations.filter(c => sets.combos.has(c.id)) as combo}
+        <option value={`combo_${combo.id}`}>{combinationNameShown(combo)}</option>
       {/each}
-      {#if resultsStore.hasCombinations}
-        <option value="envelope">{t('resultsTable.envelope')}</option>
+      {#if choice.envelope}
+        <option value="envelope">{choice.envelope.name ?? t('resultsTable.envelope')}{#if !choice.envelope.available} · {t('pro.noResults')}{/if}</option>
       {/if}
     </select>
   </div>
 {/if}
+{#if !containment.refused || resultsStore.independentSelection}
 <div class="results-sub-tabs">
   <button class:active={resultsSubTab === 'displacements'} onclick={() => resultsSubTab = 'displacements'}>{t('resultsTable.displacements')}</button>
   <button class:active={resultsSubTab === 'reactions'} onclick={() => resultsSubTab = 'reactions'}>{t('resultsTable.reactions')}</button>
@@ -275,7 +282,11 @@
           <tr>
             <td class="id-cell">{d.source}</td>
             <td>{d.type}</td>
-            <td title={withoutIssueRef(d.message) !== d.message ? d.message : undefined} data-testid="results-diag-message">{withoutIssueRef(d.message)}</td>
+            {#if __PUBLIC_FEATURES__.proPlatesUnified}
+              <td title={withoutIssueRef(d.message) !== d.message ? d.message : undefined} data-testid="results-diag-message">{withoutIssueRef(d.message)}</td>
+            {:else}
+              <td>{d.message}</td>
+            {/if}
             <td class={d.severity === 'warning' ? 'severity-warn' : d.severity === 'error' ? 'severity-err' : ''}>{d.severity}</td>
           </tr>
         {/each}
@@ -287,7 +298,7 @@
 {/if}
 
 <style>
-  .containment-banner { margin-bottom: 8px; }
+  .withheld-banner { margin-bottom: 8px; }
   .results-case-bar {
     display: flex;
     align-items: center;
@@ -345,7 +356,7 @@
   }
 
   tr:hover {
-    background: rgba(127, 212, 204, 0.05);
+    background: color-mix(in srgb, var(--st-value) 5%, transparent);
   }
 
   .results-sub-tabs {

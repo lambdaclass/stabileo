@@ -127,7 +127,7 @@ export interface RcProfile {
     bars?: { diameters: number[]; stirrups: number[]; mesh: number[]; naming: 'mm' | 'usNumber' };
   };
   resistance: Resistance;
-  beams: { minSteel: Formula; maxRatio: Val; xuLimit?: Table; linkMin: Formula; linkMaxSpacing: Val };
+  beams: { minSteel: Formula; maxRatio: Val; xuLimit?: Table; highStrengthDuctilityNumerator?: Val; linkMin: Formula; linkMaxSpacing: Val };
   shear: Formula | Hook; torsion?: Hook;
   punching: { perimeterAt?: Val; beta?: Table; vmax?: Formula; method?: Hook };
   detailing?: { cover: Table; anchorage: Formula; lap: { factors: Table; min: Val }; hook: Formula | Hook; mandrel: Table; minClear: Formula };

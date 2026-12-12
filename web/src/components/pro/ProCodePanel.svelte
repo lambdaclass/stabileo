@@ -2,22 +2,27 @@
   /**
    * The model as code: read it, edit it, apply it, share it.
    *
-   * Editing the text is as valid as editing the model on screen. Applying it replaces what the
-   * code covers in one undo step (`model/code/apply.ts`); a text with any error is not applied at
-   * all, and every error is listed with its line. What the code does not carry — the design's
-   * products — is listed at the foot, so a reader knows what a shared code leaves behind.
+   * Code and model meet only when the user says so: Apply writes the code into the model as one
+   * undo step (`model/code/apply.ts`), Update rewrites the code from the model. The bar at the top
+   * says which of the two is ahead. A text with any error is not applied at all, and every error is
+   * listed with its line. JSON from a `.ded` — the whole file or a few of its blocks — is turned into
+   * code first (`model/code/json-import.ts`), so what it would change can be read before applying.
    */
   import { modelStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { accountGate } from '../../lib/store/account-gate.svelte';
   import { saveFile } from '../../lib/export/save-file';
-  import { modelToCode, type CodeError } from '../../lib/model/code/format';
+  import { codeToModel, modelToCode, type CodeError } from '../../lib/model/code/format';
   import { applyCode } from '../../lib/model/code/apply';
+  import { importJson, looksLikeJson } from '../../lib/model/code/json-import';
   import { DERIVED_FIELDS } from '../../lib/model/code/coverage';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { untrack } from 'svelte';
 
-  let text = $state(modelToCode(modelStore.snapshot(), axesStore.frame.identity ? undefined : axesStore.choice));
+  const mod = typeof navigator !== 'undefined' && navigator.platform?.includes('Mac') ? '⌘' : 'Ctrl';
+  const axes = () => (axesStore.frame.identity ? undefined : axesStore.choice);
+
+  let text = $state(modelToCode(modelStore.snapshot(), axes()));
   let generatedFrom = $state(modelStore.modelVersion);
   let lastGenerated = $state(text);
   let errors = $state<CodeError[]>([]);
@@ -28,19 +33,55 @@
   const dirty = $derived(text !== lastGenerated);
   /** The model moved on since the text was written from it. */
   const behind = $derived(modelStore.modelVersion !== generatedFrom);
-  const lineCount = $derived(text.split('\n').length);
+  const isJson = $derived(looksLikeJson(text));
+  const sync = $derived(isJson ? 'json' : dirty && behind ? 'both' : dirty ? 'edited' : behind ? 'behind' : 'synced');
+  const lineCount = $derived.by(() => { let n = 1, i = -1; while ((i = text.indexOf('\n', i + 1)) !== -1) n++; return n; });
 
-  $effect(() => { void axesStore.choice; untrack(() => { if (!dirty) regenerate(); }); });
+  $effect(() => { void axesStore.choice; untrack(() => { if (!dirty) write(); }); });
 
-  function regenerate() {
-    text = modelToCode(modelStore.snapshot(), axesStore.frame.identity ? undefined : axesStore.choice);
+  function write() {
+    text = modelToCode(modelStore.snapshot(), axes());
     lastGenerated = text;
     generatedFrom = modelStore.modelVersion;
     errors = [];
     message = null;
   }
 
+  function update() {
+    if (dirty && !confirm(t('code.confirmDiscard'))) return;
+    write();
+    message = t('code.updated');
+  }
+
+  /** The code keyword each model field is written with, to name what a JSON block replaces. */
+  const KEYWORD: Record<string, string> = {
+    nodes: 'node', elements: 'member', materials: 'material', sections: 'section', supports: 'support', plates: 'plate', quads: 'quad',
+    loadCases: 'case', combinations: 'combination', loads: 'load', groups: 'group', constraints: 'constraint', connectors: 'connector', footings: 'footing',
+  };
+
+  function convertJson() {
+    message = null;
+    const r = importJson(text, modelStore.snapshot());
+    if (!r.ok) {
+      errors = [{ line: r.reason === 'invalid' ? r.line : 1, message: r.reason === 'invalid' ? tp('code.jsonInvalid', { error: r.detail }) : t('code.jsonEmpty') }];
+      return;
+    }
+    try {
+      lastGenerated = modelToCode(modelStore.snapshot(), axes());
+      text = modelToCode(r.snapshot, axes());
+      generatedFrom = modelStore.modelVersion;
+    } catch (e) {
+      errors = [{ line: 1, message: tp('code.jsonInvalid', { error: (e as Error).message }) }];
+      return;
+    }
+    errors = codeToModel(text).errors;
+    message = r.whole ? t('code.jsonWhole') : tp('code.jsonPart', { fields: r.fields.map((f) => KEYWORD[f] ?? f).join(', ') });
+  }
+
   function apply() {
+    if (isJson) { convertJson(); return; }
+    if (!dirty) return;
+    if (behind && !confirm(t('code.confirmOverwrite'))) return;
     message = null;
     const r = applyCode(text);
     if (!r.applied) { errors = r.errors; return; }
@@ -48,6 +89,10 @@
     lastGenerated = text;
     generatedFrom = modelStore.modelVersion;
     message = r.keptReinforcement > 0 ? tp('code.appliedKept', { n: r.keptReinforcement }) : t('code.applied');
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); apply(); }
   }
 
   /** Put the caret on a line, so an error can be fixed where it is. */
@@ -71,29 +116,45 @@
   }
 
   async function openFile(e: Event) {
-    const f = (e.target as HTMLInputElement).files?.[0];
+    const input = e.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
     if (!f) return;
+    if (dirty && !confirm(t('code.confirmDiscard'))) return;
     text = await f.text();
     errors = [];
+    if (looksLikeJson(text)) { convertJson(); return; }
     message = tp('code.loaded', { name: f.name });
   }
 </script>
 
 <div class="cp" data-testid="code-panel">
+  <div class="cp-sync" data-state={sync} role="status" data-testid="cp-sync">
+    <span class="cp-sync-dot" aria-hidden="true"></span>
+    <span class="cp-sync-text">
+      {#if sync === 'json'}{t('code.jsonDetected')}
+      {:else if sync === 'both'}{t('code.both')}
+      {:else if sync === 'edited'}{t('code.unapplied')}
+      {:else if sync === 'behind'}{t('code.behind')}
+      {:else}{t('code.synced')}{/if}
+    </span>
+  </div>
+
   <div class="cp-bar">
-    <button class="cp-primary" onclick={apply} disabled={!dirty} data-testid="cp-apply">{t('code.apply')}</button>
-    <button onclick={regenerate} data-testid="cp-regenerate">{t('code.fromModel')}</button>
+    {#if isJson}
+      <button class="cp-primary" onclick={convertJson} data-testid="cp-convert">{t('code.convertJson')}</button>
+    {:else}
+      <button class="cp-primary" class:lit={dirty} onclick={apply} disabled={!dirty} title="{t('code.apply')} ({mod}+Enter)" data-testid="cp-apply">{t('code.apply')}</button>
+    {/if}
+    <button class:lit={behind && !dirty} onclick={update} title={t('code.fromModel')} data-testid="cp-regenerate">↻ {t('code.fromModel')}</button>
+    <span class="cp-gap"></span>
     <button onclick={() => accountGate.guard('code', copy)}>{t('code.copy')}</button>
     <button onclick={download}>{t('code.download')}</button>
     <button onclick={() => fileInput?.click()}>{t('code.open')}</button>
-    <input type="file" accept=".txt,.stabileo" bind:this={fileInput} onchange={openFile} hidden />
+    <input type="file" accept=".txt,.stabileo,.ded,.json" bind:this={fileInput} onchange={openFile} hidden />
   </div>
-  <p class="cp-status">
-    {tp('code.size', { lines: lineCount, chars: text.length })}
-    {#if dirty} · <span class="cp-warn">{t('code.unapplied')}</span>{/if}
-    {#if behind && !dirty} · <span class="cp-warn">{t('code.behind')}</span>{/if}
-  </p>
-  <textarea bind:this={area} bind:value={text} spellcheck="false" wrap="off" data-testid="cp-text"></textarea>
+  <p class="cp-status">{tp('code.size', { lines: lineCount, chars: text.length })}</p>
+  <textarea bind:this={area} bind:value={text} onkeydown={onKey} spellcheck="false" wrap="off" data-testid="cp-text"></textarea>
 
   {#if errors.length > 0}
     <div class="cp-errors" role="alert" data-testid="cp-errors">
@@ -116,15 +177,26 @@
 
 <style>
   .cp { display: flex; flex-direction: column; gap: 6px; font-size: 0.72rem; height: 100%; padding: 0.75rem 0 0.9rem; box-sizing: border-box; }
-  .cp-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+  .cp-sync {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+    border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-ok); border-radius: 4px;
+    background: var(--st-surface-2); color: var(--st-text-2); font-size: 0.7rem;
+  }
+  .cp-sync-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--st-ok); }
+  .cp-sync[data-state='behind'], .cp-sync[data-state='edited'], .cp-sync[data-state='json'] { border-left-color: var(--st-warn); }
+  .cp-sync[data-state='behind'] .cp-sync-dot, .cp-sync[data-state='edited'] .cp-sync-dot, .cp-sync[data-state='json'] .cp-sync-dot { background: var(--st-warn); }
+  .cp-sync[data-state='both'] { border-left-color: var(--st-danger); }
+  .cp-sync[data-state='both'] .cp-sync-dot { background: var(--st-danger); }
+  .cp-bar { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .cp-gap { flex: 1; }
   button {
     padding: 3px 8px; font-size: 0.66rem; color: var(--st-text); background: var(--st-surface-3);
     border: 1px solid var(--st-hair-strong); border-radius: 3px; cursor: pointer;
   }
   button:disabled { opacity: 0.35; cursor: not-allowed; }
   .cp-primary { border-color: var(--st-accent); }
+  button.lit { background: var(--st-accent-fill); border-color: var(--st-accent); color: var(--st-text-on-accent); }
   .cp-status { margin: 0; color: var(--st-text-3); font-size: 0.64rem; }
-  .cp-warn { color: var(--st-warn); }
   textarea {
     flex: 1; min-height: 320px; width: 100%; box-sizing: border-box; resize: vertical;
     font-family: ui-monospace, monospace; font-size: 0.66rem; line-height: 1.45; tab-size: 2;

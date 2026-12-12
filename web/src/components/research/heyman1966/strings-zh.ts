@@ -5,7 +5,6 @@ export const zh: Strings = {
   title: archCard.zh.title,
   lead: archCard.zh.hook,
   referenceLabel: '与已发表的解和一个独立实现对照',
-  publishedWhy: '此处未查阅 Heyman 的论文；表格对照的是 Rizzi 等人（2010）列出的已发表解。',
 
   ideaHeading: '作为塑性材料的砌体',
   idea: 'Heyman 的砌体塑性理论基于三个假定：石材不承受拉力，永远不会被压碎，各块之间永远不会相互滑移。在这些假定下，只要能在砌体内画出一条与荷载平衡的推力线，拱就是安全的。推力线触及某个表面之处，该接缝可以张开并起铰的作用；铰足够多时，拱成为机构并倒塌。强度几乎无关紧要：稳定性是一个几何问题。',
@@ -25,7 +24,7 @@ export const zh: Strings = {
   tryDeep: '试试 α = 145°',
 
   checksHeading: '与已发表解的比较',
-  tableIntro: 'Rizzi、Cocchetti、Colasante 和 Rusconi（2010）在其表 1（第 469 页）中，针对四种包角列出了最小厚度 t/r、拱腰铰相对拱顶的角度 β 以及推力 h = H/(w r)，其中 w = γ t d。我们的计算使用 2·round(800·α/90) 个拱石；β 取拱腰铰附近偏心距所拟合抛物线的顶点。✓ 表示 t/r 和 h 的相对差在 10⁻⁴ 以内、β 的差在 0.01° 以内。',
+  tableIntro: 'Rizzi、Cocchetti、Colasante 和 Rusconi（2010）在其表 1（第 469 页）中，针对四种半张角 α 列出了最小厚度 t/r、拱腰铰相对拱顶的角度 β 以及推力 h = H/(w r)，其中 w = γ t d。我们的计算使用 2·round(800·α/90) 个拱石；β 取拱腰铰附近偏心距所拟合抛物线的顶点。✓ 表示 t/r 和 h 的相对差在 10⁻⁴ 以内、β 的差在 0.01° 以内。',
   table: { quantity: '量', published: '已发表', ours: 'Stabileo', difference: '差值' },
   milankovitch: 'α = {a}°，真实自重，对照 Milankovitch',
   ccr: 'α = {a}°，自重作用在中心线上，对照 CCR',

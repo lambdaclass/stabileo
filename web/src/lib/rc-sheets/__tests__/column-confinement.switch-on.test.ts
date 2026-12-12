@@ -1,9 +1,10 @@
+import { columnJointSection } from '../joints';
 import { describe, it, expect } from 'vitest';
-import { columnRow, confinedFaceBars, confinedTies, type ColumnCase, type ColumnDemand } from '../column-row';
+import { columnRow, confinedFaceBars, confinedTies, stackPattern, type ColumnCase, type ColumnDemand } from '../column-row';
 import { columnTieLayout, confinedTieCount } from '../column-ties';
 import { columnSection } from '../drawing';
 import { scheduleElements } from '../schedule/pieces';
-import { columnConfinement } from '../../engine/design/seismic/capacity';
+import { detailedColumnConfinement } from '../../engine/design/seismic/capacity';
 import { makeFmt } from '../format';
 
 const f = makeFmt('.');
@@ -24,7 +25,7 @@ describe('chapter 18 confinement of a column', () => {
     expect(failing(r)).toEqual([]);
     expect(r.adopted.confined).toBeDefined();
     const ct = confinedTies(r, r.adopted, r);
-    const conf = columnConfinement({ b: 0.35, h: 0.35, cover: 0.03, lu: 2.2, fc: 30, fyt: 420, longMinDiaMm: 12, tieDiaMm: r.adopted.tieDia, legsB: 2 + ct.x, legsH: 2 + ct.y, hx: ct.hx, provided: { length: 0.45, spacing: r.adopted.tieSpacing } });
+    const conf = detailedColumnConfinement({ b: 0.35, h: 0.35, cover: 0.03, lu: 2.2, fc: 30, fyt: 420, longMinDiaMm: 12, tieDiaMm: r.adopted.tieDia, legsB: 2 + ct.x, legsH: 2 + ct.y, hx: ct.hx, pu: Math.max(...upper.cases.map(k => k.pu)), nl: ct.held, provided: { length: 0.45, spacing: r.adopted.tieSpacing } });
     expect(conf.ashOk).toBe(true);
     expect(r.checks.crossties.confined).toEqual({ x: ct.x, y: ct.y });
     expect(r.verifications.find((v) => v.label === 'rcSheets.v.crossties')!.capacity).toContain('lo:');
@@ -77,10 +78,10 @@ describe('chapter 18 confinement of a column', () => {
 
   it('reads expression (c) of Table 18.7.5.4 only above 0.3·Ag·f\'c', () => {
     const base = { b: 0.5, h: 0.5, cover: 0.04, lu: 2.6, fc: 30, fyt: 420, longMinDiaMm: 20, tieDiaMm: 10, legsB: 4, legsH: 4, hx: 0.15, provided: { length: 0.5, spacing: 0.1 }, nl: 12 };
-    const below = columnConfinement({ ...base, pu: 0.29 * 0.25 * 30 * 1000 });
-    const above = columnConfinement({ ...base, pu: 0.5 * 0.25 * 30 * 1000 });
+    const below = detailedColumnConfinement({ ...base, pu: 0.29 * 0.25 * 30 * 1000 });
+    const above = detailedColumnConfinement({ ...base, pu: 0.5 * 0.25 * 30 * 1000 });
     expect(below.high).toBe(false);
-    expect(columnConfinement(base).ashRequired.acrossB).toBeCloseTo(below.ashRequired.acrossB, 9);
+    expect(detailedColumnConfinement({ ...base, pu: 0 }).ashRequired.acrossB).toBeCloseTo(below.ashRequired.acrossB, 9);
     const kn = 12 / 10, c = 0.2 * 1 * kn * (0.5 * 0.25 * 30) / (420 * 0.42 * 0.42) * 0.1 * 0.42 * 1e4;
     expect(above.high).toBe(true);
     expect(above.hxMax).toBe(0.2);
@@ -89,13 +90,58 @@ describe('chapter 18 confinement of a column', () => {
 });
 
 describe('§10.7.4.1: a column face offset 75 mm or more takes separate dowels', () => {
-  const offset = (o: number) => columnRow(upper, ctx, undefined, f, { pattern: { nx: 3, ny: 4, maxDia: 12 }, fromBelow: true, offset: o })
-    .verifications.find((v) => v.label === 'rcSheets.v.colOffset');
+  const kept = stackPattern(columnRow(upper, ctx, undefined, f).adopted);
+  const stepped = (o: number) => columnRow(upper, ctx, undefined, f, { pattern: kept, fromBelow: true, offset: o });
+  const offset = (o: number) => stepped(o).verifications.find((v) => v.label === 'rcSheets.v.colOffset');
   it('at exactly 7.5 cm, and above it', () => {
+    expect(stackPattern(stepped(0.075).adopted)).toEqual(kept);
     expect(offset(0.075)?.capacity).toBe('≥ 7.5 cm');
     expect(offset(0.1)).toBeDefined();
   });
   it('not below it', () => {
+    expect(stackPattern(stepped(0.07).adopted)).toEqual(kept);
     expect(offset(0.07)).toBeUndefined();
+    expect(stepped(0.07).verifications.find((v) => v.label === 'rcSheets.v.colCrank')?.capacity).toContain('< 7.5 cm');
+  });
+});
+
+it('empty sheet station evidence cannot become a zero-force joint', () => {
+  const r = columnRow(upper, ctx, undefined, f);
+  const axial = (cases: ColumnCase[]) =>
+    columnJointSection({ ...r, demand: { ...r.demand, cases } }, ctx.mat.fc, ctx.mat.fy, ctx.cover).axial;
+  expect(axial([])).toBeUndefined();
+  expect(axial(light(0))).toEqual({ min: 0, max: 0 });
+});
+
+describe('the ground-storey C10 strong-column requirement', () => {
+  const cage = { corner: 16, nx: 3, dx: 16, ny: 3, dy: 16, tieDia: 8, tieSpacing: 0.075, confined: { x: 3, y: 3 } };
+  const high = 1506.4358546395604, low = 901.5685504391874;
+  const demand = (cases: ColumnCase[]): ColumnDemand => ({ ...upper, b: 0.4, h: 0.4, lu: 3.1, length: 3.5, cases });
+  const solved = { ...light(high)[0]!, pu: high, puMin: high };
+  const label = 'rcSheets.v.seisColMn';
+
+  it.each([
+    { puMin: low }, { axialRange: { min: low, max: high } },
+  ])('the weaker axial section governs the installed and proposed cages (%j)', range => {
+    const model = demand([{ ...solved, ...range }]);
+    const design = { ...ctx, minMn: 307.5 };
+    const fixed = columnRow(model, design, cage, f);
+    expect(fixed.verifications.find(v => v.label === label)).toMatchObject({ ok: false, ratio: expect.closeTo(307.5 / 300.40744707372767, 8) });
+    expect(columnRow(demand([solved]), design, cage, f).verifications.find(v => v.label === label)?.ok).toBe(true);
+    const proposed = columnRow(model, design, undefined, f);
+    expect(proposed.verifications.find(v => v.label === label)?.ok).toBe(true);
+    const atLow = columnRow(demand([{ ...solved, pu: low, puMin: low }]), design, proposed.adopted, f);
+    expect(atLow.verifications.find(v => v.label === label)?.ok).toBe(true);
+  });
+
+  it.each([
+    { cases: [], refusal: 'rcSheets.v.noForceCombos' },
+    { cases: [{ ...solved, axialRange: { min: high, max: low } }], refusal: 'seisDes.issue.confinementUnassessed' },
+    { cases: [{ ...solved, axialRange: { min: NaN, max: high } }], refusal: 'seisDes.issue.confinementUnassessed' },
+  ])('missing or invalid axial evidence withholds the nominal moment %j', ({ cases, refusal }) => {
+    const row = columnRow(demand(cases), { ...ctx, minMn: 307.5 }, cage, f);
+    expect(row.verifications.some(v => v.label === label && v.capacity)).toBe(false);
+    expect(row.verifications).toContainEqual(expect.objectContaining({ label: refusal, ok: false }));
+    expect(row.status).toBe('fail');
   });
 });

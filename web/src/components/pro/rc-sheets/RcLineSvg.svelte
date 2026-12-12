@@ -168,19 +168,19 @@
 
 <style>
   .rcl { width: 100%; height: auto; background: var(--st-surface-2); border: 1px solid var(--st-hair); border-radius: 6px; margin-bottom: 8px; }
-  .beam { fill: rgba(128, 128, 128, 0.08); stroke: var(--st-text-3); stroke-width: 0.8; opacity: 0.9; }
-  .col { fill: rgba(128, 128, 128, 0.22); stroke: var(--st-text-3); stroke-width: 0.6; }
-  .post { fill: rgba(128, 128, 128, 0.18); stroke: var(--st-text-3); stroke-width: 0.8; }
+  .beam { fill: color-mix(in srgb, var(--st-section-grey) 8%, transparent); stroke: var(--st-text-3); stroke-width: 0.8; opacity: 0.9; }
+  .col { fill: color-mix(in srgb, var(--st-section-grey) 22%, transparent); stroke: var(--st-text-3); stroke-width: 0.6; }
+  .post { fill: color-mix(in srgb, var(--st-section-grey) 18%, transparent); stroke: var(--st-text-3); stroke-width: 0.8; }
   .axis { stroke: var(--st-text-3); stroke-width: 0.6; stroke-dasharray: 6 3 1 3; }
   .stirrup { stroke: var(--st-text-3); stroke-width: 0.7; opacity: 0.7; }
-  .found .bar, .found .mark { stroke: #b8692e; }
-  .found .stirrup { stroke: #9c8068; opacity: 0.9; }
+  .found .bar, .found .mark { stroke: var(--st-rc-found); }
+  .found .stirrup { stroke: var(--st-rc-found-stirrup); opacity: 0.9; }
   .bar { stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .bar.continuous { stroke: #6fb3d9; }
+  .bar.continuous { stroke: var(--st-rc-continuous); }
   .bar.support { stroke: var(--st-danger); }
   .bar.span { stroke: var(--st-ok); }
-  .bar.bent { stroke: #b48cf2; }
-  .mark.bent { stroke: #b48cf2; }
+  .bar.bent { stroke: var(--st-rc-bent); }
+  .mark.bent { stroke: var(--st-rc-bent); }
   .splice { stroke: var(--st-warn); stroke-width: 4; opacity: 0.6; }
   .dimline { stroke: var(--st-text-3); stroke-width: 0.8; }
   .ext { stroke: var(--st-text-3); stroke-width: 0.5; stroke-dasharray: 2 2; opacity: 0.8; }
@@ -193,7 +193,7 @@
   .middle { text-anchor: middle; }
   .end { text-anchor: end; }
   .mark { fill: none; stroke-width: 1.4; }
-  .mark.continuous { stroke: #6fb3d9; }
+  .mark.continuous { stroke: var(--st-rc-continuous); }
   .mark.support { stroke: var(--st-danger); }
   .mark.span { stroke: var(--st-ok); }
   .markt { font-size: 10px; font-weight: 700; fill: var(--st-text); text-anchor: middle; font-family: var(--st-mono); }
@@ -201,10 +201,10 @@
   .small-mark { font-size: 9px; }
   .bar.hl { stroke-width: 4.4; filter: drop-shadow(0 0 3px var(--st-warn)); }
   .mark.hl { stroke: var(--st-warn); stroke-width: 2.6; fill: color-mix(in srgb, var(--st-warn) 30%, var(--st-surface-2)); }
-  .cut { stroke: #f0b84a; stroke-width: 1; stroke-dasharray: 4 2; }
-  .cutbox { fill: var(--st-surface-2); stroke: #f0b84a; stroke-width: 1; }
-  .cutt { font-weight: 700; fill: #f0b84a; font-family: var(--st-mono); }
+  .cut { stroke: var(--st-rc-cut); stroke-width: 1; stroke-dasharray: 4 2; }
+  .cutbox { fill: var(--st-surface-2); stroke: var(--st-rc-cut); stroke-width: 1; }
+  .cutt { font-weight: 700; fill: var(--st-rc-cut); font-family: var(--st-mono); }
   .mu { stroke: none; }
-  .mu.pos { fill: rgba(78, 205, 196, 0.22); }
-  .mu.neg { fill: rgba(232, 93, 74, 0.22); }
+  .mu.pos { fill: color-mix(in srgb, var(--st-rc-c1) 22%, transparent); }
+  .mu.neg { fill: color-mix(in srgb, var(--st-rc-neg) 22%, transparent); }
 </style>

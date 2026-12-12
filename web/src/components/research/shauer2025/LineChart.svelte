@@ -4,7 +4,7 @@
    * ours on top as a thin line, so agreement reads as a line inside a halo. A legend and a data table
    * sit below the plot; a crosshair tooltip reads every series at the nearest x.
    */
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import { chartReadout } from './chart-readout';
   import { chartStrings } from '../shell/chart-strings';
   import type { Series } from './protocol';
@@ -13,6 +13,7 @@
   type Label = { x: number; y: number; text: string; anchor?: 'start' | 'middle' | 'end'; dy?: number };
   let {
     series,
+    scatter,
     xLabel,
     yLabel,
     height = 260,
@@ -26,8 +27,10 @@
     nearest = 'x',
     dataTable = false,
     scrubber = false,
+    xFrom = 0,
   }: {
     series: Series[];
+    scatter?: Snippet<[Series, (v: number) => number, (v: number) => number]>;
     xLabel: string;
     yLabel: string;
     height?: number;
@@ -48,6 +51,8 @@
     dataTable?: boolean;
     /** A range input that moves the readout along the first series from the keyboard or by touch. */
     scrubber?: boolean;
+    /** Where the x axis starts; the default keeps the origin in view. */
+    xFrom?: number;
   } = $props();
 
   const strings = $derived(chartStrings());
@@ -86,7 +91,8 @@
 
   const ty = (v: number) => (log ? Math.log10(Math.max(v, 1e-300)) : v);
   const all = $derived(series.flatMap((s) => s.points).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]) && (!log || p[1] > 0)));
-  const xt = $derived(niceTicks(0, Math.max(1e-12, ...all.map((p) => p[0]))));
+  const xHi = $derived(Math.max(-Infinity, ...all.map((p) => p[0])));
+  const xt = $derived(niceTicks(xFrom, xHi > xFrom ? xHi : xFrom + 1));
   const yVals = $derived([...all.map((p) => ty(p[1])), ...rules.map((r) => ty(r.y))]);
   const yLo = $derived(log ? Math.floor(Math.min(...yVals)) : Math.min(0, ...yVals));
   const yHi = $derived(log ? Math.ceil(Math.max(...yVals)) : Math.max(1e-12, ...yVals));
@@ -103,17 +109,23 @@
   const uid = $props.id();
   const clipId = `clip-${uid}`;
 
+  /** A non-finite point breaks the line, so a series can leave a gap where it has no value. */
   function path(points: [number, number][]) {
-    return points
-      .filter((p) => !log || p[1] > 0)
-      .map((p, i) => `${i ? 'L' : 'M'}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`)
-      .join('');
+    let move = true;
+    let d = '';
+    for (const p of points) {
+      if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) { move = true; continue; }
+      if (log && p[1] <= 0) continue;
+      d += `${move ? 'M' : 'L'}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`;
+      move = false;
+    }
+    return d;
   }
   const ordered = $derived([...series].sort((a, b) => Number(!!b.dashed) - Number(!!a.dashed)));
 
   const readout = $derived(chartReadout(series, hoverX, nearest === 'xy' ? (p) => Math.hypot(sx(p[0]) - sx(hoverX!), sy(p[1]) - hoverY) : undefined));
   const atMarker = $derived(
-    marker === null ? [] : series.filter((s) => !s.dashed).map((s) => ({ s, p: s.points.reduce<[number, number] | null>((b, p) => (!b || Math.abs(p[0] - marker!) < Math.abs(b[0] - marker!) ? p : b), null) })),
+    marker === null ? [] : series.filter((s) => !s.dashed).map((s) => ({ s, p: s.points.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])).reduce<[number, number] | null>((b, p) => (!b || Math.abs(p[0] - marker!) < Math.abs(b[0] - marker!) ? p : b), null) })),
   );
 
   function onMove(e: PointerEvent) {
@@ -129,7 +141,7 @@
 
 <div class="chart" bind:clientWidth={width}>
   <svg {width} {height} viewBox="0 0 {width} {height}" role="img" aria-label={ariaLabel || strings.axes.replace('{y}', yLabel).replace('{x}', xLabel)} onpointerdown={onMove} onpointermove={onMove} onpointerleave={() => (hoverX = null)}>
-    <text x={M.l - 6} y={11} class="label" text-anchor="start">{yLabel}{#if yExp}&#8201;(×10<tspan baseline-shift="super" font-size="12px">{num(yExp, {})}</tspan>){/if}</text>
+    <text x={M.l + 4} y={11} class="label" text-anchor="start">{yLabel}{#if yExp}&#8201;(×10<tspan baseline-shift="super" font-size="12px">{num(yExp, {})}</tspan>){/if}</text>
     {#each yt.ticks as t (t)}
       {@const yy = log ? syRaw(t) : sy(t * 10 ** yExp)}
       <line x1={M.l} x2={width - M.r} y1={yy} y2={yy} class="grid" />
@@ -148,17 +160,19 @@
       <line x1={M.l} x2={width - M.r} y1={sy(r.y)} y2={sy(r.y)} class="rule" />
       <text x={width - M.r} y={sy(r.y) - 4} class="tick" text-anchor="end">{r.text}</text>
     {/each}
-    <defs><clipPath id={clipId}><rect x={M.l} y={M.t - 6} width={width - M.l - M.r} height={height - M.t - M.b + 12} /></clipPath></defs>
+    <defs><clipPath id={clipId}><rect x={M.l} y={M.t - 6} width={Math.max(0, width - M.l - M.r)} height={Math.max(0, height - M.t - M.b + 12)} /></clipPath></defs>
     <g clip-path="url(#{clipId})">
       {#each ordered as s (s.name)}
-        {#if s.dashed}
+        {#if s.markers && scatter}
+          {@render scatter(s, sx, sy)}
+        {:else if s.dashed}
           <path d={path(s.points)} fill="none" style:stroke={s.color} stroke-width="6" stroke-opacity="0.35" stroke-linecap="round" stroke-linejoin="round" />
         {:else}
           <path d={path(s.points)} fill="none" style:stroke={s.color} stroke-width="1.75" stroke-linejoin="round" />
         {/if}
       {/each}
       {#if marker !== null}
-        <line x1={sx(marker)} x2={sx(marker)} y1={M.t} y2={height - M.b} class="marker" />
+        <line x1={sx(marker)} x2={sx(marker)} y1={M.t} y2={height - M.b} class="marker" data-marker={marker} />
         {#each atMarker as m (m.s.name)}
           {#if m.p}<circle cx={sx(m.p[0])} cy={sy(m.p[1])} r="4" style:fill={m.s.color} stroke="var(--st-surface, #0f1e2b)" stroke-width="2" />{/if}
         {/each}
@@ -249,7 +263,7 @@
     position: relative;
     left: 0 !important;
     pointer-events: none;
-    background: var(--lp-ink, #0c1620);
+    background: var(--lp-ground, #0c1620);
     border: 1px solid var(--hair);
     color: var(--fg);
     font: max(12px, var(--rs-micro)) / 1.5 var(--st-sans);

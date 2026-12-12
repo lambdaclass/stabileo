@@ -4,7 +4,10 @@
  */
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { initSolver, hasCertifyExport, certifyLinear2D, certifyLinear3D, solveBuckling, certifyBuckling2D } from '../wasm-solver';
-import { roundDirected, formatBound, formatLambda } from '../../utils/certificate-format';
+import { roundDirected, formatBound, formatLambda, formatDirected, formatEnclosure, formatSeparated } from '../../utils/certificate-format';
+import { backgroundChecks } from '../../store/background-checks';
+
+backgroundChecks.set(true);
 
 beforeAll(async () => { await initSolver(); });
 
@@ -93,6 +96,28 @@ describe('the certificate store', () => {
     }
   });
 
+  it('certifies nothing while the background checks are off, as the unit tests leave them, and resumes with the next solve', async () => {
+    const { resultsStore } = await import('../../store');
+    const { certificateStore } = await import('../../store/certificate.svelte');
+    const { discretizationStore } = await import('../../store/discretization.svelte');
+    const { validateAndSolve2D } = await import('../solver-service');
+    const results = validateAndSolve2D({ ...(column(5, 100, 10) as any), analysis: undefined } as never);
+    backgroundChecks.set(false);
+    try {
+      resultsStore.setResults(results as never);
+      expect(certificateStore.state.status).toBe('idle');
+      expect(certificateStore.computing).toBe(false);
+      expect(discretizationStore.estimate.status).toBe('idle');
+      vi.resetModules();
+      expect((await import('../../store/background-checks')).backgroundChecks.on).toBe(false);
+    } finally {
+      backgroundChecks.set(true);
+    }
+    resultsStore.setResults(results as never);
+    expect(certificateStore.state.status).toBe('pending');
+    resultsStore.clear();
+  });
+
   it('leaves a result it cannot certify alone', async () => {
     const { resultsStore } = await import('../../store');
     const { certificateStore } = await import('../../store/certificate.svelte');
@@ -107,6 +132,42 @@ describe('a printed bound is still a bound', () => {
     expect(roundDirected(1.239, 'down', 3)).toBe(1.23);
     expect(roundDirected(3, 'down', 4)).toBe(3);
     expect(roundDirected(3, 'up', 4)).toBe(3);
+  });
+
+  const DIRECTED_SIGS = [3, 4, 6, 17];
+  const EXTREME_MAGNITUDES = [5e-324, 1e-322, 1e-320, 1e-310, 1e-308, 1e-300, 1e-291, 1e-290, 1e-200, 1, 1e200, 1e307, 1.7e308, Number.MAX_VALUE];
+
+  it('never turns a finite value into NaN, and keeps the rounding direction at every magnitude', () => {
+    for (const m of EXTREME_MAGNITUDES) {
+      for (const x of [m, -m]) {
+        for (const sig of DIRECTED_SIGS) {
+          const up = roundDirected(x, 'up', sig);
+          const down = roundDirected(x, 'down', sig);
+          expect(Number.isNaN(up), `up ${x} sig ${sig}`).toBe(false);
+          expect(Number.isNaN(down), `down ${x} sig ${sig}`).toBe(false);
+          expect(up >= x, `up ${x} sig ${sig} gave ${up}`).toBe(true);
+          expect(down <= x, `down ${x} sig ${sig} gave ${down}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('prints no NaN or Infinity for any finite bound', () => {
+    const printed = EXTREME_MAGNITUDES.flatMap((m) => [m, -m]).flatMap((x) => [
+      formatBound(Math.abs(x)),
+      formatLambda(x, 'up'),
+      formatLambda(x, 'down'),
+      formatDirected(x, 'up'),
+      formatDirected(x, 'down'),
+      formatEnclosure(-Math.abs(x), Math.abs(x)),
+      ...formatSeparated(Math.abs(x), Math.abs(x) / 2),
+    ]);
+    for (const text of printed) expect(text).not.toMatch(/NaN|Infinity|undefined/);
+  });
+
+  it('bounds a vanishing truss moment certificate instead of printing NaN', () => {
+    expect(formatBound(Number.MIN_VALUE)).not.toMatch(/NaN/);
+    expect(Number(formatBound(Number.MIN_VALUE))).toBeGreaterThanOrEqual(Number.MIN_VALUE);
   });
 
   it('formats', () => {

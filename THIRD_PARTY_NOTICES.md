@@ -5948,10 +5948,10 @@ DEALINGS IN THE SOFTWARE.
 
 ---
 
-## Cargo: pin-project-lite 0.2.17
+## Cargo: pin-project-lite 0.2.19
 
 - **Licence:** Apache-2.0 OR MIT
-- **Source:** https://crates.io/crates/pin-project-lite/0.2.17
+- **Source:** https://crates.io/crates/pin-project-lite/0.2.19
 
 <details><summary>LICENSE-APACHE</summary>
 
@@ -7077,10 +7077,10 @@ DEALINGS IN THE SOFTWARE.
 
 ---
 
-## Cargo: serde 1.0.229
+## Cargo: serde 1.0.230
 
 - **Licence:** MIT OR Apache-2.0
-- **Source:** https://crates.io/crates/serde/1.0.229
+- **Source:** https://crates.io/crates/serde/1.0.230
 
 <details><summary>LICENSE-APACHE</summary>
 
@@ -7297,10 +7297,10 @@ DEALINGS IN THE SOFTWARE.
 
 ---
 
-## Cargo: serde_core 1.0.229
+## Cargo: serde_core 1.0.230
 
 - **Licence:** MIT OR Apache-2.0
-- **Source:** https://crates.io/crates/serde_core/1.0.229
+- **Source:** https://crates.io/crates/serde_core/1.0.230
 
 <details><summary>LICENSE-APACHE</summary>
 
@@ -7517,10 +7517,10 @@ DEALINGS IN THE SOFTWARE.
 
 ---
 
-## Cargo: serde_derive 1.0.229
+## Cargo: serde_derive 1.0.230
 
 - **Licence:** MIT OR Apache-2.0
-- **Source:** https://crates.io/crates/serde_derive/1.0.229
+- **Source:** https://crates.io/crates/serde_derive/1.0.230
 
 <details><summary>LICENSE-APACHE</summary>
 
@@ -7737,10 +7737,10 @@ DEALINGS IN THE SOFTWARE.
 
 ---
 
-## Cargo: serde_json 1.0.154
+## Cargo: serde_json 1.0.157
 
 - **Licence:** MIT OR Apache-2.0
-- **Source:** https://crates.io/crates/serde_json/1.0.154
+- **Source:** https://crates.io/crates/serde_json/1.0.157
 
 <details><summary>LICENSE-APACHE</summary>
 

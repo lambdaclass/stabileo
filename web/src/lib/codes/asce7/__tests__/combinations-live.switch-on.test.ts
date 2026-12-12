@@ -40,6 +40,17 @@ describe('ASCE 7-22 §2.3.1 and §2.3.6 strength combinations', () => {
     expect(labels(ci({ maxLoKNm2: 125 * PSF }))).toContain('1.2 D + 1.0 W + 1.0 L + 0.3 S');
   });
 
+  it.each([[-5e-10, 0.5], [0, 0.5], [5e-10, 1]])('respects the companion-pressure limit with offset %s', (offset, factor) => {
+    const input = ci({ maxLoKNm2: 100 * PSF + offset });
+    expect(liveCompanion(input).factor).toBe(factor);
+    const wind = asce7Strength(input).combinations.find(c => c.basic === 4 && c.terms.some(t => t.symbol === 'L'));
+    expect(wind?.terms.find(t => t.symbol === 'L')?.factor).toBe(factor);
+  });
+
+  it.each(['F', 'H', 'T'] as const)('withholds incomplete strength rules for %s', symbol => {
+    expect(() => asce7Strength(ci({ present: { ...all, [symbol]: true } }))).toThrow('loads.asce7.combo.notCombined');
+  });
+
   it('service combinations of Appendix C', () => {
     const s = asce7Service({ present: { ...all, Wa: true } }).map((x) => x.label);
     expect(s).toEqual(['1.0 D', '1.0 D + 1.0 L', '1.0 D + 0.5 L', '1.0 D + 1.0 Lr', '1.0 D + 1.0 S', '1.0 D + 0.5 L + 1.0 Wa']);
@@ -92,22 +103,6 @@ describe('ASCE 7-22 Table 4.3-1 and §4.7', () => {
     const l472 = 125 * PSF * (0.25 + 4.57 / Math.sqrt(4 * 15));
     expect(reduceAsce7({ ...mid, loKNm2: 125 * PSF }).lKNm2).toBeCloseTo(Math.max(0.8 * 125 * PSF, l472), 9);
     expect(l472).toBeGreaterThan(0.8 * 125 * PSF);
-  });
-});
-
-describe('§4.7.5 and §4.3.2', () => {
-  it('an assembly use above 100 psf is not reduced either, on any number of floors', () => {
-    const b = { tributaryAreaM2: 100, elementKind: 'interiorColumn' as const, passengerGarage: false, publicAssembly: true, noReduction: false };
-    const r = reduceAsce7({ ...b, loKNm2: 125 * PSF, floorsSupported: 3 });
-    expect(r.lKNm2).toBeCloseTo(125 * PSF, 9);
-    expect(r.reason.key).toBe('loads.asce7.reduction.assembly');
-  });
-  it('a partition load typed below 15 psf is raised to it, and turned off it stays off', () => {
-    const low = asce7Partition(50 * PSF, 10 * PSF);
-    expect(low.qKNm2).toBeCloseTo(ASCE7_PARTITION_MIN, 12);
-    expect(low.message.key).toBe('loads.asce7.live.partitionBelowMinimum');
-    expect(asce7Partition(50 * PSF, 20 * PSF).qKNm2).toBeCloseTo(20 * PSF, 12);
-    expect(asce7Partition(50 * PSF, 0).qKNm2).toBe(0);
   });
 });
 

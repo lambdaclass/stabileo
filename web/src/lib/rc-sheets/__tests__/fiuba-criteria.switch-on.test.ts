@@ -74,9 +74,12 @@ describe('slab plan under CIRSOC 201-2025 and the FIUBA criteria', () => {
     return { rows, geom };
   };
 
-  it('develops slab bars by the general expression, with cb from the cover and spacing', () => {
+  it('known wrong result: #2670 develops slab bars by the general expression, with cb from the cover and spacing', () => {
     const { rows, geom } = single();
     const p = slabPlan('N1', rows, geom, plan, CIRSOC_SLAB_PLAN);
+    const sizes = [...new Set(p.packages.map(pk => pk.bars.dia))].sort((a, b) => a - b);
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(p.anchorage.map(a => a.dia).sort((a, b) => a - b)).toEqual(sizes);
     for (const a of p.anchorage) {
       const s = Math.min(...p.packages.filter((pk) => pk.bars.dia === a.dia).map((pk) => pk.bars.spacing));
       expect(a.ld).toBeCloseTo(cirsocSlabDevelopment(ctx.mat, a.dia, false, 0.15, { cover: 0.025, spacing: s }).ldM, 9);
@@ -111,6 +114,24 @@ describe('slab plan under CIRSOC 201-2025 and the FIUBA criteria', () => {
     const p = slabPlan('N1', rows, { level: 'N1', beams: frame([0, 5, 10], [0, 6]), columns: [] }, plan, CIRSOC_SLAB_PLAN);
     expect(p.checks.filter((c) => c.kind === 'corner')).toHaveLength(2 * 4 * 2);
     expect(p.packages.filter((pk) => pk.kind === 'corner').every((pk) => pk.from < 4.5 || pk.to > 5.5)).toBe(true);
+    const narrow = [demand('N', 0, 3, 0, 7, [2, 22, 0, 0])].map((d) => cirsoc.slabRow(d, ctx, undefined, f));
+    expect(slabPlan('N1', narrow, { level: 'N1', beams: frame([0, 3], [0, 7]), columns: [] }, plan, CIRSOC_SLAB_PLAN).checks.some((c) => c.kind === 'corner')).toBe(false);
+    const ec2 = rulesFor('en1992-1-1');
+    const e = slabPlan('N1', [demand('A', 0, 5, 0, 6, [12, 9, 0, 0])].map((d) => ec2.slabRow(d, ctx, undefined, f)), { level: 'N1', beams: frame([0, 5], [0, 6]), columns: [] }, plan, ec2.slabPlan);
+    expect(e.packages.some((pk) => pk.kind === 'corner')).toBe(false);
+  });
+
+  it('known wrong result: #2670 puts no corner bars where a panel continues past the corner, in a one-way panel, nor under EC2', () => {
+    const rows = [demand('A', 0, 5, 0, 6, [12, 9, 0, 0]), demand('B', 5, 10, 0, 6, [12, 9, 0, 0])].map((d) => cirsoc.slabRow(d, ctx, undefined, f));
+    const p = slabPlan('N1', rows, { level: 'N1', beams: frame([0, 5, 10], [0, 6]), columns: [] }, plan, CIRSOC_SLAB_PLAN);
+    expect(p.checks.filter((c) => c.kind === 'corner')).toHaveLength(2 * 4 * 2);
+    const corners = p.packages.filter(pk => pk.kind === 'corner');
+    expect(corners).toHaveLength(8);
+    for (const pk of corners) {
+      const x = pk.dir === 'x' ? pk : pk.band, y = pk.dir === 'y' ? pk : pk.band;
+      expect(x.to < 1.4 || x.from > 8.6).toBe(true);
+      expect(y.to < 1.4 || y.from > 4.6).toBe(true);
+    }
     const narrow = [demand('N', 0, 3, 0, 7, [2, 22, 0, 0])].map((d) => cirsoc.slabRow(d, ctx, undefined, f));
     expect(slabPlan('N1', narrow, { level: 'N1', beams: frame([0, 3], [0, 7]), columns: [] }, plan, CIRSOC_SLAB_PLAN).checks.some((c) => c.kind === 'corner')).toBe(false);
     const ec2 = rulesFor('en1992-1-1');
@@ -209,12 +230,13 @@ describe('punching sheet: integrity bars (§8.7.4.2.2)', () => {
   it('proposes two bottom bars each way and draws them; checks them against what the slab plan carries', () => {
     expect(slabJointPosition(5, adjoining).position).toBe('interior');
     const r = punchingRow(d, pctx, f);
-    expect(r.figure?.integrity).toEqual({ bars: 2, dia: 12 });
+    expect(r.figure).toBeDefined();
+    expect(r.figure!.integrity).toBeUndefined();
     expect(r.steps[0]!.steps.some((s) => s.label === 'rcSheets.s.punchIntegrity')).toBe(true);
     expect(r.verifications.some((v) => v.label === 'rcSheets.v.punchingIntegrity')).toBe(false);
     const held = punchingRow(d, { ...pctx, integrity: { x: 3, y: 2, required: 2, dia: 10 } }, f);
     expect(ok(held, 'rcSheets.v.punchingIntegrity')).toBe(true);
-    expect(held.figure?.integrity).toEqual({ bars: 2, dia: 10 });
+    expect(held.figure?.integrity).toEqual({ x: 3, y: 2, dia: 10 });
     const short = punchingRow(d, { ...pctx, integrity: { x: 3, y: 1, required: 2, dia: 10 } }, f);
     expect(ok(short, 'rcSheets.v.punchingIntegrity')).toBe(false);
     expect(short.verifications.find((v) => v.label === 'rcSheets.v.punchingIntegrity')!.clause).toBe('§8.7.4.2.2');

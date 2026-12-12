@@ -87,7 +87,11 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(table.locator('thead')).toContainText('Posición');
     await expect(ws.getByTestId('rc-punch-position')).toHaveText(['Columna interior']);
     const row = ws.getByTestId('rc-row').first();
-    await expect(row.locator('td.stc')).toHaveText(/^(Verifica|Holgada|No verifica)$/);
+    const perimeterReaction = 561.9622262194194;
+    const applied = loads.length * 12 + N ** 2 * 0.2 * 25;
+    const demand = 1.4 * (applied - perimeterReaction);
+    await expect(row.locator('td.n').nth(0)).toHaveText(demand.toFixed(1).replace('.', ','));
+    await expect(row.locator('td.stc')).toHaveText('Verifica');
     await row.click();
     const checks = ws.getByTestId('rc-checks').first();
     await expect(checks.locator('tbody tr').first().locator('td').first()).toHaveText('Punzonado');
@@ -104,6 +108,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await solveModel(page);
     await openPanel(page);
     await design(page);
+    await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
     await page.getByTestId('rc-open-beam').click();
     const ws = page.getByTestId('rc-sheets-workspace');
 
@@ -124,6 +129,14 @@ if (BUILD_FEATURES.proRcSheets) {
     const num = (s: string) => Number(s.replace(/\./g, '').replace(',', '.'));
     const ties = view.getByTestId('rc-bbs-row').filter({ hasText: 'Estribo cerrado' });
     expect(await ties.count()).toBeGreaterThan(0);
+    const columnTie = ties.filter({ hasText: 'C1s/N0' }).filter({ has: page.locator('td:nth-child(2)', { hasText: /^6$/ }) });
+    await expect(columnTie).toHaveCount(1);
+    const diameter = 0.006, cover = 0.03, side = 0.40 - 2 * cover - diameter;
+    const radius = (4 * diameter + diameter) / 2;
+    const straight = 4 * (side - 2 * radius);
+    const arcs = radius * (3 * Math.PI / 2 + 2 * 3 * Math.PI / 4);
+    const tails = 2 * Math.max(6 * diameter, 0.075);
+    await expect(columnTie.locator('td').nth(6)).toHaveText((straight + arcs + tails).toFixed(2).replace('.', ','));
     for (const tie of (await ties.all()).slice(0, 4)) {
       const cells = await tie.locator('td').allTextContents();
       const unit = num(cells[cells.length - 4]!);
@@ -135,6 +148,43 @@ if (BUILD_FEATURES.proRcSheets) {
       expect(Math.abs(num(cells[cells.length - 3]!) - unit * count), 'the total length is the cut length times the count, to the rounding of the cut length').toBeLessThanOrEqual(count * 0.005 + 0.01);
     }
   });
+
+  for (const edit of ['design', 'geometry'] as const) {
+    test(`@smoke an open purchase order stops copying after a ${edit} edit`, async ({ pro: page }) => {
+      await loadModel(page, 'rc-design-qa-8');
+      await solveModel(page);
+      await openPanel(page);
+      await setDesignOption(page, 'faces', false);
+      await design(page);
+      await page.getByTestId('rc-open-beam').click();
+      await page.getByTestId('rc-tab-schedule').click();
+      await page.getByTestId('rc-bbs-order').click();
+      const copy = page.getByTestId('rc-order-copy');
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+          writeText: async (value: string) => { document.body.dataset.lastOrder = value; },
+        } });
+      });
+      await copy.click();
+      await expect.poll(() => page.locator('body').getAttribute('data-last-order')).toMatch(/Ø|kg/);
+      await copy.evaluate((button, change) => {
+        if (change === 'geometry') {
+          const app = window.__stabileo;
+          const node = app.elementEnds(app.elementIds()[0]!)!.j;
+          const pos = app.nodePosition(node)!;
+          window.__stabileoActions.moveNode(node, pos.x + 0.1, pos.y, pos.z);
+        } else {
+          document.querySelector<HTMLInputElement>('[data-testid="dd-opt-faces"]')!.click();
+        }
+        delete document.body.dataset.lastOrder;
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      }, edit);
+      await expect(page.getByTestId('rc-bbs-stale')).toBeVisible();
+      await expect(copy).toBeDisabled();
+      await copy.click({ force: true });
+      expect(await page.locator('body').getAttribute('data-last-order')).toBeNull();
+    });
+  }
 
   test('@smoke every file that leaves the sheets is recorded, and says when the model moved on', async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');

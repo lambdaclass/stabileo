@@ -9,7 +9,8 @@ import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { scheduleElements } from '../schedule/pieces';
 import { scheduleOf, type ScheduleRow } from '../schedule/schedule';
-import type { StairRow } from '../stair-row';
+import { centimetres } from '../format';
+import { landingSurfaceZ, type StairRow } from '../stair-row';
 import type { SheetCode } from '../types';
 import { HORM, TEXTO, arm, cm, dim, framed, label, pt, type ArmLayer, type PlanCtx } from './draw';
 import { scheduleTables } from './schedule-table';
@@ -29,9 +30,9 @@ export function stairSectionPrimitives(row: StairRow, c?: PlanCtx): Primitive[] 
     if (b.rows) { for (const p of b.rows) ps.push({ kind: 'circle', layer: a, c: P(p), r: b.dia / 2, fill: true, dia: b.dia }); continue; }
     ps.push({ kind: 'polyline', layer: a, points: b.shape.pts.map(P), dia: b.dia });
     const m = b.shape.pts[Math.floor((b.shape.pts.length - 1) / 2)]!;
-    ps.push(label(pt(m[0] * K + 40, m[1] * K + 40), `${b.mark} · ${b.count} Ø${b.dia} c/${Math.round(b.spacing * 1000) / 10}`, 2));
+    ps.push(label(pt(m[0] * K + 40, m[1] * K + 40), `${b.mark} · ${b.count} Ø${b.dia} c/${centimetres(b.spacing, c?.fmt ?? '.')}`, 2));
   }
-  const d = row.bars.filter((b) => b.rows).map((b) => `${b.mark} · Ø${b.dia} c/${Math.round(b.spacing * 1000) / 10}`);
+  const d = row.bars.filter((b) => b.rows).map((b) => `${b.mark} · Ø${b.dia} c/${centimetres(b.spacing, c?.fmt ?? '.')}`);
   const low = Math.min(...row.section.outline.map((q) => q[1])) * K;
   if (d.length) ps.push(label(pt(0, c ? low - 20 * c.scale : -row.section.tl * K - 300), d.join('   '), 2));
   if (c) ps.push(...stairDimensions(row, c));
@@ -52,12 +53,12 @@ function stairDimensions(row: StairRow, c: PlanCtx): Primitive[] {
   out.push(dim(pt(end * K, (rise - tl) * K), pt(end * K, rise * K), -3, cm(f, tl)));
   const ang = sec.angle, mid = Lb + run / 2, soffit = (mid - Lb) * Math.tan(ang) - sec.tv;
   out.push(label(pt(mid * K + Math.sin(ang) * 6 * s, soffit * K - Math.cos(ang) * 6 * s), `e = ${cm(f, sp.waist)}`, 2.2, 'center', (ang * 180) / Math.PI));
-  const z0 = row.demand.place?.z;
-  if (z0 !== undefined) {
+  if (row.demand.place) {
+    const z0 = landingSurfaceZ(row.demand.place.z, tl);
     const level = (x: number, y: number, z: number) => {
       const h = 2.2 * s;
       out.push({ kind: 'polyline', layer: TEXTO, closed: true, points: [pt(x, y), pt(x - h / 2, y + h), pt(x + h / 2, y + h)] });
-      out.push(label(pt(x + h, y + h * 1.2), `NPT ${z >= 0 ? '+' : '−'}${f(Math.abs(z), 2)}`, 2.2));
+      out.push(label(pt(x + h, y + h * 1.2), c.tr('rcSheets.stair.level', { level: `${z >= 0 ? '+' : '−'}${f(Math.abs(z), 2)}` }), 2.2));
     };
     level(Math.max(0.3, Lb / 2) * K, 0, z0);
     level((Lb + run + Math.max(0.3, Lt / 2)) * K, rise * K, z0 + rise);
@@ -72,7 +73,7 @@ export function stairScheduleRows(row: StairRow, code: SheetCode): ScheduleRow[]
 const scheduleLayer = (r: ScheduleRow): ArmLayer => (r.kind === 'stairTop' ? 'SUP' : r.kind === 'stairDist' ? 'HOR' : 'INF');
 
 export function stairPlans(row: StairRow, o: StairPlanOptions): DrawingInput[] {
-  if (row.unsupported) return [];
+  if (!row.design) return [];
   return [
     framed(`${row.key}:sec`, `${row.name} · ${o.tr('rcSheets.stair.section')}`, stairSectionPrimitives(row, o), o.scale, o.group),
     ...scheduleTables(row.key, o.tr('rcSheets.plans.schedule', { name: row.name }), stairScheduleRows(row, o.code), scheduleLayer, o, o.group),

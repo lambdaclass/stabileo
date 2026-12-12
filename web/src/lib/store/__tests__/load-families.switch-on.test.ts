@@ -53,3 +53,24 @@ describe('choosing a family of load codes', () => {
     expect(JSON.stringify(regulationsStore.roles)).toBe(before);
   });
 });
+
+it('offers every implemented family in the load dialog', async () => {
+  const { render } = await import('svelte/server');
+  const { default: Dialog } = await import('../../../components/pro/ProAutoLoadsDialog.svelte');
+  const html = render(Dialog, { props: { open: true, onclose() {} } }).body;
+  const select = html.split('data-testid="al-family"')[1]?.split('</select>')[0];
+  expect(select).toBeDefined();
+  for (const family of LOAD_FAMILY_CHOICES) expect(select).toContain(`value="${family}"`);
+});
+
+it('known wrong result: #1928 changing a design after a family selection keeps every pending load role under review', () => {
+  regulationsStore.cancelPending();
+  modelStore.clear();
+  expect(regulationsStore.requestStack(FAMILY_STACKS.us).kind).toBe('needsLoadReview');
+  const before = [...regulationsStore.pending];
+  expect(before).toContain('wind');
+  expect(regulationsStore.requestChange('concrete', 'cirsoc').kind).toBe('needsLoadReview');
+  expect(regulationsStore.pending).toEqual(expect.arrayContaining(before));
+  expect(regulationsStore.pendingNeedsLoadRegeneration).toBe(true);
+  regulationsStore.cancelPending();
+});

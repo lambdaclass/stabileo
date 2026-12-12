@@ -128,6 +128,20 @@ describe('the auth store', () => {
     expect(storage.get('stabileo-refresh-token')).toBe('refresh-1');
   });
 
+  it('a second init while the first is still restoring the session waits for that same restore', async () => {
+    storage.set('stabileo-refresh-token', 'refresh-0');
+    const { authStore } = await load();
+    on('GET /config', () => json(200, { user_login_enabled: true }));
+    on('POST /refresh', () => json(200, session(1)));
+
+    const first = authStore.ready();
+    const second = authStore.init();
+    await second;
+    expect(authStore.status).toBe('authenticated');
+    await first;
+    expect(seen.map((s) => s.route)).toEqual(['GET /config', 'POST /refresh']);
+  });
+
   it('init without a stored token only reads /config', async () => {
     const { authStore } = await load();
     on('GET /config', () => json(200, { user_login_enabled: true }));
@@ -455,11 +469,12 @@ describe('consents and server switches', () => {
 
   it('reads the server switches and the terms version from /config', async () => {
     const { authStore } = await load();
-    on('GET /config', () => json(200, { user_login_enabled: true, terms_version: '2026-10-27', usage_telemetry_enabled: true, cloud_projects_enabled: false }));
+    on('GET /config', () => json(200, { user_login_enabled: true, terms_version: '2026-10-27', usage_telemetry_enabled: true, cloud_projects_enabled: false, assignments_enabled: true }));
     await authStore.init();
     expect(authStore.termsVersion).toBe('2026-10-27');
     expect(authStore.usageTelemetryEnabled).toBe(true);
     expect(authStore.cloudProjectsEnabled).toBe(false);
+    expect(authStore.assignmentsEnabled).toBe(true);
   });
 
   it('switches read off when /config is unreachable', async () => {
@@ -468,7 +483,9 @@ describe('consents and server switches', () => {
     await authStore.init();
     expect(authStore.usageTelemetryEnabled).toBe(false);
     expect(authStore.cloudProjectsEnabled).toBe(false);
+    expect(authStore.assignmentsEnabled).toBe(false);
     expect(authStore.saveRequiresAccount).toBe(false);
+    expect(authStore.editorRequiresAccount).toBe(false);
     expect(authStore.termsVersion).toBeNull();
   });
 
@@ -484,6 +501,22 @@ describe('consents and server switches', () => {
       on('GET /config', () => json(200, config));
       await authStore.init();
       expect(authStore.saveRequiresAccount).toBe(asks);
+    }
+  });
+
+  it('asks for an account to open the editor only while sign-in is open and Google can be used for it', async () => {
+    const answers = [
+      [{ user_login_enabled: false, google_login: true, editor_requires_account: true }, false],
+      [{ user_login_enabled: true, google_login: false, editor_requires_account: true }, false],
+      [{ user_login_enabled: true, editor_requires_account: true }, false],
+      [{ user_login_enabled: true, google_login: true, save_requires_account: true }, false],
+      [{ user_login_enabled: true, google_login: true, editor_requires_account: true }, true],
+    ] as const;
+    for (const [config, asks] of answers) {
+      const { authStore } = await load();
+      on('GET /config', () => json(200, config));
+      await authStore.init();
+      expect(authStore.editorRequiresAccount).toBe(asks);
     }
   });
 
@@ -620,4 +653,20 @@ describe('consents and server switches', () => {
       expect(authStore.googleLogin).toBe(true);
     });
   });
+});
+
+it.each(['config', 'refresh'])('known wrong result: #1927 — review retries an unavailable %s on ready', async failed => {
+  storage.set('stabileo-refresh-token', 'refresh-0');
+  const { authStore } = await load();
+  const config = () => json(200, { user_login_enabled: true });
+  const refresh = () => json(200, session(1));
+  const unavailable = () => json(503, {});
+  on('GET /config', failed === 'config' ? unavailable : config, config);
+  on('POST /refresh', failed === 'refresh' ? unavailable : refresh, refresh);
+  await authStore.init();
+  expect(authStore.status).not.toBe('loading');
+  await Promise.all([authStore.ready(), authStore.ready()]);
+  expect(authStore.configKnown).toBe(true);
+  expect(authStore.isAuthenticated).toBe(true);
+  expect(seen.filter(r => r.route === 'GET /config')).toHaveLength(2);
 });

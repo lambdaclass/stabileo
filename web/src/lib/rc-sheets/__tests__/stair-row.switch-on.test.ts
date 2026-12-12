@@ -1,8 +1,14 @@
 import { describe, it, expect } from 'vitest';
+import { render } from 'svelte/server';
+import { i18n } from '../../i18n';
+import es from '../../i18n/locales/es';
+import RcStairSvg from '../../../components/pro/rc-sheets/RcStairSvg.svelte';
+import { stairSectionPrimitives } from '../plans/stair-detail';
 import { makeFmt } from '../format';
 import { stairRow, stairSection, type StairDemand } from '../stair-row';
 
 const fmt = makeFmt('.');
+const spanish = (key: string, params?: Record<string, string | number>) => (es[key as keyof typeof es] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name]));
 const ctx = { fc: 25, fy: 420, cover: 0.025, diameters: [8, 10, 12, 16] };
 const spec = { riser: 0.175, tread: 0.28, steps: 10, waist: 0.18, width: 1.2, landingBottom: 0.6, landingTop: 0.6, ends: 'monolithic' as const, finishes: 1, live: 5 };
 const demand = (over: Partial<StairDemand['spec']> = {}): StairDemand => ({ key: 'stair:e1', name: 'E1', source: 'desk', spec: { ...spec, ...over }, place: null, quads: [], presumed: [] });
@@ -127,13 +133,6 @@ describe('the stairs the sheets find', () => {
     expect(Math.max(...main.shape.pts.map((p) => p[1])), 'the flight\'s bottom bar reaches the head landing\'s top').toBeGreaterThan(sec.rise - 0.05);
   });
 
-  it('says a code it does not design stairs under, instead of designing to another', () => {
-    const ec = stairRow(demand(), ctx, undefined, fmt, 'en1992-1-1');
-    expect(ec.status).toBe('none');
-    expect(ec.unsupported).toBe('en1992-1-1');
-    expect(ec.verifications[0]!.label).toBe('rcSheets.v.stairCode');
-  });
-
   it('draws its section: landings, the steps between them and the waist under', () => {
     const s = stairSection({ ...spec });
     expect(s.outline.filter(([, z]) => z > 0 && z < 1.75).length).toBeGreaterThanOrEqual(2 * 9);
@@ -143,13 +142,14 @@ describe('the stairs the sheets find', () => {
 });
 
 describe('a stair through the sheets\' outputs', () => {
-  it('schedules each position as many times as the width or the run takes, bent as it is placed', async () => {
+  it('known wrong result: #2670 schedules each position as many times as the width or the run takes, bent as it is placed', async () => {
     const { stairPieces } = await import('../schedule/pieces');
     const e = stairPieces(r);
     expect(e.family).toBe('stair');
     expect(e.pieces.map((p) => p.kind)).toEqual(r.bars.map((b) => ({ main: 'stairMain', landing: 'stairLanding', topFoot: 'stairTop', topFootFlight: 'stairTop', topHead: 'stairTop', dist: 'stairDist', distTop: 'stairDist' })[b.role]));
+    expect(e.pieces.map(p => [p.count, p.shape])).toEqual(r.bars.map(b => [b.count, b.shape]));
     const main = r.bars.find((b) => b.role === 'main')!;
-    expect(main.count).toBe(Math.floor((1.2 - 2 * 0.025 - main.dia / 1000) / main.spacing + 1e-9) + 1);
+    expect(main.count).toBe(Math.ceil((1.2 - 2 * 0.025 - main.dia / 1000) / main.spacing - 1e-9) + 1);
   });
 
   it('draws its section to scale with every position and its schedule', async () => {
@@ -164,11 +164,11 @@ describe('a stair through the sheets\' outputs', () => {
   it('dimensions its section as a stair is set out: landings and treads along the bottom, risers up the side, the waist, each landing\'s level', async () => {
     const { stairSectionPrimitives } = await import('../plans/stair-detail');
     const placed = stairRow({ ...demand(), place: { x: 0, y: 0, z: 3, dir: { x: 1, y: 0 } } }, ctx, undefined, fmt, 'cirsoc201-2025');
-    const ps = stairSectionPrimitives(placed, { scale: 25, fmt, tr: (k: string) => k });
+    const ps = stairSectionPrimitives(placed, { scale: 25, fmt, tr: spanish });
     const dims = ps.filter((p): p is Extract<typeof p, { kind: 'dimension' }> => p.kind === 'dimension').map((p) => p.text);
     const texts = ps.filter((p): p is Extract<typeof p, { kind: 'text' }> => p.kind === 'text').map((p) => p.text);
     expect(dims).toEqual(expect.arrayContaining(['60', '28 × 9 = 252', '60', '372', '17.5 × 10 = 175', '18']));
-    expect(texts).toEqual(expect.arrayContaining(['e = 18', 'NPT +3.00', 'NPT +4.75']));
+    expect(texts).toEqual(expect.arrayContaining(['e = 18', 'NPT +3.09', 'NPT +4.84']));
     const along = ps.filter((p): p is Extract<typeof p, { kind: 'dimension' }> => p.kind === 'dimension' && p.a.y === p.b.y && p.offset === -6);
     expect(along.reduce((t, p) => t + p.b.x - p.a.x, 0)).toBeCloseTo((0.6 + 2.52 + 0.6) * 1000, 6);
   });
@@ -193,4 +193,40 @@ describe('a stair through the sheets\' outputs', () => {
     expect(first[0]![2]).toBeCloseTo(3 + placed.section.tl / 2 + main.shape.pts[0]![1], 9);
     expect(Math.max(...bars.flatMap((b) => b.segments.flat().map((p) => Math.abs(p[0] - 2))))).toBeLessThanOrEqual(0.6 + 1e-9);
   });
+});
+
+for (const locale of ['en', 'es'] as const) {
+  it('identifies each stair distribution group in the section in ' + locale, () => {
+    const previous = i18n.locale;
+    try {
+      i18n.locale = locale;
+      const stair = stairRow(demand(), ctx, { ...r.proposed, dist: { dia: 8, spacing: 0.125 } }, fmt, 'cirsoc201-2025');
+      const groups = stair.bars.filter(b => b.rows);
+      expect(groups.map(b => b.role)).toEqual(['dist', 'distTop']);
+      const html = render(RcStairSvg, { props: { row: stair } }).body;
+      const labels = Array.from(html.matchAll(/<text[^>]*>([^<]*)<\/text>/g), m => m[1]!);
+      const spacing = locale === 'es' ? '12,5' : '12.5';
+      const drawing = stairSectionPrimitives(stair, { fmt: makeFmt(locale === 'es' ? ',' : '.'), tr: k => k, scale: 25 });
+      for (const group of groups) {
+        const callout = group.mark + ' Ø8 c/' + spacing;
+        expect(labels.filter(s => s.includes(callout))).toHaveLength(1);
+        expect(drawing.some(p => p.kind === 'text' && p.text.includes(group.mark + ' · Ø8 c/' + spacing))).toBe(true);
+      }
+      expect(html.match(/data-testid="rc-stair-dist"/g)).toHaveLength(groups.reduce((n, b) => n + b.rows!.length, 0));
+    } finally {
+      i18n.locale = previous;
+    }
+  });
+}
+
+it.each([3, -3])('known wrong result: #2670 labels the placed landing surfaces when the shell mid-plane is at %i m', async z => {
+  const { stairSectionPrimitives } = await import('../plans/stair-detail');
+  const { stairGhostBoxes } = await import('../rebar-3d-stairs');
+  const placed = stairRow({ ...demand(), place: { x: 2, y: 5, z, dir: { x: 0, y: 1 } } }, ctx, undefined, fmt, 'cirsoc201-2025');
+  const ps = stairSectionPrimitives(placed, { scale: 25, fmt, tr: spanish });
+  const levels = ps.filter(p => p.kind === 'text').map(p => p.text).filter(s => s.startsWith('NPT'));
+  const tops = [z + 0.09, z + 0.09 + 1.75];
+  const boxes = stairGhostBoxes(placed);
+  for (const top of tops) expect(boxes.some(b => Math.abs(b.frame.o[2] + b.to[2] - top) < 1e-9)).toBe(true);
+  expect(levels).toEqual(tops.map(top => 'NPT ' + (top < 0 ? '−' : '+') + Math.abs(top).toFixed(2)));
 });

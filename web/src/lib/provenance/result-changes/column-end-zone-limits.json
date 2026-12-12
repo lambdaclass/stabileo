@@ -1,0 +1,39 @@
+{
+  "id": "column-end-zone-limits",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "projectColumnEndZones"
+    ]
+  },
+  "title": {
+    "en": "Column end-zone dimensions",
+    "es": "Dimensiones de las zonas extremas de columnas",
+    "pt": "Dimensões das zonas de extremidade dos pilares",
+    "de": "Abmessungen der Stützenendbereiche",
+    "fr": "Dimensions des zones d’extrémité des poteaux",
+    "tr": "Kolon uç bölgesi boyutları",
+    "hu": "Oszlopvégi zónák méretei",
+    "it": "Dimensioni della zona di estremità dei pilastri",
+    "zh": "柱端区尺寸"
+  },
+  "explanation": {
+    "en": "Regenerate columns with denser end ties. Rounding could shorten the required zone or increase the allowed spacing.",
+    "es": "Regenerá las columnas con estribos densificados. El redondeo podía acortar la zona o aumentar la separación permitida.",
+    "pt": "Recalcule os pilares com estribos mais próximos nas extremidades. O arredondamento podia encurtar a zona ou aumentar o espaçamento permitido.",
+    "de": "Stützen mit verdichteten Endbügeln neu bemessen. Rundung konnte den Endbereich verkürzen oder den zulässigen Abstand erhöhen.",
+    "fr": "Recalculez les poteaux à cadres resserrés aux extrémités. L’arrondi pouvait raccourcir la zone ou augmenter l’espacement admis.",
+    "tr": "Uç etriyeleri sıklaştırılmış kolonları yeniden hesaplayın. Yuvarlama, bölgeyi kısaltabiliyor veya izin verilen aralığı artırabiliyordu.",
+    "hu": "Számítsa újra a sűrített végkengyelezésű oszlopokat. A kerekítés rövidíthette a zónát vagy növelhette a megengedett kiosztást.",
+    "it": "Rigenerare i pilastri con staffe di estremità più fitte. L’arrotondamento poteva accorciare la zona richiesta o aumentare l’interasse ammesso.",
+    "zh": "重新生成柱端箍筋加密的柱。原舍入方式可能缩短加密区或增大允许间距。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-column-end-zone-limits.md",
+    "heading": "Column end-zone dimensions"
+  }
+}

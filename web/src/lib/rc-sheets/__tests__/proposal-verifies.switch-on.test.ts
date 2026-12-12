@@ -8,7 +8,7 @@ import { TS500_LINE } from '../ts500/line';
 import { CIRSOC_LINE } from '../beam-line';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
-import { barArea, faceBars, faceLayout, groupsArea, proposeBeamFace } from '../bars';
+import { minClearSpacing, barArea, faceBars, faceLayout, groupsArea, proposeBeamFace } from '../bars';
 import type { BeamAdopted, SheetCode } from '../types';
 
 const fmt = makeFmt('.');
@@ -47,9 +47,10 @@ describe('a combination\'s peak moment is carried by the bars where it acts', ()
       };
       const row = rulesFor(code).beamRow(d, ctx, cut, fmt);
       expect(row.combos.rows[0]!.ratio, code).toBeLessThan(1);
-      expect(row.verifications.find((v) => v.label === 'rcSheets.v.everyCombo')?.ok ?? true, code).toBe(true);
+      expect(row.verifications.find((v) => v.label === 'rcSheets.v.everyCombo')?.ok, code).toBe(true);
       const old = rulesFor(code).beamRow(demand({ combos: [{ ...k, xNeg: undefined }] }), ctx, cut, fmt);
       expect(old.combos.rows[0]!.ratio, code).toBeGreaterThan(1);
+      expect(old.verifications.find(v => v.label === 'rcSheets.v.everyCombo')?.ok, code).toBe(false);
     }
   });
 });
@@ -142,7 +143,6 @@ describe('the neutral axis limit without redistribution (5.5(4), δ = 1)', () =>
   });
 });
 
-/** The deflection lines a demand with no service loads fails on: these demands carry none, and `deflection.test.ts` covers them. */
 const NO_SERVICE = new Set(['rcSheets.v.deflectionNoService', 'rcSheets.ts500.u.deflectionNoService']);
 
 describe('a TS 500 slab proposal', () => {
@@ -158,6 +158,7 @@ describe('a TS 500 slab proposal', () => {
     for (let m = 4; m <= 58; m += 0.5) {
       const r = rules.slabRow(slab(m) as never, sctx, undefined, fmt);
       if (r.verifications.some((v) => !v.ok && !NO_SERVICE.has(v.label))) failing.push(m);
+      expect(r.verifications.filter((v) => !v.ok && NO_SERVICE.has(v.label)).map((v) => v.label)).toEqual(r.verifications.some((v) => !v.ok && NO_SERVICE.has(v.label)) ? ['rcSheets.ts500.u.deflectionNoService'] : []);
     }
     expect(failing).toEqual([]);
   });
@@ -166,8 +167,12 @@ describe('a TS 500 slab proposal', () => {
 const simple = (o: { b: number; h: number; mu: number; vu?: number; L?: number }): BeamDemand => ({
   key: 'beam:9:0', name: 'V9', length: o.L ?? 5, b: o.b, h: o.h,
   start: sec(0, 0, 0), span: sec((o.L ?? 5) / 2, o.mu, 0), end: sec(o.L ?? 5, 0, 0),
-  negAny: { value: 0 }, nNegAny: 0, vu: { value: o.vu ?? 60 }, nAtV: 0, tu: { value: 0 }, combos: [],
+  negAny: { value: 0 }, nNegAny: 0, vu: { value: o.vu ?? 60 }, nAtV: 0, tu: { value: 0 }, combos: [combo({ mSpan: o.mu, mPos: o.mu, xPos: (o.L ?? 5) / 2, v: o.vu ?? 60 })],
 });
+
+const withService = (code: SheetCode, d: BeamDemand, ms: number): BeamDemand => (code.includes('en1992')
+  ? { ...d, service: { dead: { k: 0, m: ms }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: '' } } } as BeamDemand
+  : d);
 
 describe('a beam that needs compression steel', () => {
   const c30 = { ...ctx, cover: 0.03 };
@@ -177,8 +182,9 @@ describe('a beam that needs compression steel', () => {
     expect(ts.verifications.find((v) => v.label === 'rcSheets.ts500.v.rhoMax')!.ok).toBe(false);
     for (const f of ['top', 'bottom'] as const) expect(new Set(faceBars(ts.proposed[f], 0.2, 0.03, ts.proposed.stirrups.dia).map((x) => x.row)).size).toBeLessThanOrEqual(2);
     for (const code of CODES.filter((x) => x !== 'ts500-2000')) {
-      const r = rulesFor(code).beamRow(simple({ b: 0.2, h: 0.3, mu: 90, L: 4.5 }), c30, undefined, fmt);
+      const r = rulesFor(code).beamRow(withService(code, simple({ b: 0.2, h: 0.3, mu: 90, L: 4.5 }), 90 / 1.35), c30, undefined, fmt);
       expect(r.verifications.filter((v) => !v.ok && !NO_SERVICE.has(v.label)).map((v) => v.label), code).toEqual([]);
+      expect(r.verifications.map((v) => v.label), code).not.toContain('rcSheets.v.deflectionRoofService');
       expect(r.flexure.every((f) => f.ductile), code).toBe(true);
       expect(groupsArea(r.proposed.top), code).toBeGreaterThan(2 * barArea(10));
       for (const f of ['top', 'bottom'] as const) expect(new Set(faceBars(r.proposed[f], 0.2, 0.03, r.proposed.stirrups.dia).map((x) => x.row)).size, `${code} ${f}`).toBeLessThanOrEqual(2);
@@ -229,4 +235,49 @@ describe('the FIUBA course\'s criteria in CIRSOC beams', () => {
     expect(bottom).toBeGreaterThanOrEqual(20);
     expect(Math.min(...r.proposed.top.map((g) => g.dia))).toBeGreaterThanOrEqual(Math.max(r.proposed.stirrups.dia, bottom / 2));
   });
+});
+
+it.each(CODES)('known wrong result: #2670 %s withholds both direct row verdicts for incomplete forces', code => {
+  const k = combo({ mStart: -90, mSpan: 60, mEnd: -130, mPos: 60, mNeg: 130, xPos: 2.8, xNeg: 6 });
+  const rules = rulesFor(code);
+  const col = { key: 'column:2:0', name: 'C', b: 0.4, h: 0.4, length: 3, lu: 3, psiTop: 1, psiBot: 1, cases: [{ combo: 'U', pu: 120, mxTop: 8, mxBot: 9, myTop: 4, myBot: 5, vx: 5, vy: 7 }] };
+  const cctx = { mat: ctx.mat, cover: ctx.cover, tieDia: 8, diameters: ctx.diameters };
+  const valid = [rules.beamRow(demand({ combos: [k] }), ctx, undefined, fmt), rules.columnRow(col, cctx, undefined, fmt)];
+  for (const row of valid) expect(row.verifications.some(v => v.label === 'rcSheets.v.forcesMissing' || v.label === 'rcSheets.v.noForceCombos')).toBe(false);
+  for (const absent of [false, true]) {
+    const missing = absent ? [] : ['U2', 'U7'];
+    const beam = rules.beamRow(demand({ combos: absent ? [] : [k], missing }), ctx, undefined, fmt);
+    const column = rules.columnRow({ ...col, cases: absent ? [] : col.cases, missing }, cctx, undefined, fmt);
+    for (const row of [beam, column]) {
+      expect(row.status).toBe('fail');
+      const reason = row.verifications.find(v => v.label === (absent ? 'rcSheets.v.noForceCombos' : 'rcSheets.v.forcesMissing'));
+      expect(reason?.ok).toBe(false);
+      if (!absent) expect(reason?.demand).toBe('U2, U7');
+    }
+  }
+});
+
+it('known wrong result: #2670 calculates sheet compression steel for the centroids of the reported cage', async () => {
+  const { cirsoc201Engine } = await import('../../engine/codes/argentina/cirsoc201-engine');
+  const c = { ...ctx, cover: 0.03 }, d = simple({ b: 0.2, h: 0.3, mu: 90 });
+  const design = rulesFor('cirsoc201-2025').beamRow;
+  const picked = design(d, c, undefined, fmt).proposed;
+  for (const cage of [picked, { ...picked, top: [{ count: 2, dia: 20 }] }]) {
+    const r = design(d, c, cage, fmt), sd = cage.stirrups.dia;
+    const dt = d.h - faceLayout(cage.bottom, d.b, c.cover, sd).centroidFromFace, dc = faceLayout(cage.top, d.b, c.cover, sd).centroidFromFace;
+    const raw = cirsoc201Engine('designBeam')(Float64Array.of(2025, 25e6, 420e6, 0, d.b, d.h, dt, dc, 0, 0, 0, 90000, 0, 1, 0));
+    expect(raw[0]).toBe(1);
+    expect(r.req.compression?.top).toBeCloseTo(raw[2]! * 1e4 * 1.3, 8);
+  }
+});
+
+it('known wrong result: #2670 places mixed face bars at the clear-width limit', () => {
+  const groups = [{count: 2, dia: 25}, {count: 1, dia: 20}];
+  const gap = minClearSpacing(25);
+  const width = 0.070 + 2 * gap + 2 * (0.030 + 0.008);
+  for (const [offset, rows] of [[-0.0001, 2], [0, 1], [0.0001, 1]] as const) {
+    const placed = faceBars(groups, width + offset, 0.030, 8);
+    expect(new Set(placed.map(bar => bar.row)).size).toBe(rows);
+    expect(faceLayout(groups, width + offset, 0.030, 8).fits).toBe(true);
+  }
 });

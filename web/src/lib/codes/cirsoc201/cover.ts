@@ -9,6 +9,10 @@ export type CoverElement = 'beam' | 'column' | 'slab' | 'wall' | 'footing';
 /** Not exposed to weather nor in contact with the ground; in vertical contact with the ground or exposed to weather; cast against the ground. */
 export type CoverExposure = 'interior' | 'exterior' | 'ground';
 
+export function foundationBaseCover(element: CoverElement, exposure: CoverExposure): boolean {
+  return exposure === 'ground' || element === 'footing';
+}
+
 export interface CoverCase {
   element: CoverElement;
   exposure: CoverExposure;
@@ -33,7 +37,7 @@ export const mainBarCoverMm = (dbMm: number, control = true): number => (control
 export function specifiedCoverMm(c: CoverCase): number {
   const control = c.control ?? true;
   const add = control ? 0 : 5, dbAdd = control ? 5 : 10;
-  if (c.element === 'footing') return 55 + add;
+  if (foundationBaseCover(c.element, c.exposure)) return 55 + add;
   if (c.exposure !== 'interior') return (c.dbMm > 16 ? 40 : 35) + add;
   if (c.element === 'slab' || c.element === 'wall') return c.dbMm > 32 ? c.dbMm + dbAdd : Math.max(25 + add, c.dbMm + dbAdd);
   const st = c.stirrupMm ?? 0;

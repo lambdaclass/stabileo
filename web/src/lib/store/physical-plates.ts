@@ -1,4 +1,8 @@
-import { arcEdgeBetween as modelArcEdgeBetween, physicalPlateProblems, plateMeshGeometry, type PlateStatus } from '../model/physical/plate-analysis';
+import { physicalFootprintGrid } from '../model/building/physical-footprint-grid';
+import { cellPressureDefinitions, hasLocalCellProperties, pressureFollowsMesh } from '../model/physical/mesh-cell-fields';
+import { scenarioSurfaceIntentOf } from '../engine/accounting-source';
+import { unifiedPlates } from '../features';
+import { arcEdgeBetween as modelArcEdgeBetween, physicalPlateProblems, plateMeshGeometry, plateMeshInventoryHolds, detachedShells, wallEdges, withPlateIndex, type PlateStatus } from '../model/physical/plate-analysis';
 import { plateRemeshMessage, wallSlabRefusal } from '../engine/plate-analysis-refusal';
 /**
  * Physical plates in the model (`model/physical/plate.ts`): made from an outline, meshed on demand
@@ -21,12 +25,12 @@ import { plateRemeshMessage, wallSlabRefusal } from '../engine/plate-analysis-re
  * follow every mesh; a load put by hand on one shell of the mesh cannot, and is reported.
  */
 import { modelStore } from './model.svelte';
-import { applyPlacement } from './placement';
+import { sheetPlacement } from './sheet-placement';
 import { uiStore } from './ui.svelte';
 import { physicalDataOf, type PhysicalData } from '../model/physical';
 import { levelAt } from '../model/physical/recognize';
 import {
-  DEFAULT_PLATE_MESH, externalFeatures, gridOfSpec, memberChains, meshQuality, onOutline, plateGeometry, plateKindOf, plateLoops, plateMeshInput, plateProblem,
+  DEFAULT_PLATE_MESH, externalFeatures, gridOfSpec, memberChains, meshQuality, mitc4Distorted, onOutline, plateGeometry, plateKindOf, plateLoops, plateMeshInput, plateProblem,
   PLATE_FOOTPRINTS, plateSignature, plateSurfaceOf, type MeshQuality, type PlateMeshSpec, type PlateProblem, type PlateSurface,
 } from '../model/physical/plate';
 import { cross, type Vec3 } from '../model/edit/affine';
@@ -39,16 +43,18 @@ import { applyMesh, applyPlacedMesh, placeMesh, regionOccupied, validCells, type
 import { weldTolerance } from '../model/weld-tolerance';
 import { mergeCollinear } from '../model/edit/merge-collinear';
 import { addFloorLoadDef, syncDefinedLoads } from './defined-loads';
-import { constraintNodes } from '../engine/steel/unbraced-length';
+import { plateNodeReferences, retainedPlateNodes } from './plate-node-references';
 import { meshBeforeAnalysis } from './mesh-policy.svelte';
 import { endMeshProgress, meshProgress, nextFrame, setMeshProgress } from './mesh-progress.svelte';
 import { historyStore } from './history.svelte';
 export { meshBeforeAnalysis };
 import { expandDefinition, type DefinitionModel, type Expansion, type FloorLoadDef } from '../model/loads/floor-definitions';
-import { columnFootprintsAt, footprintGrid, outsideFootprints, tieFootprints, untieNodes, type ColumnFootprint, type FootprintCells } from '../model/building/column-footprints';
+import { columnFootprintsAt, footprintGrid, outsideFootprints, tieFootprints, releaseFootprintLinks, type ColumnFootprint, type FootprintCells } from '../model/building/column-footprints';
 import { designData } from './design-data';
-import { tributaryAreas } from '../engine/foundation-springs';
+import { agreesWithPlateSpring, inconsistentPlateSprings, plateSpringRequirements, springSupport } from '../model/physical/plate-springs';
+import { t, tp } from '../i18n';
 import type { ModelGroup, SupportType, SurfaceLoad3D } from './model.svelte';
+import type { LoadTargetIndex } from '../model/loads/load-target-index';
 
 export type { PlateStatus };
 
@@ -81,10 +87,25 @@ export function plateOfShell(key: string): number | null {
   return null;
 }
 
+/** The physical element other than a plate (a stair, a ramp, a wall) whose mesh holds the shell `key`. */
+export function physicalOfShell(key: string): number | null {
+  const kind = key[0] === 'q' ? 'quads' : key[0] === 'p' ? 'plates' : null;
+  const id = Number(key.slice(1));
+  if (!kind || !Number.isFinite(id)) return null;
+  for (const g of modelStore.model.groups.values()) if (physicalDataOf(g) && !plateSurfaceOf(g) && g.members[kind]?.includes(id)) return g.id;
+  return null;
+}
+
 /** The selection keys of a plate's shells. */
 export function plateShellKeys(id: number): string[] {
   const g = modelStore.model.groups.get(id);
-  return [...(g?.members.quads ?? []).map((q) => `q${q}`), ...(g?.members.plates ?? []).map((p) => `p${p}`)];
+  if (!g) return [];
+  const { quads, plates } = shellIdsOf(g);
+  return [...quads.map((q) => `q${q}`), ...plates.map((p) => `p${p}`)];
+}
+
+export function shellIdsOf(g: ModelGroup): { quads: number[]; plates: number[] } {
+  return { quads: [...new Set(g.members.quads ?? [])], plates: [...new Set(g.members.plates ?? [])] };
 }
 uiStore.setPlateShellResolver(plateShellKeys);
 
@@ -102,7 +123,7 @@ export const arcEdgeBetween = (a: number, b: number) => modelArcEdgeBetween(mode
  * shells on its outline are points the mesh passes through, so neighbouring meshes meet node to
  * node.
  */
-let sharedMemo: { key: unknown[]; owned: Set<number>; shellNodes: Map<number, number>; chains: Array<[number, number]> } | null = null;
+let sharedMemo: { key: unknown[]; owned: Set<number>; shellNodes: Map<number, number>; chains: Array<[number, number]>; walls: Array<[number, number]>; detached: Set<string> } | null = null;
 
 /** What every plate's features read from the whole model, computed once per state of it. */
 function sharedFeatures() {
@@ -112,9 +133,11 @@ function sharedFeatures() {
   if (sharedMemo && sharedMemo.key.every((k, i) => k === key[i])) return sharedMemo;
   const owned = new Set<number>();
   for (const g of m.groups.values()) if (plateSurfaceOf(g)) for (const n of plateLoops(g).owned) owned.add(n);
+  const detached = detachedShells(m);
   const shellNodes = new Map<number, number>();
-  for (const sh of [...modelStore.quads.values(), ...modelStore.plates.values()]) for (const n of sh.nodes) shellNodes.set(n, (shellNodes.get(n) ?? 0) + 1);
-  sharedMemo = { key, owned, shellNodes, chains: memberChains(plateModel(), owned) };
+  for (const sh of modelStore.quads.values()) if (!detached.has(`q${sh.id}`)) for (const n of sh.nodes) shellNodes.set(n, (shellNodes.get(n) ?? 0) + 1);
+  for (const sh of modelStore.plates.values()) if (!detached.has(`p${sh.id}`)) for (const n of sh.nodes) shellNodes.set(n, (shellNodes.get(n) ?? 0) + 1);
+  sharedMemo = { key, owned, shellNodes, chains: memberChains(plateModel(), owned), walls: wallEdges({ nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates }, detached), detached };
   return sharedMemo;
 }
 
@@ -125,21 +148,22 @@ function featuresOf(
   if (!geo) return null;
   const loops = plateLoops(e.group);
   const mine = new Set(loops.owned);
-  const { owned, shellNodes, chains } = sharedFeatures();
+  const { owned, shellNodes, chains, walls } = sharedFeatures();
   const inMine = new Map<number, number>();
-  for (const q of e.group.members.quads ?? []) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
-  for (const p of e.group.members.plates ?? []) for (const n of modelStore.plates.get(p)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
+  const ids = shellIdsOf(e.group);
+  for (const q of ids.quads) for (const n of modelStore.quads.get(q)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
+  for (const p of ids.plates) for (const n of modelStore.plates.get(p)?.nodes ?? []) inMine.set(n, (inMine.get(n) ?? 0) + 1);
   const neighbours = new Set<number>();
   for (const [n, c] of shellNodes) if (c > (replaced?.get(n) ?? inMine.get(n) ?? 0)) neighbours.add(n);
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
   const at = (n: number): Vec3 | null => { const p = modelStore.nodes.get(n); return p ? [p.x, p.y, p.z ?? 0] : null; };
-  return { geo, features: externalFeatures(plateModel(), geo, owned, loopNodes, { mine, neighbours, chains }), neighbourAt: (n: number) => (neighbours.has(n) ? at(n) : null), neighbours };
+  return { geo, features: externalFeatures(plateModel(), geo, owned, loopNodes, { mine, neighbours, chains, walls }), neighbourAt: (n: number) => (neighbours.has(n) ? at(n) : null), neighbours };
 }
 
 /** A plate's mesh settings as meshed: a waffle slab no coarser than its rib spacing, so each rib has its row of elements. */
 function specOf(e: PlateEntry, override?: Partial<PlateMeshSpec>): PlateMeshSpec {
   const spec = { ...e.surface.mesh, ...(override ?? {}) };
-  const rib = e.physical.typology === 'waffle' ? designData().specialFloors?.systems?.[`S${e.id}`]?.ribbed : undefined;
+  const rib = unifiedPlates() && e.physical.typology === 'waffle' ? designData().specialFloors?.systems?.[`S${e.id}`]?.ribbed : undefined;
   return rib ? { ...spec, size: Math.min(spec.size, rib.spacingX, rib.spacingY ?? rib.spacingX) } : spec;
 }
 
@@ -149,6 +173,7 @@ function specOf(e: PlateEntry, override?: Partial<PlateMeshSpec>): PlateMeshSpec
  * anything else, which meshes as it always did.
  */
 function footprintsOf(e: PlateEntry, geo: NonNullable<ReturnType<typeof plateGeometry>>): { corners: Array<{ x: number; y: number; z: number }>; columns: ColumnFootprint[]; z: number } | null {
+  if (!unifiedPlates()) return null;
   if (e.physical.kind !== 'slab' || geo.holes.length || geo.outer.length !== 4 || Math.abs(geo.frame.n[2]) < 1 - 1e-6) return null;
   const corners = geo.outer.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
   const z = corners[0]!.z;
@@ -167,7 +192,8 @@ function tartanOf(ids: Iterable<number>, specs: ReadonlyMap<number, PlateMeshSpe
   const forced = new Map<number, [number[], number[], number[]]>();
   for (const id of ids) {
     const e = plateEntry(id), spec = specs.get(id);
-    const f = e && spec ? featuresOf(e, replaced) : null;
+    if (!spec || (!unifiedPlates() && !gridOfSpec(spec))) continue;
+    const f = e ? featuresOf(e, replaced) : null;
     if (!e || !spec || !f) continue;
     const n = f.geo.frame.n, size = spec.size;
     const lists = forced.get(size) ?? [[], [], []];
@@ -225,18 +251,28 @@ const storedKey = (m: { signature: string; footprints?: string }) => m.signature
  */
 /** Take a plate's shells as its current mesh. `original`: they came with the model, no mesher made them (kept when the plate already had a mesh). */
 export function adoptCurrentMesh(id: number, opts: { original?: boolean } = {}): void {
-  const e = plateEntry(id);
-  const f = e ? featuresOf(e) : null;
-  if (!e || !f) return;
-  const cells: number[][] = [], index = new Map<number, number>(), points: Vec3[] = [];
-  const at = (n: number) => { let k = index.get(n); if (k === undefined) { const p = modelStore.nodes.get(n)!; k = points.push([p.x, p.y, p.z ?? 0]) - 1; index.set(n, k); } return k; };
-  for (const q of e.group.members.quads ?? []) { const sh = modelStore.quads.get(q); if (sh) cells.push(sh.nodes.map(at)); }
-  for (const q of e.group.members.plates ?? []) { const sh = modelStore.plates.get(q); if (sh) cells.push(sh.nodes.map(at)); }
-  if (!cells.length) return;
-  writeSurface(id, (s) => {
-    const original = s.meshed ? s.meshed.original : opts.original;
-    return { ...s, meshed: { ...withoutFootprints(s.meshed), ...meshedKey(signatureOf(e, f, specOf(e))), cells: cells.length, quality: meshQuality({ points, cells }), ...(original ? { original: true } : {}) } };
+  adoptCurrentMeshes([id], opts);
+}
+
+/** The same for several plates: every one read before any is written, since each write starts the model's shared reading over. */
+export function adoptCurrentMeshes(plates: readonly number[], opts: { original?: boolean } = {}): void {
+  const reads = plates.flatMap((id) => {
+    const e = plateEntry(id);
+    const f = e ? featuresOf(e) : null;
+    if (!e || !f) return [];
+    const cells: number[][] = [], index = new Map<number, number>(), points: Vec3[] = [];
+    const at = (n: number) => { let k = index.get(n); if (k === undefined) { const p = modelStore.nodes.get(n)!; k = points.push([p.x, p.y, p.z ?? 0]) - 1; index.set(n, k); } return k; };
+    const ids = shellIdsOf(e.group);
+    for (const q of ids.quads) { const sh = modelStore.quads.get(q); if (sh) cells.push(sh.nodes.map(at)); }
+    for (const q of ids.plates) { const sh = modelStore.plates.get(q); if (sh) cells.push(sh.nodes.map(at)); }
+    return cells.length ? [{ id, key: meshedKey(signatureOf(e, f, specOf(e))), cells: cells.length, quality: meshQuality({ points, cells }) }] : [];
   });
+  for (const r of reads) {
+    writeSurface(r.id, (s) => {
+      const original = s.meshed ? s.meshed.original : opts.original;
+      return { ...s, meshed: { ...withoutFootprints(s.meshed), ...r.key, cells: r.cells, quality: r.quality, ...(original ? { original: true } : {}) } };
+    });
+  }
 }
 
 /** The type of a node's support when it is a plain one (a type and nothing else). */
@@ -282,12 +318,13 @@ export function holdPlateSides(id: number, sides: ReadonlyArray<readonly [number
   const fresh = sides.map(([from, to]) => ({ from, to, type }))
     .filter((x) => !have.some((h) => (h.from === x.from && h.to === x.to) || (h.from === x.to && h.to === x.from)));
   if (!fresh.length) return 0;
-  const outer = plateLoops(e.group).outer;
+  const outer = new Set(plateLoops(e.group).outer);
   let added = 0;
   modelStore.batch(() => {
-    const ends = supportSides(fresh, outer);
-    const onMesh = supportSides(fresh, [...new Set(plateShellKeys(id).flatMap(shellNodes))]);
-    added = ends.length + onMesh.length;
+    const nodes = new Set([...plateShellKeys(id).flatMap(shellNodes), ...outer]);
+    const supports = supportSides(fresh, [...nodes]);
+    const onMesh = supports.filter(support => !outer.has(support.nodeId));
+    added = supports.length;
     writeSurface(id, (s) => ({
       ...s, edgeSupports: [...have, ...fresh],
       ...(s.meshed && onMesh.length ? { meshed: {
@@ -322,8 +359,9 @@ export function plateStatus(id: number): PlateStatus {
   if (!e) s = 'invalid';
   else {
     const f = featuresOf(e);
-    const shells = (e.group.members.quads?.length ?? 0) + (e.group.members.plates?.length ?? 0);
-    if (!f) s = 'invalid';
+    const ids = shellIdsOf(e.group);
+    const shells = ids.quads.length + ids.plates.length;
+    if (!f || !plateMeshInventoryHolds(modelStore.model, e.group)) s = 'invalid';
     else if (!e.surface.meshed || shells === 0) s = 'unmeshed';
     else s = signatureOf(e, f, specOf(e)) === storedKey(e.surface.meshed) && (e.surface.meshed.original || !meshHangsNeighbours(e, f)) ? 'current' : 'stale';
   }
@@ -337,23 +375,39 @@ export function platesNeedingMesh(opts: { coarse?: boolean } = {}): number[] {
   return physicalPlates().filter((p) => { const s = plateStatus(p.id); return s === 'unmeshed' || s === 'stale' || (coarse && s === 'current' && coarseAsModelled(p)); }).map((p) => p.id);
 }
 
-let coarseMemo: { version: number; groups: unknown; loads: unknown; map: Map<number, boolean> } | null = null;
+export function plateMeshSummary(): { total: number; pending: number[]; ids: number[] } {
+  void modelStore.modelVersion; void modelStore.model.groups;
+  const ids = physicalPlates().map((p) => p.id);
+  return { total: ids.length, pending: platesNeedingMesh(), ids };
+}
+
+/** Whether a support or a nodal load sits on a node inside the plate's own mesh, which a new mesh would leave behind. */
+function pinnedInsideMesh(e: PlateEntry): boolean {
+  const inside = new Set(plateLoops(e.group).owned);
+  if (!inside.size) return false;
+  for (const sp of modelStore.supports.values()) if (inside.has(sp.nodeId)) return true;
+  for (const l of modelStore.loads) if ((l.type === 'nodal3d' || l.type === 'nodal') && inside.has((l.data as { nodeId: number }).nodeId)) return true;
+  return false;
+}
+
+let coarseMemo: { version: number; groups: unknown; loads: unknown; supports: unknown; map: Map<number, boolean> } | null = null;
 /**
  * Shells that came with the model and are coarser than the plate's mesh size, such as one shell
  * for a whole bay: no mesher's mesh, and what "mesh before analysis" meshes. A fine mesh that came
  * with the model is kept, and so are shells carrying loads put on them by hand, which a new mesh would drop.
  */
 export function coarseAsModelled(e: PlateEntry): boolean {
-  if (!e.surface.meshed?.original) return false;
-  if (!coarseMemo || coarseMemo.version !== modelStore.modelVersion || coarseMemo.groups !== modelStore.model.groups || coarseMemo.loads !== modelStore.loads) {
-    coarseMemo = { version: modelStore.modelVersion, groups: modelStore.model.groups, loads: modelStore.loads, map: new Map() };
+  if (!unifiedPlates() || !e.surface.meshed?.original) return false;
+  if (!coarseMemo || coarseMemo.version !== modelStore.modelVersion || coarseMemo.groups !== modelStore.model.groups || coarseMemo.loads !== modelStore.loads || coarseMemo.supports !== modelStore.supports) {
+    coarseMemo = { version: modelStore.modelVersion, groups: modelStore.model.groups, loads: modelStore.loads, supports: modelStore.supports, map: new Map() };
   }
   const hit = coarseMemo.map.get(e.id);
   if (hit !== undefined) return hit;
   const limit = 1.5 * specOf(e).size;
   let coarse = false;
-  if (localLoadsOn(e) > 0) { coarseMemo.map.set(e.id, false); return false; }
-  const shells = [...(e.group.members.quads ?? []).map((q) => modelStore.quads.get(q)?.nodes), ...(e.group.members.plates ?? []).map((q) => modelStore.plates.get(q)?.nodes)];
+  if (localLoadsOn(e) > 0 || pinnedInsideMesh(e)) { coarseMemo.map.set(e.id, false); return false; }
+  const ids = shellIdsOf(e.group);
+  const shells = [...ids.quads.map((q) => modelStore.quads.get(q)?.nodes), ...ids.plates.map((q) => modelStore.plates.get(q)?.nodes)];
   for (const ns of shells) {
     if (!ns || coarse) break;
     for (let i = 0; i < ns.length && !coarse; i++) {
@@ -395,10 +449,13 @@ function withMemberArcs(outline: number[], arcMids: number[]): { outline: number
 
 /** Names for new plates, L for a slab and M for a wall, each the next number no group of the model has. */
 export function plateNamer(): (kind: string) => string {
-  const used = new Set([...modelStore.model.groups.values()].map((g) => g.name));
+  const unified = unifiedPlates();
+  const groups = unified ? [...modelStore.model.groups.values()] : physicalPlates();
+  const used = new Set(groups.map(group => group.name));
+  const first = unified ? 1 : groups.length + 1;
   return (kind) => {
-    const prefix = kind === 'wall' ? 'M' : 'L';
-    let n = 1;
+    const prefix = unified ? (kind === 'wall' ? 'M' : 'L') : 'P';
+    let n = first;
     while (used.has(`${prefix}${n}`)) n++;
     used.add(`${prefix}${n}`);
     return `${prefix}${n}`;
@@ -407,8 +464,8 @@ export function plateNamer(): (kind: string) => string {
 
 /** The levels a plate's nodes span, as the physical elements read them. */
 export function plateLevels(nodes: readonly number[]): { levelFrom?: string; levelTo?: string } {
+  if (!unifiedPlates() || !nodes.length) return {};
   const zs = nodes.map((n) => modelStore.nodes.get(n)?.z ?? 0);
-  if (!zs.length) return {};
   const levels = modelStore.grid?.levels ?? [];
   return { levelFrom: levelAt(Math.min(...zs), levels), levelTo: levelAt(Math.max(...zs), levels) };
 }
@@ -421,7 +478,7 @@ export function createPlate(p: NewPlate): { id: number } | { problem: PlateProbl
   if (problem) return { problem };
   p = { ...p, outline: arcs.outline };
   const mids = [...arcs.arcMids, ...(p.holeArcMids ?? []).map((i) => p.outline.length + i)];
-  const surface: PlateSurface = { loops: [p.outline.length, ...holes.map((h) => h.length)], materialId: p.materialId, thickness: p.thickness, mesh: { ...(p.mesh ?? DEFAULT_PLATE_MESH) }, edgeSupports: [], ...(mids.length ? { arcMids: mids } : {}) };
+  const surface: PlateSurface = { loops: [p.outline.length, ...holes.map((h) => h.length)], materialId: p.materialId, thickness: p.thickness, mesh: { ...(p.mesh ?? DEFAULT_PLATE_MESH) }, ...(unifiedPlates() ? { edgeSupports: [] } : {}), ...(mids.length ? { arcMids: mids } : {}) };
   const temp = { id: 0, members: { nodes: [...p.outline, ...holes.flat()] }, data: { surface } };
   const geo = plateGeometry(plateModel(), temp)!;
   const kind = plateKindOf(geo);
@@ -453,6 +510,85 @@ export function createCircularPlate(o: { center: Vec3; radius: number; hole?: { 
   return out;
 }
 
+/** The offset that puts a plate's `face` on its nodes, for a thickness. */
+const faceOffset = (face: PlateSurface['face'], thickness: number, rise = 0) =>
+  face ? { frame: 'global' as const, x: 0, y: 0, z: rise + (face === 'top' ? -1 : 1) * thickness / 2 } : undefined;
+
+/** How far up a plate's middle surface lies from its nodes, m: where its shells will be once meshed. */
+export function plateFaceShift(surface: PlateSurface): number {
+  return faceOffset(surface.face, surface.thickness, surface.rise)?.z ?? 0;
+}
+
+/** Every shell of a plate offset so its face lies on its nodes, by its own thickness, unless the shell was offset by hand. */
+function seatPlateFace(quads: readonly number[], plates: readonly number[], surface: PlateSurface, force = false): void {
+  const face = surface.face;
+  if (!face) return;
+  modelStore.bulkShells(() => {
+    for (const q of quads) {
+      const shell = modelStore.quads.get(q);
+      if (shell && (force || !shell.offset || isFaceOffset(shell.offset, surface, shell.thickness))) modelStore.setShellOffset('quad', q, faceOffset(face, shell.thickness ?? surface.thickness, surface.rise)!);
+    }
+    for (const q of plates) {
+      const shell = modelStore.plates.get(q);
+      if (shell && (force || !shell.offset || isFaceOffset(shell.offset, surface, shell.thickness))) modelStore.setShellOffset('plate', q, faceOffset(face, shell.thickness ?? surface.thickness, surface.rise)!);
+    }
+  });
+}
+
+/** Whether a shell's offset is the one its plate's face gives it (for any of the plate's thicknesses), not one set by hand. */
+function isFaceOffset(off: { x?: number; y?: number; z?: number } | undefined, surface: PlateSurface, thickness?: number): boolean {
+  if (!off || !surface.face) return false;
+  if (Math.abs(off.x ?? 0) > 1e-9 || Math.abs(off.y ?? 0) > 1e-9) return false;
+  const ts = [thickness, surface.thickness, ...(surface.zones ?? []).map((z) => z.thickness)].filter((t): t is number => t !== undefined);
+  return ts.some((t) => Math.abs((off.z ?? 0) - faceOffset(surface.face, t, surface.rise)!.z) < 1e-9);
+}
+
+/** The shells of a plate inside one of its zones take the zone's thickness; the others the plate's. */
+function applyThicknessZones(quads: readonly number[], plates: readonly number[], surface: PlateSurface, zonesOnly = false): void {
+  const zones = surface.zones ?? [];
+  const inZone = (nodes: readonly number[]) => {
+    const pts = nodes.map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n);
+    if (!pts.length) return undefined;
+    const c = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
+    return zones.find((z) => pointInRing(c, z.outline));
+  };
+  modelStore.bulkShells(() => {
+    for (const q of quads) { const shell = modelStore.quads.get(q); if (shell) { const z = inZone(shell.nodes); if (!z && zonesOnly) continue; const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updateQuad(q, { thickness: t }); } }
+    for (const q of plates) { const shell = modelStore.plates.get(q); if (shell) { const z = inZone(shell.nodes); if (!z && zonesOnly) continue; const t = z?.thickness ?? surface.thickness; if (shell.thickness !== t) modelStore.updatePlate(q, { thickness: t }); } }
+  });
+}
+
+function pointInRing(p: { x: number; y: number }, ring: ReadonlyArray<[number, number]>): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]!, [xj, yj] = ring[j]!;
+    if ((yi > p.y) !== (yj > p.y) && p.x < ((xj - xi) * (p.y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Give a plate its zones of another thickness, on its definition and on the shells it has now; one undo step. */
+export function setPlateZones(id: number, zones: PlateSurface['zones']): void {
+  const e = plateEntry(id);
+  if (!e) return;
+  modelStore.batch(() => {
+    writeSurface(id, (s) => { const { zones: _z, ...rest } = s; void _z; return zones && zones.length ? { ...rest, zones } : rest; });
+    const next = plateEntry(id)!;
+    applyThicknessZones(next.group.members.quads ?? [], next.group.members.plates ?? [], next.surface);
+    seatPlateFace(next.group.members.quads ?? [], next.group.members.plates ?? [], next.surface, true);
+  });
+}
+
+/** Raise or lower a slab off its level (its nodes stay; its face goes up), on its definition and its shells; one undo step. */
+export function setPlateRise(id: number, rise: number): void {
+  const e = plateEntry(id);
+  if (!e || !Number.isFinite(rise)) return;
+  modelStore.batch(() => {
+    writeSurface(id, (s) => { const { rise: _r, ...rest } = s; void _r; return Math.abs(rise) > 1e-9 ? { ...rest, rise } : rest; });
+    if (e.surface.face) seatPlateFace(e.group.members.quads ?? [], e.group.members.plates ?? [], { ...e.surface, rise }, true);
+  });
+}
+
 /** Change a plate's material or thickness, on its definition and its shells; one undo step. */
 export function setPlateProperties(id: number, props: { materialId?: number; thickness?: number }): void {
   const e = plateEntry(id);
@@ -461,8 +597,12 @@ export function setPlateProperties(id: number, props: { materialId?: number; thi
   if (props.materialId !== undefined && !modelStore.materials.has(props.materialId)) return;
   modelStore.batch(() => {
     writeSurface(id, (s) => ({ ...s, ...props }));
-    for (const q of e.group.members.quads ?? []) modelStore.updateQuad(q, props);
-    for (const q of e.group.members.plates ?? []) modelStore.updatePlate(q, props);
+    const ids = shellIdsOf(e.group);
+    for (const q of ids.quads) modelStore.updateQuad(q, props);
+    for (const q of ids.plates) modelStore.updatePlate(q, props);
+    const surface = { ...e.surface, ...props };
+    if (props.thickness !== undefined && surface.zones?.length) applyThicknessZones(ids.quads, ids.plates, surface);
+    if (props.thickness !== undefined && e.surface.face) seatPlateFace(ids.quads, ids.plates, surface, true);
   });
 }
 
@@ -492,8 +632,8 @@ export function setPlateOffset(id: number, offset: import('../model/element-3d-m
   if (!e) return;
   modelStore.batch(() => {
     writeSurface(id, (s) => { const { offset: _old, ...rest } = s; return offset ? { ...rest, offset: { ...offset } } : rest; });
-    for (const q of e.group.members.quads ?? []) modelStore.setShellOffset('quad', q, offset);
-    for (const q of e.group.members.plates ?? []) modelStore.setShellOffset('plate', q, offset);
+    for (const q of shellIdsOf(e.group).quads) modelStore.setShellOffset('quad', q, offset);
+    for (const q of shellIdsOf(e.group).plates) modelStore.setShellOffset('plate', q, offset);
   });
 }
 
@@ -510,6 +650,21 @@ export function setPlateHoles(id: number, holes: number[][]): PlateProblem | nul
   // The outline's curved sides stay; a hole is straight-sided when replaced this way.
   const outerArcs = (e.surface.arcMids ?? []).filter((k) => k < loops.outer.length);
   return setPlateLoops(id, loops.outer, holes, outerArcs);
+}
+
+function retainedArcIndices(e: PlateEntry, loops: number[][], newPoint?: number | null): number[] {
+  const controls = new Set((e.surface.arcMids ?? []).map(index => e.group.members.nodes?.[index]));
+  if (newPoint != null) controls.add(newPoint);
+  return loops.flat().flatMap((node, index) => controls.has(node) ? [index] : []);
+}
+
+export function editPlateHole(id: number, edit: { append: number[] } | { remove: number }): PlateProblem | null {
+  const e = plateEntry(id);
+  if (!e) return 'needNodes';
+  const { outer, holes } = plateLoops(e.group);
+  if ('remove' in edit && !holes[edit.remove]) return 'needNodes';
+  const updated = 'append' in edit ? [...holes, edit.append] : holes.filter((_, i) => i !== edit.remove);
+  return setPlateLoops(id, outer, updated, retainedArcIndices(e, [outer, ...updated]));
 }
 
 /**
@@ -548,19 +703,18 @@ export function setPlateSideArc(id: number, side: number, mid: number | null): P
   if (at === undefined) return 'needNodes';
   const next = (at + 1) % loops.outer.length;
   const outer = [...loops.outer];
-  let arcList = [...mids];
   let corner = at;
   if (mids.has(next)) {
     outer.splice(next, 1);
-    arcList = arcList.filter((k) => k !== next).map((k) => (k > next ? k - 1 : k));
     if (next < corner) corner--;
   }
-  if (mid !== null) { const pos = corner + 1; outer.splice(pos, 0, mid); arcList = arcList.map((k) => (k >= pos ? k + 1 : k)); arcList.push(pos); }
+  if (mid !== null) outer.splice(corner + 1, 0, mid);
+  const arcList = retainedArcIndices(e, [outer, ...loops.holes], mid);
   const problem = plateProblem(plateModel(), outer, loops.holes, arcList);
   if (problem) return problem;
   modelStore.batch(() => {
     modelStore.setGroupMembers(id, { ...e.group.members, nodes: [...outer, ...loops.holes.flat(), ...loops.owned] });
-    writeSurface(id, (s) => ({ ...s, loops: [outer.length, ...loops.holes.map((h) => h.length)], ...(arcList.length ? { arcMids: arcList.sort((x, y) => x - y) } : { arcMids: undefined }) }));
+    writeSurface(id, (s) => ({ ...s, loops: [outer.length, ...loops.holes.map((h) => h.length)], ...(arcList.length ? { arcMids: arcList } : { arcMids: undefined }) }));
   });
   return null;
 }
@@ -643,44 +797,40 @@ export interface PlateMeshPlan {
   footprints?: { columns: ColumnFootprint[]; z: number };
 }
 
-/** Every node something holds; `except` a plate whose own outline and mesh do not count. */
-const held = (except?: number): Set<number> => {
-  const s = new Set<number>();
-  for (const e of modelStore.elements.values()) { s.add(e.nodeI); s.add(e.nodeJ); }
-  for (const q of modelStore.quads.values()) q.nodes.forEach((n) => s.add(n));
-  for (const p of modelStore.plates.values()) p.nodes.forEach((n) => s.add(n));
-  for (const sp of modelStore.supports.values()) s.add(sp.nodeId);
-  for (const l of modelStore.loads) if ('nodeId' in l.data) s.add((l.data as { nodeId: number }).nodeId);
-  for (const n of constraintNodes(modelStore.model.constraints)) s.add(n);
-  for (const g of modelStore.model.groups.values()) if (g.id !== except) g.members.nodes?.forEach((n) => s.add(n));
-  return s;
-};
-
 /** Plain uniform area loads on every shell given, case by case, that a plate's own load can take the place of: those loads, and the cases and values it is given. */
-export function uniformLoads(keys: readonly string[], byShell: ReadonlyMap<string, Array<{ id: number; caseId: number; q: number }>>): { gone: number[]; cases: Array<{ caseId: number; q: number; ids: number[] }> } {
+export function uniformLoads(keys: readonly string[], byShell: ShellAreaLoads): { gone: number[]; cases: Array<{ caseId: number; q: number; ids: number[] }> } {
   const byCase = new Map<number, Array<{ id: number; key: string; q: number }>>();
   for (const key of keys) for (const l of byShell.get(key) ?? []) (byCase.get(l.caseId) ?? byCase.set(l.caseId, []).get(l.caseId)!).push({ ...l, key });
   const gone: number[] = [], cases: Array<{ caseId: number; q: number; ids: number[] }> = [];
   for (const [caseId, list] of byCase) {
     if (caseId < 0 || list.length !== keys.length || new Set(list.map((x) => x.key)).size !== keys.length) continue;
     const q = list[0]!.q;
-    if (!Number.isFinite(q) || list.some((x) => Math.abs(x.q - q) > 1e-12)) continue;
+    if (!Number.isFinite(q) || list.some((x) => x.q !== q)) continue;
     gone.push(...list.map((x) => x.id));
     cases.push({ caseId, q, ids: list.map((x) => x.id) });
   }
   return { gone, cases };
 }
 
-export function shellAreaLoads(): Map<string, Array<{ id: number; caseId: number; q: number }>> {
+type ShellAreaLoads = ReadonlyMap<string, ReadonlyArray<{ id: number; caseId: number; q: number }>>;
+const shellAreaMemo = new WeakMap<LoadTargetIndex, ShellAreaLoads>();
+
+export function shellAreaLoads(): ShellAreaLoads {
+  const index = modelStore.loadsByTarget();
+  const memo = shellAreaMemo.get(index);
+  if (memo) return memo;
   const plain = (d: SurfaceLoad3D) => Object.keys(d).every((k) => ['id', 'quadId', 'on', 'q', 'caseId'].includes(k));
   const out = new Map<string, Array<{ id: number; caseId: number; q: number }>>();
-  for (const l of modelStore.loads) {
-    if (l.type !== 'surface3d') continue;
-    const d = l.data as SurfaceLoad3D;
-    const key = `${d.on === 'plate' ? 'p' : 'q'}${d.quadId}`;
-    // A load without a case is in case 1, as everywhere loads are read (`load-ops.ts`).
-    (out.get(key) ?? out.set(key, []).get(key)!).push({ id: d.id, caseId: d.caseId ?? 1, q: plain(d) ? d.q : NaN });
+  for (const [prefix, bucket] of [['q', index.of.quad], ['p', index.of.plate]] as const) {
+    for (const l of [...bucket.values()].flat()) {
+      if (l.type !== 'surface3d') continue;
+      const d = l.data;
+      const key = `${prefix}${d.quadId}`;
+      // A load without a case is in case 1, as everywhere loads are read (`load-ops.ts`).
+      (out.get(key) ?? out.set(key, []).get(key)!).push({ id: d.id, caseId: d.caseId ?? 1, q: plain(d) && !scenarioSurfaceIntentOf(l) ? d.q : NaN });
+    }
   }
+  shellAreaMemo.set(index, out);
   return out;
 }
 
@@ -689,28 +839,59 @@ export function liftableLoads(e: PlateEntry, byShell = shellAreaLoads()): Return
   return e.physical.kind === 'slab' ? uniformLoads(plateShellKeys(e.id), byShell) : { gone: [], cases: [] };
 }
 
-function localLoadsOn(e: PlateEntry): number {
-  const liftable = new Set(liftableLoads(e).gone);
-  const quads = new Set(e.group.members.quads ?? []), plates = new Set(e.group.members.plates ?? []);
-  return modelStore.loads.filter((l) => {
-    if (l.type !== 'surface3d' && l.type !== 'thermalQuad3d') return false;
-    const d = l.data as { id: number; quadId: number; on?: string; fromDef?: number };
-    if (d.fromDef !== undefined || liftable.has(d.id)) return false;
-    return d.on === 'plate' ? plates.has(d.quadId) : quads.has(d.quadId);
-  }).length;
+interface PlanIndex {
+  byShell: ReturnType<typeof shellAreaLoads>;
+  loadsOn: Map<string, Array<(typeof modelStore.loads)[number]>>;
+  held: Set<number>;
+  shellsAt: Map<number, number>;
 }
 
+function planIndex(): PlanIndex {
+  const loadsOn: PlanIndex['loadsOn'] = new Map();
+  const loads = modelStore.loadsByTarget();
+  for (const [prefix, bucket] of [['q', loads.of.quad], ['p', loads.of.plate]] as const) for (const load of [...bucket.values()].flat()) {
+    const key = `${prefix}${(load.data as { quadId: number }).quadId}`;
+    (loadsOn.get(key) ?? loadsOn.set(key, []).get(key)!).push(load);
+  }
+  const held = plateNodeReferences();
+  for (const sp of modelStore.supports.values()) held.add(sp.nodeId);
+  for (const n of loads.of.node.keys()) held.add(n);
+  const shellsAt = new Map<number, number>();
+  for (const shell of [...modelStore.quads.values(), ...modelStore.plates.values()]) for (const n of new Set(shell.nodes)) shellsAt.set(n, (shellsAt.get(n) ?? 0) + 1);
+  return { byShell: shellAreaLoads(), loadsOn, held, shellsAt };
+}
+
+const plateShellLoads = (e: PlateEntry, index: PlanIndex) => [
+  ...shellIdsOf(e.group).quads.flatMap((q) => index.loadsOn.get(`q${q}`) ?? []),
+  ...shellIdsOf(e.group).plates.flatMap((p) => index.loadsOn.get(`p${p}`) ?? []),
+];
+
+function localLoadsOn(e: PlateEntry, lifted = liftableLoads(e), loads: Iterable<(typeof modelStore.loads)[number]> = modelStore.loads): number {
+  const liftable = new Set(lifted.gone);
+  const quads = new Set(shellIdsOf(e.group).quads), plates = new Set(shellIdsOf(e.group).plates);
+  const groups = modelStore.model.groups;
+  const unmaterialized = cellPressureDefinitions(groups, e.id, quads, plates);
+  const local = [...loads].filter(load => {
+    if (load.type !== 'surface3d' && load.type !== 'thermalQuad3d') return false;
+    const d = load.data;
+    if (liftable.has(d.id) || !(d.on === 'plate' ? plates : quads).has(d.quadId)) return false;
+    if (!('fromDef' in d) || d.fromDef === undefined) return true;
+    unmaterialized.delete(d.fromDef);
+    return !pressureFollowsMesh(groups.get(d.fromDef), e.id);
+  });
+  return local.length + unmaterialized.size;
+}
+
+const indexedLocalLoads = (e: PlateEntry, index: PlanIndex) => localLoadsOn(e, liftableLoads(e, index.byShell), plateShellLoads(e, index));
+
 /** Nodes of a plate's mesh that something other than its own shells holds. */
-function keptMeshNodes(e: PlateEntry): number {
+function keptMeshNodes(e: PlateEntry, index = planIndex()): number {
   const owned = plateLoops(e.group).owned;
   if (!owned.length) return 0;
-  const mine = new Set([...(e.group.members.quads ?? []).map((q) => `q${q}`), ...(e.group.members.plates ?? []).map((p) => `p${p}`)]);
-  const busy = new Set<number>();
-  for (const sp of modelStore.supports.values()) busy.add(sp.nodeId);
-  for (const l of modelStore.loads) if ('nodeId' in l.data) busy.add((l.data as { nodeId: number }).nodeId);
-  for (const q of modelStore.quads.values()) if (!mine.has(`q${q.id}`)) q.nodes.forEach((n) => busy.add(n));
-  for (const p of modelStore.plates.values()) if (!mine.has(`p${p.id}`)) p.nodes.forEach((n) => busy.add(n));
-  return owned.filter((n) => busy.has(n)).length;
+  const mine = new Map<number, number>();
+  const shells = [...shellIdsOf(e.group).quads.map((q) => modelStore.quads.get(q)), ...shellIdsOf(e.group).plates.map((p) => modelStore.plates.get(p))];
+  for (const shell of shells) if (shell) for (const n of new Set(shell.nodes)) mine.set(n, (mine.get(n) ?? 0) + 1);
+  return owned.filter((n) => index.held.has(n) || (index.shellsAt.get(n) ?? 0) > (mine.get(n) ?? 0)).length;
 }
 
 /**
@@ -735,27 +916,29 @@ export async function planPlateMeshes(ids: readonly number[], spec?: Partial<Pla
     opts.onProgress?.(i + 1, ids.length);
     if (ids.length > 1) await nextFrame();
   }
-  return out;
+  return opts.signal?.aborted ? null : out;
 }
 
 function planPlateMeshesNow(ids: readonly number[]): PlateMeshPlan[] {
-  const meshedAgain = new Set(ids.flatMap(plateShellKeys)), lines = batchTartan(ids);
-  return ids.map((id) => planPlateMesh(id, undefined, { meshedAgain, lines })).filter((plan): plan is PlateMeshPlan => !!plan);
+  const meshedAgain = new Set(ids.flatMap(plateShellKeys)), lines = batchTartan(ids), index = planIndex();
+  return ids.map((id) => planPlateMesh(id, undefined, { meshedAgain, lines, index })).filter((plan): plan is PlateMeshPlan => !!plan);
 }
 
 /** One plate's plan, synchronously. */
-export function planPlateMesh(id: number, specOverride?: Partial<PlateMeshSpec>, opts: { meshedAgain?: ReadonlySet<string>; replaced?: ReadonlyMap<number, number>; lines?: Map<number, AxisLines> } = {}): PlateMeshPlan | null {
+export function planPlateMesh(id: number, specOverride?: Partial<PlateMeshSpec>, opts: { meshedAgain?: ReadonlySet<string>; replaced?: ReadonlyMap<number, number>; lines?: Map<number, AxisLines>; index?: PlanIndex } = {}): PlateMeshPlan | null {
   if (!opts.lines) return planPlateMeshNow(id, specOverride, opts);
   const outside = tartan;
   tartan = opts.lines;
   try { return planPlateMeshNow(id, specOverride, opts); } finally { tartan = outside; }
 }
 
-function planPlateMeshNow(id: number, specOverride?: Partial<PlateMeshSpec>, opts: { meshedAgain?: ReadonlySet<string>; replaced?: ReadonlyMap<number, number> } = {}): PlateMeshPlan | null {
+function planPlateMeshNow(id: number, specOverride?: Partial<PlateMeshSpec>, opts: { meshedAgain?: ReadonlySet<string>; replaced?: ReadonlyMap<number, number>; index?: PlanIndex } = {}): PlateMeshPlan | null {
   const e = plateEntry(id);
   if (!e) return null;
   const spec = specOf(e, specOverride);
-  const base = { id, name: e.name, spec, localLoads: localLoadsOn(e), keptNodes: keptMeshNodes(e) };
+  const base = opts.index
+    ? { id, name: e.name, spec, localLoads: indexedLocalLoads(e, opts.index), keptNodes: keptMeshNodes(e, opts.index) }
+    : { id, name: e.name, spec, localLoads: localLoadsOn(e), keptNodes: keptMeshNodes(e) };
   const geometry = plateMeshGeometry(modelStore.model, e.group, spec);
   if (geometry.refused) {
     return { ...base, mesh: null, refused: geometry.refused, cells: 0, quality: null, signature: '', input: null, mixed: false };
@@ -804,7 +987,10 @@ function planPlateMeshNow(id: number, specOverride?: Partial<PlateMeshSpec>, opt
   // In a run sharing grid lines, a rectilinear plate takes them: a mesh of its own divisions met its neighbours' only by slivers.
   const shared = tartan ? rectGridOf(f.geo, spec, f.features, neighbourEdges(e, f, opts.meshedAgain)) : null;
   const general = shared ? null : generateMesh(input);
-  const mesh = shared ?? (general?.structured ? general : rectGridOf(f.geo, spec, f.features, neighbourEdges(e, f, opts.meshedAgain)) ?? general);
+  const gridded = shared ?? (general?.structured ? general : rectGridOf(f.geo, spec, f.features, neighbourEdges(e, f, opts.meshedAgain)) ?? general);
+  // On straight sides, quads the engine would withhold as distorted (#798) give way to triangles; so does no quad mesh at all.
+  const straight = !e.surface.arcMids?.length;
+  const mesh = spec.element === 'quad' && (!gridded || (straight && distorted(gridded))) ? generateMesh({ ...input, element: 'tri' }) ?? gridded : gridded;
   if (!mesh) return { ...base, mesh: null, refused: 'cannotMesh', cells: 0, quality: null, signature, input, mixed: false };
   if (mesh.cells.length > MAX_MESH_CELLS) return { ...base, mesh: null, refused: 'tooManyCells', cells: mesh.cells.length, quality: null, signature, input, mixed: false };
   return preview(mesh, spec.element === 'quad' && !mesh.structured);
@@ -827,7 +1013,7 @@ function neighbourEdges(e: PlateEntry, f: { geo: { outer: Vec3[]; holes: Vec3[][
   const near = new Map<number, Vec3>();
   for (const n of f.neighbours) { const p = v3(n); if (p && onLoops(loops, p)) near.set(n, p); }
   if (near.size < 2) return [];
-  const mine = new Set([...(e.group.members.quads ?? []).map((q) => `q${q}`), ...(e.group.members.plates ?? []).map((q) => `p${q}`)]);
+  const mine = new Set([...shellIdsOf(e.group).quads.map((q) => `q${q}`), ...shellIdsOf(e.group).plates.map((q) => `p${q}`)]);
   const out: Array<[Vec3, Vec3]> = [];
   const take = (key: string, ns: readonly number[]) => {
     if (mine.has(key) || skip?.has(key)) return;
@@ -846,8 +1032,8 @@ function meshHangsNeighbours(e: PlateEntry, f = featuresOf(e)): boolean {
   if (!points.length) return false;
   const edges: Array<[Vec3, Vec3]> = [];
   const add = (ns: readonly number[] | undefined) => ns?.forEach((a, i) => { const pa = v3(a), pb = v3(ns[(i + 1) % ns.length]!); if (pa && pb) edges.push([pa, pb]); });
-  for (const q of e.group.members.quads ?? []) add(modelStore.quads.get(q)?.nodes);
-  for (const q of e.group.members.plates ?? []) add(modelStore.plates.get(q)?.nodes);
+  for (const q of shellIdsOf(e.group).quads) add(modelStore.quads.get(q)?.nodes);
+  for (const q of shellIdsOf(e.group).plates) add(modelStore.plates.get(q)?.nodes);
   return hangsOn(points, edges);
 }
 
@@ -859,6 +1045,7 @@ function meshHangsNeighbours(e: PlateEntry, f = featuresOf(e)): boolean {
  * mesher meets better: the grid stands, and that neighbour waits for a mesh of its own.
  */
 function rectGridOf(geo: NonNullable<ReturnType<typeof plateGeometry>>, spec: PlateMeshSpec, features: { points: Vec3[]; segments: Array<[Vec3, Vec3]> } | null, shellNeighbours: ReadonlyArray<readonly [Vec3, Vec3]>, along?: { frame: PlateFrameLike; a: number; b: number }): MeshOutput | null {
+  if (!unifiedPlates() && !along) return null;
   const frame = along?.frame ?? geo.frame, lines = tartanLines(spec, frame, along ? { a: along.a, b: along.b } : undefined);
   const g = rectGrid({
     frame, outer: geo.outer, holes: geo.holes, a: along?.a ?? spec.size, b: along?.b ?? spec.size, element: spec.element, maxCells: MAX_MESH_CELLS,
@@ -884,7 +1071,7 @@ function footprintMesh(f: NonNullable<ReturnType<typeof featuresOf>>, fp: NonNul
   if (segments.some(([a, b]) => Math.abs(a[0] - b[0]) > 1e-6 && Math.abs(a[1] - b[1]) > 1e-6)) return null;
   const points = follow ? follow.points : [...f.neighbours].map(v3).filter((p): p is Vec3 => !!p && onLoops(loops, p));
   const ends = segments.flat(), lines = tartanXY(spec, cells);
-  const mesh = footprintGrid(fp.corners, { ...cells, ...(lines?.xs ? { ax: Infinity } : {}), ...(lines?.ys ? { ay: Infinity } : {}) }, fp.columns, {
+  const mesh = physicalFootprintGrid?.(fp.corners, { ...cells, ...(lines?.xs ? { ax: Infinity } : {}), ...(lines?.ys ? { ay: Infinity } : {}) }, fp.columns, {
     xs: [...[...points, ...ends].map((p) => p[0]), ...(lines?.xs ?? [])],
     ys: [...[...points, ...ends].map((p) => p[1]), ...(lines?.ys ?? [])],
   });
@@ -903,6 +1090,8 @@ function footprintCells(spec: PlateMeshSpec, grid: ReturnType<typeof gridOfSpec>
   const a = grid?.a ?? spec.size, b = grid?.b ?? spec.size;
   return { cells: { ax: alongX ? a : b, ay: alongX ? b : a, element: spec.element }, aDir: alongX ? [1, 0, 0] : [0, 1, 0], bDir: alongX ? [0, 1, 0] : [1, 0, 0] };
 }
+/** Whether a mesh has a four-node cell the engine would withhold as distorted. */
+const distorted = (m: Pick<MeshOutput, 'points' | 'cells'>): boolean => m.cells.some((c) => c.length === 4 && mitc4Distorted(c.map((i) => m.points[i]!)));
 
 function plateAreaEstimate(geo: NonNullable<ReturnType<typeof plateGeometry>>, spec: PlateMeshSpec): number {
   const proj = (l: typeof geo.outer) => { let s = 0; const f = geo.frame; for (let i = 0; i < l.length; i++) { const a = l[i]!, b = l[(i + 1) % l.length]!; const ua = (a[0] - f.o[0]) * f.u[0] + (a[1] - f.o[1]) * f.u[1] + (a[2] - f.o[2]) * f.u[2], va = (a[0] - f.o[0]) * f.v[0] + (a[1] - f.o[1]) * f.v[1] + (a[2] - f.o[2]) * f.v[2]; const ub = (b[0] - f.o[0]) * f.u[0] + (b[1] - f.o[1]) * f.u[1] + (b[2] - f.o[2]) * f.u[2], vb = (b[0] - f.o[0]) * f.v[0] + (b[1] - f.o[1]) * f.v[1] + (b[2] - f.o[2]) * f.v[2]; s += ua * vb - ub * va; } return Math.abs(s / 2); };
@@ -916,8 +1105,34 @@ function plateAreaEstimate(geo: NonNullable<ReturnType<typeof plateGeometry>>, s
  * the cut, and the nodes it created that nothing holds. The plate keeps its definition and its
  * area loads. One undo step with the caller's.
  */
-export function clearPlateMesh(id: number): { removedNodes: number; keptNodes: number } {
-  return removePlateMesh(id);
+export function clearPlateMesh(selection: number | readonly number[], afterClear?: () => void): { removedNodes: number; keptNodes: number; refused?: string[]; error?: string } {
+  const ids = new Set(typeof selection === 'number' ? [selection] : selection);
+  const byShell = shellAreaLoads();
+  const plans = [...ids].flatMap(id => {
+    const entry = plateEntry(id);
+    return entry ? [{ entry, lifted: liftableLoads(entry, byShell) }] : [];
+  });
+  const refused = plans.filter(({ entry, lifted }) => localLoadsOn(entry, lifted) || editedPlateShells(entry).length).map(({ entry }) => entry.name);
+  if (refused.length) return { removedNodes: 0, keptNodes: 0, refused, error: tp('plates.meshFieldsKept', { names: refused.join(', ') }) };
+  const total = { removedNodes: 0, keptNodes: 0 };
+  modelStore.batch(() => {
+    for (const { entry, lifted } of plans) {
+      keepPlatePressures(entry, lifted);
+      const removed = removePlateMesh(entry.id);
+      total.removedNodes += removed.removedNodes;
+      total.keptNodes += removed.keptNodes;
+    }
+    afterClear?.();
+  });
+  return total;
+}
+
+function keepPlatePressures(entry: PlateEntry, lifted: ReturnType<typeof liftableLoads>): void {
+  if (!lifted.gone.length) return;
+  modelStore.removeLoads(lifted.gone);
+  for (const load of lifted.cases) {
+    modelStore.addGroup(`${entry.name} · q`, 'floorLoad', {}, { data: plateLoadDef(entry.id, load.caseId, load.q) as unknown as Record<string, unknown> });
+  }
 }
 
 function removePlateMesh(id: number, updateNeighbours = true, preserveNodes?: ReadonlySet<number>): { removedNodes: number; keptNodes: number } {
@@ -928,7 +1143,7 @@ function removePlateMesh(id: number, updateNeighbours = true, preserveNodes?: Re
   let removedNodes = 0, keptNodes = 0;
   const current = updateNeighbours ? physicalPlates().filter((x) => x.id !== id && plateStatus(x.id) === 'current').map((x) => x.id) : [];
   modelStore.batch(() => {
-    untieNodes(owned);
+    releaseFootprintLinks(id);
     const spread = new Set(e.surface.meshed?.supportIds ?? []);
     // A spread support was only given to a node without one, so it is taken back from the user's nodes too, unless edited since.
     // The foundation springs on the mesh's own nodes go with it, or they would hold those nodes in the model.
@@ -937,53 +1152,48 @@ function removePlateMesh(id: number, updateNeighbours = true, preserveNodes?: Re
       const given = spread.has(sp.id) ? sideTypeAt(e.surface.edgeSupports, sp.nodeId) : undefined;
       if (given !== undefined && plainSupport(sp.nodeId) === given) modelStore.removeSupport(sp.id);
     }
-    if (e.group.members.quads?.length || e.group.members.plates?.length) modelStore.bulkMutate(() => {
-      for (const q of e.group.members.quads ?? []) if (modelStore.quads.has(q)) modelStore.removeQuad(q);
-      for (const p of e.group.members.plates ?? []) if (modelStore.plates.has(p)) modelStore.removePlate(p);
-    });
+    const quads = shellIdsOf(e.group).quads.filter((q) => modelStore.quads.has(q));
+    const plates = shellIdsOf(e.group).plates.filter((p) => modelStore.plates.has(p));
+    if (quads.length || plates.length) modelStore.bulkMutate(() => modelStore.removeShells({ quads, plates }));
     respringAt(springNodes);
     // The members the mesh cut, whole again where the cut node is the mesh's and holds nothing else.
     const cut = [...modelStore.elements.values()].filter((el) => owned.has(el.nodeI) || owned.has(el.nodeJ)).map((el) => el.id);
-    if (cut.length) removedNodes += mergeCollinear(cut, preserveNodes).removedNodes;
-    const h = held(id);
-    if (owned.size) modelStore.bulkMutate(() => {
-      for (const n of owned) {
-        if (!modelStore.nodes.has(n) || preserveNodes?.has(n)) continue;
-        if (h.has(n)) { keptNodes++; continue; }
-        modelStore.removeNode(n); removedNodes++;
-      }
-    });
+    if (cut.length) {
+      const retained = plateNodeReferences();
+      for (const n of preserveNodes ?? []) retained.add(n);
+      removedNodes += mergeCollinear(cut, retained).removedNodes;
+    }
+    const h = retainedPlateNodes(id);
+    const gone: number[] = [];
+    for (const n of owned) {
+      if (!modelStore.nodes.has(n) || preserveNodes?.has(n)) continue;
+      if (h.has(n)) keptNodes++; else gone.push(n);
+    }
+    if (gone.length) modelStore.bulkMutate(() => modelStore.removeNodes(gone));
+    removedNodes += gone.length;
     const g = modelStore.model.groups.get(id)!;
     modelStore.setGroupMembers(id, { ...g.members, nodes: [...loops.outer, ...loops.holes.flat()], quads: [], plates: [] });
     writeSurface(id, (s) => { const { meshed: _m, ...rest } = s; return rest; });
     // A neighbour reads its mesh's nodes against this one's, so taking this one out would put it out of date.
-    for (const x of current) {
+    adoptCurrentMeshes(current.filter((x) => {
       const neighbour = plateEntry(x);
-      if (neighbour && plateStatus(x) === 'stale' && !meshHangsNeighbours(neighbour)) adoptCurrentMesh(x);
-    }
+      return neighbour && plateStatus(x) === 'stale' && !meshHangsNeighbours(neighbour);
+    }));
   });
   return { removedNodes, keptNodes };
 }
 
 function editedPlateShells(e: PlateEntry) {
-  const inheritedOffset = e.surface.offset;
-  const isLocalOffset = (offset: PlateSurface['offset']) => {
-    if (!offset || !inheritedOffset) return offset !== inheritedOffset;
-    return offset.frame !== inheritedOffset.frame || offset.x !== inheritedOffset.x
-      || offset.y !== inheritedOffset.y || offset.z !== inheritedOffset.z;
-  };
-  const quads = (e.group.members.quads ?? []).flatMap(id => {
+  const quads = shellIdsOf(e.group).quads.flatMap(id => {
     const quad = modelStore.quads.get(id);
-    return quad && (isLocalOffset(quad.offset) || !!quad.curved !== !!e.surface.curved) ? [quad] : [];
+    return quad && hasLocalCellProperties(quad, e.surface, true) ? [quad] : [];
   });
-  const plates = (e.group.members.plates ?? []).flatMap(id => {
+  const plates = shellIdsOf(e.group).plates.flatMap(id => {
     const plate = modelStore.plates.get(id);
-    return plate && isLocalOffset(plate.offset) ? [plate] : [];
+    return plate && hasLocalCellProperties(plate, e.surface, false) ? [plate] : [];
   });
   return [...quads, ...plates];
 }
-
-export const hasPlateShellEdits = (e: PlateEntry): boolean => editedPlateShells(e).length > 0;
 
 function cycleKey(nodes: readonly number[]): string {
   const first = nodes.indexOf(Math.min(...nodes));
@@ -1019,6 +1229,8 @@ function placePlateEdits(e: PlateEntry, mesh: MeshOutput): MeshPlacement | undef
     byFootprint.delete(key);
     cell.nodes = [...edit.nodes];
     cell.offset = edit.offset;
+    cell.materialId = edit.materialId;
+    cell.thickness = edit.thickness;
     if (cell.nodes.length === 4) cell.curved = 'curved' in edit && !!edit.curved;
   }
   for (const cell of placement.cells) {
@@ -1028,7 +1240,7 @@ function placePlateEdits(e: PlateEntry, mesh: MeshOutput): MeshPlacement | undef
   return placement;
 }
 
-export interface PlateMeshReport { plates: number; cells: number; refused: Array<{ id: number; reason: PlateMeshRefusalReason }>; droppedLocalLoads: number; keptNodes: number }
+export interface PlateMeshReport { analysisBlock?: string; plates: number; cells: number; refused: Array<{ id: number; reason: PlateMeshRefusalReason }>; droppedLocalLoads: number; keptNodes: number }
 
 type ReadyPlateMesh = PlateMeshPlan & { mesh: MeshOutput; input: NonNullable<PlateMeshPlan['input']> };
 const readyPlateMesh = (p: PlateMeshPlan): p is ReadyPlateMesh => !!p.mesh && !!p.input;
@@ -1062,9 +1274,9 @@ function withSharedMesh(p: ReadyPlateMesh, mesh: MeshOutput): ReadyPlateMesh {
 function footprintRefined(p: ReadyPlateMesh, outer: readonly Vec3[], fixedPoints: readonly Vec3[]): MeshOutput | null {
   const grid = gridOfSpec(p.spec), alongX = (p.aDir?.[0] ?? 1) !== 0;
   const a = grid?.a ?? p.spec.size, b = grid?.b ?? p.spec.size, cells = { ax: alongX ? a : b, ay: alongX ? b : a }, lines = tartanXY(p.spec, cells);
-  return footprintGrid(outer.map(([x, y, z]) => ({ x, y, z })), { ax: lines?.xs ? Infinity : cells.ax, ay: lines?.ys ? Infinity : cells.ay, element: p.spec.element }, p.footprints!.columns, {
+  return physicalFootprintGrid?.(outer.map(([x, y, z]) => ({ x, y, z })), { ax: lines?.xs ? Infinity : cells.ax, ay: lines?.ys ? Infinity : cells.ay, element: p.spec.element }, p.footprints!.columns, {
     xs: [...fixedPoints.map((q) => q[0]), ...(lines?.xs ?? [])], ys: [...fixedPoints.map((q) => q[1]), ...(lines?.ys ?? [])],
-  });
+  }) ?? null;
 }
 
 /**
@@ -1099,27 +1311,64 @@ function refineGridToStations(p: ReadyPlateMesh, stationsOn: (a: Vec3, b: Vec3) 
   return withSharedMesh(p, refined);
 }
 
-function planConformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshReport, forAnalysis: boolean): ReadyPlateMesh[] {
-  const outside = tartan;
-  try { return conformingMeshes(plans, report, forAnalysis); } finally { tartan = outside; }
+type ConformingPlanning = { report: PlateMeshReport; next: () => IteratorResult<void, ReadyPlateMesh[]> };
+
+/** Each step runs with the planning's own lines in `tartan` and puts back whatever was there. */
+function conformingPlanning(plans: readonly PlateMeshPlan[], forAnalysis: boolean): ConformingPlanning {
+  const report: PlateMeshReport = { plates: 0, cells: 0, refused: [], droppedLocalLoads: 0, keptNodes: 0 };
+  const steps = conformingMeshes(plans, report, forAnalysis);
+  let lines: Map<number, AxisLines> | null = null;
+  const next = () => {
+    const outside = tartan;
+    tartan = lines;
+    try { return steps.next(); } finally { lines = tartan; tartan = outside; }
+  };
+  return { report, next };
 }
 
-function conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshReport, forAnalysis: boolean): ReadyPlateMesh[] {
+function planConformingMeshes(plans: readonly PlateMeshPlan[], forAnalysis: boolean): { report: PlateMeshReport; ok: ReadyPlateMesh[] } {
+  const planning = conformingPlanning(plans, forAnalysis);
+  for (;;) {
+    const step = planning.next();
+    if (step.done) return { report: planning.report, ok: step.value };
+  }
+}
+
+async function planConformingMeshesAsync(plans: readonly PlateMeshPlan[], forAnalysis: boolean, sliceMs: number): Promise<{ report: PlateMeshReport; ok: ReadyPlateMesh[]; revision: unknown[] } | null> {
+  const planning = conformingPlanning(plans, forAnalysis);
+  let end = performance.now() + sliceMs;
+  let before = meshRevision();
+  for (;;) {
+    const step = planning.next();
+    if (step.done) return { report: planning.report, ok: step.value, revision: before };
+    if (performance.now() < end) continue;
+    await nextFrame();
+    if (meshRevision().some((value, index) => value !== before[index])) return null;
+    before = meshRevision();
+    end = performance.now() + sliceMs;
+  }
+}
+
+function* conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshReport, forAnalysis: boolean): Generator<void, ReadyPlateMesh[]> {
   const requested = new Map(plans.map(p => [p.id, p]));
-  const specs = new Map(plans.map(p => [p.id, p.spec]));
+  const participating = forAnalysis ? plans : plans.filter(readyPlateMesh);
+  const specs = new Map(participating.map(p => [p.id, p.spec]));
   const entries = physicalPlates();
   const shellOwners = new Map(entries.flatMap(e => plateShellKeys(e.id).map(key => [key, e.id] as const)));
+  const detached = sharedFeatures().detached;
   const shells = [
     ...[...modelStore.quads.values()].map(shell => ({ key: `q${shell.id}`, nodes: shell.nodes })),
     ...[...modelStore.plates.values()].map(shell => ({ key: `p${shell.id}`, nodes: shell.nodes })),
-  ];
+  ].filter(shell => !detached.has(shell.key));
   const weld = weldTolerance();
+  const index = planIndex();
+  const conformed = new Set(conformedShells().flatMap((fn) => [...fn()]));
   while (specs.size) {
     const replaced = new Map<number, number>();
     const meshedAgain = new Set<string>();
     const untouched = new Map<number | undefined, Vec3[][]>();
     for (const { key, nodes } of shells) {
-      const owner = shellOwners.get(key);
+      const owner = shellOwners.get(key) ?? (conformed.has(key) ? CONFORMED : undefined);
       if (owner !== undefined && specs.has(owner)) {
         meshedAgain.add(key);
         for (const id of nodes) replaced.set(id, (replaced.get(id) ?? 0) + 1);
@@ -1135,12 +1384,13 @@ function conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRepo
     tartan = tartanOf(specs.keys(), specs, replaced);
     const drafts: ReadyPlateMesh[] = [];
     for (const [id, spec] of specs) {
-      const p = planPlateMesh(id, spec, { meshedAgain, replaced });
+      const p = planPlateMesh(id, spec, { meshedAgain, replaced, index });
       if (!p || !readyPlateMesh(p)) report.refused.push({ id, reason: p?.refused ?? 'cannotMesh' });
       else if (p.localLoads && (forAnalysis || !requested.has(id))) report.refused.push({ id, reason: 'localLoads' });
       else if (p.localLoads > (requested.get(id)?.localLoads ?? 0)) report.refused.push({ id, reason: 'interrupted' });
       else if (regionOccupied(p.input, p.mesh.plane, undefined, meshedAgain)) report.refused.push({ id, reason: 'occupied' });
       else drafts.push(p);
+      yield;
     }
     if (report.refused.length) return [];
 
@@ -1156,33 +1406,39 @@ function conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRepo
       const next = grids.map((p, i) => refineGridToStations(p, stationsFor[i]!, weld));
       if (next.every((p, i) => p === grids[i])) break;
       grids = next;
+      yield;
       stationsFor = sharedStationsFor(grids, existing, frame);
+      yield;
     }
     const final: ReadyPlateMesh[] = [];
     for (const [i, p] of grids.entries()) {
       const mesh = meshStations(p.mesh, stationsFor[i]!, weld);
       if (!mesh) report.refused.push({ id: p.id, reason: 'cannotMesh' });
       else final.push(withSharedMesh(p, mesh));
+      yield;
     }
     if (report.refused.length) return [];
 
     const finalStations = final.map(p => ({ id: p.id, stations: stationIndex(p.mesh.points) }));
     let expanded = false;
     for (const { id, cells, stations } of existing) {
+      if (id === CONFORMED) continue;
       for (const candidate of finalStations) {
         if (!stations.overlaps(candidate.stations) || !cells.some(cell => cell.some((a, i) => {
           const b = cell[(i + 1) % cell.length]!;
           return candidate.stations.between(a, b).some(p => !sameMeshNode(p, a, weld) && !sameMeshNode(p, b, weld));
         }))) continue;
         const e = id === undefined ? null : plateEntry(id);
-        if (!e) report.refused.push({ id: candidate.id, reason: 'cannotMesh' });
-        else if (localLoadsOn(e)) report.refused.push({ id: e.id, reason: 'localLoads' });
+        const preview = id === undefined ? undefined : requested.get(id);
+        if (!e || (!forAnalysis && preview && !readyPlateMesh(preview))) report.refused.push({ id: candidate.id, reason: 'cannotMesh' });
+        else if (indexedLocalLoads(e, index)) report.refused.push({ id: e.id, reason: 'localLoads' });
         else {
           specs.set(e.id, specOf(e));
           expanded = true;
         }
         break;
       }
+      yield;
     }
     if (report.refused.length) return [];
     if (!expanded) {
@@ -1196,23 +1452,49 @@ function conformingMeshes(plans: readonly PlateMeshPlan[], report: PlateMeshRepo
   return [];
 }
 
-function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false) {
-  const report: PlateMeshReport = { plates: 0, cells: 0, refused: [], droppedLocalLoads: 0, keptNodes: 0 };
-  const ok = planConformingMeshes(plans, report, forAnalysis);
+/** Where a slice may end: after a plate only when no plate before it shares a mesh node with one after it. */
+function sliceBoundaries(ok: readonly ReadyPlateMesh[]): boolean[] {
+  const weld = weldTolerance();
+  const indexed = ok.map((p) => stationIndex(p.mesh.points));
+  const lastTouching = ok.map((_p, i) => {
+    let last = i;
+    for (let j = i + 1; j < ok.length; j++) {
+      if (indexed[i]!.overlaps(indexed[j]!) && ok[j]!.mesh.points.some((point) => indexed[i]!.has(point, weld))) last = j;
+    }
+    return last;
+  });
+  const closes = [true];
+  let reach = -1;
+  for (let i = 0; i < ok.length; i++) {
+    reach = Math.max(reach, lastTouching[i]!);
+    closes.push(reach <= i);
+  }
+  return closes;
+}
+
+function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false, planned = planConformingMeshes(plans, forAnalysis)) {
+  const { report, ok } = planned;
+  if (!forAnalysis) {
+    for (const plan of plans) {
+      if (!readyPlateMesh(plan)) report.refused.push({ id: plan.id, reason: plan.refused ?? 'cannotMesh' });
+    }
+  }
   const current = ok.length ? physicalPlates().filter((e) => plateStatus(e.id) === 'current').map((e) => e.id) : [];
   const meshed: number[] = [];
   let loadDefsChanged = false;
   const clear = (e: PlateEntry, planned: PlateMeshPlan, byShell: ReturnType<typeof shellAreaLoads>, preserve?: ReadonlySet<number>) => {
-    const lifted = liftableLoads(e, byShell);
-    if (lifted?.gone.length) {
-      modelStore.removeLoads(lifted.gone);
-      for (const c of lifted.cases) modelStore.addGroup(`${e.name} · q`, 'floorLoad', {}, { data: plateLoadDef(e.id, c.caseId, c.q) as unknown as Record<string, unknown> });
-    }
+    keepPlatePressures(e, liftableLoads(e, byShell));
     loadDefsChanged ||= plateLoadDefs(e.id).length > 0;
     report.droppedLocalLoads += planned.localLoads;
     report.keptNodes += removePlateMesh(planned.id, false, preserve).keptNodes;
   };
   const cellsOf = new Map<number, number>();
+  const placed = new Map<number, string>();
+  const meshKey = (quads: readonly number[] = [], plates: readonly number[] = []) => `${quads.join(',')}|${plates.join(',')}`;
+  const count = () => {
+    report.plates = cellsOf.size;
+    report.cells = [...cellsOf.values()].reduce((a, b) => a + b, 0);
+  };
   const meshOne = (p: ReadyPlateMesh, byShell: ReturnType<typeof shellAreaLoads>) => {
     const e = plateEntry(p.id);
     if (!e) return;
@@ -1231,7 +1513,7 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false) {
     const r = placement ? applyPlacedMesh(p.mesh, options, placement) : applyMesh(p.input, options, p.mesh);
     if (!r || r.occupied) { report.refused.push({ id: p.id, reason: 'occupied' }); return; }
     const created = [...new Set(r.nodeIds)].filter(n => !before.has(n) || (preserve?.has(n) && oldOwned.has(n)));
-    if (fp) tieFootprints(new Set(r.nodeIds), fp.columns);
+    if (fp) tieFootprints(new Set(r.nodeIds), fp.columns, e.id);
     const g = modelStore.model.groups.get(p.id)!;
     const loops = plateLoops(g);
     const edges = e.surface.edgeSupports ?? [];
@@ -1242,42 +1524,65 @@ function meshingRun(plans: readonly PlateMeshPlan[], forAnalysis = false) {
       for (const q of r.quads) modelStore.setShellOffset('quad', q, e.surface.offset);
       for (const t of r.plates) modelStore.setShellOffset('plate', t, e.surface.offset);
     }
-    writeSurface(p.id, (s) => ({ ...s, edgeSupports: edges, mesh: p.spec, meshed: { ...meshedKey(p.signature), cells: r.quads.length + r.plates.length, quality: p.quality!, ...(supports.length ? {
+    if (e.surface.zones?.length) applyThicknessZones(r.quads, r.plates, e.surface, true);
+    seatPlateFace(r.quads, r.plates, e.surface);
+    writeSurface(p.id, (s) => ({ ...s, mesh: p.spec, meshed: { ...meshedKey(p.signature), cells: r.quads.length + r.plates.length, quality: p.quality!, ...(supports.length ? {
       supported: supports.map(support => support.nodeId),
       supportIds: supports.map(support => support.id),
     } : {}) } }));
     cellsOf.set(p.id, r.quads.length + r.plates.length);
-    report.plates = cellsOf.size;
-    report.cells = [...cellsOf.values()].reduce((a, b) => a + b, 0);
+    placed.set(p.id, meshKey(r.quads, r.plates));
+    count();
     if (!meshed.includes(p.id)) meshed.push(p.id);
   };
   let sprung = 0;
-  const finish = (finished: boolean) => {
-    if (finished) for (const id of new Set([...current, ...meshed])) {
-      if (plateStatus(id) !== 'stale') continue;
-      const e = plateEntry(id);
-      if (e && !meshHangsNeighbours(e)) adoptCurrentMesh(id);
-    }
+  const syncLoadDefs = () => {
     if (loadDefsChanged) syncDefinedLoads();
     loadDefsChanged = false;
+  };
+  const finish = (finished: boolean) => {
+    if (finished) adoptCurrentMeshes([...new Set([...current, ...meshed])].filter((id) => {
+      if (plateStatus(id) !== 'stale') return false;
+      const e = plateEntry(id);
+      return e && !meshHangsNeighbours(e);
+    }));
+    if (finished) syncLoadDefs();
     const springy = meshed.slice(sprung).filter((id) => plateEntry(id)?.surface.springs);
     sprung = meshed.length;
     if (springy.length) respring(springy);
+    if (finished && meshed.length && inconsistentPlateSprings(modelStore.model)) {
+      report.analysisBlock = t('foundation.inconsistentPlateSprings');
+    }
   };
-  const applySlice = (from: number, sliceMs: number) => {
+  const closes = sliceBoundaries(ok);
+  const applySlice = (from: number, sliceMs: number, stop?: (done: number) => boolean) => {
     const end = performance.now() + sliceMs;
     const byShell = shellAreaLoads();
     let done = from;
     do {
       const p = ok[done++]!;
       meshOne(p, byShell);
-    } while (done < ok.length && performance.now() < end);
+    } while (done < ok.length && !stop?.(done) && performance.now() < end);
     finish(done === ok.length);
+    syncLoadDefs();
     return done;
   };
   const asPlanned = () => ok.every((p) => { const e = plateEntry(p.id); return !e || localLoadsOn(e) <= p.localLoads; });
   const refuseAll = () => { for (const p of ok) report.refused.push({ id: p.id, reason: 'interrupted' }); return report; };
-  return { report, ok, applySlice, asPlanned, refuseAll };
+  const settled = (done: number) => closes[done]!;
+  const project = modelStore.projectEpoch;
+  const interrupt = () => {
+    if (modelStore.projectEpoch !== project) cellsOf.clear();
+    for (const id of [...cellsOf.keys()]) {
+      const m = plateEntry(id)?.group.members;
+      if (!m || meshKey(m.quads, m.plates) !== placed.get(id)) cellsOf.delete(id);
+    }
+    count();
+    const refused = new Set(report.refused.map((r) => r.id));
+    for (const p of ok) if (!cellsOf.has(p.id) && !refused.has(p.id)) report.refused.push({ id: p.id, reason: 'interrupted' });
+    return report;
+  };
+  return { report, ok, applySlice, settled, asPlanned, refuseAll, interrupt };
 }
 
 /** Put the planned meshes in, replacing each plate's old one, as one undo step. */
@@ -1293,37 +1598,92 @@ function applyMeshingRun(run: ReturnType<typeof meshingRun>): PlateMeshReport {
 }
 
 /**
- * The same as one undo step, in slices of about `sliceMs`, with a frame between them for the page
- * to draw `onProgress` (plates done of the total).
+ * The same as one undo step, in slices of at least `sliceMs` and no shorter than the page took to
+ * draw the slice before, with a frame between them for the page to draw `onProgress` (plates done
+ * of the total). `sliceMs` 0 puts one plate in each slice.
  */
 export async function applyPlateMeshesAsync(plans: readonly PlateMeshPlan[], onProgress?: (done: number, total: number) => void, sliceMs = 120): Promise<PlateMeshReport> {
-  return applyMeshingRunAsync(meshingRun(plans), onProgress, sliceMs);
+  const run = await meshingRunAsync(plans, false, sliceMs);
+  if (!run) return interrupted(plans);
+  return applyMeshingRunAsync(run, onProgress, sliceMs, false);
 }
 
-async function applyMeshingRunAsync(run: ReturnType<typeof meshingRun>, onProgress?: (done: number, total: number) => void, sliceMs = 120): Promise<PlateMeshReport> {
+type AsyncMeshingRun = { run: ReturnType<typeof meshingRun>; revision: unknown[] };
+
+async function meshingRunAsync(plans: readonly PlateMeshPlan[], forAnalysis: boolean, sliceMs: number): Promise<AsyncMeshingRun | null> {
+  const planned = await planConformingMeshesAsync(plans, forAnalysis, sliceMs);
+  return planned && { run: meshingRun(plans, forAnalysis, planned), revision: planned.revision };
+}
+
+const interrupted = (plans: readonly PlateMeshPlan[]): PlateMeshReport => (
+  { plates: 0, cells: 0, refused: plans.map((p) => ({ id: p.id, reason: 'interrupted' as const })), droppedLocalLoads: 0, keptNodes: 0 }
+);
+
+/**
+ * The same, planned a frame later and put into the last undo step instead of a new one; null,
+ * with nothing meshed, when the model changed during that frame.
+ */
+export async function amendWithPlateMeshesAsync(plans: readonly PlateMeshPlan[], onProgress?: (done: number, total: number) => void, sliceMs = 120): Promise<PlateMeshReport | null> {
+  const before = meshRevision();
+  await nextFrame();
+  if (meshRevision().some((value, index) => value !== before[index])) return null;
+  const run = await meshingRunAsync(plans, false, sliceMs);
+  if (!run) return null;
+  return applyMeshingRunAsync(run, onProgress, sliceMs, true);
+}
+
+const meshRevision = () => [
+  modelStore.projectEpoch, historyStore.lastStep, modelStore.modelVersion, modelStore.model.groups, modelStore.nodes,
+  modelStore.elements, modelStore.quads, modelStore.plates, modelStore.loads, modelStore.supports,
+  modelStore.model.constraints,
+];
+
+type RunProgress = { done: number; before: unknown[]; restored?: boolean; cancelled?: boolean; applying?: boolean };
+
+const changedSince = (at: RunProgress) => at.cancelled || at.restored || meshRevision().some((value, index) => value !== at.before[index]);
+
+function applyNext(run: ReturnType<typeof meshingRun>, at: RunProgress, sliceMs: number, stop?: (done: number) => boolean) {
+  at.applying = true;
+  try { at.done = run.applySlice(at.done, sliceMs, stop); } finally { at.applying = false; }
+}
+
+async function applyMeshingRunAsync({ run, revision }: AsyncMeshingRun, onProgress: ((done: number, total: number) => void) | undefined, sliceMs: number, amend: boolean): Promise<PlateMeshReport> {
   if (!run.ok.length) return run.report;
-  let done = 0;
-  const revision = () => [
-    historyStore.lastStep, modelStore.modelVersion, modelStore.model.groups, modelStore.nodes,
-    modelStore.elements, modelStore.quads, modelStore.plates, modelStore.loads, modelStore.supports,
-    modelStore.model.constraints,
-  ];
-  let before = revision();
-  onProgress?.(0, run.ok.length);
-  while (done < run.ok.length) {
-    await nextFrame();
-    if (revision().some((value, index) => value !== before[index])) {
-      for (const p of run.ok.slice(done)) run.report.refused.push({ id: p.id, reason: 'interrupted' });
-      return run.report;
+  const at: RunProgress = { done: 0, before: revision };
+  const release = modelStore.untilSettled((why) => {
+    if (at.applying || at.done === 0 || changedSince(at)) {
+      if (why === 'restore') at.restored = true;
+      if (!at.applying && at.done > 0) at.cancelled = true;
+      return;
     }
-    if (done === 0 && !run.asPlanned()) return run.refuseAll();
-    const apply = () => { done = run.applySlice(done, sliceMs); };
-    if (done === 0) modelStore.batch(apply);
-    else modelStore.amendLastStep(apply);
-    before = revision();
-    onProgress?.(done, run.ok.length);
+    if (why === 'restore') at.restored = true;
+    const complete = why === 'read';
+    if (complete ? at.done === run.ok.length : run.settled(at.done)) return;
+    modelStore.amendLastStep(() => applyNext(run, at, Infinity, complete ? undefined : run.settled));
+    at.before = meshRevision();
+  });
+  try {
+    return await sliceMeshingRun(run, at, onProgress, sliceMs, amend);
+  } finally {
+    release();
   }
-  return run.report;
+}
+
+async function sliceMeshingRun(run: ReturnType<typeof meshingRun>, at: RunProgress, onProgress: ((done: number, total: number) => void) | undefined, sliceMs: number, amend: boolean): Promise<PlateMeshReport> {
+  onProgress?.(0, run.ok.length);
+  while (at.done < run.ok.length) {
+    await nextFrame();
+    if (changedSince(at)) return run.interrupt();
+    if (at.done === run.ok.length) return run.report;
+    const first = at.done === 0;
+    if (first && !run.asPlanned()) return run.refuseAll();
+    const apply = () => applyNext(run, at, sliceMs);
+    if (first && !amend) modelStore.batch(apply);
+    else modelStore.amendLastStep(apply);
+    at.before = meshRevision();
+    onProgress?.(at.done, run.ok.length);
+  }
+  return changedSince(at) ? run.interrupt() : run.report;
 }
 /** The plates every shell of which is among `keys`. */
 export function platesWholeIn(keys: ReadonlySet<string>): number[] {
@@ -1335,8 +1695,14 @@ export function platesWholeIn(keys: ReadonlySet<string>): number[] {
  * gets it; `null` takes it away. Springs changed or taken away on a plate that had them are put right
  * on its mesh as it is too, a node shared with another spring plate keeping that plate's share.
  */
-export function setPlateShellSpec(ids: readonly number[], patch: { curved?: boolean | null; offset?: PlateSurface['offset'] | null; springs?: PlateSurface['springs'] | null }): void {
+export function setPlateShellSpec(ids: readonly number[], patch: { curved?: boolean | null; offset?: PlateSurface['offset'] | null; springs?: PlateSurface['springs'] | null }, replaceSupports?: ReadonlySet<number>): string | undefined {
   const springNodes = 'springs' in patch ? ids.flatMap(id => plateShellKeys(id).flatMap(shellNodes)) : [];
+  if (patch.springs) {
+    const proposed = new Map(ids.map(id => [id, patch.springs!]));
+    const affected = new Set(springNodes);
+    const { incompatible, invalid } = plateSpringRequirements(modelStore.model, proposed, affected);
+    if (incompatible.size || invalid) return t('foundation.inconsistentPlateSprings');
+  }
   modelStore.batch(() => {
     for (const id of ids) writeSurface(id, (s) => {
       const next = { ...s };
@@ -1347,8 +1713,9 @@ export function setPlateShellSpec(ids: readonly number[], patch: { curved?: bool
       }
       return next;
     });
-    respringAt(springNodes);
+    respringAt(springNodes, replaceSupports);
   });
+  return undefined;
 }
 
 /** The foundation springs of the plates given, from their meshes as they are now: one per node, k summed over every spring plate that node belongs to. */
@@ -1357,37 +1724,21 @@ function respring(ids: readonly number[]): void {
 }
 
 /** The foundation springs at the nodes given, from every spring plate's mesh that holds them. */
-function respringAt(nodes: readonly number[]): void {
-  const springy = physicalPlates().filter((p) => p.surface.springs);
+function respringAt(nodes: readonly number[], replaceSupports?: ReadonlySet<number>): void {
   const affected = new Set(nodes);
   if (!affected.size) return;
-  const kz = new Map<number, number>();
-  const spec = new Map<number, NonNullable<PlateSurface['springs']>>();
-  for (const p of springy) {
-    const shells = plateShellKeys(p.id).map((k) => ({ nodes: shellNodes(k) })).filter((s) => s.nodes.some((n) => affected.has(n)));
-    if (!shells.length) continue;
-    for (const [n, a] of tributaryAreas(modelStore.nodes, shells)) {
-      if (!affected.has(n) || !(a > 0)) continue;
-      kz.set(n, (kz.get(n) ?? 0) + p.surface.springs!.ks * a);
-      if (!spec.has(n)) spec.set(n, p.surface.springs!);
-    }
-  }
+  const required = plateSpringRequirements(modelStore.model, undefined, affected);
   const supports = new Map([...modelStore.supports.values()].map(support => [support.nodeId, support]));
-  for (const n of affected) {
-    const old = supports.get(n);
-    if (old && !old.plateSpring) continue;
-    const k = kz.get(n);
-    const sp = spec.get(n);
-    if (k === undefined || !sp) {
+  for (const node of affected) {
+    const old = supports.get(node);
+    if (old && !old.plateSpring && !replaceSupports?.has(node)) continue;
+    if (required.incompatible.has(node) || required.invalid) continue;
+    const spring = required.nodes.get(node);
+    if (!spring) {
       if (old) modelStore.removeSupport(old.id);
-      continue;
+    } else if (!old?.plateSpring || !agreesWithPlateSpring(old, spring)) {
+      modelStore.addSupportEntry(springSupport(node, spring));
     }
-    if (old && old.kz === k && !!old.uplift === sp.uplift && old.dofRestraints?.tx === sp.holdHorizontal) continue;
-    modelStore.addSupportEntry({
-      nodeId: n, type: 'custom3d', plateSpring: true,
-      dofRestraints: { tx: sp.holdHorizontal, ty: sp.holdHorizontal, tz: false, rx: false, ry: false, rz: false },
-      dofFrame: 'global', kz: k, ...(sp.uplift ? { uplift: true } : {}),
-    });
   }
 }
 
@@ -1400,13 +1751,13 @@ function shellNodes(key: string): number[] {
 export function deletePlate(id: number): void {
   if (!plateEntry(id)) return;
   modelStore.batch(() => {
-    clearPlateMesh(id);
+    removePlateMesh(id);
     for (const d of plateLoadDefs(id)) modelStore.removeGroup(d.id);
     const g = modelStore.model.groups.get(id);
     const corner = new Set(g?.members.nodes ?? []);
     modelStore.removeGroup(id);
     // Outline nodes that held only the plate go with it.
-    const h = held();
+    const h = retainedPlateNodes();
     for (const n of corner) if (modelStore.nodes.has(n) && !h.has(n)) modelStore.removeNode(n);
   });
 }
@@ -1429,16 +1780,20 @@ function invalidPreparation(): PlatePreparation | null {
 }
 
 function prepared(meshed: number, cells: number, stale?: string[]): PlatePreparation {
+  if (inconsistentPlateSprings(modelStore.model)) return { ok: false, reason: 'remeshBlocked', error: t('foundation.inconsistentPlateSprings') };
   const error = wallSlabRefusal(modelStore.model);
   if (error) return { ok: false, reason: 'wallSlab', error };
   return stale ? { ok: true, meshed, cells, stale } : { ok: true, meshed, cells };
 }
 
+const plateNames = (ids: readonly number[]) => ids.map(id => plateEntry(id)?.name ?? `#${id}`);
+
 /** Without meshing: a plate with no mesh, or whose mesh leaves nodes hanging on a neighbour, stops the solve; one whose mesh is only out of date solves on it and is named. */
-function unmeshedOrStale(need: number[], names: (ids: number[]) => string[]): PlatePreparation {
+function unmeshedOrStale(need: number[]): PlatePreparation {
+  if (!unifiedPlates()) return { ok: false, reason: 'needsMesh', plates: plateNames(need) };
   const missing = need.filter((id) => { const e = plateStatus(id) === 'stale' ? plateEntry(id) : undefined; return !e || meshHangsNeighbours(e); });
-  if (missing.length) return { ok: false, reason: 'needsMesh', plates: names(missing) };
-  return prepared(0, 0, names(need));
+  if (missing.length) return { ok: false, reason: 'needsMesh', plates: plateNames(missing) };
+  return prepared(0, 0, plateNames(need));
 }
 
 function checkPreparedPlates(report: PlateMeshReport): PlatePreparation {
@@ -1453,48 +1808,105 @@ function checkPreparedPlates(report: PlateMeshReport): PlatePreparation {
   return prepared(report.plates, report.cells);
 }
 
-/**
- * Mesh what an analysis needs and nothing else: the plates with no mesh or an out-of-date one,
- * each at its own settings, as one undo step. With meshing before the analysis turned off, says
- * which plates stop it instead. Runs once per solve, before its inputs are taken.
- */
-export function preparePlatesForAnalysis(): PlatePreparation {
-  applyPlacement();
-  // Plates still on the coarse shells they came with are meshed when asked to; otherwise they solve as they came.
-  const invalid = invalidPreparation();
-  if (invalid) return invalid;
-  const need = platesNeedingMesh({ coarse: meshBeforeAnalysis.value });
-  if (!need.length) return prepared(0, 0);
-  const names = (ids: number[]) => ids.map((id) => plateEntry(id)?.name ?? `#${id}`);
-  if (!meshBeforeAnalysis.value) return unmeshedOrStale(need, names);
-  const r = applyMeshingRun(meshingRun(planPlateMeshesNow(need), true));
-  return checkPreparedPlates(r);
-}
-
-/** The same, with a frame between plates so the page can show `meshProgress`: what an analysis the user asked for runs. */
-export async function preparePlatesForAnalysisAsync(recognizePhysicalModel?: () => number): Promise<PlatePreparation> {
-  // A mesh the plates' dialog started is let finish: two runs would write the model at once.
-  while (meshProgress.now) await nextFrame();
-  applyPlacement();
-  // Plates still on the coarse shells they came with are meshed when asked to; otherwise they solve as they came.
+function preparationTargets(recognizePhysicalModel?: () => number): PlatePreparation | { ids: number[] } {
+  modelStore.settlePending('read');
+  sheetPlacement?.applyPlacement();
   const invalid = invalidPreparation();
   if (invalid) return invalid;
   if (recognizePhysicalModel?.()) {
     const invalidRecognized = invalidPreparation();
     if (invalidRecognized) return invalidRecognized;
   }
-  const need = platesNeedingMesh({ coarse: meshBeforeAnalysis.value });
-  if (!need.length) return prepared(0, 0);
-  const names = (ids: number[]) => ids.map((id) => plateEntry(id)?.name ?? `#${id}`);
-  if (!meshBeforeAnalysis.value) return unmeshedOrStale(need, names);
+  const ids = platesNeedingMesh({ coarse: meshBeforeAnalysis.value });
+  if (!ids.length) return prepared(0, 0);
+  return meshBeforeAnalysis.value ? { ids } : unmeshedOrStale(ids);
+}
+
+/**
+ * Mesh what an analysis needs and nothing else: the plates with no mesh or an out-of-date one,
+ * each at its own settings, as one undo step. With meshing before the analysis turned off, says
+ * which plates stop it instead. Runs once per solve, before its inputs are taken.
+ */
+export function preparePlatesForAnalysis(recognizePhysicalModel?: () => number): PlatePreparation {
+  for (const fn of beforePlateAnalysis()) fn();
+  const total = { plates: 0, cells: 0 };
+  for (let round = 0; ; round++) {
+    const targets = preparationTargets(round ? undefined : recognizePhysicalModel);
+    const report = 'ids' in targets ? applyMeshingRun(meshingRun(withPlateIndex(modelStore.model, () => planPlateMeshesNow(targets.ids)), true)) : null;
+    const next = settleRound(targets, report, total, round);
+    if (next !== 'again') return next;
+  }
+}
+
+function afterPlateMeshes(): Array<() => number> {
+  const holder = afterPlateMeshes as unknown as { list?: Array<() => number> };
+  return (holder.list ??= []);
+}
+/** `fn` returns how many meshes it made again. */
+export function onAfterPlateMeshes(fn: () => number): void { const list = afterPlateMeshes(); if (!list.includes(fn)) list.push(fn); }
+
+/** The owner standing for shells a hook after the meshes makes meet them: no plate has a negative id. */
+const CONFORMED = -1;
+
+function conformedShells(): Array<() => ReadonlySet<string>> {
+  const holder = conformedShells as unknown as { list?: Array<() => ReadonlySet<string>> };
+  return (holder.list ??= []);
+}
+/** Shells («q12») an `onAfterPlateMeshes` hook meshes again to meet the plates: a plate's mesh with nodes on their edges is made, not refused. */
+export function onConformedShells(fn: () => ReadonlySet<string>): void { const list = conformedShells(); if (!list.includes(fn)) list.push(fn); }
+
+/** Kept on a function, which exists from the module's start: a module registering while this one still loads (an import cycle) found a `const` not yet made. */
+function beforePlateAnalysis(): Array<() => void> {
+  const holder = beforePlateAnalysis as unknown as { list?: Array<() => void> };
+  return (holder.list ??= []);
+}
+/** What must be in the model before its plates are meshed for an analysis (a slab's ribs, `model/building/slab-ribs.ts`). */
+export function onBeforePlateAnalysis(fn: () => void): void { const list = beforePlateAnalysis(); if (!list.includes(fn)) list.push(fn); }
+
+/** The same, with a frame between plates so the page can show `meshProgress`: what an analysis the user asked for runs. */
+export async function preparePlatesForAnalysisAsync(recognizePhysicalModel?: () => number): Promise<PlatePreparation> {
+  // A mesh the plates' dialog started is let finish: two runs would write the model at once.
+  while (meshProgress.now) await nextFrame();
+  for (const fn of beforePlateAnalysis()) fn();
+  const total = { plates: 0, cells: 0 };
   try {
-    const plans = await planPlateMeshes(need, undefined, { onProgress: (done, total) => setMeshProgress('planning', done, total) });
-    if (!plans) return { ok: false, reason: 'refused', plates: names(need) };
-    const r = await applyMeshingRunAsync(meshingRun(plans, true), (done, total) => setMeshProgress('meshing', done, total));
-    return checkPreparedPlates(r);
+    for (let round = 0; ; round++) {
+      const targets = preparationTargets(round ? undefined : recognizePhysicalModel);
+      let report: PlateMeshReport | null = null;
+      if ('ids' in targets) {
+        const plans = await planPlateMeshes(targets.ids, undefined, { onProgress: (done, n) => setMeshProgress('planning', done, n) });
+        if (!plans) return { ok: false, reason: 'refused', plates: plateNames(targets.ids) };
+        const run = await meshingRunAsync(plans, true, 120);
+        if (!run) return { ok: false, reason: 'refused', plates: plateNames(targets.ids) };
+        report = await applyMeshingRunAsync(run, (done, n) => setMeshProgress('meshing', done, n), 120, false);
+      }
+      const next = settleRound(targets, report, total, round);
+      if (next !== 'again') return next;
+    }
   } finally {
     endMeshProgress();
   }
+}
+
+/** Passes of meshing and then meeting those meshes (walls, joined stairs) before the analysis names what still stops it. */
+const CONFORM_ROUNDS = 8;
+
+/**
+ * After a pass of meshing: what meets the meshes is made to (`onAfterPlateMeshes`) and, if anything
+ * changed, the plates it left out of date are meshed again ('again'); else what the analysis is told.
+ */
+function settleRound(targets: PlatePreparation | { ids: number[] }, report: PlateMeshReport | null, total: { plates: number; cells: number }, round: number): PlatePreparation | 'again' {
+  if (!('ids' in targets) && !targets.ok && targets.reason !== 'wallSlab') return targets;
+  if (report) {
+    total.plates += report.plates; total.cells += report.cells;
+    if (report.refused.length) return checkPreparedPlates(report);
+  }
+  // A wall or a stair meets the meshes made before the joint between them is checked.
+  const conformed = round < CONFORM_ROUNDS ? afterPlateMeshes().reduce((n, fn) => n + fn(), 0) : 0;
+  if (conformed) return 'again';
+  if (report) return checkPreparedPlates({ ...report, plates: total.plates, cells: total.cells });
+  const stale = !('ids' in targets) && targets.ok ? targets.stale : undefined;
+  return prepared(total.plates, total.cells, stale);
 }
 
 /**

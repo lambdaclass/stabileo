@@ -496,10 +496,12 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
           // knows the slope at this particular node, and stored because the roof, once
           // laid, does not re-lay itself when someone edits the pitch afterwards.
           rollAngleDeg: rollForSlope(truss, local),
+          bracing: { top: 'continuous' },
         });
       }
     }
     b.assumptions.add('generator.assume.purlinsRolledToPitch');
+    b.assumptions.add('generator.assume.purlinTopFlangeHeld');
   }
 
   // ── Bracing ──

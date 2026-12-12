@@ -41,7 +41,9 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await expect(page.getByTestId('plate-mesh-dialog')).toHaveCount(0);
   });
 
-  test('@smoke a hole is cut by marking cells on the plate\'s drawing, a side is curved by its sagitta, and the next plate starts clean', async ({ pro: page }) => {
+  test('@slow a hole is cut by marking cells on the plate\'s drawing, a side is curved by its sagitta, and the next plate starts clean', async ({ pro: page }) => {
+    // Every click after a remesh of the seven-storey building waits several seconds on a CI runner.
+    test.setTimeout(120_000);
     const { slab, other } = await openSlab(page);
     await page.getByTestId('plate-shape-open-holes').click();
     await expect(page.getByTestId('plate-shape-planned')).toBeVisible();
@@ -54,6 +56,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('plate-shape-cut').click();
     await expect(page.getByTestId('plate-shape-message')).toContainText('Cells taken out');
     await expect(page.getByTestId('plate-shape-hole-row-0')).toBeVisible();
+    await page.getByTestId('mesh-progress-card').waitFor({ state: 'detached' });
     const cut = (await page.evaluate(() => window.__stabileo.plates())).find((p) => p.id === slab.id)!;
     expect(cut.holes).toBe(1);
     expect(cut.status).toBe('current');
@@ -73,6 +76,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('plate-shape-sagitta').press('Enter');
     await page.getByTestId('plate-shape-curve').click();
     await expect(page.getByTestId('plate-shape-message')).toHaveText('Side curved.');
+    await expect(page.getByTestId('mesh-progress-card')).toBeVisible();
     await page.getByTestId('plate-shape-close').click();
     await expect(page.getByTestId('plate-curved-side-0')).toContainText('sagitta 0.8 m');
     expect((await page.evaluate(() => window.__stabileo.plates())).find((p) => p.id === slab.id)!.curvedSides).toBe(1);

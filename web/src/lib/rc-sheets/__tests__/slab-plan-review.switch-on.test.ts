@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { render } from 'svelte/server';
+import RcSlabPlan from '../../../components/pro/rc-sheets/RcSlabPlan.svelte';
 import { makeFmt } from '../format';
 import type { SlabDemand } from '../slab-row';
 import { slabPlan, type LevelGeometry, type PlanBeam } from '../slab-plan';
@@ -55,4 +57,35 @@ describe('a level\'s slab plan', () => {
     expect(mid.required).toBeCloseTo((18 / 20) * rows[0]!.faces.topX.asStrength, 6);
     expect(over.every((pk) => !pk.base)).toBe(true);
   });
+});
+
+function slabSheet() {
+  const row = rules.slabRow(demand('A', 0, 4, 0, 5, [8, 5, 12, 6]), ctx, undefined, f);
+  const sheet = slabPlan('N1', [row], { level: 'N1', beams: box(0, 4, 0, 5), columns: [] }, plan);
+  const pk = sheet.packages[0]!;
+  pk.mark = 'P99';
+  pk.reach = [
+    { at: 0, length: 0.3239, needed: 0.324 },
+    { at: 4, length: 0.424, needed: 0.4241 },
+    { at: 2, length: 0.4, needed: 0.4 },
+  ];
+  pk.anchor = { ...pk.anchor!, ok: false, available: 0.3239, needed: 0.324 };
+  sheet.anchorage = [{ dia: 16, ld: 0.324, ldTop: 0.3241, ldh: 0.18, lap: 0.5 }];
+  return render(RcSlabPlan, { props: { plan: sheet } }).body.replace(/<!--[\s\S]*?-->/g, '');
+}
+
+it('minimum anchorage lengths on a slab sheet round upward to millimetres', () => {
+  const html = slabSheet();
+  const table = html.split('<table').at(-1)!;
+  expect(Array.from(table.matchAll(/<td\b[^>]*>([^<]*)<\/td>/g), m => m[1])).toEqual(['16', '324', '325', '180', '500']);
+  expect(table.match(/\(mm\)/g)).toHaveLength(4);
+  expect(html).toMatch(/P99[^<]+needs 32.4 cm[^<]+32.3 cm/);
+});
+
+it('both deficient ends identify their support coordinates and actual shortfall', () => {
+  const html = slabSheet();
+  const shortages = Array.from(html.matchAll(/<p[^>]*data-testid="rc-plan-short"[^>]*>([^<]*P99[^<]*)<\/p>/g), m => m[1]!);
+  expect(shortages).toHaveLength(2);
+  expect(shortages[0]).toMatch(/X = 0.000 m.*32.3 cm.*32.4 cm/);
+  expect(shortages[1]).toMatch(/X = 4.000 m.*42.4 cm.*42.5 cm/);
 });

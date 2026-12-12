@@ -4,6 +4,10 @@
  * characteristic length and a long strip on Winkler springs against the infinite beam.
  */
 import { describe, it, expect } from 'vitest';
+import { render } from 'svelte/server';
+import RcFootingGroupSvg from '../../../components/pro/rc-sheets/RcFootingGroupSvg.svelte';
+import { groupPlans } from '../plans/footing-group-plans';
+import { t } from '../../i18n';
 import { CIRSOC_FOOTING_ANCHORAGE, rulesFor } from '../codes';
 import { analyseGroup, bandsAlong, characteristicLength, groupModulus, placeMembers } from '../footing-group';
 import { endFactor, winklerStrip } from '../footing-winkler';
@@ -122,7 +126,7 @@ describe('the characteristic length and a strip on springs', () => {
     expect(lifted.length).toBeGreaterThan(0);
     for (const [, q] of lifted) expect(q).toBe(-5);
     const h = 6 / (w.s.length - 1);
-    const reaction = w.q.reduce((t, q, i) => t + (q > -5 ? q : 0) * (i === 0 || i === w.q.length - 1 ? h / 2 : h), 0);
+    const reaction = w.q.reduce((t, q, i) => t + q * (i === 0 || i === w.q.length - 1 ? h / 2 : h), 0);
     expect(reaction).toBeCloseTo(600, 0);
   });
 
@@ -132,4 +136,32 @@ describe('the characteristic length and a strip on springs', () => {
     expect(endFactor(2, 10, 2)).toBe(1);
     expect(endFactor(5, 10, 2)).toBe(1);
   });
+});
+
+it('the live and exported multi-row mat elevations identify their X projection', () => {
+  const members = [[0, 0], [0, 6], [6, 0], [6, 6]].map(([x, y], n) => column(n + 1, x!, y!, 600, 840));
+  const g: FootingGroup = { kind: 'mat', members, axis: 'x', reason: 'overlap' };
+  const row = rulesFor('cirsoc201-2025').footingRow(groupDemand(g), ctx, { B: 8, L: 8, h: 0.6, ex: 0, ey: 0, x: mesh, y: mesh }, fmt);
+  expect(new Set(row.group!.columns.map(c => c.y)).size).toBe(2);
+  const title = 'Projection onto the X–Z plane (all rows)';
+  const svg = render(RcFootingGroupSvg, { props: { row, code: 'cirsoc201-2025' } }).body;
+  expect(svg).toContain('aria-label="' + title + '"');
+  expect(svg).toContain('>' + title + '<');
+  const views = groupPlans(row, { scale: 25, group: 'mat', fmt, tr: t, code: 'cirsoc201-2025' });
+  expect(views.find(d => d.key.endsWith(':sec'))?.title).toBe(row.name + ' · ' + title);
+});
+
+it('known wrong result: #2670 — a lifted preloaded strip balances incremental and total reactions', () => {
+  const strip = winklerStrip({ S: 6, b: 1, EI: 2e5, ks: 20000, ends: 1, loads: [{ s: 0.3, P: 600, M: 0 }], dx: 0.1, preload: 5 });
+  let increment = 0, total = 0, moment = 0;
+  for (const [i, q] of strip.q.entries()) {
+    const width = i === 0 || i === strip.q.length - 1 ? 0.05 : 0.1;
+    increment += q * width;
+    total += (q + 5) * width;
+    moment += q * width * strip.s[i]!;
+  }
+  expect(strip.q).toContain(-5);
+  expect(increment).toBeCloseTo(600, 3);
+  expect(total).toBeCloseTo(630, 3);
+  expect(moment).toBeCloseTo(600 * 0.3, 3);
 });

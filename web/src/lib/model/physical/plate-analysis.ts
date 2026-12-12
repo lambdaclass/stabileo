@@ -2,8 +2,8 @@ import type { Constraint3D, LinearMpcConstraint } from '../../engine/types-3d';
 import { cross, dot, type Vec3 } from '../edit/affine';
 import { pieceOf, type PieceModel } from '../curve-entity';
 import {
-  arcInterior, circleThrough, externalFeatures, frameOfLoop, onOutline, plateGeometry, plateKindOf, plateLoops,
-  PLANE_TOL, analysedSignature, plateProblem, plateSignature, plateSurfaceOf, type ArcSampler, type PlateMeshSpec,
+  arcInterior, circleThrough, externalFeatures, frameOfLoop, memberChains, onOutline, plateGeometry, plateKindOf, plateLoops,
+  PLANE_TOL, analysedSignature, plateProblem, plateSignature, plateSurfaceOf, type ArcSampler, type PlateFrame, type PlateMeshSpec,
 } from './plate';
 
 type Shell = { id: number; nodes: readonly number[]; curved?: boolean };
@@ -95,6 +95,69 @@ function meshSampler(model: PieceModel, size: number): ArcSampler {
   };
 }
 
+interface PlateIndex {
+  owned: Set<number>;
+  chains: Array<[number, number]>;
+  walls: Array<[number, number]>;
+  detached: Set<string>;
+}
+
+/**
+ * The shells of the stairs and ramps not joined to the slab they rest on: a plate's mesh does not
+ * meet them, so they share a slab's nodes only where they were drawn onto them (`stair-join.ts`).
+ */
+export function detachedShells(model: Pick<PlateAnalysisModel, 'groups'>): Set<string> {
+  const out = new Set<string>();
+  for (const g of model.groups?.values() ?? []) {
+    const d = g.data as { kind?: string; circulation?: { joined?: boolean; asLoads?: unknown } } | undefined;
+    if ((d?.kind !== 'stair' && d?.kind !== 'ramp') || !d.circulation || d.circulation.joined || d.circulation.asLoads) continue;
+    for (const q of g.members?.quads ?? []) out.add(`q${q}`);
+    for (const q of g.members?.plates ?? []) out.add(`p${q}`);
+  }
+  return out;
+}
+
+/** The level edges of the model's upright shells (a wall's top and foot): a slab's mesh follows those that cross it. */
+export function wallEdges(model: Pick<PlateAnalysisModel, 'nodes' | 'quads' | 'plates'>, skip: ReadonlySet<string> = new Set()): Array<[number, number]> {
+  const walls: Array<[number, number]> = [];
+  const seen = new Set<string>();
+  for (const [prefix, shells] of [['q', model.quads], ['p', model.plates]] as const) for (const shell of shells?.values() ?? []) {
+    if (skip.has(`${prefix}${shell.id}`)) continue;
+    const zs = shell.nodes.map((id) => model.nodes.get(id)?.z ?? 0);
+    if (Math.max(...zs) - Math.min(...zs) <= 1e-4) continue;
+    shell.nodes.forEach((a, i) => {
+      const b = shell.nodes[(i + 1) % shell.nodes.length]!;
+      if (Math.abs(zs[i]! - zs[(i + 1) % zs.length]!) > 1e-6) return;
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (!seen.has(key)) { seen.add(key); walls.push(a < b ? [a, b] : [b, a]); }
+    });
+  }
+  return walls;
+}
+
+function plateIndex(model: PlateAnalysisModel): PlateIndex {
+  const owned = new Set<number>();
+  for (const g of model.groups?.values() ?? []) {
+    if (Array.isArray(g.members?.nodes)) for (const n of plateLoops(g).owned) owned.add(n);
+  }
+  const detached = detachedShells(model);
+  return { owned, chains: memberChains(model, owned), walls: wallEdges(model, detached), detached };
+}
+
+let scope: { model: PlateAnalysisModel; index?: PlateIndex } | null = null;
+
+/** Only for work that leaves the model as it is: a change inside would be read from the index taken before it. */
+export function withPlateIndex<T>(model: PlateAnalysisModel, fn: () => T): T {
+  if (scope) return fn();
+  scope = { model };
+  try { return fn(); } finally { scope = null; }
+}
+
+function indexOf(model: PlateAnalysisModel): PlateIndex {
+  if (scope?.model !== model) return plateIndex(model);
+  return scope.index ??= plateIndex(model);
+}
+
 export function plateMeshGeometry(model: PlateAnalysisModel, group: PlateGroup, spec: PlateMeshSpec) {
   if (invalidPlateDefinition(model, group)) return { refused: 'invalid' as const };
   const geo = plateGeometry(model, group, meshSampler(model, spec.size));
@@ -105,17 +168,14 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
   const geometry = plateMeshGeometry(model, group, spec);
   if (geometry.refused) return geometry;
   const { geo } = geometry;
+  const index = indexOf(model);
   const loops = plateLoops(group);
   const mine = new Set(loops.owned);
-  const owned = new Set<number>();
-  for (const g of model.groups?.values() ?? []) {
-    if (Array.isArray(g.members?.nodes)) for (const n of plateLoops(g).owned) owned.add(n);
-  }
   const neighbours = new Set<number>();
-  for (const [shells, members] of [[model.quads, group.members.quads], [model.plates, group.members.plates]] as const) {
+  for (const [prefix, shells, members] of [['q', model.quads, group.members.quads], ['p', model.plates, group.members.plates]] as const) {
     const memberIds = new Set(members);
     for (const shell of shells?.values() ?? []) {
-      if (!memberIds.has(shell.id)) shell.nodes.forEach(n => neighbours.add(n));
+      if (!memberIds.has(shell.id) && !index.detached.has(`${prefix}${shell.id}`)) shell.nodes.forEach(n => neighbours.add(n));
     }
   }
   const loopNodes = new Set([...loops.outer, ...loops.holes.flat()]);
@@ -124,19 +184,24 @@ export function plateMeshFeatures(model: PlateAnalysisModel, group: PlateGroup, 
     const p: Vec3 | null = node ? [node.x, node.y, node.z ?? 0] : null;
     return p && onOutline(geo, p) ? [p] : [];
   });
-  return { refused: undefined, geo, features: externalFeatures(model, geo, owned, loopNodes, { mine, neighbours }), shellNeighbours };
+  return { refused: undefined, geo, features: externalFeatures(model, geo, index.owned, loopNodes, { mine, neighbours, chains: index.chains, walls: index.walls }), shellNeighbours };
 }
 
 export type PlateStatus = 'unmeshed' | 'current' | 'stale' | 'invalid';
 
-function plateMeshStatus(model: PlateAnalysisModel, group: PlateGroup): PlateStatus | 'ambiguousSweep' {
+export function plateMeshInventoryHolds(model: PlateAnalysisModel, group: PlateGroup): boolean {
   const surface = plateSurfaceOf(group);
-  if (!surface) return 'invalid';
+  if (!surface) return false;
   const { quads = [], plates = [] } = group.members ?? {};
   if (!Array.isArray(quads) || !Array.isArray(plates)
-    || quads.some(id => !model.quads?.has(id)) || plates.some(id => !model.plates?.has(id))) return 'invalid';
-  const count = quads.length + plates.length;
-  if (surface.meshed && surface.meshed.cells !== count) return 'invalid';
+    || quads.some(id => !model.quads?.has(id)) || plates.some(id => !model.plates?.has(id))) return false;
+  return !surface.meshed || surface.meshed.cells === quads.length + plates.length;
+}
+
+function plateMeshStatus(model: PlateAnalysisModel, group: PlateGroup): PlateStatus | 'ambiguousSweep' {
+  const surface = plateSurfaceOf(group);
+  if (!surface || !plateMeshInventoryHolds(model, group)) return 'invalid';
+  const count = (group.members?.quads?.length ?? 0) + (group.members?.plates?.length ?? 0);
   const mesh = plateMeshFeatures(model, group, surface.mesh);
   if (mesh.refused) return mesh.refused;
   if (!count || !surface.meshed) return 'unmeshed';
@@ -150,6 +215,10 @@ export function plateStatusOf(model: PlateAnalysisModel, group: PlateGroup): Pla
 }
 
 export function physicalPlateProblems(model: PlateAnalysisModel) {
+  return withPlateIndex(model, () => plateProblemsNow(model));
+}
+
+function plateProblemsNow(model: PlateAnalysisModel) {
   const invalid: string[] = [];
   const ambiguousSweep: string[] = [];
   const needsMesh: Array<{ id: number; name: string; status: 'stale' | 'unmeshed' }> = [];
@@ -168,7 +237,7 @@ export const PLATE_EDGE_TOL = 1e-7;
 const axes = [0, 1, 2] as const;
 type Axis = typeof axes[number];
 type Vertex = { id: number; point: Vec3; shell: string; curved?: boolean };
-type Cell = { key: string; vertices: Vertex[] };
+type Cell = { key: string; vertices: Vertex[]; frame: PlateFrame };
 
 type Station = Vertex & { incident: Array<{ point: Vec3; shell: string; curved?: boolean }> };
 
@@ -284,7 +353,141 @@ function unmatchedVertex(cell: Cell, stations: Station[][], equations: EdgeEquat
   return undefined;
 }
 
-export function nonconformingWallSlab(model: PlateAnalysisModel): { wall: string; slab: string; node: number } | null {
+type FaceSide = { point: Vec3; inward: Vec3; shared: boolean };
+type SectionPoint = { point: Vec3; nodes: readonly number[] };
+type Interval = [number, number];
+
+function signedDistance(point: Vec3, origin: Vec3, direction: Vec3): number {
+  const delta = sub(point, origin);
+  const distance = dot(delta, direction);
+  const magnitude = axes.reduce<number>((sum, axis) => sum + Math.abs(delta[axis] * direction[axis]), 0);
+  return Math.abs(distance) <= 4 * Number.EPSILON * magnitude ? 0 : distance;
+}
+
+function clipInterval(interval: Interval, from: number, to: number): boolean {
+  if (from < 0 && to < 0) return false;
+  if (from < 0) interval[0] = Math.max(interval[0], from / (from - to));
+  if (to < 0) interval[1] = Math.min(interval[1], from / (from - to));
+  return interval[0] <= interval[1];
+}
+
+function segmentMeetsFace(
+  first: Vec3, last: Vec3, sides: readonly FaceSide[], interval: Interval, includeBoundary: boolean,
+): boolean {
+  for (const { point, inward } of sides) {
+    const from = signedDistance(first, point, inward);
+    const to = signedDistance(last, point, inward);
+    if ((!includeBoundary && from === 0 && to === 0) || !clipInterval(interval, from, to)) return false;
+  }
+  return interval[0] < interval[1];
+}
+
+function pointMeetsFace(section: SectionPoint, sides: readonly FaceSide[]): boolean {
+  let onSeam = false;
+  for (const { point, inward, shared } of sides) {
+    const distance = signedDistance(section.point, point, inward);
+    if (distance < 0) return false;
+    if (distance > 0) continue;
+    if (!shared || onSeam || section.nodes.length === 1) return false;
+    onSeam = true;
+  }
+  return true;
+}
+
+function hasSectionEdge(cell: Cell, first: SectionPoint, last: SectionPoint): boolean {
+  if (first.nodes.length !== 1 || last.nodes.length !== 1) return false;
+  const a = first.nodes[0], b = last.nodes[0];
+  return cell.vertices.some(({ id }, index, vertices) => {
+    const next = vertices[(index + 1) % vertices.length]!.id;
+    return (id === a && next === b) || (id === b && next === a);
+  });
+}
+
+function wallFaceContact(wall: Cell, slab: Cell, sides: readonly FaceSide[]): readonly number[] | undefined {
+  const { o, u, v, n } = slab.frame;
+  const slabNodes = new Set(slab.vertices.map(vertex => vertex.id));
+  const distances = wall.vertices.map(({ id, point }) => slabNodes.has(id) ? 0 : signedDistance(point, o, n));
+  const section: SectionPoint[] = [];
+  for (const [index, first] of wall.vertices.entries()) {
+    const next = (index + 1) % wall.vertices.length;
+    const last = wall.vertices[next]!;
+    const from = distances[index]!, to = distances[next]!;
+    if (from === 0) section.push({ point: first.point, nodes: [first.id] });
+    if ((from < 0 && to > 0) || (from > 0 && to < 0)) {
+      const t = from / (from - to);
+      const point = axes.map(axis => first.point[axis] + t * (last.point[axis] - first.point[axis])) as Vec3;
+      section.push({ point, nodes: [first.id, last.id] });
+    }
+  }
+  if (section.length === 1) {
+    const point = section[0]!;
+    if (pointMeetsFace(point, sides)) return point.nodes;
+  } else if (section.length > 1) {
+    const direction = cross(wall.frame.n, n);
+    const start = section[0]!.point;
+    section.sort((a, b) => dot(sub(a.point, start), direction) - dot(sub(b.point, start), direction));
+    const first = section[0]!, last = section[section.length - 1]!;
+    const wallEdge = hasSectionEdge(wall, first, last);
+    if (section.length === 2 && wallEdge && hasSectionEdge(slab, first, last)) return undefined;
+    if (segmentMeetsFace(first.point, last.point, sides, [0, 1], !wallEdge)) {
+      return [...new Set([...first.nodes, ...last.nodes])];
+    }
+  }
+
+  for (const [index, first] of wall.vertices.entries()) {
+    const next = (index + 1) % wall.vertices.length;
+    const last = wall.vertices[next]!;
+    const from = distances[index]!, to = distances[next]!;
+    if (!(from > 0 && to > 0) && !(from < 0 && to < 0)) continue;
+    const interval: Interval = [0, 1];
+    if (!clipInterval(interval, PLATE_EDGE_TOL - Math.abs(from), PLATE_EDGE_TOL - Math.abs(to))) continue;
+    if (norm(sub(last.point, first.point)) <= PLATE_EDGE_TOL
+      || (signedDistance(last.point, first.point, u) === 0 && signedDistance(last.point, first.point, v) === 0)) continue;
+    if (segmentMeetsFace(first.point, last.point, sides, interval, false)) return [first.id, last.id];
+  }
+  return undefined;
+}
+
+function faceBounds(vertices: readonly Vertex[], padding: number) {
+  return axes.map(axis => {
+    const coordinates = vertices.map(vertex => vertex.point[axis]);
+    return { lo: Math.min(...coordinates) - padding, hi: Math.max(...coordinates) + padding };
+  });
+}
+
+function interiorContact(walls: readonly Cell[], slabs: readonly Cell[]) {
+  const slabEdges = new Map<string, FaceSide>();
+  const faces = slabs.map(cell => {
+    const { vertices, frame } = cell;
+    const sides = vertices.map(({ id, point }, index) => {
+      const next = vertices[(index + 1) % vertices.length]!;
+      const edge = sub(next.point, point);
+      const length = norm(edge);
+      const key = `${Math.min(id, next.id)}:${Math.max(id, next.id)}`;
+      const other = slabEdges.get(key);
+      const side: FaceSide = { point, inward: cross(frame.n, edge).map(value => value / length) as Vec3, shared: !!other };
+      if (other) other.shared = true;
+      else slabEdges.set(key, side);
+      return side;
+    });
+    return { cell, bounds: faceBounds(vertices, PLATE_EDGE_TOL), sides };
+  }).sort((a, b) => a.bounds[0]!.lo - b.bounds[0]!.lo);
+
+  for (const wall of walls) {
+    const wallBounds = faceBounds(wall.vertices, 0);
+    for (const { cell, bounds, sides } of faces) {
+      if (bounds[0]!.lo > wallBounds[0]!.hi) break;
+      if (axes.some(axis => wallBounds[axis]!.lo > bounds[axis]!.hi || wallBounds[axis]!.hi < bounds[axis]!.lo)) continue;
+      const contact = wallFaceContact(wall, cell, sides);
+      if (contact) return { wall: wall.key, slab: cell.key, contact };
+    }
+  }
+  return null;
+}
+
+type WallSlabJoint = { wall: string; slab: string } & ({ node: number } | { contact: readonly number[] });
+
+export function nonconformingWallSlab(model: PlateAnalysisModel): WallSlabJoint | null {
   const cells: Record<'slab' | 'wall', Cell[]> = { slab: [], wall: [] };
   for (const [prefix, shells] of [['q', model.quads], ['p', model.plates]] as const) {
     for (const shell of shells?.values() ?? []) {
@@ -296,7 +499,7 @@ export function nonconformingWallSlab(model: PlateAnalysisModel): { wall: string
       }
       if (vertices.length !== shell.nodes.length) continue;
       const frame = frameOfLoop(vertices.map(v => v.point));
-      if (frame && Number.isFinite(frame.n[2])) cells[plateKindOf({ frame })].push({ key, vertices });
+      if (frame && Number.isFinite(frame.n[2])) cells[plateKindOf({ frame })].push({ key, vertices, frame });
     }
   }
   if (!cells.slab.length || !cells.wall.length) return null;
@@ -320,7 +523,8 @@ export function nonconformingWallSlab(model: PlateAnalysisModel): { wall: string
       }
     }
   }
-  return null;
+  const interior = interiorContact(cells.wall, cells.slab);
+  return interior && { ...interior, wall: label(interior.wall), slab: label(interior.slab) };
 }
 
 export function plateAnalysisIssue(model: PlateAnalysisModel) {

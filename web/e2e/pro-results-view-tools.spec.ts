@@ -6,7 +6,7 @@ import { BUILD_FEATURES } from './build-features';
  * selection utilities, model tools and the project's data. The numbers are pinned in the unit
  * suites; this checks that each control drives them.
  */
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, resultCmd, resultTable } from './fixtures';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -23,7 +23,7 @@ test.describe('@smoke PRO results, report, view and tools', () => {
   if (BUILD_FEATURES.proPlatesUnified) {
     test('the centres of mass and rigidity by level, beside the story drift', async ({ pro: page }) => {
       await results(page);
-      await page.getByTestId('res-tab-centres').click();
+      await resultTable(page, 'centres');
       const table = page.getByTestId('level-centres');
       await expect(table).toBeVisible();
       const rows = table.locator('[data-testid^="level-centres-row-"]');
@@ -36,7 +36,7 @@ test.describe('@smoke PRO results, report, view and tools', () => {
 
   test('tables across the load cases, by member with stations, and a statics table', async ({ pro: page }) => {
     await results(page);
-    await page.getByTestId('res-tab-forces').click();
+    await resultTable(page, 'forces');
     await page.getByTestId('tm-forces-all').click();
     await page.getByTestId('tm-basis').selectOption('cases');
     await page.getByTestId('tm-stations').selectOption('5');
@@ -44,17 +44,17 @@ test.describe('@smoke PRO results, report, view and tools', () => {
     await page.getByTestId('tm-resultant').check();
     await expect(page.getByTestId('tm-all')).toContainText('M (kN·m)');
     await expect(page.getByTestId('tm-xlsx')).toBeVisible();
-    await page.getByTestId('res-tab-statics').click();
+    await resultTable(page, 'statics');
     await expect(page.getByTestId('statics-check')).toBeVisible();
     await page.getByTestId('statics-full').check();
     await expect(page.getByTestId('statics-csv')).toBeVisible();
-    await page.getByTestId('res-tab-memberStress').click();
+    await resultTable(page, 'memberStress');
     await expect(page.getByTestId('ms-table').locator('tbody tr').first()).toBeVisible();
   });
 
   test('a deflection rule on columns checks them', async ({ pro: page }) => {
     await results(page);
-    await page.getByTestId('res-tab-deflections').click();
+    await resultTable(page, 'deflections');
     await page.getByTestId('defl-limits').locator('summary').click();
     await page.getByTestId('defl-rule-add').click();
     await expect(page.getByTestId('defl-rule')).toHaveCount(1);
@@ -64,8 +64,9 @@ test.describe('@smoke PRO results, report, view and tools', () => {
 
   test('shell contours in bands, and a result along a line', async ({ pro: page }) => {
     await results(page, 'mat-foundation');
-    await page.getByTestId('pr-cmd-stress').click();
+    await (await resultCmd(page, 'stress')).click();
     await page.getByTestId('pro-stress-shells').check();
+    await page.getByTestId('contour-more').locator(':scope > summary').click();
     await expect(page.getByTestId('shell-contour-options')).toBeVisible();
     await page.getByTestId('contour-bands').selectOption('8');
     await page.getByTestId('shell-line').locator('summary').click();
@@ -77,12 +78,14 @@ test.describe('@smoke PRO results, report, view and tools', () => {
 
   test('the report takes a figure of the view, and the job from the project', async ({ pro: page }) => {
     await results(page);
-    await page.getByTestId('pr-project').click();
-    await page.getByTestId('project-info').locator('summary').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-project-settings').click();
     await page.getByTestId('pi-job').fill('Nave Norte');
     await page.getByTestId('pi-job').blur();
+    await page.getByTestId('project-settings-close').click();
     expect((await data(page, 'projectInfo')).job).toBe('Nave Norte');
     await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-more-export').click();
     await page.getByTestId('pr-cmd-report').click();
     await page.getByTestId('rpt-figures').locator('summary').click();
     await page.getByTestId('rpt-add-figure').click();
@@ -110,7 +113,7 @@ test.describe('@smoke PRO results, report, view and tools', () => {
     await expect(page.getByTestId('quick-info')).toContainText('1');
     await page.getByTestId('view-unit-system').selectOption('MKS');
     await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('res-tab-reactions').click();
+    await resultTable(page, 'reactions');
     await expect(page.locator('.pro-res-table').first()).toContainText('tf');
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-view').click();

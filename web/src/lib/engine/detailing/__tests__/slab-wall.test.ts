@@ -6,7 +6,7 @@ import {
   selectSlabBars, woodArmer, type SlabPanelInput,
 } from '../slab-design';
 import {
-  checkWallAxialFlexure, checkWallInPlaneShear, designWall, maxWallSpacing,
+  checkWallInPlaneShear, designWall, maxWallSpacing,
   minimumWallRatios, minimumWallThickness, type WallDesignInput,
 } from '../wall-design';
 
@@ -315,7 +315,7 @@ describe('§11.6.1 minimum wall reinforcement', () => {
 
 describe('wall in-plane shear', () => {
   const base = {
-    length: 4, thickness: 0.20, fc: 25, rhoT: 0.0025, fy: 420, edition: '2025' as const,
+    length: 4, thickness: 0.20, fc: 25, pu: 0, rhoT: 0.0025, fy: 420, edition: '2025' as const,
   };
 
   it('passes a lightly loaded wall', () => {
@@ -339,36 +339,6 @@ describe('wall in-plane shear', () => {
   it('scales the shear area with length and thickness', () => {
     expect(checkWallInPlaneShear({ ...base, vu: 100 }).acv).toBeCloseTo(0.8, 9);
     expect(checkWallInPlaneShear({ ...base, length: 8, vu: 100 }).acv).toBeCloseTo(1.6, 9);
-  });
-});
-
-describe('wall axial-flexural interaction', () => {
-  const base = {
-    length: 4, thickness: 0.20, fc: 25, fy: 420, rhoL: 0.0015,
-    edition: '2025' as const,
-  };
-
-  it('passes a lightly loaded wall', () => {
-    expect(checkWallAxialFlexure({ ...base, pu: 500, mu: 200 }).ok).toBe(true);
-  });
-
-  it('fails an over-loaded wall', () => {
-    expect(checkWallAxialFlexure({ ...base, pu: 20000, mu: 8000 }).ok).toBe(false);
-  });
-
-  it('increases utilization monotonically with both actions', () => {
-    const a = checkWallAxialFlexure({ ...base, pu: 500, mu: 200 }).utilization;
-    const morP = checkWallAxialFlexure({ ...base, pu: 2000, mu: 200 }).utilization;
-    const morM = checkWallAxialFlexure({ ...base, pu: 500, mu: 900 }).utilization;
-    expect(morP).toBeGreaterThan(a);
-    expect(morM).toBeGreaterThan(a);
-  });
-
-  it('computes Pn0 from the gross section and the steel', () => {
-    const r = checkWallAxialFlexure({ ...base, pu: 100, mu: 10 });
-    const ag = 0.8;
-    const ast = 0.0015 * ag;
-    expect(r.pn0).toBeCloseTo((0.85 * 25 * (ag - ast) + 420 * ast) * 1000, 3);
   });
 });
 
@@ -464,9 +434,9 @@ describe('wall design', () => {
  *   Out of the plane, 5 kN·m/m, no axial load, Ø12 c/22,5 at mid-thickness: As = 5,0265 cm²/m, d = 0,10 m,
  *     a = 5,0265e-4·420/(0,85·25) = 9,935 mm, εt = 0,0227 → φ = 0,90; φMn = 0,9·5,0265e-4·420 000·(0,10 − 0,004967)
  *     = 18,057 kN·m/m → 5/18,057 = 0,2769 (0,540 at Vu = 25 kN, with Ø12 c/45).
- *   In the plane, Pu = 800 kN, Mu = 2600 kN·m, 18 bars Ø12 (n = ⌊4/0,225⌋ + 1) over 3,914 m, by strain
- *     compatibility at φ·Pn = Pu (worked in a script): c = 0,428 m, εt = 0,0247, φ = 0,90, φMn = 2849 kN·m →
- *     2600/2849 = 0,913: no boundary bars. (At Vu = 25 kN the 9 bars of c/45 give 2206 kN·m, hence the boundary.)
+ *   In the plane, Pu = 800 kN, Mu = 2600 kN·m, 19 bars Ø12 (n = ⌈3,914/0,225⌉ + 1, no gap over 0,225 m) over 3,914 m, by
+ *     strain compatibility at φ·Pn = Pu (worked in a script): c = 0,437 m, εt = 0,0242, φ = 0,90, φMn = 2918 kN·m →
+ *     2600/2918 = 0,891: no boundary bars.
  */
 describe('wall design at Vu = 200 kN (§11.6.2)', () => {
   const w200 = (over: Partial<WallDesignInput> = {}) => wall({ vuInPlane: 200, ...over });
@@ -498,7 +468,7 @@ describe('wall design at Vu = 200 kN (§11.6.2)', () => {
     const r = designWall(w200({ muInPlane: 2600 }));
     expect(r.reinforcement.boundary).toBeUndefined();
     expect(r.axialFlexure.ok).toBe(true);
-    expect(r.axialFlexure.utilization).toBeCloseTo(2600 / 2849.1, 2);
+    expect(r.axialFlexure.utilization).toBeCloseTo(2600 / 2918.07, 2);
   });
 });
 

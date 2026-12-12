@@ -23,7 +23,9 @@ export interface ScheduleOptions extends PieceOptions {
   scope?: MarkScope;
 }
 
-export interface MarkedPiece { mark: string; key: string; kind: PieceKind; count: number; shape: BarShape; elevation: string[] }
+export interface KindCount { kind: PieceKind; count: number }
+
+export interface MarkedPiece { mark: string; key: string; kind: PieceKind; kinds: KindCount[]; count: number; shape: BarShape; elevation: string[] }
 
 export interface ScheduleRow {
   /** The elements the row stands for, by name. */
@@ -37,6 +39,7 @@ export interface ScheduleRow {
   /** The line elevation's marks the mark gathers, when more than its own. */
   elevation: string[];
   kind: PieceKind;
+  kinds: KindCount[];
   dia: number;
   perElement: number;
   equal: number;
@@ -53,6 +56,7 @@ export interface ScheduleRow {
 export type MarkedElement = ScheduleElement & { marks: MarkedPiece[] };
 
 export interface BendingSchedule {
+  fabricationBlock?: string;
   rows: ScheduleRow[];
   /** Every element with its marked pieces, empty ones left out. */
   marked: MarkedElement[];
@@ -66,6 +70,8 @@ export interface BendingSchedule {
   confirm?: string;
   /** The levels from the lowest up, where the rows know them: the level view groups by storey (`storeys.ts`). */
   levels?: string[];
+  /** Keys of hand-set elements whose bars are listed but do not verify. */
+  unverified?: string[];
 }
 
 export const letterMark = (i: number): string => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26)) : '');
@@ -80,8 +86,12 @@ export function assignMarks(elements: readonly ScheduleElement[], scope: MarkSco
     for (const p of e.pieces) {
       const key = shapeKey(p.shape);
       const m = merged.get(key);
-      if (m) { m.count += p.count; if (p.elevation) m.elevation.push(p.elevation); }
-      else merged.set(key, { mark: '', key, kind: p.kind, count: p.count, shape: p.shape, elevation: p.elevation ? [p.elevation] : [] });
+      if (m) {
+        m.count += p.count;
+        if (p.elevation) m.elevation.push(p.elevation);
+        const k = m.kinds.find((x) => x.kind === p.kind);
+        if (k) k.count += p.count; else m.kinds.push({ kind: p.kind, count: p.count });
+      } else merged.set(key, { mark: '', key, kind: p.kind, kinds: [{ kind: p.kind, count: p.count }], count: p.count, shape: p.shape, elevation: p.elevation ? [p.elevation] : [] });
     }
     const list = [...merged.values()];
     if (scope === 'element') {
@@ -121,7 +131,7 @@ export function scheduleOf(elements: readonly ScheduleElement[], o: Pick<Schedul
   const groups = new Map<string, typeof marked>();
   for (const e of marked) {
     if (!e.marks.length) continue;
-    const sig = `${e.family}|${scope === 'level' ? e.level ?? '' : ''}|${e.marks.map((m) => `${m.mark}:${m.key}:${m.count}`).join(';')}`;
+    const sig = `${e.family}|${scope === 'level' ? e.level ?? '' : ''}|${e.marks.map((m) => `${m.mark}:${m.key}:${m.kinds.map((k) => `${k.kind}×${k.count}`).join('+')}`).join(';')}`;
     groups.set(sig, [...(groups.get(sig) ?? []), e]);
   }
   const out: ScheduleRow[] = [];
@@ -131,7 +141,7 @@ export function scheduleOf(elements: readonly ScheduleElement[], o: Pick<Schedul
       const total = m.count * g.length, unitLength = developedLength(m.shape);
       out.push({
         element: labelOf(g), key: m.key, elements: g.map((e) => e.key), family: first.family, level: levels.join(', ') || undefined,
-        mark: m.mark, elevation: m.elevation.length > 1 ? [...new Set(m.elevation)] : [], kind: m.kind, dia: m.shape.dia,
+        mark: m.mark, elevation: m.elevation.length > 1 ? [...new Set(m.elevation)] : [], kind: m.kind, kinds: m.kinds, dia: m.shape.dia,
         perElement: m.count, equal: g.length, total, shape: m.shape,
         unitLength, totalLength: unitLength * total, kg: shapeWeight(m.shape, total), long: unitLength > STOCK_LENGTH + 1e-9,
       });
@@ -162,6 +172,7 @@ export function scheduleOf(elements: readonly ScheduleElement[], o: Pick<Schedul
   const kg = out.reduce((s, r) => s + r.kg, 0);
   const bends = rulesFor(o.code).bends;
   return {
+    fabricationBlock: elements.find(e => e.fabricationBlock)?.fabricationBlock,
     rows: out, marked: marked.filter((e) => e.marks.length), byDiameter, byFamily,
     total: { length: out.reduce((s, r) => s + r.totalLength, 0), kg, withWaste: kg * (1 + waste) },
     waste, scope, clause: bends.clause, ...(bends.confirm ? { confirm: bends.confirm } : {}),

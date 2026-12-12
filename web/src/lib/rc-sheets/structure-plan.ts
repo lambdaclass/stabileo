@@ -5,6 +5,7 @@
  * draws it to scale, both from this.
  */
 import { memberRoll } from '../engine/local-axes-3d';
+import { centimetres } from './format';
 import { columnSection } from './drawing';
 import { lineSupports } from './line-geometry';
 import { stirrupsLabel } from './bars';
@@ -14,15 +15,15 @@ import type { ColumnRow } from './column-row';
 import type { WallRow } from './wall-row';
 import type { LevelPlan, PlanRect } from './slab-plan';
 import type { Box } from './slab-plan-labels';
-import type { CheckLine, ColumnAdopted } from './types';
+import type { CheckLine, ColumnAdopted, RowStatus } from './types';
 import { verticalLevels } from './vertical-list';
 
 export type Pt = [number, number];
 export type StructureFamily = 'beam' | 'column' | 'wall' | 'vertical';
 export const STRUCTURE_FAMILIES: readonly StructureFamily[] = ['beam', 'vertical'];
-export type PlanStatus = 'ok' | 'warn' | 'fail';
+export type PlanStatus = RowStatus;
 
-interface ItemBase { key: string; name: string; status: PlanStatus; bars: string; check?: CheckLine }
+interface ItemBase { key: string; name: string; status: PlanStatus; bars: string; check?: CheckLine; notVerified?: boolean }
 
 /** A line of beams: each span from axis to axis with its width, where a bar is cut, and a tick across the beam where bars are lapped, m in plan. */
 export interface PlanBeamItem extends ItemBase { kind: 'beam'; spans: Array<{ a: Pt; b: Pt; width: number }>; cuts: Pt[]; splices: Array<[Pt, Pt]> }
@@ -77,14 +78,14 @@ export function lineBarsShort(line: Pick<LineLayout, 'adopted'>): string {
 /** "8Ø16 · Ø8 c/15": every bar of the section by diameter, and the ties. */
 export function columnBarsShort(row: Pick<ColumnRow, 'b' | 'h' | 'cover'> & { adopted: ColumnAdopted }): string {
   const a = row.adopted;
-  return `${groupCount(columnSection(row.b, row.h, row.cover, a).bars)} · Ø${a.tieDia} c/${Math.round(a.tieSpacing * 100)}`;
+  return `${groupCount(columnSection(row.b, row.h, row.cover, a).bars)} · Ø${a.tieDia} c/${centimetres(a.tieSpacing)}`;
 }
 
 /** "Ø10 c/20 · Ø8 c/20 (2×)": verticals, horizontals, curtains and edge bars. */
 export function wallBarsShort(row: Pick<WallRow, 'adopted'>): string {
-  const a = row.adopted, cm = (s: number) => Math.round(s * 100);
+  const a = row.adopted;
   const edge = a.boundary && a.boundary.count > 0 ? ` + ${a.boundary.count}Ø${a.boundary.diameter}` : '';
-  return `V Ø${a.vertical.diameter} c/${cm(a.vertical.spacing)} · H Ø${a.horizontal.diameter} c/${cm(a.horizontal.spacing)} (${a.curtains}×)${edge}`;
+  return `V Ø${a.vertical.diameter} c/${centimetres(a.vertical.spacing)} · H Ø${a.horizontal.diameter} c/${centimetres(a.horizontal.spacing)} (${a.curtains}×)${edge}`;
 }
 
 const rotate = ([u, v]: Pt, deg: number): Pt => {
@@ -104,7 +105,7 @@ export function bandOutline(a: Pt, b: Pt, t: number): Pt[] {
   return [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]];
 }
 
-const statusOf = (s: string): PlanStatus => (s === 'fail' ? 'fail' : s === 'warn' ? 'warn' : 'ok');
+const statusOf = (s: string): PlanStatus => (s === 'fail' || s === 'warn' || s === 'ok' ? s : 'none');
 
 function columnRoll(m: StructureModel, node: number): number {
   const p = m.nodes.get(node);
@@ -184,13 +185,13 @@ export function familyLevels(family: StructureFamily, rows: Pick<StructureRows, 
   return [...new Set(list.map((r) => r.level ?? ''))];
 }
 
-/** The plan of one family on one level, over its level's slabs or, on a level with none, the first level's. Axes run 1 m past what is drawn at both ends. */
+/** The plan of one family on one level, over its level's slabs. Axes run 1 m past what is drawn at both ends. */
 export function structurePlan(family: StructureFamily, level: string, rows: StructureRows, m: StructureModel): StructurePlan {
   const unplaced: string[] = [];
   const items: PlanItem[] = family === 'beam' ? beamItems(rows, level, m, unplaced)
     : family === 'vertical' ? [...wallItems(rows, level, unplaced), ...columnItems(rows, level, m, unplaced)]
     : family === 'column' ? columnItems(rows, level, m, unplaced) : wallItems(rows, level, unplaced);
-  const slabs = (rows.slabPlan.find((p) => p.level === level && p.panels.length) ?? rows.slabPlan.find((p) => p.panels.length))?.panels.map((p) => p.rect) ?? [];
+  const slabs = rows.slabPlan.find((p) => p.level === level && p.panels.length)?.panels.map((p) => p.rect) ?? [];
   const pts = [...items.flatMap(itemPoints), ...slabs.flatMap((r) => [[r.x0, r.y0], [r.x1, r.y1]] as Pt[])];
   const inner: Box = pts.length
     ? { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) }

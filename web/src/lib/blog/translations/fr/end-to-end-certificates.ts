@@ -106,7 +106,7 @@ const body: PostBody = {
       "items": [
         "Les coques, les solides, les connecteurs, les poutres courbes et la torsion gênée ne sont pas encore reconstruits : ils sont signalés hors du périmètre, jamais comme vérifiés.",
         "Les formules du vérificateur codent la mécanique du modèle. Elles sont écrites séparément du moteur et comparées avec lui, mais elles ne sont pas démontrées.",
-        "L'équivalence entre l'implémentation en Rust et l'algorithme en Lean n'est pas démontrée, comme pour tous les certificats.",
+        "L’équivalence de ce vérificateur de bout en bout en Rust avec l’algorithme prouvé en Lean reste à démontrer.",
         "Un certificat dit que le résultat appartient au modèle. Il ne dit pas que le modèle représente bien la structure : cela reste le travail de l'ingénieur."
       ]
     },

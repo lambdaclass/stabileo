@@ -2,13 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../../../engine/loads/load-plan';
 import { bindRole, defaultRegulations, unsetBinding, type ProjectRegulations } from '../../roles';
 import { FAMILY_STACKS } from '../../families/stacks';
+import { modelFeatures } from '../../../provenance/model-features';
 import { ADAPTER } from '../inputs';
 import { designPressure, kz, MIN_ROOF_KNM2, MIN_WALL_KNM2, wallCp } from '../wind';
 import { windHeightField } from '../../../engine/loads/wind-pressure-field';
 import { otherRefusals } from '../../__tests__/family-plan-helpers';
 import { MPH, PSF } from '../refs';
 import { PERIOD_PARAMETERS, responseCoefficient } from '../seismic';
-import { RHO_HIGH_SDC, SNOW_IN_W_LIMIT_KNM2, SNOW_IN_W_SHARE } from '../seismic-plan';
+import { RHO_HIGH_SDC } from '../seismic-plan';
 
 function frame(storeys = 3, bay = 6, h = 3.5): LoadModelData {
   const nodes = new Map<number, { id: number; x: number; y: number; z?: number }>();
@@ -52,8 +53,99 @@ function input(over: Partial<LoadPlanInput> = {}): LoadPlanInput {
   };
 }
 
+describe('Table 12.2-1 governs generated seismic cases', () => {
+  const spectra = {
+    B: { sds: 0.2, sd1: 0.1, s1: 0.1 }, C: { sds: 0.4, sd1: 0.15, s1: 0.1 },
+    D: { sds: 1, sd1: 0.6, s1: 0.5 }, E: { sds: 1, sd1: 0.6, s1: 0.8 },
+    F: { sds: 1, sd1: 0.6, s1: 0.8, riskCategory: 'IV' },
+  };
+  const plan = (systemKey: string, category: keyof typeof spectra, feet: number) => buildLoadPlan(input({
+    model: frame(2, 6, feet * 0.3048 / 2), occupancyKey: 'residentialPrivate', wind: undefined, snow: undefined,
+    codeInputs: { [ADAPTER.seismic]: { ...spectra[category], systemKey, r: 3, cd: 3, omega0: 3, tl: 8 } },
+  }));
+  const check = (systemKey: string, category: keyof typeof spectra, feet: number, allowed: boolean) => {
+    const p = plan(systemKey, category, feet);
+    if (allowed) {
+      expect(p.blockedKeys).toEqual([]);
+      expect(p.factors.baseShear?.value).toBeGreaterThan(0);
+      expect(p.nodal.some(n => n.caseType === 'E' && n.fx !== 0)).toBe(true);
+    } else {
+      expect(p.outcome).toBe('BLOCKED');
+      expect(p.blockedKeys.map(m => m.key)).toContain('loads.asce7.seismic.blocked.systemEligibility');
+      expect(p.factors.baseShear).toBeUndefined();
+      expect(p.cases.filter(c => c.type === 'E')).toEqual([]);
+      expect(p.nodal.filter(n => n.caseType === 'E')).toEqual([]);
+    }
+  };
+
+  it('rechecks archived categories and heights with the same row limits as generation', () => {
+    for (const [systemKey, sdc, height, affected] of [
+      ['steelNotDetailed', 'C', 10, false], ['steelNotDetailed', 'D', 10, true],
+      ['steelSCBF', 'F', 30.48, false], ['steelSCBF', 'F', 30.49, true],
+      ['steelSMF', 'F', 60, false], ['custom', 'D', 10, true],
+    ] as const) {
+      const levels = [{ elevation: 8 }, { elevation: height + 8 }];
+      const derivation = [{ key: 'loads.asce7.seismic.derivation.category', params: { sdc } }];
+      const snapshot = { designData: { loadBasis: { levels, derivation } },
+        regulations: { roles: { seismic: { adapterId: 'asce7-22-seismic', settings: { codeInput: { systemKey } } } } } };
+      expect(modelFeatures(snapshot).has('unverifiedUsSeismicSystem'), [systemKey, sdc, height].join(' ')).toBe(affected);
+    }
+  });
+
+  it.each(['steelNotDetailed', 'steelOMF', 'concreteIMF', 'ordinaryRCWallBearing', 'ordinaryRCWallFrame'])('checks both sides of the C/D boundary for %s', system => {
+    check(system, 'C', 30, true);
+    check(system, 'D', 30, false);
+  });
+  it('checks the B/C boundary for ordinary concrete moment frames and unverified custom coefficients', () => {
+    check('concreteOMF', 'B', 30, true);
+    check('concreteOMF', 'C', 30, false);
+    check('custom', 'D', 30, false);
+  });
+  it.each(['steelIMF', 'steelOCBF'])('checks the tabulated 35 ft limit for %s', system => {
+    check(system, 'D', 34.999, true);
+    check(system, 'D', 35, true);
+    check(system, 'D', 35.001, false);
+    check(system, 'E', 30, system === 'steelOCBF');
+    check(system, 'F', 30, false);
+  });
+  it.each(['steelEBF', 'steelSCBF', 'steelBRBF', 'specialRCWallBearing', 'specialRCWallFrame'])('uses each category’s height limit for %s', system => {
+    for (const category of ['D', 'E', 'F'] as const) {
+      const limit = category === 'F' ? 100 : 160;
+      check(system, category, limit - 0.001, true);
+      check(system, category, limit, true);
+      check(system, category, limit + 0.001, false);
+    }
+  });
+  it.each(['steelSMF', 'concreteSMF', 'dualSMFSCBF', 'dualSMFSpecialRCWall'])('retains the unlimited Table 12.2-1 row for %s', system => {
+    check(system, 'F', 161, true);
+  });
+});
+
 describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
   const plan = buildLoadPlan(input());
+
+  it.each(['F', 'H', 'T'] as const)('blocks automatic ultimate design with applied %s', symbol => {
+    const model = frame();
+    const special = {
+      F: { fluid: { levelZ: 3, gamma: 10, inside: { x: 2, y: 1 } } },
+      H: { soil: { gradeZ: 3, gamma: 18, k: 0.5, surcharge: 0, side: { x: 2, y: 1 } } },
+      T: { thermal: { dtUniform: 10, dtGradient: 0 } },
+    }[symbol];
+    const source = input({ occupancyKey: 'residentialPrivate',
+      model: { ...model, quads: new Map([[501, { id: 501, nodes: [1, 2, 6, 5], thickness: 0.2, materialId: 1 }]]) },
+      ...special,
+    });
+    for (const combinationSet of ['both', 'ultimate'] as const) {
+      const plan = buildLoadPlan({ ...source, combinationSet });
+      expect(plan.blockedKeys).toContainEqual({ key: 'loads.asce7.combo.notCombined', params: { symbols: symbol } });
+      expect(plan.outcome).toBe('BLOCKED');
+      expect(plan.combinations).toEqual([]);
+    }
+    const project = { id: 'user', terms: [{ symbol, factor: 1 }], label: symbol, refs: [], notes: [] };
+    const manual = buildLoadPlan({ ...source, projectCombinations: [project] });
+    expect(manual.cases.some(c => c.type === symbol)).toBe(true);
+    expect(manual.combinations.map(c => c.label)).toContain(symbol);
+  });
 
   it('refuses offices by name under §4.4: their 2,000 lb concentrated load is not placed', () => {
     expect(plan.outcome).toBe('BLOCKED');
@@ -126,19 +218,41 @@ describe('a plan generated with the ASCE/SEI 7-22 stack', () => {
     expect(Number(s.nameParams!.ps)).toBeCloseTo(30 * PSF, 3);
   });
 
-  it('§12.7.2(4) of 7-22 weighs 15 % of pf as computed, just over 45 psf, not as rounded for its name', () => {
-    const W = (pg: number) => buildLoadPlan(input({ occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg, ce: 1, ct: 1 } } })).factors.seismicWeight!.value;
-    const pgAt = (pf: number) => pf / 0.7;
-    expect(SNOW_IN_W_LIMIT_KNM2).toBeCloseTo(45 * PSF, 9);
-    expect(SNOW_IN_W_SHARE).toBe(0.15);
-    const over = W(pgAt(SNOW_IN_W_LIMIT_KNM2 + 4e-5)), under = W(pgAt(SNOW_IN_W_LIMIT_KNM2 - 4e-5));
-    expect(over - under).toBeGreaterThan(SNOW_IN_W_SHARE * SNOW_IN_W_LIMIT_KNM2 * 30);
-    expect(W(pgAt(40 * PSF))).toBeCloseTo(W(pgAt(20 * PSF)), 6);
+  it.each(['width', 'panels'] as const)('ASCE 7-22 snow mass and derivation at the threshold in %s mode', mode => {
+    const planFor = (pf: number) => buildLoadPlan(input({ gravity: { mode }, tributaryWidth: 1.5,
+      occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg: pf / 0.7, ce: 1, ct: 1 } },
+    }));
+    const dry = planFor(0).factors.seismicWeight!.value;
+    for (const psf of [40, 45 - 0.0001, 45, 45 + 0.0001, 50]) {
+      const pf = psf * PSF;
+      const p = planFor(pf);
+      const share = psf > 45 ? 0.15 : 0;
+      expect(p.factors.seismicWeight!.value - dry, String(psf)).toBeCloseTo(share * pf * 36, 8);
+      expect(p.derivation).toContainEqual(expect.objectContaining({
+        key: 'loads.asce7.seismic.derivation.weight22', params: expect.objectContaining({ snow: share, threshold: 45 }),
+      }));
+    }
+  });
+
+  it.each(['width', 'panels'] as const)('counts flat-roof snow mass on a zero-Cs roof in %s mode', mode => {
+    const run = (pg: number, cs: number) => buildLoadPlan(input({ occupancyKey: 'residentialPrivate',
+      tributaryWidth: 1.5, gravity: { mode },
+      codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg, ce: 1, ct: 1, roofSlopeDeg: 60, cs } },
+    }));
+    const pg = 70 * PSF;
+    const steep = run(pg, 0), retained = run(pg, 1), dry = run(0, 0);
+    expect(steep.outcome).toBe('READY');
+    expect(steep.distributed.filter(load => load.caseType === 'S').every(load => load.q === 0 && (load.qJ ?? 0) === 0)).toBe(true);
+    expect(steep.nodal.filter(load => load.caseType === 'S').every(load => load.fz === 0)).toBe(true);
+    expect(steep.factors.seismicWeight!.value - dry.factors.seismicWeight!.value).toBeCloseTo(0.15 * 0.7 * pg * 36, 8);
+    expect(steep.factors.baseShear!.value).toBeCloseTo(retained.factors.baseShear!.value, 8);
+    expect(steep.factors.baseShear!.value).toBeGreaterThan(dry.factors.baseShear!.value);
+    expect(run(29 * PSF / 0.7, 0).factors.seismicWeight!.value).toBe(dry.factors.seismicWeight!.value);
   });
 
   it('§12.7.2(4) takes pf whatever the slope: a slippery roof\'s smaller ps does not lower the weight', () => {
     const W = (slippery: boolean) => {
-      const p = buildLoadPlan(input({ occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg: 60 * PSF, ce: 1, ct: 1, slippery, cs: slippery ? 0.5 : 1 } } }));
+      const p = buildLoadPlan(input({ occupancyKey: 'residentialPrivate', codeInputs: { ...input().codeInputs, [ADAPTER.snow]: { pg: 70 * PSF, ce: 1, ct: 1, slippery, cs: slippery ? 0.5 : 1 } } }));
       return p.factors.seismicWeight!.value;
     };
     expect(W(true)).toBeCloseTo(W(false), 6);
@@ -243,5 +357,29 @@ describe('§27.1.5 minimum wind load', () => {
     const wallsOnly = windHeightField({ model: frame() as never, axis: 'x', from: 0, to: eave, pressure: () => MIN_WALL_KNM2, width: 6 });
     expect(MIN_ROOF_KNM2).toBeCloseTo(8 * PSF, 9);
     expect(total(withRoof) - total(wallsOnly)).toBeCloseTo(MIN_ROOF_KNM2 * 6 * 1.5, 6);
+  });
+});
+
+describe('ASCE mean roof height', () => {
+  it('withholds wind pressures when no roof surface establishes an eave and a peak', () => {
+    const model = frame(1);
+    for (const id of [5, 6, 7, 8]) model.elements.delete(id);
+    const plan = buildLoadPlan(input({ model, seismic: undefined, snow: undefined }));
+    expect(plan.blockedKeys.map(m => m.key)).toContain('wind.pressure.roofUnresolved');
+    expect(plan.factors.windQh).toBeUndefined();
+    expect(plan.cases.filter(c => c.type === 'W')).toEqual([]);
+  });
+  it.each([[0, 3], [12, 3], [-12, 3], [0, 0]])('known wrong result: #2670 mean roof height and loaded height at datum %s with rise %s', (datum, rise) => {
+    const model = frame(1, 12, 6);
+    for (const node of model.nodes.values()) node.z = (node.z ?? 0) + datum;
+    for (const [id, y] of [[9, 0], [10, 12]] as const) model.nodes.set(id, { id, x: 6, y, z: datum + 6 + rise });
+    model.elements.delete(5);
+    model.elements.delete(7);
+    for (const [id, ni, nj] of [[9, 5, 9], [10, 9, 6], [11, 7, 10], [12, 10, 8], [13, 9, 10]] as const)
+      model.elements.set(id, { id, nodeI: ni, nodeJ: nj, materialId: 1, sectionId: 1 });
+    const plan = buildLoadPlan(input({ model, seismic: undefined, snow: undefined }));
+    const qh = 0.613 * kz(6 + rise / 2, 'C') * V ** 2;
+    expect(plan.factors.windQh?.value).toBeCloseTo(qh, 6);
+    expect(plan.derivation.filter(m => m.key === 'loadPlan.derivation.windLevel').map(m => m.params?.z1)).toContain(6 + rise);
   });
 });

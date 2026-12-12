@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { rulesFor } from '../codes';
+import { makeFmt } from '../format';
 import { withEdges } from '../footing-edges';
 import { footingCover, onlyOverlaps } from '../footing-overlaps';
 import type { FootingDemand, FootingRow } from '../footing-types';
@@ -50,3 +52,26 @@ describe('a core standing on two opposite property lines', () => {
   });
 });
 
+
+describe('known wrong result: #2670 opposing property limits after sizing', () => {
+  const ctx = { fc: 25, fy: 420, cover: 0.05, sizing: 'full' as const, diameters: [12, 16], preferred: { x: 12, y: 12 }, columnBars: { count: 4, dia: 16, tension: false } };
+  it.each(['x', 'y'] as const)('checks both %s limits including a footprint exactly on the boundary', axis => {
+    const xy = (along: number, across: number) => axis === 'x' ? { x: along, y: across } : { x: across, y: along };
+    const at = xy(2, 1), peer = xy(2, 6);
+    const core = base('f1', at.x, at.y, {
+      column: axis === 'x' ? { b: 4.4, h: 0.3 } : { b: 0.3, h: 4.4 },
+      soil: { name: '', allowable: 150, presumed: true }, combos: [{ combo: 'U', N: 700, Mx: 0, My: 0, Vx: 0, Vy: 0 }],
+      pier: { key: 'p1', nodes: [1, 2], walls: [], points: [xy(0, 1), xy(4, 1)] },
+    });
+    const [d] = withEdges([core, base('f2', peer.x, peer.y)], { lines: axis === 'x' ? { minX: true, maxX: true } : { minY: true, maxY: true }, setup: {}, straps: [] });
+    const design = rulesFor('cirsoc201-2025').footingRow;
+    const automatic = design(d!, ctx, undefined, makeFmt('.'));
+    expect(automatic.verifications.find(v => v.label === 'rcSheets.v.footBetweenLines')?.ok).toBe(false);
+    expect(automatic.status).toBe('fail');
+    for (const [width, offset, fits] of [[4, 0, true], [3.9, 0, true], [4, -0.01, false], [4, 0.01, false], [4.1, 0, false]] as const) {
+      const a = { ...automatic.adopted, B: axis === 'x' ? width : 2, L: axis === 'y' ? width : 2, ex: axis === 'x' ? offset : 0, ey: axis === 'y' ? offset : 0 };
+      const row = design(d!, ctx, a, makeFmt('.'));
+      expect(row.verifications.find(v => v.label === 'rcSheets.v.footBetweenLines')?.ok).toBe(fits);
+    }
+  });
+});

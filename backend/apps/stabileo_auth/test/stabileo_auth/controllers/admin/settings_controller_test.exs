@@ -15,6 +15,8 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
         "usage_telemetry_enabled" => false,
         "cloud_projects_enabled" => false,
         "save_requires_account" => false,
+        "assignments_enabled" => false,
+        "editor_requires_account" => false,
         "cloud_projects_limit" => 1,
         "terms_version" => StabileoAuth.Consents.terms_version()
       },
@@ -79,7 +81,8 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
         %{
           "usage_telemetry_enabled" => true,
           "cloud_projects_enabled" => true,
-          "save_requires_account" => true
+          "save_requires_account" => true,
+          "editor_requires_account" => true
         },
         token
       )
@@ -89,7 +92,8 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
              settings(%{
                "usage_telemetry_enabled" => true,
                "cloud_projects_enabled" => true,
-               "save_requires_account" => true
+               "save_requires_account" => true,
+               "editor_requires_account" => true
              })
 
     assert StabileoRepo.Features.usage_telemetry_enabled?()
@@ -97,6 +101,10 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
     assert StabileoRepo.Features.save_requires_account?()
 
     assert request(:get, "/config") |> json_body(200) |> Map.get("save_requires_account") == true
+    assert StabileoRepo.Features.editor_requires_account?()
+
+    assert request(:get, "/config") |> json_body(200) |> Map.get("editor_requires_account") ==
+             true
 
     assert [audit] = Repo.all(StabileoRepo.Schemas.AdminAction)
     assert audit.action == "settings.update"
@@ -104,7 +112,8 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
     assert audit.details == %{
              "usage_telemetry_enabled" => true,
              "cloud_projects_enabled" => true,
-             "save_requires_account" => true
+             "save_requires_account" => true,
+             "editor_requires_account" => true
            }
   end
 
@@ -120,6 +129,17 @@ defmodule StabileoAuth.Controllers.Admin.SettingsControllerTest do
 
     assert body["details"] == %{"cloud_projects_enabled" => ["must be true or false"]}
     refute StabileoRepo.Features.usage_telemetry_enabled?()
+  end
+
+  test "turns assignments on, reported to the app's config, and records it", %{token: token} do
+    body =
+      admin_request(:put, "/settings", %{"assignments_enabled" => true}, token) |> json_body(200)
+
+    assert body["data"] == settings(%{"assignments_enabled" => true})
+    assert StabileoRepo.Features.assignments_enabled?()
+    assert request(:get, "/config") |> json_body(200) |> Map.get("assignments_enabled") == true
+    assert [audit] = Repo.all(StabileoRepo.Schemas.AdminAction)
+    assert audit.details == %{"assignments_enabled" => true}
   end
 
   test "sets how many cloud projects an account may keep", %{token: token} do

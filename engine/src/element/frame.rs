@@ -120,6 +120,10 @@ pub fn frame_local_stiffness_2d_typed(
     k
 }
 
+pub(crate) fn shear_compliance(modulus: f64, nu: f64, area: Option<f64>) -> f64 {
+    area.map_or(0.0, |a| 2.0 * (1.0 + nu) / (modulus * a))
+}
+
 /// Timoshenko shear parameter of a 2D member, φ = 12·E·Iz/(G·As_y·L²) with
 /// G = E/(2(1+ν)); 0 (Euler–Bernoulli) without a shear area. `e` in kN/m².
 /// Shared by the linear force recovery and the fiber force correction so both

@@ -85,10 +85,24 @@ test.describe('@smoke PRO click selection and the quick editor', () => {
       await card.getByTestId('qe-flip').click();
       const [n0, n1, n2, n3] = t0.nodes;
       await expect(card.getByTestId('qe-shell-nodes')).toHaveValue([n0, n3, n2, n1].join(', '));
+      const ownerId = await page.evaluate(quad => {
+        const groups: [number, { members: { quads?: number[] } }][] = JSON.parse(window.__stabileo.serializeProject()).snapshot.groups;
+        return groups.find(([, g]) => g.members.quads?.includes(quad))?.[0];
+      }, t0.id);
+      const plates = () => page.evaluate(() => window.__stabileo.plates());
+      const before = await plates();
+      const owner = before.find(p => p.id === ownerId);
+      expect(owner).toBeDefined();
       await card.getByTestId('qe-mesh-plate').click();
       await expect(page.getByTestId('plate-mesh-dialog')).toBeVisible();
-      await expect(page.getByTestId('plate-mesh-dialog').locator('h3')).toHaveText(/^Mesh (?!\d+ plates$)/);
+      await expect(page.getByTestId('plate-mesh-dialog').locator('h3')).toHaveText('Mesh ' + owner!.name);
       await expect(page.getByTestId('plate-mesh-plan')).toBeVisible();
+      const size = page.getByTestId('plate-mesh-size');
+      await size.fill('1');
+      await size.press('Tab');
+      await page.getByTestId('plate-mesh-apply').click();
+      await expect.poll(async () => (await plates()).find(p => p.id === ownerId)?.shells ?? 0).toBeGreaterThan(owner!.shells);
+      await expect.poll(() => page.evaluate(() => window.__stabileo.plateSelection().plates)).toEqual([ownerId]);
     });
   } else {
     test('double-click a quad: its nodes, turning it over, and meshing it', async ({ pro: page }) => {

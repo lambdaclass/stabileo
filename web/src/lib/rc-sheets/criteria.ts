@@ -12,8 +12,23 @@ export const CRITERION = '{criterion}';
 export const withCriterion = (clause?: string): string => (clause ? `${clause}; ${CRITERION}` : CRITERION);
 
 /** A text with the criterion's token in the reader's language. */
-export const localizeCriterion = (s: string | undefined, tr: (key: string) => string): string =>
-  s ? s.split(CRITERION).join(tr('rcSheets.criterion')) : '';
+/** An i18n key inside a sheet's text, translated where the text is shown. */
+export const keyText = (key: string): string => `{t:${key}}`;
+
+/** An engine message inside a sheet's text, translated where the text is shown. */
+export const engineText = (detail: string): string => `{e:${encodeURIComponent(detail)}}`;
+
+/** A name the user gave (a load case, a combination) inside a sheet's text, shown as written, its digits never localized. */
+export const nameText = (name: string): string => `{n:${encodeURIComponent(name)}}`;
+
+const NAME = /\{n:([^}]*)\}/g;
+
+export const localizeCriterion = (s: string | undefined, tr: (key: string) => string, engine: (detail: string) => string = (d) => d): string =>
+  s ? s.split(CRITERION).join(tr('rcSheets.criterion')).replace(/\{t:([\w.-]+)\}/g, (_, key: string) => tr(key)).replace(/\{e:([^}]*)\}/g, (_, d: string) => engine(decodeURIComponent(d))).replace(NAME, (_, n: string) => decodeURIComponent(n)) : '';
+
+/** A sheet's text as `localizeCriterion` shows it, with `numbers` applied to everything but the names in it. */
+export const localizeShown = (s: string | undefined, tr: (key: string) => string, engine: (detail: string) => string, numbers: (text: string) => string): string =>
+  (s ?? '').split(/(\{n:[^}]*\})/).map((part) => (part.startsWith('{n:') ? localizeCriterion(part, tr) : numbers(localizeCriterion(part, tr, engine)))).join('');
 
 export type CriterionFamily = 'beam' | 'column' | 'slab' | 'wall' | 'footing';
 export const CRITERION_FAMILIES: readonly CriterionFamily[] = ['beam', 'column', 'slab', 'wall', 'footing'];

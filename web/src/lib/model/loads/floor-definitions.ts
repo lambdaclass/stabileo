@@ -138,6 +138,18 @@ export function targetsOf(m: DefinitionModel, def: FloorLoadDef, own: GroupMembe
   }
 }
 
+/** Whether a slab of the building stands at `z`, meshed or not: its outline's or its panel's nodes there. */
+function levelHasSlab(m: DefinitionModel, z: number | undefined): boolean {
+  if (z === undefined) return false;
+  for (const g of m.groups.values()) {
+    const d = g.data as { kind?: string; surface?: { loops?: number[] }; meshAtSolve?: { panel?: number[] } } | undefined;
+    if (g.kind !== 'physicalMember' || d?.kind !== 'slab') continue;
+    const ids = d.surface ? (g.members.nodes ?? []).slice(0, d.surface.loops?.[0] ?? 0) : d.meshAtSolve?.panel ?? [];
+    if (ids.length && ids.every((id) => { const n = m.nodes.get(id); return !!n && Math.abs((n.z ?? 0) - z) <= TOL; })) return true;
+  }
+  return false;
+}
+
 /** One stored definition's loads. */
 export function expandFloorLoad(m: DefinitionModel, defId: number, opts: { leftHand: boolean }): Expansion {
   const g = m.groups.get(defId);
@@ -155,10 +167,13 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
   const tg = targetsOf(m, def, own);
   const mark = { caseId: def.caseId, fromDef: defId };
 
-  if (def.distribution === 'slab') {
+  // A storey's load (`storey-loads.ts`) goes onto the slabs of its level as they are at the solve, else two-way onto its beams.
+  const storey = (def as { storey?: string }).storey !== undefined;
+  if (def.distribution === 'slab' || storey) {
     const loads: Load[] = [];
     const extra = {
-      ...(def.dir ? { frame: 'global' as const, dir: def.dir } : def.perPlanArea ? { frame: 'projected' as const, dir: [0, 0, -1] as P3 } : {}),
+      ...(def.perPlanArea ? { frame: 'projected' as const, dir: def.dir ?? [0, 0, -1] as P3, ...(def.dir && { perPlanArea: true as const }) }
+        : def.dir ? { frame: 'global' as const, dir: def.dir } : {}),
       ...(zone ? { region: { normal: [0, 0, 1] as P3, points: zone.outer, ...(zone.holes.length ? { holes: zone.holes } : {}) } } : {}),
     };
     // In a zone, only the shells it reaches: every shell of its plane was given a load, those
@@ -175,16 +190,20 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
     };
     for (const id of tg.quads) if (reached('quad', m.quads.get(id)?.nodes)) loads.push({ type: 'surface3d', data: { id: 0, quadId: id, q: def.q, ...extra, ...mark } });
     for (const id of tg.plates) if (reached('plate', m.plates.get(id)?.nodes)) loads.push({ type: 'surface3d', data: { id: 0, quadId: id, on: 'plate', q: def.q, ...extra, ...mark } });
-    return loads.length ? { defId, loads, result: null, totalKN: NaN } : none('nothingTargeted');
+    if (loads.length) return { defId, loads, result: null, totalKN: NaN };
+    // A storey with slabs not meshed yet waits for them: its beams would take the load the slabs carry.
+    if (!storey || levelHasSlab(m, (def.target as { z?: number }).z)) return none('nothingTargeted');
   }
+  const distribution = def.distribution === 'slab' ? 'twoWay' : def.distribution;
 
-  const beams: FloorBeam[] = tg.elements.map((id) => m.elements.get(id)).filter((e): e is NonNullable<typeof e> => !!e).map((e) => ({
+  // A slab's ribs are the slab's (`slab-ribs.ts`): the load reaches them through it, never as beams of the level.
+  const beams: FloorBeam[] = tg.elements.map((id) => m.elements.get(id)).filter((e): e is NonNullable<typeof e> => !!e && (e as { slabRib?: number }).slabRib === undefined).map((e) => ({
     id: e.id, nodeI: e.nodeI, nodeJ: e.nodeJ, type: e.type === 'truss' ? 'truss' : 'frame', sectionId: e.sectionId,
     localYx: e.localYx, localYy: e.localYy, localYz: e.localYz, rollAngle: e.rollAngle,
   }));
   if (!beams.length) return none('nothingTargeted');
   const res = floorLoad({
-    nodes: m.nodes as never, beams, q: def.q, distribution: def.distribution, spanAxis: def.spanAxis,
+    nodes: m.nodes as never, beams, q: def.q, distribution, spanAxis: def.spanAxis,
     sectionRotation: (id) => m.sections.get(id)?.rotation ?? 0, leftHand: opts.leftHand,
     ...(zone ? { zone: { outer: zone.outer, holes: zone.holes } } : {}),
     ...(def.perPlanArea ? { perPlanArea: true } : {}),
@@ -235,9 +254,16 @@ export function expandCurveLoad(m: DefinitionModel, defId: number): Expansion {
 /** Whether the loads a model holds from its definitions are the ones they expand to now. */
 export function definitionsCurrent(loads: readonly Load[], expanded: readonly Expansion[]): boolean {
   const key = (l: Load) => { const { id: _id, ...d } = l.data as unknown as Record<string, unknown>; return `${l.type}|${stable(d)}`; };
-  const have = loads.filter((l) => (l.data as { fromDef?: number }).fromDef !== undefined).map(key).sort();
-  const want = expanded.flatMap((e) => e.loads).map(key).sort();
-  return have.length === want.length && have.every((k, i) => k === want[i]);
+  const have = loads.filter(isDefinedLoad);
+  if (have.length !== expanded.reduce((n, e) => n + e.loads.length, 0)) return false;
+  const left = new Map<string, number>();
+  for (const e of expanded) for (const l of e.loads) { const k = key(l); left.set(k, (left.get(k) ?? 0) + 1); }
+  for (const l of have) {
+    const k = key(l), n = left.get(k);
+    if (!n) return false;
+    left.set(k, n - 1);
+  }
+  return true;
 }
 
 /** JSON with every object's keys in order, so two equal loads read alike. */

@@ -1,6 +1,6 @@
-import { siUnitOf, toSI, type Unit } from './units';
+import { scalarMagnitude, scalarUnit, siUnitOf, toSI, type Unit } from './units';
 import { validateProfile } from './validate';
-import type { CodeProfile, ProfileIssue, Source } from './types';
+import type { CodeProfile, ProfileIssue } from './types';
 
 type Obj = Record<string, unknown>;
 
@@ -18,41 +18,75 @@ function clone<T>(x: T): T {
   return x;
 }
 
+const magnitudeKeys = ['v', 'min', 'max', 'default', 'values'] as const;
+
+function checkInheritedUnits(parent: Obj, child: Obj, profileId: string, path: string) {
+  const refuse = (field: string) => {
+    throw new ProfileError(profileId, [{ path: path + field, message: 'changing units requires replacing the inherited measurements' }]);
+  };
+  if ('unit' in child && child.unit !== parent.unit) {
+    if (magnitudeKeys.some(k => k in parent && !(k in child))) refuse('unit');
+    if (isObj(parent.rows) && child.rows !== null) {
+      const rows = isObj(child.rows) ? child.rows : {};
+      if (Object.keys(parent.rows).some(key => !(key in rows))) refuse('unit');
+    }
+  }
+  if ('units' in child && isObj(parent.units) && Array.isArray(parent.rows) && !('rows' in child)) {
+    const units = isObj(child.units) ? child.units : {};
+    for (const key of Object.keys(parent.units)) {
+      if ((!isObj(child.units) || key in units) && units[key] !== parent.units[key]
+        && parent.rows.some(row => isObj(row) && typeof row[key] === 'number')) refuse('units.' + key);
+    }
+  }
+}
+
 /** Objects merge key by key; a list or a number replaces the parent's; `null` removes the key. */
-export function mergeInto(parent: unknown, child: unknown): unknown {
+export function mergeInto(parent: unknown, child: unknown, profileId?: string, path = ''): unknown {
   if (!isObj(parent) || !isObj(child)) return clone(child);
+  if (profileId !== undefined) checkInheritedUnits(parent, child, profileId, path);
   const out: Obj = clone(parent);
   for (const [k, v] of Object.entries(child)) {
     if (v === null) delete out[k];
-    else out[k] = k in out ? mergeInto(out[k], v) : clone(v);
+    else out[k] = k in out ? mergeInto(out[k], v, profileId, path + k + '.') : clone(v);
   }
   return out;
 }
 
 /** The child's meta is its own; only the sources add up, the child's replacing a parent's of the same id. */
 function mergeMeta(parent: Obj, child: Obj): Obj {
-  const sources = new Map<string, Source>();
-  for (const s of [...(parent.sources as Source[] ?? []), ...(child.sources as Source[] ?? [])]) sources.set(s.id, clone(s));
+  const sources = new Map<string, Obj>();
+  for (const meta of [parent, child]) {
+    if (meta.sources === undefined) continue;
+    const id = String(meta.id ?? '?');
+    if (!Array.isArray(meta.sources)) throw new ProfileError(id, [{ path: 'meta.sources', message: 'must be a list' }]);
+    for (const [i, source] of meta.sources.entries()) {
+      if (!isObj(source) || typeof source.id !== 'string') throw new ProfileError(id, [{ path: `meta.sources.${i}`, message: 'a source needs an id' }]);
+      sources.set(source.id, clone(source));
+    }
+  }
   return { ...clone(child), sources: [...sources.values()] };
 }
 
 export function mergeProfiles(parent: unknown, child: unknown): Obj {
   const p = isObj(parent) ? parent : {}, c = isObj(child) ? child : {};
   const { meta: pm, ...pRest } = p, { meta: cm, ...cRest } = c;
-  return { meta: mergeMeta(isObj(pm) ? pm : {}, isObj(cm) ? cm : {}), ...(mergeInto(pRest, cRest) as Obj) };
+  return { meta: mergeMeta(isObj(pm) ? pm : {}, isObj(cm) ? cm : {}), ...(mergeInto(pRest, cRest, isObj(cm) && typeof cm.id === 'string' ? cm.id : '?') as Obj) };
 }
 
 function scaled(values: unknown, unit: Unit): unknown {
   return Array.isArray(values) ? values.map((v) => scaled(v, unit)) : typeof values === 'number' ? toSI(values, unit) : values;
 }
 
-function normalize(x: unknown): void {
-  if (Array.isArray(x)) { x.forEach(normalize); return; }
+function normalize(x: unknown, path = ''): void {
+  if (Array.isArray(x)) { x.forEach((value, index) => normalize(value, `${path}.${index}`)); return; }
   if (!isObj(x)) return;
   const unit = x.unit as Unit | undefined;
-  if (unit && siUnitOf(unit) !== unit) {
-    if (typeof x.v === 'number') x.v = toSI(x.v, unit);
-    if ('axes' in x) x.values = scaled(x.values, unit);
+  if (unit && typeof x.v === 'number') {
+    const expected = scalarUnit(path);
+    x.v = scalarMagnitude(x.v, unit, expected);
+    x.unit = expected;
+  } else if (unit && siUnitOf(unit) !== unit) {
+    for (const key of magnitudeKeys) if (key in x) x[key] = scaled(x[key], unit);
     if (isObj(x.rows)) x.rows = Object.fromEntries(Object.entries(x.rows).map(([k, r]) => [k, scaled(r, unit)]));
     x.unit = siUnitOf(unit);
   }
@@ -64,7 +98,7 @@ function normalize(x: unknown): void {
     }
     x.units = { q: siUnitOf(u.q), Q: siUnitOf(u.Q) };
   }
-  for (const [k, v] of Object.entries(x)) if (k !== 'meta') normalize(v);
+  for (const [k, v] of Object.entries(x)) if (k !== 'meta') normalize(v, path ? `${path}.${k}` : k);
 }
 
 /** The profile's raw documents by `meta.id`. Two documents with the same id are an error. */

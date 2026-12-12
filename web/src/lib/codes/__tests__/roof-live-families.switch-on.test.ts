@@ -2,7 +2,7 @@
  * The imposed load of a roof reached only for maintenance, by family: ASCE/SEI 7-22 §4.8.2 (20 psf
  * reduced by R1 and R2 to no less than 12 psf), EN 1991-1-1 Table 6.10 (0.4 kN/m²), UK NA Table
  * NA.7 (0.6 kN/m² below 30°, nil at 60°) and TS 498 (none: snow governs), as the plan writes it on
- * the top beams of a 6 × 6 m frame loaded over a 3 m width.
+ * the top beams of a 6 × 6 m frame with equal tributary areas.
  */
 import { describe, expect, it } from 'vitest';
 import { buildLoadPlan, type LoadModelData, type LoadPlanInput } from '../../engine/loads/load-plan';
@@ -37,11 +37,32 @@ function stack(family: LoadFamilyChoice): ProjectRegulations {
 const FLOOR: Record<LoadFamilyChoice, string> = { cirsoc: 'vivienda', eurocode: 'ec-B', uk: 'uk-B1', us: 'offices', turkey: 'tr_office' };
 
 const plan = (family: LoadFamilyChoice, roof: LoadPlanInput['roof']) => buildLoadPlan({
-  regulations: stack(family), model: frame(), dead: [{ labelKey: 'a', q: 2 }], occupancyKey: FLOOR[family], tributaryWidth: 3,
+  regulations: stack(family), model: frame(), dead: [{ labelKey: 'a', q: 2 }], occupancyKey: FLOOR[family], tributaryWidth: 1.5,
   reductionElementKind: 'interiorBeam', floorsSupported: 1, applyLiveReduction: false, generateCombinations: true, roof,
 });
 const lrOnBeams = (p: ReturnType<typeof plan>) => p.distributed.filter((d) => d.caseType === 'Lr').map((d) => -d.q);
 const cites = (p: ReturnType<typeof plan>, regulation: string, c: string) => p.refs.some((r) => r.regulation === regulation && r.clause.startsWith(c));
+
+it.each(['us', 'eurocode', 'uk', 'turkey'] as const)('known wrong result: #2670 %s does not report an unclassified roof as heavy', family => {
+  const roof = { use: 'maintenance' as const, dead: 0, slopeDeg: 0 };
+  const unspecified = plan(family, roof);
+  const light = plan(family, { ...roof, weight: 'light' });
+  const heavy = plan(family, { ...roof, weight: 'heavy' });
+  expect(unspecified.roofWeight).toBeUndefined();
+  expect(light.roofWeight).toBe('light');
+  expect(heavy.roofWeight).toBe('heavy');
+  expect(unspecified.distributed).toEqual(heavy.distributed);
+});
+
+it.each([
+  ['us', 20 * PSF], ['eurocode', 0.4], ['uk', 0.6], ['cirsoc', 0.96],
+] as const)('balances %s roof beam loads against the 36 m² plan area', (family, pressure) => {
+  const p = plan(family, { use: 'maintenance', dead: 1, slopeDeg: 0 });
+  const loads = p.distributed.filter(d => d.caseType === 'Lr');
+  expect(loads.map(d => d.elementId).sort()).toEqual([5, 6, 7, 8]);
+  const total = loads.reduce((force, load) => force - (load.q + (load.qJ ?? load.q)) / 2 * ((load.b ?? 6) - (load.a ?? 0)), 0);
+  expect(total).toBeCloseTo(pressure * 36, 9);
+});
 
 describe('ASCE/SEI 7-22 §4.8.2', () => {
   it('is 20 psf up to 200 ft², 12 psf from 600 ft², and 1.2 − 0.001 At between', () => {
@@ -55,10 +76,10 @@ describe('ASCE/SEI 7-22 §4.8.2', () => {
     expect(asce7RoofLive({ weight: 'heavy', atM2: 100 * FT2, slopePercent: 50 }).lr).toBeCloseTo(18 * PSF, 6);
   });
 
-  it('the plan loads each top beam of 9 m² tributary area with 20 psf over 3 m', () => {
+  it('the plan loads each top beam of 9 m² tributary area with 20 psf over 1.5 m', () => {
     const p = plan('us', { use: 'maintenance', dead: 1, slopeDeg: 0 });
     expect(lrOnBeams(p).length).toBe(4);
-    for (const q of lrOnBeams(p)) expect(q).toBeCloseTo(20 * PSF * 3, 4);
+    for (const q of lrOnBeams(p)) expect(q).toBeCloseTo(20 * PSF * 1.5, 4);
     expect(cites(p, 'asce-7', '4.8.2')).toBe(true);
     expect(cites(p, 'cirsoc-101', '4.8')).toBe(false);
   });
@@ -78,11 +99,11 @@ describe('EN 1991-1-1, category H', () => {
     expect(uk(70)).toBe(0);
   });
 
-  it('the plan writes 0.4 × 3 = 1.2 kN/m on each top beam, with no CIRSOC heavy or light roof', () => {
+  it('the plan writes 0.4 × 1.5 = 0.6 kN/m on each top beam, with no CIRSOC heavy or light roof', () => {
     const p = plan('eurocode', { use: 'maintenance', dead: 1, slopeDeg: 0 });
     expect(p.blockedKeys).toEqual([]);
     expect(lrOnBeams(p).length).toBe(4);
-    for (const q of lrOnBeams(p)) expect(q).toBeCloseTo(1.2, 9);
+    for (const q of lrOnBeams(p)) expect(q).toBeCloseTo(0.6, 9);
     expect(cites(p, 'EN 1991-1-1', 'Table 6.10')).toBe(true);
     expect(cites(p, 'cirsoc-101', '4.8')).toBe(false);
     expect(p.derivation.some((d) => d.key === 'loadPlan.derivation.roofWeight' || d.key === 'loadPlan.derivation.roofLive')).toBe(false);
@@ -114,7 +135,7 @@ describe('TS 498', () => {
     expect(ts498RoofLive({ weight: 'heavy', atM2: 10, slopePercent: 5.1 }).lr).toBe(0);
     const p = plan('turkey', { use: 'maintenance', dead: 1, slopeDeg: 0 });
     expect(lrOnBeams(p).length).toBe(4);
-    for (const q of lrOnBeams(p)) expect(q).toBeCloseTo(2 * 3, 9);
+    for (const q of lrOnBeams(p)) expect(q).toBeCloseTo(2 * 1.5, 9);
     expect(p.derivation.some((d) => d.key === 'loads.tr.roofLiveFlat')).toBe(true);
   });
 });
@@ -123,7 +144,7 @@ describe('CIRSOC 101 keeps §4.8.1', () => {
   it('a heavy flat roof over 9 m² is 0.96 kN/m², cited to §4.8.1', () => {
     const p = plan('cirsoc', { use: 'maintenance', dead: 1, slopeDeg: 0 });
     expect(lrOnBeams(p).length).toBe(4);
-    for (const q of lrOnBeams(p)) expect(q).toBeCloseTo(0.96 * 3, 9);
+    for (const q of lrOnBeams(p)) expect(q).toBeCloseTo(0.96 * 1.5, 9);
     expect(cites(p, 'cirsoc-101', '4.8.1')).toBe(true);
   });
 });

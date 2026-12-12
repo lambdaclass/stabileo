@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { withSection } from '../../engine/codes/argentina/cirsoc201-section';
 import { barClearance, columnLayout, growColumn, innerTies, rowClear } from '../column-layout';
 import { columnArea, columnBars, confinedTies, stackPattern, tiesClear, type ColumnDemand } from '../column-row';
 import { rulesFor } from '../codes';
@@ -37,7 +38,9 @@ describe('a column\'s rows inside its faces', () => {
     const face = bars.filter((p) => p.row === 'b').map((p) => +p.x.toFixed(9));
     expect(rows[0]!.aligned).toBe(true);
     for (const x of rows[0]!.xs) expect(face).toContain(+x.toFixed(9));
-    expect(0.25 - 0.03 - 0.008 - 0.01 - rows[0]!.yIn).toBeCloseTo(0.02 + rowClear(20), 9);
+    const heldY = 0.25 - 0.03 - 0.008 - (4 * 0.008) / 2;
+    expect(bars.find(p => p.row === 'b' && Math.abs(p.x) < 1e-9 && p.y > 0)?.y).toBeCloseTo(heldY, 9);
+    expect(heldY - rows[0]!.yIn).toBeCloseTo(0.02 + rowClear(20), 9);
   });
 
   it('keep the rows along b clear of those along h at the inner corners, where spreading them along the whole face put two bars 5 mm apart', () => {
@@ -198,4 +201,120 @@ describe('the ties drawn round a column\'s bars', () => {
     expect(middle.map((t) => +(t.leg[1][1] - t.leg[0][1]).toFixed(6))).toEqual([...middle.map((t) => +(t.leg[1][1] - t.leg[0][1]).toFixed(6))].sort((p, q) => q - p));
     expect(worst(d)).toBeGreaterThanOrEqual(-TIE_TOLERANCE);
   });
+});
+
+it.each([['b', 2, 3, true], ['h', 2, 3, true], ['b', 3, 4, false], ['h', 3, 3, true]] as const)('known wrong result: #2670 inner %s face aligns %i bars with %i positions where symmetric', (axis, count, outer, aligned) => {
+  const cage = { corner: 20, nx: outer, dx: 20, ny: outer, dy: 20, tieDia: 10, tieSpacing: 0.15, inner: { dia: 16, nx: axis === 'b' ? count : 0, ny: axis === 'h' ? count : 0 } };
+  const { rows, bars } = columnLayout({ b: 0.6, h: 0.6 }, cage, 0.03);
+  expect(rows[0]!.aligned).toBe(aligned);
+  const positions = axis === 'b' ? rows[0]!.xs : rows[0]!.ys;
+  expect(positions).toHaveLength(count);
+  if (aligned) {
+    for (const p of positions) expect(bars.some(bar => bar.row === axis && (axis === 'b' ? bar.x : bar.y) === p)).toBe(true);
+  }
+});
+
+it.each(CODES)('known wrong result: #2670 %s checks clear spacing between actual mixed outer bar diameters', code => {
+  const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.03, diameters: [16, 32], tieDia: 10 };
+  const cage = { corner: 32, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 10, tieSpacing: 0.15 };
+  const euro = code === 'en1992-1-1' || code === 'bs-en1992-1-1';
+  const minimum = euro ? 0.032 : 0.048;
+  for (const [pitch, passes] of [[euro ? 0.060 : 0.076, true], [euro ? 0.050 : 0.065, false]] as const) {
+    const d = demand(2 * (0.03 + 0.01 + 0.016 + pitch), 0.6, 200, 0, 0);
+    expect(Math.hypot(pitch, 0.008) - 0.024 >= minimum).toBe(passes);
+    const row = rulesFor(code).columnRow(d, ctx, cage, fmt, {});
+    expect(row.verifications.find(v => v.label.endsWith('colSpacing'))?.ok).toBe(passes);
+  }
+});
+
+describe('known wrong result: #2670 column cage acceptance and concurrent actions', () => {
+  const c = { mat: { fc: 30, fy: 420 }, cover: 0.03, tieDia: 10, diameters: [16, 20, 25] };
+  const bars = { corner: 25, dx: 25, dy: 16, nx: 2, ny: 0, tieDia: 10, tieSpacing: 0.1 };
+  const d = { ...demand(0.4, 0.4, 300, 150, 0), lu: 1 };
+  it.each(CODES)('%s gives the code steel floor and checks the adopted distribution at its own capacity', code => {
+    const design = rulesFor(code).columnRow;
+    const low = design({ ...d, cases: [{ ...d.cases[0]!, mxTop: 0, mxBot: 0 }] }, c, bars, fmt);
+    const r = design(d, c, bars, fmt);
+    const floor = (row: typeof r) => row.verifications.find(v => v.label === 'rcSheets.v.rhoMin')!;
+    expect(r.req.ast).toBeGreaterThan(low.req.ast);
+    expect(floor(r).demand).toBe(floor(low).demand);
+    expect(floor(r).ok).toBe(true);
+    expect(r.verifications.find(v => v.label === 'rcSheets.v.biaxial')!.ok).toBe(true);
+    const failed = design({ ...d, cases: [{ ...d.cases[0]!, mxTop: 600 }] }, c, bars, fmt);
+    expect(failed.verifications.find(v => v.label === 'rcSheets.v.biaxial')!.ok).toBe(false);
+  });
+  it.each(CODES)('%s displays the same interaction tuple and shear demand/capacity as the governing single case', code => {
+    const design = rulesFor(code).columnRow, base = d.cases[0]!;
+    const cases = [
+      { ...base, combo: 'C', pu: 1100, puD: 0, vx: 90, vy: 15, mxTop: 0, mxBot: 1 },
+      { ...base, combo: 'T', pu: 100, puMin: -100, puD: 0, vx: 15, vy: 70, mxTop: 1, mxBot: 0, inner: [{ pu: 15, mx: 180, my: 0 }] },
+    ];
+    const r = design({ ...d, cases }, c, bars, fmt);
+    const single = cases.map(k => design({ ...d, cases: [k] }, c, bars, fmt));
+    for (const axis of ['X', 'Y']) {
+      const check = (row: typeof r) => row.verifications.find(v => v.label === 'rcSheets.v.shear' + axis)!;
+      const expected = single.map(check).reduce((worst, v) => v.ratio! > worst.ratio! ? v : worst);
+      expect(check(r)).toMatchObject({ demand: expected.demand, capacity: expected.capacity, ratio: expected.ratio });
+    }
+    expect(r.combos.rows.find(k => k.combo === 'T')!.values[0]).toBe(fmt(15, 1));
+  });
+});
+
+it('known wrong result: #2670 accepts a concentrated ACI cage below the reference-distribution area', () => {
+  const d = { ...demand(0.4, 0.6, 300, 150, 0), lu: 1 };
+  d.cases[0]!.mxTop = 327.9;
+  const cage = { corner: 25, dx: 20, dy: 16, nx: 1, ny: 0, tieDia: 10, tieSpacing: 0.1 };
+  const r = rulesFor('aci318-19').columnRow(d, { mat: { fc: 30, fy: 420 }, cover: 0.03, tieDia: 10, diameters: [16, 20, 25] }, cage, fmt);
+  const offset = 0.03 + 0.01 + 0.0125 + (0.04 - 0.025) * (1 - Math.SQRT1_2) / 2;
+  const bars = [-1, 1].flatMap(sx => [-1, 1].map(sy => ({ x: sx * (0.2 - offset), y: sy * (0.3 - offset), area: 4.909e-4 })));
+  bars.push(...[-1, 1].map(sy => ({ x: 0, y: sy * 0.25, area: 3.142e-4 })));
+  const ratio = (moment: number) => withSection({kind: 'rect', b: 0.4, h: 0.6}, bars, {fc: 30, fy: 420, edition: '2025'}, sec => sec.biaxialFast(300, moment, 0).ratio);
+  expect(r.checks.ratio).toBeCloseTo(ratio(327.9), 8);
+  const upper = rulesFor('aci318-19').columnRow({ ...d, cases: [{ ...d.cases[0]!, mxTop: 328 }] }, { mat: { fc: 30, fy: 420 }, cover: 0.03, tieDia: 10, diameters: [16, 20, 25] }, cage, fmt);
+  expect(upper.checks.ratio).toBeCloseTo(ratio(328), 8);
+  expect(upper.checks.ratio).toBeGreaterThan(1);
+  expect(upper.status).toBe('fail');
+  expect(r.req.ast).toBeGreaterThan(columnArea(cage));
+  expect(r.checks.ratio).toBeLessThan(1);
+  expect(r.status).not.toBe('fail');
+});
+
+it.each(CODES)('known wrong result: #2670 %s draws and verifies all four column hoop bends at the transverse mandrel', code => {
+  for (const corner of [20, 40, 44]) {
+    const cage = { corner, nx: 0, dx: corner, ny: 0, dy: corner, tieDia: 10, tieSpacing: 0.15 };
+    const drawing = columnSection(0.5, 0.5, 0.03, cage, { bends: rulesFor(code).bends });
+    const pts = drawing.hoop!.pts;
+    const radius = (Math.max(40, corner) + 10) / 2000;
+    const edge = 0.03 + 0.005;
+    for (const x of [edge + radius, 0.5 - edge - radius]) for (const y of [edge + radius, 0.5 - edge - radius]) {
+      const sx = Math.sign(x - 0.25), sy = Math.sign(y - 0.25);
+      const vertex = pts.find(([px, py]) => sx * (px - x) > 0.35 * radius && sy * (py - y) > 0.35 * radius && Math.abs(Math.hypot(px - x, py - y) - radius) < 0.0005);
+      expect(vertex).toBeDefined();
+    }
+    expect(tiesClear({ b: 0.5, h: 0.5 }, cage, 0.03, rulesFor(code).bends)).toBe(true);
+  }
+});
+
+it.each(CODES)('known wrong result: #2670 %s places and schedules the crosstie tails drawn around the held bars', async code => {
+  const { scheduleElements } = await import('../schedule/pieces');
+  const { columnBars3d } = await import('../rebar-3d-columns');
+  const { WORLD } = await import('../rebar-3d-geometry');
+  const cage = { corner: 25, nx: 3, dx: 20, ny: 3, dy: 20, tieDia: 10, tieSpacing: 0.1 };
+  const d = demand(0.6, 0.6, 800, 40, 20), rules = rulesFor(code), opts = { code, slabCover: 0.025 };
+  const row = rules.columnRow(d, {mat: {fc: 30, fy: 420}, cover: 0.03, tieDia: 10, diameters: [20,25]}, cage, fmt);
+  const drawing = columnSection(0.6, 0.6, 0.03, row.adopted, {bends: rules.bends});
+  const ties = columnBars3d([row], row, WORLD, opts, rules.bends).filter(b => b.kind === 'crossTie');
+  const scheduled = scheduleElements({line: [], column: [row], slab: [], wall: []}, opts)[0]!.pieces.filter(p => p.kind === 'crossTie');
+  expect(drawing.crossties!.length).toBeGreaterThan(0);
+  for (const detail of drawing.crossties!) {
+    const start = detail.pts[0]!, end = detail.pts.at(-1)!;
+    const actual = ties.find(t => {
+      const pts = t.segments[0]!, a = pts[0]!, b = pts.at(-1)!;
+      return Math.hypot(a[0]+0.3-start[0], a[1]+0.3-start[1], b[0]+0.3-end[0], b[1]+0.3-end[1]) < 1e-9;
+    });
+    expect(actual).toBeDefined();
+    const tangent = Math.hypot(detail.leg[1][0]-detail.leg[0][0], detail.leg[1][1]-detail.leg[0][1]);
+    const sharp = tangent + 0.025 * detail.hooks.reduce((sum, angle) => sum + Math.tan(angle * Math.PI / 360), 0);
+    expect(scheduled.some(p => Math.abs(p.shape.pts[2]![0] - p.shape.pts[1]![0] - sharp) < 1e-9)).toBe(true);
+  }
 });

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Rebar3d, RebarTone } from '../rc-sheets/rebar-3d';
+import { plainContext } from '../theme/ink';
 
 export type Host = { scene: THREE.Scene; redraw: () => void };
 
@@ -11,6 +12,7 @@ export const REBAR_FIXED: Partial<Record<RebarTone, string>> = {
   strapMain: '#b8692e', strapStirrup: '#9c8068',
 };
 const FIXED = REBAR_FIXED;
+export const UNVERIFIED_REBAR = '#ff2bd6';
 const TOKENS: Partial<Record<RebarTone, [string, string]>> = {
   support: ['--st-danger', '#e0604a'], span: ['--st-ok', '#4fb37a'],
   stirrup: ['--st-text-2', '#9a968e'], tie: ['--st-text-2', '#9a968e'], dowel: ['--st-danger', '#e0604a'],
@@ -29,7 +31,7 @@ export function toneColour(tone: RebarTone): THREE.Color {
 export function tokenColour(token: string, fallback: string): THREE.Color {
   if (typeof document === 'undefined' || !token) return new THREE.Color(fallback);
   const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  if (probe === undefined) probe = document.createElement('canvas').getContext('2d');
+  if (probe === undefined) probe = plainContext(document.createElement('canvas'));
   if (!raw || !probe) return new THREE.Color(fallback);
   probe.fillStyle = fallback;
   probe.fillStyle = raw;
@@ -42,14 +44,15 @@ export function buildRebarGroup(bars: readonly Rebar3d[]): THREE.Group {
   const group = new THREE.Group();
   group.name = 'sheetRebar';
   group.userData.noPick = true;
-  const byTone = new Map<RebarTone, Rebar3d[]>();
-  for (const b of bars) { let l = byTone.get(b.tone); if (!l) byTone.set(b.tone, (l = [])); l.push(b); }
+  const byTone = new Map<RebarTone | 'unverified', Rebar3d[]>();
+  for (const b of bars) { const k = b.unverified ? 'unverified' : b.tone; let l = byTone.get(k); if (!l) byTone.set(k, (l = [])); l.push(b); }
   const geometry = new THREE.CylinderGeometry(1, 1, 1, 8, 1, false);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), d = new THREE.Vector3();
   for (const [tone, list] of byTone) {
     const legs = list.reduce((n, b) => n + b.segments.reduce((k, seg) => k + Math.max(0, seg.length - 1), 0), 0);
     if (!legs) continue;
-    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ color: toneColour(tone), roughness: 0.55, metalness: 0.25 }), legs);
+    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial(tone === 'unverified' ? { color: UNVERIFIED_REBAR, emissive: UNVERIFIED_REBAR, emissiveIntensity: 0.6, roughness: 0.55, metalness: 0 } : { color: toneColour(tone), roughness: 0.55, metalness: 0.25 }), legs);
+    mesh.userData.unverified = tone === 'unverified';
     let i = 0;
     for (const b of list) {
       const r = b.dia / 2000;

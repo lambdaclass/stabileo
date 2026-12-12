@@ -1,0 +1,140 @@
+{
+  "checks": [
+    {
+      "id": "rank",
+      "metric": "one free nine-node element, square and distorted: zero-energy modes besides the six rigid-body motions",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "plate",
+      "metric": "hard simply supported plate, t/a 0.01 and 0.0001, 16 x 16 nine-node elements: relative difference from the Reissner-Mindlin series",
+      "observed": 6.192348698490802e-6,
+      "passed": true,
+      "tolerance": 0.0001
+    },
+    {
+      "id": "plate-coarse",
+      "metric": "the same plate on 4 x 4 nine-node elements: relative difference (no shear locking at a ten-thousandth)",
+      "observed": 0.0016516421006560057,
+      "passed": true,
+      "tolerance": 0.003
+    },
+    {
+      "id": "roof",
+      "metric": "Scordelis-Lo roof, 16 x 16 nine-node elements on the quarter: free-edge midspan deflection against 0.3024",
+      "observed": 0.004583265560787779,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "cylinder",
+      "metric": "pinched cylinder, 16 x 16 nine-node elements on the eighth: deflection under the load against 1.8248e-5",
+      "observed": 0.00682921618468136,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "nine-versus-four",
+      "metric": "flat plate, 8 x 8 nine-node elements against 16 x 16 MITC4 on the same nodes: 10 over the ratio of the MITC4 error to the MITC9 error (the nine-node element must be at least ten times closer)",
+      "observed": 0.769323460765577,
+      "passed": true,
+      "tolerance": 1.0
+    }
+  ],
+  "observations": {
+    "cylinder": {
+      "elements": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "mitc4SameNodes": [
+        7.0749060966710575e-6,
+        0.000013755825533615888,
+        0.000017011616800683655,
+        0.000018064367759152983
+      ],
+      "mitc9": [
+        1.9971914335148566e-6,
+        0.000012073503703239749,
+        0.000017338516855239704,
+        0.000018372619536938064
+      ],
+      "reference": 0.000018248
+    },
+    "plates": [
+      {
+        "elements": [
+          2,
+          4,
+          8,
+          16
+        ],
+        "mitc4SameNodes": [
+          0.0039711961669165385,
+          0.004043552614606172,
+          0.004059324155333671,
+          0.004063180055167806
+        ],
+        "mitc9": [
+          0.0041959141942220935,
+          0.004071165461151401,
+          0.004064852481069114,
+          0.004064481862596477
+        ],
+        "ratio": 0.01,
+        "reference": 0.004064457556475891
+      },
+      {
+        "elements": [
+          2,
+          4,
+          8,
+          16
+        ],
+        "mitc4SameNodes": [
+          0.0039689855196817884,
+          0.004041422376386676,
+          0.004057213522681043,
+          0.0040610759198221056
+        ],
+        "mitc9": [
+          0.004193816593034471,
+          0.004069062424194361,
+          0.004062748100871305,
+          0.004062378026670139
+        ],
+        "ratio": 0.0001,
+        "reference": 0.004062352871164625
+      }
+    ],
+    "roof": {
+      "elements": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "mitc4SameNodes": [
+        0.3161733706869294,
+        0.3043803009583856,
+        0.30240154913675477,
+        0.3021796526540444
+      ],
+      "mitc9": [
+        0.35514968836408023,
+        0.3045318762466633,
+        0.30218578046701605,
+        0.3037859795055822
+      ],
+      "reference": 0.3024
+    },
+    "zeroModes": {
+      "distorted": 6,
+      "square": 6
+    }
+  }
+}

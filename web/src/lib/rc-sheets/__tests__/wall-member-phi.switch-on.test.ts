@@ -38,7 +38,7 @@ describe('a wall, ADN 500, in the transition zone', () => {
     const { N, M } = hand(1, t / 2, [{ ds: t / 2 - y, area: a12 / 0.2 }, { ds: t / 2 + y, area: a12 / 0.2 }]);
     const length = 3;
     const muV = 40;
-    const [v] = wallOutOfPlane({ length, thickness: t, cover: 0.025, fc, fy, pu: phi * N * length, muV, muH: 0, r });
+    const [v] = wallOutOfPlane({ length, thickness: t, cover: 0.025, fc, fy, pu: phi * N * length, mu: 0, muV, muH: 0, r });
     expect(muV / v!.utilization).toBeCloseTo(phi * M, 1);
   });
 
@@ -64,19 +64,22 @@ describe('a wall pulled along its axis', () => {
   });
 
   it('bends its vertical strip out of plane with the pull, which leaves it less than with none', () => {
-    const none = wallOutOfPlane({ ...base, pu: 0, muV: 5, muH: 0 })[0]!;
-    const pulled = wallOutOfPlane({ ...base, pu: -600, muV: 5, muH: 0 })[0]!;
+    const none = wallOutOfPlane({ ...base, pu: 0, mu: 0, muV: 5, muH: 0 })[0]!;
+    const pulled = wallOutOfPlane({ ...base, pu: -600, mu: 0, muV: 5, muH: 0 })[0]!;
     expect(pulled.utilization).toBeGreaterThan(none.utilization);
   });
 });
 
 describe('a wall\'s edge bars', () => {
-  it('leave out of the section a distributed bar they crowd, and count every bar that fits', () => {
+  it('known wrong result: #2670 leave out of the section a distributed bar they crowd, and count every bar that fits', () => {
     const mesh: WallReinforcement = { curtains: 2, vertical: { diameter: 12, spacing: 0.2 }, horizontal: { diameter: 12, spacing: 0.2 }, boundary: { count: 8, diameter: 25 } } as WallReinforcement;
     const bars = wallVerticalBars(1.1, 0.2, 0.03, mesh);
     const edge = bars.filter((b) => b.boundary), plain = bars.filter((b) => !b.boundary);
     expect(edge).toHaveLength(2 * 8);
-    for (const p of plain) for (const e of edge.filter((x) => x.y === p.y)) expect(Math.abs(p.x - e.x) - (0.012 + 0.025) / 2).toBeGreaterThanOrEqual(0.025 - 1e-9);
+    const expected = [-0.502, -1.004 / 6, 0, 1.004 / 6, 0.502];
+    for (const sign of [-1, 1]) expect(plain.filter(p => sign * p.y > 0).map(p => p.x)).toEqual(expected.map(x => expect.closeTo(x, 9)));
+    expect(plain.reduce((sum, p) => sum + p.area, 0)).toBeCloseTo(10 * Math.PI * 0.006 ** 2, 12);
+    for (const p of plain) for (const e of edge) expect(Math.hypot(p.x - e.x, p.y - e.y) - (0.012 + 0.025) / 2).toBeGreaterThanOrEqual(0.025 - 1e-9);
     expect(plain.length).toBeLessThan(2 * (Math.floor(1.1 / 0.2) + 1));
   });
 });

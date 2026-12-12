@@ -3,7 +3,7 @@ import { chooseBars } from '../engine/codes/argentina/cirsoc201-bars';
 import { barsPerRow, layerClearBetween, minClearSpacingInLayer } from '../codes/cirsoc201/spacing';
 import { minMandrelDiameter, standardHook } from '../codes/cirsoc201/bar-geometry';
 import type { BendRules } from './shape';
-import { decimalFor } from './format';
+import { centimetres, decimalFor } from './format';
 import { i18n } from '../i18n';
 import { DEFAULT_AGGREGATE_MM, SLAB_BAR_RANGE, allowedTie, inRange, nextTie, tieDiametersOf, tieFloorOf, type BarGroup, type MeshBars, type Stirrups, type TransverseList } from './types';
 
@@ -15,7 +15,7 @@ export const groupsLabel = (groups: readonly BarGroup[]): string =>
   groups.filter((g) => g.count > 0).map((g) => `${g.count} Ø${g.dia}`).join(' + ') || '—';
 
 /** A spacing in centimetres as it was checked: 12.5 stays 12.5, never 13, which would place less steel. */
-const cm = (spacing: number): string => String(Math.round(spacing * 1000) / 10).replace('.', decimalFor(i18n.locale));
+const cm = (spacing: number): string => centimetres(spacing, decimalFor(i18n.locale));
 
 export const stirrupsLabel = (s: Stirrups): string => `${s.legs > 2 ? `${s.legs}r ` : ''}Ø${s.dia} c/${cm(s.spacing)}`;
 
@@ -28,6 +28,8 @@ let beamAggregate = DEFAULT_AGGREGATE_MM;
 /** The project's largest aggregate the beams' clear spacing reads, mm (`maxAggregateMm`): set by the sheets as they read the design data, the default until then. */
 export const setBeamAggregate = (mm: number): void => { beamAggregate = mm; };
 
+export const beamAggregateMm = (): number => beamAggregate;
+
 /** The least clear spacing between a beam's bars in a row, m: max(25 mm; db; 4/3·dagg), §25.2.1. */
 export const minClearSpacing = (dia: number): number => minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }).minClear;
 
@@ -36,6 +38,20 @@ const rowCapacity = (inner: number, dia: number) => {
   const gap = minClearSpacing(dia);
   return Math.max(2, Math.floor((inner + gap) / (dia / 1000 + gap) + 1e-9));
 };
+
+function fillRow(edgeDias: number[], pool: number[], slots: number): number[] {
+  const counts = new Map<number, number>();
+  for (const d of pool) counts.set(d, (counts.get(d) ?? 0) + 1);
+  const pairs: Array<[number, number]> = [];
+  for (const d of [...counts.keys()].sort((p, q) => q - p)) {
+    while ((counts.get(d) ?? 0) >= 2 && 2 * pairs.length + 2 <= slots) { pairs.push([d, d]); counts.set(d, counts.get(d)! - 2); }
+  }
+  const singles = [...counts.entries()].flatMap(([d, n]) => Array<number>(n).fill(d)).sort((p, q) => q - p);
+  const taken = singles.slice(0, Math.max(0, Math.min(singles.length, slots - 2 * pairs.length)));
+  const centre = taken.length % 2 === 1 ? [taken.shift()!] : [];
+  for (let i = 0; i + 1 < taken.length; i += 2) pairs.push([taken[i]!, taken[i + 1]!]);
+  return [...edgeDias.slice(0, 1), ...pairs.map((p) => p[0]), ...centre, ...[...pairs].reverse().map((p) => p[1]), ...edgeDias.slice(1)];
+}
 
 /**
  * Each bar of a face, row by row from the face in: across from the left side and in from the face, m.
@@ -58,20 +74,15 @@ export function faceBars(groups: readonly BarGroup[], b: number, cover: number, 
   let first = true;
   while (first || pool.length) {
     const edgeDias = first && corner.count >= 2 ? [corner.dia, corner.dia] : [];
-    const big = Math.max(...edgeDias, ...pool.slice(0, 1), 0);
-    const slots = rowCapacity(inner, big) - edgeDias.length;
-    const counts = new Map<number, number>();
-    for (const d of pool) counts.set(d, (counts.get(d) ?? 0) + 1);
-    const pairs: Array<[number, number]> = [];
-    for (const d of [...counts.keys()].sort((p, q) => q - p)) {
-      while ((counts.get(d) ?? 0) >= 2 && 2 * pairs.length + 2 <= slots) { pairs.push([d, d]); counts.set(d, counts.get(d)! - 2); }
+    const smallest = pool.at(-1) ?? corner.dia;
+    let slots = Math.min(pool.length, Math.max(0, rowCapacity(inner, smallest) - edgeDias.length));
+    let ordered = fillRow(edgeDias, pool, slots);
+    while (slots > 0 && ordered.length > 1) {
+      const pitch = (inner - Math.max(...ordered) / 1000) / (ordered.length - 1);
+      if (ordered.slice(1).every((bar, i) => pitch - (bar + ordered[i]!) / 2000 >= minClearSpacing(Math.max(bar, ordered[i]!)) - 1e-12)) break;
+      ordered = fillRow(edgeDias, pool, --slots);
     }
-    const singles = [...counts.entries()].flatMap(([d, n]) => Array<number>(n).fill(d)).sort((p, q) => q - p);
-    const taken = singles.slice(0, Math.max(0, Math.min(singles.length, slots - 2 * pairs.length)));
-    const centre = taken.length % 2 === 1 ? [taken.shift()!] : [];
-    for (let i = 0; i + 1 < taken.length; i += 2) pairs.push([taken[i]!, taken[i + 1]!]);
-    const inside = [...pairs.flat(), ...centre];
-    const ordered = [...edgeDias.slice(0, 1), ...pairs.map((p) => p[0]), ...centre, ...[...pairs].reverse().map((p) => p[1]), ...edgeDias.slice(1)];
+    const inside = edgeDias.length ? ordered.slice(1, -1) : ordered;
     if (!ordered.length) break;
     rows.push(ordered);
     for (const d of inside) pool.splice(pool.indexOf(d), 1);
@@ -119,7 +130,7 @@ export function proposeBeamFace(AsCm2: number, b: number, h: number, cover: numb
   const pick = chooseBars(Math.max(AsCm2, 0), { widthM: b, coverM: cover + stirrupDia / 1000 + 0.008, minCount: 2, maxLayers: 2, heightM: h });
   const dia = allowed.includes(pick.diameter) ? pick.diameter : nearest(allowed, pick.diameter);
   const n = Math.max(2, Math.ceil(AsCm2 / barArea(dia)));
-  const perLayer = Math.max(2, barsPerRow(b - 2 * cover - 2 * stirrupDia / 1000, dia, minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }), Infinity));
+  const perLayer = Math.max(2, singleLayerCapacity(b, cover, stirrupDia, dia));
   const first: BarGroup[] = n <= perLayer ? [{ count: n, dia }] : [{ count: perLayer, dia }, { count: Math.max(2, n - perLayer), dia }];
   if (!allowed.length) return first;
   const layered = (g: BarGroup[]) => {
@@ -142,11 +153,14 @@ export function proposeBeamFace(AsCm2: number, b: number, h: number, cover: numb
   return best.g.length === 1 && best.l.rows.length === 2 ? [{ count: best.l.rows[0]!, dia: best.g[0]!.dia }, { count: best.l.rows[1]!, dia: best.g[0]!.dia }] : best.g;
 }
 
+const singleLayerCapacity = (b: number, cover: number, stirrupDia: number, dia: number): number =>
+  barsPerRow(b - 2 * cover - 2 * stirrupDia / 1000, dia, minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }), Infinity);
+
 /** A face of the same area in at least `count` bars of one layer, the thickest that fit; none where no diameter does. */
 export function beamFaceWithBars(AsCm2: number, count: number, b: number, cover: number, stirrupDia: number, diameters: readonly number[]): BarGroup[] | null {
   for (const dia of diameters.filter((d) => d >= 10 && d <= 25).sort((p, q) => q - p)) {
     const n = Math.max(count, Math.ceil(AsCm2 / barArea(dia) - 1e-9));
-    const perLayer = barsPerRow(b - 2 * cover - 2 * stirrupDia / 1000, dia, minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: 0 }), Infinity);
+    const perLayer = singleLayerCapacity(b, cover, stirrupDia, dia);
     if (n <= perLayer) return [{ count: n, dia }];
   }
   return null;
@@ -155,7 +169,15 @@ export function beamFaceWithBars(AsCm2: number, count: number, b: number, cover:
 const nearest = (list: readonly number[], d: number): number =>
   list.length ? list.reduce((a, x) => (Math.abs(x - d) < Math.abs(a - d) ? x : a)) : d;
 
-export const roundDown = (s: number, step = 0.025): number => Math.max(step, Math.floor(s / step + 1e-9) * step);
+const gridAt = (k: number, step: number): number => {
+  const micro = Math.round(step * 1e6);
+  return micro / 1e6 === step ? (k * micro) / 1e6 : k * step;
+};
+
+export const roundDown = (s: number, step = 0.025): number => {
+  const k = Math.max(1, Math.floor(s / step + 1e-9));
+  return k > 1 && gridAt(k, step) > s + 8 * Number.EPSILON * Math.abs(s) ? gridAt(k - 1, step) : gridAt(k, step);
+};
 
 /**
  * Stirrups for `perLeg` cm²/m a leg: the project's default stirrup, or the next allowed one, as wide

@@ -9,6 +9,14 @@ const body: PostBody = {
       "t": "A 0.4.0 óta egyszerre több oldalról ellenőriztük tovább a Stabileót: a megoldót publikált megoldásokkal és más programokkal szemben, a méretezési ellenőrzéseket kidolgozott példákkal szemben, ugyanazt a szerkezetet átszámozva, átskálázva és elmozdítva, valamint a korábbi kiadások által mentett fájlokat. Így további huszonhárom olyan hibát találtunk, amely hibás vagy a biztonság kárára tévedő eredményt adhatott. Mindegyikhez tartozik egy figyelmeztetés, amely leírja, mi volt a hiba, kit érint, és mit kell újraellenőrizni. Huszonkettőt kijavítottunk; a 2D képlékeny tönkremenetelt (SA-2026-044) a #758 javításáig továbbra is elutasítjuk."
     },
     {
+      "k": "img",
+      "base": "blog/covers/stabileo-0-5-0",
+      "w": 1600,
+      "h": 1000,
+      "alt": "Vasbeton raktár a Stabileo PRO galériájából, héjként modellezett falakkal és acél rácsos tartós tetővel.",
+      "caption": "Héjfalas modell. A 0.5.0 előtt számolt, héjakat tartalmazó projektek megnyitáskor megnevezik az SA-2026-047 közleményt."
+    },
+    {
       "k": "note",
       "t": "A stabileo.com minden változtatást azonnal közzétesz, amint beolvasztják, így e javítások többsége már élesben van, mindegyik a beolvasztása napjától. Az érintett változtatás előtt mentett projektek megnyitáskor újraellenőrzést kérnek, az olvasó nyelvén. Két javítás erre nem képes: a #1295 előtt 3D-ből kivágott 2D modell értesítés nélkül nyílik meg, mert maga a modell volt hibás (SA-2026-035). Vágja ki újra a 3D-ből, vagy számítsa ki 3D-ben. Ugyanez érvényes a #1310 előtt Excelből vagy IFC-ből importált téglalapra vagy csőre (SA-2026-039): importálja újra."
     },
@@ -65,7 +73,7 @@ const body: PostBody = {
         [
           "SA-2026-042",
           "23",
-          "A 2D kihajlás túlbecsülte azoknak a rudaknak a tényezőjét, amelyekben a nyomóerő a hosszuk mentén nő: egy rúdnál +43 %-tól +68 %-ig",
+          "Az egyrudas 2D-s konzol tényezője 43 %-kal nagyobb volt, ha a nyomás a csúcson volt a legnagyobb, és 37 %-kal kisebb, ha a támasznál. Ha a nyomóerő ott összpontosul, ahol a kihajlási alak keresztirányú meredeksége |w′| a legnagyobb, az átlagerővel számított tényező a biztonság kárára tévedhet.",
           "Magas"
         ],
         [
@@ -128,7 +136,7 @@ const body: PostBody = {
         "Egy rúd mértékadó értéke és a 2D burkoló az ábra valódi csúcsértékét olvassa le, nem a 21 metszet közül a legközelebbit: a dokumentált esetekben háromszög alakú teher alatt 0,23 %-kal, rövid részleges teher alatt 1,05 %-kal nőhetnek, és soha nem csökkennek.",
         "A mechanizmusokat megoldás helyett elutasítja: 2D-ben merev kapcsolat vagy tárcsa mögött, 2D-ben kapcsolóelem mögött (#1415), valamint a modális analízisben, amely korábban elhagyta a zérus módust, és a többit teljesként adta vissza, beleértve egy ferde támaszokon elcsúszó mechanizmust is.",
         "A 3D anyagi nemlinearitású analízis egymás mellett számítja ki a gátolt csavarási állandóval rendelkező és anélküli kereteket, valamint a csak rácsrudakkal elért csomópontokat, ahelyett hogy összeomlana vagy elutasítaná őket; a korábban is számítható modellek ugyanazokat a számokat adják.",
-        "Az ismétlődő sajátértékek megtartják a multiplicitásukat, a statikai és modális eredmények pedig megjelenítés előtt ellenőrzik a saját egyensúlyukat és ortogonalitásukat.",
+        "Az ismétlődő sajátértékek megtartják a multiplicitásukat. A statikai megoldások egyensúlyát és a módusok ortogonalitását ellenőrzi a program.",
         "Az Alap módban a P-Δ és a kritikus teher minden rudat elemekre bont, a képlékeny tönkremenetel bezárja a tehermentesülő csuklókat, és a hajlítónyomaték hatásvonala az alul húzott nyomatékot veszi pozitívnak, mint az Alap mód minden más nyomatéka.",
         "A ki nem értékelhető méretezési ellenőrzést elutasítja, ahelyett hogy megfelelőnek venné, és egy lágy, de valós csomóponti elfordulás már nem rögzül, ha a modellnek van egy sokkal merevebb része.",
         "A lineáris analízis figyelmeztet, ha egy elfordulás meghaladja a 0,1 rad-ot, a rúd fesztávján belül is (beleértve a nyírási alakváltozás által a tengely hajlásához adott részt és a hőmérsékleti gradiens görbületét egy felszabadított végen, #1569) és egy kombináció saját elmozdulásain is, továbbá ha a nyomás 10 %-nál jobban felnagyíthatja a nyomatékait; amíg ez a második figyelmeztetés látható, a CIRSOC 301 szerinti ellenőrzések szünetelnek. Ahol elfordulásra figyelmeztet, futtasson geometriailag nemlineáris (nagy elfordulású) analízist; ahol a nagyításra, P-Δ vagy más másodrendű analízist."

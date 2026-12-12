@@ -1,6 +1,8 @@
+import { confinementOf, deriveSheetDevelopment } from '../codes/cirsoc201/sheet-development';
+import { SLAB_FACES, type SlabFace } from '../model/reinforcement-bars';
 import { computeAsFlexure, slabProvisions, stripCapacity, stripStrain } from '../engine/codes/argentina/losas';
 import { evaluateBeamSections } from '../engine/codes/argentina/cirsoc201-beam-kernel';
-import { concreteBelowTopBars, confinementOf, deriveDevelopment, deriveLap, topBarFactor, type DevelopmentResult } from '../codes/cirsoc201/anchorage';
+import { concreteBelowTopBars, deriveLap, topBarFactor, type DevelopmentResult } from '../codes/cirsoc201/anchorage';
 import { crackControlMaxSpacing } from '../codes/cirsoc201/crack-control';
 import { meshArea, meshLabel, proposeMesh } from './bars';
 import type { Fmt } from './format';
@@ -9,10 +11,13 @@ import { check, ratioOf, type CheckLine, type ComboTable, type MeshBars, type Ma
 
 const EDITION = '2025' as const;
 
-export type SlabFace = 'bottomX' | 'bottomY' | 'topX' | 'topY';
-export const SLAB_FACES: readonly SlabFace[] = ['bottomX', 'bottomY', 'topX', 'topY'];
+export { SLAB_FACES, type SlabFace } from '../model/reinforcement-bars';
+
+import { supportedSpanAxis, type SlabEdges } from './deflection';
 
 export interface SlabDemand {
+  memberKeys?: readonly string[];
+  edges?: SlabEdges;
   key: string; name: string; level?: string;
   /** Combinations with no results for some of its shells: their forces were not read. */
   missing?: string[];
@@ -27,8 +32,12 @@ export interface SlabDemand {
   /** Largest transverse shear per metre on faces normal to X and to Y, kN/m. */
   q?: { x: Signed; y: Signed };
   combos?: SlabComboForces[];
+  /** [mx, my, mxy] at each element's centre by element key, kN·m/m, sagging positive; present only where the demand read exactly one result with no element missing. */
+  moments?: Record<string, readonly [number, number, number]>;
   /** Each element's top moments over all combinations where it asks for top steel, kN·m/m, at its centre: where the top bars must reach; `box` its extent in plan. */
   topField?: Array<{ x: number; y: number; topX: number; topY: number; box?: { x0: number; x1: number; y0: number; y1: number } }>;
+  /** Its openings in plan, each its outline, m. */
+  openings?: Array<Array<{ x: number; y: number }>>;
 }
 
 export interface SlabComboForces { combo: string; bottomX: number; bottomY: number; topX: number; topY: number; qx: number; qy: number }
@@ -62,9 +71,11 @@ export function withBase(proposed: SlabAdopted, base: SlabContext['base'], holds
 }
 
 /** How a panel spans: as its plan says when it is a cantilever, one way along it with one-way shear only across its support; else one-way past 2:1, both ways checked in shear. */
-export function slabSpan(d: Pick<SlabDemand, 'lx' | 'ly'>, c: Pick<SlabContext, 'span'>, fmt: Fmt): { oneWay: boolean; mainIsX: boolean; shear: { x: boolean; y: boolean }; step?: Step } {
+export function slabSpan(d: Pick<SlabDemand, 'lx' | 'ly' | 'edges'>, c: Pick<SlabContext, 'span'>, fmt: Fmt): { oneWay: boolean; mainIsX: boolean; shear: { x: boolean; y: boolean }; step?: Step } {
   const k = c.span;
   if (k?.kind === 'cantilever') return { oneWay: true, mainIsX: k.dir === 'x', shear: { x: k.dir === 'x', y: k.dir === 'y' }, step: { label: 'rcSheets.s.cantilever', formula: 'Lv', value: `${fmt(k.length)} m` } };
+  const axis = supportedSpanAxis(d.edges);
+  if (axis) return { oneWay: true, mainIsX: axis === 'x', shear: { x: true, y: true } };
   const short = Math.min(d.lx, d.ly), long = Math.max(d.lx, d.ly);
   return { oneWay: short > 0 && long / short > 2, mainIsX: d.lx <= d.ly, shear: { x: true, y: true } };
 }
@@ -84,7 +95,7 @@ export interface SlabBarLayout { cover: number; spacing: number }
 /** ld of a slab bar by the general expression of CIRSOC 201 §25.4.2.4, with cb from its cover and spacing and Ktr = 0. */
 export function cirsocSlabDevelopment(mat: Materials, dia: number, top: boolean, h: number, layout: SlabBarLayout): DevelopmentResult {
   const psiT = top ? topBarFactor(concreteBelowTopBars(h, layout.cover, 0, dia)) : 1;
-  return deriveDevelopment({ diameterMm: dia, fy: mat.fy, fc: mat.fc, favourableSpacing: false, confinement: confinementOf(dia, layout.cover * 1000, layout.spacing * 1000), psiT, edition: EDITION });
+  return deriveSheetDevelopment({ diameterMm: dia, fy: mat.fy, fc: mat.fc, favourableSpacing: false, confinement: confinementOf(dia, layout.cover * 1000, layout.spacing * 1000), psiT, edition: EDITION });
 }
 
 export const cirsocSlabLap = (mat: Materials, dia: number, top: boolean, h: number, layout: SlabBarLayout): number =>
@@ -124,6 +135,9 @@ export const CIRSOC_SLAB_ROW: SlabRowCode = {
   crackSpacing: CRACK_SPACING,
 };
 
+/** Bars that take, each side of an opening, the share of a face's bars the opening cuts: `perSide` of `dia` mm on each side, `length` m long. */
+export interface SlabOpeningBars { opening: number; face: SlabFace; perSide: number; dia: number; length: number; clause: string }
+
 export interface SlabRow {
   family: 'slab';
   key: string; name: string; level?: string;
@@ -141,11 +155,15 @@ export interface SlabRow {
   steps: StepGroup[];
   /** The proposal took more steel than its strength asks, for its deflection. */
   byDeflection?: true;
+  /** The bars round its openings (`slab-openings.ts`). */
+  openingBars?: SlabOpeningBars[];
+  /** A ribbed slab's ribs, each way designed as the T its most loaded rib is (`rib-row.ts`). */
+  ribs?: import('./rib-row').RibRow[];
 }
 
 export const slabRowFor = (code: SlabRowCode) => (d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefined, fmt: Fmt): SlabRow => designSlab(d, c, adopted, fmt, code);
 
-export const slabRow = slabRowFor({});
+export const slabRow = slabRowFor(ACI_SLAB_ROW);
 
 function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefined, fmt: Fmt, code: SlabRowCode): SlabRow {
   const prov = slabProvisions(EDITION, c.mat.fy, d.h);
@@ -221,11 +239,15 @@ function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefi
     const ductile = !strain || strain.epsT >= strain.epsTMin - 1e-9;
     faces[f] = { ...r, phiMn, ok: as >= r.asReq - 1e-6 && phiMn >= r.mu - 1e-6 && spacingOk && ductile, ...(strain ? { strain } : {}) };
   }
-  const shearCap = (dir: 'X' | 'Y') => {
-    const face: SlabFace = meshArea(a[`top${dir}`]) > 0 ? `top${dir}` : `bottom${dir}`;
-    const tension = cantilever ? meshArea(a[`top${dir}`]) : Math.min(meshArea(a[`bottom${dir}`]), meshArea(a[face]) || Infinity);
-    const r = evaluateBeamSections([{ edition: EDITION, fc: c.mat.fc * 1e6, fy: c.mat.fy * 1e6, b: 1, h: d.h, d: faces[face].d, As: tension * 1e-4, Ag: d.h }])?.[0];
+  const faceShear = (face: SlabFace, area: number) => {
+    const r = evaluateBeamSections([{ edition: EDITION, fc: c.mat.fc * 1e6, fy: c.mat.fy * 1e6, b: 1, h: d.h, d: faces[face].d, As: area * 1e-4, Ag: d.h }])?.[0];
     return r && r.shearValid ? 0.75 * r.Vc / 1e3 : 0;
+  };
+  const shearCap = (dir: 'X' | 'Y') => {
+    const top: SlabFace = `top${dir}`, bottom: SlabFace = `bottom${dir}`;
+    if (cantilever) return faceShear(meshArea(a[top]) > 0 ? top : bottom, meshArea(a[top]));
+    const steel = [bottom, top].filter((f) => meshArea(a[f]) > 0);
+    return steel.length ? Math.min(...steel.map((f) => faceShear(f, meshArea(a[f])))) : faceShear(bottom, 0);
   };
   const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: shearCap('X') }, y: { vu: d.q?.y.value ?? 0, phiVc: shearCap('Y') } };
   const minClause = (f: SlabFace) => {
@@ -266,7 +288,7 @@ function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefi
         { label: 'rcSheets.s.slabMin', formula: 'As,min = 0.0018·b·h', value: `${fmt(prov.AsMin)} cm²/m` },
       ],
     },
-    ...SLAB_FACES.map((f) => faceSteps(f, d, faces[f], a[f], fmt)),
+    ...SLAB_FACES.map((f) => faceSteps(f, d, faces[f], a[f], fmt, share)),
     ...(code.development ? [developmentSteps(d, c, a, code.development, fmt)] : []),
     ...(d.q ? [{
       title: 'rcSheets.g.slabShear',
@@ -284,13 +306,13 @@ function designSlab(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | undefi
   };
 }
 
-function faceSteps(f: SlabFace, d: SlabDemand, r: SlabFaceResult, mesh: MeshBars, fmt: Fmt): StepGroup {
+function faceSteps(f: SlabFace, d: SlabDemand, r: SlabFaceResult, mesh: MeshBars, fmt: Fmt, share: number): StepGroup {
   const src = d.m[f].source;
   const steps: Step[] = [
     { label: 'rcSheets.s.muSlab', formula: 'Mu (Wood–Armer)', value: `${fmt(r.mu)} kN·m/m${src ? ` (${src.combo})` : ''}` },
-    { label: 'rcSheets.s.d', formula: 'd = h − r − Ø/2', value: `${fmt(r.d * 100, 1)} cm` },
+    { label: 'rcSheets.s.d', formula: f.endsWith('X') ? 'd = h − r − Øx/2' : 'd = h − r − Øx − Øy/2', value: `${fmt(r.d * 100, 1)} cm` },
     { label: 'rcSheets.s.asStrength', formula: 'Mu ≤ φ·As·fy·(d − a/2)', value: `${fmt(r.asStrength)} cm²/m` },
-    ...(r.asDistribution ? [{ label: 'rcSheets.s.slabDistribution', formula: 'As,rep ≥ max(0.0018·b·h; As,ppal/5)', value: `${fmt(r.asDistribution)} cm²/m` }] : []),
+    ...(r.asDistribution ? [{ label: 'rcSheets.s.slabDistribution', formula: `As,rep ≥ ${fmt(share, 2)}·As,ppal`, value: `${fmt(r.asDistribution)} cm²/m` }] : []),
     { label: 'rcSheets.s.asReq', formula: r.asDistribution ? 'max(As; As,min; As,rep)' : 'max(As; As,min)', value: `${fmt(r.asReq)} cm²/m` },
     { label: 'rcSheets.s.sMax', formula: 's,max', value: `${fmt(r.sMax * 100, 0)} cm` },
     { label: 'rcSheets.s.adopted', formula: mesh.dia ? meshLabel(mesh) : '—', value: `${fmt(meshArea(mesh))} cm²/m`, ok: r.ok },

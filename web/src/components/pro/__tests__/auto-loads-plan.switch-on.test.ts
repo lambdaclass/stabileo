@@ -10,7 +10,7 @@ import { modelStore } from '../../../lib/store/model.svelte';
 import { regulationsStore } from '../../../lib/store/regulations.svelte';
 import { bindRole, defaultRegulations, REGULATIONS_SCHEMA_VERSION } from '../../../lib/codes/roles';
 import { autoLoadsDefaults, autoLoadsMemory, type AutoLoadsMemory } from '../auto-loads-memory';
-import { planInputOf, roleSettingsOf, deadComponent } from '../auto-loads-plan';
+import { planInputOf, roleSettingsOf } from '../auto-loads-plan';
 
 const BOTH = { wind: true, seismic: true };
 
@@ -35,9 +35,20 @@ function everything(): AutoLoadsMemory {
   };
 }
 
+const ctx = () => ({ roles: regulationsStore.roles, model: { nodes: new Map(), elements: new Map(), sections: new Map(), materials: new Map(), loadCases: [] } as never });
+
 beforeEach(() => { modelStore.clear(); });
 
 describe('what the generator saves', () => {
+  it('carries the authored one-way slab span through role settings, reopen and plan preparation', () => {
+    const m = { ...everything(), gravitySlab: 'oneWay' as const, slabSpanM: 4 };
+    const roles = defaultRegulations();
+    for (const [role, settings] of roleSettingsOf(m)) roles[role] = { ...roles[role], settings };
+    const reopened = autoLoadsMemory(roles, BOTH);
+    expect(reopened.slabSpanM).toBe(4);
+    expect(planInputOf(reopened, ctx()).gravity).toMatchObject({ slab: 'oneWay', slabSpanM: 4 });
+  });
+
   it('is what it opens on, every value, when wind, snow and the earthquake are bound', () => {
     const roles = defaultRegulations();
     roles.seismic = { ...bindRole('seismic', 'inpres103-2018'), state: 'applied', appliedAtRevision: 0 };
@@ -65,7 +76,6 @@ describe('what the generator saves', () => {
 });
 
 describe('the plan the settings build', () => {
-  const ctx = () => ({ roles: regulationsStore.roles, model: { nodes: new Map(), elements: new Map(), sections: new Map(), materials: new Map(), loadCases: [] } as never });
 
   it('asks for what is on and nothing that is off', () => {
     const on = planInputOf(everything(), ctx());
@@ -73,7 +83,7 @@ describe('the plan the settings build', () => {
     expect(on.wind!.senses).toEqual(['+y', '-y']);
     expect(on.wind!.directions).toEqual({ x: false, y: true });
     expect(on.seismic!.code).toMatchObject({ zone: 3, site: 'SC', group: 'A', elastic: true });
-    expect(on.dead).toEqual([deadComponent(everything().deadRows[0]!)]);
+    expect(on.dead).toEqual([{ labelKey: 'loads.dead.custom', q: 1.5 }]);
     const off = planInputOf(autoLoadsDefaults(defaultRegulations()), ctx());
     expect([off.wind, off.snow, off.seismic, off.thermal]).toEqual([undefined, undefined, undefined, undefined]);
   });

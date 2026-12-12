@@ -28,7 +28,13 @@ describe('a column in a sway storey', () => {
   });
 
   it('magnifies only the part the lateral cases give, M = Mns + δs·Ms, about the axes slender in the sway frame', () => {
-    const m = swayMagnified(wind, 1.25, { x: true, y: false });
+    const both = { ...wind, sway: { ...wind.sway!, myTop: 4, myBot: -3 } };
+    const m = swayMagnified(both, 1.25, { x: true, y: false });
+    const y = swayMagnified(both, 1.25, { x: false, y: true });
+    expect(y.mxTop).toBe(wind.mxTop);
+    expect(y.mxBot).toBe(wind.mxBot);
+    expect(y.myTop).toBeCloseTo(5 + 0.25 * 4, 12);
+    expect(y.myBot).toBeCloseTo(-5 - 0.25 * 3, 12);
     expect(m.mxTop).toBeCloseTo(60 + 0.25 * 50, 12);
     expect(m.mxBot).toBeCloseTo(-70 - 0.25 * 60, 12);
     expect(m.myTop).toBe(5);
@@ -65,7 +71,7 @@ describe('a column in a sway storey', () => {
     expect(step(r, 'rcSheets.s.storeySecondOrder')).toBeDefined();
     const limit = check(r, 'rcSheets.v.secondOrderLimit')!;
     expect(limit.ok).toBe(false);
-    expect(limit.ratio).toBeCloseTo(112 / 70 / 1.4, 3);
+    expect(limit.ratio).toBeCloseTo(100 / 60 / 1.4, 3);
     const mild = columnRow(column({ cases: [{ ...second, mxTop: 80, mxBot: -84 }], sway: swaying(0.2, 3000, 30000, true) }), ctx, bars, fmt);
     expect(check(mild, 'rcSheets.v.secondOrderLimit')!.ok).toBe(true);
   });
@@ -104,4 +110,56 @@ describe('the FIUBA course\'s layout of a CIRSOC column (§15.8)', () => {
     expect(check(columnRow(d, ctx, { ...bars, nx: 0, ny: 2 }, fmt), 'rcSheets.v.colMaxPitch')!.ok).toBe(true);
     expect(check(columnRowFor(ACI_COLUMN)(d, ctx, { ...bars, nx: 0, ny: 0 }, fmt), 'rcSheets.v.colMaxPitch')).toBeUndefined();
   });
+});
+
+it.each(['mx','my'] as const)('known wrong result: #2670 — a second-order %s limit compares each corresponding end', axis => {
+  for (const row of [columnRow, columnRowFor(ACI_COLUMN)]) for (const ratio of [1.3999,1.4,1.4001]) {
+    const m = { mxTop: 60, mxBot: -100, myTop: 60, myBot: -100 };
+    const d = column({ cases: [{ ...wind, ...m, [axis+'Top']: 60 * ratio, first: m }], sway: swaying(0.2,3000,30000,true) });
+    const limit = check(row(d,ctx,bars,fmt), 'rcSheets.v.secondOrderLimit');
+    expect(limit?.ratio).toBeCloseTo(ratio / 1.4, 9);
+    expect(limit?.ok).toBe(ratio <= 1.4);
+  }
+});
+
+it.each(['aci318-19', 'cirsoc201-2025', 'ts500-2000'] as const)('known wrong result: #2670 withholds section capacities at and beyond storey instability under %s', code => {
+  const design = rulesFor(code).columnRow;
+  const sumPc = code === 'ts500-2000' ? 3900 : 4000;
+  for (const sumPu of [3000, 3030]) {
+    const r = design(column({ sway: swaying(0.45, sumPu, sumPc) }), ctx, bars, fmt);
+    expect(r.status).toBe('fail');
+    expect(r.verifications.some(v => !v.ok && v.label.includes('swayStable'))).toBe(true);
+    expect(r.combos.rows).toEqual([]);
+    expect(r.iterations).toBe(0);
+    expect(r.req.impossible).toBe(true);
+  }
+  const finite = design(column({ sway: swaying(0.45, 2850, sumPc) }), ctx, bars, fmt);
+  expect(finite.combos.rows).toHaveLength(1);
+});
+
+it.each([9.99, 10, 10.01, 20])('known wrong result: #2670 applies the complete finite magnifier %s to the selected sway moments', factor => {
+  const cs = { ...wind, sway: { ...wind.sway!, myTop: -3, myBot: 2 } };
+  const r = swayMagnified(cs, factor, { x: true, y: true });
+  expect(r.mxTop).toBeCloseTo(10 + factor * 50, 9);
+  expect(r.mxBot).toBeCloseTo(-10 - factor * 60, 9);
+  expect(r.myTop).toBeCloseTo(8 - factor * 3, 9);
+  expect(r.myBot).toBeCloseTo(-7 + factor * 2, 9);
+});
+
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 enforces the stated closest spacing on adopted column ties under %s', code => {
+  const design = rulesFor(code).columnRow;
+  const d = column({ sway: undefined });
+  for (const [spacing, allowed] of [[0.079, false], [0.08, true], [0.081, true]] as const) {
+    const r = design(d, { ...ctx, minTieSpacing: 0.08 }, { ...bars, tieDia: 12, tieSpacing: spacing }, fmt);
+    expect(r.verifications.find(v => v.label === 'rcSheets.v.tieSpacing')?.ok, code).toBe(allowed);
+    expect(r.checks.tieOk).toBe(allowed);
+    if (!allowed) expect(r.status).toBe('fail');
+  }
+});
+
+it.each([[12, false], [12.69, false], [12.7, true], [16, true]] as const)('known wrong result: #2670 checks the full ACI No. 13 tie diameter for large column bars (%s mm)', (tieDia, ok) => {
+  const a = { ...bars, corner: 40, dx: 40, dy: 40, tieDia };
+  const r = rulesFor('aci318-19').columnRow(column(), ctx, a, fmt);
+  expect(check(r, 'rcSheets.v.tieDia')?.ok).toBe(ok);
+  expect(check(columnRow(column(), ctx, a, fmt), 'rcSheets.v.tieDia')?.ok).toBe(true);
 });

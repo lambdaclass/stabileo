@@ -15,6 +15,7 @@ export function ec2ParamsOf(p: RcProfile): Ec2Params {
     cotThetaMin: k(p.shear, 'cotMin'), cotThetaMax: k(p.shear, 'cotMax'), cotThetaMaxTension: k(p.shear, 'cotMaxTension'),
     nu1Factor: k(p.shear, 'nu1'), shearFckMax: k(p.shear, 'fckMax'),
     xuLimitLow: xu[0]!, xuLimitHigh: xu[1]!,
+    ...(p.beams.highStrengthDuctilityNumerator && { highStrengthDuctilityNumerator: p.beams.highStrengthDuctilityNumerator.v }),
     beamMinFctm: k(p.beams.minSteel, 'c'), beamMinAbs: k(p.beams.minSteel, 'floor'), beamMaxRatio: p.beams.maxRatio.v,
     linkMinCoeff: k(p.beams.linkMin, 'c'), linkMaxSpacing: p.beams.linkMaxSpacing.v,
     colMinN: k(p.columns.rhoMin, 'axial'), colMinAbs: k(p.columns.rhoMin, 'floor'), colMaxRatio: p.columns.rhoMax.v,

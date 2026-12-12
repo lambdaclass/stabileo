@@ -7,10 +7,10 @@
  * at the top and where the faces step in 75 mm or more, the lap then left to separate dowels
  * (§10.7.4.2). A bar longer than a stock bar is cut and lapped where it is cut.
  */
-import { columnLayout, layoutDias, type PlacedBar } from './column-layout';
+import { columnLayout, type PlacedBar } from './column-layout';
 import { jointRise, type ColumnRow } from './column-row';
 import { columnTieLayout } from './column-ties';
-import { CRANK_LIMIT, CRANK_SLOPE, inwardOf, lapOffset } from './column-stack';
+import { CRANK_SLOPE, faceMovement, jointStep, inwardOf, lapOffset } from './column-stack';
 import { crankedBar, developedLength, hookedStraight, type BarShape, type BendRules } from './shape';
 import type { SheetCode } from './types';
 
@@ -45,15 +45,12 @@ export const below = <T extends { key: string }>(rows: readonly T[], row: T): T 
 
 /** How far each face of the storey above stands in from this storey's, m, along +b, −b, +h, −h: equal halves for concentric storeys, one face flush and the other the whole step where a fixed point holds a face. */
 export function faceSteps(r: ColumnRow, up: ColumnRow): { pb: number; nb: number; ph: number; nh: number } {
-  const [rb, rh] = r.demand.shift ?? [0, 0], [ub, uh] = up.demand.shift ?? [0, 0];
-  const f = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
-  return { pb: f(r.b / 2 + rb - (up.b / 2 + ub)), nb: f(r.b / 2 - rb - (up.b / 2 - ub)), ph: f(r.h / 2 + rh - (up.h / 2 + uh)), nh: f(r.h / 2 - rh - (up.h / 2 - uh)) };
+  return faceMovement(r.demand, up.demand);
 }
-
-const offsetTo = (r: ColumnRow, up: ColumnRow) => { const s = faceSteps(r, up); return Math.max(0, s.pb, s.nb, s.ph, s.nh); };
 
 export interface ColumnStorey {
   up?: ColumnRow;
+  down?: ColumnRow;
   /** How far the faces of the storey above step in, m. */
   e: number;
   /** Its bars go on into the storey above, cranked in to lap beside that storey's. */
@@ -66,9 +63,9 @@ export interface ColumnStorey {
 
 export function columnStorey(rows: readonly ColumnRow[], r: ColumnRow): ColumnStorey {
   const up = above(rows, r), down = below(rows, r);
-  const e = up ? offsetTo(r, up) : 0;
-  const hooked = !up || e >= CRANK_LIMIT - 1e-6;
-  return { up, e, cranked: !hooked, hooked, dowels: !!down && offsetTo(down, r) >= CRANK_LIMIT - 1e-6 };
+  const step = up && jointStep(r, up);
+  const hooked = !up || !!step?.dowels;
+  return { up, down, e: step?.offset ?? 0, cranked: !hooked, hooked, dowels: !!down && !!jointStep(down, r)?.dowels };
 }
 
 /** Where a storey's lap with the bars from below starts, m up from its bottom node: the face of the joint below, or the start of the middle half under chapter 18; its node where nothing laps. */
@@ -88,7 +85,7 @@ export interface StoreyRun {
 
 export function storeyRun(r: ColumnRow, s: ColumnStorey, code: SheetCode): StoreyRun {
   const from = lapStart(r, code), lapUp = s.up?.lap?.length ?? 0;
-  const own = r.lap?.length ?? lapUp;
+  const own = r.stockLap ?? 0;
   if (s.hooked || !s.up) return { from, top: r.length + jointRise(r.demand, 'top') - r.cover, crankAt: null, own };
   const up = s.up, startUp = lapStart(up, code);
   const crankAt = r.length + (s.e > 1e-3 ? jointRise(up.demand, 'bottom') : startUp);
@@ -102,28 +99,19 @@ export interface BarRun {
   toward: [number, number];
 }
 
-/**
- * Each bar of the storey with its crank into the storey above: the step of the faces (a corner
- * bar along both, a face bar across its face and along it in proportion) and one bar's diameter
- * inward, to the millimetre; none where the bars are hooked.
- */
-/** How far a bar at `v` between the faces at ±`vc` moves to the storey above's section: by the step at each face, in proportion between them. */
-const across = (v: number, vc: number, neg: number, pos: number) => {
-  const t = Math.min(1, Math.max(0, (v + vc) / Math.max(2 * vc, 1e-9)));
-  return Math.max(0, neg) - t * (Math.max(0, neg) + Math.max(0, pos));
-};
-
 export function storeyBars(r: ColumnRow, s: ColumnStorey): BarRun[] {
   const bars = columnLayout(r, r.adopted, r.cover, r.aggregate).bars;
   if (!s.cranked || !s.up) return bars.map((bar) => ({ bar, e: 0, toward: inwardOf(bar, r) }));
-  const up = s.up, ua = up.adopted;
-  const upBars = columnLayout(up, ua, up.cover, up.aggregate).bars, upMax = Math.max(...layoutDias(ua));
-  const st = faceSteps(r, up), a = r.adopted;
-  const xc = r.b / 2 - r.cover - a.tieDia / 1000 - a.corner / 2000, yc = r.h / 2 - r.cover - a.tieDia / 1000 - a.corner / 2000;
+  const up = s.up;
+  const upper = columnLayout(up, up.adopted, up.cover, up.aggregate).bars;
+  const [lx, ly] = r.demand.shift ?? [0, 0], [ux, uy] = up.demand.shift ?? [0, 0];
   return bars.map((bar, i) => {
-    const n = inwardOf(bar, r), c = lapOffset(bar.dia, upBars.length === bars.length ? upBars[i]!.dia : upMax);
-    const dx = across(bar.x, xc, st.nb, st.pb) + c * n[0], dy = across(bar.y, yc, st.nh, st.ph) + c * n[1], l = Math.hypot(dx, dy);
-    return { bar, e: Math.round(l * 1000) / 1000, toward: l > 1e-12 ? [dx / l, dy / l] : n };
+    const mate = upper[i]!;
+    const n = inwardOf(mate, up), contact = lapOffset(bar.dia, mate.dia);
+    const dx = ux - lx + mate.x - bar.x + contact * n[0];
+    const dy = uy - ly + mate.y - bar.y + contact * n[1];
+    const e = Math.hypot(dx, dy);
+    return { bar, e, toward: e > 0 ? [dx / e, dy / e] : n };
   });
 }
 
@@ -141,6 +129,7 @@ export const straightBar = (length: number, dia: number, R: BendRules): BarShape
 export function runPieces(length: number, lap: number, dia: number, R: BendRules, topOf: (length: number) => BarShape): Array<{ shape: BarShape; count: number }> {
   const whole = topOf(length);
   if (developedLength(whole) <= STOCK + 1e-9 || lap >= STOCK / 2) return [{ shape: whole, count: 1 }];
+  if (!(lap > 0)) throw new Error('rcSheets.bbs.unresolvedCuts');
   const extra = developedLength(whole) - length;
   let n = 2;
   while ((length + (n - 1) * lap) / n + extra > STOCK + 1e-9 && n < 20) n++;
@@ -162,5 +151,11 @@ export function columnBarPieces(run: StoreyRun, dia: number, e: number, R: BendR
   return pieces.map((pc, i) => ({ kind: i === pieces.length - 1 ? 'cranked' as const : 'column' as const, ...pc }));
 }
 
-/** A separate dowel where the faces below step in 75 mm or more: twice the storey's lap, half each side of where its lap starts. */
-export const columnDowel = (r: ColumnRow, dia: number, R: BendRules): BarShape => straightBar(2 * (r.lap?.length ?? 0), dia, R);
+export function columnDowel(r: ColumnRow, down: ColumnRow | undefined, dia: number, R: BendRules, code: SheetCode) {
+  const base = down?.lowerAnchorage?.[dia];
+  if (!base || !r.lap) throw new Error('rcSheets.bbs.unresolvedCuts');
+  const anchorage = r.lap.tension !== false || r.confinement ? base.tension : base.own;
+  const lowerFace = jointRise(r.demand, 'bottom') - (r.demand.joints?.bottom ?? 0);
+  const from = lowerFace - anchorage, to = lapStart(r, code) + r.lap.length;
+  return { from, shape: straightBar(to - from, dia, R) };
+}

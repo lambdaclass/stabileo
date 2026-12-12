@@ -32,10 +32,18 @@ async function openBasic(page: Page) {
     .toBe(true);
 }
 
-async function loadFrame(page: Page) {
+async function loadFrame(page: Page, automatic = true) {
   await page.evaluate(() =>
     (window as never as { __stabileoActions: { loadExample(n: string): Promise<void> } })
       .__stabileoActions.loadExample('two-story-frame'));
+  const opened = await page.evaluate(automatic => {
+    const file = JSON.parse(window.__stabileo.serializeProject());
+    if (automatic) {
+      for (const [, member] of file.snapshot.elements) member.materialId = 1;
+    }
+    return window.__stabileoActions.loadProject(file);
+  }, automatic);
+  expect(opened).toBe(true);
   await page.waitForTimeout(800);
 }
 
@@ -84,7 +92,7 @@ async function materialNames(page: Page): Promise<string[]> {
 async function openPickerForSection(page: Page, row: number) {
   await openTab(page, 'Sections');
   await page.getByTitle('Change section').nth(row).click();
-  await expect(page.locator('.profile-aside')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.family-head')).toBeVisible({ timeout: 10_000 });
 }
 
 /**
@@ -93,14 +101,9 @@ async function openPickerForSection(page: Page, row: number) {
  * Row index 1 is the concrete section four members share, which is what makes
  * the material reassignment observable.
  */
-async function chooseProfileForSharedSection(page: Page, code: RegExp, rowIndex: number, secRow = 1) {
+async function chooseProfileForSharedSection(page: Page, code: string, rowIndex: number, secRow = 1) {
   await openPickerForSection(page, secRow);
-  await page.evaluate((src) => {
-    const re = new RegExp(src);
-    const btn = [...document.querySelectorAll('.code-btn')]
-      .find((e) => re.test(e.textContent ?? '')) as HTMLElement | undefined;
-    btn?.click();
-  }, code.source);
+  await page.getByTestId('catalogue-scope').selectOption(code);
   await page.waitForTimeout(400);
   await page.locator('.profile-row').nth(rowIndex).click();
   await page.waitForTimeout(800);
@@ -114,12 +117,26 @@ test.describe('the steel a profile arrives in', () => {
     await loadFrame(page);
     expect(await materialNames(page)).not.toContain('F-24');
 
-    await chooseProfileForSharedSection(page, /CIRSOC/, 5);
+    await chooseProfileForSharedSection(page, 'code:cirsoc-301', 5);
 
     // The grade the family is rolled in, created once and shared.
     const after = await materialNames(page);
     expect(after).toContain('F-24');
     expect(after.filter((n) => n === 'F-24')).toHaveLength(1);
+  });
+
+  test('@smoke a shared section keeps the legacy material of every member using it', async ({ page }) => {
+    await openBasic(page);
+    await loadFrame(page, false);
+    const project = () => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot);
+    const before = await project();
+    const ids = before.elements.map(([, e]) => e.materialId);
+    expect(before.materials.find(([id]) => id === ids[0])[1].userDefined).toBeUndefined();
+    await chooseProfileForSharedSection(page, 'code:cirsoc-301', 5);
+    const after = await project();
+    expect(after.sections).not.toEqual(before.sections);
+    expect(after.elements.map(([, e]) => e.materialId)).toEqual(ids);
+    expect(after.materials).toEqual(before.materials);
   });
 
   test('it is one undo step, not one per member', async ({ page }) => {
@@ -129,7 +146,7 @@ test.describe('the steel a profile arrives in', () => {
       (window as never as { __stabileo: { undoCount(): number } }).__stabileo.undoCount());
     const before = await undos();
 
-    await chooseProfileForSharedSection(page, /CIRSOC/, 5);
+    await chooseProfileForSharedSection(page, 'code:cirsoc-301', 5);
 
     // Four members change material and the section changes too. Reversing one
     // action must cost one press.
@@ -141,12 +158,12 @@ test.describe('the steel a profile arrives in', () => {
     await loadFrame(page);
 
     // First choice: the members get F-24 from the catalogue.
-    await chooseProfileForSharedSection(page, /CIRSOC/, 5);
+    await chooseProfileForSharedSection(page, 'code:cirsoc-301', 5);
     expect(await materialNames(page)).toContain('F-24');
 
     // Second choice on the same section. F-24 came from the catalogue, so it
     // is now a deliberate choice and must survive.
-    await chooseProfileForSharedSection(page, /CIRSOC/, 7);
+    await chooseProfileForSharedSection(page, 'code:cirsoc-301', 7);
     const after = await materialNames(page);
     expect(after).toContain('F-24');
     expect(after.filter((n) => n === 'F-24')).toHaveLength(1);
@@ -157,7 +174,7 @@ test.describe('the steel a profile arrives in', () => {
     await loadFrame(page);
 
     // An IPN and an American steel: buildable, but not what any mill stocks.
-    await chooseProfileForSharedSection(page, /CIRSOC/, 5);
+    await chooseProfileForSharedSection(page, 'code:cirsoc-301', 5);
     await openTab(page, 'Members');
     await expect(page.locator('.pairing-note')).toHaveCount(0);
 
@@ -167,17 +184,9 @@ test.describe('the steel a profile arrives in', () => {
     // Make an A992 exist by putting a W in the other section.
     if (!options.some((o) => /A992/.test(o))) {
       await openPickerForSection(page, 2);
-      await page.evaluate(() => {
-        const btn = [...document.querySelectorAll('.code-btn')]
-          .find((e) => /AISC/.test(e.textContent ?? '')) as HTMLElement | undefined;
-        btn?.click();
-      });
-      await page.waitForTimeout(400);
-      await page.evaluate(() => {
-        const btn = [...document.querySelectorAll('.series-block button')]
-          .find((e) => e.textContent?.trim() === 'W') as HTMLElement | undefined;
-        btn?.click();
-      });
+      await page.getByTestId('catalogue-scope').selectOption('code:aisc-360');
+      await page.getByTestId('catalogue-family').click();
+      await page.getByTestId('catalogue-family-option-AISCW').click();
       await page.waitForTimeout(400);
       await page.locator('.profile-row').nth(2).click();
       await page.waitForTimeout(800);

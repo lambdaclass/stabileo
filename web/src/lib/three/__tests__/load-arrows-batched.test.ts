@@ -1,6 +1,7 @@
 // Contract tests for the batched load renderer — same visuals as
 // create-load-arrow.ts, collapsed into a handful of draw calls.
 import { describe, expect, it, vi } from 'vitest';
+import { unifiedPlates } from '../../features';
 import * as THREE from 'three';
 import { createLoadArrowsBatched } from '../load-arrows-batched';
 import { disposeObject } from '../selection-helpers';
@@ -39,6 +40,20 @@ function leafCounts(group: THREE.Group) {
 }
 
 describe('load-arrows-batched', () => {
+  it('in a solid view what stands in front of a load hides it; in wireframe it is drawn over all', () => {
+    const materials = (occluded: boolean) => {
+      const b = createLoadArrowsBatched();
+      b.addDistributedLoad({ x: 0, y: 0, z: 0 }, { x: 5, y: 0, z: 0 }, -5, -5, 10, 'Z', undefined, 0xff4444);
+      const out: THREE.Material[] = [];
+      b.build(occluded).traverse((o) => { const m = (o as unknown as { material?: THREE.Material }).material; if (m) out.push(m); });
+      return out;
+    };
+    const solid = materials(true);
+    expect(solid.length).toBeGreaterThan(2);
+    expect(solid.every((m) => m.depthTest)).toBe(true);
+    expect(materials(false).every((m) => !m.depthTest)).toBe(true);
+  });
+
   it('collapses many distributed loads into a bounded number of draw calls', () => {
     const b = createLoadArrowsBatched();
     for (let i = 0; i < 100; i++) {
@@ -52,8 +67,16 @@ describe('load-arrows-batched', () => {
     expect(c.cones.length).toBe(1);
     expect(c.cones[0].count).toBe(800); // 8 arrows per load
     expect(c.meshes).toBe(0);
-    expect(c.sprites).toBe(100); // qI == qJ → only the qI label
-    expect(g.children.length).toBeLessThanOrEqual(3 + 100);
+    expect(c.sprites, unifiedPlates() ? 'thinned to the label budget, which 100 loads are under' : 'past the readable count only the arrows are drawn').toBe(unifiedPlates() ? 100 : 0);
+    expect(g.children.length).toBeLessThanOrEqual(unifiedPlates() ? 103 : 3);
+  });
+
+  it('labels every load while their values can still be read', () => {
+    const b = createLoadArrowsBatched();
+    for (let i = 0; i < 40; i++) {
+      b.addDistributedLoad({ x: i * 5, y: 0, z: 0 }, { x: i * 5 + 5, y: 0, z: 0 }, -5, -5, 10, 'Z', undefined, 0xff4444);
+    }
+    expect(leafCounts(b.build()).sprites).toBe(40);
   });
 
   it('points axis=Z gravity arrows downward with tips on the element', () => {

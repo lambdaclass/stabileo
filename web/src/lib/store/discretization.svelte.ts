@@ -306,9 +306,15 @@ function createDiscretizationStore() {
      * so a few singular elements at point supports do not wash every other element out to the
      * bottom colour. `clipped` says the top colour also stands for larger values.
      */
-    mapRange(): { min: number; max: number; clipped: boolean } {
+    mapRange(): { min: number; max: number; clipped?: boolean } {
+      if (__PUBLIC_FEATURES__.proPlatesUnified) {
+        const threshold = estimate.status === 'done' ? 100 * estimate.estimate.threshold : 5;
+        return errorMapRange([...this.elementMap().values()], threshold);
+      }
+      let max = 0;
+      for (const v of this.elementMap().values()) if (v > max) max = v;
       const thr = estimate.status === 'done' ? 100 * estimate.estimate.threshold : 5;
-      return errorMapRange([...this.elementMap().values()], thr);
+      return { min: 0, max: Math.max(2 * thr, max) };
     },
 
     /** Element indicators keyed as the 3D viewport keys shells (`p12`, `q7`). */

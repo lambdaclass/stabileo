@@ -3,7 +3,8 @@
    * The mechanism the collapse ends in: drawn on the canvas, each hinge with its
    * rotation as a multiple of θ, and λc checked again by virtual work.
    */
-  import { t, tp } from '../../../lib/i18n';
+  import { loadFactorText } from '../../../lib/engine/plastic/load-factor-text';
+  import { i18n, t, tp } from '../../../lib/i18n';
   import type { PlasticCollapseResult } from '../../../lib/engine/plastic-collapse';
   import { plasticCourse } from '../../../lib/store/plastic-course.svelte';
   import { dot } from '../../../lib/engine/plastic/kinematics';
@@ -56,10 +57,10 @@
       <div class="mt-eq" data-testid="plastic-mechanism-vw">
         Σ Mp|θ| = {mom(work.Wi)}·θ<br />
         Σ P·δ = {mom(work.We)}·θ<br />
-        λ = {mom(work.Wi)} / {mom(work.We)} = {work.lambda.toFixed(3)}
+        λ = {mom(work.Wi)} / {mom(work.We)} = {loadFactorText(work.lambda, i18n.locale)}
       </div>
       {#if Number.isFinite(work.lambda) && Number.isFinite(r.collapseFactor) && Math.abs(work.lambda - r.collapseFactor) <= 1e-3 * Math.abs(r.collapseFactor)}
-        <p>{tp('course.plastic.mech.vwAgree', { lambda: r.collapseFactor.toFixed(3) })}</p>
+        <p>{tp('course.plastic.mech.vwAgree', { lambda: loadFactorText(r.collapseFactor, i18n.locale) })}</p>
       {:else}
         <p class="mt-bad" data-testid="plastic-mechanism-vw-differ">{t('course.plastic.mech.vwDiffer')}</p>
       {/if}

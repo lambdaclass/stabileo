@@ -28,7 +28,7 @@ const body: PostBody = {
         [
           "SA-2026-064",
           "Yüksek",
-          "Çelik Cb katsayısı başka bir birleşimden veya yanal mesnet konumları bilinmeyen kısa bir aralıktan alınabiliyordu (#1316, #2088). CIRSOC 301 çelik kontrollerini yeniden çalıştırıp eğilme kapasitesini, etkileşim kullanım oranını ve belirleyici birleşimleri inceleyin."
+          "Çelik Cb katsayısı başka bir birleşimden veya yanal mesnet konumları bilinmeyen kısa bir aralıktan alınabiliyordu (#1316, #2088). CIRSOC 301 çelik kontrollerini yeniden çalıştırıp eğilme kapasitesini, etkileşim kullanım oranını ve belirleyici birleşimleri inceleyin. Yanal mesnetlerin konumu bilinmediğinde kontrol ortalanmış bir aralık varsayıyor ve gerçek mesnetsiz bölümü atlayabiliyordu. Mesnet konumları ve aynı birleşimde bu aralığa ait moment diyagramı bilinene kadar Cb = 1 kullanın."
         ],
         [
           "SA-2026-065",
@@ -124,7 +124,7 @@ const body: PostBody = {
         ],
         [
           "80",
-          "Eleman kontrolleri eksiksiz istasyon verisi gerektirir"
+          "0.6.1 kesitte eksik eşzamanlı iç kuvvetleri kabul edebilir. Etkilenen kontrolleri 0.6.2 veya sonrasında tekrarlayın (SA-2026-071)."
         ],
         [
           "80",
@@ -180,11 +180,11 @@ const body: PostBody = {
     },
     {
       "k": "img",
-      "base": "blog/results-recheck",
+      "base": "blog/covers/stabileo-0-6-1",
       "w": 1600,
       "h": 1000,
-      "alt": "Stabileo Basic içinde, daha önce kaydedilmiş bir projeyi etkileyen değişiklikleri listeleyen sonuçları yeniden kontrol etme iletişim kutusu.",
-      "caption": "Sonuçlarınız değişebilir: etkilenen projeleri yeniden hesaplayın"
+      "alt": "Stabileo PRO galerisinden, çatı yükleri çubuklar üzerinde çizilmiş bir çelik hangar.",
+      "caption": "Çatısında yükler olan bir hangar. 0.6.1 üretilen kar yüklerini düzeltir: çatıdaki kot farkında birikme (SA-2026-065) ve planda dönmenin etkisi (SA-2026-067). Yeniden çözmeden önce yükleri yeniden üretin."
     },
     {
       "k": "h",
@@ -192,7 +192,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Beton ve çelik kontrolleri aynı birleşim ve istasyondaki kuvvetleri korur. Eksik birleşim veya istasyon verileri artık uç sonuçlarla tamamlanmak yerine reddedilir. Gerekli ve sağlanan donatı durumları ayrı tutulur; boyuna burulma donatısının sağlanmadığı açıkça bildirilir."
+      "t": "Beton ve çelik kontrolleri aynı birleşim ve istasyondaki kuvvetleri korur. 0.6.1 aynı kesitteki eşzamanlı iç kuvvetlerin eksikliğini kabul edebildiği için etkilenen kontrolleri 0.6.2 veya sonraki sürümle yeniden yapın (SA-2026-071). Gerekli ve sağlanan donatı durumları ayrı tutulur; boyuna burulma donatısının sağlanmadığı açıkça bildirilir."
     },
     {
       "k": "h",

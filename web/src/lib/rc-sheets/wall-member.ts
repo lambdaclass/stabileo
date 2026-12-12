@@ -7,38 +7,59 @@
  * not carry the in-plane moment the design concentrates bars at both ends (boundary elements)
  * before closing the spacing.
  */
+import { EngineMessageError, msg } from '../codes/message';
 import type { WallReinforcement } from '../design-contract/reinforcement';
+import { wallCurtainLayout, wallStripDepth } from './wall-curtain-layout';
+import { wallTensileCapacity } from './wall-design';
 import { momentCapacityAtAxial, axialRange } from '../engine/codes/argentina/cirsoc-flex-surface';
 import type { Bar } from '../engine/codes/argentina/cirsoc201-section';
-import { CIRSOC201_DESIGN_EDITION } from '../engine/codes/argentina/cirsoc201-basis';
+import { CIRSOC201_DESIGN_EDITION, type Cirsoc201Edition } from '../engine/codes/argentina/cirsoc201-basis';
 import { computeFlexureCapacity } from '../engine/station-design-forces';
 
 const area = (dMm: number) => Math.PI * (dMm / 1000) ** 2 / 4;
 
-/** The vertical bars of a wall in its section, x along the length, y across the thickness, m about the centre. */
-export function wallVerticalBars(length: number, thickness: number, cover: number, r: WallReinforcement): Array<Bar & { boundary?: true }> {
-  const out: Array<Bar & { boundary?: true }> = [];
+function boundaryLayout(length: number, thickness: number, cover: number, r: WallReinforcement) {
   const hd = r.horizontal.diameter / 1000, vd = r.vertical.diameter / 1000;
-  // The verticals sit inside the horizontals on each curtain.
-  const ys = r.curtains === 2 ? [-(thickness / 2 - cover - hd - vd / 2), thickness / 2 - cover - hd - vd / 2] : [0];
-  const n = Math.max(2, Math.floor(length / r.vertical.spacing) + 1);
+  const centres = wallCurtainLayout(thickness, cover, r);
   const span = length - 2 * (cover + hd + vd / 2);
-  const edge: Array<Bar & { boundary: true }> = [];
+  const clear = (bd: number) => Math.max(0.025, vd, bd);
+  const edge: Array<Bar & { mark: string; boundary: true }> = [];
+  if (r.boundary && (!Number.isSafeInteger(r.boundary.count) || r.boundary.count < 0)) {
+    throw new EngineMessageError(msg('wall.boundaryBarCount'));
+  }
   if (r.boundary && r.boundary.count > 0) {
-    // Each end's extra bars, split between the curtains, inward from the end bar at 2·db (≥ 50 mm).
-    const bd = r.boundary.diameter / 1000, pitch = Math.max(0.05, 2 * bd);
-    const per = Math.ceil(r.boundary.count / ys.length);
-    for (const end of [-1, 1]) for (const y of ys) for (let i = 0; i < per; i++) {
-      edge.push({ x: end * (span / 2 - (i + 1) * pitch), y, area: area(r.boundary.diameter), boundary: true });
+    const bd = r.boundary.diameter / 1000, pitch = Math.max(0.05, 2 * bd), curtains = centres.vertical.length;
+    for (const end of [-1, 1]) for (const [curtain, y] of centres.verticalAt(r.boundary.diameter).entries()) for (let bar = curtain; bar < r.boundary.count; bar += curtains) {
+      const i = Math.floor(bar / curtains);
+      edge.push({ x: end * (span / 2 - (i + 1) * pitch), y, area: area(r.boundary.diameter), boundary: true, mark: `b${end < 0 ? 0 : 1}${curtain}-${i}` });
     }
   }
+  const bd = r.boundary ? r.boundary.diameter / 1000 : 0;
+  const left = edge.filter((b) => b.mark.startsWith('b0')), right = edge.filter((b) => b.mark.startsWith('b1'));
+  const overlaps = left.length > 0 && right.length > 0 && Math.min(...right.map((b) => b.x)) - Math.max(...left.map((b) => b.x)) - bd < clear(bd) - 1e-9;
+  return { centres, span, vd, edge, clear, overlaps };
+}
+
+/** False when the boundary bars of the two ends would come closer than the clear spacing, so the layout cannot be built. */
+export const wallBoundaryFits = (length: number, thickness: number, cover: number, r: WallReinforcement): boolean => !boundaryLayout(length, thickness, cover, r).overlaps;
+
+/** The area of the boundary bars at both ends of a wall, m², as its section lays them. */
+export const wallBoundaryArea = (length: number, thickness: number, cover: number, r: WallReinforcement): number =>
+  boundaryLayout(length, thickness, cover, r).edge.reduce((t, b) => t + b.area, 0);
+
+/** The vertical bars of a wall in its section, x along the length, y across the thickness, m about the centre. */
+export function wallVerticalBars(length: number, thickness: number, cover: number, r: WallReinforcement): Array<Bar & { mark: string; boundary?: true }> {
+  const out: Array<Bar & { mark: string; boundary?: true }> = [];
+  const { centres, span, vd, edge, clear, overlaps } = boundaryLayout(length, thickness, cover, r);
+  if (overlaps) throw new EngineMessageError(msg('wall.boundaryOverlap'));
+  const ys = centres.vertical;
+  const n = Math.max(2, Math.ceil(span / r.vertical.spacing - 1e-9) + 1);
   // A distributed bar closer to an edge bar than the clear spacing §25.2.3 asks is not there to count.
-  const clear = (bd: number) => Math.max(0.025, vd, bd);
   const bdOf = r.boundary ? r.boundary.diameter / 1000 : 0;
-  for (const y of ys) for (let i = 0; i < n; i++) {
+  for (const [curtain, y] of ys.entries()) for (let i = 0; i < n; i++) {
     const x = -span / 2 + (span * i) / (n - 1);
-    if (edge.some((b) => b.y === y && Math.abs(b.x - x) - (vd + bdOf) / 2 < clear(bdOf) - 1e-9)) continue;
-    out.push({ x, y, area: area(r.vertical.diameter) });
+    if (edge.some((b) => Math.hypot(b.x - x, b.y - y) - (vd + bdOf) / 2 < clear(bdOf) - 1e-9)) continue;
+    out.push({ x, y, area: area(r.vertical.diameter), mark: `v${curtain}-${i}` });
   }
   return [...out, ...edge];
 }
@@ -46,62 +67,75 @@ export function wallVerticalBars(length: number, thickness: number, cover: numbe
 export interface WallCheck { category: string; utilization: number; description: string; ok: boolean }
 
 /** In-plane P–M on the wall's own bars, at its axial load in its own direction. */
-export function wallInPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; pu: number; mu: number; r: WallReinforcement }): WallCheck & { phiMn: number; c?: number } {
+export function wallInPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; pu: number; mu: number; r: WallReinforcement }): WallCheck & { phiMn: number; phiPn?: number; c?: number } {
   const bars = wallVerticalBars(o.length, o.thickness, o.cover, o.r);
   const outline = { kind: 'rect' as const, b: o.length, h: o.thickness };
-  const mat = { fc: o.fc, fy: o.fy, edition: CIRSOC201_DESIGN_EDITION };
+  const mat = { fc: o.fc, fy: o.fy, edition: o.edition ?? CIRSOC201_DESIGN_EDITION };
   const range = axialRange(outline, bars, mat);
   let u: number, phiMn = 0, c: number | undefined;
-  if (o.pu > range.max || o.pu < range.min) u = Number.POSITIVE_INFINITY;
-  else if (o.mu < 1e-6) u = o.pu > 0 ? o.pu / Math.max(range.max, 1e-9) : o.pu < 0 ? o.pu / Math.min(range.min, -1e-9) : 0;
+  const phiPn = o.pu < 0 ? wallTensileCapacity(bars.reduce((sum, bar) => sum + bar.area, 0), o.fy) : range.max;
+  if (o.mu === 0) {
+    u = phiPn > 0 ? Math.abs(o.pu) / phiPn : Infinity;
+    if (o.pu > 0) c = Number.POSITIVE_INFINITY;
+  }
+  else if (o.pu > range.max || o.pu < range.min) u = Infinity;
   else {
     // In-plane bending: the strain varies along the length, the section's x.
     const cap = momentCapacityAtAxial(outline, bars, mat, o.pu, 1e-9, o.mu);
     phiMn = cap?.phiMn ?? 0;
     c = cap?.state.c;
-    u = phiMn > 1e-9 ? o.mu / phiMn : Number.POSITIVE_INFINITY;
+    u = phiMn > 1e-9 ? Math.abs(o.mu) / phiMn : Number.POSITIVE_INFINITY;
   }
   return {
-    category: 'In-plane P-M', utilization: u, ok: u <= 1 + 1e-9, phiMn, ...(c !== undefined && Number.isFinite(c) ? { c } : {}),
-    description: `Pu = ${o.pu.toFixed(0)} kN, Mu = ${o.mu.toFixed(0)} kN·m, φMn = ${phiMn.toFixed(0)} kN·m on ${bars.length} bars (strain compatibility)`,
+    category: 'In-plane P-M', utilization: u, ok: o.mu === 0 ? u <= 1 : u <= 1 + 1e-9, phiMn, ...(o.mu === 0 ? { phiPn } : {}), ...(c !== undefined && !Number.isNaN(c) ? { c } : {}),
+    description: `Pu = ${o.pu.toFixed(0)} kN, Mu = ${o.mu.toFixed(0)} kN·m, ${o.mu === 0 ? `φPn = ${phiPn.toFixed(0)} kN` : `φMn = ${phiMn.toFixed(0)} kN·m`} on ${bars.length} bars (strain compatibility)`,
   };
 }
 
-/** Out of the plane, on a metre strip: the verticals with the axial share, the horizontals alone. */
-export function wallOutOfPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; pu: number; muV: number; muH: number; r: WallReinforcement }): WallCheck[] {
+/** The axial force per metre, kN/m, of the strips at the two ends of a wall under Pu and the in-plane Mu, distributed linearly over its length. */
+export const wallEndStrips = (pu: number, mu: number, length: number): [number, number] => {
+  const L = Math.max(length, 1e-6), spread = 6 * Math.abs(mu) / L ** 2;
+  return [pu / L - spread, pu / L + spread];
+};
+
+/** Out of the plane, on a metre strip: the verticals with the axial force of the wall's more critical end under the in-plane moment, the horizontals alone. */
+export function wallOutOfPlane(o: { length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; pu: number; mu: number; muV: number; muH: number; r: WallReinforcement }): WallCheck[] {
   const out: WallCheck[] = [];
   const t = o.thickness;
-  if (o.muV > 1e-6) {
+  const centres = wallCurtainLayout(t, o.cover, o.r);
+  if (o.muV !== 0) {
     const stripBars: Bar[] = [];
     const per = 1 / o.r.vertical.spacing;
-    const ys = o.r.curtains === 2 ? [-(t / 2 - o.cover - o.r.horizontal.diameter / 1000 - o.r.vertical.diameter / 2000), t / 2 - o.cover - o.r.horizontal.diameter / 1000 - o.r.vertical.diameter / 2000] : [0];
-    for (const y of ys) stripBars.push({ x: 0, y, area: area(o.r.vertical.diameter) * per });
+    for (const y of centres.vertical) stripBars.push({ x: 0, y, area: area(o.r.vertical.diameter) * per });
     const outline = { kind: 'rect' as const, b: 1, h: t };
-    const Pm = o.pu / Math.max(o.length, 1e-6);
-    const mat = { fc: o.fc, fy: o.fy, edition: CIRSOC201_DESIGN_EDITION };
+    const mat = { fc: o.fc, fy: o.fy, edition: o.edition ?? CIRSOC201_DESIGN_EDITION };
     const strip = axialRange(outline, stripBars, mat);
-    const cap = Pm > strip.max || Pm < strip.min ? null : momentCapacityAtAxial(outline, stripBars, mat, Pm, o.muV, 1e-9);
-    const u = cap && cap.phiMn > 1e-9 ? o.muV / cap.phiMn : Number.POSITIVE_INFINITY;
-    out.push({ category: 'Out-of-plane (vertical bars)', utilization: u, ok: u <= 1 + 1e-9, description: `Mu = ${o.muV.toFixed(1)} kN·m/m at Pu = ${Pm.toFixed(0)} kN/m, φMn = ${(cap?.phiMn ?? 0).toFixed(1)} kN·m/m` });
+    const capacity = (n: number, moment: number) => n > strip.max || n < strip.min ? 0 : (momentCapacityAtAxial(outline, stripBars, mat, n, moment, 1e-9)?.phiMn ?? 0);
+    const phiMnAt = (n: number) => centres.vertical.length === 1 && centres.vertical[0] !== 0
+      ? Math.min(capacity(n, o.muV), capacity(n, -o.muV)) : capacity(n, o.muV);
+    const [Pm, phiMn] = wallEndStrips(o.pu, o.mu, o.length).map((n) => [n, phiMnAt(n)] as const).reduce((w, x) => (x[1] < w[1] ? x : w));
+    const u = phiMn > 1e-9 ? Math.abs(o.muV) / phiMn : Number.POSITIVE_INFINITY;
+    out.push({ category: 'Out-of-plane (vertical bars)', utilization: u, ok: u <= 1 + 1e-9, description: `Mu = ${o.muV.toFixed(1)} kN·m/m at Pu = ${Pm.toFixed(0)} kN/m, φMn = ${phiMn.toFixed(1)} kN·m/m` });
   }
-  if (o.muH > 1e-6) {
+  if (o.muH !== 0) {
     const As = (area(o.r.horizontal.diameter) / o.r.horizontal.spacing) * 1e4; // one curtain, cm²/m
-    const d = o.r.curtains === 2 ? t - o.cover - o.r.horizontal.diameter / 2000 : t / 2;
+    const d = wallStripDepth(t, centres.horizontal);
     const phiMn = computeFlexureCapacity(As, 1, d, o.fc, o.fy)?.phiMn ?? 0;
-    const u = phiMn > 1e-9 ? o.muH / phiMn : Number.POSITIVE_INFINITY;
+    const u = phiMn > 1e-9 ? Math.abs(o.muH) / phiMn : Number.POSITIVE_INFINITY;
     out.push({ category: 'Out-of-plane (horizontal bars)', utilization: u, ok: u <= 1 + 1e-9, description: `Mu = ${o.muH.toFixed(1)} kN·m/m, φMn = ${phiMn.toFixed(1)} kN·m/m` });
   }
   return out;
 }
 
-/** §11.7.5.1: beside each side of each opening, at least the area of 2Ø16. */
+/** §11.7.5.1: beside each side of each opening, at least the area of 2Ø16 with two layers, 1Ø16 with one. */
 export function wallOpenings(openingCount: number, r: WallReinforcement): WallCheck | null {
   if (!(openingCount > 0)) return null;
-  const need = 2 * area(16);
+  const bars = r.curtains === 1 ? 1 : 2;
+  const need = bars * area(16);
   const have = r.openings ? r.openings.count * area(r.openings.diameter) : 0;
   return {
     category: 'Openings (§11.7.5)', utilization: have > 0 ? need / have : Number.POSITIVE_INFINITY, ok: have >= need - 1e-12,
-    description: `${openingCount} opening(s): ${r.openings ? `${r.openings.count}Ø${r.openings.diameter}` : 'no bars'} beside each side, at least 2Ø16 (${(need * 1e4).toFixed(2)} cm²)`,
+    description: `${openingCount} opening(s): ${r.openings ? `${r.openings.count}Ø${r.openings.diameter}` : 'no bars'} beside each side, at least ${bars}Ø16 (${(need * 1e4).toFixed(2)} cm²)`,
   };
 }
 
@@ -111,7 +145,7 @@ export function wallOpenings(openingCount: number, r: WallReinforcement): WallCh
  * Ø25 each end), then the opening bars.
  */
 export function proposeWallReinforcement(o: {
-  length: number; thickness: number; cover: number; fc: number; fy: number; pu: number; mu: number;
+  length: number; thickness: number; cover: number; fc: number; fy: number; edition?: Cirsoc201Edition; pu: number; mu: number;
   barDiameterMm: number; verticalSpacing: number; horizontalSpacing: number; curtains: 1 | 2; openingCount: number;
 }): WallReinforcement {
   const base: WallReinforcement = {
@@ -122,9 +156,12 @@ export function proposeWallReinforcement(o: {
   };
   const holds = (r: WallReinforcement) => wallInPlane({ ...o, r }).ok;
   if (holds(base)) return base;
+  let largest: WallReinforcement = base;
   for (const diameter of [12, 16, 20, 25]) for (const count of [2, 4, 6, 8]) {
     const r = { ...base, boundary: { count, diameter } };
+    if (!wallBoundaryFits(o.length, o.thickness, o.cover, r)) continue;
     if (holds(r)) return r;
+    largest = r;
   }
-  return { ...base, boundary: { count: 8, diameter: 25 } };
+  return largest;
 }

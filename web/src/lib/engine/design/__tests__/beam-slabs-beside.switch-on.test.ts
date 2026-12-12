@@ -30,3 +30,29 @@ describe('the slabs beside a beam', () => {
     expect(beamSlabsBeside({ nodes, elements: lone, sections, quads }).size).toBe(0);
   });
 });
+
+it.each([[1, 3], [3, 1], [2, 4], [4, 2]])('known wrong result: #2670 a section on diagonal %i–%i shows both slab faces', (nodeI, nodeJ) => {
+  const beam = new Map([[1, { id: 1, nodeI, nodeJ, sectionId: 1 }]]);
+  const quads = new Map([[1, { id: 1, nodes: [1, 2, 3, 4], thickness: 0.12 }]]);
+  const model = { elements: beam, nodes, sections, quads };
+  expect(beamSlabsBeside(model).get(1)?.map(s => s.side)).toEqual([1, -1]);
+  const concave = new Map(nodes);
+  concave.set(3, { id: 3, x: 1, y: 1, z: 3 });
+  expect(beamSlabsBeside({ ...model, nodes: concave }).get(1)?.map(s => s.side)).toEqual([nodeI, nodeJ].includes(1) ? [1, -1] : undefined);
+});
+
+it.each([
+  { beam: { rollAngle: 90 }, rotation: 0, half: 0.1 },
+  { beam: { rollAngle: -90 }, rotation: 0, half: 0.1 },
+  { beam: { rollAngle: 30 }, rotation: 60, half: 0.1 },
+  { beam: { localYx: 0, localYy: 0, localYz: 1 }, rotation: 0, half: 0.1 },
+  { beam: {}, rotation: 45, half: (0.1 + 0.25) / Math.sqrt(2) },
+  { beam: {}, rotation: 0, half: 0.25 },
+])('known wrong result: #2670 draw the placed slab against the vertical extent of $beam rotated $rotation', ({ beam, rotation, half }) => {
+  const rotated = new Map([[1, { ...elements.get(1)!, ...beam }]]);
+  const section = new Map([[1, { ...sections.get(1)!, rotation }]]);
+  const offset = { frame: 'global' as const, x: 0, y: 0, z: 0.14 };
+  const quads = new Map([[1, { id: 1, nodes: [1, 2, 3, 4], thickness: 0.12, offset }]]);
+  const top = Math.round((offset.z + 0.12 / 2 - half) * 1e6) / 1e6;
+  expect(beamSlabsBeside({ nodes, elements: rotated, sections: section, quads }).get(1)).toEqual([{ side: 1, hf: 0.12, top, placed: true }]);
+});

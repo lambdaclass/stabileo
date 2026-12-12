@@ -27,16 +27,17 @@ export function drawInfluenceLine(
   dc: DrawContext,
   _zoom: number,
   progressT?: number,
-): void {
+): boolean {
+  let painted = false;
   const { ctx } = dc;
   const env = influenceTool.envelope;
   if (env) {
     const { sign, symbol } = ilShown(env.quantity);
-    drawIlEnvelope(sign === 1 ? env : { ...env, members: env.members.map(m => ({ ...m, max: m.min.map(v => -v + 0), min: m.max.map(v => -v + 0) })) }, dc);
+    const drewEnvelope = drawIlEnvelope(sign === 1 ? env : { ...env, members: env.members.map(m => ({ ...m, max: m.min.map(v => -v + 0), min: m.max.map(v => -v + 0) })) }, dc);
     drawTitle(ctx, tp('course.influence.load.envelopeTitle', { q: symbol }));
-    return;
+    return drewEnvelope;
   }
-  if (il.points.length === 0) return;
+  if (il.points.length === 0) return false;
   const shownSign = ilShown(il.quantity).sign;
   if (shownSign !== 1) il = { ...il, points: il.points.map((p) => ({ ...p, value: shownSign * p.value })) };
 
@@ -45,7 +46,7 @@ export function drawInfluenceLine(
   for (const p of il.points) {
     if (Math.abs(p.value) > maxAbs) maxAbs = Math.abs(p.value);
   }
-  if (maxAbs < 1e-10) return;
+  if (maxAbs < 1e-10) return false;
 
   // Target: 60px screen height for max value
   const targetPx = 60;
@@ -186,6 +187,7 @@ export function drawInfluenceLine(
     ctx.strokeStyle = STROKE_COLOR;
     ctx.lineWidth = 2;
     ctx.stroke();
+    painted = true;
   }
 
   // Draw unit load marker during animation: an arrow along the load, down or toward +X
@@ -290,6 +292,7 @@ export function drawInfluenceLine(
   }
 
   drawTitle(ctx, influenceTitle(il, dc));
+  return painted;
 }
 
 /** The line's name in the corner: the quantity and where it is read. */

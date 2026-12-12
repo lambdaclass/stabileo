@@ -463,6 +463,7 @@ fn combinations_3d_batch_refuses_missing_factored_cases() {
 }
 
 fn assert_repeated_case_screen(
+    tension: bool,
     combine: impl Fn(Vec<CombinationFactor>, f64) -> (Option<f64>, Vec<StructuredDiagnostic>),
 ) {
     let limit = dedaliano_engine::known_issues::SECOND_ORDER_RATIO;
@@ -476,7 +477,7 @@ fn assert_repeated_case_screen(
     }
     let (screened, diagnostics) = combine(factors(&[0.5, -1.5]), limit);
     assert_eq!(screened, Some(limit));
-    assert!(diagnostics.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-UNBOUNDED")));
+    assert_eq!(diagnostics.iter().any(|d| d.phase.as_deref() == Some("LIN-SECOND-ORDER-UNBOUNDED")), tension);
 }
 
 #[test]
@@ -485,7 +486,8 @@ fn combinations_2d_screen_repeated_case_once() {
     let linear = solve_2d(&input).unwrap();
     let nonlinear = dedaliano_engine::solver::pdelta::solve_pdelta_2d(&input, 20, 1e-9).unwrap().results;
     for result in [linear, nonlinear] {
-        assert_repeated_case_screen(|factors, ratio| {
+        let tension = result.element_forces.iter().any(|f| f.n_start > 0.0 || f.n_end > 0.0);
+        assert_repeated_case_screen(tension, |factors, ratio| {
             let mut results = result.clone();
             results.result_summary.get_or_insert_with(Default::default).second_order_ratio = Some(ratio);
             results.structured_diagnostics.retain(|d| !d.phase.as_deref().is_some_and(|p| p.starts_with("LIN-SECOND-ORDER")));
@@ -506,7 +508,8 @@ fn combinations_3d_screen_repeated_case_once() {
     let linear = dedaliano_engine::solver::linear::solve_3d(&input).unwrap();
     let nonlinear = dedaliano_engine::solver::pdelta::solve_pdelta_3d(&input, 20, 1e-9).unwrap().results;
     for result in [linear, nonlinear] {
-        assert_repeated_case_screen(|factors, ratio| {
+        let tension = result.element_forces.iter().any(|f| f.n_start > 0.0 || f.n_end > 0.0);
+        assert_repeated_case_screen(tension, |factors, ratio| {
             let mut results = result.clone();
             results.result_summary.get_or_insert_with(Default::default).second_order_ratio = Some(ratio);
             results.structured_diagnostics.retain(|d| !d.phase.as_deref().is_some_and(|p| p.starts_with("LIN-SECOND-ORDER")));
@@ -808,6 +811,58 @@ fn issue_2292_native_solvers_validate_optional_support_springs() {
                 assert!(result.unwrap_err().contains("numeric fields must be finite"));
             } else {
                 assert!(result.unwrap());
+            }
+        }
+    }
+}
+
+#[test]
+fn spatial_combination_sums_each_case_shell_stresses_and_refuses_a_case_missing_a_shell() {
+    let model = serde_json::from_str(include_str!("../fixtures/distorted-single-quad-combination.json")).unwrap();
+    let full = dedaliano_engine::solver::linear::solve_3d(&model).unwrap();
+    assert_eq!(full.quad_stresses.len(), 1);
+    let mut doubled = full.clone();
+    for q in &mut doubled.quad_stresses {
+        q.mx *= 2.0;
+    }
+    let mut missing = full.clone();
+    missing.quad_stresses.clear();
+    let combine = |a: &AnalysisResults3D, b: &AnalysisResults3D| {
+        let factors = vec![CombinationFactor { case_id: 1, factor: 0.5 }, CombinationFactor { case_id: 2, factor: 0.5 }];
+        let cases = vec![CaseEntry3D { case_id: 1, results: a.clone() }, CaseEntry3D { case_id: 2, results: b.clone() }];
+        let refs = [(1, a), (2, b)];
+        [
+            combine_results_3d(&CombinationInput3D { factors: factors.clone(), cases: cases.clone(), plate_thicknesses: vec![] }),
+            combine_results_3d_refs(&factors, &refs),
+            combine_results_3d_refs_with_thickness(&factors, &refs, &PlateThicknesses::new()),
+            combine_results_batch_3d(&BatchCombinationInput3D { combinations: vec![factors], cases, plate_thicknesses: vec![] })
+                .map(|mut batch| batch.pop().unwrap()),
+        ]
+    };
+    let mx = full.quad_stresses[0].mx;
+    assert_ne!(mx, 0.0);
+    for summed in combine(&full, &doubled) {
+        let summed = summed.unwrap().unwrap();
+        assert_eq!(serde_json::to_value(&summed.displacements).unwrap(), serde_json::to_value(&full.displacements).unwrap());
+        assert_eq!(summed.quad_stresses[0].mx, 0.5 * mx + 0.5 * (2.0 * mx));
+    }
+    for (a, b) in [(&full, &missing), (&missing, &full)] {
+        for refused in combine(a, b) {
+            assert!(refused.unwrap_err().contains("lists its quads differently"));
+        }
+    }
+    let mut renumbered = full.clone();
+    renumbered.quad_stresses[0].element_id += 1;
+    assert!(full.quad_nodal_stresses.len() > 1);
+    let mut reordered_nodes = full.clone();
+    reordered_nodes.quad_nodal_stresses.swap(0, 1);
+    assert_ne!(reordered_nodes.quad_nodal_stresses[0].node_index, full.quad_nodal_stresses[0].node_index);
+    for (other, what) in [(&renumbered, "lists its quads differently"), (&reordered_nodes, "lists its nodal shell stresses differently")] {
+        assert_eq!(other.quad_stresses.len(), full.quad_stresses.len());
+        assert_eq!(other.quad_nodal_stresses.len(), full.quad_nodal_stresses.len());
+        for (a, b) in [(&full, other), (other, &full)] {
+            for refused in combine(a, b) {
+                assert!(refused.unwrap_err().contains(what));
             }
         }
     }

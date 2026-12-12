@@ -83,7 +83,8 @@ const sec = (x: number, pos: number, neg: number): SectionEnv => ({ x, pos: { va
 const beam = (o: { b: number; h: number; mu: number; vu: number; L?: number }): BeamDemand => ({
   key: 'beam:9:0', name: 'V9', length: o.L ?? 5, b: o.b, h: o.h,
   start: sec(0, 0, 0), span: sec((o.L ?? 5) / 2, o.mu, 0), end: sec(o.L ?? 5, 0, 0),
-  negAny: { value: 0 }, nNegAny: 0, vu: { value: o.vu }, nAtV: 0, tu: { value: 0 }, combos: [],
+  negAny: { value: 0 }, nNegAny: 0, vu: { value: o.vu }, nAtV: 0, tu: { value: 0 },
+  combos: [{ combo: 'U', mStart: 0, mSpan: o.mu, mEnd: 0, mPos: o.mu, mNeg: 0, xPos: (o.L ?? 5) / 2, nStart: 0, nSpan: 0, nEnd: 0, v: o.vu, nV: 0, t: 0 }],
 });
 const bctx = { mat: { fc: 25, fy: 420 }, cover: 0.025, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const };
 
@@ -110,8 +111,10 @@ describe('beams follow their criteria', () => {
     expect(label(cirsoc.beamRow(wide, { ...bctx, criteria: withCrit({ beamFourLegsWidth: 60 }) }, undefined, fmt), 'rcSheets.v.wideLegs')).toBeUndefined();
     const doubly = beam({ b: 0.2, h: 0.3, mu: 90, vu: 60, L: 4.5 });
     const c30 = { ...bctx, cover: 0.03 };
-    const base = cirsoc.beamRow(doubly, c30, undefined, fmt).req.compression!.top;
-    const none = cirsoc.beamRow(doubly, { ...c30, criteria: withCrit({ beamCompressionMargin: 0 }) }, undefined, fmt).req.compression!.top;
+    const cage = cirsoc.beamRow(doubly, c30, undefined, fmt).adopted;
+    const base = cirsoc.beamRow(doubly, c30, cage, fmt).req.compression!.top;
+    const none = cirsoc.beamRow(doubly, { ...c30, criteria: withCrit({ beamCompressionMargin: 0 }) }, cage, fmt).req.compression!.top;
+    expect(none).toBeGreaterThan(0);
     expect(base).toBeCloseTo(1.3 * none, 9);
   });
 });

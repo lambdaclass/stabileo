@@ -7,7 +7,8 @@ import {
   baseWeight, upliftOf, type FootingPlan, type FootingPunching, type ServiceBearing, type UpliftReading,
 } from './footing-mechanics';
 import { bandShare, isBanded, layerAnchorage, meshArea, proposeLayer } from './footing-mesh';
-import type { ColumnBarsAtBase, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh } from './footing-types';
+import { placedDowelDiameter } from './footing-types';
+import type { ColumnBarsAtBase, FootingAdopted, FootingContext, FootingDemand, FootingDirection, FootingLayers, FootingMesh, FootingRowDowels } from './footing-types';
 import type { Materials } from './types';
 import { balanceOf, type Balance } from './footing-balance';
 import { needsOf } from './footing-needs';
@@ -21,6 +22,7 @@ const EDITION = '2025' as const;
 export interface FootingAnchorage {
   ld(mat: Materials, dia: number, h: number, layout: { cover: number; spacing: number }): number;
   ldh(mat: Materials, dia: number): number;
+  hookRise(dia: number): number;
   ldc(mat: Materials, dia: number): number;
   lap(mat: Materials, dia: number, tension: boolean): number;
   clause: { straight: string; hooked: string; compression: string };
@@ -115,8 +117,11 @@ export const dowelLap = (an: FootingAnchorage, bars: ColumnBarsAtBase | undefine
   (bars?.at?.length ? Math.max(...bars.at.map((b) => b.lap)) : bars?.lap !== undefined && dia <= bars.dia ? bars.lap : an.lap(mat, dia, tension));
 
 /** The dowels' area, cm²: each under its own bar where they are the pier's bars as proposed, else so many of one diameter. */
-export const dowelArea = (bars: ColumnBarsAtBase | undefined, dw: { count: number; dia: number }): number =>
-  (bars?.at && bars.area !== undefined && dw.count === bars.at.length && dw.dia === bars.dia ? bars.area : dw.count * barArea(dw.dia));
+export function dowelArea(bars: ColumnBarsAtBase | undefined, dw: { count: number; dia: number }): number {
+  if (!bars?.at?.length) return dw.count * barArea(dw.dia);
+  const placed = bars.at.slice(0, dw.count);
+  return placed.reduce((area, bar) => area + barArea(placedDowelDiameter(dw, bars, bar)), (dw.count - placed.length) * barArea(dw.dia));
+}
 
 /** Where the dowels' lap starts over the footing's top (its pedestal `stub`, m, and where the column's lap starts), and how far they are cranked in to lap beside its bars: one bar's diameter. */
 export const dowelReach = (bars: ColumnBarsAtBase | undefined, dia: number, stub: number): { above: number; offset: number } =>
@@ -135,7 +140,7 @@ export interface FootingAnalysis {
   /** The combination that pulls the footing up the most, with the weight that holds it down; none when every one presses it. */
   uplift: UpliftReading | null;
   bearingStrength: { column: number; footing: number; root: number; pu: number };
-  dowels: (FootingDowelReading & { area: number; required: number }) | null;
+  dowels: ColumnDowelReading | null;
   sMax: number;
   combos: ComboReading[];
 }
@@ -185,7 +190,7 @@ export function analyseFooting(d: FootingDemand, c: FootingContext, a: FootingAd
     if (!(k.N > 0)) continue;
     const f = fieldOf(bal.soilPlan, bal.soil(k, lever), lever);
     const t = bal.forces(k, lever);
-    t.moment.forEach((m, i) => { const b = balanced[i]!; b.byCombo[k.combo] = t.force[i]!; if (m > b.moment) { b.moment = m; b.force = t.force[i]!; b.combo = k.combo; } b.relief = Math.min(b.relief, t.relief[i]!); });
+    t.moment.forEach((m, i) => { const b = balanced[i]!; b.byCombo[k.combo] = t.force[i]!; if (Math.abs(m) > b.moment) { b.moment = Math.abs(m); b.force = Math.abs(t.force[i]!); b.combo = k.combo; } b.relief = Math.min(b.relief, t.relief[i]!); });
     const rx = faceReading(f, bal.facePlan, 'x', layers.dx), ry = faceReading(f, bal.facePlan, 'y', layers.dy);
     const fx = carriedX ? { mu: 0, vu: 0 } : rx, fy = carriedY ? { mu: 0, vu: 0 } : ry;
     cx = rx.cantilevers; cy = ry.cantilevers;
@@ -204,20 +209,27 @@ export function analyseFooting(d: FootingDemand, c: FootingContext, a: FootingAd
     ratio: Math.max(ratio(k.fx.mu, x.phiMn), ratio(k.fy.mu, y.phiMn), ratio(k.fx.vu, x.phiVc), ratio(k.fy.vu, y.phiVc), k.pu),
   }));
   const bs = bearingStrength(plan, c.columnFc ?? c.fc, c.fc);
-  const dw = a.dowels;
-  let dowels: FootingAnalysis['dowels'] = null;
-  const an = code.anchorage;
-  if (d.column && an && dw && dw.count > 0 && dw.dia > 0) {
-    const excess = Math.max(0, pu - Math.min(bs.column, bs.footing));
-    const required = Math.max(d.column.dowelMin ?? 0.005 * (plan.area ?? plan.b * plan.h) * 1e4, (10 * excess) / (0.65 * c.fy));
-    const tension = c.columnBars?.tension ?? false;
-    const mat = { fc: c.fc, fy: c.fy };
-    const ldc = an.ldc(mat, dw.dia), ldh = tension ? an.ldh(mat, dw.dia) : 0;
-    const lap = dowelLap(an, c.columnBars, { fc: c.columnFc ?? c.fc, fy: c.fy }, dw.dia, tension);
-    dowels = { ...dw, area: dowelArea(c.columnBars, dw), required, ldc, ldh, available: a.h - c.cover - (a.x.dia + a.y.dia) / 1000, lap, tension, ...dowelReach(c.columnBars, dw.dia, lever - a.h) };
-  }
+  const dowels = d.column ? columnDowels({ column: d.column, ...(plan.area ? { area: plan.area } : {}), b: plan.b, h: plan.h }, a.dowels, c.columnBars, c.columnFc ?? c.fc, pu, Math.min(bs.column, bs.footing), c, code, a, lever, c.cover) : null;
   const uplift = upliftOf(d.combos, baseWeight(a.B, a.L, a.h, lever, fillWeight(d)));
   return { plan, lever, layers, balance: bal, balanced, bearing, x, y, punching, uplift, bearingStrength: { ...bs, pu }, dowels, sMax: footingSpacing(c, a.h).s, combos };
+}
+
+export type ColumnDowelReading = FootingDowelReading & { area: number; required: number };
+
+export const rowDowels = (d: FootingDowelReading | null | undefined): FootingRowDowels | null => (d ? { count: d.count, dia: d.dia, ldc: Math.max(d.ldc, d.ldh), available: d.available, lap: d.lap, tension: d.tension, above: d.above, offset: d.offset } : null);
+
+/** The dowels under one column: the larger of its minimum (§16.3.4.1) and what its load past the bearing strength asks (§22.8); null without dowels or anchorage rules, which every row has to show as a failed dowel line. */
+export function columnDowels(
+  col: { column: NonNullable<FootingDemand['column']>; area?: number; b: number; h: number }, dw: FootingAdopted['dowels'], bars: FootingContext['columnBars'],
+  columnFc: number, pu: number, phiBn: number, c: FootingContext, code: FootingRowCode, a: FootingAdopted, lever: number, cover: number,
+): ColumnDowelReading | null {
+  const an = code.anchorage;
+  if (!an || !dw || !(dw.count > 0) || !(dw.dia > 0)) return null;
+  const required = Math.max(col.column.dowelMin ?? 0.005 * (col.area ?? col.column.area ?? col.b * col.h) * 1e4, (10 * Math.max(0, pu - phiBn)) / (0.65 * c.fy));
+  const tension = bars?.tension ?? false, mat = { fc: c.fc, fy: c.fy };
+  const ldc = an.ldc(mat, dw.dia), ldh = tension ? an.ldh(mat, dw.dia) : 0;
+  const lap = dowelLap(an, bars, { fc: columnFc, fy: c.fy }, dw.dia, tension);
+  return { ...dw, area: dowelArea(bars, dw), required, ldc, ldh, available: a.h - cover - (a.x.dia + a.y.dia) / 1000, lap, tension, ...dowelReach(bars, dw.dia, lever - a.h) };
 }
 
 /** What the thickness has to hold: one-way shear both ways, punching, the dowels' anchorage and d ≥ 150 mm (§13.3.1.2). */
@@ -326,7 +338,7 @@ export function proposeFooting(d: FootingDemand, c: FootingContext, code: Footin
       const unanchored = across && !across.anchorage.ok ? across : [r.x, r.y].find((q) => !q.anchorage.ok && grows[q.dir]);
       if (!thicknessHolds(r)) h += STEP_H;
       else if (unanchored) { if (unanchored.dir === 'x') B += STEP_H; else L += STEP_H; }
-      else return { adopted: a, from: 'loads', reached: true };
+      else return { adopted: a, from: 'loads', reached: r.x.anchorage.ok && r.y.anchorage.ok };
     }
     if (B > MAX_PLAN || L > MAX_PLAN || h > MAX_H) break;
   }

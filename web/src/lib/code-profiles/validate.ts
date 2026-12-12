@@ -1,5 +1,5 @@
 import { FORMULAS } from './formulas';
-import { isUnit, type Unit } from './units';
+import { isUnit, scalarMagnitude, scalarUnit, type Unit } from './units';
 import { CHECKED_WEIGHT, CODE_TEXT_KINDS, PROFILE_SCHEMA_VERSION, SOURCE_WEIGHTS, STATUSES, type Cite, type ProfileIssue, type Source, type SourceKind } from './types';
 import { corroboration, reachesChecked } from './redundancy';
 
@@ -56,6 +56,14 @@ class Checker {
     if (!isObj(x)) return;
     if ('status' in x && !(STATUSES as readonly unknown[]).includes(x.status)) this.fail(join(path, 'status'), `unknown status "${String(x.status)}"`);
     if ('unit' in x && !isUnit(x.unit)) this.fail(join(path, 'unit'), `unknown unit "${String(x.unit)}"`);
+    if ('v' in x) {
+      const expected = scalarUnit(path);
+      const unit = x.unit === undefined ? '-' : x.unit;
+      if (!isNum(x.v)) this.fail(path, 'must be a finite number');
+      else if (isUnit(unit) && scalarMagnitude(x.v, unit, expected) === undefined) {
+        this.fail(join(path, 'unit'), `must be convertible to ${expected} with a finite magnitude`);
+      }
+    }
     if ('v' in x && !('cite' in x)) this.fail(path, 'a value needs a cite');
     if (x.status === 'checked') this.checked(x, path);
     if ('cite' in x) {
@@ -77,13 +85,17 @@ class Checker {
   }
 
   table(x: Obj, path: string) {
-    const axes = Array.isArray(x.axes) ? x.axes as Obj[] : [];
+    const axes = Array.isArray(x.axes) ? x.axes : [];
     if (!axes.length) return this.fail(join(path, 'axes'), 'a table needs at least one axis');
-    axes.forEach((a, i) => {
-      const vs = Array.isArray(a.values) ? a.values : [];
+    const dims = axes.map((a, i) => {
+      if (!isObj(a) || !Array.isArray(a.values) || !a.values.length) {
+        this.fail(join(join(path, 'axes'), i), 'an axis needs a list of values');
+        return 0;
+      }
+      const vs = a.values;
       if (vs.every(isNum) && vs.some((v, j) => j > 0 && (v as number) <= (vs[j - 1] as number))) this.fail(join(join(path, 'axes'), i), 'axis values must ascend');
+      return vs.length;
     });
-    const dims = axes.map((a) => (Array.isArray(a.values) ? a.values.length : 0));
     const shape = (v: unknown, d: number): boolean => (d === dims.length ? isNum(v) : Array.isArray(v) && v.length === dims[d] && v.every((w) => shape(w, d + 1)));
     if (!shape(x.values, 0)) this.fail(join(path, 'values'), `values do not match the axes (${dims.join(' × ')})`);
   }
@@ -156,13 +168,31 @@ function checkCombinations(c: Checker, doc: Obj) {
   const comb = doc.combinations;
   if (comb === undefined) return;
   if (!isObj(comb)) return c.fail('combinations', 'must be an object');
-  if (comb.form !== 'generated') return;
+  if (comb.form === undefined && isStr(comb.hook)) return;
+  if (comb.form === 'enumerated') {
+    if (typeof comb.notActing !== 'boolean') c.fail('combinations.notActing', 'yes or no');
+    if (!Array.isArray(comb.rules) || !comb.rules.length) return c.fail('combinations.rules', 'a nonempty list of rules');
+    comb.rules.forEach((rule, i) => {
+      if (!isObj(rule) || !isStr(rule.id) || !isStr(rule.terms) || !['strength', 'service'].includes(String(rule.purpose)) || !isObj(rule.cite)) {
+        c.fail(`combinations.rules.${i}`, 'a rule needs an id, purpose, terms and cite');
+      }
+    });
+    return;
+  }
+  if (comb.form !== 'generated') return c.fail('combinations.form', 'must be generated, enumerated or a hook');
   for (const g of ['gSup', 'gInf', 'q']) { c.require(doc, `combinations.gamma.${g}`, 'val'); c.range(doc, `combinations.gamma.${g}`, 1, 2); }
   if (comb.xi !== undefined) { c.require(doc, 'combinations.xi', 'val'); c.range(doc, 'combinations.xi', 0, 1); }
   c.require(doc, 'combinations.psi', 'keyed');
   const psi = comb.psi as Obj | undefined;
   if (isObj(psi) && JSON.stringify(psi.columns) !== JSON.stringify(['psi0', 'psi1', 'psi2'])) c.fail('combinations.psi.columns', 'must be psi0, psi1, psi2');
-  for (const [k, row] of Object.entries(isObj(psi?.rows) ? psi!.rows as Obj : {})) {
+  const rows = isObj(psi?.rows) ? psi.rows : {};
+  if (!Object.keys(rows).length) c.fail('combinations.psi.rows', 'at least one occupancy group is required');
+  const occupancies = at(doc, 'imposed.occupancies.rows');
+  if (Array.isArray(occupancies)) {
+    const groups = new Set(occupancies.filter(isObj).map(row => row.group).filter(isStr));
+    for (const group of groups) if (!Object.hasOwn(rows, group)) c.fail(`combinations.psi.rows.${group}`, 'missing occupancy group');
+  }
+  for (const [k, row] of Object.entries(rows)) {
     const [a, b, d] = Array.isArray(row) ? row as number[] : [];
     if (!(isNum(a) && isNum(b) && isNum(d) && a <= 1 && a >= b && b >= d && d >= 0)) c.fail(`combinations.psi.rows.${k}`, 'needs 1 ≥ ψ0 ≥ ψ1 ≥ ψ2 ≥ 0');
   }
@@ -194,6 +224,10 @@ function checkRc(c: Checker, doc: Obj) {
   c.require(doc, 'beams.linkMin', 'formula', ['minLinks.sqrtFc']);
   c.require(doc, 'beams.linkMaxSpacing', 'val');
   if (at(doc, 'beams.xuLimit') !== undefined) c.require(doc, 'beams.xuLimit', 'table');
+  if (at(doc, 'beams.highStrengthDuctilityNumerator') !== undefined) {
+    c.require(doc, 'beams.highStrengthDuctilityNumerator', 'val');
+    c.range(doc, 'beams.highStrengthDuctilityNumerator', Number.MIN_VALUE, 1);
+  }
   c.require(doc, 'shear', 'formula', ['shear.variableStrut']);
   if (at(doc, 'punching.vmax') !== undefined) c.require(doc, 'punching.vmax', 'formula', ['punching.vmax']);
   c.require(doc, 'columns.rhoMin', 'formula', ['columnSteel.axialOrArea']);

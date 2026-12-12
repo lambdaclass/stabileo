@@ -8,14 +8,20 @@ import { test, expect, designPlace } from './fixtures';
 if (!BUILD_FEATURES.proPlatesUnified) {
 
   test.describe('@smoke design data', () => {
-    test('the usual covers are flagged under the table, the CIRSOC preset sets them, it undoes', async ({ pro: page }) => {
+    test('a new project starts at the table, a cover under it is flagged, the CIRSOC preset sets it back, it undoes', async ({ pro: page }) => {
       await designPlace(page, 'designData');
       await expect(page.getByTestId('design-data-panel')).toBeVisible();
-      await expect(page.getByTestId('design-data-cover-beam')).toHaveValue('25');
+      await expect(page.getByTestId('design-data-cover-beam')).toHaveValue('30');
+      await expect(page.getByTestId('design-data-cover-footing')).toHaveValue('55');
+      await expect(page.getByTestId('design-data-under')).toHaveCount(0);
+      await page.getByTestId('design-data-cover-beam').fill('25');
+      await page.getByTestId('design-data-cover-beam').press('Enter');
+      await page.getByTestId('design-data-cover-footing').fill('50');
+      await page.getByTestId('design-data-cover-footing').press('Enter');
       await expect(page.getByTestId('design-data-under')).toBeVisible();
       await page.getByTestId('design-data-cirsoc').click();
-      await expect(page.getByTestId('design-data-cover-beam')).toHaveValue('40');
-      await expect(page.getByTestId('design-data-cover-footing')).toHaveValue('75');
+      await expect(page.getByTestId('design-data-cover-beam')).toHaveValue('30');
+      await expect(page.getByTestId('design-data-cover-footing')).toHaveValue('55');
       await expect(page.getByTestId('design-data-under')).toHaveCount(0);
       await page.getByTestId('design-data-grade').selectOption('ADN 500');
       await expect(page.getByTestId('design-data-fy')).toHaveValue('500');

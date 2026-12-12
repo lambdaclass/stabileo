@@ -60,7 +60,7 @@ export function footingDetail(r: Pick<FootingRow, 'adopted' | 'cover' | 'layers'
   let dowels: FootingDetail['dowels'] = null;
   const dw = a.dowels;
   if (column && dw && dw.count > 0 && dw.dia > 0) {
-    const place = { dia: dw.dia, lap: r.dowels?.lap ?? 0, offset: r.dowels?.offset ?? 0 };
+    const place = { dia: dw.dia, lap: r.dowels?.lap ?? 0, offset: r.dowels?.offset ?? 0, above: r.dowels?.above ?? 0 };
     const out = dowelShape(r, { ...place, inward: false }, R), turned = dowelShape(r, { ...place, inward: true }, R);
     const hx = a.B / 2 - c;
     const xs = [column.x0 + DOWEL_INSET, column.x1 - DOWEL_INSET], inward = xs.map((x, i) => Math.abs(x + (i === 0 ? -1 : 1) * out.foot) > hx + 1e-9);

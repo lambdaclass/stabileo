@@ -1,12 +1,14 @@
-import { wallVerticalBars } from '../wall-member';
+import { grownWallMesh, wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
+import { wallBoundaryFits, wallEndStrips, wallVerticalBars } from '../wall-member';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
-import { boundaryBars, nextWallBar, wallLabel, type WallContext, type WallDemand, type WallRow } from '../wall-row';
+import { boundaryBars, nextWallBar, wallLabel, wallShearGoverning, WALL_BASE_FORMULA, type WallContext, type WallDemand, type WallRow } from '../wall-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type Step, type StepGroup, type WallAdopted, isGenerous } from '../types';
 import { lapOf, toConfirm as U, ts500Mat, vcrOf, vmaxOf, type Ts500Mat } from './basis';
 import { axialLimits, capacityAt, type RectSection } from './biaxial';
 import { stripCapacity } from './section';
 import { materialSteps } from './steps';
+import { WALL_MESH_CHECK } from '../wall-mesh-notice';
 
 const RHO_MIN = 0.0025, S_MAX = 0.3, T_MIN = 0.15;
 
@@ -24,25 +26,30 @@ function atAxial(sec: RectSection, t: Ts500Mat, theta: number, n: number, m: num
   return cap > 1e-9 ? m / cap : Number.POSITIVE_INFINITY;
 }
 
-interface Eval { pm: number[]; out: number[]; shear: number[]; vr: number[]; rhoL: number; rhoT: number; rhoTShear: number }
+interface Eval { pm: number[]; out: number[]; outV: number[]; outH: number[]; shear: number[]; vr: number[]; rhoL: number; rhoT: number; rhoTShear: number }
 
 function evaluate(d: WallDemand, c: WallContext, t: Ts500Mat, a: WallAdopted): Eval {
   const dv = 0.8 * d.length;
   const rhoL = rhoOf(a.vertical, a.curtains, d.thickness), rhoT = rhoOf(a.horizontal, a.curtains, d.thickness);
   const r = { vertical: a.vertical, horizontal: a.horizontal, curtains: a.curtains, ...(a.boundary && a.boundary.count > 0 ? { boundary: a.boundary } : {}) };
   const inPlane: RectSection = { b: d.length, h: d.thickness, bars: wallVerticalBars(d.length, d.thickness, c.cover, r) };
-  const hd = a.horizontal.diameter / 1000, vd = a.vertical.diameter / 1000;
-  const yv = d.thickness / 2 - c.cover - hd - vd / 2;
-  const strip: RectSection = { b: 1, h: d.thickness, bars: (a.curtains === 2 ? [-yv, yv] : [0]).map((y) => ({ x: 0, y, area: barArea(a.vertical.diameter) * 1e-4 / a.vertical.spacing })) };
-  const dh = a.curtains === 2 ? d.thickness - c.cover - hd / 2 : d.thickness / 2;
+  const centres = wallCurtainLayout(d.thickness, c.cover, a);
+  const strip: RectSection = { b: 1, h: d.thickness, bars: centres.vertical.map(y => ({ x: 0, y, area: barArea(a.vertical.diameter) * 1e-4 / a.vertical.spacing })) };
+  const dh = wallStripDepth(d.thickness, centres.horizontal);
   const mrH = stripCapacity({ b: 1, h: d.thickness, layers: [{ depth: dh, area: barArea(a.horizontal.diameter) * 1e-4 / a.horizontal.spacing }] }, t, 0);
   const pm = d.combos.map((k) => atAxial(inPlane, t, 0, k.pu, Math.abs(k.mu)));
-  const out = d.combos.map((k) => Math.max(atAxial(strip, t, Math.PI / 2, k.pu / Math.max(d.length, 1e-6), Math.abs(k.muV)), Math.abs(k.muH) > 1e-6 ? ratioOf(k.muH, mrH) : 0));
+  const outV = d.combos.map(k => {
+    const moment = Math.abs(k.muV);
+    const vertical = (axial: number) => Math.max(atAxial(strip, t, Math.PI / 2, axial, moment), centres.vertical.length === 1 && centres.vertical[0] !== 0 ? atAxial(strip, t, -Math.PI / 2, axial, moment) : 0);
+    return Math.max(...wallEndStrips(k.pu, k.mu, d.length).map(vertical));
+  });
+  const outH = d.combos.map(k => (Math.abs(k.muH) > 1e-6 ? ratioOf(k.muH, mrH) : 0));
+  const out = outV.map((v, i) => Math.max(v, outH[i]!));
   const sw = a.horizontal.spacing > 0 ? a.curtains * barArea(a.horizontal.diameter) * 1e-4 / a.horizontal.spacing : 0;
   const vr = d.combos.map((k) => Math.min(0.8 * vcrOf(t, d.thickness, dv, k.pu, d.length * d.thickness) + sw * t.fyd * 1000 * dv, vmaxOf(t, d.thickness, dv)));
   const shear = d.combos.map((k, i) => ratioOf(k.vu, vr[i]!));
   const rhoTShear = Math.max(0, ...d.combos.map((k) => Math.max(0, k.vu - 0.8 * vcrOf(t, d.thickness, dv, k.pu, d.length * d.thickness)) / (t.fyd * 1000 * d.thickness * dv)));
-  return { pm, out, shear, vr, rhoL, rhoT, rhoTShear };
+  return { pm, out, outV, outH, shear, vr, rhoL, rhoT, rhoTShear };
 }
 
 export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | undefined, fmt: Fmt): WallRow {
@@ -60,26 +67,25 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     iterations++;
     if (!e.pm.every(ok1)) {
       const cur = a.boundary ? a.boundary.count * barArea(a.boundary.diameter) : 0;
-      const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9);
+      const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...a, boundary: b }));
       a = next ? { ...a, boundary: next } : { ...a, vertical: { ...a.vertical, spacing: roundDown(Math.max(0.075, a.vertical.spacing - 0.025)) } };
     }
-    if (!e.out.every(ok1) || e.rhoL < RHO_MIN - 1e-9) a = { ...a, vertical: a.vertical.spacing > 0.1 + 1e-9 ? { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } : { diameter: nextWallBar(c.diameters, a.vertical.diameter), spacing: a.vertical.spacing } };
-    if (!e.shear.every(ok1) || e.rhoT < RHO_MIN - 1e-9) a = { ...a, horizontal: a.horizontal.spacing > 0.1 + 1e-9 ? { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } : { diameter: nextWallBar(c.diameters, a.horizontal.diameter), spacing: a.horizontal.spacing } };
+    if (!e.outV.every(ok1) || e.rhoL < RHO_MIN - 1e-9) a = a.vertical.spacing > 0.1 + 1e-9 ? { ...a, vertical: { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'vertical', nextWallBar(c.diameters, a.vertical.diameter));
+    if (!e.shear.every(ok1) || !e.outH.every(ok1) || e.rhoT < RHO_MIN - 1e-9) a = a.horizontal.spacing > 0.1 + 1e-9 ? { ...a, horizontal: { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'horizontal', nextWallBar(c.diameters, a.horizontal.diameter));
     e = evaluate(d, c, t, a);
   }
   const proposed = a;
   const ad = adopted ?? proposed;
   const ev = adopted ? evaluate(d, c, t, ad) : e;
   const worst = (xs: number[]) => xs.reduce((w, x, i) => (x > xs[w]! ? i : w), 0);
-  const ipm = worst(ev.pm), iout = worst(ev.out), ish = worst(ev.shear);
-  const vuMax = Math.max(0, ...d.combos.map((k) => k.vu));
-  const vrMin = Math.min(Infinity, ...ev.vr);
+  const ipm = worst(ev.pm), iout = worst(ev.out);
+  const gov = wallShearGoverning(d.combos, ev.shear, ev.vr);
 
   const verifications: CheckLine[] = [
-    ...((d.baseElements ?? 2) < 2 ? [check('rcSheets.v.wallMesh', false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
+    ...((d.baseElements ?? 2) < 2 ? [check(WALL_MESH_CHECK, false, { clause: '', demand: String(d.baseElements ?? 0), capacity: '≥ 2' })] : []),
     ...(d.base && d.base.held < d.base.nodes ? [check('rcSheets.v.wallBase', false, { clause: '', demand: `${d.base.held} / ${d.base.nodes}`, capacity: `${d.base.nodes} / ${d.base.nodes}` })] : []),
     check('rcSheets.v.wallPM', ev.pm.every(ok1), { clause: '7.1', demand: d.combos[ipm]?.combo ?? '', ratio: Math.max(0, ...ev.pm) }),
-    check(U('rcSheets.v.wallShear'), ev.shear.every(ok1), { clause: '8.1', demand: `${fmt(vuMax)} kN`, capacity: `${fmt(Number.isFinite(vrMin) ? vrMin : 0)} kN`, ratio: Math.max(0, ...ev.shear) }),
+    check(U('rcSheets.v.wallShear'), ev.shear.every(ok1), { clause: '8.1', demand: `${fmt(gov.vu)} kN`, capacity: `${fmt(gov.capacity)} kN`, ratio: gov.ratio }),
     check('rcSheets.v.wallOut', ev.out.every(ok1), { clause: '7.1', demand: d.combos[iout]?.combo ?? '', ratio: Math.max(0, ...ev.out) }),
     check(U('rcSheets.v.wallRhoL'), ev.rhoL >= RHO_MIN - 1e-9, { clause: 'TS 500', demand: `${fmt(RHO_MIN * 100, 3)} %`, capacity: `${fmt(ev.rhoL * 100, 3)} %`, ratio: ratioOf(RHO_MIN, ev.rhoL) }),
     check(U('rcSheets.v.wallRhoT'), ev.rhoT >= Math.max(RHO_MIN, ev.rhoTShear) - 1e-9, { clause: '8.1', demand: `${fmt(Math.max(RHO_MIN, ev.rhoTShear) * 100, 3)} %`, capacity: `${fmt(ev.rhoT * 100, 3)} %`, ratio: ratioOf(Math.max(RHO_MIN, ev.rhoTShear), ev.rhoT) }),
@@ -103,8 +109,8 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
       steps: [
         { label: 'rcSheets.s.wallGeometry', formula: 'ℓw × hw × t', value: `${fmt(d.length)} × ${fmt(d.height)} m × ${fmt(d.thickness * 100, 0)} cm` },
         ...materialSteps(t, fmt),
-        { label: 'rcSheets.s.wallBase', formula: 'N = −Σσvv·t·w; M = Σ(N·e); V = Στ·t·w', value: '' },
-        { label: 'rcSheets.s.vu', formula: 'Vd', value: `${fmt(vuMax)} kN (${d.combos[ish]?.combo ?? ''})` },
+        { label: 'rcSheets.s.wallBase', formula: WALL_BASE_FORMULA, value: '' },
+        { label: 'rcSheets.s.vu', formula: 'Vd', value: `${fmt(gov.vu)} kN (${gov.combo})` },
         { label: 'rcSheets.ts500.s.wallScope', value: '' },
       ],
     },
@@ -114,7 +120,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
         { label: 'rcSheets.ts500.s.vcr', formula: 'Vcr = 0.65·fctd·t·d·(1 + 0.07·Nd/Ac); d = 0.8·ℓw', value: '' },
         { label: 'rcSheets.s.wallRhoTReq', formula: 'ρh ≥ (Vd − 0.8·Vcr)/(fywd·t·d)', value: `${fmt(ev.rhoTShear * 100, 3)} %` },
         { label: 'rcSheets.s.wallMin', formula: 'ρv,min · ρh,min', value: `${fmt(RHO_MIN * 100, 3)} · ${fmt(RHO_MIN * 100, 3)} %` },
-        { label: 'rcSheets.s.wallVn', formula: 'Vr = min(0.8·Vcr + ρh·fywd·t·d; 0.22·fcd·t·d)', value: `${fmt(Number.isFinite(vrMin) ? vrMin : 0)} kN`, ok: ev.shear.every(ok1) },
+        { label: 'rcSheets.s.wallVn', formula: 'Vr = min(0.8·Vcr + ρh·fywd·t·d; 0.22·fcd·t·d)', value: `${fmt(gov.capacity)} kN`, ok: ev.shear.every(ok1) },
       ],
     },
     {

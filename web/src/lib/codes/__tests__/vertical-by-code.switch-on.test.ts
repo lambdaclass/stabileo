@@ -59,12 +59,19 @@ describe('EN 1998-1: by avg against 0,25 g, or as typed', () => {
       expect(c.terms.find((t) => t.symbol === 'E')).toEqual({ symbol: 'E', factor: 1, group: '0.3EH' });
     }
     const horizontal = p.combinations.filter((c) => c.id.endsWith('-0.3Ez'));
+    const roots = p.combinations.filter(c => c.id.endsWith('+Ez')).map(c => c.id.slice(0, -3)).sort();
+    expect(roots.length).toBeGreaterThan(0);
+    for (const suffix of ['-Ez', '+0.3Ez', '-0.3Ez']) {
+      expect(p.combinations.filter(c => c.id.endsWith(suffix)).map(c => c.id.slice(0, -suffix.length)).sort()).toEqual(roots);
+    }
     for (const c of horizontal) {
       expect(c.terms.find((t) => t.symbol === 'D')?.factor).toBeCloseTo(1 - 0.3 * kv, 4);
       expect(c.terms.find((t) => t.symbol === 'E')).toEqual({ symbol: 'E', factor: 1, group: 'EH' });
     }
     const sum = (i: number, k: 'fx' | 'fy') => p.nodal.filter((n) => n.caseType === 'E' && n.caseIndex === i).reduce((a, n) => a + n[k], 0);
     const full = p.cases.findIndex((c) => c.type === 'E' && c.group === 'EH' && c.nameKey === 'loads.ec.seismicCase30');
+    expect(full).toBeGreaterThanOrEqual(0);
+    expect(sum(full, 'fx')).toBeGreaterThan(0);
     const vertical = p.cases.map((c, i) => [c, i] as const).filter(([c]) => c.type === 'E' && c.group === '0.3EH');
     expect(vertical).toHaveLength(4);
     const cases = p.cases.map((c, i) => ({ id: i, type: c.type, name: `c${i}`, ...(c.group ? { group: c.group } : {}) }));

@@ -2,7 +2,7 @@
 // beam-polygon offsets, unit sanity.
 import { describe, it, expect } from 'vitest';
 import type { ArchPlan, RcDraftAssumptions, RcDraftResult, SectionScheduleEntry } from '../types';
-import { parseCadDxf, suggestUnitFromExtent } from '../parse';
+import { parseCadDxf, suggestUnitFromExtent, coreBBox, typicalEntitySize } from '../parse';
 import { extractArchPlan, suggestLayerMappings } from '../classify';
 import { buildStabileoTemplateDxf } from '../template';
 import { beamAxisFromPolygon } from '../geometry';
@@ -112,6 +112,21 @@ describe('parse.suggestUnitFromExtent (Layer 1 unit sanity)', () => {
     expect(s).not.toBeNull();
     expect(s!.suggested).toBe('cm');
     expect(s!.suggestedExtentM).toBeCloseTo(50, 6);
+  });
+
+  const lines = (n: number, len: number, at = 0) => Array.from({ length: n }, (_, i) => ({ kind: 'line' as const, layer: 'Muro', a: { x: at + (i % 10) * 2, y: Math.floor(i / 10) * 2 }, b: { x: at + (i % 10) * 2 + len, y: Math.floor(i / 10) * 2 } }));
+  it('a stray entity far away does not decide the unit: the core of a metre plan declared in mm reads metres', () => {
+    const entities = [...lines(60, 0.6), { kind: 'line' as const, layer: '0', a: { x: 3000, y: 0 }, b: { x: 3001, y: 0 } }];
+    const bbox = { minX: 0, minY: 0, maxX: 3001, maxY: 12 };
+    const doc = { entities, bbox } as never;
+    expect(suggestUnitFromExtent(bbox, 'mm'), 'the whole box: 3 m, wrongly fine in mm').toBeNull();
+    const s = suggestUnitFromExtent(coreBBox(doc), 'mm', typicalEntitySize(doc));
+    expect(s?.suggested).toBe('m');
+  });
+  it('a sheet of several plans 450 units wide, its lines half a unit long, is in metres, not a 4.5 m building in cm', () => {
+    const doc = { entities: [...lines(40, 0.5), ...lines(40, 0.5, 440)], bbox: { minX: 0, minY: 0, maxX: 460, maxY: 8 } } as never;
+    expect(suggestUnitFromExtent(coreBBox(doc), 'mm')?.suggested, 'by the extent alone').toBe('cm');
+    expect(suggestUnitFromExtent(coreBBox(doc), 'mm', typicalEntitySize(doc))?.suggested).toBe('m');
   });
 });
 

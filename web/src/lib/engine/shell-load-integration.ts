@@ -42,6 +42,7 @@ export interface ShellLoadSpec {
   q: number;
   /** Absent: −Z per true area, q positive downward (the model's original surface load). */
   frame?: ShellLoadFrame;
+  perPlanArea?: true;
   /** The global direction of `global` and `projected` (a unit vector; normalised here). */
   dir?: Vec3;
   /** q at each corner, in the shell's node order: a field by node. Replaces q. */
@@ -289,7 +290,7 @@ function directionOf(el: Element, spec: ShellLoadSpec): { d: Vec3; factor: numbe
   if (!spec.frame) return { d: [0, 0, -1], factor: 1 };
   if (spec.frame === 'local') return { d: el.ez, factor: 1 };
   const d = unit(spec.dir ?? [0, 0, -1]);
-  return { d, factor: spec.frame === 'projected' ? Math.abs(dot(el.ez, d)) : 1 };
+  return { d, factor: spec.frame === 'projected' ? Math.abs(spec.perPlanArea ? el.ez[2] : dot(el.ez, d)) : 1 };
 }
 
 export function shellLoadDirection(kind: 'quad' | 'plate', pts: readonly ShellPoint[], spec: ShellLoadSpec): Vec3 | null {

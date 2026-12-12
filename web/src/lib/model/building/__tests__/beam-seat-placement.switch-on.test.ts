@@ -33,6 +33,10 @@ describe('beams with their tops on the level', () => {
     expect(slabs.length).toBe(1);
     expect(slabs[0]!.surface.offset).toEqual({ frame: 'global', x: 0, y: 0, z: -0.06 });
     const beams = [...modelStore.elements.values()].filter((e) => e.sectionId === bm);
-    expect(beams.every((e) => e.offset?.i?.z === -0.25)).toBe(true);
+    expect(beams).toHaveLength(4);
+    for (const beam of beams) {
+      expect(beam.offset?.i?.z).toBe(-0.25);
+      expect(beam.offset?.j?.z).toBe(-0.25);
+    }
   });
 });

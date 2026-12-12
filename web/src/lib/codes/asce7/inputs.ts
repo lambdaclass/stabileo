@@ -24,7 +24,10 @@ export interface Asce7WindInput {
   rigid?: boolean;
 }
 
+export type Asce7RoofKind = 'mono' | 'gable' | 'hip' | 'curved' | 'multiple' | 'dome';
+
 export interface Asce7SnowInput {
+  roofKind?: Asce7RoofKind;
   /** kN/m², not psf. */
   pg?: number;
   riskCategory?: RiskCategory;

@@ -22,7 +22,7 @@
  * kN, m, MPa; steel areas in cm² where noted.
  */
 import { computeFlexureCapacity } from '../../station-design-forces';
-import { interactionCurve, type Bar, type Outline } from '../../codes/argentina/cirsoc201-section';
+import { interactionCurve, type Bar, type Outline, type SectionPoint } from '../../codes/argentina/cirsoc201-section';
 import { shearFy, shearSqrtFc } from '../../codes/argentina/cirsoc201-basis';
 
 // ─── Beams ──────────────────────────────────────────────────────────
@@ -35,8 +35,8 @@ export function probableMoment(b: number, d: number, dPrime: number, fc: number,
 
 export interface BeamCapacityInput {
   b: number; h: number; d: number; dPrime: number; fc: number; fy: number; fyt: number;
-  /** Top and bottom steel at each end face, cm². */
-  ends: [{ top: number; bottom: number }, { top: number; bottom: number }];
+  /** Top and bottom steel at each end face, cm²; `depth`, each face's steel centroid from that face, m, else `d` and `dPrime` for both senses. */
+  ends: [BeamEndSteel, BeamEndSteel];
   /** Slab bars inside the effective flange at each end, cm², added to the top. */
   slabTop?: [number, number];
   /** Clear span, m. */
@@ -57,11 +57,21 @@ export interface BeamCapacityResult {
   hoops: { length: number; spacing: number; lengthOk: boolean; spacingOk: boolean };
 }
 
+export interface BeamEndSteel { top: number; bottom: number; depth?: { top: number; bottom: number } }
+
 const area = (dia: number) => (Math.PI * dia * dia) / 400; // cm²
 
 export function beamCapacityShear(i: BeamCapacityInput): BeamCapacityResult {
-  const neg = (k: 0 | 1) => probableMoment(i.b, i.d, i.dPrime, i.fc, i.fy, i.overstrength, i.ends[k].top + (i.slabTop?.[k] ?? 0), i.ends[k].bottom);
-  const pos = (k: 0 | 1) => probableMoment(i.b, i.d, i.dPrime, i.fc, i.fy, i.overstrength, i.ends[k].bottom, i.ends[k].top);
+  const at = (k: 0 | 1, tension: 'top' | 'bottom') => {
+    const f = i.ends[k].depth;
+    return f ? { d: i.h - f[tension], dPrime: f[tension === 'top' ? 'bottom' : 'top'] } : { d: i.d, dPrime: i.dPrime };
+  };
+  const mpr = (k: 0 | 1, tension: 'top' | 'bottom', t: number, c: number) => {
+    const { d, dPrime } = at(k, tension);
+    return probableMoment(i.b, d, dPrime, i.fc, i.fy, i.overstrength, t, c);
+  };
+  const neg = (k: 0 | 1) => mpr(k, 'top', i.ends[k].top + (i.slabTop?.[k] ?? 0), i.ends[k].bottom);
+  const pos = (k: 0 | 1) => mpr(k, 'bottom', i.ends[k].bottom, i.ends[k].top);
   const mprNeg: [number, number] = [neg(0), neg(1)], mprPos: [number, number] = [pos(0), pos(1)];
   const vSeismic = Math.max(mprNeg[0] + mprPos[1], mprPos[0] + mprNeg[1]) / i.ln;
   const ve = vSeismic + Math.max(i.vg[0], i.vg[1]);
@@ -92,15 +102,35 @@ export function hoopSpacingFor(ve: number, vcZero: boolean, b: number, d: number
 /** Mn of a section at an axial load, kN·m, bending with compression toward `theta`; fy as given. */
 export function nominalMomentAt(outline: Outline, bars: readonly Bar[], fc: number, fy: number, theta: number, P: number): number {
   const curve = interactionCurve(outline, bars, { fc, fy, confinement: 'ties' }, theta, 60);
-  const pick = (p: { Mnx: number; Mny: number }) => Math.abs(Math.abs(Math.sin(theta)) > 0.5 ? p.Mnx : p.Mny);
+  return momentAtAxial(curve, Math.abs(Math.sin(theta)) > 0.5 ? 'Mnx' : 'Mny', P);
+}
+
+function momentAtAxial(curve: SectionPoint[], axis: 'Mnx' | 'Mny', P: number): number {
   let best = 0;
   for (let k = 1; k < curve.length; k++) {
     const a = curve[k - 1]!, b = curve[k]!;
     if ((a.Pn - P) * (b.Pn - P) > 0 || a.Pn === b.Pn) continue;
     const t = (P - a.Pn) / (b.Pn - a.Pn);
-    best = Math.max(best, pick(a) + t * (pick(b) - pick(a)));
+    best = Math.max(best, Math.abs(a[axis]) + t * (Math.abs(b[axis]) - Math.abs(a[axis])));
   }
   return best;
+}
+
+export function probableColumnMoments(
+  outline: Outline, bars: readonly Bar[], fc: number, probableFy: number, axial: { min: number; max: number },
+): { x: number; y: number } {
+  const maximum = (theta: number, axis: 'Mnx' | 'Mny') => {
+    const curve = interactionCurve(outline, bars, { fc, fy: probableFy, confinement: 'ties' }, theta, 60);
+    let peak = Math.max(momentAtAxial(curve, axis, axial.min), momentAtAxial(curve, axis, axial.max));
+    for (const point of curve) {
+      if (point.Pn >= axial.min && point.Pn <= axial.max) peak = Math.max(peak, Math.abs(point[axis]));
+    }
+    return peak;
+  };
+  return {
+    x: Math.max(maximum(Math.PI / 2, 'Mnx'), maximum(-Math.PI / 2, 'Mnx')),
+    y: Math.max(maximum(0, 'Mny'), maximum(Math.PI, 'Mny')),
+  };
 }
 
 export interface StrongColumnInput {
@@ -150,35 +180,42 @@ export interface ConfinementInput {
   /** Largest distance between laterally supported bars, m. */
   hx: number;
   provided: { length: number; spacing: number };
-  /** Largest factored axial load, kN, and the perimeter bars held by a hoop corner or a seismic hook: with them, expression (c) of Table 18.7.5.4 where it applies. */
-  pu?: number; nl?: number;
 }
 
 /** §18.7.5.2(f) and Table 18.7.5.4: above 0.3·Ag·f'c of axial load, or with f'c above 70 MPa, every perimeter bar held, hx ≤ 200 mm and Ash by expression (c) too. */
-export const highAxialColumn = (i: { b: number; h: number; fc: number; pu?: number }): boolean => (i.pu ?? 0) > 0.3 * i.b * i.h * i.fc * 1000 || i.fc > 70;
+export const highAxialColumn = (i: { b: number; h: number; fc: number; pu: number }): boolean => i.pu > 0.3 * i.b * i.h * i.fc * 1000 || i.fc > 70;
 
 /** §18.7.5: the critical length lo, the spacing so and Ash in both directions. */
-export function columnConfinement(i: ConfinementInput) {
+function confinementChecks(i: ConfinementInput, ashReq: (core: number, spacing: number) => number) {
   const lo = Math.max(i.b, i.h, i.lu / 6, 0.45);
   const s0 = Math.min(0.15, Math.max(0.1, 0.1 + (0.35 - i.hx) / 3));
   const so = Math.min(Math.min(i.b, i.h) / 4, (6 * i.longMinDiaMm) / 1000, s0);
   const bc = (x: number) => x - 2 * i.cover;
-  const Ach = bc(i.b) * bc(i.h), Ag = i.b * i.h;
-  const high = highAxialColumn(i);
-  const kf = Math.max(1, i.fc / 175 + 0.6), nl = Math.max(i.nl ?? 4, 3), kn = nl / (nl - 2);
-  const perArea = Math.max(0.3 * (i.fc / i.fyt) * (Ag / Ach - 1), 0.09 * i.fc / i.fyt, high ? (0.2 * kf * kn * (i.pu ?? 0) / 1000) / (i.fyt * Ach) : 0);
-  const ashReq = (core: number, s: number) => perArea * s * core * 1e4; // cm²
   const ash = (legs: number) => legs * area(i.tieDiaMm);
   // Each direction against its own core: the legs crossing b against bc = b − 2·cover, and so on.
   const ashB = ashReq(bc(i.b), i.provided.spacing), ashH = ashReq(bc(i.h), i.provided.spacing);
   return {
-    lo, so, high, hxMax: high ? 0.2 : 0.35, ashRequired: { acrossB: ashB, acrossH: ashH },
+    lo, so, ashRequired: { acrossB: ashB, acrossH: ashH },
     ashProvided: { acrossB: ash(i.legsB), acrossH: ash(i.legsH) },
     /** The widest spacing the legs provided meet Ash at, m. */
     ashSpacing: Math.min(ash(i.legsB) / Math.max(ashReq(bc(i.b), 1), 1e-12), ash(i.legsH) / Math.max(ashReq(bc(i.h), 1), 1e-12)),
     lengthOk: i.provided.length >= lo - 1e-9, spacingOk: i.provided.spacing <= so + 1e-9,
     ashOk: ash(i.legsB) >= ashB - 1e-9 && ash(i.legsH) >= ashH - 1e-9,
   };
+}
+
+export function columnConfinement(i: ConfinementInput, pu: number) {
+  if (!Number.isFinite(pu) || highAxialColumn({ ...i, pu })) return undefined;
+  const Ach = (i.b - 2 * i.cover) * (i.h - 2 * i.cover), Ag = i.b * i.h;
+  return confinementChecks(i, (core, s) => Math.max(0.3 * ((s * core * i.fc) / i.fyt) * (Ag / Ach - 1), (0.09 * s * core * i.fc) / i.fyt) * 1e4);
+}
+
+export function detailedColumnConfinement(i: ConfinementInput & { pu: number; nl: number }) {
+  const Ach = (i.b - 2 * i.cover) * (i.h - 2 * i.cover), Ag = i.b * i.h;
+  const high = highAxialColumn(i);
+  const kf = Math.max(1, i.fc / 175 + 0.6), nl = Math.max(i.nl, 3), kn = nl / (nl - 2);
+  const perArea = Math.max(0.3 * (i.fc / i.fyt) * (Ag / Ach - 1), 0.09 * i.fc / i.fyt, high ? (0.2 * kf * kn * i.pu / 1000) / (i.fyt * Ach) : 0);
+  return { ...confinementChecks(i, (core, s) => perArea * s * core * 1e4), high, hxMax: high ? 0.2 : 0.35 };
 }
 
 // ─── Joints ─────────────────────────────────────────────────────────

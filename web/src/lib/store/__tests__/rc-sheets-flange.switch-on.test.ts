@@ -67,7 +67,7 @@ describe('the slab as a beam\'s flange', () => {
     expect(on.length).toBe(4);
     for (const r of on) {
       expect(r.demand.flange?.kind, r.name).toBe('L');
-      expect(r.demand.flange!.bf).toBeCloseTo(0.2 + Math.min(6 * 0.12, r.demand.length / 12), 6);
+      expect(r.demand.flange!.bf).toBeCloseTo(0.2 + Math.min(6 * 0.12, (r.demand.length - 2 * 0.15) / 12), 6);
       expect(r.verifications.some((v) => v.label === 'rcSheets.v.flangeJoint')).toBe(true);
       expect(JSON.stringify([r.verifications, r.steps ?? []]), r.name).not.toMatch(/FIUBA/);
     }
@@ -128,7 +128,7 @@ describe('the slab as a beam\'s flange', () => {
     const rows = solve().beam;
     const carrying = rows.filter((r) => r.demand.flange?.reduced);
     expect(carrying.length).toBeGreaterThan(0);
-    for (const r of carrying) expect(r.demand.flange!.bf).toBeCloseTo(0.2 + 0.6 * Math.min(6 * 0.12, r.demand.length / 12, Infinity), 6);
+    for (const r of carrying) expect(r.demand.flange!.bf).toBeCloseTo(0.2 + 0.6 * Math.min(6 * 0.12, (r.demand.length - 2 * 0.15) / 12, Infinity), 6);
     const step = carrying[0]!.steps.flatMap((g) => g.steps).find((x) => x.label === 'rcSheets.s.flange')!;
     expect(step.formula).toContain('bf − 40 % ({criterion})');
   }, 120_000);

@@ -9,9 +9,10 @@
  * Pure: the store (`store/recheck.svelte.ts`) calls it on open, the tests call it directly.
  */
 import { globalAxes } from '../features';
-import { concernsLoadBasis, registryLocale, type ResultChange, type ResultChangeRegistry } from './registry';
+import { conditionGroups, concernsLoadBasis, registryLocale, type ResultChange, type ResultChangeRegistry } from './registry';
 import { RESULT_CHANGES } from './full-registry';
-import { GLOBAL_AXES_EVIDENCE, LEGACY_RECORDED_ANALYSES, loadsGeneratedWith, modelFeatures, UNVERIFIED_SEISMIC_FEATURE, type FeatureSnapshot } from './model-features';
+import { applyMemberScreenEvidence, GLOBAL_AXES_EVIDENCE, LEGACY_RECORDED_ANALYSES, loadsGeneratedWith, requiresCurrentLoadReview, type FeatureSnapshot } from './model-features';
+import { recheckFeatures } from './recheck-features';
 import { analysesContext, type SolveStamp } from './solve-stamp';
 import { advisoriesFor, type Advisory } from './advisories';
 
@@ -35,8 +36,8 @@ export interface RecheckAssessment {
   maybe: string[];
 }
 
-export function combinedSectionShearExplanation(locale: string): string | undefined {
-  const notice = RESULT_CHANGES.changes.find(change => change.id === 'combined-section-shear-refusal');
+export function noticeExplanation(id: string, locale: string): string | undefined {
+  const notice = RESULT_CHANGES.changes.find(change => change.id === id);
   return notice ? notice.explanation[registryLocale(locale, notice.explanation)] : undefined;
 }
 
@@ -50,14 +51,14 @@ export function assessProject(
 ): RecheckAssessment {
   const solvedVersion = stamp?.resultsVersion ?? 0;
   const currentVersion = registry.currentResultsVersion;
-  const evidence = originalFeatures ?? modelFeatures(snapshot, { analysisMode, ...(stamp ? analysesContext(stamp) : { analysesRun: null }) });
-  const features = !globalAxes() && evidence.has(GLOBAL_AXES_EVIDENCE)
-    ? new Set([...evidence].filter(feature => feature !== GLOBAL_AXES_EVIDENCE))
-    : evidence;
+  const context = { analysisMode, ...(stamp ? analysesContext(stamp) : { analysesRun: null }) };
+  const features: Set<string> = originalFeatures ? new Set(originalFeatures) : recheckFeatures(snapshot, context);
+  if (originalFeatures) applyMemberScreenEvidence(features, context);
+  if (!globalAxes()) features.delete(GLOBAL_AXES_EVIDENCE);
   const changes = registry.changes
     .filter((c) => c.resultsVersion <= currentVersion && c.scope !== 'examples')
     .filter((c) => c.resultsVersion > solvedVersion || (concernsLoadBasis(c) &&
-      (c.resultsVersion > loadsVersion || c.when?.all?.includes(UNVERIFIED_SEISMIC_FEATURE))))
+      (c.resultsVersion > loadsVersion || conditionGroups(c.when ?? {}).some(group => group.some(feature => features.has(feature) && requiresCurrentLoadReview(feature))))))
     .filter((c) => conditionHolds(c.when ?? {}, features))
     .sort((a, b) => a.resultsVersion - b.resultsVersion || a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const advisories = advisoriesFor(solvedVersion, (w) => conditionHolds(w, features), registry);

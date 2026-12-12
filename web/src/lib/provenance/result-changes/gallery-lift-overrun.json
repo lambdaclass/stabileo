@@ -1,0 +1,39 @@
+{
+  "id": "gallery-lift-overrun",
+  "date": "2026-11-29",
+  "prs": [],
+  "area": "analysis",
+  "when": {
+    "any": [
+      "galleryLiftJamb",
+      "example:pro-rc-lift-core",
+      "example:pro-rc-party-wall"
+    ]
+  },
+  "title": {
+    "en": "Lift overrun walls",
+    "es": "Muros del sobrerrecorrido del ascensor",
+    "pt": "Paredes acima do poço do elevador",
+    "de": "Wände am Aufzugsschachtkopf",
+    "fr": "Voiles en tête de gaine d’ascenseur",
+    "tr": "Asansör kuyu üstü duvarları",
+    "hu": "A felvonóakna felső falai",
+    "it": "Pareti del vano di extracorsa dell’ascensore",
+    "zh": "电梯井顶部墙体"
+  },
+  "explanation": {
+    "en": "Check the four duplicate jamb members above the roof of saved lift examples. Verify shell wind loads before rerunning analysis.",
+    "es": "Revise los cuatro montantes duplicados sobre la cubierta en los ejemplos de ascensor guardados. Verifique las cargas de viento sobre los muros antes de repetir el análisis.",
+    "pt": "Revise os quatro montantes duplicados acima da cobertura nos exemplos de elevador salvos. Verifique as cargas de vento nas paredes antes de refazer a análise.",
+    "de": "Prüfen Sie in gespeicherten Aufzugsbeispielen die vier doppelten Stäbe über dem Dach. Prüfen Sie vor der Neuberechnung die Windlasten auf den Schalen.",
+    "fr": "Vérifiez les quatre montants en double au-dessus de la toiture dans les exemples d’ascenseur enregistrés. Vérifiez le vent sur les voiles avant de relancer le calcul.",
+    "tr": "Kaydedilmiş asansör örneklerinde çatı üzerindeki dört mükerrer çubuğu inceleyin. Analizi yenilemeden önce kabukların rüzgâr yüklerini doğrulayın.",
+    "hu": "A mentett felvonópéldákban ellenőrizze a tető feletti négy megkettőzött rudat. Újraszámítás előtt ellenőrizze a héjak szélterheit.",
+    "it": "Verificare i quattro elementi di spalla duplicati sopra la copertura degli esempi di ascensore salvati. Controllare i carichi di vento sui gusci prima di rieseguire l’analisi.",
+    "zh": "请检查已保存电梯示例中屋面上方的四根重复杆件。重新分析前请核实壳单元的风荷载。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-gallery-lift-overrun.md",
+    "heading": "Lift overrun walls in the concrete gallery examples"
+  }
+}

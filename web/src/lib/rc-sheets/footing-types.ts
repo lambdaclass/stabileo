@@ -7,7 +7,11 @@ import type { LineLayout } from './beam-line';
  * What one combination puts on a footing at its support node, global axes: N downward
  * (compression positive), Mx and My right-handed about X and Y, Vx and Vy horizontal; kN, kN·m.
  */
-export interface FootingAction { combo: string; N: number; Mx: number; My: number; Vx: number; Vy: number }
+export interface FootingAction {
+  combo: string; N: number; Mx: number; My: number; Vx: number; Vy: number;
+  /** The least and most factor the combination gives a dead-load case: what a weight the sheets add (a cap, its soil) takes in it. Absent where the combination's factors are unknown. */
+  dead?: { least: number; most: number };
+}
 
 export interface FootingSoil {
   name: string;
@@ -80,6 +84,7 @@ export const FOUNDATION_SYSTEMS: readonly FoundationSystem[] = ['auto', 'footing
 
 /** The piles a column is founded on: diameter and length, m, the allowable load of one, kN, from the soil profile's strata or presumed, and the group's efficiency. */
 export interface PileSpec {
+  invalid?: true;
   diameter: number; length: number; capacity: number; source: 'strata' | 'layers' | 'presumed'; efficiency: number;
   /** The project's own layers of ground, depths from the ground at the column's foot: a cap founded deeper reads its piles from its own underside down. */
   strata?: readonly SoilStratum[];
@@ -104,7 +109,7 @@ export interface CapResult {
   stm: { z: number; theta: number; tx: number; ty: number; asx: number; asy: number; /** Whether the ties along each axis lie in bands over lines of piles. */ banded: { x: boolean; y: boolean }; /** The steel each tie is read with, cm²: its bands' bars, or the whole mesh where there are none. */ tie: { x: number; y: number }; /** The mesh's steel between the bands, as laid, cm², where two bands or more leave room between them. */ mesh: { x: number | null; y: number | null }; /** Each band's bars centre to centre, m, and the least the code allows. */ pitch: { x: { at: number; least: number } | null; y: { at: number; least: number } | null }; node: { column: number; columnCap: number; pile: number; pileCap: number } } | null;
   shear: Array<{ dir: 'x' | 'y'; at: number; vu: number; phiVc: number }>;
   punching: Array<{ at: string; vu: number; phiVc: number; bo: number; combo: string }>;
-  section: { pu: number; phiPn: number; as: number; asMin: number };
+  section: { pu: number; phiPn: number; as: number; asMin: number; cage: { clear: number; least: number } };
   /** A pile pulled: its largest service and factored pull, kN, the allowable shaft friction of one pile (null where the ground is not stated by depth), the share of it the criterion counts in tension and what that gives, and its bars' φ·As·fy. */
   tension: { service: number; factored: number; shaft: number | null; share: number; capacity: number; phiTn: number };
   /** The ties between caps where no strap balances the cap: their force, kN (a share of the largest column load), and steel, cm². */
@@ -157,6 +162,7 @@ export interface FootingEdge {
 }
 
 export interface FootingDemand {
+  propertyLimits?: Partial<Record<'x' | 'y', readonly [number, number]>>;
   key: string; name: string; level?: string;
   nodeId: number;
   at: { x: number; y: number; z: number };
@@ -169,11 +175,15 @@ export interface FootingDemand {
   /** Wind and earthquake cases that load the support and the service sum leaves out. */
   lateralLeftOut: number;
   combos: FootingAction[];
+  /** The combinations whose solve lacks a reaction at one of its nodes: left out of `combos`, and no verdict without them. */
+  unread?: string[];
   soil: FootingSoil | null;
   /** Held at a property line or a corner, and what balances it. */
   edge?: FootingEdge;
   /** The other column of a combined footing, as its own demand; its node is this footing's too. */
   carried?: FootingDemand;
+  /** The side, −1, 0 or 1 along X and Y, at which a property line holds the carried column where this footing's own anchor does not: its edge there is not read. */
+  carriedHeld?: [number, number];
   /** Ties from footings at a line that end at this one (FIUBA Cim. §6.5). */
   pulls?: TiePull[];
   /** The level the footing's underside is founded at, m: the project's common founding level. Absent: its top at the node. */
@@ -247,12 +257,19 @@ export interface FootingAdopted {
 /** The bars a footing's dowels repeat: how many, the thickest, whether any takes tension at the base, and the column's own lap with them, m, starting `lapFrom` over its foot. */
 export interface ColumnBarsAtBase { count: number; dia: number; tension: boolean; lap?: number; lapFrom?: number; area?: number; at?: NonNullable<FootingColumn['bars']>['at'] }
 
+export const columnDowelSet = (a: Pick<FootingAdopted, 'dowels' | 'dowels2'>, i: number): FootingDowels | undefined => (i === 0 ? a.dowels : a.dowels2 ?? a.dowels);
+
+export const placedDowelDiameter = (dw: { dia: number }, base: { dia: number }, bar: { dia: number }): number =>
+  dw.dia === base.dia ? bar.dia : dw.dia;
+
 export interface FootingContext {
   fc: number; fy: number;
   /** The Stabileo criteria in force; absent, their defaults. */
   criteria?: import('./criteria').Criteria;
   /** Clear cover to the bottom mesh, m. */
   cover: number;
+  /** The project's largest aggregate, mm; absent, the sheets' default. */
+  aggregate?: number;
   sizing: FootingSizing;
   /** Diameters the mesh is chosen from, mm, the preferred one first for each direction. */
   diameters: readonly number[];
@@ -350,7 +367,7 @@ export interface GroupColumn {
   x: number; y: number; b: number; h: number;
   N: number;
   punching: {
-    vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string;
+    vu: number; phiVc: number; utilization: number; bo: number; position: string; combo: string; sectionChecked: boolean;
     /** What carries what the concrete alone does not, every section it is read at, and with stirrups vs and the ceiling on vu, MPa, and the legs on the line that has fewest. */
     fix?: PunchingFix; sections?: PunchingSection[]; vs?: number; ceiling?: number; legs?: number;
   } | null;
@@ -369,11 +386,13 @@ export interface GroupStrip {
   mBottom: number; mTop: number; vu: number; phiVc: number; d: number;
   asBottom: number; asTop: number; asBottomProvided: number; asTopProvided: number;
   phiMnBottom: number; phiMnTop: number;
+  /** The same capacities from the bars whose centres lie inside the strip rather than its share of the meshes per metre. */
+  placed: { phiMnBottom: number; phiMnTop: number; phiVc: number };
   /** The largest span between columns along it, m, and against the rigid length π/2·Lo when the soil states its subgrade modulus. */
   span: number; overhang: number;
   Lo: number | null; rigid: boolean | null;
   /** On springs (GA §14.3), where it is not rigid: the largest settlement, m, and soil pressure, kPa, in service, and the moments, kN·m, factored. */
-  winkler?: { y: number; q: number; mBottom: number; mTop: number; vu: number };
+  winkler?: { y: number; q: number; mBottom: number; mTop: number; vu: number; settled: boolean };
 }
 
 /** The tie at the first floor that holds a strip along a property line across it, one per column (FIUBA Cim. §6). */
@@ -405,12 +424,11 @@ export interface StrapResult {
   partner: string; partnerKey: string;
   /** Between the columns, the footing's offset along the strap, m; its section, m. */
   L: number; e: number; b: number; h: number;
-  /** M = P1·e + |w| at the column, V = M/(L − e), kN·m and kN; R1/P1; the partner's relief, kN, not taken. */
   M: number; V: number; factor: number; relief: number; combo: string | null;
   /** Service: the reaction under the footing, kN. */
   R1: number; P1: number;
   /** Service: the strap's pull on the partner, kN, and the partner's permanent load that holds it down. */
-  pull?: number; partnerPermanent?: number;
+  pull?: number; partnerPermanent?: number; byCombo?: Record<string, number>;
   /** The model's strap member it is, when there is one. */
   group?: number;
   beam?: BeamRow; line?: LineLayout;
@@ -443,6 +461,7 @@ export interface TieResult {
 export interface TiePull { from: string; name: string; axis: 'x' | 'y'; toward: 1 | -1; height: number; byCombo: Record<string, number>; service: number }
 
 export interface FootingEdgeResult {
+  invalidStrapGeometry?: boolean;
   position: FootingPosition; balance: FootingBalance; anchor: [number, number]; source: FootingEdge['source'];
   straps: StrapResult[];
   ties: TieResult[];

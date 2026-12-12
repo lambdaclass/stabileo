@@ -8,6 +8,7 @@
    * retires the design it fed (`store/design-data.ts`), except the concrete, which is the model's.
    * Office templates carry it with the rest of the starting library.
    */
+  import { unifiedPlates } from '../../lib/features';
   import { modelStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import {
@@ -16,9 +17,10 @@
   } from '../../lib/model/design-data';
   import { designData, patchDesignData, setDesignData, storedDesignData } from '../../lib/store/design-data';
   import ProConcreteByLevel from './ProConcreteByLevel.svelte';
+  import BeamsLateralSelect from './design/BeamsLateralSelect.svelte';
+  import ProDeflectionLimits from './ProDeflectionLimits.svelte';
   import DesignOptionsSections from './design/DesignOptionsSections.svelte';
-  import { SLAB_BAR_RANGE, TIE_BAR_RANGE, WALL_BAR_RANGE, inRange } from '../../lib/rc-sheets/types';
-  import { SLAB_FACES } from '../../lib/rc-sheets/slab-row';
+  import { SLAB_FACES, SLAB_BAR_RANGE, TIE_BAR_RANGE, WALL_BAR_RANGE, inRange } from '../../lib/model/reinforcement-bars';
 
   const d = $derived.by(() => { void modelStore.designData; return designData(); });
   const stated = $derived(modelStore.designData !== undefined);
@@ -31,15 +33,17 @@
   const LISTS: Array<{ key: ListKey; id: string; label: string; range: { min: number; max: number } }> = [
     { key: 'longDiametersMm', id: 'long', label: 'designData.longitudinal', range: { min: 8, max: Infinity } },
     { key: 'stirrupDiametersMm', id: 'ties', label: 'designData.stirrups', range: TIE_BAR_RANGE },
-    { key: 'slabDiametersMm', id: 'slab', label: 'designData.slabBars', range: SLAB_BAR_RANGE },
-    { key: 'wallDiametersMm', id: 'wall', label: 'designData.wallBar', range: WALL_BAR_RANGE },
+    ...(__PUBLIC_FEATURES__.proPlatesUnified ? [
+      { key: 'slabDiametersMm' as const, id: 'slab', label: 'designData.slabBars', range: SLAB_BAR_RANGE },
+      { key: 'wallDiametersMm' as const, id: 'wall', label: 'designData.wallBar', range: WALL_BAR_RANGE },
+    ] : []),
   ];
   const slabBaseSummary = $derived.by(() => {
     const on = SLAB_FACES.flatMap((k) => { const v = d.slabBase?.[k]; return v ? [`${t(`slabEd.key.${k}`)} Ø${v.diameter} c/${Math.round(v.spacing * 1000) / 10}`] : []; });
     return on.length ? on.join(' · ') : t('designData.slabBaseNone');
   });
   const toggle = (key: ListKey, dia: number) => {
-    const list = d[key];
+    const list = d[key] ?? [];
     const next = list.includes(dia) ? list.filter((x) => x !== dia) : [...list, dia].sort((a, b) => a - b);
     if (next.length > 0) patchDesignData({ [key]: next } as Partial<ProjectDesignData>);
   };
@@ -53,7 +57,7 @@
 <div class="pk dd" data-testid="design-data-panel">
   <section class="pk-card">
     <h4 class="pk-heading">{t('designData.title')}</h4>
-    <Hint text={t('designData.explain')} />
+    <Hint text={t(__PUBLIC_FEATURES__.proRcSheets ? 'rcSheets.designData.explain' : 'designData.explain')} />
     <div class="dd-row">
       <button class="pk-btn pk-btn-primary" onclick={() => patchDesignData({ rebarGrade: 'ADN 420', rebarFy: 420, covers: withCirsocCovers({ ...d, rebarGrade: 'ADN 420', rebarFy: 420 }).covers })} data-testid="design-data-cirsoc">{t('designData.cirsocPreset')}</button>
       {#if stated}<button class="pk-btn" onclick={() => setDesignData(null)} data-testid="design-data-reset">{t('designData.reset')}</button>{/if}
@@ -70,23 +74,43 @@
         </select>
       </label>
       <label class="dd-inline">fy <input type="number" min="200" step="10" value={d.rebarFy} onchange={(e) => patchDesignData({ rebarFy: Number(e.currentTarget.value) || d.rebarFy })} data-testid="design-data-fy" /> MPa</label>
+      {#if !__PUBLIC_FEATURES__.proPlatesUnified}
+        <label class="dd-inline">{t('designData.stirrup')}
+          <select value={d.stirrupDiaMm} onchange={(e) => patchDesignData({ stirrupDiaMm: Number(e.currentTarget.value) })} data-testid="design-data-stirrup">
+            {#each BAR_DIAMETERS_MM.filter((x) => x <= 16) as dia}<option value={dia}>Ø{dia}</option>{/each}
+          </select>
+        </label>
+      {/if}
     </div>
     <h5 class="dd-h dd-gap">{t('designData.diameters')}</h5>
-    <Hint text={t('designData.diametersHint')} />
+    {#if __PUBLIC_FEATURES__.proPlatesUnified}<Hint text={t('designData.diametersHint')} />{/if}
     {#each LISTS as l (l.key)}
       <div class="dd-sub">{t(l.label)}</div>
       <div class="dd-chips">
         {#each BAR_DIAMETERS_MM.filter((x) => inRange(x, l.range)) as dia}
-          <button class="dd-chip" class:on={d[l.key].includes(dia)} aria-pressed={d[l.key].includes(dia)} onclick={() => toggle(l.key, dia)} data-testid="design-data-{l.id}-{dia}">Ø{dia}</button>
+          <button class="dd-chip" class:on={d[l.key]?.includes(dia)} aria-pressed={d[l.key]?.includes(dia)} onclick={() => toggle(l.key, dia)} data-testid="design-data-{l.id}-{dia}">Ø{dia}</button>
         {/each}
       </div>
     {/each}
+    {#if !__PUBLIC_FEATURES__.proPlatesUnified}
+      <label class="dd-inline">{t('designData.wallBar')}
+        <select value={d.wallBarDiaMm} onchange={(e) => patchDesignData({ wallBarDiaMm: Number(e.currentTarget.value) })} data-testid="design-data-wall">
+          {#each BAR_DIAMETERS_MM.filter((x) => x >= 8 && x <= 20) as dia}<option value={dia}>Ø{dia}</option>{/each}
+        </select>
+      </label>
+    {/if}
+    {#if !__PUBLIC_FEATURES__.proRcSheets}
+      <label class="dd-inline dd-check"><input type="checkbox" checked={d.columnEndZones === true} onchange={(e) => patchDesignData({ columnEndZones: e.currentTarget.checked })} data-testid="design-data-end-zones" /> {t('designData.columnEndZones')}</label>
+      <Hint text={t('designData.columnEndZonesHint')} />
+    {/if}
   </section>
 
   <section class="pk-card" data-testid="design-data-covers">
     <h5 class="dd-h">{t('designData.covers')}</h5>
     <Hint text={t('designData.coversHint')} />
-    <label class="dd-inline"><input type="checkbox" checked={d.executionControl !== false} onchange={(e) => patchDesignData({ executionControl: e.currentTarget.checked ? undefined : false })} data-testid="design-data-control" /> {t('designData.executionControl')}</label>
+    {#if __PUBLIC_FEATURES__.proPlatesUnified}
+      <label class="dd-inline"><input type="checkbox" checked={d.executionControl !== false} onchange={(e) => patchDesignData({ executionControl: e.currentTarget.checked ? undefined : false })} data-testid="design-data-control" /> {t('designData.executionControl')}</label>
+    {/if}
     <table class="dd-table">
       <thead><tr><th></th><th>{t('designData.exposure')}</th><th>{t('designData.cover')}</th><th>{t('designData.minimum')}</th></tr></thead>
       <tbody>
@@ -96,7 +120,7 @@
             <td>{t(`designData.kind.${k}`)}</td>
             <td>
               <select value={d.exposure[k]} onchange={(e) => setExposure(k, e.currentTarget.value as Exposure)}>
-                {#each EXPOSURES as x}<option value={x}>{t(`designData.exp.${x}`)}</option>{/each}
+                {#each EXPOSURES as x}<option value={x}>{t(unifiedPlates() && x === 'ground' ? 'designData.exp.foundationBase' : `designData.exp.${x}`)}</option>{/each}
               </select>
             </td>
             <td><input type="number" min="0" step="5" value={Math.round(d.covers[k] * 1000)} onchange={(e) => setCover(k, Number(e.currentTarget.value))} data-testid="design-data-cover-{k}" /> mm</td>
@@ -112,11 +136,24 @@
 
   <ProConcreteByLevel />
 
-  <DesignOptionsSections />
+  {#if __PUBLIC_FEATURES__.proRcSheets}
+    <DesignOptionsSections />
+  {:else}
+    <section class="pk-card" data-testid="design-data-lateral">
+      <h5 class="dd-h">{t('lateral.title')}</h5>
+      <Hint text={t('lateral.projectHint')} />
+      <label class="dd-inline">{t('lateral.beams')}
+        <BeamsLateralSelect value={d.lateralSystem?.beams ?? ''} />
+      </label>
+    </section>
+    <section class="pk-card">
+      <h5 class="dd-h">{t('designData.deflection')}</h5>
+      <ProDeflectionLimits />
+    </section>
+  {/if}
 
-  <details class="pk-card dd-more" data-testid="design-data-slab-base">
-    <summary><span class="dd-h">{t('designData.slabBase')}</span> <span class="dd-sum">{slabBaseSummary}</span></summary>
-    <Hint text={t('designData.slabBaseHint')} />
+  {#snippet slabBaseInputs()}
+    <Hint text={t(__PUBLIC_FEATURES__.proRcSheets ? 'rcSheets.designData.slabBaseHint' : 'designData.slabBaseHint')} />
     {#each SLAB_FACES as k}
       {@const v = d.slabBase?.[k]}
       <div class="dd-row">
@@ -127,7 +164,18 @@
         {/if}
       </div>
     {/each}
-  </details>
+  {/snippet}
+  {#if __PUBLIC_FEATURES__.proRcSheets}
+    <details class="pk-card dd-more" data-testid="design-data-slab-base">
+      <summary><span class="dd-h">{t('rcSheets.designData.slabBase')}</span> <span class="dd-sum">{slabBaseSummary}</span></summary>
+      {@render slabBaseInputs()}
+    </details>
+  {:else}
+    <section class="pk-card" data-testid="design-data-slab-base">
+      <h5 class="dd-h">{t('designData.slabBase')}</h5>
+      {@render slabBaseInputs()}
+    </section>
+  {/if}
 </div>
 
 <style>

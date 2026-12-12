@@ -1,3 +1,4 @@
+import { orientedCells, shellMesh } from './shell-mesh';
 import { BUILD_FEATURES } from './build-features';
 import { test, expect, loadModel, loadPlateMeshExample, solveModel } from './fixtures';
 if (BUILD_FEATURES.proPlatesUnified) {
@@ -51,6 +52,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     expect(p!.status).toBe('unmeshed');
     expect(await quads(page)).toBe(0);
     await page.getByTestId('draw-stop').click();
+    const outline = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()));
 
     // Selected whole, its panel says it has no mesh.
     await expect(page.getByTestId('plate-panel')).toBeVisible();
@@ -100,6 +102,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('plate-mesh-apply').click();
     await expect.poll(() => quads(page)).toBeGreaterThan(n1);
     expect((await plates(page))[0]!.shells).toBe(await quads(page));
+    const remeshed = orientedCells(await shellMesh(page, [p!.id]));
 
     // An area load on the plate; undo takes the mesh back, the plate stays.
     await page.getByTestId('plate-loads-toggle').click();
@@ -107,6 +110,21 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('plate-load-q').press('Tab');
     await page.getByTestId('plate-load-add').click();
     await expect.poll(async () => (await plates(page))[0]!.loads).toBe(1);
+
+    expect(await page.evaluate(file => window.__stabileoActions.loadProject(file), outline)).toBe(true);
+    await expect.poll(() => quads(page)).toBe(0);
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-shells').click();
+    await page.getByTestId(`plate-row-${p!.id}`).click();
+    await page.getByTestId('plate-mesh-open').click();
+    await page.getByTestId('plate-mesh-size').fill('0.5');
+    await page.getByTestId('plate-mesh-size').press('Tab');
+    await page.getByTestId('plate-mesh-apply').click();
+    await expect.poll(async () => (await plates(page))[0]!.status).toBe('current');
+    const fresh = await shellMesh(page, [p!.id]);
+    expect(fresh.length).toBeGreaterThan(n1);
+    expect(fresh).toHaveLength(await quads(page));
+    expect(remeshed).toEqual(orientedCells(fresh));
   });
 
   test('@smoke an analysis meshes the plate first, and stops when told not to', async ({ pro: page }) => {
@@ -116,6 +134,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('draw-stop').click();
 
     await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-solve-settings').click();
     await expect(page.getByTestId('analysis-mesh-state')).toHaveAttribute('data-pending', '1');
     await page.getByTestId('analysis-mesh-auto').uncheck();
     await page.getByTestId('pr-cmd-solve').click();

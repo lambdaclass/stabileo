@@ -1,0 +1,51 @@
+{
+  "id": "beam-stock-cuts",
+  "date": "2026-11-29",
+  "prs": [
+    2670
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers"
+    ]
+  },
+  "title": {
+    "en": "Individual fabrication cuts for spliced bars",
+    "es": "Cortes de fabricación de barras empalmadas",
+    "pt": "Cortes de fabricação para barras emendadas",
+    "de": "Einzelzuschnitte für gestoßene Stäbe",
+    "fr": "Débits individuels des barres à recouvrement",
+    "tr": "Ekli çubukların imalat kesimleri",
+    "zh": "搭接钢筋的单件下料",
+    "hu": "Toldott rudak gyártási darabjai",
+    "ar": "قطع التصنيع المنفردة للقضبان الموصولة",
+    "hi": "जोड़ वाले सरियों की अलग कटाई",
+    "id": "Potongan fabrikasi tiap batang sambungan",
+    "it": "Tagli di officina delle barre giuntate",
+    "ja": "継手鉄筋の個別加工寸法",
+    "ko": "이음 철근의 개별 절단",
+    "ru": "Отдельные заготовки стыкуемых стержней"
+  },
+  "explanation": {
+    "en": "Regenerate schedules, workbooks and BF2D files before fabrication.",
+    "es": "Regenere planillas, libros y archivos BF2D antes de fabricar.",
+    "pt": "Gere novamente tabelas, planilhas e arquivos BF2D antes de fabricar.",
+    "de": "Listen, Arbeitsmappen und BF2D-Dateien vor der Fertigung neu erstellen.",
+    "fr": "Régénérez les bordereaux, classeurs et fichiers BF2D avant façonnage.",
+    "tr": "İmalattan önce cetvelleri, çalışma kitaplarını ve BF2D dosyalarını yenileyin.",
+    "zh": "加工前重新生成下料表、工作簿和 BF2D 文件。",
+    "hu": "Gyártás előtt készítse újra a kimutatásokat, munkafüzeteket és BF2D fájlokat.",
+    "ar": "أعد إنشاء الجداول والمصنفات وملفات BF2D قبل التصنيع.",
+    "hi": "निर्माण से पहले सूचियाँ, कार्यपुस्तिकाएँ और BF2D फ़ाइलें फिर बनाएँ।",
+    "id": "Buat ulang daftar, buku kerja, dan berkas BF2D sebelum fabrikasi.",
+    "it": "Rigenerare distinte, cartelle di lavoro e file BF2D prima della fabbricazione.",
+    "ja": "加工前に明細表、ワークブック、BF2D ファイルを再生成してください。",
+    "ko": "가공 전에 명세서, 통합 문서 및 BF2D 파일을 다시 생성하세요.",
+    "ru": "Перед изготовлением сформируйте заново ведомости, рабочие книги и файлы BF2D."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-beam-stock-cuts.md",
+    "heading": "Individual fabrication cuts for spliced bars"
+  }
+}

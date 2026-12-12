@@ -5,7 +5,10 @@
  * elements designed with an assumed f'c because their material states none.
  */
 
-export type LeftOutReason = 'notPhysical' | 'kind' | 'layout' | 'torsion' | 'fcAssumed';
+import type { SheetCode } from './types';
+import type { SheetRoute } from './typology-routes';
+
+export type LeftOutReason = 'notPhysical' | 'kind' | 'layout' | 'torsion' | 'fcAssumed' | Exclude<SheetRoute, 'rc'>;
 
 export interface LeftOut {
   reason: LeftOutReason;
@@ -23,9 +26,11 @@ export interface LeftOut {
 }
 
 export interface CoverageGroup {
+  /** The design its typology takes (`typology-routes.ts`); absent, concrete. */
+  route?: SheetRoute;
   id: number; name: string; kind: string; level?: string;
   /** Its members in concrete. */
-  elements: number; shells: number;
+  elements: number; shells: number; memberKeys: readonly string[];
   /** Some of its members are of a material with no f'c. */
   noFc?: boolean;
 }
@@ -35,15 +40,15 @@ export interface CoverageInput {
   /** Members in concrete in no physical element. */
   looseElements: number;
   looseShells: number;
-  /** The keys of the rows designed (`family:group:…`). */
-  rowKeys: Iterable<string>;
-  columns: ReadonlyArray<{ name: string; level?: string; b: number; h: number; fc: number; tu: number }>;
+  covered: Iterable<{ key: string; members: readonly string[] }>;
+  code: SheetCode;
+  columns: ReadonlyArray<{ name: string; level?: string; b: number; h: number; fc: number; tu: number; axialMin?: number }>;
   /** The f'c a member whose material states none is designed with, MPa. */
   defaultFc: number;
 }
 
 const ELEMENT_KINDS = new Set(['beam', 'column']);
-const DESIGNED_FAMILIES = new Set(['beam', 'column', 'slab', 'wall']);
+const DESIGNED_FAMILIES = new Set(['beam', 'column', 'slab', 'wall', 'stair']);
 
 /** The torsion a solid rectangular section may take without torsion reinforcement, kN·m: φ·0.083·√f'c·Acp²/pcp (ACI 318-19 / CIRSOC 201-2025 §22.7.4.1, φ = 0.75). */
 export function torsionThreshold(b: number, h: number, fc: number): number {
@@ -52,27 +57,31 @@ export function torsionThreshold(b: number, h: number, fc: number): number {
 }
 
 export function sheetsLeftOut(c: CoverageInput): LeftOut[] {
-  const designed = new Set<number>();
-  for (const key of c.rowKeys) {
-    const [family, id] = key.split(':');
-    if (family && DESIGNED_FAMILIES.has(family) && id !== undefined) designed.add(Number(id));
+  const designed = new Map<number, Set<string>>();
+  for (const row of c.covered) {
+    const [family, id] = row.key.split(':');
+    if (!family || !DESIGNED_FAMILIES.has(family) || id === undefined) continue;
+    const covered = designed.get(Number(id)) ?? new Set<string>();
+    for (const member of row.members) covered.add(member);
+    designed.set(Number(id), covered);
   }
   const out: LeftOut[] = [];
   if (c.looseElements > 0) out.push({ reason: 'notPhysical', members: c.looseElements, kind: 'element' });
   if (c.looseShells > 0) out.push({ reason: 'notPhysical', members: c.looseShells, kind: 'shell' });
   for (const g of c.groups) {
-    const members = g.elements + g.shells;
+    const covered = g.memberKeys.filter(member => designed.get(g.id)?.has(member)).length;
+    if (covered && g.noFc) out.push({ reason: 'fcAssumed', name: g.name, ...(g.level ? { level: g.level } : {}), kind: g.kind, members: covered, fc: c.defaultFc });
+    const members = g.memberKeys.length - covered;
     if (!members) continue;
-    if (designed.has(g.id)) {
-      if (g.noFc) out.push({ reason: 'fcAssumed', name: g.name, ...(g.level ? { level: g.level } : {}), kind: g.kind, members, fc: c.defaultFc });
-      continue;
-    }
-    const reason: LeftOutReason = g.shells === 0 && !ELEMENT_KINDS.has(g.kind) ? 'kind' : 'layout';
+    const reason: LeftOutReason = g.route && g.route !== 'rc' ? g.route : g.shells === 0 && !ELEMENT_KINDS.has(g.kind) ? 'kind' : 'layout';
     out.push({ reason, name: g.name, ...(g.level ? { level: g.level } : {}), kind: g.kind, members });
   }
   for (const col of c.columns) {
-    const limit = torsionThreshold(col.b, col.h, col.fc);
-    if (col.tu > limit + 1e-9) out.push({ reason: 'torsion', name: col.name, ...(col.level ? { level: col.level } : {}), kind: 'column', members: 1, tu: col.tu, limit });
+    const aci = c.code === 'aci318-19' || c.code === 'cirsoc201-2025';
+    const limit = aci && col.axialMin !== undefined && col.axialMin >= 0 ? torsionThreshold(col.b, col.h, col.fc) : undefined;
+    if (limit === undefined ? col.tu > 0 : col.tu > 0 && col.tu >= limit) {
+      out.push({ reason: 'torsion', name: col.name, ...(col.level ? { level: col.level } : {}), kind: 'column', members: 1, tu: col.tu, ...(limit !== undefined ? { limit } : {}) });
+    }
   }
   return out;
 }

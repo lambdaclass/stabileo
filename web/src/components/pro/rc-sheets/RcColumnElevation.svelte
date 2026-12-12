@@ -4,10 +4,11 @@
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { columnTieLayout, tieSegments, tiesIn } from '../../../lib/rc-sheets/column-ties';
   import type { ColumnRow } from '../../../lib/rc-sheets/column-row';
-  import { CRANK_SLOPE, lapOffset } from '../../../lib/rc-sheets/column-stack';
+  import { lapOffset } from '../../../lib/rc-sheets/column-stack';
+  import { columnElevationBars } from '../../../lib/rc-sheets/column-elevation-bars';
   import type { SheetCode } from '../../../lib/rc-sheets/types';
 
-  let { row, code, endZones = false }: { row: ColumnRow; code: SheetCode; endZones?: boolean } = $props();
+  let { row, rows = [], code, endZones = false }: { row: ColumnRow; rows?: readonly ColumnRow[]; code: SheetCode; endZones?: boolean } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const layout = $derived(columnTieLayout(row, code, { endZones }));
   const segs = $derived(tieSegments(layout));
@@ -22,12 +23,8 @@
   const x0 = LEFT + STUB, x1 = $derived(LEFT + STUB + w);
   const Y = (y: number) => PADT + (jt + layout.clear - y) * k;
   const inset = $derived((row.cover + layout.dia / 1000 + row.adopted.corner / 2000) * kx);
-  const lapIn = 3;
   const offCm = $derived(lapOffset(row.adopted.corner, row.adopted.corner) * 100);
-  const step = $derived(row.step && !row.step.dowels ? row.step.offset : 0);
-  const by = $derived(row.step?.dowels ? 0 : step * kx + lapIn);
-  const rise = $derived(row.step?.dowels ? 0 : ((step + offCm / 100 / Math.SQRT2) / CRANK_SLOPE) * k);
-  const faceBars = $derived(Array.from({ length: row.adopted.nx }, (_, i) => x0 + inset + ((i + 1) * (w - 2 * inset)) / (row.adopted.nx + 1)));
+  const bars = $derived(columnElevationBars(row, rows, layout, -jb, layout.clear + jt));
   const width = $derived(x1 + STUB + 150);
   const kindKey = (kind: string) => `rcSheets.elev.${kind}`;
   const cm = (m: number) => fmt(m * 100, 0);
@@ -42,23 +39,16 @@
     <rect x={LEFT} y={Y(0)} width={w + 2 * STUB} height={jb * k} class="beam" />
     <rect x={x0} y={Y(layout.clear)} width={w} height={layout.clear * k} class="conc" />
 
+    {#each bars as bar, i (i)}
+      <polyline points={bar.points.map(([x, z]) => [x0 + x * kx, Y(z)].join(',')).join(' ')} class="bar" class:below={bar.incoming} class:dowel={bar.incoming && row.onFooting} data-testid={bar.incoming ? 'rc-elev-lap-bar' : undefined} />
+    {/each}
     {#if layout.lap}
       {@const lf = layout.lap.from}
       {@const lt = layout.lap.to}
-      {@const end = step > 0 ? 0 : lf}
-      {#each [x0 + inset, x1 - inset] as bx, i (i)}
-        {@const inward = i ? -1 : 1}
-        {@const low = bx + inward * (lapIn - by)}
-        <polyline points="{low},{Y(-jb)} {low},{Y(end) + rise} {bx + inward * lapIn},{Y(end)} {bx + inward * lapIn},{Y(lt)}" class="bar below" class:dowel={row.onFooting} data-testid="rc-elev-lap-bar" />
-        <line x1={bx} y1={Y(lf)} x2={bx} y2={Y(layout.clear + jt)} class="bar" />
-      {/each}
       <text x={x0 + w / 2} y={Y(-jb / 2) + 3} class="lbl small-note">{row.onFooting ? tp('rcSheets.elev.footDowels', { off: fmt(offCm, 1) }) : row.step ? tp(row.step.dowels ? 'rcSheets.elev.dowels' : 'rcSheets.elev.crank', { off: fmt(row.step.offset * 100, 1) }) : tp('rcSheets.elev.lapCrank', { off: fmt(offCm, 1) })}</text>
       <line x1={x0 - 6} y1={Y(lf)} x2={x0 - 6} y2={Y(lt)} class="dimline" />
       <text x={x0 - 10} y={(Y(lf) + Y(lt)) / 2} class="dim lapdim" transform="rotate(-90 {x0 - 10} {(Y(lf) + Y(lt)) / 2})">{tp('rcSheets.elev.lapLength', { l: cm(lt - lf) })}</text>
-    {:else}
-      {#each [x0 + inset, x1 - inset] as bx, i (i)}<line x1={bx} y1={Y(-jb)} x2={bx} y2={Y(layout.clear + jt)} class="bar" />{/each}
     {/if}
-    {#each faceBars as bx, i (i)}<line x1={bx} y1={Y(-jb)} x2={bx} y2={Y(layout.clear + jt)} class="bar face" />{/each}
 
     {#each layout.ties as y, i (i)}
       <line x1={x0 + inset - 4} y1={Y(y)} x2={x1 - inset + 4} y2={Y(y)} class="tie" data-testid="rc-elev-tie" />
@@ -96,9 +86,9 @@
   .rce-fig { margin: 0; display: inline-flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); }
   figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
   .conc { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: var(--st-text-3); stroke-width: 1; }
-  .beam { fill: rgba(128, 128, 128, 0.2); stroke: var(--st-text-3); stroke-width: 1; stroke-dasharray: 3 2; }
-  .bar { stroke: #8f9cf5; stroke-width: 2.2; }
-  .bar.face { stroke-width: 1.4; stroke-dasharray: 5 3; opacity: 0.7; }
+  .beam { fill: color-mix(in srgb, var(--st-section-grey) 20%, transparent); stroke: var(--st-text-3); stroke-width: 1; stroke-dasharray: 3 2; }
+  .bar { fill: none; stroke: var(--st-rc-bar); stroke-width: 2.2; }
+  .bar.below { stroke-dasharray: 5 3; }
   .bar.below { stroke: var(--st-text-2); fill: none; }
   .bar.below.dowel { stroke: var(--st-danger); }
   .tie { stroke: var(--st-accent, #4ecdc4); stroke-width: 1.3; }

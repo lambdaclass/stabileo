@@ -20,6 +20,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-sheets-panel')).toBeVisible();
     await page.getByTestId('rc-design').click();
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 30_000 }); // slow-ok: the sheets design every member and combination before the families open
+    await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
     await page.getByTestId('rc-open-beam').click();
 
     const ws = page.getByTestId('rc-sheets-workspace');
@@ -107,8 +108,9 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(csv.suggestedFilename()).toMatch(/planilla-doblado\.csv$/);
     const text = readFileSync((await csv.path())!, 'utf8');
     const lines = text.split('\n');
-    expect(lines[0]).toContain('Elemento');
-    expect(lines[0]).toContain('Croquis (cm)');
+    expect(lines[0]).toBe('\uFEFFMódulo nuevo en prueba: verificá los resultados de forma independiente');
+    expect(lines[1]).toContain('Elemento');
+    expect(lines[1]).toContain('Croquis (cm)');
     expect(lines.filter((l) => /a=\d+/.test(l)).length).toBe(elementRows);
     expect(text).toContain('kg + 20 %');
 
@@ -123,7 +125,8 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(rows).toHaveCount(unifiedRows);
     const [csvU] = await Promise.all([page.waitForEvent('download'), view.getByTestId('rc-bbs-csv').click()]);
     const linesU = readFileSync((await csvU.path())!, 'utf8').split('\n');
-    expect(linesU[0]).toContain('Elementos');
+    expect(linesU[0]).toBe(lines[0]);
+    expect(linesU[1]).toContain('Elementos');
     expect(linesU.filter((l) => /a=\d+/.test(l)).length).toBe(unifiedRows);
 
     // A bar mark opens its beam's sheet with the bar picked out in the elevation.

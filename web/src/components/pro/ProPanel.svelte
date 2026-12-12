@@ -38,30 +38,30 @@
    * branch has already fixed twice.
    */
   import { onDestroy } from 'svelte';
-  import { runEngineActionAsync } from '../../lib/store/engine-action';
+  import { heldWhileMeshing } from '../../lib/store/mesh-progress.svelte';
   import { t } from '../../lib/i18n';
+  import { activeTranslator } from '../../lib/i18n/engine-text';
   import { leaveSelfWeightRule, selfWeightRuleEffect } from '../../lib/store/self-weight-migration';
-  import { ensurePhysicalModelEffect } from '../../lib/store/plates-from-shells';
+  import RecognizePhysicalModel from './plates/RecognizePhysicalModel.svelte';
   import SelectionPanel from '../SelectionPanel.svelte';
   import ToolbarConfig from '../toolbar/ToolbarConfig.svelte';
   import ProTransformPanel from './ProTransformPanel.svelte';
   import ProGridPanel from './ProGridPanel.svelte';
   import ProEditPanel from './ProEditPanel.svelte';
   import ProGroupsPanel from './ProGroupsPanel.svelte';
-  import ProPhysicalPanel from './ProPhysicalPanel.svelte';
   import ProBuildingPanel from './ProBuildingPanel.svelte';
+  import ProBridgePanel from './ProBridgePanel.svelte';
   import ProFoundationModelPanel from './ProFoundationModelPanel.svelte';
   import ProCodePanel from './ProCodePanel.svelte';
   import ProViewPanel from './ProViewPanel.svelte';
   import ProProjectFileActions from './ProProjectFileActions.svelte';
   import { hasLoadCarrying3D } from '../../lib/engine/solver-service';
-  import { modelStore, resultsStore, uiStore, verificationStore, tabManager, historyStore } from '../../lib/store';
+  import { modelStore, resultsStore, uiStore, verificationStore, historyStore } from '../../lib/store';
   import AiDrawer from '../AiDrawer.svelte';
   import type { ReportConfig, ReportData } from '../../lib/engine/pro-report';
   import { exportReportAs, type ReportFigureChoices } from '../../lib/pro/report-export';
   import { tellIfEmpty } from '../../lib/export/empty-model';
   import { runGlobalSolve } from '../../lib/engine/live-calc';
-  import { proExampleGroups, type ProExample } from '../../lib/data/pro-examples';
   import ProReportDialog from './ProReportDialog.svelte';
   import ProNodesTab from './ProNodesTab.svelte';
   import ProProjectTab from './ProProjectTab.svelte';
@@ -74,8 +74,8 @@
   import ProInstabilityReport from './ProInstabilityReport.svelte';
   import ProShellTab from './ProShellTab.svelte';
   import ProSpecificationsTab from './spec/ProSpecificationsTab.svelte';
-  import { resetProjectProvenance } from '../../lib/store/project-provenance';
   import ProAdvancedTab from './ProAdvancedTab.svelte';
+  import { proAnalyses, analysisGroupLabel } from '../../lib/store/pro-analyses.svelte';
   import ProDiagnosticsTab from './ProDiagnosticsTab.svelte';
   import ProRcSheetsTab from './rc-sheets/ProRcSheetsTab.svelte';
   /*
@@ -91,13 +91,16 @@
   import { createPhoneShell } from '../../lib/pro/phone-shell.svelte';
   import ProPhoneNav from './ProPhoneNav.svelte';
   import ProPhoneGrid from './ProPhoneGrid.svelte';
+  import ProSteelSheetsTab from './steel-sheets/ProSteelSheetsTab.svelte';
 
-  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'rcSheets';
+  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'bridge' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'steelSheets' | 'rcSheets';
 
 
   // activeTab is shared via uiStore.proActiveTab so App.svelte can render the nav strip
   const activeTab = $derived(uiStore.proActiveTab as ProTab);
   let advancedResultsRef = $state<Record<string, any>>({});
+  let advancedSeen = $state(false);
+  $effect.pre(() => { if (activeTab === 'advanced') advancedSeen = true; });
   let tabError = $state<string | null>(null);
   let showReportDialog = $state(false);
   let solving = $state(false);
@@ -105,7 +108,6 @@
   /* A shell carries load, so a plates-only raft is a model. This read
      `elements.size > 0` and would not arm Calcular; see `hasLoadCarrying3D`. */
   const hasModel = $derived(modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model));
-  const exampleGroups = $derived(proExampleGroups(t));
 
   // Expose action handlers for App.svelte's top strip via bind:this
   export function solve() { handleSolve(); }
@@ -128,12 +130,10 @@
     return checkCurrentModel().filter(d => d.severity === 'error');
   }
 
-  /** Reactive count of blocking model errors (for UI state). */
-  const modelErrorCount = $derived.by(() => {
-    // Touch reactive deps
+  const modelErrorCount = $derived.by(heldWhileMeshing(() => {
     void(modelStore.nodes.size + modelStore.elements.size + modelStore.supports.size + modelStore.loads.length);
     return getModelErrors().length;
-  });
+  }));
 
   async function handleSolve() {
     solveError = null;
@@ -149,7 +149,11 @@
     solving = true;
     try {
       const outcome = await runGlobalSolve();
-      if (!outcome.ok) { solving = false; return; }
+      if (!outcome.ok) {
+        if (!__PUBLIC_FEATURES__.proPlatesUnified) solveError = outcome.error;
+        solving = false;
+        return;
+      }
       if (!resultsStore.results3D) {
         solveError = t('pro.noResults');
         solving = false;
@@ -182,7 +186,7 @@
     void exportReportAs({
       config,
       advancedResults: advancedResultsRef,
-      t,
+      t: activeTranslator,
       figureOptions,
       ...(format ? { format } : {}),
     });
@@ -190,41 +194,13 @@
 
   // A model without a self-weight rule (older file, link, tab, first member) is given one.
   $effect(selfWeightRuleEffect);
-  $effect(ensurePhysicalModelEffect);
   // What is drawn in another mode is not drawn in PRO: a model seen empty here is migrated on return.
   onDestroy(leaveSelfWeightRule);
 
-  async function loadProExample(ex: ProExample) {
-    // The example states its own self-weight and combinations (`lib/data/pro-examples.ts`); the
-    // combinations are the engine's, so an example cannot load without it, and says so.
-    if ((await runEngineActionAsync(async () => { await ex.load(); return true; })) !== true) return;
-    // A new project: nothing of the previous one's session state (figures, direct analysis,
-    // export records) belongs to it.
-    resetProjectProvenance();
-    // Label overlays off on arrival, whatever the preset: they are unreadable on the large
-    // models and unnecessary on the small ones. Grid and axes stay user-controlled.
-    uiStore.showLengths3D = false;
-    uiStore.showNodeLabels3D = false;
-    uiStore.showElementLabels3D = false;
-    tabManager.syncActiveTabName();
-    resultsStore.clear();
-    resultsStore.clear3D();
-    setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), 200);
-    setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), 600);
-  }
 
-  /* ── The phone's command grid ──────────────────────────────────────────
-  /*
-   * The phone shell, built ONCE and handed to both halves.
-   *
-   * The pills render outside `.pro-content` and the grid inside it, so they cannot be one
-   * element — and the pills decide what the grid shows, so the state cannot live in either.
-   * `lib/pro/phone-shell.svelte.ts` holds it, and explains why neither component builds the
-   * stage context for itself: the copy that already shipped threw on mount.
-   *
-   * `handleSolve` is passed rather than `runGlobalSolve` because the pre-solve gate is this
-   * panel's own refusal and stays here.
-   */
+  let contentEl: HTMLDivElement | undefined = $state();
+  $effect(() => { if (shell.gridOpen && contentEl) contentEl.scrollTop = 0; });
+
   const shell = createPhoneShell({
     hasModel: () => hasModel,
     solving: () => solving,
@@ -246,7 +222,8 @@
     // on the panel it opens, which is two names for one place.
     connections: 'proRibbon.cmdSteelJoints', diagnostics: 'pro.tabDiagnostics',
     otherCodes: 'proRibbon.groupOtherCodes',
-    rcSheets: 'rcSheets.cmd',
+    steelSheets: 'steelSheet.cmd',
+    ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'proRibbon.cmdRcSheets' } : {}),
     // Same rule for the two metallic destinations: the heading repeats the ribbon command
     // (`proRibbon.cmdGenerators` / `proRibbon.cmdSteelProfiles`), not the fallback
     // "Nodes" the map used to produce for both.
@@ -259,10 +236,13 @@
     code: 'code.title',
     view: 'view.title',
     building: 'building.title',
+    bridge: 'bridge.title',
     foundations: 'fdn.title',
     physical: 'physical.title',
   };
 </script>
+
+{#if __PUBLIC_FEATURES__.proPlatesUnified}<RecognizePhysicalModel />{/if}
 
 <div class="pro-panel" data-testid="pro-panel" class:st-panel-scrollbars={uiStore.panelScrollbars && !uiStore.isMobile}>
   {#if uiStore.isMobile}
@@ -270,7 +250,14 @@
   {/if}
 
   {#if solveError}
-    <div class="pro-solve-error" data-testid="pro-solve-error"><span>{solveError}</span><button type="button" class="pro-solve-error-x" aria-label={t('toast.dismiss')} onclick={() => (solveError = null)} data-testid="pro-solve-error-close">×</button></div>
+    {#if __PUBLIC_FEATURES__.proPlatesUnified}
+      <div class="pro-solve-error dismissible" data-testid="pro-solve-error">
+        <span>{solveError}</span>
+        <button type="button" class="pro-solve-error-x" aria-label={t('toast.dismiss')} onclick={() => (solveError = null)} data-testid="pro-solve-error-close">×</button>
+      </div>
+    {:else}
+      <div class="pro-solve-error">{solveError}</div>
+    {/if}
   {/if}
 
   <!--
@@ -286,7 +273,7 @@
       else names the open tab.
     -->
     {#if !uiStore.isMobile}
-      <span class="pro-head-title" data-testid="pro-panel-title">{t(TAB_TITLE[activeTab] ?? 'pro.tabNodes')}</span>
+      <span class="pro-head-title" data-testid="pro-panel-title">{t(activeTab === 'advanced' ? analysisGroupLabel(proAnalyses.view) : TAB_TITLE[activeTab] ?? 'pro.tabNodes')}</span>
     {/if}
     <!--
       The model-diagnostics chip is NOT here any more.
@@ -306,7 +293,7 @@
   </header>
 
   <!-- Tab content -->
-  <div class="pro-content">
+  <div class="pro-content" class:grid-up={uiStore.isMobile && shell.gridOpen} bind:this={contentEl}>
     <!-- Above every tab: a failed solve's mechanism is news wherever the user is. -->
     <ProInstabilityReport />
     <!--
@@ -332,14 +319,7 @@
         {#if activeTab === 'selection'}
           <SelectionPanel />
         {:else if activeTab === 'settings'}
-          <!--
-            Settings in the panel, like Basic. PRO hung them off the header
-            button in a dropdown: a second surface with its own scroll and
-            close, for content this panel already exists to show. `flat`
-            because `inline` leaves every sub-section collapsed, which in a
-            panel is a heading with nothing under it.
-          -->
-          <ToolbarConfig flat={true} />
+          <ToolbarConfig />
         {:else if activeTab === 'grid'}
           <ProGridPanel />
         {:else if activeTab === 'transform'}
@@ -348,10 +328,10 @@
           <ProEditPanel />
         {:else if activeTab === 'groups'}
           <ProGroupsPanel />
-        {:else if activeTab === 'physical'}
-          <ProPhysicalPanel />
         {:else if activeTab === 'building'}
           <ProBuildingPanel />
+        {:else if activeTab === 'bridge'}
+          <ProBridgePanel />
         {:else if activeTab === 'foundations'}
           <ProFoundationModelPanel />
         {:else if activeTab === 'code'}
@@ -359,7 +339,7 @@
         {:else if activeTab === 'view'}
           <ProViewPanel />
         {:else if activeTab === 'project'}
-          <ProProjectTab groups={exampleGroups} onLoadExample={loadProExample} />
+          <ProProjectTab />
         {:else if activeTab === 'nodes'}
           <ProNodesTab />
         {:else if activeTab === 'elements'}
@@ -376,10 +356,10 @@
           <ProSpecificationsTab />
         {:else if activeTab === 'loads'}
           <ProLoadsTab />
-        {:else if activeTab === 'advanced'}
-          <ProAdvancedTab bind:advancedResults={advancedResultsRef} />
         {:else if activeTab === 'results'}
           <ProResultsTab />
+        {:else if activeTab === 'steelSheets'}
+          <ProSteelSheetsTab />
         <!--
           Design's views (design, designData, steel, connections, otherCodes, desk) have no
           branch here: the Design stage is the desk, docked around the viewer, and those panels
@@ -393,8 +373,14 @@
       <AiDrawer docked />
     {:else if activeTab === 'diagnostics'}
           <ProDiagnosticsTab />
-        {:else if activeTab === 'rcSheets' && __PUBLIC_FEATURES__.proRcSheets}
-          <ProRcSheetsTab />
+        {/if}
+        {#if advancedSeen}
+          <div style:display={activeTab === 'advanced' ? 'contents' : 'none'}>
+            <ProAdvancedTab bind:advancedResults={advancedResultsRef} />
+          </div>
+        {/if}
+        {#if __PUBLIC_FEATURES__.proRcSheets}
+          {#if activeTab === 'rcSheets'}<ProRcSheetsTab />{/if}
         {/if}
       </svelte:boundary>
     {/if}
@@ -461,7 +447,8 @@
   */
 
   .pro-solve-error-x { flex: none; margin-left: auto; min-width: 26px; min-height: 26px; padding: 0; border: none; background: transparent; color: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
-  .pro-solve-error { display: flex; align-items: flex-start; gap: 8px; padding: 4px 10px; font-size: 0.7rem; color: var(--st-danger); background: rgba(229, 72, 42, 0.1); border-bottom: 1px solid var(--st-surface-3); }
+  .pro-solve-error.dismissible { display: flex; align-items: flex-start; gap: 8px; }
+  .pro-solve-error { padding: 4px 10px; font-size: 0.7rem; color: var(--st-danger); background: rgba(229, 72, 42, 0.1); border-bottom: 1px solid var(--st-surface-3); }
 
   /* ─── Content area ─── */
   .pro-content {
@@ -582,6 +569,9 @@
       height: auto;
       min-height: 0;
     }
+
+    /* While the stage's commands are up they are the whole sheet; the open tab stays mounted under them. */
+    .pro-content.grid-up :global(.pm-groups ~ *) { display: none; }
 
     /* Above the rows it holds, and above the grid if that is still open. */
     .pro-content :global(thead) {

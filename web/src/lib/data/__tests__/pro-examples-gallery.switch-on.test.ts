@@ -20,29 +20,29 @@ import fr from '../../i18n/locales/fr';
 import tr from '../../i18n/locales/tr';
 import hu from '../../i18n/locales/hu';
 import zh from '../../i18n/locales/zh';
-import { PRO_EXAMPLES, PRO_EXAMPLE_GROUP_ORDER, proExampleGroups, isHeavyExample } from '../pro-examples';
+import { PRO_EXAMPLES, SHOWN_PRO_EXAMPLES, PRO_EXAMPLE_GROUP_ORDER, proExampleGroups, isHeavyExample } from '../pro-examples';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { uiStore.analysisMode = 'pro'; });
 afterEach(() => { uiStore.analysisMode = '3d'; });
 
 describe('the gallery', () => {
-  it('opens on the concrete buildings, from a house to a building with its lift and stair, then the steel ones', () => {
+  it('opens on the concrete buildings, from a house to a building with its lift and stair', () => {
     const groups = proExampleGroups((k) => k);
-    expect(groups.map((g) => g.group)).toEqual([...PRO_EXAMPLE_GROUP_ORDER]);
-    expect(groups.slice(0, 2).map((g) => [g.group, g.examples.map((e) => e.id)])).toEqual([
+    expect(groups.map((g) => g.group)).toEqual(PRO_EXAMPLE_GROUP_ORDER.filter((g) => SHOWN_PRO_EXAMPLES.some((e) => e.group === g)));
+    expect(groups.slice(0, 1).map((g) => [g.group, g.examples.map((e) => e.id)])).toEqual([
       ['rcBuildings', ['pro-rc-house', 'pro-rc-four-storey', 'pro-rc-steel-columns', 'pro-rc-lift-core', 'pro-rc-party-wall']],
-      ['steelBuildings', ['pro-plane-frame-seismic', 'pro-steel-building-slabs', 'torre-irregular-con-retiros']],
     ]);
-    for (const g of groups) expect(g.examples, g.group).toEqual(PRO_EXAMPLES.filter((e) => e.group === g.group));
+    for (const g of groups) expect(g.examples, g.group).toEqual(SHOWN_PRO_EXAMPLES.filter((e) => e.group === g.group));
   });
 
   it('shows each model once and warns on the heavy ones only', () => {
     const ids = PRO_EXAMPLES.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).not.toContain('pro-edificio-7p');
-    expect(ids).not.toContain('pro-rc-frame-area-loads');
-    expect(PRO_EXAMPLES.filter(isHeavyExample).map((e) => e.id).sort()).toEqual(['cad-arch-structure-dxf', 'la-bombonera', 'xl-diagrid-tower']);
+    const shown = SHOWN_PRO_EXAMPLES.map((e) => e.id);
+    expect(shown).not.toContain('pro-edificio-7p');
+    expect(shown).not.toContain('pro-rc-frame-area-loads');
+    expect(SHOWN_PRO_EXAMPLES.filter(isHeavyExample).map((e) => e.id).sort()).toEqual(['la-bombonera', 'xl-diagrid-tower']);
   });
 
   it.each([['es', es], ['en', en], ['pt', pt], ['de', de], ['fr', fr], ['tr', tr], ['hu', hu], ['zh', zh]] as const)('says every card in %s', (_lang, dict) => {

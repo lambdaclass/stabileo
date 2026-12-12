@@ -6,7 +6,9 @@ import { bendingSchedule, DEFAULT_WASTE, type BendingSchedule } from '../rc-shee
 import { scheduleBvbs, scheduleCsv } from '../rc-sheets/schedule/exports';
 import { DEFAULT_SCHEDULE_VIEW, isScheduleView, type ScheduleView } from '../rc-sheets/schedule/views';
 import { SHEET_CODE_LIST, SHEET_CODES, type MarkScope, type SheetCode } from '../rc-sheets/types';
+import { currentSheetRows } from './rc-sheets-view.svelte';
 import { recordSheetsExport } from './rc-sheets-exports';
+import { handSetUnverifiedRows, verifiedRows } from './rc-sheets-verified';
 
 export function scheduleSettings(): { waste: number; scope: MarkScope } {
   const s = rcSheetsData().schedule;
@@ -40,13 +42,15 @@ export const rowsCode = (rows: Pick<SheetRows, 'code'>): SheetCode => SHEET_CODE
 
 export function sheetsSchedule(rows: SheetRows): BendingSchedule {
   const dd = designData();
-  return { ...bendingSchedule(rows, { code: rowsCode(rows), slabCover: dd.covers.slab, endZones: dd.columnEndZones === true, ...scheduleSettings() }), ...(rows.levels ? { levels: rows.levels } : {}) };
+  const unverified = handSetUnverifiedRows(rows).map((r) => r.key);
+  return { ...bendingSchedule(verifiedRows(rows), { code: rowsCode(rows), slabCover: dd.covers.slab, endZones: dd.columnEndZones === true, ...scheduleSettings() }), ...(rows.levels ? { levels: rows.levels } : {}), ...(unverified.length ? { unverified } : {}) };
 }
 
 const baseName = () => (modelStore.model.name || 'stabileo').replace(/[^\w.-]+/g, '-');
 
 /** The CSV as the view lays the schedule out; BVBS one record per mark of each element group, whatever the view. */
 export function downloadSchedule(rows: SheetRows, kind: 'csv' | 'bvbs', tr: (k: string) => string, view: ScheduleView = 'element'): void {
+  if (!currentSheetRows(rows)) return;
   const s = sheetsSchedule(rows);
   const name = `${baseName()}-${tr('rcSheets.bbs.fileName')}`;
   if (kind === 'csv') {

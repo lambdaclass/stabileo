@@ -1,0 +1,39 @@
+{
+  "id": "turkish-earthquake-senses",
+  "date": "2026-11-28",
+  "prs": [
+    2670
+  ],
+  "area": "loads",
+  "when": {
+    "all": [
+      "unpairedTurkishEarthquake"
+    ]
+  },
+  "title": {
+    "en": "Both horizontal earthquake senses in Turkish combinations",
+    "es": "Ambos sentidos sísmicos horizontales en las combinaciones turcas",
+    "de": "Beide horizontalen Erdbebenrichtungen in türkischen Kombinationen",
+    "fr": "Les deux sens du séisme horizontal dans les combinaisons turques",
+    "pt": "Os dois sentidos do sismo horizontal nas combinações turcas",
+    "tr": "Türk deprem birleşimlerinde yatay etkinin her iki işareti",
+    "hu": "A vízszintes földrengéshatás mindkét előjele a török kombinációkban",
+    "it": "Entrambi i versi orizzontali del sisma nelle combinazioni turche",
+    "zh": "土耳其荷载组合中的正反向水平地震作用"
+  },
+  "explanation": {
+    "en": "Regenerate the earthquake combinations and rerun the analysis to include the reverse horizontal force and accidental torsion.",
+    "es": "Volvé a generar las combinaciones sísmicas y repetí el análisis para incluir la fuerza horizontal y la torsión accidental de sentido contrario.",
+    "de": "Erdbebenkombinationen neu erzeugen und die Analyse für die umgekehrte Horizontalkraft und zufällige Torsion wiederholen.",
+    "fr": "Régénérez les combinaisons sismiques et relancez le calcul pour inclure la force horizontale et la torsion accidentelle de sens opposé.",
+    "pt": "Gere novamente as combinações sísmicas e repita a análise para incluir a força horizontal e a torção acidental no sentido oposto.",
+    "tr": "Ters yöndeki yatay kuvveti ve ek burulmayı hesaba katmak için deprem birleşimlerini yeniden üretin ve analizi tekrarlayın.",
+    "hu": "A fordított vízszintes erő és véletlen csavarás figyelembevételéhez állítsa elő újra a földrengési kombinációkat és futtassa újra a számítást.",
+    "it": "Rigenerare le combinazioni sismiche e rieseguire l’analisi per includere la forza orizzontale di verso opposto e la torsione accidentale.",
+    "zh": "请重新生成地震组合并重新分析，以计入反向水平力及相应的偶然扭矩。"
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-11-turkish-earthquake-senses.md",
+    "heading": "Both horizontal earthquake senses in Turkish combinations"
+  }
+}

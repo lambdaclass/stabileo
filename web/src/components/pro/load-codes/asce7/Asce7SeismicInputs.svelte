@@ -17,8 +17,10 @@
   const systemKey = $derived(v.systemKey ?? SEISMIC_DEFAULTS.systemKey);
   const sys = $derived(systemKey === 'custom' ? null : SYSTEMS[systemKey]);
   const dirs = $derived(v.directions ?? SEISMIC_DEFAULTS.directions);
-  const sdc = $derived(sds !== undefined && sd1 !== undefined ? designCategory(sds, sd1, v.s1, rc) : null);
-  const missing = $derived(sds === undefined || sd1 === undefined ? 'loads.asce7.seismic.blocked.noSpectrum' : !(v.s1! >= 0) ? 'loads.asce7.seismic.blocked.noS1' : !(v.tl! > 0) ? 'loads.asce7.seismic.blocked.noTl' : (v.siteClass === 'F' ? 'loads.asce7.seismic.blocked.siteF' : null));
+  const validSpectrum = $derived(sds !== undefined && sd1 !== undefined && Number.isFinite(sds) && Number.isFinite(sd1) && sds >= 0 && sd1 >= 0);
+  const validS1 = $derived(v.s1 !== undefined && Number.isFinite(v.s1) && v.s1 >= 0);
+  const sdc = $derived(validSpectrum && validS1 ? designCategory(sds!, sd1!, v.s1!, rc) : null);
+  const missing = $derived(!validSpectrum ? 'loads.asce7.seismic.blocked.noSpectrum' : !validS1 ? 'loads.asce7.seismic.blocked.noS1' : !(v.tl! > 0) ? 'loads.asce7.seismic.blocked.noTl' : (v.siteClass === 'F' ? 'loads.asce7.seismic.blocked.siteF' : null));
 </script>
 
 <div class="pk-card" data-testid="asce7-seismic">

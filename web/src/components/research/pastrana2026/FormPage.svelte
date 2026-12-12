@@ -7,7 +7,7 @@
   import { num } from '../shell/format';
   import Sci from '../shell/Sci.svelte';
   import { rs } from '../i18n';
-  import { paperTextLocale } from '../text-locale';
+  import { paperLanguageNotice, paperTextLocale } from '../text-locale';
   import { projection, editorUrl, type Form } from './form';
   import frames from '../../../../../research/form-finding/pastrana-2026/results/stabileo_results.json';
   import validation from '../../../../../research/form-finding/pastrana-2026/VALIDATION.json';
@@ -75,7 +75,7 @@
   sourcePath="research/form-finding/pastrana-2026"
 >
   {#snippet article()}
-    <p>{s.researchLanguages}</p>
+    <p>{paperLanguageNotice('pastrana-2026')}</p>
     <h2>{s.formScopeTitle}</h2><p>{s.formScope}</p>
     <h2>{s.formMethodTitle}</h2><p>{s.formMethod}</p>
     <p class="equation">x* = (Σ qⱼ sⱼ + p) / Σ qⱼ</p>

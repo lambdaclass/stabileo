@@ -9,6 +9,7 @@
   import { designData, patchDesignData } from '../../../lib/store/design-data';
   import { findProfile } from '../../../lib/model/geotechnical';
   import { FOUNDING_RANGE, MORE_PILES_MAX, PRESUMED_BEARING_RANGE, PRESUMED_PILE_RANGE, presumedPileOf, type PileLayer } from '../../../lib/model/design-data';
+  import { PILE_LAYER_DEPTH } from '../../../lib/model/sheet-design-assumptions';
   import { pileSpecs } from '../../../lib/store/rc-sheets-footings';
 
   import type { Snippet } from 'svelte';
@@ -45,28 +46,64 @@
   const setLayers = (next: PileLayer[]) => patchDesignData({ presumedPile: { ...pile, layers: next } });
   function setLayer(i: number, k: keyof PileLayer, e: Event) {
     const el = e.currentTarget as HTMLInputElement, v = Number(el.value.replace(',', '.'));
-    const lim = k === 'to' ? [0.1, 200] : k === 'shaft' ? [0, 2000] : [0, 50000];
+    const lim = k === 'to' ? [PILE_LAYER_DEPTH.min, PILE_LAYER_DEPTH.max] : k === 'shaft' ? [0, 2000] : [0, 50000];
     if (!Number.isFinite(v) || v < lim[0]! || v > lim[1]!) { el.value = String(layers[i]![k]); return; }
     setLayers(layers.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   }
-  const addLayer = () => setLayers([...layers, { to: Math.max(pile.length + 5, (layers.at(-1)?.to ?? 0) + 5), shaft: layers.at(-1)?.shaft ?? 30, tip: layers.at(-1)?.tip ?? 1500 }]);
+  const lastLayer = $derived(layers.at(-1));
+  const nextDepth = $derived(Math.min(PILE_LAYER_DEPTH.max, Math.max(pile.length, lastLayer?.to ?? 0) + 5));
+  function addLayer() {
+    if (nextDepth > (lastLayer?.to ?? 0)) setLayers([...layers, { to: nextDepth, shaft: lastLayer?.shaft ?? 30, tip: lastLayer?.tip ?? 1500 }]);
+  }
   const removeLayer = (i: number) => setLayers(layers.filter((_, j) => j !== i));
   const available = $derived([{ diameter: pile.diameter, capacity: pile.capacity }, ...(pile.more ?? [])]);
   const writeAvailable = (list: Array<{ diameter: number; capacity: number }>) => { const [first, ...more] = list; patchDesignData({ presumedPile: { ...pile, diameter: first!.diameter, capacity: first!.capacity, more } }); };
-  function setAvailable(i: number, k: 'diameter' | 'capacity', scale: number) {
-    return (e: Event) => {
-      const el = e.currentTarget as HTMLInputElement, v = Number(el.value.replace(',', '.')) / scale, r = PRESUMED_PILE_RANGE[k];
-      const clash = k === 'diameter' && available.some((x, j) => j !== i && Math.abs(x.diameter - v) < 1e-9);
-      if (!Number.isFinite(v) || v < r.min || v > r.max || clash) { el.value = String(Math.round(available[i]![k] * scale * 100) / 100); return; }
-      writeAvailable(available.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
-    };
+  let pending = $state<{ index: number; diameterCm: number | undefined; capacity: number | undefined } | null>(null);
+  function validDiameter(diameter: number, index: number) {
+    const range = PRESUMED_PILE_RANGE.diameter;
+    return diameter >= range.min && diameter <= range.max && !available.some((x, j) => j !== index && Math.abs(x.diameter - diameter) < 1e-9);
+  }
+  function validCapacity(capacity: number | undefined): capacity is number {
+    const range = PRESUMED_PILE_RANGE.capacity;
+    return capacity !== undefined && capacity >= range.min && capacity <= range.max;
+  }
+  function editDiameter(index: number, el: HTMLInputElement) {
+    const diameter = el.valueAsNumber / 100;
+    el.value = String(available[index]!.diameter * 100);
+    if (validDiameter(diameter, index) && diameter !== available[index]!.diameter) {
+      pending = { index, diameterCm: diameter * 100, capacity: undefined };
+    }
+  }
+  function setCapacity(index: number, el: HTMLInputElement) {
+    const capacity = el.valueAsNumber;
+    if (!validCapacity(capacity)) { el.value = String(available[index]!.capacity); return; }
+    writeAvailable(available.map((x, j) => j === index ? { ...x, capacity } : x));
   }
   function addAvailable() {
-    const last = available.at(-1)!, d = Math.min(PRESUMED_PILE_RANGE.diameter.max, Math.round((Math.max(...available.map((x) => x.diameter)) + 0.1) * 100) / 100);
-    if (available.some((x) => Math.abs(x.diameter - d) < 1e-9)) return;
-    writeAvailable([...available, { diameter: d, capacity: Math.round(last.capacity * (d / last.diameter) ** 2 / 50) * 50 }]);
+    if (available.length > MORE_PILES_MAX) return;
+    const { min, max } = PRESUMED_PILE_RANGE.diameter;
+    const above = Math.min(max, Math.round(100 * (Math.max(...available.map(x => x.diameter)) + 0.1)) / 100);
+    const candidates = [above, ...Array.from({ length: Math.round((max - min) * 20) + 1 }, (_, i) => (Math.round(min * 100) + i * 5) / 100)];
+    const diameter = candidates.find(d => validDiameter(d, -1));
+    if (diameter !== undefined) pending = { index: -1, diameterCm: Math.round(diameter * 100), capacity: undefined };
   }
-  const removeAvailable = (i: number) => writeAvailable(available.filter((_, j) => j !== i));
+  const canConfirm = $derived(!!pending && validCapacity(pending.capacity) && validDiameter((pending.diameterCm ?? NaN) / 100, pending.index));
+  function confirmAvailable() {
+    if (!canConfirm || !pending || !validCapacity(pending.capacity) || pending.diameterCm === undefined) return;
+    const item = { diameter: pending.diameterCm / 100, capacity: pending.capacity };
+    if (pending.index < 0) {
+      if (available.length > MORE_PILES_MAX) return;
+      writeAvailable([...available, item]);
+    } else {
+      const index = pending.index;
+      writeAvailable(available.map((x, j) => j === index ? item : x));
+    }
+    pending = null;
+  }
+  function removeAvailable(i: number) {
+    pending = null;
+    writeAvailable(available.filter((_, j) => j !== i));
+  }
   function setLength(e: Event) {
     const el = e.currentTarget as HTMLInputElement, v = Number(el.value.replace(',', '.')), r = PRESUMED_PILE_RANGE.length;
     if (!Number.isFinite(v) || v < r.min || v > r.max) { el.value = String(pile.length); return; }
@@ -116,17 +153,29 @@
         <tbody>
           {#each available as a, i (i)}
             <tr data-testid="rc-foundation-pile">
-              <td class="n"><input type="number" min={PRESUMED_PILE_RANGE.diameter.min * 100} max={PRESUMED_PILE_RANGE.diameter.max * 100} step="5" value={Math.round(a.diameter * 100)} onchange={setAvailable(i, 'diameter', 100)} data-testid={i === 0 ? 'rc-foundation-pile-diameter' : 'rc-foundation-pile-more-diameter'} /> cm</td>
+              <td class="n"><input type="number" min={PRESUMED_PILE_RANGE.diameter.min * 100} max={PRESUMED_PILE_RANGE.diameter.max * 100} step="5" value={Math.round(a.diameter * 100)} onchange={(e) => editDiameter(i, e.currentTarget)} data-testid={i === 0 ? 'rc-foundation-pile-diameter' : 'rc-foundation-pile-more-diameter'} /> cm</td>
               <td class="n">
-                {#if fromSoil}<b data-testid={i === 0 ? 'rc-foundation-pile-capacity-read' : undefined}>{fmt(specs[i]?.capacity ?? 0, 0)}</b> kN
-                {:else}<input type="number" min={PRESUMED_PILE_RANGE.capacity.min} max={PRESUMED_PILE_RANGE.capacity.max} step="50" value={a.capacity} onchange={setAvailable(i, 'capacity', 1)} data-testid={i === 0 ? 'rc-foundation-pile-capacity' : 'rc-foundation-pile-more-capacity'} /> kN{/if}
+                {#if specs[i]?.invalid}<span>{t('rcSheets.v.pileInput')}</span>{/if}
+                {#if fromSoil && specs[i]?.invalid}—
+                {:else if fromSoil}<b data-testid={i === 0 ? 'rc-foundation-pile-capacity-read' : undefined}>{fmt(specs[i]?.capacity ?? 0, 0)}</b> kN
+                {:else}<input type="number" min={PRESUMED_PILE_RANGE.capacity.min} max={PRESUMED_PILE_RANGE.capacity.max} step="50" value={a.capacity} onchange={(e) => setCapacity(i, e.currentTarget)} data-testid={i === 0 ? 'rc-foundation-pile-capacity' : 'rc-foundation-pile-more-capacity'} /> kN{/if}
               </td>
               <td>{#if i > 0}<button type="button" class="pk-btn" onclick={() => removeAvailable(i)} data-testid="rc-foundation-pile-remove">{t('rcSheets.foundation.pileRemoveLayer')}</button>{/if}</td>
             </tr>
           {/each}
         </tbody>
       </table>
-      {#if available.length <= MORE_PILES_MAX}<button type="button" class="pk-btn rfl-compare" onclick={addAvailable} data-testid="rc-foundation-pile-add">{t('rcSheets.foundation.pileAdd')}</button>{/if}
+      {#if pending}
+        <div class="rfl-grid">
+          <label for="rfl-pending-diameter">{t('rcSheets.foundation.pileDiameter')}</label>
+          <input id="rfl-pending-diameter" type="number" min={PRESUMED_PILE_RANGE.diameter.min * 100} max={PRESUMED_PILE_RANGE.diameter.max * 100} step="5" bind:value={pending.diameterCm} data-testid="rc-foundation-pile-pending-diameter" /><span>cm</span>
+          <label for="rfl-pending-capacity">{t('rcSheets.foundation.pileCapacity')}</label>
+          <input id="rfl-pending-capacity" type="number" min={PRESUMED_PILE_RANGE.capacity.min} max={PRESUMED_PILE_RANGE.capacity.max} step="any" bind:value={pending.capacity} data-testid="rc-foundation-pile-pending-capacity" /><span>kN</span>
+          <span class="hint">{t('rcSheets.foundation.pilePresumed')}</span>
+          <button type="button" class="pk-btn" disabled={!canConfirm} onclick={confirmAvailable} data-testid="rc-foundation-pile-confirm">{t('rcSheets.alt.apply')}</button>
+          <button type="button" class="pk-btn" onclick={() => pending = null}>{t('rcSheets.plans.cancel')}</button>
+        </div>
+      {:else if available.length <= MORE_PILES_MAX}<button type="button" class="pk-btn rfl-compare" onclick={addAvailable} data-testid="rc-foundation-pile-add">{t('rcSheets.foundation.pileAdd')}</button>{/if}
       <div class="rfl-grid">
         <label for="rfl-pile-length">{t('rcSheets.foundation.pileLength')}</label>
         <input id="rfl-pile-length" type="number" min={PRESUMED_PILE_RANGE.length.min} max={PRESUMED_PILE_RANGE.length.max} step="0.5" value={pile.length} onchange={setLength} data-testid="rc-foundation-pile-length" />
@@ -139,13 +188,13 @@
           <summary class="rfl-sub">{t('rcSheets.foundation.pileLayers')}</summary>
           {#each layers as l, i (i)}
             <div class="rfl-soil" data-testid="rc-foundation-pile-layer">
-              <span>{t('rcSheets.foundation.pileLayerTo')}</span><input type="number" min="0.1" max="200" step="0.5" value={l.to} onchange={(e) => setLayer(i, 'to', e)} data-testid="rc-foundation-pile-layer-to" /><span>m</span>
+              <span>{t('rcSheets.foundation.pileLayerTo')}</span><input type="number" min={PILE_LAYER_DEPTH.min} max={PILE_LAYER_DEPTH.max} step="0.5" value={l.to} onchange={(e) => setLayer(i, 'to', e)} data-testid="rc-foundation-pile-layer-to" /><span>m</span>
               <span>{t('rcSheets.foundation.pileShaft')}</span><input type="number" min="0" max="2000" step="5" value={l.shaft} onchange={(e) => setLayer(i, 'shaft', e)} data-testid="rc-foundation-pile-layer-shaft" /><span>kPa</span>
               <span>{t('rcSheets.foundation.pileTip')}</span><input type="number" min="0" max="50000" step="100" value={l.tip} onchange={(e) => setLayer(i, 'tip', e)} data-testid="rc-foundation-pile-layer-tip" /><span>kPa</span>
               <button type="button" class="pk-btn" onclick={() => removeLayer(i)} data-testid="rc-foundation-pile-layer-remove">{t('rcSheets.foundation.pileRemoveLayer')}</button>
             </div>
           {/each}
-          <button type="button" class="pk-btn rfl-compare" onclick={addLayer} data-testid="rc-foundation-pile-add-layer">{t('rcSheets.foundation.pileAddLayer')}</button>
+          <button type="button" class="pk-btn rfl-compare" disabled={nextDepth <= (lastLayer?.to ?? 0)} onclick={addLayer} data-testid="rc-foundation-pile-add-layer">{t('rcSheets.foundation.pileAddLayer')}</button>
           <span class="hint">{t('rcSheets.foundation.pileLayersHint')}</span>
         </details>
       {/if}

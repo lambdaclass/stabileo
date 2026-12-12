@@ -9,10 +9,12 @@ export interface EdgeInput {
   straps: ReadonlyArray<{ group: number; key: string; a: number; b: number; width: number; depth: number }>;
 }
 
+type SupportPoint = { id: number; x: number; y: number; hx?: number; hy?: number };
+
 const LEVEL_TOL = 0.05;
 
 /** Each footing's anchor from every axis point it stands on: a pier holds a line where any of its base nodes does. */
-function anchorsHeld(pts: ReadonlyArray<{ id: number; x: number; y: number; hx?: number; hy?: number }>, lines: PropertyLines): Map<number, [number, number]> {
+function anchorsHeld(pts: readonly SupportPoint[], lines: PropertyLines): Map<number, [number, number]> {
   const out = new Map<number, [number, number]>();
   anchorsOf(pts.map((p, i) => ({ id: i, x: p.x, y: p.y, ...(p.hx !== undefined ? { hx: p.hx, hy: p.hy } : {}) })), lines).forEach((a, i) => {
     const id = pts[i]!.id, was = out.get(id) ?? [0, 0];
@@ -32,9 +34,23 @@ function anchorsHeld(pts: ReadonlyArray<{ id: number; x: number; y: number; hx?:
 export function withEdges(demands: readonly FootingDemand[], o: EdgeInput): FootingDemand[] {
   const live = demands.filter((d) => d.column && !d.footing?.outOfScope);
   const pts = live.map((d) => ({ id: d.nodeId, x: d.at.x, y: d.at.y }));
-  const axes = live.flatMap((d) => (d.pier?.points?.length ? d.pier.points.map((q) => ({ id: d.nodeId, x: q.x, y: q.y })) : [{ id: d.nodeId, x: d.at.x, y: d.at.y, hx: (d.column?.b ?? 0) / 2, hy: (d.column?.h ?? 0) / 2 }]));
+  const axes: SupportPoint[] = live.flatMap((d) => (d.pier?.points?.length ? d.pier.points.map((q) => ({ id: d.nodeId, x: q.x, y: q.y })) : [{ id: d.nodeId, x: d.at.x, y: d.at.y, hx: (d.column?.b ?? 0) / 2, hy: (d.column?.h ?? 0) / 2 }]));
   const fromLines = anchorsHeld(axes, o.lines);
-  return demands.map((d) => {
+  const carriedLines = anchorsHeld([...axes, ...live.flatMap((d) => (d.carried?.column ? [{ id: -1 - d.nodeId, x: d.carried.at.x, y: d.carried.at.y, hx: d.carried.column.b / 2, hy: d.carried.column.h / 2 }] : []))], o.lines);
+  const limits: NonNullable<FootingDemand['propertyLimits']> = {};
+  for (const axis of ['x', 'y'] as const) {
+    const opposed = axis === 'x' ? o.lines.minX && o.lines.maxX : o.lines.minY && o.lines.maxY;
+    if (!opposed || !axes.length) continue;
+    let min = Infinity, max = -Infinity;
+    for (const p of axes) {
+      const half = (axis === 'x' ? p.hx : p.hy) ?? 0;
+      min = Math.min(min, p[axis] - half);
+      max = Math.max(max, p[axis] + half);
+    }
+    limits[axis] = [min, max];
+  }
+  return demands.map((sourceDemand) => {
+    const d = withCarriedHeld(limits.x || limits.y ? { ...sourceDemand, propertyLimits: limits } : sourceDemand, fromLines, carriedLines);
     if (!d.column || d.footing?.outOfScope) return d;
     const s = o.setup[d.key];
     const lined = fromLines.get(d.nodeId) ?? [0, 0];
@@ -81,4 +97,12 @@ export function withEdges(demands: readonly FootingDemand[], o: EdgeInput): Foot
     }
     return { ...d, edge: { anchor, source, balance, partners } };
   });
+}
+
+
+function withCarriedHeld(d: FootingDemand, own: Map<number, [number, number]>, carried: Map<number, [number, number]>): FootingDemand {
+  if (!d.carried?.column) return d;
+  const at = carried.get(-1 - d.nodeId) ?? [0, 0], mine = own.get(d.nodeId) ?? [0, 0], model = d.footing?.anchor ?? [0, 0];
+  const miss = (k: 0 | 1) => (at[k] && at[k] !== mine[k] && at[k] !== model[k] ? at[k] : 0);
+  return miss(0) || miss(1) ? { ...d, carriedHeld: [miss(0), miss(1)] } : d;
 }

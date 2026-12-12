@@ -10,12 +10,14 @@
  * displacements, `k = δ·E·h³/12` per metre. Both stay put when the section changes, which is what
  * lets a resize ask a smaller or deeper member the same question.
  */
+import { roofServiceLabel } from './missing-input';
 import type { BeamDemand, BeamRow } from './beam-row';
 import type { SlabDemand, SlabFace, SlabRow } from './slab-row';
 import type { Fmt } from './format';
 import { faceLayout, groupsArea, meshArea, proposeBeamFace, proposeMesh } from './bars';
 import { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths } from './design-options';
 import { check, isGenerous, type BeamAdopted, type CheckLine, type SlabAdopted, type Step, type StepGroup } from './types';
+import { nameText } from './criteria';
 
 export { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths };
 
@@ -31,11 +33,21 @@ export interface LoadState { k: number; m: number }
 
 /** The unfactored response of a span by load group: dead, live, and roof live, snow and rain. */
 export interface ServiceSpan {
+  states?: { sustained: LoadState; total: LoadState };
+  alternatives?: ServiceSpan[];
   dead: LoadState; live: LoadState; roof: LoadState;
+  /** Each group's moment along a beam span (sagging positive), where its supports' hogging is read. */
+  along?: { dead: number[]; live: number[]; roof: number[] };
+  /** [mx, my, mxy] by element key, kN·m/m, sagging positive, to be combined across groups at each element before Wood–Armer, never as per-group peaks; absent for a cantilever. */
+  faces?: Record<'dead' | 'live' | 'roof', Record<string, readonly [number, number, number]>>;
+  /** A slab whose groups' element fields do not list the same elements: no face and no strip moment is read from it. */
+  invalidFields?: true;
+  unsolved?: true;
   /** The load cases of each group, as the steps name them. */
   names: { dead: string; live: string; roof: string };
   /** The live load's sustained share in the project's sustained service combination, where it has one. */
   psiCombo?: number;
+  generatedShare?: number;
   /** A slab: the strip whose bars the effective inertia reads, and the reference its sag was measured from. */
   strip?: { face: SlabFace; reference: 'edges' | 'corners' | 'root' };
 }
@@ -45,15 +57,18 @@ export interface SlabEdge { continuous: boolean; kind: 'beam' | 'wall' | 'column
 export interface SlabEdges { x0: SlabEdge; x1: SlabEdge; y0: SlabEdge; y1: SlabEdge }
 
 /** What a demand carries for its deflection: absent, the member is not checked (a foundation on the ground). */
-export interface Serviceable { service?: ServiceSpan; edges?: SlabEdges; serviceOff?: true }
+export interface Serviceable { service?: ServiceSpan; edges?: SlabEdges; serviceOff?: true; serviceRefusal?: ServiceRefusal }
+
+export interface ServiceRefusal { cases: string[]; message?: string; composite?: true; combination?: string; liveShare?: true; uncovered?: true; exclusive?: true; selection?: true }
 
 export type SpanEnds = 'simple' | 'oneEnd' | 'both' | 'cantilever';
 
 /** The section the effective inertia is read at, m and m²: midspan, or the root of a cantilever. */
-export interface DeflectionSection { b: number; h: number; d: number; dPrime: number; As: number; AsPrime: number; AsReq: number }
+export interface DeflectionSection { b: number; h: number; d: number; dPrime: number; As: number; AsPrime: number; AsReq: number; AsPrimeReq?: number; flange?: { bf: number; hf: number; tension?: boolean } }
 
 export interface DeflectionInput {
   member: 'beam' | 'slab';
+  flatRoof?: boolean;
   section: DeflectionSection;
   /** The span the tables and the limit read, m. */
   L: number;
@@ -64,10 +79,12 @@ export interface DeflectionInput {
   flangeRatio?: number;
   fc: number; fy: number;
   service?: ServiceSpan;
+  refusal?: ServiceRefusal;
   settings: DeflectionSettings;
 }
 
 export interface TwoWay {
+  unknownSupports?: true;
   /** Clear spans, m: the longer and the shorter. */
   lnLong: number; lnShort: number;
   /** Mean αf of the edges where all four have beams or walls; null otherwise. */
@@ -90,15 +107,69 @@ export interface DeflectionMechanics {
   effectiveInertia(Ig: number, Icr: number, Mcr: number, Ma: number): number;
 }
 
+function sectionStiffness(section: DeflectionSection, n: number, moment: number, strength: number, mech: Pick<DeflectionMechanics, 'crackedInertia'>) {
+  const { b, h, flange } = section;
+  const reverse = moment < 0;
+  const d = reverse ? h - section.dPrime : section.d, dc = reverse ? h - section.d : section.dPrime;
+  const As = reverse ? section.AsPrime : section.As, Ac = reverse ? section.As : section.AsPrime;
+  if (!flange || flange.bf === b) {
+    const Ig = b * h ** 3 / 12;
+    return { Ig, Mcr: strength * Ig / (h / 2), Icr: mech.crackedInertia({ b, h, d, dPrime: dc, As, AsPrime: Ac, n }).Icr, As, Ac, d };
+  }
+  const { hf, bf } = flange;
+  const start = Boolean(flange.tension) !== reverse ? h - hf : 0;
+  const width = bf - b;
+  const centre = start + hf / 2;
+  const centroid = (b * h ** 2 / 2 + width * hf * centre) / (b * h + width * hf);
+  const Ig = b * h * (h ** 2 / 12 + (h / 2 - centroid) ** 2) + width * hf * (hf ** 2 / 12 + (centre - centroid) ** 2);
+  const Mcr = strength * Ig / (h - centroid);
+  const clipped = (x: number) => Math.min(hf, Math.max(0, x - start));
+  const transformed = (x: number, y: number, area: number) => (n - Number(y < x)) * area;
+  const balance = (x: number) => {
+    const cf = clipped(x);
+    return b * x ** 2 / 2 + width * cf * (x - start - cf / 2)
+      + transformed(x, d, As) * (x - d) + transformed(x, dc, Ac) * (x - dc);
+  };
+  let lo = 0, hi = h;
+  for (let i = 0; i < 64; i++) {
+    const x = (lo + hi) / 2;
+    if (balance(x) > 0) hi = x;
+    else lo = x;
+  }
+  const x = (lo + hi) / 2, cf = clipped(x);
+  const Icr = b * x ** 3 / 3 + width * cf * (cf ** 2 / 12 + (x - start - cf / 2) ** 2)
+    + transformed(x, d, As) * (x - d) ** 2 + transformed(x, dc, Ac) * (x - dc) ** 2;
+  return { Ig, Mcr, Icr, As, Ac, d };
+}
+
 export interface DeflectionCode {
   check(x: DeflectionInput, fmt: Fmt): DeflectionOutcome;
+}
+
+const refusedForRoof = (s: ServiceSpan): boolean => !!s.unsolved || (!s.alternatives?.length && !s.states && (s.roof.k !== 0 || s.roof.m !== 0 || !!s.names.roof));
+
+function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
+  return { check(input, fmt) {
+    const s = input.service;
+    if (s?.alternatives?.length) {
+      return s.alternatives.map(service => checkOne({ ...input, service }, fmt)).reduce((worst, next) =>
+        (!next.ok && worst.ok) || (next.ok === worst.ok && (next.line.ratio ?? 0) > (worst.line.ratio ?? 0)) ? next : worst);
+    }
+    if (s && refusedForRoof(s)) {
+      const result = checkOne({ ...input, service: undefined }, fmt);
+      if (result.ok) return result;
+      const steps = result.group.steps.filter((x) => x.label !== 'rcSheets.s.defl.noService');
+      return { ...result, line: { ...result.line, label: roofServiceLabel(result.line.label) }, group: { ...result.group, steps: [...steps, { label: 'rcSheets.s.defl.roofCases', value: nameText(s.names.roof), ok: false }] } };
+    }
+    return checkOne(input, fmt);
+  } };
 }
 
 const ES = 200000;
 const XI: Record<LoadMonths, number> = { 3: 1.0, 6: 1.2, 12: 1.4, 60: 2.0 };
 
 /** The settings with their defaults, the sustained share from the service combination when the design data state none. */
-export function resolved(s: DeflectionSettings | undefined, service?: ServiceSpan): Required<Omit<DeflectionSettings, 'always'>> & { always: boolean; sustainedFrom: 'option' | 'combination' | 'default' } {
+export function resolved(s: DeflectionSettings | undefined, service?: ServiceSpan): Required<Omit<DeflectionSettings, 'always' | 'flatRoofGroups'>> & { always: boolean; sustainedFrom: 'option' | 'combination' | 'default' } {
   const own = s?.sustained;
   const sustainedFrom = own !== undefined ? 'option' : service?.psiCombo !== undefined ? 'combination' : 'default';
   return {
@@ -109,8 +180,15 @@ export function resolved(s: DeflectionSettings | undefined, service?: ServiceSpa
 
 /** The sustained and total states: D + ψ·L, and D + L + (Lr, S, R) at 1.0. */
 export function combinedStates(sv: ServiceSpan, psi: number): { dead: LoadState; sustained: LoadState; total: LoadState } {
+  if (sv.states) return { dead: sv.dead, ...sv.states };
   const add = (...xs: Array<[LoadState, number]>): LoadState => ({ k: xs.reduce((s, [x, f]) => s + f * x.k, 0), m: xs.reduce((s, [x, f]) => s + f * x.m, 0) });
   return { dead: sv.dead, sustained: add([sv.dead, 1], [sv.live, psi]), total: add([sv.dead, 1], [sv.live, 1], [sv.roof, 1]) };
+}
+
+export function sustainedAlong(sv: ServiceSpan, psi: number): number[] | null {
+  const a = sv.along;
+  if (!a) return null;
+  return sv.states ? [...a.live] : a.dead.map((m, i) => m + psi * (a.live[i] ?? 0));
 }
 
 /**
@@ -118,27 +196,55 @@ export function combinedStates(sv: ServiceSpan, psi: number): { dead: LoadState;
  * moments `ms` at `xs` (sagging positive), positive downward: ∫ G(x, ξ)·M(ξ) dξ with the simple
  * span's influence function; for a cantilever held at `root`, from the tangent at the root.
  */
-export function chordDeflectionEI(xs: readonly number[], ms: readonly number[], L: number, root?: 'start' | 'end'): number[] {
-  const n = xs.length;
-  if (n < 2 || !(L > 0)) return xs.map(() => 0);
-  const trap = (f: (i: number) => number, a: number, b: number) => {
-    let s = 0;
-    for (let i = a; i < b; i++) s += ((f(i) + f(i + 1)) / 2) * (xs[i + 1]! - xs[i]!);
-    return s;
-  };
-  if (root) {
-    return xs.map((x, j) => {
-      const [a, b] = root === 'start' ? [0, j] : [j, n - 1];
-      return -trap((i) => Math.abs(x - xs[i]!) * ms[i]!, a, b);
-    });
+export function chordCurve(xs: readonly number[], ms: readonly number[], L: number, root?: 'start' | 'end') {
+  const slopes = [0], values = [0];
+  for (let i = 1; i < xs.length; i++) {
+    const h = xs[i]! - xs[i - 1]!, left = ms[i - 1]!, right = ms[i]!;
+    values.push(values[i - 1]! + slopes[i - 1]! * h - h * h * (2 * left + right) / 6);
+    slopes.push(slopes[i - 1]! - h * (left + right) / 2);
   }
-  const x0 = xs[0]!;
-  return xs.map((x, j) => {
-    const u = x - x0;
-    const left = trap((i) => (xs[i]! - x0) * ms[i]!, 0, j);
-    const right = trap((i) => (L - (xs[i]! - x0)) * ms[i]!, j, n - 1);
-    return ((L - u) * left + u * right) / L;
-  });
+  const slope = root === 'start' || !(L > 0) ? 0 : root === 'end' ? -slopes.at(-1)! : -values.at(-1)! / L;
+  const base = root === 'end' ? -values.at(-1)! - slope * L : 0;
+  function at(x: number) {
+    let lo = 0, hi = xs.length;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (xs[mid]! <= x) lo = mid;
+      else hi = mid;
+    }
+    const h = x - xs[lo]!, m = ms[lo]!, span = (xs[lo + 1] ?? xs[lo]!) - xs[lo]!;
+    const gradient = span > 0 ? (ms[lo + 1]! - m) / span : 0;
+    return {
+      k: base + slope * (x - xs[0]!) + values[lo]! + h * (slopes[lo]! - h * (m / 2 + h * gradient / 6)),
+      slope: slope + slopes[lo]! - h * (m + gradient * h / 2),
+      moment: m + h * gradient,
+    };
+  }
+  return { at, xs };
+}
+
+export function chordDeflectionEI(xs: readonly number[], ms: readonly number[], L: number, root?: 'start' | 'end'): number[] {
+  if (xs.length < 2 || !(L > 0)) return xs.map(() => 0);
+  const curve = chordCurve(xs, ms, L, root);
+  return xs.map(x => curve.at(x).k);
+}
+
+export function governingChordStations(curves: readonly ReturnType<typeof chordCurve>[]) {
+  const knots = [...new Set(curves.flatMap(curve => curve.xs))].sort((a, b) => a - b);
+  const candidates = [...knots];
+  const sum = (key: 'k' | 'slope' | 'moment', x: number) => curves.reduce((total, curve) => total + curve.at(x)[key], 0);
+  for (let i = 1; i < knots.length; i++) {
+    const left = knots[i-1]!, width = knots[i]! - left;
+    const c = sum('slope', left), mid = sum('slope', left + width / 2), end = sum('slope', knots[i]!);
+    const a = 2 * (c + end - 2 * mid), b = end - c - a;
+    const disc = b * b - 4 * a * c;
+    if (disc < 0) continue;
+    const q = -0.5 * (b + (b < 0 ? -1 : 1) * Math.sqrt(disc));
+    const roots = a === 0 ? [-c / b] : [q / a, c / q];
+    for (const t of roots) if (t > 0 && t < 1) candidates.push(left + width * t);
+  }
+  const peak = (points: number[], key: 'k' | 'moment') => points.reduce((best, x) => Math.abs(sum(key, x)) > Math.abs(sum(key, best)) ? x : best);
+  return { displacement: peak(candidates, 'k'), moment: peak(knots, 'moment') };
 }
 
 const xiOf = (m: LoadMonths) => XI[m] ?? 2;
@@ -169,9 +275,11 @@ function whyStep(tableOk: boolean, s: ReturnType<typeof resolved>): Step | null 
 
 function loadsStep(x: DeflectionInput, s: ReturnType<typeof resolved>, f: Fmt): Step {
   const n = x.service!.names;
+  const share = x.service!.generatedShare;
+  if (x.service!.states) return { label: 'rcSheets.s.defl.loads.combination', formula: `D = ${nameText(n.dead)}; S = ${share !== undefined ? `D + ${f(share, 2)} L` : nameText(n.live)}; T = ${nameText(n.roof)}`, value: '' };
   return {
     label: `rcSheets.s.defl.loads.${s.sustainedFrom}`,
-    formula: `D = ${n.dead || '—'}; L = ${n.live || '—'}${n.roof ? `; Lr/S/R = ${n.roof}` : ''}`,
+    formula: `D = ${n.dead ? nameText(n.dead) : '—'}; L = ${n.live ? nameText(n.live) : '—'}${n.roof ? `; Lr/S/R = ${nameText(n.roof)}` : ''}`,
     value: `ψ = ${f(s.sustained, 2)}`,
   };
 }
@@ -184,9 +292,19 @@ function methodStep(x: DeflectionInput): Step {
 
 const spared = (line: CheckLine, depthStep: Step): DeflectionOutcome => ({ line, group: { title: 'rcSheets.g.deflection', steps: [depthStep, { label: 'rcSheets.s.defl.spared', value: '' }] }, ok: true, computed: false });
 
+const names = (cases: readonly string[], separator: string): string => cases.map(nameText).join(separator);
+
 /** A failing line for a member whose depth does not spare the calculation and whose service response is unknown. */
-function noService(label: string, clause: string, steps: Step[]): DeflectionOutcome {
-  return { line: check(label, false, { clause }), group: { title: 'rcSheets.g.deflection', steps: [...steps, { label: 'rcSheets.s.defl.noService', value: '', ok: false }] }, ok: false, computed: false };
+function noService(label: string, clause: string, steps: Step[], refusal?: ServiceRefusal): DeflectionOutcome {
+  const why: Step = !refusal ? { label: 'rcSheets.s.defl.noService', value: '', ok: false }
+    : refusal.uncovered ? { label: 'rcSheets.s.defl.roofUncovered', value: names(refusal.cases, ', '), ok: false }
+    : refusal.selection ? { label: 'rcSheets.s.defl.roofSelection', value: names(refusal.cases, ' + '), ok: false }
+    : refusal.exclusive ? { label: 'rcSheets.s.defl.roofExclusive', formula: nameText(refusal.combination ?? ''), value: names(refusal.cases, ', '), ok: false }
+    : refusal.combination !== undefined ? { label: refusal.liveShare ? 'rcSheets.s.defl.staleShare' : 'rcSheets.s.defl.staleCombination', formula: nameText(refusal.combination), value: names(refusal.cases, ', '), ok: false }
+    : refusal.composite ? { label: 'rcSheets.s.defl.composite', value: names(refusal.cases, ', '), ok: false }
+    : refusal.message === undefined ? { label: 'rcSheets.s.defl.caseUnsolved', value: names(refusal.cases, ', '), ok: false }
+    : { label: 'rcSheets.s.defl.notSummed', formula: names(refusal.cases, ' + '), value: refusal.message, ok: false };
+  return { line: check(label, false, { clause }), group: { title: 'rcSheets.g.deflection', steps: [...steps, why] }, ok: false, computed: false };
 }
 
 /** The minimum depth tables of ACI 318-19 and CIRSOC 201-2025: Tables 9.3.1.1 (beams), 7.3.1.1 (one-way slabs), 8.3.1.1 and 8.3.1.2 (two-way slabs). */
@@ -206,9 +324,9 @@ function aciMinDepth(x: DeflectionInput, cirsoc: boolean, f: Fmt): { h: number; 
     const raw = w.alphaFm <= 2 ? top / (36 + 5 * beta * (w.alphaFm - 0.2)) : top / (36 + 9 * beta);
     const floor = w.alphaFm <= 2 ? floorB : 0.09;
     const bump = w.bareEdges > 0 ? 1.1 : 1;
-    const h = Math.max(raw * bump, floor);
+    const h = Math.max(raw, floor) * bump;
     const shape = w.alphaFm <= 2 ? `ℓn·(0.8 + fy/1400)/(36 + 5β(αfm − 0.2))` : `ℓn·(0.8 + fy/1400)/(36 + 9β)`;
-    return { h, formula: `${shape}${bump > 1 ? '·1.1' : ''} ≥ ${f(floor * 1000, 0)} mm; αfm = ${f(w.alphaFm, 2)}, β = ${f(beta, 2)}, ℓn = ${f(w.lnLong, 2)} m`, clause: t('Table 8.3.1.2, §8.3.1.2.1', 'Tabla 8.3.1.2, §8.3.1.2.1') };
+    return { h, formula: `max(${shape}; ${f(floor * 1000, 0)} mm)${bump > 1 ? '·1.1' : ''}; αfm = ${f(w.alphaFm, 2)}, β = ${f(beta, 2)}, ℓn = ${f(w.lnLong, 2)} m`, clause: t('Table 8.3.1.2, §8.3.1.2.1', 'Tabla 8.3.1.2, §8.3.1.2.1') };
   }
   const rows: Array<[number, [number, number, number]]> = [[280, [33, 36, 36]], [420, [30, 33, 33]], [550, [27, 30, 30]]];
   const col = !w.exterior ? 2 : w.edgeBeams ? 1 : 0;
@@ -225,47 +343,50 @@ function aciMinDepth(x: DeflectionInput, cirsoc: boolean, f: Fmt): { h: number; 
 export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirsoc'): DeflectionCode {
   const cirsoc = edition === 'cirsoc';
   const T = (en: string, es: string) => (cirsoc ? es : en);
-  return {
-    check(x, f) {
+  return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
       const min = aciMinDepth(x, cirsoc, f);
       const sec = x.section;
-      const tableOk = sec.h >= min.h - 1e-6;
+      const tableOk = !x.twoWay?.unknownSupports && sec.h >= min.h - 1e-6;
       const depthStep: Step = { label: 'rcSheets.s.defl.minDepth', formula: `h ≥ ${min.formula} (${min.clause})`, value: `${cm(f, sec.h)} ≥ ${cm(f, min.h)}`, ok: tableOk };
       const why = whyStep(tableOk, s);
       if (!why) {
         return spared(check('rcSheets.v.deflectionDepth', true, { clause: `${min.clause}, §24.2.1`, demand: `${cm(f, min.h)}`, capacity: `h = ${cm(f, sec.h)}`, ratio: min.h / sec.h }), depthStep);
       }
       const clause = T('§24.2, Table 24.2.2', '§24.2, Tabla 24.2.2');
-      if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why]);
+      if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why], x.refusal);
       const st = combinedStates(x.service, s.sustained);
       const Ec = 4700 * Math.sqrt(x.fc) * 1000;
       const n = ES / (Ec / 1000);
-      const Ig = (sec.b * sec.h ** 3) / 12;
-      const fr = 0.62 * Math.sqrt(x.fc) * 1000;
-      const Mcr = (fr * Ig) / (sec.h / 2);
-      const { Icr } = mech.crackedInertia({ b: sec.b, h: sec.h, d: sec.d, dPrime: sec.dPrime, As: sec.As, AsPrime: sec.AsPrime, n });
-      const IeT = mech.effectiveInertia(Ig, Icr, Mcr, Math.abs(st.total.m)), IeD = mech.effectiveInertia(Ig, Icr, Mcr, Math.abs(st.dead.m));
-      const dT = Math.max(0, st.total.k / (Ec * IeT)), dD = Math.max(0, st.dead.k / (Ec * IeD)), dS = Math.max(0, st.sustained.k / (Ec * IeT));
-      const rhoP = sec.AsPrime / (sec.b * sec.d);
+      const stiffness = (moment: number) => sectionStiffness(sec, n, moment, 0.62 * Math.sqrt(x.fc) * 1000, mech);
+      const totalSection = stiffness(st.total.m);
+      const { Ig, Mcr, Icr } = totalSection;
+      const effective = (orientation: number, magnitude: number) => {
+        const props = stiffness(orientation);
+        return mech.effectiveInertia(Ig, props.Icr, props.Mcr, Math.abs(magnitude));
+      };
+      const IeT = effective(st.total.m, st.total.m), IeD = effective(st.dead.m, st.dead.m);
+      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * effective(st.sustained.m, st.total.m));
+      const sustained = stiffness(st.sustained.m);
+      const rhoP = sustained.Ac / (sec.b * sustained.d);
       const xi = xiOf(s.months), lambda = xi / (1 + 50 * rhoP);
-      const dL = Math.max(0, dT - dD);
-      const after = lambda * dS + Math.max(0, dT - dS);
-      const nLim = reading(s.supports);
-      const delta = s.supports === 'none' ? dL : after;
+      const dL = dT - dD;
+      const after = lambda * dS + (dT - dS);
+      const nLim = x.flatRoof && s.supports === 'none' ? 180 : reading(s.supports);
+      const delta = Math.abs(s.supports === 'none' ? dL : after);
       const limit = x.L / nLim;
       const ok = delta <= limit + 1e-9;
       const steps: Step[] = [
         depthStep, why, methodStep(x), loadsStep(x, s, f),
         { label: 'rcSheets.s.defl.ec', formula: `Ec = 4700·√f'c (§19.2.2.1); n = Es/Ec`, value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
-        { label: 'rcSheets.s.defl.mcr', formula: `Mcr = fr·Ig/yt; fr = 0.62·√f'c (§19.2.3.1); Ig = b·h³/12`, value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}; Ig = ${f(Ig * 1e8, 0)} cm⁴` },
-        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sec.As * 1e4, 2)} cm², A's = ${f(sec.AsPrime * 1e4, 2)} cm², d = ${cm(f, sec.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.mcr', formula: `Mcr = fr·Ig/yt; fr = 0.62·√f'c (§19.2.3.1); Ig = ∫(y−ȳ)² dA`, value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}; Ig = ${f(Ig * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(totalSection.As * 1e4, 2)} cm², A's = ${f(totalSection.Ac * 1e4, 2)} cm², d = ${cm(f, totalSection.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.ie', formula: `Ie = Icr/(1 − (⅔·Mcr/Ma)²·(1 − Icr/Ig)) ≤ Ig (${T('Table 24.2.3.5', 'Tabla 24.2.3.5')})`, value: `Ma(D + L) = ${f(Math.abs(st.total.m), 1)} → Ie = ${f(IeT * 1e8, 0)} cm⁴; Ma(D) = ${f(Math.abs(st.dead.m), 1)} → ${f(IeD * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.immediate', formula: 'Δi = K/(Ec·Ie)', value: `Δ(D + L) = ${mm(f, dT)}; Δ(D) = ${mm(f, dD)}; Δ(D + ψL) = ${mm(f, dS)}; Δ(L) = ${mm(f, dL)}` },
         { label: 'rcSheets.s.defl.longTerm', formula: `λΔ = ξ/(1 + 50ρ'); ξ = ${f(xi, 1)} (${s.months} ${T('months', 'meses')}, ${T('Table 24.2.4.1.3', 'Tabla 24.2.4.1.3')}); ρ' = ${f(rhoP * 100, 2)} %`, value: `λΔ = ${f(lambda, 2)}` },
         {
           label: `rcSheets.s.defl.reading.${s.supports}`,
-          formula: s.supports === 'none' ? 'Δ(L) ≤ ℓ/360' : `λΔ·Δ(D + ψL) + [Δ(D + L) − Δ(D + ψL)] ≤ ℓ/${nLim}`,
+          formula: s.supports === 'none' ? `Δ(L) ≤ ℓ/${nLim}` : `λΔ·Δ(D + ψL) + [Δ(D + L) − Δ(D + ψL)] ≤ ℓ/${nLim}`,
           value: `${mm(f, delta)} ≤ ${mm(f, limit)}`, ok,
         },
         ...courseSteps(dD, dS, f),
@@ -274,14 +395,12 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
         line: check('rcSheets.v.deflection', ok, { clause, demand: `Δ = ${mm(f, delta)}`, capacity: `≤ ℓ/${nLim} = ${mm(f, limit)}`, ratio: delta / limit }),
         group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
       };
-    },
-  };
+  });
 }
 
 /** EN 1992-1-1 §7.4: the span-to-depth ratio of §7.4.2 (Table 7.4N), else the interpolation of §7.4.3 (7.18) with the effective modulus for creep, against span/250 (§7.4.1(4)) and, under brittle partitions, span/500 after construction (§7.4.1(5)). */
 export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: number } = {}): DeflectionCode {
-  return {
-    check(x, f) {
+  return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
       const sec = x.section;
       const fck = x.fc, fyk = x.fy;
@@ -289,19 +408,21 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
       const K = x.ends === 'cantilever' ? 0.4 : flat ? 1.2 : { simple: 1.0, oneEnd: 1.3, both: 1.5 }[x.ends];
       const rho0 = 1e-3 * Math.sqrt(fck);
       const rho = Math.max(sec.AsReq, 1e-9) / (sec.b * sec.d);
-      const base = rho <= rho0
+      const compression = (sec.AsPrimeReq ?? 0) / (sec.b * sec.d);
+      const light = rho <= rho0;
+      const base = light
         ? K * (11 + (1.5 * Math.sqrt(fck) * rho0) / rho + 3.2 * Math.sqrt(fck) * Math.max(0, rho0 / rho - 1) ** 1.5)
-        : K * (11 + (1.5 * Math.sqrt(fck) * rho0) / rho);
+        : compression >= 0 && compression < rho ? K * (11 + 1.5 * Math.sqrt(fck) * rho0 / (rho - compression) + Math.sqrt(fck * compression / rho0) / 12) : 0;
       const steel = Math.min(1.5, (500 / fyk) * (sec.As / Math.max(sec.AsReq, 1e-12)));
       const flange = (x.flangeRatio ?? 1) > 3 ? 0.8 : 1;
       const longSpan = s.supports === 'fragile' ? (flat ? (x.L > 8.5 ? 8.5 / x.L : 1) : x.L > 7 ? 7 / x.L : 1) : 1;
       const ceiling = annex.ldMaxK !== undefined ? annex.ldMaxK * K : Infinity;
       const limitLd = Math.min(base * steel * flange * longSpan, ceiling);
       const ld = x.L / sec.d;
-      const tableOk = ld <= limitLd + 1e-9;
+      const tableOk = !x.twoWay?.unknownSupports && ld <= limitLd + 1e-9;
       const depthStep: Step = {
         label: 'rcSheets.s.defl.ld',
-        formula: `l/d ≤ K·[11 + 1.5√fck·ρ0/ρ + 3.2√fck·(ρ0/ρ − 1)^1.5]·(310/σs)${flange < 1 ? '·0.8' : ''}${longSpan < 1 ? `·${flat ? '8.5' : '7'}/l` : ''} (7.16a, 7.17)${Number.isFinite(ceiling) ? ` ≤ ${annex.ldMaxK}·K (NA Table NA.5, note 6)` : ''}; K = ${f(K, 1)}, ρ0 = ${f(rho0 * 100, 2)} %, ρ = ${f(rho * 100, 2)} %, 310/σs = ${f(steel, 2)}`,
+        formula: `l/d ≤ K·[${light ? '11 + 1.5√fck·ρ0/ρ + 3.2√fck·(ρ0/ρ − 1)^1.5' : '11 + 1.5√fck·ρ0/(ρ−ρ′) + √(fck·ρ′/ρ0)/12'}]·(310/σs)${flange < 1 ? '·0.8' : ''}${longSpan < 1 ? `·${flat ? '8.5' : '7'}/l` : ''} (${light ? '7.16a' : '7.16b'}, 7.17)${Number.isFinite(ceiling) ? ` ≤ ${annex.ldMaxK}·K (NA Table NA.5, note 6)` : ''}; ρ′ = ${f(compression * 100, 2)} %, K = ${f(K, 1)}, ρ0 = ${f(rho0 * 100, 2)} %, ρ = ${f(rho * 100, 2)} %, 310/σs = ${f(steel, 2)}`,
         value: `${f(ld, 1)} ≤ ${f(limitLd, 1)}`, ok: tableOk,
       };
       if (tableOk && !s.always) {
@@ -309,43 +430,42 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
       }
       const why: Step = tableOk ? { label: 'rcSheets.s.defl.why.always', value: '' } : { label: 'rcSheets.s.defl.why.short', value: '' };
       const clause = '7.4.1, 7.4.3';
-      if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why]);
+      if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why], x.refusal);
       const st = combinedStates(x.service, s.sustained);
       const fcm = fck + 8;
       const Ecm = 22000 * (fcm / 10) ** 0.3 * 1000;
       const fctm = (fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + fcm / 10)) * 1000;
       const Eeff = Ecm / (1 + s.creep);
-      const Ig = (sec.b * sec.h ** 3) / 12;
-      const Mcr = (fctm * Ig) / (sec.h / 2);
-      const cracked = (E: number) => mech.crackedInertia({ b: sec.b, h: sec.h, d: sec.d, dPrime: sec.dPrime, As: sec.As, AsPrime: sec.AsPrime, n: ES / (E / 1000) }).Icr;
-      const IIeff = cracked(Eeff), II0 = cracked(Ecm);
-      const zeta = (m: number, beta: number) => (Math.abs(m) > Mcr ? 1 - beta * (Mcr / Math.abs(m)) ** 2 : 0);
-      const defl = (k: number, E: number, III: number, z: number) => Math.max(0, (k / E) * (z / III + (1 - z) / Ig));
-      const zQ = zeta(st.sustained.m, 0.5), zD = zeta(st.dead.m, 1);
+      const sustained = sectionStiffness(sec, ES / (Eeff / 1000), st.sustained.m, fctm, mech);
+      const dead = sectionStiffness(sec, ES / (Ecm / 1000), st.dead.m, fctm, mech);
+      const { Ig, Mcr } = sustained, IIeff = sustained.Icr, II0 = dead.Icr;
+      const zeta = (m: number, beta: number, mcr: number) => (Math.abs(m) > mcr ? 1 - beta * (mcr / Math.abs(m)) ** 2 : 0);
+      const defl = (k: number, E: number, III: number, z: number) => (k / E) * ((z ? z / III : 0) + (1 - z) / Ig);
+      const zQ = zeta(st.sustained.m, 0.5, Mcr), zD = zeta(st.dead.m, 1, dead.Mcr);
       const dQ = defl(st.sustained.k, Eeff, IIeff, zQ);
       const dD = defl(st.dead.k, Ecm, II0, zD);
-      const after = Math.max(0, dQ - dD);
+      const after = Math.abs(dQ - dD);
+      const total = Math.abs(dQ);
       const limQ = x.L / 250, limA = x.L / 500;
-      const okQ = dQ <= limQ + 1e-9, okA = s.supports !== 'fragile' || after <= limA + 1e-9;
+      const okQ = total <= limQ + 1e-9, okA = s.supports !== 'fragile' || after <= limA + 1e-9;
       const ok = okQ && okA;
-      const ratio = Math.max(dQ / limQ, s.supports === 'fragile' ? after / limA : 0);
-      const afterGoverns = s.supports === 'fragile' && after / limA > dQ / limQ;
+      const ratio = Math.max(total / limQ, s.supports === 'fragile' ? after / limA : 0);
+      const afterGoverns = s.supports === 'fragile' && after / limA > total / limQ;
       const steps: Step[] = [
         depthStep, why, methodStep(x), loadsStep(x, s, f),
         { label: 'rcSheets.s.defl.ecm', formula: `Ecm = 22·(fcm/10)^0.3; fctm (Tab. 3.1); Ec,eff = Ecm/(1 + φ) (7.20); φ = ${f(s.creep, 2)}`, value: `${f(Ecm / 1000, 0)} · ${f(fctm / 1000, 2)} · ${f(Eeff / 1000, 0)} MPa` },
         { label: 'rcSheets.s.defl.mcr', formula: 'Mcr = fctm·Ig/yt', value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}` },
-        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sec.As * 1e4, 2)} cm², A's = ${f(sec.AsPrime * 1e4, 2)} cm², d = ${cm(f, sec.d)}`, value: `III(Ec,eff) = ${f(IIeff * 1e8, 0)}; III(Ecm) = ${f(II0 * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sustained.As * 1e4, 2)} cm², A's = ${f(sustained.Ac * 1e4, 2)} cm², d = ${cm(f, sustained.d)}`, value: `III(Ec,eff) = ${f(IIeff * 1e8, 0)}; III(Ecm) = ${f(II0 * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.zeta', formula: 'δ = ζ·δII + (1 − ζ)·δI; ζ = 1 − β·(Mcr/M)² (7.18, 7.19)', value: `ζ(qp, β = 0.5) = ${f(zQ, 2)}; ζ(G, β = 1) = ${f(zD, 2)}` },
         { label: 'rcSheets.s.defl.shrinkage', value: '' },
-        { label: 'rcSheets.s.defl.reading.ec2Total', formula: 'δ(G + ψ2·Q, ∞) ≤ l/250 (7.4.1(4))', value: `${mm(f, dQ)} ≤ ${mm(f, limQ)}`, ok: okQ },
+        { label: 'rcSheets.s.defl.reading.ec2Total', formula: 'δ(G + ψ2·Q, ∞) ≤ l/250 (7.4.1(4))', value: `${mm(f, total)} ≤ ${mm(f, limQ)}`, ok: okQ },
         ...(s.supports === 'fragile' ? [{ label: 'rcSheets.s.defl.reading.ec2After', formula: 'δ(∞) − δ(G, t0) ≤ l/500 (7.4.1(5))', value: `${mm(f, after)} ≤ ${mm(f, limA)}`, ok: okA }] : []),
       ];
       return {
-        line: check('rcSheets.v.deflection', ok, { clause, demand: `δ = ${mm(f, afterGoverns ? after : dQ)}`, capacity: afterGoverns ? `≤ l/500 = ${mm(f, limA)}` : `≤ l/250 = ${mm(f, limQ)}`, ratio }),
+        line: check('rcSheets.v.deflection', ok, { clause, demand: `δ = ${mm(f, afterGoverns ? after : total)}`, capacity: afterGoverns ? `≤ l/500 = ${mm(f, limA)}` : `≤ l/250 = ${mm(f, limQ)}`, ratio }),
         group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
       };
-    },
-  };
+  });
 }
 
 /**
@@ -355,8 +475,7 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
  * deflection is always calculated. Each line says it is to be confirmed with the text.
  */
 export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'>): DeflectionCode {
-  return {
-    check(x, f) {
+  return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
       const sec = x.section;
       let min: { h: number; formula: string } | null = null;
@@ -367,35 +486,39 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
         const den = { simple: 25, oneEnd: 30, both: 35, cantilever: 12 }[x.ends];
         min = { h: Math.max(0.08, x.L / den), formula: `ℓn/${den} ≥ 80 mm` };
       }
-      const tableOk = !!min && sec.h >= min.h - 1e-6;
+      const tableOk = !x.twoWay?.unknownSupports && !!min && sec.h >= min.h - 1e-6;
       const depthStep: Step = min ? { label: 'rcSheets.s.defl.minDepth', formula: `h ≥ ${min.formula}`, value: `${cm(f, sec.h)} ≥ ${cm(f, min.h)}`, ok: tableOk } : { label: 'rcSheets.s.defl.noTable', value: '' };
       const why = min ? whyStep(tableOk, s) : { label: 'rcSheets.s.defl.why.noTable', value: '' };
       if (!why) {
         return spared(check('rcSheets.ts500.u.deflectionDepth', true, { clause: x.twoWay ? '11.4' : '11.2', demand: cm(f, min!.h), capacity: `h = ${cm(f, sec.h)}`, ratio: min!.h / sec.h }), depthStep);
       }
-      if (!x.service) return noService('rcSheets.ts500.u.deflectionNoService', '13.2', [depthStep, why]);
+      if (!x.service) return noService('rcSheets.ts500.u.deflectionNoService', '13.2', [depthStep, why], x.refusal);
       const st = combinedStates(x.service, s.sustained);
       const Ec = (3250 * Math.sqrt(x.fc) + 14000) * 1000;
       const n = ES / (Ec / 1000);
-      const Ig = (sec.b * sec.h ** 3) / 12;
-      const fctk = 0.35 * Math.sqrt(x.fc) * 1000;
-      const Mcr = (fctk * Ig) / (sec.h / 2);
-      const { Icr } = mech.crackedInertia({ b: sec.b, h: sec.h, d: sec.d, dPrime: sec.dPrime, As: sec.As, AsPrime: sec.AsPrime, n });
-      const branson = (M: number) => { const r = Math.abs(M) > Mcr ? (Mcr / Math.abs(M)) ** 3 : 1; return Math.min(Ig, r * Ig + (1 - r) * Icr); };
-      const IeT = branson(st.total.m), IeD = branson(st.dead.m);
-      const dT = Math.max(0, st.total.k / (Ec * IeT)), dD = Math.max(0, st.dead.k / (Ec * IeD)), dS = Math.max(0, st.sustained.k / (Ec * IeT));
-      const lambda = Math.max(0.6, 2 - (1.2 * sec.AsPrime) / Math.max(sec.As, 1e-12));
-      const dL = Math.max(0, dT - dD);
-      const after = lambda * dS + Math.max(0, dT - dS);
+      const stiffness = (moment: number) => sectionStiffness(sec, n, moment, 0.35 * Math.sqrt(x.fc) * 1000, mech);
+      const totalSection = stiffness(st.total.m);
+      const { Mcr, Icr } = totalSection;
+      const branson = (orientation: number, magnitude: number) => {
+        const props = stiffness(orientation);
+        const r = Math.abs(magnitude) > props.Mcr ? (props.Mcr / Math.abs(magnitude)) ** 3 : 1;
+        return Math.min(props.Ig, r * props.Ig + (1 - r) * props.Icr);
+      };
+      const IeT = branson(st.total.m, st.total.m), IeD = branson(st.dead.m, st.dead.m);
+      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * branson(st.sustained.m, st.total.m));
+      const sustained = stiffness(st.sustained.m);
+      const lambda = Math.max(0.6, 2 - (1.2 * sustained.Ac) / Math.max(sustained.As, 1e-12));
+      const dL = dT - dD;
+      const after = lambda * dS + (dT - dS);
       const nLim = reading(s.supports);
-      const delta = s.supports === 'none' ? dL : after;
+      const delta = Math.abs(s.supports === 'none' ? dL : after);
       const limit = x.L / nLim;
       const ok = delta <= limit + 1e-9;
       const steps: Step[] = [
         depthStep, why, methodStep(x), loadsStep(x, s, f),
         { label: 'rcSheets.s.defl.ec', formula: 'Ec = 3250·√fck + 14000; n = Es/Ec', value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
         { label: 'rcSheets.s.defl.mcr', formula: 'Mcr = fctk·Ig/yt; fctk = 0.35·√fck', value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}` },
-        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sec.As * 1e4, 2)} cm², A's = ${f(sec.AsPrime * 1e4, 2)} cm², d = ${cm(f, sec.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.icr', formula: `As = ${f(totalSection.As * 1e4, 2)} cm², A's = ${f(totalSection.Ac * 1e4, 2)} cm², d = ${cm(f, totalSection.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.ieBranson', formula: 'Ie = (Mcr/Ma)³·Ig + [1 − (Mcr/Ma)³]·Icr ≤ Ig', value: `${f(IeT * 1e8, 0)} · ${f(IeD * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.immediate', formula: 'Δi = K/(Ec·Ie)', value: `Δ(D + L) = ${mm(f, dT)}; Δ(D) = ${mm(f, dD)}; Δ(D + ψL) = ${mm(f, dS)}; Δ(L) = ${mm(f, dL)}` },
         { label: 'rcSheets.s.defl.longTerm', formula: "λ = 2 − 1.2·A's/As ≥ 0.6", value: `λ = ${f(lambda, 2)}` },
@@ -406,8 +529,7 @@ export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'
         line: check('rcSheets.ts500.u.deflection', ok, { clause: '13.2', demand: `Δ = ${mm(f, delta)}`, capacity: `≤ ℓ/${nLim} = ${mm(f, limit)}`, ratio: delta / limit }),
         group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
       };
-    },
-  };
+  });
 }
 
 type Ctx = { deflection?: DeflectionSettings; mat: { fc: number; fy: number }; cover: number; diameters: readonly number[] };
@@ -429,16 +551,21 @@ const MARGINS = [1, 1.1, 1.25];
 const atSpan = (a: BeamAdopted, s: 'start' | 'span' | 'end') => a.at?.[s] ?? { top: a.top, bottom: a.bottom };
 
 /** The section a beam's Ie is read at with bars `a`: midspan, or the root of a cantilever where its top bars are in tension. */
-export function beamSection(d: BeamDemand, c: BeamCtx, a: BeamAdopted, reqBottom: number, reqTop: number): DeflectionSection {
+export function beamSection(d: BeamDemand, c: BeamCtx, a: BeamAdopted, reqBottom: number, reqTop: number, local?: BeamRow['req']['serviceSteel']): DeflectionSection {
   const ends = beamEnds(d);
   const sd = a.stirrups.dia;
+  const required = (section: 'start' | 'end' | 'span', sign: 'pos' | 'neg', fallback: number) => {
+    const items = local?.filter(i => i.section === section && i.sign === sign);
+    return { AsReq: (items?.length ? Math.max(...items.map(i => i.req)) : fallback) * 1e-4,
+      AsPrimeReq: Math.max(0, ...(items ?? []).map(i => i.comp)) * 1e-4 };
+  };
   if (ends === 'cantilever') {
     const root = d.ends?.start.kind === 'free' ? 'end' : 'start';
     const g = atSpan(a, root);
-    return { b: d.b, h: d.h, d: d.h - faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.top) * 1e-4, AsPrime: groupsArea(g.bottom) * 1e-4, AsReq: reqTop * 1e-4 };
+    return { b: d.b, h: d.h, d: d.h - faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.top) * 1e-4, AsPrime: groupsArea(g.bottom) * 1e-4, ...(d.flange ? { flange: { ...d.flange, tension: true } } : {}), ...required(root, 'neg', reqTop) };
   }
   const g = atSpan(a, 'span');
-  return { b: d.b, h: d.h, d: d.h - faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.bottom) * 1e-4, AsPrime: groupsArea(g.top) * 1e-4, AsReq: reqBottom * 1e-4 };
+  return { b: d.b, h: d.h, d: d.h - faceLayout(g.bottom, d.b, c.cover, sd).centroidFromFace, dPrime: faceLayout(g.top, d.b, c.cover, sd).centroidFromFace, As: groupsArea(g.bottom) * 1e-4, AsPrime: groupsArea(g.top) * 1e-4, ...(d.flange ? { flange: d.flange } : {}), ...required('span', 'pos', reqBottom) };
 }
 
 /** The row with its deflection: one more verification, its steps, and the status it then has. */
@@ -469,10 +596,10 @@ export function withBeamDeflection(base: BeamFn, code: DeflectionCode): BeamFn {
     const c = ctx as unknown as BeamCtx;
     const ends = beamEnds(d);
     const input = (sec: DeflectionSection): DeflectionInput => ({
-      member: 'beam', section: sec, L: d.length, ends, fc: c.mat.fc, fy: c.mat.fy, service: sv.service, settings: c.deflection ?? {},
+      member: 'beam', flatRoof: !!d.line && c.deflection?.flatRoofGroups?.includes(d.line.group), section: sec, L: d.length, ends, fc: c.mat.fc, fy: c.mat.fy, service: sv.service, ...(sv.serviceRefusal ? { refusal: sv.serviceRefusal } : {}), settings: c.deflection ?? {},
       ...(d.flange ? { flangeRatio: d.flange.bf / d.b } : {}),
     });
-    const sectionOf = (a: BeamAdopted) => beamSection(d, c, a, row.req.bottom, row.req.top);
+    const sectionOf = (a: BeamAdopted) => beamSection(d, c, a, row.req.bottom, row.req.top, row.req.serviceSteel);
     let out = code.check(input(sectionOf(row.adopted)), fmt);
     let chosen = row;
     let need: { tension: number; compression: number } | null = null;
@@ -529,8 +656,20 @@ export function withBeamDeflection(base: BeamFn, code: DeflectionCode): BeamFn {
   };
 }
 
+export function supportedSpanAxis(edges: SlabEdges | undefined): 'x' | 'y' | undefined {
+  if (!edges) return undefined;
+  const supported = (e: SlabEdge) => e.kind === 'beam' || e.kind === 'wall' || e.continuous;
+  const x = supported(edges.x0) && supported(edges.x1);
+  const y = supported(edges.y0) && supported(edges.y1);
+  if (x && !supported(edges.y0) && !supported(edges.y1)) return 'x';
+  if (y && !supported(edges.x0) && !supported(edges.x1)) return 'y';
+  return undefined;
+}
+
 /** The strip a slab's Ie is read in: the bottom face of the direction with the larger service moment, the top face of a cantilever's direction. */
 export function slabStrip(d: SlabDemand & Serviceable, row: SlabRow): SlabFace {
+  const axis = supportedSpanAxis(d.edges);
+  if (axis && d.service?.strip?.reference !== 'root') return axis === 'x' ? 'bottomX' : 'bottomY';
   return d.service?.strip?.face ?? (row.oneWay ? (row.lx <= row.ly ? 'bottomX' : 'bottomY') : d.m.bottomX.value >= d.m.bottomY.value ? 'bottomX' : 'bottomY');
 }
 
@@ -540,13 +679,18 @@ const other = (f: SlabFace): SlabFace => (f.startsWith('bottom') ? `top${f.slice
 /** How a slab panel spans for the depth tables, from its edges: the span and ends of a one-way panel, or a two-way panel's clear spans and beams. */
 export function slabSpanInput(row: Pick<SlabRow, 'lx' | 'ly' | 'oneWay'>, edges: SlabEdges | undefined, cantilever?: { dir: 'x' | 'y'; length: number }): { L: number; ends: SpanEnds; twoWay?: TwoWay } {
   if (cantilever) return { L: cantilever.length, ends: 'cantilever' };
-  const xMain = row.lx <= row.ly;
+  const axis = supportedSpanAxis(edges);
+  const xMain = axis ? axis === 'x' : row.lx <= row.ly;
   const across = (dir: 'x' | 'y') => (edges ? (dir === 'x' ? [edges.x0, edges.x1] : [edges.y0, edges.y1]) : []);
   const endsOf = (dir: 'x' | 'y'): SpanEnds => {
     const n = across(dir).filter((e) => e.continuous).length;
     return n === 2 ? 'both' : n === 1 ? 'oneEnd' : 'simple';
   };
-  if (row.oneWay || !edges) return { L: Math.min(row.lx, row.ly), ends: endsOf(xMain ? 'x' : 'y') };
+  if (row.oneWay || axis) return { L: xMain ? row.lx : row.ly, ends: endsOf(xMain ? 'x' : 'y') };
+  if (!edges) return { L: Math.max(row.lx, row.ly), ends: 'simple', twoWay: {
+    unknownSupports: true, lnLong: Math.max(row.lx, row.ly), lnShort: Math.min(row.lx, row.ly),
+    alphaFm: null, exterior: true, edgeBeams: false, bareEdges: 4, flat: false, continuousShare: 0,
+  } };
   const all = [edges.x0, edges.x1, edges.y0, edges.y1];
   const clear = (dir: 'x' | 'y') => (dir === 'x' ? row.lx : row.ly) - across(dir).reduce((s, e) => s + e.half, 0);
   const lnX = clear('x'), lnY = clear('y');
@@ -579,13 +723,13 @@ export function withSlabDeflection(base: SlabFn, code: DeflectionCode): SlabFn {
     const cant = c.span?.kind === 'cantilever' ? { dir: c.span.dir, length: c.span.length } : undefined;
     const face: SlabFace = cant ? (`top${cant.dir === 'x' ? 'X' : 'Y'}` as SlabFace) : slabStrip(sv, row);
     const span = slabSpanInput(row, sv.edges, cant);
-    const service = !!cant === (sv.service?.strip?.reference === 'root') ? sv.service : undefined;
+    const service = sv.service && (refusedForRoof(sv.service) || !!cant === (sv.service.strip?.reference === 'root')) ? sv.service : undefined;
     const L = slabLimitSpan(row, span, service?.strip?.reference);
     // The top mesh of a span lies over its supports only; at a cantilever's root the bottom mesh runs through and counts as compression steel.
     const sectionOf = (r: SlabRow, a: SlabAdopted): DeflectionSection => ({
       b: 1, h: d.h, d: r.faces[face].d, dPrime: d.h - r.faces[other(face)].d, As: meshArea(a[face]) * 1e-4, AsPrime: cant ? meshArea(a[other(face)]) * 1e-4 : 0, AsReq: r.faces[face].asReq * 1e-4,
     });
-    const input = (sec: DeflectionSection): DeflectionInput => ({ member: 'slab', section: sec, L, ends: span.ends, ...(span.twoWay ? { twoWay: span.twoWay } : {}), fc: c.mat.fc, fy: c.mat.fy, service, settings: c.deflection ?? {} });
+    const input = (sec: DeflectionSection): DeflectionInput => ({ member: 'slab', flatRoof: c.deflection?.flatRoofGroups?.some(id => d.key === `slab:${id}`), section: sec, L, ends: span.ends, ...(span.twoWay ? { twoWay: span.twoWay } : {}), fc: c.mat.fc, fy: c.mat.fy, service, ...(sv.serviceRefusal ? { refusal: sv.serviceRefusal } : {}), settings: c.deflection ?? {} });
     let out = code.check(input(sectionOf(row, row.adopted)), fmt);
     let chosen = row;
     if (!adopted && !out.ok && out.computed) {
@@ -649,41 +793,54 @@ export function slabEdges(
   geom: { beams: ReadonlyArray<{ x1: number; y1: number; x2: number; y2: number; b: number; h?: number; kind: 'beam' | 'wall' }>; columns: ReadonlyArray<{ x: number; y: number; b: number; h: number }> },
 ): SlabEdges {
   const TOL = 0.05;
-  const overlap = (a0: number, a1: number, b0: number, b1: number) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
-  /** Whether a beam or wall holds the panel's edge across `dir` at its `end`: a column there is that edge's support, not this one's. */
+  type Support = (typeof geom.beams)[number];
+  type Interval = { from: number; to: number };
+  function intervals<T extends Interval>(items: readonly T[]) {
+    const ends = [...new Set(items.flatMap(i => [i.from, i.to]))].sort((a, b) => a - b);
+    return ends.slice(1).map((end, i) => {
+      const start = ends[i]!;
+      return { length: end - start, active: items.filter(item => item.from <= start && item.to >= end) };
+    }).filter(part => part.active.length);
+  }
+  const beamOn = (dir: 'x' | 'y', at: number, a0: number, a1: number) => {
+    const members: Array<Interval & { support: Support }> = [];
+    for (const b of geom.beams) {
+      const [p, q, s0, s1] = dir === 'x' ? [b.x1, b.x2, b.y1, b.y2] : [b.y1, b.y2, b.x1, b.x2];
+      if (Math.abs(p - q) > TOL || Math.abs((p + q) / 2 - at) > Math.max(TOL, b.b / 2)) continue;
+      const from = Math.max(a0, Math.min(s0, s1)), to = Math.min(a1, Math.max(s0, s1));
+      if (to > from) members.push({ from, to, support: b });
+    }
+    const parts = intervals(members);
+    return { parts, covered: parts.reduce((sum, part) => sum + part.length, 0) };
+  };
   const heldAcross = (dir: 'x' | 'y', end: 'lo' | 'hi') => {
     const [d2, at2, b0, b1] = dir === 'x' ? ['y' as const, end === 'lo' ? rect.y0 : rect.y1, rect.x0, rect.x1] : ['x' as const, end === 'lo' ? rect.x0 : rect.x1, rect.y0, rect.y1];
     return beamOn(d2, at2, b0, b1).covered >= 0.5 * (b1 - b0) - 1e-9;
   };
-  const beamOn = (dir: 'x' | 'y', at: number, a0: number, a1: number) => {
-    let covered = 0, best: (typeof geom.beams)[number] | null = null;
-    for (const b of geom.beams) {
-      const [p, q, s0, s1] = dir === 'x' ? [b.x1, b.x2, b.y1, b.y2] : [b.y1, b.y2, b.x1, b.x2];
-      if (Math.abs(p - q) > TOL || Math.abs((p + q) / 2 - at) > Math.max(TOL, b.b / 2)) continue;
-      const cov = overlap(Math.min(s0, s1), Math.max(s0, s1), a0, a1);
-      if (cov <= 0) continue;
-      covered += cov;
-      if (!best || (b.kind === 'wall' && best.kind !== 'wall') || b.b > best.b) best = b;
-    }
-    return { covered, best };
-  };
   const edge = (dir: 'x' | 'y', at: number, a0: number, a1: number, side: 'lo' | 'hi'): SlabEdge => {
     const len = a1 - a0;
     const perp = dir === 'x' ? rect.x1 - rect.x0 : rect.y1 - rect.y0;
-    const shared = others.reduce((s, q) => {
+    const neighbours = others.flatMap(q => {
       const [qlo, qhi, q0, q1] = dir === 'x' ? [q.x0, q.x1, q.y0, q.y1] : [q.y0, q.y1, q.x0, q.x1];
       const touches = side === 'lo' ? Math.abs(qhi - at) <= TOL : Math.abs(qlo - at) <= TOL;
-      return touches ? s + overlap(a0, a1, q0, q1) : s;
-    }, 0);
+      const from = Math.max(a0, q0), to = Math.min(a1, q1);
+      return touches && to > from ? [{ from, to }] : [];
+    });
+    const shared = intervals(neighbours).reduce((sum, part) => sum + part.length, 0);
     const continuous = shared >= 0.5 * len - 1e-9;
-    const { covered, best } = beamOn(dir, at, a0, a1);
-    if (best && covered >= 0.5 * len - 1e-9) {
-      if (best.kind === 'wall') return { continuous, kind: 'wall', alpha: WALL_ALPHA, half: best.b / 2 };
-      const hb = Math.max(best.h ?? h, h);
-      const sides = continuous ? 2 : 1;
-      const Ib = tInertia(best.b, hb, h, Math.min(hb - h, 4 * h), sides);
+    const { covered, parts } = beamOn(dir, at, a0, a1);
+    if (parts.length && covered >= 0.5 * len - 1e-9) {
       const Is = ((continuous ? perp : perp / 2) * h ** 3) / 12;
-      return { continuous, kind: 'beam', alpha: Is > 0 ? Ib / Is : 0, half: best.b / 2 };
+      const stiffness = (b: Support) => {
+        if (b.kind === 'wall') return WALL_ALPHA;
+        const hb = Math.max(b.h ?? h, h);
+        const Ib = tInertia(b.b, hb, h, Math.min(hb - h, 4 * h), continuous ? 2 : 1);
+        return Is > 0 ? Ib / Is : 0;
+      };
+      const alpha = parts.reduce((sum, part) => sum + part.length * Math.max(...part.active.map(i => stiffness(i.support))), 0) / len;
+      const wall = parts.every(part => part.active.some(i => i.support.kind === 'wall'));
+      const half = covered < len - 1e-9 ? 0 : Math.min(...parts.map(part => Math.max(...part.active.map(i => i.support.b / 2))));
+      return { continuous, kind: wall ? 'wall' : 'beam', alpha, half };
     }
     const cols = geom.columns.filter((k) => {
       const [p, s, ext] = dir === 'x' ? [k.x, k.y, k.b] : [k.y, k.x, k.h];

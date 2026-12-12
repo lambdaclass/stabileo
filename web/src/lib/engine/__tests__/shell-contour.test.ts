@@ -44,6 +44,12 @@ describe('field', () => {
     expect(shellContourField(stresses, nodesOf, 'mx', { at: 'centre', auto: true, min: 0, max: 0 }).corners.get('q2')).toEqual([30, 30, 30, 30]);
     expect(shellContourField(stresses, nodesOf, 'vonMises', { at: 'nodes', auto: true, min: 0, max: 0 }).corners.get('q2')).toEqual([5, 6, 7, 8]);
   });
+  it('von Mises without the solver\'s nodal values is averaged at the nodes, not one block per element', () => {
+    const plain = { plates: [], quads: [st(1, 0, 1), st(2, 0, 5)] };
+    const f = shellContourField(plain, nodesOf, 'vonMises', { at: 'nodes', auto: true, min: 0, max: 0 });
+    expect(f.corners.get('q1')).toEqual([1, 3, 3, 1]);
+    expect(f.corners.get('q2')).toEqual([3, 5, 5, 3]);
+  });
 });
 
 describe('along a line', () => {

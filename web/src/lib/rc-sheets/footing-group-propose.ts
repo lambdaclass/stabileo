@@ -53,10 +53,10 @@ export function proposeGroupBars(g: FootingGroup, c: FootingContext, size: Omit<
     for (const dia of list) {
       const sp = Math.min(sMax, down25((barArea(dia) * (hi - lo)) / Math.max(asReq, 1e-9)));
       const e = { dir: k, face, lo, hi, mesh: { dia, spacing: sp } };
-      if (sp >= 0.1 - 1e-9 && extraPositions(e).length * barArea(dia) >= asReq - 1e-9) return e;
+      if (sp >= 0.1 - 1e-9 && extraPositions(e, size, c.cover).length * barArea(dia) >= asReq - 1e-9) return e;
     }
     const dia = list[list.length - 1] ?? 16;
-    for (let sp = 0.1; sp >= 0.05 - 1e-9; sp -= 0.025) { const e = { dir: k, face, lo, hi, mesh: { dia, spacing: Math.round(sp * 1000) / 1000 } }; if (extraPositions(e).length * barArea(dia) >= asReq - 1e-9) return e; }
+    for (let sp = 0.1; sp >= 0.05 - 1e-9; sp -= 0.025) { const e = { dir: k, face, lo, hi, mesh: { dia, spacing: Math.round(sp * 1000) / 1000 } }; if (extraPositions(e, size, c.cover).length * barArea(dia) >= asReq - 1e-9) return e; }
     return { dir: k, face, lo, hi, mesh: { dia, spacing: 0.05 } };
   };
   const first = (k: Axis): FootingMesh => ({ dia: pick(k)[0] ?? 12, spacing: 0.2 });
@@ -135,7 +135,9 @@ export function proposeGroup(g: FootingGroup, c: FootingContext, code: FootingRo
     const W = Math.min(Math.max(ceilTo(wide), ceilTo(qNet > 0 ? N / qNet / S : wide)), Math.max(ceilTo(wide), widest));
     const held = heldAcross(g);
     const line = held < 0 ? Math.min(...pts.map((p) => p[across] - half(p, across))) : held > 0 ? Math.max(...pts.map((p) => p[across] + half(p, across))) : 0;
-    ext[across] = held < 0 ? { lo: line, hi: line + W, heldLo: true, heldHi: false } : held > 0 ? { lo: line - W, hi: line, heldLo: false, heldHi: true } : { lo: res[across] - W / 2, hi: res[across] + W / 2, heldLo: false, heldHi: false };
+    const lo = Math.min(...pts.map((p) => p[across] - half(p, across) - SIDE)), hi = Math.max(...pts.map((p) => p[across] + half(p, across) + SIDE));
+    const free = Math.max(W / 2, res[across] - lo, hi - res[across]);
+    ext[across] = held < 0 ? { lo: line, hi: Math.max(line + W, hi), heldLo: true, heldHi: false } : held > 0 ? { lo: Math.min(line - W, lo), hi: line, heldLo: false, heldHi: true } : { lo: res[across] - free, hi: res[across] + free, heldLo: false, heldHi: false };
   }
   const dowels = proposeGroupDowels(g, c);
   const len = (e: Extent) => (e.heldLo && e.heldHi ? e.hi - e.lo : ceilTo(e.hi - e.lo));
@@ -177,7 +179,7 @@ export function proposeGroup(g: FootingGroup, c: FootingContext, code: FootingRo
       else {
         const done: FootingAdopted = { ...a, ...(Object.keys(fixes).length ? { punching: fixes } : {}) };
         const sb = groupBearing(g, done)!;
-        if (bearingHolds(sb, allowable, k)) return { adopted: done, reached: true };
+        if (bearingHolds(sb, allowable, k)) return { adopted: done, reached: r.anchorage.ok };
         if (!blocked && grow(growAxes)) continue;
         return { adopted: done, reached: false, ...needsOf(sb, k) };
       }

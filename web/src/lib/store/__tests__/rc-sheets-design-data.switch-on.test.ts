@@ -19,7 +19,7 @@ import { deserializeProject } from '../file';
 import { adoptAll, buildSheetRows, rcSheetsData, setAdopted, setColumnEndZones, setRcOption, setSheetCode, setTorsionMode, type SheetRows } from '../rc-sheets.svelte';
 import { designSheets, sheetsStale } from '../rc-sheets-view.svelte';
 import { sheetCoverShortfalls } from '../rc-sheets-covers';
-import { designData, patchDesignData, setDesignData, setMemberCovers, storedDesignData } from '../design-data';
+import { designData, patchDesignData, setDesignData, setMemberCovers, storedDesignData, verifyOptions } from '../design-data';
 import { migrateDesignData, migrateStoredDesignData } from '../../model/design-data';
 import { optionRule } from '../../rc-sheets/design-options';
 import { tieDiaFor } from '../../rc-sheets/column-row';
@@ -109,12 +109,13 @@ describe('the project\'s design data in the sheets', () => {
     expect(after.beam[0]!.req.bottom).toBeLessThan(before.beam[0]!.req.bottom);
   });
 
-  it('stirrupDiametersMm: the beams start from Ø8 where it is allowed, else from the nearest allowed above it, and a stated starting stirrup is no longer read', () => {
+  it('stirrupDiametersMm: the beams start from Ø8 where it is allowed, else from the nearest allowed above it, and from a stated starting stirrup the verifier also reads', () => {
     frame();
     expect(lineStirrups(buildSheetRows()).every((s) => s.dia === 8)).toBe(true);
     patchDesignData({ stirrupDiaMm: 10 } as never);
-    expect(lineStirrups(buildSheetRows()).every((s) => s.dia === 8)).toBe(true);
-    patchDesignData({ stirrupDiametersMm: [6, 10, 12] });
+    expect(verifyOptions().stirrupDia).toBe(10);
+    expect(lineStirrups(buildSheetRows()).every((s) => s.dia === 10)).toBe(true);
+    setDesignData({ version: 1, stirrupDiametersMm: [6, 10, 12] });
     expect(lineStirrups(buildSheetRows()).every((s) => s.dia === 10)).toBe(true);
   });
 

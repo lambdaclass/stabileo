@@ -103,13 +103,19 @@ describe('schedule rows and totals', () => {
   it('writes a CSV and a workbook sheet with the table, the diameters with waste and the families', () => {
     const s = scheduleOf(els, { code: 'cirsoc201-2025' });
     const csv = scheduleCsv(s, (k) => k).split('\n');
-    expect(csv[0]).toContain('rcSheets.bbs.mark');
+    expect(csv[0]).toBe('rcSheets.testingNotice');
+    expect(csv[1]).toContain('rcSheets.bbs.mark');
     expect(csv.filter((l) => l.startsWith('C1 = C2'))).toHaveLength(2);
     expect(csv.some((l) => l.includes('kg + 10 %'))).toBe(true);
     const sheet = scheduleSheet(s, (k) => k, 'CIRSOC 201-2025');
     expect(sheet.name).toBe('rcSheets.bbs.title');
     expect(sheet.rows[2]).toContain('a=500');
-    expect(shapeText(closedHoop(0.24, 0.24, 8, 0.032, 0.075)).split(' ')).toHaveLength(6);
+    const [legs, turns, mandrel, ...rest] = shapeText(closedHoop(0.24, 0.24, 8, 0.032, 0.075)).split(' · ');
+    expect(legs!.split(' ')).toHaveLength(6);
+    expect(turns!.replace('°', '').split(' ').every((w) => w.startsWith('+'))).toBe(true);
+    expect(turns!.split(' ')).toHaveLength(5);
+    expect(mandrel).toBe('D=3.2');
+    expect(rest).toEqual([]);
   });
 });
 
@@ -164,7 +170,11 @@ describe('pieces of each family', () => {
     const pieces = cranked.els[0]!.pieces.filter((p) => p.kind === 'cranked');
     const groups = crankOffsets(cranked.low, columnStorey([cranked.low, cranked.high], cranked.low));
     const corner = cranked.low.adopted.corner;
-    expect(groups.find((g) => g.count === 4 && g.dia === corner)!.e).toBeCloseTo(Math.hypot(0.05, 0.05) + corner / 1000, 3);
+    const inset = (r: typeof cranked.low) => r.cover + (r.adopted.tieDia + r.adopted.corner / 2
+      + Math.max(0, 4 * r.adopted.tieDia - r.adopted.corner) / 2 * (1 - Math.SQRT1_2)) / 1000;
+    const shift = 0.05 + inset(cranked.high) - inset(cranked.low);
+    const contact = Math.max(corner, cranked.high.adopted.corner) / 1000;
+    expect(groups.find((g) => g.count === 4 && g.dia === corner)!.e).toBeCloseTo(Math.hypot(shift, shift) + contact, 9);
     expect(pieces.reduce((s, p) => s + p.count, 0)).toBe(groups.reduce((s, g) => s + g.count, 0));
     for (const g of groups) {
       const want = crankedBar(3, g.e, cranked.high.lap!.length, g.dia, pieces[0]!.shape.mandrel);
@@ -187,7 +197,9 @@ describe('pieces of each family', () => {
     expect(bx.count).toBe(layerPositions(4, r.adopted.bottomX.spacing, 0.02 + r.adopted.bottomX.dia / 2000).n);
     expect(developedLength(bx.shape)).toBeCloseTo(5 - 0.04, 9);
     const tx = e!.pieces.find((p) => p.kind === 'slabTop')!;
-    expect(tx.shape.pts[0]).toEqual([0, expect.closeTo(-(0.15 - 0.04), 9)]);
+    const rad = r.adopted.topX.dia / 2000;
+    expect(rad).toBe(0.004);
+    expect(tx.shape.pts[0]).toEqual([expect.closeTo(rad, 9), expect.closeTo(-(0.15 - 0.04 - 2 * rad), 9)]);
   });
 
   it('a level with a slab plan schedules its packages, which cross panels, instead of the panels\' layers', () => {
@@ -282,6 +294,8 @@ describe('pieces of each family', () => {
     expect(stirrups).toBe(line.zones.reduce((s, z) => s + stirrupsOver(z.from, z.to, z.stirrups.spacing), 0));
     expect(stirrupsOver(0, 1, 0.2)).toBe(5);
     const s = bendingSchedule({ line: [line], column: [], slab: [], wall: [] }, { code: 'cirsoc201-2025', slabCover: 0.02 });
+    expect(s.rows.length).toBeGreaterThan(0);
+    expect(s.rows.every((r) => typeof r.mark === 'string' && r.mark.length > 0)).toBe(true);
     expect(s.rows.every((r) => r.element === line.name)).toBe(true);
     const sheets = rcSheetsWorkbook({ beam: [], line: [line], column: [], slab: [], wall: [], code: 'CIRSOC 201-2025' }, (k) => k, s);
     expect(sheets.map((x) => x.name)).toContain('rcSheets.bbs.title');

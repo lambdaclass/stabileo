@@ -2,7 +2,9 @@ import { meshArea, meshLabel, proposeMesh } from '../bars';
 import type { Fmt } from '../format';
 import { SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type SlabFace, type SlabFaceResult, type SlabRow } from '../slab-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type MeshBars, type SlabAdopted, type Step, type StepGroup, isGenerous } from '../types';
-import { flexuralSteel, matOf, maxBarSpacing, minSteel, modifiedMaxDia, momentCapacity, shearCapacity, xuLimit, GAMMA_G, type Ec2Set, type Mat } from './basis';
+import { flexuralSteel, matOf, maxBarSpacing, minSteel, modifiedMaxDia, momentCapacity, shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
+import { crackedSteelStress, sustainedFaceMoment, sustainedServiceMoment } from './beam-checks';
+import type { DeflectionSettings, Serviceable } from '../deflection';
 
 const MAX_ITERATIONS = 10;
 
@@ -11,7 +13,7 @@ export function slabSpacing(h: number, principal: boolean, peak: boolean): numbe
   return peak ? Math.min(3 * h, 0.4) : Math.min(3.5 * h, 0.45);
 }
 
-interface FaceEval extends SlabFaceResult { xd: number; ductile: boolean; principal: boolean; crack: { sigma: number; ok: boolean; sMax: number; diaMax: number } | null }
+interface FaceEval extends SlabFaceResult { xd: number; ductile: boolean; principal: boolean; crack: { sigma: number; ok: boolean; sMax: number; diaMax: number; noService: boolean } | null }
 
 function stripCapacity(as: number, h: number, d: number, m: Mat): { mrd: number; xd: number } {
   if (!(as > 0)) return { mrd: 0, xd: 0 };
@@ -28,10 +30,15 @@ export function makeSlabRow(set: Ec2Set) {
     const principalOf = (f: SlabFace) => !oneWay || f.endsWith('X') === mainIsX;
     const crackChecked = d.h > 0.2 + 1e-9;
     const xl = xuLimit(m.fck, p);
+    const own = d as SlabDemand & Serviceable;
+    const given = (c as SlabContext & { deflection?: DeflectionSettings }).deflection;
+    const sv = sustainedServiceMoment(own, given);
+    const stripOnly = !!own.service && [own.service, ...(own.service.alternatives ?? [])].every((x) => x.strip?.reference === 'root' && !x.invalidFields);
+    const serviceAt = (f: SlabFace) => sustainedFaceMoment(own, given, f) ?? (stripOnly && own.service!.strip!.face === f ? sv.ms : null);
 
     const faceOf = (f: SlabFace, a: SlabAdopted, guess: number): FaceEval => {
       const side = f.startsWith('bottom') ? 'bottom' : 'top';
-      const outerDia = a[`${side}X` as SlabFace].dia || guess, innerDia = a[`${side}Y` as SlabFace].dia || guess;
+      const outerDia = a[`${side}X` as SlabFace].dia || (a === zero || f.endsWith('X') ? guess : 0), innerDia = a[`${side}Y` as SlabFace].dia || guess;
       const depth = d.h - c.cover - (f.endsWith('X') ? outerDia / 2000 : outerDia / 1000 + innerDia / 2000);
       const mu = Math.max(0, d.m[f].value);
       const asStrength = mu > 1e-6 ? flexuralSteel(mu, 0, { b: 1, h: d.h }, depth, c.cover, m, p).as * 1e4 : 0;
@@ -46,12 +53,14 @@ export function makeSlabRow(set: Ec2Set) {
       const cap = stripCapacity(as, d.h, depth, m);
       const ductile = !(mu > 1e-6) || cap.xd <= xl + 1e-9;
       const spacingOk = mesh.dia === 0 || mesh.spacing <= sMax + 1e-6;
+      const ms = serviceAt(f);
       const crack = crackChecked && mu > 1e-6 && as > 0 ? (() => {
-        const sigma = (m.fyd * Math.min(1, asStrength / as)) / GAMMA_G;
+        if (ms === null) return { sigma: 0, sMax: 0, diaMax: 0, ok: false, noService: true };
+        const sigma = crackedSteelStress(ms, as * 1e-4, 1, depth, m, sv.creep);
         const sMx = maxBarSpacing(sigma), diaMax = modifiedMaxDia(sigma, m, d.h, depth);
-        return { sigma, sMax: sMx, diaMax, ok: mesh.spacing * 1000 <= sMx + 1e-6 || mesh.dia <= diaMax + 1e-6 };
+        return { sigma, sMax: sMx, diaMax, ok: mesh.spacing * 1000 <= sMx + 1e-6 || mesh.dia <= diaMax + 1e-6, noService: false };
       })() : null;
-      const ok = as >= asReq - 1e-6 && cap.mrd >= mu - 1e-6 && spacingOk && ductile && (!crack || crack.ok) && as <= p.beamMaxRatio * d.h * 1e4 + 1e-6;
+      const ok = as >= asReq - 1e-6 && cap.mrd >= mu - 1e-6 && spacingOk && ductile && (!crack || crack.ok || crack.noService) && as <= p.beamMaxRatio * d.h * 1e4 + 1e-6;
       return { mu, d: depth, asStrength, asMin: Math.max(asMin, secondaryMin), asReq, sMax, phiMn: cap.mrd, ok, xd: cap.xd, ductile, principal, crack };
     };
 
@@ -68,7 +77,7 @@ export function makeSlabRow(set: Ec2Set) {
       for (const f of SLAB_FACES) {
         if (ev[f].ok) continue;
         const target = Math.max(ev[f].asReq, meshArea(proposed[f]) * (ev[f].phiMn > 0 && ev[f].mu > ev[f].phiMn ? ev[f].mu / ev[f].phiMn : 1) + 0.01);
-        const sMax = ev[f].crack && !ev[f].crack.ok ? Math.min(ev[f].sMax, ev[f].crack.sMax / 1000) : ev[f].sMax;
+        const sMax = ev[f].crack && !ev[f].crack.ok && !ev[f].crack.noService ? Math.min(ev[f].sMax, ev[f].crack.sMax / 1000) : ev[f].sMax;
         next[f] = proposeMesh(target, Math.max(0.05, sMax), c.diameters);
       }
       proposed = next;
@@ -79,9 +88,8 @@ export function makeSlabRow(set: Ec2Set) {
     const faces = adopted ? evalAll(a) : ev;
 
     const shearOf = (dir: 'X' | 'Y') => {
-      const top = meshArea(a[`top${dir}`]) > 0, face: SlabFace = top ? `top${dir}` : `bottom${dir}`;
-      const asl = Math.min(meshArea(a[`bottom${dir}`]), meshArea(a[face]) || Infinity);
-      return shearCapacity(1, faces[face].d, (Number.isFinite(asl) ? asl : 0) * 1e-4, 0, m, p).vrdc;
+      const sides: SlabFace[] = [`bottom${dir}`, ...(meshArea(a[`top${dir}`]) > 0 ? [`top${dir}` as SlabFace] : [])];
+      return Math.min(...sides.map((g) => shearCapacity(1, faces[g].d, meshArea(a[g]) * 1e-4, 0, m, p, 0).vrdc));
     };
     const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: shearOf('X') }, y: { vu: d.q?.y.value ?? 0, phiVc: shearOf('Y') } };
     const asMax = p.beamMaxRatio * d.h * 1e4;
@@ -92,6 +100,7 @@ export function makeSlabRow(set: Ec2Set) {
       check('rcSheets.ec2.v.asMax', SLAB_FACES.every((f) => meshArea(a[f]) <= asMax + 1e-6), { clause: '9.3.1.1(1), 9.2.1.1(3)', demand: `${fmt(Math.max(...SLAB_FACES.map((f) => meshArea(a[f]))))} cm²/m`, capacity: `≤ ${fmt(asMax)} cm²/m` }),
       check('rcSheets.v.slabSpacing', SLAB_FACES.every((f) => a[f].dia === 0 || a[f].spacing <= faces[f].sMax + 1e-6), { clause: '9.3.1.1(3)', capacity: `≤ ${fmt(Math.min(...SLAB_FACES.map((f) => faces[f].sMax)) * 100, 0)} cm` }),
       ...(crackChecked ? [check('rcSheets.ec2.v.crack', SLAB_FACES.every((f) => !faces[f].crack || faces[f].crack!.ok), { clause: '7.3.3(2)' })] : []),
+      ...(SLAB_FACES.some((f) => faces[f].crack?.noService) ? [check('rcSheets.ec2.v.crackNoService', false, { clause: '7.3.3(2)' })] : []),
       ...(d.q ? [
         ...(sp.shear.x ? [check('rcSheets.v.slabShearX', shear.x.vu <= shear.x.phiVc + 1e-6, { clause: '6.2.2(1)', demand: `${fmt(shear.x.vu)} kN/m`, capacity: `${fmt(shear.x.phiVc)} kN/m`, ratio: ratioOf(shear.x.vu, shear.x.phiVc) })] : []),
         ...(sp.shear.y ? [check('rcSheets.v.slabShearY', shear.y.vu <= shear.y.phiVc + 1e-6, { clause: '6.2.2(1)', demand: `${fmt(shear.y.vu)} kN/m`, capacity: `${fmt(shear.y.phiVc)} kN/m`, ratio: ratioOf(shear.y.vu, shear.y.phiVc) })] : []),
@@ -118,7 +127,7 @@ export function makeSlabRow(set: Ec2Set) {
           { label: 'rcSheets.s.materials', formula: 'fck · fyk → fcd · fyd', value: `${fmt(m.fck, 0)} · ${fmt(m.fyk, 0)} → ${fmt(m.fcd)} · ${fmt(m.fyd)} MPa` },
           { label: 'rcSheets.ec2.s.slabMin', formula: 'As,min = max(0.26·fctm/fyk; 0.0013)·b·d (9.3.1.1(1), 9.2.1.1(1)); As,2 ≥ 0.2·As,1 (9.3.1.1(2))', value: '' },
           { label: 'rcSheets.ec2.s.slabSpacing', formula: 's1 ≤ min(3h; 400) [min(2h; 250)]; s2 ≤ min(3.5h; 450) [min(3h; 400)] mm (9.3.1.1(3))', value: '' },
-          crackChecked ? { label: 'rcSheets.ec2.s.crackSlab', formula: 'σs = fyd·(As,req/As,prov)/γG → 7.3N | 7.2N (7.3.3(2))', value: '' } : { label: 'rcSheets.ec2.s.crackThin', formula: 'h ≤ 200 mm; 9.3 (7.3.3(1))', value: '' },
+          crackChecked ? { label: 'rcSheets.ec2.s.crackSlab', formula: 'σs = Ms/(As·(d − x/3)), αe = Es·(1 + φ)/Ecm → 7.3N | 7.2N (7.3.3(2))', value: '' } : { label: 'rcSheets.ec2.s.crackThin', formula: 'h ≤ 200 mm; 9.3 (7.3.3(1))', value: '' },
         ],
       },
       ...SLAB_FACES.map((f) => faceSteps(f, d, faces[f], a[f], xl, fmt)),
@@ -150,7 +159,7 @@ function faceSteps(f: SlabFace, d: SlabDemand, r: FaceEval, mesh: MeshBars, xl: 
     { label: r.principal ? 'rcSheets.ec2.s.sMaxMain' : 'rcSheets.ec2.s.sMaxSecondary', formula: r.principal ? 's1 (9.3.1.1(3))' : 's2 (9.3.1.1(3))', value: `${fmt(r.sMax * 100, 0)} cm` },
     { label: 'rcSheets.s.adopted', formula: mesh.dia ? meshLabel(mesh) : '—', value: `${fmt(meshArea(mesh))} cm²/m`, ok: r.ok },
     ...(r.mu > 1e-6 ? [{ label: 'rcSheets.s.verifySlab', formula: `MRd ≥ MEd; x/d = ${fmt(r.xd, 3)} ≤ ${fmt(xl, 2)}`, value: `${fmt(r.phiMn)} ≥ ${fmt(r.mu)} kN·m/m`, ok: r.phiMn >= r.mu - 1e-6 && r.ductile }] : []),
-    ...(r.crack ? [{ label: 'rcSheets.ec2.s.crackSpacing', formula: `σs = ${fmt(r.crack.sigma, 0)} MPa: s ≤ ${fmt(r.crack.sMax, 0)} mm | Ø ≤ ${fmt(r.crack.diaMax, 1)} mm`, value: mesh.dia ? meshLabel(mesh) : '—', ok: r.crack.ok }] : []),
+    ...(r.crack?.noService ? [{ label: 'rcSheets.ec2.s.crackNoService', value: '—', ok: false }] : r.crack ? [{ label: 'rcSheets.ec2.s.crackSpacing', formula: `σs = ${fmt(r.crack.sigma, 0)} MPa: s ≤ ${fmt(r.crack.sMax, 0)} mm | Ø ≤ ${fmt(r.crack.diaMax, 1)} mm`, value: mesh.dia ? meshLabel(mesh) : '—', ok: r.crack.ok }] : []),
   ];
   return { title: `rcSheets.face.${f}`, steps };
 }

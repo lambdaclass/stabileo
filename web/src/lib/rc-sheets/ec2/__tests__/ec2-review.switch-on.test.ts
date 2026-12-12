@@ -33,7 +33,9 @@ describe('EN 1992 beams', () => {
     expect(r.verifications.find((v) => v.label === 'rcSheets.v.axialOnly')!.ok).toBe(false);
     expect(r.status).toBe('fail');
     const p = makeBeamRow(EC2_SET)(tie, ctx, undefined, f);
-    expect(p.verifications.filter((v) => v.label === 'rcSheets.v.axialOnly').every((v) => v.ok)).toBe(true);
+    const axial = p.verifications.filter((v) => v.label === 'rcSheets.v.axialOnly');
+    expect(axial.length).toBeGreaterThan(0);
+    expect(axial.every((v) => v.ok)).toBe(true);
     expect(p.req.bottom).toBeGreaterThanOrEqual(600 / 2 / (500 / 1.15) * 10 - 1e-6);
   });
 });
@@ -59,9 +61,10 @@ describe('EN 1992 walls', () => {
 
   it('count the boundary bars in the 4 % of vertical steel', async () => {
     const { makeWallRow } = await import('../wall-row');
-    const heavy = makeWallRow(EC2_SET)(wall(500, 0), wctx, { ...mesh, boundary: { count: 60, diameter: 25 } }, f);
+    const heavy = makeWallRow(EC2_SET)(wall(500, 0), wctx, { ...mesh, boundary: { count: 56, diameter: 25 } }, f);
     const max = heavy.verifications.find((v) => v.label === 'rcSheets.ec2.v.wallRhoVMax')!;
     expect(max.ok).toBe(false);
     expect(heavy.status).toBe('fail');
+    expect(() => makeWallRow(EC2_SET)(wall(500, 0), wctx, { ...mesh, boundary: { count: 60, diameter: 25 } }, f)).toThrow('wall.boundaryOverlap');
   });
 });

@@ -3,7 +3,7 @@ import { cageLegs, dropRect } from './footing-punching';
 import type { FootingPlan } from './footing-mechanics';
 import { footingDetail, type FootingDetail, type FootingLayerBars } from './footing-detail';
 import { meshSpan } from './footing-mesh';
-import { extraPositions } from './footing-group';
+import { extraPositions, topLayerZ } from './footing-group';
 import type { FootingMesh, FootingRow, GroupExtra } from './footing-types';
 import type { DowelRow } from './footing-dowels';
 
@@ -23,6 +23,8 @@ export interface GroupDrop { key: string; name: string; rect: { x0: number; x1: 
 
 export interface GroupDetail { layers: GroupLayerBars[]; dowels: GroupDowels[]; cages: GroupCage[]; drops: GroupDrop[] }
 
+export const groupLayers = (det: Pick<GroupDetail, 'layers' | 'drops'>): GroupLayerBars[] => [...det.layers, ...det.drops.flatMap((d) => d.layers)];
+
 type Row = Pick<FootingRow, 'adopted' | 'cover' | 'layers' | 'demand' | 'group' | 'h'>;
 
 /**
@@ -35,12 +37,10 @@ export function groupDetail(r: Row, R: BendRules): GroupDetail {
   const a = r.adopted, c = r.cover;
   const lowerDia = (r.layers.lower === 'x' ? a.x.dia : a.y.dia) / 1000;
   const tx = a.tops?.x, ty = a.tops?.y;
-  const topLower = a.B >= a.L ? 'x' : 'y';
-  const topLowerDia = ((topLower === 'x' ? tx : ty)?.dia ?? 0) / 1000;
   const zOf = (dir: 'x' | 'y', face: 'bottom' | 'top', dia: number) => {
     const db = dia / 1000;
     if (face === 'bottom') return c + (r.layers.lower === dir ? db / 2 : lowerDia + db / 2);
-    return a.h - c - (topLower === dir || !topLowerDia ? db / 2 : topLowerDia + db / 2);
+    return topLayerZ(a, c, dir, dia);
   };
   const shapeOf = (dir: 'x' | 'y', face: 'bottom' | 'top', dia: number) => {
     const len = (dir === 'x' ? a.B : a.L) - 2 * c;
@@ -59,8 +59,7 @@ export function groupDetail(r: Row, R: BendRules): GroupDetail {
   (a.extra ?? []).forEach((e: GroupExtra, i) => {
     if (!(e.mesh.dia > 0)) return;
     const { len, shape } = shapeOf(e.dir, e.face, e.mesh.dia);
-    const span = (e.dir === 'x' ? a.L : a.B) / 2 - c - e.mesh.dia / 2000;
-    const positions = extraPositions(e).filter((p) => Math.abs(p) <= span + 1e-9);
+    const positions = extraPositions(e, a, c);
     layers.push({ dir: e.dir, dia: e.mesh.dia, z: zOf(e.dir, e.face, e.mesh.dia), from: -len / 2, to: len / 2, hooked: true, ends: [true, true], shape, face: e.face, set: `extra${i}`, positions, inBand: 0 });
   });
   const dowels: GroupDowels[] = [];

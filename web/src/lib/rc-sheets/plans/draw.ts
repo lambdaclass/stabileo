@@ -85,4 +85,7 @@ export function breakLine(x: number, y0: number, y1: number, s: number): Primiti
 }
 
 /** Centimetres, as the dimensions of a reinforcement drawing read. */
-export const cm = (fmt: Fmt, m: number): string => fmt(m * 100, 0);
+export const cm = (fmt: Fmt, m: number): string => {
+  const mm = Math.round(m * 1000);
+  return fmt(mm / 10, mm % 10 === 0 ? 0 : 1);
+};

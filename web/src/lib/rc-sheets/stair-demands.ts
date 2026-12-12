@@ -90,7 +90,8 @@ export function stairDemands(m: StairModelInput): StairDemand[] {
     const declared = new Set(g.map((id) => m.declaredSteps?.get(id)));
     const stated = declared.size === 1 ? [...declared][0] : undefined;
     const steps = stated && stated >= 2 ? Math.round(stated) : Math.max(2, Math.round(f.rise / PRESUMED_RISER)), riser = f.rise / steps, tread = f.run / (steps - 1);
-    const waist = Math.min(...g.map((id) => m.quads.get(id)!.thickness));
+    const flight = distinctThicknesses(g.map((id) => m.quads.get(id)!.thickness)), landings = distinctThicknesses([...lb.thicknesses, ...lt.thicknesses]);
+    const waist = Math.min(...flight);
     const spec: StairDesignSpec = {
       riser, tread, steps, waist, width: f.width,
       landingBottom: lb.length, landingTop: lt.length, ...(lb.thickness ?? lt.thickness ? { landingThickness: (lb.thickness ?? lt.thickness)! } : {}),
@@ -100,11 +101,14 @@ export function stairDemands(m: StairModelInput): StairDemand[] {
     out.push({
       key: `stair:q${g[0]}`, name: `E${m.entries.length + k}`, ...(m.levelAt ? { level: m.levelAt(f.z) } : {}), source: 'model', spec,
       place: { x: f.x, y: f.y, z: f.z, dir: f.dir }, quads: g,
+      ...(flight.length > 1 || landings.length > 1 ? { mixedThicknesses: { flight, landings } } : {}),
       presumed: [...(stated && stated >= 2 ? [] : ['rcSheets.stair.presumedRiser']), 'rcSheets.stair.presumedEnds', 'rcSheets.stair.presumedLoads'],
     });
   }
   return out;
 }
+
+const distinctThicknesses = (ts: readonly number[]) => [...new Set(ts.map((t) => Math.round(t * 1e4) / 1e4))].sort((a, b) => a - b);
 
 const specOf = (e: StairEntry): StairDesignSpec => ({
   riser: e.riser, tread: e.tread, steps: e.steps, waist: e.waist, width: e.width, landingBottom: e.landingBottom, landingTop: e.landingTop,
@@ -142,11 +146,11 @@ function bearingLines(m: StairModelInput, normals: ReadonlyMap<number, { x: numb
 }
 
 /**
- * The level shells at height `z` that the flight's foot (side −1) or head (+1) meets, read within its
- * width: how far they reach from it, m, and their thickness. A landing ends at the first wall or beam
+ * The level shells at height `z` that the flight's foot (side −1) or head (+1) meets across its width,
+ * each joined to the flight or to the one before it: how far they reach from it, m, and their thickness. A landing ends at the first wall or beam
  * that crosses the flight's width at its level: past it is the floor it bears on, not the landing.
  */
-function landingLength(m: StairModelInput, level: readonly number[], f: FlightPlace, z: number, side: -1 | 1, bearings: ReadonlyArray<readonly [P, P]>): { length: number; thickness?: number } {
+function landingLength(m: StairModelInput, level: readonly number[], f: FlightPlace, z: number, side: -1 | 1, bearings: ReadonlyArray<readonly [P, P]>): { length: number; thickness?: number; thicknesses: number[] } {
   const across = { x: -f.dir.y, y: f.dir.x };
   const sOf = (p: P) => p.x * f.dir.x + p.y * f.dir.y, wOf = (p: P) => p.x * across.x + p.y * across.y;
   const edge = side < 0 ? f.s0 : f.s1;
@@ -159,15 +163,19 @@ function landingLength(m: StairModelInput, level: readonly number[], f: FlightPl
     if (hi > lo) { const k = Math.max(0, Math.round(((da + db) / 2) * 100)); covered.set(k, (covered.get(k) ?? 0) + hi - lo); }
   }
   const stop = Math.min(Infinity, ...[...covered].filter(([, c]) => c >= 0.5 * (f.w1 - f.w0)).map(([k]) => k / 100));
-  let reach = 0, thickness: number | undefined;
-  for (const id of level) {
+  const joined = level.flatMap((id) => {
     const q = m.quads.get(id)!, ps = q.nodes.map((n) => pt(m, n)).filter((p): p is P => !!p);
-    if (!ps.length || Math.abs(ps[0]!.z - z) > TOL) continue;
-    const inside = ps.every((p) => wOf(p) >= f.w0 - TOL && wOf(p) <= f.w1 + TOL && side * (sOf(p) - edge) >= -TOL);
-    if (!inside) continue;
-    const d = ps.map((p) => side * (sOf(p) - edge)), far = Math.min(stop, Math.max(...d));
-    if (Math.min(...d) >= stop - TOL) continue;
-    if (far > reach) { reach = far; thickness = q.thickness; }
+    if (!ps.length || Math.abs(ps[0]!.z - z) > TOL) return [];
+    const w = ps.map(wOf), d = ps.map((p) => side * (sOf(p) - edge));
+    if (Math.min(...d) < -TOL || Math.min(...w) >= f.w1 - TOL || Math.max(...w) <= f.w0 + TOL) return [];
+    return [{ thickness: q.thickness, from: Math.min(...d), to: Math.min(stop, Math.max(...d)) }];
+  }).filter((c) => c.from < stop - TOL).sort((a, b) => a.from - b.from);
+  let reach = 0, thickness: number | undefined;
+  const thicknesses: number[] = [];
+  for (const c of joined) {
+    if (c.from > reach + TOL) break;
+    thicknesses.push(c.thickness);
+    if (c.to > reach) { reach = c.to; thickness = c.thickness; }
   }
-  return { length: Math.round(Math.min(reach, LANDING_MAX) * 1000) / 1000, ...(thickness !== undefined ? { thickness } : {}) };
+  return { length: Math.round(Math.min(reach, LANDING_MAX) * 1000) / 1000, ...(thickness !== undefined ? { thickness } : {}), thicknesses };
 }

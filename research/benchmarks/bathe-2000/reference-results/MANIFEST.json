@@ -1,0 +1,7 @@
+{
+  "what": "The definition of the clamped hyperboloid problem of engine/tests/benchmarks/bathe_2000.json and the expected asymptotic behaviour (membrane-dominated, error of order 2 for four-node elements); the numerical reference of each thickness is the native test's Richardson extrapolation, recorded in VALIDATION.json. Written by ../reference.py. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "problem.json": "5ddd43c251955a28c3d4206f3bf7d8b3fe72693139b21a16453cb0c59c3f6037"
+  }
+}

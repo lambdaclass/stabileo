@@ -102,7 +102,7 @@ describe('pier forces and section', () => {
     const row = { family: 'wall', key: 'w1', name: 'W1', length: 3, height: 3, thickness: 0.2, cover: 0.025, hLap: 0.4, adopted } as unknown as WallRow;
     const plain = wallDetail(row, 'aci318-19');
     const outline = [{ x: -0.2, y: -0.1 }, { x: 0.2, y: -0.1 }, { x: 0.2, y: 0.3 }, { x: -0.2, y: 0.3 }];
-    const inPier = wallDetail({ ...row, pier: { key: 'p', name: 'W1 + C1', ratio: 0.5, ok: true, combo: 'U', columns: [{ key: 'c', name: 'C1', host: true, outline, bars: [], tieDia: 8, tieSpacing: 0.2, label: '' }] } }, 'aci318-19');
+    const inPier = wallDetail({ ...row, pier: { key: 'p', name: 'W1 + C1', ratio: 0.5, ok: true, combo: 'U', columns: [{ key: 'c', name: 'C1', host: true, outline, bars: [], tieDia: 8, tieSpacing: 0.2, label: '' }], shared: 0 } }, 'aci318-19');
     expect(inPier.verticals.length).toBe(plain.verticals.filter((v) => v.x > 0.2).length);
     expect(inPier.columns).toHaveLength(1);
   });

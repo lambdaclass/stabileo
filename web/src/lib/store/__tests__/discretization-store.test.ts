@@ -4,6 +4,10 @@
  * from zero to at least twice the threshold.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { unifiedPlates } from '../../features';
+import { backgroundChecks } from '../background-checks';
+
+backgroundChecks.set(true);
 
 const estimate = {
   certified: false, method: 'zz-spr', relativeError: 0.08, errorNorm: 1, solutionNorm: 12, threshold: 0.05,
@@ -41,7 +45,7 @@ describe('discretization store', () => {
     expect(s.estimate.certified).toBe(false);
     // The curved quad (sent to the engine as a curved shell) is painted on its quad mesh.
     expect([...discretizationStore.elementMap()]).toEqual([['q3', 14], ['p4', 2], ['q5', 3]]);
-    expect(discretizationStore.mapRange()).toEqual({ min: 0, max: 14 });
+    expect(discretizationStore.mapRange()).toEqual(unifiedPlates() ? { min: 0, max: 14, clipped: false } : { min: 0, max: 14 });
   });
 
   it('leaves models without shells, and 2D solves, alone', async () => {

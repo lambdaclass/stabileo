@@ -34,11 +34,16 @@ describe('column ties along the storey', () => {
     const l = columnTieLayout(row({ s: 0.1, dia: 20, seismic: { lo: 0.5, so: 0.1 }, lap: 0.8 }), 'aci318-19');
     expect(l.lap!.from).toBeCloseTo(1.1, 9);
     expect(l.lap!.to).toBeCloseTo(1.9, 9);
-    for (const [a, b] of [[0, 0.5], [2.5, 3.6], [1.1, 1.9]] as const) expect(Math.max(...gaps(within(l.ties, a, b)))).toBeLessThanOrEqual(0.1 + 1e-9);
+    for (const [a, b] of [[0, 0.5], [2.5, 3.6], [1.1, 1.9]] as const) {
+      const placed = within(l.ties, a, b);
+      expect(placed.length).toBeGreaterThan(1);
+      expect(placed[0]! - a).toBeLessThanOrEqual(0.05 + 1e-9);
+      expect(b - placed.at(-1)!).toBeLessThanOrEqual(0.05 + 1e-9);
+      expect(Math.max(...gaps(placed))).toBeLessThanOrEqual(0.1 + 1e-9);
+    }
     const mid = gaps(within(l.ties, 0.55, 1.05));
     expect(Math.max(...mid)).toBeCloseTo(0.1, 9);
-    // 6·db of a Ø20 rounds to so itself: the ends are no denser than the middle, and are not dimensioned apart.
-    expect(tieSegments(l).map((z) => z.kind)).toEqual(['middle', 'lap', 'middle', 'joint']);
+    expect(tieSegments(l).map((z) => z.kind)).toEqual(['end', 'middle', 'lap', 'middle', 'end', 'joint']);
     expect(l.notes).toEqual(['rcSheets.elev.n.ruleHolds']);
     const wide = tieSegments(columnTieLayout(row({ s: 0.075, dia: 20, seismic: { lo: 0.5, so: 0.075 }, lap: 0.8 }), 'aci318-19'));
     expect(wide.map((z) => z.kind)).toEqual(['end', 'middle', 'lap', 'middle', 'end', 'joint']);
@@ -87,7 +92,7 @@ describe('column ties along the storey', () => {
     const seg = tieSegments(columnTieLayout(row({ s: 0.175, tieMax: 0.6 * 0.32, shear: 0.875 }), 'en1992-1-1'));
     expect(seg.find((z) => z.kind === 'middle')!.spacing).toBeCloseTo(0.2, 9);
     const held = columnTieLayout(row({ s: 0.175, tieMax: 0.6 * 0.32, shear: 0.99 }), 'en1992-1-1');
-    expect(tieSegments(held).map((z) => z.kind)).toEqual(['middle', 'joint']);
+    expect(tieSegments(held).map((z) => z.kind)).toEqual(['end', 'middle', 'end', 'joint']);
     expect(held.notes).toContain('rcSheets.elev.n.shearHolds');
   });
 
@@ -104,7 +109,47 @@ describe('the end zone the project asks for', () => {
     expect(columnEndZone(0.25, 0.25, 2.4, 0.15)).toEqual({ endLength: 0.45, endSpacing: 0.075 });
   });
 
+  it.each([[2.998, 0.5], [3, 0.5], [3.002, 0.501]])('covers the full confinement length in the sheet at %s', (clear, length) => {
+    expect(columnEndZone(0.3, 0.3, clear, 0.25).endLength).toBe(length);
+  });
+
+  it.each([0.04996, 0.05, 0.05004])('preserves a controlling spacing of %s in the sheet', spacing => {
+    expect(columnEndZone(0.3, 0.3, 3, spacing).endSpacing).toBe(Math.min(0.05, spacing));
+  });
+
+  it('keeps the adopted sheet spacing when the project floor would open the end ties', () => {
+    const floor = 0.05;
+    for (const spacing of [floor / 2, floor, floor * 1.5]) {
+      expect(columnEndZone(0.4, 0.4, 3, spacing, floor).endSpacing).toBe(Math.min(floor, spacing));
+    }
+  });
+
   it('never tightens below 50 mm', () => {
     expect(columnEndZone(0.4, 0.4, 3, 0.075).endSpacing).toBe(0.05);
   });
+});
+
+it.each(['aci318-19', 'cirsoc201-2025', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'] as const)('known wrong result: #2670 distributes residual space and closes both sides of the joint under %s', code => {
+  const r = row({ s: 0.2, joint: 0.6, tieMax: 0.2 });
+  r.demand.lu = 3.001;
+  const l = columnTieLayout(r, code);
+  const spans = tieSegments(l);
+  for (const z of spans) {
+    const ys = within(l.ties, z.from, z.to);
+    expect(ys.length).toBeGreaterThan(1);
+    expect(ys[0]! - z.from).toBeLessThanOrEqual(z.spacing / 2 + 1e-9);
+    expect(z.to - ys.at(-1)!).toBeLessThanOrEqual(z.spacing / 2 + 1e-9);
+    const g = gaps(ys);
+    expect(Math.max(...g)).toBeLessThanOrEqual(z.spacing + 1e-9);
+    expect(Math.min(...g)).toBeGreaterThan(z.spacing / 2);
+  }
+});
+
+it('known wrong result: #2670 retains the confinement and clause at equally spaced end and middle zones', () => {
+  const l = columnTieLayout(row({ s: 0.1, dia: 20, seismic: { lo: 0.5, so: 0.1 } }), 'aci318-19');
+  const seg = tieSegments(l);
+  expect(seg.map(z => [z.kind, !!z.confined, z.clause])).toEqual([
+    ['end', true, '§18.7.5.1, §18.7.5.3'], ['middle', false, '§18.7.5.5'],
+    ['end', true, '§18.7.5.1, §18.7.5.3'], ['joint', true, '§18.8.3.1'],
+  ]);
 });

@@ -24,18 +24,21 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
     const mu = Math.max(0, d.m[face].value);
     return { mu, as: mu > 1e-6 ? designFlexure({ b: 1, h: d.h }, t, mu, 0, depth, d.h - depth).as : 0 };
   };
-  const reqOf = (face: SlabFace, outerDia: number, innerDia: number): Omit<SlabFaceResult, 'phiMn' | 'ok'> => {
+  const mainOf = (face: SlabFace): SlabFace => (face.startsWith('bottom') ? (mainIsX ? 'bottomX' : 'bottomY') : (mainIsX ? 'topX' : 'topY'));
+  const reqOf = (face: SlabFace, outerDia: number, innerDia: number, providedMain = 0): Omit<SlabFaceResult, 'phiMn' | 'ok'> => {
     const depth = depthOf(face, outerDia, innerDia);
     const { mu, as } = strength(face, depth);
-    const needsSteel = face.startsWith('bottom') || mu > 1e-6;
+    const distribution = oneWay && !isMain(face);
+    const main = mainOf(face);
+    const mainCarries = distribution && (main.startsWith('bottom') || Math.max(0, d.m[main].value) > 1e-6 || providedMain > 1e-9);
+    const needsSteel = face.startsWith('bottom') || mu > 1e-6 || mainCarries;
     let asMin = 0;
     if (needsSteel) {
       if (!oneWay) asMin = mins.each * d.h * 1e4;
       else if (isMain(face)) asMin = mins.main * d.h * 1e4;
       else {
-        const main: SlabFace = face.startsWith('bottom') ? (mainIsX ? 'bottomX' : 'bottomY') : (mainIsX ? 'topX' : 'topY');
         const mainReq = Math.max(strength(main, depthOf(main, outerDia, innerDia)).as, mins.main * d.h * 1e4);
-        asMin = mins.dist * mainReq;
+        asMin = mins.dist * Math.max(mainReq, providedMain);
       }
     }
     return { mu, d: depth, asStrength: as, asMin, asReq: Math.max(as, asMin), sMax: sMaxOf(face) };
@@ -45,11 +48,15 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
   const sumMin = oneWay ? 0 : mins.sum * d.h * 1e4;
   const shortBottom: SlabFace = mainIsX ? 'bottomX' : 'bottomY';
   const proposeWith = (dia: (f: SlabFace) => number): SlabAdopted => {
-    const pre = Object.fromEntries(SLAB_FACES.map((f) => [f, reqOf(f, dia(f.startsWith('bottom') ? 'bottomX' : 'topX'), dia(f.startsWith('bottom') ? 'bottomY' : 'topY'))])) as Record<SlabFace, ReturnType<typeof reqOf>>;
+    const reqAt = (f: SlabFace, providedMain = 0) => reqOf(f, dia(f.startsWith('bottom') ? 'bottomX' : 'topX'), dia(f.startsWith('bottom') ? 'bottomY' : 'topY'), providedMain);
+    const pre = Object.fromEntries(SLAB_FACES.map((f) => [f, reqAt(f)])) as Record<SlabFace, ReturnType<typeof reqOf>>;
     const shortfall = Math.max(0, sumMin - pre.bottomX.asReq - pre.bottomY.asReq);
     const target = (f: SlabFace) => pre[f].asReq + (f === shortBottom ? shortfall : 0);
     const meshFor = (f: SlabFace): MeshBars => (target(f) > 0 ? proposeMesh(target(f), pre[f].sMax, c.diameters) : { dia: 0, spacing: 0 });
-    return withBase({ bottomX: meshFor('bottomX'), bottomY: meshFor('bottomY'), topX: meshFor('topX'), topY: meshFor('topY') }, c.base);
+    const out = withBase({ bottomX: meshFor('bottomX'), bottomY: meshFor('bottomY'), topX: meshFor('topX'), topY: meshFor('topY') }, c.base);
+    if (!oneWay) return out;
+    for (const f of SLAB_FACES.filter((x) => !isMain(x))) pre[f] = reqAt(f, meshArea(out[mainOf(f)]));
+    return withBase({ ...out, ...Object.fromEntries(SLAB_FACES.filter((x) => !isMain(x)).map((x) => [x, meshFor(x)])) }, c.base);
   };
   let proposed = proposeWith(() => guessDia);
   for (let k = 0; k < 6; k++) {
@@ -63,7 +70,7 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
   const faces = {} as Record<SlabFace, SlabFaceResult>;
   for (const f of SLAB_FACES) {
     const side = f.startsWith('bottom') ? 'bottom' : 'top';
-    const r = reqOf(f, a[`${side}X` as SlabFace].dia || guessDia, a[`${side}Y` as SlabFace].dia || guessDia);
+    const r = reqOf(f, a[`${side}X` as SlabFace].dia || guessDia, a[`${side}Y` as SlabFace].dia || guessDia, meshArea(a[mainOf(f)]));
     const as = meshArea(a[f]);
     const phiMn = as > 0 ? stripCapacity({ b: 1, h: d.h, layers: [{ depth: r.d, area: as * 1e-4 }] }, t, 0) : 0;
     const spacingOk = a[f].dia === 0 || a[f].spacing <= r.sMax + 1e-6;

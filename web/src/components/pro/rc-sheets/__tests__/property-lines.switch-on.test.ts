@@ -31,3 +31,16 @@ it('draws a core\'s outline where its footing stands, not a dot', () => {
   expect(html).toContain('data-testid="rc-property-pier"');
   expect((html.match(/<polygon/g) ?? []).length).toBe(1);
 });
+
+it('known wrong result: #2670 the footing plan places every core vertex relative to its own support and the adjacent column', () => {
+  const outline = [[-0.1, -0.1], [2.6, -0.1], [2.6, 0.1], [0.1, 0.1], [0.1, 2.6], [-0.1, 2.6]] as const;
+  const core = { key: 'footing:p1', name: 'M1', demand: { at: { x: 1.25, y: 1.25, z: 0 }, pier: { outline: outline.map(([x,y]) => ({ x, y })) } } } as never;
+  const html = render(RcPropertyLines, { props: { rows: [core, row('C6', 6, 5)] } }).body;
+  const adjacent = html.match(/<g class="dot[^"]*" transform="translate\(([^ ]+) ([^)]+)\)"/)!;
+  const side = html.match(/<line[^>]*data-testid="rc-property-line-minY"[^>]*>/)![0];
+  const x0 = Number(side.match(/\bx1="([^"]+)"/)![1]);
+  const dx = Number(adjacent[1]), dy = Number(adjacent[2]), k = (dx - x0) / (6 - 1.25);
+  expect(k).toBeGreaterThan(0);
+  const pts = html.match(/<polygon[^>]*points="([^"]+)"[^>]*data-testid="rc-property-pier"/)![1];
+  expect(pts).toBe(outline.map(([x, y]) => [(dx + k * (x - 6)).toFixed(1), (dy - k * (y - 5)).toFixed(1)].join(',')).join(' '));
+});

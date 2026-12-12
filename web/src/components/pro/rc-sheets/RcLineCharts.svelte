@@ -49,17 +49,17 @@
     <text x={left - 6} y={yM - ENV_M / 2 + 10} class="small end">Mu⁻</text>
     <text x={left - 6} y={yM + ENV_M / 2 - 2} class="small end">Mu⁺</text>
     <text x={right + 4} y={yM - ENV_M / 2 + 10} class="small start">φMn</text>
-    <line x1={X(0)} y1={yV} x2={X(line.length)} y2={yV} class="envaxis" />
+    <line x1={X(0)} y1={yV} x2={X(line.length)} y2={yV} class="envaxis" data-testid="rc-env-v-axis" />
     <path d={vuPos} class="vu" />
     <path d={vuNeg} class="vu" />
     <path d={phiVPos.inside + ' ' + phiVNeg.inside} class="phiv" data-testid="rc-env-phivn" />
-    <path d={phiVPos.outside + ' ' + phiVNeg.outside} class="phiv off" />
+    <path d={phiVPos.outside + ' ' + phiVNeg.outside} class="phiv off" data-testid="rc-env-phivn-out" />
     <text x={left - 6} y={yV - ENV_V / 2 + 10} class="small end">Vu</text>
     <text x={right + 4} y={yV - ENV_V / 2 + 10} class="small start">±φVn</text>
     <text x={right + 4} y={yM + 4} class="small start" data-testid="rc-env-mu-scale">{fmt(muTop, 0)} kN·m</text>
-    <text x={right + 4} y={yV - 2} class="small start" data-testid="rc-env-vu-scale">{fmt(vuTop, 0)} kN</text>
+    <text x={right + 4} y={yV - 2} class="small start" data-testid="rc-env-vu-scale" data-value={vuTop}>{fmt(vuTop, 0)} kN</text>
     {#if phiMTop > mMax}<text x={right + 4} y={yM + ENV_M / 2 - 2} class="small start" data-testid="rc-env-phimn-off">↧ {fmt(phiMTop, 0)} kN·m</text>{/if}
-    {#if phiVTop > vMax}<text x={right + 4} y={yV - ENV_V / 2 + 22} class="small start" data-testid="rc-env-phivn-off">↥ {fmt(phiVTop, 0)} kN</text>{/if}
+    {#if phiVTop > vMax}<text x={right + 4} y={yV - ENV_V / 2 + 22} class="small start" data-testid="rc-env-phivn-off" data-value={phiVTop}>↥ {fmt(phiVTop, 0)} kN</text>{/if}
   </g>
 {:else if steel}
   <g data-testid="rc-line-steel">
@@ -90,10 +90,10 @@
   .small.end { text-anchor: end; }
   .envaxis { stroke: var(--st-text-3); stroke-width: 0.7; }
   .mu { stroke: none; }
-  .mu.pos { fill: rgba(78, 205, 196, 0.22); }
-  .mu.neg { fill: rgba(232, 93, 74, 0.22); }
+  .mu.pos { fill: color-mix(in srgb, var(--st-rc-c1) 22%, transparent); }
+  .mu.neg { fill: color-mix(in srgb, var(--st-rc-neg) 22%, transparent); }
   .phim, .phiv { fill: none; stroke: var(--st-text); stroke-width: 1.3; stroke-dasharray: 5 3; }
-  .vu { fill: rgba(224, 160, 60, 0.25); stroke: none; }
+  .vu { fill: color-mix(in srgb, var(--st-rc-c3) 25%, transparent); stroke: none; }
   .phim.off, .phiv.off { opacity: 0.35; stroke-dasharray: 1 4; }
   .prov { fill: none; stroke: var(--st-ok); stroke-width: 1.6; }
   .req { fill: none; stroke: var(--st-danger); stroke-width: 1.4; }

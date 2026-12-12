@@ -40,6 +40,7 @@
     if (row.family !== 'beam') return;
     const a: BeamAdopted = JSON.parse(JSON.stringify(row.adopted));
     const list = a[face];
+    if (i > 0 && !list[i]?.count && patch.count === undefined) return;
     while (list.length <= i) list.push({ count: 0, dia: list[0]?.dia ?? 16 });
     list[i] = { ...list[i]!, ...patch };
     a[face] = list.filter((g, k) => k === 0 || g.count > 0);
@@ -72,7 +73,7 @@
           <label>
             <span>{t(i === 0 ? 'rcSheets.ed.layer1' : 'rcSheets.ed.layer2')}</span>
             <input type="number" min="0" max="20" step="1" value={g.count} aria-label={t('rcSheets.ed.count')} onchange={(e) => beamGroup(face, i, { count: num(e) })} />
-            <select value={g.dia} aria-label={t('rcSheets.ed.dia')} onchange={(e) => beamGroup(face, i, { dia: num(e) })}>
+            <select value={g.dia} disabled={i > 0 && !g.count} aria-label={t('rcSheets.ed.dia')} onchange={(e) => beamGroup(face, i, { dia: num(e) })}>
               {#each LONG as d (d)}<option value={d}>Ø{d}</option>{/each}
             </select>
           </label>

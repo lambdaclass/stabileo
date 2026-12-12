@@ -30,7 +30,7 @@ interface ReversibleModel {
   nodes: Map<number, { x: number; y: number; z?: number }>;
   elements: Map<number, Element>;
   sections: Map<number, { rotation?: number }>;
-  loads: Load[];
+  loads: readonly Load[];
 }
 
 export function reverseElementInModel(model: ReversibleModel, id: number, is3D = false): boolean {
@@ -63,6 +63,10 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
   if (el.tensionConnection) {
     const tc = el.tensionConnection;
     next.tensionConnection = { ...(tc.j ? { i: tc.j } : {}), ...(tc.i ? { j: tc.i } : {}) };
+  }
+  if (el.bracing) {
+    const turn = (h: typeof el.bracing.top) => (Array.isArray(h) ? h.map((x) => Math.round((L - x) * 1e9) / 1e9).sort((a, b) => a - b) : h);
+    next.bracing = { ...el.bracing, ...(el.bracing.top !== undefined ? { top: turn(el.bracing.top) } : {}), ...(el.bracing.bottom !== undefined ? { bottom: turn(el.bracing.bottom) } : {}) };
   }
   // The solver rotates by rollAngle + section.rotation. Compensate on this
   // member so reversing it does not rotate every member sharing the section.

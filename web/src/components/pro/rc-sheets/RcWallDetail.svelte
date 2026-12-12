@@ -2,7 +2,7 @@
   /** A wall's bars in elevation and in a horizontal cut, as `rc-sheets/wall-detail.ts` lays them out, each kind switched on and off on its own. */
   import { t, tp, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
-  import { columnTag, firstLevel, wallDetail, wallLevels } from '../../../lib/rc-sheets/wall-detail';
+  import { columnTag, firstLevel, wallDetail, wallLevels, wallUBarX } from '../../../lib/rc-sheets/wall-detail';
   import type { WallRow } from '../../../lib/rc-sheets/wall-row';
   import type { SheetCode } from '../../../lib/rc-sheets/types';
 
@@ -29,12 +29,12 @@
   const x0 = $derived(Math.min(0, ...ext.map((p) => p.x))), x1 = $derived(Math.max(d.length, ...ext.map((p) => p.x)));
   const y0 = $derived(Math.min(0, ...ext.map((p) => p.y))), y1 = $derived(Math.max(d.thickness, ...ext.map((p) => p.y)));
   const overview = $derived<View>({ id: 'all', k: (PW - 2 * PAD2) / Math.max(x1 - x0, 0.1), wx0: x0, wx1: x1, clip: false });
-  const uLeg = $derived(Math.min(d.ends.lap, d.length / 2));
+  const uX = (end: number, along: number) => wallUBarX(d, end, along);
   const details = $derived.by<View[]>(() => {
     if (d.thickness * overview.k >= MIN_T_PX) return [];
     const spans = d.columns.length
       ? d.columns.map((c) => [Math.min(...c.outline.map((p) => p.x)), Math.max(...c.outline.map((p) => p.x))] as const)
-      : [[0, Math.max(d.boundary?.length ?? 0, uLeg, d.cover)] as const];
+      : [[0, Math.max(d.boundary?.length ?? 0, uX(0, d.ends.lap), d.cover)] as const];
     return spans.map(([a, b], i) => {
       const wx0 = Math.max(x0, a - 0.3), wx1 = Math.min(x1, b + 0.3);
       return { id: `d${i}`, k: Math.min((PW - 2 * PAD2) / Math.max(wx1 - wx0, 0.1), DETAIL_H / Math.max(y1 - y0, 0.05)), wx0, wx1, clip: true };
@@ -49,8 +49,8 @@
   const ubar = (v: View, end: 0 | 1) => {
     if (d.horizontals.y.length < 2) return '';
     const [ya, yb] = [Y(v, d.horizontals.y[0]!), Y(v, d.horizontals.y[1]!)];
-    const xe = end === 0 ? X(v, d.cover + d.horizontals.dia / 2000) : X(v, d.length - d.cover - d.horizontals.dia / 2000);
-    const xl = end === 0 ? X(v, uLeg) : X(v, d.length - uLeg);
+    const xe = X(v, uX(end, 0));
+    const xl = X(v, uX(end, d.ends.lap));
     const r = Math.min(6, (yb - ya) / 2);
     const dir = end === 0 ? 1 : -1;
     return `M ${xl} ${ya} L ${xe + dir * r} ${ya} Q ${xe} ${ya} ${xe} ${ya + r} L ${xe} ${yb - r} Q ${xe} ${yb} ${xe + dir * r} ${yb} L ${xl} ${yb}`;
@@ -98,8 +98,9 @@
     {#if on.ends && d.ends.kind === 'ubar'}
       <g class="u" data-testid="rc-wall-elev-ends">
         {#each hLevels as y, i (i)}
-          <line x1={EX(d.cover)} y1={EY(y) - 2} x2={EX(d.cover + uLeg)} y2={EY(y) - 2} />
-          <line x1={EX(d.length - d.cover)} y1={EY(y) - 2} x2={EX(d.length - d.cover - uLeg)} y2={EY(y) - 2} />
+          {#each [0, 1] as end (end)}
+            <line x1={EX(uX(end, 0))} y1={EY(y) - 2} x2={EX(uX(end, d.ends.lap))} y2={EY(y) - 2} />
+          {/each}
         {/each}
       </g>
     {/if}
@@ -137,9 +138,7 @@
             {#if d.ends.kind === 'ubar'}
               <path d={ubar(v, 0)} /><path d={ubar(v, 1)} />
             {:else}
-              {@const y = Y(v, d.horizontals.y[0]!)}
-              <path d="M {X(v, 0.15)} {y} L {X(v, d.cover)} {y} L {X(v, d.cover)} {y - 8}" />
-              <path d="M {X(v, d.length - 0.15)} {y} L {X(v, d.length - d.cover)} {y} L {X(v, d.length - d.cover)} {y - 8}" />
+              {#each d.horizontals.y as y, i (i)}<circle cx={X(v, d.cover)} cy={Y(v, y)} r="2" data-testid="rc-wall-plan-hook" /><circle cx={X(v, d.length - d.cover)} cy={Y(v, y)} r="2" data-testid="rc-wall-plan-hook" />{/each}
             {/if}
           </g>
         {/if}
@@ -197,19 +196,19 @@
   .tg { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .tg.off { opacity: 0.5; cursor: default; }
   .sw { width: 14px; height: 0; border-top: 2px solid var(--c); display: inline-block; }
-  .tg-v, .v { --c: #4ecdc4; }
-  .tg-h, .h { --c: #5b8def; }
-  .tg-u, .u { --c: #e0a03c; }
-  .tg-t, .t, .x { --c: #d9607a; }
+  .tg-v, .v { --c: var(--st-rc-c1); }
+  .tg-h, .h { --c: var(--st-rc-c2); }
+  .tg-u, .u { --c: var(--st-rc-c3); }
+  .tg-t, .t, .x { --c: var(--st-rc-c4); }
   .conc { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: var(--st-text-3); stroke-width: 1; }
-  .zone { fill: rgba(217, 96, 122, 0.08); stroke: none; }
-  .col { fill: rgba(91, 141, 239, 0.1); stroke: var(--st-text-2); stroke-width: 1; stroke-dasharray: 3 2; }
+  .zone { fill: color-mix(in srgb, var(--st-rc-c4) 8%, transparent); stroke: none; }
+  .col { fill: color-mix(in srgb, var(--st-rc-c2) 10%, transparent); stroke: var(--st-text-2); stroke-width: 1; stroke-dasharray: 3 2; }
   .v line { stroke: var(--c); stroke-width: 1; opacity: 0.8; }
   .v line.bnd { stroke-width: 2.2; opacity: 1; }
   .v circle { fill: var(--c); }
   .v circle.bnd { fill: var(--st-text); }
   .h line { stroke: var(--c); stroke-width: 1; }
-  .dw { --c: #e8705f; }
+  .dw { --c: var(--st-rc-dw); }
   .dw line { stroke: var(--c); stroke-width: 1.2; }
   .u line, .u path { stroke: var(--c); stroke-width: 1.6; fill: none; }
   .t line, .t rect, .x line { stroke: var(--c); stroke-width: 1.2; fill: none; }

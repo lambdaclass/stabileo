@@ -58,7 +58,7 @@ const savedProject = (id: string, name: string, revision = 1) => ({
 async function boot(
   page: Page,
   opts: {
-    termsCurrent?: boolean; usageOff?: boolean; signedIn?: boolean; saveRequiresAccount?: boolean; googleLogin?: boolean; exchangeFails?: boolean;
+    termsCurrent?: boolean; usageOff?: boolean; signedIn?: boolean; saveRequiresAccount?: boolean; editorRequiresAccount?: boolean; googleLogin?: boolean; exchangeFails?: boolean;
     saved?: ReturnType<typeof savedProject>[]; maxProjects?: number; knownToGoogle?: boolean; path?: string;
   } = {},
 ): Promise<Backend> {
@@ -74,7 +74,7 @@ async function boot(
     try {
       if (sessionStorage.getItem('booted')) return;
       sessionStorage.setItem('booted', '1');
-      localStorage.clear();
+      localStorage.clear(); localStorage.setItem('stabileo-start-card', 'off'); localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
       localStorage.setItem('stabileo-lang', 'es');
       localStorage.setItem('stabileo-lang-manual', '1');
       localStorage.setItem('stabileo-feature-accounts', '1');
@@ -90,7 +90,7 @@ async function boot(
     route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
 
   await page.route('**/api/v1/auth/config', (r) =>
-    json(r, 200, { user_login_enabled: true, terms_version: TERMS_VERSION, usage_telemetry_enabled: true, cloud_projects_enabled: true, save_requires_account: opts.saveRequiresAccount === true, google_login: opts.googleLogin !== false }),
+    json(r, 200, { user_login_enabled: true, terms_version: TERMS_VERSION, usage_telemetry_enabled: true, cloud_projects_enabled: true, save_requires_account: opts.saveRequiresAccount === true, editor_requires_account: opts.editorRequiresAccount === true, google_login: opts.googleLogin !== false }),
   );
   await page.context().route(/\/api\/v1\/auth\/google(\?|$)/, async (r) => {
     backend.googleOpened += 1;
@@ -157,7 +157,7 @@ async function boot(
   });
 
   await page.goto(opts.path ?? '/app/basic?e2e=1');
-  await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady(), null, { timeout: 60_000 });
+  await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady(), null, { timeout: 45_000 });
   return backend;
 }
 
@@ -187,27 +187,28 @@ async function solvePortal(page: Page) {
 }
 
 test.describe('accounts, legal and anonymous usage', () => {
-  test('sign-up is with Google only, asks only for the terms, and starts usage and research use on', async ({ page }) => {
+  test('sign-up is with Google only, requires only the terms, and starts usage on and research use off', async ({ page }) => {
     const backend = await boot(page);
     await page.getByTestId('account-button').click();
     await continueWithGoogle(page);
     await expect(page.getByTestId('auth-submit')).toBeDisabled();
 
     await expect(page.getByTestId('auth-usage-note')).toBeVisible();
-    await expect(page.getByTestId('auth-dialog').getByRole('checkbox')).toHaveCount(1);
+    await expect(page.getByTestId('auth-dialog').getByRole('checkbox')).toHaveCount(2);
+    await expect(page.getByTestId('auth-allow-research')).not.toBeChecked();
     await page.getByTestId('auth-accept-terms').check();
     await page.getByTestId('auth-submit').click();
 
     await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
     expect(backend.googleOpened).toBe(1);
     expect(backend.register).toEqual([
-      { signup_token: 'signup-1', accept_terms: true, usage_analytics: true, model_research: true, locale: 'es', source: { trigger: 'account_button', page: '/app/basic' }, attribution: {} },
+      { signup_token: 'signup-1', accept_terms: true, usage_analytics: true, model_research: false, locale: 'es', source: { trigger: 'account_button', page: '/app/basic' }, attribution: {} },
     ]);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-usage-consent') ?? '{}').choice)).toBe('granted');
     await expect(page.getByTestId('account-button')).toContainText('Ada Lovelace');
   });
 
-  test('a "no" to usage given in the notice before sign-up is kept, and research use still starts on', async ({ page }) => {
+  test('a "no" to usage given in the notice before sign-up is kept, and research use still starts off', async ({ page }) => {
     const backend = await boot(page);
     await page.getByTestId('usage-notice-decline').click();
     await page.getByTestId('account-button').click();
@@ -216,7 +217,7 @@ test.describe('accounts, legal and anonymous usage', () => {
     await page.getByTestId('auth-submit').click();
 
     await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
-    expect(backend.register).toEqual([expect.objectContaining({ usage_analytics: false, model_research: true })]);
+    expect(backend.register).toEqual([expect.objectContaining({ usage_analytics: false, model_research: false })]);
   });
 
   test('nothing is sent before the notice is answered, and sharing sends what was held under a stable id', async ({ page }) => {
@@ -255,7 +256,7 @@ test.describe('accounts, legal and anonymous usage', () => {
     expect(events.find((e) => e.name === 'example.open')?.props).toEqual({ example: 'portal-frame' });
 
     await page.reload();
-    await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady(), null, { timeout: 60_000 });
+    await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady(), null, { timeout: 45_000 });
     await solvePortal(page);
     await expect(page.getByTestId('results-disclaimer')).toHaveCount(0);
     await expect(page.getByTestId('usage-notice')).toHaveCount(0);
@@ -657,6 +658,24 @@ test.describe('accounts, legal and anonymous usage', () => {
     expect(backend.feedback).toEqual([expect.objectContaining({ kind: 'bug', message: 'El diálogo quedaba tapado' })]);
   });
 
+  test('a comment from the title bar reaches the inbox, asking for an account first', async ({ page }) => {
+    const backend = await boot(page);
+    await page.getByTestId('usage-notice-share').click();
+    await page.getByTestId('tb-feedback').click();
+
+    await expect(page.getByTestId('auth-reason')).toBeVisible();
+    await continueWithGoogle(page);
+    await page.getByTestId('auth-accept-terms').check();
+    await page.getByTestId('auth-submit').click();
+
+    await expect(page.getByTestId('feedback-dialog')).toBeVisible();
+    await page.getByTestId('feedback-kind').selectOption('bug');
+    await page.getByTestId('feedback-message').fill('El menú Archivo tapa la pestaña');
+    await page.getByTestId('feedback-send').click();
+    await expect(page.getByTestId('feedback-msg')).toBeVisible();
+    expect(backend.feedback).toEqual([expect.objectContaining({ kind: 'bug', message: 'El menú Archivo tapa la pestaña', page: '/app/basic' })]);
+  });
+
   test('a comment from the contact menu reaches the inbox, asking for an account first', async ({ page }) => {
     const backend = await boot(page);
     await page.getByTestId('usage-notice-share').click();
@@ -676,6 +695,27 @@ test.describe('accounts, legal and anonymous usage', () => {
     expect(backend.feedback).toEqual([expect.objectContaining({ kind: 'idea', message: 'Exportar a IFC estructural', page: '/app/basic' })]);
   });
 
+  test('a term suggested from the glossary post reaches the inbox as a glossary comment, asking for an account first', async ({ page }) => {
+    const backend = await boot(page);
+    await page.goto('/es/blog/how-do-you-say-it-in-your-country');
+    await page.getByTestId('glossary-suggest').click();
+
+    await expect(page.getByTestId('auth-reason')).toBeVisible();
+    await continueWithGoogle(page);
+    await page.getByTestId('auth-accept-terms').check();
+    await page.getByTestId('auth-submit').click();
+
+    await expect(page.getByTestId('feedback-dialog')).toBeVisible();
+    await expect(page.getByTestId('feedback-kind')).toHaveCount(0);
+    await page.getByTestId('feedback-region').selectOption('UY');
+    await page.getByTestId('feedback-message').fill('encadenado: «viga de amarre»');
+    await page.getByTestId('feedback-send').click();
+    await expect(page.getByTestId('feedback-msg')).toBeVisible();
+    expect(backend.feedback).toEqual([expect.objectContaining({
+      kind: 'glossary', message: '[es-UY] encadenado: «viga de amarre»', page: '/es/blog/how-do-you-say-it-in-your-country',
+    })]);
+  });
+
   for (const [locale, path, title] of [
     ['es', '/es/terms/', 'Términos de uso de Stabileo'],
     ['en', '/en/privacy/', 'The Stabileo Privacy Policy'],
@@ -687,4 +727,55 @@ test.describe('accounts, legal and anonymous usage', () => {
       await expect(page.locator('main, body').first()).toContainText('Stabileo');
     });
   }
+});
+
+test.describe('@smoke the editor behind an account', () => {
+  async function signUp(page: Page) {
+    await continueWithGoogle(page);
+    await page.getByTestId('auth-accept-terms').check();
+    await page.getByTestId('auth-submit').click();
+    await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
+  }
+
+  test('opening the editor asks first; once signed in it is usable, and a reload keeps the session', async ({ page }) => {
+    const backend = await boot(page, { editorRequiresAccount: true });
+    const dialog = page.getByTestId('auth-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(page.getByTestId('auth-reason')).toContainText('Para usar el editor necesitás una cuenta');
+    await signUp(page);
+    expect(backend.register).toHaveLength(1);
+    await page.evaluate(() => window.__stabileoActions.loadExample('portal-frame'));
+    await expect.poll(() => page.evaluate(() => window.__stabileo.elementIds().length)).toBe(3);
+
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileo && window.__stabileo.solverReady(), null, { timeout: 45_000 });
+    await expect(page.getByTestId('account-button')).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('turning it down goes back to the home page', async ({ page }) => {
+    await boot(page, { editorRequiresAccount: true });
+    await expect(page.getByTestId('auth-dialog')).toBeVisible();
+    await page.getByTestId('auth-dialog').getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
+    await expect.poll(() => new URL(page.url()).pathname).not.toMatch(/\/app\//);
+  });
+
+  test('signing out in the editor asks again', async ({ page }) => {
+    await page.route('**/api/v1/auth/logout', (r) => r.fulfill({ status: 204 }));
+    await boot(page, { editorRequiresAccount: true, signedIn: true });
+    await expect(page.getByTestId('account-button')).toBeVisible();
+    await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
+    await page.getByTestId('account-button').click();
+    await page.getByTestId('account-logout').click();
+    await expect(page.getByTestId('auth-dialog')).toBeVisible();
+    await expect(page.getByTestId('auth-reason')).toContainText('Para usar el editor necesitás una cuenta');
+  });
+
+  test('an editor embedded in another page does not ask', async ({ page }) => {
+    await boot(page, { editorRequiresAccount: true, path: '/app/basic?e2e=1&embed' });
+    await page.waitForTimeout(800);
+    await expect(page.getByTestId('auth-dialog')).toHaveCount(0);
+  });
 });

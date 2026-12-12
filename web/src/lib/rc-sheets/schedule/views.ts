@@ -95,7 +95,7 @@ function merged(s: BendingSchedule, groupOf: (e: MarkedElement, dia: number) => 
       }
       row.count += m.count;
       if (!row.marks.includes(m.mark)) row.marks.push(m.mark);
-      if (!row.kinds.includes(m.kind)) row.kinds.push(m.kind);
+      for (const k of m.kinds) if (!row.kinds.includes(k.kind)) row.kinds.push(k.kind);
       row.uses.push({ ...refOf(e), mark: m.mark, elevation: [...new Set(m.elevation)], count: m.count });
     }
   }
@@ -115,7 +115,7 @@ function elementView(s: BendingSchedule): ViewGroup[] {
       return { ...refOf(e), mark: r.mark, elevation: m ? [...new Set(m.elevation)] : [], count: r.perElement };
     });
     g.rows.push({
-      key: r.key, marks: [r.mark], kinds: [r.kind], dia: r.dia, shape: r.shape, count: r.total, unitLength: r.unitLength,
+      key: r.key, marks: [r.mark], kinds: r.kinds.map((k) => k.kind), dia: r.dia, shape: r.shape, count: r.total, unitLength: r.unitLength,
       totalLength: r.totalLength, kg: r.kg, withWaste: r.kg * (1 + s.waste), long: r.long, uses, perElement: r.perElement, equal: r.equal,
     });
   }

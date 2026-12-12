@@ -20,7 +20,11 @@ export const footingCorners = (r: Pick<FootingRow, 'B' | 'L' | 'ex' | 'ey'> & { 
   return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => ({ x: cx + (u! * r.B) / 2, y: cy + (v! * r.L) / 2 }));
 };
 
-const underside = (r: FootingRow) => r.founding;
+const levelsMeet = (a: FootingRow, b: FootingRow): boolean => {
+  if (!Number.isFinite(a.founding) || !Number.isFinite(b.founding) || !Number.isFinite(a.h) || !Number.isFinite(b.h)) return true;
+  const [lower, upper] = a.founding <= b.founding ? [a, b] : [b, a];
+  return upper.founding - lower.founding <= lower.h + 1e-9;
+};
 
 /** The pairs of footings whose plans overlap at about the same level, and the groups they join into. */
 export function footingOverlaps(rows: readonly FootingRow[], clearance = 0): { pairs: Array<[string, string]>; groups: string[][] } {
@@ -31,7 +35,7 @@ export function footingOverlaps(rows: readonly FootingRow[], clearance = 0): { p
   const pairs: Array<[string, string]> = [];
   for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
     const a = live[i]!, b = live[j]!;
-    if (Math.abs(underside(a) - underside(b)) > Math.max(a.h, b.h)) continue;
+    if (!levelsMeet(a, b)) continue;
     if (!rectanglesOverlap(corners.get(a.key)!, corners.get(b.key)!, clearance)) continue;
     pairs.push([a.key, b.key]);
     parent.set(root(b.key), root(a.key));
