@@ -11,11 +11,11 @@
   let account = $state<AdminAiAccount | null>(null);
   let error = $state<string | null>(null);
   let busy = $state(false);
-  let dollars = $state('');
+  let dollars = $state<number | null>(null);
   let note = $state('');
 
-  const micros = $derived(Math.round(Number(dollars) * 1_000_000));
-  const valid = $derived(dollars.trim() !== '' && Number.isFinite(micros) && micros !== 0 && note.trim() !== '');
+  const micros = $derived(dollars === null ? NaN : Math.round(dollars * 1_000_000));
+  const valid = $derived(Number.isFinite(micros) && micros !== 0 && note.trim() !== '');
 
   async function load(id: string) {
     try {
@@ -37,7 +37,7 @@
     busy = true;
     try {
       await adminAuth.call(() => adminApi.aiGrant(accountId, micros, note.trim()));
-      dollars = '';
+      dollars = null;
       note = '';
       await load(accountId);
     } catch (err) {

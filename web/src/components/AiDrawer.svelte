@@ -123,6 +123,8 @@
     /** Shed options built, sized and weighed side by side (`compare_shed_options`). */
     comparison?: OptionRow[] | 'running';
     comparisonNow?: string;
+    /** Keys `comparedModels`: a message's index moves once the chat is trimmed. */
+    compareId?: number;
     recommended?: number;
     taken?: number;
     /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
@@ -242,9 +244,20 @@
   }
 
   /** Takes the draft being corrected off the canvas, as the corrected one is about to take its place. */
+  // A Basic draft turns self-weight on, which is view state outside the undo history.
+  let selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null = null;
+  function restoreSelfWeight() {
+    if (selfWeightBeforeDraft) {
+      uiStore.includeSelfWeight = selfWeightBeforeDraft.on;
+      uiStore.selfWeightCaseId = selfWeightBeforeDraft.caseId;
+    }
+    selfWeightBeforeDraft = null;
+  }
+
   function replacePending(prev: ChatMessage) {
     finishReplay();
     historyStore.undo();
+    restoreSelfWeight();
     settleDraft(prev, 'replaced');
     pendingDraft = null;
     pendingIndex = -1;
@@ -257,10 +270,12 @@
   /** Puts a draft on the canvas as one undo step and shows it; undone again when placing throws. */
   function placeDraft(place: () => void): Record<string, unknown> {
     const before = historyStore.lastStep;
+    selfWeightBeforeDraft ??= { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
     try {
       place();
     } catch (err) {
       if (historyStore.lastStep !== before) historyStore.undo();
+      restoreSelfWeight();
       throw err;
     }
     resultsStore.clear();
@@ -483,7 +498,7 @@
     const balanceBefore = aiService.account?.balance_micros ?? null;
 
     chatMessages.push({ role: 'user', text, ...(images.length ? { images } : {}) });
-    if (chatMessages.length > MAX_CHAT_HISTORY) {
+    if (chatMessages.length > MAX_CHAT_HISTORY && pendingIndex !== 0) {
       chatMessages.shift();
       if (pendingIndex > 0) pendingIndex--;
     }
@@ -539,6 +554,7 @@
       }
 
       if (resp.compare) {
+        if (correcting) replacePending(correcting);
         chatMessages.push({
           role: 'ai',
           text: resp.message || t('compare.intro'),
@@ -679,6 +695,7 @@
       buildError = e?.message || t('ai.fixFailed');
       return;
     }
+    selfWeightBeforeDraft = null;
     restoreDraftView();
     pendingDraft = null;
     if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
@@ -713,9 +730,7 @@
     setTimeout(async () => {
       let review: SeniorReview | undefined;
       try { review = await seniorReview({ startingProfiles }); } catch { review = undefined; }
-      const at = chatMessages[index];
-      if (!at) return;
-      at.review = review;
+      msg.review = review;
       scrollChatToBottom();
     }, 30);
   }
@@ -732,7 +747,7 @@
 
   /** Sizes the steel by CIRSOC 301 pass by pass, each pass told in the chat, and reviews the result. */
   async function sizeSteel(index: number) {
-    if (modelBusy || buildLoading) return;
+    if (modelBusy || buildLoading || pendingDraft) return;
     sizingIndex = index;
     chatMessages.push({ role: 'system', tone: 'info', text: t('sizing.start') });
     scrollChatToBottom();
@@ -763,45 +778,43 @@
 
   // The sized model of each option, kept out of the chat's state: a model per row is heavy to track.
   const comparedModels = new Map<number, OptionResult[]>();
+  let compareSeq = 0;
   let comparing = $state(false);
   // Sizing and comparing rewrite the model pass by pass: while either runs, nothing else may touch it.
   const modelBusy = $derived(comparing || sizingIndex >= 0 || engSizing);
 
   async function compareInto(index: number, spec: CompareSpec) {
-    if (modelBusy) return;
+    const at = chatMessages[index];
+    if (modelBusy || pendingDraft || !at) return;
+    const id = ++compareSeq;
+    at.compareId = id;
     comparing = true;
     try {
       const results = await runComparison(spec, (p) => {
-        const at = chatMessages[index];
-        if (!at) return;
         at.comparisonNow = p.sizing
           ? tp('compare.progressSizing', { option: p.option, total: p.total, label: p.label, pass: p.sizing.pass, done: p.sizing.done, groups: p.sizing.total })
           : tp('compare.progress', { option: p.option, total: p.total, label: p.label });
       }, (r) => {
-        const at = chatMessages[index];
-        if (!at) return;
         const { snapshot: _, ...row } = r;
         at.comparison = [...(Array.isArray(at.comparison) ? at.comparison : []), row];
       });
-      comparedModels.set(index, results);
-      const at = chatMessages[index];
-      if (!at) return;
+      comparedModels.set(id, results);
       at.comparison = results.map(({ snapshot: _, ...row }) => row);
       at.comparisonNow = '';
       at.recommended = lightestSound(results);
       scrollChatToBottom();
     } catch (e) {
-      const at = chatMessages[index];
-      if (at) { at.comparison = undefined; at.text = `${at.text}\n\n${t('compare.failed')} ${(e as Error)?.message ?? ''}`; }
+      at.comparison = undefined;
+      at.text = `${at.text}\n\n${t('compare.failed')} ${(e as Error)?.message ?? ''}`;
     } finally {
       comparing = false;
     }
   }
 
   async function takeCompared(index: number, k: number) {
-    const r = comparedModels.get(index)?.[k];
     const at = chatMessages[index];
-    if (!r || !at || modelBusy) return;
+    const r = at?.compareId === undefined ? undefined : comparedModels.get(at.compareId)?.[k];
+    if (!r || !at || modelBusy || pendingDraft) return;
     comparing = true;
     try {
       await takeOption(r);
@@ -820,7 +833,7 @@
   }
 
   async function engSize() {
-    if (modelBusy || buildLoading) return;
+    if (modelBusy || buildLoading || pendingDraft) return;
     engSizing = true;
     engPasses = [t('sizing.start')];
     try {
@@ -853,6 +866,7 @@
     settleDraft(chatMessages[pendingIndex], 'discarded');
     finishReplay();
     historyStore.undo();
+    restoreSelfWeight();
     restoreDraftView();
     frameModel();
     pendingDraft = null;
@@ -1151,7 +1165,7 @@
         <span class="section-label">{t('senior.engTitle')}</span>
         <p class="eng-hint">{t('senior.engHint')}</p>
         {#if engReview}
-          <SeniorReviewCard review={engReview} sizing={modelBusy} progress={engProgress} onSize={engSize} onAskFix={aiEnabled ? engAskFix : undefined} />
+          <SeniorReviewCard review={engReview} sizing={modelBusy} blocked={!!pendingDraft} progress={engProgress} onSize={engSize} onAskFix={aiEnabled ? engAskFix : undefined} />
         {/if}
         {#if engPasses.length}
           <ul class="eng-passes">{#each engPasses as line, k (k)}<li>{line}</li>{/each}</ul>
@@ -1304,10 +1318,10 @@
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
             {#if msg.comparison}
-              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} busy={comparing || sizingIndex >= 0} onTake={(k) => takeCompared(i, k)} />
+              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} busy={comparing || sizingIndex >= 0 || !!pendingDraft} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
-              <SeniorReviewCard review={msg.review} sizing={modelBusy} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
+              <SeniorReviewCard review={msg.review} sizing={modelBusy} blocked={!!pendingDraft} progress={sizingIndex === i ? sizingNow : ''} onSize={() => sizeSteel(i)} onAskFix={() => askFixReview(i)} />
             {/if}
             {#if msg.ask}
               <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />

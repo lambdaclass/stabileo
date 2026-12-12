@@ -7,6 +7,7 @@
  * It yields to the page between sections: a pass over a shed is seconds of checks.
  */
 import { modelStore } from '../store/model.svelte';
+import { tabManager } from '../store/tabs.svelte';
 import { runGlobalSolve } from '../engine/live-calc';
 import { sectionGroups, writeProfile } from '../store/steel-optimise.svelte';
 import { searchGroups, verdictGroups } from './group-jobs';
@@ -75,6 +76,15 @@ export interface SizingProgress { pass: number; done: number; total: number; nam
  * with it, and the passes go on. Converged means certified.
  */
 export async function autoSizeSteel(onPass: (p: SizingPass) => void, maxPasses = MAX_SIZING_PASSES, onGroup?: (p: SizingProgress) => void): Promise<SizingRun> {
+  const release = tabManager.holdActiveTab();
+  try {
+    return await sizingPasses(onPass, maxPasses, onGroup);
+  } finally {
+    release();
+  }
+}
+
+async function sizingPasses(onPass: (p: SizingPass) => void, maxPasses: number, onGroup?: (p: SizingProgress) => void): Promise<SizingRun> {
   const passes: SizingPass[] = [];
   let certifyAll = false;
   const history: SizingHistory = { had: new Map(), settled: new Set() };

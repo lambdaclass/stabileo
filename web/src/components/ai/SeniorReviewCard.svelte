@@ -8,6 +8,7 @@
     onAskFix,
     onSize,
     sizing = false,
+    blocked = false,
     progress = '',
   }: {
     review: SeniorReview | 'running';
@@ -16,6 +17,8 @@
     /** Sizes the steel with the code checks, pass by pass. */
     onSize?: () => void;
     sizing?: boolean;
+    /** The actions wait: a draft is still to be applied or discarded. */
+    blocked?: boolean;
     /** Where the sizing is, while it runs. */
     progress?: string;
   } = $props();
@@ -65,10 +68,10 @@
     {#if (steelFails && onSize) || (actionable && onAskFix)}
       <div class="actions">
         {#if steelFails && onSize}
-          <button type="button" class="primary" disabled={sizing} onclick={onSize} data-testid="senior-size">{sizing ? t('senior.sizing') : t('senior.size')}</button>
+          <button type="button" class="primary" disabled={sizing || blocked} onclick={onSize} data-testid="senior-size">{sizing ? t('senior.sizing') : t('senior.size')}</button>
         {/if}
         {#if actionable && onAskFix}
-          <button type="button" class="secondary" disabled={sizing} onclick={onAskFix} data-testid="senior-ask-fix">{t('senior.askFix')}</button>
+          <button type="button" class="secondary" disabled={sizing || blocked} onclick={onAskFix} data-testid="senior-ask-fix">{t('senior.askFix')}</button>
         {/if}
       </div>
       {#if progress}<p class="progress" data-testid="senior-size-progress"><span class="spinner"></span>{progress}</p>{/if}

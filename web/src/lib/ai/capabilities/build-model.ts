@@ -285,7 +285,10 @@ function runAction(action: BuildAction, current?: Record<string, unknown>): Reco
   if (isEdit(action)) {
     if (!current) throw new AiActionError('Edit actions require an existing model (send currentSnapshot)');
     const edited = applyEdit(action, current);
-    if (action.action === 'edit_model' && Array.isArray(edited.sections)) edited.sections = edited.sections.map(withCatalogueGeometry);
+    if (action.action === 'edit_model' && Array.isArray(edited.sections)) {
+      const kept = new Set(Array.isArray(current.sections) ? current.sections.map((e) => (Array.isArray(e) ? e[0] : undefined)) : []);
+      edited.sections = edited.sections.map((e) => (Array.isArray(e) && kept.has(e[0]) ? e : withCatalogueGeometry(e)));
+    }
     validateSnapshot(edited, { existingModel: true });
     return edited;
   }

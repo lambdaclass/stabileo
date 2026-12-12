@@ -4,6 +4,7 @@
  * keeps its sized model, for the person to take the one they choose.
  */
 import { modelStore } from '../store/model.svelte';
+import { tabManager } from '../store/tabs.svelte';
 import { historyStore, type ModelSnapshot } from '../store/history.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { showGravityCases } from '../store/gravity-cases-view';
@@ -62,6 +63,7 @@ export async function runComparison(spec: CompareSpec, onProgress: (p: ComparePr
   const visible = uiStore.visibleLoadCases3D;
   const hadModel = modelStore.elements.size > 0;
   const out: OptionResult[] = [];
+  const release = tabManager.holdActiveTab();
   try {
     for (const [k, o] of spec.options.entries()) {
       onProgress({ option: k + 1, total: spec.options.length, label: o.label, sizing: null });
@@ -84,6 +86,7 @@ export async function runComparison(spec: CompareSpec, onProgress: (p: ComparePr
     modelStore.restore(saved);
     historyStore.setStacks(stacks.undo, stacks.redo, stacks.undoKinds, stacks.redoKinds);
     uiStore.visibleLoadCases3D = visible;
+    release();
     if (hadModel) await runGlobalSolve();
   }
   return out;

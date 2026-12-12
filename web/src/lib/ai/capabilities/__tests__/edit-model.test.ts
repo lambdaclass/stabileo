@@ -48,6 +48,15 @@ describe('a change to part of a model written member by member', () => {
     expect(o.changeSummary).toBe('Model changes: 4 added, 0 changed, 0 removed');
   });
 
+  it('keeps the sections the model has as they are, and takes a listed profile\'s geometry only for the ones it adds', () => {
+    const current = model() as Record<string, unknown>;
+    const own = { id: 1, name: 'IPE 300', a: 0.006, iy: 9e-5, iz: 7e-6, rotation: 90, profileFamily: 'IPE' };
+    current.sections = [[1, own]];
+    const s = edit({ add_sections: [{ id: 2, name: 'HEB 200', a: 1, iy: 1, iz: 1 }], add_elements: [{ id: 4, type: 'frame', nodeI: 1, nodeJ: 4, sectionId: 2, materialId: 1 }] }, current).snapshot as Record<string, Array<[number, Record<string, unknown>]>>;
+    expect(s.sections.find(([id]) => id === 1)![1]).toEqual(own);
+    expect(s.sections.find(([id]) => id === 2)![1].a).not.toBe(1);
+  });
+
   it('moves nodes and changes members by id, only in the fields given', () => {
     const s = edit({ update_nodes: [{ id: 2, z: 7 }], update_elements: [{ id: 3, type: 'truss' }] }).snapshot as Record<string, Array<[number, Record<string, unknown>]>>;
     expect(s.nodes.find(([id]) => id === 2)![1]).toMatchObject({ x: 0, y: 0, z: 7 });

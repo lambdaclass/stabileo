@@ -10,13 +10,13 @@
   let { request, accountId }: { request: AdminFeedback; accountId: string } = $props();
 
   let balance = $state<number | null>(null);
-  let custom = $state('');
+  let custom = $state<number | null>(null);
   let busy = $state(false);
   let error = $state<string | null>(null);
   let granted = $state<{ amount: number; balance: number } | null>(null);
 
-  const customMicros = $derived(Math.round(Number(custom) * 1_000_000));
-  const customValid = $derived(custom.trim() !== '' && Number.isFinite(customMicros) && customMicros > 0);
+  const customMicros = $derived(custom === null ? NaN : Math.round(custom * 1_000_000));
+  const customValid = $derived(Number.isFinite(customMicros) && customMicros > 0);
   const userHref = $derived(`${PAGE_PATHS.users}?user=${encodeURIComponent(accountId)}`);
   const usd = (micros: number) => formatBalance(micros, 'en');
 
@@ -38,7 +38,7 @@
       const { entry, closeError } = await grantRequestedTokens(request, micros);
       balance = entry.balance_after_micros;
       granted = { amount: micros, balance: entry.balance_after_micros };
-      custom = '';
+      custom = null;
       if (closeError) error = adminErrorText(closeError);
     } catch (e) {
       error = adminErrorText(e);
