@@ -3,6 +3,8 @@ mod applications;
 mod arches;
 mod beams;
 mod cables;
+mod connection_fe;
+mod continuum;
 mod design;
 mod dynamics;
 mod frames;
