@@ -37,7 +37,7 @@ describe('a roof slope left to the model is not previewed as 0°', () => {
 
 it('known wrong result: #2670 a typed ASCE slope displays its coefficient and both roof pressures', () => {
   setLocale('en');
-  const html = render(Asce7SnowInputs, { props: { value: { pg: 1, slippery: true, roofSlopeDeg: 10 }, onchange: noop } }).body;
+  const html = render(Asce7SnowInputs, { props: { value: { pg: 1, ct: 1, slippery: true, roofSlopeDeg: 10 }, onchange: noop } }).body;
   expect(text(html, 'asce7-snow-preview')).toContain('pf = 0.700 kN/m², Cs = 0.923, ps = 0.646 kN/m², pm = 1.000 kN/m²');
 });
 
@@ -49,6 +49,6 @@ it('known wrong result: #2670 a typed Turkish slope displays its coefficient and
 
 it('known wrong result: #2670 a declared local slope does not establish the curved roof minimum', () => {
   setLocale('en');
-  const html = render(Asce7SnowInputs, { props: { value: { pg: 1, cs: 0.5, roofSlopeDeg: 3, roofKind: 'curved' }, onchange: noop } }).body;
+  const html = render(Asce7SnowInputs, { props: { value: { pg: 1, ct: 1, cs: 0.5, roofSlopeDeg: 3, roofKind: 'curved' }, onchange: noop } }).body;
   expect(text(html, 'asce7-snow-preview')).toContain('ps = 0.350 kN/m², pm = —');
 });
