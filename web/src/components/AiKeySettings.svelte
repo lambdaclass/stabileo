@@ -1,24 +1,37 @@
 <script lang="ts">
   import { t, tp } from '../lib/i18n';
-  import { aiKeys, AI_PROVIDERS, type AiProviderId } from '../lib/ai/keys.svelte';
+  import { aiKeys, AI_PROVIDERS, isOpenAICompatibleProvider, type AiProviderId } from '../lib/ai/keys.svelte';
 
   let { onDone }: { onDone?: () => void } = $props();
 
-  const PROVIDER_NAME: Record<AiProviderId, string> = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI' };
-  const PROVIDER_ACCOUNT: Record<AiProviderId, string> = { anthropic: 'Anthropic', openai: 'OpenAI' };
-  const PROVIDER_HOST: Record<AiProviderId, string> = { anthropic: 'api.anthropic.com', openai: 'api.openai.com' };
-  const KEY_PLACEHOLDER: Record<AiProviderId, string> = { anthropic: 'sk-ant-…', openai: 'sk-…' };
+  const PROVIDER_NAME: Record<AiProviderId, string> = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI', deepseek: 'DeepSeek', kimi: 'Kimi (Moonshot AI)' };
+  const PROVIDER_ACCOUNT: Record<AiProviderId, string> = { anthropic: 'Anthropic', openai: 'OpenAI', deepseek: 'DeepSeek', kimi: 'Kimi' };
+  const PROVIDER_HOST: Record<AiProviderId, string> = { anthropic: 'api.anthropic.com', openai: 'api.openai.com', deepseek: 'api.deepseek.com', kimi: 'api.moonshot.ai' };
+  const KEY_PLACEHOLDER: Record<AiProviderId, string> = { anthropic: 'sk-ant-…', openai: 'sk-…', deepseek: 'sk-…', kimi: 'sk-…' };
 
   let draft = $state('');
+  let modelDraft = $state(isOpenAICompatibleProvider(aiKeys.provider) ? aiKeys.models[aiKeys.provider] : '');
+  let baseUrlDraft = $state(isOpenAICompatibleProvider(aiKeys.provider) ? aiKeys.baseUrls[aiKeys.provider] : '');
   let forgetFailed = $state(false);
   const provider = $derived(aiKeys.provider);
   const saved = $derived(aiKeys.keys[provider]);
+  const providerHost = $derived(isOpenAICompatibleProvider(provider) ? hostOf(aiKeys.baseUrls[provider]) : PROVIDER_HOST[provider]);
+
+  function hostOf(baseUrl: string): string {
+    try { return new URL(baseUrl).host; } catch { return baseUrl; }
+  }
 
   function save(e: SubmitEvent) {
     e.preventDefault();
-    const key = draft.trim();
-    if (!key) return;
-    aiKeys.setKey(provider, key);
+    if (isOpenAICompatibleProvider(provider)) {
+      aiKeys.setModel(provider, modelDraft);
+      aiKeys.setBaseUrl(provider, baseUrlDraft);
+    }
+    if (!saved) {
+      const key = draft.trim();
+      if (!key) return;
+      aiKeys.setKey(provider, key);
+    }
     draft = '';
     onDone?.();
   }
@@ -27,6 +40,8 @@
     aiKeys.setProvider(p);
     forgetFailed = false;
     draft = '';
+    modelDraft = isOpenAICompatibleProvider(p) ? aiKeys.models[p] : '';
+    baseUrlDraft = isOpenAICompatibleProvider(p) ? aiKeys.baseUrls[p] : '';
   }
 </script>
 
@@ -60,11 +75,15 @@
         {t('ai.key.forget')}
       </button>
     </div>
-    {#if onDone}
-      <button type="button" class="ai-key-btn ai-key-primary" onclick={onDone}>{t('ai.key.done')}</button>
+  {/if}
+  <form class="ai-key-form" onsubmit={save}>
+    {#if isOpenAICompatibleProvider(provider)}
+      <label class="ai-key-label" for="ai-model-input">{t('config.model')}</label>
+      <input id="ai-model-input" class="ai-key-input" data-testid="ai-model-input" required bind:value={modelDraft} />
+      <label class="ai-key-label" for="ai-base-url-input">Base URL</label>
+      <input id="ai-base-url-input" class="ai-key-input" data-testid="ai-base-url-input" type="url" required bind:value={baseUrlDraft} />
     {/if}
-  {:else}
-    <form class="ai-key-form" onsubmit={save}>
+    {#if !saved}
       <label class="ai-key-label" for="ai-key-input">{tp('ai.key.label', { provider: PROVIDER_ACCOUNT[provider] })}</label>
       <div class="ai-key-row">
         <input
@@ -82,15 +101,17 @@
           {t('ai.key.save')}
         </button>
       </div>
-    </form>
-  {/if}
+    {:else}
+      <button type="submit" class="ai-key-btn ai-key-primary">{onDone ? t('ai.key.done') : t('ai.key.save')}</button>
+    {/if}
+  </form>
 
   {#if forgetFailed}
     <p class="ai-key-error" role="alert" data-testid="ai-key-forget-failed">{t('ai.key.forgetFailed')}</p>
   {/if}
 
   <p class="ai-key-note" data-testid="ai-key-note">
-    {tp('ai.key.privacy', { host: PROVIDER_HOST[provider], provider: PROVIDER_ACCOUNT[provider] })}
+    {tp('ai.key.privacy', { host: providerHost, provider: PROVIDER_ACCOUNT[provider] })}
   </p>
 </section>
 
