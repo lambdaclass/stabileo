@@ -58,3 +58,18 @@ export function sha256Hex(data: string | Uint8Array): string {
   for (let i = 0; i < 8; i++) out += h[i].toString(16).padStart(8, '0');
   return out;
 }
+
+/** The same digest as `sha256Hex`, computed by the browser off the calling thread where it offers `crypto.subtle`. */
+export async function sha256HexAsync(bytes: Uint8Array | ArrayBuffer): Promise<string> {
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return sha256Hex(view);
+  try {
+    const digest = new Uint8Array(await subtle.digest('SHA-256', view as BufferSource));
+    let out = '';
+    for (const byte of digest) out += byte.toString(16).padStart(2, '0');
+    return out;
+  } catch {
+    return sha256Hex(view);
+  }
+}
