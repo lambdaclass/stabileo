@@ -2524,6 +2524,7 @@ const ar: Translations = {
   'diag.verifFailBiaxial': 'فشل فحص ثنائي المحور',
   'diag.verifWarnBiaxial': 'فحص ثنائي المحور قريب من الحد',
   'diag.verifWarnSlender': 'عمود نحيف مع تضخيم عزم عالٍ',
+  'diag.verifFailSlender': 'عزم الرتبة الثانية يتجاوز 1.4 ضعف عزم الرتبة الأولى (§6.2.5.3): قوِّ العمود أو اربطه',
   'diag.verifSteelFailTension': 'فشل فحص الشد للفولاذ',
   'diag.verifSteelWarnTension': 'فحص الشد للفولاذ قريب من الحد',
   'diag.verifSteelFailCompression': 'فشل فحص الضغط للفولاذ',

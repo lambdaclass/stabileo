@@ -43,7 +43,7 @@ export interface PlaneSection { b: number; h: number; d2: number; as: number; ba
 /** Axial force and moment about the centroid the section resists with neutral axis x, kN and kN·m. */
 export function sectionResistance(x: number, s: PlaneSection, m: Mat, es: number): { n: number; m: number } {
   const { b, h, d2, as } = s;
-  const strain = (y: number) => (x <= h ? (m.ecu3 * (x - y)) / x : (m.ec3 * (x - y)) / (x - (3 * h) / 7));
+  const strain = (y: number) => (x <= h ? (m.ecu3 * (x - y)) / x : (m.ec3 * (x - y)) / (x - (1 - m.ec3 / m.ecu3) * h));
   const sig = (e: number) => Math.max(-m.fyd, Math.min(m.fyd, es * e)) * 1000; // kPa
   const depth = Math.min(m.lambda * x, h);
   const blockStress = m.eta * m.fcd * 1000;

@@ -27,7 +27,7 @@ import { LEGACY_PARTITION_DEAD_ROW } from '../../lib/codes/cirsoc101/dead-loads'
 import type { ImposedLoadCode } from '../../lib/codes/families/load-codes';
 import type { Enclosure, Exposure, ServiceRecurrence } from '../../lib/codes/cirsoc102/wind';
 import type { SeismicZone, SiteClass, DestinationGroup, OccupancyProbability } from '../../lib/codes/cirsoc103/spectrum';
-import type { PeriodSystem, PlanRegularity } from '../../lib/codes/cirsoc103/static-method';
+import type { PeriodSystem, HeightRegularity, PlanRegularity } from '../../lib/codes/cirsoc103/static-method';
 import {
   defaultRoofConfig, defaultSeismicMethod, defaultSpecialLoads, defaultWindStructure,
   type ComboSource, type DeadRow, type GravityMode, type RoofConfig, type SeismicMethodConfig,
@@ -79,6 +79,10 @@ export interface AutoLoadsMemory {
   systemKey: string;
   periodSystem: PeriodSystem;
   regularity: PlanRegularity;
+  /** null: not stated; the plan reads it as regular and says so. */
+  heightRegularity: HeightRegularity | null;
+  reentrantCorners: boolean;
+  nonOrthogonal: boolean;
   seismicOccupancy: OccupancyProbability;
   elasticDesign: boolean;
   seismicMethod: SeismicMethodConfig;
@@ -159,7 +163,7 @@ export function autoLoadsDefaults(roles?: Partial<ProjectRegulations>): AutoLoad
     deadRows: defaultDeadRows(), partitionLive: defaultPartitionLive(), gravityMode: 'panels', gravitySlab: 'twoWay', gravitySpan: 'x', gravityLoadEveryPanel: false,
     roofCfg: defaultRoofConfig(), livePatterns: 'all', special: defaultSpecialLoads(),
     enableWind: false,
-    windV: wind?.basicSpeed ?? 45, windExposure: (wind?.exposure ?? 'B') as Exposure, windEnclosure: (wind?.enclosure ?? 'enclosed') as Enclosure,
+    windV: wind?.basicSpeed ?? 0, windExposure: (wind?.exposure ?? 'C') as Exposure, windEnclosure: (wind?.enclosure ?? 'enclosed') as Enclosure,
     windAltitude: 0, windKzt: 1, windKztSurveyed: false, windRoofSlope: 0,
     windDyn: { ...DEFAULT_WIND_DYNAMICS },
     windDirs: [...WIND_DIRECTIONS], windCaseSet: 'all', windService: { enabled: false, v50: 0, mri: 10 },
@@ -169,6 +173,7 @@ export function autoLoadsDefaults(roles?: Partial<ProjectRegulations>): AutoLoad
     seismicZone: (seismic?.zone ?? 4) as SeismicZone, siteClass: (seismic?.site ?? 'SD') as SiteClass,
     destinationGroup: (seismic?.group ?? 'B') as DestinationGroup,
     systemKey: 'rc_frame_full_ductility', periodSystem: 'concreteMomentFrame', regularity: 'regular',
+    heightRegularity: null, reentrantCorners: false, nonOrthogonal: false,
     seismicOccupancy: 'reduced', elasticDesign: false,
     seismicMethod: defaultSeismicMethod(), seismicDirectionX: true, seismicDirectionZ: true,
   };
@@ -280,6 +285,9 @@ export function autoLoadsMemory(roles: ProjectRegulations, available: { wind: bo
     if (seismic.systemKey) m.systemKey = seismic.systemKey;
     if (seismic.periodSystem) m.periodSystem = seismic.periodSystem;
     if (seismic.regularity) m.regularity = seismic.regularity;
+    if (seismic.heightRegularity) m.heightRegularity = seismic.heightRegularity;
+    if (typeof seismic.reentrantCorners === 'boolean') m.reentrantCorners = seismic.reentrantCorners;
+    if (typeof seismic.nonOrthogonal === 'boolean') m.nonOrthogonal = seismic.nonOrthogonal;
     if (seismic.occupancy) m.seismicOccupancy = seismic.occupancy;
     if (typeof seismic.elastic === 'boolean') m.elasticDesign = seismic.elastic;
     const d = seismic.dialog as Rec | undefined;

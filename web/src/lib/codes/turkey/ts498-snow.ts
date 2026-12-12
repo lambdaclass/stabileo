@@ -44,6 +44,7 @@ export function planTs498Snow(input: LoadPlanInput, sink: PlanSink, layout?: Gra
   const { pk0, row } = groundSnow(si.zone, si.altitudeM!);
   sink.refs.push(TS498('8', 'kar yükü'), TS498('Çizelge 4', 'zati kar yükü'), TS498('7', 'kar yükü hesap değeri'), TS498('Çizelge 3', 'çatı eğimine bağlı azaltma değeri'));
   sink.derivation.push(msg('loads.tr.snow.derivation.pk0', { zone: si.zone, altitude: si.altitudeM!, row, pk0: round(pk0, 3) }));
+  sink.assumptions.push(msg('loads.tr.snow.edition2021'));
   // Çizelge 3 by the slope of each surface (`snowSlopes`): a panel the slope of the roof over it.
   const slopes = si.roofSlopeDeg === undefined ? snowSlopes(input.model, layout) : null;
   const slopeOf = (id: number, panel?: number) => si.roofSlopeDeg ?? slopes!.of(id, panel);

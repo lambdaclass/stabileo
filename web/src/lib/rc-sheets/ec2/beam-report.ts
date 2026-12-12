@@ -7,7 +7,7 @@ import { barsAt, beamCapacity, geomOf } from './beam-section';
 import { strutMax, torsionMax, torsionSteel } from './beam-checks';
 import { shearDepth } from '../beam-row';
 import { ec2FlangeWidth } from './flange';
-import { shearSteel, type BeamEval, type BeamReq } from './beam-row';
+import { linkSpacingLimit, shearSteel, type BeamEval, type BeamReq } from './beam-row';
 
 const KPA = 1000;
 type ReqItem = BeamReq['items'][number];
@@ -35,7 +35,7 @@ export function beamVerifications(set: Ec2Set, d: BeamDemand, req: BeamReq, e: B
     })] : []),
     check('rcSheets.v.shear', e.shearOk, { clause: '6.2.2(1), 6.2.3(3)', demand: `${f2(req.vEd)} kN`, capacity: `${f2(e.vrd)} kN`, ratio: ratioOf(req.vEd, e.vrd) }),
     check('rcSheets.ec2.v.linkMin', e.ok.linkMin, { clause: '9.2.2(5)', demand: `ρw,min = ${fmt(req.shear.rhoWMin * 1000, 3)} ‰`, capacity: `ρw = ${fmt(e.rhoW * 1000, 3)} ‰`, ratio: ratioOf(req.shear.rhoWMin, e.rhoW) }),
-    check('rcSheets.v.stirrupSpacing', e.ok.spacing, { clause: req.neglect ? '9.2.2(6)' : '9.2.2(6), 9.2.3(3)', demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(req.sMax * 100, 1)} cm` }),
+    check('rcSheets.v.stirrupSpacing', e.ok.spacing, { clause: `${req.neglect ? '9.2.2(6)' : '9.2.2(6), 9.2.3(3)'}${linkSpacingLimit(req, a) < req.sMax - 1e-9 ? ', 9.2.1.2(3)' : ''}`, demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(linkSpacingLimit(req, a) * 100, 1)} cm` }),
     check('rcSheets.ec2.v.legs', e.ok.legs, { clause: '9.2.2(8)', demand: String(a.stirrups.legs), capacity: `≥ ${req.legs} (st ≤ ${fmt(req.stMax * 100, 1)} cm)` }),
     ...axialOnlyChecks(e.flex, '6.1', fmt),
     ...torsionLines(d, req, e, fmt),

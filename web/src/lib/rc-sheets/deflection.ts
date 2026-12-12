@@ -399,7 +399,7 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
 }
 
 /** EN 1992-1-1 §7.4: the span-to-depth ratio of §7.4.2 (Table 7.4N), else the interpolation of §7.4.3 (7.18) with the effective modulus for creep, against span/250 (§7.4.1(4)) and, under brittle partitions, span/500 after construction (§7.4.1(5)). */
-export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
+export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: number } = {}): DeflectionCode {
   return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
       const sec = x.section;
@@ -416,12 +416,13 @@ export function ec2Deflection(mech: DeflectionMechanics): DeflectionCode {
       const steel = Math.min(1.5, (500 / fyk) * (sec.As / Math.max(sec.AsReq, 1e-12)));
       const flange = (x.flangeRatio ?? 1) > 3 ? 0.8 : 1;
       const longSpan = s.supports === 'fragile' ? (flat ? (x.L > 8.5 ? 8.5 / x.L : 1) : x.L > 7 ? 7 / x.L : 1) : 1;
-      const limitLd = base * steel * flange * longSpan;
+      const ceiling = annex.ldMaxK !== undefined ? annex.ldMaxK * K : Infinity;
+      const limitLd = Math.min(base * steel * flange * longSpan, ceiling);
       const ld = x.L / sec.d;
       const tableOk = !x.twoWay?.unknownSupports && ld <= limitLd + 1e-9;
       const depthStep: Step = {
         label: 'rcSheets.s.defl.ld',
-        formula: `l/d ≤ K·[${light ? '11 + 1.5√fck·ρ0/ρ + 3.2√fck·(ρ0/ρ − 1)^1.5' : '11 + 1.5√fck·ρ0/(ρ−ρ′) + √(fck·ρ′/ρ0)/12'}]·(310/σs)${flange < 1 ? '·0.8' : ''}${longSpan < 1 ? `·${flat ? '8.5' : '7'}/l` : ''} (${light ? '7.16a' : '7.16b'}, 7.17); ρ′ = ${f(compression * 100, 2)} %, K = ${f(K, 1)}, ρ0 = ${f(rho0 * 100, 2)} %, ρ = ${f(rho * 100, 2)} %, 310/σs = ${f(steel, 2)}`,
+        formula: `l/d ≤ K·[${light ? '11 + 1.5√fck·ρ0/ρ + 3.2√fck·(ρ0/ρ − 1)^1.5' : '11 + 1.5√fck·ρ0/(ρ−ρ′) + √(fck·ρ′/ρ0)/12'}]·(310/σs)${flange < 1 ? '·0.8' : ''}${longSpan < 1 ? `·${flat ? '8.5' : '7'}/l` : ''} (${light ? '7.16a' : '7.16b'}, 7.17)${Number.isFinite(ceiling) ? ` ≤ ${annex.ldMaxK}·K (NA Table NA.5, note 6)` : ''}; ρ′ = ${f(compression * 100, 2)} %, K = ${f(K, 1)}, ρ0 = ${f(rho0 * 100, 2)} %, ρ = ${f(rho * 100, 2)} %, 310/σs = ${f(steel, 2)}`,
         value: `${f(ld, 1)} ≤ ${f(limitLd, 1)}`, ok: tableOk,
       };
       if (tableOk && !s.always) {

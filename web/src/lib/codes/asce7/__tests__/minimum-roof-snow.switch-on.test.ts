@@ -14,7 +14,7 @@ function snowPlan(kind: NonNullable<LoadPlanInput['snow']>['roofKind'], profile:
   const ids = [...model.elements.keys()];
   const input = planInput('us', {
     model, tributaryWidth: 1, snow: { enabled: true, pg: 1, source: 'site', terrain: 'C', exposure: 'partial', thermal: 'normal', category: 'II', roofKind: kind, slippery: false, roof: ids },
-    codeInputs: { [ADAPTER.snow]: { pg: 1, cs: 0.5, roofSlopeDeg: typed } },
+    codeInputs: { [ADAPTER.snow]: { pg: 1, ct: 1, cs: 0.5, roofSlopeDeg: typed } },
   });
   const sink: PlanSink = { cases: [], distributed: [], nodal: [], refs: [], derivation: [], assumptions: [], blockedKeys: [], unsupportedKeys: [] };
   const layout = gravityLayout(model, { mode: 'width', tributaryWidth: 1 });

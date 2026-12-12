@@ -531,7 +531,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     check('rcSheets.v.colSpacing', spacingOk, { clause: '§25.2.3' }),
     ...(!adopted && exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: '§25.2.3, §10.6.1.1', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
     check('rcSheets.v.slenderMax', klrMax <= 100 + 1e-9, { clause: '§6.2.6', demand: `k·lu/r = ${fmt(klrMax, 1)}`, capacity: '≤ 100' }),
-    ...(amplification > 1 + 1e-6 ? [check('rcSheets.v.secondOrderLimit', amplification <= 1.4 + 1e-6, { clause: '§6.2.6', demand: `M₂/M₁ = ${fmt(amplification, 2)}`, capacity: '≤ 1.4', ratio: amplification / 1.4 })] : []),
+    ...(amplification > 1 + 1e-6 ? [check('rcSheets.v.secondOrderLimit', amplification <= 1.4 + 1e-6, { clause: '§6.2.5.3', demand: `M₂/M₁ = ${fmt(amplification, 2)}`, capacity: '≤ 1.4', ratio: amplification / 1.4 })] : []),
     ...(code.course ? courseChecks(d, c, a, fmt) : []),
     columnShearSummary(d.cases, sh, 'x', fmt, '§22.5'),
     columnShearSummary(d.cases, sh, 'y', fmt, '§22.5'),
@@ -672,7 +672,7 @@ function confineColumn(d: ColumnDemand, c: ColumnContext, start: ColumnAdopted, 
 }
 
 /**
- * The moment with every second-order effect over the first-order moment, the larger axis (§6.2.6):
+ * The moment with every second-order effect over the first-order moment, the larger axis (§6.2.5.3):
  * the design moment against the larger first-order end moment, each never under Pu·(15 mm + 0.03·h).
  */
 function secondOrderShare(d: ColumnDemand, r: CaseResult): number {

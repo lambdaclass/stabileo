@@ -39,7 +39,7 @@
   import ProWindDynamics from './ProWindDynamics.svelte';
   import { autoLoadsDefaults, autoLoadsMemory, type AutoLoadsMemory } from './auto-loads-memory';
   import { totalDeadPressure, uniformOccupancy } from '../../lib/engine/loads/load-plan';
-  import { deadComponent, planInputOf, roleSettingsOf } from './auto-loads-plan';
+  import { deadComponent, knownPartitionLoad, planInputOf, roleSettingsOf } from './auto-loads-plan';
   import QuantityInput from './loads/QuantityInput.svelte';
   import ProActionRegion from './loads/ProActionRegion.svelte';
   import ProfileChart from './loads/ProfileChart.svelte';
@@ -72,7 +72,7 @@
     type SeismicZone, type SiteClass, type DestinationGroup, type OccupancyProbability,
   } from '../../lib/codes/cirsoc103/spectrum';
   import { BEHAVIOUR_TABLE_2018, findBehaviour, R_ELASTIC } from '../../lib/codes/cirsoc103/behaviour';
-  import type { PeriodSystem, PlanRegularity } from '../../lib/codes/cirsoc103/static-method';
+  import type { HeightRegularity, PeriodSystem, PlanRegularity } from '../../lib/codes/cirsoc103/static-method';
 
   /** Which load the reader came in to define. */
   import type { AutoLoadFocus } from './auto-loads-sections';
@@ -128,7 +128,8 @@
    * partitions stays in the dead load (§3.1.4).
    */
   let partitionLive = $state(start.partitionLive);
-  const partitionAllowance = $derived(occupancyQ === null ? null : (loadsCode?.partition ?? partitionLiveAllowance)(occupancyQ, partitionLive.on ? partitionLive.q : 0));
+  const partitionKnown = $derived(knownPartitionLoad(deadRows));
+  const partitionAllowance = $derived(occupancyQ === null ? null : (loadsCode?.partition ?? partitionLiveAllowance)(occupancyQ, partitionLive.on ? partitionLive.q : 0, partitionKnown));
   /** The bound loads code is CIRSOC 101's: its Tabla 3.1 build-up, §4.3.2 minimum and K_LL labels are shown; another code's are not. */
   const usesForeignLoads = __PUBLIC_FEATURES__.proPlatesUnified ? () => !!loadsCode && loadsCode.family !== 'cirsoc' : undefined;
   const partitionInput = $derived(loadsCode?.partitionInput ?? { kind: 'minimum' as const, min: PARTITION_LIVE_MINIMUM_KNM2 });
@@ -197,6 +198,9 @@
   /** Tabla 6.2 row — a different classification, for the period only. */
   let periodSystem = $state<PeriodSystem>(start.periodSystem);
   let regularity = $state<PlanRegularity>(start.regularity);
+  let heightRegularity = $state<HeightRegularity | null>(start.heightRegularity);
+  let reentrantCorners = $state(start.reentrantCorners);
+  let nonOrthogonal = $state(start.nonOrthogonal);
   /** Tabla 3.3 — how much imposed load is present when the earthquake arrives. */
   let seismicOccupancy = $state<OccupancyProbability>(start.seismicOccupancy);
   let elasticDesign = $state(start.elasticDesign);
@@ -412,7 +416,7 @@
       reductionElementKind, floorsSupported, deadRows, partitionLive, gravityMode, gravitySlab, ...(slabSpan === null ? {} : { slabSpanM: slabSpan }), gravitySpan, gravityLoadEveryPanel,
       roofCfg, livePatterns, special, enableWind, windV, windExposure, windEnclosure, windAltitude, windKzt, windKztSurveyed,
       windRoofSlope, windDyn, windDirs, windCaseSet, windService, windStructure, snowCfg, enableSeismic, seismicZone, siteClass,
-      destinationGroup, systemKey, periodSystem, regularity, seismicOccupancy, elasticDesign, seismicMethod, seismicDirectionX, seismicDirectionZ,
+      destinationGroup, systemKey, periodSystem, regularity, heightRegularity, reentrantCorners, nonOrthogonal, seismicOccupancy, elasticDesign, seismicMethod, seismicDirectionX, seismicDirectionZ,
     }) as AutoLoadsMemory;
   }
 
@@ -483,7 +487,8 @@
     snowCfg = m.snowCfg;
     enableSeismic = m.enableSeismic; seismicZone = m.seismicZone; siteClass = m.siteClass;
     destinationGroup = m.destinationGroup; systemKey = m.systemKey; periodSystem = m.periodSystem;
-    regularity = m.regularity; seismicOccupancy = m.seismicOccupancy; elasticDesign = m.elasticDesign;
+    regularity = m.regularity; heightRegularity = m.heightRegularity; reentrantCorners = m.reentrantCorners; nonOrthogonal = m.nonOrthogonal;
+    seismicOccupancy = m.seismicOccupancy; elasticDesign = m.elasticDesign;
     seismicMethod = m.seismicMethod; seismicDirectionX = m.seismicDirectionX; seismicDirectionZ = m.seismicDirectionZ;
     clearExisting = false;
     alsoUnmarked = false;
@@ -876,7 +881,7 @@
                       </label>
                     {:else}
                       <label class="al-field"><span class="al-label">{!usesForeignLoads?.() ? t('autoLoad.live.partitionValue') : t('autoLoad.live.partitionValueCode')}</span>
-                        <QuantityInput bind:value={partitionLive.q} quantity="areaLoad" min={partitionInput.kind === 'minimum' ? partitionInput.min : 0} testid="al-partition-live-q" wrap="al-unit-field" />
+                        <QuantityInput bind:value={partitionLive.q} quantity="areaLoad" min={partitionInput.kind !== 'minimum' ? 0 : loadsCode?.partition ? partitionInput.min : Math.max(0, partitionInput.min - partitionKnown)} testid="al-partition-live-q" wrap="al-unit-field" />
                       </label>
                     {/if}
                   {/if}
@@ -1150,7 +1155,18 @@
                           <option value="irregular">{t('autoLoad.regIrregular')}</option>
                         </select>
                       </label>
+                      <label class="al-field"><span class="al-label">{t('autoLoad.heightRegularity')}</span>
+                        <select bind:value={heightRegularity} data-testid="al-height-regularity">
+                          <option value={null}>{t('autoLoad.heightRegUnstated')}</option>
+                          <option value="regular">{t('autoLoad.heightRegRegular')}</option>
+                          <option value="medium">{t('autoLoad.heightRegMedium')}</option>
+                          <option value="weakStorey">{t('autoLoad.heightRegWeakStorey')}</option>
+                          <option value="irregular">{t('autoLoad.heightRegIrregular')}</option>
+                        </select>
+                      </label>
                     </div>
+                    <label class="al-check"><input type="checkbox" bind:checked={reentrantCorners} data-testid="al-reentrant" /> {t('autoLoad.reentrantCorners')}</label>
+                    <label class="al-check"><input type="checkbox" bind:checked={nonOrthogonal} data-testid="al-non-orthogonal" /> {t('autoLoad.nonOrthogonal')}</label>
                     <label class="al-check"><input type="checkbox" bind:checked={elasticDesign} data-testid="al-elastic" /> {t('autoLoad.elasticDesign')}</label>
                     {#if effectiveR === null}
                       <p class="al-warn" data-testid="al-no-r">{t('autoLoad.rFormulaWarning')}</p>

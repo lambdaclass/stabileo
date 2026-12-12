@@ -106,7 +106,7 @@ function torsion(i: Ec2MemberInput, b: number, h: number, cases: TorsionCase[]):
   const Ak = (b - tef) * (h - tef), uk = 2 * (b - tef + (h - tef));
   const fctd = (p.alphaCT * 0.7 * m.fctm) / p.gammaC;
   const tRdc = 2 * Ak * tef * fctd * 1000;
-  const nu = 0.6 * (1 - i.fck / 250);
+  const nu = 0.6 * (1 - m.fckShear / 250);
   const tRdMax = (cot: number) => (2 * nu * m.fcdShear * 1000 * Ak * tef) / (cot + 1 / cot);
   const fywd = (i.fyk / p.gammaS) * 1000, fyd = fywd;
   const screen = live.map((x) => ({ x, u: x.T / tRdc + x.V / Math.max(x.s.vrdc, NOISE) }));

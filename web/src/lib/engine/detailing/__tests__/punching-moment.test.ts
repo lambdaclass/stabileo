@@ -61,6 +61,13 @@ describe('punching with moment transfer', () => {
     expect(r.overCeiling).toBe(false);
     expect(r.extent).toBeGreaterThan(0);
   });
+
+  it('caps √f\'c at 8,3 MPa (§22.5.3.1): H-80 reads as H-68,9', () => {
+    // vu = 1,50 MPa: vc = 0,17·8,3 = 1,411; vs = 2,00 − 1,411 = 0,589 MPa; Av = 0,589·2,40·0,10/420 = 336,6 mm².
+    const at = (fc: number) => designPunchingReinforcement({ vu: 1.5, Vu: 720, fc, fyt: 420, b: 0.4, h: 0.4, d: 0.2, bo: 2.4, lambdaS: 1, position: 'interior' });
+    expect(at(80).avPerLine).toBeCloseTo(336.6, 1);
+    expect(at(80).avPerLine).toBeCloseTo(at(8.3 * 8.3).avPerLine, 9);
+  });
 });
 
 it.each([0.2, 0.04])('keeps automatic punching reinforcement independent of sheet trial spacing at depth %s', d => {

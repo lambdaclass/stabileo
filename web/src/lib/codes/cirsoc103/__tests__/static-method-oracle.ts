@@ -53,6 +53,9 @@ const REF_T62 = clause('inpres-cirsoc-103-i', ED, 'Tabla 6.2', 'valores de Cr y 
 const REF_DIST = clause('inpres-cirsoc-103-i', ED, '6.2.4.1', 'distribución en altura');
 const REF_T25 = clause('inpres-cirsoc-103-i', ED, 'Tabla 2.5', 'condiciones para la aplicación del método estático');
 const REF_DYN = clause('inpres-cirsoc-103-i', ED, '2.7.3', 'métodos dinámicos');
+const REF_T23 = clause('inpres-cirsoc-103-i', ED, 'Tabla 2.3', 'condiciones de regularidad en planta');
+const REF_T24 = clause('inpres-cirsoc-103-i', ED, 'Tabla 2.4', 'condiciones de regularidad en altura');
+const REF_IRREGULAR = clause('inpres-cirsoc-103-i', ED, '2.6.3', 'exigencias adicionales a las construcciones irregulares');
 
 // ─── §6.2.3.1 — the approximate period ───────────────────────────
 
@@ -314,6 +317,7 @@ export function distributeInHeight(
 // ─── §2.7.2 — may the static method be used at all? ──────────────
 
 export type PlanRegularity = 'regular' | 'medium' | 'irregular';
+export type HeightRegularity = 'regular' | 'medium' | 'weakStorey' | 'irregular';
 
 export interface ApplicabilityInputs {
   zone: SeismicZone;
@@ -323,6 +327,9 @@ export interface ApplicabilityInputs {
   /** Number of levels or masses. */
   levels: number;
   regularity: PlanRegularity;
+  heightRegularity?: HeightRegularity;
+  reentrantCorners?: boolean;
+  nonOrthogonal?: boolean;
   /** The period without the [6.7] cap, s, and the spectrum's T2. */
   t?: number;
   t2?: number;
@@ -385,17 +392,28 @@ export function staticMethodApplicable(i: ApplicabilityInputs): Applicability {
       h: round(i.heightM, 2), limit, zone: i.zone, group: i.group,
     }));
   }
-  // Group Ao asks for line 1a of Tabla 2.4 (no stiffness irregularity) in every zone, and in
-  // zones 3 and 4 for line 1a of Tabla 2.3 too (torsional regularity): a medium irregularity,
-  // in plan or in elevation, is outside its columns. The other groups admit line 1b.
+  // Tabla 2.5: in plan, group Ao needs 1a, 3a and 4a and group A needs 4a in zones 3 and 4, and every
+  // group admits 1b elsewhere; in height, Ao needs 1a and the others 1b, all need lines 2 and 3, and zones
+  // 3 and 4 need 5a.
+  const high = i.zone >= 3, ao = i.group === 'Ao';
   if (i.regularity === 'irregular') {
     reasons.push(msg('seismic.blocked.irregular'));
-  } else if (i.regularity === 'medium' && i.group === 'Ao') {
+  } else if (i.regularity === 'medium' && ao && high) {
     reasons.push(msg('seismic.blocked.aoIrregular'));
   }
+  if (i.reentrantCorners && high && (ao || i.group === 'A')) reasons.push(msg('seismic.blocked.reentrantCorners', { zone: i.zone, group: i.group }));
+  if (i.nonOrthogonal && high && ao) reasons.push(msg('seismic.blocked.nonOrthogonal', { zone: i.zone }));
+  const height = i.heightRegularity ?? 'regular';
+  if (height === 'irregular') reasons.push(msg('seismic.blocked.heightIrregular'));
+  else if (height === 'medium' && ao) reasons.push(msg('seismic.blocked.aoHeightMedium'));
+  else if (height === 'weakStorey' && high) reasons.push(msg('seismic.blocked.weakStorey', { zone: i.zone }));
+  if (i.heightRegularity === undefined) reasons.push(msg('seismic.assumed.heightRegular'));
+  if (i.heightRegularity === 'weakStorey' && !high) reasons.push(msg('seismic.assumed.weakStoreyStrength'));
   if (i.group === 'C') {
     reasons.push(msg('seismic.assumed.groupCAsB'));
   }
+  refs.push(REF_T23, REF_T24);
+  if (reasons.some((r) => ['seismic.blocked.irregular', 'seismic.blocked.heightIrregular', 'seismic.blocked.weakStorey', 'seismic.assumed.weakStoreyStrength'].includes(r.key))) refs.push(REF_IRREGULAR);
 
   const blocking = reasons.filter((r) => r.key.startsWith('seismic.blocked.'));
   return {

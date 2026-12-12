@@ -25,9 +25,14 @@ export const CIRSOC_CATEGORY: Readonly<Record<string, ActionCategory>> = Object.
 export const CIRSOC101_BASIS: CombinationCode = {
   adapterId: 'cirsoc101-2025-basis', role: 'basis', family: 'cirsoc', edition: '2025',
   title: 'CIRSOC 101-2025', sections: { combinations: '§2.3', special: '§2.2, §2.3.2, §2.3.4' },
-  strength(ci) {
+  strength(ci, input) {
     const exc = liveLoadFactorInCompanion(ci);
-    return { combinations: generateCombinations(ci), refs: [clause('cirsoc-101', '2025', '2.3.2', 'combinaciones básicas')], notes: exc.note ? [exc.note] : [] };
+    const special = [...new Set((input?.model.loadCases ?? []).map((c) => c.type).filter((t) => t === 'I' || t === 'A'))].sort();
+    const notes = [...(exc.note ? [exc.note] : []), ...(special.length ? [msg('loads.cirsoc101.combo.iceOrExtraordinary', { symbols: special.join(', ') })] : [])];
+    const refs = [clause('cirsoc-101', '2025', '2.3.2', 'combinaciones básicas'),
+      ...(special.includes('I') ? [clause('cirsoc-101', '2025', '2.3.3', 'combinaciones con hielo atmosférico')] : []),
+      ...(special.includes('A') ? [clause('cirsoc-101', '2025', '2.4.2', 'combinaciones para eventos extraordinarios')] : [])];
+    return { combinations: generateCombinations(ci), refs, notes };
   },
   service: (ci) => generateServiceCombinations(ci),
   categoryOf: (symbol) => CIRSOC_CATEGORY[symbol] ?? 'other',
@@ -56,7 +61,7 @@ export const CIRSOC101_LOADS: ImposedLoadCode = {
 export const CIRSOC102_WIND: WindCode = {
   adapterId: 'cirsoc102-2025', role: 'wind', family: 'cirsoc', edition: '2025', title: 'CIRSOC 102-2025',
   plan: (input, levels, sink) => planWind(input, levels, sink),
-  defaults: { basicSpeed: 45, exposure: 'B', enclosure: 'enclosed' },
+  defaults: { basicSpeed: 0, exposure: 'C', enclosure: 'enclosed' },
 };
 
 export const CIRSOC104_SNOW: SnowCode = {

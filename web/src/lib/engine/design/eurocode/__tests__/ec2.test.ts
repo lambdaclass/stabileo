@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { unifiedPlates } from '../../../../features';
 import { EC2_RECOMMENDED, EC2_UK, ec2CreepCoefficient, ec2Material, ec2Psi2 } from '../ec2-params';
-import { ec2BeamDesign, ec2FlexuralSteel } from '../ec2-beam';
+import { ec2BeamDesign, ec2FlexuralSteel, ec2Shear } from '../ec2-beam';
 import { biaxialExponent, ec2ColumnDesign, momentAt, sectionResistance } from '../ec2-column';
 import { ec2MemberDesign } from '../ec2-member';
 
@@ -76,6 +76,7 @@ describe('EC2 beams', () => {
   });
 
   it('the UK National Annex (αcc = 0,85) asks for more steel than the recommended values', () => {
+    // K' = (0,85/1,5)·0,8·0,6·(1 − 0,4·0,6) = 0,20672, with the UK xu/d ≤ 0,6 of NA to 5.5(4).
     const uk = ec2FlexuralSteel(250, 0.3, 0.55, 0.05, 30, 500, EC2_UK);
     expect(uk.Kp).toBeCloseTo(unifiedPlates() ? 0.20672 : 0.16728, 4);
     expect(uk.as * 1e4).toBeCloseTo(11.8045, 3);
@@ -90,7 +91,38 @@ describe('EC2 beams', () => {
   });
 });
 
+/*
+ * UK NA to 3.1.2(2)P: above C50/60 the shear strength is that of C50/60. 0,30 × 0,55 m, d = 0,50 m, ρl = 1 %.
+ *   k = 1 + √(200/500) = 1,632; VRd,c = 0,12·1,632·(100·0,01·fck)^(1/3)·300·500 N:
+ *   fck 50 → 0,1959·3,684·0,15 = 108,25 kN; fck 90 → 0,1959·4,481·0,15 = 131,68 kN (the EN keeps it).
+ * UK NA to 6.2.3(2): with external axial tension cotθ = 1,25.
+ */
+describe('EC2 shear, the UK annex', () => {
+  const at = (fck: number, p: typeof EC2_UK, more: { VEd?: number; sigmaCp?: number } = {}) =>
+    ec2Shear({ bw: 0.3, d: 0.5, fck, fyk: 500, asl: 0.01 * 0.3 * 0.5, VEd: more.VEd ?? 0, sigmaCp: more.sigmaCp }, p);
+  it('caps fck at 50 MPa in VRd,c and VRd,max, where the recommended values do not', () => {
+    expect(at(90, EC2_UK).vrdc).toBeCloseTo(at(50, EC2_UK).vrdc, 9);
+    expect(at(50, EC2_UK).vrdc).toBeCloseTo(108.25, 2);
+    expect(at(90, EC2_RECOMMENDED).vrdc).toBeCloseTo(131.68, 2);
+    expect(at(90, EC2_UK, { VEd: 400 }).vrdMax).toBeCloseTo(at(50, EC2_UK, { VEd: 400 }).vrdMax, 9);
+    expect(at(90, EC2_RECOMMENDED, { VEd: 400 }).vrdMax).toBeGreaterThan(at(90, EC2_UK, { VEd: 400 }).vrdMax);
+  });
+  it('takes cotθ = 1,25 where the member is in axial tension', () => {
+    expect(at(30, EC2_UK, { VEd: 300, sigmaCp: -0.5 }).cotTheta).toBe(1.25);
+    expect(at(30, EC2_UK, { VEd: 300 }).cotTheta).toBe(2.5);
+    expect(at(30, EC2_RECOMMENDED, { VEd: 300, sigmaCp: -0.5 }).cotTheta).toBe(2.5);
+  });
+});
+
 describe('EC2 columns', () => {
+  it('pivots the strain at (1 − εc3/εcu3)·h once the neutral axis leaves the section (Figure 6.1), so N(x) is continuous at x = h', () => {
+    const m = ec2Material(30, 500, EC2_RECOMMENDED);
+    const s = { b: 0.4, h: 0.4, d2: 0.05, as: 0.004 };
+    const inside = sectionResistance(0.4 - 1e-9, s, m, 200000), outside = sectionResistance(0.4 + 1e-9, s, m, 200000);
+    expect(outside.n).toBeCloseTo(inside.n, 3);
+    expect(outside.m).toBeCloseTo(inside.m, 3);
+  });
+
   const col = { b: 0.4, h: 0.4, cover: 0.035, linkDia: 10, barDia: 20, fck: 30, fyk: 500, params: EC2_RECOMMENDED };
   const m = ec2Material(30, 500, EC2_RECOMMENDED), s = { b: 0.4, h: 0.4, d2: 0.055 };
 

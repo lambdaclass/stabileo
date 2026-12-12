@@ -10,7 +10,10 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "ts-498", "title": "TS 498, Yapı Elemanlarının Boyutlandırılmasında Alınacak Yüklerin Hesap Değerleri", "edition": "1997"}
+      {"id": "ts-498", "title": "TS 498, Yapı Elemanlarının Boyutlandırılmasında Alınacak Yüklerin Hesap Değerleri", "edition": "1997", "kind": "official"},
+      {"id": "TS 498:1997 (ITU copy)", "title": "TS 498 (1987 + T1:1997), TSE-headed copy hosted for an ITU course", "edition": "1997", "kind": "faithfulCopy", "url": "https://web.itu.edu.tr/mdaskiran/wp-content/uploads/2014/09/TS498.pdf"},
+      {"id": "TS 498:2021", "title": "TS 498:2021, which replaces the 1997 edition; Çizelge 6 prints the same values", "edition": "2021", "kind": "faithfulCopy"},
+      {"id": "yapidan", "title": "yapidan.com, Hareketli yük değerleri tablosu", "edition": "2026", "kind": "thirdParty"}
     ],
     "notes": ["The \"use\" tag is the TBDY mass participation group of the occupancy. Rows without \"noReduction\" are the ones Madde 13 lets reduce."]
   },
@@ -18,7 +21,7 @@
     "occupancies": {
       "units": {"q": "kN/m2", "Q": "kN"},
       "cite": [
-        {"clause": "Çizelge 7", "label": "düzgün yayılı düşey hareketli yük hesap değerleri"}
+        {"clause": "Çizelge 7", "alsoIn": ["TS 498:1997 (ITU copy)", "TS 498:2021", "yapidan"], "label": "düzgün yayılı düşey hareketli yük hesap değerleri"}
       ],
       "labelPrefix": "loads.tr.occ.",
       "rows": [

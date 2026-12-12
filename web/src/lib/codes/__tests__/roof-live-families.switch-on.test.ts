@@ -121,13 +121,22 @@ describe('EN 1991-1-1, category H', () => {
 });
 
 describe('TS 498', () => {
-  it('gives a maintenance roof no uniform imposed load, so the plan writes no Lr case', () => {
-    expect(ts498RoofLive({ weight: 'heavy', atM2: 10, slopePercent: 0 }).lr).toBe(0);
-    const p = plan('turkey', { use: 'maintenance', dead: 1, slopeDeg: 0 });
+  it('gives a maintenance roof steeper than 1/20 no uniform imposed load, so the plan writes no Lr case', () => {
+    expect(ts498RoofLive({ weight: 'heavy', atM2: 10, slopePercent: 30 }).lr).toBe(0);
+    const p = plan('turkey', { use: 'maintenance', dead: 1, slopeDeg: 15 });
     expect(p.blockedKeys).toEqual([]);
     expect(lrOnBeams(p)).toEqual([]);
     expect(p.cases.some((c) => c.type === 'Lr')).toBe(false);
     expect(p.derivation.some((d) => d.key === 'loads.tr.roofLive')).toBe(true);
+  });
+
+  it('loads a flat maintenance roof, up to 1/20, as the occasionally used roof of Çizelge 7: 2,0 kN/m²', () => {
+    expect(ts498RoofLive({ weight: 'heavy', atM2: 10, slopePercent: 5 }).lr).toBe(2);
+    expect(ts498RoofLive({ weight: 'heavy', atM2: 10, slopePercent: 5.1 }).lr).toBe(0);
+    const p = plan('turkey', { use: 'maintenance', dead: 1, slopeDeg: 0 });
+    expect(lrOnBeams(p).length).toBe(4);
+    for (const q of lrOnBeams(p)) expect(q).toBeCloseTo(2 * 1.5, 9);
+    expect(p.derivation.some((d) => d.key === 'loads.tr.roofLiveFlat')).toBe(true);
   });
 });
 

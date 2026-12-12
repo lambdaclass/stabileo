@@ -65,7 +65,7 @@ describe('a column in a sway storey', () => {
     expect(cirsoc.checks.ratio).toBeGreaterThanOrEqual(aci.checks.ratio - 1e-9);
   });
 
-  it('reads a P-Delta solve\'s moments as they are and fails them where they pass 1.4 times the first-order ones (§6.2.6)', () => {
+  it('reads a P-Delta solve\'s moments as they are and fails them where they pass 1.4 times the first-order ones (§6.2.5.3)', () => {
     const second = { ...wind, mxTop: 100, mxBot: -112, first: { mxTop: 60, mxBot: -70, myTop: 5, myBot: -5 } };
     const r = columnRow(column({ cases: [second], sway: swaying(0.2, 3000, 30000, true) }), ctx, bars, fmt);
     expect(step(r, 'rcSheets.s.storeySecondOrder')).toBeDefined();

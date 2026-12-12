@@ -163,10 +163,10 @@ export function jointShearCheckRows(j: JointResult, edition = '2025'): CheckRow[
 /*
  * The seismic frame checks follow ACI 318-19 chapter 18 (capacity shear, hoops, confinement, strong
  * column, joint shear). CIRSOC 201-2025 §18.1 sends the seismic design of concrete to INPRES-CIRSOC 103
- * Parte II 2026 (docs/codes/CIRSOC/markdown/cirsoc-201-2025/capitulo-18-…md:10-16), which the
- * repository does not hold; the 2005 edition it holds is not the one §18.1 names, and the project has no
- * setting that adopts it. So each of these rows is a substitute: not verified, with no ratio. Its numbers
- * stay as inputs and its result as a line of the derivation, to guide the detailing.
+ * Parte II 2026 (docs/codes/CIRSOC/markdown/cirsoc-201-2025/capitulo-18-…md:10-16), which is not
+ * published. The 2005 and 2021 editions INTI publishes were written for CIRSOC 201-2005, so the fill is
+ * 201-2025's mother, ACI 318-19 (`codes/lineage.ts`). Each row is a substitute: not verified, with no ratio.
+ * Its numbers stay as inputs and its result as a line of the derivation, to guide the detailing.
  */
 const SEISMIC_SUBSTITUTE = 'substitute: ACI 318-19 chapter 18; CIRSOC 201-2025 §18.1 requires INPRES-CIRSOC 103 Parte II 2026, not in the repository: not verified';
 const substitute = (p: { key: string; title: string; aci: string; formula: string; inputs: CheckInput[]; result: string; location?: string; extra?: readonly string[] }): CheckRow =>

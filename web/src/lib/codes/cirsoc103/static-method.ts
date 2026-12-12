@@ -45,6 +45,9 @@ const REF_CU = clause('inpres-cirsoc-103-i', ED, 'Tabla 6.1', 'coeficiente para 
 const REF_T62 = clause('inpres-cirsoc-103-i', ED, 'Tabla 6.2', 'valores de Cr y x');
 const REF_DIST = clause('inpres-cirsoc-103-i', ED, '6.2.4.1', 'distribución en altura');
 const REF_T25 = clause('inpres-cirsoc-103-i', ED, 'Tabla 2.5', 'condiciones para la aplicación del método estático');
+const REF_T23 = clause('inpres-cirsoc-103-i', ED, 'Tabla 2.3', 'condiciones de regularidad en planta');
+const REF_T24 = clause('inpres-cirsoc-103-i', ED, 'Tabla 2.4', 'condiciones de regularidad en altura');
+const REF_IRREGULAR = clause('inpres-cirsoc-103-i', ED, '2.6.3', 'exigencias adicionales a las construcciones irregulares');
 const REF_DYN = clause('inpres-cirsoc-103-i', ED, '2.7.3', 'métodos dinámicos');
 
 // ─── §6.2.3.1 — the approximate period ───────────────────────────
@@ -250,7 +253,10 @@ export function distributeInHeight(
 
 // ─── §2.7.2 — may the static method be used at all? ──────────────
 
+/** Tabla 2.3 line 1: torsional regularity, 1a, 1b or 1c. */
 export type PlanRegularity = 'regular' | 'medium' | 'irregular';
+/** Tabla 2.4: regular (1a, 2, 3, 5a), medium stiffness (1b), weak storey (5b, the rest met), irregular (1c, or line 2 or 3 not met). */
+export type HeightRegularity = 'regular' | 'medium' | 'weakStorey' | 'irregular';
 
 export interface ApplicabilityInputs {
   zone: SeismicZone;
@@ -258,6 +264,12 @@ export interface ApplicabilityInputs {
   heightM: number;
   levels: number;
   regularity: PlanRegularity;
+  /** Absent: not stated, read as regular and said. */
+  heightRegularity?: HeightRegularity;
+  /** Tabla 2.3 line 4b. */
+  reentrantCorners?: boolean;
+  /** Tabla 2.3 line 3b. */
+  nonOrthogonal?: boolean;
   /** The period without the [6.7] cap, s, and the spectrum's T2. */
   t?: number;
   t2?: number;
@@ -285,6 +297,7 @@ export function staticMethodApplicable(i: ApplicabilityInputs): Applicability {
   const refs: ClauseRef[] = [REF_T25, clause('inpres-cirsoc-103-i', ED, '2.7.2', 'método estático')];
   const r = loadsRequest({
     op: 'cirsoc103Applicability', zone: i.zone, group: i.group, height: i.heightM, levels: i.levels, regularity: i.regularity,
+    ...(i.heightRegularity ? { heightRegularity: i.heightRegularity } : {}), reentrantCorners: !!i.reentrantCorners, nonOrthogonal: !!i.nonOrthogonal,
     ...(i.t !== undefined ? { t: i.t } : {}), ...(i.t2 !== undefined ? { t2: i.t2 } : {}),
   }) as { allowed: boolean; dynamicRequired: boolean; reasons: string[]; heightLimit?: number };
   const reasons: EngineMessage[] = r.reasons.map((k) => {
@@ -293,9 +306,19 @@ export function staticMethodApplicable(i: ApplicabilityInputs): Applicability {
       case 'heightOverTable25': return msg('seismic.blocked.heightOverTable25', { h: round(i.heightM, 2), limit: r.heightLimit!, zone: i.zone, group: i.group });
       case 'irregular': return msg('seismic.blocked.irregular');
       case 'aoIrregular': return msg('seismic.blocked.aoIrregular');
+      case 'reentrantCorners': return msg('seismic.blocked.reentrantCorners', { zone: i.zone, group: i.group });
+      case 'nonOrthogonal': return msg('seismic.blocked.nonOrthogonal', { zone: i.zone });
+      case 'heightIrregular': return msg('seismic.blocked.heightIrregular');
+      case 'aoHeightMedium': return msg('seismic.blocked.aoHeightMedium');
+      case 'weakStorey': return msg('seismic.blocked.weakStorey', { zone: i.zone });
+      case 'heightRegularAssumed': return msg('seismic.assumed.heightRegular');
+      case 'weakStoreyStrength': return msg('seismic.assumed.weakStoreyStrength');
       case 'groupCAsB': return msg('seismic.assumed.groupCAsB');
       default: throw new Error(`unknown applicability reason from the engine: ${k}`);
     }
   });
+  const irregular = r.reasons.some((k) => k === 'irregular' || k === 'heightIrregular' || k === 'weakStorey' || k === 'weakStoreyStrength');
+  if (r.heightLimit !== undefined) refs.push(REF_T23, REF_T24);
+  if (irregular) refs.push(REF_IRREGULAR);
   return { allowed: r.allowed, dynamicRequired: r.dynamicRequired, reasons, refs: r.dynamicRequired ? [...refs, REF_DYN] : refs };
 }

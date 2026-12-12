@@ -141,6 +141,10 @@ programming to follow it: open a chapter and use the links at the bottom of each
 | 5 | [PRO mode](docs/guide/en/05-pro.md) | [Modo PRO](docs/guide/es/05-pro.md) |
 | 6 | [Theory](docs/guide/en/06-theory.md) | [Fundamentos teóricos](docs/guide/es/06-fundamentos-teoricos.md) |
 
+**[Building codes](docs/codes/README.md)** lists the load and design codes Stabileo implements,
+how each value is verified, how the codes derive from each other, and how to contribute your
+country's codes.
+
 Technical and contributor documentation (solver reference, verification, benchmarks, roadmaps)
 is indexed in [docs/README.md](docs/README.md). The formal proofs are in [lean/](lean/) and
 [verify/](verify/), and the papers in [research/](research/).

@@ -11,18 +11,23 @@
     "maturity": "provisional",
     "maintainers": [],
     "sources": [
-      {"id": "NA to BS EN 1992-1-1", "title": "UK National Annex to BS EN 1992-1-1", "edition": "2005"}
-    ]
+      {"id": "NA to BS EN 1992-1-1", "title": "UK National Annex to BS EN 1992-1-1", "edition": "2005", "kind": "official"},
+      {"id": "NA to BS EN 1992-1-1 (PRO)", "title": "NA to BS EN 1992-1-1 with Amendment 1 (2009), Public.Resource.Org copy", "edition": "2009", "kind": "legal"},
+      {"id": "TCC EC2 lecture 1", "title": "The Concrete Centre, Eurocode 2 webinar course, Lecture 1", "edition": "2017", "kind": "handbook"},
+      {"id": "TCC How to design", "title": "The Concrete Centre, How to design concrete structures using Eurocode 2, seen through excerpts", "edition": "2006", "kind": "thirdParty"}
+    ],
+    "notes": ["Transcribed from the 2005 annex as amended in 2009, the text available from a legal copy. The annex in force is NA+A2:2014, sold by BSI, and a UK annex to EN 1992-1-1:2023 is announced for 2026; values the 2014 amendment changed, such as the punching limit at the first control perimeter, are not read yet."]
   },
   "resistance": {
-    "alphaCC": {"v": 0.85, "cite": {"clause": "NA to 3.1.6(1)P", "source": "NA to BS EN 1992-1-1"}},
-    "alphaCCShear": {"v": 1.0, "cite": {"clause": "NA to 3.1.6(1)P", "source": "NA to BS EN 1992-1-1"}}
+    "alphaCC": {"v": 0.85, "cite": {"clause": "NA to 3.1.6(1)P", "source": "NA to BS EN 1992-1-1", "alsoIn": ["NA to BS EN 1992-1-1 (PRO)", "TCC How to design"]}, "status": "transcribed"},
+    "alphaCCShear": {"v": 1.0, "cite": {"clause": "NA to 3.1.6(1)P", "source": "NA to BS EN 1992-1-1", "alsoIn": ["NA to BS EN 1992-1-1 (PRO)", "TCC How to design"]}, "status": "transcribed"}
   },
   "beams": {
-    "highStrengthDuctilityNumerator": {"v": 0.6, "unit": "-", "cite": {"clause": "NA to 5.5(4)", "label": "(1 - 0.4); divide by 0.6 + 0.0014/epsilon_cu2 at the concrete grade"}},
+    "highStrengthDuctilityNumerator": {"v": 0.6, "unit": "-", "cite": {"clause": "NA to 5.5(4)", "source": "NA to BS EN 1992-1-1", "label": "(1 - 0.4); divide by 0.6 + 0.0014/epsilon_cu2 at the concrete grade"}},
     "xuLimit": {
       "unit": "-",
-      "cite": {"clause": "NA to 5.5(4)", "source": "NA to BS EN 1992-1-1", "label": "Rounded reference limits at C50/60 and C90/105; intermediate grades use the strain-dependent numerator."},
+      "status": "transcribed",
+      "cite": {"clause": "NA to 5.5(4)", "source": "NA to BS EN 1992-1-1", "alsoIn": ["NA to BS EN 1992-1-1 (PRO)", "TCC How to design"], "label": "Rounded reference limits at C50/60 and C90/105; intermediate grades use the strain-dependent numerator."},
       "interp": "none",
       "axes": [
         {"name": "fck", "values": [50, 90]}
@@ -30,10 +35,15 @@
       "values": [0.6, 0.52]
     }
   },
+  "shear": {
+    "k": {"cotMaxTension": 1.25, "fckMax": 50},
+    "cite": {"clause": "6.2.2(1), 6.2.3(2), 6.2.3(3); NA to 3.1.2(2)P and to 6.2.3(2)", "source": "NA to BS EN 1992-1-1"},
+    "status": "transcribed"
+  },
   "punching": {
-    "vmax": {"f": "punching.vmax", "k": {"c": 0.5}, "cite": {"clause": "NA to 6.4.5(3)", "source": "NA to BS EN 1992-1-1"}}
+    "vmax": {"f": "punching.vmax", "k": {"c": 0.5}, "cite": {"clause": "NA to 6.4.5(3)", "source": "NA to BS EN 1992-1-1", "alsoIn": ["NA to BS EN 1992-1-1 (PRO)"]}, "status": "transcribed"}
   },
   "columns": {
-    "minBarDia": {"v": 12, "unit": "mm", "cite": {"clause": "NA to 9.5.2(1)", "source": "NA to BS EN 1992-1-1"}}
+    "minBarDia": {"v": 12, "unit": "mm", "cite": {"clause": "NA to 9.5.2(1)", "source": "NA to BS EN 1992-1-1", "alsoIn": ["NA to BS EN 1992-1-1 (PRO)", "TCC EC2 lecture 1"]}, "status": "transcribed"}
   }
 }

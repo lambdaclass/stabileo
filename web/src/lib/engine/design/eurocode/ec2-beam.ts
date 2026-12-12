@@ -89,17 +89,19 @@ export function ec2Shear(i: Ec2ShearInput, p: Ec2Params): Ec2Shear {
   const rhoL = Math.min(i.asl / (i.bw * i.d), 0.02);
   // σcp = NEd/Ac < 0,2·fcd; tension negative (6.2.2(1)).
   const sigmaCp = Math.min(i.sigmaCp ?? 0, 0.2 * m.fcd);
-  const vrdc = Math.max(0, Math.max(p.crdc * k * (100 * rhoL * i.fck) ** (1 / 3), p.vminCoeff * k ** 1.5 * Math.sqrt(i.fck)) + p.k1 * sigmaCp) * i.bw * i.d * 1000;
-  const z = 0.9 * i.d, fywd = (i.fyk / p.gammaS) * 1000, nu1 = 0.6 * (1 - i.fck / 250) * p.nu1Factor;
+  const fck = m.fckShear;
+  const vrdc = Math.max(0, Math.max(p.crdc * k * (100 * rhoL * fck) ** (1 / 3), p.vminCoeff * k ** 1.5 * Math.sqrt(fck)) + p.k1 * sigmaCp) * i.bw * i.d * 1000;
+  const z = 0.9 * i.d, fywd = (i.fyk / p.gammaS) * 1000, nu1 = 0.6 * (1 - fck / 250) * p.nu1Factor;
   const vrdMax = (cot: number) => (i.bw * z * nu1 * m.fcdShear * 1000) / (cot + 1 / cot);
   const rhoWMin = (p.linkMinCoeff * Math.sqrt(i.fck)) / i.fyk, aswMin = rhoWMin * i.bw;
-  let cotTheta = p.cotThetaMax, aswS = aswMin;
+  const cotMax = sigmaCp < 0 ? Math.min(p.cotThetaMax, p.cotThetaMaxTension) : p.cotThetaMax;
+  let cotTheta = cotMax, aswS = aswMin;
   if (i.VEd > vrdc) {
     // The flattest strut whose VRd,max carries VEd: VRd,max falls as cotθ grows past 1.
     if (vrdMax(p.cotThetaMin) < i.VEd) {
       cotTheta = p.cotThetaMin;
     } else {
-      let lo = p.cotThetaMin, hi = p.cotThetaMax;
+      let lo = p.cotThetaMin, hi = cotMax;
       if (vrdMax(hi) >= i.VEd) lo = hi;
       else for (let n = 0; n < 60; n++) { const mid = (lo + hi) / 2; if (vrdMax(mid) >= i.VEd) lo = mid; else hi = mid; }
       cotTheta = lo;

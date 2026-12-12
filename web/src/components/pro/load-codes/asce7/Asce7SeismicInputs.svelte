@@ -3,7 +3,7 @@
   import type { CodeInputProps } from '../registry';
   import Field from './Asce7Field.svelte';
   import Hint from '../../Hint.svelte';
-  import { RISK_CATEGORIES, SEISMIC_DEFAULTS, SITE_CLASSES, type Asce7SeismicInput } from '../../../../lib/codes/asce7/inputs';
+  import { RHO_HIGH_CATEGORIES, RHO_HIGH_SDC, RISK_CATEGORIES, SEISMIC_DEFAULTS, SITE_CLASSES, type Asce7SeismicInput } from '../../../../lib/codes/asce7/inputs';
   import { IMPORTANCE_SEISMIC, PERIOD_PARAMETERS, SYSTEMS, designCategory } from '../../../../lib/codes/asce7/seismic';
 
   const SYM = { design: 'SDS, SD1', mce: 'SMS, SM1', sds: 'SDS', sd1: 'SD1', sms: 'SMS', sm1: 'SM1' };
@@ -75,7 +75,7 @@
     </label>
     <Field label="T" unit="s" value={v.computedT} placeholder="Ta" hint={t('loads.asce7.ui.computedTHint')} onchange={(n) => set({ computedT: n })} />
     <label class="a7-col"><span class="pk-label">ρ</span>
-      <select value={String(v.rho ?? SEISMIC_DEFAULTS.rho)} onchange={(e) => set({ rho: Number(e.currentTarget.value) })}>
+      <select value={String(v.rho ?? (sdc && RHO_HIGH_CATEGORIES.includes(sdc) ? RHO_HIGH_SDC : SEISMIC_DEFAULTS.rho))} onchange={(e) => set({ rho: Number(e.currentTarget.value) })}>
         <option value="1">1.0</option><option value="1.3">1.3</option>
       </select>
     </label>

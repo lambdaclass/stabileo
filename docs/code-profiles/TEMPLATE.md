@@ -1,8 +1,10 @@
 # Code profile: <country>, <code>
 
 Fill in what you find and leave the rest blank. Give every value its clause, and the page if it
-helps the reviewer. Status: `transcribed` (you read it), `checked` (a second person re-read it),
-`toConfirm` (not yet compared with the text). The *EN* and *ACI/ASCE* columns show what those
+helps the reviewer, and every other source where you read the same value (a manual, a course, a
+worked example). Status: `transcribed` (read in one source), `checked` (confirmed in sources that
+weigh 6 or more, one official or legal; see the [README](README.md#three-sources-for-every-value)),
+`toConfirm` (not yet compared with the text, or the sources disagree). The *EN* and *ACI/ASCE* columns show what those
 codes put in the same row, so you can see what is asked for.
 
 ## 1. Identity

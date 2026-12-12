@@ -4,8 +4,8 @@ import { makeFmt } from '../../format';
 import type { Serviceable } from '../../deflection';
 import { EC2_RECOMMENDED, EC2_UK } from '../../../engine/design/eurocode/ec2-params';
 import { basicAnchorage, designAnchorage, lapLength, matOf, momentCapacity, resultant, shearCapacity, EC2_SET, UK_SET } from '../basis';
-import { makeBeamRow } from '../beam-row';
-import { ec2LineCode, makeBeamLine, shiftedRow } from '../beam-line';
+import { linkSpacingLimit, makeBeamRow } from '../beam-row';
+import { ec2LineCode, makeBeamLine, shiftOf, shiftedRow } from '../beam-line';
 import { beamLine } from '../../beam-line';
 import { ec2Rules, ukRules } from '..';
 
@@ -100,6 +100,22 @@ describe('EC2 beam row', () => {
   });
 });
 
+describe('EC2 links holding compression bars', () => {
+  it('space them at most 15 times the thinnest compression bar (9.2.1.2(3))', () => {
+    const doubly = makeBeamRow(EC2_SET)(beam({ span: env(3, 700, 0) }), ctx, undefined, f);
+    const shown = doubly.req as { sMax: number; compression?: { top: number; bottom: number } };
+    expect(shown.compression!.top).toBeGreaterThan(0);
+    const req = { sMax: shown.sMax, compTop: shown.compression!.top, compBottom: shown.compression!.bottom } as Parameters<typeof linkSpacingLimit>[0];
+    const held = { ...doubly.proposed, top: [{ count: 2, dia: 10 }], stirrups: { ...doubly.proposed.stirrups, spacing: 0.2 } };
+    expect(linkSpacingLimit(req, held)).toBeCloseTo(Math.min(req.sMax, 0.15), 12);
+    const adopted = makeBeamRow(EC2_SET)(beam({ span: env(3, 700, 0) }), ctx, held, f);
+    const spacing = line(adopted, 'rcSheets.v.stirrupSpacing') as { ok: boolean; clause?: string };
+    expect(spacing.ok).toBe(false);
+    expect(spacing.clause).toContain('9.2.1.2(3)');
+    expect(line(doubly, 'rcSheets.v.stirrupSpacing')!.ok).toBe(true);
+  });
+});
+
 describe('EC2 section engine', () => {
   it('carries the squash load at the pivot strain εc2 = 2 ‰ (6.1(5))', () => {
     // 30 × 30, C30/37, 4Ø16 = 8.04 cm²: η·fcd·Ac = 20·0.09 = 1800 kN; steel at 2 ‰ → 400 MPa (< fyd), less the concrete it displaces: 8.04·(400 − 20)/10 = 305.6 kN.
@@ -144,6 +160,35 @@ describe('EC2 continuous beam', () => {
     expect(lay.anchorage.length).toBeGreaterThan(0);
     expect(lay.steps[0]!.steps[0]!.label).toBe('rcSheets.ec2.s.lineShift');
     expect(lay.cutoffs.every((c) => c.legality !== 'illegal')).toBe(true);
+  });
+
+  /*
+   * Figure 9.2: past the point the shifted envelope no longer needs it, a curtailed bar runs lbd, not the
+   * max(d; 12·Ø) of ACI 318. Top bars of a 60 cm beam, C25, B500, poor bond: lbd(Ø16) = 922,5 mm, lbd(Ø20) = 1153 mm,
+   * against max(0,557; 0,24) = 0,557 m. A simple end anchors FE = VEd·al/z = VEd·cotθ/2 (9.2.1.4(2), (9.3)).
+   */
+  it('runs a curtailed bar lbd past the shifted envelope and anchors VEd·cotθ/2 at a simple end', () => {
+    const code = ec2LineCode(EC2_SET);
+    const m = matOf(25, 500, EC2_RECOMMENDED);
+    expect(code.cutExtension!(ctx, 16, true, 0.6, 0.557)).toBeCloseTo(designAnchorage(m, 16, false), 12);
+    expect(code.cutExtension!(ctx, 16, false, 0.6, 0.557)).toBeCloseTo(designAnchorage(m, 16, true), 12);
+    const e = (L: number, k: number) => Array.from({ length: 13 }, (_, i) => {
+      const x = (i * L) / 12, t = x / L;
+      const mo = k === 0 ? 4 * 150 * t * (1 - t) - 120 * t : 4 * 150 * t * (1 - t) - 120 * (1 - t);
+      return { x, pos: Math.max(0, mo), neg: Math.max(0, -mo), v: 120 };
+    });
+    const rows = [0, 1].map((k) => makeBeamRow(EC2_SET)(beam({
+      key: `beam:1:${k}`, start: env(0, 0, k === 1 ? 120 : 0), span: env(3, 100, 0), end: env(6, 0, k === 0 ? 120 : 0), vu: { value: 120 },
+      line: { group: 1, index: k, spans: 2, startNode: k, endNode: k + 1, lineName: 'V1' }, env: e(6, k),
+      supportHalf: { start: 0.2, end: 0.2 }, ends: { start: { kind: 'column', half: 0.2 }, end: { kind: 'column', half: 0.2 } },
+    }), ctx, undefined, f));
+    const shifted = rows.map((r) => shiftedRow(r, shiftOf(EC2_SET, r, ctx).al));
+    const over = (l: ReturnType<typeof beamLine>) => l.bars.find((b) => b.kind === 'support' && b.from > 1 && b.to < 11)!;
+    const ec2 = over(beamLine(shifted, ctx, undefined, f, code)), aci = over(beamLine(shifted, ctx, undefined, f, { ...code, cutExtension: undefined }));
+    expect(ec2.to - ec2.from).toBeGreaterThan(aci.to - aci.from + 0.2);
+    const cot = shiftOf(EC2_SET, rows[0]!, ctx).cot;
+    expect(code.endAnchorArea!(ctx, 100, rows[0]!)).toBeCloseTo((100 * cot) / (2 * m.fyd * 1000) * 1e4, 9);
+    expect(code.endAnchorArea!(ctx, 100, rows[0]!)).toBeGreaterThan((0.75 * 100 * 10) / 500);
   });
 
   it('exposes both rule sets without seismic provisions', () => {

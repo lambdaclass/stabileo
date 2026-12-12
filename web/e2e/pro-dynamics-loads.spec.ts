@@ -65,6 +65,7 @@ test.describe('@smoke PRO dynamics and moving loads as cases', () => {
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-loads').click();
     await page.getByTestId('lc-code-W').first().click();
+    await page.getByTestId('al-wind-speed').fill('45');
     await page.getByTestId('al-wind-profile-on').check();
     await page.getByTestId('al-wind-profile-text').fill('0; 0,6\n10; 0,9');
     await expect(page.getByTestId('profile-chart')).toBeVisible();

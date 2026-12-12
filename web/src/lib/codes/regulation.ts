@@ -140,8 +140,11 @@ export const REGULATIONS: readonly RegulationInfo[] = [
   {
     id: 'cirsoc-104', edition: '2005', name: 'CIRSOC 104',
     title: 'Reglamento Argentino de Acción de la Nieve y del Hielo sobre las Construcciones',
-    // The text says it is edición julio 2005; the app holds no instrument for its status.
-    inForce: null,
+    inForce: {
+      instrument: 'Resolución 247/2012 (Secretaría de Obras Públicas)',
+      effectiveFrom: '2013-01-01',
+      published: 'Boletín Oficial de la República Argentina, 04-07-2012',
+    },
     textAvailable: true, textKey: 'cirsoc-104-2005',
   },
   {
@@ -183,8 +186,8 @@ export const REGULATIONS: readonly RegulationInfo[] = [
     inForce: null, textAvailable: true, textKey: 'inpres-cirsoc-103-i',
   },
   {
-    // The supplied document is Edición Julio 2005. An earlier audit assumed a 2021
-    // edition; no 2021 text was supplied and no 2021 clause number is used anywhere.
+    // Edición Julio 2005. INTI also publishes an Edición Abril 2021 marked APROBADO, written for CIRSOC 201-2005
+    // and put in force by no resolution found; no 2021 clause number is used anywhere.
     id: 'inpres-cirsoc-103-ii', edition: '2005', name: 'INPRES-CIRSOC 103 Parte II',
     title: 'Reglamento Argentino para Construcciones Sismorresistentes — Parte II: Construcciones de Hormigón Armado',
     inForce: null, textAvailable: true, textKey: 'inpres-cirsoc-103-ii',

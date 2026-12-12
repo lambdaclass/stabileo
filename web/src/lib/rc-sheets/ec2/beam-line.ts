@@ -16,6 +16,8 @@ export function ec2LineCode(set: Ec2Set): LineCode {
   const mat = (c: BeamContext) => matOf(c.mat.fc, c.mat.fy, set.p);
   return {
     development: (c, dia, top, h) => designAnchorage(mat(c), dia, goodBond(top, h)),
+    endAnchorArea: (c, vu, row) => (vu * shiftOf(set, row, c).cot) / (2 * mat(c).fyd * 1000) * 1e4,
+    cutExtension: (c, dia, top, h) => designAnchorage(mat(c), dia, goodBond(top, h)),
     hooked: (c, dia, top = false, h = 0) => designAnchorage(mat(c), dia, goodBond(top, h), hookAlpha(c.cover + c.stirrupDia / 1000, dia)),
     alongBar: true,
     spanRow: makeBeamRow(set),
@@ -39,8 +41,8 @@ export function ec2LineCode(set: Ec2Set): LineCode {
         extraStirrups: '9.2.1.3(1)–(3): MEd(x ± al); lbd',
         illegal: '—',
       },
-      clause: { envelope: '9.2.1.3, 6.1', bottomRun: '9.2.1.4(1), 9.2.1.5(1)', fit: '8.2(2)', hooks: '8.3, 8.4.4', splices: '8.7.3', shear: '6.2.3' },
-      formula: { capacity: 'MRd(x) ≥ MEd(x ± al) ∀x', cut: 'x(MRd,cont = MEd(x ± al)) + max(d; 12·Ø) ≥ c + lbd', third: 'As⁻/3 → x(M = 0) + max(d; 12·Ø; ln/16)' },
+      clause: { envelope: '9.2.1.3, 6.1', bottomRun: '9.2.1.4(1), 9.2.1.4(2), 9.2.1.5(1)', fit: '8.2(2)', hooks: '8.3, 8.4.4', splices: '8.7.3', shear: '6.2.3' },
+      formula: { capacity: 'MRd(x) ≥ MEd(x ± al) ∀x', cut: 'x(MRd,cont = MEd(x ± al)) + lbd ≥ c + lbd (Figure 9.2)', third: 'As⁻/3 → x(M = 0) + max(lbd; ln/16) (a Stabileo rule, taken from ACI 318-19 §9.7.3.8.4)' },
     },
   };
 }
