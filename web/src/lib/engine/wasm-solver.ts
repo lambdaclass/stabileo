@@ -1,3 +1,4 @@
+import { calculationLease, guardExports } from './calculation-gate';
 import { recordSettlementDependency, SETTLEMENT_CASE_ID } from './combination-sources';
 import { recordEnvelopeSources } from './envelope-sources';
 import { computeDiagram3D, hasUnsignedForces } from './diagrams-3d';
@@ -238,7 +239,7 @@ export async function initSolver(): Promise<void> {
   if (wasmInitPromise) return wasmInitPromise;
   wasmInitPromise = (async () => {
     // Let Vite track and rewrite the generated WASM glue module for production.
-    const wasm = await import('../wasm/dedaliano_engine.js');
+    const wasm = guardExports(await import('../wasm/dedaliano_engine.js'));
     // In Node.js (vitest), fetch is not available for local file:// URLs.
     // Use initSync with a file buffer instead.
     if (typeof process !== 'undefined' && process.versions?.node) {
@@ -895,6 +896,7 @@ export function solve3D(input: SolverInput3D): AnalysisResults3DWire {
  * an already-cancelled run. Each session owns an immutable native model snapshot. */
 function loadSession<L, R>(Constructor: LoadSessionConstructor | null, wire: () => Record<string, unknown>,
   fallback: (loads: L[]) => R, finish: (result: R, loads: L[]) => R) {
+  const release = calculationLease();
   let native: NativeLoadSession | null = null;
   let closed = false;
   let attempted = false;
@@ -913,7 +915,7 @@ function loadSession<L, R>(Constructor: LoadSessionConstructor | null, wire: () 
       if (failed) throw failure;
       return finish(native!.solve(finiteObjectWire(loads, 'loads')), loads);
     },
-    free() { if (!closed) { closed = true; native?.free(); native = null; } },
+    free() { if (!closed) { closed = true; try { native?.free(); } finally { native = null; release(); } } },
   };
 }
 export function prepareLoadSession2D(input: SolverInput) {

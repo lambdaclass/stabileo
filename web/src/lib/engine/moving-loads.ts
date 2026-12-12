@@ -1,5 +1,6 @@
 // Moving load analysis — envelope of moving load trains across a structure
 
+import { continueCalculation } from './calculation-gate';
 import type { SolverInput, SolverLoad, AnalysisResults, FullEnvelope, ElementEnvelopeDiagram, EnvelopeDiagramData } from './types';
 import { errorText as baseErrorText } from '../utils/error-text';
 import { prepareLoadSession2D, isWasmReady, movingSegmentRoundoff } from './wasm-solver';
@@ -556,7 +557,7 @@ export function solveMovingLoads(
     const sweep = new PlanarSweepResults();
     for (const { train, refs } of passes) {
       for (const refPos of refs) {
-        const err = solvePosition(baseInput, train, refPos, path, envelope, sweep, session);
+        const err = continueCalculation(() => solvePosition(baseInput, train, refPos, path, envelope, sweep, session));
         if (err) return err;
       }
     }
@@ -622,7 +623,7 @@ export async function solveMovingLoadsAsync(
       if (signal?.aborted) return t('train.analysisCancelled');
 
       const { train, refPos } = allRefPositions[idx];
-      const err = solvePosition(baseInput, train, refPos, path, envelope, sweep, session);
+      const err = continueCalculation(() => solvePosition(baseInput, train, refPos, path, envelope, sweep, session));
       if (err) return err;
 
       onProgress?.({ current: idx + 1, total, refPosition: referenceStation(refPos) });

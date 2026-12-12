@@ -44,7 +44,7 @@ describe('merged public routes', () => {
   });
   it('keeps the combined navigation order and resolves every page destination', () => {
     expect(SITE_NAV.map(item => item.id)).toEqual([
-      'basic', ...(tools ? [] : ['examples']), 'tools', ...(diagramGame ? ['game'] : []), 'research', 'autoresearch', 'pricing', 'blog',
+      'basic', ...(tools ? [] : ['examples']), 'tools', ...(diagramGame ? ['game'] : []), 'research', 'autoresearch', 'pricing', 'blog', 'download',
     ]);
     for (const item of SITE_NAV) {
       if (item.kind === 'page') {

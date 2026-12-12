@@ -41,6 +41,7 @@
         equal choices.
       -->
       <PublicLink to="/blog" class="link-arrow hero-blog">{t('landing.heroBlogLink')}</PublicLink>
+      <PublicLink to="/download" class="link-arrow hero-blog" data-testid="hero-download">{t('landing.heroDownloadLink')}</PublicLink>
 
       {#if __PUBLIC_FEATURES__.accounts}<CommunityCount />{/if}
 

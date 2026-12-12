@@ -1,4 +1,7 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'landing.downloadOs.linux',
+  'landing.downloadOs.windows',
+  'landing.downloadOs.mac',
   'admin.ads.kpi.ctr',
   'admin.ads.kpi.cpc',
   "admin.ads.channel.google",
