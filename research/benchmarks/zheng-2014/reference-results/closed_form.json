@@ -1,0 +1,24 @@
+{
+  "octet": {
+    "strutsPerCell": 24,
+    "strutLength": 0.7071067811865476,
+    "connectivity": 12,
+    "relativeDensityOverRadiusSquared": 53.31459525790039,
+    "modulusOverRelativeDensity": 0.1111111111111111,
+    "exponent": 1
+  },
+  "kelvin": {
+    "strutsPerCell": 24,
+    "strutLength": 0.3535533905932738,
+    "connectivity": 4,
+    "relativeDensityOverRadiusSquared": 26.657297628950197,
+    "exponent": 2
+  },
+  "maxwellConnectivity3d": 6,
+  "radii": [
+    0.005,
+    0.01,
+    0.02,
+    0.04
+  ]
+}

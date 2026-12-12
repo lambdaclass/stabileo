@@ -1,0 +1,7 @@
+{
+  "what": "For engine/tests/benchmarks/schek_1974.json: the centre value 0.0736713... of the unit-square membrane under unit load (Poisson series, 400 terms each way), and the force density method's forms of the corner-supported nets with free edges, solved here coordinate by coordinate with dense Gaussian elimination. Written by ../reference.py. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "forms.json": "bd7f204c56e3980e8174796b53898ef0a7935564165e56333e5288c9db9888df"
+  }
+}

@@ -257,19 +257,11 @@ export function createDiagramGroup3D(
         }
       }
 
-      const sphereRadius = modelSize * 0.008;
       const spriteScale = modelSize * 0.04;
-      const sphereGeo = new THREE.SphereGeometry(sphereRadius, 12, 8);
 
-      // The marker goes with its value: without labels a sphere on every member's peak buries a meshed model.
       const addMarker = (idx: number, val: number) => {
         if (!showValues || Math.abs(val) < globalMax * 0.05) return;
         const pos = diagramPoints[idx];
-        const sphereMat = new THREE.MeshBasicMaterial({ color: colors.line, depthTest: false });
-        const sphere = new THREE.Mesh(sphereGeo, sphereMat);
-        sphere.position.copy(pos);
-        sphere.renderOrder = 1;
-        group.add(sphere);
         const sprite = createTextSprite(formatDiagramValue3D(val, kind, unitSystem), colors.text, 28);
         sprite.position.set(
           pos.x + perpVec.x * 0.15,
@@ -457,16 +449,8 @@ export function createEnvelopeDiagramGroup3D(
           }
 
           if (Math.abs(extremeVal) > globalMax * 0.05) {
-            const sphereRadius = modelSize * 0.008;
             const spriteScale = modelSize * 0.04;
-            const sphereGeo = new THREE.SphereGeometry(sphereRadius, 12, 8);
             const pos = diagramPoints[extremeIdx];
-
-            const sphereMat = new THREE.MeshBasicMaterial({ color: colors.line, depthTest: false });
-            const sphere = new THREE.Mesh(sphereGeo, sphereMat);
-            sphere.position.copy(pos);
-            sphere.renderOrder = 1;
-            group.add(sphere);
 
             const labelText = formatDiagramValue3D(extremeVal, kind, unitSystem);
             const sprite = createTextSprite(labelText, colors.text, 28);

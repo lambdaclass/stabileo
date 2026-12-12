@@ -1,0 +1,7 @@
+{
+  "what": "Exact series solution of Saint-Venant torsion of solid rectangles (Timoshenko and Goodier): the torsion constant J and the largest shear stress under unit twist rate, for the aspect ratios of engine/tests/benchmarks/courant_1943.json, the series cut after 200 odd terms (truncation below 1e-9 relative); computed by ../reference.py. Not transcribed paper data; no reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed-form.json": "4b32372ea48534017d7bb4e4f2591cf56eaef4bbed859bdb3a0227b7be32fefd"
+  }
+}

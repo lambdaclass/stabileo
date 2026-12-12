@@ -1,0 +1,7 @@
+{
+  "what": "The asymptotic load-scaling exponents of the cylinder under cos(2 theta) pressure (3 for free ends, bending-dominated; 1 for clamped ends, membrane-dominated) and the inextensional ring estimates of the free-end displacement, plane-strain and free-ring, for the thicknesses of engine/tests/benchmarks/chapelle_1998.json; written by ../reference.py. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "asymptotics.json": "effffdbbbd08744420660dc9b20e458b712f0545cf69ec786a4caddd033b920f"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "what": "Plane-stress elasticity solution of the end-loaded cantilever (tip deflection, centre line and the Euler-Bernoulli value for comparison), computed by ../reference.py from the beam in engine/tests/benchmarks/turner_1956.json. Not transcribed paper data; no reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed-form.json": "4823e60038bc4f5defe6d529262a07d55c62fb55913f0a64b3f2e9f90aad832f"
+  }
+}

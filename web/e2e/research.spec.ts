@@ -7,7 +7,7 @@ import catalog from '../../research/papers.json' with { type: 'json' };
 import type { StabileoTestActions, StabileoTestHooks } from '../src/lib/utils/e2e-hooks';
 import { PDF_HREF, ORIGINAL_PDF_HREF } from '../src/lib/paper/pdfs';
 
-const AWAITING_REVIEW = new Set(['der-kiureghian-1981', 'smeby-der-kiureghian-1985', 'wang-der-kiureghian-2014', 'igusa-der-kiureghian-1985', 'pozzi-der-kiureghian-2015', 'menun-der-kiureghian-2000', 'menun-der-kiureghian-1998', 'der-kiureghian-neuenhofer-1992', 'gay-neto-2014', 'feher-sipos-varkonyi-2026', 'heyman-1966', 'wang-2024']);
+const AWAITING_REVIEW = new Set(['menun-der-kiureghian-2000b', 'strogatz-2005', 'gilbert-2003', 'michell-1904', 'schek-1974', 'zheng-2014', 'kane-2014', 'zienkiewicz-zhu-1987', 'bathe-2000', 'chapelle-1998', 'bathe-dvorkin-1986', 'bucalem-1993', 'bathe-dvorkin-1985', 'batoz-1980', 'courant-1943', 'calladine-1978', 'maxwell-1864', 'hrennikoff-1941', 'turner-1956', 'timoshenko-1921', 'der-kiureghian-1981', 'smeby-der-kiureghian-1985', 'wang-der-kiureghian-2014', 'igusa-der-kiureghian-1985', 'pozzi-der-kiureghian-2015', 'menun-der-kiureghian-2000', 'menun-der-kiureghian-1998', 'der-kiureghian-neuenhofer-1992', 'gay-neto-2014', 'feher-sipos-varkonyi-2026', 'heyman-1966', 'wang-2024']);
 const REVIEW_NOTE = /First version|Primera versión|Primeira versão|Erste Version|Première version|İlk sürüm|review rounds?\b|rondas? de revisión|rodadas? de revisão|Prüfrunden?|cycles? de revue|inceleme turu/;
 
 for (const locale of BUILD_PUBLIC_LOCALES) {
@@ -620,3 +620,51 @@ for (const locale of BUILD_PUBLIC_LOCALES) {
     });
   }
 }
+
+test('@smoke the research search finds papers by name, author, field, status and decade', async ({ page }) => {
+  await page.goto('/es/research/');
+  await expect(page.locator('#prerender')).toHaveCount(0);
+  const search = page.getByTestId('research-search');
+  const cards = page.locator('.rs-g-runcard');
+  const bylines = () => cards.locator('.rs-g-by').allInnerTexts();
+  await expect(cards).toHaveCount(EXPERIMENTS.length);
+  const papers = EXPERIMENTS.map((e) => catalog.papers.find((p) => p.id === e.paperId)!);
+
+  await search.fill('Kiureghian');
+  const byAuthor = papers.filter((p) => p.crossref.authors.some((a) => a.includes('Kiureghian'))).length;
+  await expect.poll(async () => { const b = await bylines(); return b.length >= byAuthor && b.length < papers.length && b.every((x) => x.includes('Kiureghian')); }).toBe(true);
+  await expect.poll(async () => (await page.getByTestId('research-count').innerText()).includes(String((await cards.count()) + (await page.locator('#literature .rs-g-list > li').count())))).toBe(true);
+
+  await search.fill('');
+  const field = papers[0].area;
+  await page.getByTestId('research-field').selectOption(field);
+  await expect(cards).toHaveCount(papers.filter((p) => p.area === field).length);
+
+  await page.getByTestId('research-field').selectOption('');
+  const decade = String(Math.floor(papers[0].crossref.year / 10) * 10);
+  await page.getByTestId('research-decade').selectOption(decade);
+  await page.getByTestId('research-order').selectOption('oldest');
+  const inDecade = papers.filter((p) => String(Math.floor(p.crossref.year / 10) * 10) === decade).sort((a, b) => a.crossref.year - b.crossref.year);
+  await expect(cards).toHaveCount(inDecade.length);
+  expect((await bylines())[0]).toContain(String(inDecade[0].crossref.year));
+
+  await search.fill('zzz-no-such-paper');
+  await expect(page.getByTestId('research-empty')).toBeVisible();
+  await page.getByTestId('research-clear').click();
+  await expect(search).toHaveValue('');
+  await expect(cards).toHaveCount(EXPERIMENTS.length);
+  await expect(page.getByTestId('research-count')).toHaveCount(0);
+});
+
+test('@smoke while a prerendered research page loads its code, the page has one main heading', async ({ page }) => {
+  const release = Promise.withResolvers<void>();
+  const requested = Promise.withResolvers<void>();
+  await page.route('**/assets/RiksCrisfieldPage-*.js', async (route) => { requested.resolve(); await release.promise; await route.continue(); });
+  await page.goto('/de/research/benchmarks/riks-crisfield/', { waitUntil: 'domcontentloaded' });
+  await requested.promise;
+  await expect(page.locator('#prerender h1')).toBeVisible();
+  await expect(page.locator('h1')).toHaveCount(1);
+  release.resolve();
+  await expect(page.locator('#prerender')).toHaveCount(0);
+  await expect(page.locator('h1')).toHaveCount(1);
+});

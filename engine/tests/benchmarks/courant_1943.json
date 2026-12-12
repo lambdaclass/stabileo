@@ -1,0 +1,32 @@
+{
+  "id": "courant-1943",
+  "description": "Saint-Venant torsion of a solid rectangle with Courant's piecewise-linear Ritz functions on triangles: Prandtl's stress function, -laplacian(phi) = 2, phi = 0 on the boundary, J = 2 * integral(phi). Uniform right-triangle grids of the square, as Courant drew them, and the app's own Delaunay meshes, against the exact series solution.",
+  "width": 1.0,
+  "aspects": [
+    1,
+    2,
+    4
+  ],
+  "uniform": [
+    4,
+    8,
+    16,
+    32,
+    64
+  ],
+  "delaunayAreas": [
+    0.02,
+    0.005,
+    0.002,
+    0.0005,
+    0.000125
+  ],
+  "seriesTerms": 200,
+  "shaft": {
+    "length": 2.0,
+    "torque": 1.0,
+    "e": 200000,
+    "nu": 0.3
+  },
+  "appAutomaticArea": 0.0005
+}

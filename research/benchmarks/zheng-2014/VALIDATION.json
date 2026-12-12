@@ -1,0 +1,178 @@
+{
+  "checks": [
+    {
+      "id": "octet-rigid",
+      "metric": "octet blocks (2, 3 and 4 cells a side) the production kinematics finds a mechanism in, or the solver refuses as pin-jointed trusses",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "kelvin-mechanism",
+      "metric": "Kelvin blocks the production solver solves as pin-jointed trusses (connectivity 4 < 6: they must be mechanisms)",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "octet-prefactor",
+      "metric": "octet, E/(Es rho) extrapolated in 1/n from 3 and 4 cells a side, against Deshpande, Fleck and Ashby's 1/9: relative difference",
+      "observed": 0.0014309996589085827,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "octet-exponent",
+      "metric": "octet, 4 cells a side: |n - 1| of E ~ rho^n between the two lowest densities (stretch-dominated)",
+      "observed": 0.0008921148055440753,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "kelvin-exponent",
+      "metric": "Kelvin, 4 cells a side: |n - 2| of E ~ rho^n between the two lowest densities (bending-dominated)",
+      "observed": 0.0015306402117416518,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "octet-joints",
+      "metric": "octet, lowest density: frame over pin-jointed truss modulus, minus 1 (rigid joints barely matter)",
+      "observed": 0.0004127699069380597,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "kelvin-bending",
+      "metric": "Kelvin, lowest density: |d ln E / d ln I - 1| when the struts' second moment doubles at fixed area",
+      "observed": 0.0010215661812348342,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "octet-stretching",
+      "metric": "octet, lowest density: d ln E / d ln I when the struts' second moment doubles at fixed area",
+      "observed": 0.0005950605055160041,
+      "passed": true,
+      "tolerance": 0.001
+    }
+  ],
+  "observations": {
+    "bendingSensitivity": {
+      "kelvin": 0.9989784338187652,
+      "octet": 0.0005950605055160041
+    },
+    "blocks": [
+      {
+        "cells": 2,
+        "connectivity": 12,
+        "lattice": "octet",
+        "nodes": 63,
+        "struts": 240,
+        "trussMechanisms": 0,
+        "trussSolved": true
+      },
+      {
+        "cells": 2,
+        "connectivity": 4,
+        "lattice": "kelvin",
+        "nodes": 144,
+        "struts": 240,
+        "trussMechanisms": 157,
+        "trussSolved": false
+      },
+      {
+        "cells": 3,
+        "connectivity": 12,
+        "lattice": "octet",
+        "nodes": 172,
+        "struts": 756,
+        "trussMechanisms": 0,
+        "trussSolved": true
+      },
+      {
+        "cells": 3,
+        "connectivity": 4,
+        "lattice": "kelvin",
+        "nodes": 432,
+        "struts": 756,
+        "trussMechanisms": 465,
+        "trussSolved": false
+      },
+      {
+        "cells": 4,
+        "connectivity": 12,
+        "lattice": "octet",
+        "nodes": 365,
+        "struts": 1728,
+        "trussMechanisms": 0,
+        "trussSolved": true
+      },
+      {
+        "cells": 4,
+        "connectivity": 4,
+        "lattice": "kelvin",
+        "nodes": 960,
+        "struts": 1728,
+        "trussMechanisms": 1021,
+        "trussSolved": false
+      }
+    ],
+    "exponents": {
+      "kelvin": 1.9984693597882583,
+      "octet": 1.000892114805544
+    },
+    "octetPrefactorByBlock": [
+      0.1085228623684481,
+      0.10917718436874248,
+      0.10970041604485987
+    ],
+    "octetPrefactorLimit": 0.11127011107321205,
+    "sweep": [
+      {
+        "cells": 4,
+        "lattice": "octet",
+        "modulus": [
+          0.00016449281102966847,
+          0.0006587854827403584,
+          0.002648157927015665,
+          0.010800136391804313
+        ],
+        "radii": [
+          0.005,
+          0.01,
+          0.02,
+          0.04
+        ],
+        "relativeDensity": [
+          0.001499472991628421,
+          0.005997891966513684,
+          0.023991567866054737,
+          0.09596627146421895
+        ]
+      },
+      {
+        "cells": 4,
+        "lattice": "kelvin",
+        "modulus": [
+          2.584761638372545e-7,
+          4.1268524820418845e-6,
+          0.00006547616856808571,
+          0.0010140094362130912
+        ],
+        "radii": [
+          0.005,
+          0.01,
+          0.02,
+          0.04
+        ],
+        "relativeDensity": [
+          0.0007497364958142105,
+          0.002998945983256842,
+          0.011995783933027368,
+          0.04798313573210947
+        ]
+      }
+    ]
+  }
+}

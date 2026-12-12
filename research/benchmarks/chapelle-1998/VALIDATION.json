@@ -1,0 +1,235 @@
+{
+  "checks": [
+    {
+      "id": "bending-exponent",
+      "metric": "free ends (bending-dominated), 32 x 32, both elements, t from 0.01 to 0.0001: largest |rho - 3| of the displacement growing as t^-rho",
+      "observed": 0.004059387871988118,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "membrane-exponent",
+      "metric": "clamped ends (membrane-dominated), 32 x 32, both elements: largest |rho - 1|",
+      "observed": 0.0074801544836844425,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "no-locking",
+      "metric": "free ends, coarse 16 x 16, both elements: relative change of t^3 w from t = 0.01 to 0.0001 (a locking element would lose orders of magnitude)",
+      "observed": 0.010764930456548026,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "inextensional",
+      "metric": "free ends, 32 x 32, both elements, t = 0.001 and 0.0001: free-end displacement against the inextensional ring in plane strain, p R^4 / (9 D)",
+      "observed": 0.0019385300292313618,
+      "passed": true,
+      "tolerance": 0.005
+    },
+    {
+      "id": "elements-agree",
+      "metric": "32 x 32, both cases, every thickness: largest relative difference between the curved shell and the flat MITC4",
+      "observed": 0.0013328269946830747,
+      "passed": true,
+      "tolerance": 0.01
+    }
+  ],
+  "observations": {
+    "runs": [
+      {
+        "clamped": false,
+        "displacement": [
+          0.005952726117632804,
+          5.898029882305698,
+          5892.634997745629
+        ],
+        "divisions": 16,
+        "element": "curved",
+        "exponents": [
+          2.995991067260549,
+          2.999602572241297
+        ],
+        "scaled": [
+          5.952726117632805e-9,
+          5.898029882305698e-9,
+          5.892634997745629e-9
+        ],
+        "thicknesses": [
+          0.01,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "clamped": false,
+        "displacement": [
+          0.005985870296882493,
+          5.930180526423438,
+          5918.1356660961
+        ],
+        "divisions": 32,
+        "element": "curved",
+        "exponents": [
+          2.995940612128012,
+          2.99911700226556
+        ],
+        "scaled": [
+          5.985870296882494e-9,
+          5.930180526423439e-9,
+          5.9181356660961e-9
+        ],
+        "thicknesses": [
+          0.01,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "clamped": false,
+        "displacement": [
+          0.005936234054367368,
+          5.881815740816916,
+          5872.330907598312
+        ],
+        "divisions": 16,
+        "element": "mitc4",
+        "exponents": [
+          2.9960003992645414,
+          2.9992991049463833
+        ],
+        "scaled": [
+          5.936234054367368e-9,
+          5.8818157408169164e-9,
+          5.8723309075983115e-9
+        ],
+        "thicknesses": [
+          0.01,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "clamped": false,
+        "displacement": [
+          0.00598195358319662,
+          5.927367485349449,
+          5914.438340567517
+        ],
+        "divisions": 32,
+        "element": "mitc4",
+        "exponents": [
+          2.9960188146814306,
+          2.9990516550350077
+        ],
+        "scaled": [
+          5.981953583196621e-9,
+          5.927367485349449e-9,
+          5.914438340567517e-9
+        ],
+        "thicknesses": [
+          0.01,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "clamped": true,
+        "displacement": [
+          3.2571170926359475e-6,
+          0.00003309339114461789,
+          0.0003311903319731805
+        ],
+        "divisions": 16,
+        "element": "curved",
+        "exponents": [
+          1.006907900810804,
+          1.0003363780335717
+        ],
+        "scaled": [
+          3.257117092635948e-8,
+          3.309339114461789e-8,
+          3.3119033197318046e-8
+        ],
+        "thicknesses": [
+          0.01,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "clamped": true,
+        "displacement": [
+          3.262234849666256e-6,
+          0.00003318438945850458,
+          0.00033245203408795604
+        ],
+        "divisions": 32,
+        "element": "curved",
+        "exponents": [
+          1.0074186088309978,
+          1.0007951627963483
+        ],
+        "scaled": [
+          3.2622348496662564e-8,
+          3.318438945850458e-8,
+          3.32452034087956e-8
+        ],
+        "thicknesses": [
+          0.01,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "clamped": true,
+        "displacement": [
+          3.2398468469907437e-6,
+          0.000032950114383171115,
+          0.00033288841086979244
+        ],
+        "divisions": 16,
+        "element": "mitc4",
+        "exponents": [
+          1.0073324456831312,
+          1.0044417494085673
+        ],
+        "scaled": [
+          3.2398468469907436e-8,
+          3.2950114383171114e-8,
+          3.3288841086979246e-8
+        ],
+        "thicknesses": [
+          0.01,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "clamped": true,
+        "displacement": [
+          3.257886854995625e-6,
+          0.000033144857169309144,
+          0.0003322590821245448
+        ],
+        "divisions": 32,
+        "element": "mitc4",
+        "exponents": [
+          1.0074801544836844,
+          1.0010607091265542
+        ],
+        "scaled": [
+          3.257886854995625e-8,
+          3.314485716930914e-8,
+          3.3225908212454484e-8
+        ],
+        "thicknesses": [
+          0.01,
+          0.001,
+          0.0001
+        ]
+      }
+    ]
+  }
+}
