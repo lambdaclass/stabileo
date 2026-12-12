@@ -5036,6 +5036,7 @@ const es: Record<string, string> = {
   'diag.verifFailBiaxial': 'Verificación biaxial NO cumple',
   'diag.verifWarnBiaxial': 'Verificación biaxial cercana al límite',
   'diag.verifWarnSlender': 'Columna esbelta con alta amplificación de momento',
+  'diag.verifFailSlender': 'Momento de segundo orden mayor que 1,4 veces el de primer orden (§6.2.5.3): rigidizá la columna o arriostrala',
   'diag.verifSteelFailTension': 'Verificación de tracción en acero NO cumple',
   'diag.verifSteelWarnTension': 'Verificación de tracción en acero cercana al límite',
   'diag.verifSteelFailCompression': 'Verificación de compresión en acero NO cumple',

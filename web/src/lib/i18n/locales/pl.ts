@@ -4425,6 +4425,7 @@ const pl: Translations = {
   'diag.verifFailBiaxial': "Sprawdzenie zginania ukośnego NIESPEŁNIONE",
   'diag.verifWarnBiaxial': "Sprawdzenie zginania ukośnego bliskie granicy",
   'diag.verifWarnSlender': "Słup smukły z dużym wzmocnieniem momentu",
+  'diag.verifFailSlender': "Moment drugiego rzędu większy niż 1,4 momentu pierwszego rzędu (§6.2.5.3): usztywnij słup lub go stęż",
   'diag.verifSteelFailTension': "Sprawdzenie stali na rozciąganie NIESPEŁNIONE",
   'diag.verifSteelWarnTension': "Sprawdzenie stali na rozciąganie bliskie granicy",
   'diag.verifSteelFailCompression': "Sprawdzenie stali na ściskanie NIESPEŁNIONE",

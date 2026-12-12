@@ -74,7 +74,8 @@ export function planSeismic(input: LoadPlanInput, model: SeismicModel, sink: Sei
             regularity: code.regularity, heightRegularity: code.heightRegularity,
             reentrantCorners: code.reentrantCorners, nonOrthogonal: code.nonOrthogonal, t: uncappedT, t2,
           });
-          const jump = massJump(stories.map((story) => story.w));
+          const top = massLevels.at(-1);
+          const jump = massJump(stories.map((story) => story.w), !!top && top.planAreaM2 > 0 && top.weightKN / top.planAreaM2 < LIGHT_ROOF_KNM2);
           if (jump && code.heightRegularity !== 'irregular') {
             assumptions.push(msg('seismic.assumed.massJump', { lower: jump.index + 1, upper: jump.index + 2, percent: round(jump.percent, 0) }));
           }
@@ -143,10 +144,18 @@ export function planSeismic(input: LoadPlanInput, model: SeismicModel, sink: Sei
   return { seismicWeight, baseShear, seismicDetail };
 }
 
-/** The first pair of adjacent levels whose masses differ by 30 % or more of the smaller (Tabla 2.4 line 2), bottom up. */
-export function massJump(weights: readonly number[]): { index: number; percent: number } | null {
-  for (let k = 0; k + 1 < weights.length; k++) {
+/** Tabla 2.4 line 2 leaves out a light roof: one weighing under 1,5 kN/m² of its plan. */
+export const LIGHT_ROOF_KNM2 = 1.5;
+
+/**
+ * The first pair of adjacent levels whose masses differ by 30 % or more of the smaller (Tabla 2.4
+ * line 2), bottom up. `lightRoof`: the top level is a light roof, and is not compared.
+ */
+export function massJump(weights: readonly number[], lightRoof = false): { index: number; percent: number } | null {
+  const last = weights.length - (lightRoof ? 1 : 0);
+  for (let k = 0; k + 1 < last; k++) {
     const a = weights[k]!, b = weights[k + 1]!;
+    if (!(Math.min(a, b) > 0)) continue;
     const percent = (Math.abs(a - b) / Math.min(a, b)) * 100;
     if (percent >= 30) return { index: k, percent };
   }

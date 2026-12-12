@@ -57,7 +57,7 @@ const messages: Translations = {
   "loads.ec.snow.skZero": "sk = 0 kN/m²: a helyszínen nincs karakterisztikus talajszinti hóteher, ezért hóhatás nem keletkezik (EN 1991-1-3 §4.1).",
   "loads.asce7.reduction.assembly": "§4.7.5: gyülekezési célú használatban a hasznos terhek nem csökkenthetők.",
   "loads.asce7.seismic.blocked.noS1": "Hiányzik az S1: adja meg az 1 másodperces térképi spektrális gyorsulást a USGS Seismic Design Geodatabase-ből (§11.4.3). Ez határozza meg az E és F kategóriát (§11.6) és a 12.8-6. egyenlet szerinti legkisebb Cs értéket.",
-  "loads.ec.seismic.verticalCombos": "Minden földrengési kombináció négyszer (4.18–4.20. egyenlet): vezető vízszintes esettel G ± {kv3}·G; vezető függőleges összetevővel minden vízszintes összetevő {share} részével és G ± {kv}·G.",
+  "loads.ec.seismic.verticalCombos": "Minden földrengési kombináció négyszer (4.20–4.22. egyenlet): vezető vízszintes esettel G ± {kv3}·G; vezető függőleges összetevővel minden vízszintes összetevő {share} részével és G ± {kv}·G.",
   "loads.asce7.live.partitionBelowMinimum": "A megadott {q} kN/m² válaszfalteher kisebb a §4.3.2 által előírt {min} kN/m²-nél (15 psf): {min} kN/m² kerül alkalmazásra, csökkentés nélkül hozzáadva a födém hasznos terhéhez.",
   "loads.ec.reduction.alphaNWithPsi": "A hasznos teher esete αn = {alpha} tényezőt tartalmaz; ahol L ψ0, ψ1 vagy ψ2 tényezővel kísér, ψ/αn tényezővel lép be, így a kombináció csak ψ-t alkalmazza, nem mindkét tényezőt (EN 1991-1-1 §3.3.2(2)P).",
   "loads.ec.blocked.agR": "Hiányzik a talaj referencia-csúcsgyorsulása, agR (EN 1998-1 §3.2.1, a nemzeti térképről).",

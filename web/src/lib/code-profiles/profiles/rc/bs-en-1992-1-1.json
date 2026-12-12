@@ -23,7 +23,7 @@
     "alphaCCShear": {"v": 1.0, "cite": {"clause": "NA to 3.1.6(1)P", "source": "NA to BS EN 1992-1-1", "alsoIn": ["NA to BS EN 1992-1-1 (PRO)", "TCC How to design"]}, "status": "transcribed"}
   },
   "beams": {
-    "highStrengthDuctilityNumerator": {"v": 0.6, "unit": "-", "cite": {"clause": "NA to 5.5(4)", "label": "(1 - 0.4); divide by 0.6 + 0.0014/epsilon_cu2 at the concrete grade"}},
+    "highStrengthDuctilityNumerator": {"v": 0.6, "unit": "-", "cite": {"clause": "NA to 5.5(4)", "source": "NA to BS EN 1992-1-1", "label": "(1 - 0.4); divide by 0.6 + 0.0014/epsilon_cu2 at the concrete grade"}},
     "xuLimit": {
       "unit": "-",
       "status": "transcribed",

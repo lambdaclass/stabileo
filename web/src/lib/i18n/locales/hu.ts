@@ -4071,6 +4071,7 @@ const hu: Translations = {
   "diag.verifFailBiaxial": "A kétirányú ellenőrzés NEM FELEL MEG",
   "diag.verifWarnBiaxial": "A kétirányú ellenőrzés a határ közelében van",
   "diag.verifWarnSlender": "Karcsú oszlop nagy nyomatéknövekedéssel",
+  "diag.verifFailSlender": "A másodrendű nyomaték nagyobb az elsőrendű 1,4-szeresénél (§6.2.5.3): merevítse az oszlopot vagy támassza meg",
   "diag.verifSteelFailTension": "Az acél húzási ellenőrzése NEM FELEL MEG",
   "diag.verifSteelWarnTension": "Az acél húzási ellenőrzése a határ közelében van",
   "diag.verifSteelFailCompression": "Az acél nyomási ellenőrzése NEM FELEL MEG",

@@ -1541,7 +1541,8 @@ export function prepareElementVerification(concurrent: ConcurrentVerificationInp
 
     const amplified = [slender, slenderSecondary].filter((x) => x?.isSlender).sort((p, q) => q!.delta_ns - p!.delta_ns)[0];
     if (amplified && edition === '2025' && amplified.delta_ns > SECOND_ORDER_LIMIT) {
-      diags.push({ severity: 'error', code: 'VERIF_FAIL_SLENDER', message: 'diag.verifWarnSlender', source: 'verification', elementIds: [input.elementId], details: { delta_ns: amplified.delta_ns, klu_r: amplified.klu_r, limit: SECOND_ORDER_LIMIT } });
+      overallStatus = 'fail';
+      diags.push({ severity: 'error', code: 'VERIF_FAIL_SLENDER', message: 'diag.verifFailSlender', source: 'verification', elementIds: [input.elementId], details: { delta_ns: amplified.delta_ns, klu_r: amplified.klu_r, limit: SECOND_ORDER_LIMIT } });
     } else if (amplified && amplified.delta_ns > 2.0) {
       diags.push({ severity: 'warning', code: 'VERIF_WARN_SLENDER', message: 'diag.verifWarnSlender', source: 'verification', elementIds: [input.elementId], details: { delta_ns: amplified.delta_ns, klu_r: amplified.klu_r } });
     }

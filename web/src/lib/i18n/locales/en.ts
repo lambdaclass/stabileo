@@ -5043,6 +5043,7 @@ const en: Record<string, string> = {
   'diag.verifFailBiaxial': 'Biaxial check FAILED',
   'diag.verifWarnBiaxial': 'Biaxial check near limit',
   'diag.verifWarnSlender': 'Slender column with high moment amplification',
+  'diag.verifFailSlender': 'Second-order moment over 1.4 times the first-order one (§6.2.5.3): stiffen the column or brace it',
   'diag.verifSteelFailTension': 'Steel tension check FAILED',
   'diag.verifSteelWarnTension': 'Steel tension check near limit',
   'diag.verifSteelFailCompression': 'Steel compression check FAILED',

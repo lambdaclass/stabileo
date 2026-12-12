@@ -4529,6 +4529,7 @@ const id: Translations = {
   'diag.verifFailBiaxial': "Pemeriksaan biaksial GAGAL",
   'diag.verifWarnBiaxial': "Pemeriksaan biaksial mendekati batas",
   'diag.verifWarnSlender': "Kolom langsing dengan pembesaran momen yang tinggi",
+  'diag.verifFailSlender': "Momen orde kedua lebih dari 1,4 kali momen orde pertama (§6.2.5.3): perkaku kolom atau beri pengaku",
   'diag.verifSteelFailTension': "Pemeriksaan tarik baja GAGAL",
   'diag.verifSteelWarnTension': "Pemeriksaan tarik baja mendekati batas",
   'diag.verifSteelFailCompression': "Pemeriksaan tekan baja GAGAL",

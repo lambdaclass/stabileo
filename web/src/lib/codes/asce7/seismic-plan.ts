@@ -3,7 +3,7 @@ import { combinationLabel, type LoadCombinationSpec } from '../cirsoc101/combina
 import { msg, round } from '../message';
 import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
 import { type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
-import { ADAPTER, codeInput, SEISMIC_DEFAULTS, type Asce7SeismicInput } from './inputs';
+import { RHO_HIGH_SDC, RHO_HIGH_CATEGORIES, ADAPTER, codeInput, SEISMIC_DEFAULTS, type Asce7SeismicInput } from './inputs';
 import { storageOccupancies } from './live-loads';
 import {
   IMPORTANCE_SEISMIC, PERIOD_PARAMETERS, REF_SEIS, SYSTEMS, designCategory, distributionExponent, responseCoefficient,
@@ -17,7 +17,7 @@ export const PARTITION_MIN_KNM2 = 10 * PSF;
 const SNOW_IN_W_LIMIT_PSF = 45;
 export const SNOW_IN_W_LIMIT_KNM2 = SNOW_IN_W_LIMIT_PSF * PSF;
 export const SNOW_IN_W_SHARE = 0.15;
-export const RHO_HIGH_SDC = 1.3;
+export { RHO_HIGH_CATEGORIES, RHO_HIGH_SDC } from './inputs';
 export const ACCIDENTAL = 0.05;
 
 export interface Asce7Detail extends SeismicPlanDetail {
@@ -47,8 +47,8 @@ export function planAsce7Seismic(input: LoadPlanInput, levels: LevelMass[], sink
   const rc = ci.riskCategory ?? SEISMIC_DEFAULTS.riskCategory;
   const ie = IMPORTANCE_SEISMIC[rc];
   const sdc = designCategory(sds, sd1, ci.s1, rc);
-  const rho = ci.rho ?? ('DEF'.includes(sdc) ? RHO_HIGH_SDC : SEISMIC_DEFAULTS.rho);
-  if (ci.rho === undefined && 'DEF'.includes(sdc)) assumptions.push(msg('loads.asce7.seismic.assumption.rho', { rho, sdc }));
+  const rho = ci.rho ?? (RHO_HIGH_CATEGORIES.includes(sdc) ? RHO_HIGH_SDC : SEISMIC_DEFAULTS.rho);
+  if (ci.rho === undefined && RHO_HIGH_CATEGORIES.includes(sdc)) assumptions.push(msg('loads.asce7.seismic.assumption.rho', { rho, sdc }));
   refs.push(REF_SEIS.params, REF_SEIS.sds, REF_SEIS.ie, REF_SEIS.sdc, REF_SEIS.system, REF_SEIS.w, REF_SEIS.cs, REF_SEIS.ta, REF_SEIS.cu, REF_SEIS.ct, REF_SEIS.fx, REF_SEIS.rho);
   derivation.push(msg(mce ? 'loads.asce7.seismic.derivation.mce' : 'loads.asce7.seismic.derivation.design', {
     sms: round(ci.sms ?? 0, 3), sm1: round(ci.sm1 ?? 0, 3), sds: round(sds, 3), sd1: round(sd1, 3), site: ci.siteClass ?? SEISMIC_DEFAULTS.siteClass,

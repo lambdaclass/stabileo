@@ -4316,6 +4316,7 @@ const fr: Translations = {
   'diag.verifFailBiaxial': 'Vérification en flexion déviée NON CONFORME',
   'diag.verifWarnBiaxial': 'Vérification en flexion déviée proche de la limite',
   'diag.verifWarnSlender': 'Poteau élancé avec forte amplification de moment',
+  'diag.verifFailSlender': 'Moment du second ordre supérieur à 1,4 fois celui du premier ordre (§6.2.5.3) : rigidifiez le poteau ou contreventez-le',
   'diag.verifSteelFailTension': 'Vérification acier en traction NON CONFORME',
   'diag.verifSteelWarnTension': 'Vérification acier en traction proche de la limite',
   'diag.verifSteelFailCompression': 'Vérification acier en compression NON CONFORME',

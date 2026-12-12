@@ -4874,6 +4874,7 @@ const it: Translations = {
   'diag.verifFailBiaxial': "Verifica biassiale NON soddisfatta",
   'diag.verifWarnBiaxial': "Verifica biassiale vicina al limite",
   'diag.verifWarnSlender': "Pilastro snello con elevata amplificazione del momento",
+  'diag.verifFailSlender': "Momento del secondo ordine oltre 1,4 volte quello del primo ordine (§6.2.5.3): irrigidite il pilastro o controventatelo",
   'diag.verifSteelFailTension': "Verifica a trazione dell’acciaio NON soddisfatta",
   'diag.verifSteelWarnTension': "Verifica a trazione dell’acciaio vicina al limite",
   'diag.verifSteelFailCompression': "Verifica a compressione dell’acciaio NON soddisfatta",

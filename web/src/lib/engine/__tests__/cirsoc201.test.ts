@@ -341,6 +341,8 @@ describe('CIRSOC 201 Verification', () => {
       expect(r.slender!.delta_ns).toBeGreaterThan(1.4);
       expect(r.slender!.delta_ns).toBeLessThan(2);
       expect(codes(column(6, 300))).toEqual(['VERIF_FAIL_SLENDER']);
+      expect(r.overallStatus).toBe('fail');
+      expect(r.diagnostics![0]!.message).toBe('diag.verifFailSlender');
     });
 
     it('passes one amplified under 1,4', () => {

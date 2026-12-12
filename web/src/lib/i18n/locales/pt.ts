@@ -3297,6 +3297,7 @@ const pt: Translations = {
   'diag.verifWarnFlexure': 'Verificação de flexão próxima ao limite',
   'diag.verifWarnShear': 'Verificação de cisalhamento próxima ao limite',
   'diag.verifWarnSlender': 'Pilar esbelto com alta amplificação de momento',
+  'diag.verifFailSlender': 'Momento de segunda ordem maior que 1,4 vez o de primeira ordem (§6.2.5.3): enrijeça o pilar ou contraventeie-o',
   'diag.verifWarnTorsion': 'Verificação de torção próxima ao limite',
   'diag.warnings': 'Avisos',
   'diag.warningsFound': '{count} aviso(s) detectado(s)',

@@ -4772,6 +4772,7 @@ const nl: Translations = {
   "diag.verifFailBiaxial": "Tweeassige toetsing VOLDOET NIET",
   "diag.verifWarnBiaxial": "Tweeassige toetsing nabij de grens",
   "diag.verifWarnSlender": "Slanke kolom met grote momentversterking",
+  "diag.verifFailSlender": "Tweede-ordemoment groter dan 1,4 keer het eerste-ordemoment (§6.2.5.3): verstijf of schoor de kolom",
   "diag.verifSteelFailTension": "Staaltoetsing op trek VOLDOET NIET",
   "diag.verifSteelWarnTension": "Staaltoetsing op trek nabij de grens",
   "diag.verifSteelFailCompression": "Staaltoetsing op druk VOLDOET NIET",

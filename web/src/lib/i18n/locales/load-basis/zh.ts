@@ -340,7 +340,7 @@ const messages: Translations = {
   "loads.ec.seismic.verticalWhole": "竖向分量作用于整个结构。§4.3.3.5.2 仅要求对跨度至少 20 m 的水平或近水平构件、长度超过 5 m 的水平或近水平悬臂、预应力水平或近水平构件、托柱梁和基础隔震结构考虑竖向分量。对整个结构施加是建模选择，不能作为结果上限，因为符号相反的效应可能抵消。请验算需要考虑该分量的构件。",
   "loads.ec.seismic.verticalOff": "avg = {avg} g 超过 0.25 g，但竖向分量已关闭。EN 1998-1 §4.3.3.5.2 要求对跨度至少 20 m 的水平或近水平构件、长度超过 5 m 的水平或近水平悬臂、预应力水平或近水平构件、托柱梁和基础隔震结构考虑竖向分量。",
   "loads.ec.seismic.verticalBelow": "avg = {avg} g 不超过 0.25 g，EN 1998-1 §4.3.3.5.2 不要求考虑竖向分量。",
-  "loads.ec.seismic.verticalCombos": "每项地震组合生成四种情况（式 4.18–4.20）：水平工况主导时取 G ± {kv3}·G。竖向分量主导时，各水平分量取 {share}，同时取 G ± {kv}·G。",
+  "loads.ec.seismic.verticalCombos": "每项地震组合生成四种情况（式 4.20–4.22）：水平工况主导时取 G ± {kv3}·G。竖向分量主导时，各水平分量取 {share}，同时取 G ± {kv}·G。",
   "loads.asce7.snow.derivation.psSurface": "屋面坡度 {slope}°：Cs = {cs}，平衡雪荷载为 {p} kN/m²（式 7.4-1，§7.3.3）。",
   "loads.ec.combo.roofPart": "两种类别的使用荷载：楼面 L（{floor} 类）和屋面 L({roof})，各用各自的 ψ 系数。",
   "loads.ec.seismic.levelRoof": "标高 +{elevation} m：{live} kN 的楼面使用荷载取 ψE = {psiE}，{liveRoof} kN 的屋面使用荷载按其类别取 ψE = {psiRoof}。地震重量为 {weight} kN（EN 1998-1 §3.2.4、§4.2.4 和表 4.2）。",

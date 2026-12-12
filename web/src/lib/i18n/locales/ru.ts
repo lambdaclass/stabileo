@@ -5002,6 +5002,7 @@ const ru: Translations = {
   'diag.verifFailBiaxial': "Проверка на двухосное воздействие НЕ ПРОЙДЕНА",
   'diag.verifWarnBiaxial': "Проверка на двухосное воздействие близка к пределу",
   'diag.verifWarnSlender': "Гибкая колонна с большим усилением момента",
+  'diag.verifFailSlender': "Момент второго порядка больше момента первого порядка более чем в 1,4 раза (§6.2.5.3): увеличьте жёсткость колонны или раскрепите её",
   'diag.verifSteelFailTension': "Проверка стали на растяжение НЕ ПРОЙДЕНА",
   'diag.verifSteelWarnTension': "Проверка стали на растяжение близка к пределу",
   'diag.verifSteelFailCompression': "Проверка стали на сжатие НЕ ПРОЙДЕНА",

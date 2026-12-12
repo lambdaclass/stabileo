@@ -332,7 +332,7 @@ const messages: Translations = {
   "loads.ec.seismic.verticalWhole": "연직 성분은 구조물 전체에 작용합니다. §4.3.3.5.2가 이를 요구하는 것은 경간 20 m 이상의 수평 또는 거의 수평인 부재, 길이 5 m를 넘는 수평 또는 거의 수평인 캔틸레버, 수평 또는 거의 수평인 프리스트레스트 부재, 기둥을 지지하는 보, 면진 구조물뿐입니다. 전체에 적용하는 것은 모델링상의 선택이며 안전측 한계가 아닙니다. 부호가 반대인 효과는 상쇄될 수 있으므로 필요한 부재를 검토하세요.",
   "loads.ec.seismic.verticalOff": "avg = {avg} g가 0.25 g를 초과하지만 연직 성분이 꺼져 있습니다. EN 1998-1 §4.3.3.5.2는 경간 20 m 이상의 수평 또는 거의 수평인 부재, 길이 5 m를 넘는 수평 또는 거의 수평인 캔틸레버, 수평 또는 거의 수평인 프리스트레스트 부재, 기둥을 지지하는 보, 면진 구조물에 대해 이를 요구합니다.",
   "loads.ec.seismic.verticalBelow": "avg = {avg} g가 0.25 g 이하입니다. EN 1998-1 §4.3.3.5.2는 연직 성분을 요구하지 않습니다.",
-  "loads.ec.seismic.verticalCombos": "각 지진 조합을 네 번(식 4.18–4.20): 수평 케이스가 주도할 때 G ± {kv3}·G, 연직 성분이 주도할 때 각 수평 성분을 {share}로 하고 G ± {kv}·G.",
+  "loads.ec.seismic.verticalCombos": "각 지진 조합을 네 번(식 4.20–4.22): 수평 케이스가 주도할 때 G ± {kv3}·G, 연직 성분이 주도할 때 각 수평 성분을 {share}로 하고 G ± {kv}·G.",
   "loads.asce7.snow.derivation.psSurface": "지붕면 {slope}°: Cs = {cs}, 균형 하중 {p} kN/m²(식 7.4-1, §7.3.3).",
   "loads.ec.combo.roofPart": "두 범주의 활하중: 바닥의 L(범주 {floor})과 지붕의 L({roof}), 각각 자체 ψ로.",
   "loads.ec.seismic.levelRoof": "레벨 +{elevation} m: 바닥 활하중 {live} kN에 ψE = {psiE}, 자체 범주를 갖는 지붕 활하중 {liveRoof} kN에 ψE = {psiRoof}. 지진 중량 {weight} kN(EN 1998-1 §3.2.4, §4.2.4 및 표 4.2).",

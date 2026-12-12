@@ -4528,6 +4528,7 @@ const ko: Translations = {
   'diag.verifFailBiaxial': "2축 검토 불합격",
   'diag.verifWarnBiaxial': "2축 검토 한계 근접",
   'diag.verifWarnSlender': "모멘트 증폭이 큰 세장 기둥",
+  'diag.verifFailSlender': "2차 모멘트가 1차 모멘트의 1.4배를 넘습니다(§6.2.5.3). 기둥의 강성을 높이거나 횡지지하세요",
   'diag.verifSteelFailTension': "강재 인장 검토 불합격",
   'diag.verifSteelWarnTension': "강재 인장 검토 한계 근접",
   'diag.verifSteelFailCompression': "강재 압축 검토 불합격",

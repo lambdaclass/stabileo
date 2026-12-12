@@ -4426,6 +4426,7 @@ const vi: Translations = {
   'diag.verifFailBiaxial': "Kiểm tra hai phương KHÔNG ĐẠT",
   'diag.verifWarnBiaxial': "Kiểm tra hai phương gần giới hạn",
   'diag.verifWarnSlender': "Cột mảnh có hệ số khuếch đại mô men lớn",
+  'diag.verifFailSlender': "Mô men bậc hai lớn hơn 1,4 lần mô men bậc một (§6.2.5.3): tăng độ cứng cột hoặc giằng cột",
   'diag.verifSteelFailTension': "Kiểm tra kéo thép KHÔNG ĐẠT",
   'diag.verifSteelWarnTension': "Kiểm tra kéo thép gần giới hạn",
   'diag.verifSteelFailCompression': "Kiểm tra nén thép KHÔNG ĐẠT",

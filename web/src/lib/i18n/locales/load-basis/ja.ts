@@ -332,7 +332,7 @@ const messages: Translations = {
   "loads.ec.seismic.verticalWhole": "鉛直成分は構造物全体に作用させます。§4.3.3.5.2 がこれを求めるのは、スパン 20 m 以上の水平またはほぼ水平な部材、長さ 5 m を超える水平またはほぼ水平な片持ち梁、水平またはほぼ水平なプレストレスト部材、柱を支持する梁、免震構造物のみです。全体に適用するのはモデル化上の選択であり、安全側の限界ではありません：符号が逆の影響は相殺し得るため、必要な部材を検定してください。",
   "loads.ec.seismic.verticalOff": "avg = {avg} g が 0.25 g を超えていますが、鉛直成分はオフです：EN 1998-1 §4.3.3.5.2 は、スパン 20 m 以上の水平またはほぼ水平な部材、長さ 5 m を超える水平またはほぼ水平な片持ち梁、水平またはほぼ水平なプレストレスト部材、柱を支持する梁、免震構造物に対してこれを要求しています。",
   "loads.ec.seismic.verticalBelow": "avg = {avg} g は 0.25 g 以下です：EN 1998-1 §4.3.3.5.2 は鉛直成分を求めていません。",
-  "loads.ec.seismic.verticalCombos": "各地震組合せを 4 回（式 4.18–4.20）：水平ケースが主の場合は G ± {kv3}·G、鉛直成分が主の場合は各水平成分を {share} とし G ± {kv}·G。",
+  "loads.ec.seismic.verticalCombos": "各地震組合せを 4 回（式 4.20–4.22）：水平ケースが主の場合は G ± {kv3}·G、鉛直成分が主の場合は各水平成分を {share} とし G ± {kv}·G。",
   "loads.asce7.snow.derivation.psSurface": "屋根面 {slope}°：Cs = {cs}、平衡荷重 {p} kN/m²（式 7.4-1、§7.3.3）。",
   "loads.ec.combo.roofPart": "2 つのカテゴリーの積載荷重：床の L（カテゴリー {floor}）と屋根の L({roof})、それぞれ独自の ψ で。",
   "loads.ec.seismic.levelRoof": "レベル +{elevation} m：床の積載荷重 {live} kN に ψE = {psiE}、独自のカテゴリーを持つ屋根の積載荷重 {liveRoof} kN に ψE = {psiRoof}。地震重量 {weight} kN（EN 1998-1 §3.2.4、§4.2.4 および表 4.2）。",

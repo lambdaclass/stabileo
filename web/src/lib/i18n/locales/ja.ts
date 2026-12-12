@@ -4529,6 +4529,7 @@ const ja: Translations = {
   'diag.verifFailBiaxial': "二軸の検定が不合格です",
   'diag.verifWarnBiaxial': "二軸の検定が限界に近づいています",
   'diag.verifWarnSlender': "細長い柱でモーメントの割増しが大きくなっています",
+  'diag.verifFailSlender': "二次モーメントが一次モーメントの 1.4 倍を超えています（§6.2.5.3）。柱の剛性を上げるか補剛してください",
   'diag.verifSteelFailTension': "鋼の引張の検定が不合格です",
   'diag.verifSteelWarnTension': "鋼の引張の検定が限界に近づいています",
   'diag.verifSteelFailCompression': "鋼の圧縮の検定が不合格です",

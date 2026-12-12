@@ -4323,6 +4323,7 @@ const tr: Translations = {
   'diag.verifFailBiaxial': 'İki eksenli eğilme kontrolü SAĞLANMIYOR',
   'diag.verifWarnBiaxial': 'İki eksenli eğilme kontrolü sınıra yakın',
   'diag.verifWarnSlender': 'Moment büyütmesi yüksek narin kolon',
+  'diag.verifFailSlender': 'İkinci mertebe moment birinci mertebe momentin 1,4 katını aşıyor (§6.2.5.3): kolonu rijitleştirin veya destekleyin',
   'diag.verifSteelFailTension': 'Çelik çekme kontrolü SAĞLANMIYOR',
   'diag.verifSteelWarnTension': 'Çelik çekme kontrolü sınıra yakın',
   'diag.verifSteelFailCompression': 'Çelik basınç kontrolü SAĞLANMIYOR',

@@ -5046,6 +5046,7 @@ const zh: Translations = {
   "diag.verifFailBiaxial": "双向验算未通过",
   "diag.verifWarnBiaxial": "双向验算接近限值",
   "diag.verifWarnSlender": "细长柱，弯矩放大显著",
+  "diag.verifFailSlender": "二阶弯矩超过一阶弯矩的 1.4 倍（§6.2.5.3）：请加强柱刚度或增设支撑",
   "diag.verifSteelFailTension": "钢构件受拉验算未通过",
   "diag.verifSteelWarnTension": "钢构件受拉验算接近限值",
   "diag.verifSteelFailCompression": "钢构件受压验算未通过",

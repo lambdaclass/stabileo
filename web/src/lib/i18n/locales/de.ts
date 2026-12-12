@@ -4316,6 +4316,7 @@ const de: Translations = {
   'diag.verifFailBiaxial': 'Biaxialer Nachweis NICHT erfüllt',
   'diag.verifWarnBiaxial': 'Biaxialer Nachweis nahe am Grenzwert',
   'diag.verifWarnSlender': 'Schlanke Stütze mit hoher Momentverstärkung',
+  'diag.verifFailSlender': 'Moment nach Theorie II. Ordnung über dem 1,4-Fachen des Moments I. Ordnung (§6.2.5.3): Stütze versteifen oder aussteifen',
   'diag.verifSteelFailTension': 'Zugnachweis Stahl NICHT erfüllt',
   'diag.verifSteelWarnTension': 'Zugnachweis Stahl nahe am Grenzwert',
   'diag.verifSteelFailCompression': 'Drucknachweis Stahl NICHT erfüllt',
