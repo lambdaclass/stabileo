@@ -5,7 +5,6 @@
  * with no backend of its own, so posts ship with the application and are as
  * available offline as the solver is.
  */
-import { buildFeatures } from '../../../config/public-features.mjs';
 import { readingMinutes, inLocale, addTranslations, type Post } from './types';
 import type { PublicLocale } from '../i18n/store.svelte';
 import { determinismBoundary } from './posts/determinism-boundary';
@@ -65,11 +64,7 @@ export const POSTS: Post[] = [
   howDoYouSayItInYourCountry,
 ].sort((a, b) => a.order - b.order);
 
-const researchBuilt = typeof __PUBLIC_FEATURES_COMPILED__ === 'undefined' ? buildFeatures().research : __PUBLIC_FEATURES__.research;
-
-addTranslations(POSTS, (p) => p.slug, researchBuilt
-  ? import.meta.glob(['./translations/*/*.ts', '!./translations/*/page-*.ts'], { eager: true, import: 'default' })
-  : import.meta.glob(['./translations/*/*.ts', '!./translations/*/page-*.ts', '!./translations/hu/**'], { eager: true, import: 'default' }));
+addTranslations(POSTS, (p) => p.slug);
 
 /**
  * What a reader looking for news expects: newest first (by date, then by series order). The blog
@@ -107,3 +102,4 @@ export function formatPostDate(iso: string, locale: string): string {
 
 export type { Post, PostBody, Block, Localized } from './types';
 export { inLocale, writtenIn } from './types';
+export { ensureBlogLocale, blogLocaleArrived, blogLocaleSettled } from './translations.svelte';

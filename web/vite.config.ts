@@ -15,7 +15,7 @@ import { GENERATED_OUTPUT } from './config/generated-output.mjs';
 import { prunePublicBuildBranches } from './scripts/prune-public-build-branches.mjs';
 import { researchLocaleBuildPlugin } from './scripts/research-locale-build.mjs';
 import { sharedSwitchOnUnitFiles, switchOnUnitFiles } from './scripts/switch-on-unit.mjs';
-import { blogTranslations } from './scripts/blog-translations';
+import { blogTranslations, blogTranslationsPlugin } from './scripts/blog-translations';
 
 /**
  * Stub out the WASM glue module when it hasn't been built yet.
@@ -449,6 +449,7 @@ export function createWebConfig(featureConfig?: unknown): UserConfig {
       preloads.plugin,
       wasmStubPlugin(),
       publicI18nPlugin(switches.features, switches.testing),
+      blogTranslationsPlugin(__dirname, () => switches.features().research, switches.testing),
       resultChangeMetadataPlugin(),
       coverageCensusPlugin(),
       svelte({ preprocess: { markup: ({ content }) => switches.testing() ? { code: content } : prunePublicBuildBranches(content, switches.features()) } }),

@@ -14,6 +14,7 @@
  *    "tidying" 105.6 to 105 fails here rather than being published as
  *    engineering.
  */
+import safetyAdvisoriesDe from '../translations/de/safety-advisories';
 import { describe, it, expect } from 'vitest';
 import { POSTS, findPost } from '..';
 import huAdvisories from '../translations/hu/safety-advisories';
@@ -770,14 +771,18 @@ describe('translations added as files', () => {
   const item = () => ({ slug: 'a-post', i18n: { en: { title: 'en' }, es: { title: 'es' }, pt: { title: 'pt' } } as Localized<{ title: string }> });
 
   it('attach to the item their file names', () => {
-    const post = item();
-    addTranslations([post], (p) => p.slug, { './translations/de/a-post.ts': { title: 'de' } });
-    expect(inLocale(post.i18n, 'de').title).toBe('de');
-    expect(inLocale(post.i18n, 'fr').title).toBe('en');
+    const post = findPost('safety-advisories')!;
+    expect(inLocale(post.i18n, 'de')).toBe(safetyAdvisoriesDe);
+    expect(inLocale(post.i18n, 'de')).not.toBe(post.i18n.en);
+    const unnamed = item();
+    addTranslations([unnamed], (p) => p.slug);
+    expect(inLocale(unnamed.i18n, 'de').title).toBe('en');
   });
 
-  it('refuse a file that names nothing', () => {
-    expect(() => addTranslations([item()], (p) => p.slug, { './translations/de/no-such-post.ts': { title: 'de' } })).toThrow();
+  it('refuse a translation written inline instead of as a file', () => {
+    const post = item();
+    (post.i18n as Record<string, { title: string }>).de = { title: 'de' };
+    expect(() => addTranslations([post], (p) => p.slug)).toThrow('inline blog translation must be a file: de/a-post');
   });
 });
 
