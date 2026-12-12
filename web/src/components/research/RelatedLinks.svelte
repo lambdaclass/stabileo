@@ -27,7 +27,7 @@
 </nav>
 
 <style>
-  .rs-related {
+  nav.rs-related {
     --lp-gut: clamp(1rem, 3vw, 2.5rem);
     max-width: 96rem;
     padding-block: 2rem;
