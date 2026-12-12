@@ -1,0 +1,295 @@
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { parseShed, buildGenerated, generatedName } from '../capabilities/parametric';
+import { placeGenerated } from '../generated-place';
+import { symmetric } from '../shed-loads';
+import { parseSite } from '../site';
+import { generatedAssumptions, generatedWithEdits } from '../assumptions';
+import { setLocale } from '../../i18n';
+import { withHandEdits } from '../conversation';
+import { TIE_PROFILE, TIE_SPACING_M } from '../capabilities/chord-ties';
+import { modelStore } from '../../store/model.svelte';
+import { historyStore } from '../../store/history.svelte';
+import { uiStore } from '../../store';
+import '../../store/index';
+import { regulationsStore } from '../../store/regulations.svelte';
+import { initSolver } from '../../engine/wasm-solver';
+import { runGlobalSolve } from '../../engine/live-calc';
+import { deflectionChecks } from '../../store/serviceability';
+import { seniorReview } from '../../review/senior-review';
+import { toolDefinitions } from '../capabilities/registry';
+import { buildPromptParts } from '../capabilities/build-model';
+import { candidateSection, catalogueProfileOf, membersFor } from '../../store/steel-optimise.svelte';
+import { verdictFor } from '../../engine/steel/profile-optimise';
+import { checkSteelMember } from '../../engine/verification-service';
+import { G_RIGID, internalPressureCoefficient, velocityPressure } from '../../codes/cirsoc102/wind';
+import { ALL_PROFILES, profileToSectionFull } from '../../data/steel-profiles';
+
+const SHED = { span_m: 12, bay_m: 5, frames: 3, clear_height_m: 6, columns: { kind: 'solid' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.2 }, interpretation: 'x' };
+const NEUQUEN = { place: 'Neuquén, Neuquén', wind_speed_m_s: 48, exposure: 'C', seismic_zone: 2, soil: 'SD' };
+
+beforeAll(async () => { await initSolver(); });
+beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); });
+
+function place(input: Record<string, unknown>) {
+  const { spec } = parseShed(input);
+  placeGenerated(spec, '2026-12-08T10:00:00Z');
+  return spec;
+}
+
+const Z = (n: { z?: number }) => n.z ?? 0;
+const casesOf = (type: string) => modelStore.model.loadCases.filter((c) => c.type === type);
+
+/** The resultant of a case, kN: nodal forces and line loads over their stretch. */
+function resultant(caseId: number): { x: number; y: number; z: number } {
+  const out = { x: 0, y: 0, z: 0 };
+  for (const l of modelStore.loads) {
+    const d = l.data as unknown as Record<string, number | undefined>;
+    if (d.caseId !== caseId) continue;
+    if (l.type === 'nodal3d') { out.x += d.fx ?? 0; out.y += d.fy ?? 0; out.z += d.fz ?? 0; continue; }
+    const e = modelStore.elements.get(d.elementId!)!;
+    const a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!;
+    const L = Math.hypot(b.x - a.x, b.y - a.y, Z(b) - Z(a));
+    const len = (d.b ?? L) - (d.a ?? 0);
+    const avg = (i?: number, j?: number) => (((i ?? 0) + (j ?? i ?? 0)) / 2) * len;
+    out.x += avg(d.qXI, d.qXJ); out.y += avg(d.qYI, d.qYJ); out.z += avg(d.qZI, d.qZJ);
+  }
+  return out;
+}
+
+function box() {
+  const ns = [...modelStore.nodes.values()];
+  const xs = ns.map((n) => n.x), ys = ns.map((n) => n.y), zs = ns.map(Z);
+  return { span: Math.max(...xs) - Math.min(...xs), length: Math.max(...ys) - Math.min(...ys), top: Math.max(...zs) };
+}
+
+describe('a shed loaded where it stands', () => {
+  it('carries the roof loads, the wind of CIRSOC 102 and the earthquake of INPRES-CIRSOC 103, with the basis code combining them', () => {
+    place({ ...SHED, site: NEUQUEN });
+    expect(casesOf('D')).toHaveLength(1);
+    expect(casesOf('Lr')).toHaveLength(1);
+    expect(casesOf('L')).toHaveLength(0);
+    expect(casesOf('W').length).toBeGreaterThanOrEqual(4);
+    expect(casesOf('E').map((c) => c.name)).toHaveLength(2);
+    expect(modelStore.analysis?.selfWeight?.[0]?.caseId).toBe(casesOf('D')[0]!.id);
+    // Wind holding the shed down: 0,9 D + 1,0 W is among the combinations, for the uplift.
+    const d = casesOf('D')[0]!.id, w = new Set(casesOf('W').map((c) => c.id));
+    expect(modelStore.combinations.some((c) => c.factors.some((f) => f.caseId === d && f.factor === 0.9) && c.factors.some((f) => w.has(f.caseId) && f.factor === 1))).toBe(true);
+    expect(modelStore.loads.every((l) => (l.data as { generatedBy?: string }).generatedBy === 'cirsoc101-2025-basis')).toBe(true);
+    // Drawn, the gravity cases: every wind and earthquake case together would crowd every member.
+    expect(uiStore.visibleLoadCases3D).toEqual(modelStore.model.loadCases.filter((c) => c.type === 'D' || c.type === 'Lr').map((c) => c.id));
+  });
+
+  it('presses the roof with the code\'s pressure: with the internal suction the whole roof is at C_p −0,18', () => {
+    // A roof under 10° (0,9 m over 6 m): the coefficients by distance from the windward edge.
+    place({ ...SHED, truss: { ...SHED.truss, rise_m: 0.9 }, site: NEUQUEN });
+    const { span, length } = box();
+    const edgeZ = 6 + 0.6;
+    const p = { basicSpeed: 48, exposure: 'C' as const, siteAltitudeM: 0, kzt: 1, kztSurveyed: false, structureKind: 'building' as const, enclosure: 'enclosed' as const, meanRoofHeight: edgeZ, L: span, B: length, roofSlopeDeg: 0, rigid: true };
+    const qh = velocityPressure(edgeZ, p) / 1000;
+    const net = qh * G_RIGID * -0.18 + internalPressureCoefficient('enclosed') * qh;
+    const c = casesOf('W').find((x) => x.name.includes('+X') && x.name.includes('−'))!;
+    // Normal to each slope over its area is, vertically, the plan area.
+    expect(resultant(c.id).z).toBeCloseTo(-net * span * length, 1);
+  });
+
+  it('sets the earthquake as C times the weight above the base, and records the site on the project\'s roles', () => {
+    place({ ...SHED, site: NEUQUEN });
+    const basis = modelStore.model.designData?.loadBasis as { factors?: { baseShear?: { value: number }; seismicWeight?: { value: number } } } | undefined;
+    const v0 = basis?.factors?.baseShear?.value ?? 0;
+    expect(v0).toBeGreaterThan(0);
+    const ex = casesOf('E').find((c) => c.name.includes('X'))!;
+    expect(resultant(ex.id).x).toBeCloseTo(v0, 3);
+    expect(regulationsStore.binding('seismic').adapterId).toBe('inpres103-2018');
+    expect(regulationsStore.binding('seismic').settings).toMatchObject({ zone: 2, site: 'SD', destinationGroup: 'B' });
+    expect(regulationsStore.binding('wind').settings).toMatchObject({ basicSpeed: 48, exposure: 'C', enclosure: 'enclosed' });
+  });
+
+  it('in zone 0 makes no earthquake, and where the computed wind is lighter than §2.1.5 adds the minimum as its own case', () => {
+    place({ ...SHED, site: { place: 'Capital', wind_speed_m_s: 30, exposure: 'B', seismic_zone: 0 } });
+    expect(casesOf('E')).toHaveLength(0);
+    const minimum = casesOf('W').filter((c) => c.name.includes('2.1.5'));
+    expect(minimum.length).toBeGreaterThan(0);
+    const mx = minimum.find((c) => c.name.includes('X'))!;
+    const { length } = box();
+    // The truss stands 0,6 m deep at its ends, and its ridge 1,2 m over them.
+    const edgeZ = 6 + 0.6, ridge = edgeZ + 1.2;
+    expect(resultant(mx.id).x).toBeCloseTo(0.75 * length * edgeZ + 0.4 * length * (ridge - edgeZ), 3);
+  });
+
+  it('without a place carries gravity alone: dead load and roof live load', () => {
+    place(SHED);
+    expect([...new Set(modelStore.model.loadCases.map((c) => c.type))].sort()).toEqual(['D', 'Lr']);
+    expect(modelStore.combinations.map((c) => c.name)).toEqual(expect.arrayContaining(['1.4 D', '1.2 D + 1.6 Lr']));
+  });
+
+  it('skips the wind from the other side only where the shed is its own mirror image', () => {
+    place({ ...SHED, site: NEUQUEN });
+    const m = { nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, materials: modelStore.materials } as never;
+    expect(symmetric(m, 'y')).toBe(true);
+    const dirs = casesOf('W').map((c) => c.name);
+    expect(dirs.some((n) => n.includes('−Y'))).toBe(false);
+    expect(dirs.some((n) => n.includes('+Y'))).toBe(true);
+  });
+
+  it('on a single slope loads each long wall up to its own roof edge, and the wind from both sides', () => {
+    place({ ...SHED, truss: { ...SHED.truss, monopitch: true }, site: NEUQUEN });
+    const dirs = casesOf('W').map((c) => c.name);
+    expect(dirs.some((n) => n.includes('−X')), dirs.join(' | ')).toBe(true);
+    const xs = [...modelStore.nodes.values()].map((n) => n.x);
+    const maxX = Math.max(...xs);
+    const tops = [...modelStore.nodes.values()].filter((n) => Math.abs(n.x - maxX) < 1e-3).map((n) => Z(n));
+    const highTop = Math.max(...tops);
+    expect(highTop).toBeGreaterThan(6 + 0.5);
+    const atHighEdge = new Set([...modelStore.nodes.values()].filter((n) => Math.abs(n.x - maxX) < 1e-3 && Math.abs(Z(n) - highTop) < 1e-3).map((n) => n.id));
+    const wx = casesOf('W').find((c) => c.name.includes('−X') && c.name.includes('+'))!;
+    // The end frames' nodes there also take the gable walls, along Y.
+    const band = modelStore.loads.filter((l) => l.type === 'nodal3d' && (l.data as { caseId: number }).caseId === wx.id && atHighEdge.has((l.data as { nodeId: number }).nodeId) && (l.data as { fx: number }).fx !== 0);
+    expect(band.length).toBeGreaterThan(0);
+    expect(band.every((l) => ((l.data as { fx: number }).fx) < 0)).toBe(true);
+  });
+
+  it('solves under all of it, and the review says which wind and earthquake, with the wind\'s uplift as the anchors\' to take', { timeout: 120_000 }, async () => {
+    place({ ...SHED, site: NEUQUEN });
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    const r = await seniorReview();
+    const lateral = r.items.find((i) => i.key === 'lateral')!;
+    expect(lateral.status).toBe('ok');
+    expect(lateral.detail).toMatch(/48/);
+    expect(lateral.detail).toMatch(/V0/);
+    const up = r.items.find((i) => i.key === 'uplift');
+    if (up) expect(up.status).toBe('info');
+  });
+});
+
+describe('a shed as it is built', () => {
+  it('holds the bottom chords along the building at most every few metres, and ends the eave braces at the column heads', () => {
+    const { spec, topology } = parseShed({ ...SHED, span_m: 20, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.5 } });
+    const g = buildGenerated(spec, topology, generatedName(spec));
+    const at = new Map(g.json.nodes.map((n) => [n.id, n]));
+    const tie = g.json.sections.find((s) => s.name === TIE_PROFILE)!;
+    const lines = [...new Set(g.json.elements.filter((e) => e.sectionId === tie.id).map((e) => at.get(e.nodeI)!.x))].sort((a, b) => a - b);
+    const gaps = [0, ...lines, 20].slice(1).map((x, k, all) => x - (k ? all[k - 1]! : 0));
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(TIE_SPACING_M + 2);
+    const bracing = g.json.elements.filter((_, k) => topology.members[k]?.role === 'bracing');
+    expect(bracing.some((e) => {
+      const [lo, hi] = [at.get(e.nodeI)!, at.get(e.nodeJ)!].sort((a, b) => a.z - b.z);
+      return lo!.z < 1e-6 && hi!.z > 6 + 0.05;
+    })).toBe(false);
+  });
+
+  it('gives the trusses\' bottom chord a section of its own, apart from the top chord', () => {
+    const { spec, topology } = parseShed({ ...SHED, span_m: 20, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.5 } });
+    const g = buildGenerated(spec, topology, generatedName(spec));
+    const at = new Map(g.json.nodes.map((n) => [n.id, n]));
+    const chords = g.json.elements.filter((_, k) => topology.members[k]?.role === 'chord');
+    const level = (e: (typeof chords)[number]) => Math.max(at.get(e.nodeI)!.z, at.get(e.nodeJ)!.z);
+    const eave = Math.min(...chords.map(level));
+    const bottom = new Set(chords.filter((e) => level(e) <= eave + 1e-6).map((e) => e.sectionId));
+    const top = new Set(chords.filter((e) => level(e) > eave + 1e-6).map((e) => e.sectionId));
+    expect(bottom.size).toBe(1);
+    expect(top.size).toBe(1);
+    expect([...bottom][0]).not.toBe([...top][0]);
+  });
+
+  it('sizes a latticed column apart from the truss: its chords, posts and diagonals are sections of their own', () => {
+    const { spec, topology } = parseShed({ ...SHED, columns: { kind: 'lattice' } });
+    const g = buildGenerated(spec, topology, generatedName(spec));
+    const at = new Map(g.json.nodes.map((n) => [n.id, n]));
+    const chords = g.json.elements.filter((_, k) => topology.members[k]?.role === 'chord');
+    const low = (e: (typeof chords)[number]) => Math.min(at.get(e.nodeI)!.z, at.get(e.nodeJ)!.z) < 6 - 1e-3;
+    const column = new Set(chords.filter(low).map((e) => e.sectionId));
+    const truss = new Set(chords.filter((e) => !low(e)).map((e) => e.sectionId));
+    expect(column.size).toBe(1);
+    expect(truss.size).toBe(2);
+    expect(truss.has([...column][0]!)).toBe(false);
+    const names = (ids: Set<number>) => g.json.sections.filter((x) => ids.has(x.id)).map((x) => x.name);
+    expect(new Set(names(truss))).toEqual(new Set(names(column)));
+  });
+
+  it('checks no deflection on a member that only carries axial force', () => {
+    place({ ...SHED, site: NEUQUEN });
+    const truss = [...modelStore.elements.values()].filter((e) => e.type === 'truss').map((e) => e.id);
+    return runGlobalSolve().then(() => {
+      expect([...deflectionChecks(truss).rows.keys()]).toEqual([]);
+    });
+  }, 120_000);
+
+  it('braces with ties: round bars checked in tension at their thread, with no slenderness limit', async () => {
+    place({ ...SHED, site: NEUQUEN });
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    const rod = [...modelStore.sections.values()].find((x) => x.name === 'RD 16')!;
+    const ids = [...modelStore.elements.values()].filter((e) => e.sectionId === rod.id).map((e) => e.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.every((id) => modelStore.elements.get(id)!.behaviour === 'tensionOnly')).toBe(true);
+    const { members } = membersFor(ids);
+    const material = modelStore.materials.get(modelStore.elements.get(ids[0]!)!.materialId)!;
+    const profile = catalogueProfileOf(rod)!;
+    const v = verdictFor(profile, members, material, { sectionOf: (p) => candidateSection(p) as never })!;
+    expect(v.memberRefusal).toBeUndefined();
+    const worst = members.find((m) => m.elementId === v.elementId)!;
+    const c = checkSteelMember(worst.elementId, worst.demand, candidateSection(profile) as never, material as never, worst.lengths, worst.segment)!;
+    expect(c.tension?.status).not.toBe('held');
+    expect(JSON.stringify(c.tension?.messages)).toContain('steel.tc.calc.threaded');
+    expect((c as { slenderness?: unknown }).slenderness).toBeFalsy();
+  }, 120_000);
+
+  it('gives a tube its wall as web and flange, which the steel checks read', () => {
+    const s = profileToSectionFull(ALL_PROFILES.find((p) => p.name === 'CF SHS 80x80x3')!);
+    expect([s.tw, s.tf]).toEqual([0.003, 0.003]);
+  });
+});
+
+describe('the site of a tool call', () => {
+  it('takes the place and the codes\' values, with defaults where the codes have one', () => {
+    expect(parseSite(NEUQUEN)).toEqual({ place: 'Neuquén, Neuquén', windSpeed: 48, exposure: 'C', enclosure: 'enclosed', altitudeM: 0, seismicZone: 2, siteClass: 'SD', group: 'B' });
+    expect(parseSite(undefined)).toBeUndefined();
+    expect(() => parseSite({ ...NEUQUEN, seismic_zone: 5 })).toThrow(/seismic_zone/);
+    expect(() => parseSite({ ...NEUQUEN, wind_speed_m_s: 150 })).toThrow(/wind_speed_m_s/);
+    expect(() => parseSite({ ...NEUQUEN, place: ' ' })).toThrow(/place/);
+  });
+
+  it('shows the draft\'s values in the reader\'s decimals', async () => {
+    await setLocale('es');
+    try {
+      const { spec } = parseShed({ ...SHED, site: { ...NEUQUEN, wind_speed_m_s: 47.5 } });
+      const rows = new Map(generatedAssumptions(spec, '', 'F-24').map((a) => [a.key, a.value]));
+      expect(rows.get('dead')).toBe('0,25 kN/m²');
+      expect(rows.get('windSite')).toContain('V = 47,5 m/s');
+    } finally {
+      await setLocale('en');
+    }
+  });
+
+  it('keeps a wind speed or a zone the person changed by hand, for the draft and for the AI', () => {
+    const { spec } = parseShed({ ...SHED, site: NEUQUEN });
+    const edited = generatedWithEdits(spec, { windSpeed: 51, seismicZone: 3.4 });
+    expect(edited.site).toMatchObject({ windSpeed: 51, seismicZone: 3 });
+    const call = withHandEdits({ name: 'create_shed', input: { ...SHED, site: NEUQUEN } }, edited as never, ['windSpeed', 'seismicZone']);
+    expect(call.input.site).toMatchObject({ wind_speed_m_s: 51, seismic_zone: 3, place: 'Neuquén, Neuquén' });
+  });
+});
+
+describe('a shed drafted in Basic 3D', () => {
+  it('solves its gravity loads with Basic\'s own self-weight, balanced, and is offered no PRO tool', { timeout: 120_000 }, async () => {
+    uiStore.analysisMode = '3d';
+    modelStore.clear(); historyStore.clear();
+    try {
+      place(SHED);
+      expect(modelStore.analysis?.selfWeight ?? []).toEqual([]);
+      expect(uiStore.includeSelfWeight).toBe(true);
+      expect(await runGlobalSolve()).toMatchObject({ ok: true });
+      const r = await seniorReview();
+      expect(r.items.some((i) => i.key.startsWith('sanity-equilibrium'))).toBe(false);
+      expect(r.items.some((i) => i.key.startsWith('steel-'))).toBe(false);
+      expect(r.items.find((i) => i.key === 'lateral')?.status).toBe('info');
+      const tools = toolDefinitions('3d', false, false) as unknown as Array<{ name: string; input_schema: { properties: Record<string, unknown> } }>;
+      expect(tools.some((t) => t.name === 'compare_shed_options')).toBe(false);
+      expect(tools.find((t) => t.name === 'create_shed')!.input_schema.properties.site).toBeUndefined();
+      expect(buildPromptParts('es', '3d', undefined, undefined, undefined, false).system).not.toContain('compare_shed_options');
+    } finally {
+      uiStore.analysisMode = 'pro';
+    }
+  });
+});
+

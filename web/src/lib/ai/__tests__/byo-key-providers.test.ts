@@ -322,7 +322,9 @@ describe('an edit of the model on the canvas', () => {
     expect(offered).toContain('add_nodal_load');
     expect(offered).toContain('delete_element');
     const system = JSON.stringify(calls[0].body.system);
-    expect(system).toContain('[12,{\\"id\\":12,\\"type\\":\\"frame\\",\\"nodeI\\":2,\\"nodeJ\\":3');
+    const lastTurn = JSON.stringify((calls[0].body.messages as unknown[]).at(-1));
+    expect(lastTurn, 'the model on the canvas leads the last message, after the cached prefix').toContain('[12,{\\"id\\":12,\\"type\\":\\"frame\\",\\"nodeI\\":2,\\"nodeJ\\":3');
+    expect(system).not.toContain('## Current model');
     const loads = (resp.snapshot as { loads: Array<{ type: string; data: Record<string, number> }> }).loads;
     expect(loads).toEqual([{ type: 'nodal3d', data: { id: 1, nodeId: 2, fx: 0, fy: 7, fz: 0, mx: 0, my: 0, mz: 0 } }]);
   });
@@ -356,7 +358,7 @@ describe('Anthropic browser provider', () => {
     expect(call.body).not.toHaveProperty('top_p');
     expect(JSON.stringify(call.body)).not.toContain('budget_tokens');
     expect(call.body.tool_choice).toEqual({ type: 'auto', disable_parallel_tool_use: true });
-    expect(call.body.system).toBe('You are a test.');
+    expect(call.body.system).toEqual([{ type: 'text', text: 'You are a test.', cache_control: { type: 'ephemeral' } }]);
     expect(call.body.messages).toEqual([{ role: 'user', content: 'Build a beam' }]);
 
     expect(resp.text).toBe('ok');
@@ -383,6 +385,27 @@ describe('Anthropic browser provider', () => {
     const resp = await anthropicProvider.complete(KEY, req);
     expect(resp.toolCalls).toEqual([{ name: 'create_beam', input: { span: 6 } }]);
     expect(resp.text).toBe('Building.');
+  });
+
+  it('thinks hard by default and at medium effort when building a model', async () => {
+    expect(anthropicParams(req).output_config?.effort).toBe('high');
+    expect(anthropicParams({ ...req, effort: 'medium' }).output_config?.effort).toBe('medium');
+    expect(openaiParams({ ...req, effort: 'medium' }).reasoning_effort).toBe('medium');
+    const calls = stubFetch(() => sseResponse(anthropicStream({ content: [{ type: 'tool_use', name: 'create_beam', input: { span: 6 } }], stopReason: 'tool_use' })));
+    await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a beam', 'en', '2d').catch(() => undefined);
+    expect((calls[0]!.body.output_config as { effort: string }).effort).toBe('medium');
+  });
+
+  it('reports the tool and its input as the answer streams in', async () => {
+    stubFetch(() => sseResponse(anthropicStream({
+      content: [{ type: 'text', text: 'Building.' }, { type: 'tool_use', name: 'create_beam', input: { span: 6 } }],
+      stopReason: 'tool_use',
+    })));
+    const seen: Array<{ phase: string; tool?: string; input?: unknown }> = [];
+    await anthropicProvider.complete(KEY, { ...req, onProgress: (p) => seen.push(p) });
+    expect(seen[0]).toEqual({ phase: 'writing', tool: undefined });
+    expect(seen).toContainEqual({ phase: 'writing', tool: 'create_beam' });
+    expect(seen.at(-1)).toEqual({ phase: 'writing', tool: 'create_beam', input: { span: 6 } });
   });
 
   it('throws a refusal instead of reading content when stop_reason is refusal', async () => {
@@ -429,6 +452,11 @@ describe('Anthropic browser provider', () => {
   it('turns a user abort into an AbortError', () => {
     const mapped = mapAnthropicError(new Anthropic.APIUserAbortError()) as Error;
     expect(mapped.name).toBe('AbortError');
+  });
+
+  it('reads a stream the connection closed before the end as a cut answer, not an unknown failure', () => {
+    const cut = mapAnthropicError(new Anthropic.AnthropicError('stream ended without producing a Message with role=assistant')) as AiProviderError;
+    expect(cut.kind).toBe('truncated');
   });
 });
 
@@ -510,6 +538,13 @@ describe('OpenAI browser provider', () => {
     const conn = mapOpenAiError(new OpenAI.APIConnectionError({ message: 'offline' })) as AiProviderError;
     expect([rate.kind, quota.kind, server.kind, conn.kind]).toEqual(['rateLimited', 'billing', 'unavailable', 'connection']);
     expect((mapOpenAiError(new OpenAI.APIUserAbortError()) as Error).name).toBe('AbortError');
+  });
+
+  it('reads a stream the connection closed before the end as a cut answer, not an unknown failure', () => {
+    for (const message of ['missing finish_reason for choice 0', 'request ended without sending any chunks']) {
+      expect((mapOpenAiError(new OpenAI.OpenAIError(message)) as AiProviderError).kind, message).toBe('truncated');
+    }
+    expect(mapOpenAiError(new OpenAI.OpenAIError('something else'))).toBeInstanceOf(OpenAI.OpenAIError);
   });
 });
 

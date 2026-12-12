@@ -11,7 +11,7 @@ import { getElevation, hasElevation, VERTICAL_AXIS, type CoordinateNode } from '
 import { APP_VERSION } from '../build-info';
 import { t } from '../i18n';
 import { aiKeys } from './keys.svelte';
-import type { LlmImage } from './providers/types';
+import type { LlmImage, LlmProgress } from './providers/types';
 import type { BuildingSpec } from '../pro/ai-building/spec';
 import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
 
@@ -73,6 +73,12 @@ export interface BuildModelResponse {
   snapshot: Record<string, unknown> | null;
   /** A building to place with the Building commands (PRO), in place of a snapshot. */
   building?: BuildingSpec | PlanBuildingSpec;
+  /** A structure of the app's generators (a shed, a truss, a vault…), in place of a snapshot. */
+  generated?: import('./capabilities/parametric').GeneratedSpec;
+  /** What the AI read and asks before building, in place of a model. */
+  ask?: import('./capabilities/ask').AskSpec;
+  /** Variants of a shed to build, size and compare, in place of a model. */
+  compare?: import('./capabilities/compare').CompareSpec;
   message: string;
   changeSummary?: string;
   scopeRefusal?: boolean;
@@ -94,6 +100,8 @@ export interface ModelContext {
   elementTypes: string[];
   floorHeights: number[];
   bayWidths: number[];
+  /** What the person has selected (`selection-context.ts`). */
+  selection?: import('./selection-prompt').SelectionContext;
 }
 
 /** Inputs for buildModelContext — decoupled from store for testability. */
@@ -103,7 +111,7 @@ export interface ModelStoreView {
   sections: Map<number, { id: number; name: string }>;
   materials: Map<number, { id: number; name: string }>;
   supports: Map<number, { id: number; type: string }>;
-  loads: unknown[];
+  loads: readonly unknown[];
 }
 
 /** Build a compact ModelContext from store data. */
@@ -364,6 +372,7 @@ export interface BuildOptions {
   /** Images attached to this turn: only the browser providers take them. */
   images?: LlmImage[];
   pro?: boolean;
+  onProgress?: (p: LlmProgress) => void;
 }
 
 export const aiTakesImages = (): boolean => aiKeys.active !== null;

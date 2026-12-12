@@ -4,6 +4,7 @@ import type {
   ChatCompletionCreateParamsNonStreaming,
   ChatCompletionMessageParam,
 } from 'openai/resources/chat/completions';
+import { partialParse } from 'openai/_vendor/partial-json-parser/parser.mjs';
 import {
   AiProviderError,
   abortError,
@@ -16,28 +17,47 @@ import {
 } from './types';
 
 export const OPENAI_MODEL = 'gpt-6-astra';
+export const GEMINI_MODEL = 'gemini-4-neon';
+export const OPENROUTER_URL = 'https://openrouter.ai/api/v1';
 
-function openaiMessage(m: LlmMessage): ChatCompletionMessageParam {
-  if (m.role === 'assistant' || !m.images?.length) return { role: m.role, content: m.content } as ChatCompletionMessageParam;
-  return {
-    role: 'user',
-    content: [
-      { type: 'text', text: m.content },
-      ...m.images.map((img) => ({ type: 'image_url' as const, image_url: { url: `data:${img.mediaType};base64,${img.data}` } })),
-    ],
-  };
+export interface OpenAiCompatible {
+  model: string;
+  baseURL?: string;
+  parallelToolCalls: boolean;
+  /** OpenRouter: mark the system prompt and the history for the provider's prompt cache (`cache_control`). */
+  cacheControl?: boolean;
 }
 
-export function openaiParams(req: LlmRequest): ChatCompletionCreateParamsNonStreaming {
+const OPENAI: OpenAiCompatible = { model: OPENAI_MODEL, parallelToolCalls: true };
+const CACHE = { type: 'ephemeral' as const };
+
+type Part = { type: 'text'; text: string; cache_control?: typeof CACHE } | { type: 'image_url'; image_url: { url: string } };
+
+function openaiMessage(m: LlmMessage, opts: { lead?: string; cache?: boolean } = {}): ChatCompletionMessageParam {
+  if (!m.images?.length && !opts.lead && !opts.cache) return { role: m.role, content: m.content } as ChatCompletionMessageParam;
+  const parts: Part[] = [
+    ...(opts.lead ? [{ type: 'text' as const, text: opts.lead }] : []),
+    { type: 'text', text: m.content, ...(opts.cache ? { cache_control: CACHE } : {}) },
+    ...(m.role === 'user' ? (m.images ?? []).map((img) => ({ type: 'image_url' as const, image_url: { url: `data:${img.mediaType};base64,${img.data}` } })) : []),
+  ];
+  return { role: m.role, content: parts } as ChatCompletionMessageParam;
+}
+
+export function openaiParams(req: LlmRequest, target: OpenAiCompatible = OPENAI): ChatCompletionCreateParamsNonStreaming {
+  const cache = !!target.cacheControl;
+  const last = req.messages.length - 1;
   const messages: ChatCompletionMessageParam[] = [
-    { role: 'system', content: req.system },
-    ...req.messages.map(openaiMessage),
+    (cache ? { role: 'system', content: [{ type: 'text', text: req.system, cache_control: CACHE }] } : { role: 'system', content: req.system }) as ChatCompletionMessageParam,
+    ...req.messages.map((m, i) => openaiMessage(m, {
+      ...(i === last && req.context ? { lead: req.context } : {}),
+      ...(cache && i === last - 1 ? { cache: true } : {}),
+    })),
   ];
   const params: ChatCompletionCreateParamsNonStreaming = {
-    model: OPENAI_MODEL,
+    model: target.model,
     messages,
     max_completion_tokens: req.maxTokens,
-    reasoning_effort: 'high',
+    reasoning_effort: req.effort ?? 'high',
   };
   if (req.tools && req.tools.length > 0) {
     params.tools = req.tools.map((tool) => ({
@@ -45,7 +65,7 @@ export function openaiParams(req: LlmRequest): ChatCompletionCreateParamsNonStre
       function: { name: tool.name, description: tool.description, parameters: tool.input_schema },
     }));
     params.tool_choice = 'auto';
-    params.parallel_tool_calls = false;
+    if (target.parallelToolCalls) params.parallel_tool_calls = false;
   }
   if (req.json) {
     params.response_format = {
@@ -69,8 +89,11 @@ export function mapOpenAiError(err: unknown, apiKey = ''): unknown {
     const kind = kindForStatus(err.status);
     return new AiProviderError(kind, err.status, kind === 'badRequest' || kind === 'unknown' ? shortDetail(err.message, apiKey) : undefined);
   }
+  if (err instanceof OpenAI.OpenAIError && STREAM_CUT.test(err.message)) return new AiProviderError('truncated');
   return err;
 }
+
+const STREAM_CUT = /missing finish_reason|request ended without sending any chunks|stream ended without/;
 
 function parseArguments(raw: string): unknown {
   try {
@@ -101,17 +124,57 @@ export function readOpenAiCompletion(completion: ChatCompletion, startedAt: numb
   };
 }
 
-export const openaiProvider: LlmProvider = {
-  async complete(apiKey, req) {
+/** The arguments so far are parsed whole on each delta, so a long answer is parsed at most this often. */
+const PROGRESS_PARSE_MS = 100;
+
+function partialInput(raw: string): unknown {
+  try {
+    return partialParse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+export function streamed(client: OpenAI, req: LlmRequest, target: OpenAiCompatible): Promise<ChatCompletion> {
+  const stream = client.chat.completions.stream({ ...openaiParams(req, target), stream: true }, { signal: req.signal });
+  const report = req.onProgress;
+  if (report) {
+    stream.on('content.delta', () => report({ phase: 'writing' }));
+    let parsedAt = -Infinity;
+    stream.on('tool_calls.function.arguments.delta', (e) => {
+      const now = performance.now();
+      if (now - parsedAt < PROGRESS_PARSE_MS) { report({ phase: 'writing', tool: e.name }); return; }
+      parsedAt = now;
+      report({ phase: 'writing', tool: e.name, input: partialInput(e.arguments) });
+    });
+  }
+  return stream.finalChatCompletion();
+}
+
+export function openAiCompatibleProvider(target: OpenAiCompatible): LlmProvider {
+  return {
+  async complete(apiKey, req, serviceUrl) {
     if (req.signal?.aborted) throw abortError();
-    const client = new OpenAI({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
+    const client = serviceUrl
+      ? new OpenAI({ apiKey, baseURL: serviceUrl, dangerouslyAllowBrowser: true, maxRetries: 0 })
+      : new OpenAI({ apiKey, baseURL: target.baseURL, dangerouslyAllowBrowser: true, maxRetries: 2 });
     const startedAt = performance.now();
     let completion: ChatCompletion;
     try {
-      completion = await client.chat.completions.create(openaiParams(req), { signal: req.signal });
+      completion = serviceUrl
+        ? await streamed(client, req, target)
+        : await client.chat.completions.create(openaiParams(req, target), { signal: req.signal });
     } catch (err) {
       throw mapOpenAiError(err, apiKey);
     }
     return readOpenAiCompletion(completion, startedAt);
   },
-};
+  };
+}
+
+export const openaiProvider: LlmProvider = openAiCompatibleProvider(OPENAI);
+export const geminiProvider: LlmProvider = openAiCompatibleProvider({ model: GEMINI_MODEL, parallelToolCalls: false });
+
+export function openrouterProvider(model: string): LlmProvider {
+  return openAiCompatibleProvider({ model, baseURL: OPENROUTER_URL, parallelToolCalls: false, cacheControl: true });
+}

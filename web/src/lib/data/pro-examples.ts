@@ -29,8 +29,7 @@
 
 import { unifiedPlates } from '../features';
 import { modelStore } from '../store/model.svelte';
-import { uiStore } from '../store/ui.svelte';
-import { LATERAL_CASES } from '../engine/detailing/service-reaction';
+import { showGravityCases } from '../store/gravity-cases-view';
 import { t } from '../i18n';
 import { windCaseReversible } from '../store/wind-reversal';
 import { generateCombinations } from '../codes/cirsoc101/combinations';
@@ -130,11 +129,6 @@ function dropEmptyCases(keep: number | undefined): void {
   }
 }
 
-/** The gravity cases shown and the wind and earthquake ones hidden, each a case to show from the list: drawn together, a building's every direction and sense crowd every member. */
-function showGravityCases(): void {
-  const cases = modelStore.model.loadCases;
-  uiStore.visibleLoadCases3D = cases.some((c) => LATERAL_CASES.has(c.type)) ? cases.filter((c) => !LATERAL_CASES.has(c.type)).map((c) => c.id) : null;
-}
 
 function stateSelfWeight(rule: ExampleSelfWeight, deadCase: number | undefined): void {
   if (rule === 'none' || deadCase === undefined) { modelStore.adoptAnalysis({ selfWeight: [] }); return; }

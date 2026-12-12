@@ -1281,6 +1281,7 @@ const steelEs: Record<string, string> = {
   'steel.tc.calc.u': `${shearLagTrace(',')}`,
   'steel.tc.calc.uFloor': 'U ≥ A unida/Ag = {Aconn}/{Ag} = {U}  (D.3, secciones abiertas)',
   'steel.tc.calc.weldNoHoles': 'Sin agujeros en la unión soldada: An = Ag  (B.4.2.2)',
+  'steel.tc.calc.threaded': "Tensor roscado: rompe en la rosca, J.3.6 da Fnt = 0,75·Fu sobre el área nominal, es decir Ae = 0,75·Ag = 0,75·{Ag} = {Ae} mm²",
   'steel.tc.calc.plateTable': 'Chapa con cordones en ambos bordes: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))',
   'steel.tc.calc.aeAg': 'Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})',
   'steel.tc.calc.all': 'Todos los elementos unidos: Ae = An = {Ae} mm²  (D.3(1))',

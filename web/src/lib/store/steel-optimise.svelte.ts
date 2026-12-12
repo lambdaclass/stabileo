@@ -1,6 +1,3 @@
-import { isPair } from '../steel-sheets/built-up';
-import { toSectionFields } from '../section/section-choice';
-import { completeResultDemands } from '../engine/result-demand-gate';
 /**
  * Lightest passing steel profiles: propose against the analysis on hand, write them to the
  * model, and say plainly whether they still hold after the model is solved again.
@@ -18,23 +15,21 @@ import { completeResultDemands } from '../engine/result-demand-gate';
  *     anything else is shown as it is, one pass at a time, never iterated behind the user's back.
  */
 import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine/engine-unavailable';
-import { modelStore, type Section } from './model.svelte';
+import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { designCombinationsWithheld, stationDemandBasis } from './active-results';
-import { computeStationDemands, steelDemandOf, steelMemberLengths, steelSegmentDiagram } from '../engine/verification-service';
 import { steelLengths } from '../engine/steel/flange-bracing';
 import { memberEndsFor } from '../engine/steel/tension-connection';
-import { withTypicalAngle, withTypicalEnds } from '../engine/steel/typical-ends';
+import { withTypicalEnds } from '../engine/steel/typical-ends';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
-import { deflectionChecks } from './serviceability';
+import { deflectionChecks, type ServiceabilityRun } from './serviceability';
 import { caseSumRefusalText, type CaseSumRefusal } from './case-sum';
-import { ALL_PROFILES, profileToSectionFull, type ProfileFamily, type SteelProfile } from '../data/steel-profiles';
+import { ALL_PROFILES, type ProfileFamily, type SteelProfile } from '../data/steel-profiles';
 import type { AnalysisResults3D } from '../engine/types-3d';
-import { isDesignedMember, maskAxialDemand } from '../engine/design/behaviour-demands';
+import { isDesignedMember } from '../engine/design/behaviour-demands';
 import { isVariableMember } from '../section/variable';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
-import { resolveOnCreate } from './canonical-sections';
 import { steelCheckerFor } from '../engine/steel/member-checkers';
 
 export type OptimiseScope = 'section' | 'member' | 'group';
@@ -51,12 +46,14 @@ export interface OptimiseSettings {
 }
 
 /** The deflection criterion for a group's members: each one's deflection now, its limit and its inertias. */
-function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflection'] | { refusal: CaseSumRefusal } {
-  const run = deflectionChecks(ids);
+/** `run`: a check of more members than these, read for these alone (one run for a whole sizing pass). */
+function deflectionCriterion(ids: readonly number[], run: ServiceabilityRun = deflectionChecks(ids)): OptimiseCriteria['deflection'] | { refusal: CaseSumRefusal } {
   const refusal = ids.map((id) => run.unverified.get(id)).find((x) => x);
   if (refusal) return { refusal };
+  const mine = new Set(ids);
   const out: Array<NonNullable<OptimiseCriteria['deflection']>[number]> = [];
   for (const [id, row] of run.rows) {
+    if (!mine.has(id)) continue;
     const sec = modelStore.sections.get(modelStore.elements.get(id)?.sectionId ?? -1);
     if (!sec?.iy || !sec.iz) {
       if (ids.includes(id)) return { refusal: { kind: 'unread', cases: [row.deflection.setName].filter(Boolean) } };
@@ -67,8 +64,14 @@ function deflectionCriterion(ids: readonly number[]): OptimiseCriteria['deflecti
   return out;
 }
 
-function criteriaFor(settings: OptimiseSettings, ids: readonly number[]): OptimiseCriteria | { refusal: CaseSumRefusal } {
-  const deflection = settings.deflection ? deflectionCriterion(ids) : undefined;
+/** Candidates checked as the section engine resolves them, at the orientation of the section they replace. */
+function withResolvedSections(c: OptimiseCriteria, sectionId: number): OptimiseCriteria {
+  const rotation = modelStore.sections.get(sectionId)?.rotation ?? 0;
+  return { ...c, sectionOf: (p) => candidateSection(p, rotation) as never };
+}
+
+function criteriaFor(settings: OptimiseSettings, ids: readonly number[], run?: ServiceabilityRun): OptimiseCriteria | { refusal: CaseSumRefusal } {
+  const deflection = settings.deflection ? deflectionCriterion(ids, run) : undefined;
   if (deflection && 'refusal' in deflection) return deflection;
   return {
     ...(settings.families?.length ? { families: settings.families } : {}),
@@ -106,8 +109,14 @@ const byName = new Map(ALL_PROFILES.map((p) => [p.name, p]));
  * declared section (its own properties under a catalogue-looking name), a drawn one or a built-up
  * one is not, whatever its name.
  */
+/** A generator's section of one profile on its own: the catalogue profile, written as a composition. */
+function singleProfile(sec: { name: string; composition?: unknown }): boolean {
+  const c = sec.composition as { profileName?: string; arrangement?: string; gapMm?: number } | undefined;
+  return !!c && c.arrangement === 'single' && !c.gapMm && c.profileName === sec.name;
+}
+
 export function catalogueProfileOf(sec: { name: string; profileFamily?: string; composition?: unknown; declared?: boolean; drawn?: unknown; built?: unknown } | undefined): SteelProfile | null {
-  if (!sec || sec.composition || sec.declared || sec.drawn || sec.built) return null;
+  if (!sec || (sec.composition && !singleProfile(sec)) || sec.declared || sec.drawn || sec.built) return null;
   const p = byName.get(sec.name);
   return p && (!sec.profileFamily || sec.profileFamily === p.family) ? p : null;
 }
@@ -116,41 +125,38 @@ export function steelDemandsWithheld() {
   return stationDemandBasis().withheld;
 }
 
-/** The demands, lengths and material of the steel members in `ids`, against the analysis on hand. */
-export function membersFor(ids: readonly number[]): { members: OptimiseMember[]; materialOf: Map<number, { fy?: number; e?: number; fu?: number }> } {
-  const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
-  const { perCombo, combinations: combos } = stationDemandBasis();
+/**
+ * What the steel members in `ids` are read from, as data (`steel/member-inputs.ts`): the part of
+ * the model they and their chains are, and the analysis on hand cut to them.
+ */
+export function memberInputsFor(ids: readonly number[]): MemberInputs {
+  const { perCombo, combinations } = stationDemandBasis();
   const lengths = steelLengths(modelStore.model as never);
   // Only these members and the chains their Cb reads: the rest of the model is not asked about.
   const wanted = new Set<number>(ids);
   for (const id of ids) for (const c of lengths.get(id)?.chain ?? []) wanted.add(c);
-  const scoped = { ...md, elements: new Map([...md.elements].filter(([id]) => wanted.has(id))) };
-  const { demands, stations } = computeStationDemands(perCombo, combos, scoped as never);
-  const scopedIds = ids.filter(id => isDesignedMember(modelStore.elements.get(id), modelStore.sections));
-  completeResultDemands(resultsStore.results3D ?? { elementForces: [], displacements: [], reactions: [] }, scopedIds, demands, undefined, scopedIds);
-  const forces = new Map((resultsStore.results3D?.elementForces ?? []).map((f) => [f.elementId, f]));
-  const members: OptimiseMember[] = [];
-  const materialOf = new Map<number, { fy?: number; e?: number; fu?: number }>();
-  for (const id of ids) {
-    const ef = forces.get(id);
-    const e = modelStore.elements.get(id);
-    if (!ef || !e || !isDesignedMember(e, modelStore.sections)) continue;
-    const len = lengths.get(id);
-    members.push({
-      elementId: id,
-      // As the check reads it: a tension-only brace is not sized for buckling.
-      demand: maskAxialDemand(steelDemandOf(ef, demands.get(id), stations.get(id)), e.behaviour),
-      // The same lengths, bracing, end connections and angle data the check reads
-      // (`steelMemberLengths`); the end connections are resolved per candidate section (D.3).
-      lengths: steelMemberLengths(withTypicalAngle(e, modelStore.model as never, len?.L ?? ef.length), len ? { L: len.L, Lb: len.Lb, freeEnd: len.freeEnd, flanges: len.flanges } : { L: ef.length, Lb: ef.length },
-        withTypicalEnds(id, memberEndsFor(id, modelStore.model as never, len?.chain), modelStore.model as never)),
-      // Cb reads the whole unbraced segment, which on a chained member spans sibling elements.
-      segment: steelSegmentDiagram(id, len, stations, md as never),
-    });
-    const m = modelStore.materials.get(e.materialId);
-    if (m) materialOf.set(id, m);
-  }
-  return { members, materialOf };
+  const plain = <T>(m: ReadonlyMap<number, T>, keep?: (id: number) => boolean) => new Map([...m].filter(([id]) => !keep || keep(id)).map(([id, v]) => [id, $state.snapshot(v) as T]));
+  return {
+    ids: [...ids],
+    model: {
+      elements: plain(modelStore.elements, (id) => wanted.has(id)) as never,
+      nodes: plain(modelStore.nodes) as never,
+      sections: plain(modelStore.sections) as never,
+      materials: plain(modelStore.materials) as never,
+      supports: plain(modelStore.supports) as never,
+      designData: { steelSheets: { angles: $state.snapshot(modelStore.model.designData?.steelSheets?.angles) } },
+    },
+    perCombo: new Map([...perCombo].map(([id, r]) => [id, resultsFor(r, wanted)])),
+    combinations: $state.snapshot(combinations) as never,
+    results: resultsFor(resultsStore.results3D ?? ({ elementForces: [], displacements: [], reactions: [] } as never), wanted),
+    lengths: new Map([...wanted].flatMap((id) => { const l = lengths.get(id); return l ? [[id, l] as const] : []; })),
+    ends: new Map(ids.map((id) => [id, withTypicalEnds(id, memberEndsFor(id, modelStore.model as never, lengths.get(id)?.chain), modelStore.model as never)])),
+  };
+}
+
+/** The demands, lengths and material of the steel members in `ids`, against the analysis on hand. */
+export function membersFor(ids: readonly number[]): { members: OptimiseMember[]; materialOf: Map<number, { fy?: number; e?: number; fu?: number }> } {
+  return membersFrom(memberInputsFor(ids));
 }
 
 /**
@@ -212,31 +218,36 @@ function groups(scope: OptimiseScope, ids?: readonly number[]) {
  * Call inside `modelStore.batch` for one undoable edit.
  */
 /** The fields a catalogue profile is written to a section with. */
-export function profileFields(p: SteelProfile) {
-  if (isPair(p)) {
-    const f = toSectionFields({ kind: 'standard', spec: { profileName: p.pair.part, arrangement: 'doubleBack', gapMm: p.pair.gapMm, rotationDeg: 0 } }, 0)!;
-    return { name: f.name!, profileFamily: p.family, a: f.a, iy: f.iy, iz: f.iz, j: f.j, b: f.b, h: f.h, shape: undefined, tw: undefined, tf: undefined, t: undefined, composition: f.composition };
-  }
-  const full = profileToSectionFull(p);
-  return { name: p.name, profileFamily: p.family, a: full.a, iy: full.iy, iz: full.iz, j: full.j, b: full.b, h: full.h, shape: full.shape, tw: full.tw, tf: full.tf, t: full.t, composition: undefined };
+/** A section's members as `run('section')` groups them, for a caller that proposes one group at a time. */
+export interface SectionGroup { sectionId: number; materialId: number; profile: SteelProfile; elementIds: number[] }
+
+export function sectionGroups(): SectionGroup[] {
+  return [...groups('section').values()].map(({ sectionId, materialId, profile, elementIds }) => ({ sectionId, materialId, profile, elementIds }));
 }
 
-const candidates = new Map<string, Section>();
 
 /**
- * A catalogue profile as the model would hold it once written: its fields and its own canonical
- * geometry, which the plastic moduli and the constants are read from. A trial must read this one,
- * never another section's geometry with the profile's numbers on top.
+ * A group's search, or its own profile's verdict, as plain data for a pool worker
+ * (`steel/steel-search-job.ts`): the members and criteria read here, the checks run there. Null
+ * where the group cannot be checked: no designed member, or a deflection its criterion cannot read.
  */
-export function candidateSection(p: SteelProfile, rotation = 0): Section {
-  const key = `${p.family}|${p.name}|${rotation}|${isPair(p) ? p.pair.gapMm : ''}`;
-  let s = candidates.get(key);
-  if (!s) {
-    s = resolveOnCreate({ id: -1, ...profileFields(p), rotation } as Section);
-    if (s.canonical?.kind === 'geometry-backed') candidates.set(key, s);
-  }
-  return s;
+export function steelJobFor(g: SectionGroup, settings: OptimiseSettings, job: { search: true; screenOnly: boolean } | { search: false; screen?: boolean }, deflections?: ServiceabilityRun): SteelSearchJob | null {
+  const material = modelStore.materials.get(g.materialId);
+  if (!material) return null;
+  const found = criteriaFor(settings, g.elementIds, deflections);
+  if ('refusal' in found) return null;
+  const rotation = modelStore.sections.get(g.sectionId)?.rotation ?? 0;
+  const base = { inputs: memberInputsFor(g.elementIds), material: { fy: material.fy, e: material.e, fu: material.fu }, rotation };
+  return job.search
+    ? { ...base, kind: 'search', family: g.profile.family as ProfileFamily, criteria: { ...found, ...(job.screenOnly ? { screenOnly: true } : {}) } }
+    : { ...base, kind: 'verdict', profile: $state.snapshot(g.profile) as SteelProfile, screen: !!job.screen, criteria: found };
 }
+
+
+export { profileFields, candidateSection } from '../engine/steel/candidate-section';
+import { candidateSection, profileFields } from '../engine/steel/candidate-section';
+import type { SteelSearchJob } from '../engine/steel/steel-search-job';
+import { membersFrom, resultsFor, type MemberInputs } from '../engine/steel/member-inputs';
 
 export function writeProfile(sectionId: number, elementIds: readonly number[], p: SteelProfile, wholeSection: boolean): void {
   const fields = profileFields(p);
@@ -253,13 +264,15 @@ export function writeProfile(sectionId: number, elementIds: readonly number[], p
   const allUsersChosen = [...modelStore.elements.values()].every(e =>
     (e.sectionId !== sectionId || elementIds.includes(e.id)) && e.variableSection?.sectionJ !== sectionId);
   if (wholeSection && allUsersChosen) {
-    // The section in place, every member sharing it following; where that profile is already a
-    // section of the model, the members move to it and the section they leave goes.
     const twin = sameAs(modelStore.sections.get(sectionId)?.rotation ?? 0);
     if (twin && twin.id !== sectionId) {
       for (const id of elementIds) modelStore.updateElementSection(id, twin.id);
       modelStore.removeSection(sectionId);
-    } else modelStore.updateSection(sectionId, fields);
+    } else {
+      const sec = modelStore.sections.get(sectionId);
+      const composition = sec && singleProfile(sec) ? { composition: { ...(sec.composition as object), profileName: p.name } } : {};
+      modelStore.updateSection(sectionId, { ...fields, ...composition } as never);
+    }
   } else {
     // Each member keeps its own orientation.
     for (const id of elementIds) {
@@ -333,8 +346,9 @@ function createSteelOptimise() {
         const { members } = membersFor(g.elementIds);
         if (members.length === 0) continue;
         const material = modelStore.materials.get(g.materialId)!;
-        const criteria = criteriaFor(settings, g.elementIds);
-        if ('refusal' in criteria) { rows = []; error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(criteria.refusal); return; }
+        const found = criteriaFor(settings, g.elementIds);
+        if ('refusal' in found) { rows = []; error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(found.refusal); return; }
+        const criteria = withResolvedSections(found, g.sectionId);
         const result = lightestPassing(g.profile.family as ProfileFamily, members, material, criteria);
         out.push({
           key, scope, sectionId: g.sectionId, elementIds: g.elementIds, family: g.profile.family as ProfileFamily,
@@ -358,7 +372,7 @@ function createSteelOptimise() {
       const material = modelStore.materials.get(modelStore.elements.get(r.elementIds[0]!)!.materialId)!;
       const criteria = criteriaFor(lastSettings, r.elementIds);
       if ('refusal' in criteria) { error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(criteria.refusal); return []; }
-      return seriesVerdicts(r.family, members, material, criteria);
+      return seriesVerdicts(r.family, members, material, withResolvedSections(criteria, r.sectionId));
     },
 
     /** Take a passing profile of the series for a row, in place of the lightest. */
@@ -426,8 +440,9 @@ function createSteelOptimise() {
         if (!p || !material || members.length !== designed.length || members.length === 0 || materialIds.size !== 1) {
           return { ...a, status: 'unchecked' as const };
         }
-        const criteria = criteriaFor(lastSettings, ids);
-        if ('refusal' in criteria) { error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(criteria.refusal); return { ...a, status: 'unchecked' as const }; }
+        const found = criteriaFor(lastSettings, ids);
+        if ('refusal' in found) { error = 'opt.deflectionUnverified'; errorDetail = caseSumRefusalText(found.refusal); return { ...a, status: 'unchecked' as const }; }
+        const criteria = withResolvedSections(found, modelStore.elements.get(ids[0]!)!.sectionId);
         const mine = verdictFor(p, members, material, criteria);
         const now = lightestPassing(p.family as ProfileFamily, members, material, criteria);
         const status: RecheckStatus = !mine?.passes ? 'failsNow'

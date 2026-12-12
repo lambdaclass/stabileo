@@ -1002,3 +1002,36 @@ fn the_gap_between_a_pair_of_angles_adds_no_steel_to_its_strong_axis() {
     assert!((tight.0 - apart.0).abs() < 0.5, "Zx {} vs {}", tight.0, apart.0);
     assert!((tight.1 - apart.1).abs() < 1e-3, "Mp {} vs {}", tight.1, apart.1);
 }
+
+// ───────────── A tie («tensor»): a solid round bar ─────────────
+
+fn rod(d_mm: f64, l: f64) -> Cirsoc301MemberData {
+    let d = d_mm / 1000.0;
+    let a = std::f64::consts::PI * d * d / 4.0;
+    let i = std::f64::consts::PI * d.powi(4) / 64.0;
+    member(json!({ "shape": "rod", "A": a, "Iz": i, "Iy": i, "h": d, "b": d, "tw": d / 2.0, "tf": d / 2.0, "L": l, "Lb": l }))
+}
+
+#[test]
+fn a_tie_has_no_tension_slenderness_limit_and_keeps_the_compression_one() {
+    // Ø16 over 9 m: L/r = 9000/4 = 2250, far past 300, and D.1 leaves a tie out.
+    let m = rod(16.0, 9.0);
+    assert_eq!(slenderness_limit(&m, false), None);
+    assert_eq!(slenderness_limit(&m, true).map(|(l, _)| l), Some(200.0));
+}
+
+#[test]
+fn a_round_bar_yields_in_bending_on_its_plastic_modulus_up_to_one_and_a_half_times_the_elastic() {
+    // Ø20: Z = 20³/6 = 1333,3 mm³, S = π·20³/32 = 785,4 mm³; 1,5·S = 1178,1 < Z, so
+    // Mn = 1,5·Fy·S = 1,5·235·785,4 = 276 858 N·mm = 0,2769 kN·m; φMn = 0,90·Mn = 0,2492 kN·m.
+    let o = check_flexure(&rod(20.0, 2.0), 0.1, true);
+    published(o.capacity, 0.9 * 1.5 * 235.0 * std::f64::consts::PI * 8000.0 / 32.0 / 1e6, 1e-9);
+    assert_eq!(o.clause, "F.11");
+}
+
+#[test]
+fn a_round_bar_takes_shear_on_half_its_area() {
+    // Ø20: Ag = 314,16 mm²; Vn = 0,6·235·157,08 = 22 148 N; φVn = 0,90·Vn = 19,93 kN.
+    let o = check_shear(&rod(20.0, 2.0), 1.0);
+    published(o.capacity, 0.9 * 0.6 * 235.0 * std::f64::consts::PI * 400.0 / 4.0 / 2.0 / 1000.0, 1e-9);
+}

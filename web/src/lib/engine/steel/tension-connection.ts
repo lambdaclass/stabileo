@@ -58,6 +58,7 @@
  */
 
 import { shearLagTrace } from '../../codes/cirsoc301/shear-lag-trace';
+import { isSolidCircle } from '../../section/solid-circle';
 import { nominalHoleMm, type HoleKind } from '../../connection/bolt-geometry';
 import { ALL_PROFILES, profileToSectionFull } from '../../data/steel-profiles';
 import { msg, round, type EngineMessage } from '../../codes/message';
@@ -139,7 +140,7 @@ export interface TensionSectionInput {
   drawn?: unknown;
 }
 
-export type GeometryKind = 'I' | 'U' | 'T' | 'L' | 'plate';
+export type GeometryKind = 'I' | 'U' | 'T' | 'L' | 'plate' | 'rod';
 
 export type TensionGeometry = { kind: GeometryKind; options: ConnectedElements[] };
 
@@ -155,7 +156,7 @@ export interface Refusal {
   message: string;
 }
 
-export type Clause = 'D.3(1)' | 'D.3.1' | 'D.3.3' | 'D.3.4' | 'D.3.5' | 'D.3(2)(a)';
+export type Clause = 'D.3(1)' | 'D.3.1' | 'D.3.3' | 'D.3.4' | 'D.3.5' | 'D.3(2)(a)' | 'J.3.6';
 
 /** An, U, Ae at one end, with the steps that produced them. Areas m². */
 export interface EndNetArea {
@@ -176,6 +177,7 @@ type EngineRefusal = { code: RefusalCode; variant?: string; n?: number; dh?: num
 
 type EngineEvent =
   | { step: 'weldNoHoles' }
+  | { step: 'threaded'; Ag: number; Ae: number }
   | { step: 'plateTable'; L: number; w: number; U: number }
   | { step: 'aeAg'; Ag: number; U: number; Ae: number; clause: 'D.3.3' | 'D.3.5' }
   | { step: 'all'; Ae: number }
@@ -212,7 +214,7 @@ function sectionPayload(s: TensionSectionInput) {
   const p = comp?.arrangement === 'doubleBack' ? byName.get(comp.profileName) : undefined;
   const part = p ? profileToSectionFull(p) : undefined;
   return {
-    shape: s.shape, a: s.a, h: s.h, b: s.b, tw: s.tw, tf: s.tf, t: s.t,
+    shape: isSolidCircle(s as never) ? 'rod' : s.shape, a: s.a, h: s.h, b: s.b, tw: s.tw, tf: s.tf, t: s.t,
     drawn: !!(s.drawn || s.polygon),
     arrangement: comp?.arrangement,
     part: part && { shape: part.shape, h: part.h, b: part.b, tw: part.tw, tf: part.tf, t: part.t },
@@ -240,6 +242,7 @@ function refusalMessage(why: EngineRefusal, s: TensionSectionInput, end?: EndCon
         case 'angle': return 'faltan h, b o t del angulo';
         case 'angleThickness': return 't del angulo no menor que sus alas';
         case 'plate': return 'faltan b o h de la chapa';
+        case 'rod': return 'falta el diametro de la barra';
         default: return 'faltan h, b, tw o tf de la seccion';
       }
     case 'shape': {
@@ -269,6 +272,8 @@ function render(ev: EngineEvent): [string, EngineMessage] {
   switch (ev.step) {
     case 'weldNoHoles':
       return ['  Sin agujeros en la union soldada: An = Ag  (B.4.2.2)', msg('steel.tc.calc.weldNoHoles')];
+    case 'threaded':
+      return [`  Tensor roscado: rompe en la rosca, Fnt = 0,75·Fu (J.3.6): Ae = 0,75·Ag = ${mm2(ev.Ae)} mm²`, msg('steel.tc.calc.threaded', { Ag: r0(ev.Ag), Ae: r0(ev.Ae) })];
     case 'plateTable':
       return [`  Chapa con cordones en ambos bordes: L = ${mm(ev.L, 0)} mm, w = ${mm(ev.w, 0)} mm → U = ${ev.U.toFixed(2)}  (D.3(2)(d))`,
         msg('steel.tc.calc.plateTable', { L: round(ev.L * 1000, 0), w: round(ev.w * 1000, 0), U: ev.U })];

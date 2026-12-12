@@ -5,6 +5,7 @@ const overlay: Record<string, string> = {
   "advCat.fn.cirsocFlex.desc": "Secciones de concreto reforzado según CIRSOC 201, con los valores que escribís.",
   "advHelp.cirsocFlex.label": "Calculadora de concreto reforzado",
   "advHelp.cirsocFlex.text": "Dimensiona o verifica una sección de concreto reforzado por su cuenta, sin modelo resuelto: vos cargás la geometría, los materiales y la solicitación. Cinco casos, los mismos que imprime la planilla CIRSOC FLEX — rectangular y con alas en flexión simple, columnas rectangular y circular con axil más flexión, y columna rectangular en flexión oblicua. Dimensionar devuelve la armadura que la sección necesita; verificar devuelve el aprovechamiento de la armadura que le des.",
+  "ai.as.concrete": "Concreto",
   "ai.attach.hintPro": "Adjuntá fotos de los planos, o el dibujo DXF mismo, y Stabileo AI arma la estructura de concreto: sobre una grilla desde imágenes, sobre el dibujo desde un DXF.",
   "ai.sum.building": "Edificio de concreto sobre una grilla de {nx} × {ny} ejes, {levels}: {parts}. {sizes}{loads}.",
   "ai.sum.planBuilding": "Edificio de concreto sobre la plantilla, {levels}: {parts}{loads}.",

@@ -12,6 +12,7 @@ import { finiteSpectrumWarning } from './finite-spectrum-warning';
 // Uses window.print() for PDF output (browser native)
 
 import { provenanceBlockHtml, withPrintedManifest, type ResultProvenance as ProvenanceRecord, type ProvenanceLabels } from '../provenance/result-provenance';
+import { provenanceDay } from '../model/provenance';
 import { reportConfigScript, printedManifest, printedTables } from './report/printed-values';
 import { memberSectionLabel } from '../section/variable';
 import { plainNumber } from '../utils/units';
@@ -342,6 +343,8 @@ export function generateReportHtml(data: ReportData): string {
   html.push(`<div class="subtitle">${escHtml(tr('report.coverSubtitle'))}</div>`);
   if (data.provenance?.status === 'cad-draft-unreviewed') {
     html.push(`<div style="margin:16px auto;max-width:520px;border:2px solid #b8860b;background:#fdf6e3;color:#7a5a00;padding:10px 14px;border-radius:6px;font-size:13px;font-weight:600">${escHtml(tr('report.cadDraftBanner'))}</div>`);
+  } else if (data.provenance?.source === 'ai-assistant' && data.provenance.status !== 'reviewed') {
+    html.push(`<div style="margin:16px auto;max-width:520px;border:2px solid #b8860b;background:#fdf6e3;color:#7a5a00;padding:10px 14px;border-radius:6px;font-size:13px;font-weight:600" data-ai-draft>${escHtml(tr('report.aiDraftBanner'))}</div>`);
   }
   if (data.projectInfo) {
     html.push(...projectCoverHtml(data.projectInfo, tr));
@@ -415,11 +418,14 @@ export function generateReportHtml(data: ReportData): string {
 
   // ─── CAD draft provenance: source + the assumptions baked into the model ───
   if (data.provenance) {
-    html.push(`<h2>${escHtml(tr('report.cadAssumptionsTitle'))}</h2>`);
-    html.push(`<p style="font-size:11px;color:#666">${escHtml(data.provenance.fileName)} — ${escHtml(data.provenance.importedAtIso.slice(0, 10))}</p>`);
+    const ai = data.provenance.source === 'ai-assistant';
+    html.push(`<h2>${escHtml(tr(ai ? 'report.aiAssumptionsTitle' : 'report.cadAssumptionsTitle'))}</h2>`);
+    html.push(`<p style="font-size:11px;color:#666">${escHtml(data.provenance.fileName)} — ${escHtml(provenanceDay(data.provenance.importedAtIso))}</p>`);
+    const request = ai ? (data.provenance.generatorParams as { request?: unknown } | undefined)?.request : undefined;
+    if (typeof request === 'string' && request.trim()) html.push(`<p style="font-size:12px"><strong>${escHtml(tr('ai.prov.request'))}:</strong> ${escHtml(request)}</p>`);
     html.push('<ul style="font-size:12px">');
     for (const a of data.provenance.assumptions) {
-      html.push(`<li>${escHtml(a)}</li>`);
+      html.push(`<li>${escHtml(data.provenance.assumptionsAreKeys ? tr(a) : a)}</li>`);
     }
     html.push('</ul>');
   }

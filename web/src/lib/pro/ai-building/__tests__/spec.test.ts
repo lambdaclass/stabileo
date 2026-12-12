@@ -61,6 +61,23 @@ describe('create_building spec', () => {
   });
 });
 
+describe('a typical floor written once', () => {
+  it('same_as repeats a level below; a list given there replaces that one', () => {
+    const p = base();
+    p.levels.push({ name: 'P2', elevation: 6, same_as: 'P1' }, { name: 'P3', elevation: 9, same_as: 'P1', slabs: [[0, 0]] });
+    const s = parseBuildingSpec(p);
+    expect(s.levels[2]).toMatchObject({ name: 'P2', z: 6, columns: s.levels[1]!.columns, beams: s.levels[1]!.beams, slabs: s.levels[1]!.slabs });
+    expect(s.levels[3]!.slabs).toEqual([[0, 0]]);
+    expect(s.levels[3]!.columns).toEqual(s.levels[1]!.columns);
+  });
+
+  it('same_as must name a level below', () => {
+    const p = base();
+    p.levels.push({ name: 'P2', elevation: 6, same_as: 'P5' });
+    expect(() => parseBuildingSpec(p)).toThrow('levels[2].same_as must name a level below it');
+  });
+});
+
 describe('create_building in the AI tools', () => {
   it('is offered in PRO only', () => {
     const names = (pro: boolean, mode = '3d') => toolDefinitions(mode, false, pro).map((d) => d.name);

@@ -649,6 +649,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   for (const pl of physicalPlates()) {
     if ((pl.group.members.quads?.length ?? 0) + (pl.group.members.plates?.length ?? 0) > 0) continue;
     const key = `P${pl.id}`;
+    if (viewVisibility.isShellHidden(key)) continue;
     const geo = plateGeometry(modelStore, pl.group);
     if (!geo) continue;
     // The outline as drawn, its curved sides sampled: the face is triangulated over these very points.

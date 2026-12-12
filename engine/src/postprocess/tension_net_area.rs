@@ -103,6 +103,9 @@ pub enum GeometryKind {
     L,
     #[serde(rename = "plate")]
     Plate,
+    /// A solid round bar: a tie («tensor») threaded at its ends.
+    #[serde(rename = "rod")]
+    Rod,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -145,6 +148,12 @@ fn refuse_as(code: &'static str, variant: &'static str) -> Refusal {
 #[serde(tag = "step", rename_all = "camelCase")]
 pub enum Event {
     WeldNoHoles,
+    Threaded {
+        #[serde(rename = "Ag")]
+        ag: f64,
+        #[serde(rename = "Ae")]
+        ae: f64,
+    },
     #[serde(rename_all = "camelCase")]
     PlateTable {
         #[serde(rename = "L")]
@@ -345,6 +354,12 @@ fn single(s: &NetAreaSection) -> Result<Geometry, Refusal> {
             }
             Ok(Geometry { kind: GeometryKind::L, h, b, tw: t, tf: t, count: 1.0 })
         }
+        Some("rod") => {
+            let Some(d) = pos(s.h) else {
+                return Err(refuse_as("dimensions", "rod"));
+            };
+            Ok(Geometry { kind: GeometryKind::Rod, h: d, b: d, tw: d / 2.0, tf: d / 2.0, count: 1.0 })
+        }
         Some("rect") => {
             let (Some(h), Some(b)) = (pos(s.h), pos(s.b)) else {
                 return Err(refuse_as("dimensions", "plate"));
@@ -362,7 +377,7 @@ pub fn connected_options(kind: GeometryKind) -> &'static [Connected] {
         GeometryKind::I | GeometryKind::U => &[Connected::Flanges, Connected::Web, Connected::All],
         GeometryKind::T => &[Connected::Flange, Connected::Web, Connected::All],
         GeometryKind::L => &[Connected::LegH, Connected::LegB, Connected::All],
-        GeometryKind::Plate => &[Connected::All],
+        GeometryKind::Plate | GeometryKind::Rod => &[Connected::All],
     }
 }
 
@@ -385,6 +400,7 @@ fn connected_parts(g: &Geometry, c: Connected) -> Option<Parts> {
     let Geometry { h, b, tw, tf, .. } = *g;
     match g.kind {
         GeometryKind::Plate => Some(Parts { conn: vec![Elem { area: h * tw, t: tw, width: h }], x_bar: None }),
+        GeometryKind::Rod => Some(Parts { conn: vec![Elem { area: std::f64::consts::PI * h * h / 4.0, t: h, width: h }], x_bar: None }),
         GeometryKind::L => {
             let t = tw;
             if c == Connected::All {
@@ -496,6 +512,14 @@ pub fn end_net_area(section: &NetAreaSection, end: &EndConnection) -> Result<End
     let is_all = connected == Connected::All;
     let plate = g.kind == GeometryKind::Plate;
     let mut events = Vec::new();
+
+    if g.kind == GeometryKind::Rod {
+        // A tie breaks at its thread, whatever holds its ends: J.3.6 takes Fnt = 0,75·Fu on the nominal
+        // area at φ = 0,75, which is D.2(b) on Ae = 0,75·Ag.
+        let ae = 0.75 * ag;
+        events.push(Event::Threaded { ag, ae });
+        return Ok(EndNetArea { ag, an: ae, u: 1.0, ae, clause: "J.3.6", x_bar: None, l: None, events });
+    }
 
     match end {
         EndConnection::Welded { weld, length_mm, .. } => {

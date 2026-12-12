@@ -1,0 +1,257 @@
+/**
+ * What a senior engineer checks before trusting an analysis, gathered in one list: the engine's
+ * sanity review (equilibrium, gravity, self-weight, weight per area, period, load path…), the
+ * members' code checks, service deflections, lateral loads, uplift at the supports and the steel
+ * it weighs. Each item says what was found, why it matters and which members it is about.
+ *
+ * It reads the model and the results on hand and computes nothing new but the per-section steel
+ * check, which is the verification's own (`verdictFor`); it never changes the model.
+ */
+import { modelStore } from '../store/model.svelte';
+import { uiStore } from '../store/ui.svelte';
+import { resultsStore } from '../store/results.svelte';
+import { modelSanityReview } from '../pro/diagnostics-list';
+import { findingMessage } from '../engine/model-sanity';
+import { catalogueProfileOf, type SectionGroup } from '../store/steel-optimise.svelte';
+import { verdictGroups } from './group-jobs';
+import { FOOTBRIDGE_DEFLECTION_N, FOOTBRIDGE_MIN_FREQUENCY_HZ } from '../engine/generators/footbridge';
+import { deflectionChecks } from '../store/serviceability';
+import { regulationsStore } from '../store/regulations.svelte';
+import { caseSumRefusalText } from '../store/case-sum';
+import { steelTakeoff } from '../engine/steel/takeoff';
+import { t, tp, tpn, i18n } from '../i18n';
+
+export type SeniorStatus = 'fail' | 'warn' | 'pending' | 'info' | 'ok';
+
+export interface SeniorItem {
+  key: string;
+  status: SeniorStatus;
+  title: string;
+  detail?: string;
+  /** Why it matters and how it is fixed, for whoever has not seen it go wrong. */
+  why?: string;
+  elementIds?: number[];
+  nodeIds?: number[];
+}
+
+export interface SeniorReview {
+  items: SeniorItem[];
+  steelKg: number | null;
+  planAreaM2: number | null;
+}
+
+const ORDER: Record<SeniorStatus, number> = { fail: 0, warn: 1, pending: 2, info: 3, ok: 4 };
+const fmt = (v: number, d = 2) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d });
+/** A group this far under its capacity is heavier than it needs to be. */
+const UNDERUSED = 0.35;
+
+function engineReview(out: SeniorItem[]): void {
+  const reviewed = modelSanityReview();
+  if (!reviewed) return;
+  const { report } = reviewed;
+  const found = new Set(report.findings.map((f) => f.check));
+  for (const f of report.findings) {
+    const code = `SANITY_${f.code.toUpperCase()}`;
+    const why = t(`diag.tooltip.${code}`);
+    out.push({
+      key: `sanity-${f.code}-${out.length}`,
+      status: f.severity === 'error' ? 'fail' : f.severity === 'warning' ? 'warn' : 'info',
+      title: findingMessage(f, t, i18n.locale),
+      ...(why !== `diag.tooltip.${code}` ? { why } : {}),
+      ...(f.elementIds?.length ? { elementIds: f.elementIds } : {}),
+      ...(f.nodeIds?.length ? { nodeIds: f.nodeIds } : {}),
+    });
+  }
+  const clean = report.checks.filter((c) => c.status === 'ran' && !found.has(c.check)).map((c) => t(`diag.sanity.check.${c.check}`));
+  if (clean.length) out.push({ key: 'sanity-clean', status: 'ok', title: t('senior.sanityClean'), detail: clean.join(' · '), why: t('senior.sanityCleanWhy') });
+  const skipped = report.checks.filter((c) => c.status !== 'ran').map((c) => t(`diag.sanity.check.${c.check}`));
+  if (skipped.length) out.push({ key: 'sanity-skipped', status: 'pending', title: t('senior.sanitySkipped'), detail: skipped.join(' · ') });
+}
+
+function lateralLoads(out: SeniorItem[]): void {
+  const loaded = new Set(modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? -1));
+  const cases = (type: string) => modelStore.model.loadCases.filter((c) => c.type === type && loaded.has(c.id));
+  const wind = cases('W'), quake = cases('E');
+  if (!wind.length && !quake.length) {
+    // In Basic it is said, not asked of: wind and earthquake by code are PRO's.
+    out.push({ key: 'lateral', status: uiStore.analysisMode === 'pro' ? 'warn' : 'info', title: t('senior.lateralMissing'), why: t('senior.lateralWhy') });
+    return;
+  }
+  // What the generator wrote them from: the wind speed and zone it saved, the base shear of the plan.
+  const speed = regulationsStore.binding('wind').settings?.basicSpeed;
+  const zone = regulationsStore.binding('seismic').settings?.zone;
+  const v0 = (modelStore.model.designData?.loadBasis as { factors?: { baseShear?: { value?: number } } } | undefined)?.factors?.baseShear?.value;
+  const parts = [
+    wind.length ? (typeof speed === 'number' ? tpn('senior.lateralWind', wind.length, { v: fmt(speed, 0) }) : tpn('senior.lateralWindCases', wind.length)) : null,
+    quake.length && typeof zone === 'number' && typeof v0 === 'number' ? tp('senior.lateralSeismic', { zone, v0: fmt(v0, 1) }) : null,
+  ].filter(Boolean);
+  out.push({ key: 'lateral', status: 'ok', title: t('senior.lateralOk'), ...(parts.length ? { detail: parts.join(' · ') } : {}) });
+}
+
+/** Over this a screened ratio is a failure without confirming it: the certified check moves it by far less. */
+const SCREEN_FAIL = 1.05;
+
+async function steelChecks(out: SeniorItem[], startingProfiles: boolean): Promise<void> {
+  const bySection = new Map<number, number[]>();
+  for (const e of modelStore.elements.values()) (bySection.get(e.sectionId) ?? bySection.set(e.sectionId, []).get(e.sectionId)!).push(e.id);
+  const fails: SeniorItem[] = [], unsized: string[] = [], held: string[] = [], heldIds: number[] = [], light: string[] = [], lightIds: number[] = [];
+  let checked = 0, worst = 0;
+  const groups: SectionGroup[] = [];
+  for (const [sid, ids] of bySection) {
+    const profile = catalogueProfileOf(modelStore.sections.get(sid));
+    if (!profile) continue;
+    const materialId = modelStore.elements.get(ids[0]!)!.materialId;
+    const material = modelStore.materials.get(materialId);
+    if (!material || !(material.fy && material.fy > 100)) continue;
+    groups.push({ sectionId: sid, materialId, profile, elementIds: ids });
+  }
+  // Screened first, without the engine's certified twin, every section side by side in the solver
+  // pool: a group clearly over is reported on that, and only what may pass is confirmed by the full
+  // check, as the optimiser confirms its picks.
+  const screened = await verdictGroups(groups, {}, { screen: true }).catch(() => groups.map(() => null));
+  const confirm = groups.map((_, k) => { const v = screened[k]; return !!v && !v.memberRefusal && v.ratio <= SCREEN_FAIL; });
+  const toConfirm = groups.filter((_, k) => confirm[k]);
+  const full = await verdictGroups(toConfirm, {}, { screen: false }).catch(() => toConfirm.map(() => null));
+  let next = 0;
+  groups.forEach((g, k) => {
+    const v = confirm[k] ? full[next++] : screened[k];
+    const sid = g.sectionId, ids = g.elementIds;
+    const name = `${modelStore.sections.get(sid)!.name} (${tpn('senior.members', ids.length)})`;
+    if (!v || v.memberRefusal) { held.push(name); heldIds.push(...ids); return; }
+    checked++;
+    worst = Math.max(worst, v.ratio);
+    if (v.ratio > 1) {
+      unsized.push(`${name}: ${fmt(v.ratio)}`);
+      fails.push({ key: `steel-${sid}`, status: 'fail', title: tp('senior.steelFails', { name, ratio: fmt(v.ratio) }), why: t('senior.steelFailsWhy'), elementIds: ids });
+    } else if (!v.passes) {
+      held.push(name); heldIds.push(...ids);
+    } else if (v.ratio < UNDERUSED) {
+      light.push(`${name}: ${fmt(v.ratio)}`); lightIds.push(...ids);
+    }
+  });
+  if (!checked && !held.length) return;
+  if (startingProfiles && fails.length) {
+    const over = fails.map((f) => f.elementIds ?? []).flat();
+    out.push({ key: 'steel-unsized', status: 'warn', title: tpn('senior.steelUnsized', fails.length, { ratio: fmt(worst) }), detail: unsized.join(' · '), why: t('senior.steelUnsizedWhy'), elementIds: over });
+  } else out.push(...fails);
+  if (checked && !fails.length) out.push({ key: 'steel-ok', status: 'ok', title: tp('senior.steelOk', { ratio: fmt(worst) }) });
+  if (held.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: held.join(' · '), why: t('senior.steelHeldWhy'), elementIds: heldIds });
+  if (light.length) out.push({ key: 'steel-light', status: 'info', title: t('senior.steelLight'), detail: light.join(' · '), why: t('senior.steelLightWhy'), elementIds: lightIds });
+}
+
+function deflections(out: SeniorItem[]): void {
+  let run;
+  try { run = deflectionChecks(); } catch { return; }
+  if (run.refusal) {
+    out.push({ key: 'deflection', status: 'pending', title: t('senior.deflectionUnverified'), detail: caseSumRefusalText(run.refusal) });
+    return;
+  }
+  const rows = [...run.rows.values()];
+  if (!rows.length) return;
+  const worst = rows.reduce((a, b) => (b.check.ratio > a.check.ratio ? b : a));
+  const over = rows.filter((r) => r.check.ratio > 1).map((r) => r.elementId);
+  const ratio = worst.check.deltaTotal > 0 ? Math.round(worst.check.limitLength / worst.check.deltaTotal) : null;
+  out.push(over.length
+    ? { key: 'deflection', status: 'fail', title: tpn('senior.deflectionFails', over.length, { worst: ratio ?? '∞', limit: worst.check.limitDivisor }), why: t('senior.deflectionWhy'), elementIds: over }
+    : { key: 'deflection', status: 'ok', title: tp('senior.deflectionOk', { worst: ratio ?? '∞', limit: worst.check.limitDivisor }), elementIds: [worst.elementId] });
+}
+
+function uplift(out: SeniorItem[]): void {
+  const byCombo = resultsStore.perCombo3D.size > 0;
+  const sets = byCombo ? resultsStore.perCombo3D : resultsStore.perCase3D;
+  const typeOf = new Map(modelStore.model.loadCases.map((c) => [c.id, String(c.type).toUpperCase()]));
+  const lateralCase = (id: number) => ['W', 'E'].includes(typeOf.get(id) ?? '');
+  // Whether a result is one with wind or earthquake in it: a support they lift is what anchors are for.
+  const lateral = (key: number) => (byCombo
+    ? (modelStore.combinations.find((c) => c.id === key)?.factors ?? []).some((f) => f.factor !== 0 && lateralCase(f.caseId))
+    : lateralCase(key));
+  const least = new Map<number, number>();
+  let byGravity = false;
+  for (const [key, r] of sets) {
+    for (const re of r.reactions) {
+      least.set(re.nodeId, Math.min(least.get(re.nodeId) ?? Infinity, re.fz));
+      if (re.fz < -0.5 && !lateral(key)) byGravity = true;
+    }
+  }
+  const up = [...least].filter(([, fz]) => fz < -0.5);
+  if (!up.length) return;
+  const max = Math.max(...up.map(([, fz]) => -fz));
+  out.push(byGravity
+    ? { key: 'uplift', status: 'warn', title: tpn('senior.uplift', up.length, { max: fmt(max, 1) }), why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) }
+    : { key: 'uplift', status: 'info', title: tpn('senior.upliftAnchors', up.length, { max: fmt(max, 1) }), why: t('senior.upliftWhy'), nodeIds: up.map(([n]) => n) });
+}
+
+function weight(out: SeniorItem[]): { kg: number | null; area: number | null } {
+  const members: Array<{ id: number; L: number; sectionName: string; area: number; rho?: number }> = [];
+  for (const e of modelStore.elements.values()) {
+    const sec = modelStore.sections.get(e.sectionId), mat = modelStore.materials.get(e.materialId);
+    if (!sec?.a || !mat || !(mat.fy && mat.fy > 100) || (mat.e ?? 0) < 150000) continue;
+    const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ);
+    if (!a || !b) continue;
+    members.push({ id: e.id, L: Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)), sectionName: sec.name, area: sec.a, ...(mat.rho ? { rho: mat.rho } : {}) });
+  }
+  if (!members.length) return { kg: null, area: null };
+  const kg = steelTakeoff({ members }).totalKg;
+  const xs = [...modelStore.nodes.values()].map((n) => n.x), ys = [...modelStore.nodes.values()].map((n) => n.y);
+  const area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+  const perM2 = area > 1 ? kg / area : null;
+  out.push({ key: 'weight', status: 'info', title: perM2 ? tp('senior.weightArea', { kg: fmt(kg / 1000, 1), perM2: fmt(perM2, 1), area: fmt(area, 0) }) : tp('senior.weight', { kg: fmt(kg / 1000, 1) }), why: t('senior.weightWhy') });
+  return { kg, area: area > 1 ? area : null };
+}
+
+/**
+ * A footbridge's own two checks, on the whole span: its sag under the pedestrian load against the
+ * span over 360, and its first vertical frequency, estimated from the sag under the permanent load
+ * (f ≈ 17.75 / √δ[mm], a simply supported span of even mass), against the 3 Hz footfall can excite.
+ */
+function footbridge(out: SeniorItem[]): void {
+  // From the generator itself, or from an applied AI draft, which keeps the generator's spec as its answer.
+  type Given = { generator?: string; spanM?: number; params?: { spanM?: number }; answer?: Given };
+  const given = modelStore.model.provenance?.generatorParams as Given | undefined;
+  const spec = given?.generator ? given : given?.answer;
+  const span = spec?.generator === 'footbridge' ? spec.spanM ?? spec.params?.spanM : undefined;
+  if (!span) return;
+  const sag = (type: string) => {
+    const ids = modelStore.model.loadCases.filter((c) => c.type === type).map((c) => c.id);
+    const runs = ids.map((id) => resultsStore.perCase3D.get(id)).filter((r) => !!r);
+    if (!runs.length) return null;
+    let worst = { mm: 0, nodeId: -1 };
+    for (const r of runs) for (const d of r!.displacements) if (-d.uz * 1000 > worst.mm) worst = { mm: -d.uz * 1000, nodeId: d.nodeId };
+    return worst;
+  };
+  const live = sag('L');
+  if (live && live.mm > 0) {
+    const n = Math.round((span * 1000) / live.mm);
+    out.push(n < FOOTBRIDGE_DEFLECTION_N
+      ? { key: 'footbridge-sag', status: 'warn', title: tp('senior.footbridgeSagFails', { mm: fmt(live.mm, 0), n, limit: FOOTBRIDGE_DEFLECTION_N }), why: t('senior.footbridgeSagWhy'), nodeIds: [live.nodeId] }
+      : { key: 'footbridge-sag', status: 'ok', title: tp('senior.footbridgeSagOk', { mm: fmt(live.mm, 0), n, limit: FOOTBRIDGE_DEFLECTION_N }), nodeIds: [live.nodeId] });
+  }
+  const dead = sag('D');
+  if (dead && dead.mm > 0) {
+    const hz = 17.75 / Math.sqrt(dead.mm);
+    out.push(hz < FOOTBRIDGE_MIN_FREQUENCY_HZ
+      ? { key: 'footbridge-frequency', status: 'warn', title: tp('senior.footbridgeFrequencyFails', { hz: fmt(hz, 1), min: FOOTBRIDGE_MIN_FREQUENCY_HZ }), why: t('senior.footbridgeFrequencyWhy') }
+      : { key: 'footbridge-frequency', status: 'ok', title: tp('senior.footbridgeFrequencyOk', { hz: fmt(hz, 1), min: FOOTBRIDGE_MIN_FREQUENCY_HZ }), why: t('senior.footbridgeFrequencyWhy') });
+  }
+}
+
+/** The review of the model on the canvas and its results; empty when nothing is solved. `startingProfiles`: the draft's profiles as the generator chose them, before any sizing. */
+export async function seniorReview(opts: { startingProfiles?: boolean } = {}): Promise<SeniorReview> {
+  if (!resultsStore.results3D && resultsStore.perCase3D.size === 0) return { items: [], steelKg: null, planAreaM2: null };
+  const out: SeniorItem[] = [];
+  engineReview(out);
+  lateralLoads(out);
+  // Steel design is PRO's: Basic has no CIRSOC 301 to check against.
+  if (uiStore.analysisMode === 'pro') await steelChecks(out, opts.startingProfiles ?? false);
+  deflections(out);
+  footbridge(out);
+  uplift(out);
+  const w = weight(out);
+  out.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  return { items: out, steelKg: w.kg, planAreaM2: w.area };
+}
+
+/** The items that call for a change, as lines for the AI to fix. */
+export function reviewFindings(r: SeniorReview): string[] {
+  return r.items.filter((i) => i.status === 'fail' || i.status === 'warn').map((i) => (i.detail ? `${i.title} (${i.detail})` : i.title));
+}

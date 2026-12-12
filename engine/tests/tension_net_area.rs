@@ -320,3 +320,18 @@ fn a_stagger_not_shorter_than_the_pitch_is_refused() {
     };
     assert_eq!(ok(&p, &single).clause, "D.3(1)");
 }
+
+#[test]
+fn a_tie_breaks_at_its_thread_whatever_holds_its_ends() {
+    // Ø16: Ag = π·16²/4 = 201,06 mm²; J.3.6: Fnt = 0,75·Fu on it, at φ = 0,75, is D.2(b) on Ae = 0,75·Ag.
+    let d = 0.016;
+    let ag = std::f64::consts::PI * d * d / 4.0;
+    let rod = NetAreaSection { shape: Some("rod".into()), a: Some(ag), h: Some(d), b: Some(d), ..Default::default() };
+    for end in [welded(Connected::All, WeldLayout::Longitudinal, None), bolted(Connected::All, 18.0, 1.0, 1.0, None)] {
+        let r = ok(&rod, &end);
+        close(r.ae * 1e6, 0.75 * 201.06, 0.01);
+        assert_eq!(r.clause, "J.3.6");
+    }
+    let bare = NetAreaSection { shape: Some("rod".into()), a: Some(ag), ..Default::default() };
+    assert_eq!(code(&bare, &welded(Connected::All, WeldLayout::Longitudinal, None)), "dimensions");
+}

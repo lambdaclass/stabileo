@@ -31,6 +31,8 @@ export interface PhysicalData {
   provenance: PhysicalProvenance;
   /** A basement wall's retained soil: grade, unit weight, K, surcharge, a plan point in the soil. */
   retains?: { gradeZ: number; gamma: number; k: number; surcharge: number; side?: { x: number; y: number } };
+  /** The size a wall was meshed at, m, which meshing it again keeps. */
+  meshSize?: number;
   /** A wall's openings, along its length from its start and up from its level, m. */
   openings?: Array<{ offset: number; width: number; sill: number; height: number }>;
   /** An inclined slab that is a stair flight: its risers, the last one arriving at the landing. */

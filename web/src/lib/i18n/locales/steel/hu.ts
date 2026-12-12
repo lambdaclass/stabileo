@@ -1204,6 +1204,7 @@ const steelHu: Translations = {
   "steel.tc.calc.u": shearLagTrace(','),
   "steel.tc.calc.uFloor": "U ≥ A kapcsolt/Ag = {Aconn}/{Ag} = {U}  (D.3, nyitott keresztmetszetek)",
   "steel.tc.calc.weldNoHoles": "A hegesztett kapcsolatban nincsenek furatok: An = Ag  (B.4.2.2)",
+  'steel.tc.calc.threaded': "Menetes rúd: a menetnél szakad; a J.3.6 szerint Fnt = 0,75·Fu a névleges keresztmetszeten, vagyis Ae = 0,75·Ag = 0,75·{Ag} = {Ae} mm²",
   "steel.tc.calc.plateTable": "Mindkét szélén hegesztett lemez: L = {L} mm, w = {w} mm → U = {U}  (D.3(2)(d))",
   "steel.tc.calc.aeAg": "Ae = Ag·U = {Ag}·{U} = {Ae} mm²  ({clause})",
   "steel.tc.calc.all": "Minden elem kapcsolt: Ae = An = {Ae} mm²  (D.3(1))",

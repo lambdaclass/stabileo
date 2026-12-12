@@ -382,8 +382,10 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
   const points: Vec3[] = [];
   const segments: Array<[Vec3, Vec3]> = [];
   const inPlane = (p: Vec3) => offPlane(geo.frame, p) <= PLANE_TOL;
+  const away = farFrom(geo);
   const external = new Set<number>();
   for (const [a, b] of chains) {
+    if (away(m.nodes.get(a)!, m.nodes.get(b)!)) continue;
     const pa = pos(a), pb = pos(b);
     const ia = inPlane(pa), ib = inPlane(pb);
     if (ia && ib) {
@@ -401,6 +403,7 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
     if (insidePlate(geo, x)) points.push(x);
   }
   for (const [a, b] of opts.walls ?? []) {
+    if (away(m.nodes.get(a)!, m.nodes.get(b)!)) continue;
     const pa = pos(a), pb = pos(b);
     const mid: Vec3 = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2];
     if (!inPlane(pa) || !inPlane(pb) || !insidePlate(geo, mid) || onOutline(geo, mid)) continue;
@@ -420,7 +423,7 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
   for (const id of opts.neighbours ?? []) {
     if (opts.mine?.has(id) || loopNodes.has(id) || external.has(id)) continue;
     const n = m.nodes.get(id);
-    if (!n) continue;
+    if (!n || away(n, n)) continue;
     const p = v3(n);
     if (inPlane(p) && (onOutline(geo, p) || insidePlate(geo, p))) { points.push(p); if (opts.bare?.has(id)) bare.push(p); }
   }
@@ -428,6 +431,20 @@ export function externalFeatures(m: PlateModel, geo: PlateGeometry, owned: Reado
 }
 
 const WALL_ON_MEMBER = 0.02;
+
+/** Whether the segment ab lies wholly outside the plate's box, so nothing of it can be inside the plate or on its outline. */
+function farFrom(geo: PlateGeometry): (a: Pt, b: Pt) => boolean {
+  const margin = 10 * PLANE_TOL;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (const [x, y, z] of geo.outer) {
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+  }
+  x0 -= margin; y0 -= margin; z0 -= margin; x1 += margin; y1 += margin; z1 += margin;
+  return (a, b) => {
+    const az = a.z ?? 0, bz = b.z ?? 0;
+    return (a.x < x0 && b.x < x0) || (a.x > x1 && b.x > x1) || (a.y < y0 && b.y < y0) || (a.y > y1 && b.y > y1) || (az < z0 && bz < z0) || (az > z1 && bz > z1);
+  };
+}
 
 function crossesInside(a: Vec3, b: Vec3, c: Vec3, d: Vec3, f: PlateFrame): boolean {
   const [p, q, r, s] = [a, b, c, d].map((x) => to2(f, x)) as [[number, number], [number, number], [number, number], [number, number]];

@@ -152,6 +152,26 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
   return { plugin, features: () => features, testing: () => testing };
 }
 
+/**
+ * A worker shows no text: what it hands back is numbers and message keys. The dictionaries its
+ * imports reach are empty there, so they are not bundled into every worker.
+ */
+function workerDictionariesPlugin(): Plugin {
+  const LANGS = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'];
+  const virtual = (s: string) => s === 'virtual:public-i18n' || s === 'virtual:app-i18n' || s.startsWith('virtual:app-i18n/') || s === 'virtual:mesher-i18n';
+  return {
+    name: 'worker-dictionaries',
+    resolveId(s) { return virtual(s) ? '\0worker:' + s : null; },
+    load(id) {
+      if (!id.startsWith('\0worker:')) return null;
+      const s = id.slice('\0worker:'.length);
+      if (s === 'virtual:mesher-i18n') return 'export default {};';
+      const langs = s.startsWith('virtual:app-i18n/') ? [s.slice('virtual:app-i18n/'.length)] : LANGS;
+      return langs.map((l) => `export const ${l} = {};`).join('\n') + (s === 'virtual:public-i18n' ? '\nexport const loaders = {};' : '');
+    },
+  };
+}
+
 function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): Plugin {
   const id = 'virtual:public-i18n';
   const app = 'virtual:app-i18n';
@@ -365,7 +385,7 @@ function instance(): number {
 const INST = instance();
 const DEV_API_URL = process.env.VITE_API_URL || `http://localhost:${4100 + INST * 10}`;
 
-const ADMIN_CLIENT_ROUTES = ['/', '/users', '/institutions', '/map', '/metrics', '/ads', '/projects', '/feedback', '/autoresearch', '/audit-log', '/settings', '/allowlist', '/oauth/callback'];
+const ADMIN_CLIENT_ROUTES = ['/', '/users', '/institutions', '/map', '/metrics', '/ads', '/projects', '/feedback', '/autoresearch', '/ai', '/audit-log', '/settings', '/allowlist', '/oauth/callback'];
 
 function adminRootPlugin(): Plugin {
   const rewrite = (req: { url?: string }) => {
@@ -468,15 +488,17 @@ const baseConfig = defineConfig({
     __BLOG_TRANSLATIONS__: JSON.stringify(blogTranslations(__dirname)),
   },
   base: process.env.BASE_PATH || '/',
+  cacheDir: ADMIN ? 'node_modules/.vite-admin' : 'node_modules/.vite',
   server: {
     port: (ADMIN ? 4001 : 4000) + INST * 10,
     watch: { ignored: GENERATED_OUTPUT },
     // The /research pages import the catalog and reference results from ../research.
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve(__dirname, '../research')] },
+    ...(ADMIN ? {} : { proxy: { '/api': DEV_API_URL } }),
   },
   worker: {
     format: 'es',
-    plugins: () => [wasmStubPlugin()],
+    plugins: () => [wasmStubPlugin(), workerDictionariesPlugin()],
   },
   build: ADMIN
     ? {

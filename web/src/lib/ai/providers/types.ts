@@ -16,12 +16,28 @@ export interface LlmMessage {
 }
 
 export interface LlmRequest {
+  /** What stays the same from one request to the next; providers cache it, with the history. */
   system: string;
+  /**
+   * What changes with every request (the model on the canvas), sent at the head of the last message
+   * so it does not break the cached system prompt and history in front of it.
+   */
+  context?: string;
   messages: LlmMessage[];
   maxTokens: number;
   tools?: ToolDef[];
   json?: { name: string; schema: Record<string, unknown> };
   signal?: AbortSignal;
+  /** How hard the model thinks before answering; high when not given. */
+  effort?: 'medium' | 'high';
+  /** Called by the providers that stream: Anthropic, and the OpenAI-compatible ones through the Stabileo service. */
+  onProgress?: (p: LlmProgress) => void;
+}
+
+export interface LlmProgress {
+  phase: 'thinking' | 'writing';
+  tool?: string;
+  input?: unknown;
 }
 
 export interface LlmToolCall {
@@ -93,7 +109,7 @@ export function shortDetail(message: string | undefined, apiKey = ''): string | 
 }
 
 export interface LlmProvider {
-  complete(apiKey: string, req: LlmRequest): Promise<LlmResponse>;
+  complete(apiKey: string, req: LlmRequest, serviceUrl?: string): Promise<LlmResponse>;
 }
 
 export function withoutKey(err: unknown, apiKey: string): unknown {

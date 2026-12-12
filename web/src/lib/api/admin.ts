@@ -177,11 +177,76 @@ export interface AdminSettings {
   assignments_enabled?: boolean;
   editor_requires_account?: boolean;
   cloud_projects_limit?: number;
+  ai_service_enabled?: boolean;
+  ai_purchases_enabled?: boolean;
+  ai_margin_percent?: number;
+  ai_signup_grant_micros?: number;
   terms_version?: string;
 }
 
-export type AdminFlag = 'user_login_enabled' | 'usage_telemetry_enabled' | 'cloud_projects_enabled' | 'save_requires_account' | 'assignments_enabled' | 'editor_requires_account';
-export type AdminSettingsUpdate = Partial<Record<AdminFlag, boolean>> & { cloud_projects_limit?: number };
+export type AdminFlag = 'user_login_enabled' | 'usage_telemetry_enabled' | 'cloud_projects_enabled' | 'save_requires_account' | 'assignments_enabled' | 'editor_requires_account' | 'ai_service_enabled' | 'ai_purchases_enabled';
+export type AdminNumber = 'cloud_projects_limit' | 'ai_margin_percent' | 'ai_signup_grant_micros';
+export type AdminSettingsUpdate = Partial<Record<AdminFlag, boolean>> & Partial<Record<AdminNumber, number>>;
+
+export interface AdminAiEntry {
+  id: string;
+  kind: string;
+  amount_micros: number;
+  balance_after_micros: number;
+  ai_request_id: string | null;
+  admin_id: string | null;
+  note: string | null;
+  inserted_at: string;
+}
+
+export interface AdminAiAccount {
+  account_id: string;
+  email: string;
+  balance_micros: number;
+  entries: AdminAiEntry[];
+}
+
+export interface AdminAiUser {
+  id: string;
+  email: string;
+  name: string | null;
+  balance_micros: number;
+  requests: number;
+  charged_micros: number;
+  paid_cents: number;
+  last_request_at: string | null;
+}
+
+export interface AdminAiPayment {
+  id: string;
+  account_id: string;
+  email: string;
+  source: string;
+  amount_cents: number;
+  currency: string;
+  status: string;
+  refunded_cents: number;
+  paid_at: string | null;
+  inserted_at: string;
+}
+
+export interface AdminAiSummaryRow {
+  day: string;
+  provider: string;
+  model: string;
+  requests: number;
+  failed: number;
+  input_tokens: number;
+  output_tokens: number;
+  provider_cost_micros: number;
+  charged_micros: number;
+}
+
+export interface AdminAiModel {
+  available: boolean;
+  model: string;
+  models: string[];
+}
 
 export type AutoresearchProviderId = 'openrouter_api_key' | 'vast_api_key' | 'hf_token' | 'openai_compat_api_key';
 export type AutoresearchSecretSource = 'db' | 'env' | 'none';
@@ -482,7 +547,7 @@ export type FeedbackStatus = 'new' | 'read' | 'done';
 
 export interface AdminFeedback {
   id: string;
-  kind: 'bug' | 'idea' | 'question' | 'other' | 'glossary';
+  kind: 'bug' | 'idea' | 'question' | 'other' | 'glossary' | 'ai_tokens';
   message: string;
   contact_email: string | null;
   page: string | null;
@@ -632,6 +697,35 @@ export const adminApi = {
 
   forceLogout(id: string, basis?: CategoryBasis): Promise<ForceLogoutResult> {
     return request<ForceLogoutResult>('POST', userPath(id, 'force-logout', basis), { auth: true });
+  },
+
+  async aiAccount(id: string): Promise<AdminAiAccount> {
+    return (await request<{ data: AdminAiAccount }>('GET', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}?limit=10`, { auth: true })).data;
+  },
+
+  async aiGrant(id: string, amountMicros: number, note: string): Promise<AdminAiEntry> {
+    const body = { amount_micros: amountMicros, note };
+    return (await request<{ data: AdminAiEntry }>('POST', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}/grants`, { body, auth: true })).data;
+  },
+
+  listAiAccounts(params: ListParams = {}): Promise<Page<AdminAiUser>> {
+    return request<Page<AdminAiUser>>('GET', `${ADMIN_BASE}/ai/accounts${listQuery(params)}`, { auth: true });
+  },
+
+  listAiPayments(params: ListParams = {}): Promise<Page<AdminAiPayment>> {
+    return request<Page<AdminAiPayment>>('GET', `${ADMIN_BASE}/ai/payments${listQuery(params)}`, { auth: true });
+  },
+
+  async aiSummary(): Promise<AdminAiSummaryRow[]> {
+    return (await request<{ data: AdminAiSummaryRow[] }>('GET', `${ADMIN_BASE}/ai/summary`, { auth: true })).data;
+  },
+
+  async aiModel(): Promise<AdminAiModel> {
+    return (await request<{ data: AdminAiModel }>('GET', `${ADMIN_BASE}/ai/model`, { auth: true })).data;
+  },
+
+  async setAiModel(model: string): Promise<AdminAiModel> {
+    return (await request<{ data: AdminAiModel }>('PUT', `${ADMIN_BASE}/ai/model`, { body: { model }, auth: true })).data;
   },
 
   async getSettings(): Promise<AdminSettings> {

@@ -1,3 +1,7 @@
+import { editModelSchema } from './edit-model';
+import { parametricToolDefinitions, CREATE_SHED_TOOL } from './parametric';
+import { compareToolDefinition } from './compare';
+import { askToolDefinition } from './ask';
 import { SECTIONS } from './sections';
 
 export type AnalysisMode = '2d' | '3d';
@@ -304,6 +308,7 @@ const CREATE_BUILDING_SCHEMA: Record<string, unknown> = {
           beams: span('Beams at this level'),
           slabs: { type: 'array', items: pair, description: 'Bays [i, j] holding a slab at this level: the bay between axes_x[i]..axes_x[i+1] and axes_y[j]..axes_y[j+1]. All four of its edges must have a beam at this level' },
           walls: span('Concrete walls from the level below up to this one'),
+          same_as: { type: 'string', description: 'The name of a level below whose columns, beams, slabs and walls this one repeats (a typical floor written once); any list given here replaces that one' },
         },
         required: ['name', 'elevation'],
       },
@@ -330,14 +335,16 @@ export function buildingToolDefinition(): ToolDef {
 export const CREATE_BUILDING_ON_PLAN_TOOL = 'create_building_on_plan';
 
 const pt = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[x, y] in metres, in the template\'s coordinates' };
+const REPEAT_LEVELS = { type: 'array', items: { type: 'string' }, description: 'Every level it is on, instead of level: a typical floor written once' };
+
 const CREATE_BUILDING_ON_PLAN_SCHEMA: Record<string, unknown> = {
   type: 'object',
   properties: {
     levels: { type: 'array', description: 'Levels from the lowest up; the first is the foundation, where the columns and walls that start on it are fixed', items: { type: 'object', properties: { name: { type: 'string' }, elevation: { type: 'number', description: 'm' } }, required: ['name', 'elevation'] } },
     columns: { type: 'array', description: 'Columns by their centre, rising from one level to another', items: { type: 'object', properties: { at: pt, b: { type: 'number', description: 'Side along the angle, m' }, h: { type: 'number', description: 'm' }, angle: { type: 'number', description: 'Degrees from X; 0 by default' }, from: { type: 'string', description: 'Level name' }, to: { type: 'string', description: 'Level name' } }, required: ['at', 'b', 'h', 'from', 'to'] } },
     walls: { type: 'array', description: 'Walls along their axis, from a level up to another: concrete, load-bearing masonry, a masonry infill of a frame bay (its weight on the beam under it and struts in the bay), or a partition that carries nothing (its weight on the beam or slab under it)', items: { type: 'object', properties: { from: pt, to: pt, thickness: { type: 'number', description: 'm' }, bottom: { type: 'string' }, top: { type: 'string' }, type: { type: 'string', enum: ['concrete', 'masonry', 'infill', 'partition'] } }, required: ['from', 'to', 'thickness', 'bottom', 'top'] } },
-    beams: { type: 'array', description: 'Beams along their axis at a level, their top on it; an end inside a column frames into it', items: { type: 'object', properties: { level: { type: 'string' }, from: pt, to: pt, b: { type: 'number', description: 'Width, m' }, h: { type: 'number', description: 'Depth, m' }, flat: { type: 'boolean', description: 'A flat beam within the slab' } }, required: ['level', 'from', 'to', 'b', 'h'] } },
-    slabs: { type: 'array', description: 'Slabs at a level: a point inside the panel closed by beams and walls (at), or the outline when it has free edges', items: { type: 'object', properties: { level: { type: 'string' }, at: pt, outline: { type: 'array', items: pt }, thickness: { type: 'number', description: 'm; a joist or waffle slab\'s total depth' }, type: { type: 'string', enum: ['solid', 'joist', 'waffle', 'hollowCore'] }, direction: { type: 'number', description: 'Degrees from X the joists or planks run' } }, required: ['level', 'thickness'] } },
+    beams: { type: 'array', description: 'Beams along their axis at a level, their top on it; an end inside a column frames into it. A beam repeated on several floors is one entry with levels', items: { type: 'object', properties: { level: { type: 'string' }, levels: REPEAT_LEVELS, from: pt, to: pt, b: { type: 'number', description: 'Width, m' }, h: { type: 'number', description: 'Depth, m' }, flat: { type: 'boolean', description: 'A flat beam within the slab' } }, required: ['from', 'to', 'b', 'h'] } },
+    slabs: { type: 'array', description: 'Slabs at a level: a point inside the panel closed by beams and walls (at), or the outline when it has free edges. A slab repeated on several floors is one entry with levels', items: { type: 'object', properties: { level: { type: 'string' }, levels: REPEAT_LEVELS, at: pt, outline: { type: 'array', items: pt }, thickness: { type: 'number', description: 'm; a joist or waffle slab\'s total depth' }, type: { type: 'string', enum: ['solid', 'joist', 'waffle', 'hollowCore'] }, direction: { type: 'number', description: 'Degrees from X the joists or planks run' } }, required: ['thickness'] } },
     stairs: { type: 'array', description: 'Stairs by their walking line, corner by corner, from a level up to another, modelled as inclined plates joined to the beams or slab edges at their foot and head. landing: what a landing rests on at its outer side, the stairwell wall (wall) or a beam at its height between the columns at its ends (beam); free by default. plates: false puts them on their supports as loads instead', items: { type: 'object', properties: { path: { type: 'array', items: pt }, width: { type: 'number', description: 'm' }, bottom: { type: 'string' }, top: { type: 'string' }, landing: { type: 'string', enum: ['free', 'wall', 'beam'] }, plates: { type: 'boolean' } }, required: ['path', 'width', 'bottom', 'top'] } },
     dead_load: { type: 'number', description: 'Superimposed dead load on the slabs, kN/m²' },
     live_load: { type: 'number', description: 'Live load on the slabs, kN/m²' },
@@ -373,11 +380,33 @@ export function toolDefinitions(analysisMode: string, hasModel: boolean, pro = f
       input_schema: { type: 'object', properties, required },
     });
   }
+  // The workspace decides the dimension: a plane model in a space workspace is refused on arrival.
+  const createSchema = structuredClone(CREATE_MODEL_SCHEMA);
+  const space = isSpaceProtocol(analysisMode);
+  (createSchema.properties as Record<string, unknown>).analysisMode = {
+    type: 'string', enum: [space ? '3d' : '2d'],
+    description: space ? 'This workspace is 3D: "3d", every node with x, y and z (z up), even for a beam or a plane frame' : 'This workspace is 2D: "2d"',
+  };
   tools.push({
     name: 'create_model',
     description: "Create an arbitrary structural model by specifying nodes, elements, supports, and loads directly. Use this when no predefined generator matches the user's request.",
-    input_schema: structuredClone(CREATE_MODEL_SCHEMA),
+    input_schema: createSchema,
   });
+  const generators = parametricToolDefinitions(isSpaceProtocol(analysisMode), INTERPRETATION, pro);
+  tools.push(...generators);
+  const shed = generators.find((g) => g.name === CREATE_SHED_TOOL);
+  if (shed && pro) {
+    const { interpretation: _, ...properties } = shed.input_schema.properties as Record<string, unknown>;
+    tools.push(compareToolDefinition({ type: 'object', properties, required: shed.input_schema.required.filter((r: string) => r !== 'interpretation') }, INTERPRETATION));
+  }
+  tools.push(askToolDefinition(INTERPRETATION));
+  if (hasModel) {
+    tools.push({
+      name: 'edit_model',
+      description: 'Change part of the model on the canvas: add, move, change or remove nodes, members, supports and loads, referring to the ids in the current model. Send only what changes; everything else stays as it is.',
+      input_schema: editModelSchema(CREATE_MODEL_SCHEMA, INTERPRETATION),
+    });
+  }
   if (pro && isSpaceProtocol(analysisMode)) tools.push(buildingToolDefinition(), planBuildingToolDefinition());
   return tools;
 }

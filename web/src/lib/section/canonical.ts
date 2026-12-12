@@ -426,6 +426,9 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
         profile.name,
       );
     }
+    if (profile.family === 'RD') {
+      return backed(buildSectionGeometry({ kind: 'circle', d: mm(profile.h) }), profile.name);
+    }
     if (ROUND_TUBES.has(profile.family)) {
       // A tube needs only outer diameter and wall thickness — no fillet or
       // corner data is involved, which is why every CHS is geometry-backed.

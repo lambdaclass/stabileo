@@ -1,12 +1,17 @@
 import { is3DWorkspace } from '../../utils/workspace';
 import { twoD } from '../../axes/display';
+import { COMPARE_TOOL, parseCompare, type CompareSpec } from './compare';
+import { selectionSection } from '../selection-prompt';
 import type { ConversationMessage, ModelContext, SolverDiagnosticMsg } from '../client';
 import { gravityLabel, signedLabel, userAxisAlong, planeSigns, type AxesFrame } from '../../axes/frame';
 import { type BuildAction, isEdit, isPlainObject, parseAction, parseActionResponse, validateAction } from './actions';
 import { applyEdit } from './edit-executor';
+import { modelEditCounts } from './edit-model';
+import { generatedSummary, parseParametric, type GeneratedSpec } from './parametric';
+import { ASK_TOOL, parseAsk, type AskSpec } from './ask';
 import { executeAction } from './generators';
 import {
-  AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, promptLabel, promptLine, sanitizeLocale,
+  AiActionError, MAX_LIST_LEN, MAX_MESSAGES, checkListLen, checkText, localeVoice, promptLabel, promptLine, sanitizeLocale,
 } from './limits';
 import { type AnalysisMode, CREATE_BUILDING_TOOL, CREATE_BUILDING_ON_PLAN_TOOL, promptText } from './registry';
 import { validateSnapshot } from './validate-snapshot';
@@ -23,6 +28,9 @@ import { parsePlanBuildingSpec, planBuildingSummary, type PlanBuildingSpec } fro
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }
   | { kind: 'building'; spec: BuildingSpec | PlanBuildingSpec; message: string; changeSummary: string }
+  | { kind: 'generated'; spec: GeneratedSpec; message: string; changeSummary: string }
+  | { kind: 'ask'; ask: AskSpec; message: string }
+  | { kind: 'compare'; compare: CompareSpec; message: string }
   | { kind: 'refusal'; message: string }
   | { kind: 'text'; message: string };
 
@@ -127,7 +135,8 @@ The user has an existing model on canvas:
 
 You can EDIT the existing model (add_bay, add_story, change_section, etc.) or CREATE a completely new one.
 Prefer edit tools when the user says "add", "change", "make it taller", "more bays", etc.
-Use create tools when the user wants something entirely different.`;
+For any other change to part of the model (crane beams, bracing, members to move, swap or take out), use edit_model with only what changes, referring to the model's own ids; never write the whole model again with create_model to change part of it.
+Use create tools when the user wants something entirely different.${c.selection ? selectionSection(c.selection) : ''}`;
 }
 
 export const MAX_SNAPSHOT_PROMPT_BYTES = 120 * 1024;
@@ -159,16 +168,34 @@ The user works with their own global axes. ${convention}
 }
 
 export function buildSystemPrompt(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false): string {
+  const parts = buildPromptParts(locale, mode, ctx, snapshot, axes, pro);
+  return parts.system + parts.context;
+}
+
+/**
+ * The prompt in two parts: the system prompt, the same on every request of a session and so
+ * cached, and the context of this request (the model on the canvas), which changes with each one.
+ */
+export function buildPromptParts(locale: string, mode: string, ctx?: ModelContext, snapshot?: Record<string, unknown>, axes?: AxesFrame, pro = false): { system: string; context: string } {
   const safeLocale = sanitizeLocale(locale);
   const capabilities = promptText(mode);
-  const context = (ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '') + (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '');
+  const fixed = (axes ? userAxesSection(axes, mode) : '') + (pro && is3DWorkspace(mode) ? floorPlanGuidance() : '');
+  const context = ((ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '')).trim();
+  // The site's wind and earthquake, and comparing options by sizing them, are PRO's.
+  const proRules = pro && is3DWorkspace(mode) ? `\n\n${PRO_SHED_RULES}` : '';
+  return { system: systemText(safeLocale, capabilities + fixed, proRules), context: context ? `\n\n${context}` : '' };
+}
+
+const PRO_SHED_RULES = "A shed's place is decisive too: it sets the wind and the earthquake the app loads it with. When a shed is asked for without saying where it stands, ask where among the questions (the free answer takes any town), and once it is known pass it as create_shed's site with the values read off CIRSOC 102 and INPRES-CIRSOC 103 for that place. If the person leaves the choice to you, build without site rather than invent a place.\n\nWhen the person asks which option is better, lighter or cheaper, compare them with compare_shed_options: the app builds, sizes and weighs each one, which no rule of thumb does.";
+
+function systemText(safeLocale: string, capabilities: string, proRules = ''): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
 
-Respond in locale: ${safeLocale}
+Respond in locale: ${safeLocale}${localeVoice(safeLocale)}
 
-When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), even vaguely, call the appropriate tool with reasonable defaults. Do NOT ask clarifying questions — just build it.
+When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), call the appropriate tool with sound engineering defaults for whatever has one (loads, profiles, materials, supports). Ask first, with ask_before_building, only in two cases: images, photos or plans are attached (show what you read, each value with its source, and ask what they do not show), or the request lacks a decisive datum with no standard default (a span, a height, the number of storeys or bays). At most four questions, each with options and the one you recommend. Once the person has answered, build without asking again.${proRules}
 
-When no predefined generator matches the user's request, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
+Prefer the app's own generators to writing members one by one: create_shed for any steel shed, warehouse or industrial building, create_roof_truss for a roof truss on its own, create_footbridge for a footbridge or truss bridge, create_structure for vaults, domes, space trusses, frames and grids, and in PRO create_building for concrete buildings. Their geometry, supports and bracing are tested; follow with edit_model for what they do not place. When none of them fits, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
 
 Rules for create_model:
 - Use unique sequential IDs starting from 1 for each entity type
@@ -181,9 +208,9 @@ Rules for create_model:
 - Generate DETAILED structures with realistic geometry: use 20-60 nodes for complex structures like stadiums, bridges, towers. Don't oversimplify — a stadium needs columns, tiers, roof trusses with diagonals. A bridge needs deck, piers, cables or trusses.
 - Use realistic dimensions in meters (e.g. stadium ~60-100m wide, bridge ~30-80m span, tower ~20-50m tall)
 
-For everything else (greetings, questions, explanations, advice, any topic), reply in plain text.
+For everything else (greetings, questions, explanations, advice, any topic), reply in plain text: the chat shows it as written, so no Markdown (no asterisks, headings or tables).
 
-${capabilities}${context}`;
+${capabilities}`;
 }
 
 function toTuples(entries: unknown[]): unknown[] {
@@ -206,13 +233,29 @@ function maxId(tuples: unknown[]): number {
   return max;
 }
 
+const loadData = (load: unknown): Record<string, unknown> | undefined =>
+  isPlainObject(load) && isPlainObject(load.data) ? load.data : undefined;
+
+function maxLoadId(loads: unknown[]): number {
+  return loads.reduce<number>((m, l) => Math.max(m, asU64(loadData(l)?.id) ?? 0), 0);
+}
+
+function withLoadIds(loads: unknown[]): unknown[] {
+  let next = maxLoadId(loads) + 1;
+  return loads.map((load) => {
+    const data = loadData(load);
+    if (!data || (data.id !== undefined && data.id !== null)) return load;
+    return { ...(load as Record<string, unknown>), data: { ...data, id: next++ } };
+  });
+}
+
 function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>['params']): Record<string, unknown> {
   const nodes = toTuples(p.nodes);
   const elements = toTuples(p.elements);
   const materials = toTuples(p.materials);
   const sections = toTuples(p.sections);
   const supports = toTuples(p.supports);
-  const loads = p.loads ? [...p.loads] : [];
+  const loads = withLoadIds(p.loads ?? []);
   const snapshot = {
     analysisMode: p.analysis_mode,
     nodes, elements, materials, sections, supports, loads,
@@ -222,7 +265,7 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
       material: maxId(materials) + 1,
       section: maxId(sections) + 1,
       support: maxId(supports) + 1,
-      load: loads.reduce<number>((m, l) => Math.max(m, asU64(isPlainObject(l) && isPlainObject(l.data) ? l.data.id : undefined) ?? 0), 0) + 1,
+      load: maxLoadId(loads) + 1,
     },
   };
   validateSnapshot(snapshot);
@@ -242,6 +285,10 @@ function runAction(action: BuildAction, current?: Record<string, unknown>): Reco
   if (isEdit(action)) {
     if (!current) throw new AiActionError('Edit actions require an existing model (send currentSnapshot)');
     const edited = applyEdit(action, current);
+    if (action.action === 'edit_model' && Array.isArray(edited.sections)) {
+      const kept = new Set(Array.isArray(current.sections) ? current.sections.map((e) => (Array.isArray(e) ? e[0] : undefined)) : []);
+      edited.sections = edited.sections.map((e) => (Array.isArray(e) && kept.has(e[0]) ? e : withCatalogueGeometry(e)));
+    }
     validateSnapshot(edited, { existingModel: true });
     return edited;
   }
@@ -289,6 +336,7 @@ export function actionSummary(a: BuildAction): string {
     case 'add_nodal_load': return tp('ai.sum.nodalLoad', { id: a.params.node_id });
     case 'delete_element': return tp('ai.sum.deleteElement', { id: a.params.element_id });
     case 'delete_load': return tp('ai.sum.deleteLoad', { id: a.params.load_id });
+    case 'edit_model': return tp('ai.sum.editModel', modelEditCounts(a.params));
     case 'create_model': return tp('ai.sum.custom', { nodes: a.params.nodes.length, elements: a.params.elements.length });
     case 'unsupported': return '';
   }
@@ -314,6 +362,13 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     const { interpretation: interp, ...rest } = input;
     if (typeof interp === 'string') interpretation = interp;
     params = rest;
+  }
+  if (name === ASK_TOOL) return { kind: 'ask', ask: parseAsk(params), message: interpretation };
+  if (name === COMPARE_TOOL) return { kind: 'compare', compare: parseCompare(params), message: interpretation };
+  const parametric = parseParametric(name, params);
+  if (parametric) {
+    const summary = generatedSummary(parametric.spec, parametric.topology);
+    return { kind: 'generated', spec: parametric.spec, message: interpretation || summary, changeSummary: summary };
   }
   if (name === CREATE_BUILDING_ON_PLAN_TOOL) {
     if (!pro) throw new AiActionError(t('ai.bld.onlyPro'));

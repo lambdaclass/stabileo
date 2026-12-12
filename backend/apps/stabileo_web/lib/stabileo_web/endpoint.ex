@@ -5,14 +5,11 @@ defmodule StabileoWeb.Endpoint do
     plug(Phoenix.CodeReloader)
   end
 
+  plug(:unmark_confidential)
   plug(Plug.RequestId)
   plug(Plug.Telemetry, event_prefix: [:phoenix, :endpoint])
 
-  plug(Plug.Parsers,
-    parsers: [:urlencoded, :json],
-    pass: ["*/*"],
-    json_decoder: Phoenix.json_library()
-  )
+  plug(StabileoWeb.Plugs.Parsers)
 
   plug(Plug.MethodOverride)
 
@@ -26,4 +23,9 @@ defmodule StabileoWeb.Endpoint do
   plug(Plug.Head)
   plug(CORSPlug)
   plug(StabileoWeb.Router)
+
+  defp unmark_confidential(conn, _opts) do
+    StabileoAi.ConfidentialLogs.unmark()
+    conn
+  end
 end

@@ -1,0 +1,89 @@
+<script lang="ts">
+  import { t, tp, i18n } from '../../lib/i18n';
+  import type { OptionRow } from '../../lib/review/compare-run';
+
+  let {
+    rows,
+    progress = '',
+    recommended = -1,
+    taken = -1,
+    busy = false,
+    done = true,
+    onTake,
+  }: {
+    rows: OptionRow[] | 'running';
+    progress?: string;
+    recommended?: number;
+    taken?: number;
+    busy?: boolean;
+    /** Every option is in: the recommendation and the choice are open. */
+    done?: boolean;
+    onTake?: (k: number) => void;
+  } = $props();
+
+  const num = (v: number, d: number) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d, minimumFractionDigits: d });
+</script>
+
+<div class="compare" data-testid="ai-compare">
+  <span class="title">{t('compare.title')}</span>
+  {#if rows === 'running'}
+    <p class="running"><span class="spinner"></span>{progress || t('compare.starting')}</p>
+  {:else}
+    <table>
+      <thead>
+        <tr><th>{t('compare.option')}</th><th class="n">{t('compare.steel')}</th><th class="n">kg/m²</th><th class="n">{t('compare.worst')}</th><th class="n">{t('compare.deflection')}</th><th></th></tr>
+      </thead>
+      <tbody>
+        {#each rows as r, k (k)}
+          <tr class:best={k === recommended} data-testid="ai-compare-row-{k}">
+            <td>
+              <span class="label">{r.label}</span>
+              {#if k === recommended}<span class="badge">{t('compare.best')}</span>{/if}
+              {#if !r.converged}<span class="note">{t('compare.notConverged')}</span>{/if}
+              {#if r.unresolved.length}<span class="note">{tp('compare.unresolved', { list: r.unresolved.join(', ') })}</span>{/if}
+            </td>
+            <td class="n">{num(r.kg / 1000, 1)} t</td>
+            <td class="n">{r.perM2 !== null ? num(r.perM2, 1) : '—'}</td>
+            <td class="n">{r.worst !== null ? num(r.worst, 2) : '—'}</td>
+            <td class="n">{r.deflection ? `L/${r.deflection.n}` : '—'}</td>
+            <td class="act">
+              {#if k === taken}
+                <span class="taken">{t('compare.taken')}</span>
+              {:else if onTake && done}
+                <button type="button" class="take" disabled={busy} onclick={() => onTake?.(k)} data-testid="ai-compare-take-{k}">{t('compare.take')}</button>
+              {/if}
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    {#if !done}
+      <p class="running"><span class="spinner"></span>{progress}</p>
+    {:else}
+      <p class="hint">{t('compare.hint')}</p>
+    {/if}
+  {/if}
+</div>
+
+<style>
+  .compare { align-self: stretch; display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.35rem; padding: 0.55rem 0.65rem; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); font-size: 0.7rem; color: var(--st-text); }
+  .title { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--st-text-3); }
+  .running { margin: 0; display: flex; align-items: center; gap: 0.45rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
+  .spinner { width: 11px; height: 11px; flex: none; border-radius: 50%; border: 2px solid var(--st-hair-strong); border-top-color: var(--st-interactive); animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 500; font-size: 0.6rem; color: var(--st-text-3); padding: 0.2rem 0.3rem; border-bottom: 1px solid var(--st-hair); }
+  td { padding: 0.35rem 0.3rem; border-bottom: 1px solid var(--st-hair); vertical-align: top; }
+  .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.best td { background: color-mix(in srgb, var(--st-ok) 8%, transparent); }
+  .label { display: block; }
+  .badge { display: inline-block; margin-top: 0.15rem; font-size: 0.58rem; color: var(--st-ok); }
+  .note { display: block; margin-top: 0.15rem; font-size: 0.58rem; color: var(--st-warn); }
+  .act { text-align: right; white-space: nowrap; }
+  .take { padding: 0.2rem 0.5rem; font: inherit; border-radius: 5px; border: 1px solid var(--st-hair-strong); background: none; color: var(--st-text); cursor: pointer; }
+  .take:hover:not(:disabled) { border-color: var(--st-text-3); }
+  .take:disabled { opacity: 0.55; cursor: default; }
+  .taken { font-size: 0.6rem; color: var(--st-ok); }
+  .hint { margin: 0; font-size: 0.6rem; color: var(--st-text-3); line-height: 1.4; }
+  @media (pointer: coarse) { .take { min-height: 44px; } }
+</style>
