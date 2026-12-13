@@ -762,7 +762,7 @@
         <div bind:this={modalResults}>
           <ModalResultsTable modes={modalResult.modes} withheld={modalConstrained}
             activeMode={resultsStore.diagramType === 'modeShape' ? resultsStore.activeModeIndex : undefined}
-            selectMode={(i) => { resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
+            selectMode={(i) => { if (!resultsStore.modalResult3D) resultsStore.setModalResult3D(modalResult); resultsStore.activeModeIndex = i; resultsStore.diagramType = 'modeShape'; }} />
         </div>
         <ProRecordVideo testid="modal-record" />
         </div>
@@ -866,7 +866,7 @@
             <tbody>
               {#each bucklingResult.modes as mode, i}
                 <tr class="adv-mode-row" class:adv-mode-on={resultsStore.diagramType === 'bucklingMode' && resultsStore.activeBucklingMode === i}
-                  onclick={() => { resultsStore.activeBucklingMode = i; resultsStore.diagramType = 'bucklingMode'; }}
+                  onclick={() => { if (!resultsStore.bucklingResult3D) resultsStore.setBucklingResult3D(bucklingResult); resultsStore.activeBucklingMode = i; resultsStore.diagramType = 'bucklingMode'; }}
                   title={t('pro.showMode')} data-testid="adv-buckling-row-{i}">
                   <td class="col-id">{i + 1}</td>
                   <td class="col-num">{fmtNum(mode.loadFactor)}</td>
