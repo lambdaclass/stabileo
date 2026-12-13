@@ -10,6 +10,7 @@ import { OTHER_CODE_CATALOG } from '../engine/design/other-codes/catalog';
 import { FOREIGN_LOAD_OPTIONS, ROLE_CATALOG, optionIsAvailable, type RegulationRole, type RoleOption } from '../codes/roles';
 import type { Census, CensusEntry, VerificationCount, VerificationState } from './types';
 import { profileVerification } from '../data/catalogue-verification';
+import { REINFORCING_STEELS } from '../data/reinforcing-steels';
 import { codeValidated } from '../steel-sheets/maturity';
 import { STEEL_SHEET_CODES, STEEL_SHEET_CODE_LIST } from '../steel-sheets/codes';
 import type { Maturity } from '../codes/maturity';
@@ -63,7 +64,8 @@ function sections(): CensusEntry[] {
 
 function materials(): CensusEntry[] {
   const metals = ALL_GRADES.map((g) => ({ country: g.region, verification: g.verification === 'standard' ? 'verified' as const : 'toVerify' as const }));
-  return byCountry([...metals, ...[...CONCRETE, ...TIMBER].map((g) => ({ country: g.region, verification: 'toVerify' as const }))]);
+  const rebar = REINFORCING_STEELS.map((s) => ({ country: s.region, verification: s.verification === 'standard' ? 'verified' as const : 'toVerify' as const }));
+  return byCountry([...metals, ...rebar, ...[...CONCRETE, ...TIMBER].map((g) => ({ country: g.region, verification: 'toVerify' as const }))]);
 }
 
 function concrete(): CensusEntry[] {

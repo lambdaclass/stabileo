@@ -6,6 +6,7 @@ import { PUBLIC_LOCALES } from '../../i18n/offered';
 import { PROFILE_FAMILIES } from '../../data/steel-profiles';
 import { ALL_GRADES } from '../../data/structural-grades';
 import { CONCRETE, TIMBER } from '../../data/non-metal-grades';
+import { REINFORCING_STEELS } from '../../data/reinforcing-steels';
 import { SHEET_CODE_LIST, SHEET_CODES } from '../../rc-sheets/types';
 import { OTHER_CODES } from '../../engine/design/other-codes';
 import { OTHER_CODE_CATALOG } from '../../engine/design/other-codes/catalog';
@@ -28,7 +29,7 @@ describe('the coverage census', () => {
   });
 
   it('counts every material grade, by region', () => {
-    expect(sum('materials')).toBe(ALL_GRADES.length + CONCRETE.length + TIMBER.length);
+    expect(sum('materials')).toBe(ALL_GRADES.length + REINFORCING_STEELS.length + CONCRETE.length + TIMBER.length);
   });
 
   it('lists every concrete code the sheets design to, and the calculator edition beside them', () => {

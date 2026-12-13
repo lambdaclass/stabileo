@@ -1,5 +1,6 @@
 import { typicalValue } from '../engine/steel/typical-ends';
 import type { WeldLayout } from '../engine/steel/tension-connection';
+import { REBAR_BARS } from '../data/reinforcing-steels';
 import type { OccupancyBasis } from '../provenance/occupancy-selection';
 /**
  * The project's design data: what used to be fixed in the code and is now the project's to
@@ -359,10 +360,7 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
 export const BUILDING_MATERIAL_KINDS = ['column', 'wall', 'beam', 'slab', 'foundation', 'steel', 'timber'] as const;
 export type BuildingMaterialKind = (typeof BUILDING_MATERIAL_KINDS)[number];
 
-/** The steel grades offered, with their yield strength, MPa. */
-export const REBAR_GRADES: ReadonlyArray<{ name: string; fy: number }> = [
-  { name: 'ADN 420', fy: 420 }, { name: 'ADN 500', fy: 500 }, { name: 'AL 220', fy: 220 },
-];
+export const REBAR_GRADES: ReadonlyArray<{ name: string; fy: number }> = REBAR_BARS.map(({ name, fy }) => ({ name, fy }));
 
 /** f'c of a concrete material: its own `fc` when stated, else the `fy` older projects kept it in. */
 export function concreteFc(m: { fc?: number; fy?: number } | undefined): number | undefined {
