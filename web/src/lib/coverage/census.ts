@@ -11,6 +11,7 @@ import { FOREIGN_LOAD_OPTIONS, ROLE_CATALOG, optionIsAvailable, type RegulationR
 import type { Census, CensusEntry, VerificationCount, VerificationState } from './types';
 import { profileVerification } from '../data/catalogue-verification';
 import { REINFORCING_STEELS } from '../data/reinforcing-steels';
+import { jurisdictionOfOption } from '../codes/jurisdictions';
 import { codeValidated } from '../steel-sheets/maturity';
 import { STEEL_SHEET_CODES, STEEL_SHEET_CODE_LIST } from '../steel-sheets/codes';
 import type { Maturity } from '../codes/maturity';
@@ -26,7 +27,6 @@ const LOAD_AREAS: Record<'loads' | 'wind' | 'seismic', readonly RegulationRole[]
   seismic: ['seismic'],
 };
 
-const FAMILY_COUNTRY: Record<RoleOption['family'], string | undefined> = { cirsoc: 'AR', 'aci-aisc': 'US', turkey: 'TR', eurocode: 'EU', other: undefined };
 
 const DESIGN_MODULES = {
   masonry: { glob: import.meta.glob('../engine/design/masonry/confined-masonry.ts'), name: 'INPRES-CIRSOC 103-2018 Parte III', country: 'AR' },
@@ -99,7 +99,7 @@ function optionName(option: RoleOption): string {
 }
 
 function optionCountry(option: RoleOption): string | undefined {
-  return option.family === 'eurocode' && String(option.edition).includes('UK') ? 'GB' : FAMILY_COUNTRY[option.family];
+  return jurisdictionOfOption(option.adapterId)?.id;
 }
 
 function loadCodes(area: keyof typeof LOAD_AREAS): CensusEntry[] {

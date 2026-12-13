@@ -1,3 +1,6 @@
+import { jurisdictionOfLoadFamily } from '../codes/jurisdictions';
+import type { LoadFamilyChoice } from '../codes/families/stacks';
+
 /**
  * Steels for the reinforcement of concrete, by the product standard that names them. `fy` is the
  * specified or characteristic yield strength a design code reads, MPa. A grade marked `standard`
@@ -95,9 +98,12 @@ export const REINFORCING_STEELS: readonly ReinforcingSteel[] = [
 /** The bars a project's design data may name, the Argentine ones first as the app has always offered them. */
 export const REBAR_BARS: readonly ReinforcingSteel[] = REINFORCING_STEELS.filter((s) => s.form === 'bar');
 
-const FAMILY_REGION: Record<string, RebarRegion> = { cirsoc: 'AR', us: 'US', eurocode: 'EU', uk: 'GB', turkey: 'TR' };
+const REGIONS: ReadonlySet<string> = new Set<RebarRegion>(['AR', 'IN', 'US', 'EU', 'GB', 'TR', 'CN', 'BR', 'JP', 'CL', 'AU', 'CA', 'KR', 'RU']);
 
-export const rebarRegionOfFamily = (family: string | null): RebarRegion | undefined => (family ? FAMILY_REGION[family] : undefined);
+export function rebarRegionOfFamily(family: LoadFamilyChoice | null): RebarRegion | undefined {
+  const id = jurisdictionOfLoadFamily(family)?.id;
+  return id && REGIONS.has(id) ? (id as RebarRegion) : undefined;
+}
 
 const soldIn = (s: ReinforcingSteel, region: RebarRegion) => s.region === region || !!s.alsoIn?.includes(region);
 

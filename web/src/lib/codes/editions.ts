@@ -1,0 +1,123 @@
+import { REGULATIONS } from './regulation';
+
+/**
+ * Every code Stabileo offers, edition by edition: the Argentine ones from `REGULATIONS`, the rest here. A
+ * `superseded` edition was replaced by `supersededBy`; a `current` one is still the reference edition, even where
+ * `newer` names a later one its body has published and jurisdictions have not taken up yet. Legal adoption is
+ * `inForce`. `amendments` lists only those a source in the repository records, not necessarily all.
+ */
+export type EditionStatus = 'current' | 'superseded' | 'withdrawn';
+
+export interface Amendment {
+  kind: 'amendment' | 'corrigendum' | 'erratum' | 'supplement';
+  id: string;
+}
+
+export interface CodeEdition {
+  code: string;
+  name: string;
+  edition: string;
+  status: EditionStatus;
+  supersededBy?: string;
+  newer?: string;
+  amendments: readonly Amendment[];
+  inForce: { instrument: string; effectiveFrom: string; published: string } | null;
+}
+
+const ARGENTINE_STATUS: Record<string, Pick<CodeEdition, 'status' | 'supersededBy'>> = {
+  'cirsoc-101 2005': { status: 'superseded', supersededBy: '2025' },
+  'cirsoc-102 2005': { status: 'superseded', supersededBy: '2025' },
+  'cirsoc-201 2005': { status: 'superseded', supersededBy: '2025' },
+};
+
+const foreign = (code: string, name: string, edition: string, amendments: Amendment[] = [], status: Pick<CodeEdition, 'status' | 'supersededBy' | 'newer'> = { status: 'current' }): CodeEdition =>
+  ({ code, name, edition, ...status, amendments, inForce: null });
+
+export const CODE_EDITIONS: readonly CodeEdition[] = [
+  ...REGULATIONS.map((r): CodeEdition => ({
+    code: r.id, name: r.name, edition: r.edition, ...(ARGENTINE_STATUS[`${r.id} ${r.edition}`] ?? { status: 'current' }),
+    amendments: [], inForce: r.inForce,
+  })),
+  foreign('en-1990', 'EN 1990', '2002', [{ kind: 'amendment', id: 'A1:2005' }], { status: 'current', newer: '2023' }),
+  foreign('en-1991-1-1', 'EN 1991-1-1', '2002'),
+  foreign('en-1991-1-3', 'EN 1991-1-3', '2003'),
+  foreign('en-1991-1-4', 'EN 1991-1-4', '2005'),
+  foreign('en-1998-1', 'EN 1998-1', '2004', [], { status: 'current', newer: 'EN 1998-1-1:2024' }),
+  foreign('en-1992-1-1', 'EN 1992-1-1', '2004', [{ kind: 'corrigendum', id: 'AC:2008' }, { kind: 'corrigendum', id: 'AC:2010' }], { status: 'current', newer: '2023' }),
+  foreign('en-1993-1-1', 'EN 1993-1-1', '2005', [], { status: 'current', newer: '2022' }),
+  foreign('bs-en-1990', 'BS EN 1990 + UK NA', 'NA 2004', [{ kind: 'amendment', id: 'NA A1:2009' }]),
+  foreign('bs-en-1991-1-1', 'BS EN 1991-1-1 + UK NA', 'NA 2005'),
+  foreign('bs-en-1991-1-3', 'BS EN 1991-1-3 + UK NA', 'NA 2005'),
+  foreign('bs-en-1991-1-4', 'BS EN 1991-1-4 + UK NA', 'NA 2005'),
+  foreign('bs-en-1992-1-1', 'BS EN 1992-1-1 + UK NA', 'NA 2005', [{ kind: 'amendment', id: 'NA A1:2009' }]),
+  foreign('asce-7', 'ASCE/SEI 7', '2022'),
+  foreign('aci-318', 'ACI 318', '2019', [], { status: 'current', newer: '2025' }),
+  foreign('aisc-360', 'ANSI/AISC 360', '2022'),
+  foreign('ts-498', 'TS 498', '1997', [], { status: 'superseded', supersededBy: '2021' }),
+  foreign('ts-500', 'TS 500', '2000'),
+  foreign('tbdy', 'TBDY', '2018'),
+  foreign('tms-402', 'TMS 402', '2016'),
+  foreign('nds', 'NDS', '2018'),
+];
+
+/** The code and edition each role option and sheet code stands for. */
+export const OPTION_EDITION: Readonly<Record<string, { code: string; edition: string }>> = {
+  'cirsoc101-2025-basis': { code: 'cirsoc-101', edition: '2025' },
+  'cirsoc101-2005-basis': { code: 'cirsoc-101', edition: '2005' },
+  'cirsoc101-2025-loads': { code: 'cirsoc-101', edition: '2025' },
+  'cirsoc101-2005-loads': { code: 'cirsoc-101', edition: '2005' },
+  'cirsoc101-2025-thermal': { code: 'cirsoc-101', edition: '2025' },
+  'cirsoc102-2025': { code: 'cirsoc-102', edition: '2025' },
+  'cirsoc102-2005': { code: 'cirsoc-102', edition: '2005' },
+  'cirsoc104-2005': { code: 'cirsoc-104', edition: '2005' },
+  'inpres103-2018': { code: 'inpres-cirsoc-103-i', edition: '2018' },
+  'cirsoc': { code: 'cirsoc-201', edition: '2025' },
+  'cirsoc-2005': { code: 'cirsoc-201', edition: '2005' },
+  'cirsoc201-2025': { code: 'cirsoc-201', edition: '2025' },
+  'cirsoc301-2018': { code: 'cirsoc-301', edition: '2018' },
+  'en1990': { code: 'en-1990', edition: '2002' },
+  'en1991-1-1': { code: 'en-1991-1-1', edition: '2002' },
+  'en1991-1-3': { code: 'en-1991-1-3', edition: '2003' },
+  'en1991-1-4': { code: 'en-1991-1-4', edition: '2005' },
+  'en1998-1': { code: 'en-1998-1', edition: '2004' },
+  'en1990-uk': { code: 'bs-en-1990', edition: 'NA 2004' },
+  'en1991-1-1-uk': { code: 'bs-en-1991-1-1', edition: 'NA 2005' },
+  'en1991-1-3-uk': { code: 'bs-en-1991-1-3', edition: 'NA 2005' },
+  'en1991-1-4-uk': { code: 'bs-en-1991-1-4', edition: 'NA 2005' },
+  'eurocode': { code: 'en-1992-1-1', edition: '2004' },
+  'en1992-1-1': { code: 'en-1992-1-1', edition: '2004' },
+  'bs-en1992-1-1': { code: 'bs-en-1992-1-1', edition: 'NA 2005' },
+  'eurocode3': { code: 'en-1993-1-1', edition: '2005' },
+  'asce7-22-basis': { code: 'asce-7', edition: '2022' },
+  'asce7-22-loads': { code: 'asce-7', edition: '2022' },
+  'asce7-22-wind': { code: 'asce-7', edition: '2022' },
+  'asce7-22-snow': { code: 'asce-7', edition: '2022' },
+  'asce7-22-seismic': { code: 'asce-7', edition: '2022' },
+  'aci-aisc': { code: 'aci-318', edition: '2019' },
+  'aci318-19': { code: 'aci-318', edition: '2019' },
+  'aisc360-22': { code: 'aisc-360', edition: '2022' },
+  'ts500-2000-basis': { code: 'ts-500', edition: '2000' },
+  'ts500-2000': { code: 'ts-500', edition: '2000' },
+  'ts498-1997-loads': { code: 'ts-498', edition: '1997' },
+  'ts498-1997-wind': { code: 'ts-498', edition: '1997' },
+  'ts498-1997-snow': { code: 'ts-498', edition: '1997' },
+  'tbdy2018': { code: 'tbdy', edition: '2018' },
+  'masonry': { code: 'tms-402', edition: '2016' },
+  'nds': { code: 'nds', edition: '2018' },
+};
+
+const byKey = new Map(CODE_EDITIONS.map((e) => [`${e.code} ${e.edition}`, e]));
+
+export function codeEdition(code: string, edition: string): CodeEdition | undefined {
+  return byKey.get(`${code} ${edition}`);
+}
+
+export function editionOfOption(adapterId: string): CodeEdition | undefined {
+  const ref = OPTION_EDITION[adapterId];
+  return ref ? codeEdition(ref.code, ref.edition) : undefined;
+}
+
+/** The editions of one code, latest first: the order the edition picker offers them in. */
+export function editionsOfCode(code: string): CodeEdition[] {
+  return CODE_EDITIONS.filter((e) => e.code === code).sort((a, b) => (a.status === b.status ? b.edition.localeCompare(a.edition) : a.status === 'current' ? -1 : 1));
+}
