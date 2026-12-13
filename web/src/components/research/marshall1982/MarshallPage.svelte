@@ -58,16 +58,23 @@
   const pct = (v: number) => new Intl.NumberFormat(publicI18n.locale, { style: 'percent', maximumFractionDigits: 0 }).format(v);
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
   const peopleText = (n: number) => fill(t.peopleN, { n: num(Math.round(n), { dp: 0 }) });
-  const series = $derived(DETAILS.map((d) => {
+  const COLOURS: Record<Detail, string> = { asBuilt: 'var(--rs-plot-ref)', original: 'var(--rs-plot-ours)' };
+  const governingCurve = $derived(DETAILS.map((d) => {
     const r = result[d];
     const at = peopleAtCapacity(d, r.dead, r.crowd);
     const i = benchmark.connections.findIndex((c) => c.id === at.id);
-    return { name: t.series[d], color: d === 'asBuilt' ? 'var(--rs-plot-ours)' : 'var(--rs-plot-ref)', dashed: d === 'original', points: [0, MAX_PEOPLE].map((n) => [n, r.dead[i] + (n / 100) * r.crowd[i]]) as [number, number][], id: at.id };
+    return { d, capacity: capacity(d, at.id), points: [0, MAX_PEOPLE].map((n) => [n, r.dead[i] + (n / 100) * r.crowd[i]]) as [number, number][] };
   }));
-  const rules = $derived(DETAILS.flatMap((d, k) => [
-    { y: capacity(d, series[k].id), text: fill(t.ruleCapacity, { detail: t.series[d] }) },
-    { y: codeUltimate(result[d].design), text: fill(t.ruleCode, { detail: t.series[d] }) },
-  ]));
+  const series = $derived([
+    ...governingCurve.map((g) => ({ name: t.series[g.d], color: COLOURS[g.d], points: g.points })),
+    ...governingCurve.map((g) => ({ name: fill(t.ruleCapacity, { detail: t.series[g.d] }), color: 'var(--rs-plot-axis)', points: [[0, g.capacity], [MAX_PEOPLE, g.capacity]] as [number, number][] })),
+  ]);
+  const capacityLabels = $derived(governingCurve.map((g, k) => {
+    const above = g.capacity >= governingCurve[1 - k].capacity;
+    const right = g.d === 'asBuilt';
+    return { x: right ? MAX_PEOPLE : 0, y: g.capacity, text: fill(t.ruleCapacity, { detail: t.series[g.d] }), anchor: right ? 'end' as const : 'start' as const, dy: above ? -6 : 14 };
+  }));
+  const rules = $derived(DETAILS.map((d) => ({ y: codeUltimate(result[d].design), text: fill(t.ruleCode, { detail: t.series[d] }) })));
   const sourceText = $derived(busy ? shared.liveSource : source === 'replay' ? `${shared.replaySource} · ${t.replayNote}` : shared.liveSource);
   const passed = validation.checks.filter((c) => c.passed).length;
   const comparison = published.checks;
@@ -206,7 +213,7 @@
         </table></div>
         <p class="hint" data-testid="ratio">{fill(t.ratioLine, { ratio: num(ratio, { dp: 2 }) })}</p>
         <p class="hint">{fill(t.nightLine, { n: num(benchmark.report.people, { dp: 0 }) })}</p>
-        <LineChart {series} {rules} xLabel={t.chartX} yLabel={t.chartY} height={240} marker={options.scenario === 'crowd' ? options.people : null} />
+        <LineChart {series} {rules} labels={capacityLabels} dataTable xLabel={t.chartX} yLabel={t.chartY} height={260} marker={options.scenario === 'crowd' ? options.people : null} />
         <p class="hint">{t.chartNote}</p>
       </section>
       <section>
