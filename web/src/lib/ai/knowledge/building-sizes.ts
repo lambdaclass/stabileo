@@ -14,7 +14,8 @@ const gaps = (axes: readonly number[]) => axes.slice(1).map((a, i) => a - axes[i
 /**
  * Sizes for a building on a grid from its own geometry: beams from the longest span between axes,
  * slabs from the largest panel, columns from the largest tributary area and the storeys above the
- * foundation. One size per kind, as the grid spec holds them.
+ * foundation, and at least the side a corner column needs at the tallest storey not to be slender.
+ * One size per kind, as the grid spec holds them.
  */
 export function predimensionBuilding(s: Pick<BuildingSpec, 'axesX' | 'axesY' | 'levels'>): BuildingSizes {
   const gx = gaps(s.axesX), gy = gaps(s.axesY);
@@ -30,7 +31,8 @@ export function predimensionBuilding(s: Pick<BuildingSpec, 'axesX' | 'axesY' | '
   let area = 0;
   for (let i = 0; i < s.axesX.length; i++) for (let j = 0; j < s.axesY.length; j++) area = Math.max(area, trib(gx, i) * trib(gy, j));
   const storeys = Math.max(1, s.levels.length - 1);
-  const column = rcColumn(area, storeys);
+  const tallest = Math.max(...s.levels.slice(1).map((l, k) => l.z - s.levels[k]!.z), 0);
+  const column = rcColumn(area, storeys, { clearHeightM: Math.max(0, tallest - beam.value.h), position: s.axesX.length > 1 && s.axesY.length > 1 ? 'corner' : 'edge' });
   return {
     column: { b: column.value, h: column.value }, beam: beam.value, slabThickness: slab.value,
     rules: [...new Set([...beam.rules, ...slab.rules, ...column.rules])],

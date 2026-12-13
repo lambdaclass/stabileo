@@ -9,7 +9,7 @@ describe('predimensioning rules', () => {
       expect(r.sources.length, r.id).toBeGreaterThan(0);
       expect(Object.keys(r.range).length, r.id).toBeGreaterThan(0);
       expect(r.status).toBe('experimental');
-      expect(r.data.every((d) => /^D[AH]-\d{3}$|^HD-\d{3}$|^atlas-v1:/.test(d)), r.id).toBe(true);
+      expect(r.data.every((d) => /^D[AH]-\d{3}$|^HD-\d{3}$|^R[AHC]-\d{3}$|^atlas-v1:/.test(d)), r.id).toBe(true);
     }
     expect(new Set(Object.values(RULES).map((r) => r.id)).size).toBe(Object.keys(RULES).length);
     expect(applies(RULES.rcBeamDepth, { spanM: 6 })).toBe(true);
@@ -54,6 +54,11 @@ describe('predimensioning rules', () => {
     expect(rcColumn(25, 4).value).toBe(0.3);
     expect(rcColumn(25, 4, { corner: true }).value).toBeGreaterThanOrEqual(0.3);
     expect(rcColumn(9, 1).value).toBe(0.2);
+    const tall = rcColumn(9, 1, { clearHeightM: 2.6, position: 'corner' });
+    expect(tall.value).toBe(0.35);
+    expect(tall.rules).toContain('rc.column.simplified');
+    expect(rcColumn(9, 1, { clearHeightM: 2.4 }).value).toBe(0.25);
+    expect(rcColumn(9, 1, { clearHeightM: 2.4, seismic: true }).value).toBe(0.3);
   });
 });
 
@@ -64,7 +69,7 @@ describe('a building on a grid, sized from its geometry', () => {
     expect(s.beam).toEqual({ b: 0.2, h: 0.5 });
     expect(s.slabThickness).toBe(0.13);
     expect(s.column.b).toBe(s.column.h);
-    expect(s.column.b).toBeGreaterThanOrEqual(0.25);
+    expect(s.column.b).toBe(0.35);
     expect(s.rules).toEqual(expect.arrayContaining(['rc.beam.depth', 'rc.slab.thickness', 'rc.column.area']));
   });
 });

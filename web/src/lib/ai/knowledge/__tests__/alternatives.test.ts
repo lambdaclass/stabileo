@@ -25,8 +25,9 @@ describe('knowledge for a brief', () => {
     expect(k.atlas.inDomain).toBe(true);
     expect(k.alternatives.length).toBeGreaterThanOrEqual(2);
     expect(k.alternatives.length).toBeLessThanOrEqual(3);
-    for (const a of k.alternatives) {
-      expect(a.source).toBe('atlas');
+    const fromAtlas = k.alternatives.filter((a) => a.source === 'atlas');
+    expect(fromAtlas.length).toBeGreaterThanOrEqual(1);
+    for (const a of fromAtlas) {
       expect(a.spec.generator).toBe('truss');
       const p = a.spec.params as { kind: string; webPattern: string; depthM: number };
       expect(p.kind).toBe('pratt');
@@ -34,6 +35,22 @@ describe('knowledge for a brief', () => {
       expect(a.spec.profiles.chord).toBe(a.atlas!.profiles.topChord);
       expect(a.spec.profilesGiven).toEqual([]);
     }
+  });
+
+  it('beside the lightest, offers the truss at the depth the books use, and a portal for a short shed', () => {
+    const k = knowledgeFor(truss);
+    const usual = k.alternatives.at(-1)!;
+    expect(usual.source).toBe('rules');
+    expect(usual.label).toMatch(/L\/12, usual depth$/);
+    expect((usual.spec.params as { depthM: number }).depthM).toBe(1);
+    expect(usual.rules).toEqual(expect.arrayContaining(['steel.truss.flat.depth', 'steel.truss.cost.depth']));
+    expect(usual.spec.tubeJoints).toBe('perimeter');
+    const shed = knowledgeFor(parseBrief({ kind: 'shed', span_m: 14, length_m: 36, spacing_m: 6, live_load: 0.5, dead_load: 0.35 }));
+    expect(shed.atlas.inDomain).toBe(true);
+    expect(shed.alternatives[0]!.source).toBe('atlas');
+    expect(shed.alternatives.find((a) => a.label === 'Solid-web portal')!.rules).toContain('steel.shed.portal.or.truss');
+    const wide = knowledgeFor(parseBrief({ kind: 'shed', span_m: 24, length_m: 36, spacing_m: 6, live_load: 0.5, dead_load: 0.35 }));
+    expect(wide.alternatives.map((a) => a.label)).not.toContain('Solid-web portal');
   });
 
   it('outside it (a shed with wind and earthquake, or a span it does not cover), builds options from the rules and says why', () => {

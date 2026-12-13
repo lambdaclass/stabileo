@@ -36,6 +36,7 @@
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
   import { draftFindings, type DraftFinding } from '../lib/ai/draft-check';
+  import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
   import { aiProvenance } from '../lib/ai/ai-provenance';
   import { assistantBrief } from '../lib/ai/handoff';
   import { concreteId } from '../lib/pro/ai-building/draft';
@@ -217,7 +218,7 @@
   }
 
   function pushDraftMessage(m: ChatMessage, meta: BuildModelResponse['meta'] | undefined, balanceBefore: number | null) {
-    chatMessages.push({ ...m, findings: draftFindings(), turn: conversationHistory.length - 1, call: toolCallOf(m.rawAiResponse) });
+    chatMessages.push({ ...m, findings: [...draftFindings(), ...designDraftFindings(m.building)], turn: conversationHistory.length - 1, call: toolCallOf(m.rawAiResponse) });
     pendingIndex = chatMessages.length - 1;
     if (meta) void noteTrust(chatMessages[pendingIndex]!, meta, balanceBefore);
   }
@@ -342,7 +343,7 @@
     }
     msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', material, inPro) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
       .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
-    msg.findings = draftFindings();
+    msg.findings = [...draftFindings(), ...designDraftFindings(generated ? undefined : spec as AnyBuildingSpec)];
     const entry = msg.turn === undefined ? undefined : conversationHistory[msg.turn];
     if (entry && msg.call) conversationHistory[msg.turn!] = { ...entry, content: draftTurn(msg.text, withHandEdits($state.snapshot(msg.call) as ToolCall, spec as AnyBuildingSpec, msg.edited), msg.edited) };
     chatMessages.push({ role: 'system', tone: 'info', text: t('ai.draft.updated') });

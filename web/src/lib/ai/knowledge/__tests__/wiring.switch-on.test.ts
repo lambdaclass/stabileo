@@ -45,9 +45,35 @@ describe('create_building with predimension', () => {
 
   it('sizes columns, beams and slabs from the spans and storeys when asked, and keeps the fixed sizes otherwise', () => {
     const sized = outcomeFromToolCall('create_building', input({ predimension: true }), undefined, true);
-    expect(sized?.kind === 'building' && 'axesX' in sized.spec && { column: sized.spec.column, beam: sized.spec.beam, slab: sized.spec.slabThickness }).toEqual({ column: { b: 0.2, h: 0.2 }, beam: { b: 0.2, h: 0.5 }, slab: 0.13 });
+    expect(sized?.kind === 'building' && 'axesX' in sized.spec && { column: sized.spec.column, beam: sized.spec.beam, slab: sized.spec.slabThickness }).toEqual({ column: { b: 0.35, h: 0.35 }, beam: { b: 0.2, h: 0.5 }, slab: 0.13 });
     const plain = outcomeFromToolCall('create_building', input(), undefined, true);
     expect(plain?.kind === 'building' && 'axesX' in plain.spec && plain.spec.beam).toEqual({ b: 0.2, h: 0.4 });
     expect((toolDefinitions('3d', false, true).find((t) => t.name === 'create_building')!.input_schema.properties as Record<string, unknown>).predimension).toBeTruthy();
+  });
+});
+
+describe('the design review of a building draft, behind aiKnowledge', () => {
+  it('words the review for the person, and leaves out a building on a plan', async () => {
+    const { designDraftFindings } = await import('../design-findings');
+    const { parseBuildingSpec } = await import('../../../pro/ai-building/spec');
+    const spec = parseBuildingSpec({
+      axes_x: [0, 6, 12], axes_y: [0, 5], column_section: { b: 0.2, h: 0.2 },
+      levels: [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3, columns: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], beams: [{ from: [0, 0], to: [2, 0] }, { from: [0, 1], to: [2, 1] }, { from: [0, 0], to: [0, 1] }, { from: [1, 0], to: [1, 1] }, { from: [2, 0], to: [2, 1] }], slabs: [[0, 0], [1, 0]] }],
+    });
+    const f = designDraftFindings(spec);
+    expect(f.map((x) => x.severity)).toEqual(['warning', 'warning', 'warning']);
+    expect(f.map((x) => x.text)).toEqual([
+      '6 columns of 0.2 m are below the side that spares a slenderness check (clear height/10 inside, /9 on an edge, /8 at a corner): 0.35 m is advisable (experimental).',
+      'Beams 0.4 m deep for spans of 6 m: under partitions they need at least 0.45 m (experimental).',
+      'A 0.12 m slab for a 6 × 5 m panel: it needs about 0.13 m (experimental).',
+    ]);
+    expect(designDraftFindings({ ...spec, kind: 'plan' } as never)).toEqual([]);
+    expect(designDraftFindings(undefined)).toEqual([]);
+  });
+
+  it('gives the AI the library\'s design guidance in PRO', async () => {
+    const { buildSystemPrompt } = await import('../../capabilities/build-model');
+    expect(buildSystemPrompt('es', 'pro', undefined, undefined, undefined, true)).toContain('Concrete columns 6 to 10 m apart');
+    expect(buildSystemPrompt('es', '3d', undefined, undefined, undefined, false)).not.toContain('Concrete columns 6 to 10 m apart');
   });
 });
