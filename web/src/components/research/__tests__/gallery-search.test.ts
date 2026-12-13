@@ -79,7 +79,7 @@ describe('the gallery search bar', () => {
   });
 });
 
-describe('the failure case studies area', () => {
+describe('the case studies area', () => {
   const original = publicI18n.locale;
   afterEach(() => setLocale(original));
 

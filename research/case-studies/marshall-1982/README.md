@@ -1,6 +1,6 @@
 # Marshall et al. (1982): the Kansas City Hyatt Regency walkways — first version
 
-Route: `/research/case-studies/marshall-1982`. Catalogue area: `case-studies` (failure case studies).
+Route: `/research/case-studies/marshall-1982`. Catalogue area: `case-studies` (case studies of real structures).
 Research, not a design tool. The production linear 3D solver (`solve_3d`), no research solver and
 no change to the engine.
 
