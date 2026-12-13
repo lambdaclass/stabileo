@@ -3855,6 +3855,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "marshall-1982",
+      "files": [
+        "engine/tests/benchmarks/marshall_1982.json",
+        "engine/tests/benchmarks/marshall_1982.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Force at the most loaded fourth floor box beam-hanger rod connection of the Hyatt Regency walkways, as built, under nominal dead load and design live load",
+          "unit": "kN",
+          "references": [
+            {
+              "source": "Hand statics of the walkway hangers (research/case-studies/marshall-1982/reference.py): simply supported spans, each box beam a simple beam on its rods",
+              "location": "research/case-studies/marshall-1982/reference-results/hand-statics.json /deadNominal/asBuilt/10UE + /liveDesign/asBuilt/10UE",
+              "value": 180.931414201,
+              "unit": "kN"
+            },
+            {
+              "source": "Marshall, Pfrang, Leyendecker, Woodward (1982), NBS Building Science Series 143, DOI 10.6028/nbs.bss.143, Section 9.3.1: 40.7 kips",
+              "location": "research/case-studies/marshall-1982/reference-results/report-data.json /codeKip/designFourthAsBuilt",
+              "value": 181.042619741,
+              "unit": "kN"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.001,
+            "justification": "The engine's frame is slightly indeterminate (rod bending and stringer torsion at the box beams), which hand statics leave out; observed 8.8e-5 over twelve connections, two details and five load cases. The report prints 40.7 kips to 0.1 kip.",
+            "evidence": "research/case-studies/marshall-1982/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/marshall_1982.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*worst_hand,\\s*(1e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py computes the hanger forces by hand statics in Python with no engine code, from the report data the model is generated from; the report's value is NBS's own analysis."
+        }
+      ]
     }
   ]
 }
