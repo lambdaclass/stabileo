@@ -68,7 +68,7 @@
 
   const kn = (perKPa: number, dp = 0) => qty(perKPa * p, 'kN/m', { dp });
   const pct = (v: number, dp = 0) => `${num(100 * v, { dp })} %`;
-  const signed = (v: number) => `${v > 0 ? '+' : ''}${num(100 * v, { dp: 0 })} %`;
+  const signed = (v: number) => `${v > 0 ? '+' : ''}${num(100 * v, { dp: 0 })}`;
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
   const deg = (d: number) => `${d > 0 ? '+' : ''}${num(d)}°`;
 

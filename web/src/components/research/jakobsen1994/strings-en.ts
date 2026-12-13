@@ -84,7 +84,7 @@ export const en = {
   seriesEnd: 'Wall-end shear (statics)',
   chartNote: 'Native runs of every mesh at the chosen skew. Unskewed, the readings sit on the exact line and approach 1 as the column narrows; skewed, they leave it.',
   exportTitle: 'Open in Stabileo',
-  exportNote: 'The mesh shown, as shell plates in Professional: stiff springs hold the out-of-plane displacement and rotations, the symmetry lines are linear constraints, and the pressure of the head is applied as nodal forces.',
+  exportNote: 'The mesh shown, as shell plates in PRO: stiff springs hold the out-of-plane displacement and rotations, the symmetry lines are linear constraints, and the pressure of the head is applied as nodal forces.',
   open: 'Open in Stabileo',
   exportFailed: 'The model could not be opened in the editor.',
   modelName: 'Sleipner A tricell (NAFEMS NBC06)',
