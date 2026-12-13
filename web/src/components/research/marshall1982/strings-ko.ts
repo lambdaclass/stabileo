@@ -4,7 +4,7 @@ import type { Strings } from './strings-en';
 export const ko: Strings = {
   title: marshallCard.ko.title,
   lead: marshallCard.ko.hook,
-  citation: '모델 출처:',
+  citation: '”, 모델 출처:',
   referenceLabel: '손 계산 정역학(Python)',
   publishedLabel: '조사 보고서',
   eventTitle: '무슨 일이 있었나',

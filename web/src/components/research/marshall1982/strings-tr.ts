@@ -4,7 +4,7 @@ import type { Strings } from './strings-en';
 export const tr: Strings = {
   title: marshallCard.tr.title,
   lead: marshallCard.tr.hook,
-  citation: 'şu kaynaktan kurulan model:',
+  citation: '”, şu kaynaktan kurulan model:',
   referenceLabel: 'Elle statik hesap (Python)',
   publishedLabel: 'Soruşturma raporu',
   eventTitle: 'Ne oldu',

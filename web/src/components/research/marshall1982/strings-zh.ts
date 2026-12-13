@@ -4,7 +4,7 @@ import type { Strings } from './strings-en';
 export const zh: Strings = {
   title: marshallCard.zh.title,
   lead: marshallCard.zh.hook,
-  citation: '模型依据',
+  citation: '」，模型依据：',
   referenceLabel: '手算静力（Python）',
   publishedLabel: '调查报告',
   eventTitle: '事故经过',

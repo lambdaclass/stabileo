@@ -4,7 +4,7 @@ import type { Strings } from './strings-en';
 export const id: Strings = {
   title: marshallCard.id.title,
   lead: marshallCard.id.hook,
-  citation: 'model disusun dari',
+  citation: '”, model yang disusun dari',
   referenceLabel: 'Statika manual (Python)',
   publishedLabel: 'Laporan investigasi',
   eventTitle: 'Apa yang terjadi',

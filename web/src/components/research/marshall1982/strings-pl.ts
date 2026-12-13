@@ -4,7 +4,7 @@ import type { Strings } from './strings-en';
 export const pl: Strings = {
   title: marshallCard.pl.title,
   lead: marshallCard.pl.hook,
-  citation: 'model zbudowany na podstawie',
+  citation: '”, model zbudowany na podstawie',
   referenceLabel: 'Statyka liczona ręcznie (Python)',
   publishedLabel: 'Raport z dochodzenia',
   eventTitle: 'Co się stało',

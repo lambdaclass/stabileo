@@ -3,7 +3,7 @@ import { marshallCard } from './card';
 export const en = {
   title: marshallCard.en.title,
   lead: marshallCard.en.hook,
-  citation: 'model built from',
+  citation: '”, a model built from',
   referenceLabel: 'Hand statics (Python)',
   publishedLabel: 'The investigation report',
   eventTitle: 'What happened',

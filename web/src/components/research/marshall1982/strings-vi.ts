@@ -4,7 +4,7 @@ import type { Strings } from './strings-en';
 export const vi: Strings = {
   title: marshallCard.vi.title,
   lead: marshallCard.vi.hook,
-  citation: 'mô hình dựng từ',
+  citation: '”, mô hình dựng từ',
   referenceLabel: 'Tính tĩnh học bằng tay (Python)',
   publishedLabel: 'Báo cáo điều tra',
   eventTitle: 'Chuyện gì đã xảy ra',

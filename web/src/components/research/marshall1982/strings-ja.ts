@@ -4,7 +4,7 @@ import type { Strings } from './strings-en';
 export const ja: Strings = {
   title: marshallCard.ja.title,
   lead: marshallCard.ja.hook,
-  citation: 'モデルの出典：',
+  citation: '」、モデルの出典：',
   referenceLabel: '手計算による静力学（Python）',
   publishedLabel: '調査報告書',
   eventTitle: '何が起きたか',

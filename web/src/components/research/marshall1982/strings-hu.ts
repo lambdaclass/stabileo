@@ -4,7 +4,7 @@ import type { Strings } from './strings-en';
 export const hu: Strings = {
   title: marshallCard.hu.title,
   lead: marshallCard.hu.hook,
-  citation: 'a modell forrása:',
+  citation: '”, a modell forrása:',
   referenceLabel: 'Kézi statika (Python)',
   publishedLabel: 'A vizsgálati jelentés',
   eventTitle: 'Mi történt',
