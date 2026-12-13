@@ -199,6 +199,12 @@ export const EXPERIMENTS: Experiment[] = [
     code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/park-2019',
   },
   {
+    paperId: 'jakobsen-1994', path: '/research/case-studies/jakobsen-1994',
+    name: 'Sleipner A: the shear the coarse mesh missed', hook: 'A tricell wall failed in shear at its end; the elements next to the joint read half that shear on the coarse mesh.',
+    thumbnail: 'research-thumbs/jakobsen-1994.svg', thumbnailAlt: 'A sixth of a Sleipner A tricell in triangles, coloured by shear stress, from our run', thumbnailQuery: '',
+    code: 'https://github.com/lambdaclass/stabileo/tree/main/research/case-studies/jakobsen-1994',
+  },
+  {
     paperId: 'turner-1956', path: '/research/benchmarks/turner-1956',
     name: 'The first finite element', hook: 'Constant-strain triangles converge on a cantilever.',
     thumbnail: 'research-thumbs/turner-1956.svg', thumbnailAlt: 'Cantilever meshed with triangles and coloured by von Mises stress from our run', thumbnailQuery: '',

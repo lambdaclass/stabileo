@@ -40,6 +40,7 @@ const PUBLISHED: Record<string, readonly string[]> = {
   '/research/case-studies/marshall-1982': ALL,
   '/research/case-studies/burland-2003': ALL,
   '/research/case-studies/park-2019': ALL,
+  '/research/case-studies/jakobsen-1994': ALL,
   '/research/benchmarks/dadeppo-arch-1975': ALL,
   '/research/benchmarks/der-kiureghian-1981': SPECTRA,
   '/research/benchmarks/smeby-der-kiureghian-1985': SPECTRA,
