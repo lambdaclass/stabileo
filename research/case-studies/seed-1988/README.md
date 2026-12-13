@@ -31,8 +31,8 @@ What the page takes from the report, all in `reference-results/paper-data.json` 
 - the soil columns: depth to the hard layer and clay velocity set from each site's natural period
   (SCT 38 m and 75 m/s, CAF 45 m and 64 m/s, CAO 56 m and 60 m/s, unit weight 1.2 t/m³, p. 49) and
   the layers of Fig. 4-1; the clay's modulus and damping against strain (Fig. 5-1, p. 36);
-- the average recorded spectra (5 % damping, mean of the two horizontal components) of UNAM, SCT,
-  CAF and CAO, Figs. 6-1 to 6-4;
+- the average recorded spectra (5 % damping, mean of the recorded horizontal components: two per
+  station, six for the three UNAM stations, Fig. 3-3) of UNAM, SCT, CAF and CAO, Figs. 6-1 to 6-4;
 - the report's own analyses and their verdicts (SHAKE, Figs. 7-2 to 7-4, Table 8-1, Fig. 8-21),
   cited in the text, not recomputed.
 
@@ -137,7 +137,7 @@ Linear throughout. The soil column has a rigid base (no radiation into the hard 
 small-strain moduli; the report's analyses are equivalent-linear with an elastic base. The page
 compares the steady harmonic amplification of the column with the ratio of two recorded spectra
 only by where they peak: they are different quantities. The spectra are the report's averages of
-two components, read from its figures. The frames are generic, fixed at the ground, without
+the recorded components, read from its figures. The frames are generic, fixed at the ground, without
 foundation, soil-structure interaction, infill or yielding; their elastic demands on the SCT
 spectrum (V/W above 0.5) are far above what such buildings could carry, and the real buildings
 cracked and yielded, which lengthens their periods. Nothing here models the failure of a building.
