@@ -89,8 +89,8 @@ The test solves every mesh at every skew (78 runs) and estimates each.
 | The basic mesh as MITC4 shells is refused (SH-MITC4-DISTORTION) | 0 | the production guard of issue #798 |
 | Axial force and moment, change from 16 to 32 elements per edge | 1 % | convergence of the nodal-force resultants; observed 0.6 % |
 
-The constraint forces of a `linearMPC` come back as one value per constraint, on the first term's
-DOF; the test scales it by the constraint's normal to get the force vector. The engine's own
+The constraint forces of a `linearMPC` come back as one value per constraint, on the DOF the engine
+eliminates (here the term with the larger coefficient); the test scales it by the constraint's normal to get the force vector. The engine's own
 `equilibrium` summary leaves those forces out and reports `equilibriumOk: false` for this model.
 
 Observations (not checks): the basic mesh reads 50.0 % of the wall-end shear and 32 elements per edge
