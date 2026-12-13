@@ -4239,7 +4239,7 @@
           ],
           "tolerance": {
             "relative": 1e-07,
-            "justification": "Same modes to round-off, the same interpolation and combination rule; observed 1.3e-11 for the base shear and 2.5e-11 for the roof.",
+            "justification": "Same modes to round-off, the same interpolation and combination rule; observed 1.8e-11 for the base shear and 2.5e-11 for the roof.",
             "evidence": "research/case-studies/seed-1988/VALIDATION.json"
           },
           "test_tolerances": [

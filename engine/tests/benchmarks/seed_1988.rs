@@ -242,7 +242,7 @@ fn seed_1988_site_and_building_periods() {
         amp_peak = amp_peak.max(rel(peak, f(&r["resonance"])));
     }
     check("amplification", "uniform SCT, CAF and CAO columns under a harmonic base acceleration, Rayleigh damping 3 % at the first two modes, 97 periods from 0.2 to 5 s: largest |engine - complex tridiagonal solve| / reference", amp, 1e-6);
-    check("amplification-resonance", "the same columns at their first period: |engine - continuous layer with 3 % hysteretic damping, |1 / cos(w H / v*)|| / reference (the chain's Rayleigh damping is 3 % at the first mode; the chain is 1e-4 off in period)", amp_peak, 5e-4);
+    check("amplification-resonance", "the same columns at their first period: |engine - continuous layer with 3 % hysteretic damping, |1 / cos(w H / v*)|| / reference (the chain's Rayleigh damping is 3 % at the first mode; the chain is within 7e-5 of the continuous period at these sites)", amp_peak, 5e-4);
 
     let (mut modes_err, mut shear_err, mut roof_err, mut mass_err): (f64, f64, f64, f64) = (0.0, 0.0, 0.0, 0.0);
     for r in reference["frames"].as_array().unwrap() {

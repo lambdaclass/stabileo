@@ -30,7 +30,7 @@
     },
     {
       "id": "amplification-resonance",
-      "metric": "the same columns at their first period: |engine - continuous layer with 3 % hysteretic damping, |1 / cos(w H / v*)|| / reference (the chain's Rayleigh damping is 3 % at the first mode; the chain is 1e-4 off in period)",
+      "metric": "the same columns at their first period: |engine - continuous layer with 3 % hysteretic damping, |1 / cos(w H / v*)|| / reference (the chain's Rayleigh damping is 3 % at the first mode; the chain is within 7e-5 of the continuous period at these sites)",
       "observed": 0.000047805345,
       "passed": true,
       "tolerance": 0.0005

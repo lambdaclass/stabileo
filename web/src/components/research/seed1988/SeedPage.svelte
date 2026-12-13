@@ -41,6 +41,7 @@
   let debounce: ReturnType<typeof setTimeout> | undefined;
   let request = 0;
   let sweepRequest = 0;
+  let sweepTarget: boolean | null = null;
   const playback = new Playback(380, 1800);
 
   const replaying = $derived(source === 'replay' && playback.auto && playback.playing);
@@ -121,7 +122,7 @@
   const passed = validation.checks.filter((c) => c.passed).length;
   const comparison = published.checks;
 
-  async function recompute() {
+  async function recompute(fresh = false) {
     playback.interact();
     clearTimeout(debounce);
     const id = ++request;
@@ -140,7 +141,13 @@
       soil = s;
       layered = lay;
       source = 'live';
-      if (!sweep.live || sweep.cracked !== p.cracked) void resweep(w, p.cracked);
+      if (!fresh && sweep.cracked === p.cracked) {
+        if (sweeping) {
+          sweepRequest++;
+          sweeping = false;
+          sweepTarget = null;
+        }
+      } else if (fresh || !sweeping || sweepTarget !== p.cracked) void resweep(w, p.cracked);
     } catch {
       if (id === request) failed = true;
     } finally {
@@ -151,13 +158,17 @@
   async function resweep(w: Awaited<ReturnType<typeof wasm>>, cracked: boolean) {
     const id = ++sweepRequest;
     sweeping = true;
+    sweepTarget = cracked;
     try {
       const rows = await sweepWith(w, cracked, () => id !== sweepRequest);
       if (rows && id === sweepRequest) sweep = { cracked, rows, live: true };
     } catch {
       if (id === sweepRequest) failed = true;
     } finally {
-      if (id === sweepRequest) sweeping = false;
+      if (id === sweepRequest) {
+        sweeping = false;
+        sweepTarget = null;
+      }
     }
   }
 
@@ -197,6 +208,7 @@
     clearTimeout(debounce);
     busy = false;
     sweeping = false;
+    sweepTarget = null;
     failed = false;
     exportFailed = false;
     params = defaults();
@@ -246,7 +258,7 @@
     playback.setCount(REPLAY_STOREYS.length);
     playback.startAutoplay({ reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, narrow: matchMedia('(max-width: 600px)').matches });
     const observer = new IntersectionObserver(([entry]) => playback.setVisible(entry.isIntersecting));
-    observer.observe(host);
+    if (host) observer.observe(host);
     return () => { request++; sweepRequest++; clearTimeout(debounce); observer.disconnect(); playback.dispose(); phone.removeEventListener('change', onPhone); };
   });
 </script>
@@ -296,7 +308,7 @@
           <input type="range" min={VELOCITIES[0]} max={VELOCITIES[1]} step="1" value={replaying ? benchmark.soil.sites.sct.vs : params.vs} disabled={!isLake(site)} oninput={(e) => { params.vs = Number(e.currentTarget.value); changed(120); }} /></label>
         <p class="hint">{isLake(site) ? fill(preset === site || replaying ? t.presetHint : t.customHint, { site: t.siteNames[site] }) : t.hillHint}</p>
         <div class="row">
-          <button class="primary" onclick={recompute} disabled={busy}>{shared.benchmark.recompute}</button>
+          <button class="primary" onclick={() => recompute(true)} disabled={busy}>{shared.benchmark.recompute}</button>
           <button onclick={restart}>{t.restart}</button>
         </div>
         {#if failed}<p role="alert" class="alert">{t.failed}</p>{/if}

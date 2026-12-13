@@ -85,7 +85,7 @@ frame data and the defaults; the Rust test (`engine/tests/benchmarks/seed_1988.r
 | `amplification` | the chain's harmonic response with the same Rayleigh damping, complex tridiagonal solve, 97 periods, SCT, CAF, CAO | 1e-6 relative | 1e-8 |
 | `amplification-resonance` | the continuous layer with 3 % hysteretic damping, \|1/cos(ωH/v*)\|, at the first period | 5e-4 relative | 4.8e-5 |
 | `frame-periods` | the frames assembled in Python, condensed to the floor masses, Jacobi eigenvalues; 3, 6, 9, 12, 16, 20, 25 storeys, both sections, 12 modes | 1e-8 relative | 1.8e-11 |
-| `frame-base-shear` | CQC base shear on the four spectra, same frames | 1e-7 relative | 1.3e-11 |
+| `frame-base-shear` | CQC base shear on the four spectra, same frames | 1e-7 relative | 1.8e-11 |
 | `frame-roof` | CQC roof displacement (corner joint), same frames and spectra | 1e-7 relative | 2.5e-11 |
 
 Tolerances: the chain against itself is round-off; the chain against the continuous shear beam
