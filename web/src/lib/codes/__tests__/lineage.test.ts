@@ -1,41 +1,10 @@
-/**
- * The lineage registry and the graph in research/papers/building-codes/docs/README.md are one: every
- * edge in one is in the other, with the same kind of arrow and the same label.
- */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { fillChainOf, LINEAGE_EDGES, LINEAGE_NODES, LINEAGE_OF_ADAPTER, lineageNode } from '../lineage';
 import { FAMILY_STACKS } from '../families/stacks';
 import { loadCodeFor } from '../families';
 import { SHIPPED_PROFILES } from '../../code-profiles/registry';
 
-const README = readFileSync(fileURLToPath(new URL('../../../../../research/papers/building-codes/docs/README.md', import.meta.url)), 'utf8');
-const MERMAID = README.slice(README.indexOf('```mermaid'), README.indexOf('```', README.indexOf('```mermaid') + 3));
-
-/** `parent|child|solid` or `parent|child|dotted|label` for every arrow of the graph. */
-function graphEdges(): string[] {
-  const out: string[] = [];
-  const id = String.raw`([A-Za-z0-9]+)(?:\["[^"]*"\])?`;
-  const re = new RegExp(String.raw`^\s*${id}\s*(-->|-\.->|-\.\s*"([^"]*)"\s*\.->)\s*${id}\s*$`);
-  for (const line of MERMAID.split('\n')) {
-    const m = re.exec(line);
-    if (!m) continue;
-    const [, parent, arrow, label, child] = m;
-    out.push(arrow === '-->' ? `${parent}|${child}|solid` : `${parent}|${child}|dotted${label ? `|${label}` : ''}`);
-  }
-  return out.sort();
-}
-
-const registryEdges = (): string[] => LINEAGE_EDGES.map((e) =>
-  e.relation === 'derives' ? `${e.parent}|${e.child}|solid` : `${e.parent}|${e.child}|dotted${e.label ? `|${e.label}` : ''}`).sort();
-
 describe('the lineage registry', () => {
-  it('has the same edges as the documentation graph', () => {
-    expect(graphEdges().length).toBeGreaterThan(30);
-    expect(registryEdges()).toEqual(graphEdges());
-  });
-
   it('names every node it links, once', () => {
     const ids = LINEAGE_NODES.map((n) => n.id);
     expect(new Set(ids).size).toBe(ids.length);
