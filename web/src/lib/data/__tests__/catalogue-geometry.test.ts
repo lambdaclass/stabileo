@@ -2,43 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { isGeometryBacked, resolveCanonicalSection } from '../../section/canonical';
 import { ALL_PROFILES, type SteelProfile } from '../steel-profiles';
 import { FAMILY_CLASSIFICATION } from '../section-catalog';
+import { BASE_TOLERANCE as BASE, FAMILY_ALLOWANCE, NOMINAL_CEILING, PRINTED_AS_IS, printedPrecision, profileVerification, type CatalogueKey as Key } from '../catalogue-verification';
 
-type Key = 'a' | 'iy' | 'iz';
 const KEYS: readonly Key[] = ['a', 'iy', 'iz'];
-
-function printedPrecision(v: number): number {
-  const text = String(v);
-  if (text.includes('.')) return (0.5 * 10 ** -text.split('.')[1]!.length) / Math.abs(v);
-  let n = Math.round(Math.abs(v)), zeros = 0;
-  while (n > 0 && n % 10 === 0) { n /= 10; zeros++; }
-  return (0.5 * 10 ** zeros) / Math.abs(v);
-}
-
-const BASE = 0.01;
-
-const FAMILY_ALLOWANCE: Partial<Record<SteelProfile['family'], Partial<Record<Key, number>>>> = {
-  // IS 808:1989 computes its angles for a toe it leaves "reasonably square" (is-sections.ts).
-  ISA: { a: 0.03, iy: 0.043, iz: 0.043 },
-  // IRAM-IAS U 500-558 prints areas to three figures on 1–3 cm² legs, and its radii sit in merged cells (iram-angles.ts).
-  L: { a: 0.021 },
-  // IRAM-IAS U 500-561 likewise; the inertias were integrated with a toe the table does not give (iram-tees.ts).
-  T: { a: 0.019, iy: 0.019, iz: 0.019 },
-};
-
-const PRINTED_AS_IS: Readonly<Record<string, Partial<Record<Key, number>>>> = {
-  // GB/T 706: the b and c I-beams' weak-axis inertia steps by a constant (gb-sections.ts).
-  I25b: { iz: 0.04 }, I28b: { iz: 0.042 }, I32b: { iz: 0.038 }, I32c: { iz: 0.065 },
-  I56b: { iz: 0.046 }, I56c: { iz: 0.05 }, I63b: { iz: 0.024 }, I63c: { iz: 0.042 },
-  // GB/T 706: [25b and [25c strong axis, [28c and [32c weak axis (gb-sections.ts).
-  '[25b': { iy: 0.027 }, '[25c': { iy: 0.053 }, '[28c': { iz: 0.016 }, '[32c': { iz: 0.026 },
-  // IS 808, 1989 and 2021 alike (is-sections.ts).
-  'ISLB 250': { iz: 0.035 }, 'ISLB 275': { iz: 0.034 }, 'ISLB 300': { iz: 0.035 }, 'ISLB 325': { iz: 0.037 },
-  'ISLB 350': { iz: 0.02 }, 'ISSC 250': { iz: 0.017 },
-};
-
-const NOMINAL_CEILING: Partial<Record<SteelProfile['family'], number>> = {
-  W: 0.056, C: 0.048, AISCPIPE: 0.035, AISCHP: 0.03, M: 0.022, AISCWT: 0.017, AISCW: 0.015, HP: 0.014,
-};
 
 interface Measured { profile: SteelProfile; dev: Record<Key, number> }
 
@@ -92,6 +58,13 @@ describe('the catalogue against its own geometry', () => {
       for (const k of KEYS) if (Math.abs(dev[k]) > ceiling) off.push(`${p.name} ${k} ${(dev[k] * 100).toFixed(2)} %`);
     }
     expect([...new Set(off)]).toEqual([]);
+  });
+
+  it('rates a profile verified only where its outline is checked here and agrees', () => {
+    expect(profileVerification({ family: 'IPE', name: 'IPE 300' })).toBe('verified');
+    expect(profileVerification({ family: 'GBI', name: 'I32c' })).toBe('partial');
+    expect(profileVerification({ family: 'AISCW', name: 'AISC W36x135' })).toBe('partial');
+    expect(profileVerification({ family: 'AISCL', name: 'AISC L4x4x1/2' })).toBe('toVerify');
   });
 
   it('reads the precision a table prints', () => {
