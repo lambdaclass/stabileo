@@ -4015,6 +4015,77 @@
           "independence_note": "reference.py evaluates the column statics in Python with no engine code, from the transcribed NAFEMS geometry the model is generated from; NAFEMS's value comes from their own four-node element in another program."
         }
       ]
+    },
+    {
+      "id": "billah-1991",
+      "files": [
+        "engine/tests/benchmarks/billah_1991.json",
+        "engine/tests/benchmarks/billah_1991.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Frequency of the one-node antisymmetric torsional (1-NT) and vertical (1-NV) modes of the 1940 Tacoma Narrows Bridge main span with its tower tops and deck held along the bridge, by inverse iteration whose every stiffness solve is a 3D P-Delta solve about the dead-load state (cables and hangers prestrained, midspan ties)",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Plane beam-column chain of one cable and its girder under the dead-load tension, with hangers, girder and midspan ties, solved by subspace iteration in standard-library Python (research/case-studies/billah-1991/reference.py): 1-NT 0.290516 Hz, 1-NV 0.224166 Hz",
+              "location": "research/case-studies/billah-1991/reference-results/reference.json /chain/torsionAntisymmetric/0/hz",
+              "value": 0.290515559,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.005,
+            "justification": "Both models carry the same stations, sections, masses and dead-load tension; they differ in what the plane chain leaves out: the girders continue over the towers into the side spans in the engine and stop at the towers in the chain, the engine's girders and towers carry 0.14 % of the dead load (so its cable tension is that much lower), and the engine's deck bends in plan and its floor beams bend. Each moves the frequencies by a few parts in ten thousand; 0.5 % bounds their sum. Observed 1.4e-3.",
+            "evidence": "research/case-studies/billah-1991/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/billah_1991.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*round\\(verification,\\s*9\\),\\s*(5e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py builds and solves its own plane model in Python with no engine code, from the same case file's stations, sections and masses; the engine solves the whole 3D bridge.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "No published frequency exists for this verification configuration (tower tops and deck held); the bridge's own frequencies are compared with the paper's Fig. 3 and with the observed 0.20-0.23 Hz in published_comparison.json, within the published-data tolerances stated there.",
+            "issue": 1481,
+            "reviewed": "Added with this page; the published comparison is in research/case-studies/billah-1991/reference-results/published_comparison.json"
+          }
+        },
+        {
+          "quantity": "Frequency of the vertical one-node antisymmetric mode (1-NV) of the 1940 Tacoma Narrows Bridge as modelled (towers and side spans free, midspan ties), P-Delta inverse iteration",
+          "unit": "1",
+          "references": [
+            {
+              "source": "Taut string plus girder with the cable tension unchanged, f = sqrt((2 H k^2 + EI k^4) / m) / 2 pi with k = 2 pi / L (research/case-studies/billah-1991/reference.py)",
+              "location": "research/case-studies/billah-1991/reference-results/reference.json /string/vertical1NV",
+              "value": 0.132354908,
+              "unit": "Hz"
+            },
+            {
+              "source": "Billah and Scanlan (1991), Resonance, Tacoma Narrows bridge failure, and undergraduate physics textbooks, Am. J. Phys. 59(2), DOI 10.1119/1.16590, Fig. 3: 1-NV at N = 0.90 Hz on the 1:50 model, 0.90 / sqrt 50 Hz on the bridge",
+              "location": "research/case-studies/billah-1991/reference-results/paper-data.json /paper/figure3ModelFrequenciesHz",
+              "value": 0.127279,
+              "unit": "Hz"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.005,
+            "justification": "Against the taut string: an antisymmetric mode leaves the cable tension unchanged to first order, so the string plus girder holds except for what the midspan ties and the hangers add (the deck's surge and the hangers' sway), a few parts in ten thousand; 0.5 % bounds it. Observed 6.4e-4. The 1:50 model of Fig. 3 is compared within 5 % in published_comparison.json: the two published masses of the bridge (8498 kg/m from the paper, 9160 kg/m from Song et al. 2022) differ by 7.8 %, which alone moves every frequency by 3.7 %.",
+            "evidence": "research/case-studies/billah-1991/VALIDATION.json"
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/billah_1991.rs",
+              "pattern": "check\\(\"\",\\s*\"\",\\s*round\\(\\(\\(one_nv\\.hz - string_1nv\\) / string_1nv\\)\\.abs\\(\\),\\s*9\\),\\s*(5e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py evaluates the closed form in Python with no engine code; the paper's value is Farquharson's wind-tunnel model, scaled as the paper scales 1-NT."
+        }
+      ]
     }
   ]
 }

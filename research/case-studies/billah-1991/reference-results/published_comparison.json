@@ -1,0 +1,148 @@
+{
+  "checks": [
+    {
+      "computed": 0.128421,
+      "id": "0-nv",
+      "metric": "relative difference",
+      "name": "Vertical mode 0-NV",
+      "observed": 0.020307,
+      "passed": true,
+      "reference": 0.125865,
+      "source": "Fig. 3, 1:50 model (0.89 Hz / sqrt 50)",
+      "tolerance": 0.05,
+      "unit": "Hz"
+    },
+    {
+      "computed": 0.13227,
+      "id": "1-nv",
+      "metric": "relative difference",
+      "name": "Vertical mode 1-NV",
+      "observed": 0.039213,
+      "passed": true,
+      "reference": 0.127279,
+      "source": "Fig. 3, 1:50 model (0.9 Hz / sqrt 50)",
+      "tolerance": 0.05,
+      "unit": "Hz"
+    },
+    {
+      "computed": 0.202075,
+      "id": "2-nv",
+      "metric": "relative difference",
+      "name": "Vertical mode 2-NV",
+      "observed": 0.014562,
+      "passed": true,
+      "reference": 0.205061,
+      "source": "Fig. 3, 1:50 model (1.45 Hz / sqrt 50)",
+      "tolerance": 0.05,
+      "unit": "Hz"
+    },
+    {
+      "computed": 0.278751,
+      "id": "3-nv",
+      "metric": "relative difference",
+      "name": "Vertical mode 3-NV",
+      "observed": 0.010802,
+      "passed": true,
+      "reference": 0.275772,
+      "source": "Fig. 3, 1:50 model (1.95 Hz / sqrt 50)",
+      "tolerance": 0.05,
+      "unit": "Hz"
+    },
+    {
+      "computed": 0.347912,
+      "id": "4-nv",
+      "metric": "relative difference",
+      "name": "Vertical mode 4-NV",
+      "observed": 0.015955,
+      "passed": true,
+      "reference": 0.353553,
+      "source": "Fig. 3, 1:50 model (2.5 Hz / sqrt 50)",
+      "tolerance": 0.05,
+      "unit": "Hz"
+    },
+    {
+      "computed": 0.227905,
+      "id": "1-nt",
+      "metric": "absolute difference",
+      "name": "Torsional mode 1-NT",
+      "observed": 0.012905,
+      "passed": true,
+      "reference": 0.215,
+      "source": "Sec. IV and VI: 0.20 Hz; Song et al. (2022): 0.23 Hz",
+      "tolerance": 0.015,
+      "unit": "Hz"
+    },
+    {
+      "computed": 14.479685,
+      "id": "a2-coefficient",
+      "metric": "absolute difference",
+      "name": "(A2*)crit per unit damping ratio, 2I/(rho B^4)",
+      "observed": 0.000315,
+      "passed": true,
+      "reference": 14.48,
+      "source": "Sec. VI: 14.48",
+      "tolerance": 0.005,
+      "unit": ""
+    },
+    {
+      "computed": 3.10636,
+      "id": "table1-0.003",
+      "metric": "absolute difference",
+      "name": "(U/nB)crit at zeta = 0.003",
+      "observed": 0.09364,
+      "passed": true,
+      "reference": 3.2,
+      "source": "Table I",
+      "tolerance": 0.101,
+      "unit": ""
+    },
+    {
+      "computed": 3.573749,
+      "id": "table1-0.005",
+      "metric": "absolute difference",
+      "name": "(U/nB)crit at zeta = 0.005",
+      "observed": 0.073749,
+      "passed": true,
+      "reference": 3.5,
+      "source": "Table I",
+      "tolerance": 0.093,
+      "unit": ""
+    },
+    {
+      "computed": 4.482841,
+      "id": "table1-0.01",
+      "metric": "absolute difference",
+      "name": "(U/nB)crit at zeta = 0.01",
+      "observed": 0.182841,
+      "passed": false,
+      "reference": 4.3,
+      "source": "Table I",
+      "tolerance": 0.083,
+      "unit": ""
+    },
+    {
+      "computed": 5.188148,
+      "id": "table1-0.015",
+      "metric": "absolute difference",
+      "name": "(U/nB)crit at zeta = 0.015",
+      "observed": 0.038148,
+      "passed": true,
+      "reference": 5.15,
+      "source": "Table I",
+      "tolerance": 0.076,
+      "unit": ""
+    },
+    {
+      "computed": 5.730724,
+      "id": "table1-0.02",
+      "metric": "absolute difference",
+      "name": "(U/nB)crit at zeta = 0.02",
+      "observed": 0.019276,
+      "passed": true,
+      "reference": 5.75,
+      "source": "Table I",
+      "tolerance": 0.071,
+      "unit": ""
+    }
+  ]
+}

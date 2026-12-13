@@ -1,0 +1,93 @@
+{
+  "checks": [
+    {
+      "id": "dead-equilibrium",
+      "metric": "dead load: |sum of vertical reactions - total weight| over the total weight",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "dead-tension",
+      "metric": "dead load: largest |horizontal component of a main-span cable force - q L^2 / (8 s) by statics (reference.py)| over the latter; the girders and towers carry a small part of the load",
+      "observed": 0.001401015,
+      "passed": true,
+      "tolerance": 0.005
+    },
+    {
+      "id": "dead-shape",
+      "metric": "dead load with the cables and hangers prestrained: |midspan deflection| over the sag (the cables hang at the stated 1:12 sag)",
+      "observed": 0.001114624,
+      "passed": true,
+      "tolerance": 0.005
+    },
+    {
+      "id": "verification-chain",
+      "metric": "tower tops and deck held along the bridge: largest relative difference of the 1-NT and 1-NV frequencies (P-Delta inverse iteration) from the plane beam-column chain of reference.py; the girders continue into the side spans in the engine and stop at the towers in the chain",
+      "observed": 0.001446636,
+      "passed": true,
+      "tolerance": 0.005
+    },
+    {
+      "id": "lateral-inertia",
+      "metric": "1-NT computed with the lateral inertia left out (as the page does) against the full mass (three-vector subspace, the mode with the largest twist): relative frequency difference",
+      "observed": 0.001443003,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "id": "string-1nv",
+      "metric": "1-NV of the bridge against the taut string plus girder (reference.py): relative frequency difference; the midspan ties make the deck's surge and the hangers' sway take part",
+      "observed": 0.000644849,
+      "passed": true,
+      "tolerance": 0.005
+    }
+  ],
+  "observations": {
+    "deadLoad": {
+      "cableHorizontalKN": [
+        53287.0,
+        53316.5
+      ],
+      "midspanDeflectionM": -0.0793,
+      "staticsKN": 53361.8
+    },
+    "sheddingAt42MphHz": 0.847,
+    "torsion1NT": {
+      "chainHz": 0.290516,
+      "fullMassHz": 0.227576,
+      "heldHz": 0.290936,
+      "hz": 0.227905,
+      "stringHz": 0.172029,
+      "withoutTiesHz": 0.185846
+    },
+    "vertical1NV": {
+      "chainHz": 0.224166,
+      "heldHz": 0.224349,
+      "hz": 0.13227,
+      "stringHz": 0.132355
+    },
+    "verticalModes": [
+      {
+        "hz": 0.128421,
+        "name": "0-NV"
+      },
+      {
+        "hz": 0.13227,
+        "name": "1-NV"
+      },
+      {
+        "hz": 0.202075,
+        "name": "2-NV"
+      },
+      {
+        "hz": 0.278751,
+        "name": "3-NV"
+      },
+      {
+        "hz": 0.347912,
+        "name": "4-NV"
+      }
+    ]
+  }
+}

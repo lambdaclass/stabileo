@@ -67,6 +67,8 @@ mod burland_2003;
 mod park_2019;
 #[path = "../benchmarks/jakobsen_1994.rs"]
 mod jakobsen_1994;
+#[path = "../benchmarks/billah_1991.rs"]
+mod billah_1991;
 #[path = "../benchmarks/turner_1956.rs"]
 mod turner_1956;
 #[path = "../benchmarks/hrennikoff_1941.rs"]
