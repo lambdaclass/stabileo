@@ -61,8 +61,7 @@ async function openWithAnswers(page: import('@playwright/test').Page, answers: A
   return bodies;
 }
 
-test.describe('@slow Stabileo AI answers a truss from its accumulated knowledge', () => {
-  test.skip(!BUILD_FEATURES.aiKnowledge, 'This build lacks aiKnowledge; it is on in the development and test profiles');
+if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss from its accumulated knowledge', () => {
 
   test('the brief shows what was studied and the ways to go on; the accumulated knowledge drafts the lightest typology', async ({ pro: page }) => {
     await openWithAnswers(page, [() => toolUseStream('knowledge_brief', BRIEF)]);
