@@ -109,16 +109,28 @@ export function summarise(run: Run): Summary {
 /** What the page shows: the run for the chosen load, the sweep of the same moment over the directions, and the paper's two peak instants. */
 export type Analysis = { shown: Run; sweep: { deg: number; summary: Summary }[]; face: Summary; corner: Summary };
 
+/** The structure is linear, so a wind of any direction and moment is a sum of a 1 GN m wind pushing north and one pushing east. */
+export function combine(north: Run, east: Run, forceDeg: number, moment: number): Run {
+  const a = (forceDeg * Math.PI) / 180;
+  const [s, c] = [moment * Math.sin(a), moment * Math.cos(a)];
+  return {
+    axial: north.axial.map((n, k) => c * n + s * east.axial[k]),
+    u: north.u.map((v, k) => c * v + s * east.u[k]),
+  };
+}
+
+function sweepOf(north: Run, east: Run): Pick<Analysis, 'sweep' | 'face' | 'corner'> {
+  const m = shared.wind.measured;
+  return {
+    sweep: SWEEP.map((deg) => ({ deg, summary: summarise(combine(north, east, deg, shared.wind.sameMomentGNm)) })),
+    face: summarise(combine(north, east, m.face.forceDeg, m.face.momentGNm)),
+    corner: summarise(combine(north, east, m.corner.forceDeg, m.corner.momentGNm)),
+  };
+}
+
 let sweepCache: Promise<Pick<Analysis, 'sweep' | 'face' | 'corner'>> | null = null;
 function sweepRuns() {
-  sweepCache ??= (async () => {
-    const sweep = [];
-    for (const deg of SWEEP) sweep.push({ deg, summary: summarise(await solve(deg, shared.wind.sameMomentGNm)) });
-    const m = shared.wind.measured;
-    const face = summarise(await solve(m.face.forceDeg, m.face.momentGNm));
-    const corner = summarise(await solve(m.corner.forceDeg, m.corner.momentGNm));
-    return { sweep, face, corner };
-  })().catch((error) => {
+  sweepCache ??= (async () => sweepOf(await solve(0, 1), await solve(90, 1)))().catch((error) => {
     sweepCache = null;
     throw error;
   });
@@ -131,25 +143,13 @@ export async function analyse(p: Params): Promise<Analysis> {
   return { shown, ...(await sweepRuns()) };
 }
 
-/** Our native runs of a wind pushing north and one pushing east, 1 GN m each, combined: the structure is linear, so any direction and moment is a sum of the two. */
-export function replayRun(forceDeg: number, moment: number): Run {
-  const a = (forceDeg * Math.PI) / 180;
-  const [s, c] = [moment * Math.sin(a), moment * Math.cos(a)];
-  return {
-    axial: replay.north.axial.map((n, k) => c * n + s * replay.east.axial[k]),
-    u: replay.north.u.map((v, k) => c * v + s * replay.east.u[k]),
-  };
-}
+/** Our native runs of a wind pushing north and one pushing east, 1 GN m each, combined. */
+export const replayRun = (forceDeg: number, moment: number): Run => combine(replay.north, replay.east, forceDeg, moment);
 
 let replayBase: Pick<Analysis, 'sweep' | 'face' | 'corner'> | null = null;
 export function replayAnalysis(p: Params = defaults()): Analysis {
   const { forceDeg, moment } = loading(p);
-  const m = shared.wind.measured;
-  replayBase ??= {
-    sweep: SWEEP.map((deg) => ({ deg, summary: summarise(replayRun(deg, shared.wind.sameMomentGNm)) })),
-    face: summarise(replayRun(m.face.forceDeg, m.face.momentGNm)),
-    corner: summarise(replayRun(m.corner.forceDeg, m.corner.momentGNm)),
-  };
+  replayBase ??= sweepOf(replay.north, replay.east);
   return { shown: replayRun(forceDeg, moment), ...replayBase };
 }
 
