@@ -184,7 +184,7 @@ export function displacementOf(run: Run): { inPlane: number[]; depth: number[] }
   return { inPlane, depth };
 }
 
-/** The tower in Basic 3D: one wind load case at the floors' centres, a rigid diaphragm per floor, braces, the transfer truss and the core as trusses, fixed legs. */
+/** The tower in Professional (rigid diaphragms are a Professional feature): one wind load case at the floors' centres, a rigid diaphragm per floor, braces, the transfer truss and the core as trusses, fixed legs. */
 export function editorModel(p: Params, names: { model: string; load: string; material: string; sections: Record<string, string> }) {
   const { forceDeg, moment } = loading(p);
   const input = wire(forceDeg, moment);
@@ -195,7 +195,7 @@ export function editorModel(p: Params, names: { model: string; load: string; mat
     return m ? `${names.sections[m[1]] ?? m[1]} ${m[2]}` : names.sections[key] ?? key;
   };
   return {
-    m: '3d', nm: names.model, lx: 'zUpStrongAxis', sv: 6, sw: freshStamp(),
+    m: 'pro', nm: names.model, lx: 'zUpStrongAxis', sv: 6, sw: freshStamp(),
     n: shared.nodes.map(([id, x, y, z]) => [id, x, y, z]),
     mt: [[1, names.material, shared.material.e, shared.material.nu, 0]],
     sc: sections.map(([key, s]) => [s.id, sectionName(key), s.a, s.iz, { iy: s.iy, j: s.j }]),

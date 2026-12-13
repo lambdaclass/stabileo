@@ -59,9 +59,9 @@ describe('Citicorp Center, face wind and corner wind (Park, Duthinh, Simiu and Y
     expect(hidden).toBe(beams - 16 * (2 * benchmark.geometry.stacks + 1));
   });
 
-  it('exports the tower to Basic 3D with its diaphragms and one wind case', () => {
+  it('exports the tower to Professional with its diaphragms and one wind case', () => {
     const m = editorModel({ load: 'same', deg: 30 }, { model: 'm', load: 'Wind', material: 'Steel', sections: {} });
-    expect(m.m).toBe('3d');
+    expect(m.m).toBe('pro');
     expect(m.sw.analyses).toEqual([]);
     expect(m.e).toHaveLength(benchmark.elements.length);
     expect(m.cn).toHaveLength(49);

@@ -86,7 +86,7 @@ export const it: Strings = {
   chartNote: 'Linee: lo sforzo massimo rispetto al suo valore con vento sulla facciata mentre lo stesso momento ruota. Punti a 45°: l’istante di picco del vento d’angolo rispetto a quello del vento sulla facciata, dal motore e dall’articolo.',
   failed: 'Il calcolo non è riuscito. Resta visibile l’ultimo risultato.',
   exportTitle: 'Portalo in Stabileo',
-  exportNote: 'Apre la torre con questo vento in Base 3D, con i piani rigidi.',
+  exportNote: 'Apre la torre con questo vento in PRO, con i piani rigidi (i diaframmi di piano si risolvono in PRO).',
   open: 'Apri in Stabileo',
   exportFailed: 'Non è stato possibile aprire la torre in Stabileo. Riprova.',
   modelName: 'Torre su gambe a metà dei lati (da Park et al. 2019)',

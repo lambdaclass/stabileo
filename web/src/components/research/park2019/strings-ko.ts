@@ -86,7 +86,7 @@ export const ko: Strings = {
   chartNote: '선: 같은 모멘트를 돌릴 때 최대 힘의 정면풍 값에 대한 비. 45°의 점: 모서리풍 최대 순간의 정면풍 최대 순간에 대한 비, 엔진과 논문.',
   failed: '계산에 실패했습니다. 마지막 결과를 계속 표시합니다.',
   exportTitle: 'Stabileo로 가져가기',
-  exportNote: '이 바람을 받는 타워를 강체 바닥과 함께 기본 3D에서 엽니다.',
+  exportNote: '이 바람을 받는 타워를 강체 바닥과 함께 PRO에서 엽니다(강체 격막은 PRO에서 해석됩니다).',
   open: 'Stabileo에서 열기',
   exportFailed: '타워를 Stabileo에서 열 수 없습니다. 다시 시도하세요.',
   modelName: '변 중앙의 다리 위 타워(Park 외 2019 기반)',

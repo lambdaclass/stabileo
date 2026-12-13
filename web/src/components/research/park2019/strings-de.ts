@@ -86,7 +86,7 @@ export const de: Strings = {
   chartNote: 'Linien: die größte Kraft bezogen auf ihren Wert bei Wind auf die Fassade, während sich dasselbe Moment dreht. Punkte bei 45°: der Spitzenzeitpunkt des Winds über Eck bezogen auf den des Winds auf die Fassade, aus dem Löser und aus dem Artikel.',
   failed: 'Die Berechnung ist fehlgeschlagen. Das letzte Ergebnis wird weiter angezeigt.',
   exportTitle: 'Nach Stabileo übernehmen',
-  exportNote: 'Öffnet den Turm mit diesem Wind in Basic 3D, mit starren Geschossdecken.',
+  exportNote: 'Öffnet den Turm mit diesem Wind in PRO, mit starren Geschossdecken (Deckenscheiben werden in PRO gelöst).',
   open: 'In Stabileo öffnen',
   exportFailed: 'Der Turm konnte nicht in Stabileo geöffnet werden. Versuchen Sie es erneut.',
   modelName: 'Turm auf Stützen in Seitenmitte (nach Park et al. 2019)',

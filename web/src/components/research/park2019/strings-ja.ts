@@ -86,7 +86,7 @@ export const ja: Strings = {
   chartNote: '線：同じモーメントを回すときの、最大の力の正面風に対する比。45° の点：隅角からの風のピーク瞬間の、正面風のピーク瞬間に対する比（エンジンと論文）。',
   failed: '計算に失敗しました。直前の結果を表示しています。',
   exportTitle: 'Stabileo で開く',
-  exportNote: 'この風を受ける塔を剛床ごと基本 3D で開きます。',
+  exportNote: 'この風を受ける塔を剛床ごと PRO で開きます（剛床は PRO で解かれます）。',
   open: 'Stabileo で開く',
   exportFailed: '塔を Stabileo で開けませんでした。もう一度お試しください。',
   modelName: '各辺中央の脚の上の塔（Park ほか 2019 による）',

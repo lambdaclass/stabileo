@@ -85,7 +85,7 @@ export const en = {
   chartNote: 'Lines: the largest force over the face-wind value as the same moment turns. Points at 45°: the corner wind’s peak instant over the face wind’s, from the engine and from the paper.',
   failed: 'The computation failed. The last result is still shown.',
   exportTitle: 'Take it to Stabileo',
-  exportNote: 'Opens the tower with this wind in Basic 3D, rigid floors included.',
+  exportNote: 'Opens the tower with this wind in PRO, rigid floors included (PRO is where floor diaphragms are solved).',
   open: 'Open in Stabileo',
   exportFailed: 'The tower could not be opened in Stabileo. Try again.',
   modelName: 'Tower on mid-side legs (after Park et al. 2019)',

@@ -86,7 +86,7 @@ export const pt: Strings = {
   chartNote: 'Linhas: o maior esforço sobre seu valor com vento de face à medida que o mesmo momento gira. Pontos a 45°: o instante de pico do vento de canto sobre o do vento de face, do motor e do artigo.',
   failed: 'O cálculo falhou. O último resultado continua sendo mostrado.',
   exportTitle: 'Leve para o Stabileo',
-  exportNote: 'Abre a torre com este vento no Básico 3D, com os andares rígidos.',
+  exportNote: 'Abre a torre com este vento no PRO, com os andares rígidos (os diafragmas de piso são resolvidos no PRO).',
   open: 'Abrir no Stabileo',
   exportFailed: 'Não foi possível abrir a torre no Stabileo. Tente de novo.',
   modelName: 'Torre sobre pernas no meio dos lados (segundo Park et al. 2019)',

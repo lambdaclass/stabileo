@@ -86,7 +86,7 @@ export const hu: Strings = {
   chartNote: 'Vonalak: a legnagyobb erő a homlokzatra merőleges értékéhez viszonyítva, ahogy ugyanaz a nyomaték fordul. Pontok 45°-nál: a sarokszél csúcspillanata a homlokzatra merőleges széléhez viszonyítva, a motorból és a cikkből.',
   failed: 'A számítás nem sikerült. Az utolsó eredmény látható továbbra is.',
   exportTitle: 'Vidd át a Stabileóba',
-  exportNote: 'Megnyitja a tornyot ezzel a széllel Alap 3D-ben, merev födémekkel együtt.',
+  exportNote: 'Megnyitja a tornyot ezzel a széllel a PRO-ban, merev födémekkel együtt (a födémtárcsákat a PRO számolja).',
   open: 'Megnyitás a Stabileóban',
   exportFailed: 'A tornyot nem sikerült megnyitni a Stabileóban. Próbáld újra.',
   modelName: 'Torony az oldalak közepén álló lábakon (Park és mtsai 2019 alapján)',

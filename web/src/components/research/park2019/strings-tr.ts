@@ -86,7 +86,7 @@ export const tr: Strings = {
   chartNote: 'Çizgiler: aynı moment dönerken en büyük kuvvetin cepheye dik rüzgârdaki değerine oranı. 45°’deki noktalar: köşe rüzgârının tepe anının cepheye dik rüzgârınkine oranı, motordan ve makaleden.',
   failed: 'Hesap başarısız oldu. Son sonuç gösterilmeye devam ediyor.',
   exportTitle: 'Stabileo’ya taşıyın',
-  exportNote: 'Kuleyi bu rüzgârla, rijit döşemeleriyle birlikte Basit 3D’de açar.',
+  exportNote: 'Kuleyi bu rüzgârla, rijit döşemeleriyle birlikte PRO’da açar (kat diyaframları PRO’da çözülür).',
   open: 'Stabileo’da aç',
   exportFailed: 'Kule Stabileo’da açılamadı. Yeniden deneyin.',
   modelName: 'Kenar ortası ayaklar üzerinde kule (Park ve ark. 2019’a göre)',

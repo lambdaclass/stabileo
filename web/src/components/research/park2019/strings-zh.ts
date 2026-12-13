@@ -86,7 +86,7 @@ export const zh: Strings = {
   chartNote: '曲线：相同力矩转动时，最大内力与其正面风值之比。45° 处的点：斜角风峰值瞬间与正面风峰值瞬间之比，分别来自引擎和论文。',
   failed: '计算失败。仍显示上一次的结果。',
   exportTitle: '带到 Stabileo',
-  exportNote: '在基础 3D 中打开带有当前风荷载的塔楼，包括刚性楼板。',
+  exportNote: '在 PRO 中打开带有当前风荷载的塔楼，包括刚性楼板（楼板隔板在 PRO 中求解）。',
   open: '在 Stabileo 中打开',
   exportFailed: '无法在 Stabileo 中打开塔楼。请重试。',
   modelName: '四边中点支腿上的塔楼（依据 Park 等 2019）',

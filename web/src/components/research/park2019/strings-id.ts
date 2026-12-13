@@ -86,7 +86,7 @@ export const id: Strings = {
   chartNote: 'Garis: gaya terbesar dibagi nilainya akibat angin tegak lurus fasad selagi momen yang sama berputar. Titik pada 45°: saat puncak angin sudut dibagi saat puncak angin tegak lurus fasad, dari mesin dan dari makalah.',
   failed: 'Perhitungan gagal. Hasil terakhir masih ditampilkan.',
   exportTitle: 'Bawa ke Stabileo',
-  exportNote: 'Membuka menara dengan angin ini di Dasar 3D, termasuk lantai kaku.',
+  exportNote: 'Membuka menara dengan angin ini di PRO, termasuk lantai kaku (diafragma lantai diselesaikan di PRO).',
   open: 'Buka di Stabileo',
   exportFailed: 'Menara tidak dapat dibuka di Stabileo. Coba lagi.',
   modelName: 'Menara di atas kaki di tengah sisi (menurut Park dkk. 2019)',

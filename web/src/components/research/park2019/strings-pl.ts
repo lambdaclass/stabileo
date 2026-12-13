@@ -86,7 +86,7 @@ export const pl: Strings = {
   chartNote: 'Linie: największa siła odniesiona do wartości przy wietrze na fasadę w miarę obracania tego samego momentu. Punkty przy 45°: chwila szczytowa wiatru na narożnik odniesiona do chwili wiatru na fasadę, z silnika i z artykułu.',
   failed: 'Obliczenie się nie powiodło. Nadal widać ostatni wynik.',
   exportTitle: 'Przenieś do Stabileo',
-  exportNote: 'Otwiera wieżę z tym wiatrem w Podstawowym 3D, ze sztywnymi stropami.',
+  exportNote: 'Otwiera wieżę z tym wiatrem w PRO, ze sztywnymi stropami (tarcze stropowe są liczone w PRO).',
   open: 'Otwórz w Stabileo',
   exportFailed: 'Nie udało się otworzyć wieży w Stabileo. Spróbuj ponownie.',
   modelName: 'Wieża na nogach w połowie boków (wg Park i in. 2019)',

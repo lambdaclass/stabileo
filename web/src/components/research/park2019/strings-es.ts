@@ -86,7 +86,7 @@ export const es: Strings = {
   chartNote: 'Líneas: el mayor esfuerzo sobre su valor con viento de frente a medida que gira el mismo momento. Puntos a 45°: el instante pico del viento de esquina sobre el del viento de frente, del motor y del paper.',
   failed: 'El cálculo falló. Se sigue mostrando el último resultado.',
   exportTitle: 'Llevalo a Stabileo',
-  exportNote: 'Abre la torre con este viento en Básico 3D, con los pisos rígidos.',
+  exportNote: 'Abre la torre con este viento en PRO, con los pisos rígidos (los diafragmas de piso se resuelven en PRO).',
   open: 'Abrir en Stabileo',
   exportFailed: 'No se pudo abrir la torre en Stabileo. Probá de nuevo.',
   modelName: 'Torre sobre patas en el medio de los lados (según Park et al. 2019)',

@@ -86,7 +86,7 @@ export const nl: Strings = {
   chartNote: 'Lijnen: de grootste kracht gedeeld door de waarde bij wind op de gevel terwijl hetzelfde moment draait. Punten bij 45°: het piektijdstip van de wind op de hoek gedeeld door dat van de wind op de gevel, uit de rekenkern en uit het artikel.',
   failed: 'De berekening is mislukt. Het laatste resultaat blijft zichtbaar.',
   exportTitle: 'Naar Stabileo',
-  exportNote: 'Opent de toren met deze wind in Basis 3D, met stijve vloeren.',
+  exportNote: 'Opent de toren met deze wind in PRO, met stijve vloeren (vloerschijven worden in PRO opgelost).',
   open: 'Openen in Stabileo',
   exportFailed: 'De toren kon niet in Stabileo worden geopend. Probeer het opnieuw.',
   modelName: 'Toren op poten midden onder de gevels (naar Park et al. 2019)',

@@ -86,7 +86,7 @@ export const vi: Strings = {
   chartNote: 'Đường: lực lớn nhất chia cho giá trị dưới gió thẳng mặt khi cùng một mô men xoay hướng. Điểm ở 45°: thời điểm đỉnh của gió chéo góc chia cho thời điểm đỉnh của gió thẳng mặt, theo lõi tính và theo bài báo.',
   failed: 'Tính toán thất bại. Kết quả trước đó vẫn được hiển thị.',
   exportTitle: 'Mang sang Stabileo',
-  exportNote: 'Mở tòa tháp với gió này trong Cơ bản 3D, kèm các sàn cứng.',
+  exportNote: 'Mở tòa tháp với gió này trong PRO, kèm các sàn cứng (sàn cứng được giải trong PRO).',
   open: 'Mở trong Stabileo',
   exportFailed: 'Không thể mở tòa tháp trong Stabileo. Hãy thử lại.',
   modelName: 'Tháp trên các chân giữa cạnh (theo Park và cộng sự 2019)',

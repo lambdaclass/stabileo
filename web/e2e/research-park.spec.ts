@@ -33,12 +33,12 @@ test('the wind turns live, the measured peaks unload the bracing and the tower o
   const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Open in Stabileo', exact: true }).click();
   const popup = await popupPromise;
-  await popup.waitForURL(/app\/basic\?e2e=1#data=2\./);
+  await popup.waitForURL(/\/app\?e2e=1#data=2\./);
   const shared = JSON.parse(inflateRawSync(Buffer.from(popup.url().split('#data=2.')[1], 'base64url')).toString());
-  expect(shared.m).toBe('3d');
+  expect(shared.m).toBe('pro');
   expect(shared.cn).toHaveLength(49);
   type Hooks = { hasAnalysisResults(): boolean };
-  await expect.poll(() => popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.hasAnalysisResults()), { timeout: 60_000 }).toBe(true); // slow-ok: the editor loads its WASM before solving the tower.
+  await expect.poll(() => popup.evaluate(() => (window as unknown as { __stabileo?: Hooks }).__stabileo?.hasAnalysisResults()), { timeout: 60_000 }).toBe(true); // slow-ok: PRO loads its WASM before solving the tower.
   await popup.close();
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
   await expect(page.getByTestId('source')).toContainText('Replay of a run precomputed with this solver');

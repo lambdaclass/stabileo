@@ -86,7 +86,7 @@ export const fr: Strings = {
   chartNote: 'Lignes : le plus grand effort rapporté à sa valeur sous vent de face, à mesure que le même moment tourne. Points à 45° : l’instant de pointe du vent d’angle rapporté à celui du vent de face, d’après le moteur et d’après l’article.',
   failed: 'Le calcul a échoué. Le dernier résultat reste affiché.',
   exportTitle: 'L’emporter dans Stabileo',
-  exportNote: 'Ouvre la tour avec ce vent dans Basique 3D, planchers rigides compris.',
+  exportNote: 'Ouvre la tour avec ce vent dans PRO, planchers rigides compris (les diaphragmes de plancher se calculent dans PRO).',
   open: 'Ouvrir dans Stabileo',
   exportFailed: 'La tour n’a pas pu être ouverte dans Stabileo. Réessayez.',
   modelName: 'Tour sur jambes au milieu des côtés (d’après Park et al. 2019)',
