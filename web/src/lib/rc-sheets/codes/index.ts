@@ -60,7 +60,13 @@ export const CIRSOC_FOOTING_ANCHORAGE: FootingAnchorage = {
   clause: { straight: '§25.4.2', hooked: '§25.4.3', compression: '§25.4.9' },
 };
 
-const aciRules: SheetRules = { beamRow, beamLine, columnRow: columnRowFor(ACI_COLUMN), slabRow: slabRowFor(ACI_SLAB_ROW), wallRow: (d, c, a, fmt) => wallRow(d, c, a, fmt, 'aci318-19'), punchingRow, footingRow: footingRowFor({ ...ACI_ONE_WAY, anchorage: CIRSOC_FOOTING_ANCHORAGE }), slabPlan: ACI_SLAB_PLAN, seismic: true, bends: ACI_BENDS, piers: true };
+/** ACI 318-19 chapter 25 as CIRSOC 201-2025 shares it, with ACI's own §25.5.5.1 compression lap (0.071·fy·db, a third longer under 21 MPa). */
+export const ACI_FOOTING_ANCHORAGE: FootingAnchorage = {
+  ...CIRSOC_FOOTING_ANCHORAGE,
+  lap: (mat, dia, tension) => Math.max(tension ? tensionLap(mat, dia) : 0, compressionLapMm(mat.fy, dia, mat.fc, 'aci318-19') / 1000),
+};
+
+const aciRules: SheetRules = { beamRow, beamLine, columnRow: columnRowFor(ACI_COLUMN), slabRow: slabRowFor(ACI_SLAB_ROW), wallRow: (d, c, a, fmt) => wallRow(d, c, a, fmt, 'aci318-19'), punchingRow, footingRow: footingRowFor({ ...ACI_ONE_WAY, anchorage: ACI_FOOTING_ANCHORAGE }), slabPlan: ACI_SLAB_PLAN, seismic: true, bends: ACI_BENDS, piers: true };
 const cirsocRules: SheetRules = { ...aciRules, wallRow, beamRow: (d, c, a, fmt) => beamRow(d, { ...c, course: true }, a, fmt), beamLine: (rows, c, a, fmt) => beamLine(rows, { ...c, course: true }, a, fmt, CIRSOC_2025_LINE), columnRow: columnRowFor(CIRSOC_COLUMN), slabRow: slabRowFor(CIRSOC_SLAB_ROW), footingRow: footingRowFor({ ...CIRSOC_ONE_WAY, anchorage: CIRSOC_FOOTING_ANCHORAGE }), slabPlan: CIRSOC_SLAB_PLAN, bends: CIRSOC_BENDS, coverTable: { mainBarMm: mainBarCoverMm }, swayFloor: true };
 
 /** The cracked section and Bischoff's effective inertia, which every code's deflection reads through here. */

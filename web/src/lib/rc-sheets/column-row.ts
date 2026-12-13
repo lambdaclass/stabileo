@@ -8,7 +8,7 @@ import { minClearSpacingColumn } from '../codes/cirsoc201/spacing';
 import { ACI_BENDS, barArea, roundDown } from './bars';
 import { TIE_TOLERANCE, tiePaths } from './column-tie-path';
 import type { BendRules } from './shape';
-import { compressionLapMm, deriveCompressionDevelopment, deriveLap } from '../codes/cirsoc201/anchorage';
+import { compressionLapMm, deriveCompressionDevelopment, deriveLap, type CompressionLapCode } from '../codes/cirsoc201/anchorage';
 import { mixedLap, stockLapBasis, stackStep, stepCheck, type StackStep } from './column-stack';
 import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
 import { mainCoverCheck } from './beam-row';
@@ -267,6 +267,8 @@ export interface ColumnCode {
   minimum?: { side: number; bar: number; clause: string };
   /** The Stabileo criteria the code is silent on (FIUBA §15.3, §15.8): the least sway effective-length factor (1 by the chart without them), the thickest bars at the corners, the widest spacing of the bars along a face. */
   course?: true;
+  /** Whose §25.5.5.1 the compression laps follow; absent, CIRSOC 201-2025's. */
+  lap?: CompressionLapCode;
 }
 
 export const CIRSOC_COLUMN: ColumnCode = {
@@ -277,6 +279,7 @@ export const CIRSOC_COLUMN: ColumnCode = {
 };
 
 export const ACI_COLUMN: ColumnCode = {
+  lap: 'aci318-19',
   tieDia: (longDia) => (longDia <= 32 ? 10 : 12.7),
   tie: { clause: '§25.7.2.2', formula: 'db ≤ No. 32 → No. 10 (Ø10); > No. 32 → No. 13 (Ø12.7)' },
 };
@@ -390,12 +393,12 @@ export function barsInTension(d: { b: number; h: number }, bars: ReadonlyArray<{
   return demands.some((q) => bars.some((p) => q.pu / ag - (Math.abs(q.mx) * Math.abs(p.y)) / ix - (Math.abs(q.my) * Math.abs(p.x)) / iy < -1e-9));
 }
 
-/** §25.5.5.1's compression lap, m: a third longer under 21 MPa, never under 300 mm. */
-export const compressionLap = (mat: Materials, dia: number): number => compressionLapMm(mat.fy, dia, mat.fc) / 1000;
+/** §25.5.5.1's compression lap of `code`, m: a third longer under the f'c the clause covers, never under 300 mm. */
+export const compressionLap = (mat: Materials, dia: number, code?: CompressionLapCode): number => compressionLapMm(mat.fy, dia, mat.fc, code) / 1000;
 
 /** §25.5.5.1 in compression, or where a bar is in tension a class B tension splice (§25.5.2) no shorter than the compression one, the bars compressed under the other combinations. */
-export function columnSplice(c: ColumnContext, dia: number, tension: boolean, layout?: LapLayout): { length: number; tension: boolean } {
-  const compression = compressionLapMm(c.mat.fy, dia, c.mat.fc) / 1000;
+export function columnSplice(c: ColumnContext, dia: number, tension: boolean, layout?: LapLayout, code?: CompressionLapCode): { length: number; tension: boolean } {
+  const compression = compressionLap(c.mat, dia, code);
   return { length: tension ? Math.max(tensionLap(c.mat, dia, layout), compression) : compression, tension };
 }
 
@@ -518,7 +521,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   const lapLayout = columnLapLayout(d, c, a);
   const tension = !!c.seismic || barsInTension(d, columnBars(d, a, c), all);
   const mixed = stack.belowDia !== undefined && stack.belowDia !== longest;
-  const splice = { tension, length: mixedLap(longest, stack.belowDia, (dia) => columnSplice(c, dia, tension, lapLayout).length, (dia) => (tension
+  const splice = { tension, length: mixedLap(longest, stack.belowDia, (dia) => columnSplice(c, dia, tension, lapLayout, code.lap).length, (dia) => (tension
     ? deriveSheetDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, favourableSpacing: false, edition: EDITION, confinement: { ...confinementOf(dia, lapLayout.clearCoverMm, lapLayout.spacingMm), ktrMm: lapLayout.ktrMm } }).ldM
     : deriveCompressionDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, edition: EDITION }).ldcM)) };
   const step = stackStep(stack.offset, stack.pattern, stackPattern(a));
@@ -610,7 +613,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { ...ct, ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}), ...(cct && (cct.x > ct.x || cct.y > ct.y) ? { confined: { x: cct.x, y: cct.y } } : {}) }, rhoOk, shearX, shearY },
     verifications, combos,
     status: ok ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
-    ...stockLapBasis([...c.diameters, ...layoutDias(a)], longest, dia => columnSplice(c, dia, tension, lapLayout).length, dia => columnSplice(c, dia, true, lapLayout).length),
+    ...stockLapBasis([...c.diameters, ...layoutDias(a)], longest, dia => columnSplice(c, dia, tension, lapLayout, code.lap).length, dia => columnSplice(c, dia, true, lapLayout, code.lap).length),
     ...(stack.fromBelow ? { lap: splice } : {}),
     ...(stack.onFooting ? { onFooting: true as const } : {}),
     ...(step ? { step } : {}),

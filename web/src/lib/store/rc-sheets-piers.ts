@@ -8,6 +8,7 @@ import { legDemand, pierCombos, pierDowelPlaces, zoneCandidates, zoneHosts } fro
 import { columnOfPier, designPier, unloaded, type PierDesign } from '../rc-sheets/pier-row';
 import { stackOver } from '../rc-sheets/column-stack';
 import { boundaryBars, verticalLap, type WallContext, type WallDemand, type WallRow } from '../rc-sheets/wall-row';
+import type { CompressionLapCode } from '../codes/cirsoc201/anchorage';
 import type { ColumnContext, ColumnDemand, ColumnRow, StackPlace } from '../rc-sheets/column-row';
 import type { FootingPier } from '../rc-sheets/footing-demands';
 import type { FootingColumn, FootingDemand } from '../rc-sheets/footing-types';
@@ -102,10 +103,10 @@ export function pierColumnRow(p: PierDesign, d: ColumnDemand, prev: ColumnRow | 
  * way in it is cranked; how many, the thickest, their area, cm², and the least steel across the
  * joint, 0,005 of its columns' area (§16.3.4.1) and each wall's least vertical ratio over its own (§16.3.4.2), cm².
  */
-export function pierDowels(p: PierDesign, cover: (key: string) => number, fc: number, fy: number): NonNullable<FootingColumn['bars']> & { dowelMin: number } {
+export function pierDowels(p: PierDesign, cover: (key: string) => number, fc: number, fy: number, lap?: CompressionLapCode): NonNullable<FootingColumn['bars']> & { dowelMin: number } {
   const legs = p.legs.filter((r) => !!r.demand.plan).map((r) => ({ key: r.key, wall: { plan: r.demand.plan!, thickness: r.thickness }, cover: cover(r.key), adopted: r.adopted }));
   const tension = outlinePulled(p.pier.outline, p.pier.centroid, p.pier.area, p.combos);
-  const zoneLap = (dia: number) => verticalLap({ fc, fy }, dia, tension);
+  const zoneLap = (dia: number) => verticalLap({ fc, fy }, dia, tension, lap);
   const lapOf = (leg: string | undefined, dia: number) => Math.max(zoneLap(dia), (leg ? p.legs.find((r) => r.key === leg)?.vLaps?.find((x) => x.dia === dia)?.lap : undefined) ?? 0);
   const at = pierDowelPlaces(legs, p.zones).map((b) => ({ x: b.x, y: b.y, n: b.n, dia: b.dia, lap: lapOf(b.leg, b.dia) }));
   const cols = p.zones.reduce((s, z) => s + z.column.b * z.column.h, 0);
@@ -165,11 +166,11 @@ export function withPierColumns(demands: readonly ColumnDemand[], rows: readonly
 }
 
 /** The footings of piers with their dowels and concrete from the pier designed on them. */
-export function withPierFeet(feet: readonly FootingDemand[], designs: ReadonlyMap<string, PierDesign>, fc: (d: WallDemand) => number, cover: number, fy: number): FootingDemand[] {
+export function withPierFeet(feet: readonly FootingDemand[], designs: ReadonlyMap<string, PierDesign>, fc: (d: WallDemand) => number, cover: number, fy: number, lap?: CompressionLapCode): FootingDemand[] {
   return feet.map((f) => {
     const p = f.pier && [...designs.values()].find((x) => x.pier.walls.some((w) => f.pier!.walls.includes(w.key)));
     if (!p || !f.column) return f;
-    const { dowelMin, ...bars } = pierDowels(p, () => cover, Math.min(...p.legs.map((l) => fc(l.demand))), fy);
+    const { dowelMin, ...bars } = pierDowels(p, () => cover, Math.min(...p.legs.map((l) => fc(l.demand))), fy, lap);
     return { ...f, column: { ...f.column, bars, dowelMin, fc: Math.min(...p.legs.map((l) => fc(l.demand))) } };
   });
 }
