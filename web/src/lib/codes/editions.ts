@@ -56,6 +56,8 @@ export const CODE_EDITIONS: readonly CodeEdition[] = [
   foreign('ts-498', 'TS 498', '1997', [], { status: 'superseded', supersededBy: '2021' }),
   foreign('ts-500', 'TS 500', '2000'),
   foreign('tbdy', 'TBDY', '2018'),
+  foreign('nec-se-cg', 'NEC-SE-CG', '2015'),
+  foreign('nec-se-ds', 'NEC-SE-DS', '2015'),
   foreign('tms-402', 'TMS 402', '2016'),
   foreign('nds', 'NDS', '2018'),
 ];
@@ -102,6 +104,11 @@ export const OPTION_EDITION: Readonly<Record<string, { code: string; edition: st
   'ts498-1997-wind': { code: 'ts-498', edition: '1997' },
   'ts498-1997-snow': { code: 'ts-498', edition: '1997' },
   'tbdy2018': { code: 'tbdy', edition: '2018' },
+  'nec15-basis': { code: 'nec-se-cg', edition: '2015' },
+  'nec15-loads': { code: 'nec-se-cg', edition: '2015' },
+  'nec15-wind': { code: 'nec-se-cg', edition: '2015' },
+  'nec15-hail': { code: 'nec-se-cg', edition: '2015' },
+  'nec15-seismic': { code: 'nec-se-ds', edition: '2015' },
   'masonry': { code: 'tms-402', edition: '2016' },
   'nds': { code: 'nds', edition: '2018' },
 };

@@ -1,10 +1,12 @@
 import modelDiagnostics from './model-diagnostics/id';
 import reinforcementResults from './reinforcement-results/id';
 import loadBasis from './load-basis/id';
+import loadEcuador from './load-ecuador/id';
 import type { Translations } from '../types';
 
 const id: Translations = {
   ...loadBasis,
+  ...loadEcuador,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "Analisis 2D tidak dapat menggabungkan kasus dengan ABS atau SRSS. Gunakan analisis ruang untuk kombinasi tersebut.",

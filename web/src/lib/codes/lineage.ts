@@ -72,7 +72,7 @@ export const LINEAGE_NODES: readonly LineageNode[] = [
   node('ECP201', 'ECP 201, Egypt'),
   node('KZ', 'SP RK 2.03-30, Kazakhstan'),
   node('TCVN2737', 'TCVN 2737 loads, Vietnam'),
-  node('NEC', 'NEC-15, Ecuador'),
+  node('NEC', 'NEC-15, Ecuador', true),
   node('NSE', 'AGIES NSE 2024, Guatemala'),
   node('REP', 'REP-2021, Panamá'),
   node('CSCR', 'CSCR-2010, Costa Rica'),
@@ -189,8 +189,9 @@ export const LINEAGE_OF_ADAPTER: Readonly<Record<string, string>> = {
   'en1990': 'EN', 'en1991-1-1': 'EN', 'en1991-1-3': 'EN', 'en1991-1-4': 'EN', 'en1998-1': 'EN',
   'en1990-uk': 'UKNA', 'en1991-1-1-uk': 'UKNA', 'en1991-1-3-uk': 'UKNA', 'en1991-1-4-uk': 'UKNA',
   'ts500-2000-basis': 'TS500', 'ts498-1997-loads': 'TS498', 'ts498-1997-wind': 'TS498', 'ts498-1997-snow': 'TS498', 'tbdy2018': 'TBDY',
+  'nec15-basis': 'NEC', 'nec15-loads': 'NEC', 'nec15-wind': 'NEC', 'nec15-hail': 'NEC', 'nec15-seismic': 'NEC',
   'cirsoc301-2018': 'C301',
-  'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498',
+  'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498', 'nec-15': 'NEC',
   'en-1992-1-1': 'EC2', 'bs-en-1992-1-1': 'BSEC2',
 };
 

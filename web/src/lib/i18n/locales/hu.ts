@@ -1,10 +1,12 @@
 import modelDiagnostics from './model-diagnostics/hu';
 import reinforcementResults from './reinforcement-results/hu';
 import loadBasis from './load-basis/hu';
+import loadEcuador from './load-ecuador/hu';
 import type { Translations } from '../types';
 
 const hu: Translations = {
   ...loadBasis,
+  ...loadEcuador,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "A normálerők előjele nem határozható meg",

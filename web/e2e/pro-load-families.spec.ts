@@ -127,14 +127,14 @@ if (BUILD_FEATURES.proPlatesUnified) {
 
     test('no pane of another family shows CIRSOC: each lists its own occupancies, dead load and rules', async ({ pro: page }) => {
       await openDialog(page);
-      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/ };
-      for (const family of ['eurocode', 'uk', 'us', 'turkey'] as const) {
+      const own: Record<string, RegExp> = { eurocode: /^A · /, uk: /^A1 · /, us: /^Access floor/, turkey: /^Mosques\b/, ecuador: /^Access floor/ };
+      for (const family of ['eurocode', 'uk', 'us', 'turkey', 'ecuador'] as const) {
         await page.getByTestId('al-family').selectOption(family);
         await expect(page.getByTestId('al-family-error')).toHaveCount(0);
         for (const section of ['dead', 'live', 'roof', 'wind', 'snow', 'seismic', 'special', 'applying', 'combos'] as const) {
           await alSection(page, section);
           const pane = page.locator('.al-pane');
-          await expect(pane, `${family} · ${section}`).not.toContainText(/CIRSOC|INPRES|Tabla|Table 3\.1|Table 4\.1/);
+          await expect(pane, `${family} · ${section}`).not.toContainText(family === 'ecuador' ? /CIRSOC|INPRES|Tabla 4\.1|Table 3\.1|Table 4\.1/ : /CIRSOC|INPRES|Tabla|Table 3\.1|Table 4\.1/);
         }
         await alSection(page, 'dead');
         await expect(page.getByTestId('dead-picker')).toHaveCount(0);
@@ -142,10 +142,56 @@ if (BUILD_FEATURES.proPlatesUnified) {
         const options = await page.getByTestId('al-occupancy').locator('option').allTextContents();
         expect(options.length, family).toBeGreaterThan(1);
         expect(options.some((o) => own[family]!.test(o)), `${family}: ${options[0]}`).toBe(true);
-        if (family === 'turkey') expect(await page.getByTestId('al-occupancy').locator('option').evaluateAll((xs) => xs.map((x) => (x as HTMLOptionElement).value).filter((v) => !v.startsWith('tr_')))).toEqual([]);
+        const prefix = { turkey: 'tr_', ecuador: 'nec_' }[family as string];
+        if (prefix) expect(await page.getByTestId('al-occupancy').locator('option').evaluateAll((xs, p) => xs.map((x) => (x as HTMLOptionElement).value).filter((v) => !v.startsWith(p)), prefix)).toEqual([]);
         // CIRSOC 101 Tabla 4.1's dwellings row is not among them.
         expect(options.some((o) => o.startsWith('Dwellings — rooms generally'))).toBe(false);
       }
+    });
+
+    test('NEC-15: NEC-SE-CG wind and hail and the NEC-SE-DS spectrum from their own inputs, combined by NEC-SE-CG', async ({ pro: page }) => {
+      await openDialog(page, true);
+      await page.getByTestId('al-family').selectOption('ecuador');
+      await expect(page.getByTestId('al-family-error')).toHaveCount(0);
+
+      await alSection(page, 'live');
+      await page.getByTestId('al-occupancy').selectOption('nec_offices');
+
+      await alSection(page, 'wind');
+      await page.getByTestId('al-enable-wind').check();
+      await page.getByTestId('nec-wind-speed').fill('25');
+      await page.getByTestId('nec-wind-exposure').selectOption('C');
+      await expect(page.getByTestId('nec-wind-bands')).toContainText('0.80');
+      await expect(page.getByTestId('al-nav-wind')).toContainText('V 25');
+
+      await alSection(page, 'snow');
+      await page.getByTestId('al-enable-snow').check();
+      await page.getByTestId('nec-hail-altitude').fill('2800');
+      await expect(page.getByTestId('nec-hail-preview')).toContainText('1.00');
+
+      await alSection(page, 'seismic');
+      await page.getByTestId('al-enable-seismic').check();
+      await expect(page.getByTestId('nec-seismic-missing')).toBeVisible();
+      await page.getByTestId('nec-zone').selectOption('V');
+      await page.getByTestId('nec-region').selectOption('sierra');
+      await page.getByTestId('nec-soil').selectOption('D');
+      await expect(page.getByTestId('nec-seismic-preview')).toContainText('1.190');
+      await expect(page.getByTestId('al-nav-seismic')).toContainText('Z 0.4');
+
+      await page.getByTestId('al-preview-btn').click();
+      await expect(page.getByTestId('al-apply')).toBeEnabled({ timeout: 45_000 });
+      await expect(page.getByTestId('al-preview')).toContainText('NEC-SE');
+      await expect(page.getByTestId('al-preview')).not.toContainText(/CIRSOC|INPRES/);
+      await page.getByTestId('al-apply').click();
+      await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });
+
+      const names = await page.evaluate(() => window.__stabileo.loadCaseNames());
+      expect(names).toContain('Wind +X (NEC-SE-CG)');
+      expect(names.some((n) => /^Hail/.test(n))).toBe(true);
+      expect(names.filter((n) => /^(Seismic|Earthquake)/.test(n))).toHaveLength(4);
+      const combos = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()).snapshot.combinations as { name: string }[]).map((c) => c.name));
+      expect(combos.some((n) => n.startsWith('1.2 D + 1.0 E')), 'NEC-SE-CG combination 5').toBe(true);
+      expect(combos.some((n) => n.startsWith('0.9 D + 1.0 E')), 'NEC-SE-CG combination 7').toBe(true);
     });
   });
 }

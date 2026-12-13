@@ -121,7 +121,7 @@ def implemented : Code → Bool
   | .ECP201 => false
   | .KZ => false
   | .TCVN2737 => false
-  | .NEC => false
+  | .NEC => true
   | .NSE => false
   | .REP => false
   | .CSCR => false
@@ -325,12 +325,18 @@ def adapters : List (String × Code) := [
   ("ts498-1997-wind", .TS498),
   ("ts498-1997-snow", .TS498),
   ("tbdy2018", .TBDY),
+  ("nec15-basis", .NEC),
+  ("nec15-loads", .NEC),
+  ("nec15-wind", .NEC),
+  ("nec15-hail", .NEC),
+  ("nec15-seismic", .NEC),
   ("cirsoc301-2018", .C301),
   ("asce7-22", .ASCE7),
   ("cirsoc-101-2025", .C101),
   ("en-1990-1991", .EN),
   ("en-1990-1991-uk", .UKNA),
   ("ts498-1997", .TS498),
+  ("nec-15", .NEC),
   ("en-1992-1-1", .EC2),
   ("bs-en-1992-1-1", .BSEC2)
 ]

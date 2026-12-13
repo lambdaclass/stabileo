@@ -1,9 +1,11 @@
 import modelDiagnostics from './model-diagnostics/pt';
 import reinforcementResults from './reinforcement-results/pt';
 import loadBasis from './load-basis/pt';
+import loadEcuador from './load-ecuador/pt';
 import type { Translations } from '../types';
 const pt: Translations = {
   ...loadBasis,
+  ...loadEcuador,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Esforços axiais com sinal indisponíveis",

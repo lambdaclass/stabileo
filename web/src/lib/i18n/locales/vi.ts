@@ -1,10 +1,12 @@
 import modelDiagnostics from './model-diagnostics/vi';
 import reinforcementResults from './reinforcement-results/vi';
 import loadBasis from './load-basis/vi';
+import loadEcuador from './load-ecuador/vi';
 import type { Translations } from '../types';
 
 const vi: Translations = {
   ...loadBasis,
+  ...loadEcuador,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.accountingMismatch': "Phân tích bị từ chối. Trường hợp tải {case}, {component}. Giá trị nhập {entered}, giá trị tổng hợp {assembled}.",

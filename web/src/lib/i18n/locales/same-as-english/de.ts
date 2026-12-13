@@ -1,5 +1,14 @@
 // Keys whose right translation is the English text itself: names of standards, symbols, units.
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'autoLoad.familyName.ecuador',
+  'regulations.name.necCg',
+  'regulations.name.necDs',
+  'loads.nec.wind.title',
+  'loads.nec.wind.case',
+  'loads.nec.seismic.regionLabel',
+  'loads.nec.seismic.systemY',
+  'loads.nec.seismic.derivation.mass',
+  'loads.nec.seismic.derivation.shear',
   'regulations.name.en1992_1_1Uk',
   'regulations.name.ts500',
   'regulations.name.aisc360',

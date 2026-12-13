@@ -37,7 +37,10 @@ export const JURISDICTIONS: readonly Jurisdiction[] = [
   { id: 'BR', options: [], lineage: ['NBR'] },
   { id: 'IN', options: [], lineage: ['IS'] },
   { id: 'MX', options: [], lineage: ['NTC'] },
-  { id: 'EC', options: [], lineage: ['NEC'] },
+  {
+    id: 'EC', loadFamily: 'ecuador', lineage: ['NEC'],
+    options: ['nec15-basis', 'nec15-loads', 'nec15-wind', 'nec15-hail', 'nec15-seismic'],
+  },
 ];
 
 const byOption = new Map(JURISDICTIONS.flatMap((j) => j.options.map((o) => [o, j] as const)));

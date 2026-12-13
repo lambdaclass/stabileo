@@ -1,3 +1,5 @@
+import { ZONE_Z } from '../../../lib/codes/ecuador/nec-spectrum';
+
 /**
  * The one value the load dialog's section list shows beside wind and seismic for a code with its
  * own inputs: the basic wind speed or the spectral parameter the reader typed, by input field.
@@ -8,11 +10,13 @@ const WIND: readonly Reading[] = [
   { symbol: 'vb,0', field: 'vb0', kind: 'speed' },
   { symbol: 'vb,map', field: 'vbMap', kind: 'speed' },
   { symbol: 'V', field: 'V', kind: 'speed' },
+  { symbol: 'V', field: 'speed', kind: 'speed' },
 ];
 const SEISMIC: readonly Reading[] = [
   { symbol: 'agR', field: 'agR', kind: 'plain' },
   { symbol: 'SDS', field: 'sds', kind: 'plain', read: (rec) => (rec.spectrum === 'mce' ? (typeof rec.sms === 'number' ? (2 / 3) * rec.sms : undefined) : rec.sds) },
   { symbol: 'SS', field: 'ss', kind: 'plain' },
+  { symbol: 'Z', field: 'zone', kind: 'plain', read: (rec) => (rec.zone === 'VI' && typeof rec.zVI === 'number' && rec.zVI > ZONE_Z.VI ? rec.zVI : ZONE_Z[rec.zone as keyof typeof ZONE_Z]) },
 ];
 
 export interface NavStatus { symbol: string; value: number; kind: Reading['kind'] }

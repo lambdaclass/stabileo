@@ -1,4 +1,10 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'autoLoad.familyName.ecuador',
+  'regulations.name.necCg',
+  'regulations.name.necDs',
+  'loads.nec.seismic.preview',
+  'loads.nec.seismic.derivation.mass',
+  'loads.nec.seismic.derivation.shear',
   'regulations.name.en1992_1_1Uk',
   'regulations.name.ts500',
   'regulations.name.aisc360',

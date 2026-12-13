@@ -4,11 +4,13 @@ import type { CodeInputComponent } from './registry';
 import { EUROCODE_INPUTS } from './eurocode';
 import { ASCE7_INPUTS } from './asce7';
 import { TURKEY_INPUTS } from './turkey';
+import { ECUADOR_INPUTS } from './ecuador';
 
 export const CODE_INPUTS: Readonly<Record<string, CodeInputComponent>> = {
   ...EUROCODE_INPUTS,
   ...ASCE7_INPUTS,
   ...TURKEY_INPUTS,
+  ...ECUADOR_INPUTS,
 };
 
 export { default as LoadFamilyChooser } from './LoadFamilyChooser.svelte';

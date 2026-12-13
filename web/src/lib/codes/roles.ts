@@ -86,7 +86,7 @@ export interface RoleOption {
    */
   nameKey: string;
   /** Regulation family, for the compatibility rules. */
-  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'other';
+  family: 'cirsoc' | 'eurocode' | 'aci-aisc' | 'turkey' | 'ecuador' | 'other';
   maturity: Maturity;
   /**
    * Whether this option can be applied to a project at all.
@@ -177,6 +177,11 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   { adapterId: 'ts498-1997-wind', role: 'wind', edition: 'TS 498:1997', nameKey: 'regulations.name.ts498Wind', family: 'turkey', ...foreignLoadStatus(true) },
   { adapterId: 'ts498-1997-snow', role: 'snow', edition: 'TS 498:1997', nameKey: 'regulations.name.ts498Snow', family: 'turkey', ...foreignLoadStatus(true) },
   { adapterId: 'tbdy2018', role: 'seismic', edition: 'TBDY 2018', nameKey: 'regulations.name.tbdy2018', family: 'turkey', ...foreignLoadStatus(true) },
+  { adapterId: 'nec15-basis', role: 'basis', edition: 'NEC-15', nameKey: 'regulations.name.necCg', family: 'ecuador', ...foreignLoadStatus(false) },
+  { adapterId: 'nec15-loads', role: 'loads', edition: 'NEC-15', nameKey: 'regulations.name.necCg', family: 'ecuador', ...foreignLoadStatus(true) },
+  { adapterId: 'nec15-wind', role: 'wind', edition: 'NEC-15', nameKey: 'regulations.name.necCgWind', family: 'ecuador', ...foreignLoadStatus(true) },
+  { adapterId: 'nec15-hail', role: 'snow', edition: 'NEC-15', nameKey: 'regulations.name.necCgHail', family: 'ecuador', ...foreignLoadStatus(true) },
+  { adapterId: 'nec15-seismic', role: 'seismic', edition: 'NEC-15', nameKey: 'regulations.name.necDs', family: 'ecuador', ...foreignLoadStatus(true) },
 ];
 
 /**

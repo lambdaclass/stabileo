@@ -1,10 +1,12 @@
 import modelDiagnostics from './model-diagnostics/tr';
 import reinforcementResults from './reinforcement-results/tr';
 import loadBasis from './load-basis/tr';
+import loadEcuador from './load-ecuador/tr';
 import type { Translations } from '../types';
 
 const tr: Translations = {
   ...loadBasis,
+  ...loadEcuador,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Eksenel kuvvetlerin işareti belirlenemiyor",

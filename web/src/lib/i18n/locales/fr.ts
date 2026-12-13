@@ -2,10 +2,12 @@ import { mesherLabels } from './mesher-labels';
 import modelDiagnostics from './model-diagnostics/fr';
 import reinforcementResults from './reinforcement-results/fr';
 import loadBasis from './load-basis/fr';
+import loadEcuador from './load-ecuador/fr';
 import type { Translations } from '../types';
 
 const fr: Translations = {
   ...loadBasis,
+  ...loadEcuador,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.fr,

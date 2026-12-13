@@ -90,7 +90,7 @@ export interface ImposedLoadCode extends CodeModule {
   /** What the dialog offers for the allowance. Absent: CIRSOC 101's minimum of 0,75 kN/m². */
   partitionInput?: import('./partitions').PartitionInput;
   /** The roof's imposed load for maintenance, where the code has its own; such a code has no heavy and light roofs. Absent: CIRSOC 101 §4.8.1. */
-  roofLive?(i: import('../cirsoc101/roof-live').RoofLiveInputs): import('../cirsoc101/roof-live').RoofLiveResult;
+  roofLive?(i: import('../cirsoc101/roof-live').RoofLiveInputs, input?: LoadPlanInput): import('../cirsoc101/roof-live').RoofLiveResult;
 }
 
 export interface WindCode extends CodeModule {

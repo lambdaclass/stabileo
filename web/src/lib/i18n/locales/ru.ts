@@ -1,10 +1,12 @@
 import modelDiagnostics from './model-diagnostics/ru';
 import reinforcementResults from './reinforcement-results/ru';
 import loadBasis from './load-basis/ru';
+import loadEcuador from './load-ecuador/ru';
 import type { Translations } from '../types';
 
 const ru: Translations = {
   ...loadBasis,
+  ...loadEcuador,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "Плоский расчёт не поддерживает сочетания ABS и SRSS. Используйте для них пространственный расчёт.",

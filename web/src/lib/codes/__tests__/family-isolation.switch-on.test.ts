@@ -24,6 +24,7 @@ const INPUTS: Record<Exclude<LoadFamilyChoice, 'cirsoc'>, { roof: string; codeIn
     'asce7-22-seismic': { sds: 1.0, sd1: 0.6, s1: 0.5, tl: 8, systemKey: 'steelSMF', periodKey: 'steelMRF' },
   } },
   turkey: { roof: 'tr_roof_terrace_garden', codeInputs: { tbdy2018: { ss: 1.0, s1: 0.3, soil: 'ZC', bks: 3, system: 'A11' }, 'ts498-1997-snow': { zone: 'II', altitudeM: 900 } } },
+  ecuador: { roof: 'nec_roofAssembly', codeInputs: { 'nec15-wind': { speed: 25, exposure: 'B' }, 'nec15-hail': { altitudeM: 2800 }, 'nec15-seismic': { zone: 'V', region: 'sierra', soil: 'D' } } },
 };
 
 const FORBIDDEN_KEYS = /^(loads\.cirsoc|loadPlan\.derivation\.(occupancy|patterns|adjacentSpans|reductionPerMember|roofOccupancy|thermalSenses|soil|roofLive|roofWeight|roofWeightUnknown|seismicSnow|verticalSeismic)$)/;
@@ -43,7 +44,7 @@ function familyPlan(family: Exclude<LoadFamilyChoice, 'cirsoc'>, dtUniform: numb
 }
 
 describe.each(Object.keys(INPUTS) as Array<Exclude<LoadFamilyChoice, 'cirsoc'>>)('%s: only its own codes', (family) => {
-  const p = familyPlan(family, family === 'us' ? 0 : 20);
+  const p = familyPlan(family, family === 'us' || family === 'ecuador' ? 0 : 20);
   it('is ready, or refused only for the concentrated roof load ASCE 7-22 asks for and the generator does not place', () => {
     expect(otherRefusals(p)).toEqual([]);
     expect(p.blockedKeys.map((m) => m.key)).toEqual(family === 'us' ? ['loads.asce7.blocked.concentratedRoof'] : []);
@@ -72,6 +73,14 @@ describe('us: a temperature action', () => {
   it('withholds the ASCE 7-22 strength set, which does not combine T', () => {
     const p = familyPlan('us', 20);
     expect(otherRefusals(p)).toEqual(['loads.asce7.combo.notCombined']);
+    expect(p.combinations).toEqual([]);
+  });
+});
+
+describe('ecuador: a temperature action', () => {
+  it('withholds the NEC-SE-CG strength set, which does not combine T', () => {
+    const p = familyPlan('ecuador', 20);
+    expect(otherRefusals(p)).toEqual(['loads.nec.combo.notCombined']);
     expect(p.combinations).toEqual([]);
   });
 });
