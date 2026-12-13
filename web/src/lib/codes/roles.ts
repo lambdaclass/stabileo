@@ -151,9 +151,9 @@ export function optionIsAvailable(option: RoleOption): boolean {
   return isAvailable(availabilityOf(option));
 }
 
-function foreignLoadStatus(requiresConfig: boolean): Pick<RoleOption, 'maturity' | 'requiresConfig' | 'noteKey'> {
+function foreignLoadStatus(requiresConfig: boolean, benchmarked = false): Pick<RoleOption, 'maturity' | 'requiresConfig' | 'noteKey'> {
   return unifiedPlates()
-    ? { maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig }
+    ? { maturity: benchmarked ? 'VALIDATED' : 'IMPLEMENTED_PROVISIONAL', requiresConfig }
     : { maturity: 'UNSUPPORTED', requiresConfig: false, noteKey: 'regulations.note.notImplemented' };
 }
 
@@ -181,7 +181,7 @@ export const FOREIGN_LOAD_OPTIONS: readonly RoleOption[] = [
   { adapterId: 'nec15-loads', role: 'loads', edition: 'NEC-15', nameKey: 'regulations.name.necCg', family: 'ecuador', ...foreignLoadStatus(true) },
   { adapterId: 'nec15-wind', role: 'wind', edition: 'NEC-15', nameKey: 'regulations.name.necCgWind', family: 'ecuador', ...foreignLoadStatus(true) },
   { adapterId: 'nec15-hail', role: 'snow', edition: 'NEC-15', nameKey: 'regulations.name.necCgHail', family: 'ecuador', ...foreignLoadStatus(true) },
-  { adapterId: 'nec15-seismic', role: 'seismic', edition: 'NEC-15', nameKey: 'regulations.name.necDs', family: 'ecuador', ...foreignLoadStatus(true) },
+  { adapterId: 'nec15-seismic', role: 'seismic', edition: 'NEC-15', nameKey: 'regulations.name.necDs', family: 'ecuador', ...foreignLoadStatus(true, true) },
 ];
 
 /**
