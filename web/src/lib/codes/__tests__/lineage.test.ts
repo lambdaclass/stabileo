@@ -83,3 +83,11 @@ describe('a family that is not CIRSOC never falls back to CIRSOC 101', () => {
     });
   }
 });
+
+describe('the copy the formal checks read', () => {
+  it('is the registry itself: research/papers/building-codes/stabileo-sources/lineage.ts (make sync.building-codes)', () => {
+    const copy = readFileSync(fileURLToPath(new URL('../../../../../research/papers/building-codes/stabileo-sources/lineage.ts', import.meta.url)), 'utf8');
+    const own = readFileSync(fileURLToPath(new URL('../lineage.ts', import.meta.url)), 'utf8');
+    expect(copy).toBe(own);
+  });
+});

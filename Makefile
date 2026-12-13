@@ -1,4 +1,4 @@
-.PHONY: research.wasm paper.pdf help install-nix shell setup setup.run git.setup deps backend.run console routes \
+.PHONY: research.wasm sync.building-codes paper.pdf help install-nix shell setup setup.run git.setup deps backend.run console routes \
        lint.engine gen.result-sites test.engine.units-types check.engine.acceptance-models test.engine.gates test.engine.metamorphic test.engine.invariance.quick test.engine.mechanism-fuzz.quick test.engine.mechanism-fuzz.long test.engine.mechanism-fuzz.replay test.engine.suite test.engine.differential.quick test.engine.differential.full bench.engine test.engine.benches mutants.engine mutants.safety.report mutants.safety.record \
        web.deps typecheck.web typecheck.web.baseline typecheck.web.units typecheck.web.svelte test.web.unit test.web.build web.build.tested test.web.build.shared test.web.timing test.web.results snapshots-update check.results-snapshot-gate test.web.determinism e2e.web.setup e2e.web.build e2e.web.smoke e2e.web.slow e2e.web.timing e2e.web.visual e2e.web.flaky \
        perf.lighthouse.deps perf.lighthouse \
@@ -169,6 +169,11 @@ deps:
 
 backend.run: services
 	$(NIX_RUN) bash -c "cd backend && MIX_ENV=dev INST=$(INST) mix ecto.migrate && MIX_ENV=dev INST=$(INST) iex -S mix phx.server"
+
+## Copy the lineage registry to the building-codes research folder and regenerate the Lean lineage from it
+sync.building-codes:
+	cp web/src/lib/codes/lineage.ts research/papers/building-codes/stabileo-sources/lineage.ts
+	$(NIX_RUN) python3 research/papers/building-codes/formal/gen_lineage.py
 
 ## Use the versioned git hooks (scripts/hooks): pre-push runs the web typecheck and the related
 ## unit tests. Set in the repository's config, so every worktree of this clone gets it; skip one
