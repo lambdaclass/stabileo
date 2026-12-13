@@ -76,7 +76,8 @@ describe('Hyatt Regency walkways (Marshall et al. 1982)', () => {
     expect(m.e).toHaveLength(elementsOf('asBuilt').length);
     expect(m.e.filter((e) => e[1] === 1)).toHaveLength(28);
     expect(m.e.filter((e) => e.length === 7)).toHaveLength(benchmark.joints.start.length + benchmark.joints.end.length);
-    const live = m.l.filter((l) => (l as { data: { caseId: number } }).data.caseId === 2).reduce((s, l) => s - (l as { data: { fz: number } }).data.fz, 0);
+    const loads = m.l as { data: { caseId: number; fz: number } }[];
+    const live = loads.filter((l) => l.data.caseId === 2).reduce((sum, l) => sum - l.data.fz, 0);
     expect(live).toBeCloseTo(2 * hand.crowd100.total, 6);
   });
 });
