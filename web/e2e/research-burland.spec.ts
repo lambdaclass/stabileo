@@ -27,7 +27,7 @@ test('the ground recomputes live, Winkler springs topple the tower, the extracti
   await expect.poll(async () => Number(await page.getByTestId('factor').textContent())).toBeCloseTo(0.355, 3);
   await page.getByRole('radio', { name: 'Elastic half space' }).click();
   await expect.poll(async () => degrees(await page.getByTestId('tilt').textContent())).toBeCloseTo(4.81, 2);
-  await page.getByRole('link', { name: 'Lower the north edge 48 mm' }).first().click();
+  await page.getByRole('button', { name: 'Lower the north edge 48 mm' }).first().click();
   await expect.poll(async () => degrees(await page.getByTestId('extraction').textContent())).toBeCloseTo(-0.5, 1);
   const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Open in Stabileo', exact: true }).click();
