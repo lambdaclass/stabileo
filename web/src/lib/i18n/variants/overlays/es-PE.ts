@@ -136,6 +136,7 @@ const overlay: Record<string, string> = {
   "joint.typ.check.base.bearing": "Aplastamiento sobre el concreto",
   "joint.typ.check.base.breakout": "Arrancamiento del concreto",
   "joist.blockKind.concrete": "de concreto",
+  "knowledge.review.spanLong": "Luz de {span} m entre ejes: pasa los 6 a 10 m usuales entre columnas de concreto; considerá una losa sin vigas o postesada, o vigas banda (experimental).",
   "landing.bldDesc": "Edificio de concreto H-30 de 7 pisos, del ejemplo de PRO. Columnas, tabiques del núcleo, vigas y losas entran piso por piso y la pieza que entra se pinta de rojo, mientras la cámara gira despacio. Al terminar muestra los resultados de la combinación U2: primero los esfuerzos normales en azul y después los diagramas de momento flector en las vigas.",
   "landing.bldTag": "MODO PRO · CONCRETO H-30",
   "landing.proDesignP": "Verificá y dimensioná elementos: concreto según CIRSOC 201, acero según CIRSOC 301 (experimental), cargas y combinaciones según CIRSOC 101–104. Las verificaciones experimentales según AISC 360, EN 1993-1-1, AISI S100, ACI 318 y EN 1992-1-1 cubren pocas secciones.",
