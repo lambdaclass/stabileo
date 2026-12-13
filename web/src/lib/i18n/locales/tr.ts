@@ -13201,6 +13201,7 @@ const tr: Translations = {
   "knowledge.warn.bottomBracing": "Yalnızca mesnetlerde tutulan alt başlık kafes kirişi 1,8–2,2 kat ağırlaştırır (deneysel).",
   "knowledge.warn.suction": "1,2 kN/m² ve üzeri rüzgâr emmesinde Warren, Pratt'tan hafiftir (deneysel).",
   "knowledge.warn.transport": "Taşınabilir yükseklikte, yaklaşık 30 m açıklıktan itibaren en hafifi açıklık/(azami yükseklik) olur (deneysel).",
+  "knowledge.warn.joints": "Yaklaşık 120 m'den uzun bir hangar, çift çerçeve sırasıyla bir genleşme derzi gerektirir; sıcaklık farkı ve ısıtmaya göre 180 m'ye kadar (deneysel).",
   "knowledge.review.columnSlender": "{side} m kolonlar, kat yüksekliği kenarlarının {ratio} katı ({level}): narindirler ve uygulama ikinci mertebeyi kontrol etmez; büyütün veya ayrıca kontrol edin (deneysel).",
   "knowledge.review.columnSmall": "{side} m olan {n} kolon, narinlik kontrolünü gereksiz kılan kenarın altında (serbest yükseklik/10 iç, /9 kenar, /8 köşe): {need} m önerilir (deneysel).",
   "knowledge.review.beamShallow": "{span} m açıklıklar için {h} m yüksekliğinde kirişler: bölme duvarlar altında en az {need} m gerekir (deneysel).",

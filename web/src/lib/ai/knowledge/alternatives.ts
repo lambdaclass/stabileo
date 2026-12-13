@@ -140,6 +140,7 @@ export function knowledgeFor(b: KnowledgeBrief): Knowledge {
     ...(b.bottomBracing === 'supports' ? [RULES.trussBottomBracing.id] : []),
     ...((b.suctionKnM2 ?? 0) >= 1.2 ? [RULES.trussSuctionTypology.id] : []),
     ...(b.maxDepthM !== undefined && b.spanM / 12 > b.maxDepthM ? [RULES.trussTransportDepth.id] : []),
+    ...(b.kind === 'shed' && (b.lengthM ?? 0) > 120 ? [RULES.shedJoints.id] : []),
   ];
   return { atlas, alternatives: alternatives.length ? alternatives : fromRules(b, spacing), warnings };
 }

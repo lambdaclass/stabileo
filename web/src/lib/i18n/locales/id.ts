@@ -19416,6 +19416,7 @@ const id: Translations = {
   'knowledge.warn.bottomBracing': "Batang bawah yang hanya dikekang di tumpuan membuat rangka 1,8 sampai 2,2 kali lebih berat (eksperimental).",
   'knowledge.warn.suction': "Dengan isapan angin 1,2 kN/m² atau lebih, Warren lebih ringan daripada Pratt (eksperimental).",
   'knowledge.warn.transport': "Dengan tinggi yang dapat diangkut, mulai sekitar bentang 30 m yang teringan adalah bentang/(tinggi maksimum) (eksperimental).",
+  'knowledge.warn.joints': "Gudang lebih panjang dari sekitar 120 m memerlukan siar muai dengan barisan portal ganda; sampai 180 m tergantung rentang suhu dan pemanasan (eksperimental).",
   'knowledge.review.columnSlender': "Kolom {side} m dengan tinggi lantai {ratio} kali sisinya ({level}): kolom langsing dan aplikasi tidak memeriksa orde kedua; perbesar atau periksa terpisah (eksperimental).",
   'knowledge.review.columnSmall': "{n} kolom {side} m berada di bawah sisi yang membebaskan pemeriksaan kelangsingan (tinggi bersih/10 dalam, /9 tepi, /8 sudut): disarankan {need} m (eksperimental).",
   'knowledge.review.beamShallow': "Balok setinggi {h} m untuk bentang {span} m: di bawah dinding partisi perlu minimal {need} m (eksperimental).",

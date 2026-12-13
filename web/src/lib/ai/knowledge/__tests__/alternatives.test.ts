@@ -51,6 +51,8 @@ describe('knowledge for a brief', () => {
     expect(shed.alternatives.find((a) => a.label === 'Solid-web portal')!.rules).toContain('steel.shed.portal.or.truss');
     const wide = knowledgeFor(parseBrief({ kind: 'shed', span_m: 24, length_m: 36, spacing_m: 6, live_load: 0.5, dead_load: 0.35 }));
     expect(wide.alternatives.map((a) => a.label)).not.toContain('Solid-web portal');
+    expect(wide.warnings).not.toContain('steel.shed.joints');
+    expect(knowledgeFor(parseBrief({ kind: 'shed', span_m: 24, length_m: 150, spacing_m: 6 })).warnings).toContain('steel.shed.joints');
   });
 
   it('outside it (a shed with wind and earthquake, or a span it does not cover), builds options from the rules and says why', () => {

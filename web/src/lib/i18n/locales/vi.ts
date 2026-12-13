@@ -19416,6 +19416,7 @@ const vi: Translations = {
   'knowledge.warn.bottomBracing': "Thanh cánh dưới chỉ được giằng tại gối làm giàn nặng hơn 1,8 đến 2,2 lần (thử nghiệm).",
   'knowledge.warn.suction': "Với lực hút gió từ 1,2 kN/m², giàn Warren nhẹ hơn Pratt (thử nghiệm).",
   'knowledge.warn.transport': "Với chiều cao vận chuyển được, từ nhịp khoảng 30 m phương án nhẹ nhất là nhịp/(chiều cao tối đa) (thử nghiệm).",
+  'knowledge.warn.joints': "Nhà xưởng dài hơn khoảng 120 m cần khe co giãn với hàng khung kép; tới 180 m tùy biên độ nhiệt và sưởi ấm (thử nghiệm).",
   'knowledge.review.columnSlender': "Cột {side} m với chiều cao tầng gấp {ratio} lần cạnh ({level}): cột mảnh và ứng dụng không kiểm tra hiệu ứng bậc hai; hãy tăng tiết diện hoặc kiểm tra riêng (thử nghiệm).",
   'knowledge.review.columnSmall': "{n} cột {side} m nhỏ hơn cạnh cho phép bỏ qua kiểm tra độ mảnh (chiều cao thông thủy/10 cột giữa, /9 cột biên, /8 cột góc): nên dùng {need} m (thử nghiệm).",
   'knowledge.review.beamShallow': "Dầm cao {h} m cho nhịp {span} m: dưới tường ngăn cần ít nhất {need} m (thử nghiệm).",

@@ -14026,6 +14026,7 @@ const en: Record<string, string> = {
   "knowledge.warn.bottomBracing": "A bottom chord braced only at the supports makes the truss 1.8 to 2.2 times heavier (experimental).",
   "knowledge.warn.suction": "With wind suction of 1.2 kN/m² or more, Warren is lighter than Pratt (experimental).",
   "knowledge.warn.transport": "With a transportable depth, from about 30 m of span the lightest is span/(the maximum depth) (experimental).",
+  "knowledge.warn.joints": "A shed longer than about 120 m needs an expansion joint on a double line of frames; up to 180 m depending on the temperature range and heating (experimental).",
   "knowledge.review.columnSlender": "Columns of {side} m with a storey height {ratio} times their side ({level}): they are slender and the app does not check second order; enlarge them or check them separately (experimental).",
   "knowledge.review.columnSmall": "{n} columns of {side} m are below the side that spares a slenderness check (clear height/10 inside, /9 on an edge, /8 at a corner): {need} m is advisable (experimental).",
   "knowledge.review.beamShallow": "Beams {h} m deep for spans of {span} m: under partitions they need at least {need} m (experimental).",

@@ -13294,6 +13294,7 @@ const it: Translations = {
   "knowledge.warn.bottomBracing": "Un corrente inferiore controventato solo agli appoggi rende la capriata da 1,8 a 2,2 volte più pesante (sperimentale).",
   "knowledge.warn.suction": "Con suzione del vento di 1,2 kN/m² o più, la Warren è più leggera della Pratt (sperimentale).",
   "knowledge.warn.transport": "Con un'altezza trasportabile, da circa 30 m di luce il più leggero è luce/(altezza massima) (sperimentale).",
+  "knowledge.warn.joints": "Un capannone più lungo di circa 120 m richiede un giunto di dilatazione con doppia fila di telai; fino a 180 m secondo l'escursione termica e il riscaldamento (sperimentale).",
   "knowledge.review.columnSlender": "Pilastri di {side} m con un'altezza di piano pari a {ratio} volte il lato ({level}): sono snelli e l'app non verifica il secondo ordine; ingranditeli o verificateli a parte (sperimentale).",
   "knowledge.review.columnSmall": "{n} pilastri di {side} m sono sotto il lato che evita la verifica di snellezza (altezza libera/10 interni, /9 di bordo, /8 d'angolo): conviene {need} m (sperimentale).",
   "knowledge.review.beamShallow": "Travi alte {h} m per luci di {span} m: sotto tramezzi serve almeno {need} m (sperimentale).",

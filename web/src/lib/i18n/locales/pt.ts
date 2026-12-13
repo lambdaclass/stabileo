@@ -13668,6 +13668,7 @@ const pt: Translations = {
   "knowledge.warn.bottomBracing": "Um banzo inferior travado só nos apoios deixa a treliça 1,8 a 2,2 vezes mais pesada (experimental).",
   "knowledge.warn.suction": "Com sucção de vento de 1,2 kN/m² ou mais, a Warren pesa menos que a Pratt (experimental).",
   "knowledge.warn.transport": "Com altura transportável, a partir de uns 30 m de vão o mais leve é vão/(altura máxima) (experimental).",
+  "knowledge.warn.joints": "Um galpão com mais de uns 120 m de comprimento precisa de uma junta de dilatação com linha dupla de pórticos; até 180 m conforme a variação térmica e o aquecimento (experimental).",
   "knowledge.review.columnSlender": "Pilares de {side} m com pé-direito {ratio} vezes o lado ({level}): são esbeltos e o app não verifica a segunda ordem; aumente-os ou verifique-os à parte (experimental).",
   "knowledge.review.columnSmall": "{n} pilares de {side} m ficam abaixo do lado que dispensa a verificação de esbeltez (altura livre/10 internos, /9 de borda, /8 de canto): convém {need} m (experimental).",
   "knowledge.review.beamShallow": "Vigas de {h} m de altura para vãos de {span} m: sob alvenarias pedem pelo menos {need} m (experimental).",

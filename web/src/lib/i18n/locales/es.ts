@@ -14015,6 +14015,7 @@ const es: Record<string, string> = {
   "knowledge.warn.bottomBracing": "Un cordón inferior arriostrado sólo en los apoyos hace la cercha 1,8 a 2,2 veces más pesada (experimental).",
   "knowledge.warn.suction": "Con succión de viento de 1,2 kN/m² o más, Warren pesa menos que Pratt (experimental).",
   "knowledge.warn.transport": "Con un canto transportable, desde unos 30 m de luz lo más liviano es luz/(canto máximo) (experimental).",
+  "knowledge.warn.joints": "Una nave de más de unos 120 m de largo necesita una junta de dilatación con doble línea de pórticos; hasta 180 m según el salto térmico y la calefacción (experimental).",
   "knowledge.review.columnSlender": "Columnas de {side} m con una altura de piso de {ratio} veces su lado ({level}): son esbeltas y la app no verifica el segundo orden; agrandalas o verificalas aparte (experimental).",
   "knowledge.review.columnSmall": "{n} columnas de {side} m quedan por debajo del lado que evita verificar la esbeltez (altura libre/10 interiores, /9 de borde, /8 de esquina): conviene {need} m (experimental).",
   "knowledge.review.beamShallow": "Vigas de {h} m de canto para luces de {span} m: bajo tabiques piden al menos {need} m (experimental).",

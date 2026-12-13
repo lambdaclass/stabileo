@@ -12606,6 +12606,7 @@ const hu: Translations = {
   "knowledge.warn.bottomBracing": "Ha az alsó övet csak a támaszoknál merevítjük, a rácsos tartó 1,8–2,2-szer nehezebb lesz (kísérleti).",
   "knowledge.warn.suction": "1,2 kN/m² vagy nagyobb szélszívásnál a Warren könnyebb a Prattnál (kísérleti).",
   "knowledge.warn.transport": "Szállítható magasságnál kb. 30 m fesztávtól a legkönnyebb a fesztáv/(legnagyobb magasság) (kísérleti).",
+  "knowledge.warn.joints": "A kb. 120 m-nél hosszabb csarnokhoz dupla keretsoros dilatáció kell; a hőmérséklet-ingadozástól és a fűtéstől függően 180 m-ig (kísérleti).",
   "knowledge.review.columnSlender": "{side} m-es oszlopok, az emeletmagasság az oldaluk {ratio}-szorosa ({level}): karcsúak, és az alkalmazás nem ellenőrzi a másodrendű hatást; növelje vagy ellenőrizze külön (kísérleti).",
   "knowledge.review.columnSmall": "{n} db {side} m-es oszlop a karcsúsági ellenőrzést kiváltó oldalméret alatt van (szabad magasság/10 belső, /9 szélső, /8 sarok): {need} m javasolt (kísérleti).",
   "knowledge.review.beamShallow": "{h} m magas gerendák {span} m-es fesztávokhoz: válaszfalak alatt legalább {need} m kell (kísérleti).",

@@ -13191,6 +13191,7 @@ const fr: Translations = {
   "knowledge.warn.bottomBracing": "Une membrure inférieure tenue seulement aux appuis rend la ferme 1,8 à 2,2 fois plus lourde (expérimental).",
   "knowledge.warn.suction": "Avec une succion de vent de 1,2 kN/m² ou plus, la Warren est plus légère que la Pratt (expérimental).",
   "knowledge.warn.transport": "Avec une hauteur transportable, dès environ 30 m de portée le plus léger est portée/(hauteur maximale) (expérimental).",
+  "knowledge.warn.joints": "Un hangar de plus de 120 m environ demande un joint de dilatation sur une double file de portiques ; jusqu'à 180 m selon l'écart de température et le chauffage (expérimental).",
   "knowledge.review.columnSlender": "Poteaux de {side} m pour une hauteur d'étage de {ratio} fois leur côté ({level}) : ils sont élancés et l'app ne vérifie pas le second ordre ; agrandissez-les ou vérifiez-les à part (expérimental).",
   "knowledge.review.columnSmall": "{n} poteaux de {side} m sont sous le côté qui dispense de vérifier l'élancement (hauteur libre/10 intérieurs, /9 de rive, /8 d'angle) : {need} m conseillés (expérimental).",
   "knowledge.review.beamShallow": "Poutres de {h} m de hauteur pour des portées de {span} m : sous cloisons il faut au moins {need} m (expérimental).",

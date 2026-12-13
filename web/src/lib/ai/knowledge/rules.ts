@@ -149,6 +149,11 @@ export const RULES = {
     gives: 'a solid-web portal up to about 16 m of span; from 16 to 20 m compare with trusses, which weigh 15 to 25 % less at 25 to 35 m',
     range: { spanM: [6, 40] }, status: 'experimental',
   },
+  shedJoints: {
+    id: 'steel.shed.joints', data: ['RA-047'], sources: ['AC-37'],
+    gives: 'a shed longer than about 120 m, up to 180 m by temperature range and heating, needs an expansion joint on a double line of frames',
+    range: { lengthM: [60, 400] }, status: 'experimental',
+  },
   trussCostDepth: {
     id: 'steel.truss.cost.depth', data: ['RA-050', 'DA-022', 'DA-075'], sources: ['AC-37', 'AC-01', 'AC-16'],
     gives: 'the usual depth in the books, span/12 to span/15: shallower than the lightest, with shorter web members and a lower building for some more steel',

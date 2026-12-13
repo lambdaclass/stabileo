@@ -13584,6 +13584,7 @@ const zh: Translations = {
   "knowledge.warn.bottomBracing": "下弦仅在支座处支撑时，桁架重量为 1.8 至 2.2 倍（实验性）。",
   "knowledge.warn.suction": "风吸力达到 1.2 kN/m² 及以上时，华伦式比普拉特式更轻（实验性）。",
   "knowledge.warn.transport": "在可运输高度限制下，跨度约 30 m 起最轻的是 跨度/(最大高度)（实验性）。",
+  "knowledge.warn.joints": "厂房长度超过约 120 m 时需设伸缩缝（双排框架）；视温差和采暖情况可达 180 m（试验性）。",
   "knowledge.review.columnSlender": "{side} m 的柱，层高为其边长的 {ratio} 倍（{level}）：柱较细长，本应用不验算二阶效应；请加大截面或另行验算（试验性）。",
   "knowledge.review.columnSmall": "{n} 根 {side} m 的柱小于可免验长细比的边长（净高/10 中柱、/9 边柱、/8 角柱）：建议 {need} m（试验性）。",
   "knowledge.review.beamShallow": "梁高 {h} m，跨度 {span} m：其上有隔墙时至少需要 {need} m（试验性）。",

@@ -19416,6 +19416,7 @@ const ko: Translations = {
   'knowledge.warn.bottomBracing': "하현재를 지점에서만 횡지지하면 트러스가 1.8~2.2배 무거워집니다(실험적).",
   'knowledge.warn.suction': "풍흡입이 1.2 kN/m² 이상이면 워렌이 프랫보다 가볍습니다(실험적).",
   'knowledge.warn.transport': "운송 가능한 높이에서는 경간 약 30 m부터 경간/(최대 높이)가 가장 가볍습니다(실험적).",
+  'knowledge.warn.joints': "길이 약 120 m를 넘는 창고는 이중 골조열의 신축줄눈이 필요합니다. 온도차와 난방에 따라 최대 180 m입니다(실험적).",
   'knowledge.review.columnSlender': "{side} m 기둥의 층고가 변 길이의 {ratio}배입니다({level}): 세장하며 앱은 2차 효과를 검토하지 않습니다. 단면을 키우거나 별도로 검토하세요(실험적).",
   'knowledge.review.columnSmall': "{side} m 기둥 {n}개가 세장비 검토를 생략할 수 있는 변 길이보다 작습니다(순높이/10 내부, /9 외곽, /8 모서리): {need} m를 권장합니다(실험적).",
   'knowledge.review.beamShallow': "경간 {span} m에 춤 {h} m 보: 칸막이벽 아래에서는 최소 {need} m가 필요합니다(실험적).",

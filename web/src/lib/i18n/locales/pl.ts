@@ -19416,6 +19416,7 @@ const pl: Translations = {
   'knowledge.warn.bottomBracing': "Pas dolny stężony tylko na podporach czyni kratownicę 1,8–2,2 raza cięższą (eksperymentalne).",
   'knowledge.warn.suction': "Przy ssaniu wiatru od 1,2 kN/m² Warren jest lżejsza od Pratta (eksperymentalne).",
   'knowledge.warn.transport': "Przy wysokości dopuszczalnej w transporcie od ok. 30 m rozpiętości najlżejsza jest rozpiętość/(wysokość maks.) (eksperymentalne).",
+  'knowledge.warn.joints': "Hala dłuższa niż ok. 120 m wymaga dylatacji na podwójnym rzędzie ram; do 180 m zależnie od zakresu temperatur i ogrzewania (eksperymentalne).",
   'knowledge.review.columnSlender': "Słupy {side} m przy wysokości kondygnacji {ratio} razy większej od boku ({level}): są smukłe, a aplikacja nie sprawdza efektów drugiego rzędu; powiększ je lub sprawdź osobno (eksperymentalne).",
   'knowledge.review.columnSmall': "{n} słupów {side} m jest poniżej boku zwalniającego ze sprawdzania smukłości (wysokość w świetle/10 wewnętrzne, /9 skrajne, /8 narożne): zalecane {need} m (eksperymentalne).",
   'knowledge.review.beamShallow': "Belki o wysokości {h} m dla rozpiętości {span} m: pod ściankami działowymi co najmniej {need} m (eksperymentalne).",

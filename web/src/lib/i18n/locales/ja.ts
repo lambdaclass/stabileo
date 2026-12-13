@@ -19416,6 +19416,7 @@ const ja: Translations = {
   'knowledge.warn.bottomBracing': "下弦材を支点でのみ拘束すると、トラスは 1.8〜2.2 倍重くなります（試験的）。",
   'knowledge.warn.suction': "風の吸い上げが 1.2 kN/m² 以上では、ワーレンがプラットより軽くなります（試験的）。",
   'knowledge.warn.transport': "輸送可能なせいでは、スパン約 30 m 以上でスパン/(最大せい) が最も軽くなります（試験的）。",
+  'knowledge.warn.joints': "長さ約 120 m を超える倉庫には、二重の架構列によるエキスパンションジョイントが必要です。温度差と暖房により最大 180 m です（試験的）。",
   'knowledge.review.columnSlender': "{side} m の柱で階高が辺の {ratio} 倍です（{level}）：細長く、アプリは二次の影響を検討しません。断面を大きくするか別途検討してください（試験的）。",
   'knowledge.review.columnSmall': "{side} m の柱 {n} 本が細長比の検討を省略できる辺長を下回っています（内法高さ/10 中柱、/9 側柱、/8 隅柱）：{need} m を推奨します（試験的）。",
   'knowledge.review.beamShallow': "スパン {span} m に梁せい {h} m：間仕切壁の下では少なくとも {need} m 必要です（試験的）。",

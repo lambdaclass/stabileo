@@ -13162,6 +13162,7 @@ const nl: Translations = {
   "knowledge.warn.bottomBracing": "Een onderrand die alleen bij de opleggingen is gesteund, maakt de spant 1,8 tot 2,2 keer zwaarder (experimenteel).",
   "knowledge.warn.suction": "Bij windzuiging van 1,2 kN/m² of meer is Warren lichter dan Pratt (experimenteel).",
   "knowledge.warn.transport": "Met een transporteerbare hoogte is vanaf ongeveer 30 m overspanning overspanning/(maximale hoogte) het lichtst (experimenteel).",
+  "knowledge.warn.joints": "Een hal langer dan ongeveer 120 m heeft een dilatatievoeg met een dubbele rij spanten nodig; tot 180 m afhankelijk van het temperatuurverschil en de verwarming (experimenteel).",
   "knowledge.review.columnSlender": "Kolommen van {side} m bij een verdiepingshoogte van {ratio} keer hun zijde ({level}): ze zijn slank en de app controleert de tweede orde niet; maak ze groter of controleer ze apart (experimenteel).",
   "knowledge.review.columnSmall": "{n} kolommen van {side} m liggen onder de zijde die een slankheidscontrole overbodig maakt (vrije hoogte/10 binnen, /9 aan de rand, /8 op een hoek): {need} m aanbevolen (experimenteel).",
   "knowledge.review.beamShallow": "Balken van {h} m hoog voor overspanningen van {span} m: onder scheidingswanden minstens {need} m (experimenteel).",

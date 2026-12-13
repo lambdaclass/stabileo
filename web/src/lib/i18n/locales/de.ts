@@ -13191,6 +13191,7 @@ const de: Translations = {
   "knowledge.warn.bottomBracing": "Ein nur an den Auflagern gehaltener Untergurt macht das Fachwerk 1,8- bis 2,2-mal schwerer (experimentell).",
   "knowledge.warn.suction": "Bei Windsog ab 1,2 kN/m² ist Warren leichter als Pratt (experimentell).",
   "knowledge.warn.transport": "Mit transportierbarer Höhe ist ab etwa 30 m Spannweite L/(Höchsthöhe) am leichtesten (experimentell).",
+  "knowledge.warn.joints": "Eine Halle über etwa 120 m Länge braucht eine Dehnfuge mit doppelter Rahmenreihe; bis 180 m je nach Temperaturspanne und Heizung (experimentell).",
   "knowledge.review.columnSlender": "Stützen mit {side} m bei einer Geschosshöhe vom {ratio}-Fachen ihrer Seite ({level}): sie sind schlank, und die App prüft Theorie II. Ordnung nicht; vergrößern oder gesondert nachweisen (experimentell).",
   "knowledge.review.columnSmall": "{n} Stützen mit {side} m liegen unter der Seite, die einen Schlankheitsnachweis erspart (lichte Höhe/10 innen, /9 am Rand, /8 an der Ecke): {need} m empfohlen (experimentell).",
   "knowledge.review.beamShallow": "Träger mit {h} m Höhe für Spannweiten von {span} m: unter Trennwänden mindestens {need} m (experimentell).",
