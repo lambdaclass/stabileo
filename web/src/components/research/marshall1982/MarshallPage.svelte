@@ -224,7 +224,7 @@
   .notice { font-weight: 700; margin: 0.2rem 0; }
   .source { color: var(--fg-2); margin: 0.2rem 0 0.5rem; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
-  section { border-top: 1px solid var(--hair); margin-top: 0.75rem; padding-top: 0.5rem; display: grid; gap: 0.4rem; }
+  section { border-top: 1px solid var(--hair); margin-top: 0.75rem; padding-top: 0.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
   h3 { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-2); margin: 0.25rem 0 0.25rem; }
   .param { display: flex; flex-direction: column; font-size: 0.85rem; }
   .param input { width: 100%; min-height: 44px; margin: 0; }
