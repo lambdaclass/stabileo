@@ -53,6 +53,8 @@
     cellSize?: 2 | 3 | 4;
     /** Width in pixels of line elements. */
     lineWidth?: number;
+    /** Per-node offset out of the plane for line elements (world −Y at an elevation, +Z at a plan), for frames that are not planar. */
+    depth?: ArrayLike<number> | null;
     /** The field: one value per node, or per cell with `perCell`. */
     values: ArrayLike<number> | null;
     /** Default hides missing fields; geometry draws a neutral mesh without a legend. */
@@ -102,6 +104,7 @@
     cells,
     cellSize = 4,
     lineWidth = 3,
+    depth = null,
     values,
     displayMode = 'field',
     renderDiagnostics = import.meta.env.VITE_E2E === '1',
@@ -313,7 +316,7 @@
 
   $effect(() => {
     if (!mounted) return;
-    field = meshScene.rebuild(xy, cells, cellSize, lineWidth);
+    field = meshScene.rebuild(xy, cells, cellSize, lineWidth, depth);
     untrack(() => { resize(); fit(); });
     return () => meshScene.dispose();
   });

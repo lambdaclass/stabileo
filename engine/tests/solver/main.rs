@@ -59,6 +59,8 @@ mod tower_fixture_test;
 mod cqc_1981;
 #[path = "../benchmarks/timoshenko_1921.rs"]
 mod timoshenko_1921;
+#[path = "../benchmarks/marshall_1982.rs"]
+mod marshall_1982;
 #[path = "../benchmarks/turner_1956.rs"]
 mod turner_1956;
 #[path = "../benchmarks/hrennikoff_1941.rs"]
