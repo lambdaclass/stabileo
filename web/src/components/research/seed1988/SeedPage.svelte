@@ -62,7 +62,8 @@
   const view = $derived.by((): [number, number, number, number] => {
     const depth = soilShown ? soilShown.depth : 0;
     const width = benchmark.frame.bays * benchmark.frame.bay;
-    return narrow ? [-10, -depth - 4, width + 10, height + 4] : [-16, -depth - 4, width + 16, height + 4];
+    const top = height + 0.12 * (height + depth + 8);
+    return narrow ? [-6, -depth - 4, width + 48, top + 0.08 * (height + depth)] : [-16, -depth - 4, width + 16, top];
   });
 
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
@@ -86,8 +87,8 @@
     sctT1: g(replay.columns.sct.periods[0]), caoT1: g(replay.columns.cao.periods[0]), sctLayered: g(replay.columns.sct.layeredPeriod), caoLayered: g(replay.columns.cao.layeredPeriod),
     damping: num(DAMPING), peak: num(Math.max(...replay.columns.sct.amplification.map(([, a]) => a)), { dp: 0 }),
     lo: num(STOREYS[0]), hi: num(STOREYS[1]),
-    peakU: num(peakOf(replaySweep(false), 'sct').storeys), peakUv: g(peakOf(replaySweep(false), 'sct').sct), peakC: num(peakOf(replaySweep(true), 'sct').storeys), peakCv: g(peakOf(replaySweep(true), 'sct').sct),
-    unamMax: g(Math.max(...[...replaySweep(false), ...replaySweep(true)].map((r) => r.unam))),
+    peakU: num(peakOf(replaySweep(false), 'sct').storeys), peakUv: g(peakOf(replaySweep(false), 'sct').sct, 3), peakC: num(peakOf(replaySweep(true), 'sct').storeys), peakCv: g(peakOf(replaySweep(true), 'sct').sct, 3),
+    unamMax: g(Math.max(...[...replaySweep(false), ...replaySweep(true)].map((r) => r.unam)), 3),
     rho: num(benchmark.soil.density, { dp: 1 }), bay: num(benchmark.frame.bay), height: num(benchmark.frame.storeyHeight), floor: num(benchmark.frame.floorMass, { dp: 1 }), spacing: num(benchmark.frame.spacing),
     stress: num(benchmark.frame.columnStress / 1000), cmin: g(benchmark.frame.columnMin), cLo: g(columnSide(STOREYS[0], 1)), cHi: g(columnSide(STOREYS[1], 1)),
     bw: g(benchmark.frame.beam[0]), bd: g(benchmark.frame.beam[1]), e: num(benchmark.frame.e / 1000), fc: g(benchmark.frame.cracked.column), fb: g(benchmark.frame.cracked.beam),

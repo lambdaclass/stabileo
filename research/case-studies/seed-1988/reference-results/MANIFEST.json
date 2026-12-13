@@ -4,7 +4,7 @@
   "command": "python3 -I research/case-studies/seed-1988/reference.py",
   "files_sha256": {
     "paper-data.json": "e9142fa2a25b114d5faaa6a850e15ed9cb3747c84007dbf107ad357ed12cbf14",
-    "published_comparison.json": "1ec2c890dc9352820e121da77f1e0b81dffd3f0ff7d9eba1146ce7f5907da8ec",
+    "published_comparison.json": "7656e5f3c2018c84dc9f019ade3035604e4879d51516c63ce1d4963acd7e8eea",
     "reference.json": "c8bf95be2247e63c86fd8ede7319b4d1a790b9949dd448aa21693bf2d190bef7"
   }
 }

@@ -296,8 +296,8 @@ fn seed_1988_site_and_building_periods() {
     let rows = [
         ("site-period-sct", "SCT site period, uniform clay 38 m at 75 m/s (p. 49), against the predominant period at SCT", "p. 13", "s", f(&records["sct"]["periodS"]), site_period("sct"), 0.1 * f(&records["sct"]["periodS"])),
         ("site-period-cao", "CAO site period, uniform clay 56 m at 60 m/s (p. 49), against the period of the spectral peak at CAO", "p. 13", "s", f(&records["cao"]["periodS"]), site_period("cao"), 0.1 * f(&records["cao"]["periodS"])),
-        ("damage-storeys-uncracked", "Storeys of the frame with the largest CQC base-shear coefficient on the SCT spectrum, uncracked sections, against the 6 to 18 storeys of the heavy damage", "p. 5", "storeys", centre, peak_storeys[&false] as f64, half),
-        ("damage-storeys-cracked", "The same with cracked sections", "p. 5", "storeys", centre, peak_storeys[&true] as f64, half),
+        ("damage-storeys-uncracked", "Storeys of the frame with the largest CQC base-shear coefficient on the SCT spectrum, uncracked sections, against the 6 to 18 storeys of the heavy damage", "p. 5", "", centre, peak_storeys[&false] as f64, half),
+        ("damage-storeys-cracked", "The same with cracked sections", "p. 5", "", centre, peak_storeys[&true] as f64, half),
     ];
     let mut published = vec![];
     for (id, name, source, unit, reference, computed, tolerance) in rows {

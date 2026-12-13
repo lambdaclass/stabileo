@@ -34,7 +34,7 @@
       "reference": 12.0,
       "source": "Seed et al. (1987), p. 5",
       "tolerance": 6.0,
-      "unit": "storeys"
+      "unit": ""
     },
     {
       "computed": 10.0,
@@ -46,7 +46,7 @@
       "reference": 12.0,
       "source": "Seed et al. (1987), p. 5",
       "tolerance": 6.0,
-      "unit": "storeys"
+      "unit": ""
     }
   ]
 }
