@@ -3,6 +3,7 @@
  * belongs to the model and the results on screen. A profile changed in the sheet is an edit like
  * any other, so the check it showed is out of date until the model is solved and checked again.
  */
+import { bindSteelOfSheet } from './design-code-choice';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { regulationsStore } from './regulations.svelte';
@@ -383,6 +384,7 @@ function createSteelSheets() {
     get proposing() { return proposing; },
 
     setCode(code: SteelSheetCode): Promise<void> {
+      bindSteelOfSheet(code);
       if (code === steelSheetCode()) return Promise.resolve();
       patchOwnDesignData({ steelSheets: { ...designData().steelSheets, code } });
       fix = null;

@@ -81,17 +81,20 @@ test.describe('@smoke project regulations — code-neutral roles', () => {
     // label-distinguishability invariant it used to guard is now covered by R1 (no duplicate
     // labels) plus the unit gate over the whole catalogue.
     await openRegulations(page);
-    const opts = await page.getByTestId('role-select-concrete').locator('option:not([disabled])').allInnerTexts();
-    const trimmed = opts.map((s) => s.trim());
-    expect(trimmed).toContain('CIRSOC 201 (2025)');
-    expect(trimmed.some((o) => o.startsWith('CIRSOC 201 (2005)'))).toBe(false);
+    const opts = (await page.getByTestId('role-select-concrete').locator('option:not([disabled])').allInnerTexts()).map((s) => s.trim());
+    expect(opts).toContain('CIRSOC 201');
+    expect(opts.filter((o) => o.startsWith('CIRSOC 201'))).toHaveLength(1);
+    const editions = page.getByTestId('role-edition-concrete');
+    await expect(editions).toHaveValue('cirsoc');
+    expect((await editions.locator('option:not([disabled])').allInnerTexts()).map((s) => s.trim())).toEqual(['2025 · current']);
+    await expect(editions.locator('option[value="cirsoc-2005"]')).toBeDisabled();
   });
 
   test('R1c — the withdrawn edition is EXPLAINED, not silently missing', async ({ pro: page }) => {
     // A user looking for 2005 must learn why it is gone and what would bring it back,
     // rather than concluding the option was lost or the product will never support it.
     await openRegulations(page);
-    await expect(page.getByTestId('role-select-concrete').locator('option[value="cirsoc-2005"]')).toBeDisabled();
+    await expect(page.getByTestId('role-edition-concrete').locator('option[value="cirsoc-2005"]')).toBeDisabled();
     await page.getByTestId('role-info-concrete').locator('summary').click();
     const row = page.getByTestId('unavailable-cirsoc-2005');
     await expect(row).toBeVisible();
@@ -105,9 +108,10 @@ test.describe('@smoke project regulations — code-neutral roles', () => {
   test('R1d — 2005 cannot be applied even by driving the select directly', async ({ pro: page }) => {
     // Defence in depth: the option is listed disabled, so selecting it is impossible.
     await openRegulations(page);
-    const sel = page.getByTestId('role-select-concrete');
+    const sel = page.getByTestId('role-edition-concrete');
     await expect(sel.locator('option[value="cirsoc-2005"]')).toBeDisabled();
     await expect(sel.selectOption('cirsoc-2005', { timeout: 2_000 })).rejects.toThrow();
+    await expect(page.getByTestId('role-select-concrete').locator('option[value="cirsoc-2005"]')).toHaveCount(0);
     // The applied binding stays on the edition in force.
     const advanced = page.getByTestId('role-concrete').locator('details.advanced');
     await advanced.locator('summary').click();
@@ -130,17 +134,17 @@ test.describe('@smoke project regulations — code-neutral roles', () => {
 
   test('R2b — an unimplemented regulation is refused, with a reason', async ({ pro: page }) => {
     /*
-     * This used to select CIRSOC 301, which is now bindable-and-experimental — see R2c. So the
-     * refusal is asserted against an option that is still genuinely refused: Eurocode 3 is
-     * unsupported and NOT declared experimental, so binding it means asking for a result that
-     * cannot arrive, and `requestChange` blocks on the error.
+     * This used to select CIRSOC 301, and then Eurocode 3; both are now bindable-and-experimental
+     * (the steel sheets check to them) — see R2c. So the refusal is asserted against an option that
+     * is still genuinely refused: NDS is unsupported and NOT declared experimental, so binding it
+     * means asking for a result that cannot arrive, and `requestChange` blocks on the error.
      *
      * The two cases are kept apart deliberately. "Refused" and "recorded but produces nothing"
      * are different answers, and a suite that only covered one of them would let the other
      * regress silently.
      */
     await openRegulations(page);
-    await page.getByTestId('role-select-steel').selectOption('eurocode3');
+    await page.getByTestId('role-select-timber').selectOption('nds');
     await expect(page.getByTestId('regulation-refused')).toBeVisible();
     await expect(page.getByTestId('regulation-refused')).toContainText(/not implemented/i);
   });
@@ -176,6 +180,18 @@ test.describe('@smoke project regulations — code-neutral roles', () => {
     const advanced = page.getByTestId('role-steel').locator('details.advanced');
     await advanced.locator('summary').click();
     await expect(page.getByTestId('role-steel')).toContainText('2018');
+  });
+
+  test('R2d — a concrete code chosen for the project is the sheets\' code, and the member design desk says it does not implement it', async ({ pro: page }) => {
+    await openRegulations(page);
+    await page.getByTestId('role-select-concrete').selectOption('aci-aisc');
+    await expect(page.getByTestId('regulation-refused')).toHaveCount(0);
+    await expect(page.getByTestId('role-edition-concrete')).toHaveValue('aci-aisc');
+    await expect(page.getByTestId('role-edition-concrete')).toBeDisabled();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.serializeProject())).toContain('"code":"aci318-19"');
+    await expect(page.getByTestId('tools-differ-concrete')).toHaveCount(0);
+    await designPlace(page, 'list');
+    await expect(page.getByTestId('concrete-code-gate')).toContainText(/member design does not implement it yet/);
   });
 
   test('R3 — each bound role shows edition, maturity and applied state', async ({ pro: page }) => {

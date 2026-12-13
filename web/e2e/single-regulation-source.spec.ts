@@ -61,7 +61,7 @@ for (const lang of ['en', 'es'] as const) {
       expect(new Set(opts).size, opts.join(' | ')).toBe(opts.length);
       expect(opts.filter((o) => /CIRSOC 201/.test(o)), opts.join(' | ')).toHaveLength(1);
       expect(opts.join(' ')).not.toMatch(/2005/);
-      await expect(sel.locator('option[value="cirsoc-2005"]')).toBeDisabled();
+      await expect(page.getByTestId('role-edition-concrete').locator('option[value="cirsoc-2005"]')).toBeDisabled();
     });
 
     test(`${lang}: no duplicate regulation label anywhere on the design surface`,

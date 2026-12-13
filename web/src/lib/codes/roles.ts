@@ -128,6 +128,12 @@ export interface RoleOption {
    * declaration that the opposite is true.
    */
   experimental?: true;
+  /**
+   * The tools that implement the option, for a design role: the reinforcement or steel sheets, the member design
+   * desk. A concrete option the desk does not implement leaves `concreteDesignCode()` null, so the desk gates
+   * instead of designing to another code under this one's name.
+   */
+  tools?: { sheets?: true; memberDesign?: true };
 }
 
 /** True when binding this option means declaring an intention, not obtaining a result. */
@@ -267,7 +273,7 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'cirsoc', role: 'concrete', regulation: 'cirsoc-201',
     edition: '2025', nameKey: 'regulations.name.cirsoc201', family: 'cirsoc',
-    maturity: 'VALIDATED', requiresConfig: false,
+    maturity: 'VALIDATED', requiresConfig: false, tools: { sheets: true, memberDesign: true },
   },
   {
     // RESERVED, not selectable. The official CIRSOC 201-2005 text is not supplied with
@@ -282,34 +288,45 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
     noteKey: 'regulations.note.editionTextNotSupplied',
   },
   {
-    adapterId: 'eurocode', role: 'concrete', edition: 'EN 1992-1-1',
-    nameKey: 'regulations.name.en1992_1_1', family: 'eurocode',
-    maturity: 'UNSUPPORTED', requiresConfig: false,
-    noteKey: 'regulations.note.notImplemented',
+    adapterId: 'aci-aisc', role: 'concrete', edition: '2019',
+    nameKey: 'regulations.name.aci318', family: 'aci-aisc',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
   },
   {
-    adapterId: 'aci-aisc', role: 'concrete', edition: 'ACI 318-19',
-    nameKey: 'regulations.name.aci318', family: 'aci-aisc',
-    maturity: 'UNSUPPORTED', requiresConfig: false,
-    noteKey: 'regulations.note.notImplemented',
+    adapterId: 'eurocode', role: 'concrete', edition: '2004',
+    nameKey: 'regulations.name.en1992_1_1', family: 'eurocode',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
+  {
+    adapterId: 'bs-en1992-1-1', role: 'concrete', edition: 'NA 2005',
+    nameKey: 'regulations.name.en1992_1_1Uk', family: 'eurocode',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
+  {
+    adapterId: 'ts500-2000', role: 'concrete', edition: '2000',
+    nameKey: 'regulations.name.ts500', family: 'turkey',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
   },
   // ── steel: CIRSOC 301 now EXISTS in the surface, honestly unsupported ──
   {
-    // Bindable and EXPERIMENTAL. The official 2018 text IS supplied with this app —
-    // `docs/codes/CIRSOC/markdown/cirsoc-301-2018/` carries chapters B through L and eight
-    // appendices — so unlike CIRSOC 201-2005 the obstacle is not the source, it is that no
-    // adapter implements it. A project may therefore declare that it is designed to CIRSOC
-    // 301 and have that recorded, while the app continues to produce nothing from it.
+    // Bindable and EXPERIMENTAL, like every steel code: the steel sheets check to it as a module in testing, and
+    // `roleUsable` refuses it, so nothing else in the app produces results under it.
     adapterId: 'cirsoc301-2018', role: 'steel', regulation: 'cirsoc-301',
     edition: '2018', nameKey: 'regulations.name.cirsoc301', family: 'cirsoc',
-    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true,
-    noteKey: 'regulations.note.textAvailableNotImplemented',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
   },
   {
-    adapterId: 'eurocode3', role: 'steel', edition: 'EN 1993-1-1',
+    adapterId: 'aisc360-22', role: 'steel', edition: '2022',
+    nameKey: 'regulations.name.aisc360', family: 'aci-aisc',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
+    adapterId: 'eurocode3', role: 'steel', edition: '2005',
     nameKey: 'regulations.name.en1993_1_1', family: 'eurocode',
-    maturity: 'UNSUPPORTED', requiresConfig: false,
-    noteKey: 'regulations.note.notImplemented',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
   },
   // ── masonry / timber ──
   {
