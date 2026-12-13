@@ -70,7 +70,7 @@ text. A source's `kind` sets its weight:
 The validator adds the weights of the distinct sources a value's cites name (its own source and
 `alsoIn`) and refuses `checked` below 6 or without an official or legal source. When the sources
 disagree, the official text rules, the value stays `toConfirm`, and the disagreement goes in the
-code's file under [`docs/codes/`](../codes/README.md): it usually reveals an amendment one copy
+code's file under [`research/papers/building-codes/docs/`](../../research/papers/building-codes/docs/README.md): it usually reveals an amendment one copy
 lacks. A cite's own source is always the code text (`official`, `legal` or `faithfulCopy`); the
 other kinds can only corroborate it.
 

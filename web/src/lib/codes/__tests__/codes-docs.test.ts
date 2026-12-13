@@ -1,14 +1,14 @@
 /**
- * docs/codes holds together: every relative link lands on a file, every page is in the index, and the
- * worked cases COMPARISON.md cites are the ones its test computes.
+ * research/papers/building-codes/docs holds together: every relative link lands on a file, every page
+ * is in the index, and the worked cases COMPARISON.md cites are the ones its test computes.
  */
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('../../../../../docs/codes/', import.meta.url));
-const REPO = resolve(ROOT, '../..');
+const ROOT = fileURLToPath(new URL('../../../../../research/papers/building-codes/docs/', import.meta.url));
+const REPO = resolve(ROOT, '../../../..');
 
 function pages(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -19,7 +19,7 @@ function pages(dir: string): string[] {
 }
 const PAGES = pages(ROOT);
 
-describe('docs/codes', () => {
+describe('research/papers/building-codes/docs', () => {
   it('every relative link lands on a file', () => {
     const broken: string[] = [];
     for (const page of PAGES) {

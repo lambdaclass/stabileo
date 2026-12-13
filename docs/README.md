@@ -67,9 +67,9 @@ For contributors and for anyone who wants to look inside the engine. In English.
 
 ### Building codes
 
-- [codes/README.md](codes/README.md): the codes Stabileo implements and plans, coverage by role, and the graph of which code derives from which
-- [codes/METHOD.md](codes/METHOD.md): how a code is found, broken down, verified with three sources and encoded, and how to contribute one
-- [codes/RELATIONS.md](codes/RELATIONS.md): value-by-value comparisons, and rules one code covers that others leave silent
+- [building-codes/docs/README.md](../research/papers/building-codes/docs/README.md): the codes Stabileo implements and plans, coverage by role, and the graph of which code derives from which
+- [building-codes/docs/METHOD.md](../research/papers/building-codes/docs/METHOD.md): how a code is found, broken down, verified with three sources and encoded, and how to contribute one
+- [building-codes/docs/RELATIONS.md](../research/papers/building-codes/docs/RELATIONS.md): value-by-value comparisons, and rules one code covers that others leave silent
 - [code-profiles/README.md](code-profiles/README.md): the profile format, with the source weights a value needs before it counts as checked
 
 ### Verification

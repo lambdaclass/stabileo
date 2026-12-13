@@ -1,6 +1,6 @@
 /**
- * The worked cases of docs/codes/COMPARISON.md, through every code Stabileo implements for each, against
- * the clauses by hand. A number in that page that moves fails here first.
+ * The worked cases of research/papers/building-codes/docs/COMPARISON.md, through every code Stabileo
+ * implements for each, against the clauses by hand. A number in that page that moves fails here first.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { modelStore } from '../../../../store/model.svelte';

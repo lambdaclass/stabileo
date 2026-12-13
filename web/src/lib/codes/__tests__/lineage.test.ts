@@ -1,6 +1,6 @@
 /**
- * The lineage registry and the graph in docs/codes/README.md are one: every edge in one is in the other,
- * with the same kind of arrow and the same label.
+ * The lineage registry and the graph in research/papers/building-codes/docs/README.md are one: every
+ * edge in one is in the other, with the same kind of arrow and the same label.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { FAMILY_STACKS } from '../families/stacks';
 import { loadCodeFor } from '../families';
 import { SHIPPED_PROFILES } from '../../code-profiles/registry';
 
-const README = readFileSync(fileURLToPath(new URL('../../../../../docs/codes/README.md', import.meta.url)), 'utf8');
+const README = readFileSync(fileURLToPath(new URL('../../../../../research/papers/building-codes/docs/README.md', import.meta.url)), 'utf8');
 const MERMAID = README.slice(README.indexOf('```mermaid'), README.indexOf('```', README.indexOf('```mermaid') + 3));
 
 /** `parent|child|solid` or `parent|child|dotted|label` for every arrow of the graph. */
