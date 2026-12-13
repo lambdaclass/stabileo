@@ -54,7 +54,7 @@
   });
   const ratio = $derived(rows[0].largest.force / rows[1].largest.force);
   const kn = (v: number, dp = 1) => qty(v, 'kN', { dp });
-  const kipKn = (kip: number) => `${qty(kip * KIP, 'kN', { dp: 0 })} (${qty(kip, 'kips', { dp: kip < 30 ? 1 : 0 })})`;
+  const kipKn = (kip: number) => `${qty(kip * KIP, 'kN', { dp: 0 })} (${qty(kip, 'kips', { dp: Number.isInteger(kip) ? 0 : 1 })})`;
   const pct = (v: number) => new Intl.NumberFormat(publicI18n.locale, { style: 'percent', maximumFractionDigits: 0 }).format(v);
   const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
   const peopleText = (n: number) => fill(t.peopleN, { n: num(Math.round(n), { dp: 0 }) });

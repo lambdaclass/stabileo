@@ -2091,13 +2091,8 @@ papers:
   - suspended walkway
   - box beam-hanger rod connection
   - Hyatt Regency
-  summary: The National Bureau of Standards investigation of the July 1981 collapse of the second and fourth
-    floor walkways in the atrium of the Kansas City Hyatt Regency. Site inspection, weighing of the debris,
-    load tests on box beam-hanger rod connections and structural analysis point to the connection as the most
-    probable cause. The two-rod arrangement used in construction instead of continuous rods roughly doubled
-    the load on the fourth floor connections, which on the night carried about a third of the ultimate load
-    expected of a connection designed to the Kansas City Building Code.
-  summary_source: full-text
+  summary: ''
+  summary_source: null
   code: []
   data: []
   methods:
@@ -2117,6 +2112,10 @@ papers:
   implementation: case-studies/marshall-1982
   page: web/src/components/research/marshall1982/MarshallPage.svelte
   contacts: []
+  bibliography:
+    authors: [R. D. Marshall, E. O. Pfrang, E. V. Leyendecker, K. A. Woodward]
+    venue: NBS Building Science Series 143, National Bureau of Standards
+    source: https://doi.org/10.6028/nbs.bss.143
 - id: belytschko-1985
   doi: 10.1016/0045-7825(85)90035-0
   crossref:
